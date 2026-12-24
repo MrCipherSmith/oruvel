@@ -6,10 +6,12 @@
 // mood; one at the lowest mood, the full `maxFamiliesPerMonth` at mood 100 and a straight
 // line between; never more than the vacant places can take. Then, every day, one family
 // sets out while any are due: it is promised a lot with road access and room (`arriving`
-// keeps the place), appears on the entry tile and asks the path queue for the way across
-// open ground to the road tile that gives the lot its access. It becomes residents when it
-// arrives there. A family that finds no way gives its place back and the lot reports why;
-// such a lot is passed over until the next month begins.
+// keeps the place), appears on the entry tile and asks the path queue for the way to the
+// road tile that gives the lot its access: over open ground to the first road that leads
+// there, then by road (routing/familyroute.ts). It becomes residents when it arrives there.
+// A road that goes under water or is taken up on the way does not stop it: it goes on over
+// open ground. Only a family that finds no way at all gives its place back; the lot then
+// reports why, and such a lot is passed over until the next month begins.
 //
 // WHICH LOT (`bestLot`). A family goes where it can stay. Among the lots with road access
 // and room it takes, in this order:

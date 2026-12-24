@@ -167,10 +167,11 @@ export function larderPerUnit(content: ContentDb, good: number): number {
   return content.goods[good]?.category === "food" ? content.housing.foodResidentsPerUnitMonth : content.housing.goodResidentsPerUnitMonth;
 }
 
-/** A house nobody lives in holds no larder and no service timers: the last family took what was theirs. */
+/** A house nobody lives in holds no larder, no service timers and no fire risk: the last family took what was theirs and put out the hearth. */
 function emptyHouse(ctx: SimContext, slot: number): void {
   clearWideRow(ctx.state.stock, slot);
   clearWideRow(ctx.state.serviceUntil, slot);
+  ctx.state.buildings.fireRisk[slot] = 0;
 }
 
 /**

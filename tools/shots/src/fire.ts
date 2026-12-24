@@ -7,6 +7,8 @@
 //
 //   fire-stages-N.png     the stages of a fire (columns) at four zoom steps, a file for each
 //   fire-out.png          a fire that is put out: before, steam, soot after 2, 6 and 11 days
+//   fire-kinds.png        a row for every building that can burn: sound, first smoke, from the
+//                         door, full fire, rubble; and, put out in time, its soot
 //   fire-leap.png         a fire leaps to the house next door
 //   fire-one.png          a street with one fire, the default zoom
 //   fire-many.png, fire-many-near.png, fire-many-far.png   twenty fires
@@ -26,7 +28,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { openPage, type SpikeSession, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
-import { FIRE_HEADING, FIRE_TOWN, GRANARIES, NORTH_LOTS, SOUTH_LOTS, STALLS } from "./fireTown.js";
+import { FIRE_HEADING, FIRE_TOWN, GRANARIES, NORTH_LOTS, POST, SOUTH_LOTS, STALLS } from "./fireTown.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
 import { openScene, writeScenes } from "./playScenes.js";
 import { decodePng, differingPixelShare } from "./png.js";
@@ -151,6 +153,46 @@ async function out(stage: Stage): Promise<void> {
     files.push(await stage.look(at, 3, `out-${String(days)}`));
   }
   sheet(files, files.length, { w: 270, h: 320 }, "fire-out");
+}
+
+/** What burns in mission 1, with the middle of its footprint: houses apart, so that no fire hides another, and the working buildings. */
+const KINDS: readonly { readonly name: string; readonly at: Point; readonly tier?: number }[] = [
+  { name: "reed", at: { x: 57, y: 23 }, tier: 0 },
+  { name: "mud", at: { x: 65, y: 23 }, tier: 1 },
+  { name: "brick", at: { x: 74, y: 23 }, tier: 2 },
+  { name: "white", at: { x: 61, y: 23 }, tier: 3 },
+  { name: "granary", at: GRANARIES[0] },
+  { name: "stall", at: STALLS[0] },
+  { name: "post", at: POST },
+];
+
+/** Every kind of building through a fire; `saved` puts it out in the blaze and looks at the soot. */
+async function kinds(stage: Stage, saved: boolean): Promise<ReadonlyMap<string, string[]>> {
+  const files = new Map<string, string[]>(KINDS.map(({ name }) => [name, []]));
+  const all = async (moment: string): Promise<void> => {
+    for (const { name, at } of KINDS) files.get(name)?.push(await stage.look({ x: at.x + 0.4, y: at.y + 0.3 }, 4, `kind-${name}-${moment}`));
+  };
+  for (const { at, tier } of KINDS) {
+    if (tier !== undefined) await stage.homes([[at, { residents: 4, tier, fed: true, watered: true }]]);
+    else await stage.ask(`g.staged.stock(${String(at.x)}, ${String(at.y)}, 1);`);
+  }
+  await stage.step(2);
+  if (!saved) await all("sound");
+  for (const { at } of KINDS) await stage.ignite(at);
+  if (saved) {
+    await stage.step(150);
+    for (const { at } of KINDS) await stage.ask(`g.staged.putOut(${String(at.x)}, ${String(at.y)});`);
+    await stage.step(2 * DAY);
+    await all("soot");
+    return files;
+  }
+  let now = 0;
+  for (const moment of [30, 60, 150, 330]) {
+    await stage.step(moment - now);
+    now = moment;
+    await all(String(moment));
+  }
+  return files;
 }
 
 async function leap(stage: Stage): Promise<void> {
@@ -285,6 +327,11 @@ export async function runFireShots(args: ReadonlyMap<string, string>): Promise<b
   };
   if (wanted("stages")) await on("stages", "", stages);
   if (wanted("out")) await on("out", "", out);
+  if (wanted("kinds")) {
+    const rows: ReadonlyMap<string, string[]>[] = [];
+    for (const saved of [false, true]) await on("kinds", "", async (stage) => { rows.push(await kinds(stage, saved)); });
+    sheet(KINDS.flatMap(({ name }) => rows.flatMap((row) => row.get(name) ?? [])), 6, { w: 330, h: 380 }, "fire-kinds");
+  }
   if (wanted("leap")) await on("leap", "", leap);
   const forms: string[] = [];
   if (wanted("many")) {

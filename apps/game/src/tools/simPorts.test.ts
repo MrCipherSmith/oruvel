@@ -294,6 +294,8 @@ describe("tools joined to the loop and the bridge", () => {
     drag(1, 5, 8, 5);
     expect(road(4, 5)).toBeGreaterThan(0);
     loop.enqueue({ kind: "placeBuilding", building: "house_lot", x: 4, y: 6 });
+    // Water keeps a family there: only a house that is lived in burns.
+    loop.enqueue({ kind: "placeBuilding", building: "well", x: 6, y: 6 });
     const house = occupant(4, 6);
     for (let tick = 0; tick < 200_000 && occupant(4, 6) === house; tick++) sim.step();
     const rubble = occupant(4, 6);

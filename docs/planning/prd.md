@@ -238,7 +238,7 @@ Each feature area is one user story with its requirements, tunables, interface t
 | Id | Requirement |
 |---|---|
 | FR-HOUS-01 | The player places **house lots** (2x2) by dragging a rectangle; lots fill it in a grid. A lot needs road access as FR-ROAD-03 defines it for lots. |
-| FR-HOUS-02 | Migrant families walk in from the map's entry point and settle vacant lots while city mood is at least `migration.minMood`. Arrival rate scales with mood and vacant capacity, up to a ceiling of families a month that is a value of the mission (`migration.maxFamiliesPerMonth`; 8.10 H). |
+| FR-HOUS-02 | Migrant families walk in from the map's entry point and settle vacant lots while city mood is at least `migration.minMood`. Arrival rate scales with mood and vacant capacity, up to a ceiling of families a month that is a value of the mission (`migration.maxFamiliesPerMonth`; 8.10 H). A family crosses open ground only to the first road that leads to its lot and goes on by road; one that leaves takes the road the same way. Where no dry road leads there they walk over open ground, around buildings and the river, and still arrive (`D_families_take_the_road`). |
 | FR-HOUS-03 | A house has a **tier** from 1 to 8 (catalogue in section 8.4). Each tier defines capacity, minimum desirability, water level, food kinds, goods, services, tax yield and workforce share. |
 | FR-HOUS-04 | Evaluation is monthly per house. When all needs of the next tier are met for `housing.riseDelayMonths` in a row, the house rises one tier. When a need of the current tier is unmet for `housing.fallGraceMonths` in a row, it falls one tier. A house never changes more than one tier per evaluation. **A house saves for its next wall:** the delay before a rise depends on the tax step (`housing.riseDelayByTaxStep`). Above the default step no house rises, whatever its needs; it keeps the tier it has, and its inspector names the tax as the reason. Below the default a rise takes less time. A mission without tax counts as the default step. |
 | FR-HOUS-05 | A house about to fall shows a warning marker for the whole grace period, and the inspector names the failing need and how long is left. |
@@ -298,7 +298,7 @@ Each feature area is one user story with its requirements, tunables, interface t
 | FR-WALK-04 | Selecting a service building shows its last `walker.traceCount` patrol routes drawn on the roads and the houses they reached, so the player can see why a street is missed. Traces are simulation state (a small ring buffer per service building), so they are saved and hashed like any other field (SIM-M13). |
 | FR-WALK-05 | Selecting a walker shows who they are (a generated name from the name lists), their role, their home building, what they carry and where they are going. The camera can follow a selected walker. |
 | FR-WALK-06 | The coverage lens for a service tints each house by remaining timer in three steps (covered, running low, uncovered) with a pattern as well as colour (FR-A11Y-03). |
-| FR-WALK-07 | **Destination walkers** (carters, buyers, migrants, caravans, boats, work crews, processions) take the shortest route on roads, or on water or open land for kinds that allow it. If no route exists, the walker is not sent and the building reports the reason. |
+| FR-WALK-07 | **Destination walkers** (carters, buyers, migrants, caravans, boats, work crews, processions) take the shortest route on roads, or on water or open land for kinds that allow it. For families one step over open ground counts as `walker.openGroundWeight` steps by road. If no route exists, the walker is not sent and the building reports the reason. |
 | FR-WALK-08 | The count of walkers per service building is fixed by data (one or two); the player raises coverage by adding buildings or changing roads, not by settings. |
 | FR-WALK-09 | The reckoner (tax collector) is a patrol walker: tax is collected only from houses he passed within the last `tax.collectionWindowMonths`. |
 
@@ -324,6 +324,7 @@ Durations are set from the calendar in 6.2: a patrol round of about 30 tiles out
 |---|---|
 | `walker.serviceRadius` | 2 tiles |
 | `walker.recentMemory` | 12 tiles |
+| `walker.openGroundWeight` | 3 (steps by road a family takes to save one over open ground) |
 | `walker.traceCount` | 3 |
 | `walker.baseSpeed` | 1 tile per 10 ticks |
 | `tax.collectionWindowMonths` | 2 |
@@ -756,7 +757,7 @@ Section 8.10 shows the time each monument takes with these values.
 
 | Id | Requirement |
 |---|---|
-| FR-RISK-01 | Each building has a **fire risk** and a **wear** value from 0 to 100 that rise over time at rates set per building kind and fall to zero when a warden (fire) or mender (wear) passes. |
+| FR-RISK-01 | Each building has a **fire risk** and a **wear** value from 0 to 100 that rise over time at rates set per building kind and fall to zero when a warden (fire) or mender (wear) passes. A house lot nobody lives in gathers no fire risk, shows no marker, does not catch fire and takes none from a neighbour; its risk goes with the last of its people, and the next family starts from 0 (`D_empty_lots_do_not_burn`). |
 | FR-RISK-02 | At 60 a building shows a marker and appears in the risk lens; at 100 a fire or collapse may start with a monthly chance. |
 | FR-RISK-03 | **Fire:** the building burns for a set time and may spread to touching buildings whose fire risk is above 60. A warden who reaches it puts it out. A burnt building becomes **rubble** that keeps its footprint; "rebuild" restores it for a share of the cost. Goods inside are lost; residents move out and return after rebuilding if capacity allows. |
 | FR-RISK-04 | **Collapse:** the building becomes rubble as above without spreading. |
@@ -768,7 +769,7 @@ Section 8.10 shows the time each monument takes with these values.
 
 | Key | Provisional value |
 |---|---|
-| `risk.fireRisePerMonth` | 4 (houses), 8 (kilns, coppersmith, brewery), 2 (others) |
+| `risk.fireRisePerMonth` | 4 (houses, while lived in), 8 (kilns, coppersmith, brewery), 2 (others) |
 | `risk.wearRisePerMonth` | 3 (default), 5 (storage, quarries) |
 | `risk.eventChancePerMonthAt100` | 8% (20% until the decision `D_fire_milder_and_council_grain`) |
 | `risk.fireBurnDays` / `risk.fireSpreadChance` | 5 / 10% per touching building per day (25% until the same decision; a warden two patrol legs away arrives in time) |

@@ -114,6 +114,8 @@ export interface WalkersDef {
    * than one it remembers: a remembered tile weighs 1, any other this much.
    */
   readonly patrolFreshWeight: number;
+  /** How many steps by road a family on its way takes to save one step over open ground. */
+  readonly openGroundWeight: number;
   /** Path requests served per tick, in units: a road request costs 1 unit. */
   readonly pathBudgetPerTick: number;
   /** Units one request across open ground costs. */

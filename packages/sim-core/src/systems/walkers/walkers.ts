@@ -27,8 +27,10 @@
 // `traceCount` patrols (state.traces), so the inspector can show why a street is missed.
 //
 // DESTINATION WALKERS (carters, buyers, families) follow a route from the path queue tile
-// by tile. Before each step the next tile is checked; if it can no longer be walked the
-// walker asks for a new way from where it stands. What happens at the goal, and when no
+// by tile. A family's leads over open ground to a road and by road from there
+// (routing/familyroute.ts); when the road at the lot fails it, it goes on to the lot itself.
+// Before each step the next tile is checked; if it can no longer be walked the walker asks
+// for a new way from where it stands. What happens at the goal, and when no
 // way exists, depends on the task (systems/walkers/tasks.ts) and is written in `arrive`
 // and `routeFailed` below; goods are handed over in every case (FR-STOR-06).
 import type { BuildingKindDef } from "@rc/content";
@@ -471,7 +473,7 @@ function arrive(ctx: SimContext, i: number): void {
 }
 
 /** The path queue found no way for a walker. */
-function routeFailed(ctx: SimContext, i: number, status: number): void {
+function routeFailed(ctx: SimContext, i: number, status: number, goal: number): void {
   const state = ctx.state;
   const walkers = state.walkers;
   const b = state.buildings;
@@ -496,6 +498,12 @@ function routeFailed(ctx: SimContext, i: number, status: number): void {
     case WALKER_MIGRATE: {
       const target = resolveId(b, (walkers.targetPlusOne[i] as number) - 1);
       if (target >= 0) {
+        // The road beside the lot is under water or cut off: over open ground to the lot itself.
+        const lot = (b.y[target] as number) * state.grid.width + (b.x[target] as number);
+        if (goal !== lot) {
+          sendOnRoute(ctx, i, lot, MODE_LAND);
+          return;
+        }
         const people = walkers.amount[i] as number;
         const waiting = b.arriving[target] as number;
         b.arriving[target] = waiting > people ? waiting - people : 0;
@@ -522,12 +530,12 @@ function takeAnswers(ctx: SimContext): void {
     if (i < 0 || walkers.waiting[i] !== 1 || walkers.fromTile[i] !== result.from) continue;
     walkers.waiting[i] = 0;
     if (result.status !== ROUTE_FOUND) {
-      routeFailed(ctx, i, result.status);
+      routeFailed(ctx, i, result.status, result.to);
       continue;
     }
     listSet(state.routes, i, result.tiles, result.tiles.length);
     walkers.routePos[i] = 0;
-    if (result.mode === MODE_ROAD) for (let k = 0; k < result.tiles.length; k++) noteRoadUse(state, result.tiles[k] as number);
+    for (let k = 0; k < result.tiles.length; k++) noteRoadUse(state, result.tiles[k] as number);
   }
 }
 
@@ -536,7 +544,7 @@ function moveWalkers(ctx: SimContext): void {
   const state = ctx.state;
   const walkers = state.walkers;
   const grid = state.grid;
-  const { region, occupant } = grid.layers;
+  const { region, occupant, flood } = grid.layers;
   const ticksPerTile = ctx.content.walkers.ticksPerTile;
   for (let i = 0; i < walkers.highWater; i++) {
     if (walkers.alive[i] !== 1 || walkers.waiting[i] === 1) continue;
@@ -568,7 +576,7 @@ function moveWalkers(ctx: SimContext): void {
     if (stepped) {
       walkers.routePos[i] = (walkers.routePos[i] as number) + 1;
       if (task === WALKER_RETURN) visit(ctx, i, here);
-      else if (road) noteRoadUse(state, here);
+      else noteRoadUse(state, here);
     }
     const length = listLength(state.routes, i);
     const pos = walkers.routePos[i] as number;
@@ -580,7 +588,9 @@ function moveWalkers(ctx: SimContext): void {
     const next = listAt(state.routes, i, pos + 1);
     const open = road
       ? usableRoad(grid, next)
-      : region[next] !== 0 && (occupant[next] === NO_ENTITY || pos + 1 === length - 1);
+      // Flooded ground is entered only by a family that the flood has caught, one step for each
+      // way it is told: every step on, the way out of the water is asked for anew.
+      : (region[next] !== 0 || (flood[here] !== 0 && pos === 0)) && (occupant[next] === NO_ENTITY || pos + 1 === length - 1);
     if (!open) {
       // The way is cut: a new one from here to the same goal.
       sendOnRoute(ctx, i, listAt(state.routes, i, length - 1), road ? MODE_ROAD : MODE_LAND);

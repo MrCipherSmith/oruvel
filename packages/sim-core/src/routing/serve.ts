@@ -13,11 +13,14 @@
 // the list is emptied when the system runs again. Requests made by those systems are
 // served from the next tick on.
 //
+// A land request is a family on its way in or out, the only walkers that cross open ground:
+// routing/familyroute.ts.
+//
 // The budget and the measurement behind its starting values: kernel/derived.ts.
 import { resolveId } from "../entities/stores";
 import type { SystemDef } from "../kernel/scheduler";
 import type { SimContext } from "../kernel/state";
-import { routeOnLand } from "./landroute";
+import { routeForFamily } from "./familyroute";
 import { removeRequests } from "./queue";
 import { routeOnRoads } from "./roadroute";
 import { MODE_LAND } from "./route";
@@ -61,7 +64,7 @@ function servePaths(ctx: SimContext): void {
     const from = queue.from[taken] as number;
     const to = queue.to[taken] as number;
     const status = mode === MODE_LAND
-      ? routeOnLand(derived.land, state.grid, from, to, true, out, true)
+      ? routeForFamily(derived.families, derived.land, state.grid, derived.walkable, from, to, ctx.content.walkers.openGroundWeight, out)
       : routeOnRoads(derived.roads, state.grid, from, to, out, true);
     results.push({ walker, from, to, mode, status, cost: out.cost, tiles: out.tiles.slice(0, out.length) });
     taken++;

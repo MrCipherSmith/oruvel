@@ -457,9 +457,10 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   const burning = (slot: number): boolean => (view.buildings.burnDays[slot] ?? 0) > 0;
 
   /** The fire lines of a building that can burn, to be spread into its answer. */
-  const fireOf = (slot: number, kind: BuildingKindDef): { fireRisk?: FireRiskSample } => {
+  const fireOf = (slot: number): { fireRisk?: FireRiskSample } => {
     // Once it burns, "a fire may start" would be nonsense: the fire has its own line.
-    if (kind.fireRisePerMonth === 0 || kind.plot !== null || burning(slot)) return {};
+    // An empty lot has no risk at all, so it has no bar either.
+    if (!view.buildings.canCatchFire(slot) || burning(slot)) return {};
     const percent = Math.round(((view.buildings.fireRisk[slot] ?? 0) * 100) / content.risk.eventAt);
     const marked = view.buildings.fireMarked(slot);
     if (!marked) return { fireRisk: { percent, marked } };
@@ -485,7 +486,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       ? { key: "ui.inspector.house.falling", params: { need: { key: house.failingNeed }, months: house.checksUntilFall } }
       : null;
     return {
-      slot: "house", titleKey: (house.residents > 0 ? content.housing.tiers[house.tier]?.nameKey : undefined) ?? kind.nameKey, actions: ["demolish"], ...fireOf(slot, kind),
+      slot: "house", titleKey: (house.residents > 0 ? content.housing.tiers[house.tier]?.nameKey : undefined) ?? kind.nameKey, actions: ["demolish"], ...fireOf(slot),
       stateKey: burning(slot) ? "ui.inspector.state.burning" : house.residents > 0 ? null : house.arriving > 0 ? "ui.inspector.state.awaited" : "ui.inspector.state.vacant",
       reason: reportOf(slot) ?? falling,
       tierKey: content.housing.tiers[house.tier]?.nameKey ?? null,
@@ -577,7 +578,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     // A building that sends a patrol walker: how its round goes and what it covers (refbook/watchFacts.ts).
     const round = roundOf(view, content, slot);
     return {
-      slot: "building", titleKey: kind.nameKey, actions: ["demolish"], reason, ...fireOf(slot, kind), ...water,
+      slot: "building", titleKey: kind.nameKey, actions: ["demolish"], reason, ...fireOf(slot), ...water,
       ...(round === null ? {} : { notes: roundNotes(round) }),
       ...(bookTopicOf(kind) === null ? {} : { bookTopic: bookTopicOf(kind) as string }),
       ...(lastStock ? { purposeKey: "ui.inspector.vendor.lastStock" as TextKey } : {}),

@@ -12,7 +12,7 @@
 import type { ContentDb, ViewSignsDef } from "@rc/content";
 import type { Material } from "@babylonjs/core/Materials/material.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import type { SimView } from "@rc/sim-core";
+import { RUIN_RUBBLE, type SimView } from "@rc/sim-core";
 
 import { buildSoup } from "../spike/primitives.js";
 import { worksNow } from "./buildingLayer.js";
@@ -50,6 +50,14 @@ export interface Post {
 
 /** Where they stand in their building's frame: on the lookout before the canopy, and at the end of the counter. */
 const POST_AT: Readonly<Record<Post["kind"], readonly [number, number, number]>> = { warden: [-0.08, 1.11, 0.04], vendor: [0.4, 0.05, 0.3] };
+
+/**
+ * Nobody stands in a burning building or on its rubble, and no work is shown there. The rules let a
+ * post or a stall work on until it falls; the picture does not put a person in the flames.
+ */
+export function isAblazeOrRubble(buildings: { readonly burnDays: ArrayLike<number>; readonly ruin: ArrayLike<number> }, slot: number): boolean {
+  return (buildings.burnDays[slot] ?? 0) > 0 || buildings.ruin[slot] === RUIN_RUBBLE;
+}
 
 /** Why a building stands idle, as the sign that says so; null while it works or has another trouble. */
 export function idleSign(report: string | null): "noHands" | "noRoad" | null {
@@ -95,6 +103,7 @@ export class WorkSigns {
       if (buildings.alive[slot] !== 1) continue;
       const kind = this.content.buildings[buildings.kind[slot] ?? -1];
       if (kind === undefined || kind.role === "house" || kind.plot !== null) continue;
+      if (isAblazeOrRubble(buildings, slot)) continue;
       const sign = idleSign(buildings.report(slot));
       if (sign !== null) {
         const over = this.heightOf(buildings.idAt(slot)) + (this.tuning.signGap + (buildings.fireMarked(slot) ? this.tuning.signOverFire : 0)) / 100;

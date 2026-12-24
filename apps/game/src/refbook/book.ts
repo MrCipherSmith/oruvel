@@ -232,7 +232,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     entries: [
       ...roads.map((road): BookEntry => ({
         id: `buildings.${road.id}`, titleKey: road.nameKey, picture: picture("ground", road.id),
-        lines: [line("book.building.road.1"), line("book.building.road.2")],
+        lines: [line("book.building.road.1"), line("book.building.road.3"), line("book.building.road.2")],
         figures: [
           figure("book.fig.cost", "book.val.perTile", { amount: rings(road.cost) }),
           figure("book.fig.climb", "book.val.climb", { count: road.maxStep }),
@@ -334,7 +334,7 @@ export function buildBook(inputs: BookInputs): BookSample {
   if (leaving !== undefined) {
     people.push({
       id: "people.leaving", titleKey: leaving.nameKey, ...person(leaving.id),
-      lines: [line("book.people.leaving.1"), line("book.people.leaving.2")],
+      lines: [line("book.people.leaving.1"), line("book.people.leaving.3"), line("book.people.leaving.2")],
       figures: [plain("book.fig.abandon", months(housing.abandonMonths)), plain("book.fig.fall", counted("book.n.checks", housing.fallGraceMonths))],
       see: ["houses.needs", "houses.steps"],
     });

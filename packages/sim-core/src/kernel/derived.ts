@@ -23,6 +23,8 @@ import { createRoadRouter } from "../routing/roadroute";
 import type { RoadRouter } from "../routing/roadroute";
 import { createRouteOut } from "../routing/route";
 import type { RouteOut } from "../routing/route";
+import { createFamilyRouter } from "../routing/familyroute";
+import type { FamilyRouter } from "../routing/familyroute";
 import { createTakerSearch } from "../routing/takers";
 import type { TakerSearch } from "../routing/takers";
 import { buildDesirability } from "../systems/desirability/desirability";
@@ -61,6 +63,7 @@ export interface Derived {
   /** Road graph, road version and route cache. */
   readonly roads: RoadRouter;
   readonly land: LandRouter;
+  readonly families: FamilyRouter;
   readonly takers: TakerSearch;
   /** Units of path requests served per tick, and the units one land request costs. */
   readonly pathBudget: number;
@@ -103,6 +106,7 @@ export function createDerived(state: SimState, content: ContentDb, mission: Miss
     regionCount: 0,
     roads: createRoadRouter(tiles),
     land: createLandRouter(tiles),
+    families: createFamilyRouter(tiles),
     takers: createTakerSearch(tiles),
     pathBudget,
     // A request that costs more than the whole budget could never be served.

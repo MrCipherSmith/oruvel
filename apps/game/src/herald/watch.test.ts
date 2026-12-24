@@ -454,7 +454,8 @@ describe("the town's watch on fire (browser round 1, efficiency player D-1; PRD 
     const run = town([road, lots, wellNearPlain]);
     run.days(MONTH * (MONTHS_TO_MARK - 1));
     expect(about(run.told, "fire.risk")).toEqual([]);
-    run.days(MONTH * 2);
+    // Each house counts from the day its family came; the last of the three is settled some months after the first.
+    run.days(MONTH * 5);
     const marked = about(run.told, "fire.risk");
     expect(marked.length).toBeGreaterThanOrEqual(1);
     expect(marked[marked.length - 1]).toMatchObject({

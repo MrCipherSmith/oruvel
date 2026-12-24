@@ -399,16 +399,20 @@ describe("bridge fire answers (FR-RISK-01, FR-RISK-03)", () => {
     const { bridge, loop, sim } = setup({}, true, testSim(openLand(12, 8), 3));
     loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(1, 8, 3) });
     loop.enqueue({ kind: "placeBuilding", building: "house_lot", x: 4, y: 4 });
+    loop.enqueue({ kind: "placeBuilding", building: "well", x: 6, y: 4 });
     const buildings = sim.view.buildings;
     const idNow = (): number => sim.view.grid.layers.occupant[4 * sim.view.grid.width + 4] ?? -1;
     const ask = () => bridge.inspect?.({ kind: "building", id: idNow() });
     const house = idNow();
     bridge.setSelection({ kind: "building", id: house });
-    expect(ask()?.fireRisk).toEqual({ percent: 0, marked: false });
+    // Nobody lives there yet: nothing to burn, and no line about it.
+    expect(ask()).not.toHaveProperty("fireRisk");
     const until = (done: () => boolean): void => {
       for (let tick = 0; tick < 200_000 && !done(); tick++) sim.step();
       expect(done()).toBe(true);
     };
+    until(() => (buildings.residents[buildings.slotOf(house)] ?? 0) > 0);
+    expect(ask()?.fireRisk).toEqual({ percent: 0, marked: false });
     until(() => buildings.fireMarked(buildings.slotOf(house)));
     // No watch post stands in this town, and the panel says that this is what is missing (D_reference_book).
     expect(ask()?.fireRisk).toEqual({ percent: 60, marked: true, causeKey: "ui.watch.cause.noPost", causeParams: {} });
@@ -425,19 +429,22 @@ describe("bridge fire answers (FR-RISK-01, FR-RISK-03)", () => {
     expect(ask()?.fireRisk).toBeUndefined();
     loop.setPaused(true);
     loop.enqueue({ kind: "rebuild", x: 4, y: 4 });
-    expect(ask()).toMatchObject({ slot: "house", fireRisk: { marked: false } });
+    expect(ask()).toMatchObject({ slot: "house" });
+    expect(ask()).not.toHaveProperty("fireRisk");
   });
 
   it("keeps the drawer on a building that burns down", () => {
     const { bridge, loop, sim, run, last } = setup({}, false, testSim(openLand(12, 8), 3));
     loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(1, 8, 3) });
     loop.enqueue({ kind: "placeBuilding", building: "house_lot", x: 4, y: 4 });
+    loop.enqueue({ kind: "placeBuilding", building: "well", x: 6, y: 4 });
     loop.setSpeed(4);
     run(200, 50);
     const idNow = (): number => sim.view.grid.layers.occupant[4 * sim.view.grid.width + 4] ?? -1;
     const house = idNow();
     const slot = sim.view.buildings.slotOf(house);
-    while ((sim.view.buildings.burnDays[slot] ?? 0) === 0) sim.step();
+    for (let tick = 0; tick < 200_000 && sim.view.buildings.burnDays[slot] === 0; tick++) sim.step();
+    expect(sim.view.buildings.burnDays[slot]).toBeGreaterThan(0);
     bridge.setSelection({ kind: "building", id: house });
     for (let i = 0; i < 400 && idNow() === house; i++) run(200, 50);
     expect(idNow()).not.toBe(house);

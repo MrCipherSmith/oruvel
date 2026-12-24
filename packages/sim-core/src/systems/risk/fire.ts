@@ -1,6 +1,6 @@
 // Fire and the warden (PRD 7.11; FR-RISK-01, 02, 03, 05).
 //
-// RISK. Every building has a fire risk from 0 to `risk.eventAt`. Once a month ("fire.risk",
+// RISK. Every building that can burn has a fire risk from 0 to `risk.eventAt`. Once a month ("fire.risk",
 // staggered by building slot) it rises by its kind's `fireRisePerMonth`. When it reaches
 // `risk.markerAt` the building is reported once ("fireRiskMarked") and shows a mark from
 // then on. While it stands at `risk.eventAt` each monthly check may start a fire, with the
@@ -9,6 +9,13 @@
 // WHAT NEVER BURNS (FR-RISK-05). A kind whose rate is 0 and every drawn plot: their risk
 // stays 0, no fire starts in them and none spreads to them. Roads are not buildings at all.
 // Rubble does not burn again.
+//
+// AN EMPTY LOT (D_empty_lots_do_not_burn). A house nobody lives in is a lot with pegs and a
+// cord: there is no hearth and nothing to burn. Its risk is 0, no fire starts in it and none
+// spreads to it. The risk goes with the last of the family, at once (systems/housing,
+// `emptyHouse`), so that a family that moves in the same month starts from 0 and not from
+// its predecessors' risk; the monthly check clears what a town from an older save still
+// carries. A house that is already burning burns on, whoever leaves it.
 //
 // FIRE. A burning building counts down `risk.fire.burnDays` day changes ("fire.burn", first
 // tick of a day). On each of them, before its own count goes down, it may set fire to each
@@ -27,9 +34,10 @@
 // road access for any rule, so it houses, employs, stores and serves nothing. "rebuild"
 // turns it back into a working building for `risk.rebuildCostPercent` of its cost; families
 // then come back through migration like to any vacant lot. Clearing rubble pays nothing.
-import type { BuildingKindDef } from "@rc/content";
+import type { BuildingKindDef, ContentDb } from "@rc/content";
 import type { RebuildCommand } from "../../api/commands";
 import { RUIN_REBUILT, RUIN_RUBBLE } from "../../entities/buildings";
+import type { BuildingStore } from "../../entities/buildings";
 import { NO_ENTITY, idOfSlot, resolveId } from "../../entities/stores";
 import { SimInvariantError } from "../../kernel/errors";
 import { chance, rngStreamIndex } from "../../kernel/rng";
@@ -54,6 +62,12 @@ export function canBurn(kind: BuildingKindDef): boolean {
   return kind.fireRisePerMonth > 0 && kind.plot === null;
 }
 
+/** True for a building that can catch fire as it stands now: no rubble, and no house without people. */
+export function canCatchFire(content: ContentDb, b: BuildingStore, slot: number): boolean {
+  const kind = kindOf(content, b, slot);
+  return canBurn(kind) && b.ruin[slot] !== RUIN_RUBBLE && (kind.role !== "house" || (b.residents[slot] as number) > 0);
+}
+
 function ignite(ctx: SimContext, slot: number, spreadFrom: number): void {
   const b = ctx.state.buildings;
   b.burnDays[slot] = ctx.content.risk.fireBurnDays;
@@ -73,8 +87,11 @@ function raiseRisk(ctx: SimContext, phase: number, period: number): void {
   const risk = ctx.content.risk;
   for (let i = phase; i < b.highWater; i += period) {
     if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE || b.burnDays[i] !== 0) continue;
+    if (!canCatchFire(ctx.content, b, i)) {
+      b.fireRisk[i] = 0;
+      continue;
+    }
     const kind = kindOf(ctx.content, b, i);
-    if (!canBurn(kind)) continue;
     const before = b.fireRisk[i] as number;
     const now = before + kind.fireRisePerMonth > risk.eventAt ? risk.eventAt : before + kind.fireRisePerMonth;
     b.fireRisk[i] = now;
@@ -108,7 +125,7 @@ function trySpread(ctx: SimContext, slot: number, x: number, y: number, count: n
   const other = resolveId(b, id);
   if (other < 0) throw new SimInvariantError(`tile ${String(y * grid.width + x)} names a building that does not exist`);
   const risk = ctx.content.risk;
-  if (b.ruin[other] !== RUIN_RUBBLE && b.burnDays[other] === 0 && canBurn(kindOf(ctx.content, b, other))
+  if (b.burnDays[other] === 0 && canCatchFire(ctx.content, b, other)
     && (b.fireRisk[other] as number) > risk.fireSpreadAboveRisk
     && chance(state.rng, EVENTS_STREAM, risk.fireSpreadPercentPerDay, 100)) {
     ignite(ctx, other, idOfSlot(b, slot));

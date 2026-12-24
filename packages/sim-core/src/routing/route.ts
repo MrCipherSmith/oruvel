@@ -25,6 +25,7 @@ export function routeFailReason(status: number): RouteFailReason | null {
 
 /** How a walker may move. */
 export const MODE_ROAD = 0;
+/** Over open ground to a road and by road from there (routing/familyroute.ts). */
 export const MODE_LAND = 1;
 
 /** Output of one search; reused between searches. */

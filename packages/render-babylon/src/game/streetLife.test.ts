@@ -289,6 +289,28 @@ describe("who is where at a tick", () => {
     expect(fled).toBeGreaterThan(0);
   });
 
+  it("keeps everybody out of the streets between many fires", () => {
+    const made = new Town();
+    for (const y of [3, 8, 13]) made.street(y, 1, 38);
+    for (const x of [1, 20, 38]) for (let y = 3; y <= 13; y++) made.road[y * made.width + x] = 1;
+    for (const y of [1, 4, 6, 9, 11, 14]) for (let x = 2; x < 37; x += 2) if (x !== 18 && x !== 20) made.add(HOUSE, x, y, 2, 2, 8);
+    made.add(WELL, 19, 5, 1, 1);
+    const life = lifeOf(made);
+    everybody(life, 0);
+    const burning = made.things.filter((thing, slot) => thing.kind === HOUSE && slot % 6 === 0);
+    for (const house of burning) house.burnDays = 3;
+    life.markDirty();
+    const reach = TUNING.fireDistance;
+    let seen = 0;
+    for (const { people } of film(made, life, 0, 2000)) {
+      for (const { x, y } of people) {
+        seen++;
+        expect(burning.some((b) => x > b.x - reach && x < b.x + b.w + reach && y > b.y - reach && y < b.y + b.h + reach)).toBe(false);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
   it("tells the truth about water: a house no well serves waits or looks for some at the river, and brings none home", () => {
     const made = town();
     // The last house of the row: a way of ten tiles to the well, but outside the ground it serves.

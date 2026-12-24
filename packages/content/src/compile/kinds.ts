@@ -69,7 +69,7 @@ export function compileRoads(raw: unknown, rawRules: unknown): RoadKindDef[] {
 // ---------------------------------------------------------------------------------------
 
 const WALKER_GLOBALS = [
-  "serviceRadius", "recentMemory", "traceCount", "cartSearchLimit", "patrolFreshWeight", "pathBudgetPerTick", "pathLandRequestUnits",
+  "serviceRadius", "recentMemory", "traceCount", "cartSearchLimit", "patrolFreshWeight", "openGroundWeight", "pathBudgetPerTick", "pathLandRequestUnits",
 ] as const;
 const WALKER_SHEET_KEYS = ["id", "nameKey", "behaviour", "carry", "offRoad"];
 
@@ -103,7 +103,7 @@ export function compileWalkers(files: readonly unknown[], ruleFiles: readonly un
   requireUniqueIds(kinds.map((k) => k.id), "walkers.kinds");
 
   const globals: Record<(typeof WALKER_GLOBALS)[number], number> = {
-    serviceRadius: -1, recentMemory: -1, traceCount: -1, cartSearchLimit: -1, patrolFreshWeight: -1, pathBudgetPerTick: -1, pathLandRequestUnits: -1,
+    serviceRadius: -1, recentMemory: -1, traceCount: -1, cartSearchLimit: -1, patrolFreshWeight: -1, openGroundWeight: -1, pathBudgetPerTick: -1, pathLandRequestUnits: -1,
   };
   const sheeted: string[] = [];
   for (let f = 0; f < ruleFiles.length; f++) {
@@ -142,6 +142,8 @@ export function compileWalkers(files: readonly unknown[], ruleFiles: readonly un
   }
   if (kinds.length > MAX_ENTITY_KINDS) throw new ContentError("walkers", "too many kinds");
   if (globals.patrolFreshWeight < 1) throw new ContentError("walkerRules.patrolFreshWeight", "expected at least 1");
+  // Below 1 open ground would be better than a road; the bound keeps a search's sums far inside 32 bits.
+  if (globals.openGroundWeight < 1 || globals.openGroundWeight > 100) throw new ContentError("walkerRules.openGroundWeight", "expected 1 to 100");
   if (globals.pathBudgetPerTick < 1) throw new ContentError("walkerRules.pathBudgetPerTick", "expected at least 1");
   if (globals.pathLandRequestUnits < 1 || globals.pathLandRequestUnits > globals.pathBudgetPerTick) {
     throw new ContentError("walkerRules.pathLandRequestUnits", "expected 1 up to pathBudgetPerTick: a dearer request could never be served");

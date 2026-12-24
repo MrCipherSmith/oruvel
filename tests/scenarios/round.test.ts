@@ -24,6 +24,8 @@ function longStreet() {
     placeBuilding("watch_post", 0, 1),
     placeLots("house_lot", near, 0, near + 1, 1),
     placeLots("house_lot", far, 0, far + 1, 1),
+    // Water, so that both keep their people: an empty lot gathers no risk.
+    placeBuilding("well", near + 2, 1), placeBuilding("well", far + 2, 1),
   )).toEqual([]);
   return { town, postSlot: slotAt(town.view, 0, 1), nearSlot: slotAt(town.view, near, 0), farSlot: slotAt(town.view, far, 0) };
 }
@@ -52,7 +54,10 @@ describe("the round of a patrol building", () => {
     expect(b.roundStepsTo(postSlot, farSlot)).toBe(BUDGET + 1);
     const stood = new Set<number>();
     const months = 6;
-    for (let day = 1; day <= months * content.calendar.daysPerMonth; day++) {
+    // The first month brings the families.
+    town.run(TICKS_PER_MONTH);
+    expect([b.residents[nearSlot], b.residents[farSlot]].every((people) => (people ?? 0) > 0)).toBe(true);
+    for (let day = 1 + content.calendar.daysPerMonth; day <= (1 + months) * content.calendar.daysPerMonth; day++) {
       town.run(day * TICKS_PER_DAY);
       for (const trace of b.traces(postSlot)) for (const tile of trace) stood.add(tile);
     }
@@ -74,6 +79,7 @@ describe("the round of a patrol building", () => {
       placeRoad("road_dirt", [0, 7], [9, 7]),
       placeLots("house_lot", 4, 5, 5, 6),
       placeBuilding("watch_post", 15, 4),
+      placeBuilding("well", 6, 6),
     )).toEqual([]);
     const b = town.view.buildings;
     expect(b.roundStepsTo(slotAt(town.view, 0, 1), slotAt(town.view, 4, 5))).toBe(-1);
@@ -81,7 +87,7 @@ describe("the round of a patrol building", () => {
     const lone = slotAt(town.view, 15, 4);
     expect(b.patrol(lone)).toMatchObject({ block: "road", intervalNow: 0, accessTile: -1 });
     expect(b.roundStepsTo(lone, slotAt(town.view, 4, 5))).toBe(-1);
-    town.run(TICKS_PER_MONTH);
+    town.run(2 * TICKS_PER_MONTH);
     expect(b.fireRisk[slotAt(town.view, 4, 5)]).toBeGreaterThan(0);
   });
 

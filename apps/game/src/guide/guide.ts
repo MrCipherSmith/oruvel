@@ -21,7 +21,7 @@
 //
 // The watch post is the last step, and one exception to "the first step that is not done"
 // (browser round 1, efficiency player D-1: a town of 201 burnt down to 36 and the guide had
-// never come to its last step). Fire risk grows in every house from the day it is laid, and
+// never come to its last step). Fire risk grows in every house from the day a family moves in, and
 // nothing but a warden's round takes it away. So when the highest risk in a town without
 // any watch post reaches `postAskPercentOfMark` of the fire mark, the watch post becomes the
 // current step, whatever else is still open, with the risk in numbers.

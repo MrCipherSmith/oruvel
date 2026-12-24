@@ -2,7 +2,7 @@
   "_note": "Golden replay 'first streets' (M0-09). Recorded from tests/scenarios/first-streets.ts by tests/replays/golden.test.ts. Do not edit by hand: regenerate with UPDATE_GOLDEN=1 pnpm replay and give the reason in the commit message (TST-M2).",
   "format": "rcreplay",
   "version": 1,
-  "contentVersion": "061e68ea",
+  "contentVersion": "607226ea",
   "mapId": "m0-first-streets",
   "missionId": "m0_sandbox",
   "seed": 20261223,
@@ -13,9 +13,9 @@
     {"tick":0,"hash":475845116},
     {"tick":400,"hash":3769940413},
     {"tick":800,"hash":2066026272},
-    {"tick":1200,"hash":1407639839},
+    {"tick":1200,"hash":3478734636},
     {"tick":1600,"hash":3628109808},
-    {"tick":2000,"hash":51888599},
+    {"tick":2000,"hash":2663308873},
     {"tick":2400,"hash":2216094294}
   ],
   "commands": [

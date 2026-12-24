@@ -20,6 +20,8 @@ export const SOUTH_LOTS = [...EAST_WEST, ...EAST].flatMap((x) => [{ x, y: 27 }, 
 export const GRANARIES = [{ x: 81, y: 19 }, { x: 83, y: 19 }] as const;
 export const STALLS = [{ x: 78, y: 20 }, { x: 80, y: 20 }] as const;
 
+export const POST = { x: 79, y: 30 } as const;
+
 export const FIRE_TOWN: readonly TownCommand[] = [
   road(56, 22, 85, 22),
   road(56, 29, 82, 29),
@@ -27,7 +29,7 @@ export const FIRE_TOWN: readonly TownCommand[] = [
   ...[...NORTH_LOTS, ...SOUTH_LOTS].map(({ x, y }) => building("house_lot", x, y)),
   ...GRANARIES.map(({ x, y }) => building("granary", x, y)),
   ...STALLS.map(({ x, y }) => building("food_stall", x, y)),
-  building("watch_post", 79, 30),
+  building("watch_post", POST.x, POST.y),
 ];
 
 export const FIRE_HEADING = 315;

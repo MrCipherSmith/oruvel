@@ -43,7 +43,7 @@ import type { StepKind } from "../systems/mission/steps";
 import { townHasFood, townHasWater, townStage } from "../systems/mission/trouble";
 import type { TownStage } from "../systems/mission/trouble";
 import type { FundsState, GoalKind, LedgerLine, MissionStatus } from "../systems/mission/mission";
-import { checkRebuild } from "../systems/risk/fire";
+import { canCatchFire, checkRebuild } from "../systems/risk/fire";
 import type { LoggedCommand, RejectReason } from "./commands";
 
 const untilLeaving = (counted: number, from: number): number => (counted === 0 || counted >= from ? 0 : from - counted);
@@ -383,6 +383,8 @@ export interface BuildingsView {
   readonly burnDays: ReadonlyIntArray;
   /** 0 = sound, 1 = rubble of its kind (the footprint is kept, nothing works), 2 = rebuilt from rubble. */
   readonly ruin: ReadonlyIntArray;
+  /** False for what cannot burn as it stands now: a kind that never burns, a plot, rubble, and a house nobody lives in. */
+  canCatchFire(slot: number): boolean;
   /** True while the building shows the fire warning mark: its risk is at ContentDb.risk.markerAt or above. */
   fireMarked(slot: number): boolean;
   /** Workers the building in a slot needs now, and has now (all it needs in a sandbox city with road access). */
@@ -644,6 +646,7 @@ export function createView(ctx: SimContext): SimView {
     get fireRisk() { return state.buildings.fireRisk; },
     get burnDays() { return state.buildings.burnDays; },
     get ruin() { return state.buildings.ruin; },
+    canCatchFire: (slot) => live(slot) && canCatchFire(content, state.buildings, slot),
     fireMarked: (slot) => live(slot) && (state.buildings.fireRisk[slot] as number) >= content.risk.markerAt,
     workersNeeded: (slot) => (live(slot) ? workersNeededBy(ctx, slot) : 0),
     workers: (slot) => (live(slot) ? staffOf(ctx, slot) : 0),
