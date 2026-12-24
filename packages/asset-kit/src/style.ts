@@ -63,7 +63,7 @@ export const CAMERA = {
 } as const;
 
 /**
- * Rendered icons (buildings, goods, figures): the game camera's direction, fitted to the square,
+ * Rendered icons (buildings, ground, goods): the game camera's direction, fitted to the square,
  * drawn as flat paper in three tones of each palette slot. No outline, no text, clear background.
  */
 export const ICON = {

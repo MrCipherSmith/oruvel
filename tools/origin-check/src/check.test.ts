@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildAssets } from "@rc/asset-build";
+import { buildPortraits } from "@rc/portraits";
 import { describe, expect, it } from "vitest";
 import { readConfig, runOriginCheck, type OriginConfig } from "./check.js";
 import { matchesGlob, staticPrefix } from "./glob.js";
@@ -163,6 +164,7 @@ describe("origin check on this repository's log", () => {
       cpSync(join(REPO_ROOT, dir), join(root, dir), { recursive: true });
     }
     await buildAssets({ recipesDir: join(REPO_ROOT, "assets/recipes"), outDir: join(root, "assets/built"), labelRoot: REPO_ROOT });
+    buildPortraits(join(root, "assets/built"), join(root, "assets/built/portraits"));
     return root;
   }
 

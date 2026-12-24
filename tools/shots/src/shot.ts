@@ -40,6 +40,9 @@
 //   pnpm shot --saves               the title, the saves screen and the menu of the game: a city is
 //                                   saved, changed, loaded, copied to a file and brought back, and
 //                                   its state hash compared each time (see saves.ts)
+//   pnpm shot --book-pictures       every picture of the Almanac at its real size on one sheet, and the
+//                                   pages of the people, in the three window classes (see
+//                                   bookPictures.ts)
 //   pnpm shot --title               only the title's part of --game: the title at four sizes, its
 //                                   picture under the saves list and the waking card, and what
 //                                   stands in without WebGL (see titleWalk.ts)
@@ -196,6 +199,14 @@ if (args.has("play")) {
 } else if (args.has("saves")) {
   const { runSaveShots } = await import("./saves.js");
   if (!(await runSaveShots(args))) process.exitCode = 1;
+} else if (args.has("book-pictures")) {
+  const { ensureWebBuild } = await import("./browser.js");
+  const { runBookPictures } = await import("./bookPictures.js");
+  if (!args.has("url")) ensureWebBuild(!args.has("no-build"));
+  const problems = await runBookPictures(args);
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "book pictures: PASS" : "book pictures: FAIL");
+  if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("book")) {
   const { ensureWebBuild } = await import("./browser.js");
   const { runBookShots } = await import("./book.js");

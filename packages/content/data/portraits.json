@@ -1,0 +1,29 @@
+{
+  "_note": "The portraits of people in the Almanac: who is in each picture, in what pose, and from where it is seen. Pictures only: no rule and no running game reads this file; tools/portraits draws from it at build time. The people themselves (bodies, clothes, colours, what is carried) come from figures.json and the code of the map, so a portrait cannot drift from the map; clothes are named here only for townspeople, whom the map dresses by their house, in slots that figures.json gives them. side: pixels a side; the book shows a person at 96 CSS pixels at most, so 192 is one picture pixel per screen pixel on a screen of double density. margin: percent of the side that stays clear; the scale follows from it, so nothing that is carried is ever cut. light: the sun stands 40 degrees to the left of the eye, the side it lights the building icons from, and at 42 degrees instead of the style guide's 53, because a higher one puts a face under a hat into the dark; sun and sky are percent of the style guide's, the sky stronger than on the map because here it is what models a face. skyRays: more than 24 made no difference to the eye and take longer. shadow: percent. portraits: turn and lift are where the eye stands in degrees (turn towards the people's right hand), low, near the height of a face, not the height of the game's camera. The warden, the buyer and the families are seen from their left, so that the pole on the right shoulder or in the right hand stands behind or beside the face and not before it. phase: thousandths of the loop of the pose, picked by eye so that no arm or load hides a face and no knee pushes through a hem. turn, right and ahead of a person: degrees, and hundredths of an adult's height. watch is the warden on the lookout; the carter hauls barley, because that is what the book says of the first mission's carters; leaving_family walks out of the picture in file, migrant_family comes towards it. All values are this project's own, chosen by looking at the pictures at their real size, and provisional.",
+  "side": 192,
+  "margin": 5,
+  "light": { "sunTurn": -40, "sunLift": 42, "sun": 104, "sky": 160, "skyRays": 24, "shadow": 55, "shadowSlot": "opening_dark" },
+  "portraits": {
+    "warden": { "turn": -26, "lift": 12, "people": [{ "kind": "warden", "pose": "stand" }] },
+    "watch": { "turn": 12, "lift": 12, "people": [{ "kind": "warden", "pose": "work", "phase": 500 }] },
+    "vendor": { "turn": 26, "lift": 18, "people": [{ "kind": "vendor", "pose": "stand" }] },
+    "buyer": { "turn": -24, "lift": 12, "people": [{ "kind": "buyer", "pose": "walk", "phase": 100 }] },
+    "carter": { "turn": 48, "lift": 18, "people": [{ "kind": "carter", "good": "barley", "pose": "walk", "phase": 300 }] },
+    "field_hand": { "turn": -30, "lift": 10, "people": [{ "kind": "field_hand", "pose": "stand" }] },
+    "migrant_family": { "turn": -18, "lift": 12, "people": [
+        { "kind": "migrant_family", "member": 0, "pose": "walk", "phase": 600, "right": 25 },
+        { "kind": "migrant_family", "member": 1, "pose": "walk", "phase": 100, "right": -25, "ahead": -4 },
+        { "kind": "migrant_family", "member": 2, "pose": "walk", "phase": 300, "right": -2, "ahead": 30 }
+      ] },
+    "leaving_family": { "turn": -58, "lift": 12, "people": [
+        { "kind": "leaving_family", "member": 0, "pose": "walk", "phase": 100, "right": 6, "ahead": -23 },
+        { "kind": "leaving_family", "member": 1, "pose": "walk", "phase": 100, "right": 6, "ahead": 26 },
+        { "kind": "leaving_family", "member": 2, "pose": "walk", "phase": 300, "right": -26, "ahead": 4 }
+      ] },
+    "townspeople": { "turn": -16, "lift": 12, "people": [
+        { "kind": "townsperson", "pose": "stand", "carry": "jarOnHead", "cut": "dress", "cloth": "river_clear", "hat": "veil", "hatCloth": "linen_undyed", "right": -26, "ahead": -6 },
+        { "kind": "townsperson", "pose": "stand", "carry": "foodInArms", "cut": "tunic", "cloth": "granite_pink", "hat": "none", "right": 27 },
+        { "kind": "child", "pose": "stand", "cloth": "reed_green", "right": -1, "ahead": 33 }
+      ] }
+  }
+}

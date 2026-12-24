@@ -8,7 +8,7 @@
 //     shows is changed to a value found nowhere else, and looked for);
 //   - every link of the interface and every "see also" leads to an entry.
 
-import { loadBaseContent, textCatalogues, type ContentDb, type MissionSpec } from "@rc/content";
+import { loadBaseContent, loadPortraits, textCatalogues, type ContentDb, type MissionSpec } from "@rc/content";
 import { BOOK_TOPICS, createFormatter, type BookEntry, type BookLine, type BookSample } from "@rc/ui";
 import { describe, expect, it } from "vitest";
 
@@ -91,24 +91,39 @@ describe("the Almanac's pages", () => {
     for (const entry of entries(book)) for (const id of entry.see) expect(ids, `${entry.id} -> ${id}`).toContain(id);
   });
 
-  it("take their pictures from the kit's index, and say so when the kit has none", () => {
+  it("take their pictures from the kit's indexes, and say so when the kit has none", () => {
     const picture = picturesFrom({
       schema: 1, sizes: [64, 128], file: "{category}/{size}/{name}.png",
       categories: {
-        buildings: { well: { icon: "well", all: ["well"] }, house_lot: { icon: "house_lot_tier2", all: ["house_lot_tier1", "house_lot_tier2"] }, rubble_2x2: { icon: "rubble_2x2", all: ["rubble_2x2"] } },
-        figures: { warden: { icon: "warden", all: ["warden"] } },
+        buildings: { well: { icon: "well", all: ["well"] }, house_lot: { icon: "house_lot_tier2", all: ["house_lot_empty", "house_lot_tier1", "house_lot_tier2"] }, rubble_2x2: { icon: "rubble_2x2", all: ["rubble_2x2"] } },
       },
-    }, "./kit/icons/");
+    }, { schema: 1, side: 192, file: "{name}.png", names: ["warden", "watch"] }, "./kit/");
     expect(picture("buildings", "well")).toBe("./kit/icons/buildings/128/well.png");
     expect(picture("buildings", "house_lot#1")).toBe("./kit/icons/buildings/128/house_lot_tier1.png");
     expect(picture("buildings", "house_lot#3")).toBe("./kit/icons/buildings/128/house_lot_tier2.png");
     expect(picture("buildings", "rubble:2x2")).toBe("./kit/icons/buildings/128/rubble_2x2.png");
+    expect(picture("buildings", "house_lot@empty")).toBe("./kit/icons/buildings/128/house_lot_empty.png");
+    expect(picture("buildings", "well@dry")).toBe("./kit/icons/buildings/128/well.png");
+    expect(picture("people", "warden")).toBe("./kit/portraits/warden.png");
+    expect(picture("people", "nobody")).toBeNull();
     expect(picture("buildings", "granary")).toBeNull();
     expect(picture("goods", "barley")).toBeNull();
-    expect(picturesFrom(null, "./")("figures", "warden")).toBeNull();
+    expect(picturesFrom(null, null, "./")("people", "warden")).toBeNull();
     const withPictures = buildBook({ content, mission, picture, keys });
-    expect(entries(withPictures).find((entry) => entry.id === "people.warden")?.picture).toBe("./kit/icons/figures/128/warden.png");
+    expect(entries(withPictures).find((entry) => entry.id === "people.warden")).toMatchObject({ picture: "./kit/portraits/warden.png", portrait: true });
     expect(entries(withPictures).find((entry) => entry.id === "houses.tier.reed_shelter")?.picture).toBe("./kit/icons/buildings/128/house_lot_tier1.png");
+  });
+
+  it("ask for a portrait that is drawn beside every entry about people, and leave no entry with the bare book", () => {
+    const asked = new Set<string>();
+    const drawn = Object.keys(loadPortraits().portraits);
+    const all = entries(buildBook({ content, mission, keys, picture: (category, id) => {
+      if (category === "people") asked.add(id);
+      return `${category}/${id}`;
+    } }));
+    expect([...asked].sort()).toEqual([...drawn].sort());
+    for (const entry of all) expect(entry.picture !== null || entry.sign !== undefined, entry.id).toBe(true);
+    for (const entry of all.filter((one) => one.id.startsWith("people."))) expect(entry.portrait, entry.id).toBe(true);
   });
 });
 

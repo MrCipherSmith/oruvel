@@ -36,14 +36,17 @@ function listGlb(dir: string, prefix = ""): string[] {
 
 /**
  * The pictures of the Almanac (D_reference_book): the icon kit's index and its larger size
- * of every building, ground piece, good and figure, published under `kit/icons/`.
+ * of every building, ground piece and good, published under `kit/icons/`, and the portraits of
+ * people with their index under `kit/portraits/` (D_people_portraits).
  */
 const ICON_SIZE = "128";
-function listBookIcons(): string[] {
+function listBookPictures(): string[] {
+  const portraits = resolve(BUILT_ASSETS, "portraits");
+  const found = existsSync(resolve(portraits, "index.json")) ? readdirSync(portraits).sort().map((name) => `portraits/${name}`) : [];
   const root = resolve(BUILT_ASSETS, "icons");
-  if (!existsSync(resolve(root, "index.json"))) return [];
-  const found = ["icons/index.json"];
-  for (const category of ["buildings", "ground", "goods", "figures"]) {
+  if (!existsSync(resolve(root, "index.json"))) return found;
+  found.push("icons/index.json");
+  for (const category of ["buildings", "ground", "goods"]) {
     const dir = resolve(root, category, ICON_SIZE);
     if (!existsSync(dir)) continue;
     for (const name of readdirSync(dir).sort()) if (name.endsWith(".png")) found.push(`icons/${category}/${ICON_SIZE}/${name}`);
@@ -62,7 +65,7 @@ function kitAssets(): Plugin {
           return;
         }
         const file = resolve(BUILT_ASSETS, path.slice(KIT_PREFIX.length + 1));
-        if (listBookIcons().includes(path.slice(KIT_PREFIX.length + 1))) {
+        if (listBookPictures().includes(path.slice(KIT_PREFIX.length + 1))) {
           response.setHeader("content-type", file.endsWith(".json") ? "application/json" : "image/png");
           response.setHeader("cache-control", "no-store");
           response.end(readFileSync(file));
@@ -86,7 +89,7 @@ function kitAssets(): Plugin {
       for (const file of files) {
         this.emitFile({ type: "asset", fileName: `${KIT_PREFIX}${file}`, source: readFileSync(resolve(BUILT_ASSETS, file)) });
       }
-      for (const file of listBookIcons()) {
+      for (const file of listBookPictures()) {
         this.emitFile({ type: "asset", fileName: `${KIT_PREFIX}${file}`, source: readFileSync(resolve(BUILT_ASSETS, file)) });
       }
     },

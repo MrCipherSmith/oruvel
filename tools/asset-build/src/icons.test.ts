@@ -282,7 +282,8 @@ describe("this repository's icons and figures", () => {
     const glyphs = JSON.parse(readFileSync(join(icons, "glyphs/glyphs.json"), "utf8")) as GlyphIndex;
     expect(glyphs.glyphs.length).toBe(GLYPHS.length);
 
-    expect(Object.keys(index.categories["figures"] ?? {}).sort()).toEqual([...FIGURE_LINEUP].sort());
+    // People have portraits instead (tools/portraits).
+    expect(index.categories["figures"]).toBeUndefined();
     for (const role of FIGURE_LINEUP) {
       const mesh = await loadGlbMesh(new Uint8Array(readFileSync(join(out, "figures", `${role}.glb`))));
       expect(mesh.indices.length / 3, role).toBeLessThanOrEqual(triangleBudget("figures", 1, 1));

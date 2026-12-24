@@ -12,8 +12,8 @@ import type { BookEntry, BookFigure, BookLine, BookSample, BookSection, TextPara
 
 import { stepParams, type StepTerms } from "../guide/councilSteps";
 
-/** Finds the picture of a thing in the game's icon kit: an address, or null when the kit has none. */
-export type PictureOf = (category: "buildings" | "ground" | "goods" | "figures", id: string) => string | null;
+/** Finds the picture of a thing, or the portrait of people, in the game's kit: an address, or null when the kit has none. */
+export type PictureOf = (category: "buildings" | "ground" | "goods" | "people", id: string) => string | null;
 
 export interface BookKeys {
   /** Key caps as the player's keyboard names them; null for a key the game does not have. */
@@ -106,6 +106,8 @@ export function buildBook(inputs: BookInputs): BookSample {
   const post = kinds.find((kind) => kind.patrol !== null && kind.service === risk.fireService);
   const walkerKind = (index: number | undefined) => (index === undefined ? undefined : walkers.kinds[index]);
   const walkerId = (index: number | undefined): string => walkerKind(index)?.id ?? "";
+  /** The picture of people: a portrait by its name in `portraits.json`, a walker kind's by the kind. */
+  const person = (id: string): Pick<BookEntry, "picture" | "portrait"> => ({ picture: picture("people", id), portrait: true });
   const tilesPerDay = Math.floor(calendar.ticksPerDay / Math.max(1, walkers.ticksPerTile));
   const daysPerYear = calendar.daysPerMonth * calendar.months.length;
   const monthName = (index: number): Named => name(calendar.months[index]?.nameKey ?? "book.val.none");
@@ -240,7 +242,8 @@ export function buildBook(inputs: BookInputs): BookSample {
       })),
       ...kinds.map((kind): BookEntry => ({
         id: buildingEntryId(kind), titleKey: kind.nameKey,
-        picture: picture(kind.plot !== null ? "ground" : "buildings", kind.id),
+        // A house is only a staked lot until somebody moves in: that is what the player puts down.
+        picture: picture(kind.plot !== null ? "ground" : "buildings", kind.role === "house" ? `${kind.id}@empty` : kind.id),
         lines: buildingLines(kind), figures: buildingFigures(kind), see: buildingSee(kind),
       })),
     ],
@@ -253,7 +256,7 @@ export function buildBook(inputs: BookInputs): BookSample {
   if (post?.patrol != null) {
     const kind = walkerKind(post.patrol.walkerKind);
     people.push({
-      id: "people.warden", titleKey: kind?.nameKey ?? post.nameKey, picture: picture("figures", walkerId(post.patrol.walkerKind)),
+      id: "people.warden", titleKey: kind?.nameKey ?? post.nameKey, ...person(walkerId(post.patrol.walkerKind)),
       lines: [
         line("book.people.warden.1", { home: name(post.nameKey) }),
         line("book.people.warden.2", { steps: tiles(post.patrol.stepBudget), weight: walkers.patrolFreshWeight, memory: tiles(walkers.recentMemory) }),
@@ -274,7 +277,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     const vendor = walkerKind(stall.patrol.walkerKind);
     const buyer = walkerKind(stall.vendor.buyerWalker);
     people.push({
-      id: "people.vendor", titleKey: vendor?.nameKey ?? stall.nameKey, picture: picture("figures", walkerId(stall.patrol.walkerKind)),
+      id: "people.vendor", titleKey: vendor?.nameKey ?? stall.nameKey, ...person(walkerId(stall.patrol.walkerKind)),
       lines: [
         line("book.people.vendor.1", { home: name(stall.nameKey) }),
         line("book.people.vendor.2", { steps: tiles(stall.patrol.stepBudget) }),
@@ -292,7 +295,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     });
     if (buyer !== undefined) {
       people.push({
-        id: "people.buyer", titleKey: buyer.nameKey, picture: picture("figures", buyer.id),
+        id: "people.buyer", titleKey: buyer.nameKey, ...person(buyer.id),
         lines: [line("book.people.buyer.1", { home: name(stall.nameKey) }), line("book.people.buyer.2", { carry: measures(buyer.carry) })],
         figures: [...homeOf(stall), plain("book.fig.load", measures(buyer.carry)), plain("book.fig.stallRoom", measures(stall.vendor.stockRoom))],
         see: ["food.chain"],
@@ -303,7 +306,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     const carter = walkerKind(plot.plot.carterWalker);
     if (carter !== undefined) {
       people.push({
-        id: "people.carter", titleKey: carter.nameKey, picture: picture("figures", carter.id),
+        id: "people.carter", titleKey: carter.nameKey, ...person(carter.id),
         lines: [
           line("book.people.carter.1"),
           line("book.people.carter.2", { limit: within(walkers.cartSearchLimit) }),
@@ -317,7 +320,7 @@ export function buildBook(inputs: BookInputs): BookSample {
   const arriving = walkerKind(housing.migrationArriveWalker);
   if (arriving !== undefined) {
     people.push({
-      id: "people.migrants", titleKey: arriving.nameKey, picture: picture("figures", arriving.id),
+      id: "people.migrants", titleKey: arriving.nameKey, ...person(arriving.id),
       lines: [line("book.people.migrants.1"), line("book.people.migrants.2"), line("book.people.migrants.3", { mood: housing.migrationMinMood })],
       figures: [
         plain("book.fig.familySize", residents(housing.migrationFamilySize)),
@@ -330,15 +333,15 @@ export function buildBook(inputs: BookInputs): BookSample {
   const leaving = walkerKind(housing.migrationLeaveWalker);
   if (leaving !== undefined) {
     people.push({
-      id: "people.leaving", titleKey: leaving.nameKey, picture: picture("figures", leaving.id),
+      id: "people.leaving", titleKey: leaving.nameKey, ...person(leaving.id),
       lines: [line("book.people.leaving.1"), line("book.people.leaving.2")],
       figures: [plain("book.fig.abandon", months(housing.abandonMonths)), plain("book.fig.fall", counted("book.n.checks", housing.fallGraceMonths))],
       see: ["houses.needs", "houses.steps"],
     });
   }
-  // The townspeople are drawn by the renderer and follow no rule; the kit's field hand stands for them.
+  // The townspeople are drawn by the renderer and follow no rule: their portrait has no walker kind.
   people.push({
-    id: "people.townspeople", titleKey: "book.people.townspeople", picture: picture("figures", "field_hand"),
+    id: "people.townspeople", titleKey: "book.people.townspeople", ...person("townspeople"),
     lines: [line("book.people.townspeople.1"), line("book.people.townspeople.2"), line("book.people.townspeople.3")],
     figures: [],
     see: ["houses.needs", "houses.hands"],
@@ -398,7 +401,7 @@ export function buildBook(inputs: BookInputs): BookSample {
         see: [...(well === undefined ? [] : [buildingEntryId(well)]), "food.chain", "houses.arrivals"],
       },
       {
-        id: "houses.arrivals", titleKey: "book.houses.arrivals", picture: arriving === undefined ? null : picture("figures", arriving.id),
+        id: "houses.arrivals", titleKey: "book.houses.arrivals", ...person(arriving?.id ?? "townspeople"),
         lines: [line("book.houses.arrivals.1", { min: housing.migrationMinMood }), line("book.houses.arrivals.2"), line("book.houses.arrivals.3")],
         figures: [
           figure("book.fig.moodBase", "book.val.outOf", { value: mood.base, of: 100 }),
@@ -413,7 +416,7 @@ export function buildBook(inputs: BookInputs): BookSample {
         see: ["people.migrants", "houses.needs"],
       },
       {
-        id: "houses.hands", titleKey: "book.houses.hands", picture: picture("figures", "field_hand"),
+        id: "houses.hands", titleKey: "book.houses.hands", ...person("field_hand"),
         lines: [
           line("book.houses.hands.1"),
           line("book.houses.hands.2", { first: sectorName(0), second: sectorName(1), third: sectorName(2) }),
@@ -455,7 +458,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     id: "river", titleKey: "book.section.river", noteKey: "book.section.river.note",
     entries: [
       {
-        id: "river.flood", titleKey: "book.river.flood", picture: null,
+        id: "river.flood", titleKey: "book.river.flood", picture: null, sign: "flood",
         lines: [
           ...(riseFrom === undefined || peakFrom === undefined || goneAt === undefined ? [] : [line("book.river.flood.1", {
             rise: monthName(monthOfDay(riseFrom.dayOfYear)), peak: monthName(monthOfDay(peakFrom.dayOfYear)), gone: monthName(monthOfDay(goneAt.dayOfYear)),
@@ -472,7 +475,7 @@ export function buildBook(inputs: BookInputs): BookSample {
         see: ["river.silt", "river.plots"],
       },
       {
-        id: "river.silt", titleKey: "book.river.silt", picture: null,
+        id: "river.silt", titleKey: "book.river.silt", picture: plot === undefined ? null : picture("ground", `${plot.id}@sown`),
         lines: [
           line("book.river.silt.1", { days: days(fillDays) }),
           line("book.river.silt.2", { keep: flood.fertilityCarryOverPercent, spend: plot?.plot?.harvestSpendPercent ?? 0 }),
@@ -486,7 +489,7 @@ export function buildBook(inputs: BookInputs): BookSample {
         see: ["river.plots", "river.flood"],
       },
       ...(plot?.plot == null ? [] : [{
-        id: "river.plots", titleKey: "book.river.plots", picture: picture("ground", plot.id),
+        id: "river.plots", titleKey: "book.river.plots", picture: picture("ground", `${plot.id}@ripe`),
         lines: [
           line("book.river.plots.1", { season: name(growSeason?.nameKey ?? "book.val.none"), month: monthName(plot.plot.harvestMonth) }),
           line("book.river.plots.2", { yield: measures(firstCrop?.yieldPerTile ?? 0) }),
@@ -556,7 +559,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     id: "fire", titleKey: "book.section.fire", noteKey: "book.section.fire.note",
     entries: [
       {
-        id: "fire.risk", titleKey: "book.fire.risk", picture: house === undefined ? null : picture("buildings", house.id),
+        id: "fire.risk", titleKey: "book.fire.risk", picture: house === undefined ? null : picture("buildings", `${house.id}#1`),
         lines: [
           line("book.fire.risk.1", { house: houseRise, cap: risk.eventAt }),
           line("book.fire.risk.2", { mark: risk.markerAt, cap: risk.eventAt, months: months(monthsTo(risk.markerAt)) }),
@@ -573,7 +576,7 @@ export function buildBook(inputs: BookInputs): BookSample {
         see: ["fire.watch", "fire.burning"],
       },
       ...(post?.patrol == null ? [] : [{
-        id: "fire.watch", titleKey: "book.fire.watch", picture: picture("figures", walkerId(post.patrol.walkerKind)),
+        id: "fire.watch", titleKey: "book.fire.watch", ...person("watch"),
         lines: [
           line("book.fire.watch.1", { days: days(post.patrol.intervalDays), steps: tiles(post.patrol.stepBudget) }),
           line("book.fire.watch.2", { radius: within(walkers.serviceRadius) }),
@@ -619,7 +622,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     id: "treasury", titleKey: "book.section.treasury", noteKey: "book.section.treasury.note",
     entries: [
       {
-        id: "treasury.rings", titleKey: "book.treasury.rings", picture: null,
+        id: "treasury.rings", titleKey: "book.treasury.rings", picture: null, sign: "rings",
         lines: [
           line(mission.councilPaysWages ? "book.treasury.rings.1.stock" : "book.treasury.rings.1.plain", { start: rings(terms.startFunds) }),
           ...(mission.yearlyAllowance > 0 ? [line(deeds ? "book.treasury.rings.2.deeds" : "book.treasury.rings.2", { allowance: rings(mission.yearlyAllowance) })] : []),
@@ -644,7 +647,7 @@ export function buildBook(inputs: BookInputs): BookSample {
         see: ["treasury.rings", "goals.mission"],
       }] : []),
       {
-        id: "treasury.debt", titleKey: "book.treasury.debt", picture: null,
+        id: "treasury.debt", titleKey: "book.treasury.debt", picture: null, sign: "debt",
         lines: [
           line(terms.debtSelective ? "book.treasury.debt.1.only" : "book.treasury.debt.1", { limit: rings(debtLimit) }),
           ...(terms.rescueGift > 0 ? [line("book.treasury.debt.2", { gift: rings(terms.rescueGift) })] : []),
@@ -689,7 +692,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     id: "start", titleKey: "book.section.start", noteKey: "book.section.start.note",
     entries: [
       {
-        id: "start.first", titleKey: "book.start.first", picture: house === undefined ? null : picture("buildings", house.id),
+        id: "start.first", titleKey: "book.start.first", picture: house === undefined ? null : picture("buildings", `${house.id}@awaited`),
         lines: [
           line("book.start.first.1", { road: within(house?.roadDistance ?? 0) }),
           line("book.start.first.2"),
@@ -706,7 +709,7 @@ export function buildBook(inputs: BookInputs): BookSample {
         see: [...(well === undefined ? [] : [buildingEntryId(well)]), "food.chain", "fire.watch", "houses.hands", "treasury.rings"],
       },
       {
-        id: "start.time", titleKey: "book.start.time", picture: null,
+        id: "start.time", titleKey: "book.start.time", picture: null, sign: "year",
         lines: [
           line("book.start.time.1", { days: days(calendar.daysPerMonth), months: months(calendar.months.length) }),
           line("book.start.time.2"),
@@ -720,7 +723,7 @@ export function buildBook(inputs: BookInputs): BookSample {
         see: ["river.flood", "houses.steps"],
       },
       {
-        id: "start.controls", titleKey: "book.start.controls", picture: null,
+        id: "start.controls", titleKey: "book.start.controls", picture: null, sign: "place",
         lines: [line("book.start.controls.1"), line("book.start.controls.2"), line("book.start.controls.3"), line("book.start.controls.4")],
         figures: [
           ...(keys.book === null ? [] : [figure("book.fig.key.book", "book.val.key", { value: keys.book })]),

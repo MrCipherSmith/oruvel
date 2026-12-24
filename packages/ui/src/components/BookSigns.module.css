@@ -1,0 +1,129 @@
+/* The signs of the Almanac (BookSigns.tsx): palette slots, each surface in one flat tone. */
+.sign {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.dial {
+  fill: var(--rc-slot-opening-dark);
+}
+
+.season {
+  fill: none;
+  stroke: var(--rc-line);
+  stroke-width: 9;
+}
+
+.season[data-season="swell"] {
+  stroke: var(--rc-season-swell);
+}
+
+.season[data-season="greening"] {
+  stroke: var(--rc-season-greening);
+}
+
+.season[data-season="gathering"] {
+  stroke: var(--rc-season-gathering);
+}
+
+.month {
+  stroke: var(--rc-slot-opening-dark);
+  stroke-width: 1.6;
+}
+
+.hand {
+  stroke: var(--rc-slot-lime-wash);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.hub {
+  fill: var(--rc-slot-lime-wash);
+}
+
+.water {
+  fill: var(--rc-slot-river-clear);
+}
+
+.waterSide {
+  fill: color-mix(in srgb, var(--rc-slot-river-clear) 84%, black);
+}
+
+.waterDark {
+  fill: color-mix(in srgb, var(--rc-slot-river-clear) 66%, black);
+}
+
+.ripple {
+  fill: none;
+  stroke: var(--rc-slot-accent-white);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.sprout {
+  fill: none;
+  stroke: var(--rc-slot-marsh-olive);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bank {
+  fill: var(--rc-slot-floodplain-green);
+}
+
+.ground {
+  fill: var(--rc-slot-mud-brick-mid);
+}
+
+.earth {
+  fill: var(--rc-slot-mud-brick-dark);
+}
+
+.earthDark {
+  fill: color-mix(in srgb, var(--rc-slot-mud-brick-dark) 78%, black);
+}
+
+.silt {
+  fill: var(--rc-slot-soil-wet);
+}
+
+.siltDark {
+  fill: color-mix(in srgb, var(--rc-slot-soil-wet) 78%, black);
+}
+
+.chosen {
+  fill: color-mix(in srgb, var(--rc-slot-accent-white) 35%, transparent);
+  stroke: var(--rc-slot-accent-white);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.pointer {
+  fill: var(--rc-slot-lime-wash);
+  stroke: var(--rc-slot-opening-dark);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+
+.ring,
+.ringSide,
+.owed {
+  fill: none;
+  stroke-width: 4;
+}
+
+.ring {
+  stroke: var(--rc-slot-gold-leaf);
+}
+
+.ringSide {
+  stroke: color-mix(in srgb, var(--rc-slot-gold-leaf) 58%, black);
+}
+
+.owed {
+  stroke: var(--rc-slot-wood-dark);
+  stroke-width: 1.8;
+  stroke-dasharray: 4 3;
+}

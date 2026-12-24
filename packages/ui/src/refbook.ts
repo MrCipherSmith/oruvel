@@ -29,12 +29,20 @@ export interface BookFigure {
   readonly value: BookLine;
 }
 
+/** What the interface draws beside an entry the kit has no model for (components/BookSigns.tsx). */
+export const BOOK_SIGNS = ["year", "place", "flood", "rings", "debt"] as const;
+export type BookSign = (typeof BOOK_SIGNS)[number];
+
 export interface BookEntry {
   /** Stable and unique in the book: `<section>.<name>`. */
   readonly id: string;
   readonly titleKey: TextKey;
-  /** The address of a picture from the game's own icon kit, or null: the entry then shows the section's sign. */
+  /** The address of a picture from the game's own kit, or null: the entry then shows its sign. */
   readonly picture: string | null;
+  /** The picture is a portrait of people: it is shown larger, with the first sentence beside it. */
+  readonly portrait?: boolean;
+  /** What is drawn when there is no picture; without it an open book. */
+  readonly sign?: BookSign;
   /** Two to five short sentences. */
   readonly lines: readonly BookLine[];
   readonly figures: readonly BookFigure[];

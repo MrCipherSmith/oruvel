@@ -1,0 +1,105 @@
+// The signs of the Almanac: what stands beside an entry the kit has no model for, as the year,
+// the river and money. Drawn by code on a grid of 64 units that fills the picture's square, flat, in
+// three tones of the palette and in the oblique view of the kit's pictures, so that they stand
+// among them. No letter and no digit; each is decoration beside its entry's title.
+
+import type { BookSign } from "../refbook";
+import * as store from "../store";
+import styles from "./BookSigns.module.css";
+import { RING, arcPath, levelPath, monthTicks, point, seasonArcs } from "./yearRingGeometry";
+
+/** The year as the dial in the status row shows it: its seasons, the river inside them, the hand. */
+function Year() {
+  const calendar = store.calendar.value;
+  const { levels, levelMax } = store.river.value;
+  const tip = point(0.12, RING.hand);
+  return (
+    <svg class={styles.sign} viewBox="-58 -58 116 116" aria-hidden="true" data-sign="year">
+      <circle class={styles.dial} r={RING.rim + RING.rimWidth / 2 + 2} />
+      <path class={styles.water} d={levelPath(levels, levelMax)} />
+      {seasonArcs(calendar).map((arc) => (
+        <path key={arc.id} class={styles.season} data-season={arc.id} d={arcPath(arc.start, arc.end, RING.rim, RING.gapDegrees)} />
+      ))}
+      {monthTicks(calendar).map((fraction) => {
+        const inner = point(fraction, RING.rim - RING.rimWidth / 2);
+        const outer = point(fraction, RING.rim + RING.rimWidth / 2);
+        return <line key={fraction} class={styles.month} x1={inner.x} y1={inner.y} x2={outer.x} y2={outer.y} />;
+      })}
+      <line class={styles.hand} x1={0} y1={0} x2={tip.x} y2={tip.y} />
+      <circle class={styles.hub} r={4} />
+    </svg>
+  );
+}
+
+/** A tile with a pointer on it: a place is chosen. */
+function Place() {
+  return (
+    <svg class={styles.sign} viewBox="0 0 64 64" aria-hidden="true" data-sign="place">
+      <path class={styles.earth} d="M4 34 32 48V54L4 40Z" />
+      <path class={styles.earthDark} d="M60 34 32 48V54L60 40Z" />
+      <path class={styles.ground} d="M32 20 60 34 32 48 4 34Z" />
+      <path class={styles.chosen} d="M32 24.5 51 34 32 43.5 13 34Z" />
+      <path class={styles.pointer} d="M29 6V35L35.8 28.8 40.3 39.2 45.6 36.9 41.1 26.7 50 26Z" />
+    </svg>
+  );
+}
+
+const RIPPLES = ["M12 30l7 3.5", "M22 25l9 4.5", "M35 41l8-4", "M40 25l6 3"] as const;
+const SPROUTS = [[20, 37], [30, 33], [30, 42], [40, 34]] as const;
+
+/** The plain under water: the river stands over the field, and only the tops of the crop and the bank show. */
+function Flood() {
+  return (
+    <svg class={styles.sign} viewBox="0 0 64 64" aria-hidden="true" data-sign="flood">
+      <path class={styles.silt} d="M4 42 32 56V60L4 46Z" />
+      <path class={styles.siltDark} d="M60 42 32 56V60L60 46Z" />
+      <path class={styles.waterSide} d="M4 32 32 46V56L4 42Z" />
+      <path class={styles.waterDark} d="M60 32 32 46V56L60 42Z" />
+      <path class={styles.water} d="M32 18 60 32 32 46 4 32Z" />
+      <path class={styles.bank} d="M32 12 46 19 32 26 18 19Z" />
+      <path class={styles.earth} d="M18 19 32 26V31L18 24Z" />
+      <path class={styles.earthDark} d="M46 19 32 26V31L46 24Z" />
+      {RIPPLES.map((d) => <path key={d} class={styles.ripple} d={d} />)}
+      {SPROUTS.map(([x, y]) => <path key={`${String(x)}/${String(y)}`} class={styles.sprout} d={`M${String(x)} ${String(y)}v-6M${String(x - 2.5)} ${String(y - 5)}l2.5 3 2.5-3`} />)}
+    </svg>
+  );
+}
+
+/** One ring lying on the ground or on the one below it. */
+function Ring({ x, y, owed = false }: { readonly x: number; readonly y: number; readonly owed?: boolean }) {
+  if (owed) return <ellipse class={styles.owed} cx={x} cy={y} rx={10} ry={5} />;
+  return (
+    <g>
+      <ellipse class={styles.ringSide} cx={x} cy={y + 2.6} rx={10} ry={5} />
+      <ellipse class={styles.ring} cx={x} cy={y} rx={10} ry={5} />
+    </g>
+  );
+}
+
+/** Money of this valley: rings, stacked. */
+function Rings() {
+  return (
+    <svg class={styles.sign} viewBox="0 0 64 64" aria-hidden="true" data-sign="rings">
+      {[45, 39, 33, 27, 21].map((y) => <Ring key={y} x={21} y={y} />)}
+      {[47, 41, 35].map((y) => <Ring key={y} x={45} y={y} />)}
+      <Ring x={33} y={53} />
+    </svg>
+  );
+}
+
+/** A debt: one ring is there, the others are owed. */
+function Debt() {
+  return (
+    <svg class={styles.sign} viewBox="0 0 64 64" aria-hidden="true" data-sign="debt">
+      {[45, 37.5, 30, 22.5].map((y) => <Ring key={y} x={44} y={y} owed />)}
+      <Ring x={19} y={45} />
+    </svg>
+  );
+}
+
+const SIGNS: Readonly<Record<BookSign, () => preact.JSX.Element>> = { year: Year, place: Place, flood: Flood, rings: Rings, debt: Debt };
+
+export function Sign({ sign }: { readonly sign: BookSign }) {
+  const Drawn = SIGNS[sign];
+  return <Drawn />;
+}

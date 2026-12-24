@@ -267,6 +267,19 @@
   object-fit: contain;
 }
 
+/* People: a face needs more room than a roof. */
+.picture[data-picture="portrait"] {
+  inline-size: 6rem;
+  block-size: 6rem;
+}
+
+.entryName {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
 .entryTitle {
   margin: 0;
   font-size: var(--rc-text-l);
@@ -396,6 +409,11 @@
   block-size: 3rem;
 }
 
+:global(html[data-rc-window="low"]) .picture[data-picture="portrait"] {
+  inline-size: 5rem;
+  block-size: 5rem;
+}
+
 /*
  * A tall window (a phone held upright): a sheet from the lower edge, as wide as the window,
  * with the upper corners rounded and no handle. One page at a time: the contents as rows
@@ -477,6 +495,11 @@
 :global(html[data-rc-window="tall"]) .picture {
   inline-size: 3.25rem;
   block-size: 3.25rem;
+}
+
+:global(html[data-rc-window="tall"]) .picture[data-picture="portrait"] {
+  inline-size: 5.5rem;
+  block-size: 5.5rem;
 }
 
 :global(html[data-rc-window="tall"]) .figures {

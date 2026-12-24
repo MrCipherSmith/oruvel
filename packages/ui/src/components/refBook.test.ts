@@ -31,7 +31,7 @@ const BOOK: BookSample = {
           figures: [{ labelKey: "book.fig.fireMark", value: { key: "book.val.outOf", params: { value: 60, of: 100 } } }],
         },
         {
-          id: "fire.watch", titleKey: "book.fire.watch", picture: "./kit/icons/buildings/128/watch_post.png", see: ["fire.risk", "treasury.rings", "nowhere"],
+          id: "fire.watch", titleKey: "book.fire.watch", picture: "./kit/portraits/watch.png", portrait: true, see: ["fire.risk", "treasury.rings", "nowhere"],
           lines: [{ key: "book.fire.watch.1", params: { days: { key: "guide.span.days", count: 16 }, steps: { key: "book.n.tiles", count: 34 } } }],
           figures: [{ labelKey: "book.fig.round", value: { key: "book.val.roadTiles", params: { tiles: { key: "book.n.tiles", count: 34 } } } }, { labelKey: "book.fig.workers", value: { key: "book.n.workers", count: 3 } }],
         },
@@ -40,8 +40,8 @@ const BOOK: BookSample = {
     {
       id: "treasury", titleKey: "book.section.treasury", noteKey: "book.section.treasury.note",
       entries: [
-        { id: "treasury.rings", titleKey: "book.treasury.rings", picture: null, see: [], lines: [{ key: "book.treasury.rings.5" }], figures: [] },
-        { id: "houses.needs", titleKey: "book.houses.needs", picture: null, see: [], lines: [{ key: "book.houses.needs.1" }], figures: [] },
+        { id: "treasury.rings", titleKey: "book.treasury.rings", picture: null, sign: "rings", see: [], lines: [{ key: "book.treasury.rings.5" }], figures: [] },
+        { id: "houses.needs", titleKey: "book.houses.needs", picture: null, sign: "year", see: [], lines: [{ key: "book.houses.needs.1" }], figures: [] },
         { id: "buildings.well", titleKey: "building.well.name", picture: null, see: [], lines: [{ key: "book.building.well.3" }], figures: [] },
       ],
     },
@@ -230,9 +230,25 @@ describe("'how it works' links", () => {
     expect(watch.textContent).toContain("раз в 16 дней");
     expect(watch.textContent).toContain("34 клетки от вышки");
     expect([...watch.querySelectorAll('[data-testid="book-figure"]')].map((figure) => figure.textContent)).toEqual(["Обход34 клетки дороги", "Работники3 работника"]);
-    expect(watch.querySelector("img")?.getAttribute("src")).toBe("./kit/icons/buildings/128/watch_post.png");
+    expect(watch.querySelector("img")?.getAttribute("src")).toBe("./kit/portraits/watch.png");
     expect(watch.querySelector("img")?.getAttribute("alt")).toBe("");
     expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("shows people as a portrait with the first sentence beside it, and an entry without a picture by its sign or the bare book", () => {
+    mount();
+    click("book-button");
+    click(all("book-section").find((row) => row.dataset["section"] === "fire") ?? "book-section");
+    const entry = (name: string): HTMLElement => all("book-entry").find((one) => one.dataset["entry"] === name) as HTMLElement;
+    const watch = entry("fire.watch");
+    expect(watch.querySelector("[data-picture]")?.getAttribute("data-picture")).toBe("portrait");
+    expect(watch.querySelectorAll("header p").length).toBe(1);
+    expect(watch.querySelectorAll('[data-value="line"]').length).toBe(1);
+    expect(entry("fire.risk").querySelector("[data-sign]")).toBeNull();
+    expect(entry("fire.risk").querySelectorAll("header p").length).toBe(0);
+    click(all("book-section").find((row) => row.dataset["section"] === "treasury") ?? "book-section");
+    expect(entry("treasury.rings").querySelector("[data-sign]")?.getAttribute("data-sign")).toBe("rings");
+    expect(entry("houses.needs").querySelector("[data-sign]")?.getAttribute("data-sign")).toBe("year");
   });
 
   it("a house with the fire sign has the link beside the sentence that names the cause", () => {

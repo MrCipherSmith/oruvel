@@ -11,7 +11,7 @@ import type { SourceGeometry } from "../instanceSet.js";
 import type { GameKit } from "../kit.js";
 import type { Rgb } from "../look.js";
 import { MASK_ACCENT, MASK_CLOTH, MASK_SKIN, type SkinnedGeometry } from "./body.js";
-import { HATS, mergeGeometry, propGeometry, CART_AHEAD, type Held } from "./carry.js";
+import { HATS, mergeGeometry, propGeometry, CART_AHEAD, SACK_GOODS, type Held } from "./carry.js";
 import { heldMatrix, type ClipTable } from "./clips.js";
 import { buildFigures, colorOf, hatOf, type Bearing, type Dress, type FigureSet } from "./figures.js";
 import { movePoint } from "./rig.js";
@@ -31,6 +31,8 @@ export interface FigureStill {
   readonly phase?: number;
   /** With a load, for a kind that comes with and without one. Default true. */
   readonly loaded?: boolean;
+  /** For a kind with a loaded cart: the good on it. Grain travels in sacks, as on the map; anything else, or nothing named, in jars. */
+  readonly good?: string;
   /** For a family: which of its people, 0 the first one. Default 0. */
   readonly member?: number;
   /** For "townsperson": what they carry, and their clothes. Colours are palette slots. */
@@ -108,6 +110,7 @@ export function figureStill(kit: GameKit, still: FigureStill): SourceGeometry {
     const member = members[still.member ?? 0];
     if (member === undefined) throw new Error(`figureStill: "${still.kind}" has no person ${String(still.member)}`);
     bearing = still.loaded === false ? member.empty : member.loaded;
+    if (bearing === set.bearings.cartJars && still.good !== undefined && SACK_GOODS.includes(still.good)) bearing = set.bearings.cartGrain;
     dress = member.dress;
     hatTint = dress.accent;
   } else if (child || still.kind === "townsperson") {

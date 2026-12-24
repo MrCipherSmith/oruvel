@@ -1,4 +1,4 @@
-// Rendered icons (PRD 5.5, roadmap M1-44): every building, ground piece, good and figure recipe
+// Rendered icons (PRD 5.5, roadmap M1-44): every building, ground piece and good recipe
 // is drawn from the game camera's direction, fitted to a square, as flat paper in three tones
 // of each palette slot. The icon comes from the same recipe as the model, so the two cannot
 // drift apart. No outline, no text, clear background.
@@ -20,8 +20,8 @@ import { NO_KEY, encodeRgba, resolveIndexed } from "./indexed.js";
 import { relativePosix } from "./paths.js";
 import { cameraBasis, shade } from "./raster.js";
 
-/** The categories that get icons, in index order. Decor props have none. */
-export const ICON_CATEGORIES: readonly AssetCategory[] = ["buildings", "monuments", "ground", "goods", "figures"];
+/** The categories that get icons, in index order. Decor props have none; people have portraits (tools/portraits). */
+export const ICON_CATEGORIES: readonly AssetCategory[] = ["buildings", "monuments", "ground", "goods"];
 
 export const ICON_INDEX_SCHEMA = 1;
 const TONES = ICON.tones.length;

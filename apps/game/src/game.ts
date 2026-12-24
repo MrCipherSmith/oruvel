@@ -165,7 +165,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   showNotice(noticeCard, { text: t("ui.page.loading") });
 
   // The Almanac's pictures come from the kit's icon index; a kit without one leaves the book without pictures.
-  const [{ content, mission, map, found }, kit, bookPictures] = await Promise.all([start.mission, loadGameKit("./kit/"), loadPictures("./kit/icons/")]);
+  const [{ content, mission, map, found }, kit, bookPictures] = await Promise.all([start.mission, loadGameKit("./kit/"), loadPictures("./kit/")]);
 
   // ---- The city: the one the title or the address chose (start.ts), or a new one. ----
   let crash: CrashState = CRASH_FREE;

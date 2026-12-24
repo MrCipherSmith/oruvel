@@ -16,6 +16,7 @@ import {
 } from "../refbook";
 import { t, tp } from "../text/runtime";
 import { windowClass } from "../windowClass";
+import { Sign } from "./BookSigns";
 import { CloseGlyph } from "./glyphs";
 import styles from "./RefBook.module.css";
 import plate from "./plate.module.css";
@@ -79,15 +80,15 @@ const say = (line: BookLine): string => (line.count === undefined ? t(line.key, 
 
 function Picture({ entry }: { readonly entry: BookEntry }) {
   return (
-    <span class={styles.picture} data-picture={entry.picture === null ? "sign" : "kit"}>
+    <span class={styles.picture} data-picture={entry.picture === null ? "sign" : entry.portrait === true ? "portrait" : "kit"}>
       {entry.picture === null ? (
-        <BookGlyph />
+        entry.sign === undefined ? <BookGlyph /> : <Sign sign={entry.sign} />
       ) : (
         <img
           src={entry.picture}
           alt={NO_WORDS}
-          width={64}
-          height={64}
+          width={entry.portrait === true ? 96 : 64}
+          height={entry.portrait === true ? 96 : 64}
           loading="lazy"
           // A picture that did not come leaves its frame; the entry reads without it.
           onError={(event) => {
@@ -107,22 +108,29 @@ const titleOf = (sample: BookSample, id: string): string | null => {
   return null;
 };
 
+const Words = ({ line }: { readonly line: BookLine }) => (
+  <p class={styles.words} data-value="line">
+    {say(line)}
+  </p>
+);
+
 function Entry({ sample, entry, lit }: { readonly sample: BookSample; readonly entry: BookEntry; readonly lit: boolean }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     if (lit) ref.current?.scrollIntoView?.({ block: "start" });
   }, [lit, entry.id]);
+  // A portrait is taller than a title: what the person does stands beside it.
+  const beside = entry.portrait === true && entry.picture !== null ? 1 : 0;
   return (
     <article ref={ref} class={styles.entry} data-testid="book-entry" data-entry={entry.id} data-lit={lit ? "yes" : "no"}>
       <header class={styles.entryHead}>
         <Picture entry={entry} />
-        <h4 class={styles.entryTitle}>{t(entry.titleKey)}</h4>
+        <div class={styles.entryName}>
+          <h4 class={styles.entryTitle}>{t(entry.titleKey)}</h4>
+          {entry.lines.slice(0, beside).map((line) => <Words key={line.key} line={line} />)}
+        </div>
       </header>
-      {entry.lines.map((line) => (
-        <p key={line.key} class={styles.words} data-value="line">
-          {say(line)}
-        </p>
-      ))}
+      {entry.lines.slice(beside).map((line) => <Words key={line.key} line={line} />)}
       {entry.figures.length === 0 ? null : (
         <dl class={styles.figures}>
           {entry.figures.map((figure) => (

@@ -41,6 +41,7 @@ is assembled from the same kit of parts, so a new one cannot stand out (pillar P
 | File name | `<id>.glb`, `<id>_<variant>.glb`, `<id>_p<slice>.glb`, in `assets/built/<category>/` |
 | Categories | `buildings`, `props`, `monuments`; `ground`: flat one-tile pieces that join edge to edge (path pieces, field tiles); `figures`: one static figure per walker role, carried things included, facing +Z, origin between the feet; `goods`: one small model per good |
 | Icons | `assets/built/icons/`: rendered icons, glyph atlases and two index files (section 11) |
+| Portraits | `assets/built/portraits/`: pictures of people and their index (section 11) |
 | Node extras | `rc`: `id`, `variant`, `slice`, `category`, `footprint`, `recipe`, `paletteVersion`, `attach` |
 
 ## 3. Proportions
@@ -117,7 +118,7 @@ The two idle signs use no accent, because an accent means a service, and move le
 
 Accents are used sparingly and by meaning only. A house never carries a service accent.
 
-Walker roles of mission 1 as the icons and sheets show them (static stand-in figures, section 11; what
+Walker roles of mission 1 as the title's valley and the sheets show them (static stand-in figures, section 11; what
 the game draws in the streets is in "People in the game view" there: the same cues in
 the same colours). A role must be told apart at the
 farthest zoom step by three things at once; `figures_lineup.png` shows the seven side by side at
@@ -416,8 +417,8 @@ y = 0 with the origin between the feet (of a family: in the middle of the group)
 are part of the mesh, and the only material is `palette-lit`. The renderer moves and turns the
 mesh; it has no bones and no clips. This is a stand-in: the final restyled figure with baked
 animation (the `walker` material of section 10) is a separate, later task, and REN-X7's
-"instanced props" is not met by a mesh with its props built in. These meshes serve the icons and
-the sheets; the game draws people as described next.
+"instanced props" is not met by a mesh with its props built in. These meshes serve the title's
+valley and the sheets; the game and the Almanac show people as described next.
 
 ### People in the game view
 
@@ -460,6 +461,27 @@ A sheet guides the eye. Nothing is traced, measured or converted from one, and n
 - **Far view.** Under `farBelow` pixels per tile a simpler body is drawn, with the same outline.
 - Pictures of every kind: `pnpm shot --figures`.
 
+### Portraits of people
+
+`pnpm assets` draws the people of the Almanac from the people of the map: `figureStill` of the renderer
+(through `@rc/render-babylon/people`, which holds no engine) gives the body, clothes and load, and
+`packages/content/data/portraits.json` says who is in a picture, in what pose, and from where they are
+seen. The drawing is `tools/portraits`, a tool
+of its own: the asset build may not depend on a package with an engine (AST-X4).
+
+| Rule | Value |
+|---|---|
+| What gets one | every walker kind of the content, townspeople, and the warden at the watch |
+| View | a low eye, 10 to 18 degrees above the ground, turned so that no pole, arm or load hides the face; not the game's camera, which shows the top of a hat |
+| Whole | everybody and everything they carry, fitted into the square with 5% clear on every side; a family is all its people |
+| Size | 192 pixels square, shown at 96 CSS pixels (80 in a low window, 88 in a tall one) |
+| Light | the style guide's sun, sky and ground colours, the sun from the left as on the icons; smooth, with cast shadow and darker hollows. Three flat tones, as on the icons, turn a round face into patches |
+| Ground | clear, but for the people's own shadow, which ends before the edge |
+| Never | text, outline, backdrop, a colour that is not on the person of the map |
+
+Files: `assets/built/portraits/<name>.png` and `index.json` (`side`, `file`, `names`). The lint checks size,
+clear edges and that the index and the folder agree. Look at them in place: `pnpm shot --book-pictures`.
+
 ### Icons (M1-44)
 
 `pnpm assets` also draws the icons, with the pipeline's own rasteriser and from the same recipes
@@ -467,7 +489,7 @@ as the models, so that an icon cannot drift from its model.
 
 | Rule | Value |
 |---|---|
-| What gets one | every output of every `buildings`, `monuments`, `ground`, `goods` and `figures` recipe; decor props do not |
+| What gets one | every output of every `buildings`, `monuments`, `ground` and `goods` recipe; decor props do not, people have portraits |
 | View | the game camera's direction (section 8); only the scale changes, so that the item fills the square |
 | Sizes | 64 and 128 pixels square |
 | Margin | 6% of the side stays clear on every side |

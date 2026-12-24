@@ -190,12 +190,37 @@ importers:
       '@rc/asset-build':
         specifier: workspace:*
         version: link:../asset-build
+      '@rc/portraits':
+        specifier: workspace:*
+        version: link:../portraits
 
   tools/playtest:
     dependencies:
       '@rc/content':
         specifier: workspace:*
         version: link:../../packages/content
+
+  tools/portraits:
+    dependencies:
+      '@rc/asset-kit':
+        specifier: workspace:*
+        version: link:../../packages/asset-kit
+      '@rc/content':
+        specifier: workspace:*
+        version: link:../../packages/content
+      '@rc/render-babylon':
+        specifier: workspace:*
+        version: link:../../packages/render-babylon
+      pngjs:
+        specifier: 7.0.0
+        version: 7.0.0
+    devDependencies:
+      '@rc/asset-build':
+        specifier: workspace:*
+        version: link:../asset-build
+      '@types/pngjs':
+        specifier: 6.0.5
+        version: 6.0.5
 
   tools/settler:
     dependencies:

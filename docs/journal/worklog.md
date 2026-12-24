@@ -205,3 +205,6 @@ This repository starts from one commit, so the earlier steps are listed here onc
   (`D_music_moods`) were joined into one tree. Lines that are only true without the Council's
   deeds are held back while the deeds stand. Of the ideas for a yearly decision the owner chose
   the Council's question, and agreed that debt is for water and food only.
+- The people in the reference book have portraits drawn from the same figures as the people on the
+  map (`D_people_portraits`), and every entry has a picture of its own kind. Still weak: the
+  picture of a path, a few pictures used twice, and buildings in flat tones beside lit people.

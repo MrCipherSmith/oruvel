@@ -11,6 +11,7 @@
     "coverage:reqs": "tsx src/coverage-reqs-cli.ts"
   },
   "devDependencies": {
-    "@rc/asset-build": "workspace:*"
+    "@rc/asset-build": "workspace:*",
+    "@rc/portraits": "workspace:*"
   }
 }

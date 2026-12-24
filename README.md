@@ -20,14 +20,14 @@ You need Node.js 22 or newer and pnpm 10.28.0.
 
 ```bash
 pnpm install
-pnpm assets   # builds the models and icons from their recipes
+pnpm assets   # builds the models and icons from their recipes, and the portraits of people
 pnpm dev      # http://localhost:5173
 ```
 
 | Command | What it does |
 |---|---|
 | `pnpm check` | type-check, lint and tests |
-| `pnpm assets:lint` | checks the built models and icons against their budgets |
+| `pnpm assets:lint` | checks the built models, icons and portraits against their budgets |
 | `pnpm origin-check` | checks that every shipped asset has an origin record |
 | `pnpm build` | production build in `apps/game/dist/web` |
 

@@ -1,0 +1,23 @@
+{
+  "name": "@rc/portraits",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsx src/cli.ts build",
+    "lint": "tsx src/cli.ts lint"
+  },
+  "dependencies": {
+    "@rc/asset-kit": "workspace:*",
+    "@rc/content": "workspace:*",
+    "@rc/render-babylon": "workspace:*",
+    "pngjs": "7.0.0"
+  },
+  "devDependencies": {
+    "@rc/asset-build": "workspace:*",
+    "@types/pngjs": "6.0.5"
+  }
+}
