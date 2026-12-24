@@ -208,3 +208,7 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - The people in the reference book have portraits drawn from the same figures as the people on the
   map (`D_people_portraits`), and every entry has a picture of its own kind. Still weak: the
   picture of a path, a few pictures used twice, and buildings in flat tones beside lit people.
+- Fire and hunger are seen on the map (`D_fire_and_hunger_seen`): smoke, flame, soot and a fall into
+  rubble on a burning house, steam where water reaches it; a lit hearth in a fed yard, dust and
+  empty baskets in a hungry one. The picture follows the simulation and changes no rule. The first
+  smoke read as boulders and was drawn again as one soft material.

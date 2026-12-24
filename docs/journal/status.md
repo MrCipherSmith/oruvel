@@ -23,9 +23,8 @@ commit it serves.
 | Line | Branch | State | What is left |
 |---|---|---|---|
 | Play on a phone and a tablet | none (two steps merged) | The analysis, the plan and the corrections to the specification are in `docs/planning/touch/`; the corrections are not applied yet. Merged: the first step, "see and reach" (`D_touch_see_and_reach`), and the upright phone with touch gestures (`D_touch_upright_phone`): a window narrower than 500 px has its own arrangement (`data-rc-window="tall"`), fingers pan, pinch and twist the map in every arrangement, a finger builds through a draft that is confirmed, and both the camera buttons and the gestures are on screen until the owner chooses. The first step was tried on a real phone held sideways (one recorded line of sizes); the upright arrangement, the gestures and the new inset rule are checked in emulation only. | The owner tries the upright build and sends pictures with the size line (`debug=1`), upright and sideways. Then: an overview map (asked for by the owner; the rows keep room for its button), the choice between camera buttons and gestures, the touch plan and `spec-corrections.md` brought in line with the upright arrangement (they still describe a phone held sideways only), and the next packages of the touch slice. Known gaps are listed under "Deliberately not built" in the decision entry. |
-| Controls on a computer | none yet | Asked for by the owner: an overview map and map layers, faster movement of the map (screen edge, arrows, drag, wheel towards the pointer), building by drag, a key per building and a key that repeats the last one. | Can start: "Hands free and folding notices", which changed the same files, is merged. |
+| Controls on a computer | `feat/desktop-controls` | Asked for by the owner: an overview map and map layers, faster movement of the map (screen edge, arrows, drag, wheel towards the pointer), building by drag, a key per building and a key that repeats the last one. | Can start: "Hands free and folding notices", which changed the same files, is merged. |
 | A town can be lost | `feat/town-can-be-lost` | Asked for by the owner: one plain rule for every trouble. A town is lost when almost nobody is left in it, after warnings and time to save it; in mission 1 it is possible but hard to reach. The final screen offers a new start of the mission and a short chronicle of why the town perished. The design, with measured runs and two screens, is in work (`docs/planning/town-lost.md`). | The owner's choice, then the rule in the simulation, the chronicle and the screen. |
-| Fire and hunger as seen on the map | `feat/fire-and-hunger-seen` | In work: burning buildings with flame, smoke, soot and a fall into rubble, and signs of hunger on houses, stalls and the granary. | Drawing, an allowance for phones and for reduced motion, pictures, pull request. |
 | Accounts and cloud saves | none (proposal merged) | Step 1, the analysis and proposal, is written and merged: `docs/planning/accounts/accounts-proposal.md`. No code and no specification text changed. | The owner answers the questions of its section 10. Then step 2: the plan of work and the exact new texts for the specification and the terms, on a new branch. |
 
 The campaign has one story and the rules that carry it (`D_campaign_arc`): the specification, the
@@ -55,6 +54,10 @@ second trouble piece are proposed.
 The people of the streets have new bodies, clothes, tools and walks for every kind
 (`D_figures_own_code`), and nobody walks into the river any more. How the motion looks on a real
 screen is for the owner to judge.
+
+Fire and hunger are seen on the map without opening a panel (`D_fire_and_hunger_seen`). The staged
+town `?game=1&staged=1` shows both. The cost on a real phone with many fires at once has not been
+measured; the amount of dust and how many yards smoke at a time are for the owner to judge.
 
 The new title is merged (`D_title_living_valley`): the living valley, drawn from the game's own
 models, with a still fallback. How it runs on a real graphics card and a real phone is for the
@@ -122,8 +125,7 @@ These are recorded here until the pull request of each line adds its entry.
 
 ## Next, in order
 
-1. The lines in the table above, each to its pull request. Fire and hunger as seen on the map
-   and the controls on a computer start as soon as there is room for them.
+1. The lines in the table above, each to its pull request.
 2. The owner's pictures of the upright build on the device, then an overview map and the next packages of the touch slice.
 3. Findings of the second round of browser playtests (`docs/playtest/browser-round-2/`, four
    reports). The food and fields group is mended and merged (`D_food_and_fields`): marks on
