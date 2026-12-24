@@ -24,7 +24,7 @@ import { loadBaseContent } from "@rc/content";
 import { contentForMap, generateMap, parseMissionMapSpec, toSimMapDoc } from "@rc/map-tools";
 import {
   createGameView, loadGameKit,
-  type AreaRect, type FigureStage, type GameCameraPose, type GameView, type GameViewInfo, type GameViewStats, type PersonHit,
+  type AreaRect, type FigureStage, type GameCameraPose, type GameView, type GameViewInfo, type GameViewStats, type PersonHit, type SignOnScreen,
 } from "@rc/render-babylon";
 import { createSim, type Command, type CommandReceipt, type Rejection } from "@rc/sim-core";
 
@@ -74,6 +74,8 @@ export interface DevGameHandle {
   /** Shows a drawn plot of a kind with the simulation's verdict, like the plot tool, or takes it away with null. */
   setPlot(building: string | null, x0?: number, y0?: number, x1?: number, y1?: number): string | null;
   personAt(clientX: number, clientY: number): PersonHit | null;
+  /** The signs over buildings as they are on the screen now. */
+  signs(): readonly SignOnScreen[];
   /** Facts about the building on a tile, for pictures of its states. */
   building(x: number, y: number): { residents: number; arriving: number; tier: number; waterLevel: number; report: string | null; stock: number; id: number } | null;
   /** Fires and homes in want for a picture; null without `staged=1`. */
@@ -306,6 +308,7 @@ export async function startDevGame(params: SpikeParams): Promise<void> {
       return reason;
     },
     personAt: (clientX, clientY) => view.personAt(clientX, clientY),
+    signs: () => view.signs.all(),
     building(x, y) {
       const { buildings } = sim.view;
       const id = sim.view.grid.layers.occupant[y * sim.view.grid.width + x] ?? -1;

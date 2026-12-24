@@ -1,4 +1,4 @@
-// `pnpm --filter @rc/settler scenes --out <folder> [--only voice-year]`
+// `pnpm --filter @rc/settler scenes --out <folder> [--only voice-year|signs]`
 // Writes two saves that `pnpm shot --play` opens in the browser, because reaching them by
 // playing would take the browser an hour. Both cities are played by ordinary commands in the
 // real core, without developer commands:
@@ -12,6 +12,12 @@
 //   voice-year.json  the settler's own town in its first year, a day before the river marker
 //                    is read: a year from here holds the forecast, the turn of the year, the
 //                    Council's rings, a whole flood and a harvest
+//
+// With `--only signs`, for `pnpm shot --signs`:
+//
+//   signs-idle.json    a young town with more places of work than hands, and a granary off the road
+//   signs-danger.json  a town without a watch post on the first day a whole street carries the
+//                      danger sign, before anything burns
 //
 // A file holds the save envelope as JSON, its payload in base64, and `tiles`: a tile of each
 // building the pictures are about.
@@ -32,7 +38,7 @@ const SEEDS_TRIED = 40;
 
 const { values } = parseArgs({ args: process.argv.slice(2).filter((arg) => arg !== "--"), options: { out: { type: "string" }, only: { type: "string" } } });
 if (values.out === undefined) throw new Error("--out <folder> is missing");
-if (values.only !== undefined && values.only !== "voice-year") throw new Error(`--only knows "voice-year", not "${values.only}"`);
+if (values.only !== undefined && values.only !== "voice-year" && values.only !== "signs") throw new Error(`--only knows "voice-year" and "signs", not "${values.only}"`);
 const out = resolve(values.out);
 mkdirSync(out, { recursive: true });
 const world = loadWorld();
@@ -82,6 +88,59 @@ function fireScene(): { sim: Sim; tiles: Tiles } {
   throw new Error("no town with rubble, a fire and a warning mark at once");
 }
 
+/** What the signs over buildings say of a town: tiles of a building with each sign, and how many carry it. */
+function signsOf(sim: Sim): { tiles: Tiles; idle: number; marked: number } {
+  const { buildings } = sim.view;
+  const tiles: Tiles = {};
+  let idle = 0;
+  let marked = 0;
+  for (let slot = 0; slot < buildings.slots; slot++) {
+    if (buildings.alive[slot] !== 1) continue;
+    const at = { x: buildings.x[slot] ?? 0, y: buildings.y[slot] ?? 0 };
+    const report = buildings.report(slot);
+    if (report === "report.noRoad") tiles["noRoad"] = at;
+    if (report === "report.noWorkers") {
+      idle++;
+      tiles["idle"] = at;
+    }
+    if (buildings.fireMarked(slot) && (buildings.residents[slot] ?? 0) > 0) {
+      marked++;
+      tiles["marked"] = at;
+    }
+  }
+  return { tiles, idle, marked };
+}
+
+/** The same town with posts nobody has the hands for and a granary off the road, on the first day it has people and still many idle places. */
+function idleScene(): { sim: Sim; tiles: Tiles } {
+  const sim = townWithoutPost(SEED);
+  for (const [x = 0, y = 0] of [[60, 7], [62, 7], [64, 7], [60, 9]]) sim.enqueue({ kind: "placeBuilding", building: "watch_post", x, y });
+  sim.enqueue({ kind: "placeBuilding", building: "granary", x: 62, y: 13 });
+  const { rejected } = sim.applyCommands();
+  if (rejected.length > 0) throw new Error(`the town without hands: ${rejected.map((entry) => entry.reason).join(", ")}`);
+  for (let tick = 0; tick < yearTicks; tick++) {
+    sim.step();
+    if (sim.view.tick % content.calendar.ticksPerDay !== 0 || sim.view.city().workforce === 0) continue;
+    const { tiles, idle } = signsOf(sim);
+    if (idle >= 4 && tiles["noRoad"] !== undefined) return { sim, tiles };
+  }
+  throw new Error("no town with many buildings without hands");
+}
+
+/** The town without a watch post on the first day a street is in danger and nothing burns or burnt. */
+function dangerScene(): { sim: Sim; tiles: Tiles } {
+  for (let seed = SEED; seed < SEED + SEEDS_TRIED; seed++) {
+    const sim = townWithoutPost(seed);
+    for (let tick = 0; tick < 4 * yearTicks; tick++) {
+      if (sim.step().events.some((event) => event.kind === "fireStarted")) break;
+      if (sim.view.tick % content.calendar.ticksPerDay !== 0) continue;
+      const { tiles, marked } = signsOf(sim);
+      if (marked >= 5) return { sim, tiles };
+    }
+  }
+  throw new Error("no town with a street in danger");
+}
+
 /** The settler's own town, played up to a tick or to its victory. */
 function play(untilTick: number): { sim: Sim; won: boolean } {
   const sim = createSim(content, map, mission, SEED);
@@ -122,6 +181,13 @@ async function write(name: string, sim: Sim, tiles: Tiles, camera: { centreX: nu
 if (values.only === "voice-year") {
   const { ticksPerDay, daysPerMonth } = content.calendar;
   await write("voice-year", play(yearTicks - (daysPerMonth + 1) * ticksPerDay).sim, {}, { centreX: 60, centreY: 18, zoomStep: 2 });
+} else if (values.only === "signs") {
+  // Zoom steps of a save are counted from the nearest: 3 is the default one.
+  const camera = { centreX: 57, centreY: 9, zoomStep: 3 };
+  const idle = idleScene();
+  await write("signs-idle", idle.sim, idle.tiles, camera);
+  const danger = dangerScene();
+  await write("signs-danger", danger.sim, danger.tiles, camera);
 } else {
   const fire = fireScene();
   await write("fire", fire.sim, fire.tiles, { centreX: 54, centreY: 8, zoomStep: 2 });

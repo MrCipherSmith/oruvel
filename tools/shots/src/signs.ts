@@ -8,6 +8,8 @@
 //   signs-terraces.png, signs-terraces-near.png  a plot on two levels in hand, the terraces outlined
 //   signs-mark.png                           the ring around a place a message points at
 //
+// Then the signs over buildings in the game itself, with a mouse and with a finger (signLabels.ts).
+//
 // It checks what a picture cannot: that the states are really there, that nobody of a dry house
 // carries water home, and that the state hash was left alone.
 
@@ -17,6 +19,7 @@ import { resolve } from "node:path";
 import { openPage, type BrowserPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { GAME_SHOT_SEED, GAME_SHOT_TOWN, type TownCommand } from "./gameTown.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
+import { shootSignLabels } from "./signLabels.js";
 
 const WIDTH = 1280;
 const HEIGHT = 800;
@@ -131,6 +134,7 @@ export async function runSignShots(args: ReadonlyMap<string, string>): Promise<b
   } finally {
     await session.close();
   }
+  problems.push(...(await shootSignLabels(args)));
   for (const problem of problems) console.log(`PROBLEM ${problem}`);
   console.log(problems.length === 0 ? "sign checks: PASS" : "sign checks: FAIL");
   return problems.length === 0;

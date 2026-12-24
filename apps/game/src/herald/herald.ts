@@ -69,6 +69,8 @@ export interface HeraldMessage {
   readonly manyKey?: TextKey;
   readonly adviceKey?: TextKey;
   readonly adviceParams?: TextParams;
+  /** One sentence more, the first time a sign over a building goes with the message: what that sign is. */
+  readonly noteKey?: TextKey;
   readonly place?: HeraldPlace;
   /**
    * For a message about a state that lasts: how many things are in that state now, this one
@@ -104,6 +106,8 @@ interface Line {
   manyKey: TextKey | null;
   adviceKey: TextKey | null;
   adviceParams: TextParams | null;
+  /** Absent on most lines, and in the logs of older saves. */
+  noteKey?: TextKey;
   place: HeraldPlace | null;
   count: number;
   /** True for a line about a state that lasts: its count is a count of now. */
@@ -213,6 +217,7 @@ const lineOut = (line: Line): HeraldLine => ({
   ...(line.standing ? { standing: true } : {}),
   adviceKey: line.adviceKey,
   ...(line.adviceParams === null ? {} : { adviceParams: line.adviceParams }),
+  ...(line.noteKey === undefined ? {} : { noteKey: line.noteKey }),
   hasPlace: line.place !== null,
   year: line.year,
   monthKey: line.monthKey,
@@ -238,12 +243,13 @@ function isParams(value: unknown): value is TextParams | null {
 function lineFrom(value: unknown): Line | null {
   if (typeof value !== "object" || value === null) return null;
   const raw = value as Record<string, unknown>;
-  const { id, topic, severity, textKey, textParams, manyKey, adviceKey, adviceParams, place, count, standing, year, monthKey, day } = raw;
+  const { id, topic, severity, textKey, textParams, manyKey, adviceKey, adviceParams, noteKey, place, count, standing, year, monthKey, day } = raw;
   const whole = (part: unknown): part is number => typeof part === "number" && Number.isInteger(part);
   if (!whole(id) || !whole(count) || !whole(year) || !whole(day) || count < 1) return null;
   if (typeof topic !== "string" || typeof textKey !== "string" || typeof monthKey !== "string" || !SEVERITIES.includes(severity as HeraldSeverity)) return null;
   if ((manyKey !== null && typeof manyKey !== "string") || (adviceKey !== null && typeof adviceKey !== "string")) return null;
   if (!isParams(textParams ?? null) || !isParams(adviceParams ?? null)) return null;
+  if (noteKey !== undefined && typeof noteKey !== "string") return null;
   let at: HeraldPlace | null = null;
   if (place !== null && place !== undefined) {
     const { x, y, building } = place as Record<string, unknown>;
@@ -253,6 +259,7 @@ function lineFrom(value: unknown): Line | null {
   return {
     id, topic, severity: severity as HeraldSeverity, textKey, textParams: (textParams ?? null) as TextParams | null, manyKey: manyKey as string | null,
     adviceKey: adviceKey as string | null, adviceParams: (adviceParams ?? null) as TextParams | null, place: at, count, standing: standing === true, year, monthKey, day,
+    ...(noteKey === undefined ? {} : { noteKey }),
   };
 }
 
@@ -351,6 +358,7 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
     line.manyKey = message.manyKey ?? line.manyKey;
     line.adviceKey = message.adviceKey ?? line.adviceKey;
     line.adviceParams = message.adviceParams ?? (message.adviceKey === undefined ? line.adviceParams : null);
+    if (message.noteKey !== undefined) line.noteKey = message.noteKey;
     line.place = message.place ?? line.place;
     line.pressing = message.pressing === true;
     line.year = day.year;
@@ -412,6 +420,7 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
         manyKey: message.manyKey ?? null, adviceKey: message.adviceKey ?? null, adviceParams: message.adviceParams ?? null,
         place: message.place ?? null, count: Math.max(1, message.standing ?? 1), standing: message.standing !== undefined,
         year: day.year, monthKey: day.monthKey, day: day.day, news: nextNews++,
+        ...(message.noteKey === undefined ? {} : { noteKey: message.noteKey }),
         ...(message.pressing === true ? { pressing: true } : {}),
       };
       log.push(line);

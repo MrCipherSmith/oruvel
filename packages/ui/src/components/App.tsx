@@ -29,6 +29,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { DraftBar } from "./DraftBar";
 import { GameMenu, MenuButton, SaveNotice } from "./GameMenu";
 import { GoalPills } from "./GoalPills";
+import { SignLabel } from "./SignLabel";
 import { Guide, GuideChip, GuidePill, LetterChip, PlaceLabel } from "./Guide"; // guidance
 import { HeraldBell, HeraldCards, HeraldLog } from "./Herald"; // guidance
 import { Inspector } from "./Inspector";
@@ -244,6 +245,7 @@ function Layers() {
       {/* guidance: the landmark's name at the pointer, the Council's letter */}
       <PanelBoundary panel="place">
         <PlaceLabel />
+        <SignLabel />
       </PanelBoundary>
       <PanelBoundary panel="letter">
         <MissionLetter />

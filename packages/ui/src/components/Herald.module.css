@@ -218,6 +218,14 @@
   font-weight: 600;
 }
 
+/* The sign over the buildings a line is about: a word among the words. */
+.buildingSign {
+  inline-size: 1.25rem;
+  block-size: 1.5rem;
+  margin-inline-end: 0.3125rem;
+  vertical-align: middle;
+}
+
 .times {
   font-weight: 400;
   color: var(--rc-text-muted);

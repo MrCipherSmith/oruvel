@@ -19,6 +19,8 @@ import { NO_VALUE } from "../view";
 import { CheckGlyph, CloseGlyph, WarnGlyph } from "./glyphs";
 // The shared plate styles come first, so that a panel's own rules win over the bare button's.
 import plate from "./plate.module.css";
+import { signNotes } from "../guidance";
+import { BuildingSign } from "./BuildingSign";
 import { HouseNeeds } from "./GuideHouseNeeds"; // guidance
 import { isBookTopic } from "../refbook";
 import { BookLink } from "./RefBook";
@@ -274,7 +276,7 @@ function FireRisk({ risk }: { readonly risk: FireRiskSample }) {
       <Bar id="fireRisk" labelKey="ui.inspector.fireRisk" percent={risk.percent} />
       {risk.marked ? (
         <p class={styles.reason} data-testid="inspector-fire-mark">
-          <WarnGlyph />
+          <BuildingSign kind="fireRisk" class={styles.buildingSign} />
           <span class={styles.reasonText} data-cause={risk.causeKey ?? ""}>
             {risk.causeKey === undefined ? t("ui.inspector.fireRisk.marked") : t(risk.causeKey, risk.causeParams)}
           </span>
@@ -289,6 +291,8 @@ export function Inspector() {
   const data = store.inspector.value;
   if (data === null) return null;
   const reason = data.reason;
+  // Why it stands idle, in the words of the sign over it. (The danger sign has its own row, `FireRisk`.)
+  const idle = reason === null ? undefined : signNotes.value.find((note) => note.kind !== "fireRisk");
   return (
     <aside class={`${plate.plate} ${styles.drawer}`} aria-label={t("ui.inspector.label")} data-testid="inspector" data-slot={data.slot}>
       <header class={styles.header}>
@@ -307,8 +311,15 @@ export function Inspector() {
       <div class={styles.body} data-scrolls="yes">
         {reason === null ? null : (
           <p class={styles.reason} data-testid="inspector-reason" data-reason={reason.key}>
-            <WarnGlyph />
-            <span class={styles.reasonText}>{t(reason.key, reason.params)}</span>
+            {idle === undefined ? <WarnGlyph /> : <BuildingSign kind={idle.kind} class={styles.buildingSign} />}
+            <span class={styles.reasonText}>
+              {t(reason.key, reason.params)}
+              {idle?.help.map((line) => (
+                <span key={line.key} class={styles.reasonHelp} data-value="sign-help">
+                  {t(line.key, line.params)}
+                </span>
+              ))}
+            </span>
             <ShowMe target={reason.showMe} testId="inspector-show-reason" />
           </p>
         )}

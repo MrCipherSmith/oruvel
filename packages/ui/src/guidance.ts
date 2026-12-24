@@ -5,6 +5,7 @@
 //  - the mission letter of the Council (FR-MISS-02);
 //  - the herald's letter to a town that is about to be lost (D_town_lost);
 //  - the name of the valley's entry under the pointer;
+//  - what a sign over a building says, at the sign and in the inspector;
 //  - what a house needs, for the inspector (FR-HOUS-05, FR-HOUS-06).
 //
 // It has its own port beside `UiBridge`, built the same way: the shell pushes samples of
@@ -12,7 +13,7 @@
 // asked for. Nothing here knows the simulation. Every field is plain data.
 
 import { batch, effect, signal } from "@preact/signals";
-import type { TextKey } from "@rc/content";
+import type { SignKind, TextKey } from "@rc/content";
 
 import type { BuildCategoryId } from "./bridge";
 import { selection } from "./store";
@@ -39,6 +40,8 @@ export interface HeraldLine {
   /** Why it happened and what would help, or null. */
   readonly adviceKey: TextKey | null;
   readonly adviceParams?: TextParams;
+  /** The first time a sign over a building goes with the message: what that sign is. */
+  readonly noteKey?: TextKey;
   /** True when "show me" can lead to a place on the map. */
   readonly hasPlace: boolean;
   /** The game date of the newest happening: year (1 is the first), month name, day of the month (1 is the first). */
@@ -128,6 +131,33 @@ export interface PlaceLabelSample {
   readonly noteKey: TextKey | null;
 }
 
+/** A sentence with its numbers. */
+export interface SignLine {
+  readonly key: TextKey;
+  readonly params?: TextParams;
+}
+
+/** What one sign over a building says: what is wrong there, and what helps. */
+export interface SignNote {
+  readonly kind: SignKind;
+  readonly wrong: SignLine;
+  readonly help: readonly SignLine[];
+}
+
+/** The label at a sign over a building. */
+export interface SignLabelSample {
+  readonly building: number;
+  readonly nameKey: TextKey;
+  readonly notes: readonly SignNote[];
+  /** A finger asked for it: it stays, and has buttons. */
+  readonly pinned: boolean;
+  /** The sign on the screen, in CSS pixels: the tip of its pointer, its upper edge, half its width. */
+  readonly x: number;
+  readonly y: number;
+  readonly top: number;
+  readonly half: number;
+}
+
 export interface GuidanceSample {
   readonly herald: HeraldSample;
   /** Null when this mission has no guide. */
@@ -137,6 +167,8 @@ export interface GuidanceSample {
   /** The letter about a town that is about to be lost, or nothing while there is none to read. */
   readonly townLetter?: TownLetterSample | null;
   readonly placeLabel: PlaceLabelSample | null;
+  /** The label at a sign over a building; absent or null for none. */
+  readonly signLabel?: SignLabelSample | null;
 }
 
 /** One need of a house in the words of the inspector. */
@@ -172,6 +204,10 @@ export interface GuidanceBridge {
   subscribe(listener: (sample: GuidanceSample) => void): () => void;
   /** What the house with this building id needs now, or null when it is no house. */
   houseNeeds(buildingId: number): HouseNeedsSample | null;
+  /** What the signs over a building say now; empty when it has none. */
+  signNotes?(buildingId: number): readonly SignNote[];
+  /** The label at a sign was asked for more: the building's panel opens. */
+  openSign?(): void;
   /** "Show me" of a Herald line: moves the view to its place and selects what stands there. */
   showLine(id: number): void;
   dismissCard(id: number): void;
@@ -196,6 +232,9 @@ export const townLetter = signal<TownLetterSample | null>(null);
 export const placeLabel = signal<PlaceLabelSample | null>(null);
 /** What the selected house needs; null when no house is selected. Asked again with every sample. */
 export const houseNeeds = signal<HouseNeedsSample | null>(null);
+export const signLabel = signal<SignLabelSample | null>(null);
+/** What the signs over the selected building say. Asked again with every sample. */
+export const signNotes = signal<readonly SignNote[]>([]);
 /** Pure interface state: whether the Herald log is open. */
 export const logOpen = signal(false);
 
@@ -204,11 +243,13 @@ const same = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) =
 let port: GuidanceBridge | null = null;
 let stop: (() => void) | null = null;
 
-/** Asks the shell about the selected house again. */
+/** Asks the shell about the selected building again: what a house needs, and what the signs over it say. */
 export function refreshHouseNeeds(): void {
   const selected = selection.value;
   const next = selected?.kind === "building" ? (port?.houseNeeds(selected.id) ?? null) : null;
   if (!same(houseNeeds.value, next)) houseNeeds.value = next;
+  const notes = selected?.kind === "building" ? (port?.signNotes?.(selected.id) ?? []) : [];
+  if (!same(signNotes.value, notes)) signNotes.value = notes;
 }
 
 export function applyGuidance(sample: GuidanceSample): void {
@@ -220,6 +261,8 @@ export function applyGuidance(sample: GuidanceSample): void {
     const about = sample.townLetter ?? null;
     if (!same(townLetter.value, about)) townLetter.value = about;
     if (!same(placeLabel.value, sample.placeLabel)) placeLabel.value = sample.placeLabel;
+    const label = sample.signLabel ?? null;
+    if (!same(signLabel.value, label)) signLabel.value = label;
   });
 }
 
@@ -235,6 +278,8 @@ export function connectGuidance(next: GuidanceBridge | null): void {
       letter.value = null;
       townLetter.value = null;
       placeLabel.value = null;
+      signLabel.value = null;
+      signNotes.value = [];
       houseNeeds.value = null;
       logOpen.value = false;
     });
@@ -262,6 +307,10 @@ export function closeTownLetter(): void {
 
 export function showTownLack(id: string): void {
   port?.showTownLack(id);
+}
+
+export function openSign(): void {
+  port?.openSign?.();
 }
 
 export function dismissHeraldCard(id: number): void {

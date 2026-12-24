@@ -112,10 +112,34 @@ the simulation's report on the building (`game/workSigns.ts`, `buildingStage`):
 | Food stall | goods on the counter (`food_stall_stocked`) | bare counter |
 | Granary | grain, jars and sacks in the yard in three steps of stock | swept yard (`granary_empty`) |
 | Watch post | the warden on the platform, looking around | empty platform |
-| any, with nobody at work | | a grey counter of a person on a white foot over the roof (`sign_no_hands`) |
-| any, with no road | | a broken path on a white plate over the roof (`sign_no_road`) |
 
-The two idle signs use no accent, because an accent means a service, and move less than the fire sign.
+That a building stands idle, and why, is not told by a thing at the building but by a sign over it (below).
+
+**Signs over buildings.** A message of the game must not look like a thing in the town: the first
+signs were small models over the roofs, and were taken for objects that float. So a sign over a
+building is flat, faces the player, keeps its size on the screen, casts no shadow and never moves
+(`game/buildingSigns.ts`, `game/signPlan.ts`; pictures in `packages/content/data/sign-pictures.json`,
+numbers in `packages/content/data/view-signs.json`).
+
+- One plate for all: the interface's dark face with a pale rim, and a pointer whose tip stands on the
+  building's own roof. Plates are drawn over the whole scene, so no neighbour hides one.
+- One grammar: white is what is there, saffron is what is missing or not there yet. A sign is told by
+  its shapes; the colour only helps.
+- Every sign has a full picture and a simpler small one, for the many. The interface draws the same
+  data (`BuildingSign`), so the sign in a label, on a card and in the Almanac is the sign in the town.
+
+| Sign | Full picture | Small picture | It says |
+|---|---|---|---|
+| `noHands` | a white bench, behind it the outline of a person who is not there | head and shoulders behind the bench | nobody works here |
+| `noRoad` | a white house with a door, a road that breaks off before it, the missing pieces in saffron | the house and the gap | no road leads here |
+| `fireRisk` | a flame inside a saffron triangle | the same, the flame larger in it | a fire may break out here; nothing burns yet |
+
+The danger sign is a warning before the fire. It is not red, shows no burning house, and a building
+that burns has no sign: its fire is drawn on the building itself.
+
+A sign is large on the few buildings that matter first and small on the rest: `fullSigns` and
+`fullSignSpacing` say how many and how far apart, so that a street with one trouble is one large sign
+with small ones about it. A small sign that is pointed at becomes large.
 
 **Fire.** A burning building is told by its own look and by nothing over it (`game/troubleLayer.ts`,
 numbers in `packages/content/data/trouble-look.json`). The course follows the simulation's count of

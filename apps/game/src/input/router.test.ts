@@ -16,7 +16,7 @@ function setup() {
   };
   let now = 0;
   /** `shiftPx`: how far the view has been moved to the right under the pointer, in pixels. */
-  const state = { inHand: false, modal: false, tray: false, topLayers: 0, toolCancels: true, shiftPx: 0, stretches: false, wouldSend: true };
+  const state = { inHand: false, modal: false, tray: false, topLayers: 0, toolCancels: true, shiftPx: 0, stretches: false, wouldSend: true, signAt: null as { x: number; y: number } | null };
   const settings: { current: InputSettings } = { current: { scrollGesture: "zoom" } };
   const show = (tile: Tile | null): string => (tile === null ? "none" : `${tile.x},${tile.y}`);
   const flags = (mods: GestureMods): string => (mods.flipBend ? "F" : "");
@@ -71,6 +71,11 @@ function setup() {
     view, tools, shell, now: () => now, settings: () => settings.current,
     onDraft: (draft) => log(draft === null ? "draft none" : `draft ${draft.points}${draft.stretches ? " stretch" : ""}`),
     onTwist: (direction) => log(`twist ${direction}`),
+    onTap: (x, y) => {
+      if (state.signAt?.x !== x || state.signAt.y !== y) return false;
+      log("sign");
+      return true;
+    },
   });
   const take = (): string[] => calls.splice(0, calls.length);
   const pointer = (x: number, y: number, more: Partial<PointerInput> = {}): PointerInput => ({ pointerId: 1, kind: "mouse", button: 0, x, y, onMap: true, shift: false, alt: false, ...more });
@@ -603,6 +608,18 @@ describe("fingers on the map", () => {
     router.pointerUp(finger(1, 47, 27));
     expect(take()).toEqual(["click 4,2"]);
     expect(router.pointer).toEqual({ x: 47, y: 27 });
+  });
+
+  it("a tap the shell takes for a sign over a building selects nothing; with a tool in hand it is the tool's", () => {
+    const { router, take, finger, state } = setup();
+    state.signAt = { x: 47, y: 27 };
+    router.pointerDown(finger(1, 45, 25));
+    router.pointerUp(finger(1, 47, 27));
+    expect(take()).toEqual(["sign"]);
+    state.inHand = true;
+    router.pointerDown(finger(1, 45, 25));
+    router.pointerUp(finger(1, 47, 27));
+    expect(take()).not.toContain("sign");
   });
 
   it("two fingers zoom about the point between them and turn the view, and are no tap", () => {

@@ -294,10 +294,11 @@ describe("'how it works' links", () => {
       "fell.food", "left.noWaterNoFood", "left.fell.water", "noWorkers", "storesEmpty", "stallEmpty", "storeFull", "harvestStuck", "flood.dryPlot", "harvest.none", "flood.forecast", "flood.soon"];
     expect(topics.map(heraldBookTopic)).toEqual(["watch", "watch", "watch", "watch", "treasury", "treasury", "treasury", "treasury", "food", "houses", "houses",
       "houses", "houses", "houses", "hands", "food", "food", "food", "food", "plots", "plots", "flood", "flood"]);
-    expect(["arrived", "fire.out", "fire.rebuilt", "flood.came", "harvest", "harvest.first", "noRoad", "rose.1"].map(heraldBookTopic)).toEqual([null, null, null, null, null, null, null, null]);
+    expect(["arrived", "fire.out", "fire.rebuilt", "flood.came", "harvest", "harvest.first", "rose.1"].map(heraldBookTopic)).toEqual([null, null, null, null, null, null, null]);
+    expect(["noRoad", "sign:noHands", "sign:noRoad", "sign:fireRisk"].map(heraldBookTopic)).toEqual(["signs", "signs", "signs", "signs"]);
     expect(["reject.building.groundwater", "ui.refuse.groundwater", "ui.refuse.cannotAfford", "reject.funds.short", "ui.refuse.plotTooSmall", "reject.road.terrain"].map(refusalBookTopic))
       .toEqual(["water", "water", "treasury", "treasury", "plots", null]);
-    expect(Object.keys(BOOK_TOPICS).sort()).toEqual(["fire", "flood", "food", "hands", "houses", "plots", "treasury", "watch", "water"]);
+    expect(Object.keys(BOOK_TOPICS).sort()).toEqual(["fire", "flood", "food", "hands", "houses", "plots", "signs", "treasury", "watch", "water"]);
   });
 });
 

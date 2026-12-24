@@ -1,0 +1,150 @@
+/*
+ * The label at a sign over a building (SignLabel.tsx). Beside the sign in a full and a low
+ * window, above or below it in a tall one. `--rc-at-*` is the sign on the screen: its middle,
+ * its upper edge, the tip of its pointer, half its width.
+ */
+.place {
+  --gap: 0.625rem;
+  --wide: 19rem;
+  position: fixed;
+  inset-block: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  inline-size: max-content;
+  max-inline-size: var(--wide);
+  pointer-events: none;
+}
+
+:global(html[data-rc-window="low"]) .place {
+  --wide: 23rem;
+}
+
+.label {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 0.375rem;
+  box-sizing: border-box;
+  max-block-size: 100%;
+  margin: 0;
+  padding: 0.5rem 0.625rem;
+  border: var(--rc-hairline) solid var(--rc-line);
+  border-radius: var(--rc-radius);
+  background: var(--rc-plate);
+  color: var(--rc-text);
+  box-shadow: var(--rc-shadow);
+}
+
+/*
+ * Beside the sign the label begins at the sign's upper edge. The space above it gives way
+ * when the label is longer than what is left below, so its foot never leaves the window.
+ */
+.place:not([data-side="none"])::before {
+  flex: 0 1 calc(var(--rc-at-top) - 0.5rem);
+  content: "";
+}
+
+.place[data-side="end"] {
+  inset-inline-start: calc(var(--rc-at-x) + var(--rc-at-half) + var(--gap));
+}
+
+.place[data-side="start"] {
+  inset-inline-end: calc(100% - var(--rc-at-x) + var(--rc-at-half) + var(--gap));
+}
+
+/* A tall window: over or under the sign, whichever has more room, as wide as the window lets it be. */
+.place[data-side="none"] {
+  inset-inline-start: clamp(0.5rem, calc(var(--rc-at-x) - var(--wide) / 2), max(0.5rem, calc(100% - var(--wide) - 0.5rem)));
+}
+
+.place[data-side="none"][data-along="down"] {
+  inset-block-start: calc(var(--rc-at-foot) + 3rem);
+}
+
+.place[data-side="none"][data-along="up"] {
+  inset-block-end: calc(100% - var(--rc-at-top) + var(--gap));
+  justify-content: flex-end;
+}
+
+/* An open inspector keeps its place at the right edge: the label goes to the other side of its sign. */
+.place[data-side="end"][data-beside-panel] {
+  inset-inline-start: min(calc(var(--rc-at-x) + var(--rc-at-half) + var(--gap)), calc(100% - var(--wide) - 1rem - min(20rem, 33vw)));
+}
+
+/* Two signs over one building in a low window: the notes scroll, the buttons stay. */
+.notes {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-block-size: 0;
+  overflow-y: auto;
+}
+
+.label[data-pinned="yes"] .notes {
+  pointer-events: auto;
+}
+
+.name {
+  margin: 0;
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.sign {
+  flex: none;
+  inline-size: 2.25rem;
+  block-size: 2.75rem;
+}
+
+.words {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.1875rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.wrong {
+  margin: 0;
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+}
+
+.help,
+.hint {
+  margin: 0;
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  pointer-events: auto;
+}
+
+/* Finger-high: this row is there for a finger only. */
+.open {
+  min-block-size: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  border: var(--rc-hairline) solid var(--rc-line);
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: var(--rc-plate-raised);
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+}
+
+.actions > :not(.open) {
+  min-block-size: 2.75rem;
+}

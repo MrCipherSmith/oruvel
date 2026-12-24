@@ -84,6 +84,21 @@
   overflow-wrap: anywhere;
 }
 
+/* The sign that stands over the building, as on the map. */
+.reason > .buildingSign {
+  flex: none;
+  inline-size: 1.75rem;
+  block-size: 2.25rem;
+  margin-block-start: 0;
+}
+
+.reasonHelp {
+  display: block;
+  margin-block-start: 0.1875rem;
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;

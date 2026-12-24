@@ -37,7 +37,7 @@ import { thinInstanceSetBufferCalls } from "../spike/thinInstancer.js";
 import { BuildingLayer } from "./buildingLayer.js";
 import { CAMERA_TILT_DEG, GameCamera, ZOOM_STEPS_PIXELS_PER_UNIT, type PointerRay } from "./camera.js";
 import { DemolishOverlay, type DemolishThing } from "./demolishOverlay.js";
-import { FireMarks } from "./fireMarks.js";
+import { BuildingSigns, signPort, type SignPort } from "./buildingSigns.js";
 import { AreaPreview, Ghost, RampGhost, roadTilesOf, type AreaPiece, type AreaRect } from "./ghost.js";
 import { pickTile, worldX, worldZ, type GroundField, type TileHit } from "./groundMath.js";
 import { EntryMarker } from "./entryMarker.js"; // entry marker
@@ -132,6 +132,7 @@ export interface GhostRequest {
 }
 
 export type { FigureStage, PersonHit, StagedPerson } from "./peopleLayer.js";
+export type { SignOnScreen, SignPort } from "./buildingSigns.js";
 
 /** One rectangle of a drag's preview; `allowed` is the simulation's verdict, never the view's. */
 export type { AreaPiece, AreaRect } from "./ghost.js";
@@ -209,6 +210,8 @@ export interface GameViewStats {
   /** Buildings with a sign of work, and with a sign of why they stand idle. */
   workingSigns: number;
   idleSigns: number;
+  /** Signs over buildings drawn in full now; the others are small. */
+  fullSigns: number;
   /** Whether a place is ringed now, and whether the terraces are outlined. */
   markShown: boolean;
   levelLines: boolean;
@@ -264,6 +267,8 @@ export interface GameView {
   stepHeading(direction: number): void;
   /** The tile under a pointer position in client (viewport) pixels, or null off the map. */
   pickTile(clientX: number, clientY: number): { x: number; y: number } | null;
+  /** The signs over buildings: what stands under a pointer, and which one is shown before the others. */
+  readonly signs: SignPort;
   /** The person drawn under a pointer position in the last frame: a walker before a townsperson. */
   personAt(clientX: number, clientY: number): PersonHit | null;
   /**
@@ -398,8 +403,8 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   const signsTuning = options.viewSigns ?? loadViewSigns();
   const water = createWater(scene, field, groundState, look);
   const buildings = new BuildingLayer(scene, paletteMaterial, kit, content, field, sim, look.fallbackBox, signsTuning.storeLevels);
-  const fireMarks = new FireMarks(scene, paletteMaterial, field, sim, (id) => buildings.heightOf(id));
-  const workSigns = new WorkSigns(scene, paletteMaterial, kit, content, field, sim, signsTuning, (id) => buildings.heightOf(id));
+  const workSigns = new WorkSigns(scene, paletteMaterial, kit, content, field, sim, signsTuning);
+  const buildingSigns = new BuildingSigns(scene, content, field, sim, signsTuning, buildings);
   const troubles = new TroubleLayer(scene, paletteMaterial, kit, look, content, field, sim, buildings, {
     look: options.troubleLook ?? loadTroubleLook(), light: options.lightFires ?? false, still: options.stillFires ?? false,
   });
@@ -485,6 +490,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     demolishShown: 0,
     workingSigns: 0,
     idleSigns: 0,
+    fullSigns: 0,
     markShown: false,
     levelLines: false,
   };
@@ -585,9 +591,9 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     props?.resync();
     flushLayers();
     demolish.refresh();
-    fireMarks.refresh();
     troubles.refresh(true);
     workSigns.refresh();
+    buildingSigns.refresh();
     if (ghostRequest !== null) showGhost();
   };
 
@@ -655,13 +661,14 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     stats.hearthsCold = troubles.shown("hearthCold");
     stats.jarsDry = troubles.shown("jarsDry");
     stats.housesBarred = troubles.shown("barred");
-    stats.fireSigns = fireMarks.marked;
+    stats.fireSigns = buildingSigns.count("fireRisk");
     stats.thinInstanceSetBufferCalls = thinInstanceSetBufferCalls();
     stats.textureUploads = groundState.uploads;
     stats.texelsUploaded = groundState.texelsUploaded;
     stats.demolishShown = demolish.shown;
     stats.workingSigns = workSigns.working;
-    stats.idleSigns = workSigns.idle;
+    stats.idleSigns = buildingSigns.count("noHands") + buildingSigns.count("noRoad");
+    stats.fullSigns = buildingSigns.full;
     stats.markShown = placeMark.shown;
     stats.renderTime = renderTime;
     stats.renderWidth = engine.getRenderWidth();
@@ -735,9 +742,11 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
         demolish.refresh();
         if (ghostRequest !== null) showGhost();
       }
-      if (marksChanged) fireMarks.refresh();
       if (marksChanged || lotsChanged || events.some((event) => event.kind.startsWith("house"))) troubles.refresh(false);
-      if (marksChanged || lotsChanged || events.some((event) => event.kind === "roadsChanged")) workSigns.refresh();
+      if (marksChanged || lotsChanged || events.some((event) => event.kind === "roadsChanged")) {
+        workSigns.refresh();
+        buildingSigns.refresh();
+      }
       checkHash(before, "sync");
     },
     resync(): void {
@@ -775,6 +784,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       stats.figurePixels = figurePixels(pixelsPerTile);
       troubles.update(share, pixelsPerTile);
       workSigns.update(renderTime);
+      buildingSigns.update(pixelsPerTile, camera.pose.headingDeg);
       placeMark.update(dt);
       entryMarker?.update(canvas.clientHeight / (2 * camera.pose.zoom), camera.pose.headingDeg); // entry marker
       scene.render();
@@ -816,6 +826,11 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       camera.pointerRay(clientX - bounds.left, clientY - bounds.top, ray);
       return pickTile(field, ray.ox, ray.oy, ray.oz, ray.dx, ray.dy, ray.dz, hit) ? { x: hit.x, y: hit.y } : null;
     },
+    signs: signPort(buildingSigns, startProjecting, project, (clientX, clientY) => {
+      const bounds = canvas.getBoundingClientRect();
+      camera.pointerRay(clientX - bounds.left, clientY - bounds.top, ray);
+      return ray;
+    }),
     personAt: (clientX, clientY) => {
       startProjecting();
       return people.personAt(clientX, clientY, project);

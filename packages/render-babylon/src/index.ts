@@ -16,6 +16,8 @@ export {
   type AreaRect,
   type GhostRequest,
   type PersonHit,
+  type SignOnScreen,
+  type SignPort,
   type StagedPerson,
 } from "./game/gameView.js";
 export { loadGameKit, type GameKit } from "./game/kit.js";

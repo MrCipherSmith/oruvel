@@ -17,6 +17,7 @@ import {
 import { t, tp } from "../text/runtime";
 import { windowClass } from "../windowClass";
 import { Sign } from "./BookSigns";
+import { BuildingSign } from "./BuildingSign";
 import { CloseGlyph } from "./glyphs";
 import styles from "./RefBook.module.css";
 import plate from "./plate.module.css";
@@ -82,7 +83,7 @@ function Picture({ entry }: { readonly entry: BookEntry }) {
   return (
     <span class={styles.picture} data-picture={entry.picture === null ? "sign" : entry.portrait === true ? "portrait" : "kit"}>
       {entry.picture === null ? (
-        entry.sign === undefined ? <BookGlyph /> : <Sign sign={entry.sign} />
+        entry.buildingSigns?.[0] !== undefined ? <BuildingSign kind={entry.buildingSigns[0].kind} class={styles.buildingSign} /> : entry.sign === undefined ? <BookGlyph /> : <Sign sign={entry.sign} />
       ) : (
         <img
           src={entry.picture}
@@ -131,6 +132,16 @@ function Entry({ sample, entry, lit }: { readonly sample: BookSample; readonly e
         </div>
       </header>
       {entry.lines.slice(beside).map((line) => <Words key={line.key} line={line} />)}
+      {entry.buildingSigns === undefined ? null : (
+        <ul class={styles.signRows} data-testid="book-signs">
+          {entry.buildingSigns.map(({ kind, line }) => (
+            <li key={kind} class={styles.signRow} data-kind={kind}>
+              <BuildingSign kind={kind} class={styles.buildingSign} />
+              <Words line={line} />
+            </li>
+          ))}
+        </ul>
+      )}
       {entry.figures.length === 0 ? null : (
         <dl class={styles.figures}>
           {entry.figures.map((figure) => (
@@ -160,7 +171,7 @@ function Entry({ sample, entry, lit }: { readonly sample: BookSample; readonly e
 
 /** The words of an entry as one lower-case line: what the filter looks through. */
 function entryWords(entry: BookEntry): string {
-  return [t(entry.titleKey), ...entry.lines.map(say), ...entry.figures.map((figure) => `${t(figure.labelKey, figure.labelParams)} ${say(figure.value)}`)]
+  return [t(entry.titleKey), ...entry.lines.map(say), ...(entry.buildingSigns ?? []).map((sign) => say(sign.line)), ...entry.figures.map((figure) => `${t(figure.labelKey, figure.labelParams)} ${say(figure.value)}`)]
     .join(" ")
     .toLocaleLowerCase();
 }

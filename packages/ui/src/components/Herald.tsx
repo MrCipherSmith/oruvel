@@ -15,12 +15,13 @@ import { useEffect, useRef, useState } from "preact/hooks";
 
 import { dismissHeraldCard, foldHeraldCard, herald, logOpen, openHeraldCard, setLogOpen, showHeraldLine, type HeraldLine, type HeraldSeverity } from "../guidance";
 import { chipWords, heraldLayout } from "../heraldChips";
-import { heraldBookTopic } from "../refbook";
+import { heraldBookTopic, heraldSign } from "../refbook";
 import { t, tp } from "../text/runtime";
 import { windowClass } from "../windowClass";
 import { CloseGlyph, WarnGlyph } from "./glyphs";
 import { BellGlyph, FoldGlyph, NewsGlyph, NoticeGlyph, UnfoldGlyph } from "./guidanceGlyphs";
 import { BookLink } from "./RefBook";
+import { BuildingSign } from "./BuildingSign";
 import styles from "./Herald.module.css";
 import plate from "./plate.module.css";
 
@@ -45,15 +46,23 @@ export function heraldText(line: HeraldLine): string {
 }
 
 function Words({ line }: { readonly line: HeraldLine }) {
+  const sign = heraldSign(line.topic);
   return (
     <span class={styles.words}>
       <span class={styles.text} data-value="text">
+        {/* The sign that stands over the buildings the line is about: the card and the map say one thing. */}
+        {sign === null ? null : <BuildingSign kind={sign} class={styles.buildingSign} />}
         {heraldText(line)}
         {line.count > 1 && line.manyKey === null ? <span class={styles.times}> {t(line.standing === true ? "herald.card.standing" : "herald.card.times", { count: line.count })}</span> : null}
       </span>
       {line.adviceKey === null ? null : (
         <span class={styles.advice} data-value="advice">
           {t(line.adviceKey, line.adviceParams)}
+        </span>
+      )}
+      {line.noteKey === undefined ? null : (
+        <span class={styles.advice} data-value="sign-note">
+          {t(line.noteKey)}
         </span>
       )}
       {/* The Almanac's entry on what the line is about. */}

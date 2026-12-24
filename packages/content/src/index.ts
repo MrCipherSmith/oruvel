@@ -19,6 +19,10 @@ export {
 } from "./figures";
 export { PORTRAIT_POSES, compilePortraits, loadPortraits, rawPortraits, type PortraitDef, type PortraitPerson, type PortraitPose, type PortraitsDef } from "./portraits";
 export { STREET_ERRANDS, compileStreetLife, loadStreetLife, rawStreetLife } from "./streetLife";
+export {
+  SIGN_FORMS, SIGN_KINDS, compileSignPictures, loadSignPictures, rawSignPictures, triangulate,
+  type SignForm, type SignKind, type SignPicture, type SignPicturesDef, type SignShape,
+} from "./signPictures";
 export { compileViewSigns, loadViewSigns, rawViewSigns } from "./viewSigns";
 export type { ViewSignsDef } from "./viewSigns";
 export { FIRE_CURVES, compileTroubleLook, loadTroubleLook, rawTroubleLook } from "./troubleLook";

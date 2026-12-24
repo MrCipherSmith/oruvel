@@ -7,7 +7,7 @@
 // What is NOT here: anything about the town as it stands now. That is the panels' work
 // (watchFacts.ts for the watch); the book says how the rules go.
 
-import type { BuildingKindDef, ContentDb, MissionSpec, TextKey } from "@rc/content";
+import { SIGN_KINDS, type BuildingKindDef, type ContentDb, type MissionSpec, type TextKey } from "@rc/content";
 import type { BookEntry, BookFigure, BookLine, BookSample, BookSection, TextParams } from "@rc/ui";
 
 import { stepParams, type StepTerms } from "../guide/councilSteps";
@@ -750,6 +750,14 @@ export function buildBook(inputs: BookInputs): BookSample {
           ...(keys.quickSave === null ? [] : [figure("book.fig.key.quickSave", "book.val.key", { value: keys.quickSave })]),
         ],
         see: ["start.first"],
+      },
+      {
+        // The signs as the map draws them (D_signs_speak), each with its sentence.
+        id: "start.signs", titleKey: "book.start.signs", picture: null,
+        buildingSigns: SIGN_KINDS.map((kind) => ({ kind, line: line(`book.start.signs.${kind}`) })),
+        lines: [line("book.start.signs.1"), line("book.start.signs.2"), line("book.start.signs.3"), line("book.start.signs.4")],
+        figures: [],
+        see: ["houses.hands", "fire.watch", "start.controls"],
       },
     ],
   };

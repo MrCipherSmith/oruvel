@@ -3,7 +3,8 @@
 // that is manned has a warden on its platform and a stall that serves has a vendor at its counter
 // (`posts`: the people layer draws them, as people). (Goods on a stall's counter
 // and in a store's yard are models of their own, see `buildingStage`.) A building that
-// stands idle has a sign over its roof: nobody works there, or no road leads there.
+// stands idle has a sign over its roof: those are messages and no things of the town, and
+// have a layer of their own (`buildingSigns.ts`).
 //
 // The layer is a mirror of the view: which building works, and why not, is the simulation's
 // answer (`buildings.report`). It is re-read once a day and after events that name a building
@@ -30,8 +31,6 @@ const NAMES = Object.keys(SIGN_MODELS) as SignName[];
 const AT: Readonly<Record<SignName, readonly [number, number, number]>> = {
   wellJar: [0, 0.31, 0],
   wellBucket: [-0.04, 0.4, 0.02],
-  noHands: [0, 0, 0],
-  noRoad: [0, 0, 0],
 };
 
 /** Somebody at their place of work: drawn by the people layer. */
@@ -59,14 +58,9 @@ export function isAblazeOrRubble(buildings: { readonly burnDays: ArrayLike<numbe
   return (buildings.burnDays[slot] ?? 0) > 0 || buildings.ruin[slot] === RUIN_RUBBLE;
 }
 
-/** Why a building stands idle, as the sign that says so; null while it works or has another trouble. */
-export function idleSign(report: string | null): "noHands" | "noRoad" | null {
-  return report === "report.noRoad" ? "noRoad" : report === "report.noWorkers" || report === "report.idle" ? "noHands" : null;
-}
-
 export class WorkSigns {
   private readonly sets = {} as Record<SignName, InstanceSet>;
-  /** Height and quarter turns of each instance at rest. */
+  /** Height of each instance at rest. */
   private readonly heights = {} as Record<SignName, number[]>;
   /** Who stands at work now, in the order of the buildings. */
   readonly posts: Post[] = [];
@@ -74,7 +68,7 @@ export class WorkSigns {
 
   constructor(
     scene: Scene, material: Material, kit: GameKit, private readonly content: ContentDb, private readonly field: GroundField, private readonly view: SimView,
-    private readonly tuning: ViewSignsDef, private readonly heightOf: (id: number) => number,
+    private readonly tuning: ViewSignsDef,
   ) {
     for (const name of NAMES) {
       const source = kit.models.get(SIGN_MODELS[name]) ?? buildSoup([{ shape: "box", center: [0, 0.1, 0], size: [0.2, 0.2, 0.2], color: slotHex("blossom_pink") }], true);
@@ -83,11 +77,7 @@ export class WorkSigns {
     }
   }
 
-  /** How many buildings carry a sign of idleness, and how many a sign of work. */
-  get idle(): number {
-    return this.sets.noHands.count + this.sets.noRoad.count;
-  }
-
+  /** How many buildings carry a sign of work. */
   get working(): number {
     return this.sets.wellJar.count + this.posts.length;
   }
@@ -104,14 +94,10 @@ export class WorkSigns {
       const kind = this.content.buildings[buildings.kind[slot] ?? -1];
       if (kind === undefined || kind.role === "house" || kind.plot !== null) continue;
       if (isAblazeOrRubble(buildings, slot)) continue;
-      const sign = idleSign(buildings.report(slot));
-      if (sign !== null) {
-        const over = this.heightOf(buildings.idAt(slot)) + (this.tuning.signGap + (buildings.fireMarked(slot) ? this.tuning.signOverFire : 0)) / 100;
-        this.put(sign, slot, over);
-      } else if (worksNow(this.view, slot)) {
+      if (worksNow(this.view, slot)) {
         if (kind.role === "water_source" && this.watersSomebody(slot)) {
-          this.put("wellJar", slot, 0);
-          this.put("wellBucket", slot, 0);
+          this.put("wellJar", slot);
+          this.put("wellBucket", slot);
         } else if (kind.role === "service_post") this.man("warden", slot);
         else if (kind.role === "vendor" && buildings.stockTotal(slot) > 0) this.man("vendor", slot);
       }
@@ -152,11 +138,11 @@ export class WorkSigns {
     return turns;
   }
 
-  private put(name: SignName, slot: number, lift: number): void {
+  private put(name: SignName, slot: number): void {
     const [right, up, front] = AT[name];
     const turns = this.locate(slot, right, front);
     const { x, y, floor } = this.spot;
-    const height = floor + up + lift;
+    const height = floor + up;
     this.sets[name].add(this.view.buildings.idAt(slot), 0, x, height, this.field.height - y, turns);
     this.heights[name].push(height);
   }
@@ -174,8 +160,6 @@ export class WorkSigns {
     this.lastTime = renderTime;
     const { tuning } = this;
     this.sway("wellBucket", renderTime, tuning.dipHundredths, -tuning.dip / 200, 1);
-    this.sway("noHands", renderTime, tuning.bobHundredths, tuning.bob / 100, 0);
-    this.sway("noRoad", renderTime, tuning.bobHundredths, tuning.bob / 100, 0);
   }
 
   private sway(name: SignName, renderTime: number, period: number, by: number, middle: number): void {

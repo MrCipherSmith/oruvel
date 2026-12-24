@@ -9,7 +9,7 @@
 // of the shell holds it to that).
 
 import { batch, effect, signal } from "@preact/signals";
-import type { TextKey } from "@rc/content";
+import type { SignKind, TextKey } from "@rc/content";
 
 import * as store from "./store";
 import type { TextParams } from "./text/format";
@@ -43,6 +43,8 @@ export interface BookEntry {
   readonly portrait?: boolean;
   /** What is drawn when there is no picture; without it an open book. */
   readonly sign?: BookSign;
+  /** Signs over buildings the entry explains, each with its sentence: drawn as on the map. The first stands beside the title. */
+  readonly buildingSigns?: readonly { readonly kind: SignKind; readonly line: BookLine }[];
   /** Two to five short sentences. */
   readonly lines: readonly BookLine[];
   readonly figures: readonly BookFigure[];
@@ -88,6 +90,7 @@ export const BOOK_TOPICS = {
   hands: "houses.hands",
   houses: "houses.needs",
   treasury: "treasury.rings",
+  signs: "start.signs",
 } as const;
 export type BookTopic = keyof typeof BOOK_TOPICS;
 export const isBookTopic = (value: string): value is BookTopic => Object.hasOwn(BOOK_TOPICS, value);
@@ -116,6 +119,11 @@ export function heraldBookTopic(topic: string): BookTopic | null {
       return "houses";
     case "noWorkers":
       return "hands";
+    case "sign:noHands":
+    case "sign:noRoad":
+    case "sign:fireRisk":
+    case "noRoad":
+      return "signs";
     case "storesEmpty":
     case "stallEmpty":
     case "storeFull":
@@ -125,6 +133,23 @@ export function heraldBookTopic(topic: string): BookTopic | null {
       return tail === "dryPlot" ? "plots" : tail === "forecast" || tail === "soon" ? "flood" : null;
     case "harvest":
       return tail === "none" ? "plots" : null;
+    default:
+      return null;
+  }
+}
+
+/** The sign over buildings that goes with a Herald line, by its topic; null for a line about something else. */
+export function heraldSign(topic: string): SignKind | null {
+  switch (topic) {
+    case "noWorkers":
+    case "sign:noHands":
+      return "noHands";
+    case "noRoad":
+    case "sign:noRoad":
+      return "noRoad";
+    case "fire.risk":
+    case "sign:fireRisk":
+      return "fireRisk";
     default:
       return null;
   }

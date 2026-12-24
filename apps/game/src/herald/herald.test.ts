@@ -407,6 +407,18 @@ describe("what a save keeps", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it("keeps the sentence about a sign with its line, when the trouble is told again and in a save", () => {
+    const herald = createHerald();
+    herald.post({ ...left, noteKey: "herald.sign.noHands" }, 0, day(1));
+    herald.post(left, 1 * SECOND, day(2));
+    expect(herald.sample().cards[0]).toMatchObject({ count: 2, noteKey: "herald.sign.noHands" });
+    const next = createHerald();
+    next.restore(JSON.parse(JSON.stringify(herald.snapshot())), 0);
+    expect(next.sample().log[0]?.noteKey).toBe("herald.sign.noHands");
+    next.post(arrived, 0, day(3));
+    expect(next.sample().log[0]).not.toHaveProperty("noteKey");
+  });
+
   it("reads a save of before the folding: its warnings come back open, at most three, and its count of repeats is not taken over", () => {
     const line = (id: number, topic: string): Record<string, unknown> => ({
       id, topic, severity: "warning", textKey: "herald.storesEmpty", textParams: null, manyKey: null, adviceKey: null, adviceParams: null, place: null,

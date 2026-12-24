@@ -46,7 +46,7 @@ describe("the story of a town that burnt (a measured run)", () => {
       for (const line of read(story(BURNT_TOWN))) expect(line).not.toMatch(/[{}]|ui\.lost/);
     }
     setLanguage("ru");
-    expect(read(story(BURNT_TOWN))[0]).toBe("Построек со знаком огня: 4. Дозорной вышки в городе нет. | Помогла бы дозорная вышка рядом с ними. Она стоит 30 колец.");
+    expect(read(story(BURNT_TOWN))[0]).toBe("Построек со знаком опасности пожара: 4. Дозорной вышки в городе нет. | Помогла бы дозорная вышка рядом с ними. Она стоит 30 колец.");
     expect(read(story(BURNT_TOWN)).at(-1)).toBe("Город почти пуст уже 5 месяцев. Последние семьи собирают вещи.");
     expect(takeMissingKeys()).toEqual([]);
   });

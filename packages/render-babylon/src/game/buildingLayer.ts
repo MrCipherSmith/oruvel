@@ -16,6 +16,7 @@ import { buildingFacing } from "./facing.js";
 import { footprintTop, tileTop, type GroundField } from "./groundMath.js";
 import { InstanceSet, createSourceMesh, type SourceGeometry } from "./instanceSet.js";
 import type { GameKit } from "./kit.js";
+import { roofPoint, type RoofPoint } from "./signPlan.js";
 import { buildingModelFile, buildingStage, rubbleModelFile, type PlotMonths, type StageFacts } from "./modelTable.js";
 
 /** Whether a building does its work now: nothing to complain about, and it does not burn. */
@@ -46,6 +47,8 @@ export class BuildingLayer {
   private readonly sets: InstanceSet[] = [];
   /** Height of each set's model above the ground it stands on. */
   private readonly heights: number[] = [];
+  /** Where each set's model carries a sign, in its own frame. */
+  private readonly roofs: RoofPoint[] = [];
   private readonly setByKey = new Map<string, number>();
   private readonly records = new Map<number, BuildingRecord>();
   private readonly scene: Scene;
@@ -252,6 +255,11 @@ export class BuildingLayer {
     this.sunkSets.clear();
   }
 
+  /** The point of its roof on which a mirrored building's sign stands, in the model's own frame; null for one that is not drawn. */
+  roofOf(id: number): RoofPoint | null {
+    return this.roofs[this.records.get(id)?.set ?? -1] ?? null;
+  }
+
   /** Rebuilds the whole mirror from the view: at creation and after a load, never per frame. */
   resync(): void {
     for (const set of this.sets) {
@@ -341,6 +349,7 @@ export class BuildingLayer {
     let top = 0;
     for (let i = 1; i < geometry.positions.length; i += 3) top = Math.max(top, geometry.positions[i] ?? 0);
     this.heights.push(top);
+    this.roofs.push(roofPoint(geometry.positions, geometry.indices));
     this.setByKey.set(key, this.sets.length - 1);
     return this.sets.length - 1;
   }

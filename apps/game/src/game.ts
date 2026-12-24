@@ -4,14 +4,15 @@
 // keeps the city. No rule lives here.
 
 import { browserVoiceOptions, createWebVoiceOutput } from "@rc/audio"; // voice
-import { loadMusic, loadVoice, loadVoiceFiles } from "@rc/content"; // voice, music
-import { createGameView, loadGameKit, walkerThing, type PersonHit } from "@rc/render-babylon";
+import { loadMusic, loadViewSigns, loadVoice, loadVoiceFiles } from "@rc/content"; // voice, music, signs
+import { createGameView, loadGameKit, walkerThing, type PersonHit, type SignOnScreen } from "@rc/render-babylon";
 import { CRASH_FREE, crashCodeOf, crashNext, maySave, type CrashState, type RingSpec, type SaveStamp, type SlotKind } from "@rc/save";
 import { RUIN_RUBBLE, type SaveDoc, type TownStage } from "@rc/sim-core";
 import { connectGameMenu, connectGuidance, connectMapScroll, connectMusic, connectRefBook, connectVoice, mountUi, setLanguage, t, type MapScrollChoice, type SelectionRef } from "@rc/ui";
 
 import { AUTOSAVE_TUNABLES, createAutosaver } from "./autosave";
 import { createGuidance } from "./guide/guidance"; // guidance
+import { createSignPointer } from "./guide/signPointer"; // signs over buildings
 import { closesLetter } from "./guide/letterKeys";
 import {
   INPUT_TUNABLES, bindInput, createInputRouter, createShellPort, focusKind, hotkeyCaps,
@@ -136,6 +137,8 @@ export interface GameDebug {
   hash(): number;
   /** Client (viewport) pixel of the middle of a tile. */
   tileToClient(x: number, y: number): { x: number; y: number };
+  /** The signs over buildings as they are on the screen now. */
+  signs(): readonly SignOnScreen[];
   /** Marked tiles whose middle is on the canvas now: those the tool in hand may stand on, and those that want a road first. */
   marksInView(): { now: number; roadFirst: number };
   /** The person drawn at a client pixel. */
@@ -302,6 +305,9 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     },
     pointer: () => router.pointer,
     personAtPointer() {
+      // A sign over a building lies over whatever is behind it: a click on it is a click on its building.
+      const signed = signPointer.under(router.pointer.x, router.pointer.y);
+      if (signed >= 0) return { kind: "building", id: signed };
       const person = view.personAt(router.pointer.x, router.pointer.y);
       return person === null ? null : person.kind === "walker" ? { kind: "walker", id: person.id } : { kind: "building", id: person.house, resident: person.index };
     },
@@ -399,6 +405,13 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       const box = canvas.getBoundingClientRect();
       return { x: (at.x - box.left) / Math.max(1, box.width), y: (at.y - box.top) / Math.max(1, box.height) };
     },
+    signPlace(building) {
+      const signs = view.signs.all().filter((sign) => sign.building === building);
+      const left = Math.min(...signs.map((sign) => sign.x - sign.size / 2));
+      const right = Math.max(...signs.map((sign) => sign.x + sign.size / 2));
+      return signs.length === 0 ? null
+        : { x: Math.round((left + right) / 2), y: Math.round(Math.max(...signs.map((sign) => sign.y))), top: Math.round(Math.min(...signs.map((sign) => sign.top))), half: Math.round((right - left) / 2) };
+    },
     moveView(x, y) {
       follow(null);
       viewPort.setCamera({ centreX: x, centreY: y });
@@ -410,8 +423,22 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       if (slot >= 0) view.markPlace(footprintOf(slot));
     },
   });
+  // Pointing at a sign over a building (D_signs_speak).
+  const signPointer = createSignPointer({
+    signAt: (x, y, reach) => view.signs.at(x, y, reach)?.building ?? -1,
+    bodyAt: (x, y) => view.signs.bodyAt(x, y),
+    hasSign: (building) => view.signs.of(building).length > 0,
+    personAt: (x, y) => view.personAt(x, y) !== null,
+    light: (building) => view.signs.light(building),
+    show: (pointed) => guidance.signAt(pointed),
+    open: (building) => bridge.select?.({ kind: "building", id: building }),
+    pose: () => `${String(view.stats.cameraX)} ${String(view.stats.cameraY)} ${String(view.stats.pixelsPerUnit)} ${String(view.stats.headingDeg)}`,
+    busy: () => tools.controller.inHand,
+    reach: loadViewSigns().tapReachPixels,
+  });
   connectGuidance({
     ...guidance,
+    openSign: () => signPointer.open(),
     // The save keeps whether the guide was put away: it is written for that alone.
     setGuideDismissed(dismissed) {
       guidance.setGuideDismissed(dismissed);
@@ -420,7 +447,12 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   });
   viewMoved = () => guidance.viewMoved();
   canvas.addEventListener("pointermove", (event) => {
-    if (tools.controller.inHand) {
+    // A finger that moves drags the view, and points at nothing.
+    if (tools.controller.inHand || event.pointerType === "touch") {
+      guidance.pointerAt(null);
+      return;
+    }
+    if (signPointer.move(event.clientX, event.clientY)) {
       guidance.pointerAt(null);
       return;
     }
@@ -430,7 +462,10 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       resident: person?.kind === "resident" ? person : null,
     });
   });
-  canvas.addEventListener("pointerleave", () => guidance.pointerAt(null));
+  canvas.addEventListener("pointerleave", () => {
+    signPointer.leave();
+    guidance.pointerAt(null);
+  });
   // The letter gets out of the way as soon as the player starts to build with the mouse.
   canvas.addEventListener("pointerdown", () => guidance.mapPressed());
   // Three keys put it away and do nothing else; every other key does its own job and leaves
@@ -488,6 +523,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     }),
     now: () => browserClock.now(),
     settings: () => inputSettings,
+    onTap: (x, y) => signPointer.tap(x, y),
     // A draft left by a tap: the interface shows its bar. A twist: the camera buttons blink.
     onDraft: (draft) => bridge.setDraft(draft),
     onTwist: (direction) => ui.viewTwisted(direction),
@@ -720,6 +756,9 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       router.reaim();
       // The pointer says when it would drag the view (the space bar held, a drag going on): style.css draws it.
       if (canvas.dataset["grab"] !== router.grab) canvas.dataset["grab"] = router.grab;
+      signPointer.frame();
+      const overSign = signPointer.onSign ? "yes" : "no";
+      if (canvas.dataset["sign"] !== overSign) canvas.dataset["sign"] = overSign;
       music.setMood(townMood.look().mood);
       music.setPaused(info.paused);
       music.setDucked(voice.facts().sound === "spoken"); // the herald's words come first
@@ -865,6 +904,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
         return found;
       },
       personAt: (x, y) => view.personAt(x, y),
+      signs: () => view.signs.all(),
       drawCoarsely: (coarse) => view.setPixelRatio(coarse ? COARSE_PIXEL_RATIO : pixelRatio),
     };
     (window as { __game?: GameDebug }).__game = Object.freeze(debug);

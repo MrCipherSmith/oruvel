@@ -31,7 +31,8 @@
 //
 //   - fingers on the map are the camera's, with or without a tool in hand: one moves the
 //     view, two zoom and turn it (`touchGestures.ts`). A finger never starts a tool's drag.
-//   - a tap with no tool in hand selects, as a click does.
+//   - a tap with no tool in hand selects, as a click does; the shell may take it first
+//     (`onTap`: a sign over a building says what it means).
 //   - a tap with a tool in hand points: it makes a draft that stays on the map after the
 //     finger has lifted. One tap is the place of a building, or the first end of a road, a
 //     block of lots, a plot or a clearing; for those a second tap sets the other end, and a
@@ -157,6 +158,8 @@ export interface RouterDeps {
   readonly tunables?: Partial<InputTunables>;
   /** Told whenever a draft appears, changes or goes: the interface shows its bar while one stands. */
   readonly onDraft?: (draft: DraftState | null) => void;
+  /** Told of a tap of a finger with no tool in hand, before it selects. True when the tap was for something else (a sign over a building). */
+  readonly onTap?: (x: number, y: number) => boolean;
   /** Told when a twist of two fingers turned the view by a quarter: the interface gives a small sign of it. */
   readonly onTwist?: (direction: 1 | -1) => void;
 }
@@ -376,6 +379,7 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
     // A finger that lifts over a panel, or while a dialog has opened, taps nothing.
     if (outputs.some((output) => output.kind === "tap") && event.onMap && !shell.modalOpen()) {
       see(event);
+      if (!tools.inHand && deps.onTap?.(event.x, event.y) === true) return { consumed: true, capture: "release" };
       const tile = view.pickTile(event.x, event.y);
       if (!tools.inHand) tools.click(tile);
       else if (tile !== null) point(tile);

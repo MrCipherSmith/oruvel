@@ -92,12 +92,10 @@ export const LANDMARK_MODELS = { entry: "props/waymark" } as const;
 /** Headwear and carried things of the people (roles.ts). */
 const PEOPLE_FILES: readonly string[] = Object.values(PEOPLE_PROPS);
 
-/** What shows that a building works, or why it stands idle (workSigns.ts). */
+/** What shows that a building works (workSigns.ts). The signs over idle buildings are flat pictures and no models (buildingSigns.ts). */
 export const SIGN_MODELS = {
   wellJar: "props/work_well_jar",
   wellBucket: "props/work_well_bucket",
-  noHands: "props/sign_no_hands",
-  noRoad: "props/sign_no_road",
 } as const;
 
 /** What a yard and a gate show about the bread and water of a house, and that nobody lives there (troubleLayer.ts). */

@@ -30,7 +30,7 @@ function words(book: BookSample, language: "ru" | "en", missing: string[] = []):
     out.set(section.id, `${format.t(section.titleKey)} ${format.t(section.noteKey)}`);
     for (const entry of section.entries) {
       out.set(entry.id, [
-        format.t(entry.titleKey), ...entry.lines.map(say), ...entry.figures.map((figure) => `${format.t(figure.labelKey, figure.labelParams)}: ${say(figure.value)}`),
+        format.t(entry.titleKey), ...entry.lines.map(say), ...(entry.buildingSigns ?? []).map((sign) => say(sign.line)), ...entry.figures.map((figure) => `${format.t(figure.labelKey, figure.labelParams)}: ${say(figure.value)}`),
       ].join("\n"));
     }
   }
@@ -122,7 +122,7 @@ describe("the Almanac's pages", () => {
       return `${category}/${id}`;
     } }));
     expect([...asked].sort()).toEqual([...drawn].sort());
-    for (const entry of all) expect(entry.picture !== null || entry.sign !== undefined, entry.id).toBe(true);
+    for (const entry of all) expect(entry.picture !== null || entry.sign !== undefined || entry.buildingSigns !== undefined, entry.id).toBe(true);
     for (const entry of all.filter((one) => one.id.startsWith("people."))) expect(entry.portrait, entry.id).toBe(true);
   });
 });

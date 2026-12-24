@@ -127,10 +127,24 @@ describe("the town's watch", () => {
   it("remembers what happens once in a city's life", () => {
     const { watch, days } = town([road, lotFarFromWater]);
     days(DAYS_PER_MONTH);
-    expect(watch.memory()).toEqual({ arrived: true, harvested: false, stored: false });
+    const none = { noHands: false, noRoad: false, fireRisk: false };
+    expect(watch.memory()).toEqual({ arrived: true, harvested: false, stored: false, signs: none });
     const { watch: fresh } = town([road]);
-    fresh.remember({ arrived: true, harvested: true, stored: "yes" });
-    expect(fresh.memory()).toEqual({ arrived: true, harvested: true, stored: false });
+    fresh.remember({ arrived: true, harvested: true, stored: "yes", signs: { noRoad: true, fireRisk: 1 } });
+    expect(fresh.memory()).toEqual({ arrived: true, harvested: true, stored: false, signs: { ...none, noRoad: true } });
+  });
+
+  it("explains each sign over buildings once: on the card about the same trouble, or on one of its own", () => {
+    const { days, told, watch, topics } = town([road, granaryAt(10, 9), granaryAt(14, 9), granaryAt(10, 2)], strictSim());
+    days(4);
+    // Nobody lives there: that nobody works is no news, but the sign over the granary is.
+    expect(topics().filter((topic) => topic === "sign:noHands")).toHaveLength(1);
+    expect(topics()).not.toContain("noWorkers");
+    expect(told.find((message) => message.topic === "sign:noHands")).toMatchObject({ textKey: "herald.sign.noHands", adviceKey: "sign.noHands.empty" });
+    // The granary far from the road has a card already: the sign is one sentence more on it.
+    expect(told.filter((message) => message.noteKey === "herald.sign.noRoad").map((message) => message.topic)).toEqual(["noRoad"]);
+    expect(topics()).not.toContain("sign:noRoad");
+    expect(watch.memory().signs).toEqual({ noHands: true, noRoad: true, fireRisk: false });
   });
 
   it("uses only text keys the catalogue has", () => {

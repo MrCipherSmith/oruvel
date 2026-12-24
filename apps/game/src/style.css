@@ -55,6 +55,11 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* The pointer rests on a sign over a building: a press opens something. */
+#view[data-sign="yes"] {
+  cursor: pointer;
+}
+
 /*
  * The pointer says when it would take hold of the ground (the router's `grab`, written on the
  * canvas by the join file): an open hand while the space bar is held, a closed one while the

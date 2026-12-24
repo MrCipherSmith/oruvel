@@ -52,7 +52,7 @@ export interface Scene {
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
 /** Plays the scenes in Node and writes their saves; answers the folder they are in. */
-export function writeScenes(only?: "voice-year"): string {
+export function writeScenes(only?: "voice-year" | "signs"): string {
   const folder = resolve(SHOTS_OUT_DIR, "scenes");
   execFileSync("pnpm", ["--filter", "@rc/settler", "scenes", "--out", folder, ...(only === undefined ? [] : ["--only", only])], { cwd: REPO_ROOT, stdio: ["ignore", 2, 2] });
   return folder;

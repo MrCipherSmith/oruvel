@@ -226,3 +226,13 @@ This repository starts from one commit, so the earlier steps are listed here onc
   When it was joined with the title's new people, the family of the last screen became one of
   them (`title/leaving.bin`), and the music learned to hear that a town empties. Walk:
   `pnpm shot --lost`.
+- Empty lots do not burn, and new families walk by the roads (`D_empty_lots_do_not_burn`,
+  `D_families_take_the_road`), both after the owner's play. A lot nobody lives in gathers no fire
+  risk. Families who come and who leave join the road where that is shorter for them, look for a
+  new way when it is cut, and wade out of a flood instead of vanishing. Measured: the median day of
+  the victory stays (581), the first year fills at the same pace. Fire was looked at on every
+  building of mission 1 (`pnpm shot --fire --only kinds`).
+- Signs over buildings were made anew (`D_signs_speak`), because the owner took the old ones for
+  floating things and the sign of danger for a fire. Flat plates on the building's own roof: no
+  hands, no road, danger of fire. Pointing at one tells the trouble, its numbers and what helps; a
+  click opens the panel; the first of a kind is explained once; the book has a page about them.

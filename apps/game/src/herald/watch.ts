@@ -62,16 +62,22 @@
 // (lost/missing.ts). While hardly anyone is left, that card alone speaks: shares of a handful
 // of people say nothing. The two letters that stop the clock are guide/guidance.ts's.
 //
+// Signs over buildings (D_signs_speak). The first time a town shows a sign of a kind, the
+// Herald says what that sign is: as one sentence more on the card about the same trouble when
+// there is one (`noteKey`), else as a card of its own (`sign:<kind>`): the signs of a town
+// without people stand from its second day, and that nobody works there is no news.
+//
 // Why a crop stays on its plot is the core's own answer (`view.buildings.cartBlock`): the
 // store at fault and the cause, ruled out in the order no road, no workers, no room. The
 // card's "show me" leads to that store, not to the plot.
 
-import type { BuildingKindDef, ContentDb, TextKey } from "@rc/content";
+import { loadViewSigns, SIGN_KINDS, type BuildingKindDef, type ContentDb, type SignKind, type TextKey } from "@rc/content";
 import { RUIN_RUBBLE } from "@rc/sim-core";
 import type { BuildingReport, HouseNeed, SimEvent, SimView, TownWant } from "@rc/sim-core";
-import type { TextParams } from "@rc/ui";
+import type { SignLine, TextParams } from "@rc/ui";
 
 import { nextStepWords, stepParams } from "../guide/councilSteps";
+import { signKinds } from "../guide/signWords";
 import { createGroundwater, harvestMonthKey, houseSupply, span, townFacts, waterReach } from "../guide/townFacts";
 import { whatIsMissing, type MissingId } from "../lost/missing";
 import { watchAdviceKey, watchCauseLine, watchOver } from "../refbook/watchFacts";
@@ -83,6 +89,8 @@ export interface WatchMemory {
   arrived: boolean;
   harvested: boolean;
   stored: boolean;
+  /** Which signs over buildings were explained. */
+  signs: Record<SignKind, boolean>;
 }
 
 export interface TownWatch {
@@ -98,6 +106,8 @@ export interface TownWatch {
   standing(): StandingState[];
   /** Game days for which a house has been seen without water and food, or null. */
   dryDays(buildingId: number): number | null;
+  /** What helps against the trouble behind a sign over a building, by the same rules as the cards. */
+  signAdvice(slot: number, kind: SignKind): SignLine;
   memory(): WatchMemory;
   remember(saved: unknown): void;
 }
@@ -119,6 +129,9 @@ const STUCK_ADVICE: Readonly<Record<string, TextKey>> = {
   "report.cart.noRoute": "herald.harvestStuck.advice.far",
 };
 
+/** The cards about the trouble behind each sign. */
+const SIGN_TOPICS: Readonly<Record<SignKind, readonly string[]>> = { noHands: ["noWorkers"], noRoad: ["noRoad", "roadFlooded"], fireRisk: ["fire.risk"] };
+
 const ADVICE_BY_NEED: Partial<Record<HouseNeed, TextKey>> = {
   "need.water": "herald.advice.need.water",
   "need.food": "herald.advice.need.food",
@@ -135,7 +148,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
   const wellReach = waterReach(content);
   const harvestMonth = harvestMonthKey(content);
 
-  const memory: WatchMemory = { arrived: view.city().population > 0, harvested: false, stored: false };
+  const memory: WatchMemory = { arrived: view.city().population > 0, harvested: false, stored: false, signs: { noHands: false, noRoad: false, fireRisk: false } };
+  const signGraceDays = loadViewSigns().handsGraceDays;
   /** What each building last reported, by building id. */
   const reported = new Map<number, string>();
   /** Houses told to be about to fall, houses seen dry (id to the day first seen), full stores. */
@@ -431,6 +445,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         }
         case "fireRiskMarked":
           out.push(withPlace({
+            ...signNoted("fireRisk"),
             topic: "fire.risk", severity: "warning", textKey: "herald.fire.risk", textParams: nameOf(event.building), manyKey: "herald.fire.risk.many",
             // What exactly the watch lacks at this building (refbook/watchFacts.ts), not only whether a post stands.
             ...fireRiskAdvice(event.id), standing: fireCount("fire.risk"),
@@ -545,6 +560,46 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     // of them (browser round 2, breaker D-7: it was given three times for houses beyond any well).
     if (town.housesWithoutWater > town.housesBeyondWells) return "herald.noWorkers.advice.needs";
     return town.housesBeyondWells > 0 || town.homesDry > 0 ? "herald.noWorkers.advice.needsFood" : "herald.noWorkers.advice.coming";
+  };
+
+  /** The first card that goes with a sign of a kind also says what the sign is. */
+  const signNoted = (kind: SignKind): Pick<HeraldMessage, "noteKey"> => {
+    if (memory.signs[kind]) return {};
+    memory.signs[kind] = true;
+    return { noteKey: `herald.sign.${kind}` };
+  };
+
+  const signAdvice = (slot: number, kind: SignKind): SignLine => {
+    const of = ({ adviceKey, adviceParams }: Pick<HeraldMessage, "adviceKey" | "adviceParams">): SignLine =>
+      ({ key: adviceKey ?? "", ...(adviceParams === undefined ? {} : { params: adviceParams }) });
+    // The panel's own sentence on what the watch lacks at this building.
+    if (kind === "fireRisk") return watchCauseLine(watchOver(view, content, slot));
+    if (kind === "noRoad") return { key: roadFloodedNear(slot) ? "herald.roadFlooded.advice" : "herald.noRoad.advice" };
+    const city = view.city();
+    if (city.population === 0) return { key: "sign.noHands.empty" };
+    if (city.employed < city.workforce) return { key: "sign.noHands.soon", params: { free: city.workforce - city.employed } };
+    return of({ adviceKey: handsAdvice(city), adviceParams: { workforce: city.workforce, jobs: city.jobs } });
+  };
+
+  /** Explains each kind of sign that stands in the town for the first time: on a card of this look, or on one of its own. */
+  const explainSigns = (out: HeraldMessage[], day: number): void => {
+    for (const kind of SIGN_KINDS) {
+      if (memory.signs[kind]) continue;
+      const shown = (slot: number): boolean =>
+        kindOf(slot)?.plot === null && signKinds(view, content, slot).includes(kind) && (kind !== "noHands" || (buildings.builtDay[slot] ?? 0) + signGraceDays < day);
+      let first = 0;
+      while (first < buildings.slots && !shown(first)) first += 1;
+      if (first >= buildings.slots) continue;
+      const card = out.findIndex((message) => SIGN_TOPICS[kind].includes(message.topic));
+      const { noteKey } = signNoted(kind);
+      const message = out[card];
+      if (noteKey === undefined) continue;
+      if (message !== undefined) out[card] = { ...message, noteKey };
+      else {
+        const { key, params } = signAdvice(first, kind);
+        out.push({ topic: `sign:${kind}`, severity: "notice", textKey: noteKey, adviceKey: key, ...(params === undefined ? {} : { adviceParams: params }), place: placeOf(first) });
+      }
+    }
   };
 
   /** A report of a building that is not a house, as a message, or null for one that needs no card. */
@@ -743,6 +798,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       if (message !== null) out.push(message);
     }
 
+    if (tell) explainSigns(out, day);
+
     // Every message about a lasting state says how many buildings are in it now; and a state
     // that had buildings at the last look and has none now is over: its card need not stay.
     const states = standing();
@@ -832,13 +889,16 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       const since = dry.get(buildingId);
       return since === undefined ? null : Math.max(0, today() - since);
     },
-    memory: () => ({ ...memory }),
+    signAdvice,
+    memory: () => ({ ...memory, signs: { ...memory.signs } }),
     remember(saved) {
       if (typeof saved !== "object" || saved === null) return;
       const raw = saved as Record<string, unknown>;
       memory.arrived ||= raw["arrived"] === true;
       memory.harvested ||= raw["harvested"] === true;
       memory.stored ||= raw["stored"] === true;
+      const signs = raw["signs"];
+      if (typeof signs === "object" && signs !== null) for (const kind of SIGN_KINDS) memory.signs[kind] ||= (signs as Record<string, unknown>)[kind] === true;
     },
   };
 }

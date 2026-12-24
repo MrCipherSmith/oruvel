@@ -12,7 +12,7 @@
 import type { ContentDb, MissionSpec, TextKey } from "@rc/content";
 import type { JsonObject } from "@rc/save";
 import type { SimEvent, SimView } from "@rc/sim-core";
-import type { GuidanceBridge, GuidanceSample, GuideSample, HouseNeedsSample, LetterGoal, LetterSample, PlaceLabelSample, SelectionRef, TextParams, TownLackLine, TownLetterSample } from "@rc/ui";
+import type { GuidanceBridge, GuidanceSample, GuideSample, HouseNeedsSample, LetterGoal, LetterSample, PlaceLabelSample, SelectionRef, SignLabelSample, SignNote, TextParams, TownLackLine, TownLetterSample } from "@rc/ui";
 
 import { whatIsMissing, type Missing } from "../lost/missing";
 import { createHerald, type GameDay, type HeraldMessage, type HeraldSnapshot } from "../herald/herald";
@@ -22,6 +22,7 @@ import { createTownWatch, type WatchMemory } from "../herald/watch";
 import { createFloodOutlook } from "./floodOutlook";
 import { missionGuide, postAsked } from "./guide";
 import { houseNeedsModel } from "./houseNeeds";
+import { signNotes } from "./signWords";
 import { createGroundwater, harvestMonthKey, span, townFacts, waterReach, type TownFacts } from "./townFacts";
 
 /** Samples of guidance sent to the interface per second: cards and steps are not fast numbers. */
@@ -60,6 +61,8 @@ export interface GuidanceOptions {
   viewCentre?(): { readonly x: number; readonly y: number };
   /** Where a tile is drawn, as shares of the view's width and height: 0..1 is on screen. */
   whereOnScreen?(x: number, y: number): { readonly x: number; readonly y: number };
+  /** Where the signs over a building are on the screen, or null when none is drawn. */
+  signPlace?(building: number): Pick<SignLabelSample, "x" | "y" | "top" | "half"> | null;
   /** True for a city that came from a save: its letter was read. */
   readonly continued: boolean;
   /** What `saved()` returned when the city was last saved, or anything else. */
@@ -105,6 +108,8 @@ export interface PointedAt {
 export interface Guidance extends GuidanceBridge {
   /** Where the pointer is over the map and what is under it, or null when it left the map. */
   pointerAt(point: PointedAt | null): void;
+  /** The building whose sign is pointed at, and whether a finger asked and the label stays; null for none. */
+  signAt(pointed: { readonly building: number; readonly pinned: boolean } | null): void;
   /** The player pressed on the map: a letter that is still open gets out of the way. */
   mapPressed(): void;
   /** The player moved the view (dragged it or held a key): the hint on how to do that has done its work. */
@@ -244,6 +249,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
   let facts: TownFacts | null = null;
   let factsAtMs = Number.NEGATIVE_INFINITY;
   let label: PlaceLabelSample | null = null;
+  let pointedSign: { readonly building: number; readonly pinned: boolean } | null = null;
 
   const day = (): GameDay => {
     const days = Math.floor(view.tick / calendar.ticksPerDay);
@@ -291,12 +297,27 @@ export function createGuidance(options: GuidanceOptions): Guidance {
         }, guideDismissed || guideFolded)
       : null;
 
+  const notesOf = (building: number): SignNote[] => {
+    const slot = view.buildings.slotOf(building);
+    return slot < 0 ? [] : signNotes({ view, content, advice: (at, kind) => watch.signAdvice(at, kind) }, slot);
+  };
+  /** Worked out anew with every sample: the numbers are those of now, and with the trouble gone the label goes. */
+  const signLabel = (): SignLabelSample | null => {
+    if (pointedSign === null) return null;
+    const { building, pinned } = pointedSign;
+    const kind = content.buildings[view.buildings.kind[view.buildings.slotOf(building)] ?? -1];
+    const place = options.signPlace?.(building) ?? null;
+    const notes = notesOf(building);
+    return kind === undefined || place === null || notes.length === 0 ? null : { building, nameKey: kind.nameKey, notes, pinned, ...place };
+  };
+
   const sample = (): GuidanceSample => ({
     herald: herald.sample(),
     guide: guide(clock.now()),
     letter: mission === null ? null : letterOf(content, mission, letterOpen),
     townLetter: townLetter(),
-    placeLabel: label,
+    placeLabel: pointedSign === null ? label : null,
+    signLabel: signLabel(),
   });
   const push = (): void => {
     lastSampleMs = clock.now();
@@ -375,6 +396,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
         mood: view.city().mood,
       });
     },
+    signNotes: notesOf,
     showLine(id) {
       const place = herald.placeOf(id);
       if (place === null) return;
@@ -423,6 +445,10 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       const next: PlaceLabelSample | null = point !== null && resident !== null ? residentLabel(point.x, point.y, resident) : near && point !== null ? { x: point.x, y: point.y, nameKey: "guide.entry.name", noteKey: "guide.entry.note" } : null;
       if (next === null && label === null) return;
       label = next;
+      dirty = true;
+    },
+    signAt(pointed) {
+      pointedSign = pointed;
       dirty = true;
     },
     mapPressed() {
