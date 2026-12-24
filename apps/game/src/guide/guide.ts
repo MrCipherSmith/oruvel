@@ -1,0 +1,134 @@
+// "What do I do next" (PRD 7.15: no tutorial mode, the first mission teaches by doing).
+// Six steps of a first hamlet, each checked against the town as it stands, in whatever
+// order the player built it. The line is about the first step that is not done. Nothing
+// here remembers anything: take a building away and its step is open again.
+//
+// What each step says is true to the rules as docs/playtest/owner-session-1.md found them:
+// families walk in at the valley's entry and cross open ground, so no road has to start
+// there; a house keeps its people while it has water or food; food comes only from a
+// harvest that reached a granary and a stall.
+//
+// The watch post is the last step, and one exception to "the first step that is not done"
+// (browser round 1, efficiency player D-1: a town of 201 burnt down to 36 and the guide had
+// never come to its last step). Fire risk grows in every house from the day it is laid, and
+// nothing but a warden's round takes it away. So when the highest risk in a town without
+// any watch post reaches `postAskPercentOfMark` of the fire mark, the watch post becomes the
+// current step, whatever else is still open, with the risk in numbers.
+
+import type { BuildCategoryId, GuideSample, GuideStep, TextParams } from "@rc/ui";
+import type { TextKey } from "@rc/content";
+
+import { span, type TownFacts } from "./townFacts";
+
+export interface GuideTunables {
+  /** Fire risk, in percent of the fire mark (`risk.markerAt`), at which the guide asks for a watch post ahead of every other step. */
+  readonly postAskPercentOfMark: number;
+}
+
+export const GUIDE_TUNABLES: GuideTunables = {
+  // Half the mark. A house gains 4 a month (set-1 building data), shows the mark at 60 and
+  // can catch fire at 100 (risk data): half the mark is 30, the eighth month of the oldest
+  // house. A town founded in Mudfoot has had its first harvest by then, so the steps before
+  // the post are normally done and the guide is not pulled away from food; and 17 months
+  // are left before the first fire can start, time enough for a post of 30 rings and 3
+  // workers. Lower would ask while the first families are still walking in; at the mark
+  // itself the Herald's card already speaks.
+  postAskPercentOfMark: 50,
+};
+
+/** Whether a town's fire risk calls for the watch post now: no post stands and the risk has reached the asking level. */
+export function postAsked(town: Pick<TownFacts, "posts" | "fireRiskTop">, markerAt: number, tunables: GuideTunables = GUIDE_TUNABLES): boolean {
+  return town.posts === 0 && town.fireRiskTop > 0 && town.fireRiskTop * 100 >= markerAt * tunables.postAskPercentOfMark;
+}
+
+export interface GuideFacts {
+  readonly town: TownFacts;
+  /** Tiles a house lot may stand from its road. */
+  readonly lotReach: number;
+  /** Tiles a well reaches. */
+  readonly wellReach: number;
+  /** Name of the month of the harvest, or null. */
+  readonly harvestMonth: TextKey | null;
+  /**
+   * Where the flood plain lies from what the player sees now, as the key of a sentence
+   * ("guide.where.<side>"), or absent: the steps that send the player to the plain say it.
+   */
+  readonly where?: TextKey;
+  /** True until the player has moved the view once: the guide then says how it is moved. */
+  readonly moveHint?: boolean;
+  /** Tiles from the flood plain within which groundwater lies: the well step says it. */
+  readonly groundwaterNear?: number;
+  /**
+   * Set when the town's fire risk calls for the watch post now (`postAsked`): the highest
+   * risk in town and the risk at which fires start. The post is then the current step.
+   */
+  readonly fire?: { readonly risk: number; readonly cap: number };
+}
+
+interface StepLine {
+  readonly id: string;
+  readonly nameKey: TextKey;
+  readonly done: boolean;
+  readonly lineKey: TextKey;
+  readonly lineParams?: TextParams;
+  readonly category: BuildCategoryId;
+}
+
+function steps(facts: GuideFacts): StepLine[] {
+  const { town } = facts;
+  /** A sentence on where the plain lies, or nothing: the texts have a gap for it. */
+  const where = facts.where === undefined ? "" : { key: facts.where };
+  const month: TextParams = { month: facts.harvestMonth === null ? "" : { key: facts.harvestMonth }, where };
+  /** Houses a well reaches or could reach, and those among them that have no water yet. */
+  const withinWells = town.houses - town.housesBeyondWells;
+  const dryWithinWells = town.housesWithoutWater - town.housesBeyondWells;
+  const noGranary = town.storages === 0;
+  const noStall = town.stalls === 0;
+  return [
+    { id: "road", nameKey: "guide.step.road.name", done: town.roadTiles > 0, lineKey: "guide.step.road", lineParams: { reach: span("tiles", facts.lotReach) }, category: "roads" },
+    { id: "lots", nameKey: "guide.step.lots.name", done: town.houses > 0, lineKey: "guide.step.lots", lineParams: { where }, category: "homes" },
+    town.wells === 0
+      ? {
+          // With houses that no well could ever reach, "dig a well near the houses" would be false advice.
+          // The button beside the line opens what the line asks for (first-time player D-12):
+          // lots nearer the plain in the first case, the well in the second.
+          id: "well", nameKey: "guide.step.well.name", done: false,
+          ...(town.houses > 0 && withinWells === 0
+            ? { lineKey: "guide.step.wellFar", lineParams: { where }, category: "homes" as const }
+            : { lineKey: "guide.step.well", lineParams: { reach: span("tiles", facts.wellReach) }, category: "water_food" as const }),
+        }
+      : {
+          // Houses beyond any well are the Herald's and the inspector's matter, not this step's:
+          // the step is done when every house a well could reach has water. The number in the
+          // line is the number of lots whose panel says "water: no" (`housesWithoutWater`), with
+          // those that are lived in beside it, so that it agrees with the panels and with the
+          // Herald's card.
+          id: "well", nameKey: "guide.step.well.name", done: dryWithinWells === 0, category: "water_food",
+          lineKey: town.housesBeyondWells > 0 ? "guide.step.wellMore.far" : "guide.step.wellMore",
+          lineParams: { houses: span("houses", town.housesWithoutWater), homes: town.homesWithoutWater, beyond: town.housesBeyondWells, near: span("tiles", facts.groundwaterNear ?? 0) },
+        },
+    { id: "plot", nameKey: "guide.step.plot.name", done: town.plots > 0, lineKey: "guide.step.plot", lineParams: month, category: "water_food" },
+    {
+      id: "store", nameKey: "guide.step.store.name", done: !noGranary && !noStall,
+      lineKey: noGranary && noStall ? "guide.step.store" : noGranary ? "guide.step.granary" : "guide.step.stall", category: "stores_trade",
+    },
+    {
+      id: "post", nameKey: "guide.step.post.name", done: town.posts > 0, category: "care",
+      ...(facts.fire === undefined ? { lineKey: "guide.step.post" } : { lineKey: "guide.step.post.risk", lineParams: { risk: facts.fire.risk, cap: facts.fire.cap } }),
+    },
+  ];
+}
+
+/** The guide of the first mission for a town. */
+export function missionGuide(facts: GuideFacts, dismissed: boolean): GuideSample {
+  const all = steps(facts);
+  // Fire does not wait for the steps before it (see the header).
+  const current = (facts.fire === undefined ? undefined : all.find((step) => step.id === "post" && !step.done)) ?? all.find((step) => !step.done);
+  const list: GuideStep[] = all.map(({ id, nameKey, done }) => ({ id, nameKey, done }));
+  const hint = facts.moveHint === true ? { hintKey: "guide.hint.moveView" } : {};
+  if (current === undefined) return { steps: list, current: null, lineKey: "guide.done", ...hint, category: null, dismissed };
+  return {
+    steps: list, current: current.id, lineKey: current.lineKey, ...(current.lineParams === undefined ? {} : { lineParams: current.lineParams }),
+    ...hint, category: current.category, dismissed,
+  };
+}

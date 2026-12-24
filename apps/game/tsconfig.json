@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2022", "DOM", "DOM.Iterable"], "types": [], "outDir": "dist", "rootDir": "src" },
+  "include": ["src"],
+  "references": [{ "path": "../../packages/sim-core" },{ "path": "../../packages/content" },{ "path": "../../packages/render-babylon" },{ "path": "../../packages/ui" },{ "path": "../../packages/save" },{ "path": "../../packages/audio" },{ "path": "../../packages/map-tools" },{ "path": "./tsconfig.node.json" }]
+}

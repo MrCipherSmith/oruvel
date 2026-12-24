@@ -1,0 +1,8 @@
+{
+  "name": "@rc/balance",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@rc/sim-core": "workspace:*","@rc/content": "workspace:*","@rc/map-tools": "workspace:*" }
+}

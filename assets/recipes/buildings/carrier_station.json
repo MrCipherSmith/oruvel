@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "carrier_station",
+  "category": "buildings",
+  "footprint": [2, 2],
+  "note": "Water-carriers' station (PRD 8.3, mission 2; water level 2, near the river). A lime-washed store room under a turquoise-striped awning, a stone cistern with a water sweep over it, and carrying yokes with their jars on stands in the yard. Silhouette cues: the turquoise awning (water service), the long beam of the sweep, the blue cistern.",
+  "attach": { "door": [-0.44, 0, 1] },
+  "parts": [
+    { "part": "block", "params": { "w": 1.9, "d": 1.9, "h": 0.04 }, "slots": { "side": "mud_brick_dark", "top": "packed_earth" }, "note": "yard" },
+    { "part": "battered_wall", "at": [-0.44, 0.04, -0.52], "params": { "w": 0.96, "d": 0.76, "h": 0.62 }, "slots": { "wall": "lime_wash" }, "note": "store room" },
+    { "part": "flat_roof", "at": [-0.44, 0.66, -0.52], "params": { "w": 0.9, "d": 0.7 }, "slots": { "roof": "lime_wash_shade", "parapet": "lime_wash" } },
+    { "part": "doorway", "at": [-0.44, 0.04, -0.14] },
+    { "part": "awning", "at": [-0.44, 0.04, -0.14], "params": { "w": 0.96, "d": 0.5, "h": 0.66, "drop": 0.16, "stripes": 5 }, "slots": { "cloth": "accent_turquoise", "stripe": "linen_undyed" }, "note": "awning over the door" },
+    { "part": "trough", "at": [0.52, 0.04, -0.02], "params": { "w": 0.72, "d": 0.8, "h": 0.2, "t": 0.08, "fill": 0.14 }, "note": "cistern" },
+    { "part": "sweep", "at": [0.52, 0.04, -0.62], "params": { "post": 0.78, "beam": 1.05, "back": 0.26, "tilt": 22, "line": 0.72, "bucket": 0.08, "weight": 0.16 }, "note": "water sweep over the cistern" },
+    { "part": "yoke", "at": [-0.04, 0.04, 0.7], "params": { "w": 0.52, "jar": 0.095, "jarH": 0.22, "drop": 0.05 }, "slots": { "mouth": "river_clear" }, "note": "yoke on its stand" },
+    { "part": "yoke", "at": [0.6, 0.04, 0.7], "params": { "w": 0.52, "jar": 0.095, "jarH": 0.22, "drop": 0.05 }, "slots": { "mouth": "river_clear" }, "note": "yoke on its stand" },
+    { "part": "storage_jar", "at": [-0.78, 0.04, 0.52], "params": { "r": 0.11, "h": 0.28, "segs": 6 } },
+    { "part": "storage_jar", "at": [-0.78, 0.04, 0.78], "params": { "r": 0.11, "h": 0.28, "segs": 6 } }
+  ]
+}

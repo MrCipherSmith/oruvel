@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "work_well_jar",
+  "category": "props",
+  "footprint": [1, 1],
+  "note": "Two full jars (turquoise necks) set down on opposite sides of the rim of a well that serves houses: from every heading one of them stands before the canopy's post. The origin is the middle of the well at the height of its rim. Faces +Z.",
+  "parts": [
+    {"part": "storage_jar", "at": [0.19, 0, 0.19], "params": {"r": 0.11, "h": 0.22, "segs": 7}, "slots": {"rim": "accent_turquoise", "mouth": "river_clear"}, "note": "full jar on the rim"},
+    {"part": "storage_jar", "at": [-0.19, 0, -0.19], "params": {"r": 0.11, "h": 0.22, "segs": 7}, "slots": {"rim": "accent_turquoise", "mouth": "river_clear"}, "note": "full jar on the rim"}
+  ]
+}

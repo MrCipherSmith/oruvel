@@ -1,0 +1,334 @@
+// The inspector drawer, version 1 (PRD 9.1, right edge; M1-36): a shell with one slot per
+// kind of selected thing. The header carries the name, a state chip and the close button;
+// the first line under it is the reason whenever the thing is idle or failing, with a
+// "show me" link (FR-UI-05); then the slot; then the footer actions.
+//
+// The content is the answer of the bridge's inspector query (`UiBridge.inspect`), asked
+// again at every sample. A value the simulation does not provide yet arrives as null and
+// is shown as a "no value" mark, never as a made-up number.
+
+import { closeInspector, inspectorAction, select, showMe } from "../actions";
+import type {
+  BuildingInspector, FireRiskSample, HouseInspector, InspectorActionId, InspectorData, NeedLine, PlotInspector, ShowMeTarget,
+  TileInspector, WalkerInspector,
+} from "../bridge";
+import * as store from "../store";
+import type { TextParam } from "../text/format";
+import { num, t, tp } from "../text/runtime";
+import { NO_VALUE } from "../view";
+import { CheckGlyph, CloseGlyph, WarnGlyph } from "./glyphs";
+// The shared plate styles come first, so that a panel's own rules win over the bare button's.
+import plate from "./plate.module.css";
+import { HouseNeeds } from "./GuideHouseNeeds"; // guidance
+import styles from "./Inspector.module.css";
+
+const ACTION_KEYS: Readonly<Record<InspectorActionId, string>> = {
+  demolish: "ui.inspector.action.demolish",
+  follow: "ui.inspector.action.follow",
+  rebuild: "ui.inspector.action.rebuild",
+};
+
+/** A number for a text parameter, or the "no value" mark for null. */
+const orMark = (value: number | null): TextParam => (value === null ? NO_VALUE : value);
+/** A name for a text parameter, or the "no value" mark for null. */
+const nameOrMark = (key: string | null): TextParam => (key === null ? NO_VALUE : { key });
+
+const link = `${plate.button} ${styles.link}`;
+
+function ShowMe({ target, testId }: { readonly target: ShowMeTarget | undefined; readonly testId: string }) {
+  return target === undefined ? null : (
+    <button type="button" class={link} data-testid={testId} onClick={() => showMe(target)}>
+      {t("ui.inspector.showMe")}
+    </button>
+  );
+}
+
+function Needs({ lines, group }: { readonly lines: readonly NeedLine[]; readonly group: string }) {
+  return (
+    <ul class={styles.needs} data-needs={group}>
+      {lines.map((line) => (
+        <li key={line.id} class={styles.need} data-need={line.id} data-met={line.met ? "yes" : "no"}>
+          {line.met ? <CheckGlyph /> : <WarnGlyph />}
+          <span class={styles.needText}>
+            <span>{t(line.labelKey, line.labelParams)}</span>
+            <span class={styles.needState}>{t(line.met ? "ui.inspector.need.met" : "ui.inspector.need.failing")}</span>
+          </span>
+          {line.met ? null : <ShowMe target={line.showMe} testId={`inspector-show-${group}-${line.id}`} />}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function NoData() {
+  return (
+    <p class={styles.noData} data-value="no-data">
+      {t("ui.inspector.noData")}
+    </p>
+  );
+}
+
+function HouseSlot({ data }: { readonly data: HouseInspector }) {
+  return (
+    <>
+      <HouseNeeds />
+      <p class={styles.row} data-value="tier">
+        {t("ui.inspector.house.tier", { tier: nameOrMark(data.tierKey) })}
+      </p>
+      <p class={styles.row} data-value="residents">
+        {t("ui.inspector.house.residents", { residents: orMark(data.residents), capacity: orMark(data.capacity) })}
+      </p>
+      {data.needs?.length === 0 ? null : <h3 class={styles.heading}>{t("ui.inspector.house.needs")}</h3>}
+      {data.needs === null ? <NoData /> : <Needs lines={data.needs} group="now" />}
+      <h3 class={styles.heading}>
+        {data.next === null || data.next.tierKey === null ? t("ui.inspector.house.nextNone") : t("ui.inspector.house.next", { tier: { key: data.next.tierKey } })}
+      </h3>
+      {data.next === null ? <NoData /> : <Needs lines={data.next.lines} group="next" />}
+    </>
+  );
+}
+
+function BuildingSlot({ data }: { readonly data: BuildingInspector }) {
+  const walker = data.walker;
+  return (
+    <>
+      {data.purposeKey === undefined ? null : (
+        <p class={styles.row} data-value="purpose">
+          {t(data.purposeKey, data.purposeParams)}
+        </p>
+      )}
+      {data.housesServed === undefined ? null : (
+        <p class={styles.row} data-value="houses-served">
+          {data.housesServed === 0 ? t("ui.inspector.building.servesNone") : t("ui.inspector.building.serves", { count: data.housesServed })}
+        </p>
+      )}
+      {data.workers?.need === 0 ? null : (
+        <p class={styles.row} data-value="workers">
+          {t("ui.inspector.building.workers", { have: orMark(data.workers?.have ?? null), need: orMark(data.workers?.need ?? null) })}
+        </p>
+      )}
+      {data.stock?.map((entry) => (
+        <p key={entry.goodKey} class={styles.row} data-value="stock">
+          {t("ui.inspector.building.stock", { good: { key: entry.goodKey }, amount: entry.amount })}
+        </p>
+      ))}
+      {data.stock?.length === 0 ? (
+        <p class={styles.row} data-value="stock">
+          {t("ui.inspector.building.stockNone")}
+        </p>
+      ) : null}
+      {walker === null ? null : (
+        <p class={styles.row} data-value="walker">
+          <span>{t("ui.inspector.building.walker", { walker: { key: walker.nameKey } })}</span>
+          <ShowMe target={{ select: walker.ref }} testId="inspector-show-walker" />
+        </p>
+      )}
+    </>
+  );
+}
+
+function Bar({ labelKey, percent, id }: { readonly labelKey: string; readonly percent: number; readonly id: string }) {
+  const share = Math.min(100, Math.max(0, Math.round(percent)));
+  return (
+    <div class={styles.bar} data-bar={id}>
+      <span class={styles.barLabel}>{t(labelKey)}</span>
+      <span class={styles.barValue}>{t("ui.inspector.percent", { percent: share })}</span>
+      <span class={styles.track} role="img" aria-label={t("ui.inspector.percent", { percent: share })}>
+        <span class={styles.fill} style={{ inlineSize: `${share}%` }} />
+      </span>
+    </div>
+  );
+}
+
+function PlotSlot({ data }: { readonly data: PlotInspector }) {
+  return (
+    <>
+      <p class={styles.row} data-value="crop">
+        {t("ui.inspector.plot.crop", { crop: nameOrMark(data.cropKey) })}
+      </p>
+      <p class={styles.row} data-value="tiles">
+        {t("ui.inspector.plot.tiles", { tiles: orMark(data.tiles) })}
+      </p>
+      <p class={styles.row} data-value="yield">
+        {t("ui.inspector.plot.yield", { amount: orMark(data.expectedYield) })}
+      </p>
+      {data.yieldAtFullCrew != null && data.expectedYield !== null && data.yieldAtFullCrew > data.expectedYield ? (
+        <p class={styles.row} data-value="yield-most">
+          {t("ui.inspector.plot.yieldMost", { amount: data.yieldAtFullCrew })}
+        </p>
+      ) : null}
+      {data.hands == null ? null : (
+        <p class={styles.row} data-value="hands">
+          {t(data.hands.idle === true ? "ui.inspector.plot.hands.idle" : "ui.inspector.plot.hands", { have: data.hands.have, need: data.hands.need })}
+        </p>
+      )}
+      {data.factors === null ? (
+        <NoData />
+      ) : (
+        <>
+          <Bar id="fertility" labelKey="ui.inspector.plot.factor.fertility" percent={data.factors.fertility} />
+          <Bar id="staffing" labelKey="ui.inspector.plot.factor.staffing" percent={data.factors.staffing} />
+          <Bar id="floodReach" labelKey="ui.inspector.plot.factor.floodReach" percent={data.factors.floodReach} />
+        </>
+      )}
+      {(data.notes ?? []).map((note) => (
+        <p key={note.key} class={styles.row} data-value="note" data-note={note.key} data-warn={note.warn === true ? "true" : "false"}>
+          {t(note.key, note.params)}
+        </p>
+      ))}
+      <p class={styles.row} data-value="feeds">
+        {t("ui.inspector.plot.feeds", { count: orMark(data.feeds) })}
+      </p>
+    </>
+  );
+}
+
+function WalkerSlot({ data }: { readonly data: WalkerInspector }) {
+  const home = data.home;
+  const load = data.load;
+  return (
+    <>
+      <p class={styles.row} data-value="role">
+        {t("ui.inspector.walker.role", { role: { key: data.roleKey } })}
+      </p>
+      <p class={styles.row} data-value="home">
+        <span>{t("ui.inspector.walker.home", { home: nameOrMark(home?.nameKey ?? null) })}</span>
+        {home === null ? null : (
+          <button type="button" class={link} data-testid="inspector-show-home" onClick={() => select(home.ref)}>
+            {t("ui.inspector.showMe")}
+          </button>
+        )}
+      </p>
+      <p class={styles.row} data-value="load">
+        {load === null
+          ? t("ui.inspector.walker.load", { good: NO_VALUE, amount: NO_VALUE })
+          : load.goodKey === null
+            ? t(data.carriesKey ?? "ui.inspector.walker.loadNone")
+            : t("ui.inspector.walker.load", { good: { key: load.goodKey }, amount: load.amount })}
+      </p>
+      <p class={styles.row} data-value="target">
+        {t("ui.inspector.walker.target", { target: nameOrMark(data.targetKey) })}
+      </p>
+    </>
+  );
+}
+
+function TileSlot({ data }: { readonly data: TileInspector }) {
+  return (
+    <>
+      {data.noteKey === undefined ? null : (
+        <p class={styles.row} data-value="note">
+          {t(data.noteKey)}
+        </p>
+      )}
+      {data.noteKey === undefined ? null : (
+        <p class={styles.row} data-value="terrain">
+          {t("ui.inspector.tile.ground", { terrain: { key: data.terrainKey } })}
+        </p>
+      )}
+      <p class={styles.row} data-value="position">
+        {t("ui.inspector.tile.position", { x: data.x, y: data.y })}
+      </p>
+      {data.roadKey === null ? null : (
+        <p class={styles.row} data-value="road">
+          {t("ui.inspector.tile.road", { road: { key: data.roadKey } })}
+        </p>
+      )}
+      <p class={styles.row} data-value="height">
+        {t("ui.inspector.tile.height", { height: data.height })}
+      </p>
+      <p class={styles.row} data-value="water">
+        {data.waterDepth > 0 ? t("ui.inspector.tile.water", { depth: data.waterDepth }) : t("ui.inspector.tile.dry")}
+      </p>
+      <p class={styles.row} data-value="fertility">
+        {t("ui.inspector.tile.fertility", { percent: data.fertilityPercent === null ? NO_VALUE : num(data.fertilityPercent) })}
+      </p>
+      <p class={styles.row} data-value="desirability">
+        {t("ui.inspector.tile.desirability", { value: data.desirability === null ? NO_VALUE : num(data.desirability, { signed: true }) })}
+      </p>
+    </>
+  );
+}
+
+function Slot({ data }: { readonly data: InspectorData }) {
+  switch (data.slot) {
+    case "house":
+      return <HouseSlot data={data} />;
+    case "building":
+      return <BuildingSlot data={data} />;
+    case "plot":
+      return <PlotSlot data={data} />;
+    case "walker":
+      return <WalkerSlot data={data} />;
+    case "tile":
+      return <TileSlot data={data} />;
+  }
+}
+
+/** The fire risk as a bar, and once the building shows its mark, what the mark means. */
+function FireRisk({ risk }: { readonly risk: FireRiskSample }) {
+  return (
+    <>
+      <Bar id="fireRisk" labelKey="ui.inspector.fireRisk" percent={risk.percent} />
+      {risk.marked ? (
+        <p class={styles.reason} data-testid="inspector-fire-mark">
+          <WarnGlyph />
+          <span class={styles.reasonText}>{t("ui.inspector.fireRisk.marked")}</span>
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+export function Inspector() {
+  const data = store.inspector.value;
+  if (data === null) return null;
+  const reason = data.reason;
+  return (
+    <aside class={`${plate.plate} ${styles.drawer}`} aria-label={t("ui.inspector.label")} data-testid="inspector" data-slot={data.slot}>
+      <header class={styles.header}>
+        <h2 class={styles.title} data-value="title">
+          {t(data.titleKey, data.titleParams)}
+        </h2>
+        {data.stateKey === null ? null : (
+          <span class={styles.chip} data-value="state">
+            {t(data.stateKey)}
+          </span>
+        )}
+        <button type="button" class={`${plate.button} ${styles.close}`} data-testid="inspector-close" aria-label={t("ui.inspector.close")} title={t("ui.inspector.close")} onClick={closeInspector}>
+          <CloseGlyph />
+        </button>
+      </header>
+      <div class={styles.body} data-scrolls="yes">
+        {reason === null ? null : (
+          <p class={styles.reason} data-testid="inspector-reason" data-reason={reason.key}>
+            <WarnGlyph />
+            <span class={styles.reasonText}>{t(reason.key, reason.params)}</span>
+            <ShowMe target={reason.showMe} testId="inspector-show-reason" />
+          </p>
+        )}
+        <Slot data={data} />
+        {data.fireRisk === undefined ? null : <FireRisk risk={data.fireRisk} />}
+        {data.rebuild === undefined ? null : (
+          <p class={styles.row} data-value="rebuild-cost">
+            {t("ui.inspector.rebuild.cost", { rings: tp("ui.status.rings", data.rebuild.cost) })}
+          </p>
+        )}
+        {data.rebuild === undefined || data.rebuild.reasonKey === null ? null : (
+          <p class={styles.row} data-value="rebuild-refused">
+            {t(data.rebuild.reasonKey)}
+          </p>
+        )}
+      </div>
+      {data.actions.length === 0 ? null : (
+        <footer class={styles.footer}>
+          {data.actions.map((action) => (
+            <button key={action} type="button" class={`${plate.button} ${styles.action}`} data-testid={`inspector-action-${action}`} disabled={action === "rebuild" && (data.rebuild?.reasonKey ?? null) !== null} {...(action === "follow" ? { "aria-pressed": data.following === true } : {})} onClick={() => inspectorAction(action)}>
+              {t(action === "follow" && data.following === true ? "ui.inspector.action.unfollow" : ACTION_KEYS[action])}
+            </button>
+          ))}
+        </footer>
+      )}
+    </aside>
+  );
+}

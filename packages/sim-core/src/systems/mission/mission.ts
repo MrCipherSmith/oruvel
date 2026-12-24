@@ -1,0 +1,363 @@
+// Treasury v1 and mission v1 (PRD 7.9 and 7.10; FR-ECON-01, FR-MISS-03, FR-MISS-05).
+//
+// THE LEDGER. Every ring that enters or leaves the purse goes through `book`, which adds it
+// to one named line of the running calendar year. The state keeps this year and the year
+// before; "ledger.year" moves one into the other on the first tick of a year. Income is
+// positive, spending negative, so the lines of a year always sum to what the purse changed
+// by in it. Lines of this version: construction (roads, buildings and plots, less what
+// clearing and "undo" paid back), repairs (rebuilding rubble), gifts (rings given to the
+// city once: the Council's rescue gift) and allowance (what the Council sends every year).
+// Tax, wages and trade add their lines with their systems.
+//
+// THE COUNCIL'S PURSE (PRD FR-ECON-01, FR-ECON-06; the owner's decision "debt with a safety
+// net"). A town may build on debt down to `economy.debtLimit` (systems/build/build.ts).
+// Two things bring rings back, both sent by "council.purse" and both reported with their
+// reason (`councilGift`), so that the interface can say who sent what and why:
+//   - THE RESCUE GIFT: once in a mission, in the first tick in which the purse stands below
+//     zero, the Council sends `economy.rescueGift` rings (ledger line "gifts").
+//   - THE YEARLY ALLOWANCE: on the first tick of every calendar year after the founding
+//     one, while the mission is being played (its goals have not all been met), the
+//     Council sends the mission's `yearlyAllowance` rings (ledger line "allowance"). It
+//     stops for good in the tick of the victory. A mission with its own income sets 0.
+// Neither is sent to a sandbox city, whose purse refuses nothing.
+// NOT BUILT YET: the Kept Word that can withhold the rescue gift (FR-MISS-08, mission 3),
+// the stop of imports in debt (trade, mission 4), and FAILURE BY DEBT (FR-ECON-06,
+// FR-MISS-04). The failure is a switch per mission, `debtFails` in the state (mission 1 has
+// it off). When the flow is built it hooks in at the place marked in `councilPurse`: a
+// count of full years spent at the limit, taken at the year's turn, and the end of the
+// mission at `economy.debtYears`; that count is a new state field (state-field checklist,
+// row "tax step, debt-year counter").
+//
+// THE START VALUES of a mission are read once, when the city is made (`readMissionStart`),
+// and copied into the state: the start date as the first tick, the purse, whether the
+// Council pays the wages, the lists of what may be placed, and the goals. A loaded city
+// needs no mission file.
+//
+// GOALS are predicates over the state from one fixed vocabulary (GOAL_KINDS; no scripts,
+// SIM-X4). Their progress is counted afresh from the state whenever it is asked for.
+// "mission.check" looks at them once a tick, after the walkers have moved: in the tick in
+// which all of them hold it records the victory and reports it once. The player then
+// answers with "continueMission": stay and govern (the city plays on without goals) or
+// move on.
+import type { ContentDb, MissionDef } from "@rc/content";
+import type { ContinueMissionCommand } from "../../api/commands";
+import { tickAtDate, ticksPerYear } from "../../kernel/calendar";
+import { SimLoadError } from "../../kernel/errors";
+import { INT32_MAX } from "../../kernel/fixed";
+import type { SystemDef } from "../../kernel/scheduler";
+import type { SimContext, SimState } from "../../kernel/state";
+import type { Failure } from "../build/build";
+import { fail } from "../build/build";
+import { kindOf } from "../city/rules";
+
+// ------------------------------------------------------------------------------- ledger
+
+/** The lines of the yearly ledger. Each is a text key. New lines are added at the end. */
+export const LEDGER_LINES = ["ledger.construction", "ledger.repairs", "ledger.gifts", "ledger.allowance"] as const;
+export type LedgerLine = (typeof LEDGER_LINES)[number];
+export const LEDGER_CONSTRUCTION = 0;
+export const LEDGER_REPAIRS = 1;
+export const LEDGER_GIFTS = 2;
+export const LEDGER_ALLOWANCE = 3;
+
+/** Moves `amount` rings into the purse (out of it when negative) and books them on a line of this year. */
+export function book(state: SimState, line: number, amount: number): void {
+  if (amount === 0) return;
+  state.funds += amount;
+  state.ledgerThisYear[line] = (state.ledgerThisYear[line] as number) + amount;
+}
+
+/** First tick of a calendar year: this year's lines become last year's. */
+function turnLedgerYear(ctx: SimContext): void {
+  const state = ctx.state;
+  // The year the city is founded in has no year before it to close.
+  if (state.tick === state.startTick) return;
+  state.ledgerLastYear.set(state.ledgerThisYear);
+  state.ledgerThisYear.fill(0);
+}
+
+export const ledgerYearSystem: SystemDef<SimContext> = { id: "ledger.year", cadence: "yearly", staggered: false, run: turnLedgerYear };
+
+// ------------------------------------------------------------------- the Council's purse
+
+/** Why the Council sent rings; each is a text key. New reasons are added at the end. */
+export const COUNCIL_GIFT_REASONS = ["council.gift.rescue", "council.gift.allowance"] as const;
+export type CouncilGiftReason = (typeof COUNCIL_GIFT_REASONS)[number];
+
+/** How the purse stands: fine, low (under the mission's line) or in debt (under zero). Each is a text key. */
+export const FUNDS_STATES = ["funds.fine", "funds.low", "funds.debt"] as const;
+export type FundsState = (typeof FUNDS_STATES)[number];
+
+/** The state of the purse. A sandbox purse is always fine. */
+export function fundsStateOf(state: SimState): FundsState {
+  if (state.sandbox === 1) return "funds.fine";
+  if (state.funds < 0) return "funds.debt";
+  return state.funds < state.lowFunds ? "funds.low" : "funds.fine";
+}
+
+/** Books rings the Council sends and reports them with their reason. Nothing is sent that the purse could not hold. */
+function councilSends(ctx: SimContext, line: number, reason: CouncilGiftReason, amount: number): boolean {
+  const state = ctx.state;
+  const booked = state.ledgerThisYear[line] as number;
+  if (amount <= 0 || amount > INT32_MAX - (state.funds > booked ? state.funds : booked)) return false;
+  book(state, line, amount);
+  ctx.events.push({ kind: "councilGift", reason, amount, funds: state.funds });
+  return true;
+}
+
+/** "council.purse": the yearly allowance at the turn of a year, and the one rescue gift. */
+function councilPurse(ctx: SimContext): void {
+  const state = ctx.state;
+  if (state.sandbox === 1) return;
+  if (state.tick % ticksPerYear(ctx.content.calendar) === 0 && state.tick !== state.startTick) {
+    // (Failure by debt hooks in here: count the year that has just ended if the purse stood
+    // at the limit all through it, and end the mission at `economy.debtYears`, only while
+    // `state.debtFails === 1`. See the header.)
+    if (state.missionStatus === MISSION_PLAYING) councilSends(ctx, LEDGER_ALLOWANCE, "council.gift.allowance", state.yearlyAllowance);
+  }
+  if (state.funds < 0 && state.rescueGiftSent === 0 && councilSends(ctx, LEDGER_GIFTS, "council.gift.rescue", ctx.content.economy.rescueGift)) {
+    state.rescueGiftSent = 1;
+  }
+}
+
+export const councilPurseSystem: SystemDef<SimContext> = { id: "council.purse", cadence: "tick", staggered: false, run: councilPurse };
+
+// ------------------------------------------------------------------------- start values
+
+/** Goal predicates, in the order their codes are stored (FR-MISS-03). */
+export const GOAL_KINDS = ["population", "stock", "housing_tier", "funds", "promises_kept"] as const;
+export type GoalKind = (typeof GOAL_KINDS)[number];
+const GOAL_POPULATION = 0;
+const GOAL_STOCK = 1;
+const GOAL_HOUSING_TIER = 2;
+const GOAL_FUNDS = 3;
+/** Numbers stored per goal: kind, subject, target. */
+export const GOAL_FIELDS = 3;
+/** One bit per goal is kept in a 32-bit scalar. */
+export const MAX_GOALS = 30;
+
+export const MISSION_PLAYING = 0;
+/** All goals held; the player has not yet chosen how to go on. */
+export const MISSION_WON = 1;
+/** The player stayed to govern: the city plays on without goals. */
+export const MISSION_GOVERNING = 2;
+/** The player moved on to the next mission. */
+export const MISSION_MOVED_ON = 3;
+export const MISSION_STATUSES = ["playing", "won", "governing", "movedOn"] as const;
+export type MissionStatus = (typeof MISSION_STATUSES)[number];
+
+export interface MissionStart {
+  startTick: number;
+  startFunds: number;
+  sandbox: number;
+  councilPaysWages: number;
+  yearlyAllowance: number;
+  lowFunds: number;
+  debtFails: number;
+  missionLimits: number;
+  allowedBuildings: Uint8Array;
+  allowedRoads: Uint8Array;
+  goals: Int32Array;
+}
+
+function isInt(value: unknown): value is number {
+  return typeof value === "number" && (value | 0) === value;
+}
+
+function badMission(detail: string): never {
+  throw new SimLoadError("load.badShape", `mission ${detail}`);
+}
+
+function flagsOf(list: unknown, count: number, what: string): Uint8Array {
+  const flags = new Uint8Array(count);
+  if (list === undefined) return flags.fill(1);
+  if (!Array.isArray(list)) badMission(what);
+  for (let i = 0; i < (list as unknown[]).length; i++) {
+    const index: unknown = (list as unknown[])[i];
+    if (!isInt(index) || index < 0 || index >= count) badMission(what);
+    flags[index as number] = 1;
+  }
+  return flags;
+}
+
+/**
+ * The start values of a city from the mission given to `createSim`. Every field is
+ * optional: a bare `{ id }` is a sandbox city that starts on the first day of year 1 with
+ * no goals and no limits. A mission with integer `startFunds` is a real one. Throws
+ * SimLoadError for values this content cannot hold (a data error, not a player one).
+ */
+export function readMissionStart(content: ContentDb, mission: MissionDef): MissionStart {
+  const spec = mission as MissionDef & {
+    readonly startFunds?: unknown; readonly startYear?: unknown; readonly startMonth?: unknown; readonly startDay?: unknown;
+    readonly councilPaysWages?: unknown; readonly allowedRoads?: unknown; readonly allowedBuildings?: unknown; readonly goals?: unknown;
+    readonly yearlyAllowance?: unknown; readonly lowFunds?: unknown; readonly failsByDebt?: unknown;
+  };
+  const allowance = spec.yearlyAllowance === undefined ? 0 : spec.yearlyAllowance;
+  const lowFunds = spec.lowFunds === undefined ? 0 : spec.lowFunds;
+  if (!isInt(allowance) || allowance < 0) badMission("yearlyAllowance");
+  if (!isInt(lowFunds) || lowFunds < 0) badMission("lowFunds");
+  if (spec.failsByDebt !== undefined && typeof spec.failsByDebt !== "boolean") badMission("failsByDebt");
+  const calendar = content.calendar;
+  const real = isInt(spec.startFunds);
+  // The date: a year counted from 1, a month index and a day index, as the content compiles them.
+  const year = spec.startYear === undefined ? 1 : spec.startYear;
+  const month = spec.startMonth === undefined ? 0 : spec.startMonth;
+  const day = spec.startDay === undefined ? 0 : spec.startDay;
+  if (!isInt(year) || !isInt(month) || !isInt(day) || year < 1 || month < 0 || month >= calendar.months.length || day < 0 || day >= calendar.daysPerMonth) {
+    badMission("start date");
+  }
+  if ((year as number) > ((INT32_MAX / ticksPerYear(calendar)) | 0) - 1) badMission("start year");
+  const startTick = tickAtDate(calendar, (year as number) - 1, month as number, day as number);
+
+  const limited = spec.allowedBuildings !== undefined || spec.allowedRoads !== undefined;
+  const goalList: unknown = spec.goals === undefined ? [] : spec.goals;
+  if (!Array.isArray(goalList) || goalList.length > MAX_GOALS) badMission("goals");
+  const list = goalList as unknown[];
+  const goals = new Int32Array(list.length * GOAL_FIELDS);
+  for (let i = 0; i < list.length; i++) {
+    const goal = list[i] as { readonly kind?: unknown; readonly atLeast?: unknown; readonly good?: unknown; readonly tier?: unknown; readonly residents?: unknown } | null;
+    if (typeof goal !== "object" || goal === null) badMission(`goals[${String(i)}]`);
+    const kind = GOAL_KINDS.indexOf((goal as { kind: GoalKind }).kind);
+    let subject = 0;
+    let target: unknown = (goal as { atLeast?: unknown }).atLeast;
+    if (kind === GOAL_STOCK) {
+      const good = (goal as { good?: unknown }).good;
+      if (!isInt(good) || good < -1 || good >= content.goods.length) badMission(`goals[${String(i)}].good`);
+      subject = (good as number) + 1;
+    } else if (kind === GOAL_HOUSING_TIER) {
+      const tier = (goal as { tier?: unknown }).tier;
+      if (!isInt(tier) || tier < 0 || tier >= content.housing.tiers.length) badMission(`goals[${String(i)}].tier`);
+      subject = tier as number;
+      target = (goal as { residents?: unknown }).residents;
+    }
+    if (kind < 0 || !isInt(target) || (kind !== GOAL_FUNDS && target < 0)) badMission(`goals[${String(i)}]`);
+    goals[i * GOAL_FIELDS] = kind;
+    goals[i * GOAL_FIELDS + 1] = subject;
+    goals[i * GOAL_FIELDS + 2] = target as number;
+  }
+  return {
+    startTick,
+    startFunds: real ? (spec.startFunds as number) : 0,
+    sandbox: real ? 0 : 1,
+    // Nobody is held to wages in a sandbox city.
+    councilPaysWages: !real || spec.councilPaysWages === true ? 1 : 0,
+    // The Council's purse is for real missions. Failure by debt holds in every mission that does not switch it off (FR-ECON-06).
+    yearlyAllowance: real ? (allowance as number) : 0,
+    lowFunds: real ? (lowFunds as number) : 0,
+    debtFails: real && spec.failsByDebt !== false ? 1 : 0,
+    missionLimits: limited ? 1 : 0,
+    allowedBuildings: flagsOf(spec.allowedBuildings, content.buildings.length, "allowedBuildings"),
+    allowedRoads: flagsOf(spec.allowedRoads, content.roads.length, "allowedRoads"),
+    goals,
+  };
+}
+
+/** True when the mission lets the player place a building kind (always, without lists). */
+export function buildingAllowed(state: SimState, kindIndex: number): boolean {
+  return state.missionLimits === 0 || state.allowedBuildings[kindIndex] === 1;
+}
+
+export function roadAllowed(state: SimState, roadIndex: number): boolean {
+  return state.missionLimits === 0 || state.allowedRoads[roadIndex] === 1;
+}
+
+// -------------------------------------------------------------------------------- goals
+
+export function goalCount(state: SimState): number {
+  return (state.goals.length / GOAL_FIELDS) | 0;
+}
+
+/**
+ * What the state holds now of what goal `index` asks for:
+ *   population     people living in houses;
+ *   stock          units of the good (or of every food together) lying in storage buildings;
+ *   housing_tier   people living in houses of the tier or a better one;
+ *   funds          rings in the purse;
+ *   promises_kept  kept promises, of which there are none before the Kept Word (mission 3).
+ */
+export function goalValue(ctx: SimContext, index: number): number {
+  const state = ctx.state;
+  const kind = state.goals[index * GOAL_FIELDS] as number;
+  const subject = state.goals[index * GOAL_FIELDS + 1] as number;
+  const b = state.buildings;
+  switch (kind) {
+    case GOAL_POPULATION: {
+      let people = 0;
+      for (let i = 0; i < b.highWater; i++) if (b.alive[i] === 1) people += b.residents[i] as number;
+      return people;
+    }
+    case GOAL_STOCK: {
+      const goods = ctx.content.goods;
+      const stock = state.stock;
+      let units = 0;
+      for (let i = 0; i < b.highWater; i++) {
+        if (b.alive[i] !== 1 || kindOf(ctx.content, b, i).storage === null) continue;
+        if (subject > 0) {
+          units += stock.data[i * stock.width + subject - 1] as number;
+          continue;
+        }
+        for (let g = 0; g < goods.length; g++) if (goods[g]?.category === "food") units += stock.data[i * stock.width + g] as number;
+      }
+      return units;
+    }
+    case GOAL_HOUSING_TIER: {
+      let people = 0;
+      for (let i = 0; i < b.highWater; i++) if (b.alive[i] === 1 && (b.tier[i] as number) >= subject) people += b.residents[i] as number;
+      return people;
+    }
+    case GOAL_FUNDS:
+      return state.funds;
+    default:
+      return 0;
+  }
+}
+
+export function goalTarget(state: SimState, index: number): number {
+  return state.goals[index * GOAL_FIELDS + 2] as number;
+}
+
+function checkMission(ctx: SimContext): void {
+  const state = ctx.state;
+  const count = goalCount(state);
+  if (state.missionStatus !== MISSION_PLAYING || count === 0) return;
+  let met = 0;
+  for (let i = 0; i < count; i++) if (goalValue(ctx, i) >= goalTarget(state, i)) met |= 1 << i;
+  const before = state.goalsMet;
+  if (met !== before) {
+    for (let i = 0; i < count; i++) {
+      const bit = 1 << i;
+      if ((met & bit) !== (before & bit)) ctx.events.push({ kind: "goalChanged", goal: i, met: (met & bit) !== 0 });
+    }
+    state.goalsMet = met;
+  }
+  if (met !== (count === 32 ? -1 : (1 << count) - 1)) return;
+  state.missionStatus = MISSION_WON;
+  state.wonTickPlusOne = state.tick + 1;
+  ctx.events.push({ kind: "missionWon", tick: state.tick });
+}
+
+export const missionCheckSystem: SystemDef<SimContext> = { id: "mission.check", cadence: "tick", staggered: false, run: checkMission };
+
+/** Null when the choice can be made now, else why not. Shared with the view. */
+export function checkContinue(state: SimState, choice: "stayAndGovern" | "moveOn"): Failure | null {
+  const status = state.missionStatus;
+  if (status === MISSION_WON || (status === MISSION_GOVERNING && choice === "moveOn")) return null;
+  return fail("reject.mission.notWon", -1, -1);
+}
+
+/** The player's answer to the victory: stay and govern, or move on (FR-MISS-05). */
+export function continueMission(ctx: SimContext, cmd: ContinueMissionCommand): Failure | null {
+  const state = ctx.state;
+  const refused = checkContinue(state, cmd.choice);
+  if (refused !== null) return refused;
+  if (cmd.choice === "stayAndGovern") {
+    state.missionStatus = MISSION_GOVERNING;
+    // Staying keeps the city with no goals.
+    state.goals = new Int32Array(0);
+    state.goalsMet = 0;
+  } else {
+    state.missionStatus = MISSION_MOVED_ON;
+  }
+  ctx.events.push({ kind: "missionContinued", choice: cmd.choice });
+  return null;
+}

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "reed_clump",
+  "category": "props",
+  "footprint": [1, 1],
+  "note": "Decor prop: reeds for river banks and marsh edges. Two variants: a is one large clump with a small one, b is three small clumps. Each clump stands in a low olive tuft and has thick blades, so that it is still a green mass at the farthest zoom.",
+  "variants": [{ "id": "a" }, { "id": "b" }],
+  "parts": [
+    { "part": "reed_clump", "at": [-0.08, 0, -0.06], "seed": 3, "params": { "r": 0.26, "h": 0.62, "blades": 10, "blade": 0.055, "tuft": 0.16 }, "only": ["a"] },
+    { "part": "reed_clump", "at": [0.26, 0, 0.24], "seed": 8, "params": { "r": 0.15, "h": 0.38, "blades": 5, "blade": 0.05, "tuft": 0.1 }, "only": ["a"] },
+    { "part": "reed_clump", "at": [-0.2, 0, -0.18], "seed": 14, "params": { "r": 0.18, "h": 0.5, "blades": 5, "blade": 0.05, "tuft": 0.13 }, "only": ["b"] },
+    { "part": "reed_clump", "at": [0.22, 0, -0.04], "seed": 15, "params": { "r": 0.16, "h": 0.42, "blades": 5, "blade": 0.05, "tuft": 0.11 }, "only": ["b"] },
+    { "part": "reed_clump", "at": [-0.04, 0, 0.26], "seed": 16, "params": { "r": 0.16, "h": 0.34, "blades": 5, "blade": 0.05, "tuft": 0.1 }, "only": ["b"] }
+  ]
+}

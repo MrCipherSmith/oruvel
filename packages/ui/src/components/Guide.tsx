@@ -1,0 +1,103 @@
+// "What do I do next" (PRD 7.15): one line under the goal pills about the first step of a
+// first hamlet that is not done, with a mark per step. It takes the pointer only on its own
+// plate, opens the dock category the line speaks of, and can be put away and called back.
+// `LetterChip` is the way back to the Council's letter. `PlaceLabel` names a landmark of
+// the map under the pointer (the valley's entry) and never takes the pointer.
+
+import { toggleCategory } from "../actions";
+import { guide, letter, placeLabel, setGuideDismissed, setLetterOpen, type GuideSample } from "../guidance";
+import * as store from "../store";
+import { t } from "../text/runtime";
+import { CategoryGlyph, CheckGlyph, CloseGlyph } from "./glyphs";
+import { PennantGlyph, SheetGlyph } from "./guidanceGlyphs";
+import styles from "./Guide.module.css";
+import plate from "./plate.module.css";
+
+const chip = `${plate.plate} ${plate.button} ${styles.chip}`;
+
+/** The way back to the Council's letter; it stands beside the Bell. */
+export function LetterChip() {
+  const sample = letter.value;
+  if (sample === null || sample.open) return null;
+  return (
+    <button type="button" class={chip} data-testid="letter-reopen" title={t("guide.letter.reopen")} aria-label={t("guide.letter.reopen")} onClick={() => setLetterOpen(true)}>
+      <SheetGlyph />
+    </button>
+  );
+}
+
+function Steps({ sample }: { readonly sample: GuideSample }) {
+  const done = sample.steps.filter((step) => step.done).length;
+  return (
+    <ol class={styles.steps} aria-label={t("guide.steps", { done, total: sample.steps.length })}>
+      {sample.steps.map((step) => {
+        const label = t(step.done ? "guide.step.state.done" : "guide.step.state.open", { name: { key: step.nameKey } });
+        return (
+          <li key={step.id} class={styles.step} data-step={step.id} data-done={step.done ? "yes" : "no"} data-current={step.id === sample.current ? "yes" : "no"} title={label} aria-label={label}>
+            {step.done ? <CheckGlyph /> : null}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export function Guide() {
+  const sample = guide.value;
+  if (sample === null) return null;
+  if (sample.dismissed) {
+    return (
+      <div class={styles.box} data-testid="guide" data-state="away">
+        <button type="button" class={`${chip} ${styles.restore}`} data-testid="guide-restore" onClick={() => setGuideDismissed(false)}>
+          {t("guide.restore")}
+        </button>
+      </div>
+    );
+  }
+  const category = sample.category;
+  const open = category !== null && store.openCategory.value === category;
+  return (
+    <div class={styles.box} data-testid="guide" data-state="shown" data-step={sample.current ?? "done"}>
+      <section class={`${plate.plate} ${styles.guide}`} aria-label={t("guide.title")}>
+        <Steps sample={sample} />
+        <p class={styles.line} data-value="line" aria-live="polite">
+          {t(sample.lineKey, sample.lineParams)}
+          {sample.hintKey === undefined ? null : (
+            <span class={styles.hint} data-value="hint">
+              {t(sample.hintKey)}
+            </span>
+          )}
+        </p>
+        {category === null || open ? null : (
+          <button
+            type="button"
+            class={`${plate.button} ${styles.open}`}
+            data-testid="guide-open"
+            title={t("guide.open", { category: { key: `ui.dock.category.${category}` } })}
+            aria-label={t("guide.open", { category: { key: `ui.dock.category.${category}` } })}
+            onClick={() => toggleCategory(category)}
+          >
+            <CategoryGlyph category={category} />
+          </button>
+        )}
+        <button type="button" class={`${plate.button} ${styles.close}`} data-testid="guide-dismiss" aria-label={t("guide.dismiss")} title={t("guide.dismiss")} onClick={() => setGuideDismissed(true)}>
+          <CloseGlyph />
+        </button>
+      </section>
+    </div>
+  );
+}
+
+export function PlaceLabel() {
+  const label = placeLabel.value;
+  if (label === null) return null;
+  return (
+    <div class={styles.place} data-testid="place-label" data-beside-panel={store.inspector.value === null ? undefined : "yes"} style={{ "--rc-at-x": `${label.x}px`, "--rc-at-y": `${label.y}px` }}>
+      <span class={styles.placeName}>
+        <PennantGlyph />
+        {t(label.nameKey, label.nameParams)}
+      </span>
+      {label.noteKey === null ? null : <span class={styles.placeNote}>{t(label.noteKey)}</span>}
+    </div>
+  );
+}

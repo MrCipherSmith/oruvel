@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "chalk_quarry",
+  "category": "buildings",
+  "footprint": [3, 3],
+  "note": "Chalkstone quarry (PRD 8.3, mission 3: the earliest 3x3 kind in the catalogue). A stepped cut in pale chalk against uncut rock at the back, a ramp down to the yard, cut blocks stacked for the carters, and a timber hoist. Silhouette cues: the pale stepped face and the hoist frame (workshop).",
+  "attach": { "door": [1.05, 0, 1.5] },
+  "parts": [
+    { "part": "block", "params": { "w": 2.9, "d": 2.9, "h": 0.04 }, "slots": { "side": "rock_umber", "top": "soil_dry" }, "note": "yard" },
+    { "part": "battered_wall", "at": [-1.05, 0.04, -0.8], "params": { "w": 0.8, "d": 1.3, "h": 1.25, "batter": 0.1, "top": 1 }, "slots": { "wall": "rock_umber", "top": "dune_ochre" }, "note": "uncut rock" },
+    { "part": "stepped_block", "at": [0.35, 0.04, -0.8], "params": { "w": 2.2, "d": 1.3, "h": 1.05, "steps": 3, "inset": 0.32, "backFlush": 1, "sideFlush": 1 }, "note": "the cut face: three terraces stepping down to the front" },
+    { "part": "ramp", "at": [0.45, 0.04, 0.15], "rotY": 90, "params": { "w": 0.45, "run": 0.6, "h": 0.35 }, "slots": { "top": "chalkstone_pale", "side": "chalkstone_shade" }, "note": "ramp up to the first terrace" },
+    { "part": "block_stack", "at": [-0.3, 0.39, -0.32], "params": { "nx": 2, "nz": 1, "layers": 1, "missing": 0 }, "note": "blocks just cut, on the first terrace" },
+    { "part": "block_stack", "at": [-0.1, 0.04, 1.0], "seed": 4, "params": { "nx": 3, "nz": 2, "layers": 2, "missing": 2 }, "note": "blocks waiting for the carters" },
+    { "part": "frame", "at": [-0.8, 0.04, 0.45], "params": { "w": 0.9, "h": 1.05, "t": 0.07, "hang": 0.5 }, "note": "hoist" },
+    { "part": "block_stack", "at": [-0.8, 0.04, 0.45], "params": { "nx": 1, "nz": 1, "layers": 1, "missing": 0 }, "note": "block on the hoist" },
+    { "part": "battered_wall", "at": [1.05, 0.04, 1.0], "params": { "w": 0.7, "d": 0.6, "h": 0.5 }, "note": "tool hut" },
+    { "part": "flat_roof", "at": [1.05, 0.54, 1.0], "params": { "w": 0.66, "d": 0.56, "parapet": 0.07 } },
+    { "part": "doorway", "at": [1.05, 0.04, 1.3], "params": { "w": 0.24, "h": 0.36, "depth": 0.08, "frame": 0.05 } },
+    { "part": "storage_jar", "at": [0.56, 0.04, 1.2], "params": { "r": 0.09, "h": 0.22, "segs": 6 } }
+  ]
+}

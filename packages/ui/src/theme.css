@@ -1,0 +1,122 @@
+/*
+ * The interface theme (UI-X1, UI-S1): custom properties only. Components use the role
+ * properties in the second block and never a raw colour.
+ *
+ * Colours are palette slots of the 3D style guide (packages/asset-kit/src/palette.ts), so
+ * the panels and the town share one palette; a test fails when a colour here is not a slot.
+ * Sizes are in rem: the interface scale setting changes the root font size and everything
+ * follows (FR-A11Y-01).
+ *
+ * Fonts (M1-07) are the project's own files in `fonts/`, never a remote address (UI-X2):
+ * Onest for all text and figures, Piazzolla for the page heading. Both are variable over
+ * weights 100 to 900 and come as one Latin and one Cyrillic file; a browser fetches only the
+ * files whose `unicode-range` a page needs. The ranges are those of the source packages.
+ */
+@font-face {
+  font-family: "Onest";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/onest-cyrillic-wght-normal.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Onest";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/onest-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Piazzolla";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/piazzolla-cyrillic-wght-normal.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Piazzolla";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/piazzolla-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --rc-slot-opening-dark: #40342C;
+  --rc-slot-soil-wet: #5D4838;
+  --rc-slot-rock-umber: #8E6E50;
+  --rc-slot-lime-wash: #F5EEDD;
+  --rc-slot-lime-wash-shade: #E0D5BD;
+  --rc-slot-gold-leaf: #E4B63F;
+  --rc-slot-river-clear: #55A8C8;
+  --rc-slot-floodplain-green: #82A853;
+  --rc-slot-reed-green: #9DB25C;
+  --rc-slot-crop-gold: #E2BF52;
+  --rc-slot-blossom-pink: #D98A8A;
+  /* Slots used by the title and saves screens and their sunrise backdrop. */
+  --rc-slot-mud-brick-light: #DDBB8E;
+  --rc-slot-mud-brick-mid: #C49A6C;
+  --rc-slot-mud-brick-dark: #9C7450;
+  --rc-slot-granite-pink: #BBA09C;
+  --rc-slot-linen-undyed: #EAE1C8;
+  --rc-slot-wood-dark: #724C2B;
+  --rc-slot-river-mid: #6497A0;
+  --rc-slot-dune-ochre: #E0BE7A;
+  --rc-slot-marsh-olive: #7E8549;
+  --rc-slot-palm-green: #518C47;
+  --rc-slot-palm-green-dark: #3C6E3C;
+  --rc-slot-accent-saffron: #F2A530;
+  --rc-slot-accent-white: #FCF9F1;
+
+  /* Roles. Text sits on a solid plate, never straight on the map (FR-A11Y-02). */
+  --rc-plate: var(--rc-slot-opening-dark);
+  --rc-plate-raised: var(--rc-slot-soil-wet);
+  --rc-plate-sunk: color-mix(in srgb, var(--rc-slot-opening-dark) 72%, black);
+  --rc-line: var(--rc-slot-rock-umber);
+  --rc-text: var(--rc-slot-lime-wash);
+  --rc-text-muted: var(--rc-slot-lime-wash-shade);
+  --rc-active: var(--rc-slot-gold-leaf);
+  --rc-on-active: var(--rc-slot-opening-dark);
+  --rc-focus: var(--rc-slot-lime-wash);
+  --rc-rising: var(--rc-slot-reed-green);
+  --rc-falling: var(--rc-slot-blossom-pink);
+  --rc-met: var(--rc-slot-reed-green);
+  --rc-water: var(--rc-slot-river-clear);
+  --rc-season-swell: var(--rc-slot-river-clear);
+  --rc-season-greening: var(--rc-slot-floodplain-green);
+  --rc-season-gathering: var(--rc-slot-crop-gold);
+  /* Severity marks (PRD 9.4): a notice is saffron; trouble takes the pink of "falling". */
+  --rc-notice: var(--rc-slot-accent-saffron);
+  --rc-trouble: var(--rc-slot-blossom-pink);
+  /* Text set straight on the pale sky of the sunrise backdrop (dark on light). */
+  --rc-ink: var(--rc-slot-opening-dark);
+  --rc-ink-muted: var(--rc-slot-soil-wet);
+
+  --rc-font: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+  --rc-font-display: "Piazzolla", Georgia, "Times New Roman", serif;
+  --rc-text-s: 0.75rem;
+  --rc-text-m: 0.875rem;
+  --rc-text-l: 1.125rem;
+  --rc-text-xl: 1.5rem;
+  --rc-gap: 0.5rem;
+  --rc-edge: 0.625rem;
+  --rc-pad: 0.5rem;
+  --rc-radius: 0.5rem;
+  --rc-hairline: 0.0625rem;
+  --rc-shadow: 0 0.125rem 0.375rem color-mix(in srgb, black 35%, transparent);
+}
+
+/* The one heading of a full screen (the game's name, "Saves"). Zero specificity: a component
+   may still choose otherwise. */
+:where(h1) {
+  font-family: var(--rc-font-display);
+}

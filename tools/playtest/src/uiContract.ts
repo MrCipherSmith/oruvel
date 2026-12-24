@@ -1,0 +1,97 @@
+// THE ONE PLACE that knows what the page looks like from outside: selectors, the dock
+// category of every tool, and the names of the read-only debug handle. When a build differs
+// from what is written here, fix this file and nothing else. `pnpm --filter @rc/playtest
+// selfcheck` proves it against the build of this checkout.
+//
+// Where it comes from: the panels in `packages/ui/src/components`, the page in
+// `apps/game/index.html`, the handle `GameDebug` in `apps/game/src/game.ts`.
+
+/** The map canvas: what a click on a tile must reach. */
+export const MAP_SURFACE = "#view";
+
+/** Controls and panels by the short name the helpers use. */
+export const CONTROLS = {
+  // Time control. "pause" turns the pause on and off; a speed button also ends a pause.
+  pause: '[data-time="pause"]',
+  speed1: '[data-time="1"]',
+  speed2: '[data-time="2"]',
+  speed4: '[data-time="4"]',
+  effectiveSpeed: '[data-value="effective-speed"]',
+  // Building.
+  dock: '[data-testid="build-dock"]',
+  tray: '[data-testid="build-tray"]',
+  demolish: '[data-testid="dock-demolish"]',
+  /** Beside the pointer while a tool is in hand: the price, the refund, or why it would be refused. */
+  hint: '[data-testid="pointer-hint"]',
+  /** After a refused action, for 4 seconds; it takes the place of the hint. */
+  refusal: '[data-testid="refusal-message"]',
+  /** For 20 seconds after a placement. */
+  undo: '[data-testid="undo-chip"]',
+  // Demolish confirmation: asked for lived-in houses and for more than eight buildings.
+  confirm: '[data-testid="confirm-dialog"]',
+  confirmAccept: '[data-testid="confirm-accept"]',
+  confirmDecline: '[data-testid="confirm-decline"]',
+  // Inspector.
+  inspector: '[data-testid="inspector"]',
+  inspectorReason: '[data-testid="inspector-reason"]',
+  inspectorClose: '[data-testid="inspector-close"]',
+  inspectorDemolish: '[data-testid="inspector-action-demolish"]',
+  inspectorFollow: '[data-testid="inspector-action-follow"]',
+  // Top bar.
+  funds: '[data-value="funds"]',
+  population: '[data-value="population"]',
+  vacancy: '[data-value="vacancy"]',
+  mood: '[data-value="mood"]',
+  // The goals are buttons; in a narrow window one summary stands for all of them.
+  goalPopulation: '[data-goal="population-0"]',
+  goalBarley: '[data-goal="stock-1"]',
+  goalSummary: '[data-goals="summary"]',
+  // Cards of the page itself.
+  /** A save that did not work, or a stopped game. */
+  notice: "#notice",
+  // Guidance.
+  /** The one-line guide under the goals: the next step and the steps done. */
+  guide: '[data-testid="guide"]',
+  /** The Council's letter at the start of a mission, its button, and the way back to it. */
+  letter: '[data-testid="mission-letter"]',
+  letterBegin: '[data-testid="letter-begin"]',
+  letterReopen: '[data-testid="letter-reopen"]',
+  /** The Herald: the cards on the left, the bell and the log it opens. */
+  heraldCards: '[data-testid="herald-cards"]',
+  heraldBell: '[data-testid="herald-bell"]',
+  heraldLog: '[data-testid="herald-log"]',
+  /** The name of a landmark under the pointer, such as the valley's entry. */
+  placeLabel: '[data-testid="place-label"]',
+  /** A new version of the game is ready. */
+  update: "#update",
+} as const;
+export type ControlName = keyof typeof CONTROLS;
+
+/** What `chooseTool` can take, and the dock category that holds its card (null: on the dock itself). */
+export const TOOLS = {
+  road_dirt: "roads",
+  house_lot: "homes",
+  well: "water_food",
+  flood_plot: "water_food",
+  granary: "stores_trade",
+  food_stall: "stores_trade",
+  watch_post: "care",
+  demolish: null,
+} as const;
+export type ToolName = keyof typeof TOOLS;
+
+export const categorySelector = (category: string): string => `[data-testid="dock-category-${category}"]`;
+export const cardSelector = (tool: string): string => `[data-testid="build-card-${tool}"]`;
+export const testIdSelector = (id: string): string => `[data-testid="${id}"]`;
+
+/** The read-only debug handle on `window`, there with `?debug=1`. */
+export const HANDLE = "__game";
+
+/** Members of the handle that are functions without arguments and only read. Nothing else is ever called without a tile. */
+export const READ_CALLS = ["hash"] as const;
+
+/** The members that a log line and a report name, in this order. `facts().raw` has the others. */
+export const FACT_NAMES = [
+  "tick", "date", "funds", "population", "buildings", "walkers", "goodsStored", "paused", "speed", "lastRefusal", "continued", "error", "hash",
+] as const;
+export type FactName = (typeof FACT_NAMES)[number];

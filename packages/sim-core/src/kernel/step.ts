@@ -1,0 +1,79 @@
+// The two ways time and commands touch the state. `applyQueue` is the ONE routine that
+// applies commands; `stepTick` calls it at the start of a tick, and the public
+// `applyCommands()` calls it alone, without advancing time (FR-TIME-02, API-M1).
+import type { Command, Rejection } from "../api/commands";
+import type { Failure } from "../systems/build/build";
+import { demolishArea, placeBuilding, placeLots, placePlot, placeRoad, undoLastPlacement } from "../systems/build/build";
+import { applyDevCommand } from "../systems/dev/dev";
+import { continueMission } from "../systems/mission/mission";
+import { rebuild } from "../systems/risk/fire";
+import { SimInvariantError } from "./errors";
+import { INT32_MAX } from "./fixed";
+import { runSchedule } from "./scheduler";
+import type { Schedule } from "./scheduler";
+import type { SimContext } from "./state";
+
+function applyCommand(ctx: SimContext, schedule: Schedule<SimContext>, command: Command): Failure | null {
+  switch (command.kind) {
+    case "placeRoad": return placeRoad(ctx, command);
+    case "placeBuilding": return placeBuilding(ctx, command);
+    case "demolishArea": return demolishArea(ctx, command);
+    case "placePlot": return placePlot(ctx, command);
+    case "placeLots": return placeLots(ctx, command);
+    case "undoLastPlacement": return undoLastPlacement(ctx);
+    case "rebuild": return rebuild(ctx, command);
+    case "continueMission": return continueMission(ctx, command);
+    case "devGrantFunds":
+    case "devSetNextFlood":
+    case "devFillStorage":
+    case "devFastForward":
+      return applyDevCommand(ctx, command, (c, ticks) => {
+        for (let i = 0; i < ticks; i++) runTick(c, schedule);
+      });
+  }
+}
+
+/** One tick of the systems, without the command queue. */
+function runTick(ctx: SimContext, schedule: Schedule<SimContext>): void {
+  const state = ctx.state;
+  if (state.tick >= INT32_MAX) throw new SimInvariantError("the tick counter is full");
+  runSchedule(schedule, state.tick, ctx);
+  state.tick += 1;
+  state.seqInTick = 0;
+}
+
+/**
+ * Applies every queued command in arrival order. An accepted command is appended to the
+ * command log with the tick it was applied in and its sequence number within that tick; a
+ * refused one is reported in `rejected` and changes nothing. No system runs and the tick
+ * does not move, with one exception: the developer command "devFastForward" runs whole
+ * ticks, and the commands behind it in the queue are applied at the tick it ends on.
+ */
+export function applyQueue(ctx: SimContext, schedule: Schedule<SimContext>, rejected: Rejection[]): void {
+  const state = ctx.state;
+  const queue = state.queue;
+  for (let i = 0; i < queue.length; i++) {
+    const entry = queue[i];
+    if (entry === undefined) continue;
+    const tick = state.tick;
+    const seq = state.seqInTick;
+    const refused = applyCommand(ctx, schedule, entry.command);
+    if (refused === null) {
+      state.log.push({ tick, seq, command: entry.command });
+      if (state.tick === tick) state.seqInTick = seq + 1;
+    } else {
+      rejected.push({
+        ticket: entry.ticket, commandKind: entry.command.kind,
+        reason: refused.reason, x: refused.x, y: refused.y,
+      });
+    }
+  }
+  queue.length = 0;
+}
+
+/** Advances exactly one tick: apply the queue, run the due systems in order, count the tick. */
+export function stepTick(ctx: SimContext, schedule: Schedule<SimContext>, rejected: Rejection[]): void {
+  if (ctx.state.tick >= INT32_MAX) throw new SimInvariantError("the tick counter is full");
+  applyQueue(ctx, schedule, rejected);
+  runTick(ctx, schedule);
+}

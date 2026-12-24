@@ -1,0 +1,15 @@
+{
+  "_note": "Services that patrol walkers give to houses (PRD 7.2, service catalogue). A house counts as served while its timer for that service runs; durationDays is what one pass of the walker refills it to. All values are tunables, set from the calendar in calendar.json, not from any other game: a walker crosses a tile in 10 ticks and a day is 40 ticks, so a patrol of about 30 tiles out and the walk back take about 15 days. A daily need has to survive one missed round, so it lasts two rounds (clean water 30 days); watching for fire lasts a little longer (40 days) because a warden's budget is longer (34 tiles, about 17 days a round); care that a house can wait for lasts three to four rounds (healing and building care 60 days); comforts last up to three months of 24 days (music 54, learning, tales and worship 72). Food and household goods are not in this table: they are met from the house's larder, not from a timer. Step budgets and the days between two patrols belong to the building that sends the walker (data/buildings). Two entries are this file's own reading of the PRD and may change when their content arrives in mission 6: housing tier 8 asks for the School of cords and the House of healing by name, which are the same two services given by a larger building, so they are listed as advanced_learning and advanced_healing with the durations of the plain services. Worship is one entry here; the count per Keeper arrives with the Keepers (mission 3). Mission 1 uses fire_watch only.",
+  "kinds": [
+    { "id": "fire_watch", "nameKey": "service.fire_watch.name", "durationDays": 40 },
+    { "id": "clean_water", "nameKey": "service.clean_water.name", "durationDays": 30 },
+    { "id": "healing", "nameKey": "service.healing.name", "durationDays": 60 },
+    { "id": "building_care", "nameKey": "service.building_care.name", "durationDays": 60 },
+    { "id": "learning", "nameKey": "service.learning.name", "durationDays": 72 },
+    { "id": "music", "nameKey": "service.music.name", "durationDays": 54 },
+    { "id": "tales", "nameKey": "service.tales.name", "durationDays": 72 },
+    { "id": "worship", "nameKey": "service.worship.name", "durationDays": 72 },
+    { "id": "advanced_learning", "nameKey": "service.advanced_learning.name", "durationDays": 72 },
+    { "id": "advanced_healing", "nameKey": "service.advanced_healing.name", "durationDays": 60 }
+  ]
+}

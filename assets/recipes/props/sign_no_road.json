@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "sign_no_road",
+  "category": "props",
+  "footprint": [1, 1],
+  "note": "Sign over a building that stands idle because no road leads to it: a piece of path broken in the middle, on a white plate. The origin is the foot of the sign, which hangs over the roof. The same from both ends.",
+  "parts": [
+    {"part": "block", "params": {"w": 0.56, "d": 1.0, "h": 0.05}, "slots": {"side": "accent_white", "top": "accent_white"}, "note": "plate"},
+    {"part": "block", "at": [0, 0.05, -0.31], "params": {"w": 0.42, "d": 0.26, "h": 0.07}, "slots": {"side": "wood_dark", "top": "mud_brick_dark"}, "note": "path, far end"},
+    {"part": "block", "at": [0, 0.05, 0.31], "params": {"w": 0.42, "d": 0.26, "h": 0.07}, "slots": {"side": "wood_dark", "top": "mud_brick_dark"}, "note": "path, near end"},
+    {"part": "block", "at": [-0.08, 0.05, -0.08], "params": {"w": 0.12, "d": 0.08, "h": 0.06}, "slots": {"side": "wood_dark", "top": "mud_brick_dark"}, "note": "crumb"},
+    {"part": "block", "at": [0.1, 0.05, 0.07], "params": {"w": 0.1, "d": 0.1, "h": 0.06}, "slots": {"side": "wood_dark", "top": "mud_brick_dark"}, "note": "crumb"}
+  ]
+}

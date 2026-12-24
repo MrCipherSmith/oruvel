@@ -1,0 +1,131 @@
+// Migration (PRD FR-HOUS-02): families walk in from the map's entry point and settle vacant
+// lots while the city's mood is at least `migration.minMood`.
+//
+// "migration.send" runs on the first tick of every day. On the first day of a month it
+// counts the city and sets how many families may come this month: none below the lowest
+// mood; one at the lowest mood, the full `maxFamiliesPerMonth` at mood 100 and a straight
+// line between; never more than the vacant places can take. Then, every day, one family
+// sets out while any are due: it is promised a lot with road access and room (`arriving`
+// keeps the place), appears on the entry tile and asks the path queue for the way across
+// open ground to the road tile that gives the lot its access. It becomes residents when it
+// arrives there. A family that finds no way gives its place back and the lot reports why;
+// such a lot is passed over until the next month begins.
+//
+// WHICH LOT (`bestLot`). A family goes where it can stay. Among the lots with road access
+// and room it takes, in this order:
+//   1. a lot that a water source reaches and whose larder holds food;
+//   2. a lot that a water source reaches;
+//   3. a lot whose larder holds food;
+//   4. any other lot.
+// Within one group the lot with the lowest slot wins, so the choice depends on the state
+// alone and is the same on every machine. Water comes before food because water is what a
+// newly marked lot can have on its first day (a well serves by its reach at once), while
+// food reaches a larder only after people live there. A lot of group 4 is still settled
+// when nothing better is free: people who have no better place try it, and leave again
+// after `abandonMonths` if neither water nor food comes.
+import { RUIN_RUBBLE } from "../../entities/buildings";
+import type { HousingTierDef } from "@rc/content";
+import { idOfSlot } from "../../entities/stores";
+import { ticksPerMonth } from "../../kernel/calendar";
+import type { SystemDef } from "../../kernel/scheduler";
+import type { SimContext } from "../../kernel/state";
+import { MODE_LAND } from "../../routing/route";
+import { emptyCensus, larderHasFood, moodOf, takeCensus } from "../city/census";
+import { spawnWalker } from "../city/entities";
+import { REPORT_NONE, accessTileOf, kindOf } from "../city/rules";
+import { WALKER_MIGRATE, sendOnRoute } from "../walkers/tasks";
+import { houseWaterLevel } from "./housing";
+
+const census = emptyCensus();
+
+/** Families that may come in a month at a mood, before the limit of vacant places. */
+export function familiesForMood(ctx: SimContext, mood: number): number {
+  const housing = ctx.content.housing;
+  if (mood < housing.migrationMinMood) return 0;
+  if (housing.migrationMinMood >= 100) return housing.migrationMaxFamiliesPerMonth;
+  return 1 + ((((housing.migrationMaxFamiliesPerMonth - 1) * (mood - housing.migrationMinMood)) / (100 - housing.migrationMinMood)) | 0);
+}
+
+/**
+ * The lot the next family is promised (see WHICH LOT above), or -1 when no lot with road
+ * access has room. One pass over the buildings in slot order; a later lot replaces the
+ * choice only when it is in a better group, so ties go to the lower slot.
+ */
+function bestLot(ctx: SimContext): number {
+  const content = ctx.content;
+  const tiers = content.housing.tiers;
+  const b = ctx.state.buildings;
+  let best = -1;
+  let bestRank = -1;
+  for (let i = 0; i < b.highWater; i++) {
+    if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE || kindOf(content, b, i).role !== "house") continue;
+    const tier = tiers[b.tier[i] as number] as HousingTierDef | undefined;
+    const room = (tier?.capacity ?? 0) - (b.residents[i] as number) - (b.arriving[i] as number);
+    if (room <= 0 || b.report[i] !== REPORT_NONE) continue;
+    if (accessTileOf(ctx, i) < 0) continue;
+    const rank = (houseWaterLevel(ctx, i) > 0 ? 2 : 0) + (larderHasFood(ctx, i) ? 1 : 0);
+    if (rank > bestRank) {
+      best = i;
+      bestRank = rank;
+      // Nothing ranks above water and food together.
+      if (rank === 3) break;
+    }
+  }
+  return best;
+}
+
+/**
+ * Families that set out in a month that begins with the city as counted: by the mood, and
+ * never more than the vacant places can take. The rule of the month's first day, and the
+ * answer the view gives to "how many would come if a month began now".
+ */
+export function familiesForMonth(ctx: SimContext, counted: { readonly vacancy: number }, mood: number): number {
+  const size = ctx.content.housing.migrationFamilySize;
+  const families = familiesForMood(ctx, mood);
+  const fit = ((counted.vacancy + size - 1) / size) | 0;
+  return families > fit ? fit : families;
+}
+
+function sendFamilies(ctx: SimContext): void {
+  const state = ctx.state;
+  const content = ctx.content;
+  const housing = content.housing;
+  if (state.tick % ticksPerMonth(content.calendar) === 0) {
+    takeCensus(ctx, census);
+    state.migrantsDue = familiesForMonth(ctx, census, moodOf(content, census).total);
+    // A new month: lots that could not be reached are tried again.
+    const lots = state.buildings;
+    for (let i = 0; i < lots.highWater; i++) {
+      if (lots.alive[i] === 1 && lots.report[i] !== REPORT_NONE && kindOf(content, lots, i).role === "house") lots.report[i] = REPORT_NONE;
+    }
+  }
+  if (state.migrantsDue <= 0) return;
+  const b = state.buildings;
+  const i = bestLot(ctx);
+  if (i >= 0) {
+    const tier = housing.tiers[b.tier[i] as number] as HousingTierDef | undefined;
+    const room = (tier?.capacity ?? 0) - (b.residents[i] as number) - (b.arriving[i] as number);
+    const goal = accessTileOf(ctx, i);
+    const people = room < housing.migrationFamilySize ? room : housing.migrationFamilySize;
+    state.migrantsDue -= 1;
+    const entry = state.entryPlusOne - 1;
+    if (entry < 0) {
+      // A map without an entry point: the family is simply there.
+      b.residents[i] = (b.residents[i] as number) + people;
+      ctx.events.push({ kind: "residentsChanged", id: idOfSlot(b, i), residents: b.residents[i] as number, change: people });
+      return;
+    }
+    const walker = spawnWalker(ctx, housing.migrationArriveWalker, -1, entry, 0);
+    if (walker < 0) return;
+    b.arriving[i] = (b.arriving[i] as number) + people;
+    state.walkers.state[walker] = WALKER_MIGRATE;
+    state.walkers.amount[walker] = people;
+    state.walkers.targetPlusOne[walker] = idOfSlot(b, i) + 1;
+    sendOnRoute(ctx, walker, goal, MODE_LAND);
+    return;
+  }
+  // No lot can take anyone.
+  state.migrantsDue = 0;
+}
+
+export const migrationSendSystem: SystemDef<SimContext> = { id: "migration.send", cadence: "daily", staggered: false, run: sendFamilies };

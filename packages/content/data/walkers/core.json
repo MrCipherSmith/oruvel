@@ -1,0 +1,7 @@
+{
+  "_note": "Walker tunables (PRD 7.2). ticksPerTile 10 is `walker.baseSpeed` (1 tile per 10 ticks): with 40 ticks a day a walker covers the 4-tile patrol leg that defines a day in calendar.json. M0 carries one walker kind, the warden, to exercise the walker store.",
+  "ticksPerTile": 10,
+  "kinds": [
+    { "id": "warden", "nameKey": "walker.warden.name" }
+  ]
+}

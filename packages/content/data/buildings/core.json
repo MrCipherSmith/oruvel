@@ -1,0 +1,14 @@
+{
+  "_note": "First building kinds, enough to exercise placement, demolition and the stores in M0 (PRD 8.3). Footprints are the PRD's placeholder module counts (well 1x1, watch post 1x1, house lot 2x2, granary 2x3). The watch post's patrol values: stepBudget 34 tiles is the PRD 7.2 service catalogue value for the warden; intervalDays 16 follows from the same section's reasoning that a patrol round of about 30 tiles out and back takes about 15 days, so a post sends its one warden again one day after a full round. Costs, workers and service durations arrive with the systems that read them (M1).",
+  "kinds": [
+    { "id": "well", "nameKey": "building.well.name", "footprint": { "w": 1, "h": 1 } },
+    {
+      "id": "watch_post",
+      "nameKey": "building.watch_post.name",
+      "footprint": { "w": 1, "h": 1 },
+      "patrol": { "walker": "warden", "intervalDays": 16, "stepBudget": 34 }
+    },
+    { "id": "house_lot", "nameKey": "building.house_lot.name", "footprint": { "w": 2, "h": 2 } },
+    { "id": "granary", "nameKey": "building.granary.name", "footprint": { "w": 2, "h": 3 } }
+  ]
+}

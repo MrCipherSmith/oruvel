@@ -1,0 +1,140 @@
+// SaveDoc: the decoded save payload (architecture.md, "Saves: Document model"). A plain
+// object of scalars, strings and typed arrays holding simulation state only (SAV-X4). The
+// save package wraps it in an envelope, encodes and stores it; it never looks inside.
+import type { Command } from "../api/commands";
+import type { SavedCells, SavedPaths } from "../entities/tables";
+import type { IntArray } from "../kernel/hash";
+
+/** Schema version of SaveDoc. +1 with every change of shape, together with a migration. */
+// Version history:
+//  1  M0: terrain, height, road, occupant; buildings; walkers; city scalars and rng.
+//  2  M1-12/13/15: grid layers `resource` and `fertility`; city fields `floodStrength`,
+//     `floodNextPlusOne`, `floodForecastPlusOne`, `floodWeights`; id table
+//     `floodStrengths`; the `pathQueue` table. A version 1 save gets: both layers zero,
+//     the three scalars 0, empty `floodWeights` and `floodStrengths`, an empty queue.
+//     M1-14/16/17/18/19/20 extended version 2 without a new number: building columns `w`,
+//     `h`, `builtDay`, `staff`, `walkersOut`, `report`, `tier`, `residents`, `arriving`,
+//     `riseCount`, `fallCount`, `failCode`, `vacantMonths`, `cropPlusOne`, `work`; walker
+//     columns `targetPlusOne`, `goodPlusOne`, `amount`, `routePos`, `waiting`; city fields
+//     `lowWaterLevel`, `sandbox`, `funds`, `maxTierPlusOne`, `entryPlusOne`, `exitPlusOne`,
+//     `migrantsDue`, `undoKind`, `undoRefund`, `undoUsed`, `undoPieces`, `freshRoads`; id
+//     tables `goods`, `services`, `resources`; the section `stores` with `stock`,
+//     `serviceUntil`, `routes`, `traces`. Two shapes of version 2 therefore exist; the
+//     migration from 2 to 3 reads both.
+//  3  M1-21/22/48: building columns `fireRisk`, `burnDays`, `ruin`; city fields
+//     `floodPresetPlusOne`, `startTick`, `startFunds`, `councilPaysWages`, `missionLimits`,
+//     `missionStatus`, `wonTickPlusOne`, `goalsMet`, `devCommandsUsed`, `ledgerThisYear`,
+//     `ledgerLastYear`, `allowedBuildings`, `allowedRoads`, `goals`; id tables `ledgerLines`
+//     and `goalKinds`. A version 2 save gets: the three columns zero, the scalars 0 (with
+//     `councilPaysWages` 1 for a sandbox city), empty ledger tables, no goals and no limits
+//     (packages/save/src/migrations/v2_to_v3.ts, which also completes the older shape of 2).
+//  4  Treasury with a safety net (owner's decision after the first session): city fields
+//     `yearlyAllowance`, `lowFunds`, `debtFails`, `rescueGiftSent`. A version 3 save of
+//     mission 1 gets the mission's values (130, 100, 0), any other city 0, 0 and `debtFails`
+//     1 when it is held to a purse; the rescue gift counts as not yet sent
+//     (packages/save/src/migrations/v3_to_v4.ts). The ledger gained the line
+//     `ledger.allowance`; lines are matched by name, so that is no change of shape.
+export const SAVE_VERSION = 4;
+
+/** Columns or layers by name. Every array of one table has the same length. */
+export type ArrayTable = Record<string, IntArray>;
+
+export interface SaveDoc {
+  saveVersion: number;
+  /** ContentDb.dataVersion (the hash of every data document) of the build that wrote the save. Informative; not checked on load. */
+  contentVersion: string;
+  mapId: string;
+  missionId: string;
+  /**
+   * Content string ids in the index order this save's numbers use (SAV-M2). On load every
+   * stored index is remapped to the current content through these tables.
+   */
+  idTables: {
+    terrain: string[];
+    roads: string[];
+    buildings: string[];
+    walkers: string[];
+    /** Random stream names in the order of `city.rng`. */
+    rngStreams: string[];
+    /** Flood strength ids, weakest first, in the order of `city.floodWeights`. Empty without a flood. */
+    floodStrengths: string[];
+    /** Goods in the order of the cells of `stores.stock` and of every stored good index. */
+    goods: string[];
+    /** Services in the order of the cells of `stores.serviceUntil`. */
+    services: string[];
+    /** The map's resource ids in the order the `resource` layer uses (value = index + 1). */
+    resources: string[];
+    /** Ledger lines in the order of `city.ledgerThisYear` and `city.ledgerLastYear`. */
+    ledgerLines: string[];
+    /** Goal kinds in the order the kind codes of `city.goals` use. */
+    goalKinds: string[];
+  };
+  grid: { width: number; height: number; layers: ArrayTable };
+  /** `slots` is the store's high-water mark; each column holds exactly that many entries. */
+  buildings: { slots: number; columns: ArrayTable };
+  walkers: { slots: number; columns: ArrayTable };
+  city: {
+    seed: number;
+    tick: number;
+    seqInTick: number;
+    floodStrength: number;
+    floodNextPlusOne: number;
+    floodForecastPlusOne: number;
+    lowWaterLevel: number;
+    sandbox: number;
+    funds: number;
+    maxTierPlusOne: number;
+    entryPlusOne: number;
+    exitPlusOne: number;
+    migrantsDue: number;
+    undoKind: number;
+    undoRefund: number;
+    undoUsed: number;
+    floodPresetPlusOne: number;
+    startTick: number;
+    startFunds: number;
+    councilPaysWages: number;
+    missionLimits: number;
+    missionStatus: number;
+    wonTickPlusOne: number;
+    goalsMet: number;
+    devCommandsUsed: number;
+    yearlyAllowance: number;
+    lowFunds: number;
+    debtFails: number;
+    rescueGiftSent: number;
+    /** Rings booked per ledger line, this calendar year and the one before; one entry per `idTables.ledgerLines`. */
+    ledgerThisYear: Int32Array;
+    ledgerLastYear: Int32Array;
+    /** 1 per allowed kind, in the order of `idTables.buildings` and `idTables.roads`. */
+    allowedBuildings: Uint8Array;
+    allowedRoads: Uint8Array;
+    /** The goals as triples (kind, subject, target); a "stock" subject is an index into `idTables.goods` plus one. */
+    goals: Int32Array;
+    /** The pieces of the last placement (kernel/state.ts). */
+    undoPieces: Int32Array;
+    /** Road tiles laid within the refund window as pairs (tile, day laid), oldest first. */
+    freshRoads: Int32Array;
+    /** One weight per entry of `idTables.floodStrengths`. */
+    floodWeights: Int32Array;
+    /** Four words per stream, in `idTables.rngStreams` order. */
+    rng: Uint32Array;
+  };
+  /** Waiting path requests in service order; each column holds exactly `count` entries. */
+  pathQueue: { count: number; columns: ArrayTable };
+  /** Side stores keyed by building or walker slot, in their saved forms (entities/tables.ts). */
+  stores: {
+    /** Goods held per building slot; the columns are the goods of `idTables.goods`. */
+    stock: SavedCells<Uint16Array>;
+    /** Service timers per house slot; the columns are the services of `idTables.services`. */
+    serviceUntil: SavedCells<Int32Array>;
+    /** Per walker slot: its route. */
+    routes: SavedPaths;
+    /** Per building slot: its patrol traces. */
+    traces: SavedPaths;
+  };
+  /** Per-system sections. None yet. */
+  systems: Record<string, never>;
+  /** Commands that were queued and not yet applied when the save was taken. */
+  pendingCommands: Command[];
+}

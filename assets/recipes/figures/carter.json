@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "carter",
+  "category": "figures",
+  "footprint": [1, 1],
+  "note": "Carter (PRD 8.5: hand-cart with visible load), static stand-in for M1-43. Silhouette cue: a long low mass in front of the person. Prop: the hand-cart with two sacks and a jar. Colour: no service accent; the pale linen_undyed load is the mark. Faces +Z.",
+  "parts": [
+    { "part": "figure", "at": [0, 0, -0.27], "params": { "robe": 0, "head": 1, "armR": 1, "armL": 1 }, "slots": { "cloth": "reed_dry" } },
+    { "part": "hand_cart", "at": [0, 0, 0.13], "params": { "w": 0.28, "l": 0.34, "bed": 0.2, "wheel": 0.1, "board": 0.05, "handle": 0.16 } },
+    { "part": "sack", "at": [-0.05, 0.2, 0.05], "params": { "r": 0.075, "h": 0.15, "segs": 5 } },
+    { "part": "sack", "at": [0.05, 0.2, 0.15], "params": { "r": 0.075, "h": 0.16, "segs": 5 } },
+    { "part": "storage_jar", "at": [-0.04, 0.2, 0.23], "params": { "r": 0.06, "h": 0.13, "segs": 6 } }
+  ]
+}

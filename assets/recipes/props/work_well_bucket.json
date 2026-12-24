@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "work_well_bucket",
+  "category": "props",
+  "footprint": [1, 1],
+  "note": "The bucket of a well that serves houses, on its line. The game view lowers and raises it slowly. Its origin is the foot of the bucket; the line reaches up under the canopy. Faces +Z.",
+  "parts": [
+    {"part": "basket", "params": {"r": 0.1, "h": 0.12, "taper": 0.8, "rim": 0.025, "segs": 6}, "slots": {"body": "wood_warm", "rim": "wood_dark", "load": "river_clear"}, "note": "bucket of water"},
+    {"part": "rod", "at": [0, 0.1, 0], "params": {"len": 0.3, "t": 0.04}, "slots": {"rod": "reed_dark", "end": "reed_dark"}, "note": "line"}
+  ]
+}

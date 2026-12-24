@@ -1,0 +1,13 @@
+# /etc/systemd/system/silt-release.service
+[Unit]
+Description=Silt and Sun: build and publish the latest commit
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=silt
+Environment=SILT_ROOT=/srv/silt-and-sun
+Environment=SILT_BRANCH=main
+ExecStart=/srv/silt-and-sun/repo/deploy/server/release.sh
+Nice=10

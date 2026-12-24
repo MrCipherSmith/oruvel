@@ -1,0 +1,36 @@
+{
+  "_note": "Calendar tunables (PRD 6.2, FR-ORG-03). Derived from this game's own pacing target, not from any other game. (1) A year at normal speed should last about 16 minutes: long enough to lay out a district between floods, short enough that an hour of play sees three or four floods. (2) A day is the smallest span the player notices: one patrol leg of about 4 tiles at the base walker speed of 10 ticks per tile, so 40 ticks (4 s at 100 ms per tick). (3) A month is the housing evaluation step, about a minute and a half: 24 days (960 ticks, 96 s). A patrol round of 30 tiles out and back takes about 15 days (PRD 7.2), so a vendor makes one to two rounds a month (1.6), not the three or four an earlier draft of this note named: the service durations (data/services.json) and the larder size (data/housing-tiers.json) are all set from the 15-day round, and one missed round never drops a house. (4) The river's year is uneven: the water rises, stands and falls in three months, crops need four, and cutting, threshing and the dry spell take three, so ten months in seasons of 3 + 4 + 3. One year = 240 days = 9,600 ticks = 16 minutes at 1x. A season's length is the number of months listed under it; code never assumes equal seasons or a fixed month count. All values are provisional and tuned by balance runs.",
+  "tickMs": 100,
+  "ticksPerDay": 40,
+  "daysPerMonth": 24,
+  "seasons": [
+    {
+      "id": "swell",
+      "nameKey": "calendar.season.swell",
+      "months": [
+        { "id": "firstwater", "nameKey": "calendar.month.firstwater" },
+        { "id": "brim", "nameKey": "calendar.month.brim" },
+        { "id": "ebb", "nameKey": "calendar.month.ebb" }
+      ]
+    },
+    {
+      "id": "greening",
+      "nameKey": "calendar.season.greening",
+      "months": [
+        { "id": "mudfoot", "nameKey": "calendar.month.mudfoot" },
+        { "id": "sprout", "nameKey": "calendar.month.sprout" },
+        { "id": "stalk", "nameKey": "calendar.month.stalk" },
+        { "id": "ear", "nameKey": "calendar.month.ear" }
+      ]
+    },
+    {
+      "id": "gathering",
+      "nameKey": "calendar.season.gathering",
+      "months": [
+        { "id": "sickle", "nameKey": "calendar.month.sickle" },
+        { "id": "thresh", "nameKey": "calendar.month.thresh" },
+        { "id": "dust", "nameKey": "calendar.month.dust" }
+      ]
+    }
+  ]
+}

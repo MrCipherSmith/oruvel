@@ -1,0 +1,26 @@
+{
+  "name": "@rc/settler",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "settler": "tsx src/cli/settler.ts",
+    "balance": "tsx src/cli/balance.ts",
+    "verify": "tsx src/cli/verify.ts",
+    "probes": "tsx src/cli/probes.ts",
+    "round1": "tsx src/cli/round1.ts",
+    "round1-scenes": "tsx src/cli/round1-scenes.ts",
+    "scenes": "tsx src/cli/scenes.ts",
+    "save-cost": "tsx src/cli/save-cost.ts",
+    "owner-session": "tsx src/cli/owner-session.ts"
+  },
+  "dependencies": {
+    "@rc/content": "workspace:*",
+    "@rc/map-tools": "workspace:*",
+    "@rc/save": "workspace:*",
+    "@rc/sim-core": "workspace:*"
+  }
+}

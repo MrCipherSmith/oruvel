@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "sign_no_hands",
+  "category": "props",
+  "footprint": [1, 1],
+  "note": "Sign over a building that stands idle because nobody works there: a plain grey counter of a person, a head on a cloak, on a white foot. Neutral colours, because an accent means a service. The origin is the foot of the sign, which hangs over the roof. The same from all four headings.",
+  "parts": [
+    {"part": "block", "params": {"w": 0.5, "d": 0.5, "h": 0.06}, "slots": {"side": "accent_white", "top": "accent_white"}, "note": "foot"},
+    {"part": "dome", "at": [0, 0.06, 0], "params": {"r": 0.22, "h": 0.38, "segs": 8, "rings": 3}, "slots": {"dome": "granite_dark"}, "note": "cloak"},
+    {"part": "dome", "at": [0, 0.41, 0], "params": {"r": 0.15, "h": 0.26, "segs": 8, "rings": 3}, "slots": {"dome": "granite_dark"}, "note": "head"}
+  ]
+}

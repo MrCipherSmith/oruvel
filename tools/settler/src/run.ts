@@ -1,0 +1,440 @@
+// One playthrough: a city, a settler, and an observer that measures through the public API.
+// A clock may be handed in by a command-line tool; nothing measured with it reaches the
+// report, so a report depends on the options and the seed alone.
+import type { ContentDb, MissionSpec } from "@rc/content";
+import { BUILDING_REPORTS, PLOT_IDLE, PLOT_SOWN, createSim, loadSim } from "@rc/sim-core";
+import type { Sim, SimEvent, SimView } from "@rc/sim-core";
+import type { SettlerPlan } from "./plan";
+import { createSettler } from "./settler";
+import type { Decision, Settler } from "./settler";
+import type { World } from "./world";
+
+export interface GoalResult {
+  readonly kind: string;
+  readonly good: string | null;
+  readonly atLeast: number;
+  /** First day of play (from 0, the mission's start date) on which the goal was met, or null. */
+  readonly day: number | null;
+  /** Its best value on any day. */
+  readonly best: number;
+}
+
+export interface YearRow {
+  /** Calendar years, from 1. The mission starts inside the first, which is therefore short. */
+  readonly year: number;
+  /** Strength of the flood that opened the year (the one its harvest grew on). */
+  readonly flood: string;
+  readonly population: number;
+  readonly funds: number;
+  /** The year's ledger as the view gives it: rings by line, spending negative. */
+  readonly ledger: Readonly<Record<string, number>>;
+  /** Food in granaries at the end of the year, and its highest amount on any day of the year. */
+  readonly stored: number;
+  readonly storedPeak: number;
+  /** Food left lying on plots at the end of the year. */
+  readonly onPlots: number;
+  readonly harvested: number;
+  /** Food vendors put into larders. */
+  readonly handedOut: number;
+  /** What the residents would eat in the year if they never lacked food. */
+  readonly need: number;
+  /** harvested - need. */
+  readonly surplus: number;
+  readonly plots: number;
+  readonly lots: number;
+  /** Residents by housing tier, lowest first. */
+  readonly tiers: readonly number[];
+  readonly mood: number;
+  readonly employed: number;
+  readonly workforce: number;
+  readonly jobs: number;
+}
+
+/** The longest time one building of a kind went on reporting one and the same trouble. */
+export interface TroubleRow {
+  readonly building: string;
+  readonly report: string;
+  /** Days summed over all buildings of the kind. */
+  readonly days: number;
+  readonly longestDays: number;
+  readonly longestFromTick: number;
+  readonly longestAt: readonly [number, number];
+}
+
+/** One plot's harvest and what the inspector said of the plot on the day before. */
+export interface HarvestRow {
+  readonly tick: number;
+  readonly year: number;
+  readonly flood: string;
+  readonly at: readonly [number, number];
+  readonly tiles: number;
+  readonly units: number;
+  readonly fertilityPermille: number;
+  readonly staffingPermille: number;
+}
+
+/** What fire did in a run, counted from the simulation's events. */
+export interface FireCounts {
+  /** Buildings whose risk reached the warning mark. */
+  readonly marked: number;
+  readonly started: number;
+  /** Of those started, the ones that came from a burning neighbour. */
+  readonly spread: number;
+  readonly putOut: number;
+  readonly burnt: number;
+  readonly rebuilt: number;
+}
+
+/** A harvest that still lay on its plot when the plot went idle. */
+export interface StrandedRow { readonly tick: number; readonly at: readonly [number, number]; readonly units: number }
+
+export interface RunReport {
+  readonly seed: number;
+  readonly years: number;
+  readonly ticks: number;
+  readonly goals: readonly GoalResult[];
+  /** The tick of the simulation's "missionWon" event, or null when the mission was not won. */
+  readonly wonTick: number | null;
+  /** The same as a day of play, counted like the goals' days. */
+  readonly wonDay: number | null;
+  readonly fires: FireCounts;
+  /** The lowest the purse stood at the end of any day. */
+  readonly lowestFunds: number;
+  readonly yearly: readonly YearRow[];
+  readonly peakBuildings: number;
+  readonly peakWalkers: number;
+  readonly peakPopulation: number;
+  readonly houseRises: number;
+  readonly houseFalls: number;
+  readonly housesAbandoned: number;
+  readonly floods: Readonly<Record<string, number>>;
+  /** Places the view refused while the settler looked for one, by reason. */
+  readonly refusedPlaces: Readonly<Record<string, number>>;
+  /** Decisions that were wanted and stayed blocked, by rule and reason. */
+  readonly blockedRules: Readonly<Record<string, number>>;
+  /** Commands the simulation refused although the view had allowed them. Should be empty. */
+  readonly refusedCommands: Readonly<Record<string, number>>;
+  readonly commands: number;
+  readonly troubles: readonly TroubleRow[];
+  readonly harvests: readonly HarvestRow[];
+  readonly stranded: readonly StrandedRow[];
+  /** Problems the debug check reported (first ten). Should be empty. */
+  readonly invariantProblems: readonly string[];
+  readonly hash: string;
+}
+
+export interface RunTiming { readonly meanStepMs: number; readonly maxStepMs: number; readonly totalMs: number }
+
+export interface RunOptions {
+  readonly years: number;
+  readonly plan?: SettlerPlan;
+  /** What the settler is told of the mission, when that is not the mission played (a forced flood it is not warned of). */
+  readonly told?: MissionSpec;
+  /** Serialises the city at this tick, restores it and plays on with the copy. */
+  readonly saveAtTick?: number;
+  /** Milliseconds from any origin. Only the tools have one. */
+  readonly clock?: () => number;
+}
+
+export interface RunResult {
+  readonly report: RunReport;
+  readonly timing: RunTiming | null;
+  readonly log: readonly Decision[];
+  readonly settler: Settler;
+  readonly sim: Sim;
+}
+
+export function hex32(value: number): string {
+  return (value >>> 0).toString(16).padStart(8, "0");
+}
+
+function sorted(map: ReadonlyMap<string, number>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [key, value] of [...map].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))) out[key] = value;
+  return out;
+}
+
+const bump = (map: Map<string, number>, key: string, by = 1): void => { map.set(key, (map.get(key) ?? 0) + by); };
+
+/** Food in stores, on plots and anywhere outside the larders, counted from the view. */
+export function countFood(content: ContentDb, view: SimView, only = -1): { stored: number; onPlots: number; outside: number } {
+  const foods = content.goods.flatMap((good, i) => (only >= 0 ? (i === only ? [i] : []) : good.category === "food" ? [i] : []));
+  let stored = 0;
+  let onPlots = 0;
+  let outside = 0;
+  const b = view.buildings;
+  for (let i = 0; i < b.slots; i++) {
+    if (b.alive[i] !== 1) continue;
+    const role = content.buildings[b.kind[i] as number]?.role;
+    if (role === "house") continue;
+    let held = 0;
+    for (const good of foods) held += b.stock(i, good);
+    if (role === "storage") stored += held;
+    if (role === "farm_plot") onPlots += held;
+    outside += held;
+  }
+  const w = view.walkers;
+  for (let i = 0; i < w.slots; i++) {
+    // A vendor's amount is an allowance on its stall's stock, not goods in hand.
+    if (w.alive[i] !== 1 || !foods.includes(w.goodOf(i)) || content.walkers.kinds[w.kind[i] as number]?.behaviour === "patrol") continue;
+    outside += w.amount[i] as number;
+  }
+  return { stored, onPlots, outside };
+}
+
+export function runSettler(world: World, seed: number, options: RunOptions): RunResult {
+  const { content, map, mission } = world.start;
+  const plan = options.plan ?? world.plan;
+  const calendar = content.calendar;
+  const ticksPerDay = calendar.ticksPerDay;
+  const daysPerYear = calendar.daysPerMonth * calendar.months.length;
+  const ticks = options.years * daysPerYear * ticksPerDay;
+  const strengths = content.flood.strengths.map((s) => s.id);
+
+  let sim = createSim(content, map, mission, seed);
+  const settler = createSettler(content, options.told ?? mission, plan, seed);
+
+  const goalDay: (number | null)[] = mission.goals.map(() => null);
+  const goalBest: number[] = mission.goals.map(() => 0);
+  let wonTick: number | null = null;
+  const fires = { marked: 0, started: 0, spread: 0, putOut: 0, burnt: 0, rebuilt: 0 };
+  let lowestFunds = sim.view.funds;
+  /** Whole days before the mission's start date. */
+  const firstDay = Math.trunc(sim.view.start.startTick / ticksPerDay);
+  const yearly: YearRow[] = [];
+  const floods = new Map<string, number>();
+  const refusedCommands = new Map<string, number>();
+  const problems: string[] = [];
+  const harvests: HarvestRow[] = [];
+  const forecasts = new Map<number, { fertility: number; staffing: number }>();
+  const stranded: StrandedRow[] = [];
+  const troubles = new Map<string, { building: string; report: string; days: number; longest: number; from: number; at: readonly [number, number] }>();
+  const streaks = new Map<number, { report: string; days: number; from: number }>();
+  let peakBuildings = 0;
+  let peakWalkers = 0;
+  let peakPopulation = 0;
+  let commands = 0;
+  let rises = 0;
+  let falls = 0;
+  let abandoned = 0;
+  let harvested = 0;
+  let need = 0;
+  let storedPeak = 0;
+  let foodBefore = 0;
+
+  // The strength of the year the mission starts in; later years are read on their first day.
+  let floodOfYear = sim.view.flood.active ? sim.view.flood.strength : -1;
+  bump(floods, strengths[floodOfYear] ?? "none");
+
+  const watch = (events: readonly SimEvent[], tick: number): void => {
+    const view = sim.view;
+    for (const event of events) {
+      switch (event.kind) {
+        case "plotHarvested": {
+          if (content.goods[event.good]?.category === "food") harvested += event.amount;
+          const slot = view.buildings.slotOf(event.id);
+          const seen = forecasts.get(event.id);
+          if (slot >= 0) {
+            harvests.push({
+              tick, year: Math.trunc(tick / (daysPerYear * ticksPerDay)) + 1, flood: strengths[floodOfYear] ?? "none",
+              at: [view.buildings.x[slot] as number, view.buildings.y[slot] as number],
+              tiles: (view.buildings.w[slot] as number) * (view.buildings.h[slot] as number), units: event.amount,
+              fertilityPermille: seen?.fertility ?? -1, staffingPermille: seen?.staffing ?? -1,
+            });
+          }
+          break;
+        }
+        case "houseTierChanged":
+          if (event.tier > event.previous) rises++; else falls++;
+          break;
+        case "houseAbandoned":
+          abandoned++;
+          break;
+        case "fireRiskMarked": fires.marked++; break;
+        case "fireStarted":
+          fires.started++;
+          if (event.spreadFrom >= 0) fires.spread++;
+          break;
+        case "fireOut": fires.putOut++; break;
+        case "buildingBurnt": fires.burnt++; break;
+        case "buildingRebuilt": fires.rebuilt++; break;
+        case "missionWon": wonTick = event.tick; break;
+        case "plotChanged": {
+          const slot = event.state === PLOT_IDLE ? view.buildings.slotOf(event.id) : -1;
+          const units = slot < 0 ? 0 : view.buildings.stockTotal(slot);
+          if (units > 0) stranded.push({ tick, at: [view.buildings.x[slot] as number, view.buildings.y[slot] as number], units });
+          break;
+        }
+        default:
+      }
+    }
+  };
+
+  const goalValue = (view: SimView, index: number, population: number): number => {
+    const goal = mission.goals[index];
+    if (goal === undefined) return 0;
+    switch (goal.kind) {
+      case "population": return population;
+      case "stock": return countFood(content, view, goal.good).stored;
+      case "funds": return view.funds;
+      case "housing_tier": {
+        let people = 0;
+        const b = view.buildings;
+        for (let i = 0; i < b.slots; i++) {
+          if (b.alive[i] === 1 && content.buildings[b.kind[i] as number]?.role === "house" && (b.tier[i] as number) >= goal.tier) people += b.residents[i] as number;
+        }
+        return people;
+      }
+      default: return 0;
+    }
+  };
+
+  const lookAtTroubles = (view: SimView): void => {
+    const b = view.buildings;
+    for (let i = 0; i < b.slots; i++) {
+      if (b.alive[i] !== 1) continue;
+      const report = b.report(i);
+      const id = b.idAt(i);
+      if (content.buildings[b.kind[i] as number]?.role === "farm_plot" && b.state[i] === PLOT_SOWN) {
+        const forecast = view.plot(i);
+        if (forecast !== null) forecasts.set(id, { fertility: forecast.fertilityPermille, staffing: forecast.staffingPermille });
+      }
+      const streak = streaks.get(id);
+      if (report === null) {
+        if (streak !== undefined) streaks.delete(id);
+        continue;
+      }
+      const kind = content.buildings[b.kind[i] as number]?.id ?? "?";
+      const now = streak !== undefined && streak.report === report ? streak : { report, days: 0, from: view.tick };
+      now.days++;
+      streaks.set(id, now);
+      const key = `${kind} ${report}`;
+      const row = troubles.get(key) ?? { building: kind, report, days: 0, longest: 0, from: 0, at: [0, 0] as const };
+      row.days++;
+      if (now.days > row.longest) {
+        row.longest = now.days;
+        row.from = now.from;
+        row.at = [b.x[i] as number, b.y[i] as number];
+      }
+      troubles.set(key, row);
+    }
+  };
+
+  const closeYear = (view: SimView, year: number): void => {
+    const city = view.city();
+    const food = countFood(content, view);
+    const b = view.buildings;
+    const tiers = content.housing.tiers.slice(0, mission.maxHousingTier + 1).map(() => 0);
+    let plots = 0;
+    let lots = 0;
+    for (let i = 0; i < b.slots; i++) {
+      if (b.alive[i] !== 1) continue;
+      const role = content.buildings[b.kind[i] as number]?.role;
+      if (role === "farm_plot") plots++;
+      if (role !== "house") continue;
+      lots++;
+      const tier = b.tier[i] as number;
+      tiers[tier] = (tiers[tier] ?? 0) + (b.residents[i] as number);
+    }
+    const eaten = Math.round(need / content.housing.foodResidentsPerUnitMonth);
+    yearly.push({
+      year, flood: strengths[floodOfYear] ?? "none", population: city.population, funds: city.funds,
+      ledger: Object.fromEntries(view.ledger().lines.map(({ line, thisYear }) => [line.replace("ledger.", ""), thisYear])),
+      stored: food.stored, storedPeak, onPlots: food.onPlots, harvested,
+      handedOut: harvested - (food.outside - foodBefore), need: eaten, surplus: harvested - eaten,
+      plots, lots, tiers, mood: city.mood, employed: city.employed, workforce: city.workforce, jobs: city.jobs,
+    });
+    foodBefore = food.outside;
+    harvested = 0;
+    need = 0;
+    storedPeak = 0;
+  };
+
+  const clock = options.clock;
+  let stepMs = 0;
+  let maxMs = 0;
+
+  while (sim.view.tick < ticks) {
+    const tick = sim.view.tick;
+    if (options.saveAtTick === tick) sim = loadSim(content, sim.serialize());
+    if (tick % ticksPerDay === 0) {
+      settler.decide({
+        view: sim.view,
+        give(command) {
+          const receipt = sim.enqueue(command);
+          commands++;
+          let reason: string | null = receipt.reason;
+          if (receipt.queued) {
+            const applied = sim.applyCommands();
+            watch(applied.events, tick);
+            reason = applied.rejected[0]?.reason ?? null;
+          }
+          if (reason !== null) bump(refusedCommands, reason);
+          return reason;
+        },
+      });
+    }
+    const before = clock === undefined ? 0 : clock();
+    const step = sim.step();
+    if (clock !== undefined) {
+      const took = clock() - before;
+      stepMs += took;
+      if (took > maxMs) maxMs = took;
+    }
+    watch(step.events, tick);
+    const view = sim.view;
+    if (view.walkers.count > peakWalkers) peakWalkers = view.walkers.count;
+    if (view.tick % ticksPerDay !== 0) continue;
+
+    // Once a day, at its end.
+    const day = Math.trunc(tick / ticksPerDay);
+    if (day % daysPerYear === 0 && day > firstDay) {
+      // The year's strength is drawn on its first tick.
+      floodOfYear = view.flood.active ? view.flood.strength : -1;
+      bump(floods, strengths[floodOfYear] ?? "none");
+    }
+    if (view.buildings.count > peakBuildings) peakBuildings = view.buildings.count;
+    const population = view.city().population;
+    if (population > peakPopulation) peakPopulation = population;
+    const stored = countFood(content, view).stored;
+    if (stored > storedPeak) storedPeak = stored;
+    if (view.funds < lowestFunds) lowestFunds = view.funds;
+    mission.goals.forEach((goal, i) => {
+      const value = goalValue(view, i, population);
+      if (value > (goalBest[i] as number)) goalBest[i] = value;
+      const met = "atLeast" in goal ? value >= goal.atLeast : value >= goal.residents;
+      if (met && goalDay[i] === null) goalDay[i] = day - firstDay;
+    });
+    lookAtTroubles(view);
+    if ((day + 1) % calendar.daysPerMonth === 0) {
+      need += population;
+      for (const problem of sim.debugCheck()) if (problems.length < 10) problems.push(`tick ${String(view.tick)}: ${problem}`);
+    }
+    if ((day + 1) % daysPerYear === 0) closeYear(view, (day + 1) / daysPerYear);
+  }
+
+  const blockedRules = new Map<string, number>();
+  for (const decision of settler.log) if (decision.command === null) bump(blockedRules, `${decision.rule}: ${String(decision.verdict)}`);
+  const reportOrder: readonly string[] = BUILDING_REPORTS;
+  const report: RunReport = {
+    seed, years: options.years, ticks,
+    goals: mission.goals.map((goal, i) => ({
+      kind: goal.kind,
+      good: goal.kind === "stock" ? (content.goods[goal.good]?.id ?? "all_food") : null,
+      atLeast: "atLeast" in goal ? goal.atLeast : goal.residents,
+      day: goalDay[i] ?? null,
+      best: goalBest[i] as number,
+    })),
+    wonTick, wonDay: wonTick === null ? null : Math.trunc(wonTick / ticksPerDay) - firstDay, fires, lowestFunds, yearly, peakBuildings, peakWalkers, peakPopulation,
+    houseRises: rises, houseFalls: falls, housesAbandoned: abandoned,
+    floods: sorted(floods), refusedPlaces: sorted(settler.refusals), blockedRules: sorted(blockedRules), refusedCommands: sorted(refusedCommands), commands,
+    troubles: [...troubles.values()]
+      .sort((p, q) => (p.building < q.building ? -1 : p.building > q.building ? 1 : reportOrder.indexOf(p.report) - reportOrder.indexOf(q.report)))
+      .map((t) => ({ building: t.building, report: t.report, days: t.days, longestDays: t.longest, longestFromTick: t.from, longestAt: t.at })),
+    harvests, stranded, invariantProblems: problems, hash: hex32(sim.hash()),
+  };
+  return {
+    report, log: settler.log, settler, sim,
+    timing: clock === undefined ? null : { meanStepMs: stepMs / (ticks - sim.view.start.startTick), maxStepMs: maxMs, totalMs: stepMs },
+  };
+}

@@ -1,0 +1,186 @@
+// What the guide, the Herald and the house inspector need to know about the town, read
+// from the simulation view and nothing else. Pure reading and counting: no rule lives here.
+// The rules these facts are about are the core's (docs/playtest/owner-session-1.md lists
+// them with the ticks that show them).
+
+import type { BuildingKindDef, ContentDb, TextKey } from "@rc/content";
+import type { HouseAnswer, SimView } from "@rc/sim-core";
+
+/** The town in the numbers the guide's steps are checked against. */
+export interface TownFacts {
+  readonly roadTiles: number;
+  readonly houses: number;
+  /** Houses with residents. */
+  readonly homes: number;
+  /** Houses, lived in or not, that no water source reaches: the lots whose panel says "water: no". */
+  readonly housesWithoutWater: number;
+  /** Those among them in which people live. */
+  readonly homesWithoutWater: number;
+  /** Lived-in houses with neither water nor food: the ones the Herald's card counts. */
+  readonly homesDry: number;
+  /** Those among them that no well could ever reach: there is no groundwater near them. */
+  readonly housesBeyondWells: number;
+  readonly wells: number;
+  readonly plots: number;
+  readonly storages: number;
+  readonly stalls: number;
+  readonly posts: number;
+  /** The highest fire risk of a building that stands (not rubble); 0 in a town where nothing can burn. */
+  readonly fireRiskTop: number;
+  /** Food in storage buildings, and in stalls. */
+  readonly storedFood: number;
+  readonly stallFood: number;
+  /** Storage buildings that work now (road and hands), and those among them with room. */
+  readonly storagesWorking: number;
+  readonly storagesWithRoom: number;
+  /** Storage buildings with room, working or not; and those among them that a road reaches. */
+  readonly storagesRoomy: number;
+  readonly storagesRoomyByRoad: number;
+}
+
+/**
+ * What a house has of the two things that keep its people. THE ONE SOURCE for the guide's
+ * line, the Herald's card and the house's panel, so that the three can never give
+ * different counts on one screen (docs/playtest/browser-round-1/breaker.md, D-5):
+ *   - "without water": `!water`, lived in or not (the panel's "water: no", the guide's count);
+ *   - "dry": lived in, `!water` and `!food` (the Herald's "without water and food").
+ */
+export interface HouseSupply {
+  readonly lived: boolean;
+  readonly water: boolean;
+  readonly food: boolean;
+  /** Lived in, with neither water nor food: its people will leave. */
+  readonly dry: boolean;
+}
+
+export function houseSupply(house: HouseAnswer, content: ContentDb): HouseSupply {
+  const lived = house.residents > 0;
+  const water = house.waterLevel > 0;
+  const food = house.larder.some((held) => content.goods[held.good]?.category === "food");
+  return { lived, water, food, dry: lived && !water && !food };
+}
+
+const kindAt = (view: SimView, content: ContentDb, slot: number): BuildingKindDef | undefined =>
+  view.buildings.alive[slot] === 1 ? content.buildings[view.buildings.kind[slot] ?? -1] : undefined;
+
+const foodIn = (view: SimView, content: ContentDb, slot: number): number => {
+  let total = 0;
+  for (let good = 0; good < content.goods.length; good++) {
+    if (content.goods[good]?.category === "food") total += view.buildings.stock(slot, good);
+  }
+  return total;
+};
+
+/** The widest reach of a water source the content has: a well's, in mission 1. */
+export function waterReach(content: ContentDb): number {
+  return content.buildings.reduce((most, kind) => Math.max(most, kind.water?.radius ?? 0), 0);
+}
+
+/** True when a well dug somewhere could reach this footprint. */
+export type WellCouldReach = (x: number, y: number, w: number, h: number) => boolean;
+
+/** Without `wellCouldReach` every house counts as one a well could reach. */
+export function townFacts(view: SimView, content: ContentDb, wellCouldReach: WellCouldReach = () => true): TownFacts {
+  const buildings = view.buildings;
+  let houses = 0;
+  let homes = 0;
+  let housesWithoutWater = 0;
+  let homesWithoutWater = 0;
+  let homesDry = 0;
+  let housesBeyondWells = 0;
+  let wells = 0;
+  let plots = 0;
+  let storages = 0;
+  let stalls = 0;
+  let posts = 0;
+  let fireRiskTop = 0;
+  let storedFood = 0;
+  let stallFood = 0;
+  let storagesWorking = 0;
+  let storagesWithRoom = 0;
+  let storagesRoomy = 0;
+  let storagesRoomyByRoad = 0;
+  for (let slot = 0; slot < buildings.slots; slot++) {
+    const kind = kindAt(view, content, slot);
+    if (kind === undefined) continue;
+    // Rubble is counted as what it was: a burnt house is still a lot to rebuild. Its risk is spent.
+    if (buildings.report(slot) !== "report.fire.rubble") fireRiskTop = Math.max(fireRiskTop, buildings.fireRisk[slot] ?? 0);
+    switch (kind.role) {
+      case "house": {
+        houses += 1;
+        // The core's own answer, so that the guide can never disagree with the house's inspector.
+        const house = view.house(slot);
+        const supply = house === null ? null : houseSupply(house, content);
+        if (supply?.lived === true) homes += 1;
+        if (supply?.dry === true) homesDry += 1;
+        if (supply?.water !== true) {
+          housesWithoutWater += 1;
+          if (supply?.lived === true) homesWithoutWater += 1;
+          if (!wellCouldReach(buildings.x[slot] ?? 0, buildings.y[slot] ?? 0, buildings.w[slot] ?? 1, buildings.h[slot] ?? 1)) housesBeyondWells += 1;
+        }
+        break;
+      }
+      case "water_source":
+        wells += 1;
+        break;
+      case "farm_plot":
+        plots += 1;
+        break;
+      case "storage": {
+        storages += 1;
+        storedFood += foodIn(view, content, slot);
+        const working = buildings.hasRoadAccess(slot) && (buildings.workersNeeded(slot) === 0 || buildings.efficiency(slot) >= content.labour.minEfficiencyPercent);
+        const roomy = kind.storage !== null && buildings.stockTotal(slot) < kind.storage.capacity;
+        if (roomy) {
+          storagesRoomy += 1;
+          if (buildings.hasRoadAccess(slot)) storagesRoomyByRoad += 1;
+        }
+        if (working) {
+          storagesWorking += 1;
+          if (roomy) storagesWithRoom += 1;
+        }
+        break;
+      }
+      case "vendor":
+        stalls += 1;
+        stallFood += foodIn(view, content, slot);
+        break;
+      case "service_post":
+        posts += 1;
+        break;
+      default:
+    }
+  }
+  const road = view.grid.layers.road;
+  let roadTiles = 0;
+  for (let t = 0; t < view.grid.width * view.grid.height; t++) if ((road[t] ?? 0) !== 0) roadTiles += 1;
+  return { roadTiles, houses, homes, housesWithoutWater, homesWithoutWater, homesDry, housesBeyondWells, wells, plots, storages, stalls, posts, fireRiskTop, storedFood, stallFood, storagesWorking, storagesWithRoom, storagesRoomy, storagesRoomyByRoad };
+}
+
+/** A counted noun as a text parameter: "5 клеток", "2 месяца". */
+export const span = (unit: "months" | "days" | "tiles" | "houses", count: number): { readonly key: string; readonly count: number } => ({ key: `guide.span.${unit}`, count });
+
+/** The name of the month in which the first plot kind of the content is cut, or null. */
+export function harvestMonthKey(content: ContentDb): TextKey | null {
+  const plot = content.buildings.find((kind) => kind.plot !== null)?.plot;
+  return plot == null ? null : (content.calendar.months[plot.harvestMonth]?.nameKey ?? null);
+}
+
+/**
+ * Where a well could reach. The ground does not change in a mission, so it is asked once.
+ * The answer is true when a tile within `reach` tiles of the footprint lies over
+ * groundwater: a well dug there would give the footprint water.
+ */
+export function createGroundwater(view: SimView, reach: number): WellCouldReach {
+  let wet: Uint8Array | null = null;
+  return (x, y, w, h) => {
+    wet ??= view.groundwater();
+    const { width, height } = view.grid;
+    for (let ty = Math.max(0, y - reach); ty <= Math.min(height - 1, y + h - 1 + reach); ty++) {
+      for (let tx = Math.max(0, x - reach); tx <= Math.min(width - 1, x + w - 1 + reach); tx++) {
+        if (wet[ty * width + tx] === 1) return true;
+      }
+    }
+    return false;
+  };
+}

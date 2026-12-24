@@ -1,0 +1,781 @@
+// The building commands: lay a road along a path, place a building, draw a plot, fill a
+// rectangle with house lots, clear an area, and take the last placement back. Each handler
+// checks everything first and changes state only when the whole command is valid, so a
+// rejected command leaves no trace. Handlers never throw for a player mistake; they return
+// a reason code (SIM-M10).
+//
+// MONEY (FR-ECON-04, FR-ECON-05). A placement costs rings: a road its kind's cost per tile
+// it changes, a building its kind's cost, a drawn plot its cost per tile. It is refused when
+// the purse would fall below the debt limit. Clearing pays back `refundPercent` of the cost
+// while fewer than `fullRefundDays` day changes have passed since the placement (the day of
+// the placement and the days after it; no clock, and no day passes while paused). A
+// building remembers its tick and what was paid; a road tile carries the days it has left
+// in the stored layer `roadFresh`, counted down once a day.
+//
+// UNDO (FR-ROAD-08). The state keeps the pieces of the last placement: the road tiles with
+// the value each held before, or the ids of the buildings. "undoLastPlacement" clears
+// exactly those pieces and gives the whole cost back. It is accepted only while nothing has
+// used them: no walker stood on or was routed over the road tiles (`undoUsed`), the
+// buildings hold no resident, worker, goods or walker; and no later command touched them (a
+// later placement replaces the record, a clearing that meets a piece drops it). No
+// snapshot is kept and no clock is read.
+//
+// THE MISSION (FR-MISS-02). A mission may list the roads and buildings the player may
+// place; a kind that is not on its list is refused with a reason of its own before anything
+// else about the place is looked at. All money goes through the ledger (systems/mission).
+import type { BuildingKindDef, ContentDb } from "@rc/content";
+import type {
+  DemolishAreaCommand, PlaceBuildingCommand, PlaceRectCommand, PlaceRoadCommand, RejectReason,
+} from "../../api/commands";
+import { RUIN_REBUILT, RUIN_RUBBLE, buildingWalker } from "../../entities/buildings";
+import { MAX_SLOTS, NO_ENTITY, idOfSlot, resolveId } from "../../entities/stores";
+import { wideRowSum } from "../../entities/tables";
+import type { Grid } from "../../grid/grid";
+import { buildRegions } from "../../grid/regions";
+import type { Derived } from "../../kernel/derived";
+import { SimInvariantError } from "../../kernel/errors";
+import type { SimContext, SimState } from "../../kernel/state";
+import { despawnWalker, dropBuilding, newBuilding } from "../city/entities";
+import { dayOfTick, hasGroundwater, kindOf, roadTileWithin } from "../city/rules";
+import { stampDesirability } from "../desirability/desirability";
+import { LEDGER_CONSTRUCTION, book, buildingAllowed, roadAllowed } from "../mission/mission";
+
+export const UNDO_NONE = 0;
+export const UNDO_ROAD = 1;
+export const UNDO_BUILDINGS = 2;
+
+/** Why a command was refused. One reused object: read it before the next command runs. */
+export interface Failure {
+  reason: RejectReason;
+  x: number;
+  y: number;
+}
+
+const failure: Failure = { reason: "reject.command.malformed", x: -1, y: -1 };
+
+export function fail(reason: RejectReason, x: number, y: number): Failure {
+  failure.reason = reason;
+  failure.x = x;
+  failure.y = y;
+  return failure;
+}
+
+function indexOfId(table: readonly { readonly id: string }[], id: string): number {
+  for (let i = 0; i < table.length; i++) if ((table[i] as { id: string }).id === id) return i;
+  return -1;
+}
+
+/**
+ * Called after the `road` layer changed: routes found before are no longer valid, and a
+ * road piece can join or split regions.
+ */
+function roadsChanged(ctx: SimContext): void {
+  const derived = ctx.derived;
+  const grid = ctx.state.grid;
+  derived.roads.roadVersion += 1;
+  derived.regionCount = buildRegions(grid, derived.walkable, grid.layers.region, derived.stack);
+}
+
+/** True when the purse can pay `cost` without falling below the debt limit. A sandbox purse never refuses. */
+export function canAfford(state: SimState, content: ContentDb, cost: number): boolean {
+  return state.sandbox === 1 || cost <= 0 || state.funds - cost >= content.economy.debtLimit;
+}
+
+function clearUndo(state: SimState): void {
+  state.undoKind = UNDO_NONE;
+  state.undoRefund = 0;
+  state.undoUsed = 0;
+  if (state.undoPieces.length !== 0) state.undoPieces = new Int32Array(0);
+}
+
+/** Tells the undo record that a walker stands on, or is routed over, a road tile. */
+export function noteRoadUse(state: SimState, tile: number): void {
+  if (state.undoKind !== UNDO_ROAD || state.undoUsed === 1) return;
+  const pieces = state.undoPieces;
+  for (let i = 0; i < pieces.length; i += 2) {
+    if (pieces[i] === tile) {
+      state.undoUsed = 1;
+      return;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- place road along a path
+
+/** What laying a road along a path would cost, or why it cannot be laid. One reused object. */
+export interface RoadCheck {
+  failure: Failure | null;
+  /** Rings the placement costs. */
+  cost: number;
+  /** Tiles that would change. */
+  changes: number;
+}
+
+const roadCheck: RoadCheck = { failure: null, cost: 0, changes: 0 };
+
+function roadFail(reason: RejectReason, x: number, y: number): RoadCheck {
+  roadCheck.failure = fail(reason, x, y);
+  roadCheck.cost = 0;
+  roadCheck.changes = 0;
+  return roadCheck;
+}
+
+/** The tile beside (x, y) on a side (0 north, 1 east, 2 south, 3 west), or -1 beyond the valley's edge. */
+export function neighbourTile(grid: Grid, x: number, y: number, side: number): number {
+  if (side === 0) return y > 0 ? (y - 1) * grid.width + x : -1;
+  if (side === 1) return x + 1 < grid.width ? y * grid.width + x + 1 : -1;
+  if (side === 2) return y + 1 < grid.height ? (y + 1) * grid.width + x : -1;
+  return x > 0 ? y * grid.width + x - 1 : -1;
+}
+
+/** Shared by the command and by the view's `canPlaceRoad`. A tile named twice in the path counts once. */
+export function checkPlaceRoad(state: SimState, content: ContentDb, derived: Derived, roadId: string, path: readonly number[]): RoadCheck {
+  const grid = state.grid;
+  const roadKind = indexOfId(content.roads, roadId);
+  if (roadKind < 0) return roadFail("reject.content.unknownRoad", -1, -1);
+  if (!roadAllowed(state, roadKind)) return roadFail("reject.mission.roadNotAllowed", path[0] ?? -1, path[1] ?? -1);
+  const value = roadKind + 1;
+  const count = path.length >> 1;
+  if (count < 1 || count > grid.width * grid.height || (path.length & 1) !== 0) return roadFail("reject.command.malformed", -1, -1);
+
+  const { terrain, road, occupant } = grid.layers;
+  const seen = derived.stack;
+  const mark = derived.mark;
+  let changes = 0;
+  let prevX = 0;
+  let prevY = 0;
+  let broken: Failure | null = null;
+  for (let i = 0; i < count; i++) {
+    const x = path[i * 2] as number;
+    const y = path[i * 2 + 1] as number;
+    if (x < 0 || y < 0 || x >= grid.width || y >= grid.height) { broken = fail("reject.place.outOfBounds", x, y); break; }
+    if (i > 0) {
+      const dx = x - prevX;
+      const dy = y - prevY;
+      if (dx * dx + dy * dy !== 1) { broken = fail("reject.road.pathBroken", x, y); break; }
+    }
+    prevX = x;
+    prevY = y;
+    const t = y * grid.width + x;
+    const terrainKind = content.terrain[terrain[t] as number];
+    if (terrainKind === undefined) throw new SimInvariantError(`tile ${String(t)} has no terrain kind`);
+    if (!terrainKind.roadable) { broken = fail("reject.road.terrain", x, y); break; }
+    if (occupant[t] !== NO_ENTITY) { broken = fail("reject.road.occupied", x, y); break; }
+    if (road[t] !== value) {
+      // Count a tile once however often the path crosses it.
+      if (mark[t] === 0) {
+        mark[t] = 1;
+        seen[changes++] = t;
+      }
+    }
+  }
+  // A new road tile and a road tile beside it (one that lies there or one this path lays) may
+  // differ by the kind's `maxStep` in ground height at most. A road that lies there already
+  // is only being resurfaced and is not judged again.
+  if (broken === null) {
+    const height = grid.layers.height;
+    const maxStep = content.roads[roadKind]?.maxStep ?? 0;
+    for (let k = 0; k < changes && broken === null; k++) {
+      const t = seen[k] as number;
+      if (road[t] !== 0) continue;
+      const x = t % grid.width;
+      const y = (t / grid.width) | 0;
+      const here = height[t] as number;
+      for (let side = 0; side < 4; side++) {
+        const n = neighbourTile(grid, x, y, side);
+        if (n < 0 || (road[n] === 0 && mark[n] === 0)) continue;
+        const step = (height[n] as number) - here;
+        if (step > maxStep || -step > maxStep) { broken = fail("reject.road.tooSteep", x, y); break; }
+      }
+    }
+  }
+  for (let k = 0; k < changes; k++) mark[seen[k] as number] = 0;
+  if (broken !== null) {
+    roadCheck.failure = broken;
+    roadCheck.cost = 0;
+    roadCheck.changes = 0;
+    return roadCheck;
+  }
+  if (changes === 0) return roadFail("reject.road.nothingToDo", path[0] as number, path[1] as number);
+  const cost = changes * (content.roads[roadKind]?.cost ?? 0);
+  if (!canAfford(state, content, cost)) return roadFail("reject.funds.short", path[0] as number, path[1] as number);
+  roadCheck.failure = null;
+  roadCheck.cost = cost;
+  roadCheck.changes = changes;
+  return roadCheck;
+}
+
+export function placeRoad(ctx: SimContext, cmd: PlaceRoadCommand): Failure | null {
+  const state = ctx.state;
+  const content = ctx.content;
+  const grid = state.grid;
+  const check = checkPlaceRoad(state, content, ctx.derived, cmd.road, cmd.path);
+  if (check.failure !== null) return check.failure;
+  const value = indexOfId(content.roads, cmd.road) + 1;
+  const road = grid.layers.road;
+  // The tiles that change stand in `derived.stack`, in path order (checkPlaceRoad).
+  const changed = ctx.derived.stack;
+  const pieces = new Int32Array(check.changes * 2);
+  let x0 = grid.width;
+  let y0 = grid.height;
+  let x1 = -1;
+  let y1 = -1;
+  for (let i = 0; i < check.changes; i++) {
+    const t = changed[i] as number;
+    pieces[i * 2] = t;
+    pieces[i * 2 + 1] = road[t] as number;
+    road[t] = value;
+    const x = t % grid.width;
+    const y = (t / grid.width) | 0;
+    if (x < x0) x0 = x;
+    if (y < y0) y0 = y;
+    if (x > x1) x1 = x;
+    if (y > y1) y1 = y;
+  }
+  book(state, LEDGER_CONSTRUCTION, -check.cost);
+  noteFreshRoads(ctx, pieces);
+  state.undoKind = UNDO_ROAD;
+  state.undoRefund = check.cost;
+  state.undoUsed = 0;
+  state.undoPieces = pieces;
+  // A walker that already stands on one of the tiles has used it.
+  const walkers = state.walkers;
+  for (let w = 0; w < walkers.highWater && state.undoUsed === 0; w++) {
+    if (walkers.alive[w] !== 1) continue;
+    noteRoadUse(state, walkers.fromTile[w] as number);
+    noteRoadUse(state, walkers.toTile[w] as number);
+  }
+  roadsChanged(ctx);
+  ctx.events.push({ kind: "roadsChanged", x0, y0, x1, y1 });
+  return null;
+}
+
+// ------------------------------------------------------------------------ place building
+
+function tileAllows(content: ContentDb, derived: Derived, kindIndex: number, kind: BuildingKindDef, terrainIndex: number): boolean {
+  const terrainKind = content.terrain[terrainIndex];
+  if (terrainKind === undefined) throw new SimInvariantError(`terrain ${String(terrainIndex)} has no kind`);
+  if (!terrainKind.buildable) return false;
+  const list = kind.placeOn as readonly number[] | null | undefined;
+  if (list !== null && list !== undefined) {
+    for (let i = 0; i < list.length; i++) if (list[i] === terrainIndex) return true;
+    return false;
+  }
+  // A kind without a list stands on dry ground only (FR-FLOD-06).
+  const flood = derived.flood;
+  return flood === null || flood.floodable[terrainIndex] !== 1 || flood.placeOn[kindIndex * flood.terrainCount + terrainIndex] === 1;
+}
+
+/** What a kind costs with a footprint of w x h: its own cost, and for a drawn plot its cost per tile. */
+export function placementCost(kind: BuildingKindDef, w: number, h: number): number {
+  return kind.cost + (kind.plot === null ? 0 : w * h * kind.plot.costPerTile);
+}
+
+/**
+ * Whether a building of a kind may stand on the rectangle (x, y, w, h). `spent` is what
+ * earlier pieces of the same command already cost.
+ */
+export function checkPlaceRect(
+  state: SimState, content: ContentDb, derived: Derived, kindIndex: number, x: number, y: number, w: number, h: number, spent: number,
+): Failure | null {
+  const kind = content.buildings[kindIndex];
+  if (kind === undefined) return fail("reject.content.unknownBuilding", -1, -1);
+  if (!buildingAllowed(state, kindIndex)) return fail("reject.mission.buildingNotAllowed", x, y);
+  const grid = state.grid;
+  if (x < 0 || y < 0 || x + w > grid.width || y + h > grid.height) return fail("reject.place.outOfBounds", x, y);
+  const { terrain, road, occupant, height } = grid.layers;
+  // The whole footprint lies on one level: nothing is built across a step in the ground.
+  const level = height[y * grid.width + x] as number;
+  for (let ty = y; ty < y + h; ty++) {
+    for (let tx = x; tx < x + w; tx++) {
+      const t = ty * grid.width + tx;
+      if (!tileAllows(content, derived, kindIndex, kind, terrain[t] as number)) return fail("reject.building.terrain", tx, ty);
+      if (road[t] !== 0) return fail("reject.building.road", tx, ty);
+      if (occupant[t] !== NO_ENTITY) return fail("reject.building.occupied", tx, ty);
+      if (height[t] !== level) return fail("reject.building.uneven", tx, ty);
+    }
+  }
+  // A kind that is served from a distance must have a road in that distance (FR-ROAD-03).
+  if (kind.roadAccess === "within" && roadTileWithin(grid, x, y, w, h, kind.roadDistance, false) < 0) {
+    return fail("reject.building.tooFarFromRoad", x, y);
+  }
+  if (kind.needsGroundwater && state.sandbox === 0 && !hasGroundwater(grid, content, x, y)) return fail("reject.building.groundwater", x, y);
+  if (state.buildings.count >= MAX_SLOTS) return fail("reject.building.limit", x, y);
+  if (!canAfford(state, content, spent + placementCost(kind, w, h))) return fail("reject.funds.short", x, y);
+  return null;
+}
+
+/**
+ * Whether a building kind may stand with its north-west corner on (x, y), at its kind's
+ * own size. Shared by the command and by the view's `canPlaceBuilding`, so the interface
+ * never re-implements it.
+ */
+export function checkPlaceBuilding(
+  state: SimState, content: ContentDb, derived: Derived, building: string, x: number, y: number,
+): Failure | null {
+  const kindIndex = indexOfId(content.buildings, building);
+  const kind = content.buildings[kindIndex];
+  if (kind === undefined) return fail("reject.content.unknownBuilding", -1, -1);
+  return checkPlaceRect(state, content, derived, kindIndex, x, y, kind.w, kind.h, 0);
+}
+
+export function stampOccupant(grid: Grid, x: number, y: number, w: number, h: number, value: number): void {
+  const occupant = grid.layers.occupant;
+  for (let ty = y; ty < y + h; ty++) {
+    for (let tx = x; tx < x + w; tx++) occupant[ty * grid.width + tx] = value;
+  }
+}
+
+/** Puts a checked building on the map and returns its id. */
+function raise(ctx: SimContext, kindIndex: number, x: number, y: number, w: number, h: number): number {
+  const state = ctx.state;
+  const kind = ctx.content.buildings[kindIndex];
+  if (kind === undefined) throw new SimInvariantError("building kind vanished between check and placement");
+  const slot = newBuilding(state, kindIndex, x, y, w, h, dayOfTick(ctx.content, state.tick));
+  if (slot < 0) throw new SimInvariantError("building store full after the limit check passed");
+  book(state, LEDGER_CONSTRUCTION, -placementCost(kind, w, h));
+  if (kind.plot !== null) {
+    // A plot grows the first crop of its kind; the choice in the inspector comes with the other crops.
+    const crop = kind.plot.crops[0];
+    state.buildings.cropPlusOne[slot] = crop === undefined ? 0 : crop.good + 1;
+  }
+  const id = idOfSlot(state.buildings, slot);
+  stampOccupant(state.grid, x, y, w, h, id);
+  stampDesirability(state.grid, state.grid.layers.desirability, kind, x, y, w, h, 1);
+  ctx.events.push({ kind: "buildingAdded", id, building: kindIndex, x, y });
+  return id;
+}
+
+function rememberBuildings(state: SimState, ids: readonly number[], cost: number): void {
+  state.undoKind = UNDO_BUILDINGS;
+  state.undoRefund = cost;
+  state.undoUsed = 0;
+  state.undoPieces = Int32Array.from(ids);
+}
+
+export function placeBuilding(ctx: SimContext, cmd: PlaceBuildingCommand): Failure | null {
+  const state = ctx.state;
+  const refused = checkPlaceBuilding(state, ctx.content, ctx.derived, cmd.building, cmd.x, cmd.y);
+  if (refused !== null) return refused;
+  const kindIndex = indexOfId(ctx.content.buildings, cmd.building);
+  const kind = ctx.content.buildings[kindIndex] as BuildingKindDef;
+  const id = raise(ctx, kindIndex, cmd.x, cmd.y, kind.w, kind.h);
+  rememberBuildings(state, [id], placementCost(kind, kind.w, kind.h));
+  return null;
+}
+
+/** A rectangle with its corners in order, as two corners may come in any order. */
+interface Rect { x: number; y: number; w: number; h: number }
+const rect: Rect = { x: 0, y: 0, w: 0, h: 0 };
+
+function orderRect(cmd: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }): Rect {
+  rect.x = cmd.x0 < cmd.x1 ? cmd.x0 : cmd.x1;
+  rect.y = cmd.y0 < cmd.y1 ? cmd.y0 : cmd.y1;
+  rect.w = (cmd.x0 < cmd.x1 ? cmd.x1 - cmd.x0 : cmd.x0 - cmd.x1) + 1;
+  rect.h = (cmd.y0 < cmd.y1 ? cmd.y1 - cmd.y0 : cmd.y0 - cmd.y1) + 1;
+  return rect;
+}
+
+/**
+ * Whether a drawn plot may cover a rectangle (FR-FARM-01): the kind must be a plot kind and
+ * each side must lie between its smallest and largest.
+ */
+export function checkPlacePlot(
+  state: SimState, content: ContentDb, derived: Derived, building: string, cmd: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number },
+): Failure | null {
+  const kindIndex = indexOfId(content.buildings, building);
+  const kind = content.buildings[kindIndex];
+  if (kind === undefined) return fail("reject.content.unknownBuilding", -1, -1);
+  const r = orderRect(cmd);
+  if (!buildingAllowed(state, kindIndex)) return fail("reject.mission.buildingNotAllowed", r.x, r.y);
+  if (kind.plot === null) return fail("reject.building.wrongKind", r.x, r.y);
+  if (r.w < kind.plot.minSide || r.h < kind.plot.minSide || r.w > kind.plot.maxSide || r.h > kind.plot.maxSide) {
+    return fail("reject.plot.size", r.x, r.y);
+  }
+  return checkPlaceRect(state, content, derived, kindIndex, r.x, r.y, r.w, r.h, 0);
+}
+
+export function placePlot(ctx: SimContext, cmd: PlaceRectCommand): Failure | null {
+  const refused = checkPlacePlot(ctx.state, ctx.content, ctx.derived, cmd.building, cmd);
+  if (refused !== null) return refused;
+  const kindIndex = indexOfId(ctx.content.buildings, cmd.building);
+  const kind = ctx.content.buildings[kindIndex] as BuildingKindDef;
+  const r = orderRect(cmd);
+  const id = raise(ctx, kindIndex, r.x, r.y, r.w, r.h);
+  rememberBuildings(ctx.state, [id], placementCost(kind, r.w, r.h));
+  return null;
+}
+
+/** What filling a rectangle with lots would do. One reused object. */
+export interface LotsCheck {
+  failure: Failure | null;
+  /** Lots that would be placed, and what they cost together. */
+  count: number;
+  cost: number;
+}
+
+const lotsCheck: LotsCheck = { failure: null, count: 0, cost: 0 };
+/** North-west corners (tile indices) of the lots the last `checkPlaceLots` found. */
+let lotTiles = new Int32Array(64);
+
+/**
+ * House lots fill a dragged rectangle in a grid from its north-west corner (FR-HOUS-01). A
+ * lot that cannot stand (ground, a step in the ground, a road in the way, too far from a road, an empty purse) is
+ * left out; the command is refused, with the first lot's reason, only when no lot can
+ * stand. A rectangle smaller than one lot means one lot at its corner.
+ */
+export function checkPlaceLots(
+  state: SimState, content: ContentDb, derived: Derived, building: string, cmd: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number },
+): LotsCheck {
+  lotsCheck.count = 0;
+  lotsCheck.cost = 0;
+  const kindIndex = indexOfId(content.buildings, building);
+  const kind = content.buildings[kindIndex];
+  if (kind === undefined) {
+    lotsCheck.failure = fail("reject.content.unknownBuilding", -1, -1);
+    return lotsCheck;
+  }
+  const r = orderRect(cmd);
+  if (!buildingAllowed(state, kindIndex)) {
+    lotsCheck.failure = fail("reject.mission.buildingNotAllowed", r.x, r.y);
+    return lotsCheck;
+  }
+  if (kind.role !== "house") {
+    lotsCheck.failure = fail("reject.building.wrongKind", r.x, r.y);
+    return lotsCheck;
+  }
+  const x = r.x;
+  const y = r.y;
+  const across = r.w < kind.w ? 1 : (r.w / kind.w) | 0;
+  const down = r.h < kind.h ? 1 : (r.h / kind.h) | 0;
+  if (across * down > lotTiles.length) lotTiles = new Int32Array(across * down * 2);
+  let firstReason: RejectReason | null = null;
+  let firstX = -1;
+  let firstY = -1;
+  const price = placementCost(kind, kind.w, kind.h);
+  for (let j = 0; j < down; j++) {
+    for (let i = 0; i < across; i++) {
+      const lx = x + i * kind.w;
+      const ly = y + j * kind.h;
+      const refused = checkPlaceRect(state, content, derived, kindIndex, lx, ly, kind.w, kind.h, lotsCheck.cost);
+      if (refused !== null) {
+        if (firstReason === null) {
+          firstReason = refused.reason;
+          firstX = refused.x;
+          firstY = refused.y;
+        }
+        continue;
+      }
+      if (state.buildings.count + lotsCheck.count >= MAX_SLOTS) continue;
+      lotTiles[lotsCheck.count++] = ly * state.grid.width + lx;
+      lotsCheck.cost += price;
+    }
+  }
+  lotsCheck.failure = lotsCheck.count > 0 ? null : fail(firstReason ?? "reject.building.limit", firstX, firstY);
+  return lotsCheck;
+}
+
+export function placeLots(ctx: SimContext, cmd: PlaceRectCommand): Failure | null {
+  const state = ctx.state;
+  const check = checkPlaceLots(state, ctx.content, ctx.derived, cmd.building, cmd);
+  if (check.failure !== null) return check.failure;
+  const kindIndex = indexOfId(ctx.content.buildings, cmd.building);
+  const kind = ctx.content.buildings[kindIndex] as BuildingKindDef;
+  const ids: number[] = [];
+  const width = state.grid.width;
+  for (let i = 0; i < check.count; i++) {
+    const t = lotTiles[i] as number;
+    ids.push(raise(ctx, kindIndex, t % width, (t / width) | 0, kind.w, kind.h));
+  }
+  rememberBuildings(state, ids, check.cost);
+  return null;
+}
+
+/** Removes one building: its patrol walker, its footprint in the occupant layer, its slot. Returns nothing back. */
+export function demolishBuilding(ctx: SimContext, slot: number): void {
+  const state = ctx.state;
+  const buildings = state.buildings;
+  const kindIndex = buildings.kind[slot] as number;
+  const kind = ctx.content.buildings[kindIndex];
+  if (kind === undefined) throw new SimInvariantError(`building ${String(slot)} has no kind`);
+  const id = idOfSlot(buildings, slot);
+  const x = buildings.x[slot] as number;
+  const y = buildings.y[slot] as number;
+  const w = buildings.w[slot] as number;
+  const h = buildings.h[slot] as number;
+  const walker = resolveId(state.walkers, buildingWalker(buildings, slot));
+  if (walker >= 0) despawnWalker(ctx, walker);
+  stampOccupant(state.grid, x, y, w, h, NO_ENTITY);
+  stampDesirability(state.grid, state.grid.layers.desirability, kind, x, y, w, h, -1);
+  dropBuilding(state, slot);
+  ctx.events.push({ kind: "buildingRemoved", id, building: kindIndex, x, y });
+}
+
+/** What clearing the building in a slot pays back now. */
+export function refundOf(state: SimState, content: ContentDb, slot: number): number {
+  const b = state.buildings;
+  // Rubble is worth nothing.
+  if (b.ruin[slot] === RUIN_RUBBLE) return 0;
+  const age = dayOfTick(content, state.tick) - (b.builtDay[slot] as number);
+  if (age >= content.economy.fullRefundDays) return 0;
+  // The price is the one in the data now: nothing is stored per building. A building
+  // rebuilt from rubble was paid for with the rebuilding share only.
+  const price = placementCost(kindOf(content, b, slot), b.w[slot] as number, b.h[slot] as number);
+  const paid = b.ruin[slot] === RUIN_REBUILT ? ((price * content.risk.rebuildCostPercent) / 100) | 0 : price;
+  return ((paid * content.economy.refundPercent) / 100) | 0;
+}
+
+// ------------------------------------------------------------------------- demolish area
+
+/** What clearing an area would do. One reused object. */
+export interface DemolishCheck {
+  failure: Failure | null;
+  buildings: number;
+  roadTiles: number;
+  refund: number;
+}
+const demolishCheck: DemolishCheck = { failure: null, buildings: 0, roadTiles: 0, refund: 0 };
+const area = { x0: 0, y0: 0, x1: 0, y1: 0 };
+
+function clipArea(grid: Grid, cmd: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }): boolean {
+  area.x0 = cmd.x0 < cmd.x1 ? cmd.x0 : cmd.x1;
+  area.x1 = cmd.x0 < cmd.x1 ? cmd.x1 : cmd.x0;
+  area.y0 = cmd.y0 < cmd.y1 ? cmd.y0 : cmd.y1;
+  area.y1 = cmd.y0 < cmd.y1 ? cmd.y1 : cmd.y0;
+  if (area.x1 < 0 || area.y1 < 0 || area.x0 >= grid.width || area.y0 >= grid.height) return false;
+  if (area.x0 < 0) area.x0 = 0;
+  if (area.y0 < 0) area.y0 = 0;
+  if (area.x1 >= grid.width) area.x1 = grid.width - 1;
+  if (area.y1 >= grid.height) area.y1 = grid.height - 1;
+  return true;
+}
+
+/** Counts what a clearing would remove and pay back, for the preview (FR-ROAD-07). Changes nothing. */
+export function checkDemolish(state: SimState, content: ContentDb, cmd: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }): DemolishCheck {
+  const grid = state.grid;
+  demolishCheck.buildings = 0;
+  demolishCheck.roadTiles = 0;
+  demolishCheck.refund = 0;
+  if (!clipArea(grid, cmd)) {
+    demolishCheck.failure = fail("reject.place.outOfBounds", cmd.x0, cmd.y0);
+    return demolishCheck;
+  }
+  const { road, occupant } = grid.layers;
+  const b = state.buildings;
+  // Road tiles laid within the refund window pay back too.
+  const fresh = state.freshRoads;
+  const today = dayOfTick(content, state.tick);
+  for (let k = 0; k < fresh.length; k += 2) {
+    const t = fresh[k] as number;
+    const x = t % grid.width;
+    const y = (t / grid.width) | 0;
+    if (x < area.x0 || x > area.x1 || y < area.y0 || y > area.y1 || road[t] === 0) continue;
+    if (today - (fresh[k + 1] as number) >= content.economy.fullRefundDays) continue;
+    demolishCheck.refund += (((content.roads[(road[t] as number) - 1]?.cost ?? 0) * content.economy.refundPercent) / 100) | 0;
+  }
+  for (let y = area.y0; y <= area.y1; y++) {
+    for (let x = area.x0; x <= area.x1; x++) {
+      const t = y * grid.width + x;
+      const id = occupant[t] as number;
+      if (id !== NO_ENTITY) {
+        const slot = resolveId(b, id);
+        if (slot < 0) throw new SimInvariantError(`tile ${String(t)} names a building that does not exist`);
+        // Count a building at the first of its tiles the area meets, row by row.
+        const bx = b.x[slot] as number;
+        const by = b.y[slot] as number;
+        const firstX = bx > area.x0 ? bx : area.x0;
+        const firstY = by > area.y0 ? by : area.y0;
+        if (x === firstX && y === firstY) {
+          demolishCheck.buildings += 1;
+          demolishCheck.refund += refundOf(state, content, slot);
+        }
+      }
+      if (road[t] !== 0) demolishCheck.roadTiles += 1;
+    }
+  }
+  demolishCheck.failure = demolishCheck.buildings + demolishCheck.roadTiles === 0 ? fail("reject.demolish.nothingThere", area.x0, area.y0) : null;
+  return demolishCheck;
+}
+
+export function demolishArea(ctx: SimContext, cmd: DemolishAreaCommand): Failure | null {
+  const state = ctx.state;
+  const content = ctx.content;
+  const grid = state.grid;
+  const check = checkDemolish(state, content, cmd);
+  if (check.failure !== null) return check.failure;
+  const { x0, y0, x1, y1 } = area;
+  const { road, occupant } = grid.layers;
+
+  // Row by row, west to east: buildings go in the order their first tile is met.
+  let rx0 = grid.width;
+  let ry0 = grid.height;
+  let rx1 = -1;
+  let ry1 = -1;
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const t = y * grid.width + x;
+      const occupantId = occupant[t] as number;
+      if (occupantId !== NO_ENTITY) {
+        const slot = resolveId(state.buildings, occupantId);
+        if (slot < 0) throw new SimInvariantError(`tile ${String(t)} names a building that does not exist`);
+        demolishBuilding(ctx, slot);
+      }
+      if (road[t] !== 0) {
+        road[t] = 0;
+        if (x < rx0) rx0 = x;
+        if (y < ry0) ry0 = y;
+        if (x > rx1) rx1 = x;
+        if (y > ry1) ry1 = y;
+      }
+    }
+  }
+  book(state, LEDGER_CONSTRUCTION, check.refund);
+  // A clearing that met a piece of the last placement ends its undo.
+  if (state.undoKind === UNDO_ROAD) {
+    const pieces = state.undoPieces;
+    for (let i = 0; i < pieces.length; i += 2) {
+      const t = pieces[i] as number;
+      const x = t % grid.width;
+      const y = (t / grid.width) | 0;
+      if (x >= x0 && x <= x1 && y >= y0 && y <= y1) {
+        clearUndo(state);
+        break;
+      }
+    }
+  } else {
+    forgetGoneBuildings(state);
+  }
+  if (rx1 >= 0) {
+    dropFreshRoads(state, null);
+    roadsChanged(ctx);
+    ctx.events.push({ kind: "roadsChanged", x0: rx0, y0: ry0, x1: rx1, y1: ry1 });
+  }
+  return null;
+}
+
+/** Ends the undo of a placement of buildings one of which no longer exists (cleared, or burnt down). */
+export function forgetGoneBuildings(state: SimState): void {
+  if (state.undoKind !== UNDO_BUILDINGS) return;
+  const pieces = state.undoPieces;
+  for (let i = 0; i < pieces.length; i++) {
+    if (resolveId(state.buildings, pieces[i] as number) < 0) {
+      clearUndo(state);
+      return;
+    }
+  }
+}
+
+// ------------------------------------------------------------------- undo last placement
+
+/** True while nobody and nothing has used a building. */
+function buildingUnused(state: SimState, slot: number): boolean {
+  const b = state.buildings;
+  return b.residents[slot] === 0 && b.arriving[slot] === 0 && b.staff[slot] === 0 && b.walkerPlusOne[slot] === 0
+    && b.walkersOut[slot] === 0 && b.state[slot] === 0 && b.work[slot] === 0 && wideRowSum(state.stock, slot) === 0;
+}
+
+/** Null when the last placement can be taken back now, else the reason. Shared with the view's `canUndo`. */
+export function checkUndo(state: SimState): Failure | null {
+  if (state.undoKind === UNDO_NONE) return fail("reject.undo.nothing", -1, -1);
+  const pieces = state.undoPieces;
+  const width = state.grid.width;
+  if (state.undoKind === UNDO_ROAD) {
+    if (state.undoUsed === 1) return fail("reject.undo.used", ((pieces[0] ?? 0) % width), (((pieces[0] ?? 0) / width) | 0));
+    return null;
+  }
+  for (let i = 0; i < pieces.length; i++) {
+    const slot = resolveId(state.buildings, pieces[i] as number);
+    if (slot < 0) throw new SimInvariantError("the undo record names a building that does not exist");
+    if (!buildingUnused(state, slot)) return fail("reject.undo.used", state.buildings.x[slot] as number, state.buildings.y[slot] as number);
+  }
+  return null;
+}
+
+export function undoLastPlacement(ctx: SimContext): Failure | null {
+  const state = ctx.state;
+  const refused = checkUndo(state);
+  if (refused !== null) return refused;
+  const grid = state.grid;
+  const pieces = state.undoPieces;
+  if (state.undoKind === UNDO_ROAD) {
+    const road = grid.layers.road;
+    const mark = ctx.derived.mark;
+    let x0 = grid.width;
+    let y0 = grid.height;
+    let x1 = -1;
+    let y1 = -1;
+    for (let i = 0; i < pieces.length; i += 2) {
+      const t = pieces[i] as number;
+      road[t] = pieces[i + 1] as number;
+      mark[t] = 1;
+      const x = t % grid.width;
+      const y = (t / grid.width) | 0;
+      if (x < x0) x0 = x;
+      if (y < y0) y0 = y;
+      if (x > x1) x1 = x;
+      if (y > y1) y1 = y;
+    }
+    // The tiles of the drag leave the list of fresh tiles (a tile that was a road before keeps no refund).
+    dropFreshRoads(state, mark);
+    for (let i = 0; i < pieces.length; i += 2) mark[pieces[i] as number] = 0;
+    roadsChanged(ctx);
+    ctx.events.push({ kind: "roadsChanged", x0, y0, x1, y1 });
+  } else {
+    for (let i = 0; i < pieces.length; i++) demolishBuilding(ctx, resolveId(state.buildings, pieces[i] as number));
+  }
+  book(state, LEDGER_CONSTRUCTION, state.undoRefund);
+  clearUndo(state);
+  return null;
+}
+
+// ------------------------------------------------------------------------- daily upkeep
+
+/**
+ * Keeps the entries of the fresh-road list whose tile still has a road and, if `marked` is
+ * given, is not marked in it.
+ */
+function dropFreshRoads(state: SimState, marked: Uint8Array | null): void {
+  const fresh = state.freshRoads;
+  const road = state.grid.layers.road;
+  let kept = 0;
+  for (let k = 0; k < fresh.length; k += 2) {
+    const t = fresh[k] as number;
+    if (road[t] === 0 || (marked !== null && marked[t] === 1)) continue;
+    fresh[kept] = t;
+    fresh[kept + 1] = fresh[k + 1] as number;
+    kept += 2;
+  }
+  if (kept !== fresh.length) state.freshRoads = fresh.slice(0, kept);
+}
+
+/** Enters the tiles of a road drag (`pieces`: pairs of tile and previous road) as laid today. */
+function noteFreshRoads(ctx: SimContext, pieces: Int32Array): void {
+  const state = ctx.state;
+  if (ctx.content.economy.fullRefundDays <= 0) return;
+  const mark = ctx.derived.mark;
+  // A tile laid again (another kind of road) counts from today: its older entry goes.
+  for (let i = 0; i < pieces.length; i += 2) mark[pieces[i] as number] = 1;
+  dropFreshRoads(state, mark);
+  for (let i = 0; i < pieces.length; i += 2) mark[pieces[i] as number] = 0;
+  const today = dayOfTick(ctx.content, state.tick);
+  const old = state.freshRoads;
+  const next = new Int32Array(old.length + pieces.length);
+  next.set(old);
+  for (let i = 0; i < pieces.length; i += 2) {
+    next[old.length + i] = pieces[i] as number;
+    next[old.length + i + 1] = today;
+  }
+  state.freshRoads = next;
+}
+
+/** First tick of a day: road tiles whose refund days are over leave the list of fresh tiles. */
+export function ageRoads(ctx: SimContext): void {
+  const state = ctx.state;
+  const fresh = state.freshRoads;
+  if (fresh.length === 0) return;
+  const today = dayOfTick(ctx.content, state.tick);
+  const days = ctx.content.economy.fullRefundDays;
+  let drop = 0;
+  while (drop < fresh.length && today - (fresh[drop + 1] as number) >= days) drop += 2;
+  if (drop > 0) state.freshRoads = fresh.slice(drop);
+}

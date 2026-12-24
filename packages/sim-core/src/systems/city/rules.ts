@@ -1,0 +1,502 @@
+// Rules every system asks about a building: does it have road access, where do its
+// walkers meet the road, how many workers does it need and have, is it at work. They are
+// pure functions of the state, written once here (PRD FR-ROAD-03, FR-LABR-02, FR-LABR-04).
+//
+// DISTANCE. "Within d tiles of a footprint" counts diagonals as one step, like the
+// desirability stamps: a tile that touches the footprint, also by a corner, is at distance
+// 1, and a tile with one free tile between it and the footprint is at distance 2.
+import type { BuildingKindDef, ContentDb, GoodCategory, PlotDef } from "@rc/content";
+import { RUIN_RUBBLE } from "../../entities/buildings";
+import type { BuildingStore } from "../../entities/buildings";
+import { NO_ENTITY, resolveId } from "../../entities/stores";
+import { wideRowSum } from "../../entities/tables";
+import type { Grid } from "../../grid/grid";
+import { SimInvariantError } from "../../kernel/errors";
+import type { SimContext, SimState } from "../../kernel/state";
+
+/** Plot states (the building column `state` of a plot). */
+export const PLOT_IDLE = 0;
+/** Sown: the crop grows while the plot is staffed. */
+export const PLOT_SOWN = 1;
+/** Cut: the harvest lies on the plot until it is carted away. */
+export const PLOT_CUT = 2;
+
+/**
+ * What a building reports about itself (text keys). The first three are answered from the
+ * state each time they are asked; the others are written by the system that met the problem
+ * and stay until that system succeeds.
+ */
+export const BUILDING_REPORTS = [
+  "report.noRoad",
+  "report.noWorkers",
+  "report.idle",
+  "report.cart.nowhere",
+  "report.route.flooded",
+  "report.route.none",
+  "report.store.nothing",
+  "report.fire.burning",
+  "report.fire.rubble",
+  "report.plot.underWater",
+] as const;
+export type BuildingReport = (typeof BUILDING_REPORTS)[number];
+export const REPORT_NONE = 0;
+export const REPORT_NO_ROAD = 1;
+export const REPORT_NO_WORKERS = 2;
+export const REPORT_IDLE = 3;
+export const REPORT_CART_NOWHERE = 4;
+export const REPORT_ROUTE_FLOODED = 5;
+export const REPORT_ROUTE_NONE = 6;
+export const REPORT_STORE_NOTHING = 7;
+export const REPORT_BURNING = 8;
+export const REPORT_RUBBLE = 9;
+/** A plot that holds cut crop stands under water: the crop waits, nothing is lost. */
+export const REPORT_PLOT_UNDER_WATER = 10;
+
+export function kindOf(content: ContentDb, buildings: BuildingStore, slot: number): BuildingKindDef {
+  const kind = content.buildings[buildings.kind[slot] as number];
+  if (kind === undefined) throw new SimInvariantError(`building ${String(slot)} has no kind`);
+  return kind;
+}
+
+function usableRoad(grid: Grid, t: number): boolean {
+  return grid.layers.road[t] !== 0 && grid.layers.flood[t] === 0;
+}
+
+/**
+ * The first road tile touching a footprint by an edge, searching clockwise from the tile
+ * above the north-west corner: north side west to east, east side north to south, south
+ * side east to west, west side south to north. Returns a tile index or -1. With
+ * `usableOnly` a road tile under water is no road (FR-ROAD-04).
+ */
+function edgeRoadTile(grid: Grid, x: number, y: number, w: number, h: number, usableOnly: boolean): number {
+  const width = grid.width;
+  const road = grid.layers.road;
+  if (y > 0) {
+    for (let i = 0; i < w; i++) {
+      const t = (y - 1) * width + x + i;
+      if (usableOnly ? usableRoad(grid, t) : road[t] !== 0) return t;
+    }
+  }
+  if (x + w < width) {
+    for (let i = 0; i < h; i++) {
+      const t = (y + i) * width + x + w;
+      if (usableOnly ? usableRoad(grid, t) : road[t] !== 0) return t;
+    }
+  }
+  if (y + h < grid.height) {
+    for (let i = w - 1; i >= 0; i--) {
+      const t = (y + h) * width + x + i;
+      if (usableOnly ? usableRoad(grid, t) : road[t] !== 0) return t;
+    }
+  }
+  if (x > 0) {
+    for (let i = h - 1; i >= 0; i--) {
+      const t = (y + i) * width + x - 1;
+      if (usableOnly ? usableRoad(grid, t) : road[t] !== 0) return t;
+    }
+  }
+  return -1;
+}
+
+/** The first usable road tile touching a footprint by an edge (see `edgeRoadTile`), or -1. */
+export function adjacentRoadTile(grid: Grid, x: number, y: number, w: number, h: number): number {
+  return edgeRoadTile(grid, x, y, w, h, true);
+}
+
+/**
+ * What a place lacks for a building of a kind to WORK there, although it may be built there
+ * (text keys). The preview shows it before the click (FR-UI-03); the placement is accepted
+ * all the same (PRD 7.1: "a workshop that only has a road two tiles away shows no road"),
+ * because a road may be laid after the building.
+ */
+export const PLACEMENT_WARNINGS = ["warn.building.noRoadBeside"] as const;
+export type PlacementWarning = (typeof PLACEMENT_WARNINGS)[number];
+
+/**
+ * The warning for a footprint of a kind, or null when the building would have the road
+ * access its kind needs (FR-ROAD-03). ONE RULE, THREE PLACES: the placement rule
+ * (`checkPlaceRect`), this warning and the working rule (`hasRoadAccess`) read the same
+ * `roadAccess` of the kind:
+ *   "none"      no road is asked for anywhere;
+ *   "within"    a place farther than `roadDistance` is REFUSED, so what stands has a road;
+ *   "adjacent"  a place no road touches is ACCEPTED WITH THIS WARNING and does not work
+ *               until a road touches it.
+ * A road under water counts here as it does for the placement rule: the building stands
+ * idle only until the water leaves, and its own report says so.
+ */
+export function placementWarningAt(grid: Grid, kind: BuildingKindDef, x: number, y: number, w: number, h: number): PlacementWarning | null {
+  if (kind.roadAccess === "adjacent" && edgeRoadTile(grid, x, y, w, h, false) < 0) return "warn.building.noRoadBeside";
+  return null;
+}
+
+/**
+ * The nearest road tile within `distance` tiles of a footprint, or -1: first a tile that
+ * touches it by an edge (as `adjacentRoadTile`), then ring by ring outward, each ring row
+ * by row from its north-west corner. With `usableOnly` a road tile under water does not count.
+ */
+export function roadTileWithin(grid: Grid, x: number, y: number, w: number, h: number, distance: number, usableOnly: boolean): number {
+  const { road, flood } = grid.layers;
+  if (usableOnly) {
+    const touching = adjacentRoadTile(grid, x, y, w, h);
+    if (touching >= 0) return touching;
+  }
+  for (let d = 1; d <= distance; d++) {
+    const x0 = x - d;
+    const y0 = y - d;
+    const x1 = x + w - 1 + d;
+    const y1 = y + h - 1 + d;
+    for (let ty = y0; ty <= y1; ty++) {
+      if (ty < 0 || ty >= grid.height) continue;
+      const edgeRow = ty === y0 || ty === y1;
+      for (let tx = x0; tx <= x1; tx += edgeRow ? 1 : x1 - x0) {
+        if (tx < 0 || tx >= grid.width) continue;
+        const t = ty * grid.width + tx;
+        if (road[t] !== 0 && (!usableOnly || flood[t] === 0)) return t;
+      }
+    }
+  }
+  return -1;
+}
+
+/**
+ * The road tile at which the walkers of a building leave and arrive, or -1 when it has none
+ * now. A kind that needs no road has no such tile.
+ */
+export function accessTile(grid: Grid, kind: BuildingKindDef, x: number, y: number, w: number, h: number): number {
+  switch (kind.roadAccess) {
+    case "adjacent": return adjacentRoadTile(grid, x, y, w, h);
+    case "within": return roadTileWithin(grid, x, y, w, h, kind.roadDistance, true);
+    case "none": return -1;
+  }
+}
+
+export function accessTileOf(ctx: SimContext, slot: number): number {
+  const b = ctx.state.buildings;
+  // Rubble sends nobody out and takes nobody in.
+  if (b.ruin[slot] === RUIN_RUBBLE) return -1;
+  return accessTile(ctx.state.grid, kindOf(ctx.content, b, slot), b.x[slot] as number, b.y[slot] as number, b.w[slot] as number, b.h[slot] as number);
+}
+
+/** Road access as FR-ROAD-03 defines it for the building's kind. */
+export function hasRoadAccess(ctx: SimContext, slot: number): boolean {
+  if (ctx.state.buildings.ruin[slot] === RUIN_RUBBLE) return false;
+  const kind = kindOf(ctx.content, ctx.state.buildings, slot);
+  return kind.roadAccess === "none" || accessTileOf(ctx, slot) >= 0;
+}
+
+/**
+ * Workers a building needs by its kind and plot state alone. A plot needs its field hands
+ * from sowing until its harvest is carted away (FR-FARM-03). What an idle plot needs to
+ * cart a crop that was left on it is added by `workersNeededBy`.
+ */
+export function workersNeeded(kind: BuildingKindDef, w: number, h: number, plotState: number): number {
+  const plot = kind.plot;
+  if (plot === null) return kind.workers;
+  if (plotState === PLOT_IDLE) return 0;
+  return ((w * h + plot.tilesPerWorker - 1) / plot.tilesPerWorker) | 0;
+}
+
+/** True when a storage kind's list of categories holds the category of a good. */
+export function acceptsCategory(list: readonly GoodCategory[], category: GoodCategory | undefined): boolean {
+  for (let i = 0; i < list.length; i++) if (list[i] === category) return true;
+  return false;
+}
+
+/** Units a storage building can still take. */
+export function storageRoom(ctx: SimContext, slot: number): number {
+  const storage = kindOf(ctx.content, ctx.state.buildings, slot).storage;
+  if (storage === null) return 0;
+  const room = storage.capacity - wideRowSum(ctx.state.stock, slot);
+  return room > 0 ? room : 0;
+}
+
+/** True when any tile of a building's footprint is under water. A plot under water is idle (FR-FARM-02). */
+export function footprintUnderWater(state: SimState, slot: number): boolean {
+  const b = state.buildings;
+  const grid = state.grid;
+  const flood = grid.layers.flood;
+  const x = b.x[slot] as number;
+  const y = b.y[slot] as number;
+  for (let ty = y; ty < y + (b.h[slot] as number); ty++) {
+    for (let tx = x; tx < x + (b.w[slot] as number); tx++) if (flood[ty * grid.width + tx] !== 0) return true;
+  }
+  return false;
+}
+
+/** Carters a plot may have out at once: one per `tilesPerCarter` tiles, rounded up. */
+export function plotCarterLimit(plot: PlotDef, w: number, h: number): number {
+  return ((w * h + plot.tilesPerCarter - 1) / plot.tilesPerCarter) | 0;
+}
+
+/** The first good a building holds, or -1. */
+export function firstGoodHeld(state: SimState, slot: number): number {
+  const stock = state.stock;
+  const row = slot * stock.width;
+  for (let g = 0; g < stock.width; g++) if ((stock.data[row + g] as number) > 0) return g;
+  return -1;
+}
+
+/**
+ * True when some store with road access accepts a good and has room for it. Its hands are
+ * not asked about: while a crop waits, such a store is given hands first (systems/city/labour.ts).
+ */
+export function storeCouldTake(ctx: SimContext, good: number): boolean {
+  const b = ctx.state.buildings;
+  const category = ctx.content.goods[good]?.category;
+  for (let i = 0; i < b.highWater; i++) {
+    if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE) continue;
+    const storage = kindOf(ctx.content, b, i).storage;
+    if (storage === null || !acceptsCategory(storage.accepts, category)) continue;
+    if (storageRoom(ctx, i) > 0 && hasRoadAccess(ctx, i)) return true;
+  }
+  return false;
+}
+
+/**
+ * Hands an IDLE plot needs to bring in a crop that was left on it (the harvest could not be
+ * carted in its season): one per load that lies there, never more than the plot's carters.
+ * None while the plot is under water, and none while no store could take the crop: hands
+ * are not held where they can do nothing.
+ */
+function leftoverCarters(ctx: SimContext, slot: number, plot: PlotDef): number {
+  const state = ctx.state;
+  const held = wideRowSum(state.stock, slot);
+  if (held === 0 || footprintUnderWater(state, slot)) return 0;
+  if (!storeCouldTake(ctx, firstGoodHeld(state, slot))) return 0;
+  const b = state.buildings;
+  const carry = ctx.content.walkers.kinds[plot.carterWalker]?.carry ?? 0;
+  if (carry <= 0) return 0;
+  const loads = ((held + carry - 1) / carry) | 0;
+  const limit = plotCarterLimit(plot, b.w[slot] as number, b.h[slot] as number);
+  return loads < limit ? loads : limit;
+}
+
+/** Workers a building needs now (FR-LABR-02, FR-FARM-03). */
+export function workersNeededBy(ctx: SimContext, slot: number): number {
+  const b = ctx.state.buildings;
+  if (b.ruin[slot] === RUIN_RUBBLE) return 0;
+  const kind = kindOf(ctx.content, b, slot);
+  const needed = workersNeeded(kind, b.w[slot] as number, b.h[slot] as number, b.state[slot] as number);
+  if (needed !== 0 || kind.plot === null) return needed;
+  return leftoverCarters(ctx, slot, kind.plot);
+}
+
+/** The smallest crew with which a building that needs `needed` workers works at all (FR-LABR-04). */
+export function workingCrew(content: ContentDb, needed: number): number {
+  if (needed <= 0) return 0;
+  const crew = ((needed * content.labour.minEfficiencyPercent + 99) / 100) | 0;
+  return crew < 1 ? 1 : crew > needed ? needed : crew;
+}
+
+/**
+ * Workers a building has now. In a sandbox city labour is not counted: a building with
+ * road access has all it needs. Without road access it has none (FR-LABR-02).
+ */
+export function staffOf(ctx: SimContext, slot: number): number {
+  if (!hasRoadAccess(ctx, slot)) return 0;
+  const needed = workersNeededBy(ctx, slot);
+  if (ctx.state.sandbox === 1) return needed;
+  const staff = ctx.state.buildings.staff[slot] as number;
+  return staff < needed ? staff : needed;
+}
+
+/** Staffed / needed in percent (FR-LABR-04); 100 for a building that needs nobody. */
+export function efficiencyPercent(ctx: SimContext, slot: number): number {
+  const needed = workersNeededBy(ctx, slot);
+  if (needed === 0) return hasRoadAccess(ctx, slot) ? 100 : 0;
+  return ((staffOf(ctx, slot) * 100) / needed) | 0;
+}
+
+/** True when the building has road access and enough hands to work at all. */
+export function isWorking(ctx: SimContext, slot: number): boolean {
+  if (!hasRoadAccess(ctx, slot)) return false;
+  const needed = workersNeededBy(ctx, slot);
+  if (needed === 0) return true;
+  const percent = ((staffOf(ctx, slot) * 100) / needed) | 0;
+  return percent > 0 && percent >= ctx.content.labour.minEfficiencyPercent;
+}
+
+/** True when a tile lies within the groundwater distance of river, floodplain or marsh (FR-WATR-01). */
+export function hasGroundwater(grid: Grid, content: ContentDb, x: number, y: number): boolean {
+  const flood = content.flood as ContentDb["flood"] | null | undefined;
+  if (flood === null || flood === undefined) return true;
+  const reach = flood.groundwaterDistance;
+  const wet = flood.groundwaterTerrain;
+  const terrain = grid.layers.terrain;
+  const x0 = x - reach < 0 ? 0 : x - reach;
+  const y0 = y - reach < 0 ? 0 : y - reach;
+  const x1 = x + reach >= grid.width ? grid.width - 1 : x + reach;
+  const y1 = y + reach >= grid.height ? grid.height - 1 : y + reach;
+  for (let ty = y0; ty <= y1; ty++) {
+    for (let tx = x0; tx <= x1; tx++) {
+      const kind = terrain[ty * grid.width + tx] as number;
+      for (let i = 0; i < wet.length; i++) if (wet[i] === kind) return true;
+    }
+  }
+  return false;
+}
+
+/** The best water level any water source gives a footprint: a well reaches `radius` tiles from its own edge. */
+export function waterLevelAt(state: SimState, content: ContentDb, x: number, y: number, w: number, h: number, maxRadius: number): number {
+  const grid = state.grid;
+  const occupant = grid.layers.occupant;
+  const b = state.buildings;
+  const x0 = x - maxRadius < 0 ? 0 : x - maxRadius;
+  const y0 = y - maxRadius < 0 ? 0 : y - maxRadius;
+  const x1 = x + w - 1 + maxRadius >= grid.width ? grid.width - 1 : x + w - 1 + maxRadius;
+  const y1 = y + h - 1 + maxRadius >= grid.height ? grid.height - 1 : y + h - 1 + maxRadius;
+  let best = 0;
+  for (let ty = y0; ty <= y1; ty++) {
+    const dy = ty < y ? y - ty : ty >= y + h ? ty - (y + h - 1) : 0;
+    for (let tx = x0; tx <= x1; tx++) {
+      const id = occupant[ty * grid.width + tx] as number;
+      if (id === NO_ENTITY) continue;
+      const slot = resolveId(b, id);
+      if (slot < 0 || b.ruin[slot] === RUIN_RUBBLE) continue;
+      const water = content.buildings[b.kind[slot] as number]?.water;
+      if (water === undefined || water === null || water.level <= best) continue;
+      const dx = tx < x ? x - tx : tx >= x + w ? tx - (x + w - 1) : 0;
+      if ((dx > dy ? dx : dy) <= water.radius) best = water.level;
+    }
+  }
+  return best;
+}
+
+/**
+ * The distance between two footprints as the water rule counts it (see DISTANCE above): 0
+ * when they overlap, 1 when they touch (also by a corner), 2 with one free tile between.
+ */
+export function footprintDistance(ax: number, ay: number, aw: number, ah: number, bx: number, by: number, bw: number, bh: number): number {
+  const dx = bx > ax + aw - 1 ? bx - (ax + aw - 1) : ax > bx + bw - 1 ? ax - (bx + bw - 1) : 0;
+  const dy = by > ay + ah - 1 ? by - (ay + ah - 1) : ay > by + bh - 1 ? ay - (by + bh - 1) : 0;
+  return dx > dy ? dx : dy;
+}
+
+/** A rectangle of tiles: north-west corner and size. */
+export interface ReachRect {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+/**
+ * The ground a water source of a kind reaches from a footprint, cut to the valley, or null
+ * for a kind that gives no water: every tile within `water.radius` of the footprint. A house
+ * gets the water when any tile of its own footprint lies in this rectangle, which is
+ * exactly what `waterLevelAt` finds from the house's side.
+ */
+export function waterReachRect(grid: Grid, kind: BuildingKindDef, x: number, y: number, w: number, h: number): ReachRect | null {
+  const water = kind.water;
+  if (water === null) return null;
+  const x0 = x - water.radius < 0 ? 0 : x - water.radius;
+  const y0 = y - water.radius < 0 ? 0 : y - water.radius;
+  const x1 = x + w - 1 + water.radius >= grid.width ? grid.width - 1 : x + w - 1 + water.radius;
+  const y1 = y + h - 1 + water.radius >= grid.height ? grid.height - 1 : y + h - 1 + water.radius;
+  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
+/** Houses (lived in or not, rubble left out) that the water source in a slot reaches. */
+export function housesServedBy(ctx: SimContext, slot: number): number {
+  const b = ctx.state.buildings;
+  const water = kindOf(ctx.content, b, slot).water;
+  if (water === null || b.ruin[slot] === RUIN_RUBBLE) return 0;
+  let served = 0;
+  for (let i = 0; i < b.highWater; i++) {
+    if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE || kindOf(ctx.content, b, i).role !== "house") continue;
+    const distance = footprintDistance(
+      b.x[slot] as number, b.y[slot] as number, b.w[slot] as number, b.h[slot] as number,
+      b.x[i] as number, b.y[i] as number, b.w[i] as number, b.h[i] as number,
+    );
+    if (distance <= water.radius) served++;
+  }
+  return served;
+}
+
+/**
+ * Why a crop that lies on a plot finds no store (text keys). `cartBlockOf` rules the causes
+ * out in this order, looking first at the stores that still have room: no store accepts the
+ * crop; a store with room has no road; a store with room and a road has too few hands to
+ * work; every store is full; a store could take the crop, but no road leads to it from the
+ * plot within the carters' search limit.
+ */
+export const CART_BLOCKS = [
+  "report.cart.noStore",
+  "report.cart.storeNoRoad",
+  "report.cart.storeNoWorkers",
+  "report.cart.storeFull",
+  "report.cart.noRoute",
+] as const;
+export type CartBlockReason = (typeof CART_BLOCKS)[number];
+
+/** The answer of `cartBlockOf`: one reused object. `store` is the slot of the building at fault, or -1. */
+export interface CartBlock {
+  reason: CartBlockReason;
+  store: number;
+}
+
+const cartBlock: CartBlock = { reason: "report.cart.noStore", store: -1 };
+
+/**
+ * Why the goods a building holds cannot be carted to a store now, and which store is at
+ * fault (the lowest slot with that fault). "report.cart.noRoute" names a store that works
+ * and has room: whether a road leads there is for the caller to ask the roads. Null when
+ * the building holds nothing.
+ */
+export function cartBlockOf(ctx: SimContext, slot: number): CartBlock | null {
+  const state = ctx.state;
+  const good = firstGoodHeld(state, slot);
+  if (good < 0) return null;
+  const b = state.buildings;
+  const category = ctx.content.goods[good]?.category;
+  let ready = -1;
+  let noRoad = -1;
+  let noHands = -1;
+  let full = -1;
+  for (let i = 0; i < b.highWater; i++) {
+    if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE) continue;
+    const storage = kindOf(ctx.content, b, i).storage;
+    if (storage === null || !acceptsCategory(storage.accepts, category)) continue;
+    if (storageRoom(ctx, i) === 0) {
+      if (full < 0) full = i;
+    } else if (!hasRoadAccess(ctx, i)) {
+      if (noRoad < 0) noRoad = i;
+    } else if (!isWorking(ctx, i)) {
+      if (noHands < 0) noHands = i;
+    } else if (ready < 0) {
+      ready = i;
+    }
+  }
+  if (ready >= 0) {
+    cartBlock.reason = "report.cart.noRoute";
+    cartBlock.store = ready;
+  } else if (noRoad >= 0) {
+    cartBlock.reason = "report.cart.storeNoRoad";
+    cartBlock.store = noRoad;
+  } else if (noHands >= 0) {
+    cartBlock.reason = "report.cart.storeNoWorkers";
+    cartBlock.store = noHands;
+  } else if (full >= 0) {
+    cartBlock.reason = "report.cart.storeFull";
+    cartBlock.store = full;
+  } else {
+    cartBlock.reason = "report.cart.noStore";
+    cartBlock.store = -1;
+  }
+  return cartBlock;
+}
+
+/** The widest reach of any water source in the content. */
+export function maxWaterRadius(content: ContentDb): number {
+  let radius = 0;
+  for (let i = 0; i < content.buildings.length; i++) {
+    const water = content.buildings[i]?.water;
+    if (water !== undefined && water !== null && water.radius > radius) radius = water.radius;
+  }
+  return radius;
+}
+
+/** The day a tick lies in, counted from the city's first day. */
+export function dayOfTick(content: ContentDb, tick: number): number {
+  return (tick / content.calendar.ticksPerDay) | 0;
+}

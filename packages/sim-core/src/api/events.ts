@@ -1,0 +1,223 @@
+// Events: what a step or an apply reports back to the shell (API-X2: returned, never
+// called back). Plain data; content is named by table index, entities by id.
+import type { CouncilGiftReason } from "../systems/mission/mission";
+
+/** A rectangle of tiles (corners inclusive) whose `road` layer changed. */
+export interface RoadsChangedEvent {
+  readonly kind: "roadsChanged";
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+
+export interface BuildingAddedEvent {
+  readonly kind: "buildingAdded";
+  readonly id: number;
+  /** Index into ContentDb.buildings. */
+  readonly building: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface BuildingRemovedEvent {
+  readonly kind: "buildingRemoved";
+  readonly id: number;
+  /** Index into ContentDb.buildings. */
+  readonly building: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface WalkerSpawnedEvent {
+  readonly kind: "walkerSpawned";
+  readonly id: number;
+  /** Index into ContentDb.walkers.kinds. */
+  readonly walker: number;
+  /** Id of the building that sent the walker. */
+  readonly owner: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface WalkerDespawnedEvent {
+  readonly kind: "walkerDespawned";
+  readonly id: number;
+}
+
+/** The Reading of the Marker: a forecast for the coming year's flood was announced (FR-FLOD-03). */
+export interface FloodForecastEvent {
+  readonly kind: "floodForecast";
+  /** Index into the flood strengths, weakest first: what the forecast says, not the truth. */
+  readonly strength: number;
+  /** Year index (zero-based) of the flood the forecast is about. */
+  readonly year: number;
+}
+
+/** The `flood` layer changed: tiles went under water, fell dry or changed depth. */
+export interface FloodChangedEvent {
+  readonly kind: "floodChanged";
+  /** The water level in whole height steps that the layer now shows. */
+  readonly level: number;
+}
+
+/** The residents of a house changed: a family settled, or people left. */
+export interface ResidentsChangedEvent {
+  readonly kind: "residentsChanged";
+  readonly id: number;
+  /** Residents after the change. */
+  readonly residents: number;
+  /** How many came (positive) or left (negative). */
+  readonly change: number;
+}
+
+/** A house rose or fell one tier (indices into ContentDb.housing.tiers). */
+export interface HouseTierChangedEvent {
+  readonly kind: "houseTierChanged";
+  readonly id: number;
+  readonly tier: number;
+  readonly previous: number;
+}
+
+/** A house had neither water nor food for too long: its residents left and the lot stands vacant. */
+export interface HouseAbandonedEvent {
+  readonly kind: "houseAbandoned";
+  readonly id: number;
+}
+
+/** A plot went idle (0), was sown (1) or was cut (2). */
+export interface PlotChangedEvent {
+  readonly kind: "plotChanged";
+  readonly id: number;
+  readonly state: number;
+}
+
+/** A plot's crop was cut. `amount` units of `good` (an index into ContentDb.goods) lie on the plot. */
+export interface PlotHarvestedEvent {
+  readonly kind: "plotHarvested";
+  readonly id: number;
+  readonly good: number;
+  readonly amount: number;
+}
+
+/** A carter put goods into a storage building. */
+export interface GoodsStoredEvent {
+  readonly kind: "goodsStored";
+  /** Id of the storage building. */
+  readonly id: number;
+  readonly good: number;
+  readonly amount: number;
+}
+
+/** A building's fire risk reached the warning value (`risk.markerAt`): it shows a mark until a warden passes. */
+export interface FireRiskMarkedEvent {
+  readonly kind: "fireRiskMarked";
+  readonly id: number;
+  readonly building: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** A building caught fire. `spreadFrom` is the id of the burning building it caught it from, or -1. */
+export interface FireStartedEvent {
+  readonly kind: "fireStarted";
+  readonly id: number;
+  readonly building: number;
+  readonly x: number;
+  readonly y: number;
+  readonly spreadFrom: number;
+}
+
+/** A warden (walker id `by`) put a fire out; the building stands. */
+export interface FireOutEvent {
+  readonly kind: "fireOut";
+  readonly id: number;
+  readonly by: number;
+}
+
+/**
+ * A building burnt down. Rubble of the same kind covers its footprint under the new id
+ * `id`; `previous` is the id the building had. "buildingRemoved" for the old id and
+ * "buildingAdded" for the new one come just before this event.
+ */
+export interface BuildingBurntEvent {
+  readonly kind: "buildingBurnt";
+  readonly id: number;
+  readonly previous: number;
+  readonly building: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Rubble was rebuilt as the building it was, for `cost` rings. The id stays. */
+export interface BuildingRebuiltEvent {
+  readonly kind: "buildingRebuilt";
+  readonly id: number;
+  readonly building: number;
+  readonly x: number;
+  readonly y: number;
+  readonly cost: number;
+}
+
+/** Goal `goal` (its index in `SimView.goals()`) began to hold, or stopped holding. */
+export interface GoalChangedEvent {
+  readonly kind: "goalChanged";
+  readonly goal: number;
+  readonly met: boolean;
+}
+
+/** All goals hold: the mission is won. Reported once, in the tick `tick` in which they first all held. */
+export interface MissionWonEvent {
+  readonly kind: "missionWon";
+  readonly tick: number;
+}
+
+/** The player chose how to go on after the victory. */
+export interface MissionContinuedEvent {
+  readonly kind: "missionContinued";
+  readonly choice: "stayAndGovern" | "moveOn";
+}
+
+/**
+ * The Council sent rings: the one rescue gift of a mission, or the yearly allowance
+ * (systems/mission/mission.ts). `funds` is the purse after they arrived.
+ */
+export interface CouncilGiftEvent {
+  readonly kind: "councilGift";
+  /** Why they were sent, as a text key. */
+  readonly reason: CouncilGiftReason;
+  readonly amount: number;
+  readonly funds: number;
+}
+
+/** A developer command was accepted; the city is marked from now on (`SimView.devCommandsUsed`). */
+export interface DevCommandUsedEvent {
+  readonly kind: "devCommandUsed";
+  readonly command: string;
+}
+
+export type SimEvent =
+  | FireRiskMarkedEvent
+  | FireStartedEvent
+  | FireOutEvent
+  | BuildingBurntEvent
+  | BuildingRebuiltEvent
+  | GoalChangedEvent
+  | MissionWonEvent
+  | MissionContinuedEvent
+  | CouncilGiftEvent
+  | DevCommandUsedEvent
+  | ResidentsChangedEvent
+  | HouseTierChangedEvent
+  | HouseAbandonedEvent
+  | PlotChangedEvent
+  | PlotHarvestedEvent
+  | GoodsStoredEvent
+  | RoadsChangedEvent
+  | BuildingAddedEvent
+  | BuildingRemovedEvent
+  | WalkerSpawnedEvent
+  | WalkerDespawnedEvent
+  | FloodForecastEvent
+  | FloodChangedEvent;
+export type SimEventKind = SimEvent["kind"];

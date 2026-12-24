@@ -1,0 +1,249 @@
+// Guidance: what the game tells a player without being asked (PRD 9.4, 7.9, 7.15).
+//
+//  - the Herald: message cards and their log (FR-UI-13, FR-UI-15);
+//  - the guide: one line on what to do next in mission 1, with the steps the town has done;
+//  - the mission letter of the Council (FR-MISS-02);
+//  - the name of the valley's entry under the pointer;
+//  - what a house needs, for the inspector (FR-HOUS-05, FR-HOUS-06).
+//
+// It has its own port beside `UiBridge`, built the same way: the shell pushes samples of
+// numbers and text keys a few times a second, the interface calls back with what the player
+// asked for. Nothing here knows the simulation. Every field is plain data.
+
+import { batch, effect, signal } from "@preact/signals";
+import type { TextKey } from "@rc/content";
+
+import type { BuildCategoryId } from "./bridge";
+import { selection } from "./store";
+import type { TextParams } from "./text/format";
+
+/** PRD 9.4: an info card goes by itself, a notice stays longer, a warning stays until dismissed. */
+export type HeraldSeverity = "info" | "notice" | "warning";
+
+/** One message of the Herald: a card, a line of the log, or both. Repeats are merged into it. */
+export interface HeraldLine {
+  readonly id: number;
+  /** Messages of one topic merge. */
+  readonly topic: string;
+  readonly severity: HeraldSeverity;
+  /** What happened, said for one happening. */
+  readonly textKey: TextKey;
+  readonly textParams?: TextParams;
+  /** The countable form for several merged happenings (`{count}` is filled in), or null: the count is then shown beside the sentence. */
+  readonly manyKey: TextKey | null;
+  /** How many happenings this line stands for; for a standing line, how many things are in that state now. */
+  readonly count: number;
+  /** True for a line about a state that lasts (a building without a road), false for one about happenings. */
+  readonly standing?: boolean;
+  /** Why it happened and what would help, or null. */
+  readonly adviceKey: TextKey | null;
+  readonly adviceParams?: TextParams;
+  /** True when "show me" can lead to a place on the map. */
+  readonly hasPlace: boolean;
+  /** The game date of the newest happening: year (1 is the first), month name, day of the month (1 is the first). */
+  readonly year: number;
+  readonly monthKey: TextKey;
+  readonly day: number;
+}
+
+export interface HeraldSample {
+  /** Cards on screen, oldest first. */
+  readonly cards: readonly HeraldLine[];
+  /** The log, newest first. */
+  readonly log: readonly HeraldLine[];
+  /** Warnings that came since the log was last opened. */
+  readonly unread: number;
+}
+
+export interface GuideStep {
+  readonly id: string;
+  /** A few words for the list of steps. */
+  readonly nameKey: TextKey;
+  readonly done: boolean;
+}
+
+export interface GuideSample {
+  readonly steps: readonly GuideStep[];
+  /** The step the line is about, or null when every step is done. */
+  readonly current: string | null;
+  /** The line: what to do next and why. */
+  readonly lineKey: TextKey;
+  readonly lineParams?: TextParams;
+  /** A second, smaller line for a first-time player (how to move the view), or absent. */
+  readonly hintKey?: TextKey;
+  /** The dock category that holds what the line asks for, or null. */
+  readonly category: BuildCategoryId | null;
+  /** True when the player has put the guide away. */
+  readonly dismissed: boolean;
+}
+
+export interface LetterGoal {
+  readonly labelKey: TextKey;
+  readonly labelParams?: TextParams;
+  readonly target: number;
+}
+
+export interface LetterSample {
+  readonly open: boolean;
+  readonly titleKey: TextKey;
+  readonly townKey: TextKey;
+  readonly bodyKey: TextKey;
+  readonly bodyParams?: TextParams;
+  readonly goals: readonly LetterGoal[];
+}
+
+/** A name shown at the pointer while it rests on a landmark of the map or on a townsperson. */
+export interface PlaceLabelSample {
+  /** Screen point in CSS pixels. */
+  readonly x: number;
+  readonly y: number;
+  readonly nameKey: TextKey;
+  readonly nameParams?: TextParams;
+  readonly noteKey: TextKey | null;
+}
+
+export interface GuidanceSample {
+  readonly herald: HeraldSample;
+  /** Null when this mission has no guide. */
+  readonly guide: GuideSample | null;
+  /** Null when this mission has no letter. */
+  readonly letter: LetterSample | null;
+  readonly placeLabel: PlaceLabelSample | null;
+}
+
+/** One need of a house in the words of the inspector. */
+export interface HouseNeedLine {
+  readonly id: string;
+  readonly labelKey: TextKey;
+  readonly met: boolean;
+  /** What the house has of it, in words, or null. */
+  readonly stateKey: TextKey | null;
+  readonly stateParams?: TextParams;
+  /** What would meet the need, or null when it is met or nothing can be built for it. */
+  readonly fixKey: TextKey | null;
+  readonly fixParams?: TextParams;
+}
+
+/** The inspector's answer to "what does this house need, and why would its people leave". */
+export interface HouseNeedsSample {
+  /** One sentence: the verdict. */
+  readonly verdictKey: TextKey;
+  readonly verdictParams?: TextParams;
+  /** "fine": nothing threatens the house. "warning": something fails and time runs. "empty": nobody lives here. */
+  readonly state: "fine" | "warning" | "empty";
+  /** Since when the failing state has lasted, as a sentence, or null. */
+  readonly sinceKey: TextKey | null;
+  readonly sinceParams?: TextParams;
+  /** The needs that decide whether people stay: water and food. */
+  readonly lines: readonly HouseNeedLine[];
+}
+
+/** The shell's side of guidance. */
+export interface GuidanceBridge {
+  /** Registers the receiver of samples and sends it the current one at once. Returns "stop". */
+  subscribe(listener: (sample: GuidanceSample) => void): () => void;
+  /** What the house with this building id needs now, or null when it is no house. */
+  houseNeeds(buildingId: number): HouseNeedsSample | null;
+  /** "Show me" of a Herald line: moves the view to its place and selects what stands there. */
+  showLine(id: number): void;
+  dismissCard(id: number): void;
+  /** The log was opened: its warnings count as read. */
+  markLogRead(): void;
+  setGuideDismissed(dismissed: boolean): void;
+  setLetterOpen(open: boolean): void;
+}
+
+const EMPTY_HERALD: HeraldSample = { cards: [], log: [], unread: 0 };
+
+export const herald = signal<HeraldSample>(EMPTY_HERALD);
+export const guide = signal<GuideSample | null>(null);
+export const letter = signal<LetterSample | null>(null);
+export const placeLabel = signal<PlaceLabelSample | null>(null);
+/** What the selected house needs; null when no house is selected. Asked again with every sample. */
+export const houseNeeds = signal<HouseNeedsSample | null>(null);
+/** Pure interface state: whether the Herald log is open. */
+export const logOpen = signal(false);
+
+const same = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+let port: GuidanceBridge | null = null;
+let stop: (() => void) | null = null;
+
+/** Asks the shell about the selected house again. */
+export function refreshHouseNeeds(): void {
+  const selected = selection.value;
+  const next = selected?.kind === "building" ? (port?.houseNeeds(selected.id) ?? null) : null;
+  if (!same(houseNeeds.value, next)) houseNeeds.value = next;
+}
+
+export function applyGuidance(sample: GuidanceSample): void {
+  batch(() => {
+    refreshHouseNeeds();
+    if (!same(herald.value, sample.herald)) herald.value = sample.herald;
+    if (!same(guide.value, sample.guide)) guide.value = sample.guide;
+    if (!same(letter.value, sample.letter)) letter.value = sample.letter;
+    if (!same(placeLabel.value, sample.placeLabel)) placeLabel.value = sample.placeLabel;
+  });
+}
+
+/** Joins the interface to the shell's guidance, or with null takes it away and clears every panel. */
+export function connectGuidance(next: GuidanceBridge | null): void {
+  stop?.();
+  stop = null;
+  port = next;
+  if (next === null) {
+    batch(() => {
+      herald.value = EMPTY_HERALD;
+      guide.value = null;
+      letter.value = null;
+      placeLabel.value = null;
+      houseNeeds.value = null;
+      logOpen.value = false;
+    });
+    return;
+  }
+  const stopSamples = next.subscribe(applyGuidance);
+  // A newly selected house is asked about at once, not at the next sample.
+  const stopSelection = effect(() => {
+    void selection.value;
+    refreshHouseNeeds();
+  });
+  stop = () => {
+    stopSamples();
+    stopSelection();
+  };
+}
+
+export function showHeraldLine(id: number): void {
+  port?.showLine(id);
+}
+
+export function dismissHeraldCard(id: number): void {
+  port?.dismissCard(id);
+}
+
+export function setLogOpen(open: boolean): void {
+  logOpen.value = open;
+  if (open) port?.markLogRead();
+}
+
+export function setGuideDismissed(dismissed: boolean): void {
+  port?.setGuideDismissed(dismissed);
+}
+
+export function setLetterOpen(open: boolean): void {
+  port?.setLetterOpen(open);
+}
+
+/** Escape and the right click: closes the letter, then the log. False when neither was open. */
+export function closeGuidanceLayer(): boolean {
+  if (letter.value?.open === true) {
+    setLetterOpen(false);
+    return true;
+  }
+  if (logOpen.value) {
+    logOpen.value = false;
+    return true;
+  }
+  return false;
+}

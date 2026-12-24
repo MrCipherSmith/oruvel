@@ -1,0 +1,123 @@
+.cluster {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 0.25rem;
+  padding: 0.25rem;
+}
+
+.date,
+.item {
+  display: flex;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  padding: 0.25rem 0.5rem;
+}
+
+.date {
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline-start: 0.25rem;
+}
+
+.item {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.125rem;
+  border-inline-start: var(--rc-hairline) solid var(--rc-line);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.date:hover,
+.item:hover {
+  background: var(--rc-plate-raised);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.caption,
+.sub {
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+  white-space: nowrap;
+}
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--rc-text-l);
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.lines .value {
+  font-size: var(--rc-text-m);
+}
+
+.value[data-trend="rising"] svg {
+  color: var(--rc-rising);
+}
+
+.value[data-trend="falling"] svg {
+  color: var(--rc-falling);
+}
+
+.value[data-trend="steady"] svg {
+  color: var(--rc-text-muted);
+}
+
+/* Steps differ by fill and outline, not by hue (UI-M12). */
+.moodBar {
+  display: flex;
+  gap: 0.1875rem;
+  block-size: 0.5rem;
+  margin-block-start: 0.1875rem;
+}
+
+.stepOn,
+.stepOff {
+  box-sizing: border-box;
+  inline-size: 0.75rem;
+  border: var(--rc-hairline) solid var(--rc-text-muted);
+  border-radius: 0.125rem;
+}
+
+.stepOn {
+  background: var(--rc-text);
+  border-color: var(--rc-text);
+}
+
+/* On debt: said in words, with the mark colour of a falling value beside them (never colour alone). */
+.debt {
+  font-size: var(--rc-text-s);
+  font-weight: 600;
+  color: var(--rc-falling);
+  white-space: nowrap;
+}
+
+/* The note under the cluster: as wide as a short paragraph reads well, never wider than the view. */
+.note {
+  position: absolute;
+  inset-block-start: calc(100% + 0.25rem);
+  inset-inline-start: 0;
+  z-index: 1;
+  inline-size: min(30rem, 92vw);
+  padding: 0.5rem 0.75rem;
+}
+
+.noteLine {
+  margin: 0;
+  font-size: var(--rc-text-s);
+  line-height: 1.35;
+}
+
+.noteLine + .noteLine {
+  margin-block-start: 0.375rem;
+}

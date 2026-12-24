@@ -1,0 +1,46 @@
+# Silt and Sun («Ил и Солнце»): instructions for coding agents
+
+An original real-time 3D river-valley city-building game. Planning documents live in
+`docs/planning/` (`decisions.md` is append-only: later sections supersede earlier ones).
+
+## Originality rules (FR-ORG-01, FR-ORG-05, FR-ORG-08)
+
+- Nothing is copied, traced, converted or ported from any existing game: no names, numbers,
+  rule tables, texts, interface layouts, icons, art, audio, maps, file formats or code. This
+  includes open-source reimplementations of commercial games and fan wikis.
+- Do not consult other games' data or code, and do not reproduce a rule structure from memory
+  of one particular game. Genre conventions are used as ideas only, in this project's own
+  rules, terms and values.
+- Prompts to any generating tool never name a game, studio, artist, composer or soundtrack,
+  and no image of another game is used as a reference.
+- Every shipped non-code file needs one record in `assets/origin-log/`.
+- Apply `docs/originality-checklist.md` to every content batch before it is committed.
+
+## Engineering rules
+
+- `packages/sim-core` is deterministic and engine-independent: integers and fixed-point only,
+  seeded random streams, no wall clock, no DOM, no Node APIs, no float transcendental
+  functions, no iteration over `Map`, `Set` or object keys in rule code. ESLint enforces this.
+- Other packages import `@rc/sim-core` through its public entry point only.
+- Every rule number is a tunable in `packages/content/data`, with a header note on how the
+  starting value was chosen. No hard-coded user-facing text: use text keys.
+- Tests: no wall clock, no real randomness, no network, no tests of engine internals.
+- Constraint ids (SIM-*, REN-*, AST-*, ...) refer to `docs/planning/tech-bestpractices.md`.
+
+## Git flow
+
+- Every change reaches `main` through a pull request from a topic branch
+  (`<type>/<topic>`, for example `feat/fire-and-treasury`). No direct pushes to `main`.
+- One pull request per line of work, filled in from `.github/pull_request_template.md`.
+- A pull request is merged only when CI is green; it is merged by fast-forward so that the
+  commits keep their author. Rebase the branch on `main` first if it is behind.
+- Commit messages and pull request descriptions carry no tool attribution lines.
+- CI minutes are limited. A topic branch is checked through its pull request only, and the
+  browser tier runs there once per push: run `pnpm check` and the browser checks locally first
+  (`pnpm shot --game`, `pnpm shot --play`), and push a branch when it is ready, not commit by
+  commit. A change to documents alone skips the browser tier.
+
+## Commands
+
+- `pnpm check`: type-check, lint and tests. Must be green before a commit.
+- `pnpm typecheck`, `pnpm lint`, `pnpm test`: the same steps one by one.

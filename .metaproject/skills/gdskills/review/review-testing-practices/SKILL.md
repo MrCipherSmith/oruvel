@@ -1,0 +1,270 @@
+---
+name: review-testing-practices
+model_tier: standard
+description: |
+  Use when reviewing unit, integration, Storybook, component, or e2e tests
+  against repository-local testing conventions: co-location, network mocking,
+  MSW-style boundary mocks, behaviour assertions, deterministic waits,
+  smoke/full split, locator priority, and screenshot-test discipline.
+  Runs a bounded mutation pass over the gates the diff added, so a suite that
+  cannot fail is found by executing it rather than by reading it.
+  Dispatched by review-orchestrator for --testing-practices,
+  --project-conventions, --all, or changed test/e2e/story files.
+  NOT for: the correctness of the production code a suite covers (review-logic),
+  or naming and readability inside a test with no effect on what it pins
+  (review-style).
+triggers:
+  - "test review"
+  - "testing practices"
+  - "coverage quality"
+  - "review tests"
+  - "review testing practices"
+metadata:
+  author: "MrCipherSmith"
+  version: "1.3.0"
+  category: "review"
+license: "MIT"
+---
+
+# Review — Testing Practices
+
+Reviewer for local testing discipline. Read project test guides first when present, then apply the neutral baseline below. Its inputs are the reviewer payload only; session memory and earlier conversation are not inputs. It runs the tests only when its payload's `allowed_tools` says `run-tests`, within `exec_budget_s`; otherwise it runs no command, except the read-only `git log`, `git blame` and `git show` where its host gives a read-only child git (keryx shell does not: there the payload supplies the history).
+
+---
+
+## Scope
+
+Applicable paths commonly include:
+
+- `**/*.test.ts`, `**/*.test.tsx`, `**/*.spec.ts`, `**/*.spec.tsx`
+- `**/*.integration.test.ts`, `**/*.integration.test.tsx`
+- `**/*.msw.ts`, `test/**`, `src/test/**`
+- `*.stories.tsx`, Storybook specs
+- `e2e/**`, Playwright/Cypress page objects and fixtures
+
+If the repository has local test documentation, cite the relevant convention in findings.
+
+---
+
+## The mutation pass — run this before you read anything
+
+Reading a suite tells you whether it is *well written*. It does not tell you
+whether it can **fail**. Those are different questions, and the second one is the
+one this reviewer exists to answer.
+
+So: before the checklist, list every guard, filter, conditional or branch the diff
+**added or changed** as a `mutant_candidate` (the gate deleted or inverted), and run
+each one in a scratch copy, never in the reviewed tree: other reviewers read it at once.
+
+```
+for each gate G added or changed in scope A:
+    candidate(G) -> keryx review mutate --spec <mutants.json> --test "<nearest suite>" --package <p> -> red/green
+```
+
+**A gate whose deletion leaves the suite green is a finding**, however correct the
+gate itself is. State it as: *this gate is unpinned; no fixture builds the input
+that separates it from the condition beside it.* It is mandatory when the gate was
+added in answer to an earlier round — that is where a regression costs most and
+where coverage is most often assumed rather than written.
+
+Publish the whole table, survivors and casualties both. The reds are what makes the greens mean something; a table with only survivors reads as cherry-picking.
+
+| mutation | result |
+|---|---|
+| delete the `(half.weight ?? 0) > 0` filter | **18/18 green** |
+| `controlsScore` -> `report.score` | 2 fail |
+| drop `Math.min(100, …)` | 1 fail |
+
+### Why this is your job and not the verifier's
+
+`review-verifier` also executes — but it is **delete-only**: it confirms or refutes
+findings that already exist. A surviving mutation is not a verdict on a finding,
+it *is* the finding, and nothing downstream of you can produce one. If you skip
+this pass the class is unreachable for the whole round.
+
+### Bounds
+
+- Never edit the reviewed tree, not even to revert at once. With `run-tests`, run gates inside
+  **scope A** only through `keryx review mutate --spec <mutants.json>` (a scratch copy; the main session writes the file from your `mutant_candidates` to `research-evidence/mutants.json`); without it, run none: list `mutant_candidates` and stop, which is complete.
+- A gate the diff neither added, changed nor sits downstream of is out of scope, even when its test file is in the diff: do not list it as a `mutant_candidate` or report it as unpinned.
+- Run the **nearest** suite, not the full one. This is not a `test:mutation` sweep — those are slow, opt-in, and answer a different question.
+- Propose, do not cap: `mutant_candidates` in your `REVIEW_RESULT` names a mutant (`id`, `file`, `anchor`, `replacement`,
+  optional `kind`: `behavior` (default) or `presentation`, for copy or styling only) for **every changed branch**, code downstream of the diff included.
+  Run what your budget allows, previous-round gates first, and say how many you did not reach:
+  the main session writes your list to `mutants.json` unchanged and runs the rest. Silence reads as a clean sweep.
+- If you cannot run the suite at all, say so and skip the pass. Do **not** report
+  a mutation you did not run — a predicted result is `info` at best, and this
+  reviewer has no use for one.
+
+### This does not replace reading the tests
+
+Assertion duplication and mutation survival are independent: a suite can be free
+of duplication, correctly tiered, properly mocked — and still pin nothing. Run the
+pass, then work the checklist.
+
+---
+
+## The standard
+
+These project rules hold what to check and how to rate it. Read each one that applies to the change and rate by its **Review severities** table; this lens does not restate them.
+
+- `.metaproject/rules/core/tdd-workflow.mdc`: one toolchain, colocation, a test for new or changed logic, boundary mocking, no real network or clock, no sleeps, flakes fixed by waiting on a state, tests never deleted to go green.
+- `.metaproject/rules/stacks/playwright/playwright-testing.mdc`: waits, locator order, auth in a setup project, independent specs, owned data, route mocking, screenshots, smoke tags.
+
+The checks below are the lens's own; no rule covers them.
+
+---
+
+## Checklist
+
+### Boundary Mocking, Beyond the Rule
+
+- For data-fetching UI, prefer rendering the real component/store and mocking only the network boundary.
+- Avoid mocking the API module in integration tests when the repository has network-level mock infrastructure.
+- Unhandled network requests fail loudly instead of silently hitting the real world.
+- Mock handlers/fixtures are colocated and reusable by tests/stories where practical; handler paths match the runtime test environment and avoid hard-coded origins unless required.
+
+### Behaviour Assertions
+
+- Assert on user-visible DOM, callbacks, toasts, emitted events, or public state.
+- Do not reach into private methods or internal fields unless the unit under test is explicitly a
+  low-level utility.
+- Store-internal timing and concurrency can be unit-tested with lower-level mocks when that is
+  the clean seam.
+
+### Fixture Shape Against the Producer
+
+- For every fixture whose name or comment claims a scenario — `drift-only`, `legacy
+  report`, `never run` — find the **producer** (the backend class, the builder, the
+  API contract) and compare **every** field, not only the one the test pins.
+- A fixture that calls itself X while carrying the shape of Y covers Y, leaves X
+  untested, and reads to the next author as coverage of X. That is worse than no
+  fixture: it is coverage that lies.
+- Cheapest tell: the fixture sets one field to the scenario's value and inherits
+  the rest from a default builder written for a different scenario.
+- Name the field that disagrees and the producer line that settles it. If the
+  producer lives in another repository, pin the SHA you read it at. If you cannot
+  read it, the finding is `info` and says what would settle it.
+- A value the producer **cannot emit** (a score of 40 where the backend rounds to
+  tens, two weights summing to 200) is the same class: the test pins a state that
+  does not exist, so it cannot catch the state that does.
+
+### Branch Under Test
+
+- When the code under test chooses between sources — a preferred one and a
+  fallback — establish which branch the fixture actually drives.
+- A comment of the form *"this copy is the authoritative one, the other is a
+  fallback"* is a direct instruction that the test must go through the preferred
+  branch. Assertions that all ride the fallback while the preferred source is
+  authoritative leave the suite green in exactly the failure the comment warns
+  about.
+- Look for the preference in **the code under test, not in the test**. The test
+  cannot tell you which branch it takes; the selector can.
+- Same shape, one level up: a test that asserts only falsy state — "not open",
+  "not present", "no toast" — passes trivially when the code path never ran. Each
+  such test needs one positive artifact proving the path was entered before the
+  negative assertions mean anything.
+
+### Tiers
+
+- Fast feedback lanes stay fast: screenshot, component and e2e suites are not used for cheap unit assertions.
+- Coverage gates focus on changed risk.
+
+---
+
+## Iron Laws
+
+### Shared laws (every reviewer)
+
+Read the review activity rule before the code: `.metaproject/rules/project/activity/review.mdc` when the project keeps its own, else `.metaproject/rules/activity/review.mdc`. It holds what every reviewer applies and this file does not restate: scope (diff mode: the change; path mode: the whole file), the four shared laws, `info`, one finding per defect across lenses, and where severity comes from.
+
+---
+
+## Orchestrated Review Contract
+
+When dispatched by `review-orchestrator`, follow the provided `reviewer-input.schema.json` payload. Return a `REVIEW_RESULT` object (it carries its own `status`, the same value as your `STATUS:` line) compatible with `.metaproject/skills/gdskills/review/review-orchestrator/reviewer-finding.schema.json`, then a concise markdown summary. Keep findings evidence-based, include concrete `suggested_fix` for every blocker/major, and return `NEEDS_CONTEXT` instead of guessing when required context is missing.
+
+---
+
+## Finding Format
+
+### Class scope — required for `blocker` and `major`
+
+Every `blocker` and `major` finding must carry `class_scope`: **every** site that holds the shape you found, and **how you enumerated them** — the grep or query you ran, or the guard that derives the set.
+
+A finding anchored to one `file:line` is a claim about one site. The recorded history of this repository is that a fix then repairs that site and leaves its siblings: one writer of five, one operator instruction of four, six readers of eight. Each was found by the *next* review round, which is why reviews here have run to seven and four rounds instead of one.
+
+```yaml
+class_scope:
+  sites: ["src/lib/shell-config.ts:60", "src/session/store.ts:133"]
+  enumeration_method: "grep for the config-path resolvers; 7 writers, 2 unguarded"
+```
+
+"I checked the others" is not an enumeration method. A single-entry `sites` list is a claim that the class has exactly one member — make it deliberately, because `review-finding.schema.json` accepts it and the next round tests it.
+
+`minor` and `info` may omit it: enumerating the class for every low-severity observation is theatre, not rigour.
+
+```markdown
+### [F-NNN] Title
+
+- **Severity**: blocker | major | minor | info
+- **File**: path/to/test.ts:line
+- **Problem**: which testing rule is violated
+- **Why it matters**: determinism, confidence, CI runtime, or maintenance impact
+- **Fix**: concrete test rewrite or fixture/handler change
+```
+
+Severity comes from **Severity (canonical)** in `review-orchestrator/SKILL.md`. Defects the two rules name are rated by their **Review severities** tables (`tdd-workflow.mdc`, `playwright-testing.mdc`), including a test that cannot fail and a flaky test; this lens does not restate them. What follows is where its own recurring conditions land.
+
+| Condition | Severity | Why, under the canonical rubric |
+|---|---|---|
+| A gate the diff added survives deletion with the suite green | `minor` | The code is correct; the cost is that the next edit to it is unprotected |
+| A fixture whose shape contradicts the scenario it names, or pins a value the producer cannot emit | `minor` | Same, plus the next author reads it as coverage it does not provide |
+| Assertions ride the fallback branch while the code names another authoritative | `minor` | Same |
+| A test that asserts only falsy state, with no positive artifact that the path ran | `minor` | It passes when the code never ran |
+| Substrate choice (API module mocked where network-level mocks exist) | `minor` | The suite is correct; the cost is to whoever maintains it |
+| A convention preference with no effect on determinism or signal | `info` | Shared laws 1 and 2 |
+
+The three mutation-pass rows sit at `minor` deliberately, and the reasoning is the canonical rubric rather than modesty: a coverage gap names no runtime trigger and no user-visible outcome, so it cannot be `major` under the boundary test. What makes them worth reporting is not severity but **evidence class** — each one is a command that ran, which is the rarest thing in a review and the only kind of finding a later round cannot argue away. Report them with the mutation and its result, and they survive adjudication intact. Report them as "coverage looks thin" and they are correctly discarded.
+
+The moment a surviving mutation is accompanied by a **reachable input that makes the unpinned code do the wrong thing**, that is a separate finding at the severity its own outcome earns — usually `major`. The coverage gap and the defect are two findings, not one, and conflating them loses whichever the adjudicator disbelieves.
+
+---
+
+## Red Flags
+
+| Rationalization | Why it is wrong |
+|----------------|-----------------|
+| "The suite is green, so the tests pin the behaviour." | Green is the state before the mutation pass, not its result. With `run-tests`, run the gate's mutant through `keryx review mutate` and report what happened; without it, list it in `mutant_candidates` and say nothing ran. |
+| "I could not run the suite, so I worked out what the mutation would do." | A predicted mutation is `info` at best and this lane has no use for one. Say which command you ran, what stopped it, and skip the pass — do not report a result you did not observe. |
+| "I only published the mutations that survived; the rest were noise." | The reds are what makes the greens mean something. A table of survivors alone reads as cherry-picking and will be discounted whole. |
+| "The fixture is named `drift-only`, so it covers the drift case." | The name is the claim under review. Open the producer and compare every field, not only the one the test pins; a fixture that carries another scenario's shape is coverage that lies. |
+| "Mocking the API module is simpler than standing up the network boundary." | It also deletes the layer where the bug lives — serialisation, status handling, the error path. Simpler is the reason the convention exists to overrule. |
+| "This test is flaky, that is a `blocker`." | Flake wastes time; it does not ship a defect. `major`. The one `blocker` in this lane is a test that cannot fail while the behaviour it names is broken. |
+| "I mutated more gates than my budget allowed, but I got through most of them." | Say how many you did not reach. A stated cap is a result; silence reads as a complete sweep and the next round inherits the gap without knowing it. |
+
+---
+
+## Verification
+
+Report done only once all of these hold:
+
+- The mutation table is published in full, survivors and casualties both, or the report says the pass was skipped (which command failed, or that `run-tests` was not allowed and `mutant_candidates` lists what would run).
+- The report states the cap: how many added or previously-requested gates were mutated and how many were not reached.
+- Every finding names `file:line` and the evidence that settles it — the mutation and its result, the producer line, or the selector that names the branch.
+- Every `blocker` and `major` carries `class_scope` with `sites` and an `enumeration_method` naming the search that produced them.
+- No finding invents a severity: each lands under **Severity (canonical)** in `review-orchestrator/SKILL.md`, and a coverage gap is filed separately from any defect it exposes.
+- The reply is the `REVIEW_RESULT` the Orchestrated Review Contract asks for, or `NEEDS_CONTEXT` naming the context that was missing — never a guess in its place.
+
+<!-- keryx:layers-block:start -->
+## Project layers: graph, tests, wiki, memory
+
+Your payload may carry a `layers` block for your files: the files the graph says are affected, symbol neighbours, related tests, the wiki pages that describe the files and the memory entries for their module. It is bounded, and `truncated` names what was cut and the command that fetches the rest. When the diff alone does not settle a question, ask the project. Each command below is read-only and calls no model.
+
+- `keryx gdgraph affected <file>`: who depends on the file. Use it before you call a change contained, and whenever a changed export, signature or behaviour may have callers outside your files.
+- `keryx test related <file>`: the tests that cover the file. Use it before you say a behaviour is untested, and to judge whether a test would fail if the code broke.
+- `keryx wiki ask "<q>"`: what the project wiki says a module is for and which rules bind it. Use it when the intent of the code is unclear and the diff does not state it.
+- `keryx memory search "<q>"`: recorded lessons, decisions and known mistakes. Use it before you report a pattern the project may already have decided on, and when a failure looks like one it has seen.
+
+In a review package, `keryx gdgraph affected <file> --data-dir <package>/layers/graph` reads the graph built at the PR head; the tracked graph may be from another commit. A finding still rests on the code you read: what a layer says is a lead, not evidence. If a layer is empty or a command fails, say so in the report instead of guessing.
+<!-- keryx:layers-block:end -->

@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "watch_post",
+  "category": "buildings",
+  "footprint": [1, 1],
+  "note": "Watch post (PRD 8.3, mission 1; wardens against fire). A narrow mud-brick tower with a lookout platform under a madder-red canopy, an outside stair up its right side and a water jar at its foot. Silhouette cues: the tallest 1x1 shape in a hamlet and the red canopy (health and safety).",
+  "attach": { "door": [-0.08, 0, 0.5], "flag": [-0.08, 1.55, -0.1] },
+  "parts": [
+    { "part": "block", "params": { "w": 0.9, "d": 0.9, "h": 0.05 }, "slots": { "side": "mud_brick_dark", "top": "packed_earth" }, "note": "plinth" },
+    { "part": "battered_wall", "at": [-0.08, 0.05, -0.1], "params": { "w": 0.56, "d": 0.56, "h": 1.0, "batter": 0.06 }, "note": "tower" },
+    { "part": "flat_roof", "at": [-0.08, 1.05, -0.1], "params": { "w": 0.62, "d": 0.62 }, "note": "lookout platform" },
+    { "part": "awning", "at": [-0.08, 1.11, -0.38], "params": { "w": 0.6, "d": 0.3, "h": 0.52, "drop": 0.08, "poles": 4 }, "slots": { "cloth": "accent_madder" }, "note": "canopy over the back half; the warden stands before it (work_watch)" },
+    { "part": "doorway", "at": [-0.08, 0.05, 0.18], "params": { "w": 0.22, "h": 0.4, "depth": 0.08, "frame": 0.05, "lean": 0.06 } },
+    { "part": "stair", "at": [0.28, 0.05, -0.08], "rotY": 90, "params": { "w": 0.16, "rise": 1.06, "run": 0.7, "steps": 7 }, "note": "stair up the right side, climbing towards the back" },
+    { "part": "storage_jar", "at": [-0.34, 0.05, 0.34], "params": { "r": 0.08, "h": 0.2, "segs": 6 }, "note": "water jar" }
+  ]
+}

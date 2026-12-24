@@ -1,0 +1,8 @@
+{
+  ".metaproject/rules/stacks/ci-github-gitlab/patterns.mdc": "1a94b6d428abc6753e378d19a44b0d2e4d64d870181ba02bd835a6d07adf3fc1",
+  ".metaproject/rules/stacks/ci-github-gitlab/security.mdc": "317cef8edf5b39f35bd5a66f9dda26b12410fd734e513f2548b610e8f52f2f07",
+  ".metaproject/rules/stacks/ts-js-node/coding-style.mdc": "19420374bfb17f47d6b2d5fef0b31def69b51eb11923c46ce0a9868ea214a806",
+  ".metaproject/rules/stacks/ts-js-node/patterns.mdc": "bb1d33308b235f5cb28c1feafcf8b84fcab364f703e49c0bb609b605d37f8d3b",
+  ".metaproject/rules/stacks/ts-js-node/security.mdc": "a6db0e3ccb8968da98c2afc4693a4e5e1b7800d109863444fae6e48b963a1d82",
+  ".metaproject/rules/stacks/ts-js-node/testing.mdc": "f6930f1327a68a32fa6d56329e33cde64ae08879c62ea4963ff7fd73319e4dc2"
+}

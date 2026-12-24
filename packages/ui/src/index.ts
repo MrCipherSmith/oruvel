@@ -1,0 +1,40 @@
+// Package entry point: the public API of the interface and nothing else.
+export type {
+  BuildCategoryId, BuildCategorySample, BuildEntrySample, BuildListSample, BuildingInspector, ClearingKindSample, ClearingSample, ConfirmSample,
+  ForecastSample, FireRiskSample, GoalSample, HintSample, HouseInspector, InspectorActionId, InspectorData, InspectorSlot, MoodSample, NeedLine, PeopleSample, PurseSample,
+  PlotInspector, ReasonLine, RebuildSample, RefusalSample, RiverSample, SampleGap, SelectionRef, ShowMeTarget, SpeedStep,
+  TileInspector, ToolChoice, ToolSample, UiBridge, UiSample, UndoSample, UnmetRequirement, VictorySample, WalkerInspector,
+} from "./bridge";
+export { BUILD_CATEGORIES } from "./bridge";
+export { mountUi } from "./mount";
+export type { UiHandle, UiOptions } from "./mount";
+export { UI_SCALES } from "./store";
+export type { CouncilPage, UiScale } from "./store";
+export { councilRequest, lensRequest } from "./store";
+export { createFormatter, PLURAL_CATEGORIES } from "./text/format";
+export type { Formatter, NumberStyle, TextParam, TextParams } from "./text/format";
+export { pseudoLongCatalogue, pseudoLongText } from "./text/pseudoLong";
+export { LANGUAGES, language, num, setCatalogueOverride, setLanguage, t, takeMissingKeys, tp } from "./text/runtime";
+export type { Language } from "./text/runtime";
+export { createMockBridge, mockBuildList, mockInspector, mockSample } from "./mock/mockBridge";
+export type { MockBridge } from "./mock/mockBridge";
+export { shippedCalendar } from "./mock/mockCalendar";
+export type {
+  ContinueSave, FrontBridge, FrontScreenName, FrontState, SaveCity, SaveCondition, SaveEntry, SaveKind,
+} from "./front";
+export { SAVE_KINDS } from "./front";
+export { mountFront } from "./mountFront";
+export type { FrontHandle, FrontOptions } from "./mountFront";
+export { SavesScreen } from "./components/SavesScreen";
+export type { SavesScreenProps } from "./components/SavesScreen";
+export { TitleScreen } from "./components/TitleScreen";
+export type { TitleScreenProps } from "./components/TitleScreen";
+export { MOCK_VERSION, createMockFrontBridge, latestGoodSave, mockFrontState, mockSaveCities } from "./mock/mockFront";
+export type { MockFrontBridge, MockSaveNames } from "./mock/mockFront";
+// --- guidance (the Herald, the guide, the mission letter, house needs): begin ---
+export { connectGuidance } from "./guidance";
+export type {
+  GuidanceBridge, GuidanceSample, GuideSample, GuideStep, HeraldLine, HeraldSample, HeraldSeverity, HouseNeedLine, HouseNeedsSample,
+  LetterGoal, LetterSample, PlaceLabelSample,
+} from "./guidance";
+// --- guidance: end ---

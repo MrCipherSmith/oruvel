@@ -1,0 +1,126 @@
+/*
+ * The overlay pattern (UI-M1): the root covers the window and ignores the pointer, so the
+ * map under free space gets every event; only plates and buttons take it back
+ * (`pointer-events: auto` in plate.module.css).
+ */
+.root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  font-family: var(--rc-font);
+  font-size: var(--rc-text-m);
+  line-height: 1.3;
+  color: var(--rc-text);
+  /* The top bar asks how wide the window is (below). The root already covers the window and
+     is the frame of everything in it, so being a container changes nothing else. */
+  container-type: inline-size;
+}
+
+.top {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: start;
+  gap: var(--rc-gap);
+  padding: var(--rc-edge);
+}
+
+.start,
+.end {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--rc-gap);
+}
+
+.middle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+/*
+ * A narrow window (PRD 9: the layout holds from 1024 x 640). The status cluster and the time
+ * control keep their width, so the middle column pays for every pixel the window loses: at
+ * 1100 px the guide's line was four words wide, at 1024 px one letter, and its height pushed
+ * the dock out of the window. Below 78rem the guide gets a row of its own across the window,
+ * and the goal pills alone stay between the clusters (they fold to one pill by themselves).
+ *
+ * 78rem: the status cluster is about 32rem wide, the time control with the bell 17.5rem,
+ * edges and gaps 2.5rem; what is left at 78rem is 26rem, the narrowest at which the guide's
+ * longest line stays within three lines. Counted in rem, so it follows the interface scale.
+ */
+@container (max-width: 78rem) {
+  .top {
+    row-gap: 0;
+  }
+
+  .start {
+    grid-area: 1 / 1;
+  }
+
+  .end {
+    grid-area: 1 / 3;
+  }
+
+  /* The column's two children stand in the bar's grid themselves. */
+  .middle {
+    display: contents;
+  }
+
+  .middle > :first-child {
+    grid-area: 1 / 2;
+  }
+
+  .middle > :nth-child(n + 2) {
+    grid-area: 2 / 1 / auto / -1;
+  }
+}
+
+/* Middle row: the map's; Herald cards at its lower left, the inspector drawer at its right edge. */
+.side {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--rc-gap);
+  min-block-size: 0;
+  padding-inline: var(--rc-edge);
+}
+
+/* The right edge of the middle row: the Herald log above the inspector; both give way to each other. */
+.sideEnd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--rc-gap);
+  min-block-size: 0;
+  max-block-size: 100%;
+  block-size: 100%;
+}
+
+/* Bottom row: the tray above the dock line. */
+.bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--rc-gap);
+  min-inline-size: 0;
+  padding: var(--rc-edge);
+}
+
+/* The dock stays in the centre whatever stands beside it; the left cell waits for the valley glance. */
+.dockRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: var(--rc-gap);
+  inline-size: 100%;
+}
+
+.dockEnd {
+  display: flex;
+  justify-content: flex-end;
+  min-inline-size: 0;
+}

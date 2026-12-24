@@ -1,0 +1,674 @@
+// The real bridge between the game and the interface (architecture "UI", State; M1-31).
+// It samples the simulation view into `UiSample` 4 to 10 times a second and whenever the
+// loop routed events (UI-M5), passes speed and pause to the loop, queues the interface's
+// commands through the loop, and carries the panel state that the shell owns: the tool in
+// hand, the newest refusal, the undo offer, the selection and an open confirmation.
+//
+// Every number of the sample comes from the view (`cityReadings.ts` does the arithmetic), so
+// `UiSample.missing` stays empty; a reader in `SimBridgeOptions.readings` replaces one value.
+//
+// Two things that content data does not carry yet are derived here and marked where used:
+// the dock category of a building (from its role) and the text key of a card's purpose line
+// (`<name key without ".name">.purpose`).
+
+import type { BuildingKindDef, BuildingRole, ContentDb, MissionSpec, TextKey } from "@rc/content";
+import { RUIN_RUBBLE, WALKER_TASKS, type Command, type NeedLine as SimNeedLine, type SimView } from "@rc/sim-core";
+import {
+  BUILD_CATEGORIES,
+  type BuildCategoryId, type BuildEntrySample, type BuildListSample, type ConfirmSample, type FireRiskSample, type GoalSample, type HintSample,
+  type InspectorActionId, type InspectorData, type MoodSample, type NeedLine, type PeopleSample, type PurseSample, type ReasonLine, type RefusalSample, type RiverSample,
+  type SelectionRef, type SpeedStep, type TextParams, type ToolChoice, type UiBridge, type UiSample, type UndoSample, type VictorySample,
+} from "@rc/ui";
+
+import { createFloodOutlook } from "../guide/floodOutlook";
+import { createGoalReader, createMonthlyChange, moodSample } from "./cityReadings";
+import type { GameLoop, LoopClock } from "./gameLoop";
+import { BRIDGE_TUNABLES, type BridgeTunables } from "./tunables";
+
+/** Replaces single values of the sample; without a reader the view is read. */
+export interface SimReadings {
+  funds?(): number;
+  fundsMonthlyChange?(): number;
+  population?(): number;
+  vacancy?(): number;
+  mood?(): MoodSample;
+  goals?(): readonly GoalSample[];
+}
+
+/** Key caps shown on the dock, the cards and the undo chip; they come from the hotkey table. */
+export interface HotkeyCaps {
+  /** Cap of the category at `index` (from 0), or null. */
+  category(index: number): string | null;
+  /** Cap of the card at `slot` (from 0) of an open tray, or null. */
+  card(slot: number): string | null;
+  readonly undo: string | null;
+}
+
+/** What the interface asks of the shell; the tools and the selection answer (see `connectShell`). */
+export interface BridgeShell {
+  chooseTool(choice: ToolChoice | null): void;
+  undoLast(): void;
+  answerConfirm(accepted: boolean): void;
+  select(selection: SelectionRef | null): void;
+  inspectorAction(selection: SelectionRef, action: InspectorActionId): void;
+  showLens(lens: string): void;
+}
+
+export interface SimBridgeOptions {
+  readonly sim: { readonly view: SimView };
+  readonly content: ContentDb;
+  /** The mission being played: its allowed roads and buildings fill the dock. Null: everything in content. */
+  readonly mission: MissionSpec | null;
+  readonly loop: GameLoop;
+  readonly clock: LoopClock;
+  readonly tunables?: Partial<BridgeTunables>;
+  readonly readings?: SimReadings;
+  readonly hotkeys?: HotkeyCaps;
+  /** What the drawn figure of a walker kind visibly has with it (the view's table), as a text key; null for empty hands. */
+  readonly carriesKey?: (kindId: string, loaded: boolean) => TextKey | null;
+}
+
+export interface SimBridge extends UiBridge {
+  /** Joins the tools and the selection to the interface's requests. May be called again. */
+  connectShell(shell: Partial<BridgeShell>): void;
+
+  // The shell's side of the panel state. Each call reaches the interface at once.
+  setTool(choice: ToolChoice | null): void;
+  setSelection(selection: SelectionRef | null): void;
+  /** Whom the view follows now, or null: that person's panel then offers to stop. */
+  setFollowed(selection: SelectionRef | null): void;
+  /** Shows a refusal at a screen point (CSS pixels) for `refusalSeconds` (FR-UI-04). */
+  showRefusal(reasonKey: TextKey, x: number, y: number, params?: TextParams): void;
+  /** Takes the refusal away before its time. */
+  clearRefusal(): void;
+  /** Offers the undo of the last placement, or of the last clearing, for `undoChipSeconds` (FR-ROAD-08). */
+  offerUndo(nameKey: TextKey, hintKey?: TextKey): void;
+  clearUndo(): void;
+  /** What the tool in hand would do here, shown beside the pointer; null takes it away. Sent with the next frame. */
+  setHint(hint: HintSample | null): void;
+  askConfirm(confirm: Omit<ConfirmSample, "id">): void;
+  clearConfirm(): void;
+
+  /** Builds a sample from the view as it is now. */
+  sample(): UiSample;
+  /** Sends a sample now, whatever the sampling clock says. */
+  sampleNow(): void;
+  /** Samples sent so far; for tests and the developer overlay. */
+  readonly samplesSent: number;
+  dispose(): void;
+}
+
+// GAP: content has no dock category per building. Until it does, the role decides. A
+// "plain" kind (no rule sheet yet) goes to Works so that it is still reachable.
+const ROLE_CATEGORY: Readonly<Record<BuildingRole, BuildCategoryId>> = {
+  house: "homes",
+  water_source: "water_food",
+  farm_plot: "water_food",
+  storage: "stores_trade",
+  vendor: "stores_trade",
+  service_post: "care",
+  plain: "works",
+};
+
+// GAP: content has no purpose line per kind. The key is formed from the name key.
+const purposeKeyOf = (nameKey: TextKey): TextKey => `${nameKey.endsWith(".name") ? nameKey.slice(0, -".name".length) : nameKey}.purpose`;
+
+/** The state chip of a plot by the core's plot state: idle, sown, cut. */
+const PLOT_STATE_KEYS: readonly TextKey[] = ["ui.inspector.plot.state.idle", "ui.inspector.plot.state.sown", "ui.inspector.plot.state.cut"];
+
+const FP_ONE = 1024;
+
+export function createSimBridge(options: SimBridgeOptions): SimBridge {
+  const { sim, content, mission, loop, clock } = options;
+  const view = sim.view;
+  const tunables: BridgeTunables = { ...BRIDGE_TUNABLES, ...options.tunables };
+  const readings = options.readings ?? {};
+  const caps: HotkeyCaps = options.hotkeys ?? { category: () => null, card: () => null, undo: null };
+  const sampleIntervalMs = 1000 / tunables.sampleHz;
+  const calendar = content.calendar;
+  const ticksPerMonth = calendar.ticksPerDay * calendar.daysPerMonth;
+  const ticksPerYear = ticksPerMonth * calendar.months.length;
+  const monthlyChange = createMonthlyChange(calendar.months.length, Math.floor(view.start.startTick / ticksPerMonth));
+  const readGoals = createGoalReader(view, content);
+
+  const floodOutlook = createFloodOutlook(view);
+
+  // ---- People: who came and who left in this game month, from the events the loop hands on. ----
+  // Counted here, not in the core: the core settles arrivals by the month and keeps no
+  // count of them. A city opened from a save starts the count in the month it is opened.
+  const monthOf = (): number => Math.floor(view.tick / ticksPerMonth);
+  let peopleMonth = monthOf();
+  let came = 0;
+  let left = 0;
+  const turnMonth = (): void => {
+    if (monthOf() === peopleMonth) return;
+    peopleMonth = monthOf();
+    came = 0;
+    left = 0;
+  };
+  /**
+   * The one thing that would bring more families, from the inputs of the rule (core:
+   * systems/housing/migration.ts and the mood of systems/city/census.ts): free places when
+   * they are what holds arrivals down, else the part of the mood that is furthest below its
+   * best, in the order water, food, work when two are level.
+   */
+  const raiseOf = (city: ReturnType<SimView["city"]>): { raiseKey: TextKey; raiseParams?: TextParams } => {
+    if (city.population === 0) return { raiseKey: "ui.people.raise.noOne" };
+    const fit = Math.ceil(city.vacancy / Math.max(1, content.housing.migrationFamilySize));
+    if (city.mood >= content.housing.migrationMinMood && fit <= city.familiesIfMonthBegan) return { raiseKey: "ui.people.raise.lots" };
+    const water = -city.moodWater;
+    const food = content.mood.fedBonus - city.moodFood;
+    const work = city.workforce > 0 ? content.mood.employedBonus - city.moodWork : 0;
+    const most = Math.max(water, food, work);
+    if (most <= 0) return { raiseKey: "ui.people.raise.none" };
+    if (water === most) return { raiseKey: "ui.people.raise.water", raiseParams: { count: city.dryResidents } };
+    if (food === most) return { raiseKey: "ui.people.raise.food", raiseParams: { fed: city.fedResidents, all: city.population } };
+    return { raiseKey: "ui.people.raise.work", raiseParams: { employed: city.employed, workforce: city.workforce } };
+  };
+  const peopleSample = (city: ReturnType<SimView["city"]>): PeopleSample => {
+    turnMonth();
+    return {
+      came, left, familiesDue: city.familiesDue, familiesIfMonthBegan: city.familiesIfMonthBegan,
+      mood: city.mood, minMood: content.housing.migrationMinMood, maxFamilies: content.housing.migrationMaxFamiliesPerMonth,
+      ...raiseOf(city),
+    };
+  };
+  /** The purse against the Council's limit; null in a city without a purse. */
+  const purseSample = (city: ReturnType<SimView["city"]>): PurseSample | null =>
+    city.sandbox ? null : { owed: Math.max(0, -city.funds), limit: -city.debtLimit, left: city.funds - city.debtLimit, gift: view.mission.rescueGiftWaiting };
+
+  let listener: ((sample: UiSample) => void) | null = null;
+  let shell: Partial<BridgeShell> = {};
+  let lastSampleMs = Number.NEGATIVE_INFINITY;
+  let dirty = false;
+  let samplesSent = 0;
+  let nextId = 1;
+
+  let tool: ToolChoice | null = null;
+  let selection: SelectionRef | null = null;
+  let followed: SelectionRef | null = null;
+  let refusal: (RefusalSample & { readonly untilMs: number }) | null = null;
+  let undo: (UndoSample & { readonly untilMs: number }) | null = null;
+  let confirm: ConfirmSample | null = null;
+  let hint: HintSample | null = null;
+
+  // ---- Victory: the town stands still while the card asks how to go on (FR-MISS-05). ----
+  const canMoveOn = mission !== null && content.missions.some((other) => other.order > mission.order);
+  const victorySample = (): VictorySample | null =>
+    mission !== null && view.mission.status === "won" ? { missionKey: mission.titleKey, canMoveOn } : null;
+  /** Whether time ran when the goals were met: it runs again after the choice. */
+  let ranBeforeVictory = !loop.paused;
+  // A save made while the card was open comes back with the card.
+  if (view.mission.status === "won") loop.setPaused(true);
+
+  // ---- River: the year's curve changes only with the year and its strength. ----
+  let river: RiverSample = { levels: [], levelMax: 1, forecast: null, sowingDay: null, harvestDay: null };
+  let riverKey = "";
+  const levelMax = Math.max(1, ...content.flood.strengths.map((strength) => strength.peakLevelSteps));
+  /** The season in which the level curve peaks: the one a forecast is about. */
+  const floodSeason = ((): number => {
+    let peak = content.flood.curve[0];
+    for (const point of content.flood.curve) {
+      if (peak === undefined || point.percentOfPeak > peak.percentOfPeak) peak = point;
+    }
+    const month = calendar.months[Math.floor((peak?.dayOfYear ?? 0) / calendar.daysPerMonth)];
+    return month?.season ?? 0;
+  })();
+  // Sowing and harvest marks come from the first drawn plot kind the mission allows.
+  const plotKind = content.buildings.find((kind, index) => kind.plot !== null && (mission === null || mission.allowedBuildings.includes(index)));
+  const sowingDay = plotKind?.plot == null ? null : (calendar.seasons[plotKind.plot.growSeason]?.firstMonth ?? 0) * calendar.daysPerMonth;
+  const harvestDay = plotKind?.plot == null ? null : plotKind.plot.harvestMonth * calendar.daysPerMonth;
+
+  const sampleRiver = (yearIndex: number): RiverSample => {
+    const flood = view.flood;
+    const key = `${yearIndex}/${flood.active ? flood.strength : -1}/${flood.forecast}`;
+    if (key === riverKey) return river;
+    const levels: number[] = [];
+    if (flood.active) {
+      const yearStart = yearIndex * ticksPerYear;
+      for (let i = 0; i < tunables.riverCurvePoints; i++) {
+        const tick = yearStart + Math.floor((i * ticksPerYear) / tunables.riverCurvePoints);
+        levels.push(Math.max(0, flood.levelFpAt(tick) / FP_ONE - flood.lowWaterLevel));
+      }
+    }
+    const said = flood.active && flood.forecast >= 0 ? flood.strengths[flood.forecast] : undefined;
+    riverKey = key;
+    river = {
+      levels,
+      levelMax,
+      forecast: said === undefined ? null : {
+        nameKey: said.nameKey, step: flood.forecast + 1, steps: flood.strengths.length, seasonIndex: floodSeason,
+        confidencePercent: content.flood.forecastAccuracyPercent,
+      },
+      sowingDay,
+      harvestDay,
+    };
+    return river;
+  };
+
+  // ---- Build list: content and mission decide what is listed; funds decide what is unmet. ----
+  let build: BuildListSample | null = null;
+  let buildFunds: number | null | undefined;
+  const entryFor = (choice: ToolChoice, nameKey: TextKey, cost: number, costPer: "each" | "tile", funds: number | null): Omit<BuildEntrySample, "hotkey"> => ({
+    choice, nameKey, purposeKey: purposeKeyOf(nameKey), cost, costPer,
+    unmet: funds !== null && funds < cost ? [{ key: "ui.tray.unmet.funds", params: { missing: cost - funds } }] : [],
+  });
+  const buildList = (funds: number | null): BuildListSample => {
+    if (build !== null && funds === buildFunds) return build;
+    const byCategory = new Map<BuildCategoryId, Omit<BuildEntrySample, "hotkey">[]>();
+    const put = (category: BuildCategoryId, entry: Omit<BuildEntrySample, "hotkey">): void => {
+      const list = byCategory.get(category) ?? [];
+      list.push(entry);
+      byCategory.set(category, list);
+    };
+    content.roads.forEach((road, index) => {
+      if (mission !== null && !mission.allowedRoads.includes(index)) return;
+      put("roads", entryFor({ kind: "road", id: road.id }, road.nameKey, road.cost, "tile", funds));
+    });
+    content.buildings.forEach((kind: BuildingKindDef, index) => {
+      if (mission !== null && !mission.allowedBuildings.includes(index)) return;
+      const choice: ToolChoice = { kind: "building", id: kind.id };
+      put(ROLE_CATEGORY[kind.role], kind.plot === null
+        ? entryFor(choice, kind.nameKey, kind.cost, "each", funds)
+        : entryFor(choice, kind.nameKey, kind.plot.costPerTile, "tile", funds));
+    });
+    buildFunds = funds;
+    build = {
+      categories: BUILD_CATEGORIES.map((id, index) => ({
+        id,
+        hotkey: caps.category(index),
+        entries: (byCategory.get(id) ?? []).map((entry, slot) => ({ ...entry, hotkey: caps.card(slot) })),
+      })),
+    };
+    return build;
+  };
+
+  // ---- The sample ----
+  const sample = (): UiSample => {
+    const date = view.date();
+    const city = view.city();
+    const change = monthlyChange.note(date, view.ledger().thisYearTotal);
+    return {
+      year: date.yearIndex + 1,
+      dayOfYear: date.dayOfYear,
+      funds: readings.funds?.() ?? city.funds,
+      fundsMonthlyChange: readings.fundsMonthlyChange?.() ?? change,
+      population: readings.population?.() ?? city.population,
+      vacancy: readings.vacancy?.() ?? city.vacancy,
+      mood: readings.mood?.() ?? moodSample(city.mood),
+      river: sampleRiver(date.yearIndex),
+      paused: loop.paused,
+      speed: loop.speed,
+      effectiveSpeed: loop.effectiveSpeed,
+      goals: readings.goals?.() ?? readGoals(),
+      missing: [],
+      // A sandbox city has no purse that could fall short. Elsewhere a town may build on debt
+      // down to the limit, so what counts is the purse plus the debt still allowed.
+      build: buildList(readings.funds?.() ?? (city.sandbox ? null : city.funds - city.debtLimit)),
+      tool: tool === null ? null : { choice: tool },
+      undo: undo === null ? null : { nameKey: undo.nameKey, hotkey: undo.hotkey, ...(undo.hintKey === undefined ? {} : { hintKey: undo.hintKey }) },
+      refusal: refusal === null ? null : { id: refusal.id, reasonKey: refusal.reasonKey, ...(refusal.reasonParams === undefined ? {} : { reasonParams: refusal.reasonParams }), x: refusal.x, y: refusal.y },
+      selection,
+      confirm,
+      victory: victorySample(),
+      purse: purseSample(city),
+      people: peopleSample(city),
+      // One text at the pointer is enough: a refusal says more than the hint.
+      hint: refusal === null ? hint : null,
+    };
+  };
+
+  const push = (): void => {
+    lastSampleMs = clock.now();
+    dirty = false;
+    if (listener === null) return;
+    samplesSent += 1;
+    listener(sample());
+  };
+
+  /** Takes away what has had its time. True when something went. */
+  const expire = (nowMs: number): boolean => {
+    let changed = false;
+    if (refusal !== null && nowMs >= refusal.untilMs) {
+      refusal = null;
+      changed = true;
+    }
+    if (undo !== null && nowMs >= undo.untilMs) {
+      undo = null;
+      changed = true;
+    }
+    return changed;
+  };
+
+  const stops = [
+    loop.onEvents((events) => {
+      turnMonth();
+      for (const event of events) {
+        if (event.kind !== "residentsChanged") continue;
+        if (event.change > 0) came += event.change;
+        else left -= event.change;
+      }
+      dirty = true;
+    }),
+    loop.onCommandResults(() => {
+      dirty = true;
+    }),
+    loop.onEvent("missionWon", () => {
+      ranBeforeVictory = !loop.paused;
+      loop.setPaused(true);
+    }),
+    loop.onEvent("missionContinued", () => {
+      if (ranBeforeVictory) loop.setPaused(false);
+    }),
+    // Rubble has an id of its own: the drawer that showed the building goes on with its rubble.
+    loop.onEvent("buildingBurnt", ({ id, previous }) => {
+      if (selection?.kind === "building" && selection.id === previous) selection = { kind: "building", id };
+    }),
+    loop.onTimeChange(push),
+    loop.onFrame(({ nowMs }) => {
+      if (expire(nowMs) || dirty || nowMs - lastSampleMs >= sampleIntervalMs) push();
+    }),
+  ];
+
+  // ---- The inspector's query ----
+  const inspectTile = (x: number, y: number): InspectorData | null => {
+    const grid = view.grid;
+    if (x < 0 || y < 0 || x >= grid.width || y >= grid.height) return null;
+    const index = y * grid.width + x;
+    const terrain = content.terrain[grid.layers.terrain[index] ?? -1];
+    if (terrain === undefined) return null;
+    const road = content.roads[(grid.layers.road[index] ?? 0) - 1];
+    const cap = content.flood.fertilityCap;
+    // The valley's entry is a landmark with a name of its own: its panel says what it is.
+    const entry = index === view.entryTile;
+    return {
+      slot: "tile", titleKey: entry ? "guide.entry.name" : terrain.nameKey, ...(entry ? { noteKey: "guide.entry.note" as TextKey } : {}),
+      stateKey: null, reason: null, actions: [], x, y,
+      terrainKey: terrain.nameKey,
+      roadKey: road?.nameKey ?? null,
+      height: grid.layers.height[index] ?? 0,
+      fertilityPercent: cap > 0 ? Math.min(100, Math.round(((grid.layers.fertility[index] ?? 0) * 100) / cap)) : null,
+      waterDepth: grid.layers.flood[index] ?? 0,
+      desirability: grid.layers.desirability[index] ?? 0,
+    };
+  };
+
+  /** What a building reports about itself, as the first line of the drawer (FR-UI-05). */
+  const reportOf = (slot: number): ReasonLine | null => {
+    const report = view.buildings.report(slot);
+    return report === null ? null : { key: report };
+  };
+
+  /** What rebuilding costs, also while it is refused: the core then answers with the reason alone. */
+  const rebuildCost = (slot: number, kindId: string): number => {
+    const { w, h } = view.buildings;
+    return Math.floor((view.placementCost(kindId, w[slot] ?? 1, h[slot] ?? 1) * content.risk.rebuildCostPercent) / 100);
+  };
+
+  const inspectRubble = (slot: number, kind: BuildingKindDef): InspectorData => {
+    const answer = view.canRebuild(view.buildings.x[slot] ?? 0, view.buildings.y[slot] ?? 0);
+    return {
+      slot: "building", titleKey: kind.nameKey, stateKey: "ui.inspector.state.ruin", reason: reportOf(slot), actions: ["rebuild", "demolish"],
+      workers: { have: 0, need: 0 }, walker: null,
+      rebuild: { cost: answer.reason === null ? answer.cost : rebuildCost(slot, kind.id), reasonKey: answer.reason },
+    };
+  };
+
+  const burning = (slot: number): boolean => (view.buildings.burnDays[slot] ?? 0) > 0;
+
+  /** The fire lines of a building that can burn, to be spread into its answer. */
+  const fireOf = (slot: number, kind: BuildingKindDef): { fireRisk?: FireRiskSample } => {
+    // Once it burns, "a fire may start" would be nonsense: the fire has its own line.
+    if (kind.fireRisePerMonth === 0 || kind.plot !== null || burning(slot)) return {};
+    const percent = Math.round(((view.buildings.fireRisk[slot] ?? 0) * 100) / content.risk.eventAt);
+    return { fireRisk: { percent, marked: view.buildings.fireMarked(slot) } };
+  };
+
+  const needLine = (line: SimNeedLine): NeedLine => {
+    const good = line.good < 0 ? undefined : content.goods[line.good];
+    const service = line.service < 0 ? undefined : content.services[line.service];
+    // A need for one good or one service is named by it.
+    const named = good ?? service;
+    return { id: named === undefined ? line.need : `${line.need}.${named.id}`, labelKey: named?.nameKey ?? line.need, met: line.met };
+  };
+
+  const inspectHouse = (slot: number, kind: BuildingKindDef): InspectorData | null => {
+    const house = view.house(slot);
+    if (house === null) return null;
+    const falling: ReasonLine | null = house.warning && house.failingNeed !== null
+      ? { key: "ui.inspector.house.falling", params: { need: { key: house.failingNeed }, months: house.checksUntilFall } }
+      : null;
+    return {
+      slot: "house", titleKey: (house.residents > 0 ? content.housing.tiers[house.tier]?.nameKey : undefined) ?? kind.nameKey, actions: ["demolish"], ...fireOf(slot, kind),
+      stateKey: burning(slot) ? "ui.inspector.state.burning" : house.residents > 0 ? null : house.arriving > 0 ? "ui.inspector.state.awaited" : "ui.inspector.state.vacant",
+      reason: reportOf(slot) ?? falling,
+      tierKey: content.housing.tiers[house.tier]?.nameKey ?? null,
+      residents: house.residents,
+      capacity: house.capacity,
+      needs: house.needs.map(needLine),
+      // The best housing has no next step: an answer, not a gap.
+      next: house.nextNeeds === null ? { tierKey: null, lines: [] } : { tierKey: content.housing.tiers[house.tier + 1]?.nameKey ?? null, lines: house.nextNeeds.map(needLine) },
+    };
+  };
+
+  /**
+   * Why a crop stays on its plot: the core's own cause, with a link to the store at fault,
+   * so that the plot's panel, the Herald's card and the store's panel name one cause.
+   */
+  const plotReason = (slot: number): ReasonLine | null => {
+    const report = reportOf(slot);
+    if (report?.key !== "report.cart.nowhere") return report;
+    const block = view.buildings.cartBlock(slot);
+    if (block === null) return report;
+    return block.store < 0 ? { key: block.reason } : { key: block.reason, showMe: { select: { kind: "building", id: block.store } } };
+  };
+
+  const inspectPlot = (slot: number, titleKey: TextKey): InspectorData | null => {
+    const plot = view.plot(slot);
+    if (plot === null) return null;
+    const b = view.buildings;
+    // Whether the flood reaches the plot, in words (the bar alone read as "no flood yet").
+    const notes: { key: TextKey; params?: TextParams; warn?: boolean }[] =
+      floodOutlook({ x: b.x[slot] ?? 0, y: b.y[slot] ?? 0, w: b.w[slot] ?? 1, h: b.h[slot] ?? 1 }).map((line) => ({ key: line.key, ...(line.params === undefined ? {} : { params: line.params }), warn: line.warn }));
+    // A crop that no store can take stays on the plot: said before the harvest, while it can be mended.
+    const category = content.goods[plot.good]?.category;
+    let storeReady = false;
+    for (let other = 0; other < b.slots && !storeReady; other++) {
+      const storage = b.alive[other] === 1 && b.ruin[other] !== RUIN_RUBBLE ? content.buildings[b.kind[other] ?? -1]?.storage : null;
+      storeReady = storage != null && category !== undefined && storage.accepts.includes(category) && b.hasRoadAccess(other) && b.stockTotal(other) < storage.capacity;
+    }
+    if (!storeReady && plot.state !== 2) notes.push({ key: "ui.inspector.plot.note.noStore", warn: true });
+    return {
+      slot: "plot", titleKey, actions: ["demolish"],
+      stateKey: PLOT_STATE_KEYS[plot.state] ?? null,
+      reason: plotReason(slot),
+      tiles: plot.tiles,
+      cropKey: content.goods[plot.good]?.nameKey ?? null,
+      // What the rules will most likely give with the hands the town has; a full crew's yield beside it.
+      expectedYield: plot.expected,
+      yieldAtFullCrew: plot.expectedFullCrew,
+      hands: plot.handsNeeded > 0 ? { have: plot.hands, need: plot.handsNeeded, idle: plot.state === 0 } : null,
+      factors: { fertility: plot.fertilityPermille / 10, staffing: plot.staffingPermille / 10, floodReach: plot.floodReachPermille / 10 },
+      feeds: plot.feedsResidents,
+      notes,
+    };
+  };
+
+  const inspectBuilding = (id: number): InspectorData | null => {
+    const buildings = view.buildings;
+    const slot = buildings.slotOf(id);
+    if (slot < 0) return null;
+    const kind = content.buildings[buildings.kind[slot] ?? -1];
+    if (kind === undefined) return null;
+    if (buildings.ruin[slot] === RUIN_RUBBLE) return inspectRubble(slot, kind);
+    if (kind.role === "house") return inspectHouse(slot, kind);
+    if (kind.role === "farm_plot") return inspectPlot(slot, kind.nameKey);
+    const reason = reportOf(slot);
+    const need = buildings.workersNeeded(slot);
+    const walkerId = buildings.walkerOf(slot);
+    const walkerSlot = walkerId < 0 ? -1 : view.walkers.slotOf(walkerId);
+    const walkerKind = walkerSlot < 0 ? undefined : content.walkers.kinds[view.walkers.kind[walkerSlot] ?? -1];
+    const holdsGoods = kind.role === "storage" || kind.role === "vendor";
+    // A water source has no workers, no stock and no walker: without these two lines its panel would be empty.
+    const water = kind.water === null
+      ? {}
+      : {
+          purposeKey: "ui.inspector.building.waterSource" as TextKey, purposeParams: { reach: { key: "guide.span.tiles", count: kind.water.radius } },
+          housesServed: buildings.housesServed(slot),
+        };
+    return {
+      slot: "building", titleKey: kind.nameKey, actions: ["demolish"], reason, ...fireOf(slot, kind), ...water,
+      stateKey: burning(slot) ? "ui.inspector.state.burning" : need === 0 ? null : buildings.efficiency(slot) > 0 && reason === null ? "ui.inspector.state.working" : reason === null ? null : "ui.inspector.state.idle",
+      workers: { have: buildings.workers(slot), need },
+      walker: walkerKind === undefined ? null : { nameKey: walkerKind.nameKey, ref: { kind: "walker", id: walkerId } },
+      ...(holdsGoods
+        ? { stock: content.goods.flatMap((good, index) => (buildings.stock(slot, index) > 0 ? [{ goodKey: good.nameKey, amount: buildings.stock(slot, index) }] : [])) }
+        : {}),
+    };
+  };
+
+  /** Where a walker is going, in words: a building, the round of a patrol, or out of the valley. */
+  const walkerTarget = (slot: number): TextKey | null => {
+    const task = WALKER_TASKS[view.walkers.state[slot] ?? -1];
+    if (task === "patrol") return "ui.inspector.walker.round";
+    if (task === "leave") return "ui.inspector.walker.away";
+    const target = view.walkers.targetOf(slot);
+    const goal = view.buildings.slotOf(target >= 0 ? target : task === "return" ? view.walkers.ownerOf(slot) : -1);
+    return goal < 0 ? null : (content.buildings[view.buildings.kind[goal] ?? -1]?.nameKey ?? null);
+  };
+
+  const inspectWalker = (id: number): InspectorData | null => {
+    const walkers = view.walkers;
+    const slot = walkers.slotOf(id);
+    if (slot < 0) return null;
+    const kind = content.walkers.kinds[walkers.kind[slot] ?? -1];
+    if (kind === undefined) return null;
+    const ownerId = walkers.ownerOf(slot);
+    const ownerSlot = ownerId < 0 ? -1 : view.buildings.slotOf(ownerId);
+    const owner = ownerSlot < 0 ? undefined : content.buildings[view.buildings.kind[ownerSlot] ?? -1];
+    const good = content.goods[walkers.goodOf(slot)];
+    const carriesKey = options.carriesKey?.(kind.id, (walkers.amount[slot] ?? 0) > 0) ?? null;
+    return {
+      // GAP: generated personal names (FR-WALK-05); the title is the walker kind for now.
+      slot: "walker", titleKey: kind.nameKey, stateKey: null, reason: null, actions: ["follow"], ...(followed?.kind === "walker" && followed.id === id ? { following: true } : {}), roleKey: kind.nameKey,
+      home: owner === undefined ? null : { nameKey: owner.nameKey, ref: { kind: "building", id: ownerId } },
+      load: good === undefined ? { goodKey: null, amount: 0 } : { goodKey: good.nameKey, amount: walkers.amount[slot] ?? 0 },
+      ...(carriesKey === null ? {} : { carriesKey }),
+      targetKey: walkerTarget(slot),
+    };
+  };
+
+  /** The panel of a house that a click on one of its people opened offers to follow that person. */
+  const withResident = (data: InspectorData | null, target: SelectionRef & { readonly kind: "building" }): InspectorData | null => {
+    if (data?.slot !== "house" || target.resident === undefined) return data;
+    const following = followed?.kind === "building" && followed.id === target.id && followed.resident === target.resident;
+    return { ...data, actions: ["follow", ...data.actions], ...(following ? { following } : {}) };
+  };
+
+  return {
+    calendar,
+    subscribe(next) {
+      listener = next;
+      push();
+      return () => {
+        if (listener === next) listener = null;
+      };
+    },
+    enqueueCommand(command: Command) {
+      loop.enqueue(command);
+    },
+    setSpeed(speed: SpeedStep) {
+      loop.setSpeed(speed);
+    },
+    setPaused(paused) {
+      loop.setPaused(paused);
+    },
+    chooseTool(choice) {
+      shell.chooseTool?.(choice);
+    },
+    undoLast() {
+      shell.undoLast?.();
+    },
+    answerConfirm(accepted) {
+      shell.answerConfirm?.(accepted);
+    },
+    select(next) {
+      shell.select?.(next);
+    },
+    inspect(target) {
+      switch (target.kind) {
+        case "tile":
+          return inspectTile(target.x, target.y);
+        case "building":
+          return withResident(inspectBuilding(target.id), target);
+        case "walker":
+          return inspectWalker(target.id);
+      }
+    },
+    inspectorAction(target, action) {
+      shell.inspectorAction?.(target, action);
+    },
+    showLens(lens) {
+      shell.showLens?.(lens);
+    },
+
+    connectShell(next) {
+      shell = next;
+    },
+    setTool(choice) {
+      tool = choice;
+      push();
+    },
+    setSelection(next) {
+      selection = next;
+      push();
+    },
+    setFollowed(next) {
+      followed = next;
+      push();
+    },
+    showRefusal(reasonKey, x, y, params) {
+      refusal = {
+        id: nextId++, reasonKey, x, y, untilMs: clock.now() + tunables.refusalSeconds * 1000,
+        ...(params === undefined ? {} : { reasonParams: params }),
+      };
+      push();
+    },
+    clearRefusal() {
+      if (refusal === null) return;
+      refusal = null;
+      push();
+    },
+    offerUndo(nameKey, hintKey) {
+      undo = { nameKey, hotkey: caps.undo, untilMs: clock.now() + tunables.undoChipSeconds * 1000, ...(hintKey === undefined ? {} : { hintKey }) };
+      push();
+    },
+    clearUndo() {
+      if (undo === null) return;
+      undo = null;
+      push();
+    },
+    setHint(next) {
+      hint = next;
+      dirty = true;
+    },
+    askConfirm(request) {
+      confirm = { ...request, id: nextId++ };
+      push();
+    },
+    clearConfirm() {
+      if (confirm === null) return;
+      confirm = null;
+      push();
+    },
+    sample,
+    sampleNow: push,
+    get samplesSent() {
+      return samplesSent;
+    },
+    dispose() {
+      for (const stop of stops) stop();
+      listener = null;
+    },
+  };
+}

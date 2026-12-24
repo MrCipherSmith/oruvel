@@ -1,0 +1,216 @@
+// Terrain meshes and the terrain material (one of the shared materials of REN-M11). The
+// material is the project's own small shader: vertex colour, the game's one sun and its
+// two-colour ambient light, and the ground-state texture for what changes at run time (wet
+// ground, silt left by the flood, tile highlights). Nothing here is rebuilt when the flood
+// moves: only texels of the ground-state texture change (REN-M10).
+
+import { ShaderStore } from "@babylonjs/core/Engines/shaderStore.js";
+import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Vector2, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import type { Scene } from "@babylonjs/core/scene.js";
+
+import type { GroundField, LayerLike } from "./groundMath.js";
+import { HIGHLIGHT_SCALE, WASH_CODE, type GroundState } from "./groundState.js";
+import type { GameLook } from "./look.js";
+import { buildTerrainChunk, type TerrainLook } from "./terrainGeometry.js";
+
+const SHADER_NAME = "rcTerrain";
+export const TERRAIN_CHUNK_TILES = 32;
+
+ShaderStore.ShadersStore[`${SHADER_NAME}VertexShader`] = `
+precision highp float;
+attribute vec3 position;
+attribute vec3 normal;
+attribute vec4 color;
+attribute vec2 uv;
+uniform mat4 world;
+uniform mat4 viewProjection;
+varying vec3 vColor;
+varying vec3 vNormal;
+varying vec2 vTileUv;
+varying vec3 vWorld;
+void main(void) {
+  vec4 worldPosition = world * vec4(position, 1.0);
+  vColor = color.rgb;
+  vNormal = normal;
+  vTileUv = uv;
+  vWorld = worldPosition.xyz;
+  gl_Position = viewProjection * worldPosition;
+}
+`;
+
+ShaderStore.ShadersStore[`${SHADER_NAME}FragmentShader`] = `
+precision highp float;
+varying vec3 vColor;
+varying vec3 vNormal;
+varying vec2 vTileUv;
+varying vec3 vWorld;
+uniform sampler2D groundState;
+uniform vec2 mapSize;
+uniform vec3 sunToward;
+uniform vec3 sunColor;
+uniform vec3 skyColor;
+uniform vec3 groundColor;
+uniform vec3 siltColor;
+uniform vec3 wetColor;
+uniform vec3 okColor;
+uniform vec3 blockedColor;
+uniform vec3 warnColor;
+uniform vec3 reachColor;
+uniform vec3 lineDark;
+uniform float levelLines;
+float groundSteps(vec2 offset) {
+  return texture2D(groundState, vTileUv + offset / mapSize).a * 255.0;
+}
+// 1.0 when the tile at this offset carries the reach wash.
+float washAt(vec2 offset) {
+  return step(${(WASH_CODE - 0.5).toFixed(1)}, floor(texture2D(groundState, vTileUv + offset / mapSize).b * 255.0 / ${HIGHLIGHT_SCALE.toFixed(1)} + 0.5));
+}
+void main(void) {
+  vec4 state = texture2D(groundState, vTileUv);
+  float top = step(0.5, vNormal.y);
+  vec3 base = vColor;
+  // Silt left by the flood darkens and enriches the ground; ground under water is wet.
+  base = mix(base, siltColor, state.g * 0.45);
+  base = mix(base, wetColor, step(0.002, state.r) * 0.3);
+  // Terraces must read from every heading, also where their risers face away: a soft shadow
+  // at the foot of a higher neighbour and a thin light lip above a lower one. Tile space has
+  // y to the south.
+  vec2 f = fract(vec2(vWorld.x, mapSize.y - vWorld.z));
+  float here = state.a * 255.0;
+  float east = groundSteps(vec2(1.0, 0.0));
+  float west = groundSteps(vec2(-1.0, 0.0));
+  float south = groundSteps(vec2(0.0, 1.0));
+  float north = groundSteps(vec2(0.0, -1.0));
+  float foot = 0.0;
+  foot = max(foot, step(here + 0.5, east) * (1.0 - smoothstep(0.0, 0.3, 1.0 - f.x)));
+  foot = max(foot, step(here + 0.5, west) * (1.0 - smoothstep(0.0, 0.3, f.x)));
+  foot = max(foot, step(here + 0.5, south) * (1.0 - smoothstep(0.0, 0.3, 1.0 - f.y)));
+  foot = max(foot, step(here + 0.5, north) * (1.0 - smoothstep(0.0, 0.3, f.y)));
+  float lip = 0.0;
+  lip = max(lip, step(east + 0.5, here) * (1.0 - step(0.07, 1.0 - f.x)));
+  lip = max(lip, step(west + 0.5, here) * (1.0 - step(0.07, f.x)));
+  lip = max(lip, step(south + 0.5, here) * (1.0 - step(0.07, 1.0 - f.y)));
+  lip = max(lip, step(north + 0.5, here) * (1.0 - step(0.07, f.y)));
+  base *= 1.0 - top * 0.26 * foot;
+  base += top * 0.07 * lip * (1.0 - foot);
+  // While something that needs level ground is in hand: a pale line along the edge of every
+  // terrace and a dark band at the foot of it, wide enough for the farthest view. The strength
+  // of the pair tells up from down.
+  float edgeUp = 0.0;
+  edgeUp = max(edgeUp, step(east + 0.5, here) * (1.0 - step(0.13, 1.0 - f.x)));
+  edgeUp = max(edgeUp, step(west + 0.5, here) * (1.0 - step(0.13, f.x)));
+  edgeUp = max(edgeUp, step(south + 0.5, here) * (1.0 - step(0.13, 1.0 - f.y)));
+  edgeUp = max(edgeUp, step(north + 0.5, here) * (1.0 - step(0.13, f.y)));
+  float edgeDown = 0.0;
+  edgeDown = max(edgeDown, step(here + 0.5, east) * (1.0 - step(0.2, 1.0 - f.x)));
+  edgeDown = max(edgeDown, step(here + 0.5, west) * (1.0 - step(0.2, f.x)));
+  edgeDown = max(edgeDown, step(here + 0.5, south) * (1.0 - step(0.2, 1.0 - f.y)));
+  edgeDown = max(edgeDown, step(here + 0.5, north) * (1.0 - step(0.2, f.y)));
+  vec3 light = sunColor * max(dot(vNormal, sunToward), 0.0) + mix(groundColor, skyColor, vNormal.y * 0.5 + 0.5);
+  vec3 lit = base * light;
+  float raw = floor(state.b * 255.0 / ${HIGHLIGHT_SCALE.toFixed(1)} + 0.5);
+  float wash = step(${(WASH_CODE - 0.5).toFixed(1)}, raw);
+  float code = raw - ${WASH_CODE.toFixed(1)} * wash;
+  if (wash > 0.5 && top > 0.5) {
+    // The ground a water source serves: an even wash in the water accent, a fine dot in the
+    // middle of every tile (so that it is not told by colour alone) and a line along the
+    // edge of the reach.
+    vec2 w = fract(vWorld.xz);
+    float edge = 0.0;
+    edge = max(edge, (1.0 - washAt(vec2(1.0, 0.0))) * (1.0 - step(0.1, 1.0 - f.x)));
+    edge = max(edge, (1.0 - washAt(vec2(-1.0, 0.0))) * (1.0 - step(0.1, f.x)));
+    edge = max(edge, (1.0 - washAt(vec2(0.0, 1.0))) * (1.0 - step(0.1, 1.0 - f.y)));
+    edge = max(edge, (1.0 - washAt(vec2(0.0, -1.0))) * (1.0 - step(0.1, f.y)));
+    float pip = 1.0 - step(0.09, length(w - vec2(0.5)));
+    lit = mix(lit, reachColor, 0.3 + 0.5 * edge + 0.3 * pip);
+  }
+  // The riser itself is dark too, so that the pair stays one line from every heading.
+  lit = mix(lit, lineDark, levelLines * max(top * edgeDown * 0.75, (1.0 - top) * 0.6));
+  lit = mix(lit, okColor, levelLines * top * edgeUp * 0.9);
+  if (code > 0.5 && top > 0.5) {
+    // Tile highlight: a tint, a frame along the tile's edge and, for a refusal, a hatch, so
+    // that "cannot build here" is never told by colour alone. A warning (code 4) has its own
+    // colour and a sparse hatch the other way.
+    vec2 f = fract(vWorld.xz);
+    float frame = 1.0 - step(0.07, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+    // What a clearing would remove (code 3) has the refusal's colour as an even tint, without
+    // hatch or tile frames: the overlay draws the outline of the whole thing.
+    // A footprint on two levels: its main level (code 6) in the refusal's colour without a
+    // hatch, the tiles off that level (code 5) with a dense cross-hatch.
+    float onLevel = step(5.5, code);
+    float offLevel = step(4.5, code) * (1.0 - onLevel);
+    float warned = step(3.5, code) * (1.0 - step(4.5, code));
+    float clearing = step(2.5, code) * (1.0 - step(3.5, code));
+    frame *= 1.0 - clearing;
+    float blocked = step(1.5, code) * (1.0 - clearing) * (1.0 - warned);
+    float hatch = blocked * step(0.5, fract((vWorld.x + vWorld.z) * 3.0));
+    hatch = max(hatch, warned * step(0.72, fract((vWorld.x - vWorld.z) * 2.0)));
+    float cross = max(step(0.55, fract((vWorld.x + vWorld.z) * 3.0)), step(0.55, fract((vWorld.x - vWorld.z) * 3.0)));
+    hatch = mix(hatch * (1.0 - onLevel), cross, offLevel);
+    vec3 tint = mix(mix(okColor, blockedColor, max(blocked, clearing)), warnColor, warned);
+    lit = mix(lit, tint, 0.34 - 0.12 * onLevel + 0.16 * clearing + 0.5 * max(frame * (1.0 - 0.5 * onLevel), hatch));
+  }
+  gl_FragColor = vec4(lit, 1.0);
+}
+`;
+
+export interface Terrain {
+  readonly chunks: readonly Mesh[];
+  readonly material: ShaderMaterial;
+  readonly triangles: number;
+}
+
+export function createTerrain(scene: Scene, field: GroundField, terrainLayer: LayerLike, groundState: GroundState, look: GameLook, terrainLook: TerrainLook): Terrain {
+  const material = new ShaderMaterial(
+    "terrain",
+    scene,
+    { vertex: SHADER_NAME, fragment: SHADER_NAME },
+    {
+      attributes: ["position", "normal", "color", "uv"],
+      uniforms: ["world", "viewProjection", "mapSize", "sunToward", "sunColor", "skyColor", "groundColor", "siltColor", "wetColor", "okColor", "blockedColor", "warnColor", "reachColor", "lineDark", "levelLines"],
+      samplers: ["groundState"],
+    },
+  );
+  material.setTexture("groundState", groundState.texture);
+  material.setVector2("mapSize", new Vector2(field.width, field.height));
+  material.setVector3("sunToward", new Vector3(...look.sunToward).normalize());
+  material.setColor3("sunColor", new Color3(...look.sunColor));
+  material.setColor3("skyColor", new Color3(...look.skyColor));
+  material.setColor3("groundColor", new Color3(...look.groundColor));
+  material.setColor3("siltColor", new Color3(...look.silt));
+  material.setColor3("wetColor", new Color3(...look.wetGround));
+  material.setColor3("okColor", new Color3(...look.highlightOk));
+  material.setColor3("blockedColor", new Color3(...look.highlightBlocked));
+  material.setColor3("warnColor", new Color3(...look.highlightWarned));
+  material.setColor3("reachColor", new Color3(...look.reach));
+
+  material.setColor3("lineDark", new Color3(...look.levelLine));
+  material.setFloat("levelLines", 0);
+
+  const chunks: Mesh[] = [];
+  let triangles = 0;
+  for (let cy = 0; cy < field.height; cy += TERRAIN_CHUNK_TILES) {
+    for (let cx = 0; cx < field.width; cx += TERRAIN_CHUNK_TILES) {
+      const geometry = buildTerrainChunk(field, terrainLayer, terrainLook, cx, cy, TERRAIN_CHUNK_TILES);
+      const mesh = new Mesh(`terrain-${cx / TERRAIN_CHUNK_TILES}-${cy / TERRAIN_CHUNK_TILES}`, scene);
+      const data = new VertexData();
+      data.positions = geometry.positions;
+      data.normals = geometry.normals;
+      data.colors = geometry.colors;
+      data.uvs = geometry.uvs;
+      data.indices = geometry.indices;
+      data.applyToMesh(mesh);
+      mesh.hasVertexAlpha = false;
+      mesh.material = material;
+      mesh.isPickable = false;
+      mesh.freezeWorldMatrix();
+      chunks.push(mesh);
+      triangles += geometry.triangles;
+    }
+  }
+  return { chunks, material, triangles };
+}

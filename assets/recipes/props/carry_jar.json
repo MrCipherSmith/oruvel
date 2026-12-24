@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "carry_jar",
+  "category": "props",
+  "footprint": [1, 1],
+  "note": "A water jar. Variants: full (on the head, turquoise neck for water, clear water in its mouth) and dry (dark mouth, no water colour: on the way to the well, or at the door of a house without water). Its origin is the foot of the jar. Drawn at the size of a walker of STYLE.walkerHeight (0.45); its origin is the point where it is held, and the game view's table (game/roles.ts) says where on the body that is. Faces +Z.",
+  "variants": [
+    {
+      "id": "full"
+    },
+    {
+      "id": "dry"
+    }
+  ],
+  "parts": [
+    { "part": "storage_jar", "params": {"r": 0.1, "h": 0.2, "segs": 7}, "slots": {"rim": "accent_turquoise", "mouth": "river_clear"}, "only": ["full"] },
+    { "part": "storage_jar", "params": {"r": 0.1, "h": 0.2, "segs": 7}, "only": ["dry"] }
+  ]
+}

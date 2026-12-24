@@ -1,0 +1,29 @@
+{
+  "name": "@rc/game",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@rc/audio": "workspace:*",
+    "@rc/content": "workspace:*",
+    "@rc/map-tools": "workspace:*",
+    "@rc/render-babylon": "workspace:*",
+    "@rc/save": "workspace:*",
+    "@rc/sim-core": "workspace:*",
+    "@rc/ui": "workspace:*"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "icons": "tsx scripts/gen-icons.ts"
+  },
+  "devDependencies": {
+    "@rc/asset-kit": "workspace:*",
+    "vite-plugin-pwa": "2.0.0",
+    "workbox-window": "7.4.1"
+  }
+}

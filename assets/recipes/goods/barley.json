@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "barley",
+  "category": "goods",
+  "footprint": [1, 1],
+  "note": "Barley (PRD 8.1, the good of mission 1): an open sack of grain beside a standing sheaf. The source of the barley icon; also a load to show in a yard.",
+  "parts": [
+    { "part": "sack", "at": [-0.12, 0, 0.1], "params": { "r": 0.17, "h": 0.26, "open": 1, "segs": 6 } },
+    { "part": "sheaf", "at": [0.18, 0, -0.14], "params": { "r": 0.11, "h": 0.4, "segs": 6 } }
+  ]
+}

@@ -1,0 +1,43 @@
+# Silt and Sun: Caddy 2 behind a Cloudflare Tunnel (or any reverse proxy on the same machine).
+# Caddy listens on the loopback address only, in plain HTTP; Cloudflare terminates HTTPS.
+# No port is opened on the router or the firewall.
+# The site address has no host name on purpose: the tunnel forwards the public host name
+# (game.example.com), and a site declared as http://127.0.0.1:8080 would answer such a
+# request with an empty page. "bind" is what keeps Caddy on the loopback address; without
+# it Caddy listens on every interface.
+# If port 8080 is taken, change it here and in the tunnel's service address.
+# The headers below must stay equal to apps/game/public/_headers.
+
+{
+	auto_https off
+}
+
+http://:8080 {
+	bind 127.0.0.1
+	root * /srv/silt-and-sun/current
+	encode zstd gzip
+	file_server
+
+	# Caddy has no type for this extension; with "nosniff" a browser may then refuse it.
+	@manifest path /manifest.webmanifest
+	header @manifest Content-Type "application/manifest+json"
+
+	@hashed path /assets/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+	@fresh not path /assets/*
+	header @fresh Cache-Control "no-cache"
+
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# A missing file must never be cached, least of all for a year.
+	handle_errors {
+		header Cache-Control "no-store"
+		respond "{err.status_code} {err.status_text}" {err.status_code}
+	}
+}

@@ -1,0 +1,158 @@
+/* Under the goal pills, in the free middle of the top bar; only the plates take the pointer. */
+.box {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 0.375rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+  margin-block-start: 0.375rem;
+}
+
+.guide {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  max-inline-size: min(38rem, 100%);
+  padding: 0.3125rem 0.375rem 0.3125rem 0.625rem;
+  border-radius: 1.25rem;
+}
+
+.steps {
+  display: flex;
+  flex: none;
+  gap: 0.1875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A step is a small round mark: empty while open, checked when done, ringed when it is the one the line speaks of. */
+.step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border: var(--rc-hairline) solid var(--rc-text-muted);
+  border-radius: 50%;
+  font-size: 0.5625rem;
+}
+
+.step[data-done="yes"] {
+  border-color: var(--rc-met);
+  background: var(--rc-met);
+  color: var(--rc-on-active);
+}
+
+.step[data-current="yes"] {
+  border-color: var(--rc-active);
+  box-shadow: 0 0 0 0.125rem var(--rc-active);
+}
+
+/* Never narrower than a few words: a line that is squeezed further breaks between letters
+   and grows as tall as the window (seen at 1024 px). 12rem is about four short words. */
+.line {
+  flex: 1 1 auto;
+  min-inline-size: 12rem;
+  margin: 0;
+  font-size: var(--rc-text-m);
+  overflow-wrap: anywhere;
+}
+
+/* The first-time hint under the line: smaller and quieter than the line itself. */
+.hint {
+  display: block;
+  margin-block-start: 0.125rem;
+  color: var(--rc-text-muted);
+  font-size: var(--rc-text-s);
+}
+
+.open,
+.close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+}
+
+.open {
+  background: var(--rc-active);
+  color: var(--rc-on-active);
+}
+
+.open:hover {
+  background: var(--rc-text);
+}
+
+.close:hover,
+.chip:hover {
+  background: var(--rc-plate-raised);
+}
+
+.chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 2.5rem;
+  min-block-size: 2.5rem;
+  padding: 0 0.5rem;
+  font-size: var(--rc-text-l);
+}
+
+.restore {
+  min-block-size: 2.25rem;
+  padding: 0 0.75rem;
+  border-radius: 1.25rem;
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+}
+
+/* The name of a landmark, beside the pointer; it never takes the pointer. */
+.place {
+  position: fixed;
+  inset-inline-start: min(var(--rc-at-x), calc(100% - 17rem));
+  inset-block-start: min(var(--rc-at-y), calc(100% - 6rem));
+  transform: translate(1rem, 1.25rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: 16rem;
+  padding: 0.3125rem 0.5rem;
+  border: var(--rc-hairline) solid var(--rc-active);
+  border-radius: var(--rc-radius);
+  background: var(--rc-plate);
+  color: var(--rc-text);
+  box-shadow: var(--rc-shadow);
+  pointer-events: none;
+}
+
+/* An open inspector keeps its place at the right edge: the label stays beside it. */
+.place[data-beside-panel] {
+  inset-inline-start: min(var(--rc-at-x), calc(100% - 18rem - min(20rem, 33vw)));
+}
+
+.placeName {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+}
+
+.placeName svg {
+  color: var(--rc-active);
+}
+
+.placeNote {
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+}

@@ -1,0 +1,61 @@
+# Golden replays (TST-M2)
+
+A golden replay is a recorded command log plus the state hashes it must reproduce. It is
+short (a few thousand ticks) and runs with every test run. `pnpm replay` runs only this
+folder.
+
+| File | Recorded from | Length |
+|---|---|---|
+| `m0-first-streets.replay.json` | `tests/scenarios/first-streets.ts` | 2,400 ticks, 22 commands, 7 checkpoints |
+
+## Hash history
+
+Every deliberate regeneration is noted here: old hash, new hash, reason.
+
+| Date | File | Final hash, old to new | Tick 0, old to new | Reason |
+|---|---|---|---|---|
+| 23 December 2026 | `m0-first-streets.replay.json` | `0x191daddb` to `0xc728c37e` | `0xd83acd62` to `0x1529f363` | M1-12, M1-13, M1-15: save version 2. Two changes, both intended. (1) More state is hashed: the stored layers `resource` and `fertility`, the flood scalars (`floodStrength`, `floodNextPlusOne`, `floodForecastPlusOne`), the weights of the flood draw, and the path request queue. These alone give `0x4e27445b`. (2) The flood runs: the strength of the first year is drawn from the `flood` random stream when the city is created, the river rises over the low floodplain of this map from day 6, and fertility builds up there. With the shipped flood table that gives `0xc728c37e`. The 22 commands are the same as before, and none is rejected. |
+| 23 December 2026 | `m0-first-streets.replay.json` | `0xc728c37e` to `0x023cb894` | `0x1529f363` to `0x98b46414` | M1-14, M1-16 to M1-20: the city has people, goods and walkers with tasks. Two changes, both intended. (1) More state is hashed, which alone changes tick 0: fifteen building columns (footprint, day placed, staff, tier, residents and the housing counters, plot work), five walker columns (target, load, route position), ten city scalars (funds, the sandbox mark, low-water level, tier limit, entry and exit, families due, the undo record), the lists `undoPieces` and `freshRoads`, and the side stores `stock`, `serviceUntil`, `routes` and `traces`. (2) The rules run: families walk in from the map's edge to the house lots from the first day (this map names no entry point, so they start at its north-west corner; 14 residents at the end), their monthly checks count, wardens choose branches with the recent-tile bias and go home by a route from the path queue (the temporary patrol system of M0 is gone), every patrol leaves a trace, and the granary and the watch posts are staffed. The 22 commands are the same as before and none is rejected: the script's house lots all lie within 2 tiles of a road, which the new road-access rule asks for. The header's `contentVersion` went from `6fb67d5f` to `7e8be382` (new tunables in the walker, building, housing, economy and calendar data, and the first mission's map reference). The save version stays 2 (see `packages/sim-core/src/serialize/savedoc.ts`). |
+| 23 December 2026 | `m0-first-streets.replay.json` | `0x023cb894` to `0x3a2b6062` | `0x98b46414` to `0x3afcca79` | M1-21, M1-22, M1-48: fire, treasury and mission, developer commands; save version 3. Two changes, both intended. (1) More state is hashed, which alone changes tick 0: three building columns (`fireRisk`, `burnDays`, `ruin`), nine city scalars (`floodPresetPlusOne`, `startTick`, `startFunds`, `councilPaysWages`, `missionLimits`, `missionStatus`, `wonTickPlusOne`, `goalsMet`, `devCommandsUsed`) and the lists `ledgerThisYear`, `ledgerLastYear`, `allowedBuildings`, `allowedRoads` and `goals`. (2) The rules run: every building of a kind that can burn gathers fire risk on its monthly check and a passing warden sets it back to 0, and what the city spends is booked on the ledger's construction line. No house reaches the cap in 2,400 ticks, so nothing burns and the `events` stream is not drawn from. The 22 commands are the same as before and none is rejected: every building of the script stands on level ground and its roads cross no step of more than one level, which the placement rules now ask for (`reject.building.uneven`, `reject.road.tooSteep`). The header's `contentVersion` went from `7e8be382` to `cf96238c` (new tunables `risk.fire.wardenService` and `maxStep` of each road kind). |
+| 23 December 2026 | `m0-first-streets.replay.json` | `0x3a2b6062` to `0x5826156e` | `0x3afcca79` to `0xb30e5e39` | Harvest, mood and treasury fixes after the owner's first session; save version 4. One change to the hashes, intended: more state is hashed, four city scalars of the Council's purse (`yearlyAllowance`, `lowFunds`, `debtFails`, `rescueGiftSent`), which alone changes tick 0. The rules that changed left this replay as it was: before the four scalars were added, the new harvest rule (stores get a working crew while a crop waits; a crop left on a plot is carted later) and the new mood part for houses without water replayed to the old hashes at every checkpoint (the script has no plot, and the same families came). Its city is a sandbox, which gets neither the rescue gift nor an allowance. The 22 commands are the same as before and none is rejected. The header's `contentVersion` went from `cf96238c` to `1b9d0bc5` (new tunables `mood.dryPenalty` in economy.json and `treasury` in mission 1's file, and their notes). |
+
+In the same change the header field `contentVersion` went from `88674138` (`ContentDb.version`,
+the hash of the kernel tables only) to `6fb67d5f` (`ContentDb.dataVersion`, the hash of every
+data document). Rule data such as the flood table now decides what a tick does, so a replay
+or a save records the version that covers it. This did not change any state hash.
+
+## When a golden hash changes
+
+A failing golden replay means the simulation no longer computes what it computed before. If
+that was not intended, it is a bug. If a rule or a rule constant was changed on purpose,
+regenerate the file in the same change and say why in the commit message:
+
+```
+UPDATE_GOLDEN=1 pnpm replay
+```
+
+The file is never edited by hand.
+
+## Negative check: a changed rule constant must break the golden hash
+
+Automated, on every run: `golden.test.ts` replays the log against copies of the data with one
+value changed (walker speed, patrol step budget, patrol interval, ticks per day; since M1
+also the fertility gained per flooded day, the peak of every flood strength, and the
+fertility cap) and requires a hash mismatch each time.
+
+By hand, once per milestone, on the data file itself:
+
+1. In `packages/content/data/walkers/core.json` change `"ticksPerTile": 10` to `11`.
+2. Run `pnpm replay`. It must fail in "replays to the recorded hash" with other hashes.
+3. Restore the value and run `pnpm replay` again. It must pass.
+
+Result recorded for M0 (23 December 2026, before the regeneration noted under "Hash
+history", so the hashes below are the old ones): with `ticksPerTile` 11 the run failed. The
+checkpoint at tick 0 still matched (`0xd83acd62`, no walker has moved yet); every later one
+differed (tick 400: `0xf111fd46` instead of `0xfba72a72`; tick 2000: `0x7c85b8e4` instead of
+`0x937d42da`), and the final hash was `0xcbf84ce4` instead of `0x191daddb`. The content
+version changed from `88674138` to `6f883a59`. After restoring 10 the run passed with
+`0x191daddb`.
+
+Note: `pnpm replay` prints the checkpoint hashes only when the test runner shows console
+output of passing tests (`vitest run tests/replays --silent=false`).

@@ -1,0 +1,33 @@
+{
+  "_note": "Mission 1, 'First Furrow' (PRD 8.7 row 1, 7.9 and 8.10). The town's and the mission's names are text keys; the id is a plain label. All values are tunables. From the PRD: goals of 250 residents and 60 barley in store; no year limit; the buildings of the first lesson only (dirt path, house lot, well, flood plot with barley, granary, food stall, watch post); houses rise to tier 2 at most (mud hut), since nothing in this mission gives the goods and services of tier 3; 1,500 starting rings; the Council pays the wages, because the mission has no tax. Floods are never Meagre or Wild: the weights are the base weights of flood.json with the two extremes set to 0 (Low 20, Fair 40, Generous 22), read as relative shares. The map is 96x96 with one bank and a wide gentle floodplain; the map is frozen (roadmap task M1-11; the owner picked candidate seed 10): map.id and map.hash name the files map.json and layers.bin beside this file, which are never regenerated. referencePlan is the town that PRD 8.10 says meets the goals, and the closure test checks it: 5 barley plots of 4x4 (about 335 units a year at typical fertility against 250 eaten, so the surplus of one year covers the 60 in store), 1 granary, 2 food stalls and 2 watch posts (36 jobs with the 20 field hands, against a workforce of about 76), and 32 house lots at tier 2 (256 places). Chosen here because the PRD gives no value: (1) the start date, day 1 of Mudfoot in year 1: the water has just left, the player can sow at once, the first harvest comes in Sickle five months later, and the town then meets its first flood with a granary to live on, which is the mission's premise ('feed a hamlet through its first flood'); (2) the first flood the town meets is Fair (firstFloodStrength), the typical year, so that a new player's first Swell shows the river as it usually is and the forecast lesson starts from there; (3) the plan's 3 wells and 60 road tiles, which bring its cost to 910 rings, the 'about 910 of building' of PRD 8.10 line C3: 32 lots 320, plots 160, granary 80, stalls 50, watch posts 60, wells 60, roads 180. The Council's purse (treasury; the owner's decision 'debt with a safety net' after the first played session, in which a town that had spent its 1,500 rings could never build again, because this mission has no income): (4) yearlyAllowance 130: at each turn of the year, while the goals are not all met, the Council sends 130 rings; it stops for good in the tick of the victory. 130 is one well, one watch post and one granary together (20 + 30 + 80), so a town with empty coffers can always afford the next one of each within a year, and it is under a tenth of the starting funds, which therefore still decide how the first two years go. Checked with the balance tool (20 seeds, 6 years; the settler keeps 40 rings back and builds about 1,590 rings' worth when nothing holds it): without an allowance 74 of its wishes stayed blocked by the purse (55 lots, 12 stalls, 7 wells) and the purse stood at 41 to 70 rings from year 3 on; with 80 a year 3 wells stayed blocked; with 130 none, and the purse never fell under 113; with 200 the town was the same as with 130 and 250 to 450 rings lay idle. The days of the goals did not move (victory on day 581 / 608 / 821 at every value): the allowance keeps a town able to act, it does not win the mission. (5) lowFundsBelow 100: under 100 rings the purse is called low (the view's fundsState, the Herald's card and the story line m01.funds.low): 100 is one granary and one well (80 + 20), the next things a town of this mission usually needs, and it is less than one allowance, so the first turn of the year lifts an empty purse out of 'low'. (6) failsByDebt false: years at the debt limit do not end this mission (economy.json debtYears is for missions with their own income); the rescue gift of economy.json is sent here as everywhere, once, when the purse first goes below zero.",
+  "id": "m01_first_furrow",
+  "order": 1,
+  "townKey": "mission.m01_first_furrow.town",
+  "titleKey": "mission.m01_first_furrow.title",
+  "briefingKey": "mission.m01_first_furrow.briefing",
+  "map": { "id": "naveth", "hash": "1c0a2160", "width": 96, "height": 96 },
+  "start": { "year": 1, "month": "mudfoot", "day": 1, "funds": 1500, "councilPaysWages": true },
+  "treasury": { "yearlyAllowance": 130, "lowFundsBelow": 100, "failsByDebt": false },
+  "allowedRoads": ["road_dirt"],
+  "allowedBuildings": ["house_lot", "well", "flood_plot", "granary", "food_stall", "watch_post"],
+  "allowedCrops": ["barley"],
+  "maxHousingTier": "mud_hut",
+  "floodWeights": { "meagre": 0, "low": 20, "fair": 40, "generous": 22, "wild": 0 },
+  "firstFloodStrength": "fair",
+  "goals": [
+    { "kind": "population", "atLeast": 250 },
+    { "kind": "stock", "good": "barley", "atLeast": 60 }
+  ],
+  "yearLimit": null,
+  "referencePlan": {
+    "housing": { "lots": 32, "tier": "mud_hut" },
+    "plots": [{ "building": "flood_plot", "count": 5, "w": 4, "h": 4, "crop": "barley" }],
+    "buildings": [
+      { "building": "granary", "count": 1 },
+      { "building": "food_stall", "count": 2 },
+      { "building": "watch_post", "count": 2 },
+      { "building": "well", "count": 3 }
+    ],
+    "roads": [{ "road": "road_dirt", "tiles": 60 }]
+  }
+}

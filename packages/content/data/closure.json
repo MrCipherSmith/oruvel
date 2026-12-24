@@ -1,0 +1,8 @@
+{
+  "_note": "Reference values and bounds of the economy closure test (PRD 8.10 and test requirement TR-09). These are not game rules and the simulation does not read them: they say what 'the economy adds up' means, so that the test in src/closure.ts has no number of its own. The reference plot is 4x4 tiles, the middle of the allowed 2x2 to 6x6. Typical fertility is 70%: a little under the average of about 78% that the flood curve gives the four bands of a Fair year (see flood.json), to leave room for a Low year now and then. The reference tier is the mud hut, the tier most residents of a young town live in; its workforce share (31%) is the 'about 31%' of line A4. Bounds: a staffed reference plot must feed at least 3 times the residents needed to staff it, and every food producer must feed at least 8 residents per worker (both from TR-09). The bounds for workshops, trade and monuments (lines B to F) are added with their data.",
+  "referencePlotSide": 4,
+  "typicalFertilityPercent": 70,
+  "referenceTier": "mud_hut",
+  "minEatersPerStaffingResident": 3,
+  "minResidentsFedPerFoodWorker": 8
+}

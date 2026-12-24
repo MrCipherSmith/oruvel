@@ -1,0 +1,10 @@
+# /etc/systemd/system/silt-release.timer
+[Unit]
+Description=Silt and Sun: look for a new commit every ten minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=10min
+
+[Install]
+WantedBy=timers.target

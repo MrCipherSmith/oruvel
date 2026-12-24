@@ -1,0 +1,210 @@
+// Mission files: start values, what the player may build, goals and the reference plan.
+// Every id a mission names is resolved here, so a mission cannot refer to a thing that
+// does not exist or that it does not allow.
+import type {
+  BuildingKindDef, CalendarDef, FloodDef, GoalDef, GoodDef, HousingDef, MissionSpec, PlanBuildingDef, PlanPlotDef,
+  PlanRoadDef, ReferencePlanDef, RoadKindDef,
+} from "../schema/types";
+import {
+  ContentError, asArray, asBool, asEnum, asId, asInt, asObject, asTextKey, refIndex, refIndices, rejectUnknownKeys,
+  requireNote, requireUniqueIds,
+} from "../schema/validate";
+
+// Typing-slip guards, not gameplay rules.
+const MAX_AMOUNT = 1000000;
+const MAX_MAP_SIDE = 4096;
+const MAP_HASH_PATTERN = /^[0-9a-f]{8,64}$/;
+
+/** The tables a mission file may refer to. */
+export interface MissionRefs {
+  readonly calendar: CalendarDef;
+  readonly roads: readonly RoadKindDef[];
+  readonly buildings: readonly BuildingKindDef[];
+  readonly goods: readonly GoodDef[];
+  readonly housing: HousingDef;
+  readonly flood: FloodDef;
+}
+
+const GOAL_KINDS = ["population", "stock", "housing_tier", "funds", "promises_kept"] as const;
+
+function compileGoal(raw: unknown, path: string, refs: MissionRefs): GoalDef {
+  const doc = asObject(raw, path);
+  const kind = asEnum(doc["kind"], `${path}.kind`, GOAL_KINDS);
+  const atLeast = (): number => asInt(doc["atLeast"], `${path}.atLeast`, 1, MAX_AMOUNT);
+  switch (kind) {
+    case "population":
+    case "funds":
+    case "promises_kept":
+      rejectUnknownKeys(doc, path, ["kind", "atLeast"]);
+      return { kind, atLeast: atLeast() };
+    case "stock":
+      rejectUnknownKeys(doc, path, ["kind", "good", "atLeast"]);
+      // "all_food" stands for every food good together (PRD FR-MISS-03).
+      return { kind, good: doc["good"] === "all_food" ? -1 : refIndex(refs.goods, doc["good"], `${path}.good`, "good"), atLeast: atLeast() };
+    case "housing_tier":
+      rejectUnknownKeys(doc, path, ["kind", "tier", "residents"]);
+      return {
+        kind,
+        tier: refIndex(refs.housing.tiers, doc["tier"], `${path}.tier`, "housing tier"),
+        residents: asInt(doc["residents"], `${path}.residents`, 1, MAX_AMOUNT),
+      };
+  }
+}
+
+function compilePlan(
+  raw: unknown, path: string, refs: MissionRefs,
+  allowed: { roads: readonly number[]; buildings: readonly number[]; crops: readonly number[]; maxTier: number },
+): ReferencePlanDef {
+  const doc = asObject(raw, path);
+  rejectUnknownKeys(doc, path, ["housing", "plots", "buildings", "roads"]);
+  const count = (value: unknown, at: string): number => asInt(value, at, 1, MAX_AMOUNT);
+  const allowedBuilding = (value: unknown, at: string): number => {
+    const index = refIndex(refs.buildings, value, at, "building");
+    if (!allowed.buildings.includes(index)) throw new ContentError(at, `the mission does not allow "${String(refs.buildings[index]?.id)}"`);
+    return index;
+  };
+
+  const housing = asObject(doc["housing"], `${path}.housing`);
+  rejectUnknownKeys(housing, `${path}.housing`, ["lots", "tier"]);
+  const housingTier = refIndex(refs.housing.tiers, housing["tier"], `${path}.housing.tier`, "housing tier");
+  if (housingTier > allowed.maxTier) throw new ContentError(`${path}.housing.tier`, "above the mission's highest housing tier");
+  if (!refs.buildings.some((b, i) => b.role === "house" && allowed.buildings.includes(i))) {
+    throw new ContentError(`${path}.housing`, "the mission allows no house kind");
+  }
+
+  const plots = asArray(doc["plots"], `${path}.plots`, 0).map((entry, i): PlanPlotDef => {
+    const at = `${path}.plots[${String(i)}]`;
+    const plot = asObject(entry, at);
+    rejectUnknownKeys(plot, at, ["building", "count", "w", "h", "crop"]);
+    const building = allowedBuilding(plot["building"], `${at}.building`);
+    const rules = refs.buildings[building]?.plot ?? null;
+    if (rules === null) throw new ContentError(`${at}.building`, "not a plot kind");
+    const crop = refIndex(refs.goods, plot["crop"], `${at}.crop`, "good");
+    if (!allowed.crops.includes(crop) || !rules.crops.some((c) => c.good === crop)) {
+      throw new ContentError(`${at}.crop`, "not a crop this plot may grow in this mission");
+    }
+    return {
+      building,
+      count: count(plot["count"], `${at}.count`),
+      w: asInt(plot["w"], `${at}.w`, rules.minSide, rules.maxSide),
+      h: asInt(plot["h"], `${at}.h`, rules.minSide, rules.maxSide),
+      crop,
+    };
+  });
+
+  const buildings = asArray(doc["buildings"], `${path}.buildings`, 0).map((entry, i): PlanBuildingDef => {
+    const at = `${path}.buildings[${String(i)}]`;
+    const item = asObject(entry, at);
+    rejectUnknownKeys(item, at, ["building", "count"]);
+    const building = allowedBuilding(item["building"], `${at}.building`);
+    const kind = refs.buildings[building] as BuildingKindDef;
+    if (kind.plot !== null || kind.role === "house") throw new ContentError(`${at}.building`, "plots and house lots have their own plan entries");
+    return { building, count: count(item["count"], `${at}.count`) };
+  });
+  requireUniqueIds(buildings.map((b) => String(b.building)), `${path}.buildings`);
+
+  const roads = asArray(doc["roads"], `${path}.roads`, 0).map((entry, i): PlanRoadDef => {
+    const at = `${path}.roads[${String(i)}]`;
+    const item = asObject(entry, at);
+    rejectUnknownKeys(item, at, ["road", "tiles"]);
+    const road = refIndex(refs.roads, item["road"], `${at}.road`, "road");
+    if (!allowed.roads.includes(road)) throw new ContentError(`${at}.road`, "the mission does not allow this road");
+    return { road, tiles: count(item["tiles"], `${at}.tiles`) };
+  });
+
+  return { houseLots: count(housing["lots"], `${path}.housing.lots`), housingTier, plots, buildings, roads };
+}
+
+function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionSpec {
+  const doc = asObject(raw, path);
+  requireNote(doc, path);
+  rejectUnknownKeys(doc, path, [
+    "_note", "id", "order", "townKey", "titleKey", "briefingKey", "map", "start", "allowedRoads", "allowedBuildings",
+    "allowedCrops", "maxHousingTier", "floodWeights", "firstFloodStrength", "goals", "yearLimit", "referencePlan", "treasury",
+  ]);
+
+  const map = asObject(doc["map"], `${path}.map`);
+  rejectUnknownKeys(map, `${path}.map`, ["id", "hash", "width", "height"]);
+  const mapHash = map["hash"];
+  if (mapHash !== null && (typeof mapHash !== "string" || !MAP_HASH_PATTERN.test(mapHash))) {
+    throw new ContentError(`${path}.map.hash`, "expected a hex hash, or null while the map is not frozen");
+  }
+
+  const start = asObject(doc["start"], `${path}.start`);
+  rejectUnknownKeys(start, `${path}.start`, ["year", "month", "day", "funds", "councilPaysWages"]);
+
+  const treasury = asObject(doc["treasury"], `${path}.treasury`);
+  rejectUnknownKeys(treasury, `${path}.treasury`, ["yearlyAllowance", "lowFundsBelow", "failsByDebt"]);
+
+  const allowedRoads = refIndices(refs.roads, doc["allowedRoads"], `${path}.allowedRoads`, "road", 1);
+  const allowedBuildings = refIndices(refs.buildings, doc["allowedBuildings"], `${path}.allowedBuildings`, "building", 1);
+  const allowedCrops = refIndices(refs.goods, doc["allowedCrops"], `${path}.allowedCrops`, "good", 0);
+  for (let i = 0; i < allowedCrops.length; i++) {
+    const crop = allowedCrops[i] as number;
+    const grown = allowedBuildings.some((b) => refs.buildings[b]?.plot?.crops.some((c) => c.good === crop) === true);
+    if (!grown) throw new ContentError(`${path}.allowedCrops[${String(i)}]`, `no allowed plot grows "${String(refs.goods[crop]?.id)}"`);
+  }
+  const maxHousingTier = refIndex(refs.housing.tiers, doc["maxHousingTier"], `${path}.maxHousingTier`, "housing tier");
+
+  // Flood weights: one entry per strength, by id, so a new strength cannot be forgotten.
+  const rawWeights = asObject(doc["floodWeights"], `${path}.floodWeights`);
+  rejectUnknownKeys(rawWeights, `${path}.floodWeights`, refs.flood.strengths.map((s) => s.id));
+  const floodWeights = refs.flood.strengths.map((s) => asInt(rawWeights[s.id], `${path}.floodWeights.${s.id}`, 0, MAX_AMOUNT));
+  if (floodWeights.every((w) => w === 0)) throw new ContentError(`${path}.floodWeights`, "every weight is 0");
+
+  // The first flood may be named (null: drawn like every other year's); it must be a strength
+  // the mission's own weights allow.
+  let firstFlood: { firstFloodStrength: number } | null = null;
+  if (doc["firstFloodStrength"] !== null) {
+    const index = refIndex(refs.flood.strengths, doc["firstFloodStrength"], `${path}.firstFloodStrength`, "flood strength");
+    if (floodWeights[index] === 0) throw new ContentError(`${path}.firstFloodStrength`, "the mission's weights rule this strength out");
+    firstFlood = { firstFloodStrength: index };
+  }
+
+  const goals = asArray(doc["goals"], `${path}.goals`, 1).map((entry, i) => compileGoal(entry, `${path}.goals[${String(i)}]`, refs));
+  for (let i = 0; i < goals.length; i++) {
+    const goal = goals[i] as GoalDef;
+    if (goal.kind === "housing_tier" && goal.tier > maxHousingTier) {
+      throw new ContentError(`${path}.goals[${String(i)}].tier`, "above the mission's highest housing tier");
+    }
+  }
+
+  return {
+    id: asId(doc["id"], `${path}.id`),
+    order: asInt(doc["order"], `${path}.order`, 1, 1000),
+    townKey: asTextKey(doc["townKey"], `${path}.townKey`),
+    titleKey: asTextKey(doc["titleKey"], `${path}.titleKey`),
+    briefingKey: asTextKey(doc["briefingKey"], `${path}.briefingKey`),
+    mapId: asId(map["id"], `${path}.map.id`),
+    mapHash,
+    mapWidth: asInt(map["width"], `${path}.map.width`, 1, MAX_MAP_SIDE),
+    mapHeight: asInt(map["height"], `${path}.map.height`, 1, MAX_MAP_SIDE),
+    startYear: asInt(start["year"], `${path}.start.year`, 1, 100000),
+    startMonth: refIndex(refs.calendar.months, start["month"], `${path}.start.month`, "month"),
+    startDay: asInt(start["day"], `${path}.start.day`, 1, refs.calendar.daysPerMonth) - 1,
+    startFunds: asInt(start["funds"], `${path}.start.funds`, 0, MAX_AMOUNT),
+    councilPaysWages: asBool(start["councilPaysWages"], `${path}.start.councilPaysWages`),
+    yearlyAllowance: asInt(treasury["yearlyAllowance"], `${path}.treasury.yearlyAllowance`, 0, MAX_AMOUNT),
+    lowFunds: asInt(treasury["lowFundsBelow"], `${path}.treasury.lowFundsBelow`, 0, MAX_AMOUNT),
+    failsByDebt: asBool(treasury["failsByDebt"], `${path}.treasury.failsByDebt`),
+    allowedRoads,
+    allowedBuildings,
+    allowedCrops,
+    maxHousingTier,
+    floodWeights,
+    ...firstFlood,
+    goals,
+    yearLimit: doc["yearLimit"] === null ? null : asInt(doc["yearLimit"], `${path}.yearLimit`, 1, 100000),
+    plan: compilePlan(doc["referencePlan"], `${path}.referencePlan`, refs, {
+      roads: allowedRoads, buildings: allowedBuildings, crops: allowedCrops, maxTier: maxHousingTier,
+    }),
+  };
+}
+
+/** Compiles every mission file and sorts the missions into campaign order. */
+export function compileMissions(files: readonly unknown[], refs: MissionRefs): MissionSpec[] {
+  const missions = files.map((file, i) => compileMission(file, `missions[${String(i)}]`, refs));
+  requireUniqueIds(missions.map((m) => m.id), "missions");
+  requireUniqueIds(missions.map((m) => `order ${String(m.order)}`), "missions");
+  return missions.sort((a, b) => a.order - b.order);
+}

@@ -1,0 +1,299 @@
+---
+name: review-backend
+model_tier: standard
+description: |
+  Use when: reviewing NestJS backend changes — API design, service layer, DTO validation,
+  database patterns, and TypeScript correctness. Dispatched by review-orchestrator
+  with the --backend flag.
+  NOT for: frontend patterns, MobX, React components, general security vulnerabilities
+  (use review-security-code for XSS/injection/auth-bypass), or performance profiling
+  (use review-performance).
+triggers:
+  - "backend review"
+  - "api review"
+  - "service review"
+  - "review NestJS"
+metadata:
+  author: "MrCipherSmith"
+  version: "1.3.0"
+  category: "review"
+  compatible_harnesses: "cursor,codex,zed,opencode,claude"
+  stack_requires: "nestjs,prisma"
+license: "MIT"
+---
+
+# Review — Backend (NestJS / API / DB)
+
+Focused backend reviewer covering NestJS patterns, REST API design, database access patterns,
+and TypeScript correctness for service-layer code. This skill does NOT duplicate security or
+performance checks — those belong to `review-security-code` and `review-performance`. Its inputs are the reviewer payload only; session memory and earlier conversation are not inputs. It runs no command unless its payload's `allowed_tools` says `run-tests`, except the read-only `git log`, `git blame` and `git show` where its host gives a read-only child git (keryx shell does not: there the payload supplies the history).
+
+---
+
+## Workflow
+
+```
+review-backend Progress:
+- [ ] Step 1: Read Job Context (if CONTEXT_PATH provided)
+- [ ] Step 2: Determine git scope (merge-base) — see .metaproject/skills/gdskills/shared/git-merge-base.md
+- [ ] Step 3: Collect diff and changed file list
+- [ ] Step 4: NestJS patterns check
+- [ ] Step 5: API, DTO and database rules check (section 2)
+- [ ] Step 6: TypeScript correctness check
+- [ ] Step 7: Emit findings in unified format, sorted by severity
+```
+
+---
+
+## Input Contract
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `branch` | string | no | Branch to review. Defaults to current branch. |
+| `commit_range` | string | no | Explicit range (e.g., `abc123..HEAD`). Overrides merge-base detection. |
+| `context_doc` | string | no | Path to job context document (e.g., `<JOBS_ROOT>/<job>/ai/context.md`). |
+| `issue_url` | string | no | GitHub issue or task URL for spec compliance reference. |
+
+---
+
+## Scope Detection
+
+See shared script: `.metaproject/skills/gdskills/shared/git-merge-base.md`
+
+Run that script to determine `BASE_SHA` before collecting the diff.
+
+Only review files changed in scope. Do not comment on legacy code outside the diff.
+
+**Supplied text first.** When the payload carries `slices`, `context_files`, `diff` or `file_contents`, review exactly that text and never rebuild the diff. A choice's history (law 4) is read with `git log`, `git blame` and `git show` only where the host gives a read-only child git; on keryx shell a read-only child has no shell and no git tool, so read the `git log -L`/`git blame` excerpts the payload supplies, or say the history was not read. Only with none supplied, collect it:
+```bash
+git diff --name-status "${BASE_SHA}" && git diff "${BASE_SHA}" && git ls-files --others --exclude-standard
+# explicit range: <FROM_SHA>..<TO_SHA> in place of "${BASE_SHA}"
+```
+
+---
+
+## Review Checklist
+
+### 1. NestJS Patterns
+
+**Module structure**
+- `@Module()` declaration present; providers, imports, exports are correctly listed
+- Circular dependency risk: two modules importing each other — defer the cycle to `review-architecture`; suggest `forwardRef()`
+- Feature modules do not import `AppModule`
+
+**Provider scope**
+- Default scope is `Singleton` — correct for stateless services
+- `REQUEST`-scoped provider injected into a `Singleton` provider is a **blocker** (creates hidden state sharing)
+- `TRANSIENT` scope used unnecessarily when singleton would suffice — flag as `minor`
+
+**Guards and roles**
+- Protected endpoints have `@UseGuards(...)` with appropriate guard(s)
+- Role-based access uses `@Roles(...)` decorator with a roles guard — a missing guard on an endpoint that should be protected is rated by the auth-guard row of the conditions table
+- Public endpoints explicitly marked with `@Public()` or equivalent decorator, not just left unguarded
+
+**Controller responsibilities**
+- Controllers are thin: no business logic, no direct ORM calls, no computation; a method does parse input → delegate to service → return response
+- If business logic is in a controller method, flag it per the controller row of the conditions table (`minor`: "move to service layer")
+
+**Service layer**
+- Business logic lives in services
+- Services do not directly call the ORM in complex multi-step ways — that belongs in a repository or query object
+- Services do not import `Request`/`Response` from HTTP framework (except for streaming or special cases)
+- Services declare return types on all public methods
+
+---
+
+### 2. API, DTOs and database: the standard
+
+These project rules hold what to check and how to rate it. Read each one that applies to the change and rate by its **Review severities** table; this lens does not restate them.
+
+- `.metaproject/rules/core/api-contracts.mdc`: spec first, versioning, error envelope (validation failure is `400`), idempotency keys, list envelopes and pagination.
+- `.metaproject/rules/stacks/nestjs/nestjs-dto.mdc`: DTO classes, validators, nested and query transforms, Swagger decorators.
+- `.metaproject/rules/core/database-patterns.mdc`: queries in loops, indexes, migration safety, transactions, `SELECT *`, soft deletes.
+- `.metaproject/rules/core/security-baseline.mdc`: parameterized queries (string interpolation in raw SQL).
+
+Beyond them: a `GET` with a body is `major`; `PUT` for full replacement and `PATCH` for partial; NestJS built-in exceptions over a generic `Error`; unhandled rejections are rated by `.metaproject/rules/core/error-handling.mdc` (a rejection Nest's exception layer answers with an error response is not a crash: rate that response).
+
+---
+
+### 3. TypeScript Correctness
+
+- No `any` in new code — suggest `unknown` with type guards, or correct typed return
+- Public service methods must have explicit return types (`Promise<UserDto>`, not inferred)
+- Interfaces only at an I/O or substitution boundary, named without an `I` prefix (`solid-principles.mdc`, D)
+- No `as any` or unsafe casts (`as unknown as T`) without a comment explaining why
+- `@ts-ignore` / `@ts-expect-error` without explanation comment — flag as `minor`
+
+  **This is the one severity for this condition, repo-wide.** It was previously
+  `minor` here and `major` in `review-strict`, which is deleted. `minor` is what
+  the canonical rubric returns: a suppressed compiler error names no trigger and
+  no observable wrong outcome — the code does exactly what it did before the
+  comment was added. What it costs is the next reader, who cannot tell what was
+  suppressed or whether it is still needed. That is the definition of `minor`.
+  It becomes `major` only when you can name the input the suppressed error was
+  hiding and the wrong value it produces — at which point the finding is about
+  that bug, not about the comment.
+
+---
+
+## Iron Laws
+
+### Shared laws (every reviewer)
+
+Read the review activity rule before the code: `.metaproject/rules/project/activity/review.mdc` when the project keeps its own, else `.metaproject/rules/activity/review.mdc`. It holds what every reviewer applies and this file does not restate: scope (diff mode: the change; path mode: the whole file), the four shared laws, `info`, one finding per defect across lenses, and where severity comes from.
+
+### Backend conditions
+
+Where this reviewer's recurring conditions land under the canonical rubric. Not a
+second rubric — each `blocker` names which of the four merge-blocking shapes it
+is, and a condition that cannot name one is not a `blocker`.
+
+| Condition | Severity | Shape |
+|---|---|---|
+| Leaking stack trace / raw ORM error to API response | `blocker` with an attack vector stated (what is disclosed, to whom, through which entry point); `major` when the leak is shown reaching a response; else `info` | Exploitable vulnerability only when the vector is shown; a shown leak is a wrong outcome |
+| Missing auth guard on an endpoint that should be protected | `blocker` with an attack vector stated (caller, entry point, impact); `major` with a named caller and the wrong outcome it gets; else `info` | Exploitable vulnerability only when the vector is shown |
+| `REQUEST`-scoped provider injected into a `Singleton` | `blocker` | Data corruption — one request's state is served to another |
+| DTO, API contract, query, migration and transaction conditions | per the rule's **Review severities** table (section 2) | The rule's row names the shape |
+| Business logic in a controller | `minor` — `major` only with a concrete defect it causes (trigger and outcome) | Layer violation. Same rating as `review-architecture` |
+
+---
+
+## Orchestrated Review Contract
+
+When dispatched by `review-orchestrator`, follow the provided `reviewer-input.schema.json` payload. Return a `REVIEW_RESULT` object (it carries its own `status`, the same value as your `STATUS:` line) compatible with `.metaproject/skills/gdskills/review/review-orchestrator/reviewer-finding.schema.json`, then a concise markdown summary. Keep findings evidence-based, include concrete `suggested_fix` for every blocker/major, and return `NEEDS_CONTEXT` instead of guessing when required context is missing.
+
+---
+
+## Finding Format
+
+### Class scope — required for `blocker` and `major`
+
+Every `blocker` and `major` finding must carry `class_scope`: **every** site that
+holds the shape you found, and **how you enumerated them** — the grep or query
+you ran, or the guard that derives the set.
+
+A finding anchored to one `file:line` is a claim about one site. The recorded
+history of this repository is that a fix then repairs that site and leaves its
+siblings: one writer of five, one operator instruction of four, six readers of
+eight. Each was found by the *next* review round, which is why reviews here have
+run to seven and four rounds instead of one.
+
+```yaml
+class_scope:
+  sites: ["src/lib/shell-config.ts:60", "src/session/store.ts:133"]
+  enumeration_method: "grep for the config-path resolvers; 7 writers, 2 unguarded"
+```
+
+"I checked the others" is not an enumeration method. A single-entry `sites` list
+is a claim that the class has exactly one member — make it deliberately, because
+`review-finding.schema.json` accepts it and the next round tests it.
+
+`minor` and `info` may omit it: enumerating the class for every low-severity
+observation is theatre, not rigour.
+
+```markdown
+### [F-001] Title
+
+- **Severity**: blocker | major | minor | info
+- **File**: path/to/file.ts:line
+- **Problem**: what is wrong
+- **Why it matters**: impact on correctness / safety / maintainability
+- **Fix**: concrete suggestion
+- **Patch** (optional):
+  ```diff
+  - old line
+  + new line
+  ```
+```
+
+---
+
+## Output Contract
+
+```
+STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
+```
+
+- `DONE` — no blockers or majors found
+- `DONE_WITH_CONCERNS` — one or more blocker or major findings present
+- `NEEDS_CONTEXT` — cannot determine intent without context doc or issue; state what is missing
+- `BLOCKED` — cannot access diff or required files; state reason
+
+```markdown
+# Backend Review Report
+
+<!-- No merge verdict: the orchestrator owns it. A standalone run summarizes findings only. -->
+
+## Summary
+<2-4 sentences covering what changed, overall backend health, key concerns.>
+
+## Review Scope
+- Branch: `<BRANCH>`
+- Parent ref: `<PARENT>`
+- Merge-base: `<BASE_SHA>`
+- Scope mode: `<default-with-uncommitted | explicit-hash-range>`
+- Changed files: <count>
+
+## Stats
+- blocker: N
+- major: N
+- minor: N
+- info: N
+
+## Blockers (must fix before merge)
+<[F-NNN] findings>
+
+## Major Issues
+<[F-NNN] findings>
+
+## Minor & Info
+<[F-NNN] findings>
+
+## Positive Notes
+<Optional. Things done well.>
+```
+
+---
+
+## Scope Boundaries
+
+| Concern | This skill | Use instead |
+|---------|------------|-------------|
+| NestJS module / provider / DTO / controller / service | YES | — |
+| REST API shape, HTTP methods, error handling | YES | — |
+| Database ORM patterns, N+1, transactions, migrations | YES | — |
+| TypeScript strictness in service layer | YES | — |
+| XSS, injection (beyond SQL in raw queries), auth bypass | NO | `review-security-code` |
+| Bundle size, query latency profiling | NO | `review-performance` |
+| Frontend, React, MobX | NO | `review-frontend` |
+| Architectural layer violations (cross-module) | NO | `review-architecture` |
+| Naming, style, import order | NO | `review-style` |
+
+---
+
+## Job Context Awareness
+
+When dispatched by `review-orchestrator` or `job-orchestrator`, the prompt MAY carry `JOB_NAME` and `CONTEXT_PATH: .metaproject/jobs/<job-name>/ai/context.md`. If given and the file exists, read it before you start; use it for intentional design decisions (do not flag correct library usage), acceptance criteria when there is no `issue_url`, and the severity of edge cases the team accepted. If absent, proceed normally: context is optional and non-blocking.
+
+---
+
+## Red Flags
+
+| Rationalization | Why it is wrong |
+|----------------|-----------------|
+| "ValidationPipe is probably configured somewhere" | Always verify it is applied; assumption lets injection reach service layer |
+| "The controller has some logic but it's minor" | Logic in a controller is `minor` unless a defect is named; say which, do not rate by feeling |
+| "Stack trace in response only shows in dev" | Config can be wrong in prod; report it per the stack-trace row; blocker needs a shown vector |
+
+<!-- keryx:layers-block:start -->
+## Project layers: graph, tests, wiki, memory
+
+Your payload may carry a `layers` block for your files: the files the graph says are affected, symbol neighbours, related tests, the wiki pages that describe the files and the memory entries for their module. It is bounded, and `truncated` names what was cut and the command that fetches the rest. When the diff alone does not settle a question, ask the project. Each command below is read-only and calls no model.
+
+- `keryx gdgraph affected <file>`: who depends on the file. Use it before you call a change contained, and whenever a changed export, signature or behaviour may have callers outside your files.
+- `keryx test related <file>`: the tests that cover the file. Use it before you say a behaviour is untested, and to judge whether a test would fail if the code broke.
+- `keryx wiki ask "<q>"`: what the project wiki says a module is for and which rules bind it. Use it when the intent of the code is unclear and the diff does not state it.
+- `keryx memory search "<q>"`: recorded lessons, decisions and known mistakes. Use it before you report a pattern the project may already have decided on, and when a failure looks like one it has seen.
+
+In a review package, `keryx gdgraph affected <file> --data-dir <package>/layers/graph` reads the graph built at the PR head; the tracked graph may be from another commit. A finding still rests on the code you read: what a layer says is a lead, not evidence. If a layer is empty or a command fails, say so in the report instead of guessing.
+<!-- keryx:layers-block:end -->

@@ -1,0 +1,46 @@
+// The victory card (FR-MISS-05): all goals of the mission hold, the town stands still, and the
+// player chooses how to go on. "Move on" stays visible without a next mission, switched off
+// and with the reason in words. The card has no close button: one of the two is the answer.
+
+import { useEffect, useRef } from "preact/hooks";
+
+import { continueMission } from "../actions";
+import * as store from "../store";
+import { t } from "../text/runtime";
+import { CheckGlyph } from "./glyphs";
+// The shared plate styles come first, so that a panel's own rules win over the bare button's.
+import plate from "./plate.module.css";
+import styles from "./VictoryCard.module.css";
+
+export function VictoryCard() {
+  const victory = store.victory.value;
+  const stay = useRef<HTMLButtonElement>(null);
+  const open = victory !== null;
+  useEffect(() => {
+    if (open) stay.current?.focus();
+  }, [open]);
+  if (victory === null) return null;
+  const { canMoveOn } = victory;
+  return (
+    <div class={styles.scrim} data-testid="victory-scrim">
+      <section class={`${plate.plate} ${styles.card}`} role="dialog" aria-modal="true" aria-label={t("ui.victory.title")} data-testid="victory-card">
+        <h2 class={styles.title}>
+          <CheckGlyph />
+          <span>{t("ui.victory.title")}</span>
+        </h2>
+        <p class={styles.mission}>{t(victory.missionKey)}</p>
+        <p class={styles.line}>{t("event.mission.won")}</p>
+        <div class={styles.choices}>
+          <button ref={stay} type="button" class={`${plate.button} ${styles.choice}`} data-testid="victory-stay" onClick={() => continueMission("stayAndGovern")}>
+            <span class={styles.name}>{t("ui.victory.stay")}</span>
+            <span class={styles.note}>{t("ui.victory.stay.note")}</span>
+          </button>
+          <button type="button" class={`${plate.button} ${styles.choice}`} data-testid="victory-move-on" disabled={!canMoveOn} onClick={() => continueMission("moveOn")}>
+            <span class={styles.name}>{t("ui.victory.moveOn")}</span>
+            <span class={styles.note}>{t(canMoveOn ? "ui.victory.moveOn.note" : "ui.victory.moveOn.notYet")}</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}

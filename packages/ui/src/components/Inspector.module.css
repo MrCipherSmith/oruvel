@@ -1,0 +1,219 @@
+/* Never more than a third of the window wide (PRD 9.1); the body scrolls, the drawer does not grow past its row. */
+.drawer {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(20rem, 33vw);
+  max-block-size: 100%;
+  min-block-size: 0;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 0.5rem 0.375rem 0.75rem;
+  border-block-end: var(--rc-hairline) solid var(--rc-line);
+}
+
+.title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--rc-text-l);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.chip {
+  flex: none;
+  max-inline-size: 45%;
+  padding: 0.0625rem 0.5rem;
+  border: var(--rc-hairline) solid var(--rc-text-muted);
+  border-radius: 1rem;
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+}
+
+.close:hover {
+  background: var(--rc-plate-raised);
+}
+
+.body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-block-size: 0;
+  padding: 0.5rem 0.75rem 0.625rem;
+  overflow-y: auto;
+}
+
+/* The reason comes first and is framed: a sign, the words, the link (FR-UI-05). */
+.reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0.375rem 0.5rem;
+  border: var(--rc-hairline) solid var(--rc-falling);
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: var(--rc-plate-sunk);
+  font-size: var(--rc-text-m);
+}
+
+.reason > svg {
+  margin-block-start: 0.125rem;
+  color: var(--rc-falling);
+}
+
+.reasonText {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 0.5rem;
+  margin: 0;
+  font-size: var(--rc-text-m);
+  overflow-wrap: anywhere;
+}
+
+.heading {
+  margin: 0.25rem 0 0;
+  font-size: var(--rc-text-s);
+  font-weight: 600;
+  color: var(--rc-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.noData {
+  margin: 0;
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+}
+
+.needs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.need {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  font-size: var(--rc-text-m);
+}
+
+.need > svg {
+  margin-block-start: 0.125rem;
+}
+
+/* Met and failing differ by sign and by words, and by colour as well. */
+.need[data-met="yes"] > svg {
+  color: var(--rc-met);
+}
+
+.need[data-met="no"] > svg {
+  color: var(--rc-falling);
+}
+
+.needText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.needState {
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+}
+
+.link {
+  flex: none;
+  padding: 0 0.125rem;
+  font-size: var(--rc-text-s);
+  font-weight: 600;
+  color: var(--rc-active);
+  text-decoration: underline;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 0.125rem 0.5rem;
+  font-size: var(--rc-text-s);
+}
+
+.barLabel {
+  color: var(--rc-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.barValue {
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  display: block;
+  grid-column: 1 / -1;
+  block-size: 0.375rem;
+  border-radius: 0.1875rem;
+  background: var(--rc-plate-sunk);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  block-size: 100%;
+  background: var(--rc-text);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rc-gap);
+  padding: 0.5rem 0.75rem;
+  border-block-start: var(--rc-hairline) solid var(--rc-line);
+}
+
+.action {
+  min-block-size: 2rem;
+  padding: 0.1875rem 0.75rem;
+  border: var(--rc-hairline) solid var(--rc-line);
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: var(--rc-plate-raised);
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+}
+
+.action:disabled {
+  background: transparent;
+  color: var(--rc-text-muted);
+  cursor: default;
+}
+
+.action:hover:enabled {
+  border-color: var(--rc-text-muted);
+}

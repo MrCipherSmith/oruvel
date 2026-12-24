@@ -1,0 +1,79 @@
+{
+  "_note": "Building rules for data set 1: the building kinds of mission 1 (PRD 7.1 to 7.5, 7.11 and 8.3). This file adds a rule sheet to each kernel kind in core.json (well, watch post, house lot, granary: their footprints and the watch post's patrol stay there) and defines two further kinds in full (food stall, flood plot); index order is core.json first, then this file. All values are tunables. Costs and workers are the PRD's provisional values and close against the purse and the workforce of mission 1 in PRD 8.10 (lines A8 and C3; checked by the closure test). Road access (PRD FR-ROAD-03) is data: 'adjacent' means a road tile touches the footprint; a house lot and a flood plot are served 'within' 2 tiles of their edge, because walkers serve houses by a radius of 2 tiles and field hands and the harvest carter walk the last tiles over open ground; a well needs 'none'. placeOn lists the terrain a footprint may cover: only flood plots (and roads) stand on floodplain, everything else on dry land. Fire risk per month is 4 for houses and 2 for other buildings (see risk.json); a flood plot does not burn. Storage is by room: a granary holds 600 units of any mix of foods, more than two years of food for mission 1's 250 residents. A flood plot is drawn: its footprint here is the smallest rectangle (2x2) and it may be up to 6 tiles a side, costs 2 rings a tile and takes 1 field hand per 4 tiles, rounded up; barley yields 6 units a tile at full fertility and staffing, so a 4x4 plot at the typical 70% gives 67 units, a year's food for 67 residents from 4 hands; it grows through the Greening and is cut once, in Sickle. Lentils, flax and sesame join the crop list with their content (missions 3 and 4). Chosen here because the PRD gives no value: (1) the well's fire risk is 0, not the 2 of 'other buildings': a well needs no road, so no warden may ever pass it, and a stone-lined pit has nothing to burn; (2) sectors: the PRD names nine sectors but not which building belongs to which, so flood plots are 'water and food', the watch post 'safety and health', and the granary and the food stall 'storage and trade' after their catalogue group; (3) the food stall's patrol leaves every 16 days: its vendor's budget of 30 tiles is 7.5 days out and at most as long back, so, like the watch post, it sends its one walker again a day after a full round; (4) the food stall holds 40 units, two vendor loads, so its buyer can fetch the next load while the vendor is out; (5) one patrol walker per building (patrolWalkers is 1 when not given); (6) a flood plot has one harvest carter per 4 tiles (tilesPerCarter), as many as it has field hands: the hands cart their own harvest. A tile yields at most 6 units, so each carter moves at most 24 units, two loads of 12 (data/walkers); two round trips fit into the 24-day harvest month when the granary is within about 20 road tiles (2 x 2 x 20 tiles x 10 ticks = 800 of the month's 960 ticks), and a harvest that is still on the plot when the month ends is not lost: the carters go on until it is cleared. If the season of the harvest ends first (no store, no room, no road), the field hands are free and the crop stays on the plot; from then on the plot asks for one carter per load that still lies there, never more than its carters, on every day on which a store with road access accepts the crop and has room, so a late crop is brought in when a store can take it and not with the next harvest. When the water returns a plot with any tile under water is idle (PRD FR-FARM-02): it asks for no hands, no carter goes into it, and what lies on it is kept whole through the flood (only fire destroys goods, PRD PD-08) and is carted when the water has left; (7) cutting a crop takes half of a tile's fertility (harvestSpendPercent 50; PRD FR-FLOD-04 says only that a harvest spends fertility): with the 35% carried over the year's turn, a cut tile starts the next flood at about a sixth of its value and an unsown one at about a third, so the flood matters most and resting a field helps a little; the bands of a Fair year then settle at 100%, 100%, 85% and 57% of the cap, above the closure test's typical 70%.",
+  "kinds": [
+    {
+      "id": "well",
+      "role": "water_source",
+      "cost": 20,
+      "roadAccess": { "rule": "none" },
+      "placeOn": ["land"],
+      "needsGroundwater": true,
+      "water": { "level": 1, "radius": 5 }
+    },
+    {
+      "id": "watch_post",
+      "role": "service_post",
+      "cost": 30,
+      "workers": 3,
+      "sector": "safety_health",
+      "roadAccess": { "rule": "adjacent" },
+      "placeOn": ["land"],
+      "fireRisePerMonth": 2,
+      "service": "fire_watch"
+    },
+    {
+      "id": "house_lot",
+      "role": "house",
+      "cost": 10,
+      "roadAccess": { "rule": "within", "distance": 2 },
+      "placeOn": ["land"],
+      "fireRisePerMonth": 4
+    },
+    {
+      "id": "granary",
+      "role": "storage",
+      "cost": 80,
+      "workers": 6,
+      "sector": "storage_trade",
+      "roadAccess": { "rule": "adjacent" },
+      "placeOn": ["land"],
+      "fireRisePerMonth": 2,
+      "storage": { "capacity": 600, "accepts": ["food"] }
+    },
+    {
+      "id": "food_stall",
+      "nameKey": "building.food_stall.name",
+      "footprint": { "w": 1, "h": 1 },
+      "patrol": { "walker": "vendor", "intervalDays": 16, "stepBudget": 30 },
+      "role": "vendor",
+      "cost": 25,
+      "workers": 2,
+      "sector": "storage_trade",
+      "roadAccess": { "rule": "adjacent" },
+      "placeOn": ["land"],
+      "fireRisePerMonth": 2,
+      "vendor": { "sells": ["food"], "stockRoom": 40, "buyer": "buyer" }
+    },
+    {
+      "id": "flood_plot",
+      "nameKey": "building.flood_plot.name",
+      "footprint": { "w": 2, "h": 2 },
+      "role": "farm_plot",
+      "sector": "water_food",
+      "roadAccess": { "rule": "within", "distance": 2 },
+      "placeOn": ["floodplain"],
+      "plot": {
+        "minSide": 2,
+        "maxSide": 6,
+        "costPerTile": 2,
+        "tilesPerWorker": 4,
+        "growSeason": "greening",
+        "harvestMonth": "sickle",
+        "carter": "carter",
+        "tilesPerCarter": 4,
+        "harvestSpendPercent": 50,
+        "crops": [{ "good": "barley", "yieldPerTile": 6 }]
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "pull_sledge",
+  "category": "props",
+  "footprint": [1, 1],
+  "note": "The carter's sledge, drawn over the ground on two runners by one rope. Variants by load: empty, grain (sheaves laid across the deck) and jars (any other goods). Its origin is the ground under the middle of the deck. Drawn at the size of a walker of STYLE.walkerHeight (0.45); its origin is the point where it is held, and the game view's table (game/roles.ts) says where on the body that is. Faces +Z.",
+  "variants": [
+    {
+      "id": "empty"
+    },
+    {
+      "id": "grain"
+    },
+    {
+      "id": "jars"
+    }
+  ],
+  "parts": [
+    { "part": "block", "at": [-0.1, 0, 0], "params": {"w": 0.045, "d": 0.44, "h": 0.045}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "runner" },
+    { "part": "block", "at": [0.1, 0, 0], "params": {"w": 0.045, "d": 0.44, "h": 0.045}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "runner" },
+    { "part": "block", "at": [0, 0.045, 0], "params": {"w": 0.27, "d": 0.38, "h": 0.04}, "slots": {"side": "wood_warm", "top": "reed_dry"}, "note": "deck" },
+    { "part": "rod", "at": [0, 0.05, 0.18], "params": {"len": 0.34, "t": 0.04, "tilt": 50}, "slots": {"rod": "reed_dark", "end": "reed_dark"}, "note": "pull rope" },
+    { "part": "sheaf", "at": [-0.07, 0.085, -0.06], "params": {"r": 0.075, "h": 0.25, "segs": 6}, "only": ["grain"] },
+    { "part": "sheaf", "at": [0.07, 0.085, -0.09], "params": {"r": 0.075, "h": 0.27, "segs": 6}, "only": ["grain"] },
+    { "part": "sheaf", "at": [0, 0.085, 0.08], "params": {"r": 0.075, "h": 0.22, "segs": 6}, "only": ["grain"] },
+    { "part": "storage_jar", "at": [-0.065, 0.085, -0.09], "params": {"r": 0.07, "h": 0.18, "segs": 6}, "only": ["jars"] },
+    { "part": "storage_jar", "at": [0.065, 0.085, -0.09], "params": {"r": 0.07, "h": 0.18, "segs": 6}, "only": ["jars"] },
+    { "part": "storage_jar", "at": [0, 0.085, 0.07], "params": {"r": 0.07, "h": 0.16, "segs": 6}, "only": ["jars"] }
+  ]
+}

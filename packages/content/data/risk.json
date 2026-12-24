@@ -1,0 +1,8 @@
+{
+  "_note": "Fire (PRD 7.11). All values are tunables. Each building has a fire risk from 0 to 100 that rises every month by its kind's fireRisePerMonth (data/buildings) and falls to zero when a warden passes. At 60 the building shows a marker and appears in the risk lens; at 100 a fire may start, with a chance of 20 in 100 each month, so a neglected building usually stands a few more months and one accident never comes without warning. The rates follow from the calendar: a house gains 4 points a month, so it reaches the marker after 15 months (a year and a half) and 100 after 25 months (two and a half years) without a single warden's visit, while a watch post sends a warden about every 16 days. A fire burns for 5 days and each day may spread, 25 times in 100, to each touching building whose own risk is above the marker value 60; a warden two patrol legs (8 tiles, 2 days) away arrives in time. Rubble is rebuilt for 50% of the cost. wardenService names the service whose walker resets the risk of every building it passes and puts a fire out: fire_watch, the service the watch post of mission 1 gives, so the warden that keeps a house content is the same one that keeps it from burning. Wear, collapse and sickness arrive with menders and healers (mission 2) and add their own values here.",
+  "markerAt": 60,
+  "eventAt": 100,
+  "eventChancePercentPerMonth": 20,
+  "rebuildCostPercent": 50,
+  "fire": { "burnDays": 5, "spreadPercentPerDay": 25, "spreadAboveRisk": 60, "wardenService": "fire_watch" }
+}

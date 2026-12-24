@@ -1,0 +1,56 @@
+// The only public surface of the simulation core (SIM-M2, API-M1). Everything an adapter
+// may use is exported here and re-exported by the package entry point; nothing else in
+// this package may be imported from outside.
+export { createSim, loadSim } from "./sim";
+export type { ApplyResult, Sim, StepResult } from "./sim";
+export { DEV_COMMAND_KINDS, REJECT_REASONS, isDevCommand } from "./commands";
+export type {
+  Command, CommandKind, CommandReceipt, ContinueMissionCommand, DemolishAreaCommand, DevCommand, DevFastForwardCommand,
+  DevFillStorageCommand, DevGrantFundsCommand, DevSetNextFloodCommand, LoggedCommand,
+  PlaceBuildingCommand, PlaceLotsCommand, PlacePlotCommand, PlaceRectCommand, PlaceRoadCommand, RebuildCommand, RejectReason, Rejection,
+  UndoLastPlacementCommand,
+} from "./commands";
+export type {
+  BuildingAddedEvent, BuildingBurntEvent, BuildingRebuiltEvent, BuildingRemovedEvent, CouncilGiftEvent, DevCommandUsedEvent, FireOutEvent,
+  FireRiskMarkedEvent, FireStartedEvent, FloodChangedEvent, FloodForecastEvent, GoalChangedEvent, GoodsStoredEvent,
+  HouseAbandonedEvent, HouseTierChangedEvent, MissionContinuedEvent, MissionWonEvent, PlotChangedEvent, PlotHarvestedEvent,
+  ResidentsChangedEvent, RoadsChangedEvent, SimEvent, SimEventKind, WalkerDespawnedEvent, WalkerSpawnedEvent,
+} from "./events";
+export type {
+  BuildingsView, CartBlockAnswer, CitySummary, DemolishAnswer, FloodView, GoalAnswer, GridView, HouseAnswer, LedgerAnswer, LedgerLineAnswer,
+  MissionView, PlacementAnswer, ReadonlyIntArray, RebuildAnswer, RoadStepAnswer, RouteAnswer, SimView, StartParameters, WalkersView,
+} from "./view";
+// Rule vocabulary the interface shows: what a building reports, what a house can lack, what
+// a walker is doing (the walker column `state`) and what a plot is doing (the building column `state`).
+export { BUILDING_REPORTS, CART_BLOCKS, PLACEMENT_WARNINGS, PLOT_CUT, PLOT_IDLE, PLOT_SOWN } from "../systems/city/rules";
+export type { BuildingReport, CartBlockReason, PlacementWarning, ReachRect } from "../systems/city/rules";
+export { RUIN_NONE, RUIN_REBUILT, RUIN_RUBBLE } from "../entities/buildings";
+// The ledger's lines (text keys), the goal vocabulary and the states of a mission.
+// Why the Council sends rings and how the purse stands (text keys).
+export { COUNCIL_GIFT_REASONS, FUNDS_STATES, GOAL_KINDS, LEDGER_LINES, MISSION_STATUSES } from "../systems/mission/mission";
+export type { CouncilGiftReason, FundsState, GoalKind, LedgerLine, MissionStatus } from "../systems/mission/mission";
+export { HOUSE_NEEDS } from "../systems/housing/housing";
+export type { HouseNeed, NeedLine } from "../systems/housing/housing";
+export type { PlotForecast } from "../systems/farm/farm";
+export {
+  WALKER_BUY, WALKER_BUY_BACK, WALKER_CART, WALKER_CART_BACK, WALKER_LEAVE, WALKER_MIGRATE, WALKER_PATROL,
+  WALKER_RETURN, WALKER_TASKS,
+} from "../systems/walkers/tasks";
+// The path of a road drag: the L from tile A to tile B, with the bend at either corner (FR-ROAD-01).
+export { roadDragPath } from "../systems/build/drag";
+export { ROUTE_FAIL_REASONS } from "../routing/route";
+export type { RouteFailReason } from "../routing/route";
+// Shapes the core expects from content until the content package carries them (see the
+// join notes in systems/flood/params.ts and systems/desirability/desirability.ts).
+export type { FloodCurvePoint, FloodParams, FloodStrengthDef, MissionFloodParams } from "../systems/flood/params";
+export type { DesirabilityStamp } from "../systems/desirability/desirability";
+export { REPLAY_PROBLEMS, recordReplay, runReplay } from "./replay";
+export type {
+  ReplayCheckpoint, ReplayCheckpointResult, ReplayDoc, ReplayProblem, ReplayResult,
+} from "./replay";
+export { SAVE_VERSION } from "../serialize/savedoc";
+export type { ArrayTable, SaveDoc } from "../serialize/savedoc";
+export type { CalendarDate } from "../kernel/calendar";
+export type { IntArray } from "../kernel/hash";
+export { LOAD_ERROR_CODES, SimInvariantError, SimLoadError } from "../kernel/errors";
+export type { LoadErrorCode } from "../kernel/errors";

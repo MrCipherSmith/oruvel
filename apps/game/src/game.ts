@@ -1,0 +1,606 @@
+// The game (M1): mission 1 on its frozen map, played with mouse and keyboard. This file only
+// joins the parts: the loop steps the simulation, the view draws it, the bridge tells the
+// interface, the router gives pointer and keys to the tools and the camera, and the autosave
+// keeps the city. No rule lives here.
+
+import { createGameView, loadGameKit, walkerThing, type PersonHit } from "@rc/render-babylon";
+import {
+  AUTOSAVE_RING_SIZE, CRASH_FREE, crashCodeOf, crashNext, createIndexedDbStorage, createSaveService, detectCompression, maySave,
+  type CrashState, type RingSpec,
+} from "@rc/save";
+import { RUIN_RUBBLE, loadSim, type Sim } from "@rc/sim-core";
+import { connectGuidance, mountUi, setLanguage, t, type SelectionRef } from "@rc/ui";
+
+import { AUTOSAVE_TUNABLES, createAutosaver } from "./autosave";
+import { createGuidance } from "./guide/guidance"; // guidance
+import { closesLetter } from "./guide/letterKeys";
+import { DEFAULT_INPUT_SETTINGS, bindInput, createInputRouter, createShellPort, focusKind, hotkeyCaps, type EventSource, type MapSurface } from "./input";
+import { browserClock, browserFrames, createGameLoop, createSimBridge } from "./loop";
+import { loadFirstMission } from "./mission";
+import { showNotice } from "./notice";
+import { readGameParams } from "./pageMode";
+import type { AppUpdate } from "./pwa";
+import { TOOL_TUNABLES, createClearingUndo, createSimTools, type ToolPreview } from "./tools";
+import { createViewPort, drawPreview, poseFrom } from "./viewAdapter";
+
+/** Tiles between the place where people walk in and the middle of the first view. */
+const FIRST_VIEW_FROM_ENTRY = 9;
+const FIRST_ZOOM_STEP = 2;
+/** Device pixels for one CSS pixel while a browser check only waits (see `GameDebug.drawCoarsely`). */
+const COARSE_PIXEL_RATIO = 0.5;
+
+/** Read-only facts for tests and for a developer's console, with `?debug=1`. It holds nothing that gives an order. */
+export interface GameDebug {
+  readonly ready: boolean;
+  readonly error: string | null;
+  readonly tick: number;
+  readonly date: { readonly year: number; readonly month: number; readonly day: number };
+  readonly funds: number;
+  readonly population: number;
+  readonly buildings: number;
+  /** Buildings by content id. */
+  readonly buildingsByKind: Readonly<Record<string, number>>;
+  readonly walkers: number;
+  /** Where each walker is now. */
+  readonly walkerTiles: readonly { readonly kind: string; readonly x: number; readonly y: number }[];
+  /** Reason code of the newest refusal, or null. */
+  readonly lastRefusal: string | null;
+  /** Units of goods lying in the town's stores now: what a goal "in store" counts. */
+  readonly goodsStored: number;
+  /** Units carried into stores since the page was opened; a store that is cleared takes nothing from it. */
+  readonly goodsCarried: number;
+  /** Water surface above low water, in height steps. */
+  readonly waterAboveLow: number;
+  readonly paused: boolean;
+  readonly speed: number;
+  readonly effectiveSpeed: number;
+  readonly hashChecks: number;
+  readonly hashFailures: number;
+  /** Things highlighted as "this would be cleared". */
+  readonly demolishHighlights: number;
+  /** Rectangles of ground drawn as "a well's water reaches here". */
+  readonly reachShown: number;
+  /** Whether a place is ringed that a message pointed at, whether the terraces are outlined, whom the view follows, and its middle. */
+  readonly markShown: boolean;
+  readonly levelLines: boolean;
+  readonly following: SelectionRef | null;
+  readonly camera: { readonly x: number; readonly y: number };
+  /** The warning of the ghost that is shown ("this place is allowed, but..."), or "". */
+  readonly ghostWarning: string;
+  readonly missingModels: readonly string[];
+  /** Fire in the town: buildings burning now, buildings with the warning mark, and rubble. */
+  readonly fire: { readonly burning: number; readonly marked: number; readonly rubble: number };
+  /** "playing", "won" (the victory card is open), "governing" or "movedOn". */
+  /** Who was drawn in the last frame, how tall an adult is in pixels, and what the frame took. */
+  readonly people: Readonly<Record<"walkers" | "townspeople" | "figures" | "figurePixels" | "peopleMs" | "cpuFrameMs" | "drawCalls" | "triangles", number>>;
+  readonly missionStatus: string;
+  /** Autosaves written since the page was opened. */
+  readonly savesWritten: number;
+  /** The tick of the town in the newest autosave written by this page, or null before the first. */
+  readonly savedTick: number | null;
+  /** The tick the town stood at when this page opened it. */
+  readonly openedTick: number;
+  /** Real milliseconds of a running town between two autosaves, and of one tick at 1x. */
+  readonly saveEveryMs: number;
+  readonly tickMs: number;
+  /** Where people walk in, or null. */
+  readonly entry: { readonly x: number; readonly y: number } | null;
+  /** Whether this city came from an autosave. */
+  readonly continued: boolean;
+  hash(): number;
+  /** Client (viewport) pixel of the middle of a tile. */
+  tileToClient(x: number, y: number): { x: number; y: number };
+  /** The person drawn at a client pixel. */
+  personAt(x: number, y: number): PersonHit | null;
+  /**
+   * Draws a quarter of the pixels, or the usual number again. For the browser checks, whose
+   * software renderer cannot draw a full frame as fast as the town runs at 4x: they draw
+   * coarsely while they only wait, and in full for every picture.
+   */
+  drawCoarsely(coarse: boolean): void;
+}
+
+function element(id: string): HTMLElement {
+  const found = document.getElementById(id);
+  if (found === null) throw new Error(`#${id} is missing.`);
+  return found;
+}
+
+function isSamePerson(a: SelectionRef | null, b: SelectionRef): boolean {
+  if (a?.kind === "building" && b.kind === "building") return a.id === b.id && a.resident === b.resident;
+  return a?.kind === "walker" && b.kind === "walker" && a.id === b.id;
+}
+
+export async function startGame(update: Promise<AppUpdate>): Promise<void> {
+  const params = readGameParams(window.location.search);
+  setLanguage(params.language);
+  document.documentElement.lang = params.language;
+  document.title = t("ui.page.title");
+  const canvas = element("view");
+  if (!(canvas instanceof HTMLCanvasElement)) throw new Error("#view is not a canvas.");
+  const noticeCard = element("notice");
+  showNotice(noticeCard, { text: t("ui.page.loading") });
+
+  const [{ content, mission, map, found }, kit] = await Promise.all([loadFirstMission(), loadGameKit("./kit/")]);
+
+  // ---- The city: the newest autosave that loads, or a new one. ----
+  let crash: CrashState = CRASH_FREE;
+  // Off when the saves there are cannot be read for a reason other than damage (they may be
+  // from a newer version): a new city must not write over them.
+  let mayReplaceSaves = true;
+  const saves = createSaveService({
+    storage: createIndexedDbStorage(),
+    compression: detectCompression(),
+    mayWrite: () => mayReplaceSaves && maySave(crash),
+  });
+  const ring: RingSpec = { prefix: `${mission.id}/auto/`, size: AUTOSAVE_RING_SIZE };
+  let sim: Sim | null = null;
+  let savedUi: Readonly<Record<string, unknown>> | null = null;
+  let playedMs = 0;
+  /** The developer mark of the save this city came from; nothing takes it away again (FR-SAVE-16). */
+  let savedDevMark = false;
+  let loadProblem: string | null = null;
+  if (!params.newCity) {
+    const newest = await saves.loadNewest(ring, (doc) => loadSim(content, doc));
+    if (!newest.ok) {
+      loadProblem = newest.reason;
+      mayReplaceSaves = false;
+    } else if (newest.value.loaded !== null) {
+      sim = newest.value.loaded.value;
+      savedUi = newest.value.loaded.ui;
+      playedMs = newest.value.loaded.header.playtimeMs;
+      savedDevMark = newest.value.loaded.header.flags.devCommandsUsed;
+    }
+  }
+  const continued = sim !== null;
+  const city = sim ?? found(params.seed);
+  const cityView = city.view;
+  const openedTick = cityView.tick;
+
+  // ---- The picture ----
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+  const view = createGameView(canvas, {
+    view: cityView,
+    content,
+    kit,
+    decor: map.layers.decor ? { ids: map.decorIds, layer: map.layers.decor } : null,
+    pixelRatio,
+    input: false,
+    townspeople: params.townspeople,
+    stateHash: params.debug ? () => city.hash() : null,
+  });
+  let following: SelectionRef | null = null;
+  const follow = (whom: SelectionRef | null): void => {
+    if (following === whom) return;
+    following = whom;
+    bridge.setFollowed(whom);
+  };
+  /** Rings a building, or the tile where nothing stands (any more). */
+  const markPlace = (x: number, y: number): void => {
+    const slot = cityView.buildings.slotOf(cityView.grid.layers.occupant[Math.floor(y) * width + Math.floor(x)] ?? -1);
+    view.markPlace(slot < 0 ? { x: Math.floor(x), y: Math.floor(y), w: 1, h: 1 } : footprintOf(slot));
+  };
+  const footprintOf = (slot: number): { x: number; y: number; w: number; h: number } => {
+    const { x, y, w, h } = cityView.buildings;
+    return { x: x[slot] ?? 0, y: y[slot] ?? 0, w: w[slot] ?? 1, h: h[slot] ?? 1 };
+  };
+  // guidance: told once the player has moved the view, so that its first-time hint can go.
+  let viewMoved: () => void = () => undefined;
+  const viewPort = createViewPort(view, () => {
+    follow(null);
+    viewMoved();
+  });
+  const { width, height } = cityView.grid;
+  const entry = cityView.entryTile < 0 ? null : { x: cityView.entryTile % width, y: Math.floor(cityView.entryTile / width) };
+  const pose = poseFrom(savedUi?.["camera"]);
+  if (pose !== null) {
+    viewPort.setCamera(pose);
+  } else {
+    // From where people walk in, some way towards the middle of the valley.
+    const from = entry ?? { x: width / 2, y: height / 2 };
+    const toMiddle = { x: width / 2 - from.x, y: height / 2 - from.y };
+    const share = Math.min(1, FIRST_VIEW_FROM_ENTRY / Math.max(1, Math.hypot(toMiddle.x, toMiddle.y)));
+    viewPort.setCamera({ centreX: from.x + toMiddle.x * share, centreY: from.y + toMiddle.y * share, zoomStep: FIRST_ZOOM_STEP, heading: 3 });
+  }
+
+  // ---- Time ----
+  // The way back from a clearing: it sees every command and step on its way to the town.
+  const clearing = createClearingUndo({ sim: city, maxTicks: TOOL_TUNABLES.undoClearingTicks });
+  const loop = createGameLoop({
+    // The view hears of every step, also of one without events: the water moves between ticks.
+    sim: {
+      view: cityView,
+      enqueue: (command) => clearing.enqueue(command),
+      step() {
+        const result = clearing.step();
+        view.sync(result.events);
+        return result;
+      },
+      applyCommands() {
+        const result = clearing.applyCommands();
+        view.sync(result.events);
+        return result;
+      },
+    },
+    clock: browserClock,
+    scheduler: browserFrames,
+    tickMs: content.calendar.tickMs,
+  });
+  const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
+  const bridge = createSimBridge({ sim: city, content, mission, loop, clock: browserClock, hotkeys: hotkeyCaps(isMac),
+    carriesKey(kindId, loaded) {
+      const thing = walkerThing(kindId, loaded);
+      return thing === null ? null : `street.thing.${thing}`;
+    },
+  });
+
+  // ---- Tools, keyboard and pointer, interface ----
+  let lastRefusal: string | null = null;
+  // guidance: the valley's entry is a landmark of the view now (a waymark with a ring), not a
+  // marked tile, and no notice asks for a road from it: families cross open ground.
+  let shownPreview: ToolPreview | null = null;
+  const tools = createSimTools({
+    view: cityView,
+    content,
+    loop,
+    bridge: {
+      ...bridge,
+      showRefusal(reasonKey, x, y, reasonParams) {
+        lastRefusal = reasonKey;
+        bridge.showRefusal(reasonKey, x, y, reasonParams);
+      },
+    },
+    pointer: () => router.pointer,
+    personAtPointer() {
+      const person = view.personAt(router.pointer.x, router.pointer.y);
+      return person === null ? null : person.kind === "walker" ? { kind: "walker", id: person.id } : { kind: "building", id: person.house, resident: person.index };
+    },
+    onPreview(preview) {
+      if (preview !== null && preview === shownPreview) return; // drawn already
+      shownPreview = preview;
+      drawPreview(view, preview);
+    },
+    onReach: (rects) => view.setReach(rects), // the ground the wells serve, washed on the terrain
+    onLevelGround: (needed) => view.setLevelLines(needed),
+    // Pressed again, the button ends it.
+    onFollow: (selection) => follow(isSamePerson(following, selection) ? null : selection),
+    clearing,
+    onTownReplaced() {
+      // The town went back and lived again without the clearing: the picture and the
+      // interface read it anew, and what was selected may be another thing now.
+      follow(null);
+      view.resync();
+      bridge.setSelection(null);
+      drawPreview(view, shownPreview);
+      if (mayReplaceSaves && maySave(crash)) autosaver.onCommand();
+    },
+  });
+  const root = element("ui-root");
+  root.hidden = false;
+  const ui = mountUi(root, bridge, { language: params.language });
+  // --- guidance (the Herald, the "what next" line, the Council's letter, house needs): begin ---
+  const guidance = createGuidance({
+    view: cityView, content, mission, loop, clock: browserClock, continued, saved: savedUi?.["guidance"],
+    time: loop, // the clock stands while the Council's letter is open
+    viewCentre: () => {
+      const pose = viewPort.camera();
+      return { x: pose.centreX, y: pose.centreY };
+    },
+    whereOnScreen(x, y) {
+      const at = view.tileToClient(x, y);
+      const box = canvas.getBoundingClientRect();
+      return { x: (at.x - box.left) / Math.max(1, box.width), y: (at.y - box.top) / Math.max(1, box.height) };
+    },
+    moveView(x, y) {
+      follow(null);
+      viewPort.setCamera({ centreX: x, centreY: y });
+      markPlace(x, y); // what the message is about: ringed for some seconds
+    },
+    select(selection) {
+      bridge.select?.(selection);
+      const slot = selection?.kind === "building" ? cityView.buildings.slotOf(selection.id) : -1;
+      if (slot >= 0) view.markPlace(footprintOf(slot));
+    },
+  });
+  connectGuidance({
+    ...guidance,
+    // The save keeps whether the guide was put away: it is written for that alone.
+    setGuideDismissed(dismissed) {
+      guidance.setGuideDismissed(dismissed);
+      if (mayReplaceSaves && maySave(crash)) autosaver.onKept();
+    },
+  });
+  viewMoved = () => guidance.viewMoved();
+  canvas.addEventListener("pointermove", (event) => {
+    if (tools.controller.inHand) {
+      guidance.pointerAt(null);
+      return;
+    }
+    const person = view.personAt(event.clientX, event.clientY);
+    guidance.pointerAt({
+      x: event.clientX, y: event.clientY, tile: view.pickTile(event.clientX, event.clientY),
+      resident: person?.kind === "resident" ? person : null,
+    });
+  });
+  canvas.addEventListener("pointerleave", () => guidance.pointerAt(null));
+  // The letter gets out of the way as soon as the player starts to build with the mouse.
+  canvas.addEventListener("pointerdown", () => guidance.mapPressed());
+  // Three keys put it away and do nothing else; every other key does its own job and leaves
+  // it. In the capture phase: before the router and the interface hear of the key.
+  window.addEventListener("keydown", (event) => {
+    if (!closesLetter(event, focusKind(document.activeElement)) || guidance.sample().letter?.open !== true) return;
+    guidance.setLetterOpen(false);
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  // --- guidance: end ---
+  const router = createInputRouter({
+    view: viewPort,
+    tools: tools.controller,
+    shell: createShellPort({ ui, time: loop, undo: () => tools.controller.undo() }),
+    now: () => browserClock.now(),
+    settings: () => ({ ...DEFAULT_INPUT_SETTINGS, scrollGesture: params.scroll }),
+  });
+  // The first press of a tool on the map folds the tray away, so that it does not cover the town.
+  canvas.addEventListener("pointerdown", (event) => {
+    canvas.focus();
+    if (event.button === 0 && tools.controller.inHand && !ui.modalOpen() && ui.openCategory() !== null) ui.foldTray();
+  });
+  // A button pressed with the mouse does not keep the keyboard: the space bar after a click on
+  // 4x is the game's pause, not another click. Focus set with the keyboard stays where it is.
+  root.addEventListener("click", (event) => {
+    const focused = document.activeElement;
+    if (event.detail > 0 && focused instanceof HTMLButtonElement && !ui.modalOpen()) focused.blur();
+  });
+  bindInput(router, { surface: canvas as unknown as MapSurface, window: window as unknown as EventSource, activeElement: () => document.activeElement });
+  window.addEventListener("resize", () => {
+    view.resize();
+  });
+
+  // ---- Saving ----
+  let failure: string | null = null;
+  let saveProblem: string | null = null;
+  let savesWritten = 0;
+  let savedTick: number | null = null;
+  const refreshNotice = (): void => {
+    if (failure !== null) return;
+    showNotice(noticeCard, saveProblem === null ? null : { text: saveProblem });
+  };
+  const write = async (): Promise<boolean> => {
+    const { yearIndex, monthIndex, dayIndex } = cityView.date();
+    const writtenTick = cityView.tick;
+    const report = await saves.autosave(ring, city.serialize(), {
+      gameVersion: __BUILD_ID__,
+      createdAt: Date.now(),
+      slotKind: "auto",
+      calendar: { yearIndex, monthIndex, dayIndex },
+      population: cityView.city().population,
+      playtimeMs: Math.round(playedMs),
+      devCommandsUsed: savedDevMark || cityView.devCommandsUsed,
+      start: cityView.start,
+      ui: { camera: { ...viewPort.camera() }, guidance: guidance.saved() }, // guidance: the Herald log and the guide's state
+    });
+    if (report.ok) {
+      savesWritten += 1;
+      savedTick = writtenTick;
+    }
+    saveProblem = report.ok ? null : `${t("ui.save.failed")} ${t(report.reason)}`;
+    refreshNotice();
+    return report.ok;
+  };
+  const autosaver = createAutosaver({
+    ticksPerMonth: content.calendar.ticksPerDay * content.calendar.daysPerMonth,
+    tick: () => cityView.tick,
+    commands: () => cityView.commandLog.length,
+    write,
+    timer(delayMs, run) {
+      const handle = window.setTimeout(run, delayMs);
+      return () => window.clearTimeout(handle);
+    },
+  });
+  // Every accepted command is safe a moment later: a reload does not wait for a write.
+  loop.onCommandResults((results) => {
+    if (mayReplaceSaves && maySave(crash) && results.some((result) => result.rejection === null)) autosaver.onCommand();
+  });
+  // A paused town is written at once: whoever pauses and then leaves loses nothing.
+  loop.onTimeChange(() => {
+    if (loop.paused && mayReplaceSaves && maySave(crash)) autosaver.onPause();
+  });
+  // Leaving the page starts a write too. A browser does not wait for it (the packing and the
+  // storage answer later), so what keeps a reload cheap is the timer above, not these.
+  const saveOnLeave = (): void => {
+    if (mayReplaceSaves && maySave(crash)) void autosaver.flush();
+  };
+  window.addEventListener("pagehide", saveOnLeave);
+  window.addEventListener("beforeunload", saveOnLeave);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") saveOnLeave();
+  });
+
+  // ---- When something breaks: stop, write nothing more, offer the last save (FR-SAVE-13). ----
+  const halt = (error: unknown): void => {
+    if (failure !== null) return;
+    failure = error instanceof Error ? error.message : String(error);
+    const code = crashCodeOf(error);
+    crash = crashNext(crash, {
+      kind: "failed",
+      facts: {
+        code, gameVersion: __BUILD_ID__, contentVersion: cityView.contentVersion, mapId: cityView.mapId, missionId: cityView.missionId,
+        seed: cityView.seed, tick: cityView.tick, commands: cityView.commandLog,
+      },
+    });
+    loop.stop();
+    loop.setPaused(true);
+    console.error(error);
+    showNotice(noticeCard, {
+      text: t(code),
+      action: {
+        label: t("crash.action.reloadLastSave"),
+        run() {
+          // Without "new city", or the reload would not take the save.
+          const next = new URL(window.location.href);
+          next.searchParams.delete("new");
+          window.location.replace(next);
+        },
+      },
+    });
+  };
+  loop.onError(halt);
+
+  loop.onEvent("roadsChanged", () => {
+    drawPreview(view, shownPreview);
+  });
+  let animationMs = 0;
+  const followedAt = { x: 0, y: 0 };
+  let carried = 0;
+  loop.onEvent("goodsStored", (event) => {
+    carried += event.amount;
+  });
+  loop.onFrame((info) => {
+    try {
+      if (!info.paused) playedMs += Math.min(info.realDeltaMs, 1000);
+      // Ripples and strides stand still with the town (long frames do not jump them).
+      if (!info.paused) animationMs += Math.min(info.realDeltaMs, 100);
+      view.setFixedTime(animationMs / 1000);
+      if (following?.kind === "walker") {
+        const slot = cityView.walkers.slotOf(following.id);
+        if (slot < 0) follow(null);
+        else {
+          const from = cityView.walkers.fromTile[slot] ?? 0;
+          const to = cityView.walkers.toTile[slot] ?? from;
+          const share = ((cityView.walkers.progress[slot] ?? 0) + info.alpha) / content.walkers.ticksPerTile;
+          const at = (a: number, b: number): number => a + (b - a) * Math.min(1, share);
+          view.setCamera({ x: at(from % width, to % width), y: at(Math.floor(from / width), Math.floor(to / width)) });
+        }
+      }
+      if (following?.kind === "building" && following.resident !== undefined) {
+        // Indoors the view waits at the door; it lets go when the person has moved out.
+        const where = view.residentPlace(following.id, following.resident, info.alpha, followedAt);
+        if (where === "gone") follow(null);
+        else if (where === "seen") view.setCamera({ x: followedAt.x - 0.5, y: followedAt.y - 0.5 });
+      }
+      // The view may have moved under a resting pointer (keys, the wheel): the ghost follows.
+      router.reaim();
+      view.render(info.alpha);
+      if (mayReplaceSaves) autosaver.onFrame(info.nowMs, info.paused);
+    } catch (error) {
+      halt(error);
+    }
+  });
+
+  // ---- A new version of the game: save, then reload (INF-M4). ----
+  void update.then((app) => {
+    app.setSaveBeforeUpdate(async () => {
+      if (!(await autosaver.flush())) throw new Error("the city was not saved");
+    });
+    const card = element("update");
+    const show = (state: AppUpdate["state"]): void =>
+      showNotice(card, !state.needRefresh ? null : {
+        text: t(state.applying ? "ui.update.applying" : state.error === null ? "ui.update.ready" : "ui.update.failed"),
+        action: { label: t("ui.update.apply"), disabled: state.applying, run: () => void app.apply() },
+      });
+    app.onChange(show);
+    show(app.state);
+  });
+
+  let ready = false;
+  if (params.debug) {
+    const countKinds = (): Record<string, number> => {
+      const counts: Record<string, number> = {};
+      const { buildings } = cityView;
+      for (let slot = 0; slot < buildings.slots; slot++) {
+        const id = buildings.alive[slot] === 1 ? content.buildings[buildings.kind[slot] ?? -1]?.id : undefined;
+        if (id !== undefined) counts[id] = (counts[id] ?? 0) + 1;
+      }
+      return counts;
+    };
+    const countFire = (): GameDebug["fire"] => {
+      const { buildings } = cityView;
+      let burning = 0;
+      let marked = 0;
+      let rubble = 0;
+      for (let slot = 0; slot < buildings.slots; slot++) {
+        if (buildings.alive[slot] !== 1) continue;
+        if (buildings.ruin[slot] === RUIN_RUBBLE) rubble += 1;
+        else if ((buildings.burnDays[slot] ?? 0) > 0) burning += 1;
+        else if (buildings.fireMarked(slot)) marked += 1;
+      }
+      return { burning, marked, rubble };
+    };
+    const goodsInStores = (): number => {
+      const { buildings } = cityView;
+      let total = 0;
+      for (let slot = 0; slot < buildings.slots; slot++) {
+        if (buildings.alive[slot] === 1 && content.buildings[buildings.kind[slot] ?? -1]?.role === "storage") total += buildings.stockTotal(slot);
+      }
+      return total;
+    };
+    const walkerTiles = (): GameDebug["walkerTiles"] => {
+      const { walkers } = cityView;
+      const out: { kind: string; x: number; y: number }[] = [];
+      for (let slot = 0; slot < walkers.slots; slot++) {
+        if (walkers.alive[slot] !== 1) continue;
+        const tile = walkers.toTile[slot] ?? 0;
+        out.push({ kind: content.walkers.kinds[walkers.kind[slot] ?? -1]?.id ?? "", x: tile % width, y: Math.floor(tile / width) });
+      }
+      return out;
+    };
+    const debug: GameDebug = {
+      get ready() { return ready; },
+      get error() { return failure; },
+      get tick() { return cityView.tick; },
+      get date() {
+        const date = cityView.date();
+        return { year: date.yearIndex + 1, month: date.monthIndex, day: date.dayIndex + 1 };
+      },
+      get funds() { return cityView.funds; },
+      get population() { return cityView.city().population; },
+      get buildings() { return cityView.buildings.count; },
+      get buildingsByKind() { return countKinds(); },
+      get walkers() { return cityView.walkers.count; },
+      get walkerTiles() { return walkerTiles(); },
+      get lastRefusal() { return lastRefusal; },
+      get goodsStored() { return goodsInStores(); },
+      get goodsCarried() { return carried; },
+      get waterAboveLow() { return cityView.flood.levelFp / 1024 - cityView.flood.lowWaterLevel; },
+      get paused() { return loop.paused; },
+      get speed() { return loop.speed; },
+      get effectiveSpeed() { return loop.effectiveSpeed; },
+      get hashChecks() { return view.stats.hashChecks; },
+      get hashFailures() { return view.stats.hashFailures; },
+      get demolishHighlights() { return view.stats.demolishShown; },
+      get reachShown() { return view.stats.reachRects; },
+      get markShown() { return view.stats.markShown; },
+      get levelLines() { return view.stats.levelLines; },
+      get following() { return following; },
+      get camera() { return { x: view.stats.cameraX, y: view.stats.cameraY }; },
+      get ghostWarning() { return view.stats.ghostWarning; },
+      get fire() { return countFire(); },
+      get people() {
+        const { walkerInstances, townspeople, figures, figurePixels, peopleMs, cpuFrameMs, drawCalls, triangles } = view.stats;
+        return { walkers: walkerInstances, townspeople, figures, figurePixels, peopleMs, cpuFrameMs, drawCalls, triangles };
+      },
+      get missionStatus() { return cityView.mission.status; },
+      get savesWritten() { return savesWritten; },
+      get savedTick() { return savedTick; },
+      openedTick,
+      saveEveryMs: AUTOSAVE_TUNABLES.runningIntervalMs,
+      tickMs: content.calendar.tickMs,
+      get missingModels() { return view.info.missingModels; },
+      entry,
+      continued,
+      hash: () => city.hash(),
+      tileToClient: (x, y) => view.tileToClient(x, y),
+      personAt: (x, y) => view.personAt(x, y),
+      drawCoarsely: (coarse) => view.setPixelRatio(coarse ? COARSE_PIXEL_RATIO : pixelRatio),
+    };
+    (window as { __game?: GameDebug }).__game = Object.freeze(debug);
+  }
+
+  await view.ready;
+  if (loadProblem !== null) saveProblem = t(loadProblem);
+  drawPreview(view, null);
+  refreshNotice();
+  ready = true;
+  loop.start();
+}

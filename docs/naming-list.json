@@ -1,0 +1,699 @@
+{
+  "about": "Curated input and results of the naming check (FR-ORG-06). Read by tools/origin-check/src/list-names.ts. 'added' holds names that live in PRD prose the parser cannot read; 'results' holds one search result per name that needs a check, keyed by the English name as listed. 'replaced' is a record of names that left the PRD, with the reason; the script does not read it. 'storyNames' holds the names, office titles and proposed Russian forms introduced by docs/story/ (the story bible and the mission scripts), which are not in the PRD yet; each carries the first search made for it, if any, and the note 'not yet checked by the owner'. The script does not read it either: a name moves from 'storyNames' to 'added' and 'results' when the owner has approved it and the PRD names it.",
+  "genericCategories": [
+    "good",
+    "building",
+    "housing tier",
+    "walker role",
+    "knot",
+    "vow",
+    "strand",
+    "flood strength",
+    "work trade",
+    "difficulty preset",
+    "currency"
+  ],
+  "checkAnyway": [
+    "Tally cords",
+    "Works lodge",
+    "School of cords",
+    "Turn-back post",
+    "Story court",
+    "House of healing",
+    "Steward's Hall"
+  ],
+  "genericNames": [
+    "Brim",
+    "Ebb",
+    "Sprout",
+    "Stalk",
+    "Ear",
+    "Sickle",
+    "Thresh",
+    "Dust",
+    "strands",
+    "knots",
+    "Almanac",
+    "Herald",
+    "Reckoning",
+    "Valley Map",
+    "founding vow",
+    "Chronicler",
+    "Census-Keeper",
+    "Keeper of Hands",
+    "Steward of Granaries",
+    "Reckoner",
+    "Voice of the Shrines",
+    "Master of Works",
+    "Warden-Healer",
+    "Clay and Reed",
+    "The Keepers' Hill",
+    "The Water Gate",
+    "The Crown"
+  ],
+  "proseCategories": {
+    "Swell": "season",
+    "Greening": "season",
+    "Gathering": "season",
+    "rings": "currency",
+    "Meagre": "flood strength",
+    "Low": "flood strength",
+    "Fair": "flood strength",
+    "Generous": "flood strength",
+    "Wild": "flood strength",
+    "Hearth": "strand",
+    "River": "strand",
+    "Memory": "strand"
+  },
+  "added": [
+    {
+      "category": "title",
+      "en": "Sun and Silt",
+      "ru": "Солнце и ил",
+      "source": "prd.md 5.1 and Q3: the alternative word order of the title"
+    },
+    {
+      "category": "river",
+      "en": "Oruvel",
+      "ru": "Орувель",
+      "source": "prd.md 5.2 prose"
+    },
+    {
+      "category": "people",
+      "en": "Oruveli",
+      "ru": "орувельцы",
+      "source": "prd.md 5.2 prose"
+    },
+    {
+      "category": "setting term",
+      "en": "Keepers",
+      "ru": "Хранители",
+      "source": "prd.md 5.2 prose"
+    },
+    {
+      "category": "place",
+      "en": "Sea-Mouth",
+      "ru": "Устье",
+      "source": "prd.md 5.2 prose; Russian from the partner name «Оншель-у-Устья»"
+    },
+    {
+      "category": "setting term",
+      "en": "Council of Banks",
+      "source": "prd.md 5.2 prose"
+    },
+    {
+      "category": "setting term",
+      "en": "Reckoning",
+      "source": "prd.md 7.7 FR-RELG-02"
+    },
+    {
+      "category": "setting term",
+      "en": "Reading of the Marker",
+      "source": "prd.md 7.3 FR-FLOD-03"
+    },
+    {
+      "category": "setting term",
+      "en": "Year Ring",
+      "source": "prd.md 9.2"
+    },
+    {
+      "category": "setting term",
+      "en": "Herald",
+      "source": "prd.md 9.4"
+    },
+    {
+      "category": "setting term",
+      "en": "Valley Map",
+      "source": "prd.md 9.1"
+    },
+    {
+      "category": "setting term",
+      "en": "Open Valley",
+      "source": "prd.md 7.9 FR-MISS-09"
+    },
+    {
+      "category": "setting term",
+      "en": "founding vow",
+      "source": "prd.md 5.2 and 7.7 FR-RELG-10"
+    },
+    {
+      "category": "work trade",
+      "en": "Earth",
+      "source": "prd.md 7.8 FR-MONU-04"
+    },
+    {
+      "category": "work trade",
+      "en": "Lift",
+      "source": "prd.md 7.8 FR-MONU-04"
+    },
+    {
+      "category": "work trade",
+      "en": "Finish",
+      "source": "prd.md 7.8 FR-MONU-04"
+    },
+    {
+      "category": "difficulty preset",
+      "en": "Gentle",
+      "source": "prd.md 7.9 FR-MISS-10"
+    },
+    {
+      "category": "difficulty preset",
+      "en": "Steady",
+      "source": "prd.md 7.9 FR-MISS-10"
+    },
+    {
+      "category": "difficulty preset",
+      "en": "Demanding",
+      "source": "prd.md 7.9 FR-MISS-10"
+    },
+    {
+      "category": "monument (removed, 1.x candidate)",
+      "en": "House of Echoes",
+      "source": "prd.md 8.6 prose"
+    },
+    {
+      "category": "monument (removed, 1.x candidate)",
+      "en": "Terrace of the Rememberer",
+      "source": "prd.md 8.6 prose"
+    }
+  ],
+  "results": {
+    "Silt and Sun": {
+      "verdict": "weak",
+      "evidence": "No work titled \"Silt and Sun\" or «Ил и Солнце» in the results (one query each). \"Silt\" alone is a 2022 underwater puzzle game by Spiral Circus: [Silt (video game)](https://en.wikipedia.org/wiki/Silt_(video_game)). In Russian a leading «Ил» is also the Ilyushin aircraft designation, and «Ил-2 Штурмовик» is a flight-simulator series that is still being released: [IL-2 Sturmovik (series)](https://en.wikipedia.org/wiki/IL-2_Sturmovik_(series)).",
+      "proposal": "Keep. The full phrase is free in both languages; the one-word game \"Silt\" is a different genre and a different title. Russian: see the decisions list («Ил и Солнце» or «Солнце и ил»)."
+    },
+    "The Reed Crown": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results. English and Russian («Тростниковый венец») searched; only plant pages and unrelated \"crown\" titles came back."
+    },
+    "Oruvel Rising": {
+      "verdict": "clear",
+      "evidence": "Not searched separately: the title is the river's new name with an ordinary word. No exact match in the results; English and Russian («Орувель») searched, one query each. Near-misses only: Orivel, a character sheet on a role-playing wiki ([Orivel](https://wiki.rpg.net/index.php/Orivel)); the Oruvek Basin of a user-made fantasy world ([Oruvek Basin](https://fables.gg/worlds/vaeloris-47oa77ci90pl/lore/oruvek-basin-lore)); Oreälven, a river in Sweden.",
+      "proposal": "New in round 1 (D_names_round1); follows the river."
+    },
+    "Sun and Silt": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results. English and Russian («Солнце и ил») searched; only pages about silt as a sediment came back."
+    },
+    "Oruvel": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results; English and Russian («Орувель») searched, one query each. Near-misses only: Orivel, a character sheet on a role-playing wiki ([Orivel](https://wiki.rpg.net/index.php/Orivel)); the Oruvek Basin of a user-made fantasy world ([Oruvek Basin](https://fables.gg/worlds/vaeloris-47oa77ci90pl/lore/oruvek-basin-lore)); Oreälven, a river in Sweden.",
+      "proposal": "New in round 1 (D_names_round1): the river's name. Russian «Орувель» is declined as a feminine noun («вдоль Орувели»)."
+    },
+    "Oruveli": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results. Near-misses only: uruli, a South Indian cooking vessel ([Uruli](https://Www.wikipedia.org/wiki/Uruli)); Theriruveli, a village in Tamil Nadu ([Theriruveli](https://en.wikipedia.org/wiki/Theriruveli)). «орувельцы» was searched in a combined Russian query with «Курем-Довар» and «Оншель-у-Устья»: no match.",
+      "proposal": "New in round 1 (D_names_round1); follows the river."
+    },
+    "Crown of the Oruvel": {
+      "verdict": "clear",
+      "evidence": "Not searched separately: contains the river's new name. No exact match in the results; English and Russian («Орувель») searched, one query each. Near-misses only: Orivel, a character sheet on a role-playing wiki ([Orivel](https://wiki.rpg.net/index.php/Orivel)); the Oruvek Basin of a user-made fantasy world ([Oruvek Basin](https://fables.gg/worlds/vaeloris-47oa77ci90pl/lore/oruvek-basin-lore)); Oreälven, a river in Sweden.",
+      "proposal": "New in round 1 (D_names_round1); follows the river."
+    },
+    "Ummelu": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results. Near-misses only (Ummern, a German municipality; Umma, a Sumerian city)."
+    },
+    "Kesti": {
+      "verdict": "weak",
+      "evidence": "An ordinary Finnish word form and a rare surname; no deity, place or game: [kesti (Wiktionary)](https://en.wiktionary.com/wiki/kesti).",
+      "proposal": "Acceptable."
+    },
+    "Dovar": {
+      "verdict": "weak",
+      "evidence": "A verb in the extinct Dalmatian language, and one letter from the Hebrew word and name Davar; no deity, place or game: [dovar (Dalmatian)](https://kaikki.org/dictionary/Dalmatian/meaning/d/do/dovar.html).",
+      "proposal": "Acceptable."
+    },
+    "Nehiru": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results. Near-misses only: Nihiru (an atoll in French Polynesia) and the surname Nehru, which is written «Неру» in Russian, so «Нехиру» does not read as it."
+    },
+    "Mother of the Rising Water": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results."
+    },
+    "Lady of Full Baskets": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results."
+    },
+    "He Who Fills the Jars": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results for \"He Who Fills the Jars\" or for «Наполняющий кувшины» (one query each). Only pages about jars as objects came back.",
+      "proposal": "New in round 1 (D_names_round1). The PRD gives no Russian form for epithets; «Наполняющий кувшины» is the form that was searched."
+    },
+    "Rememberer": {
+      "verdict": "weak",
+      "evidence": "An ordinary English word; \"The Rememberer\" is a 1997 short story by Aimee Bender: [The Rememberer](https://en.wikipedia.com/wiki/The_Rememberer).",
+      "proposal": "Acceptable as an epithet."
+    },
+    "Firstwater": {
+      "verdict": "weak",
+      "evidence": "Written as one word it is used by small brands (bottled water, consulting), and \"of the first water\" is a gem-trade idiom: [First water](https://www.wikiwand.com/en/articles/First_water); [Firstwater (product listing)](https://www.allproducts.com/uk/firstwater/). «Первовод»: no exact match.",
+      "proposal": "Acceptable; the Russian name ships."
+    },
+    "Mudfoot": {
+      "verdict": "weak",
+      "evidence": "\"Mudfoot\": no exact match. Russian «грязник» is a real folk-calendar name for October: [«Грязник» расскажет, какой будет зима](https://24smi.org/article/481877-griaznik-rasskazhet-kakoi-budet-zima-primety-oktia.html). In the game it names month 4, the sowing month.",
+      "proposal": "Acceptable if the folk-calendar echo is wanted. If every month name should be the project's own, an invented form such as «Топень» or «Иловик» (not searched)."
+    },
+    "Marker Stair": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results. Only stair tools of drawing software came back."
+    },
+    "Sun Needle": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results. Only craft and cosmetic needle products came back. «Игла Солнца» was not searched separately."
+    },
+    "Great Water Gate": {
+      "verdict": "weak",
+      "evidence": "A descriptive phrase; \"water gate\" is an architectural term, and one real gate is translated this way: [Grote Waterpoort, \"Great Water Gate\" (Visit Groningen)](https://www.visitgroningen.nl/en/locations/15137983/great-water-gate).",
+      "proposal": "Acceptable."
+    },
+    "Naveth": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results. Near-misses only (Naveh, a surname and a moshav; Navesti, a village in Estonia)."
+    },
+    "First Furrow": {
+      "verdict": "weak",
+      "evidence": "An ordinary farming phrase; \"My First Furrow\" is the name of an item in Final Fantasy XI: [\"My First Furrow\"](https://bg-wiki.com/ffxi/%22My_First_Furrow%22).",
+      "proposal": "Acceptable."
+    },
+    "Soku Bend": {
+      "verdict": "weak",
+      "evidence": "Soku is a small real community in Rivers State, Nigeria, and \"soku\" is a romanised Japanese syllable group: [BusinessDay on Soku, Akuku-Toru](https://businessday.ng/?p=844694); [soku (Wiktionary)](https://en.wiktionary.com/wiki/soku). No game or deity.",
+      "proposal": "Acceptable on its own. The river's first name was also a Niger Delta community; it was replaced in round 1, so this is now an isolated coincidence. Optional: Sokeh Bend / Соке (not searched)."
+    },
+    "Tehal": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results. Near-miss: Taḥal, an ancient village known from Syriac sources: [Taḥal (Syriaca.org)](https://syriaca.org/place/309)."
+    },
+    "Dalmuth": {
+      "verdict": "weak",
+      "evidence": "No exact match in the results. One letter group away from \"The Great Dalmuti\", a 1995 card game by Richard Garfield: [The Great Dalmuti](https://en.wikipedia.org/wiki/The_Great_Dalmuti).",
+      "proposal": "Acceptable; the game's word is Dalmuti and the genres are far apart. Optional: Dalmesh / Дальмеш (not searched)."
+    },
+    "Orrin Marsh": {
+      "verdict": "weak",
+      "evidence": "Orrin is a real given name and the name of minor characters in several games (a knight hero in Heroes of Might and Magic III, a smith in The Elder Scrolls IV: Oblivion): [Orrin (Might and Magic wiki)](https://mightandmagic.fandom.com/wiki/Orrin); [Orrin (UESP)](https://m.uesp.net/wiki/Oblivion:Orrin). A fan wiki has a page titled [Orrin Marsh](https://adventurersleague.fandom.com/wiki/Orrin_Marsh) (seen in the result list, not opened). The exact-phrase search found no place or work.",
+      "proposal": "Acceptable, but cheap to change. Optional: Orreth Marsh / Орретская топь (not searched)."
+    },
+    "Thin Water": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results."
+    },
+    "Kurem-Dovar": {
+      "verdict": "clear",
+      "evidence": "No exact match for \"Kurem\" or «Курем» (one query each; a first English query with extra words returned only noise). Near-misses only: Kürüm, a neighbourhood in Gaziantep Province, Turkey ([Kürüm, Şahinbey](https://www.wikipedia.org/wiki/K%C3%BCr%C3%BCm,_%C5%9Eahinbey)); kurum, a landform of loose rock blocks, in Russian «курум» ([Kurum (landform)](https://www.Wikipedia.com/wiki/Kurum_(landform))); Kurum, a Gutian ruler of Sumer, named in the summary of the results; Kurume, a city in Japan. «Курем-Довар» was searched in a combined Russian query: no match.",
+      "proposal": "New in round 1 (D_names_round1). The Russian form «Курем-Довар» is not in the PRD, which gives no Russian forms for mission towns."
+    },
+    "The Copper Hills": {
+      "verdict": "weak",
+      "evidence": "A descriptive place phrase. No work titled \"The Copper Hills\" in the results; near-misses are the novel [Copper Hill](https://www.fictiondb.com/title/copper-hill~stephen-a-bly~87424.htm) and the board game [Copper Country](https://dicetower.com/board-game/147206). One region called \"The Copper Hills\" exists in the gazetteer of a user-made tabletop campaign world: [The Copper Hills](https://tsackton.github.io/taelgarverse/gazetteer/greater-dunmar/darba-highlands/copper-hills/). «Медные холмы»: no exact match; near-miss Medni Rid (\"copper ridge\"), a ridge in Bulgaria.",
+      "proposal": "New in round 1 (D_names_round1). Acceptable: ordinary words that name the mission's landscape. Real places called Copper Hills were not searched for."
+    },
+    "Ummel Narrows": {
+      "verdict": "clear",
+      "evidence": "Ummel is a rare German surname; no place, deity or game: [Ummel surname](https://namecensus.com/last-names/ummel-surname-popularity)."
+    },
+    "Sarhavel": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results. Near-misses only (villages Savahel and Sarhalat in Iran)."
+    },
+    "Karsh Heights": {
+      "verdict": "weak",
+      "evidence": "Karsh is a real surname (the photographer Yousuf Karsh), a village in Iran and a character in the role-playing game Chrono Cross: [Karsh (Wikipedia)](https://en.wikipedia.org/wiki/Karsh).",
+      "proposal": "Acceptable; no single dominant meaning. Optional: Korshe Heights / Коршские высоты (not searched)."
+    },
+    "Hollow of Imrel": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results."
+    },
+    "Tovu Quarries": {
+      "verdict": "weak",
+      "evidence": "\"Tovu\" is a word of the Hebrew prayer Ma Tovu: [Ma Tovu](https://netivyah.org/ma-tovu-the-prayer-upon-entering-the-synagogue). No place, deity or game.",
+      "proposal": "Acceptable."
+    },
+    "Onshel at the Sea-Mouth": {
+      "verdict": "clear",
+      "evidence": "No exact match for \"Onshel\" or «Оншель» (one query each). Near-misses only: \"onshell\", the name of a command-line shell project; Oshel, a bicycle-helmet design concept ([Core77](https://www.core77.com/posts/128416/A-Smarter-Design-Approach-to-the-Lockable-Bike-Helmet)). «Оншель-у-Устья» was searched in a combined Russian query: no match.",
+      "proposal": "New in round 1 (D_names_round1)."
+    },
+    "Upper Nabet": {
+      "verdict": "weak",
+      "evidence": "NABET is the acronym of a US broadcast workers' union, and Nabet is a French surname: [National Association of Broadcast Employees and Technicians](https://en.wikipedia.org/wiki/National_Association_of_Broadcast_Employees_and_Technicians). No place, deity or game.",
+      "proposal": "Acceptable."
+    },
+    "Pevu Kalun": {
+      "verdict": "weak",
+      "evidence": "The exact phrase has no match in English (\"Pevu Kalun\") or Russian («Певу-Калун»), one query each; «Певу» alone has no match either (nearest: Pevek, a town in Chukotka). \"Pevu\" alone is a Swahili adjective stem meaning mature or ripe: [pevu (Wiktionary mirror)](https://kaweah.freedombox.rocks/kiwix/wiktionary_en_all_maxi_2023-04/pevu). Near-miss, one letter away: Peve (Pévé, also called Lamé), a living people and Chadic language of Chad and Cameroon: [Peve language](https://en.wikipedia.org/wiki/Peve_language); [Peve, Lame in Chad (Joshua Project)](https://joshuaproject.net/people_groups/14376/CD). No people, place, deity or game called Pevu was found.",
+      "proposal": "New in round 1 (D_names_round1). Acceptable by this check's rule (an ordinary word of another language; a near-miss, not a match). The owner should know that the near-miss is again the name of a living people. If that is unwanted: **Veshu Kalun / Вешу-Калун** or **Kalun Wells / Колодцы Калуна** (round 1 proposals; Veshu had one search with no exact match)."
+    },
+    "Swell": {
+      "verdict": "weak",
+      "evidence": "An ordinary English word in its ordinary meaning; several novels are titled \"Swell\" or \"The Swell\": [Swell by Corwin Ericson](https://thegreatestbooks.org/books/51653). «Половодье» is an ordinary Russian word.",
+      "proposal": "Acceptable."
+    },
+    "Greening": {
+      "verdict": "weak",
+      "evidence": "An ordinary English word; the results show only book titles such as \"The Greening of Mars\". «Зеленя» is an ordinary Russian farming word.",
+      "proposal": "Acceptable."
+    },
+    "Gathering": {
+      "verdict": "weak",
+      "evidence": "An ordinary English word, but \"The Gathering\" is strongly tied to a famous card game: [Magic: The Gathering](https://www.mobygames.com/game/205574/magic-the-gathering/). «Страда» has no such echo, and the Russian names ship.",
+      "proposal": "Acceptable. In English text prefer \"the Gathering season\" or \"Gathering\" without the article in headings."
+    },
+    "The Kept Word": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results. «Слово» is an ordinary Russian word."
+    },
+    "Keeper of Roads": {
+      "verdict": "clear",
+      "evidence": "No game, deity or title with the exact phrase in the results. Near-misses only: \"Keeper of Crossroads\" in a list of epithets on a user-written page for a tabletop-game deity; [Chaplain of the Roads](https://www.profounddecisions.co.uk/empire-wiki/Chaplain_of_the_Roads), a title in a live role-playing setting. «Смотритель дорог»: no work, character or title; only pages about road-maintenance jobs.",
+      "proposal": "New in round 1 (D_names_round1). Keep avoiding \"Roadwarden\", which is a 2022 game: [Roadwarden](https://www.wikipedia.org/wiki/Roadwarden)."
+    },
+    "Keepers": {
+      "verdict": "clear",
+      "evidence": "An ordinary word; one search for city-building games with gods called Keepers found none. «Хранители» is an ordinary Russian word."
+    },
+    "Sea-Mouth": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results."
+    },
+    "Council of Banks": {
+      "verdict": "weak",
+      "evidence": "No fictional use, but in English the phrase reads as a body of financial banks: [Council of Federal Home Loan Banks](https://fhlbanks.com/council-of-fhlbanks/).",
+      "proposal": "Acceptable in Russian («Совет Берегов» has no such reading). In English consider \"Council of the Banks\" or \"Council of Both Banks\"."
+    },
+    "Reading of the Marker": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results."
+    },
+    "Year Ring": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results."
+    },
+    "Open Valley": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results. Near-miss: a small hobby game \"Tower of the Open Valleys\"."
+    },
+    "House of Echoes": {
+      "verdict": "weak",
+      "evidence": "The title of several novels: [House of Echoes (Bookreporter)](https://www.bookreporter.com/reviews/house-of-echoes). The monument is not in release 1.0.",
+      "proposal": "Decide when the monument returns in 1.x; a descriptive monument name can stay."
+    },
+    "Terrace of the Rememberer": {
+      "verdict": "weak",
+      "evidence": "See Rememberer. The monument is not in release 1.0.",
+      "proposal": "Acceptable."
+    },
+    "Tally cords": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results. Only cord and bead products came back."
+    },
+    "Turn-back post": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results. (searched together with \"Story court\")."
+    },
+    "House of healing": {
+      "verdict": "weak",
+      "evidence": "\"Houses of Healing\" is the infirmary of Minas Tirith in \"The Lord of the Rings\", and the singular names real clinics and charities: [Houses of Healing (Tolkien Gateway)](https://www.tolkiengateway.net/wiki/Houses_of_Healing).",
+      "proposal": "Acceptable as a description. If the echo is unwanted: \"Healers' court\" / «Двор лекарей» (not searched)."
+    },
+    "School of cords": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results. Near-miss: a user-written fantasy \"School of Entwiners\" about rope magic: [School of Entwiners](https://strolen.com/viewing/3418)."
+    },
+    "Story court": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results. (searched together with \"Turn-back post\")."
+    },
+    "Steward's Hall": {
+      "verdict": "weak",
+      "evidence": "A descriptive name used for historic dining halls of US colleges: [Steward's Hall (Davidson College)](https://digitalprojects.davidson.edu/omeka/s/college-archives-davidson-encyclopedia/page/stewards-hall).",
+      "proposal": "Acceptable."
+    },
+    "Works lodge": {
+      "verdict": "clear",
+      "evidence": "No exact match in the results. Only an unrelated board game called \"Lodge\" came back."
+    },
+    "The Road-Keeper's Port": {
+      "verdict": "clear",
+      "evidence": "No game character or title called \"Road-Keeper\" in the results (one query); only the game Roadwarden and other road-themed games came back. «Пристань Смотрителя дорог» was not searched separately; see Keeper of Roads.",
+      "proposal": "New in round 1 (D_names_round1): mission 4's title follows the counsellor's new title."
+    }
+  },
+  "storyNames": [
+    {
+      "category": "person",
+      "en": "Tavela",
+      "ru": "Тавела",
+      "source": "docs/story/story-bible.md 3.1: Knot-Tier of the Council, writes the mission letters",
+      "search": "First pass, 2026-12-23, one English query (\"Tavela\" name) and one combined Russian query («Тавела», «Тулвен», «Нелиму»): no exact match. Near-misses only: Tavella, an Italian surname; Tavita, a Samoan given name; Chavela, a Spanish given name.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "person",
+      "en": "Tulven",
+      "ru": "Тулвен",
+      "source": "docs/story/story-bible.md 3.2: the steward's herald",
+      "search": "First pass, 2026-12-23, one English query (\"Tulven\") and the combined Russian query: no exact match. Near-misses only: Tolven, a lake in Germany; Helena Tulve, an Estonian composer; Tulva, a river in Perm Krai; \"Tulvings\", a species on a user-written fiction site.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "person",
+      "en": "Nelimu",
+      "ru": "Нелиму",
+      "source": "docs/story/story-bible.md 3.3: the steward's chronicler",
+      "search": "First pass, 2026-12-23, one English query (\"Nelimu\") and the combined Russian query: no exact match. Near-misses only: Nelima, a genus of harvestmen and a Kenyan given name; Niellim, a language of Chad; Ngelima, a language of the Democratic Republic of the Congo.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "person (reserve)",
+      "en": "Oshmela",
+      "ru": "Ошмела",
+      "source": "docs/story/open-questions-ru.md 1: reserve for Tavela",
+      "search": "First pass, 2026-12-23, one English query shared with Kemmela: no exact match. Russian form not searched.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "person (reserve)",
+      "en": "Kemmela",
+      "ru": "Кеммела",
+      "source": "docs/story/open-questions-ru.md 1: reserve for Tavela",
+      "search": "First pass, 2026-12-23, one English query shared with Oshmela: no exact match. Near-misses only: Kemma and Kimmela, rare given names. Russian form not searched.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "person (reserve)",
+      "en": "Rovut",
+      "ru": "Ровут",
+      "source": "docs/story/open-questions-ru.md 1: reserve for Tulven",
+      "search": "First pass, 2026-12-23, one English query shared with Davret: no exact match. Near-misses only: Rovt and Rovte, villages in Slovenia; Rovert, a rare surname. Russian form not searched.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "person (reserve)",
+      "en": "Davret",
+      "ru": "Даврет",
+      "source": "docs/story/open-questions-ru.md 1: reserve for Tulven",
+      "search": "First pass, 2026-12-23, one English query shared with Rovut: no exact match. Near-misses only: Davet, a Breton form of David; Davrat, a rare French surname. Russian form not searched.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "person (reserve)",
+      "en": "Meruvi",
+      "ru": "Меруви",
+      "source": "docs/story/open-questions-ru.md 1: reserve for Nelimu",
+      "search": "First pass, 2026-12-23, one English query shared with Irvesha: no exact match. Near-misses only: Merva, a given name; Meru, a mountain and a people of East Africa. Russian form not searched.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "person (reserve)",
+      "en": "Irvesha",
+      "ru": "Ирвеша",
+      "source": "docs/story/open-questions-ru.md 1: reserve for Nelimu",
+      "search": "First pass, 2026-12-23, one English query shared with Meruvi: no exact match. Russian form not searched.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "office title",
+      "en": "Knot-Tier of the Council",
+      "ru": "вязальщица Совета",
+      "source": "docs/story/story-bible.md 2 and 3.1: Tavela's office",
+      "search": "Not searched: a description made of ordinary words.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "proposed Russian form",
+      "en": "Chronicler",
+      "ru": "Летописец",
+      "source": "docs/story/story-bible.md 2; the PRD (FR-COUN-03) gives no Russian form",
+      "search": "Not searched: an ordinary Russian word.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "proposed Russian form",
+      "en": "Herald",
+      "ru": "Вестник",
+      "source": "docs/story/story-bible.md 2; the PRD (9.4) gives no Russian form",
+      "search": "Not searched: an ordinary Russian word.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "proposed Russian form",
+      "en": "Reckoning",
+      "ru": "День ответа",
+      "source": "docs/story/story-bible.md 2; the PRD (FR-RELG-02) gives no Russian form",
+      "search": "Not searched.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "proposed Russian form",
+      "en": "founding vow",
+      "ru": "обет основания",
+      "source": "docs/story/story-bible.md 2; the PRD (FR-RELG-10) gives no Russian form",
+      "search": "Not searched.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "proposed Russian form",
+      "en": "Reading of the Marker",
+      "ru": "Чтение мерного столба",
+      "source": "docs/story/story-bible.md 2; the PRD (FR-FLOD-03) gives no Russian form",
+      "search": "Not searched.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "proposed Russian form",
+      "en": "Dalmuth",
+      "ru": "Дальмут",
+      "source": "docs/story/story-bible.md 2 and 5; the PRD gives no Russian forms for mission towns (naming check, decision 10)",
+      "search": "Russian form not searched; the English name is a weak collision in the results above.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "proposed Russian form",
+      "en": "Orrin Marsh",
+      "ru": "Орринская топь",
+      "source": "docs/story/story-bible.md 2 and 5; the PRD gives no Russian forms for mission towns",
+      "search": "Russian form not searched; the English name is a weak collision in the results above.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "proposed Russian form",
+      "en": "Ummel Narrows",
+      "ru": "Уммельская теснина",
+      "source": "docs/story/story-bible.md 2 and 5; the PRD gives no Russian forms for mission towns",
+      "search": "Russian form not searched.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "proposed Russian form",
+      "en": "Sarhavel",
+      "ru": "Сархавель",
+      "source": "docs/story/story-bible.md 2 and 5; the PRD gives no Russian forms for mission towns",
+      "search": "Russian form not searched.",
+      "note": "not yet checked by the owner"
+    }
+  ],
+  "replaced": [
+    {
+      "round": 1,
+      "decision": "D_names_round1",
+      "old": "Oruma Rising",
+      "oldRu": "Орума поднимается",
+      "new": "Oruvel Rising",
+      "newRu": "Орувель поднимается",
+      "why": "No work with this title, but it contains the river name. Oruma is a real community and a real people with their own language in the Niger Delta (Bayelsa State, Nigeria); the village is known from the oil-spill case of Nigerian farmers against Shell (Hague Court of Appeal, 2021). [Oruma language](https://www.wikiwand.com/en/articles/Oruma_language); [Oruma in Nigeria (Joshua Project)](https://joshuaproject.net/people_groups/14225/); [Nigerian farmers hail Shell ruling (Al Jazeera)](https://www.aljazeera.com/news/2021/1/31/nigerian-farmers-hail-shell-ruling-but-future-remains-uncertain). The Russian query «Орума» returns the same people and village."
+    },
+    {
+      "round": 1,
+      "decision": "D_names_round1",
+      "old": "Oruma",
+      "oldRu": "Орума",
+      "new": "Oruvel",
+      "newRu": "Орувель",
+      "why": "Oruma is a real community and a real people with their own language in the Niger Delta (Bayelsa State, Nigeria); the village is known from the oil-spill case of Nigerian farmers against Shell (Hague Court of Appeal, 2021). [Oruma language](https://www.wikiwand.com/en/articles/Oruma_language); [Oruma in Nigeria (Joshua Project)](https://joshuaproject.net/people_groups/14225/); [Nigerian farmers hail Shell ruling (Al Jazeera)](https://www.aljazeera.com/news/2021/1/31/nigerian-farmers-hail-shell-ruling-but-future-remains-uncertain). The Russian query «Орума» returns the same people and village."
+    },
+    {
+      "round": 1,
+      "decision": "D_names_round1",
+      "old": "Orumi",
+      "oldRu": "орумцы",
+      "new": "Oruveli",
+      "newRu": "орувельцы",
+      "why": "Derived from the river name; the query \"Orumi\" itself returns the Oruma language. Oruma is a real community and a real people with their own language in the Niger Delta (Bayelsa State, Nigeria); the village is known from the oil-spill case of Nigerian farmers against Shell (Hague Court of Appeal, 2021). [Oruma language](https://www.wikiwand.com/en/articles/Oruma_language); [Oruma in Nigeria (Joshua Project)](https://joshuaproject.net/people_groups/14225/); [Nigerian farmers hail Shell ruling (Al Jazeera)](https://www.aljazeera.com/news/2021/1/31/nigerian-farmers-hail-shell-ruling-but-future-remains-uncertain). The Russian query «Орума» returns the same people and village."
+    },
+    {
+      "round": 1,
+      "decision": "D_names_round1",
+      "old": "Crown of the Oruma",
+      "oldRu": "Венец Орумы",
+      "new": "Crown of the Oruvel",
+      "newRu": "Венец Орувели",
+      "why": "Contains the river name. Oruma is a real community and a real people with their own language in the Niger Delta (Bayelsa State, Nigeria); the village is known from the oil-spill case of Nigerian farmers against Shell (Hague Court of Appeal, 2021). [Oruma language](https://www.wikiwand.com/en/articles/Oruma_language); [Oruma in Nigeria (Joshua Project)](https://joshuaproject.net/people_groups/14225/); [Nigerian farmers hail Shell ruling (Al Jazeera)](https://www.aljazeera.com/news/2021/1/31/nigerian-farmers-hail-shell-ruling-but-future-remains-uncertain). The Russian query «Орума» returns the same people and village."
+    },
+    {
+      "round": 1,
+      "decision": "D_names_round1",
+      "old": "He of the Thousand Hands",
+      "new": "He Who Fills the Jars",
+      "newRu": "Наполняющий кувшины",
+      "why": "\"Thousand hands\" is the standing epithet of a venerated figure of living Buddhism: the Thousand-Armed Avalokiteshvara (Sahasrabhuja, \"one with a thousand hands\"; Senju Kannon; Thousand-Hand Guanyin). [Sahasrabhuja (Encyclopedia of Buddhism)](https://encyclopediaofbuddhism.org/wiki/Sahasrabhuja); [Thousand-armed and Thousand-eyed Avalokiteshvara (Yale MAVCOR)](https://mavcor.yale.edu/conversations/object-narratives/thousand-armed-and-thousand-eyed-avalokiteshvara). No exact match for the phrase \"He of the Thousand Hands\"."
+    },
+    {
+      "round": 1,
+      "decision": "D_names_round1",
+      "old": "Kesh-Dovar",
+      "new": "Kurem-Dovar",
+      "newRu": "Курем-Довар",
+      "why": "Kesh is (1) an ancient Sumerian city and cult centre of the goddess Ninhursag, a river-valley town of exactly the kind this game is about; (2) a Sikh article of faith; (3) the valley people of Ursula K. Le Guin's novel \"Always Coming Home\"; (4) the Empire of Great Kesh in Raymond Feist's Midkemia books and the game \"Betrayal at Krondor\"; (5) a planet in Star Wars; (6) the old name of the city of Shahrisabz. [Kesh (Sumer)](https://www.wikipedia.org/wiki/Kesh_(Sumer)); [Kesh (disambiguation)](https://en.wikipedia.com/wiki/Kesh_(disambiguation)); [Kesh (Sikhism)](https://www.wikiwand.com/en/Kesh_(Sikhism)); [Great Empire of Kesh](https://betrayal.fandom.com/wiki/Great_Empire_of_Kesh?oldid=6226); [Keš (Encyclopaedia Iranica)](https://www.iranicaonline.org/articles/kes/). Not searched: in Russian «Кеш» also reads like «кеш/кэш» (cash, cache)."
+    },
+    {
+      "round": 1,
+      "decision": "D_names_round1",
+      "old": "Thousand Hands",
+      "oldRu": "Тысяча рук",
+      "new": "The Copper Hills",
+      "newRu": "Медные холмы",
+      "why": "The mission title repeats Dovar's epithet. \"Thousand hands\" is the standing epithet of a venerated figure of living Buddhism: the Thousand-Armed Avalokiteshvara (Sahasrabhuja, \"one with a thousand hands\"; Senju Kannon; Thousand-Hand Guanyin). [Sahasrabhuja (Encyclopedia of Buddhism)](https://encyclopediaofbuddhism.org/wiki/Sahasrabhuja); [Thousand-armed and Thousand-eyed Avalokiteshvara (Yale MAVCOR)](https://mavcor.yale.edu/conversations/object-narratives/thousand-armed-and-thousand-eyed-avalokiteshvara). No exact match for the phrase \"He of the Thousand Hands\"."
+    },
+    {
+      "round": 1,
+      "decision": "D_names_round1",
+      "old": "Anshe at the Sea-Mouth",
+      "oldRu": "Анше-у-Устья",
+      "new": "Onshel at the Sea-Mouth",
+      "newRu": "Оншель-у-Устья",
+      "why": "An'she, also written Anshe, is the sun god of the tauren in World of Warcraft; a sun deity in a game titled after the sun is the wrong echo. \"Anshe\" (\"people of\") also opens the names of many synagogues. [An'she (Warcraft wiki)](https://warcraft.wiki.gg/wiki/An%27she); [Anshe (Wikipedia)](https://en.wikipedia.org/wiki/Anshe)."
+    },
+    {
+      "round": 1,
+      "decision": "D_names_round1",
+      "old": "Pesh Kalun",
+      "oldRu": "Пеш-Калун",
+      "new": "Pevu Kalun",
+      "newRu": "Певу-Калун",
+      "why": "The exact phrase has no match, but Pesh (also Pech) is the self-name of a living indigenous people of Honduras and of their endangered language: [Pech people](https://EN.wikipedia.com/wiki/Pech_people); [Pech (Minority Rights Group)](https://minorityrights.org/communities/pech/); [Pesh living dictionary](https://livingdictionaries.app/pesh/about). \"Kalun\" alone: only a mountain name in Iran."
+    },
+    {
+      "round": 1,
+      "decision": "D_names_round1",
+      "old": "Wayfinder",
+      "new": "Keeper of Roads",
+      "newRu": "Смотритель дорог",
+      "why": "\"Wayfinder\" is the title of a 2024 action role-playing game by Airship Syndicate, whose heroes are called Wayfinders, and of smaller games: [Wayfinder (video game)](https://en.wikipedia.org/wiki/Wayfinder_(video_game)). Here it is a counsellor's title and part of mission 4's title. Language note, not from a search: the Russian «Путеводитель» means a guidebook, not a person."
+    },
+    {
+      "round": 1,
+      "decision": "D_names_round1",
+      "old": "The Wayfinder's Port",
+      "oldRu": "Пристань Путеводителя",
+      "new": "The Road-Keeper's Port",
+      "newRu": "Пристань Смотрителя дорог",
+      "why": "Generic in round 1; it contained the counsellor's old title (see Wayfinder)."
+    }
+  ]
+}

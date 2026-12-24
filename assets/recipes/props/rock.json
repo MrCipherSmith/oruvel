@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "rock",
+  "category": "props",
+  "footprint": [1, 1],
+  "note": "Decor prop: rocks of the dry upland. Two variants: a is a boulder with a stone beside it, b is three stones.",
+  "variants": [{ "id": "a" }, { "id": "b" }],
+  "parts": [
+    { "part": "rock", "at": [-0.08, 0, -0.08], "seed": 2, "params": { "r": 0.33, "h": 0.36, "sides": 7 }, "only": ["a"] },
+    { "part": "rock", "at": [0.28, 0, 0.26], "seed": 6, "params": { "r": 0.13, "h": 0.14, "sides": 5 }, "only": ["a"] },
+    { "part": "rock", "at": [-0.18, 0, -0.14], "seed": 9, "params": { "r": 0.22, "h": 0.24, "sides": 6 }, "only": ["b"] },
+    { "part": "rock", "at": [0.2, 0, 0.02], "seed": 12, "params": { "r": 0.17, "h": 0.2, "sides": 6 }, "only": ["b"] },
+    { "part": "rock", "at": [-0.1, 0, 0.28], "seed": 17, "params": { "r": 0.12, "h": 0.1, "sides": 5 }, "only": ["b"] }
+  ]
+}

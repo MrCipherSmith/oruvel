@@ -1,0 +1,7 @@
+{
+  "_note": "Road kinds (PRD 8.3, 'Roads and routes'). M0 carries the two ground roads only, with no rule numbers: cost, walking speed and desirability are added with the systems that read them (M1). Footbridge and turn-back post are later content.",
+  "kinds": [
+    { "id": "road_dirt", "nameKey": "road.road_dirt.name" },
+    { "id": "road_paved", "nameKey": "road.road_paved.name" }
+  ]
+}

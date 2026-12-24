@@ -1,0 +1,172 @@
+// `pnpm shot` (M0-28): a deterministic screenshot of the S1 spike scene.
+//
+// Headless Chromium with software WebGL loads the built app (or `--url` of a running dev
+// server) with a fixed camera, a fixed render-time value, a fixed canvas size and device pixel
+// ratio 1, and writes PNG files to `shots-out/` at the repository root.
+//
+//   pnpm shot                       one PNG of the base scene
+//   pnpm shot --repeat 3            three runs (new browser each time) and their pixel difference
+//   pnpm shot --scene stress --time 30 --cam 100,84,12,45 --name close
+//   pnpm shot --no-build            reuse the existing web build
+//   pnpm shot --kit                 close-up of the five built kit models with walkers beside
+//                                   them (shots-out/kit-closeup.png); needs `pnpm assets` first
+//   pnpm shot --kit town            the usual view with the kit models in place of five stand-ins
+//   pnpm shot --url http://localhost:5173/
+//   pnpm shot --game                the game view on a real simulation (`?game=1`): builds a
+//                                   small town through the command API and writes
+//                                   shots-out/game-low.png and game-flood.png (see game.ts)
+//   pnpm shot --play                the game itself, played with real mouse and keyboard events
+//                                   through a town's first flood; writes shots-out/play-*.png
+//                                   (see play.ts; takes several minutes)
+//   pnpm shot --round1              the words and numbers browser round 1 asked for, on saves played
+//                                   in Node (see round1.ts); writes shots-out/round1-*.png
+//   pnpm shot --first               only the last part of --play: what the first-time player found
+//                                   (see playFirst.ts); writes shots-out/first-*.png
+//   pnpm shot --signs               what the town shows about itself: lots empty, awaited and lived in,
+//                                   buildings at work and idle, the terraces with a plot in hand, a
+//                                   ringed place, people of a dry house (see signs.ts)
+//   pnpm shot --streets             only the last part of it: the people in the streets of a town
+//                                   of 250, and what drawing them costs (see streets.ts)
+
+import { mkdirSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { parseArgs } from "./args.js";
+import { openSpike } from "./browser.js";
+import { SHOTS_OUT_DIR } from "./paths.js";
+import { decodePng, differingPixelShare, distinctColors, lumaVariance, type Image } from "./png.js";
+
+/** S4 repeatability criterion: at most 0.5% of pixels may differ between runs. */
+const MAX_DIFFERING_SHARE = 0.005;
+/** A flat-colour image has variance 0; the scene is far above this. */
+const MIN_LUMA_VARIANCE = 50;
+
+const args = parseArgs(process.argv.slice(2));
+
+async function spikeShots(): Promise<void> {
+  const scene = args.get("scene") === "stress" ? "stress" : "base";
+  const time = Number(args.get("time") ?? "12");
+  const width = Number(args.get("width") ?? "1280");
+  const height = Number(args.get("height") ?? "720");
+  const repeat = Math.max(1, Number(args.get("repeat") ?? "1"));
+  const kit = args.get("kit") === "town" ? "town" : args.has("kit") ? "closeup" : "off";
+  const name = args.get("name") ?? (kit === "closeup" ? "kit-closeup" : kit === "town" ? `spike-${scene}-kit` : `spike-${scene}`);
+  const extra = args.get("query") ?? "";
+
+  const query = [
+    `scene=${scene}`,
+    `time=${time}`,
+    `size=${width}x${height}`,
+    "dpr=1",
+    "overlay=0",
+    // No service worker in a screenshot run: nothing downloads in the background.
+    "sw=0",
+    ...(args.has("cam") ? [`cam=${args.get("cam") ?? ""}`] : []),
+    ...(args.has("lineup") ? ["lineup=1"] : []),
+    ...(kit === "closeup" ? ["kit=closeup"] : kit === "town" ? ["kit=1"] : []),
+    ...(extra ? [extra] : []),
+  ].join("&");
+
+  mkdirSync(SHOTS_OUT_DIR, { recursive: true });
+  const images: Image[] = [];
+  const files: string[] = [];
+  let failed = false;
+  for (let run = 0; run < repeat; run++) {
+    const session = await openSpike({
+      url: args.get("url") ?? null,
+      rebuild: !args.has("no-build") && run === 0,
+      width,
+      height,
+      query,
+      gpu: args.has("gpu"),
+      headed: args.has("headed"),
+      channel: args.get("channel") ?? null,
+      readyTimeoutMs: 120_000,
+    });
+    try {
+      // Let a few more frames pass at the frozen time so that every buffer upload has landed.
+      const frame = Number(await session.page.evaluate("window.__spike.stats.frame"));
+      await session.page.waitForFunction(`window.__spike.stats.frame >= ${frame + 3}`, undefined, { timeout: 60_000 });
+      const png = await session.page.locator("#view").screenshot();
+      const file = resolve(SHOTS_OUT_DIR, repeat > 1 ? `${name}-${run + 1}.png` : `${name}.png`);
+      writeFileSync(file, png);
+      const image = decodePng(png);
+      images.push(image);
+      files.push(file);
+      const variance = lumaVariance(image);
+      const colors = distinctColors(image);
+      const blank = variance < MIN_LUMA_VARIANCE;
+      failed ||= blank;
+      const stats = JSON.stringify(await session.page.evaluate("JSON.parse(JSON.stringify(window.__spike.stats))"));
+      console.log(`${file}`);
+      console.log(`  ${image.width}x${image.height}, luma variance ${variance.toFixed(1)}, ${colors} colours${blank ? "  BLANK" : ""}`);
+      console.log(`  stats ${stats}`);
+      if (kit !== "off") {
+        console.log(`  kit models ${JSON.stringify(await session.page.evaluate("window.__spike.info.kitModels"))}`);
+      }
+      if (session.consoleErrors.length > 0) {
+        console.log(`  page errors: ${session.consoleErrors.join(" | ")}`);
+        failed = true;
+      }
+    } finally {
+      await session.close();
+    }
+  }
+
+  const first = images[0];
+  if (first && images.length > 1) {
+    let worst = 0;
+    for (let i = 1; i < images.length; i++) {
+      const other = images[i];
+      if (other) {
+        const share = differingPixelShare(first, other);
+        worst = Math.max(worst, share);
+        console.log(`run 1 vs run ${i + 1}: ${(share * 100).toFixed(4)}% of pixels differ`);
+      }
+    }
+    const pass = worst <= MAX_DIFFERING_SHARE;
+    console.log(`repeatability: worst ${(worst * 100).toFixed(4)}% (limit ${(MAX_DIFFERING_SHARE * 100).toFixed(1)}%): ${pass ? "PASS" : "FAIL"}`);
+    failed ||= !pass;
+  }
+  if (failed) {
+    process.exitCode = 1;
+  }
+}
+
+if (args.has("play")) {
+  const { runPlayShots } = await import("./play.js");
+  if (!(await runPlayShots(args))) {
+    process.exitCode = 1;
+  }
+} else if (args.has("signs")) {
+  const { runSignShots } = await import("./signs.js");
+  if (!(await runSignShots(args))) process.exitCode = 1;
+} else if (args.has("first")) {
+  const { runFirstPlayerShots } = await import("./playFirst.js");
+  const problems = await runFirstPlayerShots(args, !args.has("no-build"));
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "first-player checks: PASS" : "first-player checks: FAIL");
+  if (problems.length > 0) {
+    process.exitCode = 1;
+  }
+} else if (args.has("round1")) {
+  const { runRound1Shots } = await import("./round1.js");
+  const problems = await runRound1Shots(args);
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "round 1 pictures: PASS" : "round 1 pictures: FAIL");
+  if (problems.length > 0) {
+    process.exitCode = 1;
+  }
+} else if (args.has("streets")) {
+  const { runStreetShots } = await import("./streets.js");
+  if (!(await runStreetShots(args))) {
+    process.exitCode = 1;
+  }
+} else if (args.has("game")) {
+  const { runGameShots } = await import("./game.js");
+  if (!(await runGameShots(args))) {
+    process.exitCode = 1;
+  }
+} else {
+  await spikeShots();
+}

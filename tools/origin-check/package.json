@@ -1,0 +1,16 @@
+{
+  "name": "@rc/origin-check",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check": "tsx src/cli.ts",
+    "coverage:reqs": "tsx src/coverage-reqs-cli.ts"
+  },
+  "devDependencies": {
+    "@rc/asset-build": "workspace:*"
+  }
+}

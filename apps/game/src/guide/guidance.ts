@@ -1,0 +1,355 @@
+// Guidance, joined: the Herald with its watch over the town, the guide of the first
+// mission, the Council's letter, the name of the valley's entry under the pointer, and the
+// inspector's answer about a house. This is the shell's side of `GuidanceBridge` of the
+// interface. It reads the simulation view and the events of the loop, and gives the
+// simulation no order: all it can do to the game is move the camera and select a building.
+//
+// What it keeps between sessions (`saved`, in the save's interface section, never hashed;
+// FR-SAVE-14, FR-UI-15): the Herald's log and its warnings, whether the guide was put away,
+// and the three "first time" flags of the watch.
+
+import type { ContentDb, MissionSpec, TextKey } from "@rc/content";
+import type { JsonObject } from "@rc/save";
+import type { SimEvent, SimView } from "@rc/sim-core";
+import type { GuidanceBridge, GuidanceSample, GuideSample, HouseNeedsSample, LetterGoal, LetterSample, PlaceLabelSample, SelectionRef, TextParams } from "@rc/ui";
+
+import { createHerald, type GameDay, type HeraldSnapshot } from "../herald/herald";
+import { ENTRY_REACH_TILES } from "../tools/tunables";
+import { HERALD_TUNABLES, type HeraldTunables, type WatchTunables } from "../herald/tunables";
+import { createTownWatch, type WatchMemory } from "../herald/watch";
+import { missionGuide, postAsked } from "./guide";
+import { houseNeedsModel } from "./houseNeeds";
+import { createGroundwater, harvestMonthKey, townFacts, waterReach, type TownFacts } from "./townFacts";
+
+/** Samples of guidance sent to the interface per second: cards and steps are not fast numbers. */
+const SAMPLE_HZ = 4;
+/** Real milliseconds for which the town's counts are reused: the guide's steps change with a placement, not with a frame. */
+const FACTS_MS = 500;
+/**
+ * The share of the view's width and height at its edges that does not count as "on screen"
+ * for the flood plain: the top bar and the dock cover about that much.
+ */
+const PLAIN_SCREEN_MARGIN = 0.12;
+/** Real milliseconds between two counts of the lasting states behind the Herald's cards. */
+const RECOUNT_MS = 500;
+
+type Stop = () => void;
+
+export interface GuidanceOptions {
+  readonly view: SimView;
+  readonly content: ContentDb;
+  readonly mission: MissionSpec | null;
+  readonly loop: {
+    onEvents(listener: (events: readonly SimEvent[], tick: number) => void): Stop;
+    onFrame(listener: (info: { readonly nowMs: number }) => void): Stop;
+  };
+  readonly clock: { now(): number };
+  /**
+   * The game's time. The clock stands while the Council's letter is open, at the start of a
+   * mission and when the letter is opened again, and goes on when it is closed, if it ran
+   * before (the speed is the loop's own and is not touched). Without it the letter stops nothing.
+   */
+  readonly time?: { readonly paused: boolean; setPaused(paused: boolean): void };
+  /** The tile in the middle of the view (fractions allowed). With `whereOnScreen` it lets the guide say where the plain lies. */
+  viewCentre?(): { readonly x: number; readonly y: number };
+  /** Where a tile is drawn, as shares of the view's width and height: 0..1 is on screen. */
+  whereOnScreen?(x: number, y: number): { readonly x: number; readonly y: number };
+  /** True for a city that came from a save: its letter was read. */
+  readonly continued: boolean;
+  /** What `saved()` returned when the city was last saved, or anything else. */
+  readonly saved?: unknown;
+  /** Moves the middle of the view to a tile. */
+  moveView(x: number, y: number): void;
+  select(selection: SelectionRef | null): void;
+  readonly heraldTunables?: Partial<HeraldTunables>;
+  readonly watchTunables?: Partial<WatchTunables>;
+}
+
+/** A townsperson under the pointer: a resident of a house and what they are out for. */
+export interface PointedResident {
+  readonly house: number;
+  readonly child: boolean;
+  /** The end of a text key: "street.doing.<doing>". */
+  readonly doing: string;
+}
+
+export interface PointedAt {
+  readonly x: number;
+  readonly y: number;
+  readonly tile: { readonly x: number; readonly y: number } | null;
+  readonly resident?: PointedResident | null;
+}
+
+export interface Guidance extends GuidanceBridge {
+  /** Where the pointer is over the map and what is under it, or null when it left the map. */
+  pointerAt(point: PointedAt | null): void;
+  /** The player pressed on the map: a letter that is still open gets out of the way. */
+  mapPressed(): void;
+  /** The player moved the view (dragged it or held a key): the hint on how to do that has done its work. */
+  viewMoved(): void;
+  /** What to keep in the save: plain data. */
+  saved(): JsonObject;
+  sample(): GuidanceSample;
+  dispose(): void;
+}
+
+const goalsOf = (content: ContentDb, mission: MissionSpec): LetterGoal[] =>
+  mission.goals.flatMap((goal): LetterGoal[] => {
+    if (goal.kind === "population") return [{ labelKey: "goal.population.label", target: goal.atLeast }];
+    if (goal.kind === "stock") {
+      const good = content.goods[goal.good];
+      return [good === undefined ? { labelKey: "goal.foodStock.label", target: goal.atLeast } : { labelKey: "goal.stock.label", labelParams: { good: { key: good.nameKey } }, target: goal.atLeast }];
+    }
+    if (goal.kind === "funds") return [{ labelKey: "goal.funds.label", target: goal.atLeast }];
+    return [];
+  });
+
+/** The letter's text is the mission's own key with ".letter" in place of ".briefing"; its numbers are the mission's goals. */
+function letterOf(content: ContentDb, mission: MissionSpec, open: boolean): LetterSample {
+  const population = mission.goals.find((goal) => goal.kind === "population");
+  const stock = mission.goals.find((goal) => goal.kind === "stock");
+  const bodyParams: TextParams = {
+    residents: population?.kind === "population" ? population.atLeast : 0,
+    stock: stock?.kind === "stock" ? stock.atLeast : 0,
+  };
+  const bodyKey: TextKey = mission.briefingKey.endsWith(".briefing") ? `${mission.briefingKey.slice(0, -".briefing".length)}.letter` : mission.briefingKey;
+  return { open, titleKey: mission.titleKey, townKey: mission.townKey, bodyKey, bodyParams, goals: goalsOf(content, mission) };
+}
+
+export function createGuidance(options: GuidanceOptions): Guidance {
+  const { view, content, mission, clock } = options;
+  const herald = createHerald(options.heraldTunables);
+  const watch = createTownWatch({ view, content, ...(options.watchTunables === undefined ? {} : { tunables: options.watchTunables }) });
+  const wellReach = waterReach(content);
+  const wellCouldReach = createGroundwater(view, wellReach);
+  const lotReach = content.buildings.find((kind) => kind.role === "house")?.roadDistance ?? 0;
+  const harvestMonth = harvestMonthKey(content);
+  const hasGuide = mission?.order === 1;
+  const calendar = content.calendar;
+  const daysPerYear = calendar.daysPerMonth * calendar.months.length;
+
+  const saved = (typeof options.saved === "object" && options.saved !== null ? options.saved : {}) as Record<string, unknown>;
+  let guideDismissed = saved["guideDismissed"] === true;
+  let viewWasMoved = saved["viewMoved"] === true;
+  /** Tiles of the flood plain, as x and y; the ground does not change in a mission. */
+  let plain: Int32Array | null = null;
+  /**
+   * Where the nearest tile of the flood plain lies from what the view shows: on screen, or
+   * off it to one of eight sides (the side of the screen, whatever way the view is turned).
+   */
+  const whereIsPlain = (): TextKey | undefined => {
+    if (options.viewCentre === undefined || options.whereOnScreen === undefined) return undefined;
+    if (plain === null) {
+      const { width, height, layers } = view.grid;
+      const kind = content.terrain.findIndex((terrain) => terrain.id === "floodplain");
+      const found: number[] = [];
+      for (let t = 0; t < width * height; t++) if (layers.terrain[t] === kind) found.push(t % width, Math.floor(t / width));
+      plain = Int32Array.from(found);
+    }
+    if (plain.length === 0) return undefined;
+    const centre = options.viewCentre();
+    let best = 0;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < plain.length; i += 2) {
+      const dx = (plain[i] ?? 0) - centre.x;
+      const dy = (plain[i + 1] ?? 0) - centre.y;
+      if (dx * dx + dy * dy < bestDistance) {
+        bestDistance = dx * dx + dy * dy;
+        best = i;
+      }
+    }
+    const at = options.whereOnScreen(plain[best] ?? 0, plain[best + 1] ?? 0);
+    const across = at.x < PLAIN_SCREEN_MARGIN ? "left" : at.x > 1 - PLAIN_SCREEN_MARGIN ? "right" : "";
+    const along = at.y < PLAIN_SCREEN_MARGIN ? "up" : at.y > 1 - PLAIN_SCREEN_MARGIN ? "down" : "";
+    const side = along === "" ? across : across === "" ? along : `${along}${across === "left" ? "Left" : "Right"}`;
+    return `guide.where.${side === "" ? "here" : side}`;
+  };
+  let letterOpen = false;
+  /** True when the letter stopped a running clock: closing it starts the clock again. */
+  let letterStoppedTime = false;
+  const openLetter = (open: boolean): void => {
+    if (open === letterOpen) return;
+    letterOpen = open;
+    const time = options.time;
+    if (time === undefined) return;
+    if (open) {
+      letterStoppedTime = !time.paused;
+      if (letterStoppedTime) time.setPaused(true);
+    } else {
+      if (letterStoppedTime) time.setPaused(false);
+      letterStoppedTime = false;
+    }
+  };
+  openLetter(mission !== null && !options.continued);
+  herald.restore(saved["herald"], clock.now());
+  watch.remember(saved["watch"]);
+  watch.prime();
+  // Cards that came back from a save say how things stand now, not how they stood then.
+  herald.recount(watch.standing(), clock.now());
+
+  let listener: ((sample: GuidanceSample) => void) | null = null;
+  let dirty = true;
+  let lastSampleMs = Number.NEGATIVE_INFINITY;
+  let lastRecountMs = clock.now();
+  let facts: TownFacts | null = null;
+  let factsAtMs = Number.NEGATIVE_INFINITY;
+  let label: PlaceLabelSample | null = null;
+
+  const day = (): GameDay => {
+    const days = Math.floor(view.tick / calendar.ticksPerDay);
+    const dayOfYear = days % daysPerYear;
+    return {
+      year: Math.floor(days / daysPerYear) + 1,
+      monthKey: calendar.months[Math.floor(dayOfYear / calendar.daysPerMonth)]?.nameKey ?? "",
+      day: (dayOfYear % calendar.daysPerMonth) + 1,
+    };
+  };
+  const town = (nowMs: number): TownFacts => {
+    if (facts === null || nowMs - factsAtMs >= FACTS_MS) {
+      facts = townFacts(view, content, wellCouldReach);
+      factsAtMs = nowMs;
+    }
+    return facts;
+  };
+  const guide = (nowMs: number): GuideSample | null =>
+    hasGuide
+      ? missionGuide({
+          town: town(nowMs), lotReach, wellReach, harvestMonth, moveHint: !viewWasMoved, groundwaterNear: content.flood.groundwaterDistance,
+          ...(postAsked(town(nowMs), content.risk.markerAt) ? { fire: { risk: town(nowMs).fireRiskTop, cap: content.risk.eventAt } } : {}),
+          ...((): { where?: TextKey } => {
+            const where = whereIsPlain();
+            return where === undefined ? {} : { where };
+          })(),
+        }, guideDismissed)
+      : null;
+
+  const sample = (): GuidanceSample => ({
+    herald: herald.sample(),
+    guide: guide(clock.now()),
+    letter: mission === null ? null : letterOf(content, mission, letterOpen),
+    placeLabel: label,
+  });
+  const push = (): void => {
+    lastSampleMs = clock.now();
+    dirty = false;
+    listener?.(sample());
+  };
+
+  const stops = [
+    options.loop.onEvents((events) => {
+      const nowMs = clock.now();
+      const today = day();
+      for (const message of watch.events(events)) herald.post(message, nowMs, today);
+      // A placement or a clearing changes the guide's steps at once.
+      if (events.some((event) => event.kind === "buildingAdded" || event.kind === "buildingRemoved" || event.kind === "roadsChanged")) facts = null;
+      dirty = true;
+    }),
+    options.loop.onFrame(({ nowMs }) => {
+      const told = watch.look();
+      if (told.length > 0) {
+        const today = day();
+        for (const message of told) herald.post(message, nowMs, today);
+        dirty = true;
+      }
+      for (const topic of watch.over()) {
+        if (herald.retract(topic, nowMs)) dirty = true;
+      }
+      // A card about a lasting state counts what is in that state now, also while the clock
+      // stands and the player mends things; with nothing left in it, it goes.
+      if (told.length > 0 || nowMs - lastRecountMs >= RECOUNT_MS) {
+        lastRecountMs = nowMs;
+        if (herald.recount(watch.standing(), nowMs)) dirty = true;
+      }
+      if (herald.advance(nowMs)) dirty = true;
+      if (dirty || nowMs - lastSampleMs >= 1000 / SAMPLE_HZ) push();
+    }),
+  ];
+
+  /** A townsperson is named by the home, which a click on them opens. */
+  const residentLabel = (x: number, y: number, { house, child, doing }: PointedResident): PlaceLabelSample | null => {
+    const slot = view.buildings.slotOf(house);
+    const tier = content.housing.tiers[slot < 0 ? -1 : (view.buildings.tier[slot] ?? 0)];
+    if (tier === undefined) return null;
+    return { x, y, nameKey: child ? "street.child.name" : "street.resident.name", nameParams: { home: { key: tier.nameKey } }, noteKey: `street.doing.${doing}` };
+  };
+
+  const entry = view.entryTile < 0 ? null : { x: view.entryTile % view.grid.width, y: Math.floor(view.entryTile / view.grid.width) };
+
+  return {
+    subscribe(next) {
+      listener = next;
+      push();
+      return () => {
+        if (listener === next) listener = null;
+      };
+    },
+    houseNeeds(buildingId): HouseNeedsSample | null {
+      const slot = view.buildings.slotOf(buildingId);
+      const house = slot < 0 ? null : view.house(slot);
+      if (house === null) return null;
+      const b = view.buildings;
+      return houseNeedsModel({
+        house, content, town: town(clock.now()), dryDays: watch.dryDays(buildingId), wellReach, harvestMonth,
+        groundwaterNear: wellCouldReach(b.x[slot] ?? 0, b.y[slot] ?? 0, b.w[slot] ?? 1, b.h[slot] ?? 1),
+        maxTier: mission?.maxHousingTier ?? -1,
+        noWay: b.report(slot) === "report.route.none",
+        mood: view.city().mood,
+      });
+    },
+    showLine(id) {
+      const place = herald.placeOf(id);
+      if (place === null) return;
+      options.moveView(place.x, place.y);
+      if (place.building >= 0 && view.buildings.slotOf(place.building) >= 0) options.select({ kind: "building", id: place.building });
+    },
+    dismissCard(id) {
+      herald.dismiss(id, clock.now());
+      push();
+    },
+    markLogRead() {
+      herald.markRead();
+      push();
+    },
+    setGuideDismissed(dismissed) {
+      guideDismissed = dismissed;
+      push();
+    },
+    setLetterOpen(open) {
+      openLetter(open && mission !== null);
+      push();
+    },
+    pointerAt(point) {
+      const tile = point?.tile ?? null;
+      const resident = point?.resident ?? null;
+      const near = entry !== null && tile !== null && Math.abs(tile.x - entry.x) <= ENTRY_REACH_TILES && Math.abs(tile.y - entry.y) <= ENTRY_REACH_TILES;
+      const next: PlaceLabelSample | null = point !== null && resident !== null ? residentLabel(point.x, point.y, resident) : near && point !== null ? { x: point.x, y: point.y, nameKey: "guide.entry.name", noteKey: "guide.entry.note" } : null;
+      if (next === null && label === null) return;
+      label = next;
+      dirty = true;
+    },
+    mapPressed() {
+      if (!letterOpen) return;
+      openLetter(false);
+      push();
+    },
+    viewMoved() {
+      if (viewWasMoved) return;
+      viewWasMoved = true;
+      dirty = true;
+    },
+    saved() {
+      const kept: { herald: HeraldSnapshot; guideDismissed: boolean; viewMoved: boolean; watch: WatchMemory } = {
+        herald: herald.snapshot(), guideDismissed, viewMoved: viewWasMoved, watch: watch.memory(),
+      };
+      // Through JSON: what is kept is exactly what a save can hold.
+      return JSON.parse(JSON.stringify(kept)) as JsonObject;
+    },
+    sample,
+    dispose() {
+      for (const stop of stops) stop();
+      listener = null;
+    },
+  };
+}
+
+export { HERALD_TUNABLES };

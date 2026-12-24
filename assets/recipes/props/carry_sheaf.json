@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "carry_sheaf",
+  "category": "props",
+  "footprint": [1, 1],
+  "note": "A sheaf of cut grain held in both arms, on the way home from the harvest. Its origin is the foot of the sheaf. Drawn at the size of a walker of STYLE.walkerHeight (0.45); its origin is the point where it is held, and the game view's table (game/roles.ts) says where on the body that is. Faces +Z.",
+  "parts": [
+    { "part": "sheaf", "params": {"r": 0.095, "h": 0.3, "segs": 6} }
+  ]
+}

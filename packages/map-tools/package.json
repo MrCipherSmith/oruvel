@@ -1,0 +1,24 @@
+{
+  "name": "@rc/map-tools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "gen": "tsx src/cli/gen.ts",
+    "freeze": "tsx src/cli/freeze.ts",
+    "show": "tsx src/cli/show.ts"
+  },
+  "dependencies": {
+    "@rc/asset-kit": "workspace:*",
+    "@rc/content": "workspace:*",
+    "@rc/save": "workspace:*",
+    "@rc/sim-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/pngjs": "6.0.5",
+    "pngjs": "7.0.0"
+  }
+}

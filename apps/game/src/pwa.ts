@@ -1,0 +1,137 @@
+// The installed page and its updates (M0-25; INF-M3, INF-M4, INF-S2).
+//
+// The service worker is registered in "prompt" mode: a new build is downloaded in the
+// background and then WAITS. Nothing here reloads the page or swaps code on its own. The
+// page shows that a version is ready and, when the player agrees, calls `apply()`:
+// first the game is saved, and only if that save succeeded is the waiting worker activated
+// and the page reloaded. A failed save leaves the running session untouched.
+
+import { registerSW } from "virtual:pwa-register";
+
+/** Saves the running game before an update. A rejection cancels the update. */
+export type SaveBeforeUpdate = () => Promise<void>;
+
+export interface AppUpdateState {
+  /** The service worker registration succeeded. */
+  registered: boolean;
+  /** A new build is downloaded and waiting for `apply()`. */
+  needRefresh: boolean;
+  /** The first install finished: the build is in the precache and the app starts offline. */
+  offlineReady: boolean;
+  /** `apply()` is running. */
+  applying: boolean;
+  /** Text of the last registration or save failure, for logs. */
+  error: string | null;
+}
+
+export interface AppUpdate {
+  readonly state: AppUpdateState;
+  onChange(listener: (state: AppUpdateState) => void): void;
+  setSaveBeforeUpdate(save: SaveBeforeUpdate): void;
+  /**
+   * "Save, then reload". Resolves false when there is no waiting build or the save failed;
+   * otherwise the page reloads into the new build and the promise may never resolve.
+   */
+  apply(): Promise<boolean>;
+  /** Asks the server for a new build now. Also done once an hour (INF-S2). */
+  check(): Promise<void>;
+}
+
+const HOURLY_MS = 60 * 60 * 1000;
+/**
+ * The page normally reloads by itself when the new worker takes control. A page that no
+ * worker controls yet (the very first visit) is never told, so `apply()` also reloads after
+ * this delay. By then the game is saved and the player has asked for the reload.
+ */
+const RELOAD_FALLBACK_MS = 3000;
+
+function describe(error: unknown): string {
+  return error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+}
+
+/**
+ * Registers the service worker, or does nothing when `enabled` is false (harness runs with
+ * `?sw=0`), in the dev server, and in browsers without service workers.
+ */
+export function startAppUpdate(enabled: boolean): AppUpdate {
+  const state: AppUpdateState = { registered: false, needRefresh: false, offlineReady: false, applying: false, error: null };
+  const listeners: ((state: AppUpdateState) => void)[] = [];
+  const changed = (): void => {
+    for (const listener of listeners) {
+      listener(state);
+    }
+  };
+  // Stub until the game shell hands in its autosave (the dev save panel does, see main.ts).
+  let saveBeforeUpdate: SaveBeforeUpdate = () => Promise.resolve();
+  let registration: ServiceWorkerRegistration | null = null;
+  let activateWaiting: ((reloadPage?: boolean) => Promise<void>) | null = null;
+
+  const check = async (): Promise<void> => {
+    if (registration === null || !navigator.onLine) {
+      return;
+    }
+    try {
+      await registration.update();
+    } catch (error) {
+      // Offline or the server is away: the next check will try again.
+      state.error = describe(error);
+      changed();
+    }
+  };
+
+  if (enabled && "serviceWorker" in navigator) {
+    activateWaiting = registerSW({
+      immediate: true,
+      onNeedRefresh() {
+        state.needRefresh = true;
+        changed();
+      },
+      onOfflineReady() {
+        state.offlineReady = true;
+        changed();
+      },
+      onRegisteredSW(_scriptUrl, found) {
+        state.registered = found !== undefined;
+        registration = found ?? null;
+        changed();
+        window.setInterval(() => void check(), HOURLY_MS);
+      },
+      onRegisterError(error: unknown) {
+        state.error = describe(error);
+        changed();
+      },
+    });
+  }
+
+  return {
+    state,
+    onChange(listener) {
+      listeners.push(listener);
+    },
+    setSaveBeforeUpdate(save) {
+      saveBeforeUpdate = save;
+    },
+    async apply() {
+      if (activateWaiting === null || !state.needRefresh || state.applying) {
+        return false;
+      }
+      state.applying = true;
+      state.error = null;
+      changed();
+      try {
+        await saveBeforeUpdate();
+      } catch (error) {
+        state.applying = false;
+        state.error = describe(error);
+        changed();
+        return false;
+      }
+      await activateWaiting(true);
+      window.setTimeout(() => {
+        window.location.reload();
+      }, RELOAD_FALLBACK_MS);
+      return true;
+    },
+    check,
+  };
+}

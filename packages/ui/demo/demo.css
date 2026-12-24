@@ -1,0 +1,13 @@
+/* Demo page only: a flat surface in place of the map (palette slot dune_ochre). */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+#map {
+  position: fixed;
+  inset: 0;
+  background: #e0be7a;
+}

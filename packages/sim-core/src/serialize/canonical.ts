@@ -1,0 +1,118 @@
+// The canonical walk over the state for hashing. It visits exactly the fields that
+// `encode.ts` writes into a SaveDoc, in the same order and from the same lists
+// (CITY_SCALAR_NAMES, the undo pieces, the fresh road tiles, flood weights, the two ledger years, the
+// mission's allowed kinds and goals, RNG words, GRID_LAYER_NAMES,
+// *_COLUMN_NAMES, the pending commands, the path queue, the side stores: goods held, service
+// timers, routes, traces), so
+// "the hash of the state" and "the hash of the canonical serialisation" are the same
+// thing, without building a document on every call. Entity columns are hashed over
+// [0, highWater) only: allocated capacity is not state. Derived grid layers (`flood`,
+// `desirability`, `region`) and scratch layers are not visited: they are not state.
+import type { Command } from "../api/commands";
+import { BUILDING_COLUMN_NAMES } from "../entities/buildings";
+import type { SlotStore } from "../entities/stores";
+import { hashLists, hashWide } from "../entities/tables";
+import { WALKER_COLUMN_NAMES } from "../entities/walkers";
+import { GRID_LAYER_NAMES } from "../grid/grid";
+import { hashArray, hashFinish, hashInit, hashInt, hashString } from "../kernel/hash";
+import type { IntArray } from "../kernel/hash";
+import { CITY_SCALAR_NAMES } from "../kernel/state";
+import { PATH_QUEUE_COLUMN_NAMES } from "../routing/queue";
+import type { SimState } from "../kernel/state";
+
+function hashStore(h: number, store: SlotStore, columnNames: readonly string[]): number {
+  h = hashInt(h, store.highWater);
+  const bag = store as unknown as Record<string, IntArray>;
+  for (let c = 0; c < columnNames.length; c++) {
+    h = hashArray(h, bag[columnNames[c] as string] as IntArray, store.highWater);
+  }
+  return h;
+}
+
+/** Feeds one command field by field in a fixed order (never by walking object keys). */
+export function hashCommand(h: number, command: Command): number {
+  h = hashString(h, command.kind);
+  switch (command.kind) {
+    case "placeRoad": {
+      h = hashString(h, command.road);
+      h = hashInt(h, command.path.length);
+      for (let i = 0; i < command.path.length; i++) h = hashInt(h, command.path[i] as number);
+      return h;
+    }
+    case "placeBuilding":
+      h = hashString(h, command.building);
+      h = hashInt(h, command.x);
+      return hashInt(h, command.y);
+    case "demolishArea":
+      h = hashInt(h, command.x0);
+      h = hashInt(h, command.y0);
+      h = hashInt(h, command.x1);
+      return hashInt(h, command.y1);
+    case "placePlot":
+    case "placeLots":
+      h = hashString(h, command.building);
+      h = hashInt(h, command.x0);
+      h = hashInt(h, command.y0);
+      h = hashInt(h, command.x1);
+      return hashInt(h, command.y1);
+    case "undoLastPlacement":
+      return h;
+    case "rebuild":
+      h = hashInt(h, command.x);
+      return hashInt(h, command.y);
+    case "continueMission":
+      return hashString(h, command.choice);
+    case "devGrantFunds":
+      return hashInt(h, command.amount);
+    case "devSetNextFlood":
+      return hashString(h, command.strength);
+    case "devFillStorage":
+      h = hashInt(h, command.x);
+      h = hashInt(h, command.y);
+      return hashString(h, command.good);
+    case "devFastForward":
+      return hashInt(h, command.days);
+  }
+}
+
+/** 32-bit hash of the canonical state, as an unsigned integer. */
+export function hashState(state: SimState): number {
+  let h = hashInit();
+  for (let i = 0; i < CITY_SCALAR_NAMES.length; i++) {
+    h = hashInt(h, state[CITY_SCALAR_NAMES[i] as (typeof CITY_SCALAR_NAMES)[number]]);
+  }
+  h = hashInt(h, state.undoPieces.length);
+  h = hashArray(h, state.undoPieces, state.undoPieces.length);
+  h = hashInt(h, state.freshRoads.length);
+  h = hashArray(h, state.freshRoads, state.freshRoads.length);
+  h = hashArray(h, state.floodWeights, state.floodWeights.length);
+  h = hashArray(h, state.ledgerThisYear, state.ledgerThisYear.length);
+  h = hashArray(h, state.ledgerLastYear, state.ledgerLastYear.length);
+  h = hashArray(h, state.allowedBuildings, state.allowedBuildings.length);
+  h = hashArray(h, state.allowedRoads, state.allowedRoads.length);
+  h = hashInt(h, state.goals.length);
+  h = hashArray(h, state.goals, state.goals.length);
+  h = hashArray(h, state.rng, state.rng.length);
+  h = hashInt(h, state.grid.width);
+  h = hashInt(h, state.grid.height);
+  const tiles = state.grid.width * state.grid.height;
+  for (let i = 0; i < GRID_LAYER_NAMES.length; i++) {
+    h = hashArray(h, state.grid.layers[GRID_LAYER_NAMES[i] as (typeof GRID_LAYER_NAMES)[number]], tiles);
+  }
+  h = hashStore(h, state.buildings, BUILDING_COLUMN_NAMES);
+  h = hashStore(h, state.walkers, WALKER_COLUMN_NAMES);
+  h = hashInt(h, state.queue.length);
+  for (let i = 0; i < state.queue.length; i++) {
+    const entry = state.queue[i];
+    if (entry !== undefined) h = hashCommand(h, entry.command);
+  }
+  h = hashInt(h, state.pathQueue.count);
+  for (let c = 0; c < PATH_QUEUE_COLUMN_NAMES.length; c++) {
+    h = hashArray(h, state.pathQueue[PATH_QUEUE_COLUMN_NAMES[c] as (typeof PATH_QUEUE_COLUMN_NAMES)[number]], state.pathQueue.count);
+  }
+  h = hashWide(h, state.stock, state.buildings.highWater);
+  h = hashWide(h, state.serviceUntil, state.buildings.highWater);
+  h = hashLists(h, state.routes, state.walkers.highWater);
+  h = hashLists(h, state.traces, state.buildings.highWater);
+  return hashFinish(h);
+}

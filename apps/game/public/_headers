@@ -1,0 +1,24 @@
+# Response headers for Cloudflare Pages (INF-M10, SEC-M4). `vite preview` sends the same
+# headers locally (see build/pagesHeaders.ts), so they are checked before any deploy.
+#
+# Content-Security-Policy: everything comes from the game's own origin. No remote scripts,
+# styles, fonts, images or connections; no inline scripts or styles; no eval.
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; media-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+
+# Files under assets/ carry a content hash in their name: cache for a year, never revalidate.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Entry files: always revalidated, so a new deploy is seen at the next visit.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache

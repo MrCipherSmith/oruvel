@@ -1,0 +1,138 @@
+/* Page styles around the interface, and the dev entries. Kept in a file (no inline styles) so that a strict content security policy works. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #2b241c;
+}
+#view {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  outline: none;
+  touch-action: none;
+}
+#overlay {
+  position: fixed;
+  left: 8px;
+  top: 8px;
+  padding: 6px 8px;
+  font: 11px/1.35 ui-monospace, Menlo, Consolas, monospace;
+  color: #f3ead8;
+  background: rgba(43, 36, 28, 0.78);
+  border-radius: 4px;
+  white-space: pre;
+  pointer-events: none;
+}
+#result {
+  position: fixed;
+  right: 8px;
+  top: 8px;
+  max-width: 46vw;
+  max-height: 90vh;
+  overflow: auto;
+  padding: 8px;
+  font: 11px/1.35 ui-monospace, Menlo, Consolas, monospace;
+  color: #f3ead8;
+  background: rgba(43, 36, 28, 0.9);
+  border-radius: 4px;
+}
+#result a {
+  color: #7fd6cb;
+}
+#result pre {
+  margin: 6px 0 0;
+}
+
+/* Cards over the map: the update card and the game's notices; below them the dev save panel. */
+#update,
+#notice {
+  position: fixed;
+  left: 50%;
+  top: 16px;
+  z-index: 10;
+  transform: translateX(-50%);
+  padding: 8px 12px;
+  font: 13px/1.4 system-ui, sans-serif;
+  color: #f3ead8;
+  background: rgba(43, 36, 28, 0.94);
+  border: 1px solid #e4b63f;
+  border-radius: 6px;
+}
+#notice {
+  top: 108px;
+}
+#update button,
+#notice button {
+  margin-left: 10px;
+}
+/*
+ * The new-version card stands in the lower left corner, beside the dock. It used to lie at
+ * the top in the middle, over the mood and the goal pills, until the update was taken (D-7 of
+ * the first browser round). The corner is the one place where the interface puts nothing: the
+ * dock is centred and at most 520 px wide, the Herald's cards end above the dock's row.
+ * 232 px: what is left of half a window of 1024 px beside half the dock, less the edges; the
+ * sentence and the button then stand in two lines, 64 px high, inside the dock's row of 70.
+ */
+#update {
+  left: 10px;
+  top: auto;
+  bottom: 10px;
+  transform: none;
+  box-sizing: border-box;
+  max-width: 232px;
+}
+#update button {
+  display: block;
+  margin: 6px 0 0;
+}
+#save-panel {
+  position: fixed;
+  left: 8px;
+  bottom: 8px;
+  width: min(720px, calc(100vw - 16px));
+  max-height: 70vh;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+  color: #f3ead8;
+  background: rgba(43, 36, 28, 0.92);
+  border-radius: 4px;
+}
+#save-panel h1 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+#save-panel p,
+#save-panel ul,
+#save-panel pre {
+  margin: 6px 0;
+}
+#save-panel ul {
+  padding: 0;
+  list-style: none;
+}
+#save-panel button {
+  margin: 2px 6px 2px 0;
+  font: inherit;
+}
+#save-panel li span {
+  margin-right: 8px;
+}
+#save-panel pre {
+  max-height: 22vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* The interface is dragged over all the time: its words are not selected by that. */
+#ui-root {
+  user-select: none;
+  -webkit-user-select: none;
+}

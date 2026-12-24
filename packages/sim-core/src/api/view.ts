@@ -1,0 +1,814 @@
+// SimView: read-only access to live state for the renderer and the interface (API-M3).
+// Everything read from the view is valid only until the next step() or applyCommands();
+// adapters copy what they keep. Arrays are the simulation's own typed arrays, typed
+// read-only: an adapter must never write to them (API-X1).
+import type { ContentDb } from "@rc/content";
+import { RUIN_RUBBLE, buildingWalker } from "../entities/buildings";
+import { idOfSlot, resolveId } from "../entities/stores";
+import { walkerOwner } from "../entities/walkers";
+import { dateAtTick } from "../kernel/calendar";
+import type { CalendarDate } from "../kernel/calendar";
+import type { SimContext } from "../kernel/state";
+import { routeOnLand } from "../routing/landroute";
+import { routeOnRoads } from "../routing/roadroute";
+import { ROUTE_FOUND, routeFailReason } from "../routing/route";
+import type { RouteFailReason } from "../routing/route";
+import { listAt, listLength, wideRowSum } from "../entities/tables";
+import {
+  checkDemolish, checkPlaceBuilding, checkPlaceLots, checkPlacePlot, checkPlaceRoad, checkUndo, neighbourTile, placementCost, refundOf,
+} from "../systems/build/build";
+import { emptyCensus, moodOf, takeCensus } from "../systems/city/census";
+import {
+  BUILDING_REPORTS, REPORT_BURNING, REPORT_CART_NOWHERE, REPORT_IDLE, REPORT_NO_ROAD, REPORT_NO_WORKERS, REPORT_RUBBLE, accessTileOf,
+  cartBlockOf, efficiencyPercent, hasGroundwater, hasRoadAccess, housesServedBy, kindOf, placementWarningAt, staffOf, waterReachRect, workersNeededBy,
+} from "../systems/city/rules";
+import type { BuildingReport, CartBlockReason, PlacementWarning, ReachRect } from "../systems/city/rules";
+import { plotForecast } from "../systems/farm/farm";
+import type { PlotForecast } from "../systems/farm/farm";
+import { HOUSE_NEEDS, houseNeeds, houseWaterLevel } from "../systems/housing/housing";
+import type { HouseNeed, NeedLine } from "../systems/housing/housing";
+import { familiesForMonth } from "../systems/housing/migration";
+import { buildFloodReach, floodLevelFp } from "../systems/flood/flood";
+import type { FloodStrengthDef } from "../systems/flood/params";
+import {
+  GOAL_FIELDS, GOAL_KINDS, LEDGER_LINES, MISSION_PLAYING, MISSION_STATUSES, buildingAllowed, checkContinue, fundsStateOf, goalCount,
+  goalTarget, goalValue, roadAllowed,
+} from "../systems/mission/mission";
+import type { FundsState, GoalKind, LedgerLine, MissionStatus } from "../systems/mission/mission";
+import { checkRebuild } from "../systems/risk/fire";
+import type { LoggedCommand, RejectReason } from "./commands";
+
+/** A typed array that may be read but not written. */
+export interface ReadonlyIntArray {
+  readonly length: number;
+  readonly [index: number]: number;
+}
+
+export interface GridView {
+  readonly width: number;
+  readonly height: number;
+  /** Row-major layers, `index = y * width + x`. */
+  readonly layers: {
+    /** Index into ContentDb.terrain. */
+    readonly terrain: ReadonlyIntArray;
+    /** Elevation in steps. */
+    readonly height: ReadonlyIntArray;
+    /** 0 = no road, else index into ContentDb.roads plus one. */
+    readonly road: ReadonlyIntArray;
+    /** Building id covering the tile, or -1. */
+    readonly occupant: ReadonlyIntArray;
+    /** 0 = nothing, else a resource kind plus one. */
+    readonly resource: ReadonlyIntArray;
+    /** Silt left by the river, 0 .. 255. */
+    readonly fertility: ReadonlyIntArray;
+    /** 0 = dry, else the water depth step on the tile. Derived by the core, never stored in a map. */
+    readonly flood: ReadonlyIntArray;
+    /** Sum of the desirability stamps of all buildings. */
+    readonly desirability: ReadonlyIntArray;
+    /** 0 = cannot be walked now, else the id of the connected piece of ground. */
+    readonly region: ReadonlyIntArray;
+  };
+}
+
+/** The river and its year. All strengths are indices into `strengths`, weakest first. */
+export interface FloodView {
+  /** False when the content carries no flood data: the river then never moves. */
+  readonly active: boolean;
+  /** Strength ids and name keys, weakest first. Empty when not active. */
+  readonly strengths: readonly { readonly id: string; readonly nameKey: string }[];
+  /** This year's strength. */
+  readonly strength: number;
+  /** What the last Reading announced, or -1 when there was none yet. */
+  readonly forecast: number;
+  /**
+   * True from the Reading until the year turns: the forecast is about the coming year.
+   * False afterwards: it was about this year, and `forecast === strength` says whether it
+   * was right.
+   */
+  readonly forecastIsForNextYear: boolean;
+  /** Height step of the water surface at low water. */
+  readonly lowWaterLevel: number;
+  /** The water level now, in 1/1024 of a height step. The renderer moves the surface between ticks. */
+  readonly levelFp: number;
+  /** The level at any tick for a strength (default: this year's), for the Year Ring's curve. */
+  levelFpAt(tick: number, strength?: number): number;
+  /** 1 for each tile under water at the peak of a year of the given strength, else 0. A new array per call. */
+  reach(strength: number): Uint8Array;
+}
+
+/** The answer to "is there a way from here to there, and how long". */
+export interface RouteAnswer {
+  /** Null when a route exists, else why not (a text key). */
+  readonly reason: RouteFailReason | null;
+  /** Number of steps of the shortest route, or -1. */
+  readonly steps: number;
+}
+
+/** The answer to "may this be placed, and what does it cost" for a road drag, a plot or a rectangle of lots. */
+export interface PlacementAnswer {
+  /** Null when the placement would be accepted now, else the reason code. */
+  readonly reason: RejectReason | null;
+  /** The tile the reason is about (for a road: the first blocked tile of the path), or -1, -1. */
+  readonly x: number;
+  readonly y: number;
+  /** Rings it would cost; 0 when refused. */
+  readonly cost: number;
+  /** Road tiles that would change, or buildings that would be placed; 0 when refused. */
+  readonly count: number;
+}
+
+/** Why a crop cannot leave its plot, and the building at fault (FR-UI-05). */
+export interface CartBlockAnswer {
+  /** The cause as a text key; the causes are ruled out in the order of `CART_BLOCKS`. */
+  readonly reason: CartBlockReason;
+  /** Id of the store at fault, or -1 when the town has no store for the crop. */
+  readonly store: number;
+}
+
+/** What clearing an area would do (FR-ROAD-07). */
+export interface DemolishAnswer {
+  readonly reason: RejectReason | null;
+  readonly buildings: number;
+  readonly roadTiles: number;
+  /** Rings the clearing would pay back now. */
+  readonly refund: number;
+}
+
+/**
+ * Where the road on a tile changes level: for each side, the ground height of the road tile
+ * beside it minus this tile's own, in height levels. 0 on a side with no road, on a level
+ * joint, and on every side of a tile without a road. The renderer draws a ramp where a
+ * value is not 0.
+ */
+export interface RoadStepAnswer {
+  readonly north: number;
+  readonly east: number;
+  readonly south: number;
+  readonly west: number;
+}
+
+/** What rebuilding the rubble on a tile would cost (FR-RISK-03). */
+export interface RebuildAnswer {
+  /** Null when "rebuild" would be accepted now. */
+  readonly reason: RejectReason | null;
+  /** Rings the rebuilding costs; 0 when refused. */
+  readonly cost: number;
+}
+
+/** One line of the yearly ledger (FR-ECON-01). Income is positive, spending negative. */
+export interface LedgerLineAnswer {
+  /** The line's name as a text key. */
+  readonly line: LedgerLine;
+  readonly thisYear: number;
+  readonly lastYear: number;
+}
+
+/** The ledger of this calendar year and the one before. The lines of a year sum to what the purse changed by in it. */
+export interface LedgerAnswer {
+  readonly lines: readonly LedgerLineAnswer[];
+  readonly thisYearTotal: number;
+  readonly lastYearTotal: number;
+}
+
+/** One goal with its live progress (FR-MISS-03): a goal pill. */
+export interface GoalAnswer {
+  readonly kind: GoalKind;
+  /** "stock": index into ContentDb.goods, or -1 for all food together. -1 for other kinds. */
+  readonly good: number;
+  /** "housing_tier": index into ContentDb.housing.tiers (that tier or better). -1 for other kinds. */
+  readonly tier: number;
+  /** What the city has now, and what the goal asks for. */
+  readonly current: number;
+  readonly target: number;
+  readonly met: boolean;
+}
+
+/** Where the mission stands (FR-MISS-02, FR-MISS-05). */
+export interface MissionView {
+  /** "playing"; "won" once all goals held and until the player chooses; then "governing" or "movedOn". */
+  readonly status: MissionStatus;
+  /** The tick in which all goals held, or -1 before the victory. */
+  readonly wonTick: number;
+  /** True while the Council pays the workers' wages. */
+  readonly councilPaysWages: boolean;
+  /** Rings the Council sends at each turn of the year while the mission is being played; 0 for none or once it is won. */
+  readonly yearlyAllowance: number;
+  /** Rings of the one rescue gift the Council still holds for the first time the purse goes below zero; 0 once sent. */
+  readonly rescueGiftWaiting: number;
+  /** True when years at the debt limit can end this mission (PRD FR-ECON-06). */
+  readonly failsByDebt: boolean;
+  /** True when the mission lists what may be placed; without lists everything may. */
+  readonly limited: boolean;
+  /** Whether the mission lets the player place a building kind / a road kind (by id). False for an unknown id. */
+  allowsBuilding(building: string): boolean;
+  allowsRoad(road: string): boolean;
+  /** Null while "continueMission" with this choice would be accepted, else the reason code. */
+  canContinue(choice: "stayAndGovern" | "moveOn"): RejectReason | null;
+}
+
+/**
+ * The values the city was created with. They never change; the shell records them in the
+ * save envelope and in a replay header.
+ */
+export interface StartParameters {
+  readonly missionId: string;
+  readonly mapId: string;
+  readonly seed: number;
+  /** The first tick of the city: the mission's start date. */
+  readonly startTick: number;
+  readonly startFunds: number;
+  readonly sandbox: boolean;
+  readonly councilPaysWages: boolean;
+}
+
+/** The city's people and purse in numbers, counted when asked. */
+export interface CitySummary {
+  /** Rings in the purse; may be negative down to the debt limit. */
+  readonly funds: number;
+  /** How the purse stands: fine, low (under `lowFundsBelow`) or in debt (under zero). */
+  readonly fundsState: FundsState;
+  /** Rings below which the purse is called low (mission data); 0 for never. */
+  readonly lowFundsBelow: number;
+  /** The lowest the purse may go: placements that would take it below are refused. */
+  readonly debtLimit: number;
+  /** True for a city made from a bare mission id: no purse limit, no groundwater rule, labour not counted. */
+  readonly sandbox: boolean;
+  /** Residents of all houses. */
+  readonly population: number;
+  /** Places in all houses at their present tier. */
+  readonly capacity: number;
+  /** Free places in lots with road access, not counting families on their way. */
+  readonly vacancy: number;
+  /** Residents who work. */
+  readonly workforce: number;
+  /** Workers all buildings with road access need. */
+  readonly jobs: number;
+  /** Workers at work. */
+  readonly employed: number;
+  /** City mood, 0..100, and its parts as signed numbers; `mood === moodBase + moodWork + moodFood + moodWater`. */
+  readonly mood: number;
+  readonly moodBase: number;
+  readonly moodWork: number;
+  readonly moodFood: number;
+  /** The part for water: 0 when every resident's house has water, down to `mood.dryPenalty` when none has. */
+  readonly moodWater: number;
+  /** Residents of houses whose larder holds some food, and of houses no water source reaches. */
+  readonly fedResidents: number;
+  readonly dryResidents: number;
+  /** Families still to arrive this month. */
+  readonly familiesDue: number;
+  /**
+   * Families that would set out if a month began now: the rule of the month's first day
+   * (by the mood, never more than the vacant places take) with the city as it stands.
+   */
+  readonly familiesIfMonthBegan: number;
+}
+
+/** The inspector's answer for a house (FR-HOUS-05, 06, 07; SIM-M15). */
+export interface HouseAnswer {
+  /** Index into ContentDb.housing.tiers. */
+  readonly tier: number;
+  readonly residents: number;
+  readonly capacity: number;
+  /** Residents on their way to the house. */
+  readonly arriving: number;
+  /** True while a need of the present tier fails: the house falls when `checksUntilFall` reaches 0. */
+  readonly warning: boolean;
+  /** The need that fails, or null. */
+  readonly failingNeed: HouseNeed | null;
+  /** Monthly checks left before the house falls; 0 when there is no warning. */
+  readonly checksUntilFall: number;
+  /** Monthly checks in a row that met the next tier, and how many it takes to rise. */
+  readonly riseChecks: number;
+  readonly riseChecksNeeded: number;
+  /** Water level the house gets now. */
+  readonly waterLevel: number;
+  /** Months of supply per good in the larder, in tenths of a month, for the goods it holds. */
+  readonly larder: readonly { readonly good: number; readonly monthsTenths: number }[];
+  /** Checklist of the present tier. */
+  readonly needs: readonly NeedLine[];
+  /** Checklist of the next tier ("missing for next tier"), or null at the highest tier. */
+  readonly nextNeeds: readonly NeedLine[] | null;
+}
+
+/** Building columns by slot index; only slots below `slots` with `alive[i] == 1` hold a building. */
+export interface BuildingsView {
+  /** Upper bound of slot indices in use. */
+  readonly slots: number;
+  /** Number of buildings. */
+  readonly count: number;
+  readonly alive: ReadonlyIntArray;
+  /** Index into ContentDb.buildings. */
+  readonly kind: ReadonlyIntArray;
+  /** North-west corner of the footprint. */
+  readonly x: ReadonlyIntArray;
+  readonly y: ReadonlyIntArray;
+  readonly state: ReadonlyIntArray;
+  /** Footprint of this instance (a drawn plot has its own size). */
+  readonly w: ReadonlyIntArray;
+  readonly h: ReadonlyIntArray;
+  /** Day (counted from the city's first) on which the building was placed. */
+  readonly builtDay: ReadonlyIntArray;
+  /** Workers the daily labour round gave it. */
+  readonly staff: ReadonlyIntArray;
+  /** House: tier index, residents, residents on their way. */
+  readonly tier: ReadonlyIntArray;
+  readonly residents: ReadonlyIntArray;
+  readonly arriving: ReadonlyIntArray;
+  /** House: monthly checks in a row failing the present tier (above 0: the warning marker). */
+  readonly fallCount: ReadonlyIntArray;
+  /** Destination walkers (carters, a buyer) the building has out. */
+  readonly walkersOut: ReadonlyIntArray;
+  /** Fire risk, 0 up to ContentDb.risk.eventAt (the risk lens). */
+  readonly fireRisk: ReadonlyIntArray;
+  /** Day changes the building still burns; 0 = it does not burn. */
+  readonly burnDays: ReadonlyIntArray;
+  /** 0 = sound, 1 = rubble of its kind (the footprint is kept, nothing works), 2 = rebuilt from rubble. */
+  readonly ruin: ReadonlyIntArray;
+  /** True while the building shows the fire warning mark: its risk is at ContentDb.risk.markerAt or above. */
+  fireMarked(slot: number): boolean;
+  /** Workers the building in a slot needs now, and has now (all it needs in a sandbox city with road access). */
+  workersNeeded(slot: number): number;
+  workers(slot: number): number;
+  /** Staffed / needed in percent; 100 when it needs nobody. */
+  efficiency(slot: number): number;
+  /** Road access as its kind needs it (FR-ROAD-03). */
+  hasRoadAccess(slot: number): boolean;
+  /** What the building has to say about itself (a text key), or null: no road, no workers, idle, nowhere to deliver ... */
+  report(slot: number): BuildingReport | null;
+  /**
+   * Why the goods the building in a slot holds are not carted to a store, and which store is
+   * at fault; null when they can be carted now (or it holds none). It is the answer behind
+   * "report.cart.nowhere", so the inspector and the Herald name one and the same cause.
+   */
+  cartBlock(slot: number): CartBlockAnswer | null;
+  /** Houses the water source in a slot reaches now; 0 for any other building. */
+  housesServed(slot: number): number;
+  /** The ground the building in a slot serves by its reach (a well: where houses get its water), or null. */
+  reach(slot: number): ReachRect | null;
+  /** Units of a good (index into ContentDb.goods) a storage, stall or plot holds. For a house use `house()`. */
+  stock(slot: number, good: number): number;
+  /** All units a storage, stall or plot holds. */
+  stockTotal(slot: number): number;
+  /** Ticks a house's timer for a service (index into ContentDb.services) still runs; 0 = not served. */
+  serviceTicksLeft(slot: number, service: number): number;
+  /** The last patrols of a building, oldest first, each as the tile indices its walker stood on, out and home (FR-WALK-04). */
+  traces(slot: number): number[][];
+  /** Rings that clearing the building would pay back now. */
+  refund(slot: number): number;
+  /** The id of the building in a slot. */
+  idAt(slot: number): number;
+  /** The slot of a building id, or -1 if that building no longer exists. */
+  slotOf(id: number): number;
+  /** Id of the walker the building in a slot has out, or -1. */
+  walkerOf(slot: number): number;
+}
+
+/** Walker columns by slot index. A walker is `progress / ticksPerTile` of the way from one tile to the next. */
+export interface WalkersView {
+  readonly slots: number;
+  readonly count: number;
+  readonly alive: ReadonlyIntArray;
+  /** Index into ContentDb.walkers.kinds. */
+  readonly kind: ReadonlyIntArray;
+  readonly state: ReadonlyIntArray;
+  /** Tile indices. Equal while the walker stands. */
+  readonly fromTile: ReadonlyIntArray;
+  readonly toTile: ReadonlyIntArray;
+  /** Ticks into the current move, 0 .. ContentDb.walkers.ticksPerTile - 1. */
+  readonly progress: ReadonlyIntArray;
+  readonly stepsLeft: ReadonlyIntArray;
+  /** Units carried (a vendor: units it may still hand out; a family: its people). */
+  readonly amount: ReadonlyIntArray;
+  /** 1 while the walker stands and waits for a route. */
+  readonly waiting: ReadonlyIntArray;
+  /** The good a walker carries as an index into ContentDb.goods, or -1. */
+  goodOf(slot: number): number;
+  /** Id of the building a walker is going to, or -1. */
+  targetOf(slot: number): number;
+  /** The tiles of the route a destination walker follows, start to goal; empty for a wandering patrol walker. */
+  routeOf(slot: number): number[];
+  idAt(slot: number): number;
+  slotOf(id: number): number;
+  /** Id of the home building of the walker in a slot, or -1. */
+  ownerOf(slot: number): number;
+}
+
+export interface SimView {
+  /** Number of completed ticks. */
+  readonly tick: number;
+  readonly seed: number;
+  readonly mapId: string;
+  readonly missionId: string;
+  /**
+   * `ContentDb.dataVersion`: the hash of every data document. The rule data (the flood
+   * table, placement lists) decides what a tick does, so this is the version that saves and
+   * replays record.
+   */
+  readonly contentVersion: string;
+  readonly grid: GridView;
+  readonly buildings: BuildingsView;
+  readonly walkers: WalkersView;
+  readonly flood: FloodView;
+  /** The current date as zero-based indices; names come from ContentDb.calendar text keys. */
+  date(): CalendarDate;
+  /** Null when the building could be placed there now, else the reason code (SIM-M15). */
+  canPlaceBuilding(building: string, x: number, y: number): RejectReason | null;
+  /**
+   * What a building of a kind would lack to WORK with its north-west corner on a tile,
+   * although it may be built there (a kind that needs a road beside it, placed away from
+   * every road), or null. The same rule as `buildings.hasRoadAccess` (FR-ROAD-03).
+   */
+  placementWarning(building: string, x: number, y: number): PlacementWarning | null;
+  /** The ground a building of a kind would serve by its reach from a tile (see `buildings.reach`), or null. */
+  reachAt(building: string, x: number, y: number): ReachRect | null;
+  /**
+   * The shortest way between two tiles as walkers find it now: along usable roads, or with
+   * `onLand` on foot across open ground around buildings. Answers the "why is there no
+   * route" question for the interface (FR-ROAD-04, FR-WALK-07).
+   */
+  route(fromX: number, fromY: number, toX: number, toY: number, onLand?: boolean): RouteAnswer;
+  /** Rings in the purse. */
+  readonly funds: number;
+  /** People, work and mood, counted now (one pass over the buildings per call). */
+  city(): CitySummary;
+  /** The inspector's answer for the house in a slot, or null when the slot holds no house. */
+  house(slot: number): HouseAnswer | null;
+  /** The inspector's answer for the plot in a slot (expected yield and its three factors), or null. */
+  plot(slot: number): PlotForecast | null;
+  /** Whether a road could be laid along a path now, the first blocked tile and why, and the cost (FR-ROAD-01). */
+  canPlaceRoad(road: string, path: readonly number[]): PlacementAnswer;
+  /** The same for a drawn plot and for a rectangle of house lots (the commands "placePlot" and "placeLots"). */
+  canPlacePlot(building: string, x0: number, y0: number, x1: number, y1: number): PlacementAnswer;
+  canPlaceLots(building: string, x0: number, y0: number, x1: number, y1: number): PlacementAnswer;
+  /** What clearing an area would remove and pay back. */
+  canDemolish(x0: number, y0: number, x1: number, y1: number): DemolishAnswer;
+  /** Null while "undoLastPlacement" would be accepted, else the reason code (FR-ROAD-08). */
+  canUndo(): RejectReason | null;
+  /** The level changes of the road on a tile toward its four neighbours. A new object per call; all 0 outside the valley. */
+  roadStep(x: number, y: number): RoadStepAnswer;
+  /** Whether the rubble covering a tile could be rebuilt now, and for how much. */
+  canRebuild(x: number, y: number): RebuildAnswer;
+  /** The yearly ledger: one sum per named line for this calendar year and the last. A new object per call. */
+  ledger(): LedgerAnswer;
+  /** The mission's goals with live progress, in the mission's order. Empty for a city without goals. A new array per call. */
+  goals(): GoalAnswer[];
+  readonly mission: MissionView;
+  readonly start: StartParameters;
+  /** True once a developer command was accepted. It never turns false again; the save envelope carries it (FR-SAVE-16). */
+  readonly devCommandsUsed: boolean;
+  /** Rings a building kind costs; for a drawn plot give its size. -1 for an unknown kind. */
+  placementCost(building: string, w?: number, h?: number): number;
+  /** 1 for each tile where a well may be dug (within the groundwater distance of river, floodplain or marsh). A new array per call. */
+  groundwater(): Uint8Array;
+  /** The tiles where families walk in and out, or -1. */
+  readonly entryTile: number;
+  readonly exitTile: number;
+  /** The map's ids for the `resource` layer (value = index + 1). */
+  readonly resourceIds: readonly string[];
+  /** Number of commands queued and not yet applied. */
+  readonly pendingCommands: number;
+  /** Accepted commands since this Sim was created or loaded, in (tick, seq) order. */
+  readonly commandLog: readonly LoggedCommand[];
+}
+
+export function createView(ctx: SimContext): SimView {
+  const state = ctx.state;
+  const content: ContentDb = ctx.content;
+  const derived = ctx.derived;
+  const rules = derived.flood;
+  const strengths = rules === null ? [] : rules.params.strengths.map((s: FloodStrengthDef) => ({ id: s.id, nameKey: s.nameKey }));
+  const flood: FloodView = {
+    active: rules !== null,
+    strengths,
+    get strength() { return state.floodStrength; },
+    get forecast() { return state.floodForecastPlusOne - 1; },
+    get forecastIsForNextYear() { return state.floodNextPlusOne > 0; },
+    lowWaterLevel: rules === null ? 0 : rules.lowWaterLevel,
+    get levelFp() { return rules === null ? 0 : floodLevelFp(rules, content.calendar, state.tick, state.floodStrength); },
+    levelFpAt: (tick, strength) => (rules === null ? 0 : floodLevelFp(rules, content.calendar, tick, strength ?? state.floodStrength)),
+    reach: (strength) => {
+      const out = new Uint8Array(state.grid.width * state.grid.height);
+      if (rules !== null) buildFloodReach(state.grid, rules, strength, out);
+      return out;
+    },
+  };
+  const grid: GridView = {
+    width: state.grid.width,
+    height: state.grid.height,
+    layers: state.grid.layers,
+  };
+  const live = (slot: number): boolean => slot >= 0 && slot < state.buildings.highWater && state.buildings.alive[slot] === 1;
+  const liveWalker = (slot: number): boolean => slot >= 0 && slot < state.walkers.highWater && state.walkers.alive[slot] === 1;
+  const census = emptyCensus();
+  const indexOf = (building: string): number => {
+    for (let i = 0; i < content.buildings.length; i++) if (content.buildings[i]?.id === building) return i;
+    return -1;
+  };
+  /** `cartBlockOf`, with the roads asked whether a store that could take the crop can be reached. */
+  const cartBlock = (slot: number): CartBlockAnswer | null => {
+    const block = cartBlockOf(ctx, slot);
+    if (block === null) return null;
+    if (block.reason === "report.cart.noRoute") {
+      const from = accessTileOf(ctx, slot);
+      const to = accessTileOf(ctx, block.store);
+      const status = routeOnRoads(derived.roads, state.grid, from, to, derived.route, false);
+      if (status === ROUTE_FOUND && derived.route.cost <= content.walkers.cartSearchLimit) return null;
+    }
+    return { reason: block.reason, store: block.store < 0 ? -1 : idOfSlot(state.buildings, block.store) };
+  };
+  // Store columns are replaced when a store grows, so they are read through getters.
+  const buildings: BuildingsView = {
+    get slots() { return state.buildings.highWater; },
+    get count() { return state.buildings.count; },
+    get alive() { return state.buildings.alive; },
+    get kind() { return state.buildings.kind; },
+    get x() { return state.buildings.x; },
+    get y() { return state.buildings.y; },
+    get state() { return state.buildings.state; },
+    get w() { return state.buildings.w; },
+    get h() { return state.buildings.h; },
+    get builtDay() { return state.buildings.builtDay; },
+    get staff() { return state.buildings.staff; },
+    get tier() { return state.buildings.tier; },
+    get residents() { return state.buildings.residents; },
+    get arriving() { return state.buildings.arriving; },
+    get fallCount() { return state.buildings.fallCount; },
+    get walkersOut() { return state.buildings.walkersOut; },
+    get fireRisk() { return state.buildings.fireRisk; },
+    get burnDays() { return state.buildings.burnDays; },
+    get ruin() { return state.buildings.ruin; },
+    fireMarked: (slot) => live(slot) && (state.buildings.fireRisk[slot] as number) >= content.risk.markerAt,
+    workersNeeded: (slot) => (live(slot) ? workersNeededBy(ctx, slot) : 0),
+    workers: (slot) => (live(slot) ? staffOf(ctx, slot) : 0),
+    efficiency: (slot) => (live(slot) ? efficiencyPercent(ctx, slot) : 0),
+    hasRoadAccess: (slot) => live(slot) && hasRoadAccess(ctx, slot),
+    report: (slot) => {
+      if (!live(slot)) return null;
+      let code = state.buildings.report[slot] as number;
+      // The plot's word is a day old at most: a store that was joined to the road since takes it back.
+      if (code === REPORT_CART_NOWHERE && cartBlock(slot) === null) code = 0;
+      if (state.buildings.ruin[slot] === RUIN_RUBBLE) code = REPORT_RUBBLE;
+      else if (state.buildings.burnDays[slot] !== 0) code = REPORT_BURNING;
+      else if (!hasRoadAccess(ctx, slot)) code = REPORT_NO_ROAD;
+      else {
+        const needed = workersNeededBy(ctx, slot);
+        if (needed > 0) {
+          const staff = staffOf(ctx, slot);
+          if (staff === 0) code = REPORT_NO_WORKERS;
+          else if (((staff * 100) / needed | 0) < content.labour.minEfficiencyPercent) code = REPORT_IDLE;
+        }
+      }
+      return code === 0 ? null : (BUILDING_REPORTS[code - 1] ?? null);
+    },
+    cartBlock: (slot) => (live(slot) ? cartBlock(slot) : null),
+    housesServed: (slot) => (live(slot) ? housesServedBy(ctx, slot) : 0),
+    reach: (slot) => {
+      if (!live(slot) || state.buildings.ruin[slot] === RUIN_RUBBLE) return null;
+      const b = state.buildings;
+      return waterReachRect(state.grid, kindOf(content, b, slot), b.x[slot] as number, b.y[slot] as number, b.w[slot] as number, b.h[slot] as number);
+    },
+    stock: (slot, good) => (live(slot) && good >= 0 && good < state.stock.width ? (state.stock.data[slot * state.stock.width + good] as number) : 0),
+    stockTotal: (slot) => (live(slot) ? wideRowSum(state.stock, slot) : 0),
+    serviceTicksLeft: (slot, service) => {
+      if (!live(slot) || service < 0 || service >= state.serviceUntil.width) return 0;
+      const left = (state.serviceUntil.data[slot * state.serviceUntil.width + service] as number) - state.tick;
+      return left > 0 ? left : 0;
+    },
+    traces: (slot) => {
+      const out: number[][] = [];
+      if (!live(slot)) return out;
+      const length = listLength(state.traces, slot);
+      for (let k = 0; k < length; k++) {
+        const tile = listAt(state.traces, slot, k);
+        if (tile === -1) out.push([]);
+        else out[out.length - 1]?.push(tile);
+      }
+      return out;
+    },
+    refund: (slot) => (live(slot) ? refundOf(state, content, slot) : 0),
+    idAt: (slot) => idOfSlot(state.buildings, slot),
+    slotOf: (id) => resolveId(state.buildings, id),
+    walkerOf: (slot) => buildingWalker(state.buildings, slot),
+  };
+  const walkers: WalkersView = {
+    get slots() { return state.walkers.highWater; },
+    get count() { return state.walkers.count; },
+    get alive() { return state.walkers.alive; },
+    get kind() { return state.walkers.kind; },
+    get state() { return state.walkers.state; },
+    get fromTile() { return state.walkers.fromTile; },
+    get toTile() { return state.walkers.toTile; },
+    get progress() { return state.walkers.progress; },
+    get stepsLeft() { return state.walkers.stepsLeft; },
+    get amount() { return state.walkers.amount; },
+    get waiting() { return state.walkers.waiting; },
+    goodOf: (slot) => (liveWalker(slot) ? (state.walkers.goodPlusOne[slot] as number) - 1 : -1),
+    targetOf: (slot) => (liveWalker(slot) ? (state.walkers.targetPlusOne[slot] as number) - 1 : -1),
+    routeOf: (slot) => {
+      const out: number[] = [];
+      if (!liveWalker(slot)) return out;
+      for (let k = 0; k < listLength(state.routes, slot); k++) out.push(listAt(state.routes, slot, k));
+      return out;
+    },
+    idAt: (slot) => idOfSlot(state.walkers, slot),
+    slotOf: (id) => resolveId(state.walkers, id),
+    ownerOf: (slot) => walkerOwner(state.walkers, slot),
+  };
+  const mission: MissionView = {
+    get status() { return MISSION_STATUSES[state.missionStatus] as MissionStatus; },
+    get wonTick() { return state.wonTickPlusOne - 1; },
+    get councilPaysWages() { return state.councilPaysWages === 1; },
+    get yearlyAllowance() { return state.sandbox === 0 && state.missionStatus === MISSION_PLAYING ? state.yearlyAllowance : 0; },
+    get rescueGiftWaiting() { return state.sandbox === 0 && state.rescueGiftSent === 0 ? content.economy.rescueGift : 0; },
+    get failsByDebt() { return state.debtFails === 1; },
+    get limited() { return state.missionLimits === 1; },
+    allowsBuilding: (building) => {
+      const index = indexOf(building);
+      return index >= 0 && buildingAllowed(state, index);
+    },
+    allowsRoad: (road) => {
+      for (let i = 0; i < content.roads.length; i++) if (content.roads[i]?.id === road) return roadAllowed(state, i);
+      return false;
+    },
+    canContinue: (choice) => {
+      const refused = checkContinue(state, choice);
+      return refused === null ? null : refused.reason;
+    },
+  };
+  return {
+    get tick() { return state.tick; },
+    get seed() { return state.seed; },
+    get mapId() { return state.mapId; },
+    get missionId() { return state.missionId; },
+    contentVersion: content.dataVersion,
+    grid,
+    buildings,
+    walkers,
+    flood,
+    date: () => dateAtTick(content.calendar, state.tick),
+    canPlaceBuilding: (building, x, y) => {
+      const refused = checkPlaceBuilding(state, content, derived, building, x, y);
+      return refused === null ? null : refused.reason;
+    },
+    placementWarning: (building, x, y) => {
+      const kind = content.buildings[indexOf(building)];
+      if (kind === undefined || x < 0 || y < 0 || x + kind.w > state.grid.width || y + kind.h > state.grid.height) return null;
+      return placementWarningAt(state.grid, kind, x, y, kind.w, kind.h);
+    },
+    reachAt: (building, x, y) => {
+      const kind = content.buildings[indexOf(building)];
+      return kind === undefined ? null : waterReachRect(state.grid, kind, x, y, kind.w, kind.h);
+    },
+    route: (fromX, fromY, toX, toY, onLand) => {
+      const { width, height } = state.grid;
+      const from = fromX >= 0 && fromY >= 0 && fromX < width && fromY < height ? fromY * width + fromX : -1;
+      const to = toX >= 0 && toY >= 0 && toX < width && toY < height ? toY * width + toX : -1;
+      const out = derived.route;
+      const status = onLand === true
+        ? routeOnLand(derived.land, state.grid, from, to, true, out, false)
+        : routeOnRoads(derived.roads, state.grid, from, to, out, false);
+      return { reason: routeFailReason(status), steps: out.cost };
+    },
+    get funds() { return state.funds; },
+    city: () => {
+      takeCensus(ctx, census);
+      const mood = moodOf(content, census);
+      return {
+        funds: state.funds, sandbox: state.sandbox === 1,
+        fundsState: fundsStateOf(state), lowFundsBelow: state.lowFunds, debtLimit: content.economy.debtLimit,
+        population: census.residents, capacity: census.capacity, vacancy: census.vacancy,
+        workforce: census.workforce, jobs: census.jobs, employed: census.employed,
+        mood: mood.total, moodBase: mood.base, moodWork: mood.work, moodFood: mood.food, moodWater: mood.water,
+        fedResidents: census.fedResidents, dryResidents: census.dryResidents,
+        familiesDue: state.migrantsDue,
+        familiesIfMonthBegan: familiesForMonth(ctx, census, mood.total),
+      };
+    },
+    house: (slot) => {
+      if (!live(slot) || kindOf(content, state.buildings, slot).role !== "house") return null;
+      const b = state.buildings;
+      const housing = content.housing;
+      const tier = b.tier[slot] as number;
+      const residents = b.residents[slot] as number;
+      const failCode = b.failCode[slot] as number;
+      const fallCount = b.fallCount[slot] as number;
+      const larder: { good: number; monthsTenths: number }[] = [];
+      for (let g = 0; g < state.stock.width; g++) {
+        const held = state.stock.data[slot * state.stock.width + g] as number;
+        if (held > 0) larder.push({ good: g, monthsTenths: residents === 0 ? 0 : ((held * 10) / residents) | 0 });
+      }
+      return {
+        tier, residents,
+        capacity: housing.tiers[tier]?.capacity ?? 0,
+        arriving: b.arriving[slot] as number,
+        warning: fallCount > 0,
+        failingNeed: failCode === 0 ? null : (HOUSE_NEEDS[failCode - 1] ?? null),
+        checksUntilFall: fallCount === 0 ? 0 : housing.fallGraceMonths - fallCount > 0 ? housing.fallGraceMonths - fallCount : 0,
+        riseChecks: b.riseCount[slot] as number,
+        riseChecksNeeded: housing.riseDelayMonths,
+        waterLevel: houseWaterLevel(ctx, slot),
+        larder,
+        needs: houseNeeds(ctx, slot, tier, false),
+        nextNeeds: tier + 1 < housing.tiers.length ? houseNeeds(ctx, slot, tier + 1, true) : null,
+      };
+    },
+    plot: (slot) => plotForecast(ctx, slot),
+    canPlaceRoad: (road, path) => {
+      const check = checkPlaceRoad(state, content, derived, road, path);
+      const refused = check.failure;
+      return refused === null
+        ? { reason: null, x: -1, y: -1, cost: check.cost, count: check.changes }
+        : { reason: refused.reason, x: refused.x, y: refused.y, cost: 0, count: 0 };
+    },
+    canPlacePlot: (building, x0, y0, x1, y1) => {
+      const refused = checkPlacePlot(state, content, derived, building, { x0, y0, x1, y1 });
+      if (refused !== null) return { reason: refused.reason, x: refused.x, y: refused.y, cost: 0, count: 0 };
+      const kind = content.buildings[indexOf(building)];
+      const w = (x0 < x1 ? x1 - x0 : x0 - x1) + 1;
+      const h = (y0 < y1 ? y1 - y0 : y0 - y1) + 1;
+      return { reason: null, x: -1, y: -1, cost: kind === undefined ? 0 : placementCost(kind, w, h), count: 1 };
+    },
+    canPlaceLots: (building, x0, y0, x1, y1) => {
+      const check = checkPlaceLots(state, content, derived, building, { x0, y0, x1, y1 });
+      const refused = check.failure;
+      return refused === null
+        ? { reason: null, x: -1, y: -1, cost: check.cost, count: check.count }
+        : { reason: refused.reason, x: refused.x, y: refused.y, cost: 0, count: 0 };
+    },
+    canDemolish: (x0, y0, x1, y1) => {
+      const check = checkDemolish(state, content, { x0, y0, x1, y1 });
+      return { reason: check.failure === null ? null : check.failure.reason, buildings: check.buildings, roadTiles: check.roadTiles, refund: check.refund };
+    },
+    canUndo: () => {
+      const refused = checkUndo(state);
+      return refused === null ? null : refused.reason;
+    },
+    roadStep: (x, y) => {
+      const grid = state.grid;
+      const { road, height } = grid.layers;
+      const steps = [0, 0, 0, 0];
+      if (x >= 0 && y >= 0 && x < grid.width && y < grid.height && road[y * grid.width + x] !== 0) {
+        const here = height[y * grid.width + x] as number;
+        for (let side = 0; side < 4; side++) {
+          const n = neighbourTile(grid, x, y, side);
+          if (n >= 0 && road[n] !== 0) steps[side] = (height[n] as number) - here;
+        }
+      }
+      return { north: steps[0] as number, east: steps[1] as number, south: steps[2] as number, west: steps[3] as number };
+    },
+    canRebuild: (x, y) => {
+      const check = checkRebuild(ctx, x, y);
+      return check.failure === null ? { reason: null, cost: check.cost } : { reason: check.failure.reason, cost: 0 };
+    },
+    ledger: () => {
+      const lines: LedgerLineAnswer[] = [];
+      let thisYearTotal = 0;
+      let lastYearTotal = 0;
+      for (let i = 0; i < LEDGER_LINES.length; i++) {
+        const thisYear = state.ledgerThisYear[i] as number;
+        const lastYear = state.ledgerLastYear[i] as number;
+        lines.push({ line: LEDGER_LINES[i] as LedgerLine, thisYear, lastYear });
+        thisYearTotal += thisYear;
+        lastYearTotal += lastYear;
+      }
+      return { lines, thisYearTotal, lastYearTotal };
+    },
+    goals: () => {
+      const out: GoalAnswer[] = [];
+      const count = goalCount(state);
+      for (let i = 0; i < count; i++) {
+        const kind = GOAL_KINDS[state.goals[i * GOAL_FIELDS] as number] as GoalKind;
+        const subject = state.goals[i * GOAL_FIELDS + 1] as number;
+        const current = goalValue(ctx, i);
+        const target = goalTarget(state, i);
+        out.push({
+          kind, good: kind === "stock" ? subject - 1 : -1, tier: kind === "housing_tier" ? subject : -1,
+          current, target, met: current >= target,
+        });
+      }
+      return out;
+    },
+    mission,
+    start: {
+      missionId: state.missionId, mapId: state.mapId, seed: state.seed, startTick: state.startTick,
+      startFunds: state.startFunds, sandbox: state.sandbox === 1, councilPaysWages: state.councilPaysWages === 1,
+    },
+    get devCommandsUsed() { return state.devCommandsUsed === 1; },
+    placementCost: (building, w, h) => {
+      const kind = content.buildings[indexOf(building)];
+      return kind === undefined ? -1 : placementCost(kind, w ?? kind.w, h ?? kind.h);
+    },
+    groundwater: () => {
+      const { width, height } = state.grid;
+      const out = new Uint8Array(width * height);
+      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (hasGroundwater(state.grid, content, x, y)) out[y * width + x] = 1;
+      return out;
+    },
+    get entryTile() { return state.entryPlusOne - 1; },
+    get exitTile() { return state.exitPlusOne - 1; },
+    get resourceIds() { return state.resourceIds; },
+    get pendingCommands() { return state.queue.length; },
+    get commandLog() { return state.log; },
+  };
+}

@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "field_hand",
+  "category": "figures",
+  "footprint": [1, 1],
+  "note": "Field hand (PRD 8.5: hoe or sheaf), static stand-in for M1-43. Silhouette cue: a wide sun hat and a hoe slanting up behind the shoulder. Props: the hoe and a sheaf under the arm. Colour: crop_gold hat and sheaf over a palm_green kilt, so that one of the two shows on dry ground and on grass; bare chest, no service accent. Faces +Z.",
+  "parts": [
+    { "part": "figure", "params": { "robe": 0, "head": 2, "armR": 2, "armL": 0 }, "slots": { "headwear": "crop_gold", "cloth": "palm_green" } },
+    { "part": "rod", "at": [-0.107, 0.28, 0.08], "rotY": 180, "params": { "len": 0.5, "t": 0.04, "tilt": 50 }, "slots": { "rod": "wood_dark", "end": "wood_dark" }, "note": "hoe handle" },
+    { "part": "block", "at": [-0.107, 0.5, -0.3], "params": { "w": 0.06, "d": 0.04, "h": 0.11 }, "slots": { "side": "copper_metal", "top": "copper_metal" }, "note": "hoe blade" },
+    { "part": "sheaf", "at": [0.16, 0.1, 0.03], "params": { "r": 0.085, "h": 0.28, "segs": 6 } }
+  ]
+}

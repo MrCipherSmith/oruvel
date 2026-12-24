@@ -1,0 +1,16 @@
+// The input layer (M1-32): one router, one hotkey table, the view port it drives.
+export { bindInput, focusKind, scrollableUnder } from "./domBinding";
+export type { EventSource, InputBindingOptions, MapSurface } from "./domBinding";
+export { CARD_CODES, GESTURE_MODIFIERS, HOTKEYS, findHotkey, hotkeyCap, hotkeyCaps, keyCap, liveContexts } from "./hotkeys";
+export type { Hotkey, HotkeyAction, HotkeyContext, HotkeyMods, KeyChord, ShellAction } from "./hotkeys";
+export { createInputRouter } from "./router";
+export type {
+  GestureMods, InputRouter, KeyInput, PointerAnswer, PointerInput, RouterDeps, ShellPort, ToolInput, WheelInput,
+} from "./router";
+export { createShellPort } from "./shellPort";
+export type { ShellPortDeps } from "./shellPort";
+export { DEFAULT_INPUT_SETTINGS, INPUT_TUNABLES } from "./tunables";
+export type { InputSettings, InputTunables, ScrollGesture } from "./tunables";
+export type { CameraPose, Tile, ViewPort } from "./viewPort";
+export { createZoomAccumulator } from "./zoom";
+export type { ZoomAccumulator } from "./zoom";

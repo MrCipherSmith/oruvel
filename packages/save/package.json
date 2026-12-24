@@ -1,0 +1,19 @@
+{
+  "name": "@rc/save",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "fixture": "tsx src/cli/fixture.ts"
+  },
+  "dependencies": {
+    "@rc/sim-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@rc/content": "workspace:*",
+    "fake-indexeddb": "6.2.9"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "silt-and-sun",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "replay": "vitest run tests/replays",
+    "test:unit": "vitest run --exclude 'tests/**' --exclude 'packages/content/**' --exclude 'packages/save/src/fixtures/**' --exclude 'packages/save/src/migrations/**' --exclude 'packages/map-tools/src/validator.test.ts' --exclude 'packages/map-tools/src/frozen-m01.test.ts'",
+    "test:determinism": "vitest run --passWithNoTests=false tests/scenarios/determinism.test.ts",
+    "test:replays": "vitest run --passWithNoTests=false tests/replays",
+    "test:scenarios": "vitest run --passWithNoTests=false tests --exclude 'tests/replays/**' --exclude 'tests/scenarios/determinism.test.ts' --exclude 'tests/scenarios/save-roundtrip.test.ts' --exclude 'tests/scenarios/text-keys.test.ts'",
+    "test:saves": "vitest run --passWithNoTests=false packages/save/src/fixtures packages/save/src/migrations tests/scenarios/save-roundtrip.test.ts",
+    "test:content": "vitest run --passWithNoTests=false packages/content packages/map-tools/src/validator.test.ts packages/map-tools/src/frozen-m01.test.ts tests/scenarios/text-keys.test.ts --exclude 'packages/content/src/closure.test.ts'",
+    "test:closure": "vitest run --passWithNoTests=false packages/content/src/closure.test.ts",
+    "dev": "pnpm --filter @rc/game dev",
+    "build": "pnpm --filter @rc/game build",
+    "assets": "pnpm --filter @rc/asset-build build",
+    "assets:lint": "pnpm --filter @rc/asset-build lint",
+    "assets:sheet": "pnpm --filter @rc/asset-build sheet",
+    "origin-check": "pnpm --filter @rc/origin-check check",
+    "coverage:reqs": "pnpm --filter @rc/origin-check coverage:reqs",
+    "shot": "pnpm --filter @rc/shots shot",
+    "measure": "pnpm --filter @rc/shots measure",
+    "playtest": "pnpm --filter @rc/playtest playtest",
+    "balance": "pnpm --filter @rc/settler balance",
+    "map:gen": "pnpm --filter @rc/map-tools gen"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
+  }
+}

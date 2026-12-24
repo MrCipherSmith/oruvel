@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "buyer",
+  "category": "figures",
+  "footprint": [1, 1],
+  "note": "Buyer (PRD 8.5: empty or full baskets), static stand-in for M1-43. Silhouette cue: a wide basket on the head. Props: that basket under a cloth, and an empty one at the hip. Colour: accent_copper_green (trade) on tunic, headcloth and the cloth over the basket. Faces +Z.",
+  "parts": [
+    { "part": "figure", "params": { "robe": 1, "head": 1, "armR": 2, "armL": 0 }, "slots": { "cloth": "accent_copper_green", "headwear": "accent_copper_green" } },
+    { "part": "basket", "at": [0, 0.45, 0], "params": { "r": 0.13, "h": 0.09, "rim": 0.035, "segs": 7 }, "slots": { "load": "accent_copper_green" }, "note": "basket on the head, covered" },
+    { "part": "basket", "at": [0.17, 0.16, 0.03], "params": { "r": 0.075, "h": 0.08, "rim": 0.022, "segs": 6 }, "slots": { "load": "opening_dark" }, "note": "empty basket at the hip" }
+  ]
+}

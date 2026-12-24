@@ -1,0 +1,54 @@
+// What the address asks for. The bare site root is the game; every dev entry has its own
+// parameter, so that a tool or a developer has to name it.
+//
+//   (nothing)          the game: mission 1
+//   ?game=1            the game view on a real simulation, without the shell (devGame.ts)
+//   ?save=only         the dev save panel alone (savePanel.ts)
+//   ?scene= or any of the spike page's own parameters (params.ts)
+//                      the M0 render spike
+//
+// Parameters of the game itself:
+//   lang=en            English (Russian is the default)
+//   new=1              a new city, whatever autosave there is
+//   seed=<n>           the seed of a new city
+//   scroll=zoom|pan    what a two-finger scroll does (default zoom)
+//   debug=1            read-only facts on `window.__game`, and the state-hash check
+//   sw=0, dpr=<n>      as on the spike page
+
+export type PageMode = "game" | "devGame" | "savePanel" | "spike";
+
+const SPIKE_PARAMS = ["scene", "run", "soak", "time", "paused", "cam", "size", "overlay", "lineup", "add", "kit", "save"] as const;
+
+export function pageMode(search: string): PageMode {
+  const params = new URLSearchParams(search);
+  if (params.get("game") === "1") return "devGame";
+  if (params.get("save") === "only") return "savePanel";
+  return SPIKE_PARAMS.some((name) => params.has(name)) ? "spike" : "game";
+}
+
+export interface GameParams {
+  readonly language: "ru" | "en";
+  readonly newCity: boolean;
+  readonly seed: number;
+  readonly debug: boolean;
+  readonly scroll: "zoom" | "pan";
+  /** False with `&townspeople=0` beside `debug=1`: to measure what they cost. */
+  readonly townspeople: boolean;
+}
+
+/** The seed of a city when the address names none: the same valley weather for everyone. */
+export const DEFAULT_SEED = 1;
+
+export function readGameParams(search: string): GameParams {
+  const params = new URLSearchParams(search);
+  const seed = Number(params.get("seed") ?? DEFAULT_SEED);
+  return {
+    // In any case: an address typed by hand says "EN" as often as "en".
+    language: params.get("lang")?.trim().toLowerCase() === "en" ? "en" : "ru",
+    newCity: params.get("new") === "1",
+    seed: Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff ? seed : DEFAULT_SEED,
+    debug: params.get("debug") === "1",
+    scroll: params.get("scroll") === "pan" ? "pan" : "zoom",
+    townspeople: !(params.get("debug") === "1" && params.get("townspeople") === "0"),
+  };
+}

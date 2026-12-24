@@ -1,0 +1,610 @@
+// The bridge from the simulation to the interface: sampling rate, samples on events, the
+// values it can and cannot read today, the build list, and the panel state it carries.
+import type { MissionSpec } from "@rc/content";
+import { createSim } from "@rc/sim-core";
+import type { UiSample } from "@rc/ui";
+import { describe, expect, it } from "vitest";
+
+import ru from "../../../../packages/content/text/ru.json";
+import { createGameLoop } from "./gameLoop";
+import { createSimBridge, type SimBridgeOptions } from "./simBridge";
+import { content, fakeClock, manualFrames, mapFromRows, openLand, rowPath, testSim } from "./testSupport";
+
+const mission = content.missions[0] as MissionSpec;
+
+function setup(options: Partial<SimBridgeOptions> = {}, paused = false, own: ReturnType<typeof testSim> | null = null) {
+  const sim = own ?? testSim(mapFromRows("bridge-test", [
+    "..........ff~~",
+    "..........ff~~",
+    "..........ff~~",
+    "..........ff~~",
+    "..........ff~~",
+    "..........ff~~",
+    "..........ff~~",
+    "..........ff~~",
+  ]));
+  const clock = fakeClock();
+  const loop = createGameLoop({ sim, clock, scheduler: manualFrames(), tickMs: content.calendar.tickMs, paused });
+  const bridge = createSimBridge({ sim, content, mission, loop, clock, ...options });
+  const samples: UiSample[] = [];
+  bridge.subscribe((sample) => samples.push(sample));
+  loop.frame();
+  const run = (totalMs: number, frameMs: number): void => {
+    for (let passed = 0; passed < totalMs; passed += frameMs) {
+      clock.advance(frameMs);
+      loop.frame();
+    }
+  };
+  const last = (): UiSample => samples[samples.length - 1] as UiSample;
+  return { sim, clock, loop, bridge, samples, run, last };
+}
+
+describe("bridge sampling (UI-M5)", () => {
+  it("sends the current sample to a new listener at once", () => {
+    const { samples, bridge } = setup();
+    expect(samples).toHaveLength(1);
+    expect(bridge.calendar).toBe(content.calendar);
+  });
+
+  it("samples 4 to 10 times a second, not once a frame", () => {
+    const { samples, run } = setup();
+    const before = samples.length;
+    run(2000, 1000 / 60);
+    const perSecond = (samples.length - before) / 2;
+    expect(perSecond).toBeGreaterThanOrEqual(4);
+    expect(perSecond).toBeLessThanOrEqual(10);
+  });
+
+  it("samples in the very frame in which the town reported something", () => {
+    const { samples, run, loop } = setup();
+    run(1000, 20);
+    const before = samples.length;
+    loop.enqueue({ kind: "placeBuilding", building: "well", x: 2, y: 2 });
+    run(20, 20); // no step yet: 20 ms is not a tick
+    run(80, 20);
+    // One tick has passed and applied the command: one extra sample, at once.
+    expect(samples.length).toBeGreaterThan(before);
+    expect(loop.tick).toBeGreaterThan(10);
+  });
+
+  it("keeps sampling while paused, so a paused town still answers the interface (FR-UI-10)", () => {
+    const { samples, run, loop } = setup({}, true);
+    const before = samples.length;
+    run(1000, 20);
+    expect(samples.length - before).toBeGreaterThanOrEqual(4);
+    expect(loop.tick).toBe(0);
+  });
+
+  it("passes pause and speed to the loop and reports them back at once", () => {
+    const { bridge, loop, last, run } = setup();
+    bridge.setPaused(true);
+    expect(loop.paused).toBe(true);
+    expect(last().paused).toBe(true);
+    expect(last().effectiveSpeed).toBe(0);
+    bridge.setSpeed(4);
+    bridge.setPaused(false);
+    expect(loop.speed).toBe(4);
+    expect(last().speed).toBe(4);
+    expect(last().effectiveSpeed).toBe(4);
+    // A machine too slow for 4x: the sample carries the speed really reached (FR-TIME-04).
+    run(2000, 500);
+    expect(last().effectiveSpeed).toBe(2);
+  });
+
+  it("stops listening when disposed", () => {
+    const { bridge, samples, run } = setup();
+    bridge.dispose();
+    const before = samples.length;
+    run(1000, 20);
+    expect(samples.length).toBe(before);
+  });
+});
+
+describe("bridge sample content", () => {
+  it("reads the date from the view and moves with it", () => {
+    const { last, run, sim } = setup();
+    expect(last().year).toBe(1);
+    expect(last().dayOfYear).toBe(0);
+    const ticksPerDay = content.calendar.ticksPerDay;
+    run(ticksPerDay * 3 * 100 + 300, 50);
+    expect(last().dayOfYear).toBe(sim.view.date().dayOfYear);
+    expect(last().dayOfYear).toBeGreaterThanOrEqual(3);
+  });
+
+  it("reads every value of the top bar from the simulation", () => {
+    const { last, sim } = setup();
+    const city = sim.view.city();
+    expect(last().missing).toEqual([]);
+    expect(last()).toMatchObject({ funds: city.funds, fundsMonthlyChange: 0, population: 0, vacancy: city.vacancy });
+    expect(last().mood.steps).toBe(5);
+    expect(last().goals).toEqual([]); // a city from a bare mission id has none
+  });
+
+  it("shows the mission's goals and what the ledger says about this month", () => {
+    const sim = createSim(content, openLand(24, 16), mission, 7);
+    const { last, loop } = setup({}, true, sim);
+    expect(last().goals).toHaveLength(mission.goals.length);
+    expect(last().goals.every((goal) => goal.labelKey in ru && goal.target > 0 && !goal.met)).toBe(true);
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(1, 6, 3) });
+    loop.frame();
+    expect(last().funds).toBe(mission.startFunds + sim.view.ledger().thisYearTotal);
+    expect(last().fundsMonthlyChange).toBe(sim.view.ledger().thisYearTotal);
+    expect(last().fundsMonthlyChange).toBeLessThan(0);
+  });
+
+  it("lets a reader replace a value", () => {
+    const goal = { id: "population", labelKey: "goal.population.label", value: 12, target: 250, met: false };
+    const { last } = setup({
+      readings: { funds: () => 1500, population: () => 12, vacancy: () => 4, goals: () => [goal] },
+    });
+    expect(last().missing).toEqual([]);
+    expect(last().funds).toBe(1500);
+    expect(last().population).toBe(12);
+    expect(last().goals).toEqual([goal]);
+  });
+
+  it("gives the Year Ring this year's river curve, the same list until the year or the forecast changes", () => {
+    const { last, run, sim } = setup();
+    const river = last().river;
+    expect(river.levels).toHaveLength(60);
+    expect(Math.max(...river.levels)).toBeGreaterThan(0);
+    expect(Math.max(...river.levels)).toBeLessThanOrEqual(river.levelMax);
+    expect(Math.min(...river.levels)).toBe(0);
+    expect(river.levelMax).toBe(Math.max(...content.flood.strengths.map((strength) => strength.peakLevelSteps)));
+    expect(sim.view.flood.forecast).toBe(-1);
+    expect(river.forecast).toBeNull();
+    // Sowing and harvest come from the plot kind's data.
+    const plot = content.buildings.find((kind) => kind.plot !== null)?.plot;
+    expect(river.sowingDay).toBe((content.calendar.seasons[plot?.growSeason ?? 0]?.firstMonth ?? 0) * content.calendar.daysPerMonth);
+    expect(river.harvestDay).toBe((plot?.harvestMonth ?? 0) * content.calendar.daysPerMonth);
+    run(1000, 50);
+    expect(last().river).toBe(river);
+  });
+
+  it("reports the forecast after the Reading of the Marker", () => {
+    const { last, sim, bridge } = setup();
+    const perDay = content.calendar.ticksPerDay;
+    const reading = (content.flood.forecastMonth * content.calendar.daysPerMonth + content.flood.forecastDay + 1) * perDay;
+    for (let tick = 0; tick < reading; tick++) sim.step();
+    bridge.sampleNow();
+    const forecast = last().river.forecast;
+    expect(sim.view.flood.forecast).toBeGreaterThanOrEqual(0);
+    expect(forecast).toEqual({
+      nameKey: sim.view.flood.strengths[sim.view.flood.forecast]?.nameKey,
+      step: sim.view.flood.forecast + 1,
+      steps: content.flood.strengths.length,
+      seasonIndex: 0,
+      confidencePercent: content.flood.forecastAccuracyPercent,
+    });
+  });
+});
+
+describe("bridge build list (UI-S2)", () => {
+  const ids = (sample: UiSample, category: string): string[] =>
+    sample.build?.categories.find((found) => found.id === category)?.entries.map((entry) => entry.choice.id) ?? [];
+
+  it("lists nine categories with only what the mission allows", () => {
+    const { last } = setup();
+    const build = last().build;
+    expect(build?.categories.map((category) => category.id)).toEqual([
+      "roads", "homes", "water_food", "materials_workshops", "stores_trade", "care", "mind", "worship", "works",
+    ]);
+    expect(ids(last(), "roads")).toEqual(mission.allowedRoads.map((index) => content.roads[index]?.id));
+    const listed = build?.categories.flatMap((category) => category.entries).filter((entry) => entry.choice.kind === "building").map((entry) => entry.choice.id).sort();
+    expect(listed).toEqual(mission.allowedBuildings.map((index) => content.buildings[index]?.id).sort());
+    expect(ids(last(), "homes")).toEqual(["house_lot"]);
+    expect(ids(last(), "worship")).toEqual([]);
+  });
+
+  it("takes cost and name from content: per tile for roads and drawn plots", () => {
+    const { last } = setup();
+    const entries = last().build?.categories.flatMap((category) => category.entries) ?? [];
+    const of = (id: string) => entries.find((entry) => entry.choice.id === id);
+    const well = content.buildings.find((kind) => kind.id === "well");
+    const plot = content.buildings.find((kind) => kind.id === "flood_plot");
+    expect(of("well")).toMatchObject({ nameKey: "building.well.name", purposeKey: "building.well.purpose", cost: well?.cost, costPer: "each", unmet: [] });
+    expect(of("flood_plot")).toMatchObject({ cost: plot?.plot?.costPerTile, costPer: "tile" });
+    expect(of("road_dirt")).toMatchObject({ choice: { kind: "road", id: "road_dirt" }, cost: content.roads[0]?.cost, costPer: "tile" });
+  });
+
+  it("marks what the purse cannot pay, and keeps the list until funds change", () => {
+    let funds = 25;
+    const { last, bridge } = setup({ readings: { funds: () => funds } });
+    const granary = (): unknown => last().build?.categories.flatMap((category) => category.entries).find((entry) => entry.choice.id === "granary")?.unmet;
+    const cost = content.buildings.find((kind) => kind.id === "granary")?.cost ?? 0;
+    expect(granary()).toEqual([{ key: "ui.tray.unmet.funds", params: { missing: cost - 25 } }]);
+    const list = last().build;
+    bridge.sampleNow();
+    expect(last().build).toBe(list);
+    funds = 5000;
+    bridge.sampleNow();
+    expect(granary()).toEqual([]);
+  });
+
+  it("puts the key caps of the hotkey table on categories, cards and the undo chip", () => {
+    const { last, bridge } = setup({ hotkeys: { category: (index) => String(index + 1), card: (slot) => "FV"[slot] ?? null, undo: "⌘Z" } });
+    expect(last().build?.categories.map((category) => category.hotkey)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9"]);
+    expect(last().build?.categories.find((category) => category.id === "stores_trade")?.entries.map((entry) => entry.hotkey)).toEqual(["F", "V"]);
+    bridge.offerUndo("road.road_dirt.name");
+    expect(last().undo).toEqual({ nameKey: "road.road_dirt.name", hotkey: "⌘Z" });
+  });
+});
+
+describe("bridge panel state", () => {
+  it("queues the interface's commands through the loop: at once while paused", () => {
+    const { bridge, sim } = setup({}, true);
+    bridge.enqueueCommand({ kind: "placeRoad", road: "road_dirt", path: rowPath(1, 6, 3) });
+    expect(sim.view.grid.layers.road[3 * sim.view.grid.width + 4]).toBeGreaterThan(0);
+    expect(sim.view.tick).toBe(0);
+  });
+
+  it("shows a refusal at once and takes it away after its time (FR-UI-04)", () => {
+    const { bridge, last, run, samples } = setup();
+    const before = samples.length;
+    bridge.showRefusal("reject.road.terrain", 300, 200);
+    expect(samples.length).toBe(before + 1);
+    expect(last().refusal).toMatchObject({ reasonKey: "reject.road.terrain", x: 300, y: 200 });
+    const first = last().refusal?.id;
+    bridge.showRefusal("ui.refuse.plotTooSmall", 10, 20, { min: 2 });
+    expect(last().refusal?.id).not.toBe(first);
+    expect(last().refusal?.reasonParams).toEqual({ min: 2 });
+    run(3900, 100);
+    expect(last().refusal).not.toBeNull();
+    run(200, 100);
+    expect(last().refusal).toBeNull();
+  });
+
+  it("offers the undo for 20 seconds or until it is cleared (FR-ROAD-08)", () => {
+    const { bridge, last, run } = setup();
+    bridge.offerUndo("building.well.name");
+    run(19_900, 100);
+    expect(last().undo?.nameKey).toBe("building.well.name");
+    run(200, 100);
+    expect(last().undo).toBeNull();
+    bridge.offerUndo("building.well.name");
+    bridge.clearUndo();
+    expect(last().undo).toBeNull();
+  });
+
+  it("carries tool, selection and confirmation, and passes the interface's requests to the shell", () => {
+    const { bridge, last } = setup();
+    const asked: unknown[] = [];
+    bridge.connectShell({
+      chooseTool: (choice) => asked.push(["tool", choice]),
+      undoLast: () => asked.push("undo"),
+      answerConfirm: (accepted) => asked.push(["confirm", accepted]),
+      select: (selection) => asked.push(["select", selection]),
+      inspectorAction: (selection, action) => asked.push([action, selection]),
+    });
+    bridge.chooseTool?.({ kind: "road", id: "road_dirt" });
+    bridge.undoLast?.();
+    bridge.answerConfirm?.(true);
+    bridge.select?.(null);
+    bridge.inspectorAction?.({ kind: "building", id: 3 }, "demolish");
+    bridge.showLens?.("food"); // no handler yet: must not throw
+    expect(asked).toEqual([["tool", { kind: "road", id: "road_dirt" }], "undo", ["confirm", true], ["select", null], ["demolish", { kind: "building", id: 3 }]]);
+    // The interface's request alone changes nothing: the shell decides and tells the bridge.
+    expect(last().tool).toBeNull();
+    bridge.setTool({ kind: "road", id: "road_dirt" });
+    bridge.setSelection({ kind: "tile", x: 1, y: 2 });
+    bridge.askConfirm({ titleKey: "ui.confirm.demolish.title", lines: [], acceptKey: "ui.confirm.demolish.accept", declineKey: "ui.confirm.demolish.decline" });
+    expect(last().tool).toEqual({ choice: { kind: "road", id: "road_dirt" } });
+    expect(last().selection).toEqual({ kind: "tile", x: 1, y: 2 });
+    expect(last().confirm?.titleKey).toBe("ui.confirm.demolish.title");
+    bridge.clearConfirm();
+    expect(last().confirm).toBeNull();
+  });
+});
+
+describe("bridge victory (FR-MISS-05)", () => {
+  // A mission whose goal holds from the start: the core notices it at its next check.
+  const easy: MissionSpec = { ...mission, goals: [{ kind: "funds", atLeast: 1 }] };
+  const winnable = () => createSim(content, openLand(12, 8), easy, 5);
+  const untilWon = (town: ReturnType<typeof setup>): void => {
+    for (let i = 0; i < 60 && town.sim.view.mission.status === "playing"; i++) town.run(1000, 50);
+  };
+
+  it("stops the town when the goals are met, offers to stay, and goes on after the answer", () => {
+    const town = setup({ mission: easy }, false, winnable());
+    expect(town.last().victory).toBeNull();
+    untilWon(town);
+    expect(town.last().victory).toEqual({ missionKey: mission.titleKey, canMoveOn: false });
+    expect(town.loop.paused).toBe(true);
+    town.bridge.enqueueCommand({ kind: "continueMission", choice: "stayAndGovern" });
+    town.run(50, 50);
+    expect(town.last().victory).toBeNull();
+    expect(town.loop.paused).toBe(false);
+    expect(town.sim.view.mission.status).toBe("governing");
+  });
+
+  it("shows the card again when the city was saved while it was open", () => {
+    const town = setup({ mission: easy }, false, winnable());
+    untilWon(town);
+    const again = setup({ mission: easy }, false, town.sim);
+    expect(again.last().victory).not.toBeNull();
+    expect(again.loop.paused).toBe(true);
+  });
+
+  it("offers to move on when the content has a later mission", () => {
+    const later = { ...content, missions: [...content.missions, { ...mission, id: "later", order: mission.order + 1 }] };
+    const town = setup({ mission: easy, content: later }, false, winnable());
+    untilWon(town);
+    expect(town.last().victory?.canMoveOn).toBe(true);
+  });
+});
+
+describe("bridge fire answers (FR-RISK-01, FR-RISK-03)", () => {
+  it("names the risk, the mark, the fire and the rubble of one house, and what rebuilding costs", () => {
+    const { bridge, loop, sim } = setup({}, true, testSim(openLand(12, 8), 3));
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(1, 8, 3) });
+    loop.enqueue({ kind: "placeBuilding", building: "house_lot", x: 4, y: 4 });
+    const buildings = sim.view.buildings;
+    const idNow = (): number => sim.view.grid.layers.occupant[4 * sim.view.grid.width + 4] ?? -1;
+    const ask = () => bridge.inspect?.({ kind: "building", id: idNow() });
+    const house = idNow();
+    bridge.setSelection({ kind: "building", id: house });
+    expect(ask()?.fireRisk).toEqual({ percent: 0, marked: false });
+    const until = (done: () => boolean): void => {
+      for (let tick = 0; tick < 200_000 && !done(); tick++) sim.step();
+      expect(done()).toBe(true);
+    };
+    until(() => buildings.fireMarked(buildings.slotOf(house)));
+    expect(ask()?.fireRisk).toEqual({ percent: 60, marked: true });
+    until(() => (buildings.burnDays[buildings.slotOf(house)] ?? 0) > 0);
+    expect(ask()).toMatchObject({ slot: "house", stateKey: "ui.inspector.state.burning", reason: { key: "report.fire.burning" } });
+    expect(ask()).not.toHaveProperty("fireRisk");
+    loop.setPaused(false);
+    until(() => idNow() !== house);
+    const cost = Math.floor(((content.buildings.find((kind) => kind.id === "house_lot")?.cost ?? 0) * content.risk.rebuildCostPercent) / 100);
+    expect(ask()).toMatchObject({
+      slot: "building", titleKey: "building.house_lot.name", stateKey: "ui.inspector.state.ruin", reason: { key: "report.fire.rubble" },
+      actions: ["rebuild", "demolish"], rebuild: { cost, reasonKey: null },
+    });
+    expect(ask()?.fireRisk).toBeUndefined();
+    loop.setPaused(true);
+    loop.enqueue({ kind: "rebuild", x: 4, y: 4 });
+    expect(ask()).toMatchObject({ slot: "house", fireRisk: { marked: false } });
+  });
+
+  it("keeps the drawer on a building that burns down", () => {
+    const { bridge, loop, sim, run, last } = setup({}, false, testSim(openLand(12, 8), 3));
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(1, 8, 3) });
+    loop.enqueue({ kind: "placeBuilding", building: "house_lot", x: 4, y: 4 });
+    loop.setSpeed(4);
+    run(200, 50);
+    const idNow = (): number => sim.view.grid.layers.occupant[4 * sim.view.grid.width + 4] ?? -1;
+    const house = idNow();
+    const slot = sim.view.buildings.slotOf(house);
+    while ((sim.view.buildings.burnDays[slot] ?? 0) === 0) sim.step();
+    bridge.setSelection({ kind: "building", id: house });
+    for (let i = 0; i < 400 && idNow() === house; i++) run(200, 50);
+    expect(idNow()).not.toBe(house);
+    run(50, 50);
+    expect(last().selection).toEqual({ kind: "building", id: idNow() });
+  });
+});
+
+describe("bridge inspector query", () => {
+  it("answers for a tile from the grid layers", () => {
+    const { bridge, loop } = setup({}, true);
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(1, 6, 3) });
+    expect(bridge.inspect?.({ kind: "tile", x: 4, y: 3 })).toMatchObject({
+      slot: "tile", titleKey: "terrain.land.name", terrainKey: "terrain.land.name", roadKey: "road.road_dirt.name", x: 4, y: 3, height: 6, waterDepth: 0,
+    });
+    expect(bridge.inspect?.({ kind: "tile", x: 10, y: 0 })).toMatchObject({ terrainKey: "terrain.floodplain.name", roadKey: null });
+    expect(bridge.inspect?.({ kind: "tile", x: 99, y: 0 })).toBeNull();
+  });
+
+  it("answers for buildings by role", () => {
+    const { bridge, loop, sim } = setup({}, true);
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(1, 8, 3) });
+    loop.enqueue({ kind: "placeBuilding", building: "watch_post", x: 2, y: 4 });
+    loop.enqueue({ kind: "placeBuilding", building: "house_lot", x: 4, y: 4 });
+    const idAt = (x: number, y: number): number => sim.view.grid.layers.occupant[y * sim.view.grid.width + x] ?? -1;
+    expect(bridge.inspect?.({ kind: "building", id: idAt(2, 4) })).toEqual({
+      slot: "building", titleKey: "building.watch_post.name", stateKey: "ui.inspector.state.working", actions: ["demolish"], walker: null,
+      reason: null, fireRisk: { percent: 0, marked: false },
+      workers: { have: 3, need: content.buildings.find((kind) => kind.id === "watch_post")?.workers },
+    });
+    const house = bridge.inspect?.({ kind: "building", id: idAt(4, 4) });
+    expect(house).toMatchObject({
+      slot: "house", titleKey: "building.house_lot.name", stateKey: "ui.inspector.state.vacant", actions: ["demolish"],
+      tierKey: content.housing.tiers[0]?.nameKey, residents: 0, capacity: content.housing.tiers[0]?.capacity,
+    });
+    expect(house?.slot === "house" ? house.next?.tierKey : null).toBe(content.housing.tiers[1]?.nameKey);
+    // Every line of the drawer has a text and an id of its own.
+    const lines = house?.slot === "house" ? [...(house.needs ?? []), ...(house.next?.lines ?? [])] : [];
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) expect(ru, line.labelKey).toHaveProperty([line.labelKey]);
+    // A demolished building no longer answers: the drawer closes.
+    const gone = idAt(2, 4);
+    loop.enqueue({ kind: "demolishArea", x0: 2, y0: 4, x1: 2, y1: 4 });
+    expect(bridge.inspect?.({ kind: "building", id: gone })).toBeNull();
+    expect(bridge.inspect?.({ kind: "walker", id: 12345 })).toBeNull();
+  });
+
+  it("answers for a plot and a store", () => {
+    const { bridge, loop, sim } = setup({}, true);
+    const idAt = (x: number, y: number): number => sim.view.grid.layers.occupant[y * sim.view.grid.width + x] ?? -1;
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(1, 9, 3) });
+    loop.enqueue({ kind: "placePlot", building: "flood_plot", x0: 10, y0: 0, x1: 11, y1: 3 });
+    loop.enqueue({ kind: "placeBuilding", building: "granary", x: 4, y: 4 });
+    const plot = bridge.inspect?.({ kind: "building", id: idAt(10, 0) });
+    expect(plot).toMatchObject({ slot: "plot", tiles: 8, stateKey: "ui.inspector.plot.state.idle", cropKey: "good.barley.name" });
+    const factors = plot?.slot === "plot" ? plot.factors : null;
+    expect(factors?.fertility).toBeGreaterThanOrEqual(0);
+    expect(factors?.fertility).toBeLessThanOrEqual(100);
+    expect(bridge.inspect?.({ kind: "building", id: idAt(4, 4) })).toMatchObject({ slot: "building", stock: [] });
+  });
+
+  it("offers to follow the townsperson whose house a click opened, and to stop", () => {
+    const { bridge, loop, sim } = setup();
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(1, 8, 3) });
+    loop.enqueue({ kind: "placeBuilding", building: "house_lot", x: 2, y: 4 });
+    sim.step();
+    const id = sim.view.buildings.idAt(0);
+    expect(bridge.inspect?.({ kind: "building", id })).toMatchObject({ slot: "house", actions: ["demolish"] });
+    const person = { kind: "building", id, resident: 1 } as const;
+    expect(bridge.inspect?.(person)).toMatchObject({ slot: "house", actions: ["follow", "demolish"] });
+    bridge.setFollowed(person);
+    expect(bridge.inspect?.(person)).toMatchObject({ following: true });
+    expect(bridge.inspect?.({ ...person, resident: 2 })).not.toHaveProperty("following");
+  });
+
+  it("answers for a walker with its role and its home", () => {
+    const { bridge, loop, sim } = setup({ carriesKey: (kind, loaded) => `street.thing.${kind}.${loaded ? "loaded" : "empty"}` });
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(1, 8, 3) });
+    loop.enqueue({ kind: "placeBuilding", building: "watch_post", x: 2, y: 4 });
+    const walkers = sim.view.walkers;
+    for (let tick = 0; tick < 4000 && walkers.count === 0; tick++) sim.step();
+    expect(walkers.count).toBeGreaterThan(0);
+    let slot = 0;
+    while (walkers.alive[slot] !== 1) slot += 1;
+    const id = walkers.idAt(slot);
+    const answer = bridge.inspect?.({ kind: "walker", id });
+    expect(answer).toMatchObject({ slot: "walker", titleKey: "walker.warden.name", roleKey: "walker.warden.name", load: { goodKey: null, amount: 0 }, targetKey: "ui.inspector.walker.round", actions: ["follow"] });
+    expect(answer?.slot === "walker" ? answer.home : null).toEqual({ nameKey: "building.watch_post.name", ref: { kind: "building", id: walkers.ownerOf(slot) } });
+    // The figure has a pole and a bucket: the panel names them instead of "carries nothing".
+    expect(answer?.slot === "walker" ? answer.carriesKey : null).toBe("street.thing.warden.empty");
+    bridge.setFollowed({ kind: "walker", id });
+    expect(bridge.inspect?.({ kind: "walker", id })).toMatchObject({ following: true });
+    // And the post names the walker it has out.
+    const post = bridge.inspect?.({ kind: "building", id: walkers.ownerOf(slot) });
+    expect(post?.slot === "building" ? post.walker : null).toEqual({ nameKey: "walker.warden.name", ref: { kind: "walker", id } });
+  });
+});
+
+describe("what the first-time player found: panels (docs/playtest/browser-round-1/first-time-player.md)", () => {
+  const idAt = (sim: ReturnType<typeof testSim>, x: number, y: number): number => sim.view.grid.layers.occupant[y * sim.view.grid.width + x] ?? -1;
+
+  it("D-9: a well's panel says what it does, how far it reaches and how many houses it serves", () => {
+    const { bridge, loop, sim } = setup({}, true);
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(1, 8, 3) });
+    loop.enqueue({ kind: "placeBuilding", building: "well", x: 6, y: 5 });
+    const radius = content.buildings.find((kind) => kind.id === "well")?.water?.radius;
+    const well = { kind: "building", id: idAt(sim, 6, 5) } as const;
+    // Before: title and the demolish button, and nothing between them.
+    expect(bridge.inspect?.(well)).toMatchObject({
+      slot: "building", titleKey: "building.well.name", workers: { have: 0, need: 0 }, walker: null,
+      purposeKey: "ui.inspector.building.waterSource", purposeParams: { reach: { key: "guide.span.tiles", count: radius } }, housesServed: 0,
+    });
+    loop.enqueue({ kind: "placeLots", building: "house_lot", x0: 2, y0: 4, x1: 5, y1: 5 });
+    expect(bridge.inspect?.(well)).toMatchObject({ housesServed: 2 });
+    // A building that is no water source has neither line.
+    loop.enqueue({ kind: "placeBuilding", building: "watch_post", x: 7, y: 1 });
+    const post = bridge.inspect?.({ kind: "building", id: idAt(sim, 7, 1) });
+    expect(post).not.toHaveProperty("purposeKey");
+    expect(post).not.toHaveProperty("housesServed");
+    for (const key of ["ui.inspector.building.waterSource", "ui.inspector.building.serves", "ui.inspector.building.servesNone"]) expect(ru).toHaveProperty([key]);
+  });
+
+  it("D-8: the tile of the valley's entry answers with the entry's own name and note, not as open ground", () => {
+    const { bridge, sim } = setup({}, true);
+    const width = sim.view.grid.width;
+    const entry = { x: sim.view.entryTile % width, y: Math.floor(sim.view.entryTile / width) };
+    expect(bridge.inspect?.({ kind: "tile", ...entry })).toMatchObject({
+      slot: "tile", titleKey: "guide.entry.name", noteKey: "guide.entry.note", terrainKey: "terrain.land.name", ...entry,
+    });
+    const other = bridge.inspect?.({ kind: "tile", x: entry.x + (entry.x + 3 < width ? 3 : -3), y: entry.y });
+    expect(other).toMatchObject({ titleKey: "terrain.land.name" });
+    expect(other).not.toHaveProperty("noteKey");
+  });
+
+  it("D-2: a plot whose crop stays names the granary's own cause and links to the granary", () => {
+    const sim = createSim(content, mapFromRows("bridge-stuck", Array.from({ length: 12 }, () => `${".".repeat(14)}ffff~~`)), { id: "bridge-strict", startFunds: 3000, firstFloodStrength: 0, floodWeights: [1, 0, 0, 0, 0] } as never, 7);
+    const { bridge, loop, run } = setup({}, false, sim);
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(1, 13, 6) });
+    loop.enqueue({ kind: "placeLots", building: "house_lot", x0: 8, y0: 4, x1: 11, y1: 5 });
+    loop.enqueue({ kind: "placeBuilding", building: "well", x: 12, y: 4 });
+    loop.enqueue({ kind: "placePlot", building: "flood_plot", x0: 14, y0: 5, x1: 17, y1: 8 });
+    // One free row between the granary and the road.
+    loop.enqueue({ kind: "placeBuilding", building: "granary", x: 3, y: 8 });
+    loop.setSpeed(4);
+    const plot = (): number => idAt(sim, 14, 5);
+    const reason = () => {
+      const answer = bridge.inspect?.({ kind: "building", id: plot() });
+      return answer?.slot === "plot" ? answer.reason : null;
+    };
+    for (let day = 0; day < 2 * content.calendar.daysPerMonth * content.calendar.months.length && reason()?.key !== "report.cart.storeNoRoad"; day++) {
+      run(content.calendar.ticksPerDay * content.calendar.tickMs / 4, content.calendar.tickMs / 4);
+    }
+    const granary = idAt(sim, 3, 8);
+    expect(sim.view.buildings.report(sim.view.buildings.slotOf(plot()))).toBe("report.cart.nowhere");
+    // Before: "no store has room" here, "nobody to work" on the card, "no road" on the granary.
+    expect(reason()).toEqual({ key: "report.cart.storeNoRoad", showMe: { select: { kind: "building", id: granary } } });
+    expect(bridge.inspect?.({ kind: "building", id: granary })).toMatchObject({ reason: { key: "report.noRoad" } });
+  });
+});
+
+describe("the purse, the people and the plot's promise in the sample (browser round 1: efficiency player D-2, D-3; evening builder D-8)", () => {
+  const ROWS = Array.from({ length: 12 }, () => "..............ffff~~");
+  const strict = (funds: number) => createSim(content, mapFromRows("bridge-strict", ROWS), { id: "bridge-strict", startFunds: funds } as never, 7);
+
+  it("a sandbox city has no purse to speak of; a city with a purse says what is owed and what is left to the Council's limit", () => {
+    expect(setup().last().purse).toBeNull();
+    const { loop, last, bridge } = setup({}, true, strict(15));
+    const limit = -content.economy.debtLimit;
+    expect(last().purse).toEqual({ owed: 0, limit, left: 15 + limit, gift: content.economy.rescueGift });
+    // Bought in a pause: the purse stands below zero at once, and the sample says so before any tick.
+    loop.enqueue({ kind: "placeBuilding", building: "well", x: 12, y: 4 });
+    loop.frame();
+    bridge.sampleNow();
+    expect(last().funds).toBe(-5);
+    expect(last().purse).toEqual({ owed: 5, limit, left: limit - 5, gift: content.economy.rescueGift });
+  });
+
+  it("counts who came and who left in the game month, and names the rule's inputs and the one thing that would bring more", () => {
+    const { loop, last, run, sim } = setup({}, false, strict(3000));
+    expect(last().people).toMatchObject({ came: 0, left: 0, raiseKey: "ui.people.raise.noOne", minMood: content.housing.migrationMinMood, maxFamilies: content.housing.migrationMaxFamiliesPerMonth });
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(2, 12, 6) });
+    loop.enqueue({ kind: "placeLots", building: "house_lot", x0: 2, y0: 4, x1: 3, y1: 5 });
+    loop.setSpeed(4);
+    const monthMs = (content.calendar.tickMs / 4) * content.calendar.ticksPerDay * content.calendar.daysPerMonth;
+    // The first family comes in the first month.
+    for (let i = 0; i < 40 && sim.view.city().population === 0; i++) run(monthMs / 20, content.calendar.tickMs / 4);
+    const people = last().people;
+    expect(sim.view.city().population).toBeGreaterThan(0);
+    expect(people?.came).toBe(sim.view.city().population);
+    expect(people?.left).toBe(0);
+    expect(people?.mood).toBe(sim.view.city().mood);
+    expect(people?.familiesIfMonthBegan).toBe(sim.view.city().familiesIfMonthBegan);
+    // The house stands far from any well: water is what weighs most on the mood.
+    expect(people).toMatchObject({ raiseKey: "ui.people.raise.water", raiseParams: { count: sim.view.city().dryResidents } });
+    // A new month starts the count again.
+    run(monthMs, content.calendar.tickMs / 4);
+    run(monthMs, content.calendar.tickMs / 4);
+    expect((last().people?.came ?? 0) + (last().people?.left ?? 0)).toBeLessThanOrEqual(sim.view.city().population + 8);
+    for (const key of ["lots", "water", "food", "work", "none", "noOne"]) expect((ru as Record<string, string>)[`ui.people.raise.${key}`], key).toBeDefined();
+  });
+
+  it("when every place is taken, free places are the one thing", () => {
+    const { loop, last, run, sim } = setup({}, false, strict(3000));
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(2, 13, 6) });
+    loop.enqueue({ kind: "placeLots", building: "house_lot", x0: 11, y0: 4, x1: 12, y1: 5 });
+    loop.enqueue({ kind: "placeBuilding", building: "well", x: 13, y: 4 });
+    loop.setSpeed(4);
+    const monthMs = (content.calendar.tickMs / 4) * content.calendar.ticksPerDay * content.calendar.daysPerMonth;
+    for (let i = 0; i < 8 && (sim.view.city().population === 0 || sim.view.city().vacancy > 0); i++) run(monthMs, content.calendar.tickMs / 4);
+    expect([sim.view.city().population > 0, sim.view.city().vacancy]).toEqual([true, 0]);
+    expect(last().people).toMatchObject({ raiseKey: "ui.people.raise.lots", familiesIfMonthBegan: 0 });
+  });
+
+  it("a plot in a town of nobody promises nothing, names the yield of a full crew apart, the hands it would get, the flood and the missing granary", () => {
+    const { loop, bridge } = setup({}, true, strict(3000));
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(2, 13, 6) });
+    loop.enqueue({ kind: "placePlot", building: "flood_plot", x0: 14, y0: 2, x1: 17, y1: 5 });
+    loop.frame();
+    const strictView = bridge.inspect?.({ kind: "building", id: 0 });
+    expect(strictView).toMatchObject({ slot: "plot", expectedYield: 0, feeds: 0, hands: { have: 0, need: 4, idle: true }, factors: { staffing: 0 } });
+    if (strictView?.slot !== "plot") throw new Error("not a plot");
+    expect(strictView.yieldAtFullCrew).toBeGreaterThanOrEqual(0);
+    const notes = (strictView.notes ?? []).map((note) => note.key);
+    expect(notes[0]?.startsWith("ui.flood.plot.year.")).toBe(true);
+    expect(notes).toContain("ui.inspector.plot.note.noStore");
+    // With a granary by the road the last note goes.
+    loop.enqueue({ kind: "placeBuilding", building: "granary", x: 4, y: 7 });
+    loop.frame();
+    const after = bridge.inspect?.({ kind: "building", id: 0 });
+    expect(after?.slot === "plot" ? (after.notes ?? []).map((note) => note.key) : []).not.toContain("ui.inspector.plot.note.noStore");
+  });
+});

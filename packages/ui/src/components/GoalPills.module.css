@@ -1,0 +1,94 @@
+/* The box is as wide as the free space of the top bar; only the pills take the pointer. */
+.box {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.row {
+  display: flex;
+  gap: var(--rc-gap);
+  inline-size: max-content;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Kept in the tree so its width can still be measured, but neither seen nor reachable. */
+.rowAway {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.rowAway * {
+  pointer-events: none;
+}
+
+.cell {
+  display: flex;
+}
+
+.pill {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-inline-size: 6.5rem;
+  padding: 0.3125rem 0.625rem 0.375rem;
+  border-radius: 1.25rem;
+}
+
+.pill:hover,
+.summary:hover {
+  background: var(--rc-plate-raised);
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+  white-space: nowrap;
+}
+
+.pill[data-met="yes"] .label svg {
+  color: var(--rc-met);
+}
+
+.value {
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  display: block;
+  block-size: 0.25rem;
+  border-radius: 0.125rem;
+  background: var(--rc-plate-sunk);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  block-size: 100%;
+  background: var(--rc-text);
+}
+
+.pill[data-met="yes"] .fill {
+  background: var(--rc-met);
+}
+
+.summary {
+  padding: 0.5rem 0.875rem;
+  border-radius: 1.25rem;
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+  white-space: nowrap;
+}

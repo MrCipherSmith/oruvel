@@ -1,0 +1,72 @@
+// The top bar's numbers and the mission's goals, read from plain facts and from a small city.
+import type { MissionSpec } from "@rc/content";
+import type { GoalAnswer } from "@rc/sim-core";
+import { createSim } from "@rc/sim-core";
+import { describe, expect, it } from "vitest";
+
+import { createGoalReader, createMonthlyChange, moodSample } from "./cityReadings";
+import { content, openLand, rowPath, testSim } from "./testSupport";
+
+describe("moodSample", () => {
+  it("names five steps of equal width from 0 to 100", () => {
+    expect([0, 19, 20, 50, 79, 80, 100].map((mood) => moodSample(mood).step)).toEqual([1, 1, 2, 3, 4, 5, 5]);
+    expect(moodSample(50)).toEqual({ nameKey: "mood.step.2", step: 3, steps: 5 });
+  });
+});
+
+describe("createMonthlyChange", () => {
+  const at = (yearIndex: number, monthIndex: number) => ({ yearIndex, monthIndex });
+  it("counts what the month added to the year's ledger", () => {
+    const change = createMonthlyChange(10, 3);
+    expect(change.note(at(0, 3), -40)).toBe(-40); // the month of the founding: all of it
+    expect(change.note(at(0, 3), -300)).toBe(-300);
+    expect(change.note(at(0, 4), -300)).toBe(0);
+    expect(change.note(at(0, 4), -250)).toBe(50);
+  });
+  it("begins again with the year, whose ledger begins at nothing", () => {
+    const change = createMonthlyChange(10, 3);
+    change.note(at(0, 9), -500);
+    expect(change.note(at(1, 0), -20)).toBe(-20);
+    expect(change.note(at(1, 1), -50)).toBe(-30);
+    // A month skipped over the turn of the year: the new ledger is all that is known.
+    expect(change.note(at(2, 1), 15)).toBe(15);
+  });
+  it("counts from the loading on when a city is loaded in the middle of a month", () => {
+    const change = createMonthlyChange(10, 3);
+    expect(change.note(at(4, 6), 120)).toBe(0);
+    expect(change.note(at(4, 6), 100)).toBe(-20);
+  });
+  it("agrees with the purse of a real city", () => {
+    const mission = content.missions[0] as MissionSpec;
+    const { view, enqueue, applyCommands } = createSim(content, openLand(12, 8), mission, 3);
+    const change = createMonthlyChange(content.calendar.months.length, mission.startMonth);
+    const before = view.funds;
+    enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(1, 6, 3) });
+    applyCommands();
+    expect(view.funds).toBeLessThan(before);
+    expect(change.note(view.date(), view.ledger().thisYearTotal)).toBe(view.funds - before);
+  });
+});
+
+describe("createGoalReader", () => {
+  it("passes on the core's progress and verdict, with label objects that stay the same", () => {
+    const answers: GoalAnswer[] = [
+      { kind: "population", good: -1, tier: -1, current: 3, target: 5, met: false },
+      { kind: "housing_tier", good: -1, tier: 1, current: 8, target: 8, met: true },
+      { kind: "stock", good: -1, tier: -1, current: 0, target: 9, met: false },
+      { kind: "promises_kept", good: -1, tier: -1, current: 1, target: 2, met: false },
+    ];
+    const read = createGoalReader({ goals: () => answers }, content);
+    const first = read();
+    expect(first).toMatchObject([
+      { id: "population-0", labelKey: "goal.population.label", value: 3, target: 5, met: false },
+      { id: "housing_tier-1", labelKey: "goal.housingTier.label", labelParams: { tier: { key: content.housing.tiers[1]?.nameKey } }, value: 8, target: 8, met: true },
+      { labelKey: "goal.foodStock.label" },
+      { labelKey: "goal.promisesKept.label", value: 1, target: 2 },
+    ]);
+    expect(read()[1]?.labelParams).toBe(first[1]?.labelParams);
+  });
+  it("gives no goals in a city without a mission", () => {
+    expect(createGoalReader(testSim(openLand(12, 8)).view, content)()).toEqual([]);
+  });
+});

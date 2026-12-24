@@ -1,0 +1,26 @@
+{
+  "logDir": "assets/origin-log",
+  "shipped": [
+    "assets/built/**",
+    "apps/game/public/**",
+    "packages/content/data/**",
+    "packages/content/text/**",
+    "packages/map-tools/data/missions/*.json",
+    "packages/save/fixtures/*.rcsave",
+    "packages/ui/src/fonts/**/*.woff2",
+    "packages/ui/src/fonts/**/*.txt"
+  ],
+  "notShipped": [
+    "assets/built/sheets/**",
+    "assets/built/reports/**",
+    "assets/built/maps/**",
+    "apps/game/public/_headers"
+  ],
+  "codeExtensions": [
+    ".js",
+    ".mjs",
+    ".css",
+    ".html",
+    ".map"
+  ]
+}

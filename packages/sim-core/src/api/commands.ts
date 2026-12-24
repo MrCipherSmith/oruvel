@@ -1,0 +1,295 @@
+// Commands: the only way to change simulation state (API-M1). A command is a plain,
+// JSON-serialisable object `{ kind, ...payload }`. Content is named by string id, so a
+// command log survives a reordering of content tables.
+import type { TextKey } from "@rc/content";
+
+/** Lays a road of one kind along a path of tiles. */
+export interface PlaceRoadCommand {
+  readonly kind: "placeRoad";
+  /** Road kind id, for example "road_dirt". */
+  readonly road: string;
+  /**
+   * The path as x,y pairs: [x0, y0, x1, y1, ...]. Each tile must touch the one before it
+   * by an edge. Tiles that already carry this road are left as they are; tiles with
+   * another road kind are changed to this one.
+   */
+  readonly path: readonly number[];
+}
+
+/** Places one building with its footprint's north-west corner on (x, y). */
+export interface PlaceBuildingCommand {
+  readonly kind: "placeBuilding";
+  /** Building kind id, for example "house_lot". */
+  readonly building: string;
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * Clears a rectangle (corners inclusive, in any order): removes its road tiles and every
+ * building whose footprint touches it.
+ */
+export interface DemolishAreaCommand {
+  readonly kind: "demolishArea";
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+
+/**
+ * A rectangle of tiles (corners inclusive, in any order) for a building kind:
+ *  - "placePlot": one drawn plot covering the rectangle (a kind with a `plot` entry, for
+ *    example "flood_plot"); each side must lie between the kind's smallest and largest;
+ *  - "placeLots": house lots filling the rectangle in a grid from its north-west corner
+ *    (a kind with the role "house"). Lots that cannot stand are left out; the command is
+ *    refused only when none can.
+ */
+export interface PlaceRectCommand {
+  readonly kind: "placePlot" | "placeLots";
+  readonly building: string;
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+export type PlacePlotCommand = PlaceRectCommand & { readonly kind: "placePlot" };
+export type PlaceLotsCommand = PlaceRectCommand & { readonly kind: "placeLots" };
+
+/**
+ * Takes the last placement back with its whole cost (one road drag, one building, one plot
+ * or one rectangle of lots). Accepted only while nothing has used what was placed and no
+ * later command touched it (FR-ROAD-08).
+ */
+export interface UndoLastPlacementCommand {
+  readonly kind: "undoLastPlacement";
+}
+
+/**
+ * Rebuilds the rubble that covers tile (x, y) as the building it was, for the share of its
+ * cost that `risk.rebuildCostPercent` names (FR-RISK-03).
+ */
+export interface RebuildCommand {
+  readonly kind: "rebuild";
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * The player's answer once all goals are met (FR-MISS-05): "stayAndGovern" keeps the city
+ * playable with no goals; "moveOn" ends the mission. Moving on is also accepted later,
+ * while governing.
+ */
+export interface ContinueMissionCommand {
+  readonly kind: "continueMission";
+  readonly choice: "stayAndGovern" | "moveOn";
+}
+
+// Developer commands (FR-SAVE-16). They exist for tests and developer builds and are not
+// reachable from the release interface. The first one a city accepts marks its state for
+// good: `SimView.devCommandsUsed` is true from then on and nothing clears it.
+
+/** Developer: puts `amount` rings (1 or more) into the purse, booked as a gift. */
+export interface DevGrantFundsCommand {
+  readonly kind: "devGrantFunds";
+  readonly amount: number;
+}
+
+/** Developer: the next flood takes this strength (a strength id of the flood table) instead of a drawn one. */
+export interface DevSetNextFloodCommand {
+  readonly kind: "devSetNextFlood";
+  readonly strength: string;
+}
+
+/** Developer: fills the storage building that covers tile (x, y) to its capacity with a good it accepts. */
+export interface DevFillStorageCommand {
+  readonly kind: "devFillStorage";
+  readonly x: number;
+  readonly y: number;
+  /** Good id, for example "barley". */
+  readonly good: string;
+}
+
+/**
+ * Developer: moves the date on by whole days, at most one year at a time, by running
+ * every tick of them at once with all their rules. Commands queued behind it are applied
+ * on the day it ends.
+ */
+export interface DevFastForwardCommand {
+  readonly kind: "devFastForward";
+  readonly days: number;
+}
+
+export type DevCommand = DevGrantFundsCommand | DevSetNextFloodCommand | DevFillStorageCommand | DevFastForwardCommand;
+
+export type Command =
+  | PlaceRoadCommand | PlaceBuildingCommand | DemolishAreaCommand
+  | PlacePlotCommand | PlaceLotsCommand | UndoLastPlacementCommand
+  | RebuildCommand | ContinueMissionCommand | DevCommand;
+export type CommandKind = Command["kind"];
+
+/** The kinds of the developer command group. */
+export const DEV_COMMAND_KINDS = ["devGrantFunds", "devSetNextFlood", "devFillStorage", "devFastForward"] as const satisfies readonly CommandKind[];
+
+/** True for a command of the developer group. */
+export function isDevCommand(command: Command): command is DevCommand {
+  for (let i = 0; i < DEV_COMMAND_KINDS.length; i++) if (DEV_COMMAND_KINDS[i] === command.kind) return true;
+  return false;
+}
+
+/** Reason codes for rejected commands. Each is a text key in the message catalogues. */
+export const REJECT_REASONS = [
+  "reject.command.malformed",
+  "reject.command.unknownKind",
+  "reject.content.unknownRoad",
+  "reject.content.unknownBuilding",
+  "reject.place.outOfBounds",
+  "reject.road.pathBroken",
+  "reject.road.terrain",
+  "reject.road.occupied",
+  "reject.road.nothingToDo",
+  "reject.building.terrain",
+  "reject.building.road",
+  "reject.building.occupied",
+  "reject.building.limit",
+  "reject.demolish.nothingThere",
+  "reject.building.tooFarFromRoad",
+  "reject.building.groundwater",
+  "reject.building.wrongKind",
+  "reject.plot.size",
+  "reject.funds.short",
+  "reject.undo.nothing",
+  "reject.undo.used",
+  "reject.building.uneven",
+  "reject.road.tooSteep",
+  "reject.mission.buildingNotAllowed",
+  "reject.mission.roadNotAllowed",
+  "reject.mission.notWon",
+  "reject.rebuild.nothingThere",
+  "reject.dev.badValue",
+  "reject.dev.unknownStrength",
+  "reject.dev.unknownGood",
+  "reject.dev.notStorage",
+] as const;
+export type RejectReason = (typeof REJECT_REASONS)[number] & TextKey;
+
+/** Returned by `enqueue`. */
+export interface CommandReceipt {
+  /** Number of this command among all commands given to this Sim object; ties a later Rejection to it. */
+  readonly ticket: number;
+  /** False when the command could not even be read; it was then not queued. */
+  readonly queued: boolean;
+  /** Set when `queued` is false. World rules are checked later, when the command is applied. */
+  readonly reason: RejectReason | null;
+}
+
+/** A command that was applied and refused. Nothing in the state changed. */
+export interface Rejection {
+  readonly ticket: number;
+  readonly commandKind: string;
+  readonly reason: RejectReason;
+  /** The tile the reason refers to, or -1, -1 when it is not about one tile. */
+  readonly x: number;
+  readonly y: number;
+}
+
+/** One accepted command in the command log (API-M2). */
+export interface LoggedCommand {
+  /** The tick at which the command was applied. */
+  readonly tick: number;
+  /** Order of application among the accepted commands of that tick, from 0. */
+  readonly seq: number;
+  readonly command: Command;
+}
+
+function isInt32(value: unknown): value is number {
+  return typeof value === "number" && (value | 0) === value;
+}
+
+/**
+ * Checks the shape of a command and returns a fresh, frozen copy holding only the known
+ * fields in a fixed order, or a reason code. It never throws, whatever it is given.
+ */
+export function normalizeCommand(input: unknown): Command | RejectReason {
+  if (typeof input !== "object" || input === null) return "reject.command.malformed";
+  const raw = input as Readonly<Record<string, unknown>>;
+  switch (raw["kind"]) {
+    case "placeRoad": {
+      const road = raw["road"];
+      const path = raw["path"];
+      if (typeof road !== "string" || !Array.isArray(path)) return "reject.command.malformed";
+      if (path.length < 2 || path.length % 2 !== 0) return "reject.command.malformed";
+      const copy: number[] = [];
+      for (let i = 0; i < path.length; i++) {
+        const value: unknown = path[i];
+        if (!isInt32(value)) return "reject.command.malformed";
+        copy.push(value);
+      }
+      return Object.freeze({ kind: "placeRoad", road, path: Object.freeze(copy) });
+    }
+    case "placeBuilding": {
+      const building = raw["building"];
+      const x = raw["x"];
+      const y = raw["y"];
+      if (typeof building !== "string" || !isInt32(x) || !isInt32(y)) return "reject.command.malformed";
+      return Object.freeze({ kind: "placeBuilding", building, x, y });
+    }
+    case "demolishArea": {
+      const x0 = raw["x0"];
+      const y0 = raw["y0"];
+      const x1 = raw["x1"];
+      const y1 = raw["y1"];
+      if (!isInt32(x0) || !isInt32(y0) || !isInt32(x1) || !isInt32(y1)) return "reject.command.malformed";
+      return Object.freeze({ kind: "demolishArea", x0, y0, x1, y1 });
+    }
+    case "placePlot":
+    case "placeLots": {
+      const building = raw["building"];
+      const x0 = raw["x0"];
+      const y0 = raw["y0"];
+      const x1 = raw["x1"];
+      const y1 = raw["y1"];
+      if (typeof building !== "string" || !isInt32(x0) || !isInt32(y0) || !isInt32(x1) || !isInt32(y1)) return "reject.command.malformed";
+      return raw["kind"] === "placePlot"
+        ? Object.freeze({ kind: "placePlot", building, x0, y0, x1, y1 })
+        : Object.freeze({ kind: "placeLots", building, x0, y0, x1, y1 });
+    }
+    case "undoLastPlacement":
+      return Object.freeze({ kind: "undoLastPlacement" });
+    case "rebuild": {
+      const x = raw["x"];
+      const y = raw["y"];
+      if (!isInt32(x) || !isInt32(y)) return "reject.command.malformed";
+      return Object.freeze({ kind: "rebuild", x, y });
+    }
+    case "continueMission": {
+      const choice = raw["choice"];
+      if (choice !== "stayAndGovern" && choice !== "moveOn") return "reject.command.malformed";
+      return Object.freeze({ kind: "continueMission", choice });
+    }
+    case "devGrantFunds": {
+      const amount = raw["amount"];
+      if (!isInt32(amount)) return "reject.command.malformed";
+      return Object.freeze({ kind: "devGrantFunds", amount });
+    }
+    case "devSetNextFlood": {
+      const strength = raw["strength"];
+      if (typeof strength !== "string") return "reject.command.malformed";
+      return Object.freeze({ kind: "devSetNextFlood", strength });
+    }
+    case "devFillStorage": {
+      const x = raw["x"];
+      const y = raw["y"];
+      const good = raw["good"];
+      if (!isInt32(x) || !isInt32(y) || typeof good !== "string") return "reject.command.malformed";
+      return Object.freeze({ kind: "devFillStorage", x, y, good });
+    }
+    case "devFastForward": {
+      const days = raw["days"];
+      if (!isInt32(days)) return "reject.command.malformed";
+      return Object.freeze({ kind: "devFastForward", days });
+    }
+    default:
+      return typeof raw["kind"] === "string" ? "reject.command.unknownKind" : "reject.command.malformed";
+  }
+}

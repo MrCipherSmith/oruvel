@@ -1,0 +1,119 @@
+// The small scripted city that fixtures are written from: the public API of the core, a
+// drawn map and a fixed list of orders. No clock and no randomness, so the same build
+// always writes the same city. Used by the fixture tool and tests; not exported.
+import type { ContentDb, MapDoc, MissionDef } from "@rc/content";
+import { createSim } from "@rc/sim-core";
+import type { Command, Sim } from "@rc/sim-core";
+import type { SaveStamp } from "../envelope";
+
+const WIDTH = 40;
+const HEIGHT = 32;
+const SEED = 411;
+/**
+ * Day 17 of the second year: water stands on the floodplain, last year's silt is in the
+ * soil, a forecast has been made, and wardens are out.
+ */
+const END_TICK = 10_270;
+/** 23 December 2026, 00:00 UTC. A fixed number: tools read no clock. */
+const CREATED_AT = 1_797_984_000_000;
+
+function fixtureMap(): MapDoc {
+  const terrain = new Uint8Array(WIDTH * HEIGHT);
+  const height = new Uint8Array(WIDTH * HEIGHT);
+  for (let y = 0; y < HEIGHT; y++) {
+    for (let x = 0; x < WIDTH; x++) {
+      const tile = y * WIDTH + x;
+      if (x >= 34) terrain[tile] = 2;
+      else if (x >= 28) terrain[tile] = 1;
+      else if (x < 3 && y > 26) terrain[tile] = 4;
+      height[tile] = x >= 34 ? 0 : x >= 28 ? 1 + ((33 - x) >> 1) : 4;
+    }
+  }
+  return {
+    id: "fixture-valley", width: WIDTH, height: HEIGHT,
+    terrainIds: ["land", "floodplain", "river", "rock", "dune", "marsh"],
+    layers: { terrain, height },
+  };
+}
+
+function road(kind: string, x0: number, y0: number, x1: number, y1: number): Command {
+  const path: number[] = [];
+  const dx = Math.sign(x1 - x0);
+  const dy = Math.sign(y1 - y0);
+  const steps = Math.abs(x1 - x0) + Math.abs(y1 - y0);
+  for (let i = 0; i <= steps; i++) path.push(x0 + i * dx, y0 + i * dy);
+  return { kind: "placeRoad", road: kind, path };
+}
+
+function build(building: string, x: number, y: number): Command {
+  return { kind: "placeBuilding", building, x, y };
+}
+
+/**
+ * Orders by tick: a street grid with junctions, three watch posts, homes, a plot on the
+ * plain, and a demolition that leaves free slots. Since save version 3 the city is held to
+ * a purse, so its wells stand where there is groundwater (near the plain).
+ */
+const SCRIPT: Readonly<Record<number, readonly Command[]>> = {
+  0: [
+    road("road_dirt", 2, 8, 30, 8), road("road_paved", 2, 16, 26, 16),
+    road("road_dirt", 6, 4, 6, 22), road("road_dirt", 18, 4, 18, 22),
+    build("watch_post", 7, 7), build("watch_post", 19, 15), build("well", 21, 7),
+    build("house_lot", 8, 9), build("house_lot", 11, 9), build("house_lot", 14, 9), build("granary", 20, 9),
+    { kind: "placePlot", building: "flood_plot", x0: 30, y0: 9, x1: 31, y1: 12 },
+  ],
+  400: [build("house_lot", 8, 17), build("house_lot", 11, 17), build("watch_post", 17, 7)],
+  700: [{ kind: "demolishArea", x0: 11, y0: 9, x1: 14, y1: 10 }],
+  900: [build("well", 20, 17)],
+};
+
+const ROADS = ["road_dirt", "road_paved"];
+const BUILDINGS = ["house_lot", "well", "watch_post", "granary", "flood_plot"];
+
+function indexOf(table: readonly { readonly id: string }[], id: string): number {
+  const index = table.findIndex((entry) => entry.id === id);
+  if (index < 0) throw new Error(`scripted city: the content has no "${id}"`);
+  return index;
+}
+
+/**
+ * What save version 3 added, in use: a purse the city is held to, wages paid by the Council,
+ * a list of allowed kinds, and two goals that are not met when the save is taken. And what
+ * version 4 added: the Council's yearly allowance (one has arrived by the second year), a
+ * line below which the purse is called low, failure by debt switched off, and the rescue
+ * gift still waiting.
+ */
+function fixtureMission(content: ContentDb): MissionDef {
+  return {
+    id: "fixture-mission",
+    startFunds: 1500,
+    councilPaysWages: true,
+    yearlyAllowance: 130,
+    lowFunds: 100,
+    failsByDebt: false,
+    allowedRoads: ROADS.map((id) => indexOf(content.roads, id)),
+    allowedBuildings: BUILDINGS.map((id) => indexOf(content.buildings, id)),
+    goals: [{ kind: "population", atLeast: 250 }, { kind: "stock", good: indexOf(content.goods, "barley"), atLeast: 60 }],
+  } as MissionDef;
+}
+
+/** The city at the moment of saving, with two orders still waiting. */
+export function scriptedCity(content: ContentDb): Sim {
+  const sim = createSim(content, fixtureMap(), fixtureMission(content), SEED);
+  for (let tick = 0; tick < END_TICK; tick++) {
+    for (const command of SCRIPT[tick] ?? []) sim.enqueue(command);
+    const { rejected } = sim.step();
+    if (rejected.length > 0) throw new Error(`scripted city: order refused at tick ${String(tick)}: ${String(rejected[0]?.reason)}`);
+  }
+  sim.enqueue(build("house_lot", 21, 17));
+  sim.enqueue(road("road_dirt", 10, 16, 10, 20));
+  return sim;
+}
+
+export function scriptedStamp(sim: Sim): SaveStamp {
+  const { yearIndex, monthIndex, dayIndex } = sim.view.date();
+  return {
+    gameVersion: "fixture", createdAt: CREATED_AT, slotKind: "manual", calendar: { yearIndex, monthIndex, dayIndex },
+    population: sim.view.city().population, playtimeMs: END_TICK * 100, devCommandsUsed: sim.view.devCommandsUsed,
+  };
+}

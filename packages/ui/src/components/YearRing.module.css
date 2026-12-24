@@ -1,0 +1,79 @@
+/* About 72 logical pixels at scale 100% (PRD 9.2). */
+.ring {
+  display: block;
+  flex: none;
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
+}
+
+.face {
+  fill: var(--rc-plate-sunk);
+}
+
+.lowWater {
+  fill: none;
+  stroke: var(--rc-line);
+  stroke-width: 0.8;
+}
+
+.level {
+  fill: var(--rc-water);
+  fill-opacity: 0.9;
+  stroke: var(--rc-text);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+
+.arc {
+  fill: none;
+  stroke: var(--rc-line);
+  stroke-width: 8;
+}
+
+.arc[data-season="swell"] {
+  stroke: var(--rc-season-swell);
+}
+
+.arc[data-season="greening"] {
+  stroke: var(--rc-season-greening);
+}
+
+.arc[data-season="gathering"] {
+  stroke: var(--rc-season-gathering);
+}
+
+.tick {
+  stroke: var(--rc-plate);
+  stroke-width: 1.4;
+}
+
+.band {
+  fill: var(--rc-text);
+  fill-opacity: 0.5;
+  stroke: var(--rc-text);
+  stroke-width: 0.8;
+}
+
+.mark {
+  fill: var(--rc-text);
+  stroke: var(--rc-plate);
+  stroke-width: 1.2;
+}
+
+.handEdge {
+  stroke: var(--rc-plate);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.hand {
+  stroke: var(--rc-text);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.hub {
+  fill: var(--rc-text);
+  stroke: var(--rc-plate);
+  stroke-width: 1.2;
+}

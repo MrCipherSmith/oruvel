@@ -1,0 +1,186 @@
+/*
+ * The sunrise backdrop. Every fill is a palette slot of the theme, or two slots mixed for
+ * the haze of the sky; no raw colour appears here.
+ */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--rc-slot-linen-undyed);
+}
+
+.art {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* Under a sheet the valley steps back: the scrim is the plate colour, so sheets sit on it. */
+.backdrop[data-dimmed="yes"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--rc-plate-sunk) 78%, transparent);
+}
+
+.skyHigh {
+  fill: var(--rc-slot-linen-undyed);
+}
+
+.skyMid {
+  fill: var(--rc-slot-lime-wash);
+}
+
+.skyBlush {
+  fill: color-mix(in srgb, var(--rc-slot-blossom-pink) 26%, var(--rc-slot-lime-wash));
+}
+
+.skyWarm {
+  fill: color-mix(in srgb, var(--rc-slot-accent-saffron) 30%, var(--rc-slot-lime-wash));
+}
+
+.skyGlow {
+  fill: color-mix(in srgb, var(--rc-slot-crop-gold) 62%, var(--rc-slot-lime-wash));
+}
+
+.sunHalo {
+  fill: color-mix(in srgb, var(--rc-slot-gold-leaf) 50%, var(--rc-slot-accent-white));
+}
+
+.sunRing {
+  fill: var(--rc-slot-gold-leaf);
+}
+
+.sun {
+  fill: var(--rc-slot-accent-white);
+}
+
+.bird {
+  fill: var(--rc-slot-soil-wet);
+}
+
+.ridgeFar {
+  fill: color-mix(in srgb, var(--rc-slot-granite-pink) 70%, var(--rc-slot-lime-wash));
+}
+
+.cliff {
+  fill: var(--rc-slot-mud-brick-light);
+}
+
+.cliffShade {
+  fill: var(--rc-slot-mud-brick-mid);
+}
+
+.cliffDeep {
+  fill: var(--rc-slot-mud-brick-dark);
+}
+
+.ground {
+  fill: var(--rc-slot-dune-ochre);
+}
+
+.dune {
+  fill: var(--rc-slot-mud-brick-light);
+}
+
+.plain {
+  fill: var(--rc-slot-floodplain-green);
+}
+
+.plainLight {
+  fill: var(--rc-slot-reed-green);
+}
+
+.fieldSilt {
+  fill: var(--rc-slot-soil-wet);
+}
+
+.fieldGreen {
+  fill: var(--rc-slot-palm-green);
+}
+
+.fieldGold {
+  fill: var(--rc-slot-crop-gold);
+}
+
+.fieldRow {
+  fill: none;
+  stroke: var(--rc-slot-floodplain-green);
+  stroke-width: 3;
+}
+
+.bank {
+  fill: var(--rc-slot-marsh-olive);
+}
+
+.river {
+  fill: var(--rc-slot-river-clear);
+}
+
+.glint {
+  fill: color-mix(in srgb, var(--rc-slot-accent-white) 82%, var(--rc-slot-river-clear));
+}
+
+.hull {
+  fill: var(--rc-slot-wood-dark);
+}
+
+.mast {
+  fill: var(--rc-slot-wood-dark);
+}
+
+.sail {
+  fill: var(--rc-slot-linen-undyed);
+}
+
+.pennant {
+  fill: var(--rc-slot-accent-white);
+}
+
+.wall {
+  fill: var(--rc-slot-mud-brick-mid);
+}
+
+.wallPale {
+  fill: var(--rc-slot-lime-wash-shade);
+}
+
+.wallShade {
+  fill: var(--rc-slot-mud-brick-dark);
+}
+
+.roof {
+  fill: var(--rc-slot-mud-brick-light);
+}
+
+.roofPale {
+  fill: var(--rc-slot-lime-wash);
+}
+
+.opening {
+  fill: var(--rc-slot-opening-dark);
+}
+
+.nearBank {
+  fill: var(--rc-slot-palm-green-dark);
+}
+
+.trunk {
+  fill: var(--rc-slot-wood-dark);
+}
+
+.frond {
+  fill: var(--rc-slot-palm-green);
+}
+
+.frondDark {
+  fill: var(--rc-slot-palm-green-dark);
+}
+
+.reed {
+  fill: var(--rc-slot-reed-green);
+}
+
+.reedDark {
+  fill: var(--rc-slot-marsh-olive);
+}

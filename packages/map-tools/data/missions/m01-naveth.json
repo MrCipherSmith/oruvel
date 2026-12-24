@@ -1,0 +1,48 @@
+{
+  "_note": "Map parameters, validator rules and score weights for mission 1, the town of Naveth (PRD 8.7: 96x96, one bank, wide gentle floodplain, no hazards). How the starting values were chosen: they are reasoned from the mission's own needs and then tuned by eye on generated candidates; none comes from another game. Size and flood steps are the PRD's (map.size, flood.peakLevelSteps 2/3/4/5/6). The river (8 tiles) hugs the west edge so that one bank is played; its far bank is a cliff. The floodplain is 27 tiles wide, a little over a quarter of the map, with one height step every 5.4 tiles, so that each of the five flood strengths adds a strip about five tiles deep and a 6x6 flood plot lies almost flat. Dry land takes the rest: about 40 tiles deep, enough for the hamlet of 250 with room to choose. Rock is kept to 4 percent and dunes to a belt at the east margin, because mission 1 has no hazards. Reeds (in three small marsh pockets) and one clay spot are not used by mission 1's buildings; they are there as the valley's own look and so that the resource rule has something to check. The 8x6 monument rectangle is likewise a reserve of flat dry ground: mission 1 builds no monument. All three stay: the owner picked the candidate with seed 10 and it was frozen with these parameters (hash 1c0a2160, roadmap task M1-11, decisions.md D_map_m01). Dropping reeds, clay or the rectangle gives another map from the same seed, and a frozen map is not regenerated, so the generator values here no longer change; a test compares them with the parameters recorded in the frozen map.json. Rules: the buildable region must hold the town several times over (2,800 tiles, about 30 percent of the map); the floodplain must stay between 2,000 and 3,000 tiles (wide, but leaving the town more land than fields); every height band needs 250 tiles so that a Low flood still waters real fields. Score weights favour a gentle, even plain and open building land.",
+  "id": "m01-naveth",
+  "mapId": "naveth",
+  "nameKey": "map.naveth.name",
+  "generator": {
+    "size": { "width": 96, "height": 96 },
+    "lowWaterLevel": 3,
+    "floodSteps": [2, 3, 4, 5, 6],
+    "relief": { "steps": 4, "tilt": 3, "cells": [40, 20, 10] },
+    "river": { "side": "west", "banks": "one", "offset": 11, "width": 8, "widthVariation": 3, "meander": 5, "controlSpacing": 26 },
+    "floodplain": { "width": 27, "widthVariation": 6, "slopeTenths": 54, "wobbleTenths": 14 },
+    "bank": { "lowBankWidth": 2, "riseTenths": 15 },
+    "terrain": { "rockPercent": 4, "duneWidth": 9, "duneWobble": 4, "marshPockets": 3, "marshTiles": [10, 16] },
+    "fertility": { "byBand": [255, 235, 210, 180, 150], "marsh": 140, "land": 48, "landReach": 8, "variation": 14 },
+    "resources": [
+      { "id": "reeds", "spots": 3, "tiles": [7, 11], "terrain": ["marsh"], "wetDistance": [0, 0], "spacing": 12 },
+      { "id": "clay", "spots": 1, "tiles": [10, 14], "terrain": ["land"], "wetDistance": [2, 7], "spacing": 12 }
+    ],
+    "entry": { "edge": "north", "fromPercent": 55, "toPercent": 80 },
+    "exit": { "edge": "south", "fromPercent": 55, "toPercent": 80 },
+    "monument": { "w": 8, "h": 6, "wetDistance": [4, 14] },
+    "decor": { "palmPerMille": 260, "shrubPerMille": 25, "reedClumpPerMille": 420, "boulderPerMille": 160 }
+  },
+  "rules": {
+    "size": [96, 160],
+    "minBuildableRegion": 2800,
+    "floodplainTiles": [2000, 3000],
+    "minBandTiles": 250,
+    "requiredResources": [
+      { "id": "reeds", "minTiles": 12 },
+      { "id": "clay", "minTiles": 8 }
+    ],
+    "monument": { "w": 8, "h": 6 },
+    "pocketSize": 3,
+    "maxPockets": 6
+  },
+  "score": {
+    "floodplainTarget": 2600,
+    "plain": 2,
+    "gentle": 3,
+    "open": 3,
+    "meander": 1,
+    "start": 1,
+    "meanderRange": [7, 12],
+    "startDistance": 30
+  }
+}

@@ -1,0 +1,119 @@
+# Save fixtures
+
+One or more real save files of every save version. `src/fixtures/fixtures.test.ts` opens each
+`.rcsave` file in this folder through the migration chain, loads it into the current core and
+runs 1,000 ticks (SAV-M4). A fixture is never edited or written again: it stands for the
+saves players have.
+
+| File | Save version | Made by | What is in it |
+|---|---|---|---|
+| `v1-scripted-city.rcsave` | 1 | the script below, at commit `6020356` | 40 x 32 map, tick 1,310, 9 buildings and free slots left by a demolition, 3 wardens out, 2 orders waiting |
+| `v2-scripted-city.rcsave` | 2 | `pnpm --filter @rc/save fixture` | the same city at tick 10,270: second year, flood on the plain, fertile soil, a forecast made. Its path queue is empty: no system asks for paths yet. It has the older shape of version 2 (no people, goods or purse), which the 2 to 3 migration completes |
+| `v3-scripted-city.rcsave` | 3 | `pnpm --filter @rc/save fixture` | the same streets at tick 10,270 in a city held to a purse: 1,500 rings at the start and 804 left, last year's ledger with its construction line, the Council paying wages, a list of allowed kinds, two goals not yet met (250 residents, 60 barley), 15 residents, a flood plot on the plain, and both wells moved to where there is groundwater. No fire, rubble or developer mark |
+| `v4-scripted-city.rcsave` | 4 | `pnpm --filter @rc/save fixture` | the same city under the Council's purse: a mission with a yearly allowance of 130 rings (one has arrived: 934 rings, and the ledger's allowance line holds 130 this year), a low-funds line of 100, failure by debt switched off, and the rescue gift not yet sent |
+
+All of it is this project's own: a map and a list of orders written for this purpose.
+
+The script in `src/fixtures/city.ts` changes with the save version, so that a new fixture uses
+what the version added; the files of earlier versions stay as they were written.
+
+## A fixture of the current version
+
+```
+pnpm --filter @rc/save fixture                             # v<version>-scripted-city.rcsave
+pnpm --filter @rc/save fixture internal-1 --from my.rcsave # an exported save, as v<version>-internal-1.rcsave
+```
+
+The tool checks the save as the test does before it writes the file, refuses a save in which
+developer commands were used (FR-SAVE-16), and never writes over an existing fixture. Add a
+fixture with every new save version (the test asks for one) and at every internal milestone.
+
+## How the version 1 file was made
+
+`6020356d69d3ebfa02129840a805840a69a4625c` is the last commit that wrote save version 1 (its
+child `e8a3e80` raised it to 2). The file was written by the code of that commit, unchanged,
+plus the one script below (Node 22.24.0, 23 December 2026):
+
+```
+git archive 6020356 | tar -x -C <empty folder>
+cd <empty folder> && pnpm install --frozen-lockfile
+# save the script below as packages/save/src/make-v1-fixture.ts, then
+npx tsx packages/save/src/make-v1-fixture.ts v1-scripted-city.rcsave
+```
+
+It printed `version 1, 1728 bytes, state hash 0x3252cf08, payload hash 0xfb7905fc`. The state
+hash is that of the version 1 core and cannot be compared with hashes of later versions. A
+different zlib may compress to other bytes; the payload hash is of the uncompressed payload
+and stays the same.
+
+```ts
+import { writeFileSync } from "node:fs";
+import { loadBaseContent } from "@rc/content";
+import { createSim } from "@rc/sim-core";
+import type { Command } from "@rc/sim-core";
+import { detectCompression } from "./compression";
+import { sealEnvelope } from "./envelope";
+import { envelopeToFile } from "./file";
+
+const W = 40;
+const H = 32;
+const terrain = new Uint8Array(W * H); // 0 land
+const height = new Uint8Array(W * H);
+for (let y = 0; y < H; y++) {
+  for (let x = 0; x < W; x++) {
+    const t = y * W + x;
+    if (x >= 34) terrain[t] = 2; // river
+    else if (x >= 28) terrain[t] = 1; // floodplain
+    else if (x < 3 && y > 26) terrain[t] = 4; // dune
+    height[t] = x >= 34 ? 0 : x >= 28 ? 1 + ((33 - x) >> 1) : 4;
+  }
+}
+const map = {
+  id: "fixture-valley", width: W, height: H,
+  terrainIds: ["land", "floodplain", "river", "rock", "dune", "marsh"],
+  layers: { terrain, height },
+};
+const road = (kind: string, x0: number, y0: number, x1: number, y1: number): Command => {
+  const path: number[] = [];
+  const dx = Math.sign(x1 - x0);
+  const dy = Math.sign(y1 - y0);
+  for (let x = x0, y = y0; ; x += dx, y += dy) {
+    path.push(x, y);
+    if (x === x1 && y === y1) break;
+  }
+  return { kind: "placeRoad", road: kind, path };
+};
+const build = (building: string, x: number, y: number): Command => ({ kind: "placeBuilding", building, x, y });
+
+const sim = createSim(loadBaseContent(), map, { id: "fixture-mission" }, 411);
+const script: Record<number, Command[]> = {
+  0: [
+    road("road_dirt", 2, 8, 30, 8), road("road_paved", 2, 16, 26, 16),
+    road("road_dirt", 6, 4, 6, 22), road("road_dirt", 18, 4, 18, 22),
+    build("watch_post", 7, 7), build("watch_post", 19, 15), build("well", 5, 7),
+    build("house_lot", 8, 9), build("house_lot", 11, 9), build("house_lot", 14, 9), build("granary", 20, 9),
+  ],
+  400: [build("house_lot", 8, 17), build("house_lot", 11, 17), build("watch_post", 17, 7)],
+  700: [{ kind: "demolishArea", x0: 11, y0: 9, x1: 14, y1: 10 }],
+  900: [build("well", 11, 9)],
+};
+for (let tick = 0; tick < 1310; tick++) {
+  for (const command of script[tick] ?? []) sim.enqueue(command);
+  const { rejected } = sim.step();
+  if (rejected.length > 0) throw new Error(JSON.stringify(rejected));
+}
+// Two orders still waiting when the save is taken.
+sim.enqueue(build("house_lot", 21, 17));
+sim.enqueue(road("road_dirt", 10, 16, 10, 20));
+
+const { yearIndex, monthIndex, dayIndex } = sim.view.date();
+const sealed = await sealEnvelope(sim.serialize(), {
+  gameVersion: "0.0.0-m0", createdAt: 1797984000000, slotKind: "manual",
+  calendar: { yearIndex, monthIndex, dayIndex }, population: 0, playtimeMs: 131000, devCommandsUsed: false,
+}, { compression: detectCompression() });
+if (!sealed.ok) throw new Error(sealed.reason);
+const file = envelopeToFile(sealed.value);
+if (!file.ok) throw new Error(file.reason);
+writeFileSync(process.argv[2] as string, file.value);
+console.log(`version ${String(sealed.value.saveVersion)}, ${String(file.value.byteLength)} bytes, state hash 0x${sim.hash().toString(16)}, payload hash 0x${sealed.value.payloadHash.toString(16)}`);
+```

@@ -1,0 +1,451 @@
+// The input router (FR-UI-01, UI-M2): the one place that decides who gets each pointer,
+// wheel and key event. The order is fixed:
+//
+//   1. a modal dialog      takes everything while it is open;
+//   2. a text field        switches the game's hotkeys off while it has the focus;
+//   3. an active drag      keeps its pointer until release, also over panels;
+//                          a tool's drag is given up, with nothing placed or cleared, by
+//                          another mouse button, by a key that does anything but move the
+//                          view or serve the tool, and by a release that is not over the map;
+//   4. the tool in hand    gets left-button gestures on the map and its own keys;
+//   5. the camera          gets what is left: pan, zoom, rotate.
+//
+// This file is pure logic: it takes plain descriptions of events and talks to three ports
+// (the view, the tools, the shell). `domBinding.ts` turns browser events into these
+// descriptions and applies what the router answers (pointer capture, default prevention).
+
+import { findHotkey, liveContexts, type HotkeyAction, type ShellAction } from "./hotkeys";
+import { INPUT_TUNABLES, type InputSettings, type InputTunables } from "./tunables";
+import type { Tile, ViewPort } from "./viewPort";
+import { createZoomAccumulator } from "./zoom";
+
+/** Gesture modifiers as the tools see them (see `GESTURE_MODIFIERS`). */
+export interface GestureMods {
+  /** Alt: flip the bend of a road drag. */
+  readonly flipBend: boolean;
+}
+
+/** The tool side of the router: implemented by the tool controller (`tools/toolMachine.ts`). */
+export interface ToolInput {
+  /** True while a tool other than inspect is in hand: left-button gestures on the map are its. */
+  readonly inHand: boolean;
+  /** The pointer moves over the map with no button down; null when it left the map. */
+  hover(tile: Tile | null, mods: GestureMods): void;
+  press(tile: Tile | null, mods: GestureMods): void;
+  drag(tile: Tile | null, mods: GestureMods): void;
+  release(tile: Tile | null, mods: GestureMods): void;
+  /** The drag was taken away (pointer cancel, window blur): nothing is placed. */
+  abort(): void;
+  /** A click on the map with the inspect tool: select what is there, or clear the selection. */
+  click(tile: Tile | null): void;
+  /** A modifier changed while nothing else moved. */
+  modifiers(mods: GestureMods): void;
+  /** Cancels the tool in hand. False when there was none. */
+  cancel(): boolean;
+  /** Enter: confirms a waiting placement. */
+  confirm(): void;
+  /** R: turns the ghost. */
+  rotate(): void;
+}
+
+/** The shell side: the interface layers and every hotkey that is neither camera nor tool. */
+export interface ShellPort {
+  /** A confirmation or another modal layer is open. */
+  modalOpen(): boolean;
+  /** A dock tray is open: the card letters are live. */
+  trayOpen(): boolean;
+  /** Closes the topmost layer of the interface. False when none was open. */
+  closeTopLayer(): boolean;
+  openMenu(): void;
+  /** `phase` is "up" only for the release of a held key (the lens wheel). */
+  run(action: ShellAction, phase: "down" | "up"): void;
+}
+
+export interface PointerInput {
+  readonly pointerId: number;
+  /** The button that went down or up: 0 left, 1 middle, 2 right; -1 for a move with no change of buttons. */
+  readonly button: number;
+  readonly x: number;
+  readonly y: number;
+  /** The pointer is over the map surface: not over a panel and not outside the window. */
+  readonly onMap: boolean;
+  readonly shift: boolean;
+  readonly alt: boolean;
+}
+
+export interface WheelInput {
+  readonly x: number;
+  readonly y: number;
+  readonly deltaX: number;
+  readonly deltaY: number;
+  /** 0 pixels, 1 lines, 2 pages, as `WheelEvent.deltaMode`. */
+  readonly deltaMode: number;
+  /** The control flag: on the web route a pinch arrives with it set (FR-UI-16). */
+  readonly ctrl: boolean;
+  /** What lies under the pointer: the map, a panel that can scroll, or another panel. */
+  readonly over: "map" | "scrollable" | "panel";
+}
+
+export interface KeyInput {
+  readonly code: string;
+  readonly repeat: boolean;
+  readonly shift: boolean;
+  readonly alt: boolean;
+  readonly ctrl: boolean;
+  readonly meta: boolean;
+  /** Where the keyboard focus is: nowhere special, on a button or link, or in a text field. */
+  readonly focus: "none" | "control" | "text";
+}
+
+export interface PointerAnswer {
+  /** The router used the event; the binding prevents the default. */
+  readonly consumed: boolean;
+  /** The binding must take or release pointer capture on the map surface. */
+  readonly capture: "take" | "release" | null;
+}
+
+export interface RouterDeps {
+  readonly view: ViewPort;
+  readonly tools: ToolInput;
+  readonly shell: ShellPort;
+  /** Real time in milliseconds; only the zoom settle uses it. */
+  readonly now: () => number;
+  readonly settings: () => InputSettings;
+  readonly tunables?: Partial<InputTunables>;
+}
+
+export interface InputRouter {
+  pointerDown(event: PointerInput): PointerAnswer;
+  pointerMove(event: PointerInput): PointerAnswer;
+  pointerUp(event: PointerInput): PointerAnswer;
+  pointerCancel(event: Pick<PointerInput, "pointerId">): PointerAnswer;
+  /** True when the router used the event (the binding prevents the default). */
+  wheel(event: WheelInput): boolean;
+  keyDown(event: KeyInput): boolean;
+  keyUp(event: KeyInput): boolean;
+  /** The window lost the focus: held keys and gestures end. */
+  blur(): void;
+  /**
+   * The view may have moved under a resting pointer (a zoom, held pan keys): the tool's ghost
+   * or drag is aimed again at the tile that is under the pointer now. Call it once a frame.
+   */
+  reaim(): void;
+  /** Where the pointer was last seen, in CSS pixels: the place for a refusal message. */
+  readonly pointer: { readonly x: number; readonly y: number };
+  /** Who holds the pointer now. */
+  readonly dragKind: "tool" | "pan" | "press" | "lens" | null;
+}
+
+type DragKind =
+  /** The tool in hand draws. */
+  | "tool"
+  /** Left button with the inspect tool: a click until it moves, then a pan. */
+  | "press"
+  /** Right button: "cancel" until it moves, then a pan. */
+  | "cancelOrPan"
+  /** The view is being dragged. */
+  | "pan"
+  /** Middle button held: the lens wheel. */
+  | "lens";
+
+interface Drag {
+  readonly pointerId: number;
+  kind: DragKind;
+  readonly startX: number;
+  readonly startY: number;
+  lastX: number;
+  lastY: number;
+}
+
+const IGNORED: PointerAnswer = { consumed: false, capture: null };
+const USED: PointerAnswer = { consumed: true, capture: null };
+const ACTIVATION_KEYS = new Set(["Space", "Enter"]);
+const ALT_KEYS = new Set(["AltLeft", "AltRight"]);
+/** Keys that go on beside a tool's drag: they move the view or are the tool's own. Any other hotkey gives the drag up first. */
+const KEEPS_TOOL_DRAG = new Set<HotkeyAction["kind"]>(["pan", "zoom", "toolRotate", "toolConfirm"]);
+
+export function createInputRouter(deps: RouterDeps): InputRouter {
+  const { view, tools, shell } = deps;
+  const tunables: InputTunables = { ...INPUT_TUNABLES, ...deps.tunables };
+  const zoom = createZoomAccumulator(tunables);
+
+  let drag: Drag | null = null;
+  let mods: GestureMods = { flipBend: false };
+  const pointer = { x: 0, y: 0 };
+  /** Whether the pointer was last seen over the map, and the tile last given to the tool. */
+  let pointerOnMap = false;
+  let aimed: Tile | null = null;
+  /** Held pan keys by code, with their direction. */
+  const panKeys = new Map<string, { readonly right: number; readonly up: number }>();
+  /** Held keys whose release the shell must hear of. */
+  const heldShell = new Map<string, ShellAction>();
+
+  const see = (event: { readonly x: number; readonly y: number; readonly onMap?: boolean }): void => {
+    pointer.x = event.x;
+    pointer.y = event.y;
+    if (event.onMap !== undefined) pointerOnMap = event.onMap;
+  };
+  /** The tile under a point, remembered as the one the tool was told of. */
+  const aim = (x: number, y: number): Tile | null => {
+    aimed = view.pickTile(x, y);
+    return aimed;
+  };
+  const aimAtNothing = (): null => {
+    aimed = null;
+    return null;
+  };
+  const setMods = (next: GestureMods, tell: boolean): void => {
+    if (next.flipBend === mods.flipBend) return;
+    mods = next;
+    if (tell) tools.modifiers(mods);
+  };
+  const modsOf = (event: { readonly alt: boolean }): GestureMods => {
+    setMods({ flipBend: event.alt }, false);
+    return mods;
+  };
+
+  const applyPan = (): void => {
+    let right = 0;
+    let up = 0;
+    for (const direction of panKeys.values()) {
+      right += direction.right;
+      up += direction.up;
+    }
+    view.setPanVelocity(Math.sign(right), Math.sign(up));
+  };
+
+  /** Escape, rule 5 of the architecture: the top layer, then the tool, then the menu. */
+  const escape = (): void => {
+    if (shell.closeTopLayer()) return;
+    if (tools.cancel()) return;
+    shell.openMenu();
+  };
+
+  const run = (action: HotkeyAction, code: string, hold: boolean): void => {
+    switch (action.kind) {
+      case "pan":
+        panKeys.set(code, action);
+        applyPan();
+        return;
+      case "zoom":
+        view.zoomStep(action.direction);
+        return;
+      case "rotate":
+        view.rotateStep(action.direction);
+        return;
+      case "toolRotate":
+        tools.rotate();
+        return;
+      case "toolConfirm":
+        tools.confirm();
+        return;
+      case "escape":
+        escape();
+        return;
+      default:
+        if (hold) heldShell.set(code, action);
+        shell.run(action, "down");
+    }
+  };
+
+  const endDrag = (): PointerAnswer => {
+    drag = null;
+    return { consumed: true, capture: "release" };
+  };
+
+  /** Gives a tool's drag up: nothing is placed or cleared, and the tool stays in hand. */
+  const giveUpToolDrag = (): PointerAnswer => {
+    const answer = endDrag();
+    tools.abort();
+    return answer;
+  };
+
+  const toPixels = (delta: number, mode: number): number =>
+    mode === 1 ? delta * tunables.wheelLinePx : mode === 2 ? delta * tunables.wheelPagePx : delta;
+
+  return {
+    pointer,
+    get dragKind() {
+      if (drag === null) return null;
+      return drag.kind === "cancelOrPan" ? "press" : drag.kind;
+    },
+
+    pointerDown(event) {
+      see(event);
+      // 1. A modal layer takes everything; its own controls work through the DOM.
+      if (shell.modalOpen()) return event.onMap ? USED : IGNORED;
+      // 3. One drag at a time. Another button of the same pointer gives a tool's drag up; a
+      // second pointer changes nothing.
+      if (drag !== null) return drag.kind === "tool" && event.pointerId === drag.pointerId && event.button !== 0 ? giveUpToolDrag() : USED;
+      // A press on a panel is the panel's.
+      if (!event.onMap) return IGNORED;
+      const start = { pointerId: event.pointerId, startX: event.x, startY: event.y, lastX: event.x, lastY: event.y };
+      if (event.button === 0) {
+        if (tools.inHand) {
+          // 4. The tool in hand.
+          drag = { ...start, kind: "tool" };
+          tools.press(aim(event.x, event.y), modsOf(event));
+        } else {
+          // 5. The camera, unless it turns out to be a click.
+          drag = { ...start, kind: "press" };
+        }
+      } else if (event.button === 2) {
+        drag = { ...start, kind: "cancelOrPan" };
+      } else if (event.button === 1) {
+        drag = { ...start, kind: "lens" };
+        shell.run({ kind: "lensHold" }, "down");
+      } else {
+        return IGNORED;
+      }
+      return { consumed: true, capture: "take" };
+    },
+
+    pointerMove(event) {
+      see(event);
+      if (drag === null) {
+        if (shell.modalOpen()) return IGNORED;
+        // No button down: the ghost of the tool in hand follows the pointer over the map.
+        tools.hover(event.onMap ? aim(event.x, event.y) : aimAtNothing(), modsOf(event));
+        return IGNORED;
+      }
+      if (event.pointerId !== drag.pointerId) return USED;
+      if (drag.kind === "tool") {
+        // A browser reports a second mouse button as a move that names it: the right or the
+        // middle button, pressed in mid-drag, gives the drag up.
+        if (event.button > 0) return giveUpToolDrag();
+        // A drag that began on the map goes on over panels and outside the window, but it
+        // ends where the map was last under the pointer: nothing is aimed at a hidden tile.
+        if (event.onMap) tools.drag(aim(event.x, event.y), modsOf(event));
+        return USED;
+      }
+      if (drag.kind === "press" || drag.kind === "cancelOrPan") {
+        if (Math.hypot(event.x - drag.startX, event.y - drag.startY) <= tunables.clickSlopPx) return USED;
+        drag.kind = "pan";
+      }
+      if (drag.kind === "pan") {
+        // The ground follows the pointer: the view moves the other way.
+        view.panByPixels(drag.lastX - event.x, drag.lastY - event.y);
+        drag.lastX = event.x;
+        drag.lastY = event.y;
+      }
+      return USED;
+    },
+
+    pointerUp(event) {
+      see(event);
+      if (drag === null || event.pointerId !== drag.pointerId) return drag === null ? IGNORED : USED;
+      const kind = drag.kind;
+      const answer = endDrag();
+      if (kind === "tool") {
+        // Let go over a panel or outside the window: the drag is given up.
+        if (event.onMap) tools.release(aim(event.x, event.y), modsOf(event));
+        else tools.abort();
+      } else if (kind === "press") {
+        tools.click(view.pickTile(event.x, event.y));
+      } else if (kind === "cancelOrPan") {
+        // A right click without a drag: cancel the tool, or close the top panel.
+        if (!shell.closeTopLayer()) tools.cancel();
+      } else if (kind === "lens") {
+        shell.run({ kind: "lensHold" }, "up");
+      }
+      return answer;
+    },
+
+    pointerCancel(event) {
+      if (drag === null || event.pointerId !== drag.pointerId) return IGNORED;
+      const kind = drag.kind;
+      const answer = endDrag();
+      if (kind === "tool") tools.abort();
+      else if (kind === "lens") shell.run({ kind: "lensHold" }, "up");
+      return answer;
+    },
+
+    wheel(event) {
+      see(event);
+      if (shell.modalOpen()) return true;
+      const now = deps.now();
+      if (event.ctrl) {
+        // A pinch always zooms, whatever the setting and whatever lies under it.
+        const step = zoom.feed(toPixels(event.deltaY, event.deltaMode) * tunables.pinchGain, now);
+        if (step !== 0) view.zoomStep(step, event.x, event.y);
+        return true;
+      }
+      // A scroll over a panel that can scroll scrolls the panel.
+      if (event.over === "scrollable") return false;
+      if (deps.settings().scrollGesture === "pan") {
+        view.panByPixels(toPixels(event.deltaX, event.deltaMode), toPixels(event.deltaY, event.deltaMode));
+        return true;
+      }
+      const step = zoom.feed(toPixels(event.deltaY, event.deltaMode), now);
+      if (step !== 0) view.zoomStep(step, event.x, event.y);
+      return true;
+    },
+
+    keyDown(event) {
+      // 2. In a text field every key is text.
+      if (event.focus === "text") return false;
+      if (ALT_KEYS.has(event.code)) {
+        setMods({ flipBend: event.alt }, true);
+        return false;
+      }
+      // Space and Enter on a focused button press that button, not the game's hotkey.
+      if (event.focus === "control" && ACTIVATION_KEYS.has(event.code)) return false;
+      const live = liveContexts({ modal: shell.modalOpen(), toolInHand: tools.inHand, trayOpen: shell.trayOpen() });
+      const hotkey = findHotkey(live, { code: event.code, shift: event.shift, mod: event.ctrl || event.meta });
+      if (hotkey === undefined) return false;
+      // A key that is held down repeats; only the first press counts.
+      if (event.repeat) return true;
+      // A tool's drag does not go on under a turned view, a pause or another tool.
+      if (drag?.kind === "tool" && !KEEPS_TOOL_DRAG.has(hotkey.action.kind)) {
+        drag = null;
+        tools.abort();
+      }
+      run(hotkey.action, event.code, hotkey.hold === true);
+      return true;
+    },
+
+    keyUp(event) {
+      if (ALT_KEYS.has(event.code)) {
+        setMods({ flipBend: event.alt }, true);
+        return false;
+      }
+      if (panKeys.delete(event.code)) {
+        applyPan();
+        return true;
+      }
+      const action = heldShell.get(event.code);
+      if (action !== undefined) {
+        heldShell.delete(event.code);
+        shell.run(action, "up");
+        return true;
+      }
+      return false;
+    },
+
+    blur() {
+      if (panKeys.size > 0) {
+        panKeys.clear();
+        applyPan();
+      }
+      for (const action of heldShell.values()) shell.run(action, "up");
+      heldShell.clear();
+      setMods({ flipBend: false }, true);
+      zoom.reset();
+      if (drag !== null) {
+        const kind = drag.kind;
+        drag = null;
+        if (kind === "tool") tools.abort();
+        else if (kind === "lens") shell.run({ kind: "lensHold" }, "up");
+      }
+    },
+
+    reaim() {
+      if (!pointerOnMap || !tools.inHand || shell.modalOpen() || (drag !== null && drag.kind !== "tool")) return;
+      const tile = view.pickTile(pointer.x, pointer.y);
+      if (tile === aimed || (tile !== null && aimed !== null && tile.x === aimed.x && tile.y === aimed.y)) return;
+      aimed = tile;
+      if (drag === null) tools.hover(tile, mods);
+      else tools.drag(tile, mods);
+    },
+  };
+}

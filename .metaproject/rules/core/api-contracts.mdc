@@ -1,0 +1,36 @@
+---
+description: "API contract standard shared by code writers and reviewers, with the severities reviewers use: spec first, no breaking change without a new major version, one error envelope, 400 for validation failures, idempotency keys on creating mutations, paginated list envelopes. Use when designing, changing or consuming HTTP APIs."
+alwaysApply: false
+stack_requires: "http-server"
+---
+
+# API Contracts
+
+Canon applies: OpenAPI 3, RFC 9110 status-code semantics, semantic versioning. This rule holds only this project's decisions.
+
+## Rules
+
+1. **Spec first.** A new or changed endpoint is in the OpenAPI spec (or the project's equivalent schema) in the same change, before the handler: a stable `operationId`, every parameter, every response code including 4xx, request bodies by reference.
+2. **No breaking change inside a major version.** Removing, renaming or retyping a field, making an optional field required, removing an endpoint or changing what a status code means ships at `/v{N+1}` next to the old version, which is marked `deprecated` and kept for at least one release. Adding an optional field or a new endpoint is not breaking.
+3. **Every field in a request or response is in the schema**; undocumented response fields are stripped (`additionalProperties: false`).
+4. **One error envelope:** `{ code, message, details?, requestId }` for every error response. Never a raw exception, stack trace or ORM message. A validation failure answers `400`.
+5. **Creating mutations accept an `Idempotency-Key`** (POST that creates a record, moves money or reserves stock). A transition that is idempotent by itself (repeating it leaves the same state) needs none; say so in a comment.
+6. **Lists** return the same envelope as the API's other lists (e.g. `{ data, meta }`) and are paginated unless the list is bounded small by construction.
+7. **Contract tests:** each public endpoint has a test that validates its response and its error responses against the schema.
+
+---
+
+## Review severities (shared with reviewers)
+
+`review-backend` rates these patterns by this table. Change a row here, never in a reviewer.
+
+| Signal | A finding when | Default | Not a finding |
+|---|---|---|---|
+| Breaking change inside a major version (Rule 2) | the endpoint is published or clients are generated | `major` | an endpoint with no released consumer |
+| Endpoint, parameter or field missing from the spec (Rules 1, 3) | always | `major` when clients are generated from the spec; else `minor` | — |
+| Error response outside the envelope (Rule 4) | it reaches a client | `major`; a leaked stack trace or ORM message is rated by `review-security-code` | — |
+| Validation failure answered with a status other than `400` (Rule 4) | always | `minor` | — |
+| Creating mutation with no idempotency key (Rule 5) | a retry duplicates money, stock or a record users see | `major`; `minor` for other records | a transition idempotent by itself |
+| List with a different envelope from its siblings (Rule 6) | always | `minor`; changing an existing list's shape is Rule 2 | — |
+| Unbounded list with no pagination (Rule 6) | the size grows with stored data | `major`; `blocker` where an attacker-reachable request exhausts memory | a list bounded small by construction, with the bound read |
+| Public endpoint with no contract test (Rule 7) | always | `minor` | — |

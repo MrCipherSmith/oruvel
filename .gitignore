@@ -1,0 +1,21 @@
+node_modules/
+dist/
+*.tsbuildinfo
+assets/built/
+.DS_Store
+test-results/
+shots-out/
+playtest-out/
+balance-out/
+
+# Local secrets and settings, never committed.
+.env
+
+# Keryx: rewritten by the post-commit hook on every commit (commit hash, build time,
+# per-machine directory list), so these can never match the commit that holds them.
+.metaproject/data/gdgraph/.provenance.json
+.metaproject/data/gdgraph/artifacts/summary.md
+.metaproject/data/wiki/
+
+# Local agent worktrees and settings
+.claude/

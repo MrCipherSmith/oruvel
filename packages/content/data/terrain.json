@@ -1,0 +1,11 @@
+{
+  "_note": "Terrain classes of the valley (architecture.md, 'Tile grid and layers'). Starting values are reasoned from the valley itself, not tuned yet: open land and the floodplain take roads and buildings; the river, bare rock and marsh take neither; dunes are firm enough for a path but too loose for foundations. Flood-time restrictions on the floodplain belong to the flood system (M1) and are not expressed here.",
+  "kinds": [
+    { "id": "land", "nameKey": "terrain.land.name", "buildable": true, "roadable": true },
+    { "id": "floodplain", "nameKey": "terrain.floodplain.name", "buildable": true, "roadable": true },
+    { "id": "river", "nameKey": "terrain.river.name", "buildable": false, "roadable": false },
+    { "id": "rock", "nameKey": "terrain.rock.name", "buildable": false, "roadable": false },
+    { "id": "dune", "nameKey": "terrain.dune.name", "buildable": false, "roadable": true },
+    { "id": "marsh", "nameKey": "terrain.marsh.name", "buildable": false, "roadable": false }
+  ]
+}

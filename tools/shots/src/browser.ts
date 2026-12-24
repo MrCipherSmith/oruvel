@@ -1,0 +1,211 @@
+// Headless Chromium through the machine's global Playwright, plus a small static file server
+// for the built app (TST-M7).
+//
+// Playwright is deliberately not a dependency of this repository: it is resolved from the
+// global install (NODE_PATH or the default global folders) with `createRequire`. The few
+// members used here are typed by hand.
+
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import { createRequire } from "node:module";
+import { extname, resolve, sep } from "node:path";
+
+import { REPO_ROOT, WEB_BUILD_DIR } from "./paths.js";
+
+export interface BrowserPage {
+  goto(url: string, options?: { waitUntil?: "load" | "domcontentloaded"; timeout?: number }): Promise<unknown>;
+  evaluate(expression: string): Promise<unknown>;
+  waitForFunction(expression: string, arg?: unknown, options?: { timeout?: number; polling?: number }): Promise<unknown>;
+  on(event: "console", listener: (message: { type(): string; text(): string }) => void): void;
+  on(event: "pageerror", listener: (error: Error) => void): void;
+  locator(selector: string): {
+    screenshot(options?: { path?: string; timeout?: number }): Promise<Uint8Array>;
+    /** A real click in the middle of the element; waits until it can be clicked and nothing covers it. */
+    click(options?: { timeout?: number }): Promise<void>;
+    count(): Promise<number>;
+    innerText(options?: { timeout?: number }): Promise<string>;
+  };
+  screenshot(options?: { path?: string }): Promise<Uint8Array>;
+  setViewportSize(size: { width: number; height: number }): Promise<void>;
+  readonly mouse: {
+    move(x: number, y: number, options?: { steps?: number }): Promise<void>;
+    down(options?: { button?: "left" | "middle" | "right" }): Promise<void>;
+    up(options?: { button?: "left" | "middle" | "right" }): Promise<void>;
+    wheel(deltaX: number, deltaY: number): Promise<void>;
+  };
+  readonly keyboard: { press(key: string): Promise<void>; down(key: string): Promise<void>; up(key: string): Promise<void> };
+  close(): Promise<void>;
+}
+
+interface BrowserContext {
+  newPage(): Promise<BrowserPage>;
+}
+
+export interface Browser {
+  newContext(options: { viewport: { width: number; height: number }; deviceScaleFactor: number }): Promise<BrowserContext>;
+  version(): string;
+  close(): Promise<void>;
+}
+
+interface PlaywrightModule {
+  chromium: { launch(options: { headless: boolean; args: string[]; channel?: string }): Promise<Browser> };
+}
+
+/**
+ * Software WebGL: ANGLE on SwiftShader. Works without a GPU, in the agent sandbox and on CI.
+ * Frame times measured this way say nothing about real hardware.
+ */
+export const SOFTWARE_GL_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
+
+export interface LaunchOptions {
+  /** Use the machine's real GPU instead of SwiftShader (for runs on the target Mac). */
+  readonly gpu: boolean;
+  readonly headed: boolean;
+  /** Playwright browser channel, for example "chrome" to use an installed Google Chrome. */
+  readonly channel: string | null;
+}
+
+/** The machine's global Playwright module, untyped: each caller types the members it uses. */
+export function requirePlaywright(): unknown {
+  const require = createRequire(import.meta.url);
+  try {
+    return require("playwright") as unknown;
+  } catch {
+    throw new Error('Playwright was not found. It is expected as a global install (NODE_PATH); this repository does not depend on it.');
+  }
+}
+
+export async function launchBrowser(options: LaunchOptions): Promise<Browser> {
+  const playwright = requirePlaywright() as PlaywrightModule;
+  return playwright.chromium.launch({
+    headless: !options.headed,
+    args: options.gpu ? ["--ignore-gpu-blocklist"] : SOFTWARE_GL_ARGS,
+    ...(options.channel ? { channel: options.channel } : {}),
+  });
+}
+
+/** Builds the web app unless it is already built and `rebuild` is false. Output goes to stderr. */
+export function ensureWebBuild(rebuild: boolean): void {
+  if (!rebuild && existsSync(resolve(WEB_BUILD_DIR, "index.html"))) {
+    return;
+  }
+  execFileSync("pnpm", ["--filter", "@rc/game", "build"], { cwd: REPO_ROOT, stdio: ["ignore", 2, 2] });
+}
+
+const MIME: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".wasm": "application/wasm",
+  ".bin": "application/octet-stream",
+  ".glb": "model/gltf-binary",
+  ".webmanifest": "application/manifest+json",
+};
+
+export interface StaticServer {
+  readonly url: string;
+  close(): Promise<void>;
+}
+
+/** Serves one folder on a free local port. Paths outside the folder are refused. */
+export function serveStatic(root: string): Promise<StaticServer> {
+  const server: Server = createServer((request, response) => {
+    const path = decodeURIComponent((request.url ?? "/").split("?")[0] ?? "/");
+    const file = resolve(root, `.${path.endsWith("/") ? `${path}index.html` : path}`);
+    if ((file !== root && !file.startsWith(root + sep)) || !existsSync(file) || !statSync(file).isFile()) {
+      response.writeHead(404).end("not found");
+      return;
+    }
+    response.writeHead(200, { "content-type": MIME[extname(file)] ?? "application/octet-stream", "cache-control": "no-store" });
+    response.end(readFileSync(file));
+  });
+  return new Promise((resolveServer, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      const port = typeof address === "object" && address ? address.port : 0;
+      resolveServer({
+        url: `http://127.0.0.1:${port}/`,
+        close: () =>
+          new Promise<void>((done) => {
+            server.close(() => {
+              done();
+            });
+            server.closeAllConnections();
+          }),
+      });
+    });
+  });
+}
+
+export interface SpikeSession {
+  readonly page: BrowserPage;
+  readonly browserVersion: string;
+  readonly consoleErrors: string[];
+  close(): Promise<void>;
+}
+
+export interface SessionOptions extends LaunchOptions {
+  /** Address of a running dev or preview server; null serves the built app. */
+  readonly url: string | null;
+  readonly rebuild: boolean;
+  readonly width: number;
+  readonly height: number;
+  /** Query string without the leading "?". */
+  readonly query: string;
+  readonly readyTimeoutMs: number;
+}
+
+/** Opens the spike page and waits until it reports that the first frame is drawn. */
+export function openSpike(options: SessionOptions): Promise<SpikeSession> {
+  return openPage(options, "__spike", "Spike page");
+}
+
+/**
+ * Opens the app and waits until the automation object `window[handle]` reports `ready` or
+ * `error` (the spike's `__spike`, the game dev entry's `__devGame`).
+ */
+export async function openPage(options: SessionOptions, handle: string, label: string): Promise<SpikeSession> {
+  let server: StaticServer | null = null;
+  let base = options.url;
+  if (base === null) {
+    ensureWebBuild(options.rebuild);
+    server = await serveStatic(WEB_BUILD_DIR);
+    base = server.url;
+  }
+  const browser = await launchBrowser(options);
+  const close = async (): Promise<void> => {
+    await browser.close();
+    await server?.close();
+  };
+  try {
+    // Fixed canvas size and device pixel ratio 1 (TST-M7).
+    const context = await browser.newContext({ viewport: { width: options.width, height: options.height }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    const consoleErrors: string[] = [];
+    page.on("console", (message) => {
+      if (message.type() === "error") {
+        consoleErrors.push(message.text());
+      }
+    });
+    page.on("pageerror", (error) => {
+      consoleErrors.push(error.message);
+    });
+    await page.goto(`${base}${base.includes("?") ? "&" : "?"}${options.query}`, { waitUntil: "load", timeout: 60_000 });
+    await page.waitForFunction(`window.${handle} && (window.${handle}.ready || window.${handle}.error)`, undefined, {
+      timeout: options.readyTimeoutMs,
+    });
+    const error = await page.evaluate(`window.${handle}.error`);
+    if (typeof error === "string") {
+      throw new Error(`${label} failed: ${error}\n${consoleErrors.join("\n")}`);
+    }
+    return { page, browserVersion: browser.version(), consoleErrors, close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}

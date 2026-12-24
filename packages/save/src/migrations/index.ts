@@ -1,0 +1,13 @@
+// The released save migrations, oldest first. A change of SaveDoc shape adds one file
+// `vN_to_vN+1.ts` here and one entry to this list. Released steps are never edited.
+import { SAVE_VERSION } from "@rc/sim-core";
+import { createMigrationRegistry } from "./registry";
+import type { MigrationRegistry, SaveMigration } from "./registry";
+import { v1ToV2 } from "./v1_to_v2";
+import { v2ToV3 } from "./v2_to_v3";
+import { v3ToV4 } from "./v3_to_v4";
+
+export const SAVE_MIGRATIONS: readonly SaveMigration[] = [v1ToV2, v2ToV3, v3ToV4];
+
+/** The registry of this build: reads every version the chain reaches, writes SAVE_VERSION. */
+export const saveMigrations: MigrationRegistry = createMigrationRegistry(SAVE_VERSION, SAVE_MIGRATIONS);

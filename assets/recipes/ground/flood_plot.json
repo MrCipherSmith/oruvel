@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "flood_plot",
+  "category": "ground",
+  "footprint": [1, 1],
+  "note": "Flood plot (PRD 8.3 and FR-FARM-02, mission 1): one tile of a drawn field in its four growth steps, as variants. The tile is all furrows that run along X from edge to edge, five to a tile, so tiles join into one field of any size; crop rows stand on the ridges. The step is read from colour alone at the far zoom: bare is dry tan, sown is dark wet soil with green dots, growing is green rows, ripe is gold rows.",
+  "variants": [
+    { "id": "bare", "note": "tilled and dry: before the first flood, and stubble after the harvest" },
+    { "id": "sown", "note": "dark soil the flood has just left, with the first shoots" },
+    { "id": "growing" },
+    { "id": "ripe" }
+  ],
+  "icon": { "variant": "growing" },
+  "parts": [
+    { "part": "ridge_rows", "params": { "rows": 5, "base": 0.2, "top": 0.07, "h": 0.05 }, "slots": { "side": "soil_dry", "top": "packed_earth" }, "only": ["bare", "ripe"], "note": "dry furrows" },
+    { "part": "ridge_rows", "params": { "rows": 5, "base": 0.2, "top": 0.07, "h": 0.05 }, "slots": { "side": "soil_wet", "top": "soil_wet" }, "only": ["sown", "growing"], "note": "wet furrows" },
+    { "part": "ridge_rows", "at": [0, 0.03, 0], "params": { "rows": 5, "base": 0.09, "top": 0, "h": 0.08, "segs": 3, "gap": 0.2 }, "slots": { "side": "floodplain_green", "top": "reed_green" }, "only": ["sown"], "note": "shoots" },
+    { "part": "ridge_rows", "at": [0, 0.03, 0], "params": { "rows": 5, "base": 0.1, "top": 0.05, "h": 0.13 }, "slots": { "side": "palm_green", "top": "floodplain_green" }, "only": ["growing"], "note": "green crop" },
+    { "part": "ridge_rows", "at": [0, 0.03, 0], "params": { "rows": 5, "base": 0.15, "top": 0.09, "h": 0.23, "segs": 2, "gap": 0.07 }, "slots": { "side": "reed_dry", "top": "crop_gold" }, "only": ["ripe"], "note": "ripe grain" }
+  ]
+}

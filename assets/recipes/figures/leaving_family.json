@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "leaving_family",
+  "category": "figures",
+  "footprint": [1, 1],
+  "note": "Leaving family (PRD 8.5: the same, walking out), static stand-in for M1-43. Silhouette cue: three people in single file, the child last. Props: the bundle pole and a carried sack. Colour: granite_dark headcloths on grey chalkstone_shade cloth, so that it never looks like an arriving family. Faces +Z.",
+  "parts": [
+    { "part": "figure", "at": [0.03, 0, 0.3], "params": { "robe": 1, "head": 1, "armR": 2, "armL": 0 }, "slots": { "cloth": "chalkstone_shade", "headwear": "granite_dark" }, "note": "adult with the pole, in front" },
+    { "part": "rod", "at": [-0.075, 0.3, 0.4], "rotY": 180, "params": { "len": 0.4, "t": 0.04, "tilt": 58 }, "slots": { "rod": "wood_dark", "end": "wood_dark" }, "note": "pole over the shoulder" },
+    { "part": "sack", "at": [-0.16, 0.38, 0.06], "params": { "r": 0.08, "h": 0.13, "segs": 5 }, "slots": { "cloth": "soil_dry", "tie": "granite_dark" }, "note": "bundle" },
+    { "part": "figure", "at": [0.02, 0, 0], "params": { "h": 0.43, "robe": 2, "head": 1, "armR": 1, "armL": 1 }, "slots": { "cloth": "chalkstone_shade", "headwear": "granite_dark" }, "note": "adult with a sack" },
+    { "part": "sack", "at": [0.02, 0.26, 0.17], "params": { "r": 0.07, "h": 0.13, "segs": 5 }, "slots": { "cloth": "soil_dry", "tie": "granite_dark" } },
+    { "part": "figure", "at": [-0.02, 0, -0.27], "params": { "h": 0.29, "robe": 1, "head": 1 }, "slots": { "cloth": "chalkstone_shade", "headwear": "granite_dark" }, "note": "child, last" }
+  ]
+}

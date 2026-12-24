@@ -1,0 +1,11 @@
+{
+  "name": "@rc/content",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "closure": "vitest run --root ../.. packages/content/src/closure.test.ts --silent=false"
+  },
+  "dependencies": {  }
+}

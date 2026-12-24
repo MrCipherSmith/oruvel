@@ -1,0 +1,7 @@
+{
+  "_note": "Costs and speed of the road kinds named in roads.json (PRD 7.1 and 8.3). Tunables. A dirt path costs 3 rings a tile: a street of 20 tiles costs as much as six house lots (10 rings each), so the mission 1 purse of 1,500 rings pays for a first district's roads many times over and roads are never the thing a new player runs out of money on. Paving costs three times as much (9) and lets walkers move 20% faster; it is drawn over a dirt path and arrives in mission 2, together with its neighbourhood rule (minimum housing tier and radius), which will be added here then. Footbridge and turn-back post are later content. maxStep is the largest difference in ground height, in the map's height levels, between two neighbouring road tiles: 1 for both kinds, the smallest value that still lets a road climb from one terrace to the next (0 would hold every road to one level and cut the plain off from the town), so a road takes a slope one level at a time, where a ramp can be drawn, and never runs up a bank or a cliff of two levels or more. Buildings have no such number: a footprint must lie on one level.",
+  "kinds": [
+    { "id": "road_dirt", "cost": 3, "maxStep": 1 },
+    { "id": "road_paved", "cost": 9, "speedBonusPercent": 20, "maxStep": 1 }
+  ]
+}

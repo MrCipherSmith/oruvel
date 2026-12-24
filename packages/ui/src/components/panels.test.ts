@@ -1,0 +1,688 @@
+// @vitest-environment happy-dom
+// The build dock, the tray, the undo chip, the refusal message, the confirmation and the
+// inspector drawer (M1-35, M1-36), drawn from the mock bridge.
+import { act } from "preact/test-utils";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { connectBridge } from "../actions";
+import { BUILD_CATEGORIES, type HouseInspector, type InspectorData, type InspectorSlot } from "../bridge";
+import { createMockBridge, mockBuildList, mockInspector, type MockBridge } from "../mock/mockBridge";
+import { shippedCalendar } from "../mock/mockCalendar";
+import { mountUi, type UiHandle } from "../mount";
+import { lensRequest } from "../store";
+import { setCatalogueOverride, setLanguage, takeMissingKeys } from "../text/runtime";
+
+const calendar = shippedCalendar();
+
+let root: HTMLElement;
+let bridge: MockBridge;
+let ui: UiHandle | null = null;
+
+const all = (selector: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)];
+const maybe = (testId: string): HTMLElement | null => root.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+const find = (testId: string): HTMLElement => {
+  const element = maybe(testId);
+  if (element === null) throw new Error(`no control with data-testid ${testId}`);
+  return element;
+};
+const text = (testId: string): string => find(testId).textContent ?? "";
+const click = (testId: string): void => {
+  act(() => {
+    find(testId).click();
+  });
+};
+const mount = (): UiHandle => {
+  act(() => {
+    ui = mountUi(root, bridge);
+  });
+  return ui as unknown as UiHandle;
+};
+const set = (patch: Parameters<MockBridge["set"]>[0]): void => {
+  act(() => {
+    bridge.set(patch);
+  });
+};
+
+beforeEach(() => {
+  document.body.innerHTML = '<canvas id="view"></canvas><div id="ui-root"></div>';
+  root = document.getElementById("ui-root") as HTMLElement;
+  bridge = createMockBridge(calendar, { build: mockBuildList() });
+  setLanguage("ru");
+  setCatalogueOverride(null);
+  takeMissingKeys();
+});
+
+afterEach(() => {
+  act(() => {
+    ui?.unmount();
+  });
+  ui = null;
+  connectBridge(null);
+});
+
+describe("build dock and tray", () => {
+  const chosen = (): (string | undefined)[] => all('[data-testid="build-dock"] [data-selected="yes"]').map((button) => button.dataset["testid"]);
+
+  it("shows nine category buttons and the demolish tool; locked categories cannot be opened", () => {
+    mount();
+    expect(find("build-dock").getAttribute("aria-label")).toBe("Строительство");
+    for (const id of BUILD_CATEGORIES) expect(maybe(`dock-category-${id}`), id).not.toBeNull();
+    expect(all('[data-testid^="dock-category-"]')).toHaveLength(9);
+    expect(find("dock-category-roads").getAttribute("aria-label")).toBe("Дороги");
+    expect(find("dock-category-roads").title).toBe("Дороги — клавиша 1");
+    expect(find("dock-category-roads").getAttribute("aria-disabled")).toBe("false");
+    expect(find("dock-category-worship").getAttribute("aria-disabled")).toBe("true");
+    expect(find("dock-category-worship").title).toBe("Почитание: здесь пока нечего строить");
+    expect(maybe("build-tray")).toBeNull();
+    click("dock-category-worship");
+    expect(maybe("build-tray")).toBeNull();
+    expect(maybe("dock-demolish")).not.toBeNull();
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("opens a tray of cards with cost, purpose and unmet requirements from the bridge (UI-S2)", () => {
+    mount();
+    click("dock-category-stores_trade");
+    expect(find("dock-category-stores_trade").getAttribute("aria-expanded")).toBe("true");
+    expect(find("build-tray").getAttribute("aria-label")).toBe("Что построить: Склады и торговля");
+    expect(all('[data-testid^="build-card-"]').map((card) => card.dataset["testid"])).toEqual(["build-card-granary", "build-card-food_stall"]);
+    const granary = find("build-card-granary");
+    expect(granary.textContent).toContain("Житница");
+    expect(granary.querySelector('[data-value="cost"]')?.textContent).toBe("80 колец");
+    expect(granary.textContent).toContain("Хранит еду для лавок");
+    expect(granary.dataset["unmet"]).toBe("yes");
+    expect(granary.querySelector("[data-unmet-key]")?.textContent).toBe("Не хватает колец: 35");
+    expect(granary.querySelector("[data-unmet-key] svg")?.getAttribute("aria-label")).toBe("Не выполнено");
+    expect(find("build-card-food_stall").dataset["unmet"]).toBe("no");
+    expect(find("build-card-food_stall").querySelector("kbd")?.textContent).toBe("V");
+
+    click("dock-category-roads");
+    expect(find("build-tray").dataset["category"]).toBe("roads");
+    expect(find("build-card-road_dirt").querySelector('[data-value="cost"]')?.textContent).toBe("3 кольца за клетку");
+    click("dock-category-roads");
+    expect(maybe("build-tray")).toBeNull();
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("sends the choice of a card to the bridge and marks the tool in hand", () => {
+    mount();
+    click("dock-category-water_food");
+    click("build-card-well");
+    expect(bridge.current().tool).toEqual({ choice: { kind: "building", id: "well" } });
+    expect(find("build-card-well").getAttribute("aria-pressed")).toBe("true");
+    expect(find("build-card-flood_plot").getAttribute("aria-pressed")).toBe("false");
+    expect(chosen()).toEqual(["dock-category-water_food"]);
+    // The card in hand, clicked again, puts the tool down.
+    click("build-card-well");
+    expect(bridge.current().tool).toBeNull();
+
+    click("dock-demolish");
+    expect(bridge.current().tool).toEqual({ choice: { kind: "demolish", id: "" } });
+    expect(find("dock-demolish").getAttribute("aria-pressed")).toBe("true");
+    click("dock-demolish");
+    expect(bridge.current().tool).toBeNull();
+  });
+
+  it("has at most one chosen button: another tray puts the tool down, demolish shuts the tray", () => {
+    const handle = mount();
+    expect(chosen()).toEqual([]);
+    click("dock-category-water_food");
+    click("build-card-well");
+    // The first press on the map folds the tray; the tool's category stays the chosen one.
+    act(() => handle.foldTray());
+    expect(maybe("build-tray")).toBeNull();
+    expect(bridge.current().tool?.choice.id).toBe("well");
+    expect(chosen()).toEqual(["dock-category-water_food"]);
+    click("dock-category-stores_trade");
+    expect(bridge.current().tool).toBeNull();
+    expect(chosen()).toEqual(["dock-category-stores_trade"]);
+    expect(all('[data-testid^="build-card-"][aria-pressed="true"]')).toHaveLength(0);
+    click("build-card-granary");
+    expect(chosen()).toEqual(["dock-category-stores_trade"]);
+    click("dock-demolish");
+    expect(maybe("build-tray")).toBeNull();
+    expect(chosen()).toEqual(["dock-demolish"]);
+    click("dock-category-roads");
+    expect(bridge.current().tool).toBeNull();
+    expect(chosen()).toEqual(["dock-category-roads"]);
+  });
+
+  it("puts the tool down with the tray's own button, with Escape, and by the hotkeys alike", () => {
+    const handle = mount();
+    click("dock-category-water_food");
+    click("build-card-well");
+    click("dock-category-water_food");
+    expect(chosen()).toEqual([]);
+    expect(bridge.current().tool).toBeNull();
+    act(() => handle.toggleCategoryAt(2));
+    act(() => void handle.chooseCardAt(0));
+    expect(bridge.current().tool).not.toBeNull();
+    act(() => void handle.chooseCardAt(0));
+    expect(bridge.current().tool).toBeNull();
+    act(() => void handle.chooseCardAt(0));
+    act(() => handle.toggleCategoryAt(0));
+    expect(bridge.current().tool).toBeNull();
+    expect(chosen()).toEqual(["dock-category-roads"]);
+    act(() => void handle.chooseCardAt(0));
+    // One Escape is enough, also with the tray still open.
+    act(() => void handle.closeTopLayer());
+    expect(chosen()).toEqual([]);
+    expect(bridge.current().tool).toBeNull();
+    // With the tray folded, the category's button puts the tool down and shows its cards again.
+    click("dock-category-water_food");
+    click("build-card-well");
+    act(() => handle.foldTray());
+    click("dock-category-water_food");
+    expect(bridge.current().tool).toBeNull();
+    expect(maybe("build-tray")).not.toBeNull();
+  });
+
+  it("shows a category's hover text only while its tray is shut", () => {
+    mount();
+    expect(find("dock-category-roads").title).not.toBe("");
+    click("dock-category-roads");
+    expect(find("dock-category-roads").title).toBe("");
+    click("dock-category-roads");
+    expect(find("dock-category-roads").title).toBe("Дороги — клавиша 1");
+  });
+
+  it("answers the router's category and card hotkeys through the handle", () => {
+    const handle = mount();
+    expect(handle.openCategory()).toBeNull();
+    expect(handle.chooseCardAt(0)).toBe(false);
+    act(() => handle.toggleCategoryAt(2));
+    expect(handle.openCategory()).toBe("water_food");
+    let chosen = false;
+    act(() => {
+      chosen = handle.chooseCardAt(1);
+    });
+    expect(chosen).toBe(true);
+    expect(bridge.current().tool?.choice.id).toBe("flood_plot");
+    expect(handle.chooseCardAt(5)).toBe(false);
+    act(() => handle.toggleCategoryAt(7));
+    expect(handle.openCategory()).toBe("water_food");
+    act(() => handle.toggleCategoryAt(2));
+    expect(handle.openCategory()).toBeNull();
+  });
+
+  it("draws no dock when the bridge gives no build list", () => {
+    bridge = createMockBridge(calendar);
+    mount();
+    expect(maybe("build-dock")).toBeNull();
+    expect(maybe("undo-chip")).toBeNull();
+    expect(maybe("inspector")).toBeNull();
+  });
+});
+
+describe("undo chip, refusal message, confirmation", () => {
+  it("shows the undo chip while the bridge offers the undo and passes the click on", () => {
+    mount();
+    expect(maybe("undo-chip")).toBeNull();
+    set({ undo: { nameKey: "road.road_dirt.name", hotkey: "⌘Z" } });
+    expect(text("undo-chip")).toBe("Вернуть: Тропа⌘Z");
+    click("undo-chip");
+    expect(bridge.undoRequests.count).toBe(1);
+    expect(maybe("undo-chip")).toBeNull();
+  });
+
+  it("places the refusal at the given screen point with the reason's text (FR-UI-04)", () => {
+    mount();
+    set({ refusal: { id: 1, reasonKey: "reject.road.terrain", x: 412, y: 305 } });
+    const message = find("refusal-message");
+    expect(message.textContent).toBe("По этой земле дорогу не проложить.");
+    expect(message.getAttribute("role")).toBe("status");
+    expect(message.style.getPropertyValue("--rc-at-x")).toBe("412px");
+    expect(message.style.getPropertyValue("--rc-at-y")).toBe("305px");
+    set({ refusal: { id: 2, reasonKey: "ui.refuse.plotTooSmall", reasonParams: { min: 2 }, x: 10, y: 20 } });
+    expect(find("refusal-message")).not.toBe(message);
+    expect(text("refusal-message")).toBe("Надел слишком мал. Наименьшая сторона: 2");
+    set({ refusal: null });
+    expect(maybe("refusal-message")).toBeNull();
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("asks before a destructive action and reports the answer (FR-UI-12)", () => {
+    const handle = mount();
+    const confirm = {
+      id: 1,
+      titleKey: "ui.confirm.demolish.title",
+      lines: [
+        { key: "ui.confirm.demolish.buildings", params: { count: 12 } },
+        { key: "ui.confirm.demolish.houses", params: { count: 3 } },
+      ],
+      acceptKey: "ui.confirm.demolish.accept",
+      declineKey: "ui.confirm.demolish.decline",
+    };
+    expect(handle.modalOpen()).toBe(false);
+    set({ confirm });
+    expect(handle.modalOpen()).toBe(true);
+    expect(find("confirm-dialog").getAttribute("role")).toBe("alertdialog");
+    expect(text("confirm-dialog")).toBe("Снести всё это?Построек под снос: 12Из них домов с жителями: 3ОставитьСнести");
+    click("confirm-accept");
+    expect(bridge.confirmAnswers).toEqual([true]);
+    expect(maybe("confirm-dialog")).toBeNull();
+    set({ confirm: { ...confirm, id: 2 } });
+    click("confirm-decline");
+    expect(bridge.confirmAnswers).toEqual([true, false]);
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("closes layers from the top: confirmation, tray, inspector", () => {
+    const handle = mount();
+    set({ selection: { kind: "tile", x: 1, y: 1 }, confirm: { id: 5, titleKey: "ui.confirm.demolish.title", lines: [], acceptKey: "ui.confirm.demolish.accept", declineKey: "ui.confirm.demolish.decline" } });
+    click("dock-category-roads");
+    const close = (): boolean => {
+      let closed = false;
+      act(() => {
+        closed = handle.closeTopLayer();
+      });
+      return closed;
+    };
+    expect(close()).toBe(true);
+    expect(bridge.confirmAnswers).toEqual([false]);
+    expect(maybe("build-tray")).not.toBeNull();
+    expect(close()).toBe(true);
+    expect(maybe("build-tray")).toBeNull();
+    expect(maybe("inspector")).not.toBeNull();
+    expect(close()).toBe(true);
+    expect(maybe("inspector")).toBeNull();
+    expect(close()).toBe(false);
+  });
+});
+
+describe("the hint beside the pointer (first-time player D-1, D-10)", () => {
+  it("an allowed place shows the price; a place without a road beside it shows the price and the warning with its remedy", () => {
+    mount();
+    set({ hint: { x: 300, y: 200, reasonKey: null, cost: 120 } });
+    expect(find("pointer-hint").dataset["verdict"]).toBe("allowed");
+    expect(find("pointer-hint").querySelector('[data-value="warning"]')).toBeNull();
+    set({ hint: { x: 300, y: 200, reasonKey: null, cost: 120, warningKey: "warn.building.noRoadBeside", warningParams: { building: { key: "building.granary.name" } } } });
+    const hint = find("pointer-hint");
+    expect(hint.dataset["verdict"]).toBe("warned");
+    expect(hint.dataset["warning"]).toBe("warn.building.noRoadBeside");
+    expect(hint.textContent).toContain("120");
+    expect(hint.querySelector('[data-value="warning"]')?.textContent).toBe(
+      "Рядом нет дороги. Житница не заработает, пока дорога не коснётся постройки: ставьте вплотную к дороге или подведите её после.",
+    );
+    // Not by colour alone: the warning has its sign.
+    expect(hint.querySelector("svg")).not.toBeNull();
+    // A refusal wins over a warning.
+    set({ hint: { x: 300, y: 200, reasonKey: "ui.refuse.tooFarFromRoad", reasonParams: { building: { key: "building.house_lot.name" }, reach: { key: "guide.span.tiles", count: 2 } }, cost: 30, warningKey: "warn.building.noRoadBeside" } });
+    expect(find("pointer-hint").dataset["verdict"]).toBe("refused");
+    expect(find("pointer-hint").textContent).toBe("Слишком далеко от дороги. Участок: не дальше 2 клеток от дороги.");
+    set({ hint: { x: 300, y: 200, reasonKey: "ui.refuse.needsGround.floodplain", reasonParams: { building: { key: "building.flood_plot.name" } }, cost: 0 } });
+    expect(find("pointer-hint").textContent).toContain("только на пойме. Пойма — ярко-зелёная земля у реки");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+});
+
+describe("victory card (FR-MISS-05)", () => {
+  const won = { missionKey: "mission.m01_first_furrow.title", canMoveOn: false };
+  it("asks how to go on; moving on is shown but switched off while there is no next mission", () => {
+    const handle = mount();
+    expect(maybe("victory-card")).toBeNull();
+    set({ victory: won });
+    expect(text("victory-card")).toContain("Миссия выполнена");
+    expect(text("victory-card")).toContain("Первая борозда");
+    expect(handle.modalOpen()).toBe(true);
+    const moveOn = find("victory-move-on") as HTMLButtonElement;
+    expect(moveOn.disabled).toBe(true);
+    expect(moveOn.textContent).toContain("Пока недоступно");
+    expect(handle.closeTopLayer()).toBe(true);
+    expect(maybe("victory-card")).not.toBeNull();
+    click("victory-stay");
+    expect(bridge.commands).toEqual([{ kind: "continueMission", choice: "stayAndGovern" }]);
+    set({ victory: null });
+    expect(maybe("victory-card")).toBeNull();
+    expect(handle.modalOpen()).toBe(false);
+    expect(takeMissingKeys()).toEqual([]);
+  });
+  it("lets the player move on once there is a next mission", () => {
+    mount();
+    set({ victory: { ...won, canMoveOn: true } });
+    click("victory-move-on");
+    expect(bridge.commands).toEqual([{ kind: "continueMission", choice: "moveOn" }]);
+    expect(takeMissingKeys()).toEqual([]);
+  });
+});
+
+describe("inspector drawer", () => {
+  const show = (slot: InspectorSlot, change: (data: InspectorData) => InspectorData = (data) => data): void => {
+    bridge.inspectorAnswer = () => change(mockInspector(slot));
+    set({ selection: { kind: "building", id: 1 } });
+  };
+  const value = (name: string): string => find("inspector").querySelector(`[data-value="${name}"]`)?.textContent ?? "";
+
+  it("is closed until something is selected, and closes through the bridge", () => {
+    mount();
+    expect(maybe("inspector")).toBeNull();
+    show("tile");
+    expect(find("inspector").dataset["slot"]).toBe("tile");
+    expect(find("inspector").getAttribute("aria-label")).toBe("Сведения");
+    click("inspector-close");
+    expect(bridge.current().selection).toBeNull();
+    expect(maybe("inspector")).toBeNull();
+  });
+
+  it("house: tier, residents, the needs of this tier and exactly the bridge's next-tier list (FR-HOUS-06)", () => {
+    mount();
+    show("house");
+    const data = mockInspector("house") as HouseInspector;
+    expect(value("title")).toBe("Участок");
+    expect(value("tier")).toBe("Жильё: Мазанка");
+    expect(value("residents")).toBe("Жители: 7 из 8");
+    const lines = (group: string): [string | undefined, string | undefined][] =>
+      all(`[data-needs="${group}"] [data-need]`).map((line) => [line.dataset["need"], line.dataset["met"]]);
+    expect(lines("now")).toEqual((data.needs ?? []).map((line) => [line.id, line.met ? "yes" : "no"]));
+    expect(lines("next")).toEqual((data.next?.lines ?? []).map((line) => [line.id, line.met ? "yes" : "no"]));
+    expect(find("inspector").textContent).toContain("Для следующей ступени: Кирпичный домик");
+    expect(find("inspector").textContent).toContain("ПосудаНе хватает");
+    // The reason is the first line of the body, with its "show me" link (FR-UI-05).
+    const reason = find("inspector-reason");
+    expect(reason.parentElement?.firstElementChild).toBe(reason);
+    expect(reason.textContent).toBe("Дом скоро опустится. Не хватает: Ячмень. Месяцев в запасе: 2Показать");
+    click("inspector-show-reason");
+    expect(bridge.lenses).toEqual(["food"]);
+    expect(lensRequest.value).toBe("food");
+    click("inspector-show-now-food");
+    expect(bridge.current().selection).toEqual({ kind: "building", id: 4 });
+    expect(maybe("inspector-show-next-fire_watch")).toBeNull();
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("building: reason first when idle, workers, the walker it has out, footer actions", () => {
+    mount();
+    show("building");
+    expect(value("title")).toBe("Житница");
+    expect(value("state")).toBe("Простаивает");
+    expect(find("inspector-reason").dataset["reason"]).toBe("route.notOnRoad");
+    expect(value("workers")).toBe("Работники: 2 из 6");
+    expect(value("walker")).toBe("В пути: ВозчикПоказать");
+    click("inspector-action-demolish");
+    expect(bridge.inspectorActions).toEqual(["demolish"]);
+    click("inspector-show-walker");
+    expect(bridge.current().selection).toEqual({ kind: "walker", id: 9 });
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("rubble: offers to rebuild with the price, and says why not when it cannot be done (FR-RISK-03)", () => {
+    mount();
+    const rubble = (reasonKey: string | null) => (data: InspectorData): InspectorData =>
+      ({ ...data, stateKey: "ui.inspector.state.ruin", reason: { key: "report.fire.rubble" }, actions: ["rebuild", "demolish"], rebuild: { cost: 5, reasonKey } });
+    show("building", rubble(null));
+    expect(value("state")).toBe("Руины");
+    expect(value("rebuild-cost")).toBe("Восстановить: 5 колец");
+    click("inspector-action-rebuild");
+    expect(bridge.inspectorActions).toEqual(["rebuild"]);
+    show("building", rubble("reject.funds.short"));
+    set({ funds: 0 });
+    expect((find("inspector-action-rebuild") as HTMLButtonElement).disabled).toBe(true);
+    expect((find("inspector-action-demolish") as HTMLButtonElement).disabled).toBe(false);
+    expect(value("rebuild-refused")).toBe("В казне не хватает колец.");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("fire risk: a bar, and the warning once the building shows its mark (FR-RISK-01)", () => {
+    mount();
+    show("house", (data) => ({ ...data, fireRisk: { percent: 40, marked: false } }));
+    expect(find("inspector").querySelector('[data-bar="fireRisk"]')?.textContent).toContain("Риск пожара");
+    expect(maybe("inspector-fire-mark")).toBeNull();
+    show("house", (data) => ({ ...data, fireRisk: { percent: 72, marked: true } }));
+    set({ funds: 1 });
+    expect(text("inspector-fire-mark")).toContain("Дозорный давно не заходил.");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("plot: crop, size, expected yield and the three factors as bars (FR-FARM-07)", () => {
+    mount();
+    show("plot");
+    expect(value("crop")).toBe("Посев: Ячмень");
+    expect(value("tiles")).toBe("Клеток: 16");
+    expect(value("yield")).toBe("Ожидаемый урожай: 58");
+    expect(value("feeds")).toBe("Прокормит жителей на год: 14");
+    const bars = all("[data-bar]").map((bar) => [bar.dataset["bar"], bar.querySelector<HTMLElement>("span span")?.style.inlineSize]);
+    expect(bars).toEqual([["fertility", "72%"], ["staffing", "100%"], ["floodReach", "85%"]]);
+    expect(maybe("inspector-reason")).toBeNull();
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("walker: role, home with a link, load and target (FR-WALK-05)", () => {
+    mount();
+    show("walker");
+    expect(value("role")).toBe("Занятие: Возчик");
+    expect(value("home")).toBe("Откуда: Пойменный наделПоказать");
+    expect(value("load")).toBe("Несёт: Ячмень, 12");
+    expect(value("target")).toBe("Цель: Житница");
+    click("inspector-show-home");
+    expect(bridge.current().selection).toEqual({ kind: "building", id: 3 });
+    click("inspector-action-follow");
+    expect(bridge.inspectorActions).toEqual(["follow"]);
+    show("walker", (data) => (data.slot === "walker" ? { ...data, load: { goodKey: null, amount: 0 } } : data));
+    expect(value("load")).toBe("Идёт налегке");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("tile: position, road, height, water, fertility and desirability", () => {
+    mount();
+    show("tile");
+    expect(value("title")).toBe("Пойма");
+    expect(value("position")).toBe("Клетка 41, 17");
+    expect(value("road")).toBe("Дорога: Тропа");
+    expect(value("height")).toBe("Высота: 2");
+    expect(value("water")).toBe("Сухо");
+    expect(value("fertility")).toBe("Плодородие: 64 %");
+    expect(value("desirability")).toBe("Привлекательность: \u22123");
+    expect(all('[data-testid^="inspector-action-"]')).toHaveLength(0);
+    show("tile", (data) => (data.slot === "tile" ? { ...data, waterDepth: 2, roadKey: null } : data));
+    expect(value("water")).toBe("Глубина воды: 2");
+    expect(value("road")).toBe("");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("D-9: a water source says what it does and how many houses its water reaches", () => {
+    mount();
+    show("building");
+    expect(value("purpose")).toBe("");
+    expect(value("houses-served")).toBe("");
+    const well = (housesServed: number) => (data: InspectorData): InspectorData =>
+      data.slot === "building"
+        ? { ...data, titleKey: "building.well.name", reason: null, purposeKey: "ui.inspector.building.waterSource", purposeParams: { reach: { key: "guide.span.tiles", count: 5 } }, housesServed }
+        : data;
+    show("building", well(3));
+    expect(value("purpose")).toBe("Даёт воду домам не дальше 5 клеток от себя. Пока колодец выбран, эта земля подсвечена бирюзовым.");
+    expect(value("houses-served")).toBe("Домов и участков, до которых доходит эта вода: 3");
+    show("building", well(0));
+    expect(value("houses-served")).toBe("В пределах колодца пока нет ни одного дома.");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("D-8: the tile of the valley's entry has its own title and note, and still says what ground it is", () => {
+    mount();
+    show("tile");
+    expect(value("note")).toBe("");
+    expect(value("terrain")).toBe("");
+    show("tile", (data) => (data.slot === "tile" ? { ...data, titleKey: "guide.entry.name", noteKey: "guide.entry.note", terrainKey: "terrain.land.name" } : data));
+    expect(value("title")).toBe("Вход в долину");
+    expect(value("note")).toBe("Отсюда приходят семьи. Дорога им не нужна — нужен свободный участок.");
+    expect(value("terrain")).toBe("Земля: Открытая земля");
+    setLanguage("en");
+    show("tile", (data) => (data.slot === "tile" ? { ...data, titleKey: "guide.entry.name", noteKey: "guide.entry.note", terrainKey: "terrain.land.name", x: 1 } : data));
+    expect(value("title")).not.toBe("");
+    expect(value("note")).not.toBe("");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("marks what the simulation does not answer yet instead of inventing a value", () => {
+    mount();
+    show("house", (data) => (data.slot === "house" ? { ...data, tierKey: null, residents: null, capacity: null, needs: null, next: null, reason: null } : data));
+    expect(value("tier")).toBe("Жильё: \u2014");
+    expect(value("residents")).toBe("Жители: \u2014 из \u2014");
+    expect(all('[data-value="no-data"]').map((line) => line.textContent)).toEqual(["Сведений пока нет", "Сведений пока нет"]);
+    show("plot", (data) => (data.slot === "plot" ? { ...data, cropKey: null, tiles: null, expectedYield: null, factors: null, feeds: null } : data));
+    expect(value("crop")).toBe("Посев: \u2014");
+    expect(value("yield")).toBe("Ожидаемый урожай: \u2014");
+    expect(all("[data-bar]")).toHaveLength(0);
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("asks the bridge again at every sample, so the drawer follows the town", () => {
+    mount();
+    let have = 2;
+    bridge.inspectorAnswer = () => ({ ...mockInspector("building"), workers: { have, need: 6 } }) as InspectorData;
+    set({ selection: { kind: "building", id: 1 } });
+    expect(value("workers")).toBe("Работники: 2 из 6");
+    have = 5;
+    set({ funds: 1 });
+    expect(value("workers")).toBe("Работники: 5 из 6");
+    // The thing is gone: the drawer closes.
+    bridge.inspectorAnswer = () => null;
+    set({ funds: 2 });
+    expect(maybe("inspector")).toBeNull();
+  });
+});
+
+describe("values without a source in the simulation", () => {
+  it("shows a mark for them and hides the mood item", () => {
+    mount();
+    set({ missing: ["funds", "fundsMonthlyChange", "population", "vacancy", "mood", "goals"], goals: [] });
+    const cell = (name: string): string => root.querySelector(`[data-value="${name}"]`)?.textContent ?? "";
+    expect(cell("funds")).toBe("\u2014");
+    expect(cell("population")).toBe("\u2014");
+    expect(cell("vacancy")).toBe("");
+    expect(root.querySelector('[data-value="mood"]')).toBeNull();
+    expect(root.querySelector("[data-trend]")?.getAttribute("data-trend")).toBe("unknown");
+    expect(root.textContent).not.toContain("за месяц");
+    set({ missing: [] });
+    expect(cell("funds")).not.toBe("\u2014");
+    expect(root.querySelector('[data-value="mood"]')).not.toBeNull();
+  });
+});
+
+describe("the new panels in English", () => {
+  it("find every text in the English catalogue", () => {
+    setLanguage("en");
+    mount();
+    set({
+      undo: { nameKey: "building.well.name", hotkey: null },
+      refusal: { id: 1, reasonKey: "ui.refuse.cannotAfford", reasonParams: { missing: 40 }, x: 100, y: 100 },
+      selection: { kind: "building", id: 1 },
+    });
+    click("dock-category-stores_trade");
+    expect(find("build-card-granary").textContent).toContain("80 rings");
+    expect(find("build-card-granary").textContent).toContain("Rings short: 35");
+    expect(text("undo-chip")).toBe("Take back: Well");
+    expect(text("refusal-message")).toBe("Rings short: 40");
+    for (const slot of ["house", "building", "plot", "walker", "tile"] as const) {
+      bridge.inspectorAnswer = () => mockInspector(slot);
+      set({ selection: { kind: "building", id: slot.length } });
+      expect(find("inspector").dataset["slot"]).toBe(slot);
+    }
+    expect(takeMissingKeys()).toEqual([]);
+  });
+});
+
+describe("what browser round 1 asked of the top bar, the hint and the plot's panel", () => {
+  const cluster = (name: string): HTMLElement | null => root.querySelector<HTMLElement>(`[data-value="${name}"]`);
+
+  it("the treasury says nothing of debt while the purse is not below zero, and 'on debt' with what is left to the limit when it is (efficiency player D-2)", () => {
+    mount();
+    set({ funds: 40, purse: { owed: 0, limit: 2000, left: 2040, gift: 1500 } });
+    expect(cluster("debt")).toBeNull();
+    set({ funds: -1508, purse: { owed: 1508, limit: 2000, left: 492, gift: 0 } });
+    expect(cluster("debt")?.textContent).toBe("в долг · до предела 492");
+    const button = cluster("funds")?.closest("button");
+    expect(button?.dataset["debt"]).toBe("true");
+    expect(button?.getAttribute("title")).toContain("Совет позволяет городу задолжать до 2\u202F000 колец");
+    // A press opens the note under the cluster, with the same lines; another press closes it.
+    expect(maybe("status-note")).toBeNull();
+    act(() => button?.click());
+    expect(find("status-note").dataset["note"]).toBe("funds");
+    expect(text("status-note")).toContain("Город строит в долг. Долг, колец: 1\u202F508.");
+    expect(text("status-note")).toContain("Ещё можно потратить, колец: 492.");
+    act(() => button?.click());
+    expect(maybe("status-note")).toBeNull();
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("the Council's gift is named only once the town is in debt and the gift is on its way", () => {
+    mount();
+    set({ funds: 40, purse: { owed: 0, limit: 2000, left: 2040, gift: 1500 } });
+    expect(cluster("funds")?.closest("button")?.getAttribute("title")).not.toContain("1\u202F500");
+    set({ funds: -4, purse: { owed: 4, limit: 2000, left: 1996, gift: 1500 } });
+    expect(cluster("funds")?.closest("button")?.getAttribute("title")).toContain("пришлёт колец: 1\u202F500");
+  });
+
+  it("the residents say who came and who left this month, and a press explains what sets arrivals and the one thing that would raise them", () => {
+    mount();
+    expect(cluster("people-month")).toBeNull();
+    set({
+      population: 36, vacancy: 80,
+      people: { came: 4, left: 12, familiesDue: 0, familiesIfMonthBegan: 0, mood: 38, minMood: 40, maxFamilies: 6, raiseKey: "ui.people.raise.food", raiseParams: { fed: 8, all: 36 } },
+    });
+    expect(cluster("people-month")?.textContent).toBe("за месяц: +4 \u221212");
+    const button = cluster("population")?.closest("button");
+    act(() => button?.click());
+    const note = find("status-note");
+    expect(note.dataset["note"]).toBe("people");
+    expect(note.textContent).toContain("За этот месяц: пришло 4, ушло 12.");
+    expect(note.textContent).toContain("ни одной, пока настроение ниже 40, до 6 при настроении 100");
+    expect(note.textContent).toContain("Настроение сейчас: 38. Начнись месяц сегодня, пришло бы семей: 0.");
+    expect(note.textContent).toContain("Что приведёт больше семей: еда. Жителей с едой в доме: 8 из 36.");
+    expect(note.textContent).not.toContain("выйдет ещё семей");
+    expect(button?.getAttribute("title")).toContain("Что приведёт больше семей: еда.");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("the hint adds a line when the price would be paid on debt, and a plain note about a plot's ground", () => {
+    mount();
+    set({ hint: { x: 300, y: 200, reasonKey: null, cost: 3, debt: { owed: 1508, left: 492 } } });
+    expect(find("pointer-hint").querySelector('[data-value="debt"]')?.textContent).toBe("В долг: долг станет 1\u202F508; до предела останется 492");
+    set({ hint: { x: 300, y: 200, reasonKey: null, cost: 48, noteKey: "ui.flood.plot.from", noteParams: { strength: { key: "flood.strength.generous.name" } },
+      warningKey: "ui.flood.plot.year.none", warningParams: { strength: { key: "flood.strength.fair.name" }, percent: 0 } } });
+    const hint = find("pointer-hint");
+    expect(hint.dataset["verdict"]).toBe("warned");
+    expect(hint.querySelector('[data-value="warning"]')?.textContent).toBe("Разлив этого года (Добрый) до этой земли не доходит: свежего ила здесь не будет.");
+    expect(hint.querySelector('[data-value="note"]')?.textContent).toBe("Вся эта земля уходит под воду, только когда разлив Щедрый или сильнее.");
+    expect(hint.querySelector('[data-value="debt"]')).toBeNull();
+    // A refusal is the only thing said.
+    set({ hint: { x: 300, y: 200, reasonKey: "ui.refuse.cannotAfford", reasonParams: { missing: 9 }, cost: 3, debt: { owed: 1, left: 1 }, noteKey: "ui.flood.plot.never" } });
+    expect(find("pointer-hint").querySelector('[data-value="debt"]')).toBeNull();
+    expect(find("pointer-hint").querySelector('[data-value="note"]')).toBeNull();
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("the plot's panel names the hands the town really has, the yield of a full crew apart, and what the flood and the stores mean for it (efficiency player D-3, evening builder D-1, D-8)", () => {
+    mount();
+    bridge.inspectorAnswer = () => {
+      const data = mockInspector("plot");
+      return data.slot !== "plot" ? data : {
+        ...data, expectedYield: 12, yieldAtFullCrew: 78, hands: { have: 1, need: 6, idle: true },
+        notes: [
+          { key: "ui.flood.plot.year.none", params: { strength: { key: "flood.strength.fair.name" }, percent: 0 }, warn: true },
+          { key: "ui.flood.plot.from", params: { strength: { key: "flood.strength.generous.name" } } },
+          { key: "ui.inspector.plot.note.noStore", warn: true },
+        ],
+      };
+    };
+    set({ selection: { kind: "building", id: 1 } });
+    const value = (name: string): string => find("inspector").querySelector(`[data-value="${name}"]`)?.textContent ?? "";
+    expect(value("yield")).toBe("Ожидаемый урожай: 12");
+    expect(value("yield-most")).toBe("При полном числе работников: до 78");
+    expect(value("hands")).toBe("Работников, которых город дал бы наделу сегодня: 1 из 6");
+    const notes = [...find("inspector").querySelectorAll<HTMLElement>('[data-value="note"]')].map((note) => [note.dataset["warn"], note.textContent]);
+    expect(notes).toEqual([
+      ["true", "Разлив этого года (Добрый) до этой земли не доходит: свежего ила здесь не будет."],
+      ["false", "Вся эта земля уходит под воду, только когда разлив Щедрый или сильнее."],
+      ["true", "Нет житницы у дороги со свободным местом: снятый урожай останется на наделе."],
+    ]);
+    // A plot with its full crew shows one yield, not a range.
+    bridge.inspectorAnswer = () => {
+      const data = mockInspector("plot");
+      return data.slot !== "plot" ? data : { ...data, expectedYield: 58, yieldAtFullCrew: 58, hands: { have: 4, need: 4 } };
+    };
+    set({ selection: { kind: "building", id: 2 } });
+    expect(find("inspector").querySelector('[data-value="yield-most"]')).toBeNull();
+    expect(value("hands")).toBe("Работников на наделе: 4 из 4");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+});

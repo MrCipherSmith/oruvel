@@ -1,0 +1,33 @@
+---
+description: "Security baseline standard shared by code writers and reviewers, with the severities reviewers use: no secrets in code, fail-fast env validation, parameterized queries, input validation at boundaries, dependency hygiene. Use when writing or reviewing code that handles user input, credentials, or external data."
+alwaysApply: false
+---
+
+# Security Baseline
+
+Canon applies: OWASP Top 10, the OWASP Injection, Input Validation and Logging cheat sheets, and the stack security rules. This rule holds only this project's decisions.
+
+## Rules
+
+1. **No credentials in any committed file.** Secrets come from the environment or a secret manager; `.env` is in `.gitignore` before the first credential is added. Required env vars are validated at startup and fail fast; new ones are documented in `.env.example`.
+2. **Queries are parameterized, with no exception for "internal" data.**
+3. **External input is validated at the boundary** (HTTP, CLI args, env, file reads) before it reaches the database, filesystem or shell.
+4. **Never log credentials, tokens or other secrets.**
+5. **Dependencies:** pin major versions (no `*` or `latest`); prefer packages with a commit in the last year; do not add a package for what is about 10 lines.
+
+HTTP defaults (a rate limit on auth endpoints, explicit CORS, security headers, request size limits) and database least privilege follow the installed stack security rule.
+
+---
+
+## Review severities (shared with reviewers)
+
+`review-security-code` rates these patterns by this table; the lens's attack-vector law still applies. Change a row here, never in a reviewer.
+
+| Signal | A finding when | Default | Not a finding |
+|---|---|---|---|
+| Real credential in a committed file (Rule 1) | always | `blocker` | an obvious placeholder or test value |
+| Required env var read without startup validation (Rule 1) | always | `minor` | a variable validated elsewhere at startup |
+| Query built by interpolation (Rule 2) | external input reaches it | `blocker` with the attack vector stated | a constant or an allowlisted identifier, with the reason read |
+| External input reaches the database, filesystem or shell unvalidated (Rule 3) | a named input reaches it | `blocker` with the attack vector stated; `major` if the outcome is wrong but not an attacker's gain | validation already done at the boundary above |
+| Credential or secret in a log call (Rule 4) | always | `major` | an identifier or last-four |
+| Dependency range `*` / `latest` (Rule 5) | always | `minor` | — |

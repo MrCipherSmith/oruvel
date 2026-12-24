@@ -1,0 +1,12 @@
+{
+  "name": "@rc/playtest",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@rc/content": "workspace:*" },
+  "scripts": {
+    "playtest": "tsx src/cli.ts",
+    "selfcheck": "tsx src/selfcheck.ts"
+  }
+}

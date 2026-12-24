@@ -1,0 +1,170 @@
+// The whole simulation state. Everything that can influence a later tick is in this object
+// and in nothing else; serialisation and the hash walk it in one canonical order
+// (serialize/canonical.ts, docs/state-field-checklist.md).
+import type { ContentDb } from "@rc/content";
+import type { Command, LoggedCommand } from "../api/commands";
+import type { SimEvent } from "../api/events";
+import type { BuildingStore } from "../entities/buildings";
+import type { SlotLists, WideTable } from "../entities/tables";
+import type { WalkerStore } from "../entities/walkers";
+import type { Grid } from "../grid/grid";
+import type { PathQueue } from "../routing/queue";
+import type { PathResult } from "../routing/serve";
+import type { Derived } from "./derived";
+import type { RngState } from "./rng";
+
+export interface QueuedCommand {
+  /** Shell-side ticket (not state: tickets restart after a load). */
+  ticket: number;
+  command: Command;
+}
+
+export interface SimState {
+  // --- city scalars (canonical list: CITY_SCALAR_NAMES) ---
+  /** Master seed as a signed 32-bit integer. */
+  seed: number;
+  /** Number of completed ticks. */
+  tick: number;
+  /** Commands accepted so far during the current tick; the next log sequence number. */
+  seqInTick: number;
+  /** Index (into the flood strengths, weakest first) of this year's flood. */
+  floodStrength: number;
+  /** Next year's strength PLUS ONE once the Reading has drawn it; 0 before. */
+  floodNextPlusOne: number;
+  /** The strength the last Reading announced PLUS ONE; 0 when there was none yet. */
+  floodForecastPlusOne: number;
+  /** Height step of the water surface at low water: the map's own value, else the flood table's. */
+  lowWaterLevel: number;
+  /**
+   * 1 for a city made from a bare mission (an id and nothing else: tests, the development
+   * city): the purse never refuses, wells need no groundwater and every building with road
+   * access counts as fully staffed. 0 for a city of a real mission: every rule holds.
+   */
+  sandbox: number;
+  /** The purse, in rings. May go below zero down to the debt limit. */
+  funds: number;
+  /** The highest housing tier the mission allows PLUS ONE; 0 = no limit. */
+  maxTierPlusOne: number;
+  /** Tile where migrant families walk in PLUS ONE, and where leaving families walk out; 0 = the map has none. */
+  entryPlusOne: number;
+  exitPlusOne: number;
+  /** Families still to be sent this month. */
+  migrantsDue: number;
+  /** The last placement, for "undo": UNDO_NONE, UNDO_ROAD or UNDO_BUILDINGS (systems/build/undo.ts). */
+  undoKind: number;
+  /** What that placement cost. */
+  undoRefund: number;
+  /** 1 once a walker stepped on, or a route crossed, a road tile of that placement. */
+  undoUsed: number;
+  /**
+   * A strength PLUS ONE that the next flood to be drawn must take instead of a draw; 0 = none.
+   * Set by a mission whose city is founded after the year's water has gone (its
+   * `firstFloodStrength` is then the first flood the city meets) and by a developer command.
+   */
+  floodPresetPlusOne: number;
+  /** The tick the city began at: the mission's start date. Never changes. */
+  startTick: number;
+  /** The purse the city began with. Never changes. */
+  startFunds: number;
+  /** 1 while the Council pays the workers' wages (mission 1, and every sandbox city). */
+  councilPaysWages: number;
+  /** 1 when the mission's lists of allowed roads and buildings hold (`allowedRoads`, `allowedBuildings`). */
+  missionLimits: number;
+  /** MISSION_PLAYING, MISSION_WON, MISSION_GOVERNING or MISSION_MOVED_ON (systems/mission/mission.ts). */
+  missionStatus: number;
+  /** The tick in which all goals held PLUS ONE; 0 before the victory. */
+  wonTickPlusOne: number;
+  /** One bit per goal (bit i for goal i): 1 while the goal held at the last check. */
+  goalsMet: number;
+  /** 1 once a developer command was accepted. Nothing sets it back to 0 (FR-SAVE-16). */
+  devCommandsUsed: number;
+  /** Rings the Council sends at each turn of the year while the mission is being played; 0 = none. Never changes. */
+  yearlyAllowance: number;
+  /** Rings below which the purse is called low; 0 = never. Never changes. */
+  lowFunds: number;
+  /** 1 when years at the debt limit can end the mission (PRD FR-ECON-06); mission 1 has 0. Never changes. */
+  debtFails: number;
+  /** 1 once the Council has sent its one rescue gift of the mission (PRD FR-ECON-06). */
+  rescueGiftSent: number;
+
+  /** Weights of the yearly strength draw, one per strength; empty when the content has no flood. */
+  floodWeights: Int32Array;
+  /** Rings booked this calendar year and in the one before, one sum per ledger line (LEDGER_LINES). Income is positive. */
+  ledgerThisYear: Int32Array;
+  ledgerLastYear: Int32Array;
+  /** Per building kind and per road kind: 1 when the mission lets the player place it. Read only while `missionLimits` is 1. */
+  allowedBuildings: Uint8Array;
+  allowedRoads: Uint8Array;
+  /**
+   * The mission's goals as triples (kind, subject, target): the kind is an index into
+   * GOAL_KINDS; the subject is a good index plus one (0 = all food) for "stock", a tier index
+   * for "housing_tier", else 0. Empty for a city without goals.
+   */
+  goals: Int32Array;
+  rng: RngState;
+  grid: Grid;
+  buildings: BuildingStore;
+  walkers: WalkerStore;
+  /** Commands waiting for the next apply, in arrival order. */
+  queue: QueuedCommand[];
+  /** Path requests waiting to be served (routing/queue.ts). */
+  pathQueue: PathQueue;
+  /**
+   * The pieces of the last placement. For a road: pairs (tile, the road value the tile held
+   * before). For buildings: their ids. Exactly as long as its content.
+   */
+  undoPieces: Int32Array;
+  /**
+   * Road tiles laid within the refund window, oldest first, as pairs (tile, the day it was
+   * laid). Pruned once a day. Exactly as long as its content.
+   */
+  freshRoads: Int32Array;
+  /**
+   * Goods held, per building slot and good. Storage, stalls and plots count whole units. A
+   * house's larder counts resident-months: one unit of a good feeds
+   * `housing.foodResidentsPerUnitMonth` (food) or `goodResidentsPerUnitMonth` residents for a month.
+   */
+  stock: WideTable<Uint16Array>;
+  /**
+   * Per house slot and service: the tick at which the service runs out (0 = not given). A
+   * house's monthly check clears the timers that ran out, so a stale value is never older
+   * than a month.
+   */
+  serviceUntil: WideTable<Int32Array>;
+  /** Per walker slot: the tiles of the route it follows, start to goal. */
+  routes: SlotLists;
+  /**
+   * Per building slot: the last patrols' tiles in walking order; each patrol starts with -1.
+   * The tail of the list is also the memory of the walker that is out: the tiles it walked lately.
+   */
+  traces: SlotLists;
+
+  // --- carried along, not hashed ---
+  mapId: string;
+  missionId: string;
+  /** The map's id table for the `resource` layer (value = index + 1). */
+  resourceIds: string[];
+  /** Accepted commands since this Sim object was created or loaded. */
+  log: LoggedCommand[];
+}
+
+export const CITY_SCALAR_NAMES = [
+  "seed", "tick", "seqInTick", "floodStrength", "floodNextPlusOne", "floodForecastPlusOne",
+  "lowWaterLevel", "sandbox", "funds", "maxTierPlusOne", "entryPlusOne", "exitPlusOne", "migrantsDue",
+  "undoKind", "undoRefund", "undoUsed",
+  "floodPresetPlusOne", "startTick", "startFunds", "councilPaysWages", "missionLimits", "missionStatus", "wonTickPlusOne",
+  "goalsMet", "devCommandsUsed", "yearlyAllowance", "lowFunds", "debtFails", "rescueGiftSent",
+] as const;
+export type CityScalarName = (typeof CITY_SCALAR_NAMES)[number];
+
+/** What systems and command handlers receive. One object per Sim, reused every tick. */
+export interface SimContext {
+  readonly state: SimState;
+  readonly content: ContentDb;
+  /** Output list of the current step or apply. */
+  events: SimEvent[];
+  /** Everything rebuilt from the state: caches, graphs, rules resolved from content. Not state. */
+  readonly derived: Derived;
+  /** Answers of "paths.serve" for the systems that follow it in the same tick. Not state. */
+  readonly pathResults: PathResult[];
+}

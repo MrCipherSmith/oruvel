@@ -1,0 +1,137 @@
+// The scheduler (SIM-M8): the one place that says which systems run, in which order and
+// how often. `SYSTEM_ORDER` at the end of this file is the single fixed order; the
+// mechanism above it is generic so that it can be tested with stand-in systems.
+//
+// Cadences. A system declares one of four cadences. The length of each in ticks comes from
+// calendar.json: tick = 1, daily = ticksPerDay, monthly = ticksPerDay * daysPerMonth,
+// yearly = monthly * number of months.
+//
+// Two ways to use a cadence:
+//  - A whole-city system (staggered: false) runs once per period, on the period's FIRST
+//    tick (tick % period == 0). Tick 0 is the first tick of day, month and year 0, so such
+//    systems also run when a new city takes its first step.
+//  - A per-entity system (staggered: true) is called every tick with `phase = tick % period`
+//    and handles only the entities whose slot index satisfies `index % period == phase`,
+//    visiting them as index = phase, phase + period, phase + 2 * period ... Each entity is
+//    then served exactly once per period and the work is spread evenly over the period.
+//    Order within a tick is ascending index (SIM-M6).
+import type { CalendarDef } from "@rc/content";
+import { pathServeSystem } from "../routing/serve";
+import { floodLevelSystem, floodReadingSystem, floodSiltSystem, floodYearSystem } from "../systems/flood/flood";
+import { ageRoads } from "../systems/build/build";
+import { labourAssignSystem } from "../systems/city/labour";
+import { farmGrowSystem } from "../systems/farm/farm";
+import { cartageSendSystem } from "../systems/goods/cartage";
+import { housingEvaluateSystem } from "../systems/housing/housing";
+import { migrationSendSystem } from "../systems/housing/migration";
+import { councilPurseSystem, ledgerYearSystem, missionCheckSystem } from "../systems/mission/mission";
+import { fireBurnSystem, fireRiskSystem } from "../systems/risk/fire";
+import { patrolSendSystem, walkerMoveSystem } from "../systems/walkers/walkers";
+import { ticksPerMonth, ticksPerYear } from "./calendar";
+import type { SimContext } from "./state";
+
+export type Cadence = "tick" | "daily" | "monthly" | "yearly";
+
+export interface SystemDef<Ctx> {
+  /** Stable name, used in documentation, profiling and error messages. */
+  readonly id: string;
+  readonly cadence: Cadence;
+  readonly staggered: boolean;
+  /**
+   * `period` is the cadence in ticks and `phase` is `tick % period`. For an unstaggered
+   * system `phase` is always 0.
+   */
+  readonly run: (ctx: Ctx, phase: number, period: number) => void;
+}
+
+/** Length of a cadence in ticks, from calendar data. */
+export function cadenceTicks(calendar: CalendarDef, cadence: Cadence): number {
+  switch (cadence) {
+    case "tick": return 1;
+    case "daily": return calendar.ticksPerDay;
+    case "monthly": return ticksPerMonth(calendar);
+    case "yearly": return ticksPerYear(calendar);
+  }
+}
+
+/** True when the entity in slot `index` is served on this tick by a staggered system. */
+export function isDue(tick: number, period: number, index: number): boolean {
+  return tick % period === index % period;
+}
+
+/** A system order with its cadences resolved to tick counts for one calendar. */
+export interface Schedule<Ctx> {
+  readonly systems: readonly SystemDef<Ctx>[];
+  readonly periods: Int32Array;
+}
+
+export function buildSchedule<Ctx>(systems: readonly SystemDef<Ctx>[], calendar: CalendarDef): Schedule<Ctx> {
+  const periods = new Int32Array(systems.length);
+  for (let i = 0; i < systems.length; i++) {
+    periods[i] = cadenceTicks(calendar, (systems[i] as SystemDef<Ctx>).cadence);
+  }
+  return { systems, periods };
+}
+
+/** Runs every system that is due on `tick`, in the declared order. */
+export function runSchedule<Ctx>(schedule: Schedule<Ctx>, tick: number, ctx: Ctx): void {
+  const systems = schedule.systems;
+  for (let i = 0; i < systems.length; i++) {
+    const system = systems[i] as SystemDef<Ctx>;
+    const period = schedule.periods[i] as number;
+    const phase = tick % period;
+    if (system.staggered) system.run(ctx, phase, period);
+    else if (phase === 0) system.run(ctx, 0, period);
+  }
+}
+
+/** First tick of a day: road tiles come a day nearer to the end of their refund (systems/build/build.ts). */
+const roadsAgeSystem: SystemDef<SimContext> = { id: "roads.age", cadence: "daily", staggered: false, run: ageRoads };
+
+/**
+ * THE system order. Every tick, after queued commands were applied, the due systems run
+ * in exactly this order:
+ *
+ *   1. flood.year        first tick of a year                the drawn strength takes effect; fertility carries over
+ *   2. ledger.year       first tick of a year                this year's ledger lines become last year's
+ *   3. council.purse     every tick                          the yearly allowance at a year's turn; the one rescue gift below zero
+ *   4. flood.silt        first tick of a day                 tiles under water gain fertility
+ *   5. flood.reading     first tick of a day                 on the forecast day: next year's strength and the forecast
+ *   6. roads.age         first tick of a day                 the refund days of fresh road tiles count down
+ *   7. fire.burn         first tick of a day                 fires spread, burn a day shorter, and burn buildings down
+ *   8. labour.assign     first tick of a day                 the workforce is shared out among the buildings
+ *   9. migration.send    first tick of a day                 the month's families are set; one family sets out
+ *  10. housing.evaluate  monthly, staggered by building slot houses check their needs, rise, fall, eat
+ *  11. fire.risk         monthly, staggered by building slot fire risk rises; at the cap a fire may start
+ *  12. farm.grow         daily, staggered by building slot   plots are sown, grow and are cut
+ *  13. paths.serve       every tick                          waiting path requests, within the tick's budget
+ *  14. patrol.send       daily, staggered by building slot   buildings send their patrol walker
+ *  15. cartage.send      daily, staggered by building slot   plots send carters, stalls their buyer
+ *  16. walkers.move      every tick                          walkers take their routes, advance, serve and hand over
+ *  17. mission.check     every tick                          goals are counted; the tick they all hold is the victory
+ *  18. flood.level       every tick, last                    the water takes the level of the NEXT tick
+ *
+ * A patrol walker sent in a tick therefore chooses its first direction in that same tick,
+ * and a path request made in a tick is answered from the next tick on. New systems are
+ * inserted here and nowhere else; changing this order changes replay hashes.
+ */
+export const SYSTEM_ORDER: readonly SystemDef<SimContext>[] = [
+  floodYearSystem,
+  ledgerYearSystem,
+  councilPurseSystem,
+  floodSiltSystem,
+  floodReadingSystem,
+  roadsAgeSystem,
+  fireBurnSystem,
+  labourAssignSystem,
+  migrationSendSystem,
+  housingEvaluateSystem,
+  fireRiskSystem,
+  farmGrowSystem,
+  pathServeSystem,
+  patrolSendSystem,
+  cartageSendSystem,
+  walkerMoveSystem,
+  missionCheckSystem,
+  floodLevelSystem,
+];

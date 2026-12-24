@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "target": "claude",
+  "installedModules": [
+    {
+      "moduleId": "security-check-input",
+      "surface": "prompt-gate",
+      "writtenPaths": [
+        ".claude/settings.local.json"
+      ],
+      "sha256": {},
+      "managedSentinel": true,
+      "keryxVersion": "0.7.1",
+      "installedAt": "2026-12-23T17:20:54.056Z"
+    },
+    {
+      "moduleId": "security-check-output",
+      "surface": "block",
+      "writtenPaths": [
+        ".claude/settings.local.json"
+      ],
+      "sha256": {},
+      "managedSentinel": true,
+      "keryxVersion": "0.7.1",
+      "installedAt": "2026-12-23T17:20:54.057Z"
+    }
+  ],
+  "recordedAt": "2026-12-23T17:20:54.057Z"
+}

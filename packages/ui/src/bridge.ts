@@ -1,0 +1,436 @@
+// The bridge: the only way the interface and the rest of the game talk (UI-M4, UI-M5).
+//
+// The shell (`apps/game`) implements `UiBridge` over the simulation and the frame loop. It
+// pushes samples of simulation values at a low fixed rate (4 to 10 times a second) and on
+// events; the interface pushes commands, the wanted speed and pause back. Nothing here knows
+// the simulation's internals, the engine or the save store. Samples carry numbers and text
+// keys only, never finished text (FR-I18N-01).
+
+import type { CalendarDef, TextKey } from "@rc/content";
+import type { Command } from "@rc/sim-core";
+
+import type { TextParams } from "./text/format";
+
+/** The running speeds the time control offers; pause is separate (FR-TIME-01). */
+export type SpeedStep = 1 | 2 | 4;
+
+export interface GoalSample {
+  readonly id: string;
+  readonly labelKey: TextKey;
+  readonly labelParams?: TextParams;
+  /** Progress and target in the goal's own unit; `value` may pass `target`. */
+  readonly value: number;
+  readonly target: number;
+  readonly met: boolean;
+  /** A yes/no goal (a named knot, a finished monument): shown as a state, not as numbers. */
+  readonly flag?: boolean;
+}
+
+export interface ForecastSample {
+  /** Name of the forecast strength. */
+  readonly nameKey: TextKey;
+  /** Strength as a step from 1 (weakest) to `steps`. */
+  readonly step: number;
+  readonly steps: number;
+  /** Index into `CalendarDef.seasons` of the season the forecast is about. */
+  readonly seasonIndex: number;
+  /** Stated confidence, 0 to 100. */
+  readonly confidencePercent: number;
+}
+
+export interface RiverSample {
+  /** River level through this year: sample `i` of `n` is the level at `i / n` of the year. */
+  readonly levels: readonly number[];
+  /** The level the dial treats as full scale. */
+  readonly levelMax: number;
+  /** Null until the Reading of the Marker. */
+  readonly forecast: ForecastSample | null;
+  /** Days of the year (0-based) of sowing and harvest, or null when unknown. */
+  readonly sowingDay: number | null;
+  readonly harvestDay: number | null;
+}
+
+export interface MoodSample {
+  readonly nameKey: TextKey;
+  /** Step from 1 (worst) to `steps`. */
+  readonly step: number;
+  readonly steps: number;
+}
+
+export interface UiSample {
+  readonly year: number;
+  /** Day of the year, 0-based; months and seasons are derived with the calendar. */
+  readonly dayOfYear: number;
+  readonly funds: number;
+  /** Change of funds over the last month; its sign is the trend. */
+  readonly fundsMonthlyChange: number;
+  readonly population: number;
+  /** Free places in houses. */
+  readonly vacancy: number;
+  readonly mood: MoodSample;
+  readonly river: RiverSample;
+  readonly paused: boolean;
+  readonly speed: SpeedStep;
+  /** The speed the machine actually reaches, as a factor (FR-TIME-04). */
+  readonly effectiveSpeed: number;
+  readonly goals: readonly GoalSample[];
+
+  // Added for M1-35 and M1-36. Every field below is optional: a bridge that leaves one out
+  // simply does not show the matching panel.
+
+  /**
+   * Fields of this sample that have no source in the simulation yet. Their values are
+   * placeholders; the interface shows a "no value" mark instead of them.
+   */
+  readonly missing?: readonly SampleGap[];
+  /** The build dock: categories with their unlocked entries. */
+  readonly build?: BuildListSample;
+  /** The tool the pointer holds now; null or absent for the inspect tool. */
+  readonly tool?: ToolSample | null;
+  /** Set while the last placement can still be taken back (FR-ROAD-08). */
+  readonly undo?: UndoSample | null;
+  /** The newest refusal, to be shown at its screen point (FR-UI-04). */
+  readonly refusal?: RefusalSample | null;
+  /** What the tool in hand would do under the pointer: its price, or why it cannot be done. */
+  readonly hint?: HintSample | null;
+  /** What the inspector drawer shows; its content comes from `UiBridge.inspect`. */
+  readonly selection?: SelectionRef | null;
+  /** A destructive action waiting for an answer (FR-UI-12). */
+  readonly confirm?: ConfirmSample | null;
+  /** Set while the mission is won and the player has not chosen how to go on (FR-MISS-05). */
+  readonly victory?: VictorySample | null;
+  /** How the purse stands against the debt the Council allows; null or absent in a city without a purse. */
+  readonly purse?: PurseSample | null;
+  /** Why families come and go this month, from the inputs of the rule itself. */
+  readonly people?: PeopleSample | null;
+}
+
+/** The purse against the Council's debt limit (PRD FR-ECON-06): the top bar says when the town builds on debt and how far the limit is. */
+export interface PurseSample {
+  /** Rings owed: 0 while the purse stands at zero or above. */
+  readonly owed: number;
+  /** The most the town may owe, as a positive number. */
+  readonly limit: number;
+  /** Rings that may still be spent before the limit: the purse plus the limit. */
+  readonly left: number;
+  /** The Council's one rescue gift while it has not been sent, else 0. */
+  readonly gift: number;
+}
+
+/** This month's arrivals and departures, the rule that sets arrivals with its inputs, and the one thing that would raise them. */
+export interface PeopleSample {
+  /** People who came and who left since the game month began (since the city was opened, in the month it was opened). */
+  readonly came: number;
+  readonly left: number;
+  /** Families still to set out this month, and how many would set out if a month began now. */
+  readonly familiesDue: number;
+  readonly familiesIfMonthBegan: number;
+  /** The mood now, the mood below which no family comes, and the most families a month at mood 100. */
+  readonly mood: number;
+  readonly minMood: number;
+  readonly maxFamilies: number;
+  /** The one thing that would bring more families, as a sentence. */
+  readonly raiseKey: TextKey;
+  readonly raiseParams?: TextParams;
+}
+
+export type SampleGap = "funds" | "fundsMonthlyChange" | "population" | "vacancy" | "mood" | "goals";
+
+// ---------------------------------------------------------------------------------------
+// Build dock (PRD 9.1; M1-35)
+// ---------------------------------------------------------------------------------------
+
+/** The nine dock categories, in dock order. */
+export const BUILD_CATEGORIES = [
+  "roads", "homes", "water_food", "materials_workshops", "stores_trade", "care", "mind", "worship", "works",
+] as const;
+export type BuildCategoryId = (typeof BUILD_CATEGORIES)[number];
+
+/** What a card stands for: a road kind or a building kind, by content id. */
+export interface ToolChoice {
+  readonly kind: "road" | "building" | "demolish";
+  /** Content id; empty for "demolish". */
+  readonly id: string;
+}
+
+export interface UnmetRequirement {
+  readonly key: TextKey;
+  readonly params?: TextParams;
+}
+
+export interface BuildEntrySample {
+  readonly choice: ToolChoice;
+  readonly nameKey: TextKey;
+  /** One line on what the thing is for. */
+  readonly purposeKey: TextKey;
+  /** Rings for one, or for one tile of a road or a drawn plot. */
+  readonly cost: number;
+  readonly costPer: "each" | "tile";
+  /** Placement requirements that do not hold now; empty when all hold (UI-S2). */
+  readonly unmet: readonly UnmetRequirement[];
+  /** The key cap of the card's hotkey while its tray is open, or null. */
+  readonly hotkey: string | null;
+}
+
+export interface BuildCategorySample {
+  readonly id: BuildCategoryId;
+  /** The key cap of the category hotkey, or null. */
+  readonly hotkey: string | null;
+  /** Unlocked entries only; a category without entries is shown but cannot be opened. */
+  readonly entries: readonly BuildEntrySample[];
+}
+
+export interface BuildListSample {
+  readonly categories: readonly BuildCategorySample[];
+}
+
+export interface ToolSample {
+  readonly choice: ToolChoice;
+}
+
+export interface UndoSample {
+  /** Name of what the undo takes back. */
+  readonly nameKey: TextKey;
+  /** The key cap of the undo hotkey, or null. */
+  readonly hotkey: string | null;
+  /** What the chip says it does; left out for the taking back of a placement. */
+  readonly hintKey?: TextKey;
+}
+
+export interface RefusalSample {
+  /** Changes with every new refusal, so that the same reason twice is shown twice. */
+  readonly id: number;
+  /** The reason code: a text key (SIM-M10, SIM-M11). */
+  readonly reasonKey: TextKey;
+  readonly reasonParams?: TextParams;
+  /** Screen point in CSS pixels: where the pointer was. */
+  readonly x: number;
+  readonly y: number;
+}
+
+/** The line beside the pointer while a tool is in hand: the verdict of the preview in words (FR-UI-03). */
+export interface HintSample {
+  /** Screen point in CSS pixels: where the pointer is. */
+  readonly x: number;
+  readonly y: number;
+  /** Why the gesture would be refused, or null when it would be accepted. */
+  readonly reasonKey: TextKey | null;
+  readonly reasonParams?: TextParams;
+  /** Rings it would cost, or null when a price says nothing (clearing). */
+  readonly cost: number | null;
+  /**
+   * The gesture would be accepted, and what it places would not work as it stands (a
+   * building without the road it needs): said under the price, with what would mend it.
+   */
+  readonly warningKey?: TextKey;
+  readonly warningParams?: TextParams;
+  /** A plain line under the price: something the player should know that is no fault (a plot the flood covers). */
+  readonly noteKey?: TextKey;
+  readonly noteParams?: TextParams;
+  /**
+   * Set when the price would be paid on debt: rings the town would owe after it, and rings
+   * that could still be spent then before the Council's limit (PRD FR-ECON-04, FR-ECON-06).
+   */
+  readonly debt?: { readonly owed: number; readonly left: number };
+  /** What clearing would remove and pay back; absent for every other tool. */
+  readonly clearing?: ClearingSample;
+}
+
+export interface ClearingKindSample {
+  readonly nameKey: TextKey;
+  readonly count: number;
+}
+
+export interface ClearingSample {
+  readonly kinds: readonly ClearingKindSample[];
+  /** Rings. */
+  readonly refund: number;
+}
+
+export interface VictorySample {
+  /** The name of the mission that was won. */
+  readonly missionKey: TextKey;
+  /** False while there is no later mission: "move on" is then shown, but cannot be chosen. */
+  readonly canMoveOn: boolean;
+}
+
+export interface ConfirmSample {
+  readonly id: number;
+  readonly titleKey: TextKey;
+  /** Label and value lines under the title. */
+  readonly lines: readonly { readonly key: TextKey; readonly params?: TextParams }[];
+  readonly acceptKey: TextKey;
+  readonly declineKey: TextKey;
+}
+
+// ---------------------------------------------------------------------------------------
+// Inspector drawer (PRD 9.1; M1-36)
+// ---------------------------------------------------------------------------------------
+
+export type SelectionRef =
+  | { readonly kind: "tile"; readonly x: number; readonly y: number }
+  /** `resident`: opened by a click on a townsperson of this house; the person's number, for "follow". */
+  | { readonly kind: "building"; readonly id: number; readonly resident?: number }
+  | { readonly kind: "walker"; readonly id: number };
+
+/** Where a "show me" link leads: a thing to select, or a lens by id. */
+export type ShowMeTarget = { readonly select: SelectionRef } | { readonly lens: string };
+
+export interface ReasonLine {
+  readonly key: TextKey;
+  readonly params?: TextParams;
+  readonly showMe?: ShowMeTarget;
+}
+
+export interface NeedLine {
+  readonly id: string;
+  readonly labelKey: TextKey;
+  readonly labelParams?: TextParams;
+  readonly met: boolean;
+  readonly showMe?: ShowMeTarget;
+}
+
+export type InspectorActionId = "demolish" | "follow" | "rebuild";
+
+interface InspectorCommon {
+  readonly titleKey: TextKey;
+  readonly titleParams?: TextParams;
+  /** The state chip of the header, or null. */
+  readonly stateKey: TextKey | null;
+  /** First line for anything idle or failing: the reason (FR-UI-05). */
+  readonly reason: ReasonLine | null;
+  readonly actions: readonly InspectorActionId[];
+  /** The view follows this person now: the button "follow" then ends it. */
+  readonly following?: boolean;
+  /** How near a building that can burn is to a fire; absent for everything else (FR-RISK-01). */
+  readonly fireRisk?: FireRiskSample;
+  /** Rubble only: what the action "rebuild" costs (FR-RISK-03). */
+  readonly rebuild?: RebuildSample;
+}
+
+export interface FireRiskSample {
+  /** 0 to 100: at 100 a fire may break out. */
+  readonly percent: number;
+  /** The building shows its warning mark: no warden has passed for long. */
+  readonly marked: boolean;
+}
+
+export interface RebuildSample {
+  readonly cost: number;
+  /** Why it cannot be rebuilt now, or null. The button then stays, switched off, with the reason beside it. */
+  readonly reasonKey: TextKey | null;
+}
+
+// In every slot a null value means: the simulation does not answer this yet. The drawer
+// then shows its "no data" line and never a made-up number.
+
+export interface HouseInspector extends InspectorCommon {
+  readonly slot: "house";
+  readonly tierKey: TextKey | null;
+  readonly residents: number | null;
+  readonly capacity: number | null;
+  /** Needs of the current tier, met or failing (FR-HOUS-06). */
+  readonly needs: readonly NeedLine[] | null;
+  /** The core's "missing for the next tier" answer; `tierKey` null at the top tier. */
+  readonly next: { readonly tierKey: TextKey | null; readonly lines: readonly NeedLine[] } | null;
+}
+
+export interface BuildingInspector extends InspectorCommon {
+  readonly slot: "building";
+  /** Null while unknown; a `need` of 0 means that nobody works here, and the line is left out. */
+  readonly workers: { readonly have: number; readonly need: number } | null;
+  /** Goods a store or a stall holds; an empty list is an empty store, absent means it holds none by nature. */
+  readonly stock?: readonly { readonly goodKey: TextKey; readonly amount: number }[];
+  /** The walker this building has out, or null when none is out. */
+  readonly walker: { readonly nameKey: TextKey; readonly ref: SelectionRef } | null;
+  /** One line on what the building does for the town; absent when its other lines say it. */
+  readonly purposeKey?: TextKey;
+  readonly purposeParams?: TextParams;
+  /** A building that serves the houses around it (a well): how many houses it serves now. */
+  readonly housesServed?: number;
+}
+
+export interface PlotInspector extends InspectorCommon {
+  readonly slot: "plot";
+  readonly tiles: number | null;
+  readonly cropKey: TextKey | null;
+  readonly expectedYield: number | null;
+  /** The three yield factors as percentages (FR-FARM-07). */
+  readonly factors: { readonly fertility: number; readonly staffing: number; readonly floodReach: number } | null;
+  /** Residents the expected yield feeds for a year. */
+  readonly feeds: number | null;
+  /**
+   * What a full crew would give, when that is more than `expectedYield`: the two are the
+   * range to plan in. `expectedYield` counts the hands the town really has.
+   */
+  readonly yieldAtFullCrew?: number | null;
+  /** Field hands the plot has (or, lying idle, would get today) and needs. */
+  readonly hands?: { readonly have: number; readonly need: number; readonly idle?: boolean } | null;
+  /** Lines under the bars: whether the flood reaches the plot, whether a store can take the crop. */
+  readonly notes?: readonly { readonly key: TextKey; readonly params?: TextParams; readonly warn?: boolean }[];
+}
+
+export interface WalkerInspector extends InspectorCommon {
+  readonly slot: "walker";
+  readonly roleKey: TextKey;
+  /** Name of the home building, with a link to it. */
+  readonly home: { readonly nameKey: TextKey; readonly ref: SelectionRef } | null;
+  /** What the walker carries; `amount` 0 with a null `goodKey` means no goods. */
+  readonly load: { readonly goodKey: TextKey | null; readonly amount: number } | null;
+  /** Without goods: a line on what the figure visibly has with it; absent for empty hands. */
+  readonly carriesKey?: TextKey;
+  /** Name of where the walker is going. */
+  readonly targetKey: TextKey | null;
+}
+
+export interface TileInspector extends InspectorCommon {
+  readonly slot: "tile";
+  readonly x: number;
+  readonly y: number;
+  readonly terrainKey: TextKey;
+  readonly roadKey: TextKey | null;
+  readonly height: number;
+  /** Silt on the tile as a percentage of the cap. */
+  readonly fertilityPercent: number | null;
+  /** Water depth in steps; 0 when dry. */
+  readonly waterDepth: number;
+  readonly desirability: number | null;
+  /** A landmark stands on the tile (the valley's entry): one line on what it is. The title names it. */
+  readonly noteKey?: TextKey;
+}
+
+export type InspectorData = HouseInspector | BuildingInspector | PlotInspector | WalkerInspector | TileInspector;
+export type InspectorSlot = InspectorData["slot"];
+
+export interface UiBridge {
+  /** Calendar data of the loaded content; fixed for the life of the mount. */
+  readonly calendar: CalendarDef;
+  /** Registers the receiver of samples and sends it the current one at once. Returns "stop". */
+  subscribe(listener: (sample: UiSample) => void): () => void;
+  /** Queues a command for the simulation; applied at once while paused (FR-TIME-02). */
+  enqueueCommand(command: Command): void;
+  setSpeed(speed: SpeedStep): void;
+  setPaused(paused: boolean): void;
+  /** Told when a panel failed and shows its fallback (UI-M10). */
+  reportPanelError?(panel: string, error: unknown): void;
+
+  // Added for M1-35 and M1-36; optional, so an older bridge still fits.
+
+  /** Picks the tool of a dock card, or with null goes back to the inspect tool. */
+  chooseTool?(choice: ToolChoice | null): void;
+  /** Takes back the last placement (the undo chip). */
+  undoLast?(): void;
+  /** Answers the open confirmation. */
+  answerConfirm?(accepted: boolean): void;
+  /** Selects a thing for the inspector, or with null closes it. */
+  select?(selection: SelectionRef | null): void;
+  /**
+   * The inspector's query: what is known now about a selected thing, or null when it no
+   * longer exists. Asked again at every sample while the drawer is open.
+   */
+  inspect?(selection: SelectionRef): InspectorData | null;
+  /** A footer action of the inspector. */
+  inspectorAction?(selection: SelectionRef, action: InspectorActionId): void;
+  /** Follows a "show me" link that names a lens. */
+  showLens?(lens: string): void;
+}

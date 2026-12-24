@@ -1,0 +1,208 @@
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { defineConfig, type Plugin } from "vite";
+import { VitePWA } from "vite-plugin-pwa";
+
+import { headersForPath, parseHeadersFile } from "./build/pagesHeaders.js";
+
+// The built kit models (`pnpm assets` writes them to `assets/built/`, which is git-ignored)
+// are published under `kit/` without a copy in the source tree, so `assets/built/` stays the
+// single source:
+//   - dev server: `/kit/<category>/<name>.glb` is read from `assets/built/` on every request,
+//     so a rebuilt model shows after a page reload;
+//   - `vite build`: every `.glb` found there is emitted into `dist/web/kit/`.
+// When `assets/built/` does not exist the build still succeeds and warns; the page then fails
+// with a readable message only if it is asked for kit models (`?kit=1`).
+const BUILT_ASSETS = fileURLToPath(new URL("../../assets/built", import.meta.url));
+const KIT_PREFIX = "kit/";
+
+/** Relative forward-slash paths of all `.glb` files below `dir`, sorted. */
+function listGlb(dir: string, prefix = ""): string[] {
+  if (!existsSync(dir)) {
+    return [];
+  }
+  const found: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    if (entry.isDirectory()) {
+      found.push(...listGlb(resolve(dir, entry.name), `${prefix}${entry.name}/`));
+    } else if (entry.name.endsWith(".glb")) {
+      found.push(`${prefix}${entry.name}`);
+    }
+  }
+  return found;
+}
+
+function kitAssets(): Plugin {
+  return {
+    name: "rc-kit-assets",
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const path = decodeURIComponent((request.url ?? "").split("?")[0] ?? "");
+        if (!path.startsWith(`/${KIT_PREFIX}`)) {
+          next();
+          return;
+        }
+        const file = resolve(BUILT_ASSETS, path.slice(KIT_PREFIX.length + 1));
+        if (!file.startsWith(BUILT_ASSETS + sep) || !file.endsWith(".glb") || !existsSync(file) || !statSync(file).isFile()) {
+          response.statusCode = 404;
+          response.end("kit model not found; run `pnpm assets`");
+          return;
+        }
+        response.setHeader("content-type", "model/gltf-binary");
+        response.setHeader("cache-control", "no-store");
+        response.end(readFileSync(file));
+      });
+    },
+    generateBundle() {
+      const files = listGlb(BUILT_ASSETS);
+      if (files.length === 0) {
+        this.warn("no built kit models in assets/built; run `pnpm assets` if the page should show them (?kit=1)");
+      }
+      for (const file of files) {
+        this.emitFile({ type: "asset", fileName: `${KIT_PREFIX}${file}`, source: readFileSync(resolve(BUILT_ASSETS, file)) });
+      }
+    },
+  };
+}
+
+/**
+ * Makes `vite preview` send the response headers of `public/_headers`, as Cloudflare Pages
+ * will (INF-M10): the content security policy and the cache rules are then exercised by
+ * the local preview and by the S3 harness, not first seen after a deploy.
+ */
+function pagesHeaders(): Plugin {
+  return {
+    name: "rc-pages-headers",
+    configurePreviewServer(server) {
+      const file = resolve(server.config.root, server.config.build.outDir, "_headers");
+      if (!existsSync(file)) {
+        server.config.logger.warn("no _headers file in the build: the preview sends no Pages headers");
+        return;
+      }
+      const rules = parseHeadersFile(readFileSync(file, "utf8"));
+      server.middlewares.use((request, response, next) => {
+        const path = (request.url ?? "/").split("?")[0] ?? "/";
+        const wanted = headersForPath(rules, path);
+        // The static file handler passes its own headers to writeHead; ours win.
+        const writeHead = response.writeHead.bind(response) as (...args: unknown[]) => typeof response;
+        response.writeHead = ((...args: unknown[]) => {
+          const given = args[args.length - 1];
+          if (typeof given === "object" && given !== null && !Array.isArray(given)) {
+            for (const name of Object.keys(given)) {
+              if (wanted.has(name.toLowerCase())) {
+                delete (given as Record<string, unknown>)[name];
+              }
+            }
+          }
+          for (const { name, value } of wanted.values()) {
+            response.setHeader(name, value);
+          }
+          return writeHead(...args);
+        }) as typeof response.writeHead;
+        next();
+      });
+    },
+  };
+}
+
+const FONT_FILES = fileURLToPath(new URL("../../packages/ui/src/fonts", import.meta.url));
+
+/**
+ * The bundled fonts (M1-07). Vite emits the `.woff2` files that the interface theme names,
+ * with a hash in the name. For a build that holds any of them this plugin also
+ *   - publishes their licence texts under `licences/`: the Open Font License asks that its
+ *     text travels with every copy;
+ *   - preloads them from the page's head, so that text is not first laid out in the fallback.
+ */
+function fontFiles(): Plugin {
+  return {
+    name: "rc-font-files",
+    generateBundle(_options, bundle) {
+      if (!Object.keys(bundle).some((name) => name.endsWith(".woff2"))) {
+        return;
+      }
+      for (const file of readdirSync(FONT_FILES).filter((name) => name.endsWith("-OFL.txt")).sort()) {
+        this.emitFile({ type: "asset", fileName: `licences/${file}`, source: readFileSync(resolve(FONT_FILES, file)) });
+      }
+    },
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, context) {
+        return Object.keys(context.bundle ?? {}).filter((name) => name.endsWith(".woff2")).sort().map((name) => ({
+          tag: "link",
+          attrs: { rel: "preload", as: "font", type: "font/woff2", href: `./${name}`, crossorigin: true },
+          injectTo: "head" as const,
+        }));
+      },
+    },
+  };
+}
+
+/** Cloudflare Pages accepts files up to 25 MiB (INF-M9); the precache takes the same limit. */
+const MAX_PRECACHE_FILE_BYTES = 25 * 1024 * 1024;
+
+// Static site (INF-M2). The web build goes to `dist/web`: `dist/` itself also receives the
+// TypeScript declaration output of `tsc -b`, and both are git-ignored.
+//
+// Installable page (M0-25, INF-M3..M5): `vite-plugin-pwa` in prompt mode. The service worker
+// precaches the whole build (code, scene descriptions, kit models, icons), so the app starts
+// without a network after the first visit. A new build waits until the page asks for it
+// (`src/pwa.ts`): nothing reloads or swaps code during play on its own (INF-M4). The page
+// registers the worker itself through `virtual:pwa-register`, so no inline script is needed
+// and the content security policy of `public/_headers` can stay "self only".
+//
+// `RC_BUILD_ID` names the build in the page (`__BUILD_ID__`); CI will set it to the commit.
+// The default keeps `pnpm build` byte-for-byte repeatable.
+export default defineConfig({
+  base: "./",
+  define: {
+    __BUILD_ID__: JSON.stringify(process.env["RC_BUILD_ID"] ?? "local"),
+  },
+  plugins: [
+    kitAssets(),
+    fontFiles(),
+    pagesHeaders(),
+    VitePWA({
+      registerType: "prompt",
+      injectRegister: false,
+      // The icons are already matched by `globPatterns`; listing them twice is not needed.
+      includeManifestIcons: false,
+      manifest: {
+        name: "Silt and Sun",
+        short_name: "Ил и Солнце",
+        start_url: "./",
+        scope: "./",
+        display: "standalone",
+        // Palette slot `soil_wet`, and the page background of `src/style.css`.
+        theme_color: "#5D4838",
+        background_color: "#2B241C",
+        icons: [
+          { src: "icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        ],
+      },
+      workbox: {
+        globPatterns: ["**/*.{js,css,html,json,glb,png,bin,woff2}"],
+        maximumFileSizeToCacheInBytes: MAX_PRECACHE_FILE_BYTES,
+        cleanupOutdatedCaches: true,
+      },
+    }),
+  ],
+  build: {
+    outDir: "dist/web",
+    emptyOutDir: true,
+    target: "es2022",
+    chunkSizeWarningLimit: 1200,
+  },
+  server: {
+    port: 5173,
+    strictPort: false,
+  },
+  preview: {
+    port: 4173,
+    strictPort: false,
+  },
+});

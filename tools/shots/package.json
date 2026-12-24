@@ -1,0 +1,20 @@
+{
+  "name": "@rc/shots",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@rc/render-babylon": "workspace:*"
+  },
+  "scripts": {
+    "gen": "tsx src/gen-scene.ts",
+    "gen:check": "tsx src/gen-scene.ts --check",
+    "shot": "tsx src/shot.ts",
+    "measure": "tsx src/measure.ts",
+    "diff": "tsx src/diff.ts",
+    "s3": "tsx src/s3.ts"
+  }
+}

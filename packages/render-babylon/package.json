@@ -1,0 +1,16 @@
+{
+  "name": "@rc/render-babylon",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./spike-scene": "./src/spike/sceneEntry.ts"
+  },
+  "dependencies": {
+    "@babylonjs/core": "9.40.0",
+    "@rc/asset-kit": "workspace:*",
+    "@rc/content": "workspace:*",
+    "@rc/sim-core": "workspace:*"
+  }
+}

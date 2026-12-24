@@ -1,0 +1,157 @@
+// The interface store: signals only (architecture "UI", State).
+//
+// (a) Sampled simulation values, written by `applySample` from the bridge and by nothing else.
+// (b) Pure interface state: scale, the Council page asked for.
+// Each value is its own signal, so a change of funds redraws the funds number and nothing
+// else (UI-X4, FR-UI-10).
+
+import { batch, computed, signal } from "@preact/signals";
+import type { CalendarDef } from "@rc/content";
+
+import type {
+  BuildCategoryId, BuildListSample, ConfirmSample, GoalSample, HintSample, InspectorData, MoodSample, PeopleSample, PurseSample, RefusalSample, RiverSample,
+  SampleGap, SelectionRef, SpeedStep, ToolSample, UiSample, UndoSample, VictorySample,
+} from "./bridge";
+
+/** Interface scale steps in percent (FR-A11Y-01). */
+export type UiScale = 100 | 115 | 130;
+export const UI_SCALES: readonly UiScale[] = [100, 115, 130];
+
+/** Council pages the status cluster and the goal pills lead to (PRD 9.1). */
+export type CouncilPage = "overview" | "people" | "treasury";
+
+const EMPTY_CALENDAR: CalendarDef = { tickMs: 0, ticksPerDay: 1, daysPerMonth: 1, seasons: [], months: [] };
+const EMPTY_RIVER: RiverSample = { levels: [], levelMax: 1, forecast: null, sowingDay: null, harvestDay: null };
+
+export const calendar = signal<CalendarDef>(EMPTY_CALENDAR);
+
+export const year = signal(1);
+export const dayOfYear = signal(0);
+export const funds = signal(0);
+export const fundsMonthlyChange = signal(0);
+export const population = signal(0);
+export const vacancy = signal(0);
+export const mood = signal<MoodSample | null>(null);
+export const river = signal<RiverSample>(EMPTY_RIVER);
+export const paused = signal(false);
+export const speed = signal<SpeedStep>(1);
+export const effectiveSpeed = signal(1);
+export const goals = signal<readonly GoalSample[]>([]);
+
+/** Sample fields without a source in the simulation yet; shown as a "no value" mark. */
+export const missing = signal<readonly SampleGap[]>([]);
+export const build = signal<BuildListSample | null>(null);
+export const tool = signal<ToolSample | null>(null);
+export const undo = signal<UndoSample | null>(null);
+export const refusal = signal<RefusalSample | null>(null);
+export const hint = signal<HintSample | null>(null);
+export const selection = signal<SelectionRef | null>(null);
+export const confirm = signal<ConfirmSample | null>(null);
+export const victory = signal<VictorySample | null>(null);
+export const purse = signal<PurseSample | null>(null);
+export const people = signal<PeopleSample | null>(null);
+/** The note open under the status cluster: the treasury's or the residents'. Pure interface state. */
+export const statusNote = signal<"funds" | "people" | null>(null);
+/** The answer of the bridge's inspector query for `selection`; written by `refreshInspector`. */
+export const inspector = signal<InspectorData | null>(null);
+
+export const uiScale = signal<UiScale>(100);
+export const councilRequest = signal<CouncilPage | null>(null);
+/** The dock category whose tray is open. Pure interface state. */
+export const openCategory = signal<BuildCategoryId | null>(null);
+/**
+ * The one thing that looks selected in the dock: the category whose tray is open, else the
+ * category of the tool in hand, or the demolish tool. Never more than one at a time.
+ */
+export const dockSelection = computed<BuildCategoryId | "demolish" | null>(() => {
+  if (openCategory.value !== null) return openCategory.value;
+  const held = tool.value?.choice;
+  if (held === undefined) return null;
+  if (held.kind === "demolish") return "demolish";
+  return build.value?.categories.find((category) => category.entries.some(({ choice }) => choice.kind === held.kind && choice.id === held.id))?.id ?? null;
+});
+/** The lens a "show me" link asked for, until the lens wheel exists to take it. */
+export const lensRequest = signal<string | null>(null);
+
+/** Plain-data equality for the small panel samples: they hold numbers, strings and lists only. */
+export const sameData = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+const sameMood = (a: MoodSample | null, b: MoodSample): boolean =>
+  a !== null && a.nameKey === b.nameKey && a.step === b.step && a.steps === b.steps;
+
+const sameRiver = (a: RiverSample, b: RiverSample): boolean =>
+  a.levels === b.levels && a.levelMax === b.levelMax && a.sowingDay === b.sowingDay && a.harvestDay === b.harvestDay &&
+  a.forecast?.nameKey === b.forecast?.nameKey && a.forecast?.step === b.forecast?.step &&
+  a.forecast?.steps === b.forecast?.steps && a.forecast?.seasonIndex === b.forecast?.seasonIndex &&
+  a.forecast?.confidencePercent === b.forecast?.confidencePercent;
+
+const sameGoals = (a: readonly GoalSample[], b: readonly GoalSample[]): boolean =>
+  a.length === b.length &&
+  a.every((goal, i) => {
+    const other = b[i];
+    return other !== undefined && goal.id === other.id && goal.labelKey === other.labelKey &&
+      goal.labelParams === other.labelParams && goal.value === other.value && goal.target === other.target &&
+      goal.met === other.met && goal.flag === other.flag;
+  });
+
+/** Writes one sample. Signals whose value did not change do not notify anyone. */
+export function applySample(sample: UiSample): void {
+  batch(() => {
+    year.value = sample.year;
+    dayOfYear.value = sample.dayOfYear;
+    funds.value = sample.funds;
+    fundsMonthlyChange.value = sample.fundsMonthlyChange;
+    population.value = sample.population;
+    vacancy.value = sample.vacancy;
+    paused.value = sample.paused;
+    speed.value = sample.speed;
+    effectiveSpeed.value = sample.effectiveSpeed;
+    if (!sameMood(mood.value, sample.mood)) mood.value = sample.mood;
+    if (!sameRiver(river.value, sample.river)) river.value = sample.river;
+    if (!sameGoals(goals.value, sample.goals)) goals.value = sample.goals;
+
+    const gaps = sample.missing ?? [];
+    if (!sameData(missing.value, gaps)) missing.value = gaps;
+    const nextBuild = sample.build ?? null;
+    if (!sameData(build.value, nextBuild)) build.value = nextBuild;
+    const nextTool = sample.tool ?? null;
+    if (!sameData(tool.value, nextTool)) tool.value = nextTool;
+    const nextUndo = sample.undo ?? null;
+    if (!sameData(undo.value, nextUndo)) undo.value = nextUndo;
+    const nextRefusal = sample.refusal ?? null;
+    if (refusal.value?.id !== nextRefusal?.id) refusal.value = nextRefusal;
+    const nextHint = sample.hint ?? null;
+    if (!sameData(hint.value, nextHint)) hint.value = nextHint;
+    const nextSelection = sample.selection ?? null;
+    if (!sameData(selection.value, nextSelection)) selection.value = nextSelection;
+    const nextConfirm = sample.confirm ?? null;
+    if (confirm.value?.id !== nextConfirm?.id) confirm.value = nextConfirm;
+    const nextVictory = sample.victory ?? null;
+    if (!sameData(victory.value, nextVictory)) victory.value = nextVictory;
+    const nextPurse = sample.purse ?? null;
+    if (!sameData(purse.value, nextPurse)) purse.value = nextPurse;
+    const nextPeople = sample.people ?? null;
+    if (!sameData(people.value, nextPeople)) people.value = nextPeople;
+  });
+}
+
+/** Back to the state before any sample; `mountUi` calls it on unmount. */
+export function resetPanels(): void {
+  batch(() => {
+    missing.value = [];
+    build.value = null;
+    tool.value = null;
+    undo.value = null;
+    refusal.value = null;
+    hint.value = null;
+    selection.value = null;
+    confirm.value = null;
+    victory.value = null;
+    purse.value = null;
+    people.value = null;
+    statusNote.value = null;
+    inspector.value = null;
+    openCategory.value = null;
+    lensRequest.value = null;
+  });
+}

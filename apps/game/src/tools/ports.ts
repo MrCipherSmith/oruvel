@@ -1,0 +1,203 @@
+// The ports of the tool state machine (M1-35). The tools are pure logic: they read the
+// town through `ToolWorld`, build commands through `ToolCommands` and speak to the rest of
+// the shell through `ToolSink`. Nothing here knows the renderer, the DOM or the interface;
+// `simPorts.ts` connects the ports to the real things.
+//
+// Validity always comes from the simulation (FR-UI-03, REN-X5, SIM-M15): the tools decide
+// only which tiles a gesture covers. Reasons are text keys (SIM-M10, SIM-M11).
+
+import type { Command } from "@rc/sim-core";
+import type { SelectionRef, TextParams } from "@rc/ui";
+
+import type { Tile } from "../input/viewPort";
+
+/** A reason code: a text key of the message catalogues. */
+export type ReasonCode = string;
+
+/** A rectangle of tiles: north-west corner and size. */
+export interface TileRect {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+export interface BuildingFacts {
+  readonly nameKey: string;
+  /** Footprint in tiles. */
+  readonly w: number;
+  readonly h: number;
+  /** Rings for one; for a drawn plot, see `drawn`. */
+  readonly cost: number;
+  /** Set for a kind that is drawn as a rectangle and is that rectangle (a flood plot). */
+  readonly drawn: { readonly minSide: number; readonly maxSide: number; readonly costPerTile: number } | null;
+  /** True for a kind that is laid out many at a time by dragging a rectangle (house lots). */
+  readonly byRectangle: boolean;
+}
+
+export interface RoadFacts {
+  readonly nameKey: string;
+  /** Rings per tile. */
+  readonly cost: number;
+}
+
+/** One thing a clearing would remove. */
+export interface ClearedThing extends TileRect {
+  /** Building id, or -1 for a road tile. */
+  readonly building: number;
+}
+
+/** How many things of one building or road kind a clearing would remove. */
+export interface ClearedKind {
+  readonly nameKey: string;
+  readonly count: number;
+}
+
+export interface DemolishCount {
+  /** The core's reason against it, or null. */
+  readonly reason: ReasonCode | null;
+  /** Everything that would go, each building with its whole footprint. */
+  readonly things: readonly ClearedThing[];
+  /** The same by kind: buildings in the order of the content, then roads. */
+  readonly kinds: readonly ClearedKind[];
+  readonly buildings: number;
+  readonly roadTiles: number;
+  /** Houses with residents among the buildings (FR-ROAD-07). */
+  readonly occupiedHouses: number;
+  /** Other buildings among them that hold goods or have workers: a store with grain, a plot with its harvest, a staffed well. */
+  readonly inUse: number;
+  /** Rings returned, or null while the core does not say. */
+  readonly refund: number | null;
+}
+
+/** The read side: the town as the tools need to see it. */
+export interface ToolWorld {
+  building(id: string): BuildingFacts | null;
+  road(id: string): RoadFacts | null;
+  /** Null when the building may stand with its north-west corner there, else the reason. */
+  checkBuilding(id: string, x: number, y: number): ReasonCode | null;
+  /**
+   * For a place where the building may stand: the core's warning that it would not work as
+   * it stands there (no road beside a building that needs one), or null. A text key.
+   */
+  warnBuilding(id: string, x: number, y: number): ReasonCode | null;
+  /** Null when a drawn plot may cover the rectangle, else the reason. */
+  checkPlot(id: string, rect: TileRect): ReasonCode | null;
+  /** Null when the tile may carry the road, else the reason. */
+  checkRoadTile(road: string, x: number, y: number): ReasonCode | null;
+  /**
+   * Null when the whole path may be laid, else the reason and the tile it is about. It finds what
+   * no single tile shows: a slope between two tiles of the path that is too steep.
+   */
+  checkRoadPath(road: string, path: readonly number[]): { readonly reason: ReasonCode; readonly x: number; readonly y: number } | null;
+  /** Whether the tile already carries this road kind (it then costs nothing). */
+  hasRoad(road: string, x: number, y: number): boolean;
+  /** The same object as long as neither the rectangle nor the town changes. */
+  demolishCount(rect: TileRect): DemolishCount;
+  /**
+   * Rings that may still be spent: the purse plus the debt the Council allows (the core's
+   * debt limit), or null while the core keeps no purse.
+   */
+  spendable(): number | null;
+  /** What a click on a tile selects: a walker on it, the building that stands there, or the tile. */
+  thingAt(tile: Tile): SelectionRef;
+}
+
+/** What a placement put down; the undo names it (FR-ROAD-08). */
+export interface Placement {
+  readonly kind: "road" | "lots" | "plot" | "building";
+  /** Road or building kind id. */
+  readonly id: string;
+  readonly nameKey: string;
+  /** The pieces that were accepted: one rectangle per building, the tiles of a road as its path. */
+  readonly pieces: readonly TileRect[];
+  /** A road's path as x,y pairs; empty otherwise. */
+  readonly path: readonly number[];
+}
+
+/** Builds the commands the core understands. See `simPorts.ts` for what it understands today. */
+export interface ToolCommands {
+  placeRoad(road: string, path: readonly number[]): Command;
+  placeBuilding(id: string, x: number, y: number): Command;
+  /**
+   * The commands for a rectangle of lots: either one per lot, in the order given, or one
+   * for the whole `area` (the smallest rectangle around every lot of the drag).
+   */
+  placeLots(id: string, lots: readonly Tile[], area: TileRect): readonly Command[];
+  /** Null when the core cannot place a drawn plot. */
+  placePlot(id: string, rect: TileRect): Command | null;
+  demolish(rect: TileRect): Command;
+  /** Null when the core has no undo. */
+  undo(placement: Placement): readonly Command[] | null;
+}
+
+export type ToolKind = "inspect" | "road" | "lots" | "plot" | "building" | "demolish";
+
+export interface ToolState {
+  readonly kind: ToolKind;
+  /** Road or building kind id; empty for inspect and demolish. */
+  readonly id: string;
+}
+
+export interface PreviewPiece extends TileRect {
+  /** The core's answer for this piece. */
+  readonly valid: boolean;
+  readonly reason: ReasonCode | null;
+  /** A road tile that is already there: drawn, but neither paid nor laid again. */
+  readonly existing?: boolean;
+}
+
+/** A request to the renderer: draw this ghost (FR-UI-03). */
+export interface ToolPreview {
+  readonly tool: ToolKind;
+  readonly id: string;
+  readonly pieces: readonly PreviewPiece[];
+  /** Whether releasing now would send a command. */
+  readonly valid: boolean;
+  /** One line on why not, when `valid` is false. */
+  readonly reason: ReasonCode | null;
+  readonly reasonParams?: TextParams;
+  /** Rings the gesture would cost now. */
+  readonly cost: number;
+  /** A valid preview only: what is placed would not work as it stands, and why (a text key). */
+  readonly warning?: ReasonCode;
+  /** Demolish only: what would go. */
+  readonly demolish?: DemolishCount;
+}
+
+export interface ConfirmRequest {
+  readonly kind: "demolish";
+  readonly buildings: number;
+  readonly roadTiles: number;
+  readonly occupiedHouses: number;
+  readonly inUse: number;
+  readonly kinds: readonly ClearedKind[];
+  readonly refund: number | null;
+}
+
+/** The write side: everything the tools ask of the rest of the shell. */
+export interface ToolSink {
+  /** Draw this ghost; null takes it away. */
+  preview(preview: ToolPreview | null): void;
+  /** The tile the pointer is on now, told before every preview; null off the map. A refusal is about the tile it was raised on. */
+  aimed?(tile: Tile | null): void;
+  /** Queue a command; returns its ticket. The outcome comes back through `ToolController.commandResults`. */
+  send(command: Command): number;
+  /** Show a refusal at the pointer; nothing fails silently (FR-UI-04). `tile` is what the reason is about. */
+  refuse(reason: ReasonCode, tile: Tile | null, params?: TextParams): void;
+  /** Ask before a destructive action (FR-UI-12); the answer comes back through `answerConfirm`. */
+  askConfirm(request: ConfirmRequest): void;
+  /** The question is no longer open. */
+  closeConfirm(): void;
+  /** A placement was accepted and can be taken back; null withdraws the offer. */
+  offerUndo(placement: Placement | null): void;
+  /**
+   * A clearing was accepted. True when the shell can take it back (`clearingUndo.ts`) and has
+   * offered that; without this member, or after false, a clearing withdraws every offer.
+   */
+  offerClearingUndo?(): boolean;
+  /** Takes the last clearing back. False, with nothing changed, when that is no longer possible. */
+  undoClearing?(): boolean;
+  toolChanged(tool: ToolState): void;
+  select(selection: SelectionRef | null): void;
+}

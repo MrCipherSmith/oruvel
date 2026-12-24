@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "rubble_3x3",
+  "category": "buildings",
+  "footprint": [3, 3],
+  "note": "Rubble of a 3x3 building (PRD FR-RISK-03 and FR-RISK-04). The same family as rubble_1x1 and rubble_2x2, with the stubs of an inner wall as well as the outer ones.",
+  "attach": { "door": [0, 0, 1.5] },
+  "parts": [
+    { "part": "block", "params": { "w": 2.9, "d": 2.9, "h": 0.04 }, "slots": { "side": "rock_umber", "top": "rock_umber" }, "note": "pad" },
+    { "part": "battered_wall", "at": [-0.55, 0.04, -1.3], "params": { "w": 1.3, "d": 0.18, "h": 0.62, "top": 1 }, "slots": { "top": "mud_brick_dark" }, "note": "wall stub, back" },
+    { "part": "battered_wall", "at": [0.6, 0.04, -1.3], "params": { "w": 0.7, "d": 0.18, "h": 0.3, "top": 1 }, "slots": { "top": "mud_brick_dark" }, "note": "wall stub, back, lower" },
+    { "part": "battered_wall", "at": [-1.3, 0.04, -0.7], "params": { "w": 0.18, "d": 1.0, "h": 0.44, "top": 1 }, "slots": { "top": "mud_brick_dark" }, "note": "wall stub, left" },
+    { "part": "battered_wall", "at": [-1.3, 0.04, 0.6], "params": { "w": 0.18, "d": 0.5, "h": 0.2, "top": 1 }, "slots": { "top": "mud_brick_dark" }, "note": "wall stub, left, lower" },
+    { "part": "battered_wall", "at": [1.28, 0.04, 0.3], "params": { "w": 0.18, "d": 0.8, "h": 0.26, "top": 1 }, "slots": { "top": "mud_brick_dark" }, "note": "wall stub, right" },
+    { "part": "battered_wall", "at": [0.1, 0.04, -0.3], "params": { "w": 0.16, "d": 0.7, "h": 0.36, "top": 1 }, "slots": { "top": "mud_brick_dark" }, "note": "inner wall stub" },
+    { "part": "dome", "at": [-0.6, 0.04, -0.7], "params": { "r": 0.42, "h": 0.22, "segs": 8, "rings": 2 }, "slots": { "dome": "mud_brick_dark" }, "note": "heap" },
+    { "part": "dome", "at": [0.75, 0.04, -0.65], "params": { "r": 0.3, "h": 0.15, "segs": 7, "rings": 2 }, "slots": { "dome": "mud_brick_dark" }, "note": "heap" },
+    { "part": "dome", "at": [-0.7, 0.04, 0.85], "params": { "r": 0.24, "h": 0.12, "segs": 6, "rings": 2 }, "slots": { "dome": "mud_brick_dark" }, "note": "heap" },
+    { "part": "rubble", "at": [0.05, 0.04, 0.5], "seed": 7, "params": { "w": 2.4, "d": 1.6, "count": 16, "size": 0.26, "h": 0.15 } },
+    { "part": "rubble", "at": [0.7, 0.04, -0.65], "seed": 8, "params": { "w": 0.9, "d": 0.9, "count": 4, "size": 0.2, "h": 0.12 } },
+    { "part": "block", "at": [-0.3, 0.04, 0.1], "rotY": 24, "params": { "w": 1.4, "d": 0.07, "h": 0.1 }, "slots": { "side": "wood_dark", "top": "wood_dark" }, "note": "fallen beam" },
+    { "part": "block", "at": [0.6, 0.04, 0.75], "rotY": -48, "params": { "w": 0.9, "d": 0.07, "h": 0.08 }, "slots": { "side": "wood_dark", "top": "wood_dark" }, "note": "fallen beam" },
+    { "part": "block", "at": [-0.75, 0.04, 0.3], "rotY": 80, "params": { "w": 0.7, "d": 0.07, "h": 0.08 }, "slots": { "side": "wood_dark", "top": "wood_dark" }, "note": "fallen beam" }
+  ]
+}

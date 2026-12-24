@@ -1,0 +1,16 @@
+.fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rc-gap);
+  max-inline-size: 16rem;
+  padding: var(--rc-pad);
+  font-size: var(--rc-text-s);
+}
+
+.retry {
+  padding: 0.25rem 0.625rem;
+  border: var(--rc-hairline) solid var(--rc-line);
+  border-radius: calc(var(--rc-radius) / 2);
+  background: var(--rc-plate-raised);
+}

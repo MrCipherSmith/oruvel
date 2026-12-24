@@ -1,0 +1,24 @@
+{
+  "name": "@rc/asset-build",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsx src/cli.ts build",
+    "lint": "tsx src/cli.ts lint",
+    "sheet": "tsx src/cli.ts sheet",
+    "palette-table": "tsx src/cli.ts palette-table"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "@rc/asset-kit": "workspace:*",
+    "pngjs": "7.0.0"
+  },
+  "devDependencies": {
+    "@types/pngjs": "6.0.5"
+  }
+}

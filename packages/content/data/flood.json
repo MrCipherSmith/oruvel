@@ -1,0 +1,22 @@
+{
+  "_note": "The yearly flood, fertility and groundwater (PRD 7.3). All values are tunables, reasoned from this game's calendar (24 days a month; the Swell is the three months Firstwater, Brim, Ebb, 72 days). Strengths: five, weakest first; weight is the relative chance of a year (the base weights sum to 100, so they read as percent: a Fair year four times in ten, the two extremes together under one in five; a mission may give its own weights) and peakLevelSteps is how many height steps above low water the peak reaches (2 to 6, one step per strength, so a weaker flood reaches fewer floodplain bands). Curve: the PRD fixes the shape only (rising through Firstwater, highest in Brim, falling through Ebb, low for the other seven months); the points here are this file's choice, the simplest table with that shape: the level climbs in a straight line from low water on day 1 of Firstwater to the peak on day 1 of Brim, stands at the peak to day 24 of Brim, and is back at low water on day 1 of Mudfoot, when sowing starts. The level on any day is a straight line between two points, as a share of that year's peak, in whole-number arithmetic. With this curve, if a tile is under water while the level is at or above its own step, then in a Fair year (peak 4 steps) the band one step above low water is under water for about 60 days, the second band about 48, the third about 36 and the top band 24. Low water stands at height step 0, the step of the river bed on every map, so floodplain bands are the height steps 1 to 6 and a map's dry land starts above the band it wants to keep dry (lowWaterLevel; chosen here, the PRD leaves the height scale to the map format). Only floodplain goes under water (floodableTerrain); the low-bank land that a Wild flood covers is a map mark that arrives with mission 3. Fertility: 5 points per day under water up to the cap 255 (the fertility layer is one byte), so about 51 days fill a tile, which is what the PRD means by 'about 50 of the Swell's 72 days'; the four bands of a Fair year then come to 100%, 94%, 71% and 47% of the cap, about 78% on average, and the closure arithmetic's typical fertility of 70% (data/closure.json) is a little under that. A tile the flood did not reach keeps 35% of last year's value, so one missed year hurts and two in a row nearly empty a field. Forecast: read on day 1 of Dust, the last month, right 70 times in 100 and otherwise off by one step; the Marker Stair's and Ummelu's bonuses arrive with that content (mission 3). Waterlogging (15% of a building's cost to repair) is read from mission 3 on. Groundwater: a tile within 8 tiles of river, floodplain or marsh; wells and, later, date groves need it.",
+  "strengths": [
+    { "id": "meagre", "nameKey": "flood.strength.meagre.name", "weight": 8, "peakLevelSteps": 2 },
+    { "id": "low", "nameKey": "flood.strength.low.name", "weight": 20, "peakLevelSteps": 3 },
+    { "id": "fair", "nameKey": "flood.strength.fair.name", "weight": 40, "peakLevelSteps": 4 },
+    { "id": "generous", "nameKey": "flood.strength.generous.name", "weight": 22, "peakLevelSteps": 5 },
+    { "id": "wild", "nameKey": "flood.strength.wild.name", "weight": 10, "peakLevelSteps": 6 }
+  ],
+  "curve": [
+    { "month": "firstwater", "day": 1, "percentOfPeak": 0 },
+    { "month": "brim", "day": 1, "percentOfPeak": 100 },
+    { "month": "brim", "day": 24, "percentOfPeak": 100 },
+    { "month": "mudfoot", "day": 1, "percentOfPeak": 0 }
+  ],
+  "lowWaterLevel": 0,
+  "floodableTerrain": ["floodplain"],
+  "forecast": { "month": "dust", "day": 1, "accuracyPercent": 70 },
+  "fertility": { "perFloodedDay": 5, "cap": 255, "carryOverPercent": 35 },
+  "waterlogRepairCostPercent": 15,
+  "groundwater": { "distance": 8, "terrain": ["river", "floodplain", "marsh"] }
+}

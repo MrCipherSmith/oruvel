@@ -1,0 +1,112 @@
+/* The letter lies in the middle of the window; the box around it lets every event through to the map. */
+.place {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5rem 1rem 7rem;
+  pointer-events: none;
+}
+
+.letter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  inline-size: min(30rem, 100%);
+  max-block-size: 100%;
+  padding: 1rem 1.125rem;
+  border-color: var(--rc-active);
+  overflow-y: auto;
+}
+
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: start;
+  column-gap: 0.5rem;
+}
+
+.kicker {
+  margin: 0;
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+}
+
+.title {
+  grid-column: 1;
+  margin: 0;
+  font-family: var(--rc-font-display);
+  font-size: var(--rc-text-xl);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.close {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+}
+
+.close:hover {
+  background: var(--rc-plate-raised);
+}
+
+.body {
+  margin: 0;
+  font-size: var(--rc-text-m);
+  line-height: 1.45;
+  /* The letter is written in paragraphs. */
+  white-space: pre-line;
+}
+
+.heading {
+  margin: 0.25rem 0 0;
+  font-size: var(--rc-text-s);
+  font-weight: 600;
+  color: var(--rc-text-muted);
+}
+
+.goals {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goal {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3125rem 0.625rem;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: var(--rc-plate-sunk);
+  font-size: var(--rc-text-m);
+}
+
+.target {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.begin {
+  align-self: flex-end;
+  margin-block-start: 0.25rem;
+  padding: 0.4375rem 1rem;
+  border-radius: 1.25rem;
+  background: var(--rc-active);
+  color: var(--rc-on-active);
+  font-size: var(--rc-text-m);
+  font-weight: 700;
+}
+
+.begin:hover {
+  background: var(--rc-text);
+}

@@ -1,0 +1,19 @@
+{
+  "_note": "Walker rules for data set 1: the walkers of mission 1 (PRD 7.2, 7.5 and 8.5). This file adds a rule sheet to the kernel kind in core.json (warden) and defines six further kinds in full; index order is core.json first, then this file. All values are tunables. From the PRD: houses within 2 tiles of a patrol walker are served (serviceRadius; the same 2 tiles as a house lot's reach to a road, so a house that can be settled can be served); a patrol walker avoids the last 12 tiles it walked (recentMemory: three days' walk at 4 tiles a day, enough to take the other branch at a junction and not so long that it refuses to turn back in a dead end); 3 patrol routes are kept per building for the inspector (traceCount); a carter or buyer looks for a taker or a store within 80 road tiles (cartSearchLimit: 800 ticks, 20 days' walk one way, so that the longest round trip stays under two 24-day months); a vendor carries 20 units. A carter carries 12, not the PRD's first value of 10: a plot has one harvest carter per 4 tiles (data/buildings) and a tile yields at most 6 units, so each carter has at most 24 units to move, which is exactly two loads of 12; a harvest is then cleared in two trips each, and with 10 a full plot needed a third trip that did not fit into the harvest month unless the granary stood next to the field. A vendor does not hold the goods in hand: the load is how many units one round may hand out from the stall's stock, so nothing is ever in limbo between stall and house. Chosen here because the PRD gives no value: (1) a buyer carries 20 units, one vendor's load, so one trip to the granary stocks one round; (2) patrolFreshWeight 4: at a junction a patrol walker never turns straight back while another way is open, and among the ways open a tile it has not walked within its memory is four times as likely as one it remembers, strong enough that the second branch of a fork is nearly always taken after the first and weak enough that a walker still wanders; (3) pathBudgetPerTick 16 and pathLandRequestUnits 12: path requests wait in a queue and each tick serves 16 units of them, a road request costing 1 and a request across open ground 12. Measured in the development sandbox on a 160x160 map with a street every fourth row and column, a road request took 0.03 ms and a request across open ground up to 1.3 ms on average through a maze of walls, so a tick spends about half a millisecond on roads and serves at most one open-ground request; with 300 walkers asking at once the last one waits 19 ticks, about two seconds. behaviour says how a walker moves: a patrol walker wanders along roads from its building within a step budget, a destination walker takes the shortest route to a goal. offRoad marks the walkers that may cross open ground for the last tiles: carters fetching a harvest, field hands, and families going to or from a lot that stands up to 2 tiles from the road (PRD FR-ROAD-03).",
+  "serviceRadius": 2,
+  "recentMemory": 12,
+  "traceCount": 3,
+  "cartSearchLimit": 80,
+  "patrolFreshWeight": 4,
+  "pathBudgetPerTick": 16,
+  "pathLandRequestUnits": 12,
+  "kinds": [
+    { "id": "warden", "behaviour": "patrol" },
+    { "id": "vendor", "nameKey": "walker.vendor.name", "behaviour": "patrol", "carry": 20 },
+    { "id": "carter", "nameKey": "walker.carter.name", "behaviour": "destination", "carry": 12, "offRoad": true },
+    { "id": "buyer", "nameKey": "walker.buyer.name", "behaviour": "destination", "carry": 20 },
+    { "id": "migrant_family", "nameKey": "walker.migrant_family.name", "behaviour": "destination", "offRoad": true },
+    { "id": "leaving_family", "nameKey": "walker.leaving_family.name", "behaviour": "destination", "offRoad": true },
+    { "id": "field_hand", "nameKey": "walker.field_hand.name", "behaviour": "destination", "offRoad": true }
+  ]
+}

@@ -1,0 +1,244 @@
+{
+  "format": "rc-map",
+  "mapVersion": 1,
+  "id": "naveth",
+  "nameKey": "map.naveth.name",
+  "width": 96,
+  "height": 96,
+  "seed": 10,
+  "generator": {
+    "version": 1,
+    "params": {
+      "size": {
+        "width": 96,
+        "height": 96
+      },
+      "lowWaterLevel": 3,
+      "floodSteps": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "relief": {
+        "steps": 4,
+        "tilt": 3,
+        "cells": [
+          40,
+          20,
+          10
+        ]
+      },
+      "river": {
+        "side": "west",
+        "banks": "one",
+        "offset": 11,
+        "width": 8,
+        "widthVariation": 3,
+        "meander": 5,
+        "controlSpacing": 26
+      },
+      "floodplain": {
+        "width": 27,
+        "widthVariation": 6,
+        "slopeTenths": 54,
+        "wobbleTenths": 14
+      },
+      "bank": {
+        "lowBankWidth": 2,
+        "riseTenths": 15
+      },
+      "terrain": {
+        "rockPercent": 4,
+        "duneWidth": 9,
+        "duneWobble": 4,
+        "marshPockets": 3,
+        "marshTiles": [
+          10,
+          16
+        ]
+      },
+      "fertility": {
+        "byBand": [
+          255,
+          235,
+          210,
+          180,
+          150
+        ],
+        "marsh": 140,
+        "land": 48,
+        "landReach": 8,
+        "variation": 14
+      },
+      "resources": [
+        {
+          "id": "reeds",
+          "spots": 3,
+          "tiles": [
+            7,
+            11
+          ],
+          "terrain": [
+            "marsh"
+          ],
+          "wetDistance": [
+            0,
+            0
+          ],
+          "spacing": 12
+        },
+        {
+          "id": "clay",
+          "spots": 1,
+          "tiles": [
+            10,
+            14
+          ],
+          "terrain": [
+            "land"
+          ],
+          "wetDistance": [
+            2,
+            7
+          ],
+          "spacing": 12
+        }
+      ],
+      "entry": {
+        "edge": "north",
+        "fromPercent": 55,
+        "toPercent": 80
+      },
+      "exit": {
+        "edge": "south",
+        "fromPercent": 55,
+        "toPercent": 80
+      },
+      "monument": {
+        "w": 8,
+        "h": 6,
+        "wetDistance": [
+          4,
+          14
+        ]
+      },
+      "decor": {
+        "palmPerMille": 260,
+        "shrubPerMille": 25,
+        "reedClumpPerMille": 420,
+        "boulderPerMille": 160
+      }
+    }
+  },
+  "terrainIds": [
+    "land",
+    "floodplain",
+    "river",
+    "rock",
+    "dune",
+    "marsh"
+  ],
+  "resourceIds": [
+    "reeds",
+    "clay"
+  ],
+  "decorIds": [
+    "palm",
+    "shrub",
+    "reed_clump",
+    "boulder"
+  ],
+  "water": {
+    "lowWaterLevel": 3,
+    "floodSteps": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  "entry": {
+    "x": 72,
+    "y": 0
+  },
+  "exit": {
+    "x": 74,
+    "y": 95
+  },
+  "monument": {
+    "x": 56,
+    "y": 35,
+    "w": 8,
+    "h": 6
+  },
+  "river": {
+    "side": "west",
+    "controlPoints": [
+      {
+        "x": 15,
+        "y": -31
+      },
+      {
+        "x": 8,
+        "y": -5
+      },
+      {
+        "x": 15,
+        "y": 21
+      },
+      {
+        "x": 9,
+        "y": 47
+      },
+      {
+        "x": 16,
+        "y": 73
+      },
+      {
+        "x": 14,
+        "y": 99
+      },
+      {
+        "x": 7,
+        "y": 125
+      }
+    ]
+  },
+  "layersFile": "layers.bin",
+  "layers": [
+    {
+      "name": "height",
+      "type": "u8",
+      "length": 9216,
+      "hash": "3932b19c"
+    },
+    {
+      "name": "terrain",
+      "type": "u8",
+      "length": 9216,
+      "hash": "7a0cf4e7"
+    },
+    {
+      "name": "fertility",
+      "type": "u8",
+      "length": 9216,
+      "hash": "c638c96d"
+    },
+    {
+      "name": "resource",
+      "type": "u8",
+      "length": 9216,
+      "hash": "d2281f3a"
+    },
+    {
+      "name": "decor",
+      "type": "u8",
+      "length": 9216,
+      "hash": "28fb9173"
+    }
+  ],
+  "hash": "1c0a2160"
+}

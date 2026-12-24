@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "work_hoe",
+  "category": "props",
+  "footprint": [1, 1],
+  "note": "The same hoe at work: held low in front, the blade on the soil. Its origin is the blade's foot. Drawn at the size of a walker of STYLE.walkerHeight (0.45); its origin is the point where it is held, and the game view's table (game/roles.ts) says where on the body that is. Faces +Z.",
+  "parts": [
+    { "part": "block", "params": {"w": 0.1, "d": 0.045, "h": 0.09}, "slots": {"side": "copper_metal", "top": "copper_metal"}, "note": "blade" },
+    { "part": "rod", "at": [0, 0.05, 0], "rotY": 180, "params": {"len": 0.4, "t": 0.04, "tilt": 35}, "slots": {"rod": "wood_dark", "end": "wood_dark"}, "note": "handle, up to the hands" }
+  ]
+}

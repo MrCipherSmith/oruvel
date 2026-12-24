@@ -1,0 +1,39 @@
+.dial {
+  display: block;
+  flex: none;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+}
+
+.face {
+  fill: var(--rc-plate-sunk);
+}
+
+.arc {
+  fill: none;
+  stroke: var(--rc-line);
+  stroke-width: 12;
+  stroke-linecap: round;
+}
+
+.arc[data-season="swell"] {
+  stroke: var(--rc-season-swell);
+}
+
+.arc[data-season="greening"] {
+  stroke: var(--rc-season-greening);
+}
+
+.arc[data-season="gathering"] {
+  stroke: var(--rc-season-gathering);
+}
+
+.hand {
+  stroke: var(--rc-text);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.hub {
+  fill: var(--rc-text);
+}

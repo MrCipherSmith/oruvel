@@ -1,0 +1,39 @@
+// What a walker is doing: the task code in the walker column `state`, and the one way a
+// walker is put on a route (a request in the path queue; it stands until the answer comes).
+import { idOfSlot } from "../../entities/stores";
+import { listClear } from "../../entities/tables";
+import type { SimContext } from "../../kernel/state";
+import { requestPath } from "../../routing/queue";
+
+/** A patrol walker wandering out from its building. */
+export const WALKER_PATROL = 0;
+/** A patrol walker on the shortest way home. */
+export const WALKER_RETURN = 1;
+/** A carter taking a load to a taker. */
+export const WALKER_CART = 2;
+/** A carter on the way back to the building it works for. */
+export const WALKER_CART_BACK = 3;
+/** A buyer on the way to a store. */
+export const WALKER_BUY = 4;
+/** A buyer bringing what it fetched home. */
+export const WALKER_BUY_BACK = 5;
+/** A family walking in to a house lot. */
+export const WALKER_MIGRATE = 6;
+/** A family walking out of the map. */
+export const WALKER_LEAVE = 7;
+
+/** Names of the task codes, in code order, for the interface. */
+export const WALKER_TASKS = ["patrol", "return", "cart", "cartBack", "buy", "buyBack", "migrate", "leave"] as const;
+
+/** Makes a standing walker ask for the way to `goal`. It waits where it stands until "paths.serve" answers. */
+export function sendOnRoute(ctx: SimContext, slot: number, goal: number, mode: number): void {
+  const state = ctx.state;
+  const walkers = state.walkers;
+  const here = walkers.fromTile[slot] as number;
+  walkers.toTile[slot] = here;
+  walkers.progress[slot] = 0;
+  walkers.routePos[slot] = 0;
+  walkers.waiting[slot] = 1;
+  listClear(state.routes, slot);
+  requestPath(state.pathQueue, state.tick, idOfSlot(walkers, slot), here, goal, mode);
+}

@@ -1,0 +1,41 @@
+---
+description: "Database standard shared by code writers and reviewers, with the severities reviewers use: no query per item on a request path, indexes with the query, migrations compatible with the code still running, transactions for multi-step writes, no SELECT * to clients, soft-delete discipline. Use when writing or reviewing queries, migrations or ORM models."
+alwaysApply: false
+stack_requires: "sql"
+---
+
+# Database Patterns
+
+Canon applies: the PostgreSQL documentation on locking, `ALTER TABLE` and `CREATE INDEX CONCURRENTLY`, and the ORM's documentation. This rule holds only this project's decisions.
+
+## Rules
+
+1. **No query per item** over a collection whose size the caller or the data decides: batch with `IN`, join or eager-load.
+2. **An index ships with the query.** A new `WHERE`, `JOIN` or `ORDER BY` column on a large table gets its index in the same change; foreign keys are indexed.
+3. **Migrations run before the rollout, so the schema works with the old and the new code at once:**
+   - a nullable column or a new table: one migration;
+   - a `NOT NULL` column: one migration with a constant `DEFAULT`; without one, add nullable, backfill, then add the constraint;
+   - rename or type change: add the new column, copy and write both, drop the old one later;
+   - dropping a column: stop reading it first, drop in a later release;
+   - an index on an existing table: `CREATE INDEX CONCURRENTLY`, outside a transaction; a table created in the same migration may use a plain index;
+   - every migration is re-runnable (`IF [NOT] EXISTS`) and has a down.
+4. **Writes that must change together run in one transaction** (several tables, or several rows of one).
+5. **Select the columns you need.** A raw row or `SELECT *` never goes to a client.
+6. **Soft-deleted entities** are deleted with the soft delete; a raw query on them adds `deleted_at IS NULL`.
+
+---
+
+## Review severities (shared with reviewers)
+
+`review-backend`, `review-performance` and `review-highload` rate these patterns by this table. Change a row here, never in a reviewer.
+
+| Signal | A finding when | Default | Not a finding |
+|---|---|---|---|
+| Query per item in a loop (Rule 1) | the loop size is not fixed small | `major` when a frequency or hot path is named with the loop size; else `minor` | a fixed small list, or a one-off or startup path |
+| New filter or sort column with no index (Rule 2) | the table is large or the query hot, named | `major`; else `minor`; `info` when the schema is not in the payload (say that reading the schema would settle it) | a small table |
+| `NOT NULL` column with no default and no backfill (Rule 3) | the table can hold rows, or old code inserts into it | `major`; `blocker` only where wrong values or truncation are shown | a constant `DEFAULT` |
+| Rename, type change or drop in one step (Rule 3) | code still running reads the old column | `major` | — |
+| Non-concurrent index on an existing table (Rule 3) | the table is large or busy | `major`; else `minor` | a table created in the same migration |
+| Writes that must change together without a transaction (Rule 4) | a named failure leaves a partial write | `major`; `blocker` where the partial write corrupts persisted state | — |
+| Raw row or `SELECT *` returned to a client (Rule 5) | always | `major` when it exposes a column the contract does not have; else `minor` | — |
+| Hard delete of a soft-deleted entity, raw query without `deleted_at IS NULL` (Rule 6) | always | `major` | — |

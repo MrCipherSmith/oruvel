@@ -1,0 +1,51 @@
+{
+  "_note": "Housing tiers and the rules of a house (PRD 7.1 and 8.4). All values are tunables. The table is the PRD's: capacity, lowest desirability (null means any), water level, food kinds, the goods and services each tier adds to everything the tier below needs, Keepers whose worship must reach the house, tax per 10 residents per month at the default tax step, and the share of residents who work. How the starting values were reasoned: (1) capacity grows by 3 a tier at first and by 4 from tier 5, so that about 200 lots hold the largest goal of 3,500 residents inside the instance budget of PRD 6.2; (2) the workforce share stays near 31% and falls in the two richest tiers, so a town's labour grows with its people but wealth is not free; (3) food use is 1 unit per 10 residents per month, which with the calendar's ten months is one unit per resident per year and makes the closure arithmetic of PRD 8.10 easy to check by hand, and each required good is used at a quarter of that rate (1 unit per 40 residents per month); (4) a house rises after 2 monthly checks and falls after 3, about 3 and 5 minutes at normal speed, because a fall must be slower than a rise; a lot is abandoned after 3 months without water and food. Values the PRD does not give, chosen here: larderMaxMonths 4 (a vendor fills a larder up to four months of the house's own use: the Swell lasts three months, during which a flooded road can cut a stall off, plus one month in hand, and the store outlasts the fall grace of 3 months); migration familySize 4 (a family is at most four people, so a tier-1 lot of 5 takes one family, a rise of 3 or 4 places takes one more, and the limit of 6 families a month lets a town grow by at most 24 residents a month, 240 a year: mission 1's 250 residents take a little over one year of full inflow). minMood 40 and maxFamiliesPerMonth 6 are the PRD's. How the rate follows mood and vacancy (chosen here; the PRD says only that it scales with both): at the lowest mood that lets anyone come, one family a month; at mood 100 the full six; in a straight line between; never more families than the vacant places can take, and one family a day so that they do not arrive in a knot. A family walks in as the walker arriveWalker and surplus residents of a fallen house walk out as leaveWalker. Tier ids are plain English labels; the names shown to the player are text keys.",
+  "riseDelayMonths": 2,
+  "fallGraceMonths": 3,
+  "abandonMonths": 3,
+  "consumption": { "foodResidentsPerUnitMonth": 10, "goodResidentsPerUnitMonth": 40 },
+  "larderMaxMonths": 4,
+  "migration": { "minMood": 40, "maxFamiliesPerMonth": 6, "familySize": 4, "arriveWalker": "migrant_family", "leaveWalker": "leaving_family" },
+  "tiers": [
+    {
+      "id": "reed_shelter", "nameKey": "housing.tier.reed_shelter.name",
+      "capacity": 5, "minDesirability": null, "waterLevel": 0, "foodKinds": 0,
+      "addsGoods": [], "addsServices": [], "worship": 0, "taxPerTenResidents": 0, "workforcePercent": 30
+    },
+    {
+      "id": "mud_hut", "nameKey": "housing.tier.mud_hut.name",
+      "capacity": 8, "minDesirability": -10, "waterLevel": 1, "foodKinds": 1,
+      "addsGoods": [], "addsServices": [], "worship": 0, "taxPerTenResidents": 2, "workforcePercent": 31
+    },
+    {
+      "id": "brick_cottage", "nameKey": "housing.tier.brick_cottage.name",
+      "capacity": 11, "minDesirability": 0, "waterLevel": 1, "foodKinds": 1,
+      "addsGoods": ["baskets"], "addsServices": ["healing"], "worship": 0, "taxPerTenResidents": 4, "workforcePercent": 32
+    },
+    {
+      "id": "courtyard_house", "nameKey": "housing.tier.courtyard_house.name",
+      "capacity": 14, "minDesirability": 10, "waterLevel": 2, "foodKinds": 1,
+      "addsGoods": ["pottery"], "addsServices": [], "worship": 0, "taxPerTenResidents": 6, "workforcePercent": 33
+    },
+    {
+      "id": "painted_house", "nameKey": "housing.tier.painted_house.name",
+      "capacity": 18, "minDesirability": 20, "waterLevel": 2, "foodKinds": 2,
+      "addsGoods": ["lamp_oil"], "addsServices": ["learning"], "worship": 1, "taxPerTenResidents": 9, "workforcePercent": 33
+    },
+    {
+      "id": "garden_residence", "nameKey": "housing.tier.garden_residence.name",
+      "capacity": 22, "minDesirability": 30, "waterLevel": 2, "foodKinds": 2,
+      "addsGoods": ["beer"], "addsServices": ["music"], "worship": 2, "taxPerTenResidents": 12, "workforcePercent": 31
+    },
+    {
+      "id": "terrace_residence", "nameKey": "housing.tier.terrace_residence.name",
+      "capacity": 26, "minDesirability": 42, "waterLevel": 2, "foodKinds": 3,
+      "addsGoods": ["linen"], "addsServices": ["tales"], "worship": 3, "taxPerTenResidents": 16, "workforcePercent": 28
+    },
+    {
+      "id": "riverside_manor", "nameKey": "housing.tier.riverside_manor.name",
+      "capacity": 30, "minDesirability": 55, "waterLevel": 2, "foodKinds": 4,
+      "addsGoods": ["jewellery"], "addsServices": ["advanced_learning", "advanced_healing"], "worship": 4, "taxPerTenResidents": 22, "workforcePercent": 24
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+// Every save fixture in packages/save/fixtures loads through the migration chain and runs
+// 1,000 ticks (SAV-M4, FR-SAVE-09); marked saves are refused by the tools (FR-SAVE-16).
+import { readFileSync, readdirSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { SAVE_VERSION } from "@rc/sim-core";
+import type { SaveDoc } from "@rc/sim-core";
+import { detectCompression } from "../compression";
+import { createDevMark, openForTools, refuseDevSave } from "../dev-mark";
+import { sealEnvelope } from "../envelope";
+import { SAVE_FILE_EXTENSION, envelopeToFile, fileToEnvelope } from "../file";
+import type { SaveResult } from "../result";
+import { createSaveService } from "../service";
+import { createMemoryStorage } from "../storage-memory";
+import { content, revive, stamp } from "../test-support";
+import { FIXTURE_TICKS, checkFixture } from "./check";
+import { scriptedCity, scriptedStamp } from "./city";
+
+function must<T>(result: SaveResult<T>): T {
+  if (!result.ok) throw new Error(`${result.reason}: ${result.detail}`);
+  return result.value;
+}
+
+function reason(result: SaveResult<unknown>): string {
+  return result.ok ? "ok" : result.reason;
+}
+
+const compression = detectCompression();
+const folder = new URL("../../fixtures/", import.meta.url);
+const names = readdirSync(folder).filter((name) => name.endsWith(SAVE_FILE_EXTENSION)).sort();
+const read = (name: string): Uint8Array => new Uint8Array(readFileSync(new URL(name, folder)));
+const city = scriptedCity(content);
+const cityDoc: SaveDoc = city.serialize();
+
+async function cityFile(devCommandsUsed: boolean): Promise<Uint8Array> {
+  return must(envelopeToFile(must(await sealEnvelope(cityDoc, { ...scriptedStamp(city), devCommandsUsed }, { compression }))));
+}
+
+describe("save fixtures", () => {
+  it("cover every save version up to the current one", () => {
+    const versions = new Set(names.map((name) => Number(/^v([0-9]+)-/.exec(name)?.[1])));
+    for (let version = 1; version <= SAVE_VERSION; version++) expect(versions.has(version), `a fixture of version ${String(version)}`).toBe(true);
+  });
+
+  it.each(names)("%s loads and runs 1,000 ticks", async (name) => {
+    const report = must(await checkFixture(read(name), content, compression));
+    expect(name.startsWith(`v${String(report.header.saveVersion)}-`)).toBe(true);
+    expect(report.migratedFrom).toBe(report.header.saveVersion === SAVE_VERSION ? null : report.header.saveVersion);
+    expect(report.sim.view.tick).toBe(report.header.tick + FIXTURE_TICKS);
+    expect(report.rejected).toBe(0);
+  });
+
+  it("the scripted city uses what version 2 added, and a file of it runs on exactly as the city does", async () => {
+    expect(city.view.flood.forecast).toBeGreaterThanOrEqual(0);
+    expect(Array.from(city.view.grid.layers.fertility).some((value) => value > 0)).toBe(true);
+    expect(Array.from(city.view.grid.layers.flood).some((value) => value > 0)).toBe(true);
+    expect(city.view.walkers.count).toBeGreaterThan(0);
+    const report = must(await checkFixture(await cityFile(false), content, compression));
+    const live = revive(cityDoc);
+    for (let i = 0; i < FIXTURE_TICKS; i++) live.step();
+    expect(report.sim.hash()).toBe(live.hash());
+  });
+
+  it("the scripted city uses what version 3 added: a purse with a ledger, a list of allowed kinds and goals", () => {
+    expect(city.view.start).toMatchObject({ startTick: 0, startFunds: 1500, sandbox: false, councilPaysWages: true });
+    expect(city.view.funds).toBeLessThan(1500);
+    expect(city.view.ledger().lastYearTotal + city.view.ledger().thisYearTotal).toBe(city.view.funds - 1500);
+    expect(city.view.mission.limited).toBe(true);
+    expect([city.view.mission.allowsBuilding("granary"), city.view.mission.allowsBuilding("food_stall")]).toEqual([true, false]);
+    expect(city.view.goals().map((goal) => [goal.kind, goal.target, goal.met])).toEqual([["population", 250, false], ["stock", 60, false]]);
+    expect(city.view.city().population).toBeGreaterThan(0);
+    expect(city.view.devCommandsUsed).toBe(false);
+  });
+
+  it("the scripted city uses what version 4 added: the Council's allowance in the ledger, the low line, no failure by debt, the gift waiting", () => {
+    const allowance = city.view.ledger().lines.find((line) => line.line === "ledger.allowance");
+    expect([allowance?.lastYear, allowance?.thisYear]).toEqual([0, 130]);
+    expect(city.view.ledger().thisYearTotal).toBe(130);
+    expect(city.view.mission).toMatchObject({ yearlyAllowance: 130, rescueGiftWaiting: 1500, failsByDebt: false });
+    expect(city.view.city()).toMatchObject({ fundsState: "funds.fine", lowFundsBelow: 100, debtLimit: -2000 });
+    const doc = city.serialize().city;
+    expect([doc.yearlyAllowance, doc.lowFunds, doc.debtFails, doc.rescueGiftSent]).toEqual([130, 100, 0, 0]);
+  });
+
+  it("the check fails for a damaged file and for a city the core refuses", async () => {
+    const file = await cityFile(false);
+    expect(reason(await checkFixture(file.subarray(0, file.length - 9), content, compression))).toBe("save.corrupt.truncated");
+    const broken = { ...cityDoc, city: { ...cityDoc.city, tick: -1 } };
+    const sealed = await sealEnvelope(broken, stamp(1), { compression });
+    expect(reason(sealed)).toBe("save.unsupported.notEncodable");
+    const noOccupants = { ...cityDoc, grid: { ...cityDoc.grid, layers: { ...cityDoc.grid.layers, occupant: new Int32Array(40 * 32).fill(-1) } } };
+    const odd = must(envelopeToFile(must(await sealEnvelope(noOccupants, stamp(1), { compression }))));
+    expect(reason(await checkFixture(odd, content, compression))).toBe("save.corrupt.badDocument");
+  });
+});
+
+describe("developer mark", () => {
+  it("is refused by the fixture check and by anything else that opens a save for a tool", async () => {
+    const marked = await cityFile(true);
+    expect(reason(await checkFixture(marked, content, compression))).toBe("save.unsupported.devCommands");
+    expect(reason(await openForTools(marked, { compression }))).toBe("save.unsupported.devCommands");
+    expect(reason(refuseDevSave(must(fileToEnvelope(marked))))).toBe("save.unsupported.devCommands");
+    expect(reason(await openForTools(await cityFile(false), { compression }))).toBe("ok");
+  });
+
+  it("can be set and never cleared, and comes back with the save", async () => {
+    const fresh = createDevMark();
+    expect(fresh.used).toBe(false);
+    fresh.set();
+    fresh.set();
+    expect(fresh.used).toBe(true);
+    expect(() => Object.assign(fresh, { used: false })).toThrow(TypeError);
+    expect(fresh.used).toBe(true);
+
+    const service = createSaveService({ storage: createMemoryStorage(), compression });
+    must(await service.save("a", cityDoc, stamp(1, { devCommandsUsed: fresh.used })));
+    const loaded = must(await service.load("a"));
+    expect(createDevMark(loaded.header).used).toBe(true);
+    // Still there after a trip through a file; the player may load it, tools may not use it.
+    const imported = must(await service.importSave(must(await service.exportSave("a")).fileBytes));
+    expect(imported.slot.header?.flags.devCommandsUsed).toBe(true);
+  });
+});
