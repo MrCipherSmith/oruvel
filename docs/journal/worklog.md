@@ -246,3 +246,6 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - The top bar is compact (`D_compact_top_bar`): two lines a cell, every goal a picture and a number
   with its words on a press, the numbers kept after the victory, and no guide once the mission is
   won. At 1280x800 the bar went from 111 to 74 pixels.
+- The controls on a computer, the compact top bar, the signs, the empty lots and the family roads are
+  merged and on the live site after one full check. The walk of the signs expected two open cards of
+  the Herald; beside the overview one is open and the others are chips, so it now counts both.
