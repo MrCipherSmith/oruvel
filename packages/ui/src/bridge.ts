@@ -24,6 +24,9 @@ export interface GoalSample {
   readonly met: boolean;
   /** A yes/no goal (a named knot, a finished monument): shown as a state, not as numbers. */
   readonly flag?: boolean;
+  /** What the goal counts and what it leaves out, as a sentence: the pill's second line when the pointer is on it, and its description for a screen reader. */
+  readonly noteKey?: TextKey;
+  readonly noteParams?: TextParams;
 }
 
 export interface ForecastSample {
@@ -241,6 +244,8 @@ export interface HintSample {
   /** A plain line under the price: something the player should know that is no fault (a plot the flood covers). */
   readonly noteKey?: TextKey;
   readonly noteParams?: TextParams;
+  /** Further plain lines after the note, in order (a plot: how often the flood comes, then what it would give). */
+  readonly moreNotes?: readonly { readonly key: TextKey; readonly params?: TextParams }[];
   /**
    * Set when the price would be paid on debt: rings the town would owe after it, and rings
    * that could still be spent then before the Council's limit (PRD FR-ECON-04, FR-ECON-06).

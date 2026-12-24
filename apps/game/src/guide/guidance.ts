@@ -17,6 +17,7 @@ import { createHerald, type GameDay, type HeraldMessage, type HeraldSnapshot } f
 import { ENTRY_REACH_TILES } from "../tools/tunables";
 import { HERALD_TUNABLES, type HeraldTunables, type WatchTunables } from "../herald/tunables";
 import { createTownWatch, type WatchMemory } from "../herald/watch";
+import { createFloodOutlook } from "./floodOutlook";
 import { missionGuide, postAsked } from "./guide";
 import { houseNeedsModel } from "./houseNeeds";
 import { createGroundwater, harvestMonthKey, townFacts, waterReach, type TownFacts } from "./townFacts";
@@ -140,6 +141,8 @@ export function createGuidance(options: GuidanceOptions): Guidance {
   const wellCouldReach = createGroundwater(view, wellReach);
   const lotReach = content.buildings.find((kind) => kind.role === "house")?.roadDistance ?? 0;
   const harvestMonth = harvestMonthKey(content);
+  const plotReach = content.buildings.find((kind) => kind.plot !== null)?.roadDistance ?? 0;
+  const floodOutlook = createFloodOutlook(view);
   const hasGuide = mission?.order === 1;
   const calendar = content.calendar;
   const daysPerYear = calendar.daysPerMonth * calendar.months.length;
@@ -230,10 +233,25 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     }
     return facts;
   };
+  /** Plots on ground every flood covers; counted with the town's facts, not more often. */
+  let sure = 0;
+  let sureAtMs = Number.NEGATIVE_INFINITY;
+  const surePlots = (nowMs: number): number => {
+    if (nowMs - sureAtMs < FACTS_MS) return sure;
+    sureAtMs = nowMs;
+    sure = 0;
+    const buildings = view.buildings;
+    for (let slot = 0; slot < buildings.slots; slot++) {
+      if (buildings.alive[slot] !== 1 || content.buildings[buildings.kind[slot] ?? -1]?.plot == null) continue;
+      if (floodOutlook.chance({ x: buildings.x[slot] ?? 0, y: buildings.y[slot] ?? 0, w: buildings.w[slot] ?? 1, h: buildings.h[slot] ?? 1 }).sure) sure += 1;
+    }
+    return sure;
+  };
   const guide = (nowMs: number): GuideSample | null =>
     hasGuide
       ? missionGuide({
           town: town(nowMs), lotReach, wellReach, harvestMonth, moveHint: !viewWasMoved, groundwaterNear: content.flood.groundwaterDistance,
+          plotReach, ...(view.flood.active ? { plotsOnSureGround: surePlots(nowMs) } : {}),
           ...(postAsked(town(nowMs), content.risk.markerAt) ? { fire: { risk: town(nowMs).fireRiskTop, cap: content.risk.eventAt } } : {}),
           ...(view.mission.councilGrainWaiting > 0 && content.goods[view.mission.councilGrainGood] !== undefined
             ? { councilGrain: { amount: view.mission.councilGrainWaiting, good: (content.goods[view.mission.councilGrainGood] as ContentDb["goods"][number]).nameKey } }

@@ -27,7 +27,7 @@ describe("settler plan", () => {
 
 describe("careless plans of the balance tool (decision D_fire_milder_and_council_grain)", () => {
   it("are the shipped plan with fewer watch posts, a post at the end of a street, or rubble left lying", () => {
-    expect(PLAN_VARIANTS).toEqual(["shipped", "no-post", "bad-post"]);
+    expect(PLAN_VARIANTS).toEqual(["shipped", "no-post", "bad-post", "newcomer", "guided", "no-stall", "stalls-off", "newcomer-stalls-off"]);
     expect(planVariant(world.plan, "shipped")).toBe(world.plan);
     expect(planVariant(world.plan, "no-post").careless).toEqual({ maxPosts: 0 });
     expect(planVariant(world.plan, "bad-post").careless).toEqual({ maxPosts: 1, postAtStreetEnd: true });
@@ -35,6 +35,52 @@ describe("careless plans of the balance tool (decision D_fire_milder_and_council
     expect(parsePlan(planVariant(world.plan, "bad-post", false)).careless).toEqual({ maxPosts: 1, postAtStreetEnd: true, rebuild: false });
     expect(() => parsePlan({ ...world.plan, careless: { maxPosts: -1 } })).toThrow(/careless/);
     expect(() => parsePlan({ ...world.plan, careless: { rebuild: "no" } })).toThrow(/careless/);
+  });
+
+  it("the plans of decision D_food_and_fields: fields where the old guide pointed, where the new one points, and towns that keep food from the stalls", () => {
+    expect(planVariant(world.plan, "newcomer").careless).toEqual({ fields: "edge" });
+    expect(planVariant(world.plan, "guided").careless).toEqual({ fields: "sure" });
+    expect(planVariant(world.plan, "stalls-off").careless).toEqual({ stallsOffAtHarvest: true });
+    expect(planVariant(world.plan, "newcomer-stalls-off").careless).toEqual({ fields: "edge", stallsOffAtHarvest: true });
+    const noStall = planVariant(world.plan, "no-stall");
+    expect(noStall.careless).toEqual({ maxStalls: 0 });
+    // Lots for the whole population goal at the first housing step: a house that is not fed never rises.
+    const goal = world.start.mission.goals.find((found) => found.kind === "population");
+    const firstStep = world.start.content.housing.tiers[0]?.capacity ?? 0;
+    expect(noStall.lots.max * firstStep).toBeGreaterThanOrEqual(goal?.kind === "population" ? goal.atLeast : Infinity);
+    expect(() => parsePlan({ ...world.plan, careless: { fields: "anywhere" } })).toThrow(/careless/);
+    expect(() => parsePlan({ ...world.plan, careless: { maxStalls: -1 } })).toThrow(/careless/);
+    expect(parsePlan(planVariant(world.plan, "newcomer-stalls-off")).careless).toEqual({ fields: "edge", stallsOffAtHarvest: true });
+  });
+
+  it("two years of each field plan on the shipped map: the newcomer's plots lie above the usual flood, the guided ones under every flood", () => {
+    const plotKind = world.start.content.buildings.findIndex((kind) => kind.id === world.plan.plot);
+    const reachOfPlots = (variant: "newcomer" | "guided"): { plots: number; sure: number } => {
+      const { sim, report } = runSettler({ ...world, plan: planVariant(world.plan, variant) }, 1, { years: 2 });
+      expect(report.refusedCommands).toEqual({});
+      const view = sim.view;
+      const weakest = view.flood.weights().findIndex((weight) => weight > 0);
+      const reach = view.flood.reach(weakest);
+      const b = view.buildings;
+      let plots = 0;
+      let sure = 0;
+      for (let slot = 0; slot < b.slots; slot++) {
+        if (b.alive[slot] !== 1 || b.kind[slot] !== plotKind) continue;
+        plots += 1;
+        let covered = true;
+        for (let y = b.y[slot] ?? 0; y < (b.y[slot] ?? 0) + (b.h[slot] ?? 0); y++) {
+          for (let x = b.x[slot] ?? 0; x < (b.x[slot] ?? 0) + (b.w[slot] ?? 0); x++) covered &&= reach[y * view.grid.width + x] === 1;
+        }
+        if (covered) sure += 1;
+      }
+      return { plots, sure };
+    };
+    const newcomer = reachOfPlots("newcomer");
+    expect(newcomer.plots).toBeGreaterThanOrEqual(4);
+    expect(newcomer.sure).toBe(0);
+    const guided = reachOfPlots("guided");
+    expect(guided.plots).toBeGreaterThanOrEqual(4);
+    expect(guided.sure).toBe(guided.plots);
   });
 
   it("a year of each: no post is placed, or exactly one, and the shipped plan places its own", () => {

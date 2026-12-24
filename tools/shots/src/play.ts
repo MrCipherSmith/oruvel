@@ -296,13 +296,13 @@ export async function runPlayShots(args: ReadonlyMap<string, string>): Promise<b
     await drag(UNEVEN_LOT.from, UNEVEN_LOT.to, async () => {
       await sleep(500);
       const reason = await page.evaluate("document.querySelector('[data-testid=\"pointer-hint\"]')?.dataset.reason ?? null");
-      if (reason !== "reject.building.uneven") problems.push(`the hint of an uneven lot says ${String(reason)}`);
+      if (reason !== "ui.refuse.uneven.building") problems.push(`the hint of an uneven lot says ${String(reason)}`);
       console.log(`  uneven lot: "${await text('[data-testid="pointer-hint"]')}"`);
       await shoot("play-uneven");
     });
     await sleep(500);
     const afterUneven = await facts();
-    if (afterUneven.lastRefusal !== "reject.building.uneven") problems.push(`the uneven lot was answered with ${String(afterUneven.lastRefusal)}`);
+    if (afterUneven.lastRefusal !== "ui.refuse.uneven.building") problems.push(`the uneven lot was answered with ${String(afterUneven.lastRefusal)}`);
     if (afterUneven.funds !== beforeUneven.funds || afterUneven.buildings !== beforeUneven.buildings) problems.push("the refused lot changed the town or the purse");
     await page.keyboard.press("Escape");
 

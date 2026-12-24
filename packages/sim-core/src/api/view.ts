@@ -15,7 +15,7 @@ import { ROUTE_FOUND, routeFailReason } from "../routing/route";
 import type { RouteFailReason } from "../routing/route";
 import { listAt, listLength, wideRowSum } from "../entities/tables";
 import {
-  checkDemolish, checkPlaceBuilding, checkPlaceLots, checkPlacePlot, checkPlaceRoad, checkUndo, neighbourTile, placementCost, refundOf,
+  checkDemolish, checkPlaceBuilding, checkPlaceLots, checkPlacePlot, placeableCells, checkPlaceRoad, checkUndo, neighbourTile, placementCost, refundOf,
 } from "../systems/build/build";
 import { emptyCensus, moodOf, takeCensus } from "../systems/city/census";
 import {
@@ -23,8 +23,8 @@ import {
   cartBlockOf, efficiencyPercent, hasGroundwater, hasRoadAccess, housesServedBy, kindOf, placementWarningAt, staffOf, waterReachRect, workersNeededBy,
 } from "../systems/city/rules";
 import type { BuildingReport, CartBlockReason, PlacementWarning, ReachRect } from "../systems/city/rules";
-import { plotForecast } from "../systems/farm/farm";
-import type { PlotForecast } from "../systems/farm/farm";
+import { plotForecast, plotGround } from "../systems/farm/farm";
+import type { PlotForecast, PlotGroundAnswer } from "../systems/farm/farm";
 import { HOUSE_NEEDS, houseNeeds, houseWaterLevel } from "../systems/housing/housing";
 import type { HouseNeed, NeedLine } from "../systems/housing/housing";
 import { familiesForMonth } from "../systems/housing/migration";
@@ -94,6 +94,12 @@ export interface FloodView {
   levelFpAt(tick: number, strength?: number): number;
   /** 1 for each tile under water at the peak of a year of the given strength, else 0. A new array per call. */
   reach(strength: number): Uint8Array;
+  /**
+   * The weights of the yearly draw of a strength, one per strength (a new array per call;
+   * empty when not active): a strength with weight 0 never comes in this city, and the
+   * weight over the sum is how often a strength comes in the long run.
+   */
+  weights(): number[];
 }
 
 /** The answer to "is there a way from here to there, and how long". */
@@ -440,6 +446,22 @@ export interface SimView {
   house(slot: number): HouseAnswer | null;
   /** The inspector's answer for the plot in a slot (expected yield and its three factors), or null. */
   plot(slot: number): PlotForecast | null;
+  /**
+   * What a plot of a kind marked out on a rectangle today would give with a full crew, from
+   * the fertility the ground has now: the plot tool asks before the player pays. Null for a
+   * kind that is no plot or a rectangle off the map. It does not ask whether the plot may
+   * be placed (`canPlacePlot` does).
+   */
+  plotGround(building: string, x0: number, y0: number, x1: number, y1: number): PlotGroundAnswer | null;
+  /**
+   * Where a building kind may stand now, one entry per tile, by the placement check itself
+   * (a new array per call; one pass over the map, so ask when the tool is taken or the town
+   * changed, not per frame): 1 on every tile that a footprint which would be accepted now
+   * covers, 2 on a tile that only footprints too far from a road cover (the ground takes
+   * the kind; a road must come first), else 0. A plot kind is asked at its smallest size.
+   * The purse is not asked.
+   */
+  placeable(building: string): Uint8Array;
   /** Whether a road could be laid along a path now, the first blocked tile and why, and the cost (FR-ROAD-01). */
   canPlaceRoad(road: string, path: readonly number[]): PlacementAnswer;
   /** The same for a drawn plot and for a rectangle of house lots (the commands "placePlot" and "placeLots"). */
@@ -496,6 +518,7 @@ export function createView(ctx: SimContext): SimView {
       if (rules !== null) buildFloodReach(state.grid, rules, strength, out);
       return out;
     },
+    weights: () => (rules === null ? [] : Array.from(state.floodWeights)),
   };
   const grid: GridView = {
     width: state.grid.width,
@@ -720,6 +743,16 @@ export function createView(ctx: SimContext): SimView {
       };
     },
     plot: (slot) => plotForecast(ctx, slot),
+    placeable: (building) => {
+      const out = new Uint8Array(state.grid.width * state.grid.height);
+      placeableCells(state, content, derived, building, out);
+      return out;
+    },
+    plotGround: (building, x0, y0, x1, y1) => {
+      const kind = content.buildings[indexOf(building)];
+      if (kind === undefined) return null;
+      return plotGround(ctx, kind, x0 < x1 ? x0 : x1, y0 < y1 ? y0 : y1, (x0 < x1 ? x1 - x0 : x0 - x1) + 1, (y0 < y1 ? y1 - y0 : y0 - y1) + 1);
+    },
     canPlaceRoad: (road, path) => {
       const check = checkPlaceRoad(state, content, derived, road, path);
       const refused = check.failure;

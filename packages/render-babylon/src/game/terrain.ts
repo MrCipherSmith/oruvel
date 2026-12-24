@@ -13,7 +13,7 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 
 import type { GroundField, LayerLike } from "./groundMath.js";
-import { HIGHLIGHT_SCALE, WASH_CODE, type GroundState } from "./groundState.js";
+import { HIGHLIGHT_SCALE, MARK_ROAD_FIRST, WASH_CODE, type GroundState } from "./groundState.js";
 import type { GameLook } from "./look.js";
 import { buildTerrainChunk, type TerrainLook } from "./terrainGeometry.js";
 
@@ -69,6 +69,12 @@ float groundSteps(vec2 offset) {
 float washAt(vec2 offset) {
   return step(${(WASH_CODE - 0.5).toFixed(1)}, floor(texture2D(groundState, vTileUv + offset / mapSize).b * 255.0 / ${HIGHLIGHT_SCALE.toFixed(1)} + 0.5));
 }
+// The placement mark of the tile at this offset: 0 none, else a grade (1..3), plus
+// ${MARK_ROAD_FIRST.toFixed(1)} when a road must come first. It is what is left of the byte below the highlight's scale.
+float markAt(vec2 offset) {
+  float byte = floor(texture2D(groundState, vTileUv + offset / mapSize).b * 255.0 + 0.5);
+  return byte - ${HIGHLIGHT_SCALE.toFixed(1)} * floor(byte / ${HIGHLIGHT_SCALE.toFixed(1)});
+}
 void main(void) {
   vec4 state = texture2D(groundState, vTileUv);
   float top = step(0.5, vNormal.y);
@@ -112,7 +118,9 @@ void main(void) {
   edgeDown = max(edgeDown, step(here + 0.5, north) * (1.0 - step(0.2, f.y)));
   vec3 light = sunColor * max(dot(vNormal, sunToward), 0.0) + mix(groundColor, skyColor, vNormal.y * 0.5 + 0.5);
   vec3 lit = base * light;
-  float raw = floor(state.b * 255.0 / ${HIGHLIGHT_SCALE.toFixed(1)} + 0.5);
+  float stateByte = floor(state.b * 255.0 + 0.5);
+  float mark = stateByte - ${HIGHLIGHT_SCALE.toFixed(1)} * floor(stateByte / ${HIGHLIGHT_SCALE.toFixed(1)});
+  float raw = floor(stateByte / ${HIGHLIGHT_SCALE.toFixed(1)});
   float wash = step(${(WASH_CODE - 0.5).toFixed(1)}, raw);
   float code = raw - ${WASH_CODE.toFixed(1)} * wash;
   if (wash > 0.5 && top > 0.5) {
@@ -127,6 +135,55 @@ void main(void) {
     edge = max(edge, (1.0 - washAt(vec2(0.0, -1.0))) * (1.0 - step(0.1, f.y)));
     float pip = 1.0 - step(0.09, length(w - vec2(0.5)));
     lit = mix(lit, reachColor, 0.3 + 0.5 * edge + 0.3 * pip);
+  }
+  if (mark > 0.5 && top > 0.5) {
+    // Where the tool in hand may stand. The sign must read on the pale dry ground and on the
+    // green plain alike, so it is a pair like the terrace lines: a light shape with a dark
+    // rim. The grade is told by the shape, not by colour alone: a filled lozenge (it will
+    // work here), a hollow one (it may stand; something is still to come), a small bar in
+    // the warning colour (it may stand and will not work well). The marked ground as a whole
+    // has a faint light tint and a dark-and-light line along its edge, which is what is left
+    // of it in the farthest view. Ground that only wants a road has the same signs, smaller
+    // and fainter, and no edge line.
+    float roadFirst = step(${(MARK_ROAD_FIRST - 0.5).toFixed(1)}, mark);
+    float grade = mark - ${MARK_ROAD_FIRST.toFixed(1)} * roadFirst;
+    float poor = step(2.5, grade);
+    float fair = step(1.5, grade) * (1.0 - poor);
+    vec2 c = abs(f - vec2(0.5));
+    float size = 0.27 - 0.07 * roadFirst;
+    float lozenge = c.x + c.y;
+    float shape = 1.0 - step(size, lozenge);
+    float rim = (1.0 - step(size + 0.07, lozenge)) * (1.0 - shape);
+    // Hollow: the inside of the lozenge is cut out.
+    float hole = fair * (1.0 - step(size - 0.11, lozenge));
+    // Poor: a short bar instead of the lozenge.
+    float bar = (1.0 - step(size, c.x)) * (1.0 - step(0.07, c.y));
+    float barRim = (1.0 - step(size + 0.06, c.x)) * (1.0 - step(0.13, c.y)) * (1.0 - bar);
+    shape = mix(shape * (1.0 - hole), bar, poor);
+    rim = mix(rim, barRim, poor);
+    float strength = 1.0 - 0.5 * roadFirst;
+    vec3 signColor = mix(okColor, warnColor, poor);
+    lit = mix(lit, okColor, 0.12 * (1.0 - roadFirst) * (1.0 - poor));
+    // The edge of ground that takes the tool now (not of ground that waits for a road).
+    float edgeOut = 0.0;
+    float edgeIn = 0.0;
+    float here1 = 1.0 - roadFirst;
+    float e = 1.0 - step(0.5, markAt(vec2(1.0, 0.0))) + step(${(MARK_ROAD_FIRST - 0.5).toFixed(1)}, markAt(vec2(1.0, 0.0)));
+    edgeOut = max(edgeOut, e * (1.0 - step(0.06, 1.0 - f.x)));
+    edgeIn = max(edgeIn, e * (1.0 - step(0.13, 1.0 - f.x)));
+    e = 1.0 - step(0.5, markAt(vec2(-1.0, 0.0))) + step(${(MARK_ROAD_FIRST - 0.5).toFixed(1)}, markAt(vec2(-1.0, 0.0)));
+    edgeOut = max(edgeOut, e * (1.0 - step(0.06, f.x)));
+    edgeIn = max(edgeIn, e * (1.0 - step(0.13, f.x)));
+    e = 1.0 - step(0.5, markAt(vec2(0.0, 1.0))) + step(${(MARK_ROAD_FIRST - 0.5).toFixed(1)}, markAt(vec2(0.0, 1.0)));
+    edgeOut = max(edgeOut, e * (1.0 - step(0.06, 1.0 - f.y)));
+    edgeIn = max(edgeIn, e * (1.0 - step(0.13, 1.0 - f.y)));
+    e = 1.0 - step(0.5, markAt(vec2(0.0, -1.0))) + step(${(MARK_ROAD_FIRST - 0.5).toFixed(1)}, markAt(vec2(0.0, -1.0)));
+    edgeOut = max(edgeOut, e * (1.0 - step(0.06, f.y)));
+    edgeIn = max(edgeIn, e * (1.0 - step(0.13, f.y)));
+    lit = mix(lit, okColor, here1 * edgeIn * 0.85);
+    lit = mix(lit, lineDark, here1 * edgeOut * 0.8);
+    lit = mix(lit, lineDark, rim * 0.7 * strength);
+    lit = mix(lit, signColor, shape * 0.92 * strength);
   }
   // The riser itself is dark too, so that the pair stays one line from every heading.
   lit = mix(lit, lineDark, levelLines * max(top * edgeDown * 0.75, (1.0 - top) * 0.6));

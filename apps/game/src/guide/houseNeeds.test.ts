@@ -78,6 +78,11 @@ describe("what a house needs", () => {
     expect(fix({ plots: 1, storages: 1 })).toBe("guide.fix.food.stall");
     expect(fix({ plots: 1, storages: 1, stalls: 1 })).toBe("guide.fix.food.harvest");
     expect(fix({ plots: 1, storages: 1, stalls: 1, storedFood: 30 })).toBe("guide.fix.food.vendor");
+    // Browser round 2, first-time player D-2: the granaries are empty and the stalls are not. "The town has food" would
+    // contradict the goal's "0 of 60"; the line says where the food is, by the town's own count.
+    const stallOnly = houseNeedsModel(facts({ house: from.house, town: { ...from.town, plots: 1, storages: 1, stalls: 1, storedFood: 0, stallFood: 14 } })).lines[1];
+    expect(stallOnly).toMatchObject({ fixKey: "guide.fix.food.vendor.stallOnly", fixParams: { stalls: 14 } });
+    expect(catalogue["guide.fix.food.vendor.stallOnly"]).toContain("{stalls}");
     expect(houseNeedsModel(facts({ house: from.house, town: { ...from.town, plots: 1, storages: 1, stalls: 1 } }, { harvestMonth: null })).lines[1]?.fixKey).toBe("guide.fix.food.wait");
   });
 

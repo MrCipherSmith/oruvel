@@ -1,6 +1,7 @@
 // `pnpm balance [--seeds 20] [--years 6] [--first-seed 1] [--mission m01_first_furrow] [--out balance-out]`
-//                [--plan shipped|no-post|bad-post] [--no-rebuild]
+//                [--plan shipped|no-post|bad-post|newcomer|guided|no-stall|stalls-off|newcomer-stalls-off] [--no-rebuild]
 //                [--what-if-fire-chance N] [--what-if-fire-spread N] [--what-if-council-grain N]
+//                [--what-if-silt-kept N] [--what-if-harvest-spend N]
 //
 // Plays the settler over many seeds and writes, into the output folder:
 //   m01.csv, m01.json    everything measured; byte-identical for the same options and code
@@ -8,10 +9,15 @@
 //
 // --plan plays a careless town instead of the mission's plan: "no-post" never builds a
 // watch post, "bad-post" builds one and puts it at an end of a street; --no-rebuild leaves
-// rubble as it lies. The --what-if options try a value in place of the shipped one (the
-// monthly chance of a fire at full risk, the daily chance of a fire leaping to a neighbour,
-// the units of grain the Council sends to the first granary); no data file is touched, and
-// the printed header says what was tried.
+// rubble as it lies. "newcomer" marks its plots on the green nearest the town and never
+// looks at the flood (the guide's old wording taken literally), "guided" only on ground
+// every flood covers (the new wording); "no-stall" never builds a food stall, and
+// "stalls-off" clears the stalls for the harvest month while the goods goal is open
+// (decision D_food_and_fields). The --what-if options try a value in place of the shipped
+// one (the monthly chance of a fire at full risk, the daily chance of a fire leaping to a
+// neighbour, the units of grain the Council sends to the first granary, the percent of its
+// fertility a tile keeps when the year turns, the percent a harvest spends); no data file
+// is touched, and the printed header says what was tried.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { performance } from "node:perf_hooks";
@@ -31,6 +37,7 @@ const { values } = parseArgs({
     mission: { type: "string", default: DEFAULT_MISSION }, out: { type: "string", default: "balance-out" },
     plan: { type: "string", default: "shipped" }, "no-rebuild": { type: "boolean", default: false },
     "what-if-fire-chance": { type: "string" }, "what-if-fire-spread": { type: "string" }, "what-if-council-grain": { type: "string" },
+    "what-if-silt-kept": { type: "string" }, "what-if-harvest-spend": { type: "string" },
   },
 });
 const whole = (name: string, text: string, low: number, high: number): number => {
@@ -44,13 +51,15 @@ const firstSeed = whole("first-seed", values["first-seed"], 0, 0x7fffffff - seed
 
 const variant = PLAN_VARIANTS.find((name) => name === values.plan);
 if (variant === undefined) throw new Error(`--plan must be one of ${PLAN_VARIANTS.join(", ")}`);
-const tried = (name: "what-if-fire-chance" | "what-if-fire-spread" | "what-if-council-grain", high: number): number | null => {
+const tried = (name: "what-if-fire-chance" | "what-if-fire-spread" | "what-if-council-grain" | "what-if-silt-kept" | "what-if-harvest-spend", high: number): number | null => {
   const text = values[name];
   return text === undefined ? null : whole(name, text, 0, high);
 };
 const fireChance = tried("what-if-fire-chance", 100);
 const fireSpread = tried("what-if-fire-spread", 100);
 const grain = tried("what-if-council-grain", 65535);
+const siltKept = tried("what-if-silt-kept", 100);
+const harvestSpend = tried("what-if-harvest-spend", 100);
 
 const shipped = loadWorld(values.mission);
 const world: World = {
@@ -64,6 +73,10 @@ const world: World = {
         ...(fireChance === null ? {} : { eventChancePercentPerMonth: fireChance }),
         ...(fireSpread === null ? {} : { fireSpreadPercentPerDay: fireSpread }),
       },
+      flood: siltKept === null ? shipped.start.content.flood : { ...shipped.start.content.flood, fertilityCarryOverPercent: siltKept },
+      buildings: harvestSpend === null
+        ? shipped.start.content.buildings
+        : shipped.start.content.buildings.map((kind) => (kind.plot === null ? kind : { ...kind, plot: { ...kind.plot, harvestSpendPercent: harvestSpend } })),
     },
     mission: grain === null ? shipped.start.mission : { ...shipped.start.mission, councilGrain: grain },
   },
@@ -71,6 +84,7 @@ const world: World = {
 const whatIf = [
   fireChance === null ? "" : `fire chance ${String(fireChance)}% a month`, fireSpread === null ? "" : `fire spread ${String(fireSpread)}% a day`,
   grain === null ? "" : `Council's grain ${String(grain)}`,
+  siltKept === null ? "" : `fertility kept at the turn of the year ${String(siltKept)}%`, harvestSpend === null ? "" : `fertility a harvest spends ${String(harvestSpend)}%`,
 ].filter((part) => part !== "");
 const setup = `plan ${variant}${values["no-rebuild"] ? ", rubble left" : ""}${whatIf.length === 0 ? "" : `; what if: ${whatIf.join(", ")}`}`;
 const calendar = world.start.content.calendar;
@@ -93,7 +107,7 @@ mkdirSync(folder, { recursive: true });
 writeFileSync(resolve(folder, `${name}.csv`), balanceCsv(reports));
 writeFileSync(resolve(folder, `${name}.json`), `${JSON.stringify({
   mission: values.mission, contentVersion: world.start.content.dataVersion, plan: variant, rebuild: !values["no-rebuild"],
-  whatIf: { fireChancePercentPerMonth: fireChance, fireSpreadPercentPerDay: fireSpread, councilGrain: grain }, firstSeed, seeds, years, summary: lines, refusedPlaces: refusals, blockedRules, runs: reports,
+  whatIf: { fireChancePercentPerMonth: fireChance, fireSpreadPercentPerDay: fireSpread, councilGrain: grain, fertilityCarryOverPercent: siltKept, harvestSpendPercent: harvestSpend }, firstSeed, seeds, years, summary: lines, refusedPlaces: refusals, blockedRules, runs: reports,
 }, null, 1)}\n`);
 writeFileSync(resolve(folder, `${name}.timing.csv`), timingCsv(timings));
 

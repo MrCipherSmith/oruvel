@@ -190,6 +190,33 @@ describe("the highlight byte (ghost footprint and reach wash in one channel)", (
     expect(tile).toBe(WASH_VALUE);
     expect(highlightByte(highlightByte(0, HIGHLIGHT_WARN), HIGHLIGHT_NONE)).toBe(0);
   });
+
+  it("the placement mark shares the byte with the highlight and the wash, and none of the three disturbs another", async () => {
+    const { HIGHLIGHT_BLOCKED, HIGHLIGHT_OK, HIGHLIGHT_SCALE, MARK_FAIR, MARK_GOOD, MARK_MAX, MARK_NONE, MARK_POOR, MARK_ROAD_FIRST, WASH_CODE, WASH_VALUE, highlightByte, markByte } = await import("./groundMath.js");
+    // What the shader does: the remainder below the scale is the mark, the rest divided by the scale is the code.
+    const markOf = (byte: number): number => byte % HIGHLIGHT_SCALE;
+    const codeOf = (byte: number): number => Math.floor(byte / HIGHLIGHT_SCALE);
+    expect(MARK_MAX).toBe(MARK_POOR + MARK_ROAD_FIRST);
+    expect(MARK_MAX).toBeLessThan(HIGHLIGHT_SCALE);
+    expect(new Set([MARK_NONE, MARK_GOOD, MARK_FAIR, MARK_POOR]).size).toBe(4);
+    for (const washed of [0, WASH_VALUE]) {
+      for (let code = 0; code < WASH_CODE; code++) {
+        for (let mark = 0; mark <= MARK_MAX; mark++) {
+          const byte = markByte(highlightByte(washed, code), mark);
+          expect(byte).toBeLessThanOrEqual(255);
+          expect(markOf(byte)).toBe(mark);
+          expect(codeOf(byte)).toBe(code + (washed === 0 ? 0 : WASH_CODE));
+          // A new highlight keeps the mark and the wash; a new mark keeps the highlight and the wash.
+          expect(markOf(highlightByte(byte, HIGHLIGHT_BLOCKED))).toBe(mark);
+          expect(codeOf(markByte(byte, MARK_NONE))).toBe(codeOf(byte));
+        }
+      }
+    }
+    // Out of range values are held to the range, so that a wrong mark can never read as a highlight.
+    expect(markOf(markByte(HIGHLIGHT_OK * HIGHLIGHT_SCALE, 99))).toBe(MARK_MAX);
+    expect(codeOf(markByte(HIGHLIGHT_OK * HIGHLIGHT_SCALE, 99))).toBe(HIGHLIGHT_OK);
+    expect(markByte(HIGHLIGHT_OK * HIGHLIGHT_SCALE, -3)).toBe(HIGHLIGHT_OK * HIGHLIGHT_SCALE);
+  });
 });
 
 describe("a footprint on two levels", () => {

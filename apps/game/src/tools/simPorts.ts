@@ -20,24 +20,39 @@
 // The hint's extra lines (`hintOf`). Under an accepted price the hint says two things the
 // price alone does not: that it would be paid on debt, with what the town would then owe
 // and what would be left to the Council's limit (PRD FR-ECON-04, FR-ECON-06; browser round
-// 1, efficiency player D-2), and, for a plot, whether the flood reaches the ground under
-// the rectangle (`guide/floodOutlook.ts`; evening builder D-1).
+// 1, efficiency player D-2); for a plot, how often the flood comes to the ground under the
+// rectangle and what the plot would give this year (`guide/floodOutlook.ts`; browser round
+// 1, evening builder D-1; round 2, first-time player D-1); and for house lots, that no well
+// can ever reach them (round 2, evening builder D-1: eight lots were paid for on the word of
+// a preview that said only the price).
 //
 // Reach (`onReach`). While a water source or a house lot is in hand, and while a water
 // source is selected, the ground each water source serves is handed to the renderer as tile
 // rectangles (the core's `reach` and `reachAt`), the ghost's own included.
+//
+// Marks (`onMarks`). While a building, house lots or a plot is in hand, the tiles the core
+// would accept it on are handed to the renderer with a grade each (`placeMarks.ts`): where
+// to go is on the ground before the first tap, for a finger as for a pointer. They are
+// worked out when the tool is taken and again when buildings, roads, houses' water or the
+// flood's forecast changed, never per frame. A refusal about the kind of ground then points
+// at the marks (`ui.refuse.needsGround.*`).
 
 import type { ContentDb, TextKey } from "@rc/content";
 import type { Command, SimView } from "@rc/sim-core";
 import type { ClearingKindSample, HintSample, InspectorActionId, SelectionRef, TextParams, ToolChoice } from "@rc/ui";
 
 import { createFloodOutlook, type FloodLine } from "../guide/floodOutlook";
+import { createGroundwater, waterReach } from "../guide/townFacts";
 import type { Tile } from "../input/viewPort";
 import { createDemolishCount } from "./clearing";
+import { PLACE_NONE, PLACE_POOR, PLACE_ROAD_FIRST, placeMarks } from "./placeMarks";
 import type { ClearingUndo, RewindSim } from "./clearingUndo";
 import type { Placement, ReasonCode, TileRect, ToolCommands, ToolPreview, ToolSink, ToolState, ToolWorld } from "./ports";
 import { createToolController, type ToolCommandResult, type ToolController } from "./toolMachine";
 import { ENTRY_REACH_TILES, type ToolTunables } from "./tunables";
+
+/** A mark nearer than this share of the view to an edge of the screen is told as lying beyond that edge: panels stand along the edges. */
+const MARKS_SCREEN_MARGIN = 0.1;
 
 /** Reasons that are not about the ground: the tools judge them for the whole gesture. */
 const FUNDS_SHORT: ReasonCode = "reject.funds.short";
@@ -51,22 +66,34 @@ export interface Explained {
 
 const tiles = (count: number): { readonly key: string; readonly count: number } => ({ key: "guide.span.tiles", count });
 
+/** The sentence that points at the marks on the ground when nothing says on which side of the screen they lie. */
+const MARKS_HERE: TextKey = "ui.marks.where.here";
+
 /**
  * A refusal about the building kind in hand, said with the kind's own facts (see the
- * header). Every other reason, and every reason without a known kind, passes unchanged.
+ * header). A refusal about the ground itself (its kind, its water, its levels) ends with
+ * `where`: the sentence that points at the marks on the ground and, when the nearest of
+ * them is off screen, at the side it lies on. Every other reason, and every reason without a
+ * known kind, passes unchanged.
  */
-export function explainRefusal(content: ContentDb, kindId: string, reason: ReasonCode, params?: TextParams): Explained {
+export function explainRefusal(content: ContentDb, kindId: string, reason: ReasonCode, params?: TextParams, where: TextKey = MARKS_HERE): Explained {
   const kind = content.buildings.find((found) => found.id === kindId);
   const same: Explained = params === undefined ? { key: reason } : { key: reason, params };
   if (kind === undefined) return same;
   const building = { key: kind.nameKey };
+  const ground = { building, where: { key: where } };
   if (reason === "reject.building.tooFarFromRoad" && kind.roadAccess === "within") {
     return { key: "ui.refuse.tooFarFromRoad", params: { building, reach: tiles(kind.roadDistance) } };
   }
+  // A plot may lie on one band of the plain only, and the bands run along the river: say which way to draw.
+  if (reason === "reject.building.uneven") return kind.plot !== null ? { key: "ui.refuse.uneven.plot" } : { key: "ui.refuse.uneven.building", params: ground };
+  if (reason === "reject.building.groundwater") return { key: "ui.refuse.groundwater", params: ground };
+  // The kind of ground: said with where to go (the marks on the ground, see the header), not only with where not.
   if (reason === "reject.building.terrain") {
     const grounds = (kind.placeOn ?? []).map((index) => content.terrain[index]?.id);
-    if (grounds.length === 1 && grounds[0] === "floodplain") return { key: "ui.refuse.needsGround.floodplain", params: { building } };
-    if (grounds.length === 1 && grounds[0] === "land") return { key: "ui.refuse.needsGround.land", params: { building } };
+    if (grounds.length === 1 && grounds[0] === "floodplain") return { key: "ui.refuse.needsGround.floodplain", params: ground };
+    // A kind that needs groundwater has a narrower answer than "dry ground": the dry edge of the plain.
+    if (grounds.length === 1 && grounds[0] === "land") return { key: kind.needsGroundwater ? "ui.refuse.needsGround.well" : "ui.refuse.needsGround.land", params: ground };
   }
   return same;
 }
@@ -163,7 +190,8 @@ export function createSimToolCommands(): ToolCommands {
 export interface ToolLoop {
   enqueue(command: Command): { readonly ticket: number };
   onCommandResults(listener: (results: readonly ToolCommandResult[]) => void): () => void;
-  onEvents(listener: () => void): () => void;
+  /** Every batch of events; a loop that passes none is taken to say "something changed". */
+  onEvents(listener: (events?: readonly { readonly kind: string }[]) => void): () => void;
 }
 
 /** The part of the bridge the tools use (`SimBridge` fits). */
@@ -203,6 +231,10 @@ export interface SimToolsOptions {
   readonly onPreview?: (preview: ToolPreview | null) => void;
   /** The renderer's reach wash: the ground the water sources serve, or null for none (see the header). */
   readonly onReach?: (rects: readonly TileRect[] | null) => void;
+  /** The renderer's placement marks: one grade per tile (`placeMarks.ts`), or null for none (see the header). */
+  readonly onMarks?: (marks: Uint8Array | null) => void;
+  /** Where a tile is drawn, as shares of the view's width and height (0..1 is on screen): lets a refusal say on which side the marked ground lies. */
+  readonly whereOnScreen?: (x: number, y: number) => { readonly x: number; readonly y: number };
   /** Told whether the tool in hand places something that needs level ground: the view then outlines the terraces. */
   readonly onLevelGround?: (needed: boolean) => void;
   /** The renderer's "follow this walker or townsperson". */
@@ -224,8 +256,14 @@ export interface SimTools {
 export interface HintExtras {
   /** The purse and the lowest it may go; null or absent where there is no purse. */
   readonly purse?: { readonly funds: number; readonly debtLimit: number } | null;
-  /** Lines about the ground under a plot's rectangle and the flood. */
+  /**
+   * Lines about the ground under the gesture: a plot's rectangle and the flood, house lots
+   * and the wells. The first that tells of a shortfall is the hint's warning (unless the
+   * preview has one of its own); the plain ones are notes, in their order.
+   */
   readonly ground?: readonly FloodLine[];
+  /** For a refusal about the ground: where the marks lie (`explainRefusal`). */
+  readonly where?: TextKey;
 }
 
 /**
@@ -244,10 +282,10 @@ export function hintOf(
     : null;
   const ground = preview.valid ? (more.ground ?? []) : [];
   const groundWarning = ground.find((line) => line.warn);
-  const groundNote = ground.find((line) => !line.warn);
+  const [groundNote, ...moreNotes] = ground.filter((line) => !line.warn);
   const reason = preview.valid || preview.reason === null
     ? null
-    : content === undefined ? { key: preview.reason, params: preview.reasonParams } : explainRefusal(content, preview.id, preview.reason, preview.reasonParams);
+    : content === undefined ? { key: preview.reason, params: preview.reasonParams } : explainRefusal(content, preview.id, preview.reason, preview.reasonParams, more.where);
   const warning = !preview.valid || preview.warning === undefined
     ? null
     : content === undefined ? { key: preview.warning, params: undefined } : explainWarning(content, preview.id, preview.warning);
@@ -259,6 +297,7 @@ export function hintOf(
       ? { warningKey: warning.key as TextKey, ...(warning.params === undefined ? {} : { warningParams: warning.params }) }
       : groundWarning === undefined ? {} : { warningKey: groundWarning.key, ...(groundWarning.params === undefined ? {} : { warningParams: groundWarning.params }) }),
     ...(groundNote === undefined ? {} : { noteKey: groundNote.key, ...(groundNote.params === undefined ? {} : { noteParams: groundNote.params }) }),
+    ...(moreNotes.length === 0 ? {} : { moreNotes: moreNotes.map((line) => ({ key: line.key, ...(line.params === undefined ? {} : { params: line.params }) })) }),
     ...(debt === null ? {} : { debt }),
     cost: preview.demolish === undefined ? preview.cost : null,
     ...(preview.demolish === undefined ? {} : { clearing: { kinds: preview.demolish.kinds as readonly ClearingKindSample[], refund: preview.demolish.refund ?? 0 } }),
@@ -284,6 +323,18 @@ export function createSimTools(options: SimToolsOptions): SimTools {
   // ---- The reach wash (see the header) ----
   const waterKind = (id: string): boolean => content.buildings.find((kind) => kind.id === id)?.water != null;
   const houseKind = (id: string): boolean => content.buildings.find((kind) => kind.id === id)?.role === "house";
+  const wellReach = waterReach(content);
+  const wellCouldReach = createGroundwater(view, wellReach);
+  /** For house lots in hand: the lots of the preview that no well could ever reach, as a line; else nothing. */
+  const lotLines = (preview: ToolPreview): FloodLine[] => {
+    if (wellReach <= 0 || view.city().sandbox) return [];
+    const beyond = preview.pieces.filter((piece) => !wellCouldReach(piece.x, piece.y, piece.w, piece.h)).length;
+    if (beyond === 0) return [];
+    const reach = tiles(wellReach);
+    return [beyond === preview.pieces.length && beyond === 1
+      ? { key: "ui.hint.lot.noWell", params: { reach }, warn: true }
+      : { key: "ui.hint.lot.noWell.some", params: { count: beyond, total: preview.pieces.length, reach }, warn: true }];
+  };
   let reachKey = "";
   const updateReach = (): void => {
     if (options.onReach === undefined) return;
@@ -309,6 +360,82 @@ export function createSimTools(options: SimToolsOptions): SimTools {
     options.onReach(rects.length === 0 ? null : rects);
   };
 
+  // ---- The placement marks (see the header) ----
+  /** The kind whose marks lie on the ground now, or "". */
+  let marked = "";
+  let marks: Uint8Array | null = null;
+  let marksVersion = 0;
+  const updateMarks = (again: boolean): void => {
+    if (options.onMarks === undefined) return;
+    const placing = inHand.kind === "building" || inHand.kind === "lots" || inHand.kind === "plot";
+    const want = placing ? inHand.id : "";
+    if (want === marked && !(again && want !== "")) return;
+    const found = want === "" ? null : placeMarks(view, content, want, floodOutlook);
+    marked = found === null ? "" : want;
+    marks = found === null ? null : found.marks;
+    marksVersion += 1;
+    options.onMarks(marks);
+  };
+  /** How good a mark is to send the player to: ground that takes the tool now and would work, then ground that would work poorly, then the same two where a road must come first. */
+  const rankOf = (mark: number): number => {
+    const grade = mark >= PLACE_ROAD_FIRST ? mark - PLACE_ROAD_FIRST : mark;
+    return (mark >= PLACE_ROAD_FIRST ? 2 : 0) + (grade === PLACE_POOR ? 1 : 0);
+  };
+  const onScreen = (at: { readonly x: number; readonly y: number }): boolean =>
+    at.x >= MARKS_SCREEN_MARGIN && at.x <= 1 - MARKS_SCREEN_MARGIN && at.y >= MARKS_SCREEN_MARGIN && at.y <= 1 - MARKS_SCREEN_MARGIN;
+  /** Whether some of the best marked ground is on screen: asked once per set of marks and place of the view. */
+  let seenKey = "";
+  let seen = false;
+  /**
+   * The sentence that points at the marks, for a refusal at a tile. The best marked ground
+   * there is on the map (`rankOf`) is looked for: when some of it is on screen the sentence
+   * says no more than that the ground is marked; else it names the side of the screen beyond
+   * which the nearest of it lies.
+   */
+  const whereMarks = (from: Tile | null | undefined): TextKey => {
+    if (marks === null || from == null) return MARKS_HERE;
+    const { width, height } = view.grid;
+    let bestRank = 4;
+    for (let t = 0; t < marks.length && bestRank > 0; t++) {
+      const mark = marks[t] ?? 0;
+      if (mark !== PLACE_NONE && rankOf(mark) < bestRank) bestRank = rankOf(mark);
+    }
+    if (bestRank === 4) return "ui.marks.where.none";
+    const project = options.whereOnScreen;
+    if (project === undefined) return MARKS_HERE;
+    const corner = project(0, 0);
+    const far = project(width - 1, height - 1);
+    const key = `${marked}:${String(marksVersion)}:${corner.x.toFixed(3)},${corner.y.toFixed(3)},${far.x.toFixed(3)},${far.y.toFixed(3)}`;
+    if (key !== seenKey) {
+      seenKey = key;
+      seen = false;
+      for (let t = 0; t < marks.length && !seen; t++) {
+        const mark = marks[t] ?? 0;
+        if (mark !== PLACE_NONE && rankOf(mark) === bestRank) seen = onScreen(project(t % width, Math.floor(t / width)));
+      }
+    }
+    if (seen) return MARKS_HERE;
+    let best = -1;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const mark = marks[y * width + x] ?? 0;
+        if (mark === PLACE_NONE || rankOf(mark) !== bestRank) continue;
+        const distance = (x - from.x) * (x - from.x) + (y - from.y) * (y - from.y);
+        if (distance >= bestDistance) continue;
+        best = y * width + x;
+        bestDistance = distance;
+      }
+    }
+    const at = project(best % width, Math.floor(best / width));
+    const across = at.x < MARKS_SCREEN_MARGIN ? "left" : at.x > 1 - MARKS_SCREEN_MARGIN ? "right" : "";
+    const along = at.y < MARKS_SCREEN_MARGIN ? "up" : at.y > 1 - MARKS_SCREEN_MARGIN ? "down" : "";
+    const side = along === "" ? across : across === "" ? along : `${along}${across === "left" ? "Left" : "Right"}`;
+    return side === "" ? MARKS_HERE : (`ui.marks.where.${side}` as TextKey);
+  };
+  /** Events after which a mark may be wrong: something stands or fell, a road came or went, a house's water or the coming flood changed. */
+  const MARKS_CHANGE: ReadonlySet<string> = new Set(["roadsChanged", "buildingAdded", "buildingRemoved", "buildingBurnt", "buildingRebuilt", "houseTierChanged", "houseAbandoned", "floodForecast", "floodChanged"]);
+
   // ---- A refusal leaves with the pointer (FR-UI-04): it is about the tile it was raised on. ----
   let aimedAt = "";
   let refusedAt: string | null = null;
@@ -328,9 +455,13 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       shown = preview;
       options.onPreview?.(preview);
       const rect = preview !== null && preview.tool === "plot" && preview.valid && plotKind(preview.id) ? preview.pieces[0] : undefined;
+      const lots = preview !== null && preview.valid && (preview.tool === "lots" || preview.tool === "building") && houseKind(preview.id) ? lotLines(preview) : [];
       bridge.setHint(hintOf(preview, options.pointer(), content, {
         purse: hasPurse ? { funds: view.funds, debtLimit: content.economy.debtLimit } : null,
-        ...(rect === undefined ? {} : { ground: floodOutlook(rect) }),
+        ...(preview === null || preview.valid || marks === null ? {} : { where: whereMarks(preview.pieces[0]) }),
+        ...(rect === undefined
+          ? lots.length === 0 ? {} : { ground: lots }
+          : { ground: floodOutlook.ghostLines(rect, view.plotGround(preview?.id ?? "", rect.x, rect.y, rect.x + rect.w - 1, rect.y + rect.h - 1)) }),
       }));
       updateReach();
     },
@@ -339,9 +470,9 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       if (refusedAt !== aimedAt) dropRefusal();
     },
     send: (command) => loop.enqueue(command).ticket,
-    refuse(reason, _tile: Tile | null, params) {
+    refuse(reason, tile: Tile | null, params) {
       const at = options.pointer();
-      const said = explainRefusal(content, inHand.id, reason, params);
+      const said = explainRefusal(content, inHand.id, reason, params, whereMarks(tile));
       refusedAt = aimedAt;
       bridge.showRefusal(said.key as TextKey, at.x, at.y, said.params);
     },
@@ -378,6 +509,7 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       options.onLevelGround?.(tool.kind === "building" || tool.kind === "lots" || tool.kind === "plot");
       bridge.setTool(choiceOf(tool));
       updateReach();
+      updateMarks(false);
     },
     select: selectThing,
   };
@@ -415,9 +547,10 @@ export function createSimTools(options: SimToolsOptions): SimTools {
   const stops = [
     loop.onCommandResults((results) => controller.commandResults(results)),
     // The town changed: what the ghost says may no longer be true.
-    loop.onEvents(() => {
+    loop.onEvents((events) => {
       controller.refresh();
       updateReach();
+      if (marked !== "" && (events === undefined || events.some((event) => MARKS_CHANGE.has(event.kind)))) updateMarks(true);
     }),
   ];
   return {

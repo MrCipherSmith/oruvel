@@ -205,7 +205,7 @@ describe("tools joined to the loop and the bridge", () => {
     bridge.sampleNow();
     // The core says "this ground cannot carry a building"; the hint says which ground a well needs.
     expect(sim.view.canPlaceBuilding("well", 6, 3)).toBe("reject.building.terrain");
-    expect(sample().hint).toMatchObject({ reasonKey: "ui.refuse.needsGround.land", reasonParams: { building: { key: "building.well.name" } } });
+    expect(sample().hint).toMatchObject({ reasonKey: "ui.refuse.needsGround.well", reasonParams: { building: { key: "building.well.name" } } });
     bridge.chooseTool?.(null);
     bridge.sampleNow();
     expect(sample().hint).toBeNull();
@@ -513,6 +513,18 @@ describe("what the first-time player found (docs/playtest/browser-round-1/first-
     expect(explainRefusal(content, "house_lot", "reject.building.occupied")).toEqual({ key: "reject.building.occupied" });
     expect(explainRefusal(content, "", "reject.building.terrain", { a: 1 })).toEqual({ key: "reject.building.terrain", params: { a: 1 } });
     expect(explainRefusal(content, "granary", "reject.building.terrain").key).toBe("ui.refuse.needsGround.land");
+    // Where to go, not only where not (the owner's session on a phone): every refusal about the ground ends with the sentence that points at the marks.
+    const here = { key: "ui.marks.where.here" };
+    expect(explainRefusal(content, "well", "reject.building.terrain")).toEqual({ key: "ui.refuse.needsGround.well", params: { building: { key: "building.well.name" }, where: here } });
+    expect(explainRefusal(content, "well", "reject.building.groundwater", undefined, "ui.marks.where.upLeft")).toEqual({ key: "ui.refuse.groundwater", params: { building: { key: "building.well.name" }, where: { key: "ui.marks.where.upLeft" } } });
+    expect(explainRefusal(content, "granary", "reject.building.uneven")).toEqual({ key: "ui.refuse.uneven.building", params: { building: { key: "building.granary.name" }, where: here } });
+    expect(explainRefusal(content, "flood_plot", "reject.building.uneven")).toEqual({ key: "ui.refuse.uneven.plot" });
+    for (const [catalogue, word] of [[en, "marked on the ground"], [ru, "отмечено на земле"]] as const) {
+      const texts = catalogue as Record<string, string>;
+      for (const key of ["ui.refuse.needsGround.land", "ui.refuse.needsGround.floodplain", "ui.refuse.needsGround.well", "ui.refuse.uneven.building", "ui.refuse.groundwater"]) expect(texts[key], key).toContain("{where}");
+      for (const side of ["here", "up", "down", "left", "right", "upLeft", "upRight", "downLeft", "downRight"]) expect(texts[`ui.marks.where.${side}`], side).toContain(word);
+      expect(texts["ui.marks.where.none"]).toBeDefined();
+    }
   });
 
   it("D-6: after a successful placement nothing is said at the pointer until it moves to another tile", () => {
@@ -551,7 +563,7 @@ describe("what the first-time player found (docs/playtest/browser-round-1/first-
       controller.release({ x, y }, PLAIN);
     };
     click(6, 3); // the rock
-    expect(sample().refusal).toMatchObject({ reasonKey: "ui.refuse.needsGround.land" });
+    expect(sample().refusal).toMatchObject({ reasonKey: "ui.refuse.needsGround.well" });
     // Resting on the tile keeps it; the next tile takes it away.
     controller.hover({ x: 6, y: 3 }, PLAIN);
     expect(sample().refusal).not.toBeNull();
@@ -623,6 +635,126 @@ describe("what the first-time player found (docs/playtest/browser-round-1/first-
   });
 });
 
+describe("where the tool in hand may stand, marked on the ground (decision D_food_and_fields)", () => {
+  const start = (): { sim: Sim; bridge: ReturnType<typeof createSimBridge>; controller: ReturnType<typeof createSimTools>["controller"]; loop: ReturnType<typeof createGameLoop>; told: (Uint8Array | null)[] } => {
+    const sim = testSim(MAP);
+    const clock = fakeClock();
+    const loop = createGameLoop({ sim, clock, scheduler: manualFrames(), tickMs: content.calendar.tickMs, paused: true });
+    const bridge = createSimBridge({ sim, content, mission: content.missions[0] as MissionSpec, loop, clock });
+    const told: (Uint8Array | null)[] = [];
+    const { controller } = createSimTools({ view: sim.view, content, loop, bridge, pointer: () => ({ x: 0, y: 0 }), onMarks: (marks) => void told.push(marks) });
+    return { sim, bridge, controller, loop, told };
+  };
+
+  it("taking a building, lots or a plot marks the ground once; a road, the pointer and no tool mark nothing; the marks follow the town", () => {
+    const { sim, bridge, controller, told } = start();
+    const width = sim.view.grid.width;
+    const last = (): Uint8Array | null => told[told.length - 1] ?? null;
+    expect(told).toEqual([]);
+    bridge.chooseTool?.({ kind: "building", id: "well" });
+    expect(told).toHaveLength(1);
+    // The core's own answer: every tile it would take a well on, and no other.
+    for (let y = 0; y < sim.view.grid.height; y++) {
+      for (let x = 0; x < width; x++) expect((last()?.[y * width + x] ?? 0) > 0, `${String(x)},${String(y)}`).toBe(sim.view.canPlaceBuilding("well", x, y) === null);
+    }
+    // Moving the pointer asks nothing again.
+    controller.hover({ x: 8, y: 4 }, PLAIN);
+    controller.hover({ x: 9, y: 4 }, PLAIN);
+    expect(told).toHaveLength(1);
+    // A well placed: its tile takes no second one, and the marks say so.
+    controller.press({ x: 8, y: 4 }, PLAIN);
+    controller.release({ x: 8, y: 4 }, PLAIN);
+    expect(sim.view.canPlaceBuilding("well", 8, 4)).toBe("reject.building.occupied");
+    expect(told.length).toBeGreaterThan(1);
+    expect(last()?.[4 * width + 8]).toBe(0);
+    expect(last()?.[4 * width + 9]).toBeGreaterThan(0);
+    // Another kind: its own marks. The plot's lie on the plain only.
+    const before = told.length;
+    bridge.chooseTool?.({ kind: "building", id: "flood_plot" });
+    expect(told).toHaveLength(before + 1);
+    expect(last()?.[4 * width + 9]).toBe(0);
+    expect(last()?.[4 * width + 12]).toBeGreaterThan(0);
+    // A road, clearing, the pointer: none.
+    bridge.chooseTool?.({ kind: "road", id: "road_dirt" });
+    expect(last()).toBeNull();
+    bridge.chooseTool?.({ kind: "building", id: "house_lot" });
+    expect(last()).not.toBeNull();
+    bridge.chooseTool?.(null);
+    expect(last()).toBeNull();
+  });
+  it("a refusal about the ground says where the marked ground lies: on screen, or beyond which edge of it", () => {
+    const sim = testSim(MAP);
+    const clock = fakeClock();
+    const loop = createGameLoop({ sim, clock, scheduler: manualFrames(), tickMs: content.calendar.tickMs, paused: true });
+    const bridge = createSimBridge({ sim, content, mission: content.missions[0] as MissionSpec, loop, clock });
+    let sample: UiSample | null = null;
+    bridge.subscribe((next) => (sample = next));
+    const read = (): UiSample => sample as unknown as UiSample;
+    // A view that shows the columns from `first` on: a tile west of it is beyond the left edge.
+    let first = 0;
+    const { controller } = createSimTools({
+      view: sim.view, content, loop, bridge, pointer: () => ({ x: 0, y: 0 }), onMarks: () => undefined,
+      whereOnScreen: (x, y) => ({ x: (x - first + 0.5) / 8, y: (y + 0.5) / 8 }),
+    });
+    const tap = (x: number, y: number): void => {
+      controller.hover({ x, y }, PLAIN);
+      controller.press({ x, y }, PLAIN);
+      controller.release({ x, y }, PLAIN);
+    };
+    bridge.chooseTool?.({ kind: "building", id: "well" });
+    // On the plain, with dry ground in view beside it.
+    first = 6;
+    tap(12, 3);
+    expect(read().refusal).toMatchObject({ reasonKey: "ui.refuse.needsGround.well", reasonParams: { where: { key: "ui.marks.where.here" } } });
+    // The same tap with the view moved over the river: the nearest ground for a well is beyond the left edge.
+    first = 12;
+    tap(13, 3);
+    expect(read().refusal).toMatchObject({ reasonKey: "ui.refuse.needsGround.well", reasonParams: { where: { key: "ui.marks.where.left" } } });
+    // The hint under a resting pointer says the same.
+    controller.hover({ x: 12, y: 5 }, PLAIN);
+    bridge.sampleNow();
+    expect(read().hint).toMatchObject({ reasonKey: "ui.refuse.needsGround.well", reasonParams: { where: { key: "ui.marks.where.left" } } });
+    // A plot held over dry land west of the plain: the plain is beyond the right edge of a view of the first columns.
+    bridge.chooseTool?.({ kind: "building", id: "flood_plot" });
+    first = 0;
+    controller.hover({ x: 2, y: 2 }, PLAIN);
+    bridge.sampleNow();
+    expect(read().hint).toMatchObject({ reasonKey: "ui.refuse.needsGround.floodplain", reasonParams: { where: { key: "ui.marks.where.right" } } });
+    // With the view moved so that some of the plain is on screen, the sentence names no side, however far the pointer is from it.
+    first = 6;
+    controller.hover({ x: 3, y: 2 }, PLAIN);
+    bridge.sampleNow();
+    expect(read().hint).toMatchObject({ reasonKey: "ui.refuse.needsGround.floodplain", reasonParams: { where: { key: "ui.marks.where.here" } } });
+  });
+  it("browser round 2, evening builder D-1: house lots where no well can ever reach are priced with a warning, not with the price alone", () => {
+    // Dry land 26 tiles wide beside the plain: groundwater lies near the plain only, and a well's water goes a few tiles.
+    const wide = createSim(content, mapFromRows("tools-wide", Array.from({ length: 8 }, () => `${".".repeat(26)}ffff~~`)), { id: "tools-wide", startFunds: 3000 } as MissionDef, 7);
+    const { bridge, controller, sample, drag } = setup(wide);
+    const reach = { key: "guide.span.tiles", count: content.buildings.find((kind) => kind.id === "well")?.water?.radius };
+    bridge.chooseTool?.({ kind: "road", id: "road_dirt" });
+    drag(0, 4, 25, 4);
+    bridge.chooseTool?.({ kind: "building", id: "house_lot" });
+    // Far from the plain: one lot, then a row of three.
+    controller.hover({ x: 2, y: 2 }, PLAIN);
+    bridge.sampleNow();
+    expect(sample().hint).toMatchObject({ reasonKey: null, warningKey: "ui.hint.lot.noWell", warningParams: { reach } });
+    // Near the plain: the price alone.
+    controller.hover({ x: 22, y: 2 }, PLAIN);
+    bridge.sampleNow();
+    expect(sample().hint?.reasonKey).toBeNull();
+    expect(sample().hint).not.toHaveProperty("warningKey");
+    controller.hover({ x: 2, y: 2 }, PLAIN);
+    controller.press({ x: 2, y: 2 }, PLAIN);
+    controller.drag({ x: 7, y: 3 }, PLAIN);
+    bridge.sampleNow();
+    expect(sample().hint).toMatchObject({ reasonKey: null, warningKey: "ui.hint.lot.noWell.some", warningParams: { count: 3, total: 3, reach } });
+    for (const texts of [ru, en] as Record<string, string>[]) {
+      expect(texts["ui.hint.lot.noWell"]).toContain("{reach}");
+      expect(texts["ui.hint.lot.noWell.some"]).toContain("{count}");
+    }
+  });
+});
+
 describe("the price on debt and the flood under a plot, at the pointer (browser round 1: efficiency player D-2, evening builder D-1)", () => {
   /** A city held to a purse of `funds` rings. */
   const purseTown = (funds: number): Sim => createSim(content, MAP, { id: "tools-purse", startFunds: funds } as MissionDef, 7);
@@ -655,19 +787,24 @@ describe("the price on debt and the flood under a plot, at the pointer (browser 
     const preview = { tool: "plot", id: "flood_plot", pieces: [{ x: 12, y: 0, w: 2, h: 2, valid: true, reason: null }], valid: true, reason: null, cost: 8 } as ToolPreview;
     const dry = [
       { key: "ui.flood.plot.year.none", params: { strength: { key: "flood.strength.fair.name" }, percent: 0 }, warn: true },
-      { key: "ui.flood.plot.from", params: { strength: { key: "flood.strength.generous.name" } }, warn: false },
+      { key: "ui.flood.plot.from", params: { strength: { key: "flood.strength.generous.name" }, years: 3 }, warn: false },
     ];
     expect(hintOf(preview, { x: 1, y: 2 }, content, { ground: dry })).toEqual({
       x: 1, y: 2, reasonKey: null, cost: 8,
       warningKey: "ui.flood.plot.year.none", warningParams: dry[0]?.params, noteKey: "ui.flood.plot.from", noteParams: dry[1]?.params,
+    });
+    // Every plain line is kept, in its order: the second and later ones as further notes.
+    const more = [...dry, { key: "ui.flood.plot.yield", params: { amount: 9 }, warn: false }];
+    expect(hintOf(preview, { x: 1, y: 2 }, content, { ground: more })).toMatchObject({
+      warningKey: "ui.flood.plot.year.none", noteKey: "ui.flood.plot.from", moreNotes: [{ key: "ui.flood.plot.yield", params: { amount: 9 } }],
     });
     expect(hintOf({ ...preview, valid: false, reason: "reject.building.occupied" }, { x: 1, y: 2 }, content, { ground: dry, purse: { funds: 0, debtLimit: -100 } })).toEqual({
       x: 1, y: 2, reasonKey: "reject.building.occupied", cost: 8,
     });
   });
 
-  it("the plot tool's ghost says whether this year's flood reaches the ground under it", () => {
-    const { controller, bridge, sample, drag } = setup();
+  it("the plot tool's ghost says how often the flood comes to the ground under it and what the plot would give this year", () => {
+    const { sim, controller, bridge, sample, drag, preview } = setup();
     bridge.chooseTool?.({ kind: "road", id: "road_dirt" });
     drag(8, 2, 11, 2);
     bridge.chooseTool?.({ kind: "building", id: "flood_plot" });
@@ -675,8 +812,14 @@ describe("the price on debt and the flood under a plot, at the pointer (browser 
     bridge.sampleNow();
     const hint = sample().hint;
     expect(hint?.reasonKey).toBeNull();
-    // The plain of this map lies low: every flood covers it, and the hint says so in a plain line.
-    expect(hint?.noteKey).toBe("ui.flood.plot.year.whole");
+    // The plain of this map lies low: every flood covers it, and the hint says so in a plain line,
+    // with the harvest the core's own `plotGround` gives for the rectangle under it.
+    expect(hint?.noteKey).toBe("ui.flood.plot.sure");
     expect(hint?.warningKey).toBeUndefined();
+    const rect = preview()?.pieces[0] ?? { x: 0, y: 0, w: 0, h: 0 };
+    const ground = sim.view.plotGround("flood_plot", rect.x, rect.y, rect.x + rect.w - 1, rect.y + rect.h - 1);
+    expect(ground?.tiles).toBe(rect.w * rect.h);
+    // This map's ground has had no flood yet: the line then says "up to 0", which is what the rules would give.
+    expect(hint?.moreNotes).toEqual([{ key: "ui.flood.plot.yield", params: { amount: ground?.thisYear } }]);
   });
 });

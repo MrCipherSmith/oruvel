@@ -339,6 +339,25 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           }
           break;
         }
+        case "goalChanged": {
+          // A goal that was met and no longer holds is news (browser round 2, efficiency
+          // player D-1: one rebuilt stall took 40 from the granary and the tick went away
+          // without a word). The numbers are the core's own; the card goes when the goal holds again.
+          const topic = `goal.lost.${String(event.goal)}`;
+          const goal = view.goals()[event.goal];
+          if (event.met) {
+            ended.push(topic);
+          } else if (goal !== undefined && view.tick > 0) {
+            const good = goal.kind === "stock" ? content.goods[goal.good] : undefined;
+            out.push(good !== undefined
+              ? {
+                  topic, severity: "notice", textKey: "herald.goal.lost.stock", textParams: { good: { key: good.nameKey }, value: goal.current, target: goal.target },
+                  adviceKey: "herald.goal.lost.stock.advice", adviceParams: { good: { key: good.nameKey }, target: goal.target },
+                }
+              : { topic, severity: "notice", textKey: goal.kind === "population" ? "herald.goal.lost.population" : "herald.goal.lost", textParams: { value: goal.current, target: goal.target } });
+          }
+          break;
+        }
         case "councilGrain":
           fromCouncil = event;
           out.push(withPlace({
@@ -436,8 +455,11 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
   const handsAdvice = (city: { readonly vacancy: number; readonly mood: number }): TextKey => {
     if (city.vacancy <= 0) return "herald.noWorkers.advice";
     if (city.mood < content.housing.migrationMinMood) return "herald.noWorkers.advice.noOneComes";
-    const town = townFacts(view, content);
-    return town.housesWithoutWater > 0 || town.homesDry > 0 ? "herald.noWorkers.advice.needs" : "herald.noWorkers.advice.coming";
+    const town = townFacts(view, content, wellCouldReach);
+    // "Dig a well near the houses without water" is advice only where a well could reach one
+    // of them (browser round 2, breaker D-7: it was given three times for houses beyond any well).
+    if (town.housesWithoutWater > town.housesBeyondWells) return "herald.noWorkers.advice.needs";
+    return town.housesBeyondWells > 0 || town.homesDry > 0 ? "herald.noWorkers.advice.needsFood" : "herald.noWorkers.advice.coming";
   };
 
   /** A report of a building that is not a house, as a message, or null for one that needs no card. */
@@ -477,6 +499,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       case "report.route.none":
         return { topic: "noRoute", severity: "notice", textKey: "herald.noRoute", textParams: name, adviceKey: "herald.noRoute.advice", place };
       case "report.store.nothing":
+        // A stall that still holds goods has something to sell: that the stores are empty is the stores' own card.
+        if (buildings.stockTotal(slot) > 0) return null;
         return {
           topic: "stallEmpty", severity: "notice", textKey: "herald.stallEmpty",
           ...(memory.harvested || harvestMonth === null
@@ -491,8 +515,12 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
   };
 
   /** A report that is no news yet: hands are shared out once a day, and a town without people has none. */
-  const tooEarly = (slot: number, report: BuildingReport | null, population: number, day: number): boolean =>
-    (report === "report.noWorkers" || report === "report.idle") && (population === 0 || (buildings.builtDay[slot] ?? 0) >= day - 1);
+  const tooEarly = (slot: number, report: BuildingReport | null, city: { readonly population: number; readonly workforce: number; readonly employed: number }, day: number): boolean =>
+    (report === "report.noWorkers" || report === "report.idle")
+    // Free hands in town mean the next sharing-out has not come yet (plots are sown on the
+    // day the water leaves and get their hands a day later): "24 hands, 23 needed, 4
+    // buildings without workers" was this (browser round 2, evening builder D-3).
+    && (city.population === 0 || (buildings.builtDay[slot] ?? 0) >= day - 1 || city.employed < city.workforce);
   const isFull = (slot: number, kind: BuildingKindDef): boolean => kind.storage !== null && buildings.stockTotal(slot) >= kind.storage.capacity;
   /** The lasting states of a house with residents: without water and food, and about to fall. */
   const homeStates = (slot: number): { readonly dry: boolean; readonly failing: HouseNeed | null; readonly checksUntilFall: number } | null => {
@@ -530,7 +558,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       }
       if (kind.role === "storage" && isFull(slot, kind)) stand("storeFull", slot);
       const report = buildings.report(slot);
-      if (report === null || tooEarly(slot, report, city.population, day)) continue;
+      if (report === null || tooEarly(slot, report, city, day)) continue;
       const message = reportMessage(slot, kind, report, city);
       // The place of a stuck harvest is the store at fault, which the message already names.
       if (message !== null) {
@@ -610,9 +638,11 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       const report = buildings.report(slot);
       // A building placed today or yesterday has not had its share of hands yet, and a town
       // without people has none to give: neither is news.
-      if (tooEarly(slot, report, city.population, day)) continue;
+      if (tooEarly(slot, report, city, day)) continue;
       // A crop that stays is told again when its cause changes: the advice is then another.
-      const key = report === "report.cart.nowhere" ? `${report}:${buildings.cartBlock(slot)?.reason ?? ""}` : (report ?? "");
+      // A stall is told when it has nothing left, not while it still hands out what it holds.
+      const key = report === "report.cart.nowhere" ? `${report}:${buildings.cartBlock(slot)?.reason ?? ""}`
+        : report === "report.store.nothing" ? `${report}:${buildings.stockTotal(slot) > 0 ? "some" : "none"}` : (report ?? "");
       if (reported.get(id) === key) continue;
       reported.set(id, key);
       if (report === null) continue;
@@ -639,13 +669,27 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       storesEmptyTold = false;
     } else if (stores > 0 && storesHadFood && city.population > 0 && !storesEmptyTold) {
       storesEmptyTold = true;
-      // Before the first harvest the food that ran out was the Council's grain: more plots would not have helped yet.
-      out.push({
-        topic: "storesEmpty", severity: "warning", textKey: "herald.storesEmpty",
-        ...(memory.harvested || harvestMonth === null
-          ? { adviceKey: "herald.storesEmpty.advice" }
-          : { adviceKey: "herald.stallEmpty.advice.first", adviceParams: { month: { key: harvestMonth } } }),
-      });
+      // Empty stores are not an empty town (browser round 2, first-time player D-2: a red
+      // card "the granaries have run out of food" stood while the stall held 14 and every
+      // house had food for 3 months). While stalls or larders hold food the card says where
+      // the food is, by the same counts as the panels (`townFacts`, the census), and is no
+      // warning; it is one only when nothing is left anywhere.
+      const held = townFacts(view, content, wellCouldReach).stallFood;
+      if (held > 0 || city.fedResidents > 0) {
+        out.push({
+          topic: "storesEmpty", severity: "notice", textKey: "herald.storesEmpty.elsewhere",
+          adviceKey: harvestMonth === null ? "herald.storesEmpty.elsewhere.advice.noMonth" : "herald.storesEmpty.elsewhere.advice",
+          adviceParams: { stalls: held, fed: city.fedResidents, residents: city.population, ...(harvestMonth === null ? {} : { month: { key: harvestMonth } }) },
+        });
+      } else {
+        // Before the first harvest the food that ran out was the Council's grain: more plots would not have helped yet.
+        out.push({
+          topic: "storesEmpty", severity: "warning", textKey: "herald.storesEmpty",
+          ...(memory.harvested || harvestMonth === null
+            ? { adviceKey: "herald.storesEmpty.advice" }
+            : { adviceKey: "herald.stallEmpty.advice.first", adviceParams: { month: { key: harvestMonth } } }),
+        });
+      }
     }
 
     purse(out);

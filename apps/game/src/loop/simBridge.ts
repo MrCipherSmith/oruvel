@@ -489,6 +489,8 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     return block.store < 0 ? { key: block.reason } : { key: block.reason, showMe: { select: { kind: "building", id: block.store } } };
   };
 
+  const kindOfPlot = (slot: number): BuildingKindDef["plot"] => content.buildings[view.buildings.kind[slot] ?? -1]?.plot ?? null;
+
   const inspectPlot = (slot: number, titleKey: TextKey): InspectorData | null => {
     const plot = view.plot(slot);
     if (plot === null) return null;
@@ -504,6 +506,11 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       storeReady = storage != null && category !== undefined && storage.accepts.includes(category) && b.hasRoadAccess(other) && b.stockTotal(other) < storage.capacity;
     }
     if (!storeReady && plot.state !== 2) notes.push({ key: "ui.inspector.plot.note.noStore", warn: true });
+    // Why the fertility falls and what to do (browser round 2, first-time player D-1: the
+    // panel went 60 %, 30 %, 0 % and named no cause). The numbers are the rules' own.
+    const silt = { spend: kindOfPlot(slot)?.harvestSpendPercent ?? 0, keep: content.flood.fertilityCarryOverPercent };
+    const here = floodOutlook.chance({ x: b.x[slot] ?? 0, y: b.y[slot] ?? 0, w: b.w[slot] ?? 1, h: b.h[slot] ?? 1 });
+    if (view.flood.active) notes.push(here.sure ? { key: "ui.inspector.plot.note.silt.sure", params: silt } : { key: "ui.inspector.plot.note.silt.unsure", params: silt, warn: true });
     return {
       slot: "plot", titleKey, actions: ["demolish"],
       stateKey: PLOT_STATE_KEYS[plot.state] ?? null,
@@ -529,7 +536,12 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     if (buildings.ruin[slot] === RUIN_RUBBLE) return inspectRubble(slot, kind);
     if (kind.role === "house") return inspectHouse(slot, kind);
     if (kind.role === "farm_plot") return inspectPlot(slot, kind.nameKey);
-    const reason = reportOf(slot);
+    // A stall that holds goods is not idle for want of goods: it hands out what it holds, and
+    // only its buyer found the stores empty (browser round 2, breaker D-7: "idle, the stores
+    // do not hold what is needed" over "in stock: barley, 16").
+    const said = reportOf(slot);
+    const reason: ReasonLine | null = kind.role === "vendor" && said?.key === "report.store.nothing" && buildings.stockTotal(slot) > 0 ? null : said;
+    const lastStock = reason === null && said !== null;
     const need = buildings.workersNeeded(slot);
     const walkerId = buildings.walkerOf(slot);
     const walkerSlot = walkerId < 0 ? -1 : view.walkers.slotOf(walkerId);
@@ -544,6 +556,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
         };
     return {
       slot: "building", titleKey: kind.nameKey, actions: ["demolish"], reason, ...fireOf(slot, kind), ...water,
+      ...(lastStock ? { purposeKey: "ui.inspector.vendor.lastStock" as TextKey } : {}),
       stateKey: burning(slot) ? "ui.inspector.state.burning" : need === 0 ? null : buildings.efficiency(slot) > 0 && reason === null ? "ui.inspector.state.working" : reason === null ? null : "ui.inspector.state.idle",
       workers: { have: buildings.workers(slot), need },
       walker: walkerKind === undefined ? null : { nameKey: walkerKind.nameKey, ref: { kind: "walker", id: walkerId } },

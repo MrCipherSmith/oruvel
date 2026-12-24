@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import ru from "../../../../packages/content/text/ru.json";
 import { content, mapFromRows, rowPath, testSim } from "../loop/testSupport";
+import { townFacts } from "../guide/townFacts";
 import type { HeraldMessage } from "./herald";
 import { createTownWatch } from "./watch";
 
@@ -275,9 +276,12 @@ describe("counts of what stands wrong now (first-time player D-3, D-5; breaker D
     const again = fresh.look();
     const advice = again.find((message) => message.topic === "noWorkers")?.adviceKey;
     expect(empty.sim.view.city().vacancy).toBeGreaterThan(0);
-    expect(["herald.noWorkers.advice.needs", "herald.noWorkers.advice.noOneComes"]).toContain(advice);
+    // The free lots lie beyond any well: "dig a well near the houses without water" would be
+    // advice nobody can follow (browser round 2, breaker D-7), so the card asks for food or nearer lots.
+    expect(["herald.noWorkers.advice.needsFood", "herald.noWorkers.advice.noOneComes"]).toContain(advice);
     expect(catalogue[advice ?? ""]).not.toMatch(/разметьте ещё/i);
-    for (const key of ["herald.noWorkers.advice.coming", "herald.noWorkers.advice.needs", "herald.noWorkers.advice.noOneComes"]) {
+    expect(catalogue["herald.noWorkers.advice.needsFood"]).not.toMatch(/Выройте колодец/);
+    for (const key of ["herald.noWorkers.advice.coming", "herald.noWorkers.advice.needs", "herald.noWorkers.advice.needsFood", "herald.noWorkers.advice.noOneComes"]) {
       expect(catalogue[key], key).toMatch(/Свободные участки есть/);
     }
   });
@@ -562,5 +566,97 @@ describe("the town's watch on the Council's grain (decision D_fire_milder_and_co
     const { days, topics } = town([road, granaryAt(10, 9)], grainSim(0));
     days(3);
     expect(topics()).not.toContain("council.grain");
+  });
+});
+
+describe("the town's watch on food that left the granaries, and on hands that are still to be shared out (browser round 2; decision D_food_and_fields)", () => {
+  const GRAIN = 20;
+  const barley = content.goods.findIndex((good) => good.id === "barley");
+  const lots: Command = { kind: "placeLots", building: "house_lot", x0: 14, y0: 6, x1: 21, y1: 7 };
+  const stallAt = (x: number, y: number): Command => ({ kind: "placeBuilding", building: "food_stall", x, y });
+  /** A town whose goods goal is met by the Council's grain alone: 15 barley in store. */
+  const foodSim = (): Sim => createSim(content, mapFromRows("watch-test", ROWS), {
+    id: "watch-food", startFunds: 3000, councilGrain: GRAIN, goals: [{ kind: "stock", good: barley, atLeast: 15 }, { kind: "population", atLeast: 9999 }],
+  } as MissionDef, 7);
+  const stockOf = (sim: Sim, kindId: string): number => {
+    const b = sim.view.buildings;
+    let held = 0;
+    for (let slot = 0; slot < b.slots; slot++) if (b.alive[slot] === 1 && content.buildings[b.kind[slot] ?? -1]?.id === kindId) held += b.stock(slot, barley);
+    return held;
+  };
+
+  it("first-time player D-2, efficiency player D-1: when the stall has fetched the grain, a card says that the goal no longer holds and another where the food is; neither says that the town has no food", () => {
+    const { sim, told, watch } = town([road, lots, wellNearPlain, granaryAt(10, 9), stallAt(14, 9)], foodSim());
+    let stallEmptyWhileStocked = 0;
+    let lostAt: { stall: number; fed: number; residents: number } | null = null;
+    for (let tick = 0; tick < 4 * DAYS_PER_MONTH * TICKS_PER_DAY && told.every((message) => message.topic !== "storesEmpty"); tick++) {
+      const before = told.length;
+      told.push(...watch.events(sim.step().events), ...watch.look());
+      for (const message of told.slice(before)) {
+        if (message.topic === "stallEmpty" && stockOf(sim, "food_stall") > 0) stallEmptyWhileStocked += 1;
+        if (message.topic === "storesEmpty") lostAt = { stall: townFacts(sim.view, content).stallFood, fed: sim.view.city().fedResidents, residents: sim.view.city().population };
+      }
+    }
+    // The grain came, the goal held, the stall's buyer took a load, the goal stopped holding.
+    expect(sim.view.goals()[0]).toMatchObject({ current: 0, target: 15, met: false });
+    const lost = told.find((message) => message.topic === "goal.lost.0");
+    expect(lost).toMatchObject({
+      severity: "notice", textKey: "herald.goal.lost.stock", textParams: { good: { key: "good.barley.name" }, value: 0, target: 15 },
+      adviceKey: "herald.goal.lost.stock.advice", adviceParams: { target: 15 },
+    });
+    // The stores are empty and the town is not: the card is no warning, and its numbers are those of the stall and the census.
+    const empty = told.find((message) => message.topic === "storesEmpty");
+    expect(lostAt).not.toBeNull();
+    const seen = lostAt as unknown as { stall: number; fed: number; residents: number };
+    // The buyer's load counts as the stalls' food from the moment it leaves the granary.
+    expect(seen.stall).toBe(GRAIN);
+    expect(empty).toMatchObject({
+      severity: "notice", textKey: "herald.storesEmpty.elsewhere", adviceKey: "herald.storesEmpty.elsewhere.advice",
+      adviceParams: { stalls: seen.stall, fed: seen.fed, residents: seen.residents },
+    });
+    expect(stallEmptyWhileStocked).toBe(0);
+    // When the goal holds again its card may go.
+    expect(watch.events([{ kind: "goalChanged", goal: 0, met: true }])).toEqual([]);
+    expect(watch.over()).toContain("goal.lost.0");
+    for (const key of ["herald.goal.lost.stock", "herald.goal.lost.stock.advice", "herald.goal.lost.population", "herald.goal.lost", "herald.storesEmpty.elsewhere", "herald.storesEmpty.elsewhere.advice", "herald.storesEmpty.elsewhere.advice.noMonth"]) {
+      expect(catalogue[key], key).toBeDefined();
+    }
+    expect(catalogue["herald.storesEmpty.elsewhere.advice"]).toContain("{stalls}");
+  });
+
+  it("with nothing left in stalls or houses either, the card about the stores is the warning it was", () => {
+    const { sim, told, days } = town([road, lots, wellNearPlain, granaryAt(10, 9), stallAt(14, 9)], foodSim());
+    // Until the houses have eaten what the stall handed out and the stall is empty too.
+    const eaten = (): boolean => stockOf(sim, "food_stall") === 0 && stockOf(sim, "granary") === 0 && sim.view.city().fedResidents === 0 && told.some((message) => message.topic === "storesEmpty");
+    for (let month = 0; month < 30 && !eaten(); month++) days(DAYS_PER_MONTH);
+    expect(stockOf(sim, "granary") + stockOf(sim, "food_stall")).toBe(0);
+    expect(sim.view.city().fedResidents).toBe(0);
+    // A fresh watch that has seen food come into the stores tells the plain fact.
+    const fresh = createTownWatch({ view: sim.view, content });
+    fresh.events([{ kind: "goodsStored", id: sim.view.buildings.idAt(0), good: barley, amount: 1 }]);
+    const card = fresh.look().find((message) => message.topic === "storesEmpty");
+    expect(card).toMatchObject({ severity: "warning", textKey: "herald.storesEmpty" });
+  });
+
+  it("evening builder D-3: a plot sown today has no hands until tomorrow's sharing-out; with free hands in town that is no news", () => {
+    const plot: Command = { kind: "placePlot", building: "flood_plot", x0: 26, y0: 6, x1: 27, y1: 7 };
+    const { sim, told, watch } = town([road, lots, wellNearPlain, plot], strictSim());
+    const growing = content.buildings.find((kind) => kind.plot !== null)?.plot?.growSeason ?? 0;
+    const firstMonth = content.calendar.seasons.slice(0, growing).reduce((sum, season) => sum + season.monthCount, 0);
+    let seenUnstaffed = false;
+    // To the fifth day of the growing season.
+    while (!(sim.view.date().monthIndex === firstMonth && sim.view.date().dayIndex === 4)) {
+      told.push(...watch.events(sim.step().events), ...watch.look());
+      const b = sim.view.buildings;
+      for (let slot = 0; slot < b.slots; slot++) {
+        if (b.alive[slot] === 1 && content.buildings[b.kind[slot] ?? -1]?.plot != null && b.report(slot) === "report.noWorkers") seenUnstaffed = true;
+      }
+    }
+    const city = sim.view.city();
+    expect(city.workforce).toBeGreaterThanOrEqual(city.jobs);
+    // The plot did stand a day without hands, and has them now; nobody was told that it has no workers.
+    expect(seenUnstaffed).toBe(true);
+    expect(told.filter((message) => message.topic === "noWorkers")).toEqual([]);
+    expect(watch.standing().filter((state) => state.topic === "noWorkers")).toEqual([]);
   });
 });

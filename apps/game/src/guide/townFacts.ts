@@ -27,7 +27,7 @@ export interface TownFacts {
   readonly posts: number;
   /** The highest fire risk of a building that stands (not rubble); 0 in a town where nothing can burn. */
   readonly fireRiskTop: number;
-  /** Food in storage buildings, and in stalls. */
+  /** Food in storage buildings; and in stalls, with what their buyers carry to them. */
   readonly storedFood: number;
   readonly stallFood: number;
   /** Storage buildings that work now (road and hands), and those among them with room. */
@@ -143,7 +143,6 @@ export function townFacts(view: SimView, content: ContentDb, wellCouldReach: Wel
       }
       case "vendor":
         stalls += 1;
-        stallFood += foodIn(view, content, slot);
         break;
       case "service_post":
         posts += 1;
@@ -151,6 +150,7 @@ export function townFacts(view: SimView, content: ContentDb, wellCouldReach: Wel
       default:
     }
   }
+  stallFood = stallGoods(view, content, -1);
   const road = view.grid.layers.road;
   let roadTiles = 0;
   for (let t = 0; t < view.grid.width * view.grid.height; t++) if ((road[t] ?? 0) !== 0) roadTiles += 1;
@@ -159,6 +159,32 @@ export function townFacts(view: SimView, content: ContentDb, wellCouldReach: Wel
 
 /** A counted noun as a text parameter: "5 клеток", "2 месяца". */
 export const span = (unit: "months" | "days" | "tiles" | "houses", count: number): { readonly key: string; readonly count: number } => ({ key: `guide.span.${unit}`, count });
+
+/**
+ * Units of a good (of every food, for -1) that the stalls have: what stands in them and what
+ * their buyers carry to them. A buyer's load is the stalls' already: it left the store, and
+ * without it the town would read as empty for the hours of the buyer's walk. The goal's note,
+ * the Herald's card about empty stores and a house's panel all count by this.
+ */
+export function stallGoods(view: Pick<SimView, "buildings" | "walkers">, content: ContentDb, good: number): number {
+  const { buildings, walkers } = view;
+  const wanted = (index: number): boolean => (good >= 0 ? index === good : content.goods[index]?.category === "food");
+  const isStall = (slot: number): boolean => slot >= 0 && buildings.alive[slot] === 1 && content.buildings[buildings.kind[slot] ?? -1]?.role === "vendor";
+  let total = 0;
+  for (let slot = 0; slot < buildings.slots; slot++) {
+    if (!isStall(slot)) continue;
+    for (let index = 0; index < content.goods.length; index++) if (wanted(index)) total += buildings.stock(slot, index);
+  }
+  for (let slot = 0; slot < walkers.slots; slot++) {
+    if (walkers.alive[slot] !== 1 || (walkers.amount[slot] ?? 0) <= 0) continue;
+    // A vendor's amount is an allowance on its stall's stock, not goods in hand.
+    if (content.walkers.kinds[walkers.kind[slot] ?? -1]?.behaviour === "patrol") continue;
+    const owner = walkers.ownerOf(slot);
+    if (!isStall(owner < 0 ? -1 : buildings.slotOf(owner))) continue;
+    if (wanted(walkers.goodOf(slot))) total += walkers.amount[slot] ?? 0;
+  }
+  return total;
+}
 
 /** The name of the month in which the first plot kind of the content is cut, or null. */
 export function harvestMonthKey(content: ContentDb): TextKey | null {

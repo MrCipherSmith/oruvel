@@ -6,6 +6,8 @@ import type { ContentDb } from "@rc/content";
 import type { GoalAnswer, SimView } from "@rc/sim-core";
 import type { GoalSample, MoodSample } from "@rc/ui";
 
+import { stallGoods } from "../guide/townFacts";
+
 /** Mood names of the catalogues, `mood.step.0` (worst) to `mood.step.4`. */
 const MOOD_STEPS = 5;
 /** The core's mood runs from 0 to this. */
@@ -59,7 +61,10 @@ function goalLabel(goal: GoalAnswer, index: number, content: ContentDb): GoalLab
       return { id, labelKey: "goal.population.label" };
     case "stock": {
       const good = content.goods[goal.good];
-      return good === undefined ? { id, labelKey: "goal.foodStock.label" } : { id, labelKey: "goal.stock.label", labelParams: { good: { key: good.nameKey } } };
+      // Food lies in granaries, and the label says so: the goal counts what the stores hold, not what stalls and houses hold.
+      return good === undefined
+        ? { id, labelKey: "goal.foodStock.label" }
+        : { id, labelKey: good.category === "food" ? "goal.stock.label.food" : "goal.stock.label", labelParams: { good: { key: good.nameKey } } };
     }
     case "housing_tier":
       return { id, labelKey: "goal.housingTier.label", labelParams: { tier: { key: content.housing.tiers[goal.tier]?.nameKey ?? "" } } };
@@ -74,11 +79,18 @@ function goalLabel(goal: GoalAnswer, index: number, content: ContentDb): GoalLab
  * The city's goals as the interface shows them, with the core's own progress and verdict
  * (FR-MISS-03). The label objects stay the same from call to call: goals never change in a city.
  */
-export function createGoalReader(view: Pick<SimView, "goals">, content: ContentDb): () => readonly GoalSample[] {
+export function createGoalReader(view: Pick<SimView, "goals"> & Partial<Pick<SimView, "buildings" | "walkers">>, content: ContentDb): () => readonly GoalSample[] {
   const labels = view.goals().map((goal, index) => goalLabel(goal, index, content));
   return () =>
     view.goals().flatMap((goal, index) => {
       const label = labels[index];
-      return label === undefined ? [] : [{ ...label, value: goal.current, target: goal.target, met: goal.met }];
+      if (label === undefined) return [];
+      // A goods goal says what it counts and what it leaves out (browser round 2, first-time
+      // player D-2: "0 of 60" while the stall held 14): the stores only, with what the
+      // stalls have now beside it, counted as the Herald and the houses' panels count it.
+      const note = goal.kind === "stock" && view.buildings !== undefined && view.walkers !== undefined
+        ? { noteKey: "goal.stock.note" as const, noteParams: { stalls: stallGoods({ buildings: view.buildings, walkers: view.walkers }, content, goal.good) } }
+        : {};
+      return [{ ...label, value: goal.current, target: goal.target, met: goal.met, ...note }];
     });
 }

@@ -131,6 +131,20 @@ export const EARLY_DAYS = 240;
 /** A harvest that still lay on its plot when the plot went idle. */
 export interface StrandedRow { readonly tick: number; readonly at: readonly [number, number]; readonly units: number }
 
+/**
+ * What the goals did besides being met for the first time, and when the mission would have
+ * been won under two other readings of a goal (decision D_food_and_fields: options for the
+ * owner, measured and not built). Days are days of play, read at each day's end.
+ */
+export interface GoalsRead {
+  /** Times a goal that held stopped holding (the simulation's "goalChanged" with `met` false). */
+  readonly lost: number;
+  /** First day on which every goal held at once if a goods goal counted the stalls' stock with the stores'. */
+  readonly wonDayIfStallsCount: number | null;
+  /** The day on which the last goal was met for the first time: the victory if a goal, once met, stayed met. */
+  readonly wonDayIfKept: number | null;
+}
+
 export interface RunReport {
   readonly seed: number;
   readonly years: number;
@@ -140,6 +154,7 @@ export interface RunReport {
   readonly wonTick: number | null;
   /** The same as a day of play, counted like the goals' days. */
   readonly wonDay: number | null;
+  readonly goalsRead: GoalsRead;
   readonly fires: FireCounts;
   readonly fireHarm: FireHarm;
   readonly early: EarlyTown;
@@ -256,6 +271,19 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
   let grainDay: number | null = null;
   let grainUnits = 0;
   let firstFedDay: number | null = null;
+  let goalsLost = 0;
+  let wonDayIfStallsCount: number | null = null;
+  /** Units of a good (or of all food, for -1) in the stalls. */
+  const inStalls = (view: SimView, good: number): number => {
+    const b = view.buildings;
+    let held = 0;
+    for (let i = 0; i < b.slots; i++) {
+      if (b.alive[i] !== 1 || content.buildings[b.kind[i] as number]?.role !== "vendor") continue;
+      if (good >= 0) held += b.stock(i, good);
+      else content.goods.forEach((kind, g) => { if (kind.category === "food") held += b.stock(i, g); });
+    }
+    return held;
+  };
   let allFedDay: number | null = null;
   let firstHarvestDay: number | null = null;
   let residentsAtFirstHarvest: number | null = null;
@@ -346,6 +374,7 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
           break;
         case "buildingRebuilt": fires.rebuilt++; break;
         case "missionWon": wonTick = event.tick; break;
+        case "goalChanged": if (!event.met && tick > 0) goalsLost++; break;
         case "plotChanged": {
           const slot = event.state === PLOT_IDLE ? view.buildings.slotOf(event.id) : -1;
           const units = slot < 0 ? 0 : view.buildings.stockTotal(slot);
@@ -503,12 +532,15 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
     storedYesterday = stored;
     if (stored > storedPeak) storedPeak = stored;
     if (view.funds < lowestFunds) lowestFunds = view.funds;
+    let allWithStalls = mission.goals.length > 0;
     mission.goals.forEach((goal, i) => {
       const value = goalValue(view, i, population);
       if (value > (goalBest[i] as number)) goalBest[i] = value;
-      const met = "atLeast" in goal ? value >= goal.atLeast : value >= goal.residents;
-      if (met && goalDay[i] === null) goalDay[i] = day - firstDay;
+      const atLeast = "atLeast" in goal ? goal.atLeast : goal.residents;
+      if (value >= atLeast && goalDay[i] === null) goalDay[i] = day - firstDay;
+      if (value + (goal.kind === "stock" ? inStalls(view, goal.good) : 0) < atLeast) allWithStalls = false;
     });
+    if (allWithStalls && wonDayIfStallsCount === null) wonDayIfStallsCount = played;
     lookAtTroubles(view);
     if ((day + 1) % calendar.daysPerMonth === 0) {
       need += population;
@@ -529,7 +561,12 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
       day: goalDay[i] ?? null,
       best: goalBest[i] as number,
     })),
-    wonTick, wonDay: wonTick === null ? null : Math.trunc(wonTick / ticksPerDay) - firstDay, fires,
+    wonTick, wonDay: wonTick === null ? null : Math.trunc(wonTick / ticksPerDay) - firstDay,
+    goalsRead: {
+      lost: goalsLost, wonDayIfStallsCount,
+      wonDayIfKept: goalDay.some((met) => met === null) ? null : goalDay.reduce<number>((last, met) => Math.max(last, met ?? 0), 0),
+    },
+    fires,
     fireHarm: { firstFireDay, firstBurntDay, housesBurnt, residentsBefore, lowestAfter, lowestAfterDay, worstFall },
     early: {
       councilGrainDay: grainDay, councilGrainUnits: grainUnits, firstFedDay, allFedDay, firstHarvestDay, residentsAtFirstHarvest, residentsAfter,

@@ -13,11 +13,27 @@
 //  - From the Reading of the Marker until the year turns, the sentence is about the coming
 //    flood as forecast, and says that a forecast can be one step off.
 //  - At every other time it is about this year's flood, whose strength the core holds.
-//  - When that flood does not cover all of the ground, a second line names the weakest
-//    flood that does, or says that none does.
+//  - When the ground is not covered in every year, a second line names the weakest flood
+//    that covers all of it and in about how many years of ten such a flood comes here, or
+//    says that none does.
+//
+// How often (browser round 2, first-time player D-1). "This year's flood does not reach
+// this ground" was true and was not enough: nine plots were marked out on the highest band
+// of the plain, which in mission 1 goes under water in about 3 years of 10, and they gave
+// 27 units, then 18, then nothing. What the player has to know before paying is the long
+// run, and the core holds it: the weights of the yearly draw (`flood.weights()`). Ground
+// that the weakest flood of this city covers is SURE ground: silt every year.
+//  - `chance(rect)`: the weakest flood that covers all of a rectangle, the years of ten in
+//    which one comes, and whether the ground is sure.
+//  - `sureRects()`: the sure ground as tile rectangles (runs of a row), for the guide.
+//  - `reachSure()`, `reachNow()`: the same and this year's flood tile by tile, for the marks
+//    the plot tool lays on the ground (`tools/placeMarks.ts`).
+//  - `ghostLines(rect, ground)`: what the plot tool says under its price: how often the
+//    flood comes to this ground (a warning unless it is sure) and what the plot would give
+//    this year with a full crew, from the core's own `plotGround`.
 
 import type { TextKey } from "@rc/content";
-import type { SimView } from "@rc/sim-core";
+import type { PlotGroundAnswer, SimView } from "@rc/sim-core";
 import type { TextParams } from "@rc/ui";
 
 export interface FloodLine {
@@ -34,12 +50,61 @@ export interface GroundRect {
   readonly h: number;
 }
 
-export type FloodOutlook = (rect: GroundRect) => FloodLine[];
+/** How often the flood covers a piece of ground. */
+export interface FloodChance {
+  /** Index of the weakest strength that covers all of the ground, or -1 when none does. */
+  readonly from: number;
+  /** In about how many years of ten such a flood comes in this city: 0 when never, 10 only when in every year. */
+  readonly years: number;
+  /** True when every flood this city can get covers all of the ground. */
+  readonly sure: boolean;
+}
+
+export interface FloodOutlook {
+  (rect: GroundRect): FloodLine[];
+  chance(rect: GroundRect): FloodChance;
+  /** The ground every flood of this city covers, as runs of tiles row by row; empty without a flood. */
+  sureRects(): GroundRect[];
+  /** One entry per tile: 1 where every flood of this city reaches; null without a flood. A shared array: do not write to it. */
+  reachSure(): Uint8Array | null;
+  /** The same for this year's flood, or the coming one once it is forecast (as the sentences have it). */
+  reachNow(): Uint8Array | null;
+  /** The plot tool's lines under the price. `ground` is the core's `plotGround` for the rectangle, or null. */
+  ghostLines(rect: GroundRect, ground: PlotGroundAnswer | null): FloodLine[];
+}
 
 export function createFloodOutlook(view: SimView): FloodOutlook {
   const flood = view.flood;
   const reaches: (Uint8Array | undefined)[] = [];
   const reachOf = (strength: number): Uint8Array => (reaches[strength] ??= flood.reach(strength));
+  // The weights are set when the city is founded: asked once.
+  let weights: number[] | null = null;
+  const weightOf = (strength: number): number => (weights ??= flood.weights())[strength] ?? 0;
+  /** The weakest strength this city can get, or -1. */
+  const weakest = (): number => flood.strengths.findIndex((_, index) => weightOf(index) > 0);
+  const chance = (rect: GroundRect): FloodChance => {
+    const tiles = rect.w * rect.h;
+    const from = !flood.active || tiles <= 0 ? -1 : flood.strengths.findIndex((_, index) => covered(rect, index) >= tiles);
+    if (from < 0) return { from: -1, years: 0, sure: false };
+    let all = 0;
+    let enough = 0;
+    flood.strengths.forEach((_, index) => {
+      all += weightOf(index);
+      if (index >= from) enough += weightOf(index);
+    });
+    if (all <= 0 || enough <= 0) return { from, years: 0, sure: false };
+    if (enough >= all) return { from, years: 10, sure: true };
+    // "About": the nearest whole number of years, and never 0 or 10 for a flood that sometimes comes and sometimes does not.
+    return { from, years: Math.min(9, Math.max(1, Math.round((enough * 10) / all))), sure: false };
+  };
+  /** The second line: which flood covers the ground and how often it comes; nothing for sure ground. */
+  const often = (found: FloodChance): FloodLine | null => {
+    if (found.sure) return null;
+    const name = flood.strengths[found.from];
+    return name === undefined || found.years === 0
+      ? { key: "ui.flood.plot.never", warn: true }
+      : { key: "ui.flood.plot.from", params: { strength: { key: name.nameKey }, years: found.years }, warn: false };
+  };
   const covered = (rect: GroundRect, strength: number): number => {
     const reach = reachOf(strength);
     const { width, height } = view.grid;
@@ -49,7 +114,7 @@ export function createFloodOutlook(view: SimView): FloodOutlook {
     }
     return count;
   };
-  return (rect) => {
+  const outlook = (rect: GroundRect): FloodLine[] => {
     const tiles = rect.w * rect.h;
     if (!flood.active || tiles <= 0) return [];
     const coming = flood.forecastIsForNextYear && flood.forecast >= 0;
@@ -63,11 +128,52 @@ export function createFloodOutlook(view: SimView): FloodOutlook {
       params: { strength: { key: name.nameKey }, percent: Math.floor((wet * 100) / tiles) },
       warn: share !== "whole",
     }];
-    if (share !== "whole") {
-      const enough = flood.strengths.findIndex((_, index) => covered(rect, index) >= tiles);
-      const from = flood.strengths[enough];
-      lines.push(from === undefined ? { key: "ui.flood.plot.never", warn: true } : { key: "ui.flood.plot.from", params: { strength: { key: from.nameKey } }, warn: false });
-    }
+    const second = often(chance(rect));
+    if (second !== null) lines.push(second);
     return lines;
   };
+  return Object.assign(outlook, {
+    chance,
+    sureRects(): GroundRect[] {
+      const least = weakest();
+      if (!flood.active || least < 0) return [];
+      const reach = reachOf(least);
+      const { width, height } = view.grid;
+      const rects: GroundRect[] = [];
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          if (reach[y * width + x] !== 1) continue;
+          const x0 = x;
+          while (x + 1 < width && reach[y * width + x + 1] === 1) x += 1;
+          rects.push({ x: x0, y, w: x - x0 + 1, h: 1 });
+        }
+      }
+      return rects;
+    },
+    reachSure(): Uint8Array | null {
+      const least = weakest();
+      return !flood.active || least < 0 ? null : reachOf(least);
+    },
+    reachNow(): Uint8Array | null {
+      if (!flood.active) return null;
+      const strength = flood.forecastIsForNextYear && flood.forecast >= 0 ? flood.forecast : flood.strength;
+      return flood.strengths[strength] === undefined ? null : reachOf(strength);
+    },
+    ghostLines(rect: GroundRect, ground: PlotGroundAnswer | null): FloodLine[] {
+      if (!flood.active || rect.w * rect.h <= 0) return [];
+      const found = chance(rect);
+      const name = flood.strengths[found.from];
+      const lines: FloodLine[] = [found.sure
+        ? { key: "ui.flood.plot.sure", warn: false }
+        : name === undefined || found.years === 0
+          ? { key: "ui.flood.plot.never", warn: true }
+          : { key: "ui.flood.plot.rare", params: { strength: { key: name.nameKey }, years: found.years }, warn: true }];
+      if (ground !== null) {
+        lines.push(ground.thisYear > 0 || ground.fullSeason === 0
+          ? { key: "ui.flood.plot.yield", params: { amount: ground.thisYear }, warn: false }
+          : { key: "ui.flood.plot.yield.next", params: { amount: ground.fullSeason }, warn: false });
+      }
+      return lines;
+    },
+  });
 }

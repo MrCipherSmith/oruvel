@@ -9,6 +9,11 @@
 //
 //   first-letter-clock.png      D-7  the Council's letter open: the clock stands
 //   first-guide-hint.png             the first view after the letter: how the view is moved
+//   first-marks-opening.png          a well in hand on the opening view, held where none may be dug: the words at the
+//                                    pointer say beyond which edge of the screen the marked ground lies
+//   first-marks-well.png             a well in hand by the plain: the ground that takes a well is marked
+//   first-marks-lot.png              house lots in hand: where they may stand, and whether a well serves or could serve them
+//   first-marks-plot.png             a plot in hand: the plain by what the flood does there
 //   first-waymark-panel.png     D-8  the panel of the valley's entry after a click on its waymark
 //   first-after-road.png        D-6  the end of a road just drawn: nothing alarming at the pointer
 //   first-offroad-preview.png   D-1  a granary held away from the road: allowed, with a warning
@@ -59,6 +64,7 @@ interface Facts {
   readonly speed: number;
   readonly hashFailures: number;
   readonly reachShown: number;
+  readonly marksShown: number;
   readonly ghostWarning: string;
   readonly entry: Point | null;
   readonly error: string | null;
@@ -223,6 +229,30 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>, r
     await page.mouse.move(WIDTH / 2, HEIGHT / 2 + 120);
     await shoot("first-guide-hint");
 
+    // ---- Where a tool may stand (the owner's session on a phone: "nowhere is allowed"). Before anything is built and
+    // before the view is moved, a well in hand marks the ground that takes a well. On the opening view next to none of
+    // it is on screen, so the refusal in the middle must say beyond which edge the marked ground lies. ----
+    const marks = async (): Promise<{ shown: number; now: number; roadFirst: number }> => {
+      const inView = (await page.evaluate("JSON.parse(JSON.stringify(window.__game.marksInView()))")) as { now: number; roadFirst: number };
+      return { shown: (await facts()).marksShown, ...inView };
+    };
+    if ((await marks()).shown !== 0) fail("the ground is marked with no tool in hand");
+    await choose("water_food", "well");
+    await page.mouse.move(WIDTH / 2, HEIGHT / 2 + 120);
+    await sleep(400);
+    const opening = await marks();
+    console.log(`  a well in hand on the opening view: ${String(opening.shown)} tiles of the map take a well; ${String(opening.now)} of them are in the view`);
+    if (opening.shown < 1) fail("a well in hand marks no ground");
+    // The words under the resting pointer are those a tap is refused with (the tools' own test holds the two together);
+    // nothing is tapped here, so that the session's last refusal stays what the later steps expect.
+    const said = await textOf(hint);
+    console.log(`  the well held over the middle of the opening view: "${said}"`);
+    if (!/краем экрана|за экраном|отмечено на земле/.test(said) && !/edge of the screen|off screen|marked on the ground/.test(said)) fail(`the well's refusal does not say where the marked ground is: "${said}"`);
+    if (opening.now < 20 && !/краем экрана|за экраном|edge of the screen|off screen/.test(said)) fail(`with ${String(opening.now)} marked tiles in view the well's refusal names no side of the screen: "${said}"`);
+    await shoot("first-marks-opening");
+    await putDown();
+    if ((await marks()).shown !== 0) fail("the well's marks stay on the ground after the tool was put down");
+
     // ---- D-8: a click on the waymark of the entry opens the entry's own panel. ----
     await bringIntoView(entry, { x: entry.x, y: 6 });
     if ((await count(moveHint)) !== 0) fail("the guide still says how the view is moved after it was moved");
@@ -235,6 +265,20 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>, r
     await page.mouse.move(WIDTH / 2 + 260, HEIGHT / 2 + 160);
     await shoot("first-waymark-panel");
     await putDown();
+
+    // ---- The same marks where the town belongs, by the edge of the plain: each tool's own ground. ----
+    await bringIntoView(...TOWN_VIEW);
+    for (const [category, tool, picture] of [["water_food", "well", "first-marks-well"], ["homes", "house_lot", "first-marks-lot"], ["water_food", "flood_plot", "first-marks-plot"]] as const) {
+      await choose(category, tool);
+      await page.mouse.move(WIDTH - 30, HEIGHT / 2);
+      await sleep(500);
+      const found = await marks();
+      console.log(`  ${tool} in hand by the plain: ${String(found.shown)} tiles marked on the map; in view ${String(found.now)} that take it now and ${String(found.roadFirst)} that want a road first`);
+      if (found.now + found.roadFirst < 20) fail(`${tool} in hand: ${String(found.now + found.roadFirst)} marked tiles in a view of the plain's edge`);
+      await shoot(picture);
+      await putDown();
+      if ((await marks()).shown !== 0) fail(`the marks of ${tool} stay on the ground after the tool was put down`);
+    }
 
     if (language === "en") {
       // The well's panel in English, and nothing more: the rest is the Russian run's.

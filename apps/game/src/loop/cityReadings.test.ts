@@ -4,6 +4,9 @@ import type { GoalAnswer } from "@rc/sim-core";
 import { createSim } from "@rc/sim-core";
 import { describe, expect, it } from "vitest";
 
+import en from "../../../../packages/content/text/en.json";
+import ru from "../../../../packages/content/text/ru.json";
+
 import { createGoalReader, createMonthlyChange, moodSample } from "./cityReadings";
 import { content, openLand, rowPath, testSim } from "./testSupport";
 
@@ -65,6 +68,34 @@ describe("createGoalReader", () => {
       { labelKey: "goal.promisesKept.label", value: 1, target: 2 },
     ]);
     expect(read()[1]?.labelParams).toBe(first[1]?.labelParams);
+  });
+  it("a goods goal for a food says that it counts the granaries, and how much of the good the stalls hold beside it (browser round 2, first-time player D-2)", () => {
+    const barley = content.goods.findIndex((good) => good.id === "barley");
+    const stall = content.buildings.findIndex((kind) => kind.role === "vendor");
+    const granary = content.buildings.findIndex((kind) => kind.role === "storage");
+    // Two stalls with 9 and 5 (and 6 on the way to one), a granary with 30 (the goal's own count is the core's), and a slot that is no longer alive.
+    const kinds = [stall, granary, stall, stall];
+    const held = [9, 30, 5, 40];
+    const alive = [1, 1, 1, 0];
+    const buildings = { slots: 4, alive, kind: kinds, stock: (slot: number, good: number) => (good === barley ? (held[slot] ?? 0) : 0), slotOf: (id: number) => id };
+    // A buyer of the first stall on the way with 6, a vendor of it on the round (its number is an allowance, not a load), and a carter of the granary.
+    const buyer = content.walkers.kinds.findIndex((kind) => kind.behaviour !== "patrol");
+    const vendor = content.walkers.kinds.findIndex((kind) => kind.behaviour === "patrol");
+    const owners = [0, 0, 1];
+    const walkers = { slots: 3, alive: [1, 1, 1], amount: [6, 30, 12], kind: [buyer, vendor, buyer], ownerOf: (slot: number) => owners[slot] ?? -1, goodOf: () => barley };
+    const goals: GoalAnswer[] = [{ kind: "stock", good: barley, tier: -1, current: 30, target: 60, met: false }, { kind: "population", good: -1, tier: -1, current: 3, target: 5, met: false }];
+    const read = createGoalReader({ goals: () => goals, buildings: buildings as never, walkers: walkers as never }, content);
+    expect(read()[0]).toMatchObject({
+      labelKey: "goal.stock.label.food", labelParams: { good: { key: "good.barley.name" } }, value: 30, target: 60, met: false,
+      noteKey: "goal.stock.note", noteParams: { stalls: 20 },
+    });
+    // Other goals carry no such note; nor does a goods goal read without the buildings.
+    expect(read()[1]).not.toHaveProperty("noteKey");
+    expect(createGoalReader({ goals: () => goals }, content)()[0]).not.toHaveProperty("noteKey");
+    for (const texts of [ru, en] as Record<string, string>[]) {
+      expect(texts["goal.stock.label.food"]).toContain("{good}");
+      expect(texts["goal.stock.note"]).toContain("{stalls}");
+    }
   });
   it("gives no goals in a city without a mission", () => {
     expect(createGoalReader(testSim(openLand(12, 8)).view, content)()).toEqual([]);

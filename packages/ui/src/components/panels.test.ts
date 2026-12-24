@@ -310,8 +310,10 @@ describe("the hint beside the pointer (first-time player D-1, D-10)", () => {
     set({ hint: { x: 300, y: 200, reasonKey: "ui.refuse.tooFarFromRoad", reasonParams: { building: { key: "building.house_lot.name" }, reach: { key: "guide.span.tiles", count: 2 } }, cost: 30, warningKey: "warn.building.noRoadBeside" } });
     expect(find("pointer-hint").dataset["verdict"]).toBe("refused");
     expect(find("pointer-hint").textContent).toBe("Слишком далеко от дороги. Участок: не дальше 2 клеток от дороги.");
-    set({ hint: { x: 300, y: 200, reasonKey: "ui.refuse.needsGround.floodplain", reasonParams: { building: { key: "building.flood_plot.name" } }, cost: 0 } });
+    set({ hint: { x: 300, y: 200, reasonKey: "ui.refuse.needsGround.floodplain", reasonParams: { building: { key: "building.flood_plot.name" }, where: { key: "ui.marks.where.left" } }, cost: 0 } });
     expect(find("pointer-hint").textContent).toContain("только на пойме. Пойма — ярко-зелёная земля у реки");
+    // Where to go, not only where not: the marks on the ground, and the side of the screen they lie beyond.
+    expect(find("pointer-hint").textContent).toContain("Где можно — отмечено на земле; ближайшее такое место — за левым краем экрана.");
     expect(takeMissingKeys()).toEqual([]);
   });
 });
@@ -665,15 +667,28 @@ describe("what browser round 1 asked of the top bar, the hint and the plot's pan
     mount();
     set({ hint: { x: 300, y: 200, reasonKey: null, cost: 3, debt: { owed: 1508, left: 492 } } });
     expect(find("pointer-hint").querySelector('[data-value="debt"]')?.textContent).toBe("В долг: долг станет 1\u202F508; до предела останется 492");
-    set({ hint: { x: 300, y: 200, reasonKey: null, cost: 48, noteKey: "ui.flood.plot.from", noteParams: { strength: { key: "flood.strength.generous.name" } },
+    set({ hint: { x: 300, y: 200, reasonKey: null, cost: 48, noteKey: "ui.flood.plot.from", noteParams: { strength: { key: "flood.strength.generous.name" }, years: 3 },
       warningKey: "ui.flood.plot.year.none", warningParams: { strength: { key: "flood.strength.fair.name" }, percent: 0 } } });
     const hint = find("pointer-hint");
     expect(hint.dataset["verdict"]).toBe("warned");
     expect(hint.querySelector('[data-value="warning"]')?.textContent).toBe("Разлив этого года (Добрый) до этой земли не доходит: свежего ила здесь не будет.");
-    expect(hint.querySelector('[data-value="note"]')?.textContent).toBe("Вся эта земля уходит под воду, только когда разлив Щедрый или сильнее.");
+    expect(hint.querySelector('[data-value="note"]')?.textContent).toBe("Вся эта земля уходит под воду, только когда разлив Щедрый или сильнее: примерно в 3 из 10 лет.");
     expect(hint.querySelector('[data-value="debt"]')).toBeNull();
+    // Browser round 2, first-time player D-1: before paying, how often the flood comes and what the plot would give.
+    set({ hint: { x: 300, y: 200, reasonKey: null, cost: 8, noteKey: "ui.flood.plot.sure", moreNotes: [{ key: "ui.flood.plot.yield", params: { amount: 21 } }] } });
+    const notes = [...find("pointer-hint").querySelectorAll('[data-value="note"]')].map((note) => note.textContent);
+    expect(notes).toHaveLength(2);
+    expect(notes[1]).toContain("21");
+    expect(find("pointer-hint").dataset["verdict"]).not.toBe("warned");
+    set({ hint: { x: 300, y: 200, reasonKey: null, cost: 8, warningKey: "ui.flood.plot.rare", warningParams: { strength: { key: "flood.strength.generous.name" }, years: 3 }, noteKey: "ui.flood.plot.yield", noteParams: { amount: 12 } } });
+    expect(find("pointer-hint").dataset["verdict"]).toBe("warned");
+    expect(find("pointer-hint").querySelector('[data-value="warning"]')?.textContent).toContain("3 из 10");
+    expect(find("pointer-hint").querySelector('[data-value="note"]')?.textContent).toContain("12");
+    // House lots where no well can reach (evening builder D-1): the price with a warning, not the price alone.
+    set({ hint: { x: 300, y: 200, reasonKey: null, cost: 80, warningKey: "ui.hint.lot.noWell.some", warningParams: { count: 8, total: 8, reach: { key: "guide.span.tiles", count: 5 } } } });
+    expect(find("pointer-hint").querySelector('[data-value="warning"]')?.textContent).toContain("До 8 из этих участков (8) не достанет ни один колодец");
     // A refusal is the only thing said.
-    set({ hint: { x: 300, y: 200, reasonKey: "ui.refuse.cannotAfford", reasonParams: { missing: 9 }, cost: 3, debt: { owed: 1, left: 1 }, noteKey: "ui.flood.plot.never" } });
+    set({ hint: { x: 300, y: 200, reasonKey: "ui.refuse.cannotAfford", reasonParams: { missing: 9 }, cost: 3, debt: { owed: 1, left: 1 }, noteKey: "ui.flood.plot.never", moreNotes: [{ key: "ui.flood.plot.yield", params: { amount: 1 } }] } });
     expect(find("pointer-hint").querySelector('[data-value="debt"]')).toBeNull();
     expect(find("pointer-hint").querySelector('[data-value="note"]')).toBeNull();
     expect(takeMissingKeys()).toEqual([]);
@@ -687,7 +702,7 @@ describe("what browser round 1 asked of the top bar, the hint and the plot's pan
         ...data, expectedYield: 12, yieldAtFullCrew: 78, hands: { have: 1, need: 6, idle: true },
         notes: [
           { key: "ui.flood.plot.year.none", params: { strength: { key: "flood.strength.fair.name" }, percent: 0 }, warn: true },
-          { key: "ui.flood.plot.from", params: { strength: { key: "flood.strength.generous.name" } } },
+          { key: "ui.flood.plot.from", params: { strength: { key: "flood.strength.generous.name" }, years: 3 } },
           { key: "ui.inspector.plot.note.noStore", warn: true },
         ],
       };
@@ -700,7 +715,7 @@ describe("what browser round 1 asked of the top bar, the hint and the plot's pan
     const notes = [...find("inspector").querySelectorAll<HTMLElement>('[data-value="note"]')].map((note) => [note.dataset["warn"], note.textContent]);
     expect(notes).toEqual([
       ["true", "Разлив этого года (Добрый) до этой земли не доходит: свежего ила здесь не будет."],
-      ["false", "Вся эта земля уходит под воду, только когда разлив Щедрый или сильнее."],
+      ["false", "Вся эта земля уходит под воду, только когда разлив Щедрый или сильнее: примерно в 3 из 10 лет."],
       ["true", "Нет житницы у дороги со свободным местом: снятый урожай останется на наделе."],
     ]);
     // A plot with its full crew shows one yield, not a range.

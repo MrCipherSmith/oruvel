@@ -8,6 +8,17 @@
 // there; a house keeps its people while it has water or food; food comes only from a
 // harvest that reached a granary and a stall.
 //
+// The first step already says that the town belongs by the plain and where the plain lies
+// from the view: the opening view of the shipped mission shows ground no well can reach
+// (the nearest ground with groundwater is 14 tiles from its middle), and a road laid there
+// was paid for nothing. Where the plain lies is said once the view has been moved: until
+// then the line carries the sentence on how the view is moved, and both would not fit the
+// guide's place in a window of 1280 px. The step of the plot sends the player to ground the flood covers in
+// every year, which the plot tool marks on the terrain as good, and says that a path has to lead there: "on the green
+// floodplain by a road" led a newcomer to the top band of the plain, beside the first path,
+// where the flood comes in about 3 years of 10 (browser round 2, first-time player D-1;
+// decision D_food_and_fields).
+//
 // The watch post is the last step, and one exception to "the first step that is not done"
 // (browser round 1, efficiency player D-1: a town of 201 burnt down to 36 and the guide had
 // never come to its last step). Fire risk grows in every house from the day it is laid, and
@@ -64,6 +75,15 @@ export interface GuideFacts {
    */
   readonly fire?: { readonly risk: number; readonly cap: number };
   /**
+   * Plots that lie on ground every flood of this city covers (`floodOutlook.chance`), when
+   * the shell can tell. The step of the plot is done only when there is such a plot: nine
+   * plots on the highest band of the plain fed a town for one year (browser round 2,
+   * first-time player D-1), and the guide had called its step done.
+   */
+  readonly plotsOnSureGround?: number;
+  /** Tiles a plot may lie from its road. */
+  readonly plotReach?: number;
+  /**
    * Set while the Council still holds grain for the town's first granary: how much, and of
    * what. The step of the granary then says so, so that the player knows before building.
    */
@@ -90,7 +110,7 @@ function steps(facts: GuideFacts): StepLine[] {
   const noGranary = town.storages === 0;
   const noStall = town.stalls === 0;
   return [
-    { id: "road", nameKey: "guide.step.road.name", done: town.roadTiles > 0, lineKey: "guide.step.road", lineParams: { reach: span("tiles", facts.lotReach) }, category: "roads" },
+    { id: "road", nameKey: "guide.step.road.name", done: town.roadTiles > 0, lineKey: "guide.step.road", lineParams: { reach: span("tiles", facts.lotReach), where: facts.moveHint === true ? "" : where }, category: "roads" },
     { id: "lots", nameKey: "guide.step.lots.name", done: town.houses > 0, lineKey: "guide.step.lots", lineParams: { where }, category: "homes" },
     town.wells === 0
       ? {
@@ -112,7 +132,10 @@ function steps(facts: GuideFacts): StepLine[] {
           lineKey: town.housesBeyondWells > 0 ? "guide.step.wellMore.far" : "guide.step.wellMore",
           lineParams: { houses: span("houses", town.housesWithoutWater), homes: town.homesWithoutWater, beyond: town.housesBeyondWells, near: span("tiles", facts.groundwaterNear ?? 0) },
         },
-    { id: "plot", nameKey: "guide.step.plot.name", done: town.plots > 0, lineKey: "guide.step.plot", lineParams: month, category: "water_food" },
+    // With plots, but none where the flood surely comes, the step is open again and says why.
+    town.plots > 0 && facts.plotsOnSureGround === 0
+      ? { id: "plot", nameKey: "guide.step.plot.name", done: false, lineKey: "guide.step.plot.high", lineParams: { count: town.plots, reach: span("tiles", facts.plotReach ?? 0) }, category: "water_food" }
+      : { id: "plot", nameKey: "guide.step.plot.name", done: town.plots > 0, lineKey: "guide.step.plot", lineParams: { ...month, reach: span("tiles", facts.plotReach ?? 0) }, category: "water_food" },
     {
       id: "store", nameKey: "guide.step.store.name", done: !noGranary && !noStall, category: "stores_trade",
       // The Council's grain waits for a granary: both lines that ask for one say so.

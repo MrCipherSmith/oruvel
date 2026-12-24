@@ -257,9 +257,12 @@ export function tileHash(x: number, y: number, salt: number): number {
 
 // ------------------------------------------------------------ the highlight byte
 //
-// One byte of the ground-state texture says two things about a tile: which highlight it
-// carries (a code, 0..7) and whether the reach wash lies on it. The code is stored times
-// HIGHLIGHT_SCALE so that it survives the 0..1 texture read; the wash adds WASH_CODE codes.
+// One byte of the ground-state texture says three things about a tile: which highlight it
+// carries (a code, 0..7), whether the reach wash lies on it, and which placement mark it
+// carries (0..MARK_MAX: where the tool in hand may stand). The code is stored times
+// HIGHLIGHT_SCALE so that it survives the 0..1 texture read; the wash adds WASH_CODE codes;
+// the mark is the remainder below HIGHLIGHT_SCALE. A mark is at most MARK_MAX, less than
+// half the scale, so that "byte / scale, rounded" is still the code.
 
 export const HIGHLIGHT_NONE = 0;
 export const HIGHLIGHT_OK = 1;
@@ -276,7 +279,28 @@ export const WASH_CODE = 8;
 /** The wash as a byte value. */
 export const WASH_VALUE = WASH_CODE * HIGHLIGHT_SCALE;
 
-/** The byte for a new highlight code on a tile that holds `old`: the wash stays as it was. */
+/**
+ * Placement marks: where the tool in hand may stand, and how well what is placed there
+ * would work. MARK_GOOD: it may stand and will work (a well that finds water, a lot a well
+ * serves, a plot every flood covers). MARK_FAIR: it may stand; something is still to come
+ * (a lot a well could serve once dug, a plot this year's flood covers). MARK_POOR: it may
+ * stand and will not work well as things are (a lot no well can reach, a plot above this
+ * year's flood). MARK_ROAD_FIRST is added when the ground takes the kind but no road lies
+ * near enough yet: the same sign, fainter.
+ */
+export const MARK_NONE = 0;
+export const MARK_GOOD = 1;
+export const MARK_FAIR = 2;
+export const MARK_POOR = 3;
+export const MARK_ROAD_FIRST = 4;
+export const MARK_MAX = MARK_POOR + MARK_ROAD_FIRST;
+
+/** The byte for a new highlight code on a tile that holds `old`: the wash and the mark stay as they were. */
 export function highlightByte(old: number, code: number): number {
-  return (old >= WASH_VALUE ? WASH_VALUE : 0) + (code % WASH_CODE) * HIGHLIGHT_SCALE;
+  return (old >= WASH_VALUE ? WASH_VALUE : 0) + (code % WASH_CODE) * HIGHLIGHT_SCALE + (old % HIGHLIGHT_SCALE);
+}
+
+/** The byte for a new placement mark on a tile that holds `old`: the highlight and the wash stay as they were. */
+export function markByte(old: number, mark: number): number {
+  return old - (old % HIGHLIGHT_SCALE) + (mark < 0 ? 0 : mark > MARK_MAX ? MARK_MAX : mark);
 }

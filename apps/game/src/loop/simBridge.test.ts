@@ -5,6 +5,7 @@ import { createSim } from "@rc/sim-core";
 import type { UiSample } from "@rc/ui";
 import { describe, expect, it } from "vitest";
 
+import en from "../../../../packages/content/text/en.json";
 import ru from "../../../../packages/content/text/ru.json";
 import { createGameLoop } from "./gameLoop";
 import { createSimBridge, type SimBridgeOptions } from "./simBridge";
@@ -666,5 +667,77 @@ describe("the purse, the people and the plot's promise in the sample (browser ro
     loop.frame();
     const after = bridge.inspect?.({ kind: "building", id: 0 });
     expect(after?.slot === "plot" ? (after.notes ?? []).map((note) => note.key) : []).not.toContain("ui.inspector.plot.note.noStore");
+  });
+
+  it("browser round 2, first-time player D-1: a plot's panel says why fertility falls and what to do, with the rules' own numbers; as a warning where the flood does not come every year", () => {
+    // Two columns at the Generous peak and two at the Fair peak; floods are Fair or Generous, so the lower pair is covered every year.
+    const strengths = content.flood.strengths;
+    const peak = (id: string): number => content.flood.lowWaterLevel + (strengths.find((strength) => strength.id === id)?.peakLevelSteps ?? 0);
+    const map = mapFromRows("bridge-bands", ROWS);
+    const height = Uint8Array.from(map.layers.height);
+    for (let y = 0; y < map.height; y++) [peak("generous"), peak("generous"), peak("fair"), peak("fair")].forEach((level, i) => (height[y * map.width + 14 + i] = level));
+    const sim = createSim(content, { ...map, layers: { ...map.layers, height } }, {
+      id: "bridge-bands", startFunds: 3000, firstFloodStrength: strengths.findIndex((strength) => strength.id === "fair"),
+      floodWeights: strengths.map((strength) => ({ fair: 5, generous: 3 } as Record<string, number>)[strength.id] ?? 0),
+    } as never, 7);
+    const { loop, bridge } = setup({}, true, sim);
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(2, 17, 6) });
+    loop.enqueue({ kind: "placePlot", building: "flood_plot", x0: 14, y0: 4, x1: 15, y1: 5 });
+    loop.enqueue({ kind: "placePlot", building: "flood_plot", x0: 16, y0: 4, x1: 17, y1: 5 });
+    loop.frame();
+    const idAt = (x: number, y: number): number => sim.view.grid.layers.occupant[y * sim.view.grid.width + x] ?? -1;
+    const notesOf = (x: number): { key: string; params?: unknown; warn?: boolean }[] => {
+      const panel = bridge.inspect?.({ kind: "building", id: idAt(x, 4) });
+      return panel?.slot === "plot" ? [...(panel.notes ?? [])] : [];
+    };
+    expect(idAt(14, 4)).toBeGreaterThanOrEqual(0);
+    expect(idAt(16, 4)).toBeGreaterThanOrEqual(0);
+    const numbers = { spend: content.buildings.find((kind) => kind.plot !== null)?.plot?.harvestSpendPercent, keep: content.flood.fertilityCarryOverPercent };
+    expect(numbers.spend).toBeGreaterThan(0);
+    expect(notesOf(14).find((note) => note.key.startsWith("ui.inspector.plot.note.silt"))).toEqual({ key: "ui.inspector.plot.note.silt.unsure", params: numbers, warn: true });
+    expect(notesOf(16).find((note) => note.key.startsWith("ui.inspector.plot.note.silt"))).toEqual({ key: "ui.inspector.plot.note.silt.sure", params: numbers });
+    for (const texts of [ru, en] as Record<string, string>[]) {
+      for (const key of ["ui.inspector.plot.note.silt.sure", "ui.inspector.plot.note.silt.unsure"]) {
+        expect(texts[key], key).toContain("{spend}");
+      }
+      expect(texts["ui.inspector.plot.note.silt.unsure"]).toContain("{keep}");
+    }
+  });
+
+  it("browser round 2, breaker D-7: a stall whose buyer found the granary empty is not 'idle, goods missing' while it holds goods itself; it says that it hands out its last stock", () => {
+    const sim = createSim(content, mapFromRows("bridge-strict", ROWS), { id: "bridge-grain", startFunds: 3000, councilGrain: 20 } as never, 7);
+    const { loop, bridge, run } = setup({}, false, sim);
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(2, 13, 6) });
+    loop.enqueue({ kind: "placeLots", building: "house_lot", x0: 8, y0: 4, x1: 13, y1: 5 });
+    loop.enqueue({ kind: "placeBuilding", building: "well", x: 13, y: 3 });
+    loop.enqueue({ kind: "placeBuilding", building: "granary", x: 3, y: 7 });
+    loop.enqueue({ kind: "placeBuilding", building: "food_stall", x: 8, y: 7 });
+    loop.setSpeed(4);
+    const b = sim.view.buildings;
+    const slotOfKind = (id: string): number => {
+      for (let slot = 0; slot < b.slots; slot++) if (b.alive[slot] === 1 && content.buildings[b.kind[slot] ?? -1]?.id === id) return slot;
+      return -1;
+    };
+    const dayMs = (content.calendar.tickMs / 4) * content.calendar.ticksPerDay;
+    const stall = (): number => slotOfKind("food_stall");
+    const panel = (): unknown => bridge.inspect?.({ kind: "building", id: b.idAt(stall()) });
+    // Until the buyer has fetched the Council's grain and come back from an empty granary while the stall still holds some.
+    let seen = false;
+    for (let day = 0; day < 6 * content.calendar.daysPerMonth && !seen; day++) {
+      run(dayMs, content.calendar.tickMs / 4);
+      seen = stall() >= 0 && b.report(stall()) === "report.store.nothing" && b.stockTotal(stall()) > 0;
+    }
+    expect(seen).toBe(true);
+    expect(panel()).toMatchObject({ slot: "building", reason: null, purposeKey: "ui.inspector.vendor.lastStock" });
+    expect((panel() as { stateKey: string | null }).stateKey).not.toBe("ui.inspector.state.idle");
+    expect((panel() as { stock: { amount: number }[] }).stock[0]?.amount).toBeGreaterThan(0);
+    // When the stall is empty too, the old sentence is the true one.
+    for (let day = 0; day < 12 * content.calendar.daysPerMonth && b.stockTotal(stall()) > 0; day++) run(dayMs, content.calendar.tickMs / 4);
+    expect(b.stockTotal(stall())).toBe(0);
+    if (b.report(stall()) === "report.store.nothing") {
+      expect(panel()).toMatchObject({ reason: { key: "report.store.nothing" } });
+      expect(panel()).not.toHaveProperty("purposeKey");
+    }
+    for (const texts of [ru, en] as Record<string, string>[]) expect(texts["ui.inspector.vendor.lastStock"]).toBeDefined();
   });
 });

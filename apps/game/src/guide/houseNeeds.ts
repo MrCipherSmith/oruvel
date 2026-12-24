@@ -53,6 +53,9 @@ function foodFix(facts: HouseNeedsFacts): { readonly key: TextKey; readonly para
   if (town.storedFood + town.stallFood === 0) {
     return facts.harvestMonth === null ? { key: "guide.fix.food.wait" } : { key: "guide.fix.food.harvest", params: { month: { key: facts.harvestMonth } } };
   }
+  // "The town has food" would be false of the granaries when only the stalls hold some
+  // (browser round 2, first-time player D-2): say where it lies, by the town's own counts.
+  if (town.storedFood === 0) return { key: "guide.fix.food.vendor.stallOnly", params: { stalls: town.stallFood } };
   return { key: "guide.fix.food.vendor" };
 }
 

@@ -7,8 +7,9 @@
 //   B  two things in one byte (see `highlightByte` in groundMath.ts): the tile highlight
 //      (0 none, HIGHLIGHT_OK, HIGHLIGHT_BLOCKED, HIGHLIGHT_WARN: the ghost's footprint;
 //      HIGHLIGHT_CLEAR: what a clearing would remove; HIGHLIGHT_OFF_LEVEL and
-//      HIGHLIGHT_ON_LEVEL: a footprint on two levels) and the reach wash (the ground a
-//      water source serves). Each is written without touching the other.
+//      HIGHLIGHT_ON_LEVEL: a footprint on two levels), the reach wash (the ground a
+//      water source serves) and the placement mark (where the tool in hand may stand).
+//      Each is written without touching the others.
 //   A  ground height in steps (static; the water shader reads its depth from it)
 
 import { Constants } from "@babylonjs/core/Engines/constants.js";
@@ -17,7 +18,7 @@ import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 
 import {
-  WASH_VALUE, copyLayerToChannel, emptyRect, highlightByte, rectIsEmpty, type LayerLike, type TileRect,
+  HIGHLIGHT_SCALE, WASH_VALUE, copyLayerToChannel, emptyRect, highlightByte, markByte, rectIsEmpty, type LayerLike, type TileRect,
 } from "./groundMath.js";
 
 export const CHANNEL_FLOOD = 0;
@@ -26,7 +27,7 @@ export const CHANNEL_HIGHLIGHT = 2;
 export const CHANNEL_HEIGHT = 3;
 /** Flood depths above this many steps read the same in the shader. */
 export const FLOOD_DEPTH_MAX = 15;
-export { HIGHLIGHT_BLOCKED, HIGHLIGHT_CLEAR, HIGHLIGHT_NONE, HIGHLIGHT_OFF_LEVEL, HIGHLIGHT_OK, HIGHLIGHT_ON_LEVEL, HIGHLIGHT_SCALE, HIGHLIGHT_WARN, WASH_CODE } from "./groundMath.js";
+export { HIGHLIGHT_BLOCKED, HIGHLIGHT_CLEAR, HIGHLIGHT_NONE, HIGHLIGHT_OFF_LEVEL, HIGHLIGHT_OK, HIGHLIGHT_ON_LEVEL, HIGHLIGHT_SCALE, HIGHLIGHT_WARN, MARK_FAIR, MARK_GOOD, MARK_MAX, MARK_NONE, MARK_POOR, MARK_ROAD_FIRST, WASH_CODE } from "./groundMath.js";
 
 /** A rectangle of tiles without a code (the reach wash). */
 export interface WashRect {
@@ -177,6 +178,35 @@ export class GroundState {
     this.washed = rects.map(({ x, y, w, h }) => ({ x, y, w, h }));
     this.upload(bounds);
     emptyRect(bounds);
+  }
+
+  /**
+   * The placement marks: one value per tile (MARK_*), or null for none. Only the rows and
+   * columns in which a mark changed are uploaded. Returns the number of marked tiles.
+   */
+  setMarks(marks: ArrayLike<number> | null): number {
+    const bounds = this.dirty;
+    emptyRect(bounds);
+    let marked = 0;
+    for (let y = 0; y < this.height; y++) {
+      for (let x = 0; x < this.width; x++) {
+        const tile = y * this.width + x;
+        const at = tile * 4 + CHANNEL_HIGHLIGHT;
+        const old = this.mirror[at] ?? 0;
+        const next = markByte(old, marks === null ? 0 : (marks[tile] ?? 0));
+        if (next % HIGHLIGHT_SCALE !== 0) marked += 1;
+        if (next === old) continue;
+        this.mirror[at] = next;
+        const fresh = rectIsEmpty(bounds);
+        bounds.x0 = fresh ? x : Math.min(bounds.x0, x);
+        bounds.y0 = fresh ? y : Math.min(bounds.y0, y);
+        bounds.x1 = fresh ? x : Math.max(bounds.x1, x);
+        bounds.y1 = fresh ? y : Math.max(bounds.y1, y);
+      }
+    }
+    this.upload(bounds);
+    emptyRect(bounds);
+    return marked;
   }
 
   private upload(rect: TileRect): void {

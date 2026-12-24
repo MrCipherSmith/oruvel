@@ -62,22 +62,68 @@ export interface SettlerPlan {
    * balance tool's sweeps (`pnpm balance --plan`). `maxPosts` is the most watch posts ever
    * built; `postAtStreetEnd` puts a post where it watches least, at an end of a street,
    * instead of in the middle of the town; `rebuild` false leaves rubble as it lies.
+   *
+   * Where the fields go (decision D_food_and_fields; `pnpm balance --plan newcomer|guided`):
+   * `fields` "edge" marks plots on the floodplain nearest the town and never looks at the
+   * flood: a path along the edge of the plain, plots on the strip of green beside it, the
+   * nearest to the street first. That is the guide's old wording taken literally ("on the green
+   * floodplain by a road"). "sure" marks plots only on ground the flood covers in every year
+   * of the mission, the nearest to the street first, beside a path into the plain: the new
+   * wording taken literally. Absent: the plan's own choice, by how often the flood comes less
+   * the length of the road.
+   *
+   * `maxStalls` is the most food stalls ever built (0: the town feeds nobody).
+   * `stallsOffAtHarvest` clears every stall on the first day of the harvest month while the
+   * goods goal is not met and builds none in that month: the trick the efficiency player of
+   * browser round 2 found (D-1), so that it can be measured.
    */
-  readonly careless?: { readonly maxPosts?: number; readonly postAtStreetEnd?: boolean; readonly rebuild?: boolean };
+  readonly careless?: {
+    readonly maxPosts?: number; readonly postAtStreetEnd?: boolean; readonly rebuild?: boolean;
+    readonly fields?: "edge" | "sure"; readonly maxStalls?: number; readonly stallsOffAtHarvest?: boolean;
+  };
 }
 
 /** The plans `pnpm balance --plan` can play, by name. */
-export const PLAN_VARIANTS = ["shipped", "no-post", "bad-post"] as const;
+export const PLAN_VARIANTS = ["shipped", "no-post", "bad-post", "newcomer", "guided", "no-stall", "stalls-off", "newcomer-stalls-off"] as const;
 export type PlanVariant = (typeof PLAN_VARIANTS)[number];
 
-/** A mission's plan, played as shipped, with no watch post at all, or with one post at the end of a street. */
+/**
+ * Rows of the plain's edge the "edge" fields run along, north and south of the street: room
+ * for the plan's plots in one row on each side (8 plots of 4 tiles: 16 rows each way).
+ */
+export function edgeRows(plan: SettlerPlan): number {
+  return plan.plots.side * Math.ceil(plan.plots.max / 2);
+}
+
+/**
+ * A mission's plan, played as shipped or as one of the towns the balance tool compares it
+ * with: no watch post at all, one post at the end of a street; fields where the old guide
+ * pointed ("newcomer") or where the new one points ("guided"); a town that never builds a
+ * food stall ("no-stall": lots for the whole population goal at the first housing step,
+ * since a house that is not fed never rises); and the shipped town and the newcomer's with
+ * the stalls cleared for the harvest month ("stalls-off", "newcomer-stalls-off").
+ */
 export function planVariant(plan: SettlerPlan, variant: PlanVariant, rebuild = true): SettlerPlan {
   const careless = {
     ...(variant === "no-post" ? { maxPosts: 0 } : variant === "bad-post" ? { maxPosts: 1, postAtStreetEnd: true } : {}),
+    ...(variant === "newcomer" || variant === "newcomer-stalls-off" ? { fields: "edge" as const } : variant === "guided" ? { fields: "sure" as const } : {}),
+    ...(variant === "no-stall" ? { maxStalls: 0 } : {}),
+    ...(variant === "stalls-off" || variant === "newcomer-stalls-off" ? { stallsOffAtHarvest: true } : {}),
     ...(rebuild ? {} : { rebuild: false }),
   };
-  return Object.keys(careless).length === 0 ? plan : { ...plan, careless };
+  if (Object.keys(careless).length === 0) return plan;
+  if (variant === "no-stall") {
+    // More streets along the plain as well: the lots must stand where a well reaches them, and the plan's own streets hold about 45.
+    const step = plan.streets.offsets.reduce((least, offset) => (offset > 0 && offset < least ? offset : least), Infinity);
+    const far = plan.streets.offsets.reduce((most, offset) => Math.max(most, Math.abs(offset)), 0);
+    const more = Number.isFinite(step) ? [far + step, -(far + step), far + 2 * step, -(far + 2 * step)] : [];
+    return { ...plan, lots: { ...plan.lots, max: NO_STALL_LOTS }, streets: { ...plan.streets, offsets: [...plan.streets.offsets, ...more] }, careless };
+  }
+  return { ...plan, careless };
 }
+
+/** Lots of the town that feeds nobody: 250 residents at 5 to a reed shelter are 50 lots, and a few to spare. */
+export const NO_STALL_LOTS = 56;
 
 const STRINGS = ["mission", "road", "house", "well", "granary", "stall", "post", "plot"] as const;
 /** Every number of the plan with its lowest and highest accepted value (guards against slips, not game rules). */
@@ -125,7 +171,11 @@ export function parsePlan(doc: unknown): SettlerPlan {
     const maxPosts = read(doc, "careless.maxPosts");
     if (typeof careless !== "object" || careless === null) throw new Error("settler plan: careless must be an object");
     if (maxPosts !== undefined && (typeof maxPosts !== "number" || !Number.isInteger(maxPosts) || maxPosts < 0)) throw new Error("settler plan: careless.maxPosts must be a whole number from 0");
-    for (const key of ["postAtStreetEnd", "rebuild"]) {
+    const maxStalls = read(doc, "careless.maxStalls");
+    if (maxStalls !== undefined && (typeof maxStalls !== "number" || !Number.isInteger(maxStalls) || maxStalls < 0)) throw new Error("settler plan: careless.maxStalls must be a whole number from 0");
+    const fields = read(doc, "careless.fields");
+    if (fields !== undefined && fields !== "edge" && fields !== "sure") throw new Error('settler plan: careless.fields must be "edge" or "sure"');
+    for (const key of ["postAtStreetEnd", "rebuild", "stallsOffAtHarvest"]) {
       const value = read(doc, `careless.${key}`);
       if (value !== undefined && typeof value !== "boolean") throw new Error(`settler plan: careless.${key} must be true or false`);
     }

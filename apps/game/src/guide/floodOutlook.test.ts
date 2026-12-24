@@ -26,19 +26,78 @@ function bands(): MapDoc {
 }
 const always = (id: string): { firstFloodStrength: number; floodWeights: number[] } => ({ firstFloodStrength: indexOf(id), floodWeights: strengths.map((_, i) => (i === indexOf(id) ? 1 : 0)) });
 const city = (flood: string): Sim => createSim(content, bands(), { id: "outlook-test", ...always(flood) } as MissionDef, 3);
+/** A valley whose floods are Low in 2 years of 10, Fair in 5 and Generous in 3; the first is Fair. */
+const mixed = (): Sim => createSim(content, bands(), {
+  id: "outlook-test", firstFloodStrength: indexOf("fair"),
+  floodWeights: strengths.map((strength) => ({ low: 2, fair: 5, generous: 3 } as Record<string, number>)[strength.id] ?? 0),
+} as MissionDef, 3);
 
 describe("the flood and a piece of ground, in words", () => {
   it("in a Fair year: the low bands are reached, the Generous band is not, and the line names the flood that reaches it", () => {
     const outlook = createFloodOutlook(city("fair").view);
     expect(outlook({ x: 12, y: 2, w: 3, h: 2 })).toEqual([{ key: "ui.flood.plot.year.whole", params: { strength: nameOf("fair"), percent: 100 }, warn: false }]);
+    // In this city every flood is Fair: a Generous one never comes, and the second line says so.
     expect(outlook({ x: 11, y: 2, w: 1, h: 2 })).toEqual([
       { key: "ui.flood.plot.year.none", params: { strength: nameOf("fair"), percent: 0 }, warn: true },
-      { key: "ui.flood.plot.from", params: { strength: nameOf("generous") }, warn: false },
+      { key: "ui.flood.plot.never", warn: true },
     ]);
-    expect(outlook({ x: 11, y: 2, w: 2, h: 2 })).toEqual([
+    // Where floods differ from year to year, the line names the flood that covers the ground and how often it comes.
+    const varied = createFloodOutlook(mixed().view);
+    expect(varied({ x: 11, y: 2, w: 1, h: 2 })).toEqual([
+      { key: "ui.flood.plot.year.none", params: { strength: nameOf("fair"), percent: 0 }, warn: true },
+      { key: "ui.flood.plot.from", params: { strength: nameOf("generous"), years: 3 }, warn: false },
+    ]);
+    expect(varied({ x: 11, y: 2, w: 2, h: 2 })).toEqual([
       { key: "ui.flood.plot.year.part", params: { strength: nameOf("fair"), percent: 50 }, warn: true },
-      { key: "ui.flood.plot.from", params: { strength: nameOf("generous") }, warn: false },
+      { key: "ui.flood.plot.from", params: { strength: nameOf("generous"), years: 3 }, warn: false },
     ]);
+    // Covered this year and still not sure: the Fair band misses the Low years.
+    expect(varied({ x: 12, y: 2, w: 1, h: 2 })).toEqual([
+      { key: "ui.flood.plot.year.whole", params: { strength: nameOf("fair"), percent: 100 }, warn: false },
+      { key: "ui.flood.plot.from", params: { strength: nameOf("fair"), years: 8 }, warn: false },
+    ]);
+  });
+
+  it("how often: the weakest flood that covers the ground, the years of ten in which one comes, and the ground every flood covers (browser round 2, first-time player D-1)", () => {
+    const sim = mixed();
+    const outlook = createFloodOutlook(sim.view);
+    expect(sim.view.flood.weights()).toEqual(strengths.map((strength) => ({ low: 2, fair: 5, generous: 3 } as Record<string, number>)[strength.id] ?? 0));
+    expect(outlook.chance({ x: 13, y: 2, w: 2, h: 2 })).toEqual({ from: indexOf("low"), years: 10, sure: true });
+    expect(outlook.chance({ x: 12, y: 2, w: 2, h: 2 })).toEqual({ from: indexOf("fair"), years: 8, sure: false });
+    expect(outlook.chance({ x: 10, y: 2, w: 2, h: 2 })).toEqual({ from: indexOf("generous"), years: 3, sure: false });
+    expect(outlook.chance({ x: 9, y: 2, w: 2, h: 2 })).toEqual({ from: -1, years: 0, sure: false });
+    // The sure ground is the three columns at the Low peak, row by row: what the plot tool marks as good.
+    expect(outlook.sureRects()).toEqual(Array.from({ length: 12 }, (_, y) => ({ x: 13, y, w: 3, h: 1 })));
+  });
+
+  it("the plot tool's lines: sure ground is a plain line, other ground a warning with the years, and under both what the plot would give", () => {
+    const sim = mixed();
+    const outlook = createFloodOutlook(sim.view);
+    const ground = (x: number, w: number) => sim.view.plotGround("flood_plot", x, 2, x + w - 1, 3);
+    // Through the first flood (Fair), to the first day of the growing season: the low bands have silt now.
+    const growSeason = content.buildings.find((kind) => kind.plot !== null)?.plot?.growSeason ?? 0;
+    while (sim.view.date().seasonIndex !== growSeason) sim.step();
+    const sure = ground(13, 2);
+    expect(sure?.tiles).toBe(4);
+    expect(sure?.thisYear).toBeGreaterThan(0);
+    expect(outlook.ghostLines({ x: 13, y: 2, w: 2, h: 2 }, sure)).toEqual([
+      { key: "ui.flood.plot.sure", warn: false },
+      { key: "ui.flood.plot.yield", params: { amount: sure?.thisYear }, warn: false },
+    ]);
+    expect(outlook.ghostLines({ x: 10, y: 2, w: 2, h: 2 }, ground(10, 2))).toEqual([
+      { key: "ui.flood.plot.rare", params: { strength: nameOf("generous"), years: 3 }, warn: true },
+      { key: "ui.flood.plot.yield", params: { amount: ground(10, 2)?.thisYear }, warn: false },
+    ]);
+    expect(outlook.ghostLines({ x: 9, y: 2, w: 2, h: 2 }, null)).toEqual([{ key: "ui.flood.plot.never", warn: true }]);
+    // After the harvest month nothing can be sown this year: the line says what a whole season would give.
+    const calendar = content.calendar;
+    const harvest = content.buildings.find((kind) => kind.plot !== null)?.plot?.harvestMonth ?? 0;
+    while (sim.view.date().monthIndex !== harvest) sim.step();
+    const late = ground(13, 2);
+    expect(late?.thisYear).toBe(0);
+    expect(late?.fullSeason).toBeGreaterThan(0);
+    expect(outlook.ghostLines({ x: 13, y: 2, w: 2, h: 2 }, late)[1]).toEqual({ key: "ui.flood.plot.yield.next", params: { amount: late?.fullSeason }, warn: false });
+    expect(calendar.months[harvest]).toBeDefined();
   });
 
   it("ground no flood covers says so; a city without a flood says nothing", () => {
@@ -59,7 +118,7 @@ describe("the flood and a piece of ground, in words", () => {
   });
 
   it("every sentence is in both catalogues", () => {
-    const keys = ["year", "forecast"].flatMap((when) => ["whole", "part", "none"].map((share) => `ui.flood.plot.${when}.${share}`)).concat(["ui.flood.plot.from", "ui.flood.plot.never"]);
+    const keys = ["year", "forecast"].flatMap((when) => ["whole", "part", "none"].map((share) => `ui.flood.plot.${when}.${share}`)).concat(["ui.flood.plot.from", "ui.flood.plot.never", "ui.flood.plot.sure", "ui.flood.plot.rare", "ui.flood.plot.yield", "ui.flood.plot.yield.next"]);
     for (const key of keys) {
       expect((ru as Record<string, string>)[key], key).toBeDefined();
       expect((en as Record<string, string>)[key], key).toBeDefined();

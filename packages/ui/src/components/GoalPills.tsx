@@ -26,8 +26,10 @@ export function goalPercent(goal: GoalSample): number {
 
 function GoalPill({ goal }: { readonly goal: GoalSample }) {
   const state = t(goal.met ? "ui.goals.met" : "ui.goals.open");
+  // What the goal counts (a goods goal: the stores, not the stalls) stands in the pill's own tip.
+  const tip = goal.noteKey === undefined ? state : `${state}. ${t(goal.noteKey, goal.noteParams)}`;
   return (
-    <button type="button" class={`${plate.plate} ${plate.button} ${styles.pill}`} data-goal={goal.id} data-met={goal.met ? "yes" : "no"} title={state} onClick={openOverview}>
+    <button type="button" class={`${plate.plate} ${plate.button} ${styles.pill}`} data-goal={goal.id} data-met={goal.met ? "yes" : "no"} title={tip} onClick={openOverview}>
       <span class={styles.label}>
         {goal.met ? <CheckGlyph /> : null}
         {t(goal.labelKey, goal.labelParams)}

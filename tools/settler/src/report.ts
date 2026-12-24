@@ -88,6 +88,10 @@ export function summarise(reports: readonly RunReport[], daysPerYear: number): S
   const lines: SummaryLine[] = first.goals.map((g, i) => days(`day of goal ${goalName(g)} ${String(g.atLeast)}`, reports.map((r) => r.goals[i]?.day ?? null)));
   lines.push(days("day of victory (missionWon)", reports.map((r) => r.wonDay)));
   const plain = (name: string, values: readonly number[], note = ""): void => { lines.push({ name, band: band(values), note }); };
+  // Two other readings of a goal, measured and not built (decision D_food_and_fields).
+  lines.push(days("day of victory if stalls counted for a goods goal", reports.map((r) => r.goalsRead.wonDayIfStallsCount)));
+  lines.push(days("day of victory if a goal once met stayed met", reports.map((r) => r.goalsRead.wonDayIfKept)));
+  plain("times a goal that held stopped holding", reports.map((r) => r.goalsRead.lost));
   // The first year of play: when food reached the houses, and how the town grew before its first harvest.
   lines.push(days("day the Council's grain arrived", reports.map((r) => r.early.councilGrainDay)));
   lines.push(days("day of the first fed house", reports.map((r) => r.early.firstFedDay)));
@@ -103,6 +107,7 @@ export function summarise(reports: readonly RunReport[], daysPerYear: number): S
     const pick = (get: (row: RunReport["yearly"][number]) => number): number[] => reports.flatMap((r) => { const row = r.yearly[i]; return row === undefined ? [] : [get(row)]; });
     const tag = `y${String(y.year)}`;
     plain(`population ${tag}`, pick((row) => row.population));
+    plain(`food harvested ${tag}`, pick((row) => row.harvested));
     plain(`food stored ${tag}`, pick((row) => row.stored));
     plain(`food surplus ${tag}`, pick((row) => row.surplus));
     plain(`funds ${tag}`, pick((row) => row.funds));

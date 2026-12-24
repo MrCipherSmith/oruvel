@@ -13,6 +13,7 @@ import { RUIN_RUBBLE, roadDragPath } from "@rc/sim-core";
 import type { Command, SimView } from "@rc/sim-core";
 import { civicSpan, distanceTo, lotStrips, overlaps, parentStreet, rankSites, streetPaths } from "./layout";
 import type { Ground, Rect, Site } from "./layout";
+import { edgeRows } from "./plan";
 import type { SettlerPlan } from "./plan";
 
 /** What the settler plays through: the view of the running city, and a way to give one command now. */
@@ -229,7 +230,20 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
   function fieldRoad(view: SimView): Wish {
     if (site === null || fieldEnd >= 0) return NOTHING;
     let last = blocked("settler.noFieldRoad");
-    for (let depth = plan.site.plainDepth; depth >= plan.plots.side; depth--) {
+    if (plan.careless?.fields === "edge") {
+      // A path along the edge of the plain, as long each way as the plots need; shorter where the ground refuses it.
+      const { height } = view.grid;
+      for (let rows = edgeRows(plan); rows >= plan.plots.side; rows -= plan.plots.side) {
+        const north = Math.max(0, site.row - rows);
+        const south = Math.min(height - 1, site.row + rows);
+        last = road(view, roadDragPath(site.edge, north, site.edge, south, false));
+        if (last.want && last.command !== null) return last;
+      }
+      return last;
+    }
+    // The path to ground every flood covers is longer: that ground begins some bands into the plain, and the plots need room beside it.
+    const deepest = plan.site.plainDepth + (plan.careless?.fields === "sure" ? edgeRows(plan) / 2 : 0);
+    for (let depth = deepest; depth >= plan.plots.side; depth--) {
       const end = site.edge - depth;
       if (end < 0) continue;
       last = road(view, roadDragPath(site.edge, site.row, end, site.row, false));
@@ -252,6 +266,24 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     let best: Rect | null = null;
     let bestScore = -Infinity;
     let reason = "settler.noPlace";
+    const fields = plan.careless?.fields;
+    if (fields === "edge") {
+      // The green nearest the town, the flood never looked at: beside the path along the
+      // plain's edge, the plot nearest the street first, as close to the path as it fits.
+      for (let step = 0; step * side < edgeRows(plan) && best === null; step++) {
+        for (const y of [site.row - side * (step + 1), site.row + 1 + side * step]) {
+          for (let x1 = site.edge - 1; x1 >= site.edge - 3 && best === null; x1--) {
+            const rect: Rect = { x0: x1 - side + 1, y0: y, x1, y1: y + side - 1 };
+            const answer = view.canPlacePlot(plan.plot, rect.x0, rect.y0, rect.x1, rect.y1);
+            if (noted(answer.reason, plan.plot, rect.x0, y) !== null) { reason = answer.reason as string; continue; }
+            if (!affordable(view, answer.cost)) { reason = "settler.reserve"; continue; }
+            best = rect;
+          }
+          if (best !== null) break;
+        }
+      }
+      return best === null ? blocked(reason) : order({ kind: "placePlot", building: plan.plot, ...best });
+    }
     for (let x = site.edge - side; x >= fieldEnd; x--) {
       for (const y of [site.row - side, site.row + 1]) {
         const rect: Rect = { x0: x, y0: y, x1: x + side - 1, y1: y + side - 1 };
@@ -259,7 +291,19 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
         if (noted(answer.reason, plan.plot, x, y) !== null) { reason = answer.reason as string; continue; }
         if (!affordable(view, answer.cost)) { reason = "settler.reserve"; continue; }
         let water = 0;
-        for (let ty = rect.y0; ty <= rect.y1; ty++) for (let tx = rect.x0; tx <= rect.x1; tx++) water += ground.reached[ty * ground.width + tx] ?? 0;
+        let sure = true;
+        for (let ty = rect.y0; ty <= rect.y1; ty++) {
+          for (let tx = rect.x0; tx <= rect.x1; tx++) {
+            const reached = ground.reached[ty * ground.width + tx] ?? 0;
+            water += reached;
+            if (reached < 1000) sure = false;
+          }
+        }
+        // Only ground every flood covers, the nearest first: what the plot tool marks as good and the guide asks for.
+        if (fields === "sure") {
+          if (sure && x - site.edge > bestScore) { bestScore = x - site.edge; best = rect; }
+          continue;
+        }
         // Whole plots side by side: a gap narrower than a plot is lost ground.
         const score = Math.trunc(water / (side * side)) - (site.edge - x) * plan.plots.pointsPerRoadTile - ((site.edge - x) % side) * plan.plots.pointsPerRoadTile;
         if (score > bestScore) { bestScore = score; best = rect; }
@@ -319,10 +363,24 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     return have(town, kinds.granary) >= wanted ? NOTHING : civic(view, kinds.granary, plan.granary, have(town, kinds.granary) > 0, town);
   }
 
+  /** True in the harvest month while a goods goal of the mission is not met: the time a careless town keeps its stalls away. */
+  const stallsOff = (view: SimView): boolean =>
+    plan.careless?.stallsOffAtHarvest === true && view.date().monthIndex === plotDef.harvestMonth && view.goals().some((goal) => goal.kind === "stock" && !goal.met);
+
+  /** The trick of the efficiency player: with no stall at harvest the whole crop stays in the granary, where the goal counts it. */
+  function clearStalls(view: SimView, town: Town): Wish {
+    if (!stallsOff(view)) return NOTHING;
+    const slot = (town.slots.get(kinds.stall) ?? [])[0];
+    if (slot === undefined) return NOTHING;
+    const x = view.buildings.x[slot] as number;
+    const y = view.buildings.y[slot] as number;
+    return order({ kind: "demolishArea", x0: x, y0: y, x1: x, y1: y });
+  }
+
   function stall(view: SimView, town: Town): Wish {
     const people = view.city().population;
-    if (have(town, kinds.granary) === 0 || people < plan.services.firstStallAtResidents) return NOTHING;
-    const wanted = Math.ceil(people / plan.services.stallResidentsEach);
+    if (have(town, kinds.granary) === 0 || people < plan.services.firstStallAtResidents || stallsOff(view)) return NOTHING;
+    const wanted = Math.min(plan.careless?.maxStalls ?? Infinity, Math.ceil(people / plan.services.stallResidentsEach));
     const built = have(town, kinds.stall);
     return built >= wanted ? NOTHING : civic(view, kinds.stall, plan.stall, built > 0, town);
   }
@@ -429,6 +487,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     { name: "lots", wish: (view) => lots(view, town) },
     { name: "well", wish: (view) => well(view, town) },
     { name: "plots", wish: (view) => plots(view, town) },
+    { name: "clearStalls", wish: (view) => clearStalls(view, town) },
     { name: "stall", wish: (view) => stall(view, town) },
     { name: "post", wish: (view) => post(view, town) },
   ];

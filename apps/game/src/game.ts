@@ -69,6 +69,8 @@ export interface GameDebug {
   readonly demolishHighlights: number;
   /** Rectangles of ground drawn as "a well's water reaches here". */
   readonly reachShown: number;
+  /** Tiles that carry a placement mark now (where the tool in hand may stand). */
+  readonly marksShown: number;
   /** Whether a place is ringed that a message pointed at, whether the terraces are outlined, whom the view follows, and its middle. */
   readonly markShown: boolean;
   readonly levelLines: boolean;
@@ -119,6 +121,8 @@ export interface GameDebug {
   hash(): number;
   /** Client (viewport) pixel of the middle of a tile. */
   tileToClient(x: number, y: number): { x: number; y: number };
+  /** Marked tiles whose middle is on the canvas now: those the tool in hand may stand on, and those that want a road first. */
+  marksInView(): { now: number; roadFirst: number };
   /** The person drawn at a client pixel. */
   personAt(x: number, y: number): PersonHit | null;
   /**
@@ -253,6 +257,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   // guidance: the valley's entry is a landmark of the view now (a waymark with a ring), not a
   // marked tile, and no notice asks for a road from it: families cross open ground.
   let shownPreview: ToolPreview | null = null;
+  /** The placement marks on the ground now (`tools/placeMarks.ts`), for the debug handle. */
+  let shownMarks: Uint8Array | null = null;
   const tools = createSimTools({
     view: cityView,
     content,
@@ -280,6 +286,16 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       drawPreview(view, preview);
     },
     onReach: (rects) => view.setReach(rects), // the ground the wells serve, washed on the terrain
+    whereOnScreen(x, y) {
+      const at = view.tileToClient(x, y);
+      const box = canvas.getBoundingClientRect();
+      return { x: (at.x - box.left) / Math.max(1, box.width), y: (at.y - box.top) / Math.max(1, box.height) };
+    },
+    // Where the tool in hand may stand, marked on the terrain.
+    onMarks: (marks) => {
+      shownMarks = marks;
+      view.setMarks(marks);
+    },
     onLevelGround: (needed) => view.setLevelLines(needed),
     // Pressed again, the button ends it.
     onFollow: (selection) => follow(isSamePerson(following, selection) ? null : selection),
@@ -687,6 +703,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       get hashFailures() { return view.stats.hashFailures; },
       get demolishHighlights() { return view.stats.demolishShown; },
       get reachShown() { return view.stats.reachRects; },
+      get marksShown() { return view.stats.markedTiles; },
       get markShown() { return view.stats.markShown; },
       get levelLines() { return view.stats.levelLines; },
       get following() { return following; },
@@ -716,6 +733,20 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       openedHash: city.hash(), // the clock has not started yet
       hash: () => city.hash(),
       tileToClient: (x, y) => view.tileToClient(x, y),
+      marksInView: () => {
+        const bounds = canvas.getBoundingClientRect();
+        const found = { now: 0, roadFirst: 0 };
+        if (shownMarks === null) return found;
+        for (let tile = 0; tile < shownMarks.length; tile++) {
+          const mark = shownMarks[tile] ?? 0;
+          if (mark === 0) continue;
+          const at = view.tileToClient(tile % width, Math.floor(tile / width));
+          if (at.x < bounds.left || at.x > bounds.right || at.y < bounds.top || at.y > bounds.bottom) continue;
+          if (mark > 3) found.roadFirst += 1;
+          else found.now += 1;
+        }
+        return found;
+      },
       personAt: (x, y) => view.personAt(x, y),
       drawCoarsely: (coarse) => view.setPixelRatio(coarse ? COARSE_PIXEL_RATIO : pixelRatio),
     };

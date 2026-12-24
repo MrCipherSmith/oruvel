@@ -3,6 +3,7 @@
 import type { Command } from "@rc/sim-core";
 import { describe, expect, it } from "vitest";
 
+import en from "../../../../packages/content/text/en.json";
 import ru from "../../../../packages/content/text/ru.json";
 import { content, mapFromRows, rowPath, testSim } from "../loop/testSupport";
 import { GUIDE_TUNABLES, postAsked, missionGuide, type GuideFacts } from "./guide";
@@ -26,6 +27,34 @@ describe("the guide's steps", () => {
     // Any road will do: the step is done by a road anywhere.
     expect(done({ roadTiles: 1 })).toEqual(["road"]);
     expect(catalogue["guide.step.road"]).not.toMatch(/вход|отмеч/i);
+  });
+
+  it("the first step already sends the town to the plain and says where the plain lies from the view (decision D_food_and_fields)", () => {
+    const first = missionGuide({ ...facts({}), where: "guide.where.left" }, false);
+    expect(first).toMatchObject({ current: "road", lineKey: "guide.step.road", lineParams: { reach: { key: "guide.span.tiles", count: 2 }, where: { key: "guide.where.left" } } });
+    // Without a view to speak of the gap is empty, not a key; and while the line still says how the view is moved, it is empty too.
+    expect(missionGuide(facts({}), false).lineParams).toMatchObject({ where: "" });
+    expect(missionGuide({ ...facts({}), where: "guide.where.left", moveHint: true }, false).lineParams).toMatchObject({ where: "" });
+    for (const texts of [catalogue, en as Record<string, string>]) expect(texts["guide.step.road"]).toContain("{where}");
+    expect(catalogue["guide.step.road"]).toContain("пойм");
+  });
+
+  it("browser round 2, first-time player D-1: plots that all lie where the flood seldom comes leave the plot step open, with the reason; one plot on sure ground closes it", () => {
+    const town = { roadTiles: 9, houses: 4, wells: 1, plots: 9 };
+    const high = missionGuide({ ...facts(town), plotsOnSureGround: 0, plotReach: 2 }, false);
+    expect(high).toMatchObject({ current: "plot", lineKey: "guide.step.plot.high", lineParams: { count: 9, reach: { key: "guide.span.tiles", count: 2 } } });
+    expect(high.steps.find((step) => step.id === "plot")?.done).toBe(false);
+    const sure = missionGuide({ ...facts(town), plotsOnSureGround: 1, plotReach: 2 }, false);
+    expect(sure.steps.find((step) => step.id === "plot")?.done).toBe(true);
+    expect(sure.current).toBe("store");
+    // A city without a flood to speak of (the count is not known) keeps the old rule: a plot is a plot.
+    expect(missionGuide(facts(town), false).steps.find((step) => step.id === "plot")?.done).toBe(true);
+    // The step says how near a path must be, and both catalogues name the marks the plot tool lays.
+    expect(missionGuide({ ...facts({ roadTiles: 9, houses: 4, wells: 1 }), plotReach: 2 }, false)).toMatchObject({ lineKey: "guide.step.plot", lineParams: { reach: { key: "guide.span.tiles", count: 2 } } });
+    for (const key of ["guide.step.plot", "guide.step.plot.high"]) {
+      expect(catalogue[key], key).toMatch(/сплошн\S+( бел\S+)? метк/);
+      expect((en as Record<string, string>)[key], key).toMatch(/filled( white)? marks/);
+    }
   });
 
   it("goes through the steps one line at a time", () => {

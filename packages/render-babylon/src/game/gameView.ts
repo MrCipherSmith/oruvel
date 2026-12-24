@@ -183,6 +183,8 @@ export interface GameViewStats {
   ghostWarning: string;
   /** Rectangles that carry the reach wash. */
   reachRects: number;
+  /** Tiles that carry a placement mark (where the tool in hand may stand). */
+  markedTiles: number;
   /** Things highlighted as "this would be cleared". */
   demolishShown: number;
   /** Buildings with a sign of work, and with a sign of why they stand idle. */
@@ -256,6 +258,13 @@ export interface GameView {
   markPlace(place: AreaRect | null): void;
   /** Draws the edges of the terraces strongly, while something that needs level ground is in hand. */
   setLevelLines(on: boolean): void;
+  /**
+   * Marks where the tool in hand may stand: one value per tile (0 none; 1 good, 2 fair,
+   * 3 poor; plus 4 when a road must come near first), or null to take the marks away. The
+   * values are worked out by the caller from the simulation's own placement check; the view
+   * only draws them (in the terrain shader: no geometry, no cost per frame).
+   */
+  setMarks(marks: ArrayLike<number> | null): void;
   /** Dev page: draws a row of every role and errand at a tile in place of everybody; null ends it. */
   setLineUp(tile: { readonly x: number; readonly y: number } | null): void;
   /** Client (viewport) pixel of the centre of a tile's top. */
@@ -437,6 +446,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     ghostReason: "",
     ghostWarning: "",
     reachRects: 0,
+    markedTiles: 0,
     demolishShown: 0,
     workingSigns: 0,
     idleSigns: 0,
@@ -799,6 +809,9 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     setReach(rects: readonly AreaRect[] | null): void {
       groundState.setWash(rects ?? []);
       stats.reachRects = rects?.length ?? 0;
+    },
+    setMarks(marks: ArrayLike<number> | null): void {
+      stats.markedTiles = groundState.setMarks(marks);
     },
     setFixedTime(seconds: number | null): void {
       fixedTime = seconds;

@@ -278,6 +278,13 @@ export function placementCost(kind: BuildingKindDef, w: number, h: number): numb
 export function checkPlaceRect(
   state: SimState, content: ContentDb, derived: Derived, kindIndex: number, x: number, y: number, w: number, h: number, spent: number,
 ): Failure | null {
+  return checkRect(state, content, derived, kindIndex, x, y, w, h, spent, true);
+}
+
+/** `checkPlaceRect`; with `askRoad` false the question "is a road near enough" is left out (see `placeableCells`). */
+function checkRect(
+  state: SimState, content: ContentDb, derived: Derived, kindIndex: number, x: number, y: number, w: number, h: number, spent: number, askRoad: boolean,
+): Failure | null {
   const kind = content.buildings[kindIndex];
   if (kind === undefined) return fail("reject.content.unknownBuilding", -1, -1);
   if (!buildingAllowed(state, kindIndex)) return fail("reject.mission.buildingNotAllowed", x, y);
@@ -296,13 +303,54 @@ export function checkPlaceRect(
     }
   }
   // A kind that is served from a distance must have a road in that distance (FR-ROAD-03).
-  if (kind.roadAccess === "within" && roadTileWithin(grid, x, y, w, h, kind.roadDistance, false) < 0) {
+  if (askRoad && kind.roadAccess === "within" && roadTileWithin(grid, x, y, w, h, kind.roadDistance, false) < 0) {
     return fail("reject.building.tooFarFromRoad", x, y);
   }
   if (kind.needsGroundwater && state.sandbox === 0 && !hasGroundwater(grid, content, x, y)) return fail("reject.building.groundwater", x, y);
   if (state.buildings.count >= MAX_SLOTS) return fail("reject.building.limit", x, y);
   if (!canAfford(state, content, spent + placementCost(kind, w, h))) return fail("reject.funds.short", x, y);
   return null;
+}
+
+/** A tile that some footprint of the kind which would be accepted now covers. */
+export const CELL_ACCEPTED = 1;
+/** A tile no accepted footprint covers, but one would if a road lay near enough: the only thing against it is "reject.building.tooFarFromRoad". */
+export const CELL_NEEDS_ROAD = 2;
+
+/**
+ * Where a kind may stand now, tile by tile, by the placement check itself: the tools mark
+ * it on the ground while the kind is in hand, so that a player who cannot sweep the map with
+ * a pointer sees where to go (owner's session on a phone: "I cannot tell where to put the
+ * well, nowhere is allowed"; decision D_food_and_fields). Every position of the kind's
+ * footprint is asked (a plot kind: its smallest rectangle), and each tile of an accepted
+ * footprint is marked. The purse is not asked: what the town can pay is not a fact about
+ * the ground. `out` has one entry per tile and is written whole: 0, CELL_ACCEPTED or
+ * CELL_NEEDS_ROAD.
+ */
+export function placeableCells(state: SimState, content: ContentDb, derived: Derived, building: string, out: Uint8Array): void {
+  out.fill(0);
+  const kindIndex = indexOfId(content.buildings, building);
+  const kind = content.buildings[kindIndex];
+  if (kind === undefined) return;
+  const grid = state.grid;
+  const w = kind.plot === null ? kind.w : kind.plot.minSide;
+  const h = kind.plot === null ? kind.h : kind.plot.minSide;
+  const taken = (refused: Failure | null): boolean => refused === null || refused.reason === "reject.funds.short";
+  for (let y = 0; y + h <= grid.height; y++) {
+    for (let x = 0; x + w <= grid.width; x++) {
+      const refused = checkRect(state, content, derived, kindIndex, x, y, w, h, 0, true);
+      let mark = 0;
+      if (taken(refused)) mark = CELL_ACCEPTED;
+      else if (refused !== null && refused.reason === "reject.building.tooFarFromRoad" && taken(checkRect(state, content, derived, kindIndex, x, y, w, h, 0, false))) mark = CELL_NEEDS_ROAD;
+      if (mark === 0) continue;
+      for (let ty = y; ty < y + h; ty++) {
+        for (let tx = x; tx < x + w; tx++) {
+          const t = ty * grid.width + tx;
+          if (out[t] !== CELL_ACCEPTED) out[t] = mark;
+        }
+      }
+    }
+  }
 }
 
 /**

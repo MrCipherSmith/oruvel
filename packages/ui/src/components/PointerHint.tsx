@@ -6,7 +6,7 @@
 // Under an accepted price there may be two more lines: that it would be paid on debt, with
 // what the town would then owe and what would be left to the Council's limit (browser
 // round 1, efficiency player D-2: the ghost kept showing the plain price down to -1,508),
-// and a plain note (a plot's ground and the flood).
+// and plain notes (a plot's ground and the flood, and what the plot would give this year).
 
 import type { HintSample } from "../bridge";
 import * as store from "../store";
@@ -27,8 +27,9 @@ export function HintWords({ hint }: { readonly hint: HintSample }) {
           ? clearing.what
           : tp("ui.status.rings", hint.cost ?? 0)}
       {clearing !== null ? <span class={styles.second}>{clearing.refund}</span> : null}
-      {warned && hint.warningKey !== undefined ? <span class={styles.second} data-value="warning">{t(hint.warningKey, hint.warningParams)}</span> : null}
+      {warned && hint.warningKey !== undefined ? <span class={styles.warning} data-value="warning">{t(hint.warningKey, hint.warningParams)}</span> : null}
       {!refused && hint.noteKey !== undefined ? <span class={styles.second} data-value="note">{t(hint.noteKey, hint.noteParams)}</span> : null}
+      {!refused ? (hint.moreNotes ?? []).map((note) => <span class={styles.second} data-value="note" key={note.key}>{t(note.key, note.params)}</span>) : null}
       {!refused && hint.debt !== undefined ? <span class={styles.debt} data-value="debt">{t("ui.hint.debt", { owed: hint.debt.owed, left: hint.debt.left })}</span> : null}
     </span>
   );

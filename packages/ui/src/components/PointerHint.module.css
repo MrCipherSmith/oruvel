@@ -34,6 +34,12 @@
   color: var(--rc-text-muted);
 }
 
+/* A warning is not small print under the price (browser round 2, first-time player D-1). */
+.warning {
+  display: block;
+  font-weight: 600;
+}
+
 .debt {
   display: block;
   font-weight: 600;

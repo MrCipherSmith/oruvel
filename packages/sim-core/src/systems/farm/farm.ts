@@ -34,7 +34,7 @@
 // "staffing 96%" in a town of nobody: browser round 1, efficiency player D-3). What a full
 // crew would give is named apart (`expectedFullCrew`), so that the two together are the
 // range the player can plan in.
-import type { ContentDb, CropDef, PlotDef } from "@rc/content";
+import type { BuildingKindDef, ContentDb, CropDef, PlotDef } from "@rc/content";
 import { idOfSlot } from "../../entities/stores";
 import { wideRowSum } from "../../entities/tables";
 import { dateAtTickInto, monthsPerYear } from "../../kernel/calendar";
@@ -276,5 +276,53 @@ export function plotForecast(ctx: SimContext, slot: number): PlotForecast | null
     handsNeeded,
     hands,
     expectedFullCrew: plotState === PLOT_CUT ? expected : yieldUnits(perTile, fertility, cap, mostWork, handsNeeded, days),
+  };
+}
+
+/**
+ * What a plot marked out on a rectangle of ground TODAY would give, asked by the plot tool
+ * before the player pays (FR-FARM-07; browser round 2, first-time player D-1: nine plots
+ * were paid for on ground whose harvest the rules could have told beforehand). The same
+ * formula as the harvest's and the forecast's, with a full crew on every day that counts.
+ */
+export interface PlotGroundAnswer {
+  readonly tiles: number;
+  /** Index into ContentDb.goods of the crop a new plot of the kind sows, or -1. */
+  readonly good: number;
+  /** The ground's average fertility now as a share of the cap, in thousandths. */
+  readonly fertilityPermille: number;
+  /** Units at this year's harvest with a full crew from today on; 0 when no day of this year's growing season is left. */
+  readonly thisYear: number;
+  /** Units of a whole growing season with a full crew at the fertility the ground has today. */
+  readonly fullSeason: number;
+}
+
+export function plotGround(ctx: SimContext, kind: BuildingKindDef, x: number, y: number, w: number, h: number): PlotGroundAnswer | null {
+  const plot = kind.plot;
+  const content = ctx.content;
+  const grid = ctx.state.grid;
+  if (plot === null || w <= 0 || h <= 0 || x < 0 || y < 0 || x + w > grid.width || y + h > grid.height) return null;
+  const crop = (plot.crops[0] as CropDef | undefined) ?? null;
+  const tiles = w * h;
+  const cap = fertilityCap(content);
+  let fertility = 0;
+  for (let ty = y; ty < y + h; ty++) {
+    for (let tx = x; tx < x + w; tx++) fertility += grid.layers.fertility[ty * grid.width + tx] as number;
+  }
+  const hands = workersNeeded(kind, w, h, PLOT_SOWN);
+  const days = seasonDays(content, plot.growSeason);
+  const today = dateAtTickInto(content.calendar, ctx.state.tick, { yearIndex: 0, monthIndex: 0, seasonIndex: 0, dayIndex: 0, dayOfYear: 0, tickOfDay: 0 });
+  let firstMonth = 0;
+  for (let s = 0; s < plot.growSeason; s++) firstMonth += content.calendar.seasons[s]?.monthCount ?? 0;
+  // Before the growing season the whole of it is still to come; in the harvest month and after it, none.
+  const left = today.monthIndex >= plot.harvestMonth ? 0
+    : today.seasonIndex === plot.growSeason ? seasonDaysLeft(content, plot.growSeason, today) : today.monthIndex < firstMonth ? days : 0;
+  const perTile = crop === null ? 0 : crop.yieldPerTile;
+  return {
+    tiles,
+    good: crop === null ? -1 : crop.good,
+    fertilityPermille: cap <= 0 ? 0 : mulDiv(fertility, 1000, tiles * cap),
+    thisYear: yieldUnits(perTile, fertility, cap, hands * left, hands, days),
+    fullSeason: yieldUnits(perTile, fertility, cap, hands * days, hands, days),
   };
 }
