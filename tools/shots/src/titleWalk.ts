@@ -111,7 +111,7 @@ export async function runTitleWalk(): Promise<string[]> {
     await open(page, "picture=living&debug=1", "the living picture");
     // This browser is too slow for it: the picture must find that out and come to rest.
     const from = Date.now();
-    if (await waitFor(page, `${HOST}.dataset.way === "held"`, "the living picture did not come to rest on a slow machine")) console.log(`  it came to rest after ${String(Date.now() - from)} ms`);
+    if (await waitFor(page, `${HOST}.dataset.way === "held"`, "the living picture did not come to rest on a slow machine", READY_MS)) console.log(`  it came to rest after ${String(Date.now() - from)} ms`);
     await shoot(page, "title-living");
     await page.evaluate(`void (window.__kept = document.querySelector('${PICTURE} canvas'))`);
     const kept = `window.__kept !== undefined && window.__kept === document.querySelector('${PICTURE} canvas')`;

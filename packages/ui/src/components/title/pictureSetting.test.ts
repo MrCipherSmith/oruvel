@@ -86,5 +86,9 @@ describe("a picture that is too slow", () => {
     // Very slow frames are not waited for.
     expect(judgeFrames(every(600, 3), 33)).toBe("wait");
     expect(judgeFrames(every(600, 4), 33)).toBe("slow");
+    // Seconds between frames: two in a row are enough, one long stop is not.
+    expect(judgeFrames(every(4000, 1), 33)).toBe("wait");
+    expect(judgeFrames([4000, 33], 33)).toBe("wait");
+    expect(judgeFrames([33, 4000, 3000], 33)).toBe("hopeless");
   });
 });

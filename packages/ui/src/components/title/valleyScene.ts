@@ -343,7 +343,7 @@ export function startValley(host: HTMLElement, { gl, canvas, facts, kitUrl, onSh
     skipped = 0;
     gaps = [];
   };
-  /** The frames of the last while came too slowly: a lighter picture, and after it one that stands. */
+  /** The frames of the last while came too slowly: a lighter picture, and after it (or at once, where it is hopeless) one that stands. */
   const judge = (gap: number): void => {
     if (skipped < FIRST_FRAMES) {
       skipped++;
@@ -354,7 +354,7 @@ export function startValley(host: HTMLElement, { gl, canvas, facts, kitUrl, onSh
     if (verdict === "wait") return;
     restart();
     if (verdict === "fine") return;
-    setting = lighterSetting(setting, facts());
+    setting = verdict === "hopeless" ? { ...setting, way: "held" } : lighterSetting(setting, facts());
     host.dataset["way"] = setting.way;
     resize();
   };

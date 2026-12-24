@@ -101,9 +101,12 @@ const ENOUGH_GAPS = 12;
 const ENOUGH_MS = 1500;
 /** So many times the wanted time between two frames is too slow to look alive. */
 const TOO_SLOW = 1.7;
+/** Two frames in a row this far apart: no lighter load helps, and nobody should wait to have that measured. */
+const HOPELESS_MS = 700;
 
 /** Judges the times between drawn frames. The middle one counts, so one long stop (code being read) does not. */
-export function judgeFrames(gaps: readonly number[], frameMs: number): "wait" | "fine" | "slow" {
+export function judgeFrames(gaps: readonly number[], frameMs: number): "wait" | "fine" | "slow" | "hopeless" {
+  if (gaps.length >= 2 && gaps.slice(-2).every((gap) => gap >= HOPELESS_MS)) return "hopeless";
   const total = gaps.reduce((sum, gap) => sum + gap, 0);
   if (gaps.length < FEWEST_GAPS || (gaps.length < ENOUGH_GAPS && total < ENOUGH_MS)) return "wait";
   const middle = [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)] ?? 0;
