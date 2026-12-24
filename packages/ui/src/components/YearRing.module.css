@@ -83,3 +83,9 @@
   inline-size: 2.5rem;
   block-size: 2.5rem;
 }
+
+/* A tall window: the ring is 1.875rem, inside a strip of 2.5rem. */
+:global(html[data-rc-window="tall"]) .ring {
+  inline-size: 1.875rem;
+  block-size: 1.875rem;
+}

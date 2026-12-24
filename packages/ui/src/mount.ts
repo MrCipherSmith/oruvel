@@ -3,7 +3,7 @@
 import { effect } from "@preact/signals";
 import { h, render } from "preact";
 
-import { chooseCardAt, closeTopLayer, connectBridge, foldTray, refreshInspector, toggleCategoryAt } from "./actions";
+import { chooseCardAt, closeTopLayer, connectBridge, dismissRefusal, foldTray, refreshInspector, toggleCategoryAt } from "./actions";
 import type { BuildCategoryId, UiBridge, UiSample } from "./bridge";
 import { App } from "./components/App";
 import styles from "./components/App.module.css";
@@ -12,6 +12,7 @@ import { connectGuidance } from "./guidance"; // guidance
 import * as store from "./store";
 import { connectVoice } from "./voice"; // voice
 import { language, setLanguage, type Language } from "./text/runtime";
+import { watchWindowClass } from "./windowClass";
 import "./theme.css";
 
 export interface UiOptions {
@@ -42,6 +43,8 @@ export interface UiHandle {
   openMenu(): void;
   /** The quick-load key: asks whether to load the quick save. */
   askQuickLoad(): void;
+  /** Two fingers turned the view by a quarter: the camera buttons give a small sign of it. */
+  viewTwisted(direction: 1 | -1): void;
   unmount(): void;
 }
 
@@ -68,6 +71,25 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
   const stopScale = effect(() => {
     page.style.fontSize = `${store.uiScale.value}%`;
   });
+  const stopWindowClass = watchWindowClass();
+  // What pressed last, for the whole page (the map's canvas is not inside `root`). A touch
+  // also takes away the refusal that is shown: it has been read, or it is in the way.
+  const view = root.ownerDocument;
+  const kindOf = (event: Event): "mouse" | "touch" | "pen" => {
+    const kind = (event as PointerEvent).pointerType;
+    return kind === "touch" || kind === "pen" ? kind : "mouse";
+  };
+  const onPress = (event: Event): void => {
+    const kind = kindOf(event);
+    store.pointerKind.value = kind;
+    if (kind === "touch") dismissRefusal();
+  };
+  // A mouse that moves is a mouse again, without a press: its hint follows it at once.
+  const onMove = (event: Event): void => {
+    if (store.pointerKind.value !== "mouse" && kindOf(event) === "mouse") store.pointerKind.value = "mouse";
+  };
+  view.addEventListener("pointerdown", onPress, true);
+  view.addEventListener("pointermove", onMove, true);
   render(h(App, null), root);
 
   return {
@@ -83,6 +105,9 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
     modalOpen: () => store.confirm.value !== null || store.victory.value !== null || menuPage.value !== "closed",
     openMenu: () => showMenuPage("menu"),
     askQuickLoad,
+    viewTwisted(direction) {
+      store.viewTwist.value = { direction, count: (store.viewTwist.value?.count ?? 0) + 1 };
+    },
     unmount() {
       render(null, root);
       stopSamples();
@@ -92,6 +117,10 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
       store.resetPanels();
       stopLanguage();
       stopScale();
+      stopWindowClass();
+      view.removeEventListener("pointerdown", onPress, true);
+      view.removeEventListener("pointermove", onMove, true);
+      store.pointerKind.value = "mouse";
       page.style.fontSize = "";
       if (rootClass !== undefined) root.classList.remove(rootClass);
       connectBridge(null);

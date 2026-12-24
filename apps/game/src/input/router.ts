@@ -10,11 +10,26 @@
 //   4. the tool in hand    gets left-button gestures on the map and its own keys;
 //   5. the camera          gets what is left: pan, zoom, rotate.
 //
+// A finger (a pointer of the kind "touch") has rules of its own (D_touch_upright_phone, the
+// touch plan MT-02 and MT-04); a mouse and a pen keep the order above unchanged:
+//
+//   - fingers on the map are the camera's, with or without a tool in hand: one moves the
+//     view, two zoom and turn it (`touchGestures.ts`). A finger never starts a tool's drag.
+//   - a tap with no tool in hand selects, as a click does.
+//   - a tap with a tool in hand points: it makes a draft that stays on the map after the
+//     finger has lifted. One tap is the place of a building, or the first end of a road, a
+//     block of lots, a plot or a clearing; for those a second tap sets the other end, and a
+//     later one moves it. Nothing is sent to the town until `confirmDraft` (the "build"
+//     button of the draft's bar, or Enter); `discardDraft` (its "discard", Escape, the right
+//     button) throws it away. While a draft stands no ghost follows a mouse, and a click of
+//     the mouse on the map points as a tap does.
+//
 // This file is pure logic: it takes plain descriptions of events and talks to three ports
 // (the view, the tools, the shell). `domBinding.ts` turns browser events into these
 // descriptions and applies what the router answers (pointer capture, default prevention).
 
 import { findHotkey, liveContexts, type HotkeyAction, type ShellAction } from "./hotkeys";
+import { createTouchGestures, type TouchOutput } from "./touchGestures";
 import { INPUT_TUNABLES, type InputSettings, type InputTunables } from "./tunables";
 import type { Tile, ViewPort } from "./viewPort";
 import { createZoomAccumulator } from "./zoom";
@@ -29,6 +44,10 @@ export interface GestureMods {
 export interface ToolInput {
   /** True while a tool other than inspect is in hand: left-button gestures on the map are its. */
   readonly inHand: boolean;
+  /** True while the tool in hand is drawn from one tile to another (a road, lots, a plot, clearing): a draft of it has two ends. */
+  readonly stretches: boolean;
+  /** True while what is shown now would be sent to the town if the gesture ended here: nothing refuses it yet. */
+  readonly wouldSend: boolean;
   /** The pointer moves over the map with no button down; null when it left the map. */
   hover(tile: Tile | null, mods: GestureMods): void;
   press(tile: Tile | null, mods: GestureMods): void;
@@ -66,11 +85,7 @@ export type PointerKind = "mouse" | "touch" | "pen";
 
 export interface PointerInput {
   readonly pointerId: number;
-  /**
-   * The pointer's kind, as the browser names it. Nothing in the router reads it yet: it is
-   * passed on so that the rules for a finger (the touch plan in `docs/planning/touch/`) have
-   * it where they will be written.
-   */
+  /** The pointer's kind, as the browser names it. A "touch" follows the rules for a finger (the header); a mouse and a pen follow the fixed order. */
   readonly kind: PointerKind;
   /** The button that went down or up: 0 left, 1 middle, 2 right; -1 for a move with no change of buttons. */
   readonly button: number;
@@ -121,6 +136,18 @@ export interface RouterDeps {
   readonly now: () => number;
   readonly settings: () => InputSettings;
   readonly tunables?: Partial<InputTunables>;
+  /** Told whenever a draft appears, changes or goes: the interface shows its bar while one stands. */
+  readonly onDraft?: (draft: DraftState | null) => void;
+  /** Told when a twist of two fingers turned the view by a quarter: the interface gives a small sign of it. */
+  readonly onTwist?: (direction: 1 | -1) => void;
+}
+
+/** A draft that stands on the map: what a tap with a tool in hand left there. */
+export interface DraftState {
+  /** The tool is drawn from one tile to another, and a second tap sets the other end. */
+  readonly stretches: boolean;
+  /** How many of its ends are set: 1 or 2. A tool that does not stretch has one. */
+  readonly points: 1 | 2;
 }
 
 export interface InputRouter {
@@ -139,6 +166,16 @@ export interface InputRouter {
    * or drag is aimed again at the tile that is under the pointer now. Call it once a frame.
    */
   reaim(): void;
+  /** Sends the standing draft to the town, when nothing refuses it; a refused draft says why and stays. */
+  confirmDraft(): void;
+  /** Throws the standing draft away. False when there was none. */
+  discardDraft(): boolean;
+  /** Another tool was taken in hand, or none: a draft of the tool before it is gone. */
+  toolChanged(): void;
+  /** The draft that stands now, or null. */
+  readonly draft: DraftState | null;
+  /** Fingers on the map now. */
+  readonly fingers: number;
   /** Where the pointer was last seen, in CSS pixels: the place for a refusal message. */
   readonly pointer: { readonly x: number; readonly y: number };
   /** Who holds the pointer now. */
@@ -178,7 +215,13 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
   const tunables: InputTunables = { ...INPUT_TUNABLES, ...deps.tunables };
   const zoom = createZoomAccumulator(tunables);
 
+  const touch = createTouchGestures(tunables);
+
   let drag: Drag | null = null;
+  /** The ends of the standing draft, in tiles: it belongs to the map, not to a pointer. */
+  let draft: { readonly start: Tile; readonly end: Tile | null } | null = null;
+  /** The last pointer on the map was a finger: nothing follows a finger that is not there. */
+  let fingerLast = false;
   let mods: GestureMods = { flipBend: false };
   const pointer = { x: 0, y: 0 };
   /** Whether the pointer was last seen over the map, and the tile last given to the tool. */
@@ -223,8 +266,98 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
     view.setPanVelocity(Math.sign(right), Math.sign(up));
   };
 
-  /** Escape, rule 5 of the architecture: the top layer, then the tool, then the menu. */
+  const draftState = (): DraftState | null =>
+    draft === null ? null : { stretches: tools.stretches, points: draft.end === null ? 1 : 2 };
+  const tellDraft = (): void => deps.onDraft?.(draftState());
+
+  /** A tap, or a click while a draft stands, with a tool in hand: the draft's first end, its other end, or its new place. */
+  const point = (tile: Tile): void => {
+    aimed = tile;
+    if (draft === null || !tools.stretches) {
+      draft = { start: tile, end: null };
+      tools.hover(tile, mods);
+    } else if (draft.end === null) {
+      draft = { start: draft.start, end: tile };
+      tools.press(draft.start, mods);
+      tools.drag(tile, mods);
+    } else {
+      draft = { start: draft.start, end: tile };
+      tools.drag(tile, mods);
+    }
+    tellDraft();
+  };
+
+  const confirmDraft = (): void => {
+    if (draft === null) return;
+    const { start, end } = draft;
+    const sends = tools.wouldSend;
+    // The tools place it as they place the end of a mouse's gesture, or say why they do not.
+    if (end === null) tools.confirm();
+    else tools.release(end, mods);
+    if (sends) {
+      draft = null;
+      aimed = null;
+      tools.hover(null, mods);
+      tellDraft();
+    } else if (end !== null) {
+      // Refused, and the reason was said: the draft stands as it stood, to be moved or thrown away.
+      tools.press(start, mods);
+      tools.drag(end, mods);
+    }
+  };
+
+  const discardDraft = (): boolean => {
+    if (draft === null) return false;
+    if (draft.end !== null) tools.abort();
+    draft = null;
+    aimed = null;
+    tools.hover(null, mods);
+    tellDraft();
+    return true;
+  };
+
+  /** What the fingers did (`touchGestures.ts`), applied to the view. A tap is the caller's. */
+  const applyTouch = (outputs: readonly TouchOutput[]): void => {
+    for (const output of outputs) {
+      if (output.kind === "pan") {
+        // The ground follows the fingers: the view moves the other way.
+        view.panByPixels(-output.dx, -output.dy);
+      } else if (output.kind === "zoom") {
+        view.zoomStep(output.direction, output.x, output.y);
+      } else if (output.kind === "turn") {
+        view.rotateStep(output.direction === 1 ? tunables.twistTurn : (-tunables.twistTurn as 1 | -1));
+        deps.onTwist?.(output.direction);
+      }
+    }
+  };
+
+  const touchDown = (event: PointerInput): PointerAnswer => {
+    if (shell.modalOpen()) return event.onMap ? USED : IGNORED;
+    // A mouse's gesture is under way: the finger waits until its button is released.
+    if (drag !== null) return USED;
+    if (!event.onMap) return IGNORED;
+    // A third finger is not followed.
+    if (!touch.down(event.pointerId, event.x, event.y)) return USED;
+    fingerLast = true;
+    return { consumed: true, capture: "take" };
+  };
+
+  const touchUp = (event: PointerInput): PointerAnswer => {
+    if (!touch.has(event.pointerId)) return IGNORED;
+    const outputs = touch.up(event.pointerId, event.x, event.y);
+    // A finger that lifts over a panel, or while a dialog has opened, taps nothing.
+    if (outputs.some((output) => output.kind === "tap") && event.onMap && !shell.modalOpen()) {
+      see(event);
+      const tile = view.pickTile(event.x, event.y);
+      if (!tools.inHand) tools.click(tile);
+      else if (tile !== null) point(tile);
+    }
+    return { consumed: true, capture: "release" };
+  };
+
+  /** Escape, rule 5 of the architecture: the top layer, then the tool, then the menu. A standing draft goes before the tool does. */
   const escape = (): void => {
+    if (!shell.modalOpen() && discardDraft()) return;
     if (shell.closeTopLayer()) return;
     if (tools.cancel()) return;
     shell.openMenu();
@@ -246,7 +379,8 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
         tools.rotate();
         return;
       case "toolConfirm":
-        tools.confirm();
+        if (draft === null) tools.confirm();
+        else confirmDraft();
         return;
       case "escape":
         escape();
@@ -279,10 +413,28 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
       return drag.kind === "cancelOrPan" ? "press" : drag.kind;
     },
 
+    confirmDraft,
+    discardDraft,
+    toolChanged() {
+      if (draft === null) return;
+      draft = null;
+      tellDraft();
+    },
+    get draft() {
+      return draftState();
+    },
+    get fingers() {
+      return touch.count;
+    },
+
     pointerDown(event) {
+      if (event.kind === "touch") return touchDown(event);
       see(event);
+      fingerLast = false;
       // 1. A modal layer takes everything; its own controls work through the DOM.
       if (shell.modalOpen()) return event.onMap ? USED : IGNORED;
+      // Fingers are on the map: one gesture at a time, the mouse waits until they have lifted.
+      if (touch.count > 0) return USED;
       // 3. One drag at a time. Another button of the same pointer gives a tool's drag up; a
       // second pointer changes nothing.
       if (drag !== null) return drag.kind === "tool" && event.pointerId === drag.pointerId && event.button !== 0 ? giveUpToolDrag() : USED;
@@ -290,6 +442,12 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
       if (!event.onMap) return IGNORED;
       const start = { pointerId: event.pointerId, startX: event.x, startY: event.y, lastX: event.x, lastY: event.y };
       if (event.button === 0) {
+        if (tools.inHand && draft !== null) {
+          // A draft stands: the click points, as a tap would, and builds nothing.
+          const tile = aim(event.x, event.y);
+          if (tile !== null) point(tile);
+          return USED;
+        }
         if (tools.inHand) {
           // 4. The tool in hand.
           drag = { ...start, kind: "tool" };
@@ -310,9 +468,17 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
     },
 
     pointerMove(event) {
+      if (event.kind === "touch") {
+        if (!touch.has(event.pointerId)) return IGNORED;
+        applyTouch(touch.move(event.pointerId, event.x, event.y));
+        return USED;
+      }
       see(event);
+      fingerLast = false;
       if (drag === null) {
         if (shell.modalOpen()) return IGNORED;
+        // A draft stands where it was put: no second ghost follows the mouse.
+        if (draft !== null) return IGNORED;
         // No button down: the ghost of the tool in hand follows the pointer over the map.
         tools.hover(event.onMap ? aim(event.x, event.y) : aimAtNothing(), modsOf(event));
         return IGNORED;
@@ -341,6 +507,7 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
     },
 
     pointerUp(event) {
+      if (event.kind === "touch") return touchUp(event);
       see(event);
       if (drag === null || event.pointerId !== drag.pointerId) return drag === null ? IGNORED : USED;
       const kind = drag.kind;
@@ -352,8 +519,8 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
       } else if (kind === "press") {
         tools.click(view.pickTile(event.x, event.y));
       } else if (kind === "cancelOrPan") {
-        // A right click without a drag: cancel the tool, or close the top panel.
-        if (!shell.closeTopLayer()) tools.cancel();
+        // A right click without a drag: throw a standing draft away, else close the top panel, else cancel the tool.
+        if (!discardDraft() && !shell.closeTopLayer()) tools.cancel();
       } else if (kind === "lens") {
         shell.run({ kind: "lensHold" }, "up");
       }
@@ -361,6 +528,10 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
     },
 
     pointerCancel(event) {
+      if (touch.has(event.pointerId)) {
+        touch.cancel(event.pointerId);
+        return { consumed: true, capture: "release" };
+      }
       if (drag === null || event.pointerId !== drag.pointerId) return IGNORED;
       const kind = drag.kind;
       const answer = endDrag();
@@ -440,6 +611,8 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
       heldShell.clear();
       setMods({ flipBend: false }, true);
       zoom.reset();
+      // Fingers are forgotten; a draft stays, it belongs to the map.
+      touch.reset();
       if (drag !== null) {
         const kind = drag.kind;
         drag = null;
@@ -449,6 +622,8 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
     },
 
     reaim() {
+      // A draft keeps its tiles while the view moves under it, and nothing is aimed at where a finger was.
+      if (draft !== null || fingerLast) return;
       if (!pointerOnMap || !tools.inHand || shell.modalOpen() || (drag !== null && drag.kind !== "tool")) return;
       const tile = view.pickTile(pointer.x, pointer.y);
       if (tile === aimed || (tile !== null && aimed !== null && tile.x === aimed.x && tile.y === aimed.y)) return;

@@ -19,6 +19,8 @@ import { FrontGlyph, type FrontGlyphName } from "./frontGlyphs";
 import styles from "./GameMenu.module.css";
 import plate from "./plate.module.css";
 import { SavesScreen } from "./SavesScreen";
+import { VoiceRow } from "./Voice"; // voice
+import { windowClass } from "../windowClass";
 
 const button = `${plate.button} ${styles.button}`;
 
@@ -99,6 +101,12 @@ function MenuList() {
         <Entry id="menu-quick-load" glyph="import" label={t("ui.menu.quickLoad")} cap={state.hotkeys.quickLoad} note={quickNote} disabled={quick === null} onSelect={() => showMenuPage("quickLoad")} />
         <Entry id="menu-saves" glyph="stack" label={t("ui.menu.saves")} note={t("ui.menu.saves.note")} onSelect={() => showMenuPage("saves")} />
         <Entry id="menu-keep-copy" glyph="export" label={t("ui.menu.keepCopy")} note={t("ui.menu.keepCopy.note")} onSelect={keepCopy} />
+        {/* voice: its setting, where the corner beside the dock has no room for it */}
+        {windowClass.value === "tall" ? (
+          <li>
+            <VoiceRow />
+          </li>
+        ) : null}
         <Entry id="menu-title" glyph="close" label={t("ui.menu.toTitle")} note={t(state.canSave ? "ui.menu.toTitle.note" : "ui.menu.toTitle.unsaved")} onSelect={toTitle} />
       </ul>
     </section>

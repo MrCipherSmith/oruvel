@@ -1,0 +1,187 @@
+/*
+ * The draft's bar: one plate above the dock, the words at the start and the two answers at
+ * the end. The answers are 2.75rem high (44 px: one of them spends rings) and a gap apart;
+ * where the words and the answers do not fit in one line, the answers go under the words.
+ */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem 0.75rem;
+  box-sizing: border-box;
+  max-inline-size: min(34rem, 100%);
+  padding: 0.375rem 0.375rem 0.375rem 0.625rem;
+  border-color: var(--rc-active);
+}
+
+.bar[data-verdict="refused"] {
+  border-color: var(--rc-falling);
+}
+
+.words {
+  display: flex;
+  flex: 1 1 12rem;
+  align-items: flex-start;
+  gap: 0.375rem;
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.words svg {
+  flex: none;
+  margin-block-start: 0.125rem;
+  color: var(--rc-falling);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+/* The lines under the first one (a warning, a note, the debt) are plain weight, as beside a pointer. */
+.lines > span > span {
+  font-weight: 400;
+}
+
+/*
+ * The hand bar: the note above, what is in hand under it. Lower than the draft's bar: it
+ * holds no answer that spends. The note is the frame's colour when it refuses.
+ */
+.handBar {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0.25rem;
+  padding: 0.3125rem 0.375rem 0.3125rem 0.625rem;
+  border-color: var(--rc-line);
+}
+
+.handBar[data-pass="yes"] {
+  pointer-events: none;
+}
+
+.handBar[data-verdict="refused"] {
+  border-color: var(--rc-falling);
+}
+
+.handBar .words {
+  flex: none;
+  font-weight: 400;
+}
+
+.hand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.handWords {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  min-inline-size: 0;
+  font-size: var(--rc-text-m);
+}
+
+.handName {
+  font-weight: 700;
+}
+
+.handCost {
+  color: var(--rc-text-muted);
+  white-space: nowrap;
+}
+
+.handWords .next {
+  flex: 1 1 100%;
+}
+
+/* Puts the tool away: 2.25rem square (a wrong press costs nothing; the card is one press away). */
+.away {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border: var(--rc-hairline) solid var(--rc-line);
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: var(--rc-plate-raised);
+}
+
+/* What the next tap would do: the quietest line. */
+.next {
+  font-size: var(--rc-text-s);
+  font-weight: 400;
+  color: var(--rc-text-muted);
+}
+
+.answers {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+}
+
+.discard,
+.build {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-block-size: 2.75rem;
+  padding: 0 0.875rem;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  font-size: var(--rc-text-m);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.discard {
+  border: var(--rc-hairline) solid var(--rc-line);
+  background: var(--rc-plate-raised);
+}
+
+.build {
+  min-inline-size: 7rem;
+  background: var(--rc-active);
+  color: var(--rc-on-active);
+}
+
+/* Refused: outlined and not filled, as an empty category of the dock is. A press says the reason again. */
+.build[data-ready="no"] {
+  border: var(--rc-hairline) dashed var(--rc-line);
+  background: none;
+  color: var(--rc-text-muted);
+}
+
+.discard:focus-visible,
+.build:focus-visible {
+  outline-offset: -0.1875rem;
+}
+
+/* A tall window: the bar is as wide as the window; the two answers share its second line. */
+:global(html[data-rc-window="tall"]) .bar {
+  max-inline-size: none;
+}
+
+:global(html[data-rc-window="tall"]) .answers {
+  flex: 1 1 100%;
+  gap: 0.75rem;
+}
+
+:global(html[data-rc-window="tall"]) .discard {
+  flex: 0 1 auto;
+}
+
+:global(html[data-rc-window="tall"]) .build {
+  flex: 1 1 auto;
+}

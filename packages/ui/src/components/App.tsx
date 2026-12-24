@@ -11,13 +11,25 @@
 // theme.css) the same panels take a compact form, each in its own style sheet: the status in
 // one row, every round button of the top bar in one line, the guide and the letter as
 // layers under the top bar, the panels of the middle row side by side.
+//
+// In a tall window (narrower than 500 px: a phone held upright) the panels stand in other
+// places, which is more than a style sheet can do, so that window has a shell of its own
+// (`TallShell`): reading at the top, the thumb's controls at the bottom, and between them
+// the map. The status is one strip across the window; under it the goals and the guide's
+// switch at the left, the letter, the bell and the menu at the right. At the bottom the dock
+// is one row; above it stand pause with one speed button, the undo chip and the camera
+// buttons; the tray opens between the two. The inspector and the Herald log rise from the
+// lower edge as sheets over the dock. The voice setting is a row of the menu there.
+// The layers that lie over everything are the same in both shells.
 
 import styles from "./App.module.css";
 import { BuildDock, BuildTray } from "./BuildDock";
+import { CameraCluster } from "./CameraCluster";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { DraftBar } from "./DraftBar";
 import { GameMenu, MenuButton, SaveNotice } from "./GameMenu";
 import { GoalPills } from "./GoalPills";
-import { Guide, GuideChip, LetterChip, PlaceLabel } from "./Guide"; // guidance
+import { Guide, GuideChip, GuidePill, LetterChip, PlaceLabel } from "./Guide"; // guidance
 import { HeraldBell, HeraldCards, HeraldLog } from "./Herald"; // guidance
 import { Inspector } from "./Inspector";
 import { MissionLetter } from "./MissionLetter"; // guidance
@@ -25,12 +37,23 @@ import { PanelBoundary } from "./PanelBoundary";
 import { RefusalMessage } from "./RefusalMessage";
 import { PointerHint } from "./PointerHint";
 import { StatusCluster } from "./StatusCluster";
-import { TimeControl } from "./TimeControl";
+import { TimeControl, TimeStepper } from "./TimeControl";
 import { UndoChip } from "./UndoChip";
 import { VictoryCard } from "./VictoryCard";
 import { VoiceControl, VoiceStrip } from "./Voice"; // voice
+import { logOpen } from "../guidance"; // guidance
+import { windowClass } from "../windowClass";
 
 export function App() {
+  return (
+    <>
+      {windowClass.value === "tall" ? <TallShell /> : <WideShell />}
+      <Layers />
+    </>
+  );
+}
+
+function WideShell() {
   return (
     <>
       <div class={styles.top}>
@@ -50,7 +73,8 @@ export function App() {
         </div>
         <div class={styles.end}>
           <PanelBoundary panel="time">
-            <TimeControl />
+            {/* A low window has one speed button, as the tall one has: the bar then stays one line. */}
+            {windowClass.value === "low" ? <TimeStepper /> : <TimeControl />}
           </PanelBoundary>
           {/* Two buttons wide: the menu button goes under the other two, and the bar is no wider for it. */}
           <div class={styles.buttons}>
@@ -87,6 +111,10 @@ export function App() {
         <PanelBoundary panel="voiceStrip">
           <VoiceStrip />
         </PanelBoundary>
+        {/* A draft left by a tap: its price and its two answers. Never seen with a mouse alone. */}
+        <PanelBoundary panel="draft">
+          <DraftBar />
+        </PanelBoundary>
         <PanelBoundary panel="tray">
           <BuildTray />
         </PanelBoundary>
@@ -105,12 +133,107 @@ export function App() {
             <PanelBoundary panel="voice">
               <VoiceControl />
             </PanelBoundary>
+            {/* A low window: the two zoom buttons, for one finger; the four do not fit beside the undo chip. */}
+            {windowClass.value === "low" ? (
+              <PanelBoundary panel="camera">
+                <CameraCluster only="zoom" />
+              </PanelBoundary>
+            ) : null}
             <PanelBoundary panel="undo">
               <UndoChip />
             </PanelBoundary>
           </div>
         </div>
       </div>
+    </>
+  );
+}
+
+function TallShell() {
+  return (
+    <>
+      <div class={styles.tallTop}>
+        <PanelBoundary panel="status">
+          <StatusCluster />
+        </PanelBoundary>
+        <div class={styles.tallUnder}>
+          <div class={styles.tallPills}>
+            <PanelBoundary panel="goals">
+              <GoalPills />
+            </PanelBoundary>
+            {/* guidance: the guide's switch; its line opens under this row */}
+            <PanelBoundary panel="guideChip">
+              <GuidePill />
+            </PanelBoundary>
+          </div>
+          <div class={styles.tallCorner}>
+            <PanelBoundary panel="bell">
+              <LetterChip />
+              <HeraldBell />
+            </PanelBoundary>
+            <PanelBoundary panel="menuButton">
+              <MenuButton />
+            </PanelBoundary>
+          </div>
+        </div>
+        <PanelBoundary panel="guide">
+          <Guide />
+        </PanelBoundary>
+      </div>
+      <div class={styles.tallMiddle}>
+        <PanelBoundary panel="saveNotice">
+          <SaveNotice />
+        </PanelBoundary>
+        {/* guidance: the newest Herald card, at the lower end of the map's row */}
+        <PanelBoundary panel="herald">
+          <HeraldCards />
+        </PanelBoundary>
+      </div>
+      <div class={styles.tallBottom}>
+        <PanelBoundary panel="voiceStrip">
+          <VoiceStrip />
+        </PanelBoundary>
+        <PanelBoundary panel="draft">
+          <DraftBar />
+        </PanelBoundary>
+        {/* The row above the dock: time at the start, the undo chip after it, the camera at the end. */}
+        <div class={styles.tallControls}>
+          <PanelBoundary panel="time">
+            <TimeStepper />
+          </PanelBoundary>
+          <PanelBoundary panel="undo">
+            <UndoChip />
+          </PanelBoundary>
+          <PanelBoundary panel="camera">
+            <CameraCluster />
+          </PanelBoundary>
+        </div>
+        <PanelBoundary panel="tray">
+          <BuildTray />
+        </PanelBoundary>
+        <PanelBoundary panel="dock">
+          <BuildDock />
+        </PanelBoundary>
+      </div>
+      {/* Sheets from the lower edge, over the dock and the row above it: one at a time, the log over the inspector. */}
+      <div class={styles.tallSheets}>
+        <PanelBoundary panel="heraldLog">
+          <HeraldLog />
+        </PanelBoundary>
+        {logOpen.value ? null : (
+          <PanelBoundary panel="inspector">
+            <Inspector />
+          </PanelBoundary>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** What lies over everything, in both shells. */
+function Layers() {
+  return (
+    <>
       <PanelBoundary panel="hint">
         <PointerHint />
       </PanelBoundary>

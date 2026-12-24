@@ -142,3 +142,43 @@
 :global(html[data-rc-window="low"]) .scrim {
   z-index: 3;
 }
+
+/*
+ * A tall window: the card is a sheet from the lower edge, as wide as the window. The part
+ * that is read scrolls; the two choices stay under it, one above the other, each at least
+ * 2.75rem high.
+ */
+:global(html[data-rc-window="tall"]) .scrim {
+  z-index: 3;
+  align-items: flex-end;
+  padding: calc(var(--rc-edge) + var(--rc-safe-top)) 0 0;
+}
+
+:global(html[data-rc-window="tall"]) .card {
+  box-sizing: border-box;
+  max-inline-size: none;
+  padding: 0.875rem 1rem calc(0.75rem + var(--rc-safe-bottom));
+  border-width: var(--rc-hairline) 0 0;
+  border-radius: 0.875rem 0.875rem 0 0;
+  overflow: hidden;
+}
+
+:global(html[data-rc-window="tall"]) .read {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+:global(html[data-rc-window="tall"]) .choices {
+  flex: none;
+  gap: 0.75rem;
+}
+
+:global(html[data-rc-window="tall"]) .choice {
+  justify-content: center;
+  min-block-size: 2.75rem;
+}

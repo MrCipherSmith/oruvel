@@ -11,6 +11,8 @@
 //     the inspector's actions, the saves screen's buttons)
 //   - the map canvas has the size of that part, and draws as many pixels as it shows
 //   - the shell's new-version card, staged with its real words, covers no control
+//   - the goals are one pill and the time control has one speed button, so that the top bar
+//     keeps one line at 826 px with room to spare; the two zoom buttons stand beside the dock
 //
 // Two cases of the lowest window seen on a device (826 x 256):
 //
@@ -28,6 +30,9 @@
 // to two.
 //
 // Pictures go to `shots-out/touch-<case>-<stop>.png`.
+//
+// The windows of a phone held upright, and what fingers do on the map, are walked by
+// touchUpright.ts, which uses the measuring helpers of this file.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -35,7 +40,7 @@ import { resolve } from "node:path";
 import { openPage } from "./browser.js";
 import { REPO_ROOT, SHOTS_OUT_DIR } from "./paths.js";
 
-interface Strip { readonly left: number; readonly top: number; readonly width: number; readonly height: number }
+export interface Strip { readonly left: number; readonly top: number; readonly width: number; readonly height: number }
 
 interface TouchWindow {
   readonly name: string;
@@ -56,11 +61,11 @@ const WINDOWS: readonly TouchWindow[] = [
 /** How far the stand-in's visible part is moved down the page for the "it follows" stop. */
 const MOVED_TOP = 61;
 /** Open ground of the frozen map of mission 1 where a well may stand (the place the voice check uses). */
-const WELL = { x: 52, y: 5 };
+export const WELL = { x: 52, y: 5 };
 const READY_MS = 120_000;
 
-interface Found { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly hit: boolean }
-interface Point { readonly x: number; readonly y: number }
+export interface Found { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly hit: boolean }
+export interface Point { readonly x: number; readonly y: number }
 
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 const id = (name: string): string => `[data-testid="${name}"]`;
@@ -83,6 +88,9 @@ const PARTS: Readonly<Record<string, string>> = {
   "dock": one(id("build-dock")),
   "guide switch": one(id("guide-switch")),
   "voice button": one(id("voice-open")),
+  "zoom out": one(id("view-zoom-out")),
+  "zoom in": one(id("view-zoom-in")),
+  "speed": one('[data-time="step"]'),
   "voice setting": `${one(id("voice-volume"))}?.parentElement`,
   "voice: volume": one(id("voice-volume")),
   "voice: mute": one(id("voice-mute")),
@@ -116,7 +124,7 @@ const PARTS: Readonly<Record<string, string>> = {
 };
 
 /** In the page: the rectangle of an element and whether a press in its middle reaches it. */
-const LOOK = `(el) => {
+export const LOOK = `(el) => {
   if (!el) return null;
   const r = el.getBoundingClientRect();
   if (r.width === 0 || r.height === 0) return null;
@@ -133,18 +141,22 @@ const standIn = (seen: { width: number; height: number }): string => `(() => {
   window.__seen = { move(top) { state.offsetTop = top; state.pageTop = top; stand.dispatchEvent(new Event("scroll")); } };
 })()`;
 
-const describe = (box: Found | Strip): string => {
+export const describe = (box: Found | Strip): string => {
   const [x, y, w, h] = "hit" in box ? [box.x, box.y, box.w, box.h] : [box.left, box.top, box.width, box.height];
   return `${String(Math.round(w))}x${String(Math.round(h))} at ${String(Math.round(x))},${String(Math.round(y))}`;
 };
-const overlap = (a: Found, b: Found): boolean => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
-const within = (box: Found, strip: Strip): boolean =>
+export const overlap = (a: Found, b: Found): boolean => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
+export const within = (box: Found, strip: Strip): boolean =>
   box.x >= strip.left - 0.5 && box.y >= strip.top - 0.5 && box.x + box.w <= strip.left + strip.width + 0.5 && box.y + box.h <= strip.top + strip.height + 0.5;
 
 export async function runTouchLayoutShots(args: ReadonlyMap<string, string>): Promise<string[]> {
   const problems: string[] = [];
   mkdirSync(SHOTS_OUT_DIR, { recursive: true });
-  for (const window of WINDOWS) problems.push(...(await walk(window, args)));
+  // `--low <size>` walks one window only, for work on that window.
+  const only = args.get("low");
+  for (const window of WINDOWS) {
+    if (only === undefined || window.name.endsWith(only)) problems.push(...(await walk(window, args)));
+  }
   return problems;
 }
 
@@ -266,7 +278,9 @@ async function walk(window: TouchWindow, args: ReadonlyMap<string, string>): Pro
   };
   const at = (tile: Point): Promise<Point> => call<Point>(`JSON.parse(JSON.stringify(window.__game.tileToClient(${String(tile.x)}, ${String(tile.y)})))`);
   /** The free part of the map: under the top bar, above the dock, left of the tray and of the inspector. */
-  const free = (): Point => ({ x: strip.left + Math.round(strip.width * 0.22), y: strip.top + Math.round(strip.height * 0.5) });
+  // 0.18 of the width: left of an open tray in the narrowest window walked (the tray of two
+  // cards begins 148 px from the left edge at 667 px), with room to spare.
+  const free = (): Point => ({ x: strip.left + Math.round(strip.width * 0.18), y: strip.top + Math.round(strip.height * 0.5) });
   const bringToFree = async (tile: Point): Promise<void> => {
     for (let i = 0; i < 14; i++) {
       const now = await at(tile);
@@ -306,8 +320,11 @@ async function walk(window: TouchWindow, args: ReadonlyMap<string, string>): Pro
     if (!(await paused())) fail("a press on the pause button did not pause the town");
     await page.mouse.move(free().x, free().y);
     await topRow(["status", "goals", "time control", "bell", "letter chip", "menu button"]);
-    await reachable(["pause", "dock", "guide switch", "voice button"]);
-    await apart(["dock", "guide switch", "voice button", "status", "goals", "time control", "bell", "letter chip", "menu button"]);
+    await reachable(["pause", "speed", "dock", "guide switch", "voice button", "zoom out", "zoom in"]);
+    await apart(["dock", "guide switch", "voice button", "zoom out", "zoom in", "status", "goals", "time control", "bell", "letter chip", "menu button"]);
+    // The goals are one pill here, whatever room the bar has: the row of pills made it two lines on a phone.
+    if ((await count('[data-goals="summary"]')) !== 1) fail("the goals are not folded to one pill");
+    if ((await count('[data-time="1"]')) !== 0) fail("the low window shows the three speed buttons, not the one that steps");
     await reachableInside("the dock's buttons", `${id("build-dock")} button`, 6);
     if ((await count(`${id("guide")} [data-value="line"]`)) !== 0) fail("the guide's line is on screen before it was called");
     await shoot();
@@ -380,15 +397,22 @@ async function walk(window: TouchWindow, args: ReadonlyMap<string, string>): Pro
     const under = await call<string>(`document.elementFromPoint(${String(place.x)}, ${String(place.y)})?.id ?? ""`);
     if (under !== "view") fail(`a panel lies over the place of the well (${String(Math.round(place.x))},${String(Math.round(place.y))}: "${under}")`);
     await page.mouse.move(place.x, place.y, { steps: 2 });
+    await sleep(200);
+    // The hint of the tool stands above the dock in a low window: the note that the pointer
+    // called must not take the map from under the pointer.
+    const hovered = await call<string>(`(() => { const e = document.elementFromPoint(${String(place.x)}, ${String(place.y)}); return e ? e.id || e.getAttribute("data-testid") || e.tagName : ""; })()`);
+    if (hovered !== "view") fail(`with the pointer on the well's place a panel came to lie under it (${String(Math.round(place.x))},${String(Math.round(place.y))}: "${hovered}")`);
+    const said = await call<string>(`document.querySelector(${JSON.stringify(id("pointer-hint"))})?.textContent ?? "no hint"`);
     await page.mouse.down();
     await page.mouse.up();
     await sleep(300);
     for (let i = 0; i < 3; i++) await page.keyboard.press("Escape");
-    if ((await call<number>("window.__game.buildingsByKind.well ?? 0")) !== 1) fail(`the well was not dug (${String(await call<string | null>("window.__game.lastRefusal"))})`);
-    await reachable(["undo chip", "dock", "guide switch", "voice button"]);
-    await apart(["undo chip", "dock", "guide switch", "voice button"]);
+    if ((await call<number>("window.__game.buildingsByKind.well ?? 0")) !== 1) fail(`the well was not dug (refusal: ${String(await call<string | null>("window.__game.lastRefusal"))}; the hint said: "${said}")`);
+    await reachable(["undo chip", "dock", "guide switch", "voice button", "zoom out", "zoom in"]);
+    await apart(["undo chip", "dock", "guide switch", "voice button", "zoom out", "zoom in"]);
     // The herald speaks of the well once the town's clock has gone on.
-    await click('[data-time="1"]');
+    // The low window has one speed button; the pause button lets the clock go on.
+    await click('[data-time="pause"]');
     const spoke = await until("the herald's words about the well", async () => (await count(id("voice-strip"))) > 0, 15_000);
     await click('[data-time="pause"]');
     if (spoke) {

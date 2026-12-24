@@ -16,7 +16,7 @@ function setup() {
   };
   let now = 0;
   /** `shiftPx`: how far the view has been moved to the right under the pointer, in pixels. */
-  const state = { inHand: false, modal: false, tray: false, topLayers: 0, toolCancels: true, shiftPx: 0 };
+  const state = { inHand: false, modal: false, tray: false, topLayers: 0, toolCancels: true, shiftPx: 0, stretches: false, wouldSend: true };
   const settings: { current: InputSettings } = { current: { scrollGesture: "zoom" } };
   const show = (tile: Tile | null): string => (tile === null ? "none" : `${tile.x},${tile.y}`);
   const flags = (mods: GestureMods): string => (mods.flipBend ? "F" : "");
@@ -32,6 +32,12 @@ function setup() {
   const tools: ToolInput = {
     get inHand() {
       return state.inHand;
+    },
+    get stretches() {
+      return state.stretches;
+    },
+    get wouldSend() {
+      return state.wouldSend;
     },
     hover: (tile, mods) => log(`hover ${show(tile)}${flags(mods)}`),
     press: (tile, mods) => log(`press ${show(tile)}${flags(mods)}`),
@@ -61,13 +67,18 @@ function setup() {
     openMenu: () => log("menu"),
     run: (action: ShellAction, phase) => log(`shell ${JSON.stringify(action)} ${phase}`),
   };
-  const router = createInputRouter({ view, tools, shell, now: () => now, settings: () => settings.current });
+  const router = createInputRouter({
+    view, tools, shell, now: () => now, settings: () => settings.current,
+    onDraft: (draft) => log(draft === null ? "draft none" : `draft ${draft.points}${draft.stretches ? " stretch" : ""}`),
+    onTwist: (direction) => log(`twist ${direction}`),
+  });
   const take = (): string[] => calls.splice(0, calls.length);
   const pointer = (x: number, y: number, more: Partial<PointerInput> = {}): PointerInput => ({ pointerId: 1, kind: "mouse", button: 0, x, y, onMap: true, shift: false, alt: false, ...more });
   const key = (code: string, more: Partial<KeyInput> = {}): KeyInput => ({ code, repeat: false, shift: false, alt: false, ctrl: false, meta: false, focus: "none", ...more });
   const wheel = (deltaY: number, more: Partial<WheelInput> = {}): WheelInput => ({ x: 400, y: 300, deltaX: 0, deltaY, deltaMode: 0, ctrl: false, over: "map", ...more });
+  const finger = (pointerId: number, x: number, y: number, more: Partial<PointerInput> = {}): PointerInput => pointer(x, y, { pointerId, kind: "touch", ...more });
   return {
-    router, state, settings, take, pointer, key, wheel,
+    router, state, settings, take, pointer, finger, key, wheel,
     advance: (ms: number): void => {
       now += ms;
     },
@@ -443,6 +454,296 @@ describe("input router: keys (FR-UI-02)", () => {
     expect(router.keyDown(key("Tab"))).toBe(false);
     expect(router.keyDown(key("F5"))).toBe(false);
     expect(take()).toEqual(['shell {"kind":"pause"} down']);
+  });
+});
+
+describe("fingers on the map", () => {
+  it("one finger moves the view, with no tool in hand and with one, and never reaches the tool", () => {
+    for (const inHand of [false, true]) {
+      const { router, state, take, finger } = setup();
+      state.inHand = inHand;
+      expect(router.pointerDown(finger(1, 100, 100))).toEqual({ consumed: true, capture: "take" });
+      router.pointerMove(finger(1, 130, 100));
+      router.pointerMove(finger(1, 130, 140));
+      expect(router.pointerUp(finger(1, 130, 140))).toEqual({ consumed: true, capture: "release" });
+      // The ground follows the finger: the view moves the other way. No press, no drag, no release.
+      expect(take()).toEqual(["pan -30,0", "pan 0,-40"]);
+      expect(router.fingers).toBe(0);
+    }
+  });
+
+  it("a tap with no tool in hand selects, as a click does", () => {
+    const { router, take, finger } = setup();
+    router.pointerDown(finger(1, 45, 25));
+    router.pointerUp(finger(1, 47, 27));
+    expect(take()).toEqual(["click 4,2"]);
+    expect(router.pointer).toEqual({ x: 47, y: 27 });
+  });
+
+  it("two fingers zoom about the point between them and turn the view, and are no tap", () => {
+    const { router, take, finger } = setup();
+    router.pointerDown(finger(1, 100, 300));
+    expect(router.pointerDown(finger(2, 300, 300))).toEqual({ consumed: true, capture: "take" });
+    expect(router.fingers).toBe(2);
+    router.pointerMove(finger(2, 380, 300));
+    expect(take()).toEqual(["pan -40,0", "zoom 1 at 240,300"]);
+    router.pointerUp(finger(2, 380, 300));
+    router.pointerUp(finger(1, 100, 300));
+    expect(take()).toEqual([]);
+
+    // A twist clockwise: the view's own turn that carries the ground with the fingers, and a sign of it.
+    router.pointerDown(finger(1, 100, 300));
+    router.pointerDown(finger(2, 300, 300));
+    router.pointerMove(finger(1, 110, 245));
+    router.pointerMove(finger(2, 290, 355));
+    expect(take().filter((line) => !line.startsWith("pan"))).toEqual([`rotate ${INPUT_TUNABLES.twistTurn}`, "twist 1"]);
+  });
+
+  it("a third finger changes nothing, and a finger on a panel is the panel's", () => {
+    const { router, take, finger } = setup();
+    expect(router.pointerDown(finger(1, 100, 300, { onMap: false }))).toEqual({ consumed: false, capture: null });
+    router.pointerDown(finger(1, 100, 300));
+    router.pointerDown(finger(2, 300, 300));
+    expect(router.pointerDown(finger(3, 200, 400))).toEqual({ consumed: true, capture: null });
+    expect(router.pointerMove(finger(3, 250, 400))).toEqual({ consumed: false, capture: null });
+    expect(router.pointerUp(finger(3, 250, 400))).toEqual({ consumed: false, capture: null });
+    expect(take()).toEqual([]);
+    expect(router.fingers).toBe(2);
+  });
+
+  it("a cancelled finger taps nothing, and a lost focus forgets the fingers", () => {
+    const { router, take, finger } = setup();
+    router.pointerDown(finger(1, 100, 100));
+    expect(router.pointerCancel({ pointerId: 1 })).toEqual({ consumed: true, capture: "release" });
+    expect(router.pointerUp(finger(1, 100, 100))).toEqual({ consumed: false, capture: null });
+    router.pointerDown(finger(2, 100, 100));
+    router.blur();
+    expect(router.fingers).toBe(0);
+    router.pointerUp(finger(2, 100, 100));
+    expect(take().filter((line) => line.startsWith("click"))).toEqual([]);
+  });
+
+  it("under a dialog a finger does nothing, and a tap that ends over a panel is no tap", () => {
+    const { router, state, take, finger } = setup();
+    state.modal = true;
+    expect(router.pointerDown(finger(1, 100, 100))).toEqual({ consumed: true, capture: null });
+    expect(router.fingers).toBe(0);
+    state.modal = false;
+    router.pointerDown(finger(1, 100, 100));
+    router.pointerUp(finger(1, 100, 100, { onMap: false }));
+    expect(take()).toEqual([]);
+  });
+
+  it("one gesture at a time: a finger waits for a mouse's drag, and a mouse waits for the fingers", () => {
+    const { router, state, take, pointer, finger } = setup();
+    state.inHand = true;
+    router.pointerDown(pointer(15, 15));
+    expect(router.pointerDown(finger(7, 100, 100))).toEqual({ consumed: true, capture: null });
+    expect(router.fingers).toBe(0);
+    router.pointerUp(pointer(15, 15));
+    expect(take()).toEqual(["press 1,1", "release 1,1"]);
+
+    router.pointerDown(finger(7, 100, 100));
+    expect(router.pointerDown(pointer(15, 15))).toEqual({ consumed: true, capture: null });
+    expect(router.dragKind).toBeNull();
+    expect(take()).toEqual([]);
+  });
+
+  it("no ghost follows a finger that is not there: nothing is aimed after a finger was last on the map", () => {
+    const { router, state, take, pointer, finger } = setup();
+    state.inHand = true;
+    router.pointerMove(pointer(25, 35, { button: -1 }));
+    expect(take()).toEqual(["hover 2,3"]);
+    router.pointerDown(finger(1, 105, 35));
+    router.pointerMove(finger(1, 160, 35));
+    router.pointerUp(finger(1, 160, 35));
+    take();
+    state.shiftPx = 30;
+    router.reaim();
+    expect(take()).toEqual([]);
+    // The mouse comes back: the ghost follows it again.
+    router.pointerMove(pointer(25, 35, { button: -1 }));
+    expect(take()).toEqual(["hover 5,3"]);
+  });
+});
+
+describe("a draft", () => {
+  it("a tap with a building in hand leaves a draft and builds nothing; the next tap moves it", () => {
+    const { router, state, take, finger } = setup();
+    state.inHand = true;
+    router.pointerDown(finger(1, 45, 25));
+    router.pointerUp(finger(1, 45, 25));
+    expect(take()).toEqual(["hover 4,2", "draft 1"]);
+    expect(router.draft).toEqual({ stretches: false, points: 1 });
+    router.pointerDown(finger(1, 75, 25));
+    router.pointerUp(finger(1, 75, 25));
+    expect(take()).toEqual(["hover 7,2", "draft 1"]);
+  });
+
+  it("is built by its confirmation alone, and the tool stays in hand", () => {
+    const { router, state, take, finger } = setup();
+    state.inHand = true;
+    router.pointerDown(finger(1, 45, 25));
+    router.pointerUp(finger(1, 45, 25));
+    take();
+    router.confirmDraft();
+    expect(take()).toEqual(["tool confirm", "hover none", "draft none"]);
+    expect(router.draft).toBeNull();
+    expect(state.inHand).toBe(true);
+    // Nothing stands: a second confirmation does nothing.
+    router.confirmDraft();
+    expect(take()).toEqual([]);
+  });
+
+  it("of a road has two ends: the second tap sets the other end, a third moves it, and the confirmation releases there", () => {
+    const { router, state, take, finger } = setup();
+    state.inHand = true;
+    state.stretches = true;
+    const tap = (x: number, y: number): void => {
+      router.pointerDown(finger(1, x, y));
+      router.pointerUp(finger(1, x, y));
+    };
+    tap(15, 15);
+    expect(take()).toEqual(["hover 1,1", "draft 1 stretch"]);
+    tap(65, 15);
+    expect(take()).toEqual(["press 1,1", "drag 6,1", "draft 2 stretch"]);
+    // The view may be moved between the taps: the draft is of tiles, not of the screen.
+    router.pointerDown(finger(1, 200, 200));
+    router.pointerMove(finger(1, 240, 200));
+    router.pointerUp(finger(1, 240, 200));
+    expect(take()).toEqual(["pan -40,0"]);
+    tap(95, 45);
+    expect(take()).toEqual(["drag 9,4", "draft 2 stretch"]);
+    router.confirmDraft();
+    expect(take()).toEqual(["release 9,4", "hover none", "draft none"]);
+  });
+
+  it("with one end only is built as a click would build it", () => {
+    const { router, state, take, finger } = setup();
+    state.inHand = true;
+    state.stretches = true;
+    router.pointerDown(finger(1, 15, 15));
+    router.pointerUp(finger(1, 15, 15));
+    take();
+    router.confirmDraft();
+    expect(take()).toEqual(["tool confirm", "hover none", "draft none"]);
+  });
+
+  it("that would be refused says why and stands as it stood", () => {
+    const { router, state, take, finger } = setup();
+    state.inHand = true;
+    state.stretches = true;
+    state.wouldSend = false;
+    const tap = (x: number, y: number): void => {
+      router.pointerDown(finger(1, x, y));
+      router.pointerUp(finger(1, x, y));
+    };
+    tap(15, 15);
+    take();
+    // One end: the tools say the reason, and the ghost at that tile stays.
+    router.confirmDraft();
+    expect(take()).toEqual(["tool confirm"]);
+    expect(router.draft).toEqual({ stretches: true, points: 1 });
+    tap(65, 15);
+    take();
+    // Two ends: the release says the reason and ends the tools' gesture; it is set up again.
+    router.confirmDraft();
+    expect(take()).toEqual(["release 6,1", "press 1,1", "drag 6,1"]);
+    expect(router.draft).toEqual({ stretches: true, points: 2 });
+  });
+
+  it("is thrown away by discard, by Escape and by the right button, before anything else they do", () => {
+    const { router, state, take, pointer, finger, key } = setup();
+    state.inHand = true;
+    state.stretches = true;
+    const draw = (): void => {
+      router.pointerDown(finger(1, 15, 15));
+      router.pointerUp(finger(1, 15, 15));
+      router.pointerDown(finger(1, 65, 15));
+      router.pointerUp(finger(1, 65, 15));
+      take();
+    };
+    draw();
+    expect(router.discardDraft()).toBe(true);
+    expect(take()).toEqual(["abort", "hover none", "draft none"]);
+    expect(router.discardDraft()).toBe(false);
+
+    draw();
+    state.topLayers = 1;
+    router.keyDown(key("Escape"));
+    expect(take()).toEqual(["abort", "hover none", "draft none"]);
+    // The tool is still in hand, and the layer still open: the next Escape closes that.
+    expect(state.inHand).toBe(true);
+    router.keyDown(key("Escape"));
+    expect(take()).toEqual(["close layer"]);
+
+    draw();
+    router.pointerDown(pointer(200, 200, { button: 2 }));
+    router.pointerUp(pointer(200, 200, { button: 2 }));
+    expect(take()).toEqual(["abort", "hover none", "draft none"]);
+    expect(state.inHand).toBe(true);
+  });
+
+  it("is confirmed by Enter", () => {
+    const { router, state, take, finger, key } = setup();
+    state.inHand = true;
+    router.pointerDown(finger(1, 45, 25));
+    router.pointerUp(finger(1, 45, 25));
+    take();
+    router.keyDown(key("Enter"));
+    expect(take()).toEqual(["tool confirm", "hover none", "draft none"]);
+  });
+
+  it("stays while a mouse moves over the map, and a click of the mouse points as a tap does", () => {
+    const { router, state, take, pointer, finger } = setup();
+    state.inHand = true;
+    state.stretches = true;
+    router.pointerDown(finger(1, 15, 15));
+    router.pointerUp(finger(1, 15, 15));
+    take();
+    // No second ghost follows the mouse, and the view moving under it aims at nothing.
+    router.pointerMove(pointer(85, 85, { button: -1 }));
+    state.shiftPx = 30;
+    router.reaim();
+    state.shiftPx = 0;
+    expect(take()).toEqual([]);
+    // The click sets the other end and starts no drag of the tool.
+    expect(router.pointerDown(pointer(65, 15))).toEqual({ consumed: true, capture: null });
+    expect(router.dragKind).toBeNull();
+    router.pointerMove(pointer(95, 15));
+    router.pointerUp(pointer(95, 15));
+    expect(take()).toEqual(["press 1,1", "drag 6,1", "draft 2 stretch"]);
+    // Once the draft is gone the mouse builds by click and drag again.
+    router.confirmDraft();
+    take();
+    router.pointerDown(pointer(15, 15));
+    router.pointerUp(pointer(45, 15));
+    expect(take()).toEqual(["press 1,1", "release 4,1"]);
+  });
+
+  it("goes with its tool, and survives a lost focus", () => {
+    const { router, state, take, finger } = setup();
+    state.inHand = true;
+    router.pointerDown(finger(1, 45, 25));
+    router.pointerUp(finger(1, 45, 25));
+    take();
+    router.blur();
+    expect(router.draft).not.toBeNull();
+    router.toolChanged();
+    expect(take()).toEqual(["draft none"]);
+    expect(router.draft).toBeNull();
+    router.toolChanged();
+    expect(take()).toEqual([]);
+  });
+
+  it("is not made by a tap off the map's tiles", () => {
+    const { router, state, take, finger } = setup();
+    state.inHand = true;
+    // The fake view has no tile at negative coordinates.
+    router.pointerDown(finger(1, -5, -5));
+    router.pointerUp(finger(1, -5, -5));
+    expect(take()).toEqual([]);
+    expect(router.draft).toBeNull();
   });
 });
 

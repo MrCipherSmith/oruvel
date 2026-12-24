@@ -8,6 +8,7 @@ import { openCouncil } from "../actions";
 import type { GoalSample } from "../bridge";
 import * as store from "../store";
 import { t } from "../text/runtime";
+import { windowClass } from "../windowClass";
 import { CheckGlyph } from "./glyphs";
 import styles from "./GoalPills.module.css";
 import plate from "./plate.module.css";
@@ -43,7 +44,11 @@ export function GoalPills() {
   const goals = store.goals.value;
   const box = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLUListElement>(null);
-  const [collapsed, setCollapsed] = useState(false);
+  const [narrow, setCollapsed] = useState(false);
+  // A tall window has room for the one pill only, whatever the row measures. A low one keeps
+  // the one pill too: when its top bar wraps, the goals' box is alone beside the status and
+  // has room for the row of pills, which then made the bar two lines for good.
+  const collapsed = narrow || windowClass.value !== "full";
 
   useLayoutEffect(() => {
     const boxElement = box.current;

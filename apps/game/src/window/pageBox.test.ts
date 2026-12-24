@@ -60,7 +60,7 @@ describe("the page's box in a browser", () => {
     expect(attributes.get("data-rc-window")).toBe("low");
     expect(box.windowClass).toBe("low");
     expect(box.box).toMatchObject({ width: 826, height: 256 });
-    expect(facts).toEqual(["win 826x378 doc 826x378 vv 826x256+0+0 x1 safe 0 59 21 59 dpr 1 box 826x256+0+0 low"]);
+    expect(facts).toEqual(["win 826x378 doc 826x378 vv 826x256+0+0 x1 safe 0 59 21 59 dpr 1 scr none box 826x256+0+0 pad 0 59 0 59 low"]);
   });
 
   it("listens to the window and to its visible part", () => {
@@ -98,7 +98,9 @@ describe("the page's box in a browser", () => {
     set({ innerWidth: 440, innerHeight: 956, layoutWidth: 440, layoutHeight: 956, visual: seen(440, 956) });
     win.fire("orientationchange");
     expect(heard).toBe(3);
-    expect(box.windowClass).toBe("full");
+    // Upright the phone is narrow: the mark is "tall", and the style sheets have it.
+    expect(box.windowClass).toBe("tall");
+    expect(attributes.get("data-rc-window")).toBe("tall");
     stop();
     set({ visual: seen(440, 700) });
     win.fire("resize");
@@ -111,7 +113,7 @@ describe("the page's box in a browser", () => {
     set({ visual: seen(413, 128, { offsetLeft: 100, offsetTop: 50, scale: 2 }) });
     visual?.fire("resize");
     expect(box.box).toMatchObject({ left: 0, top: 0, width: 826, height: 256 });
-    expect(facts[facts.length - 1]).toBe("win 826x256 doc 826x256 vv 413x128+100+50 x2 safe 0 0 0 0 dpr 1 box 826x256+0+0 low");
+    expect(facts[facts.length - 1]).toBe("win 826x256 doc 826x256 vv 413x128+100+50 x2 safe 0 0 0 0 dpr 1 scr none box 826x256+0+0 pad 0 0 0 0 low");
   });
 
   it("works where the browser has no visual viewport: the window's own resize is enough", () => {

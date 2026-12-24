@@ -61,3 +61,30 @@
 :global(html[data-rc-window="low"]) .effective {
   display: none;
 }
+
+/*
+ * The upright arrangement's control: two buttons on a plate without a frame of their own,
+ * each 2.75rem wide and 2.125rem high (44 x 34 px; a wrong press is undone by the next one).
+ */
+.stepper {
+  flex: none;
+  padding: 0;
+  overflow: hidden;
+}
+
+.stepper .segments {
+  border: 0;
+  border-radius: 0;
+}
+
+.stepper .segment {
+  flex: none;
+  inline-size: 2.75rem;
+  min-block-size: 2.125rem;
+  padding: 0;
+}
+
+/* A low window: as high as the other members of the top bar. */
+:global(html[data-rc-window="low"]) .stepper .segment {
+  min-block-size: 2.5rem;
+}

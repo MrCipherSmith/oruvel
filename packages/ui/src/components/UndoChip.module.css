@@ -47,3 +47,28 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/*
+ * A tall window: the chip stands in the row above the dock between the time control and the
+ * camera buttons, 2.125rem high, and gives way to them: its label is one line that ends in
+ * dots, and no key's cap is drawn.
+ */
+:global(html[data-rc-window="tall"]) .chip {
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: 2.125rem;
+  padding-block: 0;
+  font-size: 0.8125rem;
+}
+
+:global(html[data-rc-window="tall"]) .keycap {
+  display: none;
+}
+
+:global(html[data-rc-window="tall"]) .label {
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

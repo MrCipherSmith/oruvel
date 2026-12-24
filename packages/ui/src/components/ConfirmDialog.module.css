@@ -72,3 +72,36 @@
 :global(html[data-rc-window="low"]) .scrim {
   z-index: 3;
 }
+
+/*
+ * A tall window: the question is a sheet from the lower edge, as wide as the window; a long
+ * one scrolls inside. Its two answers are 2.75rem high, share the width and stand apart.
+ */
+:global(html[data-rc-window="tall"]) .scrim {
+  z-index: 3;
+  align-items: flex-end;
+  padding: calc(var(--rc-edge) + var(--rc-safe-top)) 0 0;
+}
+
+:global(html[data-rc-window="tall"]) .dialog {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: none;
+  max-block-size: 100%;
+  padding: 0.875rem 1rem calc(0.75rem + var(--rc-safe-bottom));
+  border-width: var(--rc-hairline) 0 0;
+  border-radius: 0.875rem 0.875rem 0 0;
+  overflow-y: auto;
+}
+
+:global(html[data-rc-window="tall"]) .answers {
+  flex-wrap: nowrap;
+  gap: 0.75rem;
+  margin-block-start: 0.625rem;
+}
+
+:global(html[data-rc-window="tall"]) .answer {
+  flex: 1 1 0;
+  min-block-size: 2.75rem;
+  text-align: center;
+}

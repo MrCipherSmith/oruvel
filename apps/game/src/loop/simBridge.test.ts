@@ -276,6 +276,44 @@ describe("bridge panel state", () => {
     expect(last().refusal).toBeNull();
   });
 
+  it("takes a refusal away when the interface says a touch followed it, and does nothing without one", () => {
+    const { bridge, last, samples } = setup();
+    bridge.dismissRefusal?.();
+    const before = samples.length;
+    bridge.dismissRefusal?.();
+    expect(samples.length).toBe(before);
+    bridge.showRefusal("reject.road.terrain", 300, 200);
+    expect(last().refusal).not.toBeNull();
+    bridge.dismissRefusal?.();
+    expect(last().refusal).toBeNull();
+  });
+
+  it("carries the draft a tap left on the map, and the camera's and the draft's requests to the shell; the shell may be connected in parts", () => {
+    const { bridge, last } = setup();
+    expect(last().draft ?? null).toBeNull();
+    bridge.setDraft({ stretches: true, points: 1 });
+    expect(last().draft).toEqual({ stretches: true, points: 1 });
+    bridge.setDraft({ stretches: true, points: 2 });
+    expect(last().draft).toEqual({ stretches: true, points: 2 });
+    bridge.setDraft(null);
+    expect(last().draft ?? null).toBeNull();
+    const asked: string[] = [];
+    bridge.connectShell({ undoLast: () => void asked.push("undo") });
+    // A second part does not take the first away.
+    bridge.connectShell({
+      turnView: (direction) => void asked.push(`turn ${String(direction)}`),
+      zoomView: (direction) => void asked.push(`zoom ${String(direction)}`),
+      confirmDraft: () => void asked.push("confirm"),
+      discardDraft: () => void asked.push("discard"),
+    });
+    bridge.turnView?.(1);
+    bridge.zoomView?.(-1);
+    bridge.confirmDraft?.();
+    bridge.discardDraft?.();
+    bridge.undoLast?.();
+    expect(asked).toEqual(["turn 1", "zoom -1", "confirm", "discard", "undo"]);
+  });
+
   it("offers the undo for 20 seconds or until it is cleared (FR-ROAD-08)", () => {
     const { bridge, last, run } = setup();
     bridge.offerUndo("building.well.name");

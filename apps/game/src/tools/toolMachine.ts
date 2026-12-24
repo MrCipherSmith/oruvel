@@ -416,6 +416,12 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
     get inHand() {
       return tool.kind !== "inspect";
     },
+    get stretches() {
+      return tool.kind === "road" || tool.kind === "lots" || tool.kind === "plot" || tool.kind === "demolish";
+    },
+    get wouldSend() {
+      return asking === null && plan()?.preview.valid === true;
+    },
 
     choose(choice) {
       if (choice === null) return setTool(INSPECT);

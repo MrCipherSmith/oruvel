@@ -1,0 +1,111 @@
+// The draft's bar (D_touch_upright_phone; the touch plan MT-05): shown while a draft stands
+// on the map. A tap with a tool in hand builds nothing: it leaves a draft, drawn as the ghost
+// is, and this bar says in a fixed place what the hint beside a mouse pointer says (the price,
+// what a clearing would take, or the reason why it would be refused) and what the next tap
+// would do. "Build" sends the draft to the town; "discard" throws it away and keeps the tool.
+// Both are full-height buttons and stand apart: one of them spends rings.
+//
+// The bar is drawn in every arrangement, because a finger can make a draft in every window;
+// with a mouse alone no draft ever stands and the bar is never seen.
+//
+// While no draft stands the same place holds the hand bar (`HandBar`), which has two parts,
+// each shown when there is something to say:
+//
+//   - the note: the refusal, or the hint of the tool in hand. A mouse player in a full window
+//     reads these beside the pointer; for a finger, and in the low and the tall window, they
+//     stand here, where they cover neither the dock nor the top bar.
+//   - what is in hand, for a finger: the tool's name and price, and a button that puts it
+//     away. A finger's tray folds as soon as a card is taken, so this is where the tool is named.
+
+import { confirmDraft, discardDraft, putToolAway } from "../actions";
+import type { ToolChoice } from "../bridge";
+import * as store from "../store";
+import { t, tp } from "../text/runtime";
+import styles from "./DraftBar.module.css";
+import { CheckGlyph, CloseGlyph, WarnGlyph } from "./glyphs";
+import plate from "./plate.module.css";
+import { HintWords, hintVerdict } from "./PointerHint";
+
+/** The name of the tool in hand and what it costs, from the card it was taken from. */
+function InHand({ choice }: { readonly choice: ToolChoice }) {
+  const entry = store.build.value?.categories.flatMap((category) => category.entries).find((found) => found.choice.kind === choice.kind && found.choice.id === choice.id);
+  const rings = entry === undefined ? null : tp("ui.status.rings", entry.cost);
+  return (
+    <div class={styles.hand} data-testid="hand-chip" data-tool={choice.kind}>
+      <span class={styles.handWords}>
+        <span class={styles.handName}>{choice.kind === "demolish" ? t("ui.dock.demolish") : entry === undefined ? t("ui.hand.label") : t(entry.nameKey)}</span>
+        {entry === undefined || rings === null ? null : <span class={styles.handCost}>{entry.costPer === "tile" ? t("ui.tray.cost.perTile", { cost: rings }) : rings}</span>}
+        <span class={styles.next}>{t("ui.hand.tap")}</span>
+      </span>
+      <button type="button" class={`${plate.button} ${styles.away}`} data-testid="hand-put-away" aria-label={t("ui.hand.putAway")} title={t("ui.hand.putAway")} onClick={putToolAway}>
+        <CloseGlyph />
+      </button>
+    </div>
+  );
+}
+
+/** What stands above the dock while no draft does: the note, and for a finger what is in hand. */
+function HandBar() {
+  const above = store.notesAboveDock.value;
+  const refusal = above ? store.refusal.value : null;
+  const hint = above && refusal === null ? store.hint.value : null;
+  const tool = store.pointerKind.value === "touch" ? store.tool.value : null;
+  if (refusal === null && hint === null && tool === null) return null;
+  // A note alone holds nothing to press, and it comes and goes as a mouse moves over the map:
+  // it lets the pointer through, or the map under it would lose the pointer to the note that
+  // the pointer itself called (`data-pass`). With the finger's tool in it the bar stays where
+  // it is while the tool is in hand, and takes its presses: a tap on it sets no point under it.
+  const verdict = refusal !== null ? "refused" : hint === null ? "none" : hintVerdict(hint);
+  return (
+    <section class={`${plate.plate} ${styles.bar} ${styles.handBar}`} data-testid="hand-bar" data-verdict={verdict} data-pass={tool === null ? "yes" : "no"} aria-label={t("ui.hand.label")}>
+      {refusal !== null ? (
+        <p key={refusal.id} class={styles.words} role="status" data-testid="refusal-message" data-reason={refusal.reasonKey}>
+          <WarnGlyph />
+          <span class={styles.lines}>
+            <span>{t(refusal.reasonKey, refusal.reasonParams)}</span>
+          </span>
+        </p>
+      ) : hint !== null ? (
+        <p class={styles.words} role="status" data-testid="pointer-hint" data-verdict={verdict} data-reason={hint.reasonKey ?? ""} data-warning={verdict === "warned" ? hint.warningKey : ""}>
+          {verdict === "allowed" ? null : <WarnGlyph />}
+          <span class={styles.lines}>
+            <HintWords hint={hint} />
+          </span>
+        </p>
+      ) : null}
+      {tool === null ? null : <InHand choice={tool.choice} />}
+    </section>
+  );
+}
+
+export function DraftBar() {
+  const draft = store.draft.value;
+  if (draft === null) return <HandBar />;
+  const hint = store.hint.value;
+  // A refusal takes the hint's place for a moment (the bridge sends one of the two).
+  const refusal = store.refusal.value;
+  const verdict = refusal !== null ? "refused" : hint === null ? "allowed" : hintVerdict(hint);
+  const clearing = store.tool.value?.choice.kind === "demolish";
+  const next = !draft.stretches ? "ui.draft.movePlace" : draft.points === 1 ? "ui.draft.otherEnd" : "ui.draft.moveEnd";
+  return (
+    <section class={`${plate.plate} ${styles.bar}`} data-testid="draft-bar" data-verdict={verdict} data-points={draft.points} aria-label={t("ui.draft.label")}>
+      <p class={styles.words} role="status" data-value="words">
+        {verdict === "allowed" ? null : <WarnGlyph />}
+        <span class={styles.lines}>
+          {refusal !== null ? <span>{t(refusal.reasonKey, refusal.reasonParams)}</span> : hint === null ? null : <HintWords hint={hint} />}
+          <span class={styles.next} data-value="next">{t(next)}</span>
+        </span>
+      </p>
+      <span class={styles.answers}>
+        <button type="button" class={`${plate.button} ${styles.discard}`} data-testid="draft-discard" onClick={discardDraft}>
+          <CloseGlyph />
+          <span>{t("ui.draft.discard")}</span>
+        </button>
+        <button type="button" class={`${plate.button} ${styles.build}`} data-testid="draft-confirm" data-ready={verdict === "refused" ? "no" : "yes"} onClick={confirmDraft}>
+          <CheckGlyph />
+          <span>{t(clearing ? "ui.draft.clear" : "ui.draft.build")}</span>
+        </button>
+      </span>
+    </section>
+  );
+}

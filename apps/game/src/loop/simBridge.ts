@@ -15,7 +15,7 @@ import type { BuildingKindDef, BuildingRole, ContentDb, MissionSpec, TextKey } f
 import { RUIN_RUBBLE, WALKER_TASKS, type Command, type NeedLine as SimNeedLine, type SimView } from "@rc/sim-core";
 import {
   BUILD_CATEGORIES,
-  type BuildCategoryId, type BuildEntrySample, type BuildListSample, type ConfirmSample, type FireRiskSample, type GoalSample, type HintSample,
+  type BuildCategoryId, type BuildEntrySample, type BuildListSample, type ConfirmSample, type DraftSample, type FireRiskSample, type GoalSample, type HintSample,
   type InspectorActionId, type InspectorData, type MoodSample, type NeedLine, type PeopleSample, type PurseSample, type ReasonLine, type RefusalSample, type RiverSample,
   type SelectionRef, type SpeedStep, type TextParams, type ToolChoice, type UiBridge, type UiSample, type UndoSample, type VictorySample,
 } from "@rc/ui";
@@ -52,6 +52,12 @@ export interface BridgeShell {
   select(selection: SelectionRef | null): void;
   inspectorAction(selection: SelectionRef, action: InspectorActionId): void;
   showLens(lens: string): void;
+  /** The camera buttons (`UiBridge.turnView`, `zoomView`). */
+  turnView(direction: 1 | -1): void;
+  zoomView(direction: 1 | -1): void;
+  /** The draft's bar (`UiBridge.confirmDraft`, `discardDraft`). */
+  confirmDraft(): void;
+  discardDraft(): void;
 }
 
 export interface SimBridgeOptions {
@@ -69,7 +75,11 @@ export interface SimBridgeOptions {
 }
 
 export interface SimBridge extends UiBridge {
-  /** Joins the tools and the selection to the interface's requests. May be called again. */
+  /**
+   * Joins the tools, the selection and the view to the interface's requests. May be called
+   * again: what a later call names replaces what an earlier one named, and the rest stays
+   * (the tools connect theirs, the game adds the view's and the draft's).
+   */
   connectShell(shell: Partial<BridgeShell>): void;
 
   // The shell's side of the panel state. Each call reaches the interface at once.
@@ -86,6 +96,8 @@ export interface SimBridge extends UiBridge {
   clearUndo(): void;
   /** What the tool in hand would do here, shown beside the pointer; null takes it away. Sent with the next frame. */
   setHint(hint: HintSample | null): void;
+  /** A draft stands on the map, or with null none does (the input router says). Reaches the interface at once. */
+  setDraft(draft: DraftSample | null): void;
   askConfirm(confirm: Omit<ConfirmSample, "id">): void;
   clearConfirm(): void;
 
@@ -196,6 +208,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   let undo: (UndoSample & { readonly untilMs: number }) | null = null;
   let confirm: ConfirmSample | null = null;
   let hint: HintSample | null = null;
+  let draft: DraftSample | null = null;
 
   // ---- Victory: the town stands still while the card asks how to go on (FR-MISS-05). ----
   const canMoveOn = mission !== null && content.missions.some((other) => other.order > mission.order);
@@ -327,6 +340,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       people: peopleSample(city),
       // One text at the pointer is enough: a refusal says more than the hint.
       hint: refusal === null ? hint : null,
+      draft,
     };
   };
 
@@ -624,8 +638,26 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       shell.showLens?.(lens);
     },
 
+    turnView(direction) {
+      shell.turnView?.(direction);
+    },
+    zoomView(direction) {
+      shell.zoomView?.(direction);
+    },
+    confirmDraft() {
+      shell.confirmDraft?.();
+    },
+    discardDraft() {
+      shell.discardDraft?.();
+    },
+    dismissRefusal() {
+      if (refusal === null) return;
+      refusal = null;
+      push();
+    },
+
     connectShell(next) {
-      shell = next;
+      shell = { ...shell, ...next };
     },
     setTool(choice) {
       tool = choice;
@@ -663,6 +695,10 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     setHint(next) {
       hint = next;
       dirty = true;
+    },
+    setDraft(next) {
+      draft = next;
+      push();
     },
     askConfirm(request) {
       confirm = { ...request, id: nextId++ };

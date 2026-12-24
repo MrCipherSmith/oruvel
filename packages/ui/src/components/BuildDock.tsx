@@ -5,7 +5,7 @@
 // At most one button looks chosen (`dockSelection`): the open tray's, or the tool's.
 // What is listed, what it costs and what is unmet all come through the bridge.
 
-import { toggleCategory, toggleTool } from "../actions";
+import { pressCard, toggleCategory, toggleTool } from "../actions";
 import type { BuildCategorySample, BuildEntrySample, ToolChoice } from "../bridge";
 import * as store from "../store";
 import { t, tp } from "../text/runtime";
@@ -91,7 +91,7 @@ function Card({ entry }: { readonly entry: BuildEntrySample }) {
         data-testid={`build-card-${entry.choice.id}`}
         data-unmet={entry.unmet.length > 0 ? "yes" : "no"}
         aria-pressed={held}
-        onClick={() => toggleTool(entry.choice)}
+        onClick={() => pressCard(entry.choice)}
       >
         <span class={styles.cardHead}>
           <span class={styles.name}>{t(entry.nameKey)}</span>

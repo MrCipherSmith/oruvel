@@ -5,8 +5,9 @@
 //                         the box in CSS pixels: the map canvas and `#ui-root` take it
 //                         --rc-safe-top, -right, -bottom, -left
 //                         how far a control keeps from each edge of the box
-//                         data-rc-window="low" | "full"
-//                         the window class; the interface's compact arrangement hangs on "low"
+//                         data-rc-window="tall" | "low" | "full"
+//                         the window class; the interface's compact arrangement hangs on
+//                         "low", its upright one on "tall"
 //
 // The box is measured again whenever the window or its visible part changes (the window's
 // `resize`, `load` and `pageshow`, the visual viewport's `resize` and `scroll`, a turn of the device), and whoever
@@ -151,6 +152,7 @@ export function pageBox(options: { readonly facts?: boolean } = {}): PageBox {
       visual: seen(),
       safe: safe(),
       pixelRatio: window.devicePixelRatio || 1,
+      screen: typeof window.screen === "object" && window.screen !== null ? { width: window.screen.width, height: window.screen.height } : null,
     }),
     setProperty: (name, value) => root.style.setProperty(name, value),
     setAttribute: (name, value) => root.setAttribute(name, value),

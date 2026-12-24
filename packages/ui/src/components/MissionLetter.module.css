@@ -181,3 +181,71 @@
 :global(html[data-rc-window="low"]) .foot {
   margin-block-start: 0;
 }
+
+/*
+ * A tall window: the letter is a sheet from under the status strip to the lower edge of the
+ * box, as wide as the window. Its header and its last row stay; the part that is read
+ * scrolls between them. "Listen" and "begin" are 2.75rem high in the foot, "begin" the wider.
+ */
+:global(html[data-rc-window="tall"]) .place {
+  position: absolute;
+  inset: calc(var(--rc-safe-top) + 3.25rem) 0 0;
+  inline-size: auto;
+  block-size: auto;
+  z-index: 2;
+  align-items: stretch;
+  padding: 0;
+}
+
+:global(html[data-rc-window="tall"]) .letter {
+  box-sizing: border-box;
+  inline-size: 100%;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem calc(0.625rem + var(--rc-safe-bottom));
+  border-width: var(--rc-hairline) 0 0;
+  border-radius: 0.875rem 0.875rem 0 0;
+  overflow: hidden;
+}
+
+:global(html[data-rc-window="tall"]) .header,
+:global(html[data-rc-window="tall"]) .foot {
+  flex: none;
+}
+
+:global(html[data-rc-window="tall"]) .close {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  margin-block-start: -0.25rem;
+  margin-inline-end: -0.5rem;
+}
+
+:global(html[data-rc-window="tall"]) .read {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-block-size: 0;
+  /* Room for the scroll bar beside the text, where one is drawn. */
+  padding-inline-end: 0.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+:global(html[data-rc-window="tall"]) .body {
+  font-size: 0.9375rem;
+}
+
+:global(html[data-rc-window="tall"]) .foot {
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.5rem;
+  margin-block-start: 0;
+  padding-block-start: 0.25rem;
+}
+
+:global(html[data-rc-window="tall"]) .begin {
+  flex: 1 1 auto;
+  min-block-size: 2.75rem;
+  border-radius: var(--rc-radius);
+  text-align: center;
+}

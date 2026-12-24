@@ -103,3 +103,21 @@
   inline-size: auto;
   min-inline-size: 7.5rem;
 }
+
+/*
+ * A tall window: the goals are one pill at the start of the row under the status (the row
+ * of pills has no room beside the guide's switch and three buttons; GoalPills.tsx folds it).
+ */
+:global(html[data-rc-window="tall"]) .box {
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  inline-size: auto;
+}
+
+:global(html[data-rc-window="tall"]) .summary {
+  box-sizing: border-box;
+  block-size: 2rem;
+  padding: 0 0.75rem;
+  border-radius: 1rem;
+  font-size: 0.8125rem;
+}

@@ -10,7 +10,11 @@ import styles from "./RefusalMessage.module.css";
 
 export function RefusalMessage() {
   const refusal = store.refusal.value;
-  if (refusal === null) return null;
+  // While a draft stands, its bar says the reason in a fixed place (DraftBar): the finger that
+  // made the draft is no longer where it tapped.
+  // For a finger, and in the low and the tall window, the bar above the dock says it too:
+  // at the finger's place the note would lie over the dock or the top bar.
+  if (refusal === null || store.draft.value !== null || store.notesAboveDock.value) return null;
   return (
     <div
       key={refusal.id}

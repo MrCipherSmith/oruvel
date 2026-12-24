@@ -23,6 +23,9 @@
 //   touch-826x256-<stop>.png, touch-826x378-seen-826x256-<stop>.png, touch-667x375-<stop>.png
 //                          the same in windows the size of a phone held sideways, at each
 //                          stop of a walk through what a player opens (see touchLayout.ts)
+//   upright-402x874-<stop>.png, upright-440x956-<stop>.png, upright-402x690-<stop>.png
+//                          the same in windows the size of a phone held upright, walked by
+//                          touch, with the gestures of one and two fingers (see touchUpright.ts)
 //
 // It also checks what a picture cannot show: no command was refused, the pointer ray finds
 // the tile that the engine's own projection puts under the pointer, the ghost's verdict is
@@ -37,6 +40,7 @@ import { ZOOM_STEPS_PIXELS_PER_UNIT } from "@rc/render-babylon";
 import { openPage, type BrowserPage } from "./browser.js";
 import { runLayoutShots } from "./gameLayout.js";
 import { runTouchLayoutShots } from "./touchLayout.js";
+import { runUprightShots } from "./touchUpright.js";
 import { GAME_SHOT_CAMERA, GAME_SHOT_LONE_ROAD, GAME_SHOT_SEED, GAME_SHOT_TOWN, GAME_SHOT_TOWN_CAMERA, RAMP_SHOT_CAMERA, RAMP_SHOT_JUNCTION_CAMERA, RAMP_SHOT_ROAD, RAMP_SHOT_RUN } from "./gameTown.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
 import { decodePng, distinctColors, lumaVariance } from "./png.js";
@@ -306,6 +310,8 @@ export async function runGameShots(args: ReadonlyMap<string, string>): Promise<b
   if (!args.has("url")) problems.push(...(await runLayoutShots(args)));
   // And in windows lower than 500 px: a phone held sideways.
   if (!args.has("url")) problems.push(...(await runTouchLayoutShots(args)));
+  // And in windows narrower than 500 px, by touch: a phone held upright.
+  if (!args.has("url")) problems.push(...(await runUprightShots(args)));
   for (const problem of problems) {
     console.log(`PROBLEM ${problem}`);
   }

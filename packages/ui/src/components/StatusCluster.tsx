@@ -15,6 +15,10 @@
 // (StatusCluster.module.css). What they said stays one press away: the purse and the people
 // have their notes, and in a low window the ring opens a note with the date in words, the
 // days to the next season and the forecast, which is its hover text.
+//
+// In a tall window (a phone held upright) the cluster is one strip across the window: the
+// ring with the day and the season, then a caption over a value for the purse and the people,
+// and the mood as its word over its bar. The notes open at a press as in a low window.
 
 import { openCouncil } from "../actions";
 import * as store from "../store";
@@ -25,7 +29,7 @@ import {
 import { TrendGlyph, type Trend } from "./glyphs";
 import plate from "./plate.module.css";
 import styles from "./StatusCluster.module.css";
-import { lowWindow } from "../windowClass";
+import { lowWindow, tallWindow } from "../windowClass";
 import { YearRing } from "./YearRing";
 
 const TREND_KEYS: Readonly<Record<Trend, string>> = {
@@ -48,7 +52,7 @@ function DateItem() {
       onClick={() => {
         openCouncil("overview");
         // Where the date's lines are not drawn beside the ring, the ring says them when pressed.
-        if (lowWindow() || store.statusNote.value === "date") toggleNote("date");
+        if (lowWindow() || tallWindow() || store.statusNote.value === "date") toggleNote("date");
       }}
     >
       <YearRing />

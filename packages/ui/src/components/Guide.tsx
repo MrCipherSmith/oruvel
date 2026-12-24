@@ -15,7 +15,7 @@ import { guide, letter, placeLabel, setGuideDismissed, setLetterOpen, type Guide
 import * as store from "../store";
 import { t } from "../text/runtime";
 import { CategoryGlyph, CheckGlyph, CloseGlyph } from "./glyphs";
-import { lowWindow } from "../windowClass";
+import { lowWindow, tallWindow } from "../windowClass";
 import { PennantGlyph, SheetGlyph, StepsGlyph } from "./guidanceGlyphs";
 import styles from "./Guide.module.css";
 import plate from "./plate.module.css";
@@ -42,6 +42,18 @@ export function GuideChip() {
   return (
     <button type="button" class={`${chip} ${styles.switch}`} data-testid="guide-switch" title={label} aria-label={label} aria-expanded={shown} onClick={() => setGuideDismissed(shown)}>
       <StepsGlyph />
+    </button>
+  );
+}
+
+/** The guide's switch of the upright arrangement: a pill with its words, beside the goals under the status. */
+export function GuidePill() {
+  const sample = guide.value;
+  if (sample === null) return null;
+  const shown = !sample.dismissed;
+  return (
+    <button type="button" class={`${plate.plate} ${plate.button} ${styles.pill}`} data-testid="guide-switch" title={t(shown ? "guide.dismiss" : "guide.restore")} aria-expanded={shown} onClick={() => setGuideDismissed(shown)}>
+      {t("guide.restore")}
     </button>
   );
 }
@@ -84,7 +96,8 @@ export function Guide() {
           {t(sample.lineKey, sample.lineParams)}
           {sample.hintKey === undefined ? null : (
             <span class={styles.hint} data-value="hint">
-              {t(sample.hintKey)}
+              {/* The first-time hint names keys and the mouse; a phone held upright has fingers. */}
+              {t(sample.hintKey === "guide.hint.moveView" && tallWindow() ? "guide.hint.moveViewTouch" : sample.hintKey)}
             </span>
           )}
         </p>
@@ -97,7 +110,7 @@ export function Guide() {
             aria-label={t("guide.open", { category: { key: `ui.dock.category.${category}` } })}
             onClick={() => {
               toggleCategory(category);
-              if (lowWindow()) setGuideDismissed(true);
+              if (lowWindow() || tallWindow()) setGuideDismissed(true);
             }}
           >
             <CategoryGlyph category={category} />

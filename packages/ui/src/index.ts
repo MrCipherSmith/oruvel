@@ -1,6 +1,6 @@
 // Package entry point: the public API of the interface and nothing else.
 export type {
-  BuildCategoryId, BuildCategorySample, BuildEntrySample, BuildListSample, BuildingInspector, ClearingKindSample, ClearingSample, ConfirmSample,
+  BuildCategoryId, BuildCategorySample, BuildEntrySample, BuildListSample, BuildingInspector, ClearingKindSample, ClearingSample, ConfirmSample, DraftSample,
   ForecastSample, FireRiskSample, GoalSample, HintSample, HouseInspector, InspectorActionId, InspectorData, InspectorSlot, MoodSample, NeedLine, PeopleSample, PurseSample,
   PlotInspector, ReasonLine, RebuildSample, RefusalSample, RiverSample, SampleGap, SelectionRef, ShowMeTarget, SpeedStep,
   TileInspector, ToolChoice, ToolSample, UiBridge, UiSample, UndoSample, UnmetRequirement, VictorySample, WalkerInspector,

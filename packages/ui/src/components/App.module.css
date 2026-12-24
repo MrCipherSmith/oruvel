@@ -244,3 +244,108 @@
   display: flex;
   align-items: flex-end;
 }
+
+/*
+ * A tall window (narrower than 500 px; the shell marks it, see theme.css): a phone held
+ * upright, 402 x 874 px and larger, and what a browser tab leaves of it. The shell of that
+ * window (`TallShell`) has three rows as the wide one has: reading at the top, the map's row,
+ * the thumb's controls at the bottom. Edges are 0.5rem and gaps 0.375rem there, tighter than
+ * in a wide window: every pixel of width is spoken for.
+ */
+:global(html[data-rc-window="tall"]) .root {
+  --rc-edge: 0.5rem;
+  --rc-gap: 0.375rem;
+  grid-template-rows: auto minmax(0, 1fr) minmax(0, auto);
+}
+
+/* Reading: the status strip, and under it one row of pills and square buttons. */
+.tallTop {
+  grid-area: 1 / 1;
+  /* Above the rows under it: the guide's line and the status notes lie over them when open. */
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-gap);
+  min-inline-size: 0;
+  padding: var(--rc-gap) var(--rc-edge) 0;
+}
+
+.tallUnder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rc-gap);
+  min-inline-size: 0;
+}
+
+/* The goals and the guide's switch take what the three buttons leave; the goals fold to one pill by themselves. */
+.tallPills {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--rc-gap);
+  min-inline-size: 0;
+}
+
+.tallCorner {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--rc-gap);
+}
+
+/* The map's row: what the game says about a save at its top, the newest Herald card at its lower end. */
+.tallMiddle {
+  grid-area: 2 / 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: var(--rc-gap);
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding: var(--rc-gap) var(--rc-edge);
+}
+
+/* The thumb: the dock at the very bottom, the tray over it, the row of controls over that. */
+.tallBottom {
+  grid-area: 3 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--rc-gap);
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding: 0 var(--rc-edge) var(--rc-gap);
+}
+
+/* Time at the start, the undo chip after it, the camera at the end: the chip gives way first. */
+.tallControls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--rc-gap);
+  min-inline-size: 0;
+}
+
+.tallControls > :last-child {
+  margin-inline-start: auto;
+}
+
+/*
+ * Sheets rise from the lower edge of the box over the dock and the row above it, as wide as
+ * the window. The frame lets the pointer through; a sheet takes it. Each sheet keeps off the
+ * home bar by its own padding, because the frame reaches the very edge.
+ */
+.tallSheets {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  max-block-size: 100%;
+  pointer-events: none;
+}

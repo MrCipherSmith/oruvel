@@ -93,6 +93,8 @@ export interface UiSample {
   readonly refusal?: RefusalSample | null;
   /** What the tool in hand would do under the pointer: its price, or why it cannot be done. */
   readonly hint?: HintSample | null;
+  /** A draft stands on the map: a tap with a tool in hand left it, and nothing is built until it is confirmed. */
+  readonly draft?: DraftSample | null;
   /** What the inspector drawer shows; its content comes from `UiBridge.inspect`. */
   readonly selection?: SelectionRef | null;
   /** A destructive action waiting for an answer (FR-UI-12). */
@@ -206,6 +208,18 @@ export interface RefusalSample {
   /** Screen point in CSS pixels: where the pointer was. */
   readonly x: number;
   readonly y: number;
+}
+
+/**
+ * A draft: what a tap with a tool in hand left on the map. Its price and the reason why it
+ * would be refused travel in the hint, as for a ghost at the pointer; this says that it
+ * stands, and what the next tap would do.
+ */
+export interface DraftSample {
+  /** The tool is drawn from one tile to another (a road, lots, a plot, clearing). */
+  readonly stretches: boolean;
+  /** Ends that are set: a draft that stretches has its other end after the second tap. */
+  readonly points: 1 | 2;
 }
 
 /** The line beside the pointer while a tool is in hand: the verdict of the preview in words (FR-UI-03). */
@@ -433,4 +447,17 @@ export interface UiBridge {
   inspectorAction?(selection: SelectionRef, action: InspectorActionId): void;
   /** Follows a "show me" link that names a lens. */
   showLens?(lens: string): void;
+
+  // Added for the upright arrangement and for touch (D_touch_upright_phone); optional as above.
+
+  /** Turns the view by a quarter: 1 carries the ground clockwise on the screen, -1 the other way. */
+  turnView?(direction: 1 | -1): void;
+  /** One zoom step about the middle of the view: 1 nearer, -1 farther. */
+  zoomView?(direction: 1 | -1): void;
+  /** Sends the standing draft to the town. */
+  confirmDraft?(): void;
+  /** Throws the standing draft away. */
+  discardDraft?(): void;
+  /** Takes the refusal that is shown away before its time: the next touch does. */
+  dismissRefusal?(): void;
 }

@@ -8,8 +8,10 @@
 import { batch, computed, signal } from "@preact/signals";
 import type { CalendarDef } from "@rc/content";
 
+import { windowClass } from "./windowClass";
+
 import type {
-  BuildCategoryId, BuildListSample, ConfirmSample, GoalSample, HintSample, InspectorData, MoodSample, PeopleSample, PurseSample, RefusalSample, RiverSample,
+  BuildCategoryId, BuildListSample, ConfirmSample, DraftSample, GoalSample, HintSample, InspectorData, MoodSample, PeopleSample, PurseSample, RefusalSample, RiverSample,
   SampleGap, SelectionRef, SpeedStep, ToolSample, UiSample, UndoSample, VictorySample,
 } from "./bridge";
 
@@ -45,6 +47,21 @@ export const tool = signal<ToolSample | null>(null);
 export const undo = signal<UndoSample | null>(null);
 export const refusal = signal<RefusalSample | null>(null);
 export const hint = signal<HintSample | null>(null);
+/** The draft that stands on the map, or null: its bar is shown while it does. */
+export const draft = signal<DraftSample | null>(null);
+/**
+ * The last quarter turn two fingers gave the view, counted so that two turns the same way
+ * are two values: the camera buttons give a small sign of it. Pure interface state.
+ */
+export const viewTwist = signal<{ readonly direction: 1 | -1; readonly count: number } | null>(null);
+/**
+ * What pressed last: a mouse, a finger or a pen (mount.ts listens). A finger has no pointer
+ * that hovers: what a mouse player reads beside the pointer, a finger's player reads in a
+ * fixed place above the dock, and a tray does not wait for a pointer to leave it.
+ */
+export const pointerKind = signal<"mouse" | "touch" | "pen">("mouse");
+/** Notes (the refusal, the hint of the tool in hand) stand above the dock and not at the pointer: for a finger, and in the low and the tall window. */
+export const notesAboveDock = computed(() => pointerKind.value === "touch" || windowClass.value !== "full");
 export const selection = signal<SelectionRef | null>(null);
 export const confirm = signal<ConfirmSample | null>(null);
 export const victory = signal<VictorySample | null>(null);
@@ -122,6 +139,8 @@ export function applySample(sample: UiSample): void {
     if (refusal.value?.id !== nextRefusal?.id) refusal.value = nextRefusal;
     const nextHint = sample.hint ?? null;
     if (!sameData(hint.value, nextHint)) hint.value = nextHint;
+    const nextDraft = sample.draft ?? null;
+    if (!sameData(draft.value, nextDraft)) draft.value = nextDraft;
     const nextSelection = sample.selection ?? null;
     if (!sameData(selection.value, nextSelection)) selection.value = nextSelection;
     const nextConfirm = sample.confirm ?? null;
@@ -144,6 +163,8 @@ export function resetPanels(): void {
     undo.value = null;
     refusal.value = null;
     hint.value = null;
+    draft.value = null;
+    viewTwist.value = null;
     selection.value = null;
     confirm.value = null;
     victory.value = null;

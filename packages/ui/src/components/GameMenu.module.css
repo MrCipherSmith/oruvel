@@ -308,3 +308,71 @@
   min-block-size: 2.5rem;
   padding-block: 0.1875rem;
 }
+
+/*
+ * A tall window. The menu's button is 2.25rem square. The menu itself, and a page that asks
+ * something, is a sheet from the lower edge, as wide as the window: one column of rows
+ * 2.875rem high with a line between them and no key caps, and the voice setting as one of
+ * the rows. What scrolls, scrolls inside the sheet.
+ */
+:global(html[data-rc-window="tall"]) .open {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  font-size: 1.0625rem;
+}
+
+:global(html[data-rc-window="tall"]) .scrim {
+  align-items: flex-end;
+  padding: calc(var(--rc-edge) + var(--rc-safe-top)) 0 0;
+}
+
+:global(html[data-rc-window="tall"]) .sheet {
+  inline-size: 100%;
+  gap: 0.25rem;
+  padding: 0.75rem 1rem calc(0.625rem + var(--rc-safe-bottom));
+  border-width: var(--rc-hairline) 0 0;
+  border-radius: 0.875rem 0.875rem 0 0;
+  overscroll-behavior: contain;
+}
+
+:global(html[data-rc-window="tall"]) .entries {
+  gap: 0;
+}
+
+:global(html[data-rc-window="tall"]) .entries > li {
+  border-block-start: var(--rc-hairline) solid color-mix(in srgb, var(--rc-line) 45%, transparent);
+}
+
+:global(html[data-rc-window="tall"]) .entry {
+  min-block-size: 2.875rem;
+  padding-inline: 0.25rem;
+  border-radius: 0;
+}
+
+:global(html[data-rc-window="tall"]) .entry:disabled {
+  border-color: transparent;
+}
+
+:global(html[data-rc-window="tall"]) .cap {
+  display: none;
+}
+
+/* The answers of a page are pressed by a finger: 2.75rem high, and "load" stands apart from "stay". */
+:global(html[data-rc-window="tall"]) .answers {
+  gap: 0.75rem;
+}
+
+:global(html[data-rc-window="tall"]) .button {
+  flex: 1 1 0;
+  min-block-size: 2.75rem;
+}
+
+/* The line about a save is as wide as the map's row. */
+:global(html[data-rc-window="tall"]) .notice {
+  inline-size: auto;
+}
+
+:global(html[data-rc-window="tall"]) .noticeClose {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+}

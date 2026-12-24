@@ -741,3 +741,152 @@
   padding: 0.625rem 0.875rem;
   overflow-y: auto;
 }
+
+/*
+ * A tall window (a phone held upright): there is no room for a table. The sheet fills the
+ * box; the head of the columns is not drawn, and each save is a small card beside its knot:
+ * what it is, the date in the game, then people, time played and when it was written, each
+ * under its own caption, then its actions in a line. "Load" and "delete" are 2.75rem high
+ * and "delete" stands at the end of the line, away from "load".
+ */
+:global(html[data-rc-window="tall"]) .screen {
+  padding: calc(0.375rem + var(--rc-safe-top)) calc(0.375rem + var(--rc-safe-right)) calc(0.375rem + var(--rc-safe-bottom)) calc(0.375rem + var(--rc-safe-left));
+}
+
+:global(html[data-rc-window="tall"]) .sheet {
+  block-size: 100%;
+}
+
+:global(html[data-rc-window="tall"]) .head {
+  padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+}
+
+:global(html[data-rc-window="tall"]) .notice {
+  flex-wrap: wrap;
+  margin-inline: 0.625rem;
+}
+
+:global(html[data-rc-window="tall"]) .notice .button {
+  min-block-size: 2.75rem;
+  margin-inline-start: auto;
+}
+
+:global(html[data-rc-window="tall"]) .table {
+  --row-side: 0.625rem;
+  --column-gap: 0.625rem;
+  grid-template-columns: calc(var(--row-side) + var(--knot)) repeat(3, auto) minmax(0, 1fr);
+}
+
+:global(html[data-rc-window="tall"]) .columns {
+  display: none;
+}
+
+:global(html[data-rc-window="tall"]) .cityHead {
+  flex-wrap: wrap;
+}
+
+:global(html[data-rc-window="tall"]) .row {
+  grid-template-rows: none;
+  row-gap: 0.3125rem;
+  padding-block: 0.5rem;
+}
+
+:global(html[data-rc-window="tall"]) .strand {
+  grid-area: 1 / 1;
+}
+
+:global(html[data-rc-window="tall"]) .kindCell {
+  grid-area: 1 / 2 / 2 / -1;
+}
+
+:global(html[data-rc-window="tall"]) .dateCell {
+  grid-area: 2 / 2 / 3 / -1;
+}
+
+:global(html[data-rc-window="tall"]) .cell {
+  grid-row: 3;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The three figures stand side by side under the save's name, not under its knot. */
+:global(html[data-rc-window="tall"]) .dateCell + .cell {
+  grid-column: 2;
+}
+
+:global(html[data-rc-window="tall"]) .dateCell + .cell + .cell {
+  grid-column: 3;
+}
+
+:global(html[data-rc-window="tall"]) .dateCell + .cell + .cell + .cell {
+  grid-column: 4 / -1;
+}
+
+/* The caption of a figure, which the wide table has in the head of its column. */
+:global(html[data-rc-window="tall"]) .cell .hidden {
+  position: static;
+  inline-size: auto;
+  block-size: auto;
+  overflow: visible;
+  clip-path: none;
+  font-size: 0.625rem;
+  line-height: 1.2;
+  color: var(--rc-text-muted);
+}
+
+:global(html[data-rc-window="tall"]) .table .actions {
+  grid-area: 4 / 2 / 5 / -1;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  margin-block-start: 0.125rem;
+}
+
+:global(html[data-rc-window="tall"]) .table .actions .button {
+  min-block-size: 2.75rem;
+  padding-inline: 0.875rem;
+  white-space: nowrap;
+}
+
+/* "Keep a copy" and "delete" are told by their glyph, as in the tight table; "delete" stands apart at the end. */
+:global(html[data-rc-window="tall"]) .table .actions .quiet {
+  inline-size: 2.75rem;
+  padding: 0;
+  font-size: 1.0625rem;
+}
+
+:global(html[data-rc-window="tall"]) .table .actions .actionWord {
+  position: absolute;
+  inline-size: 0.0625rem;
+  block-size: 0.0625rem;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:global(html[data-rc-window="tall"]) .table .actions .danger {
+  margin-inline-start: auto;
+}
+
+:global(html[data-rc-window="tall"]) .notes {
+  grid-row: 5;
+}
+
+:global(html[data-rc-window="tall"]) .emptyActions .button,
+:global(html[data-rc-window="tall"]) .confirmActions .button {
+  min-block-size: 2.75rem;
+}
+
+:global(html[data-rc-window="tall"]) .scrim {
+  padding: 0.5rem;
+}
+
+:global(html[data-rc-window="tall"]) .confirm {
+  box-sizing: border-box;
+  max-block-size: 100%;
+  overflow-y: auto;
+}
+
+:global(html[data-rc-window="tall"]) .confirmActions {
+  gap: 0.75rem;
+}

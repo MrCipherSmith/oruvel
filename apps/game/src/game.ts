@@ -13,7 +13,10 @@ import { connectGameMenu, connectGuidance, connectVoice, mountUi, setLanguage, t
 import { AUTOSAVE_TUNABLES, createAutosaver } from "./autosave";
 import { createGuidance } from "./guide/guidance"; // guidance
 import { closesLetter } from "./guide/letterKeys";
-import { DEFAULT_INPUT_SETTINGS, bindInput, createInputRouter, createShellPort, focusKind, hotkeyCaps, type EventSource, type MapSurface } from "./input";
+import {
+  DEFAULT_INPUT_SETTINGS, INPUT_TUNABLES, bindInput, createInputRouter, createShellPort, focusKind, hotkeyCaps,
+  type CameraPose, type DraftState, type EventSource, type MapSurface,
+} from "./input";
 import { browserClock, browserFrames, createGameLoop, createSimBridge } from "./loop";
 import { showNotice } from "./notice";
 import { readGameParams } from "./pageMode";
@@ -71,6 +74,12 @@ export interface GameDebug {
   readonly levelLines: boolean;
   readonly following: SelectionRef | null;
   readonly camera: { readonly x: number; readonly y: number };
+  /** The view as the input layer counts it: its middle, its zoom step from the nearest, its heading in quarter turns. */
+  readonly pose: CameraPose;
+  /** The draft a tap with a tool in hand left on the map, or null; the fingers on the map now; the tool in hand ("inspect" for none). */
+  readonly draft: DraftState | null;
+  readonly fingers: number;
+  readonly tool: string;
   /** The warning of the ghost that is shown ("this place is allowed, but..."), or "". */
   readonly ghostWarning: string;
   readonly missingModels: readonly string[];
@@ -254,6 +263,11 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
         lastRefusal = reasonKey;
         bridge.showRefusal(reasonKey, x, y, reasonParams);
       },
+      setTool(choice) {
+        // A draft was of the tool that was in hand: it goes with it.
+        router.toolChanged();
+        bridge.setTool(choice);
+      },
     },
     pointer: () => router.pointer,
     personAtPointer() {
@@ -317,8 +331,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   // --- guidance (the Herald, the "what next" line, the Council's letter, house needs): begin ---
   const guidance = createGuidance({
     view: cityView, content, mission, loop, clock: browserClock, continued, saved: savedUi?.["guidance"],
-    // In a low window the guide's line would take a row across the window: it starts as its button.
-    guideStartsFolded: pageBox().windowClass === "low",
+    // In a low window and in a tall one the guide's line would take a row across the window: it starts as its button.
+    guideStartsFolded: pageBox().windowClass !== "full",
     time: loop, // the clock stands while the Council's letter is open
     heard: (events, messages) => voice.heard(events, messages), // voice
     looked: (messages) => voice.looked(messages), // voice
@@ -386,6 +400,17 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     }),
     now: () => browserClock.now(),
     settings: () => ({ ...DEFAULT_INPUT_SETTINGS, scrollGesture: params.scroll }),
+    // A draft left by a tap: the interface shows its bar. A twist: the camera buttons blink.
+    onDraft: (draft) => bridge.setDraft(draft),
+    onTwist: (direction) => ui.viewTwisted(direction),
+  });
+  // The camera buttons and the draft's bar of the interface. A button turns the view the way
+  // a twist of two fingers does: 1 carries the ground clockwise on the screen.
+  bridge.connectShell({
+    turnView: (direction) => viewPort.rotateStep(direction === 1 ? INPUT_TUNABLES.twistTurn : (-INPUT_TUNABLES.twistTurn as 1 | -1)),
+    zoomView: (direction) => viewPort.zoomStep(direction),
+    confirmDraft: () => router.confirmDraft(),
+    discardDraft: () => router.discardDraft(),
   });
   // The first press of a tool on the map folds the tray away, so that it does not cover the town.
   canvas.addEventListener("pointerdown", (event) => {
@@ -666,6 +691,10 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       get levelLines() { return view.stats.levelLines; },
       get following() { return following; },
       get camera() { return { x: view.stats.cameraX, y: view.stats.cameraY }; },
+      get pose() { return viewPort.camera(); },
+      get draft() { return router.draft; },
+      get fingers() { return router.fingers; },
+      get tool() { return tools.controller.tool.kind; },
       get ghostWarning() { return view.stats.ghostWarning; },
       get fire() { return countFire(); },
       get people() {

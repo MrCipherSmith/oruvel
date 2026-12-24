@@ -247,6 +247,37 @@ describe("road tool (FR-ROAD-01)", () => {
   });
 });
 
+describe("what a draft asks of the tools", () => {
+  it("says which tools stretch between two ends", () => {
+    const { tools } = setup();
+    expect(tools.stretches).toBe(false);
+    tools.choose({ kind: "road", id: "road_dirt" });
+    expect(tools.stretches).toBe(true);
+    tools.choose({ kind: "building", id: "well" });
+    expect(tools.stretches).toBe(false);
+    tools.choose({ kind: "demolish", id: "" });
+    expect(tools.stretches).toBe(true);
+  });
+
+  it("says before a release whether it would send: an allowed gesture would, a blocked one and none would not", () => {
+    const { tools, town, sent, dragOver } = setup();
+    expect(tools.wouldSend).toBe(false);
+    town.water.add("3,1");
+    tools.choose({ kind: "road", id: "road_dirt" });
+    expect(tools.wouldSend).toBe(false);
+    tools.hover(at(1, 1), PLAIN);
+    expect(tools.wouldSend).toBe(true);
+    dragOver(at(1, 1), at(4, 1));
+    expect(tools.wouldSend).toBe(false);
+    tools.drag(at(2, 1), PLAIN);
+    expect(tools.wouldSend).toBe(true);
+    // Asking sends nothing.
+    expect(sent).toEqual([]);
+    tools.release(at(2, 1), PLAIN);
+    expect(sent).toHaveLength(1);
+  });
+});
+
 describe("road tool on a slope", () => {
   it("refuses a path that is too steep between two free tiles, and marks the tile", () => {
     const { tools, town, sent, out, preview, dragOver } = setup();

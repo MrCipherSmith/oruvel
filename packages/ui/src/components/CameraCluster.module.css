@@ -1,0 +1,85 @@
+/*
+ * The camera buttons: one plate of two pairs. A button is 2.25rem wide and 2.125rem high
+ * (36 x 34 px): under the 44 px of what spends or removes, because a wrong press here costs
+ * nothing and the button beside it takes it back. The pairs are parted by a full line, the
+ * two buttons of a pair by a faint one, so that "turn" and "zoom" read as two things.
+ */
+.cluster {
+  display: flex;
+  flex: none;
+  padding: 0;
+  overflow: hidden;
+}
+
+.pair {
+  display: flex;
+}
+
+.pair + .pair {
+  border-inline-start: var(--rc-hairline) solid var(--rc-line);
+}
+
+.button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.25rem;
+  block-size: 2.125rem;
+  background: var(--rc-plate-raised);
+  font-size: 1.0625rem;
+}
+
+.button + .button {
+  border-inline-start: var(--rc-hairline) solid color-mix(in srgb, var(--rc-line) 45%, transparent);
+}
+
+.button:active {
+  background: var(--rc-active);
+  color: var(--rc-on-active);
+}
+
+.button:focus-visible {
+  outline-offset: -0.1875rem;
+}
+
+.pair + .pair {
+  border-inline-start-width: 0.1875rem;
+}
+
+/* The turn glyphs are drawn a little larger than the signs of the zoom: their line is thinner. */
+.pair[data-pair="turn"] .button {
+  font-size: 1.25rem;
+}
+
+/* A low window: the buttons are as high as the voice button they stand beside. */
+:global(html[data-rc-window="low"]) .button {
+  block-size: 2.5rem;
+}
+
+/* A twist of two fingers turned the view: the button of that way is lit for a moment. */
+.blink {
+  position: absolute;
+  inset: 0;
+  background: var(--rc-active);
+  opacity: 0;
+  pointer-events: none;
+  animation: blink 0.5s ease-out;
+}
+
+@keyframes blink {
+  from {
+    opacity: 0.85;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* Calm picture: the turn of the view itself is the sign. */
+@media (prefers-reduced-motion: reduce) {
+  .blink {
+    animation: none;
+  }
+}

@@ -28,6 +28,8 @@ export interface BrowserPage {
     screenshot(options?: { path?: string; timeout?: number }): Promise<Uint8Array>;
     /** A real click in the middle of the element; waits until it can be clicked and nothing covers it. */
     click(options?: { timeout?: number }): Promise<void>;
+    /** A real tap of one finger in the middle of the element, in a context made with `touch`. */
+    tap(options?: { timeout?: number }): Promise<void>;
     count(): Promise<number>;
     focus(options?: { timeout?: number }): Promise<void>;
     innerText(options?: { timeout?: number }): Promise<string>;
@@ -40,19 +42,27 @@ export interface BrowserPage {
     up(options?: { button?: "left" | "middle" | "right" }): Promise<void>;
     wheel(deltaX: number, deltaY: number): Promise<void>;
   };
+  /** One finger down and up at a point of the window, in a context made with `touch`. */
+  readonly touchscreen: { tap(x: number, y: number): Promise<void> };
   readonly keyboard: { press(key: string): Promise<void>; down(key: string): Promise<void>; up(key: string): Promise<void>; type(text: string): Promise<void> };
   close(): Promise<void>;
 }
 
+/** The browser's own protocol for one page: what the page object has no member for (several fingers at once). */
+export interface ProtocolSession {
+  send(method: string, params?: Record<string, unknown>): Promise<unknown>;
+}
+
 export interface BrowserContext {
   newPage(): Promise<BrowserPage>;
+  newCDPSession(page: BrowserPage): Promise<ProtocolSession>;
   /** A script that runs in every page of the context before the page's own. */
   addInitScript(script: { content: string }): Promise<void>;
   close(): Promise<void>;
 }
 
 export interface Browser {
-  newContext(options: { viewport: { width: number; height: number }; deviceScaleFactor: number }): Promise<BrowserContext>;
+  newContext(options: { viewport: { width: number; height: number }; deviceScaleFactor: number; hasTouch?: boolean }): Promise<BrowserContext>;
   version(): string;
   close(): Promise<void>;
 }
@@ -154,6 +164,8 @@ export function serveStatic(root: string): Promise<StaticServer> {
 
 export interface SpikeSession {
   readonly page: BrowserPage;
+  /** The browser's protocol for the page: for input the page object cannot make. */
+  protocol(): Promise<ProtocolSession>;
   readonly browserVersion: string;
   readonly consoleErrors: string[];
   close(): Promise<void>;
@@ -173,6 +185,11 @@ export interface SessionOptions extends LaunchOptions {
    * something the browser cannot be made to report (see touchLayout.ts).
    */
   readonly initScript?: string;
+  /**
+   * The page has a touch screen: it gets touch events and pointer events of the kind "touch"
+   * from taps, as a phone's browser gives them. The mouse still works beside it.
+   */
+  readonly touch?: boolean;
   /** Called with the new page before it loads anything: for a listener that must miss nothing. */
   readonly beforeLoad?: (page: BrowserPage) => void;
 }
@@ -201,7 +218,9 @@ export async function openPage(options: SessionOptions, handle: string, label: s
   };
   try {
     // Fixed canvas size and device pixel ratio 1 (TST-M7).
-    const context = await browser.newContext({ viewport: { width: options.width, height: options.height }, deviceScaleFactor: 1 });
+    const context = await browser.newContext({
+      viewport: { width: options.width, height: options.height }, deviceScaleFactor: 1, ...(options.touch === true ? { hasTouch: true } : {}),
+    });
     if (options.initScript !== undefined) await context.addInitScript({ content: options.initScript });
     const page = await context.newPage();
     const consoleErrors: string[] = [];
@@ -222,7 +241,7 @@ export async function openPage(options: SessionOptions, handle: string, label: s
     if (typeof error === "string") {
       throw new Error(`${label} failed: ${error}\n${consoleErrors.join("\n")}`);
     }
-    return { page, browserVersion: browser.version(), consoleErrors, close };
+    return { page, browserVersion: browser.version(), consoleErrors, close, protocol: () => context.newCDPSession(page) };
   } catch (error) {
     await close();
     throw error;

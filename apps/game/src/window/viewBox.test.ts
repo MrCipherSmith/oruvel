@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { WINDOW_TUNABLES } from "./tunables";
-import { factsLine, fitViewBox, sameBox, windowClassOf, type ViewBox, type ViewportReport, type VisualReport } from "./viewBox";
+import { factsLine, fitViewBox, insetsUnderPage, sameBox, windowClassOf, type ViewBox, type ViewportReport, type VisualReport } from "./viewBox";
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -73,14 +73,31 @@ describe("the page's box", () => {
 });
 
 describe("the window class", () => {
-  it("is low under the bound and full from it, by height alone", () => {
+  it("is low under the bound of height and full from it, in a window that is not narrow", () => {
     const bound = WINDOW_TUNABLES.lowWindowHeightPx;
     expect(bound).toBe(500);
-    expect(windowClassOf({ height: bound - 1 })).toBe("low");
-    expect(windowClassOf({ height: bound })).toBe("full");
-    expect([256, 375, 440].map((height) => windowClassOf({ height }))).toEqual(["low", "low", "low"]);
-    expect([640, 768, 800, 1194, 1440].map((height) => windowClassOf({ height }))).toEqual(["full", "full", "full", "full", "full"]);
+    expect(windowClassOf({ width: 826, height: bound - 1 })).toBe("low");
+    expect(windowClassOf({ width: 826, height: bound })).toBe("full");
+    expect([256, 375, 440].map((height) => windowClassOf({ width: 826, height }))).toEqual(["low", "low", "low"]);
+    expect([640, 768, 800, 1194, 1440].map((height) => windowClassOf({ width: 1024, height }))).toEqual(["full", "full", "full", "full", "full"]);
   });
+
+  it("is tall under the bound of width, whatever the height: the width is asked first", () => {
+    const bound = WINDOW_TUNABLES.tallWindowWidthPx;
+    expect(bound).toBe(500);
+    expect(windowClassOf({ width: bound - 1, height: 874 })).toBe("tall");
+    expect(windowClassOf({ width: bound, height: 874 })).toBe("full");
+    // The phones the upright arrangement was drawn for, a tab on one of them, and a small phone.
+    expect([[402, 874], [440, 956], [402, 690], [375, 667]].map(([width = 0, height = 0]) => windowClassOf({ width, height }))).toEqual(["tall", "tall", "tall", "tall"]);
+    // Narrow and low at once (the keyboard is out): still tall, not low.
+    expect(windowClassOf({ width: 402, height: 380 })).toBe("tall");
+  });
+
+  it("leaves a phone held sideways low, and a tablet and a desktop full", () => {
+    expect([[826, 256], [667, 375], [956, 440]].map(([width = 0, height = 0]) => windowClassOf({ width, height }))).toEqual(["low", "low", "low"]);
+    expect([[744, 1133], [834, 1194], [1024, 640], [1920, 1080]].map(([width = 0, height = 0]) => windowClassOf({ width, height }))).toEqual(["full", "full", "full", "full"]);
+  });
+
 });
 
 describe("comparing boxes", () => {
@@ -100,11 +117,111 @@ describe("the line of reported numbers", () => {
     const measured = report({
       innerWidth: 826, innerHeight: 378, layoutWidth: 826, layoutHeight: 378, visual: visual(826, 256), pixelRatio: 3, safe: { top: 0, right: 59, bottom: 21, left: 59 },
     });
-    expect(factsLine(measured, fitViewBox(measured, null))).toBe("win 826x378 doc 826x378 vv 826x256+0+0 x1 safe 0 59 21 59 dpr 3 box 826x256+0+0 low");
+    expect(factsLine(measured, fitViewBox(measured, null))).toBe("win 826x378 doc 826x378 vv 826x256+0+0 x1 safe 0 59 21 59 dpr 3 scr none box 826x256+0+0 pad 0 59 0 59 low");
   });
 
   it("says so where there is no visual viewport, and rounds to a tenth", () => {
     const plain = report({ innerWidth: 1279.96, pixelRatio: 1.25 });
-    expect(factsLine(plain, fitViewBox(plain, null))).toBe("win 1280x800 doc 1280x800 vv none safe 0 0 0 0 dpr 1.3 box 1280x800+0+0 full");
+    expect(factsLine(plain, fitViewBox(plain, null))).toBe("win 1280x800 doc 1280x800 vv none safe 0 0 0 0 dpr 1.3 scr none box 1280x800+0+0 pad 0 0 0 0 full");
+  });
+
+  it("names the tall window of a phone held upright", () => {
+    const upright = report({ innerWidth: 402, innerHeight: 874, layoutWidth: 402, layoutHeight: 874, visual: visual(402, 690), pixelRatio: 3 });
+    expect(factsLine(upright, fitViewBox(upright, null))).toBe("win 402x874 doc 402x874 vv 402x690+0+0 x1 safe 0 0 0 0 dpr 3 scr none box 402x690+0+0 pad 0 0 0 0 tall");
+  });
+
+  it("shows the screen as the browser states it, and the insets the page keeps beside those reported", () => {
+    const line = factsLine(RECORDED_SIDEWAYS, fitViewBox(RECORDED_SIDEWAYS, null));
+    expect(line).toBe("win 826x378 doc 826x378 vv 826x378+0+0 x1 safe 0 0 20 62 dpr 3 scr 956x440 box 826x378+0+0 pad 0 0 20 0 low");
+    // What the phone showed before the screen was in the line is the line's start, figure for figure.
+    expect(line.replace(/ scr \S+/, "").replace(/ pad( \S+){4}/, "")).toBe(RECORDED_SIDEWAYS_LINE);
+  });
+});
+
+/**
+ * The first line read from a device (2026-12-24): a phone of 956 x 440 points held sideways,
+ * in a tab of a browser that keeps a bar of 62 points above the page and a column of 68
+ * points at its right. The page began 62 points from the screen's left edge, beside the
+ * camera's cut-out, and reached the screen's lower edge. The screen's size was measured on
+ * the picture; the line did not show it yet.
+ */
+const RECORDED_SIDEWAYS_LINE = "win 826x378 doc 826x378 vv 826x378+0+0 x1 safe 0 0 20 62 dpr 3 box 826x378+0+0 low";
+const RECORDED_SIDEWAYS: ViewportReport = {
+  innerWidth: 826, innerHeight: 378, layoutWidth: 826, layoutHeight: 378,
+  visual: { width: 826, height: 378, offsetLeft: 0, offsetTop: 0, scale: 1 },
+  safe: { top: 0, right: 0, bottom: 20, left: 62 },
+  pixelRatio: 3,
+  screen: { width: 956, height: 440 },
+};
+
+describe("the insets the page really lies under", () => {
+  const sides = (left: number, right: number, more: Partial<ViewportReport["safe"]> = {}) => ({ top: 0, bottom: 0, ...more, left, right });
+
+  it("the recorded phone: the left inset was already kept by the browser and is dropped; the bottom one is real and stays", () => {
+    expect(insetsUnderPage(RECORDED_SIDEWAYS)).toEqual({ top: 0, right: 0, bottom: 20, left: 0 });
+    expect(fitViewBox(RECORDED_SIDEWAYS, null)).toEqual({ left: 0, top: 0, width: 826, height: 378, safe: { top: 0, right: 0, bottom: 20, left: 0 } });
+  });
+
+  it("the same phone where the browser states the screen as for the device held upright", () => {
+    expect(insetsUnderPage({ ...RECORDED_SIDEWAYS, screen: { width: 440, height: 956 } })).toEqual({ top: 0, right: 0, bottom: 20, left: 0 });
+  });
+
+  it("a page over the whole screen lies under both strips: the insets stay", () => {
+    const whole = report({ innerWidth: 956, innerHeight: 440, layoutWidth: 956, layoutHeight: 440, safe: sides(62, 62, { bottom: 20 }), screen: { width: 956, height: 440 } });
+    expect(insetsUnderPage(whole)).toEqual({ top: 0, right: 62, bottom: 20, left: 62 });
+    // In a browser's tab with its bar above: lower than the screen, as wide as the screen.
+    const tab = report({ innerWidth: 956, innerHeight: 378, layoutWidth: 956, layoutHeight: 378, safe: sides(62, 62, { bottom: 20 }), screen: { width: 440, height: 956 } });
+    expect(insetsUnderPage(tab)).toEqual({ top: 0, right: 62, bottom: 20, left: 62 });
+  });
+
+  it("a page beside a column of the browser that still reaches under the cut-out keeps its inset", () => {
+    // The recorded browser, had it not moved the page: 888 px from the screen's left edge.
+    const under = report({ innerWidth: 888, innerHeight: 378, layoutWidth: 888, layoutHeight: 378, safe: sides(62, 0, { bottom: 20 }), screen: { width: 956, height: 440 } });
+    expect(insetsUnderPage(under)).toEqual({ top: 0, right: 0, bottom: 20, left: 62 });
+    // One pixel wider than what fits between the two strips: it lies under one of them.
+    expect(insetsUnderPage({ ...under, innerWidth: 834, layoutWidth: 834 }).left).toBe(62);
+    // Exactly between them, also when the sizes come in fractions: clear of both.
+    expect(insetsUnderPage({ ...under, innerWidth: 832.4, layoutWidth: 832.4, safe: sides(62, 62) })).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+  });
+
+  it("never drops the top or the bottom inset, whatever the heights say", () => {
+    // The height of the recorded window leaves room for twice the bottom inset, and the inset is real.
+    expect(insetsUnderPage(RECORDED_SIDEWAYS).bottom).toBe(20);
+    const upright = report({ innerWidth: 440, innerHeight: 760, layoutWidth: 440, layoutHeight: 760, safe: { top: 62, right: 0, bottom: 34, left: 0 }, screen: { width: 440, height: 956 } });
+    expect(insetsUnderPage(upright)).toEqual({ top: 62, right: 0, bottom: 34, left: 0 });
+  });
+
+  it("the page's own zoom changes nothing: the laid-out width counts while the window's shrinks", () => {
+    const whole = report({ innerWidth: 956, innerHeight: 440, layoutWidth: 956, layoutHeight: 440, safe: sides(62, 62), screen: { width: 956, height: 440 } });
+    const zoomed = { ...whole, innerWidth: 478, innerHeight: 220, visual: visual(478, 220, { scale: 2 }) };
+    expect(insetsUnderPage(zoomed)).toEqual(insetsUnderPage(whole));
+    const recordedZoomed = { ...RECORDED_SIDEWAYS, innerWidth: 413, innerHeight: 189, visual: visual(413, 189, { scale: 2 }) };
+    expect(insetsUnderPage(recordedZoomed)).toEqual(insetsUnderPage(RECORDED_SIDEWAYS));
+  });
+
+  it("leaves a report with no side insets as it is: a desktop window, two apps side by side on a tablet", () => {
+    const desktop = report({ innerWidth: 1024, innerHeight: 640, layoutWidth: 1024, layoutHeight: 640, screen: { width: 1920, height: 1080 } });
+    expect(insetsUnderPage(desktop)).toEqual(NONE);
+    const split = report({ innerWidth: 507, innerHeight: 1004, layoutWidth: 507, layoutHeight: 1004, safe: { top: 24, right: 0, bottom: 20, left: 0 }, screen: { width: 1024, height: 1366 } });
+    expect(insetsUnderPage(split)).toEqual({ top: 24, right: 0, bottom: 20, left: 0 });
+  });
+
+  it("a window that could lie along either side of the screen is measured against the shorter one", () => {
+    // 430 px wide with strips of 30: against 440 it lies under one, against 956 it would not.
+    const narrow = report({ innerWidth: 430, innerHeight: 300, layoutWidth: 430, layoutHeight: 300, safe: sides(30, 30), screen: { width: 440, height: 956 } });
+    expect(insetsUnderPage(narrow)).toEqual({ top: 0, right: 30, bottom: 0, left: 30 });
+  });
+
+  it("with no screen, a senseless one, or a window larger than its screen, the report stands", () => {
+    const safe = sides(62, 0);
+    for (const screen of [undefined, null, { width: Number.NaN, height: 440 }, { width: 0, height: 0 }, { width: 700, height: 300 }]) {
+      const said = report({ innerWidth: 826, innerHeight: 378, layoutWidth: 826, layoutHeight: 378, safe, ...(screen === undefined ? {} : { screen }) });
+      expect(insetsUnderPage(said)).toEqual({ top: 0, right: 0, bottom: 0, left: 62 });
+    }
+  });
+
+  it("reads an inset that is no number, or below nothing, as none", () => {
+    const odd = report({ safe: { top: Number.NaN, right: -4, bottom: 20, left: Number.POSITIVE_INFINITY }, screen: { width: 1920, height: 1080 } });
+    expect(insetsUnderPage(odd)).toEqual({ top: 0, right: 0, bottom: 20, left: 0 });
   });
 });

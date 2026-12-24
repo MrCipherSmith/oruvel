@@ -5,10 +5,12 @@ export { CARD_CODES, GESTURE_MODIFIERS, HOTKEYS, findHotkey, hotkeyCap, hotkeyCa
 export type { Hotkey, HotkeyAction, HotkeyContext, HotkeyMods, KeyChord, ShellAction } from "./hotkeys";
 export { createInputRouter } from "./router";
 export type {
-  GestureMods, InputRouter, KeyInput, PointerAnswer, PointerInput, PointerKind, RouterDeps, ShellPort, ToolInput, WheelInput,
+  DraftState, GestureMods, InputRouter, KeyInput, PointerAnswer, PointerInput, PointerKind, RouterDeps, ShellPort, ToolInput, WheelInput,
 } from "./router";
 export { createShellPort } from "./shellPort";
 export type { ShellPortDeps } from "./shellPort";
+export { createTouchGestures } from "./touchGestures";
+export type { TouchGestures, TouchOutput } from "./touchGestures";
 export { DEFAULT_INPUT_SETTINGS, INPUT_TUNABLES } from "./tunables";
 export type { InputSettings, InputTunables, ScrollGesture } from "./tunables";
 export type { CameraPose, Tile, ViewPort } from "./viewPort";
