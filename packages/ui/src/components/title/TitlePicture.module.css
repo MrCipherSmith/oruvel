@@ -1,0 +1,87 @@
+/*
+ * The title's picture on the page: the page's box, under the interface's root. `data-scene`
+ * says what lies over it: the title's words, a sheet, or nothing but the "waking" card.
+ */
+.picture {
+  position: fixed;
+  top: var(--rc-view-top, 0);
+  left: var(--rc-view-left, 0);
+  inline-size: var(--rc-view-width, 100vw);
+  block-size: var(--rc-view-height, 100vh);
+  overflow: hidden;
+  pointer-events: none;
+  /* What stands there until the picture does, and if none can be drawn: the sky of the same hour. */
+  background: linear-gradient(
+    color-mix(in srgb, var(--rc-slot-river-mid) 55%, var(--rc-slot-opening-dark)),
+    color-mix(in srgb, var(--rc-slot-granite-pink) 80%, var(--rc-slot-river-mid)) 26%,
+    color-mix(in srgb, var(--rc-slot-crop-gold) 60%, var(--rc-slot-blossom-pink)) 48%,
+    var(--rc-slot-soil-wet) 54%,
+    var(--rc-slot-opening-dark)
+  );
+  /* Laid over the picture as a filter: it deepens the colours and keeps their hue. */
+  --title-shade: color-mix(in srgb, var(--rc-slot-accent-indigo) 44%, var(--rc-slot-granite-dark));
+  --title-night: color-mix(in srgb, color-mix(in srgb, var(--rc-slot-opening-dark) 62%, var(--rc-slot-accent-indigo)) 62%, black);
+}
+
+.picture > canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 700ms ease-out;
+}
+
+.picture[data-shown="yes"] > canvas {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picture > canvas {
+    transition: none;
+  }
+}
+
+/* The words' own shade: the corner of the valley the sun has not reached yet. */
+.veil {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  mix-blend-mode: multiply;
+  background:
+    radial-gradient(
+      ellipse 52% 84% at 4% 24%,
+      var(--title-shade) 30%,
+      color-mix(in srgb, var(--title-shade) 78%, transparent) 50%,
+      color-mix(in srgb, var(--title-shade) 26%, transparent) 76%,
+      transparent
+    ),
+    radial-gradient(ellipse 44% 62% at 6% 96%, color-mix(in srgb, var(--title-shade) 70%, var(--title-night)) 20%, transparent);
+}
+
+:global(html[data-rc-window="tall"]) .picture[data-scene="title"] > .veil {
+  background:
+    linear-gradient(transparent 58%, color-mix(in srgb, var(--title-shade) 45%, var(--title-night)) 84%),
+    linear-gradient(var(--title-shade) 29%, transparent 39%);
+}
+
+:global(html[data-rc-window="low"]) .picture[data-scene="title"] > .veil {
+  background: radial-gradient(
+    ellipse 62% 150% at 0% 50%,
+    color-mix(in srgb, var(--title-shade) 82%, var(--title-night)) 34%,
+    color-mix(in srgb, var(--title-shade) 88%, transparent) 60%,
+    color-mix(in srgb, var(--title-shade) 34%, transparent) 82%,
+    transparent
+  );
+}
+
+/* Under a sheet the picture is dark, so that the sheet's plates carry the screen. */
+.picture[data-scene="sheet"] > .veil {
+  mix-blend-mode: normal;
+  background: color-mix(in srgb, var(--rc-plate-sunk) 72%, transparent);
+}
+
+.picture[data-scene="waking"] > .veil {
+  background: none;
+}

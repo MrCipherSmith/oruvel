@@ -19,7 +19,6 @@ import { DateDial } from "./DateDial";
 import { FrontGlyph, SaveKindGlyph, type FrontGlyphName } from "./frontGlyphs";
 import plate from "./plate.module.css";
 import styles from "./SavesScreen.module.css";
-import { ValleyDawn } from "./ValleyDawn";
 
 export interface SavesScreenProps {
   readonly calendar: CalendarDef;
@@ -386,7 +385,6 @@ export function SavesScreen(props: SavesScreenProps) {
 
   return (
     <div class={styles.screen} data-testid="saves-screen" onKeyDown={onKeyDown}>
-      <ValleyDawn dimmed />
       <section
         ref={sheet}
         class={`${plate.plate} ${styles.sheet}`}

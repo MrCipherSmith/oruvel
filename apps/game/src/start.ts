@@ -10,7 +10,7 @@
 
 import { createIndexedDbStorage, createSaveService, detectCompression, explainFailure, type LoadedSave, type SaveFailure, type SaveService, type SaveStorage } from "@rc/save";
 import type { SaveDoc, Sim } from "@rc/sim-core";
-import { mountFront, setLanguage, t, type FrontHandle, type FrontScreenName } from "@rc/ui";
+import { mountFront, mountTitlePicture, setLanguage, t, type FrontHandle, type FrontScreenName, type PictureScene, type TitlePicture } from "@rc/ui";
 
 import { loadFirstMission, type LoadedMission } from "./mission";
 import { showNotice } from "./notice";
@@ -52,6 +52,9 @@ export interface GameStart {
   leave(intent: StartIntent): boolean;
 }
 
+/** The title's picture waits so long at most for the list of saves. */
+const MENU_WAIT_MS = 1000;
+
 function element(id: string): HTMLElement {
   const found = document.getElementById(id);
   if (found === null) throw new Error(`#${id} is missing.`);
@@ -75,7 +78,24 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
   const noticeCard = element("notice");
   const root = element("ui-root");
   showNotice(noticeCard, { text: t("ui.page.loading") });
-  const plan = planStart(window.location.search, takeIntent(sessionStore()));
+  const intent = takeIntent(sessionStore());
+  const plan = planStart(window.location.search, intent);
+
+  // ---- The title's picture: under the title, the saves and the "waking" card, until the town is drawn ----
+  let picture: TitlePicture | null = null;
+  // Drawing keeps the page busy for a moment: "Continue" is there first.
+  let menuFilled = (): void => undefined;
+  const afterMenu = new Promise<void>((done) => {
+    menuFilled = done;
+  });
+  const showPicture = (scene: PictureScene): TitlePicture => {
+    if (picture === null) picture = mountTitlePicture(element("picture"), { kitUrl: new URL("kit/", document.baseURI).href, asked: params.picture, scene, ...(scene === "waking" ? {} : { after: afterMenu }) });
+    else picture.show(scene);
+    return picture;
+  };
+  // A player's start shows it at once; an address of the browser checks that skips the title has none.
+  if (plan.kind === "title") showPicture("title");
+  else if (intent !== null) showPicture("waking");
 
   const mission = await loadFirstMission();
   const { content } = mission;
@@ -114,6 +134,8 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
     showNotice(noticeCard, { text: t("ui.page.loading") });
     const { startGame } = await import("./game.js");
     await startGame(update, { mission, saves, storage, gate, city, afterGesture, leave });
+    // The town's first frame is drawn in the coming animation frame, before this is called in it.
+    window.requestAnimationFrame(() => picture?.close());
   };
 
   // ---- The title and the saves screen ----
@@ -142,14 +164,18 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
         front?.unmount();
         front = null;
         root.hidden = true;
+        showPicture("waking");
         const loaded = start.kind === "loaded" ? start.loaded : null;
         begin({ folder: start.folder, loaded, mayWrite: true, problem: start.kind === "loaded" && start.skipped > 0 ? OLDER : null }, true).catch(failed);
       },
       notify,
     });
     root.hidden = false;
-    front = mountFront(root, bridge, { language: params.language, screen });
+    front = mountFront(root, bridge, { language: params.language, screen, picture: showPicture(screen === "saves" ? "sheet" : "title") });
     notify(notice);
+    // A store that does not answer (a browser may ask the player first) does not hold the picture up.
+    window.setTimeout(menuFilled, MENU_WAIT_MS);
+    void bridge.idle().then(menuFilled);
     // The game's own code is fetched while the title is read, so that "Continue" does not wait for it.
     void import("./game.js").catch(() => undefined);
   };

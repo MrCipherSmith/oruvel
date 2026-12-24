@@ -389,7 +389,7 @@ export async function runVoiceCheck(args: ReadonlyMap<string, string>): Promise<
       const context = await newContext();
       const page = await context.newPage();
       const call = async <T>(expression: string): Promise<T> => (await page.evaluate(expression)) as T;
-      await page.goto(`${preview.url}?debug=1&title=1&sw=0&lang=ru`, { waitUntil: "load", timeout: 60_000 });
+      await page.goto(`${preview.url}?debug=1&title=1&picture=still&sw=0&lang=ru`, { waitUntil: "load", timeout: 60_000 });
       await page.locator('[data-testid="title-new"]').click({ timeout: 30_000 });
       const end = Date.now() + READY_MS + 15_000;
       let started = 0;

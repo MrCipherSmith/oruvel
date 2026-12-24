@@ -123,11 +123,11 @@ describe("title screen", () => {
     expect(text("title-version")).toBe("Version 1.2.0");
   });
 
-  it("draws its backdrop in code: no picture file and no text in it", () => {
+  it("holds no picture of its own: that stands under the root and outlives the screen (title/titlePicture.ts)", () => {
     show();
-    const art = root.querySelector('[aria-hidden="true"] svg[viewBox="0 0 1280 800"]');
-    expect(art).not.toBeNull();
-    expect(art?.querySelector("image, text, use")).toBeNull();
+    expect(root.querySelector("img, picture, canvas, image")).toBeNull();
+    // The ornament under the name is drawn in code, and holds no text.
+    expect(root.querySelector('header svg[aria-hidden="true"]')?.querySelector("text, use")).toBeNull();
     expect(root.innerHTML).not.toMatch(/url\(|\.png|\.jpg|\.webp|data:image/);
   });
 

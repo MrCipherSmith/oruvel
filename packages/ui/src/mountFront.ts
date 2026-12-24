@@ -6,6 +6,7 @@ import { h, render } from "preact";
 
 import styles from "./components/App.module.css";
 import { Front } from "./components/Front";
+import type { TitlePicture } from "./components/title/titlePicture";
 import type { FrontBridge, FrontScreenName, FrontState } from "./front";
 import * as store from "./store";
 import { language, setLanguage, type Language } from "./text/runtime";
@@ -18,6 +19,8 @@ export interface FrontOptions {
   readonly screen?: FrontScreenName;
   /** Time zone of the real dates of saves; the player's own when left out. */
   readonly timeZone?: string;
+  /** The picture under the screens (`mountTitlePicture`). It outlives them: the caller closes it. */
+  readonly picture?: TitlePicture;
 }
 
 export interface FrontHandle {
@@ -47,6 +50,9 @@ export function mountFront(root: HTMLElement, bridge: FrontBridge, options: Fron
   const stopScale = effect(() => {
     page.style.fontSize = `${store.uiScale.value}%`;
   });
+  const stopScene = effect(() => {
+    options.picture?.show(screen.value === "saves" ? "sheet" : "title");
+  });
   render(h(Front, { bridge, state, screen, ...(options.timeZone === undefined ? {} : { timeZone: options.timeZone }) }), root);
 
   return {
@@ -62,6 +68,7 @@ export function mountFront(root: HTMLElement, bridge: FrontBridge, options: Fron
       stopStates();
       stopLanguage();
       stopScale();
+      stopScene();
       page.style.fontSize = "";
       if (rootClass !== undefined) root.classList.remove(rootClass);
     },

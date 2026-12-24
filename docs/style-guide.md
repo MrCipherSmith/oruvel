@@ -232,6 +232,24 @@ per row, in slot order from the top-left.
   a building's front and right side show.
 - Zoom steps, in logical pixels per world unit: **16, 24, 36, 54, 81, 120**. The default is 36. The two closest steps were added at the owner's request (D_zoom_closer): figures were too small at 54.
 
+### The title's picture
+
+The title shows the same models in another light and from another place (D_title_living_valley).
+
+- **Hour.** The first of the day. The seen sun is low over the river's far bend; the light on the
+  things comes from further left and higher, so that walls and fronds that face the river catch it.
+  Shade is indigo and granite, light is saffron and lime wash; both are mixed from palette slots.
+- **Order of the eye.** Sun, river, boat, town. The sun and its path on the water are the only
+  white; lit doorways are the only saffron in the town; nothing else competes with them.
+- **Where the words lie.** On the bank the sun has not reached: a shade multiplied over the
+  picture, never a grey layer. Words and menu keep out of the part that sun, river, boat and town
+  share: the right 54 % of a wide window, the band from 34 % to 64 % of the height of a tall one.
+- **Distance.** Haze takes the colour of the sky behind it and is warm towards the sun. It
+  separates the near reeds, the town, the palms and the table lands from each other.
+- **Movement.** Slow and small, and none of it needed to read the picture: any frame must stand
+  as a still.
+- **Models.** By their names in the kit, with no copy and no recolouring.
+
 ## 9. Geometry budgets
 
 Triangle budget of one mesh. Section 13 shows what the first buildings actually use.

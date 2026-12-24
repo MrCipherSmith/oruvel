@@ -62,8 +62,7 @@
   --rc-slot-reed-green: #9DB25C;
   --rc-slot-crop-gold: #E2BF52;
   --rc-slot-blossom-pink: #D98A8A;
-  /* Slots used by the title and saves screens and their sunrise backdrop. */
-  --rc-slot-mud-brick-light: #DDBB8E;
+  /* Slots used by the title and by its picture. */
   --rc-slot-mud-brick-mid: #C49A6C;
   --rc-slot-mud-brick-dark: #9C7450;
   --rc-slot-granite-pink: #BBA09C;
@@ -72,10 +71,12 @@
   --rc-slot-river-mid: #6497A0;
   --rc-slot-dune-ochre: #E0BE7A;
   --rc-slot-marsh-olive: #7E8549;
-  --rc-slot-palm-green: #518C47;
-  --rc-slot-palm-green-dark: #3C6E3C;
   --rc-slot-accent-saffron: #F2A530;
   --rc-slot-accent-white: #FCF9F1;
+  --rc-slot-river-silt: #8D8162;
+  --rc-slot-granite-dark: #8F7A78;
+  --rc-slot-accent-indigo: #414F9E;
+  --rc-slot-ember-glow: #F27C2C;
 
   /* Roles. Text sits on a solid plate, never straight on the map (FR-A11Y-02). */
   --rc-plate: var(--rc-slot-opening-dark);
@@ -97,8 +98,7 @@
   /* Severity marks (PRD 9.4): a notice is saffron; trouble takes the pink of "falling". */
   --rc-notice: var(--rc-slot-accent-saffron);
   --rc-trouble: var(--rc-slot-blossom-pink);
-  /* Text set straight on the pale sky of the sunrise backdrop (dark on light). */
-  --rc-ink: var(--rc-slot-opening-dark);
+  /* Dark ink on a pale tile (the reference book's sign for an entry without a picture). */
   --rc-ink-muted: var(--rc-slot-soil-wet);
 
   /*

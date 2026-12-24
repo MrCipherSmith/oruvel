@@ -20,6 +20,7 @@ import { fileURLToPath } from "node:url";
 
 const PACKAGE_DIR = fileURLToPath(new URL("..", import.meta.url));
 const BUILD_DIR = resolve(PACKAGE_DIR, "dist/demo");
+const KIT_DIR = resolve(PACKAGE_DIR, "../../assets/built");
 const OUT_DIR = resolve(PACKAGE_DIR, "../../shots-out");
 const WIDTH = 1280;
 const HEIGHT = 800;
@@ -111,8 +112,10 @@ const MIME: Record<string, string> = {
 function serve(root: string): Promise<{ url: string; close(): Promise<void> }> {
   const server = createServer((request, response) => {
     const path = decodeURIComponent((request.url ?? "/").split("?")[0] ?? "/");
-    const file = resolve(root, `.${path.endsWith("/") ? `${path}index.html` : path}`);
-    if ((file !== root && !file.startsWith(root + sep)) || !existsSync(file) || !statSync(file).isFile()) {
+    // The game's models for the title's picture lie outside the built demo.
+    const folder = path.startsWith("/kit/") ? KIT_DIR : root;
+    const file = resolve(folder, path.startsWith("/kit/") ? path.slice("/kit/".length) : `.${path.endsWith("/") ? `${path}index.html` : path}`);
+    if ((file !== folder && !file.startsWith(folder + sep)) || !existsSync(file) || !statSync(file).isFile()) {
       response.writeHead(404).end("not found");
       return;
     }
@@ -275,6 +278,7 @@ async function frontShots(context: { newPage(): Promise<Page> }, url: string): P
     });
     await page.goto(`${url}?${variant.query}`, { waitUntil: "load", timeout: 30_000 });
     await page.waitForFunction("window.__uiFront && window.__uiFront.ready", undefined, { timeout: 10_000 });
+    await page.waitForFunction("document.querySelector('[data-testid=title-picture]').dataset.shown === 'yes'", undefined, { timeout: 30_000 });
     if (variant.click !== undefined) await page.click(variant.click);
     await page.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
     const path = resolve(OUT_DIR, `ui-front-${variant.name}.png`);

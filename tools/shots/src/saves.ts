@@ -118,8 +118,9 @@ function player(page: BrowserPage, base: string, problems: string[]) {
     const missing = (await page.evaluate("(((document.getElementById('ui-root')?.innerText ?? '') + ' ' + (document.getElementById('notice')?.innerText ?? '')).match(/\\[[a-z][A-Za-z0-9_.]+\\]/g) ?? []).join(' ')")) as string;
     if (missing !== "") fail(`${name}.png shows text keys: ${missing}`);
   };
+  /** The title with its picture painted once: drawn on and on, it would slow every step under software graphics (titleWalk.ts looks at the living one). */
   const openTitle = async (language: "ru" | "en"): Promise<void> => {
-    await page.goto(`${base}?title=1&debug=1&sw=0&lang=${language}`, { waitUntil: "load", timeout: 60_000 });
+    await page.goto(`${base}?title=1&picture=still&debug=1&sw=0&lang=${language}`, { waitUntil: "load", timeout: 60_000 });
     await shown("title-screen", `the title (${language})`);
   };
   /** Waits for a city that fits the condition (a JavaScript expression over `g`, the debug handle). Returns the milliseconds it took. */

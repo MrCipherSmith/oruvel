@@ -896,7 +896,7 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     // ---- The title screen and the saves screen. ----
     stop = "title";
     const next = new URL(await call<string>("window.location.href"));
-    next.search = "?title=1&sw=0&debug=1";
+    next.search = "?title=1&picture=still&sw=0&debug=1";
     await page.goto(next.href, { waitUntil: "load", timeout: 60_000 });
     await page.waitForFunction(`document.querySelector('${id("title-screen")}') !== null`, undefined, { timeout: READY_MS });
     await sleep(1200);

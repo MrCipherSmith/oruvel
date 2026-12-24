@@ -15,6 +15,9 @@
 //   debug=1            read-only facts on `window.__game`, and the state-hash check; without
 //                      the title: the newest save, or a new city when there is none
 //   title=1|0          the title all the same, or no title (see saves/startPlan.ts)
+//   picture=still      the title's picture painted once, without WebGL (the browser checks ask
+//                      for it: drawing it on and on would slow them); picture=living draws
+//                      the moving one even where the browser has no graphics card
 //   sw=0, dpr=<n>      as on the spike page
 
 export type PageMode = "game" | "devGame" | "savePanel" | "spike";
@@ -34,6 +37,8 @@ export interface GameParams {
   readonly seed: number;
   readonly debug: boolean;
   readonly scroll: "zoom" | "pan";
+  /** How the title's picture is drawn; null leaves it to the device. */
+  readonly picture: "still" | "living" | null;
   /** False with `&townspeople=0` beside `debug=1`: to measure what they cost. */
   readonly townspeople: boolean;
 }
@@ -43,6 +48,7 @@ export const DEFAULT_SEED = 1;
 
 export function readGameParams(search: string): GameParams {
   const params = new URLSearchParams(search);
+  const picture = params.get("picture");
   const seed = Number(params.get("seed") ?? DEFAULT_SEED);
   return {
     // In any case: an address typed by hand says "EN" as often as "en".
@@ -51,6 +57,7 @@ export function readGameParams(search: string): GameParams {
     seed: Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff ? seed : DEFAULT_SEED,
     debug: params.get("debug") === "1",
     scroll: params.get("scroll") === "pan" ? "pan" : "zoom",
+    picture: picture === "still" || picture === "living" ? picture : null,
     townspeople: !(params.get("debug") === "1" && params.get("townspeople") === "0"),
   };
 }

@@ -34,6 +34,9 @@
 //   pnpm shot --saves               the title, the saves screen and the menu of the game: a city is
 //                                   saved, changed, loaded, copied to a file and brought back, and
 //                                   its state hash compared each time (see saves.ts)
+//   pnpm shot --title               only the title's part of --game: the title at four sizes, its
+//                                   picture under the saves list and the waking card, and what
+//                                   stands in without WebGL (see titleWalk.ts)
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -185,6 +188,14 @@ if (args.has("play")) {
   const problems = await runBookShots(args);
   for (const problem of problems) console.log(`PROBLEM ${problem}`);
   console.log(problems.length === 0 ? "book checks: PASS" : "book checks: FAIL");
+  if (problems.length > 0) process.exitCode = 1;
+} else if (args.has("title")) {
+  const { ensureWebBuild } = await import("./browser.js");
+  const { runTitleWalk } = await import("./titleWalk.js");
+  ensureWebBuild(!args.has("no-build"));
+  const problems = await runTitleWalk();
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "title checks: PASS" : "title checks: FAIL");
   if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("game")) {
   const { runGameShots } = await import("./game.js");

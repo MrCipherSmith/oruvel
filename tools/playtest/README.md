@@ -106,7 +106,7 @@ the wrapper; then you must call `finish()`.
 | `clickPoint(x, y)`, `dragPoints(from, to)` | The same at screen points, also outside the window |
 | `resizeWindow(w, h)`, `reload()` | Window and page |
 | `openWith({ lang: "en", new: null })` | Loads the address with other parameters; `null` takes one away |
-| `openTitle()` | Opens the title screen (`title=1`); from there `clickControl("titleContinue")` or `"titleNew"`, then `waitForGame()` |
+| `openTitle()` | Opens the title screen (`title=1`, its picture still); from there `clickControl("titleContinue")` or `"titleNew"`, then `waitForGame()` |
 | `restartingPage(step, then?)` | For a step that makes the game start its page again (a save loaded, the quick load, the way to the title): takes it and waits for the town, or with `"title"` for the title |
 | `waitTicks(n)` | Waits by reading the tick; fails at once in a pause. 40 ticks are a day, 960 a month |
 | `waitForAutosave()` | Waits for the turn of the month and the save that comes with it |

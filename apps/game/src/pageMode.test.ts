@@ -15,14 +15,19 @@ describe("pageMode", () => {
 
 describe("readGameParams", () => {
   it("is Russian, continues the last city and gives no debug handle by default", () => {
-    expect(readGameParams("")).toEqual({ language: "ru", newCity: false, seed: DEFAULT_SEED, debug: false, scroll: "zoom", townspeople: true });
+    expect(readGameParams("")).toEqual({ language: "ru", newCity: false, seed: DEFAULT_SEED, debug: false, scroll: "zoom", picture: null, townspeople: true });
   });
   it("reads its parameters and ignores a seed that is no 32-bit number", () => {
-    expect(readGameParams("?lang=en&new=1&seed=77&debug=1&scroll=pan")).toEqual({ language: "en", newCity: true, seed: 77, debug: true, scroll: "pan", townspeople: true });
+    expect(readGameParams("?lang=en&new=1&seed=77&debug=1&scroll=pan")).toEqual({ language: "en", newCity: true, seed: 77, debug: true, scroll: "pan", picture: null, townspeople: true });
     expect(readGameParams("?debug=1&townspeople=0").townspeople).toBe(false);
     expect(readGameParams("?townspeople=0").townspeople).toBe(true);
     expect(readGameParams("?seed=-3").seed).toBe(DEFAULT_SEED);
     expect(readGameParams("?seed=x").seed).toBe(DEFAULT_SEED);
+  });
+  it("takes a wish for the title's picture, and leaves any other word to the device", () => {
+    expect(readGameParams("?title=1&picture=still").picture).toBe("still");
+    expect(readGameParams("?picture=living").picture).toBe("living");
+    expect(readGameParams("?picture=1").picture).toBeNull();
   });
   it("takes the language in capitals too, and any other word as Russian", () => {
     expect(readGameParams("?lang=EN").language).toBe("en");

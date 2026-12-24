@@ -1,5 +1,5 @@
 /*
- * The saves screen: one sheet over the dimmed sunrise backdrop. The list is one grid, and
+ * The saves screen: one sheet over the title's dimmed picture. The list is one grid, and
  * every row takes its columns from it (subgrid), so figures line up down the whole list.
  * When a row does not fit on one line (a small window, a large interface scale, longer
  * wording) the component sets the "tight" layout, in which "keep a copy" and "delete" show
@@ -13,7 +13,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  /* The backdrop covers the whole box; the sheet keeps out of a cut-out and off the home bar. */
+  /* The screen covers the whole box; the sheet keeps out of a cut-out and off the home bar. */
   padding: calc(1.25rem + var(--rc-safe-top)) calc(1.25rem + var(--rc-safe-right)) calc(1.25rem + var(--rc-safe-bottom)) calc(1.25rem + var(--rc-safe-left));
   overflow: hidden;
   pointer-events: auto;

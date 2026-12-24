@@ -1,7 +1,6 @@
-// The title screen (FR-SAVE-01): the game's name, then "Continue" as the first and largest
-// action with the city and the in-game date of the latest good save, then New game, Load
-// and Settings, and the build version in a corner. With no save to continue, "New game" is
-// the first and largest action. Everything comes in as props and leaves as callbacks.
+// The title screen (FR-SAVE-01): the name, "Continue" with the latest save, a new game, the
+// saves, the settings when there are any, and the version. The picture under it is not part
+// of the screen: it outlives it (title/titlePicture.ts).
 
 import type { CalendarDef } from "@rc/content";
 import { useEffect, useRef } from "preact/hooks";
@@ -10,10 +9,9 @@ import type { ContinueSave } from "../front";
 import { t } from "../text/runtime";
 import { gameDateText } from "../text/saveText";
 import { DateDial } from "./DateDial";
-import { FrontGlyph, type FrontGlyphName } from "./frontGlyphs";
+import { FrontGlyph } from "./frontGlyphs";
 import plate from "./plate.module.css";
 import styles from "./TitleScreen.module.css";
-import { ValleyDawn } from "./ValleyDawn";
 
 export interface TitleScreenProps {
   readonly calendar: CalendarDef;
@@ -28,100 +26,94 @@ export interface TitleScreenProps {
   readonly onSettings?: () => void;
 }
 
-interface EntryProps {
-  readonly id: string;
-  readonly glyph: FrontGlyphName;
-  readonly label: string;
-  readonly onSelect: () => void;
-}
-
-function Entry({ id, glyph, label, onSelect }: EntryProps) {
+/**
+ * The name as a drawn block: the words that carry it stand large, a joining word between them
+ * small. It is the text of the catalogue, cut at its spaces and nothing else.
+ */
+function Name() {
+  const words = t("ui.title.name").split(" ");
   return (
-    <li class={styles.entryCell}>
-      <button type="button" class={`${plate.button} ${styles.entry}`} data-testid={id} onClick={onSelect}>
-        <span class={styles.entryGlyph}>
-          <FrontGlyph name={glyph} />
-        </span>
-        <span class={styles.entryLabel}>{label}</span>
-      </button>
-    </li>
+    <h1 class={styles.name} data-testid="title-name">
+      {words.map((word, index) => {
+        const joins = index > 0 && index < words.length - 1;
+        return (
+          <span key={index} class={joins ? styles.joint : styles.word}>
+            {word}
+            {index < words.length - 1 ? " " : null}
+          </span>
+        );
+      })}
+    </h1>
   );
 }
 
-/** A short rule under the name: the river, with the sun standing over its source. */
-function Ornament() {
+/** The sun on the river's line: closes the name and opens the line under it. */
+function Rule() {
   return (
-    <svg class={styles.ornament} viewBox="0 0 132 20" aria-hidden="true">
-      <path class={styles.ornamentRiver} d="M30 11c9-7 17-7 26 0s17 7 26 0 17-7 26 0 13 6 20 2" />
-      <circle class={styles.ornamentSun} cx="11" cy="10" r="8" />
+    <svg class={styles.rule} viewBox="0 0 320 24" aria-hidden="true">
+      <path class={styles.ruleRiver} d="M4 14c18-9 34-9 52 0s34 9 52 0" />
+      <path class={styles.ruleRiver} d="M212 14c18-9 34-9 52 0s34 9 52 0" />
+      <path class={styles.ruleSun} d="M145 18a15 15 0 0 1 30 0Z" />
+      <path class={styles.ruleRiver} d="M128 21.5h64" />
     </svg>
   );
 }
 
 export function TitleScreen({ calendar, version, continueSave, onContinue, onNewGame, onLoad, onSettings }: TitleScreenProps) {
   const first = useRef<HTMLButtonElement>(null);
-  // The first action takes the focus, so that Enter alone continues the game.
   useEffect(() => {
-    first.current?.focus();
+    first.current?.focus({ preventScroll: true });
   }, []);
-
+  const entry = (id: string, label: string, onSelect: () => void) => (
+    <li class={styles.entryCell}>
+      <button type="button" class={`${plate.button} ${styles.entry}`} data-testid={id} onClick={onSelect}>
+        {label}
+      </button>
+    </li>
+  );
   return (
     <main class={styles.screen} data-testid="title-screen">
-      <ValleyDawn />
-      <div class={styles.column}>
+      <div class={styles.layout}>
         <header class={styles.masthead}>
-          <h1 class={styles.name} data-testid="title-name">
-            {t("ui.title.name")}
-          </h1>
-          <Ornament />
+          <Name />
+          <Rule />
           <p class={styles.tagline}>{t("ui.title.tagline")}</p>
         </header>
-
         <nav class={styles.menu} aria-label={t("ui.title.menu")}>
           {continueSave === null ? (
             <button ref={first} type="button" class={`${plate.button} ${styles.primary}`} data-testid="title-new" onClick={onNewGame}>
-              <span class={styles.primaryGlyph}>
-                <FrontGlyph name="sprout" />
-              </span>
               <span class={styles.primaryText}>
                 <span class={styles.primaryLabel}>{t("ui.title.new")}</span>
               </span>
-              <span class={styles.primaryArrow}>
+              <span class={styles.arrow}>
                 <FrontGlyph name="forward" />
               </span>
             </button>
           ) : (
-            <button
-              ref={first}
-              type="button"
-              class={`${plate.button} ${styles.primary}`}
-              data-testid="title-continue"
-              title={t("ui.title.continue.tip")}
-              onClick={() => onContinue(continueSave.saveId)}
-            >
+            <button ref={first} type="button" class={`${plate.button} ${styles.primary}`} data-testid="title-continue" title={t("ui.title.continue.tip")} onClick={() => onContinue(continueSave.saveId)}>
               <DateDial calendar={calendar} dayOfYear={continueSave.dayOfYear} />
               <span class={styles.primaryText}>
                 <span class={styles.primaryLabel}>{t("ui.title.continue")}</span>
-                <span class={styles.primaryTown} data-testid="title-continue-town">
-                  {t(continueSave.townKey)}
-                </span>
-                <span class={styles.primaryDate} data-testid="title-continue-date">
-                  {gameDateText(calendar, continueSave.year, continueSave.dayOfYear)}
+                <span class={styles.primaryNote}>
+                  <span class={styles.primaryTown} data-testid="title-continue-town">
+                    {t(continueSave.townKey)}
+                  </span>
+                  <span data-testid="title-continue-date">{gameDateText(calendar, continueSave.year, continueSave.dayOfYear)}</span>
                 </span>
               </span>
-              <span class={styles.primaryArrow}>
+              <span class={styles.arrow}>
                 <FrontGlyph name="forward" />
               </span>
             </button>
           )}
-          <ul class={`${plate.plate} ${styles.entries}`}>
-            {continueSave === null ? null : <Entry id="title-new" glyph="sprout" label={t("ui.title.new")} onSelect={onNewGame} />}
-            <Entry id="title-load" glyph="stack" label={t("ui.title.load")} onSelect={onLoad} />
-            {onSettings === undefined ? null : <Entry id="title-settings" glyph="sliders" label={t("ui.title.settings")} onSelect={onSettings} />}
+          <ul class={styles.entries}>
+            {continueSave === null ? null : entry("title-new", t("ui.title.new"), onNewGame)}
+            {entry("title-load", t("ui.title.load"), onLoad)}
+            {onSettings === undefined ? null : entry("title-settings", t("ui.title.settings"), onSettings)}
           </ul>
         </nav>
       </div>
-      <p class={`${plate.plate} ${styles.version}`} data-testid="title-version">
+      <p class={styles.version} data-testid="title-version">
         {t("ui.title.version", { version })}
       </p>
     </main>

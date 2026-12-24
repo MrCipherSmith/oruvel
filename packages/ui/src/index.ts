@@ -24,6 +24,9 @@ export type {
 } from "./front";
 export { SAVE_KINDS } from "./front";
 export { mountFront } from "./mountFront";
+export { mountTitlePicture } from "./components/title/titlePicture";
+export type { PictureScene, TitlePicture, TitlePictureOptions } from "./components/title/titlePicture";
+export type { PictureAsked } from "./components/title/pictureSetting";
 export type { FrontHandle, FrontOptions } from "./mountFront";
 export { SavesScreen } from "./components/SavesScreen";
 export type { SavesScreenProps } from "./components/SavesScreen";

@@ -26,6 +26,8 @@
 //   upright-402x874-<stop>.png, upright-440x956-<stop>.png, upright-402x690-<stop>.png
 //                          the same in windows the size of a phone held upright, walked by
 //                          touch, with the gestures of one and two fingers (see touchUpright.ts)
+//   title-<size>.png, title-living.png, title-saves.png, title-waking.png, title-lost.png,
+//   title-no-webgl.png     the title and its picture (see titleWalk.ts)
 //
 // It also checks what a picture cannot show: no command was refused, the pointer ray finds
 // the tile that the engine's own projection puts under the pointer, the ghost's verdict is
@@ -41,6 +43,7 @@ import { openPage, type BrowserPage } from "./browser.js";
 import { runLayoutShots } from "./gameLayout.js";
 import { runTouchLayoutShots } from "./touchLayout.js";
 import { runBookShots } from "./book.js";
+import { runTitleWalk } from "./titleWalk.js";
 import { runUprightShots } from "./touchUpright.js";
 import { GAME_SHOT_CAMERA, GAME_SHOT_LONE_ROAD, GAME_SHOT_SEED, GAME_SHOT_TOWN, GAME_SHOT_TOWN_CAMERA, RAMP_SHOT_CAMERA, RAMP_SHOT_JUNCTION_CAMERA, RAMP_SHOT_ROAD, RAMP_SHOT_RUN } from "./gameTown.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
@@ -315,6 +318,8 @@ export async function runGameShots(args: ReadonlyMap<string, string>): Promise<b
   if (!args.has("url")) problems.push(...(await runUprightShots(args)));
   // And the Almanac: its ways in, every section, the watch post's panel (see book.ts).
   if (!args.has("url")) problems.push(...(await runBookShots(args)));
+  // The title before it, with its picture.
+  if (!args.has("url")) problems.push(...(await runTitleWalk()));
   for (const problem of problems) {
     console.log(`PROBLEM ${problem}`);
   }

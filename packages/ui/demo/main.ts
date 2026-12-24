@@ -17,6 +17,7 @@
 //   screen=title|saves the front screens instead of the in-game shell, fed by the mock
 //                     front bridge; with it:
 //   saves=mixed|none  the mock's mixed list (default) or no saves at all
+//   art=a|b|c         a candidate picture of the title
 //   notice=0          without the one-time notice about browser storage
 // `window.__uiDemo` gives the page's bridge and handle to the screenshot script.
 
@@ -24,7 +25,7 @@ import { textCatalogues } from "@rc/content";
 
 import {
   BUILD_CATEGORIES, LANGUAGES, UI_SCALES, createMockBridge, createMockFrontBridge, latestGoodSave, mockBuildList,
-  mockInspector, mockSaveCities, mountFront, mountUi, pseudoLongCatalogue, setCatalogueOverride, shippedCalendar,
+  mockInspector, mockSaveCities, mountFront, mountTitlePicture, mountUi, pseudoLongCatalogue, setCatalogueOverride, shippedCalendar,
   type FrontHandle, type GoalSample, type InspectorSlot, type Language, type MockBridge, type MockFrontBridge,
   type MockSaveNames, type TextParams, type UiHandle, type UiScale,
 } from "../src/index";
@@ -62,7 +63,11 @@ if (frontScreen !== undefined) {
     storageNotice: query.get("notice") !== "0",
   });
   // The demo shows real dates in one fixed zone, so that screenshots do not depend on the machine.
-  const ui = mountFront(root, front, { language, scale, screen: frontScreen, timeZone: "Europe/Moscow" });
+  const backdrop = document.getElementById("picture");
+  if (backdrop === null) throw new Error("demo page is missing #picture");
+  // Painted once unless the address asks for the living picture: the demo's pictures are then the same each time.
+  const picture = mountTitlePicture(backdrop, { kitUrl: new URL("kit/", document.baseURI).href, asked: query.get("picture") === "living" ? "living" : "still" });
+  const ui = mountFront(root, front, { language, scale, screen: frontScreen, timeZone: "Europe/Moscow", picture });
   window.__uiFront = { ready: true, bridge: front, ui };
 } else {
   mountShell(root, map);

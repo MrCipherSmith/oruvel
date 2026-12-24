@@ -221,12 +221,14 @@ export class Player {
   }
 
   /**
-   * Opens the same address with `title=1`: the title screen, which the runner's address skips.
+   * Opens the same address with `title=1&picture=still`: the title screen, which the runner's address skips.
    * From there `clickControl("titleContinue")` or `clickControl("titleNew")`, then `waitForGame()`.
    */
   async openTitle(): Promise<void> {
     const url = new URL(this.page.url());
     url.searchParams.set("title", "1");
+    // Painted once: the moving picture would slow a session without a graphics card.
+    url.searchParams.set("picture", "still");
     await this.note(`open ${url.href}`);
     await this.page.goto(url.href, { waitUntil: "load", timeout: 60_000 });
     await this.until(() => this.exists(CONTROLS.title), "the title screen did not appear", 60_000);
