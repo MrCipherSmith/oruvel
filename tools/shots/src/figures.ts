@@ -18,7 +18,7 @@
 //
 // It prints what 300 and 600 people cost at both steps: triangles, draw calls, and the
 // processor's time to place them. Frame times are of software rendering: they say nothing
-// about a real graphics card. `--no-clip`, `--measure-only` and `--pictures-only` leave parts out.
+// about a real graphics card. `--no-clip`, `--measure-only` and `--pictures-only` leave parts out; `--clip-only` makes the clips alone.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -406,6 +406,11 @@ export async function runFigureShots(args: ReadonlyMap<string, string>): Promise
   };
   if (args.has("river")) {
     await run((page) => river(page, args.get("river") === "true" ? "" : `-${args.get("river") ?? ""}`), 1, "1");
+    for (const problem of problems) console.error(`problem: ${problem}`);
+    return problems.length === 0;
+  }
+  if (args.has("clip-only")) {
+    await run((page) => film(page, problems), 1, "1");
     for (const problem of problems) console.error(`problem: ${problem}`);
     return problems.length === 0;
   }

@@ -1078,7 +1078,8 @@ export class StreetLife {
   private walk(plan: Plan, way: Way, into: number, span: number, run: number, start: number, standX: number, standY: number, person: StreetPerson): number {
     const { house, index: k } = person;
     // To the right of the middle of the street, each person on a lane of their own.
-    const lane = 0.12 + 0.13 * (k & 1) + 0.07 * streetHash(house, k, 0, SALT.lane);
+    const { laneFrom, laneTo } = this.tuning;
+    const lane = laneFrom + (laneTo - laneFrom) * streetHash(house, k, 0, SALT.lane);
     const part = into < run ? -1 : into > span - run ? 1 : 0;
     person.walking = part !== 0;
     if (part === 0) {

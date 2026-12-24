@@ -192,6 +192,27 @@ describe("who is where at a tick", () => {
     }
   });
 
+  it("keeps to the track in the middle of the street, on its right side", () => {
+    const made = town();
+    // Half the lighter track of the drawn path (`path_tile` of the asset kit: 0.68 wide, a verge of 0.09 on each side),
+    // less how far an adult's outer foot is from the body's middle.
+    const track = 0.68 / 2 - 0.09 - 0.09;
+    let seen = 0;
+    for (const { people } of film(made, lifeOf(made), 0, 6000, 5)) {
+      for (const person of people) {
+        const x = Math.floor(person.x);
+        const onStreet = Math.floor(person.y) === 10 && x > 3 && x < 36;
+        // Children run in rings; whoever crosses the street to a gate or a stall is not on the way along it.
+        if (person.child || !person.walking || !onStreet || Math.abs(person.faceX) < 0.9999) continue;
+        const right = (person.y - 10.5) * Math.sign(person.faceX);
+        expect(right).toBeGreaterThan(0);
+        expect(right).toBeLessThanOrEqual(track + 1e-9);
+        seen += 1;
+      }
+    }
+    expect(seen).toBeGreaterThan(500);
+  });
+
   it("moves without jumps, and faces the way it walks", () => {
     const made = town();
     const life = lifeOf(made);

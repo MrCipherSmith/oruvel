@@ -36,6 +36,9 @@ export interface StreetLifeDef {
   readonly talkersPerTile: number;
   /** The least distance of two who stand, in hundredths of a tile. */
   readonly standApart: number;
+  /** How far to the right of the middle of the street people walk, tiles. */
+  readonly laneFrom: number;
+  readonly laneTo: number;
   readonly weights: { readonly usual: StreetWeights; readonly field: StreetWeights };
 }
 
@@ -53,7 +56,7 @@ export function compileStreetLife(value: unknown): StreetLifeDef {
   rejectUnknownKeys(doc, path, [
     "_note", "figureHeights", "figuresMax", "townspeopleMax", "sharePercent", "childPercent", "atHomePercent", "headclothPercent", "outingTicks",
     "childOutingTicks", "homeTicks", "ticksPerTile", "childTicksPerTile", "reachTiles", "fireDistance", "waitTicks",
-    "talkPlaces", "talkTilePercent", "standersPerTile", "talkersPerTile", "standApart", "weights",
+    "talkPlaces", "talkTilePercent", "standersPerTile", "talkersPerTile", "standApart", "laneFrom", "laneTo", "weights",
   ]);
   const int = (key: string, min: number, max: number): number => asInt(doc[key], `${path}.${key}`, min, max);
   const figureHeights = asArray(doc["figureHeights"], `${path}.figureHeights`, 1).map((entry, i) => {
@@ -65,6 +68,7 @@ export function compileStreetLife(value: unknown): StreetLifeDef {
   figureHeights.forEach((row, i) => {
     if (i > 0 && row.pixelsPerTile <= (figureHeights[i - 1]?.pixelsPerTile ?? 0)) throw new ContentError(`${path}.figureHeights[${String(i)}]`, "scales must rise");
   });
+  const laneFrom = int("laneFrom", 0, 45);
   const wait = asObject(doc["waitTicks"], `${path}.waitTicks`);
   rejectUnknownKeys(wait, `${path}.waitTicks`, ["well", "stall"]);
   const weights = asObject(doc["weights"], `${path}.weights`);
@@ -90,6 +94,8 @@ export function compileStreetLife(value: unknown): StreetLifeDef {
     standersPerTile: int("standersPerTile", 1, 9),
     talkersPerTile: int("talkersPerTile", 2, 9),
     standApart: int("standApart", 0, 100),
+    laneFrom: laneFrom / 100,
+    laneTo: int("laneTo", laneFrom, 45) / 100,
     weights: { usual: weightsOf(weights["usual"], `${path}.weights.usual`), field: weightsOf(weights["field"], `${path}.weights.field`) },
   };
 }
