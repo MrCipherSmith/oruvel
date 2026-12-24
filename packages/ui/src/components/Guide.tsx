@@ -3,13 +3,20 @@
 // plate, opens the dock category the line speaks of, and can be put away and called back.
 // `LetterChip` is the way back to the Council's letter. `PlaceLabel` names a landmark of
 // the map under the pointer (the valley's entry) and never takes the pointer.
+//
+// In a low window (Guide.module.css) the pill under the goals is not drawn: `GuideChip`, a
+// square button in the corner beside the dock, calls the line and puts it away, and the
+// line lies under the top bar over the map like the letter, because there is no row to spare
+// for it. Its button that opens a dock category puts it away again there: the tray needs
+// the room.
 
 import { toggleCategory } from "../actions";
 import { guide, letter, placeLabel, setGuideDismissed, setLetterOpen, type GuideSample } from "../guidance";
 import * as store from "../store";
 import { t } from "../text/runtime";
 import { CategoryGlyph, CheckGlyph, CloseGlyph } from "./glyphs";
-import { PennantGlyph, SheetGlyph } from "./guidanceGlyphs";
+import { lowWindow } from "../windowClass";
+import { PennantGlyph, SheetGlyph, StepsGlyph } from "./guidanceGlyphs";
 import styles from "./Guide.module.css";
 import plate from "./plate.module.css";
 
@@ -22,6 +29,19 @@ export function LetterChip() {
   return (
     <button type="button" class={chip} data-testid="letter-reopen" title={t("guide.letter.reopen")} aria-label={t("guide.letter.reopen")} onClick={() => setLetterOpen(true)}>
       <SheetGlyph />
+    </button>
+  );
+}
+
+/** The guide's switch beside the dock: calls the line and puts it away. Drawn in a low window only, where the pill under the goals is not. */
+export function GuideChip() {
+  const sample = guide.value;
+  if (sample === null) return null;
+  const shown = !sample.dismissed;
+  const label = t(shown ? "guide.dismiss" : "guide.restore");
+  return (
+    <button type="button" class={`${chip} ${styles.switch}`} data-testid="guide-switch" title={label} aria-label={label} aria-expanded={shown} onClick={() => setGuideDismissed(shown)}>
+      <StepsGlyph />
     </button>
   );
 }
@@ -75,7 +95,10 @@ export function Guide() {
             data-testid="guide-open"
             title={t("guide.open", { category: { key: `ui.dock.category.${category}` } })}
             aria-label={t("guide.open", { category: { key: `ui.dock.category.${category}` } })}
-            onClick={() => toggleCategory(category)}
+            onClick={() => {
+              toggleCategory(category);
+              if (lowWindow()) setGuideDismissed(true);
+            }}
           >
             <CategoryGlyph category={category} />
           </button>

@@ -1,6 +1,6 @@
 // Glyphs of guidance, drawn for this game on the same 16-unit grid as the others: a bell,
 // a round mark and a lozenge for the two calmer kinds of message, a written sheet, a post
-// with a pennant. No glyph carries text (UI-X3).
+// with a pennant, a flight of steps. No glyph carries text (UI-X3).
 
 import plate from "./plate.module.css";
 
@@ -42,6 +42,15 @@ export function PennantGlyph() {
   return (
     <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true">
       <path d="M4 1h1.6v14H4ZM6.6 2 13.5 4.6 6.6 7.2Z" />
+    </svg>
+  );
+}
+
+/** The guide put away: steps that rise, for "what next". */
+export function StepsGlyph() {
+  return (
+    <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M1.5 14.5v-3.6h4.2V7.6h4.2V4.3h4.6v10.2Z" />
     </svg>
   );
 }

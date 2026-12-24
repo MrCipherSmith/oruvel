@@ -101,6 +101,22 @@
   --rc-ink: var(--rc-slot-opening-dark);
   --rc-ink-muted: var(--rc-slot-soil-wet);
 
+  /*
+   * Safe-area insets (cut-outs, rounded corners, the home bar): how far a control keeps from
+   * each edge of the page's box. The page's script writes them in pixels on the root element
+   * when the box is smaller than the stated window; until then, and without a script, they
+   * are the browser's own. The map does not keep out; panels do, through these.
+   *
+   * The box itself is four more properties the page may set on the root element
+   * (--rc-view-left, -top, -width, -height); `#ui-root` takes them, and is the whole window
+   * without them (App.module.css). In a window lower than 500 px the page also sets
+   * `data-rc-window="low"` there, and panels take their compact form.
+   */
+  --rc-safe-top: env(safe-area-inset-top, 0px);
+  --rc-safe-right: env(safe-area-inset-right, 0px);
+  --rc-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --rc-safe-left: env(safe-area-inset-left, 0px);
+
   --rc-font: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
   --rc-font-display: "Piazzolla", Georgia, "Times New Roman", serif;
   --rc-text-s: 0.75rem;

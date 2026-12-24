@@ -63,7 +63,7 @@ function setup() {
   };
   const router = createInputRouter({ view, tools, shell, now: () => now, settings: () => settings.current });
   const take = (): string[] => calls.splice(0, calls.length);
-  const pointer = (x: number, y: number, more: Partial<PointerInput> = {}): PointerInput => ({ pointerId: 1, button: 0, x, y, onMap: true, shift: false, alt: false, ...more });
+  const pointer = (x: number, y: number, more: Partial<PointerInput> = {}): PointerInput => ({ pointerId: 1, kind: "mouse", button: 0, x, y, onMap: true, shift: false, alt: false, ...more });
   const key = (code: string, more: Partial<KeyInput> = {}): KeyInput => ({ code, repeat: false, shift: false, alt: false, ctrl: false, meta: false, focus: "none", ...more });
   const wheel = (deltaY: number, more: Partial<WheelInput> = {}): WheelInput => ({ x: 400, y: 300, deltaX: 0, deltaY, deltaMode: 0, ctrl: false, over: "map", ...more });
   return {

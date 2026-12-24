@@ -17,6 +17,7 @@ import {
 
 import { StatsOverlay } from "./overlay.js";
 import type { SpikeParams } from "./params.js";
+import { pageBox } from "./window/pageBox.js";
 
 interface SpikeReport extends MeasureResult {
   readonly mode: string;
@@ -115,6 +116,11 @@ async function start(params: SpikeParams): Promise<void> {
     view.setCameraPose(params.camera);
   }
   window.addEventListener("resize", () => {
+    view.resize();
+  });
+  // The page's box can change without the window doing so (a phone's browser bars, an
+  // on-screen keyboard): the canvas has a new size then, and the view is resized the same way.
+  pageBox().onChange(() => {
     view.resize();
   });
 

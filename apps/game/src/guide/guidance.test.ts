@@ -75,6 +75,21 @@ describe("the guide", () => {
     expect(last().guide?.dismissed).toBe(true);
   });
 
+  it("starts put away where the window is too low for it, and the save keeps only what the player chose", () => {
+    const low = setup({ guideStartsFolded: true });
+    expect(low.last().guide).toMatchObject({ current: "road", dismissed: true });
+    // Folded by the window, not by the player: the save does not say "put away".
+    expect((low.guidance.saved() as { guideDismissed: boolean }).guideDismissed).toBe(false);
+    low.guidance.setGuideDismissed(false);
+    expect(low.last().guide?.dismissed).toBe(false);
+    expect((low.guidance.saved() as { guideDismissed: boolean }).guideDismissed).toBe(false);
+    low.guidance.setGuideDismissed(true);
+    expect(low.last().guide?.dismissed).toBe(true);
+    expect((low.guidance.saved() as { guideDismissed: boolean }).guideDismissed).toBe(true);
+    // A save in which the guide was on screen opens folded all the same in a low window.
+    expect(setup({ guideStartsFolded: true, saved: { guideDismissed: false } }).last().guide?.dismissed).toBe(true);
+  });
+
   it("is not offered outside the first mission", () => {
     expect(setup({ mission: { ...mission, order: 2 } }).last().guide).toBeNull();
     expect(setup({ mission: null }).last()).toMatchObject({ guide: null, letter: null });

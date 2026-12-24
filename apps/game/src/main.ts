@@ -10,6 +10,7 @@ import { devText } from "./devText.js";
 import { pageMode } from "./pageMode.js";
 import { readParams, type SpikeParams } from "./params.js";
 import { startAppUpdate, type AppUpdate, type AppUpdateState } from "./pwa.js";
+import { pageBox } from "./window/pageBox.js";
 
 /** What the harness reads about the installed page: the build name and the update state. */
 interface AppAutomation {
@@ -78,6 +79,9 @@ async function startShell(params: SpikeParams): Promise<AppUpdate> {
   return update;
 }
 
+// The page's box first: the map and the interface are laid out in it. `debug=1` shows what
+// the browser reports about the window, in every mode of the page.
+pageBox({ facts: new URLSearchParams(window.location.search).get("debug") === "1" });
 const mode = pageMode(window.location.search);
 const pageParams = readParams(window.location.search);
 const shell = startShell(pageParams);

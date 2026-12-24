@@ -51,7 +51,7 @@ export const victory = signal<VictorySample | null>(null);
 export const purse = signal<PurseSample | null>(null);
 export const people = signal<PeopleSample | null>(null);
 /** The note open under the status cluster: the treasury's or the residents'. Pure interface state. */
-export const statusNote = signal<"funds" | "people" | null>(null);
+export const statusNote = signal<"date" | "funds" | "people" | null>(null);
 /** The answer of the bridge's inspector query for `selection`; written by `refreshInspector`. */
 export const inspector = signal<InspectorData | null>(null);
 

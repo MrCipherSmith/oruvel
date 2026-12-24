@@ -12,6 +12,9 @@
 // it away and does not pause the town (D-6 of the first browser round). At the end it pauses
 // the town, puts the guide away and opens the page again with "lang=EN": the guide is still
 // away, and the page is English (D-10).
+//
+// Windows lower than 500 px (a phone held sideways) have an arrangement of their own, and a
+// check of their own beside this one: touchLayout.ts.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";

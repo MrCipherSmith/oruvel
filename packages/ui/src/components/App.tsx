@@ -6,13 +6,18 @@
 // speaks, the strip of his words. The three rows are a grid, so panels cannot overlap by
 // construction. The refusal message and the confirmation and the victory card lie over everything.
 // Every panel has its own error boundary.
+//
+// In a low window (under 500 px of height: a phone held sideways; the page marks it, see
+// theme.css) the same panels take a compact form, each in its own style sheet: the status in
+// one row, every round button of the top bar in one line, the guide and the letter as
+// layers under the top bar, the panels of the middle row side by side.
 
 import styles from "./App.module.css";
 import { BuildDock, BuildTray } from "./BuildDock";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { GameMenu, MenuButton, SaveNotice } from "./GameMenu";
 import { GoalPills } from "./GoalPills";
-import { Guide, LetterChip, PlaceLabel } from "./Guide"; // guidance
+import { Guide, GuideChip, LetterChip, PlaceLabel } from "./Guide"; // guidance
 import { HeraldBell, HeraldCards, HeraldLog } from "./Herald"; // guidance
 import { Inspector } from "./Inspector";
 import { MissionLetter } from "./MissionLetter"; // guidance
@@ -86,7 +91,12 @@ export function App() {
           <BuildTray />
         </PanelBoundary>
         <div class={styles.dockRow}>
-          <div />
+          {/* guidance: in a low window, the guide's button; nothing is drawn here otherwise */}
+          <div class={styles.dockStart}>
+            <PanelBoundary panel="guideChip">
+              <GuideChip />
+            </PanelBoundary>
+          </div>
           <PanelBoundary panel="dock">
             <BuildDock />
           </PanelBoundary>

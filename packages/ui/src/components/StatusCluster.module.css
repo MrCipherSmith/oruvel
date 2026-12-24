@@ -121,3 +121,40 @@
 .noteLine + .noteLine {
   margin-block-start: 0.375rem;
 }
+
+/*
+ * A low window: one row. The ring alone stands for the date, and each item is its caption
+ * over its value; the second lines, the mood's bar and the line about debt are not drawn.
+ * What they say is in the notes, which open at a press (also the ring's, there). The row is
+ * as high as the time control beside it.
+ */
+:global(html[data-rc-window="low"]) .cluster {
+  align-items: center;
+}
+
+:global(html[data-rc-window="low"]) .date {
+  padding: 0 0.25rem;
+}
+
+:global(html[data-rc-window="low"]) .lines,
+:global(html[data-rc-window="low"]) .sub,
+:global(html[data-rc-window="low"]) .moodBar,
+:global(html[data-rc-window="low"]) .debt {
+  display: none;
+}
+
+:global(html[data-rc-window="low"]) .item {
+  gap: 0;
+  padding: 0.125rem 0.375rem;
+}
+
+/* A size between the two lines of the wide arrangement: the row must hold a purse of six figures. */
+:global(html[data-rc-window="low"]) .value {
+  font-size: 1rem;
+}
+
+/* The note never leaves the window: it scrolls inside when the window is lower than its lines. */
+:global(html[data-rc-window="low"]) .note {
+  max-block-size: calc(var(--rc-view-height, 100vh) - 5rem);
+  overflow-y: auto;
+}

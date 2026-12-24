@@ -46,6 +46,8 @@ export interface BrowserPage {
 
 export interface BrowserContext {
   newPage(): Promise<BrowserPage>;
+  /** A script that runs in every page of the context before the page's own. */
+  addInitScript(script: { content: string }): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -166,6 +168,11 @@ export interface SessionOptions extends LaunchOptions {
   /** Query string without the leading "?". */
   readonly query: string;
   readonly readyTimeoutMs: number;
+  /**
+   * Source of a script that runs before the page's own, at every load: for a stand-in of
+   * something the browser cannot be made to report (see touchLayout.ts).
+   */
+  readonly initScript?: string;
   /** Called with the new page before it loads anything: for a listener that must miss nothing. */
   readonly beforeLoad?: (page: BrowserPage) => void;
 }
@@ -195,6 +202,7 @@ export async function openPage(options: SessionOptions, handle: string, label: s
   try {
     // Fixed canvas size and device pixel ratio 1 (TST-M7).
     const context = await browser.newContext({ viewport: { width: options.width, height: options.height }, deviceScaleFactor: 1 });
+    if (options.initScript !== undefined) await context.addInitScript({ content: options.initScript });
     const page = await context.newPage();
     const consoleErrors: string[] = [];
     page.on("console", (message) => {

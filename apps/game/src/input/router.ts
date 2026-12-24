@@ -61,8 +61,17 @@ export interface ShellPort {
   run(action: ShellAction, phase: "down" | "up"): void;
 }
 
+/** What holds the pointer: a mouse (and anything unnamed), a finger or a pen. */
+export type PointerKind = "mouse" | "touch" | "pen";
+
 export interface PointerInput {
   readonly pointerId: number;
+  /**
+   * The pointer's kind, as the browser names it. Nothing in the router reads it yet: it is
+   * passed on so that the rules for a finger (the touch plan in `docs/planning/touch/`) have
+   * it where they will be written.
+   */
+  readonly kind: PointerKind;
   /** The button that went down or up: 0 left, 1 middle, 2 right; -1 for a move with no change of buttons. */
   readonly button: number;
   readonly x: number;

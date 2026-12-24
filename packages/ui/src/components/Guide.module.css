@@ -156,3 +156,48 @@
   font-size: var(--rc-text-s);
   color: var(--rc-text-muted);
 }
+
+/*
+ * The guide's switch, a square button in the corner beside the dock. Only a low window draws
+ * it: there the pill under the goals would cost a row of its own.
+ */
+.switch {
+  display: none;
+}
+
+:global(html[data-rc-window="low"]) .switch {
+  display: flex;
+}
+
+/* The line is on screen: told by the frame, as the tool in hand is. */
+.switch[aria-expanded="true"] {
+  border-color: var(--rc-active);
+  color: var(--rc-active);
+}
+
+:global(html[data-rc-window="low"]) .box[data-state="away"] {
+  display: none;
+}
+
+/*
+ * A low window: the line, when it is called, lies under the top bar over the map and over
+ * what stands in the two rows below, like the letter; it takes no row. It is put away at its
+ * own button, and scrolls inside before it leaves the window.
+ */
+:global(html[data-rc-window="low"]) .box {
+  position: absolute;
+  grid-area: auto;
+  inset-block-start: 100%;
+  inset-inline: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding-inline: var(--rc-edge);
+}
+
+:global(html[data-rc-window="low"]) .guide {
+  max-inline-size: min(46rem, 100%);
+  max-block-size: calc(var(--rc-view-height, 100vh) - 5.5rem);
+  border-color: var(--rc-active);
+  border-radius: var(--rc-radius);
+  overflow-y: auto;
+}

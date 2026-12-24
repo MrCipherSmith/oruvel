@@ -27,19 +27,22 @@ export function VictoryCard() {
   return (
     <div class={styles.scrim} data-testid="victory-scrim">
       <section class={`${plate.plate} ${styles.card}`} role="dialog" aria-modal="true" aria-label={t("ui.victory.title")} data-testid="victory-card">
-        <h2 class={styles.title}>
-          <CheckGlyph />
-          <span>{t("ui.victory.title")}</span>
-        </h2>
-        <p class={styles.mission}>{t(victory.missionKey)}</p>
-        <p class={styles.line}>{t("event.mission.won")}</p>
-        {/* voice: the Council's letter on the victory, its words and the way to hear them */}
-        {letterKey === null ? null : (
-          <p class={styles.letter} data-value="letter">
-            {t(letterKey)}
-          </p>
-        )}
-        <ListenButton panel="victory" />
+        {/* What is read. In a low window this part scrolls, and the choices stay in view. */}
+        <div class={styles.read}>
+          <h2 class={styles.title}>
+            <CheckGlyph />
+            <span>{t("ui.victory.title")}</span>
+          </h2>
+          <p class={styles.mission}>{t(victory.missionKey)}</p>
+          <p class={styles.line}>{t("event.mission.won")}</p>
+          {/* voice: the Council's letter on the victory, its words and the way to hear them */}
+          {letterKey === null ? null : (
+            <p class={styles.letter} data-value="letter">
+              {t(letterKey)}
+            </p>
+          )}
+          <ListenButton panel="victory" />
+        </div>
         <div class={styles.choices}>
           <button ref={stay} type="button" class={`${plate.button} ${styles.choice}`} data-testid="victory-stay" onClick={() => continueMission("stayAndGovern")}>
             <span class={styles.name}>{t("ui.victory.stay")}</span>

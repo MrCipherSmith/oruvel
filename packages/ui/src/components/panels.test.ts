@@ -604,6 +604,34 @@ describe("what browser round 1 asked of the top bar, the hint and the plot's pan
     expect(takeMissingKeys()).toEqual([]);
   });
 
+  it("in a low window the ring says the date in words when pressed, since its lines are not drawn there; in a full window it does not", () => {
+    mount();
+    set({ funds: 40, purse: { owed: 0, limit: 2000, left: 2040, gift: 1500 } });
+    const ring = (): HTMLButtonElement => root.querySelector("[data-forecast]")?.closest("button") as HTMLButtonElement;
+    const hover = ring().title.split("\n").filter((line) => line !== "");
+    expect(hover.length).toBeGreaterThan(1);
+    // A full window: the lines stand beside the ring, and a press opens no note.
+    act(() => ring().click());
+    expect(maybe("status-note")).toBeNull();
+    expect(ring().getAttribute("aria-expanded")).toBeNull();
+    document.documentElement.setAttribute("data-rc-window", "low");
+    try {
+      act(() => ring().click());
+      expect(find("status-note").dataset["note"]).toBe("date");
+      expect([...find("status-note").querySelectorAll("p")].map((line) => line.textContent)).toEqual(hover);
+      expect(ring().getAttribute("aria-expanded")).toBe("true");
+      // The purse's note takes its place; a second press on the ring closes its own.
+      act(() => cluster("funds")?.closest("button")?.click());
+      expect(find("status-note").dataset["note"]).toBe("funds");
+      act(() => ring().click());
+      act(() => ring().click());
+      expect(maybe("status-note")).toBeNull();
+    } finally {
+      document.documentElement.removeAttribute("data-rc-window");
+    }
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
   it("the Council's gift is named only once the town is in debt and the gift is on its way", () => {
     mount();
     set({ funds: 40, purse: { owed: 0, limit: 2000, left: 2040, gift: 1500 } });

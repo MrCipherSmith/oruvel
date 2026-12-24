@@ -201,3 +201,49 @@
   color: var(--rc-text-muted);
   font-variant-numeric: tabular-nums;
 }
+
+/*
+ * A low window: the row of the map is about as high as one card. The newest card alone is
+ * shown, wider than usual; the others wait behind it and in the log, and each comes forward
+ * when the one before it is put away or goes. A card taller than the row scrolls inside, so
+ * it takes the pointer there. The log is as high as the row.
+ */
+:global(html[data-rc-window="low"]) .cards {
+  flex: 0 1 auto;
+  inline-size: min(24rem, 46%);
+  min-inline-size: 0;
+  max-block-size: 100%;
+}
+
+:global(html[data-rc-window="low"]) .cards > :not(:last-child) {
+  display: none;
+}
+
+:global(html[data-rc-window="low"]) .cards .card {
+  box-sizing: border-box;
+  max-block-size: 100%;
+  padding-block: 0.3125rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+}
+
+:global(html[data-rc-window="low"]) .log {
+  flex: 0 1 auto;
+  min-block-size: 0;
+  max-block-size: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+:global(html[data-rc-window="low"]) .logHeader {
+  position: sticky;
+  inset-block-start: 0;
+  background: var(--rc-plate);
+  padding-block: 0.25rem;
+}
+
+:global(html[data-rc-window="low"]) .lines {
+  flex: none;
+  overflow-y: visible;
+}

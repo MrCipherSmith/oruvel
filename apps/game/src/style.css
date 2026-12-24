@@ -1,17 +1,94 @@
 /* Page styles around the interface, and the dev entries. Kept in a file (no inline styles) so that a strict content security policy works. */
+
+/*
+ * The page's box: the part of the page the browser really shows. The script of
+ * `src/window/pageBox.ts` writes it in pixels on the root element (from the visual viewport,
+ * which can be lower than the stated window on a phone); until it has run, the box is the
+ * window, by the dynamic units where they exist. The map canvas and `#ui-root`
+ * (`packages/ui`, App.module.css) take their place and size from these four values, and
+ * nothing else does: there is one box.
+ */
+:root {
+  --rc-view-left: 0px;
+  --rc-view-top: 0px;
+  --rc-view-width: 100vw;
+  --rc-view-height: 100vh;
+}
+@supports (height: 100dvh) {
+  :root {
+    --rc-view-width: 100dvw;
+    --rc-view-height: 100dvh;
+  }
+}
+/*
+ * The page never scrolls, bounces or zooms by a double tap: the game is the whole of it.
+ * A pinch on a panel still zooms the page (`manipulation` allows it): players who need
+ * larger text keep that way (FR-A11Y-02 asks for WCAG 2.1 AA, whose 1.4.4 wants text to be
+ * resizable), and the viewport declaration forbids no zoom. The map itself takes every
+ * touch (`touch-action: none` on the canvas).
+ */
 html,
 body {
   margin: 0;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background: #2b241c;
 }
+html {
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 #view {
+  position: fixed;
+  left: var(--rc-view-left);
+  top: var(--rc-view-top);
   display: block;
-  width: 100vw;
-  height: 100vh;
+  width: var(--rc-view-width);
+  height: var(--rc-view-height);
   outline: none;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Measured by the script for the safe-area insets, which have no other way into it. Never seen. */
+#safe-probe {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  visibility: hidden;
+  pointer-events: none;
+}
+/*
+ * `debug=1`: what the browser reports about the window, for a photograph of a device. One
+ * line in the top edge of the box, which every panel leaves free (the top bar starts 10 px
+ * down); it takes no pointer, so it can cover nothing that is pressed.
+ */
+#view-facts {
+  position: fixed;
+  left: calc(var(--rc-view-left) + var(--rc-view-width) / 2);
+  top: calc(var(--rc-view-top) + var(--rc-safe-top, 0px));
+  z-index: 20;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: var(--rc-view-width);
+  padding: 0 4px;
+  font: 9px/10px ui-monospace, Menlo, Consolas, monospace;
+  color: #f3ead8;
+  background: rgba(43, 36, 28, 0.78);
+  border-radius: 0 0 3px 3px;
+  text-align: center;
+  white-space: pre-wrap;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 #overlay {
   position: fixed;
@@ -49,8 +126,8 @@ body {
 #update,
 #notice {
   position: fixed;
-  left: 50%;
-  top: 16px;
+  left: calc(var(--rc-view-left) + var(--rc-view-width) / 2);
+  top: calc(var(--rc-view-top) + var(--rc-safe-top, 0px) + 16px);
   z-index: 10;
   transform: translateX(-50%);
   padding: 8px 12px;
@@ -61,7 +138,7 @@ body {
   border-radius: 6px;
 }
 #notice {
-  top: 108px;
+  top: calc(var(--rc-view-top) + var(--rc-safe-top, 0px) + 108px);
 }
 #update button,
 #notice button {
@@ -76,9 +153,10 @@ body {
  * sentence and the button then stand in two lines, 64 px high, inside the dock's row of 70.
  */
 #update {
-  left: 10px;
+  left: calc(var(--rc-view-left) + var(--rc-safe-left, 0px) + 10px);
   top: auto;
-  bottom: 10px;
+  /* From the lower edge of the box, which may end above the lower edge of the stated window. */
+  bottom: calc(100% - var(--rc-view-top) - var(--rc-view-height) + var(--rc-safe-bottom, 0px) + 10px);
   transform: none;
   box-sizing: border-box;
   max-width: 232px;
@@ -86,6 +164,15 @@ body {
 #update button {
   display: block;
   margin: 6px 0 0;
+}
+/*
+ * A low window (under 500 px of height, see src/window): the dock stands in that corner, so
+ * the card lies above the dock's row, at the left. It may lie over the foot of a card of the
+ * Herald there until its button is pressed; it covers no control of the top bar or the dock.
+ * 70 px: the dock's row (54) with its edges, as the interface lays it out there.
+ */
+html[data-rc-window="low"] #update {
+  bottom: calc(100% - var(--rc-view-top) - var(--rc-view-height) + var(--rc-safe-bottom, 0px) + 70px);
 }
 #save-panel {
   position: fixed;
@@ -131,8 +218,13 @@ body {
   display: none !important;
 }
 
-/* The interface is dragged over all the time: its words are not selected by that. */
+/*
+ * The interface is dragged over all the time: its words are not selected by that, a long
+ * press opens no callout of the system, and a tap leaves no grey flash.
+ */
 #ui-root {
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }

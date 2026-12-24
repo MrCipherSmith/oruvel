@@ -23,6 +23,7 @@ import { autosaveRing } from "./saves/cities";
 import { createSaveSession } from "./saves/session";
 import { reviveCity } from "./saves/revive";
 import type { GameStart } from "./start";
+import { pageBox } from "./window/pageBox";
 import { TOOL_TUNABLES, createClearingUndo, createSimTools, type ToolPreview } from "./tools";
 import { createViewPort, drawPreview, poseFrom } from "./viewAdapter";
 import { keepVoiceSettings, readVoiceSettings } from "./voice/settings"; // voice
@@ -316,6 +317,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   // --- guidance (the Herald, the "what next" line, the Council's letter, house needs): begin ---
   const guidance = createGuidance({
     view: cityView, content, mission, loop, clock: browserClock, continued, saved: savedUi?.["guidance"],
+    // In a low window the guide's line would take a row across the window: it starts as its button.
+    guideStartsFolded: pageBox().windowClass === "low",
     time: loop, // the clock stands while the Council's letter is open
     heard: (events, messages) => voice.heard(events, messages), // voice
     looked: (messages) => voice.looked(messages), // voice
@@ -397,6 +400,11 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   });
   bindInput(router, { surface: canvas as unknown as MapSurface, window: window as unknown as EventSource, activeElement: () => document.activeElement });
   window.addEventListener("resize", () => {
+    view.resize();
+  });
+  // The page's box can change without the window doing so (a phone's browser bars, an
+  // on-screen keyboard): the canvas has a new size then, and the view is resized the same way.
+  pageBox().onChange(() => {
     view.resize();
   });
 

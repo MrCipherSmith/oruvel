@@ -26,7 +26,12 @@
 .scrim,
 .cover {
   position: fixed;
-  inset: 0;
+  /* The page's box (App.module.css), not the window: a browser may show less than it states. */
+  inset-block-start: var(--rc-view-top, 0);
+  inset-inline-start: var(--rc-view-left, 0);
+  box-sizing: border-box;
+  inline-size: var(--rc-view-width, 100vw);
+  block-size: var(--rc-view-height, 100vh);
   z-index: 3;
   pointer-events: auto;
 }
@@ -36,7 +41,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--rc-edge);
+  /* The scrim covers the whole box; the sheet keeps out of a cut-out and off the home bar. */
+  padding: calc(var(--rc-edge) + var(--rc-safe-top)) calc(var(--rc-edge) + var(--rc-safe-right)) calc(var(--rc-edge) + var(--rc-safe-bottom))
+    calc(var(--rc-edge) + var(--rc-safe-left));
   background: color-mix(in srgb, var(--rc-plate-sunk) 55%, transparent);
 }
 
@@ -276,4 +283,28 @@
 .noticeClose:hover {
   background: var(--rc-plate-raised);
   color: var(--rc-text);
+}
+
+/*
+ * A low window: the entries stand in two columns on a wider sheet, so that all seven are
+ * nearly in view at once; what is left scrolls inside the sheet.
+ */
+:global(html[data-rc-window="low"]) .sheet {
+  padding: 0.5rem 0.75rem 0.625rem;
+  overscroll-behavior: contain;
+}
+
+:global(html[data-rc-window="low"]) .list {
+  inline-size: min(44rem, 100%);
+}
+
+:global(html[data-rc-window="low"]) .entries {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 0.5rem;
+}
+
+:global(html[data-rc-window="low"]) .entry {
+  min-block-size: 2.5rem;
+  padding-block: 0.1875rem;
 }

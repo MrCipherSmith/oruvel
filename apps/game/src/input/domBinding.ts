@@ -2,7 +2,7 @@
 // the router's answers applied (pointer capture on the map surface, default prevention).
 // No decision is taken here; `router.ts` takes them all.
 
-import type { InputRouter, KeyInput, PointerAnswer, PointerInput } from "./router";
+import type { InputRouter, KeyInput, PointerAnswer, PointerInput, PointerKind } from "./router";
 
 type Listener = (event: never) => void;
 
@@ -33,6 +33,11 @@ export interface InputBindingOptions {
    * tells whether the pointer is really over it.
    */
   readonly elementAt?: (x: number, y: number) => unknown;
+}
+
+/** The browser's name for the pointer; one it does not name (an empty string, an older engine) is a mouse. */
+export function pointerKind(pointerType: string | undefined): PointerKind {
+  return pointerType === "touch" || pointerType === "pen" ? pointerType : "mouse";
 }
 
 const TEXT_INPUT_TYPES = new Set(["button", "checkbox", "color", "file", "image", "radio", "range", "reset", "submit"]);
@@ -80,7 +85,7 @@ export function bindInput(router: InputRouter, options: InputBindingOptions): ()
     return isSurface(elementAt(event.clientX, event.clientY));
   };
   const pointerInput = (event: PointerEvent): PointerInput => ({
-    pointerId: event.pointerId, button: event.button, x: event.clientX, y: event.clientY,
+    pointerId: event.pointerId, kind: pointerKind(event.pointerType), button: event.button, x: event.clientX, y: event.clientY,
     onMap: overMap(event), shift: event.shiftKey, alt: event.altKey,
   });
   const apply = (event: PointerEvent, answer: PointerAnswer): void => {

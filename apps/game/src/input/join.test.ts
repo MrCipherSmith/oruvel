@@ -65,7 +65,7 @@ function setup() {
   });
   const router = createInputRouter({ view, tools: tools.controller, shell, now: () => clock.now(), settings: () => ({ scrollGesture: "zoom" }) });
   const pointer = (tileX: number, tileY: number, more: Partial<PointerInput> = {}): PointerInput =>
-    ({ pointerId: 1, button: 0, x: tileX * TILE_PX + 5, y: tileY * TILE_PX + 5, onMap: true, shift: false, alt: false, ...more });
+    ({ pointerId: 1, kind: "mouse", button: 0, x: tileX * TILE_PX + 5, y: tileY * TILE_PX + 5, onMap: true, shift: false, alt: false, ...more });
   const key = (code: string, more: Partial<KeyInput> = {}): KeyInput => ({ code, repeat: false, shift: false, alt: false, ctrl: false, meta: false, focus: "none", ...more });
   const road = (x: number, y: number): number => sim.view.grid.layers.road[y * sim.view.grid.width + x] ?? 0;
   return { sim, loop, router, ui, camera, roads, pointer, key, road, tools: tools.controller, sample: (): UiSample => sample as UiSample };

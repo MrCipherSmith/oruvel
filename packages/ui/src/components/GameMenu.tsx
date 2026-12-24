@@ -88,7 +88,7 @@ function MenuList() {
       ? t("ui.menu.quickLoad.none")
       : gameDateText(calendar, quick.year, quick.dayOfYear);
   return (
-    <section class={`${plate.plate} ${styles.sheet}`} role="dialog" aria-modal="true" aria-labelledby={titleId} data-testid="game-menu">
+    <section class={`${plate.plate} ${styles.sheet} ${styles.list}`} role="dialog" aria-modal="true" aria-labelledby={titleId} data-testid="game-menu">
       <h2 class={styles.title} id={titleId}>
         {t("ui.menu.title")}
       </h2>

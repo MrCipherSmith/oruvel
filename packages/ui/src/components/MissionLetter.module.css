@@ -1,7 +1,12 @@
 /* The letter lies in the middle of the window; the box around it lets every event through to the map. */
 .place {
   position: fixed;
-  inset: 0;
+  /* The page's box (App.module.css), not the window: a browser may show less than it states. */
+  inset-block-start: var(--rc-view-top, 0);
+  inset-inline-start: var(--rc-view-left, 0);
+  box-sizing: border-box;
+  inline-size: var(--rc-view-width, 100vw);
+  block-size: var(--rc-view-height, 100vh);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -18,6 +23,11 @@
   padding: 1rem 1.125rem;
   border-color: var(--rc-active);
   overflow-y: auto;
+}
+
+/* The part that is read. In the wide arrangement it is no box of its own: its lines are the letter's. */
+.read {
+  display: contents;
 }
 
 .header {
@@ -121,4 +131,53 @@
 
 .begin:hover {
   background: var(--rc-text);
+}
+
+/*
+ * A low window: the letter takes the two rows under the top bar, from the bar to the lower
+ * edge of the window, and is as high as that allows. Its header and its last row stay; only
+ * the part that is read scrolls. It is wider, so that fewer lines need a scroll.
+ */
+:global(html[data-rc-window="low"]) .place {
+  position: relative;
+  inset: auto;
+  inline-size: auto;
+  block-size: auto;
+  grid-area: 2 / 1 / 4 / 2;
+  z-index: 2;
+  min-block-size: 0;
+  padding: 0 var(--rc-edge) var(--rc-edge);
+}
+
+:global(html[data-rc-window="low"]) .letter {
+  /* Between the guide's switch and the voice setting, which stand in the corners of the dock's row. */
+  inline-size: min(46rem, 100% - 5.5rem);
+  gap: 0.375rem;
+  padding: 0.5rem 0.875rem 0.625rem;
+  overflow: hidden;
+}
+
+:global(html[data-rc-window="low"]) .header,
+:global(html[data-rc-window="low"]) .foot {
+  flex: none;
+}
+
+:global(html[data-rc-window="low"]) .title {
+  font-size: var(--rc-text-l);
+}
+
+:global(html[data-rc-window="low"]) .read {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-block-size: 0;
+  /* Room for the scroll bar beside the text, where one is drawn. */
+  padding-inline-end: 0.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+:global(html[data-rc-window="low"]) .foot {
+  margin-block-start: 0;
 }

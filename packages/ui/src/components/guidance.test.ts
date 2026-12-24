@@ -232,6 +232,50 @@ describe("the guide", () => {
   });
 });
 
+describe("the guide in a low window", () => {
+  // The shell marks the root element; the size alone decides (windowClass.ts).
+  beforeEach(() => document.documentElement.setAttribute("data-rc-window", "low"));
+  afterEach(() => document.documentElement.removeAttribute("data-rc-window"));
+
+  it("has a switch beside the dock that calls the line and puts it away, and says which it will do", () => {
+    const guidance = fakeGuidance({ ...EMPTY, guide: { ...GUIDE, dismissed: true } });
+    mount(guidance.port);
+    const button = find('[data-testid="guide-switch"]');
+    expect([button.getAttribute("aria-expanded"), button.title]).toEqual(["false", "Что дальше?"]);
+    expect(root.querySelector('[data-value="line"]')).toBeNull();
+    click('[data-testid="guide-switch"]');
+    expect(find('[data-testid="guide"]').dataset["state"]).toBe("shown");
+    expect([find('[data-testid="guide-switch"]').getAttribute("aria-expanded"), find('[data-testid="guide-switch"]').title]).toEqual(["true", "Убрать подсказку"]);
+    click('[data-testid="guide-switch"]');
+    expect(find('[data-testid="guide"]').dataset["state"]).toBe("away");
+    expect(guidance.calls).toEqual(["guide false", "guide true"]);
+  });
+
+  it("is put away when its button opens a dock category: the tray needs the room", () => {
+    const guidance = fakeGuidance({ ...EMPTY, guide: GUIDE });
+    mount(guidance.port);
+    click('[data-testid="guide-open"]');
+    expect(ui?.openCategory()).toBe("water_food");
+    expect(find('[data-testid="guide"]').dataset["state"]).toBe("away");
+    expect(guidance.calls).toEqual(["guide true"]);
+  });
+
+  it("has no switch where there is no guide", () => {
+    mount(fakeGuidance(EMPTY).port);
+    expect(root.querySelector('[data-testid="guide-switch"]')).toBeNull();
+  });
+});
+
+describe("the guide's switch in a full window", () => {
+  it("leaves a category opened from the guide's line with the line still on screen", () => {
+    const guidance = fakeGuidance({ ...EMPTY, guide: GUIDE });
+    mount(guidance.port);
+    click('[data-testid="guide-open"]');
+    expect(find('[data-testid="guide"]').dataset["state"]).toBe("shown");
+    expect(guidance.calls).toEqual([]);
+  });
+});
+
 describe("the Council's letter", () => {
   const letter = {
     open: true, titleKey: "mission.m01_first_furrow.title", townKey: "mission.m01_first_furrow.town", bodyKey: "mission.m01_first_furrow.letter",

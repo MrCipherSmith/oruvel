@@ -92,3 +92,14 @@
   font-weight: 600;
   white-space: nowrap;
 }
+
+/*
+ * A low window: the top bar is a line that wraps (App.module.css). The box takes what is
+ * left of the line, and never less than the one pill is wide: before that the time control
+ * goes to the next row.
+ */
+:global(html[data-rc-window="low"]) .box {
+  flex: 1 1 0;
+  inline-size: auto;
+  min-inline-size: 7.5rem;
+}

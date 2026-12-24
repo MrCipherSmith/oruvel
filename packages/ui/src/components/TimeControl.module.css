@@ -56,3 +56,8 @@
   text-align: center;
   white-space: nowrap;
 }
+
+/* A low window: the buttons alone. The line under them would make the top bar a third taller. */
+:global(html[data-rc-window="low"]) .effective {
+  display: none;
+}

@@ -184,3 +184,14 @@
 .reedDark {
   fill: var(--rc-slot-marsh-olive);
 }
+
+/*
+ * A low window is far wider than the picture, and the cut that keeps the picture's foot shows
+ * fields where the game's name stands. There the picture is cut from its top instead: the
+ * sky and the far bank, on which the name's dark ink reads.
+ */
+:global(html[data-rc-window="low"]) .art {
+  block-size: auto;
+  min-block-size: 100%;
+  aspect-ratio: 1280 / 800;
+}

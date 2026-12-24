@@ -5,7 +5,7 @@ export { CARD_CODES, GESTURE_MODIFIERS, HOTKEYS, findHotkey, hotkeyCap, hotkeyCa
 export type { Hotkey, HotkeyAction, HotkeyContext, HotkeyMods, KeyChord, ShellAction } from "./hotkeys";
 export { createInputRouter } from "./router";
 export type {
-  GestureMods, InputRouter, KeyInput, PointerAnswer, PointerInput, RouterDeps, ShellPort, ToolInput, WheelInput,
+  GestureMods, InputRouter, KeyInput, PointerAnswer, PointerInput, PointerKind, RouterDeps, ShellPort, ToolInput, WheelInput,
 } from "./router";
 export { createShellPort } from "./shellPort";
 export type { ShellPortDeps } from "./shellPort";

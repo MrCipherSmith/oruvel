@@ -148,3 +148,33 @@
   color: var(--rc-text-muted);
   font-size: var(--rc-text-s);
 }
+
+/*
+ * A low window: the cell beside the dock may be narrower than the setting's widest button, so
+ * the slider and the switch open as a plate of their own above the dock's row (App.module.css
+ * makes the row their frame), from the corner inwards: above the undo chip too, where that
+ * stands over the button. The row keeps its height.
+ */
+:global(html[data-rc-window="low"]) .settings {
+  position: absolute;
+  inset-block-end: calc(100% + 0.375rem);
+  inset-inline-end: 0;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: min(19rem, calc(var(--rc-view-width, 100vw) - 2 * var(--rc-edge)));
+  padding: 0.375rem 0.625rem;
+  border: var(--rc-hairline) solid var(--rc-line);
+  border-radius: var(--rc-radius);
+  background: var(--rc-plate);
+}
+
+/*
+ * A low window: the strip takes the whole width of the row and less air, so that most lines
+ * of the herald are one line of text and the row of the map keeps its height.
+ */
+:global(html[data-rc-window="low"]) .strip {
+  inline-size: min(50rem, 100%);
+  padding-block: 0.25rem;
+  align-items: center;
+}

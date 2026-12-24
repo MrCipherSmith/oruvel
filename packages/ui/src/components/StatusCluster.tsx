@@ -9,6 +9,12 @@
 //  - the residents: who came and who left this month, the rule that sets arrivals with the
 //    numbers it reads now, and the one thing that would bring more families.
 // The same lines are the items' hover texts.
+//
+// In a low window (a phone held sideways) the cluster is one row: the ring, and a caption
+// over a value for the purse, the people and the mood; the second lines are not drawn there
+// (StatusCluster.module.css). What they said stays one press away: the purse and the people
+// have their notes, and in a low window the ring opens a note with the date in words, the
+// days to the next season and the forecast, which is its hover text.
 
 import { openCouncil } from "../actions";
 import * as store from "../store";
@@ -19,6 +25,7 @@ import {
 import { TrendGlyph, type Trend } from "./glyphs";
 import plate from "./plate.module.css";
 import styles from "./StatusCluster.module.css";
+import { lowWindow } from "../windowClass";
 import { YearRing } from "./YearRing";
 
 const TREND_KEYS: Readonly<Record<Trend, string>> = {
@@ -29,14 +36,21 @@ const TREND_KEYS: Readonly<Record<Trend, string>> = {
 
 const item = `${plate.button} ${styles.item}`;
 
-const toggleNote = (note: "funds" | "people"): void => {
+const toggleNote = (note: "date" | "funds" | "people"): void => {
   store.statusNote.value = store.statusNote.value === note ? null : note;
 };
 
 function DateItem() {
   const forecast = store.river.value.forecast;
   return (
-    <button type="button" class={`${plate.button} ${styles.date}`} title={ringTip} onClick={() => openCouncil("overview")}>
+    <button
+      type="button" class={`${plate.button} ${styles.date}`} title={ringTip} aria-expanded={store.statusNote.value === "date" ? true : undefined}
+      onClick={() => {
+        openCouncil("overview");
+        // Where the date's lines are not drawn beside the ring, the ring says them when pressed.
+        if (lowWindow() || store.statusNote.value === "date") toggleNote("date");
+      }}
+    >
       <YearRing />
       <span class={styles.lines}>
         <span class={styles.value}>{dateLine}</span>
@@ -119,7 +133,7 @@ function MoodItem() {
 /** The open note: plain lines, read out when it opens. */
 function StatusNote() {
   const open = store.statusNote.value;
-  const lines = open === "funds" ? purseLines.value : open === "people" ? peopleLines.value : [];
+  const lines = open === "funds" ? purseLines.value : open === "people" ? peopleLines.value : open === "date" ? ringTip.value.split("\n").filter((line) => line !== "") : [];
   if (open === null || lines.length === 0) return null;
   return (
     <div class={`${plate.plate} ${styles.note}`} role="status" data-testid="status-note" data-note={open}>

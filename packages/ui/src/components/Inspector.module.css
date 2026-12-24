@@ -217,3 +217,28 @@
 .action:hover:enabled {
   border-color: var(--rc-text-muted);
 }
+
+/*
+ * A low window: the drawer is as high as the row of the map and a little wider than a third
+ * of the window. It scrolls as a whole under its header, so that the actions at its foot do
+ * not take the few lines there are from the body.
+ */
+:global(html[data-rc-window="low"]) .drawer {
+  flex: 0 1 auto;
+  inline-size: min(20rem, 40vw);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+:global(html[data-rc-window="low"]) .header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--rc-plate);
+  padding-block: 0.3125rem 0.25rem;
+}
+
+:global(html[data-rc-window="low"]) .body {
+  flex: none;
+  overflow-y: visible;
+}

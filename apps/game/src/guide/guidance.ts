@@ -58,6 +58,14 @@ export interface GuidanceOptions {
   readonly continued: boolean;
   /** What `saved()` returned when the city was last saved, or anything else. */
   readonly saved?: unknown;
+  /**
+   * True where the window is too low for the guide's line (the shell decides): the guide then
+   * starts put away, as its small button, each time a city is opened, whatever the save says.
+   * The player calls it back and puts it away as everywhere. What the save keeps is the
+   * player's own last choice, not this start: the same city opened in a full window shows
+   * the guide as it was left.
+   */
+  readonly guideStartsFolded?: boolean;
   /** Moves the middle of the view to a tile. */
   moveView(x: number, y: number): void;
   select(selection: SelectionRef | null): void;
@@ -138,6 +146,8 @@ export function createGuidance(options: GuidanceOptions): Guidance {
 
   const saved = (typeof options.saved === "object" && options.saved !== null ? options.saved : {}) as Record<string, unknown>;
   let guideDismissed = saved["guideDismissed"] === true;
+  /** Put away by the low window, until the player says otherwise. */
+  let guideFolded = options.guideStartsFolded === true;
   let viewWasMoved = saved["viewMoved"] === true;
   /** Tiles of the flood plain, as x and y; the ground does not change in a mission. */
   let plain: Int32Array | null = null;
@@ -232,7 +242,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
             const where = whereIsPlain();
             return where === undefined ? {} : { where };
           })(),
-        }, guideDismissed)
+        }, guideDismissed || guideFolded)
       : null;
 
   const sample = (): GuidanceSample => ({
@@ -327,6 +337,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     },
     setGuideDismissed(dismissed) {
       guideDismissed = dismissed;
+      guideFolded = false;
       push();
     },
     setLetterOpen(open) {

@@ -27,18 +27,21 @@ export function MissionLetter() {
             <CloseGlyph />
           </button>
         </header>
-        <p class={styles.body} data-value="body">
-          {t(sample.bodyKey, sample.bodyParams)}
-        </p>
-        <h3 class={styles.heading}>{t("guide.letter.goals")}</h3>
-        <ul class={styles.goals}>
-          {sample.goals.map((goal) => (
-            <li key={goal.labelKey} class={styles.goal} data-goal={goal.labelKey}>
-              <span>{t(goal.labelKey, goal.labelParams)}</span>
-              <span class={styles.target}>{num(goal.target)}</span>
-            </li>
-          ))}
-        </ul>
+        {/* What is read. In a low window this part scrolls, and the header and the buttons stay. */}
+        <div class={styles.read}>
+          <p class={styles.body} data-value="body">
+            {t(sample.bodyKey, sample.bodyParams)}
+          </p>
+          <h3 class={styles.heading}>{t("guide.letter.goals")}</h3>
+          <ul class={styles.goals}>
+            {sample.goals.map((goal) => (
+              <li key={goal.labelKey} class={styles.goal} data-goal={goal.labelKey}>
+                <span>{t(goal.labelKey, goal.labelParams)}</span>
+                <span class={styles.target}>{num(goal.target)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
         <div class={styles.foot}>
           {/* voice: the letter read aloud, where it has a recording */}
           <ListenButton panel="letter" />

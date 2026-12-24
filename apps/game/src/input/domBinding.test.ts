@@ -2,7 +2,7 @@
 // taken and released as the router says, defaults are prevented only for used events.
 import { describe, expect, it } from "vitest";
 
-import { bindInput, focusKind, scrollableUnder, type EventSource, type MapSurface } from "./domBinding";
+import { bindInput, focusKind, pointerKind, scrollableUnder, type EventSource, type MapSurface } from "./domBinding";
 import type { InputRouter, PointerInput } from "./router";
 
 type Handler = (event: Record<string, unknown>) => void;
@@ -64,13 +64,25 @@ describe("input binding", () => {
     const { surface, seen, captures } = setup();
     const prevented = surface.fire("pointerdown", { pointerId: 7, button: 0, clientX: 30, clientY: 40, target: surface, shiftKey: true, altKey: false });
     expect(prevented).toBe(true);
-    expect(seen).toEqual([["down", { pointerId: 7, button: 0, x: 30, y: 40, onMap: true, shift: true, alt: false }]]);
+    expect(seen).toEqual([["down", { pointerId: 7, kind: "mouse", button: 0, x: 30, y: 40, onMap: true, shift: true, alt: false }]]);
     // Captured, the pointer goes on reporting to the surface while it is over a panel.
     surface.fire("pointermove", { pointerId: 7, button: -1, clientX: 900, clientY: 700, target: surface, shiftKey: false, altKey: true });
     surface.fire("pointerup", { pointerId: 7, button: 0, clientX: 900, clientY: 700, target: surface, shiftKey: false, altKey: false });
     surface.fire("pointercancel", { pointerId: 8 });
     expect(captures).toEqual(["take 7", "release 7", "release 8"]);
     expect(surface.fire("contextmenu", {})).toBe(true);
+  });
+
+  it("passes the pointer's kind on: a finger and a pen by name, anything else as a mouse", () => {
+    const { surface, seen } = setup();
+    const down = (pointerType: string | undefined): void => void surface.fire("pointerdown", { pointerId: 1, pointerType, button: 0, clientX: 1, clientY: 2, target: surface, shiftKey: false, altKey: false });
+    down("touch");
+    down("pen");
+    down("mouse");
+    down("");
+    down(undefined);
+    expect(seen.map((entry) => ((entry as [string, PointerInput])[1]).kind)).toEqual(["touch", "pen", "mouse", "mouse", "mouse"]);
+    expect([pointerKind("touch"), pointerKind("pen"), pointerKind("eraser")]).toEqual(["touch", "pen", "mouse"]);
   });
 
   it("asks the page what lies under a captured pointer: a panel and the outside of the window are not the map", () => {

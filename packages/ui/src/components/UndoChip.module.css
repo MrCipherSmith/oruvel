@@ -30,3 +30,20 @@
   font-size: var(--rc-text-s);
   white-space: nowrap;
 }
+
+/*
+ * A low window: the key's cap is not drawn (the cell beside the dock is narrow, and a phone
+ * has no such key), and the label is one line that ends in dots where the cell is narrower
+ * than its words: broken into a column of letters it would make the dock's row taller than
+ * the window. What the chip does stays the button's hover text.
+ */
+:global(html[data-rc-window="low"]) .keycap {
+  display: none;
+}
+
+:global(html[data-rc-window="low"]) .label {
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

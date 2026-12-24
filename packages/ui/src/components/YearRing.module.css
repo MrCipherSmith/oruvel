@@ -77,3 +77,9 @@
   stroke: var(--rc-plate);
   stroke-width: 1.2;
 }
+
+/* A low window: the ring is as high as one line of the status row (40 logical pixels). */
+:global(html[data-rc-window="low"]) .ring {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+}

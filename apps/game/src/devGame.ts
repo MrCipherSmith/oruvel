@@ -26,6 +26,7 @@ import { createSim, type Command, type CommandReceipt, type Rejection } from "@r
 import missionMapText from "../../../packages/map-tools/data/missions/m01-naveth.json?raw";
 
 import type { SpikeParams } from "./params.js";
+import { pageBox } from "./window/pageBox.js";
 
 /** At most this many ticks are stepped in one frame; time beyond that is dropped. */
 const MAX_STEPS_PER_FRAME = 240;
@@ -146,6 +147,11 @@ export async function startDevGame(params: SpikeParams): Promise<void> {
     headingDeg: Number.isFinite(cam[3]) ? (cam[3] as number) : 315,
   });
   window.addEventListener("resize", () => {
+    view.resize();
+  });
+  // The page's box can change without the window doing so (a phone's browser bars, an
+  // on-screen keyboard): the canvas has a new size then, and the view is resized the same way.
+  pageBox().onChange(() => {
     view.resize();
   });
 

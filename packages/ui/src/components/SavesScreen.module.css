@@ -13,7 +13,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.25rem;
+  /* The backdrop covers the whole box; the sheet keeps out of a cut-out and off the home bar. */
+  padding: calc(1.25rem + var(--rc-safe-top)) calc(1.25rem + var(--rc-safe-right)) calc(1.25rem + var(--rc-safe-bottom)) calc(1.25rem + var(--rc-safe-left));
   overflow: hidden;
   pointer-events: auto;
   color: var(--rc-text);
@@ -694,4 +695,49 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.5rem;
+}
+
+/*
+ * A low window: the sheet scrolls as a whole under its head, so that the notice does not
+ * take the few rows there are from the list; the list's own scroll box is then as high as
+ * the list. The question before a delete scrolls inside when it is taller than the window.
+ */
+:global(html[data-rc-window="low"]) .screen {
+  padding: calc(0.5rem + var(--rc-safe-top)) calc(0.5rem + var(--rc-safe-right)) calc(0.5rem + var(--rc-safe-bottom)) calc(0.5rem + var(--rc-safe-left));
+}
+
+:global(html[data-rc-window="low"]) .sheet {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+:global(html[data-rc-window="low"]) .head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  flex: none;
+  padding-block: 0.375rem;
+  background: var(--rc-plate);
+}
+
+:global(html[data-rc-window="low"]) .notice,
+:global(html[data-rc-window="low"]) .empty {
+  flex: none;
+}
+
+:global(html[data-rc-window="low"]) .scroll {
+  flex: none;
+  overflow: hidden;
+}
+
+:global(html[data-rc-window="low"]) .scrim {
+  padding: 0.5rem;
+}
+
+:global(html[data-rc-window="low"]) .confirm {
+  box-sizing: border-box;
+  max-block-size: 100%;
+  gap: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  overflow-y: auto;
 }
