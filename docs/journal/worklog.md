@@ -158,3 +158,16 @@ This repository starts from one commit, so the earlier steps are listed here onc
   A study of the people was written, the owner chose the project's own code with design
   sheets as a guide and larger people at the closest zoom steps. Texts of 103 more spoken
   lines and letters were pushed for recording on `voice/more-lines-ru`.
+- The reference book's key H lost a press after the book opened or closed on a slow frame: the
+  book put its listener on and took it off one frame late. The hosted checks found it; the
+  listener now stays on, and the book walk sends two presses in one task.
+- The new title was joined with the reference book and merged (`D_title_living_valley`). The
+  picture is grown from one seed and drawn from the game's own models by a small renderer of
+  its own; one picture stays under the title, the saves list and the "waking" card. It steps
+  down to a lighter load on small or slow devices, stands still for less movement or without a
+  graphics card, and is painted to a plain canvas where there is no WebGL. `pnpm shot --title`
+  walks it. Not checked: a real graphics card and a real phone.
+- The owner played on and named a hole in mission 1: a town can be built into debt at once and
+  then left alone. Chosen: the Council pays for deeds. The recordings of 103 more lines
+  arrived. A proposal for one story through the eight missions was written. Three more wishes
+  were taken down: controls on a computer, music, and mission 2 sooner.
