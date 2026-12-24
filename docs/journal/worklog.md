@@ -124,3 +124,15 @@ This repository starts from one commit, so the earlier steps are listed here onc
   screen's size and the padding kept. Not checked: any real phone for the upright
   arrangement, the gestures by a hand, the inset rule beyond the one recorded line. The owner
   asked for an overview map; it is scheduled as the next touch step.
+- The food and fields findings of the second playtest round were mended and merged
+  (`D_food_and_fields`). No rule, tunable, data file or map changed, and every seed of the
+  balance runs ends with the same state hash as before. With a building, house lots or a plot
+  in hand the ground carries marks where the tool may stand, from the core's own placement
+  check (`view.placeable`, `apps/game/src/tools/placeMarks.ts`): filled where it will work,
+  hollow or barred where it will not. A refusal says where the marked ground is. The plot
+  tool says how often the flood covers the ground and what the plot would give. The goal
+  reads "In the granaries: Barley", and stall food is one number in every panel. Measured
+  with two new settler plans: a town with fields at the edge of the plain wins 3 of 20 seeds,
+  the same town on ground every flood covers wins 20 of 20. Found on the way: the opening
+  view shows no ground a well can reach (the nearest is 14 tiles from its middle). Not
+  checked: the marks on a real phone; there is no legend for the three mark shapes.
