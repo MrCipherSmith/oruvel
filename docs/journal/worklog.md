@@ -188,3 +188,10 @@ This repository starts from one commit, so the earlier steps are listed here onc
   them (`D_campaign_arc`). The specification, the roadmap (247 tasks up to release 1.0), the story
   bible and the naming list were brought in line. Documents only. The numbers are sums on paper
   and wait for settler runs.
+- The people of the streets are new (`D_figures_own_code`): one skeleton in the project's own code,
+  ten kinds with their own outline, clothes and tools, clips that keep the feet on the ground, and
+  larger figures at the closer zoom steps. The owner had seen people walk into the river and vanish.
+  They were on their way to or from the fields when the flood moved: an outing now takes only a way
+  that stays above the water, and somebody who has to go fades out instead of vanishing.
+- The owner wants a town that can be lost, in one plain way for every trouble, and disasters that
+  are seen on the map (rows in `status.md`).

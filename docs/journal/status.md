@@ -23,11 +23,12 @@ commit it serves.
 | Line | Branch | State | What is left |
 |---|---|---|---|
 | Play on a phone and a tablet | none (two steps merged) | The analysis, the plan and the corrections to the specification are in `docs/planning/touch/`; the corrections are not applied yet. Merged: the first step, "see and reach" (`D_touch_see_and_reach`), and the upright phone with touch gestures (`D_touch_upright_phone`): a window narrower than 500 px has its own arrangement (`data-rc-window="tall"`), fingers pan, pinch and twist the map in every arrangement, a finger builds through a draft that is confirmed, and both the camera buttons and the gestures are on screen until the owner chooses. The first step was tried on a real phone held sideways (one recorded line of sizes); the upright arrangement, the gestures and the new inset rule are checked in emulation only. | The owner tries the upright build and sends pictures with the size line (`debug=1`), upright and sideways. Then: an overview map (asked for by the owner; the rows keep room for its button), the choice between camera buttons and gestures, the touch plan and `spec-corrections.md` brought in line with the upright arrangement (they still describe a phone held sideways only), and the next packages of the touch slice. Known gaps are listed under "Deliberately not built" in the decision entry. |
-| People of the streets | `feat/figures-study` | A study is on the branch (`docs/planning/art/figures-proposal.md`): today's walk is inverted and the feet slide. The owner chose the project's own code, with design sheets as a guide (`docs/planning/art/figure-sheets/` on the branch: the man of turnaround A, the woman of B, the kinds of the market and trades sheets), and people drawn larger at the three closest zoom steps. The full pass is in work. | Every kind of person on the new body, clips, walkers on lanes, budget measured; decision `D_figures_own_code`; checks; pull request; the owner looks at motion on a real screen. |
 | The Council pays for deeds | `feat/council-pays-for-deeds` | In work, after the owner found that a town can be built into debt at once and then left alone: the debt shrinks to a small reserve, the gift for falling below zero goes, and the Council sends rings in portions for steps the town reaches, each with a short letter. Still no tax in mission 1. A page of ideas for decisions through the year is written with it (`docs/planning/m1-decisions-through-the-year.md`); nothing of it is built without the owner's choice. | Numbers measured by the settler, the spoken lines about money checked against the new rule, decision `D_council_pays_for_deeds`, checks, pull request. |
 | More spoken lines | `voice/more-lines-ru` (texts and recordings, kept as delivered), `feat/voice-variants` (code) | 103 new Russian lines and letters are written and recorded (one synthesised voice, used with permission). The code is in work: a pool of variants per moment and a random choice outside the simulation. | Both catalogues, a place on screen for the letters inside a mission, the voice check for the new lists, decision `D_voice_variants`, checks, pull request; somebody listens to the recordings. |
 | Controls on a computer | none yet | Asked for by the owner: an overview map and map layers, faster movement of the map (screen edge, arrows, drag, wheel towards the pointer), building by drag, a key per building and a key that repeats the last one. | Can start: "Hands free and folding notices", which changed the same files, is merged. |
 | Music | `feat/music` | Five calm tracks marked CC0 on their own pages were heard by the owner, who chose music that follows the town: a calm piece at the start, another for the routine, a third while the town is in trouble. One of the five comes from another game's soundtrack and is left out for that reason. In work. | The player for music, its volume and switch, records in `assets/origin-log/`, decision `D_music_moods`, checks, pull request; somebody listens in the game. |
+| A town can be lost | `feat/town-can-be-lost` | Asked for by the owner: one plain rule for every trouble. A town is lost when almost nobody is left in it, after warnings and time to save it; in mission 1 it is possible but hard to reach. The final screen offers a new start of the mission and a short chronicle of why the town perished. The design, with measured runs and two screens, is in work (`docs/planning/town-lost.md`). | The owner's choice, then the rule in the simulation, the chronicle and the screen. |
+| Fire and hunger as seen on the map | `feat/fire-and-hunger-seen` | Not started: burning buildings with flame, smoke, soot and a fall into rubble, and signs of hunger on houses, stalls and the granary. | Drawing, an allowance for phones and for reduced motion, pictures, pull request. |
 | Accounts and cloud saves | none (proposal merged) | Step 1, the analysis and proposal, is written and merged: `docs/planning/accounts/accounts-proposal.md`. No code and no specification text changed. | The owner answers the questions of its section 10. Then step 2: the plan of work and the exact new texts for the specification and the terms, on a new branch. |
 
 The campaign has one story and the rules that carry it (`D_campaign_arc`): the specification, the
@@ -39,6 +40,10 @@ owner before mission 2: roadmap O-16 and O-17, and five new names.
 The map can be moved with anything in hand, one press steps back one level, and the Herald's
 cards fold into chips (`D_hands_free_and_folding_notices`). A real mouse and a real trackpad have
 not been tried; the menu has a row that sets what scrolling does.
+
+The people of the streets have new bodies, clothes, tools and walks for every kind
+(`D_figures_own_code`), and nobody walks into the river any more. How the motion looks on a real
+screen is for the owner to judge.
 
 The new title is merged (`D_title_living_valley`): the living valley, drawn from the game's own
 models, with a still fallback. How it runs on a real graphics card and a real phone is for the
@@ -106,9 +111,8 @@ These are recorded here until the pull request of each line adds its entry.
 
 ## Next, in order
 
-1. The four lines in the table above, each to its pull request: hands free and folding
-   notices first (it shares files with the merged reference book), then the title, the
-   people, and the second step of the spoken lines when recordings arrive.
+1. The lines in the table above, each to its pull request. Fire and hunger as seen on the map
+   and the controls on a computer start as soon as there is room for them.
 2. The owner's pictures of the upright build on the device, then an overview map and the next packages of the touch slice.
 3. Findings of the second round of browser playtests (`docs/playtest/browser-round-2/`, four
    reports). The food and fields group is mended and merged (`D_food_and_fields`): marks on
