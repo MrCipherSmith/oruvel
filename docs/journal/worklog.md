@@ -171,3 +171,12 @@ This repository starts from one commit, so the earlier steps are listed here onc
   then left alone. Chosen: the Council pays for deeds. The recordings of 103 more lines
   arrived. A proposal for one story through the eight missions was written. Three more wishes
   were taken down: controls on a computer, music, and mission 2 sooner.
+- The map moves with anything in hand and the Herald's cards fold, both from the owner's session
+  on a desktop (`D_hands_free_and_folding_notices`). A trackpad scroll moves the map and a wheel
+  zooms, told apart by a small tested rule, with a menu row for when the guess is wrong; the
+  middle button and Space with a drag move the map too. Escape and the right button step back one
+  thing at a time, and a tray folds when its card is taken. A card folds by itself into a chip,
+  and the Bell counts only warnings the player has not seen. `pnpm shot --game` walks all of it
+  (`tools/shots/src/handsFree.ts`). Not checked: a real trackpad and mouse, a screen reader.
+- The owner listened to the music that was found and chose music that follows the state of the
+  town.
