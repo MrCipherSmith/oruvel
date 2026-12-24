@@ -95,10 +95,10 @@ export interface ToolWorld {
   /** The same object as long as neither the rectangle nor the town changes. */
   demolishCount(rect: TileRect): DemolishCount;
   /**
-   * Rings that may still be spent: the purse plus the debt the Council allows (the core's
-   * debt limit), or null while the core keeps no purse.
+   * Rings that may still be spent on a building kind, or on a road for null: the purse plus the
+   * debt the Council allows for it (the core's answer), or null while the core keeps no purse.
    */
-  spendable(): number | null;
+  spendable(building: string | null): number | null;
   /** What a click on a tile selects: a walker on it, the building that stands there, or the tile. */
   thingAt(tile: Tile): SelectionRef;
 }

@@ -21,6 +21,7 @@ import { startFlood } from "../systems/flood/flood";
 import { floodRulesFor } from "../systems/flood/params";
 import type { FloodStrengthDef } from "../systems/flood/params";
 import { GOAL_FIELDS, GOAL_KINDS, LEDGER_LINES, MAX_COUNCIL_GRAIN, MAX_GOALS, MISSION_PLAYING, MISSION_STATUSES } from "../systems/mission/mission";
+import { MAX_STEPS, STEP_FIELDS, STEP_KINDS } from "../systems/mission/steps";
 import { RNG_STREAMS, RNG_WORDS_PER_STREAM, createRngState } from "../kernel/rng";
 import type { QueuedCommand, SimState } from "../kernel/state";
 import { SAVE_VERSION } from "./savedoc";
@@ -158,6 +159,7 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   const resourceIds = requireStrings(tables["resources"], "idTables.resources");
   const savedLines = requireStrings(tables["ledgerLines"], "idTables.ledgerLines");
   const savedGoalKinds = requireStrings(tables["goalKinds"], "idTables.goalKinds");
+  const savedStepKinds = requireStrings(tables["stepKinds"], "idTables.stepKinds");
   const goodMap = remapTable(savedGoods, content.goods);
   const serviceMap = remapTable(savedServices, content.services);
   const terrainMap = remapTable(savedTerrain, content.terrain);
@@ -193,6 +195,10 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   const debtFails = requireInt(city["debtFails"], 0, 1, "city.debtFails");
   const rescueGiftSent = requireInt(city["rescueGiftSent"], 0, 1, "city.rescueGiftSent");
   const councilGrainDue = requireInt(city["councilGrainDue"], 0, MAX_COUNCIL_GRAIN, "city.councilGrainDue");
+  const debtLimit = requireInt(city["debtLimit"], -0x80000000, 0, "city.debtLimit");
+  const debtSelective = requireInt(city["debtSelective"], 0, 1, "city.debtSelective");
+  const rescueGift = requireInt(city["rescueGift"], 0, 0x7fffffff, "city.rescueGift");
+  const fireFreeDays = requireInt(city["fireFreeDays"], 0, 0x7fffffff, "city.fireFreeDays");
   // The ledger: lines are matched by name, so a build with more lines reads an older save.
   const ledgerThisYear = new Int32Array(LEDGER_LINES.length);
   const ledgerLastYear = new Int32Array(LEDGER_LINES.length);
@@ -210,6 +216,7 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   // What the mission allows: one flag per saved kind, carried over to the kinds of this content.
   const allowedBuildings = new Uint8Array(content.buildings.length);
   const allowedRoads = new Uint8Array(content.roads.length);
+  const debtKinds = new Uint8Array(content.buildings.length);
   {
     const savedAllowedBuildings = city["allowedBuildings"];
     const savedAllowedRoads = city["allowedRoads"];
@@ -226,6 +233,14 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
       if (flag > 1) bad("city.allowedRoads");
       if (flag === 1 && (roadMap[i] as number) >= 0) allowedRoads[roadMap[i] as number] = 1;
     }
+    const savedDebtKinds = city["debtKinds"];
+    if (!(savedDebtKinds instanceof Uint8Array) || savedDebtKinds.length !== savedBuildings.length) bad("city.debtKinds");
+    for (let i = 0; i < savedBuildings.length; i++) {
+      const flag = (savedDebtKinds as Uint8Array)[i] as number;
+      if (flag > 1) bad("city.debtKinds");
+      if (flag === 1 && (buildingMap[i] as number) >= 0) debtKinds[buildingMap[i] as number] = 1;
+    }
+    if (debtSelective === 0) debtKinds.fill(1);
     // Without limits every kind may be placed, also one this build added since the save.
     if (missionLimits === 0) {
       allowedBuildings.fill(1);
@@ -251,6 +266,24 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   }
   const goalsMet = requireInt(city["goalsMet"], 0, 0x7fffffff, "city.goalsMet");
   if (goalsMet >= 2 ** (goals.length / GOAL_FIELDS)) throw new SimLoadError("load.inconsistent", "more goals are marked as met than the city has");
+  // The Council's steps: kinds by name, goods by id, as for the goals.
+  const savedSteps = city["councilSteps"];
+  if (!(savedSteps instanceof Int32Array) || savedSteps.length % STEP_FIELDS !== 0 || savedSteps.length > MAX_STEPS * STEP_FIELDS) bad("city.councilSteps");
+  const councilSteps = (savedSteps as Int32Array).slice();
+  for (let k = 0; k < councilSteps.length; k += STEP_FIELDS) {
+    const savedKind = councilSteps[k] as number;
+    const kind = savedKind >= 0 && savedKind < savedStepKinds.length ? (STEP_KINDS as readonly string[]).indexOf(savedStepKinds[savedKind] as string) : -1;
+    if (kind < 0) throw new SimLoadError("load.unknownContentId", `step kind "${String(savedStepKinds[savedKind])}" (index ${String(savedKind)})`);
+    councilSteps[k] = kind;
+    const subject = councilSteps[k + 1] as number;
+    if (STEP_KINDS[kind] === "stock") {
+      if (subject < 0) bad("city.councilSteps");
+      if (subject > 0) councilSteps[k + 1] = remapped(goodMap, savedGoods, subject - 1, "good") + 1;
+    } else if (STEP_KINDS[kind] === "fire_free_days" ? subject < 1 : subject !== 0) bad("city.councilSteps");
+    if ((councilSteps[k + 2] as number) < 1 || (councilSteps[k + 3] as number) < 1) bad("city.councilSteps");
+  }
+  const councilStepsPaid = requireInt(city["councilStepsPaid"], 0, 0x7fffffff, "city.councilStepsPaid");
+  if (councilStepsPaid >= 2 ** (councilSteps.length / STEP_FIELDS)) throw new SimLoadError("load.inconsistent", "more steps are marked as paid than the city has");
   const savedPieces = city["undoPieces"];
   if (!(savedPieces instanceof Int32Array)) bad("city.undoPieces");
   const undoPieces = (savedPieces as Int32Array).slice();
@@ -508,7 +541,8 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     undoKind, undoRefund, undoUsed,
     floodPresetPlusOne, startTick, startFunds, councilPaysWages, missionLimits, missionStatus, wonTickPlusOne, goalsMet, devCommandsUsed,
     yearlyAllowance, lowFunds, debtFails, rescueGiftSent, councilGrainDue,
-    floodWeights, ledgerThisYear, ledgerLastYear, allowedBuildings, allowedRoads, goals,
+    debtLimit, debtSelective, rescueGift, councilStepsPaid, fireFreeDays,
+    floodWeights, ledgerThisYear, ledgerLastYear, allowedBuildings, allowedRoads, debtKinds, goals, councilSteps,
     rng, grid, buildings, walkers, queue, pathQueue, undoPieces, freshRoads, stock, serviceUntil, routes, traces,
     mapId: raw["mapId"] as string,
     missionId: raw["missionId"] as string,

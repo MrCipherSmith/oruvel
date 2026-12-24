@@ -187,14 +187,19 @@ function missionLines(content: ContentDb, mission: MissionSpec): ClosureLine[] {
     `the plan has ${String(jobs)} jobs (${String(hands)} field hands and ${String(jobs - hands)} in buildings) against a workforce of ${String(workforce)}`
     + ` to ${String(workforceAtPlanTier)} (${String(population)} residents at ${String(share)}% and at the plan tier's share)`));
 
-  // C3: the plan's building cost fits the starting purse.
+  // C3: the plan's building cost fits what the Council gives without fail: the starting purse
+  // and the deeds it pays for (D_council_pays_for_deeds). Days without a fire are left out:
+  // they depend on luck, and a plan must not.
+  let deeds = 0;
+  for (const step of mission.councilSteps) if (step.kind !== "fire_free_days") deeds += step.rings;
+  const given = mission.startFunds + deeds;
   const house = content.buildings.find((b, i) => b.role === "house" && mission.allowedBuildings.includes(i));
   const houseCost = plan.houseLots * (house?.cost ?? 0);
   let roadCost = 0;
   for (const entry of plan.roads) roadCost += entry.tiles * (content.roads[entry.road]?.cost ?? 0);
   const cost = houseCost + plotCost + buildingCost + roadCost;
-  lines.push(line("C3", mission.id, cost <= mission.startFunds, { cost, startFunds: mission.startFunds, houseCost, plotCost, buildingCost, roadCost },
-    `the plan costs ${String(cost)} rings (lots ${String(houseCost)}, plots ${String(plotCost)}, buildings ${String(buildingCost)}, roads ${String(roadCost)}) against ${String(mission.startFunds)} at the start`));
+  lines.push(line("C3", mission.id, cost <= given, { cost, startFunds: mission.startFunds, deeds, houseCost, plotCost, buildingCost, roadCost },
+    `the plan costs ${String(cost)} rings (lots ${String(houseCost)}, plots ${String(plotCost)}, buildings ${String(buildingCost)}, roads ${String(roadCost)}) against ${String(mission.startFunds)} at the start and ${String(deeds)} for deeds`));
 
   lines.push(tierLine(content, mission));
   return lines;

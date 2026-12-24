@@ -76,15 +76,24 @@ export interface SettlerPlan {
    * `stallsOffAtHarvest` clears every stall on the first day of the harvest month while the
    * goods goal is not met and builds none in that month: the trick the efficiency player of
    * browser round 2 found (D-1), so that it can be measured.
+   *
+   * How a purse is wasted (decision D_council_pays_for_deeds). `spree` is what the town does
+   * with every ring it may spend, debt included, on its first two days: "houses" marks lots
+   * for as long as the purse and the ground allow, before anything else is built (what the
+   * owner did); "paths" lays paths far from the town, which bring nobody anything. From the
+   * third day on the town is played with sense: `peopleFirst` puts the cheap things that bring
+   * people (lots, then a well) before the fields and the granary, so that a town with next to
+   * no rings reaches the Council's first step first.
    */
   readonly careless?: {
     readonly maxPosts?: number; readonly postAtStreetEnd?: boolean; readonly rebuild?: boolean;
     readonly fields?: "edge" | "sure"; readonly maxStalls?: number; readonly stallsOffAtHarvest?: boolean;
+    readonly spree?: "houses" | "paths"; readonly peopleFirst?: boolean;
   };
 }
 
 /** The plans `pnpm balance --plan` can play, by name. */
-export const PLAN_VARIANTS = ["shipped", "no-post", "bad-post", "newcomer", "guided", "no-stall", "stalls-off", "newcomer-stalls-off"] as const;
+export const PLAN_VARIANTS = ["shipped", "no-post", "bad-post", "newcomer", "guided", "no-stall", "stalls-off", "newcomer-stalls-off", "spend-all-at-once", "waste-all-at-once"] as const;
 export type PlanVariant = (typeof PLAN_VARIANTS)[number];
 
 /**
@@ -101,7 +110,9 @@ export function edgeRows(plan: SettlerPlan): number {
  * pointed ("newcomer") or where the new one points ("guided"); a town that never builds a
  * food stall ("no-stall": lots for the whole population goal at the first housing step,
  * since a house that is not fed never rises); and the shipped town and the newcomer's with
- * the stalls cleared for the harvest month ("stalls-off", "newcomer-stalls-off").
+ * the stalls cleared for the harvest month ("stalls-off", "newcomer-stalls-off"); and the
+ * two that spend every ring they may in the first two days, on house lots
+ * ("spend-all-at-once") or on paths that lead nowhere ("waste-all-at-once").
  */
 export function planVariant(plan: SettlerPlan, variant: PlanVariant, rebuild = true): SettlerPlan {
   const careless = {
@@ -109,14 +120,25 @@ export function planVariant(plan: SettlerPlan, variant: PlanVariant, rebuild = t
     ...(variant === "newcomer" || variant === "newcomer-stalls-off" ? { fields: "edge" as const } : variant === "guided" ? { fields: "sure" as const } : {}),
     ...(variant === "no-stall" ? { maxStalls: 0 } : {}),
     ...(variant === "stalls-off" || variant === "newcomer-stalls-off" ? { stallsOffAtHarvest: true } : {}),
+    ...(variant === "spend-all-at-once" ? { spree: "houses" as const, peopleFirst: true } : variant === "waste-all-at-once" ? { spree: "paths" as const, peopleFirst: true } : {}),
     ...(rebuild ? {} : { rebuild: false }),
   };
   if (Object.keys(careless).length === 0) return plan;
-  if (variant === "no-stall") {
+  if (variant === "waste-all-at-once") {
+    // It has to live on very little: lots two at a time, and no road to the valley's entry, since families walk over open ground anyway.
+    return { ...plan, reserveFunds: SPEND_ALL, lots: { ...plan.lots, perStep: 2 }, site: { ...plan.site, roadFromEntry: false }, careless };
+  }
+  if (variant === "no-stall" || variant === "spend-all-at-once") {
     // More streets along the plain as well: the lots must stand where a well reaches them, and the plan's own streets hold about 45.
     const step = plan.streets.offsets.reduce((least, offset) => (offset > 0 && offset < least ? offset : least), Infinity);
     const far = plan.streets.offsets.reduce((most, offset) => Math.max(most, Math.abs(offset)), 0);
     const more = Number.isFinite(step) ? [far + step, -(far + step), far + 2 * step, -(far + 2 * step)] : [];
+    if (variant === "spend-all-at-once") {
+      return {
+        ...plan, reserveFunds: SPEND_ALL, commandsPerDay: 1000, lots: { ...plan.lots, perStep: 2, max: SPREE_LOTS },
+        streets: { ...plan.streets, offsets: [...plan.streets.offsets, ...more] }, careless,
+      };
+    }
     return { ...plan, lots: { ...plan.lots, max: NO_STALL_LOTS }, streets: { ...plan.streets, offsets: [...plan.streets.offsets, ...more] }, careless };
   }
   return { ...plan, careless };
@@ -124,6 +146,10 @@ export function planVariant(plan: SettlerPlan, variant: PlanVariant, rebuild = t
 
 /** Lots of the town that feeds nobody: 250 residents at 5 to a reed shelter are 50 lots, and a few to spare. */
 export const NO_STALL_LOTS = 56;
+/** More lots than the ground beside the streets holds: the purse or the ground ends the spree, not the plan. */
+const SPREE_LOTS = 1000;
+/** A reserve far below any debt limit: the town spends until the simulation refuses. */
+const SPEND_ALL = -100000;
 
 const STRINGS = ["mission", "road", "house", "well", "granary", "stall", "post", "plot"] as const;
 /** Every number of the plan with its lowest and highest accepted value (guards against slips, not game rules). */
@@ -175,7 +201,9 @@ export function parsePlan(doc: unknown): SettlerPlan {
     if (maxStalls !== undefined && (typeof maxStalls !== "number" || !Number.isInteger(maxStalls) || maxStalls < 0)) throw new Error("settler plan: careless.maxStalls must be a whole number from 0");
     const fields = read(doc, "careless.fields");
     if (fields !== undefined && fields !== "edge" && fields !== "sure") throw new Error('settler plan: careless.fields must be "edge" or "sure"');
-    for (const key of ["postAtStreetEnd", "rebuild", "stallsOffAtHarvest"]) {
+    const spree = read(doc, "careless.spree");
+    if (spree !== undefined && spree !== "houses" && spree !== "paths") throw new Error('settler plan: careless.spree must be "houses" or "paths"');
+    for (const key of ["postAtStreetEnd", "rebuild", "stallsOffAtHarvest", "peopleFirst"]) {
       const value = read(doc, `careless.${key}`);
       if (value !== undefined && typeof value !== "boolean") throw new Error(`settler plan: careless.${key} must be true or false`);
     }

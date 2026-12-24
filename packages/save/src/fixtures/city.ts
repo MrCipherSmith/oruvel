@@ -86,6 +86,9 @@ function indexOf(table: readonly { readonly id: string }[], id: string): number 
  * line below which the purse is called low, failure by debt switched off, and the rescue
  * gift still waiting. And what version 5 added: grain the Council promised for the first
  * granary, which arrived on the second day and lies there (the mission allows no stall).
+ * And what version 6 added: a debt limit of the mission's own, lent for wells, a granary and
+ * plots only, a rescue gift named by the mission, and one step of each kind the Council pays
+ * for: two paid by the time of the save, two still open.
  */
 function fixtureMission(content: ContentDb): MissionDef {
   return {
@@ -96,6 +99,15 @@ function fixtureMission(content: ContentDb): MissionDef {
     lowFunds: 100,
     failsByDebt: false,
     councilGrain: FIXTURE_GRAIN,
+    debtLimit: -100,
+    debtOnlyFor: ["well", "granary", "flood_plot"].map((id) => indexOf(content.buildings, id)),
+    rescueGift: 1500,
+    councilSteps: [
+      { kind: "population", atLeast: 5, rings: 40 },
+      { kind: "watered", atLeast: 200, rings: 30 },
+      { kind: "stock", good: indexOf(content.goods, "barley"), atLeast: 59, rings: 50 },
+      { kind: "fire_free_days", days: 48, residents: 5, rings: 20 },
+    ],
     allowedRoads: ROADS.map((id) => indexOf(content.roads, id)),
     allowedBuildings: BUILDINGS.map((id) => indexOf(content.buildings, id)),
     goals: [{ kind: "population", atLeast: 250 }, { kind: "stock", good: indexOf(content.goods, "barley"), atLeast: 60 }],

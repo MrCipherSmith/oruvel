@@ -157,6 +157,9 @@ export function createVoiceCues(options: VoiceCuesOptions): VoiceCues {
   let lookedDay = -1;
 
   /** True when the line exists and its limit allows it now; it then counts as said. */
+  // The recorded line says that new rings come only at the turn of the year. While the Council
+  // still pays for a deed (D_council_pays_for_deeds) that is not true, so the line keeps for later.
+  const councilWillPay = (): boolean => view.mission.councilSteps().some((step) => step.open);
   const take = (moment: string, out: string[]): boolean => {
     const id = lineOf(moment);
     const line = id === null ? undefined : table.get(id);
@@ -278,7 +281,7 @@ export function createVoiceCues(options: VoiceCuesOptions): VoiceCues {
       for (const message of messages) {
         if (message.topic === "flood.came") take("flood.coming", out);
         else if (message.topic === "flood.gone") take("flood.going", out);
-        else if (message.topic === "fundsLow") take("funds.low", out);
+        else if (message.topic === "fundsLow" && !councilWillPay()) take("funds.low", out);
         else if (LEFT_FOR_FOOD.includes(message.topic)) take("family.leaves", out);
       }
       if (counted && !won) halves(out);
@@ -288,7 +291,7 @@ export function createVoiceCues(options: VoiceCuesOptions): VoiceCues {
       const out: string[] = [];
       for (const message of messages) {
         if (message.topic === "flood.gone") take("flood.going", out);
-        else if (message.topic === "fundsLow") take("funds.low", out);
+        else if (message.topic === "fundsLow" && !councilWillPay()) take("funds.low", out);
       }
       const day = Math.floor(view.tick / ticksPerDay);
       if (day === lookedDay) return out;

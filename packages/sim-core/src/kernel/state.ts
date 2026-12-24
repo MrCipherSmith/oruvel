@@ -91,6 +91,16 @@ export interface SimState {
    * 0 when the mission promises none and from the day it was delivered.
    */
   councilGrainDue: number;
+  /** The lowest the purse may go: the mission's own limit, else the economy's. Zero or negative. Never changes. */
+  debtLimit: number;
+  /** 1 when only the kinds of `debtKinds` may take the purse below zero; 0 when everything may. Never changes. */
+  debtSelective: number;
+  /** Rings of the one rescue gift of this mission; 0 = none. Never changes; `rescueGiftSent` says whether it went out. */
+  rescueGift: number;
+  /** One bit per step of `councilSteps`: 1 once the Council has paid it. */
+  councilStepsPaid: number;
+  /** Days in a row, up to today, on which somebody lived in the town and no fire started (systems/mission/steps.ts). */
+  fireFreeDays: number;
 
   /** Weights of the yearly strength draw, one per strength; empty when the content has no flood. */
   floodWeights: Int32Array;
@@ -100,12 +110,20 @@ export interface SimState {
   /** Per building kind and per road kind: 1 when the mission lets the player place it. Read only while `missionLimits` is 1. */
   allowedBuildings: Uint8Array;
   allowedRoads: Uint8Array;
+  /** Per building kind: 1 when it may be bought on debt. Read only while `debtSelective` is 1; roads then never may. */
+  debtKinds: Uint8Array;
   /**
    * The mission's goals as triples (kind, subject, target): the kind is an index into
    * GOAL_KINDS; the subject is a good index plus one (0 = all food) for "stock", a tier index
    * for "housing_tier", else 0. Empty for a city without goals.
    */
   goals: Int32Array;
+  /**
+   * The steps the Council pays for, as fours (kind, subject, target, rings): the kind is an
+   * index into STEP_KINDS; the subject is a good index plus one (0 = all food) for "stock",
+   * the residents asked for beside the days for "fire_free_days", else 0. Empty without steps.
+   */
+  councilSteps: Int32Array;
   rng: RngState;
   grid: Grid;
   buildings: BuildingStore;
@@ -159,7 +177,7 @@ export const CITY_SCALAR_NAMES = [
   "undoKind", "undoRefund", "undoUsed",
   "floodPresetPlusOne", "startTick", "startFunds", "councilPaysWages", "missionLimits", "missionStatus", "wonTickPlusOne",
   "goalsMet", "devCommandsUsed", "yearlyAllowance", "lowFunds", "debtFails", "rescueGiftSent",
-  "councilGrainDue",
+  "councilGrainDue", "debtLimit", "debtSelective", "rescueGift", "councilStepsPaid", "fireFreeDays",
 ] as const;
 export type CityScalarName = (typeof CITY_SCALAR_NAMES)[number];
 

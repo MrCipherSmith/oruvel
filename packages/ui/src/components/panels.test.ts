@@ -707,6 +707,18 @@ describe("what browser round 1 asked of the top bar, the hint and the plot's pan
     expect(takeMissingKeys()).toEqual([]);
   });
 
+  it("the treasury's note names the deed the Council pays for next with how far the town is, and what debt is for (D_council_pays_for_deeds)", () => {
+    mount();
+    const tip = (): string => cluster("funds")?.closest("button")?.getAttribute("title") ?? "";
+    set({ funds: 40, purse: { owed: 0, limit: 100, left: 140, gift: 0, allowance: 130, stock: true, selective: true, next: { key: "council.next.population", params: { target: 25, amount: 100 }, current: 14, target: 25 } } });
+    expect(tip()).toContain("когда жителей станет: 25. Колец будет: 100. Сейчас: 14 из 25.");
+    expect(tip()).toContain("только на воду и хлеб");
+    expect(tip()).not.toContain("помощь");
+    set({ funds: 40, purse: { owed: 0, limit: 100, left: 140, gift: 0, allowance: 130, stock: true, selective: true, next: null } });
+    expect(tip()).not.toContain("Сейчас:");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
   it("the residents say who came and who left this month, and a press explains what sets arrivals and the one thing that would raise them", () => {
     mount();
     expect(cluster("people-month")).toBeNull();

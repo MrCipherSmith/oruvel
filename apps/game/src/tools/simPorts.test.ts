@@ -69,7 +69,7 @@ describe("tool world over the simulation view", () => {
     expect(world.road("nothing")).toBeNull();
     // A sandbox city has no purse: nothing is too expensive.
     expect(sim.view.city().sandbox).toBe(true);
-    expect(world.spendable()).toBeNull();
+    expect(world.spendable("well")).toBeNull();
   });
 
   it("judges a road tile by the layers the core reads, with the core's reason codes", () => {
@@ -328,7 +328,7 @@ describe("tools and a purse that may go into debt (FR-ECON-06)", () => {
 
   it("lets the player build with an empty purse: what may be spent is the purse plus the debt the Council allows", () => {
     const { sim, loop, bridge, controller, preview, sample } = setup(purse(5));
-    expect(createSimToolWorld(sim.view, content).spendable()).toBe(5 - LIMIT);
+    expect(createSimToolWorld(sim.view, content).spendable("well")).toBe(5 - LIMIT);
     bridge.chooseTool?.({ kind: "building", id: "well" });
     controller.hover({ x: 10, y: 5 }, PLAIN);
     expect(preview()).toMatchObject({ valid: true, reason: null, cost: WELL });

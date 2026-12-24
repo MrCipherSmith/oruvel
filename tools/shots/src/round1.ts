@@ -12,7 +12,6 @@
 //   round1-debt-hint.png     a granary in hand with 40 rings in the purse: price and "on debt"
 //   round1-debt-bar.png      after buying it in a pause: the treasury says "on debt" with what
 //                            is left to the limit, its note, and the Herald's card
-//   round1-gift-card.png     one tick later: the Council's gift as a card
 //   round1-plot-ghost.png    the plot tool over plain that this year's flood does not reach
 //   round1-plot-panel.png    the panel of a plot in a town of nobody: hands, both yields, the
 //                            flood and the missing granary
@@ -199,12 +198,6 @@ export async function runRound1Shots(args: ReadonlyMap<string, string>): Promise
     await page.mouse.move(WIDTH / 2, HEIGHT / 2);
     await shoot("round1-debt-bar");
     await page.locator(statusButton("funds")).click({ timeout: 30_000 });
-    await pause(false);
-    await waitFor("the Council's gift", async () => (await facts()).funds > 0, 20_000);
-    await pause(true);
-    console.log(`  cards: ${(await cards()).join(", ")}`);
-    await read("the card of the gift", card("council.rescue"));
-    await shoot("round1-gift-card");
 
     // ---- A plot's promise and the flood (efficiency player D-3, evening builder D-1, D-8) ----
     const plot = await open("r1-plot");

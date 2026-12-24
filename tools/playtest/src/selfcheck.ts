@@ -19,6 +19,9 @@ import { buildGame, serveFolder } from "./servers.js";
 import { TOOLS, type ToolName } from "./uiContract.js";
 import { attach, startSession, type Session, type SessionOptions } from "./session.js";
 
+/** What the first mission starts with, from its own file, so that a change of the balance does not fail the runner. */
+const START_FUNDS = (JSON.parse(readFileSync(new URL("../../../packages/content/data/missions/m01_first_furrow/mission.json", import.meta.url), "utf8")) as { readonly start: { readonly funds: number } }).start.funds;
+
 let passed = 0;
 let failed = 0;
 function check(what: string, pass: boolean, seen: unknown = ""): void {
@@ -86,7 +89,7 @@ const failure = async (action: Promise<unknown>): Promise<string> => action.then
 /** Building in a paused town: tools, hints, refusals, undo, demolish. Leaves a small town. */
 async function buildPart(player: Player): Promise<void> {
   const start = await factsOf(player);
-  check("waitForGame returns with a town that is ready", start.raw["ready"] === true && start.funds === 1500, { tick: start.tick, funds: start.funds });
+  check("waitForGame returns with a town that is ready", start.raw["ready"] === true && start.funds === START_FUNDS, { tick: start.tick, funds: start.funds });
   const firstStep = (await player.readControl("guide")) ?? "";
   check("the letter and the first step of the guide can be read", ((await player.readControl("letter")) ?? "").length > 100 && firstStep.length > 20, firstStep);
   check("both goals can be read", (await player.readControl("goalPopulation"))?.includes("250") === true && (await player.readControl("goalBarley"))?.includes("60") === true);
@@ -122,7 +125,7 @@ async function buildPart(player: Player): Promise<void> {
   const first = await factsOf(player);
   await player.dragTiles({ x: 72, y: 8 }, { x: 45, y: 8 });
   const second = await factsOf(player);
-  check("chooseTool and dragTiles draw a road, and Shift keeps the tool", first.funds === 1500 - 27 && second.funds === 1500 - 108, [first.funds, second.funds]);
+  check("chooseTool and dragTiles draw a road, and Shift keeps the tool", first.funds === START_FUNDS - 27 && second.funds === START_FUNDS - 108, [first.funds, second.funds]);
   check("the letter is gone and the guide has moved on", (await player.readControl("letter")) === null && (await player.readControl("guide")) !== firstStep, (await player.readControl("guide")) ?? "null");
 
   await player.lookAt(50, 8);
@@ -322,7 +325,7 @@ async function savePart(player: Player): Promise<void> {
   check("openWith lang=en shows it in English", (await player.screenText()).includes("Treasury") && (await factsOf(player)).continued === true);
   await player.openWith({ new: "1" });
   const fresh = await factsOf(player);
-  check("openWith new=1 begins a new town", fresh.continued === false && fresh.buildings === 0 && fresh.funds === 1500);
+  check("openWith new=1 begins a new town", fresh.continued === false && fresh.buildings === 0 && fresh.funds === START_FUNDS);
 }
 
 /** The menu, saves by hand, the quick load, the title and "Continue". Starts on a new town with its letter open. */

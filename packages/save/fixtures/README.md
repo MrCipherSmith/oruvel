@@ -12,10 +12,11 @@ saves players have.
 | `v3-scripted-city.rcsave` | 3 | `pnpm --filter @rc/save fixture` | the same streets at tick 10,270 in a city held to a purse: 1,500 rings at the start and 804 left, last year's ledger with its construction line, the Council paying wages, a list of allowed kinds, two goals not yet met (250 residents, 60 barley), 15 residents, a flood plot on the plain, and both wells moved to where there is groundwater. No fire, rubble or developer mark |
 | `v4-scripted-city.rcsave` | 4 | `pnpm --filter @rc/save fixture` | the same city under the Council's purse: a mission with a yearly allowance of 130 rings (one has arrived: 934 rings, and the ledger's allowance line holds 130 this year), a low-funds line of 100, failure by debt switched off, and the rescue gift not yet sent |
 | `v5-scripted-city.rcsave` | 5 | `pnpm --filter @rc/save fixture` | the same city in a mission that promises grain for the first granary: 20 units of barley from the Council arrived on the second day and lie in the granary (this mission allows no stall, so nobody fetched them), nothing more is owed (`councilGrainDue` 0), and the barley goal of 60 is not met |
+| `v6-scripted-city.rcsave` | 6 | `pnpm --filter @rc/save fixture` | the same city with purse terms of its own: a debt limit of 100 rings lent for wells, a granary and plots only, a rescue gift of 1,500 named by the mission and not yet sent, and one step of each kind the Council pays for: 5 residents (40 rings) and 48 days without a fire (20 rings) are paid, 200 residents with water and 59 barley are open |
 
 All of it is this project's own: a map and a list of orders written for this purpose.
 
-All four were written when the goods list had 24 goods (fowl and jewellery among them), and their id
+The files up to version 5 were written when the goods list had 24 goods (fowl and jewellery among them), and their id
 tables say so. The list has 25 since D_goods_own_chains. `tests/scenarios/goods-list.test.ts` loads
 each fixture under the old list and under today's, steps both 1,000 ticks and requires the same city.
 A save that holds stock of a good which no longer exists loses that stock on load, and the count is

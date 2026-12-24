@@ -24,6 +24,8 @@ export interface FakeTown {
   residents: number;
   barley: number;
   status: MissionStatus;
+  /** Deeds the Council would still pay for. */
+  openDeeds: number;
   /** Moves the date on. */
   days(count: number): void;
   months(count: number): void;
@@ -48,6 +50,7 @@ export function fakeTown(): FakeTown {
     residents: 0,
     barley: 0,
     status: "playing",
+    openDeeds: 0,
     days(count) { town.tick += count * TICKS_PER_DAY; },
     months(count) { town.tick += count * DAYS_PER_MONTH * TICKS_PER_DAY; },
     view: {
@@ -63,7 +66,7 @@ export function fakeTown(): FakeTown {
           { kind: "stock", good: BARLEY, tier: -1, current: town.barley, target: 60, met: town.barley >= 60 },
         ];
       },
-      get mission() { return { status: town.status }; },
+      get mission() { return { status: town.status, councilSteps: () => Array.from({ length: town.openDeeds }, () => ({ open: true })) }; },
       city: () => ({ population: town.population }),
       flood: { active: true, lowWaterLevel: 0, get levelFp() { return level(town.tick); }, levelFpAt: (tick: number) => level(tick) },
     } as unknown as SimView,

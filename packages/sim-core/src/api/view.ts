@@ -15,7 +15,7 @@ import { ROUTE_FOUND, routeFailReason } from "../routing/route";
 import type { RouteFailReason } from "../routing/route";
 import { listAt, listLength, wideRowSum } from "../entities/tables";
 import {
-  checkDemolish, checkPlaceBuilding, checkPlaceLots, checkPlacePlot, placeableCells, checkPlaceRoad, checkUndo, neighbourTile, placementCost, refundOf,
+  checkDemolish, checkPlaceBuilding, checkPlaceLots, checkPlacePlot, placeableCells, checkPlaceRoad, checkUndo, neighbourTile, placementCost, purseFloor, refundOf, ROAD_PURCHASE,
 } from "../systems/build/build";
 import { emptyCensus, moodOf, takeCensus } from "../systems/city/census";
 import {
@@ -36,6 +36,8 @@ import {
   GOAL_FIELDS, GOAL_KINDS, LEDGER_LINES, MISSION_PLAYING, MISSION_STATUSES, buildingAllowed, checkContinue, fundsStateOf, goalCount,
   goalTarget, goalValue, roadAllowed,
 } from "../systems/mission/mission";
+import { STEP_FIELDS, STEP_KINDS, stepCount, stepPaid, stepValue } from "../systems/mission/steps";
+import type { StepKind } from "../systems/mission/steps";
 import type { FundsState, GoalKind, LedgerLine, MissionStatus } from "../systems/mission/mission";
 import { checkRebuild } from "../systems/risk/fire";
 import type { LoggedCommand, RejectReason } from "./commands";
@@ -191,6 +193,23 @@ export interface GoalAnswer {
   readonly met: boolean;
 }
 
+/** One step the Council pays for (decision D_council_pays_for_deeds), with the town's progress towards it. */
+export interface CouncilStepAnswer {
+  readonly condition: StepKind;
+  /** "stock": index into ContentDb.goods, or -1 for all food together. -1 for other conditions. */
+  readonly good: number;
+  /** "fire_free_days": the residents the town must have beside the days. 0 for other conditions. */
+  readonly residents: number;
+  /** What the town has now (people, units or days), and what the step asks for. */
+  readonly current: number;
+  readonly target: number;
+  /** Rings it brings. */
+  readonly rings: number;
+  readonly paid: boolean;
+  /** True while it can still be earned: not paid yet, and the mission is being played. */
+  readonly open: boolean;
+}
+
 /** Where the mission stands (FR-MISS-02, FR-MISS-05). */
 export interface MissionView {
   /** "playing"; "won" once all goals held and until the player chooses; then "governing" or "movedOn". */
@@ -201,12 +220,16 @@ export interface MissionView {
   readonly councilPaysWages: boolean;
   /** Rings the Council sends at each turn of the year while the mission is being played; 0 for none or once it is won. */
   readonly yearlyAllowance: number;
-  /** Rings of the one rescue gift the Council still holds for the first time the purse goes below zero; 0 once sent. */
+  /** Rings of the one rescue gift the Council still holds for the first time the purse goes below zero; 0 once sent and in a mission without one. */
   readonly rescueGiftWaiting: number;
+  /** The steps the Council pays for, in the order of the mission's list; empty when it pays for none. */
+  councilSteps(): CouncilStepAnswer[];
   /** Units of grain the Council still holds for the town's first granary with a road; 0 when none was promised and once it arrived. */
   readonly councilGrainWaiting: number;
   /** Index of the good the Council's grain is (`economy.councilGrainGood`). */
   readonly councilGrainGood: number;
+  /** True when the Council lends for some kinds of building only; `spendable` says for each. */
+  readonly debtSelective: boolean;
   /** True when years at the debt limit can end this mission (PRD FR-ECON-06). */
   readonly failsByDebt: boolean;
   /** True when the mission lists what may be placed; without lists everything may. */
@@ -501,6 +524,11 @@ export interface SimView {
   readonly start: StartParameters;
   /** True once a developer command was accepted. It never turns false again; the save envelope carries it (FR-SAVE-16). */
   readonly devCommandsUsed: boolean;
+  /**
+   * Rings that may still be spent on a building kind, or on a road for null: the purse and as
+   * much debt as the Council lends for it. Negative when nothing may be bought until rings come.
+   */
+  spendable(building: string | null): number;
   /** Rings a building kind costs; for a drawn plot give its size. -1 for an unknown kind. */
   placementCost(building: string, w?: number, h?: number): number;
   /** 1 for each tile where a well may be dug (within the groundwater distance of river, floodplain or marsh). A new array per call. */
@@ -683,9 +711,25 @@ export function createView(ctx: SimContext): SimView {
     get wonTick() { return state.wonTickPlusOne - 1; },
     get councilPaysWages() { return state.councilPaysWages === 1; },
     get yearlyAllowance() { return state.sandbox === 0 && state.missionStatus === MISSION_PLAYING ? state.yearlyAllowance : 0; },
-    get rescueGiftWaiting() { return state.sandbox === 0 && state.rescueGiftSent === 0 ? content.economy.rescueGift : 0; },
+    get rescueGiftWaiting() { return state.sandbox === 0 && state.rescueGiftSent === 0 ? state.rescueGift : 0; },
+    councilSteps: () => {
+      const out: CouncilStepAnswer[] = [];
+      const steps = state.councilSteps;
+      for (let i = 0; i < stepCount(state); i++) {
+        const condition = STEP_KINDS[steps[i * STEP_FIELDS] as number] as StepKind;
+        const subject = steps[i * STEP_FIELDS + 1] as number;
+        const paid = stepPaid(state, i);
+        out.push({
+          condition, good: condition === "stock" ? subject - 1 : -1, residents: condition === "fire_free_days" ? subject : 0,
+          current: stepValue(ctx, i), target: steps[i * STEP_FIELDS + 2] as number, rings: steps[i * STEP_FIELDS + 3] as number,
+          paid, open: !paid && state.missionStatus === MISSION_PLAYING,
+        });
+      }
+      return out;
+    },
     get councilGrainWaiting() { return state.councilGrainDue; },
     get councilGrainGood() { return content.economy.councilGrainGood; },
+    get debtSelective() { return state.debtSelective === 1; },
     get failsByDebt() { return state.debtFails === 1; },
     get limited() { return state.missionLimits === 1; },
     allowsBuilding: (building) => {
@@ -736,12 +780,13 @@ export function createView(ctx: SimContext): SimView {
       return { reason: routeFailReason(status), steps: out.cost };
     },
     get funds() { return state.funds; },
+    spendable: (building) => state.funds - purseFloor(state, building === null ? ROAD_PURCHASE : indexOf(building)),
     city: () => {
       takeCensus(ctx, census);
       const mood = moodOf(content, census);
       return {
         funds: state.funds, sandbox: state.sandbox === 1,
-        fundsState: fundsStateOf(state), lowFundsBelow: state.lowFunds, debtLimit: content.economy.debtLimit,
+        fundsState: fundsStateOf(state), lowFundsBelow: state.lowFunds, debtLimit: state.debtLimit,
         population: census.residents, capacity: census.capacity, vacancy: census.vacancy,
         workforce: census.workforce, jobs: census.jobs, employed: census.employed,
         mood: mood.total, moodBase: mood.base, moodWork: mood.work, moodFood: mood.food, moodWater: mood.water,

@@ -55,7 +55,8 @@ describe("the Council's grain in the data", () => {
     const raw = rawBaseContent;
     const withGrain = (amount: unknown): unknown[] => raw.missions.map((file) => {
       const doc = file as { treasury: object };
-      return { ...doc, treasury: { ...doc.treasury, councilGrain: amount } };
+      // Without steps: a step for a stock has a rule of its own (council-steps.test.ts).
+      return { ...doc, treasury: { ...doc.treasury, steps: [], councilGrain: amount } };
     });
     expect(compileContent({ ...raw, missions: withGrain(59) }).missions[0]?.councilGrain).toBe(59);
     expect(compileContent({ ...raw, missions: withGrain(0) }).missions[0]?.councilGrain).toBe(0);

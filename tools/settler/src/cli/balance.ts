@@ -1,5 +1,6 @@
 // `pnpm balance [--seeds 20] [--years 6] [--first-seed 1] [--mission m01_first_furrow] [--out balance-out]`
-//                [--plan shipped|no-post|bad-post|newcomer|guided|no-stall|stalls-off|newcomer-stalls-off] [--no-rebuild]
+//                [--plan shipped|no-post|bad-post|newcomer|guided|no-stall|stalls-off|newcomer-stalls-off|
+//                 spend-all-at-once|waste-all-at-once] [--no-rebuild]
 //                [--what-if-fire-chance N] [--what-if-fire-spread N] [--what-if-council-grain N]
 //                [--what-if-silt-kept N] [--what-if-harvest-spend N]
 //

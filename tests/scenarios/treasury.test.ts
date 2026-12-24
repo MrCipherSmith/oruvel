@@ -1,7 +1,8 @@
 // The Council's purse (PRD FR-ECON-01, FR-ECON-06; the owner's decision "debt with a safety
 // net"): building on debt down to the limit, the one rescue gift, the yearly allowance, how
 // the purse stands, and the switch for failure by debt. The town is the small town of
-// town.ts with seed 11.
+// town.ts with seed 11. Its missions name no terms of their own, so the economy's hold; what
+// mission 1 pays for deeds is council-steps.test.ts.
 import { describe, expect, it } from "vitest";
 import type { MissionDef, MissionSpec } from "@rc/content";
 import { COUNCIL_GIFT_REASONS, FUNDS_STATES, LEDGER_LINES, createSim, loadSim } from "../../packages/sim-core/src/index";
@@ -34,24 +35,24 @@ function street(def: MissionDef, seed = 11) {
 }
 
 describe("the treasury values of the data (FR-ECON-06)", () => {
-  it("mission 1 has a yearly allowance, a low-funds line, and no failure by debt; the rescue gift and the debt limit are the economy's", () => {
+  it("mission 1 has a yearly allowance, a low-funds line, and no failure by debt; it names its own debt limit and sends no rescue gift", () => {
     const first = content.missions[0] as MissionSpec;
     expect([first.id, first.yearlyAllowance, first.lowFunds, first.failsByDebt]).toEqual(["m01_first_furrow", 130, 100, false]);
     expect([RESCUE, LIMIT, content.economy.debtYears]).toEqual([1500, -2000, 3]);
     // The reasons the note gives for the two values.
     expect(first.yearlyAllowance).toBe(WELL + buildingKind("watch_post").cost + buildingKind("granary").cost);
     expect(first.lowFunds).toBe(buildingKind("granary").cost + WELL);
-    expect(first.yearlyAllowance * 10).toBeLessThan(first.startFunds);
+    expect([first.startFunds, first.debtLimit, first.rescueGift]).toEqual([500, -100, 0]);
     const view = createSim(content, valley(20, 6, 14), first, 3).view;
-    expect(view.mission).toMatchObject({ yearlyAllowance: 130, rescueGiftWaiting: RESCUE, failsByDebt: false });
-    expect(view.city()).toMatchObject({ fundsState: "funds.fine", lowFundsBelow: 100, debtLimit: LIMIT });
+    expect(view.mission).toMatchObject({ yearlyAllowance: 130, rescueGiftWaiting: 0, failsByDebt: false, debtSelective: true });
+    expect(view.city()).toMatchObject({ fundsState: "funds.fine", lowFundsBelow: 100, debtLimit: -100 });
   });
 
   it("every reason, state and ledger line the purse can name has a text in both catalogues", () => {
     const keys = [...COUNCIL_GIFT_REASONS, ...FUNDS_STATES, ...LEDGER_LINES];
     expect(keys).toEqual([
       "council.gift.rescue", "council.gift.allowance", "funds.fine", "funds.low", "funds.debt",
-      "ledger.construction", "ledger.repairs", "ledger.gifts", "ledger.allowance",
+      "ledger.construction", "ledger.repairs", "ledger.gifts", "ledger.allowance", "ledger.steps",
     ]);
     expect(missingTextKeys(textCatalogues.ru, keys)).toEqual([]);
     expect(missingTextKeys(textCatalogues.en, keys)).toEqual([]);

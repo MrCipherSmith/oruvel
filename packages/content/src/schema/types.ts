@@ -344,10 +344,11 @@ export interface EconomyDef {
   readonly refundPercent: number;
   /** Length of the refund window in game days. */
   readonly fullRefundDays: number;
-  /** Lowest funds allowed (a negative number). */
+  /** Lowest funds allowed (a negative number), in a mission that names no limit of its own. */
   readonly debtLimit: number;
   /** Full years at the debt limit that end a mission. */
   readonly debtYears: number;
+  /** Rings of the one rescue gift, in a mission that names none of its own. */
   readonly rescueGift: number;
   /** Index into `goods`: what the Council sends to a town's first granary in a mission that promises grain (`MissionSpec.councilGrain`). */
   readonly councilGrainGood: number;
@@ -457,6 +458,18 @@ export interface ReferencePlanDef {
 }
 
 /** A compiled mission file. Assignable to `MissionDef`, which is all `createSim` needs. */
+/**
+ * A step of a mission the Council pays for once (sim-core systems/mission/steps.ts): what the
+ * town must reach, and the rings it brings.
+ */
+export type CouncilStepDef =
+  /** People living in houses / in houses a water source reaches. */
+  | { readonly kind: "population" | "watered"; readonly atLeast: number; readonly rings: number }
+  /** Units lying in stores. `good` is an index into `goods`, or -1 for all food together. */
+  | { readonly kind: "stock"; readonly good: number; readonly atLeast: number; readonly rings: number }
+  /** Days in a row without a fire in a town that is lived in, with at least so many residents at the end of them. */
+  | { readonly kind: "fire_free_days"; readonly days: number; readonly residents: number; readonly rings: number };
+
 export interface MissionSpec extends MissionDef {
   /** Place in the campaign, 1 for the first mission. */
   readonly order: number;
@@ -479,6 +492,14 @@ export interface MissionSpec extends MissionDef {
   readonly yearlyAllowance: number;
   /** Rings below which the purse is called low; 0 for never. */
   readonly lowFunds: number;
+  /** The lowest the purse may go in this mission (zero or negative), or null for `economy.debtLimit`. */
+  readonly debtLimit: number | null;
+  /** Building indices that may be bought on debt; everything else, roads too, needs rings in the purse. Null: anything may. */
+  readonly debtOnlyFor: readonly number[] | null;
+  /** Rings sent once, the first time the purse stands below zero; 0 for none, null for `economy.rescueGift`. */
+  readonly rescueGift: number | null;
+  /** What the Council pays for, each once, in the order in which a town is expected to reach them. Empty for nothing. */
+  readonly councilSteps: readonly CouncilStepDef[];
   /** Whether standing at the debt limit for `economy.debtYears` full years ends the mission (PRD FR-ECON-06). */
   readonly failsByDebt: boolean;
   /** Units of `economy.councilGrainGood` the Council sends, once, to the town's first granary with a road; 0 for none. */

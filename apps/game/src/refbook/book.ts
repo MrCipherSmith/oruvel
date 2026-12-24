@@ -10,6 +10,8 @@
 import type { BuildingKindDef, ContentDb, MissionSpec, TextKey } from "@rc/content";
 import type { BookEntry, BookFigure, BookLine, BookSample, BookSection, TextParams } from "@rc/ui";
 
+import { stepParams, type StepTerms } from "../guide/councilSteps";
+
 /** Finds the picture of a thing in the game's icon kit: an address, or null when the kit has none. */
 export type PictureOf = (category: "buildings" | "ground" | "goods" | "figures", id: string) => string | null;
 
@@ -25,7 +27,31 @@ export interface BookInputs {
   readonly mission: MissionSpec;
   readonly picture: PictureOf;
   readonly keys: BookKeys;
+  /** The purse's terms of the running town; absent: those of the mission's data. */
+  readonly terms?: PurseTerms;
 }
+
+/** What the Council gives a town and on what terms (decision D_council_pays_for_deeds). */
+export interface PurseTerms {
+  readonly startFunds: number;
+  /** The lowest the purse may go: zero or less. */
+  readonly debtLimit: number;
+  /** True when only the buildings of water and food may be bought on debt. */
+  readonly debtSelective: boolean;
+  /** Rings of the one rescue gift, 0 for none. */
+  readonly rescueGift: number;
+  readonly steps: readonly StepTerms[];
+}
+
+/** The terms the mission's data gives a new town. */
+export const termsOf = (mission: MissionSpec, economy: ContentDb["economy"]): PurseTerms => ({
+  startFunds: mission.startFunds, debtLimit: mission.debtLimit ?? economy.debtLimit, debtSelective: mission.debtOnlyFor !== null,
+  rescueGift: mission.rescueGift ?? economy.rescueGift,
+  steps: mission.councilSteps.map((step) => ({
+    condition: step.kind, good: step.kind === "stock" ? step.good : -1, residents: step.kind === "fire_free_days" ? step.residents : 0,
+    target: step.kind === "fire_free_days" ? step.days : step.atLeast, rings: step.rings,
+  })),
+});
 
 // ---------------------------------------------------------------- words with numbers
 
@@ -586,40 +612,48 @@ export function buildBook(inputs: BookInputs): BookSample {
   };
 
   // ---- the treasury
-  const debtLimit = Math.abs(economy.debtLimit);
+  const terms = inputs.terms ?? termsOf(mission, economy);
+  const debtLimit = Math.abs(terms.debtLimit);
+  const deeds = terms.steps.length > 0;
   const treasury: BookSection = {
     id: "treasury", titleKey: "book.section.treasury", noteKey: "book.section.treasury.note",
     entries: [
       {
         id: "treasury.rings", titleKey: "book.treasury.rings", picture: null,
         lines: [
-          line(mission.councilPaysWages ? "book.treasury.rings.1.stock" : "book.treasury.rings.1.plain", { start: rings(mission.startFunds) }),
-          ...(mission.yearlyAllowance > 0 ? [line("book.treasury.rings.2", { allowance: rings(mission.yearlyAllowance) })] : []),
+          line(mission.councilPaysWages ? "book.treasury.rings.1.stock" : "book.treasury.rings.1.plain", { start: rings(terms.startFunds) }),
+          ...(mission.yearlyAllowance > 0 ? [line(deeds ? "book.treasury.rings.2.deeds" : "book.treasury.rings.2", { allowance: rings(mission.yearlyAllowance) })] : []),
           line("book.treasury.rings.3", { percent: risk.rebuildCostPercent }),
           line("book.treasury.rings.4", { days: days(economy.fullRefundDays), percent: economy.refundPercent }),
           ...(mission.councilPaysWages ? [line("book.treasury.rings.5")] : []),
         ],
         figures: [
-          plain("book.fig.startFunds", rings(mission.startFunds)),
+          plain("book.fig.startFunds", rings(terms.startFunds)),
           ...(mission.yearlyAllowance > 0 ? [plain("book.fig.allowance", rings(mission.yearlyAllowance))] : []),
           figure("book.fig.income", mission.councilPaysWages ? "book.val.income.none" : "book.val.income.later"),
           figure("book.fig.wages", mission.councilPaysWages ? "book.val.wages.council" : "book.val.wages.town"),
           plain("book.fig.refundDays", days(economy.fullRefundDays)),
           plain("book.fig.lowFunds", rings(mission.lowFunds)),
         ],
-        see: ["treasury.debt", "goals.mission"],
+        see: [...(deeds ? ["treasury.deeds"] : []), "treasury.debt", "goals.mission"],
       },
+      ...(deeds ? [{
+        id: "treasury.deeds", titleKey: "book.treasury.deeds" as TextKey, picture: null,
+        lines: [line("book.treasury.deeds.1"), line("book.treasury.deeds.2"), line("book.treasury.deeds.3")],
+        figures: terms.steps.map((step) => plain(`book.fig.deed.${step.condition}`, rings(step.rings), stepParams(content, step))),
+        see: ["treasury.rings", "goals.mission"],
+      }] : []),
       {
         id: "treasury.debt", titleKey: "book.treasury.debt", picture: null,
         lines: [
-          line("book.treasury.debt.1", { limit: rings(debtLimit) }),
-          line("book.treasury.debt.2", { gift: rings(economy.rescueGift) }),
-          ...(mission.yearlyAllowance > 0 ? [line("book.treasury.debt.3", { allowance: rings(mission.yearlyAllowance) })] : []),
+          line(terms.debtSelective ? "book.treasury.debt.1.only" : "book.treasury.debt.1", { limit: rings(debtLimit) }),
+          ...(terms.rescueGift > 0 ? [line("book.treasury.debt.2", { gift: rings(terms.rescueGift) })] : []),
+          ...(mission.yearlyAllowance > 0 ? [line(deeds ? "book.treasury.debt.3.deeds" : "book.treasury.debt.3", { allowance: rings(mission.yearlyAllowance) })] : []),
           line(mission.failsByDebt ? "book.treasury.debt.4.fails" : "book.treasury.debt.4.safe", { years: economy.debtYears }),
         ],
         figures: [
           plain("book.fig.debtLimit", rings(debtLimit)),
-          plain("book.fig.rescueGift", rings(economy.rescueGift)),
+          ...(terms.rescueGift > 0 ? [plain("book.fig.rescueGift", rings(terms.rescueGift))] : []),
           ...(mission.yearlyAllowance > 0 ? [plain("book.fig.allowance", rings(mission.yearlyAllowance))] : []),
         ],
         see: ["treasury.rings"],

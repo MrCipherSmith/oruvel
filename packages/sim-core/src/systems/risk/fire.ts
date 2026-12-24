@@ -53,6 +53,8 @@ export function canBurn(kind: BuildingKindDef): boolean {
 function ignite(ctx: SimContext, slot: number, spreadFrom: number): void {
   const b = ctx.state.buildings;
   b.burnDays[slot] = ctx.content.risk.fireBurnDays;
+  // The days without a fire are counted anew (systems/mission/steps.ts).
+  ctx.state.fireFreeDays = 0;
   ctx.events.push({
     kind: "fireStarted", id: idOfSlot(b, slot), building: b.kind[slot] as number,
     x: b.x[slot] as number, y: b.y[slot] as number, spreadFrom,
@@ -225,7 +227,7 @@ export function checkRebuild(ctx: SimContext, x: number, y: number): RebuildChec
   }
   const price = placementCost(kindOf(ctx.content, b, slot), b.w[slot] as number, b.h[slot] as number);
   const cost = ((price * ctx.content.risk.rebuildCostPercent) / 100) | 0;
-  if (!canAfford(state, ctx.content, cost)) {
+  if (!canAfford(state, cost, b.kind[slot] as number)) {
     rebuildCheck.failure = fail("reject.funds.short", x, y);
     return rebuildCheck;
   }

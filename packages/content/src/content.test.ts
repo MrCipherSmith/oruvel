@@ -201,7 +201,7 @@ describe("data set 1 (PRD sections 6 to 8)", () => {
     expect(content.missions.length).toBe(1);
     const mission = content.missions[0];
     if (mission === undefined) throw new Error("test: no mission");
-    expect(mission).toMatchObject({ id: "m01_first_furrow", order: 1, startFunds: 1500, councilPaysWages: true, yearLimit: null, mapHash: "1c0a2160", mapWidth: 96, mapHeight: 96 });
+    expect(mission).toMatchObject({ id: "m01_first_furrow", order: 1, startFunds: 500, councilPaysWages: true, yearLimit: null, mapHash: "1c0a2160", mapWidth: 96, mapHeight: 96 });
     expect(mission.allowedRoads.map((r) => content.roads[r]?.id)).toEqual(["road_dirt"]);
     expect(mission.allowedBuildings.map((b) => content.buildings[b]?.id).sort()).toEqual(["flood_plot", "food_stall", "granary", "house_lot", "watch_post", "well"]);
     const barley = content.goods.findIndex((g) => g.id === "barley");

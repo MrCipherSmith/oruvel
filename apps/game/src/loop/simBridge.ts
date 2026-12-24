@@ -21,6 +21,7 @@ import {
 } from "@rc/ui";
 
 import { createFloodOutlook } from "../guide/floodOutlook";
+import { nextStep, stepParams } from "../guide/councilSteps";
 import { bookTopicOf as topicOfKind, roundNotes, roundOf, watchCauseLine, watchOver } from "../refbook/watchFacts";
 import { createGoalReader, createMonthlyChange, moodSample } from "./cityReadings";
 import type { GameLoop, LoopClock } from "./gameLoop";
@@ -192,11 +193,17 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     };
   };
   /** The purse against the Council's limit; null in a city without a purse. */
+  const nextDeed = (): NonNullable<PurseSample["next"]> | null => {
+    const step = nextStep(view);
+    return step === null ? null : { key: `council.next.${step.condition}`, params: stepParams(content, step), current: step.current, target: step.target };
+  };
   const purseSample = (city: ReturnType<SimView["city"]>): PurseSample | null =>
     city.sandbox ? null : {
       owed: Math.max(0, -city.funds), limit: -city.debtLimit, left: city.funds - city.debtLimit, gift: view.mission.rescueGiftWaiting,
       // The Council's yearly sending, and whether the town earns anything of its own (D_reference_book).
       allowance: view.mission.yearlyAllowance, stock: mission?.councilPaysWages === true,
+      // What it lends for, and what the next rings are for (D_council_pays_for_deeds).
+      selective: view.mission.debtSelective, next: nextDeed(),
     };
 
   let listener: ((sample: UiSample) => void) | null = null;
@@ -280,7 +287,9 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     choice, nameKey, purposeKey: purposeKeyOf(nameKey), cost, costPer,
     unmet: funds !== null && funds < cost ? [{ key: "ui.tray.unmet.funds", params: { missing: cost - funds } }] : [],
   });
-  const buildList = (funds: number | null): BuildListSample => {
+  /** `funds`: what the purse holds (null without a purse); what may be spent on a kind is then the core's answer, unless `read` says that the number was given from outside. */
+  const buildList = (funds: number | null, read: boolean): BuildListSample => {
+    const spendable = (building: string | null): number | null => (funds === null || read ? funds : view.spendable(building));
     const grainWaits = view.mission.councilGrainWaiting > 0;
     if (build !== null && funds === buildFunds && grainWaits === buildGrain) return build;
     const byCategory = new Map<BuildCategoryId, Omit<BuildEntrySample, "hotkey">[]>();
@@ -291,14 +300,14 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     };
     content.roads.forEach((road, index) => {
       if (mission !== null && !mission.allowedRoads.includes(index)) return;
-      put("roads", entryFor({ kind: "road", id: road.id }, road.nameKey, road.cost, "tile", funds));
+      put("roads", entryFor({ kind: "road", id: road.id }, road.nameKey, road.cost, "tile", spendable(null)));
     });
     content.buildings.forEach((kind: BuildingKindDef, index) => {
       if (mission !== null && !mission.allowedBuildings.includes(index)) return;
       const choice: ToolChoice = { kind: "building", id: kind.id };
       const entry = kind.plot === null
-        ? entryFor(choice, kind.nameKey, kind.cost, "each", funds)
-        : entryFor(choice, kind.nameKey, kind.plot.costPerTile, "tile", funds);
+        ? entryFor(choice, kind.nameKey, kind.cost, "each", spendable(kind.id))
+        : entryFor(choice, kind.nameKey, kind.plot.costPerTile, "tile", spendable(kind.id));
       put(ROLE_CATEGORY[kind.role], grainWaits && grainStore(kind) ? { ...entry, purposeKey: COUNCIL_GRAIN_PURPOSE } : entry);
     });
     buildFunds = funds;
@@ -334,7 +343,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       missing: [],
       // A sandbox city has no purse that could fall short. Elsewhere a town may build on debt
       // down to the limit, so what counts is the purse plus the debt still allowed.
-      build: buildList(readings.funds?.() ?? (city.sandbox ? null : city.funds - city.debtLimit)),
+      build: buildList(readings.funds?.() ?? (city.sandbox ? null : city.funds), readings.funds !== undefined),
       tool: tool === null ? null : { choice: tool },
       undo: undo === null ? null : { nameKey: undo.nameKey, hotkey: undo.hotkey, ...(undo.hintKey === undefined ? {} : { hintKey: undo.hintKey }) },
       refusal: refusal === null ? null : { id: refusal.id, reasonKey: refusal.reasonKey, ...(refusal.reasonParams === undefined ? {} : { reasonParams: refusal.reasonParams }), x: refusal.x, y: refusal.y },

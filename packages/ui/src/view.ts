@@ -63,8 +63,9 @@ export const purseLines = computed((): string[] => {
     purse.owed > 0 ? t("ui.purse.debt", { owed: num(purse.owed) }) : t("ui.purse.fine"),
     // What comes in, and when: in a mission without income of the town's own this is all there is.
     ...(purse.stock === true ? [t("ui.purse.stock")] : []),
+    ...(purse.next ? [`${t(purse.next.key, purse.next.params)} ${t("ui.purse.next.now", { current: num(purse.next.current), target: num(purse.next.target) })}`] : []),
     ...((purse.allowance ?? 0) > 0 ? [t("ui.purse.allowance", { amount: { key: "ui.status.rings", count: purse.allowance ?? 0 } })] : []),
-    t("ui.purse.limit", { limit: num(purse.limit), left: num(purse.left) }),
+    t(purse.selective === true ? "ui.purse.limit.only" : "ui.purse.limit", { limit: num(purse.limit), left: num(purse.left) }),
     // The gift on its way is named as coming; before that it is named as the one rescue there is.
     ...(purse.gift > 0 ? [t(purse.owed > 0 ? "ui.purse.gift" : "ui.purse.gift.once", { amount: num(purse.gift) })] : []),
   ];

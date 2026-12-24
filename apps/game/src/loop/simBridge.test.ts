@@ -621,13 +621,32 @@ describe("the purse, the people and the plot's promise in the sample (browser ro
     const { loop, last, bridge } = setup({}, true, strict(15));
     const limit = -content.economy.debtLimit;
     // This mission's file names no yearly allowance; its town earns nothing of its own (D_reference_book).
-    expect(last().purse).toEqual({ owed: 0, limit, left: 15 + limit, gift: content.economy.rescueGift, allowance: 0, stock: true });
+    expect(last().purse).toEqual({ owed: 0, limit, left: 15 + limit, gift: content.economy.rescueGift, allowance: 0, stock: true, selective: false, next: null });
     // Bought in a pause: the purse stands below zero at once, and the sample says so before any tick.
     loop.enqueue({ kind: "placeBuilding", building: "well", x: 12, y: 4 });
     loop.frame();
     bridge.sampleNow();
     expect(last().funds).toBe(-5);
-    expect(last().purse).toEqual({ owed: 5, limit, left: limit - 5, gift: content.economy.rescueGift, allowance: 0, stock: true });
+    expect(last().purse).toEqual({ owed: 5, limit, left: limit - 5, gift: content.economy.rescueGift, allowance: 0, stock: true, selective: false, next: null });
+  });
+
+  it("a mission that pays for deeds names the next one with how far the town is, and marks per building what cannot be paid", () => {
+    const well = content.buildings.findIndex((kind) => kind.id === "well");
+    const { loop, last, bridge } = setup({}, true, createSim(content, mapFromRows("bridge-strict", ROWS), {
+      id: "bridge-deeds", startFunds: 9, debtLimit: -100, debtOnlyFor: [well], rescueGift: 0, yearlyAllowance: 130,
+      councilSteps: [{ kind: "watered", atLeast: 10, rings: 70 }, { kind: "population", atLeast: 50, rings: 90 }],
+    } as never, 7));
+    expect(last().purse).toMatchObject({ owed: 0, limit: 100, left: 109, gift: 0, selective: true, next: { key: "council.next.watered", params: { target: 10, amount: 70 }, current: 0, target: 10 } });
+    const unmet = (id: string): unknown => last().build?.categories.flatMap((category) => category.entries).find((entry) => entry.choice.id === id)?.unmet;
+    expect(unmet("well")).toEqual([]);
+    expect(unmet("house_lot")).toEqual([{ key: "ui.tray.unmet.funds", params: { missing: 1 } }]);
+    expect(unmet("road_dirt")).toEqual([]);
+    loop.enqueue({ kind: "placeBuilding", building: "well", x: 12, y: 4 });
+    loop.frame();
+    bridge.sampleNow();
+    // In debt nothing but the lent-for kinds can be bought: what is missing counts the debt as well.
+    expect(unmet("road_dirt")).toEqual([{ key: "ui.tray.unmet.funds", params: { missing: 14 } }]);
+    expect(unmet("well")).toEqual([]);
   });
 
   it("counts who came and who left in the game month, and names the rule's inputs and the one thing that would bring more", () => {

@@ -38,7 +38,13 @@ import type { IntArray } from "../kernel/hash";
 //     from the Council"): city field `councilGrainDue`. A version 4 save gets 0: its town
 //     was founded before the Council promised any grain
 //     (packages/save/src/migrations/v4_to_v5.ts).
-export const SAVE_VERSION = 5;
+//  6  The Council pays for deeds (decision D_council_pays_for_deeds): city fields `debtLimit`
+//     and `rescueGift` (until then read from the content's economy), `debtSelective`,
+//     `debtKinds`, `councilSteps`, `councilStepsPaid`, `fireFreeDays`; id table `stepKinds`. A version 5 save gets the
+//     terms its town was founded on, a limit of -2000 for everything and a gift of 1500, and no steps
+//     (packages/save/src/migrations/v5_to_v6.ts). The ledger gained the line `ledger.steps`;
+//     lines are matched by name, so that is no change of shape.
+export const SAVE_VERSION = 6;
 
 /** Columns or layers by name. Every array of one table has the same length. */
 export type ArrayTable = Record<string, IntArray>;
@@ -72,6 +78,8 @@ export interface SaveDoc {
     ledgerLines: string[];
     /** Goal kinds in the order the kind codes of `city.goals` use. */
     goalKinds: string[];
+    /** Step kinds in the order the kind codes of `city.councilSteps` use. */
+    stepKinds: string[];
   };
   grid: { width: number; height: number; layers: ArrayTable };
   /** `slots` is the store's high-water mark; each column holds exactly that many entries. */
@@ -108,14 +116,23 @@ export interface SaveDoc {
     debtFails: number;
     rescueGiftSent: number;
     councilGrainDue: number;
+    debtLimit: number;
+    debtSelective: number;
+    rescueGift: number;
+    councilStepsPaid: number;
+    fireFreeDays: number;
     /** Rings booked per ledger line, this calendar year and the one before; one entry per `idTables.ledgerLines`. */
     ledgerThisYear: Int32Array;
     ledgerLastYear: Int32Array;
     /** 1 per allowed kind, in the order of `idTables.buildings` and `idTables.roads`. */
     allowedBuildings: Uint8Array;
     allowedRoads: Uint8Array;
+    /** 1 per building kind that may be bought on debt, in the order of `idTables.buildings`. */
+    debtKinds: Uint8Array;
     /** The goals as triples (kind, subject, target); a "stock" subject is an index into `idTables.goods` plus one. */
     goals: Int32Array;
+    /** The Council's steps as fours (kind, subject, target, rings); a "stock" subject is an index into `idTables.goods` plus one. */
+    councilSteps: Int32Array;
     /** The pieces of the last placement (kernel/state.ts). */
     undoPieces: Int32Array;
     /** Road tiles laid within the refund window as pairs (tile, day laid), oldest first. */

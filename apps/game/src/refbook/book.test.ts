@@ -78,7 +78,7 @@ describe("the Almanac's pages", () => {
   it("hold no number in their texts: the catalogues' sentences of the book have no digit", () => {
     const ofBook = (key: string): boolean =>
       key.startsWith("book.") || key.startsWith("ui.watch.") || key.startsWith("ui.inspector.round.") || key.startsWith("herald.fire.risk.advice.") ||
-      ["ui.purse.stock", "ui.purse.allowance", "ui.purse.gift.once", "ui.status.funds.stock"].includes(key);
+      ["ui.purse.stock", "ui.purse.allowance", "ui.purse.gift.once", "ui.purse.next.now", "ui.purse.limit.only", "ui.status.funds.stock"].includes(key);
     for (const language of ["ru", "en"] as const) {
       const typed = Object.entries(textCatalogues[language]).filter(([key, text]) => ofBook(key) && /\d/.test(text.replace(/\{[A-Za-z0-9]+\}/g, "")));
       expect(typed.map(([key]) => key), language).toEqual([]);
@@ -167,8 +167,12 @@ describe("the Almanac's numbers come from the data", () => {
     ["the mood's loss without water", -4177, "houses.arrivals", (data) => ({ data: { ...data, mood: { ...data.mood, dryPenalty: -4177 } } })],
     ["the smallest share of a crew", 4177, "houses.hands", (data) => ({ data: { ...data, labour: { ...data.labour, minEfficiencyPercent: 4177 } } })],
     ["the days of a full refund", 4177, "treasury.rings", (data) => ({ data: { ...data, economy: { ...data.economy, fullRefundDays: 4177 } } })],
-    ["the limit of debt", 4177, "treasury.debt", (data) => ({ data: { ...data, economy: { ...data.economy, debtLimit: -4177 } } })],
-    ["the rescue gift", 4177, "treasury.debt", (data) => ({ data: { ...data, economy: { ...data.economy, rescueGift: 4177 } } })],
+    ["the limit of debt", 4177, "treasury.debt", (_, task) => ({ task: { ...task, debtLimit: -4177 } })],
+    ["the limit of debt, where the mission names none", 4177, "treasury.debt", (data, task) => ({ data: { ...data, economy: { ...data.economy, debtLimit: -4177 } }, task: { ...task, debtLimit: null } })],
+    ["the rescue gift", 4177, "treasury.debt", (_, task) => ({ task: { ...task, rescueGift: 4177 } })],
+    ["the rings of a deed", 4177, "treasury.deeds", (_, task) => ({ task: { ...task, councilSteps: task.councilSteps.map((step) => ({ ...step, rings: 4177 })) } })],
+    ["what a deed asks for", 4177, "treasury.deeds", (_, task) => ({ task: { ...task, councilSteps: [{ kind: "stock", good: 0, atLeast: 4177, rings: 5 }] } })],
+    ["the days without a fire", 4177, "treasury.deeds", (_, task) => ({ task: { ...task, councilSteps: [{ kind: "fire_free_days", days: 4177, residents: 5, rings: 5 }] } })],
     ["the start funds", 4177, "treasury.rings", (_, task) => ({ task: { ...task, startFunds: 4177 } })],
     ["the yearly allowance", 4177, "treasury.rings", (_, task) => ({ task: { ...task, yearlyAllowance: 4177 } })],
     ["the yearly allowance, where debt is told", 4177, "treasury.debt", (_, task) => ({ task: { ...task, yearlyAllowance: 4177 } })],
@@ -204,11 +208,28 @@ describe("the Almanac's numbers come from the data", () => {
     const text = page(bookOf(), "treasury.rings");
     expect(mission.councilPaysWages).toBe(true);
     expect(text).toContain("сам колец не зарабатывает");
-    expect(plainDigits(text)).toContain(`Совет присылает ${String(mission.yearlyAllowance)} колец`);
+    expect(plainDigits(text)).toContain(`присылает ${String(mission.yearlyAllowance)} колец`);
     expect(plainDigits(text)).toContain(`${String(mission.startFunds)} колец`);
     // A mission that pays its own wages gets other words; the book promises no rule that is not built.
     const later = page(bookOf(content, { ...mission, councilPaysWages: false }), "treasury.rings");
     expect(later).not.toContain("сам колец не зарабатывает");
+  });
+
+  it("the treasury lists the deeds of the mission, promises no gift that is not there, and tells an older town its own terms", () => {
+    const deeds = bookOf().sections.flatMap((section) => section.entries).find((entry) => entry.id === "treasury.deeds");
+    expect(deeds?.figures.length).toBe(mission.councilSteps.length);
+    expect(page(bookOf(), "treasury.debt")).not.toContain("помощь");
+    expect(page(bookOf(), "treasury.debt")).toContain("только на воду и хлеб");
+    // No steps: no entry, and nothing leads to it.
+    const plain = bookOf(content, { ...mission, councilSteps: [], debtOnlyFor: null });
+    expect(entryIds(plain)).not.toContain("treasury.deeds");
+    expect(plain.sections.flatMap((section) => section.entries).flatMap((entry) => entry.see)).not.toContain("treasury.deeds");
+    expect(page(plain, "treasury.debt")).not.toContain("только на воду и хлеб");
+    // A town founded before the steps (an old save) keeps the terms it was founded on.
+    const old = buildBook({ content, mission, picture: () => null, keys, terms: { startFunds: 1500, debtLimit: -2000, debtSelective: false, rescueGift: 1500, steps: [] } });
+    expect(entryIds(old)).not.toContain("treasury.deeds");
+    expect(plainDigits(page(old, "treasury.debt"))).toContain("2000 колец");
+    expect(plainDigits(page(old, "treasury.rings"))).toContain("1500 колец");
   });
 
   it("the smallest crew and the slower round follow the rule's arithmetic", () => {

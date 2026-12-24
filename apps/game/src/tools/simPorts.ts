@@ -151,7 +151,7 @@ export function createSimToolWorld(view: SimView, content: ContentDb): ToolWorld
       return index >= 0 && inside(x, y) && grid.layers.road[y * grid.width + x] === index + 1;
     },
     demolishCount: createDemolishCount(view, content),
-    spendable: () => (sandbox ? null : view.funds - content.economy.debtLimit),
+    spendable: (building) => (sandbox ? null : view.spendable(building)),
     thingAt(tile) {
       if (inside(tile.x, tile.y)) {
         const index = tile.y * grid.width + tile.x;
@@ -255,7 +255,7 @@ export interface SimTools {
 
 /** What the hint may say beyond price, reason and warning (see the header). */
 export interface HintExtras {
-  /** The purse and the lowest it may go; null or absent where there is no purse. */
+  /** The purse and the lowest it may go for the thing in hand; null or absent where there is no purse. */
   readonly purse?: { readonly funds: number; readonly debtLimit: number } | null;
   /**
    * Lines about the ground under the gesture: a plot's rectangle and the flood, house lots
@@ -460,7 +460,7 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       const rect = preview !== null && preview.tool === "plot" && preview.valid && plotKind(preview.id) ? preview.pieces[0] : undefined;
       const lots = preview !== null && preview.valid && (preview.tool === "lots" || preview.tool === "building") && houseKind(preview.id) ? lotLines(preview) : [];
       bridge.setHint(hintOf(preview, options.pointer(), content, {
-        purse: hasPurse ? { funds: view.funds, debtLimit: content.economy.debtLimit } : null,
+        purse: hasPurse ? { funds: view.funds, debtLimit: view.funds - view.spendable(inHand.kind === "road" ? null : inHand.id) } : null,
         ...(preview === null || preview.valid || marks === null ? {} : { where: whereMarks(preview.pieces[0]) }),
         ...(rect === undefined
           ? lots.length === 0 ? {} : { ground: lots }

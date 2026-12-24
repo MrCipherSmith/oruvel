@@ -397,6 +397,29 @@ describe("the town's watch on the purse (FR-ECON-06: debt with a safety net)", (
     inCatalogue(told);
   });
 
+  it("tells each deed the Council pays for, with the next one as advice, and sends a town short of rings to its deeds", () => {
+    const start = (steps: object[]): Sim => createSim(content, mapFromRows("watch-test", ROWS), {
+      id: "watch-deeds", startFunds: 5000, lowFunds: 100, yearlyAllowance: 130, debtLimit: -100, rescueGift: 0, councilSteps: steps,
+    } as never, 7);
+    const { days, told, sim } = town([road, lot(4), lot(6), lot(8)], start([
+      { kind: "population", atLeast: 5, rings: 70 }, { kind: "fire_free_days", days: 3, residents: 1, rings: 20 }, { kind: "stock", good: 0, atLeast: 900, rings: 9 },
+    ]));
+    days(70);
+    const cards = told.filter((message) => message.topic.startsWith("council.step"));
+    expect(cards.map((card) => [card.topic, card.severity, card.textKey, card.textParams?.["amount"], card.adviceKey])).toEqual([
+      ["council.step.0", "notice", "herald.council.step.population", 70, "council.next.fire_free_days"],
+      ["council.step.1", "notice", "herald.council.step.fire_free_days", 20, "council.next.stock"],
+    ]);
+    const doc = sim.serialize();
+    const poor = town([], loadSim(content, { ...doc, city: { ...doc.city, funds: 30 } }));
+    poor.days(1);
+    expect(about(poor.told, "fundsLow")[0]?.adviceKey).toBe("herald.fundsLow.advice.steps");
+    const owing = town([], loadSim(content, { ...doc, city: { ...doc.city, funds: -30 } }));
+    owing.days(1);
+    expect(about(owing.told, "fundsDebt")[0]).toMatchObject({ adviceKey: "herald.fundsDebt.advice.steps", adviceParams: { limit: 100 } });
+    inCatalogue([...told, ...poor.told, ...owing.told]);
+  });
+
   it("without an allowance the advice names the limit alone", () => {
     const before = createSim(content, mapFromRows("watch-test", ROWS), { id: "watch-purse", startFunds: 200, lowFunds: 100 } as MissionDef, 7);
     const doc = before.serialize();

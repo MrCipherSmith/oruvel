@@ -1,6 +1,7 @@
 // Events: what a step or an apply reports back to the shell (API-X2: returned, never
 // called back). Plain data; content is named by table index, entities by id.
 import type { CouncilGiftReason } from "../systems/mission/mission";
+import type { StepKind } from "../systems/mission/steps";
 
 /** A rectangle of tiles (corners inclusive) whose `road` layer changed. */
 export interface RoadsChangedEvent {
@@ -203,6 +204,24 @@ export interface CouncilGrainEvent {
   readonly amount: number;
 }
 
+/**
+ * The Council paid for a step the town reached (systems/mission/steps.ts): once per step of
+ * the mission, in the tick in which its condition first held.
+ */
+export interface CouncilStepPaidEvent {
+  readonly kind: "councilStepPaid";
+  /** Index of the step in the mission's list. */
+  readonly step: number;
+  /** What the step asked for, and how much of it. */
+  readonly condition: StepKind;
+  /** "stock": index into ContentDb.goods, or -1 for all food together. -1 for other conditions. */
+  readonly good: number;
+  readonly target: number;
+  readonly amount: number;
+  /** The purse after the rings arrived. */
+  readonly funds: number;
+}
+
 /** A developer command was accepted; the city is marked from now on (`SimView.devCommandsUsed`). */
 export interface DevCommandUsedEvent {
   readonly kind: "devCommandUsed";
@@ -220,6 +239,7 @@ export type SimEvent =
   | MissionContinuedEvent
   | CouncilGiftEvent
   | CouncilGrainEvent
+  | CouncilStepPaidEvent
   | DevCommandUsedEvent
   | ResidentsChangedEvent
   | HouseTierChangedEvent

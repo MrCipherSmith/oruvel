@@ -195,7 +195,7 @@ describe("save document", () => {
     expect(Object.keys(doc.buildings.columns)).toEqual([...BUILDING_COLUMN_NAMES]);
     expect(Object.keys(doc.walkers.columns)).toEqual([...WALKER_COLUMN_NAMES]);
     expect(Object.keys(doc.city).sort()).toEqual([
-      ...CITY_SCALAR_NAMES, "allowedBuildings", "allowedRoads", "floodWeights", "freshRoads", "goals", "ledgerLastYear", "ledgerThisYear", "rng", "undoPieces",
+      ...CITY_SCALAR_NAMES, "allowedBuildings", "allowedRoads", "councilSteps", "debtKinds", "floodWeights", "freshRoads", "goals", "ledgerLastYear", "ledgerThisYear", "rng", "undoPieces",
     ].sort());
     expect(Object.keys(doc.pathQueue.columns)).toEqual([...PATH_QUEUE_COLUMN_NAMES]);
     expect(doc.pathQueue.count).toBe(2);

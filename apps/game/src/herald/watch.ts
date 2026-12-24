@@ -17,7 +17,9 @@
 // mission's own line, in debt under zero). Each state is told once per crossing: "low" again
 // only after the purse has been fine (`fundsFinePercent` of the line), "in debt" again only
 // after it has stood at zero or above. Rings the Council sends (`councilGift`: the one
-// rescue gift, the yearly allowance) get a card that says who sent them and why. So does the
+// rescue gift, the yearly allowance) get a card that says who sent them and why. So do the
+// rings it pays for a deed (`councilStepPaid`, decision D_council_pays_for_deeds): a notice
+// per step, with what the next rings are for. So does the
 // grain the Council sends to the town's first granary (`councilGrain`): one card, which
 // stays for a while as a notice, says how much came, that it comes once and what carries it
 // to the houses. The core reports the same delivery as goods entering a store as well; that
@@ -63,6 +65,7 @@ import { RUIN_RUBBLE } from "@rc/sim-core";
 import type { BuildingReport, HouseNeed, SimEvent, SimView } from "@rc/sim-core";
 import type { TextParams } from "@rc/ui";
 
+import { nextStepWords, stepParams } from "../guide/councilSteps";
 import { createGroundwater, harvestMonthKey, houseSupply, span, townFacts, waterReach } from "../guide/townFacts";
 import { watchAdviceKey, watchCauseLine, watchOver } from "../refbook/watchFacts";
 import type { HeraldMessage, HeraldPlace, StandingState } from "./herald";
@@ -246,6 +249,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     if (city.sandbox) return;
     const allowance = view.mission.yearlyAllowance;
     const gift = view.mission.rescueGiftWaiting;
+    const steps = nextStepWords(view, content) !== null;
     if (city.fundsState === "funds.debt") {
       // A town that falls straight into debt is told that, not also that rings are few.
       fundsLowTold = true;
@@ -254,8 +258,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         ended.push("fundsLow");
         out.push({
           topic: "fundsDebt", severity: "warning", textKey: "herald.fundsDebt", textParams: { debt: -city.funds },
-          adviceKey: gift > 0 ? "herald.fundsDebt.advice.gift" : allowance > 0 ? "herald.fundsDebt.advice.allowance" : "herald.fundsDebt.advice",
-          adviceParams: gift > 0 ? { limit: -city.debtLimit, amount: gift } : allowance > 0 ? { limit: -city.debtLimit, amount: allowance } : { limit: -city.debtLimit },
+          adviceKey: gift > 0 ? "herald.fundsDebt.advice.gift" : steps ? "herald.fundsDebt.advice.steps" : allowance > 0 ? "herald.fundsDebt.advice.allowance" : "herald.fundsDebt.advice",
+          adviceParams: gift > 0 ? { limit: -city.debtLimit, amount: gift } : steps ? { limit: -city.debtLimit } : allowance > 0 ? { limit: -city.debtLimit, amount: allowance } : { limit: -city.debtLimit },
         });
       }
       return;
@@ -266,7 +270,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       fundsLowTold = true;
       out.push({
         topic: "fundsLow", severity: "warning", textKey: "herald.fundsLow", textParams: { funds: city.funds },
-        ...(allowance > 0 ? { adviceKey: "herald.fundsLow.advice.allowance", adviceParams: { amount: allowance } } : { adviceKey: "herald.fundsLow.advice" }),
+        ...(steps ? { adviceKey: "herald.fundsLow.advice.steps" } : allowance > 0 ? { adviceKey: "herald.fundsLow.advice.allowance", adviceParams: { amount: allowance } } : { adviceKey: "herald.fundsLow.advice" }),
       });
     } else if (city.funds * 100 >= city.lowFundsBelow * tunables.fundsFinePercent) {
       if (fundsLowTold) ended.push("fundsLow");
@@ -439,6 +443,17 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
             out.push({ topic: "council.allowance", severity: "info", textKey: "herald.council.allowance", textParams: { amount: event.amount } });
           }
           break;
+        case "councilStepPaid": {
+          const step = view.mission.councilSteps()[event.step];
+          if (step === undefined) break;
+          const next = nextStepWords(view, content);
+          out.push({
+            topic: `council.step.${String(event.step)}`, severity: "notice", textKey: `herald.council.step.${event.condition}`,
+            textParams: { ...stepParams(content, step), amount: event.amount },
+            ...(next === null ? { adviceKey: "council.next.none" } : { adviceKey: next.key, adviceParams: next.params }),
+          });
+          break;
+        }
         case "buildingRemoved":
           reported.delete(event.id);
           falling.delete(event.id);

@@ -8,6 +8,8 @@
 //     until the purse stands below zero, takes the gift on the next tick and clears the
 //     roads again inside the refund window, so that the gift is pure profit. Does a town
 //     that dips on purpose win sooner than one that never does?
+//     (Since decision D_council_pays_for_deeds mission 1 sends no such gift and lends nothing for
+//     roads: today both sweeps of a pair play the same town but for the roads laid and cleared.)
 //
 // Every number comes from the events and the view; nothing here is a game rule.
 import { parseArgs } from "node:util";

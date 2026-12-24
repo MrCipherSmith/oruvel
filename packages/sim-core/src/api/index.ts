@@ -17,7 +17,7 @@ export type {
   ResidentsChangedEvent, RoadsChangedEvent, SimEvent, SimEventKind, WalkerDespawnedEvent, WalkerSpawnedEvent,
 } from "./events";
 export type {
-  BuildingsView, CartBlockAnswer, CitySummary, DemolishAnswer, FloodView, GoalAnswer, GridView, HouseAnswer, LedgerAnswer, LedgerLineAnswer,
+  BuildingsView, CartBlockAnswer, CitySummary, CouncilStepAnswer, DemolishAnswer, FloodView, GoalAnswer, GridView, HouseAnswer, LedgerAnswer, LedgerLineAnswer,
   MissionView, PlacementAnswer, ReadonlyIntArray, RebuildAnswer, RoadStepAnswer, RouteAnswer, SimView, StartParameters, WalkersView,
 } from "./view";
 // Rule vocabulary the interface shows: what a building reports, what a house can lack, what
@@ -28,6 +28,8 @@ export { RUIN_NONE, RUIN_REBUILT, RUIN_RUBBLE } from "../entities/buildings";
 // The ledger's lines (text keys), the goal vocabulary and the states of a mission.
 // Why the Council sends rings and how the purse stands (text keys).
 export { COUNCIL_GIFT_REASONS, FUNDS_STATES, GOAL_KINDS, LEDGER_LINES, MISSION_STATUSES } from "../systems/mission/mission";
+export { STEP_KINDS } from "../systems/mission/steps";
+export type { StepKind } from "../systems/mission/steps";
 export type { CouncilGiftReason, FundsState, GoalKind, LedgerLine, MissionStatus } from "../systems/mission/mission";
 export { HOUSE_NEEDS } from "../systems/housing/housing";
 export type { HouseNeed, NeedLine } from "../systems/housing/housing";

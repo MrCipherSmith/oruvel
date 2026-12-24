@@ -413,7 +413,12 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   }, true);
   // --- guidance: end ---
   // The Almanac (D_reference_book): its pages are built from the data each time it is opened; the clock stands while it is read.
-  connectRefBook(createRefBook({ content, mission, picture: bookPictures, mac: isMac, time: loop }));
+  connectRefBook(createRefBook({ content, mission, picture: bookPictures, mac: isMac, time: loop,
+    // The town's own terms: a town from an older save keeps those it was founded on (D_council_pays_for_deeds).
+    terms: () => ({
+      startFunds: cityView.start.startFunds, debtLimit: cityView.city().debtLimit, debtSelective: cityView.mission.debtSelective,
+      rescueGift: cityView.mission.rescueGiftWaiting, steps: cityView.mission.councilSteps(),
+    }) }));
   // --- map scroll (D_hands_free_and_folding_notices): begin ---
   // What scrolling over the map does is the player's setting (the profile), kept beside the
   // saves as the voice's is. The address may say it for one visit; that is not kept.

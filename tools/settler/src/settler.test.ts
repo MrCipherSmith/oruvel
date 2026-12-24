@@ -27,7 +27,7 @@ describe("settler plan", () => {
 
 describe("careless plans of the balance tool (decision D_fire_milder_and_council_grain)", () => {
   it("are the shipped plan with fewer watch posts, a post at the end of a street, or rubble left lying", () => {
-    expect(PLAN_VARIANTS).toEqual(["shipped", "no-post", "bad-post", "newcomer", "guided", "no-stall", "stalls-off", "newcomer-stalls-off"]);
+    expect(PLAN_VARIANTS).toEqual(["shipped", "no-post", "bad-post", "newcomer", "guided", "no-stall", "stalls-off", "newcomer-stalls-off", "spend-all-at-once", "waste-all-at-once"]);
     expect(planVariant(world.plan, "shipped")).toBe(world.plan);
     expect(planVariant(world.plan, "no-post").careless).toEqual({ maxPosts: 0 });
     expect(planVariant(world.plan, "bad-post").careless).toEqual({ maxPosts: 1, postAtStreetEnd: true });
@@ -52,6 +52,22 @@ describe("careless plans of the balance tool (decision D_fire_milder_and_council
     expect(() => parsePlan({ ...world.plan, careless: { maxStalls: -1 } })).toThrow(/careless/);
     expect(parsePlan(planVariant(world.plan, "newcomer-stalls-off")).careless).toEqual({ fields: "edge", stallsOffAtHarvest: true });
   });
+
+  it("the plans of decision D_council_pays_for_deeds: rings spent on the first day do not buy the town, and the town still reaches the Council's first deeds", () => {
+    const { report } = runSettler({ ...world, plan: planVariant(world.plan, "spend-all-at-once") }, 1, { years: 1 });
+    const cost = 910;
+    const day1 = report.built[0];
+    expect(day1?.day).toBe(1);
+    // The whole purse and what may be lent, and still under two thirds of the plan the goals ask for.
+    expect(day1?.spent).toBeGreaterThan(world.start.mission.startFunds - 40);
+    expect((day1?.spent ?? Infinity) * 3).toBeLessThan(cost * 2);
+    expect(report.lowestFunds).toBeGreaterThanOrEqual(world.start.mission.debtLimit ?? 0);
+    expect(report.steps.filter((step) => step.day !== null).length).toBeGreaterThanOrEqual(4);
+    // Rings thrown away on paths: the allowance of the first turn of the year still reaches a deed.
+    const wasted = runSettler({ ...world, plan: planVariant(world.plan, "waste-all-at-once") }, 1, { years: 2 }).report;
+    expect(wasted.built[0]?.standing["house_lot"] ?? 0).toBe(0);
+    expect(wasted.steps.filter((step) => step.day !== null).length).toBeGreaterThanOrEqual(3);
+  }, 120000);
 
   it("two years of each field plan on the shipped map: the newcomer's plots lie above the usual flood, the guided ones under every flood", () => {
     const plotKind = world.start.content.buildings.findIndex((kind) => kind.id === world.plan.plot);

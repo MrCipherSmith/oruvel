@@ -76,7 +76,7 @@ describe("save fixtures", () => {
     expect([allowance?.lastYear, allowance?.thisYear]).toEqual([0, 130]);
     expect(city.view.ledger().thisYearTotal).toBe(130);
     expect(city.view.mission).toMatchObject({ yearlyAllowance: 130, rescueGiftWaiting: 1500, failsByDebt: false });
-    expect(city.view.city()).toMatchObject({ fundsState: "funds.fine", lowFundsBelow: 100, debtLimit: -2000 });
+    expect(city.view.city()).toMatchObject({ fundsState: "funds.fine", lowFundsBelow: 100, debtLimit: -100 });
     const doc = city.serialize().city;
     expect([doc.yearlyAllowance, doc.lowFunds, doc.debtFails, doc.rescueGiftSent]).toEqual([130, 100, 0, 0]);
   });
@@ -98,6 +98,19 @@ describe("save fixtures", () => {
     expect(report.header.saveVersion).toBe(SAVE_VERSION);
     expect(report.sim.view.mission.councilGrainWaiting).toBe(0);
     expect(report.sim.view.goals().find((found) => found.kind === "stock")?.met).toBe(false);
+  });
+
+  it("the scripted city uses what version 6 added: debt for some buildings only and one step of each kind, two paid and two open", async () => {
+    const report = must(await checkFixture(read("v6-scripted-city.rcsave"), content, compression));
+    for (const view of [city.view, report.sim.view]) {
+      expect(view.city().debtLimit).toBe(-100);
+      expect(view.mission.debtSelective).toBe(true);
+      expect([view.spendable("well") - view.funds, view.spendable("house_lot") - view.funds, view.spendable(null) - view.funds]).toEqual([100, 0, 0]);
+      expect(view.mission.councilSteps().map((step) => [step.condition, step.rings, step.paid])).toEqual([
+        ["population", 40, true], ["watered", 30, false], ["stock", 50, false], ["fire_free_days", 20, true],
+      ]);
+    }
+    expect(city.serialize().city.fireFreeDays).toBeGreaterThan(48);
   });
 
   it("the check fails for a damaged file and for a city the core refuses", async () => {

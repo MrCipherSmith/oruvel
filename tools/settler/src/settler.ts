@@ -68,6 +68,10 @@ interface Town {
   readonly fullJobs: number;
 }
 
+/** Days a spree lasts, and the longest path it lays in one go. */
+const SPREE_DAYS = 2;
+const WASTE_PATH = 32;
+
 export function createSettler(content: ContentDb, mission: MissionSpec, plan: SettlerPlan, seed: number): Settler {
   const kinds = {
     house: indexOf(content.buildings, plan.house), well: indexOf(content.buildings, plan.well),
@@ -435,7 +439,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
   function lots(view: SimView, town: Town): Wish {
     if (site === null || open.length === 0) return NOTHING;
     const built = have(town, kinds.house);
-    if (built >= plan.lots.max || view.city().vacancy >= plan.lots.vacancyBelow) return NOTHING;
+    if (built >= plan.lots.max || (view.city().vacancy >= plan.lots.vacancyBelow && !onSpree(view, "houses"))) return NOTHING;
     const house = kindDef(kinds.house);
     const { width, layers } = view.grid;
     let reason: string | null = null;
@@ -463,6 +467,27 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     return wish;
   }
 
+  /** True on the first two days of a town that spends all it may at once (two, because rings the Council sends for a debt arrive after the first). */
+  const onSpree = (view: SimView, on: "houses" | "paths"): boolean =>
+    plan.careless?.spree === on && Math.trunc(view.tick / content.calendar.ticksPerDay) - Math.trunc(view.start.startTick / content.calendar.ticksPerDay) < SPREE_DAYS;
+
+  /** A wasted purse: paths on open land far from the town, as long as the purse still bears, until it bears none. */
+  function waste(view: SimView): Wish {
+    if (!onSpree(view, "paths")) return NOTHING;
+    const { width, height } = view.grid;
+    for (let length = WASTE_PATH; length > 0; length = Math.trunc(length / 2)) {
+      for (let y = height - 4; y > 4; y -= 2) {
+        for (let x = width - length - 3; x > width / 2; x -= length + 1) {
+          const path = roadDragPath(x, y, x + length - 1, y, false);
+          const answer = view.canPlaceRoad(plan.road, path);
+          if (answer.reason === "reject.funds.short") break;
+          if (answer.reason === null && answer.cost > 0) return order({ kind: "placeRoad", road: plan.road, path });
+        }
+      }
+    }
+    return NOTHING;
+  }
+
   /** Rubble is rebuilt before anything new is begun: the ground and half the price are already paid. */
   function rebuild(view: SimView): Wish {
     if (plan.careless?.rebuild === false) return NOTHING;
@@ -479,18 +504,25 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
   }
 
   /** The fixed order of the rules. */
-  const RULES = (town: Town): Rule[] => [
-    { name: "spine", wish: spine },
-    { name: "fieldRoad", wish: fieldRoad },
-    { name: "rebuild", wish: rebuild },
-    { name: "granary", wish: (view) => granary(view, town) },
-    { name: "lots", wish: (view) => lots(view, town) },
-    { name: "well", wish: (view) => well(view, town) },
-    { name: "plots", wish: (view) => plots(view, town) },
-    { name: "clearStalls", wish: (view) => clearStalls(view, town) },
-    { name: "stall", wish: (view) => stall(view, town) },
-    { name: "post", wish: (view) => post(view, town) },
-  ];
+  const RULES = (town: Town): Rule[] => {
+    const rules: Rule[] = [
+      { name: "waste", wish: waste },
+      { name: "spine", wish: spine },
+      { name: "fieldRoad", wish: fieldRoad },
+      { name: "rebuild", wish: rebuild },
+      { name: "granary", wish: (view) => granary(view, town) },
+      { name: "lots", wish: (view) => lots(view, town) },
+      { name: "well", wish: (view) => well(view, town) },
+      { name: "plots", wish: (view) => plots(view, town) },
+      { name: "clearStalls", wish: (view) => clearStalls(view, town) },
+      { name: "stall", wish: (view) => stall(view, town) },
+      { name: "post", wish: (view) => post(view, town) },
+    ];
+    if (plan.careless?.peopleFirst !== true) return rules;
+    // Lots and their water before the field road and the granary.
+    const early = ["waste", "spine", "rebuild", "lots", "well"];
+    return [...early.flatMap((name) => rules.filter((rule) => rule.name === name)), ...rules.filter((rule) => !early.includes(rule.name))];
+  };
 
   /** What an accepted command changes in the settler's own picture of its town. */
   function remember(rule: string, command: Command): void {

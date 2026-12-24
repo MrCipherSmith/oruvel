@@ -124,6 +124,25 @@ export interface EarlyTown {
   readonly storedBeforeFirstHarvest: number | null;
 }
 
+/** A step the Council pays for, and the day of play on which it did, or null. */
+export interface StepResult { readonly kind: string; readonly target: number; readonly rings: number; readonly day: number | null }
+
+/** What a town had built by the end of a day of play, and what it had spent on building by then. */
+export interface BuiltBy {
+  readonly day: number;
+  /** Rings booked on the construction line so far, as a positive number. */
+  readonly spent: number;
+  /** Buildings and plots standing, by content id. */
+  readonly standing: Readonly<Record<string, number>>;
+  readonly population: number;
+}
+
+/**
+ * The days of play at whose end `RunReport.built` is read: the first two days (what a player
+ * can place at once), the first harvest's eve, and a year of play.
+ */
+export const BUILT_MARKS = [1, 95, 239] as const;
+
 /** The days of play at which `EarlyTown.residentsAfter` is read: every 4 months of the first year of play. */
 export const EARLY_MARKS = [96, 192, 240] as const;
 export const EARLY_DAYS = 240;
@@ -158,6 +177,9 @@ export interface RunReport {
   readonly fires: FireCounts;
   readonly fireHarm: FireHarm;
   readonly early: EarlyTown;
+  readonly built: readonly BuiltBy[];
+  /** The mission's steps in the order of its list (decision D_council_pays_for_deeds). */
+  readonly steps: readonly StepResult[];
   /** Rings in the purse at the end of the run. */
   readonly finalFunds: number;
   /** The lowest the purse stood at the end of any day. */
@@ -217,6 +239,14 @@ function sorted(map: ReadonlyMap<string, number>): Record<string, number> {
 }
 
 const bump = (map: Map<string, number>, key: string, by = 1): void => { map.set(key, (map.get(key) ?? 0) + by); };
+
+/** Buildings and plots that stand, by content id. */
+function standingOf(content: ContentDb, view: SimView): Record<string, number> {
+  const counts = new Map<string, number>();
+  const b = view.buildings;
+  for (let i = 0; i < b.slots; i++) if (b.alive[i] === 1) bump(counts, content.buildings[b.kind[i] as number]?.id ?? "?");
+  return Object.fromEntries([...counts].sort((p, q) => (p[0] < q[0] ? -1 : 1)));
+}
 
 /** Food in stores, on plots and anywhere outside the larders, counted from the view. */
 export function countFood(content: ContentDb, view: SimView, only = -1): { stored: number; onPlots: number; outside: number } {
@@ -293,6 +323,10 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
   let fedSum = 0;
   let earlyDays = 0;
   let populationYesterday = 0;
+  const built: BuiltBy[] = [];
+  const stepDay = new Map<number, number>();
+  /** Construction of the calendar years already closed. */
+  let spentBefore = 0;
   let storedYesterday = 0;
   let lowestFunds = sim.view.funds;
   /** Whole days before the mission's start date. */
@@ -353,6 +387,7 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
           abandoned++;
           break;
         case "fireRiskMarked": fires.marked++; break;
+        case "councilStepPaid": stepDay.set(event.step, dayOfPlay(tick)); break;
         case "councilGrain":
           grainDay = dayOfPlay(tick);
           grainUnits += event.amount;
@@ -522,6 +557,9 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
       earlyDays++;
     }
     if ((EARLY_MARKS as readonly number[]).includes(played + 1)) residentsAfter.push(population);
+    const spentThisYear = -(view.ledger().lines.find(({ line }) => line === "ledger.construction")?.thisYear ?? 0);
+    if ((BUILT_MARKS as readonly number[]).includes(played)) built.push({ day: played, spent: spentBefore + spentThisYear, standing: standingOf(content, view), population });
+    if ((day + 1) % daysPerYear === 0) spentBefore += spentThisYear;
     if (firstBurntDay !== null) {
       if (lowestAfter === null || population < lowestAfter) { lowestAfter = population; lowestAfterDay = played; }
       if (population > highSinceBurnt) highSinceBurnt = population;
@@ -573,6 +611,8 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
       meanMood: earlyDays === 0 ? 0 : Math.round(moodSum / earlyDays), meanFedPercent: earlyDays === 0 ? 0 : Math.round(fedSum / earlyDays),
       storedBeforeFirstHarvest: grainLeft,
     },
+    built,
+    steps: sim.view.mission.councilSteps().map((step, i) => ({ kind: step.condition, target: step.target, rings: step.rings, day: stepDay.get(i) ?? null })),
     finalFunds: sim.view.funds, lowestFunds, yearly, peakBuildings, peakWalkers, peakPopulation,
     houseRises: rises, houseFalls: falls, housesAbandoned: abandoned,
     floods: sorted(floods), refusedPlaces: sorted(settler.refusals), blockedRules: sorted(blockedRules), refusedCommands: sorted(refusedCommands), commands,

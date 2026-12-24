@@ -86,6 +86,15 @@ describe("voice cues: the first times", () => {
     expect(cues.look([topic("fundsLow")])).toEqual(["m01.funds.low"]);
     expect(cues.events([], [topic("fundsLow")])).toEqual([]);
   });
+
+  it("keeps the line about few rings while the Council still pays for a deed: it names the turn of the year only", () => {
+    const { cues, town } = setUp();
+    town.openDeeds = 1;
+    expect(cues.look([topic("fundsLow")])).toEqual([]);
+    expect(cues.events([], [topic("fundsLow")])).toEqual([]);
+    town.openDeeds = 0;
+    expect(cues.look([topic("fundsLow")])).toEqual(["m01.funds.low"]);
+  });
 });
 
 describe("voice cues: once a year", () => {

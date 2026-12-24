@@ -30,20 +30,20 @@ describe("mission 1 as shipped (mission.json)", () => {
     const mudfoot = content.calendar.months.findIndex((month) => month.id === "mudfoot");
     expect(view.tick).toBe(mudfoot * TICKS_PER_MONTH);
     expect(view.date()).toMatchObject({ yearIndex: 0, monthIndex: mudfoot, dayIndex: 0, tickOfDay: 0 });
-    expect(view.funds).toBe(1500);
-    expect(view.city()).toMatchObject({ funds: 1500, sandbox: false });
+    expect(view.funds).toBe(500);
+    expect(view.city()).toMatchObject({ funds: 500, sandbox: false });
     expect(view.mission.councilPaysWages).toBe(true);
     expect(view.mission.status).toBe("playing");
     expect(view.mission.wonTick).toBe(-1);
   });
 
   it("gives its start parameters for the save envelope, and they never change", () => {
-    const start = { missionId: "m01_first_furrow", mapId: "valley-20-6-14", seed: 3, startTick: 2880, startFunds: 1500, sandbox: false, councilPaysWages: true };
+    const start = { missionId: "m01_first_furrow", mapId: "valley-20-6-14", seed: 3, startTick: 2880, startFunds: 500, sandbox: false, councilPaysWages: true };
     expect(view.start).toEqual(start);
     const later = townOf(createSim(content, valley(20, 6, 14), mission, 3));
     expect(later.order(placeRoad("road_dirt", [0, 7], [19, 7]), placeLots("house_lot", 6, 5, 9, 6))).toEqual([]);
     later.run(2880 + 3 * TICKS_PER_MONTH);
-    expect(later.view.funds).toBeLessThan(1500);
+    expect(later.view.funds).toBeLessThan(500);
     expect(later.view.start).toEqual(start);
     expect(loadSim(content, later.sim.serialize()).view.start).toEqual(start);
   });
@@ -63,7 +63,7 @@ describe("mission 1 as shipped (mission.json)", () => {
     const hash = town.sim.hash();
     expect(view.canPlaceRoad("road_paved", [0, 7, 1, 7])).toMatchObject({ reason: "reject.mission.roadNotAllowed", cost: 0 });
     expect(town.order(placeRoad("road_paved", [0, 7], [5, 7]))).toEqual(["reject.mission.roadNotAllowed"]);
-    expect([town.sim.hash(), view.funds]).toEqual([hash, 1500]);
+    expect([town.sim.hash(), view.funds]).toEqual([hash, 500]);
     expect(town.order(placeRoad("road_dirt", [0, 7], [5, 7]))).toEqual([]);
   });
 });
@@ -114,7 +114,7 @@ describe("the treasury and its ledger (FR-ECON-01)", () => {
     const town = foundTown(strictMission(1500));
     const view = town.view;
     expect(view.ledger().lines.map((entry) => entry.line)).toEqual([...LEDGER_LINES]);
-    expect([...LEDGER_LINES]).toEqual(["ledger.construction", "ledger.repairs", "ledger.gifts", "ledger.allowance"]);
+    expect([...LEDGER_LINES]).toEqual(["ledger.construction", "ledger.repairs", "ledger.gifts", "ledger.allowance", "ledger.steps"]);
     // The town of town.ts: 20 road tiles, 12 lots, 2 wells, a granary, a stall, a post and a 4 x 4 plot.
     const plot = buildingKind("flood_plot");
     const built = 20 * (content.roads[0]?.cost ?? 0) + 12 * buildingKind("house_lot").cost + 2 * buildingKind("well").cost

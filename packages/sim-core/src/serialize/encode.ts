@@ -10,6 +10,7 @@ import type { IntArray } from "../kernel/hash";
 import { PATH_QUEUE_COLUMN_NAMES } from "../routing/queue";
 import { floodStrengthIds } from "../systems/flood/params";
 import { GOAL_KINDS, LEDGER_LINES } from "../systems/mission/mission";
+import { STEP_KINDS } from "../systems/mission/steps";
 import { RNG_STREAMS } from "../kernel/rng";
 import type { SimState } from "../kernel/state";
 import { SAVE_VERSION } from "./savedoc";
@@ -54,6 +55,7 @@ export function encodeState(state: SimState, content: ContentDb): SaveDoc {
       resources: [...state.resourceIds],
       ledgerLines: [...LEDGER_LINES],
       goalKinds: [...GOAL_KINDS],
+      stepKinds: [...STEP_KINDS],
     },
     grid: { width: state.grid.width, height: state.grid.height, layers },
     buildings: encodeStore(state.buildings, BUILDING_COLUMN_NAMES),
@@ -89,11 +91,18 @@ export function encodeState(state: SimState, content: ContentDb): SaveDoc {
       debtFails: state.debtFails,
       rescueGiftSent: state.rescueGiftSent,
       councilGrainDue: state.councilGrainDue,
+      debtLimit: state.debtLimit,
+      debtSelective: state.debtSelective,
+      rescueGift: state.rescueGift,
+      councilStepsPaid: state.councilStepsPaid,
+      fireFreeDays: state.fireFreeDays,
       ledgerThisYear: state.ledgerThisYear.slice(),
       ledgerLastYear: state.ledgerLastYear.slice(),
       allowedBuildings: state.allowedBuildings.slice(),
       allowedRoads: state.allowedRoads.slice(),
+      debtKinds: state.debtKinds.slice(),
       goals: state.goals.slice(),
+      councilSteps: state.councilSteps.slice(),
       undoPieces: state.undoPieces.slice(),
       freshRoads: state.freshRoads.slice(),
       floodWeights: state.floodWeights.slice(),

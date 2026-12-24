@@ -2,7 +2,7 @@
 // Every id a mission names is resolved here, so a mission cannot refer to a thing that
 // does not exist or that it does not allow.
 import type {
-  BuildingKindDef, CalendarDef, FloodDef, GoalDef, GoodDef, HousingDef, MissionSpec, PlanBuildingDef, PlanPlotDef,
+  BuildingKindDef, CalendarDef, CouncilStepDef, FloodDef, GoalDef, GoodDef, HousingDef, MissionSpec, PlanBuildingDef, PlanPlotDef,
   PlanRoadDef, ReferencePlanDef, RoadKindDef,
 } from "../schema/types";
 import {
@@ -13,6 +13,8 @@ import {
 // Typing-slip guards, not gameplay rules.
 const MAX_AMOUNT = 1000000;
 const MAX_MAP_SIDE = 4096;
+// The core keeps one bit per step in a 32-bit number.
+const MAX_STEPS = 30;
 // A store counts each good in 16 bits.
 const MAX_COUNCIL_GRAIN = 65535;
 const MAP_HASH_PATTERN = /^[0-9a-f]{8,64}$/;
@@ -49,6 +51,34 @@ function compileGoal(raw: unknown, path: string, refs: MissionRefs): GoalDef {
         kind,
         tier: refIndex(refs.housing.tiers, doc["tier"], `${path}.tier`, "housing tier"),
         residents: asInt(doc["residents"], `${path}.residents`, 1, MAX_AMOUNT),
+      };
+  }
+}
+
+const STEP_KINDS = ["population", "watered", "stock", "fire_free_days"] as const;
+
+/** One step the Council pays for. A stock step must ask for more than the Council's own grain, or the gift would earn the payment. */
+function compileStep(raw: unknown, path: string, refs: MissionRefs, grain: number): CouncilStepDef {
+  const doc = asObject(raw, path);
+  const kind = asEnum(doc["kind"], `${path}.kind`, STEP_KINDS);
+  const atLeast = (): number => asInt(doc["atLeast"], `${path}.atLeast`, 1, MAX_AMOUNT);
+  const rings = asInt(doc["rings"], `${path}.rings`, 1, MAX_AMOUNT);
+  switch (kind) {
+    case "population":
+    case "watered":
+      rejectUnknownKeys(doc, path, ["kind", "atLeast", "rings"]);
+      return { kind, atLeast: atLeast(), rings };
+    case "stock": {
+      rejectUnknownKeys(doc, path, ["kind", "good", "atLeast", "rings"]);
+      const amount = atLeast();
+      if (amount <= grain) throw new ContentError(`${path}.atLeast`, "must be more than the Council's grain");
+      return { kind, good: doc["good"] === "all_food" ? -1 : refIndex(refs.goods, doc["good"], `${path}.good`, "good"), atLeast: amount, rings };
+    }
+    case "fire_free_days":
+      rejectUnknownKeys(doc, path, ["kind", "days", "residents", "rings"]);
+      return {
+        kind, days: asInt(doc["days"], `${path}.days`, 1, MAX_AMOUNT),
+        residents: asInt(doc["residents"], `${path}.residents`, 1, MAX_AMOUNT), rings,
       };
   }
 }
@@ -148,7 +178,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   rejectUnknownKeys(start, `${path}.start`, ["year", "month", "day", "funds", "councilPaysWages"]);
 
   const treasury = asObject(doc["treasury"], `${path}.treasury`);
-  rejectUnknownKeys(treasury, `${path}.treasury`, ["yearlyAllowance", "lowFundsBelow", "failsByDebt", "councilGrain"]);
+  rejectUnknownKeys(treasury, `${path}.treasury`, ["yearlyAllowance", "lowFundsBelow", "debtLimit", "debtOnlyFor", "rescueGift", "failsByDebt", "councilGrain", "steps"]);
 
   const allowedRoads = refIndices(refs.roads, doc["allowedRoads"], `${path}.allowedRoads`, "road", 1);
   const allowedBuildings = refIndices(refs.buildings, doc["allowedBuildings"], `${path}.allowedBuildings`, "building", 1);
@@ -183,6 +213,14 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     }
   }
 
+  const grain = councilGrain(treasury["councilGrain"], `${path}.treasury.councilGrain`, goals);
+  const debtOnlyFor = treasury["debtOnlyFor"] === null ? null : refIndices(refs.buildings, treasury["debtOnlyFor"], `${path}.treasury.debtOnlyFor`, "building", 1);
+  for (const index of debtOnlyFor ?? []) {
+    if (!allowedBuildings.includes(index)) throw new ContentError(`${path}.treasury.debtOnlyFor`, `the mission does not allow "${String(refs.buildings[index]?.id)}"`);
+  }
+  const steps = asArray(treasury["steps"], `${path}.treasury.steps`, 0);
+  if (steps.length > MAX_STEPS) throw new ContentError(`${path}.treasury.steps`, `more than ${String(MAX_STEPS)} steps`);
+
   return {
     id: asId(doc["id"], `${path}.id`),
     order: asInt(doc["order"], `${path}.order`, 1, 1000),
@@ -200,8 +238,12 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     councilPaysWages: asBool(start["councilPaysWages"], `${path}.start.councilPaysWages`),
     yearlyAllowance: asInt(treasury["yearlyAllowance"], `${path}.treasury.yearlyAllowance`, 0, MAX_AMOUNT),
     lowFunds: asInt(treasury["lowFundsBelow"], `${path}.treasury.lowFundsBelow`, 0, MAX_AMOUNT),
+    debtLimit: treasury["debtLimit"] === null ? null : asInt(treasury["debtLimit"], `${path}.treasury.debtLimit`, -MAX_AMOUNT, 0),
+    debtOnlyFor,
+    rescueGift: treasury["rescueGift"] === null ? null : asInt(treasury["rescueGift"], `${path}.treasury.rescueGift`, 0, MAX_AMOUNT),
+    councilSteps: steps.map((entry, i) => compileStep(entry, `${path}.treasury.steps[${String(i)}]`, refs, grain)),
     failsByDebt: asBool(treasury["failsByDebt"], `${path}.treasury.failsByDebt`),
-    councilGrain: councilGrain(treasury["councilGrain"], `${path}.treasury.councilGrain`, goals),
+    councilGrain: grain,
     allowedRoads,
     allowedBuildings,
     allowedCrops,

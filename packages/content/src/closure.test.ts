@@ -66,8 +66,9 @@ describe("TR-09 economy closure (PRD 8.10)", () => {
     expect(find("A7").values).toEqual({ population: 250, places: 256, produced: 335, eaten: 250, surplus: 85, stockGoal: 60, foodRoom: 600 });
     // A8: 20 field hands + 6 granary + 4 (two stalls) + 6 (two watch posts) = 36 jobs; workforce about 76.
     expect(find("A8").values).toEqual({ jobs: 36, fieldHands: 20, workforce: 75, workforceAtPlanTier: 77 });
-    // C3: 1,500 starting rings cover about 910 of building.
-    expect(find("C3").values).toMatchObject({ cost: 910, startFunds: 1500 });
+    // C3: what the Council gives without fail covers about 910 of building: 500 rings at the
+    // start and 900 for deeds (the 100 for a year without a fire are not counted on).
+    expect(find("C3").values).toMatchObject({ cost: 910, startFunds: 500, deeds: 900 });
     expect(find("TIERS").values).toEqual({ tiersChecked: 2, waterLevel: 1, foodKinds: 1, unmet: 0 });
   });
 
@@ -97,8 +98,10 @@ describe("TR-09 negative tests: one deliberately broken value makes a line fail"
     "granary workers 6 -> 60": [altered("buildingRules", (doc) => { entry(doc, "granary")["workers"] = 60; }), ["A8"]],
     // The plot ties its hands from the first month to the last: no seasonal hands are left for the works.
     "plot season greening..sickle -> swell..dust": [altered("buildingRules", (doc) => { plotOf(doc)["growSeason"] = "swell"; plotOf(doc)["harvestMonth"] = "dust"; }), ["A3"]],
-    // A purse smaller than the plan.
-    "starting funds 1,500 -> 800": [altered("missions", (doc) => { (doc["start"] as Json)["funds"] = 800; }), ["C3"]],
+    // A purse that with all its deeds is smaller than the plan.
+    "starting funds 500 -> 0": [altered("missions", (doc) => { (doc["start"] as Json)["funds"] = 0; }), ["C3"]],
+    // No pay for deeds: the starting purse alone does not carry the plan.
+    "no steps": [altered("missions", (doc) => { (doc["treasury"] as Json)["steps"] = []; }), ["C3"]],
     // A dear house lot: the plan no longer fits the purse.
     "house lot cost 10 -> 40": [altered("buildingRules", (doc) => { entry(doc, "house_lot")["cost"] = 40; }), ["C3"]],
     // The second tier asks for a second food kind, which mission 1 cannot give.

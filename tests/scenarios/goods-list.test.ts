@@ -222,9 +222,9 @@ describe("saves written before the change", () => {
   const names = readdirSync(new URL(folder, import.meta.url)).filter((name) => name.endsWith(".rcsave")).sort();
   const compression = detectCompression();
 
-  it("are the four fixtures, and they name the old list", async () => {
+  it("are the fixtures up to version 5, and they name the old list", async () => {
     expect(names.length).toBeGreaterThanOrEqual(4);
-    const newest = must(await openForTools(read(`${folder}${names[names.length - 1] as string}`), { compression }));
+    const newest = must(await openForTools(read(`${folder}${names.filter((name) => name < "v6").pop() as string}`), { compression }));
     expect(newest.doc.idTables.goods).toEqual(before.goods.map((g) => g.id));
     expect(newest.doc.idTables.goods).toContain("fowl");
     expect(newest.doc.idTables.goods).toContain("jewellery");

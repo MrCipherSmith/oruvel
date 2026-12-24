@@ -124,6 +124,10 @@ export interface PurseSample {
   readonly allowance?: number;
   /** True in a mission in which the town earns nothing of its own: the purse is a stock from the Council. */
   readonly stock?: boolean;
+  /** True when the Council lends for the buildings of water and food only: `limit` and `left` are then about those. */
+  readonly selective?: boolean;
+  /** The deed the Council will pay for next, in words, with how far the town has come; null or absent when there is none. */
+  readonly next?: { readonly key: TextKey; readonly params: TextParams; readonly current: number; readonly target: number } | null;
 }
 
 /** This month's arrivals and departures, the rule that sets arrivals with its inputs, and the one thing that would raise them. */

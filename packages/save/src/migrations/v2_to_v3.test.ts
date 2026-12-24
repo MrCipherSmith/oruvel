@@ -36,7 +36,7 @@ const V3_CITY_FIELDS = [
   "devCommandsUsed", "ledgerThisYear", "ledgerLastYear", "allowedBuildings", "allowedRoads", "goals",
 ];
 /** What later versions added to the city: a document of version 2 or 3 holds none of it. */
-const LATER_CITY_FIELDS = ["yearlyAllowance", "lowFunds", "debtFails", "rescueGiftSent"];
+const LATER_CITY_FIELDS = ["yearlyAllowance", "lowFunds", "debtFails", "rescueGiftSent", "councilGrainDue", "debtLimit", "debtSelective", "debtKinds", "rescueGift", "councilSteps", "councilStepsPaid", "fireFreeDays"];
 const V3_BUILDING_COLUMNS = ["fireRisk", "burnDays", "ruin"];
 
 function without(bag: Record<string, unknown>, names: readonly string[]): Record<string, unknown> {
@@ -152,8 +152,8 @@ describe("migration from save version 2 to 3", () => {
     // It is a city with people's homes, goods and walkers on their routes; it loads and plays on.
     const sim = revive(must(saveMigrations.upgrade(laterV2Doc(), 2)) as unknown as SaveDoc);
     expect(sim.view.tick).toBe(10270);
-    // 804 rings were left of the 1,500, and the scripted city of today has had one yearly allowance of 130.
-    expect(sim.view.city()).toMatchObject({ sandbox: false, funds: 934 });
+    // 804 rings were left of the 1,500, and the scripted city of today has had one yearly allowance of 130 and 60 for two deeds.
+    expect(sim.view.city()).toMatchObject({ sandbox: false, funds: 994 });
     expect(sim.view.walkers.count).toBeGreaterThan(0);
     expect(before["stores"]).toEqual(after.stores);
     expect(sim.debugCheck()).toEqual([]);

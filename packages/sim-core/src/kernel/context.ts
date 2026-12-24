@@ -10,6 +10,7 @@ import { walkableTerrain } from "../grid/regions";
 import { createPathQueue } from "../routing/queue";
 import { startFlood } from "../systems/flood/flood";
 import { LEDGER_LINES, MISSION_PLAYING, readMissionStart } from "../systems/mission/mission";
+import { readCouncilSteps } from "../systems/mission/steps";
 import { createDerived, rebuildDerivedLayers } from "./derived";
 import { SimLoadError } from "./errors";
 import { createRngState } from "./rng";
@@ -126,12 +127,19 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     debtFails: start.debtFails,
     rescueGiftSent: 0,
     councilGrainDue: start.councilGrain,
+    debtLimit: start.debtLimit,
+    debtSelective: start.debtSelective,
+    rescueGift: start.rescueGift,
+    councilStepsPaid: 0,
+    fireFreeDays: 0,
     floodWeights: new Int32Array(0),
     ledgerThisYear: new Int32Array(LEDGER_LINES.length),
     ledgerLastYear: new Int32Array(LEDGER_LINES.length),
     allowedBuildings: start.allowedBuildings,
     allowedRoads: start.allowedRoads,
+    debtKinds: start.debtKinds,
     goals: start.goals,
+    councilSteps: readCouncilSteps(content, mission),
     rng: createRngState(seed | 0),
     grid,
     buildings: createBuildingStore(INITIAL_STORE_CAPACITY),

@@ -6,7 +6,9 @@
 //
 // MONEY (FR-ECON-04, FR-ECON-05). A placement costs rings: a road its kind's cost per tile
 // it changes, a building its kind's cost, a drawn plot its cost per tile. It is refused when
-// the purse would fall below the debt limit. Clearing pays back `refundPercent` of the cost
+// the purse would fall below the debt limit; a mission may lend for some kinds of building only
+// (`debtSelective`, `debtKinds`: decision D_council_pays_for_deeds), and then everything else,
+// roads too, is refused when the purse would fall below zero. Clearing pays back `refundPercent` of the cost
 // while fewer than `fullRefundDays` day changes have passed since the placement (the day of
 // the placement and the days after it; no clock, and no day passes while paused). A
 // building remembers its tick and what was paid; a road tile carries the days it has left
@@ -76,9 +78,17 @@ function roadsChanged(ctx: SimContext): void {
   derived.regionCount = buildRegions(grid, derived.walkable, grid.layers.region, derived.stack);
 }
 
-/** True when the purse can pay `cost` without falling below the debt limit. A sandbox purse never refuses. */
-export function canAfford(state: SimState, content: ContentDb, cost: number): boolean {
-  return state.sandbox === 1 || cost <= 0 || state.funds - cost >= content.economy.debtLimit;
+/** The kind index `canAfford` takes for a road. */
+export const ROAD_PURCHASE = -1;
+
+/** The lowest the purse may go for a building kind, or for a road (ROAD_PURCHASE). */
+export function purseFloor(state: SimState, kindIndex: number): number {
+  return state.debtSelective === 1 && (kindIndex < 0 || state.debtKinds[kindIndex] !== 1) ? 0 : state.debtLimit;
+}
+
+/** True when the purse can pay `cost` for a kind without falling below its floor. A sandbox purse never refuses. */
+export function canAfford(state: SimState, cost: number, kindIndex: number): boolean {
+  return state.sandbox === 1 || cost <= 0 || state.funds - cost >= purseFloor(state, kindIndex);
 }
 
 function clearUndo(state: SimState): void {
@@ -198,7 +208,7 @@ export function checkPlaceRoad(state: SimState, content: ContentDb, derived: Der
   }
   if (changes === 0) return roadFail("reject.road.nothingToDo", path[0] as number, path[1] as number);
   const cost = changes * (content.roads[roadKind]?.cost ?? 0);
-  if (!canAfford(state, content, cost)) return roadFail("reject.funds.short", path[0] as number, path[1] as number);
+  if (!canAfford(state, cost, ROAD_PURCHASE)) return roadFail("reject.funds.short", path[0] as number, path[1] as number);
   roadCheck.failure = null;
   roadCheck.cost = cost;
   roadCheck.changes = changes;
@@ -308,7 +318,7 @@ function checkRect(
   }
   if (kind.needsGroundwater && state.sandbox === 0 && !hasGroundwater(grid, content, x, y)) return fail("reject.building.groundwater", x, y);
   if (state.buildings.count >= MAX_SLOTS) return fail("reject.building.limit", x, y);
-  if (!canAfford(state, content, spent + placementCost(kind, w, h))) return fail("reject.funds.short", x, y);
+  if (!canAfford(state, spent + placementCost(kind, w, h), kindIndex)) return fail("reject.funds.short", x, y);
   return null;
 }
 

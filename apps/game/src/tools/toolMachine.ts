@@ -127,7 +127,7 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
   const priced = (
     pieces: readonly PreviewPiece[], cost: number, reason: ReasonCode | null, params: TextParams | undefined, sendable: boolean,
   ): ToolPreview => {
-    const funds = world.spendable();
+    const funds = world.spendable(tool.kind === "road" ? null : tool.id);
     let valid = sendable && reason === null;
     let why = reason;
     let whyParams = params;
