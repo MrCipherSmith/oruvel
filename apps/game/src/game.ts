@@ -8,7 +8,7 @@ import { loadVoice, loadVoiceFiles } from "@rc/content"; // voice
 import { createGameView, loadGameKit, walkerThing, type PersonHit } from "@rc/render-babylon";
 import { CRASH_FREE, crashCodeOf, crashNext, maySave, type CrashState, type RingSpec, type SaveStamp, type SlotKind } from "@rc/save";
 import { RUIN_RUBBLE, type SaveDoc } from "@rc/sim-core";
-import { connectGameMenu, connectGuidance, connectVoice, mountUi, setLanguage, t, type SelectionRef } from "@rc/ui";
+import { connectGameMenu, connectGuidance, connectRefBook, connectVoice, mountUi, setLanguage, t, type SelectionRef } from "@rc/ui";
 
 import { AUTOSAVE_TUNABLES, createAutosaver } from "./autosave";
 import { createGuidance } from "./guide/guidance"; // guidance
@@ -20,6 +20,7 @@ import {
 import { browserClock, browserFrames, createGameLoop, createSimBridge } from "./loop";
 import { showNotice } from "./notice";
 import { readGameParams } from "./pageMode";
+import { createRefBook, loadPictures } from "./refbook";
 import type { AppUpdate } from "./pwa";
 import { browserFiles } from "./saves/browserPorts";
 import { autosaveRing } from "./saves/cities";
@@ -154,7 +155,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   const noticeCard = element("notice");
   showNotice(noticeCard, { text: t("ui.page.loading") });
 
-  const [{ content, mission, map, found }, kit] = await Promise.all([start.mission, loadGameKit("./kit/")]);
+  // The Almanac's pictures come from the kit's icon index; a kit without one leaves the book without pictures.
+  const [{ content, mission, map, found }, kit, bookPictures] = await Promise.all([start.mission, loadGameKit("./kit/"), loadPictures("./kit/icons/")]);
 
   // ---- The city: the one the title or the address chose (start.ts), or a new one. ----
   let crash: CrashState = CRASH_FREE;
@@ -405,6 +407,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     event.stopImmediatePropagation();
   }, true);
   // --- guidance: end ---
+  // The Almanac (D_reference_book): its pages are built from the data each time it is opened; the clock stands while it is read.
+  connectRefBook(createRefBook({ content, mission, picture: bookPictures, mac: isMac, time: loop }));
   const router = createInputRouter({
     view: viewPort,
     tools: tools.controller,
@@ -413,6 +417,10 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       // The save keys. Escape with nothing open does not open the menu yet (`openMenu: () => ui.openMenu()` would
       // do it): every browser check and tester's script presses Escape once more than needed, to be sure a tool is down.
       quickSave: () => session.quickSave(), quickLoad: () => ui.askQuickLoad(),
+      // The Almanac's key (PRD 9.3).
+      other: (action, phase) => {
+        if (phase === "down" && action.kind === "open" && action.panel === "almanac") ui.toggleBook();
+      },
     }),
     now: () => browserClock.now(),
     settings: () => ({ ...DEFAULT_INPUT_SETTINGS, scrollGesture: params.scroll }),

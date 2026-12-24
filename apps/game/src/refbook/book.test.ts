@@ -1,0 +1,218 @@
+// The Almanac's pages (D_reference_book; PRD FR-TUTR-04: "Almanac numbers equal the content
+// data values: generated, not typed").
+//
+//   - every sentence, label and value of every entry is in both catalogues, and is given
+//     every parameter its text asks for;
+//   - no text of the book holds a digit: a number reaches the page only as a parameter;
+//   - a number changed in the data is the number on the page (each rule number the book
+//     shows is changed to a value found nowhere else, and looked for);
+//   - every link of the interface and every "see also" leads to an entry.
+
+import { loadBaseContent, textCatalogues, type ContentDb, type MissionSpec } from "@rc/content";
+import { BOOK_TOPICS, createFormatter, type BookEntry, type BookLine, type BookSample } from "@rc/ui";
+import { describe, expect, it } from "vitest";
+
+import { buildBook, entryIds, intervalWith, smallestCrew, type BookKeys } from "./book";
+import { picturesFrom } from "./pictures";
+
+const content = loadBaseContent();
+const mission = content.missions.find((candidate) => candidate.id === "m01_first_furrow") as MissionSpec;
+const keys: BookKeys = { book: "H", undo: "Ctrl+Z", quickSave: "Ctrl+S" };
+const noPicture = (): null => null;
+const bookOf = (data: ContentDb = content, task: MissionSpec = mission): BookSample => buildBook({ content: data, mission: task, picture: noPicture, keys });
+
+/** Sets every line of a book in words, in one language; `missing` collects keys the catalogue lacks. */
+function words(book: BookSample, language: "ru" | "en", missing: string[] = []): Map<string, string> {
+  const format = createFormatter(language, textCatalogues[language], (key) => missing.push(key));
+  const say = (line: BookLine): string => (line.count === undefined ? format.t(line.key, line.params) : format.plural(line.key, line.count));
+  const out = new Map<string, string>();
+  for (const section of book.sections) {
+    out.set(section.id, `${format.t(section.titleKey)} ${format.t(section.noteKey)}`);
+    for (const entry of section.entries) {
+      out.set(entry.id, [
+        format.t(entry.titleKey), ...entry.lines.map(say), ...entry.figures.map((figure) => `${format.t(figure.labelKey, figure.labelParams)}: ${say(figure.value)}`),
+      ].join("\n"));
+    }
+  }
+  return out;
+}
+const entries = (book: BookSample): BookEntry[] => book.sections.flatMap((section) => section.entries);
+const page = (book: BookSample, id: string, language: "ru" | "en" = "ru"): string => words(book, language).get(id) ?? "";
+/** Numbers as the page writes them, without the sign that groups thousands (a narrow space, or a comma in English). */
+const plainDigits = (text: string): string => text.replace(/(?<=\d)[\u202F\u00A0,](?=\d{3})/g, "");
+
+describe("the Almanac's pages", () => {
+  const book = bookOf();
+
+  it("have the nine sections, each with entries of two to five sentences", () => {
+    expect(book.sections.map((section) => section.id)).toEqual(["start", "buildings", "people", "houses", "river", "food", "fire", "treasury", "goals"]);
+    for (const entry of entries(book)) {
+      expect(entry.lines.length, entry.id).toBeGreaterThanOrEqual(2);
+      expect(entry.lines.length, entry.id).toBeLessThanOrEqual(5);
+    }
+    const ids = entryIds(book);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.length).toBeGreaterThanOrEqual(30);
+  });
+
+  it("have an entry for every building and road the mission allows, and for every walker those send", () => {
+    const ids = entryIds(book);
+    for (const index of mission.allowedBuildings) expect(ids).toContain(`buildings.${content.buildings[index]?.id ?? "?"}`);
+    for (const index of mission.allowedRoads) expect(ids).toContain(`buildings.${content.roads[index]?.id ?? "?"}`);
+    expect(ids).toEqual(expect.arrayContaining(["people.warden", "people.vendor", "people.buyer", "people.carter", "people.migrants", "people.leaving", "people.townspeople"]));
+    // A housing step the mission does not reach is not in its book.
+    expect(ids.filter((id) => id.startsWith("houses.tier."))).toEqual(["houses.tier.reed_shelter", "houses.tier.mud_hut"]);
+  });
+
+  it("say everything in both catalogues, with every parameter filled", () => {
+    for (const language of ["ru", "en"] as const) {
+      const missing: string[] = [];
+      for (const [id, text] of words(book, language, missing)) {
+        expect(text, `${language} ${id}`).not.toMatch(/\{[A-Za-z0-9]+\}/);
+        expect(text, `${language} ${id}`).not.toMatch(/\[[a-z][A-Za-z0-9]*\.[A-Za-z0-9_.]+\]/);
+      }
+      expect(missing, language).toEqual([]);
+    }
+  });
+
+  it("hold no number in their texts: the catalogues' sentences of the book have no digit", () => {
+    const ofBook = (key: string): boolean =>
+      key.startsWith("book.") || key.startsWith("ui.watch.") || key.startsWith("ui.inspector.round.") || key.startsWith("herald.fire.risk.advice.") ||
+      ["ui.purse.stock", "ui.purse.allowance", "ui.purse.gift.once", "ui.status.funds.stock"].includes(key);
+    for (const language of ["ru", "en"] as const) {
+      const typed = Object.entries(textCatalogues[language]).filter(([key, text]) => ofBook(key) && /\d/.test(text.replace(/\{[A-Za-z0-9]+\}/g, "")));
+      expect(typed.map(([key]) => key), language).toEqual([]);
+    }
+  });
+
+  it("lead somewhere from every link: the interface's topics and each 'see also' are entries", () => {
+    const ids = entryIds(book);
+    for (const [topic, id] of Object.entries(BOOK_TOPICS)) expect(ids, topic).toContain(id);
+    for (const entry of entries(book)) for (const id of entry.see) expect(ids, `${entry.id} -> ${id}`).toContain(id);
+  });
+
+  it("take their pictures from the kit's index, and say so when the kit has none", () => {
+    const picture = picturesFrom({
+      schema: 1, sizes: [64, 128], file: "{category}/{size}/{name}.png",
+      categories: {
+        buildings: { well: { icon: "well", all: ["well"] }, house_lot: { icon: "house_lot_tier2", all: ["house_lot_tier1", "house_lot_tier2"] }, rubble_2x2: { icon: "rubble_2x2", all: ["rubble_2x2"] } },
+        figures: { warden: { icon: "warden", all: ["warden"] } },
+      },
+    }, "./kit/icons/");
+    expect(picture("buildings", "well")).toBe("./kit/icons/buildings/128/well.png");
+    expect(picture("buildings", "house_lot#1")).toBe("./kit/icons/buildings/128/house_lot_tier1.png");
+    expect(picture("buildings", "house_lot#3")).toBe("./kit/icons/buildings/128/house_lot_tier2.png");
+    expect(picture("buildings", "rubble:2x2")).toBe("./kit/icons/buildings/128/rubble_2x2.png");
+    expect(picture("buildings", "granary")).toBeNull();
+    expect(picture("goods", "barley")).toBeNull();
+    expect(picturesFrom(null, "./")("figures", "warden")).toBeNull();
+    const withPictures = buildBook({ content, mission, picture, keys });
+    expect(entries(withPictures).find((entry) => entry.id === "people.warden")?.picture).toBe("./kit/icons/figures/128/warden.png");
+    expect(entries(withPictures).find((entry) => entry.id === "houses.tier.reed_shelter")?.picture).toBe("./kit/icons/buildings/128/house_lot_tier1.png");
+  });
+});
+
+describe("the Almanac's numbers come from the data", () => {
+  type Change = (data: ContentDb, task: MissionSpec) => { readonly data?: ContentDb; readonly task?: MissionSpec };
+  const kind = (data: ContentDb, id: string, change: (old: ContentDb["buildings"][number]) => Partial<ContentDb["buildings"][number]>): ContentDb =>
+    ({ ...data, buildings: data.buildings.map((old) => (old.id === id ? { ...old, ...change(old) } : old)) });
+  const walker = (data: ContentDb, id: string, carry: number): ContentDb =>
+    ({ ...data, walkers: { ...data.walkers, kinds: data.walkers.kinds.map((old) => (old.id === id ? { ...old, carry } : old)) } });
+  /** Each rule number the book shows: a change of the data, the value it is given, and an entry that must then show it. */
+  const cases: readonly (readonly [name: string, value: number, entry: string, change: Change])[] = [
+    ["the watchman's steps", 4177, "fire.watch", (data) => ({ data: kind(data, "watch_post", (old) => ({ patrol: old.patrol === null ? null : { ...old.patrol, stepBudget: 4177 } })) })],
+    ["the watchman's days", 4177, "fire.watch", (data) => ({ data: kind(data, "watch_post", (old) => ({ patrol: old.patrol === null ? null : { ...old.patrol, intervalDays: 4177 } })) })],
+    ["the post's workers", 4177, "buildings.watch_post", (data) => ({ data: kind(data, "watch_post", () => ({ workers: 4177 })) })],
+    ["the post's price", 4177, "buildings.watch_post", (data) => ({ data: kind(data, "watch_post", () => ({ cost: 4177 })) })],
+    ["the service radius", 4177, "fire.watch", (data) => ({ data: { ...data, walkers: { ...data.walkers, serviceRadius: 4177 } } })],
+    ["the weight of an untrodden tile", 4177, "people.warden", (data) => ({ data: { ...data, walkers: { ...data.walkers, patrolFreshWeight: 4177 } } })],
+    ["the warden's memory", 4177, "people.warden", (data) => ({ data: { ...data, walkers: { ...data.walkers, recentMemory: 4177 } } })],
+    ["the carters' search", 4177, "people.carter", (data) => ({ data: { ...data, walkers: { ...data.walkers, cartSearchLimit: 4177 } } })],
+    ["a carter's load", 4177, "people.carter", (data) => ({ data: walker(data, "carter", 4177) })],
+    ["a buyer's load", 4177, "people.buyer", (data) => ({ data: walker(data, "buyer", 4177) })],
+    ["a vendor's round allowance", 4177, "people.vendor", (data) => ({ data: walker(data, "vendor", 4177) })],
+    ["the vendor's steps", 4177, "buildings.food_stall", (data) => ({ data: kind(data, "food_stall", (old) => ({ patrol: old.patrol === null ? null : { ...old.patrol, stepBudget: 4177 } })) })],
+    ["a stall's room", 4177, "food.chain", (data) => ({ data: kind(data, "food_stall", (old) => ({ vendor: old.vendor === null ? null : { ...old.vendor, stockRoom: 4177 } })) })],
+    ["a granary's room", 4177, "buildings.granary", (data) => ({ data: kind(data, "granary", (old) => ({ storage: old.storage === null ? null : { ...old.storage, capacity: 4177 } })) })],
+    ["a well's reach", 4177, "buildings.well", (data) => ({ data: kind(data, "well", (old) => ({ water: old.water === null ? null : { ...old.water, radius: 4177 } })) })],
+    ["the groundwater distance", 4177, "buildings.well", (data) => ({ data: { ...data, flood: { ...data.flood, groundwaterDistance: 4177 } } })],
+    ["a lot's distance to a road", 4177, "buildings.house_lot", (data) => ({ data: kind(data, "house_lot", () => ({ roadDistance: 4177 })) })],
+    ["a house's fire rate", 4177, "fire.risk", (data) => ({ data: kind(data, "house_lot", () => ({ fireRisePerMonth: 4177 })) })],
+    ["a plot's price a tile", 4177, "buildings.flood_plot", (data) => ({ data: kind(data, "flood_plot", (old) => ({ plot: old.plot === null ? null : { ...old.plot, costPerTile: 4177 } })) })],
+    ["a plot's tiles a worker", 4177, "buildings.flood_plot", (data) => ({ data: kind(data, "flood_plot", (old) => ({ plot: old.plot === null ? null : { ...old.plot, tilesPerWorker: 4177 } })) })],
+    ["a plot's largest side", 4177, "buildings.flood_plot", (data) => ({ data: kind(data, "flood_plot", (old) => ({ plot: old.plot === null ? null : { ...old.plot, maxSide: 4177 } })) })],
+    ["the harvest's share of the silt", 4177, "river.silt", (data) => ({ data: kind(data, "flood_plot", (old) => ({ plot: old.plot === null ? null : { ...old.plot, harvestSpendPercent: 4177 } })) })],
+    ["the yield of a tile", 4177, "river.plots", (data) => ({ data: kind(data, "flood_plot", (old) => ({ plot: old.plot === null ? null : { ...old.plot, crops: old.plot.crops.map((crop) => ({ ...crop, yieldPerTile: 4177 })) } })) })],
+    ["the silt kept into a new year", 4177, "river.silt", (data) => ({ data: { ...data, flood: { ...data.flood, fertilityCarryOverPercent: 4177 } } })],
+    ["the forecast's accuracy", 4177, "river.flood", (data) => ({ data: { ...data, flood: { ...data.flood, forecastAccuracyPercent: 4177 } } })],
+    ["a flood's height", 4177, "river.flood", (data) => ({ data: { ...data, flood: { ...data.flood, strengths: data.flood.strengths.map((strength) => (strength.id === "fair" ? { ...strength, peakLevelSteps: 4177 } : strength)) } } })],
+    ["the fire sign's threshold", 4177, "fire.risk", (data) => ({ data: { ...data, risk: { ...data.risk, markerAt: 4177 } } })],
+    ["full fire risk", 4177, "fire.risk", (data) => ({ data: { ...data, risk: { ...data.risk, eventAt: 4177 } } })],
+    ["the chance of fire", 4177, "fire.risk", (data) => ({ data: { ...data, risk: { ...data.risk, eventChancePercentPerMonth: 4177 } } })],
+    ["the days a fire burns", 4177, "fire.burning", (data) => ({ data: { ...data, risk: { ...data.risk, fireBurnDays: 4177 } } })],
+    ["the chance to spread", 4177, "fire.burning", (data) => ({ data: { ...data, risk: { ...data.risk, fireSpreadPercentPerDay: 4177 } } })],
+    ["the risk a fire spreads above", 4177, "fire.burning", (data) => ({ data: { ...data, risk: { ...data.risk, fireSpreadAboveRisk: 4177 } } })],
+    ["the price of rebuilding", 4177, "fire.burning", (data) => ({ data: { ...data, risk: { ...data.risk, rebuildCostPercent: 4177 } } })],
+    ["a shelter's room", 4177, "houses.tier.reed_shelter", (data) => ({ data: { ...data, housing: { ...data.housing, tiers: data.housing.tiers.map((tier, index) => (index === 0 ? { ...tier, capacity: 4177 } : tier)) } } })],
+    ["a hut's workforce", 4177, "houses.hands", (data) => ({ data: { ...data, housing: { ...data.housing, tiers: data.housing.tiers.map((tier, index) => (index === 1 ? { ...tier, workforcePercent: 4177 } : tier)) } } })],
+    ["the months to rise", 4177, "houses.steps", (data) => ({ data: { ...data, housing: { ...data.housing, riseDelayMonths: 4177 } } })],
+    ["the months to fall", 4177, "houses.steps", (data) => ({ data: { ...data, housing: { ...data.housing, fallGraceMonths: 4177 } } })],
+    ["the months to be abandoned", 4177, "houses.needs", (data) => ({ data: { ...data, housing: { ...data.housing, abandonMonths: 4177 } } })],
+    ["the eaters of a measure", 4177, "food.eating", (data) => ({ data: { ...data, housing: { ...data.housing, foodResidentsPerUnitMonth: 4177 } } })],
+    ["the larder's months", 4177, "food.eating", (data) => ({ data: { ...data, housing: { ...data.housing, larderMaxMonths: 4177 } } })],
+    ["the mood below which nobody comes", 4177, "houses.arrivals", (data) => ({ data: { ...data, housing: { ...data.housing, migrationMinMood: 4177 } } })],
+    ["the most families a month", 4177, "houses.arrivals", (data) => ({ data: { ...data, housing: { ...data.housing, migrationMaxFamiliesPerMonth: 4177 } } })],
+    ["a family's size", 4177, "people.migrants", (data) => ({ data: { ...data, housing: { ...data.housing, migrationFamilySize: 4177 } } })],
+    ["the mood's base", 4177, "houses.arrivals", (data) => ({ data: { ...data, mood: { ...data.mood, base: 4177 } } })],
+    ["the mood's loss without water", -4177, "houses.arrivals", (data) => ({ data: { ...data, mood: { ...data.mood, dryPenalty: -4177 } } })],
+    ["the smallest share of a crew", 4177, "houses.hands", (data) => ({ data: { ...data, labour: { ...data.labour, minEfficiencyPercent: 4177 } } })],
+    ["the days of a full refund", 4177, "treasury.rings", (data) => ({ data: { ...data, economy: { ...data.economy, fullRefundDays: 4177 } } })],
+    ["the limit of debt", 4177, "treasury.debt", (data) => ({ data: { ...data, economy: { ...data.economy, debtLimit: -4177 } } })],
+    ["the rescue gift", 4177, "treasury.debt", (data) => ({ data: { ...data, economy: { ...data.economy, rescueGift: 4177 } } })],
+    ["the start funds", 4177, "treasury.rings", (_, task) => ({ task: { ...task, startFunds: 4177 } })],
+    ["the yearly allowance", 4177, "treasury.rings", (_, task) => ({ task: { ...task, yearlyAllowance: 4177 } })],
+    ["the yearly allowance, where debt is told", 4177, "treasury.debt", (_, task) => ({ task: { ...task, yearlyAllowance: 4177 } })],
+    ["the line of low funds", 4177, "treasury.rings", (_, task) => ({ task: { ...task, lowFunds: 4177 } })],
+    ["the Council's grain", 4177, "food.chain", (_, task) => ({ task: { ...task, councilGrain: 4177 } })],
+    ["the goal of residents", 4177, "goals.mission", (_, task) => ({ task: { ...task, goals: task.goals.map((goal) => (goal.kind === "population" ? { ...goal, atLeast: 4177 } : goal)) } })],
+    ["the goal of stored barley", 4177, "goals.mission", (_, task) => ({ task: { ...task, goals: task.goals.map((goal) => (goal.kind === "stock" ? { ...goal, atLeast: 4177 } : goal)) } })],
+    ["the days of a month", 4177, "start.time", (data) => ({ data: { ...data, calendar: { ...data.calendar, daysPerMonth: 4177 } } })],
+  ];
+
+  it("the shipped book shows none of the test's values", () => {
+    for (const language of ["ru", "en"] as const) for (const text of words(bookOf(), language).values()) expect(plainDigits(text)).not.toContain("4177");
+  });
+
+  it.each(cases)("%s", (_name, value, entry, change) => {
+    const changed = change(content, mission);
+    const book = bookOf(changed.data ?? content, changed.task ?? mission);
+    for (const language of ["ru", "en"] as const) expect(plainDigits(page(book, entry, language)), language).toContain(String(Math.abs(value)));
+  });
+
+  it("the shipped values stand on the page where the owner looked for them: the watch", () => {
+    const post = content.buildings.find((candidate) => candidate.id === "watch_post");
+    const text = page(bookOf(), "fire.watch");
+    expect(text).toContain(`${String(post?.patrol?.stepBudget)} клетки дороги`);
+    expect(text).toContain(`раз в ${String(post?.patrol?.intervalDays)} дней`);
+    expect(text).toContain(`не дальше ${String(content.walkers.serviceRadius)} клеток`);
+    // One hand of three: the watchman leaves three times as seldom.
+    const crew = smallestCrew(post?.workers ?? 0, content.labour.minEfficiencyPercent);
+    expect(text).toContain(`когда работников ${String(crew)} из ${String(post?.workers)}, он выходит раз в ${String(intervalWith(post?.patrol?.intervalDays ?? 0, post?.workers ?? 0, crew))} дней`);
+  });
+
+  it("the treasury says that the town earns nothing in a mission whose wages the Council pays, and what comes in", () => {
+    const text = page(bookOf(), "treasury.rings");
+    expect(mission.councilPaysWages).toBe(true);
+    expect(text).toContain("сам колец не зарабатывает");
+    expect(plainDigits(text)).toContain(`Совет присылает ${String(mission.yearlyAllowance)} колец`);
+    expect(plainDigits(text)).toContain(`${String(mission.startFunds)} колец`);
+    // A mission that pays its own wages gets other words; the book promises no rule that is not built.
+    const later = page(bookOf(content, { ...mission, councilPaysWages: false }), "treasury.rings");
+    expect(later).not.toContain("сам колец не зарабатывает");
+  });
+
+  it("the smallest crew and the slower round follow the rule's arithmetic", () => {
+    expect([smallestCrew(3, 25), smallestCrew(6, 25), smallestCrew(2, 25), smallestCrew(4, 100)]).toEqual([1, 2, 1, 4]);
+    expect([intervalWith(16, 3, 3), intervalWith(16, 3, 2), intervalWith(16, 3, 1), intervalWith(16, 0, 0)]).toEqual([16, 24, 48, 16]);
+  });
+});

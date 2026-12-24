@@ -16,6 +16,7 @@ import * as store from "../store";
 import { t } from "../text/runtime";
 import { gameDateText, playTimeText } from "../text/saveText";
 import { FrontGlyph, type FrontGlyphName } from "./frontGlyphs";
+import { bookConnected, bookHotkey, openBook } from "../refbook";
 import styles from "./GameMenu.module.css";
 import plate from "./plate.module.css";
 import { SavesScreen } from "./SavesScreen";
@@ -101,6 +102,16 @@ function MenuList() {
         <Entry id="menu-quick-load" glyph="import" label={t("ui.menu.quickLoad")} cap={state.hotkeys.quickLoad} note={quickNote} disabled={quick === null} onSelect={() => showMenuPage("quickLoad")} />
         <Entry id="menu-saves" glyph="stack" label={t("ui.menu.saves")} note={t("ui.menu.saves.note")} onSelect={() => showMenuPage("saves")} />
         <Entry id="menu-keep-copy" glyph="export" label={t("ui.menu.keepCopy")} note={t("ui.menu.keepCopy.note")} onSelect={keepCopy} />
+        {/* The Almanac: the menu closes and the book opens in its place. */}
+        {bookConnected.value ? (
+          <Entry
+            id="menu-book" glyph="stack" label={t("book.title")} cap={bookHotkey.value} note={t("book.menu.note")}
+            onSelect={() => {
+              showMenuPage("closed");
+              openBook();
+            }}
+          />
+        ) : null}
         {/* voice: its setting, where the corner beside the dock has no room for it */}
         {windowClass.value === "tall" ? (
           <li>

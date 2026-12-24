@@ -43,6 +43,7 @@ import type { ClearingKindSample, HintSample, InspectorActionId, SelectionRef, T
 
 import { createFloodOutlook, type FloodLine } from "../guide/floodOutlook";
 import { createGroundwater, waterReach } from "../guide/townFacts";
+import { roundOf } from "../refbook/watchFacts";
 import type { Tile } from "../input/viewPort";
 import { createDemolishCount } from "./clearing";
 import { PLACE_NONE, PLACE_POOR, PLACE_ROAD_FIRST, placeMarks } from "./placeMarks";
@@ -353,6 +354,8 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       const slot = buildings.slotOf(selected.id);
       const reach = slot < 0 ? null : buildings.reach(slot);
       if (reach !== null) rects.push(reach);
+      // A watch post or a stall: the ground its walker's round can look after (refbook/watchFacts.ts).
+      if (slot >= 0 && reach === null) rects.push(...(roundOf(view, content, slot)?.ground ?? []));
     }
     const key = rects.map((rect) => `${String(rect.x)},${String(rect.y)},${String(rect.w)},${String(rect.h)}`).join(";");
     if (key === reachKey) return;

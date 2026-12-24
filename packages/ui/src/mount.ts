@@ -9,6 +9,7 @@ import { App } from "./components/App";
 import styles from "./components/App.module.css";
 import { askQuickLoad, connectGameMenu, menuPage, showMenuPage } from "./gameMenu";
 import { connectGuidance } from "./guidance"; // guidance
+import { bookOpen, connectRefBook, toggleBook } from "./refbook";
 import * as store from "./store";
 import { connectVoice } from "./voice"; // voice
 import { language, setLanguage, type Language } from "./text/runtime";
@@ -39,6 +40,8 @@ export interface UiHandle {
   openCategory(): BuildCategoryId | null;
   /** True while a confirmation, the victory card or the menu is open: the router then gives it every key and pointer event. */
   modalOpen(): boolean;
+  /** The Almanac's key: opens the book (at the entry about a refusal just seen, else at its contents) or closes it. */
+  toggleBook(): void;
   /** Opens the game's menu, when the shell connected one: for a key of the shell's choice. */
   openMenu(): void;
   /** The quick-load key: asks whether to load the quick save. */
@@ -102,7 +105,8 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
     closeTopLayer,
     foldTray,
     openCategory: () => store.openCategory.value,
-    modalOpen: () => store.confirm.value !== null || store.victory.value !== null || menuPage.value !== "closed",
+    modalOpen: () => store.confirm.value !== null || store.victory.value !== null || menuPage.value !== "closed" || bookOpen(),
+    toggleBook,
     openMenu: () => showMenuPage("menu"),
     askQuickLoad,
     viewTwisted(direction) {
@@ -114,6 +118,7 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
       connectGuidance(null); // guidance
       connectVoice(null); // voice
       connectGameMenu(null);
+      connectRefBook(null);
       store.resetPanels();
       stopLanguage();
       stopScale();

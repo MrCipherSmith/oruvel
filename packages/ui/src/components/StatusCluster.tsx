@@ -28,6 +28,7 @@ import {
 } from "../view";
 import { TrendGlyph, type Trend } from "./glyphs";
 import plate from "./plate.module.css";
+import { BookLink } from "./RefBook";
 import styles from "./StatusCluster.module.css";
 import { lowWindow, tallWindow } from "../windowClass";
 import { YearRing } from "./YearRing";
@@ -144,6 +145,7 @@ function StatusNote() {
       {lines.map((line, index) => (
         <p key={index} class={styles.noteLine}>{line}</p>
       ))}
+      {open === "funds" ? <BookLink topic="treasury" testId="status-book" /> : null}
     </div>
   );
 }

@@ -410,7 +410,8 @@ describe("bridge fire answers (FR-RISK-01, FR-RISK-03)", () => {
       expect(done()).toBe(true);
     };
     until(() => buildings.fireMarked(buildings.slotOf(house)));
-    expect(ask()?.fireRisk).toEqual({ percent: 60, marked: true });
+    // No watch post stands in this town, and the panel says that this is what is missing (D_reference_book).
+    expect(ask()?.fireRisk).toEqual({ percent: 60, marked: true, causeKey: "ui.watch.cause.noPost", causeParams: {} });
     until(() => (buildings.burnDays[buildings.slotOf(house)] ?? 0) > 0);
     expect(ask()).toMatchObject({ slot: "house", stateKey: "ui.inspector.state.burning", reason: { key: "report.fire.burning" } });
     expect(ask()).not.toHaveProperty("fireRisk");
@@ -462,10 +463,24 @@ describe("bridge inspector query", () => {
     loop.enqueue({ kind: "placeBuilding", building: "watch_post", x: 2, y: 4 });
     loop.enqueue({ kind: "placeBuilding", building: "house_lot", x: 4, y: 4 });
     const idAt = (x: number, y: number): number => sim.view.grid.layers.occupant[y * sim.view.grid.width + x] ?? -1;
+    const post = content.buildings.find((kind) => kind.id === "watch_post");
     expect(bridge.inspect?.({ kind: "building", id: idAt(2, 4) })).toEqual({
       slot: "building", titleKey: "building.watch_post.name", stateKey: "ui.inspector.state.working", actions: ["demolish"], walker: null,
       reason: null, fireRisk: { percent: 0, marked: false },
       workers: { have: 3, need: content.buildings.find((kind) => kind.id === "watch_post")?.workers },
+      // How its watchman's round is chosen and what it reaches (D_reference_book): the numbers are the data's.
+      bookTopic: "watch",
+      notes: [
+        {
+          key: "ui.inspector.round.watch",
+          params: {
+            walker: { key: "walker.warden.name" }, days: { key: "guide.span.days", count: post?.patrol?.intervalDays },
+            steps: { key: "book.n.tiles", count: post?.patrol?.stepBudget }, radius: { key: "guide.span.tiles", count: content.walkers.serviceRadius },
+          },
+        },
+        // The house lot beside the road is the one other building his round can keep (the post itself is not counted).
+        { key: "ui.inspector.round.reach.watch", params: { count: 1, houses: 1 } },
+      ],
     });
     const house = bridge.inspect?.({ kind: "building", id: idAt(4, 4) });
     expect(house).toMatchObject({
@@ -605,13 +620,14 @@ describe("the purse, the people and the plot's promise in the sample (browser ro
     expect(setup().last().purse).toBeNull();
     const { loop, last, bridge } = setup({}, true, strict(15));
     const limit = -content.economy.debtLimit;
-    expect(last().purse).toEqual({ owed: 0, limit, left: 15 + limit, gift: content.economy.rescueGift });
+    // This mission's file names no yearly allowance; its town earns nothing of its own (D_reference_book).
+    expect(last().purse).toEqual({ owed: 0, limit, left: 15 + limit, gift: content.economy.rescueGift, allowance: 0, stock: true });
     // Bought in a pause: the purse stands below zero at once, and the sample says so before any tick.
     loop.enqueue({ kind: "placeBuilding", building: "well", x: 12, y: 4 });
     loop.frame();
     bridge.sampleNow();
     expect(last().funds).toBe(-5);
-    expect(last().purse).toEqual({ owed: 5, limit, left: limit - 5, gift: content.economy.rescueGift });
+    expect(last().purse).toEqual({ owed: 5, limit, left: limit - 5, gift: content.economy.rescueGift, allowance: 0, stock: true });
   });
 
   it("counts who came and who left in the game month, and names the rule's inputs and the one thing that would bring more", () => {

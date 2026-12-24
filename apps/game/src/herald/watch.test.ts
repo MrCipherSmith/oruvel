@@ -441,11 +441,24 @@ describe("the town's watch on fire (browser round 1, efficiency player D-1; PRD 
     expect(run.watch.standing().find((state) => state.topic === "fire.risk")?.count).toBe(3);
   });
 
-  it("with a watch post that no warden leaves, the advice is a post that reaches, not 'build one'", () => {
+  it("with a watch post that no warden leaves, the advice names what the post lacks, not 'build one'", () => {
     // The post stands away from any road: it has no round.
     const run = town([road, lots, wellNearPlain, { kind: "placeBuilding", building: "watch_post", x: 2, y: 13 }]);
     run.days(MONTH * (MONTHS_TO_MARK + 1));
-    expect(about(run.told, "fire.risk").pop()?.adviceKey).toBe("herald.fire.risk.advice.post");
+    expect(about(run.told, "fire.risk").pop()?.adviceKey).toBe("herald.fire.risk.advice.noRoad");
+  });
+
+  it("with a working post whose round ends short of the houses, the advice says how far the houses are and how far the watchman walks", () => {
+    // A second street joins the first far to the west; the post stands at its far end, beyond its watchman's steps.
+    const budget = content.buildings.find((kind) => kind.id === "watch_post")?.patrol?.stepBudget ?? 0;
+    const longRoad: Command = { kind: "placeRoad", road: "road_dirt", path: [...rowPath(2, 2, 8), ...Array.from({ length: 5 }, (_, i) => [2, 9 + i]).flat(), ...rowPath(3, 24, 13)] };
+    const run = town([road, longRoad, lots, wellNearPlain, { kind: "placeBuilding", building: "watch_post", x: 24, y: 12 }]);
+    run.days(MONTH * (MONTHS_TO_MARK + 1));
+    const last = about(run.told, "fire.risk").pop();
+    expect(last?.adviceKey).toBe("herald.fire.risk.advice.far");
+    const steps = (last?.adviceParams?.["steps"] as { count: number }).count;
+    expect(steps).toBeGreaterThan(budget);
+    expect(last?.adviceParams?.["budget"]).toEqual({ key: "book.n.tiles", count: budget });
   });
 
   it("tells of every fire, of every building it took and of the people who lost their home, and never calls that 'a house came down a step'", () => {

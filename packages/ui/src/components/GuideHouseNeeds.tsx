@@ -6,6 +6,7 @@
 import { houseNeeds } from "../guidance";
 import { t } from "../text/runtime";
 import { CheckGlyph, WarnGlyph } from "./glyphs";
+import { BookLink } from "./RefBook";
 import styles from "./GuideHouseNeeds.module.css";
 
 export function HouseNeeds() {
@@ -35,6 +36,7 @@ export function HouseNeeds() {
           </li>
         ))}
       </ul>
+      <BookLink topic="houses" testId="house-needs-book" />
     </section>
   );
 }

@@ -8,6 +8,7 @@ import { BUILD_CATEGORIES } from "./bridge";
 import type { BuildCategoryId, InspectorActionId, SelectionRef, ShowMeTarget, SpeedStep, ToolChoice, UiBridge } from "./bridge";
 import { closeMenuLayer } from "./gameMenu";
 import { closeGuidanceLayer } from "./guidance"; // guidance
+import { closeBookLayer } from "./refbook";
 import * as store from "./store";
 import { closeVoiceLayer } from "./voice"; // voice
 
@@ -213,7 +214,9 @@ export function refreshInspector(): void {
  * The victory card stays: it asks a question that has no harmless default.
  */
 export function closeTopLayer(): boolean {
-  // The menu lies over everything: a page of it goes back to its list, the list closes.
+  // The Almanac lies over everything, the menu it may have been opened from included.
+  if (closeBookLayer()) return true;
+  // The menu lies over everything else: a page of it goes back to its list, the list closes.
   if (closeMenuLayer()) return true;
   if (store.victory.value !== null) return true;
   if (store.confirm.value !== null) {

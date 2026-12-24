@@ -42,5 +42,9 @@ export type {
 export { connectVoice } from "./voice";
 export type { VoiceBridge, VoiceLineSnapshot, VoicePanel, VoiceSnapshot } from "./voice";
 // --- voice: end ---
+// --- the Almanac (the reference book and its "how it works" links): begin ---
+export { BOOK_TOPICS, connectRefBook } from "./refbook";
+export type { BookEntry, BookFigure, BookLine, BookSample, BookSection, BookTopic, RefBookBridge } from "./refbook";
+// --- the Almanac: end ---
 export { connectGameMenu } from "./gameMenu";
 export type { GameMenuBridge, GameMenuPage, GameMenuState, SaveNoticeSample } from "./gameMenu";

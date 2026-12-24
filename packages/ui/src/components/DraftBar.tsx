@@ -21,6 +21,7 @@ import { confirmDraft, discardDraft, putToolAway } from "../actions";
 import type { ToolChoice } from "../bridge";
 import * as store from "../store";
 import { t, tp } from "../text/runtime";
+import { RefusalBookNote } from "./RefBook";
 import styles from "./DraftBar.module.css";
 import { CheckGlyph, CloseGlyph, WarnGlyph } from "./glyphs";
 import plate from "./plate.module.css";
@@ -63,6 +64,7 @@ function HandBar() {
           <WarnGlyph />
           <span class={styles.lines}>
             <span>{t(refusal.reasonKey, refusal.reasonParams)}</span>
+            <RefusalBookNote reasonKey={refusal.reasonKey} />
           </span>
         </p>
       ) : hint !== null ? (

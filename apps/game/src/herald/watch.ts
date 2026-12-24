@@ -64,6 +64,7 @@ import type { BuildingReport, HouseNeed, SimEvent, SimView } from "@rc/sim-core"
 import type { TextParams } from "@rc/ui";
 
 import { createGroundwater, harvestMonthKey, houseSupply, span, townFacts, waterReach } from "../guide/townFacts";
+import { watchAdviceKey, watchCauseLine, watchOver } from "../refbook/watchFacts";
 import type { HeraldMessage, HeraldPlace, StandingState } from "./herald";
 import { WATCH_TUNABLES, type WatchTunables } from "./tunables";
 
@@ -169,6 +170,12 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       if (kind?.service === content.risk.fireService) return "post";
     }
     return "noPost";
+  };
+  const fireRiskAdvice = (id: number): Pick<HeraldMessage, "adviceKey" | "adviceParams"> => {
+    const slot = buildings.slotOf(id);
+    if (slot < 0) return { adviceKey: `herald.fire.risk.advice.${watchKept()}` };
+    const verdict = watchOver(view, content, slot);
+    return { adviceKey: watchAdviceKey(verdict.cause), adviceParams: watchCauseLine(verdict).params };
   };
   const fireDays: TextParams = { days: span("days", content.risk.fireBurnDays) };
   const tierName = (tier: number): TextParams => ({ tier: { key: content.housing.tiers[tier]?.nameKey ?? "" } });
@@ -399,7 +406,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         case "fireRiskMarked":
           out.push(withPlace({
             topic: "fire.risk", severity: "warning", textKey: "herald.fire.risk", textParams: nameOf(event.building), manyKey: "herald.fire.risk.many",
-            adviceKey: `herald.fire.risk.advice.${watchKept()}`, standing: fireCount("fire.risk"),
+            // What exactly the watch lacks at this building (refbook/watchFacts.ts), not only whether a post stands.
+            ...fireRiskAdvice(event.id), standing: fireCount("fire.risk"),
           }, placeOfId(event.id)));
           break;
         case "fireStarted":

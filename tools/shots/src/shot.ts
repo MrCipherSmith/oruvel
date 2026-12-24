@@ -178,6 +178,12 @@ if (args.has("play")) {
 } else if (args.has("saves")) {
   const { runSaveShots } = await import("./saves.js");
   if (!(await runSaveShots(args))) process.exitCode = 1;
+} else if (args.has("book")) {
+  const { runBookShots } = await import("./book.js");
+  const problems = await runBookShots(args);
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "book checks: PASS" : "book checks: FAIL");
+  if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("game")) {
   const { runGameShots } = await import("./game.js");
   if (!(await runGameShots(args))) {

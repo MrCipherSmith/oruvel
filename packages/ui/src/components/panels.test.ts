@@ -431,7 +431,18 @@ describe("inspector drawer", () => {
     expect(maybe("inspector-fire-mark")).toBeNull();
     show("house", (data) => ({ ...data, fireRisk: { percent: 72, marked: true } }));
     set({ funds: 1 });
-    expect(text("inspector-fire-mark")).toContain("Дозорный давно не заходил.");
+    expect(text("inspector-fire-mark")).toContain("Дозорный давно здесь не проходил.");
+    // The shell says what exactly the watch lacks here, and the panel says that instead (D_reference_book).
+    show("house", (data) => ({
+      ...data,
+      fireRisk: {
+        percent: 72, marked: true, causeKey: "ui.watch.cause.far",
+        causeParams: { steps: { key: "book.n.tiles", count: 41 }, budget: { key: "book.n.tiles", count: 34 } },
+      },
+    }));
+    set({ funds: 2 });
+    expect(text("inspector-fire-mark")).toContain("досюда 41 клетка дороги, а он проходит только 34 клетки");
+    expect(find("inspector-fire-mark").querySelector("[data-cause]")?.getAttribute("data-cause")).toBe("ui.watch.cause.far");
     expect(takeMissingKeys()).toEqual([]);
   });
 
@@ -634,12 +645,41 @@ describe("what browser round 1 asked of the top bar, the hint and the plot's pan
     expect(takeMissingKeys()).toEqual([]);
   });
 
-  it("the Council's gift is named only once the town is in debt and the gift is on its way", () => {
+  // Until D_reference_book the gift was not named before the town was in debt. The owner asked where rings
+  // come from at all (decision of 2026-12-24), so the tip now names everything that will come in and when:
+  // the gift as the one rescue there is while it has not been sent, and as on its way once the town owes.
+  it("the Council's gift is named as on its way only once the town is in debt; before that as the one rescue there is", () => {
     mount();
+    const tip = (): string => cluster("funds")?.closest("button")?.getAttribute("title") ?? "";
     set({ funds: 40, purse: { owed: 0, limit: 2000, left: 2040, gift: 1500 } });
-    expect(cluster("funds")?.closest("button")?.getAttribute("title")).not.toContain("1\u202F500");
+    expect(tip()).toContain("Если казна уйдёт ниже нуля, Совет один раз пришлёт помощь, колец: 1\u202F500");
+    expect(tip()).not.toContain("как только время пойдёт");
     set({ funds: -4, purse: { owed: 4, limit: 2000, left: 1996, gift: 1500 } });
-    expect(cluster("funds")?.closest("button")?.getAttribute("title")).toContain("пришлёт колец: 1\u202F500");
+    expect(tip()).toContain("пришлёт колец: 1\u202F500");
+    expect(tip()).not.toContain("Если казна уйдёт ниже нуля");
+    // A gift already sent is named no more.
+    set({ funds: 900, purse: { owed: 0, limit: 2000, left: 2900, gift: 0 } });
+    expect(tip()).not.toContain("помощь");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("a treasury that is a stock from the Council says so, says what comes in and when, and does not read '0 a month' (owner's decision of 2026-12-24)", () => {
+    mount();
+    const tip = (): string => cluster("funds")?.closest("button")?.getAttribute("title") ?? "";
+    set({ funds: 1200, fundsMonthlyChange: 0, purse: { owed: 0, limit: 2000, left: 3200, gift: 1500, allowance: 130, stock: true } });
+    expect(tip()).toContain("город сам колец не зарабатывает");
+    expect(tip()).toContain("В первый день каждого года Совет присылает 130 колец.");
+    expect(cluster("funds")?.closest("button")?.textContent).toContain("запас от Совета");
+    expect(cluster("funds")?.closest("button")?.textContent).not.toContain("за месяц");
+    // A month in which rings went out still says how many.
+    set({ funds: 1100, fundsMonthlyChange: -100, purse: { owed: 0, limit: 2000, left: 3100, gift: 1500, allowance: 130, stock: true } });
+    expect(cluster("funds")?.closest("button")?.textContent).toContain("100");
+    expect(cluster("funds")?.closest("button")?.textContent).toContain("за месяц");
+    // A town with income of its own keeps the plain reading.
+    set({ funds: 1100, fundsMonthlyChange: 0, purse: { owed: 0, limit: 2000, left: 3100, gift: 0 } });
+    expect(tip()).not.toContain("сам колец не зарабатывает");
+    expect(cluster("funds")?.closest("button")?.textContent).not.toContain("запас от Совета");
+    expect(takeMissingKeys()).toEqual([]);
   });
 
   it("the residents say who came and who left this month, and a press explains what sets arrivals and the one thing that would raise them", () => {

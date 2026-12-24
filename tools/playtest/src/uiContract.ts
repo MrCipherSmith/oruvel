@@ -74,6 +74,15 @@ export const CONTROLS = {
   menuSaves: '[data-testid="menu-saves"]',
   menuKeepCopy: '[data-testid="menu-keep-copy"]',
   menuTitle: '[data-testid="menu-title"]',
+  // The Almanac ("how the town works"): its "?" button in the top bar, its entry in the menu, the sheet and its close
+  // button. The key H opens and closes it; Escape closes it. A section's row, an entry and a "how it works" link carry
+  // their ids: `[data-testid="book-section"][data-section=...]`, `[data-testid="book-entry"][data-entry=...]`.
+  bookButton: '[data-testid="book-button"]',
+  menuBook: '[data-testid="menu-book"]',
+  book: '[data-testid="ref-book"]',
+  bookClose: '[data-testid="book-close"]',
+  /** In a building's panel: opens the book at that building's entry. */
+  inspectorBook: '[data-testid="inspector-book"]',
   /** The name of a save: the field (it holds the in-game date, selected), "back" and "save". */
   saveName: '[data-testid="save-name"]',
   saveNameField: '[data-testid="save-name-field"]',

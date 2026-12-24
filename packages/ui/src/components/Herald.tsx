@@ -5,9 +5,11 @@
 // colour alone. A warning stays until its "dismiss" is pressed; the others go by themselves.
 
 import { dismissHeraldCard, herald, logOpen, setLogOpen, showHeraldLine, type HeraldLine, type HeraldSeverity } from "../guidance";
+import { heraldBookTopic } from "../refbook";
 import { t, tp } from "../text/runtime";
 import { CloseGlyph, WarnGlyph } from "./glyphs";
 import { BellGlyph, NewsGlyph, NoticeGlyph } from "./guidanceGlyphs";
+import { BookLink } from "./RefBook";
 import styles from "./Herald.module.css";
 import plate from "./plate.module.css";
 
@@ -43,6 +45,8 @@ function Words({ line }: { readonly line: HeraldLine }) {
           {t(line.adviceKey, line.adviceParams)}
         </span>
       )}
+      {/* The Almanac's entry on what the line is about. */}
+      {heraldBookTopic(line.topic) === null ? null : <BookLink topic={heraldBookTopic(line.topic) ?? "watch"} testId="herald-book" />}
     </span>
   );
 }

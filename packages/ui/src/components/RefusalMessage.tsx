@@ -6,6 +6,7 @@
 import * as store from "../store";
 import { t } from "../text/runtime";
 import { WarnGlyph } from "./glyphs";
+import { RefusalBookNote } from "./RefBook";
 import styles from "./RefusalMessage.module.css";
 
 export function RefusalMessage() {
@@ -25,7 +26,10 @@ export function RefusalMessage() {
       style={{ "--rc-at-x": `${refusal.x}px`, "--rc-at-y": `${refusal.y}px` }}
     >
       <WarnGlyph />
-      <span>{t(refusal.reasonKey, refusal.reasonParams)}</span>
+      <span>
+        {t(refusal.reasonKey, refusal.reasonParams)}
+        <RefusalBookNote reasonKey={refusal.reasonKey} />
+      </span>
     </div>
   );
 }

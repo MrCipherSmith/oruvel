@@ -16,9 +16,12 @@ export const NO_VALUE = "\u2014";
 const gap = (field: SampleGap): boolean => store.missing.value.includes(field);
 
 export const fundsText = computed(() => (gap("funds") ? NO_VALUE : num(store.funds.value)));
-export const fundsChangeText = computed(() =>
-  gap("fundsMonthlyChange") ? "" : t("ui.status.funds.month", { change: num(store.fundsMonthlyChange.value, { signed: true }) }),
-);
+export const fundsChangeText = computed(() => {
+  if (gap("fundsMonthlyChange")) return "";
+  // A town that earns nothing of its own: "0 a month" would read as a fault, so the line says what the purse is.
+  if (store.fundsMonthlyChange.value === 0 && store.purse.value?.stock === true) return t("ui.status.funds.stock");
+  return t("ui.status.funds.month", { change: num(store.fundsMonthlyChange.value, { signed: true }) });
+});
 export const populationText = computed(() => (gap("population") ? NO_VALUE : num(store.population.value)));
 export const vacancyText = computed(() => (gap("vacancy") ? "" : t("ui.status.vacancy.short", { count: store.vacancy.value })));
 
@@ -58,9 +61,12 @@ export const purseLines = computed((): string[] => {
   if (purse === null) return [];
   return [
     purse.owed > 0 ? t("ui.purse.debt", { owed: num(purse.owed) }) : t("ui.purse.fine"),
+    // What comes in, and when: in a mission without income of the town's own this is all there is.
+    ...(purse.stock === true ? [t("ui.purse.stock")] : []),
+    ...((purse.allowance ?? 0) > 0 ? [t("ui.purse.allowance", { amount: { key: "ui.status.rings", count: purse.allowance ?? 0 } })] : []),
     t("ui.purse.limit", { limit: num(purse.limit), left: num(purse.left) }),
-    // The gift is named once it is on its way, not held out as a prize for going below zero.
-    ...(purse.gift > 0 && purse.owed > 0 ? [t("ui.purse.gift", { amount: num(purse.gift) })] : []),
+    // The gift on its way is named as coming; before that it is named as the one rescue there is.
+    ...(purse.gift > 0 ? [t(purse.owed > 0 ? "ui.purse.gift" : "ui.purse.gift.once", { amount: num(purse.gift) })] : []),
   ];
 });
 

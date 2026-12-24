@@ -20,6 +20,8 @@ import { CheckGlyph, CloseGlyph, WarnGlyph } from "./glyphs";
 // The shared plate styles come first, so that a panel's own rules win over the bare button's.
 import plate from "./plate.module.css";
 import { HouseNeeds } from "./GuideHouseNeeds"; // guidance
+import { isBookTopic } from "../refbook";
+import { BookLink } from "./RefBook";
 import styles from "./Inspector.module.css";
 
 const ACTION_KEYS: Readonly<Record<InspectorActionId, string>> = {
@@ -273,9 +275,12 @@ function FireRisk({ risk }: { readonly risk: FireRiskSample }) {
       {risk.marked ? (
         <p class={styles.reason} data-testid="inspector-fire-mark">
           <WarnGlyph />
-          <span class={styles.reasonText}>{t("ui.inspector.fireRisk.marked")}</span>
+          <span class={styles.reasonText} data-cause={risk.causeKey ?? ""}>
+            {risk.causeKey === undefined ? t("ui.inspector.fireRisk.marked") : t(risk.causeKey, risk.causeParams)}
+          </span>
         </p>
       ) : null}
+      {risk.marked ? <BookLink topic="watch" testId="inspector-book-watch" /> : null}
     </>
   );
 }
@@ -308,7 +313,16 @@ export function Inspector() {
           </p>
         )}
         <Slot data={data} />
+        {data.notes?.map((note) => (
+          <p key={note.key} class={note.warn === true ? styles.reason : styles.row} data-testid="inspector-note" data-note={note.key}>
+            {note.warn === true ? <WarnGlyph /> : null}
+            <span class={note.warn === true ? styles.reasonText : undefined}>{t(note.key, note.params)}</span>
+          </p>
+        ))}
         {data.fireRisk === undefined ? null : <FireRisk risk={data.fireRisk} />}
+        {data.bookTopic !== undefined && isBookTopic(data.bookTopic) && !(data.fireRisk?.marked === true && data.bookTopic === "watch") ? (
+          <BookLink topic={data.bookTopic} testId="inspector-book" />
+        ) : null}
         {data.rebuild === undefined ? null : (
           <p class={styles.row} data-value="rebuild-cost">
             {t("ui.inspector.rebuild.cost", { rings: tp("ui.status.rings", data.rebuild.cost) })}

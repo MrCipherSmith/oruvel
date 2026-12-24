@@ -120,6 +120,10 @@ export interface PurseSample {
   readonly left: number;
   /** The Council's one rescue gift while it has not been sent, else 0. */
   readonly gift: number;
+  /** What the Council sends at each turn of the year while the mission is played, else 0; absent when the shell does not say. */
+  readonly allowance?: number;
+  /** True in a mission in which the town earns nothing of its own: the purse is a stock from the Council. */
+  readonly stock?: boolean;
 }
 
 /** This month's arrivals and departures, the rule that sets arrivals with its inputs, and the one thing that would raise them. */
@@ -325,6 +329,10 @@ interface InspectorCommon {
   readonly fireRisk?: FireRiskSample;
   /** Rubble only: what the action "rebuild" costs (FR-RISK-03). */
   readonly rebuild?: RebuildSample;
+  /** More sentences on how the thing works here and now (a watch post's round). `warn` marks one that names a fault. */
+  readonly notes?: readonly { readonly key: TextKey; readonly params?: TextParams; readonly warn?: boolean }[];
+  /** The Almanac's entry on this thing, as a topic of `BOOK_TOPICS` (refbook.ts): the panel then carries "how it works". */
+  readonly bookTopic?: string;
 }
 
 export interface FireRiskSample {
@@ -332,6 +340,9 @@ export interface FireRiskSample {
   readonly percent: number;
   /** The building shows its warning mark: no warden has passed for long. */
   readonly marked: boolean;
+  /** With the mark: what exactly the watch lacks here, as one sentence. Absent: the mark's plain sentence is shown. */
+  readonly causeKey?: TextKey;
+  readonly causeParams?: TextParams;
 }
 
 export interface RebuildSample {

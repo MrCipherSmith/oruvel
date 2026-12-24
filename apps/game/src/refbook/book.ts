@@ -1,0 +1,719 @@
+// The Almanac's pages (FR-TUTR-04; D_reference_book), built from the content data and the
+// mission. Pure: no view, no clock, no DOM. Every number an entry shows is read here from
+// `ContentDb` or the mission, and reaches the catalogue's sentence as a parameter; no text of
+// the book holds a rule number (book.test.ts changes the data and looks for the change on
+// the page).
+//
+// What is NOT here: anything about the town as it stands now. That is the panels' work
+// (watchFacts.ts for the watch); the book says how the rules go.
+
+import type { BuildingKindDef, ContentDb, MissionSpec, TextKey } from "@rc/content";
+import type { BookEntry, BookFigure, BookLine, BookSample, BookSection, TextParams } from "@rc/ui";
+
+/** Finds the picture of a thing in the game's icon kit: an address, or null when the kit has none. */
+export type PictureOf = (category: "buildings" | "ground" | "goods" | "figures", id: string) => string | null;
+
+export interface BookKeys {
+  /** Key caps as the player's keyboard names them; null for a key the game does not have. */
+  readonly book: string | null;
+  readonly undo: string | null;
+  readonly quickSave: string | null;
+}
+
+export interface BookInputs {
+  readonly content: ContentDb;
+  readonly mission: MissionSpec;
+  readonly picture: PictureOf;
+  readonly keys: BookKeys;
+}
+
+// ---------------------------------------------------------------- words with numbers
+
+type Counted = { readonly key: string; readonly count: number };
+type Named = { readonly key: string };
+const counted = (key: TextKey, count: number): Counted => ({ key, count });
+/** Nominative and accusative: "34 клетки", "16 дней". */
+const tiles = (count: number): Counted => counted("book.n.tiles", count);
+const days = (count: number): Counted => counted("guide.span.days", count);
+const months = (count: number): Counted => counted("guide.span.months", count);
+const rings = (count: number): Counted => counted("ui.status.rings", count);
+const residents = (count: number): Counted => counted("ui.status.residents", count);
+const workers = (count: number): Counted => counted("book.n.workers", count);
+const measures = (count: number): Counted => counted("book.n.measures", count);
+/** Genitive, after "no farther than": "не дальше 2 клеток". */
+const within = (count: number): Counted => counted("guide.span.tiles", count);
+
+const line = (key: TextKey, params?: TextParams): BookLine => (params === undefined ? { key } : { key, params });
+const figure = (labelKey: TextKey, key: TextKey, params?: TextParams, labelParams?: TextParams): BookFigure => ({
+  labelKey, ...(labelParams === undefined ? {} : { labelParams }), value: line(key, params),
+});
+/** A figure whose value is one counted noun ("34 клетки") or one name. */
+const plain = (labelKey: TextKey, value: { readonly key: string; readonly count?: number }, labelParams?: TextParams): BookFigure => ({
+  labelKey, ...(labelParams === undefined ? {} : { labelParams }), value: value.count === undefined ? { key: value.key } : { key: value.key, count: value.count },
+});
+const name = (key: TextKey): Named => ({ key });
+
+/** `ceil(a / b)` for whole numbers. */
+const ceilDiv = (a: number, b: number): number => Math.floor((a + b - 1) / Math.max(1, b));
+
+/** The fewest workers with which a building of `need` works at all (`labour.minEfficiencyPercent`). */
+export function smallestCrew(need: number, minPercent: number): number {
+  for (let staff = 1; staff <= need; staff++) if (Math.floor((staff * 100) / need) >= minPercent) return staff;
+  return need;
+}
+
+/** Days between two rounds with a part of the crew: the rule of `sendPatrols`. */
+export const intervalWith = (intervalDays: number, need: number, staff: number): number => (need === 0 || staff >= need ? intervalDays : ceilDiv(intervalDays * need, staff));
+
+// ---------------------------------------------------------------- the book
+
+export function buildBook(inputs: BookInputs): BookSample {
+  const { content, mission, picture, keys } = inputs;
+  const { calendar, walkers, housing, flood, economy, labour, mood, risk } = content;
+  const kinds = mission.allowedBuildings.flatMap((index) => (content.buildings[index] === undefined ? [] : [content.buildings[index]]));
+  const byRole = (role: BuildingKindDef["role"]): BuildingKindDef | undefined => kinds.find((kind) => kind.role === role);
+  const house = byRole("house");
+  const well = kinds.find((kind) => kind.water !== null);
+  const plot = kinds.find((kind) => kind.plot !== null);
+  const store = kinds.find((kind) => kind.storage !== null);
+  const stall = kinds.find((kind) => kind.vendor !== null);
+  const post = kinds.find((kind) => kind.patrol !== null && kind.service === risk.fireService);
+  const walkerKind = (index: number | undefined) => (index === undefined ? undefined : walkers.kinds[index]);
+  const walkerId = (index: number | undefined): string => walkerKind(index)?.id ?? "";
+  const tilesPerDay = Math.floor(calendar.ticksPerDay / Math.max(1, walkers.ticksPerTile));
+  const daysPerYear = calendar.daysPerMonth * calendar.months.length;
+  const monthName = (index: number): Named => name(calendar.months[index]?.nameKey ?? "book.val.none");
+  const tierAt = (index: number) => housing.tiers[index];
+  const topTier = Math.min(mission.maxHousingTier, housing.tiers.length - 1);
+  const crewOf = (kind: BuildingKindDef): number => smallestCrew(kind.workers, labour.minEfficiencyPercent);
+  const sectorOrder = (kind: BuildingKindDef): number => kind.sector + 1;
+  const firstCrop = plot?.plot?.crops.find((crop) => mission.allowedCrops.includes(crop.good)) ?? plot?.plot?.crops[0];
+  const roadWords = (kind: BuildingKindDef): BookFigure =>
+    kind.roadAccess === "none"
+      ? figure("book.fig.road", "book.val.road.none")
+      : kind.roadAccess === "adjacent"
+        ? figure("book.fig.road", "book.val.road.adjacent")
+        : figure("book.fig.road", "book.val.road.within", { tiles: within(kind.roadDistance) });
+  const fireWords = (kind: BuildingKindDef): BookFigure =>
+    kind.fireRisePerMonth > 0 ? figure("book.fig.fireRise", "book.val.riskPerMonth", { count: kind.fireRisePerMonth, cap: risk.eventAt }) : figure("book.fig.fireRise", "book.val.never");
+
+  // ---- what every building says in numbers
+  const buildingFigures = (kind: BuildingKindDef): BookFigure[] => {
+    const out: BookFigure[] = [];
+    const field = kind.plot;
+    if (field !== null) {
+      out.push(figure("book.fig.cost", "book.val.perTile", { amount: rings(field.costPerTile) }));
+      out.push(figure("book.fig.size", "book.val.sizeRange", { min: field.minSide, max: field.maxSide }));
+      out.push(figure("book.fig.workers", "book.val.perTiles", { tiles: tiles(field.tilesPerWorker) }));
+      out.push(figure("book.fig.carters", "book.val.perTiles", { tiles: tiles(field.tilesPerCarter) }));
+      if (firstCrop !== undefined) out.push(plain("book.fig.yield", measures(firstCrop.yieldPerTile)));
+    } else {
+      out.push(plain("book.fig.cost", rings(kind.cost)));
+      out.push(figure("book.fig.size", "book.val.size", { w: kind.w, h: kind.h }));
+      if (kind.workers > 0) {
+        out.push(plain("book.fig.workers", workers(kind.workers)));
+        out.push(plain("book.fig.crew", workers(crewOf(kind))));
+      } else out.push(figure("book.fig.workers", "book.val.noWorkers"));
+    }
+    if (field !== null || kind.workers > 0) {
+      const sector = labour.sectors[kind.sector];
+      if (sector !== undefined) out.push(figure("book.fig.sector", "book.val.sector", { sector: name(sector.nameKey), order: sectorOrder(kind) }));
+    }
+    out.push(roadWords(kind));
+    if (kind.water !== null) out.push(plain("book.fig.waterReach", tiles(kind.water.radius)));
+    if (kind.needsGroundwater) out.push(figure("book.fig.groundwater", "book.val.groundwater", { tiles: within(flood.groundwaterDistance) }));
+    if (kind.storage !== null) out.push(plain("book.fig.capacity", measures(kind.storage.capacity)));
+    if (kind.vendor !== null) out.push(plain("book.fig.stallRoom", measures(kind.vendor.stockRoom)));
+    if (kind.patrol !== null) {
+      out.push(figure("book.fig.round", "book.val.roadTiles", { tiles: tiles(kind.patrol.stepBudget) }));
+      out.push(figure("book.fig.every", "book.val.every", { days: days(kind.patrol.intervalDays) }));
+      if (kind.workers > 0 && crewOf(kind) < kind.workers) {
+        out.push(figure("book.fig.everySlow", "book.val.every", { days: days(intervalWith(kind.patrol.intervalDays, kind.workers, crewOf(kind))) }, { staff: crewOf(kind), need: kind.workers }));
+      }
+      out.push(plain("book.fig.lookAround", tiles(walkers.serviceRadius)));
+    }
+    if (kind.role === "house") {
+      for (let tier = 0; tier <= topTier; tier++) {
+        const def = tierAt(tier);
+        if (def !== undefined) out.push(plain("book.fig.tierHolds", residents(def.capacity), { tier: name(def.nameKey) }));
+      }
+    }
+    out.push(fireWords(kind));
+    return out;
+  };
+
+  // ---- what each building says in words
+  const buildingLines = (kind: BuildingKindDef): BookLine[] => {
+    if (kind.role === "house") {
+      return [
+        line("book.building.house.1", { road: within(kind.roadDistance) }),
+        line("book.building.house.2"),
+        line("book.building.house.3", { months: months(housing.abandonMonths) }),
+      ];
+    }
+    if (kind.water !== null) {
+      return [
+        line("book.building.well.1", { reach: within(kind.water.radius) }),
+        ...(kind.needsGroundwater ? [line("book.building.well.2", { ground: within(flood.groundwaterDistance) })] : []),
+        line("book.building.well.3"),
+      ];
+    }
+    if (kind.plot !== null) {
+      const season = calendar.seasons[kind.plot.growSeason];
+      return [
+        line("book.building.plot.1", { min: kind.plot.minSide, max: kind.plot.maxSide, road: within(kind.roadDistance) }),
+        line("book.building.plot.2", { season: name(season?.nameKey ?? "book.val.none"), month: monthName(kind.plot.harvestMonth) }),
+        line("book.building.plot.3", { spend: kind.plot.harvestSpendPercent }),
+        line("book.building.plot.4"),
+      ];
+    }
+    if (kind.storage !== null) {
+      return [line("book.building.store.1"), line("book.building.store.2"), line("book.building.store.3", { crew: workers(crewOf(kind)) })];
+    }
+    if (kind.vendor !== null && kind.patrol !== null) {
+      const vendor = walkerKind(kind.patrol.walkerKind);
+      return [
+        line("book.building.stall.1"),
+        line("book.building.stall.2", { days: days(kind.patrol.intervalDays), steps: tiles(kind.patrol.stepBudget), radius: within(walkers.serviceRadius) }),
+        line("book.building.stall.3", { carry: measures(vendor?.carry ?? 0), months: months(housing.larderMaxMonths) }),
+        line("book.building.stall.4"),
+      ];
+    }
+    if (kind.patrol !== null && kind.service === risk.fireService) {
+      return [
+        line("book.building.post.1", { days: days(kind.patrol.intervalDays), steps: tiles(kind.patrol.stepBudget) }),
+        line("book.building.post.2", { radius: within(walkers.serviceRadius) }),
+        line("book.building.post.3"),
+        line("book.building.post.4"),
+      ];
+    }
+    return [line("book.building.unknown")];
+  };
+  const buildingSee = (kind: BuildingKindDef): string[] =>
+    kind.role === "house" ? ["houses.steps", "houses.needs"]
+      : kind.water !== null ? ["houses.needs"]
+        : kind.plot !== null ? ["river.plots", "river.silt"]
+          : kind.storage !== null || kind.vendor !== null ? ["food.chain", "houses.hands"]
+            : kind.patrol !== null ? ["fire.watch", "houses.hands"] : [];
+  /** The entry of a kind: its role gives the id the links use, so that a second well kind would still be found. */
+  const buildingEntryId = (kind: BuildingKindDef): string => `buildings.${kind.id}`;
+
+  const roads = mission.allowedRoads.flatMap((index) => (content.roads[index] === undefined ? [] : [content.roads[index]]));
+  const buildings: BookSection = {
+    id: "buildings", titleKey: "book.section.buildings", noteKey: "book.section.buildings.note",
+    entries: [
+      ...roads.map((road): BookEntry => ({
+        id: `buildings.${road.id}`, titleKey: road.nameKey, picture: picture("ground", road.id),
+        lines: [line("book.building.road.1"), line("book.building.road.2")],
+        figures: [
+          figure("book.fig.cost", "book.val.perTile", { amount: rings(road.cost) }),
+          figure("book.fig.climb", "book.val.climb", { count: road.maxStep }),
+          figure("book.fig.fireRise", "book.val.never"),
+        ],
+        see: ["people.warden", "food.chain"],
+      })),
+      ...kinds.map((kind): BookEntry => ({
+        id: buildingEntryId(kind), titleKey: kind.nameKey,
+        picture: picture(kind.plot !== null ? "ground" : "buildings", kind.id),
+        lines: buildingLines(kind), figures: buildingFigures(kind), see: buildingSee(kind),
+      })),
+    ],
+  };
+
+  // ---- the people of the streets
+  const homeOf = (kind: BuildingKindDef | undefined): BookFigure[] => (kind === undefined ? [] : [plain("book.fig.home", name(kind.nameKey))]);
+  const speed: BookFigure = figure("book.fig.speed", "book.val.perDay", { tiles: tiles(tilesPerDay) });
+  const people: BookEntry[] = [];
+  if (post?.patrol != null) {
+    const kind = walkerKind(post.patrol.walkerKind);
+    people.push({
+      id: "people.warden", titleKey: kind?.nameKey ?? post.nameKey, picture: picture("figures", walkerId(post.patrol.walkerKind)),
+      lines: [
+        line("book.people.warden.1", { home: name(post.nameKey) }),
+        line("book.people.warden.2", { steps: tiles(post.patrol.stepBudget), weight: walkers.patrolFreshWeight, memory: tiles(walkers.recentMemory) }),
+        line("book.people.warden.3", { radius: within(walkers.serviceRadius) }),
+        line("book.people.warden.4"),
+      ],
+      figures: [
+        ...homeOf(post),
+        figure("book.fig.round", "book.val.roadTiles", { tiles: tiles(post.patrol.stepBudget) }),
+        figure("book.fig.every", "book.val.every", { days: days(post.patrol.intervalDays) }),
+        plain("book.fig.lookAround", tiles(walkers.serviceRadius)),
+        speed,
+      ],
+      see: ["fire.watch", buildingEntryId(post)],
+    });
+  }
+  if (stall?.patrol != null && stall.vendor !== null) {
+    const vendor = walkerKind(stall.patrol.walkerKind);
+    const buyer = walkerKind(stall.vendor.buyerWalker);
+    people.push({
+      id: "people.vendor", titleKey: vendor?.nameKey ?? stall.nameKey, picture: picture("figures", walkerId(stall.patrol.walkerKind)),
+      lines: [
+        line("book.people.vendor.1", { home: name(stall.nameKey) }),
+        line("book.people.vendor.2", { steps: tiles(stall.patrol.stepBudget) }),
+        line("book.people.vendor.3", { radius: within(walkers.serviceRadius), months: months(housing.larderMaxMonths), carry: measures(vendor?.carry ?? 0) }),
+      ],
+      figures: [
+        ...homeOf(stall),
+        figure("book.fig.round", "book.val.roadTiles", { tiles: tiles(stall.patrol.stepBudget) }),
+        figure("book.fig.every", "book.val.every", { days: days(stall.patrol.intervalDays) }),
+        plain("book.fig.lookAround", tiles(walkers.serviceRadius)),
+        plain("book.fig.perRound", measures(vendor?.carry ?? 0)),
+        speed,
+      ],
+      see: ["food.chain", buildingEntryId(stall)],
+    });
+    if (buyer !== undefined) {
+      people.push({
+        id: "people.buyer", titleKey: buyer.nameKey, picture: picture("figures", buyer.id),
+        lines: [line("book.people.buyer.1", { home: name(stall.nameKey) }), line("book.people.buyer.2", { carry: measures(buyer.carry) })],
+        figures: [...homeOf(stall), plain("book.fig.load", measures(buyer.carry)), plain("book.fig.stallRoom", measures(stall.vendor.stockRoom))],
+        see: ["food.chain"],
+      });
+    }
+  }
+  if (plot?.plot != null) {
+    const carter = walkerKind(plot.plot.carterWalker);
+    if (carter !== undefined) {
+      people.push({
+        id: "people.carter", titleKey: carter.nameKey, picture: picture("figures", carter.id),
+        lines: [
+          line("book.people.carter.1"),
+          line("book.people.carter.2", { limit: within(walkers.cartSearchLimit) }),
+          line("book.people.carter.3", { tiles: tiles(plot.plot.tilesPerCarter), carry: measures(carter.carry) }),
+        ],
+        figures: [...homeOf(plot), plain("book.fig.load", measures(carter.carry)), figure("book.fig.cartLimit", "book.val.roadTiles", { tiles: tiles(walkers.cartSearchLimit) })],
+        see: ["food.chain", "river.plots"],
+      });
+    }
+  }
+  const arriving = walkerKind(housing.migrationArriveWalker);
+  if (arriving !== undefined) {
+    people.push({
+      id: "people.migrants", titleKey: arriving.nameKey, picture: picture("figures", arriving.id),
+      lines: [line("book.people.migrants.1"), line("book.people.migrants.2"), line("book.people.migrants.3", { mood: housing.migrationMinMood })],
+      figures: [
+        plain("book.fig.familySize", residents(housing.migrationFamilySize)),
+        figure("book.fig.minMood", "book.val.outOf", { value: housing.migrationMinMood, of: 100 }),
+        plain("book.fig.familiesMost", counted("book.n.families", housing.migrationMaxFamiliesPerMonth)),
+      ],
+      see: ["houses.arrivals"],
+    });
+  }
+  const leaving = walkerKind(housing.migrationLeaveWalker);
+  if (leaving !== undefined) {
+    people.push({
+      id: "people.leaving", titleKey: leaving.nameKey, picture: picture("figures", leaving.id),
+      lines: [line("book.people.leaving.1"), line("book.people.leaving.2")],
+      figures: [plain("book.fig.abandon", months(housing.abandonMonths)), plain("book.fig.fall", counted("book.n.checks", housing.fallGraceMonths))],
+      see: ["houses.needs", "houses.steps"],
+    });
+  }
+  // The townspeople are drawn by the renderer and follow no rule; the kit's field hand stands for them.
+  people.push({
+    id: "people.townspeople", titleKey: "book.people.townspeople", picture: picture("figures", "field_hand"),
+    lines: [line("book.people.townspeople.1"), line("book.people.townspeople.2"), line("book.people.townspeople.3")],
+    figures: [],
+    see: ["houses.needs", "houses.hands"],
+  });
+
+  // ---- houses
+  const tierEntries: BookEntry[] = [];
+  for (let tier = 0; tier <= topTier; tier++) {
+    const def = tierAt(tier);
+    const below = tierAt(tier - 1);
+    if (def === undefined) continue;
+    tierEntries.push({
+      id: `houses.tier.${def.id}`, titleKey: def.nameKey, picture: house === undefined ? null : picture("buildings", `${house.id}#${String(tier + 1)}`),
+      lines: tier === 0 || below === undefined ? [line("book.tier.first.1"), line("book.tier.first.2")] : [line("book.tier.next.1", { from: name(below.nameKey) }), line("book.tier.next.2")],
+      figures: [
+        plain("book.fig.holds", residents(def.capacity)),
+        figure("book.fig.workforce", "book.val.percentOfResidents", { percent: def.workforcePercent }),
+        figure("book.fig.needWater", def.waterLevel > 0 ? "book.val.needWater" : "book.val.notNeeded"),
+        def.foodKinds > 0 ? plain("book.fig.needFood", counted("book.n.foodKinds", def.foodKinds)) : figure("book.fig.needFood", "book.val.notNeeded"),
+        ...(def.minDesirability === null ? [] : [figure("book.fig.desirability", "book.val.atLeast", { value: def.minDesirability })]),
+      ],
+      see: ["houses.steps"],
+    });
+  }
+  const top = tierAt(topTier);
+  const sectorName = (index: number): Named => name(labour.sectors[index]?.nameKey ?? "book.val.none");
+  const houses: BookSection = {
+    id: "houses", titleKey: "book.section.houses", noteKey: "book.section.houses.note",
+    entries: [
+      {
+        id: "houses.steps", titleKey: "book.houses.steps", picture: house === undefined ? null : picture("buildings", house.id),
+        lines: [
+          line("book.houses.steps.1"),
+          line("book.houses.steps.2", { rise: counted("book.n.checks", housing.riseDelayMonths), fall: counted("book.n.checks", housing.fallGraceMonths) }),
+          ...(top === undefined ? [] : [line("book.houses.steps.3", { tier: name(top.nameKey) })]),
+        ],
+        figures: [
+          plain("book.fig.rise", counted("book.n.checks", housing.riseDelayMonths)),
+          plain("book.fig.fall", counted("book.n.checks", housing.fallGraceMonths)),
+        ],
+        see: tierEntries.map((entry) => entry.id),
+      },
+      ...tierEntries,
+      {
+        id: "houses.needs", titleKey: "book.houses.needs", picture: well === undefined ? null : picture("buildings", well.id),
+        lines: [
+          line("book.houses.needs.1"),
+          line("book.houses.needs.2", { eaters: residents(housing.foodResidentsPerUnitMonth) }),
+          line("book.houses.needs.3", { months: months(housing.abandonMonths) }),
+          line("book.houses.needs.4"),
+        ],
+        figures: [
+          ...(well?.water == null ? [] : [plain("book.fig.waterReach", tiles(well.water.radius))]),
+          plain("book.fig.larder", months(housing.larderMaxMonths)),
+          plain("book.fig.abandon", months(housing.abandonMonths)),
+        ],
+        see: [...(well === undefined ? [] : [buildingEntryId(well)]), "food.chain", "houses.arrivals"],
+      },
+      {
+        id: "houses.arrivals", titleKey: "book.houses.arrivals", picture: arriving === undefined ? null : picture("figures", arriving.id),
+        lines: [line("book.houses.arrivals.1", { min: housing.migrationMinMood }), line("book.houses.arrivals.2"), line("book.houses.arrivals.3")],
+        figures: [
+          figure("book.fig.moodBase", "book.val.outOf", { value: mood.base, of: 100 }),
+          figure("book.fig.minMood", "book.val.outOf", { value: housing.migrationMinMood, of: 100 }),
+          plain("book.fig.familiesLeast", counted("book.n.families", 1)),
+          plain("book.fig.familiesMost", counted("book.n.families", housing.migrationMaxFamiliesPerMonth)),
+          plain("book.fig.familySize", residents(housing.migrationFamilySize)),
+          figure("book.fig.moodWork", "book.val.span", { low: mood.idlePenalty, high: mood.employedBonus }),
+          figure("book.fig.moodFood", "book.val.span", { low: mood.hungryPenalty, high: mood.fedBonus }),
+          figure("book.fig.moodWater", "book.val.span", { low: mood.dryPenalty, high: 0 }),
+        ],
+        see: ["people.migrants", "houses.needs"],
+      },
+      {
+        id: "houses.hands", titleKey: "book.houses.hands", picture: picture("figures", "field_hand"),
+        lines: [
+          line("book.houses.hands.1"),
+          line("book.houses.hands.2", { first: sectorName(0), second: sectorName(1), third: sectorName(2) }),
+          line("book.houses.hands.3"),
+          line("book.houses.hands.4", { percent: labour.minEfficiencyPercent }),
+          line("book.houses.hands.5"),
+        ],
+        figures: [
+          ...Array.from({ length: topTier + 1 }, (_, tier) => tierAt(tier)).flatMap((def) =>
+            def === undefined ? [] : [figure("book.fig.tierWorks", "book.val.percentOfResidents", { percent: def.workforcePercent }, { tier: name(def.nameKey) })]),
+          figure("book.fig.minCrew", "book.val.percentOfCrew", { percent: labour.minEfficiencyPercent }),
+          ...kinds.filter((kind) => kind.workers > 0).map((kind) => plain(kind.nameKey, workers(kind.workers))),
+          figure("book.fig.wages", mission.councilPaysWages ? "book.val.wages.council" : "book.val.wages.town"),
+        ],
+        see: [...(post === undefined ? [] : [buildingEntryId(post)]), "food.chain"],
+      },
+    ],
+  };
+
+  // ---- the river and the fields
+  const weightSum = mission.floodWeights.reduce((sum, weight) => sum + weight, 0);
+  const strengths = flood.strengths.flatMap((strength, index) => {
+    const weight = mission.floodWeights[index] ?? 0;
+    return weight <= 0 || weightSum <= 0 ? [] : [figure(strength.nameKey, "book.val.flood", { level: strength.peakLevelSteps, percent: Math.round((weight * 100) / weightSum) })];
+  });
+  const monthOfDay = (dayOfYear: number): number => Math.min(calendar.months.length - 1, Math.floor(dayOfYear / calendar.daysPerMonth));
+  const peakFrom = flood.curve.find((point) => point.percentOfPeak >= 100);
+  const peakIndex = peakFrom === undefined ? -1 : flood.curve.indexOf(peakFrom);
+  const riseFrom = peakIndex > 0 ? flood.curve[peakIndex - 1] : undefined;
+  const goneAt = flood.curve.find((point, index) => index > peakIndex && point.percentOfPeak <= 0);
+  const fillDays = ceilDiv(flood.fertilityCap, flood.fertilityPerFloodedDay);
+  const growSeason = plot?.plot == null ? undefined : calendar.seasons[plot.plot.growSeason];
+  const growDays = (growSeason?.monthCount ?? 0) * calendar.daysPerMonth;
+  const side = content.closure.referencePlotSide;
+  /** Residents a full harvest of the reference plot feeds for a year. */
+  const plotFeeds = firstCrop === undefined ? 0 : Math.floor((side * side * firstCrop.yieldPerTile * housing.foodResidentsPerUnitMonth) / calendar.months.length);
+  const firstFlood = mission.firstFloodStrength === undefined ? undefined : flood.strengths[mission.firstFloodStrength];
+  const river: BookSection = {
+    id: "river", titleKey: "book.section.river", noteKey: "book.section.river.note",
+    entries: [
+      {
+        id: "river.flood", titleKey: "book.river.flood", picture: null,
+        lines: [
+          ...(riseFrom === undefined || peakFrom === undefined || goneAt === undefined ? [] : [line("book.river.flood.1", {
+            rise: monthName(monthOfDay(riseFrom.dayOfYear)), peak: monthName(monthOfDay(peakFrom.dayOfYear)), gone: monthName(monthOfDay(goneAt.dayOfYear)),
+          })]),
+          line("book.river.flood.2"),
+          line("book.river.flood.3", { month: monthName(flood.forecastMonth), percent: flood.forecastAccuracyPercent }),
+          line("book.river.flood.4"),
+        ],
+        figures: [
+          ...strengths,
+          ...(firstFlood === undefined ? [] : [plain("book.fig.firstFlood", name(firstFlood.nameKey))]),
+          figure("book.fig.forecast", "book.val.percent", { percent: flood.forecastAccuracyPercent }),
+        ],
+        see: ["river.silt", "river.plots"],
+      },
+      {
+        id: "river.silt", titleKey: "book.river.silt", picture: null,
+        lines: [
+          line("book.river.silt.1", { days: days(fillDays) }),
+          line("book.river.silt.2", { keep: flood.fertilityCarryOverPercent, spend: plot?.plot?.harvestSpendPercent ?? 0 }),
+          line("book.river.silt.3"),
+        ],
+        figures: [
+          plain("book.fig.siltFill", days(fillDays)),
+          figure("book.fig.siltKeep", "book.val.percent", { percent: flood.fertilityCarryOverPercent }),
+          ...(plot?.plot == null ? [] : [figure("book.fig.siltSpend", "book.val.percent", { percent: plot.plot.harvestSpendPercent })]),
+        ],
+        see: ["river.plots", "river.flood"],
+      },
+      ...(plot?.plot == null ? [] : [{
+        id: "river.plots", titleKey: "book.river.plots", picture: picture("ground", plot.id),
+        lines: [
+          line("book.river.plots.1", { season: name(growSeason?.nameKey ?? "book.val.none"), month: monthName(plot.plot.harvestMonth) }),
+          line("book.river.plots.2", { yield: measures(firstCrop?.yieldPerTile ?? 0) }),
+          line("book.river.plots.3"),
+          line("book.river.plots.4"),
+        ],
+        figures: [
+          plain("book.fig.yield", measures(firstCrop?.yieldPerTile ?? 0)),
+          plain("book.fig.growDays", days(growDays)),
+          plain("book.fig.harvestMonth", monthName(plot.plot.harvestMonth)),
+          figure("book.fig.plotFeeds", "book.val.upTo", { value: residents(plotFeeds) }, { side }),
+          figure("book.fig.workers", "book.val.perTiles", { tiles: tiles(plot.plot.tilesPerWorker) }),
+        ],
+        see: [buildingEntryId(plot), "river.silt", "food.chain"],
+      } satisfies BookEntry]),
+    ],
+  };
+
+  // ---- food
+  const vendor = walkerKind(stall?.patrol?.walkerKind);
+  const buyer = walkerKind(stall?.vendor?.buyerWalker);
+  const carter = walkerKind(plot?.plot?.carterWalker);
+  const good = firstCrop === undefined ? undefined : content.goods[firstCrop.good];
+  const food: BookSection = {
+    id: "food", titleKey: "book.section.food", noteKey: "book.section.food.note",
+    entries: [
+      {
+        id: "food.chain", titleKey: "book.food.chain", picture: good === undefined ? null : picture("goods", good.id),
+        lines: [
+          line("book.food.chain.1"),
+          line("book.food.chain.2"),
+          line("book.food.chain.3", { radius: within(walkers.serviceRadius) }),
+          line("book.food.chain.4"),
+        ],
+        figures: [
+          ...(carter === undefined ? [] : [plain("book.fig.carterLoad", measures(carter.carry))]),
+          ...(store?.storage == null ? [] : [plain("book.fig.capacity", measures(store.storage.capacity))]),
+          ...(buyer === undefined ? [] : [plain("book.fig.buyerLoad", measures(buyer.carry))]),
+          ...(stall?.vendor == null ? [] : [plain("book.fig.stallRoom", measures(stall.vendor.stockRoom))]),
+          ...(vendor === undefined ? [] : [plain("book.fig.perRound", measures(vendor.carry))]),
+          ...(stall?.patrol == null ? [] : [figure("book.fig.vendorRound", "book.val.roadTiles", { tiles: tiles(stall.patrol.stepBudget) })]),
+          plain("book.fig.larder", months(housing.larderMaxMonths)),
+          ...(mission.councilGrain > 0 ? [plain("book.fig.councilGrain", measures(mission.councilGrain))] : []),
+        ],
+        see: [...(stall === undefined ? [] : [buildingEntryId(stall)]), ...(store === undefined ? [] : [buildingEntryId(store)]), "people.vendor", "food.eating"],
+      },
+      {
+        id: "food.eating", titleKey: "book.food.eating", picture: stall === undefined ? null : picture("buildings", stall.id),
+        lines: [
+          line("book.food.eating.1", { eaters: residents(housing.foodResidentsPerUnitMonth) }),
+          line("book.food.eating.2"),
+          line("book.food.eating.3", { months: months(housing.larderMaxMonths) }),
+        ],
+        figures: [
+          plain("book.fig.eatPerYear", measures(Math.floor((100 * calendar.months.length) / Math.max(1, housing.foodResidentsPerUnitMonth))), { residents: residents(100) }),
+          plain("book.fig.larder", months(housing.larderMaxMonths)),
+        ],
+        see: ["food.chain", "houses.needs"],
+      },
+    ],
+  };
+
+  // ---- fire and the watch
+  const houseRise = house?.fireRisePerMonth ?? 0;
+  const monthsTo = (level: number): number => (houseRise <= 0 ? 0 : ceilDiv(level, houseRise));
+  const fire: BookSection = {
+    id: "fire", titleKey: "book.section.fire", noteKey: "book.section.fire.note",
+    entries: [
+      {
+        id: "fire.risk", titleKey: "book.fire.risk", picture: house === undefined ? null : picture("buildings", house.id),
+        lines: [
+          line("book.fire.risk.1", { house: houseRise, cap: risk.eventAt }),
+          line("book.fire.risk.2", { mark: risk.markerAt, cap: risk.eventAt, months: months(monthsTo(risk.markerAt)) }),
+          line("book.fire.risk.3", { chance: risk.eventChancePercentPerMonth, months: months(monthsTo(risk.eventAt)) }),
+          line("book.fire.risk.4"),
+        ],
+        figures: [
+          ...kinds.map((kind) => fireWordsFor(kind, risk.eventAt)),
+          figure("book.fig.fireMark", "book.val.outOf", { value: risk.markerAt, of: risk.eventAt }),
+          plain("book.fig.fireMarkAfter", months(monthsTo(risk.markerAt))),
+          plain("book.fig.fireFullAfter", months(monthsTo(risk.eventAt))),
+          figure("book.fig.fireChance", "book.val.percentPerMonth", { percent: risk.eventChancePercentPerMonth }),
+        ],
+        see: ["fire.watch", "fire.burning"],
+      },
+      ...(post?.patrol == null ? [] : [{
+        id: "fire.watch", titleKey: "book.fire.watch", picture: picture("figures", walkerId(post.patrol.walkerKind)),
+        lines: [
+          line("book.fire.watch.1", { days: days(post.patrol.intervalDays), steps: tiles(post.patrol.stepBudget) }),
+          line("book.fire.watch.2", { radius: within(walkers.serviceRadius) }),
+          line("book.fire.watch.3", { weight: walkers.patrolFreshWeight }),
+          line("book.fire.watch.4", { staff: crewOf(post), need: post.workers, slow: days(intervalWith(post.patrol.intervalDays, post.workers, crewOf(post))) }),
+          line("book.fire.watch.5"),
+        ],
+        figures: [
+          figure("book.fig.round", "book.val.roadTiles", { tiles: tiles(post.patrol.stepBudget) }),
+          figure("book.fig.every", "book.val.every", { days: days(post.patrol.intervalDays) }),
+          ...(crewOf(post) < post.workers
+            ? [figure("book.fig.everySlow", "book.val.every", { days: days(intervalWith(post.patrol.intervalDays, post.workers, crewOf(post))) }, { staff: crewOf(post), need: post.workers })]
+            : []),
+          plain("book.fig.lookAround", tiles(walkers.serviceRadius)),
+          plain("book.fig.workers", workers(post.workers)),
+          speed,
+        ],
+        see: [buildingEntryId(post), "people.warden", "fire.risk", "houses.hands"],
+      } satisfies BookEntry]),
+      {
+        id: "fire.burning", titleKey: "book.fire.burning", picture: house === undefined ? null : picture("buildings", `rubble:${String(house.w)}x${String(house.h)}`),
+        lines: [
+          line("book.fire.burning.1", { days: days(risk.fireBurnDays), above: risk.fireSpreadAboveRisk, spread: risk.fireSpreadPercentPerDay }),
+          line("book.fire.burning.2"),
+          line("book.fire.burning.3", { percent: risk.rebuildCostPercent }),
+        ],
+        figures: [
+          plain("book.fig.burnDays", days(risk.fireBurnDays)),
+          figure("book.fig.spread", "book.val.percentPerDay", { percent: risk.fireSpreadPercentPerDay }),
+          figure("book.fig.spreadAbove", "book.val.outOf", { value: risk.fireSpreadAboveRisk, of: risk.eventAt }),
+          figure("book.fig.rebuild", "book.val.percentOfPrice", { percent: risk.rebuildCostPercent }),
+        ],
+        see: ["fire.watch"],
+      },
+    ],
+  };
+
+  // ---- the treasury
+  const debtLimit = Math.abs(economy.debtLimit);
+  const treasury: BookSection = {
+    id: "treasury", titleKey: "book.section.treasury", noteKey: "book.section.treasury.note",
+    entries: [
+      {
+        id: "treasury.rings", titleKey: "book.treasury.rings", picture: null,
+        lines: [
+          line(mission.councilPaysWages ? "book.treasury.rings.1.stock" : "book.treasury.rings.1.plain", { start: rings(mission.startFunds) }),
+          ...(mission.yearlyAllowance > 0 ? [line("book.treasury.rings.2", { allowance: rings(mission.yearlyAllowance) })] : []),
+          line("book.treasury.rings.3", { percent: risk.rebuildCostPercent }),
+          line("book.treasury.rings.4", { days: days(economy.fullRefundDays), percent: economy.refundPercent }),
+          ...(mission.councilPaysWages ? [line("book.treasury.rings.5")] : []),
+        ],
+        figures: [
+          plain("book.fig.startFunds", rings(mission.startFunds)),
+          ...(mission.yearlyAllowance > 0 ? [plain("book.fig.allowance", rings(mission.yearlyAllowance))] : []),
+          figure("book.fig.income", mission.councilPaysWages ? "book.val.income.none" : "book.val.income.later"),
+          figure("book.fig.wages", mission.councilPaysWages ? "book.val.wages.council" : "book.val.wages.town"),
+          plain("book.fig.refundDays", days(economy.fullRefundDays)),
+          plain("book.fig.lowFunds", rings(mission.lowFunds)),
+        ],
+        see: ["treasury.debt", "goals.mission"],
+      },
+      {
+        id: "treasury.debt", titleKey: "book.treasury.debt", picture: null,
+        lines: [
+          line("book.treasury.debt.1", { limit: rings(debtLimit) }),
+          line("book.treasury.debt.2", { gift: rings(economy.rescueGift) }),
+          ...(mission.yearlyAllowance > 0 ? [line("book.treasury.debt.3", { allowance: rings(mission.yearlyAllowance) })] : []),
+          line(mission.failsByDebt ? "book.treasury.debt.4.fails" : "book.treasury.debt.4.safe", { years: economy.debtYears }),
+        ],
+        figures: [
+          plain("book.fig.debtLimit", rings(debtLimit)),
+          plain("book.fig.rescueGift", rings(economy.rescueGift)),
+          ...(mission.yearlyAllowance > 0 ? [plain("book.fig.allowance", rings(mission.yearlyAllowance))] : []),
+        ],
+        see: ["treasury.rings"],
+      },
+    ],
+  };
+
+  // ---- goals
+  const goalFigures = mission.goals.flatMap((goal): BookFigure[] => {
+    if (goal.kind === "population") return [plain("goal.population.label", residents(goal.atLeast))];
+    if (goal.kind === "stock") return [plain("goal.stock.label.food", measures(goal.atLeast), { good: name(content.goods[goal.good]?.nameKey ?? "book.val.none") })];
+    if (goal.kind === "funds") return [plain("goal.funds.label", rings(goal.atLeast))];
+    if (goal.kind === "housing_tier") return [plain("goal.housingTier.label", residents(goal.residents), { tier: name(tierAt(goal.tier)?.nameKey ?? "book.val.none") })];
+    return [figure("goal.promisesKept.label", "book.val.atLeast", { value: goal.atLeast })];
+  });
+  const goals: BookSection = {
+    id: "goals", titleKey: "book.section.goals", noteKey: "book.section.goals.note",
+    entries: [{
+      id: "goals.mission", titleKey: "book.goals.mission", picture: store === undefined ? null : picture("buildings", store.id),
+      lines: [
+        line(mission.yearLimit === null ? "book.goals.mission.1.noLimit" : "book.goals.mission.1.limit", { years: mission.yearLimit ?? 0 }),
+        ...(mission.goals.some((goal) => goal.kind === "stock") ? [line("book.goals.mission.2")] : []),
+        line("book.goals.mission.3"),
+      ],
+      figures: goalFigures,
+      see: ["food.chain", "houses.arrivals"],
+    }],
+  };
+
+  // ---- the town in brief
+  const minutesPerYear = Math.round((daysPerYear * calendar.ticksPerDay * calendar.tickMs) / 60_000);
+  const start: BookSection = {
+    id: "start", titleKey: "book.section.start", noteKey: "book.section.start.note",
+    entries: [
+      {
+        id: "start.first", titleKey: "book.start.first", picture: house === undefined ? null : picture("buildings", house.id),
+        lines: [
+          line("book.start.first.1", { road: within(house?.roadDistance ?? 0) }),
+          line("book.start.first.2"),
+          line("book.start.first.3"),
+          line("book.start.first.4"),
+        ],
+        figures: [
+          plain("book.fig.startFunds", rings(mission.startFunds)),
+          ...roads.slice(0, 1).map((road) => figure(road.nameKey, "book.val.perTile", { amount: rings(road.cost) })),
+          ...kinds.map((kind) => (kind.plot !== null
+            ? figure(kind.nameKey, "book.val.perTile", { amount: rings(kind.plot.costPerTile) })
+            : plain(kind.nameKey, rings(kind.cost)))),
+        ],
+        see: [...(well === undefined ? [] : [buildingEntryId(well)]), "food.chain", "fire.watch", "houses.hands", "treasury.rings"],
+      },
+      {
+        id: "start.time", titleKey: "book.start.time", picture: null,
+        lines: [
+          line("book.start.time.1", { days: days(calendar.daysPerMonth), months: months(calendar.months.length) }),
+          line("book.start.time.2"),
+          line("book.start.time.3"),
+        ],
+        figures: [
+          ...calendar.seasons.map((season) => plain(season.nameKey, months(season.monthCount))),
+          figure("book.fig.yearLasts", "book.val.minutes", { count: minutesPerYear }),
+          figure("book.fig.walk", "book.val.perDay", { tiles: tiles(tilesPerDay) }),
+        ],
+        see: ["river.flood", "houses.steps"],
+      },
+      {
+        id: "start.controls", titleKey: "book.start.controls", picture: null,
+        lines: [line("book.start.controls.1"), line("book.start.controls.2"), line("book.start.controls.3"), line("book.start.controls.4")],
+        figures: [
+          ...(keys.book === null ? [] : [figure("book.fig.key.book", "book.val.key", { value: keys.book })]),
+          ...(keys.undo === null ? [] : [figure("book.fig.key.undo", "book.val.key", { value: keys.undo })]),
+          ...(keys.quickSave === null ? [] : [figure("book.fig.key.quickSave", "book.val.key", { value: keys.quickSave })]),
+        ],
+        see: ["start.first"],
+      },
+    ],
+  };
+
+  return {
+    sections: [
+      start, buildings,
+      { id: "people", titleKey: "book.section.people", noteKey: "book.section.people.note", entries: people },
+      houses, river, food, fire, treasury, goals,
+    ],
+  };
+}
+
+function fireWordsFor(kind: BuildingKindDef, cap: number): BookFigure {
+  return kind.fireRisePerMonth > 0
+    ? { labelKey: kind.nameKey, value: { key: "book.val.riskPerMonth", params: { count: kind.fireRisePerMonth, cap } } }
+    : { labelKey: kind.nameKey, value: { key: "book.val.never" } };
+}
+
+/** Every entry id of a book, in reading order. */
+export function entryIds(book: BookSample): string[] {
+  return book.sections.flatMap((section) => section.entries.map((entry) => entry.id));
+}

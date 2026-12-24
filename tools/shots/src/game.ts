@@ -40,6 +40,7 @@ import { ZOOM_STEPS_PIXELS_PER_UNIT } from "@rc/render-babylon";
 import { openPage, type BrowserPage } from "./browser.js";
 import { runLayoutShots } from "./gameLayout.js";
 import { runTouchLayoutShots } from "./touchLayout.js";
+import { runBookShots } from "./book.js";
 import { runUprightShots } from "./touchUpright.js";
 import { GAME_SHOT_CAMERA, GAME_SHOT_LONE_ROAD, GAME_SHOT_SEED, GAME_SHOT_TOWN, GAME_SHOT_TOWN_CAMERA, RAMP_SHOT_CAMERA, RAMP_SHOT_JUNCTION_CAMERA, RAMP_SHOT_ROAD, RAMP_SHOT_RUN } from "./gameTown.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
@@ -312,6 +313,8 @@ export async function runGameShots(args: ReadonlyMap<string, string>): Promise<b
   if (!args.has("url")) problems.push(...(await runTouchLayoutShots(args)));
   // And in windows narrower than 500 px, by touch: a phone held upright.
   if (!args.has("url")) problems.push(...(await runUprightShots(args)));
+  // And the Almanac: its ways in, every section, the watch post's panel (see book.ts).
+  if (!args.has("url")) problems.push(...(await runBookShots(args)));
   for (const problem of problems) {
     console.log(`PROBLEM ${problem}`);
   }

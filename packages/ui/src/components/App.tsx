@@ -34,6 +34,7 @@ import { HeraldBell, HeraldCards, HeraldLog } from "./Herald"; // guidance
 import { Inspector } from "./Inspector";
 import { MissionLetter } from "./MissionLetter"; // guidance
 import { PanelBoundary } from "./PanelBoundary";
+import { BookButton, RefBook } from "./RefBook";
 import { RefusalMessage } from "./RefusalMessage";
 import { PointerHint } from "./PointerHint";
 import { StatusCluster } from "./StatusCluster";
@@ -84,6 +85,7 @@ function WideShell() {
               <LetterChip />
             </PanelBoundary>
             <PanelBoundary panel="menuButton">
+              <BookButton />
               <MenuButton />
             </PanelBoundary>
           </div>
@@ -172,6 +174,7 @@ function TallShell() {
               <HeraldBell />
             </PanelBoundary>
             <PanelBoundary panel="menuButton">
+              <BookButton />
               <MenuButton />
             </PanelBoundary>
           </div>
@@ -255,6 +258,9 @@ function Layers() {
       </PanelBoundary>
       <PanelBoundary panel="menu">
         <GameMenu />
+      </PanelBoundary>
+      <PanelBoundary panel="book">
+        <RefBook />
       </PanelBoundary>
     </>
   );

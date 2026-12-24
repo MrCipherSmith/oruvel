@@ -34,6 +34,23 @@ function listGlb(dir: string, prefix = ""): string[] {
   return found;
 }
 
+/**
+ * The pictures of the Almanac (D_reference_book): the icon kit's index and its larger size
+ * of every building, ground piece, good and figure, published under `kit/icons/`.
+ */
+const ICON_SIZE = "128";
+function listBookIcons(): string[] {
+  const root = resolve(BUILT_ASSETS, "icons");
+  if (!existsSync(resolve(root, "index.json"))) return [];
+  const found = ["icons/index.json"];
+  for (const category of ["buildings", "ground", "goods", "figures"]) {
+    const dir = resolve(root, category, ICON_SIZE);
+    if (!existsSync(dir)) continue;
+    for (const name of readdirSync(dir).sort()) if (name.endsWith(".png")) found.push(`icons/${category}/${ICON_SIZE}/${name}`);
+  }
+  return found;
+}
+
 function kitAssets(): Plugin {
   return {
     name: "rc-kit-assets",
@@ -45,6 +62,12 @@ function kitAssets(): Plugin {
           return;
         }
         const file = resolve(BUILT_ASSETS, path.slice(KIT_PREFIX.length + 1));
+        if (listBookIcons().includes(path.slice(KIT_PREFIX.length + 1))) {
+          response.setHeader("content-type", file.endsWith(".json") ? "application/json" : "image/png");
+          response.setHeader("cache-control", "no-store");
+          response.end(readFileSync(file));
+          return;
+        }
         if (!file.startsWith(BUILT_ASSETS + sep) || !file.endsWith(".glb") || !existsSync(file) || !statSync(file).isFile()) {
           response.statusCode = 404;
           response.end("kit model not found; run `pnpm assets`");
@@ -61,6 +84,9 @@ function kitAssets(): Plugin {
         this.warn("no built kit models in assets/built; run `pnpm assets` if the page should show them (?kit=1)");
       }
       for (const file of files) {
+        this.emitFile({ type: "asset", fileName: `${KIT_PREFIX}${file}`, source: readFileSync(resolve(BUILT_ASSETS, file)) });
+      }
+      for (const file of listBookIcons()) {
         this.emitFile({ type: "asset", fileName: `${KIT_PREFIX}${file}`, source: readFileSync(resolve(BUILT_ASSETS, file)) });
       }
     },

@@ -21,6 +21,7 @@ import {
 } from "@rc/ui";
 
 import { createFloodOutlook } from "../guide/floodOutlook";
+import { bookTopicOf as topicOfKind, roundNotes, roundOf, watchCauseLine, watchOver } from "../refbook/watchFacts";
 import { createGoalReader, createMonthlyChange, moodSample } from "./cityReadings";
 import type { GameLoop, LoopClock } from "./gameLoop";
 import { BRIDGE_TUNABLES, type BridgeTunables } from "./tunables";
@@ -192,7 +193,11 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   };
   /** The purse against the Council's limit; null in a city without a purse. */
   const purseSample = (city: ReturnType<SimView["city"]>): PurseSample | null =>
-    city.sandbox ? null : { owed: Math.max(0, -city.funds), limit: -city.debtLimit, left: city.funds - city.debtLimit, gift: view.mission.rescueGiftWaiting };
+    city.sandbox ? null : {
+      owed: Math.max(0, -city.funds), limit: -city.debtLimit, left: city.funds - city.debtLimit, gift: view.mission.rescueGiftWaiting,
+      // The Council's yearly sending, and whether the town earns anything of its own (D_reference_book).
+      allowance: view.mission.yearlyAllowance, stock: mission?.councilPaysWages === true,
+    };
 
   let listener: ((sample: UiSample) => void) | null = null;
   let shell: Partial<BridgeShell> = {};
@@ -447,8 +452,14 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     // Once it burns, "a fire may start" would be nonsense: the fire has its own line.
     if (kind.fireRisePerMonth === 0 || kind.plot !== null || burning(slot)) return {};
     const percent = Math.round(((view.buildings.fireRisk[slot] ?? 0) * 100) / content.risk.eventAt);
-    return { fireRisk: { percent, marked: view.buildings.fireMarked(slot) } };
+    const marked = view.buildings.fireMarked(slot);
+    if (!marked) return { fireRisk: { percent, marked } };
+    // With the mark: what exactly the watch lacks here (refbook/watchFacts.ts).
+    const cause = watchCauseLine(watchOver(view, content, slot));
+    return { fireRisk: { percent, marked, causeKey: cause.key, causeParams: cause.params } };
   };
+
+  const bookTopicOf = (kind: BuildingKindDef): string | null => topicOfKind(kind, content);
 
   const needLine = (line: SimNeedLine): NeedLine => {
     const good = line.good < 0 ? undefined : content.goods[line.good];
@@ -512,7 +523,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     const here = floodOutlook.chance({ x: b.x[slot] ?? 0, y: b.y[slot] ?? 0, w: b.w[slot] ?? 1, h: b.h[slot] ?? 1 });
     if (view.flood.active) notes.push(here.sure ? { key: "ui.inspector.plot.note.silt.sure", params: silt } : { key: "ui.inspector.plot.note.silt.unsure", params: silt, warn: true });
     return {
-      slot: "plot", titleKey, actions: ["demolish"],
+      slot: "plot", titleKey, actions: ["demolish"], bookTopic: "plots",
       stateKey: PLOT_STATE_KEYS[plot.state] ?? null,
       reason: plotReason(slot),
       tiles: plot.tiles,
@@ -554,8 +565,12 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
           purposeKey: "ui.inspector.building.waterSource" as TextKey, purposeParams: { reach: { key: "guide.span.tiles", count: kind.water.radius } },
           housesServed: buildings.housesServed(slot),
         };
+    // A building that sends a patrol walker: how its round goes and what it covers (refbook/watchFacts.ts).
+    const round = roundOf(view, content, slot);
     return {
       slot: "building", titleKey: kind.nameKey, actions: ["demolish"], reason, ...fireOf(slot, kind), ...water,
+      ...(round === null ? {} : { notes: roundNotes(round) }),
+      ...(bookTopicOf(kind) === null ? {} : { bookTopic: bookTopicOf(kind) as string }),
       ...(lastStock ? { purposeKey: "ui.inspector.vendor.lastStock" as TextKey } : {}),
       stateKey: burning(slot) ? "ui.inspector.state.burning" : need === 0 ? null : buildings.efficiency(slot) > 0 && reason === null ? "ui.inspector.state.working" : reason === null ? null : "ui.inspector.state.idle",
       workers: { have: buildings.workers(slot), need },

@@ -25,6 +25,8 @@ import {
 import type { BuildingReport, CartBlockReason, PlacementWarning, ReachRect } from "../systems/city/rules";
 import { plotForecast, plotGround } from "../systems/farm/farm";
 import type { PlotForecast, PlotGroundAnswer } from "../systems/farm/farm";
+import { patrolOf, roadStepsFrom, stepsToFootprint } from "../systems/walkers/round";
+import type { PatrolAnswer } from "../systems/walkers/round";
 import { HOUSE_NEEDS, houseNeeds, houseWaterLevel } from "../systems/housing/housing";
 import type { HouseNeed, NeedLine } from "../systems/housing/housing";
 import { familiesForMonth } from "../systems/housing/migration";
@@ -364,6 +366,22 @@ export interface BuildingsView {
   serviceTicksLeft(slot: number, service: number): number;
   /** The last patrols of a building, oldest first, each as the tile indices its walker stood on, out and home (FR-WALK-04). */
   traces(slot: number): number[][];
+  /**
+   * The round of a building that sends a patrol walker (a watchman, a vendor): how far and how
+   * often it goes and what holds it at home; null for any other kind. Read-only, no rule.
+   */
+  patrol(slot: number): PatrolAnswer | null;
+  /**
+   * Road steps from the building's road tile to every tile, along roads that are not under
+   * water: -1 where none leads, and all -1 for a building without a road tile. One array per
+   * view, filled anew by each call: copy what is kept.
+   */
+  roundSteps(slot: number): ReadonlyIntArray;
+  /**
+   * The fewest road steps from the road tile of `slot` at which its walker stands within the
+   * service radius of the building in `target`; -1 when no road leads that near.
+   */
+  roundStepsTo(slot: number, target: number): number;
   /** Rings that clearing the building would pay back now. */
   refund(slot: number): number;
   /** The id of the building in a slot. */
@@ -544,6 +562,13 @@ export function createView(ctx: SimContext): SimView {
     }
     return { reason: block.reason, store: block.store < 0 ? -1 : idOfSlot(state.buildings, block.store) };
   };
+  // Scratch of the round answers: never part of state, never hashed.
+  const stepField = new Int16Array(state.grid.width * state.grid.height);
+  const stepQueue = new Int32Array(state.grid.width * state.grid.height);
+  const roundSteps = (slot: number): Int16Array => {
+    roadStepsFrom(ctx, live(slot) ? accessTileOf(ctx, slot) : -1, stepField, stepQueue);
+    return stepField;
+  };
   // Store columns are replaced when a store grows, so they are read through getters.
   const buildings: BuildingsView = {
     get slots() { return state.buildings.highWater; },
@@ -612,6 +637,17 @@ export function createView(ctx: SimContext): SimView {
         else out[out.length - 1]?.push(tile);
       }
       return out;
+    },
+    patrol: (slot) => (live(slot) ? patrolOf(ctx, slot) : null),
+    roundSteps,
+    roundStepsTo: (slot, target) => {
+      if (!live(target)) return -1;
+      const b = state.buildings;
+      const grid = state.grid;
+      return stepsToFootprint(
+        roundSteps(slot) as Int16Array, grid.width, grid.height,
+        b.x[target] as number, b.y[target] as number, b.w[target] as number, b.h[target] as number, content.walkers.serviceRadius,
+      );
     },
     refund: (slot) => (live(slot) ? refundOf(state, content, slot) : 0),
     idAt: (slot) => idOfSlot(state.buildings, slot),
