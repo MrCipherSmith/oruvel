@@ -25,7 +25,7 @@ commit it serves.
 | Title screen, saves screen, manual save and load | `feat/title-and-saves` | Being built. Screens, the bridge to the save store and the tests exist. | Browser check of the save path, the decision entry `D_title_and_saves`, all checks, review, pull request. |
 | Milder fire, and grain from the Council for the first granary | `fix/fire-and-council-grain` | Being built and measured with `pnpm balance`. | Before and after tables, regenerated golden replay, the decision entry, all checks, review, pull request. |
 | Three goods chains of this game's own: silt, sun-drying, name cords (decision on finding O-7) | `feat/goods-own-chains` | Documents and goods data are being written. No buildings or rules in code. | The owner sees the final goods table and five answers before the pull request. |
-| Play on a phone and a tablet | `docs/touch-play` | The analysis and the proposal are written (`docs/planning/touch/touch-proposal.md`). The plan and the corrections to the specification are being written. | The owner reads the plan. Nothing in the specification changes before that. |
+| Play on a phone and a tablet | none (documents merged) | The analysis, the plan and the corrections to the specification are written and merged: `docs/planning/touch/`. Nothing of them is applied and no code is written. | The owner runs the device check (`docs/planning/touch/device-check-ru.md`) and reads the plan (`touch-plan.md`, assumptions in its section 12). Then the corrections are applied and the first slice (MT-01 to MT-06) starts on a new branch. |
 | Accounts and cloud saves | `docs/accounts-and-cloud` | Analysis and proposal are being written (`docs/planning/accounts/`). | Review, then a plan and the corrections to the specification and the terms. |
 
 The voice in the game is merged (`D_voice_in_game`). The title line edits files that the voice
@@ -54,7 +54,10 @@ These are recorded here until the pull request of each line adds its entry.
   them): the letter has one pause of 962 ms where 900 is allowed, and three lines run 0.3 to
   0.4 s over their length.
 - The final goods table and five answers (shown before the goods pull request is opened).
-- The touch plan and the device check on the two devices.
+- The device check on an iPhone and an iPad (`docs/planning/touch/device-check-ru.md`), and the
+  touch plan with its open assumptions (`touch-plan.md`, section 12): the home screen as the
+  recommended way, OK as the only way to build by touch, the opening zoom, and whether touch
+  belongs to release 1.0.
 - The accounts proposal, once it is reviewed.
 - Names and stress marks in the story, checked by ear.
 - Performance of mission 1 on the target Mac (roadmap M1-53, M1-54).

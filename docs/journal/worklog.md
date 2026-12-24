@@ -44,3 +44,9 @@ This repository starts from one commit, so the earlier steps are listed here onc
   mute; English shows the words without sound. New commands: `pnpm voice:encode`,
   `pnpm voice:check`, `pnpm voice:measure`, `pnpm shot --voice`. Pictures:
   `docs/m1/voice-strip-ru.png`, `voice-letter-ru.png`, `voice-setting-ru.png`.
+- The touch plan was merged as documents (`docs/planning/touch/`): the device check comes
+  first; then a first slice of ten sessions (MT-01 to MT-06) after which no touch builds by
+  accident and the view moves, zooms and turns by touch; then the tablet (MT-07 to MT-14) and
+  the phone held sideways (MT-15 to MT-22). `spec-corrections.md` holds the exact corrections
+  to the specification; none is applied yet. Found on the way: a new town opens at 54 px per
+  unit, while `D_zoom_closer` names 36 as the default.
