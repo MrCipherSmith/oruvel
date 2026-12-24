@@ -237,17 +237,17 @@ async function walk(window: BookWindow, args: ReadonlyMap<string, string>): Prom
     // ---- The key (a keyboard only) and Escape. ----
     if (!window.touch) {
       stop = "key";
+      // A key is answered on the game's next frame, and a frame of the hosted runner's software
+      // renderer can take longer than any fixed pause: each press is waited for, not slept on.
       await page.keyboard.press("KeyH");
-      await sleep(350);
-      if (!(await bookOpen())) fail("H did not open the book");
+      await until("H to open the book", () => bookOpen(), 5_000);
       await page.keyboard.press("KeyH");
-      await sleep(350);
-      if (await bookOpen()) fail("H did not close the book");
+      await until("H to close the book", async () => !(await bookOpen()), 5_000);
       await page.keyboard.press("KeyH");
-      await sleep(350);
+      await until("H to open the book again", () => bookOpen(), 5_000);
       await page.keyboard.press("Escape");
+      await until("Escape to close the book", async () => !(await bookOpen()), 5_000);
       await sleep(350);
-      if (await bookOpen()) fail("Escape did not close the book");
       if (await paused()) fail("the town stayed paused after the book was closed by Escape");
     }
 
