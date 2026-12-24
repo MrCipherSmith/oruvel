@@ -97,3 +97,11 @@ This repository starts from one commit, so the earlier steps are listed here onc
   (`tools/shots/src/touchLayout.ts`). With `debug=1` a line at the top edge shows the sizes
   the browser reports. Not checked: any real phone, touch input, safe-area insets other than
   zero.
+- The second round of browser playtests was played on the live site (commits b41ed1e and
+  08b536b): first-time player, evening builder, efficiency player and breaker, 30 to 47
+  minutes each. Reports: `docs/playtest/browser-round-2/`. No crash, no console error, and
+  every load gave back the saved town. Nobody reached 250 residents; the towns stalled on
+  food and on slow arrivals. No fire started in any session, so the milder fire could not be
+  judged and may be too mild. The breaker's pictures of low windows show the state before
+  the first step of touch play.
+

@@ -71,8 +71,16 @@ These are recorded here until the pull request of each line adds its entry.
 ## Next, in order
 
 1. The owner's picture of the first phone step on the device, then the next packages of the touch slice.
-2. A second round of browser playtests on the live site, four personas, with voice, the title
-   screen and the fixes of the first round (`docs/playtest/protocol.md`).
+2. Findings of the second round of browser playtests (`docs/playtest/browser-round-2/`, four
+   reports), not yet triaged with the owner. Nobody won the mission and no session crashed.
+   The ones that stop a player: fields marked where the guide points lie above the flood and
+   feed the town for one year; the barley goal counts the granary only and is met most
+   cheaply by feeding nobody; nothing on screen says what sets the number of arriving
+   families; lots and plots can be placed where they will never work; no fire started in any
+   session, with or without a watch post, in up to two game years. Smaller ones: the clock
+   runs under the Council's letter; a fire card says there is no watch post while one works;
+   Escape on the quick-load question closes the letter behind it; Cmd/Ctrl+S is silent while
+   the menu is open; the wheel does not scroll the saves list inside a town.
 3. Leftovers of the first round that are still open: Herald cards piling up, the small
    "nobody works" sign at the default zoom, the dense crowd at a stall, monthly counts that
    restart after a load, a fire that burns during a load gets no card.
