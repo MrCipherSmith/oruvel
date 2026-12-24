@@ -212,3 +212,8 @@ This repository starts from one commit, so the earlier steps are listed here onc
   rubble on a burning house, steam where water reaches it; a lit hearth in a fed yard, dust and
   empty baskets in a hungry one. The picture follows the simulation and changes no rule. The first
   smoke read as boulders and was drawn again as one soft material.
+- The title's valley walks the people of the map instead of the old dolls (`D_title_people`): one
+  mesh each and the motion of its bones, written by the asset build, so the title loads no
+  renderer. The old figure recipes are now used by the review sheets only.
+- Started after the owner's play: clearer signs over buildings, a compact top bar with the goals
+  as icons, no fire risk on empty lots, and new families that come by road.
