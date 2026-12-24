@@ -50,3 +50,9 @@ This repository starts from one commit, so the earlier steps are listed here onc
   the phone held sideways (MT-15 to MT-22). `spec-corrections.md` holds the exact corrections
   to the specification; none is applied yet. Found on the way: a new town opens at 54 px per
   unit, while `D_zoom_closer` names 36 as the default.
+- The proposal for accounts and cloud saves was merged as a document
+  (`docs/planning/accounts/accounts-proposal.md`). It recommends: play without an account
+  stays; passkeys with a pairing code and a recovery code; a small service beside the game
+  under the same address; sign-up by invite code first. Measured: a save of mission 1 is
+  about 6 to 7 KB as a file. Found on the way and needed by other lines: a town has no id of
+  its own in the store, and the profile store has no caller yet.

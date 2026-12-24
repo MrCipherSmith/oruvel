@@ -26,7 +26,7 @@ commit it serves.
 | Milder fire, and grain from the Council for the first granary | `fix/fire-and-council-grain` | Being built and measured with `pnpm balance`. | Before and after tables, regenerated golden replay, the decision entry, all checks, review, pull request. |
 | Three goods chains of this game's own: silt, sun-drying, name cords (decision on finding O-7) | `feat/goods-own-chains` | Documents and goods data are being written. No buildings or rules in code. | The owner sees the final goods table and five answers before the pull request. |
 | Play on a phone and a tablet | none (documents merged) | The analysis, the plan and the corrections to the specification are written and merged: `docs/planning/touch/`. Nothing of them is applied and no code is written. | The owner runs the device check (`docs/planning/touch/device-check-ru.md`) and reads the plan (`touch-plan.md`, assumptions in its section 12). Then the corrections are applied and the first slice (MT-01 to MT-06) starts on a new branch. |
-| Accounts and cloud saves | `docs/accounts-and-cloud` | Analysis and proposal are being written (`docs/planning/accounts/`). | Review, then a plan and the corrections to the specification and the terms. |
+| Accounts and cloud saves | none (proposal merged) | Step 1, the analysis and proposal, is written and merged: `docs/planning/accounts/accounts-proposal.md`. No code and no specification text changed. | The owner answers the questions of its section 10. Then step 2: the plan of work and the exact new texts for the specification and the terms, on a new branch. |
 
 The voice in the game is merged (`D_voice_in_game`). The title line edits files that the voice
 changed (`apps/game/src/game.ts`, `packages/ui/src/components/App.tsx`, the text catalogues,
@@ -58,7 +58,9 @@ These are recorded here until the pull request of each line adds its entry.
   touch plan with its open assumptions (`touch-plan.md`, section 12): the home screen as the
   recommended way, OK as the only way to build by touch, the opening zoom, and whether touch
   belongs to release 1.0.
-- The accounts proposal, once it is reviewed.
+- The questions of the accounts proposal (`docs/planning/accounts/accounts-proposal.md`,
+  section 10), first of all: who may sign up, how a player is identified, and where the
+  service runs. Questions of law in it need a qualified person.
 - Names and stress marks in the story, checked by ear.
 - Performance of mission 1 on the target Mac (roadmap M1-53, M1-54).
 
