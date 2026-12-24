@@ -140,12 +140,19 @@ export async function runLayoutShots(args: ReadonlyMap<string, string>): Promise
       for (let i = 0; i < 80 && (await saves()) <= count; i++) await sleep(100);
       return (await saves()) > count;
     };
-    let written = await saves();
+    // The newest save holds the town as it stands. A count of writes does not tell that: the
+    // save a running town gets every few seconds can land on the frame before the pause, and
+    // then the pause has nothing left to write.
+    const safe = async (): Promise<boolean> => (await page.evaluate("window.__game.savedTick === window.__game.tick")) === true;
+    const safeSoon = async (): Promise<boolean> => {
+      for (let i = 0; i < 80 && !(await safe()); i++) await sleep(100);
+      return safe();
+    };
     await page.keyboard.press("Space");
     if (!(await paused())) problems.push("Space did not pause the town");
-    if (!(await savedAfter(written))) problems.push("pausing a town that had run did not save it");
+    if (!(await safeSoon())) problems.push("pausing a town that had run did not save it");
     await sleep(500);
-    written = await saves();
+    const written = await saves();
     await page.locator('[data-testid="guide-dismiss"]').click({ timeout: 30_000 });
     if (!(await savedAfter(written))) problems.push("putting the guide away in a paused town did not save it");
     const next = new URL((await page.evaluate("window.location.href")) as string);
