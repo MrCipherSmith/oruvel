@@ -36,7 +36,8 @@ export type HotkeyAction =
   | { readonly kind: "lensRecall"; readonly slot: number }
   | { readonly kind: "open"; readonly panel: "council" | "valleyMap" | "almanac" | "heraldLog" }
   | { readonly kind: "undo" }
-  | { readonly kind: "quickSave" };
+  | { readonly kind: "quickSave" }
+  | { readonly kind: "quickLoad" };
 
 export type ShellAction = Exclude<HotkeyAction, { readonly kind: "pan" | "zoom" | "rotate" | "toolRotate" | "toolConfirm" | "escape" }>;
 
@@ -105,6 +106,10 @@ export const HOTKEYS: readonly Hotkey[] = [
   // Undo the last placement: Cmd+Z. Quick save: Cmd+S.
   key("map", "KeyZ", { kind: "undo" }, "mod"),
   key("map", "KeyS", { kind: "quickSave" }, "mod"),
+  // Quick load: Cmd+L ("load"), which asks before it loads (PRD 9.3 names the menu and the
+  // question, and leaves the key open). L without a modifier holds the lens wheel, as S
+  // without one moves the view; no card letter is taken.
+  key("map", "KeyL", { kind: "quickLoad" }, "mod"),
 ];
 
 /**
@@ -167,7 +172,10 @@ export function hotkeyCap(hotkey: Hotkey, mac: boolean): string {
 }
 
 /** The caps the bridge prints on the dock, the cards and the undo chip (`HotkeyCaps` of the loop). */
-export function hotkeyCaps(mac: boolean, table: readonly Hotkey[] = HOTKEYS): { category(index: number): string | null; card(slot: number): string | null; readonly undo: string | null } {
+export function hotkeyCaps(mac: boolean, table: readonly Hotkey[] = HOTKEYS): {
+  category(index: number): string | null; card(slot: number): string | null; readonly undo: string | null;
+  readonly quickSave: string | null; readonly quickLoad: string | null;
+} {
   const capOf = (match: (action: HotkeyAction) => boolean): string | null => {
     const found = table.find((hotkey) => match(hotkey.action));
     return found === undefined ? null : hotkeyCap(found, mac);
@@ -176,5 +184,7 @@ export function hotkeyCaps(mac: boolean, table: readonly Hotkey[] = HOTKEYS): { 
     category: (index) => capOf((action) => action.kind === "category" && action.index === index),
     card: (slot) => capOf((action) => action.kind === "card" && action.slot === slot),
     undo: capOf((action) => action.kind === "undo"),
+    quickSave: capOf((action) => action.kind === "quickSave"),
+    quickLoad: capOf((action) => action.kind === "quickLoad"),
   };
 }

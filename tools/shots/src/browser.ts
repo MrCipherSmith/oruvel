@@ -21,6 +21,9 @@ export interface BrowserPage {
   on(event: "pageerror", listener: (error: Error) => void): void;
   on(event: "request", listener: (request: { url(): string }) => void): void;
   on(event: "response", listener: (response: { url(): string; status(): number }) => void): void;
+  /** The next file the page hands over, and the next file chooser it opens. */
+  waitForEvent(event: "download", options?: { timeout?: number }): Promise<{ saveAs(path: string): Promise<void>; suggestedFilename(): string }>;
+  waitForEvent(event: "filechooser", options?: { timeout?: number }): Promise<{ setFiles(path: string): Promise<void> }>;
   locator(selector: string): {
     screenshot(options?: { path?: string; timeout?: number }): Promise<Uint8Array>;
     /** A real click in the middle of the element; waits until it can be clicked and nothing covers it. */
@@ -37,12 +40,13 @@ export interface BrowserPage {
     up(options?: { button?: "left" | "middle" | "right" }): Promise<void>;
     wheel(deltaX: number, deltaY: number): Promise<void>;
   };
-  readonly keyboard: { press(key: string): Promise<void>; down(key: string): Promise<void>; up(key: string): Promise<void> };
+  readonly keyboard: { press(key: string): Promise<void>; down(key: string): Promise<void>; up(key: string): Promise<void>; type(text: string): Promise<void> };
   close(): Promise<void>;
 }
 
-interface BrowserContext {
+export interface BrowserContext {
   newPage(): Promise<BrowserPage>;
+  close(): Promise<void>;
 }
 
 export interface Browser {

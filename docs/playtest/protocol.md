@@ -21,6 +21,7 @@ Start state, the same for every session:
 | Address | https://game.mrciphersmith.com/ or a local production bundle; write down which |
 | Language | Russian (the default), unless the brief or the task says English (`?lang=en`) |
 | Parameters | `debug=1`, which the runner adds; nothing that the brief does not name |
+| First screen | the town itself: the runner's address skips the title screen that a player's bare address shows (`title=1` shows it, see section 9) |
 | Browser | Chromium with software rendering, window 1280x800, pixel ratio 1 |
 | Profile | empty: no saves, no settings, no cache (the runner makes a new one) |
 | Mission | mission 1, town Naveth, from its first moment: day 1 of Mudfoot, year 1 (tick 2,880) |
@@ -166,8 +167,21 @@ hints, not as proof.
 What this version does not have yet. **Do not report these as defects.** If one of them stopped
 or misled your persona, write that under "Confusions", with the moment.
 
-- **No saving or loading by hand**, no list of saves and no title screen. The game saves by
-  itself and does not say so on the screen.
+- **Saving by hand is new**: the menu button at the right end of the top bar (save with a name,
+  quick save, quick load, the saves list, a copy of the town in a file, the way to the title),
+  Ctrl+S for a quick save and Ctrl+L for a quick load, which asks first. The game also saves
+  by itself; a quill in the menu button shows it for a moment. Say where this helped and where
+  it misled or was silent.
+- **The title screen is skipped** by the runner's address: with `debug=1` the page opens the
+  newest save, or a new town when there is none, as before. A player's bare address opens
+  the title ("Continue", "New game", "Load game"). To test the title, open it with
+  `openTitle()`; a session that should start there is named so in its brief.
+- **Loading starts the page again.** A save loaded from the menu or the list, the quick load
+  and the way to the title take about a second and begin the page anew; the town that was
+  left is written to an autosave first. Undo is gone after it, as after a reload.
+- **Every new game from the title is a town of its own**: nothing is replaced, and the saves
+  list groups the saves by town. `new=1` in the address is the exception: it begins a new
+  town in the place of the address's earlier one, as before.
 - **A reload should lose nothing** but an action of the last two seconds. A town older than
   that, or damaged, is a finding.
 - **After a reload** the town runs at 1x at once, also if it was paused, and undo is gone.
@@ -179,11 +193,12 @@ or misled your persona, write that under "Confusions", with the moment.
 - **Fire is new**: a risk mark, flames, rubble and "Rebuild".
 - **The same town every time.** The seed is fixed, so the floods come alike in every session
   (`?seed=<n>` gives others).
-- **No menu, settings, sound or list of keys.** The language is changed by the address only.
+- **No settings, sound or list of keys.** The menu holds the saves and the way to the title
+  and nothing else. The language is changed by the address only.
 - **Buttons that do nothing yet:** the date, treasury, residents and mood in the top bar, and the
   goal pills. The four dashed categories of the dock are empty in this mission.
-- **Keys that do nothing yet:** G, M, H, N, P, L, Ctrl+S, and Escape with nothing open. R does
-  not turn a building.
+- **Keys that do nothing yet:** G, M, H, N, P, L, and Escape with nothing open (it closes the
+  menu but does not open it). R does not turn a building.
 - **The keys Z, X and C** choose the speed but leave a pause as it is; the speed *buttons* end it.
 - **Walkers have no names**, only their occupation, and a newcomer's "From" is a dash.
 - **A tool stays in hand** after a placement. Escape, a right click on the map or a second

@@ -10,7 +10,7 @@ export { decodeDoc, encodeDoc } from "./doc-codec";
 export type { DecodedDoc } from "./doc-codec";
 export { PAYLOAD_ENCODINGS, detectCompression } from "./compression";
 export type { Compression, CompressionScope, PayloadEncoding } from "./compression";
-export { DEFAULT_SAVE_LIMITS, SAVE_FORMAT, SLOT_KINDS, headerOf, openEnvelope, readEnvelopeHeader, sealEnvelope } from "./envelope";
+export { DEFAULT_SAVE_LIMITS, MAX_SAVE_NAME_LENGTH, SAVE_FORMAT, SLOT_KINDS, headerOf, openEnvelope, readEnvelopeHeader, sealEnvelope } from "./envelope";
 export type {
   EnvelopeHeader, EnvelopeOptions, OpenedSave, SaveCalendar, SaveEnvelope, SaveLimits, SaveStamp, SlotKind,
 } from "./envelope";
@@ -39,7 +39,7 @@ export { AUTOSAVE_RING_SIZE, chooseRingSlot, ringSlots } from "./rotation";
 export type { RingSpec, RotationChoice } from "./rotation";
 export { createSaveService } from "./service";
 export type {
-  AutosaveReport, DamagedSave, ExportedSave, ImportOptions, ImportReport, LoadOrOffer, LoadedSave, Revive, RingLoad, SaveOptions, SaveService,
+  AutosaveOptions, AutosaveReport, DamagedSave, ExportedSave, ImportOptions, ImportReport, LoadOrOffer, LoadedSave, Revive, RingLoad, SaveOptions, SaveService,
   SaveServiceOptions,
 } from "./service";
 export { estimateStorage, headroomFor, isPersisted, platformStorageManager, requestPersistence } from "./browser-storage";

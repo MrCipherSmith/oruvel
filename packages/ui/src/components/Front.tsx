@@ -50,7 +50,7 @@ export function Front({ bridge, state, screen, timeZone }: Props) {
         onLoad={() => {
           screen.value = "saves";
         }}
-        onSettings={() => bridge.openSettings()}
+        {...(bridge.openSettings === undefined ? {} : { onSettings: () => bridge.openSettings?.() })}
       />
     </PanelBoundary>
   );

@@ -346,6 +346,14 @@ describe("input router: keys (FR-UI-02)", () => {
     ]);
   });
 
+  it("sends the quick load to the shell with its modifier, and leaves the lens wheel to the plain letter", () => {
+    const { router, take, key } = setup();
+    router.keyDown(key("KeyL", { ctrl: true }));
+    expect(take()).toEqual(['shell {"kind":"quickLoad"} down']);
+    router.keyDown(key("KeyL"));
+    expect(take()).toEqual(['shell {"kind":"lensHold"} down']);
+  });
+
   it("makes the card letters live only while a tray is open, and the tool keys only with a tool in hand", () => {
     const { router, state, take, key } = setup();
     expect(router.keyDown(key("KeyF"))).toBe(false);

@@ -42,3 +42,5 @@ export type {
 export { connectVoice } from "./voice";
 export type { VoiceBridge, VoiceLineSnapshot, VoicePanel, VoiceSnapshot } from "./voice";
 // --- voice: end ---
+export { connectGameMenu } from "./gameMenu";
+export type { GameMenuBridge, GameMenuPage, GameMenuState, SaveNoticeSample } from "./gameMenu";

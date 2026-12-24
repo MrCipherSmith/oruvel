@@ -3,7 +3,7 @@
 // debug handle, no service worker), and for each size writes `layout-<width>x<height>.png` to
 // `shots-out/` and measures what a picture shows only to somebody who looks:
 //
-//   - the dock, the status cluster and the time control lie inside the window
+//   - the dock, the status cluster, the time control and the menu button lie inside the window
 //   - the guide's line is wide enough to read and at most a few lines tall
 //   - no two panels of the top bar overlap
 //   - the new-version card, staged with its real words, covers none of them
@@ -48,6 +48,7 @@ const MEASURE = `(() => {
     ...pick("guide line", document.querySelector("[data-testid='guide'] [data-value='line']")),
     ...pick("time", top?.children[2]?.querySelector("section")),
     ...pick("bell", document.querySelector("[data-testid='herald-bell']")),
+    ...pick("menu button", document.querySelector("[data-testid='menu-button']")),
     ...pick("dock", document.querySelector("[data-testid='build-dock']")),
     ...pick("herald cards", document.querySelector("[data-testid='herald-cards']")),
     ...pick("update card", document.getElementById("update")),
@@ -108,7 +109,7 @@ export async function runLayoutShots(args: ReadonlyMap<string, string>): Promise
       const boxes = await measure(page);
       const name = `layout-${String(width)}x${String(height)}`;
       const find = (wanted: string): Box | undefined => boxes.find((box) => box.name === wanted);
-      for (const wanted of ["status", "goals", "guide", "guide line", "time", "dock", "update card"]) {
+      for (const wanted of ["status", "goals", "guide", "guide line", "time", "menu button", "dock", "update card"]) {
         if (find(wanted) === undefined) problems.push(`${name}: no ${wanted} on the page`);
       }
       for (const box of boxes) {

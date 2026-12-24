@@ -31,6 +31,9 @@
 //                                   and the words are on screen every time (see voice.ts)
 //   pnpm shot --streets             only the last part of it: the people in the streets of a town
 //                                   of 250, and what drawing them costs (see streets.ts)
+//   pnpm shot --saves               the title, the saves screen and the menu of the game: a city is
+//                                   saved, changed, loaded, copied to a file and brought back, and
+//                                   its state hash compared each time (see saves.ts)
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -172,6 +175,9 @@ if (args.has("play")) {
   if (!(await runStreetShots(args))) {
     process.exitCode = 1;
   }
+} else if (args.has("saves")) {
+  const { runSaveShots } = await import("./saves.js");
+  if (!(await runSaveShots(args))) process.exitCode = 1;
 } else if (args.has("game")) {
   const { runGameShots } = await import("./game.js");
   if (!(await runGameShots(args))) {

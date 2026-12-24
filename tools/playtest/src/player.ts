@@ -140,6 +140,13 @@ export class Player {
     )) as string | null;
   }
 
+  /** Waits until a control or panel is on screen, and returns its text: a notice that follows a save, a list that is being read. */
+  async waitForControl(control: ControlName | { readonly testId: string }, timeoutMs = 10_000): Promise<string> {
+    let text: string | null = null;
+    await this.until(async () => (text = await this.readControl(control)) !== null, `${typeof control === "string" ? control : control.testId} did not appear`, timeoutMs);
+    return text ?? "";
+  }
+
   /** All text on the screen, as a player could read it. */
   async screenText(): Promise<string> {
     return (await this.page.evaluate("document.body.innerText")) as string;
@@ -151,6 +158,13 @@ export class Player {
   async pressKey(keys: string): Promise<void> {
     await this.note(`pressKey ${keys}`);
     await this.page.keyboard.press(chord(keys));
+    await this.settle();
+  }
+
+  /** Types into the field that has the focus, for example the name of a save. */
+  async typeText(text: string): Promise<void> {
+    await this.note(`typeText ${text}`);
+    await this.page.keyboard.type(text);
     await this.settle();
   }
 
@@ -204,6 +218,40 @@ export class Player {
     await this.note(`open ${url.href}`);
     await this.page.goto(url.href, { waitUntil: "load", timeout: 60_000 });
     await this.waitForGame();
+  }
+
+  /**
+   * Opens the same address with `title=1`: the title screen, which the runner's address skips.
+   * From there `clickControl("titleContinue")` or `clickControl("titleNew")`, then `waitForGame()`.
+   */
+  async openTitle(): Promise<void> {
+    const url = new URL(this.page.url());
+    url.searchParams.set("title", "1");
+    await this.note(`open ${url.href}`);
+    await this.page.goto(url.href, { waitUntil: "load", timeout: 60_000 });
+    await this.until(() => this.exists(CONTROLS.title), "the title screen did not appear", 60_000);
+    await this.settle();
+  }
+
+  /**
+   * For a step that makes the game start its page again: a save loaded from the menu or its
+   * list, the quick load, the menu's way to the title. Takes the step, waits for the new
+   * page, and then for the town ("game") or for the title screen ("title").
+   */
+  async restartingPage(step: () => Promise<void>, then: "game" | "title" = "game"): Promise<void> {
+    await this.page.evaluate("window.__playtestOldPage = true");
+    // The step's own last look at the page may meet the page as it goes: that is what was asked for.
+    await step().catch((error: unknown) => {
+      if (!/context was destroyed|navigat/i.test(error instanceof Error ? error.message : String(error))) throw error;
+    });
+    await this.until(
+      async () => (await this.page.evaluate("window.__playtestOldPage !== true && document.readyState === 'complete'")) === true,
+      "the game did not start its page again",
+      60_000,
+    );
+    if (then === "game") await this.waitForGame();
+    else await this.until(() => this.exists(CONTROLS.title), "the title screen did not appear", 60_000);
+    await this.settle();
   }
 
   // ------------------------------------------------------------------------- time and evidence

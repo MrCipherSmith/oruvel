@@ -7,6 +7,7 @@ import { chooseCardAt, closeTopLayer, connectBridge, foldTray, refreshInspector,
 import type { BuildCategoryId, UiBridge, UiSample } from "./bridge";
 import { App } from "./components/App";
 import styles from "./components/App.module.css";
+import { askQuickLoad, connectGameMenu, menuPage, showMenuPage } from "./gameMenu";
 import { connectGuidance } from "./guidance"; // guidance
 import * as store from "./store";
 import { connectVoice } from "./voice"; // voice
@@ -35,8 +36,12 @@ export interface UiHandle {
   foldTray(): void;
   /** The category whose tray is open, or null: decides whether the card hotkeys are live. */
   openCategory(): BuildCategoryId | null;
-  /** True while a confirmation or the victory card is open: the router then gives it every key and pointer event. */
+  /** True while a confirmation, the victory card or the menu is open: the router then gives it every key and pointer event. */
   modalOpen(): boolean;
+  /** Opens the game's menu, when the shell connected one: for a key of the shell's choice. */
+  openMenu(): void;
+  /** The quick-load key: asks whether to load the quick save. */
+  askQuickLoad(): void;
   unmount(): void;
 }
 
@@ -75,12 +80,15 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
     closeTopLayer,
     foldTray,
     openCategory: () => store.openCategory.value,
-    modalOpen: () => store.confirm.value !== null || store.victory.value !== null,
+    modalOpen: () => store.confirm.value !== null || store.victory.value !== null || menuPage.value !== "closed",
+    openMenu: () => showMenuPage("menu"),
+    askQuickLoad,
     unmount() {
       render(null, root);
       stopSamples();
       connectGuidance(null); // guidance
       connectVoice(null); // voice
+      connectGameMenu(null);
       store.resetPanels();
       stopLanguage();
       stopScale();

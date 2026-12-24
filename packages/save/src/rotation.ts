@@ -41,20 +41,28 @@ export function ringSlots(index: SaveIndex, ring: RingSpec): SlotInfo[] {
   return index.slots.filter((slot) => positionOf(slot.slotId, ring.prefix) >= 0).sort((a, b) => b.seq - a.seq);
 }
 
-/** Where the next autosave of a ring goes. Pure: the index in, the choice out. */
-export function chooseRingSlot(index: SaveIndex, ring: RingSpec): SaveResult<RotationChoice> {
+/**
+ * Where the next autosave of a ring goes. Pure: the index in, the choice out.
+ *
+ * `keep` names saves that must not be written over now, such as the save the running city
+ * was opened from and a save that is about to be loaded. A kept save still counts towards
+ * `size`; the oldest good save that is not kept is replaced. When every good save of a full
+ * ring is kept, the ring takes one more position instead.
+ */
+export function chooseRingSlot(index: SaveIndex, ring: RingSpec, keep: readonly string[] = []): SaveResult<RotationChoice> {
   if (!Number.isSafeInteger(ring.size) || ring.size < 2 || !isSlotId(`${ring.prefix}0`)) {
     return fail("save.unsupported.ring", "a ring needs a slot prefix and at least two slots");
   }
   const slots = ringSlots(index, ring);
   const good = slots.filter((slot) => slot.status !== "damaged");
   const damagedKept = slots.filter((slot) => slot.status === "damaged").map((slot) => slot.slotId).sort();
-  if (good.length < ring.size) {
+  const replaceable = good.filter((slot) => !keep.includes(slot.slotId));
+  const oldest = replaceable[replaceable.length - 1];
+  if (good.length < ring.size || oldest === undefined) {
     const used = slots.map((slot) => positionOf(slot.slotId, ring.prefix));
     let position = 0;
     while (used.includes(position)) position++;
     return ok({ slotId: `${ring.prefix}${String(position)}`, mode: "create", replaces: null, damagedKept });
   }
-  const oldest = good[good.length - 1] as SlotInfo;
   return ok({ slotId: oldest.slotId, mode: "replace", replaces: oldest, damagedKept });
 }

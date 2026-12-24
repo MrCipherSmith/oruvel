@@ -6,9 +6,10 @@ import { SAVE_VERSION } from "@rc/sim-core";
 import type { SaveDoc } from "@rc/sim-core";
 import { detectCompression } from "./compression";
 import type { Compression } from "./compression";
-import { DEFAULT_SAVE_LIMITS, openEnvelope, readEnvelopeHeader, sealEnvelope } from "./envelope";
+import { DEFAULT_SAVE_LIMITS, MAX_SAVE_NAME_LENGTH, openEnvelope, readEnvelopeHeader, sealEnvelope } from "./envelope";
 import type { SaveEnvelope } from "./envelope";
 import type { SaveResult } from "./result";
+import { envelopeToFile } from "./file";
 import { createSaveService } from "./service";
 import { createMemoryStorage } from "./storage-memory";
 import { bigCity, revive, runOn, smallCity, stamp } from "./test-support";
@@ -253,5 +254,36 @@ describe("start parameters in the envelope", () => {
     expect(reason(readEnvelopeHeader({ ...sealed, start: { ...start, startTick: -1 } }))).toBe("save.corrupt.badEnvelope");
     expect(reason(readEnvelopeHeader({ ...sealed, start: "later" }))).toBe("save.corrupt.badEnvelope");
     expect(must(readEnvelopeHeader({ ...sealed, start: { ...start, extra: 1 } })).start).toEqual(start);
+  });
+});
+
+describe("the name of a manual save in the envelope", () => {
+  const doc = smallCity(5).serialize();
+  it("is carried as typed, in the slot list and through a file, and absent when none was given", async () => {
+    const without = must(await sealEnvelope(doc, stamp(1)));
+    expect("name" in without).toBe(false);
+    const name = "Перед разливом, год 3";
+    const sealed = must(await sealEnvelope(doc, stamp(1, { slotKind: "manual", name })));
+    expect(must(readEnvelopeHeader(sealed)).name).toBe(name);
+    expect(must(await openEnvelope(sealed)).header.name).toBe(name);
+    // The same payload: a name is a label and is not part of what is hashed.
+    expect(sealed.payloadHash).toBe(without.payloadHash);
+    const storage = createMemoryStorage();
+    const service = createSaveService({ storage, compression: gzip });
+    must(await service.save("city-1/manual/1", doc, stamp(2, { slotKind: "manual", name })));
+    expect(must(await service.list()).slots[0]?.header?.name).toBe(name);
+    const second = createSaveService({ storage: createMemoryStorage(), compression: gzip });
+    const imported = must(await second.importSave(must(envelopeToFile(sealed))));
+    expect(imported.slot.header?.name).toBe(name);
+  });
+  it("is cut at the longest length when written, and a name that is no short text is left out when read", async () => {
+    const long = "я".repeat(MAX_SAVE_NAME_LENGTH + 20);
+    const sealed = must(await sealEnvelope(doc, stamp(1, { name: long })));
+    expect(sealed.name).toBe("я".repeat(MAX_SAVE_NAME_LENGTH));
+    for (const name of [long, "", 7, null, { text: "x" }]) {
+      const header = must(readEnvelopeHeader({ ...sealed, name }));
+      expect(header.name).toBeUndefined();
+      expect(header.payloadHash).toBe(sealed.payloadHash);
+    }
   });
 });

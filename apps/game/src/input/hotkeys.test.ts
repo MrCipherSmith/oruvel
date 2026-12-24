@@ -86,6 +86,8 @@ describe("hotkey table", () => {
     ]);
     expect(at("KeyZ", "mod")).toEqual({ kind: "undo" });
     expect(at("KeyS", "mod")).toEqual({ kind: "quickSave" });
+    // Quick load: PRD 9.3 names the menu and leaves the key open; the project's own choice.
+    expect(at("KeyL", "mod")).toEqual({ kind: "quickLoad" });
   });
 });
 

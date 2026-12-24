@@ -41,6 +41,11 @@ export interface EnvelopeHeader {
   readonly flags: { readonly devCommandsUsed: boolean };
   /** The values the city was created with (`SimView.start`). Absent in a save written before they were recorded. */
   readonly start?: StartParameters;
+  /**
+   * The name the player gave a manual save, as typed (at most `MAX_SAVE_NAME_LENGTH` characters).
+   * Absent for every other save. It is a label only: nothing is looked up by it.
+   */
+  readonly name?: string;
   readonly payloadEncoding: PayloadEncoding;
   /** Bytes of the payload before compression. */
   readonly payloadLength: number;
@@ -67,6 +72,8 @@ export interface SaveStamp {
   readonly playtimeMs: number;
   readonly devCommandsUsed: boolean;
   readonly start?: StartParameters;
+  /** The player's name for a manual save; longer than `MAX_SAVE_NAME_LENGTH` it is cut. */
+  readonly name?: string;
   readonly ui?: JsonObject;
   readonly profile?: JsonObject;
 }
@@ -100,6 +107,8 @@ export interface EnvelopeOptions {
 }
 
 const MAX_TEXT_LENGTH = 200;
+/** Longest name of a manual save, in UTF-16 units: a line of the saves list, with room to spare. */
+export const MAX_SAVE_NAME_LENGTH = 80;
 const INT32_MIN = -0x80000000;
 const UINT32_MAX = 0xffffffff;
 
@@ -162,6 +171,8 @@ export function readEnvelopeHeader(value: unknown, limits: SaveLimits = DEFAULT_
   if (!isRecord(flags) || typeof flags["devCommandsUsed"] !== "boolean") return bad("flags");
   const start = value["start"] === undefined ? undefined : readStart(value["start"]);
   if (start === null) return bad("start");
+  // A label only: one that is not a short text is left out, and the save still reads.
+  const name = typeof value["name"] === "string" && value["name"] !== "" && value["name"].length <= MAX_SAVE_NAME_LENGTH ? value["name"] : undefined;
   if (typeof payloadEncoding !== "string" || !(PAYLOAD_ENCODINGS as readonly string[]).includes(payloadEncoding)) return bad("payloadEncoding");
   if (!isInt(payloadHash, 0, UINT32_MAX)) return bad("payloadHash");
   if (!isInt(payloadLength, 0, Number.MAX_SAFE_INTEGER)) return bad("payloadLength");
@@ -173,6 +184,7 @@ export function readEnvelopeHeader(value: unknown, limits: SaveLimits = DEFAULT_
     slotKind: slotKind as SlotKind,
     flags: { devCommandsUsed: flags["devCommandsUsed"] },
     ...(start === undefined ? {} : { start }),
+    ...(name === undefined ? {} : { name }),
     payloadEncoding: payloadEncoding as PayloadEncoding,
     payloadLength, payloadHash,
   });
@@ -181,13 +193,14 @@ export function readEnvelopeHeader(value: unknown, limits: SaveLimits = DEFAULT_
 /** The header fields of an envelope, without its payload and sections. */
 export function headerOf(envelope: EnvelopeHeader): EnvelopeHeader {
   const { format, saveVersion, gameVersion, contentVersion, missionId, mapId, seed, tick, calendar, population, playtimeMs, createdAt,
-    slotKind, flags, start, payloadEncoding, payloadLength, payloadHash } = envelope;
+    slotKind, flags, start, name, payloadEncoding, payloadLength, payloadHash } = envelope;
   return {
     format, saveVersion, gameVersion, contentVersion, missionId, mapId, seed, tick,
     calendar: { yearIndex: calendar.yearIndex, monthIndex: calendar.monthIndex, dayIndex: calendar.dayIndex },
     population, playtimeMs, createdAt, slotKind,
     flags: { devCommandsUsed: flags.devCommandsUsed },
     ...(start === undefined ? {} : { start: { ...start } }),
+    ...(name === undefined ? {} : { name }),
     payloadEncoding, payloadLength, payloadHash,
   };
 }
@@ -236,6 +249,7 @@ export async function sealEnvelope(doc: SaveDoc, stamp: SaveStamp, options: Enve
     slotKind: stamp.slotKind,
     flags: { devCommandsUsed: stamp.devCommandsUsed },
     ...(stamp.start === undefined ? {} : { start: stamp.start }),
+    ...(stamp.name === undefined ? {} : { name: stamp.name.slice(0, MAX_SAVE_NAME_LENGTH) }),
     payloadEncoding,
     payloadLength: raw.byteLength,
     payloadHash: storedChecksum(raw),

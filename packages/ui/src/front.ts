@@ -21,6 +21,8 @@ export interface SaveEntry {
   readonly kind: SaveKind;
   /** The name the player gave a manual save; shown as typed. */
   readonly name?: string;
+  /** The city's quick save: named by the interface, in the player's language. */
+  readonly quick?: boolean;
   /** In-game date, or null when the record could not be read. */
   readonly year: number | null;
   /** Day of the year, 0-based. */
@@ -42,6 +44,8 @@ export interface SaveCity {
   readonly id: string;
   readonly townKey: TextKey;
   readonly missionKey: TextKey;
+  /** Tells apart cities that share a town: shown after the town's name. Absent for a town that is listed once. */
+  readonly number?: number;
   readonly saves: readonly SaveEntry[];
 }
 
@@ -69,7 +73,8 @@ export interface FrontBridge {
   subscribe(listener: (state: FrontState) => void): () => void;
   continueGame(saveId: string): void;
   newGame(): void;
-  openSettings(): void;
+  /** Absent while there are no settings to open: the title then offers none. */
+  openSettings?(): void;
   loadSave(saveId: string): void;
   /** "Keep a copy": the shell asks where to write the file (FR-SAVE-06). */
   exportSave(saveId: string): void;

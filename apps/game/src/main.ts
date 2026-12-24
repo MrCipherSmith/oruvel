@@ -1,5 +1,6 @@
 // The page's entry: what the address asks for (`pageMode.ts`) decides which part is loaded.
-// The bare site root is the game (`game.ts`); the dev entries keep their own parameters.
+// The bare site root is the game: its title first (`start.ts`), then a city (`game.ts`). The
+// dev entries keep their own parameters.
 //
 // Around it the page carries the installed-app plumbing of M0-25 (service worker
 // registration and the update card, `pwa.ts`; state on `window.__app`) and, with `?save=1`
@@ -111,7 +112,7 @@ async function startMode(): Promise<void> {
     case "spike":
       return (await import("./spikePage.js")).startSpike(pageParams);
     case "game":
-      return (await import("./game.js")).startGame(shell);
+      return (await import("./start.js")).startGamePage(shell);
   }
 }
 

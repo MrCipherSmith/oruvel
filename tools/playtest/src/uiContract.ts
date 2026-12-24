@@ -64,6 +64,48 @@ export const CONTROLS = {
   placeLabel: '[data-testid="place-label"]',
   /** A new version of the game is ready. */
   update: "#update",
+  // The menu of the running game: its button in the top bar. Escape closes it; no key opens it.
+  menuButton: '[data-testid="menu-button"]',
+  menu: '[data-testid="game-menu"]',
+  menuResume: '[data-testid="menu-resume"]',
+  menuSaveAs: '[data-testid="menu-save-as"]',
+  menuQuickSave: '[data-testid="menu-quick-save"]',
+  menuQuickLoad: '[data-testid="menu-quick-load"]',
+  menuSaves: '[data-testid="menu-saves"]',
+  menuKeepCopy: '[data-testid="menu-keep-copy"]',
+  menuTitle: '[data-testid="menu-title"]',
+  /** The name of a save: the field (it holds the in-game date, selected), "back" and "save". */
+  saveName: '[data-testid="save-name"]',
+  saveNameField: '[data-testid="save-name-field"]',
+  saveNameCancel: '[data-testid="save-name-cancel"]',
+  saveNameAccept: '[data-testid="save-name-accept"]',
+  /** The question before a quick load (the menu's entry, or Ctrl+L). */
+  quickLoad: '[data-testid="quick-load-confirm"]',
+  quickLoadStay: '[data-testid="quick-load-stay"]',
+  quickLoadAccept: '[data-testid="quick-load-accept"]',
+  /** Under the top bar after a save the player asked for, and after any save that failed; data-tone is "done" or "failed". */
+  saveNotice: '[data-testid="save-notice"]',
+  saveNoticeAction: '[data-testid="save-notice-action"]',
+  saveNoticeClose: '[data-testid="save-notice-close"]',
+  // The saves list, from the menu or from the title. A row and its buttons carry the id of
+  // the save: `saveRowSelector(id)`, `saveButtonSelector("load" | "export" | "delete", id)`.
+  saves: '[data-testid="saves-screen"]',
+  savesClose: '[data-testid="saves-close"]',
+  savesImport: '[data-testid="saves-import"]',
+  savesEmpty: '[data-testid="saves-empty"]',
+  /** "Where your saves are kept", until it is put away. */
+  savesNotice: '[data-testid="saves-notice"]',
+  savesNoticeDismiss: '[data-testid="saves-notice-dismiss"]',
+  /** The question before a save is deleted. */
+  savesConfirm: '[data-testid="saves-confirm"]',
+  savesConfirmKeep: '[data-testid="saves-confirm-keep"]',
+  savesConfirmDelete: '[data-testid="saves-confirm-delete"]',
+  // The title: what a player's bare address opens. The runner's address skips it; `title=1` shows it.
+  title: '[data-testid="title-screen"]',
+  /** There only when a save can be continued; it names the town and the in-game date. */
+  titleContinue: '[data-testid="title-continue"]',
+  titleNew: '[data-testid="title-new"]',
+  titleLoad: '[data-testid="title-load"]',
 } as const;
 export type ControlName = keyof typeof CONTROLS;
 
@@ -83,6 +125,11 @@ export type ToolName = keyof typeof TOOLS;
 export const categorySelector = (category: string): string => `[data-testid="dock-category-${category}"]`;
 export const cardSelector = (tool: string): string => `[data-testid="build-card-${tool}"]`;
 export const testIdSelector = (id: string): string => `[data-testid="${id}"]`;
+/** A row of the saves list, and one of its three buttons. The ids are the store's: "city-1/manual/4", "city-1/quick/0", "city-1/auto/2". */
+export const saveRowSelector = (saveId: string): string => `[data-testid="save-row-${saveId}"]`;
+export const saveButtonSelector = (button: "load" | "export" | "delete", saveId: string): string => `[data-testid="save-${button}-${saveId}"]`;
+/** Every row of the saves list that is open. */
+export const SAVE_ROWS = '[data-testid^="save-row-"]';
 
 /** The read-only debug handle on `window`, there with `?debug=1`. */
 export const HANDLE = "__game";

@@ -323,6 +323,64 @@ async function savePart(player: Player): Promise<void> {
   check("openWith new=1 begins a new town", fresh.continued === false && fresh.buildings === 0 && fresh.funds === 1500);
 }
 
+/** The menu, saves by hand, the quick load, the title and "Continue". Starts on a new town with its letter open. */
+async function menuPart(player: Player): Promise<void> {
+  await player.clickControl("letterBegin");
+  await player.pressKey("Space");
+  await player.clickControl("menuButton");
+  const menu = await player.readControl("menu");
+  await player.shot("menu", "The menu of the running game");
+  check("the menu button opens the menu", menu !== null && menu.includes("Save with a name") && menu.includes("Quick load") && menu.includes("To the main menu"), menu ?? "null");
+  await player.clickControl("menuSaveAs");
+  check("the menu asks for the name of a save", (await player.readControl("saveName")) !== null);
+  await player.typeText("Self check");
+  await player.pressKey("Enter");
+  const named = await player.waitForControl("saveNotice");
+  check("a save under a name is written and said", named.includes("Self check") && (await player.readControl("menu")) === null, named);
+  await player.clickControl("saveNoticeClose");
+  await player.pressKey("Ctrl+KeyS");
+  const quick = await factsOf(player);
+  const quickSaid = await player.waitForControl("saveNotice");
+  check("Ctrl+S writes the quick save and says so", quickSaid.includes("Quick save"), quickSaid);
+  await player.pressKey("Escape");
+  const untouched = await player.readControl("menu");
+  await player.clickControl("menuButton");
+  await player.pressKey("Escape");
+  check("Escape closes the menu, and with nothing open it opens none", untouched === null && (await player.readControl("menu")) === null);
+
+  // The town goes on; the quick load brings the saved one back.
+  await player.pressKey("Space");
+  await player.waitTicks(60);
+  await player.pressKey("Space");
+  await player.pressKey("Ctrl+KeyL");
+  const question = await player.readControl("quickLoad");
+  await player.restartingPage(() => player.clickControl("quickLoadAccept"));
+  const loaded = await factsOf(player);
+  check("Ctrl+L asks, then loads the quick save", question !== null && loaded.continued === true && loaded.raw["openedTick"] === quick.tick && String(loaded.raw["openedFrom"]).endsWith("/quick/0"), [quick.tick, loaded.raw["openedTick"], loaded.raw["openedFrom"]]);
+
+  // The saves list of the menu, then the title. A loaded town runs at once: stop it, so that it is left as it is read here.
+  await player.pressKey("Space");
+  const left = await factsOf(player);
+  await player.clickControl("menuButton");
+  await player.clickControl("menuSaves");
+  const rows = (await player.screenText()).split("\n").filter((line) => line.includes("Self check") || line === "Quick save" || line === "Autosave");
+  await player.shot("saves", "The saves list opened from the menu");
+  check("the saves list shows the save under a name, the quick save and an autosave", rows.some((row) => row.includes("Self check")) && rows.includes("Quick save") && rows.includes("Autosave"), rows);
+  await player.clickControl("savesClose");
+  await player.restartingPage(() => player.clickControl("menuTitle"), "title");
+  const title = await player.readControl("titleContinue");
+  await player.shot("title", "The title after the menu's way back");
+  check("the menu leads to the title, which offers to continue the town", title !== null && title.includes("Continue") && title.includes("Naveth"), title ?? "null");
+  await player.clickControl("titleContinue");
+  await player.waitForGame();
+  const again = await factsOf(player);
+  check('"Continue" opens the town as it was left', again.continued === true && again.raw["openedTick"] === left.tick && again.raw["openedHash"] === left.hash, [left.tick, again.raw["openedTick"]]);
+  await player.openTitle();
+  check("openTitle shows the title on the runner's address too", (await player.readControl("titleNew")) !== null && (await player.readControl("titleLoad")) !== null);
+  await player.clickControl("titleContinue");
+  await player.waitForGame();
+}
+
 async function gamePart(): Promise<void> {
   await withSession({ name: "selfcheck-game", lang: "en", query: "new=1" }, async (player, session) => {
     await buildPart(player);
@@ -330,6 +388,7 @@ async function gamePart(): Promise<void> {
     await player.pressKey("Space");
     await viewPart(player, session);
     await savePart(player);
+    await menuPart(player);
     await player.say("the tester's own words");
     const end = await player.noteFacts();
     if (end === null) throw new Error("the page has no debug handle");

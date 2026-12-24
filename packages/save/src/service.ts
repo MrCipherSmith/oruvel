@@ -89,6 +89,11 @@ export interface SaveOptions {
   readonly verify?: boolean;
 }
 
+export interface AutosaveOptions extends Pick<SaveOptions, "verify"> {
+  /** Saves of the ring that this write must leave alone (see `chooseRingSlot`). */
+  readonly keep?: readonly string[];
+}
+
 export interface ExportedSave {
   readonly fileBytes: Uint8Array;
   /** Null when the save's own metadata is unreadable: the file then holds what is left of the record, for diagnosis. */
@@ -114,7 +119,7 @@ export interface ImportReport {
 export interface SaveService {
   list(): Promise<SaveResult<SaveIndex>>;
   save(slotId: string, doc: SaveDoc, stamp: SaveStamp, options?: SaveOptions): Promise<SaveResult<SlotInfo>>;
-  autosave(ring: RingSpec, doc: SaveDoc, stamp: SaveStamp, options?: Pick<SaveOptions, "verify">): Promise<SaveResult<AutosaveReport>>;
+  autosave(ring: RingSpec, doc: SaveDoc, stamp: SaveStamp, options?: AutosaveOptions): Promise<SaveResult<AutosaveReport>>;
   /** Reads a slot back and checks it; marks it verified or damaged. */
   verify(slotId: string): Promise<SaveResult<SlotInfo>>;
   load(slotId: string): Promise<SaveResult<LoadedSave<SaveDoc>>>;
@@ -291,7 +296,7 @@ export function createSaveService(options: SaveServiceOptions): SaveService {
       return halted() ?? write(slotId, sealed.value, saveOptions.mode ?? "replace", saveOptions.verify !== false);
     },
 
-    async autosave(ring, doc, stamp, saveOptions = {}) {
+    async autosave(ring, doc, stamp, saveOptions: AutosaveOptions = {}) {
       const refused = halted();
       if (refused !== null) return refused;
       // Sealed once, before the index is read: the slot choice is made as late as possible.
@@ -301,7 +306,7 @@ export function createSaveService(options: SaveServiceOptions): SaveService {
       for (let attempt = 0; attempt < CREATE_ATTEMPTS; attempt++) {
         const index = await storage.readIndex();
         if (!index.ok) return index;
-        const choice = chooseRingSlot(index.value, ring);
+        const choice = chooseRingSlot(index.value, ring, saveOptions.keep);
         if (!choice.ok) return choice;
         const { slotId, mode, replaces, damagedKept } = choice.value;
         // The error may have come while this save was being prepared: ask again at the last moment.

@@ -24,7 +24,8 @@ export interface TitleScreenProps {
   readonly onContinue: (saveId: string) => void;
   readonly onNewGame: () => void;
   readonly onLoad: () => void;
-  readonly onSettings: () => void;
+  /** Left out while there are no settings: the entry is then not shown. */
+  readonly onSettings?: () => void;
 }
 
 interface EntryProps {
@@ -116,7 +117,7 @@ export function TitleScreen({ calendar, version, continueSave, onContinue, onNew
           <ul class={`${plate.plate} ${styles.entries}`}>
             {continueSave === null ? null : <Entry id="title-new" glyph="sprout" label={t("ui.title.new")} onSelect={onNewGame} />}
             <Entry id="title-load" glyph="stack" label={t("ui.title.load")} onSelect={onLoad} />
-            <Entry id="title-settings" glyph="sliders" label={t("ui.title.settings")} onSelect={onSettings} />
+            {onSettings === undefined ? null : <Entry id="title-settings" glyph="sliders" label={t("ui.title.settings")} onSelect={onSettings} />}
           </ul>
         </nav>
       </div>

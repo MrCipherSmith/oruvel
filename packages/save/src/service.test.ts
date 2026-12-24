@@ -84,6 +84,22 @@ describe("autosave rotation", () => {
     expect(ringSlots(index, ring).map((slot) => slot.header?.tick)).toEqual([320, 280, 240]); // newest first
   });
 
+  it("an autosave that is told to keep a save writes over the oldest of the others", async () => {
+    const f = fixture();
+    const first = await f.autosave();
+    await f.autosave();
+    await f.autosave();
+    const written: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      for (let step = 0; step < 40; step++) f.sim.step();
+      const report = must(await f.service.autosave(ring, f.sim.serialize(), stamp(5_000_000 + i), { keep: [first.slotId] }));
+      written.push(report.slot.slotId.slice(ring.prefix.length));
+    }
+    expect(written).toEqual(["1", "2", "1", "2"]);
+    expect(must(await f.service.load(first.slotId, revive)).value.hash()).toBe(first.hash);
+    expect(f.storage.records.size).toBe(3);
+  });
+
   it("each slot loads back to the state that was saved into it", async () => {
     const f = fixture();
     const hashes = new Map<string, number>();
@@ -302,6 +318,20 @@ describe("slot choice and index (pure)", () => {
     expect([choice.slotId, choice.mode, choice.replaces?.slotId]).toEqual(["city-1/auto/0", "replace", "city-1/auto/0"]);
     index = must(indexAfterMark(index, "city-1/auto/1", "damaged"));
     expect(must(chooseRingSlot(index, ring))).toEqual({ slotId: "city-1/auto/3", mode: "create", replaces: null, damagedKept: ["city-1/auto/1"] });
+  });
+
+  it("leaves a kept save alone: the oldest other good save is replaced, and a ring of kept saves grows", () => {
+    let index = emptyIndex();
+    for (const [position, at] of [[0, 10], [1, 20], [2, 30]] as const) index = write(index, `city-1/auto/${String(position)}`, at);
+    const kept = must(chooseRingSlot(index, ring, ["city-1/auto/0"]));
+    expect([kept.slotId, kept.mode, kept.replaces?.slotId]).toEqual(["city-1/auto/1", "replace", "city-1/auto/1"]);
+    // A save outside the ring, or one that is not there, changes nothing.
+    expect(must(chooseRingSlot(index, ring, ["city-2/auto/0", "city-1/manual/1"])).slotId).toBe("city-1/auto/0");
+    const all = must(chooseRingSlot(index, ring, ["city-1/auto/0", "city-1/auto/1", "city-1/auto/2"]));
+    expect(all).toEqual({ slotId: "city-1/auto/3", mode: "create", replaces: null, damagedKept: [] });
+    // While the ring is not full, the unused position is taken as before.
+    const two = write(write(emptyIndex(), "city-1/auto/0", 10), "city-1/auto/1", 20);
+    expect(must(chooseRingSlot(two, ring, ["city-1/auto/0"])).slotId).toBe("city-1/auto/2");
   });
 
   it("keeps the last-known-good pointer honest", () => {

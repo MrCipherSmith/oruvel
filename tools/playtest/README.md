@@ -27,7 +27,9 @@ Without `--url` the production bundle of this checkout is served locally with th
 response headers. It is built when there is none; `--rebuild` builds it anew. Further options
 of `open`: `--lang ru|en`, `--query "a=1&b=2"`, `--minutes`, `--headed`.
 
-The site root is the game and starts mission 1. The runner adds `debug=1`. An empty profile has
+The site root is the game. A player's bare address opens its title screen; the runner adds
+`debug=1`, which skips the title and opens the newest save, or mission 1 anew when there is
+none (`openTitle()` shows the title). An empty profile has
 no save, so a session needs no `new=1`; use it only to leave a saved town (see "Saves" below).
 The live site may be behind `main`: `<address>version.txt` holds the commit it was built from.
 
@@ -99,14 +101,18 @@ the wrapper; then you must call `finish()`.
 | `chooseTool(tool)` | Clicks the dock: `road_dirt`, `house_lot`, `well`, `flood_plot`, `granary`, `food_stall`, `watch_post`, `demolish` |
 | `clickControl(name)` | Clicks a named control (`pause`, `speed4`, `undo`, `confirmAccept`, ...) or `{ testId: "..." }`. All names are in `uiContract.ts` |
 | `pressKey(keys)` | One key or chord by physical key: `"Space"`, `"KeyQ"`, `"Digit2"`, `"Ctrl+KeyZ"` |
+| `typeText(text)` | Types into the field that has the focus: the name of a save |
 | `holdKey(key, ms)` | Holds a key, for moving the view |
 | `clickPoint(x, y)`, `dragPoints(from, to)` | The same at screen points, also outside the window |
 | `resizeWindow(w, h)`, `reload()` | Window and page |
 | `openWith({ lang: "en", new: null })` | Loads the address with other parameters; `null` takes one away |
+| `openTitle()` | Opens the title screen (`title=1`); from there `clickControl("titleContinue")` or `"titleNew"`, then `waitForGame()` |
+| `restartingPage(step, then?)` | For a step that makes the game start its page again (a save loaded, the quick load, the way to the title): takes it and waits for the town, or with `"title"` for the title |
 | `waitTicks(n)` | Waits by reading the tick; fails at once in a pause. 40 ticks are a day, 960 a month |
 | `waitForAutosave()` | Waits for the turn of the month and the save that comes with it |
 | `shot(name, caption)` | Writes `NNN-name.png` and its caption line; returns the path |
 | `readControl(name)`, `screenText()` | The text on the screen; `readControl` is null when it is not there. Useful names: `hint`, `refusal`, `inspector`, `confirm`, `undo`, `notice`, `goalPopulation`, `goalBarley` |
+| `waitForControl(name)` | Waits until a control or panel is on screen and returns its text: `saveNotice` after a save |
 | `facts()`, `noteFacts()` | The debug handle's values; `noteFacts` also logs them |
 | `say(text)` | Your own words in the log |
 
@@ -117,7 +123,11 @@ takes a tile first waits until the view has stopped gliding.
 ## Saves
 
 The game saves by itself about 1.5 seconds after every action of the player, when the page is
-hidden, and at the turn of every month; nowhere on the screen can the player save. A reload
+hidden, and at the turn of every month. The player saves from the menu (`menuButton`, then
+`menuSaveAs`, `typeText`, Enter), or with Ctrl+S, the quick save; `saveNotice` says what was
+written or why it failed. A save is loaded from the saves list (`menuSaves`, then
+`{ testId: "save-load-<id>" }`) or with Ctrl+L and `quickLoadAccept`; both start the page
+again, so wrap the click in `restartingPage`. A reload
 right after an action can still lose that action. The cheapest way to
 a save is `clickControl("speed4")`, then `waitForAutosave()`: at most 24 seconds of game time
 at 4x, longer on a slow machine. Then:

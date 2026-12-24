@@ -34,6 +34,19 @@
   gap: var(--rc-gap);
 }
 
+/*
+ * The round buttons beside the time control, two to a row and from the outer edge: a third
+ * goes under the first two. The cluster stays as wide as it was with two, so the guide in the
+ * middle keeps its width, and two rows are no taller than the status cluster.
+ */
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--rc-gap);
+  inline-size: calc(5rem + var(--rc-gap));
+}
+
 .middle {
   display: flex;
   flex-direction: column;

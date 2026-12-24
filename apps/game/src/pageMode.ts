@@ -1,7 +1,7 @@
 // What the address asks for. The bare site root is the game; every dev entry has its own
 // parameter, so that a tool or a developer has to name it.
 //
-//   (nothing)          the game: mission 1
+//   (nothing)          the game: its title, then mission 1
 //   ?game=1            the game view on a real simulation, without the shell (devGame.ts)
 //   ?save=only         the dev save panel alone (savePanel.ts)
 //   ?scene= or any of the spike page's own parameters (params.ts)
@@ -9,10 +9,12 @@
 //
 // Parameters of the game itself:
 //   lang=en            English (Russian is the default)
-//   new=1              a new city, whatever autosave there is
+//   new=1              a new city without the title, whatever saves there are
 //   seed=<n>           the seed of a new city
 //   scroll=zoom|pan    what a two-finger scroll does (default zoom)
-//   debug=1            read-only facts on `window.__game`, and the state-hash check
+//   debug=1            read-only facts on `window.__game`, and the state-hash check; without
+//                      the title: the newest save, or a new city when there is none
+//   title=1|0          the title all the same, or no title (see saves/startPlan.ts)
 //   sw=0, dpr=<n>      as on the spike page
 
 export type PageMode = "game" | "devGame" | "savePanel" | "spike";

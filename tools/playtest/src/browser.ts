@@ -40,6 +40,7 @@ export interface Page {
     press(key: string): Promise<void>;
     down(key: string): Promise<void>;
     up(key: string): Promise<void>;
+    type(text: string): Promise<void>;
   };
 }
 export type MouseButton = "left" | "right" | "middle";

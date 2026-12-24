@@ -10,6 +10,7 @@
 import styles from "./App.module.css";
 import { BuildDock, BuildTray } from "./BuildDock";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { GameMenu, MenuButton, SaveNotice } from "./GameMenu";
 import { GoalPills } from "./GoalPills";
 import { Guide, LetterChip, PlaceLabel } from "./Guide"; // guidance
 import { HeraldBell, HeraldCards, HeraldLog } from "./Herald"; // guidance
@@ -46,11 +47,17 @@ export function App() {
           <PanelBoundary panel="time">
             <TimeControl />
           </PanelBoundary>
-          {/* guidance: the Bell, and the way back to the Council's letter */}
-          <PanelBoundary panel="bell">
-            <HeraldBell />
-            <LetterChip />
-          </PanelBoundary>
+          {/* Two buttons wide: the menu button goes under the other two, and the bar is no wider for it. */}
+          <div class={styles.buttons}>
+            {/* guidance: the Bell, and the way back to the Council's letter */}
+            <PanelBoundary panel="bell">
+              <HeraldBell />
+              <LetterChip />
+            </PanelBoundary>
+            <PanelBoundary panel="menuButton">
+              <MenuButton />
+            </PanelBoundary>
+          </div>
         </div>
       </div>
       <div class={styles.side}>
@@ -59,6 +66,9 @@ export function App() {
           <HeraldCards />
         </PanelBoundary>
         <div class={styles.sideEnd}>
+          <PanelBoundary panel="saveNotice">
+            <SaveNotice />
+          </PanelBoundary>
           <PanelBoundary panel="heraldLog">
             <HeraldLog />
           </PanelBoundary>
@@ -109,6 +119,9 @@ export function App() {
       </PanelBoundary>
       <PanelBoundary panel="victory">
         <VictoryCard />
+      </PanelBoundary>
+      <PanelBoundary panel="menu">
+        <GameMenu />
       </PanelBoundary>
     </>
   );

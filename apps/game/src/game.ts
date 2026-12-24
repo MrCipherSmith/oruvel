@@ -6,22 +6,22 @@
 import { browserVoiceOptions, createWebVoiceOutput } from "@rc/audio"; // voice
 import { loadVoice, loadVoiceFiles } from "@rc/content"; // voice
 import { createGameView, loadGameKit, walkerThing, type PersonHit } from "@rc/render-babylon";
-import {
-  AUTOSAVE_RING_SIZE, CRASH_FREE, crashCodeOf, crashNext, createIndexedDbStorage, createSaveService, detectCompression, maySave,
-  type CrashState, type RingSpec,
-} from "@rc/save";
-import { RUIN_RUBBLE, loadSim, type Sim } from "@rc/sim-core";
-import { connectGuidance, connectVoice, mountUi, setLanguage, t, type SelectionRef } from "@rc/ui";
+import { CRASH_FREE, crashCodeOf, crashNext, maySave, type CrashState, type RingSpec, type SaveStamp, type SlotKind } from "@rc/save";
+import { RUIN_RUBBLE, loadSim, type SaveDoc } from "@rc/sim-core";
+import { connectGameMenu, connectGuidance, connectVoice, mountUi, setLanguage, t, type SelectionRef } from "@rc/ui";
 
 import { AUTOSAVE_TUNABLES, createAutosaver } from "./autosave";
 import { createGuidance } from "./guide/guidance"; // guidance
 import { closesLetter } from "./guide/letterKeys";
 import { DEFAULT_INPUT_SETTINGS, bindInput, createInputRouter, createShellPort, focusKind, hotkeyCaps, type EventSource, type MapSurface } from "./input";
 import { browserClock, browserFrames, createGameLoop, createSimBridge } from "./loop";
-import { loadFirstMission } from "./mission";
 import { showNotice } from "./notice";
 import { readGameParams } from "./pageMode";
 import type { AppUpdate } from "./pwa";
+import { browserFiles } from "./saves/browserPorts";
+import { autosaveRing } from "./saves/cities";
+import { createSaveSession } from "./saves/session";
+import type { GameStart } from "./start";
 import { TOOL_TUNABLES, createClearingUndo, createSimTools, type ToolPreview } from "./tools";
 import { createViewPort, drawPreview, poseFrom } from "./viewAdapter";
 import { keepVoiceSettings, readVoiceSettings } from "./voice/settings"; // voice
@@ -89,7 +89,7 @@ export interface GameDebug {
   readonly tickMs: number;
   /** Where people walk in, or null. */
   readonly entry: { readonly x: number; readonly y: number } | null;
-  /** Whether this city came from an autosave. */
+  /** Whether this city came from a save. */
   readonly continued: boolean;
   /** The voice: the line that is said or shown now, what waits, and what the output was asked for and played. */
   readonly voice: VoiceFacts & {
@@ -101,6 +101,10 @@ export interface GameDebug {
     readonly context: string;
     readonly contextSeconds: number;
   };
+  /** The save this city was opened from, or null for a new city; the folder its saves go to; the state hash it was opened with. */
+  readonly openedFrom: string | null;
+  readonly saveFolder: string;
+  readonly openedHash: number;
   hash(): number;
   /** Client (viewport) pixel of the middle of a tile. */
   tileToClient(x: number, y: number): { x: number; y: number };
@@ -125,7 +129,7 @@ function isSamePerson(a: SelectionRef | null, b: SelectionRef): boolean {
   return a?.kind === "walker" && b.kind === "walker" && a.id === b.id;
 }
 
-export async function startGame(update: Promise<AppUpdate>): Promise<void> {
+export async function startGame(update: Promise<AppUpdate>, start: GameStart): Promise<void> {
   const params = readGameParams(window.location.search);
   setLanguage(params.language);
   document.documentElement.lang = params.language;
@@ -135,40 +139,24 @@ export async function startGame(update: Promise<AppUpdate>): Promise<void> {
   const noticeCard = element("notice");
   showNotice(noticeCard, { text: t("ui.page.loading") });
 
-  const [{ content, mission, map, found }, kit] = await Promise.all([loadFirstMission(), loadGameKit("./kit/")]);
+  const [{ content, mission, map, found }, kit] = await Promise.all([start.mission, loadGameKit("./kit/")]);
 
-  // ---- The city: the newest autosave that loads, or a new one. ----
+  // ---- The city: the one the title or the address chose (start.ts), or a new one. ----
   let crash: CrashState = CRASH_FREE;
   // Off when the saves there are cannot be read for a reason other than damage (they may be
   // from a newer version): a new city must not write over them.
-  let mayReplaceSaves = true;
-  const storage = createIndexedDbStorage();
-  const saves = createSaveService({
-    storage,
-    compression: detectCompression(),
-    mayWrite: () => mayReplaceSaves && maySave(crash),
-  });
-  const ring: RingSpec = { prefix: `${mission.id}/auto/`, size: AUTOSAVE_RING_SIZE };
-  let sim: Sim | null = null;
-  let savedUi: Readonly<Record<string, unknown>> | null = null;
-  let playedMs = 0;
+  const mayReplaceSaves = start.city.mayWrite;
+  const { saves, storage } = start;
+  start.gate.mayWrite = () => mayReplaceSaves && maySave(crash);
+  const ring: RingSpec = autosaveRing(start.city.folder);
+  const opened = start.city.loaded;
+  const savedUi: Readonly<Record<string, unknown>> | null = opened?.ui ?? null;
+  let playedMs = opened?.header.playtimeMs ?? 0;
   /** The developer mark of the save this city came from; nothing takes it away again (FR-SAVE-16). */
-  let savedDevMark = false;
-  let loadProblem: string | null = null;
-  if (!params.newCity) {
-    const newest = await saves.loadNewest(ring, (doc) => loadSim(content, doc));
-    if (!newest.ok) {
-      loadProblem = newest.reason;
-      mayReplaceSaves = false;
-    } else if (newest.value.loaded !== null) {
-      sim = newest.value.loaded.value;
-      savedUi = newest.value.loaded.ui;
-      playedMs = newest.value.loaded.header.playtimeMs;
-      savedDevMark = newest.value.loaded.header.flags.devCommandsUsed;
-    }
-  }
-  const continued = sim !== null;
-  const city = sim ?? found(params.seed);
+  const savedDevMark = opened?.header.flags.devCommandsUsed ?? false;
+  const loadProblem = start.city.problem;
+  const continued = opened !== null;
+  const city = opened?.value ?? found(params.seed);
   const cityView = city.view;
   const openedTick = cityView.tick;
 
@@ -319,6 +307,9 @@ export async function startGame(update: Promise<AppUpdate>): Promise<void> {
   // In the capture phase, so that the gesture counts whoever handles it afterwards. The line
   // itself starts with the next frame, when the letter may already be closed by that click.
   for (const gesture of ["click", "keydown"] as const) window.addEventListener(gesture, () => voiceOutput.unlock(), true);
+  // A town opened from the title: the click on the title was that gesture already, so the
+  // letter can be read without a second one.
+  if (start.afterGesture) voiceOutput.unlock();
   connectVoice(voice);
   // --- voice: end ---
   // --- guidance (the Herald, the "what next" line, the Council's letter, house needs): begin ---
@@ -383,7 +374,12 @@ export async function startGame(update: Promise<AppUpdate>): Promise<void> {
   const router = createInputRouter({
     view: viewPort,
     tools: tools.controller,
-    shell: createShellPort({ ui, time: loop, undo: () => tools.controller.undo() }),
+    shell: createShellPort({
+      ui, time: loop, undo: () => tools.controller.undo(),
+      // The save keys. Escape with nothing open does not open the menu yet (`openMenu: () => ui.openMenu()` would
+      // do it): every browser check and tester's script presses Escape once more than needed, to be sure a tool is down.
+      quickSave: () => session.quickSave(), quickLoad: () => ui.askQuickLoad(),
+    }),
     now: () => browserClock.now(),
     settings: () => ({ ...DEFAULT_INPUT_SETTINGS, scrollGesture: params.scroll }),
   });
@@ -412,24 +408,56 @@ export async function startGame(update: Promise<AppUpdate>): Promise<void> {
     if (failure !== null) return;
     showNotice(noticeCard, saveProblem === null ? null : { text: saveProblem });
   };
-  const write = async (): Promise<boolean> => {
+  /** The town as it is now, and what the envelope of a save says about it. */
+  const snapshot = (slotKind: SlotKind, name?: string): { doc: SaveDoc; stamp: SaveStamp } => {
     const { yearIndex, monthIndex, dayIndex } = cityView.date();
+    return {
+      doc: city.serialize(),
+      stamp: {
+        gameVersion: __BUILD_ID__,
+        createdAt: Date.now(),
+        slotKind,
+        calendar: { yearIndex, monthIndex, dayIndex },
+        population: cityView.city().population,
+        playtimeMs: Math.round(playedMs),
+        devCommandsUsed: savedDevMark || cityView.devCommandsUsed,
+        start: cityView.start,
+        ...(name === undefined ? {} : { name }),
+        // guidance: the Herald log and the guide's state; voice: which lines were said
+        ui: { camera: { ...viewPort.camera() }, guidance: guidance.saved(), voice: voice.saved() },
+      },
+    };
+  };
+  // Saves by hand, the quick save and load, the yearly checkpoint, the menu (saves/session.ts).
+  const session = createSaveSession({
+    saves, storage: start.storage, calendar: content.calendar, version: __BUILD_ID__,
+    missions: (id) => (id === mission.id ? { townKey: mission.townKey, missionKey: mission.titleKey } : null),
+    revive: (doc) => loadSim(content, doc),
+    files: browserFiles(),
+    folder: start.city.folder,
+    openedFrom: opened?.slotId ?? null,
+    snapshot,
+    maySave: () => mayReplaceSaves && maySave(crash),
+    flush: () => autosaver.flush(),
+    time: loop,
+    yearIndex: () => cityView.date().yearIndex,
+    timer(delayMs, run) {
+      const handle = window.setTimeout(run, delayMs);
+      return () => window.clearTimeout(handle);
+    },
+    hotkeys: hotkeyCaps(isMac),
+    leave: start.leave,
+  });
+  connectGameMenu(session.menu);
+  const write = async (): Promise<boolean> => {
     const writtenTick = cityView.tick;
-    const report = await saves.autosave(ring, city.serialize(), {
-      gameVersion: __BUILD_ID__,
-      createdAt: Date.now(),
-      slotKind: "auto",
-      calendar: { yearIndex, monthIndex, dayIndex },
-      population: cityView.city().population,
-      playtimeMs: Math.round(playedMs),
-      devCommandsUsed: savedDevMark || cityView.devCommandsUsed,
-      start: cityView.start,
-      // guidance: the Herald log and the guide's state; voice: which lines were said
-      ui: { camera: { ...viewPort.camera() }, guidance: guidance.saved(), voice: voice.saved() },
-    });
+    const { doc, stamp } = snapshot("auto");
+    // The save this city was opened from, and one that is about to be loaded, are not written over.
+    const report = await saves.autosave(ring, doc, stamp, { keep: session.keep() });
     if (report.ok) {
       savesWritten += 1;
       savedTick = writtenTick;
+      session.autosaved();
     }
     saveProblem = report.ok ? null : `${t("ui.save.failed")} ${t(report.reason)}`;
     refreshNotice();
@@ -484,7 +512,9 @@ export async function startGame(update: Promise<AppUpdate>): Promise<void> {
       action: {
         label: t("crash.action.reloadLastSave"),
         run() {
-          // Without "new city", or the reload would not take the save.
+          // The newest save, whatever the address says.
+          if (start.leave({ kind: "continue" })) return;
+          // The tab keeps no note for the next start: the address alone must not ask for a new city.
           const next = new URL(window.location.href);
           next.searchParams.delete("new");
           window.location.replace(next);
@@ -531,6 +561,7 @@ export async function startGame(update: Promise<AppUpdate>): Promise<void> {
       voice.frame(); // voice: the queue's time is the real time, also while the town stands
       view.render(info.alpha);
       if (mayReplaceSaves) autosaver.onFrame(info.nowMs, info.paused);
+      session.onFrame(); // the yearly checkpoint
     } catch (error) {
       halt(error);
     }
@@ -638,6 +669,9 @@ export async function startGame(update: Promise<AppUpdate>): Promise<void> {
       entry,
       continued,
       get voice() { return { ...voice.facts(), unlocked: voiceOutput.unlocked, ...voiceOutput.stats }; },
+      openedFrom: opened?.slotId ?? null,
+      saveFolder: start.city.folder,
+      openedHash: city.hash(), // the clock has not started yet
       hash: () => city.hash(),
       tileToClient: (x, y) => view.tileToClient(x, y),
       personAt: (x, y) => view.personAt(x, y),

@@ -138,7 +138,11 @@ function SaveRow({ save, calendar, currentVersion, timeZone, onLoad, onExport, o
         <span class={styles.kindWord} data-value="kind">
           {t(KIND_KEYS[save.kind])}
         </span>
-        {save.name === undefined ? null : (
+        {save.quick === true ? (
+          <span class={styles.saveName} data-value="name">
+            {t("ui.saves.quick")}
+          </span>
+        ) : save.name === undefined ? null : (
           <span class={styles.saveName} data-value="name">
             {t("ui.saves.name", { name: save.name })}
           </span>
@@ -272,9 +276,11 @@ function ConfirmDelete({ pending, calendar, onKeep, onDelete }: ConfirmProps) {
           <p class={styles.confirmSave}>
             <Knot kind={save.kind} tied={save.condition === "good"} />
             <span class={styles.lines}>
-              <span class={styles.strong}>{t(city.townKey)}</span>
+              <span class={styles.strong}>
+                {city.number === undefined ? t(city.townKey) : t("ui.saves.city.numbered", { town: { key: city.townKey }, number: city.number })}
+              </span>
               <span class={styles.sub}>
-                {save.name === undefined ? t(KIND_KEYS[save.kind]) : t("ui.saves.name", { name: save.name })}
+                {save.quick === true ? t("ui.saves.quick") : save.name === undefined ? t(KIND_KEYS[save.kind]) : t("ui.saves.name", { name: save.name })}
               </span>
               {save.year === null || save.dayOfYear === null ? null : (
                 <span class={styles.sub}>{gameDateText(calendar, save.year, save.dayOfYear)}</span>
@@ -482,7 +488,7 @@ function CityGroup({ city, screen, onAskDelete }: GroupProps) {
     <section class={styles.city} aria-labelledby={headingId} data-testid={`saves-city-${city.id}`}>
       <header class={styles.cityHead}>
         <h2 class={styles.cityName} id={headingId}>
-          {t(city.townKey)}
+          {city.number === undefined ? t(city.townKey) : t("ui.saves.city.numbered", { town: { key: city.townKey }, number: city.number })}
         </h2>
         <span class={styles.cityMission}>{t("ui.saves.city.mission", { mission: { key: city.missionKey } })}</span>
         <span class={styles.cityCount}>{tp("ui.saves.count", city.saves.length)}</span>

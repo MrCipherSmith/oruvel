@@ -1,6 +1,6 @@
 // The router's shell port over the interface, the loop and the tools: where each hotkey
 // that is neither camera nor tool ends up. Actions whose panels are not built yet (the
-// problem list, the lens wheel, Council, Valley Map, Almanac, Herald log, quick save) go to
+// problem list, the lens wheel, Council, Valley Map, Almanac, Herald log) go to
 // `other`, so adding one of them later is one case here and no change to the router.
 
 import type { SpeedStep } from "@rc/ui";
@@ -22,6 +22,9 @@ export interface ShellPortDeps {
   /** The tool controller's undo. */
   readonly undo: () => void;
   readonly openMenu?: () => void;
+  /** The quick-save key and the quick-load key (the second asks before it loads). */
+  readonly quickSave?: () => void;
+  readonly quickLoad?: () => void;
   /** Every action nothing here handles yet. */
   readonly other?: (action: ShellAction, phase: "down" | "up") => void;
 }
@@ -46,6 +49,12 @@ export function createShellPort(deps: ShellPortDeps): ShellPort {
             return;
           case "undo":
             return deps.undo();
+          case "quickSave":
+            if (deps.quickSave === undefined) break;
+            return deps.quickSave();
+          case "quickLoad":
+            if (deps.quickLoad === undefined) break;
+            return deps.quickLoad();
           default:
         }
       }
