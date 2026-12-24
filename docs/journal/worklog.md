@@ -136,3 +136,25 @@ This repository starts from one commit, so the earlier steps are listed here onc
   the same town on ground every flood covers wins 20 of 20. Found on the way: the opening
   view shows no ground a well can reach (the nearest is 14 tiles from its middle). Not
   checked: the marks on a real phone; there is no legend for the three mark shapes.
+- The owner played a town on a desktop and named four things: the map cannot be moved while a
+  tool is in hand and a tray covers it; the people are drawn and move poorly; notices stay
+  over the map and should fold, not vanish; the hints say too little (how a watchman works,
+  who answers for what). Four lines of work were started from it, each on its own branch
+  (see `status.md`). The owner also decided that the opening view stays, and that mission 1
+  keeps its money as a stock from the Council with no tax, said plainly.
+- The reference book was merged (`D_reference_book`). No rule and no tunable changed. A book
+  of 34 entries in nine sections is generated from the content data when it is opened (every
+  number is a parameter; a test changes rule numbers in the data and finds them on the page),
+  with the kit's own icons as pictures. Ways in: a "?" button, the menu, key H, and "how it
+  works" links on panels, a house's needs, the Herald's cards and the treasury's note. A watch
+  post's panel says how its round goes and why nobody leaves, and the ground its round can
+  look after is washed on the map; a house with the fire sign names the one thing its watch
+  lacks. The treasury says that the town earns nothing itself in this mission and what the
+  Council sends and when. The core gained three read-only answers about a round
+  (`packages/sim-core/src/systems/walkers/round.ts`). `pnpm shot --book` walks the book at four
+  sizes. Not checked: a real phone; the wash of a round does not follow a road changed while
+  the building stays selected.
+- Three directions of a new title were built and shown; the owner chose the living valley.
+  A study of the people was written, the owner chose the project's own code with design
+  sheets as a guide and larger people at the closest zoom steps. Texts of 103 more spoken
+  lines and letters were pushed for recording on `voice/more-lines-ru`.

@@ -23,7 +23,15 @@ commit it serves.
 | Line | Branch | State | What is left |
 |---|---|---|---|
 | Play on a phone and a tablet | none (two steps merged) | The analysis, the plan and the corrections to the specification are in `docs/planning/touch/`; the corrections are not applied yet. Merged: the first step, "see and reach" (`D_touch_see_and_reach`), and the upright phone with touch gestures (`D_touch_upright_phone`): a window narrower than 500 px has its own arrangement (`data-rc-window="tall"`), fingers pan, pinch and twist the map in every arrangement, a finger builds through a draft that is confirmed, and both the camera buttons and the gestures are on screen until the owner chooses. The first step was tried on a real phone held sideways (one recorded line of sizes); the upright arrangement, the gestures and the new inset rule are checked in emulation only. | The owner tries the upright build and sends pictures with the size line (`debug=1`), upright and sideways. Then: an overview map (asked for by the owner; the rows keep room for its button), the choice between camera buttons and gestures, the touch plan and `spec-corrections.md` brought in line with the upright arrangement (they still describe a phone held sideways only), and the next packages of the touch slice. Known gaps are listed under "Deliberately not built" in the decision entry. |
+| Hands free and folding notices | `feat/hands-free-and-folding-notices` | In work, after the owner's session on a desktop: the map is to move while a tool is in hand or a tray is open, the right button steps back one level instead of closing everything, a tray folds when a card is taken, and the Herald's cards fold into chips that can be opened again. | Finish, join with `main` (it shares `App.tsx`, `Herald.tsx`, the store and the catalogues with the reference book), checks, pull request. |
+| People of the streets | `feat/figures-study` | A study is on the branch (`docs/planning/art/figures-proposal.md`): today's walk is inverted and the feet slide. The owner chose the project's own code, with design sheets as a guide (`docs/planning/art/figure-sheets/` on the branch: the man of turnaround A, the woman of B, the kinds of the market and trades sheets), and people drawn larger at the three closest zoom steps. The full pass is in work. | Every kind of person on the new body, clips, walkers on lanes, budget measured; decision `D_figures_own_code`; checks; pull request; the owner looks at motion on a real screen. |
+| A new title | `feat/title-art` | Three directions were built behind a switch and shown; the owner chose the living valley (the game's own models on a river at first light, drawn by a small renderer of its own). It is being finished. | It becomes the default, the other two and today's backdrop go; a still fallback, a lighter setting for phones, framing for the low and the tall window; decision `D_title_living_valley`; checks; pull request; a try on the owner's devices. |
+| More spoken lines | `voice/more-lines-ru` | Texts only, pushed without a pull request on purpose: 103 new Russian lines and letters to record (variants beside the recorded events, new events, letters inside mission 1), with reading guides and data files under `assets/src/voice/ru/`, scripts in `docs/story/`, and draft letters of missions 2 to 8 in `docs/story/drafts/do-not-record-yet/`. | The recordings arrive on that branch. Then the second step, in code: a pool of variants per moment, a random choice outside the simulation among those that have a recording, the voice check taught that a batch may be unrecorded, both catalogues (English texts are not written), a place on screen for the letters inside a mission. |
 | Accounts and cloud saves | none (proposal merged) | Step 1, the analysis and proposal, is written and merged: `docs/planning/accounts/accounts-proposal.md`. No code and no specification text changed. | The owner answers the questions of its section 10. Then step 2: the plan of work and the exact new texts for the specification and the terms, on a new branch. |
+
+The reference book is merged (`D_reference_book`): a book generated from the content data, links
+"how it works" from panels and cards, a watch post that explains its round, and a treasury
+that says what comes in.
 
 The voice in the game (`D_voice_in_game`) and the title with saves (`D_title_and_saves`) are
 merged, and so are the milder fire and the Council's grain (`D_fire_milder_and_council_grain`).
@@ -39,6 +47,10 @@ These are recorded here until the pull request of each line adds its entry.
   device, the tablet in both orientations, then a phone held sideways. The first devices are
   an iPhone and an iPad. Changed the same day: a phone held upright gets its own arrangement
   (`D_touch_upright_phone`) instead of a "turn the phone" screen; sideways stays supported.
+- 2026-12-24: the game keeps its opening view; the owner looks for well ground without help
+  from the camera.
+- 2026-12-24: more spoken lines are wanted, two or three variants for an event that repeats,
+  chosen at random (see the row "More spoken lines").
 - 2026-12-24: accounts with cloud saves are wanted, so that players are kept apart and a town
   travels between devices. The design comes first; nothing is built yet.
 
@@ -51,6 +63,12 @@ These are recorded here until the pull request of each line adds its entry.
   watch post won 17 of 20 measured runs; 6 % would give 19); the barley goal now usually
   needs the second harvest, because stalls carry the first one to the houses; the new labour
   rule "food hands" holds in every town; a town saved before the change gets no grain.
+- The reference book, built one way for now (the end of `D_reference_book`): its name, whether
+  it stops the clock, which picture stands for townspeople, whether the Council's letter of
+  mission 1 should say that its rings are a stock, and whether a watchman should prefer
+  buildings at risk (a rule change, not made).
+- Eight questions about the draft letters of missions 2 to 8 (names of places, numbers spoken
+  aloud, the ending): `docs/story/drafts/do-not-record-yet/README.md` on `voice/more-lines-ru`.
 - Six choices about saves, built one way for now: whether
   Escape with nothing open brings up the menu; the key of quick load; several towns side by
   side or one; the saves list over the town or as a full screen; whether a loaded town comes
@@ -71,25 +89,28 @@ These are recorded here until the pull request of each line adds its entry.
 
 ## Next, in order
 
-1. The owner's pictures of the upright build on the device, then an overview map and the next packages of the touch slice.
-2. Findings of the second round of browser playtests (`docs/playtest/browser-round-2/`, four
+1. The four lines in the table above, each to its pull request: hands free and folding
+   notices first (it shares files with the merged reference book), then the title, the
+   people, and the second step of the spoken lines when recordings arrive.
+2. The owner's pictures of the upright build on the device, then an overview map and the next packages of the touch slice.
+3. Findings of the second round of browser playtests (`docs/playtest/browser-round-2/`, four
    reports). The food and fields group is mended and merged (`D_food_and_fields`): marks on
    the ground show where a tool may stand and where it will work, the plot tool says how
    often the flood comes, and the barley goal says what it counts. Four choices from that
    work wait for the owner (the end of the decision entry): what the barley goal counts, the
-   win of a town that feeds nobody, level ground by the plain, and where the game opens (the
-   opening view shows no ground a well can reach). Not yet triaged with the owner: nothing
+   win of a town that feeds nobody, and level ground by the plain (where the game opens is
+   decided: the opening view stays). Not yet triaged with the owner: nothing
    on screen says what sets the number of arriving families; no fire started in any session,
    with or without a watch post, in up to two game years; the clock runs under the Council's
    letter; a fire card says there is no watch post while one works; Escape on the quick-load
    question closes the letter behind it; Cmd/Ctrl+S is silent while the menu is open; the
    wheel does not scroll the saves list inside a town.
-3. Leftovers of the first round that are still open: Herald cards piling up, the small
+4. Leftovers of the first round that are still open: Herald cards piling up, the small
    "nobody works" sign at the default zoom, the dense crowd at a stall, monthly counts that
    restart after a load, a fire that burns during a load gets no card.
-4. The rest of milestone M1: settings pages, the installed app and its update card, the
+5. The rest of milestone M1: settings pages, the installed app and its update card, the
    originality review of batch 1, triage and the milestone tag (roadmap M1-38 to M1-57).
-5. Milestone M2 (town economy, missions 1 and 2), with the touch track beside it.
+6. Milestone M2 (town economy, missions 1 and 2), with the touch track beside it.
 
 ## How to pick the work up
 
