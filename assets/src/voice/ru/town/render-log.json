@@ -1,0 +1,1738 @@
+{
+  "voice": "one synthesised voice, used with permission",
+  "tool": "Qwen/Qwen3-TTS-12Hz-1.7B-Base (qwen-tts 0.1.1, local)",
+  "revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
+  "toolTermsChecked": "2026-12-24",
+  "toolTerms": [
+    "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+    "https://github.com/QwenLM/Qwen3-TTS/blob/main/LICENSE"
+  ],
+  "source": "../town-lines.json",
+  "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c",
+  "settings": {
+    "language": "Russian",
+    "temperature": 0.76,
+    "subtalker_temperature": 0.82,
+    "top_p": 0.93,
+    "non_streaming_mode": true,
+    "format": "mono PCM 24-bit, 24000 Hz",
+    "silenceSecondsPerEdge": 0.23
+  },
+  "files": [
+    {
+      "file": "town.flood.going.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 7.34,
+      "settings": {
+        "seeds": [
+          1132
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "spokenPrompt": "Река снова в берегах. ПОйма чёрная, мокрая — и пахнет работой. Обувь лучше снять."
+      },
+      "sha256": "cc837cd01368d3683bcf102f5e003997879196816152ad90ce2fec1c6df65b34"
+    },
+    {
+      "file": "town.flood.going.4.ru.wav",
+      "date": "2026-12-24",
+      "take": 1,
+      "seconds": 6.62,
+      "settings": {
+        "seeds": [
+          1132
+        ],
+        "silenceSecondsPerEdge": 0.23
+      },
+      "sha256": "17dfe5595da71a0849c00954b837717ff0d6a9a6c9b7d084e291d1bcc3b34ed6"
+    },
+    {
+      "file": "town.flood.coming.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 15,
+      "seconds": 6.22,
+      "settings": {
+        "seeds": [
+          8333
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "В низИне журчИт… река пришлА на ПОЙму. Пусть располагается — её здесь ждали."
+      },
+      "sha256": "a8dc52a7df405d3b2a056b4d0e3e7f7be8d59599808733de5a8762348c3f8843"
+    },
+    {
+      "file": "town.flood.coming.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 4,
+      "seconds": 7.88,
+      "settings": {
+        "seeds": [
+          8342
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "ПоловОдье началОсь. Вода крадётся по траве тихо… как кошка. Людям пора с ПОймы — реке пора на ПОЙму."
+      },
+      "sha256": "50bd034ca9611f3debae81bb667449dff01da43557a2b1d7c86a91b01ca3823b"
+    },
+    {
+      "file": "town.flood.coming.4.ru.wav",
+      "date": "2026-12-24",
+      "take": 3,
+      "seconds": 7.02,
+      "settings": {
+        "seeds": [
+          1132
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "spokenPrompt": "Кто забыл на пОйме корзину — пусть бежит сейчАс! Вода поднимается и ждать никого не будет."
+      },
+      "sha256": "a2900032c8d76b69f2590fb1a112726487ac50bed5bf93d500b1bcdf04fe2434"
+    },
+    {
+      "file": "town.flood.peak.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 1,
+      "seconds": 7.58,
+      "settings": {
+        "seeds": [
+          1132
+        ],
+        "silenceSecondsPerEdge": 0.23
+      },
+      "sha256": "7f25df2431cd74aeb9ac262738e7cbc054ed0490c52e610e927ac8e07d771481"
+    },
+    {
+      "file": "town.flood.peak.4.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 8.22,
+      "settings": {
+        "seeds": [
+          1141
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Мокрая чертА на берегу больше не ползёт. Река взялА своё и остановилась… Самое время чинить мотЫги."
+      },
+      "sha256": "d8090ed587512e719b1597992f83e8cbb4b18388d634929ec0761acd655c2f1b"
+    },
+    {
+      "file": "town.flood.going.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 6,
+      "seconds": 6.38,
+      "settings": {
+        "seeds": [
+          8312
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Вода сошла! Ил на ПОйме ещё блестит на солнце, а старики уже спорят, когда сеять."
+      },
+      "sha256": "d1c21a16e4ef62031f6653cf1f40a775e9b166f77369052084770d3fb984091f"
+    },
+    {
+      "file": "town.families.arrive.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 6.14,
+      "settings": {
+        "seeds": [
+          1132
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "У нас новые соседи! Узел ещё не развязали, а уже спросили, где тут вода."
+      },
+      "sha256": "b3a84412ce6855b0975db40fecdd754406bac36131b1e0f6199a8caf48a79f80"
+    },
+    {
+      "file": "town.families.arrive.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 4,
+      "seconds": 7.66,
+      "settings": {
+        "seeds": [
+          8342
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Пришла семья издалека. Дети пересчитали домА, взрослые пересчитали детей. ВсЕ на месте!"
+      },
+      "sha256": "7ef9e656f4108ad041b614463fb497cd49b220751c28160dc4e520adc95ce8a5"
+    },
+    {
+      "file": "town.families.arrive.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 1,
+      "seconds": 6.38,
+      "settings": {
+        "seeds": [
+          1132
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25
+      },
+      "sha256": "3d6292bdf9c0c85178dea7995087b3fc12ff0af73675ee37871bb0a9b9c5aa13"
+    },
+    {
+      "file": "town.harvest.year.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 1,
+      "seconds": 6.38,
+      "settings": {
+        "seeds": [
+          1381
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25
+      },
+      "sha256": "55cbb114e8d792475990bfcc9cf00aac16c180f7afa0c0d89b3fc41db55f04f6"
+    },
+    {
+      "file": "town.year.turn.quiet.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 3,
+      "seconds": 8.06,
+      "settings": {
+        "seeds": [
+          1390
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Год сменился. Все на своих местах — люди в домАх, огонь в очагах. НелИму считает такой год удачным."
+      },
+      "sha256": "62fe78446654faed7ad1fa5fa5bbae49a87c41ea8925c8024ce5d038c4a5775d"
+    },
+    {
+      "file": "town.year.turn.quiet.4.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 7.1,
+      "settings": {
+        "seeds": [
+          1390
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Старый год ушёл и ничего с собой не унёс — ни крЫши, ни семьи. За такой не жалко и второй узел."
+      },
+      "sha256": "cf8b007549bda9a8699d26049df828dcd9485c23510c3a698ea41212d7fc93cd"
+    },
+    {
+      "file": "town.year.turn.trouble.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 6.06,
+      "settings": {
+        "seeds": [
+          1372
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Неровный вышел год, и шнур вышел неровный. Зато год кончился, а мы — здесь."
+      },
+      "sha256": "3645c69a0343807a6902973dbd3d8001cfa0ad05b95ebf9e1ac82152f70cf938"
+    },
+    {
+      "file": "town.year.turn.trouble.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 6.54,
+      "settings": {
+        "seeds": [
+          1372
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Трудный год позади… Где было плохо, теперь известно. С этого и начнём новый."
+      },
+      "sha256": "cbf558a3c814966d0303fd9cb78f2a9afdc6c25fe554aac467b6ad11a3466507"
+    },
+    {
+      "file": "town.year.turn.trouble.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 3,
+      "seconds": 7.18,
+      "settings": {
+        "seeds": [
+          1381
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Этот год просит прощения и уходит. Беды его НелИму сосчитала — второй раз считать не станет."
+      },
+      "sha256": "bba82f45a6fb3dd6e35106f34c238e856ff2f8819d455d39ca83045ce4489910"
+    },
+    {
+      "file": "town.family.leaves.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 1,
+      "seconds": 7.66,
+      "settings": {
+        "seeds": [
+          1390
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25
+      },
+      "sha256": "88615a00fa0426cdd09f611976526a836de8975f6f29c28aaf39ff05996ef27a"
+    },
+    {
+      "file": "town.harvest.year.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 5,
+      "seconds": 6.86,
+      "settings": {
+        "seeds": [
+          8346
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Жатва началась. На ПОЙме шуршат серпЫы, а возчики уже спорят, кому ехать первым."
+      },
+      "sha256": "73dee7cb68f7acc9f40d9f27464a4277c5fb0b5530ca63ea857a7fa92dc9c876"
+    },
+    {
+      "file": "town.harvest.year.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 4,
+      "seconds": 5.42,
+      "settings": {
+        "seeds": [
+          8346
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Урожай снят. Сколько вышло, скажет Ни Лиму, а пахнет уже хорошо."
+      },
+      "sha256": "81598b2f7898713c5544ca4ba2ed3f974052d96a7a5b77bf56f96e339743f7d4"
+    },
+    {
+      "file": "town.year.turn.quiet.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 1,
+      "seconds": 8.06,
+      "settings": {
+        "seeds": [
+          1399
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25
+      },
+      "sha256": "0341cf0459826894742c70959524238ab314d8acbf1544b182766adcebf2c4e1"
+    },
+    {
+      "file": "town.family.leaves.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 8.62,
+      "settings": {
+        "seeds": [
+          1399
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Семья с узлОм ушла прочь по дорОге. Без еды дом людей не держит. Накормим улицу — и её снова обживУт."
+      },
+      "sha256": "eea71a93d260611f5619d2bcc33e16e870912e121d472a24f680587274fc821d"
+    },
+    {
+      "file": "town.fire.out.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 6.46,
+      "settings": {
+        "seeds": [
+          2132
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "ПожАр потУшен! ДозОрный весь в саже и очень собой доволен. Постройка устояла."
+      },
+      "sha256": "bd0e37526c1ecd79c2045b3ee76295dd730e18b6dbbf8f129d12769ed64f4af9"
+    },
+    {
+      "file": "town.fire.out.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 7.1,
+      "settings": {
+        "seeds": [
+          2132
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Огонь залили, стЕны на месте. Остались мокрый пол, запах дыма — и рассказ на весь вечер."
+      },
+      "sha256": "8afd2c71ad511cba517abd0f303a77e239fef14f9eac2381670a725e672dedf6"
+    },
+    {
+      "file": "town.fire.out.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 6.7,
+      "settings": {
+        "seeds": [
+          2132
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Успели! ДозОрный добежал раньше, чем огонь разошёлся. Чинить почти нечего."
+      },
+      "sha256": "f6e96cd08b876f8fc826946aae977549a997d20b9e3167e1dcab8d35b0efafb7"
+    },
+    {
+      "file": "town.fire.start.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 4,
+      "seconds": 8.46,
+      "settings": {
+        "seeds": [
+          8374
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Дым над крышами, у нас пожар! Люди вышли, всЕ целы. Теперь дело за водой и за дозорными, если они близко."
+      },
+      "sha256": "50dce259b6f33e1170537d79f12d88043bf4ca9485f900c2e1eda6dcb9c87e52"
+    },
+    {
+      "file": "town.fire.start.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 5,
+      "seconds": 8.54,
+      "settings": {
+        "seeds": [
+          8374
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Огонь взялСЯ за крышу. Внутри пусто, проверили дважды. Успеют дозорные, отстоим! Не успеют, отстроим."
+      },
+      "sha256": "d433a0dbee30fcc7459c6c5678354a28dc09ccdcb630715683b2fa637368b5d1"
+    },
+    {
+      "file": "town.fire.start.4.ru.wav",
+      "date": "2026-12-24",
+      "take": 5,
+      "seconds": 8.62,
+      "settings": {
+        "seeds": [
+          8374
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Пожар. Никто не пострадал, это главное. Соседи держат вёдра наготове: огонь любит перебираться через стЭну."
+      },
+      "sha256": "f5a8a8ee681c78d2d09ba8045e382d9612067d7c30cb992a47e1a65df205f69f"
+    },
+    {
+      "file": "town.building.burnt.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 8.46,
+      "settings": {
+        "seeds": [
+          2150
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Огонь догорел, на месте постройки Угли. Люди цЕлы. Место осталось, рУки тоже: можно строить заново."
+      },
+      "sha256": "2938cff8ecff5f56f8ad10b341f4603421440be29543563f625b5b546a070525"
+    },
+    {
+      "file": "town.building.burnt.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 3,
+      "seconds": 7.66,
+      "settings": {
+        "seeds": [
+          2141
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Не отстояли. Никто не ранен, а стЕны — дело наживное. Когда остынет золА, возьмёмся снова."
+      },
+      "sha256": "d1c8c05af674ae1737bc860f53bf6610597de4a6d6f91415a452de5a61623c71"
+    },
+    {
+      "file": "town.ruin.rebuilt.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 4,
+      "seconds": 8.22,
+      "settings": {
+        "seeds": [
+          8365
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Где были Угли, снова стоят СТЕны. Соседи проверяют, ровно ли, и делают вид, что просто идут мимо."
+      },
+      "sha256": "4746c8acc1825fba03c3eb63bcb2ce62b7dbb4fad3840c073da867c9403f9c50"
+    },
+    {
+      "file": "town.ruin.rebuilt.4.ru.wav",
+      "date": "2026-12-24",
+      "take": 3,
+      "seconds": 7.42,
+      "settings": {
+        "seeds": [
+          2141
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Чёрного пятна на улице больше нет. Глина ещё сырая, трогать рано, а любовАться уже можно."
+      },
+      "sha256": "2bf4adbacd49e2e43ec3bbed393f13f35d08d001f5a2700c2836a4f756f97e5a"
+    },
+    {
+      "file": "town.fire.risk.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 8.14,
+      "settings": {
+        "seeds": [
+          2159
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "На одну улицу дозОрный давно не заглядывал. Тростник там сухОй, хоть сейчАс в очаг. Лучше бы туда завернуть."
+      },
+      "sha256": "7f4a8f0a52bf1424bf2a643ed24ad46acdeab5a408224193646b771c130307ef"
+    },
+    {
+      "file": "town.fire.risk.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 3,
+      "seconds": 6.86,
+      "settings": {
+        "seeds": [
+          2390
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Есть у нас крыша, под которой искрам будет уютно. Пожара — нет. Есть время поставить рядом дозОр."
+      },
+      "sha256": "d0f20959390cdcaa2efb0e6c6f44b30eaee2e9a0b4298d9550f1f7bd1eeadbf2"
+    },
+    {
+      "file": "town.fire.risk.4.ru.wav",
+      "date": "2026-12-24",
+      "take": 3,
+      "seconds": 8.3,
+      "settings": {
+        "seeds": [
+          2399
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "СУхо стало в одном дворЕ, даже мыши ходят осторожно. БедЫ ещё нет, и хорошо бы дозОрный успел раньше неё."
+      },
+      "sha256": "73b8d6d94b1ff26a9b45ae72bb5ac023a27a4263a6940d3fdabb2d67cfde61bd"
+    },
+    {
+      "file": "town.post.short.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 8.22,
+      "settings": {
+        "seeds": [
+          2399
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Вышка у нас есть, но одну улицу она не бережёт: обход туда не дохОдит. Ещё одна поближе не помешала бы."
+      },
+      "sha256": "022111e55edb975449b3b215e96766c9b37d52967c2b0a1d9956943e52966352"
+    },
+    {
+      "file": "town.post.short.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 7.42,
+      "settings": {
+        "seeds": [
+          2390
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "ДозОрный возвращается с обхода, а один двор его так и не увидел. Сюда бы ещё один дозОр — поблИже."
+      },
+      "sha256": "76ce8c8c9a185768e8cf7529cc7afe1dbd5dd957de8b4d7d1736ea56bd2edbf2"
+    },
+    {
+      "file": "town.forecast.strong.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 1,
+      "seconds": 7.98,
+      "settings": {
+        "seeds": [
+          2399
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25
+      },
+      "sha256": "2a475a42054b16f20e76d1cdb33e49f9d6bfd43083844ee4aa53bd7462a0429d"
+    },
+    {
+      "file": "town.forecast.strong.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 3,
+      "seconds": 6.7,
+      "settings": {
+        "seeds": [
+          2372
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Прогноз обещает щедрую воду. Верить можно, а корзИны под урожай готовить рано."
+      },
+      "sha256": "2804720c53e9cdabb66572cf33fe815ac756b7579cf332e97c23d6da9dbec4a7"
+    },
+    {
+      "file": "town.forecast.weak.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 1,
+      "seconds": 6.86,
+      "settings": {
+        "seeds": [
+          2372
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25
+      },
+      "sha256": "731e5f65611461a465e12d28d7ec5a01f4e6cea24a9ef1ecb39072566a791725"
+    },
+    {
+      "file": "town.forecast.weak.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 3,
+      "seconds": 7.18,
+      "settings": {
+        "seeds": [
+          2372
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Река в этот раз, похоже, поленится — разлив ждут скромный. Запас зернА нам не помешает."
+      },
+      "sha256": "1e327e8565e7ee260b6f3da07c545ff90aa27e60f756bd4afc3dca2d2f1cbf5b"
+    },
+    {
+      "file": "town.plots.dry.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 6.7,
+      "settings": {
+        "seeds": [
+          2381
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Есть надЕл, который река обошла стороной. Вырастет на нём немного… Пониже земля щедрее."
+      },
+      "sha256": "0b9dfb200bb1f1fd13a036b27ef71e3d034b04bd51ba8601e9c1869379adc9a9"
+    },
+    {
+      "file": "town.hunger.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 7.18,
+      "settings": {
+        "seeds": [
+          2612
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Ужинать сегодня нечем, и по улице это слышно: тИхо… Людям нужна еда раньше, чем новые домА."
+      },
+      "sha256": "48dfe6199846152e177f82fb4863767141fe44239cc95a9375367a1b265eff74"
+    },
+    {
+      "file": "town.house.dry.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 1,
+      "seconds": 7.1,
+      "settings": {
+        "seeds": [
+          2612
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25
+      },
+      "sha256": "40b02fef6e47cebed70e823f48583210287483be35a2fef5a0d511add1b6da4f"
+    },
+    {
+      "file": "town.house.dry.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 7.42,
+      "settings": {
+        "seeds": [
+          2621
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "За водой с одного дворА ходят далекО, и возвращаются хмурые. Надо бы помочь, пока не собрали узел."
+      },
+      "sha256": "1b9d8938b8c88f6b4b39eaab2266c86a38f23bc3822988befa1ee14df6e5a99e"
+    },
+    {
+      "file": "town.gift.rescue.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 7.18,
+      "settings": {
+        "seeds": [
+          2612
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "ПришлА помощь от Совета, полная связка колЕц. Дарят так однАжды, поэтому тратить будем с умом."
+      },
+      "sha256": "fb327e78d988e6ff507752f9318cadaa03633b0d11269d93fbb9e0500bb5f0dd"
+    },
+    {
+      "file": "town.forecast.strong.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 5,
+      "seconds": 7.66,
+      "settings": {
+        "seeds": [
+          8385
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Старики щурятся на реку и довольны: разлив ждут большой. Река СЛОва не давала — но намекнула."
+      },
+      "sha256": "35e87f44df87a09e944edcd60a85d5d7446658a665630484db90d401f4eaebd6"
+    },
+    {
+      "file": "town.plots.dry.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 6,
+      "seconds": 8.3,
+      "settings": {
+        "seeds": [
+          8394
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Вода в этом году дотянулась не до всех наделов. Где сухо, там… Ила нет, и урожай выйдет тощий."
+      },
+      "sha256": "f11528b52b4366e20c05cbd9585db5d553bbbb87fe24bf8246fd6c9836c2fa72"
+    },
+    {
+      "file": "town.plots.dry.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 1,
+      "seconds": 8.06,
+      "settings": {
+        "seeds": [
+          2630
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25
+      },
+      "sha256": "bbd52a8823579c9db4647d8a4164547f161095d9549af55af21eb978546e68d8"
+    },
+    {
+      "file": "town.hunger.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 1,
+      "seconds": 8.14,
+      "settings": {
+        "seeds": [
+          2639
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25
+      },
+      "sha256": "08d931f8dfdb1bba7588141fc3277a7b64deb9c5374d168c9b164529396bbac1"
+    },
+    {
+      "file": "town.house.dry.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 8.12,
+      "settings": {
+        "seeds": [
+          2639
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Есть двор, где по утрАм смотрят не на солнце, а в пустОе ведро. Вода поблИже — и людей оттуда не сдвинешь."
+      },
+      "sha256": "c1de38712878758e91522307c5f0532d27c3b85103b30c131b25671fe00e0d8d"
+    },
+    {
+      "file": "town.funds.low.4.ru.wav",
+      "date": "2026-12-24",
+      "take": 3,
+      "seconds": 7.34,
+      "settings": {
+        "seeds": [
+          2630
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Ни Лиму вЫложила казну на стол, и столА видно больше, чем колЕц. На большую стройку сейчас не хватит."
+      },
+      "sha256": "6a0f1e3c2ed5e85d9460b6b9e2080868a5f28d88fc7b6eb1fd7317dc2fbce2e6"
+    },
+    {
+      "file": "town.debt.start.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 7.74,
+      "settings": {
+        "seeds": [
+          2639
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Казна пуста, дальше строим в долг. Совет это позволяет, но край у дОлга есть. Начнём с самого нужного."
+      },
+      "sha256": "71653946356b81228fb683e79989b338bae1dc0aebe5972ac4b2672acfed68d1"
+    },
+    {
+      "file": "town.debt.start.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 4,
+      "seconds": 7.1,
+      "settings": {
+        "seeds": [
+          8415
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Кольца кончились, началсЯ долг. Ни Лиму завела для него отдельный шнур и просит шнур не удлинять."
+      },
+      "sha256": "9d0d5a0515b91de701248df7f1906dd430553270a42c7e4e7003ea16a46341de"
+    },
+    {
+      "file": "town.gift.rescue.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 4,
+      "seconds": 7.98,
+      "settings": {
+        "seeds": [
+          8415
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Совет узнал про пустую казну и прислал КОЛЬца. Такое он делает один раз, второй связки не будет."
+      },
+      "sha256": "51560fda81e7ccd53791fe5c30e4b92230782acaef38fb11817eee03f9a47d26"
+    },
+    {
+      "file": "town.fire.none.long.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 6.62,
+      "settings": {
+        "seeds": [
+          3141
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Давно у нас ничего не горело, кроме очагов. Вёдра стоят сухИе — и пусть себе стоят."
+      },
+      "sha256": "35f42277478f8fa2dfc06a15e159e3c13514fd82b9f3530d972310d789e7bb08"
+    },
+    {
+      "file": "town.fire.none.long.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 3,
+      "seconds": 7.5,
+      "settings": {
+        "seeds": [
+          3159
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Ни Лиму перебрала на шнурЕ последние годы и пожАра не нашла. Говорит, проверит ещё раз — для удовольствия."
+      },
+      "sha256": "f4ee6934a9e3e99be3d0265242a5456be629ad5467528fece5a57a2a470ba4e4"
+    },
+    {
+      "file": "town.fire.none.long.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 3,
+      "seconds": 5.66,
+      "settings": {
+        "seeds": [
+          3132
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Дымом у нас пахнет только от Ужина. Так уже давно, и никто не жалуется."
+      },
+      "sha256": "806c6a9d118b9026655906da8aac835b69d42054011d3763d82796af2a0d3363"
+    },
+    {
+      "file": "town.forecast.fair.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 5.74,
+      "settings": {
+        "seeds": [
+          3132
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Разлив ждут такой, какОй и должен быть. НелИму завязАла узел не раздумывая."
+      },
+      "sha256": "6f2350c6ca016480369bdcbc85bfe0a2d506084e8bc72f29860ceb8b76f27cf6"
+    },
+    {
+      "file": "town.idle.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 7.66,
+      "settings": {
+        "seeds": [
+          3150
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "У нас давно ничего не строят. Плотники точат топоры по второму разу и поглЯдывают на пустЫе места."
+      },
+      "sha256": "5d8df3b4f5c8780d43728277ba1e33569f0a5c69fd0a5149a86f230a69b44b8e"
+    },
+    {
+      "file": "town.idle.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 3,
+      "seconds": 8.78,
+      "settings": {
+        "seeds": [
+          3159
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Спокойно у нас… Так спокойно, что слышно, как сохнет глина. Можно сидеть и дальше, а можно что-нибудь начать."
+      },
+      "sha256": "053217e177c6c86dddae6c284a39c340236468e6911889796c883971ef49cf0b"
+    },
+    {
+      "file": "town.idle.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 6.38,
+      "settings": {
+        "seeds": [
+          3132
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Новостей сегодня нет, и вчера не было. Река течёт, люди живУт, рУки чешутся."
+      },
+      "sha256": "664fb3f465ca5f9b82fa28452718fc19e093c1bd95956ec29e131c8ab5e6b5b2"
+    },
+    {
+      "file": "town.house.rises.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 3,
+      "seconds": 6.22,
+      "settings": {
+        "seeds": [
+          3141
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Один дом у нас похорошел! Хозяева вышли на порог и ждут, кто первый заметит."
+      },
+      "sha256": "e993c35b49e4fb5a18d9fc827cd82e6014d5327e43ab6b03b8480ff85c43d849"
+    },
+    {
+      "file": "town.house.rises.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 1,
+      "seconds": 7.26,
+      "settings": {
+        "seeds": [
+          3150
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25
+      },
+      "sha256": "1120b34195f61c8527e3a5fbc095ff3f50f873c57e681e693ecdc50939cf4ad1"
+    },
+    {
+      "file": "town.ruin.rebuilt.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 22,
+      "seconds": 7.66,
+      "settings": {
+        "seeds": [
+          8447
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Сгоревшее место снова при деле. Дверь на пЭтлях, порог подми Ли, ласточки вернулись первыми."
+      },
+      "sha256": "2d9678e73e5863d56f02eb454e4e0e7dd3bf508db4696110f6e93dc0a60e2457"
+    },
+    {
+      "file": "town.forecast.weak.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 26,
+      "seconds": 8.7,
+      "settings": {
+        "seeds": [
+          8486
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "ВОДУ обещают небольшую. Не наверняка, но зерно лучше поберечь: скупая река, скупой и урожай."
+      },
+      "sha256": "1257840cc0ccf0fe38a07c962b4f98716bf45b5979b1234708896f0201c394d9"
+    },
+    {
+      "file": "town.hunger.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 7,
+      "seconds": 8.14,
+      "settings": {
+        "seeds": [
+          8465
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Еда кончилась. В житнице под ми ЛИ пол, и набралось на одного воробья. Теперь каждый надел на счету."
+      },
+      "sha256": "fd6d126d67696bc0c9d71dd521894c69b35e8555142feef079d98b83978b6f79"
+    },
+    {
+      "file": "town.hands.short.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 5,
+      "seconds": 6.3,
+      "settings": {
+        "seeds": [
+          8477
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Одна постройка стоит… пустая: работать в ней некому. Придут люди, найдутся и руки."
+      },
+      "sha256": "f960cd27531359b2dc02ce01cd14c4d2e52af8d7f7193368adb80e14c9214717"
+    },
+    {
+      "file": "town.hands.short.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 8,
+      "seconds": 8.06,
+      "settings": {
+        "seeds": [
+          8504
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Дел у нас больше, чем рук. Где-то дверь открыта, а за работу взяться некому. Новые СЕмьи выручили бы."
+      },
+      "sha256": "efe0d0fe2ecb823043a89dd909a5d3c0bc73179a063e587ebcc70903ac4f3aff"
+    },
+    {
+      "file": "town.stall.built.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 5.98,
+      "settings": {
+        "seeds": [
+          4141
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Поставили лавку. Теперь дело за едой и за людьмИ — пустая лавка только тень даёт."
+      },
+      "sha256": "539968b2beccedee46efe8212b2314a58f702e7132fa2af92f65f3c9667575a5"
+    },
+    {
+      "file": "town.stall.built.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 7.02,
+      "settings": {
+        "seeds": [
+          4150
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "На улице новая лавка! Прилавок чистый, навЕс ровный, осталось привезти, чем кормить."
+      },
+      "sha256": "0f33b20e2b8716fc29b76ab6dc59e4aa01ee7133f4fcc7c964e3e010628544ac"
+    },
+    {
+      "file": "town.post.built.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 3,
+      "seconds": 8.3,
+      "settings": {
+        "seeds": [
+          4168
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Поставили дозОрную вышку. Где дозОрный проходит, там огню скушно. Главное, чтобы дорОга вела к домам."
+      },
+      "sha256": "4aabd8ce454939506d92d8ac7e6ef0f60b9e0094e54e1e9f9f9269152c5c8259"
+    },
+    {
+      "file": "town.post.built.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 7.74,
+      "settings": {
+        "seeds": [
+          4159
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "С новой вышки видно далекО, а дозОрный ходит близко. Беречь он будет те улицы, до которых дойдёт."
+      },
+      "sha256": "b5b6f3b3267e0b3ee1e922c6bffd345f491141813b9b375c632e4b81bfd9875f"
+    },
+    {
+      "file": "town.goal.lost.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 7.01,
+      "settings": {
+        "seeds": [
+          4150
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Одна просьба Совета снова не выполнена. Было сделано, да не удержАлось… Дело поправимое."
+      },
+      "sha256": "4fb56e2a0a52c91a31ae0dec91933caeac900c7727650dca876ff8adedd34e9a"
+    },
+    {
+      "file": "town.goal.lost.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 3,
+      "seconds": 7.02,
+      "settings": {
+        "seeds": [
+          4159
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Ни Лиму ослАбила один узел — то, что сходилось, больше не сходится. Сойдётся опять — затянет обратно."
+      },
+      "sha256": "ed0aeec7abfd2cd669660a52fa5e4b306c26cdbac403844aa4ae02433ebfab7e"
+    },
+    {
+      "file": "town.goal.again.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 1,
+      "seconds": 6.62,
+      "settings": {
+        "seeds": [
+          4150
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25
+      },
+      "sha256": "4c6adbf07f738837d27e40f17d71a43cc3fd3e3ba51384724f63f5be9762d150"
+    },
+    {
+      "file": "town.flood.peak.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 17,
+      "seconds": 6.94,
+      "settings": {
+        "seeds": [
+          8584
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Над Пой-мой теперь небо сверху и небо снизу. Прибывать вода перестала, дальше пойдёт на убыль."
+      },
+      "sha256": "5a78a78b441ee83b6717be31b5a03e050bc26aff85ac741d9f3503257e8399a0"
+    },
+    {
+      "file": "town.family.leaves.4.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 7.66,
+      "settings": {
+        "seeds": [
+          1399
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Слишком дОлго в одном доме ложились спать голодными, и люди ушли… Где сЫтно, там места не пустуют."
+      },
+      "sha256": "c53279def0f3755406d4ac33e50e748c94bb8283557076b1409c23f5a3084288"
+    },
+    {
+      "file": "town.goal.again.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 28,
+      "seconds": 7.26,
+      "settings": {
+        "seeds": [
+          8566
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Что… Убылo, то вернулось: просьба Совета снова выполнена. Ни Лиму считала дважды."
+      },
+      "sha256": "9d16d0454726c0545c3f235921206612812139a8f9465d57b4ab349505eae79a"
+    },
+    {
+      "file": "town.forecast.fair.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 20,
+      "seconds": 7.02,
+      "settings": {
+        "seeds": [
+          8584
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Прочли метку: вода придёт обычная, добрая. Праздновать рано, тревожиться нЕ-ачем."
+      },
+      "sha256": "cdd370142bbafcb115eb42017ced1ef2748d0762c1504a96475f1b3ee6b5c813"
+    }
+  ]
+}

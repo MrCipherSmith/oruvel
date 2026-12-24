@@ -322,6 +322,655 @@
         "spokenPrompt": "Год повернулся. Ни пожара, ни опустевшего дома. НелИму завязала самый скушный узел на шнуре и очень им довольна."
       },
       "sha256": "2e2182c6e8b75c3b64a8c34a0602f54916cf9e2b15caed00fe76acefe5d80b73"
+    },
+    {
+      "file": "m01.funds.low.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 5,
+      "seconds": 7.9,
+      "settings": {
+        "seeds": [
+          8430
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "КОЛЬца в казне тают. Сами они здесь не заводятся: это запас от Совета. Тратить лучше на ВОду и на еду."
+      },
+      "sha256": "8873f0caa246df90194190445603fe0f510952cbb18c0140b5c930b836bab0b6",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.allowance.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 5,
+      "seconds": 7.18,
+      "settings": {
+        "seeds": [
+          8421
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Совет про нас помнит: пришли КОЛЬца на стройку. Немного, зато в срок. Ни Лиму уже пересчитала."
+      },
+      "sha256": "dde313227dd1946daba06f4cce6cc797a4ec1dec04161f13e5b852ad85f5f533",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.allowance.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 1,
+      "seconds": 6.94,
+      "settings": {
+        "seeds": [
+          2861
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25
+      },
+      "sha256": "b5b9822a1d8aa843a807d898b6f34b272d4fd999076239e8c20d99464a84d333",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.allowance.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 4,
+      "seconds": 6.86,
+      "settings": {
+        "seeds": [
+          8421
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "От Совета пришла годовая связка колец. На пару хороших дел хватит, если не браться за всЕ сразу."
+      },
+      "sha256": "faec878158a0616f47cbf056e04884c296c8452c9093216bd73cce87ff4d157f",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.grain.council.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 1,
+      "seconds": 7.5,
+      "settings": {
+        "seeds": [
+          3426
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25
+      },
+      "sha256": "23255c7058ddb19b370daf55ffa985cd9705906b616b02baf33103aaf91d7f2c",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.grain.council.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 7.9,
+      "settings": {
+        "seeds": [
+          3426
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "В жИтнице зернО, и оно не нАше — Совет поделился, чтобы людям было что варить. Второй раз не пришлёт."
+      },
+      "sha256": "282dd72af68f3222499f636042edcc5dad3358c226febb68f692540f9fb72427",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.goal.population.lost.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 7.5,
+      "settings": {
+        "seeds": [
+          3426
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Жителей в НавЕфе опять меньше, чем просил Совет. Узел НелИму развязывать не стала, только ослАбила."
+      },
+      "sha256": "2b878a08f0d12c2fa214cecf8234b1e845c14885a96a4932a9fbbe454ff759b5",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.goal.population.lost.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 3,
+      "seconds": 6.86,
+      "settings": {
+        "seeds": [
+          3417
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Кто-то ушёл, и счёт снова не сходится — людей меньше, чем надо. Сойдётся — когда домА заполнятся."
+      },
+      "sha256": "09038507c0803769e3fb64773cf844c671e48d288691cde35e15e5f38413b465",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.goal.barley.lost.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 6.46,
+      "settings": {
+        "seeds": [
+          3417
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Запас ячменя опять меньше, чем просил Совет. Правило простое: что лежит в жИтнице, то и в счёт."
+      },
+      "sha256": "f0a5b9fa765561589e18f2f3a2b7a67d39b46730a54cd8c3bbd96b46db74a886",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.goal.barley.lost.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 7.26,
+      "settings": {
+        "seeds": [
+          3417
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Ячменный узел пришлОсь развязать: зернА в жИтнице убавилось. Наберётся снова — завЯжем покрепче."
+      },
+      "sha256": "1b6fc2c7bd346d990fe0a676372ba0beb2e3449acf81c81ab6f93b7b72c8d535",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.stall.first.ru.wav",
+      "date": "2026-12-24",
+      "take": 1,
+      "seconds": 8.7,
+      "settings": {
+        "seeds": [
+          4168
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25
+      },
+      "sha256": "32f8efff8cebbd2d3109b040da6542a265dde104c2b08e085c5af4d317945338",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.post.first.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 8.7,
+      "settings": {
+        "seeds": [
+          4168
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Первая дозОрная вышка готОва! ДозОрный будет ходить по улицам, а сухОму тростнику придётся вести себя смирно."
+      },
+      "sha256": "35c10b444b799d7998c9ea967826a9d67b63c84506dc033a5f0216b1cb11e771",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.victory.3.ru.wav",
+      "date": "2026-12-24",
+      "take": 1,
+      "seconds": 28.385,
+      "settings": {
+        "seeds": [
+          3381,
+          3408,
+          3453,
+          3399
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "paragraphTakes": [
+          1,
+          2,
+          1,
+          2
+        ],
+        "paragraphGapSeconds": 0.775,
+        "spokenPrompt": "Управителю Навефа от Совета Берегов. Вяжет Тавела.\n\nЛюди в НавЕфе живУт, ячмень в жИтнице лежит. Совет просил именно этого, и просьба выполнена.\n\nВас ждут в Излучине Соку, но никто не торопит: хороший управитель сначала доест ужин. Венец пока носите, он вам ещё нужен.\n\nПередайте НелИму, что узлЫ у неё ровные. Только не говорите, что это от меня."
+      },
+      "sha256": "ac6c76286f11f19ba2eaa43542137be2f8e7e5a5e411a5c08dc149fa16b640c4",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.letter.year.first.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 27.345,
+      "settings": {
+        "seeds": [
+          3381,
+          3408,
+          8512,
+          3390
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "paragraphTakes": [
+          2,
+          2,
+          4,
+          2
+        ],
+        "paragraphGapSeconds": 0.775,
+        "spokenPrompt": "Управителю НавЕфа от Совета БерегОв. Вяжет ТавЕла.\n\nПервый год позади. Совет не спрашивает, каким он был: первый год редко бывает красивым.\n\nВместе с письмом идут КОЛЬца. Налогов с Навефа мы не берём, так что это и есть ваш доход. Немного, зато каждый год.\n\nСкоро придёт вода. Она приходит вОвремя, в отличие от моих писем."
+      },
+      "sha256": "67fc9e86cda8b8763544dd1d7d8589b0c531b117fe3bcdd95b8a7a0e44e6a3c3",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.letter.year.first.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 30.625,
+      "settings": {
+        "seeds": [
+          3381,
+          3453,
+          3435,
+          3399
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "paragraphTakes": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "paragraphGapSeconds": 0.775,
+        "spokenPrompt": "Управителю НавЕфа от Совета БерегОв. Вяжет ТавЕла.\n\nГод повернулся, и Совет шлёт вам годовое содержание: немного колЕц на стройку. Жалованье работникам по-прежнему плАтим мы.\n\nВпереди ваше первое половОдье. ДомА на высоком месте останутся сухими, а надЕлы у водЫ скажут реке спасибо.\n\nВ детстве я ждалА разлИва сильнее, чем праздников. Праздники бывали короче."
+      },
+      "sha256": "6c383adcc4b9ef5bc282e5a0f914afe3fcd9c74c42a46b0b4c62d324d39402ec",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.letter.hundred.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 27.985,
+      "settings": {
+        "seeds": [
+          3390,
+          8521,
+          3399,
+          3408
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "paragraphTakes": [
+          2,
+          4,
+          2,
+          2
+        ],
+        "paragraphGapSeconds": 0.775,
+        "spokenPrompt": "Управителю НавЕфа от Совета БерегОв. Вяжет ТавЕла.\n\nНи Лиму прислала счёт: в Навефе уже сто жителей. Сто человек, это сто завтраков каждое утро, и река их готовить не станет.\n\nПусть вода, лавка и дозОр поспевают за новыми улицами. Остальное люди сделают сами.\n\nКогда я рослА в тех местАх… до соседей надо было кричать. Теперь, думаю, хватит и шёпота."
+      },
+      "sha256": "0f8c6702c524642f970551f66af88f1d6ed3751ab65174f7530f653cb952be70",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.letter.hundred.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 28.705,
+      "settings": {
+        "seeds": [
+          3390,
+          8512,
+          8521,
+          3372
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "paragraphTakes": [
+          2,
+          4,
+          4,
+          2
+        ],
+        "paragraphGapSeconds": 0.775,
+        "spokenPrompt": "Управителю НавЕфа от Совета БерегОв. Вяжет ТавЕла.\n\nСовет получил шнур, на котором сто узлов: по одному на каждого жителя НавЕфа. Обычно так не делают. Ни Лиму сделала.\n\nМолодым СЕмьям в старых городах уже рассказали, что у вас есть где жить. Держите для них свободные участки и полные кувшины.\n\nРазвязывать этот шнур я не стану. Повешу у окна."
+      },
+      "sha256": "f5ccfb7a1fa48137028f5bc858a27c5742f5be9738d2875747dd137bca3c415c",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.letter.granary.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 3,
+      "seconds": 27.265,
+      "settings": {
+        "seeds": [
+          4132,
+          4159,
+          4177,
+          4141
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "paragraphTakes": [
+          3,
+          2,
+          2,
+          2
+        ],
+        "paragraphGapSeconds": 0.775,
+        "spokenPrompt": "Управителю НавЕфа от Совета БерегОв. Вяжет ТавЕла.\n\nИз НавЕфа сообщают, что зернА в жИтнице много. Совет попросил пересчитать. ПересчитАли — мнОго.\n\nЗернО любит сухую крышу и дозОрного поблизости. А если места не хватит, урожай полежит на надЕле, пока не построят ещё одну жИтницу.\n\nЗапах полной жИтницы я помню до сих пор. Немного завидую."
+      },
+      "sha256": "ea542fcbbcdae29c0a23a53609037980e97ec4810fd28c8b8ddb1c4cbca1eceb",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.letter.granary.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 29.575,
+      "settings": {
+        "seeds": [
+          4132,
+          4177,
+          4177,
+          4132
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "paragraphTakes": [
+          2,
+          1,
+          2,
+          2
+        ],
+        "paragraphGapSeconds": 0.775,
+        "spokenPrompt": "Управителю НавЕфа от Совета БерегОв. Вяжет ТавЕла.\n\nЗапас в житнице растёт, и Совет это заметил. Пока зерно лежит, половодье вам не помеха: вода постоит и уйдёт, а ужин останется.\n\nТолько помните: чем больше в НавЕфе жителей, тем быстрее пустеют мешки. Новые надЕлы размечайте раньше, чем новые улицы.\n\nСовет за зернО не хвалит. Я хвалю, но тИхо."
+      },
+      "sha256": "e0b6e28bd4b88b5349fcf9d0b738f0063da377ce7ca0a3d7b7df9559ca6c1caa",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.letter.debt.1.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 29.415,
+      "settings": {
+        "seeds": [
+          4372,
+          8512,
+          8530,
+          4381
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "paragraphTakes": [
+          2,
+          4,
+          5,
+          2
+        ],
+        "paragraphGapSeconds": 0.775,
+        "spokenPrompt": "Управителю НавЕфа от Совета БерегОв. Вяжет ТавЕла.\n\nКОЛЬца у НавЕфа кончились, и долг уже глубокий. Совет это знает и венца обратно не просит.\n\nНо у долга есть край, дальше которого строить нельзя. Лучше до него не доходить. КОЛЬца мы шлём раз в год, а вода и зерно работают каждый день. Начните с них.\n\nЯ тОже однажды просчитАлась — на один узел. Помню его до сих пор."
+      },
+      "sha256": "e9e68ef22eca72bf78f12149874f6e9ea540b29e2308510e96da0c0d6b625b7b",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.letter.debt.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 28.225,
+      "settings": {
+        "seeds": [
+          4372,
+          4381,
+          4390,
+          4372
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "paragraphTakes": [
+          2,
+          1,
+          2,
+          2
+        ],
+        "paragraphGapSeconds": 0.775,
+        "spokenPrompt": "Управителю НавЕфа от Совета БерегОв. Вяжет ТавЕла.\n\nДолг Навефа вырос, и Совет просил сказать об этом мягко. Говорю мягко: он большой.\n\nСтроить в долг можно, пока не дойдёте до края. Жалованье работникам по-прежнему платим мы, к повороту гОда пришлём ещё колЕц. А ячмень растёт и без них.\n\nПосле этого письмА… я пересчитАла и своИ."
+      },
+      "sha256": "0aa7e20af964d7994aa69012fc84b0cf54dc8caded8d60b24f2f516be9133ece",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.funds.low.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 42,
+      "seconds": 8.7,
+      "settings": {
+        "seeds": [
+          8593
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "spokenPrompt": "Казна у нас как кувшин: Совет налил, мы ЧЕРпаем. Налогов в Навефе не собирают, а… дно уже видно."
+      },
+      "sha256": "71b930f25cd86fa82247b47a1199156f5f44e9a189c79cf13ea25d7f62a33a42",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
+    },
+    {
+      "file": "m01.victory.2.ru.wav",
+      "date": "2026-12-24",
+      "take": 2,
+      "seconds": 27.015,
+      "settings": {
+        "seeds": [
+          3372,
+          8611,
+          3435,
+          3372
+        ],
+        "silenceSecondsPerEdge": 0.23,
+        "backend": "mlx-audio 0.6.13, Qwen3-TTS 1.7B Base, 8-bit",
+        "repetition_penalty": 1.5,
+        "top_k": 50,
+        "temperature": 0.76,
+        "top_p": 0.93,
+        "subtalker_temperature": "backend default",
+        "non_streaming_mode": "batch ICL",
+        "referenceContextFrames": 25,
+        "paragraphTakes": [
+          2,
+          16,
+          2,
+          2
+        ],
+        "paragraphGapSeconds": 0.775,
+        "spokenPrompt": "Управителю НавЕфа от Совета БерегОв. Вяжет ТавЕла.\n\nШнур из НавЕфа пришёл, узлы сошлись. Люди есть — зерно есть, спорить Совету нЕ-ачем, и он разошёлся раньше обычного.\n\nВенец пока ваш. Следующей вас ждёт ИзлУчина СОку, там глина и своё дело. А захотите остАться — оставайтесь.\n\nКомары, надеюсь, вас запомнили."
+      },
+      "sha256": "130562e502dedc116ec8ee967ba4fb8244ecbcabb7cc49e1c4c5391eeeba6662",
+      "source": "../m01-more-lines.json",
+      "sourceCommit": "3fee5f5b22359c389fe59e6f1e86fcd9b78e276c"
     }
   ]
 }
