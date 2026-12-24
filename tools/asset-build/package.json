@@ -13,7 +13,9 @@
     "palette-table": "tsx src/cli.ts palette-table",
     "voice-check": "tsx src/cli.ts voice-check",
     "voice-measure": "tsx src/cli.ts voice-measure",
-    "voice-encode": "tsx src/cli.ts voice-encode"
+    "voice-encode": "tsx src/cli.ts voice-encode",
+    "music-check": "tsx src/cli.ts music-check",
+    "music-encode": "tsx src/cli.ts music-encode"
   },
   "dependencies": {
     "@gltf-transform/core": "4.5.1",

@@ -15,6 +15,9 @@ The source code is under the MIT licence (`LICENSE`). The content of the game is
 
 Files built from this content, such as the published game, are covered too.
 
+Not covered: the music in `assets/src/music/` and `apps/game/public/music/`, which other authors
+published under CC0 (`THIRD_PARTY_NOTICES.md`).
+
 ## What you may do
 
 - Read and view the content in this repository.

@@ -27,6 +27,8 @@
     "voice:check": "pnpm --filter @rc/asset-build voice-check",
     "voice:measure": "pnpm --filter @rc/asset-build voice-measure",
     "voice:encode": "pnpm --filter @rc/asset-build voice-encode",
+    "music:check": "pnpm --filter @rc/asset-build music-check",
+    "music:encode": "pnpm --filter @rc/asset-build music-encode",
     "origin-check": "pnpm --filter @rc/origin-check check",
     "coverage:reqs": "pnpm --filter @rc/origin-check coverage:reqs",
     "shot": "pnpm --filter @rc/shots shot",

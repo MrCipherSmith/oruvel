@@ -45,6 +45,8 @@ export type {
 export { connectVoice } from "./voice";
 export type { VoiceBridge, VoiceLetterSnapshot, VoiceLineSnapshot, VoicePanel, VoiceSnapshot } from "./voice";
 // --- voice: end ---
+export { connectMusic } from "./music";
+export type { MusicBridge, MusicSnapshot } from "./music";
 // --- the Almanac (the reference book and its "how it works" links): begin ---
 export { BOOK_TOPICS, connectRefBook } from "./refbook";
 export type { BookEntry, BookFigure, BookLine, BookSample, BookSection, BookTopic, RefBookBridge } from "./refbook";

@@ -118,6 +118,9 @@ const PARTS: Readonly<Record<string, string>> = {
   "log: close": one(id("herald-log-close")),
   "menu": one(id("game-menu")),
   "menu: voice": one(id("voice-row")),
+  "menu: music": one(id("music-row")),
+  "menu: music volume": one(id("music-volume")),
+  "menu: music switch": one(id("music-mute")),
   "save name": one(id("save-name")),
   "save name: field": one(id("save-name-field")),
   "save name: back": one(id("save-name-cancel")),
@@ -169,6 +172,9 @@ const SIZES: Readonly<Record<string, readonly [number, number]>> = {
   "inspector: close": [36, 36],
   "log: close": [36, 36],
   "menu: voice": [300, 46],
+  "menu: music": [300, 46],
+  "menu: music volume": [88, 44],
+  "menu: music switch": [88, 44],
   "save name: back": [88, 44],
   "save name: save": [88, 44],
   "save notice: close": [36, 36],
@@ -875,10 +881,11 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     // ---- The menu: a sheet of rows, the voice setting one of them. ----
     stop = "menu";
     await tap(id("menu-button"));
-    const menu = (await reachable(["menu", "menu: voice"]))["menu"];
+    const menu = (await reachable(["menu", "menu: voice", "menu: music", "menu: music volume", "menu: music switch"]))["menu"];
     if (menu != null && (Math.abs(menu.w - strip.width) > 1 || Math.abs(menu.y + menu.h - strip.height) > 1)) fail(`the menu is not a sheet from the lower edge (${describe(menu)})`);
     await shoot();
-    await reachableInside("the menu's entries", `${id("game-menu")} button:not([disabled])`, 6, [300, 46]);
+    // The switch of the music shares its row with the slider; its own size is checked above.
+    await reachableInside("the menu's entries", `${id("game-menu")} button:not([disabled]):not(${id("music-mute")})`, 6, [300, 46]);
     const muted = (): Promise<string> => call<string>(`${one(id("voice-row"))}?.getAttribute("data-muted") ?? ""`);
     const voiceBefore = await muted();
     await tap(id("voice-row"));

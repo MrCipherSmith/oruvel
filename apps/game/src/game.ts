@@ -4,11 +4,11 @@
 // keeps the city. No rule lives here.
 
 import { browserVoiceOptions, createWebVoiceOutput } from "@rc/audio"; // voice
-import { loadVoice, loadVoiceFiles } from "@rc/content"; // voice
+import { loadMusic, loadVoice, loadVoiceFiles } from "@rc/content"; // voice, music
 import { createGameView, loadGameKit, walkerThing, type PersonHit } from "@rc/render-babylon";
 import { CRASH_FREE, crashCodeOf, crashNext, maySave, type CrashState, type RingSpec, type SaveStamp, type SlotKind } from "@rc/save";
 import { RUIN_RUBBLE, type SaveDoc } from "@rc/sim-core";
-import { connectGameMenu, connectGuidance, connectMapScroll, connectRefBook, connectVoice, mountUi, setLanguage, t, type MapScrollChoice, type SelectionRef } from "@rc/ui";
+import { connectGameMenu, connectGuidance, connectMapScroll, connectMusic, connectRefBook, connectVoice, mountUi, setLanguage, t, type MapScrollChoice, type SelectionRef } from "@rc/ui";
 
 import { AUTOSAVE_TUNABLES, createAutosaver } from "./autosave";
 import { createGuidance } from "./guide/guidance"; // guidance
@@ -19,6 +19,8 @@ import {
 } from "./input";
 import { keepInputSettings, nextScrollGesture, readInputSettings } from "./input/settings"; // map scroll
 import { browserClock, browserFrames, createGameLoop, createSimBridge } from "./loop";
+import type { MusicDebug } from "./music/music";
+import { createTownMood, type TownMood } from "./music/townMood";
 import { showNotice } from "./notice";
 import { readGameParams } from "./pageMode";
 import { createRefBook, loadPictures } from "./refbook";
@@ -120,6 +122,8 @@ export interface GameDebug {
     readonly context: string;
     readonly contextSeconds: number;
   };
+  /** The music: its mood and the town's, what sounds now and how loud, and why the town is in trouble. */
+  readonly music: MusicDebug & { readonly causes: ReturnType<TownMood["look"]>["causes"] };
   /** The save this city was opened from, or null for a new city; the folder its saves go to; the state hash it was opened with. */
   readonly openedFrom: string | null;
   readonly saveFolder: string;
@@ -325,7 +329,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   // or a key (FR-AUD-01): until then the output has no context and asks for no file.
   const voiceDef = loadVoice();
   const voiceSettings = await readVoiceSettings(storage, voiceDef.play.defaultVolumePercent);
-  const voiceOutput = createWebVoiceOutput(browserVoiceOptions(voiceSettings.volumePercent));
+  const voiceOutput = createWebVoiceOutput({ ...browserVoiceOptions(voiceSettings.volumePercent), createContext: start.soundContext });
   const voice = createGameVoice({
     view: cityView, content, mission, language: params.language, voice: voiceDef, files: loadVoiceFiles(), output: voiceOutput, clock: browserClock,
     continued, saved: savedUi?.["voice"], settings: voiceSettings,
@@ -359,6 +363,10 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   if (start.afterGesture) voiceOutput.unlock();
   connectVoice(voice);
   // --- voice: end ---
+  // The music (D_music_moods): it plays since the title; here it learns the town's mood.
+  const { music } = start;
+  const townMood = createTownMood(cityView, content, loadMusic().rule);
+  connectMusic(music);
   // --- guidance (the Herald, the "what next" line, the Council's letter, house needs): begin ---
   const guidance = createGuidance({
     view: cityView, content, mission, loop, clock: browserClock, continued, saved: savedUi?.["guidance"],
@@ -659,6 +667,9 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       router.reaim();
       // The pointer says when it would drag the view (the space bar held, a drag going on): style.css draws it.
       if (canvas.dataset["grab"] !== router.grab) canvas.dataset["grab"] = router.grab;
+      music.setMood(townMood.look().mood);
+      music.setPaused(info.paused);
+      music.setDucked(voice.facts().sound === "spoken"); // the herald's words come first
       voice.frame(); // voice: the queue's time is the real time, also while the town stands
       view.render(info.alpha);
       if (mayReplaceSaves) autosaver.onFrame(info.nowMs, info.paused);
@@ -777,6 +788,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       entry,
       continued,
       get voice() { return { ...voice.facts(), unlocked: voiceOutput.unlocked, ...voiceOutput.stats }; },
+      get music() { return { ...music.facts(), causes: townMood.look().causes }; },
       openedFrom: opened?.slotId ?? null,
       saveFolder: start.city.folder,
       openedHash: city.hash(), // the clock has not started yet

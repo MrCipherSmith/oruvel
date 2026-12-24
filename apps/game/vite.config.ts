@@ -177,6 +177,10 @@ const VOICE_FILE = /\/voice\/[a-z]{2}\/[a-z0-9.]+\.m4a(\?.*)?$/;
  * recordings that were made again, until they age out.
  */
 const VOICE_CACHE_ENTRIES = 1000;
+/** A shipped piece of music: `music/<piece>.<hash>.m4a`. */
+const MUSIC_FILE = /\/music\/[a-z0-9_]+\.[0-9a-f]{10}\.m4a$/;
+/** Pieces the service worker keeps at most, one to two megabytes each: the planned soundtrack twice over. */
+const MUSIC_CACHE_ENTRIES = 12;
 
 // Static site (INF-M2). The web build goes to `dist/web`: `dist/` itself also receives the
 // TypeScript declaration output of `tsc -b`, and both are git-ignored.
@@ -234,6 +238,12 @@ export default defineConfig({
             urlPattern: VOICE_FILE,
             handler: "CacheFirst",
             options: { cacheName: "voice", expiration: { maxEntries: VOICE_CACHE_ENTRIES }, cacheableResponse: { statuses: [200] } },
+          },
+          {
+            // The music (D_music_moods): kept once a piece was played, never fetched ahead. Without a network a piece that is not here is skipped (FR-OFF-01).
+            urlPattern: MUSIC_FILE,
+            handler: "CacheFirst",
+            options: { cacheName: "music", expiration: { maxEntries: MUSIC_CACHE_ENTRIES }, cacheableResponse: { statuses: [200] } },
           },
         ],
       },

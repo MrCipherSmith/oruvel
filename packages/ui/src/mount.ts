@@ -11,6 +11,7 @@ import { askQuickLoad, connectGameMenu, menuPage, showMenuPage } from "./gameMen
 import { connectGuidance } from "./guidance"; // guidance
 import { bookOpen, connectRefBook, toggleBook } from "./refbook";
 import * as store from "./store";
+import { connectMusic } from "./music";
 import { connectVoice } from "./voice"; // voice
 import { language, setLanguage, type Language } from "./text/runtime";
 import { watchWindowClass } from "./windowClass";
@@ -117,6 +118,7 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
       stopSamples();
       connectGuidance(null); // guidance
       connectVoice(null); // voice
+      connectMusic(null);
       connectGameMenu(null);
       connectRefBook(null);
       store.resetPanels();

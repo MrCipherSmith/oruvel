@@ -6,15 +6,19 @@
 //   pnpm voice:check   -> voice-check    lines, masters, shipped files and their list agree (needs no encoder)
 //   pnpm voice:measure -> voice-measure  what can be measured of every master, for whoever prepares them (loudness needs ffmpeg)
 //   pnpm voice:encode  -> voice-encode   masters -> apps/game/public/voice/**.m4a and the list of them (needs ffmpeg)
+//   pnpm music:check   -> music-check    the same for the background music (needs no encoder; also a part of lint)
+//   pnpm music:encode  -> music-encode   masters -> apps/game/public/music/*.m4a and the list of them (needs ffmpeg)
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ASSET_CATEGORIES } from "@rc/asset-kit";
-import { loadVoice, loadVoiceFiles, textCatalogues } from "@rc/content";
+import { loadMusic, loadMusicFiles, loadVoice, loadVoiceFiles, textCatalogues } from "@rc/content";
 import { buildAssets, listFiles } from "./build.js";
 import { formatIconLintReport, lintIconsDirectory } from "./icon-lint.js";
 import { glyphSheetEntries, iconSheetEntries, renderIconSheet } from "./icon-sheet.js";
 import { formatLintReport, lintDirectory } from "./lint.js";
+import { checkMusic, formatMusicCheck } from "./music/check.js";
+import { encodeMusic } from "./music/encode.js";
 import { BUILT_DIR, ICONS_DIR, RECIPES_DIR, REPO_ROOT, REPORTS_DIR, SHEETS_DIR, relativePosix } from "./paths.js";
 import {
   FIGURE_SHEET_SCALES, SHEET_SCALES, categoryItems, encodePng, figureLineupItems, kitItems, renderSheet, setItems, tilingItems, tradeItems,
@@ -48,11 +52,26 @@ async function lint(): Promise<number> {
   console.log(formatIconLintReport(icons));
   const voice = voiceChecked();
   console.log(formatVoiceCheck(voice));
+  const music = musicCheck();
   if (report.files === 0 || icons.files === 0) {
     console.error("asset lint: nothing to check; run `pnpm assets` first");
     return 1;
   }
-  return report.errors === 0 && icons.errors === 0 && voice.errors.length === 0 ? 0 : 1;
+  return report.errors === 0 && icons.errors === 0 && voice.errors.length === 0 && music === 0 ? 0 : 1;
+}
+
+/** Prints what the check of the music found; 0 when nothing is wrong. */
+function musicCheck(): number {
+  const files = loadMusicFiles();
+  const errors = checkMusic(REPO_ROOT, loadMusic(), files);
+  console.log(formatMusicCheck(files, errors));
+  return errors.length === 0 ? 0 : 1;
+}
+
+function musicEncode(): number {
+  const report = encodeMusic(REPO_ROOT, loadMusic());
+  console.log([...report.lines, ...report.problems.map((problem) => `PROBLEM ${problem}`)].join("\n"));
+  return report.problems.length === 0 ? 0 : 1;
 }
 
 const voiceChecked = (): VoiceCheck => checkVoice({ root: REPO_ROOT, voice: loadVoice(), files: loadVoiceFiles(), catalogues: textCatalogues });
@@ -148,10 +167,11 @@ function paletteTable(): Promise<number> {
 
 const commands: Readonly<Record<string, () => Promise<number>>> = {
   build, lint, sheet, "palette-table": paletteTable, "voice-check": voiceCheck, "voice-measure": voiceMeasure, "voice-encode": voiceEncode,
+  "music-check": () => Promise.resolve(musicCheck()), "music-encode": () => Promise.resolve(musicEncode()),
 };
 const command = commands[process.argv[2] ?? ""];
 if (command === undefined) {
-  console.error("usage: tsx src/cli.ts <build|lint|sheet|palette-table|voice-check|voice-measure|voice-encode>");
+  console.error("usage: tsx src/cli.ts <build|lint|sheet|palette-table|voice-check|voice-measure|voice-encode|music-check|music-encode>");
   process.exitCode = 2;
 } else {
   process.exitCode = await command();

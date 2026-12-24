@@ -1,0 +1,94 @@
+{
+  "_note": "Tunables of the background music (D_music_moods): how the masters under assets/src/music become shipped files (encode, pieces), which piece belongs to which mood (moods), how they are played (play) and when a town is in which mood (rule). Sound only: no rule of the simulation reads this file, it is not part of ContentDb and does not enter dataVersion, so changing it never changes a save or a replay. A change to 'encode' or 'pieces' asks for `pnpm music:encode` again: the check compares a hash of both with the one the shipped files were made with. Nobody has listened to any of this: every level and time below is reasoned or measured, not judged by ear. ENCODE. loudnessLufs -24: the integrated loudness every piece is brought to; the masters measured -30.9, -14.4 and -19.2, so the same slider position would have meant three different volumes. It lies 5 LU under the voice (-19), and the quiet piece still keeps about 9 dB of headroom after its gain, so no limiter is needed. loudnessToleranceLu 1, truePeakMaxDb -2 and encodedTruePeakMaxDb -1 as for the voice. sampleRate 44100: that of all three masters, so nothing is resampled. bitrateKbps 128: stereo AAC-LC; the masters are lossy already (about 120 to 320 kbit/s), so a lower rate would add a second loss that can be heard, and a higher one keeps nothing. PIECES (from the samples). desert_theme: the first 0.57 s are near-silent and its music breaks off at 95.9 s without a fade, followed by 2.4 s of nothing; so it is used from 0.5 to 95.9 s, with 5 s of fade written over the cut, and it is played once at a time, not looped. meditation: it fades in by itself in half a second and out over its last 3.5 s, to -45 dB where the file ends; it is used whole, with the last second faded to nothing, and played once at a time. desert_loop: full level at both ends and exactly 64.000 s, 32 bars at 120 beats a minute; the step from its last sample to its first (0.05) is a quarter of the steps inside it, so it is a true loop: rounds 2, about two minutes for one playing, and wrapMs 2000 carries its first two seconds once more after its end, so that the jump back lies inside the file and does not depend on the silence an AAC decoder may leave at the ends. The player fades it in and out. MOODS. The first piece of a mood opens it; after it the next is drawn by weight. start: desert_theme alone (the owner's choice for the beginning; also the title and the saves list). routine: meditation (the owner's choice), and one time in four desert_theme as a guest, because one piece of two minutes would come about twenty times in an hour; take the guest out to have the routine piece alone. trouble: desert_loop alone, so that it keeps its meaning. PLAY (real time). defaultVolumePercent 50: a slider position, heard as a quarter of the full amplitude (-12 dB); with it the music lies about 13 LU under the voice at the voice's own default (80), which is background. crossfadeMs 6000: slow enough that a change of mood is noticed afterwards and not as a cut, short enough that trouble is heard while a fire still burns (5 days, 20 s at normal speed). softStartMs 2500: a piece that comes out of silence. switchFadeMs 400: the player's own switch answers at once. hiddenFadeMs 250: a hidden page falls silent before a browser slows its timers. gapMinSeconds 20 and gapMaxSeconds 60: PRD FR-AUD-04. repeatGapPercent 150 and gapCapSeconds 150: the first repeat of a piece comes after an ordinary silence, and before each further one in a row the silence is half as long again, up to two and a half minutes, so that a long trouble or a long opening thins out instead of drumming. maxInRow 2: where a mood has two pieces, none comes three times running. moodStaySeconds 45: a mood that has just begun is kept at least so long unless trouble begins; at 4x a day is one second and the music would otherwise turn with every small thing. duckPercent 35 (about -9 dB): the music under the herald's words; duckMs 350 goes down within the first syllable, unduckDelayMs 1200 waits out the pause between two lines (voice.json gapMs 700), unduckMs 1800 comes back unnoticed. pausePercent 60 (about -4 dB) in pauseMs 800: a paused town is quieter, not silent. loadTimeoutMs 20000: a file that has not come by then is skipped; retrySeconds 120: when a file that failed is asked for again. RULE (game days; 24 to a month, 240 to a year). Measured on the settler's runs of mission 1, 5 years, seeds 1 to 4 of six plans. The start ends at startResidents 50 or after startDays 120, whichever comes first: the first harvest comes in on about day 96 and is in the stalls by day 110, and the settler's towns pass 50 residents on day 107 to 111, so the opening is the time before a town can feed itself; 120 days are half a year, 8 minutes at normal speed, for a town that grows slowly. Until then food is no trouble, because there is none by design. foodEnterTenths 10 for foodHoldDays 6: food within reach (what homes, stalls and, when a stall stands, granaries hold) is under one month of what the residents eat. An empty granary with full stalls and larders is ordinary before a harvest: the winning towns of seeds 1 and 2 stood at 1.4 to 2 months then, so they do not trip it. foodLeaveTenths 15: it is over at a month and a half, so that one buyer's load does not end it. fireHoldDays 1: a fire that has burnt for a day; a fire put out on its first day changes nothing. leavingPercent 10 of the highest number of residents within leavingWindowDays 48, and leavingMinResidents 8 (two families), for leavingHoldDays 1: the one or three families that a thriving town loses to a lean month are 3 percent at most. floodMonth ebb (the last month of the Swell, when the water goes and everyone has seen how far it came), floodDryPlotsPercent 50 with floodMinPlots 2, for floodHoldDays 6: at least half of the plots stayed dry, so next harvest is lost to the river; the dry months after it are ordinary and count for nothing. debtHoldDays 24: a purse under zero for a whole month; a short dip, or the Council's rescue gift, ends sooner. clearDays 12: trouble ends when no cause has stood for half a month (48 s at normal speed), so that a town that burns or starves on and off keeps one music. With these values the shipped plan's four towns, which all win on day 581 to 617, change their mood 0, 0, 3 and 6 times in the five years after the opening (0, 0, 0 and 2 times before the victory; seed 3 has real low floods), and the twenty towns of the five worse plans 1 to 18 times.",
+  "encode": {
+    "loudnessLufs": -24,
+    "loudnessToleranceLu": 1,
+    "truePeakMaxDb": -2,
+    "encodedTruePeakMaxDb": -1,
+    "sampleRate": 44100,
+    "bitrateKbps": 128
+  },
+  "pieces": [
+    {
+      "id": "desert_theme",
+      "master": "assets/src/music/desert_theme.ogg",
+      "startMs": 500,
+      "endMs": 95900,
+      "fadeInMs": 50,
+      "fadeOutMs": 5000,
+      "rounds": 1,
+      "wrapMs": 0
+    },
+    {
+      "id": "meditation",
+      "master": "assets/src/music/meditation.ogg",
+      "startMs": 0,
+      "endMs": 124000,
+      "fadeInMs": 0,
+      "fadeOutMs": 1000,
+      "rounds": 1,
+      "wrapMs": 0
+    },
+    {
+      "id": "desert_loop",
+      "master": "assets/src/music/desert_loop.mp3",
+      "startMs": 0,
+      "endMs": 64000,
+      "fadeInMs": 0,
+      "fadeOutMs": 0,
+      "rounds": 2,
+      "wrapMs": 2000
+    }
+  ],
+  "moods": {
+    "start": [
+      { "piece": "desert_theme", "weight": 1 }
+    ],
+    "routine": [
+      { "piece": "meditation", "weight": 3 },
+      { "piece": "desert_theme", "weight": 1 }
+    ],
+    "trouble": [
+      { "piece": "desert_loop", "weight": 1 }
+    ]
+  },
+  "play": {
+    "defaultVolumePercent": 50,
+    "crossfadeMs": 6000,
+    "softStartMs": 2500,
+    "switchFadeMs": 400,
+    "hiddenFadeMs": 250,
+    "gapMinSeconds": 20,
+    "gapMaxSeconds": 60,
+    "repeatGapPercent": 150,
+    "gapCapSeconds": 150,
+    "maxInRow": 2,
+    "moodStaySeconds": 45,
+    "duckPercent": 35,
+    "duckMs": 350,
+    "unduckMs": 1800,
+    "unduckDelayMs": 1200,
+    "pausePercent": 60,
+    "pauseMs": 800,
+    "loadTimeoutMs": 20000,
+    "retrySeconds": 120
+  },
+  "rule": {
+    "startDays": 120,
+    "startResidents": 50,
+    "foodEnterTenths": 10,
+    "foodLeaveTenths": 15,
+    "foodHoldDays": 6,
+    "fireHoldDays": 1,
+    "leavingWindowDays": 48,
+    "leavingPercent": 10,
+    "leavingMinResidents": 8,
+    "leavingHoldDays": 1,
+    "floodMonth": "ebb",
+    "floodDryPlotsPercent": 50,
+    "floodMinPlots": 2,
+    "floodHoldDays": 6,
+    "debtHoldDays": 24,
+    "clearDays": 12
+  }
+}

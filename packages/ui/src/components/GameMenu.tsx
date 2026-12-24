@@ -20,7 +20,9 @@ import { bookConnected, bookHotkey, openBook } from "../refbook";
 import styles from "./GameMenu.module.css";
 import plate from "./plate.module.css";
 import { SavesScreen } from "./SavesScreen";
+import { MusicRow } from "./Music";
 import { VoiceRow } from "./Voice"; // voice
+import { music } from "../music";
 import { MAP_SCROLL_KEYS, mapScroll, nextMapScroll } from "../mapScroll"; // map scroll
 import { windowClass } from "../windowClass";
 
@@ -119,6 +121,11 @@ function MenuList() {
             <VoiceRow />
           </li>
         ) : null}
+        {music.value === null ? null : (
+          <li>
+            <MusicRow />
+          </li>
+        )}
         {/* map scroll: what scrolling over the map does; a press takes the next of the three */}
         {mapScroll.value === null ? null : (
           <Entry id="menu-scroll" glyph="sliders" label={t("ui.menu.scroll.label")} note={`${t(MAP_SCROLL_KEYS[mapScroll.value])}. ${t("ui.menu.scroll.next")}`} onSelect={nextMapScroll} />

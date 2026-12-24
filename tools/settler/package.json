@@ -13,6 +13,7 @@
     "probes": "tsx src/cli/probes.ts",
     "round1": "tsx src/cli/round1.ts",
     "round1-scenes": "tsx src/cli/round1-scenes.ts",
+    "music-scenes": "tsx src/cli/music-scenes.ts",
     "scenes": "tsx src/cli/scenes.ts",
     "save-cost": "tsx src/cli/save-cost.ts",
     "owner-session": "tsx src/cli/owner-session.ts"

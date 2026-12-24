@@ -12,6 +12,9 @@
 # Files under assets/ carry a content hash in their name: cache for a year, never revalidate.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+# So do the pieces of music.
+/music/*
+  Cache-Control: public, max-age=31536000, immutable
 
 # Entry files: always revalidated, so a new deploy is seen at the next visit.
 /

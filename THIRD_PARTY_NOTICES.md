@@ -11,6 +11,17 @@ copied here; each carries its own licence.
 
 The build publishes both licence texts next to the game, under `licences/`.
 
+## Music (CC0 1.0)
+
+Three pieces from opengameart.org, each published there under CC0; the author is named although the
+licence does not ask for it. Masters in `assets/src/music/`, shipped files in
+`apps/game/public/music/`, details in `assets/origin-log/music.jsonl`.
+
+- "Desert theme" by yd: <https://opengameart.org/content/desert-theme>.
+- "Egyptian meditation music" by brandon75689, submitted by HaelDB:
+  <https://opengameart.org/content/egyptian-meditation-music>.
+- "Desert Loop" by iamoneabe: <https://opengameart.org/content/desert-loop>.
+
 ## Keryx (MIT)
 
 The development tooling files in `.metaproject/` and `.keryx/` come from Keryx. They are not part

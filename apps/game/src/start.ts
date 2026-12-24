@@ -8,11 +8,14 @@
 // browser checks (`new=1`, `debug=1`); and whatever the running game asked for just before
 // it reloaded the page (a save from its menu, the title).
 
+import { loadMusic, loadMusicFiles } from "@rc/content";
+import { browserVoiceOptions } from "@rc/audio";
 import { createIndexedDbStorage, createSaveService, detectCompression, explainFailure, type LoadedSave, type SaveFailure, type SaveService, type SaveStorage } from "@rc/save";
 import type { SaveDoc, Sim } from "@rc/sim-core";
 import { mountFront, mountTitlePicture, setLanguage, t, type FrontHandle, type FrontScreenName, type PictureScene, type TitlePicture } from "@rc/ui";
 
 import { loadFirstMission, type LoadedMission } from "./mission";
+import { browserMusic, sharedContext, type PageMusic } from "./music/music";
 import { showNotice } from "./notice";
 import { readGameParams } from "./pageMode";
 import type { AppUpdate } from "./pwa";
@@ -48,6 +51,10 @@ export interface GameStart {
   readonly city: OpenedCity;
   /** The town was opened by a press on the title in this page, so sound may start at once (FR-AUD-01). */
   readonly afterGesture: boolean;
+  /** The music of the page: it began with the title and goes on in the town. */
+  readonly music: PageMusic;
+  /** The one context for all sound of the page. Not to be called before a press. */
+  readonly soundContext: ReturnType<typeof sharedContext>;
   /** Starts the page again as the intent says. False when that cannot be done; nothing was started then. */
   leave(intent: StartIntent): boolean;
 }
@@ -100,6 +107,10 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
   const mission = await loadFirstMission();
   const { content } = mission;
   const storage = createIndexedDbStorage();
+  const soundContext = sharedContext(() => browserVoiceOptions(0).createContext());
+  const music = browserMusic(loadMusic(), loadMusicFiles(), storage, soundContext);
+  // For the browser check: the music is there before any town, so it has a handle of its own.
+  if (params.debug) Object.defineProperty(window, "__music", { get: () => music.facts() });
   const gate = { mayWrite: (): boolean => true };
   const saves = createSaveService({ storage, compression: detectCompression(), mayWrite: () => gate.mayWrite() });
   const revive = (doc: SaveDoc): Sim => reviveCity(content, doc);
@@ -133,7 +144,7 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
     window.clearTimeout(stopNotice);
     showNotice(noticeCard, { text: t("ui.page.loading") });
     const { startGame } = await import("./game.js");
-    await startGame(update, { mission, saves, storage, gate, city, afterGesture, leave });
+    await startGame(update, { mission, saves, storage, gate, city, afterGesture, music, soundContext, leave });
     // The town's first frame is drawn in the coming animation frame, before this is called in it.
     window.requestAnimationFrame(() => picture?.close());
   };

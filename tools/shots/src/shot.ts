@@ -25,6 +25,9 @@
 //   pnpm shot --signs               what the town shows about itself: lots empty, awaited and lived in,
 //                                   buildings at work and idle, the terraces with a plot in hand, a
 //                                   ringed place, people of a dry house (see signs.ts)
+//   pnpm shot --music               the music in the built game: the title, the opening, the everyday and a
+//                                   fire, by the player's own state: which piece sounds, the crossfade,
+//                                   the ducking, the volume, the switch, a hidden page (see music.ts)
 //   pnpm shot --voice               the voice in the built game, behind the site's own headers: the
 //                                   letter is asked for and played after the first click and not
 //                                   before, a muted game and an English one ask for no recording,
@@ -156,6 +159,12 @@ if (args.has("play")) {
   const problems = await runVoiceCheck(args);
   for (const problem of problems) console.log(`PROBLEM ${problem}`);
   console.log(problems.length === 0 ? "voice check: PASS" : "voice check: FAIL");
+  if (problems.length > 0) process.exitCode = 1;
+} else if (args.has("music")) {
+  const { runMusicCheck } = await import("./music.js");
+  const problems = await runMusicCheck(args);
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "music check: PASS" : "music check: FAIL");
   if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("signs")) {
   const { runSignShots } = await import("./signs.js");

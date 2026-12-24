@@ -11,6 +11,7 @@ import type { SaveCity, SaveEntry } from "../front";
 import { askQuickLoad, connectGameMenu, menuPage, type GameMenuBridge, type GameMenuState, type SaveNoticeSample } from "../gameMenu";
 import { connectMapScroll, type MapScrollChoice } from "../mapScroll";
 import { shippedCalendar } from "../mock/mockCalendar";
+import { connectMusic, type MusicSnapshot } from "../music";
 import { setCatalogueOverride, setLanguage, takeMissingKeys } from "../text/runtime";
 import { GameMenu, MenuButton, SaveNotice } from "./GameMenu";
 import { SavesScreen } from "./SavesScreen";
@@ -98,6 +99,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => {
     connectMapScroll(null);
+    connectMusic(null);
     connectGameMenu(null);
     render(null, root);
   });
@@ -120,6 +122,46 @@ describe("the menu button", () => {
 });
 
 describe("the menu", () => {
+  it("has the music's setting: a slider that is off with the switch, and nothing without a shell behind it", () => {
+    connect();
+    click("menu-button");
+    expect(query("music-row")).toBeNull();
+    let setting: MusicSnapshot = { volumePercent: 50, muted: false };
+    let tell: ((next: MusicSnapshot) => void) | null = null;
+    const change = (patch: Partial<MusicSnapshot>): void => {
+      setting = { ...setting, ...patch };
+      tell?.(setting);
+    };
+    act(() => {
+      connectMusic({
+        subscribe(listener) {
+          tell = listener;
+          listener(setting);
+          return () => {
+            tell = null;
+          };
+        },
+        setVolume: (volumePercent) => change({ volumePercent }),
+        setMuted: (muted) => change({ muted }),
+      });
+    });
+    const slider = find("music-volume") as HTMLInputElement;
+    expect(slider.value).toBe("50");
+    expect(slider.getAttribute("aria-valuetext")).toBe("Громкость музыки: 50 %");
+    act(() => {
+      slider.value = "35";
+      slider.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(setting.volumePercent).toBe(35);
+    expect(find("music-mute").textContent).toBe("включена");
+    click("music-mute");
+    expect(setting).toEqual({ volumePercent: 35, muted: true });
+    expect(find("music-mute").textContent).toBe("выключена");
+    expect(find("music-mute").getAttribute("aria-label")).toBe("Включить музыку");
+    expect((find("music-volume") as HTMLInputElement).disabled).toBe(true);
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
   it("has a row for what scrolling over the map does: it names the setting, and a press takes the next one", () => {
     connect();
     click("menu-button");

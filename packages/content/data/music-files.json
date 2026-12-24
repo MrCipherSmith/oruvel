@@ -1,0 +1,38 @@
+{
+  "_note": "Written by `pnpm music:encode` (tools/asset-build/src/music/encode.ts); not edited by hand. One entry for each shipped piece of the background music: the file below the site's root with its length, size and hash, the hash of the master it was made from, and the loudness (hundredths of LUFS) and true peak (hundredths of dB) measured on the decoded shipped file. settingsSha256 is the hash of the sections 'encode' and 'pieces' of music.json the files were made with. `pnpm music:check` compares all of it with the tree and needs no encoder. Not part of ContentDb and not in dataVersion.",
+  "schema": 1,
+  "settingsSha256": "887e9f3e17a34bdaca48400dda0a25dae3ee13765bb0e056b081864fa6377e0a",
+  "encoder": "ffmpeg 6.1.1-3ubuntu5, native AAC-LC encoder",
+  "files": [
+    {
+      "piece": "desert_theme",
+      "file": "music/desert_theme.4a24fc60af.m4a",
+      "ms": 95400,
+      "bytes": 1672127,
+      "sha256": "4a24fc60af2e9e499a3d37ad80c3941c578ea3fc9a0f2ca12effa70cb8a83ccf",
+      "masterSha256": "086f52dc18e1db9a51831708295ae6e758f2f5edf79a0241b390d72bfb858c01",
+      "loudnessCentiLufs": -2400,
+      "truePeakCentiDb": -930
+    },
+    {
+      "piece": "meditation",
+      "file": "music/meditation.210a556978.m4a",
+      "ms": 124000,
+      "bytes": 2025797,
+      "sha256": "210a556978e79daa22b2d6eb614559724d7599d7b35763391a9c6ccc9b9e0551",
+      "masterSha256": "e180b3990ef5bf86382d19a47183fc66d71a9cfbe5614a7877169c0b7ccf89b5",
+      "loudnessCentiLufs": -2400,
+      "truePeakCentiDb": -1160
+    },
+    {
+      "piece": "desert_loop",
+      "file": "music/desert_loop.149a72caa3.m4a",
+      "ms": 66000,
+      "bytes": 1146306,
+      "sha256": "149a72caa3775efed2b90ec7b6094b2695801f23337495ffb09f23a24809d6f3",
+      "masterSha256": "84cbd097d87c751e3bf6cb032c3723551e1c7e01d09dc5894cba23bf7ed20f42",
+      "loudnessCentiLufs": -2410,
+      "truePeakCentiDb": -680
+    }
+  ]
+}
