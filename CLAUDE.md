@@ -35,10 +35,12 @@ An original real-time 3D river-valley city-building game. Planning documents liv
 - A pull request is merged only when CI is green; it is merged by fast-forward so that the
   commits keep their author. Rebase the branch on `main` first if it is behind.
 - Commit messages and pull request descriptions carry no tool attribution lines.
-- CI minutes are limited. A topic branch is checked through its pull request only, and the
-  browser tier runs there once per push: run `pnpm check` and the browser checks locally first
-  (`pnpm shot --game`, `pnpm shot --play`), and push a branch when it is ready, not commit by
-  commit. A change to documents alone skips the browser tier.
+- The browser tier of CI takes about 25 minutes and is for big updates of the mechanics or the
+  interface: it runs on a pull request with the label `full-check`. Several updates that follow
+  one another are checked together, on the last one. An intermediate version needs `pnpm check`
+  and the browser walks (`pnpm shot --game`, `pnpm shot --play`, the walk of the part that
+  changed) run locally before the push, and the cheap tier green; the owner then tries it on the
+  live site. Push a branch when it is ready, not commit by commit.
 
 ## Work journal
 

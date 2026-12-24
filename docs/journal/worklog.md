@@ -180,3 +180,6 @@ This repository starts from one commit, so the earlier steps are listed here onc
   (`tools/shots/src/handsFree.ts`). Not checked: a real trackpad and mouse, a screen reader.
 - The owner listened to the music that was found and chose music that follows the state of the
   town.
+- The owner tries intermediate versions on the live site, so the long browser tier now runs for
+  big updates only: on a pull request with the label `full-check` (see `CLAUDE.md` and the head
+  of `.github/workflows/ci.yml`).

@@ -11,21 +11,23 @@ name: ci
 # The test groups are scripts of package.json, so each step runs the same way locally.
 # Together the groups run every test once: `test:unit` is everything the others leave out.
 # Actions are pinned by commit; the comment names the release. All of them run on Node 24.
-# What runs when (the account's minutes are limited, and the browser tier is the dear one):
+# What runs when (the owner's choice of 2026-12-24: the long browser tier is for big updates):
 #
-#   pull request (a draft counts)  tier 1, and tier 2 unless the change cannot reach the game
-#   push to main                   tier 1 only
-#   run by hand                    both tiers
+#   pull request                         tier 1
+#   pull request labelled "full-check"   tier 1, and tier 2 unless the change cannot reach the game
+#   push to main                         tier 1 only
+#   run by hand                          both tiers
 #
-# A topic branch is checked once, through its pull request: a push to a branch without one
-# starts nothing. A pull request is merged by fast-forward, so the commit that reaches main
-# is the very commit whose pull request passed both tiers; main repeats the cheap tier as a
-# guard and leaves the browser tier out. Before 2026-12-24 every commit ran both tiers
-# three times (push, pull request, main), about 75 runner minutes for one merged change.
+# The label is for a big update of the mechanics or the interface, or for several smaller ones
+# checked together. An intermediate version is walked through in a browser before it is pushed
+# (`pnpm shot --game`, `--play` and the walk of the part that changed), and the owner tries it
+# on the live site. A push to a branch without a pull request starts nothing. A pull request is
+# merged by fast-forward, so the commit that reaches main is the very commit that was checked.
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
 
 # A newer push to a branch cancels the run of the older one.
@@ -78,8 +80,8 @@ jobs:
 
   tier2-browser:
     name: tier 2 (browser)
-    # Not on a push to main: see the table at the top.
-    if: github.event_name != 'push'
+    # Only for a pull request with the label "full-check", or by hand: see the table at the top.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-check'))
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
