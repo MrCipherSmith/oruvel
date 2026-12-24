@@ -641,7 +641,7 @@ export function buildBook(inputs: BookInputs): BookSample {
         see: [...(deeds ? ["treasury.deeds"] : []), "treasury.debt", "goals.mission"],
       },
       ...(deeds ? [{
-        id: "treasury.deeds", titleKey: "book.treasury.deeds" as TextKey, picture: null,
+        id: "treasury.deeds", titleKey: "book.treasury.deeds" as TextKey, picture: null, sign: "deeds" as const,
         lines: [line("book.treasury.deeds.1"), line("book.treasury.deeds.2"), line("book.treasury.deeds.3")],
         figures: terms.steps.map((step) => plain(`book.fig.deed.${step.condition}`, rings(step.rings), stepParams(content, step))),
         see: ["treasury.rings", "goals.mission"],
