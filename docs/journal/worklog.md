@@ -78,3 +78,13 @@ This repository starts from one commit, so the earlier steps are listed here onc
   the new list. A save that names a retired good loads once its stock is dropped
   (`packages/save/src/retired-goods.ts`); every path that opens a save goes through
   `apps/game/src/saves/revive.ts`. No building and no rule in code yet.
+- The browser check of the game view failed once on the hosted runner and passed locally: it
+  counted writes around a pause, and the save a running town gets every ten seconds can land
+  on the frame before the pause. The check now asks whether the newest save holds the tick
+  the town stands at (`tools/shots/src/gameLayout.ts`).
+- The touch plan was brought in line with two pictures of the live game on a phone
+  (`docs/planning/touch/touch-plan.md`, section 13; the pictures are not kept here). The
+  window was far lower than every emulated one: 826 x 256 CSS px in sight. The slice grew
+  from ten to eleven sessions and starts with a step "see and reach" (MT-01 and MT-06a); MT-06
+  is split in two; a low window is one under 500 px of height. The device check asks for
+  three more pictures. The first step was started on `feat/touch-see-and-reach`.

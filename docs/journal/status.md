@@ -22,7 +22,7 @@ commit it serves.
 
 | Line | Branch | State | What is left |
 |---|---|---|---|
-| Play on a phone and a tablet | none (documents merged) | The analysis, the plan and the corrections to the specification are written and merged: `docs/planning/touch/`. Nothing of them is applied and no code is written. | The owner runs the device check (`docs/planning/touch/device-check-ru.md`) and reads the plan (`touch-plan.md`, assumptions in its section 12). Then the corrections are applied and the first slice (MT-01 to MT-06) starts on a new branch. |
+| Play on a phone and a tablet | `feat/touch-see-and-reach` | The analysis, the plan and the corrections to the specification are in `docs/planning/touch/`; the corrections are not applied yet. Two pictures of the live game on a phone held sideways were read (`touch-plan.md`, section 13): the browser showed a strip of 826 x 256 CSS px of a page laid out for about 378 px of height, so the build dock and the letter's buttons were out of sight. The slice now begins with a step "see and reach" (MT-01 and MT-06a, three sessions), which is being built on the branch. | Finish and merge the first step, then a picture from the phone decides what is next. The owner runs the device check (`docs/planning/touch/device-check-ru.md`); three pictures asked for there tell whether the bands belong to one browser. Then the corrections are applied and the slice goes on (MT-02 to MT-05, MT-06b). |
 | Accounts and cloud saves | none (proposal merged) | Step 1, the analysis and proposal, is written and merged: `docs/planning/accounts/accounts-proposal.md`. No code and no specification text changed. | The owner answers the questions of its section 10. Then step 2: the plan of work and the exact new texts for the specification and the terms, on a new branch. |
 
 The voice in the game (`D_voice_in_game`) and the title with saves (`D_title_and_saves`) are
@@ -58,7 +58,6 @@ These are recorded here until the pull request of each line adds its entry.
   measured. Four recordings differ a little from the reading guide (`pnpm voice:check` lists
   them): the letter has one pause of 962 ms where 900 is allowed, and three lines run 0.3 to
   0.4 s over their length.
-- The final goods table and five answers (shown before the goods pull request is opened).
 - The device check on an iPhone and an iPad (`docs/planning/touch/device-check-ru.md`), and the
   touch plan with its open assumptions (`touch-plan.md`, section 12): the home screen as the
   recommended way, OK as the only way to build by touch, the opening zoom, and whether touch
@@ -71,7 +70,7 @@ These are recorded here until the pull request of each line adds its entry.
 
 ## Next, in order
 
-1. Finish, review and merge the four lines that change the game or its data.
+1. The first step for the phone, "see and reach" (the row above).
 2. A second round of browser playtests on the live site, four personas, with voice, the title
    screen and the fixes of the first round (`docs/playtest/protocol.md`).
 3. Leftovers of the first round that are still open: Herald cards piling up, the small
