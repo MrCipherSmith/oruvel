@@ -25,7 +25,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { openPage } from "./browser.js";
+import { openPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
 
 const WIDTH = 1280;
@@ -97,7 +97,7 @@ export async function runHandsFreeShots(args: ReadonlyMap<string, string>): Prom
     call<Box | null>(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; const r = e.getBoundingClientRect(); return r.width === 0 || r.height === 0 ? null : { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }; })()`);
   const shoot = async (name: string): Promise<void> => {
     const file = resolve(SHOTS_OUT_DIR, `${name}.png`);
-    writeFileSync(file, await page.screenshot());
+    writeFileSync(file, await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS }));
     console.log(file);
     // A text that is not in the catalogue shows as its key in square brackets.
     const missing = await call<string>("(document.getElementById('ui-root')?.innerText.match(/\\[[a-z][A-Za-z0-9_.]+\\]/g) ?? []).join(' ')");
@@ -572,7 +572,7 @@ export async function runHandsFreeShots(args: ReadonlyMap<string, string>): Prom
     if (session.consoleErrors.length > 0) fail(`console errors: ${session.consoleErrors.join(" | ")}`);
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
-    writeFileSync(resolve(SHOTS_OUT_DIR, "hands-stopped.png"), await page.screenshot().catch(() => new Uint8Array()));
+    writeFileSync(resolve(SHOTS_OUT_DIR, "hands-stopped.png"), await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS }).catch(() => new Uint8Array()));
   } finally {
     await session.close();
   }

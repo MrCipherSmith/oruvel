@@ -39,7 +39,7 @@ import { resolve } from "node:path";
 
 import { ZOOM_STEPS_PIXELS_PER_UNIT } from "@rc/render-babylon";
 
-import { openPage, type BrowserPage } from "./browser.js";
+import { openPage, type BrowserPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { runLayoutShots } from "./gameLayout.js";
 import { runHandsFreeShots } from "./handsFree.js";
 import { runTouchLayoutShots } from "./touchLayout.js";
@@ -67,13 +67,6 @@ interface GameState {
 async function call<T>(page: BrowserPage, expression: string): Promise<T> {
   return (await page.evaluate(`JSON.parse(JSON.stringify(${expression} ?? null))`)) as T;
 }
-
-/**
- * A screenshot waits until the canvas has stayed in place for two frames. With software
- * rendering on a small CI runner a frame of the whole valley takes seconds, so the default
- * half minute is not enough at the farthest zoom step.
- */
-const SCREENSHOT_TIMEOUT_MS = 180_000;
 
 /** Lets a few frames pass so that every buffer and texture upload has landed, then shoots. */
 async function shoot(page: BrowserPage, name: string): Promise<boolean> {

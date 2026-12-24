@@ -23,7 +23,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { ensureWebBuild, launchBrowser, type BrowserPage } from "./browser.js";
+import { ensureWebBuild, launchBrowser, type BrowserPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { REPO_ROOT, SHOTS_OUT_DIR } from "./paths.js";
 import { startPreview } from "./preview.js";
 
@@ -205,7 +205,7 @@ export async function runMusicCheck(args: ReadonlyMap<string, string>): Promise<
         const [left, top, right, bottom] = seen.row as [number, number, number, number];
         if (left < 0 || top < 0 || right > width || bottom > height || seen.hit.includes(false)) fail(`the music's row cannot be used in the ${name} window`);
         if ((seen.slider[2] as number) > (seen.button[0] as number)) fail(`the slider lies under the switch in the ${name} window`);
-        writeFileSync(resolve(SHOTS_OUT_DIR, `music-menu-${name}.png`), await page.screenshot());
+        writeFileSync(resolve(SHOTS_OUT_DIR, `music-menu-${name}.png`), await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS }));
         console.log(resolve(SHOTS_OUT_DIR, `music-menu-${name}.png`));
         const volume = page.locator(id("music-volume"));
         await volume.focus();

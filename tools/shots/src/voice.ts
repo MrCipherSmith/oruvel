@@ -36,7 +36,7 @@
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { ensureWebBuild, launchBrowser, type BrowserPage } from "./browser.js";
+import { ensureWebBuild, launchBrowser, type BrowserPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { REPO_ROOT, SHOTS_OUT_DIR } from "./paths.js";
 import { putScene, writeScenes } from "./playScenes.js";
 import { startPreview } from "./preview.js";
@@ -143,7 +143,7 @@ async function openGame(context: Context, base: string, query: string, fail: (pr
   };
   const shoot = async (name: string): Promise<void> => {
     const file = resolve(SHOTS_OUT_DIR, `${name}.png`);
-    writeFileSync(file, await page.screenshot());
+    writeFileSync(file, await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS }));
     console.log(file);
     // A text that is not in the catalogue shows as its key in square brackets.
     const missing = await call<string>("(document.getElementById('ui-root')?.innerText.match(/\\[[a-z][A-Za-z0-9_.]+\\]/g) ?? []).join(' ')");

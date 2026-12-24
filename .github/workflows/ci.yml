@@ -1,6 +1,6 @@
 name: ci
-# Two tiers (TR-02, TST-M9, roadmap M1-46), as two independent jobs: neither waits for the
-# other, so a slow or failing browser check never hides the result of tier 1.
+# Two tiers (TR-02, TST-M9, roadmap M1-46), as independent jobs: none waits for
+# another, so a slow or failing browser check never hides the result of tier 1.
 #
 #   tier 1  type-check, lint, every headless test by group, assets, origin check, build
 #   tier 2  the browser checks on the production bundle; its pictures are kept as an artifact
@@ -79,7 +79,12 @@ jobs:
         run: pnpm build
 
   tier2-browser:
-    name: tier 2 (browser)
+    name: tier 2 (browser, ${{ matrix.walk }})
+    # The two long walks run beside each other, on a machine each.
+    strategy:
+      fail-fast: false
+      matrix:
+        walk: [game, play]
     # Only for a pull request with the label "full-check", or by hand: see the table at the top.
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-check'))
     runs-on: ubuntu-latest
@@ -132,22 +137,22 @@ jobs:
         run: pnpm build
       # Each check runs even when the one before it failed.
       - name: Screenshot of the base scene
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.walk == 'game' }}
         run: pnpm shot --no-build
       - name: Screenshots of the game view
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.walk == 'game' }}
         run: pnpm shot --game --no-build
       - name: A played session on mission 1
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.walk == 'play' }}
         run: pnpm shot --play --no-build
       - name: Save persistence checks (S3)
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.walk == 'play' }}
         run: pnpm --filter @rc/shots s3 --no-build
       - name: Keep the pictures and results
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-checks
+          name: browser-checks-${{ matrix.walk }}
           path: |
             shots-out/*.png
             shots-out/*.json

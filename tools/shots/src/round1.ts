@@ -23,7 +23,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { openPage } from "./browser.js";
+import { openPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { REPO_ROOT, SHOTS_OUT_DIR } from "./paths.js";
 import { openScene } from "./playScenes.js";
 import { decodePng, lumaVariance } from "./png.js";
@@ -83,7 +83,7 @@ export async function runRound1Shots(args: ReadonlyMap<string, string>): Promise
     return text;
   };
   const shoot = async (name: string): Promise<void> => {
-    const png = await page.screenshot();
+    const png = await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS });
     const file = resolve(SHOTS_OUT_DIR, `${name}.png`);
     writeFileSync(file, png);
     if (lumaVariance(decodePng(png)) < MIN_LUMA_VARIANCE) problems.push(`${name}.png is blank`);

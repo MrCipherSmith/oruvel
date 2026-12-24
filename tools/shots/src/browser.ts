@@ -34,7 +34,7 @@ export interface BrowserPage {
     focus(options?: { timeout?: number }): Promise<void>;
     innerText(options?: { timeout?: number }): Promise<string>;
   };
-  screenshot(options?: { path?: string; clip?: { x: number; y: number; width: number; height: number }; fullPage?: boolean }): Promise<Uint8Array>;
+  screenshot(options?: { path?: string; clip?: { x: number; y: number; width: number; height: number }; fullPage?: boolean; timeout?: number }): Promise<Uint8Array>;
   /** Replaces the page by a document given as text. */
   setContent(html: string, options?: { waitUntil?: "load" }): Promise<void>;
   setViewportSize(size: { width: number; height: number }): Promise<void>;
@@ -77,6 +77,12 @@ interface PlaywrightModule {
  * Software WebGL: ANGLE on SwiftShader. Works without a GPU, in the agent sandbox and on CI.
  * Frame times measured this way say nothing about real hardware.
  */
+/**
+ * How long a picture may take. With software rendering on a small CI runner a frame of the whole
+ * valley takes seconds, and the living title leaves frames waiting: half a minute is not enough.
+ */
+export const SCREENSHOT_TIMEOUT_MS = 180_000;
+
 export const SOFTWARE_GL_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
 
 export interface LaunchOptions {

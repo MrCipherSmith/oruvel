@@ -31,7 +31,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { openPage } from "./browser.js";
+import { openPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
 import { decodePng, lumaVariance } from "./png.js";
 
@@ -98,7 +98,7 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>, r
   const textOf = async (selector: string): Promise<string> => ((await count(selector)) === 0 ? "" : (await page.locator(selector).innerText({ timeout: 5000 })).trim());
   const attribute = async (selector: string, name: string): Promise<string | null> => (await page.evaluate(`document.querySelector(${JSON.stringify(selector)})?.dataset[${JSON.stringify(name)}] ?? null`)) as string | null;
   const shoot = async (name: string): Promise<void> => {
-    const png = await page.screenshot();
+    const png = await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS });
     const file = resolve(SHOTS_OUT_DIR, `${name}${suffix}.png`);
     writeFileSync(file, png);
     if (lumaVariance(decodePng(png)) < MIN_LUMA_VARIANCE) fail(`${name}${suffix}.png is blank`);
@@ -458,7 +458,7 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>, r
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
     try {
-      writeFileSync(resolve(SHOTS_OUT_DIR, `first-failed${suffix}.png`), await page.screenshot());
+      writeFileSync(resolve(SHOTS_OUT_DIR, `first-failed${suffix}.png`), await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS }));
     } catch {
       // The page is gone; the reason is already on the list.
     }

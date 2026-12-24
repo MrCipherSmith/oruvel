@@ -25,7 +25,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { openPage, type SpikeSession } from "./browser.js";
+import { openPage, type SpikeSession, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { FIRE_HEADING, FIRE_TOWN, GRANARIES, NORTH_LOTS, SOUTH_LOTS, STALLS } from "./fireTown.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
 import { openScene, writeScenes } from "./playScenes.js";
@@ -251,14 +251,14 @@ async function real(args: ReadonlyMap<string, string>): Promise<string[]> {
     if (!((await page.evaluate("window.__game.paused")) as boolean)) await page.keyboard.press("Space");
     await page.waitForFunction("window.__game.paused", undefined, { timeout: 10_000 });
     await new Promise((done) => setTimeout(done, 800));
-    const first = await page.screenshot();
+    const first = await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS });
     writeFileSync(resolve(SHOTS_OUT_DIR, "fire-real.png"), first);
     const facts = (await page.evaluate("JSON.parse(JSON.stringify({ fire: window.__game.fire, hashFailures: window.__game.hashFailures, error: window.__game.error }))")) as { fire: { burning: number }; hashFailures: number; error: string | null };
     console.log(`${resolve(SHOTS_OUT_DIR, "fire-real.png")}\n  ${JSON.stringify(facts)}`);
     if (facts.fire.burning === 0) problems.push("nothing burns in the fire scene");
     if (facts.hashFailures !== 0 || facts.error !== null) problems.push(`the game with a real fire: ${JSON.stringify(facts)}`);
     await new Promise((done) => setTimeout(done, 1000));
-    const share = differingPixelShare(decodePng(first), decodePng(await page.screenshot()));
+    const share = differingPixelShare(decodePng(first), decodePng(await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS })));
     console.log(`  a second later in the pause: ${(share * 100).toFixed(3)}% of the pixels differ`);
     if (share > 0.0005) problems.push("a fire moved during a pause");
     if (session.consoleErrors.length > 0) problems.push(`page errors: ${session.consoleErrors.join(" | ")}`);

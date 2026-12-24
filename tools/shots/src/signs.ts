@@ -14,7 +14,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { openPage, type BrowserPage } from "./browser.js";
+import { openPage, type BrowserPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { GAME_SHOT_SEED, GAME_SHOT_TOWN, type TownCommand } from "./gameTown.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
 
@@ -52,7 +52,7 @@ export async function runSignShots(args: ReadonlyMap<string, string>): Promise<b
     const frame = await ask<number>(`g.setCamera(${JSON.stringify({ headingDeg: 315, ...at, zoomStep })}); g.render(); return g.stats().frame;`);
     await page.waitForFunction(`window.__devGame.stats().frame >= ${String(frame + 3)} || window.__devGame.error`, undefined, { timeout: 60_000 });
     const file = resolve(SHOTS_OUT_DIR, `${name}.png`);
-    writeFileSync(file, await page.locator("#view").screenshot());
+    writeFileSync(file, await page.locator("#view").screenshot({ timeout: SCREENSHOT_TIMEOUT_MS }));
     const facts = await ask<Record<string, number>>("const s = g.stats(); return { tick: g.state().tick, working: s.workingSigns, idle: s.idleSigns, townspeople: s.townspeople };");
     console.log(`${file}\n  ${JSON.stringify(facts)}`);
   };

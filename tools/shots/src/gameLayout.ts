@@ -19,7 +19,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { openPage, type BrowserPage } from "./browser.js";
+import { openPage, type BrowserPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { REPO_ROOT, SHOTS_OUT_DIR } from "./paths.js";
 
 /** The corners of the supported range, the size of most laptops' windows, and the size of the other pictures. */
@@ -131,7 +131,7 @@ export async function runLayoutShots(args: ReadonlyMap<string, string>): Promise
         }
       }
       const file = resolve(SHOTS_OUT_DIR, `${name}.png`);
-      writeFileSync(file, await page.screenshot());
+      writeFileSync(file, await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS }));
       console.log(file);
       console.log(`  ${boxes.map((box) => `${box.name} ${describe(box)}`).join("; ")}`);
     }

@@ -37,7 +37,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { openPage } from "./browser.js";
+import { openPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { REPO_ROOT, SHOTS_OUT_DIR } from "./paths.js";
 
 export interface Strip { readonly left: number; readonly top: number; readonly width: number; readonly height: number }
@@ -205,7 +205,7 @@ async function walk(window: TouchWindow, args: ReadonlyMap<string, string>): Pro
   };
   const shoot = async (): Promise<void> => {
     const file = resolve(SHOTS_OUT_DIR, `${window.name}-${stop}.png`);
-    writeFileSync(file, await page.screenshot());
+    writeFileSync(file, await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS }));
     console.log(file);
     // A text that is not in the catalogue shows as its key in square brackets.
     const missing = await call<string>("(document.getElementById('ui-root')?.innerText.match(/\\[[a-z][A-Za-z0-9_.]+\\]/g) ?? []).join(' ')");

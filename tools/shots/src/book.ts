@@ -19,7 +19,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { openPage } from "./browser.js";
+import { openPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { REPO_ROOT, SHOTS_OUT_DIR } from "./paths.js";
 import { LOOK, describe, overlap, type Found, type Point } from "./touchLayout.js";
 
@@ -103,7 +103,7 @@ async function walk(window: BookWindow, args: ReadonlyMap<string, string>): Prom
   };
   const shoot = async (name: string): Promise<void> => {
     const file = resolve(SHOTS_OUT_DIR, `${name}-${window.name}.png`);
-    writeFileSync(file, await page.screenshot());
+    writeFileSync(file, await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS }));
     console.log(file);
   };
   const inside = (box: Found): boolean => box.x >= -0.5 && box.y >= -0.5 && box.x + box.w <= window.width + 0.5 && box.y + box.h <= window.height + 0.5;

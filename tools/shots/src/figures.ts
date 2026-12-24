@@ -25,7 +25,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { openPage, type BrowserPage } from "./browser.js";
+import { openPage, type BrowserPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { GAME_SHOT_TOWN } from "./gameTown.js";
 import { REPO_ROOT, SHOTS_OUT_DIR } from "./paths.js";
 
@@ -134,12 +134,12 @@ async function camera(page: BrowserPage, x: number, y: number, zoomStep: number)
 
 async function save(page: BrowserPage, name: string): Promise<void> {
   const file = resolve(SHOTS_OUT_DIR, `${name}.png`);
-  writeFileSync(file, await page.screenshot());
+  writeFileSync(file, await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS }));
   console.log(file);
 }
 
 async function shot(page: BrowserPage, clip: Clip): Promise<string> {
-  return `data:image/png;base64,${Buffer.from(await page.screenshot({ clip })).toString("base64")}`;
+  return `data:image/png;base64,${Buffer.from(await page.screenshot({ clip, timeout: SCREENSHOT_TIMEOUT_MS })).toString("base64")}`;
 }
 
 /** A sheet of pictures with words, drawn by the browser and saved as one picture. */
@@ -156,7 +156,7 @@ async function sheet(page: BrowserPage, name: string, title: string, note: strin
     .map((row) => `<div class="row"><div class="label">${row.label}</div>${row.cells.map((cell) => `<figure><div class="pic">${pictureOf(cell)}${cell.grid === undefined ? "" : `<div class="grid" style="background-size:${cell.grid.toFixed(2)}px 100%"></div>`}</div><figcaption>${cell.caption}</figcaption></figure>`).join("")}</div>`)
     .join("")}`;
   await page.setContent(html, { waitUntil: "load" });
-  const png = await page.screenshot({ fullPage: true });
+  const png = await page.screenshot({ fullPage: true, timeout: SCREENSHOT_TIMEOUT_MS });
   const file = resolve(SHOTS_OUT_DIR, `${name}.png`);
   writeFileSync(file, png);
   console.log(file);

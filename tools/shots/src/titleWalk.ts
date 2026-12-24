@@ -16,7 +16,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { launchBrowser, serveStatic, type BrowserContext, type BrowserPage } from "./browser.js";
+import { launchBrowser, serveStatic, type BrowserContext, type BrowserPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { SHOTS_OUT_DIR, WEB_BUILD_DIR } from "./paths.js";
 import { decodePng, lumaVariance } from "./png.js";
 
@@ -64,7 +64,7 @@ export async function runTitleWalk(): Promise<string[]> {
   };
   const shoot = async (page: BrowserPage, name: string): Promise<void> => {
     await sleep(900); // the picture comes up in 700 ms
-    const png = await page.screenshot();
+    const png = await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS });
     const file = resolve(SHOTS_OUT_DIR, `${name}.png`);
     writeFileSync(file, png);
     console.log(file);
@@ -125,7 +125,7 @@ export async function runTitleWalk(): Promise<string[]> {
     await waitFor(page, `${HOST}.dataset.scene === "waking" && ${HOST}.querySelector("canvas") !== null && document.getElementById("notice").innerText !== ""`, "the waking card does not stand on the picture");
     // At once: the town may be there before the picture is taken.
     const waking = resolve(SHOTS_OUT_DIR, "title-waking.png");
-    writeFileSync(waking, await page.screenshot());
+    writeFileSync(waking, await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS }));
     console.log(waking);
     await waitFor(page, "window.__game?.ready === true", "Continue opened no town", READY_MS);
     await waitFor(page, `${HOST}.hidden && ${HOST}.childElementCount === 0`, "the picture stayed over the town");

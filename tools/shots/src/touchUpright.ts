@@ -41,7 +41,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { openPage, type ProtocolSession } from "./browser.js";
+import { openPage, type ProtocolSession, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { REPO_ROOT, SHOTS_OUT_DIR } from "./paths.js";
 import { LOOK, WELL, describe, overlap, within, type Found, type Point, type Strip } from "./touchLayout.js";
 
@@ -241,7 +241,7 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
   };
   const shoot = async (): Promise<void> => {
     const file = resolve(SHOTS_OUT_DIR, `${window.name}-${stop}.png`);
-    writeFileSync(file, await page.screenshot());
+    writeFileSync(file, await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS }));
     console.log(file);
     // A text that is not in the catalogue shows as its key in square brackets.
     const missing = await call<string>("(document.getElementById('ui-root')?.innerText.match(/\\[[a-z][A-Za-z0-9_.]+\\]/g) ?? []).join(' ')");
@@ -566,7 +566,7 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     if ((open.bottom - open.top) / strip.height < 0.6) fail(`the map has ${String(Math.round(open.bottom - open.top))} px between the rows, less than three fifths of the window`);
     await shoot();
     // The row above the dock alone, for a look at its glyphs.
-    writeFileSync(resolve(SHOTS_OUT_DIR, `${window.name}-controls.png`), await page.locator(`div:has(> ${id("camera-cluster")})`).screenshot());
+    writeFileSync(resolve(SHOTS_OUT_DIR, `${window.name}-controls.png`), await page.locator(`div:has(> ${id("camera-cluster")})`).screenshot({ timeout: SCREENSHOT_TIMEOUT_MS }));
 
     // ---- One speed button: it steps 1, 2, 4 and round again, and leaves the pause as it is. ----
     stop = "speed";

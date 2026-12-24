@@ -10,7 +10,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { openPage } from "./browser.js";
+import { openPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
 
 const WINDOWS = [
@@ -45,7 +45,7 @@ export async function runBookPictures(args: ReadonlyMap<string, string>): Promis
     };
     const save = async (name: string): Promise<void> => {
       const file = resolve(SHOTS_OUT_DIR, `${name}-${window.name}.png`);
-      writeFileSync(file, await page.screenshot());
+      writeFileSync(file, await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS }));
       console.log(file);
     };
     try {

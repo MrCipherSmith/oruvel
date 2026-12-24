@@ -29,7 +29,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { ensureWebBuild, launchBrowser, serveStatic, type BrowserContext, type BrowserPage, type StaticServer } from "./browser.js";
+import { ensureWebBuild, launchBrowser, serveStatic, type BrowserContext, type BrowserPage, type StaticServer, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { SHOTS_OUT_DIR, WEB_BUILD_DIR } from "./paths.js";
 import { decodePng, lumaVariance } from "./png.js";
 
@@ -109,7 +109,7 @@ function player(page: BrowserPage, base: string, problems: string[]) {
   };
   const shoot = async (name: string): Promise<void> => {
     await sleep(350); // the opening movement of a panel
-    const png = await page.screenshot();
+    const png = await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS });
     const file = resolve(SHOTS_OUT_DIR, `${name}.png`);
     writeFileSync(file, png);
     console.log(file);

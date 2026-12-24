@@ -18,7 +18,7 @@ import { resolve } from "node:path";
 
 import { ZOOM_STEPS_PIXELS_PER_UNIT } from "@rc/render-babylon";
 
-import { openPage, type BrowserPage } from "./browser.js";
+import { openPage, type BrowserPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
 import { openScene, writeScenes, type SceneCamera } from "./playScenes.js";
 import { decodePng, differingPixelShare } from "./png.js";
@@ -77,7 +77,7 @@ export async function shootStreets(page: BrowserPage, game: URL, folder: string)
     return factsOf(page);
   };
   const shoot = async (name: string): Promise<Uint8Array> => {
-    const png = await page.screenshot();
+    const png = await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS });
     writeFileSync(resolve(SHOTS_OUT_DIR, `${name}.png`), png);
     const { tick, population, people } = await factsOf(page);
     console.log(`${resolve(SHOTS_OUT_DIR, `${name}.png`)}\n  tick ${String(tick)}, ${String(population)} residents; drawn: ${String(people.walkers)} walkers, ${String(people.townspeople)} townspeople, ${String(people.figures)} figures, an adult ${people.figurePixels.toFixed(1)} px tall`);
@@ -95,7 +95,7 @@ export async function shootStreets(page: BrowserPage, game: URL, folder: string)
       if (people.figurePixels < DEFAULT_STEP_PIXELS) problems.push(`an adult is ${people.figurePixels.toFixed(1)} px tall at the default step`);
       // A pause: a second later every pixel is the same.
       await sleep(1000);
-      const share = differingPixelShare(decodePng(first), decodePng(await page.screenshot()));
+      const share = differingPixelShare(decodePng(first), decodePng(await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS })));
       console.log(`  a second later in the pause: ${(share * 100).toFixed(3)}% of the pixels differ`);
       if (share > 0.0005) problems.push("something moved in the streets during a pause");
     }

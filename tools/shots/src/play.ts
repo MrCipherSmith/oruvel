@@ -39,7 +39,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { openPage, type BrowserPage } from "./browser.js";
+import { openPage, type BrowserPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { runFirstPlayerShots } from "./playFirst.js";
 import { runGuidanceShots } from "./playGuidance.js"; // guidance
 import { SHOTS_OUT_DIR } from "./paths.js";
@@ -137,7 +137,7 @@ export async function runPlayShots(args: ReadonlyMap<string, string>): Promise<b
   };
   const shoot = async (name: string): Promise<void> => {
     await draw(false);
-    const png = await page.screenshot();
+    const png = await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS });
     const file = resolve(SHOTS_OUT_DIR, `${name}.png`);
     writeFileSync(file, png);
     if (lumaVariance(decodePng(png)) < MIN_LUMA_VARIANCE) problems.push(`${name}.png is blank`);
@@ -681,7 +681,7 @@ async function shootDemolish({ page, facts, at, shoot, settle, bringIntoView, ch
 
 async function shootAnyway(page: BrowserPage): Promise<void> {
   try {
-    writeFileSync(resolve(SHOTS_OUT_DIR, "play-failed.png"), await page.screenshot());
+    writeFileSync(resolve(SHOTS_OUT_DIR, "play-failed.png"), await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS }));
   } catch {
     // The page is gone; the reason is already on the list.
   }
