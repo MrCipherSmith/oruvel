@@ -8,8 +8,9 @@
 > **Later note.** Step 2 is written: `touch-plan.md`, `spec-corrections.md` and
 > `device-check-ru.md` in this folder. Where they differ from this document they win. The
 > owner chose level 2 for an iPhone and an iPad. The plan drops the long press (7.3, 7.4,
-> 7.7) and the haptics (7.8), cuts a first slice of ten sessions in front of the packages of
-> section 10, and renumbers those packages as MT-00 to MT-22.
+> 7.7) and the haptics (7.8), cuts a first slice in front of the packages of section 10
+> (ten sessions at first, eleven since the first pictures from a real phone; plan, section
+> 13), and renumbers those packages as MT-00 to MT-22 (MT-06 in two parts).
 >
 > How to read the marks. **[run]**: seen by running the built game in device emulation
 > (section 1). **[read]**: taken from the code or the specification, not run. **[recall]**:

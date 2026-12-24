@@ -142,7 +142,7 @@ A finger points; a button builds. One finger on the map always moves the view. N
 
 | Id | Requirement | Constraints |
 |---|---|---|
-| FR-TCH-01 | **Window classes.** The wide shell serves windows whose shorter side is at least 500 px; by touch it is supported from 700x500. The handheld shell serves windows whose shorter side is under 500 px and that are wider than tall, from 560x300. A handheld window taller than wide shows a screen that asks to turn the device or to widen the window, with the town's name and date; the town is paused under it. The shell is chosen again whenever the window changes, and a standing draft and an open panel survive the change. | TCH-M6, TCH-M7 |
+| FR-TCH-01 | **Window classes.** The wide shell serves windows whose shorter side is at least 500 px; by touch it is supported from 700x500. The handheld shell serves windows whose shorter side is under 500 px and that are wider than tall, from 560x250 (a phone's browser tab showed 826x256 on 2026-12-24; touch plan, section 13). A handheld window taller than wide shows a screen that asks to turn the device or to widen the window, with the town's name and date; the town is paused under it. The shell is chosen again whenever the window changes, and a standing draft and an open panel survive the change. | TCH-M6, TCH-M7 |
 | FR-TCH-02 | **The pointer decides, gesture by gesture.** A gesture made with a mouse or trackpad pointer builds as section 9.3 says. A gesture made with a finger or a pen never sends a command that places, clears or spends; it can only make, change or discard a draft. The device's name is never asked. A draft that stands is finished the way it was begun: while it stands, a mouse click on the map points like a tap, and only "OK" (or Enter) builds; "discard", Escape or the right button throws it away. A touch that begins during a mouse drag, and a mouse press that begins during a touch drag, are ignored until that drag ends. | TCH-M1, TCH-M3 |
 | FR-TCH-03 | **Order for touch.** After the modal layer and the text field: two fingers on the map are the camera and end any one-finger gesture without a tap; one finger that starts on a knob drags that knob; one finger on the map that moves farther than `ui.touchTapSlopPx` moves the view, with or without a tool; one finger that lifts within it is a tap, which points with a tool in hand and selects with none. Two fingers lifting one after the other are never a tap. | TCH-M2, UI-M2 |
 | FR-TCH-04 | **Camera by touch.** One-finger drag moves the view. A pinch zooms: the picture follows the fingers and settles on the nearest zoom step when they lift, centred between them; the two fingers also move the view. Two on-screen buttons zoom one step each and two turn the view a quarter each. "Show me", following a walker and the zoom buttons aim at the middle of the map area that no panel covers. With "calm picture" (FR-A11Y-05) the view does not glide after a flick. | REN-M3, TCH-M2 |
@@ -285,7 +285,7 @@ against it when applied.)
 
 ### SHOULD
 
-- [ ] TCH-S1 Emulated device runs (tablet and phone descriptors, touches only) are run locally before a touch pull request. The browser tier carries only the layout check at three touch sizes (667x375, 834x1194, 375x667).
+- [ ] TCH-S1 Emulated device runs (tablet and phone descriptors, touches only) are run locally before a touch pull request. The browser tier carries only the layout check at four touch sizes (826x256, 667x375, 834x1194, 375x667).
 - [ ] TCH-S2 On a phone the town draws at 30 frames a second by default, with 60 as a setting; the screen is kept awake while the town runs and the page is visible.
 - [ ] TCH-S3 Android is not checked. Nothing is written that is known to work on one platform only without a fallback.
 ```
@@ -390,11 +390,11 @@ recorded by MT-00." **[A9]**
 New row after M2, and a note under the table:
 
 ```
-| MT | Touch track (beside M2) | none | The game is good on an iPad in both orientations and on an iPhone held sideways | as the build | L | 52 / 68 / 94 | 23 |
+| MT | Touch track (beside M2) | none | The game is good on an iPad in both orientations and on an iPhone held sideways | as the build | L | 53 / 69 / 95 | 24 |
 ```
 
 ```
-The touch track (D_touch_play) runs beside M2. It is not on the critical path, is no part of any milestone's exit before M6, and is not in the total above. Its first slice (MT-01 to MT-06, 10 sessions) can start as soon as M1's input and tool tasks are merged; MT-15 must be merged before M2-19 starts.
+The touch track (D_touch_play) runs beside M2. It is not on the critical path, is no part of any milestone's exit before M6, and is not in the total above. Its first slice (MT-01 to MT-06b, 11 sessions; its first step, MT-01 and MT-06a, is 3 sessions) can start as soon as M1's input and tool tasks are merged; MT-15 must be merged before M2-19 starts.
 ```
 
 ### 6.3 Rows that say "four zoom steps"
@@ -440,29 +440,30 @@ steps".
 
 **Dependencies.** M1-32, M1-35 (router and tools); M1-30 before MT-11; M1-38 and M1-39 before MT-12; M1-51 before MT-13. MT-15 before M2-19.
 
-**Size.** L; sessions optimistic 52, realistic 68, pessimistic 94.
+**Size.** L; sessions optimistic 53, realistic 69, pessimistic 95.
 
 | ID | Title | Description | Depends on | Ids | Definition of done | Owner | S |
 |---|---|---|---|---|---|---|---|
 | MT-00 | Device check | The owner runs `docs/planning/touch/device-check-ru.md` on the iPhone and the iPad; results in `docs/perf/touch-devices.md`; the look after eight days closes it | none | NFR-PERF-08, TCH-M10 | Numbers and pictures committed; the table "result, then what we do" of the touch plan applied | DEV | 1 |
-| MT-01 | The page fits the screen | `viewport-fit=cover`; one box for map and interface from the visible viewport; safe-area tokens; overscroll, callout and selection off; pointer kind passed to the router | none | FR-TCH-11, FR-TCH-13, TCH-M5, TCH-M6 | The kind reaches the router (test); corners photographed on both devices | CA | 1 |
+| MT-01 | The page fits the screen | `viewport-fit=cover`; one box for map and interface that follows the visible viewport; safe-area tokens; overscroll, callout and selection off; pointer kind passed to the router; with `?debug=1` the sizes the browser reports are written on screen | none | FR-TCH-11, FR-TCH-13, TCH-M5, TCH-M6 | The kind reaches the router (test); corners photographed on both devices; one picture with the reported sizes in each browser used | CA | 1 |
+| MT-06a | Nothing outside a low window | For windows under 500 px of height: one-line status, so that status, goals pill, time control, bell, letter chip and menu are inside a row of 826 px with none on another; guide starts folded; letter keeps its buttons in a footer; the rule "no control outside or under another" and the first touch size, 826x256, in `tools/shots/src/gameLayout.ts` | MT-01 | FR-TCH-11, FR-UI-11, TCH-S1 | The layout check is green in the browser tier at 826x256 | CA | 2 |
 | MT-02 | Touch gestures | Pure gesture module; two pointers in the router; one finger moves the view in every tool; pinch in steps; tap | MT-01 | FR-TCH-03, FR-TCH-04, TCH-M2 | Router tests; a drag with the road tool spends nothing (emulated) | CA | 2 |
 | MT-03 | Camera cluster | Turn and zoom buttons, actions, text | none | FR-TCH-04 | Heading and zoom change on a tap (emulated) | CA | 1 |
 | MT-04 | The draft | `point`, `discard`, `confirm` in the tool machine for all five tools; preview, price and refusal belong to the draft; the pointer-change rule | MT-02 | FR-TCH-02, FR-TCH-05, FR-TCH-06, TCH-M3, TCH-M4 | Per tool: no command before `confirm`; mouse tests unchanged and green | CA | 2 |
 | MT-05 | Draft bar and tool chip | Bar with price, reason, discard, OK; chip with "put down"; undo in the bar's place; refusal stays | MT-04 | FR-TCH-05, FR-TCH-07, FR-UI-04 | The reason is on screen 4 s after the finger lifted (emulated) | CA | 2 |
-| MT-06 | Nothing outside the window | Container rules for narrow windows; dock scrolls inside the window; letter keeps its button in view; three touch sizes and the rule "no control outside or under another" in `tools/shots/src/gameLayout.ts` | MT-05 | FR-TCH-11, FR-UI-11, TCH-S1 | The layout check is green in the browser tier | CA | 2 |
-| MT-07 | Targets, notes, words | Size tokens; hover only where it exists; notes on a tap; dock labels; key caps hidden; touch sentences in both languages | MT-06 | FR-TCH-08, FR-TCH-10, FR-TCH-16, FR-UI-06, TCH-M9, TCH-X1 | No control under 44 px at the touch sizes; every text key that names a key has a touch twin | CA | 3 |
-| MT-08 | Knobs and live pinch | Knobs and `grab`; "flip bend" and "turn" buttons; live scale settling on a step; view inset | MT-06 | FR-TCH-04, FR-TCH-05, FR-UI-08 | Any pinch ends on a step (test); the knob is clear of the finger (device) | CA | 3 |
-| MT-09 | People and the inspector by touch | Touch reach for people; "also here" chips; tap on empty ground closes | MT-06 | FR-TCH-14 | A townsperson is selected by a tap within the reach (emulated) | CA | 1 |
+| MT-06b | Nothing outside the window, other sizes | Container rules for narrow windows; dock scrolls inside the window; inspector never wider than the window; three more touch sizes (667x375, 834x1194, 375x667); all four sizes checked again with a draft standing | MT-05, MT-06a | FR-TCH-11, FR-UI-11, TCH-S1 | The layout check is green in the browser tier at the four touch sizes | CA | 1 |
+| MT-07 | Targets, notes, words | Size tokens; hover only where it exists; notes on a tap; dock labels; key caps hidden; touch sentences in both languages | MT-06b | FR-TCH-08, FR-TCH-10, FR-TCH-16, FR-UI-06, TCH-M9, TCH-X1 | No control under 44 px at the touch sizes; every text key that names a key has a touch twin | CA | 3 |
+| MT-08 | Knobs and live pinch | Knobs and `grab`; "flip bend" and "turn" buttons; live scale settling on a step; view inset | MT-06b | FR-TCH-04, FR-TCH-05, FR-UI-08 | Any pinch ends on a step (test); the knob is clear of the finger (device) | CA | 3 |
+| MT-09 | People and the inspector by touch | Touch reach for people; "also here" chips; tap on empty ground closes | MT-06b | FR-TCH-14 | A townsperson is selected by a tap within the reach (emulated) | CA | 1 |
 | MT-10 | Wide shell, upright arrangement | Proposal 6.2 | MT-07 | FR-TCH-01, FR-UI-11 | Layout check at 834x1194 and 656x944 | CA | 1 |
 | MT-11 | Touch side of render robustness | Preset values for the two devices; screen kept awake while the town runs; app-switch check | M1-30, MT-00 | NFR-REL-02, NFR-PERF-05, REN-M12, REN-M14, TCH-S2 | A switch to another app and back keeps the picture (device) | CA + DEV | 1 |
 | MT-12 | Home screen and copies | Home-screen card; share-sheet export; file import; "back" closes the top layer | M1-38, M1-39 | FR-TCH-15, FR-SAVE-06, SAV-M9, TCH-M11 | Export, clear, import gives the same state hash; the copy reaches Files and returns (device) | CA + DEV | 2 |
-| MT-13 | Touch checks and persona | Touch run in `tools/shots`; persona brief; protocol rules | MT-06, M1-51 | TCH-S1, D_agent_playtests | A dry run gives a report with pictures | CA | 2 |
+| MT-13 | Touch checks and persona | Touch run in `tools/shots`; persona brief; protocol rules | MT-06b, M1-51 | TCH-S1, D_agent_playtests | A dry run gives a report with pictures | CA | 2 |
 | MT-14 | Tablet round | 60 minutes on the iPad; persona round; fixes | MT-07..13 | EX-13, NFR-USE-03 | Triage committed; no open "blocks play" | DEV + PA + CA | 4 |
 | MT-15 | Bodies and frames | Split in inspector, dock and tray, Herald, status cluster, guide, letter; test over both shells | MT-07 | TCH-M8 | Pictures of the wide shell unchanged | CA | 4 |
-| MT-16 | Handheld shell | Proposal 6.3: clusters, build sheet, reading sheet, three states, mirror setting; reserved places for sound, sign-in and sync state | MT-15 | FR-TCH-12, FR-TCH-01, TCH-M7 | Panels cover under 20% while placing at 667x375 and 814x380 | CA | 6 |
+| MT-16 | Handheld shell | Proposal 6.3: clusters, build sheet, reading sheet, three states, mirror setting; reserved places for sound, sign-in and sync state | MT-15 | FR-TCH-12, FR-TCH-01, TCH-M7 | Panels cover under 20% while placing at 826x256, 667x375 and 814x380 | CA | 6 |
 | MT-17 | Compact Year Ring and status sheet | 44 px ring; sheet with every value of the wide cluster | MT-15 | FR-TCH-08, FR-TCH-12 | Component tests | CA | 2 |
-| MT-18 | Herald, guide and letter on a phone | One card; guide step as a card; letter as a sheet | MT-16 | FR-TCH-12 | The letter's button is in the window at 667x375 | CA | 2 |
+| MT-18 | Herald, guide and letter on a phone | One card; guide step as a card; letter as a sheet | MT-16 | FR-TCH-12 | The letter's buttons are in the window at 826x256 and 667x375 | CA | 2 |
 | MT-19 | "Turn the device" and turning while playing | The screen; pause under it; draft and sheet survive | MT-16 | FR-TCH-01 | A draft survives two turns (emulated) | CA | 1 |
 | MT-20 | Phone performance | By MT-00: presets and 30 frames by default, up to the split of instanced meshes by region and fewer townspeople | MT-00, MT-11 | NFR-PERF-08, REN-M13, TCH-S2 | The contract holds on the iPhone, also after 15 minutes | CA + DEV | 1 to 4 |
 | MT-21 | First start on the phone | Home-screen card and first-run order; waits for the accounts design | MT-12 | FR-TCH-15, FR-SAVE-11 | Device check | CA + DEV | 1 |
