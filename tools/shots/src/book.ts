@@ -204,6 +204,17 @@ async function walk(window: BookWindow, args: ReadonlyMap<string, string>): Prom
         if (faults.broken > 0) fail(`${String(faults.broken)} of ${String(faults.pictures)} pictures did not come`);
         const sheetNow = await look(id("ref-book"));
         if (sheetNow === null || !inside(sheetNow)) fail("the sheet leaves the window");
+        // A wheel over the page scrolls it, although the map under the open book takes no wheel.
+        if (!window.touch) {
+          const place = await call<{ x: number; y: number; more: number; top: number } | null>(`(() => { const p = document.querySelector('${id("book-page")}'); if (p === null) return null; p.scrollTop = 0; const b = p.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, more: p.scrollHeight - p.clientHeight, top: p.scrollTop }; })()`);
+          if (place !== null && place.more > 40) {
+            await page.mouse.move(place.x, place.y);
+            await page.mouse.wheel(0, 100);
+            await sleep(300);
+            const moved = await call<number>(`(() => { const p = document.querySelector('${id("book-page")}'); const top = p?.scrollTop ?? 0; if (p) p.scrollTop = 0; return top; })()`);
+            if (moved < 20) fail(`the section "${section}" does not scroll under the wheel: ${String(moved)} px of ${String(place.more)}`);
+          }
+        }
         // The page scrolls inside the sheet and never sideways.
         const wide = await call<number>(`(() => { const p = document.querySelector('${id("book-page")}'); return p ? p.scrollWidth - p.clientWidth : 0; })()`);
         if (wide > 1) fail(`the page is ${String(wide)} px wider than its sheet`);

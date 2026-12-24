@@ -392,6 +392,16 @@ describe("input router: wheel (FR-UI-16)", () => {
     expect(take()).toEqual(["zoom 1 at 400,300"]);
   });
 
+  it("lets an open window scroll its own page, and keeps the map and the page zoom still under it", () => {
+    const { state, router, take, wheel } = setup();
+    state.modal = true;
+    expect(router.wheel(wheel(-NOTCH, { over: "scrollable" }))).toBe(false);
+    expect(router.wheel(wheel(-NOTCH, { over: "panel" }))).toBe(true);
+    expect(router.wheel(wheel(-NOTCH, { over: "map" }))).toBe(true);
+    expect(router.wheel(wheel(40, { ctrl: true, over: "scrollable" }))).toBe(true);
+    expect(take()).toEqual([]);
+  });
+
   it("leaves a scroll over a scrolling panel to the panel", () => {
     const { router, take, wheel } = setup();
     expect(router.wheel(wheel(-NOTCH, { over: "scrollable" }))).toBe(false);

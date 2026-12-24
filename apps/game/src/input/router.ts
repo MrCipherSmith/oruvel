@@ -580,7 +580,8 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
 
     wheel(event) {
       see(event);
-      if (shell.modalOpen()) return true;
+      // Under an open window the map stands still. What the window itself can scroll, it scrolls.
+      if (shell.modalOpen()) return event.ctrl || event.over !== "scrollable";
       const now = deps.now();
       if (event.ctrl) {
         // A pinch always zooms, whatever the setting and whatever lies under it.

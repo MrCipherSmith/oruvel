@@ -195,3 +195,8 @@ This repository starts from one commit, so the earlier steps are listed here onc
   that stays above the water, and somebody who has to go fades out instead of vanishing.
 - The owner wants a town that can be lost, in one plain way for every trouble, and disasters that
   are seen on the map (rows in `status.md`).
+- The owner found that the reference book does not scroll under the wheel. The game took every
+  wheel event while a window was open over the map, so the menu and the list of saves were held
+  as well. Such a window now scrolls its own page; the map and the zoom of the page stay still
+  under it. The browser walk of the book turns a real wheel from now on. The pictures of people in
+  the book still come from the old figure recipes and are being drawn anew.
