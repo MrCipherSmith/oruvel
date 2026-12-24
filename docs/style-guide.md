@@ -42,6 +42,7 @@ is assembled from the same kit of parts, so a new one cannot stand out (pillar P
 | Categories | `buildings`, `props`, `monuments`; `ground`: flat one-tile pieces that join edge to edge (path pieces, field tiles); `figures`: one static figure per walker role, carried things included, facing +Z, origin between the feet; `goods`: one small model per good |
 | Icons | `assets/built/icons/`: rendered icons, glyph atlases and two index files (section 11) |
 | Portraits | `assets/built/portraits/`: pictures of people and their index (section 11) |
+| People of the title | `assets/built/title/people.bin` (section 11) |
 | Node extras | `rc`: `id`, `variant`, `slice`, `category`, `footprint`, `recipe`, `paletteVersion`, `attach` |
 
 ## 3. Proportions
@@ -158,7 +159,7 @@ drawn larger than life from far away, as people are.
 
 Accents are used sparingly and by meaning only. A house never carries a service accent.
 
-Walker roles of mission 1 as the title's valley and the sheets show them (static stand-in figures, section 11; what
+Walker roles of mission 1 as the sheets show them (static stand-in figures, section 11; what
 the game draws in the streets is in "People in the game view" there: the same cues in
 the same colours). A role must be told apart at the
 farthest zoom step by three things at once; `figures_lineup.png` shows the seven side by side at
@@ -474,8 +475,8 @@ y = 0 with the origin between the feet (of a family: in the middle of the group)
 are part of the mesh, and the only material is `palette-lit`. The renderer moves and turns the
 mesh; it has no bones and no clips. This is a stand-in: the final restyled figure with baked
 animation (the `walker` material of section 10) is a separate, later task, and REN-X7's
-"instanced props" is not met by a mesh with its props built in. These meshes serve the title's
-valley and the sheets; the game and the Almanac show people as described next.
+"instanced props" is not met by a mesh with its props built in. These meshes serve the sheets
+alone; the game, the title and the Almanac show people as described next.
 
 ### People in the game view
 
@@ -538,6 +539,21 @@ of its own: the asset build may not depend on a package with an engine (AST-X4).
 
 Files: `assets/built/portraits/<name>.png` and `index.json` (`side`, `file`, `names`). The lint checks size,
 clear edges and that the index and the folder agree. Look at them in place: `pnpm shot --book-pictures`.
+
+### People of the title
+
+The people on the bank of the title's valley are the people of the map, written by `pnpm assets` into one
+file, `assets/built/title/people.bin` (`tools/portraits/src/titlePeople.ts` tells its layout and who is in it).
+It holds each person's mesh once and what their bones do in 16 steps of one loop; the title bends the
+mesh itself (`packages/ui/src/components/title/titlePeople.ts`).
+
+| Rule | Value |
+|---|---|
+| Who | a vendor, a carter with grain, an arriving family of three, a buyer and a field hand; the first three where the light load is drawn |
+| Size | an adult is 0.52 of a tile tall |
+| Walk | 0.3 of a tile a second for everybody, one loop to each stride of the figure, so that no foot slides |
+| Way | a round on the level quay, away along the water and back along the houses, clear of palms and rocks |
+| Weight | the file stays under 99 kB, what the title loaded for its people before; the lint checks it |
 
 ### Icons (M1-44)
 

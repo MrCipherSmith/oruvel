@@ -94,25 +94,99 @@ export interface Placed {
   readonly sway: number;
 }
 
+/** A walker of the title: one of `titlePeople.ts`, a single person or a family. */
 export interface Walk {
-  readonly model: string;
-  readonly from: readonly [number, number];
-  readonly to: readonly [number, number];
-  /** Tiles a second, and where in the walk it starts. */
-  readonly pace: number;
+  readonly walker: string;
+  /** Where on the round they are when the picture begins, 0 up to 1. */
   readonly offset: number;
 }
 
-/** Where a walker is at a time, in seconds: to the end of the walk and back. */
-export function walkPlace(walk: Walk, time: number): Omit<Placed, "model"> {
-  const length = Math.hypot(walk.to[0] - walk.from[0], walk.to[1] - walk.from[1]);
-  const phase = ((time * walk.pace) / length + walk.offset) % 2;
-  const back = phase > 1;
-  const t = back ? 2 - phase : phase;
-  return {
-    x: walk.from[0] + (walk.to[0] - walk.from[0]) * t, y: QUAY_LEVEL + Math.abs(Math.sin(time * walk.pace * 13)) * 0.025, z: walk.from[1] + (walk.to[1] - walk.from[1]) * t,
-    size: 1.15, turn: Math.atan2(walk.to[0] - walk.from[0], walk.to[1] - walk.from[1]) + (back ? Math.PI : 0), light: 0, sway: 0,
+/** Somebody's place on the round, and how far they have come since the picture began. */
+export interface Step extends Omit<Placed, "model"> {
+  /** In heights of an adult, to be laid over the stride of their steps. */
+  readonly way: number;
+}
+
+/** Height of an adult: the kit's walker, a little larger so that people are seen beside the houses. */
+const PERSON = 0.52;
+/** Tiles a second: a little over one loop of two steps with a load. Everybody keeps this pace, so nobody walks through anybody. */
+const PACE = 0.3;
+/** The round on the quay: away along the water, back along the houses. From z, to z, and how far from the river's curve each way lies; the quay is level there, and no palm and no rock stands on it. */
+const ROUND = { near: -5.4, far: -11.4, water: 1.25, houses: 2.1 } as const;
+const ROUND_STEP = 0.1;
+
+interface Round {
+  readonly length: number;
+  /** x and z of a place on the round; any distance, also under 0 and beyond the length. */
+  at(distance: number): readonly [number, number];
+}
+
+function makeRound(): Round {
+  const line: (readonly [number, number])[] = [];
+  const bank = (z: number, off: number): readonly [number, number] => {
+    const river = reachAt(z);
+    return [river.x + river.half + off, z];
   };
+  const middle = (ROUND.water + ROUND.houses) / 2;
+  const radius = (ROUND.houses - ROUND.water) / 2;
+  for (let z = ROUND.near; z > ROUND.far; z -= ROUND_STEP) line.push(bank(z, ROUND.water));
+  const turn = (z: number, side: number): void => {
+    const [x] = bank(z, middle);
+    for (let i = 0; i <= 12; i++) {
+      const angle = (i / 12) * Math.PI;
+      line.push([x - side * Math.cos(angle) * radius, z - side * Math.sin(angle) * radius]);
+    }
+  };
+  turn(ROUND.far, 1);
+  for (let z = ROUND.far; z < ROUND.near; z += ROUND_STEP) line.push(bank(z, ROUND.houses));
+  turn(ROUND.near, -1);
+  const from: number[] = [0];
+  line.forEach(([x, z], i) => {
+    const [nx, nz] = line[(i + 1) % line.length] ?? [x, z];
+    from.push((from[i] ?? 0) + Math.hypot(nx - x, nz - z));
+  });
+  const length = from[line.length] ?? 1;
+  // Even steps, so that a place is found without searching.
+  const count = Math.round(length / ROUND_STEP);
+  const even: (readonly [number, number])[] = [];
+  for (let i = 0, k = 0; i < count; i++) {
+    const wanted = (i / count) * length;
+    while ((from[k + 1] ?? length) < wanted) k++;
+    const [x0, z0] = line[k] ?? [0, 0];
+    const [x1, z1] = line[(k + 1) % line.length] ?? [0, 0];
+    const t = (wanted - (from[k] ?? 0)) / ((from[k + 1] ?? length) - (from[k] ?? 0) || 1);
+    even.push([x0 + (x1 - x0) * t, z0 + (z1 - z0) * t]);
+  }
+  return {
+    length,
+    at(distance) {
+      const place = (((distance / length) % 1) + 1) % 1 * count;
+      const i = Math.floor(place) % count;
+      const [x0, z0] = even[i] ?? [0, 0];
+      const [x1, z1] = even[(i + 1) % count] ?? [0, 0];
+      const t = place - Math.floor(place);
+      return [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t];
+    },
+  };
+}
+
+let round: Round | null = null;
+/** Half the way over which the direction is taken: it rounds the corners off. */
+const LOOK = 0.15;
+
+/** Where one person of a walker is at a time, in seconds. `beside` is their place in the family, in heights. */
+export function walkPlace(walk: Walk, beside: { readonly right: number; readonly behind: number }, time: number): Step {
+  round ??= makeRound();
+  const gone = time * PACE;
+  const place = walk.offset * round.length + gone - beside.behind * PERSON;
+  const [x, z] = round.at(place);
+  const [bx, bz] = round.at(place - LOOK);
+  const [ax, az] = round.at(place + LOOK);
+  const long = Math.hypot(ax - bx, az - bz) || 1;
+  const dx = (ax - bx) / long;
+  const dz = (az - bz) / long;
+  const aside = beside.right * PERSON;
+  return { x: x - dz * aside, y: QUAY_LEVEL, z: z + dx * aside, size: PERSON, turn: Math.atan2(dx, dz), light: 0, sway: 0, way: gone / PERSON };
 }
 
 export interface ValleyPlan {
@@ -123,7 +197,7 @@ export interface ValleyPlan {
 }
 
 /** Height of the bank the town's people walk on. */
-const QUAY_LEVEL = 0.33;
+const QUAY_LEVEL = 0.3;
 const QUARTER = Math.PI / 2;
 const HOUSES = ["buildings/house_lot_tier4", "buildings/house_lot_tier2", "buildings/house_lot_tier2", "buildings/house_lot_tier4", "buildings/house_lot_tier2"] as const;
 
@@ -203,14 +277,13 @@ export function planValley(): ValleyPlan {
     put(random() < 0.5 ? "props/rock_a" : "props/rock_b", river.x + side * (river.half + 0.3 + random() * 1.4), z, { size: 0.5 + random() * 0.6, turn: random() * 6.28 });
   }
 
-  // The people on the bank are the game's own figures: whatever the kit holds under these names.
-  const quay = (z: number, off: number): readonly [number, number] => [riverAt(z).x + riverAt(z).half + off, z];
+  // The people on the bank, the ones who are drawn in every load first (`figures` of a setting).
   const walks: Walk[] = [
-    { model: "figures/vendor", from: quay(-5, 2.4), to: quay(-20, 2.4), pace: 0.34, offset: 0.1 },
-    { model: "figures/carter", from: quay(-19, 1.9), to: quay(-4, 1.9), pace: 0.26, offset: 0.55 },
-    { model: "figures/buyer", from: quay(-4, 2.7), to: quay(-14, 2.7), pace: 0.32, offset: 0.7 },
-    { model: "figures/field_hand", from: quay(-2, 1.6), to: quay(-12, 1.6), pace: 0.3, offset: 0.35 },
-    { model: "figures/migrant_family", from: quay(-22, 2.2), to: quay(-9, 2.2), pace: 0.22, offset: 0.2 },
+    { walker: "vendor", offset: 0.71 },
+    { walker: "carter", offset: 0.35 },
+    { walker: "migrant_family", offset: 0.59 },
+    { walker: "buyer", offset: 0.05 },
+    { walker: "field_hand", offset: 0.9 },
   ];
   return { things, walks, smoke };
 }

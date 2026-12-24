@@ -14,6 +14,7 @@ import { pictureSetting, pictureShape, type PictureFacts, type PictureShape } fr
 import { lookAt, multiply, perspective, type Mat4, type Vec3 } from "./sceneMaths";
 import { SOFT_FLOATS, softCount, writeSoft } from "./softThings";
 import { LAMP, shadowMatrix, shotFor, SUN, valleyColours, type ValleyColours } from "./valleyLight";
+import { loadTitlePeople, poseInto, type TitlePerson } from "./titlePeople";
 import { buildLand, planValley, walkPlace, type Placed, type ValleyPlan } from "./valleyPlan";
 
 /** Longest piece of work at a time. */
@@ -136,6 +137,7 @@ export interface PaintJob {
   readonly figures: number;
   readonly plan: ValleyPlan;
   readonly kit: ReadonlyMap<string, KitModel>;
+  readonly people: readonly TitlePerson[];
   readonly colour: Colours;
 }
 
@@ -156,12 +158,20 @@ function* paintValley(canvas: HTMLCanvasElement, job: PaintJob): Generator<void,
   const veil: Triple = [0, 0, 0];
 
   // ---- Everything that stands, as triangles ----
-  const people = plan.walks.slice(0, job.figures).map((walk): Placed => ({ model: walk.model, ...walkPlace(walk, 0) }));
   const boat = boatModel(colour("wood-dark"), colour("mud-brick-mid"), colour("linen-undyed"));
   const placed: [KitModel, Omit<Placed, "model">][] = [[boat, boatPlace(0)]];
-  for (const thing of [...plan.things, ...people]) {
+  for (const thing of plan.things) {
     const model = kit.get(thing.model);
     if (model !== undefined) placed.push([model, thing]);
+  }
+  for (const walk of plan.walks.slice(0, job.figures)) {
+    for (const person of job.people) {
+      if (person.walker !== walk.walker) continue;
+      const step = walkPlace(walk, person, 0);
+      const vertices = new Float32Array(person.vertices);
+      poseInto(person, step.way / person.stride, vertices);
+      placed.push([{ vertices, indices: person.indices }, step]);
+    }
   }
   const count = placed.reduce((sum, [model]) => sum + model.indices.length / 3, 0);
   const things: Things = { places: new Float32Array(count * 9), shades: new Float32Array(count * 3), count };
@@ -502,7 +512,7 @@ export function startPainted(host: HTMLElement, { facts, kitUrl, onShown, onFail
   channel.port1.onmessage = () => carryOn?.();
   const canvas = document.createElement("canvas");
   host.append(canvas);
-  const paint = (kit: ReadonlyMap<string, KitModel>): void => {
+  const paint = (kit: ReadonlyMap<string, KitModel>, people: readonly TitlePerson[]): void => {
     const mine = ++round;
     const now = facts();
     // Whatever the device is, this way of drawing keeps to the painted picture's load.
@@ -510,7 +520,7 @@ export function startPainted(host: HTMLElement, { facts, kitUrl, onShown, onFail
     const fresh = document.createElement("canvas");
     const steps = paintValley(fresh, {
       width: Math.max(2, Math.round(now.width * setting.pixelRatio)), height: Math.max(2, Math.round(now.height * setting.pixelRatio)),
-      shape: pictureShape(now.width, now.height), shadowSide: setting.shadowSide, figures: setting.figures, plan, kit, colour: themeColours(host),
+      shape: pictureShape(now.width, now.height), shadowSide: setting.shadowSide, figures: setting.figures, plan, kit, people, colour: themeColours(host),
     });
     const go = (): void => {
       if (stopped || mine !== round) return;
@@ -533,7 +543,7 @@ export function startPainted(host: HTMLElement, { facts, kitUrl, onShown, onFail
     go();
   };
   let watcher: ResizeObserver | null = null;
-  loadKitModels([...plan.things.map((thing) => thing.model), ...plan.walks.map((walk) => walk.model)], kitUrl).then((kit) => {
+  Promise.all([loadKitModels(plan.things.map((thing) => thing.model), kitUrl), loadTitlePeople(kitUrl)]).then(([kit, people]) => {
     if (stopped) return;
     let size = "";
     watcher = new ResizeObserver(() => {
@@ -541,7 +551,7 @@ export function startPainted(host: HTMLElement, { facts, kitUrl, onShown, onFail
       const now = `${String(width)} ${String(height)}`;
       if (width < 2 || height < 2 || now === size) return;
       size = now;
-      paint(kit);
+      paint(kit, people);
     });
     watcher.observe(host);
   }).catch(onFailed);

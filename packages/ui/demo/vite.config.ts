@@ -8,7 +8,7 @@ const kit: Plugin = {
   name: "demo-kit",
   configureServer(server) {
     server.middlewares.use("/kit/", (request, response, next) => {
-      const name = /^\/([a-z]+\/[a-z0-9_]+\.glb)$/.exec((request.url ?? "").split("?")[0] ?? "")?.[1];
+      const name = /^\/([a-z]+\/[a-z0-9_]+\.(?:glb|bin))$/.exec((request.url ?? "").split("?")[0] ?? "")?.[1];
       const file = name === undefined ? null : fileURLToPath(new URL(`../../../assets/built/${name}`, import.meta.url));
       if (file === null || !existsSync(file)) next();
       else response.end(readFileSync(file));

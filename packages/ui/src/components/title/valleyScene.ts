@@ -10,6 +10,7 @@ import { judgeFrames, lighterSetting, pictureSetting, pictureShape, type Picture
 import { lookAt, multiply, perspective, type Vec3 } from "./sceneMaths";
 import { SOFT_FLOATS, softCount, writeSoft } from "./softThings";
 import { LAMP, shadowMatrix, shotFor, SUN, valleyColours } from "./valleyLight";
+import { loadTitlePeople, poseInto } from "./titlePeople";
 import { buildLand, planValley, walkPlace, type Placed } from "./valleyPlan";
 import {
   LAND_FRAGMENT, LAND_VERTEX, MODEL_FRAGMENT, MODEL_VERTEX, SHADOW_FRAGMENT, SKY_FRAGMENT, SKY_VERTEX, SOFT_FRAGMENT, SOFT_VERTEX, WATER_FRAGMENT, WATER_VERTEX,
@@ -155,14 +156,15 @@ export function startValley(host: HTMLElement, { gl, canvas, facts, kitUrl, onSh
   // ---- The things of the plan ----
   const plan = planValley();
   const standing: Model[] = [];
-  const moving: { readonly model: Model; readonly places: WebGLBuffer; readonly at: (time: number) => Omit<Placed, "model">; readonly data: Float32Array }[] = [];
+  /** `walk`: which walker of the plan it belongs to; the boat is before them all. `move` puts it where it is at a time. */
+  const moving: { readonly model: Model; readonly walk: number; readonly move: (time: number) => void }[] = [];
   const place = (into: Float32Array, at: number, thing: Omit<Placed, "model">): void => {
     into.set([thing.x, thing.y, thing.z, thing.size, Math.cos(thing.turn), Math.sin(thing.turn), thing.light, thing.sway], at * 8);
   };
-  const upload = (glb: KitModel, data: Float32Array, use: number): { model: Model; places: WebGLBuffer } => {
+  const upload = (glb: KitModel, data: Float32Array, use: number, shapeUse: number = gl.STATIC_DRAW): { model: Model; places: WebGLBuffer; shape: WebGLBuffer } => {
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
-    buffer(gl.ARRAY_BUFFER, glb.vertices);
+    const shape = buffer(gl.ARRAY_BUFFER, glb.vertices, shapeUse);
     attribute(0, 3, STRIDE, 0);
     attribute(1, 3, STRIDE, 12);
     attribute(2, 3, STRIDE, 24);
@@ -170,18 +172,19 @@ export function startValley(host: HTMLElement, { gl, canvas, facts, kitUrl, onSh
     attribute(3, 4, 32, 0, 1);
     attribute(4, 4, 32, 16, 1);
     buffer(gl.ELEMENT_ARRAY_BUFFER, glb.indices);
-    return { model: { vao, count: glb.indices.length, instances: data.length / 8 }, places };
+    return { model: { vao, count: glb.indices.length, instances: data.length / 8 }, places, shape };
   };
-  const addMoving = (glb: KitModel, at: (time: number) => Omit<Placed, "model">): void => {
-    const data = new Float32Array(8);
-    place(data, 0, at(0));
-    moving.push({ ...upload(glb, data, gl.DYNAMIC_DRAW), at, data });
+  const refill = (into: WebGLBuffer, data: Float32Array): void => {
+    gl.bindBuffer(gl.ARRAY_BUFFER, into);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
   };
 
   const colour = themeColours(host);
-  addMoving(boatModel(colour("wood-dark"), colour("mud-brick-mid"), colour("linen-undyed")), boatPlace);
+  const boatData = new Float32Array(8);
+  const boat = upload(boatModel(colour("wood-dark"), colour("mud-brick-mid"), colour("linen-undyed")), boatData, gl.DYNAMIC_DRAW);
+  moving.push({ model: boat.model, walk: -1, move(at) { place(boatData, 0, boatPlace(at)); refill(boat.places, boatData); } });
   const loadAll = async (): Promise<void> => {
-    const kit = await loadKitModels([...plan.things.map((thing) => thing.model), ...plan.walks.map((walk) => walk.model)], kitUrl);
+    const [kit, people] = await Promise.all([loadKitModels(plan.things.map((thing) => thing.model), kitUrl), loadTitlePeople(kitUrl)]);
     if (stopped) return;
     for (const [name, model] of kit) {
       const things = plan.things.filter((thing) => thing.model === name);
@@ -190,10 +193,24 @@ export function startValley(host: HTMLElement, { gl, canvas, facts, kitUrl, onSh
       things.forEach((thing, index) => place(data, index, thing));
       standing.push(upload(model, data, gl.STATIC_DRAW).model);
     }
-    for (const walk of plan.walks) {
-      const model = kit.get(walk.model);
-      if (model !== undefined) addMoving(model, (time) => walkPlace(walk, time));
-    }
+    plan.walks.forEach((walk, index) => {
+      for (const person of people) {
+        if (person.walker !== walk.walker) continue;
+        const data = new Float32Array(8);
+        const vertices = new Float32Array(person.vertices);
+        const { model, places, shape } = upload({ vertices, indices: person.indices }, data, gl.DYNAMIC_DRAW, gl.DYNAMIC_DRAW);
+        moving.push({
+          model, walk: index,
+          move(at) {
+            const step = walkPlace(walk, person, at);
+            place(data, 0, step);
+            refill(places, data);
+            poseInto(person, step.way / person.stride, vertices);
+            refill(shape, vertices);
+          },
+        });
+      }
+    });
   };
 
   // ---- Smoke, mist and birds ----
@@ -207,7 +224,7 @@ export function startValley(host: HTMLElement, { gl, canvas, facts, kitUrl, onSh
   // ---- One picture ----
   let drawn = 0;
   /** The boat, and as many of the people as the setting allows. */
-  const goers = () => moving.slice(0, 1 + setting.figures);
+  const goers = () => moving.filter((entry) => entry.walk < setting.figures);
   const models = (): readonly Model[] => [...standing, ...goers().map((entry) => entry.model)];
   const drawModels = (list: readonly Model[]): void => {
     for (const model of list) {
@@ -219,11 +236,7 @@ export function startValley(host: HTMLElement, { gl, canvas, facts, kitUrl, onSh
   let time = 0;
   const draw = (): void => {
     if (width < 2 || gl.isContextLost()) return;
-    for (const entry of goers()) {
-      place(entry.data, 0, entry.at(time));
-      gl.bindBuffer(gl.ARRAY_BUFFER, entry.places);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, entry.data);
-    }
+    for (const entry of goers()) entry.move(time);
     gl.enable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
     if (drawn % setting.shadowEvery === 0) {

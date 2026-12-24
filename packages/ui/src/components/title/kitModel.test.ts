@@ -48,7 +48,7 @@ describe("the kit's models in the title's picture", () => {
     const recipes = Object.keys(import.meta.glob("../../../../../assets/recipes/**/*.json", { query: "?raw", import: "default", eager: true })).map((path) => path.split("/recipes/")[1]?.replace(".json", "") ?? "");
     expect(recipes).toContain("buildings/well");
     const plan = planValley();
-    const names = new Set([...plan.things, ...plan.walks].map((thing) => thing.model));
+    const names = new Set(plan.things.map((thing) => thing.model));
     // A recipe with variants builds one file for each: "house_lot" gives "house_lot_tier2".
     for (const name of names) expect(recipes.some((recipe) => name === recipe || name.startsWith(`${recipe}_`)), name).toBe(true);
     expect(planValley()).toEqual(plan);
