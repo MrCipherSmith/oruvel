@@ -3,7 +3,8 @@
 // sign. A gesture that would be accepted but leaves a building that cannot work (no road
 // beside it) shows its price and, under it, the warning with what would mend it. It never
 // takes the pointer, and it is no live region: it changes with every move.
-// Under an accepted price there may be two more lines: that it would be paid on debt, with
+// Before the price stands how much a drag lays: the lots that fit, the size of a plot, the
+// length of a road (D_desktop_controls). Under an accepted price there may be two more lines: that it would be paid on debt, with
 // what the town would then owe and what would be left to the Council's limit (browser
 // round 1, efficiency player D-2: the ghost kept showing the plain price down to -1,508),
 // and plain notes (a plot's ground and the flood, and what the plot would give this year).
@@ -21,6 +22,7 @@ export function HintWords({ hint }: { readonly hint: HintSample }) {
   const warned = !refused && hint.warningKey !== undefined;
   return (
     <span>
+      {!refused && hint.amount !== undefined ? <span class={styles.amount} data-value="amount">{tp(hint.amount.key, hint.amount.count, hint.amount.params)}</span> : null}
       {hint.reasonKey !== null
         ? t(hint.reasonKey, hint.reasonParams)
         : clearing !== null

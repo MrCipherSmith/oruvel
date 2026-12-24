@@ -348,11 +348,14 @@ export async function runHandsFreeShots(args: ReadonlyMap<string, string>): Prom
 
     // ---- The menu's row for what scrolling does. ----
     await click(id("menu-button"));
+    await click(id("menu-controls"));
     const row = async (): Promise<string> => (await textOf(id("menu-scroll"))).replace(/\s+/g, " ");
     const first = await row();
     await click(id("menu-scroll"));
     if ((await facts()).scrollGesture !== "zoom") fail(`a press on the menu's scroll row gave "${(await facts()).scrollGesture}", not "zoom"`);
     const always = await row();
+    // One Escape goes back to the menu's list, the next one closes it.
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await sleep(300);
     // "Always zooms": the two fingers that moved the map before now zoom it, one step for the whole movement.
@@ -367,10 +370,12 @@ export async function runHandsFreeShots(args: ReadonlyMap<string, string>): Prom
     await page.mouse.wheel(0, -120);
     await sleep(400);
     await click(id("menu-button"));
+    await click(id("menu-controls"));
     await click(id("menu-scroll"));
     if ((await facts()).scrollGesture !== "pan") fail("the second press on the scroll row did not give \"pan\"");
     await click(id("menu-scroll"));
     if ((await facts()).scrollGesture !== "auto") fail("the third press on the scroll row did not come back to \"auto\"");
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     console.log(`  the menu: "${first}" -> "${always}" -> ... -> back`);
 

@@ -792,7 +792,7 @@ describe("the price on debt and the flood under a plot, at the pointer (browser 
       { key: "ui.flood.plot.from", params: { strength: { key: "flood.strength.generous.name" }, years: 3 }, warn: false },
     ];
     expect(hintOf(preview, { x: 1, y: 2 }, content, { ground: dry })).toEqual({
-      x: 1, y: 2, reasonKey: null, cost: 8,
+      x: 1, y: 2, reasonKey: null, cost: 8, amount: { key: "ui.hint.plot", count: 4, params: { w: 2, h: 2 } },
       warningKey: "ui.flood.plot.year.none", warningParams: dry[0]?.params, noteKey: "ui.flood.plot.from", noteParams: dry[1]?.params,
     });
     // Every plain line is kept, in its order: the second and later ones as further notes.
@@ -803,6 +803,19 @@ describe("the price on debt and the flood under a plot, at the pointer (browser 
     expect(hintOf({ ...preview, valid: false, reason: "reject.building.occupied" }, { x: 1, y: 2 }, content, { ground: dry, purse: { funds: 0, debtLimit: -100 } })).toEqual({
       x: 1, y: 2, reasonKey: "reject.building.occupied", cost: 8,
     });
+  });
+
+  it("hintOf: a drag says how much it lays, counting what fits as the price does; one thing alone, and a refused drag, say nothing of it", () => {
+    const at = { x: 1, y: 2 };
+    const piece = (x: number, more: object = {}): object => ({ x, y: 0, w: 1, h: 1, valid: true, reason: null, ...more });
+    const drag = (tool: string, pieces: object[], more: object = {}): ToolPreview => ({ tool, id: "x", pieces, valid: true, reason: null, cost: 8, ...more }) as unknown as ToolPreview;
+    expect(hintOf(drag("lots", [piece(0), piece(1), piece(2, { valid: false })]), at)?.amount).toEqual({ key: "ui.hint.lots", count: 2 });
+    // A road crosses another: the tiles that are a road already cost nothing and are not counted.
+    expect(hintOf(drag("road", [piece(0), piece(1, { existing: true }), piece(2)]), at)?.amount).toEqual({ key: "ui.hint.road", count: 2 });
+    expect(hintOf(drag("plot", [{ x: 0, y: 0, w: 4, h: 3, valid: true, reason: null }]), at)?.amount).toEqual({ key: "ui.hint.plot", count: 12, params: { w: 4, h: 3 } });
+    expect(hintOf(drag("lots", [piece(0)]), at)?.amount).toBeUndefined();
+    expect(hintOf(drag("building", [piece(0)]), at)?.amount).toBeUndefined();
+    expect(hintOf(drag("lots", [piece(0), piece(1)], { valid: false, reason: "reject.building.occupied" }), at)?.amount).toBeUndefined();
   });
 
   it("the plot tool's ghost says how often the flood comes to the ground under it and what the plot would give this year", () => {

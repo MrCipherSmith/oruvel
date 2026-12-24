@@ -30,7 +30,7 @@ export interface BookFigure {
 }
 
 /** What the interface draws beside an entry the kit has no model for (components/BookSigns.tsx). */
-export const BOOK_SIGNS = ["year", "place", "flood", "rings", "deeds", "debt"] as const;
+export const BOOK_SIGNS = ["year", "place", "map", "flood", "rings", "deeds", "debt"] as const;
 export type BookSign = (typeof BOOK_SIGNS)[number];
 
 export interface BookEntry {

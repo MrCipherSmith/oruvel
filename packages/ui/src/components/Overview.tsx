@@ -1,0 +1,177 @@
+// The overview of the valley (PRD 9.1; D_desktop_controls): a small map of the whole valley,
+// drawn by the shell on the canvas here, with the frame of the view on it. A press or a drag on
+// it moves the view. Under it the map's layers, one button each, and while one is shown its
+// legend: one sentence, and a swatch with a word for every step. Folded it is one button, which
+// names the layer that is shown, so that a coloured town is never without its reason.
+//
+// The frame is an element over the canvas, not a part of the picture: moving the view moves
+// the element and draws nothing anew.
+
+import { useEffect, useRef } from "preact/hooks";
+
+import { guide, setGuideDismissed } from "../guidance";
+import { overview, overviewFrame, overviewPort, type LayerSample, type LayerStep, type OverviewSample } from "../overview";
+import { t } from "../text/runtime";
+import { windowClass } from "../windowClass";
+import { FoldGlyph } from "./guidanceGlyphs";
+import styles from "./Overview.module.css";
+import plate from "./plate.module.css";
+
+const named = (label: string, cap: string | null): string => (cap === null ? label : t("ui.overview.withKey", { label, key: cap }));
+const percent = (share: number): string => `${(share * 100).toFixed(2)}%`;
+
+/** A valley seen from above: a plate of land with the river across it and the frame of a view. */
+function ValleyGlyph() {
+  return (
+    <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8 1.6 15.4 8 8 14.4.6 8ZM8 4.200 6.300 5.700C7.300 6.600 6.500 7.600 7.500 8.500S9 10 8.700 11.200L9.900 10.200C10 9 9.600 8.400 8.700 7.600S8.600 5.900 8 4.200Z" fill-rule="evenodd" />
+    </svg>
+  );
+}
+
+function Swatch({ step }: { readonly step: Pick<LayerStep, "colour" | "on" | "share"> }) {
+  return (
+    <span class={styles.swatch} data-on={step.on} aria-hidden="true">
+      <span style={{ background: step.colour, "--rc-share": `${String(step.share)}` }} />
+    </span>
+  );
+}
+
+function Legend({ layer }: { readonly layer: LayerSample }) {
+  return (
+    <div class={styles.legend} data-testid="layer-legend" data-layer={layer.id}>
+      <p class={styles.about}>{t(layer.aboutKey)}</p>
+      <ul class={styles.steps}>
+        {layer.steps.map((step) => (
+          <li class={styles.step} key={step.labelKey}>
+            <Swatch step={step} />
+            {t(step.labelKey, step.labelParams)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The canvas with the frame over it. The pointer that went down on it is followed until it lifts, also beyond the plate. */
+function ValleyMap() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const held = useRef<number | null>(null);
+  useEffect(() => {
+    overviewPort()?.attach(canvas.current);
+    return () => overviewPort()?.attach(null);
+  }, []);
+  const go = (event: PointerEvent): void => {
+    const box = canvas.current?.getBoundingClientRect();
+    if (box === undefined || box.width === 0 || box.height === 0) return;
+    const share = (value: number): number => Math.min(1, Math.max(0, value));
+    overviewPort()?.moveTo(share((event.clientX - box.left) / box.width), share((event.clientY - box.top) / box.height));
+  };
+  const frame = overviewFrame.value;
+  return (
+    <div class={styles.map}>
+      <canvas
+        ref={canvas}
+        class={styles.canvas}
+        data-testid="overview-map"
+        role="img"
+        aria-label={t("ui.overview.map")}
+        title={t("ui.overview.map")}
+        onPointerDown={(event) => {
+          if (event.button !== 0 || held.current !== null) return;
+          held.current = event.pointerId;
+          canvas.current?.setPointerCapture?.(event.pointerId);
+          go(event);
+        }}
+        onPointerMove={(event) => {
+          if (held.current === event.pointerId) go(event);
+        }}
+        onPointerUp={(event) => {
+          if (held.current === event.pointerId) held.current = null;
+        }}
+        onPointerCancel={(event) => {
+          if (held.current === event.pointerId) held.current = null;
+        }}
+      />
+      {frame === null ? null : (
+        <span
+          class={styles.frame}
+          data-testid="overview-frame"
+          aria-hidden="true"
+          style={{ insetInlineStart: percent(frame.left), insetBlockStart: percent(frame.top), inlineSize: percent(frame.width), blockSize: percent(frame.height) }}
+        />
+      )}
+    </div>
+  );
+}
+
+function LayerButtons({ now }: { readonly now: OverviewSample }) {
+  return (
+    <div class={styles.layers} role="group" aria-label={named(t("ui.overview.layers"), now.caps.next)} data-testid="layer-buttons">
+      {now.layers.map((layer) => {
+        const on = now.layer?.id === layer.id;
+        const name = t(layer.nameKey);
+        return (
+          <button
+            type="button" key={layer.id} class={`${plate.button} ${styles.layer}`} data-testid={`layer-${layer.id}`} aria-pressed={on}
+            title={named(name, layer.cap)} onClick={() => overviewPort()?.toggleLayer(layer.id)}
+          >
+            {name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * In a low and a tall window the guide's line opens over the row the overview stands in: one of
+ * the two is open at a time, the one that was opened last.
+ */
+function useOneOrGuide(open: boolean): void {
+  const small = windowClass.value !== "full";
+  const line = guide.value !== null && !guide.value.dismissed;
+  const before = useRef({ small: false, open: false });
+  useEffect(() => {
+    const both = small && open && line;
+    const cameOpen = !before.current.open || !before.current.small;
+    before.current = { small, open };
+    if (!both) return;
+    if (cameOpen) setGuideDismissed(true);
+    else overviewPort()?.setOpen(false);
+  }, [small, open, line]);
+}
+
+export function Overview() {
+  const now = overview.value;
+  useOneOrGuide(now?.open === true);
+  if (now === null) return null;
+  const title = t("ui.overview.title");
+  if (!now.open) {
+    const layer = now.layer;
+    const label = named(t("ui.overview.unfold"), now.caps.fold);
+    return (
+      <button
+        type="button" class={`${plate.plate} ${plate.button} ${styles.folded}`} data-testid="overview-open" data-layer={layer?.id ?? ""}
+        aria-label={label} title={label} onClick={() => overviewPort()?.setOpen(true)}
+      >
+        <ValleyGlyph />
+        {layer === null ? null : <span class={styles.foldedLayer}>{t("ui.overview.shown", { layer: { key: layer.nameKey } })}</span>}
+      </button>
+    );
+  }
+  const fold = named(t("ui.overview.fold"), now.caps.fold);
+  return (
+    <section class={`${plate.plate} ${styles.overview}`} aria-label={title} data-testid="overview" data-layer={now.layer?.id ?? ""}>
+      <header class={styles.header}>
+        <h2 class={styles.title}>{title}</h2>
+        <button type="button" class={`${plate.button} ${styles.fold}`} data-testid="overview-fold" aria-label={fold} title={fold} onClick={() => overviewPort()?.setOpen(false)}>
+          <FoldGlyph />
+        </button>
+      </header>
+      <ValleyMap />
+      <LayerButtons now={now} />
+      {now.layer === null ? null : <Legend layer={now.layer} />}
+    </section>
+  );
+}

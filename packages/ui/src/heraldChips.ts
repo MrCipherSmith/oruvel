@@ -71,13 +71,23 @@ export interface HeraldLayout {
   readonly more: number;
 }
 
+/** The most that `fewer` can take away in a window of this class: after it the newest card is left, and a count. */
+export const mostFewer = (window: WindowClass, tunables: HeraldViewTunables = HERALD_VIEW): number => tunables.shown[window].open - 1 + tunables.shown[window].chips;
+
 /**
  * What a window of this class draws. Where the window has room for fewer open cards than the
  * Herald keeps open, the newest stays open and the others are drawn as chips; a press on such
  * a chip brings its card forward.
+ *
+ * `fewer`: how many things less than that are drawn, where the column is lower than usual (the
+ * overview of the valley stands in it). Older open cards fold first, down to the newest; then
+ * the chips go behind the count. The newest card stays: a press on a chip opens a card, always.
  */
-export function heraldLayout(sample: HeraldSample, window: WindowClass, tunables: HeraldViewTunables = HERALD_VIEW): HeraldLayout {
-  const room = tunables.shown[window];
+export function heraldLayout(sample: HeraldSample, window: WindowClass, tunables: HeraldViewTunables = HERALD_VIEW, fewer = 0): HeraldLayout {
+  const most = tunables.shown[window];
+  const open = Math.min(most.open, sample.cards.length);
+  const fromCards = Math.min(fewer, Math.max(0, open - 1));
+  const room = { open: open - fromCards, chips: Math.max(0, most.chips - (fewer - fromCards)) };
   const behind = Math.max(0, sample.cards.length - room.open);
   const folded = [...sample.cards.slice(0, behind), ...(sample.chips ?? [])];
   const hidden = Math.max(0, folded.length - room.chips);

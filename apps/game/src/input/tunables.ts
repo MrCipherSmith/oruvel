@@ -45,6 +45,14 @@ export interface InputTunables {
   readonly wheelGestureGapMs: number;
   /** Pixels a pointer may move with the space bar held before the release of the bar no longer pauses. */
   readonly spaceDragSlopPx: number;
+  /** Pixels from an edge of the window within which a resting mouse pointer moves the view that way. */
+  readonly edgeBandPx: number;
+  /** How long the pointer rests there before the view starts to move. */
+  readonly edgeDwellMs: number;
+  /** How much faster the pan keys move the view while Shift is held. */
+  readonly fastPanFactor: number;
+  /** The pace of the pan keys and of the edge, by the player's setting, times the view's own speed (700 pixels a second). */
+  readonly panPace: Readonly<Record<PanPace, number>>;
 }
 
 export const INPUT_TUNABLES: InputTunables = {
@@ -100,6 +108,19 @@ export const INPUT_TUNABLES: InputTunables = {
   // The mouse's click slop: a hand that only rests on the mouse while the bar is pressed to
   // pause does not turn the pause into a drag.
   spaceDragSlopPx: 4,
+  // The panels stand 10 px from the edges of the window: a band of 8 lies outside all of them,
+  // so a hand on its way to a button never rests in it.
+  edgeBandPx: 8,
+  // A pointer on its way out of the window (to a tab, to the address) crosses the band in one
+  // or two frames; a pointer that waits there means it. A quarter of a second is past the
+  // first and still answers at once.
+  edgeDwellMs: 250,
+  // At the default pace the keys cross a window of 1280 px in a second and a half; two and a
+  // half times that is a window in 0.6 s: fast, and the ground can still be followed by eye.
+  fastPanFactor: 2.5,
+  // "usual" is a fifth above the speed the keys had before there was a choice (the owner asked
+  // for faster movement); the other two are far enough from it to be told apart at once.
+  panPace: { calm: 0.7, usual: 1.2, quick: 2 },
 };
 
 /**
@@ -113,8 +134,16 @@ export type ScrollGesture = "auto" | "zoom" | "pan";
 
 export const SCROLL_GESTURES: readonly ScrollGesture[] = ["auto", "zoom", "pan"];
 
+/** The "Pace of the map" setting (D_desktop_controls): for the pan keys and the edge of the window. */
+export type PanPace = "calm" | "usual" | "quick";
+
+export const PAN_PACES: readonly PanPace[] = ["calm", "usual", "quick"];
+
 export interface InputSettings {
   readonly scrollGesture: ScrollGesture;
+  /** Whether a mouse pointer that rests at the edge of the window moves the view (PRD 9.3, FR-SET-01). */
+  readonly edgeScroll: boolean;
+  readonly panPace: PanPace;
 }
 
 /**
@@ -122,5 +151,9 @@ export interface InputSettings {
  * laptop's trackpad moves the map and a mouse's wheel zooms without a rehearsal. This
  * replaces the built-in "zoom" of PRD 9.3, which left a trackpad with no way to move the map
  * but the keys.
+ *
+ * The edge of the window is on (D_desktop_controls), which replaces the "off by default" of
+ * PRD 9.3: the owner asked for it by name, and the short rest before it starts, with the menu's
+ * switch, answers the reason it was off.
  */
-export const DEFAULT_INPUT_SETTINGS: InputSettings = { scrollGesture: "auto" };
+export const DEFAULT_INPUT_SETTINGS: InputSettings = { scrollGesture: "auto", edgeScroll: true, panPace: "usual" };

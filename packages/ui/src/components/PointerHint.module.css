@@ -29,6 +29,12 @@
   color: var(--rc-falling);
 }
 
+/* How much the drag lays, over its price. */
+.amount {
+  display: block;
+  font-weight: 600;
+}
+
 .second {
   display: block;
   color: var(--rc-text-muted);

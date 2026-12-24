@@ -20,7 +20,7 @@
 //
 // Shared materials (REN-M11): terrain, palette-lit, water, walker, contact, ghost, demolish, flame, stain, smoke.
 
-import { loadStreetLife, loadTroubleLook, loadViewSigns, type ContentDb, type FiguresDef, type StreetLifeDef, type TroubleLookDef, type ViewSignsDef } from "@rc/content";
+import { loadOverview, loadStreetLife, loadTroubleLook, loadViewSigns, type ContentDb, type FiguresDef, type StreetLifeDef, type TroubleLookDef, type ViewSignsDef } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 
 import { Engine } from "@babylonjs/core/Engines/engine.js";
@@ -46,6 +46,7 @@ import { EMPTY_KIT, type GameKit } from "./kit.js";
 import { GAME_LOOK, type GameLook } from "./look.js";
 import { FALLBACK_ROAD } from "./modelTable.js";
 import { PlaceMark } from "./placeMark.js";
+import { LayerSheet, type LayerRequest } from "./layerSheet.js";
 import { WorkSigns } from "./workSigns.js";
 import { PeopleLayer, type FigureStage, type PersonHit, type Projector } from "./peopleLayer.js";
 import { PropLayer, type DecorLayer } from "./propLayer.js";
@@ -137,6 +138,7 @@ export type { SignOnScreen, SignPort } from "./buildingSigns.js";
 /** One rectangle of a drag's preview; `allowed` is the simulation's verdict, never the view's. */
 export type { AreaPiece, AreaRect } from "./ghost.js";
 export type { DemolishThing } from "./demolishOverlay.js";
+export type { LayerPlate, LayerRequest } from "./layerSheet.js";
 
 /** Live numbers for the dev overlay and the harness. One object, updated in place. */
 export interface GameViewStats {
@@ -178,6 +180,9 @@ export interface GameViewStats {
   jarsDry: number;
   housesBarred: number;
   fireSigns: number;
+  /** Tiles washed by the map's layer that is shown, and plates it hangs over buildings. */
+  layerTiles: number;
+  layerPlates: number;
   thinInstanceSetBufferCalls: number;
   /** Sub-rectangle uploads of the ground-state texture, and texels sent, since creation. */
   textureUploads: number;
@@ -259,8 +264,8 @@ export interface GameView {
   stepZoom(direction: number, clientX?: number, clientY?: number): void;
   /** Moves the view by CSS pixels: `dx` to the right, `dy` down the screen. */
   panByPixels(dx: number, dy: number): void;
-  /** Keeps moving the view (held keys): each part -1, 0 or 1; `up` 1 moves it up the screen. */
-  setPanVelocity(right: number, up: number): void;
+  /** Keeps moving the view (held keys, the edge of the window): each part -1, 0 or 1; `up` 1 moves it up the screen. `pace` multiplies the speed. */
+  setPanVelocity(right: number, up: number, pace?: number): void;
   /** The pose now, in the terms `setCamera` takes. */
   cameraPose(): Required<GameCameraPose>;
   /** A quarter turn, eased. */
@@ -315,6 +320,12 @@ export interface GameView {
    * until the next call.
    */
   setReach(rects: readonly AreaRect[] | null): void;
+  /**
+   * Shows a layer of the map: a wash over tiles and a plate over each building named, or none
+   * with null. It stays as it was given until the next call: the caller sends it anew when the
+   * town has changed.
+   */
+  setLayer(layer: LayerRequest | null): void;
   /** A number freezes animation time (ripples, walk cycles) at that value; null follows the clock. */
   setFixedTime(seconds: number | null): void;
   resize(): void;
@@ -409,6 +420,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     look: options.troubleLook ?? loadTroubleLook(), light: options.lightFires ?? false, still: options.stillFires ?? false,
   });
   buildings.standsClosed = troubles.standsClosed;
+  const layerSheet = new LayerSheet(scene, field, loadOverview(), (id) => buildings.heightOf(id));
   const placeMark = new PlaceMark(scene, field, signsTuning);
   const roads = new RoadLayer(scene, paletteMaterial, kit, content, field, () => sim.grid.layers.road);
   const props = options.decor ? new PropLayer(scene, paletteMaterial, kit, field, sim, options.decor, look.propStandIn) : null;
@@ -467,6 +479,8 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     jarsDry: 0,
     housesBarred: 0,
     fireSigns: 0,
+    layerTiles: 0,
+    layerPlates: 0,
     thinInstanceSetBufferCalls: 0,
     textureUploads: 0,
     texelsUploaded: 0,
@@ -505,6 +519,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   /** Held pan keys, as directions on the screen. */
   let panRight = 0;
   let panUp = 0;
+  let panPace = 1;
 
   let ghostRequest: GhostRequest | null = null;
   let ghostReason: string | null = null;
@@ -767,7 +782,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       }
       input?.update(dt);
       if (panRight !== 0 || panUp !== 0) {
-        const step = (PAN_KEYS_PIXELS_PER_SECOND * dt * camera.unitsPerPixel(canvas.clientHeight)) / Math.hypot(panRight, panUp);
+        const step = (PAN_KEYS_PIXELS_PER_SECOND * panPace * dt * camera.unitsPerPixel(canvas.clientHeight)) / Math.hypot(panRight, panUp);
         camera.panScreen(panRight * step, panUp * step);
       }
       camera.update(dt);
@@ -811,9 +826,10 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       const units = camera.unitsPerPixel(canvas.clientHeight);
       camera.panScreen(dx * units, -dy * units);
     },
-    setPanVelocity(right: number, up: number): void {
+    setPanVelocity(right: number, up: number, pace = 1): void {
       panRight = Math.sign(right);
       panUp = Math.sign(up);
+      panPace = Math.max(0, pace);
     },
     cameraPose(): Required<GameCameraPose> {
       return { x: camera.pose.x - 0.5, y: field.height - camera.pose.z - 0.5, zoomStep: camera.zoomStep, headingDeg: camera.pose.headingDeg };
@@ -878,6 +894,11 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     },
     setMarks(marks: ArrayLike<number> | null): void {
       stats.markedTiles = groundState.setMarks(marks);
+    },
+    setLayer(layer: LayerRequest | null): void {
+      layerSheet.show(layer);
+      stats.layerTiles = layerSheet.tiles;
+      stats.layerPlates = layerSheet.plates;
     },
     setFixedTime(seconds: number | null): void {
       fixedTime = seconds;

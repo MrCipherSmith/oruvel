@@ -11,10 +11,11 @@
 // that have not been before the player. News is announced once, when it comes: the list of
 // cards is no live region, so a card opened again is not read out a second time.
 
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import { dismissHeraldCard, foldHeraldCard, herald, logOpen, openHeraldCard, setLogOpen, showHeraldLine, type HeraldLine, type HeraldSeverity } from "../guidance";
-import { chipWords, heraldLayout } from "../heraldChips";
+import { chipWords, heraldLayout, mostFewer } from "../heraldChips";
+import { overview } from "../overview";
 import { heraldBookTopic, heraldSign } from "../refbook";
 import { t, tp } from "../text/runtime";
 import { windowClass } from "../windowClass";
@@ -168,16 +169,61 @@ function Announcer() {
 }
 
 /**
+ * How many things fewer the column draws, because it is lower than its cards and chips are high:
+ * the overview of the valley stands under it, taller with a layer's legend. Asked of the page
+ * itself, once after every change of what is drawn and of the room; one step at a time until
+ * all of it fits, before the picture is shown.
+ */
+function useFewer(column: { readonly current: HTMLElement | null }, changed: string, most: number): number {
+  const [fewer, setFewer] = useState(0);
+  const last = useRef(changed);
+  // The room itself changes too, also without the window: the words of the herald come and go under it.
+  const [room, setRoom] = useState(0);
+  useEffect(() => {
+    const row = column.current?.parentElement ?? null;
+    if (row === null || typeof ResizeObserver === "undefined") return undefined;
+    const watch = new ResizeObserver(() => setRoom(row.clientHeight));
+    watch.observe(row);
+    return () => watch.disconnect();
+  }, []);
+  const now = `${changed}/${String(room)}`;
+  useLayoutEffect(() => {
+    if (last.current !== now) {
+      last.current = now;
+      if (fewer !== 0) {
+        setFewer(0);
+        return;
+      }
+    }
+    const box = column.current;
+    if (box === null || fewer >= most) return;
+    const top = box.getBoundingClientRect().top;
+    const out = [...box.querySelectorAll("li")].some((item) => item.getBoundingClientRect().top < top - 1);
+    if (out) setFewer(fewer + 1);
+  });
+  return fewer;
+}
+
+/**
  * The Herald on the map's row: the open cards, the newest at the bottom, and under them the
  * strip of chips with the control that folds every card or opens the folded ones.
  */
 export function HeraldCards() {
   const sample = herald.value;
-  const layout = heraldLayout(sample, windowClass.value);
+  const column = useRef<HTMLDivElement>(null);
+  const beside = overview.value;
+  const changed = [
+    windowClass.value, beside?.open === true ? "open" : "folded", beside?.layer?.id ?? "",
+    ...sample.cards.map((line) => `${String(line.id)}.${String(line.news ?? 0)}`), "|", ...(sample.chips ?? []).map((line) => line.id),
+  ].join(" ");
+  const fewer = useFewer(column, changed, mostFewer(windowClass.value));
+  const layout = heraldLayout(sample, windowClass.value, undefined, fewer);
+  // Nothing is left to fold: from here on the overview under it gives way, by its legend.
+  const tight = fewer >= mostFewer(windowClass.value);
   const anyOpen = sample.cards.length > 0;
   const toggle = t(anyOpen ? "herald.chips.foldAll" : "herald.chips.openAll");
   return (
-    <div class={styles.herald} data-testid="herald" data-open={layout.open.length} data-folded={layout.chips.length + layout.more}>
+    <div ref={column} class={styles.herald} data-tight={tight ? "yes" : "no"} data-testid="herald" data-open={layout.open.length} data-folded={layout.chips.length + layout.more}>
       <Announcer />
       <ul class={styles.cards} data-testid="herald-cards" aria-label={t("herald.cards")}>
         {layout.open.map((line) => (

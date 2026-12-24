@@ -1,7 +1,8 @@
 // The rules of the hotkey table (FR-UI-02, UI-M3), checked over the table itself.
 import { describe, expect, it } from "vitest";
 
-import { CARD_CODES, GESTURE_MODIFIERS, HOTKEYS, findHotkey, hotkeyCap, hotkeyCaps, keyCap, liveContexts, type Hotkey, type HotkeyContext } from "./hotkeys";
+import { keyList } from "./keyList";
+import { CARD_CODES, GESTURE_MODIFIERS, HOTKEYS, LAYER_KEYS, findHotkey, hotkeyCap, hotkeyCaps, keyCap, liveContexts, type Hotkey, type HotkeyContext } from "./hotkeys";
 
 const chordOf = (hotkey: Hotkey): string => `${hotkey.mods}+${hotkey.code}`;
 
@@ -46,7 +47,7 @@ describe("hotkey table", () => {
   });
 
   it("uses no plain letter for two things while a tool is in hand and a tray is open", () => {
-    const letters = HOTKEYS.filter((hotkey) => hotkey.context !== "modal" && hotkey.mods === "none" && hotkey.code.startsWith("Key")).map((hotkey) => hotkey.code);
+    const letters = HOTKEYS.filter((hotkey) => hotkey.context !== "modal" && hotkey.context !== "free" && hotkey.mods === "none" && hotkey.code.startsWith("Key")).map((hotkey) => hotkey.code);
     expect(new Set(letters).size).toBe(letters.length);
     // The card letters are the ones PRD 9.3 leaves free.
     const taken = new Set(HOTKEYS.filter((hotkey) => hotkey.context !== "tray").map((hotkey) => hotkey.code));
@@ -56,7 +57,7 @@ describe("hotkey table", () => {
 
   it("uses at most one modifier per binding, and gesture modifiers are single keys (FR-A11Y-06)", () => {
     for (const hotkey of HOTKEYS) expect(["none", "shift", "mod"]).toContain(hotkey.mods);
-    expect(GESTURE_MODIFIERS).toEqual({ flipBend: "alt" });
+    expect(GESTURE_MODIFIERS).toEqual({ flipBend: "alt", fastPan: "shift" });
     // A press with two modifiers matches nothing.
     expect(findHotkey(["map"], { code: "KeyZ", shift: true, mod: true })).toBeUndefined();
   });
@@ -74,13 +75,14 @@ describe("hotkey table", () => {
     expect(at("KeyP", "shift")).toEqual({ kind: "problem", direction: -1 });
     expect(at("Digit1")).toEqual({ kind: "category", index: 0 });
     expect(at("Digit9")).toEqual({ kind: "category", index: 8 });
-    expect(at("Digit2", "shift")).toEqual({ kind: "lensRecall", slot: 1 });
+    expect(at("Digit2", "shift")).toEqual({ kind: "layerAt", slot: 1 });
     expect(at("KeyR", "none", "tool")).toEqual({ kind: "toolRotate" });
+    expect(at("KeyR", "none", "free")).toEqual({ kind: "takeLast" });
     expect(at("Enter", "none", "tool")).toEqual({ kind: "toolConfirm" });
     expect(at("Escape")).toEqual({ kind: "escape" });
     expect(at("Space")).toEqual({ kind: "pause" });
     expect([at("KeyZ"), at("KeyX"), at("KeyC")]).toEqual([{ kind: "speed", speed: 1 }, { kind: "speed", speed: 2 }, { kind: "speed", speed: 4 }]);
-    expect(at("KeyL")).toEqual({ kind: "lensHold" });
+    expect(at("KeyL")).toEqual({ kind: "layerNext" });
     expect([at("KeyG"), at("KeyM"), at("KeyH"), at("KeyN")]).toEqual([
       { kind: "open", panel: "council" }, { kind: "open", panel: "valleyMap" }, { kind: "open", panel: "almanac" }, { kind: "open", panel: "heraldLog" },
     ]);
@@ -118,5 +120,30 @@ describe("hotkey lookup", () => {
     expect(hotkeyCaps(false).undo).toBe("Ctrl+Z");
     const shifted = HOTKEYS.find((hotkey) => hotkey.mods === "shift" && hotkey.code === "KeyP");
     expect(shifted === undefined ? "" : hotkeyCap(shifted, true)).toBe("\u21E7P");
+  });
+});
+
+describe("the list of the keys (menu, Almanac)", () => {
+  /** Keys that open a panel which does not exist yet, and the shell's own keys that do nothing now. */
+  const NOTHING_YET = new Set(["problem", "open council", "open valleyMap", "open heraldLog"]);
+  const nameOf = ({ action }: Hotkey): string => (action.kind === "open" ? `open ${action.panel}` : action.kind);
+
+  it("names every key that does something, by its own cap, and none that does nothing yet", () => {
+    const rows = keyList(false);
+    const caps = new Set(rows.flatMap((row) => row.caps));
+    // The card letters stand on the cards, R in hand is the tool's; a run of keys is given by its ends.
+    const elsewhere = new Set(["card", "toolRotate", "category", "layerAt"]);
+    for (const hotkey of HOTKEYS) {
+      const name = nameOf(hotkey);
+      if (NOTHING_YET.has(name)) expect(caps.has(hotkeyCap(hotkey, false)), name).toBe(false);
+      else if (!elsewhere.has(name)) expect(caps.has(hotkeyCap(hotkey, false)), name).toBe(true);
+    }
+    expect(rows.find((row) => row.labelKey === "ui.keys.category")).toMatchObject({ caps: ["1", "9"], range: true });
+    expect(rows.find((row) => row.labelKey === "ui.keys.layerAt")).toMatchObject({ caps: ["\u21E71", `\u21E7${LAYER_KEYS}`], range: true });
+    expect(new Set(rows.map((row) => row.labelKey)).size).toBe(rows.length);
+  });
+
+  it("prints a Mac's caps on a Mac", () => {
+    expect(keyList(true).find((row) => row.labelKey === "ui.keys.undo")?.caps).toEqual(["\u2318Z"]);
   });
 });

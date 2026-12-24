@@ -1,7 +1,7 @@
 // The menu of a running game (FR-SAVE-04, FR-SAVE-06, FR-SAVE-10): a button in the top bar,
 // and behind it one short list: back to the town, save under a name, quick save, quick load,
-// the saves list, a copy of the town in a file, the title. A page that asks something (a
-// name, "load the quick save?") takes the list's place. While any of it is open the clock
+// the saves list, a copy of the town in a file, the controls, the title. A page that asks
+// something (a name, "load the quick save?") and the page of controls take the list's place. While any of it is open the clock
 // stands and the window is covered, so nothing under it can be clicked; Escape goes one
 // step back. A save the game makes by itself shows as a quill in the button for a moment;
 // a save the player asked for, and any failure, is said in a line under the top bar.
@@ -15,15 +15,18 @@ import {
 import * as store from "../store";
 import { t } from "../text/runtime";
 import { gameDateText, playTimeText } from "../text/saveText";
-import { FrontGlyph, type FrontGlyphName } from "./frontGlyphs";
+import { FrontGlyph } from "./frontGlyphs";
 import { bookConnected, bookHotkey, openBook } from "../refbook";
 import styles from "./GameMenu.module.css";
+import { Entry } from "./MenuEntry";
 import plate from "./plate.module.css";
 import { SavesScreen } from "./SavesScreen";
 import { MusicRow } from "./Music";
 import { VoiceRow } from "./Voice"; // voice
 import { music } from "../music";
-import { MAP_SCROLL_KEYS, mapScroll, nextMapScroll } from "../mapScroll"; // map scroll
+import { ControlsPage } from "./ControlsPage";
+import { controls } from "../controls";
+import { mapScroll } from "../mapScroll"; // map scroll
 import { windowClass } from "../windowClass";
 
 const button = `${plate.button} ${styles.button}`;
@@ -46,40 +49,6 @@ export function MenuButton() {
     >
       <FrontGlyph name={quill ? "manual" : "stack"} />
     </button>
-  );
-}
-
-interface EntryProps {
-  readonly id: string;
-  readonly glyph: FrontGlyphName;
-  readonly label: string;
-  /** The key cap of the entry's hotkey. */
-  readonly cap?: string | null;
-  /** A line under the label: why the entry is off, or what it would do. */
-  readonly note?: string;
-  readonly disabled?: boolean;
-  readonly first?: boolean;
-  readonly onSelect: () => void;
-}
-
-function Entry({ id, glyph, label, cap, note, disabled, first, onSelect }: EntryProps) {
-  const ref = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (first === true) ref.current?.focus();
-  }, [first]);
-  return (
-    <li>
-      <button ref={ref} type="button" class={`${plate.button} ${styles.entry}`} data-testid={id} disabled={disabled === true} onClick={onSelect}>
-        <span class={styles.entryGlyph}>
-          <FrontGlyph name={glyph} />
-        </span>
-        <span class={styles.entryText}>
-          <span class={styles.entryLabel}>{label}</span>
-          {note === undefined ? null : <span class={styles.entryNote}>{note}</span>}
-        </span>
-        {cap === undefined || cap === null ? null : <kbd class={styles.cap}>{cap}</kbd>}
-      </button>
-    </li>
   );
 }
 
@@ -126,9 +95,9 @@ function MenuList() {
             <MusicRow />
           </li>
         )}
-        {/* map scroll: what scrolling over the map does; a press takes the next of the three */}
-        {mapScroll.value === null ? null : (
-          <Entry id="menu-scroll" glyph="sliders" label={t("ui.menu.scroll.label")} note={`${t(MAP_SCROLL_KEYS[mapScroll.value])}. ${t("ui.menu.scroll.next")}`} onSelect={nextMapScroll} />
+        {/* How the map is moved, and the list of the keys */}
+        {mapScroll.value === null && controls.value === null ? null : (
+          <Entry id="menu-controls" glyph="sliders" label={t("ui.controls.title")} note={t("ui.controls.note")} onSelect={() => showMenuPage("controls")} />
         )}
         <Entry id="menu-title" glyph="close" label={t("ui.menu.toTitle")} note={t(state.canSave ? "ui.menu.toTitle.note" : "ui.menu.toTitle.unsaved")} onSelect={toTitle} />
       </ul>
@@ -262,7 +231,7 @@ export function GameMenu() {
   }
   return (
     <div class={styles.scrim} data-testid="menu-scrim" onKeyDown={onKeyDown}>
-      {page === "menu" ? <MenuList /> : page === "name" ? <NamePage /> : <QuickLoadPage />}
+      {page === "menu" ? <MenuList /> : page === "name" ? <NamePage /> : page === "controls" ? <ControlsPage /> : <QuickLoadPage />}
     </div>
   );
 }

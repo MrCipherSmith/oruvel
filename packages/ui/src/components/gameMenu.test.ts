@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { closeTopLayer } from "../actions";
 import type { SaveCity, SaveEntry } from "../front";
 import { askQuickLoad, connectGameMenu, menuPage, type GameMenuBridge, type GameMenuState, type SaveNoticeSample } from "../gameMenu";
+import { connectControls, type ControlsSnapshot } from "../controls";
 import { connectMapScroll, type MapScrollChoice } from "../mapScroll";
 import { shippedCalendar } from "../mock/mockCalendar";
 import { connectMusic, type MusicSnapshot } from "../music";
@@ -166,7 +167,7 @@ describe("the menu", () => {
     connect();
     click("menu-button");
     // Without a shell behind the setting the menu has no such row.
-    expect(query("menu-scroll")).toBeNull();
+    expect(query("menu-controls")).toBeNull();
     let choice: MapScrollChoice = "auto";
     let tell: ((choice: MapScrollChoice) => void) | null = null;
     const order: readonly MapScrollChoice[] = ["auto", "zoom", "pan"];
@@ -185,6 +186,7 @@ describe("the menu", () => {
         },
       });
     });
+    click("menu-controls");
     expect(find("menu-scroll").textContent).toBe("Прокрутка над картойПо устройству: колесо приближает, два пальца двигают карту. Нажмите, чтобы сменить");
     click("menu-scroll");
     expect(find("menu-scroll").textContent).toContain("Всегда приближает и отдаляет");
@@ -192,9 +194,47 @@ describe("the menu", () => {
     expect(find("menu-scroll").textContent).toContain("Всегда двигает карту");
     click("menu-scroll");
     expect(find("menu-scroll").textContent).toContain("По устройству");
-    // The row changes a setting and leaves the menu open.
+    // The row changes a setting and leaves the page open; its way back is the list.
+    expect(query("menu-controls-page")).not.toBeNull();
+    click("controls-back");
     expect(query("game-menu")).not.toBeNull();
     expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("has a page of controls: the window's edge and the pace of the map, and the keys as the shell names them", () => {
+    connect();
+    click("menu-button");
+    let now: ControlsSnapshot = { edgeScroll: true, pace: "usual" };
+    let tell: ((now: ControlsSnapshot) => void) | null = null;
+    const change = (patch: Partial<ControlsSnapshot>): void => {
+      now = { ...now, ...patch };
+      tell?.(now);
+    };
+    act(() => {
+      connectControls({
+        keys: [{ labelKey: "ui.keys.move", caps: ["W", "A"] }, { labelKey: "ui.keys.category", caps: ["1", "9"], range: true }],
+        subscribe(listener) {
+          tell = listener;
+          listener(now);
+          return () => {
+            tell = null;
+          };
+        },
+        toggleEdgeScroll: () => change({ edgeScroll: !now.edgeScroll }),
+        nextPace: () => change({ pace: now.pace === "usual" ? "quick" : "calm" }),
+      });
+    });
+    click("menu-controls");
+    expect(find("menu-edge").textContent).toContain("Да, если задержать там мышь");
+    click("menu-edge");
+    expect(find("menu-edge").textContent).toContain("Нет");
+    click("menu-pace");
+    expect(find("menu-pace").textContent).toContain("Быстрая");
+    expect([...find("menu-keys").querySelectorAll("kbd")].map((cap) => cap.textContent)).toEqual(["W", "A", "1", "9"]);
+    expect(takeMissingKeys()).toEqual([]);
+    // Escape goes the way every page of the menu goes.
+    act(() => connectControls(null));
+    expect(query("menu-edge")).toBeNull();
   });
 
   it("opens from the button with its seven entries, tells the shell, and closes with Escape", () => {

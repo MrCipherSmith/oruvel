@@ -63,5 +63,11 @@ export type { BookEntry, BookFigure, BookLine, BookSample, BookSection, BookTopi
 export { connectMapScroll } from "./mapScroll";
 export type { MapScrollBridge, MapScrollChoice } from "./mapScroll";
 // --- map scroll: end ---
+// --- controls on a computer (the menu's page of controls, the overview of the valley and the map's layers): begin ---
+export { connectControls } from "./controls";
+export type { ControlsBridge, ControlsSnapshot, KeyRow, MapPaceChoice } from "./controls";
+export { connectOverview } from "./overview";
+export type { LayerSample, LayerStep, OverviewBridge, OverviewFrame, OverviewSample } from "./overview";
+// --- controls on a computer: end ---
 export { connectGameMenu } from "./gameMenu";
 export type { GameMenuBridge, GameMenuPage, GameMenuState, SaveNoticeSample } from "./gameMenu";

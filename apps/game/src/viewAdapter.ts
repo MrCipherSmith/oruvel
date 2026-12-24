@@ -26,9 +26,9 @@ export function createViewPort(view: ViewMotion, onMoved: () => void = () => und
       onMoved();
       view.panByPixels(dx, dy);
     },
-    setPanVelocity(right, up) {
+    setPanVelocity(right, up, pace) {
       if (right !== 0 || up !== 0) onMoved();
-      view.setPanVelocity(right, up);
+      view.setPanVelocity(right, up, pace);
     },
     zoomStep: (direction, x, y) => view.stepZoom(-direction, x, y),
     rotateStep: (direction) => view.stepHeading(direction),

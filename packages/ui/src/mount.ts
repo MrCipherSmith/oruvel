@@ -8,7 +8,9 @@ import type { BuildCategoryId, UiBridge, UiSample } from "./bridge";
 import { App } from "./components/App";
 import styles from "./components/App.module.css";
 import { askQuickLoad, connectGameMenu, menuPage, showMenuPage } from "./gameMenu";
+import { connectControls } from "./controls";
 import { connectGuidance } from "./guidance"; // guidance
+import { connectOverview } from "./overview";
 import { bookOpen, connectRefBook, toggleBook } from "./refbook";
 import * as store from "./store";
 import { connectMusic } from "./music";
@@ -119,6 +121,8 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
       connectGuidance(null); // guidance
       connectVoice(null); // voice
       connectMusic(null);
+      connectControls(null);
+      connectOverview(null);
       connectGameMenu(null);
       connectRefBook(null);
       store.resetPanels();

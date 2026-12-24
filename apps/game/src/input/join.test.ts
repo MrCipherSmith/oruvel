@@ -63,7 +63,7 @@ function setup() {
     undo: () => tools.controller.undo(),
     openMenu: () => void (ui.menu += 1),
   });
-  const router = createInputRouter({ view, tools: tools.controller, shell, now: () => clock.now(), settings: () => ({ scrollGesture: "zoom" }) });
+  const router = createInputRouter({ view, tools: tools.controller, shell, now: () => clock.now(), settings: () => ({ scrollGesture: "zoom", edgeScroll: false, panPace: "usual" }) });
   const pointer = (tileX: number, tileY: number, more: Partial<PointerInput> = {}): PointerInput =>
     ({ pointerId: 1, kind: "mouse", button: 0, x: tileX * TILE_PX + 5, y: tileY * TILE_PX + 5, onMap: true, shift: false, alt: false, ...more });
   const key = (code: string, more: Partial<KeyInput> = {}): KeyInput => ({ code, repeat: false, shift: false, alt: false, ctrl: false, meta: false, focus: "none", ...more });

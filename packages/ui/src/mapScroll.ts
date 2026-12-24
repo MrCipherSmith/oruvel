@@ -1,6 +1,6 @@
 // The one setting of the map's input on screen (D_hands_free_and_folding_notices): what
 // scrolling over the map does. The game guesses the device from what a scroll carries; this
-// row of the menu is where a player whose device is guessed wrong says it outright.
+// row of the menu's page of controls is where a player whose device is guessed wrong says it outright.
 //
 // A port of its own beside `UiBridge`, built as the voice's is (voice.ts): the shell pushes
 // the setting when it changed, the interface calls back with what the player asked for.

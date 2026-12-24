@@ -3,7 +3,8 @@
 // the right. Middle row: free for the map, with the inspector drawer at the right edge
 // while something is selected. Bottom row: the tray above the build dock in the centre,
 // the undo chip and the voice setting at the right, and above them, while the herald
-// speaks, the strip of his words. The three rows are a grid, so panels cannot overlap by
+// speaks, the strip of his words. The overview of the valley stands at the lower left of the
+// middle row, under the Herald's cards. The three rows are a grid, so panels cannot overlap by
 // construction. The refusal message and the confirmation and the victory card lie over everything.
 // Every panel has its own error boundary.
 //
@@ -34,6 +35,7 @@ import { Guide, GuideChip, GuidePill, LetterChip, PlaceLabel } from "./Guide"; /
 import { HeraldBell, HeraldCards, HeraldLog } from "./Herald"; // guidance
 import { Inspector } from "./Inspector";
 import { MissionLetter } from "./MissionLetter"; // guidance
+import { Overview } from "./Overview";
 import { PanelBoundary } from "./PanelBoundary";
 import { BookButton, RefBook } from "./RefBook";
 import { RefusalMessage } from "./RefusalMessage";
@@ -94,10 +96,16 @@ function WideShell() {
         </div>
       </div>
       <div class={styles.side}>
-        {/* guidance: Herald cards at the lower left, the log above the inspector */}
-        <PanelBoundary panel="herald">
-          <HeraldCards />
-        </PanelBoundary>
+        {/* The lower left: the overview of the valley, and above it (in a low window: beside it) the Herald's cards. */}
+        <div class={styles.sideStart}>
+          {/* guidance: Herald cards at the lower left, the log above the inspector */}
+          <PanelBoundary panel="herald">
+            <HeraldCards />
+          </PanelBoundary>
+          <PanelBoundary panel="overview">
+            <Overview />
+          </PanelBoundary>
+        </div>
         <div class={styles.sideEnd}>
           <PanelBoundary panel="saveNotice">
             <SaveNotice />
@@ -192,6 +200,9 @@ function TallShell() {
         {/* guidance: the newest Herald card, at the lower end of the map's row */}
         <PanelBoundary panel="herald">
           <HeraldCards />
+        </PanelBoundary>
+        <PanelBoundary panel="overview">
+          <Overview />
         </PanelBoundary>
       </div>
       <div class={styles.tallBottom}>

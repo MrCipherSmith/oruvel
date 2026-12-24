@@ -4,14 +4,15 @@
 // letters that section leaves free.
 //
 // A binding lives in one context. "map" is live whenever the map has the keyboard; "tool"
-// is added while a placing tool is in hand, "tray" while a dock tray is open; "modal"
+// is added while a placing tool is in hand and "free" while none is, "tray" while a dock
+// tray is open; "modal"
 // replaces all of them while a confirmation is open. Hotkeys are off while a text field
 // has focus. Tab is never bound: it moves the focus (FR-UI-07). The table's rules are
 // checked by `hotkeys.test.ts`.
 
 import type { SpeedStep } from "@rc/ui";
 
-export type HotkeyContext = "map" | "tool" | "tray" | "modal";
+export type HotkeyContext = "map" | "tool" | "free" | "tray" | "modal";
 
 /** "mod" is the platform's command key: Cmd on a Mac, Ctrl elsewhere. */
 export type HotkeyMods = "none" | "shift" | "mod";
@@ -32,8 +33,13 @@ export type HotkeyAction =
   | { readonly kind: "category"; readonly index: number }
   | { readonly kind: "card"; readonly slot: number }
   | { readonly kind: "problem"; readonly direction: 1 | -1 }
-  | { readonly kind: "lensHold" }
-  | { readonly kind: "lensRecall"; readonly slot: number }
+  /** The map's layers: the next one (after the last, none), and one of them by its place in the row. */
+  | { readonly kind: "layerNext" }
+  | { readonly kind: "layerAt"; readonly slot: number }
+  /** Folds the overview of the valley to its button, or opens it. */
+  | { readonly kind: "overview" }
+  /** The building or road chosen last, in hand again. */
+  | { readonly kind: "takeLast" }
   | { readonly kind: "open"; readonly panel: "council" | "valleyMap" | "almanac" | "heraldLog" }
   | { readonly kind: "undo" }
   | { readonly kind: "quickSave" }
@@ -46,7 +52,7 @@ export interface Hotkey {
   readonly mods: HotkeyMods;
   readonly context: HotkeyContext;
   readonly action: HotkeyAction;
-  /** A held key: the action lasts from key down to key up (pan, the lens wheel). */
+  /** A held key: the action lasts from key down to key up (pan). */
   readonly hold?: true;
 }
 
@@ -62,15 +68,18 @@ const range = (count: number): number[] => Array.from({ length: count }, (_, ind
  */
 export const CARD_CODES: readonly string[] = ["KeyF", "KeyV", "KeyB", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyJ", "KeyK"];
 
+/** How many layers have a key of their own: as many as the overview has buttons (`overview/layers.ts`). */
+export const LAYER_KEYS = 5;
+
 export const HOTKEYS: readonly Hotkey[] = [
   // Move the view: W A S D or the arrow keys.
   held("map", "KeyW", { kind: "pan", right: 0, up: 1 }),
-  held("map", "KeyS", { kind: "pan", right: 0, up: -1 }),
   held("map", "KeyA", { kind: "pan", right: -1, up: 0 }),
+  held("map", "KeyS", { kind: "pan", right: 0, up: -1 }),
   held("map", "KeyD", { kind: "pan", right: 1, up: 0 }),
   held("map", "ArrowUp", { kind: "pan", right: 0, up: 1 }),
-  held("map", "ArrowDown", { kind: "pan", right: 0, up: -1 }),
   held("map", "ArrowLeft", { kind: "pan", right: -1, up: 0 }),
+  held("map", "ArrowDown", { kind: "pan", right: 0, up: -1 }),
   held("map", "ArrowRight", { kind: "pan", right: 1, up: 0 }),
   // Zoom: - and =.
   key("map", "Minus", { kind: "zoom", direction: -1 }),
@@ -84,6 +93,9 @@ export const HOTKEYS: readonly Hotkey[] = [
   // Choose a building: category keys 1 to 9, then the letter shown on the card.
   ...range(9).map((index) => key("map", `Digit${index + 1}`, { kind: "category", index })),
   ...CARD_CODES.map((code, slot) => key("tray", code, { kind: "card", slot })),
+  // With nothing in hand, R takes the building chosen last again (D_desktop_controls). With a
+  // tool in hand the same key stays the ghost's turn (PRD 9.3): the two are never live together.
+  key("free", "KeyR", { kind: "takeLast" }),
   // Place: R rotates the ghost, Enter confirms.
   key("tool", "KeyR", { kind: "toolRotate" }),
   key("tool", "Enter", { kind: "toolConfirm" }),
@@ -95,9 +107,12 @@ export const HOTKEYS: readonly Hotkey[] = [
   key("map", "KeyZ", { kind: "speed", speed: 1 }),
   key("map", "KeyX", { kind: "speed", speed: 2 }),
   key("map", "KeyC", { kind: "speed", speed: 4 }),
-  // Lens wheel: hold L; Shift+1..3 recall the last three.
-  held("map", "KeyL", { kind: "lensHold" }),
-  ...range(3).map((slot) => key("map", `Digit${slot + 1}`, { kind: "lensRecall", slot }, "shift")),
+  // The map's layers: L for the next, Shift+1..5 for one of them (D_desktop_controls: a row of
+  // five in place of the PRD's lens wheel and its three last lenses).
+  key("map", "KeyL", { kind: "layerNext" }),
+  ...range(LAYER_KEYS).map((slot) => key("map", `Digit${slot + 1}`, { kind: "layerAt", slot }, "shift")),
+  // The overview of the valley: Shift+M. M alone stays with the Valley Map of the campaign.
+  key("map", "KeyM", { kind: "overview" }, "shift"),
   // Council, Valley Map, Almanac, Herald log: G, M, H, N.
   key("map", "KeyG", { kind: "open", panel: "council" }),
   key("map", "KeyM", { kind: "open", panel: "valleyMap" }),
@@ -107,7 +122,7 @@ export const HOTKEYS: readonly Hotkey[] = [
   key("map", "KeyZ", { kind: "undo" }, "mod"),
   key("map", "KeyS", { kind: "quickSave" }, "mod"),
   // Quick load: Cmd+L ("load"), which asks before it loads (PRD 9.3 names the menu and the
-  // question, and leaves the key open). L without a modifier holds the lens wheel, as S
+  // question, and leaves the key open). L without a modifier takes the map's next layer, as S
   // without one moves the view; no card letter is taken.
   key("map", "KeyL", { kind: "quickLoad" }, "mod"),
 ];
@@ -115,9 +130,11 @@ export const HOTKEYS: readonly Hotkey[] = [
 /**
  * Modifiers that change a gesture while they are held. They are not chords: each is one
  * modifier on its own (FR-A11Y-06). The bend of a road drag is flipped by Alt (FR-ROAD-01
- * leaves the key open). A tool stays in hand after placing without any key (D_tools_stay).
+ * leaves the key open). Shift beside a pan key moves the view faster (D_desktop_controls); it
+ * may come before or after the key. A tool stays in hand after placing without any key
+ * (D_tools_stay).
  */
-export const GESTURE_MODIFIERS = { flipBend: "alt" } as const;
+export const GESTURE_MODIFIERS = { flipBend: "alt", fastPan: "shift" } as const;
 
 /** The contexts that are live together with `context`. */
 export function liveContexts(state: { readonly modal: boolean; readonly toolInHand: boolean; readonly trayOpen: boolean }): HotkeyContext[] {
@@ -125,7 +142,7 @@ export function liveContexts(state: { readonly modal: boolean; readonly toolInHa
   const live: HotkeyContext[] = [];
   // The more particular context is asked first.
   if (state.trayOpen) live.push("tray");
-  if (state.toolInHand) live.push("tool");
+  live.push(state.toolInHand ? "tool" : "free");
   live.push("map");
   return live;
 }
@@ -151,7 +168,7 @@ export function findHotkey(live: readonly HotkeyContext[], chord: KeyChord, tabl
 }
 
 const CAPS: Readonly<Record<string, string>> = {
-  Minus: "-", Equal: "=", Space: "\u2423", Enter: "\u21B5", Escape: "Esc",
+  Shift: "\u21E7", Minus: "-", Equal: "=", Space: "\u2423", Enter: "\u21B5", Escape: "Esc",
   ArrowUp: "\u2191", ArrowDown: "\u2193", ArrowLeft: "\u2190", ArrowRight: "\u2192",
 };
 
@@ -175,6 +192,7 @@ export function hotkeyCap(hotkey: Hotkey, mac: boolean): string {
 export function hotkeyCaps(mac: boolean, table: readonly Hotkey[] = HOTKEYS): {
   category(index: number): string | null; card(slot: number): string | null; readonly undo: string | null;
   readonly quickSave: string | null; readonly quickLoad: string | null;
+  layer(slot: number): string | null; readonly layerNext: string | null; readonly overview: string | null; readonly takeLast: string | null;
 } {
   const capOf = (match: (action: HotkeyAction) => boolean): string | null => {
     const found = table.find((hotkey) => match(hotkey.action));
@@ -186,5 +204,9 @@ export function hotkeyCaps(mac: boolean, table: readonly Hotkey[] = HOTKEYS): {
     undo: capOf((action) => action.kind === "undo"),
     quickSave: capOf((action) => action.kind === "quickSave"),
     quickLoad: capOf((action) => action.kind === "quickLoad"),
+    layer: (slot) => capOf((action) => action.kind === "layerAt" && action.slot === slot),
+    layerNext: capOf((action) => action.kind === "layerNext"),
+    overview: capOf((action) => action.kind === "overview"),
+    takeLast: capOf((action) => action.kind === "takeLast"),
   };
 }

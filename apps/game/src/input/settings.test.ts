@@ -1,7 +1,7 @@
 import type { JsonValue } from "@rc/save";
 import { describe, expect, it } from "vitest";
 
-import { INPUT_SETTINGS_KEY, inputSettingsFrom, keepInputSettings, nextScrollGesture, readInputSettings, type InputSettingsStore } from "./settings";
+import { INPUT_SETTINGS_KEY, inputSettingsFrom, keepInputSettings, nextPanPace, nextScrollGesture, readInputSettings, type InputSettingsStore } from "./settings";
 
 const memory = (start: Record<string, JsonValue> = {}): InputSettingsStore & { readonly kept: Record<string, JsonValue> } => {
   const kept = { ...start };
@@ -15,32 +15,33 @@ const memory = (start: Record<string, JsonValue> = {}): InputSettingsStore & { r
   };
 };
 
-describe("the player's input setting", () => {
-  it("reads what was kept with care: anything else is the default, 'by device'", () => {
-    expect(inputSettingsFrom(null)).toEqual({ scrollGesture: "auto" });
-    expect(inputSettingsFrom("pan")).toEqual({ scrollGesture: "auto" });
-    expect(inputSettingsFrom({ scrollGesture: "sideways" })).toEqual({ scrollGesture: "auto" });
-    expect(inputSettingsFrom({ scrollGesture: "pan" })).toEqual({ scrollGesture: "pan" });
-    expect(inputSettingsFrom({ scrollGesture: "zoom", more: 1 })).toEqual({ scrollGesture: "zoom" });
+const USUAL = { scrollGesture: "auto", edgeScroll: true, panPace: "usual" } as const;
+
+describe("the player's input settings", () => {
+  it("reads what was kept with care, each part for itself: anything else is its default", () => {
+    for (const odd of [null, "pan", [], { scrollGesture: "sideways", edgeScroll: 1, panPace: "wild" }]) expect(inputSettingsFrom(odd)).toEqual(USUAL);
+    // What an earlier version kept: one setting, and the others are new.
+    expect(inputSettingsFrom({ scrollGesture: "pan" })).toEqual({ ...USUAL, scrollGesture: "pan" });
+    expect(inputSettingsFrom({ edgeScroll: false, panPace: "quick", more: 1 })).toEqual({ ...USUAL, edgeScroll: false, panPace: "quick" });
   });
 
-  it("keeps the setting among the storage's small values and reads it back", async () => {
+  it("keeps the settings among the storage's small values and reads them back", async () => {
     const store = memory();
-    expect(await readInputSettings(store)).toEqual({ scrollGesture: "auto" });
-    keepInputSettings(store, { scrollGesture: "pan" });
-    expect(store.kept[INPUT_SETTINGS_KEY]).toEqual({ scrollGesture: "pan" });
-    expect(await readInputSettings(store)).toEqual({ scrollGesture: "pan" });
+    expect(await readInputSettings(store)).toEqual(USUAL);
+    const chosen = { scrollGesture: "pan", edgeScroll: false, panPace: "calm" } as const;
+    keepInputSettings(store, chosen);
+    expect(store.kept[INPUT_SETTINGS_KEY]).toEqual(chosen);
+    expect(await readInputSettings(store)).toEqual(chosen);
   });
 
-  it("goes on with the default when the storage cannot be read or written", async () => {
+  it("goes on with the defaults when the storage cannot be read or written", async () => {
     const broken: InputSettingsStore = { readMeta: () => Promise.reject(new Error("closed")), writeMeta: () => Promise.reject(new Error("closed")) };
-    expect(await readInputSettings(broken)).toEqual({ scrollGesture: "auto" });
-    expect(() => keepInputSettings(broken, { scrollGesture: "zoom" })).not.toThrow();
+    expect(await readInputSettings(broken)).toEqual(USUAL);
+    expect(() => keepInputSettings(broken, USUAL)).not.toThrow();
   });
 
-  it("goes round the three settings", () => {
-    expect(nextScrollGesture("auto")).toBe("zoom");
-    expect(nextScrollGesture("zoom")).toBe("pan");
-    expect(nextScrollGesture("pan")).toBe("auto");
+  it("goes round the three gestures and the three paces", () => {
+    expect([nextScrollGesture("auto"), nextScrollGesture("zoom"), nextScrollGesture("pan")]).toEqual(["zoom", "pan", "auto"]);
+    expect([nextPanPace("calm"), nextPanPace("usual"), nextPanPace("quick")]).toEqual(["usual", "quick", "calm"]);
   });
 });

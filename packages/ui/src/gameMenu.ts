@@ -69,7 +69,7 @@ export interface GameMenuBridge {
   noticeAction(id: number): void;
 }
 
-export type GameMenuPage = "closed" | "menu" | "name" | "quickLoad" | "saves";
+export type GameMenuPage = "closed" | "menu" | "name" | "quickLoad" | "saves" | "controls";
 
 const EMPTY_STATE: GameMenuState = {
   cities: [], storageNotice: false, quickSave: null, notice: null, quill: false, canSave: false,

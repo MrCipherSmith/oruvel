@@ -4,26 +4,31 @@
 // keeps the city. No rule lives here.
 
 import { browserVoiceOptions, createWebVoiceOutput } from "@rc/audio"; // voice
-import { loadMusic, loadViewSigns, loadVoice, loadVoiceFiles } from "@rc/content"; // voice, music, signs
-import { createGameView, loadGameKit, walkerThing, type PersonHit, type SignOnScreen } from "@rc/render-babylon";
+import { loadMusic, loadOverview, loadViewSigns, loadVoice, loadVoiceFiles } from "@rc/content"; // voice, music, signs
+import { ZOOM_STEPS_PIXELS_PER_UNIT, createGameView, loadGameKit, walkerThing, type PersonHit, type SignOnScreen } from "@rc/render-babylon";
 import { CRASH_FREE, crashCodeOf, crashNext, maySave, type CrashState, type RingSpec, type SaveStamp, type SlotKind } from "@rc/save";
 import { RUIN_RUBBLE, type SaveDoc, type TownStage } from "@rc/sim-core";
-import { connectGameMenu, connectGuidance, connectMapScroll, connectMusic, connectRefBook, connectVoice, mountUi, setLanguage, t, type MapScrollChoice, type SelectionRef } from "@rc/ui";
+import {
+  connectControls, connectGameMenu, connectGuidance, connectMapScroll, connectMusic, connectOverview, connectRefBook, connectVoice, mountUi, setLanguage, t,
+  type ControlsSnapshot, type MapScrollChoice, type SelectionRef, type ToolChoice,
+} from "@rc/ui";
 
 import { AUTOSAVE_TUNABLES, createAutosaver } from "./autosave";
+import { createFloodOutlook } from "./guide/floodOutlook";
 import { createGuidance } from "./guide/guidance"; // guidance
 import { createSignPointer } from "./guide/signPointer"; // signs over buildings
 import { closesLetter } from "./guide/letterKeys";
 import {
-  INPUT_TUNABLES, bindInput, createInputRouter, createShellPort, focusKind, hotkeyCaps,
+  INPUT_TUNABLES, bindInput, createInputRouter, createShellPort, focusKind, hotkeyCaps, keyList,
   type CameraPose, type DraftState, type EventSource, type InputSettings, type MapSurface,
 } from "./input";
-import { keepInputSettings, nextScrollGesture, readInputSettings } from "./input/settings"; // map scroll
+import { keepInputSettings, nextPanPace, nextScrollGesture, readInputSettings } from "./input/settings"; // map scroll
 import { browserClock, browserFrames, createGameLoop, createSimBridge } from "./loop";
 import type { MusicDebug } from "./music/music";
 import { createTownMood, type TownMood } from "./music/townMood";
 import { showNotice } from "./notice";
 import { createTownEnding, type EndingState } from "./lost/ending"; // a lost town
+import { createOverview, createOverviewPainter, keepOverviewOpen, readOverviewOpen, type OverviewFacts } from "./overview";
 import { readGameParams } from "./pageMode";
 import { createRefBook, loadPictures } from "./refbook";
 import type { AppUpdate } from "./pwa";
@@ -90,6 +95,14 @@ export interface GameDebug {
   readonly tool: string;
   /** What scrolling over the map does now: "auto" (by the device), "zoom" or "pan". */
   readonly scrollGesture: string;
+  /** The player's other two settings of the map's movement, and which way the edge of the window moves the view now. */
+  readonly edgeScroll: boolean;
+  readonly panPace: string;
+  readonly edge: { readonly right: number; readonly up: number };
+  /** The overview of the valley: open or not, the layer shown, and how often it was drawn and what that took. */
+  readonly overview: OverviewFacts;
+  /** What the layer puts on the town now: tiles washed, plates over buildings. */
+  readonly layerDrawn: { readonly tiles: number; readonly plates: number };
   /** Whether the pointer would drag the view now: "none", "ready" (the space bar is held) or "dragging". */
   readonly grab: string;
   /** The warning of the ghost that is shown ("this place is allowed, but..."), or "". */
@@ -282,6 +295,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
 
   // ---- Tools, keyboard and pointer, interface ----
   let lastRefusal: string | null = null;
+  /** The building or road that was in hand last. */
+  let lastTaken: ToolChoice | null = null;
   // guidance: the valley's entry is a landmark of the view now (a waymark with a ring), not a
   // marked tile, and no notice asks for a road from it: families cross open ground.
   let shownPreview: ToolPreview | null = null;
@@ -300,6 +315,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       setTool(choice) {
         // A draft was of the tool that was in hand: it goes with it.
         router.toolChanged();
+        // R takes it again when nothing is in hand (D_desktop_controls). A clearing is not repeated by a key.
+        if (choice !== null && choice.kind !== "demolish") lastTaken = choice;
         bridge.setTool(choice);
       },
     },
@@ -336,6 +353,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       // interface read it anew, and what was selected may be another thing now.
       follow(null);
       view.resync();
+      overview.touched();
       bridge.setSelection(null);
       drawPreview(view, shownPreview);
       if (mayReplaceSaves && maySave(crash)) autosaver.onCommand();
@@ -507,6 +525,49 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     },
   });
   // --- map scroll: end ---
+  // --- controls on a computer (D_desktop_controls): begin ---
+  // The edge of the window and the pace of the map: the same settings, on the same page of the menu.
+  const controlsListeners = new Set<(now: ControlsSnapshot) => void>();
+  const changeInput = (change: Partial<InputSettings>): void => {
+    inputSettings = { ...inputSettings, ...change };
+    keepInputSettings(storage, inputSettings);
+    for (const listener of controlsListeners) listener({ edgeScroll: inputSettings.edgeScroll, pace: inputSettings.panPace });
+  };
+  connectControls({
+    keys: keyList(isMac),
+    subscribe(listener) {
+      controlsListeners.add(listener);
+      listener({ edgeScroll: inputSettings.edgeScroll, pace: inputSettings.panPace });
+      return () => void controlsListeners.delete(listener);
+    },
+    toggleEdgeScroll: () => changeInput({ edgeScroll: !inputSettings.edgeScroll }),
+    nextPace: () => changeInput({ panPace: nextPanPace(inputSettings.panPace) }),
+  });
+  // The overview of the valley and the map's layers.
+  const caps = hotkeyCaps(isMac);
+  const overview = createOverview({
+    view: cityView, content, flood: createFloodOutlook(cityView), tuning: loadOverview(),
+    pose() {
+      const pose = viewPort.camera();
+      const step = ZOOM_STEPS_PIXELS_PER_UNIT.length - 1 - pose.zoomStep;
+      return { ...pose, width: canvas.clientWidth, height: canvas.clientHeight, tilePixels: ZOOM_STEPS_PIXELS_PER_UNIT[step] ?? 1 };
+    },
+    moveView(x, y) {
+      follow(null);
+      viewPort.setCamera({ centreX: x, centreY: y });
+      viewMoved();
+    },
+    showLayer: (layer) => view.setLayer(layer),
+    draw: createOverviewPainter(document),
+    pixelRatio: () => Math.min(window.devicePixelRatio || 1, 2),
+    now: () => browserClock.now(),
+    caps: { layer: caps.layer, fold: caps.overview, next: caps.layerNext },
+    startsOpen: await readOverviewOpen(storage),
+    fullWindow: pageBox().windowClass === "full",
+    keepOpen: (open) => keepOverviewOpen(storage, open),
+  });
+  connectOverview(overview);
+  // --- controls on a computer: end ---
   const router = createInputRouter({
     view: viewPort,
     tools: tools.controller,
@@ -516,14 +577,21 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       // The save keys. Escape with nothing open does not open the menu yet (`openMenu: () => ui.openMenu()` would
       // do it): every browser check and tester's script presses Escape once more than needed, to be sure a tool is down.
       quickSave: () => session.quickSave(), quickLoad: () => ui.askQuickLoad(),
+      takeLast() {
+        if (lastTaken === null) return;
+        ui.foldTray();
+        tools.controller.choose(lastTaken);
+      },
+      overview: { toggle: () => overview.toggle(), nextLayer: () => overview.nextLayer(), layerAt: (slot) => overview.layerAt(slot) },
       // The Almanac's key (PRD 9.3).
-      other: (action, phase) => {
-        if (phase === "down" && action.kind === "open" && action.panel === "almanac") ui.toggleBook();
+      other: (action) => {
+        if (action.kind === "open" && action.panel === "almanac") ui.toggleBook();
       },
     }),
     now: () => browserClock.now(),
     settings: () => inputSettings,
     onTap: (x, y) => signPointer.tap(x, y),
+    bounds: () => canvas.getBoundingClientRect(),
     // A draft left by a tap: the interface shows its bar. A twist: the camera buttons blink.
     onDraft: (draft) => bridge.setDraft(draft),
     onTwist: (direction) => ui.viewTwisted(direction),
@@ -555,6 +623,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   // on-screen keyboard): the canvas has a new size then, and the view is resized the same way.
   pageBox().onChange(() => {
     view.resize();
+    overview.windowChanged(pageBox().windowClass === "full");
   });
 
   // ---- Saving ----
@@ -719,6 +788,11 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   loop.onEvent("roadsChanged", () => {
     drawPreview(view, shownPreview);
   });
+  // What changes the overview and the layers between two days: what was built, cleared or burnt.
+  let overviewDay = -1;
+  for (const kind of ["roadsChanged", "buildingAdded", "buildingRemoved", "buildingBurnt", "buildingRebuilt", "fireStarted", "fireOut", "floodChanged", "floodForecast"] as const) {
+    loop.onEvent(kind, () => overview.touched());
+  }
   let animationMs = 0;
   const followedAt = { x: 0, y: 0 };
   let carried = 0;
@@ -752,7 +826,9 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
         if (where === "gone") follow(null);
         else if (where === "seen") view.setCamera({ x: followedAt.x - 0.5, y: followedAt.y - 0.5 });
       }
-      // The view may have moved under a resting pointer (keys, the wheel): the ghost follows.
+      // The edge of the window moves the view, and an open window stops whatever moves it.
+      router.frame();
+      // The view may have moved under a resting pointer (keys, the wheel, the edge): the ghost follows.
       router.reaim();
       // The pointer says when it would drag the view (the space bar held, a drag going on): style.css draws it.
       if (canvas.dataset["grab"] !== router.grab) canvas.dataset["grab"] = router.grab;
@@ -763,6 +839,12 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       music.setPaused(info.paused);
       music.setDucked(voice.facts().sound === "spoken"); // the herald's words come first
       voice.frame(); // voice: the queue's time is the real time, also while the town stands
+      const today = Math.floor(cityView.tick / content.calendar.ticksPerDay);
+      if (today !== overviewDay) {
+        overviewDay = today;
+        overview.touched();
+      }
+      overview.frame();
       view.render(info.alpha);
       if (mayReplaceSaves) autosaver.onFrame(info.nowMs, info.paused);
       if (ending.state === "none") session.onFrame(); // the yearly checkpoint; a lost town gets none
@@ -863,6 +945,11 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       get fingers() { return router.fingers; },
       get tool() { return tools.controller.tool.kind; },
       get scrollGesture() { return inputSettings.scrollGesture; },
+      get edgeScroll() { return inputSettings.edgeScroll; },
+      get panPace() { return inputSettings.panPace; },
+      get edge() { return router.edge; },
+      get overview() { return overview.facts(); },
+      get layerDrawn() { return { tiles: view.stats.layerTiles, plates: view.stats.layerPlates }; },
       get grab() { return router.grab; },
       get ghostWarning() { return view.stats.ghostWarning; },
       get fire() { return countFire(); },

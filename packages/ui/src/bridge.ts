@@ -244,6 +244,11 @@ export interface HintSample {
   /** Rings it would cost, or null when a price says nothing (clearing). */
   readonly cost: number | null;
   /**
+   * How much a drag lays, said before the price (lots, the size of a plot, the length of a
+   * road): a plural key with its count. Absent where one thing is placed.
+   */
+  readonly amount?: { readonly key: string; readonly count: number; readonly params?: TextParams };
+  /**
    * The gesture would be accepted, and what it places would not work as it stands (a
    * building without the road it needs): said under the price, with what would mend it.
    */

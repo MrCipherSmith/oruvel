@@ -15,11 +15,14 @@ export {
   type GameViewStats,
   type AreaRect,
   type GhostRequest,
+  type LayerPlate,
+  type LayerRequest,
   type PersonHit,
   type SignOnScreen,
   type SignPort,
   type StagedPerson,
 } from "./game/gameView.js";
+export { CAMERA_TILT_DEG } from "./game/camera.js";
 export { loadGameKit, type GameKit } from "./game/kit.js";
 export { STREET_DOINGS, type StreetDoing } from "./game/streetLife.js";
 export { walkerThing, type WalkerThing } from "./game/figure/figures.js";

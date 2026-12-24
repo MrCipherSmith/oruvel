@@ -17,12 +17,13 @@ function setup() {
   let now = 0;
   /** `shiftPx`: how far the view has been moved to the right under the pointer, in pixels. */
   const state = { inHand: false, modal: false, tray: false, topLayers: 0, toolCancels: true, shiftPx: 0, stretches: false, wouldSend: true, signAt: null as { x: number; y: number } | null };
-  const settings: { current: InputSettings } = { current: { scrollGesture: "zoom" } };
+  const settings: { current: InputSettings } = { current: { scrollGesture: "zoom", edgeScroll: true, panPace: "usual" } };
+  const usual = INPUT_TUNABLES.panPace.usual;
   const show = (tile: Tile | null): string => (tile === null ? "none" : `${tile.x},${tile.y}`);
   const flags = (mods: GestureMods): string => (mods.flipBend ? "F" : "");
   const view: ViewPort = {
     panByPixels: (dx, dy) => log(`pan ${dx},${dy}`),
-    setPanVelocity: (right, up) => log(`velocity ${right},${up}`),
+    setPanVelocity: (right, up, pace = 1) => log(`velocity ${right},${up}${pace === usual ? "" : ` x${Math.round(pace * 100) / 100}`}`),
     zoomStep: (direction, x, y) => log(`zoom ${direction}${x === undefined ? "" : ` at ${x},${y}`}`),
     rotateStep: (direction) => log(`rotate ${direction}`),
     pickTile: (x, y) => (x < 0 || y < 0 ? null : { x: Math.floor((x + state.shiftPx) / TILE_PX), y: Math.floor(y / TILE_PX) }),
@@ -65,10 +66,10 @@ function setup() {
       return true;
     },
     openMenu: () => log("menu"),
-    run: (action: ShellAction, phase) => log(`shell ${JSON.stringify(action)} ${phase}`),
+    run: (action: ShellAction) => log(`shell ${JSON.stringify(action)}`),
   };
   const router = createInputRouter({
-    view, tools, shell, now: () => now, settings: () => settings.current,
+    view, tools, shell, now: () => now, settings: () => settings.current, bounds: () => ({ left: 0, top: 0, right: 800, bottom: 600 }),
     onDraft: (draft) => log(draft === null ? "draft none" : `draft ${draft.points}${draft.stretches ? " stretch" : ""}`),
     onTwist: (direction) => log(`twist ${direction}`),
     onTap: (x, y) => {
@@ -239,7 +240,7 @@ describe("input router: pointer", () => {
     router.keyDown(key("Space"));
     expect(take()).toEqual([]);
     expect(router.keyUp(key("Space"))).toBe(true);
-    expect(take()).toEqual(['shell {"kind":"pause"} down']);
+    expect(take()).toEqual(['shell {"kind":"pause"}']);
     // A hand that rests on the mouse: a press within the slop is no drag, and it clicks nothing.
     state.inHand = true;
     router.keyDown(key("Space"));
@@ -247,7 +248,7 @@ describe("input router: pointer", () => {
     router.pointerMove(pointer(102, 101));
     router.pointerUp(pointer(102, 101));
     router.keyUp(key("Space"));
-    expect(take()).toEqual(["pan -2,-1", 'shell {"kind":"pause"} down']);
+    expect(take()).toEqual(["pan -2,-1", 'shell {"kind":"pause"}']);
     // A window that lost the focus with the bar down pauses nothing afterwards.
     router.keyDown(key("Space"));
     router.blur();
@@ -317,7 +318,7 @@ describe("input router: wheel (FR-UI-16)", () => {
 
   it("moves the view on the wheel with the setting 'move view'", () => {
     const { router, settings, take, wheel } = setup();
-    settings.current = { scrollGesture: "pan" };
+    settings.current = { ...settings.current, scrollGesture: "pan" };
     router.wheel(wheel(30, { deltaX: -12 }));
     router.wheel(wheel(2, { deltaMode: 1 }));
     expect(take()).toEqual(["pan -12,30", `pan 0,${2 * INPUT_TUNABLES.wheelLinePx}`]);
@@ -325,7 +326,7 @@ describe("input router: wheel (FR-UI-16)", () => {
 
   it("with the setting 'auto': a wheel's notch zooms and two fingers on a surface move the view, a tool staying in hand", () => {
     const { router, state, settings, take, wheel, advance } = setup();
-    settings.current = { scrollGesture: "auto" };
+    settings.current = { ...settings.current, scrollGesture: "auto" };
     state.inHand = true;
     state.tray = true;
     state.topLayers = 2;
@@ -359,14 +360,14 @@ describe("input router: wheel (FR-UI-16)", () => {
 
   it("the player's own setting wins over the reading: 'zoom' zooms on a surface, 'move view' moves on a wheel", () => {
     const { router, settings, take, wheel, advance } = setup();
-    settings.current = { scrollGesture: "zoom" };
+    settings.current = { ...settings.current, scrollGesture: "zoom" };
     for (let i = 0; i < 8; i++) {
       router.wheel(wheel(8, { deltaX: 2, notches: -24 }));
       advance(16);
     }
     expect(take()).toEqual(["zoom -1 at 400,300"]);
     advance(400);
-    settings.current = { scrollGesture: "pan" };
+    settings.current = { ...settings.current, scrollGesture: "pan" };
     router.wheel(wheel(100, { notches: -120 }));
     expect(take()).toEqual(["pan 0,100"]);
   });
@@ -374,7 +375,7 @@ describe("input router: wheel (FR-UI-16)", () => {
   it("always zooms on a pinch (a wheel event with the control flag), in every setting", () => {
     for (const scrollGesture of ["auto", "zoom", "pan"] as const) {
       const { router, settings, take, wheel, advance } = setup();
-      settings.current = { scrollGesture };
+      settings.current = { ...settings.current, scrollGesture };
       // A pinch arrives as many small deltas.
       for (let i = 0; i < 6; i++) {
         router.wheel(wheel(-4, { ctrl: true }));
@@ -432,7 +433,7 @@ describe("input router: keys (FR-UI-02)", () => {
     expect(router.keyDown(key("Space", { focus: "control" }))).toBe(false);
     expect(router.keyDown(key("Enter", { focus: "control" }))).toBe(false);
     expect(router.keyDown(key("KeyX", { focus: "control" }))).toBe(true);
-    expect(take()).toEqual(['shell {"kind":"speed","speed":2} down']);
+    expect(take()).toEqual(['shell {"kind":"speed","speed":2}']);
   });
 
   it("pans while W A S D or the arrows are held, and stops when they are let go", () => {
@@ -455,7 +456,7 @@ describe("input router: keys (FR-UI-02)", () => {
     router.pointerDown(pointer(10, 10));
     take();
     router.blur();
-    expect(take()).toEqual(["velocity 0,0", 'shell {"kind":"lensHold"} up', "abort"]);
+    expect(take()).toEqual(["velocity 0,0", "abort"]);
     expect(router.dragKind).toBeNull();
   });
 
@@ -476,31 +477,33 @@ describe("input router: keys (FR-UI-02)", () => {
     router.keyDown(key("KeyS", { ctrl: true }));
     router.keyDown(key("KeyP", { shift: true }));
     expect(take()).toEqual([
-      'shell {"kind":"pause"} down', 'shell {"kind":"speed","speed":4} down', 'shell {"kind":"category","index":2} down',
-      'shell {"kind":"open","panel":"council"} down', 'shell {"kind":"undo"} down', 'shell {"kind":"quickSave"} down',
-      'shell {"kind":"problem","direction":-1} down',
+      'shell {"kind":"pause"}', 'shell {"kind":"speed","speed":4}', 'shell {"kind":"category","index":2}',
+      'shell {"kind":"open","panel":"council"}', 'shell {"kind":"undo"}', 'shell {"kind":"quickSave"}',
+      'shell {"kind":"problem","direction":-1}',
     ]);
   });
 
-  it("sends the quick load to the shell with its modifier, and leaves the lens wheel to the plain letter", () => {
+  it("sends the quick load to the shell with its modifier, and leaves the next layer to the plain letter", () => {
     const { router, take, key } = setup();
     router.keyDown(key("KeyL", { ctrl: true }));
-    expect(take()).toEqual(['shell {"kind":"quickLoad"} down']);
+    expect(take()).toEqual(['shell {"kind":"quickLoad"}']);
     router.keyDown(key("KeyL"));
-    expect(take()).toEqual(['shell {"kind":"lensHold"} down']);
+    expect(take()).toEqual(['shell {"kind":"layerNext"}']);
   });
 
   it("makes the card letters live only while a tray is open, and the tool keys only with a tool in hand", () => {
     const { router, state, take, key } = setup();
     expect(router.keyDown(key("KeyF"))).toBe(false);
-    expect(router.keyDown(key("KeyR"))).toBe(false);
     expect(router.keyDown(key("Enter"))).toBe(false);
+    // R with nothing in hand takes the last building again; with one in hand it turns it.
+    expect(router.keyDown(key("KeyR"))).toBe(true);
+    expect(take()).toEqual(['shell {"kind":"takeLast"}']);
     state.tray = true;
     expect(router.keyDown(key("KeyV"))).toBe(true);
     state.inHand = true;
     router.keyDown(key("KeyR"));
     router.keyDown(key("Enter"));
-    expect(take()).toEqual(['shell {"kind":"card","slot":1} down', "tool rotate", "tool confirm"]);
+    expect(take()).toEqual(['shell {"kind":"card","slot":1}', "tool rotate", "tool confirm"]);
   });
 
   it("Escape closes the top layer, then cancels the tool, then opens the menu", () => {
@@ -512,7 +515,7 @@ describe("input router: keys (FR-UI-02)", () => {
   });
 
   it("gives a tool's drag up at a view turn, a pause or any other key that is not the view's or the tool's (D-3)", () => {
-    for (const [code, did] of [["KeyQ", "rotate -1"], ["Space", 'shell {"kind":"pause"} down'], ["KeyG", 'shell {"kind":"open","panel":"council"} down']] as const) {
+    for (const [code, did] of [["KeyQ", "rotate -1"], ["Space", 'shell {"kind":"pause"}'], ["KeyG", 'shell {"kind":"open","panel":"council"}']] as const) {
       const { router, state, take, pointer, key } = setup();
       state.inHand = true;
       router.pointerDown(pointer(25, 35));
@@ -583,7 +586,7 @@ describe("input router: keys (FR-UI-02)", () => {
     expect(router.keyDown(key("Tab"))).toBe(false);
     expect(router.keyDown(key("F5"))).toBe(false);
     router.keyUp(key("Space"));
-    expect(take()).toEqual(['shell {"kind":"pause"} down']);
+    expect(take()).toEqual(['shell {"kind":"pause"}']);
   });
 });
 
@@ -889,6 +892,130 @@ describe("a draft", () => {
   });
 });
 
+describe("input router: the edge of the window and the pace of the map (D_desktop_controls)", () => {
+  const { edgeDwellMs, panPace, fastPanFactor } = INPUT_TUNABLES;
+  /** A mouse that came to a place and rested there. */
+  const rest = (game: ReturnType<typeof setup>, x: number, y: number, more: Partial<PointerInput> = {}): void => {
+    game.router.pointerMove(game.pointer(x, y, { button: -1, ...more }));
+    game.router.frame();
+    game.advance(edgeDwellMs);
+    game.router.frame();
+  };
+  const moves = (game: ReturnType<typeof setup>): string[] => game.take().filter((call) => call.startsWith("velocity"));
+
+  it("moves the map after a short rest at the edge, along the edge without another rest, and stops inside", () => {
+    const game = setup();
+    game.router.pointerMove(game.pointer(799, 300, { button: -1 }));
+    game.router.frame();
+    game.advance(edgeDwellMs - 1);
+    game.router.frame();
+    expect(moves(game)).toEqual([]);
+    game.advance(1);
+    game.router.frame();
+    game.router.frame();
+    expect(moves(game)).toEqual(["velocity 1,0"]);
+    expect(game.router.edge).toEqual({ right: 1, up: 0 });
+    game.router.pointerMove(game.pointer(799, 2, { button: -1 }));
+    game.router.frame();
+    game.router.pointerMove(game.pointer(400, 300, { button: -1 }));
+    game.router.frame();
+    expect(moves(game)).toEqual(["velocity 1,1", "velocity 0,0"]);
+  });
+
+  it("does nothing over a panel, outside the window, under an open window, for a finger, while the view is dragged and with the setting off", () => {
+    const panel = setup();
+    rest(panel, 799, 300, { onMap: false });
+    const outside = setup();
+    rest(outside, 805, 300);
+    const modal = setup();
+    modal.state.modal = true;
+    rest(modal, 799, 300);
+    const touch = setup();
+    touch.router.pointerDown(touch.finger(1, 799, 300));
+    rest(touch, 799, 300, { kind: "touch" });
+    touch.router.pointerUp(touch.finger(1, 799, 300));
+    touch.router.frame();
+    touch.advance(edgeDwellMs);
+    touch.router.frame();
+    const dragging = setup();
+    dragging.router.pointerDown(dragging.pointer(700, 300, { button: 1 }));
+    rest(dragging, 799, 300);
+    const off = setup();
+    off.settings.current = { ...off.settings.current, edgeScroll: false };
+    rest(off, 799, 300);
+    for (const game of [panel, outside, modal, touch, dragging, off]) expect(moves(game)).toEqual([]);
+  });
+
+  it("stops at once when the pointer goes over a panel, a window opens or the page loses the focus", () => {
+    for (const stop of [
+      (game: ReturnType<typeof setup>): void => void game.router.pointerMove(game.pointer(799, 300, { button: -1, onMap: false })),
+      (game: ReturnType<typeof setup>): void => void (game.state.modal = true),
+      (game: ReturnType<typeof setup>): void => game.router.blur(),
+    ]) {
+      const game = setup();
+      rest(game, 799, 300);
+      expect(moves(game)).toEqual(["velocity 1,0"]);
+      stop(game);
+      game.router.frame();
+      expect(moves(game)).toEqual(["velocity 0,0"]);
+      game.advance(edgeDwellMs);
+      game.router.frame();
+      expect(game.router.edge).toEqual({ right: 0, up: 0 });
+    }
+  });
+
+  it("goes on while a tool draws, so that a road can be longer than the window", () => {
+    const game = setup();
+    game.state.inHand = true;
+    game.router.pointerDown(game.pointer(700, 300));
+    rest(game, 799, 300);
+    expect(moves(game)).toEqual(["velocity 1,0"]);
+    expect(game.router.dragKind).toBe("tool");
+  });
+
+  it("an open window stops the held pan keys too", () => {
+    const game = setup();
+    game.router.keyDown(game.key("KeyD"));
+    game.state.modal = true;
+    game.router.frame();
+    game.router.frame();
+    expect(moves(game)).toEqual(["velocity 1,0", "velocity 0,0"]);
+  });
+
+  it("takes the player's pace, and Shift beside a pan key makes it faster, before it or after it", () => {
+    const game = setup();
+    game.settings.current = { ...game.settings.current, panPace: "calm" };
+    game.router.keyDown(game.key("KeyD"));
+    game.router.keyDown(game.key("ShiftLeft", { shift: true }));
+    game.router.keyUp(game.key("ShiftLeft"));
+    game.router.keyUp(game.key("KeyD"));
+    const quick = Math.round(panPace.calm * fastPanFactor * 100) / 100;
+    expect(moves(game)).toEqual([`velocity 1,0 x${panPace.calm}`, `velocity 1,0 x${quick}`, `velocity 1,0 x${panPace.calm}`, `velocity 0,0 x${panPace.calm}`]);
+    game.router.keyDown(game.key("ShiftLeft", { shift: true }));
+    expect(game.router.keyDown(game.key("ArrowUp", { shift: true }))).toBe(true);
+    expect(moves(game)).toEqual([`velocity 0,1 x${quick}`]);
+  });
+
+  it("lets the pan keys go when the command key goes down: their release would not be told", () => {
+    const game = setup();
+    game.router.keyDown(game.key("KeyS"));
+    game.router.keyDown(game.key("MetaLeft", { meta: true }));
+    expect(moves(game)).toEqual(["velocity 0,-1", "velocity 0,0"]);
+  });
+
+  it("changes a layer or folds the overview without giving a tool's drag up", () => {
+    const game = setup();
+    game.state.inHand = true;
+    game.router.pointerDown(game.pointer(25, 35));
+    game.take();
+    game.router.keyDown(game.key("KeyL"));
+    game.router.keyDown(game.key("Digit2", { shift: true }));
+    game.router.keyDown(game.key("KeyM", { shift: true }));
+    expect(game.take()).toEqual(['shell {"kind":"layerNext"}', 'shell {"kind":"layerAt","slot":1}', 'shell {"kind":"overview"}']);
+    expect(game.router.dragKind).toBe("tool");
+  });
+});
+
 describe("shell port", () => {
   it("sends each shell hotkey to the loop, the interface or the tools, and the rest onward", async () => {
     const { createShellPort } = await import("./shellPort");
@@ -905,23 +1032,27 @@ describe("shell port", () => {
       time: { togglePause: () => void calls.push("pause"), setSpeed: (speed) => void calls.push(`speed ${speed}`) },
       undo: () => void calls.push("undo"),
       openMenu: () => void calls.push("menu"),
-      other: (action, phase) => void calls.push(`other ${action.kind} ${phase}`),
+      takeLast: () => void calls.push("last"),
+      overview: { toggle: () => void calls.push("overview"), nextLayer: () => void calls.push("next layer"), layerAt: (slot) => void calls.push(`layer ${slot}`) },
+      other: (action) => void calls.push(`other ${action.kind}`),
     });
     expect(port.trayOpen()).toBe(false);
     open = "roads";
     expect(port.trayOpen()).toBe(true);
-    port.run({ kind: "pause" }, "down");
-    port.run({ kind: "speed", speed: 4 }, "down");
-    port.run({ kind: "category", index: 1 }, "down");
-    port.run({ kind: "card", slot: 0 }, "down");
-    port.run({ kind: "undo" }, "down");
-    port.run({ kind: "lensHold" }, "down");
-    port.run({ kind: "lensHold" }, "up");
-    port.run({ kind: "open", panel: "almanac" }, "down");
+    port.run({ kind: "pause" });
+    port.run({ kind: "speed", speed: 4 });
+    port.run({ kind: "category", index: 1 });
+    port.run({ kind: "card", slot: 0 });
+    port.run({ kind: "undo" });
+    port.run({ kind: "takeLast" });
+    port.run({ kind: "overview" });
+    port.run({ kind: "layerNext" });
+    port.run({ kind: "layerAt", slot: 3 });
+    port.run({ kind: "open", panel: "almanac" });
     port.openMenu();
     expect(port.closeTopLayer()).toBe(true);
     expect(calls).toEqual([
-      "pause", "speed 4", "category 1", "card 0", "undo", "other lensHold down", "other lensHold up", "other open down", "menu", "close",
+      "pause", "speed 4", "category 1", "card 0", "undo", "last", "overview", "next layer", "layer 3", "other open", "menu", "close",
     ]);
   });
 });

@@ -12,12 +12,13 @@ import { loadBaseContent, loadPortraits, textCatalogues, type ContentDb, type Mi
 import { BOOK_TOPICS, createFormatter, type BookEntry, type BookLine, type BookSample } from "@rc/ui";
 import { describe, expect, it } from "vitest";
 
-import { buildBook, entryIds, intervalWith, smallestCrew, type BookKeys } from "./book";
+import { keyList } from "../input/keyList";
+import { buildBook, entryIds, intervalWith, smallestCrew } from "./book";
 import { picturesFrom } from "./pictures";
 
 const content = loadBaseContent();
 const mission = content.missions.find((candidate) => candidate.id === "m01_first_furrow") as MissionSpec;
-const keys: BookKeys = { book: "H", undo: "Ctrl+Z", quickSave: "Ctrl+S" };
+const keys = keyList(false);
 const noPicture = (): null => null;
 const bookOf = (data: ContentDb = content, task: MissionSpec = mission): BookSample => buildBook({ content: data, mission: task, picture: noPicture, keys });
 

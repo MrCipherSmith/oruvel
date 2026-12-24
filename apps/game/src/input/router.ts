@@ -18,6 +18,9 @@
 //   - a scroll over the map: a wheel's notch zooms, two fingers on a surface move the view
 //     (`wheelKind.ts` tells them apart; the scroll setting can fix either), a pinch zooms;
 //   - the right button dragged, and the middle button dragged;
+//   - a mouse pointer that rests at the edge of the window (`edgeScroll.ts`; the player's
+//     setting), also while a tool draws: never over a panel or outside the window, and never
+//     for a finger. The pan keys are faster while Shift is held;
 //   - the space bar held and the left button dragged, also with a tool in hand. The bar
 //     alone is the pause, so the pause is taken when the bar is RELEASED, and only if no
 //     drag went with it.
@@ -45,6 +48,7 @@
 // (the view, the tools, the shell). `domBinding.ts` turns browser events into these
 // descriptions and applies what the router answers (pointer capture, default prevention).
 
+import { createEdgeScroll, type EdgeBox } from "./edgeScroll";
 import { findHotkey, liveContexts, type HotkeyAction, type ShellAction } from "./hotkeys";
 import { createTouchGestures, type TouchOutput } from "./touchGestures";
 import { createWheelReader } from "./wheelKind";
@@ -94,8 +98,7 @@ export interface ShellPort {
   /** Closes the topmost layer of the interface. False when none was open. */
   closeTopLayer(): boolean;
   openMenu(): void;
-  /** `phase` is "up" only for the release of a held key (the lens wheel). */
-  run(action: ShellAction, phase: "down" | "up"): void;
+  run(action: ShellAction): void;
 }
 
 /** What holds the pointer: a mouse (and anything unnamed), a finger or a pen. */
@@ -156,6 +159,8 @@ export interface RouterDeps {
   readonly now: () => number;
   readonly settings: () => InputSettings;
   readonly tunables?: Partial<InputTunables>;
+  /** The edges of the window's map in CSS pixels, asked once a frame while the edge may move the view; without it the edge does nothing. */
+  readonly bounds?: () => EdgeBox;
   /** Told whenever a draft appears, changes or goes: the interface shows its bar while one stands. */
   readonly onDraft?: (draft: DraftState | null) => void;
   /** Told of a tap of a finger with no tool in hand, before it selects. True when the tap was for something else (a sign over a building). */
@@ -184,6 +189,11 @@ export interface InputRouter {
   /** The window lost the focus: held keys and gestures end. */
   blur(): void;
   /**
+   * Once a frame: the edge of the window starts, turns or stops moving the view, and an open
+   * window (the menu, the Almanac) stops every move that is going on.
+   */
+  frame(): void;
+  /**
    * The view may have moved under a resting pointer (a zoom, held pan keys): the tool's ghost
    * or drag is aimed again at the tile that is under the pointer now. Call it once a frame.
    */
@@ -207,6 +217,8 @@ export interface InputRouter {
    * and no button is down, "dragging" while the view is being dragged. For the pointer's look.
    */
   readonly grab: "none" | "ready" | "dragging";
+  /** Which way the edge of the window moves the view now; both 0 when it does not. */
+  readonly edge: { readonly right: number; readonly up: number };
 }
 
 type DragKind =
@@ -232,8 +244,11 @@ const IGNORED: PointerAnswer = { consumed: false, capture: null };
 const USED: PointerAnswer = { consumed: true, capture: null };
 const ACTIVATION_KEYS = new Set(["Space", "Enter"]);
 const ALT_KEYS = new Set(["AltLeft", "AltRight"]);
-/** Keys that go on beside a tool's drag: they move the view or are the tool's own. Any other hotkey gives the drag up first. */
-const KEEPS_TOOL_DRAG = new Set<HotkeyAction["kind"]>(["pan", "zoom", "toolRotate", "toolConfirm"]);
+/** Keys that go on beside a tool's drag: they move the view or are the tool's own, or change only what the map shows. Any other hotkey gives the drag up first. */
+const KEEPS_TOOL_DRAG = new Set<HotkeyAction["kind"]>(["pan", "zoom", "toolRotate", "toolConfirm", "layerNext", "layerAt", "overview"]);
+const SHIFT_KEYS = new Set(["ShiftLeft", "ShiftRight"]);
+const COMMAND_KEYS = new Set(["MetaLeft", "MetaRight"]);
+const NO_EDGE = { right: 0, up: 0 } as const;
 
 export function createInputRouter(deps: RouterDeps): InputRouter {
   const { view, tools, shell } = deps;
@@ -242,6 +257,7 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
 
   const touch = createTouchGestures(tunables);
   const wheelKind = createWheelReader(tunables);
+  const edgeScroll = createEdgeScroll(tunables);
 
   let drag: Drag | null = null;
   /** The ends of the standing draft, in tiles: it belongs to the map, not to a pointer. */
@@ -255,8 +271,10 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
   let aimed: Tile | null = null;
   /** Held pan keys by code, with their direction. */
   const panKeys = new Map<string, { readonly right: number; readonly up: number }>();
-  /** Held keys whose release the shell must hear of. */
-  const heldShell = new Map<string, ShellAction>();
+  /** Shift is held: the pan keys move the view faster. */
+  let fast = false;
+  /** Which way the edge of the window moves the view. */
+  let edge: { readonly right: number; readonly up: number } = NO_EDGE;
   /**
    * The pause key (the space bar) while it is held: its code, and whether a drag of the view
    * went with it. The pause is taken at its release, unless one did.
@@ -288,13 +306,24 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
   };
 
   const applyPan = (): void => {
-    let right = 0;
-    let up = 0;
+    let right = edge.right;
+    let up = edge.up;
     for (const direction of panKeys.values()) {
       right += direction.right;
       up += direction.up;
     }
-    view.setPanVelocity(Math.sign(right), Math.sign(up));
+    const pace = tunables.panPace[deps.settings().panPace];
+    view.setPanVelocity(Math.sign(right), Math.sign(up), panKeys.size > 0 && fast ? pace * tunables.fastPanFactor : pace);
+  };
+  const setFast = (held: boolean): void => {
+    if (held === fast) return;
+    fast = held;
+    if (panKeys.size > 0) applyPan();
+  };
+  const dropPanKeys = (): void => {
+    if (panKeys.size === 0) return;
+    panKeys.clear();
+    applyPan();
   };
 
   const draftState = (): DraftState | null =>
@@ -395,7 +424,7 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
     shell.openMenu();
   };
 
-  const run = (action: HotkeyAction, code: string, hold: boolean): void => {
+  const run = (action: HotkeyAction, code: string): void => {
     switch (action.kind) {
       case "pan":
         panKeys.set(code, action);
@@ -422,8 +451,7 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
         pauseHeld = { code, dragged: false };
         return;
       default:
-        if (hold) heldShell.set(code, action);
-        shell.run(action, "down");
+        shell.run(action);
     }
   };
 
@@ -451,6 +479,10 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
     get grab() {
       if (drag?.kind === "pan") return "dragging";
       return pauseHeld !== null && drag === null ? "ready" : "none";
+    },
+
+    get edge() {
+      return edge;
     },
 
     confirmDraft,
@@ -616,8 +648,25 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
       }
       // Space and Enter on a focused button press that button, not the game's hotkey.
       if (event.focus === "control" && ACTIVATION_KEYS.has(event.code)) return false;
+      if (SHIFT_KEYS.has(event.code)) {
+        setFast(true);
+        return false;
+      }
+      // While the command key of a Mac is down the system tells of no other key's release: a
+      // pan key held now would move the view for ever.
+      if (COMMAND_KEYS.has(event.code)) {
+        dropPanKeys();
+        return false;
+      }
       const live = liveContexts({ modal: shell.modalOpen(), toolInHand: tools.inHand, trayOpen: shell.trayOpen() });
-      const hotkey = findHotkey(live, { code: event.code, shift: event.shift, mod: event.ctrl || event.meta });
+      const mod = event.ctrl || event.meta;
+      let hotkey = findHotkey(live, { code: event.code, shift: event.shift, mod });
+      if (hotkey === undefined && event.shift) {
+        // Shift beside a pan key is a faster pace, not another key.
+        const plain = findHotkey(live, { code: event.code, shift: false, mod });
+        if (plain?.action.kind === "pan") hotkey = plain;
+      }
+      setFast(event.shift);
       if (hotkey === undefined) return false;
       // A key that is held down repeats; only the first press counts.
       if (event.repeat) return true;
@@ -628,11 +677,15 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
         // Escape steps back one level, and the drag was that level: the tool stays in hand.
         if (hotkey.action.kind === "escape") return true;
       }
-      run(hotkey.action, event.code, hotkey.hold === true);
+      run(hotkey.action, event.code);
       return true;
     },
 
     keyUp(event) {
+      if (SHIFT_KEYS.has(event.code)) {
+        setFast(event.shift);
+        return false;
+      }
       if (ALT_KEYS.has(event.code)) {
         setMods({ flipBend: event.alt }, true);
         return false;
@@ -645,25 +698,22 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
         const dragged = pauseHeld.dragged;
         pauseHeld = null;
         // The bar was pressed and let go with no drag between: the pause. Under a dialog that opened meanwhile it is nothing.
-        if (!dragged && !shell.modalOpen()) shell.run({ kind: "pause" }, "down");
-        return true;
-      }
-      const action = heldShell.get(event.code);
-      if (action !== undefined) {
-        heldShell.delete(event.code);
-        shell.run(action, "up");
+        if (!dragged && !shell.modalOpen()) shell.run({ kind: "pause" });
         return true;
       }
       return false;
     },
 
     blur() {
-      if (panKeys.size > 0) {
+      fast = false;
+      edgeScroll.reset();
+      if (panKeys.size > 0 || edge !== NO_EDGE) {
         panKeys.clear();
+        edge = NO_EDGE;
         applyPan();
       }
-      for (const action of heldShell.values()) shell.run(action, "up");
-      heldShell.clear();
+      // The pointer is wherever the other window has it.
+      pointerOnMap = false;
       setMods({ flipBend: false }, true);
       // A space bar whose release the window did not see pauses nothing.
       pauseHeld = null;
@@ -676,6 +726,17 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
         drag = null;
         if (kind === "tool") tools.abort();
       }
+    },
+
+    frame() {
+      const modal = shell.modalOpen();
+      if (modal) dropPanKeys();
+      // Only a mouse that rests over the map, with no button down or with a tool drawing.
+      const may = !modal && deps.bounds !== undefined && deps.settings().edgeScroll && pointerOnMap && !fingerLast && touch.count === 0 && (drag === null || drag.kind === "tool");
+      const next = edgeScroll.read(may && deps.bounds !== undefined ? deps.bounds() : null, pointer.x, pointer.y, deps.now());
+      if (next.right === edge.right && next.up === edge.up) return;
+      edge = next.right === 0 && next.up === 0 ? NO_EDGE : next;
+      applyPan();
     },
 
     reaim() {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { HeraldLine } from "./guidance";
-import { HERALD_VIEW, chipWords, heraldLayout } from "./heraldChips";
+import { HERALD_VIEW, chipWords, heraldLayout, mostFewer } from "./heraldChips";
 
 const line = (id: number): HeraldLine => ({
   id, topic: `t${String(id)}`, severity: "warning", textKey: "herald.storesEmpty", manyKey: null, count: 1, adviceKey: null, hasPlace: false, year: 1, monthKey: "calendar.month.mudfoot", day: 1,
@@ -67,6 +67,17 @@ describe("what a window draws of the Herald", () => {
       expect(ids(few.chips)).toEqual([1]);
       expect(few.more).toBe(0);
     }
+  });
+
+  it("draws fewer where the column is low: older cards fold first, then chips go behind the count; the newest card stays", () => {
+    const seen = Array.from({ length: mostFewer("full") + 1 }, (_, fewer) => {
+      const layout = heraldLayout({ cards, chips, log: [], unread: 0 }, "full", HERALD_VIEW, fewer);
+      // Whatever is not drawn is counted.
+      expect(layout.open.length + layout.chips.length + layout.more).toBe(8);
+      return [layout.open.length, layout.chips.length];
+    });
+    expect(seen).toEqual([[3, 5], [2, 5], [1, 5], [1, 4], [1, 3], [1, 2], [1, 1], [1, 0]]);
+    expect(ids(heraldLayout({ cards, chips, log: [], unread: 0 }, "full", HERALD_VIEW, 2).open)).toEqual([3]);
   });
 
   it("draws nothing for an empty Herald, and reads a sample without chips as one with none", () => {

@@ -11,22 +11,17 @@ import { SIGN_KINDS, type BuildingKindDef, type ContentDb, type MissionSpec, typ
 import type { BookEntry, BookFigure, BookLine, BookSample, BookSection, TextParams } from "@rc/ui";
 
 import { stepParams, type StepTerms } from "../guide/councilSteps";
+import type { KeyListRow } from "../input/keyList";
 
 /** Finds the picture of a thing, or the portrait of people, in the game's kit: an address, or null when the kit has none. */
 export type PictureOf = (category: "buildings" | "ground" | "goods" | "people", id: string) => string | null;
-
-export interface BookKeys {
-  /** Key caps as the player's keyboard names them; null for a key the game does not have. */
-  readonly book: string | null;
-  readonly undo: string | null;
-  readonly quickSave: string | null;
-}
 
 export interface BookInputs {
   readonly content: ContentDb;
   readonly mission: MissionSpec;
   readonly picture: PictureOf;
-  readonly keys: BookKeys;
+  /** The game's keys as the menu lists them (`input/keyList.ts`). */
+  readonly keys: readonly KeyListRow[];
   /** The purse's terms of the running town; absent: those of the mission's data. */
   readonly terms?: PurseTerms;
 }
@@ -745,11 +740,17 @@ export function buildBook(inputs: BookInputs): BookSample {
         id: "start.controls", titleKey: "book.start.controls", picture: null, sign: "place",
         lines: [line("book.start.controls.1"), line("book.start.controls.2"), line("book.start.controls.3"), line("book.start.controls.4")],
         figures: [
-          ...(keys.book === null ? [] : [figure("book.fig.key.book", "book.val.key", { value: keys.book })]),
-          ...(keys.undo === null ? [] : [figure("book.fig.key.undo", "book.val.key", { value: keys.undo })]),
-          ...(keys.quickSave === null ? [] : [figure("book.fig.key.quickSave", "book.val.key", { value: keys.quickSave })]),
+          ...keys.map(({ labelKey, caps, range }) => (range === true
+            ? figure(labelKey, "book.val.keyRun", { from: caps[0] ?? "", to: caps[caps.length - 1] ?? "" })
+            : figure(labelKey, caps.length === 1 ? "book.val.key" : "book.val.keys", { value: caps.join(" ") }))),
         ],
-        see: ["start.first"],
+        see: ["start.map", "start.first"],
+      },
+      {
+        id: "start.map", titleKey: "book.start.map", picture: null, sign: "map",
+        lines: [line("book.start.map.1"), line("book.start.map.2"), line("book.start.map.3")],
+        figures: [],
+        see: ["start.controls"],
       },
       {
         // The signs as the map draws them (D_signs_speak), each with its sentence.

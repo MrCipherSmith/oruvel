@@ -44,6 +44,20 @@ function Place() {
   );
 }
 
+/** The valley seen whole: the river through it, the green bank, and the frame of the view. */
+function Valley() {
+  return (
+    <svg class={styles.sign} viewBox="0 0 64 64" aria-hidden="true" data-sign="map">
+      <path class={styles.earth} d="M2 34 32 49V54L2 39Z" />
+      <path class={styles.earthDark} d="M62 34 32 49V54L62 39Z" />
+      <path class={styles.ground} d="M32 19 62 34 32 49 2 34Z" />
+      <path class={styles.bank} d="M20 25 32 19 47 26.5C40 30 37 32 36 35S26 40 20 43L4 35Z" />
+      <path class={styles.water} d="M23 23.5 32 19 38 22C33 25 31 28 28 30S17 36 12 39L5 35.5C12 32 17 28 23 23.5Z" />
+      <path class={styles.chosen} d="M33 25H53V39H33Z" />
+    </svg>
+  );
+}
+
 const RIPPLES = ["M12 30l7 3.5", "M22 25l9 4.5", "M35 41l8-4", "M40 25l6 3"] as const;
 const SPROUTS = [[20, 37], [30, 33], [30, 42], [40, 34]] as const;
 
@@ -111,7 +125,7 @@ function Debt() {
   );
 }
 
-const SIGNS: Readonly<Record<BookSign, () => preact.JSX.Element>> = { year: Year, place: Place, flood: Flood, rings: Rings, deeds: Deeds, debt: Debt };
+const SIGNS: Readonly<Record<BookSign, () => preact.JSX.Element>> = { year: Year, place: Place, map: Valley, flood: Flood, rings: Rings, deeds: Deeds, debt: Debt };
 
 export function Sign({ sign }: { readonly sign: BookSign }) {
   const Drawn = SIGNS[sign];

@@ -1,0 +1,117 @@
+// @vitest-environment happy-dom
+// The plate of the overview: folded and open, its layers with their legend, a press on the map
+// in shares of it, and Escape's way of taking a layer off.
+import { h, render } from "preact";
+import { act } from "preact/test-utils";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { closeTopLayer } from "../actions";
+import { connectOverview, type LayerSample, type OverviewFrame, type OverviewSample } from "../overview";
+import { setLanguage, takeMissingKeys } from "../text/runtime";
+import { Overview } from "./Overview";
+
+const fire: LayerSample = {
+  id: "fire", nameKey: "ui.layer.fire", aboutKey: "ui.layer.fire.about",
+  steps: [
+    { labelKey: "ui.layer.fire.reach", colour: "#ffffff", on: "ground", share: 1 },
+    { labelKey: "ui.layer.fire.high", colour: "#cc0000", on: "building", share: 0.9 },
+  ],
+};
+const start: OverviewSample = {
+  open: true, layer: null, caps: { fold: "⇧M", next: "L" },
+  layers: [{ id: "water", nameKey: "ui.layer.water", cap: "⇧1" }, { id: "fire", nameKey: "ui.layer.fire", cap: "⇧2" }],
+};
+
+let root: HTMLElement;
+let calls: string[];
+let sample: OverviewSample;
+let tell: (patch: Partial<OverviewSample>) => void;
+let frame: (next: OverviewFrame) => void;
+
+const query = (id: string): HTMLElement | null => root.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+const find = (id: string): HTMLElement => query(id) ?? expect.unreachable(`no element ${id}`);
+const click = (id: string): void => act(() => find(id).click()) as unknown as void;
+
+beforeEach(() => {
+  setLanguage("ru");
+  root = document.createElement("div");
+  document.body.append(root);
+  calls = [];
+  sample = start;
+  act(() => {
+    connectOverview({
+      subscribe(listener) {
+        tell = (patch) => {
+          sample = { ...sample, ...patch };
+          act(() => listener(sample));
+        };
+        listener(sample);
+        return () => undefined;
+      },
+      watchFrame(listener) {
+        frame = (next) => void act(() => listener(next));
+        return () => undefined;
+      },
+      attach: (canvas) => void calls.push(canvas === null ? "detach" : "attach"),
+      setOpen: (open) => tell({ open }),
+      toggleLayer: (id) => tell({ layer: sample.layer === null && id === "fire" ? fire : null }),
+      clearLayer: () => tell({ layer: null }),
+      moveTo: (x, y) => void calls.push(`move ${x.toFixed(2)} ${y.toFixed(2)}`),
+    });
+    render(h(Overview, {}), root);
+  });
+});
+
+afterEach(() => {
+  act(() => {
+    render(null, root);
+    connectOverview(null);
+  });
+  root.remove();
+});
+
+describe("the overview's plate", () => {
+  it("folds to a button and opens again, giving its canvas back meanwhile", () => {
+    expect(calls).toEqual(["attach"]);
+    click("overview-fold");
+    expect(calls).toEqual(["attach", "detach"]);
+    expect(query("overview")).toBeNull();
+    expect(find("overview-open").getAttribute("aria-label")).toBe("Обзор долины и слои карты (⇧M)");
+    click("overview-open");
+    expect(calls).toEqual(["attach", "detach", "attach"]);
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("shows a layer with its sentence and a word for every step, names it when folded, and Escape takes it off", () => {
+    expect(query("layer-legend")).toBeNull();
+    expect(closeTopLayer()).toBe(false);
+    click("layer-fire");
+    expect(find("layer-fire").getAttribute("aria-pressed")).toBe("true");
+    expect([...find("layer-legend").querySelectorAll("li")].map((step) => step.textContent)).toEqual(["Сюда доходит дозорный", "Может загореться или горит"]);
+    click("overview-fold");
+    expect(find("overview-open").textContent).toBe("Слой: Пожар");
+    act(() => void expect(closeTopLayer()).toBe(true));
+    expect(find("overview-open").textContent).toBe("");
+    expect(closeTopLayer()).toBe(false);
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("tells a press and a drag in shares of the map, held within it, and lays the frame over it", () => {
+    const map = find("overview-map");
+    map.getBoundingClientRect = () => ({ left: 100, top: 50, width: 200, height: 100 }) as DOMRect;
+    const send = (type: string, x: number, y: number, button = 0): void =>
+      void act(() => void map.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button, clientX: x, clientY: y })));
+    calls = [];
+    send("pointermove", 200, 100, -1);
+    send("pointerdown", 150, 75, 2);
+    expect(calls).toEqual([]);
+    send("pointerdown", 200, 100);
+    send("pointermove", 250, 75, -1);
+    send("pointermove", 900, 0, -1);
+    send("pointerup", 900, 0);
+    send("pointermove", 200, 100, -1);
+    expect(calls).toEqual(["move 0.50 0.50", "move 0.75 0.25", "move 1.00 0.00"]);
+    frame({ left: 0.25, top: 0.1, width: 0.5, height: 0.4 });
+    expect(find("overview-frame").style.inlineSize || find("overview-frame").getAttribute("style")).toContain("50.00%");
+  });
+});

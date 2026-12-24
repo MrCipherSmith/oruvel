@@ -267,6 +267,17 @@ export interface HintExtras {
   readonly where?: TextKey;
 }
 
+/** How much a drag lays now, or null where one thing is placed: what fits is counted, as the price counts it. */
+function amountOf(preview: ToolPreview): NonNullable<HintSample["amount"]> | null {
+  const [first] = preview.pieces;
+  if (!preview.valid || first === undefined) return null;
+  if (preview.tool === "plot") return { key: "ui.hint.plot", count: first.w * first.h, params: { w: first.w, h: first.h } };
+  const laid = preview.pieces.filter((piece) => piece.valid && piece.existing !== true).length;
+  if (preview.tool === "lots" && preview.pieces.length > 1) return { key: "ui.hint.lots", count: laid };
+  if (preview.tool === "road" && preview.pieces.length > 1) return { key: "ui.hint.road", count: laid };
+  return null;
+}
+
 /**
  * The line beside the pointer for a preview: its price, or the core's reason against it, or
  * its price with a warning under it. With `content` the reason and the warning are said
@@ -290,6 +301,7 @@ export function hintOf(
   const warning = !preview.valid || preview.warning === undefined
     ? null
     : content === undefined ? { key: preview.warning, params: undefined } : explainWarning(content, preview.id, preview.warning);
+  const amount = amountOf(preview);
   return {
     x: at.x, y: at.y,
     reasonKey: reason === null ? null : (reason.key as TextKey),
@@ -301,6 +313,7 @@ export function hintOf(
     ...(moreNotes.length === 0 ? {} : { moreNotes: moreNotes.map((line) => ({ key: line.key, ...(line.params === undefined ? {} : { params: line.params }) })) }),
     ...(debt === null ? {} : { debt }),
     cost: preview.demolish === undefined ? preview.cost : null,
+    ...(amount === null ? {} : { amount }),
     ...(preview.demolish === undefined ? {} : { clearing: { kinds: preview.demolish.kinds as readonly ClearingKindSample[], refund: preview.demolish.refund ?? 0 } }),
   };
 }

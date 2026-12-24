@@ -29,9 +29,10 @@ export interface ViewPort {
   /**
    * Keeps moving the view in a screen direction until told otherwise: held pan keys. Each
    * part is -1, 0 or 1; `right` 1 moves the view right, `up` 1 moves it up the screen.
-   * (0, 0) stops. The view chooses the speed for its zoom step and clamps to the map.
+   * (0, 0) stops. The view chooses the speed for its zoom step and clamps to the map; `pace`
+   * multiplies it (1 when it is left out).
    */
-  setPanVelocity(right: number, up: number): void;
+  setPanVelocity(right: number, up: number, pace?: number): void;
   /**
    * One fixed zoom step: 1 nearer, -1 farther. With a screen point the change
    * is centred on it (the pointer); without one, on the middle of the view.
