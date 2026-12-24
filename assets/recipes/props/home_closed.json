@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "home_closed",
+  "category": "props",
+  "footprint": [1, 1],
+  "note": "The gate of a house that has emptied: two poles crossed over it and a reed mat tied behind them. The origin is on the ground in the middle of the gate, +Z the street.",
+  "parts": [
+    {"part": "block", "at": [0, 0, -0.05], "params": {"w": 0.5, "d": 0.04, "h": 0.36}, "slots": {"side": "reed_dark", "top": "reed_dry"}, "note": "mat"},
+    {"part": "rod", "at": [-0.24, 0, 0], "rotY": 90, "params": {"len": 0.68, "t": 0.05, "tilt": 45}, "slots": {"rod": "wood_dark", "end": "wood_warm"}, "note": "pole"},
+    {"part": "rod", "at": [0.24, 0, 0.05], "rotY": -90, "params": {"len": 0.68, "t": 0.05, "tilt": 45}, "slots": {"rod": "wood_dark", "end": "wood_warm"}, "note": "pole across it"}
+  ]
+}

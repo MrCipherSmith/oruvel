@@ -63,6 +63,10 @@ describe("building stages", () => {
     expect(file(0, 4)).toBe("buildings/house_lot_awaited");
     expect(file(4, 0)).toBe("buildings/house_lot_tier1");
     expect(file(2, 2)).toBe("buildings/house_lot_tier1");
+    // One that was given up stands closed for a while, unless somebody is on the way.
+    const closed = (arriving: number): string => fileOf("house_lot", buildingStage("house", { ...facts, arriving, closed: true }, null));
+    expect(closed(0)).toBe("buildings/house_lot_tier1");
+    expect(closed(4)).toBe("buildings/house_lot_awaited");
   });
 
   it("shows how full a store is, and goods on a stall only while it hands them out", () => {

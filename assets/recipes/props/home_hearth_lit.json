@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "home_hearth_lit",
+  "category": "props",
+  "footprint": [1, 1],
+  "note": "The hearth in the yard of a house with food in its larder: a ring of stones, embers, a pot over them. The game view adds the thread of pale smoke. The origin is the middle of the ring.",
+  "parts": [
+    {"part": "ring_wall", "params": {"r": 0.18, "t": 0.06, "h": 0.1, "fill": 0.07, "segs": 7}, "slots": {"wall": "rock_umber", "top": "granite_dark", "fill": "ember_glow"}, "note": "ring of stones, embers"},
+    {"part": "storage_jar", "at": [0, 0.07, 0], "params": {"r": 0.09, "h": 0.16, "segs": 6}, "slots": {"body": "terracotta", "rim": "mud_brick_dark", "mouth": "crop_gold"}, "note": "pot with porridge in it"}
+  ]
+}

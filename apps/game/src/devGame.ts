@@ -9,6 +9,8 @@
 //   &tool=<building>   hover shows the placement ghost of that kind, a click places it
 //   &cam=x,y,step,deg  camera: tile, zoom step 0..3, heading (default: the town site, 2, 315)
 //   &time=<seconds>    freeze animation time (screenshots)
+//   &staged=1          fires and homes in want can be staged for pictures (stagedTroubles.ts)
+//   &fires=light|still the form of fires for phones, or for reduced motion
 //   size, dpr, overlay, scroll, sw as on the spike page
 //
 // TEMPORARY: everything between "temporary loop" and "end of temporary loop" below is a
@@ -29,10 +31,13 @@ import { createSim, type Command, type CommandReceipt, type Rejection } from "@r
 import missionMapText from "../../../packages/map-tools/data/missions/m01-naveth.json?raw";
 
 import type { SpikeParams } from "./params.js";
+import { createStagedTroubles, type StagedTroubles } from "./stagedTroubles.js";
 import { pageBox } from "./window/pageBox.js";
 
 /** At most this many ticks are stepped in one frame; time beyond that is dropped. */
 const MAX_STEPS_PER_FRAME = 240;
+/** The purse of a town that is staged for pictures. */
+const STAGED_FUNDS = 5000;
 
 export interface DevGameHandle {
   ready: boolean;
@@ -71,6 +76,8 @@ export interface DevGameHandle {
   personAt(clientX: number, clientY: number): PersonHit | null;
   /** Facts about the building on a tile, for pictures of its states. */
   building(x: number, y: number): { residents: number; arriving: number; tier: number; waterLevel: number; report: string | null; stock: number; id: number } | null;
+  /** Fires and homes in want for a picture; null without `staged=1`. */
+  readonly staged: StagedTroubles | null;
   stats(): GameViewStats;
   info(): GameViewInfo;
   state(): {
@@ -127,11 +134,16 @@ export async function startDevGame(params: SpikeParams): Promise<void> {
   if (!mission) {
     throw new Error("The content has no mission.");
   }
-  const sim = createSim(content, toSimMapDoc(map), mission, seed);
+  // Staged pictures need a whole street at once, more than the purse of a new town pays for.
+  const forPictures = search.get("staged") === "1";
+  const sim = createSim(content, toSimMapDoc(map), forPictures ? { ...mission, startFunds: STAGED_FUNDS } : mission, seed);
   const kit = await loadGameKit("./kit/");
 
+  const staged = forPictures ? createStagedTroubles(sim.view, content) : null;
   const view: GameView = createGameView(canvas, {
-    view: sim.view,
+    view: staged?.view ?? sim.view,
+    lightFires: search.get("fires") === "light",
+    stillFires: search.get("fires") === "still",
     content,
     kit,
     decor: map.layers.decor ? { ids: map.decorIds, layer: map.layers.decor } : null,
@@ -162,12 +174,12 @@ export async function startDevGame(params: SpikeParams): Promise<void> {
 
   const stepOnce = (rejected: Rejection[] | null): void => {
     const result = sim.step();
-    view.sync(result.events);
+    view.sync(staged === null ? result.events : [...result.events, ...staged.step()]);
     if (rejected) rejected.push(...result.rejected);
   };
   const applyNow = (): readonly Rejection[] => {
     const result = sim.applyCommands();
-    view.sync(result.events);
+    view.sync(staged === null ? result.events : [...result.events, ...staged.step()]);
     return result.rejected;
   };
 
@@ -304,6 +316,7 @@ export async function startDevGame(params: SpikeParams): Promise<void> {
         waterLevel: sim.view.house(slot)?.waterLevel ?? 0, report: buildings.report(slot), stock: buildings.stockTotal(slot), id,
       };
     },
+    staged,
     stats: () => ({ ...view.stats }),
     info: () => ({ ...view.info }),
     state() {

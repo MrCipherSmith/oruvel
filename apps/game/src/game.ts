@@ -196,6 +196,9 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     pixelRatio,
     input: false,
     townspeople: params.townspeople,
+    // A phone draws fewer flames; who asked for less movement gets fires that stand still.
+    lightFires: window.matchMedia("(pointer: coarse)").matches,
+    stillFires: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     stateHash: params.debug ? () => city.hash() : null,
   });
   let following: SelectionRef | null = null;

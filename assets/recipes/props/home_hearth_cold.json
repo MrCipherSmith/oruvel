@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "home_hearth_cold",
+  "category": "props",
+  "footprint": [1, 1],
+  "note": "The hearth of a house whose larder is empty: the same ring with grey ash, the pot on its side, an empty basket put down beside it. No smoke. The origin is the middle of the ring.",
+  "parts": [
+    {"part": "ring_wall", "params": {"r": 0.18, "t": 0.06, "h": 0.1, "fill": 0.06, "segs": 7}, "slots": {"wall": "rock_umber", "top": "granite_dark", "fill": "chalkstone_shade"}, "note": "ring of stones, cold ash"},
+    {"part": "toppled_jar", "at": [-0.3, 0, 0.12], "rotY": 35, "params": {"r": 0.09, "len": 0.2, "segs": 6}, "note": "the pot, empty"},
+    {"part": "basket", "at": [0.02, 0, 0.33], "params": {"r": 0.14, "h": 0.12, "rim": 0.035, "segs": 7}, "slots": {"load": "opening_dark"}, "note": "empty basket"}
+  ]
+}

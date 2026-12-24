@@ -7,7 +7,7 @@ import type { PartDef } from "./common.js";
 import { cutBank, reedStack, reedStook, sweep, trough, wovenBasket, yoke } from "./crafts.js";
 import { basket, figure, handCart, rod, sack, sheaf } from "./figure.js";
 import { pathRamp, pathTile, ridgeRows, rock, rubble } from "./ground.js";
-import { awning, frame, ridgeRoof, storageJar } from "./light.js";
+import { awning, frame, ridgeRoof, storageJar, toppledJar } from "./light.js";
 import { batteredWall, block, blockStack, column, dome, doorway, flatRoof, ramp, ringWall, silo, stair, steppedBlock } from "./masonry.js";
 import { palm, reedClump } from "./plants.js";
 
@@ -18,7 +18,7 @@ const ALL: readonly PartDef[] = [
   steppedBlock, ramp, blockStack, ringWall, frame,
   pathTile, pathRamp, ridgeRows, rock, rubble, silo, ridgeRoof,
   figure, rod, basket, sack, sheaf, handCart,
-  trough, sweep, yoke, reedStook, reedStack, wovenBasket, cutBank,
+  trough, sweep, yoke, reedStook, reedStack, wovenBasket, cutBank, toppledJar,
 ];
 
 export const PARTS: ReadonlyMap<string, PartDef> = new Map(ALL.map((def) => [def.name, def]));

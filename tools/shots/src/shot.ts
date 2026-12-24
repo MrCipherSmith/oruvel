@@ -28,6 +28,9 @@
 //   pnpm shot --music               the music in the built game: the title, the opening, the everyday and a
 //                                   fire, by the player's own state: which piece sounds, the crossfade,
 //                                   the ducking, the volume, the switch, a hidden page (see music.ts)
+//   pnpm shot --fire                fires from the first smoke to cold rubble, streets with and without
+//                                   bread and water, a clip, and what drawing twenty fires costs
+//                                   (see fire.ts; --only stages,out,leap,many,want,clip,real)
 //   pnpm shot --voice               the voice in the built game, behind the site's own headers: the
 //                                   letter is asked for and played after the first click and not
 //                                   before, a muted game and an English one ask for no recording,
@@ -172,6 +175,11 @@ if (args.has("play")) {
 } else if (args.has("signs")) {
   const { runSignShots } = await import("./signs.js");
   if (!(await runSignShots(args))) process.exitCode = 1;
+} else if (args.has("fire")) {
+  const { ensureWebBuild } = await import("./browser.js");
+  const { runFireShots } = await import("./fire.js");
+  if (!args.has("url")) ensureWebBuild(!args.has("no-build"));
+  if (!(await runFireShots(args))) process.exitCode = 1;
 } else if (args.has("first")) {
   const { runFirstPlayerShots } = await import("./playFirst.js");
   const problems = await runFirstPlayerShots(args, !args.has("no-build"));

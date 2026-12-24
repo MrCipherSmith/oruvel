@@ -36,6 +36,9 @@
     { "part": "sheaf", "at": [0.24, 0.04, -0.24], "params": { "r": 0.12, "h": 0.42, "segs": 6 }, "only": ["full"], "note": "sheaf" },
     { "part": "sheaf", "at": [0.46, 0.04, -0.3], "params": { "r": 0.12, "h": 0.42, "segs": 6 }, "only": ["full"], "note": "sheaf" },
     { "part": "sheaf", "at": [0.68, 0.04, -0.24], "params": { "r": 0.12, "h": 0.42, "segs": 6 }, "only": ["full"], "note": "sheaf" },
-    { "part": "storage_jar", "at": [0.6, 0.04, 1.28], "params": { "r": 0.1, "h": 0.24, "segs": 6 }, "only": ["full"] }
+    { "part": "storage_jar", "at": [0.6, 0.04, 1.28], "params": { "r": 0.1, "h": 0.24, "segs": 6 }, "only": ["full"] },
+    { "part": "toppled_jar", "at": [0.66, 0.04, 0.8], "rotY": 55, "params": { "r": 0.12, "len": 0.3, "segs": 7 }, "only": ["empty"], "note": "empty jar on its side" },
+    { "part": "basket", "at": [0.4, 0.04, 1.1], "params": { "r": 0.15, "h": 0.12, "rim": 0.035, "segs": 7 }, "slots": { "load": "opening_dark" }, "only": ["empty"], "note": "empty basket" },
+    { "part": "block", "at": [0.74, 0.04, 1.2], "rotY": 20, "params": { "w": 0.26, "d": 0.2, "h": 0.04 }, "slots": { "side": "linen_undyed", "top": "lime_wash_shade" }, "only": ["empty"], "note": "empty sack, folded" }
   ]
 }

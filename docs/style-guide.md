@@ -116,6 +116,46 @@ the simulation's report on the building (`game/workSigns.ts`, `buildingStage`):
 
 The two idle signs use no accent, because an accent means a service, and move less than the fire sign.
 
+**Fire.** A burning building is told by its own look and by nothing over it (`game/troubleLayer.ts`,
+numbers in `packages/content/data/trouble-look.json`). The course follows the simulation's count of
+days, so a pause stops it:
+
+| Moment | What is seen |
+|---|---|
+| first day | pale smoke, the first soot at the top; no flame |
+| second day | flames out of the door, dark smoke, soot in patches |
+| third and fourth day | flames over the whole roof, sparks, black walls, firelight on the street and on walls that face it |
+| last day | the walls sink, the flames get lower |
+| the walls fall | a cloud of dust that runs out along the ground, embers for two days, smoke that thins for eight days, soot that goes with it |
+| a fire leaps | burning brands fly in an arc from one roof to the next |
+| a fire is put out | the flames are gone, white steam for a day and a half, then the soot clears from the ground up over twelve days |
+
+Smoke, steam and dust are the one thing here without edges. A column is some forty flat patches of
+very different sizes that overlap into one body: it leaves the roof narrow and dark, leans with the one
+wind of the valley, swells and gets paler as it rises, tears into holes and dissolves. Lumps with facets
+were tried first and read as boulders in the air. Its colours stay the flat greys of the palette and its
+light is one soft step from the sun's side to the other. Flames run from yellow at the foot to `ember_glow` at the
+tip without a border: bands of flat colour looked like sweets. No accent is used but `accent_saffron`
+inside the flame. Nothing changes faster than three times a second at the fastest speed (the reader
+of the data file refuses it), and nobody is shown burning.
+
+**Signs of want.** What a house has, seen from the street (`game/homeLook.ts`):
+
+| State of the house | Yard and gate | House |
+|---|---|---|
+| food in the larder | a lit hearth, now and then a thread of pale smoke | clean |
+| no food | cold ash, the pot on its side, an empty basket | a film of dust |
+| water in reach | a full jar with a turquoise neck at the gate | |
+| no water | dry jars, one on its side, nothing turquoise | |
+| neither | both of the above | more dust |
+| nobody lives there any more | crossed poles over the gate | dust all over |
+
+The smoke of a hearth is pale, thin, wavering and less than half as tall as that of a fire. Each house
+cooks at hours of its own, so that fewer than half the hearths of a street smoke at a time; the
+lit hearth is the sign, its smoke only draws the eye to it. An empty stall and an
+empty granary show a toppled jar and an empty basket. Fires, smoke and the things of the yard are
+drawn larger than life from far away, as people are.
+
 Accents are used sparingly and by meaning only. A house never carries a service accent.
 
 Walker roles of mission 1 as the title's valley and the sheets show them (static stand-in figures, section 11; what
@@ -294,6 +334,9 @@ The baseline has these materials and no others. A new one needs a written reason
 | `contact` | the soft shadow under every person | one dark tone of `soil_wet`, alpha per vertex; not lit |
 | `ghost` | placement ghost | translucent tint, green or red by validity |
 | `demolish` (tint, outline, light line) | what a clearing would remove | `accent_madder` tint over the model, `accent_madder` outline of the footprint with an `accent_white` line inside |
+| `flame` | flames, sparks, embers | colour per vertex and per instance, not lit |
+| `smoke` | smoke, steam, dust in the air | no texture: patches that face the camera, their edge from a pattern in the shader; colour, thickness and tear per instance; translucent, not lit, drawn last |
+| `stain` | soot, dust and firelight on buildings and ground | no texture: patches from the place in the world; amounts and the fire's place per instance; translucent, over the model itself |
 | `mark` | the ring around the place a message points at | `accent_white` band between two `opening_dark` edges, not lit, drawn over the models for some seconds |
 
 Why `demolish` is not `ghost`: the ghost has one tint at a time and hides behind models. The
@@ -302,6 +345,19 @@ models that are already drawn. A refusal is the same red with a hatch and withou
 
 Why `mark` is a material of its own: the building it points at would hide the far half of a ring
 painted by `terrain`, and the ring has to be told from the red of `demolish`. It exists only while shown.
+
+Why `flame` is a material of its own: a fire gives light and takes none. On `palette-lit` the side
+of a flame that faces away from the sun is brown. It is one draw call for all fires.
+
+Why `smoke` is a material of its own: its edge has to dissolve, which no lit, opaque shape can do, and a
+patch that turns to the camera needs two triangles where a lump needs twenty. It is one draw call for
+all smoke of the town. It writes no depth, so puffs are handed over from the back to the front.
+
+Why `stain` is a material of its own: soot has to grow over any model, firelight has to fall off with
+the distance from a fire, and both have to go again. In the models that would be a second set of
+every building; in `palette-lit` it would cost every building a few more numbers and a longer
+shader for something that is rarely there. `stain` draws a stained building once more, a hair in front, and
+costs one draw call per model that is stained at the moment, and one for the ground.
 
 **Level ground.** While a tool that needs level ground is in hand, `terrain` draws the edge of every
 terrace as a pale line over a dark foot (`levelLines`). A footprint refused for its levels is
@@ -330,6 +386,7 @@ shape under the minimum feature size.
 | `awning` | cloth or mat on 0, 2 or 4 poles; optional stripes |
 | `stair` | solid outside stair |
 | `storage_jar` | jar with a dark mouth |
+| `toppled_jar` | an empty jar on its side, its dark mouth to the front |
 | `dome` | kilns, granaries, heaps |
 | `column` | tapered shaft, plinth, capital |
 | `palm` | seeded trunk and fronds |

@@ -14,7 +14,7 @@ import type { KitModel } from "../spike/kitGlb.js";
 import { buildSoup } from "../spike/primitives.js";
 import { buildingFacing } from "./facing.js";
 import { footprintTop, tileTop, type GroundField } from "./groundMath.js";
-import { InstanceSet, createSourceMesh } from "./instanceSet.js";
+import { InstanceSet, createSourceMesh, type SourceGeometry } from "./instanceSet.js";
 import type { GameKit } from "./kit.js";
 import { buildingModelFile, buildingStage, rubbleModelFile, type PlotMonths, type StageFacts } from "./modelTable.js";
 
@@ -59,6 +59,11 @@ export class BuildingLayer {
   /** Per slot: how a house of the lowest tier was seen last (0 other, 1 empty, 2 awaited, 3 lived in). */
   private seen = new Uint8Array(64);
   private total = 0;
+  /** The geometry behind each set, and the sets whose sunk walls wait for an upload. */
+  private readonly geometries: SourceGeometry[] = [];
+  private readonly sunkSets = new Set<InstanceSet>();
+  /** Whether a lot that was given up still shows its closed house: set by the layer that remembers it. */
+  standsClosed: (id: number) => boolean = () => false;
 
   constructor(scene: Scene, material: Material, kit: GameKit, content: ContentDb, field: GroundField, view: SimView, fallbackColor: readonly [number, number, number], storeLevels: readonly number[]) {
     this.storeLevels = storeLevels;
@@ -223,6 +228,30 @@ export class BuildingLayer {
     return this.heights[this.records.get(id)?.set ?? -1] ?? 0;
   }
 
+  /** The model a mirrored building is drawn with, or null: where a fire looks for its roofs and doors. */
+  modelOf(id: number): { readonly key: string; readonly geometry: SourceGeometry } | null {
+    const at = this.records.get(id)?.set ?? -1;
+    const set = this.sets[at];
+    const geometry = this.geometries[at];
+    return set === undefined || geometry === undefined ? null : { key: set.name, geometry };
+  }
+
+  /** Lets a building sink by a share of its height, or stand again with 0: walls that a fire brings down. */
+  sink(id: number, share: number): void {
+    const record = this.records.get(id);
+    const set = record === undefined ? undefined : this.sets[record.set];
+    if (!record || !set) return;
+    for (const slot of record.slots) set.instancer.matrices[slot * 16 + 5] = 1 - share;
+    this.sunkSets.add(set);
+  }
+
+  /** Uploads what `sink` wrote. */
+  commitSunk(): void {
+    if (this.sunkSets.size === 0) return;
+    for (const set of this.sunkSets) if (set.count > 0) set.instancer.commit();
+    this.sunkSets.clear();
+  }
+
   /** Rebuilds the whole mirror from the view: at creation and after a load, never per frame. */
   resync(): void {
     for (const set of this.sets) {
@@ -268,7 +297,7 @@ export class BuildingLayer {
       kind.plot === null ? null : { first: this.content.calendar.seasons[kind.plot.growSeason]?.firstMonth ?? 0, harvest: kind.plot.harvestMonth };
     const facts: StageFacts = {
       state: buildings.state[slot] ?? 0, tier: buildings.tier[slot] ?? 0, month: this.view.date().monthIndex,
-      residents: buildings.residents[slot] ?? 0, arriving: buildings.arriving[slot] ?? 0,
+      residents: buildings.residents[slot] ?? 0, arriving: buildings.arriving[slot] ?? 0, closed: this.standsClosed(buildings.idAt(slot)),
       stockPercent: this.stockPercent(slot, kind), works: kind.role === "vendor" && worksNow(this.view, slot),
     };
     return buildingStage(kind.role, facts, plot, this.storeLevels);
@@ -308,6 +337,7 @@ export class BuildingLayer {
     const geometry = source();
     const set = new InstanceSet(key, createSourceMesh(this.scene, `building:${key}`, geometry, this.material), geometry.triangles);
     this.sets.push(set);
+    this.geometries.push(geometry);
     let top = 0;
     for (let i = 1; i < geometry.positions.length; i += 3) top = Math.max(top, geometry.positions[i] ?? 0);
     this.heights.push(top);

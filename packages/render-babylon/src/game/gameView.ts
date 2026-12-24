@@ -18,9 +18,9 @@
 // The townspeople (`streetLife.ts`) are worked out from the tick and the state in every frame and
 // never written anywhere: they are picture only.
 //
-// Shared materials (REN-M11): terrain, palette-lit, water, walker, contact, ghost, demolish.
+// Shared materials (REN-M11): terrain, palette-lit, water, walker, contact, ghost, demolish, flame, stain, smoke.
 
-import { loadStreetLife, loadViewSigns, type ContentDb, type FiguresDef, type StreetLifeDef, type ViewSignsDef } from "@rc/content";
+import { loadStreetLife, loadTroubleLook, loadViewSigns, type ContentDb, type FiguresDef, type StreetLifeDef, type TroubleLookDef, type ViewSignsDef } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 
 import { Engine } from "@babylonjs/core/Engines/engine.js";
@@ -52,6 +52,7 @@ import { PropLayer, type DecorLayer } from "./propLayer.js";
 import { RoadLayer, rampGeometry } from "./roadLayer.js";
 import { plannedRamps } from "./roadShape.js";
 import { createTerrain } from "./terrain.js";
+import { TroubleLayer } from "./troubleLayer.js";
 import { createWater } from "./water.js";
 
 /** World units per height step: four steps of flood are one tile of water. */
@@ -76,6 +77,12 @@ export interface GameViewOptions {
   readonly streetLife?: StreetLifeDef;
   /** How the signs at buildings behave; default: the shipped tunables. */
   readonly viewSigns?: ViewSignsDef;
+  /** How fires and homes in want look; default: the shipped tunables. */
+  readonly troubleLook?: TroubleLookDef;
+  /** Fewer flames and less smoke, for a phone. Default false. */
+  readonly lightFires?: boolean;
+  /** Fires and smoke stand still and change once a day (reduced motion). Default false. */
+  readonly stillFires?: boolean;
   /** False: no townspeople, only the walkers of the rules (to measure what they cost). */
   readonly townspeople?: boolean;
   /** How people are built, dressed and moved; default: the shipped table. */
@@ -158,8 +165,17 @@ export interface GameViewStats {
   walkersOnRamps: number;
   rampWalkerFrom: number;
   rampWalkerTo: number;
-  /** Buildings drawn with flames, and buildings under a fire-risk sign. */
+  /** Buildings drawn as burning, and buildings under a fire-risk sign. */
   burningBuildings: number;
+  /** Flames, sparks and puffs of the last frame, overlays of soot, dust and firelight, and the time placing them took. */
+  firePieces: number;
+  stainCalls: number;
+  troubleMs: number;
+  /** Houses with a lit hearth, a cold one, dry jars at the gate, a barred gate. */
+  hearthsLit: number;
+  hearthsCold: number;
+  jarsDry: number;
+  housesBarred: number;
   fireSigns: number;
   thinInstanceSetBufferCalls: number;
   /** Sub-rectangle uploads of the ground-state texture, and texels sent, since creation. */
@@ -384,6 +400,10 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   const buildings = new BuildingLayer(scene, paletteMaterial, kit, content, field, sim, look.fallbackBox, signsTuning.storeLevels);
   const fireMarks = new FireMarks(scene, paletteMaterial, field, sim, (id) => buildings.heightOf(id));
   const workSigns = new WorkSigns(scene, paletteMaterial, kit, content, field, sim, signsTuning, (id) => buildings.heightOf(id));
+  const troubles = new TroubleLayer(scene, paletteMaterial, kit, look, content, field, sim, buildings, {
+    look: options.troubleLook ?? loadTroubleLook(), light: options.lightFires ?? false, still: options.stillFires ?? false,
+  });
+  buildings.standsClosed = troubles.standsClosed;
   const placeMark = new PlaceMark(scene, field, signsTuning);
   const roads = new RoadLayer(scene, paletteMaterial, kit, content, field, () => sim.grid.layers.road);
   const props = options.decor ? new PropLayer(scene, paletteMaterial, kit, field, sim, options.decor, look.propStandIn) : null;
@@ -434,6 +454,13 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     rampWalkerFrom: -1,
     rampWalkerTo: -1,
     burningBuildings: 0,
+    firePieces: 0,
+    stainCalls: 0,
+    troubleMs: 0,
+    hearthsLit: 0,
+    hearthsCold: 0,
+    jarsDry: 0,
+    housesBarred: 0,
     fireSigns: 0,
     thinInstanceSetBufferCalls: 0,
     textureUploads: 0,
@@ -545,6 +572,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   };
 
   const resyncAll = (): void => {
+    troubles.forgetAll();
     people.street.markDirty();
     people.reset();
     lastTick = sim.tick;
@@ -558,6 +586,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     flushLayers();
     demolish.refresh();
     fireMarks.refresh();
+    troubles.refresh(true);
     workSigns.refresh();
     if (ghostRequest !== null) showGhost();
   };
@@ -618,7 +647,14 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     stats.walkersOnRamps = people.rampWalkers.count;
     stats.rampWalkerFrom = people.rampWalkers.from;
     stats.rampWalkerTo = people.rampWalkers.to;
-    stats.burningBuildings = fireMarks.burning;
+    stats.burningBuildings = troubles.burning;
+    stats.firePieces = troubles.pieceCount;
+    stats.stainCalls = troubles.stainCalls;
+    stats.troubleMs = troubles.ms;
+    stats.hearthsLit = troubles.shown("hearthLit");
+    stats.hearthsCold = troubles.shown("hearthCold");
+    stats.jarsDry = troubles.shown("jarsDry");
+    stats.housesBarred = troubles.shown("barred");
     stats.fireSigns = fireMarks.marked;
     stats.thinInstanceSetBufferCalls = thinInstanceSetBufferCalls();
     stats.textureUploads = groundState.uploads;
@@ -670,6 +706,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     sync(events: readonly GameViewEvent[]): void {
       const before = stateHash === null ? 0 : stateHash();
       people.street.markDirty();
+      troubles.note(events);
       for (const event of events) {
         handleEvent(event);
       }
@@ -699,6 +736,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
         if (ghostRequest !== null) showGhost();
       }
       if (marksChanged) fireMarks.refresh();
+      if (marksChanged || lotsChanged || events.some((event) => event.kind.startsWith("house"))) troubles.refresh(false);
       if (marksChanged || lotsChanged || events.some((event) => event.kind === "roadsChanged")) workSigns.refresh();
       checkHash(before, "sync");
     },
@@ -735,7 +773,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       people.update(share, pixelsPerTile);
       stats.peopleMs = performance.now() - peopleStart;
       stats.figurePixels = figurePixels(pixelsPerTile);
-      fireMarks.update(renderTime);
+      troubles.update(share, pixelsPerTile);
       workSigns.update(renderTime);
       placeMark.update(dt);
       entryMarker?.update(canvas.clientHeight / (2 * camera.pose.zoom), camera.pose.headingDeg); // entry marker

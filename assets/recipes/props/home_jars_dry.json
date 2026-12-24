@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "home_jars_dry",
+  "category": "props",
+  "footprint": [1, 1],
+  "note": "Dry jars at the gate of a house without water: one on its side, one standing with a dark mouth. Nothing turquoise. The origin is on the ground in the middle of the gate, +Z the street.",
+  "parts": [
+    {"part": "toppled_jar", "at": [-0.1, 0, 0.02], "rotY": 60, "params": {"r": 0.12, "len": 0.3, "segs": 7}, "slots": {"body": "mud_brick_mid", "rim": "terracotta"}, "note": "empty jar on its side"},
+    {"part": "storage_jar", "at": [0.17, 0, -0.03], "params": {"r": 0.12, "h": 0.26, "segs": 7}, "slots": {"body": "mud_brick_mid", "rim": "terracotta"}, "note": "empty jar"}
+  ]
+}

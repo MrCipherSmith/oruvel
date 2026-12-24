@@ -100,6 +100,15 @@ export const SIGN_MODELS = {
   noRoad: "props/sign_no_road",
 } as const;
 
+/** What a yard and a gate show about the bread and water of a house, and that nobody lives there (troubleLayer.ts). */
+export const HOME_MODELS = {
+  hearthLit: "props/home_hearth_lit",
+  hearthCold: "props/home_hearth_cold",
+  jarFull: "props/home_jar_full",
+  jarsDry: "props/home_jars_dry",
+  barred: "props/home_closed",
+} as const;
+
 /** Every file the tables name, for the loader. */
 export function allModelFiles(): string[] {
   const files = new Set<string>();
@@ -118,6 +127,7 @@ export function allModelFiles(): string[] {
   }
   for (const file of Object.values(LANDMARK_MODELS)) files.add(file); // entry marker
   for (const file of Object.values(SIGN_MODELS)) files.add(file);
+  for (const file of Object.values(HOME_MODELS)) files.add(file);
   for (const file of PEOPLE_FILES) files.add(file);
   return [...files].sort();
 }
@@ -131,6 +141,8 @@ export interface StageFacts {
   /** House: who lives there, and who is on the way. */
   readonly residents: number;
   readonly arriving: number;
+  /** House: its people gave it up a few days ago, and it still stands closed (homeLook.ts). */
+  readonly closed?: boolean;
   /** Store and stall: how full it is, 0 to 100 (above 0 for the last unit), and whether it works. */
   readonly stockPercent: number;
   readonly works: boolean;
@@ -150,14 +162,15 @@ const FIRST_TIER_STAGE = 2;
 
 /**
  * The stage to draw. A lot of the lowest tier is marked out while it is empty, has its first
- * poles while a family is on the way, and is a home once somebody lives there. A house shows its
+ * poles while a family is on the way, and is a home once somebody lives there; one that was given up
+ * stands closed for some days before it is marked out again. A house shows its
  * tier: there are models for tiers 1, 2 and 4, and tier 3 uses the one below it. A store shows
  * how full it is (`storeLevels` in percent), a stall whether it has goods to hand out now. A plot is bare unless its crop stands; a standing crop is freshly
  * sown in the first month, ripe from the month before the harvest and growing in between.
  */
 export function buildingStage(role: string, facts: StageFacts, plot: PlotMonths | null, storeLevels: readonly number[] = []): number {
   if (role === "house") {
-    if (facts.tier <= 0) return facts.residents > 0 ? FIRST_TIER_STAGE : facts.arriving > 0 ? 1 : 0;
+    if (facts.tier <= 0) return facts.residents > 0 ? FIRST_TIER_STAGE : facts.arriving > 0 ? 1 : facts.closed === true ? FIRST_TIER_STAGE : 0;
     return FIRST_TIER_STAGE + (facts.tier < 3 ? 1 : 2);
   }
   if (role === "storage") return storeLevels.filter((level) => facts.stockPercent >= level).length;

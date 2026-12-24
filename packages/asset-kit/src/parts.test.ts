@@ -217,6 +217,17 @@ describe("storage_jar", () => {
   });
 });
 
+describe("toppled_jar", () => {
+  it("lies on the ground with its dark mouth to the front", () => {
+    const g = partGeometry("toppled_jar", { params: { r: 0.1, len: 0.26, segs: 8 } });
+    const b = bounds(g.positions);
+    expect(b.min[1]).toBeGreaterThanOrEqual(-STYLE.grid);
+    expect(b.max[1]).toBeLessThanOrEqual(0.2 + STYLE.grid);
+    expect(b.max[2] - b.min[2]).toBeCloseTo(0.26, 1);
+    expect(slotsUsed(g).has(slotIndex("opening_dark"))).toBe(true);
+  });
+});
+
 describe("dome", () => {
   it("closes at the top and faces outwards", () => {
     const g = partGeometry("dome", { params: { r: 0.5, h: 0.4, segs: 10, rings: 3 } });

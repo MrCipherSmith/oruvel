@@ -105,6 +105,33 @@ export const storageJar = definePart({
   },
 });
 
+export const toppledJar = definePart({
+  name: "toppled_jar",
+  doc: "An empty jar lying on its side, its dark mouth towards +Z: a house or a store that has run dry.",
+  params: {
+    r: { min: 0.06, max: 1.5, def: 0.12, doc: "radius at the belly" },
+    len: { min: 0.1, max: 3, def: 0.3, doc: "length from foot to mouth" },
+    segs: { min: 6, max: 16, def: 8, int: true, doc: "sides" },
+  },
+  slots: { body: "terracotta", rim: "mud_brick_dark", mouth: "opening_dark" },
+  build(p, s) {
+    const soup = new Soup();
+    const smooth = soup.group();
+    lathe(soup, [[0.5 * p.r, 0], [p.r, 0.42 * p.len], [0.9 * p.r, 0.68 * p.len], [0.5 * p.r, 0.86 * p.len]], p.segs, s.body, smooth);
+    lathe(soup, [[0.5 * p.r, 0.86 * p.len], [0.72 * p.r, p.len]], p.segs, s.rim, smooth);
+    capUp(soup, circleRing(0.72 * p.r, p.len, p.segs), s.mouth);
+    // The foot, which nobody sees under a standing jar.
+    soup.poly(circleRing(0.5 * p.r, 0, p.segs), s.body);
+    // A quarter turn about X lays it down: up becomes forward.
+    for (let i = 0; i < soup.pos.length; i += 3) {
+      const y = soup.pos[i + 1] ?? 0;
+      soup.pos[i + 1] = p.r - (soup.pos[i + 2] ?? 0);
+      soup.pos[i + 2] = y - p.len / 2;
+    }
+    return soup;
+  },
+});
+
 export const ridgeRoof = definePart({
   name: "ridge_roof",
   doc: "A pitched reed roof with its ridge along Z and a gable at each end; with no eave wall it stands on the ground as an A-frame shelter. The front (+Z) gable can have a dark opening, and a ridge pole can stick out at both ends.",
