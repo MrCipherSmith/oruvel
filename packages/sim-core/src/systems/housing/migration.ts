@@ -22,7 +22,12 @@
 // newly marked lot can have on its first day (a well serves by its reach at once), while
 // food reaches a larder only after people live there. A lot of group 4 is still settled
 // when nothing better is free: people who have no better place try it, and leave again
-// after `abandonMonths` if neither water nor food comes.
+// after `abandonMonths` if neither water nor food comes. That is for settling in: once the
+// town has stood (systems/mission/trouble.ts) no family is sent to a lot without water.
+//
+// NOBODY COMES INTO TROUBLE. While the whole town goes hungry or thirsty, as
+// systems/mission/trouble.ts counts it, and in a lost town, the month has no families,
+// whatever the mood: an emptied town would otherwise read as a happy one.
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import type { HousingTierDef } from "@rc/content";
 import { idOfSlot } from "../../entities/stores";
@@ -31,8 +36,11 @@ import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext } from "../../kernel/state";
 import { MODE_LAND } from "../../routing/route";
 import { emptyCensus, larderHasFood, moodOf, takeCensus } from "../city/census";
+import type { Census } from "../city/census";
 import { spawnWalker } from "../city/entities";
 import { REPORT_NONE, accessTileOf, kindOf } from "../city/rules";
+import { ANNAL_CAME, tally } from "../mission/annals";
+import { newcomersStayAway } from "../mission/trouble";
 import { WALKER_MIGRATE, sendOnRoute } from "../walkers/tasks";
 import { houseWaterLevel } from "./housing";
 
@@ -63,7 +71,9 @@ function bestLot(ctx: SimContext): number {
     const room = (tier?.capacity ?? 0) - (b.residents[i] as number) - (b.arriving[i] as number);
     if (room <= 0 || b.report[i] !== REPORT_NONE) continue;
     if (accessTileOf(ctx, i) < 0) continue;
-    const rank = (houseWaterLevel(ctx, i) > 0 ? 2 : 0) + (larderHasFood(ctx, i) ? 1 : 0);
+    const wet = houseWaterLevel(ctx, i) > 0;
+    if (!wet && ctx.state.townStood === 1) continue;
+    const rank = (wet ? 2 : 0) + (larderHasFood(ctx, i) ? 1 : 0);
     if (rank > bestRank) {
       best = i;
       bestRank = rank;
@@ -76,10 +86,11 @@ function bestLot(ctx: SimContext): number {
 
 /**
  * Families that set out in a month that begins with the city as counted: by the mood, and
- * never more than the vacant places can take. The rule of the month's first day, and the
+ * never more than the vacant places can take; none into the trouble of a whole town. The rule of the month's first day, and the
  * answer the view gives to "how many would come if a month began now".
  */
-export function familiesForMonth(ctx: SimContext, counted: { readonly vacancy: number }, mood: number): number {
+export function familiesForMonth(ctx: SimContext, counted: Census, mood: number): number {
+  if (newcomersStayAway(ctx, counted)) return 0;
   const size = ctx.content.housing.migrationFamilySize;
   const families = familiesForMood(ctx, mood);
   const fit = ((counted.vacancy + size - 1) / size) | 0;
@@ -112,6 +123,7 @@ function sendFamilies(ctx: SimContext): void {
     if (entry < 0) {
       // A map without an entry point: the family is simply there.
       b.residents[i] = (b.residents[i] as number) + people;
+      tally(state, ANNAL_CAME, people);
       ctx.events.push({ kind: "residentsChanged", id: idOfSlot(b, i), residents: b.residents[i] as number, change: people });
       return;
     }

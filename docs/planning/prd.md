@@ -244,7 +244,7 @@ Each feature area is one user story with its requirements, tunables, interface t
 | FR-HOUS-05 | A house about to fall shows a warning marker for the whole grace period, and the inspector names the failing need and how long is left. |
 | FR-HOUS-06 | The house inspector shows current tier, residents and capacity, a checklist of the current tier's needs (met or failing), and a checklist of what the next tier needs, each line with a "show me" link (overlay or nearest provider). Data comes from the core's "missing for next tier" answer (SIM-M15). |
 | FR-HOUS-07 | Houses hold a larder: food and household goods delivered by vendors, consumed monthly per resident. The inspector shows months of supply per good. |
-| FR-HOUS-08 | When a house falls and capacity drops, surplus residents leave as visible walkers. When a lot stays empty of needs (no water and no food) for `housing.abandonMonths`, residents leave and the lot stands vacant, never deleted. |
+| FR-HOUS-08 | When a house falls and capacity drops, surplus residents leave as visible walkers. When a lot stays empty of needs (no water and no food) for `housing.abandonMonths`, residents leave and the lot stands vacant, never deleted. **Trouble of the whole town** (D_town_lost): a month in which fewer than `trouble.famineShare` of the residents have food (fewer than `trouble.thirstShare` have water) counts as a famine (a thirst). While one counts, no family comes; from the month `trouble.famineMonths` (`trouble.thirstMonths`) in a row on, each house without food (water) has a chance of `trouble.leaveChance` at its monthly check to lose one family. One month above the line clears the count. |
 | FR-HOUS-09 | **Desirability** is a per-tile value summed from stamps of nearby buildings: gardens, plazas, shrines, paved roads and monuments raise it; workshops, quarries, storage yards and the river dock lower it. The build preview shows the stamp of the building being placed. |
 | FR-HOUS-10 | **City mood** is one score from 0 to 100 built from employment, food supply, tax level, wage level, services and recent feasts. It drives migration in and out. The Council screen shows each contribution as a signed number. |
 
@@ -261,6 +261,8 @@ Each feature area is one user story with its requirements, tunables, interface t
 | `housing.riseDelayMonths` / `housing.fallGraceMonths` | 2 / 3 (about 3 and 5 minutes at 1x: a fall must be slower than a rise, PIL-4) |
 | `housing.riseDelayByTaxStep` | months before a rise at the five tax steps: 1 / 1 / 2 / never / never (the default step keeps `housing.riseDelayMonths`; starting values, to be confirmed by settler runs) |
 | `housing.abandonMonths` | 3 |
+| `trouble.famineShare` / `trouble.thirstShare` | 33% / 33% of the residents |
+| `trouble.famineMonths` / `trouble.thirstMonths` / `trouble.leaveChance` | 4 / 4 / 25% per house and month (measured on mission 1: `town-lost.md`) |
 | `migration.minMood` | 40 |
 | `migration.maxFamiliesPerMonth` | by mission, 1 to 8: 6 / 8 / 10 / 10 / 12 / 14 / 16 / 20 (6 is measured in mission 1 and is the one value in the data today; the others are extrapolated from it in 8.10 H and wait for settler runs) |
 | `desirability.stampRadiusMax` | 6 tiles |
@@ -656,7 +658,7 @@ Section 8.10 shows the time each monument takes with these values.
 | FR-MISS-01 | The campaign is a fixed sequence of missions on the Valley Map; finishing one unlocks the next. Finished missions can be replayed. The full list is in section 8.7. |
 | FR-MISS-02 | A mission starts with a **briefing**: a short letter from the Council, the goals, what is new in this mission (buildings, mechanics), and the map's traits. The briefing can be reopened at any time. |
 | FR-MISS-03 | Goals are combinations of these predicates and no others: population at least N; a strand with at least N knots tied; a named knot tied; a monument complete; stock of a good (or of all food) at least N; housing of tier T or better for at least N residents; funds at least N; at least N promises kept (accepted Council requests, FR-MISS-08); an optional year limit. All goals are visible from the start as **goal pills** with live progress. |
-| FR-MISS-04 | Missions 1 to 6 have no failure by time. Missions 7 and 8 have a generous year limit with warnings at 5, 2 and 1 years left. The only other failure, in any mission, is the debt rule (FR-ECON-06). After a failure the player is offered: load the last yearly checkpoint, restart, or keep playing without the limit (the mission then counts as finished "in overtime"). |
+| FR-MISS-04 | Missions 1 to 6 have no failure by time. Missions 7 and 8 have a generous year limit with warnings at 5, 2 and 1 years left. After a year limit the player is offered: load the last yearly checkpoint, restart, or keep playing without the limit (the mission then counts as finished "in overtime"). The only other failure, in any mission, is **a lost town** (D_town_lost, replaces the debt rule): a town that once had `lost.stoodAt` residents is lost when fewer than `lost.fewResidents` live in it at `lost.fewMonths` month ends in a row, whatever the cause. A month in which the town grew, or at whose end families set out for it, is passed over; `lost.fewResidents` residents clear the count. The stages are told one by one (trouble, families leave, few, last month), none is shorter than a month, and at "few" and "last month" the clock stops for a letter that names what is missing. The rule goes on after a victory, which stays recorded. A lost town is offered: start the mission again, read why the town emptied (at most seven months, and what would have helped), or the title; its saves are left as they are. |
 | FR-MISS-05 | When all goals are met a victory panel offers "move on" or "stay and govern". Staying keeps the city playable with no goals. |
 | FR-MISS-06 | The town's standing is shown as the steward's **reed crown**, plaited from three **strands** (пряди): **Hearth** (Очаг), **River** (Река) and **Memory** (Память). A strand is not a score. It carries six **knots** (узлы); each knot is one named yes/no condition from data, written with the goal predicates and the "why" queries. A knot is tied when its condition has held at `miss.knotTieMonths` monthly checks in a row and comes loose when it has failed at `miss.knotLooseMonths` in a row; a loosening knot is drawn frayed with the months left. A strand's value is its number of tied knots, 0 to 6. The Overview page of the Council shows the crown with every knot, its condition in words, its live value against the threshold and a "show me" link; there is no separate page per strand. A mission enables only the knots whose mechanics it has, and its goals may ask only for enabled knots (content test). |
 | FR-MISS-07 | **Events** are scripted per mission from the shared vocabulary: a Council **request** for goods with a deadline and a reward; a gift; a price change; a route opening or closing; a flood shift; a wave of migrants; a message. Each event is announced when it starts. A request can be **accepted** or **declined** within `miss.answerDays`; an unanswered request counts as declined. An accepted request shows a countdown and a "send now" button that works once enough stock is in storage. |
@@ -693,6 +695,7 @@ Section 8.10 shows the time each monument takes with these values.
 | `miss.requestLeadMonths` | 10 to 20 per event (one to two years) |
 | `miss.answerDays` | 24 |
 | `miss.knotTieMonths` / `miss.knotLooseMonths` | 2 / 4 |
+| `lost.stoodAt` / `lost.fewResidents` / `lost.fewMonths` | 60 / 20 / 5 (measured on mission 1: `town-lost.md`) |
 | `miss.wordGiftMargin` | 2 |
 | `miss.bundleWorth` | about 160 rings, a fifth of the 800 that mission 2 starts with on paper (starting value, to be confirmed by settler runs). Bound for balance runs: no bundle moves the median victory of a mission by more than 5% |
 | `miss.difficulty.gentle` | funds +30%, consumption -15%, Meagre and Wild weights halved, requests -30% |
@@ -704,6 +707,7 @@ Section 8.10 shows the time each monument takes with these values.
 - [ ] An accepted request shows a countdown, enables "send now" exactly when stock in storage meets the amount, removes the goods, pays the reward and adds one kept promise; a missed deadline adds one broken promise; a declined or unanswered request adds neither.
 - [ ] The predicate "at least N promises kept" is in the validator's list and mission 4's goal file passes the content test; a vow kept for five years with no request accepted leaves it at zero.
 - [ ] The settler wins every mission with no bundle; the campaign cord shows the values of the finished mission's last day and survives a replay of an earlier mission.
+- [ ] A town that had `lost.stoodAt` residents and ends `lost.fewMonths` months in a row with fewer than `lost.fewResidents` is lost on that day and not before; growth, families on their way and enough residents hold the count off; after a victory too, and the victory stays recorded. No older save is lost in the moment it is loaded.
 - [ ] After a year-limit failure, "keep playing" continues the same city and the mission is recorded as finished in overtime.
 - [ ] For each mission the scripted settler reaches all goals on Steady in the on-demand full run (TR-02, tier 2); a developer playthrough of each mission is recorded once, at the release candidate.
 - [ ] Each strand's value on the Overview page equals the number of knots the core reports as tied, and every knot's shown value equals the core's value. A knot ties after exactly `knotTieMonths` passing checks and loosens after exactly `knotLooseMonths` failing ones.
@@ -723,7 +727,7 @@ Section 8.10 shows the time each monument takes with these values.
 | FR-ECON-03 | A **Steward's Hall** (one per city) is required for tax collection and for the Council screen's full detail; without it, a notice explains what is missing. |
 | FR-ECON-04 | Every placement shows its cost before commit and is refused with a reason when funds are short, except when the debt allowance covers it. |
 | FR-ECON-05 | Demolishing refunds `econ.refundShare` of the cost for `econ.fullRefundDays` of game time after placement (to forgive slips), then nothing. Game days do not pass while paused, so a slip made while paused is always refunded. |
-| FR-ECON-06 | Funds may go below zero down to `econ.debtLimit`. In debt, a notice is shown, imports stop, and the Council sends one rescue gift per mission (unless the Kept Word withholds it, FR-MISS-08). Being at the limit for `econ.debtYears` full years ends the mission as a failure with the options in FR-MISS-04. |
+| FR-ECON-06 | Funds may go below zero down to `econ.debtLimit`. In debt, a notice is shown, imports stop, and the Council sends one rescue gift per mission (unless the mission has none, or the Kept Word withholds it, FR-MISS-08). At the limit wages stop where the town pays them itself: hands stay at home, stalls and wells stand still, and the notice names the wages as the cause. Debt ends no mission by itself (D_town_lost). |
 | FR-ECON-07 | The Treasury page shows this year and last year by line, the balance trend, tax by tier, houses not visited by a reckoner, and a 10-year chart. |
 | FR-ECON-08 | **The valley's share.** From mission 4 on, on the last day of the year, a share of the tax gathered that year (`treasury.valleySharePercent`, a value of the mission) goes to the Council, which starts new towns with it. It is one line in the ledger, shown on the Treasury page all year with the amount due so far. It is taken from tax only, never from exports, gifts or rewards, and is nothing in a year without tax. |
 
@@ -733,7 +737,7 @@ Section 8.10 shows the time each monument takes with these values.
 | `econ.moodPerTaxStep` | -7 above default, +4 below |
 | `econ.refundShare` / `econ.fullRefundDays` | 100% / 6 days (a quarter of a month) |
 | `treasury.valleySharePercent` | by mission, 1 to 8: 0 / 0 / 0 / 40 / 25 / 40 / 50 / 60% (starting values from 8.10 H, to be confirmed by settler runs) |
-| `econ.debtLimit` / `econ.debtYears` | -2,000 rings / 3 |
+| `econ.debtLimit` | -2,000 rings, unless the mission names its own |
 | `econ.rescueGift` | 1,500 rings |
 | `econ.councilGrainGood` / a mission's `treasury.councilGrain` | barley / 20 units in mission 1, 0 where a mission promises none (sent once, to the town's first store, the day after it is placed) |
 
@@ -760,7 +764,7 @@ Section 8.10 shows the time each monument takes with these values.
 | FR-RISK-06 | **City health** is a score from 0 to 100 from healer coverage, clean water level, food variety and housing crowding. Below `risk.healthSickThreshold` a house without healer coverage may become **sick** for a time: its residents do not work, vendors skip it, and a share of residents leaves at the end if no healer visited. A healer's visit shortens the sickness. |
 | FR-RISK-07 | Sickness can spread only to touching houses that lack healer coverage. No more than `risk.maxSickShare` of houses can be sick at once. |
 | FR-RISK-08 | Every fire, collapse and sickness sends a Herald message with "go to" and is logged; the Health and Safety page shows counts per year and current coverage gaps. |
-| FR-RISK-09 | **Discontent:** when mood is below `risk.moodLeaveThreshold`, families leave each month in proportion; there is no crime, riot or vandalism. |
+| FR-RISK-09 | **Discontent:** when mood is below `risk.moodLeaveThreshold`, families leave each month in proportion; there is no crime, riot or vandalism. For later missions; the famine and thirst of a whole town are FR-HOUS-08. |
 
 | Key | Provisional value |
 |---|---|
@@ -1588,8 +1592,8 @@ Content ids are stable strings; saves refer to them through id tables (SAV-M2).
 | Trade (7.6) | open routes, policy per good, quota used per partner and good, visit schedule cursor, price overrides; Naveth's order: amount asked, amount taken, amount sent, size of the next | Trade page totals |
 | Keepers (7.7) | per Keeper: bond, tended-share accumulator, offering stock, feasted flag; scheduled feasts; feast count this year; founding vow id, this year's status, years kept and broken | notice preview |
 | Monuments (7.8) | per site: stage index, materials delivered, labour applied by trade, paused flag; per lodge: trade per crew, retrain countdown, follow-the-site flag | limiting factor; time estimate |
-| Missions (7.9) | goal progress, event cursor and timers, open requests with accepted flag and deadline, kept and broken promise counts, per knot: tied flag and streak counter, difficulty preset, overtime flag, rescue-gift-used flag | strand values |
-| Economy (7.10) | funds, tax step, yearly ledger lines (this year and last), debt-year counter | balance trend |
+| Missions (7.9) | goal progress, event cursor and timers, open requests with accepted flag and deadline, kept and broken promise counts, per knot: tied flag and streak counter, difficulty preset, overtime flag, rescue-gift-used flag; the counts of a town in trouble and its annals, one row a month | strand values; the stage of trouble |
+| Economy (7.10) | funds, tax step, yearly ledger lines (this year and last) | balance trend |
 | Risks (7.11) | per building fire risk and wear; burning countdown; rubble record with the original kind; per house sick countdown; city health | risk lens |
 | Random streams | one generator state per stream (walkers, flood, events, mission) | |
 | Developer mark | `devCommandsUsed` in the envelope (FR-SAVE-16) | |
@@ -1603,7 +1607,7 @@ The architecture's initial vocabulary covers most of this PRD. The following add
 | Commands: building and layout | place flood plot (rectangle); upgrade road to paved; place footbridge; rebuild rubble; undo last placement (FR-ROAD-08); pay waterlog repair for a building (FR-FLOD-05) |
 | Commands: running the town | set plot crop; set a plot's "spread silt" switch (FR-FARM-09); choose a producer's recipe (FR-PROD-07); switch building on or off; switch sector on or off; set which goods a trading court sells; copy storage policy to all of a kind; set crew trades of a works lodge or "follow the site"; pause or resume a monument site |
 | Commands: Keepers and Council | schedule a feast (Keeper, size); tie a founding vow (or none) at mission start; accept a request; decline a request; send request goods now; answer Naveth's order (all, half, none) and send its goods now (FR-TRAD-09) |
-| Commands: mission flow | lower difficulty; keep playing in overtime after a failure (FR-MISS-04); stay and govern after victory (FR-MISS-05) |
+| Commands: mission flow | lower difficulty; keep playing in overtime after a year limit (FR-MISS-04); stay and govern after victory (FR-MISS-05) |
 | Start parameters (not commands; arguments of creating a simulation, recorded in the save envelope and the replay header) | mission id, difficulty preset, bundle for the road or none (FR-MISS-11), Open Valley flag with starting funds |
 | Shell call (not a command) | apply queued commands now, without advancing time (used while paused, FR-TIME-02) |
 | Events | house warning started or cleared; building idle reason changed; waterlogged and repaired; fire started, spread, put out; collapse; sickness started and ended; request received, accepted, declined, met, missed; promise kept or broken; Reckoning notice; Reckoning result (cords changed); boon started or ended; knot tied, fraying, loosened; year summary ready; hint trigger; instance or figure cap passed |
@@ -1793,9 +1797,9 @@ These are design choices within the approved architecture, not architectural dec
 | PD-05 | Wild-flood damage is "waterlogged, never destroyed" (the architecture left damage rules to the PRD). |
 | PD-06 | *Reversed in rev 2:* irrigation and meadow fields are P2, as the architecture first had it ("a later feature flag"). |
 | PD-07 | *Replaced in rev 2:* standing is the reed crown of three strands (Hearth, River, Memory), each a count of tied knots, plus the Kept Word, a count of kept and broken promises. No 0-100 ratings. |
-| PD-08 | Risks are fire, wear and collapse, sickness, flood and discontent; rubble is rebuilt, nothing is permanently lost except goods in a fire. |
+| PD-08 | Risks are fire, wear and collapse, sickness, flood and discontent; rubble is rebuilt, nothing is permanently lost except goods in a fire and, after months of warnings, a town that has emptied (D_town_lost). |
 | PD-09 | Interface layout of section 9: no permanent side panel; build dock and tray; inspector drawer; Year Ring; lens wheel; Council sheet. |
-| PD-10 | Failure only by debt in all missions and by a generous year limit in missions 7 and 8 (30 and 40 years), with "keep playing" always offered. |
+| PD-10 | *Changed by D_town_lost:* a mission fails when its town has emptied, in any mission, and by a generous year limit in missions 7 and 8 (30 and 40 years). "Keep playing" is offered after a year limit; an empty town offers a new start and its story. Debt ends no mission. |
 | PD-11 | Three difficulty presets that scale a fixed list of tunables. |
 | PD-12 | *Replaced in rev 2:* monument labour comes from one building, the works lodge, whose crews follow three trades named by stage type (Earth, Lift, Finish); seasonal hands swell Earth and Lift crews. No guild buildings. |
 | PD-13 | Own calendar: 40 ticks a day, 24 days a month, ten named months in seasons of 3, 4 and 3; a 16-minute year. |

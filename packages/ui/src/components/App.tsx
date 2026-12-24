@@ -40,6 +40,7 @@ import { PointerHint } from "./PointerHint";
 import { StatusCluster } from "./StatusCluster";
 import { TimeControl, TimeStepper } from "./TimeControl";
 import { UndoChip } from "./UndoChip";
+import { TownLetter } from "./TownLetter"; // guidance
 import { VictoryCard } from "./VictoryCard";
 import { VoiceControl, VoiceStrip } from "./Voice"; // voice
 import { logOpen } from "../guidance"; // guidance
@@ -246,6 +247,10 @@ function Layers() {
       </PanelBoundary>
       <PanelBoundary panel="letter">
         <MissionLetter />
+      </PanelBoundary>
+      {/* guidance: the herald's letter to a town that is about to be lost */}
+      <PanelBoundary panel="townLetter">
+        <TownLetter />
       </PanelBoundary>
       <PanelBoundary panel="refusal">
         <RefusalMessage />

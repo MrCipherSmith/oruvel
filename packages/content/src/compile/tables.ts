@@ -3,7 +3,7 @@
 import { GOOD_CATEGORIES } from "../schema/types";
 import type {
   CalendarDef, ClosureDef, EconomyDef, FloodCurvePoint, FloodDef, FloodStrengthDef, GoodDef, HousingDef,
-  HousingTierDef, LabourDef, MoodDef, RiskDef, WalkerKindDef, SectorDef, ServiceDef, TerrainKindDef,
+  HousingTierDef, LabourDef, MoodDef, RiskDef, WalkerKindDef, SectorDef, ServiceDef, TerrainKindDef, TownWantDef, TroubleDef,
 } from "../schema/types";
 import {
   ContentError, asArray, asEnum, asId, asInt, asObject, asTextKey, refIndex, refIndices, rejectUnknownKeys,
@@ -77,7 +77,7 @@ export function compileEconomy(raw: unknown, goods: readonly GoodDef[]): { econo
   requireNote(doc, "economy");
   rejectUnknownKeys(doc, "economy", [
     "_note", "taxStepsPercent", "defaultTaxPercent", "moodPerTaxStepAbove", "moodPerTaxStepBelow", "refundPercent",
-    "fullRefundDays", "debtLimit", "debtYears", "rescueGift", "councilGrainGood", "labour", "mood",
+    "fullRefundDays", "debtLimit", "rescueGift", "councilGrainGood", "labour", "mood",
   ]);
   const steps = (value: unknown, path: string, max: number): number[] => {
     const list = asArray(value, path, 1).map((entry, i) => asInt(entry, `${path}[${String(i)}]`, 0, max));
@@ -102,7 +102,6 @@ export function compileEconomy(raw: unknown, goods: readonly GoodDef[]): { econo
     // A road tile counts its refund days in one byte of the grid.
     fullRefundDays: asInt(doc["fullRefundDays"], "economy.fullRefundDays", 0, 255),
     debtLimit: asInt(doc["debtLimit"], "economy.debtLimit", -MAX_AMOUNT, 0),
-    debtYears: asInt(doc["debtYears"], "economy.debtYears", 1, 1000),
     rescueGift: asInt(doc["rescueGift"], "economy.rescueGift", 0, MAX_AMOUNT),
     councilGrainGood: refIndex(goods, doc["councilGrainGood"], "economy.councilGrainGood", "good"),
   };
@@ -327,5 +326,33 @@ export function compileClosure(raw: unknown, housing: HousingDef): ClosureDef {
     referenceTier: refIndex(housing.tiers, doc["referenceTier"], "closure.referenceTier", "housing tier"),
     minEatersPerStaffingResident: asInt(doc["minEatersPerStaffingResident"], "closure.minEatersPerStaffingResident", 1, 1000),
     minResidentsFedPerFoodWorker: asInt(doc["minResidentsFedPerFoodWorker"], "closure.minResidentsFedPerFoodWorker", 1, 1000),
+  };
+}
+
+export function compileTrouble(raw: unknown): TroubleDef {
+  const doc = asObject(raw, "trouble");
+  requireNote(doc, "trouble");
+  rejectUnknownKeys(doc, "trouble", ["_note", "lost", "famine", "thirst"]);
+  const lost = asObject(doc["lost"], "trouble.lost");
+  rejectUnknownKeys(lost, "trouble.lost", ["stoodAt", "fewResidents", "fewMonths"]);
+  const want = (name: "famine" | "thirst"): TownWantDef => {
+    const path = `trouble.${name}`;
+    const entry = asObject(doc[name], path);
+    rejectUnknownKeys(entry, path, ["townSharePercent", "months", "leaveChancePercent"]);
+    return {
+      townSharePercent: percent(entry["townSharePercent"], `${path}.townSharePercent`),
+      months: asInt(entry["months"], `${path}.months`, 1, MAX_MONTHS),
+      leaveChancePercent: percent(entry["leaveChancePercent"], `${path}.leaveChancePercent`),
+    };
+  };
+  const fewResidents = asInt(lost["fewResidents"], "trouble.lost.fewResidents", 1, MAX_AMOUNT);
+  return {
+    // A town that has just begun to count must not be under the line already.
+    stoodAt: asInt(lost["stoodAt"], "trouble.lost.stoodAt", fewResidents + 1, MAX_AMOUNT),
+    fewResidents,
+    // Two at least: the last month is always told before it ends.
+    fewMonths: asInt(lost["fewMonths"], "trouble.lost.fewMonths", 2, MAX_MONTHS),
+    famine: want("famine"),
+    thirst: want("thirst"),
   };
 }

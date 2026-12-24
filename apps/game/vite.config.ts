@@ -19,7 +19,7 @@ const BUILT_ASSETS = fileURLToPath(new URL("../../assets/built", import.meta.url
 const KIT_PREFIX = "kit/";
 
 /** The people who walk in the title's picture, in one file (tools/portraits, D_title_people). */
-const TITLE_PEOPLE = "title/people.bin";
+const TITLE_PEOPLE = ["title/people.bin", "title/leaving.bin"];
 
 /** Relative forward-slash paths of all `.glb` files below `dir`, sorted. */
 function listGlb(dir: string, prefix = ""): string[] {
@@ -68,7 +68,7 @@ function kitAssets(): Plugin {
           return;
         }
         const file = resolve(BUILT_ASSETS, path.slice(KIT_PREFIX.length + 1));
-        if (file === resolve(BUILT_ASSETS, TITLE_PEOPLE) && existsSync(file)) {
+        if (TITLE_PEOPLE.some((name) => file === resolve(BUILT_ASSETS, name)) && existsSync(file)) {
           response.setHeader("content-type", "application/octet-stream");
           response.setHeader("cache-control", "no-store");
           response.end(readFileSync(file));
@@ -98,7 +98,7 @@ function kitAssets(): Plugin {
       for (const file of files) {
         this.emitFile({ type: "asset", fileName: `${KIT_PREFIX}${file}`, source: readFileSync(resolve(BUILT_ASSETS, file)) });
       }
-      const people = existsSync(resolve(BUILT_ASSETS, TITLE_PEOPLE)) ? [TITLE_PEOPLE] : [];
+      const people = TITLE_PEOPLE.filter((name) => existsSync(resolve(BUILT_ASSETS, name)));
       for (const file of [...people, ...listBookPictures()]) {
         this.emitFile({ type: "asset", fileName: `${KIT_PREFIX}${file}`, source: readFileSync(resolve(BUILT_ASSETS, file)) });
       }

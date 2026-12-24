@@ -1,7 +1,8 @@
 // Guidance, joined: the Herald with its watch over the town, the guide of the first
 // mission, the Council's letter, the name of the valley's entry under the pointer, and the
 // inspector's answer about a house. This is the shell's side of `GuidanceBridge` of the
-// interface. It reads the simulation view and the events of the loop, and gives the
+// interface. And the herald's letter to a town that is about to be lost (D_town_lost), which
+// stops the clock as the Council's letter does. It reads the simulation view and the events of the loop, and gives the
 // simulation no order: all it can do to the game is move the camera and select a building.
 //
 // What it keeps between sessions (`saved`, in the save's interface section, never hashed;
@@ -11,8 +12,9 @@
 import type { ContentDb, MissionSpec, TextKey } from "@rc/content";
 import type { JsonObject } from "@rc/save";
 import type { SimEvent, SimView } from "@rc/sim-core";
-import type { GuidanceBridge, GuidanceSample, GuideSample, HouseNeedsSample, LetterGoal, LetterSample, PlaceLabelSample, SelectionRef, TextParams } from "@rc/ui";
+import type { GuidanceBridge, GuidanceSample, GuideSample, HouseNeedsSample, LetterGoal, LetterSample, PlaceLabelSample, SelectionRef, TextParams, TownLackLine, TownLetterSample } from "@rc/ui";
 
+import { whatIsMissing, type Missing } from "../lost/missing";
 import { createHerald, type GameDay, type HeraldMessage, type HeraldSnapshot } from "../herald/herald";
 import { ENTRY_REACH_TILES } from "../tools/tunables";
 import { HERALD_TUNABLES, type HeraldTunables, type WatchTunables } from "../herald/tunables";
@@ -20,7 +22,7 @@ import { createTownWatch, type WatchMemory } from "../herald/watch";
 import { createFloodOutlook } from "./floodOutlook";
 import { missionGuide, postAsked } from "./guide";
 import { houseNeedsModel } from "./houseNeeds";
-import { createGroundwater, harvestMonthKey, townFacts, waterReach, type TownFacts } from "./townFacts";
+import { createGroundwater, harvestMonthKey, span, townFacts, waterReach, type TownFacts } from "./townFacts";
 
 /** Samples of guidance sent to the interface per second: cards and steps are not fast numbers. */
 const SAMPLE_HZ = 4;
@@ -191,23 +193,44 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     return `guide.where.${side === "" ? "here" : side}`;
   };
   let letterOpen = false;
-  /** True when the letter stopped a running clock: closing it starts the clock again. */
+  /** The herald's letter about the town, while it is open. */
+  let townStage: TownLetterSample["stage"] | null = null;
+  /** True when a letter stopped a running clock: closing it starts the clock again. */
   let letterStoppedTime = false;
+  const stopTime = (): void => {
+    letterStoppedTime ||= options.time?.paused === false;
+    if (letterStoppedTime) options.time?.setPaused(true);
+  };
+  const letTimeRun = (): void => {
+    if (letterStoppedTime) options.time?.setPaused(false);
+    letterStoppedTime = false;
+  };
   const openLetter = (open: boolean): void => {
     if (open === letterOpen) return;
     letterOpen = open;
     options.onLetter?.(open); // voice
-    const time = options.time;
-    if (time === undefined) return;
-    if (open) {
-      letterStoppedTime = !time.paused;
-      if (letterStoppedTime) time.setPaused(true);
-    } else {
-      if (letterStoppedTime) time.setPaused(false);
-      letterStoppedTime = false;
-    }
+    if (open) stopTime();
+    else if (townStage === null) letTimeRun();
   };
   openLetter(mission !== null && !options.continued);
+  const lacks = (): Missing[] => whatIsMissing({ view, content, wellCouldReach, wellReach });
+  const townLetter = (): TownLetterSample | null => {
+    if (townStage === null) return null;
+    const missing = lacks().map((lack): TownLackLine => ({ id: lack.id, textKey: lack.textKey, ...(lack.params === undefined ? {} : { textParams: lack.params }), hasPlace: lack.place !== undefined }));
+    const people = (count: number): TextParams[string] => ({ key: "ui.status.residents", count });
+    return {
+      stage: townStage, titleKey: `town.letter.${townStage}.title`, bodyKey: `town.letter.${townStage}.body`,
+      bodyParams: { people: people(view.city().population), ...(townStage === "few" ? { few: people(content.trouble.fewResidents), months: span("months", view.trouble.fewMonthsLeft) } : {}) },
+      lacks: missing.length > 0 ? missing : [{ id: "none", textKey: "town.missing.none", hasPlace: false }],
+    };
+  };
+  /** Takes the letter about the town away. `run` false: the clock keeps standing, so that the player can build. */
+  const closeTownLetter = (run: boolean): void => {
+    if (townStage === null) return;
+    townStage = null;
+    if (!run) letterStoppedTime = false;
+    else if (!letterOpen) letTimeRun();
+  };
   herald.restore(saved["herald"], clock.now());
   watch.remember(saved["watch"]);
   watch.prime();
@@ -272,6 +295,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     herald: herald.sample(),
     guide: guide(clock.now()),
     letter: mission === null ? null : letterOf(content, mission, letterOpen),
+    townLetter: townLetter(),
     placeLabel: label,
   });
   const push = (): void => {
@@ -287,6 +311,13 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       const messages = watch.events(events);
       for (const message of messages) herald.post(message, nowMs, today);
       options.heard?.(events, messages); // voice
+      for (const event of events) {
+        // The first month with hardly anyone, and the last month: the herald's letter, and the clock stands.
+        if (event.kind === "townFew" && event.monthsLeft > 0 && (event.months === 1 || event.monthsLeft === 1)) {
+          townStage = event.monthsLeft === 1 ? "lastMonth" : "few";
+          stopTime();
+        }
+      }
       // A placement or a clearing changes the guide's steps at once.
       if (events.some((event) => event.kind === "buildingAdded" || event.kind === "buildingRemoved" || event.kind === "roadsChanged")) facts = null;
       dirty = true;
@@ -370,6 +401,19 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     },
     setLetterOpen(open) {
       openLetter(open && mission !== null);
+      push();
+    },
+    closeTownLetter() {
+      closeTownLetter(true);
+      push();
+    },
+    showTownLack(id) {
+      const place = lacks().find((lack) => lack.id === id)?.place;
+      closeTownLetter(false);
+      if (place !== undefined) {
+        options.moveView(place.x, place.y);
+        if (place.building >= 0) options.select({ kind: "building", id: place.building });
+      }
       push();
     },
     pointerAt(point) {

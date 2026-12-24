@@ -3,9 +3,9 @@
 // `applyCommands()` calls it alone, without advancing time (FR-TIME-02, API-M1).
 import type { Command, Rejection } from "../api/commands";
 import type { Failure } from "../systems/build/build";
-import { demolishArea, placeBuilding, placeLots, placePlot, placeRoad, undoLastPlacement } from "../systems/build/build";
+import { demolishArea, fail, placeBuilding, placeLots, placePlot, placeRoad, undoLastPlacement } from "../systems/build/build";
 import { applyDevCommand } from "../systems/dev/dev";
-import { continueMission } from "../systems/mission/mission";
+import { MISSION_LOST, continueMission } from "../systems/mission/mission";
 import { rebuild } from "../systems/risk/fire";
 import { SimInvariantError } from "./errors";
 import { INT32_MAX } from "./fixed";
@@ -14,6 +14,8 @@ import type { Schedule } from "./scheduler";
 import type { SimContext } from "./state";
 
 function applyCommand(ctx: SimContext, schedule: Schedule<SimContext>, command: Command): Failure | null {
+  // A lost town takes no orders, whatever they are.
+  if (ctx.state.missionStatus === MISSION_LOST) return fail("reject.mission.lost", -1, -1);
   switch (command.kind) {
     case "placeRoad": return placeRoad(ctx, command);
     case "placeBuilding": return placeBuilding(ctx, command);

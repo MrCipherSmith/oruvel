@@ -3,7 +3,7 @@
 import { compileBuildings, compileRoads, compileWalkers } from "./compile/kinds";
 import { compileMissions } from "./compile/missions";
 import {
-  compileClosure, compileEconomy, compileFlood, compileGoods, compileHousing, compileRisk, compileServices,
+  compileClosure, compileEconomy, compileFlood, compileGoods, compileHousing, compileRisk, compileServices, compileTrouble,
 } from "./compile/tables";
 import type {
   CalendarDef, ContentDb, MonthDef, RawContent, SeasonDef, TerrainKindDef, TextCatalogue,
@@ -108,7 +108,7 @@ function kernelDocuments(raw: RawContent): unknown[] {
 function ruleDocuments(raw: RawContent): unknown[] {
   return [
     raw.roadRules, raw.buildingRules, raw.walkerRules, raw.goods, raw.services, raw.housing, raw.flood,
-    raw.economy, raw.risk, raw.missions, raw.closure,
+    raw.economy, raw.risk, raw.trouble, raw.missions, raw.closure,
   ];
 }
 
@@ -142,6 +142,7 @@ export function compileContent(raw: RawContent): ContentDb {
     labour,
     mood,
     risk: compileRisk(raw.risk, calendar, services),
+    trouble: compileTrouble(raw.trouble),
     missions: compileMissions(raw.missions, { calendar, roads, buildings, goods, housing, flood }),
     closure: compileClosure(raw.closure, housing),
   };

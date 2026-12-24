@@ -330,3 +330,30 @@
   - `pnpm assets` writes `title/people.bin` (`figureWalk` of `@rc/render-babylon/people`, then `tools/portraits/src/titlePeople.ts`); the interface reads it and knows nothing of the renderer. The mesh is bent on the processor and not in the shader: it is a few thousand corners a frame, and the painted picture uses the same code.
   - The round. Everybody walks one closed way on the level quay at one pace: away along the water, a turn, back along the houses. So nobody turns on the spot, walks through anybody, or stands in the slope, as the straight walks to and fro did. It is shorter than the old walks, because palms and rocks stand on the bank further away.
   - The recipes `assets/recipes/figures/` and their meshes are used by no screen any more; only the review sheets draw them. They are left in place, and are still shipped and precached, until the owner says otherwise.
+
+- D_town_lost: 2026-12-24, after the owner asked in which cases the player loses. A town is lost when it has emptied, whatever the cause, in any mission. The owner took the rule and the numbers of `town-lost.md`, the last screen "the evening on the bank", no separate ending by debt, the rule after a victory too, and a quiet way to the title.
+  - The rule (`packages/sim-core/src/systems/mission/trouble.ts`, numbers in `packages/content/data/trouble.json`). A town that once had 60 residents is lost when fewer than 20 live in it at five month ends in a row. A month whose end finds fewer than a third of the residents with food (with water) counts as a famine (a thirst): no family comes while one counts, and from the fourth in a row each house without food (water) loses a family with a chance of 25 in 100 a month. 20 residents, or a month with food and water, clear the counts. A month in which the town grew is passed over.
+  - One addition to the approved wording. A month end is also passed over when families set out for the town at that turn of the month. Without it a rescue in the last month came too late by one tick, while the letter says that there is still time.
+  - Debt ends no mission. `failsByDebt`, `debtFails` and `econ.debtYears` are gone. "At the limit wages stop" is written into FR-ECON-06 for the missions whose town pays wages (M2-10); in mission 1 the Council pays them, and wages are not built yet, so there the limit only stops buying.
+  - Measured on the new purse, scripted settler, six years. Good plans, 20 seeds each, before and after: all 40 victories on the same day (shipped 580 to 617, guided 581 to 607), no town lost.
+
+    | Trouble (seeds 1 / 2 / 3) | Lost on day |
+    |---|---|
+    | No food, ever | 792 / 792 / 816 |
+    | All stalls gone on day 480 | 936 / 936 / 960 |
+    | All wells gone | 840 / 888 / 840 |
+    | Stalls and wells gone | 768 / 768 / 768 |
+    | No watch post, rubble left lying | 1728 / 1248 / 1752; seeds 1 and 2 had won before |
+    | All posts gone on day 480 | 1608 / 1656 / 1680 |
+    | Few fields; grown and left alone | never |
+
+    The first month end under 20 came four months before each loss. What had been cleared was built again when "few" began, or three months later: 3 of 3 seeds saved in all five cases tried. No number had to change for the new purse.
+  - What the player is told. One pressing card for a famine and one for a thirst, with the months left; who left and why; at the first month end under 20 and before the last month the clock stops for a letter of the herald that names what is missing now and leads there. The reference book has an entry, "When a town empties".
+  - The end. The last evening over the player's own town, about 12 seconds, with a button to go on: it gets dark, up to twelve lamps go out one by one, the last where somebody lived to the end, and the picture goes over to the bank, where the last family walks away. With less movement asked for, one still picture. Then the last screen: start again (in a folder of its own), why the town emptied, or the title. No save is touched. A lost town that is opened again comes to the last screen at once.
+  - The story. The simulation keeps a row of 29 whole numbers a month (`annals.ts`); `apps/game/src/lost/story.ts` picks at most seven months and names what would have helped only when its condition held that month and the purse could pay.
+  - One word for how the town stands: `view.trouble.stage`, one of none, trouble, leaving, few, lastMonth, lost. "trouble" is a counted famine or thirst, or a burning building; "leaving" also holds for the month in which fire took a home and the month after. It is never stored. The music goes over to trouble on the day it stands at anything but none; a burning building alone keeps its own day of waiting (D_music_moods).
+  - The family of the last screen is the leaving family of the map, in a file of its own (`title/leaving.bin`, 36 kB, D_title_people), loaded only there.
+  - Saves. Version 7. An older save starts with nothing counted, so that no town is lost in the moment it is opened; one that had emptied under the old rules is not lost until 60 people have lived in it again.
+  - Golden hashes. More state is hashed (the four counts and the annals; `debtFails` left), which alone changes every checkpoint; see `tests/replays/README.md`.
+  - Supersedes. The debt ending of FR-ECON-06, FR-MISS-04 and PD-10, and the row "three years at the floor" of `campaign-mechanics.md`. Its row "at the floor" (hands get what is there) is older than this decision and has to be settled when wages are built.
+  - Not verified. No person has lost a town. Whether half a year is enough time for a person to understand and act, whether the letters come too late or too early, and how the last evening feels on a real graphics card.

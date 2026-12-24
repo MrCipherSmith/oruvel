@@ -217,3 +217,12 @@ This repository starts from one commit, so the earlier steps are listed here onc
   renderer. The old figure recipes are now used by the review sheets only.
 - Started after the owner's play: clearer signs over buildings, a compact top bar with the goals
   as icons, no fire risk on empty lots, and new families that come by road.
+- A town can be lost (`D_town_lost`, `docs/planning/town-lost.md`): the rule in the simulation,
+  the monthly annals behind the story, warnings and two letters, the last evening over the
+  player's own town, the last screen. The debt ending is gone. Measured: 40 good plans win on the
+  same day as before and none is lost; towns without food, water or a watch are lost between day
+  768 and 1752, and a rescue begun at the first letter saved every one of them. A month in which
+  families set out for the town is passed over too, so that a rescue in the last month counts.
+  When it was joined with the title's new people, the family of the last screen became one of
+  them (`title/leaving.bin`), and the music learned to hear that a town empties. Walk:
+  `pnpm shot --lost`.

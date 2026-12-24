@@ -139,7 +139,13 @@ describe("A: fields on the green by the road feed the town for one year (first-t
     // From the third year on nobody in the town has food, on most days of the two years.
     expect(hungryDays).toBeGreaterThan(300);
     expect(town.view.city().population).toBeLessThan(80);
-    expect(town.view.mission.status).toBe("playing");
+    // Two years without a harvest and without a new field: the town is lost (D_town_lost), but
+    // the famine is told of long before, and every nearly empty month as well.
+    expect(town.view.mission.status).toBe("lost");
+    const [famine] = town.eventsOf("townWant");
+    const [lost] = town.eventsOf("townLost");
+    expect((lost?.tick ?? 0) - (famine?.tick ?? 0)).toBeGreaterThanOrEqual(10 * 24 * TICKS_PER_DAY);
+    expect(town.eventsOf("townFew").map((event) => event.monthsLeft).slice(-5)).toEqual([4, 3, 2, 1, 0]);
   });
 });
 

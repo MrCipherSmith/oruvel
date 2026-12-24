@@ -70,7 +70,7 @@ export interface SimState {
   councilPaysWages: number;
   /** 1 when the mission's lists of allowed roads and buildings hold (`allowedRoads`, `allowedBuildings`). */
   missionLimits: number;
-  /** MISSION_PLAYING, MISSION_WON, MISSION_GOVERNING or MISSION_MOVED_ON (systems/mission/mission.ts). */
+  /** MISSION_PLAYING, MISSION_WON, MISSION_GOVERNING, MISSION_MOVED_ON or MISSION_LOST (systems/mission/mission.ts). */
   missionStatus: number;
   /** The tick in which all goals held PLUS ONE; 0 before the victory. */
   wonTickPlusOne: number;
@@ -82,8 +82,6 @@ export interface SimState {
   yearlyAllowance: number;
   /** Rings below which the purse is called low; 0 = never. Never changes. */
   lowFunds: number;
-  /** 1 when years at the debt limit can end the mission (PRD FR-ECON-06); mission 1 has 0. Never changes. */
-  debtFails: number;
   /** 1 once the Council has sent its one rescue gift of the mission (PRD FR-ECON-06). */
   rescueGiftSent: number;
   /**
@@ -101,6 +99,13 @@ export interface SimState {
   councilStepsPaid: number;
   /** Days in a row, up to today, on which somebody lived in the town and no fire started (systems/mission/steps.ts). */
   fireFreeDays: number;
+  /** 1 once a month ended with `trouble.stoodAt` residents: from then on the town can be lost (systems/mission/trouble.ts). */
+  townStood: number;
+  /** Months in a row in which too few had food, and water, for a town as a whole. */
+  famineMonths: number;
+  thirstMonths: number;
+  /** Month ends in a row with too few residents; one in which the town grew, or for which families set out, is passed over. */
+  fewMonths: number;
 
   /** Weights of the yearly strength draw, one per strength; empty when the content has no flood. */
   floodWeights: Int32Array;
@@ -124,6 +129,10 @@ export interface SimState {
    * the residents asked for beside the days for "fire_free_days", else 0. Empty without steps.
    */
   councilSteps: Int32Array;
+  /** The annals: one row of ANNAL_FIELDS per closed month, oldest first (systems/mission/annals.ts). */
+  annals: Int32Array;
+  /** The counters of the running month, in the order of ANNAL_FIELDS. */
+  annalNow: Int32Array;
   rng: RngState;
   grid: Grid;
   buildings: BuildingStore;
@@ -176,8 +185,9 @@ export const CITY_SCALAR_NAMES = [
   "lowWaterLevel", "sandbox", "funds", "maxTierPlusOne", "entryPlusOne", "exitPlusOne", "migrantsDue",
   "undoKind", "undoRefund", "undoUsed",
   "floodPresetPlusOne", "startTick", "startFunds", "councilPaysWages", "missionLimits", "missionStatus", "wonTickPlusOne",
-  "goalsMet", "devCommandsUsed", "yearlyAllowance", "lowFunds", "debtFails", "rescueGiftSent",
+  "goalsMet", "devCommandsUsed", "yearlyAllowance", "lowFunds", "rescueGiftSent",
   "councilGrainDue", "debtLimit", "debtSelective", "rescueGift", "councilStepsPaid", "fireFreeDays",
+  "townStood", "famineMonths", "thirstMonths", "fewMonths",
 ] as const;
 export type CityScalarName = (typeof CITY_SCALAR_NAMES)[number];
 

@@ -14,6 +14,7 @@ import housing from "../data/housing-tiers.json";
 import flood from "../data/flood.json";
 import economy from "../data/economy.json";
 import risk from "../data/risk.json";
+import trouble from "../data/trouble.json";
 import closure from "../data/closure.json";
 import mission01 from "../data/missions/m01_first_furrow/mission.json";
 import textEn from "../text/en.json";
@@ -37,6 +38,7 @@ export const rawBaseContent: RawContent = {
   flood,
   economy,
   risk,
+  trouble,
   missions: [mission01],
   closure,
 };

@@ -4,6 +4,7 @@
 import type { Drawing } from "./drawing";
 import { startPainted } from "./paintedValley";
 import { drawsInSoftware, pictureSetting, type PictureAsked, type PictureFacts } from "./pictureSetting";
+import type { ValleyHour } from "./valleyPlan";
 import { startValley } from "./valleyScene";
 
 export interface DrawingOptions {
@@ -12,6 +13,7 @@ export interface DrawingOptions {
   readonly moving: boolean;
   readonly lessMovement: () => boolean;
   readonly kitUrl: string;
+  readonly hour: ValleyHour;
   readonly onShown: () => void;
 }
 
@@ -41,7 +43,7 @@ function openGraphics(): Graphics {
   return { kind: "none", canvas: document.createElement("canvas"), gl: null };
 }
 
-export function startDrawing(host: HTMLElement, { asked, moving, lessMovement, kitUrl, onShown }: DrawingOptions): Drawing {
+export function startDrawing(host: HTMLElement, { asked, moving, lessMovement, kitUrl, hour, onShown }: DrawingOptions): Drawing {
   const graphics: Graphics = asked === "still" ? { kind: "none", canvas: document.createElement("canvas"), gl: null } : openGraphics();
   const facts = (): PictureFacts => ({
     width: host.clientWidth, height: host.clientHeight, pixelRatio: window.devicePixelRatio, lessMovement: !moving || lessMovement(),
@@ -50,7 +52,7 @@ export function startDrawing(host: HTMLElement, { asked, moving, lessMovement, k
   const paint = (): Drawing => {
     host.dataset["way"] = "painted";
     // Without this picture too the menu stands on the sky of `TitlePicture.module.css`.
-    return startPainted(host, { facts, kitUrl, onShown, onFailed: (reason) => console.warn(reason) });
+    return startPainted(host, { facts, kitUrl, hour, onShown, onFailed: (reason) => console.warn(reason) });
   };
   if (graphics.gl === null) return paint();
   host.dataset["way"] = pictureSetting(facts()).way;
@@ -61,7 +63,7 @@ export function startDrawing(host: HTMLElement, { asked, moving, lessMovement, k
     if (!stopped) current = paint();
   };
   try {
-    current = startValley(host, { gl: graphics.gl, canvas: graphics.canvas, facts, kitUrl, onShown, onFailed: instead });
+    current = startValley(host, { gl: graphics.gl, canvas: graphics.canvas, facts, kitUrl, hour, onShown, onFailed: instead });
   } catch (error) {
     graphics.canvas.remove();
     instead(error);

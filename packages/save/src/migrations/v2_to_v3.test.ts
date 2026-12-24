@@ -36,7 +36,7 @@ const V3_CITY_FIELDS = [
   "devCommandsUsed", "ledgerThisYear", "ledgerLastYear", "allowedBuildings", "allowedRoads", "goals",
 ];
 /** What later versions added to the city: a document of version 2 or 3 holds none of it. */
-const LATER_CITY_FIELDS = ["yearlyAllowance", "lowFunds", "debtFails", "rescueGiftSent", "councilGrainDue", "debtLimit", "debtSelective", "debtKinds", "rescueGift", "councilSteps", "councilStepsPaid", "fireFreeDays"];
+const LATER_CITY_FIELDS = ["yearlyAllowance", "lowFunds", "rescueGiftSent", "councilGrainDue", "debtLimit", "debtSelective", "debtKinds", "rescueGift", "councilSteps", "councilStepsPaid", "fireFreeDays", "townStood", "famineMonths", "thirstMonths", "fewMonths", "annals", "annalNow"];
 const V3_BUILDING_COLUMNS = ["fireRisk", "burnDays", "ruin"];
 
 function without(bag: Record<string, unknown>, names: readonly string[]): Record<string, unknown> {

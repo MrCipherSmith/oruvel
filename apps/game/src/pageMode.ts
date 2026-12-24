@@ -4,6 +4,7 @@
 //   (nothing)          the game: its title, then mission 1
 //   ?game=1            the game view on a real simulation, without the shell (devGame.ts)
 //   ?save=only         the dev save panel alone (savePanel.ts)
+//   ?lost=evening      the last screen of a lost town with sample facts (lostPage.ts)
 //   ?scene= or any of the spike page's own parameters (params.ts)
 //                      the M0 render spike
 //
@@ -21,7 +22,7 @@
 //                      the moving one even where the browser has no graphics card
 //   sw=0, dpr=<n>      as on the spike page
 
-export type PageMode = "game" | "devGame" | "savePanel" | "spike";
+export type PageMode = "game" | "devGame" | "savePanel" | "lostTown" | "spike";
 
 const SPIKE_PARAMS = ["scene", "run", "soak", "time", "paused", "cam", "size", "overlay", "lineup", "add", "kit", "save"] as const;
 
@@ -29,6 +30,7 @@ export function pageMode(search: string): PageMode {
   const params = new URLSearchParams(search);
   if (params.get("game") === "1") return "devGame";
   if (params.get("save") === "only") return "savePanel";
+  if (params.has("lost")) return "lostTown";
   return SPIKE_PARAMS.some((name) => params.has(name)) ? "spike" : "game";
 }
 

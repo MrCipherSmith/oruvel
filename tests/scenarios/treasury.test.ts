@@ -23,7 +23,7 @@ const line = (view: SimView, name: (typeof LEDGER_LINES)[number]): { thisYear: n
 };
 
 /** A real mission with a purse and the treasury values named. */
-function mission(funds: number, treasury: { yearlyAllowance?: number; lowFunds?: number; failsByDebt?: boolean } = {}, more: object = {}): MissionDef {
+function mission(funds: number, treasury: { yearlyAllowance?: number; lowFunds?: number } = {}, more: object = {}): MissionDef {
   return { ...strictMission(funds), ...treasury, ...more } as MissionDef;
 }
 
@@ -37,14 +37,14 @@ function street(def: MissionDef, seed = 11) {
 describe("the treasury values of the data (FR-ECON-06)", () => {
   it("mission 1 has a yearly allowance, a low-funds line, and no failure by debt; it names its own debt limit and sends no rescue gift", () => {
     const first = content.missions[0] as MissionSpec;
-    expect([first.id, first.yearlyAllowance, first.lowFunds, first.failsByDebt]).toEqual(["m01_first_furrow", 130, 100, false]);
-    expect([RESCUE, LIMIT, content.economy.debtYears]).toEqual([1500, -2000, 3]);
+    expect([first.id, first.yearlyAllowance, first.lowFunds]).toEqual(["m01_first_furrow", 130, 100]);
+    expect([RESCUE, LIMIT]).toEqual([1500, -2000]);
     // The reasons the note gives for the two values.
     expect(first.yearlyAllowance).toBe(WELL + buildingKind("watch_post").cost + buildingKind("granary").cost);
     expect(first.lowFunds).toBe(buildingKind("granary").cost + WELL);
     expect([first.startFunds, first.debtLimit, first.rescueGift]).toEqual([500, -100, 0]);
     const view = createSim(content, valley(20, 6, 14), first, 3).view;
-    expect(view.mission).toMatchObject({ yearlyAllowance: 130, rescueGiftWaiting: 0, failsByDebt: false, debtSelective: true });
+    expect(view.mission).toMatchObject({ yearlyAllowance: 130, rescueGiftWaiting: 0, debtSelective: true });
     expect(view.city()).toMatchObject({ fundsState: "funds.fine", lowFundsBelow: 100, debtLimit: -100 });
   });
 
@@ -204,26 +204,16 @@ describe("the Council's yearly allowance (FR-ECON-01, FR-ECON-06)", () => {
   });
 });
 
-describe("failure by debt is a switch of the mission (FR-ECON-06, FR-MISS-04)", () => {
-  it("is on unless the mission turns it off, is kept in the save, and ends nothing yet", () => {
-    const on = street(mission(70));
-    const off = street(mission(70, { failsByDebt: false }));
-    expect([on.view.mission.failsByDebt, off.view.mission.failsByDebt]).toEqual([true, false]);
-    expect(on.sim.hash()).not.toBe(off.sim.hash());
-    expect(loadSim(content, off.sim.serialize()).view.mission.failsByDebt).toBe(false);
-    expect(foundTown(sandboxMission("fair")).view.mission.failsByDebt).toBe(false);
-    // The count of years at the limit and the end of the mission are not built: a town that
-    // stands at the limit for longer than `debtYears` plays on, with the switch on or off.
-    for (const town of [on, off]) {
-      const doc = town.sim.serialize();
-      const deep = townOf(loadSim(content, { ...doc, city: { ...doc.city, funds: LIMIT, rescueGiftSent: 1 } }));
-      deep.run((content.economy.debtYears + 2) * TICKS_PER_YEAR);
-      expect([deep.view.funds, deep.view.mission.status]).toEqual([LIMIT, "playing"]);
-    }
+describe("debt ends no mission (D_town_lost; FR-ECON-06, FR-MISS-04)", () => {
+  it("a town that stands at the limit for five years plays on", () => {
+    const doc = street(mission(70)).sim.serialize();
+    const deep = townOf(loadSim(content, { ...doc, city: { ...doc.city, funds: LIMIT, rescueGiftSent: 1 } }));
+    deep.run(5 * TICKS_PER_YEAR);
+    expect([deep.view.funds, deep.view.mission.status]).toEqual([LIMIT, "playing"]);
   });
 
   it("a mission whose treasury values cannot be held is refused as a data error", () => {
-    for (const bad of [{ yearlyAllowance: -1 }, { yearlyAllowance: 1.5 }, { lowFunds: -5 }, { lowFunds: "few" }, { failsByDebt: 1 }]) {
+    for (const bad of [{ yearlyAllowance: -1 }, { yearlyAllowance: 1.5 }, { lowFunds: -5 }, { lowFunds: "few" }]) {
       expect(() => createSim(content, valley(20, 6, 14), { ...strictMission(100), ...bad } as MissionDef, 1), JSON.stringify(bad)).toThrow("load.badShape");
     }
   });

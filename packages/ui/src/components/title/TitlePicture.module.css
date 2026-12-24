@@ -85,3 +85,14 @@
 .picture[data-scene="waking"] > .veil {
   background: none;
 }
+
+/* The evening after a town was left (docs/planning/town-lost.md): a deeper sky until the picture is there. */
+.picture[data-hour="leftEvening"] {
+  background: linear-gradient(
+    color-mix(in srgb, var(--rc-slot-accent-indigo) 45%, var(--rc-slot-opening-dark)),
+    color-mix(in srgb, var(--rc-slot-granite-dark) 60%, var(--rc-slot-accent-indigo)) 34%,
+    color-mix(in srgb, var(--rc-slot-blossom-pink) 55%, var(--rc-slot-granite-dark)) 49%,
+    var(--rc-slot-opening-dark) 54%,
+    color-mix(in srgb, var(--rc-slot-opening-dark) 70%, black)
+  );
+}

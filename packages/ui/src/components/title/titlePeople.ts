@@ -5,6 +5,7 @@
 
 import { MODEL_FLOATS } from "./kitModel";
 import { linear } from "./paletteColours";
+import type { ValleyHour } from "./valleyPlan";
 
 export interface TitlePerson {
   /** The walker they belong to; a family has several people of one name. */
@@ -59,10 +60,10 @@ export function readTitlePeople(data: ArrayBuffer): TitlePerson[] {
   });
 }
 
-/** Fetches the people. Without them the valley is shown empty: they are no reason to have no picture. */
-export async function loadTitlePeople(kitUrl: string): Promise<TitlePerson[]> {
+/** Fetches the people of an hour. Without them the valley is shown empty: they are no reason to have no picture. */
+export async function loadTitlePeople(kitUrl: string, hour: ValleyHour): Promise<TitlePerson[]> {
   try {
-    const response = await fetch(`${kitUrl}title/people.bin`);
+    const response = await fetch(`${kitUrl}title/${hour === "leftEvening" ? "leaving" : "people"}.bin`);
     if (!response.ok) throw new Error(`the title's people: ${String(response.status)}`);
     return readTitlePeople(await response.arrayBuffer());
   } catch (error) {

@@ -16,7 +16,9 @@
     "music-scenes": "tsx src/cli/music-scenes.ts",
     "scenes": "tsx src/cli/scenes.ts",
     "save-cost": "tsx src/cli/save-cost.ts",
-    "owner-session": "tsx src/cli/owner-session.ts"
+    "owner-session": "tsx src/cli/owner-session.ts",
+    "lost-town": "tsx src/cli/lost-town.ts",
+    "lost-scenes": "tsx src/cli/lost-scenes.ts"
   },
   "dependencies": {
     "@rc/content": "workspace:*",

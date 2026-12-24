@@ -62,7 +62,7 @@ describe("migration from save version 3 to 4", () => {
     expect(purse(v3ToV4.migrate({ ...sandbox, missionId: "m01_first_furrow" }))).toEqual([0, 0, 0, 0]);
     // The values are those of the mission's file at the time of version 4.
     const first = content.missions.find((mission) => mission.id === "m01_first_furrow");
-    expect([first?.yearlyAllowance, first?.lowFunds, first?.failsByDebt]).toEqual([130, 100, false]);
+    expect([first?.yearlyAllowance, first?.lowFunds]).toEqual([130, 100]);
   });
 
   it("imports, loads and runs 1,000 ticks; the ledger has the new line and the city plays on as before", async () => {
@@ -72,7 +72,7 @@ describe("migration from save version 3 to 4", () => {
     const { value: sim, migratedFrom } = must(await service.load(imported.slot.slotId, revive));
     expect(migratedFrom).toBe(3);
     expect([sim.view.tick, sim.view.missionId, sim.view.funds]).toEqual([10270, "fixture-mission", 804]);
-    expect(sim.view.mission).toMatchObject({ yearlyAllowance: 0, rescueGiftWaiting: content.economy.rescueGift, failsByDebt: true });
+    expect(sim.view.mission).toMatchObject({ yearlyAllowance: 0, rescueGiftWaiting: content.economy.rescueGift });
     expect(sim.view.city()).toMatchObject({ fundsState: "funds.fine", lowFundsBelow: 0 });
     expect(sim.view.ledger().lines.map((line) => [line.line, line.thisYear])).toEqual([
       ["ledger.construction", 0], ["ledger.repairs", 0], ["ledger.gifts", 0], ["ledger.allowance", 0], ["ledger.steps", 0],

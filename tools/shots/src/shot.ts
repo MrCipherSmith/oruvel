@@ -49,6 +49,9 @@
 //   pnpm shot --title               only the title's part of --game: the title at four sizes, its
 //                                   picture under the saves list and the waking card, and what
 //                                   stands in without WebGL (see titleWalk.ts)
+//   pnpm shot --lost                a town is lost: the two letters, the last evening, the last
+//                                   screen at three sizes with its story, a new city, and the old
+//                                   one in the list; about a minute, from saves it makes (see lost.ts)
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -230,6 +233,14 @@ if (args.has("play")) {
   const problems = await runTitleWalk();
   for (const problem of problems) console.log(`PROBLEM ${problem}`);
   console.log(problems.length === 0 ? "title checks: PASS" : "title checks: FAIL");
+  if (problems.length > 0) process.exitCode = 1;
+} else if (args.has("lost")) {
+  const { ensureWebBuild } = await import("./browser.js");
+  const { runLostWalk } = await import("./lost.js");
+  ensureWebBuild(!args.has("no-build"));
+  const problems = await runLostWalk();
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "lost town checks: PASS" : "lost town checks: FAIL");
   if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("game")) {
   const { runGameShots } = await import("./game.js");

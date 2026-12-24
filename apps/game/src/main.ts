@@ -115,6 +115,8 @@ async function startMode(): Promise<void> {
       return (await import("./devGame.js")).startDevGame(pageParams);
     case "spike":
       return (await import("./spikePage.js")).startSpike(pageParams);
+    case "lostTown":
+      return (await import("./lostPage.js")).startLostPage();
     case "game":
       return (await import("./start.js")).startGamePage(shell);
   }

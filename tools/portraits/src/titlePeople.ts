@@ -4,7 +4,8 @@
 // renderer nor work out thirty clips to show five walkers: it gets the mesh of each person once,
 // and what the bones do in `FRAMES` steps of one loop, and bends the mesh itself.
 //
-// Output: `title/people.bin` under the built assets, all numbers little-endian. The one reader is
+// Output: `title/people.bin` and, for the last screen of a lost town, `title/leaving.bin` under the
+// built assets, all numbers little-endian. The one reader is
 // `packages/ui/src/components/title/titlePeople.ts`.
 //   4 bytes        length of the table that follows
 //   the table      JSON (`TitlePeopleTable`), filled up with spaces to a multiple of 4
@@ -28,6 +29,8 @@ import { loadPeopleKit } from "./portraits.js";
 
 export const TITLE_PEOPLE_SCHEMA = 1;
 export const TITLE_PEOPLE_FILE = "title/people.bin";
+/** The family that walks away on the last screen of a town that was lost: a file of its own, so that the title does not load them. */
+export const LEAVING_PEOPLE_FILE = "title/leaving.bin";
 /** Half of the map's 32 frames: between two of them the picture goes over from one to the other, which moves a planted foot by less than a hundredth of the figure's height. */
 const FRAMES = 16;
 /** Places run up to four heights to every side; one step is an eight-thousandth of a height. */
@@ -37,6 +40,8 @@ const MOST_BYTES = 99_000;
 
 /** Who walks there. A carter hauls grain, as in the first mission. */
 export const TITLE_WALKERS: readonly Pick<FigureStill, "kind" | "good">[] = [{ kind: "vendor" }, { kind: "carter", good: "barley" }, { kind: "buyer" }, { kind: "field_hand" }, { kind: "migrant_family" }];
+export const LEAVING_WALKERS: readonly Pick<FigureStill, "kind" | "good">[] = [{ kind: "leaving_family" }];
+const FILES = [[TITLE_PEOPLE_FILE, TITLE_WALKERS], [LEAVING_PEOPLE_FILE, LEAVING_WALKERS]] as const;
 
 export interface TitlePersonRow {
   readonly walker: string;
@@ -117,10 +122,10 @@ function packed(walk: FigureWalk): { readonly bytes: Buffer; readonly vertices: 
 }
 
 /** The file as bytes: the same people and frames give the same bytes. */
-export function titlePeople(kit: GameKit): Buffer {
+export function titlePeople(kit: GameKit, walkers = TITLE_WALKERS): Buffer {
   const people: TitlePersonRow[] = [];
   const blocks: Buffer[] = [];
-  for (const walker of TITLE_WALKERS) {
+  for (const walker of walkers) {
     figureCompany(walker.kind).forEach(({ right, behind }, member) => {
       const walk = figureWalk(kit, { ...walker, member }, FRAMES);
       const { bytes, vertices, corners } = packed(walk);
@@ -137,28 +142,36 @@ export function titlePeople(kit: GameKit): Buffer {
   return Buffer.concat([length, filled, ...blocks]);
 }
 
-/** Writes the file and gives its size in bytes. */
+/** Writes the files and gives the size of the title's in bytes. */
 export function buildTitlePeople(builtDir: string): number {
-  const file = join(builtDir, TITLE_PEOPLE_FILE);
-  const bytes = titlePeople(loadPeopleKit(builtDir));
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, bytes);
-  return bytes.length;
+  const kit = loadPeopleKit(builtDir);
+  const [title] = FILES.map(([name, walkers]) => {
+    const file = join(builtDir, name);
+    const bytes = titlePeople(kit, walkers);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, bytes);
+    return bytes.length;
+  });
+  return title ?? 0;
 }
 
-/** The checks the built file must pass; an empty list means none failed. */
+/** The checks the built files must pass; an empty list means none failed. */
 export function lintTitlePeople(builtDir: string): string[] {
+  return FILES.flatMap(([name, walkers]) => lintFile(builtDir, name, walkers));
+}
+
+function lintFile(builtDir: string, name: string, walkers: typeof TITLE_WALKERS): string[] {
   let bytes: Buffer;
   let table: TitlePeopleTable;
   try {
-    bytes = readFileSync(join(builtDir, TITLE_PEOPLE_FILE));
+    bytes = readFileSync(join(builtDir, name));
     table = JSON.parse(bytes.toString("utf8", 4, 4 + bytes.readUInt32LE(0))) as TitlePeopleTable;
   } catch (e) {
-    return [`[title-people] ${TITLE_PEOPLE_FILE} is missing or unreadable: ${(e as Error).message}`];
+    return [`[title-people] ${name} is missing or unreadable: ${(e as Error).message}`];
   }
   const issues: string[] = [];
   if (bytes.length > MOST_BYTES) issues.push(`[title-people-size] ${String(bytes.length)} bytes; the title may load ${String(MOST_BYTES)} for its people`);
-  for (const { kind } of TITLE_WALKERS) if (!table.people.some((person) => person.walker === kind)) issues.push(`[title-people] nobody of "${kind}"`);
+  for (const { kind } of walkers) if (!table.people.some((person) => person.walker === kind)) issues.push(`[title-people] nobody of "${kind}"`);
   const wanted = table.people.reduce((sum, one) => sum + Math.ceil((one.vertices * 15 + one.corners * 2 + one.bones * table.frames * 14) / 4) * 4, 4 + bytes.readUInt32LE(0));
   if (wanted !== bytes.length) issues.push(`[title-people] ${String(bytes.length)} bytes where the table tells of ${String(wanted)}`);
   return issues;

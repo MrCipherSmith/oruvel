@@ -6,7 +6,7 @@ import { DEFAULT_SEED, pageMode, readGameParams } from "./pageMode";
 describe("pageMode", () => {
   it.each([
     ["", "game"], ["?lang=en", "game"], ["?debug=1&sw=0&dpr=1&seed=4&new=1", "game"],
-    ["?game=1&seed=10&overlay=0", "devGame"], ["?save=only&sw=0", "savePanel"],
+    ["?game=1&seed=10&overlay=0", "devGame"], ["?save=only&sw=0", "savePanel"], ["?lost=evening", "lostTown"],
     ["?scene=base&save=1", "spike"], ["?scene=stress", "spike"], ["?run=30", "spike"], ["?overlay=0", "spike"],
   ])("%s opens %s", (search, mode) => {
     expect(pageMode(search)).toBe(mode);

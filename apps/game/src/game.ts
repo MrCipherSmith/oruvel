@@ -7,7 +7,7 @@ import { browserVoiceOptions, createWebVoiceOutput } from "@rc/audio"; // voice
 import { loadMusic, loadVoice, loadVoiceFiles } from "@rc/content"; // voice, music
 import { createGameView, loadGameKit, walkerThing, type PersonHit } from "@rc/render-babylon";
 import { CRASH_FREE, crashCodeOf, crashNext, maySave, type CrashState, type RingSpec, type SaveStamp, type SlotKind } from "@rc/save";
-import { RUIN_RUBBLE, type SaveDoc } from "@rc/sim-core";
+import { RUIN_RUBBLE, type SaveDoc, type TownStage } from "@rc/sim-core";
 import { connectGameMenu, connectGuidance, connectMapScroll, connectMusic, connectRefBook, connectVoice, mountUi, setLanguage, t, type MapScrollChoice, type SelectionRef } from "@rc/ui";
 
 import { AUTOSAVE_TUNABLES, createAutosaver } from "./autosave";
@@ -22,6 +22,7 @@ import { browserClock, browserFrames, createGameLoop, createSimBridge } from "./
 import type { MusicDebug } from "./music/music";
 import { createTownMood, type TownMood } from "./music/townMood";
 import { showNotice } from "./notice";
+import { createTownEnding, type EndingState } from "./lost/ending"; // a lost town
 import { readGameParams } from "./pageMode";
 import { createRefBook, loadPictures } from "./refbook";
 import type { AppUpdate } from "./pwa";
@@ -95,10 +96,14 @@ export interface GameDebug {
   readonly missingModels: readonly string[];
   /** Fire in the town: buildings burning now, buildings with the warning mark, and rubble. */
   readonly fire: { readonly burning: number; readonly marked: number; readonly rubble: number };
-  /** "playing", "won" (the victory card is open), "governing" or "movedOn". */
   /** Who was drawn in the last frame, how tall an adult is in pixels, and what the frame took. */
   readonly people: Readonly<Record<"walkers" | "townspeople" | "figures" | "figurePixels" | "peopleMs" | "cpuFrameMs" | "drawCalls" | "triangles", number>>;
+  /** "playing", "won" (the victory card is open), "governing", "movedOn" or "lost". */
   readonly missionStatus: string;
+  /** How the town stands ("none" to "lost"), the month ends left until it is lost, and what of its end the page shows. */
+  readonly townStage: TownStage;
+  readonly fewMonthsLeft: number;
+  readonly ending: EndingState;
   /** Autosaves written since the page was opened. */
   readonly savesWritten: number;
   /** The tick of the town in the newest autosave written by this page, or null before the first. */
@@ -154,7 +159,13 @@ function isSamePerson(a: SelectionRef | null, b: SelectionRef): boolean {
   return a?.kind === "walker" && b.kind === "walker" && a.id === b.id;
 }
 
-export async function startGame(update: Promise<AppUpdate>, start: GameStart): Promise<void> {
+/** The running town, for the page that started it. */
+export interface RunningTown {
+  /** The town is drawn and nothing of the title lies over it any more. */
+  shown(): void;
+}
+
+export async function startGame(update: Promise<AppUpdate>, start: GameStart): Promise<RunningTown> {
   const params = readGameParams(window.location.search);
   setLanguage(params.language);
   document.documentElement.lang = params.language;
@@ -425,8 +436,12 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   // Three keys put it away and do nothing else; every other key does its own job and leaves
   // it. In the capture phase: before the router and the interface hear of the key.
   window.addEventListener("keydown", (event) => {
-    if (!closesLetter(event, focusKind(document.activeElement)) || guidance.sample().letter?.open !== true) return;
-    guidance.setLetterOpen(false);
+    if (!closesLetter(event, focusKind(document.activeElement))) return;
+    const { letter, townLetter } = guidance.sample();
+    if (letter?.open === true) guidance.setLetterOpen(false);
+    // Its "show me" buttons are pressed with the same keys.
+    else if (townLetter != null && document.activeElement?.closest("[data-lack]") == null) guidance.closeTownLetter();
+    else return;
     event.preventDefault();
     event.stopImmediatePropagation();
   }, true);
@@ -461,7 +476,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     view: viewPort,
     tools: tools.controller,
     shell: createShellPort({
-      ui, time: loop, undo: () => tools.controller.undo(),
+      // Nothing is ordered from the last screen of a lost town: it takes every key and press.
+      ui: { ...ui, modalOpen: () => ending.state !== "none" || ui.modalOpen() }, time: loop, undo: () => tools.controller.undo(),
       // The save keys. Escape with nothing open does not open the menu yet (`openMenu: () => ui.openMenu()` would
       // do it): every browser check and tester's script presses Escape once more than needed, to be sure a tool is down.
       quickSave: () => session.quickSave(), quickLoad: () => ui.askQuickLoad(),
@@ -598,6 +614,40 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     if (document.visibilityState === "hidden") saveOnLeave();
   });
 
+  // ---- A lost town (D_town_lost): its last evening, then its last screen. ----
+  const ending = createTownEnding({
+    view: cityView, content, townKey: mission.townKey, language: params.language,
+    root, pictureHost: element("picture"), pictureAsked: params.picture,
+    lessMovement: () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    tileToClient: (x, y) => view.tileToClient(x, y),
+    camera: {
+      at: () => {
+        const at = view.cameraPose();
+        return { x: at.x, y: at.y };
+      },
+      moveTo: (x, y) => view.setCamera({ x, y }),
+      stepBack: () => view.stepZoom(1),
+    },
+    async close() {
+      loop.setPaused(true);
+      follow(null);
+      ui.unmount();
+      drawPreview(view, null);
+      view.setReach(null);
+      view.setMarks(null);
+      view.setLevelLines(false);
+      // The town as it ended, in the turn of its autosaves; every earlier save stays.
+      return !mayReplaceSaves || !maySave(crash) || autosaver.flush();
+    },
+    covered: () => loop.stop(),
+    leave: start.leave,
+  });
+  // Not inside the step that lost it: the interface hears of the step first.
+  loop.onEvent("townLost", () => {
+    loop.setPaused(true);
+    window.setTimeout(() => void ending.begin(true).catch(halt), 0);
+  });
+
   // ---- When something breaks: stop, write nothing more, offer the last save (FR-SAVE-13). ----
   const halt = (error: unknown): void => {
     if (failure !== null) return;
@@ -676,7 +726,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       voice.frame(); // voice: the queue's time is the real time, also while the town stands
       view.render(info.alpha);
       if (mayReplaceSaves) autosaver.onFrame(info.nowMs, info.paused);
-      session.onFrame(); // the yearly checkpoint
+      if (ending.state === "none") session.onFrame(); // the yearly checkpoint; a lost town gets none
     } catch (error) {
       halt(error);
     }
@@ -782,6 +832,9 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
         return { walkers: walkerInstances, townspeople, figures, figurePixels, peopleMs, cpuFrameMs, drawCalls, triangles };
       },
       get missionStatus() { return cityView.mission.status; },
+      get townStage() { return cityView.trouble.stage; },
+      get fewMonthsLeft() { return cityView.trouble.fewMonthsLeft; },
+      get ending() { return ending.state; },
       get savesWritten() { return savesWritten; },
       get savedTick() { return savedTick; },
       openedTick,
@@ -822,5 +875,13 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   drawPreview(view, null);
   refreshNotice();
   ready = true;
+  // The save of a town that was lost opens on its last screen: there is nothing left to run.
+  const lostBefore = cityView.mission.status === "lost";
+  if (lostBefore) loop.setPaused(true);
   loop.start();
+  return {
+    shown() {
+      if (lostBefore) ending.begin(false).catch(halt);
+    },
+  };
 }

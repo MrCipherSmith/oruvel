@@ -4,6 +4,7 @@
 import { linear, lit, mix, type Colours } from "./paletteColours";
 import type { PictureShape } from "./pictureSetting";
 import { lookAt, multiply, normalise, orthographic, type Mat4, type Vec3 } from "./sceneMaths";
+import type { ValleyHour } from "./valleyPlan";
 
 /** Towards the sun as it is seen: just over the table lands, above the river's far bend. */
 export const SUN: Vec3 = normalise([0.07, 0.046, -1]);
@@ -42,7 +43,27 @@ export interface ValleyColours {
 
 const times = (light: Light, by: number): Light => [light[0] * by, light[1] * by, light[2] * by];
 
-export function valleyColours(colour: Colours): ValleyColours {
+export function valleyColours(colour: Colours, hour: ValleyHour = "morning"): ValleyColours {
+  const morning = morningColours(colour);
+  return hour === "morning" ? morning : { ...morning, ...eveningLight(colour), deep: times(morning.deep, 0.7) };
+}
+
+/** After sunset: the last red over the table lands, the rest is the blue of the coming night. */
+function eveningLight(colour: Colours): Pick<ValleyColours, "air" | "ambient" | "bounce"> {
+  return {
+    air: {
+      uZenith: linear(lit(mix(colour("accent-indigo"), colour("opening-dark"), 0.5), 0.62)),
+      uUpper: linear(lit(mix(colour("accent-indigo"), colour("granite-pink"), 0.42), 0.72)),
+      uBlush: linear(lit(mix(colour("blossom-pink"), colour("accent-indigo"), 0.46), 0.6)),
+      uGlow: linear(lit(mix(colour("ember-glow"), colour("blossom-pink"), 0.5), 0.72)),
+      uSunColour: times(linear(mix(colour("ember-glow"), colour("blossom-pink"), 0.3)), 0.2),
+    },
+    ambient: times(linear(mix(colour("accent-indigo"), colour("granite-pink"), 0.4)), 0.62),
+    bounce: times(linear(mix(colour("mud-brick-dark"), colour("accent-indigo"), 0.5)), 0.36),
+  };
+}
+
+function morningColours(colour: Colours): ValleyColours {
   return {
     air: {
       uZenith: linear(lit(mix(colour("accent-indigo"), colour("river-clear"), 0.42), 0.62)),

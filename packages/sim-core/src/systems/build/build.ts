@@ -40,6 +40,7 @@ import type { SimContext, SimState } from "../../kernel/state";
 import { despawnWalker, dropBuilding, newBuilding } from "../city/entities";
 import { dayOfTick, hasGroundwater, kindOf, roadTileWithin } from "../city/rules";
 import { stampDesirability } from "../desirability/desirability";
+import { ANNAL_LEFT_CLEARED, tally } from "../mission/annals";
 import { LEDGER_CONSTRUCTION, book, buildingAllowed, roadAllowed } from "../mission/mission";
 
 export const UNDO_NONE = 0;
@@ -565,6 +566,8 @@ export function demolishBuilding(ctx: SimContext, slot: number): void {
   if (walker >= 0) despawnWalker(ctx, walker);
   stampOccupant(state.grid, x, y, w, h, NO_ENTITY);
   stampDesirability(state.grid, state.grid.layers.desirability, kind, x, y, w, h, -1);
+  // The people of a house that burnt down have left it by now: these are of a house the player cleared.
+  tally(state, ANNAL_LEFT_CLEARED, buildings.residents[slot] as number);
   dropBuilding(state, slot);
   ctx.events.push({ kind: "buildingRemoved", id, building: kindIndex, x, y });
 }

@@ -20,7 +20,8 @@ import { MODE_LAND } from "../routing/route";
 import { startFlood } from "../systems/flood/flood";
 import { floodRulesFor } from "../systems/flood/params";
 import type { FloodStrengthDef } from "../systems/flood/params";
-import { GOAL_FIELDS, GOAL_KINDS, LEDGER_LINES, MAX_COUNCIL_GRAIN, MAX_GOALS, MISSION_PLAYING, MISSION_STATUSES } from "../systems/mission/mission";
+import { ANNAL_FIELDS, ANNAL_WIDTH } from "../systems/mission/annals";
+import { GOAL_FIELDS, GOAL_KINDS, LEDGER_LINES, MAX_COUNCIL_GRAIN, MAX_GOALS, MISSION_LOST, MISSION_PLAYING, MISSION_STATUSES } from "../systems/mission/mission";
 import { MAX_STEPS, STEP_FIELDS, STEP_KINDS } from "../systems/mission/steps";
 import { RNG_STREAMS, RNG_WORDS_PER_STREAM, createRngState } from "../kernel/rng";
 import type { QueuedCommand, SimState } from "../kernel/state";
@@ -160,6 +161,7 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   const savedLines = requireStrings(tables["ledgerLines"], "idTables.ledgerLines");
   const savedGoalKinds = requireStrings(tables["goalKinds"], "idTables.goalKinds");
   const savedStepKinds = requireStrings(tables["stepKinds"], "idTables.stepKinds");
+  const savedAnnalFields = requireStrings(tables["annalFields"], "idTables.annalFields");
   const goodMap = remapTable(savedGoods, content.goods);
   const serviceMap = remapTable(savedServices, content.services);
   const terrainMap = remapTable(savedTerrain, content.terrain);
@@ -188,17 +190,38 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   const missionLimits = requireInt(city["missionLimits"], 0, 1, "city.missionLimits");
   const missionStatus = requireInt(city["missionStatus"], 0, MISSION_STATUSES.length - 1, "city.missionStatus");
   const wonTickPlusOne = requireInt(city["wonTickPlusOne"], 0, tick + 1, "city.wonTickPlusOne");
-  if ((missionStatus === MISSION_PLAYING) !== (wonTickPlusOne === 0)) throw new SimLoadError("load.inconsistent", "the mission's status and the tick of its victory disagree");
+  if (missionStatus !== MISSION_LOST && (missionStatus === MISSION_PLAYING) !== (wonTickPlusOne === 0)) throw new SimLoadError("load.inconsistent", "the mission's status and the tick of its victory disagree");
   const devCommandsUsed = requireInt(city["devCommandsUsed"], 0, 1, "city.devCommandsUsed");
   const yearlyAllowance = requireInt(city["yearlyAllowance"], 0, 0x7fffffff, "city.yearlyAllowance");
   const lowFunds = requireInt(city["lowFunds"], 0, 0x7fffffff, "city.lowFunds");
-  const debtFails = requireInt(city["debtFails"], 0, 1, "city.debtFails");
   const rescueGiftSent = requireInt(city["rescueGiftSent"], 0, 1, "city.rescueGiftSent");
   const councilGrainDue = requireInt(city["councilGrainDue"], 0, MAX_COUNCIL_GRAIN, "city.councilGrainDue");
   const debtLimit = requireInt(city["debtLimit"], -0x80000000, 0, "city.debtLimit");
   const debtSelective = requireInt(city["debtSelective"], 0, 1, "city.debtSelective");
   const rescueGift = requireInt(city["rescueGift"], 0, 0x7fffffff, "city.rescueGift");
   const fireFreeDays = requireInt(city["fireFreeDays"], 0, 0x7fffffff, "city.fireFreeDays");
+  const townStood = requireInt(city["townStood"], 0, 1, "city.townStood");
+  const famineMonths = requireInt(city["famineMonths"], 0, 0x7fffffff, "city.famineMonths");
+  const thirstMonths = requireInt(city["thirstMonths"], 0, 0x7fffffff, "city.thirstMonths");
+  const fewMonths = requireInt(city["fewMonths"], 0, 0x7fffffff, "city.fewMonths");
+  if (townStood === 0 && (famineMonths !== 0 || thirstMonths !== 0 || fewMonths !== 0 || missionStatus === MISSION_LOST)) {
+    throw new SimLoadError("load.inconsistent", "a town that never stood is counted as failing");
+  }
+  // The annals: fields are matched by name, so a build with more fields reads an older save.
+  const savedAnnals = city["annals"];
+  const savedNow = city["annalNow"];
+  const fields = savedAnnalFields.length;
+  if (!(savedAnnals instanceof Int32Array) || !(savedNow instanceof Int32Array) || savedNow.length !== fields
+    || (fields === 0 ? savedAnnals.length !== 0 : savedAnnals.length % fields !== 0)) bad("city.annals");
+  const rows = fields === 0 ? 0 : ((savedAnnals as Int32Array).length / fields) | 0;
+  const annals = new Int32Array(rows * ANNAL_WIDTH);
+  const annalNow = new Int32Array(ANNAL_WIDTH);
+  for (let i = 0; i < fields; i++) {
+    const field = (ANNAL_FIELDS as readonly string[]).indexOf(savedAnnalFields[i] as string);
+    if (field < 0) throw new SimLoadError("load.unknownContentId", `annals field "${String(savedAnnalFields[i])}"`);
+    annalNow[field] = (savedNow as Int32Array)[i] as number;
+    for (let r = 0; r < rows; r++) annals[r * ANNAL_WIDTH + field] = (savedAnnals as Int32Array)[r * fields + i] as number;
+  }
   // The ledger: lines are matched by name, so a build with more lines reads an older save.
   const ledgerThisYear = new Int32Array(LEDGER_LINES.length);
   const ledgerLastYear = new Int32Array(LEDGER_LINES.length);
@@ -540,9 +563,10 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     lowWaterLevel, sandbox, funds, maxTierPlusOne, entryPlusOne, exitPlusOne, migrantsDue,
     undoKind, undoRefund, undoUsed,
     floodPresetPlusOne, startTick, startFunds, councilPaysWages, missionLimits, missionStatus, wonTickPlusOne, goalsMet, devCommandsUsed,
-    yearlyAllowance, lowFunds, debtFails, rescueGiftSent, councilGrainDue,
+    yearlyAllowance, lowFunds, rescueGiftSent, councilGrainDue,
     debtLimit, debtSelective, rescueGift, councilStepsPaid, fireFreeDays,
-    floodWeights, ledgerThisYear, ledgerLastYear, allowedBuildings, allowedRoads, debtKinds, goals, councilSteps,
+    townStood, famineMonths, thirstMonths, fewMonths,
+    floodWeights, ledgerThisYear, ledgerLastYear, allowedBuildings, allowedRoads, debtKinds, goals, councilSteps, annals, annalNow,
     rng, grid, buildings, walkers, queue, pathQueue, undoPieces, freshRoads, stock, serviceUntil, routes, traces,
     mapId: raw["mapId"] as string,
     missionId: raw["missionId"] as string,

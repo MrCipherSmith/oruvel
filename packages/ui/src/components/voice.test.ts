@@ -92,7 +92,7 @@ const letterOnly = (open = true, calls: string[] = []): GuidanceBridge => {
       listener(snapshot);
       return () => undefined;
     },
-    houseNeeds: () => null, showLine: () => undefined, dismissCard: () => undefined, setCardFolded: () => undefined, markLogRead: () => undefined, setGuideDismissed: () => undefined, setLetterOpen: (asked) => void calls.push(`letter ${String(asked)}`),
+    houseNeeds: () => null, showLine: () => undefined, dismissCard: () => undefined, setCardFolded: () => undefined, markLogRead: () => undefined, setGuideDismissed: () => undefined, setLetterOpen: (asked) => void calls.push(`letter ${String(asked)}`), closeTownLetter: () => undefined, showTownLack: () => undefined,
   };
 };
 

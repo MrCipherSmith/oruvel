@@ -36,11 +36,17 @@ import {
   GOAL_FIELDS, GOAL_KINDS, LEDGER_LINES, MISSION_PLAYING, MISSION_STATUSES, buildingAllowed, checkContinue, fundsStateOf, goalCount,
   goalTarget, goalValue, roadAllowed,
 } from "../systems/mission/mission";
+import { annalMonths } from "../systems/mission/annals";
+import type { AnnalMonth } from "../systems/mission/annals";
 import { STEP_FIELDS, STEP_KINDS, stepCount, stepPaid, stepValue } from "../systems/mission/steps";
 import type { StepKind } from "../systems/mission/steps";
+import { townHasFood, townHasWater, townStage } from "../systems/mission/trouble";
+import type { TownStage } from "../systems/mission/trouble";
 import type { FundsState, GoalKind, LedgerLine, MissionStatus } from "../systems/mission/mission";
 import { checkRebuild } from "../systems/risk/fire";
 import type { LoggedCommand, RejectReason } from "./commands";
+
+const untilLeaving = (counted: number, from: number): number => (counted === 0 || counted >= from ? 0 : from - counted);
 
 /** A typed array that may be read but not written. */
 export interface ReadonlyIntArray {
@@ -212,7 +218,7 @@ export interface CouncilStepAnswer {
 
 /** Where the mission stands (FR-MISS-02, FR-MISS-05). */
 export interface MissionView {
-  /** "playing"; "won" once all goals held and until the player chooses; then "governing" or "movedOn". */
+  /** "playing"; "won" once all goals held and until the player chooses; then "governing" or "movedOn". "lost" once the town has emptied, before or after a victory (`wonTick` tells). */
   readonly status: MissionStatus;
   /** The tick in which all goals held, or -1 before the victory. */
   readonly wonTick: number;
@@ -230,8 +236,6 @@ export interface MissionView {
   readonly councilGrainGood: number;
   /** True when the Council lends for some kinds of building only; `spendable` says for each. */
   readonly debtSelective: boolean;
-  /** True when years at the debt limit can end this mission (PRD FR-ECON-06). */
-  readonly failsByDebt: boolean;
   /** True when the mission lists what may be placed; without lists everything may. */
   readonly limited: boolean;
   /** Whether the mission lets the player place a building kind / a road kind (by id). False for an unknown id. */
@@ -239,6 +243,25 @@ export interface MissionView {
   allowsRoad(road: string): boolean;
   /** Null while "continueMission" with this choice would be accepted, else the reason code. */
   canContinue(choice: "stayAndGovern" | "moveOn"): RejectReason | null;
+}
+
+/** The trouble of the whole town as it stands now (systems/mission/trouble.ts). */
+export interface TroubleView {
+  /** How the town stands, in one word (TOWN_STAGES): the one value music and lights may follow. */
+  readonly stage: TownStage;
+  /** True once the town has had enough residents for the rule to hold. */
+  readonly stood: boolean;
+  /** Months in a row counted as famine and as thirst, and the months until families leave (0 when they do, or when nothing is counted). */
+  readonly famineMonths: number;
+  readonly famineUntilLeaving: number;
+  readonly thirstMonths: number;
+  readonly thirstUntilLeaving: number;
+  /** Month ends in a row with too few residents, and those left until the town is lost (the whole count while nothing is counted). */
+  readonly fewMonths: number;
+  readonly fewMonthsLeft: number;
+  /** Whether food and water reach the town if a month began now: what a rescue needs. */
+  hasFood(): boolean;
+  hasWater(): boolean;
 }
 
 /**
@@ -521,6 +544,9 @@ export interface SimView {
   /** The mission's goals with live progress, in the mission's order. Empty for a city without goals. A new array per call. */
   goals(): GoalAnswer[];
   readonly mission: MissionView;
+  readonly trouble: TroubleView;
+  /** The annals: one entry per closed month, oldest first (systems/mission/annals.ts). A new list per call. */
+  annals(): AnnalMonth[];
   readonly start: StartParameters;
   /** True once a developer command was accepted. It never turns false again; the save envelope carries it (FR-SAVE-16). */
   readonly devCommandsUsed: boolean;
@@ -706,6 +732,19 @@ export function createView(ctx: SimContext): SimView {
     slotOf: (id) => resolveId(state.walkers, id),
     ownerOf: (slot) => walkerOwner(state.walkers, slot),
   };
+  const counted = emptyCensus();
+  const trouble: TroubleView = {
+    get stage() { return townStage(ctx); },
+    get stood() { return state.townStood === 1; },
+    get famineMonths() { return state.famineMonths; },
+    get famineUntilLeaving() { return untilLeaving(state.famineMonths, content.trouble.famine.months); },
+    get thirstMonths() { return state.thirstMonths; },
+    get thirstUntilLeaving() { return untilLeaving(state.thirstMonths, content.trouble.thirst.months); },
+    get fewMonths() { return state.fewMonths; },
+    get fewMonthsLeft() { return Math.max(0, content.trouble.fewMonths - state.fewMonths); },
+    hasFood: () => townHasFood(ctx, takeCensus(ctx, counted)),
+    hasWater: () => townHasWater(ctx, takeCensus(ctx, counted)),
+  };
   const mission: MissionView = {
     get status() { return MISSION_STATUSES[state.missionStatus] as MissionStatus; },
     get wonTick() { return state.wonTickPlusOne - 1; },
@@ -730,7 +769,6 @@ export function createView(ctx: SimContext): SimView {
     get councilGrainWaiting() { return state.councilGrainDue; },
     get councilGrainGood() { return content.economy.councilGrainGood; },
     get debtSelective() { return state.debtSelective === 1; },
-    get failsByDebt() { return state.debtFails === 1; },
     get limited() { return state.missionLimits === 1; },
     allowsBuilding: (building) => {
       const index = indexOf(building);
@@ -910,6 +948,8 @@ export function createView(ctx: SimContext): SimView {
       return out;
     },
     mission,
+    trouble,
+    annals: () => annalMonths(state),
     start: {
       missionId: state.missionId, mapId: state.mapId, seed: state.seed, startTick: state.startTick,
       startFunds: state.startFunds, sandbox: state.sandbox === 1, councilPaysWages: state.councilPaysWages === 1,

@@ -83,12 +83,12 @@ function indexOf(table: readonly { readonly id: string }[], id: string): number 
  * What save version 3 added, in use: a purse the city is held to, wages paid by the Council,
  * a list of allowed kinds, and two goals that are not met when the save is taken. And what
  * version 4 added: the Council's yearly allowance (one has arrived by the second year), a
- * line below which the purse is called low, failure by debt switched off, and the rescue
- * gift still waiting. And what version 5 added: grain the Council promised for the first
+ * line below which the purse is called low, and the rescue gift still waiting. And what version 5 added: grain the Council promised for the first
  * granary, which arrived on the second day and lies there (the mission allows no stall).
  * And what version 6 added: a debt limit of the mission's own, lent for wells, a granary and
  * plots only, a rescue gift named by the mission, and one step of each kind the Council pays
- * for: two paid by the time of the save, two still open.
+ * for: two paid by the time of the save, two still open. Version 7 added the annals, which
+ * every town keeps by itself: ten months are closed by the time of the save.
  */
 function fixtureMission(content: ContentDb): MissionDef {
   return {
@@ -97,7 +97,6 @@ function fixtureMission(content: ContentDb): MissionDef {
     councilPaysWages: true,
     yearlyAllowance: 130,
     lowFunds: 100,
-    failsByDebt: false,
     councilGrain: FIXTURE_GRAIN,
     debtLimit: -100,
     debtOnlyFor: ["well", "granary", "flood_plot"].map((id) => indexOf(content.buildings, id)),

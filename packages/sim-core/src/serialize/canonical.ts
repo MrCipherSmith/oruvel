@@ -1,7 +1,7 @@
 // The canonical walk over the state for hashing. It visits exactly the fields that
 // `encode.ts` writes into a SaveDoc, in the same order and from the same lists
 // (CITY_SCALAR_NAMES, the undo pieces, the fresh road tiles, flood weights, the two ledger years, the
-// mission's allowed kinds, goals and paid steps, RNG words, GRID_LAYER_NAMES,
+// mission's allowed kinds, goals and paid steps, the annals, RNG words, GRID_LAYER_NAMES,
 // *_COLUMN_NAMES, the pending commands, the path queue, the side stores: goods held, service
 // timers, routes, traces), so
 // "the hash of the state" and "the hash of the canonical serialisation" are the same
@@ -95,6 +95,9 @@ export function hashState(state: SimState): number {
   h = hashArray(h, state.goals, state.goals.length);
   h = hashInt(h, state.councilSteps.length);
   h = hashArray(h, state.councilSteps, state.councilSteps.length);
+  h = hashInt(h, state.annals.length);
+  h = hashArray(h, state.annals, state.annals.length);
+  h = hashArray(h, state.annalNow, state.annalNow.length);
   h = hashArray(h, state.rng, state.rng.length);
   h = hashInt(h, state.grid.width);
   h = hashInt(h, state.grid.height);

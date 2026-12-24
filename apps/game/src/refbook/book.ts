@@ -95,7 +95,7 @@ export const intervalWith = (intervalDays: number, need: number, staff: number):
 
 export function buildBook(inputs: BookInputs): BookSample {
   const { content, mission, picture, keys } = inputs;
-  const { calendar, walkers, housing, flood, economy, labour, mood, risk } = content;
+  const { calendar, walkers, housing, flood, economy, labour, mood, risk, trouble } = content;
   const kinds = mission.allowedBuildings.flatMap((index) => (content.buildings[index] === undefined ? [] : [content.buildings[index]]));
   const byRole = (role: BuildingKindDef["role"]): BuildingKindDef | undefined => kinds.find((kind) => kind.role === role);
   const house = byRole("house");
@@ -413,7 +413,26 @@ export function buildBook(inputs: BookInputs): BookSample {
           figure("book.fig.moodFood", "book.val.span", { low: mood.hungryPenalty, high: mood.fedBonus }),
           figure("book.fig.moodWater", "book.val.span", { low: mood.dryPenalty, high: 0 }),
         ],
-        see: ["people.migrants", "houses.needs"],
+        see: ["people.migrants", "houses.needs", "houses.lost"],
+      },
+      {
+        // How a town is lost, and saved (D_town_lost; data/trouble.json).
+        id: "houses.lost", titleKey: "book.houses.lost", ...(leaving === undefined ? { picture: null } : person(leaving.id)),
+        lines: [
+          line("book.houses.lost.1", { stood: trouble.stoodAt, share: trouble.famine.townSharePercent }), line("book.houses.lost.2", { from: trouble.famine.months }),
+          line("book.houses.lost.3", { few: trouble.fewResidents, months: months(trouble.fewMonths) }), line("book.houses.lost.4"),
+        ],
+        figures: [
+          plain("book.fig.townStood", residents(trouble.stoodAt)),
+          figure("book.fig.famineShare", "book.val.percent", { percent: trouble.famine.townSharePercent }),
+          figure("book.fig.thirstShare", "book.val.percent", { percent: trouble.thirst.townSharePercent }),
+          plain("book.fig.famineMonths", months(trouble.famine.months)),
+          plain("book.fig.thirstMonths", months(trouble.thirst.months)),
+          figure("book.fig.leaveChance", "book.val.percent", { percent: Math.max(trouble.famine.leaveChancePercent, trouble.thirst.leaveChancePercent) }),
+          plain("book.fig.townFew", residents(trouble.fewResidents)),
+          plain("book.fig.fewMonths", months(trouble.fewMonths)),
+        ],
+        see: ["houses.arrivals", "food.chain", "fire.watch"],
       },
       {
         id: "houses.hands", titleKey: "book.houses.hands", ...person("field_hand"),
@@ -652,7 +671,7 @@ export function buildBook(inputs: BookInputs): BookSample {
           line(terms.debtSelective ? "book.treasury.debt.1.only" : "book.treasury.debt.1", { limit: rings(debtLimit) }),
           ...(terms.rescueGift > 0 ? [line("book.treasury.debt.2", { gift: rings(terms.rescueGift) })] : []),
           ...(mission.yearlyAllowance > 0 ? [line(deeds ? "book.treasury.debt.3.deeds" : "book.treasury.debt.3", { allowance: rings(mission.yearlyAllowance) })] : []),
-          line(mission.failsByDebt ? "book.treasury.debt.4.fails" : "book.treasury.debt.4.safe", { years: economy.debtYears }),
+          line("book.treasury.debt.4"),
         ],
         figures: [
           plain("book.fig.debtLimit", rings(debtLimit)),

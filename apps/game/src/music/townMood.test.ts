@@ -18,7 +18,7 @@ const day = (sim: Sim, count = 1): void => {
 describe("the facts of a town", () => {
   it("an empty valley has nothing to worry about, and its age is counted in days", () => {
     const sim = testSim(openLand(24, 16));
-    expect(moodFacts(sim.view, content, rule)).toMatchObject({ age: 0, residents: 0, foodTenths: 0, burning: 0, plots: 0, dryPlots: 0, inDebt: false });
+    expect(moodFacts(sim.view, content, rule)).toMatchObject({ age: 0, residents: 0, foodTenths: 0, burning: 0, plots: 0, dryPlots: 0, inDebt: false, failing: false });
     day(sim, 3);
     expect(moodFacts(sim.view, content, rule).age).toBe(3);
   });

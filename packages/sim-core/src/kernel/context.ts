@@ -9,6 +9,7 @@ import type { Grid } from "../grid/grid";
 import { walkableTerrain } from "../grid/regions";
 import { createPathQueue } from "../routing/queue";
 import { startFlood } from "../systems/flood/flood";
+import { ANNAL_WIDTH } from "../systems/mission/annals";
 import { LEDGER_LINES, MISSION_PLAYING, readMissionStart } from "../systems/mission/mission";
 import { readCouncilSteps } from "../systems/mission/steps";
 import { createDerived, rebuildDerivedLayers } from "./derived";
@@ -124,7 +125,6 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     devCommandsUsed: 0,
     yearlyAllowance: start.yearlyAllowance,
     lowFunds: start.lowFunds,
-    debtFails: start.debtFails,
     rescueGiftSent: 0,
     councilGrainDue: start.councilGrain,
     debtLimit: start.debtLimit,
@@ -132,6 +132,10 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     rescueGift: start.rescueGift,
     councilStepsPaid: 0,
     fireFreeDays: 0,
+    townStood: 0,
+    famineMonths: 0,
+    thirstMonths: 0,
+    fewMonths: 0,
     floodWeights: new Int32Array(0),
     ledgerThisYear: new Int32Array(LEDGER_LINES.length),
     ledgerLastYear: new Int32Array(LEDGER_LINES.length),
@@ -140,6 +144,8 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     debtKinds: start.debtKinds,
     goals: start.goals,
     councilSteps: readCouncilSteps(content, mission),
+    annals: new Int32Array(0),
+    annalNow: new Int32Array(ANNAL_WIDTH),
     rng: createRngState(seed | 0),
     grid,
     buildings: createBuildingStore(INITIAL_STORE_CAPACITY),

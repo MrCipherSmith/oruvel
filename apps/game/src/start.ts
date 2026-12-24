@@ -144,9 +144,12 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
     window.clearTimeout(stopNotice);
     showNotice(noticeCard, { text: t("ui.page.loading") });
     const { startGame } = await import("./game.js");
-    await startGame(update, { mission, saves, storage, gate, city, afterGesture, music, soundContext, leave });
+    const town = await startGame(update, { mission, saves, storage, gate, city, afterGesture, music, soundContext, leave });
     // The town's first frame is drawn in the coming animation frame, before this is called in it.
-    window.requestAnimationFrame(() => picture?.close());
+    window.requestAnimationFrame(() => {
+      picture?.close();
+      town.shown();
+    });
   };
 
   // ---- The title and the saves screen ----

@@ -14,11 +14,11 @@ export type {
   BuildingAddedEvent, BuildingBurntEvent, BuildingRebuiltEvent, BuildingRemovedEvent, CouncilGiftEvent, DevCommandUsedEvent, FireOutEvent,
   FireRiskMarkedEvent, FireStartedEvent, FloodChangedEvent, FloodForecastEvent, GoalChangedEvent, GoodsStoredEvent,
   HouseAbandonedEvent, HouseTierChangedEvent, MissionContinuedEvent, MissionWonEvent, PlotChangedEvent, PlotHarvestedEvent,
-  ResidentsChangedEvent, RoadsChangedEvent, SimEvent, SimEventKind, WalkerDespawnedEvent, WalkerSpawnedEvent,
+  ResidentsChangedEvent, RoadsChangedEvent, SimEvent, SimEventKind, TownFewEvent, TownLostEvent, TownWantEvent, WalkerDespawnedEvent, WalkerSpawnedEvent,
 } from "./events";
 export type {
   BuildingsView, CartBlockAnswer, CitySummary, CouncilStepAnswer, DemolishAnswer, FloodView, GoalAnswer, GridView, HouseAnswer, LedgerAnswer, LedgerLineAnswer,
-  MissionView, PlacementAnswer, ReadonlyIntArray, RebuildAnswer, RoadStepAnswer, RouteAnswer, SimView, StartParameters, WalkersView,
+  MissionView, PlacementAnswer, ReadonlyIntArray, RebuildAnswer, RoadStepAnswer, RouteAnswer, SimView, StartParameters, TroubleView, WalkersView,
 } from "./view";
 // Rule vocabulary the interface shows: what a building reports, what a house can lack, what
 // a walker is doing (the walker column `state`) and what a plot is doing (the building column `state`).
@@ -30,6 +30,10 @@ export { RUIN_NONE, RUIN_REBUILT, RUIN_RUBBLE } from "../entities/buildings";
 export { COUNCIL_GIFT_REASONS, FUNDS_STATES, GOAL_KINDS, LEDGER_LINES, MISSION_STATUSES } from "../systems/mission/mission";
 export { STEP_KINDS } from "../systems/mission/steps";
 export type { StepKind } from "../systems/mission/steps";
+export { ANNAL_FIELDS } from "../systems/mission/annals";
+export type { AnnalField, AnnalMonth, LeaveCause } from "../systems/mission/annals";
+export { TOWN_STAGES } from "../systems/mission/trouble";
+export type { TownStage, TownWant } from "../systems/mission/trouble";
 export type { CouncilGiftReason, FundsState, GoalKind, LedgerLine, MissionStatus } from "../systems/mission/mission";
 export { HOUSE_NEEDS } from "../systems/housing/housing";
 export type { HouseNeed, NeedLine } from "../systems/housing/housing";

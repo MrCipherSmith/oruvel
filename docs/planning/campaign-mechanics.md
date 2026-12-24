@@ -219,8 +219,8 @@ Hands, rings and output from PRD 8.3 and 8.10; wages at 0.8 rings a hand a month
 | | 1 year | knot Year in Store | P | |
 | Debt | floor, by mission | the purse goes no lower: -300, -500, -600, -800, -900, -1,200, -1,600 in missions 2 to 8 | N | two months of the finished town's wages (table 1.1), rounded; replaces -2,000 |
 | | rescue gift, from mission 3 | the same amount, once; withheld for a broken record (P) | N size | with 1,500 and -2,000, mission 2 would have the hole that was found in mission 1 today |
-| | three years at the floor | the mission ends (P); **N:** switched off in mission 2 too, the first mission with an income | N | the switch `treasury.failsByDebt` exists (E) |
-| | at the floor | hands get what is there; until a month is paid in full, mood counts the lowest wage step | N | the PRD does not say what happens to unpaid wages; this is mild and ends by itself |
+| | three years at the floor | nothing by itself: debt ends no mission (D_town_lost; the switch `treasury.failsByDebt` is gone) | decided | at the floor wages stop, and a town without hands empties like any other in trouble |
+| | at the floor | hands get what is there; until a month is paid in full, mood counts the lowest wage step | N | **to be settled with M2-10:** D_town_lost says that wages stop at the floor and hands stay at home; this milder proposal is older |
 | Fertility | share of 255 | yield in proportion; harvest takes half | E | |
 | | missed by the water | 35 % carried over; 120 points with silt (from 5) | E / P | |
 | Watch coverage | 40 days without a warden | risk grows; mark at 60; from 100 a fire at 8 % a month | E | `risk.json`; no change proposed |

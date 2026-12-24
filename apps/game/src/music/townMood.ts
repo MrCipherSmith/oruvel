@@ -46,6 +46,7 @@ export function moodFacts(view: SimView, content: ContentDb, rule: MusicRuleDef)
   const { population, fundsState } = view.city();
   // Grain in a granary reaches nobody in a town without a stall.
   const units = stallGoods(view, content, -1) + (stalls > 0 ? stored : 0);
+  const { stage } = view.trouble;
   return {
     day: Math.floor(view.tick / ticksPerDay),
     age: Math.floor((view.tick - view.start.startTick) / ticksPerDay),
@@ -54,6 +55,8 @@ export function moodFacts(view: SimView, content: ContentDb, rule: MusicRuleDef)
     burning, plots, dryPlots,
     floodMonth: view.flood.active && content.calendar.months[view.date().monthIndex]?.id === rule.floodMonth,
     inDebt: fundsState === "funds.debt",
+    // A burning building alone also makes the stage "trouble": the fire has its own cause.
+    failing: stage !== "none" && (stage !== "trouble" || burning === 0),
   };
 }
 

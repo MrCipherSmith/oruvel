@@ -1,0 +1,30 @@
+/* The lines of the herald's letter; everything else of it is the Council's letter (MissionLetter.module.css). */
+.lack {
+  align-items: center;
+  line-height: 1.4;
+}
+
+.show {
+  flex: none;
+  min-block-size: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  border: var(--rc-hairline) solid var(--rc-line);
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  font-size: var(--rc-text-m);
+  font-weight: 650;
+}
+
+.show:hover {
+  background: var(--rc-plate-raised);
+}
+
+/* Shorter than the Council's letter: in a tall window it is as high as its words, and the town stays in view above it. */
+:global(html[data-rc-window="tall"]) .sheet {
+  align-self: end;
+  max-block-size: 100%;
+}
+
+:global(html[data-rc-window="tall"]) .show,
+:global(html[data-rc-window="low"]) .show {
+  min-block-size: 2.75rem;
+}

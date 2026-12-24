@@ -1,0 +1,67 @@
+/* The last evening over the map (lastEvening.ts). The layer covers the whole page, so that a lamp's place is a viewport pixel. */
+.evening {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: auto;
+  cursor: pointer;
+  isolation: auto;
+}
+
+/* Laid over the map as a filter, as the title's shade is: colours keep their hue and lose their light. The west keeps some of it longest. */
+.shade {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  mix-blend-mode: multiply;
+  --evening-night: color-mix(in srgb, color-mix(in srgb, var(--rc-slot-opening-dark) 55%, var(--rc-slot-accent-indigo)) 82%, black);
+  background: linear-gradient(
+    168deg,
+    color-mix(in srgb, var(--rc-slot-blossom-pink) 40%, var(--evening-night)),
+    var(--evening-night) 46%,
+    color-mix(in srgb, var(--evening-night) 84%, black)
+  );
+}
+
+.lamp {
+  position: absolute;
+  inset-block-start: -2.25rem;
+  inset-inline-start: -2.25rem;
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
+  opacity: 0;
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--rc-slot-crop-gold) 45%, white) 6%,
+    var(--rc-slot-accent-saffron) 16%,
+    color-mix(in srgb, var(--rc-slot-accent-saffron) 38%, transparent) 38%,
+    transparent
+  );
+}
+
+.skip {
+  position: fixed;
+  inset-block-end: calc(1.5rem + var(--rc-safe-bottom));
+  inset-inline-end: calc(1.5rem + var(--rc-safe-right));
+  min-block-size: 2.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 0.0625rem solid color-mix(in srgb, var(--rc-slot-lime-wash) 55%, transparent);
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--rc-slot-opening-dark) 60%, transparent);
+  color: var(--rc-slot-lime-wash);
+  font-family: var(--rc-font);
+  font-size: 1rem;
+  font-weight: 600;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.skip:hover {
+  border-color: var(--rc-slot-lime-wash);
+}
+
+.skip:focus-visible {
+  outline: 0.125rem solid var(--rc-slot-lime-wash);
+  outline-offset: 0.1875rem;
+}

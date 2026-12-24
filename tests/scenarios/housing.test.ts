@@ -210,7 +210,7 @@ describe("a town through its first year and a month (PRD 7.1)", () => {
     expect(fall[0]).toMatchObject({ tier: SHELTER, previous: HUT, tick: start + (first + 3) * TICKS_PER_MONTH + (lots[0] ?? 0) });
     // Residents beyond the lower tier's room leave on the fall, as one family walking out; the lot stays.
     const left = fork.eventsOf("residentsChanged").filter((e) => e.id === id && e.change < 0);
-    expect(left).toEqual([{ kind: "residentsChanged", id, residents: 5, change: -3, tick: fall[0]?.tick }]);
+    expect(left).toEqual([{ kind: "residentsChanged", id, residents: 5, change: -3, cause: "leftFall", tick: fall[0]?.tick }]);
     const leaving = fork.eventsOf("walkerSpawned").filter((e) => e.tick === fall[0]?.tick && content.walkers.kinds[e.walker]?.id === "leaving_family");
     expect(leaving).toHaveLength(1);
     expect(readings[first + 2]?.residents).toBe(5);

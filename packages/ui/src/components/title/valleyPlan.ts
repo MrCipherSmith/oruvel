@@ -99,7 +99,15 @@ export interface Walk {
   readonly walker: string;
   /** Where on the round they are when the picture begins, 0 up to 1. */
   readonly offset: number;
+  /** They leave: along the bank and out of the picture, without turning back. */
+  readonly away?: boolean;
 }
+
+/**
+ * Which valley is drawn: the one of the title, in the first hour of a day; or the evening after
+ * a town was left, for its last screen (docs/planning/town-lost.md).
+ */
+export type ValleyHour = "morning" | "leftEvening";
 
 /** Somebody's place on the round, and how far they have come since the picture began. */
 export interface Step extends Omit<Placed, "model"> {
@@ -170,12 +178,33 @@ function makeRound(): Round {
   };
 }
 
+/** The way out of the valley, at the pace of people who carry their house with them: past the houses on the quay, then nearer to the river, between the palms and the rocks. */
+const LEAVING = { from: -6, to: -26, houses: 2.4, river: 1.35, pace: 0.16 } as const;
+
+function awayPlace(beside: { readonly right: number; readonly behind: number }, time: number): Step {
+  const long = LEAVING.from - LEAVING.to;
+  const gone = Math.min(time * LEAVING.pace, long);
+  const z = LEAVING.from - gone + beside.behind * PERSON;
+  const bank = (at: number): number => {
+    const river = reachAt(at);
+    return river.x + river.half + LEAVING.houses + (LEAVING.river - LEAVING.houses) * smooth(15.4, 20, -at);
+  };
+  const dx = bank(z - LOOK) - bank(z + LOOK);
+  const dz = -2 * LOOK;
+  const step = Math.hypot(dx, dz);
+  const aside = beside.right * PERSON;
+  const x = bank(z) - (dz / step) * aside;
+  const at = z + (dx / step) * aside;
+  return { x, y: groundAt(x, at).y, z: at, size: PERSON, turn: Math.atan2(dx, dz), light: 0, sway: 0, way: gone / PERSON };
+}
+
 let round: Round | null = null;
 /** Half the way over which the direction is taken: it rounds the corners off. */
 const LOOK = 0.15;
 
 /** Where one person of a walker is at a time, in seconds. `beside` is their place in the family, in heights. */
 export function walkPlace(walk: Walk, beside: { readonly right: number; readonly behind: number }, time: number): Step {
+  if (walk.away === true) return awayPlace(beside, time);
   round ??= makeRound();
   const gone = time * PACE;
   const place = walk.offset * round.length + gone - beside.behind * PERSON;
@@ -201,7 +230,36 @@ const QUAY_LEVEL = 0.3;
 const QUARTER = Math.PI / 2;
 const HOUSES = ["buildings/house_lot_tier4", "buildings/house_lot_tier2", "buildings/house_lot_tier2", "buildings/house_lot_tier4", "buildings/house_lot_tier2"] as const;
 
-export function planValley(): ValleyPlan {
+/** What is left of a kind when the town was left; a kind that is not named stands as it stood. */
+const LEFT: Readonly<Record<string, string>> = {
+  "buildings/granary_full": "buildings/rubble_2x3", "buildings/granary_half": "buildings/granary_empty",
+  "buildings/food_stall_stocked": "buildings/food_stall_bare", "buildings/watch_post": "buildings/rubble_1x1",
+  "ground/flood_plot_growing": "ground/flood_plot_bare", "ground/flood_plot_sown": "ground/flood_plot_bare", "ground/flood_plot_ripe": "ground/flood_plot_bare",
+};
+/** Where the one light burns: the herald's house, in the row by the water, clear of the words in every shape of the window. */
+const LAST_LIGHT_Z = -16.5;
+
+/** The same town on the evening after it was left: more than half of the houses are rubble, one door is lit, one family walks away. */
+function leftValley(plan: ValleyPlan): ValleyPlan {
+  const random = seeded(31);
+  const isHouse = (thing: Placed): boolean => thing.model.startsWith("buildings/house");
+  const lightX = riverAt(LAST_LIGHT_Z).x + riverAt(LAST_LIGHT_Z).half + 4.1;
+  const off = (thing: Placed): number => Math.hypot(thing.x - lightX, thing.z - LAST_LIGHT_Z);
+  const herald = plan.things.filter(isHouse).reduce((best, thing) => (off(thing) < off(best) ? thing : best));
+  const things = plan.things.map((thing): Placed => {
+    if (!isHouse(thing)) return { ...thing, model: LEFT[thing.model] ?? thing.model, light: 0 };
+    if (thing === herald) return { ...thing, model: "buildings/house_lot_tier2", turn: 0, light: 1.25 };
+    return { ...thing, model: random() < (thing.model.endsWith("tier4") ? 0.86 : 0.6) ? "buildings/rubble_1x1" : thing.model, light: 0 };
+  });
+  const walks: Walk[] = [{ walker: "leaving_family", offset: 0, away: true }];
+  return { things, walks, smoke: [[herald.x + 0.3, herald.y + 1.4, herald.z]] };
+}
+
+export function planValley(hour: ValleyHour = "morning"): ValleyPlan {
+  return hour === "morning" ? livedValley() : leftValley(livedValley());
+}
+
+function livedValley(): ValleyPlan {
   const random = seeded(20);
   const things: Placed[] = [];
   const smoke: [number, number, number][] = [];

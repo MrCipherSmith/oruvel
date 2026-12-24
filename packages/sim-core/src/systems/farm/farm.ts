@@ -44,6 +44,7 @@ import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext } from "../../kernel/state";
 import { handsForIdlePlot } from "../city/labour";
 import { PLOT_CUT, PLOT_IDLE, PLOT_SOWN, footprintUnderWater, kindOf, staffOf, workersNeeded } from "../city/rules";
+import { ANNAL_HARVEST_CUT, tally } from "../mission/annals";
 
 const date: CalendarDate = { yearIndex: 0, monthIndex: 0, seasonIndex: 0, dayIndex: 0, dayOfYear: 0, tickOfDay: 0 };
 
@@ -160,6 +161,7 @@ function growPlot(ctx: SimContext, slot: number, plot: PlotDef, today: CalendarD
     } else {
       b.state[slot] = PLOT_IDLE;
     }
+    if (ctx.content.goods[good]?.category === "food") tally(ctx.state, ANNAL_HARVEST_CUT, units);
     ctx.events.push({ kind: "plotHarvested", id, good, amount: units });
     ctx.events.push({ kind: "plotChanged", id, state: b.state[slot] as number });
     return;

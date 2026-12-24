@@ -15,7 +15,7 @@ import { lookAt, multiply, perspective, type Mat4, type Vec3 } from "./sceneMath
 import { SOFT_FLOATS, softCount, writeSoft } from "./softThings";
 import { LAMP, shadowMatrix, shotFor, SUN, valleyColours, type ValleyColours } from "./valleyLight";
 import { loadTitlePeople, poseInto, type TitlePerson } from "./titlePeople";
-import { buildLand, planValley, walkPlace, type Placed, type ValleyPlan } from "./valleyPlan";
+import { buildLand, planValley, walkPlace, type Placed, type ValleyHour, type ValleyPlan } from "./valleyPlan";
 
 /** Longest piece of work at a time. */
 const STEP_MS = 10;
@@ -136,6 +136,7 @@ export interface PaintJob {
   readonly shadowSide: number;
   readonly figures: number;
   readonly plan: ValleyPlan;
+  readonly hour: ValleyHour;
   readonly kit: ReadonlyMap<string, KitModel>;
   readonly people: readonly TitlePerson[];
   readonly colour: Colours;
@@ -146,7 +147,7 @@ const NEAREST = 0.3;
 /** Paints the valley into a canvas, a piece at every step. */
 function* paintValley(canvas: HTMLCanvasElement, job: PaintJob): Generator<void, void, void> {
   const { width, height, plan, kit, colour } = job;
-  const colours = valleyColours(colour);
+  const colours = valleyColours(colour, job.hour);
   const { air, ambient, bounce, opening, ember, deep, land: ground } = colours;
   const sun = air.uSunColour;
   const shot = shotFor(job.shape);
@@ -498,12 +499,13 @@ function* paintValley(canvas: HTMLCanvasElement, job: PaintJob): Generator<void,
 export interface PaintOptions {
   readonly facts: () => PictureFacts;
   readonly kitUrl: string;
+  readonly hour: ValleyHour;
   readonly onShown: () => void;
   readonly onFailed: (reason: unknown) => void;
 }
 
-export function startPainted(host: HTMLElement, { facts, kitUrl, onShown, onFailed }: PaintOptions): Drawing {
-  const plan = planValley();
+export function startPainted(host: HTMLElement, { facts, kitUrl, hour, onShown, onFailed }: PaintOptions): Drawing {
+  const plan = planValley(hour);
   let stopped = false;
   let round = 0;
   // A message to oneself comes back at once, where a timer of 0 ms waits several.
@@ -520,7 +522,7 @@ export function startPainted(host: HTMLElement, { facts, kitUrl, onShown, onFail
     const fresh = document.createElement("canvas");
     const steps = paintValley(fresh, {
       width: Math.max(2, Math.round(now.width * setting.pixelRatio)), height: Math.max(2, Math.round(now.height * setting.pixelRatio)),
-      shape: pictureShape(now.width, now.height), shadowSide: setting.shadowSide, figures: setting.figures, plan, kit, people, colour: themeColours(host),
+      shape: pictureShape(now.width, now.height), shadowSide: setting.shadowSide, figures: setting.figures, plan, hour, kit, people, colour: themeColours(host),
     });
     const go = (): void => {
       if (stopped || mine !== round) return;
@@ -543,7 +545,7 @@ export function startPainted(host: HTMLElement, { facts, kitUrl, onShown, onFail
     go();
   };
   let watcher: ResizeObserver | null = null;
-  Promise.all([loadKitModels(plan.things.map((thing) => thing.model), kitUrl), loadTitlePeople(kitUrl)]).then(([kit, people]) => {
+  Promise.all([loadKitModels(plan.things.map((thing) => thing.model), kitUrl), loadTitlePeople(kitUrl, hour)]).then(([kit, people]) => {
     if (stopped) return;
     let size = "";
     watcher = new ResizeObserver(() => {

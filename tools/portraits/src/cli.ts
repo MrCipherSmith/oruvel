@@ -1,5 +1,5 @@
 // Command line of the portraits and of the people of the title. Both commands follow the asset build, whose props the people carry:
-//   pnpm assets        -> build   the people of the map -> assets/built/portraits/** and assets/built/title/people.bin
+//   pnpm assets        -> build   the people of the map -> assets/built/portraits/** and assets/built/title/*.bin
 //   pnpm assets:lint   -> lint    every built portrait, the index of them, and the people of the title
 
 import { dirname, resolve } from "node:path";

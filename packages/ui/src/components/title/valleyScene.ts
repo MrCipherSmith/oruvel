@@ -11,7 +11,7 @@ import { lookAt, multiply, perspective, type Vec3 } from "./sceneMaths";
 import { SOFT_FLOATS, softCount, writeSoft } from "./softThings";
 import { LAMP, shadowMatrix, shotFor, SUN, valleyColours } from "./valleyLight";
 import { loadTitlePeople, poseInto } from "./titlePeople";
-import { buildLand, planValley, walkPlace, type Placed } from "./valleyPlan";
+import { buildLand, planValley, walkPlace, type Placed, type ValleyHour } from "./valleyPlan";
 import {
   LAND_FRAGMENT, LAND_VERTEX, MODEL_FRAGMENT, MODEL_VERTEX, SHADOW_FRAGMENT, SKY_FRAGMENT, SKY_VERTEX, SOFT_FRAGMENT, SOFT_VERTEX, WATER_FRAGMENT, WATER_VERTEX,
 } from "./valleyShaders";
@@ -61,18 +61,19 @@ export interface ValleyOptions {
   readonly canvas: HTMLCanvasElement;
   readonly facts: () => PictureFacts;
   readonly kitUrl: string;
+  readonly hour: ValleyHour;
   readonly onShown: () => void;
   /** The picture cannot go on: the models did not come, a shader did not build, or the context was lost. */
   readonly onFailed: (reason: unknown) => void;
 }
 
-export function startValley(host: HTMLElement, { gl, canvas, facts, kitUrl, onShown, onFailed }: ValleyOptions): Drawing {
+export function startValley(host: HTMLElement, { gl, canvas, facts, kitUrl, hour, onShown, onFailed }: ValleyOptions): Drawing {
   let setting = pictureSetting(facts());
   let stopped = false;
   let resting = false;
   let frame = 0;
   host.append(canvas);
-  const colours = valleyColours(themeColours(host));
+  const colours = valleyColours(themeColours(host), hour);
 
   const programs = {
     sky: new Program(gl, SKY_VERTEX, SKY_FRAGMENT),
@@ -154,7 +155,7 @@ export function startValley(host: HTMLElement, { gl, canvas, facts, kitUrl, onSh
   };
 
   // ---- The things of the plan ----
-  const plan = planValley();
+  const plan = planValley(hour);
   const standing: Model[] = [];
   /** `walk`: which walker of the plan it belongs to; the boat is before them all. `move` puts it where it is at a time. */
   const moving: { readonly model: Model; readonly walk: number; readonly move: (time: number) => void }[] = [];
@@ -184,7 +185,7 @@ export function startValley(host: HTMLElement, { gl, canvas, facts, kitUrl, onSh
   const boat = upload(boatModel(colour("wood-dark"), colour("mud-brick-mid"), colour("linen-undyed")), boatData, gl.DYNAMIC_DRAW);
   moving.push({ model: boat.model, walk: -1, move(at) { place(boatData, 0, boatPlace(at)); refill(boat.places, boatData); } });
   const loadAll = async (): Promise<void> => {
-    const [kit, people] = await Promise.all([loadKitModels(plan.things.map((thing) => thing.model), kitUrl), loadTitlePeople(kitUrl)]);
+    const [kit, people] = await Promise.all([loadKitModels(plan.things.map((thing) => thing.model), kitUrl), loadTitlePeople(kitUrl, hour)]);
     if (stopped) return;
     for (const [name, model] of kit) {
       const things = plan.things.filter((thing) => thing.model === name);

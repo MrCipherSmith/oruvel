@@ -41,6 +41,10 @@ import { newBuilding } from "../city/entities";
 import { dayOfTick, kindOf } from "../city/rules";
 import { stampDesirability } from "../desirability/desirability";
 import { sendAway } from "../housing/housing";
+import {
+  ANNAL_BURNT_HOUSES, ANNAL_BURNT_OTHERS, ANNAL_BURNT_STORES, ANNAL_FIRES, ANNAL_FIRES_OUT, ANNAL_FIRES_SPREAD, ANNAL_LEFT_FIRE, ANNAL_MARKED,
+  ANNAL_REBUILT, tally,
+} from "../mission/annals";
 import { LEDGER_REPAIRS, book } from "../mission/mission";
 
 const EVENTS_STREAM = rngStreamIndex("events");
@@ -55,6 +59,8 @@ function ignite(ctx: SimContext, slot: number, spreadFrom: number): void {
   b.burnDays[slot] = ctx.content.risk.fireBurnDays;
   // The days without a fire are counted anew (systems/mission/steps.ts).
   ctx.state.fireFreeDays = 0;
+  tally(ctx.state, ANNAL_FIRES, 1);
+  if (spreadFrom !== NO_ENTITY) tally(ctx.state, ANNAL_FIRES_SPREAD, 1);
   ctx.events.push({
     kind: "fireStarted", id: idOfSlot(b, slot), building: b.kind[slot] as number,
     x: b.x[slot] as number, y: b.y[slot] as number, spreadFrom,
@@ -73,6 +79,7 @@ function raiseRisk(ctx: SimContext, phase: number, period: number): void {
     const now = before + kind.fireRisePerMonth > risk.eventAt ? risk.eventAt : before + kind.fireRisePerMonth;
     b.fireRisk[i] = now;
     if (before < risk.markerAt && now >= risk.markerAt) {
+      tally(state, ANNAL_MARKED, 1);
       ctx.events.push({ kind: "fireRiskMarked", id: idOfSlot(b, i), building: b.kind[i] as number, x: b.x[i] as number, y: b.y[i] as number });
     }
     if (now >= risk.eventAt && chance(state.rng, EVENTS_STREAM, risk.eventChancePercentPerMonth, 100)) ignite(ctx, i, NO_ENTITY);
@@ -122,7 +129,8 @@ function burnDown(ctx: SimContext, slot: number): void {
   const builtDay = b.builtDay[slot] as number;
   const previous = idOfSlot(b, slot);
   // The people walk away while the door still stands; the goods burn with the house.
-  sendAway(ctx, slot, b.residents[slot] as number);
+  sendAway(ctx, slot, b.residents[slot] as number, ANNAL_LEFT_FIRE);
+  tally(state, kind.role === "house" ? ANNAL_BURNT_HOUSES : kind.storage !== null ? ANNAL_BURNT_STORES : ANNAL_BURNT_OTHERS, 1);
   demolishBuilding(ctx, slot);
   forgetGoneBuildings(state);
   const rubble = newBuilding(state, kindIndex, x, y, w, h, builtDay);
@@ -192,6 +200,7 @@ export function wardenPasses(ctx: SimContext, walker: number, here: number, radi
       if (b.fireRisk[slot] !== 0) b.fireRisk[slot] = 0;
       if (b.burnDays[slot] !== 0) {
         b.burnDays[slot] = 0;
+        tally(state, ANNAL_FIRES_OUT, 1);
         ctx.events.push({ kind: "fireOut", id, by: idOfSlot(state.walkers, walker) });
       }
     }
@@ -245,6 +254,7 @@ export function rebuild(ctx: SimContext, cmd: RebuildCommand): Failure | null {
   const slot = check.slot;
   book(state, LEDGER_REPAIRS, -check.cost);
   b.ruin[slot] = RUIN_REBUILT;
+  tally(state, ANNAL_REBUILT, 1);
   // It stands anew from today: the refund window and its place in the order of staffing.
   const today = dayOfTick(ctx.content, state.tick);
   b.builtDay[slot] = today > 0xffff ? 0xffff : today;

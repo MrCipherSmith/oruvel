@@ -5,6 +5,7 @@
 import styles from "./TitlePicture.module.css";
 import type { Drawing } from "./drawing";
 import type { PictureAsked } from "./pictureSetting";
+import type { ValleyHour } from "./valleyPlan";
 
 /**
  * title: the words' shade lies over it. sheet: dimmed and still under a sheet. waking: a town
@@ -22,13 +23,15 @@ export interface TitlePictureOptions {
   readonly kitUrl: string;
   readonly scene?: PictureScene;
   readonly asked?: PictureAsked | null;
+  /** The first hour of a day (the title), or the evening after a town was left. */
+  readonly hour?: ValleyHour;
   /** The drawing begins after this: what the menu shows comes first. Its code is fetched at once. */
   readonly after?: Promise<unknown>;
 }
 
 const LESS_MOVEMENT = "(prefers-reduced-motion: reduce)";
 
-export function mountTitlePicture(host: HTMLElement, { kitUrl, scene: first = "title", asked = null, after }: TitlePictureOptions): TitlePicture {
+export function mountTitlePicture(host: HTMLElement, { kitUrl, scene: first = "title", asked = null, hour = "morning", after }: TitlePictureOptions): TitlePicture {
   let scene = first;
   let closed = false;
   let drawing: Drawing | null = null;
@@ -39,6 +42,7 @@ export function mountTitlePicture(host: HTMLElement, { kitUrl, scene: first = "t
   host.setAttribute("aria-hidden", "true");
   host.dataset["testid"] = "title-picture";
   host.dataset["scene"] = scene;
+  host.dataset["hour"] = hour;
   host.dataset["shown"] = "no";
   host.append(veil);
   host.hidden = false;
@@ -59,7 +63,7 @@ export function mountTitlePicture(host: HTMLElement, { kitUrl, scene: first = "t
       drawing?.stop();
       host.replaceChildren(veil);
       drawing = startDrawing(host, {
-        asked, kitUrl, moving: scene !== "waking", lessMovement: () => query.matches,
+        asked, kitUrl, hour, moving: scene !== "waking", lessMovement: () => query.matches,
         onShown() {
           if (closed) return;
           host.dataset["shown"] = "yes";

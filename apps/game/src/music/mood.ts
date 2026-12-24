@@ -28,9 +28,11 @@ export interface MoodFacts {
   /** Whether this is the month in which the year's flood is judged. */
   readonly floodMonth: boolean;
   readonly inDebt: boolean;
+  /** The town itself says that it empties, or that all of it lacks food or water (D_town_lost). */
+  readonly failing: boolean;
 }
 
-export const MOOD_CAUSES = ["fire", "food", "leaving", "flood", "debt"] as const;
+export const MOOD_CAUSES = ["fire", "food", "leaving", "flood", "debt", "failing"] as const;
 export type MoodCause = (typeof MOOD_CAUSES)[number];
 
 export interface MoodAnswer {
@@ -49,6 +51,7 @@ export function createMoodRule(rule: MusicRuleDef): (facts: MoodFacts) => MoodAn
   let past: { readonly day: number; readonly residents: number }[] = [];
   const hold: Readonly<Record<MoodCause, number>> = {
     fire: rule.fireHoldDays, food: rule.foodHoldDays, leaving: rule.leavingHoldDays, flood: rule.floodHoldDays, debt: rule.debtHoldDays,
+    failing: 0, // the town has counted months by itself
   };
   return (facts) => {
     const { day } = facts;
@@ -63,6 +66,7 @@ export function createMoodRule(rule: MusicRuleDef): (facts: MoodFacts) => MoodAn
       leaving: gone >= rule.leavingMinResidents && gone * 100 >= most * rule.leavingPercent,
       flood: facts.floodMonth && facts.plots >= rule.floodMinPlots && facts.dryPlots * 100 >= facts.plots * rule.floodDryPlotsPercent,
       debt: facts.inDebt,
+      failing: facts.failing,
     };
     const causes: MoodCause[] = [];
     for (const cause of MOOD_CAUSES) {

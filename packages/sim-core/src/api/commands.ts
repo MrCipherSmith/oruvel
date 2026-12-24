@@ -170,6 +170,7 @@ export const REJECT_REASONS = [
   "reject.dev.unknownStrength",
   "reject.dev.unknownGood",
   "reject.dev.notStorage",
+  "reject.mission.lost",
 ] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number] & TextKey;
 

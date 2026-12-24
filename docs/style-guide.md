@@ -42,7 +42,7 @@ is assembled from the same kit of parts, so a new one cannot stand out (pillar P
 | Categories | `buildings`, `props`, `monuments`; `ground`: flat one-tile pieces that join edge to edge (path pieces, field tiles); `figures`: one static figure per walker role, carried things included, facing +Z, origin between the feet; `goods`: one small model per good |
 | Icons | `assets/built/icons/`: rendered icons, glyph atlases and two index files (section 11) |
 | Portraits | `assets/built/portraits/`: pictures of people and their index (section 11) |
-| People of the title | `assets/built/title/people.bin` (section 11) |
+| People of the title | `assets/built/title/people.bin`, and `leaving.bin` for the last screen of a lost town (section 11) |
 | Node extras | `rc`: `id`, `variant`, `slice`, `category`, `footprint`, `recipe`, `paletteVersion`, `attach` |
 
 ## 3. Proportions

@@ -41,13 +41,14 @@
 // more. A granary that is taken back or cleared on the day it was placed has received
 // nothing, so nothing is lost; one that holds the grain cannot be taken back with "undo"
 // (it holds goods), only cleared, and then the grain goes with it like any other goods.
+// DEBT ENDS NO MISSION (decision D_town_lost). A purse at the limit buys nothing more, and a
+// town that suffers from it empties like a town in any other trouble: that one ending is in
+// systems/mission/trouble.ts.
 // NOT BUILT YET: the Kept Word that can withhold the rescue gift (FR-MISS-08, mission 3),
-// the stop of imports in debt (trade, mission 4), and FAILURE BY DEBT (FR-ECON-06,
-// FR-MISS-04). The failure is a switch per mission, `debtFails` in the state (mission 1 has
-// it off). When the flow is built it hooks in at the place marked in `councilPurse`: a
-// count of full years spent at the limit, taken at the year's turn, and the end of the
-// mission at `economy.debtYears`; that count is a new state field (state-field checklist,
-// row "tax step, debt-year counter").
+// the stop of imports in debt (trade, mission 4), and the wages a town pays itself
+// (FR-ECON-06, mission 2): at the debt limit they stop, so the hands stay at home and wells,
+// stalls and fields stand still. Where the Council pays the wages (mission 1) it goes on
+// paying them whatever the purse holds. The annals then gain a field for unpaid wages.
 //
 // THE START VALUES of a mission are read once, when the city is made (`readMissionStart`),
 // and copied into the state: the start date as the first tick, the purse, whether the
@@ -140,9 +141,6 @@ function councilPurse(ctx: SimContext): void {
   const state = ctx.state;
   if (state.sandbox === 1) return;
   if (state.tick % ticksPerYear(ctx.content.calendar) === 0 && state.tick !== state.startTick) {
-    // (Failure by debt hooks in here: count the year that has just ended if the purse stood
-    // at the limit all through it, and end the mission at `economy.debtYears`, only while
-    // `state.debtFails === 1`. See the header.)
     if (state.missionStatus === MISSION_PLAYING) councilSends(ctx, LEDGER_ALLOWANCE, "council.gift.allowance", state.yearlyAllowance);
   }
   if (state.funds < 0 && state.rescueGiftSent === 0 && councilSends(ctx, LEDGER_GIFTS, "council.gift.rescue", state.rescueGift)) {
@@ -207,7 +205,9 @@ export const MISSION_WON = 1;
 export const MISSION_GOVERNING = 2;
 /** The player moved on to the next mission. */
 export const MISSION_MOVED_ON = 3;
-export const MISSION_STATUSES = ["playing", "won", "governing", "movedOn"] as const;
+/** The town has emptied (systems/mission/trouble.ts). A victory before it stays recorded in `wonTickPlusOne`. */
+export const MISSION_LOST = 4;
+export const MISSION_STATUSES = ["playing", "won", "governing", "movedOn", "lost"] as const;
 export type MissionStatus = (typeof MISSION_STATUSES)[number];
 
 /** The most grain a mission may promise: what one cell of a store's stock can count. */
@@ -220,7 +220,6 @@ export interface MissionStart {
   councilPaysWages: number;
   yearlyAllowance: number;
   lowFunds: number;
-  debtFails: number;
   debtLimit: number;
   /** 1 when the mission lends for the kinds of `debtKinds` only. */
   debtSelective: number;
@@ -265,14 +264,13 @@ export function readMissionStart(content: ContentDb, mission: MissionDef): Missi
   const spec = mission as MissionDef & {
     readonly startFunds?: unknown; readonly startYear?: unknown; readonly startMonth?: unknown; readonly startDay?: unknown;
     readonly councilPaysWages?: unknown; readonly allowedRoads?: unknown; readonly allowedBuildings?: unknown; readonly goals?: unknown;
-    readonly yearlyAllowance?: unknown; readonly lowFunds?: unknown; readonly failsByDebt?: unknown; readonly councilGrain?: unknown;
+    readonly yearlyAllowance?: unknown; readonly lowFunds?: unknown; readonly councilGrain?: unknown;
     readonly debtLimit?: unknown; readonly debtOnlyFor?: unknown; readonly rescueGift?: unknown;
   };
   const allowance = spec.yearlyAllowance === undefined ? 0 : spec.yearlyAllowance;
   const lowFunds = spec.lowFunds === undefined ? 0 : spec.lowFunds;
   if (!isInt(allowance) || allowance < 0) badMission("yearlyAllowance");
   if (!isInt(lowFunds) || lowFunds < 0) badMission("lowFunds");
-  if (spec.failsByDebt !== undefined && typeof spec.failsByDebt !== "boolean") badMission("failsByDebt");
   // A mission that says nothing of its own (undefined or null) has the economy's limit and gift.
   const debtLimit = spec.debtLimit ?? content.economy.debtLimit;
   const rescueGift = spec.rescueGift ?? content.economy.rescueGift;
@@ -325,10 +323,9 @@ export function readMissionStart(content: ContentDb, mission: MissionDef): Missi
     sandbox: real ? 0 : 1,
     // Nobody is held to wages in a sandbox city.
     councilPaysWages: !real || spec.councilPaysWages === true ? 1 : 0,
-    // The Council's purse is for real missions. Failure by debt holds in every mission that does not switch it off (FR-ECON-06).
+    // The Council's purse is for real missions.
     yearlyAllowance: real ? (allowance as number) : 0,
     lowFunds: real ? (lowFunds as number) : 0,
-    debtFails: real && spec.failsByDebt !== false ? 1 : 0,
     debtLimit: debtLimit as number,
     debtSelective: (spec.debtOnlyFor ?? null) === null ? 0 : 1,
     debtKinds: flagsOf(spec.debtOnlyFor ?? undefined, content.buildings.length, "debtOnlyFor"),

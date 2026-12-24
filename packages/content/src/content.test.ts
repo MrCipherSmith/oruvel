@@ -83,7 +83,7 @@ describe("shipped content", () => {
 
   it("every data file says how its values were derived, and compile refuses a file that does not", () => {
     const files = documents(rawBaseContent);
-    expect(files.length).toBe(16);
+    expect(files.length).toBe(17);
     for (const { name, doc } of files) {
       expect(typeof doc["_note"], name).toBe("string");
       expect((doc["_note"] as string).length, name).toBeGreaterThan(40);
@@ -191,7 +191,7 @@ describe("data set 1 (PRD sections 6 to 8)", () => {
   });
 
   it("holds the money, labour and fire tunables", () => {
-    expect(content.economy).toMatchObject({ taxStepsPercent: [0, 50, 100, 150, 200], defaultTaxStep: 2, refundPercent: 100, fullRefundDays: 6, debtLimit: -2000, debtYears: 3, rescueGift: 1500 });
+    expect(content.economy).toMatchObject({ taxStepsPercent: [0, 50, 100, 150, 200], defaultTaxStep: 2, refundPercent: 100, fullRefundDays: 6, debtLimit: -2000, rescueGift: 1500 });
     expect(content.labour).toMatchObject({ minEfficiencyPercent: 25, wageSteps: [4, 6, 8, 10, 12], defaultWageStep: 2, wageWorkers: 10 });
     expect(content.labour.sectors.length).toBe(9);
     expect(content.risk).toMatchObject({ markerAt: 60, eventAt: 100, eventChancePercentPerMonth: 8, fireBurnDays: 5, fireSpreadPercentPerDay: 10, rebuildCostPercent: 50 });

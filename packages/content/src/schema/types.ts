@@ -346,8 +346,6 @@ export interface EconomyDef {
   readonly fullRefundDays: number;
   /** Lowest funds allowed (a negative number), in a mission that names no limit of its own. */
   readonly debtLimit: number;
-  /** Full years at the debt limit that end a mission. */
-  readonly debtYears: number;
   /** Rings of the one rescue gift, in a mission that names none of its own. */
   readonly rescueGift: number;
   /** Index into `goods`: what the Council sends to a town's first granary in a mission that promises grain (`MissionSpec.councilGrain`). */
@@ -406,6 +404,28 @@ export interface RiskDef {
   readonly rebuildCostPercent: number;
   /** Index into `ContentDb.services`: the service whose walker resets fire risk and puts fires out. */
   readonly fireService: number;
+}
+
+/** A want of the whole town: of food (famine) or of water (thirst). */
+export interface TownWantDef {
+  /** A month counts when fewer than this percent of the residents have it at home. */
+  readonly townSharePercent: number;
+  /** From this month in a row on, families leave. */
+  readonly months: number;
+  /** Chance at a house's monthly check that a house in want loses one family. */
+  readonly leaveChancePercent: number;
+}
+
+/** When a town is in trouble as a whole, and when it is lost (sim-core systems/mission/trouble.ts). */
+export interface TroubleDef {
+  /** The rule begins once the town has had this many residents. */
+  readonly stoodAt: number;
+  /** Fewer residents than this at a month's end and the month counts. */
+  readonly fewResidents: number;
+  /** The town is lost at this many such month ends in a row. */
+  readonly fewMonths: number;
+  readonly famine: TownWantDef;
+  readonly thirst: TownWantDef;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -500,8 +520,6 @@ export interface MissionSpec extends MissionDef {
   readonly rescueGift: number | null;
   /** What the Council pays for, each once, in the order in which a town is expected to reach them. Empty for nothing. */
   readonly councilSteps: readonly CouncilStepDef[];
-  /** Whether standing at the debt limit for `economy.debtYears` full years ends the mission (PRD FR-ECON-06). */
-  readonly failsByDebt: boolean;
   /** Units of `economy.councilGrainGood` the Council sends, once, to the town's first granary with a road; 0 for none. */
   readonly councilGrain: number;
   /** Road indices the player may lay. */
@@ -569,6 +587,7 @@ export interface ContentDb {
   readonly labour: LabourDef;
   readonly mood: MoodDef;
   readonly risk: RiskDef;
+  readonly trouble: TroubleDef;
   /** In campaign order. */
   readonly missions: readonly MissionSpec[];
   readonly closure: ClosureDef;
@@ -598,6 +617,8 @@ export interface RawContent {
   /** Money and labour tunables. */
   readonly economy: unknown;
   readonly risk: unknown;
+  /** When a town is in trouble as a whole, and when it is lost. */
+  readonly trouble: unknown;
   /** One entry per data/missions/<id>/mission.json. */
   readonly missions: readonly unknown[];
   readonly closure: unknown;

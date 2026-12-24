@@ -178,7 +178,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   rejectUnknownKeys(start, `${path}.start`, ["year", "month", "day", "funds", "councilPaysWages"]);
 
   const treasury = asObject(doc["treasury"], `${path}.treasury`);
-  rejectUnknownKeys(treasury, `${path}.treasury`, ["yearlyAllowance", "lowFundsBelow", "debtLimit", "debtOnlyFor", "rescueGift", "failsByDebt", "councilGrain", "steps"]);
+  rejectUnknownKeys(treasury, `${path}.treasury`, ["yearlyAllowance", "lowFundsBelow", "debtLimit", "debtOnlyFor", "rescueGift", "councilGrain", "steps"]);
 
   const allowedRoads = refIndices(refs.roads, doc["allowedRoads"], `${path}.allowedRoads`, "road", 1);
   const allowedBuildings = refIndices(refs.buildings, doc["allowedBuildings"], `${path}.allowedBuildings`, "building", 1);
@@ -242,7 +242,6 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     debtOnlyFor,
     rescueGift: treasury["rescueGift"] === null ? null : asInt(treasury["rescueGift"], `${path}.treasury.rescueGift`, 0, MAX_AMOUNT),
     councilSteps: steps.map((entry, i) => compileStep(entry, `${path}.treasury.steps[${String(i)}]`, refs, grain)),
-    failsByDebt: asBool(treasury["failsByDebt"], `${path}.treasury.failsByDebt`),
     councilGrain: grain,
     allowedRoads,
     allowedBuildings,

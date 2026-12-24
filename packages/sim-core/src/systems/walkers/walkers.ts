@@ -53,6 +53,7 @@ import {
   bestGoodHeld, findSource, findTaker, lastSearchFlooded, lastSearchTile, loadCarter, storageRoom,
 } from "../goods/cartage";
 import { larderPerUnit } from "../housing/housing";
+import { ANNAL_CAME, ANNAL_HARVEST_STORED, tally } from "../mission/annals";
 import { wardenPasses } from "../risk/fire";
 import {
   WALKER_BUY, WALKER_BUY_BACK, WALKER_CART, WALKER_CART_BACK, WALKER_LEAVE, WALKER_MIGRATE, WALKER_PATROL,
@@ -378,7 +379,10 @@ function arrive(ctx: SimContext, i: number): void {
           const cell = target * state.stock.width + good;
           state.stock.data[cell] = (state.stock.data[cell] as number) + put;
           walkers.amount[i] = amount - put;
-          if (put > 0) ctx.events.push({ kind: "goodsStored", id: idOfSlot(b, target), good, amount: put });
+          if (put > 0) {
+            if (content.goods[good]?.category === "food") tally(state, ANNAL_HARVEST_STORED, put);
+            ctx.events.push({ kind: "goodsStored", id: idOfSlot(b, target), good, amount: put });
+          }
         }
       }
       if ((walkers.amount[i] as number) > 0) {
@@ -453,6 +457,7 @@ function arrive(ctx: SimContext, i: number): void {
         const settle = people < room ? people : room > 0 ? room : 0;
         if (settle > 0) {
           b.residents[target] = (b.residents[target] as number) + settle;
+          tally(state, ANNAL_CAME, settle);
           ctx.events.push({ kind: "residentsChanged", id: idOfSlot(b, target), residents: b.residents[target] as number, change: settle });
         }
       }

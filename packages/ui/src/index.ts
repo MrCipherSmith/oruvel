@@ -28,6 +28,14 @@ export { mountTitlePicture } from "./components/title/titlePicture";
 export type { PictureScene, TitlePicture, TitlePictureOptions } from "./components/title/titlePicture";
 export type { PictureAsked } from "./components/title/pictureSetting";
 export type { FrontHandle, FrontOptions } from "./mountFront";
+// --- a lost town: its last evening and its last screen (D_town_lost): begin ---
+export { mountLostTown } from "./mountLostTown";
+export type { LostTownOptions } from "./mountLostTown";
+export { playLastEvening } from "./components/lost/lastEvening";
+export type { EveningLamp, LastEvening, LastEveningOptions } from "./components/lost/lastEvening";
+export type { LostMoment, LostTown } from "./lostTown";
+export { mockLostTown } from "./mock/mockLostTown";
+// --- a lost town: end ---
 export { SavesScreen } from "./components/SavesScreen";
 export type { SavesScreenProps } from "./components/SavesScreen";
 export { TitleScreen } from "./components/TitleScreen";
@@ -38,7 +46,7 @@ export type { MockFrontBridge, MockSaveNames } from "./mock/mockFront";
 export { connectGuidance } from "./guidance";
 export type {
   GuidanceBridge, GuidanceSample, GuideSample, GuideStep, HeraldLine, HeraldSample, HeraldSeverity, HouseNeedLine, HouseNeedsSample,
-  LetterGoal, LetterSample, PlaceLabelSample,
+  LetterGoal, LetterSample, PlaceLabelSample, TownLackLine, TownLetterSample,
 } from "./guidance";
 // --- guidance: end ---
 // --- voice (the strip of the herald's words, "listen" of a letter, the voice setting): begin ---

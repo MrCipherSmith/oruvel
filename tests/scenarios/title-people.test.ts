@@ -10,7 +10,7 @@ import { groundAt, planValley, walkPlace } from "../../packages/ui/src/component
 import { poseInto, readTitlePeople, type TitlePerson } from "../../packages/ui/src/components/title/titlePeople.js";
 import { figureStill, type GameKit } from "../../packages/render-babylon/src/game/figure/peopleEntry.js";
 import { buildAssets } from "../../tools/asset-build/src/index.js";
-import { buildTitlePeople, lintTitlePeople, loadPeopleKit, TITLE_PEOPLE_FILE, TITLE_WALKERS } from "../../tools/portraits/src/index.js";
+import { buildTitlePeople, LEAVING_WALKERS, lintTitlePeople, loadPeopleKit, TITLE_PEOPLE_FILE, TITLE_WALKERS } from "../../tools/portraits/src/index.js";
 import { titlePeople } from "../../tools/portraits/src/titlePeople.js";
 
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -109,6 +109,28 @@ describe("the people of the title", () => {
       places.forEach((family, i) => {
         for (const other of places.slice(i + 1).flat()) for (const { step } of family) expect(Math.hypot(step.x - other.step.x, step.z - other.step.z), `after ${String(time)} s`).toBeGreaterThan(0.35);
       });
+    }
+  });
+
+  it("of the lost town walk away along the bank, over dry ground, and stand still at the end", () => {
+    const family = readTitlePeople(new Uint8Array(titlePeople(kit, LEAVING_WALKERS)).buffer);
+    expect(family.length).toBe(3);
+    const plan = planValley("leftEvening");
+    const [walk] = plan.walks;
+    if (walk === undefined) throw new Error("nobody walks away");
+    const inTheWay = plan.things.filter((thing) => /palm|rock|buildings/.test(thing.model));
+    for (const person of family) {
+      let before = walkPlace(walk, person, 0);
+      for (let time = 0.5; time < 160; time += 0.5) {
+        const step = walkPlace(walk, person, time);
+        const what = `${String(person.right)} after ${String(time)} s, z ${step.z.toFixed(1)}`;
+        expect(step.z, what).toBeLessThanOrEqual(before.z + 1e-9);
+        expect(groundAt(step.x, step.z).edge, what).toBeGreaterThan(0.5);
+        expect(Math.abs(step.y - before.y), what).toBeLessThan(0.05);
+        for (const thing of inTheWay) expect(Math.max(Math.abs(thing.x - step.x), Math.abs(thing.z - step.z)), `${what}: ${thing.model}`).toBeGreaterThan(thing.model.startsWith("buildings") ? 0.9 : 0.27);
+        before = step;
+      }
+      expect(walkPlace(walk, person, 200)).toEqual(walkPlace(walk, person, 300));
     }
   });
 

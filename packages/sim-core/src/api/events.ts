@@ -2,6 +2,8 @@
 // called back). Plain data; content is named by table index, entities by id.
 import type { CouncilGiftReason } from "../systems/mission/mission";
 import type { StepKind } from "../systems/mission/steps";
+import type { LeaveCause } from "../systems/mission/annals";
+import type { TownWant } from "../systems/mission/trouble";
 
 /** A rectangle of tiles (corners inclusive) whose `road` layer changed. */
 export interface RoadsChangedEvent {
@@ -70,6 +72,8 @@ export interface ResidentsChangedEvent {
   readonly residents: number;
   /** How many came (positive) or left (negative). */
   readonly change: number;
+  /** Why they left: the annals' name of the cause. Absent when they came. */
+  readonly cause?: LeaveCause;
 }
 
 /** A house rose or fell one tier (indices into ContentDb.housing.tiers). */
@@ -222,6 +226,39 @@ export interface CouncilStepPaidEvent {
   readonly funds: number;
 }
 
+/**
+ * A famine or a thirst of the whole town (systems/mission/trouble.ts), told on the first tick
+ * of every month in which it is counted and once more, with `months` 0, when it is over.
+ */
+export interface TownWantEvent {
+  readonly kind: "townWant";
+  readonly want: TownWant;
+  /** Months in a row counted so far; 0 when it is over. */
+  readonly months: number;
+  /** Months until families begin to leave; 0 when they do already, and when it is over. */
+  readonly monthsUntilLeaving: number;
+}
+
+/**
+ * Hardly anyone lives in the town: told at every month's end that is counted, and once more,
+ * with `months` 0, when enough people live there again.
+ */
+export interface TownFewEvent {
+  readonly kind: "townFew";
+  /** Month ends in a row counted so far; 0 when it is over. */
+  readonly months: number;
+  /** Month ends left until the town is lost. 1: this is the last month. */
+  readonly monthsLeft: number;
+  readonly residents: number;
+}
+
+/** The town is lost. Reported once; a "townFew" event with `monthsLeft` 0 stands just before it. */
+export interface TownLostEvent {
+  readonly kind: "townLost";
+  readonly tick: number;
+  readonly residents: number;
+}
+
 /** A developer command was accepted; the city is marked from now on (`SimView.devCommandsUsed`). */
 export interface DevCommandUsedEvent {
   readonly kind: "devCommandUsed";
@@ -240,6 +277,9 @@ export type SimEvent =
   | CouncilGiftEvent
   | CouncilGrainEvent
   | CouncilStepPaidEvent
+  | TownWantEvent
+  | TownFewEvent
+  | TownLostEvent
   | DevCommandUsedEvent
   | ResidentsChangedEvent
   | HouseTierChangedEvent

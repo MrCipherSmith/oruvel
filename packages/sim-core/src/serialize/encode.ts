@@ -9,6 +9,7 @@ import { GRID_LAYER_NAMES } from "../grid/grid";
 import type { IntArray } from "../kernel/hash";
 import { PATH_QUEUE_COLUMN_NAMES } from "../routing/queue";
 import { floodStrengthIds } from "../systems/flood/params";
+import { ANNAL_FIELDS } from "../systems/mission/annals";
 import { GOAL_KINDS, LEDGER_LINES } from "../systems/mission/mission";
 import { STEP_KINDS } from "../systems/mission/steps";
 import { RNG_STREAMS } from "../kernel/rng";
@@ -56,6 +57,7 @@ export function encodeState(state: SimState, content: ContentDb): SaveDoc {
       ledgerLines: [...LEDGER_LINES],
       goalKinds: [...GOAL_KINDS],
       stepKinds: [...STEP_KINDS],
+      annalFields: [...ANNAL_FIELDS],
     },
     grid: { width: state.grid.width, height: state.grid.height, layers },
     buildings: encodeStore(state.buildings, BUILDING_COLUMN_NAMES),
@@ -88,7 +90,6 @@ export function encodeState(state: SimState, content: ContentDb): SaveDoc {
       devCommandsUsed: state.devCommandsUsed,
       yearlyAllowance: state.yearlyAllowance,
       lowFunds: state.lowFunds,
-      debtFails: state.debtFails,
       rescueGiftSent: state.rescueGiftSent,
       councilGrainDue: state.councilGrainDue,
       debtLimit: state.debtLimit,
@@ -96,6 +97,10 @@ export function encodeState(state: SimState, content: ContentDb): SaveDoc {
       rescueGift: state.rescueGift,
       councilStepsPaid: state.councilStepsPaid,
       fireFreeDays: state.fireFreeDays,
+      townStood: state.townStood,
+      famineMonths: state.famineMonths,
+      thirstMonths: state.thirstMonths,
+      fewMonths: state.fewMonths,
       ledgerThisYear: state.ledgerThisYear.slice(),
       ledgerLastYear: state.ledgerLastYear.slice(),
       allowedBuildings: state.allowedBuildings.slice(),
@@ -103,6 +108,8 @@ export function encodeState(state: SimState, content: ContentDb): SaveDoc {
       debtKinds: state.debtKinds.slice(),
       goals: state.goals.slice(),
       councilSteps: state.councilSteps.slice(),
+      annals: state.annals.slice(),
+      annalNow: state.annalNow.slice(),
       undoPieces: state.undoPieces.slice(),
       freshRoads: state.freshRoads.slice(),
       floodWeights: state.floodWeights.slice(),

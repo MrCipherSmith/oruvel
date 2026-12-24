@@ -3,6 +3,7 @@
 //  - the Herald: message cards and their log (FR-UI-13, FR-UI-15);
 //  - the guide: one line on what to do next in mission 1, with the steps the town has done;
 //  - the mission letter of the Council (FR-MISS-02);
+//  - the herald's letter to a town that is about to be lost (D_town_lost);
 //  - the name of the valley's entry under the pointer;
 //  - what a house needs, for the inspector (FR-HOUS-05, FR-HOUS-06).
 //
@@ -98,6 +99,25 @@ export interface LetterSample {
   readonly goals: readonly LetterGoal[];
 }
 
+/** One thing a town in trouble lacks now. */
+export interface TownLackLine {
+  readonly id: string;
+  readonly textKey: TextKey;
+  readonly textParams?: TextParams;
+  /** True when "show me" can lead to a place on the map. */
+  readonly hasPlace: boolean;
+}
+
+/** The herald's letter at the two last stages before a town is lost: the clock stands while it is open. */
+export interface TownLetterSample {
+  readonly stage: "few" | "lastMonth";
+  readonly titleKey: TextKey;
+  readonly bodyKey: TextKey;
+  readonly bodyParams: TextParams;
+  /** What is missing now, counted anew with every sample; when nothing is, one line that says so. */
+  readonly lacks: readonly TownLackLine[];
+}
+
 /** A name shown at the pointer while it rests on a landmark of the map or on a townsperson. */
 export interface PlaceLabelSample {
   /** Screen point in CSS pixels. */
@@ -114,6 +134,8 @@ export interface GuidanceSample {
   readonly guide: GuideSample | null;
   /** Null when this mission has no letter. */
   readonly letter: LetterSample | null;
+  /** The letter about a town that is about to be lost, or nothing while there is none to read. */
+  readonly townLetter?: TownLetterSample | null;
   readonly placeLabel: PlaceLabelSample | null;
 }
 
@@ -159,6 +181,10 @@ export interface GuidanceBridge {
   markLogRead(): void;
   setGuideDismissed(dismissed: boolean): void;
   setLetterOpen(open: boolean): void;
+  /** The letter about the town was read: it goes, and the clock runs on if the letter had stopped it. */
+  closeTownLetter(): void;
+  /** "Show me" of one of its lines: the letter goes, the view moves there, and the clock keeps standing so that the player can build. */
+  showTownLack(id: string): void;
 }
 
 const EMPTY_HERALD: HeraldSample = { cards: [], log: [], unread: 0 };
@@ -166,6 +192,7 @@ const EMPTY_HERALD: HeraldSample = { cards: [], log: [], unread: 0 };
 export const herald = signal<HeraldSample>(EMPTY_HERALD);
 export const guide = signal<GuideSample | null>(null);
 export const letter = signal<LetterSample | null>(null);
+export const townLetter = signal<TownLetterSample | null>(null);
 export const placeLabel = signal<PlaceLabelSample | null>(null);
 /** What the selected house needs; null when no house is selected. Asked again with every sample. */
 export const houseNeeds = signal<HouseNeedsSample | null>(null);
@@ -190,6 +217,8 @@ export function applyGuidance(sample: GuidanceSample): void {
     if (!same(herald.value, sample.herald)) herald.value = sample.herald;
     if (!same(guide.value, sample.guide)) guide.value = sample.guide;
     if (!same(letter.value, sample.letter)) letter.value = sample.letter;
+    const about = sample.townLetter ?? null;
+    if (!same(townLetter.value, about)) townLetter.value = about;
     if (!same(placeLabel.value, sample.placeLabel)) placeLabel.value = sample.placeLabel;
   });
 }
@@ -204,6 +233,7 @@ export function connectGuidance(next: GuidanceBridge | null): void {
       herald.value = EMPTY_HERALD;
       guide.value = null;
       letter.value = null;
+      townLetter.value = null;
       placeLabel.value = null;
       houseNeeds.value = null;
       logOpen.value = false;
@@ -224,6 +254,14 @@ export function connectGuidance(next: GuidanceBridge | null): void {
 
 export function showHeraldLine(id: number): void {
   port?.showLine(id);
+}
+
+export function closeTownLetter(): void {
+  port?.closeTownLetter();
+}
+
+export function showTownLack(id: string): void {
+  port?.showTownLack(id);
 }
 
 export function dismissHeraldCard(id: number): void {

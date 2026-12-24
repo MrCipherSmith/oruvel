@@ -25,13 +25,18 @@ import { RUIN_RUBBLE } from "../../entities/buildings";
 import type { ContentDb, HousingTierDef } from "@rc/content";
 import { idOfSlot } from "../../entities/stores";
 import { clearWideRow } from "../../entities/tables";
+import { chance, rngStreamIndex } from "../../kernel/rng";
 import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext } from "../../kernel/state";
 import { MODE_LAND } from "../../routing/route";
 import { larderHasFood } from "../city/census";
 import { spawnWalker } from "../city/entities";
 import { accessTileOf, kindOf, maxWaterRadius, waterLevelAt } from "../city/rules";
+import { ANNAL_FIELDS, ANNAL_LEFT_BOTH, ANNAL_LEFT_FALL, ANNAL_LEFT_HUNGER, ANNAL_LEFT_THIRST, tally } from "../mission/annals";
+import type { LeaveCause } from "../mission/annals";
 import { WALKER_LEAVE, sendOnRoute } from "../walkers/tasks";
+
+const EVENTS_STREAM = rngStreamIndex("events");
 
 /** What a house can lack (text keys), in the order the needs are checked. */
 export const HOUSE_NEEDS = [
@@ -168,14 +173,18 @@ function emptyHouse(ctx: SimContext, slot: number): void {
   clearWideRow(ctx.state.serviceUntil, slot);
 }
 
-/** Sends `people` of a house away as one walking family and takes them off its count. */
-export function sendAway(ctx: SimContext, slot: number, people: number): void {
+/**
+ * Sends `people` of a house away as one walking family and takes them off its count. `cause`
+ * is the counter of the annals they are written under (ANNAL_LEFT_*).
+ */
+export function sendAway(ctx: SimContext, slot: number, people: number, cause: number): void {
   if (people <= 0) return;
   const state = ctx.state;
+  tally(state, cause, people);
   const b = state.buildings;
   b.residents[slot] = (b.residents[slot] as number) - people;
   if (b.residents[slot] === 0) emptyHouse(ctx, slot);
-  ctx.events.push({ kind: "residentsChanged", id: idOfSlot(b, slot), residents: b.residents[slot] as number, change: -people });
+  ctx.events.push({ kind: "residentsChanged", id: idOfSlot(b, slot), residents: b.residents[slot] as number, change: -people, cause: ANNAL_FIELDS[cause] as LeaveCause });
   const exit = state.exitPlusOne - 1;
   if (exit < 0) return;
   // They set out from the road tile that gives the lot its access; without one they are simply gone.
@@ -218,6 +227,26 @@ function eat(ctx: SimContext, slot: number, tier: HousingTierDef): void {
   }
 }
 
+/**
+ * In a famine (a thirst) that has lasted `months`, a house without food (water) may lose one
+ * family at its check. One draw per house and month, whatever it lacks, with the higher
+ * chance of the two. True when a family left.
+ */
+function loseFamily(ctx: SimContext, slot: number, dry: boolean, hungry: boolean): boolean {
+  const state = ctx.state;
+  const { famine, thirst } = ctx.content.trouble;
+  const byHunger = hungry && state.famineMonths >= famine.months;
+  const byThirst = dry && state.thirstMonths >= thirst.months;
+  if (!byHunger && !byThirst) return false;
+  const hungerChance = byHunger ? famine.leaveChancePercent : 0;
+  const thirstChance = byThirst ? thirst.leaveChancePercent : 0;
+  if (!chance(state.rng, EVENTS_STREAM, hungerChance > thirstChance ? hungerChance : thirstChance, 100)) return false;
+  const here = state.buildings.residents[slot] as number;
+  const family = ctx.content.housing.migrationFamilySize;
+  sendAway(ctx, slot, here < family ? here : family, byHunger ? (byThirst ? ANNAL_LEFT_BOTH : ANNAL_LEFT_HUNGER) : ANNAL_LEFT_THIRST);
+  return true;
+}
+
 function evaluateHouse(ctx: SimContext, slot: number): void {
   const state = ctx.state;
   const b = state.buildings;
@@ -252,7 +281,7 @@ function evaluateHouse(ctx: SimContext, slot: number): void {
       b.failCode[slot] = 0;
       ctx.events.push({ kind: "houseTierChanged", id, tier: tierIndex, previous: tierIndex + 1 });
       const capacity = (housing.tiers[tierIndex] as HousingTierDef).capacity;
-      sendAway(ctx, slot, (b.residents[slot] as number) - capacity);
+      sendAway(ctx, slot, (b.residents[slot] as number) - capacity, ANNAL_LEFT_FALL);
     } else {
       b.fallCount[slot] = count > 250 ? 250 : count;
     }
@@ -274,7 +303,9 @@ function evaluateHouse(ctx: SimContext, slot: number): void {
       b.riseCount[slot] = 0;
     }
   }
-  if (houseWaterLevel(ctx, slot) === 0 && !larderHasFood(ctx, slot)) {
+  const dry = houseWaterLevel(ctx, slot) === 0;
+  const hungry = !larderHasFood(ctx, slot);
+  if (dry && hungry) {
     const months = (b.vacantMonths[slot] as number) + 1;
     if (months >= housing.abandonMonths) {
       b.vacantMonths[slot] = 0;
@@ -283,13 +314,14 @@ function evaluateHouse(ctx: SimContext, slot: number): void {
       b.fallCount[slot] = 0;
       b.failCode[slot] = 0;
       ctx.events.push({ kind: "houseAbandoned", id });
-      sendAway(ctx, slot, b.residents[slot] as number);
+      sendAway(ctx, slot, b.residents[slot] as number, ANNAL_LEFT_BOTH);
       return;
     }
     b.vacantMonths[slot] = months;
   } else {
     b.vacantMonths[slot] = 0;
   }
+  if (loseFamily(ctx, slot, dry, hungry) && (b.residents[slot] as number) === 0) return;
   eat(ctx, slot, housing.tiers[b.tier[slot] as number] as HousingTierDef);
 }
 

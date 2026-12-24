@@ -71,14 +71,14 @@ describe("save fixtures", () => {
     expect(city.view.devCommandsUsed).toBe(false);
   });
 
-  it("the scripted city uses what version 4 added: the Council's allowance in the ledger, the low line, no failure by debt, the gift waiting", () => {
+  it("the scripted city uses what version 4 added: the Council's allowance in the ledger, the low line, the gift waiting", () => {
     const allowance = city.view.ledger().lines.find((line) => line.line === "ledger.allowance");
     expect([allowance?.lastYear, allowance?.thisYear]).toEqual([0, 130]);
     expect(city.view.ledger().thisYearTotal).toBe(130);
-    expect(city.view.mission).toMatchObject({ yearlyAllowance: 130, rescueGiftWaiting: 1500, failsByDebt: false });
+    expect(city.view.mission).toMatchObject({ yearlyAllowance: 130, rescueGiftWaiting: 1500 });
     expect(city.view.city()).toMatchObject({ fundsState: "funds.fine", lowFundsBelow: 100, debtLimit: -100 });
     const doc = city.serialize().city;
-    expect([doc.yearlyAllowance, doc.lowFunds, doc.debtFails, doc.rescueGiftSent]).toEqual([130, 100, 0, 0]);
+    expect([doc.yearlyAllowance, doc.lowFunds, doc.rescueGiftSent]).toEqual([130, 100, 0]);
   });
 
   it("the scripted city uses what version 5 added: the Council's grain has come to the first granary, nothing more is owed, and the goal is not met by it", async () => {
@@ -111,6 +111,20 @@ describe("save fixtures", () => {
       ]);
     }
     expect(city.serialize().city.fireFreeDays).toBeGreaterThan(48);
+  });
+
+  it("the scripted city uses what version 7 added: annals of every month, in the file as in the city", async () => {
+    const report = must(await checkFixture(read("v7-scripted-city.rcsave"), content, compression));
+    for (const view of [city.view, report.sim.view]) {
+      const months = view.annals();
+      // Tick 10,270 is in the eleventh month; the file has been run on for another month since.
+      expect(months.length).toBeGreaterThanOrEqual(10);
+      expect(months.slice(0, 10).map((month) => month.month)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      expect(months.reduce((sum, month) => sum + month.came, 0)).toBeGreaterThan(0);
+      expect(months[9]).toMatchObject({ posts: 3, stores: 1, stalls: 0, plots: 1 });
+      expect(view.trouble).toMatchObject({ stage: "none", stood: false, fewMonths: 0 });
+    }
+    expect(report.sim.view.annals().slice(0, 10)).toEqual(city.view.annals().slice(0, 10));
   });
 
   it("the check fails for a damaged file and for a city the core refuses", async () => {

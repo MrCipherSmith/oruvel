@@ -75,6 +75,8 @@ function fakeGuidance(first: GuidanceSample, needs: HouseNeedsSample | null = nu
       calls.push(`guide ${String(dismissed)}`);
       if (current.guide !== null) push({ ...current, guide: { ...current.guide, dismissed } });
     },
+    closeTownLetter: () => calls.push("closeTownLetter"),
+    showTownLack: (id) => calls.push(`showTownLack ${id}`),
     setLetterOpen(open) {
       calls.push(`letter ${String(open)}`);
       if (current.letter !== null) push({ ...current, letter: { ...current.letter, open } });

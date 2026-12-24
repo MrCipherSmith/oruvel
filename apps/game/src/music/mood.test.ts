@@ -7,7 +7,7 @@ import { createMoodRule, type MoodFacts } from "./mood";
 
 const { rule } = loadMusic();
 /** A town past its opening on an ordinary day. */
-const ORDINARY: MoodFacts = { day: 0, age: 400, residents: 150, foodTenths: 30, burning: 0, plots: 4, dryPlots: 0, floodMonth: false, inDebt: false };
+const ORDINARY: MoodFacts = { day: 0, age: 400, residents: 150, foodTenths: 30, burning: 0, plots: 4, dryPlots: 0, floodMonth: false, inDebt: false, failing: false };
 
 /** Plays days one after the other; `say` answers the mood of each day it was given. */
 function town(start: Partial<MoodFacts> = {}) {
@@ -52,6 +52,11 @@ describe("trouble", () => {
     expect(firstDay(town().say(40, { burning: 1 }), "trouble")).toBe(rule.fireHoldDays + 1);
     expect(firstDay(town().say(40, { foodTenths: rule.foodEnterTenths - 1 }), "trouble")).toBe(rule.foodHoldDays + 1);
     expect(firstDay(town().say(40, { inDebt: true }), "trouble")).toBe(rule.debtHoldDays + 1);
+  });
+
+  it("comes on the very day the town says that it empties, also in its opening", () => {
+    expect(firstDay(town().say(3, { failing: true }), "trouble")).toBe(1);
+    expect(firstDay(town({ age: 0, residents: 10 }).say(3, { failing: true }), "trouble")).toBe(1);
   });
 
   it("does not come with what passes at once, nor with an ordinary lean month", () => {
