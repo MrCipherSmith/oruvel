@@ -17,7 +17,7 @@ import type { BuildCategoryId } from "./bridge";
 import { selection } from "./store";
 import type { TextParams } from "./text/format";
 
-/** PRD 9.4: an info card goes by itself, a notice stays longer, a warning stays until dismissed. */
+/** PRD 9.4, as changed by D_hands_free_and_folding_notices: every card folds by itself; the weightier it is, the longer it stays open. */
 export type HeraldSeverity = "info" | "notice" | "warning";
 
 /** One message of the Herald: a card, a line of the log, or both. Repeats are merged into it. */
@@ -44,14 +44,20 @@ export interface HeraldLine {
   readonly year: number;
   readonly monthKey: TextKey;
   readonly day: number;
+  /** Goes up whenever a message makes or joins the line: news is told once, a card opened again is not news. */
+  readonly news?: number;
+  /** For a chip: a message joined the line since it was last open. */
+  readonly fresh?: boolean;
 }
 
 export interface HeraldSample {
-  /** Cards on screen, oldest first. */
+  /** Open cards, oldest first. */
   readonly cards: readonly HeraldLine[];
+  /** Folded cards: chips at the edge, the one folded last at the end. Absent means none. */
+  readonly chips?: readonly HeraldLine[];
   /** The log, newest first. */
   readonly log: readonly HeraldLine[];
-  /** Warnings that came since the log was last opened. */
+  /** Warnings whose news the player has not had open: lines, not repeats. Opening the card or the log reads them. */
   readonly unread: number;
 }
 
@@ -147,6 +153,8 @@ export interface GuidanceBridge {
   /** "Show me" of a Herald line: moves the view to its place and selects what stands there. */
   showLine(id: number): void;
   dismissCard(id: number): void;
+  /** Folds an open card into its chip, or opens a chip again; `"all"` for every card (as many as have a place, when opening). */
+  setCardFolded(id: number | "all", folded: boolean): void;
   /** The log was opened: its warnings count as read. */
   markLogRead(): void;
   setGuideDismissed(dismissed: boolean): void;
@@ -220,6 +228,14 @@ export function showHeraldLine(id: number): void {
 
 export function dismissHeraldCard(id: number): void {
   port?.dismissCard(id);
+}
+
+export function foldHeraldCard(id: number | "all"): void {
+  port?.setCardFolded(id, true);
+}
+
+export function openHeraldCard(id: number | "all"): void {
+  port?.setCardFolded(id, false);
 }
 
 export function setLogOpen(open: boolean): void {

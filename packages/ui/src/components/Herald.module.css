@@ -1,14 +1,159 @@
-/* Cards stand at the lower left of the map's row, the newest at the bottom (PRD 9.1). */
+/*
+ * The Herald stands at the lower left of the map's row (PRD 9.1): the open cards, the newest
+ * at the bottom, and under them the chips of the folded ones. The column itself never takes
+ * the pointer: the town between and beside its parts stays the map's.
+ */
+.herald {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 0.375rem;
+  align-self: flex-end;
+  inline-size: min(21rem, 34vw);
+  min-block-size: 0;
+  max-block-size: 100%;
+  pointer-events: none;
+}
+
 .cards {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   gap: 0.375rem;
-  align-self: flex-end;
-  inline-size: min(21rem, 34vw);
+  inline-size: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Nothing to see, something to hear: news is said here once. */
+.announcer {
+  position: absolute;
+  inline-size: 0.0625rem;
+  block-size: 0.0625rem;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * The chips: one low line each, from the corner upwards. The control that folds or opens
+ * all is the first of them and so always in the corner; the chip folded last is the highest,
+ * next to the cards it came from. A chip is as wide as its few words and no wider than
+ * 15rem, so the strip covers a narrow band at the edge.
+ */
+.chips {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 0.25rem;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chipItem {
+  display: flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 15rem;
+  block-size: 1.75rem;
+  padding: 0 0.5rem 0 0.375rem;
+  border-inline-start-width: 0.25rem;
+  font-size: var(--rc-text-s);
+  font-weight: 600;
+  color: var(--rc-text);
+  pointer-events: auto;
+}
+
+.chip:hover {
+  background: var(--rc-plate-raised);
+}
+
+.chipMark {
+  display: flex;
+  flex: none;
+}
+
+.chip[data-severity="notice"] {
+  border-inline-start-color: var(--rc-notice);
+}
+
+.chip[data-severity="notice"] .chipMark {
+  color: var(--rc-notice);
+}
+
+.chip[data-severity="warning"] {
+  border-inline-start-color: var(--rc-trouble);
+}
+
+.chip[data-severity="warning"] .chipMark {
+  color: var(--rc-trouble);
+}
+
+.chip[data-severity="info"] .chipMark {
+  color: var(--rc-text-muted);
+}
+
+.chipWords {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* How many it stands for: a number in a sunk pill, as the Bell's count is a number in a filled one. */
+.chipCount {
+  flex: none;
+  min-inline-size: 1.125rem;
+  padding: 0 0.25rem;
+  box-sizing: border-box;
+  border-radius: 0.625rem;
+  background: var(--rc-plate-sunk);
+  font-weight: 700;
+  line-height: 1.125rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* News joined it while it was folded: said by a word, underlined by the colour of what is active. */
+.chipFresh {
+  flex: none;
+  padding: 0 0.3125rem;
+  border-radius: 0.625rem;
+  background: var(--rc-active);
+  color: var(--rc-on-active);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.125rem;
+}
+
+/* The control of all cards and the "more" chip have no severity: a plain edge. */
+.toggle {
+  justify-content: center;
+  inline-size: 1.75rem;
+  padding: 0;
+  border-inline-start-width: var(--rc-hairline);
+  font-size: var(--rc-text-m);
+}
+
+.more {
+  padding-inline: 0.5rem;
+  border-inline-start-width: var(--rc-hairline);
+  color: var(--rc-text-muted);
+  white-space: nowrap;
 }
 
 /* A card never takes the map from the player: a press on its words goes through to the town
@@ -25,6 +170,13 @@
 .card .link,
 .card .close {
   pointer-events: auto;
+}
+
+/* The card's two buttons side by side: fold, and away into the log. */
+.cardButtons {
+  display: flex;
+  flex: none;
+  gap: 0.125rem;
 }
 
 /* Severity: the glyph and its name say it; the frame's colour repeats it. */
@@ -203,24 +355,51 @@
 }
 
 /*
- * A low window: the row of the map is about as high as one card. The newest card alone is
- * shown, wider than usual; the others wait behind it and in the log, and each comes forward
- * when the one before it is put away or goes. A card taller than the row scrolls inside, so
- * it takes the pointer there. The log is as high as the row.
+ * A low window: the row of the map is about as high as one card. The newest open card alone
+ * is drawn as a card, wider than usual; the others are chips (heraldChips.ts), in one line
+ * under it. A card taller than what the row leaves scrolls inside, so it takes the pointer
+ * there. The log is as high as the row.
  */
-:global(html[data-rc-window="low"]) .cards {
+:global(html[data-rc-window="low"]) .herald {
   flex: 0 1 auto;
   inline-size: min(24rem, 46%);
   min-inline-size: 0;
-  max-block-size: 100%;
+  gap: 0.25rem;
 }
 
-:global(html[data-rc-window="low"]) .cards > :not(:last-child) {
-  display: none;
+:global(html[data-rc-window="low"]) .cards {
+  flex: 0 1 auto;
+  min-block-size: 0;
+}
+
+:global(html[data-rc-window="low"]) .chips,
+:global(html[data-rc-window="tall"]) .chips {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  inline-size: 100%;
+}
+
+:global(html[data-rc-window="low"]) .chipItem,
+:global(html[data-rc-window="tall"]) .chipItem {
+  flex: 0 1 auto;
+}
+
+:global(html[data-rc-window="low"]) .chipItem:first-child,
+:global(html[data-rc-window="tall"]) .chipItem:first-child,
+:global(html[data-rc-window="low"]) .chipItem:last-child:not(:nth-child(2)),
+:global(html[data-rc-window="tall"]) .chipItem:last-child:not(:nth-child(2)) {
+  flex: none;
+}
+
+:global(html[data-rc-window="low"]) .chip {
+  block-size: 1.5rem;
 }
 
 :global(html[data-rc-window="low"]) .cards .card {
   box-sizing: border-box;
+  flex: 0 1 auto;
+  min-block-size: 0;
   max-block-size: 100%;
   padding-block: 0.3125rem;
   overflow-y: auto;
@@ -249,9 +428,10 @@
 }
 
 /*
- * A tall window. The bell is 2.25rem square. The newest card alone stands at the lower end
- * of the map's row, as wide as the window; the others wait behind it and in the log. The log
- * is a sheet from the lower edge, over the dock, at most half the window high.
+ * A tall window. The bell is 2.25rem square. The newest open card alone stands at the lower
+ * end of the map's row, as wide as the window; under it one line of chips, 2.25rem high as
+ * every small button of this arrangement is. The log is a sheet from the lower edge, over
+ * the dock, at most half the window high.
  */
 :global(html[data-rc-window="tall"]) .bell {
   inline-size: 2.25rem;
@@ -267,20 +447,31 @@
   line-height: 1rem;
 }
 
-:global(html[data-rc-window="tall"]) .cards {
+:global(html[data-rc-window="tall"]) .herald {
   flex: 0 1 auto;
   align-self: stretch;
   inline-size: auto;
-  min-block-size: 0;
   margin-block-start: auto;
 }
 
-:global(html[data-rc-window="tall"]) .cards > :not(:last-child) {
-  display: none;
+:global(html[data-rc-window="tall"]) .cards {
+  flex: 0 1 auto;
+  min-block-size: 0;
+}
+
+:global(html[data-rc-window="tall"]) .chip {
+  block-size: 2.25rem;
+  font-size: var(--rc-text-m);
+}
+
+:global(html[data-rc-window="tall"]) .toggle {
+  inline-size: 2.25rem;
 }
 
 :global(html[data-rc-window="tall"]) .cards .card {
   box-sizing: border-box;
+  flex: 0 1 auto;
+  min-block-size: 0;
   max-block-size: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;

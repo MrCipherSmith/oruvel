@@ -349,6 +349,11 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       herald.dismiss(id, clock.now());
       push();
     },
+    setCardFolded(id, folded) {
+      if (folded) herald.fold(id, clock.now());
+      else herald.open(id, clock.now());
+      push();
+    },
     markLogRead() {
       herald.markRead();
       push();

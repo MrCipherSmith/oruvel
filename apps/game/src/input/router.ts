@@ -10,6 +10,22 @@
 //   4. the tool in hand    gets left-button gestures on the map and its own keys;
 //   5. the camera          gets what is left: pan, zoom, rotate.
 //
+// The map can always be moved, whatever is in hand and whatever is open
+// (D_hands_free_and_folding_notices). None of these ways puts a tool away, folds a tray or
+// closes a panel:
+//
+//   - the pan keys and the zoom keys;
+//   - a scroll over the map: a wheel's notch zooms, two fingers on a surface move the view
+//     (`wheelKind.ts` tells them apart; the scroll setting can fix either), a pinch zooms;
+//   - the right button dragged, and the middle button dragged;
+//   - the space bar held and the left button dragged, also with a tool in hand. The bar
+//     alone is the pause, so the pause is taken when the bar is RELEASED, and only if no
+//     drag went with it.
+//
+// Stepping back is one level at a time. A right click that did not move, and Escape, undo
+// the nearest thing only: a tool's drag under way, else a standing draft, else the top layer
+// of the interface (which puts a tool in hand away before it closes a tray or a panel).
+//
 // A finger (a pointer of the kind "touch") has rules of its own (D_touch_upright_phone, the
 // touch plan MT-02 and MT-04); a mouse and a pen keep the order above unchanged:
 //
@@ -30,6 +46,7 @@
 
 import { findHotkey, liveContexts, type HotkeyAction, type ShellAction } from "./hotkeys";
 import { createTouchGestures, type TouchOutput } from "./touchGestures";
+import { createWheelReader } from "./wheelKind";
 import { INPUT_TUNABLES, type InputSettings, type InputTunables } from "./tunables";
 import type { Tile, ViewPort } from "./viewPort";
 import { createZoomAccumulator } from "./zoom";
@@ -106,6 +123,8 @@ export interface WheelInput {
   readonly deltaMode: number;
   /** The control flag: on the web route a pinch arrives with it set (FR-UI-16). */
   readonly ctrl: boolean;
+  /** `WheelEvent.wheelDeltaY` where the browser gives it: it helps to tell a wheel from a surface (`wheelKind.ts`). */
+  readonly notches?: number | null;
   /** What lies under the pointer: the map, a panel that can scroll, or another panel. */
   readonly over: "map" | "scrollable" | "panel";
 }
@@ -179,7 +198,12 @@ export interface InputRouter {
   /** Where the pointer was last seen, in CSS pixels: the place for a refusal message. */
   readonly pointer: { readonly x: number; readonly y: number };
   /** Who holds the pointer now. */
-  readonly dragKind: "tool" | "pan" | "press" | "lens" | null;
+  readonly dragKind: "tool" | "pan" | "press" | null;
+  /**
+   * Whether the pointer would take hold of the ground: "ready" while the space bar is held
+   * and no button is down, "dragging" while the view is being dragged. For the pointer's look.
+   */
+  readonly grab: "none" | "ready" | "dragging";
 }
 
 type DragKind =
@@ -189,10 +213,8 @@ type DragKind =
   | "press"
   /** Right button: "cancel" until it moves, then a pan. */
   | "cancelOrPan"
-  /** The view is being dragged. */
-  | "pan"
-  /** Middle button held: the lens wheel. */
-  | "lens";
+  /** The view is being dragged: the right button after it moved, the middle button, or the left one with the space bar held. */
+  | "pan";
 
 interface Drag {
   readonly pointerId: number;
@@ -216,6 +238,7 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
   const zoom = createZoomAccumulator(tunables);
 
   const touch = createTouchGestures(tunables);
+  const wheelKind = createWheelReader(tunables);
 
   let drag: Drag | null = null;
   /** The ends of the standing draft, in tiles: it belongs to the map, not to a pointer. */
@@ -231,6 +254,11 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
   const panKeys = new Map<string, { readonly right: number; readonly up: number }>();
   /** Held keys whose release the shell must hear of. */
   const heldShell = new Map<string, ShellAction>();
+  /**
+   * The pause key (the space bar) while it is held: its code, and whether a drag of the view
+   * went with it. The pause is taken at its release, unless one did.
+   */
+  let pauseHeld: { readonly code: string; dragged: boolean } | null = null;
 
   const see = (event: { readonly x: number; readonly y: number; readonly onMap?: boolean }): void => {
     pointer.x = event.x;
@@ -385,6 +413,10 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
       case "escape":
         escape();
         return;
+      case "pause":
+        // Taken when the key is released: held, it lets the left button drag the view.
+        pauseHeld = { code, dragged: false };
+        return;
       default:
         if (hold) heldShell.set(code, action);
         shell.run(action, "down");
@@ -411,6 +443,10 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
     get dragKind() {
       if (drag === null) return null;
       return drag.kind === "cancelOrPan" ? "press" : drag.kind;
+    },
+    get grab() {
+      if (drag?.kind === "pan") return "dragging";
+      return pauseHeld !== null && drag === null ? "ready" : "none";
     },
 
     confirmDraft,
@@ -441,7 +477,10 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
       // A press on a panel is the panel's.
       if (!event.onMap) return IGNORED;
       const start = { pointerId: event.pointerId, startX: event.x, startY: event.y, lastX: event.x, lastY: event.y };
-      if (event.button === 0) {
+      if (event.button === 0 && pauseHeld !== null) {
+        // The space bar is held: the left button takes hold of the ground, whatever is in hand.
+        drag = { ...start, kind: "pan" };
+      } else if (event.button === 0) {
         if (tools.inHand && draft !== null) {
           // A draft stands: the click points, as a tap would, and builds nothing.
           const tile = aim(event.x, event.y);
@@ -459,8 +498,8 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
       } else if (event.button === 2) {
         drag = { ...start, kind: "cancelOrPan" };
       } else if (event.button === 1) {
-        drag = { ...start, kind: "lens" };
-        shell.run({ kind: "lensHold" }, "down");
+        // The middle button has no click of its own: it holds the ground from the first pixel.
+        drag = { ...start, kind: "pan" };
       } else {
         return IGNORED;
       }
@@ -502,6 +541,8 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
         view.panByPixels(drag.lastX - event.x, drag.lastY - event.y);
         drag.lastX = event.x;
         drag.lastY = event.y;
+        // A drag went with the held space bar: its release is no pause.
+        if (pauseHeld !== null && Math.hypot(event.x - drag.startX, event.y - drag.startY) > tunables.spaceDragSlopPx) pauseHeld.dragged = true;
       }
       return USED;
     },
@@ -519,10 +560,8 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
       } else if (kind === "press") {
         tools.click(view.pickTile(event.x, event.y));
       } else if (kind === "cancelOrPan") {
-        // A right click without a drag: throw a standing draft away, else close the top panel, else cancel the tool.
+        // A right click without a drag steps back one level: a standing draft, else the top layer (the tool before a tray or a panel), else the tool.
         if (!discardDraft() && !shell.closeTopLayer()) tools.cancel();
-      } else if (kind === "lens") {
-        shell.run({ kind: "lensHold" }, "up");
       }
       return answer;
     },
@@ -536,7 +575,6 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
       const kind = drag.kind;
       const answer = endDrag();
       if (kind === "tool") tools.abort();
-      else if (kind === "lens") shell.run({ kind: "lensHold" }, "up");
       return answer;
     },
 
@@ -552,7 +590,10 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
       }
       // A scroll over a panel that can scroll scrolls the panel.
       if (event.over === "scrollable") return false;
-      if (deps.settings().scrollGesture === "pan") {
+      const setting = deps.settings().scrollGesture;
+      // "auto": two fingers on a surface push the ground, a wheel's notch zooms.
+      const moves = setting === "pan" || (setting === "auto" && wheelKind.read({ deltaX: event.deltaX, deltaY: event.deltaY, deltaMode: event.deltaMode, notches: event.notches ?? null }, now) === "surface");
+      if (moves) {
         view.panByPixels(toPixels(event.deltaX, event.deltaMode), toPixels(event.deltaY, event.deltaMode));
         return true;
       }
@@ -579,6 +620,8 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
       if (drag?.kind === "tool" && !KEEPS_TOOL_DRAG.has(hotkey.action.kind)) {
         drag = null;
         tools.abort();
+        // Escape steps back one level, and the drag was that level: the tool stays in hand.
+        if (hotkey.action.kind === "escape") return true;
       }
       run(hotkey.action, event.code, hotkey.hold === true);
       return true;
@@ -591,6 +634,13 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
       }
       if (panKeys.delete(event.code)) {
         applyPan();
+        return true;
+      }
+      if (pauseHeld?.code === event.code) {
+        const dragged = pauseHeld.dragged;
+        pauseHeld = null;
+        // The bar was pressed and let go with no drag between: the pause. Under a dialog that opened meanwhile it is nothing.
+        if (!dragged && !shell.modalOpen()) shell.run({ kind: "pause" }, "down");
         return true;
       }
       const action = heldShell.get(event.code);
@@ -610,14 +660,16 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
       for (const action of heldShell.values()) shell.run(action, "up");
       heldShell.clear();
       setMods({ flipBend: false }, true);
+      // A space bar whose release the window did not see pauses nothing.
+      pauseHeld = null;
       zoom.reset();
+      wheelKind.reset();
       // Fingers are forgotten; a draft stays, it belongs to the map.
       touch.reset();
       if (drag !== null) {
         const kind = drag.kind;
         drag = null;
         if (kind === "tool") tools.abort();
-        else if (kind === "lens") shell.run({ kind: "lensHold" }, "up");
       }
     },
 

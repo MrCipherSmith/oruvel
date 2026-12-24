@@ -117,7 +117,8 @@ the wrapper; then you must call `finish()`.
 | `say(text)` | Your own words in the log |
 
 A tile that is outside the window or under a panel is refused with `NotReachable`, because a
-player could not click it either: use `lookAt`, or `Escape` to fold the tray. Every helper that
+player could not click it either: use `lookAt`, or `Escape` to close what covers it (one press
+steps back one level: the tool in hand, then an open tray, then a panel). Every helper that
 takes a tile first waits until the view has stopped gliding.
 
 ## Saves

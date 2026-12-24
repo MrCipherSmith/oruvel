@@ -129,7 +129,10 @@ describe("from the keyboard and the pointer to the town", () => {
     router.pointerUp(pointer(7, 5));
     expect(camera).toEqual(["velocity 1,0", "velocity 0,0", "rotate 1", "zoom 1", `pan ${-2 * TILE_PX},0`]);
     expect(loop.paused).toBe(true);
+    // The pause is taken when the bar is let go: held, it lets the left button drag the view.
     router.keyDown(key("Space"));
+    expect(loop.paused).toBe(true);
+    router.keyUp(key("Space"));
     router.keyDown(key("KeyC"));
     expect(loop.paused).toBe(false);
     expect(loop.speed).toBe(4);

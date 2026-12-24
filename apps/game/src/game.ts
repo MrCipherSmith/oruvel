@@ -8,15 +8,16 @@ import { loadVoice, loadVoiceFiles } from "@rc/content"; // voice
 import { createGameView, loadGameKit, walkerThing, type PersonHit } from "@rc/render-babylon";
 import { CRASH_FREE, crashCodeOf, crashNext, maySave, type CrashState, type RingSpec, type SaveStamp, type SlotKind } from "@rc/save";
 import { RUIN_RUBBLE, type SaveDoc } from "@rc/sim-core";
-import { connectGameMenu, connectGuidance, connectRefBook, connectVoice, mountUi, setLanguage, t, type SelectionRef } from "@rc/ui";
+import { connectGameMenu, connectGuidance, connectMapScroll, connectRefBook, connectVoice, mountUi, setLanguage, t, type MapScrollChoice, type SelectionRef } from "@rc/ui";
 
 import { AUTOSAVE_TUNABLES, createAutosaver } from "./autosave";
 import { createGuidance } from "./guide/guidance"; // guidance
 import { closesLetter } from "./guide/letterKeys";
 import {
-  DEFAULT_INPUT_SETTINGS, INPUT_TUNABLES, bindInput, createInputRouter, createShellPort, focusKind, hotkeyCaps,
-  type CameraPose, type DraftState, type EventSource, type MapSurface,
+  INPUT_TUNABLES, bindInput, createInputRouter, createShellPort, focusKind, hotkeyCaps,
+  type CameraPose, type DraftState, type EventSource, type InputSettings, type MapSurface,
 } from "./input";
+import { keepInputSettings, nextScrollGesture, readInputSettings } from "./input/settings"; // map scroll
 import { browserClock, browserFrames, createGameLoop, createSimBridge } from "./loop";
 import { showNotice } from "./notice";
 import { readGameParams } from "./pageMode";
@@ -83,6 +84,10 @@ export interface GameDebug {
   readonly draft: DraftState | null;
   readonly fingers: number;
   readonly tool: string;
+  /** What scrolling over the map does now: "auto" (by the device), "zoom" or "pan". */
+  readonly scrollGesture: string;
+  /** Whether the pointer would drag the view now: "none", "ready" (the space bar is held) or "dragging". */
+  readonly grab: string;
   /** The warning of the ghost that is shown ("this place is allowed, but..."), or "". */
   readonly ghostWarning: string;
   readonly missingModels: readonly string[];
@@ -409,6 +414,25 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   // --- guidance: end ---
   // The Almanac (D_reference_book): its pages are built from the data each time it is opened; the clock stands while it is read.
   connectRefBook(createRefBook({ content, mission, picture: bookPictures, mac: isMac, time: loop }));
+  // --- map scroll (D_hands_free_and_folding_notices): begin ---
+  // What scrolling over the map does is the player's setting (the profile), kept beside the
+  // saves as the voice's is. The address may say it for one visit; that is not kept.
+  let inputSettings: InputSettings = await readInputSettings(storage);
+  if (params.scroll !== null) inputSettings = { ...inputSettings, scrollGesture: params.scroll };
+  const scrollListeners = new Set<(choice: MapScrollChoice) => void>();
+  connectMapScroll({
+    subscribe(listener) {
+      scrollListeners.add(listener);
+      listener(inputSettings.scrollGesture);
+      return () => void scrollListeners.delete(listener);
+    },
+    next() {
+      inputSettings = { ...inputSettings, scrollGesture: nextScrollGesture(inputSettings.scrollGesture) };
+      keepInputSettings(storage, inputSettings);
+      for (const listener of scrollListeners) listener(inputSettings.scrollGesture);
+    },
+  });
+  // --- map scroll: end ---
   const router = createInputRouter({
     view: viewPort,
     tools: tools.controller,
@@ -423,7 +447,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       },
     }),
     now: () => browserClock.now(),
-    settings: () => ({ ...DEFAULT_INPUT_SETTINGS, scrollGesture: params.scroll }),
+    settings: () => inputSettings,
     // A draft left by a tap: the interface shows its bar. A twist: the camera buttons blink.
     onDraft: (draft) => bridge.setDraft(draft),
     onTwist: (direction) => ui.viewTwisted(direction),
@@ -620,6 +644,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       }
       // The view may have moved under a resting pointer (keys, the wheel): the ghost follows.
       router.reaim();
+      // The pointer says when it would drag the view (the space bar held, a drag going on): style.css draws it.
+      if (canvas.dataset["grab"] !== router.grab) canvas.dataset["grab"] = router.grab;
       voice.frame(); // voice: the queue's time is the real time, also while the town stands
       view.render(info.alpha);
       if (mayReplaceSaves) autosaver.onFrame(info.nowMs, info.paused);
@@ -720,6 +746,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       get draft() { return router.draft; },
       get fingers() { return router.fingers; },
       get tool() { return tools.controller.tool.kind; },
+      get scrollGesture() { return inputSettings.scrollGesture; },
+      get grab() { return router.grab; },
       get ghostWarning() { return view.stats.ghostWarning; },
       get fire() { return countFire(); },
       get people() {

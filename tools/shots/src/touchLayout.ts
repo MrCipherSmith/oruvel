@@ -391,7 +391,8 @@ async function walk(window: TouchWindow, args: ReadonlyMap<string, string>): Pro
     stop = "well";
     await page.keyboard.press("Escape");
     await bringToFree(WELL);
-    if ((await count(id("build-card-well"))) === 0) await click(id("dock-category-water_food"));
+    // A tray folds when a card is taken, and a press on the lit category then puts the tool away and opens nothing: the next press opens the tray.
+    for (let press = 0; press < 2 && (await count(id("build-card-well"))) === 0; press++) await click(id("dock-category-water_food"));
     await click(id("build-card-well"));
     const place = await at(WELL);
     const under = await call<string>(`document.elementFromPoint(${String(place.x)}, ${String(place.y)})?.id ?? ""`);

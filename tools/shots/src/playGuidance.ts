@@ -131,7 +131,8 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>): 
     await page.mouse.up();
   };
   const choose = async (category: string, card: string): Promise<void> => {
-    if ((await count(`[data-testid="build-card-${card}"]`)) === 0) await page.locator(`[data-testid="dock-category-${category}"]`).click({ timeout: 30_000 });
+    // A tray folds when a card is taken, and a press on the lit category then puts the tool away and opens nothing: the next press opens the tray.
+    for (let press = 0; press < 2 && (await count(`[data-testid="build-card-${card}"]`)) === 0; press++) await page.locator(`[data-testid="dock-category-${category}"]`).click({ timeout: 30_000 });
     await page.locator(`[data-testid="build-card-${card}"]`).click({ timeout: 30_000 });
   };
   const waitFor = async (what: string, done: () => Promise<boolean>, longest = WAIT_MS): Promise<boolean> => {
@@ -237,7 +238,7 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>): 
     await page.locator('[data-time="4"]').click({ timeout: 30_000 });
     await pause(false);
     if (!(await waitFor("the first family", async () => (await facts()).population > 0))) throw new Error("no family came");
-    await waitFor("the warning about the house", async () => (await count('[data-testid="herald-card"][data-topic="houseDry"]')) > 0, 60_000);
+    await waitFor("the warning about the house", async () => (await count(':is([data-testid="herald-card"], [data-testid="herald-chip"])[data-topic="houseDry"]')) > 0, 60_000);
     await pause(true);
     const house = await at({ x: entry.x + 1.5, y: 4.5 });
     await page.mouse.move(house.x, house.y);
@@ -256,8 +257,15 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>): 
     // ---- The family leaves; the Herald says why and leads to the house. ----
     await pause(false);
     const left = '[data-testid="herald-card"][data-topic="left.noWaterNoFood"]';
-    if (!(await waitFor("the family to leave", async () => (await count(left)) > 0))) throw new Error("the family did not leave");
+    const leftChip = '[data-testid="herald-chip"][data-topic="left.noWaterNoFood"]';
+    /** Opens the card from its chip when it has folded by itself meanwhile. */
+    const unfoldLeft = async (): Promise<void> => {
+      if ((await count(left)) === 0 && (await count(leftChip)) === 1) await page.locator(leftChip).click({ timeout: 30_000 });
+      await sleep(300);
+    };
+    if (!(await waitFor("the family to leave", async () => (await count(left)) + (await count(leftChip)) > 0))) throw new Error("the family did not leave");
     await pause(true);
+    await unfoldLeft();
     const told = await textOf(`${left} [data-value="text"]`);
     const why = await textOf(`${left} [data-value="advice"]`);
     console.log(`  the Herald: "${told}" / "${why}"`);
@@ -265,9 +273,56 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>): 
     await page.mouse.move(WIDTH / 2 + 300, HEIGHT / 2 - 120);
     await sleep(300);
     await shoot("play-herald-left");
+
+    // ---- No card hangs open (D_hands_free_and_folding_notices): it folds, by hand and by itself, and opens again. ----
+    const said = async (): Promise<string> => textOf('[data-testid="herald-announcer"]');
+    const spoken = await said();
+    const unreadOpen = Number(await page.evaluate("document.querySelector('[data-testid=\"herald-bell\"]')?.dataset.unread ?? '0'"));
+    await page.locator(`${left} [data-testid="herald-fold"]`).click({ timeout: 30_000 });
+    await sleep(300);
+    if ((await count(left)) !== 0 || (await count(leftChip)) !== 1) fail("the card's own button did not fold it into a chip");
+    const words = await textOf(`${leftChip} [data-value="words"]`);
+    console.log(`  folded: the chip reads "${words}"`);
+    if (words === "" || !told.startsWith(words.replace(/…$/u, ""))) fail(`the chip's words "${words}" are not the start of the card's sentence`);
+    // The chip lies at the edge and covers neither the dock nor the status nor an open panel.
+    const boxes = (await page.evaluate(`(() => { const box = (s) => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return r.width === 0 ? null : { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }; }; return { chips: box('[data-testid="herald-chips"]'), dock: box('[data-testid="build-dock"]'), status: box('#ui-root > div > div:first-child section'), guide: box('[data-testid="guide"]') }; })()`)) as Record<string, { x0: number; y0: number; x1: number; y1: number } | null>;
+    const strip = boxes["chips"];
+    if (strip === null || strip === undefined) fail("the strip of chips is not drawn");
+    else {
+      if (strip.x0 > 40) fail(`the chips do not stand at the left edge (they begin at ${strip.x0.toFixed(0)} px)`);
+      if (strip.x1 - strip.x0 > 260 || strip.y1 - strip.y0 > 200) fail(`the folded strip is ${(strip.x1 - strip.x0).toFixed(0)} x ${(strip.y1 - strip.y0).toFixed(0)} px: no smaller than a card`);
+      for (const other of ["dock", "status", "guide"]) {
+        const box = boxes[other];
+        if (other !== "guide" && (box === null || box === undefined)) fail(`no ${other} on the page to compare the chips with`);
+        if (box !== null && box !== undefined && strip.x0 < box.x1 && box.x0 < strip.x1 && strip.y0 < box.y1 && box.y0 < strip.y1) fail(`the folded chips lie over the ${other}`);
+      }
+    }
+    await page.mouse.move(WIDTH / 2 + 300, HEIGHT / 2 - 120);
+    await sleep(300);
+    await shoot("play-herald-folded");
+    // A press on the chip opens the same card again, and it is not announced a second time.
+    await page.locator(leftChip).click({ timeout: 30_000 });
+    await sleep(300);
+    if ((await count(left)) !== 1 || (await count(leftChip)) !== 0) fail("a press on the chip did not open its card again");
+    if ((await textOf(`${left} [data-value="text"]`)) !== told) fail("the card opened from its chip says something else than before");
+    if ((await said()) !== spoken) fail("a card opened again was announced again");
+    // One control folds every open card, and opens the folded ones.
+    await page.locator('[data-testid="herald-fold-all"]').click({ timeout: 30_000 });
+    await sleep(300);
+    if ((await count('[data-testid="herald-card"]')) !== 0) fail('"fold all" left a card open');
+    await page.locator('[data-testid="herald-fold-all"]').click({ timeout: 30_000 });
+    await sleep(300);
+    if ((await count(left)) !== 1) fail('"open" of the folded news did not open the card');
+    // (That a card folds by itself when left alone is measured in handsFree.ts: a card opened
+    // by hand stays for a minute and a half, which this walk does not wait for twice.)
+    await page.locator(`${left} [data-testid="herald-fold"]`).click({ timeout: 30_000 });
+    await sleep(300);
+    if (Number(await page.evaluate("document.querySelector('[data-testid=\"herald-bell\"]')?.dataset.unread ?? '0'")) !== unreadOpen) fail("folding a card changed the Bell's count");
+    await unfoldLeft();
     // "Show me": the view goes to the house and its drawer opens.
     await bringTo({ x: entry.x + 1.5, y: 4.5 }, { x: WIDTH - 260, y: 300 });
     const before = await at({ x: entry.x + 1.5, y: 4.5 });
+    await unfoldLeft();
     await page.locator(`${left} [data-testid="herald-show"]`).click({ timeout: 30_000 });
     await sleep(800);
     const after = await at({ x: entry.x + 1.5, y: 4.5 });
@@ -276,22 +331,27 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>): 
     if (!((await page.evaluate("window.__game.markShown")) as boolean)) fail('"show me" did not ring the house');
     await shoot("play-herald-show");
     await page.keyboard.press("Escape");
-    // The Bell counts the warnings and opens the log.
+    // The Bell counts the warnings that have not been before the player, as lines and not as repeats, and opens the log.
     const unread = Number(await page.evaluate("document.querySelector('[data-testid=\"herald-bell\"]')?.dataset.unread ?? '0'"));
-    if (unread < 1) fail("the Bell shows no unread warning");
     await page.locator('[data-testid="herald-bell"]').click({ timeout: 30_000 });
     await sleep(400);
     const lines = await count('[data-testid="herald-line"]');
     if (lines < 3) fail(`the log holds ${String(lines)} lines`);
+    const warningLines = await count('[data-testid="herald-line"][data-severity="warning"]');
+    console.log(`  the Bell said ${String(unread)} not read; the log holds ${String(warningLines)} warnings in ${String(lines)} lines`);
+    // The family's card was open before the player, so it is not among the unread.
+    if (unread > warningLines - 1) fail(`the Bell counts ${String(unread)} warnings as not read although the log holds ${String(warningLines)} and one of them was open`);
+    if (Number(await page.evaluate("document.querySelector('[data-testid=\"herald-bell\"]')?.dataset.unread ?? '0'")) !== 0) fail("opening the log did not read the warnings");
     if ((await count('[data-testid="herald-line"][data-topic="left.noWaterNoFood"]')) !== 1) fail("the log does not hold the family that left as one line");
     await shoot("play-herald-log");
     await page.keyboard.press("Escape");
     await sleep(300);
     if ((await count('[data-testid="herald-log"]')) !== 0) fail("Escape did not close the log");
-    // A warning stays until it is dismissed, and then it is gone.
+    // A warning stays on the screen, open or folded, until it is put away into the log, and then it is gone.
+    await unfoldLeft();
     await page.locator(`${left} [data-testid="herald-dismiss"]`).click({ timeout: 30_000 });
     await sleep(300);
-    if ((await count(left)) !== 0) fail("the card did not go when dismissed");
+    if ((await count(left)) + (await count(leftChip)) !== 0) fail("the card did not go when dismissed");
 
     const end = await facts();
     if (end.hashFailures !== 0) fail("the view changed simulation state (hash check)");

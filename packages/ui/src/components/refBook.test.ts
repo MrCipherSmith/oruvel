@@ -111,7 +111,7 @@ function shellGuidance(sample: GuidanceSample): GuidanceBridge {
       next(sample);
       return () => undefined;
     },
-    houseNeeds: () => null, showLine: () => undefined, dismissCard: () => undefined, markLogRead: () => undefined, setGuideDismissed: () => undefined, setLetterOpen: () => undefined,
+    houseNeeds: () => null, showLine: () => undefined, dismissCard: () => undefined, setCardFolded: () => undefined, markLogRead: () => undefined, setGuideDismissed: () => undefined, setLetterOpen: () => undefined,
   };
 }
 

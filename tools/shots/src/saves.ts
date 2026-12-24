@@ -165,7 +165,8 @@ function player(page: BrowserPage, base: string, problems: string[]) {
   /** Lays a dirt road with the road tool. True when the town paid for it. */
   const road = async (from: Point, to: Point): Promise<boolean> => {
     const before = await facts();
-    if ((await count(testId("build-card-road_dirt"))) === 0) await click("dock-category-roads");
+    // A tray folds when a card is taken, and a press on the lit category then puts the tool away and opens nothing: the next press opens the tray.
+    for (let press = 0; press < 2 && (await count(testId("build-card-road_dirt"))) === 0; press++) await click("dock-category-roads");
     await click("build-card-road_dirt");
     const a = await at(from);
     const b = await at(to);

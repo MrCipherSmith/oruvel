@@ -1,0 +1,85 @@
+// Folded Herald cards on screen (D_hands_free_and_folding_notices): what a chip says, and how
+// many cards and chips each kind of window draws. Pure functions and their values; the
+// Herald's own rules (how long a card stays open, when a chip leaves) are the shell's
+// (`apps/game/src/herald`).
+
+import type { HeraldLine, HeraldSample } from "./guidance";
+import type { WindowClass } from "./windowClass";
+
+export interface HeraldViewTunables {
+  /** The most characters of a card's sentence a chip shows. */
+  readonly chipChars: number;
+  /** A sentence is cut at the end of its first clause when that clause is at least this long. */
+  readonly chipClauseMinChars: number;
+  /** Open cards and chips drawn at once, by the window's class. */
+  readonly shown: Readonly<Record<WindowClass, { readonly open: number; readonly chips: number }>>;
+}
+
+export const HERALD_VIEW: HeraldViewTunables = {
+  // A chip is one line at the edge and must not be read as a card: about four words. 28
+  // characters hold the opening clause of most of the Herald's sentences in both languages
+  // ("Buildings without a road", "В казне пусто"), and are about 12rem of the interface's
+  // text, the width of the status cluster's narrowest pill.
+  chipChars: 28,
+  // A clause shorter than this says too little alone ("Fire:", "Жаль,"): then the words are
+  // cut at the character limit instead.
+  chipClauseMinChars: 10,
+  shown: {
+    // Every card and chip the Herald keeps (three and five): the column at the left edge has room.
+    full: { open: 3, chips: 5 },
+    // The map's row is about as high as one card: one card, and one line of chips under it.
+    // Two chips and the "more" chip fill the card's width (24rem) without wrapping.
+    low: { open: 1, chips: 2 },
+    // One card as wide as the window, one line of chips: two of them fit beside the fold
+    // control and the "more" chip in 360 px.
+    tall: { open: 1, chips: 2 },
+  },
+};
+
+/** Where a sentence may be cut for a chip: after a clause, at one of these. */
+const CLAUSE_ENDS = [". ", ": ", "; ", ", ", " — ", " – ", " ("] as const;
+
+/**
+ * The few words of a chip: the whole sentence when it is short, else its first clause, else
+ * as many whole words as fit; what was cut ends in an ellipsis. The full sentence is the
+ * chip's label and hover text, and one press opens the card.
+ */
+export function chipWords(text: string, tunables: HeraldViewTunables = HERALD_VIEW): string {
+  const whole = text.trim().replace(/[.!]$/u, "");
+  if (whole.length <= tunables.chipChars) return whole;
+  let clause = -1;
+  for (const end of CLAUSE_ENDS) {
+    const at = whole.indexOf(end, tunables.chipClauseMinChars);
+    if (at >= 0 && at <= tunables.chipChars && (clause < 0 || at < clause)) clause = at;
+  }
+  if (clause >= 0) return `${whole.slice(0, clause)}…`;
+  const fits = whole.slice(0, tunables.chipChars + 1);
+  const space = fits.lastIndexOf(" ");
+  let cut = space >= tunables.chipClauseMinChars ? fits.slice(0, space) : whole.slice(0, tunables.chipChars);
+  // Words do not end on a little word that belongs to the next one ("settled in…", "поселилась в…").
+  const small = /^(.{4,}\S) \S{1,2}$/u.exec(cut);
+  if (small?.[1] !== undefined && small[1].length >= tunables.chipClauseMinChars) cut = small[1];
+  return `${cut.replace(/[,;:—–(]$/u, "").trimEnd()}…`;
+}
+
+export interface HeraldLayout {
+  /** The cards drawn open, oldest first. */
+  readonly open: readonly HeraldLine[];
+  /** The chips drawn, the one folded last at the end. */
+  readonly chips: readonly HeraldLine[];
+  /** Folded lines that are not drawn: the "more" chip says how many, and opens the log. */
+  readonly more: number;
+}
+
+/**
+ * What a window of this class draws. Where the window has room for fewer open cards than the
+ * Herald keeps open, the newest stays open and the others are drawn as chips; a press on such
+ * a chip brings its card forward.
+ */
+export function heraldLayout(sample: HeraldSample, window: WindowClass, tunables: HeraldViewTunables = HERALD_VIEW): HeraldLayout {
+  const room = tunables.shown[window];
+  const behind = Math.max(0, sample.cards.length - room.open);
+  const folded = [...sample.cards.slice(0, behind), ...(sample.chips ?? [])];
+  const hidden = Math.max(0, folded.length - room.chips);
+  return { open: sample.cards.slice(behind), chips: folded.slice(hidden), more: hidden };
+}

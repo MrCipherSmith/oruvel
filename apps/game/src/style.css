@@ -54,6 +54,19 @@ html {
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
+
+/*
+ * The pointer says when it would take hold of the ground (the router's `grab`, written on the
+ * canvas by the join file): an open hand while the space bar is held, a closed one while the
+ * view is being dragged.
+ */
+#view[data-grab="ready"] {
+  cursor: grab;
+}
+
+#view[data-grab="dragging"] {
+  cursor: grabbing;
+}
 /* Measured by the script for the safe-area insets, which have no other way into it. Never seen. */
 #safe-probe {
   position: fixed;

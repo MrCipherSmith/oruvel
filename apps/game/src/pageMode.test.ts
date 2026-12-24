@@ -15,7 +15,7 @@ describe("pageMode", () => {
 
 describe("readGameParams", () => {
   it("is Russian, continues the last city and gives no debug handle by default", () => {
-    expect(readGameParams("")).toEqual({ language: "ru", newCity: false, seed: DEFAULT_SEED, debug: false, scroll: "zoom", picture: null, townspeople: true });
+    expect(readGameParams("")).toEqual({ language: "ru", newCity: false, seed: DEFAULT_SEED, debug: false, scroll: null, picture: null, townspeople: true });
   });
   it("reads its parameters and ignores a seed that is no 32-bit number", () => {
     expect(readGameParams("?lang=en&new=1&seed=77&debug=1&scroll=pan")).toEqual({ language: "en", newCity: true, seed: 77, debug: true, scroll: "pan", picture: null, townspeople: true });

@@ -2,11 +2,22 @@
 // and a log. This file knows nothing of the simulation: it is given messages and the time,
 // and decides which are shown, which are merged, and which wait.
 //
-// One message is a LINE. A line is always in the log. It is also a CARD while it is shown.
+// One message is a LINE. A line is always in the log. While it is on the screen it is a CARD:
+// open, with its sentence, its advice and its buttons, or FOLDED into a chip at the edge that
+// holds its sign and a few words (D_hands_free_and_folding_notices).
 //
+//  - OPEN, THEN FOLDED. A card arrives open and stays open for a time that goes with its
+//    weight; then it folds by itself. It never hangs open: a card about something that needs
+//    the player now (a building burns) stays open longer, and folds too. The player folds a
+//    card and opens a chip at will; a card the player opened stays open for the time of a
+//    read, and folds as well if it is forgotten. A chip leaves the screen after its own time;
+//    the chip of a state that lasts stays for as long as the state does. Whatever leaves the
+//    screen is in the log.
 //  - MERGE. A message whose topic has a line that is shown or waiting joins that line: the
-//    count goes up, the newest text, place and date win. A card that merges stays a little
-//    longer, but never beyond `longestCardSeconds` (a warning has no limit).
+//    count goes up, the newest text, place and date win. An open card that merges stays a
+//    little longer, but never beyond its longest time. A chip that merges stays folded and
+//    is marked as having news; only a pressing message opens a chip again, and only one that
+//    folded by itself: what the player folded stays folded.
 //  - TWO KINDS OF COUNT. A line about HAPPENINGS (a family came, a house rose) counts the
 //    happenings it stands for. A line about a STATE that lasts (houses without water and
 //    food, buildings without a road) says how many things are in that state NOW: its
@@ -19,16 +30,19 @@
 //    (three warnings hold them all) went on adding for months, and the log said "25 new
 //    families have arrived" beside a town that had grown by four (browser round 1,
 //    efficiency player D-6). A line about a state is one line whatever the month.
-//  - LIMITS. At most `maxCards` cards. When a card of a topic went away, the topic rests for
-//    its cooldown: messages that come meanwhile are collected in one waiting line, which is
-//    shown as one card when the rest is over and a place is free. A warning that finds no
-//    place takes that of the oldest card that is not a warning. A PRESSING warning (a
-//    building burns now) that still finds none takes the place of the oldest warning that
-//    is not pressing; that one waits at the head of the line and is shown again when a
-//    place is free. Else a fire stood behind "the stores are empty" for as long as nobody
-//    closed a card (browser round 1, efficiency player D-1).
-//  - TIME. An info card and a notice go by themselves; a warning stays until dismissed.
-//    Time is the real time handed in, so cards behave the same at every game speed.
+//  - LIMITS. At most `maxCards` open cards and `maxChips` chips. When a line of a topic left
+//    the screen, the topic rests for its cooldown: messages that come meanwhile are
+//    collected in one waiting line, which is shown as one card when the rest is over and a
+//    place is free. A warning that finds no place takes that of the oldest open card that is
+//    not a warning, which folds. A PRESSING warning (a building burns now) that still finds
+//    none takes the place of the oldest open warning that is not pressing, which folds.
+//    Else a fire stood behind "the stores are empty" (browser round 1, efficiency player
+//    D-1). One chip too many: the oldest chip of the least weight leaves the screen.
+//  - NOT READ. The Bell counts the warnings whose news the player has not had open: a
+//    warning that waits or arrived with no place free, and a folded one that a repeat joined.
+//    It counts lines, not repeats. Opening the card, or the log, reads them; a trouble that
+//    is over is not counted any more.
+//  - TIME. Time is the real time handed in, so cards behave the same at every game speed.
 //
 // The log keeps the last `logSize` lines and is saved with the city in the interface
 // section of the save, which is never hashed (FR-SAVE-14).
@@ -99,23 +113,41 @@ interface Line {
   year: number;
   monthKey: TextKey;
   day: number;
+  /** Goes up with every message that makes or joins the line. Not saved: it tells news from a card opened again. */
+  news?: number;
 }
 
 interface Card {
   readonly line: Line;
-  readonly shownAtMs: number;
-  /** When the card goes by itself; infinite for a warning. */
+  folded: boolean;
+  /** Open: when the card folds by itself. Folded: when the chip leaves the screen; infinite for a state that lasts. */
   untilMs: number;
+  /** Open: the latest the card may fold, whatever joins it. */
+  lastMs: number;
+  /** Folded: a message joined the line since it was last open. */
+  fresh: boolean;
+  /** Folded: the player folded it, so no message opens it again. */
+  byHand: boolean;
 }
 
-/** The part of the Herald kept in a save: plain data, checked again when read. */
+/**
+ * The part of the Herald kept in a save: plain data, checked again when read. The version
+ * stays 1: `folded` and `unreadIds` were added later and a save without them is read as
+ * before (its warnings come back open, and its `unread`, which counted every repeat, is not
+ * taken over).
+ */
 export interface HeraldSnapshot {
   readonly version: 1;
   readonly nextId: number;
   readonly log: readonly Line[];
-  /** Ids of the warnings that were still shown. */
+  /** Ids of the warnings that were still on the screen, open or folded. */
   readonly shown: readonly number[];
+  /** Those of `shown` that were folded. */
+  readonly folded?: readonly number[];
+  /** How many warnings were not read. */
   readonly unread: number;
+  /** The ids of the warnings that were not read. */
+  readonly unreadIds?: readonly number[];
 }
 
 export interface Herald {
@@ -123,7 +155,16 @@ export interface Herald {
   post(message: HeraldMessage, nowMs: number, day: GameDay): void;
   /** Lets time pass: cards go, waiting lines are shown. True when the cards changed. */
   advance(nowMs: number): boolean;
+  /** Takes a card or a chip from the screen for good; its line stays in the log. */
   dismiss(id: number, nowMs: number): void;
+  /** Folds an open card into a chip; `"all"` folds every open card. */
+  fold(id: number | "all", nowMs: number): void;
+  /**
+   * Opens a chip again, as the newest card, for the time of a read; the oldest open card
+   * folds when no place is free. `"all"` opens as many chips as there are free places, the
+   * weightiest first.
+   */
+  open(id: number | "all", nowMs: number): void;
   /**
    * A trouble is over: cards and waiting lines of this topic, and of its sub-topics
    * ("houseFalling" covers "houseFalling.need.water"), go from the screen. They stay in the
@@ -145,8 +186,18 @@ export interface Herald {
   restore(saved: unknown, nowMs: number): void;
 }
 
-const durationMs = (tunables: HeraldTunables, severity: HeraldSeverity): number =>
-  severity === "warning" ? Number.POSITIVE_INFINITY : (severity === "notice" ? tunables.noticeSeconds : tunables.infoSeconds) * 1000;
+/** How long a card stays open by itself. */
+const openMs = (tunables: HeraldTunables, line: Line): number =>
+  (line.pressing === true ? tunables.pressingSeconds : line.severity === "warning" ? tunables.warningSeconds : line.severity === "notice" ? tunables.noticeSeconds : tunables.infoSeconds) * 1000;
+
+/** How long a chip stays on the screen. A state that lasts is told for as long as it lasts (`recount` ends it). */
+const chipMs = (tunables: HeraldTunables, line: Line): number =>
+  line.standing
+    ? Number.POSITIVE_INFINITY
+    : (line.severity === "warning" ? tunables.warningChipSeconds : line.severity === "notice" ? tunables.noticeChipSeconds : tunables.infoChipSeconds) * 1000;
+
+/** What a line weighs when a place has to be made: 0 for news up to 3 for a warning that cannot wait. */
+const weight = (line: Line): number => (line.pressing === true ? 3 : line.severity === "warning" ? 2 : line.severity === "notice" ? 1 : 0);
 
 const cooldownMs = (tunables: HeraldTunables, severity: HeraldSeverity): number =>
   (severity === "warning" ? tunables.warningCooldownSeconds : severity === "notice" ? tunables.noticeCooldownSeconds : tunables.infoCooldownSeconds) * 1000;
@@ -166,6 +217,7 @@ const lineOut = (line: Line): HeraldLine => ({
   year: line.year,
   monthKey: line.monthKey,
   day: line.day,
+  news: line.news ?? 0,
 });
 
 const SEVERITIES: readonly HeraldSeverity[] = ["info", "notice", "warning"];
@@ -208,39 +260,87 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
   const tunables: HeraldTunables = { ...HERALD_TUNABLES, ...overrides };
   /** Newest last. */
   let log: Line[] = [];
-  /** Oldest first. */
+  /** The lines on the screen, open and folded. The one opened or folded last is last. */
   let cards: Card[] = [];
   /** Lines that wait for their topic's rest to end or for a free place, oldest first. */
   let waiting: Line[] = [];
   /** Real time until which a topic rests. */
   const restUntil = new Map<string, number>();
+  /** Warnings whose news the player has not had open. */
+  let unread: Line[] = [];
   let nextId = 1;
-  let unread = 0;
+  let nextNews = 1;
 
-  const show = (line: Line, nowMs: number): void => {
-    cards.push({ line, shownAtMs: nowMs, untilMs: nowMs + durationMs(tunables, line.severity) });
+  const opened = (): Card[] => cards.filter((card) => !card.folded);
+  const chips = (): Card[] => cards.filter((card) => card.folded);
+  const toEnd = (card: Card): void => {
+    cards = [...cards.filter((other) => other !== card), card];
+  };
+  const read = (line: Line): void => {
+    unread = unread.filter((other) => other !== line);
+  };
+  const notRead = (line: Line): void => {
+    if (line.severity === "warning" && !unread.includes(line)) unread.push(line);
   };
 
+  /** Puts a line on the screen as an open card: it has been before the player, so it is read. */
+  const show = (line: Line, nowMs: number): void => {
+    const until = nowMs + openMs(tunables, line);
+    cards.push({ line, folded: false, untilMs: until, lastMs: Math.max(until, nowMs + tunables.longestCardSeconds * 1000), fresh: false, byHand: false });
+    read(line);
+  };
+
+  const fold = (card: Card, nowMs: number, byHand: boolean): void => {
+    card.folded = true;
+    card.fresh = false;
+    card.byHand = byHand;
+    card.untilMs = nowMs + chipMs(tunables, card.line);
+    toEnd(card);
+  };
+
+  /** Opens a chip again for the time of a read (the player asked), or for its own time (news that cannot wait). */
+  const unfold = (card: Card, nowMs: number, forMs: number): void => {
+    card.folded = false;
+    card.fresh = false;
+    card.byHand = false;
+    card.untilMs = nowMs + forMs;
+    card.lastMs = card.untilMs;
+    toEnd(card);
+    read(card.line);
+  };
+
+  /** Takes a line from the screen; its topic rests. */
   const takeAway = (card: Card, nowMs: number): void => {
     cards = cards.filter((other) => other !== card);
     restUntil.set(card.line.topic, nowMs + cooldownMs(tunables, card.line.severity));
   };
 
+  /** Makes room among the open cards for a line of this weight, by folding one that can wait. False when none can. */
+  const makeRoom = (line: Line, nowMs: number): boolean => {
+    if (opened().length < tunables.maxCards) return true;
+    const weaker = line.severity === "warning" ? opened().find((card) => card.line.severity !== "warning") : undefined;
+    const patient = weaker ?? (line.pressing === true ? opened().find((card) => card.line.pressing !== true) : undefined);
+    if (patient === undefined) return false;
+    fold(patient, nowMs, false);
+    return true;
+  };
+
   /** Shows a line if a place is free, or one can be made for a warning. */
   const place = (line: Line, nowMs: number): boolean => {
-    if (cards.length >= tunables.maxCards) {
-      const weaker = line.severity === "warning" ? cards.find((card) => card.line.severity !== "warning") : undefined;
-      if (weaker !== undefined) takeAway(weaker, nowMs);
-      else {
-        const patient = line.pressing === true ? cards.find((card) => card.line.pressing !== true) : undefined;
-        if (patient === undefined) return false;
-        // Not dismissed and not resting: it waits first in line.
-        cards = cards.filter((other) => other !== patient);
-        waiting = [patient.line, ...waiting.filter((other) => other !== patient.line)];
-      }
-    }
+    if (!makeRoom(line, nowMs)) return false;
     show(line, nowMs);
     return true;
+  };
+
+  /** One chip too many: the oldest chip of the least weight leaves the screen. */
+  const trimChips = (nowMs: number): boolean => {
+    let changed = false;
+    for (let folded = chips(); folded.length > tunables.maxChips; folded = chips()) {
+      const least = folded.reduce((least, card) => (weight(card.line) < weight(least.line) ? card : least));
+      takeAway(least, nowMs);
+      changed = true;
+    }
+    return changed;
   };
 
   const merge = (line: Line, message: HeraldMessage, day: GameDay): void => {
@@ -256,6 +356,7 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
     line.year = day.year;
     line.monthKey = day.monthKey;
     line.day = day.day;
+    line.news = nextNews++;
     // The line moves to the end of the log: it is the newest again.
     log = [...log.filter((other) => other !== line), line];
   };
@@ -263,10 +364,11 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
   const advance = (nowMs: number): boolean => {
     let changed = false;
     for (const card of [...cards]) {
-      if (nowMs >= card.untilMs) {
-        takeAway(card, nowMs);
-        changed = true;
-      }
+      if (nowMs < card.untilMs) continue;
+      // Counted from the moment it was due, not from this look: a page that drew no frame for a while owes no card extra time.
+      if (card.folded) takeAway(card, card.untilMs);
+      else fold(card, card.untilMs, false);
+      changed = true;
     }
     for (const line of [...waiting]) {
       if ((restUntil.get(line.topic) ?? 0) > nowMs) continue;
@@ -274,20 +376,26 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
       waiting = waiting.filter((other) => other !== line);
       changed = true;
     }
-    return changed;
+    return trimChips(nowMs) || changed;
   };
 
   return {
     post(message, nowMs, day) {
       advance(nowMs);
-      if (message.severity === "warning") unread += 1;
       /** Whether the message may join a line: always for a state, for happenings within one game month. */
       const joins = (line: Line): boolean => message.standing !== undefined || (line.year === day.year && line.monthKey === day.monthKey);
       const card = cards.find((shown) => shown.line.topic === message.topic);
       if (card !== undefined && joins(card.line)) {
         merge(card.line, message, day);
-        const longest = card.line.severity === "warning" ? Number.POSITIVE_INFINITY : card.shownAtMs + tunables.longestCardSeconds * 1000;
-        card.untilMs = Math.min(longest, Math.max(card.untilMs, nowMs + durationMs(tunables, card.line.severity)));
+        if (!card.folded) {
+          card.untilMs = Math.min(card.lastMs, Math.max(card.untilMs, nowMs + openMs(tunables, card.line)));
+        } else if (card.line.pressing === true && !card.byHand && makeRoom(card.line, nowMs)) {
+          unfold(card, nowMs, openMs(tunables, card.line));
+        } else {
+          card.fresh = true;
+          card.untilMs = nowMs + chipMs(tunables, card.line);
+          notRead(card.line);
+        }
         return;
       }
       const held = waiting.find((line) => line.topic === message.topic);
@@ -303,7 +411,7 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
         id: nextId++, topic: message.topic, severity: message.severity, textKey: message.textKey, textParams: message.textParams ?? null,
         manyKey: message.manyKey ?? null, adviceKey: message.adviceKey ?? null, adviceParams: message.adviceParams ?? null,
         place: message.place ?? null, count: Math.max(1, message.standing ?? 1), standing: message.standing !== undefined,
-        year: day.year, monthKey: day.monthKey, day: day.day,
+        year: day.year, monthKey: day.monthKey, day: day.day, news: nextNews++,
         ...(message.pressing === true ? { pressing: true } : {}),
       };
       log.push(line);
@@ -311,14 +419,48 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
         const kept = new Set<Line>([...cards.map((shown) => shown.line), ...waiting]);
         // The oldest line that is neither shown nor waiting goes.
         const oldest = log.findIndex((other) => !kept.has(other));
-        log.splice(oldest < 0 ? 0 : oldest, 1);
+        for (const gone of log.splice(oldest < 0 ? 0 : oldest, 1)) read(gone);
       }
-      if ((restUntil.get(line.topic) ?? 0) > nowMs || !place(line, nowMs)) waiting.push(line);
+      if ((restUntil.get(line.topic) ?? 0) > nowMs || !place(line, nowMs)) {
+        waiting.push(line);
+        notRead(line);
+      }
+      trimChips(nowMs);
     },
     advance,
     dismiss(id, nowMs) {
       const card = cards.find((shown) => shown.line.id === id);
-      if (card !== undefined) takeAway(card, nowMs);
+      if (card !== undefined) {
+        takeAway(card, nowMs);
+        read(card.line);
+      }
+      advance(nowMs);
+    },
+    fold(id, nowMs) {
+      for (const card of opened()) {
+        if (id === "all" || card.line.id === id) fold(card, nowMs, true);
+      }
+      advance(nowMs);
+    },
+    open(id, nowMs) {
+      const readMs = tunables.readSeconds * 1000;
+      if (id === "all") {
+        // The weightiest first, and of one weight the one folded last; they keep their order on the screen.
+        const folded = chips();
+        const byWeight = [...folded].sort((a, b) => weight(b.line) - weight(a.line) || folded.indexOf(b) - folded.indexOf(a));
+        const chosen = byWeight.slice(0, Math.max(0, tunables.maxCards - opened().length));
+        for (const card of folded) {
+          if (chosen.includes(card)) unfold(card, nowMs, readMs);
+        }
+      } else {
+        const card = cards.find((shown) => shown.line.id === id);
+        if (card === undefined) return;
+        // The player asked for this one: the oldest open card gives it its place, whatever it weighs.
+        const others = opened().filter((other) => other !== card);
+        const oldest = others[0];
+        if (oldest !== undefined && others.length >= tunables.maxCards) fold(oldest, nowMs, false);
+        unfold(card, nowMs, readMs);
+      }
       advance(nowMs);
     },
     retract(topic, nowMs) {
@@ -326,6 +468,8 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
       const before = cards.length + waiting.length;
       cards = cards.filter((card) => !about(card.line));
       waiting = waiting.filter((line) => !about(line));
+      // A trouble that is over is not counted as unread any more; its line is in the log.
+      unread = unread.filter((line) => !about(line));
       const changed = cards.length + waiting.length !== before;
       return advance(nowMs) || changed;
     },
@@ -336,6 +480,7 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
         const state = states.find((found) => found.topic === line.topic);
         if (state === undefined || state.count <= 0) {
           changed = true;
+          read(line);
           return false;
         }
         if (line.count !== state.count) {
@@ -351,20 +496,32 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
     },
     placeOf: (id) => log.find((line) => line.id === id)?.place ?? null,
     markRead() {
-      unread = 0;
+      unread = [];
+      for (const card of cards) card.fresh = false;
     },
     sample: () => ({
-      cards: cards.map((card) => lineOut(card.line)),
+      cards: opened().map((card) => lineOut(card.line)),
+      chips: chips().map((card) => ({ ...lineOut(card.line), ...(card.fresh ? { fresh: true } : {}) })),
       log: log.slice(-tunables.logShown).reverse().map(lineOut),
-      unread,
+      unread: unread.length,
     }),
-    snapshot: () => ({
-      version: 1,
-      nextId,
-      log: log.map((line) => ({ ...line })),
-      shown: cards.filter((card) => card.line.severity === "warning").map((card) => card.line.id),
-      unread,
-    }),
+    snapshot: () => {
+      const kept = cards.filter((card) => card.line.severity === "warning");
+      const plain = (line: Line): Line => {
+        const copy = { ...line };
+        delete copy.news;
+        return copy;
+      };
+      return {
+        version: 1,
+        nextId,
+        log: log.map(plain),
+        shown: kept.map((card) => card.line.id),
+        folded: kept.filter((card) => card.folded).map((card) => card.line.id),
+        unread: unread.length,
+        unreadIds: unread.map((line) => line.id),
+      };
+    },
     restore(saved, nowMs) {
       if (typeof saved !== "object" || saved === null) return;
       const raw = saved as Record<string, unknown>;
@@ -374,16 +531,27 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
       log = (lines as Line[]).slice(-tunables.logSize);
       waiting = [];
       restUntil.clear();
-      const shown = new Set(Array.isArray(raw["shown"]) ? (raw["shown"] as unknown[]) : []);
+      const ids = (value: unknown): Set<unknown> => new Set(Array.isArray(value) ? (value as unknown[]) : []);
+      const shown = ids(raw["shown"]);
+      const folded = ids(raw["folded"]);
+      const notReadIds = ids(raw["unreadIds"]);
       cards = [];
+      unread = log.filter((line) => line.severity === "warning" && notReadIds.has(line.id));
       for (const line of log) {
-        if (line.severity === "warning" && shown.has(line.id) && cards.length < tunables.maxCards) show(line, nowMs);
+        if (line.severity !== "warning" || !shown.has(line.id)) continue;
+        // A warning that was open comes back open, for a warning's time; one that was
+        // folded, or finds no place, comes back as a chip. Neither changes what is not read.
+        const wasRead = !unread.includes(line);
+        show(line, nowMs);
+        const card = cards[cards.length - 1];
+        if (card !== undefined && (folded.has(line.id) || opened().length > tunables.maxCards)) fold(card, nowMs, folded.has(line.id));
+        if (!wasRead) notRead(line);
       }
+      trimChips(nowMs);
       const highest = log.reduce((most, line) => Math.max(most, line.id), 0);
       const savedNext = raw["nextId"];
       nextId = Math.max(highest + 1, typeof savedNext === "number" && Number.isInteger(savedNext) ? savedNext : 1);
-      const savedUnread = raw["unread"];
-      unread = typeof savedUnread === "number" && Number.isInteger(savedUnread) && savedUnread >= 0 ? savedUnread : 0;
+      for (const line of log) line.news = nextNews++;
     },
   };
 }

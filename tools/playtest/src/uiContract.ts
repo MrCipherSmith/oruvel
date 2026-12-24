@@ -20,6 +20,8 @@ export const CONTROLS = {
   // Building.
   dock: '[data-testid="build-dock"]',
   tray: '[data-testid="build-tray"]',
+  /** Above the dock while a tool is in hand: its name and price. The tray folds when a card is taken. */
+  inHand: '[data-testid="hand-chip"]',
   demolish: '[data-testid="dock-demolish"]',
   /** Beside the pointer while a tool is in hand: the price, the refund, or why it would be refused. */
   hint: '[data-testid="pointer-hint"]',

@@ -118,6 +118,31 @@
   background: var(--rc-plate-raised);
 }
 
+/*
+ * The compact form, for a mouse: one low line, the name and the price side by side, and a
+ * small button, as a card's cross is. It is no wider than its words, so the town beside it
+ * stays free to aim at.
+ */
+.handBar[data-form="compact"] {
+  padding: 0.1875rem 0.25rem 0.1875rem 0.625rem;
+}
+
+.hand[data-form="compact"] .handWords {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.hand[data-form="compact"] .away {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: none;
+  background: none;
+}
+
+.hand[data-form="compact"] .away:hover {
+  background: var(--rc-plate-raised);
+}
+
 /* What the next tap would do: the quietest line. */
 .next {
   font-size: var(--rc-text-s);

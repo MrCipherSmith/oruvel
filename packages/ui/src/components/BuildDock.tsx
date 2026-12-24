@@ -5,7 +5,7 @@
 // At most one button looks chosen (`dockSelection`): the open tray's, or the tool's.
 // What is listed, what it costs and what is unmet all come through the bridge.
 
-import { pressCard, toggleCategory, toggleTool } from "../actions";
+import { pressCard, pressCategory, toggleTool } from "../actions";
 import type { BuildCategorySample, BuildEntrySample, ToolChoice } from "../bridge";
 import * as store from "../store";
 import { t, tp } from "../text/runtime";
@@ -46,7 +46,7 @@ function CategoryButton({ category }: { readonly category: BuildCategorySample }
       aria-label={name}
       // The open tray says the name itself: a hover text beside it would read as a second message.
       title={empty ? t("ui.dock.category.empty", { name }) : open ? undefined : withKey(name, category.hotkey)}
-      onClick={() => toggleCategory(category.id)}
+      onClick={() => pressCategory(category.id)}
     >
       <CategoryGlyph category={category.id} />
       <KeyCap hotkey={category.hotkey} />

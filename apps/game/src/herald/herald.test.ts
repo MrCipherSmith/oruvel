@@ -2,7 +2,7 @@
 // how long cards stay, the log and what a save keeps of it.
 import { describe, expect, it } from "vitest";
 
-import { createHerald, type GameDay, type HeraldMessage } from "./herald";
+import { createHerald, type GameDay, type Herald, type HeraldMessage } from "./herald";
 import { HERALD_TUNABLES } from "./tunables";
 
 const day = (n = 1): GameDay => ({ year: 1, monthKey: "calendar.month.mudfoot", day: n });
@@ -10,6 +10,11 @@ const SECOND = 1000;
 
 const arrived: HeraldMessage = { topic: "arrived", severity: "info", textKey: "herald.arrived", manyKey: "herald.arrived.many", place: { x: 4, y: 5, building: 9 } };
 const left: HeraldMessage = { topic: "left.noWaterNoFood", severity: "warning", textKey: "herald.left.noWaterNoFood", manyKey: "herald.left.noWaterNoFood.many", adviceKey: "herald.advice.noWaterNoFood" };
+/** The topics of the open cards and of the chips, in their order on the screen. */
+const topics = (herald: Herald): { cards: string[]; chips: string[] } => {
+  const sample = herald.sample();
+  return { cards: sample.cards.map((card) => card.topic), chips: (sample.chips ?? []).map((chip) => chip.topic) };
+};
 const notice = (topic: string): HeraldMessage => ({ topic, severity: "notice", textKey: "herald.noRoad", textParams: { building: { key: "building.granary.name" } } });
 
 describe("Herald cards", () => {
@@ -24,24 +29,167 @@ describe("Herald cards", () => {
     expect(herald.placeOf(cards[0]?.id ?? -1)).toEqual({ x: 4, y: 5, building: 9 });
   });
 
-  it("takes an info card away after 6 s, a notice after 12 s, and keeps a warning until it is dismissed (PRD 9.4)", () => {
+  it("folds an info card after 6 s, a notice after 12 s and a warning after 20 s: none hangs open, and each is a chip after it", () => {
     const herald = createHerald();
     herald.post(arrived, 0, day());
     herald.post(notice("noRoad"), 0, day());
     herald.post(left, 0, day());
     herald.advance(HERALD_TUNABLES.infoSeconds * SECOND - 1);
-    expect(herald.sample().cards.map((card) => card.topic)).toEqual(["arrived", "noRoad", "left.noWaterNoFood"]);
+    expect(topics(herald)).toEqual({ cards: ["arrived", "noRoad", "left.noWaterNoFood"], chips: [] });
     expect(herald.advance(HERALD_TUNABLES.infoSeconds * SECOND)).toBe(true);
-    expect(herald.sample().cards.map((card) => card.topic)).toEqual(["noRoad", "left.noWaterNoFood"]);
+    expect(topics(herald)).toEqual({ cards: ["noRoad", "left.noWaterNoFood"], chips: ["arrived"] });
     herald.advance(HERALD_TUNABLES.noticeSeconds * SECOND);
-    expect(herald.sample().cards.map((card) => card.topic)).toEqual(["left.noWaterNoFood"]);
-    herald.advance(3600 * SECOND);
-    const warning = herald.sample().cards[0];
-    expect(warning?.topic).toBe("left.noWaterNoFood");
-    herald.dismiss(warning?.id ?? -1, 3600 * SECOND);
-    expect(herald.sample().cards).toEqual([]);
+    expect(topics(herald)).toEqual({ cards: ["left.noWaterNoFood"], chips: ["arrived", "noRoad"] });
+    herald.advance(HERALD_TUNABLES.warningSeconds * SECOND - 1);
+    expect(topics(herald).cards).toEqual(["left.noWaterNoFood"]);
+    expect(herald.advance(HERALD_TUNABLES.warningSeconds * SECOND)).toBe(true);
+    expect(topics(herald)).toEqual({ cards: [], chips: ["arrived", "noRoad", "left.noWaterNoFood"] });
+    // Shown open, each was before the player: nothing is unread.
+    expect(herald.sample().unread).toBe(0);
+  });
+
+  it("a chip leaves the screen after its own time, the lighter the sooner; the chip of a state that lasts stays", () => {
+    const herald = createHerald();
+    herald.post(arrived, 0, day());
+    herald.post(notice("noRoad"), 0, day());
+    herald.post(left, 0, day());
+    herald.post({ ...left, topic: "housesDry", standing: 2 }, 0, day());
+    herald.advance(30 * SECOND);
+    // The fourth waited for a place and was shown when the first card folded (at 6 s).
+    expect(topics(herald)).toEqual({ cards: [], chips: ["arrived", "noRoad", "left.noWaterNoFood", "housesDry"] });
+    herald.advance((HERALD_TUNABLES.infoSeconds + HERALD_TUNABLES.infoChipSeconds) * SECOND);
+    expect(topics(herald).chips).toEqual(["noRoad", "left.noWaterNoFood", "housesDry"]);
+    herald.advance((HERALD_TUNABLES.noticeSeconds + HERALD_TUNABLES.noticeChipSeconds) * SECOND);
+    expect(topics(herald).chips).toEqual(["left.noWaterNoFood", "housesDry"]);
+    herald.advance((HERALD_TUNABLES.warningSeconds + HERALD_TUNABLES.warningChipSeconds) * SECOND);
+    expect(topics(herald).chips).toEqual(["housesDry"]);
+    herald.advance(24 * 3600 * SECOND);
+    expect(topics(herald).chips).toEqual(["housesDry"]);
+    // The state is over: its chip goes.
+    herald.recount([], 24 * 3600 * SECOND);
+    expect(topics(herald)).toEqual({ cards: [], chips: [] });
     // Every one of them is still in the log, newest first.
-    expect(herald.sample().log.map((line) => line.topic)).toEqual(["left.noWaterNoFood", "noRoad", "arrived"]);
+    expect(herald.sample().log.map((line) => line.topic)).toEqual(["housesDry", "left.noWaterNoFood", "noRoad", "arrived"]);
+  });
+
+  it("a card about a building that burns stays open three times as long, and folds too", () => {
+    const herald = createHerald();
+    herald.post({ topic: "fire.burning", severity: "warning", textKey: "herald.fire.burning", standing: 1, pressing: true }, 0, day());
+    herald.advance(HERALD_TUNABLES.pressingSeconds * SECOND - 1);
+    expect(topics(herald)).toEqual({ cards: ["fire.burning"], chips: [] });
+    herald.advance(HERALD_TUNABLES.pressingSeconds * SECOND);
+    expect(topics(herald)).toEqual({ cards: [], chips: ["fire.burning"] });
+  });
+
+  it("the cross takes a card, and a chip, from the screen into the log", () => {
+    const herald = createHerald();
+    herald.post(left, 0, day());
+    herald.post(notice("noRoad"), 0, day());
+    herald.dismiss(herald.sample().cards[0]?.id ?? -1, SECOND);
+    expect(topics(herald)).toEqual({ cards: ["noRoad"], chips: [] });
+    herald.advance(HERALD_TUNABLES.noticeSeconds * SECOND);
+    herald.dismiss(herald.sample().chips?.[0]?.id ?? -1, 13 * SECOND);
+    expect(topics(herald)).toEqual({ cards: [], chips: [] });
+    expect(herald.sample().log.map((line) => line.topic)).toEqual(["noRoad", "left.noWaterNoFood"]);
+  });
+});
+
+describe("folding and opening by hand (D_hands_free_and_folding_notices)", () => {
+  const warning = (topic: string): HeraldMessage => ({ topic, severity: "warning", textKey: "herald.storesEmpty" });
+
+  it("folds one card or all of them, and opens a chip again as the newest card for the time of a read", () => {
+    const herald = createHerald();
+    for (const topic of ["a", "b", "c"]) herald.post(warning(topic), 0, day());
+    const id = (topic: string): number => herald.sample().log.find((line) => line.topic === topic)?.id ?? -1;
+    herald.fold(id("b"), SECOND);
+    expect(topics(herald)).toEqual({ cards: ["a", "c"], chips: ["b"] });
+    herald.fold("all", 2 * SECOND);
+    expect(topics(herald)).toEqual({ cards: [], chips: ["b", "a", "c"] });
+    herald.open(id("a"), 3 * SECOND);
+    expect(topics(herald)).toEqual({ cards: ["a"], chips: ["b", "c"] });
+    // Opened by the player it stays for the time of a read, not for a warning's 20 s; forgotten, it folds all the same.
+    herald.advance((3 + HERALD_TUNABLES.readSeconds) * SECOND - 1);
+    expect(topics(herald).cards).toEqual(["a"]);
+    herald.advance((3 + HERALD_TUNABLES.readSeconds) * SECOND);
+    expect(topics(herald)).toEqual({ cards: [], chips: ["b", "c", "a"] });
+  });
+
+  it("opens all: as many as there are places, the weightiest first; the others stay chips", () => {
+    const herald = createHerald({ maxChips: 6 });
+    herald.post(arrived, 0, day());
+    herald.post(notice("noRoad"), 0, day());
+    herald.post(warning("w1"), 0, day());
+    herald.fold("all", SECOND);
+    herald.post(warning("w2"), 2 * SECOND, day());
+    herald.post({ ...warning("fire.burning"), standing: 1, pressing: true }, 2 * SECOND, day());
+    herald.fold("all", 3 * SECOND);
+    expect(topics(herald)).toEqual({ cards: [], chips: ["arrived", "noRoad", "w1", "w2", "fire.burning"] });
+    herald.open("all", 4 * SECOND);
+    expect(topics(herald)).toEqual({ cards: ["w1", "w2", "fire.burning"], chips: ["arrived", "noRoad"] });
+    // With every place taken, opening all changes nothing; one chip opened by hand folds the oldest open card.
+    herald.open("all", 5 * SECOND);
+    expect(topics(herald).cards).toEqual(["w1", "w2", "fire.burning"]);
+    herald.open(herald.sample().chips?.[0]?.id ?? -1, 6 * SECOND);
+    expect(topics(herald)).toEqual({ cards: ["w2", "fire.burning", "arrived"], chips: ["noRoad", "w1"] });
+  });
+
+  it("a repeat that joins a chip leaves it folded and marks it; only the opened card is news no more", () => {
+    const herald = createHerald();
+    herald.post(left, 0, day(1));
+    const id = herald.sample().cards[0]?.id ?? -1;
+    const told = herald.sample().cards[0]?.news;
+    herald.fold(id, SECOND);
+    expect(herald.sample().chips?.[0]).toMatchObject({ id, count: 1, news: told });
+    expect(herald.sample().chips?.[0]?.fresh).toBeUndefined();
+    herald.post(left, 2 * SECOND, day(2));
+    const chip = herald.sample().chips?.[0];
+    expect(chip).toMatchObject({ id, count: 2, fresh: true });
+    expect(chip?.news).not.toBe(told);
+    expect(herald.sample().cards).toEqual([]);
+    // Opening it is no news: the stamp the interface announces by stays as it was.
+    herald.open(id, 3 * SECOND);
+    expect(herald.sample().cards[0]).toMatchObject({ id, count: 2, news: chip?.news });
+    expect(herald.sample().cards[0]?.fresh).toBeUndefined();
+    // The repeat renewed the chip's time: it is counted from the repeat, not from the fold.
+    herald.fold(id, 4 * SECOND);
+    herald.post(left, 300 * SECOND, day(3));
+    herald.advance((4 + HERALD_TUNABLES.warningChipSeconds) * SECOND);
+    expect(topics(herald).chips).toEqual(["left.noWaterNoFood"]);
+    herald.advance((300 + HERALD_TUNABLES.warningChipSeconds) * SECOND);
+    expect(topics(herald).chips).toEqual([]);
+  });
+
+  it("news that cannot wait opens a chip that folded by itself, and leaves alone one the player folded", () => {
+    const fire: HeraldMessage = { topic: "fire.burning", severity: "warning", textKey: "herald.fire.burning", standing: 1, pressing: true };
+    const herald = createHerald();
+    herald.post(fire, 0, day());
+    herald.advance(HERALD_TUNABLES.pressingSeconds * SECOND);
+    expect(topics(herald)).toEqual({ cards: [], chips: ["fire.burning"] });
+    herald.post({ ...fire, standing: 2 }, 100 * SECOND, day());
+    expect(topics(herald)).toEqual({ cards: ["fire.burning"], chips: [] });
+    herald.fold("all", 101 * SECOND);
+    herald.post({ ...fire, standing: 3 }, 102 * SECOND, day());
+    expect(topics(herald)).toEqual({ cards: [], chips: ["fire.burning"] });
+    expect(herald.sample().chips?.[0]).toMatchObject({ count: 3, fresh: true });
+  });
+
+  it("keeps at most five chips: one too many, and the oldest of the least weight leaves for the log", () => {
+    const herald = createHerald();
+    herald.post(arrived, 0, day());
+    herald.post(notice("n1"), 0, day());
+    herald.post(warning("w1"), 0, day());
+    herald.fold("all", SECOND);
+    herald.post(notice("n2"), 2 * SECOND, day());
+    herald.post(warning("w2"), 2 * SECOND, day());
+    herald.fold("all", 3 * SECOND);
+    expect(topics(herald).chips).toEqual(["arrived", "n1", "w1", "n2", "w2"]);
+    herald.post(warning("w3"), 4 * SECOND, day());
+    herald.fold("all", 5 * SECOND);
+    expect(topics(herald).chips).toEqual(["n1", "w1", "n2", "w2", "w3"]);
+    herald.post(warning("w4"), 6 * SECOND, day());
+    herald.fold("all", 7 * SECOND);
+    expect(topics(herald).chips).toEqual(["w1", "n2", "w2", "w3", "w4"]);
+    expect(herald.sample().log).toHaveLength(7);
   });
 });
 
@@ -88,14 +236,16 @@ describe("limits", () => {
     herald.post(left, 3 * SECOND, day(2));
     herald.post(left, 4 * SECOND, day(3));
     expect(herald.sample().cards).toEqual([]);
-    // They are in the log at once, as one line.
+    // They are in the log at once, as one line, and the Bell counts that line once: it has not been before the player.
     expect(herald.sample().log.map((line) => line.count)).toEqual([3, 1]);
-    expect(herald.sample().unread).toBe(4);
+    expect(herald.sample().unread).toBe(1);
     const restOver = (1 + HERALD_TUNABLES.warningCooldownSeconds) * SECOND;
     expect(herald.advance(restOver - 1)).toBe(false);
     expect(herald.advance(restOver)).toBe(true);
     expect(herald.sample().cards).toHaveLength(1);
     expect(herald.sample().cards[0]).toMatchObject({ topic: "left.noWaterNoFood", count: 3 });
+    // Shown open, it is read.
+    expect(herald.sample().unread).toBe(0);
   });
 
   it("never shows more than three cards; the rest wait for a free place", () => {
@@ -104,14 +254,15 @@ describe("limits", () => {
     expect(herald.sample().cards.map((card) => card.topic)).toEqual(["a", "b", "c"]);
     expect(herald.sample().log).toHaveLength(5);
     herald.advance(HERALD_TUNABLES.noticeSeconds * SECOND);
-    expect(herald.sample().cards.map((card) => card.topic)).toEqual(["d", "e"]);
+    expect(topics(herald)).toEqual({ cards: ["d", "e"], chips: ["a", "b", "c"] });
   });
 
   it("gives a warning the place of the oldest card that is not a warning", () => {
     const herald = createHerald();
     for (const topic of ["a", "b", "c"]) herald.post(notice(topic), 0, day());
     herald.post(left, 1 * SECOND, day());
-    expect(herald.sample().cards.map((card) => card.topic)).toEqual(["b", "c", "left.noWaterNoFood"]);
+    // The notice that gave way is folded, not gone.
+    expect(topics(herald)).toEqual({ cards: ["b", "c", "left.noWaterNoFood"], chips: ["a"] });
   });
 
   it("makes a warning wait when three warnings are already shown", () => {
@@ -143,19 +294,73 @@ describe("a trouble that is over", () => {
 });
 
 describe("the log (FR-UI-15)", () => {
-  it("counts the warnings that came since it was last read", () => {
+  it("the old way counted every repeat of a warning since the log was last opened: 67 in a town with three troubles", () => {
+    // What the Bell said before: one for every message. Kept here as the number the new count is measured against.
     const herald = createHerald();
+    let messages = 0;
+    for (let n = 0; n < 67; n++) {
+      herald.post(left, n * 30 * SECOND, day());
+      messages += 1;
+    }
+    expect(messages).toBe(67);
+    expect(herald.sample().unread).toBeLessThanOrEqual(1);
+  });
+
+  it("counts the warnings whose news the player has not had open: lines, not repeats", () => {
+    const warning = (topic: string): HeraldMessage => ({ topic, severity: "warning", textKey: "herald.storesEmpty" });
+    const herald = createHerald();
+    // Shown open: read. A repeat while it is open: still read.
     herald.post(left, 0, day());
     herald.post(left, 1, day());
     herald.post(arrived, 2, day());
+    expect(herald.sample().unread).toBe(0);
+    // Folded, then joined by two repeats: one line is unread, not two.
+    herald.fold("all", SECOND);
+    herald.post(left, 2 * SECOND, day());
+    herald.post(left, 3 * SECOND, day());
+    expect(herald.sample().unread).toBe(1);
+    // News and notices never count.
+    herald.post(arrived, 4 * SECOND, day());
+    expect(herald.sample().unread).toBe(1);
+    // Opening the card reads it.
+    herald.open(herald.sample().chips?.find((chip) => chip.topic === left.topic)?.id ?? -1, 5 * SECOND);
+    expect(herald.sample().unread).toBe(0);
+    // A warning that finds no place waits, unread, until it is shown.
+    for (const topic of ["w1", "w2", "w3"]) herald.post(warning(topic), 6 * SECOND, day());
+    expect(herald.sample().unread).toBe(1);
+    herald.fold("all", 7 * SECOND);
+    expect(herald.sample().unread).toBe(0);
+    // Opening the log reads everything, and takes the marks off the chips.
+    herald.post(warning("w1"), 8 * SECOND, day());
+    herald.post(warning("w2"), 8 * SECOND, day());
     expect(herald.sample().unread).toBe(2);
+    expect(herald.sample().chips?.filter((chip) => chip.fresh === true).map((chip) => chip.topic)).toEqual(["arrived", "w1", "w2"]);
     herald.markRead();
+    expect(herald.sample().unread).toBe(0);
+    expect(herald.sample().chips?.filter((chip) => chip.fresh === true)).toHaveLength(0);
+  });
+
+  it("stops counting a trouble that is over, and a warning whose line the log no longer holds", () => {
+    const herald = createHerald({ logSize: 3 });
+    const dry: HeraldMessage = { ...left, topic: "housesDry", standing: 2 };
+    herald.post(dry, 0, day());
+    herald.fold("all", SECOND);
+    herald.post({ ...dry, standing: 3 }, 2 * SECOND, day());
+    expect(herald.sample().unread).toBe(1);
+    herald.recount([], 3 * SECOND);
+    expect(herald.sample().unread).toBe(0);
+    herald.post(left, 4 * SECOND, day());
+    herald.fold("all", 5 * SECOND);
+    herald.post(left, 6 * SECOND, day());
+    expect(herald.sample().unread).toBe(1);
+    herald.retract("left", 7 * SECOND);
     expect(herald.sample().unread).toBe(0);
   });
 
   it("keeps the last messages only, and never drops one that is still shown", () => {
     const herald = createHerald({ logSize: 5, logShown: 50 });
-    herald.post({ ...left, topic: "kept" }, 0, day());
+    // A state that lasts: its chip stays on the screen for as long as it does.
+    herald.post({ ...left, topic: "kept", standing: 1 }, 0, day());
     for (let n = 0; n < 12; n++) {
       herald.post(notice(`n${String(n)}`), n * 60 * SECOND, day());
     }
@@ -173,24 +378,45 @@ describe("the log (FR-UI-15)", () => {
 });
 
 describe("what a save keeps", () => {
-  it("restores the log, the warnings that were shown and the count, through JSON", () => {
+  it("restores the log, the warnings that were on the screen, open or folded, and what was not read, through JSON", () => {
     const herald = createHerald();
     herald.post(arrived, 0, day(1));
     herald.post(left, 1 * SECOND, day(2));
     herald.post(left, 2 * SECOND, day(3));
+    herald.post({ ...left, topic: "storesEmpty" }, 3 * SECOND, day(3));
+    herald.fold(herald.sample().cards.find((card) => card.topic === "storesEmpty")?.id ?? -1, 4 * SECOND);
+    herald.post({ ...left, topic: "storesEmpty" }, 5 * SECOND, day(3));
+    expect(herald.sample().unread).toBe(1);
     const saved: unknown = JSON.parse(JSON.stringify(herald.snapshot()));
+    // The stamp that tells news from a card opened again is not a thing of the save.
+    expect(JSON.stringify(saved)).not.toContain("news");
 
     const next = createHerald();
     next.restore(saved, 500 * SECOND);
     const sample = next.sample();
-    expect(sample.log.map((line) => [line.topic, line.count, line.day])).toEqual([["left.noWaterNoFood", 2, 3], ["arrived", 1, 1]]);
-    // The warning is on screen again; the info card of an earlier session is not.
-    expect(sample.cards.map((card) => card.topic)).toEqual(["left.noWaterNoFood"]);
-    expect(sample.unread).toBe(2);
+    expect(sample.log.map((line) => [line.topic, line.count, line.day])).toEqual([["storesEmpty", 2, 3], ["left.noWaterNoFood", 2, 3], ["arrived", 1, 1]]);
+    // The open warning is open again and the folded one is a chip; the info card of an earlier session is not there.
+    expect(topics(next)).toEqual({ cards: ["left.noWaterNoFood"], chips: ["storesEmpty"] });
+    expect(sample.unread).toBe(1);
+    // The card that came back open folds after a warning's time, as a new one does.
+    next.advance((500 + HERALD_TUNABLES.warningSeconds) * SECOND);
+    expect(topics(next)).toEqual({ cards: [], chips: ["storesEmpty", "left.noWaterNoFood"] });
     // New messages get new ids.
     next.post(notice("noRoad"), 501 * SECOND, day(4));
     const ids = next.sample().log.map((line) => line.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("reads a save of before the folding: its warnings come back open, at most three, and its count of repeats is not taken over", () => {
+    const line = (id: number, topic: string): Record<string, unknown> => ({
+      id, topic, severity: "warning", textKey: "herald.storesEmpty", textParams: null, manyKey: null, adviceKey: null, adviceParams: null, place: null,
+      count: 1, standing: false, year: 1, monthKey: "calendar.month.mudfoot", day: 1,
+    });
+    const old = { version: 1, nextId: 9, log: [line(1, "a"), line(2, "b"), line(3, "c"), line(4, "d")], shown: [1, 2, 3, 4], unread: 67 };
+    const herald = createHerald();
+    herald.restore(JSON.parse(JSON.stringify(old)), 0);
+    expect(topics(herald)).toEqual({ cards: ["a", "b", "c"], chips: ["d"] });
+    expect(herald.sample().unread).toBe(0);
   });
 
   it("ignores what is not a snapshot", () => {
@@ -304,18 +530,19 @@ describe("a warning that cannot wait (browser round 1, efficiency player D-1)", 
   const warning = (topic: string): HeraldMessage => ({ topic, severity: "warning", textKey: "herald.storesEmpty" });
   const fire: HeraldMessage = { topic: "fire.burning", severity: "warning", textKey: "herald.fire.burning", standing: 1, pressing: true };
 
-  it("takes the place of the oldest warning that can wait when three warnings hold the places, and that one comes back when the fire is out", () => {
+  it("takes the place of the oldest warning that can wait when three warnings hold the places, and that one folds into a chip", () => {
     const herald = createHerald();
     for (const topic of ["storesEmpty", "housesDry", "fundsLow"]) herald.post(warning(topic), 0, day());
     // An ordinary fourth warning waits, as before.
     herald.post(warning("idle"), 0, day());
     expect(herald.sample().cards.map((card) => card.topic)).toEqual(["storesEmpty", "housesDry", "fundsLow"]);
     herald.post(fire, 1, day());
-    expect(herald.sample().cards.map((card) => card.topic)).toEqual(["housesDry", "fundsLow", "fire.burning"]);
-    // The fire is out: the card goes, and the warning that gave way is shown again, ahead of the one that waited longer behind it.
+    // The warning that gave way is folded: its chip is on the screen, one press from open.
+    expect(topics(herald)).toEqual({ cards: ["housesDry", "fundsLow", "fire.burning"], chips: ["storesEmpty"] });
+    // The fire is out: the card goes, and the warning that waited takes the free place.
     herald.recount([{ topic: "fire.burning", count: 0 }], 2);
     herald.advance(3);
-    expect(herald.sample().cards.map((card) => card.topic)).toEqual(["housesDry", "fundsLow", "storesEmpty"]);
+    expect(topics(herald)).toEqual({ cards: ["housesDry", "fundsLow", "idle"], chips: ["storesEmpty"] });
     // Nothing was lost from the log (newest first).
     expect(herald.sample().log.map((line) => line.topic)).toEqual(["fire.burning", "idle", "fundsLow", "housesDry", "storesEmpty"]);
   });

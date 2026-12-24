@@ -32,6 +32,19 @@ export interface InputTunables {
    * the turn that carries the ground the way the fingers went.
    */
   readonly twistTurn: 1 | -1;
+  /** The unit of the legacy notch count of a wheel event (`wheelDeltaY`): one notch of a wheel. */
+  readonly wheelNotchUnit: number;
+  /** How many legacy units a browser states for one pixel that two fingers scrolled on a surface. */
+  readonly surfaceNotchPerPx: number;
+  /**
+   * Pixels of the first event of a scroll from which it is read as a wheel's notch, when
+   * the event carries nothing else to tell by.
+   */
+  readonly wheelNotchMinPx: number;
+  /** Quiet time after which the next wheel event is read anew: a scroll of one hand on one device is over. */
+  readonly wheelGestureGapMs: number;
+  /** Pixels a pointer may move with the space bar held before the release of the bar no longer pauses. */
+  readonly spaceDragSlopPx: number;
 }
 
 export const INPUT_TUNABLES: InputTunables = {
@@ -70,14 +83,44 @@ export const INPUT_TUNABLES: InputTunables = {
   // the lower right of the view's middle stands to its lower left after the turn, which is
   // the way the ground under fingers turning clockwise would go. With -1 it went up.
   twistTurn: 1,
+  // The legacy field counts 120 for one notch of a wheel in every browser that has it: that
+  // is what the field was made for, and why a whole multiple of it says "a wheel".
+  wheelNotchUnit: 120,
+  // For a surface the same field is the pixels times three in the browsers that fill it from
+  // pixels (40 pixels are counted as one notch). A multiple of 120 that is exactly three
+  // times the pixels can be either device, and is told by what came just before it.
+  surfaceNotchPerPx: 3,
+  // One notch of a wheel is reported as 100 or 120 pixels where the browser reports pixels;
+  // the first events of two fingers that start to move are a few pixels each. 50 lies well
+  // between, for an event that brings no legacy count (see `wheelKind.ts`).
+  wheelNotchMinPx: 50,
+  // The same silence as the zoom's (`zoomSettleMs`): a scroll with its inertia sends an
+  // event every frame, so 180 ms without one is the end of the hand's movement.
+  wheelGestureGapMs: 180,
+  // The mouse's click slop: a hand that only rests on the mouse while the bar is pressed to
+  // pause does not turn the pause into a drag.
+  spaceDragSlopPx: 4,
 };
 
-/** The "Scroll gesture" setting (FR-UI-16): what a wheel or a two-finger scroll does over the map. */
-export type ScrollGesture = "zoom" | "pan";
+/**
+ * The "Scroll gesture" setting (FR-UI-16): what a scroll over the map does. "auto" reads
+ * each scroll (`wheelKind.ts`): a wheel that turns in notches zooms, two fingers on a
+ * surface move the view. "zoom" and "pan" are the player's own word when that reading is
+ * wrong for their device: every scroll zooms, or every scroll moves the view. A pinch
+ * zooms in all three.
+ */
+export type ScrollGesture = "auto" | "zoom" | "pan";
+
+export const SCROLL_GESTURES: readonly ScrollGesture[] = ["auto", "zoom", "pan"];
 
 export interface InputSettings {
   readonly scrollGesture: ScrollGesture;
 }
 
-/** Until the rehearsal the built-in default is "zoom" (PRD 9.3). */
-export const DEFAULT_INPUT_SETTINGS: InputSettings = { scrollGesture: "zoom" };
+/**
+ * "auto" (D_hands_free_and_folding_notices): the device is read from each event, so a
+ * laptop's trackpad moves the map and a mouse's wheel zooms without a rehearsal. This
+ * replaces the built-in "zoom" of PRD 9.3, which left a trackpad with no way to move the map
+ * but the keys.
+ */
+export const DEFAULT_INPUT_SETTINGS: InputSettings = { scrollGesture: "auto" };

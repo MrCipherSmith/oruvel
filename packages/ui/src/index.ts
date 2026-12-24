@@ -49,5 +49,9 @@ export type { VoiceBridge, VoiceLineSnapshot, VoicePanel, VoiceSnapshot } from "
 export { BOOK_TOPICS, connectRefBook } from "./refbook";
 export type { BookEntry, BookFigure, BookLine, BookSample, BookSection, BookTopic, RefBookBridge } from "./refbook";
 // --- the Almanac: end ---
+// --- map scroll (the menu's row for what scrolling over the map does): begin ---
+export { connectMapScroll } from "./mapScroll";
+export type { MapScrollBridge, MapScrollChoice } from "./mapScroll";
+// --- map scroll: end ---
 export { connectGameMenu } from "./gameMenu";
 export type { GameMenuBridge, GameMenuPage, GameMenuState, SaveNoticeSample } from "./gameMenu";

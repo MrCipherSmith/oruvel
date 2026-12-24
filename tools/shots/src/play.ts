@@ -59,6 +59,7 @@ interface Point { readonly x: number; readonly y: number }
 
 interface Facts {
   readonly tick: number;
+  readonly tool: string;
   readonly date: { year: number; month: number; day: number };
   readonly funds: number;
   readonly population: number;
@@ -183,7 +184,8 @@ export async function runPlayShots(args: ReadonlyMap<string, string>): Promise<b
     else console.log(`  ${what}: placed, ${String(now.funds)} rings left`);
   };
   const choose = async (category: string, card: string): Promise<void> => {
-    if ((await page.locator(`[data-testid="build-card-${card}"]`).count()) === 0) await page.locator(`[data-testid="dock-category-${category}"]`).click({ timeout: 30_000 });
+    // A tray folds when a card is taken, and a press on the lit category then puts the tool away and opens nothing: the next press opens the tray.
+    for (let press = 0; press < 2 && (await page.locator(`[data-testid="build-card-${card}"]`).count()) === 0; press++) await page.locator(`[data-testid="dock-category-${category}"]`).click({ timeout: 30_000 });
     await page.locator(`[data-testid="build-card-${card}"]`).click({ timeout: 30_000 });
   };
   const drag = async (from: Point, to: Point, whileDown?: () => Promise<void>): Promise<void> => {
@@ -560,9 +562,20 @@ async function shootDemolish({ page, facts, at, shoot, settle, bringIntoView, ch
   await expectLit("a rectangle", things);
   await sleep(500);
   await shoot("play-demolish-drag");
+  // One Escape steps one level back (D_hands_free_and_folding_notices): the rectangle is given
+  // up and the tool stays in hand, so what is lit is again the one thing under the pointer, the
+  // road at the rectangle's far corner. The button's release then clears nothing.
+  const standing = (await facts()).buildings;
   await page.keyboard.press("Escape");
-  await expectLit("after Escape", 0);
+  await expectLit("after Escape, the rectangle given up", 1);
+  if ((await facts()).tool !== "demolish") problems.push(`demolish: Escape in the middle of a rectangle left the tool "${(await facts()).tool}" in hand, not the demolish tool`);
   await page.mouse.up();
+  await sleep(300);
+  if ((await facts()).buildings !== standing) problems.push("demolish: a rectangle given up with Escape cleared buildings at the button's release");
+  // The next Escape puts the tool away: nothing is lit.
+  await page.keyboard.press("Escape");
+  await expectLit("after the second Escape", 0);
+  if ((await facts()).tool !== "inspect") problems.push(`demolish: the second Escape left the tool "${(await facts()).tool}" in hand`);
 
   await take();
   await point(lot);
@@ -628,7 +641,10 @@ async function shootDemolish({ page, facts, at, shoot, settle, bringIntoView, ch
   await page.locator('[data-testid="dock-category-care"]').click({ timeout: 30_000 });
   await expectChosen("dock-category-care");
   await choose("care", "watch_post");
-  await expectChosen("build-card-watch_post dock-category-care");
+  // The tray folded when the card was taken: the lit category alone looks chosen, and the bar above the dock names the tool.
+  await expectChosen("dock-category-care");
+  if ((await page.locator('[data-testid="build-tray"]').count()) !== 0) problems.push("the tray stayed open after a card was taken with the mouse");
+  if ((await page.locator('[data-testid="hand-chip"][data-form="compact"]').count()) !== 1) problems.push("no bar above the dock names the tool in hand");
   const button = (await page.evaluate("(() => { const r = document.querySelector('[data-testid=\"dock-category-care\"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()")) as Point;
   await page.mouse.move(button.x, button.y);
   await sleep(1500);

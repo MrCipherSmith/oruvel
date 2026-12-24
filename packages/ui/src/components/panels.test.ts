@@ -109,12 +109,16 @@ describe("build dock and tray", () => {
     click("dock-category-water_food");
     click("build-card-well");
     expect(bridge.current().tool).toEqual({ choice: { kind: "building", id: "well" } });
-    expect(find("build-card-well").getAttribute("aria-pressed")).toBe("true");
-    expect(find("build-card-flood_plot").getAttribute("aria-pressed")).toBe("false");
+    // The tray folds as soon as a card is taken: the category stays lit, and the bar above the dock names the tool.
+    expect(maybe("build-tray")).toBeNull();
     expect(chosen()).toEqual(["dock-category-water_food"]);
-    // The card in hand, clicked again, puts the tool down.
-    click("build-card-well");
+    expect(text("hand-chip")).toContain("Колодец");
+    expect(find("hand-chip").dataset["form"]).toBe("compact");
+    // The bar's button puts the tool down.
+    click("hand-put-away");
     expect(bridge.current().tool).toBeNull();
+    expect(maybe("hand-bar")).toBeNull();
+    expect(takeMissingKeys()).toEqual([]);
 
     click("dock-demolish");
     expect(bridge.current().tool).toEqual({ choice: { kind: "demolish", id: "" } });
@@ -128,8 +132,8 @@ describe("build dock and tray", () => {
     expect(chosen()).toEqual([]);
     click("dock-category-water_food");
     click("build-card-well");
-    // The first press on the map folds the tray; the tool's category stays the chosen one.
-    act(() => handle.foldTray());
+    // Taking the card folded the tray; the tool's category stays the chosen one.
+    void handle;
     expect(maybe("build-tray")).toBeNull();
     expect(bridge.current().tool?.choice.id).toBe("well");
     expect(chosen()).toEqual(["dock-category-water_food"]);
@@ -147,34 +151,50 @@ describe("build dock and tray", () => {
     expect(chosen()).toEqual(["dock-category-roads"]);
   });
 
-  it("puts the tool down with the tray's own button, with Escape, and by the hotkeys alike", () => {
+  it("puts the tool down with the lit category, with Escape, and by the hotkeys, one step at a time", () => {
     const handle = mount();
     click("dock-category-water_food");
     click("build-card-well");
+    // A press on the lit category puts the tool away and opens nothing; the next press opens the tray.
     click("dock-category-water_food");
     expect(chosen()).toEqual([]);
     expect(bridge.current().tool).toBeNull();
+    expect(maybe("build-tray")).toBeNull();
+    click("dock-category-water_food");
+    expect(maybe("build-tray")).not.toBeNull();
+    click("dock-category-water_food");
+    // By the keys: the card's letter takes the tool and folds the tray, as a press does.
     act(() => handle.toggleCategoryAt(2));
     act(() => void handle.chooseCardAt(0));
     expect(bridge.current().tool).not.toBeNull();
-    act(() => void handle.chooseCardAt(0));
+    expect(handle.openCategory()).toBeNull();
+    expect(handle.chooseCardAt(0)).toBe(false);
+    // The key of the lit category leads to its tray at once, so that the key and a letter choose again.
+    act(() => handle.toggleCategoryAt(2));
     expect(bridge.current().tool).toBeNull();
-    act(() => void handle.chooseCardAt(0));
+    expect(handle.openCategory()).toBe("water_food");
+    act(() => void handle.chooseCardAt(1));
+    expect(bridge.current().tool?.choice.id).toBe("flood_plot");
+    // Another category's key puts the tool down and opens that tray.
     act(() => handle.toggleCategoryAt(0));
     expect(bridge.current().tool).toBeNull();
     expect(chosen()).toEqual(["dock-category-roads"]);
+    // Escape steps back one level at a time: the tray alone, ...
+    let closed = false;
+    act(() => void (closed = handle.closeTopLayer()));
+    expect(closed).toBe(true);
+    expect(handle.openCategory()).toBeNull();
+    // ... a tool alone, and with an inspector open the tool first and the panel after it.
+    act(() => handle.toggleCategoryAt(0));
     act(() => void handle.chooseCardAt(0));
-    // One Escape is enough, also with the tray still open.
-    act(() => void handle.closeTopLayer());
-    expect(chosen()).toEqual([]);
+    set({ selection: { kind: "tile", x: 3, y: 4 } });
+    act(() => void (closed = handle.closeTopLayer()));
     expect(bridge.current().tool).toBeNull();
-    // With the tray folded, the category's button puts the tool down and shows its cards again.
-    click("dock-category-water_food");
-    click("build-card-well");
-    act(() => handle.foldTray());
-    click("dock-category-water_food");
-    expect(bridge.current().tool).toBeNull();
-    expect(maybe("build-tray")).not.toBeNull();
+    expect(bridge.current().selection).toEqual({ kind: "tile", x: 3, y: 4 });
+    act(() => void (closed = handle.closeTopLayer()));
+    expect(bridge.current().selection).toBeNull();
+    act(() => void (closed = handle.closeTopLayer()));
+    expect(closed).toBe(false);
   });
 
   it("shows a category's hover text only while its tray is shut", () => {
@@ -192,14 +212,19 @@ describe("build dock and tray", () => {
     expect(handle.chooseCardAt(0)).toBe(false);
     act(() => handle.toggleCategoryAt(2));
     expect(handle.openCategory()).toBe("water_food");
+    expect(handle.chooseCardAt(5)).toBe(false);
     let chosen = false;
     act(() => {
       chosen = handle.chooseCardAt(1);
     });
     expect(chosen).toBe(true);
     expect(bridge.current().tool?.choice.id).toBe("flood_plot");
-    expect(handle.chooseCardAt(5)).toBe(false);
+    // The tray folded when the card was taken; the key of an empty category opens nothing.
+    expect(handle.openCategory()).toBeNull();
     act(() => handle.toggleCategoryAt(7));
+    expect(handle.openCategory()).toBeNull();
+    expect(bridge.current().tool?.choice.id).toBe("flood_plot");
+    act(() => handle.toggleCategoryAt(2));
     expect(handle.openCategory()).toBe("water_food");
     act(() => handle.toggleCategoryAt(2));
     expect(handle.openCategory()).toBeNull();

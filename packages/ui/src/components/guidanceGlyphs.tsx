@@ -1,6 +1,7 @@
 // Glyphs of guidance, drawn for this game on the same 16-unit grid as the others: a bell,
 // a round mark and a lozenge for the two calmer kinds of message, a written sheet, a post
-// with a pennant, a flight of steps. No glyph carries text (UI-X3).
+// with a pennant, a flight of steps, and the two marks of folding: a sheet drawn down to a
+// line, and a line with a sheet drawn up from it. No glyph carries text (UI-X3).
 
 import plate from "./plate.module.css";
 
@@ -51,6 +52,24 @@ export function StepsGlyph() {
   return (
     <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true">
       <path d="M1.5 14.5v-3.6h4.2V7.6h4.2V4.3h4.6v10.2Z" />
+    </svg>
+  );
+}
+
+/** Fold: an arrow head that comes down on a line, the edge the cards fold into. */
+export function FoldGlyph() {
+  return (
+    <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M2 12.2h12v1.8H2ZM8 10.4 3.2 5.2h3.2V2h3.2v3.2h3.2Z" />
+    </svg>
+  );
+}
+
+/** Open: the arrow head rises from the line. */
+export function UnfoldGlyph() {
+  return (
+    <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M2 12.2h12v1.8H2ZM8 2l4.8 5.2H9.6v3.2H6.4V7.2H3.2Z" />
     </svg>
   );
 }

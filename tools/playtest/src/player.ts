@@ -120,7 +120,11 @@ export class Player {
     await this.note(`chooseTool ${tool}`);
     const control = category === null ? CONTROLS.demolish : cardSelector(tool);
     if (category !== null && !(await this.exists(control))) {
+      // A tray folds when its card is taken; what is in hand then is named above the dock.
+      if ((await this.attribute(CONTROLS.inHand, "data-id")) === tool) return;
       await this.clickSelector(categorySelector(category));
+      // A press on the lit category put another tool of it away and opened nothing: the next press opens the tray.
+      if (!(await this.exists(control))) await this.clickSelector(categorySelector(category));
       await this.until(() => this.exists(control), `the card of ${tool} did not appear after a click on the category ${category}`);
     }
     // A click on a tool already in hand would put it down again.

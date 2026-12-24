@@ -14,8 +14,10 @@
 //   - the note: the refusal, or the hint of the tool in hand. A mouse player in a full window
 //     reads these beside the pointer; for a finger, and in the low and the tall window, they
 //     stand here, where they cover neither the dock nor the top bar.
-//   - what is in hand, for a finger: the tool's name and price, and a button that puts it
-//     away. A finger's tray folds as soon as a card is taken, so this is where the tool is named.
+//   - what is in hand: the tool's name and price, and a button that puts it away. A tray
+//     folds as soon as a card is taken, so this is where the tool is named. A finger also
+//     reads here what a tap would do; a mouse player gets the compact form, one low line,
+//     and reads the price of what is aimed at beside the pointer as before.
 
 import { confirmDraft, discardDraft, putToolAway } from "../actions";
 import type { ToolChoice } from "../bridge";
@@ -27,38 +29,44 @@ import { CheckGlyph, CloseGlyph, WarnGlyph } from "./glyphs";
 import plate from "./plate.module.css";
 import { HintWords, hintVerdict } from "./PointerHint";
 
-/** The name of the tool in hand and what it costs, from the card it was taken from. */
-function InHand({ choice }: { readonly choice: ToolChoice }) {
+/**
+ * The name of the tool in hand and what it costs, from the card it was taken from. `compact`
+ * (a mouse): one low line without the words on tapping; the button's note names the two
+ * other ways to put the tool away.
+ */
+function InHand({ choice, compact }: { readonly choice: ToolChoice; readonly compact: boolean }) {
   const entry = store.build.value?.categories.flatMap((category) => category.entries).find((found) => found.choice.kind === choice.kind && found.choice.id === choice.id);
   const rings = entry === undefined ? null : tp("ui.status.rings", entry.cost);
+  const away = t(compact ? "ui.hand.putAway.mouse" : "ui.hand.putAway");
   return (
-    <div class={styles.hand} data-testid="hand-chip" data-tool={choice.kind}>
+    <div class={styles.hand} data-testid="hand-chip" data-tool={choice.kind} data-id={choice.id} data-form={compact ? "compact" : "full"}>
       <span class={styles.handWords}>
         <span class={styles.handName}>{choice.kind === "demolish" ? t("ui.dock.demolish") : entry === undefined ? t("ui.hand.label") : t(entry.nameKey)}</span>
         {entry === undefined || rings === null ? null : <span class={styles.handCost}>{entry.costPer === "tile" ? t("ui.tray.cost.perTile", { cost: rings }) : rings}</span>}
-        <span class={styles.next}>{t("ui.hand.tap")}</span>
+        {compact ? null : <span class={styles.next}>{t("ui.hand.tap")}</span>}
       </span>
-      <button type="button" class={`${plate.button} ${styles.away}`} data-testid="hand-put-away" aria-label={t("ui.hand.putAway")} title={t("ui.hand.putAway")} onClick={putToolAway}>
+      <button type="button" class={`${plate.button} ${styles.away}`} data-testid="hand-put-away" aria-label={t("ui.hand.putAway")} title={away} onClick={putToolAway}>
         <CloseGlyph />
       </button>
     </div>
   );
 }
 
-/** What stands above the dock while no draft does: the note, and for a finger what is in hand. */
+/** What stands above the dock while no draft does: the note, and what is in hand. */
 function HandBar() {
   const above = store.notesAboveDock.value;
   const refusal = above ? store.refusal.value : null;
   const hint = above && refusal === null ? store.hint.value : null;
-  const tool = store.pointerKind.value === "touch" ? store.tool.value : null;
+  const tool = store.tool.value;
+  const compact = store.pointerKind.value !== "touch";
   if (refusal === null && hint === null && tool === null) return null;
   // A note alone holds nothing to press, and it comes and goes as a mouse moves over the map:
   // it lets the pointer through, or the map under it would lose the pointer to the note that
-  // the pointer itself called (`data-pass`). With the finger's tool in it the bar stays where
-  // it is while the tool is in hand, and takes its presses: a tap on it sets no point under it.
+  // the pointer itself called (`data-pass`). With the tool in it the bar stays where it is
+  // while the tool is in hand, and takes its presses: a tap on it sets no point under it.
   const verdict = refusal !== null ? "refused" : hint === null ? "none" : hintVerdict(hint);
   return (
-    <section class={`${plate.plate} ${styles.bar} ${styles.handBar}`} data-testid="hand-bar" data-verdict={verdict} data-pass={tool === null ? "yes" : "no"} aria-label={t("ui.hand.label")}>
+    <section class={`${plate.plate} ${styles.bar} ${styles.handBar}`} data-testid="hand-bar" data-verdict={verdict} data-pass={tool === null ? "yes" : "no"} data-form={compact ? "compact" : "full"} aria-label={t("ui.hand.label")}>
       {refusal !== null ? (
         <p key={refusal.id} class={styles.words} role="status" data-testid="refusal-message" data-reason={refusal.reasonKey}>
           <WarnGlyph />
@@ -75,7 +83,7 @@ function HandBar() {
           </span>
         </p>
       ) : null}
-      {tool === null ? null : <InHand choice={tool.choice} />}
+      {tool === null ? null : <InHand choice={tool.choice} compact={compact} />}
     </section>
   );
 }

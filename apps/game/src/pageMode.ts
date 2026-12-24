@@ -11,7 +11,8 @@
 //   lang=en            English (Russian is the default)
 //   new=1              a new city without the title, whatever saves there are
 //   seed=<n>           the seed of a new city
-//   scroll=zoom|pan    what a two-finger scroll does (default zoom)
+//   scroll=zoom|pan    what scrolling over the map does, for this visit (default: the player's
+//                      own setting, which starts as "by the device")
 //   debug=1            read-only facts on `window.__game`, and the state-hash check; without
 //                      the title: the newest save, or a new city when there is none
 //   title=1|0          the title all the same, or no title (see saves/startPlan.ts)
@@ -36,7 +37,8 @@ export interface GameParams {
   readonly newCity: boolean;
   readonly seed: number;
   readonly debug: boolean;
-  readonly scroll: "zoom" | "pan";
+  /** Null when the address does not say: the player's own setting holds. */
+  readonly scroll: "zoom" | "pan" | null;
   /** How the title's picture is drawn; null leaves it to the device. */
   readonly picture: "still" | "living" | null;
   /** False with `&townspeople=0` beside `debug=1`: to measure what they cost. */
@@ -56,7 +58,7 @@ export function readGameParams(search: string): GameParams {
     newCity: params.get("new") === "1",
     seed: Number.isInteger(seed) && seed >= 0 && seed <= 0xffffffff ? seed : DEFAULT_SEED,
     debug: params.get("debug") === "1",
-    scroll: params.get("scroll") === "pan" ? "pan" : "zoom",
+    scroll: params.get("scroll") === "pan" ? "pan" : params.get("scroll") === "zoom" ? "zoom" : null,
     picture: picture === "still" || picture === "living" ? picture : null,
     townspeople: !(params.get("debug") === "1" && params.get("townspeople") === "0"),
   };

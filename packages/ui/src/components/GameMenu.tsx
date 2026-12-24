@@ -21,6 +21,7 @@ import styles from "./GameMenu.module.css";
 import plate from "./plate.module.css";
 import { SavesScreen } from "./SavesScreen";
 import { VoiceRow } from "./Voice"; // voice
+import { MAP_SCROLL_KEYS, mapScroll, nextMapScroll } from "../mapScroll"; // map scroll
 import { windowClass } from "../windowClass";
 
 const button = `${plate.button} ${styles.button}`;
@@ -118,6 +119,10 @@ function MenuList() {
             <VoiceRow />
           </li>
         ) : null}
+        {/* map scroll: what scrolling over the map does; a press takes the next of the three */}
+        {mapScroll.value === null ? null : (
+          <Entry id="menu-scroll" glyph="sliders" label={t("ui.menu.scroll.label")} note={`${t(MAP_SCROLL_KEYS[mapScroll.value])}. ${t("ui.menu.scroll.next")}`} onSelect={nextMapScroll} />
+        )}
         <Entry id="menu-title" glyph="close" label={t("ui.menu.toTitle")} note={t(state.canSave ? "ui.menu.toTitle.note" : "ui.menu.toTitle.unsaved")} onSelect={toTitle} />
       </ul>
     </section>

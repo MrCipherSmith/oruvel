@@ -118,7 +118,10 @@ describe("input binding", () => {
   it("tells the router what a wheel is over, and prevents the default only when it was used", () => {
     const { win, surface, seen } = setup();
     expect(win.fire("wheel", { clientX: 5, clientY: 6, deltaX: 1, deltaY: -2, deltaMode: 0, ctrlKey: true, target: surface })).toBe(true);
-    expect(seen).toEqual([["wheel", { x: 5, y: 6, deltaX: 1, deltaY: -2, deltaMode: 0, ctrl: true, over: "map" }]]);
+    expect(seen).toEqual([["wheel", { x: 5, y: 6, deltaX: 1, deltaY: -2, deltaMode: 0, ctrl: true, over: "map", notches: null }]]);
+    // The legacy notch count travels with the event where the browser gives it.
+    win.fire("wheel", { clientX: 5, clientY: 6, deltaX: 0, deltaY: 100, deltaMode: 0, ctrlKey: false, wheelDeltaY: -120, target: surface });
+    expect(seen[1]).toEqual(["wheel", { x: 5, y: 6, deltaX: 0, deltaY: 100, deltaMode: 0, ctrl: false, over: "map", notches: -120 }]);
     const refused = setup({ wheel: () => false });
     expect(refused.win.fire("wheel", { clientX: 0, clientY: 0, deltaX: 0, deltaY: 9, deltaMode: 0, ctrlKey: false, target: null })).toBe(false);
   });
@@ -159,7 +162,7 @@ describe("input binding", () => {
 
   it("removes every listener when unbound", () => {
     const { surface, win, unbind } = setup();
-    expect(surface.types).toEqual(["contextmenu", "pointercancel", "pointerdown", "pointerleave", "pointermove", "pointerup"]);
+    expect(surface.types).toEqual(["contextmenu", "mousedown", "pointercancel", "pointerdown", "pointerleave", "pointermove", "pointerup"]);
     expect(win.types).toEqual(["blur", "keydown", "keyup", "wheel"]);
     unbind();
     expect(surface.types).toEqual([]);

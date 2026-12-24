@@ -268,18 +268,31 @@ describe("a finger and the tray", () => {
     expect(find(id("build-tray")).dataset["category"]).toBe("roads");
   });
 
-  it("a mouse player's tray stays open when a card is taken, and no bar names the tool", () => {
+  it("a mouse player's tray folds as well when a card is taken, and the bar names the tool in its compact form", () => {
     mount();
     press("mouse");
     click(id("dock-category-water_food"));
     click(id("build-card-well"));
     expect(bridge.current().tool).toEqual({ choice: { kind: "building", id: "well" } });
-    expect(maybe(id("build-tray"))).not.toBeNull();
-    expect(maybe(id("hand-bar"))).toBeNull();
-    // The lit category of a mouse player closes its open tray and puts the tool down, as before.
+    expect(maybe(id("build-tray"))).toBeNull();
+    expect(find(id("dock-category-water_food")).dataset["selected"]).toBe("yes");
+    const chip = find(id("hand-chip"));
+    expect(chip.dataset["form"]).toBe("compact");
+    expect(chip.textContent).toContain("Колодец");
+    expect(chip.textContent).toContain("20 колец");
+    // The words on tapping are a finger's; the button's note names the mouse's other ways.
+    expect(chip.textContent).not.toContain("Коснитесь");
+    expect(find(id("hand-put-away")).title).toBe("Убрать из руки: Esc или правый щелчок");
+    // In a full window the bar takes its own presses and holds no note: the price of what is aimed at stays beside the pointer.
+    set({ hint: { x: 10, y: 10, reasonKey: null, cost: 20 } });
+    expect(find(id("pointer-hint")).closest(id("hand-bar"))).toBeNull();
+    expect(find(id("hand-bar")).dataset["pass"]).toBe("no");
+    // A press on the lit category puts the tool away and opens nothing, as for a finger.
     click(id("dock-category-water_food"));
     expect(bridge.current().tool).toBeNull();
     expect(maybe(id("build-tray"))).toBeNull();
+    expect(maybe(id("hand-bar"))).toBeNull();
+    expect(takeMissingKeys()).toEqual([]);
   });
 });
 
@@ -320,12 +333,14 @@ describe("notes above the dock", () => {
     set({ tool: { choice: { kind: "building", id: "well" } }, hint: { x: 10, y: 10, reasonKey: null, cost: 20 } });
     expect(find(id("pointer-hint")).closest(id("hand-bar"))).not.toBeNull();
     expect(find(id("pointer-hint")).dataset["verdict"]).toBe("allowed");
-    // A mouse player is not told what is in hand a second time: the tray is open.
-    expect(maybe(id("hand-chip"))).toBeNull();
-    // The note lets the mouse through to the map under it; the finger's bar takes its presses.
-    expect(find(id("hand-bar")).dataset["pass"]).toBe("yes");
-    press("touch");
+    // What is in hand is named under the note, in the compact form for a mouse and with the words on tapping for a finger.
+    expect(find(id("hand-chip")).dataset["form"]).toBe("compact");
+    // With the tool in it the bar takes its presses; a note alone lets the pointer through to the map under it.
     expect(find(id("hand-bar")).dataset["pass"]).toBe("no");
+    press("touch");
+    expect(find(id("hand-chip")).dataset["form"]).toBe("full");
+    set({ tool: null });
+    expect(find(id("hand-bar")).dataset["pass"]).toBe("yes");
   });
 
   it("the next touch takes a shown refusal away, and a touch with none shown asks nothing", () => {

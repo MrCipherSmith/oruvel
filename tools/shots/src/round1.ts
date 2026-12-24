@@ -131,7 +131,8 @@ export async function runRound1Shots(args: ReadonlyMap<string, string>): Promise
     await sleep(600);
   };
   const choose = async (category: string, card: string): Promise<void> => {
-    if ((await count(`[data-testid="build-card-${card}"]`)) === 0) await page.locator(`[data-testid="dock-category-${category}"]`).click({ timeout: 30_000 });
+    // A tray folds when a card is taken, and a press on the lit category then puts the tool away and opens nothing: the next press opens the tray.
+    for (let press = 0; press < 2 && (await count(`[data-testid="build-card-${card}"]`)) === 0; press++) await page.locator(`[data-testid="dock-category-${category}"]`).click({ timeout: 30_000 });
     await page.locator(`[data-testid="build-card-${card}"]`).click({ timeout: 30_000 });
   };
   const cards = async (): Promise<string[]> =>

@@ -104,7 +104,9 @@ async function buildPart(player: Player): Promise<void> {
   check("lookAt brings a tile to the middle", Math.hypot(middle.x - 640, middle.y - 380) < 40, middle);
 
   await player.chooseTool("house_lot");
-  check("chooseTool opens the category and takes the card", (await player.readControl("tray")) !== null);
+  // The tray folds when the card is taken; the bar above the dock names what is in hand.
+  const inHand = await player.readControl("inHand");
+  check("chooseTool opens the category and takes the card", (await player.readControl("tray")) === null && inHand?.includes("House lot") === true, inHand ?? "null");
   await player.hoverTile(52, 4);
   const hint = await player.readControl("hint");
   const tooFar = "Too far from a road. House lot: no more than 2 tiles from a road.";
@@ -251,10 +253,10 @@ async function viewPart(player: Player, session: Session): Promise<void> {
   const place = await player.tileOnScreen(48, 12);
   await player.hoverTile(48, 12);
   check("a category key and a card letter take a tool", tray !== null && (await player.readControl("hint")) !== null, tray ?? "null");
-  await player.pressKey("Escape");
+  // The card's letter folded the tray; one Escape is one step back: the tool is put down.
   const folded = await player.readControl("tray");
   await player.pressKey("Escape");
-  check("Escape folds the tray, then puts the tool down", folded === null && (await player.readControl("hint")) === null);
+  check("taking the card folds the tray, and one Escape puts the tool down", folded === null && (await player.readControl("hint")) === null && (await player.readControl("inHand")) === null);
   await player.clickPoint(place.x, place.y);
   check("clickPoint reaches the ground there", (await player.readControl("inspector"))?.includes("48") === true, (await player.readControl("inspector")) ?? "null");
   await player.clickControl("inspectorClose");
@@ -368,7 +370,12 @@ async function menuPart(player: Player): Promise<void> {
   check("the saves list shows the save under a name, the quick save and an autosave", rows.some((row) => row.includes("Self check")) && rows.includes("Quick save") && rows.includes("Autosave"), rows);
   await player.clickControl("savesClose");
   await player.restartingPage(() => player.clickControl("menuTitle"), "title");
-  const title = await player.readControl("titleContinue");
+  // The title stands before it has read the saves: "Continue" comes a moment after it.
+  let title = await player.readControl("titleContinue");
+  for (let i = 0; i < 50 && title === null; i++) {
+    await sleep(100);
+    title = await player.readControl("titleContinue");
+  }
   await player.shot("title", "The title after the menu's way back");
   check("the menu leads to the title, which offers to continue the town", title !== null && title.includes("Continue") && title.includes("Naveth"), title ?? "null");
   await player.clickControl("titleContinue");

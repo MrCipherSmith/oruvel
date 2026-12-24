@@ -1,17 +1,29 @@
-// Shell values of the Herald (PRD 9.4; roadmap M1-37). None of them reaches the simulation
-// core: they decide how long a card is shown and how often one may appear, never what
-// happens in the town. How each starting value was chosen is written beside it; all are
+// Shell values of the Herald (PRD 9.4; roadmap M1-37; D_hands_free_and_folding_notices).
+// None of them reaches the simulation core: they decide how long a card stays open, how long
+// its chip stays, and how often one may appear, never what happens in the town. How each starting value was chosen is written beside it; all are
 // provisional until the developer playtest of M1-54.
 
 export interface HeraldTunables {
-  /** Seconds an info card stays (PRD 9.4: 6). */
+  /** Seconds an info card stays open before it folds (PRD 9.4: 6). */
   readonly infoSeconds: number;
-  /** Seconds a notice stays (PRD 9.4: 12). A warning stays until it is dismissed. */
+  /** Seconds a notice stays open (PRD 9.4: 12). */
   readonly noticeSeconds: number;
-  /** Longest a card that keeps merging repeats may stay, in seconds; a warning has no limit. */
+  /** Seconds a warning stays open. */
+  readonly warningSeconds: number;
+  /** Seconds a warning that cannot wait (a building burns) stays open. */
+  readonly pressingSeconds: number;
+  /** Seconds a card stays open after the player opened it from its chip. */
+  readonly readSeconds: number;
+  /** Longest a card that keeps merging repeats may stay open, in seconds; a card whose own time is longer keeps its own. */
   readonly longestCardSeconds: number;
-  /** Cards shown at once (PRD 9.1: up to three). */
+  /** Cards open at once (PRD 9.1: up to three). */
   readonly maxCards: number;
+  /** Seconds the chip of a folded info line, notice and warning stays on the screen. A state that lasts keeps its chip while it lasts. */
+  readonly infoChipSeconds: number;
+  readonly noticeChipSeconds: number;
+  readonly warningChipSeconds: number;
+  /** Chips on the screen at once. */
+  readonly maxChips: number;
   /** Seconds after a card of a topic went away in which no new card of that topic appears. */
   readonly infoCooldownSeconds: number;
   readonly noticeCooldownSeconds: number;
@@ -27,12 +39,39 @@ export const HERALD_TUNABLES: HeraldTunables = {
   // a notice carries a second sentence of advice.
   infoSeconds: 6,
   noticeSeconds: 12,
+  // A warning used to stay until it was dismissed, and three of them lay over the town for
+  // as long as the player built (the owner's play, 1727 x 1085: three cards of about
+  // 190 x 300 px at the left edge for a whole minute). Now it is open for the longest a
+  // card of news could be, 20 s: its sentence and its advice are three to four lines, read
+  // twice over in that time. Its chip stays after it.
+  warningSeconds: 20,
+  // A building burns: the player has to find the place and answer. Three times a warning's
+  // time; a minute is also what the first fire of the play checks takes from its first
+  // flame to its rubble at 1x, so the card is open for about as long as it can be answered.
+  pressingSeconds: 60,
+  // The player opened the card to read it and may be building beside it: a minute and a
+  // half covers reading, "show me" and one building placed, and a card that was forgotten
+  // still folds.
+  readSeconds: 90,
   // Families arrive one a day (4 s at 1x, 1 s at 4x), so a card that merges them would
-  // never leave: after 20 s it goes whatever still comes, and the cooldown below starts.
+  // never fold: after 20 s it does whatever still comes.
   longestCardSeconds: 20,
   maxCards: 3,
-  // While a topic rests, its messages are collected and shown as one card with a count when
-  // the rest is over. Info: half a minute, so "a family arrived" is at most two cards a
+  // A chip is one line of a few words, so it may stay much longer than its card did. News
+  // ("a family came") is old after a minute. A notice is worth a few minutes: four, about
+  // ten game months at 4x and two and a half at 1x. A warning about a happening (a family
+  // left) is kept for ten minutes, which is longer than any one building task; after that
+  // it is history, and the log has it. The chip of a state that lasts has no time at all.
+  infoChipSeconds: 60,
+  noticeChipSeconds: 240,
+  warningChipSeconds: 600,
+  // Five chips of 1.75rem with their gaps are about as tall as ONE open card with advice
+  // (9.5rem): the column stays lower than the three cards it replaces. In a low and in a
+  // tall window the interface draws fewer and says how many more there are.
+  maxChips: 5,
+  // A topic rests from the moment its line left the screen (dismissed, or its chip's time
+  // was over). While a topic rests, its messages are collected and shown as one card with a
+  // count when the rest is over. Info: half a minute, so "a family arrived" is at most two cards a
   // minute at any speed. Notice: 45 s, about one card a game month at 4x (a month is 24 s
   // there), which is how often the monthly rules can change a building's state. Warning:
   // 20 s, long enough that dismissing a card is not answered by the same card at once,

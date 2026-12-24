@@ -41,6 +41,7 @@ import { ZOOM_STEPS_PIXELS_PER_UNIT } from "@rc/render-babylon";
 
 import { openPage, type BrowserPage } from "./browser.js";
 import { runLayoutShots } from "./gameLayout.js";
+import { runHandsFreeShots } from "./handsFree.js";
 import { runTouchLayoutShots } from "./touchLayout.js";
 import { runBookShots } from "./book.js";
 import { runTitleWalk } from "./titleWalk.js";
@@ -320,6 +321,8 @@ export async function runGameShots(args: ReadonlyMap<string, string>): Promise<b
   if (!args.has("url")) problems.push(...(await runBookShots(args)));
   // The title before it, with its picture.
   if (!args.has("url")) problems.push(...(await runTitleWalk()));
+  // And with a tool in hand: the map stays movable, the tray folds, and Herald cards fold into chips.
+  if (!args.has("url")) problems.push(...(await runHandsFreeShots(args)));
   for (const problem of problems) {
     console.log(`PROBLEM ${problem}`);
   }

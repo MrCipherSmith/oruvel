@@ -157,7 +157,8 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>, r
     await page.mouse.up();
   };
   const choose = async (category: string, card: string): Promise<void> => {
-    if ((await count(`[data-testid="build-card-${card}"]`)) === 0) await page.locator(`[data-testid="dock-category-${category}"]`).click({ timeout: 30_000 });
+    // A tray folds when a card is taken, and a press on the lit category then puts the tool away and opens nothing: the next press opens the tray.
+    for (let press = 0; press < 2 && (await count(`[data-testid="build-card-${card}"]`)) === 0; press++) await page.locator(`[data-testid="dock-category-${category}"]`).click({ timeout: 30_000 });
     await page.locator(`[data-testid="build-card-${card}"]`).click({ timeout: 30_000 });
   };
   /** Puts the tool down and closes whatever is open. */
@@ -192,7 +193,18 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>, r
   };
   const kinds = async (kind: string): Promise<number> => (await facts()).buildingsByKind[kind] ?? 0;
   const hint = '[data-testid="pointer-hint"]';
-  const card = (topic: string): string => `[data-testid="herald-card"][data-topic="${topic}"]`;
+  // A Herald line on the screen: open as a card, or folded into its chip (a card folds by itself after a while).
+  const card = (topic: string): string => `:is([data-testid="herald-card"], [data-testid="herald-chip"])[data-topic="${topic}"]`;
+  const openCard = (topic: string): string => `[data-testid="herald-card"][data-topic="${topic}"]`;
+  /** Opens the card of a line whose chip is on the screen; true when the card is open after it. */
+  const unfold = async (topic: string): Promise<boolean> => {
+    const chip = `[data-testid="herald-chip"][data-topic="${topic}"]`;
+    if ((await count(openCard(topic))) === 0 && (await count(chip)) === 1) {
+      await page.locator(chip).click({ timeout: 30_000 });
+      await sleep(300);
+    }
+    return (await count(openCard(topic))) === 1;
+  };
   const inspector = (value: string): string => `[data-testid="inspector"] [data-value="${value}"]`;
 
   try {
@@ -382,13 +394,17 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>, r
     for (let i = 0; i < 360 && Number(await attribute(card("houseDry"), "count")) < 2; i++) await sleep(250);
     await pause(true);
     const dryCount = Number(await attribute(card("houseDry"), "count"));
-    console.log(`  the card: "${await textOf(`${card("houseDry")} [data-value="text"]`)}" (${String(dryCount)} of ${String(LOTS.houses)} houses)`);
+    // The cards may have folded while the town was waited for: they are opened for the reading and the picture.
+    if (offRoad !== null) await unfold("noRoad");
+    if (!(await unfold("houseDry"))) fail("the line about houses without water is neither a card nor a chip that opens");
+    console.log(`  the card: "${await textOf(`${openCard("houseDry")} [data-value="text"]`)}" (${String(dryCount)} of ${String(LOTS.houses)} houses)`);
+    if (Number(await attribute(openCard("houseDry"), "count")) !== dryCount) fail("the card and its chip count the houses without water differently");
     if (!(dryCount >= 1 && dryCount <= LOTS.houses)) fail(`D-3: the card counts ${String(dryCount)} houses without water in a town of ${String(LOTS.houses)}`);
     await page.mouse.move(WIDTH / 2 + 300, HEIGHT / 2 + 150);
     await sleep(300);
     await shoot("first-cards");
-    if (offRoad !== null && (await count(`${card("noRoad")} [data-testid="herald-show"]`)) === 1) {
-      await page.locator(`${card("noRoad")} [data-testid="herald-show"]`).click({ timeout: 30_000 });
+    if (offRoad !== null && (await unfold("noRoad")) && (await count(`${openCard("noRoad")} [data-testid="herald-show"]`)) === 1) {
+      await page.locator(`${openCard("noRoad")} [data-testid="herald-show"]`).click({ timeout: 30_000 });
       await sleep(900);
       await settle();
       console.log(`  "show me" of the card: "${await textOf(inspector("title"))}", "${await textOf('[data-testid="inspector-reason"]')}"`);

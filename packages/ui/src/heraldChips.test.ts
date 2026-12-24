@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+
+import type { HeraldLine } from "./guidance";
+import { HERALD_VIEW, chipWords, heraldLayout } from "./heraldChips";
+
+const line = (id: number): HeraldLine => ({
+  id, topic: `t${String(id)}`, severity: "warning", textKey: "herald.storesEmpty", manyKey: null, count: 1, adviceKey: null, hasPlace: false, year: 1, monthKey: "calendar.month.mudfoot", day: 1,
+});
+
+describe("the few words of a chip", () => {
+  it("keeps a short sentence whole, without its full stop", () => {
+    expect(chipWords("The treasury is empty.")).toBe("The treasury is empty");
+    expect(chipWords("  В казне пусто.  ")).toBe("В казне пусто");
+  });
+
+  it("cuts a long sentence at the end of its first clause", () => {
+    expect(chipWords("The treasury is empty: nothing can be built until the Council's allowance comes.")).toBe("The treasury is empty…");
+    expect(chipWords("Разлив не дошёл до наделов, и урожая на них в этом году не будет.")).toBe("Разлив не дошёл до наделов…");
+    expect(chipWords("A family has left — it had neither water nor food for two months.")).toBe("A family has left…");
+  });
+
+  it("does not take a clause that says too little, nor one that is too long: then whole words up to the limit", () => {
+    expect(chipWords("Fire: the potter's workshop at the north road is burning down now.")).toBe("Fire: the potter's workshop…");
+    expect(chipWords("Buildings that have no road beside them stand idle, and their people wait.")).toBe("Buildings that have no road…");
+    for (const text of ["Buildings that have no road beside them stand idle.", "Знаки огня появились на пяти постройках у северной дороги."]) {
+      const words = chipWords(text);
+      expect(words.length).toBeLessThanOrEqual(HERALD_VIEW.chipChars + 1);
+      expect(words.endsWith("…")).toBe(true);
+      // Whole words only: what stands before the ellipsis is the start of the sentence up to a space.
+      expect(text.startsWith(`${words.slice(0, -1)} `)).toBe(true);
+    }
+  });
+
+  it("does not end on a little word that belongs to the next one", () => {
+    expect(chipWords("Первая семья поселилась в долине, у самой дороги к реке.")).toBe("Первая семья поселилась…");
+    expect(chipWords("The first family has settled in the valley beside the road.")).toBe("The first family has settled…");
+    expect(chipWords("The flood did not reach 19 plots this year, and they stay dry.")).toBe("The flood did not reach…");
+  });
+
+  it("cuts one endless word at the limit", () => {
+    expect(chipWords("x".repeat(60))).toBe(`${"x".repeat(HERALD_VIEW.chipChars)}…`);
+  });
+});
+
+describe("what a window draws of the Herald", () => {
+  const cards = [line(1), line(2), line(3)];
+  const chips = [line(4), line(5), line(6), line(7), line(8)];
+  const ids = (lines: readonly HeraldLine[]): number[] => lines.map((found) => found.id);
+
+  it("a full window draws every open card and every chip", () => {
+    const layout = heraldLayout({ cards, chips, log: [], unread: 0 }, "full");
+    expect(ids(layout.open)).toEqual([1, 2, 3]);
+    expect(ids(layout.chips)).toEqual([4, 5, 6, 7, 8]);
+    expect(layout.more).toBe(0);
+  });
+
+  it("a low and a tall window draw the newest card open, the last two chips, and count the rest", () => {
+    for (const window of ["low", "tall"] as const) {
+      const layout = heraldLayout({ cards, chips, log: [], unread: 0 }, window);
+      expect(ids(layout.open)).toEqual([3]);
+      expect(ids(layout.chips)).toEqual([7, 8]);
+      // Two open cards that have no room, and three chips.
+      expect(layout.more).toBe(5);
+      const few = heraldLayout({ cards: [line(1), line(2)], chips: [], log: [], unread: 0 }, window);
+      // The open card that has no room is drawn as a chip: nothing is hidden without a sign.
+      expect(ids(few.open)).toEqual([2]);
+      expect(ids(few.chips)).toEqual([1]);
+      expect(few.more).toBe(0);
+    }
+  });
+
+  it("draws nothing for an empty Herald, and reads a sample without chips as one with none", () => {
+    expect(heraldLayout({ cards: [], log: [], unread: 0 }, "full")).toEqual({ open: [], chips: [], more: 0 });
+    expect(ids(heraldLayout({ cards, log: [], unread: 0 }, "full").open)).toEqual([1, 2, 3]);
+  });
+});

@@ -186,11 +186,72 @@ describe("input router: pointer", () => {
     expect(state.inHand).toBe(false);
   });
 
-  it("holds the lens wheel open while the middle button is down", () => {
-    const { router, take, pointer } = setup();
+  it("middle button: a drag moves the view from the first pixel and keeps the tool; a click does nothing", () => {
+    const { router, state, take, pointer } = setup();
+    state.inHand = true;
+    state.topLayers = 1;
+    expect(router.pointerDown(pointer(50, 50, { button: 1 }))).toEqual({ consumed: true, capture: "take" });
+    expect(router.grab).toBe("dragging");
+    router.pointerMove(pointer(52, 50, { button: 1 }));
+    router.pointerMove(pointer(80, 40, { button: 1 }));
+    router.pointerUp(pointer(80, 40, { button: 1 }));
+    expect(take()).toEqual(["pan -2,0", "pan -28,10"]);
     router.pointerDown(pointer(50, 50, { button: 1 }));
     router.pointerUp(pointer(50, 50, { button: 1 }));
-    expect(take()).toEqual(['shell {"kind":"lensHold"} down', 'shell {"kind":"lensHold"} up']);
+    // Nothing was closed and nothing was put away.
+    expect(take()).toEqual([]);
+    expect(state.inHand).toBe(true);
+    expect(state.topLayers).toBe(1);
+    expect(router.grab).toBe("none");
+  });
+
+  it("space bar held: the left button drags the view with a tool in hand, and the bar's release is then no pause", () => {
+    const { router, state, take, pointer, key } = setup();
+    state.inHand = true;
+    expect(router.keyDown(key("Space"))).toBe(true);
+    expect(router.grab).toBe("ready");
+    expect(router.pointerDown(pointer(100, 100))).toEqual({ consumed: true, capture: "take" });
+    expect(router.dragKind).toBe("pan");
+    router.pointerMove(pointer(140, 90));
+    router.pointerUp(pointer(140, 90));
+    router.keyUp(key("Space"));
+    // The tool was not pressed, nothing was built, and the town was not paused.
+    expect(take()).toEqual(["pan -40,10"]);
+    expect(state.inHand).toBe(true);
+    expect(router.grab).toBe("none");
+    // The bar let go first: the drag goes on until the button is released.
+    router.keyDown(key("Space"));
+    router.pointerDown(pointer(100, 100));
+    router.pointerMove(pointer(120, 100));
+    router.keyUp(key("Space"));
+    router.pointerMove(pointer(130, 100));
+    router.pointerUp(pointer(130, 100));
+    expect(take()).toEqual(["pan -20,0", "pan -10,0"]);
+  });
+
+  it("space bar alone: the pause is taken at its release; a press that did not move does not spoil it", () => {
+    const { router, state, take, pointer, key } = setup();
+    router.keyDown(key("Space"));
+    expect(take()).toEqual([]);
+    expect(router.keyUp(key("Space"))).toBe(true);
+    expect(take()).toEqual(['shell {"kind":"pause"} down']);
+    // A hand that rests on the mouse: a press within the slop is no drag, and it clicks nothing.
+    state.inHand = true;
+    router.keyDown(key("Space"));
+    router.pointerDown(pointer(100, 100));
+    router.pointerMove(pointer(102, 101));
+    router.pointerUp(pointer(102, 101));
+    router.keyUp(key("Space"));
+    expect(take()).toEqual(["pan -2,-1", 'shell {"kind":"pause"} down']);
+    // A window that lost the focus with the bar down pauses nothing afterwards.
+    router.keyDown(key("Space"));
+    router.blur();
+    router.keyUp(key("Space"));
+    // A dialog that opened while the bar was down keeps the release.
+    router.keyDown(key("Space"));
+    state.modal = true;
+    router.keyUp(key("Space"));
+    expect(take()).toEqual([]);
   });
 
   it("lets the ghost follow the pointer, and takes it away over panels", () => {
@@ -257,8 +318,56 @@ describe("input router: wheel (FR-UI-16)", () => {
     expect(take()).toEqual(["pan -12,30", `pan 0,${2 * INPUT_TUNABLES.wheelLinePx}`]);
   });
 
-  it("always zooms on a pinch (a wheel event with the control flag), in both settings", () => {
-    for (const scrollGesture of ["zoom", "pan"] as const) {
+  it("with the setting 'auto': a wheel's notch zooms and two fingers on a surface move the view, a tool staying in hand", () => {
+    const { router, state, settings, take, wheel, advance } = setup();
+    settings.current = { scrollGesture: "auto" };
+    state.inHand = true;
+    state.tray = true;
+    state.topLayers = 2;
+    // A wheel: one notch, with the legacy count of one notch.
+    router.wheel(wheel(100, { notches: -120 }));
+    expect(take()).toEqual(["zoom -1 at 400,300"]);
+    advance(400);
+    // Two fingers: a stream of small steps with a sideways part, then some that go straight down.
+    router.wheel(wheel(4, { deltaX: 1, notches: -12 }));
+    advance(16);
+    router.wheel(wheel(9, { deltaX: -2, notches: -27 }));
+    advance(16);
+    router.wheel(wheel(40, { notches: -120 })); // 40 pixels count as one notch: read as what came before
+    advance(16);
+    router.wheel(wheel(6, { notches: -18 }));
+    expect(take()).toEqual(["pan 1,4", "pan -2,9", "pan 0,40", "pan 0,6"]);
+    // Nothing was put away, folded or closed by any of it.
+    expect(state).toMatchObject({ inHand: true, tray: true, topLayers: 2 });
+    // The same hand pinches: a zoom, as in every setting.
+    advance(400);
+    for (let i = 0; i < 3; i++) {
+      router.wheel(wheel(-4, { ctrl: true, notches: 120 }));
+      advance(16);
+    }
+    expect(take()).toEqual(["zoom 1 at 400,300"]);
+    // A wheel that reports lines is a wheel whatever else it says.
+    advance(400);
+    router.wheel(wheel(3, { deltaMode: 1 }));
+    expect(take()).toEqual(["zoom -1 at 400,300"]);
+  });
+
+  it("the player's own setting wins over the reading: 'zoom' zooms on a surface, 'move view' moves on a wheel", () => {
+    const { router, settings, take, wheel, advance } = setup();
+    settings.current = { scrollGesture: "zoom" };
+    for (let i = 0; i < 8; i++) {
+      router.wheel(wheel(8, { deltaX: 2, notches: -24 }));
+      advance(16);
+    }
+    expect(take()).toEqual(["zoom -1 at 400,300"]);
+    advance(400);
+    settings.current = { scrollGesture: "pan" };
+    router.wheel(wheel(100, { notches: -120 }));
+    expect(take()).toEqual(["pan 0,100"]);
+  });
+
+  it("always zooms on a pinch (a wheel event with the control flag), in every setting", () => {
+    for (const scrollGesture of ["auto", "zoom", "pan"] as const) {
       const { router, settings, take, wheel, advance } = setup();
       settings.current = { scrollGesture };
       // A pinch arrives as many small deltas.
@@ -344,6 +453,7 @@ describe("input router: keys (FR-UI-02)", () => {
   it("sends pause, speeds, categories, panels, undo and quick save to the shell", () => {
     const { router, take, key } = setup();
     router.keyDown(key("Space"));
+    router.keyUp(key("Space"));
     router.keyDown(key("KeyC"));
     router.keyDown(key("Digit3"));
     router.keyDown(key("KeyG"));
@@ -394,17 +504,21 @@ describe("input router: keys (FR-UI-02)", () => {
       router.pointerMove(pointer(65, 35, { button: -1 }));
       expect(router.keyDown(key(code))).toBe(true);
       expect(router.dragKind).toBeNull();
-      // The key still does its own job; the release afterwards builds nothing.
+      // The key still does its own job (the pause at its release); the release of the button afterwards builds nothing.
       expect(router.pointerUp(pointer(65, 35))).toEqual({ consumed: false, capture: null });
+      router.keyUp(key(code));
       expect(take()).toEqual(["press 2,3", "drag 6,3", "abort", did]);
     }
-    // Escape gives the drag up as well, and then goes down its chain.
+    // Escape steps back one level: the drag is given up and the tool stays; pressed again, it goes down its chain.
     const { router, state, take, pointer, key } = setup();
     state.inHand = true;
     router.pointerDown(pointer(25, 35));
     router.keyDown(key("Escape"));
     router.pointerUp(pointer(25, 35));
-    expect(take()).toEqual(["press 2,3", "abort", "tool cancel"]);
+    expect(take()).toEqual(["press 2,3", "abort"]);
+    expect(state.inHand).toBe(true);
+    router.keyDown(key("Escape"));
+    expect(take()).toEqual(["tool cancel"]);
   });
 
   it("lets a drag go on while the view is moved or zoomed and while the tool's own keys are used", () => {
@@ -453,6 +567,7 @@ describe("input router: keys (FR-UI-02)", () => {
     expect(router.keyDown(key("Space", { repeat: true }))).toBe(true);
     expect(router.keyDown(key("Tab"))).toBe(false);
     expect(router.keyDown(key("F5"))).toBe(false);
+    router.keyUp(key("Space"));
     expect(take()).toEqual(['shell {"kind":"pause"} down']);
   });
 });

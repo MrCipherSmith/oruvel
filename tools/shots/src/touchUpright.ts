@@ -109,6 +109,9 @@ const PARTS: Readonly<Record<string, string>> = {
   "voice strip: put away": one(id("voice-dismiss")),
   "herald card": one(id("herald-card")),
   "herald card: put away": one(id("herald-dismiss")),
+  "herald card: fold": one(id("herald-fold")),
+  "herald chips": one(id("herald-chips")),
+  "herald: fold all": one(id("herald-fold-all")),
   "inspector": one(id("inspector")),
   "inspector: close": one(id("inspector-close")),
   "log": one(id("herald-log")),
@@ -506,14 +509,17 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     if ((await facts()).tool !== "inspect") fail(`a tap on the lit category did not put the tool away ("${(await facts()).tool}")`);
     if ((await count(id("build-tray"))) !== 0) fail("a tap on the lit category opened the tray");
     if ((await count(id("hand-bar"))) !== 0) fail("the bar above the dock stayed after the tool was put away");
-    // With a mouse the tray stays until the first press on the map, as it did.
+    // With a mouse the tray folds as well (D_hands_free_and_folding_notices), and the bar names the tool in its
+    // compact form: the name and the price in one line, without the words on tapping.
     await page.mouse.move(middle.x, middle.y);
     await page.locator(id("dock-category-water_food")).click({ timeout: 15_000 });
     await page.locator(id("build-card-well")).click({ timeout: 15_000 });
     await sleep(300);
-    if ((await count(id("build-tray"))) !== 1) fail("a mouse's click on a card folded the tray; it should stay until the first press on the map");
-    if ((await count(id("hand-chip"))) !== 0) fail("a mouse player is shown the finger's \"in hand\" bar");
+    if ((await count(id("build-tray"))) !== 0) fail("the tray stayed open after a card was taken with the mouse");
+    if ((await call<string>(`${one(id("hand-chip"))}?.getAttribute("data-form") ?? ""`)) !== "compact") fail("a mouse player is not shown the compact \"in hand\" bar");
+    // One Escape puts the tool away; nothing else was open.
     await page.keyboard.press("Escape");
+    if ((await facts()).tool !== "inspect" || (await count(id("hand-bar"))) !== 0) fail("Escape did not put the mouse's tool away");
     await page.keyboard.press("Escape");
 
     const error = await call<string | null>("window.__game.error");
@@ -756,6 +762,34 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     await tap(id("draft-confirm"));
     const dug = await facts();
     if (dug.wells !== 1) fail(`"build" did not dig the well (${String(dug.refusal)})`);
+    // ---- The herald's words about the well, on the strip. ----
+    // The voice's time is the player's, not the town's. Where the recording plays, the words come as
+    // soon as the well is dug, the town standing, and stand for the recording and a moment more: by
+    // the time this walk lets the clock go they have just ended, or not, by a few tenths of a second
+    // either way. Where nothing is heard they wait for the next press and stand for about a second.
+    // So the strip is measured at whichever of the two moments it is first seen.
+    let stripMeasured = false;
+    const measureStrip = async (): Promise<void> => {
+      const before = stop;
+      stop = "strip";
+      stripMeasured = true;
+      // Measured at once: where nothing is heard the words stand for about a second, and a press
+      // with its wait would outlast them.
+      // The strip's words let a press through to the map; its button takes it.
+      await reachable(["voice strip"], false);
+      await reachable(["voice strip: put away", ...BOTTOM]);
+      await apart(["voice strip", ...TOP, ...BOTTOM]);
+      await shoot();
+      // The strip leaves by itself when the words end: only a strip that is still there is put away.
+      if ((await count(id("voice-dismiss"))) > 0) {
+        await page.locator(id("voice-dismiss")).tap({ timeout: 3000 }).catch(() => undefined);
+        await sleep(200);
+      }
+      if ((await count(id("voice-strip"))) !== 0) fail("the strip stayed after it was put away");
+      stop = before;
+    };
+    for (let i = 0; i < 10 && (await count(id("voice-strip"))) === 0; i++) await sleep(100);
+    if ((await count(id("voice-strip"))) > 0) await measureStrip();
     stop = "refused";
     await tapAt(await at(WELL));
     await sleep(300);
@@ -781,31 +815,35 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     await tap(id("hand-put-away"));
     if ((await facts()).tool !== "inspect" || (await count(id("hand-bar"))) !== 0) fail("the bar's button did not put the tool away");
 
-    // ---- The herald's words on the strip, once the town's clock has gone on. ----
+    // ---- The clock goes on; the herald's words come now where they waited for a press. ----
     await tap('[data-time="pause"]');
-    const spoke = await until("the herald's words about the well", async () => (await count(id("voice-strip"))) > 0, 15_000);
-    if (spoke) {
-      stop = "strip";
-      // Measured at once, before the clock is stopped again: where nothing is heard the words
-      // stand for about a second, and a press with its wait would outlast them.
-      // The strip's words let a press through to the map; its button takes it.
-      await reachable(["voice strip"], false);
-      await reachable(["voice strip: put away", ...BOTTOM]);
-      await apart(["voice strip", ...TOP, ...BOTTOM]);
-      await shoot();
-      // The strip leaves by itself when the words end: only a strip that is still there is put away.
-      if ((await count(id("voice-dismiss"))) > 0) {
-        await page.locator(id("voice-dismiss")).tap({ timeout: 3000 }).catch(() => undefined);
-        await sleep(200);
+    if (!stripMeasured) {
+      const spoke = await until("the herald's words about the well", async () => (await count(id("voice-strip"))) > 0, 15_000);
+      if (spoke) await measureStrip();
+      else {
+        // What the screen shows when the words did not come, and what the voice did with its lines.
+        await shoot();
+        say(`the voice: ${await call<string>("JSON.stringify(window.__game.voice)")}; paused: ${String(await paused())}`);
       }
-      if ((await count(id("voice-strip"))) !== 0) fail("the strip stayed after it was put away");
     }
     await tap('[data-time="pause"]');
     if ((await count(id("herald-card"))) > 0) {
       stop = "herald card";
-      await reachable(["herald card", "herald card: put away"]);
-      await apart(["herald card", ...TOP, ...BOTTOM]);
+      await reachable(["herald card", "herald card: fold", "herald card: put away"]);
+      await apart(["herald card", "herald chips", ...TOP, ...BOTTOM]);
+      await sizes(["herald card: fold", "herald card: put away", "herald: fold all"]);
       await shoot();
+      // The card's own button folds it into a chip in the line under it; a tap on the chip opens it again.
+      await tap(id("herald-fold"));
+      if ((await count(id("herald-card"))) !== 0 || (await count(id("herald-chip"))) < 1) fail("the card's button did not fold it into a chip");
+      stop = "herald chips";
+      // The strip itself lets a press between its chips through to the map; its buttons take theirs.
+      await reachable(["herald chips"], false);
+      await reachable(["herald: fold all"]);
+      await apart(["herald chips", ...TOP, ...BOTTOM]);
+      await shoot();
+      await tap(id("herald-chip"));
+      if ((await count(id("herald-card"))) !== 1) fail("a tap on a chip did not open its card again");
     }
 
     // ---- A tap with no tool in hand selects: the well's panel is a sheet from the lower edge. ----

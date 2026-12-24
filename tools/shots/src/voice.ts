@@ -150,7 +150,8 @@ async function openGame(context: Context, base: string, query: string, fail: (pr
       await page.mouse.up({ button: "right" });
       await sleep(600);
     }
-    if ((await count('[data-testid="build-card-well"]')) === 0) await page.locator('[data-testid="dock-category-water_food"]').click({ timeout: 30_000 });
+    // A tray folds when a card is taken, and a press on the lit category then puts the tool away and opens nothing: the next press opens the tray.
+    for (let press = 0; press < 2 && (await count('[data-testid="build-card-well"]')) === 0; press++) await page.locator('[data-testid="dock-category-water_food"]').click({ timeout: 30_000 });
     await page.locator('[data-testid="build-card-well"]').click({ timeout: 30_000 });
     const p = await at(WELL);
     await page.mouse.move(p.x, p.y, { steps: 2 });

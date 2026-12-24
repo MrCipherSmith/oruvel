@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { closeTopLayer } from "../actions";
 import type { SaveCity, SaveEntry } from "../front";
 import { askQuickLoad, connectGameMenu, menuPage, type GameMenuBridge, type GameMenuState, type SaveNoticeSample } from "../gameMenu";
+import { connectMapScroll, type MapScrollChoice } from "../mapScroll";
 import { shippedCalendar } from "../mock/mockCalendar";
 import { setCatalogueOverride, setLanguage, takeMissingKeys } from "../text/runtime";
 import { GameMenu, MenuButton, SaveNotice } from "./GameMenu";
@@ -96,6 +97,7 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => {
+    connectMapScroll(null);
     connectGameMenu(null);
     render(null, root);
   });
@@ -118,6 +120,41 @@ describe("the menu button", () => {
 });
 
 describe("the menu", () => {
+  it("has a row for what scrolling over the map does: it names the setting, and a press takes the next one", () => {
+    connect();
+    click("menu-button");
+    // Without a shell behind the setting the menu has no such row.
+    expect(query("menu-scroll")).toBeNull();
+    let choice: MapScrollChoice = "auto";
+    let tell: ((choice: MapScrollChoice) => void) | null = null;
+    const order: readonly MapScrollChoice[] = ["auto", "zoom", "pan"];
+    act(() => {
+      connectMapScroll({
+        subscribe(listener) {
+          tell = listener;
+          listener(choice);
+          return () => {
+            tell = null;
+          };
+        },
+        next() {
+          choice = order[(order.indexOf(choice) + 1) % order.length] ?? "auto";
+          tell?.(choice);
+        },
+      });
+    });
+    expect(find("menu-scroll").textContent).toBe("Прокрутка над картойПо устройству: колесо приближает, два пальца двигают карту. Нажмите, чтобы сменить");
+    click("menu-scroll");
+    expect(find("menu-scroll").textContent).toContain("Всегда приближает и отдаляет");
+    click("menu-scroll");
+    expect(find("menu-scroll").textContent).toContain("Всегда двигает карту");
+    click("menu-scroll");
+    expect(find("menu-scroll").textContent).toContain("По устройству");
+    // The row changes a setting and leaves the menu open.
+    expect(query("game-menu")).not.toBeNull();
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
   it("opens from the button with its seven entries, tells the shell, and closes with Escape", () => {
     connect();
     click("menu-button");

@@ -97,18 +97,28 @@ const putToolDown = (): void => {
 /**
  * Opens a category's tray, or closes it when it is the open one; an empty category stays
  * shut. Either way the tool in hand is put down: a tool belongs to the tray it came from, so
- * that never two things look chosen.
+ * that never two things look chosen. This is what the category keys do, and the guide's
+ * button: a key always leads to the tray, so that a key and a letter choose a card whatever
+ * is in hand.
  */
 export function toggleCategory(category: BuildCategoryId): void {
   if (store.openCategory.value !== category && entriesOf(category).length === 0) return;
-  // A finger's tray folds as soon as a card is taken (`pressCard`), and the category stays lit
-  // for the tool in hand: a press on the lit category then puts the tool away and opens nothing.
-  if (store.pointerKind.value === "touch" && store.openCategory.value === null && store.tool.value !== null && store.dockSelection.value === category) {
+  store.openCategory.value = store.openCategory.value === category ? null : category;
+  putToolDown();
+}
+
+/**
+ * A press on a category button of the dock. As `toggleCategory`, with one difference: a tray
+ * folds as soon as a card is taken (`pressCard`) and the category stays lit for the tool in
+ * hand, and a press on the lit category then puts the tool away and opens nothing. The next
+ * press opens the tray.
+ */
+export function pressCategory(category: BuildCategoryId): void {
+  if (store.openCategory.value === null && store.tool.value !== null && store.dockSelection.value === category) {
     putToolDown();
     return;
   }
-  store.openCategory.value = store.openCategory.value === category ? null : category;
-  putToolDown();
+  toggleCategory(category);
 }
 
 /** Closes the tray and keeps the tool: the first press on the map must not work under a tray. */
@@ -135,29 +145,30 @@ export function toggleTool(choice: ToolChoice): void {
 }
 
 /**
- * A press on a card of the tray. A mouse player's tray stays open until the first press on
- * the map; a finger has no pointer to take off the tray, which then lies over the town, so
- * for a finger the tray folds as soon as a tool is taken. What is in hand is said by the lit
- * category of the dock and by the bar above it (DraftBar.tsx).
+ * A press on a card of the tray. The tray folds as soon as a tool is taken, for a mouse as
+ * for a finger (D_hands_free_and_folding_notices): an open tray lies over the town the tool
+ * is to be aimed at. What is in hand is said by the lit category of the dock and by the bar
+ * above it (DraftBar.tsx). A press on the card that is in hand puts the tool down and
+ * leaves the tray open, to choose again.
  */
 export function pressCard(choice: ToolChoice): void {
   const held = store.tool.value?.choice;
   const taking = !(held?.kind === choice.kind && held.id === choice.id);
   toggleTool(choice);
-  if (taking && store.pointerKind.value === "touch") foldTray();
+  if (taking) foldTray();
 }
 
-/** Puts the tool in hand away (the bar above the dock, for a finger). */
+/** Puts the tool in hand away (the bar above the dock). */
 export function putToolAway(): void {
   putToolDown();
 }
 
-/** The card hotkeys: `slot` counts the cards of the open tray from 0. False when there is no such card. */
+/** The card hotkeys: `slot` counts the cards of the open tray from 0. False when there is no such card. The tray folds as at a press. */
 export function chooseCardAt(slot: number): boolean {
   const open = store.openCategory.value;
   const entry = open === null ? undefined : entriesOf(open)[slot];
   if (entry === undefined) return false;
-  toggleTool(entry.choice);
+  pressCard(entry.choice);
   return true;
 }
 
@@ -209,8 +220,10 @@ export function refreshInspector(): void {
 }
 
 /**
- * Closes the topmost open layer of the interface, for Escape and the right click: the
- * confirmation (answered "no"), then the tray together with the tool in hand, then the inspector. False when nothing was open.
+ * Closes the topmost open layer of the interface, for Escape and the right click, ONE at a
+ * call: the confirmation (answered "no"), then the tool in hand, then an open tray, then the
+ * inspector. False when nothing was open. The tool and the tray are two steps: a press that
+ * was meant to put a tool away must not also close what the player had open.
  * The victory card stays: it asks a question that has no harmless default.
  */
 export function closeTopLayer(): boolean {
@@ -227,9 +240,12 @@ export function closeTopLayer(): boolean {
   if (closeGuidanceLayer()) return true;
   // voice: its setting, when unfolded.
   if (closeVoiceLayer()) return true;
-  if (store.openCategory.value !== null || store.tool.value !== null) {
-    store.openCategory.value = null;
+  if (store.tool.value !== null) {
     putToolDown();
+    return true;
+  }
+  if (store.openCategory.value !== null) {
+    store.openCategory.value = null;
     return true;
   }
   if (store.selection.value !== null) {

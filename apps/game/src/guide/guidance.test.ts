@@ -160,16 +160,26 @@ describe("the Herald in a running town", () => {
     // The warning "its people will leave" went from the screen when they had left; it is in the log.
     expect(context.last().herald.cards.some((card) => card.topic === "houseDry")).toBe(false);
     expect(context.last().herald.log.some((entry) => entry.topic === "houseDry")).toBe(true);
-    // A warning stays on screen until it is dismissed.
-    expect(context.last().herald.cards.some((card) => card.id === line?.id)).toBe(true);
-    expect(context.last().herald.unread).toBeGreaterThan(0);
+    // A warning stays on the screen, open and then folded into its chip, until it is dismissed.
+    const onScreen = (): boolean => [...context.last().herald.cards, ...(context.last().herald.chips ?? [])].some((card) => card.id === line?.id);
+    expect(onScreen()).toBe(true);
+    // It was shown open, so the Bell does not count it; folded and joined by a repeat, it would.
+    expect(context.last().herald.unread).toBe(0);
 
     context.guidance.showLine(line?.id ?? -1);
     expect(context.moved).toEqual([{ x: 4, y: 6 }]);
     expect(context.selected).toEqual([{ kind: "building", id: context.sim.view.buildings.idAt(0) }]);
 
+    // Folded by the player and opened again: the same line, on the screen all the while.
+    context.guidance.setCardFolded("all", true);
+    expect(context.last().herald.cards).toEqual([]);
+    expect(context.last().herald.chips?.some((chip) => chip.id === line?.id)).toBe(true);
+    context.guidance.setCardFolded(line?.id ?? -1, false);
+    expect(context.last().herald.cards.map((card) => card.id)).toEqual([line?.id]);
+
     context.guidance.dismissCard(line?.id ?? -1);
-    expect(context.last().herald.cards.some((card) => card.id === line?.id)).toBe(false);
+    expect(onScreen()).toBe(false);
+    expect(context.last().herald.log.some((entry) => entry.id === line?.id)).toBe(true);
     context.guidance.markLogRead();
     expect(context.last().herald.unread).toBe(0);
   });
@@ -294,7 +304,8 @@ describe("one count of houses without water on the whole screen (breaker D-5, fi
       loop.frame();
     };
     const guideCount = (): unknown => last().guide?.lineParams;
-    const card = () => last().herald.cards.find((line) => line.topic === "houseDry");
+    // The line on the screen, open or folded into its chip: both carry the count.
+    const card = () => [...last().herald.cards, ...(last().herald.chips ?? [])].find((line) => line.topic === "houseDry");
 
     frame();
     const before = panels();

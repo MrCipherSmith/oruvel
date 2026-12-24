@@ -108,10 +108,20 @@ export function bindInput(router: InputRouter, options: InputBindingOptions): ()
   };
   // The right button cancels and pans; the browser's menu would get in the way.
   const onContextMenu = (event: Event): void => event.preventDefault();
+  // The middle button drags the map: the browser's own scrolling by that button (it starts
+  // at the mouse event, not at the pointer event) would move the page under it.
+  const onMouseDown = (event: MouseEvent): void => {
+    if (event.button === 1 && event.cancelable) event.preventDefault();
+  };
   const onWheel = (event: WheelEvent): void => {
     const target = isElement(event.target) ? event.target : null;
     const over = isSurface(event.target) ? "map" : scrollableUnder(target, surface, styleOf) ? "scrollable" : "panel";
-    const used = router.wheel({ x: event.clientX, y: event.clientY, deltaX: event.deltaX, deltaY: event.deltaY, deltaMode: event.deltaMode, ctrl: event.ctrlKey, over });
+    // The legacy notch count is not in every browser's event, and not in the standard's type.
+    const legacy = (event as { readonly wheelDeltaY?: unknown }).wheelDeltaY;
+    const used = router.wheel({
+      x: event.clientX, y: event.clientY, deltaX: event.deltaX, deltaY: event.deltaY, deltaMode: event.deltaMode, ctrl: event.ctrlKey, over,
+      notches: typeof legacy === "number" ? legacy : null,
+    });
     if (used && event.cancelable) event.preventDefault();
   };
   const onKeyDown = (event: KeyboardEvent): void => {
@@ -125,6 +135,7 @@ export function bindInput(router: InputRouter, options: InputBindingOptions): ()
   const surfaceEvents: readonly (readonly [string, Listener])[] = [
     ["pointerdown", onPointerDown as Listener], ["pointermove", onPointerMove as Listener], ["pointerup", onPointerUp as Listener],
     ["pointercancel", onPointerCancel as Listener], ["pointerleave", onPointerLeave as Listener], ["contextmenu", onContextMenu as Listener],
+    ["mousedown", onMouseDown as Listener],
   ];
   for (const [type, listener] of surfaceEvents) surface.addEventListener(type, listener);
   // Not passive: the router must be able to stop the page from zooming on a pinch.
