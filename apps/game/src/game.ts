@@ -287,6 +287,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   });
   const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
   const bridge = createSimBridge({ sim: city, content, mission, loop, clock: browserClock, hotkeys: hotkeyCaps(isMac),
+    goodPicture: (goodId) => bookPictures("goods", goodId),
     carriesKey(kindId, loaded) {
       const thing = walkerThing(kindId, loaded);
       return thing === null ? null : `street.thing.${thing}`;

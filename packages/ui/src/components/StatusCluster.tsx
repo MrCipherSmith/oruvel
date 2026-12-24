@@ -1,36 +1,34 @@
-// The status cluster (PRD 9.1, top left): the Year Ring with the date, funds with the
-// monthly trend, population with vacancy, and mood as a word with a step bar. Each item is
-// a button that asks for the matching Council page.
+// The status cluster (PRD 9.1, top left; D_compact_top_bar): the Year Ring with the date, the
+// purse, the people, and the mood as a word with a step bar. Each cell is a button of two lines
+// in a full window: a sign with the figure, and under it the one fact that is needed most often:
 //
-// Two of them also open a note under the cluster, until the Council pages exist to carry
-// it (browser round 1: efficiency player D-2, and the question "what sets arrivals"):
-//  - the treasury: whether the town builds on debt, the Council's limit and how far it is;
-//    while the purse is below zero the item itself says "on debt" and what is left;
-//  - the residents: who came and who left this month, the rule that sets arrivals with the
-//    numbers it reads now, and the one thing that would bring more families.
-// The same lines are the items' hover texts.
+//  - the date: the season and the year;
+//  - the purse (two rings): the month's change, or on debt, in words, what is left to the limit;
+//  - the people (a head and shoulders): the free places;
+//  - the mood: its steps as a bar.
 //
-// In a low window (a phone held sideways) the cluster is one row: the ring, and a caption
-// over a value for the purse, the people and the mood; the second lines are not drawn there
-// (StatusCluster.module.css). What they said stays one press away: the purse and the people
-// have their notes, and in a low window the ring opens a note with the date in words, the
-// days to the next season and the forecast, which is its hover text.
+// Everything else is one press away. A press opens the cell's note under the cluster, which
+// begins with the cell's name and figure in words: the date in words, the next season and the
+// forecast; the purse against the Council's limit; who came and left and what sets arrivals;
+// what the mood does. The same lines are the cell's tip, and a screen reader is told the name
+// and the figure (`...Spoken` in view.ts), so no sign has to be known beforehand.
 //
-// In a tall window (a phone held upright) the cluster is one strip across the window: the
-// ring with the day and the season, then a caption over a value for the purse and the people,
-// and the mood as its word over its bar. The notes open at a press as in a low window.
+// In a low window (a phone held sideways) the cluster is one row: the ring, and a caption over
+// a value for the purse, the people and the mood. In a tall window (a phone held upright) it is
+// one strip across the window with the date beside the ring. In both the caption is in words,
+// no sign is drawn, and on debt the purse's caption says so.
 
 import { openCouncil } from "../actions";
 import * as store from "../store";
 import { t } from "../text/runtime";
 import {
-  dateLine, debtText, fundsChangeText, fundsText, peopleLines, peopleMonthText, populationText, populationTip, purseLines, ringTip, seasonLine, vacancyText,
+  dateLine, debtText, fundsChangeText, fundsSpoken, fundsText, moodLines, moodSpoken, moodTip, populationLines, populationSpoken, populationText, populationTip, purseLines, purseTip,
+  ringTip, seasonLine, vacancyText,
 } from "../view";
-import { TrendGlyph, type Trend } from "./glyphs";
+import { PersonGlyph, RingsGlyph, TrendGlyph, type Trend } from "./glyphs";
 import plate from "./plate.module.css";
 import { BookLink } from "./RefBook";
 import styles from "./StatusCluster.module.css";
-import { lowWindow, tallWindow } from "../windowClass";
 import { YearRing } from "./YearRing";
 
 const TREND_KEYS: Readonly<Record<Trend, string>> = {
@@ -41,28 +39,23 @@ const TREND_KEYS: Readonly<Record<Trend, string>> = {
 
 const item = `${plate.button} ${styles.item}`;
 
-const toggleNote = (note: "date" | "funds" | "people"): void => {
+const toggleNote = (note: Exclude<store.StatusNoteId, "goals">): void => {
   store.statusNote.value = store.statusNote.value === note ? null : note;
 };
 
 function DateItem() {
-  const forecast = store.river.value.forecast;
   return (
     <button
-      type="button" class={`${plate.button} ${styles.date}`} title={ringTip} aria-expanded={store.statusNote.value === "date" ? true : undefined}
+      type="button" class={`${plate.button} ${styles.date}`} title={ringTip} aria-expanded={store.statusNote.value === "date"}
       onClick={() => {
         openCouncil("overview");
-        // Where the date's lines are not drawn beside the ring, the ring says them when pressed.
-        if (lowWindow() || tallWindow() || store.statusNote.value === "date") toggleNote("date");
+        toggleNote("date");
       }}
     >
       <YearRing />
       <span class={styles.lines}>
         <span class={styles.value}>{dateLine}</span>
         <span class={styles.sub}>{seasonLine}</span>
-        <span class={styles.sub} data-forecast={forecast === null ? "none" : "known"}>
-          {forecast === null ? t("ui.ring.forecast.none") : t("ui.ring.forecast.short", { strength: { key: forecast.nameKey } })}
-        </span>
       </span>
     </button>
   );
@@ -77,20 +70,22 @@ function FundsItem() {
   const owing = (store.purse.value?.owed ?? 0) > 0;
   return (
     <button
-      type="button" class={item} title={[trendText, ...purseLines.value].join("\n")} data-debt={owing ? "true" : "false"}
+      type="button" class={`${item} ${styles.funds}`} title={purseTip} aria-label={fundsSpoken} data-debt={owing ? "true" : "false"}
       aria-expanded={store.statusNote.value === "funds"}
       onClick={() => {
         openCouncil("treasury");
         toggleNote("funds");
       }}
     >
-      <span class={styles.caption}>{t("ui.status.funds.label")}</span>
+      <span class={styles.caption}>{t(owing ? "ui.status.funds.owing" : "ui.status.funds.label")}</span>
       <span class={styles.value} data-trend={known ? trend : "unknown"}>
-        <span data-value="funds">{fundsText}</span>
+        <span class={styles.sign}>
+          <RingsGlyph />
+        </span>
+        <span class={styles.figure} data-value="funds">{fundsText}</span>
         {known ? <TrendGlyph trend={trend} label={trendText} /> : null}
       </span>
-      <span class={styles.sub}>{fundsChangeText}</span>
-      {owing ? <span class={styles.debt} data-value="debt">{debtText}</span> : null}
+      {owing ? <span class={styles.debt} data-value="debt">{debtText}</span> : <span class={styles.sub}>{fundsChangeText}</span>}
     </button>
   );
 }
@@ -98,20 +93,22 @@ function FundsItem() {
 function PopulationItem() {
   return (
     <button
-      type="button" class={item} title={populationTip} aria-expanded={store.statusNote.value === "people"}
+      type="button" class={`${item} ${styles.people}`} title={populationTip} aria-label={populationSpoken} aria-expanded={store.statusNote.value === "people"}
       onClick={() => {
         openCouncil("people");
         toggleNote("people");
       }}
     >
       <span class={styles.caption}>{t("ui.status.population.label")}</span>
-      <span class={styles.value} data-value="population">
-        {populationText}
+      <span class={styles.value}>
+        <span class={styles.sign}>
+          <PersonGlyph />
+        </span>
+        <span data-value="population">{populationText}</span>
       </span>
       <span class={styles.sub} data-value="vacancy">
         {vacancyText}
       </span>
-      {store.people.value === null ? null : <span class={styles.sub} data-value="people-month">{peopleMonthText}</span>}
     </button>
   );
 }
@@ -121,7 +118,13 @@ function MoodItem() {
   if (mood === null || store.missing.value.includes("mood")) return null;
   const steps = t("ui.status.mood.step", { step: mood.step, steps: mood.steps });
   return (
-    <button type="button" class={item} title={steps} onClick={() => openCouncil("people")}>
+    <button
+      type="button" class={`${item} ${styles.mood}`} title={moodTip} aria-label={moodSpoken} aria-expanded={store.statusNote.value === "mood"}
+      onClick={() => {
+        openCouncil("people");
+        toggleNote("mood");
+      }}
+    >
       <span class={styles.caption}>{t("ui.status.mood.label")}</span>
       <span class={styles.value} data-value="mood">
         {t(mood.nameKey)}
@@ -138,7 +141,11 @@ function MoodItem() {
 /** The open note: plain lines, read out when it opens. */
 function StatusNote() {
   const open = store.statusNote.value;
-  const lines = open === "funds" ? purseLines.value : open === "people" ? peopleLines.value : open === "date" ? ringTip.value.split("\n").filter((line) => line !== "") : [];
+  // The goals' note stands under the goals (GoalPills.tsx).
+  const lines = open === "funds" ? purseLines.value
+    : open === "people" ? populationLines.value
+      : open === "mood" ? moodLines.value
+        : open === "date" ? ringTip.value.split("\n").filter((line) => line !== "") : [];
   if (open === null || lines.length === 0) return null;
   return (
     <div class={`${plate.plate} ${styles.note}`} role="status" data-testid="status-note" data-note={open}>

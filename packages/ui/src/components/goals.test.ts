@@ -1,0 +1,129 @@
+// @vitest-environment happy-dom
+// The goals' plate (D_compact_top_bar): a sign for every kind of goal, the words behind the
+// signs, and what stands there after the victory.
+import { GOAL_KINDS } from "@rc/sim-core";
+import { act } from "preact/test-utils";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import type { DoneFigure, GoalSample } from "../bridge";
+import { createMockBridge, type MockBridge } from "../mock/mockBridge";
+import { shippedCalendar } from "../mock/mockCalendar";
+import { mountUi, type UiHandle } from "../mount";
+import { statusNote } from "../store";
+import { setLanguage, takeMissingKeys } from "../text/runtime";
+
+let root: HTMLElement;
+let bridge: MockBridge;
+let ui: UiHandle | null = null;
+
+const all = (selector: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)];
+const find = (selector: string): HTMLElement => {
+  const element = root.querySelector<HTMLElement>(selector);
+  if (element === null) throw new Error(`nothing matches ${selector}`);
+  return element;
+};
+const press = (selector: string): void => {
+  act(() => find(selector).click());
+};
+const set = (patch: Parameters<MockBridge["set"]>[0]): void => {
+  act(() => bridge.set(patch));
+};
+
+const people: GoalSample = { id: "population-0", kind: "population", labelKey: "goal.population.label", value: 112, target: 250, met: false };
+const barley: GoalSample = {
+  id: "stock-1", kind: "stock", picture: "/kit/barley.png", labelKey: "goal.stock.label.food", labelParams: { good: { key: "good.barley.name" } },
+  value: 61, target: 60, met: true, noteKey: "goal.stock.note", noteParams: { stalls: 14 },
+};
+
+beforeEach(() => {
+  document.body.innerHTML = '<div id="ui-root"></div>';
+  root = document.getElementById("ui-root") as HTMLElement;
+  bridge = createMockBridge(shippedCalendar());
+  setLanguage("ru");
+  takeMissingKeys();
+  act(() => {
+    ui = mountUi(root, bridge);
+  });
+});
+
+afterEach(() => {
+  act(() => ui?.unmount());
+  ui = null;
+});
+
+describe("the goals' plate", () => {
+  it("has a sign of its own for every kind of goal the core knows", () => {
+    set({ goals: GOAL_KINDS.map((kind, index) => ({ ...people, id: `${kind}-${String(index)}`, kind })) });
+    expect(all("[data-goal] [data-icon]").map((icon) => icon.dataset["icon"])).toEqual([...GOAL_KINDS]);
+    const signs = all("[data-goal] [data-icon] svg").map((sign) => sign.innerHTML);
+    expect(signs).toHaveLength(GOAL_KINDS.length);
+    expect(new Set(signs).size).toBe(GOAL_KINDS.length);
+  });
+
+  it("shows a good by its own picture, and by the drawn sign when the picture does not come", () => {
+    set({ goals: [people, barley] });
+    const icon = (): HTMLElement => find('[data-goal="stock-1"] [data-icon]');
+    expect(icon().dataset["icon"]).toBe("picture");
+    expect(icon().querySelector("img")?.getAttribute("src")).toBe("/kit/barley.png");
+    act(() => {
+      icon().querySelector("img")?.dispatchEvent(new Event("error"));
+    });
+    expect(icon().dataset["icon"]).toBe("stock");
+    expect(icon().querySelector("svg")).not.toBeNull();
+  });
+
+  it("says in words what the signs stand for: in the tip, to a screen reader, and in the note a press opens", () => {
+    set({ goals: [people, barley] });
+    const goal = find('[data-goal="stock-1"]');
+    expect(goal.title).toContain("В житницах: Ячмень: 61 из 60. Достигнуто");
+    expect(goal.title).toContain("14");
+    expect(goal.getAttribute("aria-label")).toBe(goal.title);
+    press('[data-goal="stock-1"]');
+    const note = find('[data-testid="goals-note"]');
+    expect(note.textContent).toContain("Жители");
+    expect(note.textContent).toContain("112 из 250");
+    expect(note.textContent).toContain("В житницах: Ячмень");
+    // One note at a time: the purse's takes the place of the goals'.
+    act(() => find('[data-value="funds"]').closest("button")?.click());
+    expect(root.querySelector('[data-testid="goals-note"]')).toBeNull();
+    expect(statusNote.value).toBe("funds");
+    press('[data-goal="population-0"]');
+    expect(root.querySelector('[data-testid="status-note"]')).toBeNull();
+    press('[data-goal="population-0"]');
+    expect(root.querySelector('[data-testid="goals-note"]')).toBeNull();
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("keeps the room of the target's digits free, so that a growing number moves nothing", () => {
+    set({ goals: [{ ...people, value: 3 }] });
+    expect(find('[data-goal="population-0"] [data-room]').dataset["room"]).toBe("250");
+  });
+
+  it("after the victory says that the mission is done and keeps both numbers, without a target", () => {
+    set({ goals: [people, barley] });
+    const figures: DoneFigure[] = [
+      { id: "population-0", kind: "population", labelKey: "goal.population.label", value: 112 },
+      {
+        id: "stock-1", kind: "stock", picture: "/kit/barley.png", labelKey: "goal.stock.label.food", labelParams: { good: { key: "good.barley.name" } },
+        value: 61, noteKey: "goal.stock.note", noteParams: { stalls: 14 },
+      },
+    ];
+    set({ goals: [], missionDone: { figures } });
+    expect(find("[data-goals-done]").textContent).toContain("Миссия выполнена");
+    expect(all("[data-goal]").map((goal) => goal.textContent)).toEqual(["112", "61"]);
+    expect(find('[data-goal="stock-1"]').title).toMatch(/^В житницах: Ячмень: 61\. /);
+    press("[data-goals-done]");
+    const note = find('[data-testid="goals-note"]').textContent ?? "";
+    expect(note).toContain("Новых целей нет");
+    expect(note).not.toContain(" из ");
+    // The numbers go on with the town.
+    set({ missionDone: { figures: figures.map((figure) => ({ ...figure, value: figure.value + 1 })) } });
+    expect(all("[data-goal]").map((goal) => goal.textContent)).toEqual(["113", "62"]);
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("draws nothing where there is neither a goal nor a finished mission", () => {
+    set({ goals: [], missionDone: null });
+    expect(root.querySelector("[data-goals-box]")).toBeNull();
+  });
+});

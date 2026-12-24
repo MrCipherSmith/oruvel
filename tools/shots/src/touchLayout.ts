@@ -11,7 +11,8 @@
 //     the inspector's actions, the saves screen's buttons)
 //   - the map canvas has the size of that part, and draws as many pixels as it shows
 //   - the shell's new-version card, staged with its real words, covers no control
-//   - the goals are one pill and the time control has one speed button, so that the top bar
+//   - the goals are one plate with their numbers (in the narrowest window one short button) and
+//     the time control has one speed button, so that the top bar
 //     keeps one line at 826 px with room to spare; the two zoom buttons stand beside the dock
 //
 // Two cases of the lowest window seen on a device (826 x 256):
@@ -322,8 +323,10 @@ async function walk(window: TouchWindow, args: ReadonlyMap<string, string>): Pro
     await topRow(["status", "goals", "time control", "bell", "letter chip", "menu button"]);
     await reachable(["pause", "speed", "dock", "guide switch", "voice button", "zoom out", "zoom in"]);
     await apart(["dock", "guide switch", "voice button", "zoom out", "zoom in", "status", "goals", "time control", "bell", "letter chip", "menu button"]);
-    // The goals are one pill here, whatever room the bar has: the row of pills made it two lines on a phone.
-    if ((await count('[data-goals="summary"]')) !== 1) fail("the goals are not folded to one pill");
+    // The goals show their numbers where the bar has the room for them, and the bar stays one line.
+    const plate = await count('[data-goals="plate"]');
+    if (plate + (await count('[data-goals="summary"]')) !== 1) fail("the goals are neither on their plate nor folded to one button");
+    if (window.oneRow && plate !== 1) fail("the goals are folded, though the bar has the room for their numbers");
     if ((await count('[data-time="1"]')) !== 0) fail("the low window shows the three speed buttons, not the one that steps");
     await reachableInside("the dock's buttons", `${id("build-dock")} button`, 6);
     if ((await count(`${id("guide")} [data-value="line"]`)) !== 0) fail("the guide's line is on screen before it was called");

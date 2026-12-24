@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import en from "../../../../packages/content/text/en.json";
 import ru from "../../../../packages/content/text/ru.json";
 
-import { createGoalReader, createMonthlyChange, moodSample } from "./cityReadings";
+import { createDoneReader, createGoalReader, createMonthlyChange, moodSample, storedUnits } from "./cityReadings";
 import { content, openLand, rowPath, testSim } from "./testSupport";
 
 describe("moodSample", () => {
@@ -96,6 +96,34 @@ describe("createGoalReader", () => {
       expect(texts["goal.stock.label.food"]).toContain("{good}");
       expect(texts["goal.stock.note"]).toContain("{stalls}");
     }
+  });
+  it("counts the stores as the core's own goal does: a good or all food, in storage buildings that stand (storedUnits)", () => {
+    const kindOf = (role: string): number => content.buildings.findIndex((kind) => kind.role === role);
+    const good = (id: string): number => content.goods.findIndex((one) => one.id === id);
+    const kinds = [kindOf("storage"), kindOf("vendor"), kindOf("storage"), kindOf("storage")];
+    const alive = [1, 1, 1, 0];
+    const buildings = { slots: 4, alive, kind: kinds, stock: (slot: number) => slot + 1 } as never;
+    const foods = content.goods.filter((one) => one.category === "food").length;
+    expect(storedUnits(buildings, content, good("barley"))).toBe(1 + 3);
+    expect(storedUnits(buildings, content, -1)).toBe((1 + 3) * foods);
+  });
+  it("reads every figure a finished mission can have, and nothing while it is played", () => {
+    const house = content.buildings.findIndex((kind) => kind.role === "house");
+    const mission = (goals: MissionSpec["goals"]): MissionSpec => ({ ...(content.missions[0] as MissionSpec), goals });
+    const status = { status: "playing" };
+    const view = {
+      mission: status, city: () => ({ population: 30, funds: -7 }), walkers: { slots: 0 },
+      buildings: { slots: 3, alive: [1, 1, 0], kind: [house, house, house], tier: [0, 2, 2], residents: [12, 18, 99], stock: () => 0 },
+    } as never;
+    const goals = [
+      { kind: "population", atLeast: 1 }, { kind: "housing_tier", tier: 1, residents: 1 }, { kind: "funds", atLeast: 1 }, { kind: "promises_kept", atLeast: 1 },
+    ] as const;
+    const read = createDoneReader(view, content, mission(goals));
+    expect(read()).toBeNull();
+    status.status = "governing";
+    // The view keeps no count of promises outside a goal: no figure rather than a wrong one.
+    expect(read()?.figures.map((figure) => [figure.kind, figure.value])).toEqual([["population", 30], ["housing_tier", 18], ["funds", -7]]);
+    expect(createDoneReader(view, content, null)()).toBeNull();
   });
   it("gives no goals in a city without a mission", () => {
     expect(createGoalReader(testSim(openLand(12, 8)).view, content)()).toEqual([]);

@@ -704,7 +704,7 @@ Section 8.10 shows the time each monument takes with these values.
 
 **Acceptance criteria**
 - [ ] Every mission file validates: goals use only the listed predicates, events use only the effect vocabulary, the map hash matches (content and map tests).
-- [ ] Goal pills show values equal to the core's goal progress at every sample; the victory panel appears in the tick all goals hold.
+- [ ] The goals' plate shows values equal to the core's goal progress at every sample; the victory panel appears in the tick all goals hold.
 - [ ] An accepted request shows a countdown, enables "send now" exactly when stock in storage meets the amount, removes the goods, pays the reward and adds one kept promise; a missed deadline adds one broken promise; a declined or unanswered request adds neither.
 - [ ] The predicate "at least N promises kept" is in the validator's list and mission 4's goal file passes the content test; a vow kept for five years with no request accepted leaves it at zero.
 - [ ] The settler wins every mission with no bundle; the campaign cord shows the values of the finished mission's last day and survives a replay of an earlier mission.
@@ -1345,7 +1345,7 @@ The layout below is designed for this game (UI-M13, UI-X5). It deliberately has 
 
 ```
 +--------------------------------------------------------------------------------+
-| [Status cluster]              [ Goal pills ........ ]           [Time] [Bell][≡] |
+| [Status cluster]              [ Goals: one plate .. ]           [Time] [Bell][≡] |
 |  Year Ring  rings  people mood                                                   |
 |                                                                                |
 |                                                                  +-----------+ |
@@ -1363,8 +1363,8 @@ The layout below is designed for this game (UI-M13, UI-X5). It deliberately has 
 
 | Element | Place | Content and behaviour |
 |---|---|---|
-| **Status cluster** | top left | The Year Ring (9.2), funds with monthly trend arrow, population with vacancy, mood as a word and a five-step bar. Clicking any item opens the matching Council page. |
-| **Goal pills** | top centre | One pill per mission goal with a progress fill and value; collapses to a single "3 of 4" pill on a narrow window; click opens the Overview page. Hidden in Open Valley mode. |
+| **Status cluster** | top left | Cells of two lines each (D_compact_top_bar): the Year Ring (9.2) with the date, the season and the year; funds (two rings) with the trend arrow over the month's change, or on debt, in words, over what is left to the limit; population (a head and shoulders) over the free places; mood as a word over a five-step bar. The name of each cell and everything else about it is in its tip and in the note a press opens, and is told to a screen reader. Clicking any item also asks for the matching Council page. |
+| **Goals** | top centre | One plate; each goal is a sign (the good's own picture for a goods goal) with the value and the target over a thin progress mark, and a check when met. A press opens a note with the goals in words and what each counts, and asks for the Overview page. Where the plate does not fit it folds to one button, "Goals: 3 of 4", with the same note. After the victory, when the player stays, the plate says that the mission is complete and keeps the values without targets. Hidden in Open Valley mode. |
 | **Time control** | top right | Pause, 1x, 2x, 4x as one segmented control with the effective speed. |
 | **Bell** | top right | Opens the Herald log (all messages, filter by severity and topic, "go to"). Shows a count of unread warnings. |
 | **Menu (≡)** | top right | Save, load, export, settings, Almanac, briefing, "How this valley works", quit to title. |
@@ -1380,7 +1380,7 @@ The layout below is designed for this game (UI-M13, UI-X5). It deliberately has 
 
 ### 9.2 The Year Ring
 
-A circular dial, about 72 logical pixels, unique to this game. The ring's rim is the year, divided into three coloured season arcs with month ticks. Inside, a filled shape shows the river level curve; a hand shows today. The arcs are unequal, as the seasons are (3, 4 and 3 months). After the Reading of the Marker, a translucent band on the High Water arc shows the forecast strength, labelled with its word. Small glyphs mark sowing and harvest. Hovering shows the date in words, days to the next season, and the forecast with its stated confidence. The ring is a DOM or vector element, not canvas text.
+A circular dial, about 44 logical pixels (as high as the two lines beside it), unique to this game. The ring's rim is the year, divided into three coloured season arcs with month ticks. Inside, a filled shape shows the river level curve; a hand shows today. The arcs are unequal, as the seasons are (3, 4 and 3 months). After the Reading of the Marker, a translucent band on the High Water arc shows the forecast strength, labelled with its word. Small glyphs mark sowing and harvest. Hovering, or a press, shows the date in words, days to the next season, and the forecast with its stated confidence. The ring is a DOM or vector element, not canvas text.
 
 ### 9.3 Interaction model
 

@@ -1,10 +1,13 @@
-// "What do I do next" (PRD 7.15): one line under the goal pills about the first step of a
+// "What do I do next" (PRD 7.15): one line beside or under the goals about the first step of a
 // first hamlet that is not done, with a mark per step. It takes the pointer only on its own
 // plate, opens the dock category the line speaks of, and can be put away and called back.
 // `LetterChip` is the way back to the Council's letter. `PlaceLabel` names a landmark of
 // the map under the pointer (the valley's entry) and never takes the pointer.
 //
-// In a low window (Guide.module.css) the pill under the goals is not drawn: `GuideChip`, a
+// Once every step is done the shell folds the line after a while, and after the victory there is
+// no guide at all (apps/game/src/guide/guidance.ts).
+//
+// In a low window (Guide.module.css) the button beside the goals is not drawn: `GuideChip`, a
 // square button in the corner beside the dock, calls the line and puts it away, and the
 // line lies under the top bar over the map like the letter, because there is no row to spare
 // for it. Its button that opens a dock category puts it away again there: the tray needs
@@ -38,7 +41,7 @@ export function LetterChip() {
   );
 }
 
-/** The guide's switch beside the dock: calls the line and puts it away. Drawn in a low window only, where the pill under the goals is not. */
+/** The guide's switch beside the dock: calls the line and puts it away. Drawn in a low window only, where the button beside the goals is not. */
 export function GuideChip() {
   const sample = guide.value;
   if (sample === null) return null;
@@ -51,14 +54,15 @@ export function GuideChip() {
   );
 }
 
-/** The guide's switch of the upright arrangement: a pill with its words, beside the goals under the status. */
+/** The guide's switch of the upright arrangement: a square button like its neighbours, so that the goals beside it have room for their numbers. */
 export function GuidePill() {
   const sample = guide.value;
   if (sample === null) return null;
   const shown = !sample.dismissed;
+  const label = t(shown ? "guide.dismiss" : "guide.restore");
   return (
-    <button type="button" class={`${plate.plate} ${plate.button} ${styles.pill}`} data-testid="guide-switch" title={t(shown ? "guide.dismiss" : "guide.restore")} aria-expanded={shown} onClick={() => setGuideDismissed(shown)}>
-      {t("guide.restore")}
+    <button type="button" class={`${plate.plate} ${plate.button} ${styles.pill}`} data-testid="guide-switch" title={label} aria-label={label} aria-expanded={shown} onClick={() => setGuideDismissed(shown)}>
+      <StepsGlyph />
     </button>
   );
 }
@@ -85,8 +89,9 @@ export function Guide() {
   if (sample.dismissed) {
     return (
       <div class={styles.box} data-testid="guide" data-state="away">
-        <button type="button" class={`${chip} ${styles.restore}`} data-testid="guide-restore" onClick={() => setGuideDismissed(false)}>
-          {t("guide.restore")}
+        <button type="button" class={`${chip} ${styles.restore}`} data-testid="guide-restore" title={t("guide.restore")} aria-label={t("guide.restore")} onClick={() => setGuideDismissed(false)}>
+          <StepsGlyph />
+          <span class={styles.restoreWords}>{t("guide.restore")}</span>
         </button>
       </div>
     );

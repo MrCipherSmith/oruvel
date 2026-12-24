@@ -44,7 +44,7 @@ describe("text formatter", () => {
   it("fills {name} parameters with text, formatted numbers and other keys", () => {
     expect(ru.t("ui.goals.progress", { value: 1240, target: 2000 })).toBe(`1${THIN}240 из 2${THIN}000`);
     expect(ru.t("goal.knot.label", { knot: { key: "knot.full_larders.name" } })).toBe("Узел: Полные кладовые");
-    expect(ru.t("ui.ring.forecast.short", { strength: "Щедрый" })).toBe("Прогноз: Щедрый");
+    expect(ru.t("ui.status.mood.tip", { mood: "Покой" })).toBe("Настроение: Покой");
   });
 
   it("reports a missing key or parameter and still returns something visible", () => {

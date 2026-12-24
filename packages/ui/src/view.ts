@@ -43,6 +43,9 @@ export const effectiveSpeedText = computed(() => {
 
 // Hover texts. They are attributes bound to signals, so they too change without a redraw.
 
+/** The figure of the treasury with its name: the first line of the cell's note and tip. */
+const fundsNamed = computed(() => t("ui.status.funds.tip", { amount: fundsText.value }));
+
 /** Why families come and go, in lines: this month's count, the rule with its inputs, the one thing that would bring more. */
 export const peopleLines = computed((): string[] => {
   const people = store.people.value;
@@ -58,8 +61,12 @@ export const peopleLines = computed((): string[] => {
 /** The purse against the Council's limit, in lines. */
 export const purseLines = computed((): string[] => {
   const purse = store.purse.value;
-  if (purse === null) return [];
+  // The change of the month is in the cell too, except on debt, when the debt has its place.
+  const change = gap("fundsMonthlyChange") ? [] : [t("ui.purse.month", { change: num(store.fundsMonthlyChange.value, { signed: true }) })];
+  if (purse === null) return [fundsNamed.value, ...change];
   return [
+    fundsNamed.value,
+    ...change,
     purse.owed > 0 ? t("ui.purse.debt", { owed: num(purse.owed) }) : t("ui.purse.fine"),
     // What comes in, and when: in a mission without income of the town's own this is all there is.
     ...(purse.stock === true ? [t("ui.purse.stock")] : []),
@@ -77,19 +84,36 @@ export const debtText = computed(() => {
   return purse === null || purse.owed <= 0 ? "" : t("ui.status.funds.debt", { left: num(purse.left) });
 });
 
-/** Under the residents: who came and who left this month. */
-export const peopleMonthText = computed(() => {
+/** The residents, the free places, and why families come and go. */
+export const populationLines = computed((): string[] => [
+  ...(gap("population") ? [] : [tp("ui.status.residents", store.population.value)]),
+  ...(gap("vacancy") ? [] : [tp("ui.status.vacancy", store.vacancy.value)]),
+  ...peopleLines.value,
+]);
+
+/** The mood with its name and its step, then what it does: it sets how many families come. */
+export const moodLines = computed((): string[] => {
+  const mood = store.mood.value;
+  if (mood === null || gap("mood")) return [];
   const people = store.people.value;
-  return people === null || gap("population") ? "" : t("ui.status.people.month", { came: people.came, left: people.left });
+  return [
+    t("ui.status.mood.tip", { mood: { key: mood.nameKey } }),
+    t("ui.status.mood.step", { step: mood.step, steps: mood.steps }),
+    ...(people === null ? [] : [t("ui.people.rule", { min: people.minMood, max: people.maxFamilies, mood: people.mood, families: people.familiesIfMonthBegan }), t(people.raiseKey, people.raiseParams)]),
+  ];
 });
 
-export const populationTip = computed(() =>
-  [
-    ...(gap("population") ? [] : [tp("ui.status.residents", store.population.value)]),
-    ...(gap("vacancy") ? [] : [tp("ui.status.vacancy", store.vacancy.value)]),
-    ...peopleLines.value,
-  ].join("\n"),
-);
+const tip = (lines: readonly string[]): string => lines.join("\n");
+export const purseTip = computed(() => tip(purseLines.value));
+export const populationTip = computed(() => tip(populationLines.value));
+export const moodTip = computed(() => tip(moodLines.value));
+
+// What a screen reader says of a cell: its name in words, its figure and its second line. The
+// cells show signs for the names in a full window, and a sign has no words.
+const spoken = (...parts: readonly string[]): string => parts.filter((part) => part !== "").join(". ");
+export const fundsSpoken = computed(() => spoken(fundsNamed.value, debtText.value === "" ? fundsChangeText.value : debtText.value));
+export const populationSpoken = computed(() => spoken(t("ui.status.population.tip", { count: populationText.value }), vacancyText.value));
+export const moodSpoken = computed(() => spoken(...moodLines.value.slice(0, 2)));
 
 /** The date in words, days to the next season, and the forecast with its confidence (PRD 9.2). */
 export const ringTip = computed(() => {

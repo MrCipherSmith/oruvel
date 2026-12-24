@@ -73,7 +73,7 @@ const one = (selector: string): string => `document.querySelector(${JSON.stringi
 /** Where each named thing is found in the page. */
 const PARTS: Readonly<Record<string, string>> = {
   "status": `${one('[data-value="funds"]')}?.closest("section")`,
-  "goals": one('[data-goals="summary"]'),
+  "goals": one('[data-goals="plate"], [data-goals="summary"]'),
   "guide switch": one(id("guide-switch")),
   "letter chip": one(id("letter-reopen")),
   "bell": one(id("herald-bell")),
@@ -146,8 +146,8 @@ const PARTS: Readonly<Record<string, string>> = {
  */
 const SIZES: Readonly<Record<string, readonly [number, number]>> = {
   "status": [380, 40],
-  "goals": [60, 32],
-  "guide switch": [60, 32],
+  "goals": [90, 36],
+  "guide switch": [36, 36],
   "letter chip": [36, 36],
   "bell": [36, 36],
   "menu button": [36, 36],

@@ -1,6 +1,7 @@
 // Guidance joined to a running town: the letter, the guide, the entry's name, the Herald's
 // cards with "show me", the answer about a house, and what a save keeps.
 import type { MissionSpec } from "@rc/content";
+import { createSim } from "@rc/sim-core";
 import type { GuidanceSample, SelectionRef } from "@rc/ui";
 import { describe, expect, it } from "vitest";
 
@@ -73,6 +74,33 @@ describe("the guide", () => {
     expect(last().guide?.current).toBe("lots");
     guidance.setGuideDismissed(true);
     expect(last().guide?.dismissed).toBe(true);
+  });
+
+  it("is gone once the mission is won and while the player governs on: it speaks of goals, and there are none left (D_compact_top_bar)", () => {
+    const easy: MissionSpec = { ...mission, goals: [{ kind: "funds", atLeast: 1 }] };
+    const sim = createSim(content, mapFromRows("guidance-won", rows), easy, 5);
+    const clock = fakeClock();
+    const loop = createGameLoop({ sim, clock, scheduler: manualFrames(), tickMs: TICK_MS });
+    const guidance = createGuidance({ view: sim.view, content, mission: easy, loop, clock, continued: false, moveView: () => undefined, select: () => undefined });
+    const samples: GuidanceSample[] = [];
+    guidance.subscribe((sample) => samples.push(sample));
+    const last = (): GuidanceSample => samples[samples.length - 1] as GuidanceSample;
+    expect(last().guide).not.toBeNull();
+    const frames = (count: number): void => {
+      for (let i = 0; i < count; i++) {
+        clock.advance(TICK_MS);
+        loop.frame();
+      }
+    };
+    for (let i = 0; i < 400 && sim.view.mission.status === "playing"; i++) frames(20);
+    expect(sim.view.mission.status).toBe("won");
+    frames(20);
+    expect(last().guide).toBeNull();
+    loop.enqueue({ kind: "continueMission", choice: "stayAndGovern" });
+    loop.setPaused(false);
+    frames(20);
+    expect(sim.view.mission.status).toBe("governing");
+    expect(last().guide).toBeNull();
   });
 
   it("starts put away where the window is too low for it, and the save keeps only what the player chose", () => {

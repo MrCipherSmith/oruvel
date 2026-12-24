@@ -165,10 +165,11 @@ export async function runLayoutShots(args: ReadonlyMap<string, string>): Promise
     await page.waitForFunction("window.__game && (window.__game.ready || window.__game.error)", undefined, { timeout: 120_000 });
     await sleep(1000);
     const guide = await page.evaluate("document.querySelector('[data-testid=\"guide\"]')?.dataset.state ?? null");
-    const words = await page.locator('[data-testid="guide-restore"]').innerText({ timeout: 10_000 }).catch(() => "");
+    // In a window this wide the button is its sign alone (Guide.module.css); its words are its tip.
+    const words = await page.evaluate("document.querySelector('[data-testid=\"guide-restore\"]')?.title ?? ''");
     if (guide !== "away") problems.push(`after a reload the guide is "${String(guide)}", not put away`);
-    if (words !== english["guide.restore"]) problems.push(`"lang=EN" gave the guide's button the words "${words}"`);
-    console.log(`  a paused town: saved at the pause and again when the guide was put away; after a reload with lang=EN the guide is ${String(guide)} and says "${words}"`);
+    if (words !== english["guide.restore"]) problems.push(`"lang=EN" gave the guide's button the words "${String(words)}"`);
+    console.log(`  a paused town: saved at the pause and again when the guide was put away; after a reload with lang=EN the guide is ${String(guide)} and says "${String(words)}"`);
 
     const error = await page.evaluate("window.__game.error");
     if (typeof error === "string") problems.push(`page error: ${error}`);

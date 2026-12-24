@@ -1,15 +1,22 @@
-/* The box is as wide as the free space of the top bar; only the pills take the pointer. */
+/*
+ * The box is the plate's place: as wide as the plate would like to be (`--rc-goals-row`, which
+ * GoalPills.tsx measures) and never wider than the bar allows. Its width does not hang on what
+ * it holds, so the plate can fold to the short button and come back without a flicker.
+ */
 .box {
   position: relative;
   display: flex;
+  flex: 0 1 auto;
   justify-content: center;
-  inline-size: 100%;
+  inline-size: var(--rc-goals-row, 100%);
+  max-inline-size: 100%;
   min-inline-size: 0;
 }
 
 .row {
   display: flex;
-  gap: var(--rc-gap);
+  flex: none;
+  align-items: stretch;
   inline-size: max-content;
   margin: 0;
   padding: 0;
@@ -33,38 +40,106 @@
   display: flex;
 }
 
-.pill {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  min-inline-size: 6.5rem;
-  padding: 0.3125rem 0.625rem 0.375rem;
-  border-radius: 1.25rem;
+.cell + .cell {
+  border-inline-start: var(--rc-hairline) solid var(--rc-line);
 }
 
-.pill:hover,
+.goal {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: 2.375rem;
+  padding: 0.1875rem 0.625rem;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+}
+
+.goal:hover,
 .summary:hover {
   background: var(--rc-plate-raised);
 }
 
-.label {
+/* The sign, and on its corner the check of a goal that is met: it takes no room of its own. */
+.sign {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  font-size: var(--rc-text-s);
-  color: var(--rc-text-muted);
-  white-space: nowrap;
+  flex: none;
 }
 
-.pill[data-met="yes"] .label svg {
-  color: var(--rc-met);
+.icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  font-size: 1.125rem;
+}
+
+.picture {
+  display: block;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+.check {
+  position: absolute;
+  inset-block-end: -0.1875rem;
+  inset-inline-end: -0.1875rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border: var(--rc-hairline) solid var(--rc-plate);
+  border-radius: 50%;
+  background: var(--rc-met);
+  color: var(--rc-on-active);
+  font-size: 0.5625rem;
+}
+
+.amount {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem;
+}
+
+.numbers {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .value {
-  font-size: var(--rc-text-m);
+  display: inline-grid;
+  justify-items: end;
+  font-size: 1rem;
   font-weight: 600;
+  line-height: 1.15;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+/* The room of the target's own digits, kept free for the number that grows towards it. */
+.value[data-room]::after {
+  content: attr(data-room) / "";
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* After the victory there is no target: room for three digits. */
+.value:not([data-room]) {
+  min-inline-size: 3ch;
+}
+
+.target {
+  font-size: var(--rc-text-m);
+  color: var(--rc-text-muted);
 }
 
 .track {
@@ -81,43 +156,231 @@
   background: var(--rc-text);
 }
 
-.pill[data-met="yes"] .fill {
+.goal[data-met="yes"] .fill {
   background: var(--rc-met);
 }
 
-.summary {
-  padding: 0.5rem 0.875rem;
-  border-radius: 1.25rem;
+/* The mission is done: a check and the words, in the place where the first goal stood. */
+.done {
   font-size: var(--rc-text-m);
   font-weight: 600;
   white-space: nowrap;
 }
 
+.done svg {
+  color: var(--rc-met);
+}
+
+.doneShort {
+  display: none;
+}
+
+/* A narrower bar, every phone among them (App.module.css says when): the short word, and less air in the cells. */
+@container (max-width: 96rem) {
+  .doneWords {
+    display: none;
+  }
+
+  .doneShort {
+    display: inline;
+  }
+
+  .goal {
+    padding-inline: 0.375rem;
+  }
+}
+
+/* The narrowest bar of a full window, and every phone: the check alone says that it is done. */
+@container (max-width: 79.9rem) {
+  .doneShort {
+    display: none;
+  }
+}
+
+/* A step smaller, so that on debt too the goals and the guide's button fit between the clusters of a 1280 window. */
+@container (max-width: 85rem) {
+  .goal {
+    gap: 0.25rem;
+    padding-inline: 0.3125rem;
+  }
+
+  .icon,
+  .picture {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    font-size: 1rem;
+  }
+
+  .numbers {
+    gap: 0.125rem;
+  }
+
+  .value {
+    font-size: 0.9375rem;
+  }
+
+  .target {
+    font-size: 0.75rem;
+  }
+}
+
+
+.summary {
+  min-block-size: 2.375rem;
+  padding: 0 0.75rem;
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The goals in words, under the plate and over whatever stands there. */
+.note {
+  position: absolute;
+  inset-block-start: calc(100% + 0.25rem);
+  z-index: 1;
+  inline-size: min(24rem, 92vw);
+  padding: 0.5rem 0.75rem;
+  font-size: var(--rc-text-s);
+  line-height: 1.35;
+}
+
+.noteTitle {
+  margin: 0;
+  font-weight: 600;
+}
+
+.noteGoal {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.5rem;
+  margin-block-start: 0.375rem;
+}
+
+.noteNumbers {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.noteNumbers svg {
+  color: var(--rc-met);
+}
+
+.noteWords {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--rc-text-muted);
+}
+
 /*
- * A low window: the top bar is a line that wraps (App.module.css). The box takes what is
- * left of the line, and never less than the one pill is wide: before that the time control
- * goes to the next row.
+ * A low window: the top bar is a line that wraps (App.module.css). The box takes what is left
+ * of the line, and never less than the short button is wide: before that the time control
+ * goes to the next row. Its least width is stated, so a plate that unfolds in it cannot make
+ * the bar two lines.
  */
 :global(html[data-rc-window="low"]) .box {
+  position: static;
   flex: 1 1 0;
   inline-size: auto;
   min-inline-size: 7.5rem;
 }
 
+:global(html[data-rc-window="low"]) .icon,
+:global(html[data-rc-window="low"]) .picture {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+:global(html[data-rc-window="low"]) .goal {
+  gap: 0.25rem;
+  min-block-size: 2.5rem;
+  padding: 0.125rem 0.4375rem;
+}
+
+:global(html[data-rc-window="low"]) .numbers {
+  gap: 0.1875rem;
+}
+
+:global(html[data-rc-window="low"]) .value {
+  font-size: 0.9375rem;
+}
+
+:global(html[data-rc-window="low"]) .target {
+  font-size: 0.8125rem;
+}
+
+:global(html[data-rc-window="low"]) .summary {
+  min-block-size: 2.5rem;
+}
+
+/* The note keeps to the window: under the bar, and it scrolls inside before it leaves. */
+:global(html[data-rc-window="low"]) .note {
+  inset-block-start: 100%;
+  inset-inline: 0;
+  margin-inline: auto;
+  max-block-size: calc(var(--rc-view-height, 100vh) - 5rem);
+  overflow-y: auto;
+}
+
 /*
- * A tall window: the goals are one pill at the start of the row under the status (the row
- * of pills has no room beside the guide's switch and three buttons; GoalPills.tsx folds it).
+ * A tall window: the plate stands at the start of the row under the status and has what the
+ * square buttons of that row leave. Everything in it is a step smaller, and 2.25rem high as
+ * those buttons are.
  */
 :global(html[data-rc-window="tall"]) .box {
-  flex: 0 1 auto;
+  position: static;
+  flex: 1 1 0;
   justify-content: flex-start;
   inline-size: auto;
 }
 
+:global(html[data-rc-window="tall"]) .goal {
+  gap: 0.1875rem;
+  min-block-size: 2.125rem;
+  padding: 0 0.375rem;
+}
+
+:global(html[data-rc-window="tall"]) .icon,
+:global(html[data-rc-window="tall"]) .picture {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  font-size: 0.9375rem;
+}
+
+:global(html[data-rc-window="tall"]) .amount {
+  gap: 0.125rem;
+}
+
+:global(html[data-rc-window="tall"]) .numbers {
+  gap: 0.125rem;
+}
+
+:global(html[data-rc-window="tall"]) .value {
+  font-size: 0.8125rem;
+}
+
+:global(html[data-rc-window="tall"]) .target {
+  font-size: 0.6875rem;
+}
+
+:global(html[data-rc-window="tall"]) .track {
+  block-size: 0.1875rem;
+}
+
 :global(html[data-rc-window="tall"]) .summary {
   box-sizing: border-box;
-  block-size: 2rem;
-  padding: 0 0.75rem;
-  border-radius: 1rem;
+  min-block-size: 2.25rem;
   font-size: 0.8125rem;
+}
+
+/* As wide as the window, over the map. */
+:global(html[data-rc-window="tall"]) .note {
+  inset-inline: var(--rc-edge);
+  inline-size: auto;
+  max-block-size: calc(var(--rc-view-height, 100vh) - 8rem);
+  overflow-y: auto;
 }

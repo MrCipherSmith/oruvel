@@ -11,7 +11,7 @@ import type { CalendarDef } from "@rc/content";
 import { windowClass } from "./windowClass";
 
 import type {
-  BuildCategoryId, BuildListSample, ConfirmSample, DraftSample, GoalSample, HintSample, InspectorData, MoodSample, PeopleSample, PurseSample, RefusalSample, RiverSample,
+  BuildCategoryId, BuildListSample, ConfirmSample, DraftSample, GoalSample, HintSample, InspectorData, MissionDoneSample, MoodSample, PeopleSample, PurseSample, RefusalSample, RiverSample,
   SampleGap, SelectionRef, SpeedStep, ToolSample, UiSample, UndoSample, VictorySample,
 } from "./bridge";
 
@@ -19,8 +19,11 @@ import type {
 export type UiScale = 100 | 115 | 130;
 export const UI_SCALES: readonly UiScale[] = [100, 115, 130];
 
-/** Council pages the status cluster and the goal pills lead to (PRD 9.1). */
+/** Council pages the status cluster and the goals lead to (PRD 9.1). */
 export type CouncilPage = "overview" | "people" | "treasury";
+
+/** The notes of the top bar; one is open at a time. */
+export type StatusNoteId = "date" | "funds" | "people" | "mood" | "goals";
 
 const EMPTY_CALENDAR: CalendarDef = { tickMs: 0, ticksPerDay: 1, daysPerMonth: 1, seasons: [], months: [] };
 const EMPTY_RIVER: RiverSample = { levels: [], levelMax: 1, forecast: null, sowingDay: null, harvestDay: null };
@@ -39,6 +42,8 @@ export const paused = signal(false);
 export const speed = signal<SpeedStep>(1);
 export const effectiveSpeed = signal(1);
 export const goals = signal<readonly GoalSample[]>([]);
+/** The numbers of the finished mission while the player governs on, or null. */
+export const missionDone = signal<MissionDoneSample | null>(null);
 
 /** Sample fields without a source in the simulation yet; shown as a "no value" mark. */
 export const missing = signal<readonly SampleGap[]>([]);
@@ -67,8 +72,8 @@ export const confirm = signal<ConfirmSample | null>(null);
 export const victory = signal<VictorySample | null>(null);
 export const purse = signal<PurseSample | null>(null);
 export const people = signal<PeopleSample | null>(null);
-/** The note open under the status cluster: the treasury's or the residents'. Pure interface state. */
-export const statusNote = signal<"date" | "funds" | "people" | null>(null);
+/** The one note open under the top bar: that of a cell of the status cluster, or the goals'. Pure interface state. */
+export const statusNote = signal<StatusNoteId | null>(null);
 /** The answer of the bridge's inspector query for `selection`; written by `refreshInspector`. */
 export const inspector = signal<InspectorData | null>(null);
 
@@ -108,7 +113,7 @@ const sameGoals = (a: readonly GoalSample[], b: readonly GoalSample[]): boolean 
     const other = b[i];
     return other !== undefined && goal.id === other.id && goal.labelKey === other.labelKey &&
       goal.labelParams === other.labelParams && goal.value === other.value && goal.target === other.target &&
-      goal.met === other.met && goal.flag === other.flag;
+      goal.met === other.met && goal.flag === other.flag && goal.picture === other.picture && sameData(goal.noteParams, other.noteParams);
   });
 
 /** Writes one sample. Signals whose value did not change do not notify anyone. */
@@ -147,6 +152,8 @@ export function applySample(sample: UiSample): void {
     if (confirm.value?.id !== nextConfirm?.id) confirm.value = nextConfirm;
     const nextVictory = sample.victory ?? null;
     if (!sameData(victory.value, nextVictory)) victory.value = nextVictory;
+    const nextDone = sample.missionDone ?? null;
+    if (!sameData(missionDone.value, nextDone)) missionDone.value = nextDone;
     const nextPurse = sample.purse ?? null;
     if (!sameData(purse.value, nextPurse)) purse.value = nextPurse;
     const nextPeople = sample.people ?? null;
@@ -168,6 +175,7 @@ export function resetPanels(): void {
     selection.value = null;
     confirm.value = null;
     victory.value = null;
+    missionDone.value = null;
     purse.value = null;
     people.value = null;
     statusNote.value = null;

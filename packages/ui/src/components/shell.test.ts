@@ -64,10 +64,13 @@ describe("interface shell", () => {
     expect(text('[data-value="mood"]')).toBe("Довольство");
     expect(root.textContent).toContain("День 14 · Росток");
     expect(root.textContent).toContain("Зеленя · год 6");
-    expect(root.textContent).toContain("Прогноз: Щедрый");
     expect(root.textContent).toContain("+85 за месяц");
     expect(text('[data-value="effective-speed"]')).toBe("Сейчас: 2×");
     expect(find('[data-value="population"]').closest("button")?.title).toBe("312 жителей\n18 свободных мест");
+    // The signs have no words, so each cell says its name to a screen reader.
+    expect(["funds", "population", "mood"].map((name) => find(`[data-value="${name}"]`).closest("button")?.getAttribute("aria-label"))).toEqual([
+      `Казна, колец: 1${THIN}240. +85 за месяц`, "Жители: 312. свободно: 18", "Настроение: Довольство. Ступень 4 из 5",
+    ]);
     expect(find("svg[role=img]").closest("button")?.title).toBe(
       "День 14, месяц Росток, год 6\nДо смены сезона 59 дней\nПрогноз разлива: Щедрый, уверенность 70\u00a0%",
     );
@@ -129,13 +132,16 @@ describe("interface shell", () => {
     expect(bridge.current().paused).toBe(false);
   });
 
-  it("shows goal pills whose values equal the sample at every sample", () => {
+  it("shows goals whose values equal the sample at every sample", () => {
     mount();
-    expect(text('[data-goal="population"]')).toBe("Жители312 из 400");
+    expect(text('[data-goal="population"]')).toBe("312/ 400");
+    expect(find('[data-goal="population"]').getAttribute("aria-label")).toBe("Жители: 312 из 400. Ещё нет");
     expect(find('[data-goal="population"]').getAttribute("data-met")).toBe("no");
-    expect(text('[data-goal="food"]')).toBe("Еда в запасе340 из 300");
+    expect(text('[data-goal="food"]')).toBe("340/ 300");
+    expect(find('[data-goal="food"]').title).toBe("Еда в запасе: 340 из 300. Достигнуто");
     expect(find('[data-goal="food"]').getAttribute("data-met")).toBe("yes");
-    expect(text('[data-goal="knot"]')).toBe("Узел: Полные кладовыеЕщё нет");
+    expect(text('[data-goal="knot"]')).toBe("Ещё нет");
+    expect(find('[data-goal="knot"]').title).toBe("Узел: Полные кладовые: Ещё нет");
     for (const population of [313, 399, 400, 1250]) {
       const goals = bridge.current().goals.map((goal) =>
         goal.id === "population" ? { ...goal, value: population, met: population >= goal.target } : goal,
@@ -143,7 +149,7 @@ describe("interface shell", () => {
       act(() => {
         bridge.set({ population, goals });
       });
-      expect(text('[data-goal="population"]')).toBe(`Жители${String(population).replace("1250", `1${THIN}250`)} из 400`);
+      expect(text('[data-goal="population"]')).toBe(`${String(population).replace("1250", `1${THIN}250`)}/ 400`);
       expect(find('[data-goal="population"]').getAttribute("data-met")).toBe(population >= 400 ? "yes" : "no");
     }
     act(() => {
@@ -152,7 +158,7 @@ describe("interface shell", () => {
     expect(root.querySelector("[data-goal]")).toBeNull();
   });
 
-  it("asks for a Council page from the status cluster and the goal pills", () => {
+  it("asks for a Council page from the status cluster and the goals", () => {
     mount();
     click('[data-goal="food"]');
     expect(councilRequest.value).toBe("overview");

@@ -77,8 +77,8 @@ export function mockSample(calendar: CalendarDef): UiSample {
     speed: 2,
     effectiveSpeed: 2,
     goals: [
-      { id: "population", labelKey: "goal.population.label", value: 312, target: 400, met: false },
-      { id: "food", labelKey: "goal.foodStock.label", value: 340, target: 300, met: true },
+      { id: "population", kind: "population", labelKey: "goal.population.label", value: 312, target: 400, met: false },
+      { id: "food", kind: "stock", labelKey: "goal.foodStock.label", value: 340, target: 300, met: true },
       { id: "knot", labelKey: "goal.knot.label", labelParams: { knot: { key: "knot.full_larders.name" } }, value: 0, target: 1, met: false, flag: true },
     ],
   };

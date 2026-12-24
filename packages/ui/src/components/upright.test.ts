@@ -107,14 +107,15 @@ describe("the window class of the interface", () => {
 });
 
 describe("the shell of a tall window", () => {
-  it("has the one speed button, the four camera buttons and the goals as one pill; the full window has none of them", () => {
+  it("has the one speed button, the four camera buttons and the goals on their plate; the full window has not these buttons", () => {
     mount("tall");
     expect(maybe('[data-time="step"]')).not.toBeNull();
     expect(maybe('[data-time="1"]')).toBeNull();
     expect([...root.querySelectorAll(`${id("camera-cluster")} button`)].map((button) => (button as HTMLElement).dataset["testid"])).toEqual([
       "view-turn-counter", "view-turn-clockwise", "view-zoom-out", "view-zoom-in",
     ]);
-    expect(find('[data-goals="summary"]').textContent).toBe("Цели: 1 из 3");
+    // Nothing has a width here, so everything fits; that the plate folds where it does not is walked in the browser.
+    expect(find('[data-goals="plate"]').querySelectorAll("[data-goal]")).toHaveLength(3);
     expect(maybe(id("build-dock"))).not.toBeNull();
     expect(takeMissingKeys()).toEqual([]);
     act(() => ui?.unmount());
@@ -125,11 +126,11 @@ describe("the shell of a tall window", () => {
     expect(maybe('[data-goals="summary"]')).toBeNull();
   });
 
-  it("the low window has the one speed button, the goals as one pill and the two zoom buttons", () => {
+  it("the low window has the one speed button, the goals on their plate and the two zoom buttons", () => {
     mount("low");
     expect(maybe('[data-time="step"]')).not.toBeNull();
     expect(maybe('[data-time="1"]')).toBeNull();
-    expect(maybe('[data-goals="summary"]')).not.toBeNull();
+    expect(maybe('[data-goals="plate"]')).not.toBeNull();
     expect([...root.querySelectorAll(`${id("camera-cluster")} button`)].map((button) => (button as HTMLElement).dataset["testid"])).toEqual(["view-zoom-out", "view-zoom-in"]);
   });
 });

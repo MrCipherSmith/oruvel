@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import en from "../../../../packages/content/text/en.json";
 import ru from "../../../../packages/content/text/ru.json";
 import { content, mapFromRows, rowPath, testSim } from "../loop/testSupport";
-import { GUIDE_TUNABLES, postAsked, missionGuide, type GuideFacts } from "./guide";
+import { createDoneFold, GUIDE_TUNABLES, postAsked, missionGuide, type GuideFacts } from "./guide";
 import { createGroundwater, harvestMonthKey, townFacts, waterReach, type TownFacts } from "./townFacts";
 
 const catalogue: Readonly<Record<string, string>> = ru;
@@ -124,6 +124,26 @@ describe("the guide's steps", () => {
     const all = { roadTiles: 9, houses: 4, wells: 1, plots: 1, storages: 1, stalls: 1, posts: 1 };
     expect(missionGuide(facts(all), true)).toMatchObject({ current: null, lineKey: "guide.done", category: null, dismissed: true });
     expect(missionGuide(facts(all), true).steps.every((step) => step.done)).toBe(true);
+  });
+
+  it("folds the finished line by itself after its time, unfolds it when called back, and brings it back with a step that opens again (D_compact_top_bar)", () => {
+    const all = { roadTiles: 9, houses: 4, wells: 1, plots: 1, storages: 1, stalls: 1, posts: 1 };
+    const finished = missionGuide(facts(all), false);
+    const open = missionGuide(facts({ ...all, posts: 0 }), false);
+    const time = GUIDE_TUNABLES.doneSeconds * 1000;
+    const fold = createDoneFold();
+    const away = (sample: typeof finished, at: number): boolean => fold.fold(sample, at).dismissed;
+    expect([away(open, 0), away(finished, 5000), away(finished, 5000 + time - 1), away(finished, 5000 + time)]).toEqual([false, false, false, true]);
+    fold.calledBack(100_000);
+    expect([away(finished, 100_000), away(finished, 100_000 + time)]).toEqual([false, true]);
+    expect([away(open, 200_000), away(finished, 201_000)]).toEqual([false, false]);
+    // A town opened with every step done says nothing new: folded from the start, and it can be called back.
+    const opened = createDoneFold();
+    expect(opened.fold(finished, 0).dismissed).toBe(true);
+    opened.calledBack(10);
+    expect(opened.fold(finished, 10).dismissed).toBe(false);
+    // What the player put away stays put away.
+    expect(opened.fold({ ...finished, dismissed: true }, 11).dismissed).toBe(true);
   });
 
   it("has every line and step name in the catalogue", () => {

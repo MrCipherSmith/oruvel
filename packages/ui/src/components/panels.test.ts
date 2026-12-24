@@ -642,30 +642,31 @@ describe("what browser round 1 asked of the top bar, the hint and the plot's pan
     expect(takeMissingKeys()).toEqual([]);
   });
 
-  it("in a low window the ring says the date in words when pressed, since its lines are not drawn there; in a full window it does not", () => {
+  it("the ring says the date and the forecast in words when pressed, in every window", () => {
     mount();
     set({ funds: 40, purse: { owed: 0, limit: 2000, left: 2040, gift: 1500 } });
-    const ring = (): HTMLButtonElement => root.querySelector("[data-forecast]")?.closest("button") as HTMLButtonElement;
+    const ring = (): HTMLButtonElement => root.querySelector("section svg[role=img]")?.closest("button") as HTMLButtonElement;
     const hover = ring().title.split("\n").filter((line) => line !== "");
     expect(hover.length).toBeGreaterThan(1);
-    // A full window: the lines stand beside the ring, and a press opens no note.
-    act(() => ring().click());
-    expect(maybe("status-note")).toBeNull();
-    expect(ring().getAttribute("aria-expanded")).toBeNull();
-    document.documentElement.setAttribute("data-rc-window", "low");
-    try {
-      act(() => ring().click());
-      expect(find("status-note").dataset["note"]).toBe("date");
-      expect([...find("status-note").querySelectorAll("p")].map((line) => line.textContent)).toEqual(hover);
-      expect(ring().getAttribute("aria-expanded")).toBe("true");
-      // The purse's note takes its place; a second press on the ring closes its own.
-      act(() => cluster("funds")?.closest("button")?.click());
-      expect(find("status-note").dataset["note"]).toBe("funds");
-      act(() => ring().click());
-      act(() => ring().click());
-      expect(maybe("status-note")).toBeNull();
-    } finally {
-      document.documentElement.removeAttribute("data-rc-window");
+    // The forecast is not drawn beside the ring any more: the note is where it is read.
+    expect(hover.join(" ")).toContain("Прогноз разлива");
+    for (const mark of [null, "low"]) {
+      if (mark !== null) document.documentElement.setAttribute("data-rc-window", mark);
+      try {
+        act(() => ring().click());
+        expect(find("status-note").dataset["note"]).toBe("date");
+        expect([...find("status-note").querySelectorAll("p")].map((line) => line.textContent)).toEqual(hover);
+        expect(ring().getAttribute("aria-expanded")).toBe("true");
+        // The purse's note takes its place; a second press on the ring closes its own.
+        act(() => cluster("funds")?.closest("button")?.click());
+        expect(find("status-note").dataset["note"]).toBe("funds");
+        act(() => ring().click());
+        act(() => ring().click());
+        expect(maybe("status-note")).toBeNull();
+        expect(ring().getAttribute("aria-expanded")).toBe("false");
+      } finally {
+        document.documentElement.removeAttribute("data-rc-window");
+      }
     }
     expect(takeMissingKeys()).toEqual([]);
   });
@@ -719,14 +720,14 @@ describe("what browser round 1 asked of the top bar, the hint and the plot's pan
     expect(takeMissingKeys()).toEqual([]);
   });
 
-  it("the residents say who came and who left this month, and a press explains what sets arrivals and the one thing that would raise them", () => {
+  it("a press on the residents says who came and who left this month, what sets arrivals and the one thing that would raise them", () => {
     mount();
-    expect(cluster("people-month")).toBeNull();
     set({
       population: 36, vacancy: 80,
       people: { came: 4, left: 12, familiesDue: 0, familiesIfMonthBegan: 0, mood: 38, minMood: 40, maxFamilies: 6, raiseKey: "ui.people.raise.food", raiseParams: { fed: 8, all: 36 } },
     });
-    expect(cluster("people-month")?.textContent).toBe("за месяц: +4 \u221212");
+    // The cell itself keeps the one fact needed most: the free places.
+    expect(cluster("population")?.closest("button")?.textContent).toBe("Жители36свободно: 80");
     const button = cluster("population")?.closest("button");
     act(() => button?.click());
     const note = find("status-note");
@@ -737,6 +738,12 @@ describe("what browser round 1 asked of the top bar, the hint and the plot's pan
     expect(note.textContent).toContain("Что приведёт больше семей: еда. Жителей с едой в доме: 8 из 36.");
     expect(note.textContent).not.toContain("выйдет ещё семей");
     expect(button?.getAttribute("title")).toContain("Что приведёт больше семей: еда.");
+    // The mood has a note of its own: its name, its step, and what it does.
+    act(() => cluster("mood")?.closest("button")?.click());
+    expect(find("status-note").dataset["note"]).toBe("mood");
+    expect(find("status-note").textContent).toContain("Настроение: Довольство");
+    expect(find("status-note").textContent).toContain("Ступень 4 из 5");
+    expect(find("status-note").textContent).toContain("ни одной, пока настроение ниже 40");
     expect(takeMissingKeys()).toEqual([]);
   });
 

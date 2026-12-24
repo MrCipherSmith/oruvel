@@ -59,6 +59,33 @@ export function CategoryGlyph({ category }: { readonly category: BuildCategoryId
   );
 }
 
+/** A head and shoulders: the residents. */
+export function PersonGlyph() {
+  return (
+    <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true" data-glyph="person">
+      <path d="M8 1.4a3.1 3.1 0 1 1 0 6.2 3.1 3.1 0 0 1 0-6.2ZM2 14.6c0-3.7 2.5-6 6-6s6 2.3 6 6Z" />
+    </svg>
+  );
+}
+
+/** Two rings, one behind the other: the money of this valley. */
+export function RingsGlyph() {
+  return (
+    <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true" fill-rule="evenodd" data-glyph="rings">
+      <path d="M10 1.6a4.6 4.6 0 0 1 1.6 8.9 5.6 5.6 0 0 0-1-2 2.7 2.7 0 1 0-3.3-3.3 5.6 5.6 0 0 0-2 .2A4.6 4.6 0 0 1 10 1.6ZM6 5.8A4.6 4.6 0 1 1 6 15a4.6 4.6 0 0 1 0-9.2Zm0 1.9a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4Z" />
+    </svg>
+  );
+}
+
+/** A cord tied in a loop, its two ends hanging: a promise kept. */
+export function TiedCordGlyph() {
+  return (
+    <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true" fill-rule="evenodd" data-glyph="cord">
+      <path d="M8 1a4 4 0 0 1 2.5 7.1l3.3 5.6-1.8 1L8 9.6l-4 5.1-1.8-1 3.3-5.6A4 4 0 0 1 8 1Zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z" />
+    </svg>
+  );
+}
+
 /** A mallet: the demolish tool. */
 export function DemolishGlyph() {
   return (

@@ -23,7 +23,7 @@ import {
 import { createFloodOutlook } from "../guide/floodOutlook";
 import { nextStep, stepParams } from "../guide/councilSteps";
 import { bookTopicOf as topicOfKind, roundNotes, roundOf, watchCauseLine, watchOver } from "../refbook/watchFacts";
-import { createGoalReader, createMonthlyChange, moodSample } from "./cityReadings";
+import { createDoneReader, createGoalReader, createMonthlyChange, moodSample, type GoodPicture } from "./cityReadings";
 import type { GameLoop, LoopClock } from "./gameLoop";
 import { BRIDGE_TUNABLES, type BridgeTunables } from "./tunables";
 
@@ -74,6 +74,8 @@ export interface SimBridgeOptions {
   readonly hotkeys?: HotkeyCaps;
   /** What the drawn figure of a walker kind visibly has with it (the view's table), as a text key; null for empty hands. */
   readonly carriesKey?: (kindId: string, loaded: boolean) => TextKey | null;
+  /** The picture of a good from the game's kit, for a goal about it; without one the goal has a drawn sign. */
+  readonly goodPicture?: GoodPicture;
 }
 
 export interface SimBridge extends UiBridge {
@@ -148,7 +150,8 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   const ticksPerMonth = calendar.ticksPerDay * calendar.daysPerMonth;
   const ticksPerYear = ticksPerMonth * calendar.months.length;
   const monthlyChange = createMonthlyChange(calendar.months.length, Math.floor(view.start.startTick / ticksPerMonth));
-  const readGoals = createGoalReader(view, content);
+  const readGoals = createGoalReader(view, content, options.goodPicture);
+  const readDone = createDoneReader(view, content, mission, options.goodPicture);
 
   const floodOutlook = createFloodOutlook(view);
 
@@ -340,6 +343,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       speed: loop.speed,
       effectiveSpeed: loop.effectiveSpeed,
       goals: readings.goals?.() ?? readGoals(),
+      missionDone: readDone(),
       missing: [],
       // A sandbox city has no purse that could fall short. Elsewhere a town may build on debt
       // down to the limit, so what counts is the purse plus the debt still allowed.

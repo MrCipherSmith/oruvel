@@ -91,6 +91,7 @@ export const BOOK_TOPICS = {
   houses: "houses.needs",
   treasury: "treasury.rings",
   signs: "start.signs",
+  goals: "goals.mission",
 } as const;
 export type BookTopic = keyof typeof BOOK_TOPICS;
 export const isBookTopic = (value: string): value is BookTopic => Object.hasOwn(BOOK_TOPICS, value);

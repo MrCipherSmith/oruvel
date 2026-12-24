@@ -20,7 +20,7 @@ import { ENTRY_REACH_TILES } from "../tools/tunables";
 import { HERALD_TUNABLES, type HeraldTunables, type WatchTunables } from "../herald/tunables";
 import { createTownWatch, type WatchMemory } from "../herald/watch";
 import { createFloodOutlook } from "./floodOutlook";
-import { missionGuide, postAsked } from "./guide";
+import { createDoneFold, missionGuide, postAsked } from "./guide";
 import { houseNeedsModel } from "./houseNeeds";
 import { signNotes } from "./signWords";
 import { createGroundwater, harvestMonthKey, span, townFacts, waterReach, type TownFacts } from "./townFacts";
@@ -163,6 +163,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
   let guideDismissed = saved["guideDismissed"] === true;
   /** Put away by the low window, until the player says otherwise. */
   let guideFolded = options.guideStartsFolded === true;
+  const doneFold = createDoneFold();
   let viewWasMoved = saved["viewMoved"] === true;
   /** Tiles of the flood plain, as x and y; the ground does not change in a mission. */
   let plain: Int32Array | null = null;
@@ -281,9 +282,10 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     }
     return sure;
   };
+  // Once the mission is won the guide goes: it leads to goals, and there are none left.
   const guide = (nowMs: number): GuideSample | null =>
-    hasGuide
-      ? missionGuide({
+    hasGuide && view.mission.status === "playing"
+      ? doneFold.fold(missionGuide({
           town: town(nowMs), lotReach, wellReach, harvestMonth, moveHint: !viewWasMoved, groundwaterNear: content.flood.groundwaterDistance,
           plotReach, ...(view.flood.active ? { plotsOnSureGround: surePlots(nowMs) } : {}),
           ...(postAsked(town(nowMs), content.risk.markerAt) ? { fire: { risk: town(nowMs).fireRiskTop, cap: content.risk.eventAt } } : {}),
@@ -294,7 +296,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
             const where = whereIsPlain();
             return where === undefined ? {} : { where };
           })(),
-        }, guideDismissed || guideFolded)
+        }, guideDismissed || guideFolded), nowMs)
       : null;
 
   const notesOf = (building: number): SignNote[] => {
@@ -419,6 +421,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     setGuideDismissed(dismissed) {
       guideDismissed = dismissed;
       guideFolded = false;
+      if (!dismissed) doneFold.calledBack(clock.now());
       push();
     },
     setLetterOpen(open) {

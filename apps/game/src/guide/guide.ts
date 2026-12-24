@@ -34,6 +34,8 @@ import { span, type TownFacts } from "./townFacts";
 export interface GuideTunables {
   /** Fire risk, in percent of the fire mark (`risk.markerAt`), at which the guide asks for a watch post ahead of every other step. */
   readonly postAskPercentOfMark: number;
+  /** Real seconds for which the line stays open once every step is done; then it folds to its button. */
+  readonly doneSeconds: number;
 }
 
 export const GUIDE_TUNABLES: GuideTunables = {
@@ -45,6 +47,10 @@ export const GUIDE_TUNABLES: GuideTunables = {
   // workers. Lower would ask while the first families are still walking in; at the mark
   // itself the Herald's card already speaks.
   postAskPercentOfMark: 50,
+  // The sentence that all six steps are done is news, and it used to stand under the goals for
+  // the rest of the game. It gets the time of the Herald's longest card of news (`warningSeconds`,
+  // 20 s: two sentences, read twice over), and the same time again when the player calls it back.
+  doneSeconds: 20,
 };
 
 /** Whether a town's fire risk calls for the watch post now: no post stands and the risk has reached the asking level. */
@@ -161,5 +167,26 @@ export function missionGuide(facts: GuideFacts, dismissed: boolean): GuideSample
   return {
     steps: list, current: current.id, lineKey: current.lineKey, ...(current.lineParams === undefined ? {} : { lineParams: current.lineParams }),
     ...hint, category: current.category, dismissed,
+  };
+}
+
+/**
+ * The finished line folds by itself after `doneSeconds` of the interface's clock (D_compact_top_bar).
+ * A step that opens again brings the line back, and the player's own "put away" stays what it was:
+ * the fold is not a choice of the player and is never saved.
+ */
+export function createDoneFold(): { fold(sample: GuideSample, nowMs: number): GuideSample; calledBack(nowMs: number): void } {
+  // Since when the line has said that every step is done; null while a step is open. A town that
+  // is opened with all of them done has no news to tell: it starts folded.
+  let sinceMs: number | null = Number.NEGATIVE_INFINITY;
+  return {
+    fold(sample, nowMs) {
+      if (sample.current !== null) sinceMs = null;
+      else sinceMs ??= nowMs;
+      return sinceMs !== null && nowMs - sinceMs >= GUIDE_TUNABLES.doneSeconds * 1000 ? { ...sample, dismissed: true } : sample;
+    },
+    calledBack(nowMs) {
+      if (sinceMs !== null) sinceMs = nowMs;
+    },
   };
 }

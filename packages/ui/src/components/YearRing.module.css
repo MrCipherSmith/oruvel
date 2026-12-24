@@ -1,9 +1,9 @@
-/* About 72 logical pixels at scale 100% (PRD 9.2). */
+/* About 44 logical pixels at scale 100%: as high as the two lines beside it (PRD 9.2). */
 .ring {
   display: block;
   flex: none;
-  inline-size: 4.5rem;
-  block-size: 4.5rem;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
 }
 
 .face {

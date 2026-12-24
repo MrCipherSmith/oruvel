@@ -175,7 +175,6 @@ export async function runRound1Shots(args: ReadonlyMap<string, string>): Promise
     await shoot("round1-fire-herald");
 
     // ---- What sets arrivals (item 7) ----
-    await read("the residents this month", '[data-value="people-month"]');
     await page.locator(statusButton("population")).click({ timeout: 30_000 });
     await read("the note under the residents", '[data-testid="status-note"][data-note="people"]');
     await shoot("round1-people-note");

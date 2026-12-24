@@ -145,7 +145,7 @@ function serve(root: string): Promise<{ url: string; close(): Promise<void> }> {
 const LAYOUT_CHECK = `((expected, modal) => {
   const problems = [];
   const root = document.getElementById("ui-root");
-  const PANELS = 'section:not([role="alertdialog"]), nav[data-testid], aside[data-testid], [data-testid="undo-chip"], [data-goal], [data-goals], [data-panel-failed]';
+  const PANELS = 'section:not([role="alertdialog"]), nav[data-testid], aside[data-testid], [data-testid="undo-chip"], [data-goals], [data-panel-failed]';
   const seen = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== "hidden"; };
   const name = (el) => el.tagName.toLowerCase() + (el.dataset.testid ? "#" + el.dataset.testid : "") + (el.getAttribute("aria-label") ? "[" + el.getAttribute("aria-label") + "]" : "") + (el.dataset.goal ? "[goal " + el.dataset.goal + "]" : "");
   const inWindow = (r) => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;

@@ -2,9 +2,9 @@
 // mission's goals. Pure reading and arithmetic; the only thing kept between two calls is
 // where the year's ledger stood when the month began.
 
-import type { ContentDb } from "@rc/content";
+import type { ContentDb, MissionSpec } from "@rc/content";
 import type { GoalAnswer, SimView } from "@rc/sim-core";
-import type { GoalSample, MoodSample } from "@rc/ui";
+import type { DoneFigure, GoalSample, MissionDoneSample, MoodSample } from "@rc/ui";
 
 import { stallGoods } from "../guide/townFacts";
 
@@ -52,45 +52,105 @@ export function createMonthlyChange(monthsPerYear: number, startMonth: number): 
   };
 }
 
-type GoalLabel = Pick<GoalSample, "id" | "labelKey" | "labelParams">;
+/** The address of a good's picture in the game's kit, by the good's id, or null. */
+export type GoodPicture = (goodId: string) => string | null;
 
-function goalLabel(goal: GoalAnswer, index: number, content: ContentDb): GoalLabel {
-  const id = `${goal.kind}-${String(index)}`;
-  switch (goal.kind) {
+type GoalLabel = Pick<GoalSample, "id" | "kind" | "picture" | "labelKey" | "labelParams">;
+
+function goalLabel(goal: Pick<GoalAnswer, "kind" | "good" | "tier">, index: number, content: ContentDb, picture: GoodPicture): GoalLabel {
+  const { kind } = goal;
+  const id = `${kind}-${String(index)}`;
+  switch (kind) {
     case "population":
-      return { id, labelKey: "goal.population.label" };
+      return { id, kind, labelKey: "goal.population.label" };
     case "stock": {
       const good = content.goods[goal.good];
       // Food lies in granaries, and the label says so: the goal counts what the stores hold, not what stalls and houses hold.
       return good === undefined
-        ? { id, labelKey: "goal.foodStock.label" }
-        : { id, labelKey: good.category === "food" ? "goal.stock.label.food" : "goal.stock.label", labelParams: { good: { key: good.nameKey } } };
+        ? { id, kind, labelKey: "goal.foodStock.label" }
+        : { id, kind, picture: picture(good.id), labelKey: good.category === "food" ? "goal.stock.label.food" : "goal.stock.label", labelParams: { good: { key: good.nameKey } } };
     }
     case "housing_tier":
-      return { id, labelKey: "goal.housingTier.label", labelParams: { tier: { key: content.housing.tiers[goal.tier]?.nameKey ?? "" } } };
+      return { id, kind, labelKey: "goal.housingTier.label", labelParams: { tier: { key: content.housing.tiers[goal.tier]?.nameKey ?? "" } } };
     case "funds":
-      return { id, labelKey: "goal.funds.label" };
+      return { id, kind, labelKey: "goal.funds.label" };
     case "promises_kept":
-      return { id, labelKey: "goal.promisesKept.label" };
+      return { id, kind, labelKey: "goal.promisesKept.label" };
   }
 }
+
+type Town = Pick<SimView, "buildings" | "walkers">;
+
+/**
+ * What a goods goal counts and what it leaves out (browser round 2, first-time player D-2: "0 of
+ * 60" while the stall held 14): the stores only, with what the stalls have now beside it, counted
+ * as the Herald and the houses' panels count it.
+ */
+const stockNote = (town: Town, content: ContentDb, good: number): Pick<GoalSample, "noteKey" | "noteParams"> =>
+  ({ noteKey: "goal.stock.note", noteParams: { stalls: stallGoods(town, content, good) } });
 
 /**
  * The city's goals as the interface shows them, with the core's own progress and verdict
  * (FR-MISS-03). The label objects stay the same from call to call: goals never change in a city.
  */
-export function createGoalReader(view: Pick<SimView, "goals"> & Partial<Pick<SimView, "buildings" | "walkers">>, content: ContentDb): () => readonly GoalSample[] {
-  const labels = view.goals().map((goal, index) => goalLabel(goal, index, content));
+export function createGoalReader(view: Pick<SimView, "goals"> & Partial<Town>, content: ContentDb, picture: GoodPicture = () => null): () => readonly GoalSample[] {
+  const labels = view.goals().map((goal, index) => goalLabel(goal, index, content, picture));
   return () =>
     view.goals().flatMap((goal, index) => {
       const label = labels[index];
       if (label === undefined) return [];
-      // A goods goal says what it counts and what it leaves out (browser round 2, first-time
-      // player D-2: "0 of 60" while the stall held 14): the stores only, with what the
-      // stalls have now beside it, counted as the Herald and the houses' panels count it.
-      const note = goal.kind === "stock" && view.buildings !== undefined && view.walkers !== undefined
-        ? { noteKey: "goal.stock.note" as const, noteParams: { stalls: stallGoods({ buildings: view.buildings, walkers: view.walkers }, content, goal.good) } }
-        : {};
+      const { buildings, walkers } = view;
+      const note = goal.kind === "stock" && buildings !== undefined && walkers !== undefined ? stockNote({ buildings, walkers }, content, goal.good) : {};
       return [{ ...label, value: goal.current, target: goal.target, met: goal.met, ...note }];
     });
+}
+
+/** Units of a good (of every food, for -1) in the town's stores, as a goods goal of the core counts them. */
+export function storedUnits(buildings: SimView["buildings"], content: ContentDb, good: number): number {
+  let units = 0;
+  for (let slot = 0; slot < buildings.slots; slot++) {
+    if (buildings.alive[slot] !== 1 || content.buildings[buildings.kind[slot] ?? -1]?.storage == null) continue;
+    for (let index = 0; index < content.goods.length; index++) {
+      if (good >= 0 ? index === good : content.goods[index]?.category === "food") units += buildings.stock(slot, index);
+    }
+  }
+  return units;
+}
+
+/**
+ * After "stay and govern" the core holds no goals any more. What the mission's goals counted is
+ * then read from the town itself, without a target, so that the numbers the player watched do not
+ * go away without a word (D_compact_top_bar). Null while the mission is played and in a city without one.
+ */
+export function createDoneReader(view: Pick<SimView, "mission" | "city"> & Town, content: ContentDb, mission: MissionSpec | null, picture: GoodPicture = () => null): () => MissionDoneSample | null {
+  if (mission === null) return () => null;
+  const labels = mission.goals.map((goal, index) =>
+    goalLabel({ kind: goal.kind, good: goal.kind === "stock" ? goal.good : -1, tier: goal.kind === "housing_tier" ? goal.tier : -1 }, index, content, picture));
+  const inHouses = (tier: number): number => {
+    const { buildings } = view;
+    let people = 0;
+    for (let slot = 0; slot < buildings.slots; slot++) if (buildings.alive[slot] === 1 && (buildings.tier[slot] ?? -1) >= tier) people += buildings.residents[slot] ?? 0;
+    return people;
+  };
+  return () => {
+    if (view.mission.status !== "governing") return null;
+    const figures = mission.goals.flatMap((goal, index): DoneFigure[] => {
+      const label = labels[index];
+      if (label === undefined) return [];
+      switch (goal.kind) {
+        case "population":
+          return [{ ...label, value: view.city().population }];
+        case "stock":
+          return [{ ...label, value: storedUnits(view.buildings, content, goal.good), ...stockNote(view, content, goal.good) }];
+        case "housing_tier":
+          return [{ ...label, value: inHouses(goal.tier) }];
+        case "funds":
+          return [{ ...label, value: view.city().funds }];
+        // The view keeps no count of promises outside a goal.
+        case "promises_kept":
+          return [];
+      }
+    });
+    return { figures };
+  };
 }

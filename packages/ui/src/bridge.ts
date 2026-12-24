@@ -7,7 +7,7 @@
 // keys only, never finished text (FR-I18N-01).
 
 import type { CalendarDef, TextKey } from "@rc/content";
-import type { Command } from "@rc/sim-core";
+import type { Command, GoalKind } from "@rc/sim-core";
 
 import type { TextParams } from "./text/format";
 
@@ -16,6 +16,10 @@ export type SpeedStep = 1 | 2 | 4;
 
 export interface GoalSample {
   readonly id: string;
+  /** Which of the core's kinds of goal it is: chooses its sign (components/GoalIcon.tsx). Without a kind a pennant stands there. */
+  readonly kind?: GoalKind;
+  /** The address of the picture of the good the goal counts, from the game's own kit; null or absent: a drawn sign stands there. */
+  readonly picture?: string | null;
   readonly labelKey: TextKey;
   readonly labelParams?: TextParams;
   /** Progress and target in the goal's own unit; `value` may pass `target`. */
@@ -27,6 +31,14 @@ export interface GoalSample {
   /** What the goal counts and what it leaves out, as a sentence: the pill's second line when the pointer is on it, and its description for a screen reader. */
   readonly noteKey?: TextKey;
   readonly noteParams?: TextParams;
+}
+
+/** A number a goal of the finished mission counted, still read from the town: it has no target any more. */
+export type DoneFigure = Omit<GoalSample, "target" | "met" | "flag">;
+
+/** The mission is done and the player stayed: its goals are gone from the core, and the numbers behind them go on. */
+export interface MissionDoneSample {
+  readonly figures: readonly DoneFigure[];
 }
 
 export interface ForecastSample {
@@ -104,6 +116,8 @@ export interface UiSample {
   readonly confirm?: ConfirmSample | null;
   /** Set while the mission is won and the player has not chosen how to go on (FR-MISS-05). */
   readonly victory?: VictorySample | null;
+  /** Set while the player governs on after the victory: `goals` is empty then. */
+  readonly missionDone?: MissionDoneSample | null;
   /** How the purse stands against the debt the Council allows; null or absent in a city without a purse. */
   readonly purse?: PurseSample | null;
   /** Why families come and go this month, from the inputs of the rule itself. */

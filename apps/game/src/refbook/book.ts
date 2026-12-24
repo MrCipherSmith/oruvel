@@ -737,6 +737,12 @@ export function buildBook(inputs: BookInputs): BookSample {
         see: ["river.flood", "houses.steps"],
       },
       {
+        id: "start.bar", titleKey: "book.start.bar", picture: null, sign: "rings",
+        lines: [line("book.start.bar.1"), line("book.start.bar.2"), line("book.start.bar.3"), line("book.start.bar.4")],
+        figures: [],
+        see: ["treasury.rings", "houses.arrivals", "goals.mission"],
+      },
+      {
         id: "start.controls", titleKey: "book.start.controls", picture: null, sign: "place",
         lines: [line("book.start.controls.1"), line("book.start.controls.2"), line("book.start.controls.3"), line("book.start.controls.4")],
         figures: [

@@ -378,6 +378,25 @@ describe("bridge victory (FR-MISS-05)", () => {
     expect(town.sim.view.mission.status).toBe("governing");
   });
 
+  it("after 'stay and govern' the goals are gone from the core, and the numbers they were about stay (D_compact_top_bar)", () => {
+    // Both of the mission's own goals, small enough to hold from the start, and one the view has no number for.
+    const two: MissionSpec = { ...mission, goals: mission.goals.map((goal) => (goal.kind === "population" || goal.kind === "stock" ? { ...goal, atLeast: 0 } : goal)) };
+    const town = setup({ mission: two, goodPicture: (id) => `kit/${id}.png` }, false, createSim(content, openLand(12, 8), two, 5));
+    expect(town.last().missionDone).toBeNull();
+    expect(town.last().goals.map((goal) => [goal.kind, goal.picture])).toEqual([["population", undefined], ["stock", "kit/barley.png"]]);
+    untilWon(town);
+    expect(town.last().missionDone).toBeNull();
+    town.bridge.enqueueCommand({ kind: "continueMission", choice: "stayAndGovern" });
+    town.run(50, 50);
+    expect(town.last().goals).toEqual([]);
+    const figures = town.last().missionDone?.figures ?? [];
+    expect(figures).toMatchObject([
+      { id: "population-0", kind: "population", labelKey: "goal.population.label", value: 0 },
+      { id: "stock-1", kind: "stock", picture: "kit/barley.png", labelKey: "goal.stock.label.food", value: 0, noteKey: "goal.stock.note" },
+    ]);
+    for (const figure of figures) expect(figure).not.toHaveProperty("target");
+  });
+
   it("shows the card again when the city was saved while it was open", () => {
     const town = setup({ mission: easy }, false, winnable());
     untilWon(town);

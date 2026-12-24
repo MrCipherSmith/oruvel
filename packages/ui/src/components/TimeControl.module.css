@@ -57,6 +57,21 @@
   white-space: nowrap;
 }
 
+/* The speed reached stands beside the buttons where the bar has the width, so that the bar is one row high. */
+@container (min-width: 80rem) {
+  .time {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem;
+  }
+
+  /* As wide as the longest of its texts at the usual speeds: the bar does not move with it. */
+  .effective {
+    min-inline-size: 4.75rem;
+  }
+}
+
 /* A low window: the buttons alone. The line under them would make the top bar a third taller. */
 :global(html[data-rc-window="low"]) .effective {
   display: none;
