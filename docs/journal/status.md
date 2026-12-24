@@ -22,15 +22,13 @@ commit it serves.
 
 | Line | Branch | State | What is left |
 |---|---|---|---|
-| Title screen, saves screen, manual save and load | `feat/title-and-saves` | Being built. Screens, the bridge to the save store and the tests exist. | Browser check of the save path, the decision entry `D_title_and_saves`, all checks, review, pull request. |
 | Milder fire, and grain from the Council for the first granary | `fix/fire-and-council-grain` | Being built and measured with `pnpm balance`. | Before and after tables, regenerated golden replay, the decision entry, all checks, review, pull request. |
-| Three goods chains of this game's own: silt, sun-drying, name cords (decision on finding O-7) | `feat/goods-own-chains` | Documents and goods data are being written. No buildings or rules in code. | The owner sees the final goods table and five answers before the pull request. |
+| Three goods chains of this game's own: silt, sun-drying, name cords (decision on finding O-7) | `feat/goods-own-chains` | Written and checked locally: the PRD, the roadmap, the decision entry `D_goods_own_chains`, the goods data (25 goods), a regenerated golden replay, tests that the town plays the same and that old saves load. No buildings or rules in code. The branch holds save points. | The owner agrees to the final goods table. Then: rebase on `main` (it edits `apps/game/src/game.ts` and `savePanel.ts`, which the title line changed), real commits, all checks, pull request. |
 | Play on a phone and a tablet | none (documents merged) | The analysis, the plan and the corrections to the specification are written and merged: `docs/planning/touch/`. Nothing of them is applied and no code is written. | The owner runs the device check (`docs/planning/touch/device-check-ru.md`) and reads the plan (`touch-plan.md`, assumptions in its section 12). Then the corrections are applied and the first slice (MT-01 to MT-06) starts on a new branch. |
 | Accounts and cloud saves | none (proposal merged) | Step 1, the analysis and proposal, is written and merged: `docs/planning/accounts/accounts-proposal.md`. No code and no specification text changed. | The owner answers the questions of its section 10. Then step 2: the plan of work and the exact new texts for the specification and the terms, on a new branch. |
 
-The voice in the game is merged (`D_voice_in_game`). The title line edits files that the voice
-changed (`apps/game/src/game.ts`, `packages/ui/src/components/App.tsx`, the text catalogues,
-`tools/shots/src/shot.ts`) and is rebased on it before its pull request. The fire line and the goods line both regenerate the golden replay; the second one
+The voice in the game (`D_voice_in_game`) and the title with saves (`D_title_and_saves`) are
+merged. The fire line and the goods line both regenerate the golden replay; the second one
 regenerates it again after the rebase.
 
 ## Decided by the owner, not yet in `decisions.md`
@@ -49,6 +47,10 @@ These are recorded here until the pull request of each line adds its entry.
 
 ## Waiting for the owner
 
+- Six choices about saves, built one way for now: whether
+  Escape with nothing open brings up the menu; the key of quick load; several towns side by
+  side or one; the saves list over the town or as a full screen; whether a loaded town comes
+  back paused; the provisional numbers in `apps/game/src/saves/tunables.ts`.
 - Listening to the 23 spoken lines in the game: nobody has heard them yet, they were only
   measured. Four recordings differ a little from the reading guide (`pnpm voice:check` lists
   them): the letter has one pause of 962 ms where 900 is allowed, and three lines run 0.3 to

@@ -56,3 +56,10 @@ This repository starts from one commit, so the earlier steps are listed here onc
   under the same address; sign-up by invite code first. Measured: a save of mission 1 is
   about 6 to 7 KB as a file. Found on the way and needed by other lines: a town has no id of
   its own in the store, and the profile store has no caller yet.
+- The title screen and saves were merged (`D_title_and_saves`): the game opens on a title with
+  "Continue" first; a saves screen over the real store; in the town a menu with save under a
+  name, quick save and quick load; several towns are kept side by side; loading restarts the
+  page on the chosen save. A town begun from the title reads the Council's letter aloud at
+  once, because the press on the title is the gesture that sound needs. New command:
+  `pnpm shot --saves`. Pictures: `docs/m1/title-ru.png`, `saves-screen-ru.png`,
+  `saves-menu-ru.png`.
