@@ -183,3 +183,8 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - The owner tries intermediate versions on the live site, so the long browser tier now runs for
   big updates only: on a pull request with the label `full-check` (see `CLAUDE.md` and the head
   of `.github/workflows/ci.yml`).
+- The owner chose the story "What is lent" for the eight missions, a bundle carried from town to
+  town, a yearly order from the first town as the trade of mission 2, and the rules that go with
+  them (`D_campaign_arc`). The specification, the roadmap (247 tasks up to release 1.0), the story
+  bible and the naming list were brought in line. Documents only. The numbers are sums on paper
+  and wait for settler runs.
