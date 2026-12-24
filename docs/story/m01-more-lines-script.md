@@ -1,6 +1,6 @@
 # Mission 1, more lines: Naveth, "First Furrow" (Навеф, «Первая борозда»)
 
-Status: texts for the owner's approval, not recorded yet. Date: 2026-12-24. 13 event lines and 10 letters
+Status: recorded and in the game (D_voice_variants); nobody has listened to them in the game yet. Date: 2026-12-24. 13 event lines and 10 letters
 that belong to mission 1 only. The 23 recorded lines are in `m01-first-furrow-script.md` and stay as they are. The
 variants for floods, fire, families, harvest and the turn of the year name nothing of mission 1 and
 are in `town-lines-script.md`; they play in mission 1 too.
@@ -9,13 +9,13 @@ One voice says everything: one synthesised voice, used with permission, speaking
 Tulven (D_voice_single). How to read each line: `assets/src/voice/ru/m01-more-reading-guide-ru.md`; the same
 lines as data: `m01-more-lines.json` beside it. A line id never changes once the line is approved.
 
-"Cue" says whether the game knows the moment today (`apps/game/src/voice/cues.ts`) or needs code for it.
+"Cue" says whether the game knows the moment: all of them do since D_voice_variants (`apps/game/src/voice/cues.ts`, `moments.ts`).
 "In all" counts the recorded line with its new variants. One of them is chosen at random when the
 moment comes, among those that have a recording.
 
 ## `funds.low`: В казне мало колец
 
-- **Cue:** exists. **How often:** now once a mission; with variants, once a year.
+- **Cue:** exists. **How often:** once a year (once a mission before there were variants).
 - **In all:** 4, with the recorded `m01.funds.low`; 1 of them in the other file.
 
 ### `m01.funds.low.2`
@@ -32,7 +32,7 @@ Plays: the purse falls under the mission's low mark (watch topic `fundsLow`).
 
 ## `allowance`: Годовое содержание от Совета
 
-- **Cue:** new, needs code. **How often:** once a year; the line of the turning year goes first.
+- **Cue:** exists. **How often:** once a year; the line of the turning year goes first.
 - **In all:** 3.
 
 ### `m01.allowance.1`
@@ -55,7 +55,7 @@ Plays: the Council's yearly allowance arrives in mission 1 (`councilGift`, reaso
 
 ## `grain.council`: Зерно от Совета
 
-- **Cue:** new, needs code. **How often:** once a mission.
+- **Cue:** exists. **How often:** once a mission.
 - **In all:** 2.
 
 ### `m01.grain.council.1`
@@ -72,7 +72,7 @@ Plays: the Council's grain reaches the town's first granary (`councilGrain`).
 
 ## `goal.population.lost`: Жителей снова меньше, чем просил Совет
 
-- **Cue:** new, needs code. **How often:** once a year.
+- **Cue:** exists. **How often:** once a year.
 - **In all:** 2.
 
 ### `m01.goal.population.lost.1`
@@ -89,7 +89,7 @@ Plays: the population goal of mission 1 was met and no longer holds (`goalChange
 
 ## `goal.barley.lost`: Ячменя снова меньше, чем просил Совет
 
-- **Cue:** new, needs code. **How often:** once a year.
+- **Cue:** exists. **How often:** once a year.
 - **In all:** 2.
 
 ### `m01.goal.barley.lost.1`
@@ -135,7 +135,7 @@ Plays: both goals hold and the victory card appears (`missionWon`).
 
 ## `letter.year.first`: Письмо после первого года
 
-- **Cue:** new, needs code. **How often:** once a mission.
+- **Cue:** exists. **How often:** once a mission.
 - **In all:** 2.
 
 ### `m01.letter.year.first.1`
@@ -164,7 +164,7 @@ Plays: the first turn of the year in mission 1, while the mission is not won; th
 
 ## `letter.hundred`: Письмо о первой сотне жителей
 
-- **Cue:** new, needs code. **How often:** once a mission.
+- **Cue:** exists. **How often:** once a mission.
 - **In all:** 2.
 
 ### `m01.letter.hundred.1`
@@ -193,7 +193,7 @@ Plays: the population of mission 1 first reaches one hundred, while the mission 
 
 ## `stall.first`: Первая лавка Навефа
 
-- **Cue:** new, needs code. **How often:** once a mission.
+- **Cue:** exists. **How often:** once a mission.
 - **In all:** 1.
 
 ### `m01.stall.first`
@@ -204,7 +204,7 @@ Plays: the first food stall of mission 1 is placed (`buildingAdded`).
 
 ## `post.first`: Первая дозорная вышка Навефа
 
-- **Cue:** new, needs code. **How often:** once a mission.
+- **Cue:** exists. **How often:** once a mission.
 - **In all:** 1.
 
 ### `m01.post.first`
@@ -215,7 +215,7 @@ Plays: the first watch post of mission 1 is placed (`buildingAdded`).
 
 ## `letter.granary`: Письмо о полной житнице
 
-- **Cue:** new, needs code. **How often:** once a mission.
+- **Cue:** exists. **How often:** once a mission.
 - **In all:** 2.
 
 ### `m01.letter.granary.1`
@@ -244,7 +244,7 @@ Plays: in mission 1 a granary is first filled to a tunable share of its room, wh
 
 ## `letter.debt`: Письмо о большом долге
 
-- **Cue:** new, needs code. **How often:** once a mission.
+- **Cue:** exists. **How often:** once a mission.
 - **In all:** 2.
 
 ### `m01.letter.debt.1`
@@ -279,9 +279,8 @@ Plays: in mission 1 the debt passes a tunable depth (about half of the limit), w
   40, at the pace of the 23 recordings (about 80 ms a character). An estimate, not a measurement.
 - **Originality checklist** (`docs/originality-checklist.md`), applied to this batch by the AI coding
   assistant that wrote it, so not an independent review. (1) Written in this repository for this game; no
-  other work's text was consulted. (2) No origin record yet: these are documents; a record is owed for
-  each sound file when it ships. (3) No generating tool for sound or images was used and no game, studio
+  other work's text was consulted. (2) Each sound file has its origin record in
+  `assets/origin-log/voice.jsonl`. (3) No generating tool for sound or images was used and no game, studio
   or person is named. (4) No new name. (5) No new rule number; thresholds the cues need are named as
-  tunables. (6) No interface. (7) Read against `story-bible.md` section 4. (8) Not in the text catalogues yet:
-  that is a later change. (9) Several wordings for one event is a common convention; the images come from
+  tunables. (6) No interface. (7) Read against `story-bible.md` section 4. (8) In both text catalogues, word for word. (9) Several wordings for one event is a common convention; the images come from
   this valley's own setting: silt, cords, the herald and the chronicler's count.

@@ -172,10 +172,11 @@ const MAX_PRECACHE_FILE_BYTES = 25 * 1024 * 1024;
 /** A shipped recording of the voice: `voice/<language>/<line>.<language>.m4a`, with the hash of the file as its query. */
 const VOICE_FILE = /\/voice\/[a-z]{2}\/[a-z0-9.]+\.m4a(\?.*)?$/;
 /**
- * Recordings the service worker keeps at most. Eight missions of about 25 lines in two
- * languages are 400; the rest is room for recordings that were made again, until they age out.
+ * Recordings the service worker keeps at most: mission 1 has 46 and every town shares 80
+ * (126, 8.9 MiB). Eight missions of that size in two languages are 896; the rest is room for
+ * recordings that were made again, until they age out.
  */
-const VOICE_CACHE_ENTRIES = 600;
+const VOICE_CACHE_ENTRIES = 1000;
 
 // Static site (INF-M2). The web build goes to `dist/web`: `dist/` itself also receives the
 // TypeScript declaration output of `tsc -b`, and both are git-ignored.

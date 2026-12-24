@@ -35,7 +35,7 @@ const click = (testId: string): void => {
   });
 };
 
-const QUIET: VoiceSnapshot = { strip: null, reading: null, voiced: ["letter", "victory"], victoryKey: "voice.m01.victory", volumePercent: 80, muted: false, recorded: true };
+const QUIET: VoiceSnapshot = { strip: null, reading: null, voiced: ["letter", "victory"], victoryKey: "voice.m01.victory", letter: { textKey: null, number: 1, count: 1, unread: 0 }, volumePercent: 80, muted: false, recorded: true };
 const WELL = { id: "m01.well.first", textKey: "voice.m01.well.first", spoken: true };
 
 function fakeVoice(first: VoiceSnapshot) {
@@ -74,22 +74,25 @@ function fakeVoice(first: VoiceSnapshot) {
       calls.push(`hush ${panel}`);
       push({ ...current, reading: null });
     },
+    turnLetter(step) {
+      calls.push(`turn ${String(step)}`);
+    },
   };
   return { port, calls, push };
 }
 
 /** Guidance that only holds the Council's letter open. */
-const letterOnly = (): GuidanceBridge => {
+const letterOnly = (open = true, calls: string[] = []): GuidanceBridge => {
   const snapshot: GuidanceSample = {
     herald: { cards: [], log: [], unread: 0 }, guide: null, placeLabel: null,
-    letter: { open: true, titleKey: "mission.m01_first_furrow.title", townKey: "mission.m01_first_furrow.town", bodyKey: "mission.m01_first_furrow.letter", goals: [] },
+    letter: { open, titleKey: "mission.m01_first_furrow.title", townKey: "mission.m01_first_furrow.town", bodyKey: "mission.m01_first_furrow.letter", goals: [] },
   };
   return {
     subscribe(listener) {
       listener(snapshot);
       return () => undefined;
     },
-    houseNeeds: () => null, showLine: () => undefined, dismissCard: () => undefined, setCardFolded: () => undefined, markLogRead: () => undefined, setGuideDismissed: () => undefined, setLetterOpen: () => undefined,
+    houseNeeds: () => null, showLine: () => undefined, dismissCard: () => undefined, setCardFolded: () => undefined, markLogRead: () => undefined, setGuideDismissed: () => undefined, setLetterOpen: (asked) => void calls.push(`letter ${String(asked)}`),
   };
 };
 
@@ -199,6 +202,63 @@ describe("\"listen\" of the Council's letter", () => {
     expect(listen.title).toBe(ru["voice.control.muted"]);
     voice.push({ ...QUIET, volumePercent: 0 });
     expect((find("voice-listen") as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("the Council's letters that come during the mission", () => {
+  const HUNDRED = { textKey: "voice.m01.letter.hundred.1", number: 2, count: 2, unread: 0 };
+
+  it("mark the letter button and open nothing by themselves; the button opens the sheet", () => {
+    const voice = fakeVoice(QUIET);
+    const calls: string[] = [];
+    mount(voice.port, letterOnly(false, calls));
+    expect(find("letter-reopen").dataset["new"]).toBe("no");
+    expect(find("letter-reopen").getAttribute("aria-label")).toBe(ru["guide.letter.reopen"]);
+    voice.push({ ...QUIET, letter: { textKey: null, number: 1, count: 2, unread: 1 } });
+    expect(find("letter-reopen").dataset["new"]).toBe("yes");
+    expect(find("letter-reopen").getAttribute("aria-label")).toBe(ru["guide.letter.new"]);
+    expect(maybe("mission-letter")).toBeNull();
+    expect(calls).toEqual([]);
+    click("letter-reopen");
+    expect(calls).toEqual(["letter true"]);
+  });
+
+  it("stand in the sheet in their own words, without the goals, and are turned with two arrows", () => {
+    const voice = fakeVoice({ ...QUIET, letter: HUNDRED });
+    mount(voice.port, letterOnly());
+    const sheet = find("mission-letter");
+    expect(sheet.querySelector('[data-value="body"]')?.textContent).toBe(ru["voice.m01.letter.hundred.1"]);
+    expect(sheet.textContent).not.toContain(ru["guide.letter.goals"]);
+    expect(find("letter-begin").textContent).toBe(ru["guide.letter.close"]);
+    expect(find("letter-turn").textContent).toContain("Письмо 2 из 2");
+    expect((find("letter-later") as HTMLButtonElement).disabled).toBe(true);
+    expect(find("letter-earlier").getAttribute("aria-label")).toBe(ru["guide.letter.earlier"]);
+    click("letter-earlier");
+    expect(voice.calls).toEqual(["turn -1"]);
+    // The opening letter: the mission's words and what the Council waits for.
+    voice.push({ ...QUIET, letter: { textKey: null, number: 1, count: 2, unread: 0 } });
+    expect(find("mission-letter").textContent).toContain(ru["guide.letter.goals"]);
+    expect(find("letter-begin").textContent).toBe(ru["guide.letter.begin"]);
+    expect((find("letter-earlier") as HTMLButtonElement).disabled).toBe(true);
+    click("letter-later");
+    expect(voice.calls).toEqual(["turn -1", "turn 1"]);
+  });
+
+  it("have no arrows while there is one letter, or without a voice at all", () => {
+    mount(fakeVoice(QUIET).port, letterOnly());
+    expect(maybe("letter-turn")).toBeNull();
+    act(() => connectVoice(null));
+    expect(maybe("letter-turn")).toBeNull();
+    expect(maybe("letter-begin")).not.toBeNull();
+  });
+
+  it("are read in English too, as words", () => {
+    const voice = fakeVoice({ ...QUIET, letter: HUNDRED, voiced: [], recorded: false });
+    const handle = mount(voice.port, letterOnly());
+    act(() => handle.setLanguage("en"));
+    expect(find("mission-letter").querySelector('[data-value="body"]')?.textContent).toBe(en["voice.m01.letter.hundred.1"]);
+    expect(find("letter-turn").textContent).toContain("Letter 2 of 2");
+    expect(maybe("voice-listen")).toBeNull();
   });
 });
 

@@ -21,5 +21,5 @@ export { STREET_ERRANDS, compileStreetLife, loadStreetLife, rawStreetLife } from
 export { compileViewSigns, loadViewSigns, rawViewSigns } from "./viewSigns";
 export type { ViewSignsDef } from "./viewSigns";
 export { VOICE_PERIODS, VOICE_PLACES, VOICE_RANKS, compileVoice, compileVoiceFiles, loadVoice, loadVoiceFiles, rawVoice, rawVoiceFiles, voiceFileOf } from "./voice";
-export type { VoiceDef, VoiceEncodeDef, VoiceFile, VoiceFilesDef, VoiceLineDef, VoicePlayDef } from "./voice";
+export type { VoiceCondition, VoiceCuesDef, VoiceDef, VoiceEncodeDef, VoiceFile, VoiceFilesDef, VoiceLineDef, VoiceMomentDef, VoicePlayDef } from "./voice";
 export type { StreetErrand, StreetLifeDef, StreetWeights } from "./streetLife";

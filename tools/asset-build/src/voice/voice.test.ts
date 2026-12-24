@@ -274,6 +274,60 @@ describe("the check of the voice files", () => {
     expect(warnings).toContain("clipping");
   });
 
+  it("reads several lists: two that share a folder, and one with a folder of its own", () => {
+    const t = tree();
+    const [letter, well] = LINES.map((line) => ({ id: line.id, file: `${line.id}.ru.wav`, kind: line.kind, text: line.text, seconds: line.seconds }));
+    t.write("assets/src/voice/ru/m01-lines.json", JSON.stringify({ mission: "m01", language: "ru", lines: [letter] }));
+    t.write("assets/src/voice/ru/m01-more-lines.json", JSON.stringify({ mission: "m01", folder: "m01", language: "ru", lines: [{ ...well, event: "well.first" }] }));
+    expect(t.check().errors).toEqual([]);
+    t.write("assets/src/voice/ru/town-lines.json", JSON.stringify({ folder: "town", language: "ru", lines: [] }));
+    const sources = readVoiceSources(t.root);
+    expect(sources.folders).toEqual(["assets/src/voice/ru/m01", "assets/src/voice/ru/town"]);
+    expect(sources.lines.map((line) => line.master)).toEqual(LINES.map((line) => `assets/src/voice/ru/m01/${line.id}.ru.wav`));
+  });
+
+  it("fails for a line listed twice, a line of another folder, and a folder that is no plain name", () => {
+    const t = tree();
+    const well = { id: "m01.well.first", file: "m01.well.first.ru.wav", kind: "news", text: "The first well.", seconds: "1–2" };
+    t.write("assets/src/voice/ru/m01-more-lines.json", JSON.stringify({ folder: "m01", language: "ru", lines: [well] }));
+    t.write("assets/src/voice/ru/town-lines.json", JSON.stringify({ folder: "town", language: "ru", lines: [{ ...well, id: "m01.other", file: "m01.other.ru.wav" }] }));
+    t.write("assets/src/voice/ru/x-lines.json", JSON.stringify({ folder: "../m01", language: "ru", lines: [] }));
+    const errors = readVoiceSources(t.root).errors.join("\n");
+    expect(errors).toContain('"m01.well.first" is listed twice');
+    expect(errors).toContain('"m01.other" does not belong to the folder town');
+    expect(errors).toContain('"../m01" is not a plain name');
+  });
+
+  it("reports the lines of a batch that is still being recorded, without failing, and fails for them once it is", () => {
+    const t = tree();
+    t.remove("assets/src/voice/ru/m01/m01.well.first.ru.wav");
+    t.remove(`apps/game/public/${shippedPathOf("m01.well.first", "ru")}`);
+    t.write("assets/src/voice/ru/m01/render-log.json", JSON.stringify({ files: [{ file: "m01.letter.open.ru.wav", sha256: t.files.files[0]?.masterSha256 }] }));
+    t.files = { ...t.files, files: t.files.files.filter((entry) => entry.line !== "m01.well.first") };
+    const [letter, well] = LINES.map((line) => ({ id: line.id, file: `${line.id}.ru.wav`, kind: line.kind, text: line.text, seconds: line.seconds }));
+    t.write("assets/src/voice/ru/m01-lines.json", JSON.stringify({ folder: "m01", language: "ru", lines: [letter] }));
+    const batch = (recorded: boolean): void => t.write("assets/src/voice/ru/m01-more-lines.json", JSON.stringify({ folder: "m01", language: "ru", recorded, lines: [well] }));
+    batch(false);
+    const waiting = t.check();
+    expect(waiting.errors).toEqual([]);
+    expect(waiting.waiting).toEqual([expect.stringContaining("m01.well.first")]);
+    batch(true);
+    expect(t.check().errors).toContainEqual(expect.stringContaining('line "m01.well.first" (ru) has no master'));
+    expect(t.check().waiting).toEqual([]);
+  });
+
+  it("fails when a list and the table disagree on the moment of a line, or on what it is a variant of", () => {
+    const t = tree();
+    const [letter, well] = LINES.map((line) => ({ id: line.id, file: `${line.id}.ru.wav`, kind: line.kind, text: line.text, seconds: line.seconds }));
+    const list = (change: Record<string, unknown>): void => t.write("assets/src/voice/ru/m01-lines.json", JSON.stringify({ language: "ru", lines: [letter, { ...well, ...change }] }));
+    list({ event: "well.first" });
+    expect(t.check().errors).toEqual([]);
+    list({ event: "flood.coming" });
+    expect(t.check().errors).toEqual([expect.stringContaining("flood.coming")]);
+    list({ event: "well.first", variantOf: "m01.letter.open" });
+    expect(t.check().errors).toEqual([expect.stringContaining("m01.letter.open")]);
+  });
+
   it("reads a second language from its own folder, with no language named in code", () => {
     const t = tree();
     t.write("assets/src/voice/en/m01-lines.json", JSON.stringify({

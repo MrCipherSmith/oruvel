@@ -43,27 +43,64 @@ export interface VoicePlayDef {
   readonly afterMs: number;
 }
 
-/** How often a line may be said: once in a mission, or once in a game year. */
-export const VOICE_PERIODS = ["mission", "year"] as const;
+/** When the moments that need a number come. The moments themselves are shell code. */
+export interface VoiceCuesDef {
+  /** Full game years without a fire after which the herald speaks of it, and the day of the year (1 is the first) on which he does. */
+  readonly fireFreeYears: number;
+  readonly fireFreeDay: number;
+  /** Game days without anything placed after which the town counts as idle. */
+  readonly idleDays: number;
+  /** Residents at which the letter about the first hundred comes. */
+  readonly letterPopulation: number;
+  /** How full a granary must be for the letter about much grain. */
+  readonly letterGranaryPercent: number;
+  /** Share of the debt limit at which the Council writes about the debt. */
+  readonly letterDebtPercent: number;
+}
+
+/**
+ * How often a moment may be spoken of, whichever of its lines is said: once in a mission,
+ * once in a game year, or once in a stretch (the trigger itself says when a new one begins).
+ */
+export const VOICE_PERIODS = ["mission", "year", "stretch"] as const;
 /** The order of lines that wait: a letter first, then a warning, then news. */
 export const VOICE_RANKS = ["letter", "warning", "news"] as const;
 /** Where the spoken words stand on screen: in the Council's letter, on the victory card, on the herald's strip. */
 export const VOICE_PLACES = ["letter", "victory", "strip"] as const;
 
-/** One voiced line of the story script. */
-export interface VoiceLineDef {
-  /** The id of the script; recordings are named after it. */
+/**
+ * What must be true of the town for a line's words to be true, where they are not always.
+ * It asks for the deeds the Council pays for: "noOpenDeeds" none is left to do (or the town
+ * has none), "noDeeds" the town has none at all.
+ */
+export const VOICE_CONDITIONS = ["noOpenDeeds", "noDeeds"] as const;
+export type VoiceCondition = (typeof VOICE_CONDITIONS)[number];
+
+/** A moment of the game that has words: every line that belongs to it shares its limit, rank and place. */
+export interface VoiceMomentDef {
   readonly id: string;
-  /** The catalogue key of the words that are spoken. */
-  readonly textKey: string;
   readonly per: (typeof VOICE_PERIODS)[number];
   readonly rank: (typeof VOICE_RANKS)[number];
   readonly place: (typeof VOICE_PLACES)[number];
 }
 
+/** One voiced line of the story script. */
+export interface VoiceLineDef {
+  /** The id of the script; recordings are named after it. Its first part says where it may be said: a mission's number, or "town" for every town. */
+  readonly id: string;
+  /** The moment it belongs to. */
+  readonly moment: string;
+  /** The catalogue key of the words that are spoken. */
+  readonly textKey: string;
+  /** Said only while this holds; null for words that are true in every town. */
+  readonly when: VoiceCondition | null;
+}
+
 export interface VoiceDef {
   readonly encode: VoiceEncodeDef;
   readonly play: VoicePlayDef;
+  readonly cues: VoiceCuesDef;
+  readonly moments: readonly VoiceMomentDef[];
   readonly lines: readonly VoiceLineDef[];
 }
 
@@ -74,8 +111,10 @@ const ENCODE_KEYS = [
 const PLAY_KEYS = [
   "defaultVolumePercent", "queueLimit", "staleSeconds", "gapMs", "fadeOutMs", "loadTimeoutMs", "readMsPerChar", "readMinMs", "readMaxMs", "afterMs",
 ] as const;
+const CUES_KEYS = ["fireFreeYears", "fireFreeDay", "idleDays", "letterPopulation", "letterGranaryPercent", "letterDebtPercent"] as const;
 
 const LINE_ID = /^[a-z][a-z0-9]*(\.[a-z0-9]+)+$/;
+const MOMENT_ID = /^[a-z]+(\.[a-z]+)*$/;
 const LANGUAGE = /^[a-z]{2}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 const SHIPPED_PATH = /^voice\/[a-z]{2}\/[a-z0-9.]+\.m4a$/;
@@ -89,13 +128,16 @@ export function compileVoice(value: unknown): VoiceDef {
   const path = "voice";
   const doc = asObject(value, path);
   requireNote(doc, path);
-  rejectUnknownKeys(doc, path, ["_note", "encode", "play", "lines"]);
+  rejectUnknownKeys(doc, path, ["_note", "encode", "play", "cues", "moments", "lines"]);
   const encode = asObject(doc["encode"], `${path}.encode`);
   rejectUnknownKeys(encode, `${path}.encode`, ENCODE_KEYS);
   const play = asObject(doc["play"], `${path}.play`);
   rejectUnknownKeys(play, `${path}.play`, PLAY_KEYS);
+  const cues = asObject(doc["cues"], `${path}.cues`);
+  rejectUnknownKeys(cues, `${path}.cues`, CUES_KEYS);
   const enc = (key: (typeof ENCODE_KEYS)[number], min: number, max: number): number => asInt(encode[key], `${path}.encode.${key}`, min, max);
   const pl = (key: (typeof PLAY_KEYS)[number], min: number, max: number): number => asInt(play[key], `${path}.play.${key}`, min, max);
+  const cue = (key: (typeof CUES_KEYS)[number], min: number, max: number): number => asInt(cues[key], `${path}.cues.${key}`, min, max);
   const def: VoiceDef = {
     encode: {
       loudnessLufs: enc("loudnessLufs", -40, -10),
@@ -125,22 +167,46 @@ export function compileVoice(value: unknown): VoiceDef {
       readMaxMs: pl("readMaxMs", 500, 120000),
       afterMs: pl("afterMs", 0, 10000),
     },
+    cues: {
+      fireFreeYears: cue("fireFreeYears", 1, 100),
+      fireFreeDay: cue("fireFreeDay", 1, 1000),
+      idleDays: cue("idleDays", 1, 10000),
+      letterPopulation: cue("letterPopulation", 1, 100000),
+      letterGranaryPercent: cue("letterGranaryPercent", 1, 100),
+      letterDebtPercent: cue("letterDebtPercent", 1, 100),
+    },
+    moments: asArray(doc["moments"], `${path}.moments`, 0).map((entry, i): VoiceMomentDef => {
+      const at = `${path}.moments[${String(i)}]`;
+      const moment = asObject(entry, at);
+      rejectUnknownKeys(moment, at, ["id", "per", "rank", "place"]);
+      return {
+        id: asMatch(moment["id"], `${at}.id`, MOMENT_ID, "a moment such as \"flood.coming\""),
+        per: asEnum(moment["per"], `${at}.per`, VOICE_PERIODS),
+        rank: asEnum(moment["rank"], `${at}.rank`, VOICE_RANKS),
+        place: asEnum(moment["place"], `${at}.place`, VOICE_PLACES),
+      };
+    }),
     lines: asArray(doc["lines"], `${path}.lines`, 0).map((entry, i): VoiceLineDef => {
       const at = `${path}.lines[${String(i)}]`;
       const line = asObject(entry, at);
-      rejectUnknownKeys(line, at, ["id", "text", "per", "rank", "place"]);
+      rejectUnknownKeys(line, at, ["id", "moment", "text", "when"]);
       return {
         id: asMatch(line["id"], `${at}.id`, LINE_ID, "a line id such as \"m01.flood.coming\""),
+        moment: asMatch(line["moment"], `${at}.moment`, MOMENT_ID, "a moment such as \"flood.coming\""),
         textKey: asTextKey(line["text"], `${at}.text`),
-        per: asEnum(line["per"], `${at}.per`, VOICE_PERIODS),
-        rank: asEnum(line["rank"], `${at}.rank`, VOICE_RANKS),
-        place: asEnum(line["place"], `${at}.place`, VOICE_PLACES),
+        when: line["when"] === undefined ? null : asEnum(line["when"], `${at}.when`, VOICE_CONDITIONS),
       };
     }),
   };
+  const moments = new Set<string>();
+  for (const moment of def.moments) {
+    if (moments.has(moment.id)) throw new ContentError(`${path}.moments`, `duplicate moment "${moment.id}"`);
+    moments.add(moment.id);
+  }
   const ids = new Set<string>();
   for (const line of def.lines) {
     if (ids.has(line.id)) throw new ContentError(`${path}.lines`, `duplicate line "${line.id}"`);
+    if (!moments.has(line.moment)) throw new ContentError(`${path}.lines`, `"${line.id}" belongs to "${line.moment}", which is no moment of the table`);
     ids.add(line.id);
   }
   if (def.encode.fadeMs > def.encode.headPadMs || def.encode.fadeMs > def.encode.tailPadMs) {

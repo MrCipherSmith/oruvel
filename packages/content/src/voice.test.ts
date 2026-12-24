@@ -7,15 +7,26 @@ const raw = rawVoice as Record<string, unknown>;
 const rawFiles = rawVoiceFiles as Record<string, unknown>;
 const part = (key: string): Record<string, unknown> => raw[key] as Record<string, unknown>;
 const lines = raw["lines"] as Record<string, unknown>[];
+const moments = raw["moments"] as Record<string, unknown>[];
 const entries = rawFiles["files"] as Record<string, unknown>[];
 
 describe("voice tunables", () => {
-  it("compile: one letter that opens the mission, one for the victory, the rest on the strip", () => {
+  it("compile: the Council's letters in their sheet, the victory on its card, the rest on the strip", () => {
     const voice = loadVoice();
-    expect(voice.lines.filter((line) => line.place === "letter").map((line) => line.id)).toEqual(["m01.letter.open"]);
-    expect(voice.lines.filter((line) => line.place === "victory").map((line) => line.id)).toEqual(["m01.victory"]);
-    expect(voice.lines.filter((line) => line.place === "strip").length).toBe(voice.lines.length - 2);
+    const at = (place: string): string[] => voice.moments.filter((moment) => moment.place === place).map((moment) => moment.id);
+    expect(at("letter").every((id) => id.startsWith("letter."))).toBe(true);
+    expect(at("victory")).toEqual(["victory"]);
+    expect(at("strip").length).toBe(voice.moments.length - at("letter").length - 1);
+    expect(voice.moments.filter((moment) => moment.rank === "letter").map((moment) => moment.id).sort()).toEqual([...at("letter"), "victory"].sort());
     expect(voice.play.queueLimit).toBeGreaterThan(0);
+  });
+
+  it("every moment has a line, and a moment that repeats has at least two in mission 1", () => {
+    const voice = loadVoice();
+    for (const moment of voice.moments) {
+      const pool = voice.lines.filter((line) => line.moment === moment.id);
+      expect(pool.length, moment.id).toBeGreaterThanOrEqual(moment.per === "mission" ? 1 : 2);
+    }
   });
 
   it("every line has its words in both catalogues", () => {
@@ -38,12 +49,16 @@ describe("voice tunables", () => {
     expect(() => compileVoice({ ...raw, play: { ...part("play"), readMinMs: 9000, readMaxMs: 8000 } })).toThrow("readMinMs");
   });
 
-  it("refuse a line listed twice, a line without a text key and a rank or a place that does not exist", () => {
+  it("refuse a line listed twice, a line without a text key and a rank, a place or a moment that does not exist", () => {
     expect(() => compileVoice({ ...raw, lines: [...lines, lines[0]] })).toThrow("duplicate");
     expect(() => compileVoice({ ...raw, lines: [{ ...lines[0], text: "Plain words." }] })).toThrow("text");
-    expect(() => compileVoice({ ...raw, lines: [{ ...lines[0], rank: "shout" }] })).toThrow("rank");
-    expect(() => compileVoice({ ...raw, lines: [{ ...lines[0], place: "sky" }] })).toThrow("place");
-    expect(() => compileVoice({ ...raw, lines: [{ ...lines[0], per: "day" }] })).toThrow("per");
+    expect(() => compileVoice({ ...raw, moments: [{ ...moments[0], rank: "shout" }] })).toThrow("rank");
+    expect(() => compileVoice({ ...raw, moments: [{ ...moments[0], place: "sky" }] })).toThrow("place");
+    expect(() => compileVoice({ ...raw, moments: [{ ...moments[0], per: "day" }] })).toThrow("per");
+    expect(() => compileVoice({ ...raw, moments: [...moments, moments[0]] })).toThrow("duplicate");
+    expect(() => compileVoice({ ...raw, lines: [{ ...lines[0], moment: "no.such" }] })).toThrow("moment");
+    expect(() => compileVoice({ ...raw, lines: [{ ...lines[0], when: "rains" }] })).toThrow("when");
+    expect(() => compileVoice({ ...raw, cues: { ...part("cues"), idleDays: 0 } })).toThrow("idleDays");
     expect(() => compileVoice({ ...raw, lines: [{ ...lines[0], id: "Letter" }] })).toThrow("id");
   });
 });

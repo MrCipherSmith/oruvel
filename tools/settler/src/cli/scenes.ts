@@ -1,4 +1,4 @@
-// `pnpm --filter @rc/settler scenes --out <folder>`
+// `pnpm --filter @rc/settler scenes --out <folder> [--only voice-year]`
 // Writes two saves that `pnpm shot --play` opens in the browser, because reaching them by
 // playing would take the browser an hour. Both cities are played by ordinary commands in the
 // real core, without developer commands:
@@ -6,6 +6,12 @@
 //   fire.json     a small town that never got a watch post, on the first tick at which one
 //                 house lies in rubble, another burns and a third carries the warning mark
 //   victory.json  the settler's own town a few ticks before all goals hold
+//
+// With `--only voice-year` it writes one other save instead, for `pnpm shot --voice`:
+//
+//   voice-year.json  the settler's own town in its first year, a day before the river marker
+//                    is read: a year from here holds the forecast, the turn of the year, the
+//                    Council's rings, a whole flood and a harvest
 //
 // A file holds the save envelope as JSON, its payload in base64, and `tiles`: a tile of each
 // building the pictures are about.
@@ -24,8 +30,9 @@ const SEED = 1;
 const TICKS_BEFORE_VICTORY = 60;
 const SEEDS_TRIED = 40;
 
-const { values } = parseArgs({ args: process.argv.slice(2).filter((arg) => arg !== "--"), options: { out: { type: "string" } } });
+const { values } = parseArgs({ args: process.argv.slice(2).filter((arg) => arg !== "--"), options: { out: { type: "string" }, only: { type: "string" } } });
 if (values.out === undefined) throw new Error("--out <folder> is missing");
+if (values.only !== undefined && values.only !== "voice-year") throw new Error(`--only knows "voice-year", not "${values.only}"`);
 const out = resolve(values.out);
 mkdirSync(out, { recursive: true });
 const world = loadWorld();
@@ -75,23 +82,25 @@ function fireScene(): { sim: Sim; tiles: Tiles } {
   throw new Error("no town with rubble, a fire and a warning mark at once");
 }
 
-function victoryScene(): Sim {
-  const play = (untilTick: number): { sim: Sim; won: boolean } => {
-    const sim = createSim(content, map, mission, SEED);
-    const settler = createSettler(content, mission, world.plan, SEED);
-    const port: SettlerPort = {
-      view: sim.view,
-      give(command) {
-        const receipt = sim.enqueue(command);
-        return receipt.queued ? (sim.applyCommands().rejected[0]?.reason ?? null) : receipt.reason;
-      },
-    };
-    while (sim.view.tick < untilTick) {
-      if (sim.view.tick % content.calendar.ticksPerDay === 0) settler.decide(port);
-      if (sim.step().events.some((event) => event.kind === "missionWon")) return { sim, won: true };
-    }
-    return { sim, won: false };
+/** The settler's own town, played up to a tick or to its victory. */
+function play(untilTick: number): { sim: Sim; won: boolean } {
+  const sim = createSim(content, map, mission, SEED);
+  const settler = createSettler(content, mission, world.plan, SEED);
+  const port: SettlerPort = {
+    view: sim.view,
+    give(command) {
+      const receipt = sim.enqueue(command);
+      return receipt.queued ? (sim.applyCommands().rejected[0]?.reason ?? null) : receipt.reason;
+    },
   };
+  while (sim.view.tick < untilTick) {
+    if (sim.view.tick % content.calendar.ticksPerDay === 0) settler.decide(port);
+    if (sim.step().events.some((event) => event.kind === "missionWon")) return { sim, won: true };
+  }
+  return { sim, won: false };
+}
+
+function victoryScene(): Sim {
   const first = play(8 * yearTicks);
   if (!first.won) throw new Error("the settler did not win");
   return play(first.sim.view.tick - TICKS_BEFORE_VICTORY).sim;
@@ -110,6 +119,11 @@ async function write(name: string, sim: Sim, tiles: Tiles, camera: { centreX: nu
   console.log(`${name}: tick ${String(sim.view.tick)}, ${String(sim.view.city().population)} people, ${String(sim.view.funds)} rings`);
 }
 
-const fire = fireScene();
-await write("fire", fire.sim, fire.tiles, { centreX: 54, centreY: 8, zoomStep: 2 });
-await write("victory", victoryScene(), {}, { centreX: 60, centreY: 18, zoomStep: 2 });
+if (values.only === "voice-year") {
+  const { ticksPerDay, daysPerMonth } = content.calendar;
+  await write("voice-year", play(yearTicks - (daysPerMonth + 1) * ticksPerDay).sim, {}, { centreX: 60, centreY: 18, zoomStep: 2 });
+} else {
+  const fire = fireScene();
+  await write("fire", fire.sim, fire.tiles, { centreX: 54, centreY: 8, zoomStep: 2 });
+  await write("victory", victoryScene(), {}, { centreX: 60, centreY: 18, zoomStep: 2 });
+}

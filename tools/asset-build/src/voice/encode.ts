@@ -19,7 +19,7 @@
 // a scratch folder; the hash in the list is always that of the master itself.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -176,7 +176,8 @@ export function encodeVoice(root: string, encode: VoiceEncodeDef): EncodeReport 
   const scratch = mkdtempSync(join(tmpdir(), "voice-encode-"));
   let lines: EncodedLine[];
   try {
-    lines = sources.lines.map((line) => encodeLine(root, line, encode, scratch));
+    // A line of a batch that is still being recorded waits for its master; any other line must have one.
+    lines = sources.lines.filter((line) => line.recorded || existsSync(join(root, line.master))).map((line) => encodeLine(root, line, encode, scratch));
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
@@ -193,7 +194,7 @@ const pad = (text: string, width: number): string => text.padEnd(width);
 const num = (value: number, digits: number, width: number): string => value.toFixed(digits).padStart(width);
 
 export function formatEncodeReport(report: EncodeReport): string {
-  const out = [`encoder: ${report.encoder}`, `${pad("line", 30)} master s  LUFS    TP | gain dB | shipped s  LUFS    TP   bytes`];
+  const out = [`encoder: ${report.encoder}`, `${pad("line", 34)} master s  LUFS    TP | gain dB | shipped s  LUFS    TP   bytes`];
   let masterSeconds = 0;
   let ms = 0;
   let bytes = 0;
@@ -202,7 +203,7 @@ export function formatEncodeReport(report: EncodeReport): string {
     ms += entry.ms;
     bytes += entry.bytes;
     out.push(
-      `${pad(`${line.id} (${line.language})`, 30)} ${num(seconds, 2, 8)} ${num(master.lufs, 1, 5)} ${num(master.truePeakDb, 1, 5)} | ${num(gainDb, 2, 7)} | ` +
+      `${pad(`${line.id} (${line.language})`, 34)} ${num(seconds, 2, 8)} ${num(master.lufs, 1, 5)} ${num(master.truePeakDb, 1, 5)} | ${num(gainDb, 2, 7)} | ` +
       `${num(entry.ms / 1000, 2, 9)} ${num(shipped.lufs, 1, 5)} ${num(shipped.truePeakDb, 1, 5)} ${String(entry.bytes).padStart(7)}`,
     );
   }

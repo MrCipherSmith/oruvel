@@ -34,6 +34,9 @@ const PLAIN_SCREEN_MARGIN = 0.12;
 /** Real milliseconds between two counts of the lasting states behind the Herald's cards. */
 const RECOUNT_MS = 500;
 
+/** voice: the lasting states (the start of their topics) that the watch tells as warnings. */
+const TROUBLES: readonly string[] = ["houseDry", "houseFalling", "harvestStuck", "noRoad", "fire."];
+
 type Stop = () => void;
 
 export interface GuidanceOptions {
@@ -104,6 +107,8 @@ export interface Guidance extends GuidanceBridge {
   mapPressed(): void;
   /** The player moved the view (dragged it or held a key): the hint on how to do that has done its work. */
   viewMoved(): void;
+  /** voice: true while nothing in the town asks for help: no warning card, and no lasting trouble behind one that was put away. */
+  calm(): boolean;
   /** What to keep in the save: plain data. */
   saved(): JsonObject;
   sample(): GuidanceSample;
@@ -386,6 +391,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       viewWasMoved = true;
       dirty = true;
     },
+    calm: () => !herald.sample().cards.some((card) => card.severity === "warning") && !watch.standing().some(({ topic }) => TROUBLES.some((trouble) => topic.startsWith(trouble))),
     saved() {
       const kept: { herald: HeraldSnapshot; guideDismissed: boolean; viewMoved: boolean; watch: WatchMemory } = {
         herald: herald.snapshot(), guideDismissed, viewMoved: viewWasMoved, watch: watch.memory(),

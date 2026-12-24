@@ -14,6 +14,7 @@ import { toggleCategory } from "../actions";
 import { guide, letter, placeLabel, setGuideDismissed, setLetterOpen, type GuideSample } from "../guidance";
 import * as store from "../store";
 import { t } from "../text/runtime";
+import { voice } from "../voice"; // voice
 import { CategoryGlyph, CheckGlyph, CloseGlyph } from "./glyphs";
 import { lowWindow, tallWindow } from "../windowClass";
 import { PennantGlyph, SheetGlyph, StepsGlyph } from "./guidanceGlyphs";
@@ -26,9 +27,13 @@ const chip = `${plate.plate} ${plate.button} ${styles.chip}`;
 export function LetterChip() {
   const sample = letter.value;
   if (sample === null || sample.open) return null;
+  // voice: a letter came during the mission. It waits here; it opens nothing by itself.
+  const fresh = (voice.value?.letter.unread ?? 0) > 0;
+  const label = t(fresh ? "guide.letter.new" : "guide.letter.reopen");
   return (
-    <button type="button" class={chip} data-testid="letter-reopen" title={t("guide.letter.reopen")} aria-label={t("guide.letter.reopen")} onClick={() => setLetterOpen(true)}>
+    <button type="button" class={`${chip} ${styles.sheet}`} data-testid="letter-reopen" data-new={fresh ? "yes" : "no"} title={label} aria-label={label} onClick={() => setLetterOpen(true)}>
       <SheetGlyph />
+      {fresh ? <span class={styles.fresh} aria-hidden="true" /> : null}
     </button>
   );
 }

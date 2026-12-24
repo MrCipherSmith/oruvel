@@ -1,6 +1,6 @@
 # Town lines: events that can happen in every town
 
-Status: texts for the owner's approval, not recorded yet. Date: 2026-12-24. 80 event lines. None names a town,
+Status: recorded and in the game (D_voice_variants); nobody has listened to them in the game yet. Date: 2026-12-24. 80 event lines. None names a town,
 a number, a goal figure or a "first time", so every mission can use them unchanged, mission 1 included.
 The lines and letters of mission 1 alone are in `m01-more-lines-script.md`.
 
@@ -8,7 +8,7 @@ One voice says everything: one synthesised voice, used with permission, speaking
 Tulven (D_voice_single). How to read each line: `assets/src/voice/ru/town-reading-guide-ru.md`; the same
 lines as data: `town-lines.json` beside it. A line id never changes once the line is approved.
 
-"Cue" says whether the game knows the moment today (`apps/game/src/voice/cues.ts`) or needs code for it.
+"Cue" says whether the game knows the moment: all of them do since D_voice_variants (`apps/game/src/voice/cues.ts`, `moments.ts`).
 "In all" counts the recorded line with its new variants. One of them is chosen at random when the
 moment comes, among those that have a recording.
 
@@ -83,7 +83,7 @@ Plays: the river is back at its low mark (watch topic `flood.gone`).
 
 ## `families.arrive`: Пришли новые жители
 
-- **Cue:** new, needs code. **How often:** at most once a year, after `family.first` was said.
+- **Cue:** exists. **How often:** at most once a year, after `family.first` was said.
 - **In all:** 3.
 
 ### `town.families.arrive.1`
@@ -106,7 +106,7 @@ Plays: residents came to a house (`residentsChanged` upwards), at any time after
 
 ## `harvest.year`: Жатва очередного года
 
-- **Cue:** new, needs code. **How often:** once a year, not in the year of `harvest.first`.
+- **Cue:** exists. **How often:** once a year, not in the year of `harvest.first`.
 - **In all:** 3.
 
 ### `town.harvest.year.1`
@@ -152,7 +152,7 @@ Plays: the year turns, the town has residents, and in the year that ended no fir
 
 ## `year.turn.trouble`: Поворот трудного года
 
-- **Cue:** new, needs code. **How often:** once a year, in place of `year.turn.quiet`.
+- **Cue:** exists. **How often:** once a year, in place of `year.turn.quiet`.
 - **In all:** 3.
 
 ### `town.year.turn.trouble.1`
@@ -221,7 +221,7 @@ Plays: a building catches fire (`fireStarted`).
 
 ## `fire.out`: Пожар потушили
 
-- **Cue:** new, needs code. **How often:** once a year.
+- **Cue:** exists. **How often:** once a year.
 - **In all:** 3.
 
 ### `town.fire.out.1`
@@ -244,7 +244,7 @@ Plays: a warden puts a fire out and the building stands (`fireOut`).
 
 ## `building.burnt`: Постройка сгорела
 
-- **Cue:** new, needs code. **How often:** once a year.
+- **Cue:** exists. **How often:** once a year.
 - **In all:** 2.
 
 ### `town.building.burnt.1`
@@ -261,7 +261,7 @@ Plays: a building burns down and rubble is left (`buildingBurnt`).
 
 ## `ruin.rebuilt`: Пожарище отстроили
 
-- **Cue:** exists. **How often:** now once a mission; with variants, once a year.
+- **Cue:** exists. **How often:** once a year (once a mission before there were variants).
 - **In all:** 4, with the recorded `m01.ruin.rebuilt`.
 
 ### `town.ruin.rebuilt.2`
@@ -284,7 +284,7 @@ Plays: rubble is rebuilt (`buildingRebuilt`).
 
 ## `fire.risk`: Риск пожара
 
-- **Cue:** exists. **How often:** now once a mission; with variants, once a year.
+- **Cue:** exists. **How often:** once a year (once a mission before there were variants).
 - **In all:** 4, with the recorded `m01.fire.risk`.
 
 ### `town.fire.risk.2`
@@ -307,7 +307,7 @@ Plays: a building's fire risk reaches the warning mark and the town has no staff
 
 ## `post.short`: Обход дозорного не достаёт до улицы
 
-- **Cue:** new, needs code. **How often:** once a year, in place of `fire.risk`.
+- **Cue:** exists. **How often:** once a year, in place of `fire.risk`.
 - **In all:** 2.
 
 ### `town.post.short.1`
@@ -324,7 +324,7 @@ Plays: a building's fire risk reaches the warning mark although a staffed watch 
 
 ## `forecast.strong`: Обещают высокую воду
 
-- **Cue:** new, needs code. **How often:** once a year.
+- **Cue:** exists. **How often:** once a year.
 - **In all:** 3.
 
 ### `town.forecast.strong.1`
@@ -347,7 +347,7 @@ Plays: the reading of the marker announces a Generous flood (`floodForecast`); n
 
 ## `forecast.weak`: Обещают невысокую воду
 
-- **Cue:** new, needs code. **How often:** once a year.
+- **Cue:** exists. **How often:** once a year.
 - **In all:** 3.
 
 ### `town.forecast.weak.1`
@@ -370,7 +370,7 @@ Plays: the reading of the marker announces a Low or Meagre flood (`floodForecast
 
 ## `plots.dry`: Разлив не дошёл до наделов
 
-- **Cue:** new, needs code. **How often:** once a year, after the `flood.going` line.
+- **Cue:** exists. **How often:** once a year, after the `flood.going` line.
 - **In all:** 3.
 
 ### `town.plots.dry.1`
@@ -393,7 +393,7 @@ Plays: the water has gone and at least one plot was not reached at all (watch to
 
 ## `hunger`: Еда кончилась
 
-- **Cue:** new, needs code. **How often:** once a year.
+- **Cue:** exists. **How often:** once a year.
 - **In all:** 3.
 
 ### `town.hunger.1`
@@ -416,7 +416,7 @@ Plays: stores and stalls are empty and no house has food (watch topic `storesEmp
 
 ## `house.dry`: Дом без воды
 
-- **Cue:** new, needs code. **How often:** once a year.
+- **Cue:** exists. **How often:** once a year.
 - **In all:** 3.
 
 ### `town.house.dry.1`
@@ -439,7 +439,7 @@ Plays: a house with residents has no water and will be left or will fall a tier 
 
 ## `funds.low`: В казне мало колец
 
-- **Cue:** exists. **How often:** now once a mission; with variants, once a year.
+- **Cue:** exists. **How often:** once a year (once a mission before there were variants).
 - **In all:** 4, with the recorded `m01.funds.low`; 2 of them in the other file.
 
 ### `town.funds.low.4`
@@ -450,7 +450,7 @@ Plays: the purse falls under the mission's low mark (watch topic `fundsLow`).
 
 ## `debt.start`: Город строит в долг
 
-- **Cue:** new, needs code. **How often:** once a year.
+- **Cue:** exists. **How often:** once a year.
 - **In all:** 2.
 
 ### `town.debt.start.1`
@@ -467,7 +467,7 @@ Plays: the purse goes below zero (watch topic `fundsDebt`).
 
 ## `gift.rescue`: Совет прислал помощь
 
-- **Cue:** new, needs code. **How often:** once a mission; then the `debt.start` line of that moment is dropped.
+- **Cue:** exists. **How often:** once a mission; then the `debt.start` line of that moment is dropped.
 - **In all:** 2.
 
 ### `town.gift.rescue.1`
@@ -484,7 +484,7 @@ Plays: the Council's one rescue gift of a mission arrives (`councilGift`, reason
 
 ## `fire.none.long`: Давно нет пожаров
 
-- **Cue:** new, needs code. **How often:** once in every such stretch.
+- **Cue:** exists. **How often:** once in every such stretch.
 - **In all:** 3.
 
 ### `town.fire.none.long.1`
@@ -507,7 +507,7 @@ Plays: two full years (a tunable) have passed without a fire in a town with resi
 
 ## `forecast.fair`: Обещают обычную воду
 
-- **Cue:** new, needs code. **How often:** once a year.
+- **Cue:** exists. **How often:** once a year.
 - **In all:** 2.
 
 ### `town.forecast.fair.1`
@@ -524,7 +524,7 @@ Plays: the reading of the marker announces a Fair flood (`floodForecast`).
 
 ## `hands.short`: Некому работать
 
-- **Cue:** new, needs code. **How often:** once a year.
+- **Cue:** exists. **How often:** once a year.
 - **In all:** 2.
 
 ### `town.hands.short.1`
@@ -541,7 +541,7 @@ Plays: a building stands without workers while no hands are free (watch topic `n
 
 ## `town.idle`: Город стоит без дела
 
-- **Cue:** new, needs code. **How often:** once a year.
+- **Cue:** exists. **How often:** once a year.
 - **In all:** 3.
 
 ### `town.idle.1`
@@ -564,7 +564,7 @@ Plays: a town with residents and an unwon mission in which nothing was placed fo
 
 ## `house.rises`: Дом стал лучше
 
-- **Cue:** exists. **How often:** now once a mission; with variants, once a year.
+- **Cue:** exists. **How often:** once a year (once a mission before there were variants).
 - **In all:** 3, with the recorded `m01.house.rises`.
 
 ### `town.house.rises.2`
@@ -581,7 +581,7 @@ Plays: a house rises a tier (`houseTierChanged` upwards); true for every tier.
 
 ## `stall.built`: Поставили съестную лавку
 
-- **Cue:** new, needs code. **How often:** once a year.
+- **Cue:** exists. **How often:** once a year.
 - **In all:** 2.
 
 ### `town.stall.built.1`
@@ -598,7 +598,7 @@ Plays: a food stall is placed (`buildingAdded`), any but the first in mission 1;
 
 ## `post.built`: Поставили дозорную вышку
 
-- **Cue:** new, needs code. **How often:** once a year.
+- **Cue:** exists. **How often:** once a year.
 - **In all:** 2.
 
 ### `town.post.built.1`
@@ -615,7 +615,7 @@ Plays: a watch post is placed (`buildingAdded`), any but the first in mission 1.
 
 ## `goal.lost`: Просьба Совета снова не выполнена
 
-- **Cue:** new, needs code. **How often:** once a year.
+- **Cue:** exists. **How often:** once a year.
 - **In all:** 2.
 
 ### `town.goal.lost.1`
@@ -632,7 +632,7 @@ Plays: in a later mission a goal was met and no longer holds (`goalChanged`, not
 
 ## `goal.again`: Просьба Совета снова выполнена
 
-- **Cue:** new, needs code. **How often:** once a year.
+- **Cue:** exists. **How often:** once a year.
 - **In all:** 2.
 
 ### `town.goal.again.1`
@@ -655,9 +655,8 @@ Plays: a goal that was lost holds again (`goalChanged`, met, after a loss) and t
   40, at the pace of the 23 recordings (about 80 ms a character). An estimate, not a measurement.
 - **Originality checklist** (`docs/originality-checklist.md`), applied to this batch by the AI coding
   assistant that wrote it, so not an independent review. (1) Written in this repository for this game; no
-  other work's text was consulted. (2) No origin record yet: these are documents; a record is owed for
-  each sound file when it ships. (3) No generating tool for sound or images was used and no game, studio
+  other work's text was consulted. (2) Each sound file has its origin record in
+  `assets/origin-log/voice.jsonl`. (3) No generating tool for sound or images was used and no game, studio
   or person is named. (4) No new name. (5) No new rule number; thresholds the cues need are named as
-  tunables. (6) No interface. (7) Read against `story-bible.md` section 4. (8) Not in the text catalogues yet:
-  that is a later change. (9) Several wordings for one event is a common convention; the images come from
+  tunables. (6) No interface. (7) Read against `story-bible.md` section 4. (8) In both text catalogues, word for word. (9) Several wordings for one event is a common convention; the images come from
   this valley's own setting: silt, cords, the herald and the chronicler's count.

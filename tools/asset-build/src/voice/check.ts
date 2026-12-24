@@ -5,6 +5,8 @@
 // It FAILS when
 //   - a line of a list has no master, or a master folder holds a sound file no list names;
 //   - a master is not the file its render log describes (the origin record rests on that log);
+//   - a line belongs to another moment in its list than in the table, or stands beside a line
+//     of another moment;
 //   - a line is not in the table of voiced lines (data/voice.json), or its words are not the
 //     words of the catalogue the game shows;
 //   - a line has no shipped file, the shipped file was made from another master or from other
@@ -13,6 +15,8 @@
 //     not know;
 //   - a shipped file carries tags (a title, a comment, the name of a tool or of a person):
 //     the files say nothing beyond what their container needs.
+// A line of a list marked `"recorded": false` that has no master yet is counted as waiting:
+// nothing else is asked of it, and the check does not fail.
 // It WARNS, for whoever prepares the masters, when a master is not what the reading guide asked for: not mono,
 // too little silence at an end, clipped, longer or shorter than expected, a long pause
 // inside. Whether a line is read well cannot be checked here: nobody listens.
@@ -72,6 +76,8 @@ export interface MasterFacts extends WavFacts {
 export interface VoiceCheck {
   readonly lines: number;
   readonly shipped: number;
+  /** Lines of a batch that is still being recorded, without a master yet: "<id> (<language>)". */
+  readonly waiting: readonly string[];
   readonly errors: readonly string[];
   readonly warnings: readonly string[];
   /** What was measured of every master that could be read. */
@@ -113,6 +119,8 @@ export function checkVoice(input: VoiceCheckInput): VoiceCheck {
   const errors: string[] = [...sources.errors];
   const warnings: string[] = [];
   const masters: MasterFacts[] = [];
+  const waits = new Set(sources.lines.filter((line) => !line.recorded && !existsSync(join(root, line.master))));
+  const lines = sources.lines.filter((line) => !waits.has(line));
 
   // Masters: one for each line, none besides, and each the file its render log describes.
   for (const folder of sources.folders) {
@@ -123,7 +131,7 @@ export function checkVoice(input: VoiceCheckInput): VoiceCheck {
   }
   const logs = new Map<string, ReadonlyMap<string, string>>();
   const masterHash = new Map<VoiceSourceLine, string>();
-  for (const line of sources.lines) {
+  for (const line of lines) {
     const file = join(root, line.master);
     if (!existsSync(file)) {
       errors.push(`${line.master}: line "${line.id}" (${line.language}) has no master`);
@@ -149,12 +157,15 @@ export function checkVoice(input: VoiceCheckInput): VoiceCheck {
   }
 
   // Words: every line is a voiced line of the game, and says what the catalogue shows.
-  for (const line of sources.lines) {
+  for (const line of lines) {
     const def = voice.lines.find((known) => known.id === line.id);
     if (def === undefined) {
       errors.push(`${line.list}: line "${line.id}" is not in the table of voiced lines (packages/content/data/voice.json)`);
       continue;
     }
+    if (line.event !== null && line.event !== def.moment) errors.push(`${line.list}: "${line.id}" belongs to the moment ${line.event} there and to ${def.moment} in packages/content/data/voice.json`);
+    const beside = line.variantOf === null ? undefined : voice.lines.find((known) => known.id === line.variantOf);
+    if (line.variantOf !== null && beside?.moment !== def.moment) errors.push(`${line.list}: "${line.id}" is a variant of "${line.variantOf}", which is no line of the moment ${def.moment}`);
     const shown = catalogues[line.language]?.[def.textKey];
     if (shown === undefined) errors.push(`${line.list}: the text key ${def.textKey} of "${line.id}" is not in the ${line.language} catalogue`);
     else if (shown !== line.text) errors.push(`${line.list}: the words of "${line.id}" differ from ${def.textKey} in the ${line.language} catalogue; what is spoken must be what is shown`);
@@ -167,10 +178,10 @@ export function checkVoice(input: VoiceCheckInput): VoiceCheck {
 
   // Shipped files: one for each line, made from this master, these words and these settings.
   const current = settingsHash(voice.encode);
-  if (sources.lines.length > 0 && files.settingsSha256 !== current) {
+  if (lines.length > 0 && files.settingsSha256 !== current) {
     errors.push(`${VOICE_FILES_JSON}: the shipped files were made with other encode settings than packages/content/data/voice.json gives now; run \`pnpm voice:encode\``);
   }
-  for (const line of sources.lines) {
+  for (const line of lines) {
     const entry = files.files.find((file) => file.line === line.id && file.language === line.language);
     if (entry === undefined) {
       errors.push(`${line.master}: line "${line.id}" (${line.language}) has no shipped file; run \`pnpm voice:encode\``);
@@ -184,7 +195,7 @@ export function checkVoice(input: VoiceCheckInput): VoiceCheck {
     if (entry.textSha256 !== sha256(line.text)) errors.push(`${SHIPPED_ROOT}/${entry.file}: the words of "${line.id}" changed after the file was made; the line needs a new recording`);
   }
   for (const entry of files.files) {
-    if (!sources.lines.some((line) => line.id === entry.line && line.language === entry.language)) {
+    if (!lines.some((line) => line.id === entry.line && line.language === entry.language)) {
       errors.push(`${VOICE_FILES_JSON}: "${entry.line}" (${entry.language}) is listed, and no list of lines names it`);
     }
     const file = join(root, SHIPPED_ROOT, entry.file);
@@ -200,11 +211,11 @@ export function checkVoice(input: VoiceCheckInput): VoiceCheck {
   for (const file of shippedVoiceFiles(root)) {
     if (!known.has(file)) errors.push(`${SHIPPED_ROOT}/${file}: ships, and ${VOICE_FILES_JSON} does not list it`);
   }
-  return { lines: sources.lines.length, shipped: files.files.length, errors, warnings, masters };
+  return { lines: lines.length, shipped: files.files.length, waiting: [...waits].map((line) => `${line.id} (${line.language})`), errors, warnings, masters };
 }
 
 export function formatVoiceCheck(check: VoiceCheck): string {
-  const lines = [...check.warnings.map((warning) => `WARN ${warning}`), ...check.errors.map((error) => `FAIL ${error}`)];
-  lines.push(`voice check: ${String(check.lines)} lines, ${String(check.shipped)} shipped files, ${String(check.warnings.length)} warnings, ${String(check.errors.length)} errors`);
+  const lines = [...check.waiting.map((line) => `WAIT ${line}: not recorded yet`), ...check.warnings.map((warning) => `WARN ${warning}`), ...check.errors.map((error) => `FAIL ${error}`)];
+  lines.push(`voice check: ${String(check.lines)} lines, ${String(check.shipped)} shipped files, ${String(check.waiting.length)} waiting for a recording, ${String(check.warnings.length)} warnings, ${String(check.errors.length)} errors`);
   return lines.join("\n");
 }

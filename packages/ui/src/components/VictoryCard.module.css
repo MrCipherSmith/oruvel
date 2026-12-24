@@ -62,6 +62,8 @@
   font-size: var(--rc-text-m);
   line-height: 1.45;
   overflow-wrap: anywhere;
+  /* Some letters are written in paragraphs. */
+  white-space: pre-line;
 }
 
 .choices {

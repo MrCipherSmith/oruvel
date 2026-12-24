@@ -52,16 +52,16 @@ export interface Scene {
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
 /** Plays the scenes in Node and writes their saves; answers the folder they are in. */
-export function writeScenes(): string {
+export function writeScenes(only?: "voice-year"): string {
   const folder = resolve(SHOTS_OUT_DIR, "scenes");
-  execFileSync("pnpm", ["--filter", "@rc/settler", "scenes", "--out", folder], { cwd: REPO_ROOT, stdio: ["ignore", 2, 2] });
+  execFileSync("pnpm", ["--filter", "@rc/settler", "scenes", "--out", folder, ...(only === undefined ? [] : ["--only", only])], { cwd: REPO_ROOT, stdio: ["ignore", 2, 2] });
   return folder;
 }
 
-/** Leaves the game, puts a scene's save in place of all autosaves and opens the game again, with another camera if one is given. */
-export async function openScene(page: BrowserPage, game: URL, folder: string, name: string, camera?: SceneCamera): Promise<Scene> {
+/** Leaves the game and puts a scene's save in place of all autosaves; `ui` is laid over what the save keeps for the interface. */
+export async function putScene(page: BrowserPage, game: URL, folder: string, name: string, ui: Readonly<Record<string, unknown>> = {}): Promise<Scene> {
   const scene = JSON.parse(readFileSync(resolve(folder, `${name}.json`), "utf8")) as Scene;
-  if (camera !== undefined) Object.assign(scene.envelope.ui, { camera });
+  Object.assign(scene.envelope.ui, ui);
   // A picture of the same site: no game runs there that could save over the scene.
   await page.goto(new URL("./icons/icon-192.png", game).href, { waitUntil: "load", timeout: 60_000 });
   await page.evaluate(`new Promise((done, failed) => {
@@ -78,6 +78,12 @@ export async function openScene(page: BrowserPage, game: URL, folder: string, na
       change.onabort = () => failed(change.error);
     };
   })`);
+  return scene;
+}
+
+/** Puts a scene's save in place (`putScene`) and opens the game again, with another camera if one is given. */
+export async function openScene(page: BrowserPage, game: URL, folder: string, name: string, camera?: SceneCamera): Promise<Scene> {
+  const scene = await putScene(page, game, folder, name, camera === undefined ? {} : { camera });
   await page.goto(game.href, { waitUntil: "load", timeout: 60_000 });
   await page.waitForFunction("window.__game && (window.__game.ready || window.__game.error)", undefined, { timeout: 120_000 });
   return scene;

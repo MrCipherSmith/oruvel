@@ -330,11 +330,19 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     view: cityView, content, mission, language: params.language, voice: voiceDef, files: loadVoiceFiles(), output: voiceOutput, clock: browserClock,
     continued, saved: savedUi?.["voice"], settings: voiceSettings,
     keepSettings: (settings) => keepVoiceSettings(storage, settings),
+    // Which of a moment's lines is said: a draw of the page's own. The simulation has its seeded streams and never sees it.
+    random: () => Math.random(),
+    calm: () => guidance.calm(),
+    // The deeds the Council still pays for; null for a town on the terms from before the deeds.
+    openCouncilDeeds() {
+      const deeds = cityView.mission.councilSteps();
+      return deeds.length === 0 ? null : deeds.filter((deed) => deed.open).length;
+    },
     textOf: (key) => t(key),
     // The hash in the address: a recording that was made again is asked for anew, whatever a cache holds.
     urlOf: (file) => `./${file.file}?v=${file.sha256.slice(0, 8)}`,
     keep(urls) {
-      // With a service worker the recordings of this mission are fetched once, one after the
+      // With a service worker the recordings this mission can use are fetched once, one after the
       // other, and it keeps them for play without a network (vite.config.ts). Without one
       // nothing would keep them, so nothing is fetched ahead.
       if (!("serviceWorker" in navigator) || navigator.serviceWorker.controller === null) return;

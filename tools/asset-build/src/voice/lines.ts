@@ -1,7 +1,11 @@
-// The voiced lines as the masters' folders list them: `assets/src/voice/<language>/` holds one
-// `<mission>-lines.json` per mission (id, file name, kind, text, expected length) and the
-// masters in `<mission>/`. A new language is a new folder with the same layout; nothing in
-// the code names a language.
+// The voiced lines as the masters' folders list them: `assets/src/voice/<language>/` holds
+// lists named `<name>-lines.json` (id, file name, kind, text, expected length) and the masters
+// in folders beside them. A list names its folder in its field `folder`; without the field the
+// folder is `<name>`. Several lists may share one folder (a mission's first lines and those
+// written later), and every line's id begins with the folder's name. A list with
+// `"recorded": false` is a batch that is still being recorded: a line of it without a master
+// waits and is no error. A new language is a new folder with the same layout; nothing in the
+// code names a language.
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -22,6 +26,12 @@ export interface VoiceSourceLine {
   /** The file name of the list this line came from, for messages. */
   readonly list: string;
   readonly kind: string;
+  /** The moment of the game the line belongs to, or null where the list does not say. */
+  readonly event: string | null;
+  /** The recorded line this one stands beside, or null. */
+  readonly variantOf: string | null;
+  /** False while the batch is still being recorded: the line may have no master yet. */
+  readonly recorded: boolean;
   /** The words, exactly as the player reads them. */
   readonly text: string;
   /** Repository path of the master. */
@@ -60,8 +70,7 @@ export function readVoiceSources(root: string): VoiceSources {
     if (!/^[a-z]{2}$/.test(language) || !statSync(join(base, language)).isDirectory()) continue;
     for (const list of names(join(base, language)).filter((name) => name.endsWith("-lines.json"))) {
       const where = `${VOICE_SOURCE_DIR}/${language}/${list}`;
-      const mission = list.slice(0, -"-lines.json".length);
-      let doc: { language?: unknown; lines?: unknown };
+      let doc: { language?: unknown; folder?: unknown; recorded?: unknown; lines?: unknown };
       try {
         doc = JSON.parse(readFileSync(join(base, language, list), "utf8")) as typeof doc;
       } catch {
@@ -73,20 +82,27 @@ export function readVoiceSources(root: string): VoiceSources {
         errors.push(`${where}: no list of lines`);
         continue;
       }
-      folders.push(`${VOICE_SOURCE_DIR}/${language}/${mission}`);
+      const name = doc.folder ?? list.slice(0, -"-lines.json".length);
+      if (typeof name !== "string" || !/^[a-z][a-z0-9]*$/.test(name)) {
+        errors.push(`${where}: the folder "${String(name)}" is not a plain name such as "m01"`);
+        continue;
+      }
+      const folder = `${VOICE_SOURCE_DIR}/${language}/${name}`;
+      if (!folders.includes(folder)) folders.push(folder);
       for (const entry of doc.lines as Record<string, unknown>[]) {
-        const { id, file, kind, text, seconds } = entry;
+        const { id, file, kind, text, seconds, event, variantOf } = entry;
         const range = typeof seconds === "string" ? /^(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)$/.exec(seconds) : null;
         if (typeof id !== "string" || typeof file !== "string" || typeof text !== "string" || range === null) {
           errors.push(`${where}: a line without id, file, text or a length such as "5–7" (${String(id)})`);
           continue;
         }
-        if (!id.startsWith(`${mission}.`)) errors.push(`${where}: line "${id}" does not belong to ${mission}`);
+        if (!id.startsWith(`${name}.`)) errors.push(`${where}: line "${id}" does not belong to the folder ${name}`);
         if (!MASTER_EXTENSIONS.some((extension) => file === `${id}.${language}${extension}`)) errors.push(`${where}: the file of "${id}" must be named ${id}.${language}.wav (or .flac, .mp3), not ${file}`);
         if (lines.some((line) => line.id === id && line.language === language)) errors.push(`${where}: line "${id}" is listed twice`);
         lines.push({
           id, language, list: where, kind: typeof kind === "string" ? kind : "", text,
-          master: `${VOICE_SOURCE_DIR}/${language}/${mission}/${file}`, secondsMin: Number(range[1]), secondsMax: Number(range[2]),
+          event: typeof event === "string" ? event : null, variantOf: typeof variantOf === "string" ? variantOf : null, recorded: doc.recorded !== false,
+          master: `${folder}/${file}`, secondsMin: Number(range[1]), secondsMax: Number(range[2]),
         });
       }
     }

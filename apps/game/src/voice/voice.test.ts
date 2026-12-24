@@ -26,7 +26,7 @@ interface FakeSound extends VoiceSound {
   stopped: boolean;
 }
 
-function setUp(options: { language?: string; settings?: VoiceSettings; unlocked?: boolean; continued?: boolean; saved?: unknown; files?: VoiceFilesDef } = {}) {
+function setUp(options: { language?: string; settings?: VoiceSettings; unlocked?: boolean; continued?: boolean; saved?: unknown; files?: VoiceFilesDef; random?: () => number } = {}) {
   const language = options.language ?? "ru";
   const clock = fakeClock();
   const town = fakeTown();
@@ -54,6 +54,8 @@ function setUp(options: { language?: string; settings?: VoiceSettings; unlocked?
     continued: options.continued ?? false, saved: options.saved,
     settings: options.settings ?? { volumePercent: 80, muted: false },
     keepSettings: (settings) => void kept.push(settings),
+    // The first line of a pool that was not said last, unless a test draws otherwise.
+    random: options.random ?? (() => 0),
     textOf: (key) => TEXT[language]?.[key] ?? "",
     urlOf: (file) => `./${file.file}?v=${file.sha256.slice(0, 8)}`,
     keep: (urls) => void keptUrls.push([...urls]),
@@ -223,7 +225,7 @@ describe("the game's voice: the herald's lines", () => {
     expect(last().strip?.id).toBe("m01.funds.low");
   });
 
-  it("asks once for the recordings of the mission to be kept, when the first is spoken", () => {
+  it("asks once for the recordings this mission can use to be kept, its own first, when the first is spoken", () => {
     const { voice, heard, keptUrls, pass } = setUp();
     heard([well], []);
     voice.dismissLine("m01.well.first");
@@ -231,7 +233,91 @@ describe("the game's voice: the herald's lines", () => {
     heard([], [{ topic: "flood.came" }]);
     expect(keptUrls).toHaveLength(1);
     expect(keptUrls[0]).toHaveLength(FILES.files.filter((file) => file.language === "ru").length);
-    expect(keptUrls[0]?.every((url) => /^\.\/voice\/ru\/m01\.[a-z.]+\.ru\.m4a\?v=[0-9a-f]{8}$/.test(url))).toBe(true);
+    expect(keptUrls[0]?.every((url) => /^\.\/voice\/ru\/(m01|town)\.[a-z0-9.]+\.ru\.m4a\?v=[0-9a-f]{8}$/.test(url))).toBe(true);
+    const firstShared = keptUrls[0]?.findIndex((url) => url.includes("/town.")) ?? -1;
+    expect(firstShared).toBe(FILES.files.filter((file) => file.line.startsWith("m01.")).length);
+  });
+
+  it("says another of a moment's lines when the draw falls on it, with its own words and its own recording", () => {
+    const { heard, sounds, last } = setUp({ random: () => 0.99 });
+    heard([], [{ topic: "flood.came" }]);
+    expect(last().strip).toEqual({ id: "town.flood.coming.4", textKey: "voice.town.flood.coming.4", spoken: true });
+    expect(sounds.map((sound) => sound.url)).toEqual([expect.stringMatching(urlOf("town.flood.coming.4"))]);
+  });
+});
+
+describe("the game's voice: the Council's letters during the mission", () => {
+  const arrive = (game: ReturnType<typeof setUp>): void => {
+    game.voice.letter(true);
+    game.voice.letter(false);
+    game.pass(PLAY.gapMs);
+    game.town.population = 100;
+    game.town.days(1);
+    game.voice.looked([]);
+    game.pass(16);
+  };
+
+  it("a letter that comes says nothing and marks the button; opened, it is shown and read once", () => {
+    const game = setUp();
+    arrive(game);
+    expect(game.sounds).toHaveLength(1); // the opening letter's
+    expect(game.last()).toMatchObject({ strip: null, reading: null, letter: { count: 2, unread: 1 } });
+    game.voice.letter(true);
+    game.pass(16);
+    expect(game.last()).toMatchObject({ reading: "letter", letter: { textKey: "voice.m01.letter.hundred.1", number: 2, count: 2, unread: 0 } });
+    expect(game.sounds[1]?.url).toMatch(urlOf("m01.letter.hundred.1"));
+    game.voice.letter(false);
+    game.voice.letter(true);
+    game.pass(2000);
+    expect(game.sounds).toHaveLength(2);
+    expect(game.last().letter.number).toBe(2);
+    game.voice.listen("letter");
+    expect(game.sounds).toHaveLength(3);
+  });
+
+  it("the opening letter stays in the sheet: turning back shows it, and a turned page falls silent", () => {
+    const game = setUp();
+    arrive(game);
+    game.voice.letter(true);
+    game.voice.turnLetter(-1);
+    expect(game.sounds[1]?.stopped).toBe(true);
+    expect(game.last()).toMatchObject({ reading: null, letter: { textKey: null, number: 1, count: 2 } });
+    game.pass(PLAY.gapMs); // the breath after what was being read
+    game.voice.listen("letter");
+    expect(game.sounds[2]?.url).toMatch(urlOf("m01.letter.open"));
+    game.voice.turnLetter(-1); // there is none before it
+    expect(game.sounds[2]?.stopped).toBe(false);
+    game.voice.turnLetter(1);
+    expect(game.last().letter.number).toBe(2);
+    expect(game.sounds).toHaveLength(3); // both were read already
+  });
+
+  it("several letters are opened oldest first, and what was not opened survives the save", () => {
+    const first = setUp();
+    first.town.funds = -1500;
+    first.town.rescueGift = 0;
+    arrive(first);
+    expect(first.last().letter).toMatchObject({ count: 3, unread: 2 });
+    first.voice.letter(true);
+    first.pass(16);
+    expect(first.last().letter).toMatchObject({ number: 2, unread: 1 });
+    const saved = JSON.parse(JSON.stringify(first.voice.saved())) as unknown;
+    const again = setUp({ continued: true, saved });
+    expect(again.last().letter).toMatchObject({ count: 3, unread: 1 });
+    again.voice.letter(true);
+    again.pass(16);
+    expect(again.last().letter).toMatchObject({ textKey: "voice.m01.letter.debt.1", number: 3, unread: 0 });
+  });
+
+  it("in English, or with the voice off, the letter comes and is shown, and nothing is asked for", () => {
+    for (const options of [{ language: "en" }, { settings: { volumePercent: 80, muted: true } }]) {
+      const game = setUp(options);
+      arrive(game);
+      game.voice.letter(true);
+      game.pass(16);
+      expect(game.last()).toMatchObject({ reading: null, letter: { textKey: "voice.m01.letter.hundred.1", unread: 0 } });
+      expect(game.sounds).toHaveLength(0);
+    }
   });
 });
 
@@ -284,7 +370,7 @@ describe("the game's voice: the setting and the save", () => {
   it("gives the simulation nothing: it holds a view and returns data", () => {
     const { voice } = setUp();
     voice.letter(true);
-    expect(Object.keys(voice.saved()).sort()).toEqual(["halfMonth", "said", "trouble", "wonYear", "year"]);
+    expect(Object.keys(voice.saved()).sort()).toEqual(["burnt", "fireFree", "fireFreeDue", "goals", "halfMonth", "last", "letters", "partYear", "said", "trouble", "unread", "wonYear", "year"]);
   });
 });
 

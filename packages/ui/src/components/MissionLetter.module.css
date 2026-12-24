@@ -120,6 +120,39 @@
   margin-inline-end: auto;
 }
 
+/* Between several letters: two arrows and which one this is. */
+.turn {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  padding: 0;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+}
+
+.arrow:disabled {
+  opacity: 0.35;
+}
+
+.arrow:not(:disabled):hover {
+  background: var(--rc-plate-raised);
+}
+
 .begin {
   padding: 0.4375rem 1rem;
   border-radius: 1.25rem;
@@ -233,6 +266,16 @@
 
 :global(html[data-rc-window="tall"]) .body {
   font-size: 0.9375rem;
+}
+
+:global(html[data-rc-window="tall"]) .arrow {
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+}
+
+/* With arrows the row is too narrow for three things side by side: the last button takes a row of its own. */
+:global(html[data-rc-window="tall"]) .foot:has(.turn) {
+  flex-wrap: wrap;
 }
 
 :global(html[data-rc-window="tall"]) .foot {

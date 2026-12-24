@@ -16,6 +16,17 @@ const STEP = 1024;
 export const BARLEY = content.goods.findIndex((good) => good.id === "barley");
 export const kindOf = (id: string): number => content.buildings.findIndex((kind) => kind.id === id);
 
+/** A building of the stand-in: only what the voice asks of one. Its id is its place in the list. */
+export interface FakeBuilding {
+  readonly kind: string;
+  /** Units of barley it holds. */
+  stock?: number;
+  builtDay?: number;
+  /** A watch post: whether it works, and the road steps from it to any other building (-1: no road). */
+  works?: boolean;
+  steps?: number;
+}
+
 export interface FakeTown {
   readonly view: SimView;
   tick: number;
@@ -24,8 +35,14 @@ export interface FakeTown {
   residents: number;
   barley: number;
   status: MissionStatus;
-  /** Deeds the Council would still pay for. */
-  openDeeds: number;
+  funds: number;
+  /** What the Council still holds or sends. */
+  rescueGift: number;
+  allowance: number;
+  grainWaiting: number;
+  /** Residents with food at home. */
+  fed: number;
+  readonly buildings: FakeBuilding[];
   /** Moves the date on. */
   days(count: number): void;
   months(count: number): void;
@@ -50,7 +67,12 @@ export function fakeTown(): FakeTown {
     residents: 0,
     barley: 0,
     status: "playing",
-    openDeeds: 0,
+    funds: 1500,
+    rescueGift: 1500,
+    allowance: 130,
+    grainWaiting: 20,
+    fed: 0,
+    buildings: [],
     days(count) { town.tick += count * TICKS_PER_DAY; },
     months(count) { town.tick += count * DAYS_PER_MONTH * TICKS_PER_DAY; },
     view: {
@@ -66,9 +88,24 @@ export function fakeTown(): FakeTown {
           { kind: "stock", good: BARLEY, tier: -1, current: town.barley, target: 60, met: town.barley >= 60 },
         ];
       },
-      get mission() { return { status: town.status, councilSteps: () => Array.from({ length: town.openDeeds }, () => ({ open: true })) }; },
-      city: () => ({ population: town.population }),
-      flood: { active: true, lowWaterLevel: 0, get levelFp() { return level(town.tick); }, levelFpAt: (tick: number) => level(tick) },
+      start: { startTick: 3 * DAYS_PER_MONTH * TICKS_PER_DAY },
+      get mission() { return { status: town.status, yearlyAllowance: town.allowance, rescueGiftWaiting: town.rescueGift, councilGrainWaiting: town.grainWaiting }; },
+      city: () => ({ population: town.population, funds: town.funds, debtLimit: -2000, fedResidents: town.fed }),
+      buildings: {
+        get slots() { return town.buildings.length; },
+        get alive() { return town.buildings.map(() => 1); },
+        get ruin() { return town.buildings.map(() => 0); },
+        get kind() { return town.buildings.map((building) => kindOf(building.kind)); },
+        get builtDay() { return town.buildings.map((building) => building.builtDay ?? 0); },
+        slotOf: (id: number) => (id < town.buildings.length ? id : -1),
+        stockTotal: (slot: number) => town.buildings[slot]?.stock ?? 0,
+        stock: (slot: number, good: number) => (good === BARLEY ? (town.buildings[slot]?.stock ?? 0) : 0),
+        workers: (slot: number) => (town.buildings[slot]?.works === true ? 1 : 0),
+        workersNeeded: () => 1,
+        patrol: (slot: number) => (town.buildings[slot]?.kind === "watch_post" ? { block: town.buildings[slot]?.works === true ? "none" : "hands", stepBudget: 34, intervalNow: 16 } : null),
+        roundStepsTo: (slot: number) => town.buildings[slot]?.steps ?? -1,
+      },
+      flood: { active: true, strengths: content.flood.strengths, lowWaterLevel: 0, get levelFp() { return level(town.tick); }, levelFpAt: (tick: number) => level(tick) },
     } as unknown as SimView,
   };
   return town;

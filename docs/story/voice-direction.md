@@ -13,6 +13,12 @@ Who the speakers are: `story-bible.md`, section 3. What they say in mission 1:
 > kept as a description of whose words a line carries, not of three voices. Rule 2 below holds. The per-line reading guide is
 > `assets/src/voice/ru/m01-reading-guide-ru.md`.
 
+> **Several lines for one moment (2026-12-24, D_voice_variants).** Mission 1 has 126 recorded lines in Russian:
+> the 23 of the first script and 103 more (`m01-more-lines-script.md`, `town-lines-script.md`). A moment that
+> repeats has a pool of two to four lines; the game draws one that has a recording and is not the one said
+> last. Section 4 below keeps its targets; what differs from it in today's files is said there, and the table
+> of moments is `packages/content/data/voice.json`.
+
 ## 1. Two rules that come before everything else
 
 1. **The brief never names a real person or an existing character.** No actor, announcer, singer,
@@ -148,21 +154,22 @@ Web Audio).
 <line id>.<language>.m4a        m01.flood.coming.ru.m4a     m01.letter.open.en.m4a
 ```
 
-Line ids are lower-case Latin letters, digits and dots, start with the mission (`m01`), and never
-change after a line is approved. Masters carry a take number as well (`m01.flood.coming.ru.t03.wav`)
-and are kept outside the shipped tree. Proposed places, to be confirmed by whoever builds the audio
-package: masters under `assets/src/voice/<language>/`, shipped files under `assets/built/voice/<language>/`,
-which the origin check already treats as shipped.
+Line ids are lower-case Latin letters, digits and dots, start with the mission (`m01`) or, for a line
+that any town may say, with `town`, and never change after a line is approved. A second or third line of
+a moment carries a number at its end (`town.flood.coming.3`). Masters carry a take number as well (`m01.flood.coming.ru.t03.wav`)
+and are kept outside the shipped tree. Built (D_voice_in_game, D_voice_variants): masters under
+`assets/src/voice/<language>/<folder>/`, where the folder is the first part of the line ids (`m01`, `town`) and
+several lists of lines may share one; shipped files under `apps/game/public/voice/<language>/`.
 
 **A manifest** lists every voiced line: line id, speaker, text key, file per language, length in
 milliseconds. A content test can then fail when a voiced line has no text key, a text has changed
 after its file was rendered (compare a hash of the text stored in the manifest), or a file is missing.
 That test is what keeps "every sound has a visual twin" true for voice.
 
-**Size.** Mission 1 is about three minutes of speech per language, about 1.5 MB at the shipped
-settings; eight missions come to roughly 12 MB per language. Voice files are best fetched per mission
-and kept for offline play then, not all at first launch. The numbers are estimates until a first batch
-is rendered.
+**Size, measured on 2026-12-24.** The 126 Russian files are 19.4 minutes and 9,374,135 bytes (8.9 MiB) at the
+shipped settings: 46 files belong to mission 1 and 80 to every town, so a later mission adds only its
+own. None of it is in the first load. A file is fetched when its line is spoken; the others the mission can say
+follow one after the other where a service worker keeps them for offline play.
 
 ## 5. Origin log
 
@@ -234,6 +241,8 @@ below is a tunable to be set in data with its own note.
 - Game speed does not change the voice: a line is spoken at its recorded pace at 1x, 2x and 4x. Pausing
   the game does not stop a line, so a letter can be listened to on pause; the simulation never waits
   for audio and audio never affects it (FR-AUD-06).
+- A letter that comes during a mission is no line in this queue. It marks the letter button, stops nothing
+  and covers nothing; the player opens the sheet when it suits and hears it then, once (D_voice_variants).
 - The opening letter starts with the briefing, after the first click of the session (FR-AUD-01). It
   never blocks the button that starts the mission. Closing the briefing lets the letter fade out.
 
@@ -244,8 +253,8 @@ below is a tunable to be set in data with its own note.
 - A letter has one small control that plays it again from the start; reopening the briefing does not
   start the voice by itself after the first time.
 
-**Where "already played" is kept.** The list of line ids already spoken in a town belongs with that
-town's save, in the interface section beside the Herald log (FR-SAVE-14: saved, never hashed). Then a
+**Where "already played" is kept.** What was already spoken of in a town, and which line was said last for
+each moment, belongs with that town's save, in the interface section beside the Herald log (FR-SAVE-14: saved, never hashed). Then a
 loaded save does not repeat its opening letter, and the simulation state knows nothing of voice.
 
 **Languages.** The text follows the language setting. Russian voice is the first batch. Whether English

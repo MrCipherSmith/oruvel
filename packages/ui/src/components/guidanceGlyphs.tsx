@@ -39,6 +39,15 @@ export function SheetGlyph() {
   );
 }
 
+/** voice: to the letter before this one, or to the one after it. */
+export function TurnGlyph({ step }: { readonly step: 1 | -1 }) {
+  return (
+    <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true">
+      <path d={step === 1 ? "M5 2.5 11.5 8 5 13.5Z" : "M11 2.5 4.5 8 11 13.5Z"} />
+    </svg>
+  );
+}
+
 export function PennantGlyph() {
   return (
     <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true">

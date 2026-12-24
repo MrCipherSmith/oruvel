@@ -43,7 +43,7 @@ export type {
 // --- guidance: end ---
 // --- voice (the strip of the herald's words, "listen" of a letter, the voice setting): begin ---
 export { connectVoice } from "./voice";
-export type { VoiceBridge, VoiceLineSnapshot, VoicePanel, VoiceSnapshot } from "./voice";
+export type { VoiceBridge, VoiceLetterSnapshot, VoiceLineSnapshot, VoicePanel, VoiceSnapshot } from "./voice";
 // --- voice: end ---
 // --- the Almanac (the reference book and its "how it works" links): begin ---
 export { BOOK_TOPICS, connectRefBook } from "./refbook";

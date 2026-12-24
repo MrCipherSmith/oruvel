@@ -1,4 +1,4 @@
-// The voice of the game, joined (D_voice_in_game): the cues say which line belongs to what
+// The voice of the game, joined (D_voice_in_game, D_voice_variants): the cues say which line belongs to what
 // happened, the queue says which line is said now, the output plays its recording, and the
 // interface is told which words stand on screen. This is the shell's side of `VoiceBridge`.
 //
@@ -6,6 +6,13 @@
 // no pause, no wait (FR-AUD-06). What it keeps with the city (`saved`, in the save's
 // interface section, never hashed) is which lines were said. How loud the voice is belongs
 // to the player, not to a city: `settings.ts`.
+//
+// THE COUNCIL'S LETTERS lie in one sheet (the mission's letter panel): the letter that opened
+// the mission first, then those that came during it. A letter that comes is no line on the
+// strip and stops nothing: the letter button is marked, the player opens the sheet when it
+// suits, sees the oldest letter not read yet and hears it then, once, as with the first one.
+// It is read at that moment and not when it comes because its words are in the sheet: a voice
+// without its words on screen would break FR-AUD-01.
 //
 // A line without a recording in the language of the page is shown and not spoken: the
 // Russian recording is never played under English words. A recording in another language is
@@ -37,13 +44,19 @@ export interface GameVoiceOptions {
   /** What `saved()` returned when the city was last saved, or anything else. */
   readonly saved?: unknown;
   readonly settings: VoiceSettings;
+  /** A number from 0 up to 1 for the choice among the lines of a moment. The shell's own, never the simulation's. */
+  random(): number;
+  /** How many deeds the Council still pays for are not done yet; null, or no such option, for a town whose Council pays for none. */
+  openCouncilDeeds?(): number | null;
+  /** True while no warning stands in the town. */
+  calm?(): boolean;
   /** Told of every change of the setting, to keep it. */
   keepSettings(settings: VoiceSettings): void;
   /** The words of a text key in the language of the page: their length gives the reading time. */
   textOf(key: TextKey): string;
   /** The address of a shipped recording. */
   urlOf(file: VoiceFile): string;
-  /** Told once, when the first recording is asked for: the addresses of all recordings of this mission, to keep for play without a network. */
+  /** Told once, when the first recording is asked for: the addresses of all recordings this mission can use, its own first, to keep for play without a network. */
   keep?(urls: readonly string[]): void;
 }
 
@@ -57,6 +70,9 @@ export interface VoiceFacts {
   readonly asked: readonly string[];
   /** Lines the queue gave up, as "id:reason". */
   readonly dropped: readonly string[];
+  /** The Council's letters that came during the mission, oldest first, and how many letters were not opened yet. */
+  readonly letters: readonly string[];
+  readonly unread: number;
   readonly muted: boolean;
   readonly volumePercent: number;
 }
@@ -87,7 +103,15 @@ export function createGameVoice(options: GameVoiceOptions): GameVoice {
   const play = voice.play;
   const prefix = options.mission === null ? "" : linePrefix(options.mission.id);
   const table = new Map(voice.lines.map((line) => [line.id, line]));
-  const cues = createVoiceCues({ view: options.view, content: options.content, lines: voice.lines, prefix, continued: options.continued, saved: options.saved });
+  const moments = new Map(voice.moments.map((moment) => [moment.id, moment]));
+  const fileOf = (id: string): VoiceFile | null => voiceFileOf(files, id, language);
+  const cues = createVoiceCues({
+    view: options.view, content: options.content, voice, prefix, continued: options.continued, saved: options.saved,
+    hasFile: (id) => fileOf(id) !== null,
+    random: () => options.random(),
+    ...(options.openCouncilDeeds === undefined ? {} : { openCouncilDeeds: options.openCouncilDeeds.bind(options) }),
+    ...(options.calm === undefined ? {} : { calm: options.calm.bind(options) }),
+  });
   let settings = options.settings;
   const audible = (): boolean => !settings.muted && settings.volumePercent > 0;
   const asked: string[] = [];
@@ -99,7 +123,7 @@ export function createGameVoice(options: GameVoiceOptions): GameVoice {
     play(url) {
       if (!kept) {
         kept = true;
-        options.keep?.(files.files.filter((file) => file.language === language && file.line.startsWith(`${prefix}.`)).map((file) => options.urlOf(file)));
+        options.keep?.(cues.playable().flatMap((id) => fileOf(id) ?? []).map((file) => options.urlOf(file)));
       }
       return output.play(url);
     },
@@ -114,13 +138,13 @@ export function createGameVoice(options: GameVoiceOptions): GameVoice {
   let listener: ((snapshot: VoiceSnapshot) => void) | null = null;
   let dirty = true;
 
-  const fileOf = (id: string): VoiceFile | null => voiceFileOf(files, id, language);
   const request = (id: string): VoiceRequest | null => {
     const line = table.get(id);
-    if (line === undefined) return null;
+    const moment = moments.get(line?.moment ?? "");
+    if (line === undefined || moment === undefined) return null;
     const file = fileOf(id);
     const readMs = Math.max(play.readMinMs, Math.min(play.readMaxMs, options.textOf(line.textKey).length * play.readMsPerChar));
-    return { id, rank: line.rank, place: line.place, url: file === null ? null : options.urlOf(file), readMs };
+    return { id, rank: moment.rank, place: moment.place, url: file === null ? null : options.urlOf(file), readMs };
   };
   const say = (id: string, urgent = false): void => {
     const line = request(id);
@@ -129,23 +153,37 @@ export function createGameVoice(options: GameVoiceOptions): GameVoice {
     queue.say(line, clock.now(), urgent);
     dirty = true;
   };
-  const panelLine = (panel: VoicePanel): string | null => cues.lineOf(panel === "letter" ? "letter.open" : "victory");
-  const voiced: readonly VoicePanel[] = (["letter", "victory"] as const).filter((panel) => {
+  /** The letters in the sheet: the one that opened the mission (null when it has no line of its own), then those that came. */
+  const letters = (): readonly (string | null)[] => [cues.lineOf("letter.open"), ...cues.letters()];
+  /** The letter the sheet shows, counted from 0. */
+  let shown = 0;
+  const isUnread = (id: string | null): boolean => id !== null && cues.unread(id);
+  const panelLine = (panel: VoicePanel): string | null => (panel === "letter" ? (letters()[shown] ?? null) : cues.lineOf("victory"));
+  const isVoiced = (panel: VoicePanel): boolean => {
     const id = panelLine(panel);
     return id !== null && fileOf(id) !== null;
-  });
-  const victoryLine = panelLine("victory");
-  const victoryKey = victoryLine === null ? null : (table.get(victoryLine)?.textKey ?? null);
+  };
+  const keyOf = (id: string | null): TextKey | null => (id === null ? null : (table.get(id)?.textKey ?? null));
+  /** The sheet shows a letter: read aloud by itself the first time only; later its "listen" asks for it. */
+  const showLetter = (): void => {
+    const id = letters()[shown] ?? null;
+    // A letter the player opens during the mission is their own request: the line being said gives way.
+    if (id !== null && cues.readLetter(id)) say(id, shown > 0 && audible());
+    dirty = true;
+  };
   const recorded = files.files.some((file) => file.language === language);
 
   const snapshot = (): VoiceSnapshot => {
     const now = queue.now();
     const line = now === null ? undefined : table.get(now.id);
+    const sheet = letters();
     return {
       strip: now !== null && line !== undefined && now.place === "strip" ? { id: now.id, textKey: line.textKey, spoken: now.sound === "spoken" } : null,
       reading: now !== null && now.place !== "strip" && now.sound === "spoken" ? now.place : null,
-      voiced,
-      victoryKey,
+      voiced: (["letter", "victory"] as const).filter(isVoiced),
+      victoryKey: keyOf(panelLine("victory")),
+      // The opening letter's words are the mission's own and stand in the letter panel already.
+      letter: { textKey: shown === 0 ? null : keyOf(sheet[shown] ?? null), number: shown + 1, count: sheet.length, unread: sheet.filter(isUnread).length },
       volumePercent: settings.volumePercent,
       muted: settings.muted,
       recorded,
@@ -188,22 +226,36 @@ export function createGameVoice(options: GameVoiceOptions): GameVoice {
       if (id !== null && audible()) say(id, true);
       push();
     },
+    turnLetter(step) {
+      const next = Math.max(0, Math.min(letters().length - 1, shown + step));
+      if (next === shown) return;
+      queue.end(clock.now(), { place: "letter" });
+      shown = next;
+      showLetter();
+      push();
+    },
     hush(panel) {
       if (queue.end(clock.now(), { place: panel })) push();
     },
     heard(events, messages) {
       // The choice on the victory card closes it: the Council's letter there ends.
       if (events.some((event) => event.kind === "missionContinued") && queue.end(clock.now(), { place: "victory" })) dirty = true;
+      const before = cues.letters().length;
       for (const id of cues.events(events, messages)) say(id);
+      if (cues.letters().length !== before) dirty = true;
     },
     looked(messages) {
+      const before = cues.letters().length;
       for (const id of cues.look(messages)) say(id);
+      if (cues.letters().length !== before) dirty = true;
     },
     letter(open) {
       if (open) {
-        // Read aloud by itself the first time only; later the letter's "listen" asks for it.
-        const id = cues.letterOpened();
-        if (id !== null) say(id);
+        // The oldest letter not read yet, else the newest there is.
+        const sheet = letters();
+        const waiting = sheet.findIndex(isUnread);
+        shown = waiting >= 0 ? waiting : sheet.length - 1;
+        showLetter();
       } else if (queue.end(clock.now(), { place: "letter" })) dirty = true;
     },
     frame() {
@@ -214,7 +266,7 @@ export function createGameVoice(options: GameVoiceOptions): GameVoice {
     snapshot,
     facts() {
       const now = queue.now();
-      return { line: now?.id ?? null, sound: now?.sound ?? null, waiting: queue.waiting(), asked: [...asked], dropped: [...dropped], muted: settings.muted, volumePercent: settings.volumePercent };
+      return { line: now?.id ?? null, sound: now?.sound ?? null, waiting: queue.waiting(), asked: [...asked], dropped: [...dropped], letters: [...cues.letters()], unread: letters().filter(isUnread).length, muted: settings.muted, volumePercent: settings.volumePercent };
     },
   };
 }

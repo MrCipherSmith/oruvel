@@ -21,6 +21,17 @@ export interface VoiceLineSnapshot {
   readonly spoken: boolean;
 }
 
+/** The letters of the Council in the letter panel: the one that opened the mission and those that came during it. */
+export interface VoiceLetterSnapshot {
+  /** The words of the letter that is shown, or null for the opening letter, whose words the panel has from the mission. */
+  readonly textKey: TextKey | null;
+  /** Which letter is shown (1 is the opening one), of how many. */
+  readonly number: number;
+  readonly count: number;
+  /** Letters that were not opened yet: the letter button is marked. */
+  readonly unread: number;
+}
+
 export interface VoiceSnapshot {
   readonly strip: VoiceLineSnapshot | null;
   /** The panel with the letter that is read aloud now, or will be from the first click on; null for none. */
@@ -29,6 +40,7 @@ export interface VoiceSnapshot {
   readonly voiced: readonly VoicePanel[];
   /** The words of the Council's letter on the victory card, or null when this mission has none. */
   readonly victoryKey: TextKey | null;
+  readonly letter: VoiceLetterSnapshot;
   /** 0 to 100. */
   readonly volumePercent: number;
   readonly muted: boolean;
@@ -48,6 +60,8 @@ export interface VoiceBridge {
   listen(panel: VoicePanel): void;
   /** Ends the reading of a panel's letter. */
   hush(panel: VoicePanel): void;
+  /** Shows the letter before (-1) or after (1) the one in the letter panel. */
+  turnLetter(step: 1 | -1): void;
 }
 
 /** Steps of the volume slider, in percent. Interface only: how fine a hand can set it. */
@@ -95,6 +109,10 @@ export function dismissVoiceLine(id: string): void {
 export function toggleReading(panel: VoicePanel): void {
   if (voice.value?.reading === panel) port?.hush(panel);
   else port?.listen(panel);
+}
+
+export function turnLetter(step: 1 | -1): void {
+  port?.turnLetter(step);
 }
 
 /** Escape: folds the voice setting. False when it was not open. */

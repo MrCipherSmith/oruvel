@@ -18,8 +18,17 @@
 //      turned on again, a letter opened again is not read by itself, and is read on "listen"
 //   3. English: no recording is asked for, nothing Russian is heard under English words, the
 //      letter and the well's line are shown in English, and the setting says why it is silent
-//   4. with the service worker: the recordings of the mission are kept once the first one is
+//   4. with the service worker: the recordings the mission can use are kept once the first one is
 //      spoken, and the letter is read with the network switched off
+//   5. from the title: its press is the gesture, so the letter is read without a second one
+//   6. a year of a town (D_voice_variants), on a save played in Node whose voice remembers which
+//      line it said last for every moment that repeats: at 4x, from the reading of the marker to
+//      the harvest. Every line on the strip is one of its moment's pool, is not the one said
+//      last, shows its own words and asks for its own recording; at least three moments that
+//      have several lines are met. The Council's letter about the first year marks the letter
+//      button, opens nothing and stops nothing; opened, it is shown and read, and the
+//      opening letter is one arrow away. Which of the lines comes is the page's own draw, so
+//      two runs hear different ones
 //
 // What this cannot tell: whether anything is audible and how it sounds. "Began to play" means
 // that the decoded recording was started in a running sound context with an advancing clock.
@@ -29,6 +38,7 @@ import { resolve } from "node:path";
 
 import { ensureWebBuild, launchBrowser, type BrowserPage } from "./browser.js";
 import { REPO_ROOT, SHOTS_OUT_DIR } from "./paths.js";
+import { putScene, writeScenes } from "./playScenes.js";
 import { startPreview } from "./preview.js";
 
 const WIDTH = 1280;
@@ -48,8 +58,11 @@ const FREE = { x0: 60, y0: 130, x1: WIDTH - 60, y1: HEIGHT - 150 };
 const TOWN_VIEW: readonly Point[] = [{ x: 44, y: 5 }, { x: 59, y: 12 }];
 const WELL = { x: 52, y: 5 };
 const READY_MS = 120_000;
-/** Recordings of mission 1 in Russian. */
-const LINES = 23;
+/** Recordings mission 1 can use, in Russian: its own and those of any town. */
+const LINES = 126;
+/** Moments with several lines that the year must meet, and how long it may take in the browser (240 game days are 240 s at 4x). */
+const VARIED_MOMENTS = 3;
+const YEAR_MS = 900_000;
 
 interface Point { readonly x: number; readonly y: number }
 
@@ -59,6 +72,8 @@ interface VoiceFacts {
   readonly waiting: readonly string[];
   readonly asked: readonly string[];
   readonly dropped: readonly string[];
+  readonly letters: readonly string[];
+  readonly unread: number;
   readonly muted: boolean;
   readonly volumePercent: number;
   readonly unlocked: boolean;
@@ -372,7 +387,8 @@ export async function runVoiceCheck(args: ReadonlyMap<string, string>): Promise<
       await page.locator(LETTER_BODY).click({ timeout: 30_000 });
       await until("the letter to begin", async () => (await voice()).started >= 1, 15_000);
       const keptCount = "caches.open('voice').then((cache) => cache.keys()).then((keys) => keys.length)";
-      await until("the recordings of the mission to be kept", async () => (await game.call<number>(keptCount)) >= LINES, 30_000);
+      // One after the other: 126 files where there were 23, so the wait is longer than it was (30 s).
+      await until("the recordings of the mission to be kept", async () => (await game.call<number>(keptCount)) >= LINES, 150_000);
       console.log(`  kept by the service worker: ${String(await game.call<number>(keptCount))} recordings`);
       await context.setOffline(true);
       await game.load();
@@ -402,6 +418,121 @@ export async function runVoiceCheck(args: ReadonlyMap<string, string>): Promise<
       console.log(`  a town begun from the title: ${JSON.stringify({ started, line })}`);
       if (started < 1) fail("the letter was not read after the press on the title");
       else if (line !== "m01.letter.open") fail(`the first line after the title is ${String(line)}, not the letter`);
+      await context.close();
+    }
+
+    // ---- 6. A year of a town: another line than the last time, and a letter that waits ----
+    {
+      const fail = (problem: string): void => void problems.push(`year: ${problem}`);
+      const table = JSON.parse(readFileSync(resolve(REPO_ROOT, "packages/content/data/voice.json"), "utf8")) as { moments: { id: string; per: string }[]; lines: { id: string; moment: string; text: string }[] };
+      const poolOf = (moment: string): string[] => table.lines.filter((line) => line.moment === moment).map((line) => line.id);
+      // What the voice remembers of the first year: every moment was spoken of, with the first line of its pool.
+      const known = table.moments.filter((moment) => !moment.id.startsWith("letter.") || moment.id === "letter.open").filter((moment) => !["victory", "stay"].includes(moment.id) && !moment.id.startsWith("goal."));
+      // The marker is read in the last month of a year: that was not spoken of yet in this one.
+      const spokenIn = (id: string): number => (id.startsWith("forecast.") ? -1 : 0);
+      const last = Object.fromEntries(known.map((moment) => [moment.id, poolOf(moment.id)[0] ?? ""]));
+      const memory = { said: Object.fromEntries(known.map((moment) => [moment.id, spokenIn(moment.id)])), last, letters: [], unread: [], year: 0, trouble: false, burnt: false, fireFree: 0, partYear: true, fireFreeDue: false, wonYear: -1, halfMonth: -1, goals: {} };
+      const context = await newContext();
+      const game = await openGame(context, preview.url, "debug=1&new=1&sw=0&lang=ru", fail);
+      const { page, voice, until } = game;
+      const address = `${preview.url}?debug=1&sw=0&lang=ru`;
+      await putScene(page, new URL(address), writeScenes("voice-year"), "voice-year", { voice: memory });
+      game.requests.length = 0;
+      game.errors.length = 0; // the bare picture's page, on which the save was put in place, is not the game
+      await page.goto(address, { waitUntil: "load", timeout: 60_000 });
+      await until("the saved town", async () => (await game.call<boolean>("!!window.__game && window.__game.ready")), READY_MS);
+      if (!(await game.call<boolean>("window.__game.continued"))) fail("the saved town was not opened");
+      await page.locator('[data-time="4"]').click({ timeout: 30_000 }); // also the gesture that allows sound
+      type Now = { year: number; month: number; day: number; paused: boolean; speed: number; id: string | null; spoken: string | null; words: string; mark: string | null; panel: boolean; unread: number };
+      const look = (): Promise<Now> => game.call<Now>(`(() => {
+        const g = window.__game; const strip = document.querySelector('[data-testid="voice-strip"]');
+        return { year: g.date.year, month: g.date.month, day: g.date.day, paused: g.paused, speed: g.speed, id: strip?.dataset.line ?? null, spoken: strip?.dataset.spoken ?? null,
+          words: strip?.querySelector('[data-value="words"]')?.innerText ?? "", mark: document.querySelector('[data-testid="letter-reopen"]')?.dataset.new ?? null,
+          panel: document.querySelector('[data-testid="mission-letter"]') !== null, unread: g.voice.unread };
+      })()`);
+      const begun = await look();
+      const seen = new Map<string, { at: string; year: number; spoken: boolean }>();
+      const startedAt = Date.now();
+      let now = begun;
+      let marked = "";
+      for (;;) {
+        now = await look();
+        const at = `year ${String(now.year)}, month ${String(now.month + 1)}, day ${String(now.day)}`;
+        if (now.id !== null) {
+          const before = seen.get(now.id);
+          if (before === undefined) {
+            console.log(`  ${at}: ${now.id}: "${squeeze(now.words)}"`);
+            if (seen.size === 0) await game.shoot("voice-year-strip-ru");
+          }
+          seen.set(now.id, { at: before?.at ?? at, year: before?.year ?? now.year, spoken: now.spoken === "yes" || (before?.spoken ?? false) });
+          const line = table.lines.find((entry) => entry.id === now.id);
+          if (line === undefined) fail(`"${now.id}" is not in the table of lines`);
+          else if (squeeze(now.words) !== squeeze(ru[line.text] ?? "")) fail(`the strip reads "${now.words}" for ${now.id}`);
+        }
+        if (marked === "" && now.mark === "yes") {
+          marked = at;
+          console.log(`  ${at}: the letter button is marked (${String(now.unread)} unread); paused ${String(now.paused)}, the sheet open: ${String(now.panel)}`);
+          if (now.panel || now.paused) fail("a letter that came opened its sheet or stopped the clock");
+          await game.shoot("voice-letter-new-ru");
+        }
+        if (now.panel || now.paused) {
+          fail(`the town stands at ${at}, although nobody asked for it`);
+          break;
+        }
+        if ((now.year - begun.year) * 10 + now.month - begun.month >= 10) break;
+        if (Date.now() - startedAt > YEAR_MS) {
+          fail(`the year was not over after ${String(YEAR_MS / 1000)} s (${at})`);
+          break;
+        }
+        await sleep(150);
+      }
+      const ids = [...seen.keys()];
+      const momentOf = (id: string): string => table.lines.find((line) => line.id === id)?.moment ?? "";
+      const varied = ids.filter((id) => poolOf(momentOf(id)).length > 1);
+      const facts = await voice();
+      console.log(`  the year took ${String(Math.round((Date.now() - startedAt) / 1000))} s: ${String(ids.length)} lines, ${String(varied.length)} of moments with several; asked ${facts.asked.join(", ")}; dropped ${facts.dropped.join(", ") || "none"}`);
+      if (new Set(varied.map(momentOf)).size < VARIED_MOMENTS) fail(`only ${String(varied.length)} moments with several lines were met`);
+      // In the order they were said: never the one said last for the moment, and a moment once in a game year.
+      const previous: Record<string, string> = { ...last };
+      const spokenOf = new Set<string>();
+      for (const id of ids) {
+        const moment = momentOf(id);
+        const inYear = `${moment} in year ${String(seen.get(id)?.year)}`;
+        if (spokenOf.has(inYear)) fail(`a moment was spoken of twice in a year: ${inYear}`);
+        spokenOf.add(inYear);
+        if (poolOf(moment).length > 1 && previous[moment] === id) fail(`${id} was said again, although it was the last one said for its moment`);
+        previous[moment] = id;
+      }
+      for (const id of varied) {
+        if (seen.get(id)?.spoken !== true) fail(`${id} was shown and not spoken`);
+        if (!game.voiceRequests().some((url) => url.includes(`/voice/ru/${id}.ru.m4a?v=`))) fail(`the recording of ${id} was not asked for`);
+      }
+      // The last line may still wait behind another one when the year is over.
+      if (facts.asked.filter((id) => ids.includes(id)).join() !== ids.join()) fail(`the strip showed ${ids.join(", ")}, the voice says it said ${facts.asked.join(", ")}`);
+
+      // The letters: the oldest that was not opened yet first, then the way back to the opening one.
+      if (marked === "") fail("no letter of the Council came in the year");
+      else {
+        const letter = facts.letters[0] ?? "";
+        const sounded = facts.started;
+        await page.locator('[data-testid="letter-reopen"]').click({ timeout: 30_000 });
+        await until("the new letter in the sheet", async () => (await game.count(LETTER)) === 1, 5000);
+        const body = await game.textOf(LETTER_BODY);
+        if (body !== squeeze(ru[table.lines.find((line) => line.id === letter)?.text ?? ""] ?? "")) fail(`the sheet does not show ${letter}: "${body.slice(0, 80)}"`);
+        await until("the new letter to be read", async () => (await voice()).started > sounded && (await voice()).line === letter, 15_000);
+        if (!(await game.call<boolean>("window.__game.paused"))) fail("the opened letter does not hold the town's clock");
+        console.log(`  opened: ${letter}, ${await game.textOf('[data-testid="letter-turn"]')}; letters that came: ${facts.letters.join(", ")}`);
+        await game.shoot("voice-letter-later-ru");
+        await page.locator('[data-testid="letter-earlier"]').click({ timeout: 30_000 });
+        await sleep(300);
+        if ((await game.textOf(LETTER_BODY)) !== squeeze(ru["mission.m01_first_furrow.letter"] ?? "")) fail("the opening letter is not one arrow back");
+        // A line of the herald that waited behind the letter may be said now.
+        if ((await voice()).line === letter) fail("turning the sheet does not end the reading");
+        await page.locator('[data-testid="letter-begin"]').click({ timeout: 30_000 });
+        await until("the town to go on", async () => !(await game.call<boolean>("window.__game.paused")), 5000);
+      }
+      if (game.errors.length > 0) fail(`page errors: ${game.errors.join(" | ")}`);
+      if ((await voice()).failed > 0) fail("a recording failed to load or to decode");
       await context.close();
     }
   } finally {
