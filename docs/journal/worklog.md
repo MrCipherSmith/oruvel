@@ -39,3 +39,8 @@ This repository starts from one commit, so the earlier steps are listed here onc
   cannot zoom or turn by touch; with a tool in hand every touch builds; what the pointer told
   is lost without hover. The owner chose the scope (tablet, and a phone held sideways).
 - This journal was started (`docs/journal/`).
+- Voice in the game was merged (`D_voice_in_game`): the Council's letter and the news of
+  mission 1 are spoken in Russian with the words on screen; a voice button holds volume and
+  mute; English shows the words without sound. New commands: `pnpm voice:encode`,
+  `pnpm voice:check`, `pnpm voice:measure`, `pnpm shot --voice`. Pictures:
+  `docs/m1/voice-strip-ru.png`, `voice-letter-ru.png`, `voice-setting-ru.png`.
