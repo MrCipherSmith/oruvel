@@ -179,7 +179,9 @@ if (args.has("play")) {
   const { runSaveShots } = await import("./saves.js");
   if (!(await runSaveShots(args))) process.exitCode = 1;
 } else if (args.has("book")) {
+  const { ensureWebBuild } = await import("./browser.js");
   const { runBookShots } = await import("./book.js");
+  if (!args.has("url")) ensureWebBuild(!args.has("no-build"));
   const problems = await runBookShots(args);
   for (const problem of problems) console.log(`PROBLEM ${problem}`);
   console.log(problems.length === 0 ? "book checks: PASS" : "book checks: FAIL");

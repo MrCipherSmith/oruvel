@@ -235,12 +235,14 @@ function Overview({ sample }: { readonly sample: BookSample }) {
 
 export function RefBook() {
   const sample = bookSample.value;
-  const open = sample !== null;
   const code = bookHotkeyCode.value;
   // The key that opened the book closes it. The game's keys rest under a dialog, so the book hears this one itself.
+  // It listens all the time and asks at each press whether the book is open: an effect runs after the next frame,
+  // so a listener that came and went with the book would be late by a frame, and a slow frame would lose a press.
   useEffect(() => {
-    if (!open || code === null) return undefined;
+    if (code === null) return undefined;
     const onKey = (event: KeyboardEvent): void => {
+      if (bookSample.peek() === null) return;
       if (event.code !== code || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
       // In the search field the key is a letter.
       if (event.target instanceof HTMLInputElement) return;
@@ -250,7 +252,7 @@ export function RefBook() {
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [open, code]);
+  }, [code]);
   if (sample === null) return null;
   const place = bookPlace.value;
   const words = bookFilter.value;

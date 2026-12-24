@@ -249,6 +249,28 @@ async function walk(window: BookWindow, args: ReadonlyMap<string, string>): Prom
       await until("Escape to close the book", async () => !(await bookOpen()), 5_000);
       await sleep(350);
       if (await paused()) fail("the town stayed paused after the book was closed by Escape");
+
+      // A slow frame can hold two presses: the second one comes before the page is drawn again.
+      // Both are sent within one task here, so that it happens on every machine.
+      stop = "key, two presses in one frame";
+      const pair = (first: string, second: string): Promise<void> => call(`(() => {
+        for (const code of ${JSON.stringify([first, second])}) {
+          document.body.dispatchEvent(new KeyboardEvent("keydown", { code, key: code === "KeyH" ? "h" : code, bubbles: true, cancelable: true }));
+          document.body.dispatchEvent(new KeyboardEvent("keyup", { code, key: code === "KeyH" ? "h" : code, bubbles: true, cancelable: true }));
+        }
+      })()`);
+      await pair("KeyH", "KeyH");
+      await sleep(500);
+      if (await bookOpen()) fail("H twice in one frame left the book open");
+      await page.keyboard.press("KeyH");
+      await until("H to open the book after the pair", () => bookOpen(), 5_000);
+      await sleep(500);
+      await pair("Escape", "KeyH");
+      await sleep(500);
+      if (!(await bookOpen())) fail("H in the same frame as the Escape that closed the book was lost");
+      else await page.keyboard.press("Escape");
+      await until("Escape to close the book after the pair", async () => !(await bookOpen()), 5_000);
+      await until("the clock to go on after the pair", async () => !(await paused()), 10_000);
     }
 
     // ---- The "?" button, and in a tall window the one page at a time. ----
