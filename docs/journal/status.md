@@ -22,7 +22,7 @@ commit it serves.
 
 | Line | Branch | State | What is left |
 |---|---|---|---|
-| Play on a phone and a tablet | none (first step merged) | The analysis, the plan and the corrections to the specification are in `docs/planning/touch/`; the corrections are not applied yet. The first step, "see and reach" (MT-01 and MT-06a, `D_touch_see_and_reach`), is merged: the page is laid out in the part the browser really shows, and a window lower than 500 px gets a compact arrangement in which the status, the dock, the letter's buttons, the menu and the saves are in sight. Checked in emulation only (826 x 256, the same with a stand-in for a page told 378 px, 667 x 375); no touch input was used. | A picture of the live game on the phone with `?debug=1`, which shows one line of sizes at the top edge, tells whether the step holds there. The owner runs the device check (`docs/planning/touch/device-check-ru.md`). Then the corrections are applied and the slice goes on (MT-02 to MT-05, MT-06b); a tablet held upright still gets the wide arrangement, which overlaps below 1024 px of width. |
+| Play on a phone and a tablet | none (two steps merged) | The analysis, the plan and the corrections to the specification are in `docs/planning/touch/`; the corrections are not applied yet. Merged: the first step, "see and reach" (`D_touch_see_and_reach`), and the upright phone with touch gestures (`D_touch_upright_phone`): a window narrower than 500 px has its own arrangement (`data-rc-window="tall"`), fingers pan, pinch and twist the map in every arrangement, a finger builds through a draft that is confirmed, and both the camera buttons and the gestures are on screen until the owner chooses. The first step was tried on a real phone held sideways (one recorded line of sizes); the upright arrangement, the gestures and the new inset rule are checked in emulation only. | The owner tries the upright build and sends pictures with the size line (`debug=1`), upright and sideways. Then: an overview map (asked for by the owner; the rows keep room for its button), the choice between camera buttons and gestures, the touch plan and `spec-corrections.md` brought in line with the upright arrangement (they still describe a phone held sideways only), and the next packages of the touch slice. Known gaps are listed under "Deliberately not built" in the decision entry. |
 | Accounts and cloud saves | none (proposal merged) | Step 1, the analysis and proposal, is written and merged: `docs/planning/accounts/accounts-proposal.md`. No code and no specification text changed. | The owner answers the questions of its section 10. Then step 2: the plan of work and the exact new texts for the specification and the terms, on a new branch. |
 
 The voice in the game (`D_voice_in_game`) and the title with saves (`D_title_and_saves`) are
@@ -37,7 +37,8 @@ These are recorded here until the pull request of each line adds its entry.
 
 - 2026-12-24: the game is to be good on a phone and a tablet: touch mechanics for every
   device, the tablet in both orientations, then a phone held sideways. The first devices are
-  an iPhone and an iPad. A phone held upright shows a "turn the phone" screen.
+  an iPhone and an iPad. Changed the same day: a phone held upright gets its own arrangement
+  (`D_touch_upright_phone`) instead of a "turn the phone" screen; sideways stays supported.
 - 2026-12-24: accounts with cloud saves are wanted, so that players are kept apart and a town
   travels between devices. The design comes first; nothing is built yet.
 
@@ -70,7 +71,7 @@ These are recorded here until the pull request of each line adds its entry.
 
 ## Next, in order
 
-1. The owner's picture of the first phone step on the device, then the next packages of the touch slice.
+1. The owner's pictures of the upright build on the device, then an overview map and the next packages of the touch slice.
 2. Findings of the second round of browser playtests (`docs/playtest/browser-round-2/`, four
    reports), not yet triaged with the owner. Nobody won the mission and no session crashed.
    The ones that stop a player: fields marked where the guide points lie above the flood and

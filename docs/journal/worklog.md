@@ -104,4 +104,23 @@ This repository starts from one commit, so the earlier steps are listed here onc
   food and on slow arrivals. No fire started in any session, so the milder fire could not be
   judged and may be too mild. The breaker's pictures of low windows show the state before
   the first step of touch play.
-
+- The first step of touch play was tried on a real phone held sideways. The page filled what
+  the browser shows (826 x 378 CSS px) and the dock was in reach. Four things did not hold:
+  a build tray stayed open over the map after a card was taken, a refusal note lay over the
+  dock, the top bar stood on two lines, and there was no way to zoom. The line of sizes from
+  that phone showed why the bar wrapped: the browser had already moved the page clear of the
+  camera cut-out and still reported a left inset of 62, which the page added again.
+- The upright phone and touch gestures were merged (`D_touch_upright_phone`). A window
+  narrower than 500 px is "tall": status strip on top, goals and the letter, bell and menu
+  under it, the dock in one row at the bottom with pause, one speed button, the undo chip and
+  the camera buttons above it; letter, menu, panels and saves rise as sheets. In every
+  arrangement one finger pans, two fingers pinch or twist (`apps/game/src/input/touchGestures.ts`),
+  and a finger builds by taps and a confirmed draft, never by a drag. By touch a tray folds
+  when a card is taken, and notes stand in a bar above the dock. An inset is kept only where
+  the page lies under it (`insetsUnderPage` in `apps/game/src/window/viewBox.ts`; the
+  recorded line is its first fixture). The design brief and five pictures of the mock are in
+  `docs/planning/touch/upright-option.md`. `pnpm shot --game` also walks the upright sizes
+  and a sideways one by touch (`tools/shots/src/touchUpright.ts`). The debug line gained the
+  screen's size and the padding kept. Not checked: any real phone for the upright
+  arrangement, the gestures by a hand, the inset rule beyond the one recorded line. The owner
+  asked for an overview map; it is scheduled as the next touch step.
