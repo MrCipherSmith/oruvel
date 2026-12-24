@@ -1,14 +1,24 @@
 # Mechanics and balance along the campaign
 
-Status: **proposal**, 2026-12-24. No rule, no data and no other document was changed. The story it serves is
-`docs/story/campaign-arc.md`. The owner's choices are listed in `docs/story/campaign-summary-ru.md`.
+Status: **decided by the owner on 2026-12-24** in its main points (`D_campaign_arc`), and carried into the PRD and
+the roadmap; where a rule stands there, the PRD is right and this page explains it. No code and no data was
+changed. The story it serves is `docs/story/campaign-arc.md`; what the owner was asked is in
+`docs/story/campaign-summary-ru.md`.
+
+**Decided:** the valley's share (1.1), the ceiling by mission (1.2), no rise above the default tax (1.3), the
+goals of missions 3 and 4 (1.4), the turns (2.3), Naveth's order and the ten families (6.2), two deliveries of
+mission 2 (6.5), the bundle and the cord. **Not asked, still a proposal:** the small settled street of mission 3
+(section 8, roadmap O-16); purse floors, rescue gifts, unpaid wages, wages for filled jobs only, seasonal hands
+in Busy Hands, mood weights, the reward for a full store, mission 2's start money and steps (sections 5, 6.3 and 7;
+roadmap O-17); crews eating at the site. **Every number is a starting value from paper sums that settler runs
+must confirm.**
 
 | Mark | Means |
 |---|---|
 | **E** | exists in the code or the data today |
 | **W** | in work by another builder today ("the Council pays for deeds"); taken as given |
 | **P** | fixed in the PRD, not built |
-| **N** | new here: a proposal, every number a tunable |
+| **N** | new here, every number a tunable; decided or not as listed above |
 
 "Paper" means a sum on paper. Only a settler run can confirm it.
 
@@ -38,47 +48,47 @@ Mission 2's whole town costs about 3,660 rings (section 6), three years of its r
 mission 8 town earns 35,640 a year with little to spend it on: monuments take goods and hands, not rings (P 8.6).
 Mission 4's goal of 6,000 rings is little more than one good year.
 
-**Proposal, "the valley's share" (N).** From mission 4 on, on the last day of the year, a mission-set percentage
-of the tax gathered that year goes to the Council, which starts new towns with it. It is one number per mission
-(`treasury.valleySharePercent`) and one ledger line, the mirror of mission 1's yearly allowance. A percentage
-never pushes a poor town under. Starting values were chosen so that a finished town keeps 1,700 to 2,400 rings
-a year in missions 4 to 6, and in 7 and 8 between a quarter and a third of its tax. Mission 5 pays less, because
-its thin years must be bought through. The alternative is lower tax for tiers 5 to 8. It gives the same sums,
-but makes a fine house feel worthless and says nothing.
+**Decided, "the valley's share" (N; PRD FR-ECON-08).** From mission 4 on, on the last day of the year, a
+mission-set percentage of the tax gathered that year goes to the Council, which starts new towns with it. It is one
+number per mission (`treasury.valleySharePercent`) and one ledger line, the mirror of mission 1's yearly allowance.
+A percentage never pushes a poor town under. Starting values were chosen so that a finished town keeps 1,700 to
+2,400 rings a year in missions 4 to 6, and in 7 and 8 between a quarter and a third of its tax. Mission 5 pays
+less, because its thin years must be bought through. The alternative, not taken, is lower tax for tiers 5 to 8. It
+gives the same sums, but makes a fine house feel worthless and says nothing.
 
 ### 1.2 The number of arriving families decides how long a mission lasts
 
 `migration.maxFamiliesPerMonth` is 6 in every mission (E, P). The settler's median town in mission 1 reached
 250 residents on day 582 (`D_fire_milder_and_council_grain`), which is 103 a year, or 43 % of that ceiling.
 
-| Mission | Goal | Years in the PRD's time, at 1x | Years at a ceiling of 6, at mission 1's pace | Ceiling that fits | Proposed (N) |
+| Mission | Goal | Years in the PRD's time, at 1x | Years at a ceiling of 6, at mission 1's pace | Ceiling that fits | Decided (N) |
 |---|---|---|---|---|---|
 | 1 | 250 | 2.8 | 2.4 | 5.2 | 6 (unchanged) |
 | 2 | 600 | 4.7 | 5.8 | 7.4 | 8 |
 | 3 | 900 | 5.6 | 8.7 | 9.3 | 10 |
 | 4 | 1,200 | 7.5 | 11.6 | 9.3 | 10 |
 | 5 | 1,500 | 7.5 | 14.5 | 11.6 | 12 |
-| 6 | 1,800 (P, C2) | 8.4 | 17.5 | 12.4 | 14 |
+| 6 | 1,800 (P, C2) | 8.4 | 17.4 | 12.4 | 14 |
 | 7 | 2,400 | 9.4 | 23.3 of a limit of 30 | 14.9 | 16 |
 | 8 | 3,500 | 11.3 | 33.9 of a limit of 40 | 18.1 | 20 |
 
-Sum: years = goal / (ceiling x 4 people x 10 months x 0.43). The formula gives 5.2 for mission 1, where the
-data has 6, so it agrees with the one mission that was measured. The pace of later towns is an extrapolation.
-**Proposal (N):** make the ceiling a value of the mission. In the story, each finished town makes the steward's
+Sum: years = goal / (ceiling x 4 people x 10 months x 0.43). The formula gives 5.2 for mission 1, where the data
+has 6, so it agrees with the one mission that was measured. The pace of later towns is an extrapolation. **Decided
+(N; PRD FR-HOUS-02):** the ceiling is a value of the mission. In the story, each finished town makes the steward's
 name better known.
 
 ### 1.3 The highest tax is always the best tax
 
-Mood changes how many families come, and below 30 makes them leave (P). At 85 mood, two steps of extra tax
-(-14) cost about two families a month and double the income. Once a town is full they cost nothing.
-**Proposal (N), "a house saves for its next wall":** with tax above the default no house rises a tier (it keeps
-the one it has); at the default a rise takes 2 months (E); below it, 1 month. High tax becomes a tool for a hard
-year, low tax a way to a finer street. It needs one table (`housing.riseDelayByTaxStep`: 1, 1, 2, never, never)
-and one line in the house inspector.
+Mood changes how many families come, and below 30 makes them leave (P). At 85 mood, two steps of extra tax (-14)
+cost about two families a month and double the income. Once a town is full they cost nothing. **Decided (N; PRD
+FR-HOUS-04), "a house saves for its next wall":** with tax above the default no house rises a tier (it keeps the
+one it has); at the default a rise takes 2 months (E); below it, 1 month. High tax becomes a tool for a hard year,
+low tax a way to a finer street. It needs one table (`housing.riseDelayByTaxStep`: 1, 1, 2, never, never) and one
+line in the house inspector.
 
 ### 1.4 Three goals come free
 
-| Goal | Why it asks nothing | Proposed (N) |
+| Goal | Why it asks nothing | Decided (N) |
 |---|---|---|
 | Mission 3, Memory 2 | a finished Marker Stair ties First Stone and Standing Work by itself (P 7.9), so a town without a single shrine wins the mission about Keepers | Memory 3 and the named knot Heard. Heard loosens by itself, since a year with no "yes" takes a cord from the starting 2 |
 | Mission 4, 2 promises kept | the founding vow adds a kept promise every year (P FR-RELG-10), so two quiet years are enough and no request need be accepted | the goal counts Council requests only; the vow is shown beside them and is paid by its own benefit |
@@ -315,16 +325,20 @@ sooner, the same tasks are cut in two.
 
 | Delivery | Tasks | Sessions, best case |
 |---|---|---|
-| **A. Mission 2 can be played and won** | M2-02 to 10, 12, 13, 21, 27, 28, 30, 31; from M2-19 the crown; from M2-20 Treasury and Hands; art M2-24 to 26 | 31, less about 1.5 for five models that exist (station, clay pit, reed camp, weaver, kiln) = 29.5 |
-| New rules of this page | order 2; ten families 1; arrears, tax and rise, new step 1; ceiling 0.5 | 4.5 |
-| **A in all** | | **34; realistic (x 1.3) 44** |
-| **B. The rest of M2** | M2-01, 11 (wear, sickness), 14 to 18 (presets, lenses, traces), 22, 23, 29, 32 to 37; rest of 19 and 20 | 23; realistic 30 |
+| **A. Mission 2 can be played and won** | M2-01 to 10, 12, 13, 21, 27, 28, 30, 31; from M2-19 the crown; from M2-20 Treasury and Hands; art M2-24 to 26 | 32 |
+| New rules of this page | M2-38 order 2; M2-39 ten families 1; M2-40 arrears, tax and rise, new step, ceiling 2 | 5 |
+| **A in all** | | **37; realistic (x 1.3) 48** |
+| **B. The rest of M2** | M2-11 (wear, sickness), 14 to 18 (presets, lenses, traces), 22, 23, 29, 32 to 37; rest of 19 and 20 | 22; realistic 29 |
+
+These are the roadmap's sums. The first version of this table, which the owner read, had 34 (44) and 23 (30): it left
+the opening task M2-01 in B, counted the ceiling as half a session, and took off about 1.5 sessions for five
+models that exist (station, clay pit, reed camp, weaver, kiln). That saving is real but not yet in the sums.
 
 Inside A: (1) data and the closure test; (2) labour order, wages, tax, purse; (3) chains, yard, court, tier 3;
 **check with the settler: a town of tier 3 pays for itself**; (4) carried water, desirability, tier 4; (5) knots
 and goals; (6) order and ten families; (7) map, texts, inspectors, balance. Until B the mender is not offered
 (nothing wears yet), and Tended counts healer coverage only. **What differs from the roadmap:** only the order,
-the 4.5 new sessions, and one trigger taken from M3-18. The playtest round and its triage still close M2.
+the 5 new sessions, and one trigger taken from M3-18. The playtest round and its triage still close M2.
 
 ### 6.6 What the settler must show
 
@@ -341,42 +355,41 @@ the 4.5 new sessions, and one trigger taken from M3-18. The playtest round and i
 | Ten families with no free place | nobody comes, nothing breaks |
 | Longest stretch with money, hands and nothing useful to build | under 24 days; the player's report of 400 idle days in 440 is what this guards against |
 
-## 7. Contradictions found, with a proposed resolution
+## 7. Contradictions found, and where they stand
 
-No document was edited.
-
-| # | Between | Contradiction | Proposed |
-|---|---|---|---|
-| 1 | owner's wish of today / PRD 8.7 | trade is expected in mission 2; the PRD has it in 4 | Naveth's order in 2, routes in 4 |
-| 2 | today's money rule / PRD FR-ECON-06, `economy.json`, line C3 | -2,000 debt, 1,500 gift and 1,500 at the start are still the defaults and would return in mission 2 | values per mission (section 5) |
-| 3 | today's money rule / recorded lines | `m01.funds.low` says that new rings come only at the turn of the year; `m01.letter.debt.1`, `m01.letter.year.first.1` and `m01.allowance.2` say the same or call the allowance the only income. With payments for deeds that is untrue. Checked by reading, not every line of the batch | hold these back or record them anew; for the builder of that rule |
-| 4 | PRD 7.7 / 8.7 | the vow (mission 3) adds to the Kept Word, which begins in mission 4 | show the vow by itself; requests make the Word (1.4) |
-| 5 | PRD 7.9 / 8.7 | Memory 2 in mission 3 comes with the stair | Memory 3 with Heard |
-| 6 | PRD 7.1 / 7.9 | one ceiling of arrivals against goals and year limits that need three times as many people | ceiling per mission |
-| 7 | PRD 8.10 C1 / 7.10 | wages of all workers, or of filled jobs? | filled jobs |
-| 8 | PRD FR-LABR-06 / knot Busy Hands | seasonal hands are "available labour"; if they count as unemployed, a mission 2 town stands at 34 % idle for half the year and the knot can never hold | seasonal hands are not unemployed |
-| 9 | PRD 8.7 / bible, drafts 3 and 8 | "Tehal's people ask" and "the capital", on empty maps | the families who are coming ask; the far bank |
-| 10 | PRD 8.7, map of mission 3 | names no clay and no reeds, but tier 4 needs pots, Ummelu baskets, bricks reeds | add both to the map brief |
-| 11 | draft 5 / PRD 8.7 | "neighbours" who sell grain; the map has one | singular |
-| 12 | draft 6 / PRD 7.9 | "a new knot"; Many Crafts exists from mission 4 | reword |
-| 13 | bible 3 / `D_voice_single` | three speaking voices; there is one | the bible's table stays as "whose words", with a note |
-| 14 | bible 5, draft 8 / the spine | the crown's fate is left open, and Tavela hands over at the very end | the crown is passed on; she hands over at the turn (arc, section 3) |
+| # | Between | Contradiction | Resolution | State |
+|---|---|---|---|---|
+| 1 | owner's wish of today / PRD 8.7 | trade is expected in mission 2; the PRD has it in 4 | Naveth's order in 2, routes in 4 | settled (D_campaign_arc) |
+| 2 | today's money rule / PRD FR-ECON-06, `economy.json`, line C3 | -2,000 debt, 1,500 gift and 1,500 at the start are still the defaults and would return in mission 2 | values per mission (section 5) | **open**, not asked (O-17); the defaults stay in the PRD and in `economy.json` |
+| 3 | today's money rule / recorded lines | `m01.funds.low` says that new rings come only at the turn of the year; `m01.letter.debt.1`, `m01.letter.debt.2`, `m01.letter.year.first.1` and `m01.allowance.2` say the same or call the allowance the only income. With payments for deeds that is untrue. Checked by reading, not every line of the batch | hold these back or record them anew; for the builder of that rule | **open**, with the builder of that rule |
+| 4 | PRD 7.7 / 8.7 | the vow (mission 3) adds to the Kept Word, which begins in mission 4 | show the vow by itself; requests make the Word (1.4) | settled in the PRD |
+| 5 | PRD 7.9 / 8.7 | Memory 2 in mission 3 comes with the stair | Memory 3 with Heard | settled in the PRD |
+| 6 | PRD 7.1 / 7.9 | one ceiling of arrivals against goals and year limits that need three times as many people | ceiling per mission | settled in the PRD; the data keeps 6 until M2-40 |
+| 7 | PRD 8.10 C1 / 7.10 | wages of all workers, or of filled jobs? | filled jobs | **open**, not asked (O-17) |
+| 8 | PRD FR-LABR-06 / knot Busy Hands | seasonal hands are "available labour"; if they count as unemployed, a mission 2 town stands at 34 % idle for half the year and the knot can never hold | seasonal hands are not unemployed | **open**, not asked (O-17) |
+| 9 | PRD 8.7 / bible, drafts 3 and 8 | "Tehal's people ask" and "the capital", on empty maps | the families who are coming ask; the far bank | settled in the PRD and the bible; drafts by the arc's appendix |
+| 10 | PRD 8.7, map of mission 3 | names no clay and no reeds, but tier 4 needs pots, Ummelu baskets, bricks reeds | add both to the map brief | settled in the PRD and the roadmap |
+| 11 | draft 5 / PRD 8.7 | "neighbours" who sell grain; the map has one | singular | settled; draft by the arc's appendix |
+| 12 | draft 6 / PRD 7.9 | "a new knot"; Many Crafts exists from mission 4 | reword | draft by the arc's appendix |
+| 13 | bible 3 / `D_voice_single` | three speaking voices; there is one | the bible's table stays as "whose words", with a note | settled by a note in the bible |
+| 14 | bible 5, draft 8 / the spine | the crown's fate is left open, and Tavela hands over at the very end | the crown is passed on; she hands over at the turn (arc, section 3) | settled in the bible; draft by the arc's appendix |
 
 ## 8. Cost of what is new
 
 | Proposal | Sessions (estimate by analogy with roadmap tasks) | With |
 |---|---|---|
-| Mission 2 rules | 4.5 | M2 |
-| Bundle and campaign cord | 2 | M3-19 |
-| The share | 1 | M3 |
-| Goals of missions 3 and 4 | 0.5 | M3-22, 23 |
+| Mission 2 rules | 5 | M2-38 to M2-40 |
+| Bundle and campaign cord | 2 | M3-41 |
+| The share | 1 | M3-42 |
+| Goals of missions 3 and 4 | none of their own | M3-19, 22, 23, which are not built yet |
 | Turns of missions 3 to 7 | in M3-18 and the mission tasks | M3, M4 |
-| Seven cords | 1 | M4-16 |
+| Seven cords | 1 | M4-34 |
 | Crews eat (optional) | 1 | M3-16 |
-| **Total without the optional one** | **9** | against 372 in the best case for the whole plan |
+| **Total without the optional one** | **9** | 372 before, 381 now, in the best case for the whole plan |
 
-A further trial worth 1 session in mission 3: start with a small settled core (one street, a well, a granary)
-laid by ordinary commands on the first tick, so that the same first ten minutes are not played eight times.
+**Open, not asked (roadmap O-16):** a trial worth 1 session in mission 3, not in the sums. It would start with a
+small settled core (one street, a well, a granary) laid by ordinary commands on the first tick, so that the same
+first ten minutes are not played eight times.
 
 ## 9. Originality checklist, self-check
 
@@ -388,9 +401,9 @@ author, so not an independent review. Only this repository was read.
 | 1 | Written here with an AI coding assistant, from the setting, the pillars and the PRD of this project. |
 | 2 | Not applicable: documents, not shipped files. Letters need records when they enter the catalogues. |
 | 3 | No generating tool was prompted, and no other work was used as input. |
-| 4 | One new place name (Far Bank of Sarhavel) and four terms, listed in the arc, section 7. **Not searched yet** and not in `docs/naming-list.json`. |
+| 4 | One new place name (Far Bank of Sarhavel) and four terms, listed in the arc, section 7. In `docs/naming-list.json` (`storyNames`) as not yet checked; **not searched yet**. |
 | 5 | Every new number has its reason beside it or in section 6.3, and is to be a tunable. |
-| 6 | No screen is laid out. The order's card, the bundle on the victory card and the cord on the Valley Map need places in PRD section 9. |
+| 6 | No screen is laid out. The order's card, the bundle on the victory card and the cord on the Valley Map need places in PRD section 9; so far only the cord has one. |
 | 7 | Checked against the bible's sections 4 and 6: no enemy, no threat, no words for the steward, no figure in a spoken event line. |
 | 8 | Not yet: no catalogue text was written. |
-| 9 | The spine, the order, the share, "a house saves for its next wall" and the ceiling per mission come from this game's own ideas: the lent crown, knots that must come out exactly, the allowance turned round, rings worn on a cord, a steward's good name. The author was not working from any particular game; the owner should say if they see a resemblance. If they are accepted, add rows to PRD Appendix A. |
+| 9 | The spine, the order, the share, "a house saves for its next wall" and the ceiling per mission come from this game's own ideas: the lent crown, knots that must come out exactly, the allowance turned round, rings worn on a cord, a steward's good name. The author was not working from any particular game; the owner should say if they see a resemblance. Accepted; PRD Appendix A, rows A24 to A28. |

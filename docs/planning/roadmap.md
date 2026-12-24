@@ -7,8 +7,8 @@
 ## 1. Overview
 
 - **Milestones**: 8. M0 Spikes and engine decision gate; M1 to M5 are the five internal stages of PRD 16.1; M6 Release candidate and release 1.0; M7 Post-1.0.
-- **Total tasks**: 247 (241 up to release 1.0, 6 after it).
-- **Rough effort up to release 1.0** (focused sessions, see section 2): optimistic 372, realistic 484, pessimistic 670. At two to three hours a session the realistic value is roughly 1,000 to 1,450 hours of the developer's attention. No calendar dates are given: the developer works in spare time.
+- **Total tasks**: 253 (247 up to release 1.0, 6 after it). Before D_campaign_arc: 247 (241 and 6).
+- **Rough effort up to release 1.0** (focused sessions, see section 2): optimistic 381, realistic 496, pessimistic 687 (before D_campaign_arc: 372 / 484 / 670). At two to three hours a session the realistic value is roughly 1,000 to 1,500 hours of the developer's attention. No calendar dates are given: the developer works in spare time.
 - **Who sees what**: the player sees only release 1.0 (D_first_reveal). M0 to M5 and the release candidate are tested by the developer, by automated runs and by agent playtests (D_agent_playtests).
 - **Critical path** (one line): S2 art routine (third building in at most 60 minutes) -> style guide v1 freeze -> asset batches A1 to A5 (about 96 recipes, 88 rendered icons, about 90 glyphs) -> contact-sheet sign-off -> release-candidate exit checklist -> release 1.0.
 - **Second-longest chain**: kernel with `applyCommands()` -> systems -> scripted settler -> tier 2 runs -> balance of eight missions -> developer playthroughs.
@@ -19,7 +19,7 @@
 | Skill rule | Application |
 |---|---|
 | Every task traces to a user story | Every task row cites requirement ids (which belong to US-001..US-019, section 9, NFR, TR or EX) or constraint ids. Pure tooling tasks trace to TR-xx, NFR-TEST-01 or INF-xx. |
-| Dependencies form a DAG | Tasks depend on tasks of the same or an earlier milestone only, and the graph has no cycle (checked by script when this file was written). One task depends on a higher-numbered one: M0-21 needs the installable page of M0-25. |
+| Dependencies form a DAG | Tasks depend on tasks of the same or an earlier milestone only, and the graph has no cycle (checked by script when this file was written). A few tasks depend on higher-numbered ones: M0-21 needs the installable page of M0-25, and M2-20, M2-27, M3-22, M3-23, M3-40 and M4-33 need tasks that D_campaign_arc added at the end of their lists. |
 | Estimates are ranges | Each milestone has an optimistic / realistic / pessimistic range. The per-task column "S" is the realistic number of focused sessions. |
 | P0 stories in "Milestone 1" | All 19 user stories are P0 for the player's first release, which is 1.0 (D_first_reveal). The internal order is the one PRD 16.1 prescribes; the vertical slice comes first. |
 | Each milestone is demonstrable | Every milestone from M1 on ends with a tagged build on a Cloudflare Pages preview, a save fixture, and an agent playtest round. |
@@ -43,13 +43,13 @@
 |---|---|---|---|---|---|---|---|
 | M0 | Spikes and engine decision gate | M0 | Prove render budget, art routine, save safety and the agent loop; choose the engine | none | L | 47 / 61 / 85 | 32 |
 | M1 | Vertical slice | Internal 1 | Mission 1 playable end to end; **first playable build**; playtest tooling in place | 1 | XL | 81 / 105 / 146 | 57 |
-| M2 | Town economy | Internal 2 | Walker services, labour, production chains, economy, risks, lenses, Council | 1-2 | L | 54 / 70 / 97 | 37 |
-| M3 | Keepers, trade, first monument | Internal 3 | Keepers and feasts, trade, the Marker Stair, requests and the Kept Word | 1-4 | XL | 63 / 82 / 113 | 40 |
-| M4 | Full systems | Internal 4 | Thin and wild floods, craft and luxury chains, all four monuments, year limits | 1-8 | XL | 59 / 77 / 106 | 33 |
+| M2 | Town economy | Internal 2 | Walker services, labour, production chains, economy, risks, lenses, Council | 1-2 | XL | 59 / 77 / 106 | 40 |
+| M3 | Keepers, trade, first monument | Internal 3 | Keepers and feasts, trade, the Marker Stair, requests and the Kept Word | 1-4 | XL | 66 / 86 / 119 | 42 |
+| M4 | Full systems | Internal 4 | Thin and wild floods, craft and luxury chains, all four monuments, year limits | 1-8 | XL | 60 / 78 / 108 | 34 |
 | M5 | Content complete | Internal 5 | All art, icons, text, sound and music on style and logged | 1-8 | L | 42 / 55 / 76 | 26 |
 | M6 | Release candidate and release 1.0 | Release candidate | Tuning, exit checklist EX-01..12, installation on the target Mac; **first public look** | 1-8 | M | 26 / 34 / 47 | 16 |
 | M7 | Post-1.0 (1.x) | 16.4 | Player feedback (G3); P2 items such as irrigation | 1-8 | not sized | open-ended | 6 |
-| | **Total up to 1.0** | | | | | **372 / 484 / 670** | **241** |
+| | **Total up to 1.0** | | | | | **381 / 496 / 687** | **247** |
 
 "Lean full game" (D_scope_1_0; goods and kinds as changed by D_goods_own_chains) at 1.0 means: 8 missions, all nine mechanic areas, 59 building kinds, 8 housing tiers, 25 goods, 20 walker types, 4 Keepers, 4 monuments with 21 stages, 18 knots, 6 trade partners (EX-03).
 
@@ -406,7 +406,7 @@ Requirement ids: FR-ROAD-01, 03, 04, 07, 08; FR-HOUS-01..08, FR-HOUS-10 (first v
 **Goal.** A town that pays its way: service walkers, one labour pool with priorities, production chains with storage and cartage, taxes and wages, city risks, lenses and the Council. Mission 2 ("Clay and Reed") is playable; mission 1 still passes.
 
 **Scope.** Mechanics (b), (d), (e); economy; risks; lenses; Council; the reed crown and its first knots; difficulty presets; first sounds.
-Requirement ids: FR-ROAD-02; FR-HOUS-09, 10; FR-WALK-04 (display), 05 (follow), 06, 09; FR-WATR-02, 04; FR-LABR-03, 05, 06 (seasonal hands counted), 07, 08, 09; FR-PROD-01..04; FR-STOR-01 (goods yard), 02, 03, 05; FR-ECON-01..03, 06, 07; FR-RISK-01, 02, 04, 06..09; FR-MISS-03 (strand, knot, tier share, funds), 06, 10; FR-OVER-01..07; FR-COUN-01..06 (six of nine pages); FR-TUTR-03, 06; FR-UI-06, 07, 11, 14; FR-A11Y-02, 03, 06; FR-AUD-01, 03 (interface effects), 06, 07. NFR-PERF-02; NFR-USE-01. TR-06 (one lens), TR-09 (v2).
+Requirement ids: FR-ROAD-02; FR-HOUS-09, 10; FR-WALK-04 (display), 05 (follow), 06, 09; FR-WATR-02, 04; FR-LABR-03, 05, 06 (seasonal hands counted), 07, 08, 09; FR-PROD-01..04; FR-STOR-01 (goods yard), 02, 03, 05; FR-ECON-01..03, 06, 07; FR-TRAD-09; FR-HOUS-02 and 04 (ceiling by mission, rises by tax step); FR-RISK-01, 02, 04, 06..09; FR-MISS-03 (strand, knot, tier share, funds), 06, 07 (the wave of families only), 10; FR-OVER-01..07; FR-COUN-01..06 (six of nine pages); FR-TUTR-03, 06; FR-UI-06, 07, 11, 14; FR-A11Y-02, 03, 06; FR-AUD-01, 03 (interface effects), 06, 07. NFR-PERF-02; NFR-USE-01. TR-06 (one lens), TR-09 (v2).
 
 **Deliverables.** Mission 2 frozen map; content data set 2; asset batch A2 and four walker looks; Council sheet with six pages; lens wheel; `strands.json` with the knots of missions 1-2; audio package with interface effects; save fixture "internal-2"; playtest round 2.
 
@@ -422,9 +422,18 @@ Requirement ids: FR-ROAD-02; FR-HOUS-09, 10; FR-WALK-04 (display), 05 (follow), 
 
 **Dependencies.** M1-57.
 
+**Two deliveries (D_campaign_arc).** The planned tasks stay and three join them (M2-38 to M2-40); the new order lets mission 2 be played before the milestone is complete. The playtest round, its triage and the tag close M2 as before, after delivery B.
+
+| Delivery | Tasks | Sessions (opt / real) |
+|---|---|---|
+| **A. Mission 2 can be played and won** | M2-01 to M2-10, M2-12, M2-13, M2-21, M2-24 to M2-28, M2-30, M2-31, M2-38 to M2-40; from M2-19 the frame and the crown (1); from M2-20 the Treasury and Hands pages (1) | 37 / 48 |
+| **B. The rest** | M2-11, M2-14 to M2-18, M2-22, M2-23, M2-29, M2-32 to M2-37; the rest of M2-19 (1) and of M2-20 (1) | 22 / 29 |
+
+Order inside A: (1) data and the closure test; (2) labour order, wages, tax, purse; (3) chains, goods yard, court, tier 3, then a settler check that a town of tier 3 pays for itself; (4) carried water, desirability, tier 4; (5) knots and goals; (6) the order and the ten families; (7) map, texts, inspectors, balance. Until B the mender is not offered (nothing wears yet), the knot Tended counts healer coverage only, and the inspectors show no route traces. Five models of batch A2 exist already (water-carriers' station, clay pit, reed camp, basket weaver, kiln); that saves about 1.5 sessions of M2-24, which the sums do not yet take off. Specification for the builder: `campaign-mechanics.md`, section 6.
+
 **Risks.** Economy numbers that close on paper may not play well (R-07); random patrols may frustrate (PRD R11), so route traces and lenses land here; the Council and lenses are a large interface surface (R-05).
 
-**Size.** L; sessions optimistic 54, realistic 70, pessimistic 97.
+**Size.** XL; sessions optimistic 59, realistic 77, pessimistic 106 (before D_campaign_arc: 54, 70, 97).
 
 | ID | Title | Description | Depends on | Ids | Definition of done | Owner | S |
 |---|---|---|---|---|---|---|---|
@@ -439,7 +448,7 @@ Requirement ids: FR-ROAD-02; FR-HOUS-09, 10; FR-WALK-04 (display), 05 (follow), 
 | M2-09 | Storage and policies | Goods yard; storage by total room; per-good policy (accept, refuse, keep at most N, empty out) and "copy to all of this kind"; goods never lost in transit; the court's goods selection | M2-08 | FR-STOR-01, FR-STOR-02, FR-STOR-03, FR-STOR-04, FR-STOR-06, SF-05 | Policy scenarios of PRD 7.5 pass; a carter whose target vanished returns or redirects | CA | 2 |
 | M2-10 | Economy and taxes | Tax steps; monthly tax from visited houses per 10 residents by tier; Steward's Hall required; wages; debt down to the limit with notice, import stop, one rescue gift and the failure rule; yearly ledger lines | M2-05, M2-07 | FR-ECON-01, FR-ECON-02, FR-ECON-03, FR-ECON-06, FR-ECON-07, SF-10 | PRD 7.10 criteria are scenarios; ledger lines sum to the balance change | CA | 2 |
 | M2-11 | Risks | Wear and collapse with the mender; city health from healer coverage, water, food variety and crowding; sickness that spreads only to touching uncovered houses, with a cap; discontent that makes families leave; events and yearly counts | M2-05 | FR-RISK-01, FR-RISK-02, FR-RISK-04, FR-RISK-06, FR-RISK-07, FR-RISK-08, FR-RISK-09, SIM-X7, SF-11 | PRD 7.11 criteria are scenarios; nothing is permanently lost except goods in a fire | CA | 2 |
-| M2-12 | Mood, complete | Mood from employment, food, tax, wage, services and feasts (the feast input stays zero until M3) with a signed breakdown query | M2-10, M2-11 | FR-HOUS-10, SIM-M15 | Contributions sum to the shown mood (scenario) | CA | 1 |
+| M2-12 | Mood, complete | Mood from employment, food, tax, wage, services and feasts (the feast input stays zero until M3) with a signed breakdown query; the healer's line joins when M2-11 lands | M2-10 | FR-HOUS-10, SIM-M15 | Contributions sum to the shown mood (scenario) | CA | 1 |
 | M2-13 | Strands, knots and goal predicates | Knot conditions from the predicate vocabulary; tie and loose counters; frayed state; strand value; goal predicates "strand has N knots", "named knot", "tier T or better for N residents", "funds at least N"; content test that goals ask only for enabled knots | M2-10, M2-06 | FR-MISS-03, FR-MISS-06, SIM-X4, SF-09 | A knot ties after exactly the tie months and loosens after exactly the loose months | CA | 2 |
 | M2-14 | Difficulty presets | Gentle, Steady, Demanding as a start parameter that scales a fixed list of tunables; "lower difficulty" command; preset in the envelope | M2-13 | FR-MISS-10, SF-09 | The preset can be lowered and never raised (scenario) | CA | 1 |
 | M2-15 | Lens values in the core | `view.overlay(kind)`: per-tile (desirability, fertility, flood reach by strength, water bands, buildable land) and per-building (each service, fire, wear, health, staffing, problems, tier, tax visited, larder) | M2-11, M2-04 | FR-OVER-02, FR-OVER-03, FR-WATR-04, SIM-M14, SIM-M15 | The interface never recomputes coverage (review item) | CA | 1 |
@@ -447,31 +456,34 @@ Requirement ids: FR-ROAD-02; FR-HOUS-09, 10; FR-WALK-04 (display), 05 (follow), 
 | M2-17 | Lens wheel, legends, ramp check | Wheel under the pointer; legend with ramp, labels and one sentence; exact value on hover; recall of the last three; matching lens offered when a service building is picked; greyscale check of every ramp | M2-16 | FR-OVER-01, FR-OVER-05, FR-OVER-06, FR-OVER-07, UI-M12 | The active lens is not in the city state; every ramp passes the greyscale order check | CA | 1 |
 | M2-18 | Route traces and follow | Draw the last patrol routes of a selected service building and the houses reached; camera follows a selected walker | M2-05 | FR-WALK-04, FR-WALK-05 | Drawn traces equal the recorded positions (scenario plus screenshot) | CA | 1 |
 | M2-19 | Council: frame, advice rules, Overview, People | Full-height sheet with nine tabs (three still empty), opening on the most urgent issue; advice lines from rule data (condition, text key, link); Overview (goals, crown with every knot, year summary card); People (population, tiers, mood breakdown) | M2-13, M2-12 | FR-COUN-01, FR-COUN-02, FR-COUN-03, FR-COUN-05, FR-COUN-06, FR-TIME-03 | Strand values equal the number of tied knots reported by the core | CA | 2 |
-| M2-20 | Council: Hands, Stores, Treasury, Health and Safety | Pages with their controls: sector priority list by drag, sector on/off, tax and wage steps; stock, production, consumption, trend and months of supply per good; ledger and charts; risk counts and coverage gaps | M2-19, M2-09 | FR-COUN-03, FR-COUN-04, FR-LABR-09, FR-STOR-05, FR-ECON-07, FR-RISK-08 | Unvisited houses are listed on the Treasury page; clicking a good highlights its chain on the map | CA | 2 |
-| M2-21 | Inspectors, set 2 | Producer (progress, buffers, one reason), storage (one stacked bar, rows with policy, incoming carters), service building (staffing, traces), Steward's Hall; on/off, rebuild | M2-09, M2-18 | FR-PROD-02, FR-STOR-03, FR-LABR-05, FR-UI-05, NFR-USE-01 | Any idle building explains itself in one click | CA | 1 |
+| M2-20 | Council: Hands, Stores, Treasury, Health and Safety | Pages with their controls: sector priority list by drag, sector on/off, tax and wage steps; stock, production, consumption, trend and months of supply per good; ledger and charts; risk counts and coverage gaps | M2-19, M2-09, M2-40 | FR-COUN-03, FR-COUN-04, FR-LABR-09, FR-STOR-05, FR-ECON-07, FR-RISK-08 | Unvisited houses are listed on the Treasury page; clicking a good highlights its chain on the map | CA | 2 |
+| M2-21 | Inspectors, set 2 | Producer (progress, buffers, one reason), storage (one stacked bar, rows with policy, incoming carters), service building (staffing; traces join with M2-18), Steward's Hall; on/off, rebuild | M2-09 | FR-PROD-02, FR-STOR-03, FR-LABR-05, FR-UI-05, NFR-USE-01 | Any idle building explains itself in one click | CA | 1 |
 | M2-22 | Hints, tooltips, keyboard, reflow, topics | Hints once per profile that never block input; two-level tooltips; every panel reachable by keyboard with a focus ring; reflow from 1280x800 to a 16-inch full screen; per-topic message settings; contrast check | M2-19 | FR-TUTR-03, FR-TUTR-06, FR-UI-06, FR-UI-07, FR-UI-11, FR-UI-14, FR-A11Y-02, FR-A11Y-06, UI-M11, UI-M12 | Keyboard-only walk through all panels succeeds (browser test); no hint names another game | CA | 2 |
 | M2-23 | Audio v1 | `audio` package: one context resumed on the first click, three buses, master mute, per-sound rate limit; interface effects from CC0 sources with origin records; every cue has a visual twin; no Ogg-only file | M2-01 | FR-AUD-01, FR-AUD-03, FR-AUD-06, FR-AUD-07, AST-X6 | Game fully playable muted; origin check passes for audio | CA | 1 |
 | M2-24 | Asset batch A2a | Water-carriers' station, clay pit, reed cutters' camp, basket weaver, potter's kiln | M2-01, M1-02 | NFR-ART-01, NFR-ART-02, AST-M8, AST-M9, AST-M10 | Lint, origin, contact sheet, in game; one item timed | AP | 2 |
 | M2-25 | Asset batch A2b | Goods yard, trading court, mender's yard, healer's hut, Steward's Hall, reckoner's office | M2-24 | NFR-ART-01, NFR-ART-02, AST-M8, AST-M10 | As M2-24; one item timed | AP | 2 |
 | M2-26 | Asset batch A2c, walker looks W2, icons | Paved road, garden bed, palm row, house tiers 3-4; looks for water carrier, healer, mender, reckoner; icons for the 14 kinds and 4 goods; lens and Council glyphs | M2-25 | NFR-ART-01, NFR-ART-02, NFR-ART-03, AST-M9, REN-X7 | As M2-24; one item timed; icon and glyph contact sheets | AP | 2 |
-| M2-27 | Mission 2: map, mission file, settler plan | Soku Bend (112x112, river bend, clay and reed beds, medium floodplain): generate, validate, curate, freeze; goals population 600, 150 residents in tier 4 or better, Hearth 2; settler build plan | M2-13, M2-09 | MAP-M4, MAP-M5, MAP-M6, FR-MISS-01, FR-MISS-02, TR-05 | The settler reaches all goals on Steady; map hash in the mission file | DEV + CA | 2 |
-| M2-28 | Russian text, batch 2 | Mission 2 letter, Council pages, advice lines, lens legends, hints, new Herald templates and reason codes; English drafts | M2-20, M2-17 | FR-I18N-01, FR-I18N-03, FR-I18N-04, FR-TUTR-06 | Keys complete in both catalogues; plural forms present | CA + DEV | 1 |
+| M2-27 | Mission 2: map, mission file, settler plan | Soku Bend (112x112, river bend, clay and reed beds, medium floodplain): generate, validate, curate, freeze; goals population 600, 150 residents in tier 4 or better, Hearth 2; settler build plan | M2-13, M2-09, M2-38, M2-39, M2-40 | MAP-M4, MAP-M5, MAP-M6, FR-MISS-01, FR-MISS-02, TR-05 | The settler reaches all goals on Steady; map hash in the mission file | DEV + CA | 2 |
+| M2-28 | Russian text, batch 2 | Mission 2 letter, Council pages, advice lines, lens legends and hints (these two with M2-17 and M2-22), new Herald templates and reason codes; English drafts | M2-20 | FR-I18N-01, FR-I18N-03, FR-I18N-04, FR-TUTR-06 | Keys complete in both catalogues; plural forms present | CA + DEV | 1 |
 | M2-29 | Scenarios, golden replays, lens baseline | Golden replays for the new system groups and the mission 2 start; coverage audit rerun; screenshot baseline of one lens | M2-27 | TR-01, TR-02, TR-06, TST-M2 | No coverage gap in M2 scope; baseline stable | CA | 1 |
-| M2-30 | Save migrations and fixtures | Migrations for every shape change since "internal-1"; state-field audit for M2 rows | M2-14 | SAV-M3, SAV-M4, SIM-M13, FR-SAVE-09 | Fixture "internal-1" loads and steps 1,000 ticks | CA | 1 |
+| M2-30 | Save migrations and fixtures | Migrations for every shape change since "internal-1"; state-field audit for M2 rows; a task of delivery B that changes a shape brings its own migration (section 8) | M2-13 | SAV-M3, SAV-M4, SIM-M13, FR-SAVE-09 | Fixture "internal-1" loads and steps 1,000 ticks | CA | 1 |
 | M2-31 | Balance bands, missions 1-2 | Seed sweeps; bands for food surplus, funds, tier mix, time to goals, warnings per hour; tier 2 run with TR-10 | M2-27 | TR-10, NFR-PERF-06; PRD 16.3 | Bands recorded; flagged runs explained or filed | CA + DEV | 1 |
 | M2-32 | Originality review of batch 2, and the audits | Checklist on data set 2, map 2, text batch 2, A2, W2, sounds, the Council and lens layouts; naming list update; carried-constraint audit | M2-26, M2-28, M2-23 | FR-ORG-01..07, UI-X5, NFR-ORG-01 | Results committed; no open item | DEV + CA | 1 |
 | M2-33 | Performance check | Tick cost with all economy systems; frame time in a mission 2 city on the target Mac | M2-31 | NFR-PERF-01, NFR-PERF-02, SIM-S1 | Numbers in `docs/perf/internal-2.md` | DEV | 1 |
-| M2-34 | Developer playtests | Two sessions of at least 60 minutes (mission 2, and mission 1 again); pacing metrics; feel sheet review | M2-29, M2-26 | G3; PRD 16.3 | Notes committed; feel sheet updated | DEV | 2 |
+| M2-34 | Developer playtests | Two sessions of at least 60 minutes (mission 2, and mission 1 again); pacing metrics; feel sheet review | M2-29, M2-26, M2-14, M2-17, M2-18 | G3; PRD 16.3 | Notes committed; feel sheet updated | DEV | 2 |
 | M2-35 | Agent playtest round 2: headless | Section 6a on missions 1-2 | M2-31 | D_agent_playtests, TR-02, TR-09, TR-10 | Report in `playtests/internal-2/headless/` | PA | 1 |
 | M2-36 | Agent playtest round 2: browser personas | Four personas on the playtest build, missions 1-2 | M2-34, M2-32 | D_agent_playtests, NFR-USE-01 | Four reports with evidence | PA | 2 |
 | M2-37 | Triage, tag, fixture | As M1-57, tag "internal-2" | M2-35, M2-36, M2-30, M2-33 | TR-08, SAV-M4, EX-08 | Triage committed; no open S1 or S2; fixture loads in CI | DEV | 1 |
+| M2-38 | Naveth's order | The yearly order of mission 2: size of the next from what was sent, the answers all, half and none, "send now" from the goods yard until the last day of Dust, export price, a ledger line; the card and its texts | M2-09, M2-10 | FR-TRAD-09, SF-06 | The order criteria of PRD 7.6 are scenarios | CA | 2 |
+| M2-39 | Ten families from Naveth | One trigger (a condition with a delay) and one effect (a wave of migrants, only as many as find a free place) of the event list, taken early from M3-18; the notice one season ahead | M2-02 | FR-MISS-07, SF-09 | A wave with four free places brings four families and breaks nothing | CA | 1 |
+| M2-40 | Tax and rises, arrivals by mission, mission 2's purse | Rise delay by tax step with its reason in the inspector; ceiling of arriving families as a mission value; the mission's own purse floor and Council steps with one new step kind (residents in a tier or better); what happens to wages at the floor | M2-10, M2-06 | FR-HOUS-02, FR-HOUS-04, FR-ECON-06 | The tax criterion of PRD 7.1 passes; mission 1's replay hash is unchanged | CA | 2 |
 
 ### M3. Internal 3: Keepers, trade, first monument (missions 3-4)
 
 **Goal.** The three systems that give the campaign its middle: the four Keepers with yearly Reckonings, feasts and the founding vow; trade with the valley; multi-stage monument work with one works lodge. Missions 3 ("The Keepers' Hill") and 4 ("The Road-Keeper's Port") are playable.
 
 **Scope.** Mechanics (f), (g), (h); events, requests and the Kept Word; the Valley Map; footbridge; more crops and chains; figure budget.
-Requirement ids: FR-ROAD-05, 06 (P1); FR-FARM-06 (fishing jetty); FR-FLOD-08; FR-LABR-06 (lodges take seasonal hands first); FR-STOR-01 (block yard); FR-TRAD-01..08; FR-RELG-01..12; FR-MONU-01..10 (Marker Stair); FR-MISS-01, 03 (monument complete, promises kept), 07, 08; FR-COUN-03 (Keepers, Trade, Works pages); FR-TUTR-05 (locked entries from mission 4); NFR-PERF-07 (figure limiting). TR-06 (one monument stage), TR-09 (v3).
+Requirement ids: FR-ROAD-05, 06 (P1); FR-FARM-06 (fishing jetty); FR-FLOD-08; FR-LABR-06 (lodges take seasonal hands first); FR-STOR-01 (block yard); FR-TRAD-01..08; FR-RELG-01..12; FR-MONU-01..10 (Marker Stair); FR-MISS-01, 03 (monument complete, promises kept), 07, 08, 11; FR-ECON-08; FR-COUN-03 (Keepers, Trade, Works pages); FR-TUTR-05 (locked entries from mission 4); NFR-PERF-07 (figure limiting). TR-06 (one monument stage), TR-09 (v3).
 
 **Deliverables.** Missions 3 and 4 frozen maps; content data set 3 (Keepers, partners, monuments, effects, vows); asset batch A3 with the Marker Stair; eight walker types; Valley Map; all nine Council pages; settler v2; naming check round 2; save fixture "internal-3"; playtest round 3.
 
@@ -490,7 +502,7 @@ Requirement ids: FR-ROAD-05, 06 (P1); FR-FARM-06 (fishing jetty); FR-FLOD-08; FR
 
 **Risks.** The redesigned systems (Reckonings, knots, lodge trades) are untested ideas (PRD R14); monuments may drag (PRD R13); the settler must learn trade, feasts and monument work (R-08).
 
-**Size.** XL; sessions optimistic 63, realistic 82, pessimistic 113.
+**Size.** XL; sessions optimistic 66, realistic 86, pessimistic 119 (before D_campaign_arc: 63, 82, 113).
 
 | ID | Title | Description | Depends on | Ids | Definition of done | Owner | S |
 |---|---|---|---|---|---|---|---|
@@ -511,12 +523,12 @@ Requirement ids: FR-ROAD-05, 06 (P1); FR-FARM-06 (fishing jetty); FR-FLOD-08; FR
 | M3-15 | Monument core | Site on the full footprint with flat, dry, free checks and a per-mission limit; ordered stages with a type; materials delivered by carters; progress as the lower of materials and labour; stage and final completion; pause and resume; lasting bonus; typed confirmation to demolish | M3-05 | FR-MONU-01, FR-MONU-02, FR-MONU-05, FR-MONU-08, FR-MONU-09, SF-08 | A stage completes exactly when both bars are full (scenario); SF-08 checklist ticked | CA | 2 |
 | M3-16 | Works lodge and crews | Three crews per lodge with trades Earth, Lift, Finish; retrain countdown; "follow the site"; Lift crews haul one block per trip from the block yard by sledge; seasonal hands offered to lodges first as extra Earth and Lift crews | M3-15 | FR-MONU-03, FR-MONU-04, FR-MONU-10, FR-LABR-06, FR-STOR-01, SF-08 | Only matching trades add labour; seasonal crews never become Finish crews | CA | 2 |
 | M3-17 | Monument interface and site view | Inspector and Works page: stage list, two bars, limiting factor in words, time estimate, crew trades; the site shows stage slice, stockpile, scaffolds and crews | M3-16 | FR-MONU-06, FR-MONU-07, FR-COUN-03, SIM-M15 | The limiting factor shown equals the core's answer | CA | 2 |
-| M3-18 | Mission events and requests | Triggers by date, condition or a random window on the mission stream; effects from the vocabulary; Council requests with accept, decline, countdown and "send now"; gifts, price changes, route openings, migrant waves | M3-05, M3-11 | FR-MISS-07, SIM-M5, SIM-X4, SF-09 | PRD 7.9 request criteria are scenarios | CA | 2 |
-| M3-19 | The Kept Word and campaign order | Kept and broken counts as beads; occasional gift above the margin; rescue gift withheld when broken exceeds kept; goal predicate "N promises kept"; campaign sequence with unlocks and replay; progress in the profile | M3-18, M3-09 | FR-MISS-01, FR-MISS-03, FR-MISS-08, FR-ECON-06, SF-09 | Mission 4's goal file passes the content test | CA | 1 |
+| M3-18 | Mission events and requests | Triggers by date, condition or a random window on the mission stream; effects from the vocabulary; Council requests with accept, decline, countdown and "send now"; gifts, price changes, route openings, migrant waves (the wave exists since M2-39); the turns of missions 3 to 7 as data (PRD 8.7) | M3-05, M3-11 | FR-MISS-07, SIM-M5, SIM-X4, SF-09 | PRD 7.9 request criteria are scenarios | CA | 2 |
+| M3-19 | The Kept Word and campaign order | Kept and broken counts as beads; occasional gift above the margin; rescue gift withheld when broken exceeds kept; goal predicate "N promises kept" (Council requests only; the vow has its own record); campaign sequence with unlocks and replay; progress in the profile | M3-18, M3-09 | FR-MISS-01, FR-MISS-03, FR-MISS-08, FR-ECON-06, SF-09 | Mission 4's goal file passes the content test | CA | 1 |
 | M3-20 | Council pages Keepers, Trade, Works; year summary | The last three pages wired; year summary card with harvest, population, balance, bonds, knots, monument progress and forecast; build-dock entries shown locked from mission 4 | M3-10, M3-13, M3-17 | FR-COUN-03, FR-COUN-05, FR-TUTR-05 | All nine pages open on real data | CA | 1 |
 | M3-21 | Figure budget | Count of rendered figures in the core; near the cap, draw fewer figures per group (a crew as three, a shorter procession, field hands not drawn) and never skip a service, delivery or rule; "cap passed" event | M3-16, M3-08 | NFR-PERF-07, NFR-PERF-06, SIM-M12 | A stress scenario stays at 300 figures with every service timer unchanged against an uncapped run | CA | 1 |
-| M3-22 | Mission 3: map, file, settler plan | Tehal (112x112, narrow floodplain under a terrace, chalkstone outcrop, a bank rectangle for the Marker Stair); goals population 900, Memory 2, Marker Stair complete; vows; events | M3-19, M3-14 | MAP-M4, MAP-M5, FR-MISS-02, TR-05 | Map frozen; mission file validates | DEV + CA | 2 |
-| M3-23 | Mission 4: map, file, settler plan | Dalmuth (128x128, both banks, two footbridge narrows, land and river entry); goals population 1,200, funds 6,000, River 3, 2 promises kept; requests | M3-19, M3-12 | MAP-M4, MAP-M5, FR-MISS-02, TR-05 | Map frozen; mission file validates | DEV + CA | 2 |
+| M3-22 | Mission 3: map, file, settler plan | Tehal (112x112, narrow floodplain under a terrace, chalkstone outcrop, clay and reed beds, a bank rectangle for the Marker Stair); goals population 900, Memory 3 and the knot Heard, Marker Stair complete; vows; events | M3-19, M3-14, M3-41 | MAP-M4, MAP-M5, FR-MISS-02, TR-05 | Map frozen; mission file validates | DEV + CA | 2 |
+| M3-23 | Mission 4: map, file, settler plan | Dalmuth (128x128, both banks, two footbridge narrows, land and river entry); goals population 1,200, funds 6,000, River 3, 2 promises kept; requests from named towns | M3-19, M3-12, M3-42 | MAP-M4, MAP-M5, FR-MISS-02, TR-05 | Map frozen; mission file validates | DEV + CA | 2 |
 | M3-24 | Settler v2 | Plan steps for trade policies, routes, feasts, vows, requests, lodges and monument sites, all data-driven and through the command API | M3-22, M3-23 | MAP-M6, TR-02 | The settler wins missions 3 and 4 on Steady | CA | 2 |
 | M3-25 | Asset batch A3a | Fishing jetty, chalkstone quarry, silt yard, brickyard, oil press, block yard | M3-01, M1-02 | NFR-ART-01, NFR-ART-02, AST-M8, AST-M10 | Lint, origin, contact sheet, in game; one item timed | AP | 2 |
 | M3-26 | Asset batch A3b | Tutor's porch, music stage, works lodge, standing stone, turn-back post, house tier 5 | M3-25 | NFR-ART-01, NFR-ART-02, AST-M9 | As M3-25; one item timed | AP | 2 |
@@ -533,7 +545,9 @@ Requirement ids: FR-ROAD-05, 06 (P1); FR-FARM-06 (fishing jetty); FR-FLOD-08; FR
 | M3-37 | Developer playtests | Missions 3 and 4, at least 60 minutes each; cold replay of mission 1; feel sheet items for Reckonings, knots and lodge trades | M3-32, M3-29 | G3; PRD 16.3, R14 | Notes committed | DEV | 2 |
 | M3-38 | Agent playtest round 3: headless | Section 6a on missions 1-4 | M3-34 | D_agent_playtests, TR-02, TR-09, TR-10 | Report in `playtests/internal-3/headless/` | PA | 1 |
 | M3-39 | Agent playtest round 3: browser personas | Four personas, weight on missions 3-4 | M3-37, M3-35 | D_agent_playtests, NFR-USE-01 | Four reports with evidence | PA | 2 |
-| M3-40 | Triage, tag, fixture | As M1-57, tag "internal-3" | M3-38, M3-39, M3-33, M3-36 | TR-08, SAV-M4, EX-08 | Triage committed; no open S1 or S2; fixture loads in CI | DEV | 1 |
+| M3-40 | Triage, tag, fixture | As M1-57, tag "internal-3" | M3-38, M3-39, M3-33, M3-36, M3-41 | TR-08, SAV-M4, EX-08 | Triage committed; no open S1 or S2; fixture loads in CI | DEV | 1 |
+| M3-41 | A bundle for the road and the campaign cord | Three bundles on the victory panel as a start parameter of the next mission; the cord on the Valley Map from the profile (name, years, residents, kept promises); the same three on a replay | M3-19, M3-13 | FR-MISS-11, FR-MISS-05, SF-09 | The settler wins missions 1 to 4 with no bundle; no bundle moves a median victory by more than 5% | CA | 2 |
+| M3-42 | The valley's share | A share of the year's tax by mission, one ledger line on the last day of the year, the amount due on the Treasury page | M2-10, M3-01 | FR-ECON-08, SF-10 | The share criterion of PRD 7.10 passes | CA | 1 |
 
 ### M4. Internal 4: full systems (missions 5-8 playable)
 
@@ -558,7 +572,7 @@ Requirement ids: FR-FLOD-05; FR-FARM-05, 09, 10 (spreading silt, drying floor); 
 
 **Risks.** The largest content load (four maps, four settler plans, 38 recipe items); late-city performance (PRD R4); balance across eight missions (PRD R7); the settler's late-game plans (PRD R15).
 
-**Size.** XL; sessions optimistic 59, realistic 77, pessimistic 106.
+**Size.** XL; sessions optimistic 60, realistic 78, pessimistic 108 (before D_campaign_arc: 59, 77, 106).
 
 | ID | Title | Description | Depends on | Ids | Definition of done | Owner | S |
 |---|---|---|---|---|---|---|---|
@@ -594,7 +608,8 @@ Requirement ids: FR-FLOD-05; FR-FARM-05, 09, 10 (spreading silt, drying floor); 
 | M4-30 | Developer playtests, missions 5-8 | At least 60 minutes on each of the four missions; cold replays of missions 2 and 3; feel sheet | M4-25, M4-22 | G3, G4; PRD 16.3 | Notes committed | DEV | 4 |
 | M4-31 | Agent playtest round 4: headless | Section 6a on all eight missions, all three presets | M4-27 | D_agent_playtests, TR-02, TR-09, TR-10 | Report in `playtests/internal-4/headless/` | PA | 1 |
 | M4-32 | Agent playtest round 4: browser personas | Four personas across the whole campaign | M4-30, M4-29 | D_agent_playtests, NFR-USE-01 | Four reports with evidence | PA | 3 |
-| M4-33 | Triage, tag, fixture | As M1-57, tag "internal-4" | M4-31, M4-32, M4-26, M4-28 | TR-08, SAV-M4, EX-08 | Triage committed; no open S1 or S2; fixture loads in CI | DEV | 1 |
+| M4-33 | Triage, tag, fixture | As M1-57, tag "internal-4" | M4-31, M4-32, M4-26, M4-28, M4-34 | TR-08, SAV-M4, EX-08 | Triage committed; no open S1 or S2; fixture loads in CI | DEV | 1 |
+| M4-34 | Mission 8: seven requests and seven cords | After the Crown's fourth stage the seven earlier towns ask one after another, each repaid with one name cord for the Crown; every request can be declined and the cord made in the town | M4-16, M4-10 | FR-MISS-07, FR-MISS-08 | The settler completes the Crown with all seven accepted and with all seven declined | CA | 1 |
 
 ### M5. Internal 5: content complete
 
@@ -724,11 +739,11 @@ Each row is a checklist item of the tasks named. For **every** field the task's 
 | SF-03 | Flood and farming (7.3) | year's flood strength, forecast and whether it was right; tile fertility; per building waterlogged flag; per plot: rectangle, crop choice, sown flag, staffed-day count, spread-silt switch, silt doses taken this year; per silt yard: units gathered this year; grove age | flooded-tile layer; expected yield; this year's silt ground and its yard | M1-15, M1-16, M3-14, M4-04, M4-05 |
 | SF-04 | Labour (7.4) | sector priority order, wage step, per building on/off, staffed count, per sector on/off | seasonal-hands count; unemployment | M1-18, M2-07 |
 | SF-05 | Production and storage (7.5) | per building input and output buffers, cycle progress, idle-reason code ("out of season" among them), chosen recipe; per storage: stock per good, policy per good; carter loads and destinations | Stores page totals | M1-20, M2-08, M2-09, M3-14, M4-06 |
-| SF-06 | Trade (7.6) | open routes, policy per good, quota used per partner and good, visit schedule cursor, price overrides | Trade page totals | M3-11 |
-| SF-07 | Keepers (7.7) | per Keeper: bond, tended-share accumulator, offering stock, feasted flag; scheduled feasts; feast count this year; founding vow id and this year's status | notice preview | M3-06, M3-08, M3-09 |
+| SF-06 | Trade (7.6) | open routes, policy per good, quota used per partner and good, visit schedule cursor, price overrides; Naveth's order: amount asked, taken, sent, size of the next | Trade page totals | M2-38, M3-11 |
+| SF-07 | Keepers (7.7) | per Keeper: bond, tended-share accumulator, offering stock, feasted flag; scheduled feasts; feast count this year; founding vow id, this year's status, years kept and broken | notice preview | M3-06, M3-08, M3-09 |
 | SF-08 | Monuments (7.8) | per site: stage index, materials delivered, labour applied by trade, paused flag; per lodge: trade per crew, retrain countdown, follow-the-site flag | limiting factor; time estimate | M3-15, M3-16, M4-10 |
-| SF-09 | Missions (7.9) | goal progress, event cursor and timers, open requests with accepted flag and deadline, kept and broken promise counts, per knot: tied flag and streak counter, difficulty preset, overtime flag, rescue-gift-used flag | strand values | M1-22, M2-13, M2-14, M3-09, M3-18, M3-19, M4-09 |
-| SF-10 | Economy (7.10) | funds, tax step, yearly ledger lines (this year and last), debt-year counter | balance trend | M1-22, M2-10 |
+| SF-09 | Missions (7.9) | goal progress, event cursor and timers, open requests with accepted flag and deadline, kept and broken promise counts, per knot: tied flag and streak counter, difficulty preset, overtime flag, rescue-gift-used flag | strand values | M1-22, M2-13, M2-14, M2-39, M3-09, M3-18, M3-19, M3-41, M4-09 |
+| SF-10 | Economy (7.10) | funds, tax step, yearly ledger lines (this year and last), debt-year counter | balance trend; the share due so far | M1-22, M2-10, M2-40, M3-42 |
 | SF-11 | Risks (7.11) | per building fire risk and wear; burning countdown; rubble record with the original kind; per house sick countdown; city health | risk lens | M1-21, M2-11 |
 | SF-12 | Random streams | one generator state per stream (walkers, flood, events, mission; SIM-M5 also names migration) | none | M0-05 |
 | SF-13 | Developer mark | `devCommandsUsed` in the envelope (FR-SAVE-16) | none | M1-26, M1-48 |
@@ -828,6 +843,7 @@ Likelihood / impact: H high, M medium, L low. "PRD" gives the matching PRD risk 
 | R-19 | The 25 goods icons "rendered from recipes" need 25 small recipes not counted in "about 96" | M / L | M1-44 | Decide at M1-44 (O-10); goods props are small and share parts | — |
 | R-20 | The owner's named AI tools are unverified | M / L | M0-23 | They are not on the critical path: meshes come from the kit, shipped interface art is rendered or code-drawn; AI images are concept and reference only | — |
 | R-21 | The three own chains (D_goods_own_chains) add rules that the tasks they joined were not sized for: the silt yard with working seasons and a choice of recipe in M3-14, spreading silt and the drying floor in M4-05, one more recipe in batch A3a. About 3 sessions (2 in M3, 1 in M4), not yet in the session sums of section 3 | H / L | M3-01 and M4-01, which re-check the schedule | Re-size M3-14, M3-25 and M4-05 when their milestones open; the name-cord workshop and the drying floor take the places of the jeweller and the fowler's hide at no extra cost; if M3 runs long, the silt yard can move to mission 5 and the brickyard start on its clay recipe | R2 |
+| R-22 | The numbers of D_campaign_arc (share, ceilings, rise delays, the order, sizes of the turns) were reasoned on paper; the pace of later towns is extrapolated from mission 1 | H / M | the settler runs of M2-31, M3-34 and M4-27 | Every one is a tunable or a mission value; what the runs of mission 2 must show is listed in `campaign-mechanics.md`, 6.6; the ceiling and the share are the first two to move | R7 |
 
 ## 12. If Godot wins: re-plan delta
 
@@ -885,6 +901,8 @@ None blocks M0-02 to M0-20. Defaults (in bold) are the PRD's own where it gives 
 | O-13 | Which generating tool makes which asset class | The owner's named tools are recorded verbatim and unverified; the plan uses them for concept and reference images only. Confirm, or name a use for music and sound | M0-23, M5-16 | D_asset_tools; finding n-06 |
 | O-14 | PRD defaults adopted by this plan | Failure conditions as specified (Q5 A); turn-back post included as P1 (Q6 A). Say so if either should change | M3-12, M4-09 | PRD Q5, Q6 |
 | O-15 | Access control in front of the site | The address is unlisted; Cloudflare Access is optional in the architecture (free-tier terms unverified) | M0-25 | architecture "Build and Deploy" |
+| O-16 | A small settled street at the start of mission 3 | Not yet asked. Start on empty land, as the plan has it / one street with a well and a granary already standing, so that the same first minutes are not played eight times (about 1 session, not in the sums; the author of the proposal suggests trying it) | M3-22 | D_campaign_arc |
+| O-17 | Money and labour details of mission 2 and later, not asked with the choices of D_campaign_arc | The proposals are in `campaign-mechanics.md`, sections 5 and 7: a purse floor and a rescue gift by mission in place of -2,000 and 1,500; what happens to unpaid wages; wages for filled jobs only; seasonal hands not counted as unemployed; mood weights from mission 2; one more family a month for a store of eight months | M2-07, M2-10, M2-12, M2-40 | D_campaign_arc |
 
 ## 14. Start here: the first 10 tasks, in order
 

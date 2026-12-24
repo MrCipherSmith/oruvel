@@ -1,14 +1,19 @@
 # The campaign as one story: missions 1 to 8
 
-Status: **proposal for the owner's choice**, 2026-12-24. Nothing here is decided. Companions:
-`docs/planning/campaign-mechanics.md` (rules and numbers), `campaign-summary-ru.md` (the owner's page).
+Status: **decided by the owner on 2026-12-24** (`D_campaign_arc` in `docs/planning/decisions.md`): the story "What
+is lent" with its ending, the bundle for the road with the campaign cord, and Naveth's order in mission 2. Still
+open: the names of section 7, the wording of every letter, and whether mission 3 starts with a small settled street
+(roadmap O-16). Nothing is built, and every number is a starting value that settler runs must confirm. Companions:
+`docs/planning/campaign-mechanics.md` (rules and numbers), `campaign-summary-ru.md` (what the owner was asked, with
+the answers).
 
-Marks: **[PRD]** fixed in the PRD; **[bible]** in `story-bible.md`; **[draft]** in the unsigned letters of
-missions 2 to 8; **[new]** proposed here. The world, the people and the names are the PRD's and the bible's.
+Marks: **[PRD]** fixed in the PRD; **[bible]** in `story-bible.md`; **[draft]** in the unsigned letters of missions
+2 to 8; **[new]** new in this document, now decided unless it is marked open. The world, the people and the names
+are the PRD's and the bible's.
 
 ## 1. The spine
 
-### Recommended: "What is lent" (Что дано на время) [new, grown from PRD 5.2]
+### Chosen: "What is lent" (Что дано на время) [new, grown from PRD 5.2]
 
 In this valley the important things are lent. The river lends the ground: it takes it back under water every
 year and returns it richer. The Council lends a crown of reed, which wears out. An old, full town lends its
@@ -31,7 +36,7 @@ somebody else made. In 8 the answer is given: **you do not give it back, you pas
 Oruvel takes twelve name cords [PRD 8.6], eight of them for the towns. When it stands, the Council plaits a
 new reed crown for a new steward and asks the player what to put into that steward's bundle.
 
-### The other honest direction: "The uneven river"
+### Not chosen: "The uneven river"
 
 The Council's long cord shows that the river's years grow more uneven, thin ones thinner, wild ones wilder.
 Each town learns one answer (a store, a stair, a market, a gate), and the capital ties them together. It would
@@ -39,10 +44,10 @@ give the eight floods one cause and more tension. Against it: it promises an exp
 show, because a town's flood weights are fixed by its map [PRD 8.7] and do not drift; and it turns the river
 into a threat, while the setting treats it as the lender (PIL-1).
 
-**Recommendation: the first.** It needs no mystery, it explains the order of the missions, and every step of it
-is something the player does. From the second it keeps one plain fact: the
-thin floods of Orrin Marsh and the wild ones of Ummel Narrows belong to those places, and by then the valley
-is strong enough to go there.
+**Why the first was recommended, and chosen.** It needs no mystery, it explains the order of the missions, and
+every step of it is something the player does. From the second it keeps one plain fact: the thin floods of Orrin
+Marsh and the wild ones of Ummel Narrows belong to those places, and by then the valley is strong enough to go
+there.
 
 ## 2. How the missions follow from one another
 
@@ -158,13 +163,13 @@ wave of migrants, a message.
 
 ## 4. What carries over from mission to mission
 
-**Proposal: one small bundle and a record. No figures of the town.**
+**Decided: one small bundle and a record. No figures of the town.**
 
 | Option | What it is | For | Cost and risk |
 |---|---|---|---|
 | Nothing but the story | the PRD today | no work, no balance risk | the towns feel like eight separate games |
-| **A bundle for the road and the campaign cord (recommended)** | On the victory card the player ties one of three bundles for the next town: something that this town makes, two families who come along, or rings. Each is worth about 160 rings. The cord on the Valley Map keeps each town's name, years, residents and kept promises | the player's own act links the towns; the picture is already in the game: every family arrives with a bundle on a pole | about 2 sessions on top of roadmap M3-19; the choice is part of the mission's start and of the save; the settler must win every mission with no bundle, and no bundle may move the median victory by more than 5 % |
-| The town's figures (treasury, residents, knots) | a strong finish makes the next start easier | rewards mastery | a weak player gets a harder campaign, replays become grinding, eight balances depend on each other. Not recommended |
+| **A bundle for the road and the campaign cord (chosen)** | On the victory card the player ties one of three bundles for the next town: something that this town makes, two families who come along, or rings. Each is worth about 160 rings. The cord on the Valley Map keeps each town's name, years, residents and kept promises | the player's own act links the towns; the picture is already in the game: every family arrives with a bundle on a pole | about 2 sessions on top of roadmap M3-19; the choice is part of the mission's start and of the save; the settler must win every mission with no bundle, and no bundle may move the median victory by more than 5 % |
+| The town's figures (treasury, residents, knots) | a strong finish makes the next start easier | rewards mastery | not taken: a weak player gets a harder campaign, replays become grinding, eight balances depend on each other |
 
 A replayed mission offers the same three bundles, so nobody goes back for a better one. Promises are counted
 within one town; the cord only shows them.
@@ -185,11 +190,13 @@ within one town; the cord only shows them.
 
 ## 6. The letters already drafted
 
+The exact wording of every correction is in the appendix.
+
 | Letters | Use | Change |
 |---|---|---|
 | 2 opening | keep | add one sentence: Naveth cooks in borrowed pots |
-| 2 victory | keep | none |
-| 3 opening | correct | «жители сами хотят»: the map is empty. The families who are going there ask beforehand |
+| 2 victory | correct | «Там просят»: nobody lives in Tehal yet; those who are going there ask |
+| 3 opening | correct | «жители сами хотят»: the map is empty. The families who are going there ask beforehand. The goal is three knots with Heard |
 | 3 victory | keep | "so it happens not every year" fits the spine well |
 | 4 opening | keep, extend | the requests come from named towns; one sentence on the share |
 | 4 victory | keep | Orrin Marsh is already known from the turn |
@@ -197,13 +204,15 @@ within one town; the cord only shows them.
 | 5 victory | keep | none |
 | 6 opening | keep | the draft's own doubt about «речное поместье» among hills is right: say "the finest houses" |
 | 6 victory | correct | «пришлось придумать новый узел»: Many Crafts exists since mission 4 [PRD 7.9] |
-| 7, both | keep | the opening may mention the boats that did not come |
-| 8 opening | correct | «через две улицы от вас» becomes "across the river from you" |
-| 8 victory | contradict | it leaves the crown to the river, which stays silent: a good joke, but the campaign's question stays open. Keep the joke, add the answer (the crown is passed on), and let Nelimu tie the letter |
+| 7, both | keep | the boats that did not come have no room in the 70 words of the opening; the turn letter of mission 6 tells it |
+| 8 opening | correct | «через две улицы от вас» becomes "across the river from you"; the far bank explains the empty ground |
+| 8 victory | replace | it leaves the crown to the river, which stays silent: a good joke, but the campaign's question stays open. The joke stays, the answer is added (the crown is passed on), and Nelimu ties the letter |
 
 ## 7. New names and terms
 
-No new person, and no new town, is needed. Each line needs the naming check (FR-ORG-06) and the owner's word.
+No new person, and no new town, is needed. Each line is in
+`docs/naming-list.json` under `storyNames` as not yet checked: it still needs the search (FR-ORG-06) and the owner's
+word.
 
 | Proposed | Russian | Kind | Reason |
 |---|---|---|---|
@@ -216,3 +225,50 @@ No new person, and no new town, is needed. Each line needs the naming check (FR-
 ## 8. Originality checklist
 
 Applied to the three files of this batch as a self-check by their author: `campaign-mechanics.md`, section 9.
+
+## Appendix. Corrections to the drafted letters, word for word
+
+The drafts of missions 2 to 8 are not on this branch. These corrections are to be applied when they arrive, and
+they are drafts too: nothing here is recorded, and the owner has not heard the new wording. They were made
+against the drafts as of commit `45180ac`. The number after each letter is its length in words before and after;
+the bound is 40 to 70. A letter that is not in the table stays as it is: `m03.victory`, `m04.victory`,
+`m05.victory`, `m07.letter.open`, `m07.victory`.
+
+| Letter | Words | In the draft | New wording | Reason |
+|---|---|---|---|---|
+| `m02.letter.open` | 59 -> 68 | «Здесь хорошая глина и густой тростник. Жалованье» | «Здесь хорошая глина и густой тростник, а Навеф до сих пор варит в чужих горшках. Жалованье» | the reason for the town, and for Naveth's order |
+| `m02.victory` | 67 -> 69 | «Там просят не хлеба, а лестницу к реке.» | «Кто туда собирается, просит не хлеба, а лестницу к реке.» | Tehal is empty ground; those who ask are on their way there |
+| `m03.letter.open` | 68 -> 70 | «жители сами хотят святилища» | «семьи, которые туда собираются, сами хотят святилища» | the same |
+| `m03.letter.open` |  | «Совет ждёт девятьсот жителей, два узла на пряди Памяти и готовую Мерную лестницу.» | «Совет ждёт девятьсот жителей, готовую Мерную лестницу и три узла на пряди Памяти, среди них Услышаны.» | the new goal of mission 3 |
+| `m03.letter.open` |  | «дать обет, один, по своему выбору. Можно и не давать. Обещание» | «дать обет, один, по своему выбору. Обещание» | room for the line above; «можно» already says it |
+| `m04.letter.open` | 66 -> 70 | «И ещё одно. Теперь просить будем мы. От просьбы» | «Часть налога пойдёт новым городам. Теперь просить будем мы, за города, которые вы знаете. От просьбы» | requests come from named towns; the valley's share begins |
+| `m04.letter.open` |  | «Двух сдержанных слов нам хватит.» | «Двух хватит.» | room for the line above |
+| `m05.letter.open` | 69 -> 69 | «рощи и соседи, у которых зерно» | «рощи и сосед, у которого зерно» | the map has one partner who sells grain |
+| `m06.letter.open` | 64 -> 65 | «сто жителей в речных поместьях.» | «сто жителей в самых богатых домах.» | a river manor sounds odd among hills; the screen shows the tier's name |
+| `m06.victory` | 59 -> 57 | «Такого в долине ещё не считали, пришлось придумать новый узел.» | «Такого в долине ещё не считали, пришлось пересчитать.» | the knot Many Crafts exists since mission 4 |
+| `m08.letter.open` | 64 -> 67 | «Вяжет Тавела, через две улицы от вас.» | «Вяжет Тавела, через реку от вас.» | the town rises on the far bank |
+| `m08.letter.open` |  | «Поднимите Венец Орувели, чтобы долина помнила тех, кто её строил.» | «Дальний берег пуст. Поднимите там Венец Орувели, чтобы долина помнила тех, кто её строил.» | why the capital starts as empty ground |
+| `m08.letter.open` |  | «я могла бы зайти.» | «я могла бы переправиться.» | across the water one does not drop in |
+
+**`m08.victory` is replaced whole** (62 -> 62 words). Nelimu ties it, because Tavela handed her cords over at the
+turn. The river's silence stays as a joke and the answer follows it: the crown is passed on. The bundle is chosen
+right after the letter.
+
+> Управителю Сархавели от Совета Берегов. Вяжет Нелиму.
+>
+> Венец Орувели стоит. В нём имена восьми городов, и все восемь вы знаете по запаху глины.
+>
+> Тростниковый венец вам давали поносить. Совет спросил у реки, когда его вернуть. Река молчит. Поэтому сплели новый: девятому месту нужен управитель. Что положить ему в узел, решать вам.
+>
+> Тавела говорит, комары в столице мельче, чем у Навефа. Я проверю.
+
+**What moves to a new letter.** «Мои шнуры я отдаю Нелиму. Она затягивает туже, привыкайте.» leaves the last letter
+and belongs in the turn letter of mission 8, the last one that Tavela ties.
+
+**What to change in the drafts' own notes.** Mission 2: a victory letter that names those who are "on their way".
+Mission 3: the goals are three knots of Memory with Услышаны among them. Mission 4: two promises means two
+Council requests; the vow does not count. Mission 6: the question about «речных поместьях» is answered. Mission
+8: the ending is decided (D_campaign_arc), so the note "a draft the owner has not signed" and the question
+about Nelimu and the crown go; the Russian names of the four towns still wait for the owner.
+
+**Not written yet:** the seven turn letters, one for each mission from 2 to 8 (section 5).

@@ -1,5 +1,5 @@
 {
-  "about": "Curated input and results of the naming check (FR-ORG-06). Read by tools/origin-check/src/list-names.ts. 'added' holds names that live in PRD prose the parser cannot read; 'results' holds one search result per name that needs a check, keyed by the English name as listed. 'replaced' is a record of names that left the PRD, with the reason; the script does not read it. 'storyNames' holds the names, office titles and proposed Russian forms introduced by docs/story/ (the story bible and the mission scripts), which are not in the PRD yet; each carries the first search made for it, if any, and the note 'not yet checked by the owner'. The script does not read it either: a name moves from 'storyNames' to 'added' and 'results' when the owner has approved it and the PRD names it.",
+  "about": "Curated input and results of the naming check (FR-ORG-06). Read by tools/origin-check/src/list-names.ts. 'added' holds names that live in PRD prose the parser cannot read; 'results' holds one search result per name that needs a check, keyed by the English name as listed. 'replaced' is a record of names that left the PRD, with the reason; the script does not read it. 'storyNames' holds the names, office titles and proposed Russian forms introduced by docs/story/ (the story bible and the mission scripts), which are not in the PRD yet (the five terms of D_campaign_arc are, unapproved and unsearched); each carries the first search made for it, if any, and the note 'not yet checked by the owner'. The script does not read it either: a name moves from 'storyNames' to 'added' and 'results' when the owner has approved it and the PRD names it.",
   "genericCategories": [
     "good",
     "building",
@@ -616,6 +616,46 @@
       "ru": "Сархавель",
       "source": "docs/story/story-bible.md 2 and 5; the PRD gives no Russian forms for mission towns",
       "search": "Russian form not searched.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "proposed place name",
+      "en": "Far Bank of Sarhavel",
+      "ru": "Дальний берег Сархавели",
+      "source": "docs/story/campaign-arc.md 3 and 7, story-bible.md 2; the empty ground of mission 8 (D_campaign_arc)",
+      "search": "Not searched: a description made of ordinary words with the town's name.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "proposed term",
+      "en": "Naveth's order",
+      "ru": "заказ Навефа",
+      "source": "docs/planning/prd.md FR-TRAD-09, docs/story/campaign-arc.md 7 (D_campaign_arc)",
+      "search": "Not searched: an ordinary word with the town's name.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "proposed term",
+      "en": "the valley's share",
+      "ru": "доля долины",
+      "source": "docs/planning/prd.md FR-ECON-08, docs/story/campaign-arc.md 7 (D_campaign_arc)",
+      "search": "Not searched.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "proposed term",
+      "en": "a bundle for the road",
+      "ru": "узел в дорогу",
+      "source": "docs/planning/prd.md FR-MISS-11, docs/story/campaign-arc.md 7 (D_campaign_arc)",
+      "search": "Not searched.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "proposed term",
+      "en": "the campaign cord",
+      "ru": "шнур пути",
+      "source": "docs/planning/prd.md FR-MISS-11, docs/story/campaign-arc.md 7 (D_campaign_arc)",
+      "search": "Not searched.",
       "note": "not yet checked by the owner"
     }
   ],

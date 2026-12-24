@@ -35,6 +35,9 @@ language already allows («узелковое письмо»). Somebody has to r
 travels by voice. That is why this game speaks: the voiced inserts are not a narrator laid over the town,
 they are the way this valley passes words on. A letter is heard in the voice of the person who tied it.
 
+*Note after D_voice_single:* one voice, Tulven's, reads everything aloud. The table below stays as the
+rule for **whose words** a line is; Tulven reads Tavela's letters and passes on Nelimu's count.
+
 Three people speak, and each knows the town in a different way. This split is the main rule of the story:
 
 | Voice | Knows the town by | Speaks when | Never knows |
@@ -64,6 +67,10 @@ yet checked by the owner".
 | strands: Hearth, River, Memory | пряди: Очаг, Река, Память | PRD |
 | knot | узел | PRD |
 | the Kept Word | Слово | PRD |
+| Naveth's order | заказ Навефа | new, **proposed** (PRD FR-TRAD-09) |
+| the valley's share | доля долины | new, **proposed** (PRD FR-ECON-08) |
+| a bundle for the road | узел в дорогу | new, **proposed** (PRD FR-MISS-11) |
+| the campaign cord | шнур пути | new, **proposed** (PRD FR-MISS-11) |
 | rings (money) | кольца | PRD, catalogue |
 | letter (a knotted cord) | письмо; in full «узелковое письмо» | new, ordinary Russian phrase |
 | Keepers | Хранители | PRD |
@@ -86,6 +93,7 @@ yet checked by the owner".
 | Kurem-Dovar | Курем-Довар | naming check |
 | Ummel Narrows | Уммельская теснина | **proposed** |
 | Sarhavel | Сархавель | **proposed** |
+| Far Bank of Sarhavel (the empty ground of mission 8) | Дальний берег Сархавели | new, **proposed** |
 | Sea-Mouth | Устье | naming list |
 | Marker Stair, Sun Needle, Great Water Gate, Crown of the Oruvel | Мерная лестница, Игла Солнца, Великие Водные Врата, Венец Орувели | PRD |
 | Tavela | Тавела (Тавелы, Тавеле) | new |
@@ -189,6 +197,12 @@ The valley's question across eight towns: the old towns are full, and the young 
 well. The Council answers one town at a time and learns, as the steward does, what a town needs. There is
 no enemy. What stands against the steward is water, distance and arithmetic.
 
+**The spine: "What is lent" («Что дано на время»), decided by the owner on 2026-12-24 (D_campaign_arc).**
+The river lends the ground, the Council the crown, the old towns their young families. When a thing is
+only lent to you, to whom do you give it back? The answer, in Sarhavel: you pass it on. Each mission from
+2 on has one turn, announced before it happens. How the missions follow from one another is in
+`campaign-arc.md`.
+
 **1. Naveth, "First Furrow" (Навеф, «Первая борозда»).** The Council lends a reed crown and a strip of
 unfarmed floodplain to a steward it does not yet know, and asks a modest thing: let people live there,
 and let the granary carry them through a flood. Tavela ties the letter herself because she grew up
@@ -200,53 +214,64 @@ Council has learned that this steward can be trusted with more than a hamlet.
 a town has to pay its own way, with clay, reed, taxes and a Steward's Hall. Tavela's letters turn drier,
 as they do when rings are involved. The reed crown gets its first knots, and Nelimu discovers that a
 knot on a cord is also somebody's clean water. Tulven complains about clay dust and learns every
-potter's name. The valley gains its first town that owes nobody anything.
+potter's name. Naveth cooks in borrowed pots and sends an order once a year; at the turn of the mission ten
+families come from Naveth, where it has grown tight. The valley gains its first town that owes nobody
+anything.
 
-**3. Tehal, "The Keepers' Hill" (Техал, «Холм Хранителей»).** For the first time the townspeople
-themselves ask: for shrines to Ummelu and Kesti, and for a stair to read the river. The steward ties a
-founding vow, the first promise of the steward's own choosing, and Tavela allows herself two sentences
-on what a promise costs. When the Marker Stair is finished the whole valley reads the coming flood a
-little better. Tulven, who never trusted anything but his own eye on the water, walks down the new
-steps and says nothing for once.
+**3. Tehal, "The Keepers' Hill" (Техал, «Холм Хранителей»).** For the first time the people themselves
+ask: the families who are going to Tehal want shrines to Ummelu and Kesti, and a stair to read the river.
+The steward ties a founding vow, the first promise of the steward's own choosing, and Tavela allows
+herself two sentences on what a promise costs. The turn is a low flood in the middle of the work: stone
+or supper this year. When the Marker Stair is finished the whole valley reads the coming flood a little
+better. Tulven, who never trusted anything but his own eye on the water, walks down the new steps and
+says nothing for once.
 
 **4. Dalmuth, "The Road-Keeper's Port" (Дальмут, «Пристань Смотрителя дорог»).** Poor soil, rich
 neighbours: Dalmuth lives by what passes through it. The letters change direction, because now the
 Council asks the steward for goods and the Kept Word begins to count kept and broken promises. Tavela
 says it plainly: it is her turn to ask. Dovar arrives with the trade. Tulven meets old ferry mates among
-the boat crews and nearly goes back to the river; he stays, loudly undecided. The valley's towns begin
-to depend on one another.
+the boat crews and nearly goes back to the river; he stays, loudly undecided. The valley's towns begin to
+depend on one another, and a share of this town's tax now starts new ones, as the Council's allowance
+once started Naveth. At the turn Orrin Marsh asks for grain that Dalmuth has to buy first.
 
 **5. Orrin Marsh, "Thin Water" (Орринская топь, «Малая вода»).** The river gives little here, and the
 town learns to keep a year in store and to buy grain before a thin flood, not after it. Thin years are
-told as tight belts and shared granaries, never as hunger shown on screen. Nehiru the Rememberer arrives,
-and with him the valley's habit of looking back. Tavela's letters grow shorter; she mentions, as a fact
-about cords, that Nelimu's knots are now tighter than her own. Nelimu stops counting twice.
+told as tight belts and shared granaries, never as hunger shown on screen. The turn is a second empty
+year, when the neighbour who sells grain has only half as much. Nehiru the Rememberer arrives, and with
+him the valley's habit of looking back. Tavela's letters grow shorter; she mentions, as a fact about
+cords, that Nelimu's knots are now tighter than her own. Nelimu stops counting twice.
 
 **6. Kurem-Dovar, "The Copper Hills" (Курем-Довар, «Медные холмы»).** A craft town with almost no fields:
 copper, tools, name cords, the School of cords and the Sun Needle. The valley gets its tools from here,
-and its first truly fine houses. Nelimu is asked to teach a season at the School of cords and finds she
-has pupils of her own. Tulven dislikes hills on principle, because nothing in them flows, and says so
-at every chance. Tavela asks, in her one personal sentence, whether copper needles are kind to old
-fingers.
+and its first truly fine houses. At the turn the boats with the food cannot pass the narrows, which is
+why the Council promises a gate. Nelimu is asked to teach a season at the School of cords and finds she
+has pupils of her own. Tulven dislikes hills on principle, because nothing in them flows, and says so at
+every chance. Tavela asks, in her one personal sentence, whether copper needles are kind to old fingers.
 
 **7. Ummel Narrows, "The Water Gate" (Уммельская теснина, «Водные врата»).** Where the river squeezes
 between cliffs the floods run wild, and the Council has promised the boat towns a gate that greets every
 boat. This is Tulven's home water: here his lines carry weight, because he knows where the river goes
-when it is angry, and the town learns to build above that line. The year limit is the Council's own
-promise to others, told as a promise and counted calmly by Nelimu, never as a threat to the steward.
-The valley gains a safe passage for its trade.
+when it is angry, and the town learns to build above that line; at the turn, with the gate half built,
+the river shows it. The year limit is the Council's own promise to others, told as a promise and counted
+calmly by Nelimu, never as a threat to the steward. The valley gains a safe passage for its trade.
 
 **8. Sarhavel, "The Crown" (Сархавель, «Венец»).** The Council calls the steward to the capital for one
 last work: the Crown of the Oruvel, raised so that the valley remembers the people who built it. For the
-first time Tavela is not a voice from far away but a neighbour, and she hands her cords to Nelimu, who
-becomes the Council's Knot-Tier. Tulven is offered the ferry at the capital's landing and takes it, on
-the understanding that he will leave when the water goes. The reed crown, lent in Naveth and frayed by
-eight towns, is the Council's to take back; the last letter leaves that to the river and ends on a small
-joke, not on a speech.
+first time Tavela is not a voice from far away but a neighbour, across the water: the town rises on the
+far bank, which the old city never had the hands to build on. At the turn the seven earlier towns write
+one after another, each with one thing to ask and its name cord for the Crown, and in the same season
+Tavela hands her cords to Nelimu, who becomes the Council's Knot-Tier and ties the letters from then on.
+Tulven is offered the ferry at the capital's landing and takes it, on the understanding that he will
+leave when the water goes; he stays the voice of the game to its last letter. The reed crown, lent in
+Naveth and frayed by eight towns, is not taken back. The Council asked the river when it should be
+returned, and the river is silent; so a new one has been plaited, because a ninth place has asked for a
+steward. The last thing the player does is tie that steward's bundle. The letter ends on a small joke,
+not on a speech.
 
 What changes, in one line each: the valley goes from full old towns to eight living ones tied by trade
-and promises; Tavela goes from keeping every knot herself to letting them go; Nelimu from counting to
-keeping; Tulven from passing through to belonging, without ever admitting it.
+and promises, and can start a ninth by itself; Tavela goes from keeping every knot herself to letting
+them go; Nelimu from counting to keeping; Tulven from passing through to belonging, without ever
+admitting it.
 
 ## 6. What the story never does
 
@@ -279,7 +304,7 @@ independent review, and the owner has not signed it. It read this repository onl
 | 1 | Made in this project, or by a logged tool or allowed licence? | Yes. Written in this repository with an AI coding assistant, from the PRD's setting and the mission 1 data. No text of any other work was consulted. |
 | 2 | Origin record exists and validates? | Not applicable yet. These are documents, not shipped files. A record is owed when the lines enter the text catalogues (the existing `text.catalogue_*` records cover those files) and one per voice file when audio is rendered (`voice-direction.md`, section 5). |
 | 3 | If generated: no game, studio, artist or soundtrack named; no other game's material as input? | No generating tool for images, audio or voice was used. The casting brief for the future voice tool names no person, character, game or studio and forbids imitating a real voice. |
-| 4 | Every name invented here and on the naming-check list? | Three new personal names (Tavela, Tulven, Nelimu), six reserve names, one new office title and nine proposed Russian forms are in `docs/naming-list.json` under `storyNames`, each marked "not yet checked by the owner". The three names and the six reserves had one English search each and the three names one combined Russian search: no exact match. That is a first pass, not clearance. The proposed Russian forms were not searched. |
+| 4 | Every name invented here and on the naming-check list? | Three new personal names (Tavela, Tulven, Nelimu), six reserve names, one new office title and nine proposed Russian forms are in `docs/naming-list.json` under `storyNames`, each marked "not yet checked by the owner". The three names and the six reserves had one English search each and the three names one combined Russian search: no exact match. That is a first pass, not clearance. The proposed Russian forms were not searched. Added on 2026-12-24 with D_campaign_arc: one place name and four terms, marked the same way and not searched. |
 | 5 | Numbers are tunables in data with a note? | The story adds no rule number. Spoken numbers are mission 1's two goal figures, read from `mission.json`; if they change, the letter changes. Thresholds the script needs (when funds count as low, how often a line may repeat) are named as tunables to be set in data, not fixed here. Audio targets in `voice-direction.md` are production settings, not game rules. |
 | 6 | Interface layout and wording from PRD section 9? | The documents add no screen. The proposal for a fourth volume slider and for subtitles is a change to FR-AUD-01 and section 9 that needs the owner's decision before anyone builds it. |
 | 7 | Passes the style rules and reads like the rest of the set? | Checked against PRD 5.3 and section 4 above. Lengths were counted by script: the letter has 63 Russian words, every event line 11 to 22. Known mismatch with the set: the briefing now in the catalogue says «ты» and «вручает»; this script says «вы» and "lends" (review item O-11). |
