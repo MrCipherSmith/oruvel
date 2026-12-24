@@ -1,0 +1,41 @@
+# Work log
+
+Dated entries, oldest first; new entries go at the end. Each entry says what was done, what
+changed and where to find it. Facts about the work only. The current state is in `status.md`.
+
+## Before this log
+
+This repository starts from one commit, so the earlier steps are listed here once.
+
+- Planning: discovery, problem statement, stack decision, architecture, the PRD, the roadmap
+  and the consistency report (`docs/planning/`).
+- Milestone M0: the engine and asset spikes (`docs/m0/`).
+- First playable mission 1, "First Furrow": roads, house lots, wells, flood plots, the
+  granary, stalls, watch posts, fire, the treasury, the mission goals, autosave.
+- Playtest kit and scripted settler (`docs/playtest/protocol.md`, `tools/playtest`,
+  `tools/settler`), headless round 1 (`docs/playtest/headless-round-1.md`).
+- The owner's first session on the live build and what followed from it: guidance, tools that
+  stay in hand, the demolish highlight, level ground for houses, street life, the harvest
+  reaching the store, mood counting water, debt with a safety net (see the decision entries of
+  2026-12-23).
+- Story bible, the script of mission 1 and the voice direction (`docs/story/`); the recorded
+  lines of mission 1 (`assets/src/voice/`).
+- Browser playtest round 1 with four personas (`docs/playtest/browser-round-1/`) and the fixes
+  made from it (decision entries `D_offroad_warned` to `D_herald_tells_fire_and_debt`).
+
+## 2026-12-24
+
+- The project moved to this public repository (`D_repo_public`). The live site follows its
+  `main`.
+- Checks: a topic branch is checked through its pull request only; `main` runs the headless
+  tier; a change to documents alone skips the browser tier (`.github/workflows/ci.yml`,
+  `CLAUDE.md`). The played browser session draws coarsely while it only waits
+  (`tools/shots/src/play.ts`).
+- Six lines of work were started; their state is in `status.md`:
+  voice in the game; the title screen and saves; milder fire and grain from the Council; three
+  own goods chains (finding O-7); play on a phone and a tablet; accounts and cloud saves.
+- The touch analysis was finished: `docs/planning/touch/touch-proposal.md` on the branch
+  `docs/touch-play`. Main findings: the layout needs about 1,000 px of width; the camera
+  cannot zoom or turn by touch; with a tool in hand every touch builds; what the pointer told
+  is lost without hover. The owner chose the scope (tablet, and a phone held sideways).
+- This journal was started (`docs/journal/`).

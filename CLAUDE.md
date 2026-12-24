@@ -40,6 +40,17 @@ An original real-time 3D river-valley city-building game. Planning documents liv
   (`pnpm shot --game`, `pnpm shot --play`), and push a branch when it is ready, not commit by
   commit. A change to documents alone skips the browser tier.
 
+## Work journal
+
+- `docs/journal/status.md` says where the work stands: the lines in progress, their branches,
+  what is left, what waits for the owner, and how to pick the work up. Read it first.
+- `docs/journal/worklog.md` is the dated history. Add an entry and bring `status.md` up to
+  date whenever a line of work is merged, started, stopped or changes direction.
+- Push unfinished topic branches (a branch without a pull request starts no checks), so that
+  the work can be continued from the repository alone.
+- The repository is public: the journal holds facts about the work only. Nothing about real
+  people, no secrets, no names of tools or services beyond what the work itself needs.
+
 ## Commands
 
 - `pnpm check`: type-check, lint and tests. Must be green before a commit.
