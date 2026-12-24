@@ -236,3 +236,13 @@ This repository starts from one commit, so the earlier steps are listed here onc
   floating things and the sign of danger for a fire. Flat plates on the building's own roof: no
   hands, no road, danger of fire. Pointing at one tells the trouble, its numbers and what helps; a
   click opens the panel; the first of a kind is explained once; the book has a page about them.
+- A town can be lost and the update with the Council's deeds, the voice, the music, the portraits
+  and the look of fire are on the live site.
+- Controls on a computer (`D_desktop_controls`, `docs/planning/desktop-controls.md`): an overview of
+  the valley that moves the view, five layers over the ground (water, food, fire, silt, flood), the
+  map moving at the window's edge and faster with Shift, the count and the price at the pointer while
+  dragging, R for the last building again, and a page of controls in the menu. Walk:
+  `pnpm shot --desk`.
+- The top bar is compact (`D_compact_top_bar`): two lines a cell, every goal a picture and a number
+  with its words on a press, the numbers kept after the victory, and no guide once the mission is
+  won. At 1280x800 the bar went from 111 to 74 pixels.
