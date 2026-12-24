@@ -22,21 +22,19 @@ commit it serves.
 
 | Line | Branch | State | What is left |
 |---|---|---|---|
-| Three goods chains of this game's own: silt, sun-drying, name cords (decision on finding O-7) | `feat/goods-own-chains` | Written and checked locally: the PRD, the roadmap, the decision entry `D_goods_own_chains`, the goods data (25 goods), a regenerated golden replay, tests that the town plays the same and that old saves load. No buildings or rules in code. The branch holds save points. | The owner agrees to the final goods table. Then: rebase on `main` (it edits `apps/game/src/game.ts` and `savePanel.ts`, which the title line changed), real commits, all checks, pull request. |
 | Play on a phone and a tablet | none (documents merged) | The analysis, the plan and the corrections to the specification are written and merged: `docs/planning/touch/`. Nothing of them is applied and no code is written. | The owner runs the device check (`docs/planning/touch/device-check-ru.md`) and reads the plan (`touch-plan.md`, assumptions in its section 12). Then the corrections are applied and the first slice (MT-01 to MT-06) starts on a new branch. |
 | Accounts and cloud saves | none (proposal merged) | Step 1, the analysis and proposal, is written and merged: `docs/planning/accounts/accounts-proposal.md`. No code and no specification text changed. | The owner answers the questions of its section 10. Then step 2: the plan of work and the exact new texts for the specification and the terms, on a new branch. |
 
 The voice in the game (`D_voice_in_game`) and the title with saves (`D_title_and_saves`) are
 merged, and so are the milder fire and the Council's grain (`D_fire_milder_and_council_grain`).
-The goods line regenerates the golden replay again after its rebase, and gives its retired
-goods to save version 5.
+The three own goods chains are merged as documents and data (`D_goods_own_chains`); their
+buildings and rules are built with the missions that need them (roadmap section 3, the table
+"Where the three own chains are built").
 
 ## Decided by the owner, not yet in `decisions.md`
 
 These are recorded here until the pull request of each line adds its entry.
 
-- 2026-12-24: finding O-7 is answered with three own chains (silt, sun-drying, name cords).
-  Resin stays an import. No flood banks.
 - 2026-12-24: the game is to be good on a phone and a tablet: touch mechanics for every
   device, the tablet in both orientations, then a phone held sideways. The first devices are
   an iPhone and an iPad. A phone held upright shows a "turn the phone" screen.
@@ -45,6 +43,9 @@ These are recorded here until the pull request of each line adds its entry.
 
 ## Waiting for the owner
 
+- Goods, taken one way for now: the Russian name of the silt yard, the price of name cords
+  (75), and about three more sessions of work in the later milestones that the roadmap's sums
+  do not count yet (risk R-21).
 - Fire and grain, built one way for now: fire at 8 % a month and 10 % a day (a town with no
   watch post won 17 of 20 measured runs; 6 % would give 19); the barley goal now usually
   needs the second harvest, because stalls carry the first one to the houses; the new labour

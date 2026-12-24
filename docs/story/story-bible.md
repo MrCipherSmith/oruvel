@@ -223,7 +223,7 @@ and with him the valley's habit of looking back. Tavela's letters grow shorter; 
 about cords, that Nelimu's knots are now tighter than her own. Nelimu stops counting twice.
 
 **6. Kurem-Dovar, "The Copper Hills" (Курем-Довар, «Медные холмы»).** A craft town with almost no fields:
-copper, tools, jewellery, the School of cords and the Sun Needle. The valley gets its tools from here,
+copper, tools, name cords, the School of cords and the Sun Needle. The valley gets its tools from here,
 and its first truly fine houses. Nelimu is asked to teach a season at the School of cords and finds she
 has pupils of her own. Tulven dislikes hills on principle, because nothing in them flows, and says so
 at every chance. Tavela asks, in her one personal sentence, whether copper needles are kind to old

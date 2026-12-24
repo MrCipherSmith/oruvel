@@ -71,3 +71,10 @@ This repository starts from one commit, so the earlier steps are listed here onc
   the first house is fed on day 35 instead of 110. Side effect: 60 barley in store usually
   comes with the second harvest. `pnpm balance` gained plans without a post and what-if
   switches. The spoken granary line waits for the town's own barley.
+- The three own goods chains were merged as documents and data (`D_goods_own_chains`, closing
+  finding O-7): silt, sun-dried fish and name cords came in; fowl and jewellery went out;
+  resin stays an import. 25 goods; bricks from silt with clay as a second recipe. Mission 1
+  plays the same: `tests/scenarios/goods-list.test.ts` compares the town under the old and
+  the new list. A save that names a retired good loads once its stock is dropped
+  (`packages/save/src/retired-goods.ts`); every path that opens a save goes through
+  `apps/game/src/saves/revive.ts`. No building and no rule in code yet.
