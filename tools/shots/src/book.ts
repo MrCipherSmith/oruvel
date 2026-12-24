@@ -389,7 +389,7 @@ async function walk(window: BookWindow, args: ReadonlyMap<string, string>): Prom
         const names = notes.map((note) => note.note);
         if (!names.includes("ui.inspector.round.watch")) fail(`the post's panel does not say how its watchman's round goes (${names.join(", ")})`);
         // A town without people has no hands for the post: the panel says that this is why nobody leaves.
-        if (!names.includes("ui.inspector.round.blocked.hands")) fail(`the post's panel does not say that it has no hands (${names.join(", ")})`);
+        if (!names.includes("ui.inspector.round.blocked.hands") && (await count('[data-testid="inspector-reason"] [data-value="sign-help"]')) === 0) fail(`the post's panel does not say that it has no hands (${names.join(", ")})`);
         if (!names.some((name) => name.startsWith("ui.inspector.round.reach"))) fail(`the post's panel does not say what its round reaches (${names.join(", ")})`);
         const panel = await textOf(id("inspector"));
         if (/\[[a-z][A-Za-z0-9_.]+\]|\{[A-Za-z0-9]+\}/.test(panel)) fail(`the post's panel shows a key or an unfilled parameter: ${panel.replace(/\s+/g, " ")}`);

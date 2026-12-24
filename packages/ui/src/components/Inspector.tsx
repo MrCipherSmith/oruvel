@@ -293,6 +293,10 @@ export function Inspector() {
   const reason = data.reason;
   // Why it stands idle, in the words of the sign over it. (The danger sign has its own row, `FireRisk`.)
   const idle = reason === null ? undefined : signNotes.value.find((note) => note.kind !== "fireRisk");
+  // The sign's words already say that there are no hands and where they come from.
+  const notes = data.notes?.filter((note) => !(idle?.kind === "noHands" && note.key === "ui.inspector.round.blocked.hands"));
+  // It stands at the foot, where a long panel does not hide it.
+  const topic = data.bookTopic !== undefined && isBookTopic(data.bookTopic) && !(data.fireRisk?.marked === true && data.bookTopic === "watch") ? data.bookTopic : null;
   return (
     <aside class={`${plate.plate} ${styles.drawer}`} aria-label={t("ui.inspector.label")} data-testid="inspector" data-slot={data.slot}>
       <header class={styles.header}>
@@ -324,16 +328,13 @@ export function Inspector() {
           </p>
         )}
         <Slot data={data} />
-        {data.notes?.map((note) => (
+        {notes?.map((note) => (
           <p key={note.key} class={note.warn === true ? styles.reason : styles.row} data-testid="inspector-note" data-note={note.key}>
             {note.warn === true ? <WarnGlyph /> : null}
             <span class={note.warn === true ? styles.reasonText : undefined}>{t(note.key, note.params)}</span>
           </p>
         ))}
         {data.fireRisk === undefined ? null : <FireRisk risk={data.fireRisk} />}
-        {data.bookTopic !== undefined && isBookTopic(data.bookTopic) && !(data.fireRisk?.marked === true && data.bookTopic === "watch") ? (
-          <BookLink topic={data.bookTopic} testId="inspector-book" />
-        ) : null}
         {data.rebuild === undefined ? null : (
           <p class={styles.row} data-value="rebuild-cost">
             {t("ui.inspector.rebuild.cost", { rings: tp("ui.status.rings", data.rebuild.cost) })}
@@ -345,13 +346,14 @@ export function Inspector() {
           </p>
         )}
       </div>
-      {data.actions.length === 0 ? null : (
+      {data.actions.length === 0 && topic === null ? null : (
         <footer class={styles.footer}>
           {data.actions.map((action) => (
             <button key={action} type="button" class={`${plate.button} ${styles.action}`} data-testid={`inspector-action-${action}`} disabled={action === "rebuild" && (data.rebuild?.reasonKey ?? null) !== null} {...(action === "follow" ? { "aria-pressed": data.following === true } : {})} onClick={() => inspectorAction(action)}>
               {t(action === "follow" && data.following === true ? "ui.inspector.action.unfollow" : ACTION_KEYS[action])}
             </button>
           ))}
+          {topic === null ? null : <BookLink topic={topic} testId="inspector-book" />}
         </footer>
       )}
     </aside>
