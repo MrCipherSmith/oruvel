@@ -12,7 +12,7 @@
 // circle so that a service category is told by hue alone. No image, game or existing palette
 // was used as a reference. Values are provisional until the style guide v1 freeze (M1-02).
 
-export type PaletteGroup = "base" | "nature" | "accent" | "utility";
+export type PaletteGroup = "base" | "nature" | "accent" | "utility" | "people";
 
 export interface PaletteSlot {
   readonly name: string;
@@ -70,6 +70,10 @@ export const PALETTE = [
   // Utility.
   { name: "opening_dark", hex: "#40342C", group: "utility", use: "door and window recesses, chimney mouths, jar mouths" },
   { name: "ember_glow", hex: "#F27C2C", group: "utility", use: "kiln and hearth fire" },
+  // People: redder and darker than any wall or path, so that a person lifts off them.
+  { name: "skin_tan", hex: "#B56C41", group: "people", use: "skin, the lighter of two tones" },
+  { name: "skin_deep", hex: "#8C4C2E", group: "people", use: "skin, the deeper of two tones" },
+  { name: "hair_dark", hex: "#2A1F1C", group: "people", use: "hair and eyes" },
 ] as const satisfies readonly PaletteSlot[];
 
 export type SlotName = (typeof PALETTE)[number]["name"];

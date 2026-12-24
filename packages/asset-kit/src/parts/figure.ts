@@ -19,7 +19,7 @@ export const figure = definePart({
     sash: { min: 0, max: 1, def: 0, int: true, doc: "1 draws a coloured band at the waist" },
     stride: { min: 0, max: 0.2, def: 0.03, doc: "how far the left foot stands in front of the right" },
   },
-  slots: { skin: "mud_brick_dark", cloth: "linen_undyed", sash: "reed_dark", headwear: "linen_undyed", hair: "opening_dark" },
+  slots: { skin: "skin_tan", cloth: "linen_undyed", sash: "reed_dark", headwear: "linen_undyed", hair: "hair_dark" },
   build(p, s) {
     const soup = new Soup();
     const u = p.h / STYLE.walkerHeight;

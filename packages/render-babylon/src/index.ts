@@ -4,6 +4,7 @@
 export {
   createGameView,
   type DemolishThing,
+  type FigureStage,
   HEIGHT_STEP_UNITS,
   ZOOM_STEPS_PIXELS_PER_UNIT,
   type GameCameraPose,
@@ -15,10 +16,13 @@ export {
   type AreaRect,
   type GhostRequest,
   type PersonHit,
+  type StagedPerson,
 } from "./game/gameView.js";
 export { loadGameKit, type GameKit } from "./game/kit.js";
 export { STREET_DOINGS, type StreetDoing } from "./game/streetLife.js";
-export { walkerThing, type WalkerThing } from "./game/roles.js";
+export { walkerThing, type WalkerThing } from "./game/figure/figures.js";
+export { FIGURE_STILL_KINDS, figureStill, type FigureStill } from "./game/figure/stills.js";
+export type { SourceGeometry } from "./game/instanceSet.js";
 export type { DecorLayer } from "./game/propLayer.js";
 export {
   createSpikeView,

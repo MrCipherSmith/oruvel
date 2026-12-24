@@ -12,8 +12,6 @@ export interface ViewSignsDef {
   readonly markPulseHundredths: number;
   readonly dip: number;
   readonly dipHundredths: number;
-  readonly watchDegrees: number;
-  readonly watchHundredths: number;
   readonly bob: number;
   readonly bobHundredths: number;
   readonly signGap: number;
@@ -25,7 +23,7 @@ export function compileViewSigns(value: unknown): ViewSignsDef {
   const doc = asObject(value, path);
   requireNote(doc, path);
   rejectUnknownKeys(doc, path, [
-    "_note", "storeLevels", "markHundredths", "markPulseHundredths", "dip", "dipHundredths", "watchDegrees", "watchHundredths", "bob", "bobHundredths", "signGap", "signOverFire",
+    "_note", "storeLevels", "markHundredths", "markPulseHundredths", "dip", "dipHundredths", "bob", "bobHundredths", "signGap", "signOverFire",
   ]);
   const int = (key: string, min: number, max: number): number => asInt(doc[key], `${path}.${key}`, min, max);
   const storeLevels = asArray(doc["storeLevels"], `${path}.storeLevels`, 1).map((level, i) => asInt(level, `${path}.storeLevels[${String(i)}]`, 1, 100));
@@ -39,8 +37,6 @@ export function compileViewSigns(value: unknown): ViewSignsDef {
     markPulseHundredths: int("markPulseHundredths", 34, 6000),
     dip: int("dip", 0, 100),
     dipHundredths: int("dipHundredths", 34, 6000),
-    watchDegrees: int("watchDegrees", 0, 180),
-    watchHundredths: int("watchHundredths", 34, 6000),
     bob: int("bob", 0, 100),
     bobHundredths: int("bobHundredths", 34, 6000),
     signGap: int("signGap", 0, 300),

@@ -31,6 +31,13 @@ export interface GroundField {
   readonly steps: LayerLike;
 }
 
+/**
+ * The surface is drawn this many height steps above the simulation's level. A tile whose
+ * height equals the level counts as under water in the simulation, so the surface has to
+ * stand a little above the tile's top to cover it.
+ */
+export const WATER_SURFACE_LIFT_STEPS = 0.35;
+
 /** World x of the centre of a tile column (fractions allowed). */
 export function worldX(tileX: number): number {
   return tileX + 0.5;

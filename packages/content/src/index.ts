@@ -12,6 +12,11 @@ export { compileContent, contentTextKeys, missingTextKeys } from "./compile";
 export { closureLines } from "./closure";
 export type { ClosureLine } from "./closure";
 export { loadBaseContent, rawBaseContent, textCatalogues } from "./base";
+export {
+  FIGURE_CARRIES, FIGURE_CUTS, FIGURE_GAITS, FIGURE_HATS, FIGURE_THINGS, compileFigures, loadFigures, rawFigures,
+  type FigureBuild, type FigureCarry, type FigureCut, type FigureCutDef, type FigureDress, type FigureGait, type FigureGaitName, type FigureHat, type FigureShape, type FigureKind, type FigureMeasures,
+  type FiguresDef, type FigureThing,
+} from "./figures";
 export { STREET_ERRANDS, compileStreetLife, loadStreetLife, rawStreetLife } from "./streetLife";
 export { compileViewSigns, loadViewSigns, rawViewSigns } from "./viewSigns";
 export type { ViewSignsDef } from "./viewSigns";

@@ -3,9 +3,9 @@
   "id": "carry_fire_staff",
   "category": "props",
   "footprint": [1, 1],
-  "note": "The warden's fire staff: a pole taller than the head with a madder pennant (health and safety). Its origin is the pole's foot. Drawn at the size of a walker of STYLE.walkerHeight (0.45); its origin is the point where it is held, and the game view's table (game/roles.ts) says where on the body that is. Faces +Z.",
+  "note": "The warden's fire staff: a pole taller than the head with a madder pennant (health and safety). Its origin is the pole's foot. Drawn at the size of a walker of STYLE.walkerHeight (0.45); its origin is the point where it is held, and the game view's table (game/figure/carry.ts) says where on the body that is. Faces +Z.",
   "parts": [
-    { "part": "rod", "params": {"len": 0.82, "t": 0.04}, "slots": {"rod": "wood_dark", "end": "wood_dark"} },
-    { "part": "block", "at": [0, 0.6, -0.1], "params": {"w": 0.04, "d": 0.17, "h": 0.17}, "slots": {"side": "accent_madder", "top": "accent_madder"}, "note": "pennant, blown backwards" }
+    { "part": "rod", "params": {"len": 0.72, "t": 0.04}, "slots": {"rod": "wood_dark", "end": "wood_dark"} },
+    { "part": "block", "at": [0, 0.52, -0.105], "params": {"w": 0.04, "d": 0.18, "h": 0.14}, "slots": {"side": "accent_madder", "top": "accent_madder"}, "note": "pennant, blown backwards" }
   ]
 }

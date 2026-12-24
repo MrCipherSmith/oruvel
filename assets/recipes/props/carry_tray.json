@@ -3,11 +3,11 @@
   "id": "carry_tray",
   "category": "props",
   "footprint": [1, 1],
-  "note": "The vendor's basket tray, held out in front: a saffron cloth (food) with a jar, a loaf and a heap of grain. Its origin is the underside of the tray. Drawn at the size of a walker of STYLE.walkerHeight (0.45); its origin is the point where it is held, and the game view's table (game/roles.ts) says where on the body that is. Faces +Z.",
+  "note": "The vendor's basket tray, held out in front: a saffron cloth (food) with a jar, a loaf and a heap of grain. Its origin is the underside of the tray. Drawn at the size of a walker of STYLE.walkerHeight (0.45); its origin is the point where it is held, and the game view's table (game/figure/carry.ts) says where on the body that is. Faces +Z.",
   "parts": [
-    { "part": "block", "params": {"w": 0.4, "d": 0.22, "h": 0.045}, "slots": {"side": "reed_dark", "top": "accent_saffron"}, "note": "tray" },
-    { "part": "storage_jar", "at": [-0.13, 0.045, 0], "params": {"r": 0.06, "h": 0.12, "segs": 6} },
-    { "part": "block", "at": [0, 0.045, 0], "params": {"w": 0.1, "d": 0.13, "h": 0.05}, "slots": {"side": "mud_brick_light", "top": "mud_brick_light"}, "note": "loaf" },
-    { "part": "basket", "at": [0.13, 0.045, 0], "params": {"r": 0.06, "h": 0.06, "rim": 0.02, "segs": 6} }
+    { "part": "block", "params": {"w": 0.32, "d": 0.22, "h": 0.045}, "slots": {"side": "reed_dark", "top": "accent_saffron"}, "note": "tray" },
+    { "part": "storage_jar", "at": [-0.1, 0.045, 0], "params": {"r": 0.06, "h": 0.1, "segs": 6} },
+    { "part": "block", "at": [0, 0.045, 0], "params": {"w": 0.08, "d": 0.13, "h": 0.05}, "slots": {"side": "mud_brick_light", "top": "mud_brick_light"}, "note": "loaf" },
+    { "part": "basket", "at": [0.1, 0.045, 0], "params": {"r": 0.06, "h": 0.06, "rim": 0.02, "segs": 6} }
   ]
 }

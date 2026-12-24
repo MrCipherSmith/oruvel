@@ -31,6 +31,10 @@ class Town {
   readonly region = new Uint8Array(40 * 24).fill(1);
   readonly level = new Uint8Array(40 * 24);
 
+  /** The step of a tile a flood can cover; none unless a test gives the town a plain. */
+  plain: (tile: number) => number = () => Infinity;
+  surface: (tick: number, highest: boolean) => number = () => -1;
+
   add(kind: number, x: number, y: number, w: number, h: number, residents = 0): number {
     const slot = this.things.length;
     this.things.push({ kind, x, y, w, h, residents, tier: 0, burnDays: 0, ruin: 0, food: true });
@@ -73,7 +77,11 @@ class Town {
           return thing?.kind !== WELL || thing.ruin === 1 ? null : { x: thing.x - WELL_REACH, y: thing.y - WELL_REACH, w: thing.w + 2 * WELL_REACH, h: thing.h + 2 * WELL_REACH };
         },
         hasFood: (slot) => things[slot]?.food === true,
-        isRiver: (tile) => Math.floor(tile / town.width) >= RIVER_ROW,
+        isWater: (tile) => Math.floor(tile / town.width) >= RIVER_ROW,
+      },
+      flood: {
+        stepOf: (tile) => town.plain(tile),
+        surfaceAt: (tick, highest) => town.surface(tick, highest),
       },
     };
   }
@@ -339,6 +347,36 @@ describe("who is where at a tick", () => {
       for (const person of people) if (doing(person) === "talk" && !person.walking) places.add(Math.floor(person.x));
     }
     expect(places.size).toBeGreaterThanOrEqual(4);
+  });
+
+  it("leaves the plain before the water comes, whenever it is asked, and changes no way for it", () => {
+    const YEAR = 9600;
+    const made = town(6, 8);
+    // Everything south of the street is plain, two steps over low water; the flood stands over it from tick 4000 to 6000 of a year.
+    made.plain = (tile) => (tile >= 11 * made.width && tile < RIVER_ROW * made.width ? 2 : Infinity);
+    made.surface = (tick, highest) => {
+      const at = tick % YEAR;
+      return at < 3600 || at > 6400 ? 0.35 : (highest ? 6 : 3) * Math.min(1, (at - 3600) / 400, (6400 - at) / 400) + 0.35;
+    };
+    const life = lifeOf(made);
+    everybody(life, 0);
+    const plans = life.plansMade;
+    let onPlain = 0;
+    for (made.tick = YEAR; made.tick < 2 * YEAR; made.tick += 3) {
+      for (const person of everybody(life, made.tick)) {
+        const low = made.plain(Math.floor(person.y) * made.width + Math.floor(person.x));
+        if (low === Infinity) continue;
+        onPlain++;
+        expect(low, `tick ${String(made.tick)}`).toBeGreaterThan(made.surface(made.tick, false));
+      }
+    }
+    expect(onPlain).toBeGreaterThan(100);
+    expect(life.plansMade).toBe(plans);
+    // A view opened in the middle of it finds everybody at the same place.
+    for (const tick of [YEAR + 40, YEAR + 3500, YEAR + 6500, 2 * YEAR - 40]) {
+      made.tick = tick;
+      expect(everybody(lifeOf(made), tick)).toEqual(everybody(life, tick));
+    }
   });
 
   it("finds one person again, and says when they are indoors or no longer there", () => {

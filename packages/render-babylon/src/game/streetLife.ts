@@ -16,6 +16,10 @@
 //   and is made anew when one of those changed.
 // - Two adults who follow each other in a house share their hours, so that a talk in the street
 //   always has two people.
+// - Ways are found as if the yearly flood did not exist, and each knows the lowest ground on it.
+//   An outing only takes a way that stays above the water, as it is drawn, from its first tick to
+//   its last: the river's curve is known in advance. So people keep off the plain before the water
+//   comes, nobody is caught by it, and a rising river changes no plan.
 // - What people carry tells the truth about their house: a full jar only goes to a house a well
 //   serves, food only to a house whose larder holds some and from a stall that has some.
 // - Whoever stands still has a place of their own. The places of all outings with one number
@@ -59,8 +63,14 @@ export interface StreetWorld {
     reach(slot: number): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
     /** Whether a house's larder, or a stall, holds any food. */
     hasFood(slot: number): boolean;
-    /** Whether a tile is the river's own bed (not a flooded field). */
-    isRiver(tile: number): boolean;
+    /** Whether a tile lies under water at low water too: the river as it always is, not a flooded field. */
+    isWater(tile: number): boolean;
+  };
+  readonly flood: {
+    /** The height step of a tile that the yearly flood can cover; Infinity for any other ground. */
+    stepOf(tile: number): number;
+    /** The surface of the water as it is drawn, in height steps, at a tick: of this year's flood, or of the highest there can be. */
+    surfaceAt(tick: number, highest: boolean): number;
   };
 }
 
@@ -133,6 +143,8 @@ interface Way {
   /** From the last tile towards the goal; 0, 0 at a corner. */
   readonly towardX: number;
   readonly towardY: number;
+  /** The height step of its lowest ground that a flood can cover; Infinity when it has none. */
+  readonly low: number;
 }
 
 interface Plan {
@@ -235,6 +247,9 @@ const SEEN_BEYOND = 4;
 const TURN_REACH = 0.22;
 /** Ticks no city reaches. */
 const FOR_EVER = 1e12;
+/** Height steps a way has to lie above the water, and the ticks between two looks at the river's curve (it moves far less in that time). */
+const DRY_MARGIN = 0.1;
+const RIVER_LOOK = 20;
 /** How many rounds of outings are kept (four are in use at a time). */
 const ROUNDS_KEPT = 8;
 /** A trip for water or food is made at most this often in one outing. */
@@ -377,13 +392,16 @@ export class StreetLife {
     this.dirty = false;
     this.markDanger();
     const { road, occupant, region } = this.world.grid.layers;
+    const { flood } = this.world;
     const { ground, occupants, danger, width } = this;
     let x0 = width;
     let y0 = this.height;
     let x1 = -1;
     let y1 = -1;
     for (let t = 0; t < ground.length; t++) {
-      const code = ((region[t] ?? 0) !== 0 ? 1 : 0) | ((road[t] ?? 0) !== 0 ? 2 : 0) | ((danger[t] ?? 0) !== 0 ? 4 : 0);
+      // Ground under this year's flood counts as ground: who goes there when is the outing's question.
+      const open = (region[t] ?? 0) !== 0 || Number.isFinite(flood.stepOf(t));
+      const code = (open && !this.world.homes.isWater(t) ? 1 : 0) | ((road[t] ?? 0) !== 0 ? 2 : 0) | ((danger[t] ?? 0) !== 0 ? 4 : 0);
       const who = occupant[t] ?? -1;
       if (ground[t] === code && occupants[t] === who) continue;
       ground[t] = code;
@@ -591,7 +609,7 @@ export class StreetLife {
           const far = steps[tile] ?? 0;
           if (flee) {
             // Only the nearest places out of danger matter.
-            if (((this.ground[tile] ?? 0) & 4) === 0 && refuge.length < REFUGE_WAYS) {
+            if (((this.ground[tile] ?? 0) & 4) === 0 && !Number.isFinite(this.world.flood.stepOf(tile)) && refuge.length < REFUGE_WAYS) {
               const overX = cx - tx - 0.5;
               const overY = cy - ty - 0.5;
               const alongX = Math.abs(overX) > Math.abs(overY);
@@ -605,7 +623,7 @@ export class StreetLife {
               if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
               const next = ny * width + nx;
               if ((road[next] ?? 0) !== 0) joined++;
-              if (dry && homes.isRiver(next) && wanted(bank, far, WAYS_KEPT) && !bank.some((known) => known.tiles[known.tiles.length - 1] === tile)) bank.push(this.way(tile, -1, STEP_X[s] ?? 0, STEP_Y[s] ?? 0));
+              if (dry && homes.isWater(next) && wanted(bank, far, WAYS_KEPT) && !bank.some((known) => known.tiles[known.tiles.length - 1] === tile)) bank.push(this.way(tile, -1, STEP_X[s] ?? 0, STEP_Y[s] ?? 0));
               const who = this.occupants[next] ?? -1;
               if (who < 0 || who === id) continue;
               const other = buildings.slotOf(who);
@@ -614,7 +632,7 @@ export class StreetLife {
               const list = place === PLACE_WELL ? well : place === PLACE_STALL ? stall : place === PLACE_FIELD ? field : place === PLACE_HOUSE ? visit : null;
               if (list === null || !wanted(list, far, list === field ? FIELD_WAYS : WAYS_KEPT)) continue;
               if (place === PLACE_WELL && !this.hasWater(x, y, w, h, other)) continue; // serves other houses only
-              if (place === PLACE_FIELD && ((this.ground[next] ?? 0) & 1) === 0) continue; // under water
+              if (place === PLACE_FIELD && ((this.ground[next] ?? 0) & 1) === 0) continue; // always under water
               if (place === PLACE_HOUSE) {
                 const gate = this.exitTile(buildings.x[other] ?? 0, buildings.y[other] ?? 0, buildings.w[other] ?? 1, buildings.h[other] ?? 1);
                 if (gate !== tile || list.some((known) => known.goal === who)) continue;
@@ -666,11 +684,40 @@ export class StreetLife {
 
   private way(end: number, goal: number, towardX: number, towardY: number): Way {
     const tiles = new Int32Array((this.steps[end] ?? 0) + 1);
+    const { flood } = this.world;
+    // Who works a plot stands on its first tile.
+    const plot = goal >= 0 && this.places[this.world.buildings.kind[this.world.buildings.slotOf(goal)] ?? -1] === PLACE_FIELD;
+    let low = plot ? flood.stepOf(end + towardX + towardY * this.width) : Infinity;
     for (let tile = end, i = tiles.length - 1; i >= 0; i--) {
       tiles[i] = tile;
+      low = Math.min(low, flood.stepOf(tile));
       tile = this.parent[tile] ?? -1;
     }
-    return { tiles, goal, towardX, towardY };
+    return { tiles, goal, towardX, towardY, low };
+  }
+
+  // ------------------------------------------------------------------ the river
+
+  /**
+   * The highest the water stands between two ticks, with a margin. The answer must not depend on
+   * when it is asked: outings are planned up to two ahead, and a year's flood is only known once
+   * the year has begun. So the first outings of a year, and whatever reaches into the next one,
+   * reckon with the highest flood there can be.
+   */
+  private waterUntil(from: number, until: number): number {
+    const year = this.calendar.ticksPerMonth * this.calendar.monthsPerYear;
+    const begun = Math.floor(from / year) * year;
+    const early = from < begun + 3 * this.tuning.outingTicks;
+    let top = -Infinity;
+    for (let tick = from; ; tick = Math.min(until, tick + RIVER_LOOK)) {
+      top = Math.max(top, this.world.flood.surfaceAt(Math.max(0, tick), early || tick >= begun + year));
+      if (tick >= until) return top + DRY_MARGIN;
+    }
+  }
+
+  /** The ways that stay dry; the same list when all do. */
+  private dryWays(ways: readonly Way[], water: number): readonly Way[] {
+    return ways.every((way) => way.low > water) ? ways : ways.filter((way) => way.low > water);
   }
 
   // ------------------------------------------------------------------ who stands where
@@ -736,9 +783,10 @@ export class StreetLife {
     const weights = this.weightsAt(start);
     const total = weights.well + weights.stall + weights.visit + weights.talk + weights.field;
     if (plan.talk.length === 0 || streetHash(house, keeper, outing, SALT.talk) * total >= weights.talk) return false;
-    const first = Math.floor(streetHash(house, keeper, outing, SALT.way) * plan.talk.length);
-    for (let w = 0; w < plan.talk.length; w++) {
-      const way = plan.talk[(first + w) % plan.talk.length];
+    const talk = this.dryWays(plan.talk, this.waterUntil(start, start + tuning.outingTicks + tuning.ticksPerTile));
+    const first = Math.floor(streetHash(house, keeper, outing, SALT.way) * talk.length);
+    for (let w = 0; w < talk.length; w++) {
+      const way = talk[(first + w) % talk.length];
       if (way === undefined) continue;
       const tile = way.tiles[way.tiles.length - 1] ?? 0;
       const x = (tile % this.width) + 0.5;
@@ -778,8 +826,10 @@ export class StreetLife {
     const errands: readonly Errand[] = [plan.dry ? "bank" : "well", "stall", "visit", "field"];
     const weigh = [weights.well, weights.stall, weights.visit, weights.field];
     let total = 0;
-    errands.forEach((errand, i) => {
-      if (this.waysFor(plan, errand).length === 0) weigh[i] = 0;
+    const water = this.waterUntil(start, start + tuning.outingTicks + tuning.ticksPerTile);
+    const open = errands.map((errand) => this.dryWays(this.waysFor(plan, errand), water));
+    errands.forEach((_, i) => {
+      if (open[i]?.length === 0) weigh[i] = 0;
       total += weigh[i] ?? 0;
     });
     let left = streetHash(house, k, outing, SALT.errand) * total;
@@ -791,14 +841,14 @@ export class StreetLife {
       const index = (drawn + e) % errands.length;
       if ((weigh[index] ?? 0) === 0) continue;
       const errand = errands[index] ?? "visit";
-      const ways = this.waysFor(plan, errand);
+      const ways = open[index] ?? [];
       const first = Math.floor(draw * ways.length);
       for (let w = 0; w < ways.length; w++) {
         const way = ways[(first + w) % ways.length];
         if (way === undefined || (errand === "visit" && !this.isHome(this.world.buildings.slotOf(way.goal)))) continue;
         const times = this.timesOf(errand, way, paired);
         const delay = times.delay + (paired && (k & 1) === 1 ? tuning.ticksPerTile : 0);
-        const visit = this.findPlace(errand, way, house, k, { ...times, delay }, start, taken, all);
+        const visit = this.findPlace(errand, way, house, k, { ...times, delay }, start, taken, all, water);
         if (visit !== null) return visit;
       }
     }
@@ -824,7 +874,7 @@ export class StreetLife {
   }
 
   /** A free place at the end of a way for all the trips of an outing, taken at once; null when there is none. */
-  private findPlace(errand: Errand, way: Way, house: number, k: number, times: { readonly delay: number; readonly span: number; readonly run: number; readonly rounds: number }, start: number, taken: Map<number, Taken[]>, all: readonly Round[]): Visit | null {
+  private findPlace(errand: Errand, way: Way, house: number, k: number, times: { readonly delay: number; readonly span: number; readonly run: number; readonly rounds: number }, start: number, taken: Map<number, Taken[]>, all: readonly Round[], water = -Infinity): Visit | null {
     const { homeTicks, standersPerTile, ticksPerTile } = this.tuning;
     const last = way.tiles[way.tiles.length - 1] ?? 0;
     const x = (last % this.width) + 0.5;
@@ -836,7 +886,7 @@ export class StreetLife {
     for (let i = 0; i < spots.length; i++) {
       const spot = spots[(rows + (i ^ (turn < 0.5 ? 0 : 1))) % spots.length] ?? [0, 0];
       const near = spot[0];
-      if (near > 1 && !this.isDeep(way, last)) continue;
+      if (near > 1 && !this.isDeep(way, last, water)) continue;
       const standX = x + way.towardX * near + way.towardY * spot[1];
       const standY = y + way.towardY * near + way.towardX * spot[1];
       let free = true;
@@ -941,7 +991,12 @@ export class StreetLife {
     const clock = time + Math.floor(streetHash(house, k, 0, SALT.phase) * period);
     const outing = Math.floor(clock / period);
     person.doing = DO.play;
-    const way = pick(plan.play, streetHash(house, k, outing, SALT.way));
+    const draw = streetHash(house, k, outing, SALT.way);
+    let way = pick(plan.play, draw);
+    if (way !== null && way.low < Infinity) {
+      const from = time - (clock - outing * period);
+      way = pick(this.dryWays(plan.play, this.waterUntil(Math.round(from), Math.round(from) + period)), draw);
+    }
     if (way === null) return false;
     // A child stays out: every run begins and ends at the gate.
     const start = distance(plan.doorX, plan.doorY, plan.gateX, plan.gateY);
@@ -1047,10 +1102,10 @@ export class StreetLife {
     return part;
   }
 
-  /** Whether a field goes on behind its first tile, and not under water. */
-  private isDeep(way: Way, last: number): boolean {
+  /** Whether a field goes on behind its first tile, and stays above the water. */
+  private isDeep(way: Way, last: number, water: number): boolean {
     const second = last + 2 * (way.towardX + way.towardY * this.width);
-    return this.occupants[second] === way.goal && ((this.ground[second] ?? 0) & 1) === 1;
+    return this.occupants[second] === way.goal && ((this.ground[second] ?? 0) & 1) === 1 && this.world.flood.stepOf(second) > water;
   }
 
   private face(person: StreetPerson, dx: number, dy: number): void {

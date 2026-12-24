@@ -20,7 +20,10 @@
 
 import { loadBaseContent } from "@rc/content";
 import { contentForMap, generateMap, parseMissionMapSpec, toSimMapDoc } from "@rc/map-tools";
-import { createGameView, loadGameKit, type AreaRect, type GameCameraPose, type GameView, type GameViewInfo, type GameViewStats, type PersonHit } from "@rc/render-babylon";
+import {
+  createGameView, loadGameKit,
+  type AreaRect, type FigureStage, type GameCameraPose, type GameView, type GameViewInfo, type GameViewStats, type PersonHit,
+} from "@rc/render-babylon";
 import { createSim, type Command, type CommandReceipt, type Rejection } from "@rc/sim-core";
 
 import missionMapText from "../../../packages/map-tools/data/missions/m01-naveth.json?raw";
@@ -57,6 +60,8 @@ export interface DevGameHandle {
   render(alpha?: number): void;
   /** Draws a row of every role and errand at a tile in place of everybody; null ends it. */
   setLineUp(tile: { readonly x: number; readonly y: number } | null): void;
+  /** People of the caller's choice in place of everybody, or a crowd to measure; null ends it. */
+  setFigureStage(stage: FigureStage | null): void;
   /** Rings a footprint like a message's "show" does; null takes the ring away. */
   markPlace(place: AreaRect | null): void;
   /** Outlines the terraces like a tool that needs level ground does. */
@@ -269,6 +274,9 @@ export async function startDevGame(params: SpikeParams): Promise<void> {
     },
     setLineUp: (tile) => {
       view.setLineUp(tile);
+    },
+    setFigureStage: (stage) => {
+      view.setFigureStage(stage);
     },
     markPlace: (place) => {
       view.markPlace(place);

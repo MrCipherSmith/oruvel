@@ -3,7 +3,7 @@
   "id": "carry_bundle",
   "category": "props",
   "footprint": [1, 1],
-  "note": "A family's belongings: a bundle on a pole over the shoulder. Its origin is the hand. Variants: arrive (pale linen tied in blossom pink) and leave (dull cloth tied in granite). Drawn at the size of a walker of STYLE.walkerHeight (0.45); its origin is the point where it is held, and the game view's table (game/roles.ts) says where on the body that is. Faces +Z.",
+  "note": "A family's belongings: a bundle on a pole over the shoulder. Its origin is the hand. Variants: arrive (pale linen tied in blossom pink) and leave (dull cloth tied in granite). Drawn at the size of a walker of STYLE.walkerHeight (0.45); its origin is the point where it is held, and the game view's table (game/figure/carry.ts) says where on the body that is. Faces +Z.",
   "variants": [
     {
       "id": "arrive"
@@ -13,8 +13,8 @@
     }
   ],
   "parts": [
-    { "part": "rod", "rotY": 180, "params": {"len": 0.5, "t": 0.04, "tilt": 52}, "slots": {"rod": "wood_dark", "end": "wood_dark"}, "note": "pole" },
-    { "part": "sack", "at": [0, 0.18, -0.38], "params": {"r": 0.105, "h": 0.18, "segs": 6}, "slots": {"tie": "blossom_pink"}, "only": ["arrive"], "note": "bundle" },
-    { "part": "sack", "at": [0, 0.18, -0.38], "params": {"r": 0.105, "h": 0.18, "segs": 6}, "slots": {"cloth": "soil_dry", "tie": "granite_dark"}, "only": ["leave"], "note": "bundle" }
+    { "part": "rod", "rotY": 180, "params": {"len": 0.46, "t": 0.04, "tilt": 65}, "slots": {"rod": "wood_dark", "end": "wood_dark"}, "note": "pole" },
+    { "part": "sack", "at": [0, 0.03, -0.4], "params": {"r": 0.105, "h": 0.18, "segs": 6}, "slots": {"tie": "blossom_pink"}, "only": ["arrive"], "note": "bundle" },
+    { "part": "sack", "at": [0, 0.03, -0.4], "params": {"r": 0.105, "h": 0.18, "segs": 6}, "slots": {"cloth": "soil_dry", "tie": "granite_dark"}, "only": ["leave"], "note": "bundle" }
   ]
 }

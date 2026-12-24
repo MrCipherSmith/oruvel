@@ -1,12 +1,13 @@
 // What a building of the town does, seen from the street (docs/style-guide.md, "Signs of work"):
 // a well that gives water to somebody has full jars on its rim and a bucket that goes down and up, a post
-// that is manned has a warden on its platform who looks around. (Goods on a stall's counter
+// that is manned has a warden on its platform and a stall that serves has a vendor at its counter
+// (`posts`: the people layer draws them, as people). (Goods on a stall's counter
 // and in a store's yard are models of their own, see `buildingStage`.) A building that
 // stands idle has a sign over its roof: nobody works there, or no road leads there.
 //
 // The layer is a mirror of the view: which building works, and why not, is the simulation's
 // answer (`buildings.report`). It is re-read once a day and after events that name a building
-// or a road; between, only heights and one angle are written, for the few that move.
+// or a road; between, only heights are written, for the few that move.
 
 import type { ContentDb, ViewSignsDef } from "@rc/content";
 import type { Material } from "@babylonjs/core/Materials/material.js";
@@ -29,10 +30,26 @@ const NAMES = Object.keys(SIGN_MODELS) as SignName[];
 const AT: Readonly<Record<SignName, readonly [number, number, number]>> = {
   wellJar: [0, 0.31, 0],
   wellBucket: [-0.04, 0.4, 0.02],
-  watch: [-0.08, 1.11, 0.06],
   noHands: [0, 0, 0],
   noRoad: [0, 0, 0],
 };
+
+/** Somebody at their place of work: drawn by the people layer. */
+export interface Post {
+  readonly building: number;
+  /** The walker kind the person belongs to. */
+  readonly kind: "warden" | "vendor";
+  /** Tile coordinates and the height of the floor there. */
+  readonly x: number;
+  readonly y: number;
+  readonly floor: number;
+  /** Facing in tile coordinates: the building's front. */
+  readonly faceX: number;
+  readonly faceY: number;
+}
+
+/** Where they stand in their building's frame: on the lookout before the canopy, and at the end of the counter. */
+const POST_AT: Readonly<Record<Post["kind"], readonly [number, number, number]>> = { warden: [-0.08, 1.11, 0.04], vendor: [0.4, 0.05, 0.3] };
 
 /** Why a building stands idle, as the sign that says so; null while it works or has another trouble. */
 export function idleSign(report: string | null): "noHands" | "noRoad" | null {
@@ -43,7 +60,8 @@ export class WorkSigns {
   private readonly sets = {} as Record<SignName, InstanceSet>;
   /** Height and quarter turns of each instance at rest. */
   private readonly heights = {} as Record<SignName, number[]>;
-  private readonly turns: number[] = [];
+  /** Who stands at work now, in the order of the buildings. */
+  readonly posts: Post[] = [];
   private lastTime = Number.NaN;
 
   constructor(
@@ -63,7 +81,7 @@ export class WorkSigns {
   }
 
   get working(): number {
-    return this.sets.wellJar.count + this.sets.watch.count;
+    return this.sets.wellJar.count + this.posts.length;
   }
 
   refresh(): void {
@@ -72,7 +90,7 @@ export class WorkSigns {
       this.sets[name].clear();
       this.heights[name].length = 0;
     }
-    this.turns.length = 0;
+    this.posts.length = 0;
     for (let slot = 0; slot < buildings.slots; slot++) {
       if (buildings.alive[slot] !== 1) continue;
       const kind = this.content.buildings[buildings.kind[slot] ?? -1];
@@ -85,7 +103,8 @@ export class WorkSigns {
         if (kind.role === "water_source" && this.watersSomebody(slot)) {
           this.put("wellJar", slot, 0);
           this.put("wellBucket", slot, 0);
-        } else if (kind.role === "service_post") this.put("watch", slot, 0);
+        } else if (kind.role === "service_post") this.man("warden", slot);
+        else if (kind.role === "vendor" && buildings.stockTotal(slot) > 0) this.man("vendor", slot);
       }
     }
     for (const name of NAMES) this.sets[name].flush();
@@ -106,21 +125,38 @@ export class WorkSigns {
     return false;
   }
 
-  private put(name: SignName, slot: number, lift: number): void {
+  /** A place in a building's frame (x right, z to the front) as tile coordinates, into `spot`; returns the quarter turns. */
+  private readonly spot = { x: 0, y: 0, floor: 0 };
+  private locate(slot: number, right: number, front: number): number {
     const { buildings, grid } = this.view;
     const x = buildings.x[slot] ?? 0;
     const y = buildings.y[slot] ?? 0;
     const w = buildings.w[slot] ?? 1;
     const h = buildings.h[slot] ?? 1;
     const turns = buildingFacing(grid, x, y, w, h);
-    const [right, up, front] = AT[name];
     const c = turns === 0 ? 1 : turns === 2 ? -1 : 0;
     const s = turns === 1 ? 1 : turns === 3 ? -1 : 0;
-    const height = footprintTop(this.field, x, y, w, h) + up + lift;
-    // The recipe's front (+z) is the south, the world's z is the north.
-    this.sets[name].add(buildings.idAt(slot), 0, x + w / 2 + right * c - front * s, height, this.field.height - y - h / 2 - right * s - front * c, turns);
+    // The recipe's front (+z) is the south, as is the tile's y.
+    this.spot.x = x + w / 2 + right * c - front * s;
+    this.spot.y = y + h / 2 + right * s + front * c;
+    this.spot.floor = footprintTop(this.field, x, y, w, h);
+    return turns;
+  }
+
+  private put(name: SignName, slot: number, lift: number): void {
+    const [right, up, front] = AT[name];
+    const turns = this.locate(slot, right, front);
+    const { x, y, floor } = this.spot;
+    const height = floor + up + lift;
+    this.sets[name].add(this.view.buildings.idAt(slot), 0, x, height, this.field.height - y, turns);
     this.heights[name].push(height);
-    if (name === "watch") this.turns.push(turns);
+  }
+
+  private man(kind: Post["kind"], slot: number): void {
+    const [right, up, front] = POST_AT[kind];
+    const turns = this.locate(slot, right, front);
+    const { x, y, floor } = this.spot;
+    this.posts.push({ building: this.view.buildings.idAt(slot), kind, x, y, floor: floor + up, faceX: turns === 1 ? -1 : turns === 3 ? 1 : 0, faceY: turns === 0 ? 1 : turns === 2 ? -1 : 0 });
   }
 
   /** Every frame: the few things that move. Nothing is allocated, and nothing is written while time stands. */
@@ -131,20 +167,6 @@ export class WorkSigns {
     this.sway("wellBucket", renderTime, tuning.dipHundredths, -tuning.dip / 200, 1);
     this.sway("noHands", renderTime, tuning.bobHundredths, tuning.bob / 100, 0);
     this.sway("noRoad", renderTime, tuning.bobHundredths, tuning.bob / 100, 0);
-    const { instancer, count } = this.sets.watch;
-    if (count === 0) return;
-    const reach = (tuning.watchDegrees * Math.PI) / 180;
-    for (let i = 0; i < count; i++) {
-      const angle = ((this.turns[i] ?? 0) * Math.PI) / 2 + reach * Math.sin(phase(renderTime, tuning.watchHundredths, i));
-      const o = i * 16;
-      const c = Math.cos(angle);
-      const s = Math.sin(angle);
-      instancer.matrices[o] = c;
-      instancer.matrices[o + 2] = -s;
-      instancer.matrices[o + 8] = s;
-      instancer.matrices[o + 10] = c;
-    }
-    instancer.commit();
   }
 
   private sway(name: SignName, renderTime: number, period: number, by: number, middle: number): void {

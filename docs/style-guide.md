@@ -118,8 +118,8 @@ The two idle signs use no accent, because an accent means a service, and move le
 Accents are used sparingly and by meaning only. A house never carries a service accent.
 
 Walker roles of mission 1 as the icons and sheets show them (static stand-in figures, section 11; what
-the game draws in the streets is in "People in the game view" there: the same cues, but the carter
-draws a sledge). A role must be told apart at the
+the game draws in the streets is in "People in the game view" there: the same cues in
+the same colours). A role must be told apart at the
 farthest zoom step by three things at once; `figures_lineup.png` shows the seven side by side at
 that size on a dirt path, on floodplain grass and on dry ground.
 
@@ -133,12 +133,12 @@ that size on a dirt path, on floodplain grass and on dry ground.
 | `leaving_family` | three people in single file, the child last | bundle on a pole, a sack | `granite_dark` headcloths on grey `chalkstone_shade` |
 | `field_hand` | a wide sun hat, a hoe slanting up behind | hoe, sheaf under the arm | `crop_gold` hat and sheaf over a `palm_green` kilt |
 
-Skin is `mud_brick_dark` and hair `opening_dark` on every figure; the palette has no slot of its
-own for either.
+Skin is `skin_tan` or `skin_deep` and hair `hair_dark`. These three slots were added on 24 December 2026:
+skin used to be the colour of a mud wall, and a person in front of one was lost in it.
 
 ## 5. Palette (AST-M4)
 
-One palette of 32 to 48 named slots; v0 has 40. Recipes name slots, never raw colours; the recipe
+One palette of 32 to 48 named slots; v0 has 43. Recipes name slots, never raw colours; the recipe
 schema rejects anything that is not a slot name. The slot order is stable: new slots are appended.
 The interface uses the same slots for lens and icon colours.
 
@@ -190,6 +190,9 @@ service category.
 | 37 | `accent_copper_green` | `#509D84` | accent | trade and administration |
 | 38 | `opening_dark` | `#40342C` | utility | door and window recesses, chimney mouths, jar mouths |
 | 39 | `ember_glow` | `#F27C2C` | utility | kiln and hearth fire |
+| 40 | `skin_tan` | `#B56C41` | people | skin, the lighter of two tones |
+| 41 | `skin_deep` | `#8C4C2E` | people | skin, the deeper of two tones |
+| 42 | `hair_dark` | `#2A1F1C` | people | hair and eyes |
 <!-- palette-table:end -->
 
 The build also writes `assets/built/palette.png`: 32x32 pixels, one 4x4 block per slot, 8 blocks
@@ -286,7 +289,7 @@ The baseline has these materials and no others. A new one needs a written reason
 | `palette-lit` | buildings, props, monuments | palette colour per vertex; sun and ambient; later the detail atlas and a per-instance tint |
 | `terrain` | terrain chunks | palette colours by terrain kind; map data textures (wetness, fertility, lens, grid) |
 | `water` | river and flood sheet | the three river slots by flood state; depth from the height texture |
-| `walker` | walker figures (the architecture's "walker-VAT") | palette colour per vertex; baked vertex animation; the tunic takes a colour per instance |
+| `walker` | people and what they carry (the architecture's "walker-VAT") | palette colour per vertex; poses baked in a texture and blended; cloth, accent and skin take a colour per instance; a fade by dots |
 | `contact` | the soft shadow under every person | one dark tone of `soil_wet`, alpha per vertex; not lit |
 | `ghost` | placement ghost | translucent tint, green or red by validity |
 | `demolish` (tint, outline, light line) | what a clearing would remove | `accent_madder` tint over the model, `accent_madder` outline of the footprint with an `accent_white` line inside |
@@ -418,31 +421,44 @@ the sheets; the game draws people as described next.
 
 ### People in the game view
 
-One figure for everybody (`packages/render-babylon/src/game/figure.ts`): a broad knee-long tunic, a
-large head and dark hair in 15 blocks (180 triangles), with a walking and a
-standing clip for each of eight poses. **What tells people apart is never part of it**: headwear and
-carried things are props of their own (`assets/recipes/props/wear_*`, `carry_*`, `work_*`,
-`pull_*`), drawn as thin instances beside the figure (REN-X7). The table is in `game/roles.ts`.
+People are the project's own code (`packages/render-babylon/src/game/figure/`), and everything about
+how they are built, dressed and moved is one table: `packages/content/data/figures.json`. The guide
+is the project's own design sheets in `docs/planning/art/figure-sheets/`, in the mix the owner
+chose: the man of `01-turnaround-a.jpg`, the woman of `01-turnaround-b.jpg`, the trades of
+`02-market-*.jpg` and `03-trades-family-*.jpg`; `04-street-*.jpg` is the test of reading from above.
+A sheet guides the eye. Nothing is traced, measured or converted from one, and none is shipped.
 
-| Who | Headwear | Prop | Tunic |
-|---|---|---|---|
-| `warden` | `accent_madder` cloth | pole with a madder pennant, bucket of water | `lime_wash` |
-| `vendor` | `accent_saffron` cloth | wide tray under a saffron cloth, held out in front | `linen_undyed` |
-| `carter` | `linen_undyed` cloth | sledge drawn behind: empty, with sheaves (barley) or with jars | `wood_warm` |
-| `buyer` | `accent_copper_green` cloth | empty basket on the head going out, full sack on the shoulder coming home | `accent_copper_green` |
-| `migrant_family` | `blossom_pink` cloths | two adults and a child: bundle on a pole, jar on the head | `linen_undyed` |
-| `leaving_family` | `granite_dark` cloths | the same in grey: bundle on a pole | `chalkstone_shade` |
-| `field_hand` | wide reed hat | hoe over the shoulder | `palm_green` |
-| townspeople | a cloth of their tier or bare hair; reed hat on the way to a plot | dry jar, full jar (turquoise neck) on the head, basket, basket of food, hoe, sheaf | by house tier |
+- **Body.** A carved toy a little over three heads tall: large head, hair as one cap (a woman's
+  gathered in a knot), brow and small dark eyes, short thick limbs with elbows and knees, a
+  knee-long sleeveless tunic with a cord whose ends hang, sandals. Two adult outlines share one skeleton;
+  a child has a skeleton of its own, with a larger head and shorter legs, not a scaled-down adult's.
+- **Told apart at the default zoom** by three things at once: outline, one accent colour, and what is
+  carried. This matters more than any detail; the test is `figures-24px.png`.
 
-- **Standing by clothes.** The tunics of townspeople follow the tier of their house: earth and reed
-  tones in the shelters, then undyed linen and terracotta, then lime wash and washed blue. They never
-  wear an accent colour: an accent on a person means a service, as it does on a building.
-- **Size by zoom.** A person of 0.45 units is 6 pixels tall at the farthest step. People are therefore
-  drawn larger the farther the view is (`figureHeights` in `packages/content/data/street-life.json`): 0.95
-  units at 16 pixels per unit, 0.80 at the default 36, 0.48 (a little less than a door) at 120. Props
-  and shadow grow with their bearer.
-- A prop's origin is the point where it is held or worn, and it is modelled at the size of a 0.45 walker.
+| Who | Headwear | Carried | Clothes | Standing clip |
+|---|---|---|---|---|
+| `warden` | `accent_madder` headcloth | pole with a madder pennant, bucket of water | `lime_wash`, madder sash | watch: hand over the eyes |
+| `vendor` | `accent_saffron` headcloth | wide tray held out in front | linen, saffron apron | serving from the tray |
+| `carter` | white headband on bare hair | low hand-cart pushed ahead: empty, with sacks (barley) or jars | linen | sets the handles down |
+| `buyer` | `accent_copper_green` veil | basket on the head: empty going out, covered coming home | linen, copper-green shawl | stands |
+| `migrant_family` | `blossom_pink` headcloth and veil | bundle on a pole | man, woman in a shawl, child in pink | stand |
+| `leaving_family` | the same in `granite_dark` | bundle on a pole | `chalkstone_shade` | stand |
+| `field_hand` | wide reed hat | hoe over the shoulder | `palm_green` kilt, `crop_gold` sash | hoeing |
+| townspeople | cloth (a woman's falls as a veil) by house tier, or bare hair; reed hat on the way to a plot | jar, basket, basket of food, hoe, sheaf | by house tier | stand, hoe, dip a jar at the river |
+| townspeople with a shoulder pole | turquoise headcloth | two hung jars | by house tier | set the jars down |
+
+- **Standing by clothes.** The tunics of townspeople follow the tier of their house. They wear no
+  accent colour, because an accent on a person means a service as it does on a building; the one
+  exception is the turquoise cloth of those who carry two jars (turquoise is water).
+- **No cloth near the colour of skin** (terracotta, `mud_brick_mid`): at 30 pixels it reads as bare.
+- **Size by zoom** (`figureHeights` in `packages/content/data/street-life.json`): 0.95 of a tile at 16
+  pixels per tile, 0.80 at the default 36, and 0.77, 0.75, 0.73 at the three closest steps, so that
+  a free person walks there instead of trotting. Props and shadow grow with their bearer.
+- **Step rate** follows the ground covered divided by the stride and the drawn height, at every step.
+- **Props** (`assets/recipes/props/wear_*`, `carry_*`, `push_cart`) are instanced beside the bodies and
+  sit on their bones (REN-X7); where each is held is in `figure/carry.ts`.
+- **Far view.** Under `farBelow` pixels per tile a simpler body is drawn, with the same outline.
+- Pictures of every kind: `pnpm shot --figures`.
 
 ### Icons (M1-44)
 

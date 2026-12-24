@@ -3,7 +3,7 @@
   "id": "carry_basket",
   "category": "props",
   "footprint": [1, 1],
-  "note": "A carrying basket. Variants: empty (a buyer on the way to the store, a townsperson on the way to the stall) and food (on the way home, heaped with grain under a saffron rim). Its origin is the bottom of the basket. Drawn at the size of a walker of STYLE.walkerHeight (0.45); its origin is the point where it is held, and the game view's table (game/roles.ts) says where on the body that is. Faces +Z.",
+  "note": "A carrying basket. Variants: empty (a buyer on the way to the store, a townsperson on the way to the stall) and food (on the way home, heaped with grain under a saffron rim). Its origin is the bottom of the basket. Drawn at the size of a walker of STYLE.walkerHeight (0.45); its origin is the point where it is held, and the game view's table (game/figure/carry.ts) says where on the body that is. Faces +Z.",
   "variants": [
     {
       "id": "empty"

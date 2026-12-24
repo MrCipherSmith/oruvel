@@ -3,9 +3,9 @@
   "id": "carry_hoe",
   "category": "props",
   "footprint": [1, 1],
-  "note": "A hoe over the shoulder: a long handle that slants up behind, with a broad copper blade. Its origin is the hand. Drawn at the size of a walker of STYLE.walkerHeight (0.45); its origin is the point where it is held, and the game view's table (game/roles.ts) says where on the body that is. Faces +Z.",
+  "note": "A hoe over the shoulder: a long handle that slants up behind, with a broad copper blade. Its origin is the hand. Drawn at the size of a walker of STYLE.walkerHeight (0.45); its origin is the point where it is held, and the game view's table (game/figure/carry.ts) says where on the body that is. Faces +Z.",
   "parts": [
-    { "part": "rod", "rotY": 180, "params": {"len": 0.52, "t": 0.04, "tilt": 48}, "slots": {"rod": "wood_dark", "end": "wood_dark"}, "note": "handle" },
-    { "part": "block", "at": [0, 0.27, -0.385], "params": {"w": 0.1, "d": 0.045, "h": 0.13}, "slots": {"side": "copper_metal", "top": "copper_metal"}, "note": "blade" }
+    { "part": "rod", "rotY": 180, "params": {"len": 0.5, "t": 0.04, "tilt": 65}, "slots": {"rod": "wood_dark", "end": "wood_dark"}, "note": "handle" },
+    { "part": "block", "at": [0, 0.1, -0.445], "params": {"w": 0.1, "d": 0.045, "h": 0.13}, "slots": {"side": "copper_metal", "top": "copper_metal"}, "note": "blade" }
   ]
 }

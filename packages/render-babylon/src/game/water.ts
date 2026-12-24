@@ -12,18 +12,11 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 
-import type { GroundField } from "./groundMath.js";
+import { WATER_SURFACE_LIFT_STEPS, type GroundField } from "./groundMath.js";
 import type { GroundState } from "./groundState.js";
 import type { GameLook } from "./look.js";
 
 const SHADER_NAME = "rcWater";
-
-/**
- * The surface is drawn this many height steps above the simulation's level. A tile whose
- * height equals the level counts as under water in the simulation, so the surface has to
- * stand a little above the tile's top to cover it.
- */
-export const WATER_SURFACE_LIFT_STEPS = 0.35;
 
 ShaderStore.ShadersStore[`${SHADER_NAME}VertexShader`] = `
 precision highp float;

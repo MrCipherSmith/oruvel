@@ -6,7 +6,7 @@
 // File names are relative to the kit folder (`assets/built/`, served under `kit/`) and carry
 // no extension.
 
-import { PEOPLE_PROPS } from "./roles.js";
+import { PEOPLE_PROPS } from "./figure/carry.js";
 
 export interface BuildingModelSpec {
   /** One file per stage, in order. Which stage is shown is decided by `buildingStage`. */
@@ -96,7 +96,6 @@ const PEOPLE_FILES: readonly string[] = Object.values(PEOPLE_PROPS);
 export const SIGN_MODELS = {
   wellJar: "props/work_well_jar",
   wellBucket: "props/work_well_bucket",
-  watch: "props/work_watch",
   noHands: "props/sign_no_hands",
   noRoad: "props/sign_no_road",
 } as const;

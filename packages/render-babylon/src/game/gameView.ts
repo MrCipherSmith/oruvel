@@ -20,7 +20,7 @@
 //
 // Shared materials (REN-M11): terrain, palette-lit, water, walker, contact, ghost, demolish.
 
-import { loadStreetLife, loadViewSigns, type ContentDb, type StreetLifeDef, type ViewSignsDef } from "@rc/content";
+import { loadStreetLife, loadViewSigns, type ContentDb, type FiguresDef, type StreetLifeDef, type ViewSignsDef } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 
 import { Engine } from "@babylonjs/core/Engines/engine.js";
@@ -47,7 +47,7 @@ import { GAME_LOOK, type GameLook } from "./look.js";
 import { FALLBACK_ROAD } from "./modelTable.js";
 import { PlaceMark } from "./placeMark.js";
 import { WorkSigns } from "./workSigns.js";
-import { PeopleLayer, type PersonHit, type Projector } from "./peopleLayer.js";
+import { PeopleLayer, type FigureStage, type PersonHit, type Projector } from "./peopleLayer.js";
 import { PropLayer, type DecorLayer } from "./propLayer.js";
 import { RoadLayer, rampGeometry } from "./roadLayer.js";
 import { plannedRamps } from "./roadShape.js";
@@ -78,6 +78,8 @@ export interface GameViewOptions {
   readonly viewSigns?: ViewSignsDef;
   /** False: no townspeople, only the walkers of the rules (to measure what they cost). */
   readonly townspeople?: boolean;
+  /** How people are built, dressed and moved; default: the shipped table. */
+  readonly figures?: FiguresDef;
   /** The map's decor layer (static, renderer only), or nothing. */
   readonly decor?: DecorLayer | null;
   /** Render pixels per CSS pixel; the app passes min(devicePixelRatio, cap) (REN-M12). */
@@ -122,7 +124,8 @@ export interface GhostRequest {
   readonly y: number;
 }
 
-export type { PersonHit } from "./peopleLayer.js";
+export type { FigureStage, PersonHit, StagedPerson } from "./peopleLayer.js";
+
 /** One rectangle of a drag's preview; `allowed` is the simulation's verdict, never the view's. */
 export type { AreaPiece, AreaRect } from "./ghost.js";
 export type { DemolishThing } from "./demolishOverlay.js";
@@ -204,7 +207,9 @@ export interface GameViewInfo {
   readonly mapHeight: number;
   readonly terrainChunks: number;
   readonly terrainTriangles: number;
+  /** Triangles of a body near and far, the largest of all garments. */
   readonly walkerTriangles: number;
+  readonly walkerTrianglesFar: number;
   readonly materials: number;
   readonly kitModels: number;
   readonly kitBytes: number;
@@ -267,6 +272,8 @@ export interface GameView {
   setMarks(marks: ArrayLike<number> | null): void;
   /** Dev page: draws a row of every role and errand at a tile in place of everybody; null ends it. */
   setLineUp(tile: { readonly x: number; readonly y: number } | null): void;
+  /** Dev page: people of the caller's choice in place of everybody, or a crowd; null ends it. */
+  setFigureStage(stage: FigureStage | null): void;
   /** Client (viewport) pixel of the centre of a tile's top. */
   tileToClient(x: number, y: number): { x: number; y: number };
   /**
@@ -380,7 +387,8 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   const placeMark = new PlaceMark(scene, field, signsTuning);
   const roads = new RoadLayer(scene, paletteMaterial, kit, content, field, () => sim.grid.layers.road);
   const props = options.decor ? new PropLayer(scene, paletteMaterial, kit, field, sim, options.decor, look.propStandIn) : null;
-  const people = new PeopleLayer(scene, walkerMaterial, paletteMaterial, kit, field, sim, content, options.streetLife ?? loadStreetLife());
+  const people = new PeopleLayer(scene, walkerMaterial, kit, field, sim, content, options.streetLife ?? loadStreetLife(), options.figures);
+  people.posts = workSigns.posts;
   people.streetShown = options.townspeople ?? true;
   // entry marker: the waymark and ring of the tile where families walk in.
   const entryMarker = sim.entryTile < 0 ? null : new EntryMarker(scene, paletteMaterial, kit, field, { x: sim.entryTile % grid.width, y: Math.floor(sim.entryTile / grid.width) });
@@ -538,6 +546,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
 
   const resyncAll = (): void => {
     people.street.markDirty();
+    people.reset();
     lastTick = sim.tick;
     lastDay = Math.floor(sim.tick / ticksPerDay);
     previousLevelFp = sim.flood.levelFp;
@@ -643,7 +652,8 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     mapHeight: field.height,
     terrainChunks: terrain.chunks.length,
     terrainTriangles: terrain.triangles,
-    walkerTriangles: people.figure.triangles,
+    walkerTriangles: people.triangles.full,
+    walkerTrianglesFar: people.triangles.simple,
     materials: scene.materials.length,
     kitModels: kit.models.size,
     kitBytes: kit.bytes,
@@ -783,6 +793,9 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     },
     setLineUp(tile): void {
       people.lineUp = tile;
+    },
+    setFigureStage(stage): void {
+      people.stage = stage;
     },
     tileToClient(x: number, y: number): { x: number; y: number } {
       // Through the engine's own matrices, so that tests can hold the pointer ray against them.

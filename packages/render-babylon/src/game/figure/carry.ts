@@ -1,0 +1,222 @@
+// What people carry and wear, and how it is held (pure). Who carries what is content
+// (`data/figures.json`); this file says for each of those words which models it takes, which
+// way of carrying the arms take up for it, and on which bone each model sits.
+//
+// Every carried or worn thing is drawn as instances of its own mesh (REN-X7): no bone is
+// attached to anything. Its place is worked out from the rows of the pose table, so a
+// staff goes with the hand and a cloth turns with the head. What hangs, swings.
+//
+// Places are in body heights, in the frame of the standing figure: x to its right, y up, z ahead.
+
+import { STYLE } from "@rc/asset-kit";
+import type { FigureCarry, FigureHat, FigureMeasures } from "@rc/content";
+
+import { buildSoup } from "../../spike/primitives.js";
+import type { SourceGeometry } from "../instanceSet.js";
+import type { GameKit } from "../kit.js";
+import { slotHex } from "../look.js";
+import { CHEST, FOREARM_L, FOREARM_R, HEAD } from "./body.js";
+import { IN_ARMS, ON_SHOULDER, TRAY, YOKE, type Style } from "./gait.js";
+import { basketLid, headwear } from "./wear.js";
+
+/** The kit models people use, for the loader. */
+export const PEOPLE_PROPS = {
+  reedHat: "props/wear_reed_hat",
+  staff: "props/carry_fire_staff",
+  bucket: "props/carry_bucket",
+  tray: "props/carry_tray",
+  basketEmpty: "props/carry_basket_empty",
+  basketFood: "props/carry_basket_food",
+  jarFull: "props/carry_jar_full",
+  jarDry: "props/carry_jar_dry",
+  hoe: "props/carry_hoe",
+  hoeWork: "props/work_hoe",
+  sheaf: "props/carry_sheaf",
+  bundleArrive: "props/carry_bundle_arrive",
+  bundleLeave: "props/carry_bundle_leave",
+  cartEmpty: "props/push_cart_empty",
+  cartGrain: "props/push_cart_grain",
+  cartJars: "props/push_cart_jars",
+} as const;
+
+/** Made here, by code or out of kit models. */
+const OWN_PROPS = ["yoke", "hungJarFull", "hungJarDry", "basketCovered", "wrap", "veil", "band"] as const;
+export type PropName = keyof typeof PEOPLE_PROPS | (typeof OWN_PROPS)[number];
+export const PROP_NAMES: readonly PropName[] = [...(Object.keys(PEOPLE_PROPS) as (keyof typeof PEOPLE_PROPS)[]), ...OWN_PROPS];
+
+/**
+ * How a thing follows its bone. "rigid": it turns with the bone. "upright": it goes with the
+ * point but stays upright. "ground": it stands on the ground under the point. "hang": it hangs
+ * from the point, swings, and comes to rest on the ground when the point is low enough.
+ * "tool": the hoe at work, whose place and angle are part of the clip.
+ */
+export type Attach = "rigid" | "upright" | "ground" | "hang" | "tool";
+
+export interface Held {
+  readonly prop: PropName;
+  readonly bone: number;
+  /** The point of the rest pose that holds the thing. */
+  readonly at: readonly [number, number, number];
+  readonly attach: Attach;
+  /** "upright": how far under the point the thing's own origin is. "hang": the length from the point to the thing's foot. */
+  readonly drop: number;
+  /** "hang": which of `swingsOf` it follows. */
+  readonly swing: number;
+}
+
+const held = (prop: PropName, bone: number, at: readonly [number, number, number], attach: Attach, drop = 0, swing = 0): Held => ({ prop, bone, at, attach, drop, swing });
+
+/** Half the length of the pole, and how far under it the foot of a jar hangs. */
+const YOKE_HALF = 0.4;
+const JAR_DROP = 0.5;
+const BUCKET_DROP = 0.2;
+/** The point of a hand in the rest pose, a little inside the mitten. `side` is -1 for the left one. */
+const hand = (m: FigureMeasures, side: number): readonly [number, number, number] => [side * m.shoulderOut, m.hand - 0.005, 0.012];
+const YOKE_L: readonly [number, number, number] = [-YOKE_HALF + 0.02, YOKE.y, YOKE.z];
+const YOKE_R: readonly [number, number, number] = [YOKE_HALF - 0.02, YOKE.y, YOKE.z];
+
+/** The points things hang from and the length of each pendulum. Hung jars swing wider than a real load would: it has to be seen at 30 pixels. */
+export const swingsOf = (m: FigureMeasures): readonly { readonly bone: number; readonly at: readonly [number, number, number]; readonly length: number; readonly gain: number }[] => [
+  { bone: CHEST, at: YOKE_L, length: 0.4, gain: 1.8 },
+  { bone: CHEST, at: YOKE_R, length: 0.4, gain: 1.8 },
+  // A bucket in a swinging hand answers strongly by itself.
+  { bone: FOREARM_L, at: hand(m, -1), length: 0.16, gain: 0.45 },
+];
+
+/** Swings per row of the clip table. */
+export const SWING_COUNT = 3;
+
+/** What is worn on the head; the cloths are modelled in place. */
+export const HATS: Readonly<Record<Exclude<FigureHat, "none">, Held>> = {
+  wrap: held("wrap", HEAD, [0, 0, 0], "rigid"),
+  veil: held("veil", HEAD, [0, 0, 0], "rigid"),
+  band: held("band", HEAD, [0, 0, 0], "rigid"),
+  reedHat: held("reedHat", HEAD, [0, 0.945, 0], "rigid"),
+};
+
+/** What a person does while they stand. */
+export type StandClip = "stand" | "watch" | "serve" | "setDown" | "hoe" | "dip";
+
+export interface CarryLook {
+  readonly style: Style;
+  readonly walking: readonly Held[];
+  readonly standing: readonly Held[];
+  readonly stand: StandClip;
+  /** Drawn on the ground before the person. */
+  readonly pushes: PropName | null;
+}
+
+const carry = (style: Style, walking: readonly Held[], stand: StandClip = "stand", standing = walking, pushes: PropName | null = null): CarryLook => ({ style, walking, standing, stand, pushes });
+const onHead = (prop: PropName): CarryLook => carry("head", [held(prop, HEAD, [0, 1.075, 0], "upright")]);
+const inArms = (prop: PropName, y: number = IN_ARMS.y): CarryLook => carry("arms", [held(prop, CHEST, [0, y, IN_ARMS.z], "upright")]);
+const overShoulder = (prop: PropName): Held => held(prop, CHEST, [ON_SHOULDER.x, ON_SHOULDER.y, ON_SHOULDER.z], "rigid");
+const yoke = (jar: PropName): CarryLook => carry("yoke", [held("yoke", CHEST, [0, YOKE.y, YOKE.z], "rigid"), held(jar, CHEST, YOKE_L, "hang", JAR_DROP, 0), held(jar, CHEST, YOKE_R, "hang", JAR_DROP, 1)], "setDown");
+
+/** How an adult of these measures carries each thing. */
+export const carryLooks = (m: FigureMeasures): Readonly<Record<FigureCarry, CarryLook>> => ({
+  none: carry("free", []),
+  staff: carry(
+    "staff",
+    [held("staff", FOREARM_R, hand(m, 1), "upright", 0.51), held("bucket", FOREARM_L, hand(m, -1), "hang", BUCKET_DROP, 2)],
+    "watch",
+    // At the watch the staff and the bucket stand on the ground.
+    [held("staff", FOREARM_R, hand(m, 1), "ground"), held("bucket", FOREARM_L, [-0.3, 0, 0.1], "ground", 1)],
+  ),
+  tray: carry("tray", [held("tray", CHEST, [0, TRAY.y, TRAY.z], "upright")], "serve"),
+  cartEmpty: carry("push", [], "stand", [], "cartEmpty"),
+  cartGrain: carry("push", [], "stand", [], "cartGrain"),
+  cartJars: carry("push", [], "stand", [], "cartJars"),
+  basketOnHead: onHead("basketEmpty"),
+  coveredBasketOnHead: onHead("basketCovered"),
+  jarOnHead: onHead("jarFull"),
+  hoe: carry("shoulder", [overShoulder("hoe")]),
+  hoeWork: carry("shoulder", [overShoulder("hoe")], "hoe", [held("hoeWork", CHEST, [0, 0, 0], "tool")]),
+  bundleArrive: carry("shoulder", [overShoulder("bundleArrive")]),
+  bundleLeave: carry("shoulder", [overShoulder("bundleLeave")]),
+  jarInArms: inArms("jarDry"),
+  jarDip: { ...inArms("jarDry"), stand: "dip" },
+  basketInArms: inArms("basketEmpty", IN_ARMS.y + 0.03),
+  foodInArms: inArms("basketFood", IN_ARMS.y + 0.03),
+  sheafInArms: inArms("sheaf", IN_ARMS.y - 0.04),
+  yokeDry: yoke("hungJarDry"),
+  yokeFull: yoke("hungJarFull"),
+});
+
+/** The good a cart shows as sacks of grain; everything else travels in jars. */
+export const SACK_GOODS: readonly string[] = ["barley"];
+
+/** How far ahead of the person the middle of the cart's bed is, in body heights: the handles end in the hands. */
+export const CART_AHEAD = 0.84;
+
+// ------------------------------------------------------------------ models
+
+/** Kit models are made for a figure of `walkerHeight` and face the south; the figure is 1 tall and faces the north. */
+function forFigure(source: SourceGeometry, scale: number, dy: number): SourceGeometry {
+  const by = scale / STYLE.walkerHeight;
+  const positions = new Float32Array(source.positions.length);
+  const normals = new Float32Array(source.normals);
+  for (let i = 0; i < positions.length; i += 3) {
+    positions[i] = -(source.positions[i] ?? 0) * by;
+    positions[i + 1] = (source.positions[i + 1] ?? 0) * by + dy;
+    positions[i + 2] = -(source.positions[i + 2] ?? 0) * by;
+    normals[i] = -(source.normals[i] ?? 0);
+    normals[i + 2] = -(source.normals[i + 2] ?? 0);
+  }
+  return { ...source, positions, normals };
+}
+
+export function mergeGeometry(parts: readonly SourceGeometry[]): SourceGeometry {
+  const vertices = parts.reduce((sum, part) => sum + part.positions.length / 3, 0);
+  const positions = new Float32Array(vertices * 3);
+  const normals = new Float32Array(vertices * 3);
+  const colors = new Float32Array(vertices * 4);
+  const indices = new Uint32Array(parts.reduce((sum, part) => sum + part.indices.length, 0));
+  let v = 0;
+  let i = 0;
+  for (const part of parts) {
+    positions.set(part.positions, v * 3);
+    normals.set(part.normals, v * 3);
+    colors.set(part.colors, v * 4);
+    for (let k = 0; k < part.indices.length; k++) indices[i + k] = (part.indices[k] ?? 0) + v;
+    v += part.positions.length / 3;
+    i += part.indices.length;
+  }
+  return { positions, normals, colors, indices, triangles: indices.length / 3 };
+}
+
+const block = (center: [number, number, number], size: [number, number, number], slot: "wood_dark" | "reed_dark" | "blossom_pink"): SourceGeometry =>
+  buildSoup([{ shape: "box", center, size, color: slotHex(slot) }], true);
+
+/** The model of a thing for an adult one unit tall that faces +z, of the measures `m`. Headwear, the pole and the cords are made here; the rest is the kit's. */
+export function propGeometry(kit: GameKit, name: PropName, m: FigureMeasures): SourceGeometry {
+  const fromKit = (prop: keyof typeof PEOPLE_PROPS, scale = 1, dy = 0): SourceGeometry => {
+    const model = kit.models.get(PEOPLE_PROPS[prop]);
+    return model === undefined ? block([0, dy + 0.05, 0], [0.1, 0.1, 0.1], "blossom_pink") : forFigure(model, scale, dy);
+  };
+  switch (name) {
+    case "wrap":
+    case "veil":
+    case "band":
+      return headwear(name, m);
+    case "basketCovered":
+      return mergeGeometry([fromKit("basketEmpty", 1.15), basketLid(0.3, 0.25, slotHex("reed_dry"), slotHex("reed_dark"))]);
+    case "bucket":
+      // Hung from the hand by a short cord: the origin is the hand.
+      return mergeGeometry([fromKit(name, 0.9, -BUCKET_DROP), block([0, -0.02, 0], [0.014, 0.05, 0.014], "reed_dark")]);
+    case "yoke":
+      return mergeGeometry([
+        block([0, 0, 0], [YOKE_HALF * 2, 0.03, 0.036], "wood_dark"),
+        block([-YOKE_HALF + 0.02, 0.004, 0], [0.03, 0.042, 0.046], "reed_dark"),
+        block([YOKE_HALF - 0.02, 0.004, 0], [0.03, 0.042, 0.046], "reed_dark"),
+      ]);
+    case "hungJarFull":
+    case "hungJarDry": {
+      // The origin is the end of the pole; the foot of the jar hangs `JAR_DROP` under it.
+      const jar = 0.6;
+      const top = -JAR_DROP + (0.2 / STYLE.walkerHeight) * jar;
+      return mergeGeometry([fromKit(name === "hungJarFull" ? "jarFull" : "jarDry", jar, -JAR_DROP), block([0, top / 2, 0], [0.012, -top, 0.012], "reed_dark")]);
+    }
+    default:
+      return fromKit(name);
+  }
+}

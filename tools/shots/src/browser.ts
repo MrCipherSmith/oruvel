@@ -34,7 +34,9 @@ export interface BrowserPage {
     focus(options?: { timeout?: number }): Promise<void>;
     innerText(options?: { timeout?: number }): Promise<string>;
   };
-  screenshot(options?: { path?: string }): Promise<Uint8Array>;
+  screenshot(options?: { path?: string; clip?: { x: number; y: number; width: number; height: number }; fullPage?: boolean }): Promise<Uint8Array>;
+  /** Replaces the page by a document given as text. */
+  setContent(html: string, options?: { waitUntil?: "load" }): Promise<void>;
   setViewportSize(size: { width: number; height: number }): Promise<void>;
   readonly mouse: {
     move(x: number, y: number, options?: { steps?: number }): Promise<void>;
@@ -190,6 +192,11 @@ export interface SessionOptions extends LaunchOptions {
    * from taps, as a phone's browser gives them. The mouse still works beside it.
    */
   readonly touch?: boolean;
+  /**
+   * Device pixels per CSS pixel; default 1 (TST-M7). 2 is a laptop screen of double density,
+   * for pictures that are looked at and not compared.
+   */
+  readonly deviceScaleFactor?: number;
   /** Called with the new page before it loads anything: for a listener that must miss nothing. */
   readonly beforeLoad?: (page: BrowserPage) => void;
 }
@@ -219,7 +226,7 @@ export async function openPage(options: SessionOptions, handle: string, label: s
   try {
     // Fixed canvas size and device pixel ratio 1 (TST-M7).
     const context = await browser.newContext({
-      viewport: { width: options.width, height: options.height }, deviceScaleFactor: 1, ...(options.touch === true ? { hasTouch: true } : {}),
+      viewport: { width: options.width, height: options.height }, deviceScaleFactor: options.deviceScaleFactor ?? 1, ...(options.touch === true ? { hasTouch: true } : {}),
     });
     if (options.initScript !== undefined) await context.addInitScript({ content: options.initScript });
     const page = await context.newPage();

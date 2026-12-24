@@ -1,0 +1,232 @@
+import { isSlotName } from "@rc/asset-kit";
+import { FIGURE_CARRIES, FIGURE_CUTS, loadBaseContent, loadFigures, loadStreetLife, rawFigures, compileFigures, textCatalogues, type FigureBuild } from "@rc/content";
+import { describe, expect, it } from "vitest";
+
+import { EMPTY_KIT } from "../kit.js";
+import { allModelFiles } from "../modelTable.js";
+import { FOOT_L, FOOT_R, HEAD } from "./body.js";
+import { PEOPLE_PROPS } from "./carry.js";
+import { gaitFor, heldMatrix } from "./clips.js";
+import { packColor } from "./figureMaterial.js";
+import { buildFigures, walkerThing } from "./figures.js";
+import { movePoint } from "./rig.js";
+import { measureSlide, type SolePoint } from "./slide.js";
+import { FIGURE_STILL_KINDS, figureStill } from "./stills.js";
+
+const def = loadFigures();
+const set = buildFigures(def);
+const { table } = set;
+const kindIds = loadBaseContent().walkers.kinds.map((kind) => kind.id);
+
+/** The outline of both soles: heel and toe, left and right of each foot. */
+function solesOf(build: FigureBuild): SolePoint[] {
+  const m = def.measures[build];
+  const half = 0.054 * m.limb;
+  return [FOOT_L, FOOT_R].flatMap((bone, i) => {
+    const x = (i === 0 ? -1 : 1) * m.legApart;
+    return [m.heel, m.toe].flatMap((z) => [-half, half].map((dx): SolePoint => ({ bone, at: [x + dx, 0, z] })));
+  });
+}
+
+describe("the walk", () => {
+  const walks = table.clips.filter((clip) => clip.stride > 0);
+
+  it("has a calm and a hurried clip for every way of carrying, and for a child", () => {
+    expect(walks.map((clip) => clip.name)).toEqual([
+      "walk-free", "walk-staff", "hurry-free", "hurry-staff",
+      ...["loaded", "loadedHurry"].flatMap((gait) => ["tray", "head", "shoulder", "arms", "yoke", "push"].map((style) => `${gait}-${style}`)),
+      "childWalk-free", "childRun-free",
+    ]);
+  });
+
+  it.each(walks.map((clip) => [clip.name, clip] as const))("%s: feet stand where they stand", (name, clip) => {
+    const running = /hurry|Hurry|Run/.test(name);
+    const report = measureSlide(table.rows, table.rowLength, clip.firstRow, clip.frames, solesOf(clip.build), clip.stride, 0.012, running ? 0.006 : Infinity);
+    // A trot is in the air between two steps; under a load it keeps a few hundredths, as its hips sway.
+    expect(report.slideShare).toBeLessThan(running ? 0.08 : 0.03);
+    // Nobody sinks into the ground, and a walk never leaves it.
+    expect(report.lowest).toBeGreaterThan(-0.004);
+    if (!running) expect(report.groundRange).toBeLessThan(0.01);
+  });
+
+  it.each(table.clips.map((clip) => [clip.name, clip] as const))("%s: the loop closes and nothing jumps", (_, clip) => {
+    let largest = 0;
+    let last = 0;
+    const a: [number, number, number] = [0, 0, 0];
+    const b: [number, number, number] = [0, 0, 0];
+    for (let frame = 0; frame < clip.frames; frame++) {
+      let step = 0;
+      for (let bone = 0; bone < table.rowLength / 16; bone++) {
+        const [x, y, z] = table.rigs[clip.build].bones[bone]?.pivot ?? [0, 0, 0];
+        movePoint(table.rows, (clip.firstRow + frame) * table.rowLength + bone * 16, x, y - 0.1, z, a);
+        movePoint(table.rows, (clip.firstRow + ((frame + 1) % clip.frames)) * table.rowLength + bone * 16, x, y - 0.1, z, b);
+        step = Math.max(step, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]));
+      }
+      if (frame === clip.frames - 1) last = step;
+      else largest = Math.max(largest, step);
+    }
+    expect(last).toBeLessThanOrEqual(largest * 1.15 + 1e-4);
+    expect(largest).toBeLessThan(0.16);
+  });
+
+  it("stands on both feet in every clip that stands", () => {
+    for (const clip of table.clips.filter((one) => one.stride === 0)) {
+      const point: [number, number, number] = [0, 0, 0];
+      for (let row = clip.firstRow; row < clip.firstRow + clip.frames; row++) {
+        for (const sole of solesOf(clip.build)) {
+          movePoint(table.rows, row * table.rowLength + sole.bone * 16, ...sole.at, point);
+          expect(Math.abs(point[1]), clip.name).toBeLessThan(0.012);
+        }
+      }
+    }
+  });
+
+  it("takes the hurried gait only when the steps would scurry", () => {
+    const nearest = (loadStreetLife().figureHeights.at(-1)?.hundredths ?? 0) / 100;
+    expect(gaitFor(def, "adult", "free", 1 / nearest)).toBe("walk");
+    expect(gaitFor(def, "adult", "yoke", 1 / nearest)).toBe("loaded");
+    // The size of before 2026-12-24.
+    expect(gaitFor(def, "adult", "free", 1 / 0.48)).toBe("hurry");
+    expect(gaitFor(def, "child", "free", 1 / (nearest * def.childShare))).toBe("childRun");
+  });
+});
+
+describe("the bodies", () => {
+  it("are one unit tall, stand on the ground and have a simple form of about a half", () => {
+    for (const body of set.bodies) {
+      for (const form of [body.full, body.simple]) {
+        const heights = form.positions.filter((_, i) => i % 3 === 1);
+        expect(Math.min(...heights), body.cut).toBeCloseTo(0, 5);
+        expect(Math.max(...heights), body.cut).toBeCloseTo(1, 2);
+        expect(form.boneWeights.length).toBe((form.positions.length / 3) * 4);
+      }
+      expect(body.simple.triangles, body.cut).toBeLessThan(body.full.triangles * 0.54);
+      expect(body.full.triangles, body.cut).toBeLessThan(620);
+    }
+  });
+
+  it("show their outside: every part's faces enclose a volume from without", () => {
+    for (const body of set.bodies) {
+      for (const { positions: p, normals, indices } of [body.full, body.simple]) {
+        let volume = 0;
+        for (let t = 0; t < indices.length; t += 3) {
+          const at = (corner: number, axis: number): number => p[(indices[t + corner] ?? 0) * 3 + axis] ?? 0;
+          const cross = (axis: number): number => at(1, (axis + 1) % 3) * at(2, (axis + 2) % 3) - at(1, (axis + 2) % 3) * at(2, (axis + 1) % 3);
+          volume += at(0, 0) * cross(0) + at(0, 1) * cross(1) + at(0, 2) * cross(2);
+        }
+        // The engine's frame is left-handed: outward faces run the other way round.
+        expect(volume / 6, body.cut).toBeLessThan(-0.03);
+        // The light sees the same side: level normals point away from the middle of the head.
+        let outward = 0;
+        for (let i = 0; i < p.length; i += 3) if ((p[i + 1] ?? 0) > 0.85) outward += (p[i] ?? 0) * (normals[i] ?? 0) + (p[i + 2] ?? 0) * (normals[i + 2] ?? 0);
+        expect(outward, body.cut).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("gives a child proportions of its own", () => {
+    const { adult, child } = def.measures;
+    expect(1 - child.neck).toBeGreaterThan((1 - adult.neck) * 1.2);
+    expect(child.hip).toBeLessThan(adult.hip);
+    expect(def.cuts.child.shape).toBe("child");
+  });
+
+  it("follows the measures of the table", () => {
+    const raw = structuredClone(rawFigures) as { measures: { adult: { headWide: number } } };
+    raw.measures.adult.headWide = 200;
+    const wide = buildFigures(compileFigures(raw));
+    const width = (one: typeof set): number => {
+      const { positions, boneIndices } = one.bodies[0]?.full ?? { positions: new Float32Array(), boneIndices: new Float32Array() };
+      let most = 0;
+      for (let v = 0; v * 3 < positions.length; v++) if (boneIndices[v * 4] === HEAD) most = Math.max(most, positions[v * 3] ?? 0);
+      return most;
+    };
+    expect(width(wide)).toBeGreaterThan(width(set) * 1.3);
+  });
+});
+
+describe("the kinds of people", () => {
+  it("has a figure for every walker kind, and no two alike", () => {
+    const looks = kindIds.map((id) => {
+      const first = set.kinds.get(id)?.[0];
+      expect(first, id).toBeDefined();
+      const { walking, pushes } = first?.loaded.look ?? { walking: [], pushes: null };
+      expect(walking.length > 0 || pushes !== null, `${id} carries nothing`).toBe(true);
+      // Told apart twice over: by the accent colour, and by the outline of what they have with them.
+      return { accent: def.kinds[id]?.accent, prop: pushes ?? walking[0]?.prop };
+    });
+    expect(new Set(looks.map((look) => look.accent)).size).toBe(kindIds.length);
+    expect(new Set(looks.map((look) => look.prop)).size).toBe(kindIds.length);
+  });
+
+  it("names only slots of the palette, and dresses no townsperson in a service's accent", () => {
+    const slots = Object.values(def.kinds).flatMap((kind) => [kind, ...kind.company]).flatMap((dress) => [dress.cloth, dress.accent]);
+    const folk = def.townsfolk.tunics.flat();
+    for (const slot of [...slots, ...folk, ...def.townsfolk.cloths, ...def.skin, def.hair, def.sandal, def.cord, def.linen, def.townsfolk.waterCloth]) expect(isSlotName(slot), slot).toBe(true);
+    expect(folk.filter((slot) => slot.startsWith("accent_"))).toEqual([]);
+    expect(def.townsfolk.tunics.length).toBe(def.townsfolk.cloths.length);
+    expect(def.townsfolk.tunics.length).toBeGreaterThan(loadBaseContent().missions[0]?.maxHousingTier ?? 0);
+  });
+
+  it("has words in both languages for what every kind visibly carries", () => {
+    for (const id of kindIds) {
+      for (const loaded of [true, false]) {
+        const thing = walkerThing(id, loaded);
+        expect(textCatalogues.ru[`street.thing.${String(thing)}`], `${id} ${String(thing)}`).toBeDefined();
+        expect(textCatalogues.en[`street.thing.${String(thing)}`], `${id} ${String(thing)}`).toBeDefined();
+      }
+    }
+    expect(walkerThing("no_such_kind", true)).toBeNull();
+  });
+
+  it("loads every prop", () => {
+    for (const file of Object.values(PEOPLE_PROPS)) expect(allModelFiles()).toContain(file);
+  });
+});
+
+describe("what people hold", () => {
+  it("stays over the ground and near the body through every clip", () => {
+    const m = new Float32Array(16);
+    for (const carry of FIGURE_CARRIES) {
+      const bearing = set.bearings[carry];
+      for (const [clip, things] of [[bearing.calm, bearing.look.walking], [bearing.hurried, bearing.look.walking], [bearing.stand, bearing.look.standing]] as const) {
+        for (const thing of things) {
+          for (let frame = 0; frame < clip.frames; frame++) {
+            heldMatrix(table, thing, clip.firstRow + frame, m);
+            const foot = (m[13] ?? 0) - (thing.attach === "hang" ? thing.drop : 0);
+            expect(foot, `${carry} ${clip.name}`).toBeGreaterThan(-1e-6);
+            expect(Math.hypot(m[12] ?? 0, m[14] ?? 0), `${carry} ${clip.name}`).toBeLessThan(1.1);
+          }
+        }
+      }
+    }
+  });
+});
+
+describe("a still figure", () => {
+  it("is plain geometry for every kind and pose", () => {
+    expect(FIGURE_STILL_KINDS()).toEqual([...Object.keys(def.kinds), "townsperson", "child"]);
+    for (const kind of FIGURE_STILL_KINDS()) {
+      for (const pose of ["walk", "stand", "work", "talk"] as const) {
+        const { positions, normals, colors, indices, triangles } = figureStill(EMPTY_KIT, { kind, pose, phase: 0.3 });
+        expect(positions.every(Number.isFinite), kind).toBe(true);
+        expect(normals.length).toBe(positions.length);
+        expect(colors.length / 4).toBe(positions.length / 3);
+        expect(colors.every((value) => value >= 0 && value <= 1)).toBe(true);
+        expect(indices.length).toBe(triangles * 3);
+        expect(indices.every((index) => index * 3 < positions.length)).toBe(true);
+      }
+    }
+    expect(() => figureStill(EMPTY_KIT, { kind: "nobody", pose: "stand" })).toThrow("nobody");
+  });
+
+  it("packs a colour into one number that a float holds exactly", () => {
+    const packed = packColor([1, 0.5, 0]);
+    expect(Math.fround(packed)).toBe(packed);
+    expect([Math.floor(packed / 65536), Math.floor((packed % 65536) / 256), packed % 256]).toEqual([255, 128, 0]);
+  });
+
+  it("knows every garment of the content", () => {
+    expect(set.bodies.map((body) => body.cut)).toEqual([...FIGURE_CUTS]);
+  });
+});

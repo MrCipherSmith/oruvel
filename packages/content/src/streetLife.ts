@@ -25,8 +25,6 @@ export interface StreetLifeDef {
   readonly homeTicks: number;
   readonly ticksPerTile: number;
   readonly childTicksPerTile: number;
-  /** Hundredths of a walk cycle per tile. */
-  readonly stepsPerTile: number;
   readonly reachTiles: number;
   readonly fireDistance: number;
   readonly waitTicks: { readonly well: number; readonly stall: number };
@@ -54,7 +52,7 @@ export function compileStreetLife(value: unknown): StreetLifeDef {
   requireNote(doc, path);
   rejectUnknownKeys(doc, path, [
     "_note", "figureHeights", "figuresMax", "townspeopleMax", "sharePercent", "childPercent", "atHomePercent", "headclothPercent", "outingTicks",
-    "childOutingTicks", "homeTicks", "ticksPerTile", "childTicksPerTile", "stepsPerTile", "reachTiles", "fireDistance", "waitTicks",
+    "childOutingTicks", "homeTicks", "ticksPerTile", "childTicksPerTile", "reachTiles", "fireDistance", "waitTicks",
     "talkPlaces", "talkTilePercent", "standersPerTile", "talkersPerTile", "standApart", "weights",
   ]);
   const int = (key: string, min: number, max: number): number => asInt(doc[key], `${path}.${key}`, min, max);
@@ -84,7 +82,6 @@ export function compileStreetLife(value: unknown): StreetLifeDef {
     homeTicks: int("homeTicks", 0, 1000),
     ticksPerTile: int("ticksPerTile", 1, 100),
     childTicksPerTile: int("childTicksPerTile", 1, 100),
-    stepsPerTile: int("stepsPerTile", 1, 1000),
     reachTiles: int("reachTiles", 1, 60),
     fireDistance: int("fireDistance", 0, 10),
     waitTicks: { well: asInt(wait["well"], `${path}.waitTicks.well`, 1, 1000), stall: asInt(wait["stall"], `${path}.waitTicks.stall`, 1, 1000) },
