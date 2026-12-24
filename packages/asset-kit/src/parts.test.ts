@@ -522,7 +522,8 @@ describe("carried things", () => {
       if (p.some((v) => v[1] === 0)) expect(slot).toBe(slotIndex("wood_dark"));
     });
     const flat = partGeometry("hand_cart", { params: { board: 0, handle: 0 } });
-    expect(tris(g) - tris(flat)).toBe(5 * 10);
+    // Two side boards; a front board and two handles without the ends that lie flat against other wood.
+    expect(tris(g) - tris(flat)).toBe(2 * 10 + 6 + 2 * 8);
     expect(() => partGeometry("hand_cart", { params: { bed: 0.08, t: 0.05 } })).toThrow(/too low/);
   });
 });

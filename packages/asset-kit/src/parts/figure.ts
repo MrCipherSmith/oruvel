@@ -210,12 +210,22 @@ export const handCart = definePart({
       requireFeature(p.board, STYLE.minFeature, "hand_cart board height");
       box(soup, -x, -x + p.t, p.bed, p.bed + p.board, -z, z, s.wood, s.wood);
       box(soup, x - p.t, x, p.bed, p.bed + p.board, -z, z, s.wood, s.wood);
-      box(soup, -x + p.t, x - p.t, p.bed, p.bed + p.board, z - p.t, z, s.wood, s.wood);
+      // The front board stands between the side boards, so its two ends are never seen.
+      soup.polyToward([[-x + p.t, p.bed, z], [x - p.t, p.bed, z], [x - p.t, p.bed + p.board, z], [-x + p.t, p.bed + p.board, z]], [0, 0, 1], s.wood);
+      soup.polyToward([[-x + p.t, p.bed, z - p.t], [x - p.t, p.bed, z - p.t], [x - p.t, p.bed + p.board, z - p.t], [-x + p.t, p.bed + p.board, z - p.t]], [0, 0, -1], s.wood);
+      soup.polyToward([[-x + p.t, p.bed + p.board, z - p.t], [x - p.t, p.bed + p.board, z - p.t], [x - p.t, p.bed + p.board, z], [-x + p.t, p.bed + p.board, z]], [0, 1, 0], s.wood);
     }
     if (p.handle > 0) {
       requireFeature(p.handle, STYLE.minFeature, "hand_cart handle length");
-      box(soup, -x, -x + p.t, p.bed - p.t, p.bed, -z - p.handle, -z, s.wood, s.wood);
-      box(soup, x - p.t, x, p.bed - p.t, p.bed, -z - p.handle, -z, s.wood, s.wood);
+      // A handle ends flat against the bed, so that end is not drawn.
+      const back = -z - p.handle;
+      const low = p.bed - p.t;
+      for (const [left, right] of [[-x, -x + p.t], [x - p.t, x]] as const) {
+        soup.polyToward([[left, low, back], [right, low, back], [right, p.bed, back], [left, p.bed, back]], [0, 0, -1], s.wood);
+        soup.polyToward([[left, low, back], [left, low, -z], [left, p.bed, -z], [left, p.bed, back]], [-1, 0, 0], s.wood);
+        soup.polyToward([[right, low, back], [right, low, -z], [right, p.bed, -z], [right, p.bed, back]], [1, 0, 0], s.wood);
+        soup.polyToward([[left, p.bed, back], [right, p.bed, back], [right, p.bed, -z], [left, p.bed, -z]], [0, 1, 0], s.wood);
+      }
     }
     // Wheels: eight-sided discs on the X axis, one corner on the ground.
     const segs = 8;
@@ -238,8 +248,8 @@ export const handCart = definePart({
         const mid: Vec3 = [0, (a0[1] + a1[1]) / 2 - p.wheel, (a0[2] + a1[2]) / 2];
         soup.polyToward([a0, a1, b1, b0], mid, s.wheel);
       }
+      // The inner side of a wheel lies in the shade under the bed and is not drawn.
       soup.polyToward(b, [side, 0, 0], s.wheel);
-      soup.polyToward(a, [-side, 0, 0], s.wheel);
     }
     return soup;
   },
