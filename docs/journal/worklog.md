@@ -88,3 +88,12 @@ This repository starts from one commit, so the earlier steps are listed here onc
   from ten to eleven sessions and starts with a step "see and reach" (MT-01 and MT-06a); MT-06
   is split in two; a low window is one under 500 px of height. The device check asks for
   three more pictures. The first step was started on `feat/touch-see-and-reach`.
+- The first step of touch play, "see and reach", was merged (`D_touch_see_and_reach`; MT-01
+  and MT-06a). The page follows the part of itself that the browser shows
+  (`apps/game/src/window/`), and a window lower than 500 px has its own arrangement: a
+  one-row status, a top bar in one line at 826 px, the guide put away behind a switch beside
+  the dock, a letter whose buttons stay in sight, the menu in two columns. A window of
+  1024 x 640 and larger is unchanged. `pnpm shot --game` now also walks three low windows
+  (`tools/shots/src/touchLayout.ts`). With `debug=1` a line at the top edge shows the sizes
+  the browser reports. Not checked: any real phone, touch input, safe-area insets other than
+  zero.

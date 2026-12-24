@@ -22,7 +22,7 @@ commit it serves.
 
 | Line | Branch | State | What is left |
 |---|---|---|---|
-| Play on a phone and a tablet | `feat/touch-see-and-reach` | The analysis, the plan and the corrections to the specification are in `docs/planning/touch/`; the corrections are not applied yet. Two pictures of the live game on a phone held sideways were read (`touch-plan.md`, section 13): the browser showed a strip of 826 x 256 CSS px of a page laid out for about 378 px of height, so the build dock and the letter's buttons were out of sight. The slice now begins with a step "see and reach" (MT-01 and MT-06a, three sessions), which is being built on the branch. | Finish and merge the first step, then a picture from the phone decides what is next. The owner runs the device check (`docs/planning/touch/device-check-ru.md`); three pictures asked for there tell whether the bands belong to one browser. Then the corrections are applied and the slice goes on (MT-02 to MT-05, MT-06b). |
+| Play on a phone and a tablet | none (first step merged) | The analysis, the plan and the corrections to the specification are in `docs/planning/touch/`; the corrections are not applied yet. The first step, "see and reach" (MT-01 and MT-06a, `D_touch_see_and_reach`), is merged: the page is laid out in the part the browser really shows, and a window lower than 500 px gets a compact arrangement in which the status, the dock, the letter's buttons, the menu and the saves are in sight. Checked in emulation only (826 x 256, the same with a stand-in for a page told 378 px, 667 x 375); no touch input was used. | A picture of the live game on the phone with `?debug=1`, which shows one line of sizes at the top edge, tells whether the step holds there. The owner runs the device check (`docs/planning/touch/device-check-ru.md`). Then the corrections are applied and the slice goes on (MT-02 to MT-05, MT-06b); a tablet held upright still gets the wide arrangement, which overlaps below 1024 px of width. |
 | Accounts and cloud saves | none (proposal merged) | Step 1, the analysis and proposal, is written and merged: `docs/planning/accounts/accounts-proposal.md`. No code and no specification text changed. | The owner answers the questions of its section 10. Then step 2: the plan of work and the exact new texts for the specification and the terms, on a new branch. |
 
 The voice in the game (`D_voice_in_game`) and the title with saves (`D_title_and_saves`) are
@@ -70,7 +70,7 @@ These are recorded here until the pull request of each line adds its entry.
 
 ## Next, in order
 
-1. The first step for the phone, "see and reach" (the row above).
+1. The owner's picture of the first phone step on the device, then the next packages of the touch slice.
 2. A second round of browser playtests on the live site, four personas, with voice, the title
    screen and the fixes of the first round (`docs/playtest/protocol.md`).
 3. Leftovers of the first round that are still open: Herald cards piling up, the small
