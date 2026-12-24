@@ -84,7 +84,9 @@ the older shape, and `migrations/v2_to_v3.ts` completes it with the value in the
 (developer commands); the same migration gives every version 2 save, of either shape, the
 value after "v2:". Rows marked **v4** came with the Council's purse (the owner's decision
 "debt with a safety net"); `migrations/v3_to_v4.ts` gives a version 3 save the value after
-"v3:".
+"v3:". The row marked **v5** came with the Council's grain (decision
+`D_fire_milder_and_council_grain`); `migrations/v4_to_v5.ts` gives a version 4 save the value
+after "v4:".
 
 | Field | Home | In save | In hash | Notes |
 |---|---|---|---|---|
@@ -146,6 +148,7 @@ value after "v2:". Rows marked **v4** came with the Council's purse (the owner's
 | `ledgerThisYear`, `ledgerLastYear` **v3** | `Int32Array`, one sum per ledger line | `city.*`, matched by line name through `idTables.ledgerLines` | yes | rings per named line (construction, repairs, gifts, and since v4 allowance) for this calendar year and the last; swapped by "ledger.year". A line a save does not name starts at 0, so the new line needed no migration. v2: zeros |
 | `yearlyAllowance`, `lowFunds`, `debtFails` **v4** | city scalars | `city.*`; `debtFails` 0 or 1 | yes | the mission's purse values, copied at creation so that a load needs no mission file, never changed: rings the Council sends at each turn of the year while the mission is played; rings below which the purse is called low; 1 when years at the debt limit can end the mission (the failure itself is not built: SF-10, debt-year counter). All 0 in a sandbox city. v3: 130, 100, 0 for a city of mission 1; else 0, 0 and `debtFails` 1 when the city is held to a purse |
 | `rescueGiftSent` **v4** | city scalar | `city.rescueGiftSent`, 0 or 1 | yes | 1 once "council.purse" has sent the mission's one rescue gift (FR-ECON-06). History, so stored. v3: 0 (no earlier build sent one; a city already below zero gets it in its first tick) |
+| `councilGrainDue` **v5** | city scalar | `city.councilGrainDue`, 0 to 65,535 | yes | units of grain the Council still owes the town's first store: the mission's `treasury.councilGrain` at creation (0 in a sandbox city), set to 0 by "council.grain" on the day it delivers. The one field of the rule: that the grain came is "nothing is owed", so it cannot come twice. v4: 0 (a town founded before the promise is owed nothing) |
 | `devCommandsUsed` **v3** | city scalar | `city.devCommandsUsed`, 0 or 1 | yes | 1 once any developer command was accepted; no command sets it back (FR-SAVE-16). The shell copies it into the envelope's stamp. v2: 0 |
 | `ledgerLines`, `goalKinds` **v3** | strings | `idTables.ledgerLines`, `idTables.goalKinds` | no | names of the ledger lines and goal kinds by the numbers used in the save. v2: empty (nothing to remap) |
 | `stock` **v2+** | `WideTable<Uint16Array>`, one row per building, one cell per good | `stores.stock` (non-zero cells), goods remapped by `idTables.goods` | yes | goods in a store, a stall or on a plot (units); the larder of a house in resident-months. older: empty |
@@ -212,6 +215,7 @@ same whether the answer came from the cache or from a search, so a city that was
 | SF-10 | funds | [x] `funds` | [x] | [x] | [x] the same |
 | SF-10 | yearly ledger lines (this year and last) | [x] `ledgerThisYear`, `ledgerLastYear` | [x] | [x] | [x] version 3. [x] `migrations/v2_to_v3.ts` in the save package |
 | SF-10 | the Council's purse: yearly allowance, low-funds line, failure-by-debt switch, rescue gift sent | [x] `yearlyAllowance`, `lowFunds`, `debtFails`, `rescueGiftSent` | [x] | [x] | [x] version 4. [x] `migrations/v3_to_v4.ts` in the save package |
+| SF-10 | the Council's grain for the first store: units still owed | [x] `councilGrainDue` | [x] | [x] | [x] version 5. [x] `migrations/v4_to_v5.ts` in the save package |
 | SF-10 | tax step, debt-year counter | open: M2-10 | | | |
 | SF-09 | goal progress; victory and the continuation chosen | [x] `goals`, `goalsMet` (progress is computed); `missionStatus`, `wonTickPlusOne` | [x] | [x] | [x] the same |
 | SF-09 | start parameters (SIM-X4): start date, purse, who pays wages, allowed kinds | [x] `startTick`, `startFunds`, `councilPaysWages`, `missionLimits`, `allowedBuildings`, `allowedRoads`; with `seed`, `mapId`, `missionId`, `sandbox` they are `view.start` | [x] | [x] | [x] the same |

@@ -225,6 +225,9 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       ? missionGuide({
           town: town(nowMs), lotReach, wellReach, harvestMonth, moveHint: !viewWasMoved, groundwaterNear: content.flood.groundwaterDistance,
           ...(postAsked(town(nowMs), content.risk.markerAt) ? { fire: { risk: town(nowMs).fireRiskTop, cap: content.risk.eventAt } } : {}),
+          ...(view.mission.councilGrainWaiting > 0 && content.goods[view.mission.councilGrainGood] !== undefined
+            ? { councilGrain: { amount: view.mission.councilGrainWaiting, good: (content.goods[view.mission.councilGrainGood] as ContentDb["goods"][number]).nameKey } }
+            : {}),
           ...((): { where?: TextKey } => {
             const where = whereIsPlain();
             return where === undefined ? {} : { where };

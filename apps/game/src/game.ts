@@ -533,6 +533,10 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   loop.onEvent("goodsStored", (event) => {
     carried += event.amount;
   });
+  // The Council's grain is reported as stored goods too (just after this event), and no carter brought it.
+  loop.onEvent("councilGrain", (event) => {
+    carried -= event.amount;
+  });
   loop.onFrame((info) => {
     try {
       if (!info.paused) playedMs += Math.min(info.realDeltaMs, 1000);

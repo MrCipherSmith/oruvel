@@ -194,8 +194,13 @@ export function createVoiceCues(options: VoiceCuesOptions): VoiceCues {
       const burnt = new Set<number>();
       for (const event of events) if (event.kind === "buildingBurnt") burnt.add(event.id);
       let counted = false;
+      /** The Council's grain of this batch, until the report that it entered the store has gone by. */
+      let fromCouncil: Extract<SimEvent, { readonly kind: "councilGrain" }> | null = null;
       for (const event of events) {
         switch (event.kind) {
+          case "councilGrain":
+            fromCouncil = event;
+            break;
           case "residentsChanged":
             if (event.change > 0) take("family.first", out);
             else if (event.change < 0) kept.trouble = true;
@@ -215,6 +220,12 @@ export function createVoiceCues(options: VoiceCuesOptions): VoiceCues {
             if (event.amount > 0) take("harvest.first", out);
             break;
           case "goodsStored":
+            // The line speaks of the town's own barley; the Council's grain has its Herald card.
+            if (fromCouncil !== null && fromCouncil.id === event.id && fromCouncil.good === event.good && fromCouncil.amount === event.amount) {
+              fromCouncil = null;
+              counted = true;
+              break;
+            }
             if (event.amount > 0 && (stockGood < 0 || event.good === stockGood)) take("granary.first", out);
             counted = true;
             break;

@@ -70,6 +70,9 @@ const SCRIPT: Readonly<Record<number, readonly Command[]>> = {
 const ROADS = ["road_dirt", "road_paved"];
 const BUILDINGS = ["house_lot", "well", "watch_post", "granary", "flood_plot"];
 
+/** Units of grain the fixture's mission promises: under half of its barley goal, like the first mission's. */
+export const FIXTURE_GRAIN = 20;
+
 function indexOf(table: readonly { readonly id: string }[], id: string): number {
   const index = table.findIndex((entry) => entry.id === id);
   if (index < 0) throw new Error(`scripted city: the content has no "${id}"`);
@@ -81,7 +84,8 @@ function indexOf(table: readonly { readonly id: string }[], id: string): number 
  * a list of allowed kinds, and two goals that are not met when the save is taken. And what
  * version 4 added: the Council's yearly allowance (one has arrived by the second year), a
  * line below which the purse is called low, failure by debt switched off, and the rescue
- * gift still waiting.
+ * gift still waiting. And what version 5 added: grain the Council promised for the first
+ * granary, which arrived on the second day and lies there (the mission allows no stall).
  */
 function fixtureMission(content: ContentDb): MissionDef {
   return {
@@ -91,6 +95,7 @@ function fixtureMission(content: ContentDb): MissionDef {
     yearlyAllowance: 130,
     lowFunds: 100,
     failsByDebt: false,
+    councilGrain: FIXTURE_GRAIN,
     allowedRoads: ROADS.map((id) => indexOf(content.roads, id)),
     allowedBuildings: BUILDINGS.map((id) => indexOf(content.buildings, id)),
     goals: [{ kind: "population", atLeast: 250 }, { kind: "stock", good: indexOf(content.goods, "barley"), atLeast: 60 }],

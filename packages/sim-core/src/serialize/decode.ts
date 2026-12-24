@@ -20,7 +20,7 @@ import { MODE_LAND } from "../routing/route";
 import { startFlood } from "../systems/flood/flood";
 import { floodRulesFor } from "../systems/flood/params";
 import type { FloodStrengthDef } from "../systems/flood/params";
-import { GOAL_FIELDS, GOAL_KINDS, LEDGER_LINES, MAX_GOALS, MISSION_PLAYING, MISSION_STATUSES } from "../systems/mission/mission";
+import { GOAL_FIELDS, GOAL_KINDS, LEDGER_LINES, MAX_COUNCIL_GRAIN, MAX_GOALS, MISSION_PLAYING, MISSION_STATUSES } from "../systems/mission/mission";
 import { RNG_STREAMS, RNG_WORDS_PER_STREAM, createRngState } from "../kernel/rng";
 import type { QueuedCommand, SimState } from "../kernel/state";
 import { SAVE_VERSION } from "./savedoc";
@@ -192,6 +192,7 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   const lowFunds = requireInt(city["lowFunds"], 0, 0x7fffffff, "city.lowFunds");
   const debtFails = requireInt(city["debtFails"], 0, 1, "city.debtFails");
   const rescueGiftSent = requireInt(city["rescueGiftSent"], 0, 1, "city.rescueGiftSent");
+  const councilGrainDue = requireInt(city["councilGrainDue"], 0, MAX_COUNCIL_GRAIN, "city.councilGrainDue");
   // The ledger: lines are matched by name, so a build with more lines reads an older save.
   const ledgerThisYear = new Int32Array(LEDGER_LINES.length);
   const ledgerLastYear = new Int32Array(LEDGER_LINES.length);
@@ -506,7 +507,7 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     lowWaterLevel, sandbox, funds, maxTierPlusOne, entryPlusOne, exitPlusOne, migrantsDue,
     undoKind, undoRefund, undoUsed,
     floodPresetPlusOne, startTick, startFunds, councilPaysWages, missionLimits, missionStatus, wonTickPlusOne, goalsMet, devCommandsUsed,
-    yearlyAllowance, lowFunds, debtFails, rescueGiftSent,
+    yearlyAllowance, lowFunds, debtFails, rescueGiftSent, councilGrainDue,
     floodWeights, ledgerThisYear, ledgerLastYear, allowedBuildings, allowedRoads, goals,
     rng, grid, buildings, walkers, queue, pathQueue, undoPieces, freshRoads, stock, serviceUntil, routes, traces,
     mapId: raw["mapId"] as string,

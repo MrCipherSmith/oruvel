@@ -21,12 +21,32 @@
 // smallest crew and no more, so that the fields keep the carters and the watch keeps as
 // many wardens as can be spared; a store whose smallest crew the pool can no longer cover
 // gets nobody ahead of the order, because fewer hands would not make it work.
+//
+// FOOD HANDS (FR-HOUS-03, FR-STOR-04; the owner's decision "milder fire and grain from the
+// Council"). Food in a store feeds nobody until a stall has fetched it, and the same order
+// that left a cut crop on its plot leaves food in the store: fields and the watch come
+// before stores, and within the stores' sector an older granary is filled whole before a
+// stall gets anybody, so a young town can hold grain for months while every larder is
+// empty. Therefore, before the sector order is gone through and after the harvest hands:
+//   1. a stall that holds goods of its own to hand out gets its smallest working crew;
+//   2. a stall with room for a whole buyer's load, and the oldest store that holds a good
+//      it sells, get their smallest working crews TOGETHER: if the pool cannot cover what
+//      the two still lack, neither is given anything for it, because a store with a crew
+//      and no buyer, or a buyer and no crew at the store, would only take hands from the
+//      fields.
+// Both must have road access; rubble counts for nothing. A building never gets two crews:
+// what the harvest hands or an earlier step gave it counts. So a granary keeps hands for
+// food only while a stall can still take a load, and gives them back to the fields when
+// the stall is full or the granary is empty. Whether a road joins the two is not asked
+// here: the buyer finds that out. The rule has no number of its own.
+import type { VendorDef } from "@rc/content";
 import type { SystemDef } from "../../kernel/scheduler";
 import { dateAtTickInto } from "../../kernel/calendar";
 import type { CalendarDate } from "../../kernel/calendar";
 import type { SimContext } from "../../kernel/state";
 import { emptyCensus, takeCensus } from "./census";
 import { RUIN_RUBBLE } from "../../entities/buildings";
+import { wideRowSum } from "../../entities/tables";
 import {
   PLOT_IDLE, PLOT_SOWN, acceptsCategory, footprintUnderWater, hasRoadAccess, kindOf, storageRoom, workersNeeded, workersNeededBy, workingCrew,
 } from "./rules";
@@ -37,6 +57,8 @@ let order = new Int32Array(64);
 let ahead = new Int32Array(64);
 /** One flag per good: a crop of this good waits on some plot today. */
 let waits = new Uint8Array(0);
+/** One entry per building slot: the crew it has ahead of the sector order (harvest hands, food hands). */
+let crews = new Int32Array(64);
 const date: CalendarDate = { yearIndex: 0, monthIndex: 0, seasonIndex: 0, dayIndex: 0, dayOfYear: 0, tickOfDay: 0 };
 
 /** Marks in `out` the goods of the crops that wait on plots today; returns whether any does. */
@@ -89,6 +111,64 @@ function takesMarked(ctx: SimContext, slot: number, marked: Uint8Array): boolean
   return false;
 }
 
+/** The oldest store with road access (then the lower slot) that holds a good the stall's kind sells, or -1. */
+function storeHolding(ctx: SimContext, sells: VendorDef["sells"]): number {
+  const state = ctx.state;
+  const b = state.buildings;
+  const stock = state.stock;
+  const goods = ctx.content.goods;
+  let best = -1;
+  for (let i = 0; i < b.highWater; i++) {
+    if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE || kindOf(ctx.content, b, i).storage === null) continue;
+    if (best >= 0 && (b.builtDay[i] as number) >= (b.builtDay[best] as number)) continue;
+    let holds = false;
+    const row = i * stock.width;
+    for (let g = 0; g < stock.width && !holds; g++) holds = (stock.data[row + g] as number) > 0 && acceptsCategory(sells, goods[g]?.category);
+    if (holds && hasRoadAccess(ctx, i)) best = i;
+  }
+  return best;
+}
+
+/**
+ * The food hands rule (see the head of this file). `crews` has one entry per building slot:
+ * on entry the crew a building already has ahead of the order (harvest hands), on return
+ * also what this rule gave. Stalls are gone through in slot order. Returns what is left of
+ * `pool`.
+ */
+function giveFoodHands(ctx: SimContext, pool: number, crews: Int32Array): number {
+  const state = ctx.state;
+  const content = ctx.content;
+  const b = state.buildings;
+  let left = pool;
+  for (let step = 0; step < 2 && left > 0; step++) {
+    for (let i = 0; i < b.highWater && left > 0; i++) {
+      if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE) continue;
+      const vendor = kindOf(content, b, i).vendor;
+      if (vendor === null || !hasRoadAccess(ctx, i)) continue;
+      const own = wideRowSum(state.stock, i);
+      const lacks = (crews[i] as number) > 0 ? 0 : workingCrew(content, workersNeededBy(ctx, i));
+      if (step === 0) {
+        // 1. Goods of its own to hand out.
+        if (own === 0 || lacks === 0 || lacks > left) continue;
+        crews[i] = lacks;
+        left -= lacks;
+        continue;
+      }
+      // 2. Room for a buyer's load, and a store that holds what the stall sells: both or neither.
+      const carry = content.walkers.kinds[vendor.buyerWalker]?.carry ?? 0;
+      if (carry <= 0 || vendor.stockRoom - own < carry) continue;
+      const store = storeHolding(ctx, vendor.sells);
+      if (store < 0) continue;
+      const storeLacks = (crews[store] as number) > 0 ? 0 : workingCrew(content, workersNeededBy(ctx, store));
+      if (lacks + storeLacks > left) continue;
+      if (lacks > 0) crews[i] = lacks;
+      if (storeLacks > 0) crews[store] = storeLacks;
+      left -= lacks + storeLacks;
+    }
+  }
+  return left;
+}
+
 function assignLabour(ctx: SimContext): void {
   const state = ctx.state;
   const b = state.buildings;
@@ -136,6 +216,12 @@ function assignLabour(ctx: SimContext): void {
       pool -= crew;
     }
   }
+  // Food hands: stalls with food to hand out, and a stall with room together with the store that holds what it sells.
+  if (crews.length < b.highWater) crews = new Int32Array(b.capacity);
+  crews.fill(0, 0, b.highWater);
+  for (let k = 0; k < count; k++) crews[list[k] as number] = ahead[k] as number;
+  pool = giveFoodHands(ctx, pool, crews);
+  for (let k = 0; k < count; k++) ahead[k] = crews[list[k] as number] as number;
   for (let k = 0; k < count; k++) {
     const slot = list[k] as number;
     const had = ahead[k] as number;
@@ -154,7 +240,9 @@ function assignLabour(ctx: SimContext): void {
  * this plot takes its crew first, and every other idle plot that will be sown with it counts
  * with the hands it will then ask for; what the pool has left, up to the plot's own crew,
  * is the answer. The harvest hands rule is left out: it moves hands in the month of the cut,
- * not in the growing season. In a sandbox city labour is not counted: the full crew.
+ * not in the growing season. The food hands rule is counted as it stands today: the stalls
+ * and stores it serves get their smallest crews ahead of every plot. In a
+ * sandbox city labour is not counted: the full crew.
  */
 export function handsForIdlePlot(ctx: SimContext, slot: number): number {
   const state = ctx.state;
@@ -165,13 +253,20 @@ export function handsForIdlePlot(ctx: SimContext, slot: number): number {
   const wanted = workersNeeded(own, b.w[slot] as number, b.h[slot] as number, PLOT_SOWN);
   if (state.sandbox === 1) return wanted;
   let pool = takeCensus(ctx, census).workforce;
+  if (crews.length < b.highWater) crews = new Int32Array(b.capacity);
+  crews.fill(0, 0, b.highWater);
+  giveFoodHands(ctx, pool, crews);
   for (let i = 0; i < b.highWater && pool > 0; i++) {
     if (i === slot || b.alive[i] !== 1 || !hasRoadAccess(ctx, i)) continue;
     const kind = kindOf(content, b, i);
     // Served before this plot: an earlier sector, or the same sector and older (then the lower slot).
     const bySector = kind.sector - own.sector;
     const byAge = (b.builtDay[i] as number) - (b.builtDay[slot] as number);
-    if (bySector > 0 || (bySector === 0 && (byAge > 0 || (byAge === 0 && i > slot)))) continue;
+    if (bySector > 0 || (bySector === 0 && (byAge > 0 || (byAge === 0 && i > slot)))) {
+      // Served after it, but the food hands come first.
+      pool -= crews[i] as number;
+      continue;
+    }
     const idlePlot = kind.plot !== null && b.state[i] === PLOT_IDLE && b.ruin[i] !== RUIN_RUBBLE && (b.cropPlusOne[i] as number) !== 0;
     pool -= idlePlot ? workersNeeded(kind, b.w[i] as number, b.h[i] as number, PLOT_SOWN) : workersNeededBy(ctx, i);
   }

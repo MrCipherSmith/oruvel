@@ -195,6 +195,10 @@ export interface MissionView {
   readonly yearlyAllowance: number;
   /** Rings of the one rescue gift the Council still holds for the first time the purse goes below zero; 0 once sent. */
   readonly rescueGiftWaiting: number;
+  /** Units of grain the Council still holds for the town's first granary with a road; 0 when none was promised and once it arrived. */
+  readonly councilGrainWaiting: number;
+  /** Index of the good the Council's grain is (`economy.councilGrainGood`). */
+  readonly councilGrainGood: number;
   /** True when years at the debt limit can end this mission (PRD FR-ECON-06). */
   readonly failsByDebt: boolean;
   /** True when the mission lists what may be placed; without lists everything may. */
@@ -621,6 +625,8 @@ export function createView(ctx: SimContext): SimView {
     get councilPaysWages() { return state.councilPaysWages === 1; },
     get yearlyAllowance() { return state.sandbox === 0 && state.missionStatus === MISSION_PLAYING ? state.yearlyAllowance : 0; },
     get rescueGiftWaiting() { return state.sandbox === 0 && state.rescueGiftSent === 0 ? content.economy.rescueGift : 0; },
+    get councilGrainWaiting() { return state.councilGrainDue; },
+    get councilGrainGood() { return content.economy.councilGrainGood; },
     get failsByDebt() { return state.debtFails === 1; },
     get limited() { return state.missionLimits === 1; },
     allowsBuilding: (building) => {

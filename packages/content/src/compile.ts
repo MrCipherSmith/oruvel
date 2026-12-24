@@ -120,7 +120,7 @@ export function compileContent(raw: RawContent): ContentDb {
   const walkers = compileWalkers(raw.walkers, raw.walkerRules);
   const goods = compileGoods(raw.goods);
   const services = compileServices(raw.services, calendar);
-  const { economy, labour, mood } = compileEconomy(raw.economy);
+  const { economy, labour, mood } = compileEconomy(raw.economy, goods);
   const buildings = compileBuildings(raw.buildings, raw.buildingRules, {
     walkers, terrain, sectors: labour.sectors, services, goods, calendar,
   });

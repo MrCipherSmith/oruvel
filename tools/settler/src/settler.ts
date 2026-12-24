@@ -272,7 +272,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
    * A job building on the civic strip of a street: it must touch a road, which the view does
    * not insist on, and lies nearest to the middle of the town. Ties are drawn.
    */
-  function civic(view: SimView, kind: number, id: string, jobsMatter: boolean, town: Town): Wish {
+  function civic(view: SimView, kind: number, id: string, jobsMatter: boolean, town: Town, farthest = false): Wish {
     if (site === null) return NOTHING;
     const def = kindDef(kind);
     if (!affordable(view, view.placementCost(id))) return blocked("settler.reserve");
@@ -301,6 +301,8 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
           if (answer !== null) { reason = answer; continue; }
           let score = Math.abs(x - c0) + (x > c1 ? 4 : 0) + Math.abs(offset);
           for (const peer of peers) score += Math.max(0, 12 - Math.max(Math.abs(peer.x - x), Math.abs(peer.y - y)));
+          // A careless town's post: the place the rule likes least, which is an end of a street.
+          if (farthest) score = -score;
           if (score < bestScore) { bestScore = score; best = []; }
           if (score === bestScore) best.push({ x, y });
         }
@@ -327,8 +329,8 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
 
   function post(view: SimView, town: Town): Wish {
     if (view.city().population < plan.services.firstPostAtResidents) return NOTHING;
-    const wanted = Math.ceil(have(town, kinds.house) / plan.services.postLotsEach);
-    return have(town, kinds.post) >= wanted ? NOTHING : civic(view, kinds.post, plan.post, true, town);
+    const wanted = Math.min(plan.careless?.maxPosts ?? Infinity, Math.ceil(have(town, kinds.house) / plan.services.postLotsEach));
+    return have(town, kinds.post) >= wanted ? NOTHING : civic(view, kinds.post, plan.post, true, town, plan.careless?.postAtStreetEnd === true);
   }
 
   /** A well where it reaches most of the houses that have no water. */
@@ -405,6 +407,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
 
   /** Rubble is rebuilt before anything new is begun: the ground and half the price are already paid. */
   function rebuild(view: SimView): Wish {
+    if (plan.careless?.rebuild === false) return NOTHING;
     const b = view.buildings;
     for (let slot = 0; slot < b.slots; slot++) {
       if (b.alive[slot] !== 1 || b.ruin[slot] !== RUIN_RUBBLE) continue;

@@ -43,7 +43,7 @@ function kindId(index: number): string {
 
 describe("fire risk", () => {
   it("the data gives the numbers: a rate per kind, the mark, the cap, the chance, the burning and the spread", () => {
-    expect(risk).toMatchObject({ markerAt: 60, eventAt: 100, eventChancePercentPerMonth: 20, fireBurnDays: 5, fireSpreadPercentPerDay: 25, fireSpreadAboveRisk: 60, rebuildCostPercent: 50 });
+    expect(risk).toMatchObject({ markerAt: 60, eventAt: 100, eventChancePercentPerMonth: 8, fireBurnDays: 5, fireSpreadPercentPerDay: 10, fireSpreadAboveRisk: 60, rebuildCostPercent: 50 });
     expect(content.services[risk.fireService]?.id).toBe("fire_watch");
     expect(HOUSE_RISE).toBe(4);
     expect([buildingKind("well").fireRisePerMonth, buildingKind("flood_plot").fireRisePerMonth]).toEqual([0, 0]);
@@ -77,7 +77,8 @@ describe("fire risk", () => {
   });
 
   it("a kind with rate 0, a plot and a road never gather risk and never burn (FR-RISK-05)", () => {
-    const town = street(1);
+    // Seed 4: with a fire starting 8 times in 100 at the cap, all four houses of this seed burn within 45 months.
+    const town = street(4);
     const roads = countRoads(town.view);
     const well = slotAt(town.view, 12, 2);
     const plot = slotAt(town.view, 20, 2);
@@ -107,9 +108,9 @@ describe("fire", () => {
       return town.eventsOf("fireStarted");
     };
     const first = fires(1);
-    expect(first.map((e) => [e.tick, e.id, e.spreadFrom])).toEqual([[23040, 0, -1], [23120, 1, 0], [24962, 2, -1], [33603, 3, -1]]);
+    expect(first.map((e) => [e.tick, e.id, e.spreadFrom])).toEqual([[23040, 0, -1], [29762, 2, -1]]);
     expect(fires(1)).toEqual(first);
-    expect(fires(2).map((e) => [e.tick, e.id, e.spreadFrom])).toEqual([[25920, 0, -1], [26000, 1, 0], [30722, 2, -1], [34563, 3, -1]]);
+    expect(fires(2).map((e) => [e.tick, e.id, e.spreadFrom])).toEqual([[34563, 3, -1], [36481, 1, -1], [36600, 0, 1], [37442, 2, -1]]);
     for (const seed of [1, 2, 3, 4, 5, 6, 7]) {
       for (const fire of fires(seed)) {
         expect(fire.tick).toBeGreaterThanOrEqual(FIRST_FIRE_TICK);
@@ -196,6 +197,8 @@ describe("fire", () => {
   });
 
   it("spreads only to a touching building whose own risk is above the data's threshold", () => {
+    // A fire leaps 10 times in 100 a day, so not every seed sees one leap: all seeds together must.
+    let spreads = 0;
     for (const seed of [1, 2, 3, 4, 5, 6, 7]) {
       const town = street(seed);
       const view = town.view;
@@ -204,7 +207,6 @@ describe("fire", () => {
       expect(town.order(placeLots("house_lot", 10, 3, 11, 4))).toEqual([]);
       const late = slotAt(view, 10, 3);
       const lateId = view.buildings.idAt(late);
-      let spreads = 0;
       while (view.tick < TICKS_PER_MONTH * 38) {
         const riskBefore = Array.from(view.buildings.fireRisk as ArrayLike<number>);
         const burningBefore = Array.from(view.buildings.burnDays as ArrayLike<number>);
@@ -227,8 +229,8 @@ describe("fire", () => {
       expect(view.buildings.slotOf(lateId)).toBe(late);
       expect([view.buildings.ruin[late], view.buildings.burnDays[late]]).toEqual([RUIN_NONE, 0]);
       expect(view.buildings.fireRisk[late]).toBeLessThanOrEqual(risk.fireSpreadAboveRisk);
-      expect(spreads).toBeGreaterThan(0);
     }
+    expect(spreads).toBeGreaterThan(0);
   });
 
   it("does not spread across a gap: buildings that do not touch catch no fire from each other", () => {
@@ -258,7 +260,8 @@ describe("fire", () => {
       if (i % 100 === 0) expect(loaded.hash()).toBe(town.sim.hash());
     }
     expect(loaded.hash()).toBe(town.sim.hash());
-    expect(Array.from(loaded.view.buildings.ruin as ArrayLike<number>).slice(0, 4)).toEqual([RUIN_RUBBLE, RUIN_RUBBLE, RUIN_RUBBLE, RUIN_RUBBLE]);
+    // The fire went on from house to house down the row; the first house was not reached before its neighbour fell.
+    expect(Array.from(loaded.view.buildings.ruin as ArrayLike<number>).slice(0, 4)).toEqual([RUIN_NONE, RUIN_RUBBLE, RUIN_RUBBLE, RUIN_RUBBLE]);
   });
 });
 

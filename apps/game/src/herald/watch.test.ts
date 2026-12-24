@@ -526,3 +526,41 @@ describe("the purse is told at once, also while the clock stands (browser round 
     expect(later.filter((message) => message.topic === "fundsLow")).toEqual([]);
   });
 });
+
+describe("the town's watch on the Council's grain (decision D_fire_milder_and_council_grain)", () => {
+  const GRAIN = 20;
+  const barley = content.goods.findIndex((good) => good.id === "barley");
+  const grainSim = (councilGrain: number): Sim =>
+    createSim(content, mapFromRows("watch-test", ROWS), { id: "watch-grain", startFunds: 3000, councilGrain } as MissionDef, 7);
+
+  it("tells of the grain once, as a notice with the granary's place, the good and the amount, and says that it comes only once", () => {
+    const { days, told, sim } = town([road, granaryAt(10, 9)], grainSim(GRAIN));
+    days(3);
+    const cards = told.filter((message) => message.topic === "council.grain");
+    expect(cards).toHaveLength(1);
+    expect(cards[0]).toMatchObject({
+      severity: "notice", textKey: "herald.council.grain", textParams: { good: { key: "good.barley.name" }, amount: GRAIN }, adviceKey: "herald.council.grain.advice",
+    });
+    expect(sim.view.buildings.slotOf(cards[0]?.place?.building ?? -1)).toBeGreaterThanOrEqual(0);
+    expect(sim.view.buildings.stock(sim.view.buildings.slotOf(cards[0]?.place?.building ?? -1), barley)).toBe(GRAIN);
+    expect(catalogue["herald.council.grain"]).toContain("{amount}");
+    expect(catalogue["herald.council.grain.advice"]).toBeDefined();
+  });
+
+  it("does not call the Council's grain 'the first goods in store': that card is kept for the town's own first load", () => {
+    const { days, told, topics, watch } = town([road, granaryAt(10, 9)], grainSim(GRAIN));
+    days(3);
+    expect(topics()).not.toContain("stored.first");
+    // A carter's load, as the core reports it, is still told once.
+    const id = told.find((message) => message.topic === "council.grain")?.place?.building ?? -1;
+    const own = watch.events([{ kind: "goodsStored", id, good: barley, amount: 12 }]);
+    expect(own.map((message) => message.topic)).toEqual(["stored.first"]);
+    expect(watch.events([{ kind: "goodsStored", id, good: barley, amount: 12 }])).toEqual([]);
+  });
+
+  it("a mission that promises no grain gets no such card", () => {
+    const { days, topics } = town([road, granaryAt(10, 9)], grainSim(0));
+    days(3);
+    expect(topics()).not.toContain("council.grain");
+  });
+});

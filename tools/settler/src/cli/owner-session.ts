@@ -88,6 +88,7 @@ function play(town: Town): void {
   let firstArrival = -1;
   let firstAbandon = -1;
   let firstStored = -1;
+  let councilGrain = -1;
   const settledAt = new Map<number, number>();
   const stays: number[] = [];
   const months: string[] = [];
@@ -126,7 +127,15 @@ function play(town: Town): void {
       case "plotHarvested":
         say(`plot ${String(event.id)} was cut: ${String(event.amount)} units`);
         break;
+      case "councilGrain":
+        // The Council's grain is reported as stored too; the line below is about the town's own first load.
+        councilGrain = event.amount;
+        break;
       case "goodsStored":
+        if (councilGrain === event.amount) {
+          councilGrain = -1;
+          break;
+        }
         if (firstStored < 0) firstStored = dayOf(view.tick);
         break;
       default:

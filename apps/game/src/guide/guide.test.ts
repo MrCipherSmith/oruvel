@@ -43,6 +43,20 @@ describe("the guide's steps", () => {
     }
   });
 
+  it("while the Council's grain waits, the store step says that it comes to the first granary, once, and what the stall does with it", () => {
+    const grain = { amount: 20, good: "good.barley.name" as const };
+    const withGrain = (town: Partial<TownFacts>) => missionGuide({ ...facts(town), councilGrain: grain }, false);
+    const params = { amount: 20, good: { key: "good.barley.name" } };
+    expect(withGrain({ roadTiles: 9, houses: 4, wells: 1, plots: 1 })).toMatchObject({ current: "store", lineKey: "guide.step.store.grain", lineParams: params });
+    expect(withGrain({ roadTiles: 9, houses: 4, wells: 1, plots: 1, stalls: 1 })).toMatchObject({ current: "store", lineKey: "guide.step.granary.grain", lineParams: params });
+    // A granary stands: the plain line about the stall, whether or not the grain has come yet.
+    expect(withGrain({ roadTiles: 9, houses: 4, wells: 1, plots: 1, storages: 1 })).toMatchObject({ current: "store", lineKey: "guide.step.stall" });
+    for (const key of ["guide.step.store.grain", "guide.step.granary.grain"]) {
+      expect(catalogue[key], key).toContain("{amount}");
+      expect(catalogue[key], key).toContain("{good}");
+    }
+  });
+
   it("checks steps off in whatever order the town was built", () => {
     // A watch post and a granary first, as the owner did; the line is still about the first open step.
     expect(done({ roadTiles: 5, posts: 2, storages: 1, stalls: 3 })).toEqual(["road", "store", "post"]);

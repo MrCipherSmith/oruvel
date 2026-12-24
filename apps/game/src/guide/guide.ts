@@ -63,6 +63,11 @@ export interface GuideFacts {
    * risk in town and the risk at which fires start. The post is then the current step.
    */
   readonly fire?: { readonly risk: number; readonly cap: number };
+  /**
+   * Set while the Council still holds grain for the town's first granary: how much, and of
+   * what. The step of the granary then says so, so that the player knows before building.
+   */
+  readonly councilGrain?: { readonly amount: number; readonly good: TextKey };
 }
 
 interface StepLine {
@@ -109,8 +114,11 @@ function steps(facts: GuideFacts): StepLine[] {
         },
     { id: "plot", nameKey: "guide.step.plot.name", done: town.plots > 0, lineKey: "guide.step.plot", lineParams: month, category: "water_food" },
     {
-      id: "store", nameKey: "guide.step.store.name", done: !noGranary && !noStall,
-      lineKey: noGranary && noStall ? "guide.step.store" : noGranary ? "guide.step.granary" : "guide.step.stall", category: "stores_trade",
+      id: "store", nameKey: "guide.step.store.name", done: !noGranary && !noStall, category: "stores_trade",
+      // The Council's grain waits for a granary: both lines that ask for one say so.
+      ...(noGranary && facts.councilGrain !== undefined
+        ? { lineKey: noStall ? "guide.step.store.grain" : "guide.step.granary.grain", lineParams: { amount: facts.councilGrain.amount, good: { key: facts.councilGrain.good } } }
+        : { lineKey: noGranary && noStall ? "guide.step.store" : noGranary ? "guide.step.granary" : "guide.step.stall" }),
     },
     {
       id: "post", nameKey: "guide.step.post.name", done: town.posts > 0, category: "care",

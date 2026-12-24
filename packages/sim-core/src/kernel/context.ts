@@ -125,6 +125,7 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     lowFunds: start.lowFunds,
     debtFails: start.debtFails,
     rescueGiftSent: 0,
+    councilGrainDue: start.councilGrain,
     floodWeights: new Int32Array(0),
     ledgerThisYear: new Int32Array(LEDGER_LINES.length),
     ledgerLastYear: new Int32Array(LEDGER_LINES.length),

@@ -6,7 +6,7 @@
 // priority order and the totals equal the sum of building staffing" is played at the scale
 // of the small town: a workforce of 7 to 18 against 26 to 30 jobs.
 import { describe, expect, it } from "vitest";
-import { PLOT_CUT, PLOT_IDLE, PLOT_SOWN, createSim } from "../../packages/sim-core/src/index";
+import { PLOT_CUT, PLOT_IDLE, PLOT_SOWN, RUIN_RUBBLE, createSim } from "../../packages/sim-core/src/index";
 import type { SimView } from "../../packages/sim-core/src/index";
 import { placeBuilding, placeLots, placeRoad, slotAt } from "./dsl";
 import {
@@ -48,13 +48,60 @@ function cropWaits(view: SimView): boolean {
   });
 }
 
+const smallestCrew = (view: SimView, slot: number): number => Math.max(1, Math.ceil((view.buildings.workersNeeded(slot) * labour.minEfficiencyPercent) / 100));
+
+/** What the food hands rule looks at, as the town stands: per stall, whether it holds goods, and the store it would buy from. */
+interface FoodPlan { readonly stall: number; readonly holds: boolean; readonly store: number | undefined }
+
+function foodPlan(view: SimView): FoodPlan[] {
+  const b = view.buildings;
+  const kind = (slot: number) => content.buildings[b.kind[slot] ?? -1];
+  const places = workplaces(view).filter((slot) => b.hasRoadAccess(slot) && b.ruin[slot] !== RUIN_RUBBLE);
+  return places.filter((slot) => kind(slot)?.vendor != null).map((stall) => {
+    const vendor = kind(stall)?.vendor;
+    const carry = content.walkers.kinds[vendor?.buyerWalker ?? -1]?.carry ?? 0;
+    const room = vendor != null && carry > 0 && vendor.stockRoom - b.stockTotal(stall) >= carry;
+    const stores = places
+      .filter((slot) => kind(slot)?.storage != null && content.goods.some((good, g) => vendor?.sells.includes(good.category) === true && b.stock(slot, g) > 0))
+      .sort((p, q) => (b.builtDay[p] ?? 0) - (b.builtDay[q] ?? 0) || p - q);
+    return { stall, holds: b.stockTotal(stall) > 0, store: room ? stores[0] : undefined };
+  });
+}
+
+/**
+ * The food hands rule (systems/city/labour.ts) written out a second time: `staff` holds
+ * what the harvest hands gave; returns what is left of the pool.
+ *   1. a stall that holds goods of its own gets its smallest crew;
+ *   2. a stall with room for a buyer's load and the oldest store holding what it sells get
+ *      their smallest crews together, or neither does.
+ */
+function foodHands(view: SimView, plan: readonly FoodPlan[], staff: Map<number, number>, workforce: number): number {
+  const lacks = (slot: number): number => ((staff.get(slot) ?? 0) > 0 ? 0 : smallestCrew(view, slot));
+  let pool = workforce;
+  for (const { stall, holds } of plan) {
+    if (!holds || lacks(stall) === 0 || lacks(stall) > pool) continue;
+    pool -= lacks(stall);
+    staff.set(stall, smallestCrew(view, stall));
+  }
+  for (const { stall, store } of plan) {
+    if (store === undefined) continue;
+    const both = lacks(stall) + lacks(store);
+    if (both > pool) continue;
+    pool -= both;
+    staff.set(stall, smallestCrew(view, stall));
+    staff.set(store, smallestCrew(view, store));
+  }
+  return pool;
+}
+
 /**
  * The rule of FR-LABR-03 written out a second time: sector by sector in the data's order,
  * the older building first (the day it was placed, then its slot), each filled whole. And
  * before that, while a crop waits (`cropWaited`, as the town stood before the sharing):
- * every store with room gets the smallest crew at which it works, if the pool still has it.
+ * every store with room gets the smallest crew at which it works, if the pool still has it;
+ * and then the food hands (`foodHands` above, with the town as it stood before the sharing).
  */
-function expectedStaff(view: SimView, workforce: number, cropWaited: boolean): Map<number, number> {
+function expectedStaff(view: SimView, workforce: number, cropWaited: boolean, food: readonly FoodPlan[]): Map<number, number> {
   const asking = workplaces(view).filter((slot) => view.buildings.workersNeeded(slot) > 0 && view.buildings.hasRoadAccess(slot));
   asking.sort((p, q) => {
     const sector = (slot: number): number => content.buildings[view.buildings.kind[slot] ?? -1]?.sector ?? 0;
@@ -72,6 +119,7 @@ function expectedStaff(view: SimView, workforce: number, cropWaited: boolean): M
       pool -= crew;
     }
   }
+  pool = foodHands(view, food, staff, pool);
   for (const slot of asking) {
     const had = staff.get(slot) ?? 0;
     const given = Math.min(pool, view.buildings.workersNeeded(slot) - had);
@@ -123,6 +171,7 @@ describe("a town with more jobs than workers (PRD 7.4)", () => {
       const tick = view.tick;
       const before = view.city().workforce;
       const cropWaited = cropWaits(view);
+      const food = foodPlan(view);
       town.run(tick + 1);
       const city = view.city();
       const places = workplaces(view);
@@ -133,7 +182,7 @@ describe("a town with more jobs than workers (PRD 7.4)", () => {
       // very tick is counted from the next day, so such days are left out.
       if (tick % TICKS_PER_DAY !== 0 || city.workforce !== before) continue;
       compared++;
-      const expected = expectedStaff(view, before, cropWaited);
+      const expected = expectedStaff(view, before, cropWaited, food);
       for (const slot of places) if (view.buildings.workers(slot) !== (expected.get(slot) ?? 0)) ruleHolds = false;
       if (seen.at(-1)?.workforce !== before || seen.at(-1)?.staff.join() !== staffNow().join()) seen.push({ tick, workforce: before, staff: staffNow() });
     }

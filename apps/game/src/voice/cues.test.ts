@@ -48,6 +48,12 @@ describe("voice cues: the first times", () => {
     expect(cues.events([built("well", 21)], [])).toEqual(["m01.well.first"]);
   });
 
+  it("keeps the granary line for the town's own barley: the Council's grain does not take it", () => {
+    const { cues } = setUp();
+    expect(cues.events([{ kind: "councilGrain", id: 7, good: BARLEY, amount: 20 }, { kind: "goodsStored", id: 7, good: BARLEY, amount: 20 }], [])).toEqual([]);
+    expect(cues.events([{ kind: "goodsStored", id: 7, good: BARLEY, amount: 8 }], [])).toEqual(["m01.granary.first"]);
+  });
+
   it("says the sowing, the harvest, the first barley in store and the first house that rose", () => {
     const { cues } = setUp();
     expect(cues.events([{ kind: "plotChanged", id: 5, state: 0 }, { kind: "plotChanged", id: 5, state: 2 }], [])).toEqual([]);

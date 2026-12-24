@@ -349,6 +349,8 @@ export interface EconomyDef {
   /** Full years at the debt limit that end a mission. */
   readonly debtYears: number;
   readonly rescueGift: number;
+  /** Index into `goods`: what the Council sends to a town's first granary in a mission that promises grain (`MissionSpec.councilGrain`). */
+  readonly councilGrainGood: number;
 }
 
 export interface SectorDef {
@@ -479,6 +481,8 @@ export interface MissionSpec extends MissionDef {
   readonly lowFunds: number;
   /** Whether standing at the debt limit for `economy.debtYears` full years ends the mission (PRD FR-ECON-06). */
   readonly failsByDebt: boolean;
+  /** Units of `economy.councilGrainGood` the Council sends, once, to the town's first granary with a road; 0 for none. */
+  readonly councilGrain: number;
   /** Road indices the player may lay. */
   readonly allowedRoads: readonly number[];
   /** Building indices the player may place. */

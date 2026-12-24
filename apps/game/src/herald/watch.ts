@@ -17,7 +17,12 @@
 // mission's own line, in debt under zero). Each state is told once per crossing: "low" again
 // only after the purse has been fine (`fundsFinePercent` of the line), "in debt" again only
 // after it has stood at zero or above. Rings the Council sends (`councilGift`: the one
-// rescue gift, the yearly allowance) get a card that says who sent them and why.
+// rescue gift, the yearly allowance) get a card that says who sent them and why. So does the
+// grain the Council sends to the town's first granary (`councilGrain`): one card, which
+// stays for a while as a notice, says how much came, that it comes once and what carries it
+// to the houses. The core reports the same delivery as goods entering a store as well; that
+// second report gets no card of its own, and the "first load" card is kept for the first
+// load the town's own carters bring.
 // The purse is looked at with every batch of events and at the daily look: a purchase made
 // while the clock stands is applied without a tick, and a daily look alone never saw the
 // purse go below zero in a pause; when time ran on the Council's gift had already lifted it
@@ -267,6 +272,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     const abandoned = new Set<number>();
     const fell = new Set<number>();
     const left = new Set<number>();
+    /** The Council's grain of this batch, until the core's second report of it (goods entered a store) has gone by. */
+    let fromCouncil: Extract<SimEvent, { readonly kind: "councilGrain" }> | null = null;
     /** Buildings that burnt down in this batch, by the id they had while they stood, with where their rubble lies. */
     const burnt = new Map<number, HeraldPlace>();
     for (const event of batch) {
@@ -332,8 +339,20 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           }
           break;
         }
+        case "councilGrain":
+          fromCouncil = event;
+          out.push(withPlace({
+            topic: "council.grain", severity: "notice", textKey: "herald.council.grain",
+            textParams: { good: { key: content.goods[event.good]?.nameKey ?? "" }, amount: event.amount }, adviceKey: "herald.council.grain.advice",
+          }, placeOfId(event.id)));
+          break;
         case "goodsStored":
           storesHadFood ||= content.goods[event.good]?.category === "food";
+          // The Council's grain was told by its own card just before.
+          if (fromCouncil !== null && fromCouncil.id === event.id && fromCouncil.good === event.good && fromCouncil.amount === event.amount) {
+            fromCouncil = null;
+            break;
+          }
           if (!memory.stored) {
             memory.stored = true;
             out.push(withPlace({
@@ -620,7 +639,13 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       storesEmptyTold = false;
     } else if (stores > 0 && storesHadFood && city.population > 0 && !storesEmptyTold) {
       storesEmptyTold = true;
-      out.push({ topic: "storesEmpty", severity: "warning", textKey: "herald.storesEmpty", adviceKey: "herald.storesEmpty.advice" });
+      // Before the first harvest the food that ran out was the Council's grain: more plots would not have helped yet.
+      out.push({
+        topic: "storesEmpty", severity: "warning", textKey: "herald.storesEmpty",
+        ...(memory.harvested || harvestMonth === null
+          ? { adviceKey: "herald.storesEmpty.advice" }
+          : { adviceKey: "herald.stallEmpty.advice.first", adviceParams: { month: { key: harvestMonth } } }),
+      });
     }
 
     purse(out);

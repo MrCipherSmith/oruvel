@@ -13,7 +13,7 @@ import { createSaveService } from "../service";
 import { createMemoryStorage } from "../storage-memory";
 import { content, revive, stamp } from "../test-support";
 import { FIXTURE_TICKS, checkFixture } from "./check";
-import { scriptedCity, scriptedStamp } from "./city";
+import { FIXTURE_GRAIN, scriptedCity, scriptedStamp } from "./city";
 
 function must<T>(result: SaveResult<T>): T {
   if (!result.ok) throw new Error(`${result.reason}: ${result.detail}`);
@@ -79,6 +79,25 @@ describe("save fixtures", () => {
     expect(city.view.city()).toMatchObject({ fundsState: "funds.fine", lowFundsBelow: 100, debtLimit: -2000 });
     const doc = city.serialize().city;
     expect([doc.yearlyAllowance, doc.lowFunds, doc.debtFails, doc.rescueGiftSent]).toEqual([130, 100, 0, 0]);
+  });
+
+  it("the scripted city uses what version 5 added: the Council's grain has come to the first granary, nothing more is owed, and the goal is not met by it", async () => {
+    const barley = content.goods.findIndex((good) => good.id === "barley");
+    const b = city.view.buildings;
+    let granary = -1;
+    for (let slot = 0; slot < b.slots; slot++) if (b.alive[slot] === 1 && content.buildings[b.kind[slot] ?? -1]?.id === "granary") granary = slot;
+    // No stall is allowed in this mission, so the grain lies where the Council put it, with whatever the plot brought.
+    expect(b.stock(granary, barley)).toBeGreaterThanOrEqual(FIXTURE_GRAIN);
+    expect(city.view.mission.councilGrainWaiting).toBe(0);
+    expect(city.serialize().city.councilGrainDue).toBe(0);
+    const goal = city.view.goals().find((found) => found.kind === "stock");
+    expect(goal?.met).toBe(false);
+    expect(goal?.current).toBe(b.stock(granary, barley));
+    // The file of this version holds the same city: the field is in the file, and no grain comes a second time.
+    const report = must(await checkFixture(read(`v${String(SAVE_VERSION)}-scripted-city.rcsave`), content, compression));
+    expect(report.header.saveVersion).toBe(SAVE_VERSION);
+    expect(report.sim.view.mission.councilGrainWaiting).toBe(0);
+    expect(report.sim.view.goals().find((found) => found.kind === "stock")?.met).toBe(false);
   });
 
   it("the check fails for a damaged file and for a city the core refuses", async () => {

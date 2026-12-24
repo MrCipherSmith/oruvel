@@ -72,12 +72,12 @@ export function compileServices(raw: unknown, calendar: CalendarDef): ServiceDef
   return kinds;
 }
 
-export function compileEconomy(raw: unknown): { economy: EconomyDef; labour: LabourDef; mood: MoodDef } {
+export function compileEconomy(raw: unknown, goods: readonly GoodDef[]): { economy: EconomyDef; labour: LabourDef; mood: MoodDef } {
   const doc = asObject(raw, "economy");
   requireNote(doc, "economy");
   rejectUnknownKeys(doc, "economy", [
     "_note", "taxStepsPercent", "defaultTaxPercent", "moodPerTaxStepAbove", "moodPerTaxStepBelow", "refundPercent",
-    "fullRefundDays", "debtLimit", "debtYears", "rescueGift", "labour", "mood",
+    "fullRefundDays", "debtLimit", "debtYears", "rescueGift", "councilGrainGood", "labour", "mood",
   ]);
   const steps = (value: unknown, path: string, max: number): number[] => {
     const list = asArray(value, path, 1).map((entry, i) => asInt(entry, `${path}[${String(i)}]`, 0, max));
@@ -104,7 +104,10 @@ export function compileEconomy(raw: unknown): { economy: EconomyDef; labour: Lab
     debtLimit: asInt(doc["debtLimit"], "economy.debtLimit", -MAX_AMOUNT, 0),
     debtYears: asInt(doc["debtYears"], "economy.debtYears", 1, 1000),
     rescueGift: asInt(doc["rescueGift"], "economy.rescueGift", 0, MAX_AMOUNT),
+    councilGrainGood: refIndex(goods, doc["councilGrainGood"], "economy.councilGrainGood", "good"),
   };
+  // The grain goes to a store that feeds the stalls, so it has to be something people eat.
+  if (goods[economy.councilGrainGood]?.category !== "food") throw new ContentError("economy.councilGrainGood", "the Council's grain must be a food");
 
   const lab = asObject(doc["labour"], "economy.labour");
   rejectUnknownKeys(lab, "economy.labour", [

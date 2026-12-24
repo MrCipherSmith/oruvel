@@ -86,6 +86,11 @@ export interface SimState {
   debtFails: number;
   /** 1 once the Council has sent its one rescue gift of the mission (PRD FR-ECON-06). */
   rescueGiftSent: number;
+  /**
+   * Units of grain the Council still owes the town's first granary (systems/mission/mission.ts);
+   * 0 when the mission promises none and from the day it was delivered.
+   */
+  councilGrainDue: number;
 
   /** Weights of the yearly strength draw, one per strength; empty when the content has no flood. */
   floodWeights: Int32Array;
@@ -154,6 +159,7 @@ export const CITY_SCALAR_NAMES = [
   "undoKind", "undoRefund", "undoUsed",
   "floodPresetPlusOne", "startTick", "startFunds", "councilPaysWages", "missionLimits", "missionStatus", "wonTickPlusOne",
   "goalsMet", "devCommandsUsed", "yearlyAllowance", "lowFunds", "debtFails", "rescueGiftSent",
+  "councilGrainDue",
 ] as const;
 export type CityScalarName = (typeof CITY_SCALAR_NAMES)[number];
 

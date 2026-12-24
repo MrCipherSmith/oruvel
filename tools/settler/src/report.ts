@@ -1,5 +1,6 @@
 // The balance tool's tables (M1-47): pure functions from run reports to CSV, JSON and the
 // printed summary. Nothing here knows the time: timings go to a file of their own.
+import { EARLY_DAYS, EARLY_MARKS } from "./run";
 import type { RunReport, RunTiming } from "./run";
 
 export interface Band { readonly min: number; readonly median: number; readonly max: number }
@@ -39,8 +40,11 @@ export function balanceCsv(reports: readonly RunReport[]): string {
   const perYear = ["flood", "population", "stored", "surplus", "harvested", "need", "handedOut", "funds", "mood"] as const;
   const ledger = Object.keys(first.yearly[0]?.ledger ?? {});
   const fires = Object.keys(first.fires) as (keyof RunReport["fires"])[];
+  const harm = Object.keys(first.fireHarm) as (keyof RunReport["fireHarm"])[];
+  const early = (Object.keys(first.early) as (keyof RunReport["early"])[]).filter((key) => key !== "residentsAfter");
   const header = [
-    "seed", ...first.goals.map((g) => `day_${goalName(g)}`), "day_all_goals", "tick_won", "lowest_funds", ...fires.map((key) => `fires_${key}`),
+    "seed", ...first.goals.map((g) => `day_${goalName(g)}`), "day_all_goals", "tick_won", "lowest_funds", "final_funds", ...fires.map((key) => `fires_${key}`),
+    ...harm.map((key) => `fire_${key}`), ...early.map((key) => `early_${key}`), ...EARLY_MARKS.map((day) => `residents_day${String(day)}`),
     ...ledger.flatMap((line) => first.yearly.map((y) => `ledger_${line}_y${String(y.year)}`)),
     ...perYear.flatMap((key) => first.yearly.map((y) => `${key}_y${String(y.year)}`)),
     ...first.yearly.flatMap((y) => y.tiers.map((_, tier) => `tier${String(tier + 1)}_y${String(y.year)}`)),
@@ -49,7 +53,8 @@ export function balanceCsv(reports: readonly RunReport[]): string {
     "invariant_problems", "hash",
   ];
   const rows = reports.map((r) => [
-    r.seed, ...r.goals.map((g) => g.day), r.wonDay, r.wonTick, r.lowestFunds, ...fires.map((key) => r.fires[key]),
+    r.seed, ...r.goals.map((g) => g.day), r.wonDay, r.wonTick, r.lowestFunds, r.finalFunds, ...fires.map((key) => r.fires[key]),
+    ...harm.map((key) => r.fireHarm[key]), ...early.map((key) => r.early[key] as number | null), ...EARLY_MARKS.map((_, i) => r.early.residentsAfter[i] ?? null),
     ...ledger.flatMap((line) => r.yearly.map((y) => y.ledger[line] ?? 0)),
     ...perYear.flatMap((key) => r.yearly.map((y) => y[key])),
     ...r.yearly.flatMap((y) => y.tiers),
@@ -83,6 +88,17 @@ export function summarise(reports: readonly RunReport[], daysPerYear: number): S
   const lines: SummaryLine[] = first.goals.map((g, i) => days(`day of goal ${goalName(g)} ${String(g.atLeast)}`, reports.map((r) => r.goals[i]?.day ?? null)));
   lines.push(days("day of victory (missionWon)", reports.map((r) => r.wonDay)));
   const plain = (name: string, values: readonly number[], note = ""): void => { lines.push({ name, band: band(values), note }); };
+  // The first year of play: when food reached the houses, and how the town grew before its first harvest.
+  lines.push(days("day the Council's grain arrived", reports.map((r) => r.early.councilGrainDay)));
+  lines.push(days("day of the first fed house", reports.map((r) => r.early.firstFedDay)));
+  lines.push(days("day every resident's house held food", reports.map((r) => r.early.allFedDay)));
+  lines.push(days("day of the first harvest", reports.map((r) => r.early.firstHarvestDay)));
+  plain("residents on the eve of the first harvest", reports.flatMap((r) => (r.early.residentsAtFirstHarvest === null ? [] : [r.early.residentsAtFirstHarvest])));
+  plain("food in store on the eve of the first harvest", reports.flatMap((r) => (r.early.storedBeforeFirstHarvest === null ? [] : [r.early.storedBeforeFirstHarvest])));
+  EARLY_MARKS.forEach((day, i) => { plain(`residents after ${String(day)} days of play`, reports.flatMap((r) => { const v = r.early.residentsAfter[i]; return v === undefined ? [] : [v]; })); });
+  plain(`mood, mean of the first ${String(EARLY_DAYS)} days`, reports.map((r) => r.early.meanMood));
+  plain(`fed residents in percent, mean of the first ${String(EARLY_DAYS)} days`, reports.map((r) => r.early.meanFedPercent));
+  plain("purse at the end", reports.map((r) => r.finalFunds));
   first.yearly.forEach((y, i) => {
     const pick = (get: (row: RunReport["yearly"][number]) => number): number[] => reports.flatMap((r) => { const row = r.yearly[i]; return row === undefined ? [] : [get(row)]; });
     const tag = `y${String(y.year)}`;
@@ -98,6 +114,15 @@ export function summarise(reports: readonly RunReport[], daysPerYear: number): S
     plain(`ledger ${line}, all years`, reports.map((r) => r.yearly.reduce((sum, y) => sum + (y.ledger[line] ?? 0), 0)));
   }
   for (const key of Object.keys(first.fires) as (keyof RunReport["fires"])[]) plain(`fires: ${key}`, reports.map((r) => r.fires[key]));
+  // What fire did to the people. Only the seeds in which a building burnt down count.
+  const burnt = reports.filter((r) => r.fireHarm.firstBurntDay !== null);
+  const note = `${String(burnt.length)}/${total} seeds had a building burn down`;
+  lines.push(days("fire harm: day of the first fire", reports.map((r) => r.fireHarm.firstFireDay)));
+  plain("fire harm: houses burnt", reports.map((r) => r.fireHarm.housesBurnt));
+  plain("fire harm: residents on the eve of the first loss", burnt.map((r) => r.fireHarm.residentsBefore ?? 0), note);
+  plain("fire harm: fewest residents after it", burnt.map((r) => r.fireHarm.lowestAfter ?? 0), note);
+  plain("fire harm: largest fall in residents", reports.map((r) => r.fireHarm.worstFall));
+  plain("residents at the end", reports.map((r) => r.yearly.at(-1)?.population ?? 0));
   const strengths = [...new Set(reports.flatMap((r) => r.harvests.map((h) => h.flood)))].sort();
   for (const flood of strengths) {
     const units = reports.flatMap((r) => r.harvests.filter((h) => h.flood === flood).map((h) => Math.round((h.units * 16) / h.tiles)));

@@ -13,6 +13,8 @@ import {
 // Typing-slip guards, not gameplay rules.
 const MAX_AMOUNT = 1000000;
 const MAX_MAP_SIDE = 4096;
+// A store counts each good in 16 bits.
+const MAX_COUNCIL_GRAIN = 65535;
 const MAP_HASH_PATTERN = /^[0-9a-f]{8,64}$/;
 
 /** The tables a mission file may refer to. */
@@ -115,6 +117,18 @@ function compilePlan(
   return { houseLots: count(housing["lots"], `${path}.housing.lots`), housingTier, plots, buildings, roads };
 }
 
+/**
+ * The grain the Council sends to the first granary. It is a start, not a goal met: it has to
+ * stay under every stock goal of the mission, so that the gift alone never meets one.
+ */
+function councilGrain(value: unknown, path: string, goals: readonly GoalDef[]): number {
+  const amount = asInt(value, path, 0, MAX_COUNCIL_GRAIN);
+  for (const goal of goals) {
+    if (goal.kind === "stock" && amount >= goal.atLeast) throw new ContentError(path, "the Council's grain must stay under every stock goal of the mission");
+  }
+  return amount;
+}
+
 function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionSpec {
   const doc = asObject(raw, path);
   requireNote(doc, path);
@@ -134,7 +148,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   rejectUnknownKeys(start, `${path}.start`, ["year", "month", "day", "funds", "councilPaysWages"]);
 
   const treasury = asObject(doc["treasury"], `${path}.treasury`);
-  rejectUnknownKeys(treasury, `${path}.treasury`, ["yearlyAllowance", "lowFundsBelow", "failsByDebt"]);
+  rejectUnknownKeys(treasury, `${path}.treasury`, ["yearlyAllowance", "lowFundsBelow", "failsByDebt", "councilGrain"]);
 
   const allowedRoads = refIndices(refs.roads, doc["allowedRoads"], `${path}.allowedRoads`, "road", 1);
   const allowedBuildings = refIndices(refs.buildings, doc["allowedBuildings"], `${path}.allowedBuildings`, "building", 1);
@@ -187,6 +201,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     yearlyAllowance: asInt(treasury["yearlyAllowance"], `${path}.treasury.yearlyAllowance`, 0, MAX_AMOUNT),
     lowFunds: asInt(treasury["lowFundsBelow"], `${path}.treasury.lowFundsBelow`, 0, MAX_AMOUNT),
     failsByDebt: asBool(treasury["failsByDebt"], `${path}.treasury.failsByDebt`),
+    councilGrain: councilGrain(treasury["councilGrain"], `${path}.treasury.councilGrain`, goals),
     allowedRoads,
     allowedBuildings,
     allowedCrops,

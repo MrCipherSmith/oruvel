@@ -85,6 +85,49 @@ export interface FireCounts {
   readonly rebuilt: number;
 }
 
+/**
+ * How fire hurt the town, in residents. All null or 0 in a run without a burnt building.
+ * "After the fire" is every day from the one on which the first building burnt down.
+ */
+export interface FireHarm {
+  /** Day of play on which the first fire started, and on which the first building burnt down. */
+  readonly firstFireDay: number | null;
+  readonly firstBurntDay: number | null;
+  /** House lots among the buildings burnt. */
+  readonly housesBurnt: number;
+  /** Residents on the day before the first building burnt down. */
+  readonly residentsBefore: number | null;
+  /** The fewest residents on any later day, and the day of it. */
+  readonly lowestAfter: number | null;
+  readonly lowestAfterDay: number | null;
+  /** The largest fall from any day's residents to the fewest on a later day, once a building had burnt. */
+  readonly worstFall: number;
+}
+
+/** The first months of a town, before and around its first harvest. Days are days of play, from 0. */
+export interface EarlyTown {
+  /** Day on which the Council's grain for the first granary arrived, or null. */
+  readonly councilGrainDay: number | null;
+  readonly councilGrainUnits: number;
+  /** First day on which any resident's house held food. */
+  readonly firstFedDay: number | null;
+  /** First day on which every resident's house held food (and somebody lived in the town). */
+  readonly allFedDay: number | null;
+  readonly firstHarvestDay: number | null;
+  /** Residents at the end of the day before the first harvest (the families that came hungry or fed). */
+  readonly residentsAtFirstHarvest: number | null;
+  /** Residents, mood (mean of the days' ends) and share of fed residents (mean, percent) over the first `EARLY_DAYS` days. */
+  readonly residentsAfter: readonly number[];
+  readonly meanMood: number;
+  readonly meanFedPercent: number;
+  /** Food in store at the end of the day before the first harvest: what was left of the Council's grain. */
+  readonly storedBeforeFirstHarvest: number | null;
+}
+
+/** The days of play at which `EarlyTown.residentsAfter` is read: every 4 months of the first year of play. */
+export const EARLY_MARKS = [96, 192, 240] as const;
+export const EARLY_DAYS = 240;
+
 /** A harvest that still lay on its plot when the plot went idle. */
 export interface StrandedRow { readonly tick: number; readonly at: readonly [number, number]; readonly units: number }
 
@@ -98,6 +141,10 @@ export interface RunReport {
   /** The same as a day of play, counted like the goals' days. */
   readonly wonDay: number | null;
   readonly fires: FireCounts;
+  readonly fireHarm: FireHarm;
+  readonly early: EarlyTown;
+  /** Rings in the purse at the end of the run. */
+  readonly finalFunds: number;
   /** The lowest the purse stood at the end of any day. */
   readonly lowestFunds: number;
   readonly yearly: readonly YearRow[];
@@ -198,6 +245,27 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
   const goalBest: number[] = mission.goals.map(() => 0);
   let wonTick: number | null = null;
   const fires = { marked: 0, started: 0, spread: 0, putOut: 0, burnt: 0, rebuilt: 0 };
+  let firstFireDay: number | null = null;
+  let firstBurntDay: number | null = null;
+  let housesBurnt = 0;
+  let residentsBefore: number | null = null;
+  let lowestAfter: number | null = null;
+  let lowestAfterDay: number | null = null;
+  let highSinceBurnt = 0;
+  let worstFall = 0;
+  let grainDay: number | null = null;
+  let grainUnits = 0;
+  let firstFedDay: number | null = null;
+  let allFedDay: number | null = null;
+  let firstHarvestDay: number | null = null;
+  let residentsAtFirstHarvest: number | null = null;
+  let grainLeft: number | null = null;
+  const residentsAfter: number[] = [];
+  let moodSum = 0;
+  let fedSum = 0;
+  let earlyDays = 0;
+  let populationYesterday = 0;
+  let storedYesterday = 0;
   let lowestFunds = sim.view.funds;
   /** Whole days before the mission's start date. */
   const firstDay = Math.trunc(sim.view.start.startTick / ticksPerDay);
@@ -226,12 +294,18 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
   let floodOfYear = sim.view.flood.active ? sim.view.flood.strength : -1;
   bump(floods, strengths[floodOfYear] ?? "none");
 
+  const dayOfPlay = (tick: number): number => Math.trunc(tick / ticksPerDay) - firstDay;
   const watch = (events: readonly SimEvent[], tick: number): void => {
     const view = sim.view;
     for (const event of events) {
       switch (event.kind) {
         case "plotHarvested": {
           if (content.goods[event.good]?.category === "food") harvested += event.amount;
+          if (firstHarvestDay === null) {
+            firstHarvestDay = dayOfPlay(tick);
+            residentsAtFirstHarvest = populationYesterday;
+            grainLeft = storedYesterday;
+          }
           const slot = view.buildings.slotOf(event.id);
           const seen = forecasts.get(event.id);
           if (slot >= 0) {
@@ -251,12 +325,25 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
           abandoned++;
           break;
         case "fireRiskMarked": fires.marked++; break;
+        case "councilGrain":
+          grainDay = dayOfPlay(tick);
+          grainUnits += event.amount;
+          break;
         case "fireStarted":
+          firstFireDay ??= dayOfPlay(tick);
           fires.started++;
           if (event.spreadFrom >= 0) fires.spread++;
           break;
         case "fireOut": fires.putOut++; break;
-        case "buildingBurnt": fires.burnt++; break;
+        case "buildingBurnt":
+          fires.burnt++;
+          if (content.buildings[event.building]?.role === "house") housesBurnt++;
+          if (firstBurntDay === null) {
+            firstBurntDay = dayOfPlay(tick);
+            residentsBefore = populationYesterday;
+            highSinceBurnt = populationYesterday;
+          }
+          break;
         case "buildingRebuilt": fires.rebuilt++; break;
         case "missionWon": wonTick = event.tick; break;
         case "plotChanged": {
@@ -394,9 +481,26 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
       bump(floods, strengths[floodOfYear] ?? "none");
     }
     if (view.buildings.count > peakBuildings) peakBuildings = view.buildings.count;
-    const population = view.city().population;
+    const city = view.city();
+    const population = city.population;
     if (population > peakPopulation) peakPopulation = population;
+    const played = day - firstDay;
+    if (city.fedResidents > 0 && firstFedDay === null) firstFedDay = played;
+    if (population > 0 && city.fedResidents >= population && allFedDay === null) allFedDay = played;
+    if (played < EARLY_DAYS) {
+      moodSum += city.mood;
+      fedSum += population === 0 ? 0 : Math.trunc((city.fedResidents * 100) / population);
+      earlyDays++;
+    }
+    if ((EARLY_MARKS as readonly number[]).includes(played + 1)) residentsAfter.push(population);
+    if (firstBurntDay !== null) {
+      if (lowestAfter === null || population < lowestAfter) { lowestAfter = population; lowestAfterDay = played; }
+      if (population > highSinceBurnt) highSinceBurnt = population;
+      if (highSinceBurnt - population > worstFall) worstFall = highSinceBurnt - population;
+    }
+    populationYesterday = population;
     const stored = countFood(content, view).stored;
+    storedYesterday = stored;
     if (stored > storedPeak) storedPeak = stored;
     if (view.funds < lowestFunds) lowestFunds = view.funds;
     mission.goals.forEach((goal, i) => {
@@ -425,7 +529,14 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
       day: goalDay[i] ?? null,
       best: goalBest[i] as number,
     })),
-    wonTick, wonDay: wonTick === null ? null : Math.trunc(wonTick / ticksPerDay) - firstDay, fires, lowestFunds, yearly, peakBuildings, peakWalkers, peakPopulation,
+    wonTick, wonDay: wonTick === null ? null : Math.trunc(wonTick / ticksPerDay) - firstDay, fires,
+    fireHarm: { firstFireDay, firstBurntDay, housesBurnt, residentsBefore, lowestAfter, lowestAfterDay, worstFall },
+    early: {
+      councilGrainDay: grainDay, councilGrainUnits: grainUnits, firstFedDay, allFedDay, firstHarvestDay, residentsAtFirstHarvest, residentsAfter,
+      meanMood: earlyDays === 0 ? 0 : Math.round(moodSum / earlyDays), meanFedPercent: earlyDays === 0 ? 0 : Math.round(fedSum / earlyDays),
+      storedBeforeFirstHarvest: grainLeft,
+    },
+    finalFunds: sim.view.funds, lowestFunds, yearly, peakBuildings, peakWalkers, peakPopulation,
     houseRises: rises, houseFalls: falls, housesAbandoned: abandoned,
     floods: sorted(floods), refusedPlaces: sorted(settler.refusals), blockedRules: sorted(blockedRules), refusedCommands: sorted(refusedCommands), commands,
     troubles: [...troubles.values()]

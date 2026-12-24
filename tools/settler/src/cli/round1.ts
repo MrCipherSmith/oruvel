@@ -181,10 +181,11 @@ console.log("A. Fire without a watch post");
 sweep("the plan as shipped (posts)", { plan: world.plan, rebuild: true, dipDay: -1 });
 sweep("no watch post, rubble rebuilt at once", { plan: noPosts, rebuild: true, dipDay: -1 });
 sweep("no watch post, rubble left as it lies", { plan: noPosts, rebuild: false, dipDay: -1 });
-// What-ifs for the proposal in the round's report; the data files are not touched.
-sweep("what if: no post, rubble left, fire leaps at 10% a day (shipped: 25)", { plan: noPosts, rebuild: false, dipDay: -1, risk: { fireSpreadPercentPerDay: 10 } });
-sweep("what if: no post, rubble left, a fire starts with 8% a month (shipped: 20)", { plan: noPosts, rebuild: false, dipDay: -1, risk: { eventChancePercentPerMonth: 8 } });
-sweep("what if: no post, rubble left, both", { plan: noPosts, rebuild: false, dipDay: -1, risk: { fireSpreadPercentPerDay: 10, eventChancePercentPerMonth: 8 } });
+// The numbers before the decision "milder fire and grain from the Council" (a fire started with
+// 20% a month and leapt with 25% a day), for comparison; the data files are not touched.
+sweep("as it was: no post, rubble left, fire leaps at 25% a day (shipped: 10)", { plan: noPosts, rebuild: false, dipDay: -1, risk: { fireSpreadPercentPerDay: 25 } });
+sweep("as it was: no post, rubble left, a fire starts with 20% a month (shipped: 8)", { plan: noPosts, rebuild: false, dipDay: -1, risk: { eventChancePercentPerMonth: 20 } });
+sweep("as it was: no post, rubble left, both", { plan: noPosts, rebuild: false, dipDay: -1, risk: { fireSpreadPercentPerDay: 25, eventChancePercentPerMonth: 20 } });
 
 console.log("\nB. The Council's gift");
 sweep("never in debt (the plan as shipped)", { plan: world.plan, rebuild: true, dipDay: -1 });

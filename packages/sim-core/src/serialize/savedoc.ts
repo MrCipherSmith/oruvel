@@ -34,7 +34,11 @@ import type { IntArray } from "../kernel/hash";
 //     1 when it is held to a purse; the rescue gift counts as not yet sent
 //     (packages/save/src/migrations/v3_to_v4.ts). The ledger gained the line
 //     `ledger.allowance`; lines are matched by name, so that is no change of shape.
-export const SAVE_VERSION = 4;
+//  5  Grain from the Council for the first granary (owner's decision "milder fire and grain
+//     from the Council"): city field `councilGrainDue`. A version 4 save gets 0: its town
+//     was founded before the Council promised any grain
+//     (packages/save/src/migrations/v4_to_v5.ts).
+export const SAVE_VERSION = 5;
 
 /** Columns or layers by name. Every array of one table has the same length. */
 export type ArrayTable = Record<string, IntArray>;
@@ -103,6 +107,7 @@ export interface SaveDoc {
     lowFunds: number;
     debtFails: number;
     rescueGiftSent: number;
+    councilGrainDue: number;
     /** Rings booked per ledger line, this calendar year and the one before; one entry per `idTables.ledgerLines`. */
     ledgerThisYear: Int32Array;
     ledgerLastYear: Int32Array;

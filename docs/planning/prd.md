@@ -417,7 +417,7 @@ How these values close against consumption and labour is shown in section 8.10.
 |---|---|
 | FR-LABR-01 | The workforce is the sum over houses of residents x the tier's workforce share. It is one city-wide pool. |
 | FR-LABR-02 | Every working building needs a number of workers. A building without road access, as FR-ROAD-03 defines it for its kind, gets none. |
-| FR-LABR-03 | Jobs are filled by **sector** in a priority order the player sets by dragging a list (default order in the table below), then by building age within a sector. |
+| FR-LABR-03 | Jobs are filled by **sector** in a priority order the player sets by dragging a list (default order in the table below), then by building age within a sector. Ahead of that order two groups get the smallest crew at which they work (`labour.minEfficiency`), so that food is never left lying for want of hands: every store that can take a crop waiting on a plot (FR-FARM-03), and then every stall that holds goods, and a stall with room for a buyer's load together with the oldest store that holds what it sells. |
 | FR-LABR-04 | A building's efficiency is staffed / needed. It scales production speed and patrol frequency. Below `labour.minEfficiency` the building is idle and says so. |
 | FR-LABR-05 | The player can switch any building off (it releases its workers) and on again from the inspector, and can do the same for a whole sector from the Hands page. |
 | FR-LABR-06 | **Seasonal hands:** field hands outside their job span (defined once in FR-FARM-03: from the end of harvest cartage until their plot is sown again) count as available labour and are offered first to works lodges, then to other sectors. The Hands page shows them as a separate striped bar. |
@@ -708,6 +708,7 @@ Section 8.10 shows the time each monument takes with these values.
 | `econ.refundShare` / `econ.fullRefundDays` | 100% / 6 days (a quarter of a month) |
 | `econ.debtLimit` / `econ.debtYears` | -2,000 rings / 3 |
 | `econ.rescueGift` | 1,500 rings |
+| `econ.councilGrainGood` / a mission's `treasury.councilGrain` | barley / 20 units in mission 1, 0 where a mission promises none (sent once, to the town's first store, the day after it is placed) |
 
 **Acceptance criteria**
 - [ ] Monthly tax equals the sum over visited houses of residents / 10 x tier yield x step multiplier (fixed-point, rounded once per house).
@@ -737,8 +738,8 @@ Section 8.10 shows the time each monument takes with these values.
 |---|---|
 | `risk.fireRisePerMonth` | 4 (houses), 8 (kilns, coppersmith, brewery), 2 (others) |
 | `risk.wearRisePerMonth` | 3 (default), 5 (storage, quarries) |
-| `risk.eventChancePerMonthAt100` | 20% |
-| `risk.fireBurnDays` / `risk.fireSpreadChance` | 5 / 25% per touching building per day (a warden two patrol legs away arrives in time) |
+| `risk.eventChancePerMonthAt100` | 8% (20% until the decision `D_fire_milder_and_council_grain`) |
+| `risk.fireBurnDays` / `risk.fireSpreadChance` | 5 / 10% per touching building per day (25% until the same decision; a warden two patrol legs away arrives in time) |
 | `risk.rebuildCostShare` | 50% |
 | `risk.healthSickThreshold` / `risk.sickDays` | 45 / 36, a month and a half (18 with a healer's visit) |
 | `risk.sickLeaveShare` / `risk.maxSickShare` | 25% of residents / 10% of houses |

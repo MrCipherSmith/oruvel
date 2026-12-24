@@ -3,8 +3,9 @@
 // fixes of browser round 1 (docs/playtest/browser-round-1/) can be seen. Each city is made by
 // ordinary commands in the real core and stepped by the real rules; no developer command.
 //
-//   r1-fire.json     a small town that never got a watch post: rubble, a fire and a warning
-//                    mark at once (the Herald's three fire cards, the guide asking for a post)
+//   r1-fire.json     a small town that never got a watch post, on the tick before a fire
+//                    starts: some days later it has rubble, a fire and a warning mark at once
+//                    (the Herald's fire cards, the guide asking for a post)
 //   r1-debt.json     the same town on its first day with 40 rings in the purse: the next
 //                    building is bought on debt. The purse is the one thing not played for:
 //                    the mission is started with as many rings as this town costs, plus 40
@@ -62,24 +63,42 @@ function townWithoutPost(seed: number, def: typeof mission = mission): Sim {
   return sim;
 }
 
+/**
+ * The Herald tells of a fire and of rubble when the core reports them, so the save is taken
+ * on the tick before a fire starts whose building burns down while another one burns (the
+ * fire leapt, or a second one started) and a third shows the warning mark: a player who
+ * opens it sees the fire start, and some game days later has the cards of a fire and of
+ * rubble side by side.
+ */
 function fireScene(): { sim: Sim; tiles: Tiles } {
   for (let seed = 1; seed <= SEEDS_TRIED; seed++) {
     const sim = townWithoutPost(seed);
     const { buildings } = sim.view;
+    /** Steps played before the step in which each burning building caught fire, by the building's id. */
+    const caught = new Map<number, number>();
     for (let tick = 0; tick < 6 * yearTicks; tick++) {
-      sim.step();
+      let fell = -1;
+      for (const event of sim.step().events) {
+        if (event.kind === "fireStarted") caught.set(event.id, tick);
+        else if (event.kind === "buildingBurnt") fell = caught.get(event.previous) ?? -1;
+      }
+      if (fell < 0) continue;
       const tiles: Tiles = {};
       for (let slot = 0; slot < buildings.slots; slot++) {
         if (buildings.alive[slot] !== 1) continue;
         const at = { x: buildings.x[slot] ?? 0, y: buildings.y[slot] ?? 0 };
         if (buildings.ruin[slot] === RUIN_RUBBLE) tiles["rubble"] = at;
-        else if ((buildings.burnDays[slot] ?? 0) >= 4) tiles["burning"] = at;
+        else if ((buildings.burnDays[slot] ?? 0) > 0) tiles["burning"] = at;
         else if (buildings.fireMarked(slot)) tiles["marked"] = at;
       }
-      if (Object.keys(tiles).length === 3) return { sim, tiles };
+      if (Object.keys(tiles).length !== 3) continue;
+      // The same town again, up to the tick before that fire started.
+      const before = townWithoutPost(seed);
+      for (let step = 0; step < fell; step++) before.step();
+      return { sim: before, tiles };
     }
   }
-  throw new Error("no town with rubble, a fire and a warning mark at once");
+  throw new Error("no town in which a building burns down while another burns and a third is marked");
 }
 
 function debtScene(): Sim {

@@ -11,6 +11,7 @@ import { createSimBridge, type SimBridgeOptions } from "./simBridge";
 import { content, fakeClock, manualFrames, mapFromRows, openLand, rowPath, testSim } from "./testSupport";
 
 const mission = content.missions[0] as MissionSpec;
+const catalogue: Readonly<Record<string, string>> = ru;
 
 function setup(options: Partial<SimBridgeOptions> = {}, paused = false, own: ReturnType<typeof testSim> | null = null) {
   const sim = own ?? testSim(mapFromRows("bridge-test", [
@@ -219,6 +220,27 @@ describe("bridge build list (UI-S2)", () => {
     funds = 5000;
     bridge.sampleNow();
     expect(granary()).toEqual([]);
+  });
+
+  it("the granary's card says that the Council sends grain to the first one, as long as the grain waits and only in a mission that promises it", () => {
+    const rows = Array.from({ length: 12 }, () => "..............ff~~");
+    const purpose = (sample: UiSample): unknown => sample.build?.categories.flatMap((category) => category.entries).find((entry) => entry.choice.id === "granary")?.purposeKey;
+    // The shell's test city promises nothing.
+    expect(purpose(setup().last())).toBe("building.granary.purpose");
+    const sim = createSim(content, mapFromRows("bridge-grain", rows), mission, 7);
+    expect(sim.view.mission.councilGrainWaiting).toBe(mission.councilGrain);
+    const { last, run, bridge } = setup({}, false, sim);
+    expect(purpose(last())).toBe("building.granary.purpose.councilGrain");
+    expect(catalogue["building.granary.purpose.councilGrain"]).toBeDefined();
+    sim.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(1, 10, 5) });
+    sim.enqueue({ kind: "placeBuilding", building: "granary", x: 4, y: 6 });
+    expect(sim.applyCommands().rejected).toEqual([]);
+    // The grain comes on the first tick of the next day; then the card is the plain one again.
+    run(2 * content.calendar.ticksPerDay * content.calendar.tickMs, content.calendar.tickMs);
+    bridge.sampleNow();
+    expect(sim.view.tick - sim.view.start.startTick).toBeGreaterThan(content.calendar.ticksPerDay);
+    expect(sim.view.mission.councilGrainWaiting).toBe(0);
+    expect(purpose(last())).toBe("building.granary.purpose");
   });
 
   it("puts the key caps of the hotkey table on categories, cards and the undo chip", () => {

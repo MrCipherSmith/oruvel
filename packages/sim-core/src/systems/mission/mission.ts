@@ -20,6 +20,20 @@
 //     Council sends the mission's `yearlyAllowance` rings (ledger line "allowance"). It
 //     stops for good in the tick of the victory. A mission with its own income sets 0.
 // Neither is sent to a sandbox city, whose purse refuses nothing.
+//
+// THE COUNCIL'S GRAIN (the owner's decision "milder fire and grain from the Council"). A
+// mission may promise grain for the town's first granary (`councilGrain` in its file; none
+// when it is 0). The state holds what is still owed, `councilGrainDue`. "council.grain"
+// looks once a day, on the day's first tick: while grain is owed, the oldest store that was
+// placed on an earlier day, accepts the good (`economy.councilGrainGood`), has a road and
+// has room for all of it receives it, and nothing is owed any more. It needs no workers:
+// the Council's carters bring it. It is told twice: as "councilGrain" (who sent
+// it) and as "goodsStored" (goods entered a store, as for a carter's load), in that order.
+// It cannot come twice: the count goes to 0 with the delivery and nothing raises it again,
+// so a second granary, a granary cleared and built anew, and a loaded city get nothing
+// more. A granary that is taken back or cleared on the day it was placed has received
+// nothing, so nothing is lost; one that holds the grain cannot be taken back with "undo"
+// (it holds goods), only cleared, and then the grain goes with it like any other goods.
 // NOT BUILT YET: the Kept Word that can withhold the rescue gift (FR-MISS-08, mission 3),
 // the stop of imports in debt (trade, mission 4), and FAILURE BY DEBT (FR-ECON-06,
 // FR-MISS-04). The failure is a switch per mission, `debtFails` in the state (mission 1 has
@@ -48,7 +62,9 @@ import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext, SimState } from "../../kernel/state";
 import type { Failure } from "../build/build";
 import { fail } from "../build/build";
-import { kindOf } from "../city/rules";
+import { idOfSlot } from "../../entities/stores";
+import { RUIN_RUBBLE } from "../../entities/buildings";
+import { acceptsCategory, dayOfTick, hasRoadAccess, kindOf, storageRoom } from "../city/rules";
 
 // ------------------------------------------------------------------------------- ledger
 
@@ -122,6 +138,40 @@ function councilPurse(ctx: SimContext): void {
 
 export const councilPurseSystem: SystemDef<SimContext> = { id: "council.purse", cadence: "tick", staggered: false, run: councilPurse };
 
+// ------------------------------------------------------------------- the Council's grain
+
+/** "council.grain": the grain the mission promised goes to the town's first granary with a road, once. */
+function councilGrain(ctx: SimContext): void {
+  const state = ctx.state;
+  const due = state.councilGrainDue;
+  if (due <= 0) return;
+  const content = ctx.content;
+  const good = content.economy.councilGrainGood;
+  const category = content.goods[good]?.category;
+  const b = state.buildings;
+  const today = dayOfTick(content, state.tick);
+  // The oldest store that can take all of it; among stores of one day the lower slot.
+  let store = -1;
+  for (let i = 0; i < b.highWater; i++) {
+    if (b.alive[i] !== 1) continue;
+    const storage = kindOf(content, b, i).storage;
+    if (storage === null || !acceptsCategory(storage.accepts, category)) continue;
+    // Rubble stores nothing; a store placed today may still be taken back or moved, so it gets the grain tomorrow.
+    if (b.ruin[i] === RUIN_RUBBLE || (b.builtDay[i] as number) >= today) continue;
+    if (!hasRoadAccess(ctx, i) || storageRoom(ctx, i) < due) continue;
+    if (store < 0 || (b.builtDay[i] as number) < (b.builtDay[store] as number)) store = i;
+  }
+  if (store < 0) return;
+  const cell = store * state.stock.width + good;
+  state.stock.data[cell] = (state.stock.data[cell] as number) + due;
+  state.councilGrainDue = 0;
+  const id = idOfSlot(b, store);
+  ctx.events.push({ kind: "councilGrain", id, good, amount: due });
+  ctx.events.push({ kind: "goodsStored", id, good, amount: due });
+}
+
+export const councilGrainSystem: SystemDef<SimContext> = { id: "council.grain", cadence: "daily", staggered: false, run: councilGrain };
+
 // ------------------------------------------------------------------------- start values
 
 /** Goal predicates, in the order their codes are stored (FR-MISS-03). */
@@ -146,6 +196,9 @@ export const MISSION_MOVED_ON = 3;
 export const MISSION_STATUSES = ["playing", "won", "governing", "movedOn"] as const;
 export type MissionStatus = (typeof MISSION_STATUSES)[number];
 
+/** The most grain a mission may promise: what one cell of a store's stock can count. */
+export const MAX_COUNCIL_GRAIN = 0xffff;
+
 export interface MissionStart {
   startTick: number;
   startFunds: number;
@@ -154,6 +207,8 @@ export interface MissionStart {
   yearlyAllowance: number;
   lowFunds: number;
   debtFails: number;
+  /** Units of grain the Council sends to the first granary; 0 = none. */
+  councilGrain: number;
   missionLimits: number;
   allowedBuildings: Uint8Array;
   allowedRoads: Uint8Array;
@@ -190,13 +245,16 @@ export function readMissionStart(content: ContentDb, mission: MissionDef): Missi
   const spec = mission as MissionDef & {
     readonly startFunds?: unknown; readonly startYear?: unknown; readonly startMonth?: unknown; readonly startDay?: unknown;
     readonly councilPaysWages?: unknown; readonly allowedRoads?: unknown; readonly allowedBuildings?: unknown; readonly goals?: unknown;
-    readonly yearlyAllowance?: unknown; readonly lowFunds?: unknown; readonly failsByDebt?: unknown;
+    readonly yearlyAllowance?: unknown; readonly lowFunds?: unknown; readonly failsByDebt?: unknown; readonly councilGrain?: unknown;
   };
   const allowance = spec.yearlyAllowance === undefined ? 0 : spec.yearlyAllowance;
   const lowFunds = spec.lowFunds === undefined ? 0 : spec.lowFunds;
   if (!isInt(allowance) || allowance < 0) badMission("yearlyAllowance");
   if (!isInt(lowFunds) || lowFunds < 0) badMission("lowFunds");
   if (spec.failsByDebt !== undefined && typeof spec.failsByDebt !== "boolean") badMission("failsByDebt");
+  // A store's stock is counted in 16 bits.
+  const grain = spec.councilGrain === undefined ? 0 : spec.councilGrain;
+  if (!isInt(grain) || grain < 0 || grain > MAX_COUNCIL_GRAIN) badMission("councilGrain");
   const calendar = content.calendar;
   const real = isInt(spec.startFunds);
   // The date: a year counted from 1, a month index and a day index, as the content compiles them.
@@ -245,6 +303,8 @@ export function readMissionStart(content: ContentDb, mission: MissionDef): Missi
     yearlyAllowance: real ? (allowance as number) : 0,
     lowFunds: real ? (lowFunds as number) : 0,
     debtFails: real && spec.failsByDebt !== false ? 1 : 0,
+    // The Council's grain is for real missions too.
+    councilGrain: real ? (grain as number) : 0,
     missionLimits: limited ? 1 : 0,
     allowedBuildings: flagsOf(spec.allowedBuildings, content.buildings.length, "allowedBuildings"),
     allowedRoads: flagsOf(spec.allowedRoads, content.roads.length, "allowedRoads"),

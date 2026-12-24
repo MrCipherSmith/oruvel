@@ -88,6 +88,7 @@ export function encodeState(state: SimState, content: ContentDb): SaveDoc {
       lowFunds: state.lowFunds,
       debtFails: state.debtFails,
       rescueGiftSent: state.rescueGiftSent,
+      councilGrainDue: state.councilGrainDue,
       ledgerThisYear: state.ledgerThisYear.slice(),
       ledgerLastYear: state.ledgerLastYear.slice(),
       allowedBuildings: state.allowedBuildings.slice(),

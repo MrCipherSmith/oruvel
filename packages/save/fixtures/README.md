@@ -11,6 +11,7 @@ saves players have.
 | `v2-scripted-city.rcsave` | 2 | `pnpm --filter @rc/save fixture` | the same city at tick 10,270: second year, flood on the plain, fertile soil, a forecast made. Its path queue is empty: no system asks for paths yet. It has the older shape of version 2 (no people, goods or purse), which the 2 to 3 migration completes |
 | `v3-scripted-city.rcsave` | 3 | `pnpm --filter @rc/save fixture` | the same streets at tick 10,270 in a city held to a purse: 1,500 rings at the start and 804 left, last year's ledger with its construction line, the Council paying wages, a list of allowed kinds, two goals not yet met (250 residents, 60 barley), 15 residents, a flood plot on the plain, and both wells moved to where there is groundwater. No fire, rubble or developer mark |
 | `v4-scripted-city.rcsave` | 4 | `pnpm --filter @rc/save fixture` | the same city under the Council's purse: a mission with a yearly allowance of 130 rings (one has arrived: 934 rings, and the ledger's allowance line holds 130 this year), a low-funds line of 100, failure by debt switched off, and the rescue gift not yet sent |
+| `v5-scripted-city.rcsave` | 5 | `pnpm --filter @rc/save fixture` | the same city in a mission that promises grain for the first granary: 20 units of barley from the Council arrived on the second day and lie in the granary (this mission allows no stall, so nobody fetched them), nothing more is owed (`councilGrainDue` 0), and the barley goal of 60 is not met |
 
 All of it is this project's own: a map and a list of orders written for this purpose.
 

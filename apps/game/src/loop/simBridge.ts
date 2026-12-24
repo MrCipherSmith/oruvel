@@ -111,6 +111,11 @@ const ROLE_CATEGORY: Readonly<Record<BuildingRole, BuildCategoryId>> = {
 };
 
 // GAP: content has no purpose line per kind. The key is formed from the name key.
+/**
+ * The purpose line of a food store's card while the Council's grain waits for the town's first one. The text
+ * names the granary, the one kind of food store the content has; a second kind needs a line of its own.
+ */
+const COUNCIL_GRAIN_PURPOSE: TextKey = "building.granary.purpose.councilGrain";
 const purposeKeyOf = (nameKey: TextKey): TextKey => `${nameKey.endsWith(".name") ? nameKey.slice(0, -".name".length) : nameKey}.purpose`;
 
 /** The state chip of a plot by the core's plot state: idle, sown, cut. */
@@ -249,12 +254,17 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   // ---- Build list: content and mission decide what is listed; funds decide what is unmet. ----
   let build: BuildListSample | null = null;
   let buildFunds: number | null | undefined;
+  let buildGrain: boolean | undefined;
+  /** The card of a store the Council's grain waits for says so, so that the player knows before building. */
+  const grainStore = (kind: BuildingKindDef): boolean =>
+    kind.storage !== null && kind.storage.accepts.includes(content.goods[view.mission.councilGrainGood]?.category ?? "food");
   const entryFor = (choice: ToolChoice, nameKey: TextKey, cost: number, costPer: "each" | "tile", funds: number | null): Omit<BuildEntrySample, "hotkey"> => ({
     choice, nameKey, purposeKey: purposeKeyOf(nameKey), cost, costPer,
     unmet: funds !== null && funds < cost ? [{ key: "ui.tray.unmet.funds", params: { missing: cost - funds } }] : [],
   });
   const buildList = (funds: number | null): BuildListSample => {
-    if (build !== null && funds === buildFunds) return build;
+    const grainWaits = view.mission.councilGrainWaiting > 0;
+    if (build !== null && funds === buildFunds && grainWaits === buildGrain) return build;
     const byCategory = new Map<BuildCategoryId, Omit<BuildEntrySample, "hotkey">[]>();
     const put = (category: BuildCategoryId, entry: Omit<BuildEntrySample, "hotkey">): void => {
       const list = byCategory.get(category) ?? [];
@@ -268,11 +278,13 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     content.buildings.forEach((kind: BuildingKindDef, index) => {
       if (mission !== null && !mission.allowedBuildings.includes(index)) return;
       const choice: ToolChoice = { kind: "building", id: kind.id };
-      put(ROLE_CATEGORY[kind.role], kind.plot === null
+      const entry = kind.plot === null
         ? entryFor(choice, kind.nameKey, kind.cost, "each", funds)
-        : entryFor(choice, kind.nameKey, kind.plot.costPerTile, "tile", funds));
+        : entryFor(choice, kind.nameKey, kind.plot.costPerTile, "tile", funds);
+      put(ROLE_CATEGORY[kind.role], grainWaits && grainStore(kind) ? { ...entry, purposeKey: COUNCIL_GRAIN_PURPOSE } : entry);
     });
     buildFunds = funds;
+    buildGrain = grainWaits;
     build = {
       categories: BUILD_CATEGORIES.map((id, index) => ({
         id,

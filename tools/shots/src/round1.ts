@@ -159,8 +159,9 @@ export async function runRound1Shots(args: ReadonlyMap<string, string>): Promise
 
     // ---- Fire in a town without a watch post (efficiency player D-1) ----
     await open("r1-fire");
-    // A game day, so that the watch has looked at the town once.
-    await waitFor("the card of a fire", async () => (await count(card("fire.burning"))) > 0, 180_000);
+    // The save is taken a tick before a fire starts; some game days later its building has
+    // burnt down while another one burns (see round1-scenes.ts), and both cards are there.
+    await waitFor("the cards of a fire and of rubble", async () => (await count(card("fire.burning"))) > 0 && (await count(card("fire.rubble"))) > 0, 180_000);
     await pause(true);
     await settle();
     console.log(`  cards: ${(await cards()).join(", ")}`);

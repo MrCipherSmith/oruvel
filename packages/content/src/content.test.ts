@@ -190,7 +190,7 @@ describe("data set 1 (PRD sections 6 to 8)", () => {
     expect(content.economy).toMatchObject({ taxStepsPercent: [0, 50, 100, 150, 200], defaultTaxStep: 2, refundPercent: 100, fullRefundDays: 6, debtLimit: -2000, debtYears: 3, rescueGift: 1500 });
     expect(content.labour).toMatchObject({ minEfficiencyPercent: 25, wageSteps: [4, 6, 8, 10, 12], defaultWageStep: 2, wageWorkers: 10 });
     expect(content.labour.sectors.length).toBe(9);
-    expect(content.risk).toMatchObject({ markerAt: 60, eventAt: 100, eventChancePercentPerMonth: 20, fireBurnDays: 5, fireSpreadPercentPerDay: 25, rebuildCostPercent: 50 });
+    expect(content.risk).toMatchObject({ markerAt: 60, eventAt: 100, eventChancePercentPerMonth: 8, fireBurnDays: 5, fireSpreadPercentPerDay: 10, rebuildCostPercent: 50 });
   });
 
   it("compiles mission 1 with start values, allowed buildings and goals", () => {

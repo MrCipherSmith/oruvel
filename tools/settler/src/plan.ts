@@ -57,6 +57,26 @@ export interface SettlerPlan {
   };
   /** Jobs a new building may create beyond the present workforce. */
   readonly labourSlack: number;
+  /**
+   * Optional, and absent in a mission's plan file: how a careless town is played in the
+   * balance tool's sweeps (`pnpm balance --plan`). `maxPosts` is the most watch posts ever
+   * built; `postAtStreetEnd` puts a post where it watches least, at an end of a street,
+   * instead of in the middle of the town; `rebuild` false leaves rubble as it lies.
+   */
+  readonly careless?: { readonly maxPosts?: number; readonly postAtStreetEnd?: boolean; readonly rebuild?: boolean };
+}
+
+/** The plans `pnpm balance --plan` can play, by name. */
+export const PLAN_VARIANTS = ["shipped", "no-post", "bad-post"] as const;
+export type PlanVariant = (typeof PLAN_VARIANTS)[number];
+
+/** A mission's plan, played as shipped, with no watch post at all, or with one post at the end of a street. */
+export function planVariant(plan: SettlerPlan, variant: PlanVariant, rebuild = true): SettlerPlan {
+  const careless = {
+    ...(variant === "no-post" ? { maxPosts: 0 } : variant === "bad-post" ? { maxPosts: 1, postAtStreetEnd: true } : {}),
+    ...(rebuild ? {} : { rebuild: false }),
+  };
+  return Object.keys(careless).length === 0 ? plan : { ...plan, careless };
 }
 
 const STRINGS = ["mission", "road", "house", "well", "granary", "stall", "post", "plot"] as const;
@@ -99,6 +119,16 @@ export function parsePlan(doc: unknown): SettlerPlan {
   const offsets = read(doc, "streets.offsets");
   if (!Array.isArray(offsets) || offsets[0] !== 0 || !offsets.every((v) => Number.isInteger(v))) {
     throw new Error("settler plan: streets.offsets must be whole numbers, the first of them 0");
+  }
+  const careless = read(doc, "careless");
+  if (careless !== undefined) {
+    const maxPosts = read(doc, "careless.maxPosts");
+    if (typeof careless !== "object" || careless === null) throw new Error("settler plan: careless must be an object");
+    if (maxPosts !== undefined && (typeof maxPosts !== "number" || !Number.isInteger(maxPosts) || maxPosts < 0)) throw new Error("settler plan: careless.maxPosts must be a whole number from 0");
+    for (const key of ["postAtStreetEnd", "rebuild"]) {
+      const value = read(doc, `careless.${key}`);
+      if (value !== undefined && typeof value !== "boolean") throw new Error(`settler plan: careless.${key} must be true or false`);
+    }
   }
   const plan = doc as SettlerPlan;
   if (plan.site.rowMin > plan.site.rowMax) throw new Error("settler plan: site.rowMin is above site.rowMax");

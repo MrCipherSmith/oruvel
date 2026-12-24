@@ -100,7 +100,7 @@ export interface PlotHarvestedEvent {
   readonly amount: number;
 }
 
-/** A carter put goods into a storage building. */
+/** Goods entered a storage building: a carter's load, or the Council's grain (then a "councilGrain" event stands just before it). */
 export interface GoodsStoredEvent {
   readonly kind: "goodsStored";
   /** Id of the storage building. */
@@ -190,6 +190,19 @@ export interface CouncilGiftEvent {
   readonly funds: number;
 }
 
+/**
+ * The Council's grain for the town's first granary arrived (systems/mission/mission.ts): once
+ * in a mission that promises it. A "goodsStored" event for the same store, good and amount
+ * follows it in the same tick.
+ */
+export interface CouncilGrainEvent {
+  readonly kind: "councilGrain";
+  /** Id of the storage building that received it. */
+  readonly id: number;
+  readonly good: number;
+  readonly amount: number;
+}
+
 /** A developer command was accepted; the city is marked from now on (`SimView.devCommandsUsed`). */
 export interface DevCommandUsedEvent {
   readonly kind: "devCommandUsed";
@@ -206,6 +219,7 @@ export type SimEvent =
   | MissionWonEvent
   | MissionContinuedEvent
   | CouncilGiftEvent
+  | CouncilGrainEvent
   | DevCommandUsedEvent
   | ResidentsChangedEvent
   | HouseTierChangedEvent
