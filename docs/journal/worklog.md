@@ -200,3 +200,8 @@ This repository starts from one commit, so the earlier steps are listed here onc
   as well. Such a window now scrolls its own page; the map and the zoom of the page stay still
   under it. The browser walk of the book turns a real wheel from now on. The pictures of people in
   the book still come from the old figure recipes and are being drawn anew.
+- The Council pays for deeds (`D_council_pays_for_deeds`), several recorded lines for a moment and
+  letters inside mission 1 (`D_voice_variants`), and music that follows the town
+  (`D_music_moods`) were joined into one tree. Lines that are only true without the Council's
+  deeds are held back while the deeds stand. Of the ideas for a yearly decision the owner chose
+  the Council's question, and agreed that debt is for water and food only.

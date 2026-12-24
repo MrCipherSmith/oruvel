@@ -23,10 +23,7 @@ commit it serves.
 | Line | Branch | State | What is left |
 |---|---|---|---|
 | Play on a phone and a tablet | none (two steps merged) | The analysis, the plan and the corrections to the specification are in `docs/planning/touch/`; the corrections are not applied yet. Merged: the first step, "see and reach" (`D_touch_see_and_reach`), and the upright phone with touch gestures (`D_touch_upright_phone`): a window narrower than 500 px has its own arrangement (`data-rc-window="tall"`), fingers pan, pinch and twist the map in every arrangement, a finger builds through a draft that is confirmed, and both the camera buttons and the gestures are on screen until the owner chooses. The first step was tried on a real phone held sideways (one recorded line of sizes); the upright arrangement, the gestures and the new inset rule are checked in emulation only. | The owner tries the upright build and sends pictures with the size line (`debug=1`), upright and sideways. Then: an overview map (asked for by the owner; the rows keep room for its button), the choice between camera buttons and gestures, the touch plan and `spec-corrections.md` brought in line with the upright arrangement (they still describe a phone held sideways only), and the next packages of the touch slice. Known gaps are listed under "Deliberately not built" in the decision entry. |
-| The Council pays for deeds | `feat/council-pays-for-deeds` | In work, after the owner found that a town can be built into debt at once and then left alone: the debt shrinks to a small reserve, the gift for falling below zero goes, and the Council sends rings in portions for steps the town reaches, each with a short letter. Still no tax in mission 1. A page of ideas for decisions through the year is written with it (`docs/planning/m1-decisions-through-the-year.md`); nothing of it is built without the owner's choice. | Numbers measured by the settler, the spoken lines about money checked against the new rule, decision `D_council_pays_for_deeds`, checks, pull request. |
-| More spoken lines | `voice/more-lines-ru` (texts and recordings, kept as delivered), `feat/voice-variants` (code) | 103 new Russian lines and letters are written and recorded (one synthesised voice, used with permission). The code is in work: a pool of variants per moment and a random choice outside the simulation. | Both catalogues, a place on screen for the letters inside a mission, the voice check for the new lists, decision `D_voice_variants`, checks, pull request; somebody listens to the recordings. |
 | Controls on a computer | none yet | Asked for by the owner: an overview map and map layers, faster movement of the map (screen edge, arrows, drag, wheel towards the pointer), building by drag, a key per building and a key that repeats the last one. | Can start: "Hands free and folding notices", which changed the same files, is merged. |
-| Music | `feat/music` | Five calm tracks marked CC0 on their own pages were heard by the owner, who chose music that follows the town: a calm piece at the start, another for the routine, a third while the town is in trouble. One of the five comes from another game's soundtrack and is left out for that reason. In work. | The player for music, its volume and switch, records in `assets/origin-log/`, decision `D_music_moods`, checks, pull request; somebody listens in the game. |
 | A town can be lost | `feat/town-can-be-lost` | Asked for by the owner: one plain rule for every trouble. A town is lost when almost nobody is left in it, after warnings and time to save it; in mission 1 it is possible but hard to reach. The final screen offers a new start of the mission and a short chronicle of why the town perished. The design, with measured runs and two screens, is in work (`docs/planning/town-lost.md`). | The owner's choice, then the rule in the simulation, the chronicle and the screen. |
 | Pictures of people in the reference book | `feat/book-portraits` | Asked for by the owner: the book still shows the old, boxy dolls; the portraits are to come from the same source as the people on the map. | Drawing, a look at every other picture of the book |
 | Fire and hunger as seen on the map | `feat/fire-and-hunger-seen` | In work: burning buildings with flame, smoke, soot and a fall into rubble, and signs of hunger on houses, stalls and the granary. | Drawing, an allowance for phones and for reduced motion, pictures, pull request. |
@@ -41,6 +38,20 @@ owner before mission 2: roadmap O-16 and O-17, and five new names.
 The map can be moved with anything in hand, one press steps back one level, and the Herald's
 cards fold into chips (`D_hands_free_and_folding_notices`). A real mouse and a real trackpad have
 not been tried; the menu has a row that sets what scrolling does.
+
+The Council pays for deeds (`D_council_pays_for_deeds`): mission 1 starts with 500 rings and sends
+the rest for eight steps of the town; debt is small and only for water and food. A town from an
+older save keeps its old terms, so the rule is seen in a new game. Of the ideas for decisions
+through the year (`docs/planning/m1-decisions-through-the-year.md`) the owner chose D, the
+Council's question; it is not started. The rule has been measured by the settler and not yet
+played by a person.
+
+The Herald has several lines for a moment and letters inside mission 1 (`D_voice_variants`), and
+music follows the town (`D_music_moods`): a piece for the start, one for the routine, one for
+trouble. Nobody has listened to the 103 new recordings in the game yet, and the levels of the
+music are measured, not heard. When the rule of a lost town is merged, its warnings are to count
+as trouble for the music. Three pieces are few for a long town: a second routine piece and a
+second trouble piece are proposed.
 
 The people of the streets have new bodies, clothes, tools and walks for every kind
 (`D_figures_own_code`), and nobody walks into the river any more. How the motion looks on a real
@@ -71,7 +82,7 @@ These are recorded here until the pull request of each line adds its entry.
 - 2026-12-24: the game keeps its opening view; the owner looks for well ground without help
   from the camera.
 - 2026-12-24: more spoken lines are wanted, two or three variants for an event that repeats,
-  chosen at random (see the row "More spoken lines").
+  chosen at random (`D_voice_variants`).
 - 2026-12-24: finish mission 1 and go on to mission 2 sooner; the game gets deeper mission by
   mission.
 - 2026-12-24: accounts with cloud saves are wanted, so that players are kept apart and a town
