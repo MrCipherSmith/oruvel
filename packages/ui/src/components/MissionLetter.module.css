@@ -96,9 +96,21 @@
   font-variant-numeric: tabular-nums;
 }
 
-.begin {
-  align-self: flex-end;
+/* The letter's last row: "listen" at the start where the letter has a voice, "begin" at the end. */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
   margin-block-start: 0.25rem;
+}
+
+.foot > :first-child:not(:last-child) {
+  margin-inline-end: auto;
+}
+
+.begin {
   padding: 0.4375rem 1rem;
   border-radius: 1.25rem;
   background: var(--rc-active);

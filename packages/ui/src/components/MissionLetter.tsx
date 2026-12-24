@@ -8,6 +8,7 @@ import { num, t } from "../text/runtime";
 import { CloseGlyph } from "./glyphs";
 import styles from "./MissionLetter.module.css";
 import plate from "./plate.module.css";
+import { ListenButton } from "./Voice"; // voice
 
 const close = (): void => {
   setLetterOpen(false);
@@ -38,9 +39,13 @@ export function MissionLetter() {
             </li>
           ))}
         </ul>
-        <button type="button" class={`${plate.button} ${styles.begin}`} data-testid="letter-begin" onClick={close}>
-          {t("guide.letter.begin")}
-        </button>
+        <div class={styles.foot}>
+          {/* voice: the letter read aloud, where it has a recording */}
+          <ListenButton panel="letter" />
+          <button type="button" class={`${plate.button} ${styles.begin}`} data-testid="letter-begin" onClick={close}>
+            {t("guide.letter.begin")}
+          </button>
+        </div>
       </section>
     </div>
   );

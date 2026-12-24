@@ -162,6 +162,9 @@ importers:
       '@rc/asset-kit':
         specifier: workspace:*
         version: link:../../packages/asset-kit
+      '@rc/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       pngjs:
         specifier: 7.0.0
         version: 7.0.0

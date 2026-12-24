@@ -8,6 +8,7 @@ import { BUILD_CATEGORIES } from "./bridge";
 import type { BuildCategoryId, InspectorActionId, SelectionRef, ShowMeTarget, SpeedStep, ToolChoice, UiBridge } from "./bridge";
 import { closeGuidanceLayer } from "./guidance"; // guidance
 import * as store from "./store";
+import { closeVoiceLayer } from "./voice"; // voice
 
 let bridge: UiBridge | null = null;
 
@@ -153,6 +154,8 @@ export function closeTopLayer(): boolean {
   }
   // guidance: the Council's letter, then the Herald log.
   if (closeGuidanceLayer()) return true;
+  // voice: its setting, when unfolded.
+  if (closeVoiceLayer()) return true;
   if (store.openCategory.value !== null || store.tool.value !== null) {
     store.openCategory.value = null;
     putToolDown();

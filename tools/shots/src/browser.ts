@@ -19,11 +19,14 @@ export interface BrowserPage {
   waitForFunction(expression: string, arg?: unknown, options?: { timeout?: number; polling?: number }): Promise<unknown>;
   on(event: "console", listener: (message: { type(): string; text(): string }) => void): void;
   on(event: "pageerror", listener: (error: Error) => void): void;
+  on(event: "request", listener: (request: { url(): string }) => void): void;
+  on(event: "response", listener: (response: { url(): string; status(): number }) => void): void;
   locator(selector: string): {
     screenshot(options?: { path?: string; timeout?: number }): Promise<Uint8Array>;
     /** A real click in the middle of the element; waits until it can be clicked and nothing covers it. */
     click(options?: { timeout?: number }): Promise<void>;
     count(): Promise<number>;
+    focus(options?: { timeout?: number }): Promise<void>;
     innerText(options?: { timeout?: number }): Promise<string>;
   };
   screenshot(options?: { path?: string }): Promise<Uint8Array>;
@@ -103,6 +106,7 @@ const MIME: Record<string, string> = {
   ".wasm": "application/wasm",
   ".bin": "application/octet-stream",
   ".glb": "model/gltf-binary",
+  ".m4a": "audio/mp4",
   ".webmanifest": "application/manifest+json",
 };
 
@@ -158,6 +162,8 @@ export interface SessionOptions extends LaunchOptions {
   /** Query string without the leading "?". */
   readonly query: string;
   readonly readyTimeoutMs: number;
+  /** Called with the new page before it loads anything: for a listener that must miss nothing. */
+  readonly beforeLoad?: (page: BrowserPage) => void;
 }
 
 /** Opens the spike page and waits until it reports that the first frame is drawn. */
@@ -195,6 +201,7 @@ export async function openPage(options: SessionOptions, handle: string, label: s
     page.on("pageerror", (error) => {
       consoleErrors.push(error.message);
     });
+    options.beforeLoad?.(page);
     await page.goto(`${base}${base.includes("?") ? "&" : "?"}${options.query}`, { waitUntil: "load", timeout: 60_000 });
     await page.waitForFunction(`window.${handle} && (window.${handle}.ready || window.${handle}.error)`, undefined, {
       timeout: options.readyTimeoutMs,

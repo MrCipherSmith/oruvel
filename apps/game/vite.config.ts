@@ -143,6 +143,14 @@ function fontFiles(): Plugin {
 /** Cloudflare Pages accepts files up to 25 MiB (INF-M9); the precache takes the same limit. */
 const MAX_PRECACHE_FILE_BYTES = 25 * 1024 * 1024;
 
+/** A shipped recording of the voice: `voice/<language>/<line>.<language>.m4a`, with the hash of the file as its query. */
+const VOICE_FILE = /\/voice\/[a-z]{2}\/[a-z0-9.]+\.m4a(\?.*)?$/;
+/**
+ * Recordings the service worker keeps at most. Eight missions of about 25 lines in two
+ * languages are 400; the rest is room for recordings that were made again, until they age out.
+ */
+const VOICE_CACHE_ENTRIES = 600;
+
 // Static site (INF-M2). The web build goes to `dist/web`: `dist/` itself also receives the
 // TypeScript declaration output of `tsc -b`, and both are git-ignored.
 //
@@ -188,6 +196,19 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,json,glb,png,bin,woff2}"],
         maximumFileSizeToCacheInBytes: MAX_PRECACHE_FILE_BYTES,
         cleanupOutdatedCaches: true,
+        // The voice (D_voice_in_game) is not part of the precache: a player who has it turned
+        // off, or reads a language that has no recordings, downloads none of it. A recording
+        // is kept the first time it is fetched, and the page fetches the recordings of the
+        // mission being played once the first of them is spoken (`game.ts`), so that the
+        // voice goes on without a network. Its address carries a hash of the file, so a
+        // recording that was made again is fetched anew and the old one ages out.
+        runtimeCaching: [
+          {
+            urlPattern: VOICE_FILE,
+            handler: "CacheFirst",
+            options: { cacheName: "voice", expiration: { maxEntries: VOICE_CACHE_ENTRIES }, cacheableResponse: { statuses: [200] } },
+          },
+        ],
       },
     }),
   ],

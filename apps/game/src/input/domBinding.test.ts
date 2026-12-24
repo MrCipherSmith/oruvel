@@ -137,6 +137,7 @@ describe("input binding", () => {
     expect(focusKind(element("input"))).toBe("text");
     expect(focusKind(element("input", { type: "search" }))).toBe("text");
     expect(focusKind(element("input", { type: "checkbox" }))).toBe("control");
+    expect(focusKind(element("input", { type: "range" }))).toBe("text"); // the arrows move a slider
     expect(focusKind(element("textarea"))).toBe("text");
     expect(focusKind(element("div", { contenteditable: "true" }))).toBe("text");
     expect(focusKind(element("button"))).toBe("control");

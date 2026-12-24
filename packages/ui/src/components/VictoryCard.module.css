@@ -41,6 +41,17 @@
   overflow-wrap: anywhere;
 }
 
+/* The Council's letter: set apart from the card's own line, in the hand of the letters. */
+.letter {
+  margin: 0.25rem 0;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 0.1875rem solid var(--rc-active);
+  font-family: var(--rc-font-display);
+  font-size: var(--rc-text-m);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
 .choices {
   display: flex;
   flex-direction: column;

@@ -2,7 +2,8 @@
 // edges. Top row: status cluster at the left, goal pills in the middle, time control at
 // the right. Middle row: free for the map, with the inspector drawer at the right edge
 // while something is selected. Bottom row: the tray above the build dock in the centre,
-// the undo chip at the right. The three rows are a grid, so panels cannot overlap by
+// the undo chip and the voice setting at the right, and above them, while the herald
+// speaks, the strip of his words. The three rows are a grid, so panels cannot overlap by
 // construction. The refusal message and the confirmation and the victory card lie over everything.
 // Every panel has its own error boundary.
 
@@ -21,6 +22,7 @@ import { StatusCluster } from "./StatusCluster";
 import { TimeControl } from "./TimeControl";
 import { UndoChip } from "./UndoChip";
 import { VictoryCard } from "./VictoryCard";
+import { VoiceControl, VoiceStrip } from "./Voice"; // voice
 
 export function App() {
   return (
@@ -66,6 +68,10 @@ export function App() {
         </div>
       </div>
       <div class={styles.bottom}>
+        {/* voice: the words of the line the herald is saying */}
+        <PanelBoundary panel="voiceStrip">
+          <VoiceStrip />
+        </PanelBoundary>
         <PanelBoundary panel="tray">
           <BuildTray />
         </PanelBoundary>
@@ -75,6 +81,10 @@ export function App() {
             <BuildDock />
           </PanelBoundary>
           <div class={styles.dockEnd}>
+            {/* voice: its one setting, in the lower right corner; the undo chip stands beside it */}
+            <PanelBoundary panel="voice">
+              <VoiceControl />
+            </PanelBoundary>
             <PanelBoundary panel="undo">
               <UndoChip />
             </PanelBoundary>

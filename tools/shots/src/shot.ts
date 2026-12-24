@@ -25,6 +25,10 @@
 //   pnpm shot --signs               what the town shows about itself: lots empty, awaited and lived in,
 //                                   buildings at work and idle, the terraces with a plot in hand, a
 //                                   ringed place, people of a dry house (see signs.ts)
+//   pnpm shot --voice               the voice in the built game, behind the site's own headers: the
+//                                   letter is asked for and played after the first click and not
+//                                   before, a muted game and an English one ask for no recording,
+//                                   and the words are on screen every time (see voice.ts)
 //   pnpm shot --streets             only the last part of it: the people in the streets of a town
 //                                   of 250, and what drawing them costs (see streets.ts)
 
@@ -138,6 +142,12 @@ if (args.has("play")) {
   if (!(await runPlayShots(args))) {
     process.exitCode = 1;
   }
+} else if (args.has("voice")) {
+  const { runVoiceCheck } = await import("./voice.js");
+  const problems = await runVoiceCheck(args);
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "voice check: PASS" : "voice check: FAIL");
+  if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("signs")) {
   const { runSignShots } = await import("./signs.js");
   if (!(await runSignShots(args))) process.exitCode = 1;

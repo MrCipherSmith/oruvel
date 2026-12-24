@@ -119,8 +119,16 @@
   inline-size: 100%;
 }
 
+/*
+ * The right cell: the voice setting in the corner and the undo chip beside it. Both are laid
+ * from the corner inwards, and where they do not fit in one line (a narrow window, the
+ * setting unfolded) the chip stands above the setting instead of under the dock. The lower
+ * left corner stays free: the new-version card of the shell stands there.
+ */
 .dockEnd {
   display: flex;
-  justify-content: flex-end;
+  flex-flow: row-reverse wrap-reverse;
+  align-items: center;
+  gap: var(--rc-gap);
   min-inline-size: 0;
 }

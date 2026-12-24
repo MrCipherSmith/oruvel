@@ -9,6 +9,7 @@ import { App } from "./components/App";
 import styles from "./components/App.module.css";
 import { connectGuidance } from "./guidance"; // guidance
 import * as store from "./store";
+import { connectVoice } from "./voice"; // voice
 import { language, setLanguage, type Language } from "./text/runtime";
 import "./theme.css";
 
@@ -79,6 +80,7 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
       render(null, root);
       stopSamples();
       connectGuidance(null); // guidance
+      connectVoice(null); // voice
       store.resetPanels();
       stopLanguage();
       stopScale();

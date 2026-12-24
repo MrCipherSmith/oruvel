@@ -38,3 +38,7 @@ export type {
   LetterGoal, LetterSample, PlaceLabelSample,
 } from "./guidance";
 // --- guidance: end ---
+// --- voice (the strip of the herald's words, "listen" of a letter, the voice setting): begin ---
+export { connectVoice } from "./voice";
+export type { VoiceBridge, VoiceLineSnapshot, VoicePanel, VoiceSnapshot } from "./voice";
+// --- voice: end ---

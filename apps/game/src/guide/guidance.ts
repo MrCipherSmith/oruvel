@@ -13,7 +13,7 @@ import type { JsonObject } from "@rc/save";
 import type { SimEvent, SimView } from "@rc/sim-core";
 import type { GuidanceBridge, GuidanceSample, GuideSample, HouseNeedsSample, LetterGoal, LetterSample, PlaceLabelSample, SelectionRef, TextParams } from "@rc/ui";
 
-import { createHerald, type GameDay, type HeraldSnapshot } from "../herald/herald";
+import { createHerald, type GameDay, type HeraldMessage, type HeraldSnapshot } from "../herald/herald";
 import { ENTRY_REACH_TILES } from "../tools/tunables";
 import { HERALD_TUNABLES, type HeraldTunables, type WatchTunables } from "../herald/tunables";
 import { createTownWatch, type WatchMemory } from "../herald/watch";
@@ -61,6 +61,14 @@ export interface GuidanceOptions {
   /** Moves the middle of the view to a tile. */
   moveView(x: number, y: number): void;
   select(selection: SelectionRef | null): void;
+  /**
+   * voice: told of the events of a step with the messages the watch made of them, each frame
+   * of what the watch's look told (often nothing), and when the letter is opened or closed.
+   * The listener gives nothing back.
+   */
+  heard?(events: readonly SimEvent[], messages: readonly HeraldMessage[]): void;
+  looked?(messages: readonly HeraldMessage[]): void;
+  onLetter?(open: boolean): void;
   readonly heraldTunables?: Partial<HeraldTunables>;
   readonly watchTunables?: Partial<WatchTunables>;
 }
@@ -170,6 +178,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
   const openLetter = (open: boolean): void => {
     if (open === letterOpen) return;
     letterOpen = open;
+    options.onLetter?.(open); // voice
     const time = options.time;
     if (time === undefined) return;
     if (open) {
@@ -239,13 +248,16 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     options.loop.onEvents((events) => {
       const nowMs = clock.now();
       const today = day();
-      for (const message of watch.events(events)) herald.post(message, nowMs, today);
+      const messages = watch.events(events);
+      for (const message of messages) herald.post(message, nowMs, today);
+      options.heard?.(events, messages); // voice
       // A placement or a clearing changes the guide's steps at once.
       if (events.some((event) => event.kind === "buildingAdded" || event.kind === "buildingRemoved" || event.kind === "roadsChanged")) facts = null;
       dirty = true;
     }),
     options.loop.onFrame(({ nowMs }) => {
       const told = watch.look();
+      options.looked?.(told); // voice
       if (told.length > 0) {
         const today = day();
         for (const message of told) herald.post(message, nowMs, today);

@@ -10,12 +10,16 @@
     "build": "tsx src/cli.ts build",
     "lint": "tsx src/cli.ts lint",
     "sheet": "tsx src/cli.ts sheet",
-    "palette-table": "tsx src/cli.ts palette-table"
+    "palette-table": "tsx src/cli.ts palette-table",
+    "voice-check": "tsx src/cli.ts voice-check",
+    "voice-measure": "tsx src/cli.ts voice-measure",
+    "voice-encode": "tsx src/cli.ts voice-encode"
   },
   "dependencies": {
     "@gltf-transform/core": "4.5.1",
     "@gltf-transform/functions": "4.5.1",
     "@rc/asset-kit": "workspace:*",
+    "@rc/content": "workspace:*",
     "pngjs": "7.0.0"
   },
   "devDependencies": {

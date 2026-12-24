@@ -7,10 +7,12 @@ import { useEffect, useRef } from "preact/hooks";
 import { continueMission } from "../actions";
 import * as store from "../store";
 import { t } from "../text/runtime";
+import { voice } from "../voice"; // voice
 import { CheckGlyph } from "./glyphs";
 // The shared plate styles come first, so that a panel's own rules win over the bare button's.
 import plate from "./plate.module.css";
 import styles from "./VictoryCard.module.css";
+import { ListenButton } from "./Voice"; // voice
 
 export function VictoryCard() {
   const victory = store.victory.value;
@@ -21,6 +23,7 @@ export function VictoryCard() {
   }, [open]);
   if (victory === null) return null;
   const { canMoveOn } = victory;
+  const letterKey = voice.value?.victoryKey ?? null;
   return (
     <div class={styles.scrim} data-testid="victory-scrim">
       <section class={`${plate.plate} ${styles.card}`} role="dialog" aria-modal="true" aria-label={t("ui.victory.title")} data-testid="victory-card">
@@ -30,6 +33,13 @@ export function VictoryCard() {
         </h2>
         <p class={styles.mission}>{t(victory.missionKey)}</p>
         <p class={styles.line}>{t("event.mission.won")}</p>
+        {/* voice: the Council's letter on the victory, its words and the way to hear them */}
+        {letterKey === null ? null : (
+          <p class={styles.letter} data-value="letter">
+            {t(letterKey)}
+          </p>
+        )}
+        <ListenButton panel="victory" />
         <div class={styles.choices}>
           <button ref={stay} type="button" class={`${plate.button} ${styles.choice}`} data-testid="victory-stay" onClick={() => continueMission("stayAndGovern")}>
             <span class={styles.name}>{t("ui.victory.stay")}</span>

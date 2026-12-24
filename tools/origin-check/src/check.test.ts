@@ -158,7 +158,8 @@ describe("origin check on this repository's log", () => {
   async function realRoot(): Promise<string> {
     const root = mkdtempSync(join(tmpdir(), "rc-origin-real-"));
     cpSync(join(REPO_ROOT, "assets/origin-log"), join(root, "assets/origin-log"), { recursive: true });
-    for (const dir of ["apps/game/public", "packages/content/data", "packages/content/text", "packages/map-tools/data", "packages/save/fixtures", "packages/ui/src/fonts"]) {
+    // `assets/src/voice` does not ship; the voice records name the masters beside the shipped files, and a record's path must exist.
+    for (const dir of ["apps/game/public", "packages/content/data", "packages/content/text", "packages/map-tools/data", "packages/save/fixtures", "packages/ui/src/fonts", "assets/src/voice"]) {
       cpSync(join(REPO_ROOT, dir), join(root, dir), { recursive: true });
     }
     await buildAssets({ recipesDir: join(REPO_ROOT, "assets/recipes"), outDir: join(root, "assets/built"), labelRoot: REPO_ROOT });

@@ -1,11 +1,16 @@
-// Command line of the asset build: `build`, `lint`, `sheet`.
+// Command line of the asset build: `build`, `lint`, `sheet`, and the voice.
 //   pnpm assets        -> build   recipes -> assets/built/**.glb, palette.png and icons/**
-//   pnpm assets:lint   -> lint    every built .glb, icon and glyph atlas against the style guide's limits
+//   pnpm assets:lint   -> lint    every built .glb, icon and glyph atlas against the style guide's limits,
+//                                 and the shipped voice files against their masters
 //   pnpm assets:sheet  -> sheet   one contact-sheet PNG per category, plus icons and glyphs, in assets/built/sheets
+//   pnpm voice:check   -> voice-check    lines, masters, shipped files and their list agree (needs no encoder)
+//   pnpm voice:measure -> voice-measure  what can be measured of every master, for whoever prepares them (loudness needs ffmpeg)
+//   pnpm voice:encode  -> voice-encode   masters -> apps/game/public/voice/**.m4a and the list of them (needs ffmpeg)
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ASSET_CATEGORIES } from "@rc/asset-kit";
+import { loadVoice, loadVoiceFiles, textCatalogues } from "@rc/content";
 import { buildAssets, listFiles } from "./build.js";
 import { formatIconLintReport, lintIconsDirectory } from "./icon-lint.js";
 import { glyphSheetEntries, iconSheetEntries, renderIconSheet } from "./icon-sheet.js";
@@ -16,6 +21,8 @@ import {
   type SheetItem,
 } from "./sheet.js";
 import { STYLE_GUIDE, withPaletteTable } from "./style-guide.js";
+import { checkVoice, formatVoiceCheck, type VoiceCheck } from "./voice/check.js";
+import { encodeVoice, ffmpegVersion, formatEncodeReport, measureLoudness } from "./voice/encode.js";
 
 async function build(): Promise<number> {
   const built = await buildAssets({ recipesDir: RECIPES_DIR, outDir: BUILT_DIR, labelRoot: REPO_ROOT });
@@ -39,11 +46,52 @@ async function lint(): Promise<number> {
   const icons = lintIconsDirectory(ICONS_DIR);
   writeFileSync(join(REPORTS_DIR, "icon-lint-report.json"), `${JSON.stringify(icons, null, 2)}\n`);
   console.log(formatIconLintReport(icons));
+  const voice = voiceChecked();
+  console.log(formatVoiceCheck(voice));
   if (report.files === 0 || icons.files === 0) {
     console.error("asset lint: nothing to check; run `pnpm assets` first");
     return 1;
   }
-  return report.errors === 0 && icons.errors === 0 ? 0 : 1;
+  return report.errors === 0 && icons.errors === 0 && voice.errors.length === 0 ? 0 : 1;
+}
+
+const voiceChecked = (): VoiceCheck => checkVoice({ root: REPO_ROOT, voice: loadVoice(), files: loadVoiceFiles(), catalogues: textCatalogues });
+
+function voiceCheck(): Promise<number> {
+  const check = voiceChecked();
+  console.log(formatVoiceCheck(check));
+  return Promise.resolve(check.errors.length === 0 ? 0 : 1);
+}
+
+/** One row for each master: what the samples say, and the loudness where ffmpeg is installed. */
+function voiceMeasure(): Promise<number> {
+  const check = voiceChecked();
+  const loud = ffmpegVersion() !== null;
+  if (!loud) console.log("ffmpeg was not found: loudness and true peak are not measured");
+  console.log("line                           rate bits   file s speech s (guide)  head ms tail ms  peak dB clipped pause ms   LUFS    LRA     TP");
+  let seconds = 0;
+  for (const facts of check.masters) {
+    const { line } = facts;
+    seconds += facts.seconds;
+    const loudness = loud ? measureLoudness(join(REPO_ROOT, line.master)) : null;
+    console.log([
+      `${line.id} (${line.language})`.padEnd(30), String(facts.sampleRate).padStart(5), String(facts.bits).padStart(3), facts.seconds.toFixed(2).padStart(8),
+      facts.speechSeconds.toFixed(2).padStart(8), `(${String(line.secondsMin)}-${String(line.secondsMax)})`.padEnd(8), facts.headMs.toFixed(0).padStart(7),
+      facts.tailMs.toFixed(0).padStart(7), facts.peakDb.toFixed(2).padStart(8), String(facts.clipped).padStart(7), facts.longestPauseMs.toFixed(0).padStart(8),
+      ...(loudness === null ? [] : [loudness.lufs.toFixed(1).padStart(6), loudness.rangeLu.toFixed(1).padStart(6), loudness.truePeakDb.toFixed(1).padStart(6)]),
+    ].join(" "));
+  }
+  console.log(`${String(check.masters.length)} masters, ${seconds.toFixed(1)} s`);
+  console.log(formatVoiceCheck(check));
+  return Promise.resolve(0);
+}
+
+function voiceEncode(): Promise<number> {
+  const report = encodeVoice(REPO_ROOT, loadVoice().encode);
+  console.log(formatEncodeReport(report));
+  mkdirSync(REPORTS_DIR, { recursive: true });
+  writeFileSync(join(REPORTS_DIR, "voice-encode-report.json"), `${JSON.stringify(report, null, 2)}\n`);
+  return Promise.resolve(report.problems.length === 0 ? 0 : 1);
 }
 
 async function sheet(): Promise<number> {
@@ -98,10 +146,12 @@ function paletteTable(): Promise<number> {
   return Promise.resolve(0);
 }
 
-const commands: Readonly<Record<string, () => Promise<number>>> = { build, lint, sheet, "palette-table": paletteTable };
+const commands: Readonly<Record<string, () => Promise<number>>> = {
+  build, lint, sheet, "palette-table": paletteTable, "voice-check": voiceCheck, "voice-measure": voiceMeasure, "voice-encode": voiceEncode,
+};
 const command = commands[process.argv[2] ?? ""];
 if (command === undefined) {
-  console.error("usage: tsx src/cli.ts <build|lint|sheet|palette-table>");
+  console.error("usage: tsx src/cli.ts <build|lint|sheet|palette-table|voice-check|voice-measure|voice-encode>");
   process.exitCode = 2;
 } else {
   process.exitCode = await command();

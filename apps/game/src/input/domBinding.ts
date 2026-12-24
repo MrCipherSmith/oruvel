@@ -42,7 +42,13 @@ export function focusKind(element: Element | null): KeyInput["focus"] {
   if (element === null) return "none";
   const tag = element.tagName.toLowerCase();
   if (tag === "textarea" || tag === "select") return "text";
-  if (tag === "input") return TEXT_INPUT_TYPES.has((element.getAttribute("type") ?? "text").toLowerCase()) ? "control" : "text";
+  if (tag === "input") {
+    const type = (element.getAttribute("type") ?? "text").toLowerCase();
+    // A slider that has the keyboard is moved with the arrows, Home and End: like a text
+    // field it takes every key, so that none of them also turns the view.
+    if (type === "range") return "text";
+    return TEXT_INPUT_TYPES.has(type) ? "control" : "text";
+  }
   const editable = element.getAttribute("contenteditable");
   if (editable !== null && editable !== "false") return "text";
   if (tag === "button" || tag === "a" || tag === "summary" || element.getAttribute("role") === "button") return "control";

@@ -389,3 +389,37 @@ describe("the guide asks for a watch post before fire can start (browser round 1
     expect(Number(guide?.lineParams?.["risk"])).toBeGreaterThanOrEqual(askAt);
   });
 });
+
+describe("what guidance hands on to the voice", () => {
+  it("tells of the letter being opened and closed, the first time from the start of a new city", () => {
+    const letters: boolean[] = [];
+    const { guidance } = setup({ onLetter: (open) => letters.push(open) });
+    expect(letters).toEqual([true]);
+    guidance.mapPressed();
+    guidance.setLetterOpen(true);
+    guidance.setLetterOpen(true);
+    guidance.setLetterOpen(false);
+    expect(letters).toEqual([true, false, true, false]);
+    const continued: boolean[] = [];
+    setup({ continued: true, onLetter: (open) => continued.push(open) });
+    expect(continued).toEqual([]);
+  });
+
+  it("hands on a step's events with the watch's messages, and every frame's look", () => {
+    const heard: { events: string[]; topics: string[] }[] = [];
+    let looks = 0;
+    const context = setup({
+      heard: (events, messages) => heard.push({ events: events.map((event) => event.kind), topics: messages.map((message) => message.topic) }),
+      looked: () => void (looks += 1),
+    });
+    context.guidance.setLetterOpen(false);
+    context.loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(2, 24, 8) });
+    context.loop.enqueue({ kind: "placeLots", building: "house_lot", x0: 20, y0: 6, x1: 21, y1: 7 });
+    context.loop.enqueue({ kind: "placeBuilding", building: "well", x: 22, y: 5 });
+    context.days(content.calendar.daysPerMonth);
+    expect(heard.some((batch) => batch.events.includes("buildingAdded"))).toBe(true);
+    const arrival = heard.find((batch) => batch.topics.includes("arrived.first"));
+    expect(arrival?.events).toContain("residentsChanged");
+    expect(looks).toBeGreaterThan(content.calendar.daysPerMonth);
+  });
+});

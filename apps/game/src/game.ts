@@ -3,13 +3,15 @@
 // interface, the router gives pointer and keys to the tools and the camera, and the autosave
 // keeps the city. No rule lives here.
 
+import { browserVoiceOptions, createWebVoiceOutput } from "@rc/audio"; // voice
+import { loadVoice, loadVoiceFiles } from "@rc/content"; // voice
 import { createGameView, loadGameKit, walkerThing, type PersonHit } from "@rc/render-babylon";
 import {
   AUTOSAVE_RING_SIZE, CRASH_FREE, crashCodeOf, crashNext, createIndexedDbStorage, createSaveService, detectCompression, maySave,
   type CrashState, type RingSpec,
 } from "@rc/save";
 import { RUIN_RUBBLE, loadSim, type Sim } from "@rc/sim-core";
-import { connectGuidance, mountUi, setLanguage, t, type SelectionRef } from "@rc/ui";
+import { connectGuidance, connectVoice, mountUi, setLanguage, t, type SelectionRef } from "@rc/ui";
 
 import { AUTOSAVE_TUNABLES, createAutosaver } from "./autosave";
 import { createGuidance } from "./guide/guidance"; // guidance
@@ -22,6 +24,8 @@ import { readGameParams } from "./pageMode";
 import type { AppUpdate } from "./pwa";
 import { TOOL_TUNABLES, createClearingUndo, createSimTools, type ToolPreview } from "./tools";
 import { createViewPort, drawPreview, poseFrom } from "./viewAdapter";
+import { keepVoiceSettings, readVoiceSettings } from "./voice/settings"; // voice
+import { createGameVoice, type VoiceFacts } from "./voice/voice"; // voice
 
 /** Tiles between the place where people walk in and the middle of the first view. */
 const FIRST_VIEW_FROM_ENTRY = 9;
@@ -87,6 +91,16 @@ export interface GameDebug {
   readonly entry: { readonly x: number; readonly y: number } | null;
   /** Whether this city came from an autosave. */
   readonly continued: boolean;
+  /** The voice: the line that is said or shown now, what waits, and what the output was asked for and played. */
+  readonly voice: VoiceFacts & {
+    readonly unlocked: boolean;
+    readonly requested: number;
+    readonly started: number;
+    readonly ended: number;
+    readonly failed: number;
+    readonly context: string;
+    readonly contextSeconds: number;
+  };
   hash(): number;
   /** Client (viewport) pixel of the middle of a tile. */
   tileToClient(x: number, y: number): { x: number; y: number };
@@ -128,8 +142,9 @@ export async function startGame(update: Promise<AppUpdate>): Promise<void> {
   // Off when the saves there are cannot be read for a reason other than damage (they may be
   // from a newer version): a new city must not write over them.
   let mayReplaceSaves = true;
+  const storage = createIndexedDbStorage();
   const saves = createSaveService({
-    storage: createIndexedDbStorage(),
+    storage,
     compression: detectCompression(),
     mayWrite: () => mayReplaceSaves && maySave(crash),
   });
@@ -278,10 +293,41 @@ export async function startGame(update: Promise<AppUpdate>): Promise<void> {
   const root = element("ui-root");
   root.hidden = false;
   const ui = mountUi(root, bridge, { language: params.language });
+  // --- voice (D_voice_in_game): begin ---
+  // The setting is the player's (the profile), not the city's. Sound starts only after a click
+  // or a key (FR-AUD-01): until then the output has no context and asks for no file.
+  const voiceDef = loadVoice();
+  const voiceSettings = await readVoiceSettings(storage, voiceDef.play.defaultVolumePercent);
+  const voiceOutput = createWebVoiceOutput(browserVoiceOptions(voiceSettings.volumePercent));
+  const voice = createGameVoice({
+    view: cityView, content, mission, language: params.language, voice: voiceDef, files: loadVoiceFiles(), output: voiceOutput, clock: browserClock,
+    continued, saved: savedUi?.["voice"], settings: voiceSettings,
+    keepSettings: (settings) => keepVoiceSettings(storage, settings),
+    textOf: (key) => t(key),
+    // The hash in the address: a recording that was made again is asked for anew, whatever a cache holds.
+    urlOf: (file) => `./${file.file}?v=${file.sha256.slice(0, 8)}`,
+    keep(urls) {
+      // With a service worker the recordings of this mission are fetched once, one after the
+      // other, and it keeps them for play without a network (vite.config.ts). Without one
+      // nothing would keep them, so nothing is fetched ahead.
+      if (!("serviceWorker" in navigator) || navigator.serviceWorker.controller === null) return;
+      void (async () => {
+        for (const url of urls) await fetch(url).then((response) => response.arrayBuffer()).catch(() => undefined);
+      })();
+    },
+  });
+  // In the capture phase, so that the gesture counts whoever handles it afterwards. The line
+  // itself starts with the next frame, when the letter may already be closed by that click.
+  for (const gesture of ["click", "keydown"] as const) window.addEventListener(gesture, () => voiceOutput.unlock(), true);
+  connectVoice(voice);
+  // --- voice: end ---
   // --- guidance (the Herald, the "what next" line, the Council's letter, house needs): begin ---
   const guidance = createGuidance({
     view: cityView, content, mission, loop, clock: browserClock, continued, saved: savedUi?.["guidance"],
     time: loop, // the clock stands while the Council's letter is open
+    heard: (events, messages) => voice.heard(events, messages), // voice
+    looked: (messages) => voice.looked(messages), // voice
+    onLetter: (open) => voice.letter(open), // voice
     viewCentre: () => {
       const pose = viewPort.camera();
       return { x: pose.centreX, y: pose.centreY };
@@ -378,7 +424,8 @@ export async function startGame(update: Promise<AppUpdate>): Promise<void> {
       playtimeMs: Math.round(playedMs),
       devCommandsUsed: savedDevMark || cityView.devCommandsUsed,
       start: cityView.start,
-      ui: { camera: { ...viewPort.camera() }, guidance: guidance.saved() }, // guidance: the Herald log and the guide's state
+      // guidance: the Herald log and the guide's state; voice: which lines were said
+      ui: { camera: { ...viewPort.camera() }, guidance: guidance.saved(), voice: voice.saved() },
     });
     if (report.ok) {
       savesWritten += 1;
@@ -481,6 +528,7 @@ export async function startGame(update: Promise<AppUpdate>): Promise<void> {
       }
       // The view may have moved under a resting pointer (keys, the wheel): the ghost follows.
       router.reaim();
+      voice.frame(); // voice: the queue's time is the real time, also while the town stands
       view.render(info.alpha);
       if (mayReplaceSaves) autosaver.onFrame(info.nowMs, info.paused);
     } catch (error) {
@@ -589,6 +637,7 @@ export async function startGame(update: Promise<AppUpdate>): Promise<void> {
       get missingModels() { return view.info.missingModels; },
       entry,
       continued,
+      get voice() { return { ...voice.facts(), unlocked: voiceOutput.unlocked, ...voiceOutput.stats }; },
       hash: () => city.hash(),
       tileToClient: (x, y) => view.tileToClient(x, y),
       personAt: (x, y) => view.personAt(x, y),
