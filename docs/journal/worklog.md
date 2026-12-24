@@ -63,3 +63,11 @@ This repository starts from one commit, so the earlier steps are listed here onc
   once, because the press on the title is the gesture that sound needs. New command:
   `pnpm shot --saves`. Pictures: `docs/m1/title-ru.png`, `saves-screen-ru.png`,
   `saves-menu-ru.png`.
+- Milder fire and grain from the Council were merged (`D_fire_milder_and_council_grain`). Fire:
+  two tunables in `risk.json` (8 % a month, 10 % a day). Grain: the first granary with a road
+  gets 20 barley once, a day after it is placed (`treasury.councilGrain`; save version 5). A
+  labour rule was added so that the grain reaches the houses: a stall that holds or can fetch
+  food, and the store it fetches from, get their smallest crews first. Measured on 20 seeds:
+  the first house is fed on day 35 instead of 110. Side effect: 60 barley in store usually
+  comes with the second harvest. `pnpm balance` gained plans without a post and what-if
+  switches. The spoken granary line waits for the town's own barley.
