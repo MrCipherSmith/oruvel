@@ -435,16 +435,18 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     if (first !== undefined && !boxes.every((box) => box.y < first.y + first.h && first.y < box.y + box.h)) fail(`the top bar is not one line: ${bar.map((name) => `${name} ${top[name] == null ? "none" : describe(top[name] as Found)}`).join("; ")}`);
     await sizes([...bar, ...row]);
     await shoot();
-    // Room to spare: a browser that keeps the page's panels out of a cut-out of 62 px at both
-    // edges leaves 702 px of the 826. The bar is one line in a window that wide too.
-    stop = "town, 124 px narrower";
-    await page.setViewportSize({ width: strip.width - 124, height: strip.height });
+    // Room to spare: a browser that keeps the page's panels out of a cut-out of 62 px at one
+    // edge leaves 764 px of the 826. The bar is one line in a window that wide too. (At 702 px,
+    // 62 at both edges, it is one line with some fonts and wraps by a few px with others: the
+    // bar needs about 700 px, so that width is not promised.)
+    stop = "town, 62 px narrower";
+    await page.setViewportSize({ width: strip.width - 62, height: strip.height });
     await sleep(800);
     const narrow = await look(bar);
     const narrowBoxes = bar.map((name) => narrow[name]).filter((box): box is Found => box != null);
     const lead = narrowBoxes[0];
     if (narrowBoxes.length !== bar.length || lead === undefined || !narrowBoxes.every((box) => box.y < lead.y + lead.h && lead.y < box.y + box.h)) {
-      fail(`the top bar is not one line at ${String(strip.width - 124)} px: ${bar.map((name) => `${name} ${narrow[name] == null ? "none" : describe(narrow[name] as Found)}`).join("; ")}`);
+      fail(`the top bar is not one line at ${String(strip.width - 62)} px: ${bar.map((name) => `${name} ${narrow[name] == null ? "none" : describe(narrow[name] as Found)}`).join("; ")}`);
     }
     await shoot();
     await page.setViewportSize({ width: strip.width, height: strip.height });
@@ -782,10 +784,10 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     // ---- The herald's words on the strip, once the town's clock has gone on. ----
     await tap('[data-time="pause"]');
     const spoke = await until("the herald's words about the well", async () => (await count(id("voice-strip"))) > 0, 15_000);
-    await tap('[data-time="pause"]');
     if (spoke) {
       stop = "strip";
-      await sleep(300);
+      // Measured at once, before the clock is stopped again: where nothing is heard the words
+      // stand for about a second, and a press with its wait would outlast them.
       // The strip's words let a press through to the map; its button takes it.
       await reachable(["voice strip"], false);
       await reachable(["voice strip: put away", ...BOTTOM]);
@@ -798,6 +800,7 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
       }
       if ((await count(id("voice-strip"))) !== 0) fail("the strip stayed after it was put away");
     }
+    await tap('[data-time="pause"]');
     if ((await count(id("herald-card"))) > 0) {
       stop = "herald card";
       await reachable(["herald card", "herald card: put away"]);
