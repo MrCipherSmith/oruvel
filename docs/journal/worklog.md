@@ -249,3 +249,5 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - The controls on a computer, the compact top bar, the signs, the empty lots and the family roads are
   merged and on the live site after one full check. The walk of the signs expected two open cards of
   the Herald; beside the overview one is open and the others are chips, so it now counts both.
+- Beside the overview the card of a burning building folded as soon as any later news came. It now
+  keeps its place until the player opens another card (`heraldLayout`, `holds`).

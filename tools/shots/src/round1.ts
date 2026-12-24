@@ -137,6 +137,7 @@ export async function runRound1Shots(args: ReadonlyMap<string, string>): Promise
   const cards = async (): Promise<string[]> =>
     (await page.evaluate(`[...document.querySelectorAll('[data-testid="herald-card"]')].map((card) => card.dataset.topic + " x" + card.dataset.count)`)) as string[];
   const card = (topic: string): string => `[data-testid="herald-card"][data-topic="${topic}"]`;
+  const chip = (topic: string): string => `[data-testid="herald-chip"][data-topic="${topic}"]`;
   const statusButton = (value: string): string => `button:has([data-value="${value}"])`;
 
   try {
@@ -160,12 +161,14 @@ export async function runRound1Shots(args: ReadonlyMap<string, string>): Promise
     // ---- Fire in a town without a watch post (efficiency player D-1) ----
     await open("r1-fire");
     // The save is taken a tick before a fire starts; some game days later its building has
-    // burnt down while another one burns (see round1-scenes.ts), and both cards are there.
-    await waitFor("the cards of a fire and of rubble", async () => (await count(card("fire.burning"))) > 0 && (await count(card("fire.rubble"))) > 0, 180_000);
+    // burnt down while another one burns (see round1-scenes.ts). The card of the fire stands open
+    // whatever came after it; beside the overview of the valley the rubble may be a chip.
+    await waitFor("the cards of a fire and of rubble", async () => (await count(card("fire.burning"))) > 0 && (await count(`${card("fire.rubble")}, ${chip("fire.rubble")}`)) > 0, 180_000);
     await pause(true);
     await settle();
     console.log(`  cards: ${(await cards()).join(", ")}`);
     await read("the card of the fire", card("fire.burning"));
+    if ((await count(chip("fire.rubble"))) > 0) await page.locator(chip("fire.rubble")).click({ timeout: 30_000 });
     await read("the card of the rubble", card("fire.rubble"));
     await page.locator('[data-testid="herald-bell"]').click({ timeout: 30_000 });
     console.log(`  the log: ${((await page.evaluate(`[...document.querySelectorAll('[data-testid="herald-line"]')].map((line) => line.dataset.topic + " x" + line.dataset.count)`)) as string[]).join(", ")}`);

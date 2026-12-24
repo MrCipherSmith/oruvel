@@ -569,4 +569,18 @@ describe("a warning that cannot wait (browser round 1, efficiency player D-1)", 
     three.post(fire, 0, day());
     expect(three.sample().cards.map((card) => card.topic)).toEqual(["a", "b", "c"]);
   });
+  it("says which open cards hold their place where not all have room: a fire, and what the player opened, for as long as it is open", () => {
+    const holding = (herald: ReturnType<typeof createHerald>): string[] => herald.sample().cards.filter((card) => card.holds === true).map((card) => card.topic);
+    const herald = createHerald();
+    herald.post(warning("idle"), 0, day());
+    herald.post(fire, 1, day());
+    expect(holding(herald)).toEqual(["fire.burning"]);
+    const idle = herald.sample().cards.find((card) => card.topic === "idle")?.id ?? -1;
+    herald.fold(idle, 2);
+    herald.open(idle, 3);
+    expect(holding(herald)).toEqual(["fire.burning", "idle"]);
+    herald.fold(idle, 4);
+    herald.open("all", 5);
+    expect(holding(herald)).toEqual(["fire.burning"]);
+  });
 });

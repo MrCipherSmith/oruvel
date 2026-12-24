@@ -132,6 +132,8 @@ interface Card {
   fresh: boolean;
   /** Folded: the player folded it, so no message opens it again. */
   byHand: boolean;
+  /** Open: the player opened it from a chip. */
+  asked: boolean;
 }
 
 /**
@@ -293,7 +295,7 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
   /** Puts a line on the screen as an open card: it has been before the player, so it is read. */
   const show = (line: Line, nowMs: number): void => {
     const until = nowMs + openMs(tunables, line);
-    cards.push({ line, folded: false, untilMs: until, lastMs: Math.max(until, nowMs + tunables.longestCardSeconds * 1000), fresh: false, byHand: false });
+    cards.push({ line, folded: false, untilMs: until, lastMs: Math.max(until, nowMs + tunables.longestCardSeconds * 1000), fresh: false, byHand: false, asked: false });
     read(line);
   };
 
@@ -301,6 +303,7 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
     card.folded = true;
     card.fresh = false;
     card.byHand = byHand;
+    card.asked = false;
     card.untilMs = nowMs + chipMs(tunables, card.line);
     toEnd(card);
   };
@@ -469,6 +472,7 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
         const oldest = others[0];
         if (oldest !== undefined && others.length >= tunables.maxCards) fold(oldest, nowMs, false);
         unfold(card, nowMs, readMs);
+        card.asked = true;
       }
       advance(nowMs);
     },
@@ -509,7 +513,7 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
       for (const card of cards) card.fresh = false;
     },
     sample: () => ({
-      cards: opened().map((card) => lineOut(card.line)),
+      cards: opened().map((card) => ({ ...lineOut(card.line), ...(card.line.pressing === true || card.asked ? { holds: true } : {}) })),
       chips: chips().map((card) => ({ ...lineOut(card.line), ...(card.fresh ? { fresh: true } : {}) })),
       log: log.slice(-tunables.logShown).reverse().map(lineOut),
       unread: unread.length,

@@ -76,20 +76,22 @@ export const mostFewer = (window: WindowClass, tunables: HeraldViewTunables = HE
 
 /**
  * What a window of this class draws. Where the window has room for fewer open cards than the
- * Herald keeps open, the newest stays open and the others are drawn as chips; a press on such
- * a chip brings its card forward.
+ * Herald keeps open, the cards that hold their place stay open first (a building burns; the
+ * player opened it), then the newest, and the others are drawn as chips. Of two that hold, the
+ * one opened last wins, so a press on a chip brings its card forward, also past a fire.
  *
  * `fewer`: how many things less than that are drawn, where the column is lower than usual (the
- * overview of the valley stands in it). Older open cards fold first, down to the newest; then
- * the chips go behind the count. The newest card stays: a press on a chip opens a card, always.
+ * overview of the valley stands in it). Open cards fold first, down to one; then
+ * the chips go behind the count. That one stays: a press on a chip opens a card, always.
  */
 export function heraldLayout(sample: HeraldSample, window: WindowClass, tunables: HeraldViewTunables = HERALD_VIEW, fewer = 0): HeraldLayout {
   const most = tunables.shown[window];
   const open = Math.min(most.open, sample.cards.length);
   const fromCards = Math.min(fewer, Math.max(0, open - 1));
   const room = { open: open - fromCards, chips: Math.max(0, most.chips - (fewer - fromCards)) };
-  const behind = Math.max(0, sample.cards.length - room.open);
-  const folded = [...sample.cards.slice(0, behind), ...(sample.chips ?? [])];
+  const newest = [...sample.cards].reverse();
+  const stays = new Set([...newest.filter((line) => line.holds === true), ...newest.filter((line) => line.holds !== true)].slice(0, room.open).map((line) => line.id));
+  const folded = [...sample.cards.filter((line) => !stays.has(line.id)), ...(sample.chips ?? [])];
   const hidden = Math.max(0, folded.length - room.chips);
-  return { open: sample.cards.slice(behind), chips: folded.slice(hidden), more: hidden };
+  return { open: sample.cards.filter((line) => stays.has(line.id)), chips: folded.slice(hidden), more: hidden };
 }

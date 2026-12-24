@@ -80,6 +80,18 @@ describe("what a window draws of the Herald", () => {
     expect(ids(heraldLayout({ cards, chips, log: [], unread: 0 }, "full", HERALD_VIEW, 2).open)).toEqual([3]);
   });
 
+  it("a fire stays open when newer cards have no room, and gives way to a card the player opened later", () => {
+    const fire: HeraldLine = { ...line(1), holds: true };
+    const only = (open: readonly HeraldLine[]): number[] => ids(heraldLayout({ cards: open, chips, log: [], unread: 0 }, "full", HERALD_VIEW, 2).open);
+    expect(only([fire, line(2), line(3)])).toEqual([1]);
+    expect(only([fire, line(2), { ...line(3), holds: true }])).toEqual([3]);
+    const layout = heraldLayout({ cards: [fire, line(2), line(3)], chips: [], log: [], unread: 0 }, "tall");
+    expect(ids(layout.open)).toEqual([1]);
+    expect(ids(layout.chips)).toEqual([2, 3]);
+    // With room for two, the newest stands beside it, and the order on the screen stays.
+    expect(ids(heraldLayout({ cards: [fire, line(2), line(3)], chips: [], log: [], unread: 0 }, "full", HERALD_VIEW, 1).open)).toEqual([1, 3]);
+  });
+
   it("draws nothing for an empty Herald, and reads a sample without chips as one with none", () => {
     expect(heraldLayout({ cards: [], log: [], unread: 0 }, "full")).toEqual({ open: [], chips: [], more: 0 });
     expect(ids(heraldLayout({ cards, log: [], unread: 0 }, "full").open)).toEqual([1, 2, 3]);

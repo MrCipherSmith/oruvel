@@ -52,6 +52,8 @@ export interface HeraldLine {
   readonly news?: number;
   /** For a chip: a message joined the line since it was last open. */
   readonly fresh?: boolean;
+  /** For an open card: it cannot wait (a building burns), or the player opened it. Where not every card has room, it keeps its place before newer ones. */
+  readonly holds?: boolean;
 }
 
 export interface HeraldSample {
