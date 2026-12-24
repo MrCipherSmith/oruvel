@@ -20,7 +20,11 @@
     "Turn-back post",
     "Story court",
     "House of healing",
-    "Steward's Hall"
+    "Steward's Hall",
+    "Name cords",
+    "Name-cord workshop",
+    "Silt yard",
+    "Drying floor"
   ],
   "genericNames": [
     "Brim",
@@ -442,6 +446,23 @@
       "verdict": "clear",
       "evidence": "No game character or title called \"Road-Keeper\" in the results (one query); only the game Roadwarden and other road-themed games came back. «Пристань Смотрителя дорог» was not searched separately; see Keeper of Roads.",
       "proposal": "New in round 1 (D_names_round1): mission 4's title follows the counsellor's new title."
+    },
+    "Name cords": {
+      "verdict": "clear",
+      "evidence": "Searched on 2026-12-24 for D_goods_own_chains, in English and in Russian («именные шнуры»), one query each. No exact match. English: dictionary pages for \"cord\", the surname Cords and unrelated abbreviations. Russian: shop pages for cords and laces."
+    },
+    "Name-cord workshop": {
+      "verdict": "clear",
+      "evidence": "Searched on 2026-12-24, in English and in Russian («мастерская именных шнуров»), one query each. No exact match. Nearest: craft classes for name keyrings, cord-making classes and a shop page for a pet-tag cord: [cord for a name tag (Ozon)](https://www.ozon.ru/product/shnurok-dlya-adresnika-iz-parakorda-5058443616/)."
+    },
+    "Silt yard": {
+      "verdict": "weak",
+      "evidence": "Searched on 2026-12-24, in English and in Russian («иловый двор»), one query each. No exact match in either language. English: garden and soil pages only (silt sold by the cubic yard; [silt fence](https://Www.Wikipedia.org/wiki/Silt_fence)). Russian: no page uses the phrase, but «иловые поля» and «иловые площадки» are the sludge beds of a sewage works: [sludge fields near Kazan (Business Gazeta)](https://www.business-gazeta.ru/article/687573).",
+      "proposal": "Keep. No name collides. The note is about the Russian wording only: in technical Russian «иловый» is also said of sewage sludge. In a game called «Ил и Солнце» the word reads as river silt. If the owner dislikes the echo: «Двор сборщиков ила» (not searched)."
+    },
+    "Drying floor": {
+      "verdict": "clear",
+      "evidence": "Searched on 2026-12-24 in English, one query. No work, product or place of this name: the phrase is ordinary English (drying a floor or a building after water damage). The Russian «Сушильня» is an ordinary word and was not searched."
     }
   },
   "storyNames": [
@@ -694,6 +715,42 @@
       "new": "The Road-Keeper's Port",
       "newRu": "Пристань Смотрителя дорог",
       "why": "Generic in round 1; it contained the counsellor's old title (see Wayfinder)."
+    },
+    {
+      "round": 0,
+      "decision": "D_goods_own_chains",
+      "old": "Fowl",
+      "oldRu": "Птица",
+      "new": "Dried fish",
+      "newRu": "Вяленая рыба",
+      "why": "Not a naming collision: the good left the goods list on 2026-12-24 (finding O-7 of docs/m1/originality-review-1.md). Both names are generic."
+    },
+    {
+      "round": 0,
+      "decision": "D_goods_own_chains",
+      "old": "Fowler's hide",
+      "oldRu": "Засидка птицелова",
+      "new": "Drying floor",
+      "newRu": "Сушильня",
+      "why": "Not a naming collision: the building left the catalogue with its good."
+    },
+    {
+      "round": 0,
+      "decision": "D_goods_own_chains",
+      "old": "Jewellery",
+      "oldRu": "Украшения",
+      "new": "Name cords",
+      "newRu": "Именные шнуры",
+      "why": "Not a naming collision: the good left the goods list on 2026-12-24 (finding O-7)."
+    },
+    {
+      "round": 0,
+      "decision": "D_goods_own_chains",
+      "old": "Jeweller",
+      "oldRu": "Ювелир",
+      "new": "Name-cord workshop",
+      "newRu": "Мастерская именных шнуров",
+      "why": "Not a naming collision: the building left the catalogue with its good."
     }
   ]
 }

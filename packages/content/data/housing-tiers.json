@@ -45,7 +45,7 @@
     {
       "id": "riverside_manor", "nameKey": "housing.tier.riverside_manor.name",
       "capacity": 30, "minDesirability": 55, "waterLevel": 2, "foodKinds": 4,
-      "addsGoods": ["jewellery"], "addsServices": ["advanced_learning", "advanced_healing"], "worship": 4, "taxPerTenResidents": 22, "workforcePercent": 24
+      "addsGoods": ["name_cords"], "addsServices": ["advanced_learning", "advanced_healing"], "worship": 4, "taxPerTenResidents": 22, "workforcePercent": 24
     }
   ]
 }

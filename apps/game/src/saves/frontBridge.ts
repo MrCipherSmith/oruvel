@@ -54,7 +54,7 @@ export interface FrontBridgeOptions<S> {
   readonly calendar: CalendarDef;
   readonly version: string;
   readonly missions: MissionNames;
-  /** Makes a city of a save's document, normally `(doc) => loadSim(content, doc)`: the check before a save is opened or a copy is stored. */
+  /** Makes a city of a save's document, normally `(doc) => reviveCity(content, doc)` (saves/revive.ts): the check before a save is opened or a copy is stored. */
   readonly revive: Revive<S>;
   readonly files: FilePort;
   /** Asks the browser to protect the storage: true, false, or null when it cannot say. Asked once, the answer is kept. */

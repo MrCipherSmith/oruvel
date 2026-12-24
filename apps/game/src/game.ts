@@ -7,7 +7,7 @@ import { browserVoiceOptions, createWebVoiceOutput } from "@rc/audio"; // voice
 import { loadVoice, loadVoiceFiles } from "@rc/content"; // voice
 import { createGameView, loadGameKit, walkerThing, type PersonHit } from "@rc/render-babylon";
 import { CRASH_FREE, crashCodeOf, crashNext, maySave, type CrashState, type RingSpec, type SaveStamp, type SlotKind } from "@rc/save";
-import { RUIN_RUBBLE, loadSim, type SaveDoc } from "@rc/sim-core";
+import { RUIN_RUBBLE, type SaveDoc } from "@rc/sim-core";
 import { connectGameMenu, connectGuidance, connectVoice, mountUi, setLanguage, t, type SelectionRef } from "@rc/ui";
 
 import { AUTOSAVE_TUNABLES, createAutosaver } from "./autosave";
@@ -21,6 +21,7 @@ import type { AppUpdate } from "./pwa";
 import { browserFiles } from "./saves/browserPorts";
 import { autosaveRing } from "./saves/cities";
 import { createSaveSession } from "./saves/session";
+import { reviveCity } from "./saves/revive";
 import type { GameStart } from "./start";
 import { TOOL_TUNABLES, createClearingUndo, createSimTools, type ToolPreview } from "./tools";
 import { createViewPort, drawPreview, poseFrom } from "./viewAdapter";
@@ -432,7 +433,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   const session = createSaveSession({
     saves, storage: start.storage, calendar: content.calendar, version: __BUILD_ID__,
     missions: (id) => (id === mission.id ? { townKey: mission.townKey, missionKey: mission.titleKey } : null),
-    revive: (doc) => loadSim(content, doc),
+    revive: (doc) => reviveCity(content, doc),
     files: browserFiles(),
     folder: start.city.folder,
     openedFrom: opened?.slotId ?? null,

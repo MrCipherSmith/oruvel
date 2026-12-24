@@ -1,0 +1,33 @@
+{
+  "_note": "The goods list as it stood before decision D_goods_own_chains (24 December 2026): 24 goods, fowl fifth, jewellery last, and the good that housing tier 8 added then. Kept only for tests/scenarios/goods-list.test.ts, which plays the same commands and loads the same saves under this list and under today's and requires the same city apart from the goods table. The game never loads this file. A record: do not edit it.",
+  "tier8AddsGoods": ["jewellery"],
+  "goods": {
+    "_note": "See the note at the top of this file.",
+    "kinds": [
+      { "id": "barley", "nameKey": "good.barley.name", "category": "food", "basePrice": 4 },
+      { "id": "lentils", "nameKey": "good.lentils.name", "category": "food", "basePrice": 5 },
+      { "id": "fish", "nameKey": "good.fish.name", "category": "food", "basePrice": 5 },
+      { "id": "dates", "nameKey": "good.dates.name", "category": "food", "basePrice": 7 },
+      { "id": "fowl", "nameKey": "good.fowl.name", "category": "food", "basePrice": 8 },
+      { "id": "clay", "nameKey": "good.clay.name", "category": "material", "basePrice": 3 },
+      { "id": "reeds", "nameKey": "good.reeds.name", "category": "material", "basePrice": 3 },
+      { "id": "flax", "nameKey": "good.flax.name", "category": "material", "basePrice": 5 },
+      { "id": "sesame", "nameKey": "good.sesame.name", "category": "material", "basePrice": 6 },
+      { "id": "timber", "nameKey": "good.timber.name", "category": "material", "basePrice": 14 },
+      { "id": "copper_ore", "nameKey": "good.copper_ore.name", "category": "material", "basePrice": 12 },
+      { "id": "blue_stone", "nameKey": "good.blue_stone.name", "category": "material", "basePrice": 40 },
+      { "id": "resin", "nameKey": "good.resin.name", "category": "material", "basePrice": 30 },
+      { "id": "bricks", "nameKey": "good.bricks.name", "category": "material", "basePrice": 6 },
+      { "id": "chalk_block", "nameKey": "good.chalk_block.name", "category": "block", "basePrice": 30 },
+      { "id": "granite_block", "nameKey": "good.granite_block.name", "category": "block", "basePrice": 55 },
+      { "id": "baskets", "nameKey": "good.baskets.name", "category": "crafted", "basePrice": 10 },
+      { "id": "pottery", "nameKey": "good.pottery.name", "category": "crafted", "basePrice": 12 },
+      { "id": "lamp_oil", "nameKey": "good.lamp_oil.name", "category": "crafted", "basePrice": 16 },
+      { "id": "beer", "nameKey": "good.beer.name", "category": "crafted", "basePrice": 11 },
+      { "id": "linen", "nameKey": "good.linen.name", "category": "crafted", "basePrice": 18 },
+      { "id": "tally_cords", "nameKey": "good.tally_cords.name", "category": "crafted", "basePrice": 20 },
+      { "id": "tools", "nameKey": "good.tools.name", "category": "crafted", "basePrice": 28 },
+      { "id": "jewellery", "nameKey": "good.jewellery.name", "category": "luxury", "basePrice": 70 }
+    ]
+  }
+}

@@ -9,7 +9,7 @@
 // it reloaded the page (a save from its menu, the title).
 
 import { createIndexedDbStorage, createSaveService, detectCompression, explainFailure, type LoadedSave, type SaveFailure, type SaveService, type SaveStorage } from "@rc/save";
-import { loadSim, type SaveDoc, type Sim } from "@rc/sim-core";
+import type { SaveDoc, Sim } from "@rc/sim-core";
 import { mountFront, setLanguage, t, type FrontHandle, type FrontScreenName } from "@rc/ui";
 
 import { loadFirstMission, type LoadedMission } from "./mission";
@@ -19,6 +19,7 @@ import type { AppUpdate } from "./pwa";
 import { browserFiles, browserProtection } from "./saves/browserPorts";
 import { folderOf, listCities, nextCityFolder, type MissionNames } from "./saves/cities";
 import { createFrontBridge, openNewest, type FrontNotice } from "./saves/frontBridge";
+import { reviveCity } from "./saves/revive";
 import { leaveIntent, planStart, takeIntent, type IntentStore, type StartIntent } from "./saves/startPlan";
 import { SAVE_TUNABLES } from "./saves/tunables";
 
@@ -81,7 +82,7 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
   const storage = createIndexedDbStorage();
   const gate = { mayWrite: (): boolean => true };
   const saves = createSaveService({ storage, compression: detectCompression(), mayWrite: () => gate.mayWrite() });
-  const revive = (doc: SaveDoc): Sim => loadSim(content, doc);
+  const revive = (doc: SaveDoc): Sim => reviveCity(content, doc);
   const missions: MissionNames = (missionId) => {
     const found = content.missions.find((known) => known.id === missionId);
     return found === undefined ? null : { townKey: found.townKey, missionKey: found.titleKey };

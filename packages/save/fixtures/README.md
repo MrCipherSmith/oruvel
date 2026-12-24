@@ -15,6 +15,12 @@ saves players have.
 
 All of it is this project's own: a map and a list of orders written for this purpose.
 
+All four were written when the goods list had 24 goods (fowl and jewellery among them), and their id
+tables say so. The list has 25 since D_goods_own_chains. `tests/scenarios/goods-list.test.ts` loads
+each fixture under the old list and under today's, steps both 1,000 ticks and requires the same city.
+A save that holds stock of a good which no longer exists loses that stock on load, and the count is
+reported: `src/retired-goods.ts`.
+
 The script in `src/fixtures/city.ts` changes with the save version, so that a new fixture uses
 what the version added; the files of earlier versions stay as they were written.
 

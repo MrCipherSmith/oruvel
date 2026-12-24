@@ -128,12 +128,16 @@ describe("data set 1 (PRD sections 6 to 8)", () => {
     return kind;
   };
 
-  it("holds all 24 goods in their categories", () => {
-    expect(content.goods.length).toBe(24);
+  it("holds all 25 goods in their categories", () => {
+    expect(content.goods.length).toBe(25);
     const count = (category: string) => content.goods.filter((g) => g.category === category).length;
-    expect([count("food"), count("material"), count("block"), count("crafted"), count("luxury")]).toEqual([5, 9, 2, 7, 1]);
+    expect([count("food"), count("material"), count("block"), count("crafted"), count("luxury")]).toEqual([5, 10, 2, 7, 1]);
     expect(content.goods.find((g) => g.id === "barley")).toMatchObject({ category: "food", basePrice: 4 });
-    expect(content.goods.find((g) => g.id === "jewellery")).toMatchObject({ category: "luxury", basePrice: 70 });
+    expect(content.goods.find((g) => g.id === "name_cords")).toMatchObject({ category: "luxury", basePrice: 75 });
+    expect(content.goods.find((g) => g.id === "silt")).toMatchObject({ category: "material", basePrice: 2 });
+    expect(content.goods.find((g) => g.id === "dried_fish")).toMatchObject({ category: "food", basePrice: 8 });
+    // Goods that left the list (D_goods_own_chains) do not come back under another role.
+    expect(content.goods.filter((g) => g.id === "fowl" || g.id === "jewellery")).toEqual([]);
   });
 
   it("holds all 8 housing tiers, each needing everything the tier below needs", () => {
@@ -142,7 +146,7 @@ describe("data set 1 (PRD sections 6 to 8)", () => {
     expect(tiers.map((t) => t.workforcePercent)).toEqual([30, 31, 32, 33, 33, 31, 28, 24]);
     expect(tiers.map((t) => t.taxPerTenResidents)).toEqual([0, 2, 4, 6, 9, 12, 16, 22]);
     expect(tiers.map((t) => t.goods.length)).toEqual([0, 0, 1, 2, 3, 4, 5, 6]);
-    expect(tiers[7]?.goods.map((g) => content.goods[g]?.id)).toEqual(["baskets", "pottery", "lamp_oil", "beer", "linen", "jewellery"]);
+    expect(tiers[7]?.goods.map((g) => content.goods[g]?.id)).toEqual(["baskets", "pottery", "lamp_oil", "beer", "linen", "name_cords"]);
     expect(tiers[7]?.services.map((s) => content.services[s]?.id)).toEqual(["healing", "learning", "music", "tales", "advanced_learning", "advanced_healing"]);
     expect(content.housing).toMatchObject({ riseDelayMonths: 2, fallGraceMonths: 3, foodResidentsPerUnitMonth: 10, goodResidentsPerUnitMonth: 40 });
   });

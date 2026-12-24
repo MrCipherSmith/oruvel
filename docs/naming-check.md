@@ -15,7 +15,7 @@ before any rename, they read: 217 listed, 160 generic, 57 checked, 25 clear, 22 
 <!-- counts:begin -->
 | Listed | Generic, no check | Checked | Clear | Weak collision | Collision | Not checked |
 |---|---|---|---|---|---|---|
-| 217 | 159 | 58 | 34 | 24 | 0 | 0 |
+| 219 | 157 | 62 | 37 | 25 | 0 | 0 |
 <!-- counts:end -->
 
 At the first pass six name roots collided and needed a rename. They covered ten rows of the
@@ -101,6 +101,30 @@ Still open after round 1:
 - The searches of this round have the limits listed under "Limits": one or two queries per name,
   result summaries only, a US-based search tool with thin Russian results.
 
+### Names of the three own chains (24 December 2026)
+
+Decision D_goods_own_chains replaced two goods and two buildings and added one of each (PRD 8.1
+to 8.3; Appendix A, rows A21 to A23). This was not a naming round and no name collided; the names
+that left (Fowl, Fowler's hide, Jewellery, Jeweller) were generic and are noted in
+`docs/naming-list.json` under `replaced`. Every new name was searched before it was written into
+the PRD, in English and in Russian, with the method and the limits of the first pass. Seven
+queries, each holding nothing but the name (one with the words "building name" added).
+
+| New name | Russian | Result |
+|---|---|---|
+| Silt (good) | Ил | generic, not searched: an ordinary noun; the note on the one-word title "Silt" is in the row of the game's title |
+| Dried fish (good) | Вяленая рыба | generic, not searched: ordinary words |
+| **Name cords** (good) | Именные шнуры | clear: no exact match in either language |
+| **Silt yard** (building) | Иловый двор | weak: no name collides; in technical Russian «иловые площадки» are the sludge beds of a sewage works |
+| **Drying floor** (building) | Сушильня | clear: ordinary English phrase; the Russian word is ordinary and was not searched |
+| **Name-cord workshop** (building) | Мастерская именных шнуров | clear: no exact match in either language |
+
+One point for the owner: the Russian «Иловый двор». It passes the check, and in a game called
+«Ил и Солнце» it reads as river silt. If the echo of the technical word is unwelcome, the next
+proposal is «Двор сборщиков ила» (not searched).
+
+The generated counts changed with it: 219 listed (217 before), 157 generic (159), 62 checked (58).
+
 ### Replaced names and why
 
 The rows of the first pass for the names that left the PRD, as they stood before the rename.
@@ -185,8 +209,9 @@ kept as written at the first pass. Items 7 to 11 are open.
 3. The same file marks names as generic. Goods, buildings, housing tiers, walker roles, knots,
    vows, strands, flood strengths, work trades and difficulty presets are generic by category,
    and so are the listed month names, role titles and mission titles made of ordinary words.
-   Seven coined compounds inside those categories are searched all the same (Tally cords, Works
-   lodge, School of cords, Turn-back post, Story court, House of healing, Steward's Hall).
+   Eleven coined compounds inside those categories are searched all the same (Tally cords, Works
+   lodge, School of cords, Turn-back post, Story court, House of healing, Steward's Hall, and since
+   D_goods_own_chains Name cords, Name-cord workshop, Silt yard, Drying floor).
 4. Every other name was searched once or twice with the web search tool: the name in quotation
    marks, or the invented stem of a compound name ("Kesh" for Kesh-Dovar), with a word such as
    "game", "name" or "place" where the bare name returned noise. The title candidates and the
@@ -277,7 +302,8 @@ kept as written at the first pass. Items 7 to 11 are open.
 | good | Lentils | Чечевица | generic, no check needed |  |  |
 | good | Fish | Рыба | generic, no check needed |  |  |
 | good | Dates | Финики | generic, no check needed |  |  |
-| good | Fowl | Птица | generic, no check needed |  |  |
+| good | Dried fish | Вяленая рыба | generic, no check needed |  |  |
+| good | Silt | Ил | generic, no check needed |  |  |
 | good | Clay | Глина | generic, no check needed |  |  |
 | good | Reeds | Тростник | generic, no check needed |  |  |
 | good | Flax | Лён | generic, no check needed |  |  |
@@ -296,7 +322,7 @@ kept as written at the first pass. Items 7 to 11 are open.
 | good | Linen | Полотно | generic, no check needed |  |  |
 | good | Tally cords | Счётные шнуры | clear | No exact match in the results. Only cord and bead products came back. |  |
 | good | Copper tools | Медные инструменты | generic, no check needed |  |  |
-| good | Jewellery | Украшения | generic, no check needed |  |  |
+| good | Name cords | Именные шнуры | clear | Searched on 2026-12-24 for D_goods_own_chains, in English and in Russian («именные шнуры»), one query each. No exact match. English: dictionary pages for "cord", the surname Cords and unrelated abbreviations. Russian: shop pages for cords and laces. |  |
 | building | Dirt path | Тропа | generic, no check needed |  |  |
 | building | Paved road | Мощёная дорога | generic, no check needed |  |  |
 | building | Footbridge | Мосток | generic, no check needed |  |  |
@@ -307,9 +333,10 @@ kept as written at the first pass. Items 7 to 11 are open.
 | building | Flood plot | Пойменный надел | generic, no check needed |  |  |
 | building | Date grove | Финиковая роща | generic, no check needed |  |  |
 | building | Fishing jetty | Рыбацкий причал | generic, no check needed |  |  |
-| building | Fowler's hide | Засидка птицелова | generic, no check needed |  |  |
+| building | Drying floor | Сушильня | clear | Searched on 2026-12-24 in English, one query. No work, product or place of this name: the phrase is ordinary English (drying a floor or a building after water damage). The Russian «Сушильня» is an ordinary word and was not searched. |  |
 | building | Clay pit | Глиняный карьер | generic, no check needed |  |  |
 | building | Reed cutters' camp | Стан тростникорезов | generic, no check needed |  |  |
+| building | Silt yard | Иловый двор | weak collision | Searched on 2026-12-24, in English and in Russian («иловый двор»), one query each. No exact match in either language. English: garden and soil pages only (silt sold by the cubic yard; [silt fence](https://Www.Wikipedia.org/wiki/Silt_fence)). Russian: no page uses the phrase, but «иловые поля» and «иловые площадки» are the sludge beds of a sewage works: [sludge fields near Kazan (Business Gazeta)](https://www.business-gazeta.ru/article/687573). | Keep. No name collides. The note is about the Russian wording only: in technical Russian «иловый» is also said of sewage sludge. In a game called «Ил и Солнце» the word reads as river silt. If the owner dislikes the echo: «Двор сборщиков ила» (not searched). |
 | building | Woodcutters' camp | Стан лесорубов | generic, no check needed |  |  |
 | building | Chalkstone quarry | Меловая каменоломня | generic, no check needed |  |  |
 | building | Granite quarry | Гранитная каменоломня | generic, no check needed |  |  |
@@ -322,7 +349,7 @@ kept as written at the first pass. Items 7 to 11 are open.
 | building | Linen loom | Ткацкая | generic, no check needed |  |  |
 | building | Cord maker | Шнуровая | generic, no check needed |  |  |
 | building | Coppersmith | Медник | generic, no check needed |  |  |
-| building | Jeweller | Ювелир | generic, no check needed |  |  |
+| building | Name-cord workshop | Мастерская именных шнуров | clear | Searched on 2026-12-24, in English and in Russian («мастерская именных шнуров»), one query each. No exact match. Nearest: craft classes for name keyrings, cord-making classes and a shop page for a pet-tag cord: [cord for a name tag (Ozon)](https://www.ozon.ru/product/shnurok-dlya-adresnika-iz-parakorda-5058443616/). |  |
 | building | Granary | Житница | generic, no check needed |  |  |
 | building | Goods yard | Товарный двор | generic, no check needed |  |  |
 | building | Block yard | Двор блоков | generic, no check needed |  |  |

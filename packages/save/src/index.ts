@@ -24,6 +24,8 @@ export {
   crashReport, crashReportFile, mayRun, maySave,
 } from "./crash";
 export type { CrashAction, CrashCode, CrashEvent, CrashFacts, CrashState } from "./crash";
+export { RETIRED_GOODS, dropRetiredGoods } from "./retired-goods";
+export type { DroppedStock, WithoutRetiredGoods } from "./retired-goods";
 export { SAVE_MIGRATIONS, saveMigrations } from "./migrations/index";
 export { createMigrationRegistry } from "./migrations/registry";
 export type { MigrationRegistry, SaveMigration } from "./migrations/registry";

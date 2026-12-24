@@ -12,6 +12,8 @@ The state-field audit and the carried-constraint audit, which M1-52 also asks fo
 11 batches, 99 answers: 58 pass, 20 concern, 11 cannot be judged from here, 10 not applicable.
 The concerns come down to 17 points. M1-52 is done when there is "no open item": it is not done yet.
 
+State on 2026-12-24: 16 points open, 1 closed (O-7; see "Closed concerns"). The answers by batch below are kept as they were given on the day of the review.
+
 ## Concerns
 
 | Id | Concern | Where |
@@ -22,7 +24,7 @@ The concerns come down to 17 points. M1-52 is done when there is "no open item":
 | O-4 | The note says low water stands at height step 0 on every map; the frozen map has it at step 3. Not an originality fault, but the note is the evidence question 5 relies on. | `packages/content/data/flood.json:2`, `:16` against `packages/content/data/missions/m01_first_furrow/map.json:154` |
 | O-5 | Service by wandering patrol walkers (random branch at a junction, a step budget, a radius that refills house timers) is the most genre-typical structure of the set and has no row in Appendix A. The recent-tile bias and the traces are own ideas. The consistency report accepts neighbouring parallels (n-07) but does not name this one. | `packages/content/data/walkers/set-1.json:3-6`; `docs/planning/prd.md:289-290`; `docs/planning/consistency-report.md:149` |
 | O-6 | A 0 to 100 fire risk that a passing warden resets, with spread to touching buildings, has no row in Appendix A either. | `packages/content/data/risk.json:3-7`; PRD FR-RISK-01 to 03 |
-| O-7 | The consistency report flagged the goods list as too near one known list (M-01 f) and asked for three or four own chains. Appendix A row A12 replaced two goods. Whether that is enough was not decided in writing. The debt limit with one rescue gift was accepted there as a lower-risk parallel (n-07). | `packages/content/data/goods/core.json:4-27`; `docs/planning/consistency-report.md:48`; `packages/content/data/economy.json:9-11` |
+| O-7 | **Closed on 2026-12-24 (D_goods_own_chains).** The consistency report flagged the goods list as too near one known list (M-01 f) and asked for three or four own chains. Appendix A row A12 replaced two goods. Whether that is enough was not decided in writing. The debt limit with one rescue gift was accepted there as a lower-risk parallel (n-07). | `packages/content/data/goods/core.json:4-27`; `docs/planning/consistency-report.md:48`; `packages/content/data/economy.json:9-11` |
 | O-8 | Weak collisions the owner has not confirmed (naming check, decisions 7 and 8): the title and the spelling of «Солнце», «Грязник», the English "Gathering", "House of healing", "Soku Bend". | `packages/content/text/ru.json:177`, `:8`, `:285`, `:235`; `packages/content/text/en.json:4`, `:285`, `:235` |
 | O-9 | Question 6 asks for a layout from PRD section 9. Section 9 describes neither the title screen nor the saves screen; their contents come from section 10. A name at the upper left, a column of buttons and a landscape behind is a common arrangement; its source is not written down. | `packages/ui/src/components/TitleScreen.tsx:75`; `packages/ui/src/components/SavesScreen.tsx:1`; `docs/planning/prd.md` section 9 |
 | O-10 | Two wordings for one message: undo refused ("Отменять нечего" and "Возвращать нечего") and a road without a way or under water. | `packages/content/text/ru.json:47-48` and `:341-342`; `:53-54` and `:312-313` |
@@ -33,6 +35,14 @@ The concerns come down to 17 points. M1-52 is done when there is "no open item":
 | O-15 | Vendor and field hand, and the two families, are hard to tell apart at the far zoom. Recorded by the style guide itself; nobody has judged them in the game. | `docs/style-guide.md`, section 13, "Asset batch A2" |
 | O-16 | The sown field's dark ground has nearly the colour of a dark panel: only the green shoots remain visible. | `docs/m1/icons-v1.png`, FLOOD_PLOT_SOWN; `assets/recipes/ground/flood_plot.json` |
 | O-17 | Pause, arrow, check and the severity marks exist twice, with different drawings: outlined on the sheet, filled in the interface. | `tools/asset-build/src/glyphs.ts:67-95`; `packages/ui/src/components/glyphs.tsx:10`; `packages/ui/src/components/frontGlyphs.tsx:10` |
+
+## Closed concerns
+
+A concern is closed here, with the date, what closed it and where that is written down. Its row above keeps the wording of the review and gains a note in bold; the "Where" cell points at the files as they were on the day of the review.
+
+| Id | Closed on | What closed it | Written down in |
+|---|---|---|---|
+| O-7 | 2026-12-24 | The owner decided, in writing, that two replaced goods were not enough, and chose three chains that follow from this game's own pillars and setting: silt, sun-drying and name cords. Fowl with the fowler's hide and jewellery with the jeweller left the list; resin stays an import-only good with no chain, as a known open point. The goods list in the data is the new one (25 goods); the buildings and rules come with missions 3, 5 and 6. The second sentence of the concern (the debt limit with one rescue gift) was accepted by the consistency report already and was never open. | `docs/planning/decisions.md`, D_goods_own_chains; `docs/planning/prd.md` 8.1 to 8.3, 8.10 group G and Appendix A rows A21 to A23; `packages/content/data/goods/core.json` |
 
 ## Names not yet checked
 
@@ -68,7 +78,7 @@ Every other name in the catalogues (seasons, months, goods, buildings, housing t
 | 6 | Interface from PRD section 9? | not applicable | Not interface. |
 | 7 | Style rules, like the rest of the set? | pass | The schema and closure tests pass (`pnpm test:content`, `pnpm test:closure`). |
 | 8 | Text in the Russian catalogue, plurals? | pass | Data holds text keys only; every key is in both catalogues (tested). |
-| 9 | Rule structure from this game's pillars? | concern | O-5, O-6, O-7: walker service, fire risk and the goods list have no row in PRD Appendix A. |
+| 9 | Rule structure from this game's pillars? | concern | O-5, O-6, O-7: walker service, fire risk and the goods list have no row in PRD Appendix A. *(O-7 closed on 2026-12-24: the goods list has rows A21 to A23.)* |
 
 ### Mission 1 map
 

@@ -14,6 +14,7 @@ import {
   createIndexedDbStorage,
   createSaveService,
   detectCompression,
+  dropRetiredGoods,
   estimateStorage,
   isPersisted,
   requestPersistence,
@@ -145,7 +146,7 @@ export function mountSavePanel(root: HTMLElement): SavePanel {
   const content = loadBaseContent();
   const compression = detectCompression();
   const service = createSaveService({ storage: createIndexedDbStorage(), compression });
-  const revive = (doc: SaveDoc): Sim => loadSim(content, doc);
+  const revive = (doc: SaveDoc): Sim => loadSim(content, dropRetiredGoods(doc, content).doc);
 
   let city: DevCity = createDevCity(content, DEFAULT_SIDE, DEFAULT_SEED);
   let dirty = true;
