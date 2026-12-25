@@ -1,0 +1,4 @@
+{
+  "_note": "One more service, for the town that gathers its own tax (PRD FR-WALK-09, roadmap M2-02). It is added after the ten of services.json, so their indices stay as they are. reckoning: the reckoner has passed and the house is on the cord. 48 days are the two months of tax.collectionWindowMonths: his round takes up to 18 days and he sets out every 19, so a house stays on the cord through one round that missed it, and a street he never reaches stops paying within two months. A tunable.",
+  "kinds": [{ "id": "reckoning", "nameKey": "service.reckoning.name", "durationDays": 48 }]
+}

@@ -1,0 +1,35 @@
+// Data set 2: the content of mission 2 (roadmap M2-02), delivery A. It is mission 1's rule
+// tables with more documents on top, compiled into a ContentDb of its own.
+//
+// It is a separate entry of this package (`@rc/content/mission-2`) and index.ts does not
+// export it, on purpose: a city is held to the data set it was founded on (dataVersion in
+// saves and replays, tables as wide as the kinds), so mission 1 keeps set 1 as it is, and the
+// game's first download does not carry a mission that cannot be played yet. The game is to
+// fetch it when mission 2 opens (docs/planning/m2-build-plan.md).
+import buildingsSet2 from "../data/buildings/set-2.json";
+import closure2 from "../data/closure-2.json";
+import mission02 from "../data/missions/m02_clay_and_reed/mission.json";
+import services2 from "../data/services-2.json";
+import strands from "../data/strands.json";
+import townRules from "../data/town-rules.json";
+import walkersSet2 from "../data/walkers/set-2.json";
+import { rawBaseContent } from "./base";
+import { compileContent } from "./compile";
+import type { ContentDb, RawContent } from "./schema/types";
+
+/** Raw documents of data set 2. Tests copy and alter these to try other values. */
+export const rawMission2Content: RawContent = {
+  ...rawBaseContent,
+  buildingRules: [...rawBaseContent.buildingRules, buildingsSet2],
+  walkerRules: [...rawBaseContent.walkerRules, walkersSet2],
+  missions: [mission02],
+  moreServices: [services2],
+  town: townRules,
+  strands,
+  closureTown: closure2,
+};
+
+/** Compiles data set 2. Returns a new ContentDb on each call. */
+export function loadMission2Content(): ContentDb {
+  return compileContent(rawMission2Content);
+}

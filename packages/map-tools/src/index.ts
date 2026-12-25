@@ -20,12 +20,14 @@ export type { Rng } from "./rng";
 export { MapParamError, parseGeneratorParams, parseMissionMapSpec, parseScoreWeights, parseValidationRules } from "./params";
 export type {
   BankParams, DecorParams, EdgePointParams, FertilityParams, FloodplainParams, GeneratorParams, MissionMapSpec, MonumentParams,
-  ReliefParams, ResourceSpotParams, RiverParams, ScoreWeights, TerrainParams, ValidationRules,
+  ReliefParams, ResourceSpotParams, RiverBendParams, RiverParams, ScoreWeights, TerrainParams, ValidationRules,
 } from "./params";
 export { GENERATOR_STAGE_NAMES, GENERATOR_VERSION, generateMap } from "./generator/generate";
 export type { GenerateOptions, GeneratedMap } from "./generator/generate";
 export { analyseMap, findMonumentSite } from "./analysis";
 export type { MapAnalysis, ResourceCount } from "./analysis";
+export { measureGround } from "./ground";
+export type { FootprintAsk, FootprintGround, GroundReport, GroundRules } from "./ground";
 export { VALIDATION_CODES, validateMap } from "./validator";
 export type { ValidationCode, ValidationProblem, ValidationReport } from "./validator";
 export { partScores, rankSheets, scoreMap, totalScore } from "./score";

@@ -1,0 +1,9 @@
+{
+  "_note": "Walker kinds of data set 2 (roadmap M2-02; PRD 7.2): the four who carry a service along the roads of mission 2. All of them patrol: they leave their building, wander along roads for the building's step budget (data/buildings/set-2.json) and walk home, and every house within serviceRadius (2 tiles, walkers/set-1.json) is served. They carry nothing that is counted: a water carrier's jar is what the picture shows, the rule is the service's timer, so carry stays 0 and no water is ever a good in a store. None of them leaves the road. The global walker numbers (speed, memory, search limit) are set 1's and hold for every kind; household goods and raw materials are moved by set 1's carter (12 units), buyer and vendor (20 each). The PRD's table gives a carter 10 units; 12 is the data's value, reasoned in walkers/set-1.json, and the buffers of set 2 are built on it.",
+  "kinds": [
+    { "id": "water_carrier", "nameKey": "walker.water_carrier.name", "behaviour": "patrol" },
+    { "id": "healer", "nameKey": "walker.healer.name", "behaviour": "patrol" },
+    { "id": "mender", "nameKey": "walker.mender.name", "behaviour": "patrol" },
+    { "id": "reckoner", "nameKey": "walker.reckoner.name", "behaviour": "patrol" }
+  ]
+}

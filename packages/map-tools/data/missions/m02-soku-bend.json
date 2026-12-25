@@ -1,0 +1,54 @@
+{
+  "_note": "Map parameters, validator rules and score weights for mission 2, the town of Soku Bend (PRD 8.7 row 2: 112x112, a river bend, clay and reed beds, medium floodplain; docs/planning/campaign-mechanics.md section 6). How the values were chosen: reasoned from what the mission's buildings need and from what the first played sessions of mission 1 taught (decisions.md D_food_and_fields: a well may be dug only along the green edge, and there only 41 percent of the places took a level house lot), then tuned on generated candidates by the measure of src/ground.ts; none comes from another game. Size and flood steps are the PRD's. river.bend: one great bend pushes the river 24 tiles towards the town in the middle of the map, over 36 rows to each side, so the map reads as its name and the plain falls into two fields, north and south of it. plainPercent 18: at the bend's outer bank the plain shrinks to 4 or 5 tiles, a cut bank. It is there for the water carriers: their station must stand within 6 tiles of the river on dry ground, and beside a plain 25 tiles wide there would be no such place on the whole map. floodplain 25 wide with a height step every 5 tiles: medium, about 2,300 tiles or a fifth of the map (mission 1: 2,608 on a smaller map), ten times what the plan's ten plots take. bank: a low bank of 3 tiles, so that a 2x2 reed camp stands level on it beside a backwater; behind it shelfWidth 9, a level shelf before the ground rises: groundwater reaches 8 tiles from the plain, so nearly all ground where a well can be dug is level (mission 1 had no shelf and a step every 1.5 tiles). The rise behind it is gentle, a step every 2.4 tiles. terrain.backMarsh: four backwaters at the outer edge of the plain, each touching dry ground: marsh cannot be built on, so reeds by the river, as in mission 1, are out of a reed camp's reach. One marsh stays by the river for the valley's look. resources: reeds on all marsh; three clay beds of 12 to 18 tiles, two to seven tiles behind the plain's edge, at least 18 apart, so there is a choice of where the smoke and the noise go. No monument in this mission, so no rectangle is kept. Rock 6 percent and a narrower dune belt than in mission 1: no hazards yet. Entry in the south, exit in the north, on the town's side. Rules: the building region must hold 4,500 tiles, eight times what the reference plan builds on with its roads (534), since steps, stamps and streets leave much of it open; reeds 24 and clay 30 tiles must be in reach. Score: open ground counts most; a swing of 22 to 34 tiles is the bend. Frozen with seed 25 (hash b3c4894c, roadmap M2-27, the map part; decisions.md D_m2_data_and_map): the generator values here no longer change.",
+  "id": "m02-soku-bend",
+  "mapId": "soku_bend",
+  "nameKey": "map.soku_bend.name",
+  "generator": {
+    "size": { "width": 112, "height": 112 },
+    "lowWaterLevel": 3,
+    "floodSteps": [2, 3, 4, 5, 6],
+    "relief": { "steps": 4, "tilt": 3, "cells": [44, 22, 11] },
+    "river": {
+      "side": "west", "banks": "one", "offset": 14, "width": 9, "widthVariation": 2, "meander": 4, "controlSpacing": 28,
+      "bend": { "atPercent": 50, "reach": 24, "halfLength": 36, "plainPercent": 18 }
+    },
+    "floodplain": { "width": 25, "widthVariation": 5, "slopeTenths": 50, "wobbleTenths": 12 },
+    "bank": { "lowBankWidth": 3, "riseTenths": 24, "shelfWidth": 9 },
+    "terrain": {
+      "rockPercent": 6, "duneWidth": 7, "duneWobble": 4, "marshPockets": 1, "marshTiles": [10, 16],
+      "backMarsh": { "pockets": 4, "tiles": [18, 28] }
+    },
+    "fertility": { "byBand": [255, 235, 210, 180, 150], "marsh": 140, "land": 48, "landReach": 8, "variation": 14 },
+    "resources": [
+      { "id": "reeds", "spots": 6, "tiles": [10, 18], "terrain": ["marsh"], "wetDistance": [0, 0], "spacing": 8 },
+      { "id": "clay", "spots": 3, "tiles": [12, 18], "terrain": ["land"], "wetDistance": [2, 7], "spacing": 18 }
+    ],
+    "entry": { "edge": "south", "fromPercent": 55, "toPercent": 80 },
+    "exit": { "edge": "north", "fromPercent": 55, "toPercent": 80 },
+    "monument": null,
+    "decor": { "palmPerMille": 260, "shrubPerMille": 25, "reedClumpPerMille": 420, "boulderPerMille": 160 }
+  },
+  "rules": {
+    "size": [96, 160],
+    "minBuildableRegion": 4500,
+    "floodplainTiles": [2000, 3000],
+    "minBandTiles": 250,
+    "requiredResources": [
+      { "id": "reeds", "minTiles": 24 },
+      { "id": "clay", "minTiles": 30 }
+    ],
+    "monument": null,
+    "pocketSize": 3,
+    "maxPockets": 6
+  },
+  "score": {
+    "floodplainTarget": 2500,
+    "plain": 2,
+    "gentle": 2,
+    "open": 3,
+    "meander": 1,
+    "start": 1,
+    "meanderRange": [22, 34],
+    "startDistance": 34
+  }
+}
