@@ -5,7 +5,7 @@
 //                          more standing at what it does, at the default and the closest zoom step
 //   figures-24px.png       every kind as small as 24 pixels, as the game draws it at the third step
 //                          from the farthest, and four times enlarged
-//   figures-strip-<zoom>.png   eight moments of one loop of each walk, on the spot
+//   figures-strip-<zoom>.png   eight moments of one loop of each walk, on the spot, and of the work in the fields
 //   figures-ground.png     eight moments of walking over the ground, from the knees down: a foot
 //                          that stands should stay at its line
 //   figures-beside-sheets.png   the figures at the closest step beside the design sheets that guided
@@ -15,6 +15,7 @@
 //                          a small town at 1x, eight seconds each (with ffmpeg on the machine)
 //
 //   figures-river.png      a town at the edge of a wild flood: nobody in the water (`--river` alone)
+//   figures-harvest.png    the ripe month of a small town: nobody in the standing grain (`--harvest` alone)
 //
 // It prints what 300 and 600 people cost at both steps: triangles, draw calls, and the
 // processor's time to place them. Frame times are of software rendering: they say nothing
@@ -66,7 +67,8 @@ const EVERYBODY: readonly Who[] = [
   { label: "carter, empty", kind: "carter", loaded: false },
   { label: "buyer, empty", kind: "buyer", loaded: false },
   { ...folk("townsperson", "none", 1, 0.35), bare: true }, { ...folk("townswoman", "none", 1, 0.17), bare: true }, folk("townswoman, veil", "none", 2, 0.17), folk("fetching water, pole", "yokeFull", 2, 0.15), folk("fetching water, jar", "jarOnHead", 1, 0.9), folk("to the well", "jarInArms", 0, 0.5),
-  folk("at the river", "jarDip", 0, 0.5), folk("to the stall", "basketInArms", 3, 0.6), folk("from the stall", "foodInArms", 1, 0.2), folk("hoeing", "hoeWork", 0, 0.8), folk("harvest", "sheafInArms", 1, 0.05),
+  folk("at the river", "jarDip", 0, 0.5), folk("to the stall", "basketInArms", 3, 0.6), folk("from the stall", "foodInArms", 1, 0.2), folk("hoeing", "hoeWork", 0, 0.8), folk("home from the harvest", "sheafInArms", 1, 0.05),
+  folk("to the harvest", "sickle", 0, 0.8), folk("reaping", "sickleWork", 0, 0.8), folk("gathering sheaves", "sheafWork", 1, 0.05),
   { label: "child", kind: "child", tier: 1, look: 0.4 },
 ];
 /** The walks of the strips: one of every way of carrying. */
@@ -74,6 +76,8 @@ const WALKS: readonly Who[] = [
   folk("free", "none", 1, 0.35), { label: "staff (warden)", kind: "warden" }, { label: "tray (vendor)", kind: "vendor" }, { label: "cart (carter)", kind: "carter" },
   folk("pole", "yokeFull", 2, 0.15), folk("on the head", "jarOnHead", 1, 0.9), { label: "shoulder (field hand)", kind: "field_hand" }, folk("in both arms", "foodInArms", 1, 0.2), { label: "child", kind: "child", look: 0.4 },
 ];
+/** The work of the strips: on the spot, seen from the front and from behind. */
+const WORKS: readonly Who[] = [folk("hoeing", "hoeWork", 0, 0.8), folk("reaping", "sickleWork", 0, 0.8), folk("gathering sheaves", "sheafWork", 1, 0.05)];
 
 /** Where a kind stands on the design sheets: the file and the piece of its 1024 pixels, left, top, right, bottom. */
 type Piece = readonly [file: string, x0: number, y0: number, x1: number, y1: number];
@@ -227,9 +231,17 @@ async function pictures(page: BrowserPage): Promise<void> {
       const inside = { ...clip, x: Math.max(0, clip.x), width: Math.min(WIDTH - Math.max(0, clip.x), clip.width) };
       strips.push({ label: who.label, cells: [{ caption: "", image: await shot(page, inside), width: Math.round(inside.width * zoom.enlarge) }] });
     }
+    for (const who of WORKS) {
+      for (const [side, face] of [["from the front", [0, 1]], ["from behind", [0, -1]]] as const) {
+        await stage(page, { people: Array.from({ length: STRIP_FRAMES }, (_, i) => personAt(who, (i - (STRIP_FRAMES - 1) / 2) * between, 0, face, false, i / STRIP_FRAMES)) });
+        const clip = await round(0, 0, unit, STRIP_FRAMES * 1.35 + 0.6, 2.1, 0.75);
+        const inside = { ...clip, x: Math.max(0, clip.x), width: Math.min(WIDTH - Math.max(0, clip.x), clip.width) };
+        strips.push({ label: `${who.label}, ${side}`, cells: [{ caption: "", image: await shot(page, inside), width: Math.round(inside.width * zoom.enlarge) }] });
+      }
+    }
     sheets.push({
       name: `figures-strip-${zoom.name}`, title: `One loop of each walk in eight moments, ${zoom.name === "default" ? "default" : "closest"} zoom step`,
-      note: "On the spot, from left to right. The left foot lands at the first moment, the right one at the fifth.", rows: strips,
+      note: "On the spot, from left to right. The left foot lands at the first moment, the right one at the fifth. Below them the work of the fields: who does it stands.", rows: strips,
     });
 
     // ---- Over the ground, from near: the same piece of ground in eight moments.
@@ -346,6 +358,36 @@ async function film(page: BrowserPage, problems: string[]): Promise<void> {
   }
 }
 
+/** The first tick of the month in which the crop stands ripe, in the first year, and the days of it that are looked at. */
+const RIPE_FROM = 6 * 960;
+const RIPE_DAYS = [4, 9, 14, 19, 23] as const;
+const TICKS_PER_DAY = 40;
+
+async function stepTo(page: BrowserPage, tick: number): Promise<void> {
+  await page.evaluate(`(() => { const g = window.__devGame; let now = g.step(0).tick; while (now < ${String(tick)}) now = g.step(Math.min(${String(tick)} - now, 100)).tick; })()`);
+}
+
+/** The harvest of a small town: a picture on some days of the ripe month, and nobody in the standing grain on any of them. */
+async function harvest(page: BrowserPage, problems: string[]): Promise<void> {
+  const refused = await call<unknown[]>(page, `(() => { const g = window.__devGame; ${JSON.stringify(GAME_SHOT_TOWN)}.forEach((command) => g.enqueue(command)); return g.apply(); })()`);
+  if (refused.length > 0) problems.push(`the town of the harvest was refused: ${JSON.stringify(refused[0])}`);
+  const cells: Cell[] = [];
+  let reapers = 0;
+  for (const day of RIPE_DAYS) {
+    const tick = RIPE_FROM + day * TICKS_PER_DAY + TICKS_PER_DAY / 2;
+    await stepTo(page, tick);
+    await camera(page, 42.5, 37.5, 4);
+    const people = await call<{ x: number; y: number; doing: string; model: string }[]>(page, "window.__devGame.peopleOnPlots()");
+    for (const { x, y, doing, model } of people) {
+      if (doing === "reap") reapers++;
+      if (model.endsWith("flood_plot_ripe")) problems.push(`tick ${String(tick)}: somebody (${doing}) stands in the ripe grain at ${x.toFixed(2)}, ${y.toFixed(2)}`);
+    }
+    cells.push({ caption: `day ${String(day + 1)}, ${String(people.length)} on the plots`, image: await shot(page, { x: WIDTH / 2 - 240, y: HEIGHT / 2 - 200, width: 480, height: 400 }), width: 480 });
+  }
+  if (reapers === 0) problems.push("nobody reaps in the ripe month");
+  await sheet(page, "figures-harvest", "The harvest, day by day", "The month before the harvest. The field is cut from the side of the road, and who reaps stands on cut ground before the grain.", [{ label: "the ripe month", cells }]);
+}
+
 /**
  * People on the plain while the flood of a wild year stands at the height of the plain's edge: the
  * moments at which figures once stood in the water out of nowhere, or were gone at once (map seed 10, 2026-12-24).
@@ -356,16 +398,13 @@ async function river(page: BrowserPage, suffix: string): Promise<void> {
   for (const y of [34, 37]) for (let x = 45; x < 57; x++) commands.push({ kind: "placeBuilding", building: "house_lot", x, y });
   for (const y of [34, 37]) for (let x = 26; x < 45; x++) commands.push({ kind: "placeBuilding", building: "flood_plot", x, y });
   await page.evaluate(`(() => { const g = window.__devGame; ${JSON.stringify(commands)}.forEach((command) => g.enqueue(command)); g.apply(); })()`);
-  const stepTo = async (tick: number): Promise<void> => {
-    await page.evaluate(`(() => { const g = window.__devGame; let now = g.step(0).tick; while (now < ${String(tick)}) now = g.step(Math.min(${String(tick)} - now, 100)).tick; })()`);
-  };
   const rows: { label: string; cells: Cell[] }[] = [];
   for (const [label, from, by] of [["a household loses a member who is on the way home: they fade", 5_756, 2], ["the water leaves the edge of the plain", 21_076, 4]] as const) {
-    await stepTo(from);
+    await stepTo(page, from);
     await camera(page, 47, 36.5, 4);
     const cells: Cell[] = [];
     for (let i = 0; i < 5; i++) {
-      await stepTo(from + i * by);
+      await stepTo(page, from + i * by);
       await settle(page);
       cells.push({ caption: `tick ${String(from + i * by)}`, image: await shot(page, { x: WIDTH / 2 - 240, y: HEIGHT / 2 - 200, width: 480, height: 400 }), width: 480 });
     }
@@ -409,6 +448,11 @@ export async function runFigureShots(args: ReadonlyMap<string, string>): Promise
     for (const problem of problems) console.error(`problem: ${problem}`);
     return problems.length === 0;
   }
+  if (args.has("harvest")) {
+    await run((page) => harvest(page, problems), 1, "1");
+    for (const problem of problems) console.error(`problem: ${problem}`);
+    return problems.length === 0;
+  }
   if (args.has("clip-only")) {
     await run((page) => film(page, problems), 1, "1");
     for (const problem of problems) console.error(`problem: ${problem}`);
@@ -417,6 +461,7 @@ export async function runFigureShots(args: ReadonlyMap<string, string>): Promise
   // Pictures at two device pixels per CSS pixel with the game's own cap of 1.5 render pixels, as on a laptop.
   if (!args.has("measure-only")) await run(pictures, 2, "1.5");
   if (!args.has("measure-only")) await run((page) => river(page, ""), 1, "1");
+  if (!args.has("measure-only")) await run((page) => harvest(page, problems), 1, "1");
   if (!args.has("pictures-only")) await run((page) => measure(page, problems), 1, "1");
   if (!args.has("no-clip") && !args.has("measure-only") && !args.has("pictures-only")) await run((page) => film(page, problems), 1, "1");
   for (const problem of problems) console.error(`problem: ${problem}`);

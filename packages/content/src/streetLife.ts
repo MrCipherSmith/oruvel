@@ -33,6 +33,8 @@ export interface StreetLifeDef {
   /** Places to meet for a talk that a house's people choose from, and how much of the streets is such a place. */
   readonly talkPlaces: number;
   readonly talkTilePercent: number;
+  /** A reaper stands this far before the standing grain, in tiles, and takes so many ticks to go forward when it has fallen. */
+  readonly reaping: { readonly standBefore: number; readonly stepTicks: number };
   /** How many townspeople may stand on one tile, and how many of those in a talk. */
   readonly standersPerTile: number;
   readonly talkersPerTile: number;
@@ -58,7 +60,7 @@ export function compileStreetLife(value: unknown): StreetLifeDef {
   rejectUnknownKeys(doc, path, [
     "_note", "figureHeights", "figuresMax", "townspeopleMax", "townspeopleUntil", "sharePercent", "childPercent", "atHomePercent", "headclothPercent", "outingTicks",
     "childOutingTicks", "homeTicks", "ticksPerTile", "childTicksPerTile", "reachTiles", "fireDistance", "waitTicks",
-    "talkPlaces", "talkTilePercent", "standersPerTile", "talkersPerTile", "standApart", "laneFrom", "laneTo", "weights",
+    "talkPlaces", "talkTilePercent", "reaping", "standersPerTile", "talkersPerTile", "standApart", "laneFrom", "laneTo", "weights",
   ]);
   const int = (key: string, min: number, max: number): number => asInt(doc[key], `${path}.${key}`, min, max);
   const figureHeights = asArray(doc["figureHeights"], `${path}.figureHeights`, 1).map((entry, i) => {
@@ -73,6 +75,8 @@ export function compileStreetLife(value: unknown): StreetLifeDef {
   const laneFrom = int("laneFrom", 0, 45);
   const wait = asObject(doc["waitTicks"], `${path}.waitTicks`);
   rejectUnknownKeys(wait, `${path}.waitTicks`, ["well", "stall"]);
+  const reaping = asObject(doc["reaping"], `${path}.reaping`);
+  rejectUnknownKeys(reaping, `${path}.reaping`, ["standBefore", "stepTicks"]);
   const weights = asObject(doc["weights"], `${path}.weights`);
   rejectUnknownKeys(weights, `${path}.weights`, ["usual", "field"]);
   return {
@@ -94,6 +98,7 @@ export function compileStreetLife(value: unknown): StreetLifeDef {
     waitTicks: { well: asInt(wait["well"], `${path}.waitTicks.well`, 1, 1000), stall: asInt(wait["stall"], `${path}.waitTicks.stall`, 1, 1000) },
     talkPlaces: int("talkPlaces", 1, 20),
     talkTilePercent: int("talkTilePercent", 0, 100),
+    reaping: { standBefore: asInt(reaping["standBefore"], `${path}.reaping.standBefore`, 5, 40) / 100, stepTicks: asInt(reaping["stepTicks"], `${path}.reaping.stepTicks`, 1, 40) },
     standersPerTile: int("standersPerTile", 1, 9),
     talkersPerTile: int("talkersPerTile", 2, 9),
     standApart: int("standApart", 0, 100),

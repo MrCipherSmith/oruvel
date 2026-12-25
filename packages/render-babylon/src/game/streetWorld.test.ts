@@ -42,7 +42,7 @@ describe("townspeople of a real town", () => {
 
     const { calendar } = content;
     const street = new StreetLife(streetWorldOf(view, content), streetPlaces(content), loadStreetLife(), {
-      ticksPerMonth: calendar.ticksPerDay * calendar.daysPerMonth, monthsPerYear: calendar.months.length, sowMonths: [], cutMonths: [],
+      ticksPerDay: calendar.ticksPerDay, ticksPerMonth: calendar.ticksPerDay * calendar.daysPerMonth, monthsPerYear: calendar.months.length, sowMonths: [], cutMonths: [],
     });
     const wet = new Set<string>();
     const dry = new Set<string>();
@@ -78,7 +78,7 @@ describe("townspeople of a real town", () => {
     const sim = createSim(content, { id: "flood-valley", width: WIDTH, height: HEIGHT, terrainIds: content.terrain.map((kind) => kind.id), layers: { terrain, height } }, { id: "flood" }, 5);
     const { view } = sim;
     const street = new StreetLife(streetWorldOf(view, content), streetPlaces(content), loadStreetLife(), {
-      ticksPerMonth: content.calendar.ticksPerDay * content.calendar.daysPerMonth, monthsPerYear: content.calendar.months.length, sowMonths: [3], cutMonths: [7],
+      ticksPerDay: content.calendar.ticksPerDay, ticksPerMonth: content.calendar.ticksPerDay * content.calendar.daysPerMonth, monthsPerYear: content.calendar.months.length, sowMonths: [3], cutMonths: [7],
     });
     const run: number[] = [];
     for (let x = 2; x <= 24; x++) run.push(x, 8);

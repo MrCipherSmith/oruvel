@@ -40,7 +40,7 @@ import { slotColor, type Rgb } from "./look.js";
 import { figuresOfWalker } from "./posts.js";
 import { onRamp, surfaceHeight } from "./roadShape.js";
 import {
-  CARRY_BASKET_EMPTY, CARRY_BASKET_FOOD, CARRY_HOE, CARRY_HOE_WORK, CARRY_JAR_DRY, CARRY_JAR_FULL, CARRY_SHEAF, emptyPerson, HAT_CLOTH, HAT_REED, STREET_DOINGS,
+  CARRY_BASKET_EMPTY, CARRY_BASKET_FOOD, CARRY_HOE, CARRY_HOE_WORK, CARRY_JAR_DRY, CARRY_JAR_FULL, CARRY_SHEAF, CARRY_SHEAF_WORK, CARRY_SICKLE, CARRY_SICKLE_WORK, emptyPerson, HAT_CLOTH, HAT_REED, STREET_DOINGS,
   type StreetDoing, type StreetLife, type StreetPerson,
 } from "./streetLife.js";
 import { streetOf } from "./streetWorld.js";
@@ -600,6 +600,12 @@ export class PeopleLayer {
         return bearings.hoeWork;
       case CARRY_SHEAF:
         return bearings.sheafInArms;
+      case CARRY_SICKLE:
+        return bearings.sickle;
+      case CARRY_SICKLE_WORK:
+        return bearings.sickleWork;
+      case CARRY_SHEAF_WORK:
+        return bearings.sheafWork;
       default:
         return TALKING.has(person.doing) ? talk : bearings.none;
     }
@@ -620,7 +626,7 @@ export class PeopleLayer {
     });
     one(2 * kinds, { kind: "townsperson", carry: "cartGrain", walking: true, phase: 0.1 }, (kinds + 1) / 2, 0);
     LINE_UP_CARRIES.forEach((carry, i) => {
-      const walking = carry !== "hoeWork" && carry !== "yokeDry";
+      const walking = !["hoeWork", "sickleWork", "sheafWork", "yokeDry"].includes(carry);
       one(2 * kinds + 1 + i, { kind: "townsperson", carry, walking, tier: i % this.tierTunics.length, look: (i * 0.37) % 1, phase: (i * 0.17) % 1 }, (i - LINE_UP_CARRIES.length / 2) * 0.72, 4.2);
     });
     one(2 * kinds + 1 + LINE_UP_CARRIES.length, { kind: "child", walking: true, look: 0.4, phase: 0.2 }, (LINE_UP_CARRIES.length / 2) * 0.72, 4.2);
@@ -966,7 +972,7 @@ const CHILD_CUT = FIGURE_CUTS.indexOf("child");
 /** Keys of staged people: above every walker's. */
 const STAGE_KEYS = 2 ** 40;
 /** What townspeople have with them, for the line-up and the crowd. */
-export const LINE_UP_CARRIES: readonly FigureCarry[] = ["none", "yokeDry", "yokeFull", "jarInArms", "jarOnHead", "basketInArms", "foodInArms", "hoe", "hoeWork", "sheafInArms"];
+export const LINE_UP_CARRIES: readonly FigureCarry[] = ["none", "yokeDry", "yokeFull", "jarInArms", "jarOnHead", "basketInArms", "foodInArms", "hoe", "hoeWork", "sickle", "sickleWork", "sheafInArms", "sheafWork"];
 
 function write4(out: Float32Array | undefined, n: number, a: number, b: number, c: number, d: number): void {
   if (out === undefined) return;

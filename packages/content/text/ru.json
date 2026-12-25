@@ -1077,6 +1077,8 @@
   "street.doing.toField": "Идёт на надел.",
   "street.doing.field": "Работает на наделе.",
   "street.doing.fromField": "Возвращается с надела.",
+  "street.doing.reap": "Жнёт на наделе.",
+  "street.doing.gather": "Собирает снопы.",
   "street.doing.play": "Играет возле дома.",
   "street.doing.waitWater": "Стоит у ворот с пустым кувшином: у дома нет воды.",
   "street.doing.fire": "Держится подальше от огня.",

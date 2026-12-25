@@ -43,7 +43,8 @@ export const BUILDING_MODELS: Readonly<Record<string, BuildingModelSpec>> = {
   // A bare counter, and one with goods on it.
   food_stall: { stages: ["buildings/food_stall_bare", "buildings/food_stall_stocked"], perTile: false },
   flood_plot: {
-    stages: ["ground/flood_plot_bare", "ground/flood_plot_sown", "ground/flood_plot_growing", "ground/flood_plot_ripe"],
+    // Bare, sown, growing, ripe; then the tiles of a field at the harvest (harvest.ts): cut, and half cut along the rows or across them.
+    stages: ["ground/flood_plot_bare", "ground/flood_plot_sown", "ground/flood_plot_growing", "ground/flood_plot_ripe", "ground/flood_plot_cut", "ground/flood_plot_half_along", "ground/flood_plot_half_across"],
     perTile: true,
   },
   // Mission 2.
@@ -208,7 +209,15 @@ export interface PlotMonths {
 }
 
 /** The state value of a plot whose crop stands in the field (`PLOT_SOWN` of the simulation). */
-const PLOT_STATE_SOWN = 1;
+export const PLOT_STATE_SOWN = 1;
+
+/**
+ * Whether a standing crop is ripe: from the month before the harvest until it is cut. In that time
+ * the picture shows its harvest (harvest.ts).
+ */
+export const cropIsRipe = (state: number, month: number, harvestMonth: number): boolean => state === PLOT_STATE_SOWN && month >= harvestMonth - 1;
+/** Whether cut grain lies on a plot and waits for its carters. */
+export const harvestLies = (state: number, stock: number): boolean => state !== PLOT_STATE_SOWN && stock > 0;
 
 /** The first stage of `house_lot` that somebody lives in. */
 const FIRST_TIER_STAGE = 2;
@@ -230,7 +239,8 @@ export function secondBuild(x: number, y: number): boolean {
  * stands closed for some days before it is marked out again. A house shows its
  * tier, and from tier 3 one of two builds; tiers above 4 have no model yet and look like 4. A store shows
  * how full it is (`storeLevels` in percent), a stall whether it has goods to hand out now. A plot is bare unless its crop stands; a standing crop is freshly
- * sown in the first month, ripe from the month before the harvest and growing in between.
+ * sown in the first month, ripe from the month before the harvest and growing in between; what the
+ * harvest makes of its single tiles is in harvest.ts.
  * A kind with an idle and a working look (`byHands`) works when it has the hands to.
  */
 export function buildingStage(role: string, facts: StageFacts, plot: PlotMonths | null, storeLevels: readonly number[] = [], byHands = false): number {
@@ -245,7 +255,7 @@ export function buildingStage(role: string, facts: StageFacts, plot: PlotMonths 
   if (plot !== null) {
     if (facts.state !== PLOT_STATE_SOWN) return 0;
     if (facts.month <= plot.first) return 1;
-    return facts.month >= plot.harvest - 1 ? 3 : 2;
+    return cropIsRipe(facts.state, facts.month, plot.harvest) ? 3 : 2;
   }
   if (byHands) return facts.hands === true ? 1 : 0;
   return facts.state;

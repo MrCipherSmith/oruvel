@@ -14,19 +14,30 @@ import type { KitModel } from "../spike/kitGlb.js";
 import { buildSoup } from "../spike/primitives.js";
 import { buildingFacing } from "./facing.js";
 import { footprintTop, tileTop, type GroundField } from "./groundMath.js";
+import { carriedTile, plotFront, reapedTile, type TileLook } from "./harvest.js";
 import { InstanceSet, createSourceMesh, type SourceGeometry } from "./instanceSet.js";
 import type { GameKit } from "./kit.js";
 import { roofPoint, type RoofPoint } from "./signPlan.js";
 import { worksNow } from "./posts.js";
-import { BUILDING_MODELS, buildingModelFile, buildingStage, rubbleModelFile, secondBuild, type PlotMonths, type StageFacts } from "./modelTable.js";
+import { BUILDING_MODELS, buildingModelFile, buildingStage, cropIsRipe, harvestLies, rubbleModelFile, secondBuild, type PlotMonths, type StageFacts } from "./modelTable.js";
+
+/** A plot at its harvest: `key` changes when a tile does. */
+interface PlotHarvest {
+  readonly key: number;
+  tile(tx: number, ty: number): TileLook;
+}
 
 /** The stage of a building that burnt down: rubble of its footprint in place of its model. */
 const STAGE_RUBBLE = -1;
 
 interface BuildingRecord {
+  /** The set of its stage's model. */
   set: number;
-  /** One slot per instance: one for a model, one per footprint tile for flat pieces. */
+  /** One slot per instance: one for a model, one per footprint tile for flat pieces; and the set each is in. */
   slots: number[];
+  sets: number[];
+  /** What the harvest makes of a plot's tiles, as one number; 0 while they all look alike. */
+  harvest: number;
   kind: number;
   stage: number;
   w: number;
@@ -55,6 +66,7 @@ export class BuildingLayer {
   private readonly view: SimView;
   private readonly fallbackHex: string;
   private readonly storeLevels: readonly number[];
+  private readonly sheafUnits: number;
   /** Per slot: how a house of the lowest tier was seen last (0 other, 1 empty, 2 awaited, 3 lived in). */
   private seen = new Uint8Array(64);
   private total = 0;
@@ -64,8 +76,9 @@ export class BuildingLayer {
   /** Whether a lot that was given up still shows its closed house: set by the layer that remembers it. */
   standsClosed: (id: number) => boolean = () => false;
 
-  constructor(scene: Scene, material: Material, kit: GameKit, content: ContentDb, field: GroundField, view: SimView, fallbackColor: readonly [number, number, number], storeLevels: readonly number[]) {
+  constructor(scene: Scene, material: Material, kit: GameKit, content: ContentDb, field: GroundField, view: SimView, fallbackColor: readonly [number, number, number], storeLevels: readonly number[], sheafUnits: number) {
     this.storeLevels = storeLevels;
+    this.sheafUnits = sheafUnits;
     this.scene = scene;
     this.material = material;
     this.kit = kit;
@@ -115,7 +128,8 @@ export class BuildingLayer {
     const stage = this.stageOf(slot);
     const { field } = this;
     const model = this.modelFor(kind.id, w, h, stage);
-    const record: BuildingRecord = { set: model.set, slots: [], kind: kindIndex, stage, w, h };
+    const harvest = this.harvestOf(slot);
+    const record: BuildingRecord = { set: model.set, slots: [], sets: [], harvest: harvest?.key ?? 0, kind: kindIndex, stage, w, h };
     const set = this.sets[model.set];
     if (!set) {
       return;
@@ -123,11 +137,16 @@ export class BuildingLayer {
     if (model.perTile) {
       for (let ty = y; ty < y + h; ty++) {
         for (let tx = x; tx < x + w; tx++) {
-          record.slots.push(set.add(id, record.slots.length, tx + 0.5, tileTop(field, tx, ty), field.height - ty - 0.5, 0));
+          const look = harvest?.tile(tx - x, ty - y);
+          const part = look === undefined ? model : this.modelFor(kind.id, w, h, look.stage);
+          const at = part.perTile ? part.set : model.set;
+          record.sets.push(at);
+          record.slots.push((this.sets[at] ?? set).add(id, record.slots.length, tx + 0.5, tileTop(field, tx, ty), field.height - ty - 0.5, look?.turns ?? 0));
         }
       }
     } else {
       const top = footprintTop(field, x, y, w, h);
+      record.sets.push(model.set);
       record.slots.push(set.add(id, 0, x + w / 2, top, field.height - y - h / 2, this.facing(x, y, w, h)));
     }
     this.total += record.slots.length;
@@ -139,18 +158,15 @@ export class BuildingLayer {
     if (!record) {
       return;
     }
-    const set = this.sets[record.set];
-    if (set) {
-      // Highest slot first, so that a swap never moves one of this building's own instances
-      // into a slot that is still to be removed.
-      const slots = record.slots.slice().sort((a, b) => b - a);
-      for (const slot of slots) {
-        if (set.removeAt(slot)) {
-          const moved = this.records.get(set.owner[slot] ?? -1);
-          if (moved) {
-            moved.slots[set.part[slot] ?? 0] = slot;
-          }
-        }
+    // Highest slot first, so that a swap never moves one of this building's own instances
+    // into a slot that is still to be removed.
+    const parts = record.slots.map((_, part) => part).sort((a, b) => (record.slots[b] ?? 0) - (record.slots[a] ?? 0));
+    for (const part of parts) {
+      const set = this.sets[record.sets[part] ?? -1];
+      const slot = record.slots[part] ?? -1;
+      if (set?.removeAt(slot) === true) {
+        const moved = this.records.get(set.owner[slot] ?? -1);
+        if (moved) moved.slots[set.part[slot] ?? 0] = slot;
       }
     }
     this.total -= record.slots.length;
@@ -168,7 +184,7 @@ export class BuildingLayer {
       this.remove(id);
       return;
     }
-    if (!record || record.stage !== this.stageOf(slot) || record.kind !== (this.view.buildings.kind[slot] ?? 0)) {
+    if (!record || record.stage !== this.stageOf(slot) || record.harvest !== (this.harvestOf(slot)?.key ?? 0) || record.kind !== (this.view.buildings.kind[slot] ?? 0)) {
       this.add(id);
     }
   }
@@ -204,6 +220,22 @@ export class BuildingLayer {
     }
   }
 
+  /** The model drawn on a tile of a piece that is drawn tile by tile, or null. For checks of the picture. */
+  tileModel(tx: number, ty: number): string | null {
+    const { buildings, grid } = this.view;
+    const id = grid.layers.occupant[ty * grid.width + tx] ?? -1;
+    const record = this.records.get(id);
+    const slot = buildings.slotOf(id);
+    if (record === undefined || slot < 0 || record.slots.length !== record.w * record.h) return null;
+    const part = (ty - (buildings.y[slot] ?? 0)) * record.w + tx - (buildings.x[slot] ?? 0);
+    return this.sets[record.sets[part] ?? -1]?.name ?? null;
+  }
+
+  /** Re-reads the plots: the side they are cut from goes by the roads beside them. */
+  refreshPlots(): void {
+    for (const [id, record] of [...this.records]) if (record.harvest !== 0) this.refresh(id);
+  }
+
   /** The footprint a mirrored building was drawn with, or null. Still known while its removal is handled. */
   sizeOf(id: number): { readonly w: number; readonly h: number } | null {
     return this.records.get(id) ?? null;
@@ -217,9 +249,10 @@ export class BuildingLayer {
   /** Tells which instances draw a building; nothing for a building that is not mirrored. */
   visit(id: number, take: (set: InstanceSet, slot: number) => void): void {
     const record = this.records.get(id);
-    const set = record === undefined ? undefined : this.sets[record.set];
-    if (!record || !set) return;
-    for (const slot of record.slots) take(set, slot);
+    record?.slots.forEach((slot, part) => {
+      const set = this.sets[record.sets[part] ?? -1];
+      if (set !== undefined) take(set, slot);
+    });
   }
 
   /** How high a mirrored building reaches above its ground, or 0 for one that is not drawn. */
@@ -240,8 +273,10 @@ export class BuildingLayer {
     const record = this.records.get(id);
     const set = record === undefined ? undefined : this.sets[record.set];
     if (!record || !set) return;
-    for (const slot of record.slots) set.instancer.matrices[slot * 16 + 5] = 1 - share;
-    this.sunkSets.add(set);
+    this.visit(id, (each, slot) => {
+      each.instancer.matrices[slot * 16 + 5] = 1 - share;
+      this.sunkSets.add(each);
+    });
   }
 
   /** Uploads what `sink` wrote. */
@@ -307,6 +342,31 @@ export class BuildingLayer {
       secondBuild: secondBuild(buildings.x[slot] ?? 0, buildings.y[slot] ?? 0),
     };
     return buildingStage(kind.role, facts, plot, this.storeLevels, BUILDING_MODELS[kind.id]?.byHands === true);
+  }
+
+  /** What the harvest makes of a plot's tiles, or null for one whose tiles all look alike, and for every other building. */
+  private harvestOf(slot: number): PlotHarvest | null {
+    const { buildings } = this.view;
+    const plot = this.content.buildings[buildings.kind[slot] ?? 0]?.plot ?? null;
+    if (plot === null) return null;
+    const state = buildings.state[slot] ?? 0;
+    const { monthIndex, dayIndex } = this.view.date();
+    const ripe = cropIsRipe(state, monthIndex, plot.harvestMonth);
+    const stock = ripe ? 0 : buildings.stockTotal(slot);
+    if (!ripe && !harvestLies(state, stock)) return null;
+    const x = buildings.x[slot] ?? 0;
+    const y = buildings.y[slot] ?? 0;
+    const w = buildings.w[slot] ?? 1;
+    const h = buildings.h[slot] ?? 1;
+    const front = plotFront(this.view.grid, x, y, w, h);
+    const days = this.content.calendar.daysPerMonth;
+    // In the harvest month itself the crop still stands for the hours until its plot is looked at.
+    const day = monthIndex < plot.harvestMonth ? dayIndex : days - 1;
+    const sheaves = Math.ceil(stock / this.sheafUnits);
+    return {
+      key: 1 + front + 4 * (ripe ? day : days + Math.min(sheaves, w * h)),
+      tile: (tx, ty) => (ripe ? reapedTile(x, y, w, h, front, day, days, tx, ty) : carriedTile(x, y, w, h, front, sheaves, tx, ty)),
+    };
   }
 
   /** How full a store or a stall is; the last unit still counts as one percent. */

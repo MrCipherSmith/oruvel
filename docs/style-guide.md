@@ -491,8 +491,10 @@ edge where a neighbour continues, so that pieces join with no seam.
   `ramp_short`, half a tile long, laid on the climbing arm of any other piece, so that a corner, a T
   or a crossing at the foot of a step stays level. Both ends have the flat piece's cross-section and
   no end face. For a step of several levels the renderer draws the same ramp steeper.
-- **Fields.** `flood_plot` is one tile in four variants. Five furrows to a tile run along X from
-  edge to edge; crop rows stand on the ridges. The growth step is read from colour alone:
+- **Fields.** `flood_plot` is one tile in seven variants. Five furrows to a tile run along X from
+  edge to edge; crop rows stand on the ridges. The growth step is read from colour alone. In the month
+  before the harvest every tile has its own look: the field is cut from the side with the road, and
+  after the cut sheaves stand on it until the carts have taken them:
 
 | Variant | Soil | Crop | Reads as |
 |---|---|---|---|
@@ -500,6 +502,8 @@ edge where a neighbour continues, so that pieces join with no seam.
 | `sown` | `soil_wet` | small `floodplain_green` shoots | dark soil with green dots |
 | `growing` | `soil_wet` | `palm_green` rows with `floodplain_green` tops | green rows |
 | `ripe` | `soil_dry` | `reed_dry` rows with `crop_gold` tops, cut in two | gold blocks |
+| `cut` | `soil_dry` | low `crop_gold` stubble, two sheaves in the middle | thin gold stripes with sheaves |
+| `half_along`, `half_across` | `soil_dry` | the front half cut to stubble, the other half ripe; for a front along the rows and across them | the edge of the grain |
 
 - **Rubble** is a building-category mesh per footprint (`rubble_1x1`, `rubble_2x2`, `rubble_2x3`,
   `rubble_3x3`, `rubble_4x3`, `rubble_4x4`), not a ground piece: it replaces a building and keeps its footprint.
@@ -542,7 +546,7 @@ A sheet guides the eye. Nothing is traced, measured or converted from one, and n
 | `migrant_family` | `blossom_pink` headcloth and veil | bundle on a pole | man, woman in a shawl, child in pink | stand |
 | `leaving_family` | the same in `granite_dark` | bundle on a pole | `chalkstone_shade` | stand |
 | `field_hand` | wide reed hat | hoe over the shoulder | `palm_green` kilt, `crop_gold` sash | hoeing |
-| townspeople | cloth (a woman's falls as a veil) by house tier, or bare hair; reed hat on the way to a plot | jar, basket, basket of food, hoe, sheaf | by house tier | stand, hoe, dip a jar at the river |
+| townspeople | cloth (a woman's falls as a veil) by house tier, or bare hair; reed hat on the way to a plot, but the pale headcloth for the ripe month, because a straw hat is lost against ripe grain | jar, basket, basket of food, hoe, sickle, sheaf | by house tier | stand, hoe, reap, take up sheaves, dip a jar at the river |
 | townspeople with a shoulder pole | turquoise headcloth | two hung jars | by house tier | set the jars down |
 
 - **Standing by clothes.** The tunics of townspeople follow the tier of their house. They wear no
@@ -734,7 +738,7 @@ build, look at the sheet, fix cycles; 1 means the first look was accepted.
 | `rock` | decor | 1x1 | 2 | 60, 85 (200) | 9,628; 13,080 | 2 (flatter crown) |
 | `house_lot` tier 1 | House lot, "Reed shelter" | 2x2 | 1 new variant | 182 (700) | 14,768 | 1 |
 | `granary` | Granary | 2x3 | 1 | 660 (900) | 39,320 | 1 |
-| `flood_plot` | Flood plot | 1x1 tile | 4 states | 50, 140, 100, 150 (160) | 6,060 to 15,844 | 2 (shoots over budget; open row ends showed at the field's edge) |
+| `flood_plot` | Flood plot | 1x1 tile | 7 states | 50, 140, 100, 150, 156, 122, 130 (160) | 6,060 to 15,844 | 2 (shoots over budget; open row ends showed at the field's edge) |
 
 Stated plainly:
 

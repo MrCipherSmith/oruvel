@@ -5,6 +5,7 @@ import type { ContentDb, StreetLifeDef } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 
 import { WATER_SURFACE_LIFT_STEPS } from "./groundMath.js";
+import { harvestLies, PLOT_STATE_SOWN } from "./modelTable.js";
 import { PLACE_FIELD, PLACE_HOUSE, PLACE_NONE, PLACE_STALL, PLACE_WELL, StreetLife, type StreetWorld } from "./streetLife.js";
 
 /** The simulation gives the level in 1/1024 of a height step. */
@@ -36,6 +37,10 @@ export function streetWorldOf(view: SimView, content: ContentDb): StreetWorld {
       },
       isWater: (tile) => river[terrain[tile] ?? -1] === true || (floodable[terrain[tile] ?? -1] === true && (height[tile] ?? 0) <= view.flood.lowWaterLevel + WATER_SURFACE_LIFT_STEPS),
     },
+    fields: {
+      isSown: (slot) => view.buildings.state[slot] === PLOT_STATE_SOWN,
+      hasSheaves: (slot) => slot >= 0 && harvestLies(view.buildings.state[slot] ?? 0, view.buildings.stockTotal(slot)),
+    },
     flood: {
       stepOf: (tile) => (floodable[terrain[tile] ?? -1] === true ? (height[tile] ?? 0) : Infinity),
       surfaceAt: (tick, highest) => surface(highest ? view.flood.levelFpAt(tick, wildest) : view.flood.levelFpAt(tick)),
@@ -56,6 +61,7 @@ export function streetOf(view: SimView, content: ContentDb, tuning: StreetLifeDe
   return new StreetLife(streetWorldOf(view, content), streetPlaces(content), tuning, {
     ticksPerMonth: Math.max(1, calendar.ticksPerDay * calendar.daysPerMonth),
     monthsPerYear: Math.max(1, calendar.months.length),
+    ticksPerDay: Math.max(1, calendar.ticksPerDay),
     sowMonths: months.sow,
     cutMonths: months.cut,
   });

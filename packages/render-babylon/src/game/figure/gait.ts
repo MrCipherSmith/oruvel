@@ -405,11 +405,13 @@ export function talkPose(m: FigureMeasures, t: number, pose: Pose): void {
   reachArm(m, pose, -1, at(-0.225, -0.19), at(0.37, 0.46), at(0.035, 0.16), -0.8, -1, -0.3);
 }
 
-/** The hoe at work: the angle of its handle from the upright, and the place of the blade's foot. */
+/** A tool at work. The hoe: the angle of its handle from the upright, and the place of the blade's foot. */
 export interface Tool {
   tilt: number;
   y: number;
   z: number;
+  /** For a tool in the right hand alone, whose place is the hand's: its turns about its handle, down and to the right. */
+  hand: { roll: number; pitch: number; yaw: number } | null;
 }
 
 /** The angle at which the kit's hoe at work is modelled (`work_hoe`: tilt 35 degrees). */
@@ -441,3 +443,55 @@ export function hoePose(m: FigureMeasures, t: number, pose: Pose, tool: Tool): v
   reachOut(m, pose, 1, 0.05, tool.y + GRIP * cos, tool.z - GRIP * sin, 1, -0.6, -0.2);
   reachOut(m, pose, -1, -0.02, tool.y + GRIP_UPPER * cos, tool.z - GRIP_UPPER * sin, -1, -0.6, -0.2);
 }
+
+/** One number of a loop by some of its moments: [time, value], rising in time, smooth between two and from the last to the first. */
+function track(t: number, keys: readonly (readonly [number, number])[]): number {
+  const first = keys[0] ?? [0, 0];
+  const last = keys[keys.length - 1] ?? first;
+  let from: readonly [number, number] = [last[0] - 1, last[1]];
+  for (const to of [...keys, [first[0] + 1, first[1]] as const]) {
+    if (t < to[0]) return from[1] + (to[1] - from[1]) * smooth((t - from[0]) / (to[0] - from[0]));
+    from = to;
+  }
+  return from[1];
+}
+
+/**
+ * Reaping: bent over the edge of the grain, the left hand gathers stalks and the right one draws
+ * the sickle through them to the body, twice; then the back comes up, the handful is laid down at
+ * the left, and the next is reached for. The feet stand. Writes the sickle as well.
+ */
+export function reapPose(m: FigureMeasures, t: number, pose: Pose, tool: Tool): void {
+  pose.fill(0);
+  const hips = HIPS * POSE_STRIDE;
+  const chest = CHEST * POSE_STRIDE;
+  const head = HEAD * POSE_STRIDE;
+  const lean = track(t, [[0.1, 0.95], [0.24, 0.84], [0.4, 0.95], [0.54, 0.82], [0.7, 0.32], [0.8, 0.5], [0.9, 0.68]]);
+  // The knees give as the back bends, and the weight stays over the feet.
+  pose[hips + TY] = -0.012 - 0.09 * lean;
+  pose[hips + TZ] = -0.055 * lean;
+  pose[hips + TX] = track(t, [[0.1, 0.01], [0.54, 0.012], [0.78, -0.03]]);
+  plantFeet(m, pose, 0.07);
+  pose[chest + RX] = lean;
+  pose[chest + RY] = track(t, [[0.1, -0.12], [0.24, 0.1], [0.4, -0.1], [0.54, 0.1], [0.78, -0.55]]);
+  // The face stays up: seen from above, a hat would hide all of somebody who bends over with it.
+  pose[head + RX] = -0.78 * lean + track(t, [[0.1, 0], [0.54, 0], [0.74, 0.2]]);
+  const right = (axis: 0 | 1 | 2): number => track(t, RIGHT_HAND.map(([at, ...point]) => [at, point[axis]] as const));
+  const left = (axis: 0 | 1 | 2): number => track(t, LEFT_HAND.map(([at, ...point]) => [at, point[axis]] as const));
+  reachOut(m, pose, 1, right(0), right(1), right(2), 1, 0.2, -0.5);
+  reachOut(m, pose, -1, left(0), left(1), left(2), -1, 0.1, -0.4);
+  // The blade lies level, its hollow to the left, and turns inwards as it is drawn.
+  tool.hand = {
+    roll: track(t, [[0.1, 0], [0.54, 0], [0.72, 0.4]]),
+    pitch: track(t, [[0.1, 0.05], [0.54, 0.05], [0.72, 0.5]]),
+    yaw: track(t, [[0.1, 0.25], [0.24, -0.75], [0.4, 0.2], [0.54, -0.8], [0.72, 0]]),
+  };
+}
+
+/** Where the hands of a reaper are at some moments of the loop: time, then the place in the frame of the feet. */
+const RIGHT_HAND: readonly (readonly [number, number, number, number])[] = [
+  [0.1, 0.25, 0.22, 0.35], [0.24, 0.07, 0.22, 0.22], [0.4, 0.21, 0.22, 0.35], [0.54, 0.03, 0.23, 0.2], [0.72, 0.25, 0.36, 0.14],
+];
+const LEFT_HAND: readonly (readonly [number, number, number, number])[] = [
+  [0.1, -0.05, 0.28, 0.35], [0.24, -0.08, 0.28, 0.28], [0.4, -0.02, 0.28, 0.35], [0.54, -0.07, 0.3, 0.27], [0.69, -0.22, 0.43, 0.18], [0.8, -0.27, 0.22, 0.12],
+];

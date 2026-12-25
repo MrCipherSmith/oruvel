@@ -20,7 +20,7 @@ export type FigureHat = (typeof FIGURE_HATS)[number];
 /** What a person can have with them. How each is held and moved is the renderer's `figure/carry.ts`. */
 export const FIGURE_CARRIES = [
   "none", "staff", "tray", "cartEmpty", "cartGrain", "cartJars", "cartClay", "cartReeds", "cartBaskets", "basketOnHead", "coveredBasketOnHead", "jarOnHead", "hoe", "hoeWork", "bundleArrive", "bundleLeave",
-  "jarInArms", "jarDip", "basketInArms", "foodInArms", "sheafInArms", "yokeDry", "yokeFull",
+  "jarInArms", "jarDip", "basketInArms", "foodInArms", "sheafInArms", "sheafWork", "sickle", "sickleWork", "yokeDry", "yokeFull",
 ] as const;
 export type FigureCarry = (typeof FIGURE_CARRIES)[number];
 /** What a walker of the rules visibly has with it: the end of a text key, "street.thing.<name>". */

@@ -335,3 +335,7 @@ This repository starts from one commit, so the earlier steps are listed here onc
   a new version when it comes back into view (`D_new_version_by_itself`).
 - A page no longer depends on the service worker to learn of a new version, and pages of three older
   builds get out through their entry of mission 2 (`fix/way-out-of-old-builds`, `D_new_version_by_itself`).
+- The harvest is visible work (`D_harvest_seen`, `fix/harvest-seen`): the owner saw the people vanish in
+  the ripe barley. The field is cut day by day from the side of the road, the reapers stand on cut ground
+  before the grain with a sickle, carry sheaves home, and sheaves stand on the plot until the carts have
+  taken them. Three new field tiles, a sickle, a clip; no rule changed.

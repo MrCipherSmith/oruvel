@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "carry_sickle",
+  "category": "props",
+  "footprint": [1, 1],
+  "note": "A short sickle for the harvest: a wooden handle and a copper blade that goes on ahead and bends round to the left before the hand. It lies flat, for so the camera sees its bend. Its origin is the grip, in the middle of the handle. Drawn at the size of a walker of STYLE.walkerHeight (0.45); its origin is the point where it is held, and the game view's table (game/figure/carry.ts) says where on the body that is. Faces +Z.",
+  "parts": [
+    { "part": "block", "at": [0, 0, 0], "params": {"w": 0.042, "d": 0.11, "h": 0.045}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "handle" },
+    { "part": "block", "at": [-0.015, 0.002, 0.0625], "rotY": -40.6, "params": {"w": 0.04, "d": 0.064, "h": 0.04}, "slots": {"side": "copper_metal", "top": "copper_metal"}, "note": "blade, outwards from the handle" },
+    { "part": "block", "at": [-0.03, 0.002, 0.1025], "params": {"w": 0.04, "d": 0.063, "h": 0.04}, "slots": {"side": "copper_metal", "top": "copper_metal"}, "note": "ahead" },
+    { "part": "block", "at": [-0.01, 0.002, 0.14], "rotY": 53.1, "params": {"w": 0.04, "d": 0.068, "h": 0.04}, "slots": {"side": "copper_metal", "top": "copper_metal"}, "note": "its bend" },
+    { "part": "block", "at": [0.0375, 0.002, 0.1525], "rotY": -84.8, "params": {"w": 0.04, "d": 0.073, "h": 0.04}, "slots": {"side": "copper_metal", "top": "copper_metal"}, "note": "its point, across before the handle" }
+  ]
+}

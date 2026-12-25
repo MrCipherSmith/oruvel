@@ -32,6 +32,7 @@ export const PEOPLE_PROPS = {
   hoe: "props/carry_hoe",
   hoeWork: "props/work_hoe",
   sheaf: "props/carry_sheaf",
+  sickle: "props/carry_sickle",
   bundleArrive: "props/carry_bundle_arrive",
   bundleLeave: "props/carry_bundle_leave",
   cartEmpty: "props/push_cart_empty",
@@ -43,7 +44,7 @@ export const PEOPLE_PROPS = {
 } as const;
 
 /** Made here, by code or out of kit models. */
-const OWN_PROPS = ["yoke", "hungJarFull", "hungJarDry", "basketCovered", "wrap", "veil", "band"] as const;
+const OWN_PROPS = ["yoke", "hungJarFull", "hungJarDry", "basketCovered", "handful", "armful", "wrap", "veil", "band"] as const;
 export type PropName = keyof typeof PEOPLE_PROPS | (typeof OWN_PROPS)[number];
 export const PROP_NAMES: readonly PropName[] = [...(Object.keys(PEOPLE_PROPS) as (keyof typeof PEOPLE_PROPS)[]), ...OWN_PROPS];
 
@@ -51,7 +52,7 @@ export const PROP_NAMES: readonly PropName[] = [...(Object.keys(PEOPLE_PROPS) as
  * How a thing follows its bone. "rigid": it turns with the bone. "upright": it goes with the
  * point but stays upright. "ground": it stands on the ground under the point. "hang": it hangs
  * from the point, swings, and comes to rest on the ground when the point is low enough.
- * "tool": the hoe at work, whose place and angle are part of the clip.
+ * "tool": the hoe or the sickle at work, whose place and angle are part of the clip.
  */
 export type Attach = "rigid" | "upright" | "ground" | "hang" | "tool";
 
@@ -73,8 +74,14 @@ const held = (prop: PropName, bone: number, at: readonly [number, number, number
 const YOKE_HALF = 0.4;
 const JAR_DROP = 0.5;
 const BUCKET_DROP = 0.2;
+/** A handful of cut stalks: its size as a share of a sheaf, and how high it is held. */
+const HANDFUL = 0.5;
+const HANDFUL_GRIP = 0.15;
+/** What somebody who bends takes up from the ground: a sheaf low enough to leave the head free. */
+const ARMFUL = 0.75;
+const ARMFUL_GRIP = 0.32;
 /** The point of a hand in the rest pose, a little inside the mitten. `side` is -1 for the left one. */
-const hand = (m: FigureMeasures, side: number): readonly [number, number, number] => [side * m.shoulderOut, m.hand - 0.005, 0.012];
+export const handAt = (m: FigureMeasures, side: number): readonly [number, number, number] => [side * m.shoulderOut, m.hand - 0.005, 0.012];
 const YOKE_L: readonly [number, number, number] = [-YOKE_HALF + 0.02, YOKE.y, YOKE.z];
 const YOKE_R: readonly [number, number, number] = [YOKE_HALF - 0.02, YOKE.y, YOKE.z];
 
@@ -83,7 +90,7 @@ export const swingsOf = (m: FigureMeasures): readonly { readonly bone: number; r
   { bone: CHEST, at: YOKE_L, length: 0.4, gain: 1.8 },
   { bone: CHEST, at: YOKE_R, length: 0.4, gain: 1.8 },
   // A bucket in a swinging hand answers strongly by itself.
-  { bone: FOREARM_L, at: hand(m, -1), length: 0.16, gain: 0.45 },
+  { bone: FOREARM_L, at: handAt(m, -1), length: 0.16, gain: 0.45 },
 ];
 
 /** Swings per row of the clip table. */
@@ -98,7 +105,7 @@ export const HATS: Readonly<Record<Exclude<FigureHat, "none">, Held>> = {
 };
 
 /** What a person does while they stand. */
-export type StandClip = "stand" | "watch" | "serve" | "setDown" | "hoe" | "dip";
+export type StandClip = "stand" | "watch" | "serve" | "setDown" | "hoe" | "dip" | "reap";
 
 export interface CarryLook {
   readonly style: Style;
@@ -120,10 +127,10 @@ export const carryLooks = (m: FigureMeasures): Readonly<Record<FigureCarry, Carr
   none: carry("free", []),
   staff: carry(
     "staff",
-    [held("staff", FOREARM_R, hand(m, 1), "upright", 0.51), held("bucket", FOREARM_L, hand(m, -1), "hang", BUCKET_DROP, 2)],
+    [held("staff", FOREARM_R, handAt(m, 1), "upright", 0.51), held("bucket", FOREARM_L, handAt(m, -1), "hang", BUCKET_DROP, 2)],
     "watch",
     // At the watch the staff and the bucket stand on the ground.
-    [held("staff", FOREARM_R, hand(m, 1), "ground"), held("bucket", FOREARM_L, [-0.3, 0, 0.1], "ground", 1)],
+    [held("staff", FOREARM_R, handAt(m, 1), "ground"), held("bucket", FOREARM_L, [-0.3, 0, 0.1], "ground", 1)],
   ),
   tray: carry("tray", [held("tray", CHEST, [0, TRAY.y, TRAY.z], "upright")], "serve"),
   cartEmpty: carry("push", [], "stand", [], "cartEmpty"),
@@ -144,6 +151,10 @@ export const carryLooks = (m: FigureMeasures): Readonly<Record<FigureCarry, Carr
   basketInArms: inArms("basketEmpty", IN_ARMS.y + 0.03),
   foodInArms: inArms("basketFood", IN_ARMS.y + 0.03),
   sheafInArms: inArms("sheaf", IN_ARMS.y - 0.04),
+  // Sheaves are taken up from the ground and stood up again.
+  sheafWork: carry("arms", [held("armful", CHEST, [0, IN_ARMS.y + 0.12, IN_ARMS.z + 0.04], "upright", ARMFUL_GRIP)], "dip"),
+  sickle: carry("free", [held("sickle", FOREARM_R, handAt(m, 1), "rigid")]),
+  sickleWork: carry("free", [held("sickle", FOREARM_R, handAt(m, 1), "rigid")], "reap", [held("sickle", CHEST, [0, 0, 0], "tool"), held("handful", FOREARM_L, handAt(m, -1), "upright", HANDFUL_GRIP)]),
   yokeDry: yoke("hungJarDry"),
   yokeFull: yoke("hungJarFull"),
 });
@@ -208,6 +219,10 @@ export function propGeometry(kit: GameKit, name: PropName, m: FigureMeasures): S
       return headwear(name, m);
     case "basketCovered":
       return mergeGeometry([fromKit("basketEmpty", 1.15), basketLid(0.3, 0.25, slotHex("reed_dry"), slotHex("reed_dark"))]);
+    case "handful":
+      return fromKit("sheaf", HANDFUL);
+    case "armful":
+      return fromKit("sheaf", ARMFUL);
     case "bucket":
       // Hung from the hand by a short cord: the origin is the hand.
       return mergeGeometry([fromKit(name, 0.9, -BUCKET_DROP), block([0, -0.02, 0], [0.014, 0.05, 0.014], "reed_dark")]);

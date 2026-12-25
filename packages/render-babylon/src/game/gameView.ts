@@ -39,6 +39,7 @@ import { CAMERA_TILT_DEG, GameCamera, ZOOM_STEPS_PIXELS_PER_UNIT, type PointerRa
 import { DemolishOverlay, type DemolishThing } from "./demolishOverlay.js";
 import { BuildingSigns, signPort, type SignPort } from "./buildingSigns.js";
 import { AreaPreview, Ghost, RampGhost, roadTilesOf, type AreaPiece, type AreaRect } from "./ghost.js";
+import { emptyPerson, STREET_DOINGS } from "./streetLife.js";
 import { pickTile, worldX, worldZ, type GroundField, type TileHit } from "./groundMath.js";
 import { EntryMarker } from "./entryMarker.js"; // entry marker
 import { CHANNEL_FERTILITY, CHANNEL_FLOOD, FLOOD_DEPTH_MAX, GroundState } from "./groundState.js";
@@ -298,6 +299,8 @@ export interface GameView {
    * "gone" when the house shows no such person any more. For a camera that follows them.
    */
   residentPlace(house: number, index: number, alpha: number, out: { x: number; y: number }): "seen" | "indoors" | "gone";
+  /** The townspeople who are on a plot at the current tick, each with what they do and the model of their tile. For checks of the picture. */
+  peopleOnPlots(): readonly { readonly x: number; readonly y: number; readonly doing: string; readonly model: string }[];
   /**
    * Rings a footprint for some seconds: the place a message points at. Null takes the ring
    * away, and a new one replaces the one before.
@@ -439,7 +442,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   });
   const signsTuning = options.viewSigns ?? loadViewSigns();
   const water = createWater(scene, field, groundState, look);
-  const buildings = new BuildingLayer(scene, paletteMaterial, kit, content, field, sim, look.fallbackBox, signsTuning.storeLevels);
+  const buildings = new BuildingLayer(scene, paletteMaterial, kit, content, field, sim, look.fallbackBox, signsTuning.storeLevels, signsTuning.sheafUnits);
   const workSigns = new WorkSigns(scene, paletteMaterial, kit, content, field, sim, signsTuning);
   const buildingSigns = new BuildingSigns(scene, content, field, sim, signsTuning, buildings);
   const troubles = new TroubleLayer(scene, paletteMaterial, kit, look, content, field, sim, buildings, {
@@ -655,6 +658,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
         // A neighbour's piece changes with the tile, hence one tile more on every side.
         roads.refreshRect(int("x0") - 1, int("y0") - 1, int("x1") + 1, int("y1") + 1);
         props?.refreshRect(int("x0"), int("y0"), int("x1"), int("y1"));
+        buildings.refreshPlots();
         break;
       }
       case "buildingAdded":
@@ -792,7 +796,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
           lastDay = day;
           syncGroundLayers(false, true);
           marksChanged = true;
-          // So does the stock of a store, and a crop's look by the month.
+          // So does the stock of a store, and a crop's look by the month and at the harvest by the day.
           buildings.refreshAll();
           redraw = true;
         }
@@ -901,6 +905,15 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       return people.personAt(clientX, clientY, project);
     },
     residentPlace: (house, index, alpha, out) => people.residentPlace(house, index, alpha, out),
+    peopleOnPlots() {
+      const found: { x: number; y: number; doing: string; model: string }[] = [];
+      people.street.each(sim.tick, emptyPerson(), ({ x, y, doing }) => {
+        const model = buildings.tileModel(Math.floor(x), Math.floor(y));
+        if (model !== null) found.push({ x, y, doing: STREET_DOINGS[doing] ?? "", model });
+        return true;
+      });
+      return found;
+    },
     markPlace(place): void {
       placeMark.show(place, canvas.clientHeight / (2 * camera.pose.zoom));
       stats.markShown = placeMark.shown;

@@ -1145,7 +1145,7 @@ Consumption (T): **1 food unit per 10 residents per month**, which with ten mont
 | destination | Buyer | Закупщик | fetch goods for vendors | stall, court | empty or full baskets |
 | destination | Migrant family | Переселенцы | settle a lot | map entry | bundle on a pole |
 | destination | Leaving family | Уходящие | leave the city | houses | same, walking out |
-| destination | Field hand | Полевой работник | walk to the plot at sowing and harvest (visual only) | houses | hoe or sheaf |
+| destination | Field hand | Полевой работник | walk to the plot at sowing and harvest (visual only) | houses | hoe, sickle or sheaf |
 | destination | Caravan | Караван | trade by land | map entry | drover with two pack donkeys (rigid props) |
 | destination | Trade boat | Торговая ладья | trade by river | map edge on river | boat model, no figure rig |
 | destination | Fishing skiff | Рыбацкий челн | fetch fish | fishing jetty | small boat |

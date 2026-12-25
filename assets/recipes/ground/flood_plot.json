@@ -3,19 +3,29 @@
   "id": "flood_plot",
   "category": "ground",
   "footprint": [1, 1],
-  "note": "Flood plot (PRD 8.3 and FR-FARM-02, mission 1): one tile of a drawn field in its four growth steps, as variants. The tile is all furrows that run along X from edge to edge, five to a tile, so tiles join into one field of any size; crop rows stand on the ridges. The step is read from colour alone at the far zoom: bare is dry tan, sown is dark wet soil with green dots, growing is green rows, ripe is gold rows.",
+  "note": "Flood plot (PRD 8.3 and FR-FARM-02, mission 1): one tile of a drawn field in its four growth steps and three steps of the harvest, as variants. The tile is all furrows that run along X from edge to edge, five to a tile, so tiles join into one field of any size; crop rows stand on the ridges. The step is read from colour alone at the far zoom: bare is dry tan, sown is dark wet soil with green dots, growing is green rows, ripe is gold rows. The harvest: a tile whose half towards the front (+Z, or +X in half_across) is cut to stubble while the other half stands, and a cut tile with two sheaves stood together in its middle. People stand a quarter of a tile off the middle line, so the sheaves keep to it.",
   "variants": [
     { "id": "bare", "note": "tilled and dry: before the first flood, and stubble after the harvest" },
     { "id": "sown", "note": "dark soil the flood has just left, with the first shoots" },
     { "id": "growing" },
-    { "id": "ripe" }
+    { "id": "ripe" },
+    { "id": "cut", "note": "stubble, two sheaves stood together" },
+    { "id": "half_along", "note": "the two rows at the front (+Z) are cut, the grain begins 0.425 behind the edge (HALF_GRAIN in game/harvest.ts)" },
+    { "id": "half_across", "note": "every row is cut from the front (+X) to the same depth" }
   ],
   "icon": { "variant": "growing" },
   "parts": [
-    { "part": "ridge_rows", "params": { "rows": 5, "base": 0.2, "top": 0.07, "h": 0.05 }, "slots": { "side": "soil_dry", "top": "packed_earth" }, "only": ["bare", "ripe"], "note": "dry furrows" },
+    { "part": "ridge_rows", "params": { "rows": 5, "base": 0.2, "top": 0.07, "h": 0.05 }, "slots": { "side": "soil_dry", "top": "packed_earth" }, "only": ["bare", "ripe", "cut", "half_along", "half_across"], "note": "dry furrows" },
     { "part": "ridge_rows", "params": { "rows": 5, "base": 0.2, "top": 0.07, "h": 0.05 }, "slots": { "side": "soil_wet", "top": "soil_wet" }, "only": ["sown", "growing"], "note": "wet furrows" },
     { "part": "ridge_rows", "at": [0, 0.03, 0], "params": { "rows": 5, "base": 0.09, "top": 0, "h": 0.08, "segs": 3, "gap": 0.2 }, "slots": { "side": "floodplain_green", "top": "reed_green" }, "only": ["sown"], "note": "shoots" },
     { "part": "ridge_rows", "at": [0, 0.03, 0], "params": { "rows": 5, "base": 0.1, "top": 0.05, "h": 0.13 }, "slots": { "side": "palm_green", "top": "floodplain_green" }, "only": ["growing"], "note": "green crop" },
-    { "part": "ridge_rows", "at": [0, 0.03, 0], "params": { "rows": 5, "base": 0.15, "top": 0.09, "h": 0.23, "segs": 2, "gap": 0.07 }, "slots": { "side": "reed_dry", "top": "crop_gold" }, "only": ["ripe"], "note": "ripe grain" }
+    { "part": "ridge_rows", "at": [0, 0.03, 0], "params": { "rows": 5, "base": 0.15, "top": 0.09, "h": 0.23, "segs": 2, "gap": 0.07 }, "slots": { "side": "reed_dry", "top": "crop_gold" }, "only": ["ripe"], "note": "ripe grain" },
+    { "part": "ridge_rows", "at": [0, 0.03, -0.2], "params": { "d": 0.6, "rows": 3, "base": 0.15, "top": 0.09, "h": 0.23, "segs": 2, "gap": 0.07 }, "slots": { "side": "reed_dry", "top": "crop_gold" }, "only": ["half_along"], "note": "the grain that still stands" },
+    { "part": "ridge_rows", "at": [-0.2125, 0.03, 0], "params": { "w": 0.575, "rows": 5, "base": 0.15, "top": 0.09, "h": 0.23, "gap": 0.07 }, "slots": { "side": "reed_dry", "top": "crop_gold" }, "only": ["half_across"], "note": "the grain that still stands" },
+    { "part": "ridge_rows", "at": [0, 0.03, 0], "params": { "rows": 5, "base": 0.09, "top": 0, "h": 0.06, "ends": 0 }, "slots": { "side": "crop_gold", "top": "crop_gold" }, "only": ["cut"], "note": "stubble; without end faces, for the budget of a tile" },
+    { "part": "ridge_rows", "at": [0, 0.03, 0.3], "params": { "d": 0.4, "rows": 2, "base": 0.09, "top": 0, "h": 0.06 }, "slots": { "side": "crop_gold", "top": "crop_gold" }, "only": ["half_along"], "note": "stubble" },
+    { "part": "ridge_rows", "at": [0.2875, 0.03, 0], "params": { "w": 0.425, "rows": 5, "base": 0.09, "top": 0, "h": 0.06 }, "slots": { "side": "crop_gold", "top": "crop_gold" }, "only": ["half_across"], "note": "stubble" },
+    { "part": "sheaf", "at": [-0.06, 0.03, 0.03], "params": { "r": 0.09, "h": 0.31, "segs": 5 }, "only": ["cut"], "note": "a sheaf" },
+    { "part": "sheaf", "at": [0.08, 0.03, -0.03], "rotY": 40, "params": { "r": 0.08, "h": 0.27, "segs": 5 }, "only": ["cut"], "note": "a smaller one beside it" }
   ]
 }

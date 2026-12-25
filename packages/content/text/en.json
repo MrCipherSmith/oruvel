@@ -1077,6 +1077,8 @@
   "street.doing.toField": "On the way to the plot.",
   "street.doing.field": "Working on the plot.",
   "street.doing.fromField": "On the way back from the plot.",
+  "street.doing.reap": "Reaping on the plot.",
+  "street.doing.gather": "Gathering the sheaves.",
   "street.doing.play": "Playing near home.",
   "street.doing.waitWater": "Standing at the gate with an empty jar: the house has no water.",
   "street.doing.fire": "Keeping away from the fire.",

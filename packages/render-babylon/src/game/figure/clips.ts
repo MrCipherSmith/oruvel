@@ -4,9 +4,9 @@
 
 import { FIGURE_GAITS, type FigureBuild, type FigureGait, type FigureGaitName, type FiguresDef } from "@rc/content";
 
-import { rigOf } from "./body.js";
-import { SWING_COUNT, swingsOf, type Held, type StandClip } from "./carry.js";
-import { dipPose, HOE_TILT, hoePose, servePose, setDownPose, standPose, stoopDepth, STYLES, talkPose, walkPose, watchPose, type Style, type Tool } from "./gait.js";
+import { FOREARM_R, rigOf } from "./body.js";
+import { handAt, SWING_COUNT, swingsOf, type Held, type StandClip } from "./carry.js";
+import { dipPose, HOE_TILT, hoePose, reapPose, servePose, setDownPose, standPose, stoopDepth, STYLES, talkPose, walkPose, watchPose, type Style, type Tool } from "./gait.js";
 import { emptyPose, movePoint, multiply, rowLength, skinMatrices, turnAndShift, type Pose, type Rig } from "./rig.js";
 
 export interface Clip {
@@ -29,7 +29,7 @@ export interface ClipTable {
   readonly rowLength: number;
   /** Per row, per swing, two angles in radians: forward and to the side. */
   readonly swings: Float32Array;
-  /** Per row the matrix of the tool at work (the hoe). */
+  /** Per row the matrix of the tool at work (the hoe, or the sickle in the right hand). */
   readonly tools: Float32Array;
 }
 
@@ -87,6 +87,7 @@ function plansOf(figures: FiguresDef): Plan[] {
   stand("adult-setDown", "adult", 64, (t, pose) => { setDownPose(adult, t, pose); }, stoopDepth);
   stand("adult-dip", "adult", 56, (t, pose) => { dipPose(adult, t, pose); });
   stand("adult-hoe", "adult", 18, (t, pose, tool) => { hoePose(adult, t, pose, tool); });
+  stand("adult-reap", "adult", 36, (t, pose, tool) => { reapPose(adult, t, pose, tool); });
   stand(standName("child", "stand", "free"), "child", 30, (t, pose) => { standPose(child, t, "free", pose); });
   stand("child-talk", "child", 26, (t, pose) => { talkPose(child, t, pose); });
   return plans;
@@ -136,10 +137,18 @@ export function bakeClips(figures: FiguresDef): ClipTable {
   let firstRow = 0;
   for (const plan of plans) {
     const { frames } = plan;
-    const tool: Tool = { tilt: HOE_TILT, y: 0, z: 0 };
+    const tool: Tool = { tilt: HOE_TILT, y: 0, z: 0, hand: null };
     for (let frame = 0; frame < frames; frame++) {
       plan.pose(frame / frames, pose, tool);
       skinMatrices(rigs[plan.build], pose, world, rows, (firstRow + frame) * length);
+      if (tool.hand !== null) {
+        const [x, y, z] = handAt(figures.measures[plan.build], 1);
+        movePoint(rows, (firstRow + frame) * length + FOREARM_R * 16, x, y, z, point);
+        turnAndShift(0, 0, tool.hand.roll, 0, 0, 0, rolled, 0);
+        turnAndShift(tool.hand.pitch, tool.hand.yaw, 0, point[0], point[1], point[2], joined, 0);
+        multiply(rolled, 0, joined, 0, tools, (firstRow + frame) * 16);
+        continue;
+      }
       // The handle leans back towards the hands: the model has its own lean already.
       turnAndShift(HOE_TILT - tool.tilt, 0, 0, 0.015, tool.y, tool.z, tools, (firstRow + frame) * 16);
     }
@@ -165,6 +174,7 @@ export function bakeClips(figures: FiguresDef): ClipTable {
   return { rigs, clips, rows, rowCount, rowLength: length, swings, tools };
 }
 
+const rolled = new Float32Array(16);
 const joined = new Float32Array(16);
 const point: [number, number, number] = [0, 0, 0];
 

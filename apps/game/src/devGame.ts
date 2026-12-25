@@ -74,6 +74,8 @@ export interface DevGameHandle {
   /** Shows a drawn plot of a kind with the simulation's verdict, like the plot tool, or takes it away with null. */
   setPlot(building: string | null, x0?: number, y0?: number, x1?: number, y1?: number): string | null;
   personAt(clientX: number, clientY: number): PersonHit | null;
+  /** Who is on a plot now, what they do and what their tile looks like. */
+  peopleOnPlots(): ReturnType<GameView["peopleOnPlots"]>;
   /** The signs over buildings as they are on the screen now. */
   signs(): readonly SignOnScreen[];
   /** Facts about the building on a tile, for pictures of its states. */
@@ -308,6 +310,7 @@ export async function startDevGame(params: SpikeParams): Promise<void> {
       return reason;
     },
     personAt: (clientX, clientY) => view.personAt(clientX, clientY),
+    peopleOnPlots: () => view.peopleOnPlots(),
     signs: () => view.signs.all(),
     building(x, y) {
       const { buildings } = sim.view;

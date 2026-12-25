@@ -10,6 +10,8 @@ import { SIGN_KINDS, type SignKind } from "./signPictures";
 export interface ViewSignsDef {
   /** Percent of a store's room from which it shows some goods, many, a full yard. Rising. */
   readonly storeLevels: readonly number[];
+  /** Units of a harvest that lies on its plot for which sheaves stand on one tile. */
+  readonly sheafUnits: number;
   readonly markHundredths: number;
   readonly markPulseHundredths: number;
   readonly dip: number;
@@ -33,7 +35,7 @@ export function compileViewSigns(value: unknown): ViewSignsDef {
   const doc = asObject(value, path);
   requireNote(doc, path);
   rejectUnknownKeys(doc, path, [
-    "_note", "storeLevels", "markHundredths", "markPulseHundredths", "dip", "dipHundredths", "signPixels", "signSmallPercent", "fullSigns", "fullSignSpacing", "handsGraceDays", "tapReachPixels",
+    "_note", "storeLevels", "sheafUnits", "markHundredths", "markPulseHundredths", "dip", "dipHundredths", "signPixels", "signSmallPercent", "fullSigns", "fullSignSpacing", "handsGraceDays", "tapReachPixels",
   ]);
   const int = (key: string, min: number, max: number): number => asInt(doc[key], `${path}.${key}`, min, max);
   const storeLevels = asArray(doc["storeLevels"], `${path}.storeLevels`, 1).map((level, i) => asInt(level, `${path}.storeLevels[${String(i)}]`, 1, 100));
@@ -47,6 +49,7 @@ export function compileViewSigns(value: unknown): ViewSignsDef {
   };
   return {
     storeLevels,
+    sheafUnits: int("sheafUnits", 1, 100),
     markHundredths: int("markHundredths", 0, 6000),
     // Never a flash: at most three changes a second.
     markPulseHundredths: int("markPulseHundredths", 34, 6000),
