@@ -23,7 +23,7 @@
 import { loadBaseContent } from "@rc/content";
 import { contentForMap, generateMap, parseMissionMapSpec, toSimMapDoc } from "@rc/map-tools";
 import {
-  createGameView, loadGameKit,
+  createGameView, loadGameKit, modelFilesFor,
   type AreaRect, type FigureStage, type GameCameraPose, type GameView, type GameViewInfo, type GameViewStats, type PersonHit, type SignOnScreen,
 } from "@rc/render-babylon";
 import { createSim, type Command, type CommandReceipt, type Rejection } from "@rc/sim-core";
@@ -139,7 +139,7 @@ export async function startDevGame(params: SpikeParams): Promise<void> {
   // Staged pictures need a whole street at once, more than the purse of a new town pays for.
   const forPictures = search.get("staged") === "1";
   const sim = createSim(content, toSimMapDoc(map), forPictures ? { ...mission, startFunds: STAGED_FUNDS } : mission, seed);
-  const kit = await loadGameKit("./kit/");
+  const kit = await loadGameKit("./kit/", modelFilesFor(content));
 
   const staged = forPictures ? createStagedTroubles(sim.view, content) : null;
   const view: GameView = createGameView(canvas, {

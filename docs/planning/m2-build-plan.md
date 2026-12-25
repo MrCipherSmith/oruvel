@@ -140,8 +140,23 @@ ties it in a good town, raise the knot's own bound, not the hands of a workshop.
 | `figure/carry.ts` | cart loads `push_cart_clay`, `push_cart_reeds`, `push_cart_baskets`; today every good but grain travels as jars |
 | the build's list of models | the game ships and keeps offline every built model: the batch adds 1.15 MB (0.36 compressed). Ship only the files the tables name, so the wiring and the download come together with mission 2 |
 
-`pnpm shot --mission2` stages all of it on made-up kinds; when the table has the real ids, that script loses its additions.
+`pnpm shot --mission2` stages all of it on the kinds of data set 2.
 Tests: `modelTable.test.ts` (every kind of data set 2 has a model, every named file exists), pictures looked at.
+
+**4a is wired.** No model waits for a new view field: the view had every value. The look reads these, and the rule
+lines must keep them true for the new kinds:
+
+| Look | Field of the view | What a rule line must fill |
+|---|---|---|
+| idle or working (`kiln`, `healer_hut`, `steward_hall`, `reckoner_office`, `mender_yard`) | `buildings.efficiency(slot)` at `labour.minEfficiencyPercent` or above | line 1: hands of the hall and of switched-off sectors and buildings in `staff` (off = 0 hands) |
+| goods yard, four steps | `buildings.stockTotal(slot)` against `storage.capacity` | line 2: the yard's goods in its stock row |
+| trading court, bare or stocked | `buildings.stockTotal(slot)`, `buildings.report(slot)` | line 2: the court's goods in its stock row; an idle reason in `report` draws it bare |
+| cart of clay, reeds, baskets | `walkers.goodOf(slot)` | line 2: the good of a carter |
+| house of tier 3 and 4 | `buildings.tier[slot]` | nothing new |
+
+The build ships the models of `apps/game/build/shippedModels.json` only, and a game fetches those of its content
+(`modelFilesFor`). Line 5 adds set 2 to `tests/shipped-models.test.ts` and writes the list anew; the download of the
+mission 2 models comes with it.
 
 **4b. Panels (after line 1 has fixed the view).** Treasury and Hands pages (M2-20), the crown and the frame (M2-19), inspectors
 for producer, yard, service house and hall (M2-21), the order's card, signs for the new idle reasons, the goal sign for

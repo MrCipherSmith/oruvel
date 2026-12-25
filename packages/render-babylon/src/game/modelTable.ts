@@ -6,7 +6,9 @@
 // File names are relative to the kit folder (`assets/built/`, served under `kit/`) and carry
 // no extension.
 
-import { PEOPLE_PROPS } from "./figure/carry.js";
+import type { ContentDb } from "@rc/content";
+
+import { CART_LOADS, PEOPLE_PROPS } from "./figure/carry.js";
 
 export interface BuildingModelSpec {
   /** One file per stage, in order. Which stage is shown is decided by `buildingStage`. */
@@ -16,14 +18,24 @@ export interface BuildingModelSpec {
    * for one model that fills the footprint.
    */
   readonly perTile: boolean;
+  /** True for a kind with two looks, nobody at work and hands at work, in that order. */
+  readonly byHands?: boolean;
 }
+
+/** One look for every state. */
+const one = (file: string): BuildingModelSpec => ({ stages: [`buildings/${file}`], perTile: false });
+/** Idle and working. */
+const idleAndWorking = (file: string): BuildingModelSpec => ({ stages: [`buildings/${file}_idle`, `buildings/${file}_working`], perTile: false, byHands: true });
 
 export const BUILDING_MODELS: Readonly<Record<string, BuildingModelSpec>> = {
   well: { stages: ["buildings/well"], perTile: false },
   watch_post: { stages: ["buildings/watch_post"], perTile: false },
-  // An empty lot, one a family is walking to, then the tiers.
+  // An empty lot, one a family is walking to, then the tiers; tiers 3 and 4 have two builds each.
   house_lot: {
-    stages: ["buildings/house_lot_empty", "buildings/house_lot_awaited", "buildings/house_lot_tier1", "buildings/house_lot_tier2", "buildings/house_lot_tier4"],
+    stages: [
+      "buildings/house_lot_empty", "buildings/house_lot_awaited", "buildings/house_lot_tier1", "buildings/house_lot_tier2",
+      "buildings/house_lot_tier3", "buildings/house_lot_tier3b", "buildings/house_lot_tier4", "buildings/house_lot_tier4b",
+    ],
     perTile: false,
   },
   // By stock: nothing, some, much, full.
@@ -34,6 +46,22 @@ export const BUILDING_MODELS: Readonly<Record<string, BuildingModelSpec>> = {
     stages: ["ground/flood_plot_bare", "ground/flood_plot_sown", "ground/flood_plot_growing", "ground/flood_plot_ripe"],
     perTile: true,
   },
+  // Mission 2.
+  carrier_station: one("carrier_station"),
+  clay_pit: one("clay_pit"),
+  reed_camp: one("reed_camp"),
+  basket_weaver: one("basket_weaver"),
+  garden_bed: one("garden_bed"),
+  palm_row: one("palm_row"),
+  kiln: idleAndWorking("kiln"),
+  healer_hut: idleAndWorking("healer_hut"),
+  steward_hall: idleAndWorking("steward_hall"),
+  reckoner_office: idleAndWorking("reckoner_office"),
+  mender_yard: idleAndWorking("mender_yard"),
+  // By stock, as the granary.
+  goods_yard: { stages: ["buildings/goods_yard_empty", "buildings/goods_yard_some", "buildings/goods_yard_half", "buildings/goods_yard_full"], perTile: false },
+  // Bare and stocked, as the stall.
+  trading_court: { stages: ["buildings/trading_court_bare", "buildings/trading_court_stocked"], perTile: false },
 };
 
 /** Rubble by footprint "wxh": what a burnt building leaves behind, whatever kind it was. */
@@ -42,6 +70,8 @@ export const RUBBLE_MODELS: Readonly<Record<string, string>> = {
   "2x2": "buildings/rubble_2x2",
   "2x3": "buildings/rubble_2x3",
   "3x3": "buildings/rubble_3x3",
+  "4x3": "buildings/rubble_4x3",
+  "4x4": "buildings/rubble_4x4",
 };
 
 /** The rubble file for a footprint, or null: then the fallback box is drawn. */
@@ -62,6 +92,14 @@ export const ROAD_MODELS: Readonly<Record<string, readonly string[]>> = {
     "ground/road_dirt_tee",
     "ground/road_dirt_cross",
   ],
+  road_paved: [
+    "ground/road_paved_single",
+    "ground/road_paved_end",
+    "ground/road_paved_straight",
+    "ground/road_paved_corner",
+    "ground/road_paved_tee",
+    "ground/road_paved_cross",
+  ],
 };
 
 export const FALLBACK_ROAD = "road_dirt";
@@ -75,6 +113,7 @@ export interface RampModels {
 /** Ramp files per road kind id; a road kind without an entry uses those of `FALLBACK_ROAD`. */
 export const RAMP_MODELS: Readonly<Record<string, RampModels>> = {
   road_dirt: { whole: "ground/road_dirt_ramp", short: "ground/road_dirt_ramp_short" },
+  road_paved: { whole: "ground/road_paved_ramp", short: "ground/road_paved_ramp_short" },
 };
 
 /** Variants per decor id of the map's decor layer. A decor id without an entry gets a small box. */
@@ -107,26 +146,38 @@ export const HOME_MODELS = {
   barred: "props/home_closed",
 } as const;
 
-/** Every file the tables name, for the loader. */
+/** Every file the tables name. */
 export function allModelFiles(): string[] {
+  return modelFiles(Object.keys(BUILDING_MODELS), Object.keys(ROAD_MODELS), Object.keys(RUBBLE_MODELS), Object.keys(CART_LOADS));
+}
+
+/**
+ * The files the game can show with a content: the buildings and roads its missions allow, the
+ * rubble of their footprints, the loads of their producers, and what every town has. A mission
+ * that is not in the content costs no download.
+ */
+export function modelFilesFor(content: ContentDb): string[] {
+  const kinds = content.missions.flatMap((mission) => mission.allowedBuildings.flatMap((index) => content.buildings[index] ?? []));
+  const roads = content.missions.flatMap((mission) => mission.allowedRoads.flatMap((index) => content.roads[index]?.id ?? []));
+  const made = kinds.flatMap((kind) => kind.producer?.recipes.map((recipe) => content.goods[recipe.output.good]?.id ?? "") ?? []);
+  return modelFiles(kinds.map((kind) => kind.id), [FALLBACK_ROAD, ...roads], kinds.map((kind) => `${String(kind.w)}x${String(kind.h)}`), made);
+}
+
+function modelFiles(kinds: readonly string[], roads: readonly string[], rubble: readonly string[], goods: readonly string[]): string[] {
   const files = new Set<string>();
-  for (const spec of Object.values(BUILDING_MODELS)) {
-    for (const file of spec.stages) files.add(file);
-  }
-  for (const file of Object.values(RUBBLE_MODELS)) files.add(file);
-  for (const pieces of Object.values(ROAD_MODELS)) {
-    for (const file of pieces) files.add(file);
-  }
-  for (const ramps of Object.values(RAMP_MODELS)) {
-    files.add(ramps.whole).add(ramps.short);
-  }
-  for (const variants of Object.values(PROP_MODELS)) {
-    for (const file of variants) files.add(file);
-  }
-  for (const file of Object.values(LANDMARK_MODELS)) files.add(file); // entry marker
-  for (const file of Object.values(SIGN_MODELS)) files.add(file);
-  for (const file of Object.values(HOME_MODELS)) files.add(file);
-  for (const file of PEOPLE_FILES) files.add(file);
+  const add = (names: readonly (string | undefined)[]): void => {
+    for (const name of names) if (name !== undefined) files.add(name);
+  };
+  for (const id of kinds) add(BUILDING_MODELS[id]?.stages ?? []);
+  for (const size of rubble) add([RUBBLE_MODELS[size]]);
+  for (const id of roads) add([...(ROAD_MODELS[id] ?? []), RAMP_MODELS[id]?.whole, RAMP_MODELS[id]?.short]);
+  for (const variants of Object.values(PROP_MODELS)) add(variants);
+  add(Object.values(LANDMARK_MODELS)); // entry marker
+  add(Object.values(SIGN_MODELS));
+  add(Object.values(HOME_MODELS));
+  // The cart of a good is fetched only where somebody makes that good; grain comes off the fields.
+  const unused = new Set<string>(Object.entries(CART_LOADS).flatMap(([good, cart]) => (good === "barley" || goods.includes(good) ? [] : [PEOPLE_PROPS[cart]])));
+  add(PEOPLE_FILES.filter((file) => !unused.has(file)));
   return [...files].sort();
 }
 
@@ -144,6 +195,10 @@ export interface StageFacts {
   /** Store and stall: how full it is, 0 to 100 (above 0 for the last unit), and whether it works. */
   readonly stockPercent: number;
   readonly works: boolean;
+  /** Enough hands to work at all. Read only for a kind with an idle and a working look. */
+  readonly hands?: boolean;
+  /** House: its tile takes the second of the two builds of a tier. */
+  readonly secondBuild?: boolean;
 }
 
 /** When a plot kind is sown and cut, as months of the year. */
@@ -159,17 +214,31 @@ const PLOT_STATE_SOWN = 1;
 const FIRST_TIER_STAGE = 2;
 
 /**
+ * Which of the two builds a house of tier 3 or 4 has, by the north-west tile of its lot: always
+ * the same on the same tile, and mixed along a street. No rule and no chance is in it.
+ */
+export function secondBuild(x: number, y: number): boolean {
+  let mixed = Math.imul(x, 0x2c1b3c6d) ^ Math.imul(y, 0x297a2d39);
+  mixed = Math.imul(mixed ^ (mixed >>> 16), 0x85ebca6b);
+  mixed = Math.imul(mixed ^ (mixed >>> 13), 0xc2b2ae35);
+  return ((mixed ^ (mixed >>> 16)) & 1) === 1;
+}
+
+/**
  * The stage to draw. A lot of the lowest tier is marked out while it is empty, has its first
  * poles while a family is on the way, and is a home once somebody lives there; one that was given up
  * stands closed for some days before it is marked out again. A house shows its
- * tier: there are models for tiers 1, 2 and 4, and tier 3 uses the one below it. A store shows
+ * tier, and from tier 3 one of two builds; tiers above 4 have no model yet and look like 4. A store shows
  * how full it is (`storeLevels` in percent), a stall whether it has goods to hand out now. A plot is bare unless its crop stands; a standing crop is freshly
  * sown in the first month, ripe from the month before the harvest and growing in between.
+ * A kind with an idle and a working look (`byHands`) works when it has the hands to.
  */
-export function buildingStage(role: string, facts: StageFacts, plot: PlotMonths | null, storeLevels: readonly number[] = []): number {
+export function buildingStage(role: string, facts: StageFacts, plot: PlotMonths | null, storeLevels: readonly number[] = [], byHands = false): number {
   if (role === "house") {
     if (facts.tier <= 0) return facts.residents > 0 ? FIRST_TIER_STAGE : facts.arriving > 0 ? 1 : facts.closed === true ? FIRST_TIER_STAGE : 0;
-    return FIRST_TIER_STAGE + (facts.tier < 3 ? 1 : 2);
+    if (facts.tier === 1) return FIRST_TIER_STAGE + 1;
+    // The pairs of tier 3 and tier 4 follow one another.
+    return FIRST_TIER_STAGE + (facts.tier === 2 ? 2 : 4) + (facts.secondBuild === true ? 1 : 0);
   }
   if (role === "storage") return storeLevels.filter((level) => facts.stockPercent >= level).length;
   if (role === "vendor") return facts.works && facts.stockPercent > 0 ? 1 : 0;
@@ -178,6 +247,7 @@ export function buildingStage(role: string, facts: StageFacts, plot: PlotMonths 
     if (facts.month <= plot.first) return 1;
     return facts.month >= plot.harvest - 1 ? 3 : 2;
   }
+  if (byHands) return facts.hands === true ? 1 : 0;
   return facts.state;
 }
 
