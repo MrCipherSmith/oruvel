@@ -37,7 +37,10 @@ export interface SettlerPlan {
     /** Rows of the streets counted from the main street, in the order they are opened. The first is 0. */
     readonly offsets: readonly number[];
   };
-  readonly lots: { readonly perStep: number; readonly max: number; readonly vacancyBelow: number };
+  readonly lots: { readonly perStep: number; readonly max: number; readonly vacancyBelow: number;
+    /** With so many rings in the purse a town marks lots for more families at once. Absent: `vacancyBelow` always. */
+    readonly withRings?: { readonly funds: number; readonly vacancyBelow: number };
+  };
   readonly plots: {
     readonly side: number;
     /** Plots drawn on the first day, before anyone lives in the town. */
@@ -56,6 +59,8 @@ export interface SettlerPlan {
     readonly leastWater?: number;
     /** Rows, counted from the main street, of the field roads laid when the ground beside the first is used up. */
     readonly moreRoads?: readonly number[];
+    /** How far those reach into the plain; absent: as far as the first. */
+    readonly moreDepth?: number;
   };
   readonly services: {
     readonly granaryResidentsEach: number;
@@ -99,6 +104,26 @@ export interface SettlerPlan {
     /** Rings that lots, fields, wells and the like may not touch from the day the first workshop is due until the hall stands. */
     readonly keepForWorks?: number;
   };
+  /**
+   * Good streets (mission 2; decision D_m2_streets_and_crown). Once so many people live in the
+   * town, beds of `garden` are laid where they lift the most houses that carried water reaches to
+   * what the best tier the mission allows asks for, until `homes` lots have it; then the road
+   * beside such houses is paved with `paved`, out of a purse that keeps `keepForPaving` rings.
+   */
+  readonly streetsOfTheBest?: { readonly garden: string; readonly paved: string; readonly atResidents: number; readonly homes: number; readonly keepForPaving: number; readonly pavedTiles: number };
+  /**
+   * How the yearly order for household ware is met: the answer given on the day it is asked, and
+   * the units of each good that stay in the stores for the town's own houses until the last month.
+   * Absent: no order is ever answered.
+   */
+  readonly wareOrder?: { readonly answer: "all" | "half" | "none"; readonly keep: number;
+    /** The goods the settler sends itself; absent: every good of the order. On the last day the stores send what is owed anyway. */
+    readonly sends?: readonly string[];
+  };
+  /** The tax step (index) set on the first day; absent: the default stays. */
+  readonly taxStep?: number;
+  /** Years of play after which it goes to the default step after all. Absent: it never does. */
+  readonly taxStepYears?: number;
   /** Jobs a new building may create beyond the present workforce. */
   readonly labourSlack: number;
   /**
@@ -134,6 +159,37 @@ export interface SettlerPlan {
     readonly fields?: "edge" | "sure"; readonly maxStalls?: number; readonly stallsOffAtHarvest?: boolean;
     readonly spree?: "houses" | "paths"; readonly peopleFirst?: boolean;
   };
+}
+
+/** The towns of check 2 (docs/planning/campaign-mechanics.md 6.6), by name. */
+export const CROWN_VARIANTS = ["normal", "no-order", "huts", "all-on-lots", "highest-tax", "highest-tax-kept", "no-room"] as const;
+export type CrownVariant = (typeof CROWN_VARIANTS)[number];
+/** The steepest tax step, and the lots of a town that is full before the families who come together do. */
+const STEEPEST_TAX = 4;
+/** Years after which a steward has seen that no house rises under it. */
+const STEEP_YEARS = 2;
+const FEW_LOTS = 28;
+
+/**
+ * A mission 2 plan as shipped or as one of the towns it is compared with: no order ever taken on;
+ * huts without a workshop; every ring on lots in the first two days, then played with sense; the
+ * steepest tax from the first day, for two years or for good; and a town too small for the families who come together.
+ */
+export function crownVariant(plan: SettlerPlan, variant: CrownVariant): SettlerPlan {
+  switch (variant) {
+    case "normal": return plan;
+    case "no-order": return { ...plan, wareOrder: { answer: "none", keep: 0 } };
+    case "huts": {
+      const plain: { -readonly [K in keyof SettlerPlan]: SettlerPlan[K] } = { ...plan, chains: [] };
+      delete plain.streetsOfTheBest;
+      delete plain.wareOrder;
+      return plain;
+    }
+    case "all-on-lots": return { ...plan, commandsPerDay: 1000, careless: { spree: "houses" } };
+    case "highest-tax": return { ...plan, taxStep: STEEPEST_TAX, taxStepYears: STEEP_YEARS };
+    case "highest-tax-kept": return { ...plan, taxStep: STEEPEST_TAX };
+    case "no-room": return { ...plan, lots: { ...plan.lots, max: FEW_LOTS } };
+  }
 }
 
 export const QUESTION_POLICIES = ["decline", "ignore", "take", "weigh"] as const;
@@ -247,6 +303,8 @@ export function parsePlan(doc: unknown): SettlerPlan {
   if (leastWater !== undefined && (typeof leastWater !== "number" || !Number.isInteger(leastWater) || leastWater < 0 || leastWater > 1000)) throw new Error("settler plan: plots.leastWater must be a whole number from 0 to 1000");
   const moreRoads = read(doc, "plots.moreRoads");
   if (moreRoads !== undefined && (!Array.isArray(moreRoads) || !moreRoads.every((v) => Number.isInteger(v)))) throw new Error("settler plan: plots.moreRoads must be whole numbers");
+  const moreDepth = read(doc, "plots.moreDepth");
+  if (moreDepth !== undefined && (typeof moreDepth !== "number" || !Number.isInteger(moreDepth) || moreDepth < 1 || moreDepth > 256)) throw new Error("settler plan: plots.moreDepth must be a whole number from 1 to 256");
   const questions = read(doc, "questions");
   if (questions !== undefined && !(QUESTION_POLICIES as readonly unknown[]).includes(questions)) throw new Error(`settler plan: questions must be one of ${QUESTION_POLICIES.join(", ")}`);
   if (read(doc, "purse") !== undefined) {
@@ -277,6 +335,30 @@ export function parsePlan(doc: unknown): SettlerPlan {
         if (typeof value !== "number" || !Number.isInteger(value) || value < 1) throw new Error(`settler plan: chains[${String(k)}].${key} must be a whole number from 1`);
       }
     });
+  }
+  if (read(doc, "streetsOfTheBest") !== undefined) {
+    for (const key of ["garden", "paved"]) if (typeof read(doc, `streetsOfTheBest.${key}`) !== "string") throw new Error(`settler plan: streetsOfTheBest.${key} must be an id`);
+    for (const key of ["atResidents", "homes", "keepForPaving", "pavedTiles"]) {
+      const value = read(doc, `streetsOfTheBest.${key}`);
+      if (typeof value !== "number" || !Number.isInteger(value) || value < 0) throw new Error(`settler plan: streetsOfTheBest.${key} must be a whole number from 0`);
+    }
+  }
+  if (read(doc, "wareOrder") !== undefined) {
+    const keep = read(doc, "wareOrder.keep");
+    if (!["all", "half", "none"].includes(read(doc, "wareOrder.answer") as string)) throw new Error('settler plan: wareOrder.answer must be "all", "half" or "none"');
+    if (typeof keep !== "number" || !Number.isInteger(keep) || keep < 0) throw new Error("settler plan: wareOrder.keep must be a whole number from 0");
+    const sends = read(doc, "wareOrder.sends");
+    if (sends !== undefined && (!Array.isArray(sends) || !sends.every((v) => typeof v === "string"))) throw new Error("settler plan: wareOrder.sends must be a list of ids");
+  }
+  if (read(doc, "lots.withRings") !== undefined) {
+    for (const key of ["lots.withRings.funds", "lots.withRings.vacancyBelow"]) {
+      const value = read(doc, key);
+      if (typeof value !== "number" || !Number.isInteger(value) || value < 0) throw new Error(`settler plan: ${key} must be a whole number from 0`);
+    }
+  }
+  for (const key of ["taxStep", "taxStepYears"]) {
+    const value = read(doc, key);
+    if (value !== undefined && (typeof value !== "number" || !Number.isInteger(value) || value < 0)) throw new Error(`settler plan: ${key} must be a whole number from 0`);
   }
   const careless = read(doc, "careless");
   if (careless !== undefined) {

@@ -97,6 +97,8 @@ function indexOf(table: readonly { readonly id: string }[], id: string): number 
  * A town that uses it is saved and loaded in tests/scenarios/purse.test.ts.
  * Version 10 added the state of a town that makes things: what stores are told and the book of
  * goods. It is at rest here for the same reason; tests/scenarios/chains.test.ts uses it.
+ * Version 11 added the crown, the yearly order and the families who come together. This town has
+ * none of them, as every town of mission 1; tests/scenarios/crown.test.ts uses them.
  */
 function fixtureMission(content: ContentDb): MissionDef {
   return {

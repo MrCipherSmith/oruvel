@@ -69,6 +69,8 @@ export interface TownDef {
   readonly seasonalHandsAreIdle: boolean;
   /** Index into `ContentDb.services`: a resident is in a healer's care while this service's timer of the house runs (`MoodDef.healedBonus`). */
   readonly healService: number;
+  /** Indices into `ContentDb.buildings`, ascending: while none of the kind stands whole, its price is lent wherever the purse stands. */
+  readonly lentWhenNone: readonly number[];
   /** Share of its output room at which a producer sends its carter. */
   readonly sendAtPercent: number;
   /** Share of its input room at or below which a workshop asks for more. */
@@ -86,7 +88,7 @@ export type KnotCondition =
   /** At least `percent` of the residents live in houses that service reaches. */
   | { readonly kind: "service_share"; readonly service: number; readonly percent: number }
   /** No lived-in house stood without food in the last `months` months. */
-  | { readonly kind: "no_empty_larder"; readonly months: number }
+  | { readonly kind: "no_empty_larder"; readonly months: number; /** Residents who had food at home at the end of each of them, in percent. */ readonly percent: number }
   /** Food in stores covers what the town eats in `months` months. */
   | { readonly kind: "food_in_store"; readonly months: number }
   /** Unemployment and shortage both under the warning levels of `LabourDef`. */

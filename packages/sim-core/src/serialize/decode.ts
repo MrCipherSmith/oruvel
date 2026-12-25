@@ -26,6 +26,8 @@ import { GOAL_FIELDS, GOAL_KINDS, LEDGER_LINES, MAX_COUNCIL_GRAIN, MAX_GOALS, MI
 import {
   MAX_QUESTIONS, QUESTION_FIELDS, QUESTION_KINDS, QUESTION_NONE, QUESTION_SUBJECT, QUESTION_TAKEN, questionRowsFit,
 } from "../systems/mission/question";
+import { ORDER_NONE, ORDER_TAKEN, orderTermsFit } from "../systems/mission/order";
+import { WAVE_ANNOUNCED, WAVE_OVER, WAVE_WAITING } from "../systems/mission/wave";
 import { MAX_STEPS, STEP_FIELDS, STEP_KINDS } from "../systems/mission/steps";
 import { RNG_STREAMS, RNG_WORDS_PER_STREAM, createRngState } from "../kernel/rng";
 import type { QueuedCommand, SimState } from "../kernel/state";
@@ -169,6 +171,8 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   const savedAnnalFields = requireStrings(tables["annalFields"], "idTables.annalFields");
   const savedBookFields = requireStrings(tables["bookFields"], "idTables.bookFields");
   const savedSectors = requireStrings(tables["sectors"], "idTables.sectors");
+  const savedStrands = requireStrings(tables["strands"], "idTables.strands");
+  const savedKnots = requireStrings(tables["knots"], "idTables.knots");
   const goodMap = remapTable(savedGoods, content.goods);
   const serviceMap = remapTable(savedServices, content.services);
   const terrainMap = remapTable(savedTerrain, content.terrain);
@@ -346,6 +350,8 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
       if (subject > 0) goals[k + 1] = remapped(goodMap, savedGoods, subject - 1, "good") + 1;
     } else if (GOAL_KINDS[kind] === "housing_tier") {
       if (subject < 0 || subject >= content.housing.tiers.length) throw new SimLoadError("load.inconsistent", "a goal names a housing tier the content does not have");
+    } else if (GOAL_KINDS[kind] === "strand") {
+      goals[k + 1] = remapped(remapTable(savedStrands, content.strands?.strands ?? []), savedStrands, subject, "strand");
     } else if (subject !== 0) bad("city.goals");
   }
   const goalsMet = requireInt(city["goalsMet"], 0, 0x7fffffff, "city.goalsMet");
@@ -405,6 +411,57 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   const questionsDeclined = count("questionsDeclined");
   if ((questionStage === QUESTION_NONE) !== (questionRowPlusOne === 0) || (questionStage !== QUESTION_NONE && questionLastDay < questionSinceDay)) {
     throw new SimLoadError("load.inconsistent", "the Council's open question does not fit its table");
+  }
+  // The reed crown: knots by id. One the content no longer has is dropped, one this build added is not of this mission.
+  const knots = content.strands?.knots ?? [];
+  const knotsOn = new Uint8Array(knots.length);
+  const knotsTied = new Uint8Array(knots.length);
+  const knotMonths = new Int32Array(knots.length);
+  {
+    const [on, tied, months] = [city["knotsOn"], city["knotsTied"], city["knotMonths"]];
+    if (!(on instanceof Uint8Array) || !(tied instanceof Uint8Array) || !(months instanceof Int32Array)
+      || on.length !== savedKnots.length || tied.length !== savedKnots.length || months.length !== savedKnots.length) bad("city.knots");
+    const knotMap = remapTable(savedKnots, knots);
+    for (let i = 0; i < savedKnots.length; i++) {
+      const [isOn, isTied, count] = [(on as Uint8Array)[i] as number, (tied as Uint8Array)[i] as number, (months as Int32Array)[i] as number];
+      if (isOn > 1 || isTied > isOn || count < 0 || (isOn === 0 && count !== 0)) bad("city.knots");
+      const knot = knotMap[i] as number;
+      if (knot < 0) continue;
+      knotsOn[knot] = isOn;
+      knotsTied[knot] = isTied;
+      knotMonths[knot] = count;
+    }
+  }
+  // Naveth's order and the families who come together.
+  const savedTerms = city["orderTerms"];
+  if (!(savedTerms instanceof Int32Array) || !orderTermsFit(content, savedTerms)) bad("city.orderTerms");
+  const orderTerms = (savedTerms as Int32Array).slice();
+  const orderGoods = new Uint8Array(content.goods.length);
+  {
+    const flags = city["orderGoods"];
+    if (!(flags instanceof Uint8Array) || flags.length !== savedGoods.length) bad("city.orderGoods");
+    for (let g = 0; g < savedGoods.length; g++) {
+      if (((flags as Uint8Array)[g] as number) > 1) bad("city.orderGoods");
+      if ((flags as Uint8Array)[g] === 1) orderGoods[remapped(goodMap, savedGoods, g, "good")] = 1;
+    }
+  }
+  const orderNext = count("orderNext");
+  const orderStage = count("orderStage", ORDER_TAKEN);
+  const orderAsked = count("orderAsked");
+  const orderTaken = count("orderTaken", orderAsked);
+  const orderSent = count("orderSent", orderTaken);
+  const orderValue = count("orderValue");
+  const orderLastDay = count("orderLastDay");
+  if ((orderNext === 0) !== (orderTerms.length === 0) || (orderStage === ORDER_NONE) !== (orderAsked === 0) || (orderStage === ORDER_TAKEN) !== (orderTaken > 0)) {
+    throw new SimLoadError("load.inconsistent", "the open order does not fit its terms");
+  }
+  const waveFamilies = count("waveFamilies");
+  const waveAtResidents = count("waveAtResidents");
+  const waveLeadMonths = count("waveLeadMonths");
+  const waveStage = count("waveStage", WAVE_OVER);
+  const waveDay = count("waveDay");
+  if ((waveFamilies === 0 && waveStage !== WAVE_WAITING) || (waveStage === WAVE_ANNOUNCED) !== (waveDay > 0) || (waveFamilies > 0 && waveLeadMonths < 1)) {
+    throw new SimLoadError("load.inconsistent", "the families who come together do not fit their terms");
   }
   const savedPieces = city["undoPieces"];
   if (!(savedPieces instanceof Int32Array)) bad("city.undoPieces");
@@ -676,7 +733,9 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     questionFromYear, questionAskDays, questionAnswerDays, questionYear, questionStage, questionRowPlusOne, questionTarget,
     questionSinceDay, questionAnswerBy, questionLastDay, questionBroken, questionsMet, questionsMissed, questionsDeclined,
     townRules, taxStep, wageStep, maxFamilies, fullStoreYear,
+    orderNext, orderStage, orderAsked, orderTaken, orderSent, orderValue, orderLastDay, waveFamilies, waveAtResidents, waveLeadMonths, waveStage, waveDay,
     floodWeights, ledgerThisYear, ledgerLastYear, allowedBuildings, allowedRoads, debtKinds, sectorOrder, sectorsOff, goals, councilSteps, councilQuestions, questionsAsked, annals, annalNow, bookNow, bookLast,
+    knotsOn, knotsTied, knotMonths, orderTerms, orderGoods,
     rng, grid, buildings, walkers, queue, pathQueue, undoPieces, freshRoads, stock, policy, serviceUntil, routes, traces,
     mapId: raw["mapId"] as string,
     missionId: raw["missionId"] as string,

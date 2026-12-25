@@ -12,8 +12,11 @@ import { startFlood } from "../systems/flood/flood";
 import { BOOK_FIELDS } from "../systems/goods/book";
 import { ANNAL_WIDTH } from "../systems/mission/annals";
 import { LEDGER_LINES, MISSION_PLAYING, readMissionStart } from "../systems/mission/mission";
+import { knotsOfMission } from "../systems/mission/knots";
+import { readWareOrder } from "../systems/mission/order";
 import { QUESTION_FIELDS, readCouncilQuestions } from "../systems/mission/question";
 import { readCouncilSteps } from "../systems/mission/steps";
+import { readFamilyWave } from "../systems/mission/wave";
 import { createDerived, rebuildDerivedLayers } from "./derived";
 import { SimLoadError } from "./errors";
 import { createRngState } from "./rng";
@@ -98,6 +101,9 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
   const spec = mission as MissionDef & { readonly maxHousingTier?: unknown };
   const start = readMissionStart(content, mission);
   const questions = readCouncilQuestions(content, mission);
+  const order = readWareOrder(content, mission);
+  const wave = readFamilyWave(mission);
+  const knotsOn = knotsOfMission(content, mission);
   const maxTier = typeof spec.maxHousingTier === "number" && (spec.maxHousingTier | 0) === spec.maxHousingTier
     && spec.maxHousingTier >= 0 && spec.maxHousingTier < content.housing.tiers.length ? spec.maxHousingTier + 1 : 0;
   return {
@@ -158,6 +164,18 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     wageStep: content.labour.defaultWageStep,
     maxFamilies: start.maxFamilies,
     fullStoreYear: 0,
+    orderNext: order.next,
+    orderStage: 0,
+    orderAsked: 0,
+    orderTaken: 0,
+    orderSent: 0,
+    orderValue: 0,
+    orderLastDay: 0,
+    waveFamilies: wave.families,
+    waveAtResidents: wave.atResidents,
+    waveLeadMonths: wave.leadMonths,
+    waveStage: 0,
+    waveDay: 0,
     floodWeights: new Int32Array(0),
     ledgerThisYear: new Int32Array(LEDGER_LINES.length),
     ledgerLastYear: new Int32Array(LEDGER_LINES.length),
@@ -174,6 +192,11 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     annalNow: new Int32Array(ANNAL_WIDTH),
     bookNow: new Int32Array(BOOK_FIELDS.length * content.goods.length),
     bookLast: new Int32Array(BOOK_FIELDS.length * content.goods.length),
+    knotsOn,
+    knotsTied: new Uint8Array(knotsOn.length),
+    knotMonths: new Int32Array(knotsOn.length),
+    orderTerms: order.terms,
+    orderGoods: order.goods,
     rng: createRngState(seed | 0),
     grid,
     buildings: createBuildingStore(INITIAL_STORE_CAPACITY),

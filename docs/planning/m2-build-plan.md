@@ -141,12 +141,23 @@ owns the state and the save for both.
 - **Owns:** `systems/desirability/`; new `systems/mission/knots.ts`, `order.ts`, `wave.ts`; the rest of `build.ts`.
 - **Tests:** the layer equals its rebuild after paving, clearing and fire; a knot ties after exactly 2 months and
   loosens after exactly 4; a wave with four free places brings four families; the order's criteria of PRD 7.6.
+- **Built** (D_m2_streets_and_crown). It departs from this page in these points: the knot Full Larders asks for 95 % of the
+  residents and not for every house (`percent` in `strands.json`); the Council lends for the first of six kinds wherever the
+  purse stands (`lentWhenNone` in `town-rules.json`), which closes the trap that line 2 found.
 
 **CHECK 2. Mission 2 can be won.** The table of `campaign-mechanics.md` 6.6, 20 seeds each. In short: with orders 20 of 20
 win with a median between 3.5 and 6 years; without any order 20 of 20 win later; the purse never passes -300; two Low
 floods in a row lose no town. Read the figures of the knot Busy Hands as well: the reference town leaves 21 % of its hands
 without work in the growing season against the 12 % of the knot. No goal asks for it, but if the settler never
 ties it in a good town, raise the knot's own bound, not the hands of a workshop.
+
+**Result** (D_m2_streets_and_crown, with the table): every row holds but one. With orders 20 of 20 towns
+win after 5.0 to 7.1 years, median 5.65; without any after 6.2 to 7.6. The purse of a town played with sense never passes
+-300; a town that puts all its rings on lots goes to -700 on the Council's loan and still wins, after 9 to 17 years. One
+town of 20 has 29 idle days in a row and not under 24.
+Busy Hands is tied from month 7 or 8 in every town, so its bound stays. Run it again with
+`pnpm --filter @rc/settler crown --case normal` (also `no-order`, `huts`, `all-on-lots`, `highest-tax`,
+`highest-tax-kept`, `no-room`, `low-floods`; `--seeds`, `--first-seed`, `--years`, `--detail`).
 
 ### Line 4. What the player sees
 
@@ -205,10 +216,12 @@ it; the line keeps the name and may add fields at the end.
 | `view.goodsBook()` | one row a good: `good`, `made`, `used`, `stored`; at the end `elsewhere`, `burnt`, `cleared` (last closed month), `madeNow`, `usedNow` (running month) | line 2, filled |
 | `view.buildings.goodPolicy(slot, good)`, null where the good is not kept | `policy` "take", "refuse", "limit", "empty"; `limit` | line 2, new |
 | `view.buildings.sendBlock(slot)`, `view.buildings.incoming(slot, good)` | why a yard cannot send away what it is told to, or null; units on their way to the building | line 2, new |
-| `view.mission.strands()` | `strand`, `tied`, `knots`: `knot`, `tied`, `holds`, `monthsTowardsTied`, `monthsTowardsLoose` | line 3 |
-| `view.mission.order()`, null when none is open | `asked`, `sent`, `lastDay` | line 3 |
-| `view.mission.wave()`, null when none is announced | `families`, `day` | line 3 |
-| `view.mission.councilSteps()`, `view.goals()` | `tier` of a step (-1 for others); `strand` of a goal (-1 until line 3) | 1; 3 |
+| `view.mission.strands()` | `strand`, `tied`, `knots`: `knot`, `tied`, `holds`, `monthsTowardsTied`, `monthsTowardsLoose`; at the end `value`, `bound`, `atMost` (the bound is an upper one), `hold` (one plain cause, or null), `house` (id to go and see, or -1), `frayed`, `monthsLeft` | line 3, filled |
+| `view.mission.order()`, null when none is open | `asked`, `sent`, `lastDay`; at the end `answered`, `taken`, `daysLeft`, `goods` (each `good`, `stored`, `ringsPerHundred`), `rings`, `next` | line 3, filled |
+| `view.mission.canSendOrder(good?)`, `view.stamp(kindId)` | why nothing can be sent now, or null; the stamp of a building or road kind (`amount`, `reach`, `byDistance`), or null | line 3, new |
+| `view.mission.wave()`, null when none is announced | `families`, `day`; at the end `daysLeft`, `places` (families who would find a place now) | line 3, filled |
+| `view.goodsBook()`, new at the end | `sold`, `soldNow`: units sent out for the order | line 3 |
+| `view.mission.councilSteps()`, `view.goals()` | `tier` of a step (-1 for others); `strand` of a goal (-1 for other goals) | 1; 3, filled |
 
 Commands of line 1: `setTaxStep {step}`, `setWageStep {step}`, `setSectorOrder {order}` (nine sector ids),
 `switchSector {sector, on}`, `switchBuilding {x, y, on}`; refused with `reject.town.*`. Events: `monthSettled {tax, wagesDue,
@@ -216,11 +229,34 @@ wagesPaid, funds}`, `storesFull {year, families}`. The annals have `tax`, `wages
 
 Command of line 2: `setGoodPolicy {x, y, good, policy, limit}`; refused with `reject.policy.*`. `limit` counts for "limit" only.
 
+Commands of line 3: `answerWareOrder {answer}` ("all", "half", "none"), `sendWareOrder {good, units}`; refused with
+`reject.order.none`, `reject.order.notAsked`, `reject.order.nothingInStore`. Paving is `placeRoad` with `road_paved`; refused with
+`reject.road.pavingNeedsRoad`, `reject.road.pavingNeedsHouses`. Events: `wareOrderAsked`, `wareOrderAnswered` (`late` when the last
+day answered for the steward), `wareOrderSent`, `wareOrderClosed`, `knotChanged`, `familyWaveAnnounced`, `familyWaveCame`. The ledger
+has the line `ledger.orders`. `view.spendable(kind)` already counts the loan for the first of six kinds.
+
+**What line 5 must know**
+
+- 5.1 is done: `settler-plan.json` of mission 2 plays to the victory. 5.2 has its figures in D_m2_streets_and_crown; `pnpm balance`
+  itself still plays mission 1 only.
+- The settler wins; no person has. A town needs about 10 to 12 fields for 600 people and starves at 500 with fewer: the letter or the guide
+  should say so early, and say that the first watch post is lent for.
+- The highest tax lets no house rise, and people in shelters pay nothing. A town that keeps it stands still for good. The
+  Treasury page has `riseDelay` -1 for it; the guide should speak up after some months.
+- A town can stand below -300, down to about -850, while it pays a loan back. Then no wages are paid and nothing else can be bought. Panels and the
+  Herald must not call that a fault of the game, nor a town lost.
+- Clay pit and kiln wait for a carter up to 22 % of their days (check 1 allows a tenth). It costs no victory. If a person
+  finds pots too slow, look at the carters of the yard and the rooms of the two workshops first.
+- The fixture of 5.4 must be a town of mission 2. `v11-scripted-city.rcsave` is one of mission 1, as all before it. Save version is 11.
+- The golden replay of 5.5 should cross a year's turn with an order (year 2 or later); a first year sees neither order nor wave.
+- The notice of the ten families comes at 300 residents, in play between day 700 and 1,000. A town that is full then gets nobody: the notice
+  must say "make room" and show `places`.
+
 ### Line 5. Mission 2 opens
 
 | Task | What | From |
 |---|---|---|
-| 5.1 Settler plan | `settler-plan.json` of mission 2, on Soku Bend: line 1 made it for hall, reckoner and huts; the chains, gardens and paving are missing | M2-27 |
+| 5.1 Settler plan | done with line 3: `settler-plan.json` of mission 2 plays Soku Bend to the victory | M2-27 |
 | 5.2 Balance | the bands of `campaign-mechanics.md` 6.6 recorded; the pace of money, hands and people | M2-31 |
 | 5.3 The way in | mission 2 offered after the victory in mission 1 (and "move on"), map and data loaded only then, the first letter and the Almanac for this mission | M2-27, M2-28 |
 | 5.4 Saves | fixture of a mission 2 town, the old fixtures still load; crossed content is refused with a sentence (the sentence is there since line 1: `save.unsupported.otherMission`) | M2-30 |

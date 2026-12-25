@@ -9,7 +9,8 @@
 // city once: the Council's rescue gift), allowance (what the Council sends every year) and
 // steps (what the Council pays for steps the town reaches: systems/mission/steps.ts),
 // questions (what it pays for a question met: systems/mission/question.ts), tax and wages
-// (systems/economy/month.ts). Trade adds its lines with its system.
+// (systems/economy/month.ts), orders (what Naveth pays for household ware:
+// systems/mission/order.ts). Trade adds its lines with its system.
 //
 // THE COUNCIL'S PURSE (PRD FR-ECON-01, FR-ECON-06; the owner's decision "debt with a safety
 // net"). A town may build on debt down to its `debtLimit` (systems/build/build.ts): the
@@ -80,7 +81,7 @@ import { BOOK_MADE, enter } from "../goods/book";
 // ------------------------------------------------------------------------------- ledger
 
 /** The lines of the yearly ledger. Each is a text key. New lines are added at the end. */
-export const LEDGER_LINES = ["ledger.construction", "ledger.repairs", "ledger.gifts", "ledger.allowance", "ledger.steps", "ledger.questions", "ledger.tax", "ledger.wages"] as const;
+export const LEDGER_LINES = ["ledger.construction", "ledger.repairs", "ledger.gifts", "ledger.allowance", "ledger.steps", "ledger.questions", "ledger.tax", "ledger.wages", "ledger.orders"] as const;
 export type LedgerLine = (typeof LEDGER_LINES)[number];
 export const LEDGER_CONSTRUCTION = 0;
 export const LEDGER_REPAIRS = 1;
@@ -90,6 +91,7 @@ export const LEDGER_STEPS = 4;
 export const LEDGER_QUESTIONS = 5;
 export const LEDGER_TAX = 6;
 export const LEDGER_WAGES = 7;
+export const LEDGER_ORDERS = 8;
 
 /** Moves `amount` rings into the purse (out of it when negative) and books them on a line of this year. */
 export function book(state: SimState, line: number, amount: number): void {
@@ -191,12 +193,13 @@ export const councilGrainSystem: SystemDef<SimContext> = { id: "council.grain", 
 // ------------------------------------------------------------------------- start values
 
 /** Goal predicates, in the order their codes are stored (FR-MISS-03). */
-export const GOAL_KINDS = ["population", "stock", "housing_tier", "funds", "promises_kept"] as const;
+export const GOAL_KINDS = ["population", "stock", "housing_tier", "funds", "promises_kept", "strand"] as const;
 export type GoalKind = (typeof GOAL_KINDS)[number];
 const GOAL_POPULATION = 0;
 const GOAL_STOCK = 1;
 const GOAL_HOUSING_TIER = 2;
 const GOAL_FUNDS = 3;
+const GOAL_STRAND = 5;
 /** Numbers stored per goal: kind, subject, target. */
 export const GOAL_FIELDS = 3;
 /** One bit per goal is kept in a 32-bit scalar. */
@@ -306,7 +309,7 @@ export function readMissionStart(content: ContentDb, mission: MissionDef): Missi
   const list = goalList as unknown[];
   const goals = new Int32Array(list.length * GOAL_FIELDS);
   for (let i = 0; i < list.length; i++) {
-    const goal = list[i] as { readonly kind?: unknown; readonly atLeast?: unknown; readonly good?: unknown; readonly tier?: unknown; readonly residents?: unknown } | null;
+    const goal = list[i] as { readonly kind?: unknown; readonly atLeast?: unknown; readonly good?: unknown; readonly tier?: unknown; readonly residents?: unknown; readonly strand?: unknown } | null;
     if (typeof goal !== "object" || goal === null) badMission(`goals[${String(i)}]`);
     const kind = GOAL_KINDS.indexOf((goal as { kind: GoalKind }).kind);
     let subject = 0;
@@ -320,6 +323,10 @@ export function readMissionStart(content: ContentDb, mission: MissionDef): Missi
       if (!isInt(tier) || tier < 0 || tier >= content.housing.tiers.length) badMission(`goals[${String(i)}].tier`);
       subject = tier as number;
       target = (goal as { residents?: unknown }).residents;
+    } else if (kind === GOAL_STRAND) {
+      const strand = (goal as { strand?: unknown }).strand;
+      if (!isInt(strand) || strand < 0 || strand >= (content.strands?.strands.length ?? 0)) badMission(`goals[${String(i)}].strand`);
+      subject = strand as number;
     }
     if (kind < 0 || !isInt(target) || (kind !== GOAL_FUNDS && target < 0)) badMission(`goals[${String(i)}]`);
     goals[i * GOAL_FIELDS] = kind;
@@ -397,12 +404,21 @@ export function unitsInStores(ctx: SimContext, good: number): number {
   return units;
 }
 
+/** Tied knots of a strand of the reed crown. */
+export function knotsTiedOn(ctx: SimContext, strand: number): number {
+  const knots = ctx.content.strands?.knots ?? [];
+  let tied = 0;
+  for (let k = 0; k < knots.length; k++) if (knots[k]?.strand === strand && ctx.state.knotsTied[k] === 1) tied++;
+  return tied;
+}
+
 /**
  * What the state holds now of what goal `index` asks for:
  *   population     people living in houses;
  *   stock          units of the good (or of every food together) lying in storage buildings;
  *   housing_tier   people living in houses of the tier or a better one;
  *   funds          rings in the purse;
+ *   strand         tied knots of the strand (systems/mission/knots.ts);
  *   promises_kept  kept promises, of which there are none before the Kept Word (mission 3).
  */
 export function goalValue(ctx: SimContext, index: number): number {
@@ -418,6 +434,8 @@ export function goalValue(ctx: SimContext, index: number): number {
       return residentsInTier(state, subject);
     case GOAL_FUNDS:
       return state.funds;
+    case GOAL_STRAND:
+      return knotsTiedOn(ctx, subject);
     default:
       return 0;
   }

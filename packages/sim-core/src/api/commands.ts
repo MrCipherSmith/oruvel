@@ -143,6 +143,24 @@ export interface SetGoodPolicyCommand {
   readonly limit: number;
 }
 
+/**
+ * The answer to Naveth's yearly order for household ware (systems/mission/order.ts): all of it,
+ * half of it, or none. Given once a year.
+ */
+export interface AnswerWareOrderCommand {
+  readonly kind: "answerWareOrder";
+  readonly answer: "all" | "half" | "none";
+}
+
+/** Sends what the stores hold for the order that was taken on, up to what is still owed. */
+export interface SendWareOrderCommand {
+  readonly kind: "sendWareOrder";
+  /** Good id, for example "baskets"; "" sends every good of the order, in the order of the goods. */
+  readonly good: string;
+  /** The most units to send; 0 = as many as there are. */
+  readonly units: number;
+}
+
 // Developer commands (FR-SAVE-16). They exist for tests and developer builds and are not
 // reachable from the release interface. The first one a city accepts marks its state for
 // good: `SimView.devCommandsUsed` is true from then on and nothing clears it.
@@ -186,6 +204,7 @@ export type Command =
   | RebuildCommand | ContinueMissionCommand | AnswerQuestionCommand
   | SetTaxStepCommand | SetWageStepCommand | SetSectorOrderCommand | SwitchSectorCommand | SwitchBuildingCommand
   | SetGoodPolicyCommand
+  | AnswerWareOrderCommand | SendWareOrderCommand
   | DevCommand;
 export type CommandKind = Command["kind"];
 
@@ -247,6 +266,11 @@ export const REJECT_REASONS = [
   "reject.policy.notKept",
   "reject.policy.badLimit",
   "reject.policy.noCarters",
+  "reject.road.pavingNeedsRoad",
+  "reject.road.pavingNeedsHouses",
+  "reject.order.none",
+  "reject.order.notAsked",
+  "reject.order.nothingInStore",
 ] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number] & TextKey;
 
@@ -389,6 +413,17 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
       if (policy !== "take" && policy !== "refuse" && policy !== "limit" && policy !== "empty") return "reject.command.malformed";
       if (policy === "limit" && !isInt32(limit)) return "reject.command.malformed";
       return Object.freeze({ kind: "setGoodPolicy", x, y, good, policy, limit: policy === "limit" ? (limit as number) : 0 });
+    }
+    case "answerWareOrder": {
+      const answer = raw["answer"];
+      if (answer !== "all" && answer !== "half" && answer !== "none") return "reject.command.malformed";
+      return Object.freeze({ kind: "answerWareOrder", answer });
+    }
+    case "sendWareOrder": {
+      const good = raw["good"] ?? "";
+      const units = raw["units"] ?? 0;
+      if (typeof good !== "string" || !isInt32(units) || units < 0) return "reject.command.malformed";
+      return Object.freeze({ kind: "sendWareOrder", good, units });
     }
     case "devGrantFunds": {
       const amount = raw["amount"];

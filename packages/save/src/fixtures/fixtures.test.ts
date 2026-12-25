@@ -154,11 +154,22 @@ describe("save fixtures", () => {
     const report = must(await checkFixture(read("v10-scripted-city.rcsave"), content, compression));
     for (const sim of [city, report.sim]) {
       const doc = sim.serialize();
-      expect(doc.idTables.bookFields).toEqual(["made", "used", "burnt", "cleared"]);
-      expect(doc.city.bookNow).toEqual(new Int32Array(4 * content.goods.length));
-      expect(doc.city.bookLast).toEqual(new Int32Array(4 * content.goods.length));
+      expect(doc.idTables.bookFields).toEqual(["made", "used", "burnt", "cleared", "sold"]);
+      expect(doc.city.bookNow).toEqual(new Int32Array(5 * content.goods.length));
+      expect(doc.city.bookLast).toEqual(new Int32Array(5 * content.goods.length));
       expect(doc.stores.policy.values.length).toBe(0);
       expect(sim.view.goodsBook()).toEqual([]);
+    }
+  });
+
+  it("the scripted city holds what version 11 added at rest, in the file as in the city", async () => {
+    const report = must(await checkFixture(read("v11-scripted-city.rcsave"), content, compression));
+    for (const sim of [city, report.sim]) {
+      const doc = sim.serialize();
+      expect([doc.idTables.strands, doc.idTables.knots]).toEqual([[], []]);
+      expect(doc.city.orderGoods).toEqual(new Uint8Array(content.goods.length));
+      expect([doc.city.knotsOn.length, doc.city.orderTerms.length, doc.city.orderNext, doc.city.waveFamilies]).toEqual([0, 0, 0, 0]);
+      expect(sim.view.mission.strands()).toEqual([]);
     }
   });
 

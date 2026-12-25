@@ -474,6 +474,23 @@ export function waterLevelAt(state: SimState, content: ContentDb, x: number, y: 
 }
 
 /**
+ * The water level a house has: the best of what a well gives by its reach and of what carriers
+ * bring, which a kind names as `carriedWaterLevel` and which lasts as long as its service does
+ * (PRD FR-WATR-02). A lot nobody lives in is brought nothing.
+ */
+export function houseWater(ctx: SimContext, slot: number): number {
+  const { state, content } = ctx;
+  const b = state.buildings;
+  let level = waterLevelAt(state, content, b.x[slot] as number, b.y[slot] as number, b.w[slot] as number, b.h[slot] as number, maxWaterRadius(content));
+  const timers = state.serviceUntil;
+  for (let k = 0; k < content.buildings.length; k++) {
+    const kind = content.buildings[k] as BuildingKindDef;
+    if (kind.carriedWaterLevel > level && kind.service >= 0 && (timers.data[slot * timers.width + kind.service] as number) > state.tick) level = kind.carriedWaterLevel;
+  }
+  return level;
+}
+
+/**
  * The distance between two footprints as the water rule counts it (see DISTANCE above): 0
  * when they overlap, 1 when they touch (also by a corner), 2 with one free tile between.
  */

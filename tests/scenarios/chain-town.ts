@@ -54,35 +54,38 @@ export const days = (count: number): number => count * TICKS_PER_DAY;
 /** The row of a good in the town's book; zeros when it has none. */
 export function bookRow(view: SimView, good: string): ReturnType<SimView["goodsBook"]>[number] {
   return view.goodsBook().find((row) => row.good === goodOf(good))
-    ?? { good: goodOf(good), made: 0, used: 0, stored: 0, elsewhere: 0, burnt: 0, cleared: 0, madeNow: 0, usedNow: 0 };
+    ?? { good: goodOf(good), made: 0, used: 0, stored: 0, elsewhere: 0, burnt: 0, cleared: 0, madeNow: 0, usedNow: 0, sold: 0, soldNow: 0 };
 }
+
+const FIELDS = ["made", "used", "burnt", "cleared", "sold"] as const;
+type Field = (typeof FIELDS)[number];
 
 /**
  * Adds up the book month by month and holds it against what the town has, for every good:
- * held then + made = held now + used + burnt + cleared. Call `check` at any time; it must be
+ * held then + made = held now + used + burnt + cleared + sold. Call `check` at any time; it must be
  * told of every month that closes, which `run` does.
  */
-export function bookkeeper(town: Town, db: ContentDb = content2): { run(until: number): void; check(): void; sum: Record<"made" | "used" | "burnt" | "cleared", number[]> } {
+export function bookkeeper(town: Town, db: ContentDb = content2): { run(until: number): void; check(): void; sum: Record<Field, number[]> } {
   const month = db.calendar.daysPerMonth * db.calendar.ticksPerDay;
   const zero = (): number[] => new Array<number>(db.goods.length).fill(0);
-  const sum = { made: zero(), used: zero(), burnt: zero(), cleared: zero() };
+  const sum = { made: zero(), used: zero(), burnt: zero(), cleared: zero(), sold: zero() };
   const held = (): number[] => {
     const out = zero();
     for (const row of town.view.goodsBook()) out[row.good] = row.stored + row.elsewhere;
     return out;
   };
-  const now = (field: "made" | "used" | "burnt" | "cleared", good: number): number => {
+  const now = (field: Field, good: number): number => {
     const doc = town.sim.serialize();
     return doc.city.bookNow[doc.idTables.bookFields.indexOf(field) * db.goods.length + good] as number;
   };
   const start = held();
-  const before = (["made", "used", "burnt", "cleared"] as const).map((field) => start.map((_, good) => now(field, good)));
+  const before = (FIELDS).map((field) => start.map((_, good) => now(field, good)));
   const check = (): void => {
     const here = held();
     here.forEach((units, good) => {
-      const total = (["made", "used", "burnt", "cleared"] as const).map((field, k) => (sum[field][good] as number) + now(field, good) - (before[k]?.[good] as number));
-      const [made, used, burnt, cleared] = total as [number, number, number, number];
-      const should = (start[good] as number) + made - used - burnt - cleared;
+      const total = (FIELDS).map((field, k) => (sum[field][good] as number) + now(field, good) - (before[k]?.[good] as number));
+      const [made, used, burnt, cleared, sold] = total as [number, number, number, number, number];
+      const should = (start[good] as number) + made - used - burnt - cleared - sold;
       if (should !== units) throw new Error(`tick ${String(town.view.tick)}, ${db.goods[good]?.id ?? "?"}: the book says ${String(should)}, the town holds ${String(units)}`);
     });
   };
@@ -96,7 +99,7 @@ export function bookkeeper(town: Town, db: ContentDb = content2): { run(until: n
         check();
         // The first tick of the month closes the book.
         town.run(next + 1);
-        for (const row of town.view.goodsBook()) for (const field of ["made", "used", "burnt", "cleared"] as const) (sum[field][row.good] as number) += row[field];
+        for (const row of town.view.goodsBook()) for (const field of FIELDS) (sum[field][row.good] as number) += row[field];
         check();
       }
     },

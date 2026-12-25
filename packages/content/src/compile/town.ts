@@ -115,7 +115,7 @@ export interface TownRefs {
   readonly labour: LabourDef;
 }
 
-const TOWN_KEYS = ["_note", "roads", "tax", "wages", "seasonalHandsAreIdle", "healService", "mood", "production", "fullStore"];
+const TOWN_KEYS = ["_note", "roads", "tax", "wages", "seasonalHandsAreIdle", "healService", "lentWhenNone", "mood", "production", "fullStore"];
 
 /** The road kinds with the paving rules of the town rules added. */
 export function paveRoads(roads: readonly RoadKindDef[], raw: unknown, housing: HousingDef): RoadKindDef[] {
@@ -214,6 +214,13 @@ export function compileTown(raw: unknown, refs: TownRefs): TownDef {
   const healService = refIndex(services, doc["healService"], "town.healService", "service");
   if (!buildings.some((b) => b.service === healService)) throw new ContentError("town.healService", "no building sends out a walker for this service");
 
+  const lentWhenNone = refIndices(buildings, doc["lentWhenNone"], "town.lentWhenNone", "building", 1);
+  if (lentWhenNone.some((kind) => buildings[kind]?.plot !== null)) throw new ContentError("town.lentWhenNone", "a drawn plot has no single price to lend");
+  // A town at its limit that cannot build what gathers the tax would have no way back.
+  if (!lentWhenNone.includes(taxHall) || !lentWhenNone.some((kind) => buildings[kind]?.service === taxService)) {
+    throw new ContentError("town.lentWhenNone", "must name the tax hall and a building that sends out the reckoner");
+  }
+
   const production = asObject(doc["production"], "town.production");
   rejectUnknownKeys(production, "town.production", ["sendAtPercent", "askAtPercent"]);
   const fullStore = asObject(doc["fullStore"], "town.fullStore");
@@ -224,6 +231,7 @@ export function compileTown(raw: unknown, refs: TownRefs): TownDef {
     riseDelayByTaxStep,
     wagesForFilledJobsOnly: asBool(wages["filledJobsOnly"], "town.wages.filledJobsOnly"),
     unpaidWagesMood,
+    lentWhenNone,
     seasonalHandsAreIdle: asBool(doc["seasonalHandsAreIdle"], "town.seasonalHandsAreIdle"),
     healService,
     sendAtPercent: asInt(production["sendAtPercent"], "town.production.sendAtPercent", 1, 100),
@@ -253,6 +261,8 @@ function compileCondition(raw: unknown, path: string, services: readonly Service
       only("service", "percent");
       return { kind, service: refIndex(services, doc["service"], `${path}.service`, "service"), percent: share() };
     case "no_empty_larder":
+      only("months", "percent");
+      return { kind, months: months(), percent: share() };
     case "food_in_store":
       only("months");
       return { kind, months: months() };

@@ -98,6 +98,7 @@ describe("data set 2", () => {
       riseDelayByTaxStep: [1, 1, 2, -1, -1], wagesForFilledJobsOnly: true, unpaidWagesMood: -12, seasonalHandsAreIdle: false,
       sendAtPercent: 50, askAtPercent: 50, fullStoreMonths: 8, fullStoreFamilies: 1,
     });
+    expect(set2.town?.lentWhenNone.map((i) => set2.buildings[i]?.id).sort()).toEqual(["food_stall", "granary", "reckoner_office", "steward_hall", "watch_post", "well"]);
     // A fed, employed, cared-for town at the default steps leaves room to feel a tax step.
     expect(set2.mood.base + set2.mood.employedBonus + set2.mood.fedBonus + set2.mood.healedBonus).toBe(90);
     const strands = set2.strands as NonNullable<ContentDb["strands"]>;
@@ -158,6 +159,9 @@ describe("data set 2: broken data is refused with the path of the fault", () => 
     "a higher tax that speeds houses up": [town((d) => { obj(d, "tax")["riseDelayMonths"] = [1, 3, 2, null, null]; }), /sooner/],
     "another delay at the default tax": [town((d) => { obj(d, "tax")["riseDelayMonths"] = [1, 1, 3, null, null]; }), /housing table's own delay/],
     "unpaid wages milder than the lowest wage": [town((d) => { obj(d, "wages")["unpaidMood"] = -11; }), /lowest wage step/],
+    "a loan that leaves out the reckoner": [town((d) => { d["lentWhenNone"] = ["well", "steward_hall"]; }), /must name the tax hall and a building that sends out the reckoner/],
+    "a loan that leaves out the hall": [town((d) => { d["lentWhenNone"] = ["reckoner_office"]; }), /must name the tax hall/],
+    "a loan for a field": [town((d) => { d["lentWhenNone"] = ["flood_plot", "steward_hall", "reckoner_office"]; }), /drawn plot/],
     "a mood beyond its scale": [town((d) => { obj(d, "mood")["healedBonus"] = 16; }), /more than 100/],
     "a mood below its scale": [town((d) => { obj(d, "mood")["dryPenalty"] = -46; }), /less than 0/],
     "a tax for a tier nobody knows": [town((d) => { item(obj(d, "tax"), "perTenResidents", 0)["tier"] = "palace"; }), /perTenResidents\[0\]\.tier/],
@@ -166,6 +170,7 @@ describe("data set 2: broken data is refused with the path of the fault", () => 
     "paving for a tier that is not there": [town((d) => { item(d, "roads", 0)["paveMinTier"] = "palace"; }), /paveMinTier/],
     // strands and knots
     "an unknown knot condition": [strands((d) => { obj(item(item(d, "strands", 0), "knots", 0), "condition")["kind"] = "luck"; }), /condition\.kind/],
+    "a larder knot that asks for nobody": [strands((d) => { delete obj(item(item(d, "strands", 0), "knots", 1), "condition")["percent"]; }), /percent/],
     "a share of 101%": [strands((d) => { obj(item(item(d, "strands", 0), "knots", 0), "condition")["percent"] = 101; }), /percent/],
     "a knot that loosens faster than it ties": [strands((d) => { d["looseMonths"] = 1; }), /looseMonths/],
     "one knot on two strands": [strands((d) => { item(d, "strands", 2)["knots"] = [item(item(d, "strands", 0), "knots", 0)]; }), /clean_cups/],

@@ -237,10 +237,19 @@ export interface RunOptions {
   readonly plan?: SettlerPlan;
   /** What the settler is told of the mission, when that is not the mission played (a forced flood it is not warned of). */
   readonly told?: MissionSpec;
+  /**
+   * Strengths (ids) the floods of these calendar years are given, by the developer's command: two
+   * low floods in a row, for one. The settler is not warned; the Reading announces them as any other.
+   */
+  readonly floods?: readonly { readonly year: number; readonly strength: string }[];
   /** Serialises the city at this tick, restores it and plays on with the copy. */
   readonly saveAtTick?: number;
   /** Called at the end of every day with the view: for a check that looks at more than the report holds. */
   readonly onDay?: (view: SimView) => void;
+  /** Asked at the end of every day after `onDay`: true ends the run there. The report is then about the days played. */
+  readonly until?: (view: SimView) => boolean;
+  /** Every event of the run, with the tick it came in. */
+  readonly onEvent?: (event: SimEvent, tick: number) => void;
   /** Milliseconds from any origin. Only the tools have one. */
   readonly clock?: () => number;
 }
@@ -305,7 +314,7 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
   const calendar = content.calendar;
   const ticksPerDay = calendar.ticksPerDay;
   const daysPerYear = calendar.daysPerMonth * calendar.months.length;
-  const ticks = options.years * daysPerYear * ticksPerDay;
+  let ticks = options.years * daysPerYear * ticksPerDay;
   const strengths = content.flood.strengths.map((s) => s.id);
 
   let sim = createSim(content, map, mission, seed);
@@ -386,6 +395,7 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
   const watch = (events: readonly SimEvent[], tick: number): void => {
     const view = sim.view;
     for (const event of events) {
+      options.onEvent?.(event, tick);
       switch (event.kind) {
         case "plotHarvested": {
           if (content.goods[event.good]?.category === "food") harvested += event.amount;
@@ -479,6 +489,7 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
         }
         return people;
       }
+      case "strand": return view.mission.strands().find((strand) => strand.strand === goal.strand)?.tied ?? 0;
       default: return 0;
     }
   };
@@ -554,6 +565,12 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
   while (sim.view.tick < ticks) {
     const tick = sim.view.tick;
     if (options.saveAtTick === tick) sim = loadSim(content, sim.serialize());
+    // On the first day of the year before, long before the Reading that announces it.
+    const forced = (options.floods ?? []).find(({ year }) => tick === (year - 2) * daysPerYear * ticksPerDay || (tick === sim.view.start.startTick && year === 2));
+    if (forced !== undefined) {
+      if (!sim.enqueue({ kind: "devSetNextFlood", strength: forced.strength }).queued) throw new Error("the forced flood was not taken");
+      sim.applyCommands();
+    }
     if (tick % ticksPerDay === 0) {
       settler.decide({
         view: sim.view,
@@ -632,6 +649,7 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
       for (const problem of sim.debugCheck()) if (problems.length < 10) problems.push(`tick ${String(view.tick)}: ${problem}`);
     }
     if ((day + 1) % daysPerYear === 0) closeYear(view, (day + 1) / daysPerYear);
+    if (options.until?.(view) === true) ticks = view.tick;
   }
 
   const blockedRules = new Map<string, number>();

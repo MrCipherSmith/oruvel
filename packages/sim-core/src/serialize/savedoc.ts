@@ -66,7 +66,13 @@ import type { IntArray } from "../kernel/hash";
 //     workshop is counted in the building columns `work` and `state`, which every version has.
 //     A version 9 save gets no policy and a book without an entry
 //     (packages/save/src/migrations/v9_to_v10.ts).
-export const SAVE_VERSION = 10;
+// 11  Good streets and the crown (decision D_m2_streets_and_crown): city fields `orderNext` to
+//     `orderLastDay`, `waveFamilies` to `waveDay`, `knotsOn`, `knotsTied`, `knotMonths`,
+//     `orderTerms`, `orderGoods`; id tables `strands` and `knots`. A version 10 save gets a town
+//     without orders, without a wave of families and without knots
+//     (packages/save/src/migrations/v10_to_v11.ts). The ledger gained the line `ledger.orders`,
+//     the book of goods the field `sold`, the goals the kind `strand`; all are matched by name.
+export const SAVE_VERSION = 11;
 
 /** Columns or layers by name. Every array of one table has the same length. */
 export type ArrayTable = Record<string, IntArray>;
@@ -110,6 +116,10 @@ export interface SaveDoc {
     bookFields: string[];
     /** Labour sectors in the order of `city.sectorsOff` and of the numbers in `city.sectorOrder`. */
     sectors: string[];
+    /** Strands of the reed crown, in the order the subject of a goal "strand" uses; empty without them. */
+    strands: string[];
+    /** Its knots in the order of `city.knotsOn`, `city.knotsTied` and `city.knotMonths`. */
+    knots: string[];
   };
   grid: { width: number; height: number; layers: ArrayTable };
   /** `slots` is the store's high-water mark; each column holds exactly that many entries. */
@@ -173,6 +183,18 @@ export interface SaveDoc {
     wageStep: number;
     maxFamilies: number;
     fullStoreYear: number;
+    orderNext: number;
+    orderStage: number;
+    orderAsked: number;
+    orderTaken: number;
+    orderSent: number;
+    orderValue: number;
+    orderLastDay: number;
+    waveFamilies: number;
+    waveAtResidents: number;
+    waveLeadMonths: number;
+    waveStage: number;
+    waveDay: number;
     /** Rings booked per ledger line, this calendar year and the one before; one entry per `idTables.ledgerLines`. */
     ledgerThisYear: Int32Array;
     ledgerLastYear: Int32Array;
@@ -200,6 +222,12 @@ export interface SaveDoc {
     /** The book of goods of the running month and of the last closed one: per entry of `idTables.bookFields` one number per good. */
     bookNow: Int32Array;
     bookLast: Int32Array;
+    knotsOn: Uint8Array;
+    knotsTied: Uint8Array;
+    knotMonths: Int32Array;
+    orderTerms: Int32Array;
+    /** One flag per good of `idTables.goods`. */
+    orderGoods: Uint8Array;
     /** The pieces of the last placement (kernel/state.ts). */
     undoPieces: Int32Array;
     /** Road tiles laid within the refund window as pairs (tile, day laid), oldest first. */

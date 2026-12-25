@@ -3,26 +3,28 @@
 // last. It is the figure behind "made and used" on the Stores page, and the proof that no unit
 // comes from nothing or goes nowhere:
 //
-//   made = used + burnt + cleared + the change of what stores, stalls, courts, workshops, plots
+//   made = used + burnt + cleared + sold + the change of what stores, stalls, courts, workshops, plots
 //          and walkers on the road hold
 //
 // WHAT COUNTS. Made: the output of a workshop's or a pit's cycle, a harvest when it is cut, and
 // grain the Council sends. Used: the input of a cycle, and a unit handed into a larder (from
 // then on it is counted there in resident-months: kernel/state.ts, `stock`). Burnt: what lay in
 // a building that burnt down. Cleared: what lay in one the steward cleared, and the load of a carter who has neither a
-// building to go home to nor a taker. Nothing else changes the units a town holds.
+// building to go home to nor a taker. Sold: what left the stores for
+// Naveth's order (systems/mission/order.ts). Nothing else changes the units a town holds.
 //
 // The book is kept in a town with town rules only; elsewhere every number stays 0. Fields are
 // matched by name in a save (id table `bookFields`): a new one is added at the end.
 import type { SimContext, SimState } from "../../kernel/state";
 import { kindOf } from "../city/rules";
 
-export const BOOK_FIELDS = ["made", "used", "burnt", "cleared"] as const;
+export const BOOK_FIELDS = ["made", "used", "burnt", "cleared", "sold"] as const;
 export type BookField = (typeof BOOK_FIELDS)[number];
 export const BOOK_MADE = 0;
 export const BOOK_USED = 1;
 export const BOOK_BURNT = 2;
 export const BOOK_CLEARED = 3;
+export const BOOK_SOLD = 4;
 
 /** Writes `units` of a good into a field of the running month. */
 export function enter(ctx: SimContext, field: number, good: number, units: number): void {
