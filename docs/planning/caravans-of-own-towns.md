@@ -1,6 +1,6 @@
 # Caravans of the player's own towns, and guests from far
 
-Status, 25 December 2026: **a proposal, not approved; nothing is built.** The owner's wish (`D_caravans_of_own_towns`,
+Status, 25 December 2026: **approved by the owner; the choices are in section 11. Delivery 1 is being built.** The owner's wish (`D_caravans_of_own_towns`,
 roadmap M3-43): between the towns the player has finished, caravans go from time to time and trade; more rarely one comes
 from a far country with another culture. The visiting caravan of mission 1 is live (`D_visiting_caravan`,
 `visiting-caravan.md`), and its walker, state, shop and ledger line are reused. A page in Russian for the owner:
@@ -315,7 +315,12 @@ needs none: an unknown or broken one counts as no note.
 - Spoken lines. The texts are written for the card; a recording would need wordings without figures.
 - The bundle for the road (M3-41), which stays a thing of its own: it is tied once at the start, the caravan comes every year.
 
-## 11. Decisions for the owner
+## 11. Decisions of the owner
+
+**Chosen on 25 December 2026:** 1 (a), words only; 2 (a), cheap barley and the first sack a gift; 3 (a), the way back to Naveth
+as the next delivery; 4 (b), all three peoples together, not one first as was recommended. Delivery 3 therefore brings the
+Ilmeshta, the Dorruvan and the Berrolum at once. Their effects in section 8 are guesses: each is measured with the scripted
+settler before it is released.
 
 1. **Does it matter how rich the finished Naveth was?** (a) no, it is remembered in words only: when you won, how many lived there,
    *recommended*; (b) yes, a full granary at the victory makes the load larger, 40 to 80 units: about 1 session more, and whoever

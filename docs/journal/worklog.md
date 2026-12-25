@@ -404,4 +404,5 @@ This repository starts from one commit, so the earlier steps are listed here onc
   `D_own_caravans_proposal`, roadmap M3-43), with a short page for the owner in Russian. Documents only. A rough form of the rule was
   measured in a throwaway copy with the scripted settler: a caravan with barley twice a year cuts the months of hunger in mission 2
   from 37 to 10 over 40 towns and leaves the day of the victory where it was; a town that always buys all of it wins 15 times in 20.
-  Three invented names of peoples joined `docs/naming-list.json`, searched once. Waits for the owner's four choices.
+  Three invented names of peoples joined `docs/naming-list.json`, searched once. The owner approved it the same
+  day and made the four choices (`D_own_caravans`); the build of delivery 1 began on `feat/own-caravans`.
