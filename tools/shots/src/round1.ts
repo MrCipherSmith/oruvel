@@ -125,10 +125,16 @@ export async function runRound1Shots(args: ReadonlyMap<string, string>): Promise
   const pauseWhen = async (what: string, every: readonly string[], longestMs: number): Promise<void> => {
     const met = (await page.evaluate(`new Promise((done) => {
       const until = performance.now() + ${String(longestMs)};
+      let pressed = false;
       const look = () => {
-        const there = ${JSON.stringify(every)}.every((selector) => document.querySelector(selector) !== null);
-        if (there && !window.__game.paused) window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space", key: " ", bubbles: true, cancelable: true }));
-        if (there || performance.now() > until) { clearInterval(timer); done(there); }
+        // The press reaches the game's facts with a later frame: an answer before that would make
+        // the caller press Space again, and the town would run on.
+        if (pressed && window.__game.paused) { clearInterval(timer); done(true); return; }
+        const there = !pressed && ${JSON.stringify(every)}.every((selector) => document.querySelector(selector) !== null);
+        // The pause comes with the release: held down, the space bar takes hold of the ground.
+        if (there && !window.__game.paused) for (const type of ["keydown", "keyup"]) window.dispatchEvent(new KeyboardEvent(type, { code: "Space", key: " ", bubbles: true, cancelable: true }));
+        if (there) pressed = true;
+        else if (performance.now() > until) { clearInterval(timer); done(false); }
       };
       const timer = setInterval(look, 50);
     })`)) as boolean;
@@ -179,17 +185,18 @@ export async function runRound1Shots(args: ReadonlyMap<string, string>): Promise
 
     // ---- Fire in a town without a watch post (efficiency player D-1) ----
     await open("r1-fire");
-    // The save is taken a tick before a fire starts; some game days later its building has
-    // burnt down while another one burns (see round1-scenes.ts): for 16 seconds at 1x both are
-    // told. A card is open for a time of the real clock, so on a slow machine either may be a
-    // chip by then, and beside the overview of the valley the rubble often is.
-    await pauseWhen("the news of a fire and of rubble", ["fire.burning", "fire.rubble"].map((topic) => `${card(topic)}, ${chip(topic)}`), 180_000);
-    await settle();
-    if ((await count(chip("fire.burning"))) > 0) await page.locator(chip("fire.burning")).click({ timeout: 30_000 });
-    console.log(`  cards: ${(await cards()).join(", ")}`);
-    await read("the card of the fire", card("fire.burning"));
-    if ((await count(chip("fire.rubble"))) > 0) await page.locator(chip("fire.rubble")).click({ timeout: 30_000 });
-    await read("the card of the rubble", card("fire.rubble"));
+    // The save is taken a tick before a fire starts; some game days later its building has burnt
+    // down. Both are on the screen together for a third of a second only, for the last fire goes
+    // out then and its card with it: so each is waited for and read by itself. A card is open for
+    // a time of the real clock and may be a chip by then.
+    for (const [topic, what] of [["fire.burning", "the card of the fire"], ["fire.rubble", "the card of the rubble"]] as const) {
+      await pause(false);
+      await pauseWhen(what, [`${card(topic)}, ${chip(topic)}`], 180_000);
+      await settle();
+      if ((await count(chip(topic))) > 0) await page.locator(chip(topic)).click({ timeout: 30_000 });
+      console.log(`  cards: ${(await cards()).join(", ")}`);
+      await read(what, card(topic));
+    }
     await page.locator('[data-testid="herald-bell"]').click({ timeout: 30_000 });
     console.log(`  the log: ${((await page.evaluate(`[...document.querySelectorAll('[data-testid="herald-line"]')].map((line) => line.dataset.topic + " x" + line.dataset.count)`)) as string[]).join(", ")}`);
     await shoot("round1-fire-log");
