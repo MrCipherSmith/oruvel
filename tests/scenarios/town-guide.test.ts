@@ -41,6 +41,16 @@ describe("the guide of mission 2", () => {
     expect(guide).toMatchObject({ lineKey: "guide.step.next", lineParams: { building: { key: "building.basket_weaver.name" }, purpose: { key: "building.basket_weaver.purpose" } } });
   });
 
+  it("while the founders wait, the step of the lots says how many they are, and the step of the tax says that the Council lends (D_m2_early_years)", () => {
+    const facts = { ...townFacts(town.view, content2), houses: 0 };
+    const ask = (founders: number) => missionGuide({ town: facts, lotReach: 2, wellReach: 5, harvestMonth: null, own: { content: content2, fields: fieldFacts(facts, 0, 600), founders } }, false);
+    expect(ask(12)).toMatchObject({ current: "lots", lineKey: "guide.step.lots.founders", lineParams: { families: 12 }, category: "homes" });
+    expect(ask(0)).toMatchObject({ current: "lots", lineKey: "guide.step.lots" });
+    // The words are true of the data: hall and reckoner are on the Council's list.
+    for (const id of ["steward_hall", "reckoner_office"]) expect(shipped2.debtOnlyFor, id).toContain(content2.buildings.findIndex((kind) => kind.id === id));
+    for (const catalogue of Object.values(textCatalogues) as Readonly<Record<string, string>>[]) expect(catalogue["guide.step.lots.founders"]).toContain("{families}");
+  });
+
   it("a building without a road is not done: its line asks for the road", () => {
     const facts = townFacts(town.view, content2);
     const cut = { ...facts, standing: new Map([["reed_camp", 1], ["basket_weaver", 1], ["goods_yard", 1]]), offRoad: new Map([["goods_yard", 1]]) };

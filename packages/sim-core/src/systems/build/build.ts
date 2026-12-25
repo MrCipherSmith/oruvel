@@ -178,6 +178,9 @@ export function neighbourTile(grid: Grid, x: number, y: number, side: number): n
  * A road that is a better surface (`RoadKindDef.paving`, PRD FR-ROAD-02) is laid where a path
  * runs already, tile by tile, and only in a neighbourhood that is worth it: a house of `minTier`
  * or better, with people in it, stands within `radius` tiles. Paving that lies stays when the house is gone.
+ * A path that leads on past the neighbourhood is paved as far as it may be (decision D_m2_early_years):
+ * its tiles too far from such a house keep their path and cost nothing, as house lots do that find no
+ * room in their rectangle. Only a path with no tile near one is refused for that.
  */
 function checkPaving(state: SimState, content: ContentDb, paving: PavingDef, x: number, y: number): Failure | null {
   const grid = state.grid;
@@ -212,6 +215,8 @@ export function checkPlaceRoad(state: SimState, content: ContentDb, derived: Der
   let prevX = 0;
   let prevY = 0;
   let broken: Failure | null = null;
+  /** Where in the path the first tile lies that a paving passes over for want of a good house; -1 for none. */
+  let far = -1;
   for (let i = 0; i < count; i++) {
     const x = path[i * 2] as number;
     const y = path[i * 2 + 1] as number;
@@ -231,6 +236,7 @@ export function checkPlaceRoad(state: SimState, content: ContentDb, derived: Der
     if (road[t] !== value) {
       if (paving !== null) {
         const refused = checkPaving(state, content, paving, x, y);
+        if (refused?.reason === "reject.road.pavingNeedsHouses") { if (far < 0) far = i; continue; }
         if (refused !== null) { broken = refused; break; }
       }
       // Count a tile once however often the path crosses it.
@@ -267,6 +273,7 @@ export function checkPlaceRoad(state: SimState, content: ContentDb, derived: Der
     roadCheck.changes = 0;
     return roadCheck;
   }
+  if (changes === 0 && far >= 0) return roadFail("reject.road.pavingNeedsHouses", path[far * 2] as number, path[far * 2 + 1] as number);
   if (changes === 0) return roadFail("reject.road.nothingToDo", path[0] as number, path[1] as number);
   const cost = changes * (content.roads[roadKind]?.cost ?? 0);
   if (!canAfford(state, content, cost, ROAD_PURCHASE)) return roadFail("reject.funds.short", path[0] as number, path[1] as number);

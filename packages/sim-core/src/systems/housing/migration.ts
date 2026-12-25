@@ -37,6 +37,13 @@
 // when the month's own are counted. They are over the ceiling, and they go first: the month's
 // own come up to the places those leave.
 //
+// THE FOUNDERS (a mission's `foundingFamilies`, mission 2; decision D_m2_early_years). So many
+// families come with the steward. They stand in `migrantsDue` from the first tick and set out one
+// a day as soon as a lot can take them. While nobody has come to the town they wait, however long
+// the first lot takes, and until the first month is over; after that those who found no place have
+// gone elsewhere and the month brings whom the mood brings. The founding tick itself counts no
+// others, so it does not matter whether the first lots were marked before the clock ran.
+//
 // NOBODY COMES INTO TROUBLE. While the whole town goes hungry or thirsty, as
 // systems/mission/trouble.ts counts it, and in a lost town, the month has no families,
 // whatever the mood: an emptied town would otherwise read as a happy one.
@@ -51,7 +58,7 @@ import { emptyCensus, larderHasFood, moodOf, takeCensus } from "../city/census";
 import type { Census } from "../city/census";
 import { spawnWalker } from "../city/entities";
 import { REPORT_NONE, accessTileOf, houseWater, kindOf } from "../city/rules";
-import { ANNAL_CAME, tally } from "../mission/annals";
+import { ANNAL_CAME, everCame, tally } from "../mission/annals";
 import { MISSION_LOST, residentsOf, unitsInStores } from "../mission/mission";
 import { newcomersStayAway } from "../mission/trouble";
 import { WALKER_MIGRATE, sendOnRoute } from "../walkers/tasks";
@@ -154,15 +161,27 @@ export function familiesForMonth(ctx: SimContext, counted: Census, mood: number)
   return families > fit ? fit : families;
 }
 
+/** True while the founders of a town still wait for a lot (see THE FOUNDERS). Only a town that pays its own way has any. */
+export function foundersWait(ctx: SimContext): boolean {
+  const { state, content } = ctx;
+  if (content.town === null || state.migrantsDue === 0) return false;
+  if (state.tick < state.startTick + ticksPerMonth(content.calendar)) return true;
+  // Somebody lives here already, or a family is on its way to a lot.
+  const b = state.buildings;
+  for (let i = 0; i < b.highWater; i++) if (b.alive[i] === 1 && (b.arriving[i] as number) > 0) return false;
+  return !everCame(state);
+}
+
 function sendFamilies(ctx: SimContext): void {
   const state = ctx.state;
   const content = ctx.content;
   const housing = content.housing;
   if (state.tick % ticksPerMonth(content.calendar) === 0) {
     takeCensus(ctx, census);
+    const founding = foundersWait(ctx);
     const together = state.migrantsDue;
-    const month = familiesForMonth(ctx, census, moodOf(ctx, census).total);
-    const left = together === 0 ? month : placesForFamilies(ctx) - together;
+    const month = founding ? 0 : familiesForMonth(ctx, census, moodOf(ctx, census).total);
+    const left = founding ? 0 : together === 0 ? month : placesForFamilies(ctx) - together;
     state.migrantsDue = together + (month < left ? month : left > 0 ? left : 0);
     // A new month: lots that could not be reached are tried again.
     const lots = state.buildings;
@@ -198,7 +217,7 @@ function sendFamilies(ctx: SimContext): void {
     return;
   }
   // No lot can take anyone.
-  state.migrantsDue = 0;
+  if (!foundersWait(ctx)) state.migrantsDue = 0;
 }
 
 export const migrationSendSystem: SystemDef<SimContext> = { id: "migration.send", cadence: "daily", staggered: false, run: sendFamilies };

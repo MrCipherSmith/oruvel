@@ -25,6 +25,7 @@
     "purse": "tsx src/cli/purse.ts",
     "upkeep": "tsx src/cli/upkeep.ts",
     "crown": "tsx src/cli/crown.ts",
+    "early": "tsx src/cli/early.ts",
     "scenes2": "tsx src/cli/scenes2.ts",
     "harvest": "tsx src/cli/harvest.ts"
   },

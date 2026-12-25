@@ -327,6 +327,10 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     }
     return facts;
   };
+  const foundersWaiting = (): number => {
+    const { due, founders } = view.arrivals();
+    return founders ? due : 0;
+  };
   /** Plots on ground every flood covers; counted with the town's facts, not more often. */
   let sure = 0;
   let sureAtMs = Number.NEGATIVE_INFINITY;
@@ -367,7 +371,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       ? doneFold.fold(missionGuide({
           town: town(nowMs), lotReach, wellReach, harvestMonth, moveHint: !viewWasMoved, groundwaterNear: content.flood.groundwaterDistance,
           plotReach, roadByPlain: roadByPlain(nowMs), ...pressing(),
-          ...(ownWay ? { own: { content, fields: fieldFacts(town(nowMs), view.city().population, goalPeople), tooLate: sownTooLate(view, content), idleHall: hallWithoutHands(view, content) } } : {}),
+          ...(ownWay ? { own: { content, fields: fieldFacts(town(nowMs), view.city().population, goalPeople), tooLate: sownTooLate(view, content), idleHall: hallWithoutHands(view, content), founders: foundersWaiting() } } : {}),
           ...(view.flood.active ? { plotsOnSureGround: surePlots(nowMs) } : {}),
           ...(postAsked(town(nowMs), content.risk.markerAt) ? { fire: { risk: town(nowMs).fireRiskTop, cap: content.risk.eventAt } } : {}),
           ...(view.mission.councilGrainWaiting > 0 && content.goods[view.mission.councilGrainGood] !== undefined

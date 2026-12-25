@@ -44,6 +44,15 @@
 // kind sells, so a trading court and the goods yard that holds its baskets have it as well:
 // a court that sells several categories looks for a store for each category of which it has
 // nothing left (a full shelf of grain must not keep the yard's hands away from the baskets).
+//
+// TAX HANDS (decision D_m2_early_years). A town that pays its own way lives on tax, and
+// administration is served after the workshops: a young town puts up its hall, the workshops
+// take the last hands, and no ring ever comes in. Therefore, after the harvest and the food
+// hands and before the sector order is gone through, the oldest tax hall and the oldest house
+// of the tax service (the reckoner) get their smallest working crews TOGETHER: tax needs both,
+// so while one of them is missing, or the pool cannot cover both, neither is given anything.
+// The rest of their crews waits for its turn in the steward's order. It is no rule for the
+// first tax alone: that was tried, and the crews left again the day after the first few rings.
 import type { VendorDef } from "@rc/content";
 import type { SystemDef } from "../../kernel/scheduler";
 import { dateAtTickInto } from "../../kernel/calendar";
@@ -62,7 +71,7 @@ let order = new Int32Array(64);
 let ahead = new Int32Array(64);
 /** One flag per good: a crop of this good waits on some plot today. */
 let waits = new Uint8Array(0);
-/** One entry per building slot: the crew it has ahead of the sector order (harvest hands, food hands). */
+/** One entry per building slot: the crew it has ahead of the sector order (harvest, food and tax hands). */
 let crews = new Int32Array(64);
 /** Position of each sector in the steward's order. */
 let ranks = new Int32Array(0);
@@ -201,6 +210,34 @@ function giveFoodHands(ctx: SimContext, pool: number, crews: Int32Array): number
   return left;
 }
 
+/** The oldest building (then the lower slot) `wanted` picks that has road access and is switched on; -1 for none. */
+function oldestOf(ctx: SimContext, wanted: (slot: number) => boolean): number {
+  const b = ctx.state.buildings;
+  let best = -1;
+  for (let i = 0; i < b.highWater; i++) {
+    if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE || !wanted(i) || !hasRoadAccess(ctx, i) || isSwitchedOff(ctx, i)) continue;
+    if (best < 0 || (b.builtDay[i] as number) < (b.builtDay[best] as number)) best = i;
+  }
+  return best;
+}
+
+/** The tax hands rule (see the head of this file); `crews` and the answer are those of `giveFoodHands`. */
+function giveTaxHands(ctx: SimContext, pool: number, crews: Int32Array): number {
+  const { state, content } = ctx;
+  const town = content.town;
+  if (town === null || pool <= 0) return pool;
+  const b = state.buildings;
+  const hall = oldestOf(ctx, (slot) => b.kind[slot] === town.taxHall);
+  const reckoner = hall < 0 ? -1 : oldestOf(ctx, (slot) => kindOf(content, b, slot).service === town.taxService);
+  if (reckoner < 0) return pool;
+  const forHall = workingCrew(content, workersNeededBy(ctx, hall));
+  const forReckoner = workingCrew(content, workersNeededBy(ctx, reckoner));
+  if (forHall + forReckoner > pool) return pool;
+  crews[hall] = forHall;
+  crews[reckoner] = forReckoner;
+  return pool - forHall - forReckoner;
+}
+
 function assignLabour(ctx: SimContext): void {
   const state = ctx.state;
   const b = state.buildings;
@@ -253,7 +290,7 @@ function assignLabour(ctx: SimContext): void {
   if (crews.length < b.highWater) crews = new Int32Array(b.capacity);
   crews.fill(0, 0, b.highWater);
   for (let k = 0; k < count; k++) crews[list[k] as number] = ahead[k] as number;
-  pool = giveFoodHands(ctx, pool, crews);
+  pool = giveTaxHands(ctx, giveFoodHands(ctx, pool, crews), crews);
   for (let k = 0; k < count; k++) ahead[k] = crews[list[k] as number] as number;
   for (let k = 0; k < count; k++) {
     const slot = list[k] as number;
@@ -273,8 +310,8 @@ function assignLabour(ctx: SimContext): void {
  * this plot takes its crew first, and every other idle plot that will be sown with it counts
  * with the hands it will then ask for; what the pool has left, up to the plot's own crew,
  * is the answer. The harvest hands rule is left out: it moves hands in the month of the cut,
- * not in the growing season. The food hands rule is counted as it stands today: the stalls
- * and stores it serves get their smallest crews ahead of every plot. A plot that is switched
+ * not in the growing season. The food hands and the tax hands are counted as they stand
+ * today: the buildings they serve get their smallest crews ahead of every plot. A plot that is switched
  * off can count on nobody. In a sandbox city labour is not counted: the full crew.
  */
 export function handsForIdlePlot(ctx: SimContext, slot: number): number {
@@ -288,7 +325,7 @@ export function handsForIdlePlot(ctx: SimContext, slot: number): number {
   let pool = takeCensus(ctx, census).workforce;
   if (crews.length < b.highWater) crews = new Int32Array(b.capacity);
   crews.fill(0, 0, b.highWater);
-  giveFoodHands(ctx, pool, crews);
+  giveTaxHands(ctx, giveFoodHands(ctx, pool, crews), crews);
   readRanks(ctx);
   for (let i = 0; i < b.highWater && pool > 0; i++) {
     if (i === slot || b.alive[i] !== 1 || !hasRoadAccess(ctx, i) || isSwitchedOff(ctx, i)) continue;

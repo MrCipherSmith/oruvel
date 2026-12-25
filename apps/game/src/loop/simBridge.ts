@@ -225,8 +225,10 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     return { raiseKey: "ui.people.raise.none" };
   };
   /** The one thing that keeps more families from coming, as the core names it (`SimView.arrivals`), and what would help. */
-  const holdOf = (city: ReturnType<SimView["city"]>, { hold, ifMonthBegan, most: max }: ReturnType<SimView["arrivals"]>): Said => {
+  const holdOf = (city: ReturnType<SimView["city"]>, { hold, ifMonthBegan, most: max, founders }: ReturnType<SimView["arrivals"]>): Said => {
     const { migrationMinMood: min } = content.housing;
+    // Nobody holds the founders back but the want of lots, and no month has to begin for them.
+    if (founders && ifMonthBegan === 0) return { holdKey: null, raiseKey: "ui.people.raise.founders" };
     // "Nobody comes" and "no more come" are two sentences: the first is a trouble, the second is not.
     const some = ifMonthBegan > 0 ? ".some" : "";
     switch (hold) {
@@ -258,7 +260,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     const arrivals = view.arrivals();
     const treat = view.mission.treat();
     return {
-      came, left, familiesOnTheWay: arrivals.onTheWay, familiesDue: arrivals.due, familiesIfMonthBegan: arrivals.ifMonthBegan,
+      came, left, familiesOnTheWay: arrivals.onTheWay, familiesDue: arrivals.due, founders: arrivals.founders, familiesIfMonthBegan: arrivals.ifMonthBegan,
       daysToMonth: calendar.daysPerMonth - view.date().dayIndex,
       mood: city.mood, minMood: content.housing.migrationMinMood, maxFamilies: arrivals.most,
       ...holdOf(city, arrivals),

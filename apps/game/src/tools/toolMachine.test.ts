@@ -267,15 +267,22 @@ describe("road tool (FR-ROAD-01)", () => {
     expect(tools.tool.kind).toBe("road");
   });
 
-  it("tells how much of a long paved stretch is near enough to a house, and keeps the core's word where none of it is (evening builder D-6)", () => {
-    const { tools, town, sent, out, dragAndDrop } = setup();
+  it("paves the part of a long stretch that is near enough to a house and says how much that is; keeps the core's word where none of it is (evening builder D-6)", () => {
+    const { tools, town, sent, out, preview, dragOver, dragAndDrop } = setup();
     tools.choose({ kind: "road", id: "road_paved" });
     for (let x = 5; x < 12; x++) town.farFromYard.add(`${String(x)},0`);
-    dragAndDrop(at(0, 0), at(11, 0));
-    expect(out.refusals).toEqual([{ reason: "ui.refuse.pavingTooLong", tile: at(5, 0), params: { count: 5, total: 12, reach: { key: "guide.span.tiles", count: 4 } } }]);
+    dragOver(at(0, 0), at(11, 0));
+    expect(preview()).toMatchObject({ valid: true, reason: null, cost: 45, warning: "ui.hint.paving.part", warningParams: { count: 5, total: 12, reach: { key: "guide.span.tiles", count: 4 } } });
+    expect(preview()?.pieces.filter((piece) => piece.valid)).toHaveLength(5);
+    tools.release(at(11, 0), PLAIN);
+    expect([sent.length, out.refusals]).toEqual([1, []]);
     dragAndDrop(at(6, 0), at(9, 0));
-    expect(out.refusals[1]).toMatchObject({ reason: "reject.road.pavingNeedsHouses" });
-    dragAndDrop(at(0, 0), at(4, 0));
+    expect(out.refusals).toMatchObject([{ reason: "reject.road.pavingNeedsHouses" }]);
+    // A tile that stops the whole stretch is what is told, not the ones that are only passed over.
+    town.farFromYard.delete("8,0");
+    town.blocked.add("8,0");
+    dragAndDrop(at(0, 0), at(11, 0));
+    expect(out.refusals[1]).toMatchObject({ reason: "reject.road.occupied", tile: at(8, 0) });
     expect(sent).toHaveLength(1);
   });
 

@@ -4,16 +4,16 @@
 import { parseArgs } from "node:util";
 import { measureCrown } from "../crown";
 import { CROWN_VARIANTS, crownVariant } from "../plan";
-import { loadWorld } from "../world";
+import { loadWorld, whatIf } from "../world";
 
 const { values } = parseArgs({
   args: process.argv.slice(2).filter((arg) => arg !== "--"),
   options: {
     case: { type: "string", default: "normal" }, seeds: { type: "string", default: "20" }, "first-seed": { type: "string", default: "1" }, years: { type: "string", default: "10" },
-    "play-on": { type: "boolean", default: false }, detail: { type: "boolean", default: false },
+    "play-on": { type: "boolean", default: false }, detail: { type: "boolean", default: false }, "what-if": { type: "string" },
   },
 });
-const world = await loadWorld("m02_clay_and_reed");
+const world = whatIf(await loadWorld("m02_clay_and_reed"), values["what-if"]);
 const low = values.case === "low-floods";
 const variant = CROWN_VARIANTS.find((name) => name === values.case);
 if (variant === undefined && !low) throw new Error(`no case "${values.case}": ${CROWN_VARIANTS.join(", ")}, low-floods`);

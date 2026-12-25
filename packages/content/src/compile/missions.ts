@@ -267,7 +267,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   rejectUnknownKeys(doc, path, [
     "_note", "id", "order", "townKey", "titleKey", "briefingKey", "map", "start", "allowedRoads", "allowedBuildings",
     "allowedCrops", "maxHousingTier", "floodWeights", "firstFloodStrength", "goals", "yearLimit", "referencePlan", "treasury", "questions",
-    "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors",
+    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors",
   ]);
 
   const map = asObject(doc["map"], `${path}.map`);
@@ -388,6 +388,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     plan: compilePlan(doc["referencePlan"], `${path}.referencePlan`, refs, {
       roads: allowedRoads, buildings: allowedBuildings, crops: allowedCrops, maxTier: maxHousingTier,
     }),
+    foundingFamilies: doc["foundingFamilies"] === undefined ? 0 : asInt(doc["foundingFamilies"], `${path}.foundingFamilies`, 0, MAX_AMOUNT),
     maxFamiliesPerMonth: doc["maxFamiliesPerMonth"] === undefined ? null : asInt(doc["maxFamiliesPerMonth"], `${path}.maxFamiliesPerMonth`, 1, MAX_AMOUNT),
     knots,
     wareOrder,

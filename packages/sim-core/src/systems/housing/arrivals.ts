@@ -18,7 +18,7 @@ import { emptyCensus, moodOf, takeCensus } from "../city/census";
 import { REPORT_NONE, accessTileOf, houseWater, kindOf } from "../city/rules";
 import { MISSION_LOST } from "../mission/mission";
 import { townHasFood, townHasWater } from "../mission/trouble";
-import { familiesCeiling, familiesForMonth, familiesForMood, fullStoreFamilies, placesForFamilies } from "./migration";
+import { familiesCeiling, familiesForMonth, familiesForMood, foundersWait, fullStoreFamilies, placesForFamilies } from "./migration";
 
 export const ARRIVAL_HOLDS = [
   /** The town is lost: nobody comes any more. */
@@ -46,6 +46,8 @@ export interface ArrivalsAnswer {
   readonly onTheWay: number;
   /** Families still to set out this month. */
   readonly due: number;
+  /** Those families came with the founding and wait for a lot (migration.ts, THE FOUNDERS). */
+  readonly founders: boolean;
   /** Families that would set out in a month that began now, and find a lot. */
   readonly ifMonthBegan: number;
   /** The most that can come in one month at the best mood, in this town and this year. */
@@ -93,5 +95,5 @@ export function arrivalsOf(ctx: SimContext): ArrivalsAnswer {
     if (places < byMood + extra) return dryRoom ? "dryLots" : fit === 0 ? "noLots" : "fewLots";
     return byMood + extra < most ? "mood" : "limit";
   };
-  return { onTheWay, due: state.migrantsDue, ifMonthBegan: byRule < fit ? byRule : fit, most, hold: hold() };
+  return { onTheWay, due: state.migrantsDue, founders: foundersWait(ctx), ifMonthBegan: byRule < fit ? byRule : fit, most, hold: hold() };
 }

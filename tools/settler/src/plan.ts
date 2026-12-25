@@ -110,6 +110,8 @@ export interface SettlerPlan {
   readonly purse?: { readonly hall: string; readonly reckoner: string; readonly hallAtResidents: number; readonly reckonerResidentsEach: number;
     /** Rings that lots, fields, wells and the like may not touch from the day the first workshop is due until the hall stands. */
     readonly keepForWorks?: number;
+    /** The hall is bought with rings alone, as the guide's "save up" is taken by a newcomer, and never on the Council's loan. */
+    readonly savesUp?: boolean;
   };
   /**
    * Good streets (mission 2; decision D_m2_streets_and_crown). Once so many people live in the
@@ -196,6 +198,28 @@ export function crownVariant(plan: SettlerPlan, variant: CrownVariant): SettlerP
     case "highest-tax": return { ...plan, taxStep: STEEPEST_TAX, taxStepYears: STEEP_YEARS };
     case "highest-tax-kept": return { ...plan, taxStep: STEEPEST_TAX };
     case "no-room": return { ...plan, lots: { ...plan.lots, max: FEW_LOTS } };
+  }
+}
+
+/** The towns whose first years are looked at (idle.ts; decision D_m2_early_years). */
+export const EARLY_VARIANTS = ["shipped", "guide", "frugal", "huts", "all-on-lots"] as const;
+export type EarlyVariant = (typeof EARLY_VARIANTS)[number];
+
+/**
+ * "guide" does what the guide says in its order: every first building in the first days, the craft
+ * of baskets with them, ten lots, and then it saves up for hall and counting house without a loan.
+ * "frugal" is the shipped town that takes no loan for its hall. The others are those of check 2.
+ */
+export function earlyVariant(plan: SettlerPlan, variant: EarlyVariant): SettlerPlan {
+  const purse = plan.purse === undefined ? {} : { purse: { ...plan.purse, savesUp: true } };
+  switch (variant) {
+    case "shipped": return plan;
+    case "guide": return {
+      ...plan, ...purse, lots: { ...plan.lots, perStep: 5, vacancyBelow: 8 }, plots: { ...plan.plots, atStart: 1, foodPercent: 100 }, services: { ...plan.services, firstPostAtResidents: 0 },
+      chains: (plan.chains ?? []).map((entry, k) => (k < 3 ? { ...entry, atResidents: 1 } : entry)), labourSlack: 20,
+    };
+    case "frugal": return { ...plan, ...purse };
+    case "huts": case "all-on-lots": return crownVariant(plan, variant);
   }
 }
 

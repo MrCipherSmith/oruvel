@@ -310,6 +310,7 @@ export function buildBook(inputs: BookInputs): BookSample {
         lines: road.paving === null ? [line("book.building.road.1"), line("book.building.road.3"), line("book.building.road.2")] : [
           line("book.building.paved.1"),
           line("book.building.paved.2", { tier: name(tierAt(road.paving.minTier)?.nameKey ?? "book.val.none"), radius: within(road.paving.radius) }),
+          line("book.building.paved.3"),
           line("book.building.road.2"),
         ],
         figures: [
@@ -487,7 +488,8 @@ export function buildBook(inputs: BookInputs): BookSample {
       {
         id: "houses.arrivals", titleKey: "book.houses.arrivals", ...person(arriving?.id ?? "townspeople"),
         lines: [line("book.houses.arrivals.1", { min: housing.migrationMinMood }), line("book.houses.arrivals.2"), line("book.houses.arrivals.3"), line("book.houses.arrivals.4"),
-          line("book.houses.arrivals.5", { stood: residents(trouble.stoodAt) })],
+          line("book.houses.arrivals.5", { stood: residents(trouble.stoodAt) }),
+          ...(mission.foundingFamilies > 0 ? [line("book.houses.arrivals.6", { families: mission.foundingFamilies })] : [])],
         now: "people",
         figures: [
           figure("book.fig.moodBase", "book.val.outOf", { value: mood.base, of: 100 }),
@@ -540,7 +542,7 @@ export function buildBook(inputs: BookInputs): BookSample {
       },
       ...(content.town === null ? [] : [{
         id: "houses.sectors", titleKey: "book.town.sectors" as TextKey, ...person("townspeople"),
-        lines: [line("book.town.sectors.1"), line("book.town.sectors.2"), line("book.town.sectors.3"), line("book.town.sectors.4")],
+        lines: [line("book.town.sectors.1"), line("book.town.sectors.2"), line("book.town.sectors.3"), line("book.town.sectors.4"), line("book.town.sectors.5")],
         figures: [
           figure("book.fig.warnIdle", "book.val.percent", { percent: labour.unemploymentWarnPercent }), figure("book.fig.warnVacant", "book.val.percent", { percent: labour.shortageWarnPercent }),
         ],

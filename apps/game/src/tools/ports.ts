@@ -196,6 +196,7 @@ export interface ToolPreview {
   readonly cost: number;
   /** A valid preview only: what is placed would not work as it stands, and why (a text key). */
   readonly warning?: ReasonCode;
+  readonly warningParams?: TextParams;
   /** Demolish only: what would go. */
   readonly demolish?: DemolishCount;
 }

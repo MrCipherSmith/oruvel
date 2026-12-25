@@ -238,6 +238,8 @@ export interface MissionStart {
   councilGrain: number;
   /** Families a month at the most; 0 = the housing table's number. */
   maxFamilies: number;
+  /** Families who come with the founding (systems/housing/migration.ts). */
+  founders: number;
   missionLimits: number;
   allowedBuildings: Uint8Array;
   allowedRoads: Uint8Array;
@@ -276,7 +278,7 @@ export function readMissionStart(content: ContentDb, mission: MissionDef): Missi
     readonly councilPaysWages?: unknown; readonly allowedRoads?: unknown; readonly allowedBuildings?: unknown; readonly goals?: unknown;
     readonly yearlyAllowance?: unknown; readonly lowFunds?: unknown; readonly councilGrain?: unknown;
     readonly debtLimit?: unknown; readonly debtOnlyFor?: unknown; readonly rescueGift?: unknown;
-    readonly maxFamiliesPerMonth?: unknown;
+    readonly maxFamiliesPerMonth?: unknown; readonly foundingFamilies?: unknown;
   };
   const allowance = spec.yearlyAllowance === undefined ? 0 : spec.yearlyAllowance;
   const lowFunds = spec.lowFunds === undefined ? 0 : spec.lowFunds;
@@ -292,6 +294,8 @@ export function readMissionStart(content: ContentDb, mission: MissionDef): Missi
   if (!isInt(grain) || grain < 0 || grain > MAX_COUNCIL_GRAIN) badMission("councilGrain");
   const maxFamilies = spec.maxFamiliesPerMonth ?? 0;
   if (!isInt(maxFamilies) || maxFamilies < 0) badMission("maxFamiliesPerMonth");
+  const founders = spec.foundingFamilies ?? 0;
+  if (!isInt(founders) || founders < 0) badMission("foundingFamilies");
   const calendar = content.calendar;
   const real = isInt(spec.startFunds);
   // The date: a year counted from 1, a month index and a day index, as the content compiles them.
@@ -350,6 +354,7 @@ export function readMissionStart(content: ContentDb, mission: MissionDef): Missi
     // The Council's grain is for real missions too.
     councilGrain: real ? (grain as number) : 0,
     maxFamilies: maxFamilies as number,
+    founders: real ? (founders as number) : 0,
     missionLimits: limited ? 1 : 0,
     allowedBuildings: flagsOf(spec.allowedBuildings, content.buildings.length, "allowedBuildings"),
     allowedRoads: flagsOf(spec.allowedRoads, content.roads.length, "allowedRoads"),

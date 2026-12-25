@@ -17,7 +17,7 @@ import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext } from "../../kernel/state";
 import { emptyCensus, takeCensus } from "../city/census";
 import { dayOfTick } from "../city/rules";
-import { placesForFamilies } from "../housing/migration";
+import { foundersWait, placesForFamilies } from "../housing/migration";
 import { MISSION_LOST, MISSION_MOVED_ON } from "./mission";
 import { newcomersStayAway } from "./trouble";
 
@@ -45,6 +45,8 @@ const census = emptyCensus();
 function turnWave(ctx: SimContext): void {
   const { state, content } = ctx;
   // The month's families are counted anew from here on: those of the wave first, the others in "migration.send".
+  // Founders who found no lot yet go on waiting.
+  if (foundersWait(ctx)) return;
   state.migrantsDue = 0;
   if (state.waveFamilies === 0 || state.waveStage === WAVE_OVER || state.tick === state.startTick) return;
   if (state.missionStatus === MISSION_LOST || state.missionStatus === MISSION_MOVED_ON) return;

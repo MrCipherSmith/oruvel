@@ -644,6 +644,8 @@ export interface MissionSpec extends MissionDef {
   /** Years after which the mission fails, or null for no limit. */
   readonly yearLimit: number | null;
   readonly plan: ReferencePlanDef;
+  /** Families who come with the founding: they wait at the entry until a lot stands for them; 0 for none. */
+  readonly foundingFamilies: number;
   /** Families a month at the most in this mission, or null for `HousingDef.migrationMaxFamiliesPerMonth`. */
   readonly maxFamiliesPerMonth: number | null;
   /** Knots this mission has, as indices into `StrandsDef.knots`. */

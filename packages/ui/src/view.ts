@@ -67,7 +67,7 @@ export const peopleLines = computed((): string[] => {
   return [
     t("ui.people.month", { came: people.came, left: people.left }),
     ...(people.familiesOnTheWay > 0 ? [t("ui.people.way", { families: people.familiesOnTheWay })] : []),
-    ...(people.familiesDue > 0 ? [t("ui.people.due", { families: people.familiesDue })] : []),
+    ...(people.familiesDue > 0 ? [t(people.founders === true ? "ui.people.due.founders" : "ui.people.due", { families: people.familiesDue })] : []),
     ...(people.familiesOnTheWay + people.familiesDue === 0 ? [t("ui.people.due.none")] : []),
     t("ui.people.next", { days: { key: "guide.span.days", count: people.daysToMonth }, families: people.familiesIfMonthBegan }),
     ...(people.holdKey === null ? [] : [t(people.holdKey, people.holdParams)]),

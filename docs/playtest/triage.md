@@ -160,9 +160,9 @@ Source: `mission-2-round-1/evening-builder.md` (2026-12-25). "Fixed" was looked 
 | D-3 | S3 | "Food is missing" above "food for 3 months"; the same alarm twice | fixed: D_evening_player_mission_2 | |
 | D-4 | S3 | "Water: there" and "water: missing" in one panel | fixed: D_evening_player_mission_2 | |
 | D-5 | S3 | The clay pit spoils its neighbours and nobody says so | fixed: D_evening_player_mission_2 (card and pointer looked at; the Herald's advice and the count of houses by tests only) | |
-| D-6 | S3 | A long stretch of paving is refused with an untrue reason | fixed: D_evening_player_mission_2 | rule: pave the part that is allowed? |
+| D-6 | S3 | A long stretch of paving is refused with an untrue reason | fixed: D_evening_player_mission_2; the part that is allowed is paved since D_m2_early_years | |
 | D-7 | S3 | A drag let go over a strip of the interface builds nothing, without a word | fixed: D_evening_player_mission_2 (it says so; still builds nothing, D_drag_gives_up) | |
-| D-8 | S3 | The hall gets no hands, no tax comes, nobody leads to the arrows | fixed: D_evening_player_mission_2 | rule: hands for a new hall first? |
+| D-8 | S3 | The hall gets no hands, no tax comes, nobody leads to the arrows | fixed: D_evening_player_mission_2; hall and reckoner get their smallest crews first since D_m2_early_years | |
 | D-9 | S3 | The hint or the phone's bar hides what is placed | fixed: D_evening_player_mission_2 | |
 | D-10 | S3 | What a house lacks is below the edge of its panel | fixed: D_evening_player_mission_2 (at 1280x800; on a phone the first missing things show, the rest is scrolled to) | |
 | D-11 | S4 | A new building keeps an old heading | fixed: D_evening_player_mission_2 (cause was another: no road touched it) | |

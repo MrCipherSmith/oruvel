@@ -122,6 +122,8 @@ export interface GuideFacts {
     readonly tooLate?: boolean;
     /** The tax hall stands idle for want of hands: the step of the purse is then open again and leads to the page of hands. */
     readonly idleHall?: IdleHall | null;
+    /** Families who came with the founding and wait for a lot; 0 or absent when none does. */
+    readonly founders?: number;
   };
 }
 
@@ -149,7 +151,8 @@ function steps(facts: GuideFacts): StepLine[] {
   const noStall = town.stalls === 0;
   return [
     { id: "road", nameKey: "guide.step.road.name", done: town.roadTiles > 0 && facts.roadByPlain !== false, lineKey: town.roadTiles > 0 ? "guide.step.road.far" : "guide.step.road", lineParams: { reach: span("tiles", facts.lotReach), where: facts.moveHint === true ? "" : where }, category: "roads" },
-    { id: "lots", nameKey: "guide.step.lots.name", done: town.houses > 0, lineKey: "guide.step.lots", lineParams: { where }, category: "homes" },
+    { id: "lots", nameKey: "guide.step.lots.name", done: town.houses > 0, category: "homes",
+      ...((facts.own?.founders ?? 0) > 0 ? { lineKey: "guide.step.lots.founders", lineParams: { families: facts.own?.founders ?? 0, where } } : { lineKey: "guide.step.lots", lineParams: { where } }) },
     town.wells === 0
       ? {
           // With houses that no well could ever reach, "dig a well near the houses" would be false advice.

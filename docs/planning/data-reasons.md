@@ -100,3 +100,17 @@ provisional. The measurements are in `visiting-caravan.md`, sections 3 and 9.
 | buying is warned of below `lowFundsBelow` (100) | the line under which the Council calls the purse low anyway, so no second number. Settlers that spent their last rings on dates could not rebuild after a fire (`visiting-caravan.md`, section 9) |
 | "all" stops at the reserve | the settler that sold its bread won later (median day 821 in place of 581) and lost 1 of 20 towns |
 | the arrows repeat after 420 ms, every 130 ms, after ten steps every 45 ms (`packages/ui/src/shop.ts`) | a slow press must stay one step; 100 units then take about six seconds, and the tens arrow is there for more |
+
+## The first years of mission 2 (D_m2_early_years)
+
+`foundingFamilies` stands in `missions/m02_clay_and_reed/mission.json`. The two measures of the settler's tool are no rules of the
+game (`tools/settler/src/idle.ts`, `src/cli/early.ts`).
+
+| Value | Reason |
+|---|---|
+| 12 founding families | they bring the 40 residents of the Council's first step after some 55 days, and some 17 hands: enough for fields and a workshop, not for everything at once. With 8 the evening builder's town still waited 54 days; with 10 the first two years were worse than with 12 |
+| none in a mission that does not name them (0) | mission 1 stays as it is |
+| they wait through the first month (24 days), and longer while nobody has ever come | a player who reads first must not lose them; after that they are families like any others |
+| the smallest crews for the tax: 3 in the hall, 1 at the reckoner's | no number of their own: `minEfficiencyPercent` (25) of each building's workers, rounded up, as for the harvest and the food |
+| the tool: a chance counts for 15 days | one minute at speed 1: who has not taken it by then has put it aside |
+| the tool: a stretch over 30 days is long | two minutes at speed 1, the longest wait the opening should have |

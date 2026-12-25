@@ -26,6 +26,15 @@ export function plannedMissions(): string[] {
   return readdirSync(MISSIONS).filter((id) => existsSync(resolve(MISSIONS, id, PLAN_FILE))).sort();
 }
 
+/** The same world with other values for some fields of the mission, as the content compiles them (`--what-if`): no data file is touched. */
+export function whatIf(world: World, json: string | undefined): World {
+  if (json === undefined) return world;
+  const change = JSON.parse(json) as Partial<World["start"]["mission"]>;
+  for (const key of Object.keys(change)) if (!(key in world.start.mission)) throw new Error(`the mission has no "${key}"`);
+  console.log(`what if: ${json}`);
+  return { ...world, start: { ...world.start, mission: { ...world.start.mission, ...change } } };
+}
+
 export async function loadWorld(missionId: string = DEFAULT_MISSION): Promise<World> {
   if (!/^[a-z0-9_]+$/.test(missionId)) throw new Error(`"${missionId}" is not a mission id`);
   const folder = resolve(MISSIONS, missionId);

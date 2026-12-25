@@ -1,6 +1,6 @@
 // The bridge from the simulation to the interface: sampling rate, samples on events, the
 // values it can and cannot read today, the build list, and the panel state it carries.
-import type { MissionSpec } from "@rc/content";
+import { loadContentFor, type MissionSpec } from "@rc/content";
 import { createSim } from "@rc/sim-core";
 import type { UiSample } from "@rc/ui";
 import { describe, expect, it, vi } from "vitest";
@@ -737,6 +737,14 @@ describe("the purse, the people and the plot's promise in the sample (browser ro
     loop.frame();
     expect(last().people).toMatchObject({ holdKey: null, raiseKey: "ui.people.raise.noOne", familiesIfMonthBegan: sim.view.arrivals().ifMonthBegan, familiesOnTheWay: 0 });
     expect(last().people?.familiesIfMonthBegan).toBeGreaterThan(0);
+  });
+
+  it("families who came with the founding wait for lots and for no month (mission 2)", async () => {
+    const own = await loadContentFor("m02_clay_and_reed");
+    const mission = own.missions[0] as MissionSpec;
+    const sim = createSim(own, mapFromRows("bridge-strict", ROWS), { ...mission, id: "bridge-founders" } as never, 7);
+    const { last } = setup({ content: own, mission }, true, sim);
+    expect(last().people).toMatchObject({ familiesDue: mission.foundingFamilies, founders: true, holdKey: null, raiseKey: "ui.people.raise.founders" });
   });
 
   it("when every place is taken, free places are the one thing", () => {

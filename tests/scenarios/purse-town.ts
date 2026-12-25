@@ -20,7 +20,7 @@ export const content2: ContentDb = await loadContentFor("m02_clay_and_reed");
 export const quiet2: ContentDb = content2.townRisk === null ? content2 : {
   ...content2, townRisk: { ...content2.townRisk, wear: { ...content2.townRisk.wear, collapseChancePercent: 0 }, health: { ...content2.townRisk.health, sickChancePercent: 0 } },
 };
-/** Mission 2 as shipped. Towns here have goals of their own, so that none of them is won by the way. */
+/** Mission 2 as shipped. Towns here have goals of their own, so that none of them is won by the way, and no founders: early-years.test.ts is about those. */
 export const shipped2 = content2.missions[0] as MissionSpec;
 
 export const AT = {
@@ -28,7 +28,7 @@ export const AT = {
 } as const;
 
 export function mission2(more: object = {}): MissionDef {
-  return { ...shipped2, startFunds: 3000, councilSteps: [], goals: [{ kind: "population", atLeast: 9999 }], ...floodAlways("fair"), ...more } as unknown as MissionDef;
+  return { ...shipped2, startFunds: 3000, councilSteps: [], foundingFamilies: 0, goals: [{ kind: "population", atLeast: 9999 }], ...floodAlways("fair"), ...more } as unknown as MissionDef;
 }
 
 export interface TownParts {

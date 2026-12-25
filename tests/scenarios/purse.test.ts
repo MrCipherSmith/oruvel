@@ -19,7 +19,7 @@ const cityMood = (view: SimView): number[] => {
 const sum = (parts: readonly number[]): number => parts.reduce((all, part) => all + part, 0);
 
 // Twelve full huts with everybody on the cord, a working hall and a full granary: thirteen months in.
-const grown = purseTown();
+const grown = purseTown({}, {}, 7);
 playMonths(grown, 13);
 
 describe("the data set a town is played with (task 1.1)", () => {

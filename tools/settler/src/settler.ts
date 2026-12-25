@@ -691,6 +691,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     const { hallAtResidents } = purse;
     const help = isBehind(view);
     if (!help && chains.some((entry) => entry.atResidents <= hallAtResidents && have(town, entry.kind) === 0)) return NOTHING;
+    if (purse.savesUp === true && !help && view.funds < view.placementCost(purse.hall) + view.placementCost(purse.reckoner)) return blocked("settler.reserve");
     if (onDebt(view, purse.hall) < (help ? view.placementCost(purse.hall) : view.placementCost(purse.hall) + view.placementCost(purse.reckoner))) return blocked("settler.reserve");
     const wish = beside(view, purse.hallKind, purse.hall);
     // No place beside a path is large and level enough: a new path to one that is.

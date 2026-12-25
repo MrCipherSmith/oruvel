@@ -302,6 +302,10 @@ describe("the Almanac of mission 2", () => {
     expect(page(book, "houses.tier.mud_hut")).not.toContain("Утварь");
     expect(page(book, "start.first")).not.toContain("Палата управителя");
     expect(page(book, "river.plots")).toMatch(/600[^]*10–12/);
+    // Who comes with the steward, whose hands go first, and how a street is paved (D_m2_early_years).
+    expect(page(book, "houses.arrivals")).toContain(`первые семьи: ${String((own.missions[0] as MissionSpec).foundingFamilies)}.`);
+    expect(page(book, "houses.sectors")).toContain("наименьшую смену вне очереди");
+    expect(page(bookOf(), "houses.arrivals")).not.toContain("первые семьи:");
     // Mission 1 has none of it.
     expect(page(bookOf(), "houses.needs")).not.toContain("водонос");
     expect(page(bookOf(), "start.first")).toContain("Дозорная вышка: 30 колец");

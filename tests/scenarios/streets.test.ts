@@ -124,9 +124,13 @@ describe("paving (task 3.3)", () => {
     const town = withTier(early, [[12, 5]], COURTYARD);
     // The house covers columns 12 and 13; four tiles beyond it the ground is still its neighbourhood.
     expect(town.view.canPlaceRoad("road_paved", [12, 7, 13, 7, 14, 7, 15, 7, 16, 7, 17, 7])).toMatchObject({ reason: null, cost: 54, count: 6 });
-    expect(town.view.canPlaceRoad("road_paved", [16, 7, 17, 7, 18, 7])).toMatchObject({ reason: "reject.road.pavingNeedsHouses", x: 18, y: 7 });
+    // A stretch that leads on past the neighbourhood is paved, and paid for, as far as it may be; one with no tile near a house is refused.
+    expect(town.view.canPlaceRoad("road_paved", [16, 7, 17, 7, 18, 7])).toMatchObject({ reason: null, cost: 18, count: 2 });
+    expect(town.view.canPlaceRoad("road_paved", [18, 7, 19, 7])).toMatchObject({ reason: "reject.road.pavingNeedsHouses", x: 18, y: 7 });
     expect(town.view.canPlaceRoad("road_paved", [12, 3, 13, 3])).toMatchObject({ reason: "reject.road.pavingNeedsRoad", x: 12, y: 3 });
-    expect(town.order(placeRoad("road_paved", [12, 7], [17, 7]))).toEqual([]);
+    // A tile without a path refuses the whole stretch, wherever it lies: that is not a matter of the neighbourhood.
+    expect(town.view.canPlaceRoad("road_paved", [16, 7, 17, 7, 18, 7, 18, 6, 18, 5, 18, 4, 18, 3])).toMatchObject({ reason: expect.stringMatching(/^reject\.road\./) as unknown as string });
+    expect(town.order(placeRoad("road_paved", [12, 7], [22, 7]))).toEqual([]);
     expect([roadAt(town.view, content2, 17, 7), roadAt(town.view, content2, 18, 7)]).toEqual(["road_paved", "road_dirt"]);
     // What is paved already is passed over and costs nothing again.
     expect(town.view.canPlaceRoad("road_paved", [16, 7, 17, 7])).toMatchObject({ reason: "reject.road.nothingToDo" });

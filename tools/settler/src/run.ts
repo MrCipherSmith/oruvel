@@ -246,6 +246,8 @@ export interface RunTiming { readonly meanStepMs: number; readonly maxStepMs: nu
 export interface RunOptions {
   readonly years: number;
   readonly plan?: SettlerPlan;
+  /** Who plays in the settler's place: a recorded player (recorded.ts). */
+  readonly by?: Settler;
   /** What the settler is told of the mission, when that is not the mission played (a forced flood it is not warned of). */
   readonly told?: MissionSpec;
   /**
@@ -334,7 +336,7 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
   const strengths = content.flood.strengths.map((s) => s.id);
 
   let sim = createSim(content, map, mission, seed);
-  const settler = createSettler(content, options.told ?? mission, plan, seed);
+  const settler = options.by ?? createSettler(content, options.told ?? mission, plan, seed);
 
   const goalDay: (number | null)[] = mission.goals.map(() => null);
   const goalBest: number[] = mission.goals.map(() => 0);

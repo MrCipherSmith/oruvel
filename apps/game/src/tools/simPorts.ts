@@ -104,9 +104,9 @@ export function explainRefusal(content: ContentDb, kindId: string, reason: Reaso
 }
 
 /** A warning about an allowed place, said with the name of the building in hand. */
-export function explainWarning(content: ContentDb, kindId: string, warning: ReasonCode): Explained {
+export function explainWarning(content: ContentDb, kindId: string, warning: ReasonCode, params?: TextParams): Explained {
   const kind = content.buildings.find((found) => found.id === kindId);
-  return kind === undefined ? { key: warning } : { key: warning, params: { building: { key: kind.nameKey } } };
+  return kind === undefined ? { key: warning, ...(params === undefined ? {} : { params }) } : { key: warning, params: { building: { key: kind.nameKey } } };
 }
 
 export function createSimToolWorld(view: SimView, content: ContentDb): ToolWorld {
@@ -332,7 +332,7 @@ export function hintOf(
     : content === undefined ? { key: preview.reason, params: preview.reasonParams } : explainRefusal(content, preview.id, preview.reason, preview.reasonParams, more.where);
   const warning = !preview.valid || preview.warning === undefined
     ? null
-    : content === undefined ? { key: preview.warning, params: undefined } : explainWarning(content, preview.id, preview.warning);
+    : content === undefined ? { key: preview.warning, params: preview.warningParams } : explainWarning(content, preview.id, preview.warning, preview.warningParams);
   const amount = amountOf(preview, content);
   return {
     x: at.x, y: at.y,

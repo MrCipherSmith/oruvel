@@ -46,7 +46,7 @@ const lastRow = (town: Town) => {
 
 /** The town with all its lots lived in and counted as one that has stood. Built once: every test takes a copy. */
 function settled(parts: Parameters<typeof purseTown>[1] = {}): Town {
-  const town = purseTown({}, parts, 11, content2);
+  const town = purseTown({}, parts, 3, content2);
   playMonths(town, 14);
   if (!town.view.trouble.stood) throw new Error("test: the town never stood");
   return town;

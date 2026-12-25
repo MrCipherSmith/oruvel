@@ -120,7 +120,7 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     maxTierPlusOne: maxTier,
     entryPlusOne: entry + 1,
     exitPlusOne: exit + 1,
-    migrantsDue: 0,
+    migrantsDue: start.founders,
     undoKind: 0,
     undoRefund: 0,
     undoUsed: 0,

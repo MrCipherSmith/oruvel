@@ -165,6 +165,13 @@ export function closeMonth(ctx: SimContext, census: Census): void {
   row.fill(0);
 }
 
+/** True once a family has settled in the town, whatever became of it. */
+export function everCame(state: SimState): boolean {
+  if ((state.annalNow[ANNAL_CAME] as number) > 0) return true;
+  for (let at = ANNAL_CAME; at < state.annals.length; at += ANNAL_WIDTH) if ((state.annals[at] as number) > 0) return true;
+  return false;
+}
+
 /** Months in a row, up to `most`, that ended with people in the town and food in the larders of at least `percent` of them. */
 export function monthsAllFed(state: SimState, most: number, percent: number): number {
   let months = 0;

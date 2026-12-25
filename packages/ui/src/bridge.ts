@@ -156,6 +156,8 @@ export interface PeopleSample {
   /** Families walking to their lots now, those still to set out this month, and how many would set out and find a lot if a month began now. */
   readonly familiesOnTheWay: number;
   readonly familiesDue: number;
+  /** Those due came with the founding and wait for a lot. */
+  readonly founders?: boolean;
   readonly familiesIfMonthBegan: number;
   /** Game days until the next month begins, today included: 1 on the last day of a month. */
   readonly daysToMonth: number;

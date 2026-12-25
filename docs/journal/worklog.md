@@ -406,3 +406,9 @@ This repository starts from one commit, so the earlier steps are listed here onc
   from 37 to 10 over 40 towns and leaves the day of the victory where it was; a town that always buys all of it wins 15 times in 20.
   Three invented names of peoples joined `docs/naming-list.json`, searched once. The owner approved it the same
   day and made the four choices (`D_own_caravans`); the build of delivery 1 began on `feat/own-caravans`.
+- The first years of mission 2, on `feat/m2-early-years` (`D_m2_early_years`). A new tool of the settler,
+  `early`, measures how long a player has nothing worth doing; the cause was hands, not rings. Twelve families come
+  with the steward, hall and reckoner get their smallest crews before the workshops, and a long drag of paving
+  paves the part that is allowed. Waits of more than two minutes in the first two years: 5.0 a town before, 0.8
+  after, over three plans; the third year is not better. The shipped plan wins 20 of 20, median 6.0 years (5.9
+  before); mission 1 has the same days and hashes. The golden replay of mission 2 was recorded anew.

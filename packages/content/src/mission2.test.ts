@@ -114,7 +114,7 @@ describe("data set 2", () => {
     const m2 = set2.missions[0];
     expect(m2).toMatchObject({
       order: 2, startFunds: 800, councilPaysWages: false, yearlyAllowance: 0, debtLimit: -300, rescueGift: 0, councilGrain: 0,
-      maxFamiliesPerMonth: 8, familyWave: { families: 10, atResidents: 300, leadMonths: 3 }, yearLimit: null,
+      foundingFamilies: 12, maxFamiliesPerMonth: 8, familyWave: { families: 10, atResidents: 300, leadMonths: 3 }, yearLimit: null,
       wareOrder: { fromYear: 2, firstUnits: 40, stepUnits: 20, mostUnits: 120, leastUnits: 20, pricePercent: 80 },
     });
     expect(m2?.goals.map((g) => g.kind)).toEqual(["population", "housing_tier", "strand"]);

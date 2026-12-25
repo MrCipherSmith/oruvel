@@ -41,7 +41,6 @@ export const SHELL_REASONS = {
   nothingToUndo: "reject.undo.nothing",
   notYet: "ui.refuse.notYet",
   letGoOffMap: "ui.refuse.letGoOffMap",
-  pavingTooLong: "ui.refuse.pavingTooLong",
   plotTooSmall: "ui.refuse.plotTooSmall",
   plotTooLarge: "ui.refuse.plotTooLarge",
   cannotAfford: "ui.refuse.cannotAfford",
@@ -55,6 +54,9 @@ export const SHELL_REASONS = {
 const WANTS_ROAD: ReasonCode = "reject.building.tooFarFromRoad";
 /** The core's word for a tile with no house near it that is worth a paved street. */
 const PAVING_FAR: ReasonCode = "reject.road.pavingNeedsHouses";
+
+/** The word for a stretch of which only a part is near enough: that part is paved. */
+const PAVING_PART: ReasonCode = "ui.hint.paving.part";
 
 /** The outcome of a command, as the loop reports it (`CommandResult` of the loop fits). */
 export interface ToolCommandResult {
@@ -206,11 +208,14 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
     const refused = firstBlocked(single) === undefined ? world.checkRoadPath(tool.id, path) : null;
     const pieces = refused === null ? single : single.map((piece) =>
       piece.x === refused.x && piece.y === refused.y ? { ...piece, valid: false, reason: refused.reason } : piece);
-    const blocked = firstBlocked(pieces);
+    // What stops the whole stretch is told before a tile that is only passed over.
+    const blocked = pieces.find((piece) => !piece.valid && piece.reason !== PAVING_FAR) ?? firstBlocked(pieces);
     const reason = blocked?.reason ?? refused?.reason ?? (fresh === 0 ? SHELL_REASONS.roadNothingToDo : null);
-    // "No such house nearby" is untrue of a stretch that passes one: then the part that can be paved is told.
-    if (reason === PAVING_FAR && road.paveReach !== undefined && fresh > 0) {
-      return { preview: priced(pieces, fresh * road.cost, SHELL_REASONS.pavingTooLong, { count: fresh, total: single.filter((piece) => piece.existing !== true).length, reach: { key: "guide.span.tiles", count: road.paveReach } }, true), at: blocked === undefined ? to : cornerOf(blocked), path };
+    // Tiles too far from a good house are passed over by the core, as lots are that do not fit: the rest is paved, and the preview says how much.
+    if (fresh > 0 && reason === PAVING_FAR) {
+      const preview = priced(pieces, fresh * road.cost, null, undefined, true);
+      const part = { count: fresh, total: single.filter((piece) => piece.existing !== true).length, reach: { key: "guide.span.tiles", count: road.paveReach ?? 0 } };
+      return { preview: preview.valid ? { ...preview, warning: PAVING_PART, warningParams: part } : preview, at: to, path };
     }
     return { preview: priced(pieces, fresh * road.cost, reason, undefined, true), at: blocked === undefined ? to : cornerOf(blocked), path };
   };
