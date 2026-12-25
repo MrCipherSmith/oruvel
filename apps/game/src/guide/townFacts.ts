@@ -4,7 +4,7 @@
 // them with the ticks that show them).
 
 import type { BuildingKindDef, ContentDb, TextKey } from "@rc/content";
-import type { HouseAnswer, SimView } from "@rc/sim-core";
+import { RUIN_RUBBLE, type HouseAnswer, type SimView } from "@rc/sim-core";
 
 /** The town in the numbers the guide's steps are checked against. */
 export interface TownFacts {
@@ -161,7 +161,7 @@ export function townFacts(view: SimView, content: ContentDb, wellCouldReach: Wel
     const kind = kindAt(view, content, slot);
     if (kind === undefined) continue;
     // Rubble is counted as what it was: a burnt house is still a lot to rebuild. Its risk is spent.
-    if (buildings.report(slot) !== "report.fire.rubble") {
+    if (buildings.ruin[slot] !== RUIN_RUBBLE) {
       fireRiskTop = Math.max(fireRiskTop, buildings.fireRisk[slot] ?? 0);
       standing.set(kind.id, (standing.get(kind.id) ?? 0) + 1);
       if (buildings.report(slot) === "report.noRoad") offRoad.set(kind.id, (offRoad.get(kind.id) ?? 0) + 1);

@@ -16,7 +16,7 @@ export { connectTapHint } from "./actions";
 export { COUNCIL_PAGES } from "./town";
 export type {
   CouncilPage, CrownSample, GoodRoomSample, HandsSample, KnotSample, KnotState, MakingSample, OrderSample, OrderShare, OrderWareSample, SectorSample, StoreSample, StrandSample, SwitchSample,
-  TaxStepSample, TownSample, TreasurySample, WageStepSample, WaveSample,
+  CareSample, CareYearRow, CoverSample, HealthPartSample, TaxStepSample, TownSample, TreasurySample, WageStepSample, WaveSample,
 } from "./town";
 // --- the town that pays its own way: end ---
 export { createFormatter, PLURAL_CATEGORIES } from "./text/format";

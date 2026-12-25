@@ -886,7 +886,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   });
   // What changes the overview and the layers between two days: what was built, cleared or burnt.
   let overviewDay = -1;
-  for (const kind of ["roadsChanged", "buildingAdded", "buildingRemoved", "buildingBurnt", "buildingRebuilt", "fireStarted", "fireOut", "floodChanged", "floodForecast"] as const) {
+  for (const kind of ["roadsChanged", "buildingAdded", "buildingRemoved", "buildingBurnt", "buildingCollapsed", "buildingRebuilt", "fireStarted", "fireOut", "floodChanged", "floodForecast"] as const) {
     loop.onEvent(kind, () => overview.touched());
   }
   let animationMs = 0;

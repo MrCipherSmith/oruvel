@@ -9,7 +9,9 @@
 //             order, then the older one): the next newcomers go there;
 //   noRoad    the older ones;
 //   fireRisk  the ones in the greatest danger, then the older ones;
-//   noGoods   the older stalls and workshops.
+//   noGoods   the older stalls and workshops;
+//   worn      the most worn ones, then the older ones;
+//   sick      the houses that will be ill for the longest.
 // And a full sign keeps its distance from the next of its kind (`fullSignSpacing`), so that a
 // street of houses in the same danger is one large sign with small ones about it.
 // The order depends on the town alone and not on the view, so that no sign changes its size
@@ -57,6 +59,8 @@ function signsOf(view: SimView, content: ContentDb, slot: number, today: number,
     if (idle === "noRoad" || (idle === "noHands" && (buildings.builtDay[slot] ?? 0) + tuning.handsGraceDays < today)) out.push(idle);
   }
   if (buildings.fireMarked(slot)) out.push("fireRisk");
+  if (buildings.wearMarked(slot)) out.push("worn");
+  if ((buildings.sickDays[slot] ?? 0) > 0) out.push("sick");
   return out;
 }
 
@@ -76,6 +80,8 @@ export function planSigns(view: SimView, content: ContentDb, tuning: ViewSignsDe
     noRoad: older,
     noGoods: older,
     fireRisk: (a, b) => (buildings.fireRisk[b.slot] ?? 0) - (buildings.fireRisk[a.slot] ?? 0) || older(a, b),
+    worn: (a, b) => (buildings.wear[b.slot] ?? 0) - (buildings.wear[a.slot] ?? 0) || older(a, b),
+    sick: (a, b) => (buildings.sickDays[b.slot] ?? 0) - (buildings.sickDays[a.slot] ?? 0) || older(a, b),
   };
   /** Tiles between two footprints: the longer of the ways across and along. */
   const apart = (a: number, b: number): number => {

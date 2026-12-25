@@ -344,18 +344,34 @@ function FireRisk({ risk }: { readonly risk: FireRiskSample }) {
   );
 }
 
+/** The wear of the walls in the same way (mission 2). */
+function Wear({ risk }: { readonly risk: FireRiskSample }) {
+  return (
+    <>
+      <Bar id="wear" labelKey="ui.inspector.wear" percent={risk.percent} />
+      {risk.marked && risk.causeKey !== undefined ? (
+        <p class={styles.reason} data-testid="inspector-wear-mark">
+          <BuildingSign kind="worn" class={styles.buildingSign} />
+          <span class={styles.reasonText} data-cause={risk.causeKey}>{t(risk.causeKey, risk.causeParams)}</span>
+        </p>
+      ) : null}
+      {risk.marked ? <BookLink topic="wear" testId="inspector-book-wear" /> : null}
+    </>
+  );
+}
+
 export function Inspector() {
   const data = store.inspector.value;
   if (data === null) return null;
   const reason = data.reason;
-  // Why it stands idle, in the words of the sign over it. (The danger sign has its own row, `FireRisk`.)
-  const idle = reason === null ? undefined : signNotes.value.find((note) => note.kind !== "fireRisk");
+  // Why it stands idle, in the words of the sign over it. (The signs of danger and of worn walls have rows of their own, `FireRisk` and `Wear`.)
+  const idle = reason === null ? undefined : signNotes.value.find((note) => note.kind !== "fireRisk" && note.kind !== "worn");
   // The sign's words already say that there are no hands and where they come from.
   // And those of an empty stall say why nothing is brought to it.
   const told = idle?.kind === "noHands" ? "ui.inspector.round.blocked.hands" : idle?.kind === "noGoods" ? "ui.inspector.round.blocked.goods" : null;
   const notes = data.notes?.filter((note) => note.key !== told);
   // It stands at the foot, where a long panel does not hide it.
-  const topic = data.bookTopic !== undefined && isBookTopic(data.bookTopic) && !(data.fireRisk?.marked === true && data.bookTopic === "watch") ? data.bookTopic : null;
+  const topic = data.bookTopic !== undefined && isBookTopic(data.bookTopic) && !(data.fireRisk?.marked === true && data.bookTopic === "watch") && !(data.wear?.marked === true && data.bookTopic === "wear") ? data.bookTopic : null;
   return (
     <aside class={`${plate.plate} ${styles.drawer}`} aria-label={t("ui.inspector.label")} data-testid="inspector" data-slot={data.slot}>
       <header class={styles.header}>
@@ -387,6 +403,8 @@ export function Inspector() {
             <ShowMe target={reason.showMe} testId="inspector-show-reason" />
           </p>
         )}
+        {/* Above the rest: a house with worn walls may have all else it wants, and the reason would stand below it all. */}
+        {data.wear?.marked === true ? <Wear risk={data.wear} /> : null}
         <Slot data={data} />
         {data.slot === "building" && data.page !== undefined ? <CouncilLink page={data.page} /> : null}
         {notes?.map((note) => (
@@ -396,6 +414,7 @@ export function Inspector() {
           </p>
         ))}
         {data.fireRisk === undefined ? null : <FireRisk risk={data.fireRisk} />}
+        {data.wear === undefined || data.wear.marked ? null : <Wear risk={data.wear} />}
         {data.rebuild === undefined ? null : (
           <p class={styles.row} data-value="rebuild-cost">
             {t("ui.inspector.rebuild.cost", { rings: tp("ui.status.rings", data.rebuild.cost) })}

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "home_sickbed",
+  "category": "props",
+  "footprint": [1, 1],
+  "note": "Somebody in this house is ill: a low bed carried out into the air, under a plain linen cloth on four poles, with a jar of water at its foot. No service accent: the house asks for a healer, it is not his hut. The origin is on the ground in the middle of the bed, +Z the street.",
+  "parts": [
+    {"part": "block", "at": [0, 0.05, 0], "params": {"w": 0.5, "d": 0.22, "h": 0.06}, "slots": {"side": "wood_dark", "top": "reed_dry"}, "note": "bed frame with a reed mat"},
+    {"part": "block", "at": [-0.2, 0, 0], "params": {"w": 0.05, "d": 0.2, "h": 0.05}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "foot of the bed"},
+    {"part": "block", "at": [0.2, 0, 0], "params": {"w": 0.05, "d": 0.2, "h": 0.05}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "foot of the bed"},
+    {"part": "block", "at": [0.06, 0.11, 0], "params": {"w": 0.34, "d": 0.2, "h": 0.07}, "slots": {"side": "lime_wash_shade", "top": "lime_wash"}, "note": "blanket over somebody"},
+    {"part": "block", "at": [-0.18, 0.11, 0], "params": {"w": 0.09, "d": 0.14, "h": 0.05}, "slots": {"side": "linen_undyed", "top": "linen_undyed"}, "note": "pillow"},
+    {"part": "awning", "at": [0, 0, -0.17], "params": {"w": 0.62, "d": 0.34, "h": 0.5, "drop": 0.1, "poles": 4, "pole": 0.04, "stripes": 3}, "slots": {"cloth": "linen_undyed", "stripe": "lime_wash_shade", "pole": "wood_warm"}, "note": "cloth against the sun"},
+    {"part": "storage_jar", "at": [0.34, 0, 0.1], "params": {"r": 0.07, "h": 0.16, "segs": 6}, "slots": {"body": "terracotta", "rim": "mud_brick_mid"}, "note": "water for the sick"}
+  ]
+}

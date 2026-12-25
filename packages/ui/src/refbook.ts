@@ -107,6 +107,9 @@ export const TOWN_BOOK_TOPICS = {
   order: "treasury.order",
   crafts: "buildings.crafts",
   services: "buildings.services",
+  wear: "care.wear",
+  health: "care.health",
+  mood: "care.unhappy",
 } as const;
 const ALL_TOPICS = { ...BOOK_TOPICS, ...TOWN_BOOK_TOPICS };
 export type BookTopic = keyof typeof ALL_TOPICS;
@@ -126,7 +129,10 @@ export function heraldBookTopic(topic: string): BookTopic | null {
     case "fire":
       return tail === "risk" || tail === "burning" || tail === "rubble" ? "watch" : null;
     case "left":
-      return tail === "fire" ? "watch" : "houses";
+      return tail === "fire" ? "watch" : tail === "collapse" ? "wear" : tail === "sick" ? "health" : tail === "unhappy" ? "mood" : "houses";
+    // The care for a town (mission 2; D_m2_risks).
+    case "care":
+      return tail === "worn" || tail === "rubble" ? "wear" : tail === "health" || tail === "sick" ? "health" : tail === "unhappy" ? "mood" : null;
     case "fundsDebt":
     case "fundsLow":
       return "treasury";
@@ -146,6 +152,8 @@ export function heraldBookTopic(topic: string): BookTopic | null {
     case "sign:noRoad":
     case "sign:fireRisk":
     case "sign:noGoods":
+    case "sign:worn":
+    case "sign:sick":
     case "noRoad":
       return "signs";
     case "storesEmpty":
@@ -165,6 +173,7 @@ export function heraldBookTopic(topic: string): BookTopic | null {
 
 /** The page of the town's sheet on which a Herald line can be acted upon, by its topic; null for none. */
 export function heraldPage(topic: string): CouncilPage | null {
+  if (topic === "care.health" || topic === "care.sick" || topic === "care.worn" || topic === "care.unhappy" || topic === "left.sick" || topic === "left.unhappy") return "care";
   if (!topic.startsWith("own.")) return null;
   if (topic.startsWith("own.order")) return "order";
   if (topic.startsWith("own.knot")) return "crown";
@@ -187,6 +196,12 @@ export function heraldSign(topic: string): SignKind | null {
     case "stallEmpty":
     case "sign:noGoods":
       return "noGoods";
+    case "care.worn":
+    case "sign:worn":
+      return "worn";
+    case "care.sick":
+    case "sign:sick":
+      return "sick";
     default:
       return null;
   }

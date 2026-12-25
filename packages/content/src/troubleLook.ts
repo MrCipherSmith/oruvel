@@ -31,6 +31,8 @@ export interface TroubleLookDef {
     readonly drift: number; readonly from: number; readonly to: number; readonly waver: number; readonly density: number;
     readonly smokingTicks: number; readonly smokingPercent: number;
     readonly dustHungry: number; readonly dustWanting: number; readonly dustEmpty: number; readonly closedDays: number };
+  /** Dust on a building with worn walls, percent: at the mark of wear, and when it may fall in. */
+  readonly worn: { readonly from: number; readonly to: number };
   /** Rising by `pixelsPerTile`: how much larger than life things are drawn at that scale. */
   readonly sizes: readonly { readonly pixelsPerTile: number; readonly percent: number }[];
   /** Percent of the full number that the light form draws. */
@@ -49,7 +51,7 @@ export function compileTroubleLook(value: unknown): TroubleLookDef {
   const doc = asObject(value, path);
   requireNote(doc, path);
   rejectUnknownKeys(doc, path, [
-    "_note", "stageFrom", "curves", "tongues", "smoke", "sparks", "glow", "leap", "fall", "rubble", "putOut", "home", "sizes", "light", "lightFromFires",
+    "_note", "stageFrom", "curves", "tongues", "smoke", "sparks", "glow", "leap", "fall", "rubble", "putOut", "home", "worn", "sizes", "light", "lightFromFires",
   ]);
   /** One group of whole numbers, each with its least and greatest value. */
   const group = <K extends string>(name: string, ranges: Readonly<Record<K, readonly [number, number]>>): Readonly<Record<K, number>> => {
@@ -106,6 +108,7 @@ export function compileTroubleLook(value: unknown): TroubleLookDef {
     home: group("home", {
       everyTicks: ticks, lifeTicks: [LEAST_SWAY, 400], rise: length, drift: length, from: length, to: length, waver: length, density: percent, smokingTicks: [LEAST_SWAY, 4000], smokingPercent: [1, 100],
       dustHungry: percent, dustWanting: percent, dustEmpty: percent, closedDays: [0, 240] }),
+    worn: group("worn", { from: percent, to: percent }),
     sizes,
     light: group("light", { tongues: percent, smoke: percent, sparks: percent }),
     lightFromFires: asInt(doc["lightFromFires"], `${path}.lightFromFires`, 1, 1000),

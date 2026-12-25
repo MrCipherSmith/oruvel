@@ -55,6 +55,10 @@ export interface BuildingStore extends SlotStore {
    * it is drawn with its front to a road beside it. No rule reads it but the size of the footprint.
    */
   turnPlusOne: Uint8Array;
+  /** Wear, 0 up to the content's `risk.eventAt`. A mender's pass sets it to 0. Rubble left by a collapse keeps the full value (systems/risk/rubble.ts). */
+  wear: Uint8Array;
+  /** House: day changes its people are still sick; 0 = they are well (systems/risk/health.ts). */
+  sickDays: Uint8Array;
 }
 
 /** Values of the column `ruin`. */
@@ -71,7 +75,7 @@ export const BUILDING_COLUMN_NAMES = [
   "alive", "gen", "kind", "x", "y", "state", "timer", "walkerPlusOne",
   "w", "h", "builtDay", "staff", "walkersOut", "report", "tier", "residents", "arriving",
   "riseCount", "fallCount", "failCode", "vacantMonths", "cropPlusOne", "work",
-  "fireRisk", "burnDays", "ruin", "off", "turnPlusOne",
+  "fireRisk", "burnDays", "ruin", "off", "turnPlusOne", "wear", "sickDays",
 ] as const;
 
 // Compile-time check: the list above names every column of the store.
@@ -111,6 +115,8 @@ export function createBuildingStore(capacity: number): BuildingStore {
     ruin: new Uint8Array(capacity),
     off: new Uint8Array(capacity),
     turnPlusOne: new Uint8Array(capacity),
+    wear: new Uint8Array(capacity),
+    sickDays: new Uint8Array(capacity),
   };
 }
 

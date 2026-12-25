@@ -33,6 +33,17 @@ export function mockTown(patch: Partial<TownSample> = {}): TownSample {
       open: true, workforce: 97, employed: 82, seasonal: 0, idle: 15, vacant: 4, manyIdle: true, manyVacant: false,
       sectors: [sector("water_food", 40, 40), sector("safety_health", 0, 0), sector("storage_trade", 20, 24, { showMe: { select: { kind: "building", id: 3 } } }), sector("workshops", 22, 22)],
     },
+    care: {
+      score: 41, low: true,
+      parts: [["healer", 12, 40], ["water", 14, 25], ["food", 9, 15], ["room", 6, 20]].map(([id, points, most]) => ({ id: String(id), nameKey: `council.care.part.${String(id)}`, points: Number(points), most: Number(most) })),
+      state: { key: "council.care.state.low", params: { mark: 45, months: { key: "guide.span.months", count: 1 } } }, help: { key: "ui.care.help.healer", showMe: { select: { kind: "building", id: 11 } } },
+      sick: 0, worn: 2, unhappy: null,
+      cover: [
+        { id: "fire", nameKey: "council.care.cover.fire", cared: 30, all: 30, gap: null },
+        { id: "wear", nameKey: "council.care.cover.wear", cared: 12, all: 34, gap: { key: "ui.mender.cause.noPost", showMe: { select: { kind: "building", id: 12 } } } },
+      ],
+      years: [{ id: "fires", nameKey: "council.care.year.fires", now: 1, last: 0 }, { id: "left", nameKey: "council.care.year.left", now: 0, last: 4 }],
+    },
     crown: {
       strands: [
         { id: "hearth", nameKey: "strand.hearth.name", tied: 1, goal: 2, knots: [knot("clean_cups", "slipping", 1), knot("full_larders", "tying", 2), knot("tended", "loose")] },

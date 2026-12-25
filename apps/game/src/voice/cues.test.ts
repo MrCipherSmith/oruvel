@@ -85,11 +85,18 @@ describe("voice cues: the first times", () => {
     expect(cues.events([{ kind: "plotChanged", id: 6, state: 1 }, { kind: "houseTierChanged", id: 2, tier: 1, previous: 0 }], [])).toEqual([]);
   });
 
+  it("says nothing of walls that fell in from wear and stand again: the lines about ruins speak of soot", () => {
+    const { cues } = setUp();
+    const at = { building: 0, x: 1, y: 1 };
+    expect(cues.events([{ kind: "buildingCollapsed", id: 5, previous: 3, ...at }, { kind: "buildingAdded", id: 5, ...at }], [])).toEqual([]);
+    expect(cues.events([{ kind: "buildingRebuilt", id: 5, ...at, cost: 10, after: "wear" }], [])).toEqual([]);
+  });
+
   it("says the fire lines once a year each", () => {
     const { cues, town } = setUp();
     const marked: SimEvent = { kind: "fireRiskMarked", id: 300, building: 0, x: 1, y: 1 };
     const fire: SimEvent = { kind: "fireStarted", id: 3, building: 0, x: 1, y: 1, spreadFrom: -1 };
-    const rebuilt: SimEvent = { kind: "buildingRebuilt", id: 3, building: 0, x: 1, y: 1, cost: 10 };
+    const rebuilt: SimEvent = { kind: "buildingRebuilt", id: 3, building: 0, x: 1, y: 1, cost: 10, after: "fire" };
     expect(cues.events([marked], [])).toEqual(["m01.fire.risk"]);
     expect(cues.events([marked, fire], [])).toEqual(["m01.fire.start"]);
     expect(cues.events([fire, rebuilt], [])).toEqual(["m01.ruin.rebuilt"]);
@@ -401,7 +408,7 @@ describe("voice cues: what is remembered", () => {
     town.buildings.push({ kind: "watch_post", works: true, steps: 99 });
     add(cues.events([
       { kind: "fireRiskMarked", ...fire }, { kind: "fireRiskMarked", ...fire, id: 0 }, { kind: "fireStarted", ...fire, spreadFrom: -1 }, { kind: "fireOut", id: 300, by: 1 },
-      { kind: "buildingBurnt", ...fire, previous: 9 }, { kind: "buildingRebuilt", ...fire, cost: 10 }, { kind: "houseAbandoned", id: 2 },
+      { kind: "buildingBurnt", ...fire, previous: 9 }, { kind: "buildingRebuilt", ...fire, cost: 10, after: "fire" }, { kind: "houseAbandoned", id: 2 },
     ], []));
     nextYear(town);
     add(cues.look([]));

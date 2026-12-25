@@ -56,10 +56,12 @@ export interface Census {
   seasonal: number;
   /** Residents of houses in a healer's care; 0 in a town without town rules. */
   healedResidents: number;
+  /** Residents of sick houses: none of them works (systems/risk/health.ts). */
+  sickResidents: number;
 }
 
 export function emptyCensus(): Census {
-  return { residents: 0, capacity: 0, vacancy: 0, workforce: 0, jobs: 0, employed: 0, fedResidents: 0, dryResidents: 0, seasonal: 0, healedResidents: 0 };
+  return { residents: 0, capacity: 0, vacancy: 0, workforce: 0, jobs: 0, employed: 0, fedResidents: 0, dryResidents: 0, seasonal: 0, healedResidents: 0, sickResidents: 0 };
 }
 
 /** True when a house's larder holds any food. */
@@ -88,6 +90,7 @@ export function takeCensus(ctx: SimContext, out: Census): Census {
   let dry = 0;
   let fieldHands = 0;
   let healed = 0;
+  let sick = 0;
   const town = ctx.content.town;
   const timers = state.serviceUntil;
   for (let i = 0; i < b.highWater; i++) {
@@ -100,7 +103,9 @@ export function takeCensus(ctx: SimContext, out: Census): Census {
       const here = b.residents[i] as number;
       residents += here;
       capacity += tier.capacity;
-      workShare += here * tier.workforcePercent;
+      // The sick stay at home, and somebody stays with them.
+      if (b.sickDays[i] === 0) workShare += here * tier.workforcePercent;
+      else sick += here;
       if (here > 0 && larderHasFood(ctx, i)) fed += here;
       if (here > 0 && houseWater(ctx, i) === 0) dry += here;
       if (town !== null && here > 0 && (timers.data[i * timers.width + town.healService] as number) > state.tick) healed += here;
@@ -131,6 +136,7 @@ export function takeCensus(ctx: SimContext, out: Census): Census {
   const free = workforce - out.employed;
   out.seasonal = fieldHands < free ? fieldHands : free;
   out.healedResidents = healed;
+  out.sickResidents = sick;
   return out;
 }
 

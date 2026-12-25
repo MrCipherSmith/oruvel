@@ -463,7 +463,7 @@ export function createSimTools(options: SimToolsOptions): SimTools {
     return side === "" ? MARKS_HERE : (`ui.marks.where.${side}` as TextKey);
   };
   /** Events after which a mark may be wrong: something stands or fell, a road came or went, a house's water or the coming flood changed. */
-  const MARKS_CHANGE: ReadonlySet<string> = new Set(["roadsChanged", "buildingAdded", "buildingRemoved", "buildingBurnt", "buildingRebuilt", "houseTierChanged", "houseAbandoned", "floodForecast", "floodChanged"]);
+  const MARKS_CHANGE: ReadonlySet<string> = new Set(["roadsChanged", "buildingAdded", "buildingRemoved", "buildingBurnt", "buildingCollapsed", "buildingRebuilt", "houseTierChanged", "houseAbandoned", "floodForecast", "floodChanged"]);
 
   // ---- A refusal leaves with the pointer (FR-UI-04): it is about the tile it was raised on. ----
   let aimedAt = "";

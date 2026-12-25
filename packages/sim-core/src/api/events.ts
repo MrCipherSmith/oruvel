@@ -5,6 +5,7 @@ import type { QuestionKind } from "../systems/mission/question";
 import type { StepKind } from "../systems/mission/steps";
 import type { LeaveCause } from "../systems/mission/annals";
 import type { TownWant } from "../systems/mission/trouble";
+import type { RubbleCause } from "../systems/risk/rubble";
 
 /** A rectangle of tiles (corners inclusive) whose `road` layer changed. */
 export interface RoadsChangedEvent {
@@ -124,6 +125,74 @@ export interface FireRiskMarkedEvent {
   readonly y: number;
 }
 
+/** A building's wear reached the warning value (`risk.markerAt`): it shows a mark until a mender passes. */
+export interface WearMarkedEvent {
+  readonly kind: "wearMarked";
+  readonly id: number;
+  readonly building: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * A building came down from wear (systems/risk/wear.ts). As for "buildingBurnt", rubble of the same
+ * kind covers its footprint under the new id `id`, and the two events of that change stand just before.
+ */
+export interface BuildingCollapsedEvent {
+  readonly kind: "buildingCollapsed";
+  readonly id: number;
+  readonly previous: number;
+  readonly building: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** A house fell sick (systems/risk/health.ts). `spreadFrom` is the id of the neighbour it caught it from, or -1. */
+export interface HouseSickEvent {
+  readonly kind: "houseSick";
+  readonly id: number;
+  readonly x: number;
+  readonly y: number;
+  readonly residents: number;
+  /** Days it lasts when no healer comes. */
+  readonly days: number;
+  readonly spreadFrom: number;
+}
+
+/** The sickness of a house is over. `healed`: a healer came in its time; else `left` people leave. */
+export interface HouseWellEvent {
+  readonly kind: "houseWell";
+  readonly id: number;
+  readonly x: number;
+  readonly y: number;
+  readonly healed: boolean;
+  readonly left: number;
+}
+
+/**
+ * The health of the town was too low at a month's end: told each month until houses may fall
+ * sick, and once more, with `months` 0, when it is good enough again.
+ */
+export interface TownHealthEvent {
+  readonly kind: "townHealth";
+  readonly score: number;
+  /** Month ends in a row counted so far; 0 when it is over. */
+  readonly months: number;
+  /** Month ends until houses may fall sick; 0 when they may already, and when it is over. */
+  readonly monthsUntilSick: number;
+}
+
+/** The mood of the town was too low as a month began: told every month it counts, and once more, with `months` 0, when it is over. */
+export interface TownDiscontentEvent {
+  readonly kind: "townDiscontent";
+  readonly mood: number;
+  readonly months: number;
+  /** Months until families begin to leave; 0 when they do already, and when it is over. */
+  readonly monthsUntilLeaving: number;
+  /** People who leave on this day. */
+  readonly left: number;
+}
+
 /** A building caught fire. `spreadFrom` is the id of the burning building it caught it from, or -1. */
 export interface FireStartedEvent {
   readonly kind: "fireStarted";
@@ -165,7 +234,7 @@ export interface BuildingTurnedEvent {
   readonly turn: number;
 }
 
-/** Rubble was rebuilt as the building it was, for `cost` rings. The id stays. */
+/** Rubble was rebuilt as the building it was, for `cost` rings. The id stays. `after`: what had left the rubble. */
 export interface BuildingRebuiltEvent {
   readonly kind: "buildingRebuilt";
   readonly id: number;
@@ -173,6 +242,7 @@ export interface BuildingRebuiltEvent {
   readonly x: number;
   readonly y: number;
   readonly cost: number;
+  readonly after: RubbleCause;
 }
 
 /** Goal `goal` (its index in `SimView.goals()`) began to hold, or stopped holding. */
@@ -407,6 +477,12 @@ export interface DevCommandUsedEvent {
 
 export type SimEvent =
   | FireRiskMarkedEvent
+  | WearMarkedEvent
+  | BuildingCollapsedEvent
+  | HouseSickEvent
+  | HouseWellEvent
+  | TownHealthEvent
+  | TownDiscontentEvent
   | FireStartedEvent
   | FireOutEvent
   | BuildingBurntEvent

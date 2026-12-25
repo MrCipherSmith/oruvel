@@ -17,6 +17,8 @@ export class TroubleMemory {
   /** Building id to tick. */
   readonly started = new Map<number, number>();
   readonly burnt = new Map<number, number>();
+  /** Buildings that fell in from wear: dust and no smoke. */
+  readonly fallen = new Map<number, number>();
   readonly closed = new Map<number, number>();
   readonly putOut = new Map<number, PutOut>();
   leaps: readonly Leap[] = [];
@@ -44,14 +46,19 @@ export class TroubleMemory {
           this.burnt.set(id, tick);
           this.started.delete(typeof fields["previous"] === "number" ? fields["previous"] : id);
           break;
+        case "buildingCollapsed":
+          this.fallen.set(id, tick);
+          break;
         case "houseAbandoned":
           this.closed.set(id, tick);
           break;
         case "buildingRebuilt":
           this.burnt.delete(id);
+          this.fallen.delete(id);
           break;
         case "buildingRemoved":
           this.burnt.delete(id);
+          this.fallen.delete(id);
           this.closed.delete(id);
           this.putOut.delete(id);
           break;
@@ -68,6 +75,7 @@ export class TroubleMemory {
       for (const id of [...map.keys()]) if (tick - tickOf(id) >= ticks) map.delete(id);
     };
     drop(this.burnt, (id) => this.burnt.get(id) ?? 0, Math.max(look.rubble.smokeDays * ticksPerDay, look.fall.ticks) + look.smoke.lifeTicks);
+    drop(this.fallen, (id) => this.fallen.get(id) ?? 0, look.fall.ticks);
     drop(this.putOut, (id) => this.putOut.get(id)?.tick ?? 0, Math.max(look.putOut.sootDays * ticksPerDay, look.putOut.steamTicks) + look.smoke.lifeTicks);
     drop(this.closed, (id) => this.closed.get(id) ?? 0, look.home.closedDays * ticksPerDay);
     // The first day of a fire: the still form shows the leap for as long.
@@ -75,7 +83,7 @@ export class TroubleMemory {
   }
 
   clear(): void {
-    for (const map of [this.started, this.burnt, this.closed, this.putOut]) map.clear();
+    for (const map of [this.started, this.burnt, this.fallen, this.closed, this.putOut]) map.clear();
     this.leaps = [];
   }
 }

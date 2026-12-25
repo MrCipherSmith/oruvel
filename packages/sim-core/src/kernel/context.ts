@@ -145,6 +145,8 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     famineMonths: 0,
     thirstMonths: 0,
     fewMonths: 0,
+    lowHealthMonths: 0,
+    discontentMonths: 0,
     questionFromYear: questions.fromYear,
     questionAskDays: questions.askDays,
     questionAnswerDays: questions.answerDays,

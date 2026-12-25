@@ -2,7 +2,7 @@
 // checks. No game logic lives here.
 import { compileBuildings, compileRoads, compileWalkers } from "./compile/kinds";
 import { compileMissions } from "./compile/missions";
-import { compileClosureTown, compileStrands, compileTown, compileTownMood, paveRoads, townHousing } from "./compile/town";
+import { compileClosureTown, compileStrands, compileTown, compileTownMood, compileTownRisk, paveRoads, townHousing } from "./compile/town";
 import {
   compileClosure, compileEconomy, compileFlood, compileGoods, compileHousing, compileRisk, compileServices, compileTrouble,
 } from "./compile/tables";
@@ -111,7 +111,7 @@ function ruleDocuments(raw: RawContent): unknown[] {
     raw.roadRules, raw.buildingRules, raw.walkerRules, raw.goods, raw.services, raw.housing, raw.flood,
     raw.economy, raw.risk, raw.trouble, raw.missions, raw.closure,
     // Only what is there: a set without these documents keeps the hash it had before they existed.
-    ...[raw.moreServices, raw.town, raw.strands, raw.closureTown].filter((doc) => doc !== undefined),
+    ...[raw.moreServices, raw.town, raw.strands, raw.closureTown, raw.townRisk].filter((doc) => doc !== undefined),
   ];
 }
 
@@ -131,6 +131,7 @@ export function compileContent(raw: RawContent): ContentDb {
   const flood = compileFlood(raw.flood, calendar, terrain);
   // The rules of a town that pays its way: all of them, or none.
   const town = raw.town === undefined ? null : compileTown(raw.town, { buildings, services, housing, economy, labour });
+  const townRisk = raw.townRisk === undefined ? null : compileTownRisk(raw.townRisk, { buildings, services, housing, economy, labour }, town, calendar, walkers.serviceRadius);
   const plainRoads = compileRoads(raw.roads, raw.roadRules);
   const roads = raw.town === undefined ? plainRoads : paveRoads(plainRoads, raw.town, housing);
   const mood = raw.town === undefined ? plainMood : compileTownMood(raw.town);
@@ -156,6 +157,7 @@ export function compileContent(raw: RawContent): ContentDb {
     missions: compileMissions(raw.missions, { calendar, roads, buildings, goods, housing, flood, town, strands }),
     closure: raw.closureTown === undefined ? closure : { ...closure, town: compileClosureTown(raw.closureTown, buildings) },
     town,
+    townRisk,
     strands,
   };
 }

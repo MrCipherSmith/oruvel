@@ -35,12 +35,10 @@ describe("model table", () => {
   it("asks a mission for its own models and no others", () => {
     const first = modelFilesFor(loadBaseContent());
     const second = modelFilesFor(loadMission2Content());
-    for (const file of ["buildings/kiln_idle", "buildings/goods_yard_full", "ground/road_paved_ramp", "props/push_cart_clay", "buildings/rubble_4x4"]) {
+    for (const file of ["buildings/kiln_idle", "buildings/goods_yard_full", "ground/road_paved_ramp", "props/push_cart_clay", "buildings/rubble_4x4", "buildings/mender_yard_idle", "props/home_sickbed"]) {
       expect(first).not.toContain(file);
       expect(second).toContain(file);
     }
-    // Allowed by no mission yet.
-    expect(second).not.toContain("buildings/mender_yard_idle");
     expect(second.every((file) => allModelFiles().includes(file))).toBe(true);
   });
 

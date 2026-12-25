@@ -66,6 +66,8 @@ import {
 import { isUsedBy, larderPerUnit } from "../housing/housing";
 import { ANNAL_CAME, ANNAL_HARVEST_STORED, tally } from "../mission/annals";
 import { wardenPasses } from "../risk/fire";
+import { healerPasses } from "../risk/health";
+import { menderPasses } from "../risk/wear";
 import { patrolIntervalWith, roundsOut, sendingInterval } from "./round";
 import {
   WALKER_BUY, WALKER_BUY_BACK, WALKER_CART, WALKER_CART_BACK, WALKER_LEAVE, WALKER_MIGRATE, WALKER_PATROL,
@@ -144,6 +146,9 @@ function serveHouses(ctx: SimContext, walker: number, owner: number, here: numbe
   const radius = content.walkers.serviceRadius;
   // A warden also looks after every building it passes, lived in or not (systems/risk).
   if (service >= 0 && service === content.risk.fireService) wardenPasses(ctx, walker, here, radius);
+  // So does a mender.
+  if (service >= 0 && service === content.townRisk?.wear.service) menderPasses(ctx, here, radius);
+  const heals = service >= 0 && content.townRisk !== null && service === content.town?.healService;
   const x = here % grid.width;
   const y = (here / grid.width) | 0;
   const x0 = x - radius < 0 ? 0 : x - radius;
@@ -158,8 +163,10 @@ function serveHouses(ctx: SimContext, walker: number, owner: number, here: numbe
       const house = resolveId(b, id);
       // Services and goods are for people: a lot nobody lives in takes none (systems/housing).
       if (house < 0 || kindOf(content, b, house).role !== "house" || b.residents[house] === 0) continue;
+      if (heals) healerPasses(ctx, house);
       if (service >= 0) state.serviceUntil.data[house * state.serviceUntil.width + service] = until;
-      if (sells) topUp(ctx, walker, owner, ownerKind, house);
+      // Vendors keep clear of a sick house: it lives on what its larder holds.
+      if (sells && b.sickDays[house] === 0) topUp(ctx, walker, owner, ownerKind, house);
     }
   }
 }

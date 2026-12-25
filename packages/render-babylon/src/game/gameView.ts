@@ -200,6 +200,10 @@ export interface GameViewStats {
   jarsDry: number;
   housesBarred: number;
   fireSigns: number;
+  /** Signs of worn walls and of sick houses, and beds under a cloth beside those. */
+  wornSigns: number;
+  sickSigns: number;
+  sickbeds: number;
   /** Tiles washed by the map's layer that is shown, and plates it hangs over buildings. */
   layerTiles: number;
   layerPlates: number;
@@ -514,6 +518,9 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     jarsDry: 0,
     housesBarred: 0,
     fireSigns: 0,
+    wornSigns: 0,
+    sickSigns: 0,
+    sickbeds: 0,
     layerTiles: 0,
     layerPlates: 0,
     thinInstanceSetBufferCalls: 0,
@@ -734,6 +741,9 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     stats.jarsDry = troubles.shown("jarsDry");
     stats.housesBarred = troubles.shown("barred");
     stats.fireSigns = buildingSigns.count("fireRisk");
+    stats.wornSigns = buildingSigns.count("worn");
+    stats.sickSigns = buildingSigns.count("sick");
+    stats.sickbeds = troubles.shown("bed");
     stats.thinInstanceSetBufferCalls = thinInstanceSetBufferCalls();
     stats.textureUploads = groundState.uploads;
     stats.texelsUploaded = groundState.texelsUploaded;
@@ -791,7 +801,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       }
       const tick = sim.tick;
       let redraw = events.length > 0;
-      let marksChanged = events.some((event) => event.kind.startsWith("fire") || event.kind.startsWith("building"));
+      let marksChanged = events.some((event) => event.kind.startsWith("fire") || event.kind.startsWith("building") || event.kind === "wearMarked" || event.kind === "houseSick" || event.kind === "houseWell");
       if (tick !== lastTick) {
         lastTick = tick;
         previousLevelFp = currentLevelFp;

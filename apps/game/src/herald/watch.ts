@@ -59,7 +59,7 @@
 // (docs/playtest/browser-round-1: first-time player D-3, breaker D-5). The states are:
 // houseDry, houseFalling.<need>, noWay, noWorkers, noRoad, roadFlooded, noRoute,
 // harvestStuck, harvestUnderWater, stallEmpty, storeFull, fire.risk, fire.burning,
-// fire.rubble, town.famine, town.thirst, town.few.
+// fire.rubble, town.famine, town.thirst, town.few; and those of townCards.ts ("own.") and careCards.ts ("care.").
 //
 // The trouble of the whole town (decision D_town_lost). The core counts famine and thirst at
 // every month's turn, and the months with hardly anyone; each count is told in the month in
@@ -91,6 +91,8 @@ import { WANT_LACKS, whatIsMissing } from "../lost/missing";
 import { craftWords } from "../refbook/craftFacts";
 import { haulWords } from "../refbook/haulFacts";
 import { watchAdviceKey, watchCauseLine, watchOver } from "../refbook/watchFacts";
+import { careCause, healthHelp, moodHelp } from "../refbook/careFacts";
+import { createCareCards } from "./careCards";
 import type { HeraldMessage, HeraldPlace, StandingState } from "./herald";
 import { createTownCards } from "./townCards";
 import { WATCH_TUNABLES, type WatchTunables } from "./tunables";
@@ -132,7 +134,7 @@ export interface TownWatchOptions {
 const FP_ONE = 1024;
 
 /** The cards about the trouble behind each sign. */
-const SIGN_TOPICS: Readonly<Record<SignKind, readonly string[]>> = { noHands: ["noWorkers"], noRoad: ["noRoad", "roadFlooded"], fireRisk: ["fire.risk"], noGoods: ["stallEmpty", "stallCut", "own.craft.noInput"] };
+const SIGN_TOPICS: Readonly<Record<SignKind, readonly string[]>> = { noHands: ["noWorkers"], noRoad: ["noRoad", "roadFlooded"], fireRisk: ["fire.risk"], noGoods: ["stallEmpty", "stallCut", "own.craft.noInput"], worn: ["care.worn"], sick: ["care.sick"] };
 
 const ADVICE_BY_NEED: Partial<Record<HouseNeed, TextKey>> = {
   "need.water": "herald.advice.need.water",
@@ -147,7 +149,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
   const wellReach = waterReach(content);
   const harvestMonth = harvestMonthKey(content);
 
-  const memory: WatchMemory = { arrived: view.city().population > 0, harvested: false, stored: false, signs: { noHands: false, noRoad: false, fireRisk: false, noGoods: false } };
+  const memory: WatchMemory = { arrived: view.city().population > 0, harvested: false, stored: false, signs: { noHands: false, noRoad: false, fireRisk: false, noGoods: false, worn: false, sick: false } };
   const signGraceDays = loadViewSigns().handsGraceDays;
   /** What each building last reported, by building id. */
   const reported = new Map<number, string>();
@@ -180,12 +182,14 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
   };
   /** What a town that pays its own way has to tell beside all this (mission 2); null in mission 1. */
   const own = createTownCards(view, content, tunables, placeOf);
+  /** And what it has to tell of worn walls, sickness and discontent (D_m2_risks). */
+  const care = createCareCards(view, content, placeOf);
   const withPlace = (message: HeraldMessage, place: HeraldPlace | undefined): HeraldMessage => (place === undefined ? message : { ...message, place });
   const nameOf = (kindIndex: number): TextParams => ({ building: { key: content.buildings[kindIndex]?.nameKey ?? "" } });
   const isRubble = (slot: number): boolean => buildings.ruin[slot] === RUIN_RUBBLE;
   /** The fire state of a building that stands: what its card counts. */
   const fireState = (slot: number): "fire.rubble" | "fire.burning" | "fire.risk" | null =>
-    isRubble(slot) ? "fire.rubble" : (buildings.burnDays[slot] ?? 0) > 0 ? "fire.burning" : buildings.fireMarked(slot) ? "fire.risk" : null;
+    isRubble(slot) ? (buildings.rubbleFrom(slot) === "wear" ? null : "fire.rubble") : (buildings.burnDays[slot] ?? 0) > 0 ? "fire.burning" : buildings.fireMarked(slot) ? "fire.risk" : null;
   const fireCount = (topic: string): number => {
     let count = 0;
     for (let slot = 0; slot < buildings.slots; slot++) if (buildings.alive[slot] === 1 && fireState(slot) === topic) count += 1;
@@ -335,11 +339,13 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     let fromCouncil: Extract<SimEvent, { readonly kind: "councilGrain" }> | null = null;
     /** Buildings that burnt down in this batch, by the id they had while they stood, with where their rubble lies. */
     const burnt = new Map<number, HeraldPlace>();
+    /** And those that fell in from wear. */
+    const fallen = new Map<number, HeraldPlace>();
     for (const event of batch) {
       if (event.kind === "houseAbandoned") abandoned.add(event.id);
       else if (event.kind === "houseTierChanged" && event.tier < event.previous) fell.add(event.id);
       else if (event.kind === "residentsChanged" && event.change < 0) left.add(event.id);
-      else if (event.kind === "buildingBurnt") burnt.set(event.previous, placeOfId(event.id) ?? { x: event.x, y: event.y, building: event.id });
+      else if (event.kind === "buildingBurnt" || event.kind === "buildingCollapsed") (event.kind === "buildingBurnt" ? burnt : fallen).set(event.previous, placeOfId(event.id) ?? { x: event.x, y: event.y, building: event.id });
     }
     for (const event of batch) {
       switch (event.kind) {
@@ -357,6 +363,14 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           } else if (burnt.has(event.id)) {
             // The house burnt down under them: that, and not a step down, is why they left.
             out.push(withPlace({ topic: "left.fire", severity: "warning", textKey: "herald.left.fire", manyKey: "herald.left.fire.many", adviceKey: "herald.left.fire.advice" }, burnt.get(event.id)));
+          } else if (event.cause === "leftCollapse") {
+            out.push(withPlace({ topic: "left.collapse", severity: "warning", textKey: "herald.left.collapse", manyKey: "herald.left.collapse.many", adviceKey: "herald.left.collapse.advice" }, fallen.get(event.id) ?? place));
+          } else if (event.cause === "leftSick") {
+            const slot = buildings.slotOf(event.id);
+            const { key, params } = slot < 0 ? healthHelp(view, content) ?? { key: "ui.care.help.healer" } : careCause(view, content, slot, "health");
+            out.push(withPlace({ topic: "left.sick", severity: "warning", textKey: "herald.left.sick", manyKey: "herald.left.sick.many", adviceKey: key, ...(params === undefined ? {} : { adviceParams: params }) }, place));
+          } else if (event.cause === "leftDiscontent") {
+            out.push(withPlace({ topic: "left.unhappy", severity: "warning", textKey: "herald.left.unhappy", manyKey: "herald.left.unhappy.many", adviceKey: moodHelp(view, content).key }, place));
           } else if (event.cause === "leftHunger" || event.cause === "leftThirst") {
             // The want of the whole town took a family from a house that still stands.
             const topic = event.cause === "leftHunger" ? "left.hunger" : "left.thirst";
@@ -487,7 +501,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           }, burnt.get(event.previous)));
           break;
         case "buildingRebuilt":
-          out.push(withPlace({ topic: "fire.rebuilt", severity: "info", textKey: "herald.fire.rebuilt", textParams: nameOf(event.building), manyKey: "herald.fire.rebuilt.many" }, placeOfId(event.id)));
+          if (event.after === "wear") out.push(...(care?.events(event) ?? []));
+          else out.push(withPlace({ topic: "fire.rebuilt", severity: "info", textKey: "herald.fire.rebuilt", textParams: nameOf(event.building), manyKey: "herald.fire.rebuilt.many" }, placeOfId(event.id)));
           break;
         case "townWant": {
           const topic = `town.${event.want}`;
@@ -504,7 +519,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           const row = view.annals().at(-1);
           const has = event.want === "famine" ? row?.fed : row?.watered;
           const percent = row === undefined || row.residents === 0 ? 0 : Math.floor(((has ?? 0) * 100) / row.residents);
-          const left = row === undefined ? 0 : row.leftFire + row.leftHunger + row.leftThirst + row.leftBoth + row.leftFall + row.leftCleared;
+          const left = row === undefined ? 0 : row.leftFire + row.leftHunger + row.leftThirst + row.leftBoth + row.leftFall + row.leftCleared + row.leftCollapse + row.leftSick + row.leftDiscontent;
           out.push({
             topic, severity: "warning", pressing: true, standing: 1,
             ...(event.monthsUntilLeaving > 0
@@ -576,7 +591,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           own?.removed(event.id);
           break;
         default:
-          out.push(...(own?.events(event) ?? []));
+          out.push(...(own?.events(event) ?? []), ...signedCare(care?.events(event) ?? []));
+          ended.push(...(care?.over() ?? []));
       }
     }
     purse(out);
@@ -612,6 +628,10 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     return { noteKey: `herald.sign.${kind}` };
   };
 
+  /** The cards about worn and sick houses, each with the word on its sign the first time. */
+  const signedCare = (told: readonly HeraldMessage[]): HeraldMessage[] =>
+    told.map((message) => (message.topic === "care.worn" ? { ...message, ...signNoted("worn") } : message.topic === "care.sick" ? { ...message, ...signNoted("sick") } : message));
+
   /** What helps a stall that has nothing to sell. */
   const stallAdvice = (slot: number): SignLine =>
     haulWords(view, content, slot, "supply")?.help ?? (memory.harvested || harvestMonth === null
@@ -623,6 +643,11 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       ({ key: adviceKey ?? "", ...(adviceParams === undefined ? {} : { params: adviceParams }) });
     // The panel's own sentence on what the watch lacks at this building.
     if (kind === "fireRisk") return watchCauseLine(watchOver(view, content, slot));
+    if (kind === "sick" && view.house(slot)?.inCare === true) return { key: "sign.sick.visited" };
+    if (kind === "worn" || kind === "sick") {
+      const { key, params } = careCause(view, content, slot, kind === "worn" ? "wear" : "health");
+      return { key, ...(params === undefined ? {} : { params }) };
+    }
     if (kind === "noGoods") return craftWords(view, content, slot)?.help ?? stallAdvice(slot);
     if (kind === "noRoad") return { key: roadFloodedNear(slot) ? "herald.roadFlooded.advice" : "herald.noRoad.advice" };
     const city = view.city();
@@ -740,7 +765,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       const fire = fireState(slot);
       if (fire !== null) stand(fire, slot);
       // Rubble is nothing but rubble: it has no road to miss and no hands to want.
-      if (fire === "fire.rubble") continue;
+      if (isRubble(slot)) continue;
       if (kind.role === "house") {
         if ((buildings.residents[slot] ?? 0) === 0) {
           if (buildings.report(slot) === "report.route.none") stand("noWay", slot);
@@ -762,7 +787,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         else known.count += 1;
       }
     }
-    for (const state of own?.standing() ?? []) found.set(state.topic, { count: state.count, place: state.place });
+    for (const state of [...(own?.standing() ?? []), ...(care?.standing() ?? [])]) found.set(state.topic, { count: state.count, place: state.place });
     // The town as a whole: one state each, with the place its card named.
     const { famineMonths, thirstMonths, fewMonths } = view.trouble;
     const whole = (topic: string, want: TownWant | null): void => void found.set(topic, { count: 1, place: lackAdvice(want).place });

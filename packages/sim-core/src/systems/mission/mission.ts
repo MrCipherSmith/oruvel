@@ -361,6 +361,13 @@ export function buildingAllowed(state: SimState, kindIndex: number): boolean {
   return state.missionLimits === 0 || state.allowedBuildings[kindIndex] === 1;
 }
 
+/** True when the city may place a building that sends out a walker with a service: only then does the trouble it stands against exist. */
+export function serviceAllowed(ctx: SimContext, service: number): boolean {
+  const kinds = ctx.content.buildings;
+  for (let k = 0; k < kinds.length; k++) if (kinds[k]?.service === service && buildingAllowed(ctx.state, k)) return true;
+  return false;
+}
+
 export function roadAllowed(state: SimState, roadIndex: number): boolean {
   return state.missionLimits === 0 || state.allowedRoads[roadIndex] === 1;
 }
@@ -394,7 +401,8 @@ export function unitsInStores(ctx: SimContext, good: number): number {
   const b = ctx.state.buildings;
   let units = 0;
   for (let i = 0; i < b.highWater; i++) {
-    if (b.alive[i] !== 1 || kindOf(ctx.content, b, i).storage === null) continue;
+    // What lies under rubble is not in store until the store is rebuilt.
+    if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE || kindOf(ctx.content, b, i).storage === null) continue;
     if (good >= 0) {
       units += stock.data[i * stock.width + good] as number;
       continue;

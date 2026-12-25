@@ -31,6 +31,15 @@ describe("what the view remembers", () => {
     expect(now.started.has(4)).toBe(false);
   });
 
+  it("walls that fell in, from the building's old number to the rubble's", () => {
+    const now = memory();
+    now.note(events([{ kind: "buildingCollapsed", id: 9, previous: 3 }]), 300, () => 0);
+    expect(now.fallen.get(9)).toBe(300);
+    expect(now.burnt.size).toBe(0);
+    now.forget(300 + 60 * DAY);
+    expect(now.fallen.size).toBe(0);
+  });
+
   it("nothing for longer than it shows", () => {
     const now = memory();
     now.note(events([{ kind: "buildingBurnt", id: 9, previous: 3 }, { kind: "fireOut", id: 4 }, { kind: "houseAbandoned", id: 5 }]), 0, () => 1);
@@ -46,7 +55,7 @@ describe("what a house shows", () => {
   const seen = (more: Partial<HomeFacts>): ReturnType<typeof homeLook> => homeLook({ ...facts, ...more }, look);
 
   it("a lit hearth and full jars, or a cold one and dry ones", () => {
-    expect(seen({})).toEqual({ hearth: "lit", jars: "full", barred: false, dust: 0 });
+    expect(seen({})).toEqual({ hearth: "lit", jars: "full", barred: false, bed: false, dust: 0 });
     expect(seen({ watered: false })).toMatchObject({ hearth: "lit", jars: "dry", dust: 0 });
     expect(seen({ fed: false })).toMatchObject({ hearth: "cold", jars: "full", barred: false });
     expect(seen({ fed: false, watered: false }).dust).toBeGreaterThan(seen({ fed: false }).dust);
@@ -57,11 +66,17 @@ describe("what a house shows", () => {
     expect(seen({ residents: 0, tier: 0, closed: true }).barred).toBe(true);
     expect(seen({ residents: 0, tier: 0, closed: true, arriving: 4 }).barred).toBe(false);
     // A lot that was only marked out has nothing to bar.
-    expect(seen({ residents: 0, tier: 0 })).toEqual({ hearth: null, jars: null, barred: false, dust: 0 });
+    expect(seen({ residents: 0, tier: 0 })).toEqual({ hearth: null, jars: null, barred: false, bed: false, dust: 0 });
+  });
+
+  it("a bed under a cloth while people are ill there", () => {
+    expect(seen({ sick: true })).toMatchObject({ hearth: "lit", bed: true });
+    expect(seen({ sick: true, residents: 0 }).bed).toBe(false);
+    expect(seen({ sick: true, burns: true }).bed).toBe(false);
   });
 
   it("nothing of it while it burns", () => {
-    expect(seen({ burns: true, fed: false })).toEqual({ hearth: null, jars: null, barred: false, dust: 0 });
+    expect(seen({ burns: true, fed: false })).toEqual({ hearth: null, jars: null, barred: false, bed: false, dust: 0 });
   });
 });
 

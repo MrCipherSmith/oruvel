@@ -41,6 +41,7 @@ export const BUILDING_REPORTS = [
   "report.producer.noInput",
   "report.producer.outputFull",
   "report.yard.nowhere",
+  "report.wear.rubble",
 ] as const;
 export type BuildingReport = (typeof BUILDING_REPORTS)[number];
 export const REPORT_NONE = 0;
@@ -62,6 +63,8 @@ export const REPORT_NO_INPUT = 12;
 export const REPORT_OUTPUT_FULL = 13;
 /** A goods yard is told to send a good away and no other store takes it. */
 export const REPORT_YARD_NOWHERE = 14;
+/** Said by rubble left by a collapse; `REPORT_RUBBLE` is what a fire leaves. */
+export const REPORT_RUBBLE_WORN = 15;
 
 /** What a store does with a good (the side store `policy`); 0 = it takes it. */
 export const POLICY_TAKE = 0;

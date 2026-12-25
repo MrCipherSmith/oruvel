@@ -81,6 +81,61 @@ export interface TownDef {
   readonly fullStoreFamilies: number;
 }
 
+/** Wear and collapse (PRD FR-RISK-01, 02, 04). The mark, the full value and the price of rebuilding are RiskDef's. */
+export interface WearDef {
+  /** Index into `ContentDb.services`: the service whose walker sets the wear of what it passes back to 0. */
+  readonly service: number;
+  /** Per building kind: points of wear a month; 0 for a kind that never wears. */
+  readonly risePerMonth: readonly number[];
+  /** Monthly chance that a building at `RiskDef.eventAt` comes down. */
+  readonly collapseChancePercent: number;
+}
+
+/** The health of a town and sickness (PRD FR-RISK-06, 07). The healer's service is `TownDef.healService`. */
+export interface HealthDef {
+  /** Points of each part of the score when it is as good as it can be; they sum to 100. */
+  readonly healerPoints: number;
+  readonly waterPoints: number;
+  readonly foodPoints: number;
+  readonly roomPoints: number;
+  /** The water level and the number of food kinds that bring the full points. */
+  readonly goodWaterLevel: number;
+  readonly goodFoodKinds: number;
+  /** Free places, in percent of all, that bring the full points for room. */
+  readonly roomPercent: number;
+  /** A month that ends with a score below this counts towards sickness ... */
+  readonly sickBelow: number;
+  /** ... which may begin once so many in a row have ended. */
+  readonly noticeMonths: number;
+  /** Chance at a month's check that a house without a healer's care falls sick. */
+  readonly sickChancePercent: number;
+  readonly sickDays: number;
+  /** Days a healer's first visit takes off the sickness. */
+  readonly visitSavesDays: number;
+  /** Share of the residents who leave at the end when no healer came. */
+  readonly leavePercent: number;
+  /** The most lived-in houses that are sick at once, in percent. */
+  readonly maxSickPercent: number;
+  /** Chance per touching house without care per day, in thousandths. */
+  readonly spreadPerThousand: number;
+}
+
+/** Families leave a town they are unhappy in (PRD FR-RISK-09). */
+export interface DiscontentDef {
+  /** A month that begins with a mood below this counts ... */
+  readonly belowMood: number;
+  /** ... and families leave from the so manieth in a row on. */
+  readonly noticeMonths: number;
+  /** Residents who leave in a month at mood 0, in percent; in a straight line to none at `belowMood`. */
+  readonly leavePercentAtZero: number;
+}
+
+export interface TownRiskDef {
+  readonly wear: WearDef;
+  readonly health: HealthDef;
+  readonly discontent: DiscontentDef;
+}
+
 /** What a knot asks (PRD FR-MISS-06). A closed list: a new one needs a rule. */
 export type KnotCondition =
   /** At least `percent` of the residents live in houses with water of `waterLevel` or better. */

@@ -32,14 +32,14 @@ export interface WatchVerdict {
 
 const RUBBLE = 1;
 
-/** The live watch posts: buildings whose patrol walker carries the fire service. */
-export function watchPosts(view: SimView, content: ContentDb): number[] {
+/** The live watch posts: buildings whose patrol walker carries the fire service, or another one that is asked for (careFacts.ts). */
+export function watchPosts(view: SimView, content: ContentDb, service: number = content.risk.fireService): number[] {
   const buildings = view.buildings;
   const posts: number[] = [];
   for (let slot = 0; slot < buildings.slots; slot++) {
     if (buildings.alive[slot] !== 1 || buildings.ruin[slot] === RUBBLE) continue;
     const kind = content.buildings[buildings.kind[slot] ?? -1];
-    if (kind?.patrol != null && kind.service === content.risk.fireService) posts.push(slot);
+    if (kind?.patrol != null && kind.service === service) posts.push(slot);
   }
   return posts;
 }
@@ -47,12 +47,13 @@ export function watchPosts(view: SimView, content: ContentDb): number[] {
 /**
  * Why nobody takes the fire risk off the building in `target`. The best post decides: one
  * that works and reaches it, else one that would reach it, else the nearest that works.
+ * With another service: why no healer or no mender comes (careFacts.ts).
  */
-export function watchOver(view: SimView, content: ContentDb, target: number): WatchVerdict {
+export function watchOver(view: SimView, content: ContentDb, target: number, service: number = content.risk.fireService): WatchVerdict {
   const buildings = view.buildings;
   let best: WatchVerdict | null = null;
   let bestRank = 99;
-  for (const post of watchPosts(view, content)) {
+  for (const post of watchPosts(view, content, service)) {
     const round = buildings.patrol(post);
     if (round === null) continue;
     const steps = buildings.roundStepsTo(post, target);
@@ -80,8 +81,8 @@ const days = (count: number): TextParams[string] => ({ key: "guide.span.days", c
 const within = (count: number): TextParams[string] => ({ key: "guide.span.tiles", count });
 
 /** The verdict as one sentence of the catalogue, with the numbers that sentence names and no others. */
-export function watchCauseLine(verdict: WatchVerdict): { readonly key: TextKey; readonly params: TextParams } {
-  const key: TextKey = `ui.watch.cause.${verdict.cause}`;
+export function watchCauseLine(verdict: WatchVerdict, words: TextKey = "ui.watch.cause"): { readonly key: TextKey; readonly params: TextParams } {
+  const key: TextKey = `${words}.${verdict.cause}`;
   const reach = { steps: tiles(Math.max(0, verdict.steps)), budget: tiles(verdict.budget) };
   const crew = { staff: verdict.staff, need: verdict.need };
   switch (verdict.cause) {
@@ -110,6 +111,8 @@ export function bookTopicOf(kind: BuildingKindDef, content: ContentDb): BookTopi
     if (kind.role === "hall" || (kind.service >= 0 && kind.service === content.town.taxService)) return "purse";
     if (kind.producer !== null && kind.producer !== undefined) return "crafts";
     if (kind.role === "storage" && !(kind.storage?.accepts.includes("food") ?? true)) return "crafts";
+    if (content.townRisk !== null && kind.service >= 0 && kind.service === content.townRisk.wear.service) return "wear";
+    if (content.townRisk !== null && kind.service >= 0 && kind.service === content.town.healService) return "health";
     if (kind.role === "service_post" && kind.service !== content.risk.fireService) return "services";
   }
   if (kind.water !== null) return "water";
@@ -122,8 +125,10 @@ export interface TileRect { readonly x: number; readonly y: number; readonly w: 
 
 export interface RoundFacts {
   readonly walkerKey: TextKey;
-  /** True for a watchman: his round takes fire risk off. False for a vendor. */
+  /** True for a watchman and a mender: their rounds look after every building that can burn or wear. False for those who call at homes. */
   readonly watch: boolean;
+  /** True for a mender alone. */
+  readonly mends: boolean;
   readonly budget: number;
   readonly radius: number;
   /** Days between two rounds by the data, and with the hands it has now (0 = sends nobody). */
@@ -155,7 +160,8 @@ export function roundOf(view: SimView, content: ContentDb, slot: number): RoundF
   const width = view.grid.width;
   const height = view.grid.height;
   const radius = content.walkers.serviceRadius;
-  const watch = kind.service === content.risk.fireService;
+  const mends = content.townRisk !== null && kind.service === content.townRisk.wear.service;
+  const watch = kind.service === content.risk.fireService || mends;
   // Copied at once: the view fills one array anew with each call.
   const steps = Int16Array.from(buildings.roundSteps(slot) as ArrayLike<number>);
   const near = (from: Uint8Array | Int16Array, wanted: (value: number) => boolean): Uint8Array => {
@@ -186,7 +192,7 @@ export function roundOf(view: SimView, content: ContentDb, slot: number): RoundF
     return false;
   };
   const counts = (other: number, otherKind: BuildingKindDef): boolean =>
-    watch ? otherKind.fireRisePerMonth > 0 && otherKind.plot === null : otherKind.role === "house" && (view.buildings.residents[other] ?? 0) > 0;
+    mends ? buildings.canWear(other) : watch ? otherKind.fireRisePerMonth > 0 && otherKind.plot === null : otherKind.role === "house" && (view.buildings.residents[other] ?? 0) > 0;
   let inReach = 0;
   let housesInReach = 0;
   let passed = 0;
@@ -212,7 +218,7 @@ export function roundOf(view: SimView, content: ContentDb, slot: number): RoundF
     }
   }
   return {
-    walkerKey: content.walkers.kinds[round.walkerKind]?.nameKey ?? kind.nameKey, watch, budget: round.stepBudget, radius,
+    walkerKey: content.walkers.kinds[round.walkerKind]?.nameKey ?? kind.nameKey, watch, mends, budget: round.stepBudget, radius,
     everyFull: round.intervalDays, every: round.intervalNow, staff: buildings.workers(slot), need: buildings.workersNeeded(slot),
     block: round.block, out: round.out, daysToNext: round.daysToNext, roadTiles, inReach, housesInReach, rounds: traces.length, passed, ground,
   };
@@ -233,7 +239,7 @@ export function shortRoundNotes(facts: RoundFacts): RoundNote[] {
     // No road and no hands are said by the panel's first line already.
     ...(facts.block === "goods" ? [{ key: "ui.inspector.round.blocked.goods" as TextKey, params: { walker }, warn: true }]
       : facts.block === "none" && facts.every > facts.everyFull ? [{ key: "ui.inspector.round.short.slow" as TextKey, params: { staff: facts.staff, need: facts.need }, warn: true }]
-        : facts.block === "none" && facts.inReach === 0 ? [{ key: (facts.watch ? "ui.inspector.round.reachNone.watch" : "ui.inspector.round.reachNone.vendor") as TextKey, warn: true }] : []),
+        : facts.block === "none" && facts.inReach === 0 ? [{ key: (facts.mends ? "ui.inspector.round.reachNone.mender" : facts.watch ? "ui.inspector.round.reachNone.watch" : "ui.inspector.round.reachNone.vendor") as TextKey, warn: true }] : []),
   ];
 }
 

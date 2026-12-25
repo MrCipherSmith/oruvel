@@ -7,6 +7,8 @@ import { plateGlyph } from "./plateGlyph";
 export const HandsGlyph = plateGlyph("M2.2 1 8 6.8 9.9 4.9 8.4 3.4 10.7 1.1 14.9 5.3 12.6 7.6 11.1 6.1 9.2 8 14.9 13.7 13.5 15.1 7.8 9.4 2.3 14.9.9 13.5 6.4 8 2.6 4.2 1 5.2 1 2.2Z", "hands");
 /** The reed crown: a plaited band with three heads of reed. */
 export const CrownGlyph = plateGlyph("M1.5 11h13v3.5h-13ZM3 10 2 4.5l2-2 1.6 7.5ZM7 10 6.7 3.5 8 1l1.3 2.5L9 10ZM13 10l1-5.5-2-2-1.6 7.5ZM3.5 12.2v1.1h1.8v-1.1ZM7.1 12.2v1.1h1.8v-1.1ZM10.7 12.2v1.1h1.8v-1.1Z", "crown");
+/** A house under a hand's breadth of sky with a heart-shaped leaf in it: the health and the safety of the town. */
+export const CareGlyph = plateGlyph("M8 1 15 6.6V15H1V6.6ZM8 12.6c2.9-1.6 4.2-3.1 4.2-4.7A2.1 2.1 0 0 0 8 7a2.1 2.1 0 0 0-4.2.9c0 1.6 1.3 3.1 4.2 4.7Z", "care");
 /** A basket with a handle: household ware for Naveth. */
 export const BasketGlyph = plateGlyph("M8 1.2c3 0 4.7 2 4.9 5H15v1.7h-.6L13 14.8H3L1.6 7.9H1V6.2h2.1c.2-3 1.9-5 4.9-5Zm0 1.7c-1.9 0-3 1.2-3.2 3.3h6.4C11 4.1 9.9 2.9 8 2.9ZM4 9.3l.4 1.6h7.2l.4-1.6ZM4.7 12.2l.2 1.1h6.2l.2-1.1Z", "basket");
 /** Up one place. */

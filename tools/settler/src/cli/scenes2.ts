@@ -12,6 +12,9 @@
 //   families-eve, families   the evening before the ten families are announced, and the day of it
 //   knots.json     a tied knot has come loose or slips
 //   town.json      the first day on which every kind of building below stands
+//   care.json      the same town on the last evening of a month, with walls about to show their wear,
+//                  one house fallen in and two ill side by side. The one scene that is set by hand: the
+//                  settler looks after his towns too well to get there. `tiles` has worn, fallen, sick.
 //   victory.json   a day before the last goal is met
 //
 // The file format is that of scenes.ts; `tiles` has a building of each kind. Beside each lies the same
@@ -21,12 +24,12 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { detectCompression, envelopeToFile, sealEnvelope } from "@rc/save";
 import { createSim, loadSim } from "@rc/sim-core";
-import type { Sim, SimEvent } from "@rc/sim-core";
+import type { SaveDoc, Sim, SimEvent } from "@rc/sim-core";
 import { createSettler } from "../settler";
 import type { SettlerPort } from "../settler";
 import { loadWorld } from "../world";
 
-const KINDS = ["reed_camp", "basket_weaver", "goods_yard", "trading_court", "steward_hall", "reckoner_office", "healer_hut", "carrier_station", "clay_pit", "kiln"];
+const KINDS = ["reed_camp", "basket_weaver", "goods_yard", "trading_court", "steward_hall", "reckoner_office", "healer_hut", "carrier_station", "clay_pit", "kiln", "mender_yard"];
 
 const { values } = parseArgs({ args: process.argv.slice(2).filter((arg) => arg !== "--"), options: { out: { type: "string" }, seed: { type: "string", default: "1" }, years: { type: "string", default: "9" } } });
 if (values.out === undefined) throw new Error("--out <folder> is missing");
@@ -36,8 +39,8 @@ const { start, plan } = await loadWorld("m02_clay_and_reed");
 const { content, map, mission } = start;
 const { ticksPerDay, daysPerMonth, months } = content.calendar;
 const seed = Number(values.seed);
-/** One of the towns of check 2 whose purse stood at its floor when wages were due. */
-const DEBT_SEED = 4;
+/** The towns of check 2, among which one is looked for whose purse stood at its floor when wages were due. */
+const DEBT_SEEDS = 20;
 
 /** The settler with a town of its own, one day's decisions at a time. */
 function town(ofSeed: number): { readonly sim: Sim; decide(): void } {
@@ -64,8 +67,8 @@ function standing(of: Sim): Tiles {
   return tiles;
 }
 
-async function write(name: string, town: Sim): Promise<void> {
-  const tiles = standing(town);
+async function write(name: string, town: Sim, more: Tiles = {}): Promise<void> {
+  const tiles = { ...standing(town), ...more };
   const { buildings } = town.view;
   let x = 0;
   let y = 0;
@@ -97,6 +100,47 @@ async function write(name: string, town: Sim): Promise<void> {
   console.log(`${name}: year ${String(yearIndex + 1)}, month ${String(monthIndex + 1)}, day ${String(dayIndex + 1)}, ${String(city.population)} people, ${String(city.funds)} rings, hands ${String(city.employed)} of ${String(city.workforce)}`);
 }
 
+/** The town of `from` with troubles of wear and sickness, played to the evening before a month ends. */
+async function writeCare(from: SaveDoc): Promise<void> {
+  const rules = content.townRisk;
+  if (rules === null) return;
+  // What is worn out comes down at the next check, and nothing else happens by chance.
+  const sure = { ...content, townRisk: { ...rules, wear: { ...rules.wear, collapseChancePercent: 100 }, health: { ...rules.health, sickChancePercent: 0 } } };
+  const month = ticksPerDay * daysPerMonth;
+  const homes = (of: Sim): number[] => {
+    const { buildings } = of.view;
+    return Array.from({ length: buildings.slots }, (_, slot) => slot).filter((slot) => buildings.alive[slot] === 1 && (buildings.residents[slot] ?? 0) > 0);
+  };
+  const column = (doc: SaveDoc, name: string): { [slot: number]: number } => doc.buildings.columns[name] as unknown as { [slot: number]: number };
+  const tileOf = (of: Sim, slot: number) => ({ x: of.view.buildings.x[slot] ?? 0, y: of.view.buildings.y[slot] ?? 0 });
+  /** To the last evening of the month: the town's mender has no time left to mend what is set then. */
+  const evening = (of: Sim): void => { while (of.view.tick % month !== month - ticksPerDay) of.step(); };
+  const first = loadSim(content, from);
+  evening(first);
+  const lived = homes(first);
+  const fallen = lived[lived.length >> 1] ?? 0;
+  const worn = first.serialize();
+  column(worn, "wear")[fallen] = content.risk.eventAt;
+  const falls = loadSim(sure, worn);
+  const ruins = tileOf(falls, fallen);
+  for (let tick = 0; tick < 2 * ticksPerDay; tick++) falls.step();
+  if (falls.view.buildings.rubbleFrom(fallen) === null) throw new Error("care: the worn house still stands");
+  evening(falls);
+  const doc = falls.serialize();
+  const now = homes(falls);
+  // Two houses wall to wall, the farther from the fallen one the better.
+  const { x, y, w, h } = falls.view.buildings;
+  const touch = (a: number, b: number): boolean => a !== b && (x[a] ?? 0) <= (x[b] ?? 0) + (w[b] ?? 0) && (x[b] ?? 0) <= (x[a] ?? 0) + (w[a] ?? 0) && (y[a] ?? 0) <= (y[b] ?? 0) + (h[b] ?? 0) && (y[b] ?? 0) <= (y[a] ?? 0) + (h[a] ?? 0);
+  const ill = now.find((slot) => now.some((other) => touch(slot, other))) ?? now[0] ?? 0;
+  const beside = now.find((other) => touch(ill, other)) ?? ill;
+  column(doc, "sickDays")[ill] = rules.health.sickDays - 6;
+  column(doc, "sickDays")[beside] = rules.health.sickDays - 2;
+  const old = now.filter((slot) => slot !== ill && slot !== beside).slice(-4);
+  old.forEach((slot, i) => { column(doc, "wear")[slot] = content.risk.markerAt + (i === 0 ? 24 : i === 1 ? 6 : -1); });
+  const set = loadSim(content, doc);
+  await write("care", set, { worn: tileOf(set, old[0] ?? 0), fallen: ruins, sick: tileOf(set, ill) });
+}
+
 const { sim, decide } = town(seed);
 const { view } = sim;
 const written = new Set<string>();
@@ -123,6 +167,10 @@ while (!won && view.tick < lastTick) {
     await once("knots", view.mission.strands().some((strand) => strand.knots.some((knot) => knot.tied && knot.frayed)));
     const tiles = standing(sim);
     await once("town", hall > 0 && KINDS.every((id) => tiles[id] !== undefined));
+    if (written.has("town") && !written.has("care")) {
+      written.add("care");
+      await writeCare(sim.serialize());
+    }
     before = sim.serialize();
     decide();
   }
@@ -133,11 +181,16 @@ while (!won && view.tick < lastTick) {
 if (!won) throw new Error(`the settler did not win in ${values.years} years`);
 await write("victory", loadSim(content, before));
 
-// The purse in trouble: in another town, because the first one keeps its rings together.
-const poor = town(DEBT_SEED);
-while ((poor.sim.view.treasury()?.lastMonth?.wagesUnpaid ?? 0) === 0) {
-  if (poor.sim.view.tick >= lastTick) throw new Error(`the town of seed ${String(DEBT_SEED)} always paid its wages`);
-  if (poor.sim.view.tick % ticksPerDay === 0) poor.decide();
-  poor.sim.step();
+// The purse in trouble: in another town, because the first one keeps its rings together. Which town
+// meets it changes with every rule, so they are asked in turn.
+let found = false;
+for (let next = 2; !found && next <= DEBT_SEEDS; next++) {
+  const poor = town(next);
+  while (!found && poor.sim.view.tick < lastTick) {
+    if (poor.sim.view.tick % ticksPerDay === 0) poor.decide();
+    poor.sim.step();
+    found = (poor.sim.view.treasury()?.lastMonth?.wagesUnpaid ?? 0) > 0;
+  }
+  if (found) await write("debt", poor.sim);
 }
-await write("debt", poor.sim);
+if (!found) throw new Error(`the towns of seeds 2 to ${String(DEBT_SEEDS)} always paid their wages`);

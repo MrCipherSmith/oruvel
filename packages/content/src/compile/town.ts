@@ -8,7 +8,7 @@ import type {
 } from "../schema/types";
 import type {
   ClosureTownDef, FamilyWaveDef, GoodAmountDef, KnotCondition, KnotDef, ProducerDef, RecipeDef, SiteDef, StampDef, StrandDef,
-  StrandsDef, TownDef, WareOrderDef,
+  StrandsDef, TownDef, TownRiskDef, WareOrderDef,
 } from "../schema/town";
 import {
   ContentError, asArray, asBool, asEnum, asId, asInt, asObject, asTextKey, refIndex, refIndices, rejectUnknownKeys, requireNote,
@@ -238,6 +238,88 @@ export function compileTown(raw: unknown, refs: TownRefs): TownDef {
     askAtPercent: percent(production["askAtPercent"], "town.production.askAtPercent"),
     fullStoreMonths: asInt(fullStore["months"], "town.fullStore.months", 1, MAX_MONTHS),
     fullStoreFamilies: asInt(fullStore["families"], "town.fullStore.families", 0, MAX_AMOUNT),
+  };
+}
+
+// ---------------------------------------------------------------------------------------
+// Wear, health and discontent
+// ---------------------------------------------------------------------------------------
+
+/** True for a kind that a walker who passes on the road always reaches: what may stand elsewhere must not wear. */
+function isPassed(kind: BuildingKindDef, serviceRadius: number): boolean {
+  return kind.roadAccess === "adjacent" || (kind.roadAccess === "within" && kind.roadDistance <= serviceRadius);
+}
+
+/** Drawn plots and gardens never wear, nor does a kind that needs no road (a well): no mender could be sent to it. */
+function wearsAtAll(kind: BuildingKindDef, serviceRadius: number): boolean {
+  return kind.plot === null && kind.role !== "garden" && isPassed(kind, serviceRadius);
+}
+
+export function compileTownRisk(raw: unknown, refs: TownRefs, town: TownDef | null, calendar: CalendarDef, serviceRadius: number): TownRiskDef {
+  const doc = asObject(raw, "townRisk");
+  requireNote(doc, "townRisk");
+  rejectUnknownKeys(doc, "townRisk", ["_note", "wear", "health", "discontent"]);
+  if (town === null) throw new ContentError("townRisk", "a set with these rules needs the town rules");
+  const { buildings, services } = refs;
+  const daysPerYear = calendar.daysPerMonth * calendar.months.length;
+
+  const wear = asObject(doc["wear"], "townRisk.wear");
+  rejectUnknownKeys(wear, "townRisk.wear", ["service", "risePerMonth", "faster", "collapseChancePercentPerMonth"]);
+  const service = refIndex(services, wear["service"], "townRisk.wear.service", "service");
+  if (!buildings.some((b) => b.service === service)) throw new ContentError("townRisk.wear.service", "no building sends out a walker for this service");
+  const usual = asInt(wear["risePerMonth"], "townRisk.wear.risePerMonth", 1, 100);
+  const risePerMonth = buildings.map((kind) => (wearsAtAll(kind, serviceRadius) ? usual : 0));
+  const seen: string[] = [];
+  asArray(wear["faster"], "townRisk.wear.faster", 0).forEach((entry, i) => {
+    const path = `townRisk.wear.faster[${String(i)}]`;
+    const row = asObject(entry, path);
+    rejectUnknownKeys(row, path, ["building", "perMonth"]);
+    const kind = refIndex(buildings, row["building"], `${path}.building`, "building");
+    if (risePerMonth[kind] === 0) throw new ContentError(`${path}.building`, "this kind never wears: a plot, a garden, or a building no mender is sure to pass");
+    seen.push((buildings[kind] as BuildingKindDef).id);
+    risePerMonth[kind] = asInt(row["perMonth"], `${path}.perMonth`, 1, 100);
+  });
+  requireUniqueIds(seen, "townRisk.wear.faster");
+
+  const health = asObject(doc["health"], "townRisk.health");
+  rejectUnknownKeys(health, "townRisk.health", [
+    "parts", "goodWaterLevel", "goodFoodKinds", "roomPercent", "sickBelow", "noticeMonths", "sickChancePercentPerMonth", "sickDays",
+    "visitSavesDays", "leavePercent", "maxSickPercent", "spreadPerThousandPerDay",
+  ]);
+  const parts = asObject(health["parts"], "townRisk.health.parts");
+  rejectUnknownKeys(parts, "townRisk.health.parts", ["healer", "water", "food", "room"]);
+  const points = (key: string): number => percent(parts[key], `townRisk.health.parts.${key}`);
+  const number = (key: string, low: number, high: number): number => asInt(health[key], `townRisk.health.${key}`, low, high);
+  const [healerPoints, waterPoints, foodPoints, roomPoints] = [points("healer"), points("water"), points("food"), points("room")];
+  if (healerPoints + waterPoints + foodPoints + roomPoints !== 100) throw new ContentError("townRisk.health.parts", "the parts must sum to 100");
+  const sickDays = number("sickDays", 1, Math.min(daysPerYear, 255));
+  // Whether a healer came is read from the care the house still has when the sickness ends.
+  if ((services[town.healService] as ServiceDef).durationDays <= sickDays) throw new ContentError("townRisk.health.sickDays", "a healer's care must last longer than a sickness");
+
+  const discontent = asObject(doc["discontent"], "townRisk.discontent");
+  rejectUnknownKeys(discontent, "townRisk.discontent", ["belowMood", "noticeMonths", "leavePercentAtZero"]);
+  return {
+    wear: { service, risePerMonth, collapseChancePercent: percent(wear["collapseChancePercentPerMonth"], "townRisk.wear.collapseChancePercentPerMonth") },
+    health: {
+      healerPoints, waterPoints, foodPoints, roomPoints,
+      goodWaterLevel: number("goodWaterLevel", 1, 9),
+      goodFoodKinds: number("goodFoodKinds", 1, 9),
+      roomPercent: number("roomPercent", 1, 100),
+      sickBelow: number("sickBelow", 0, 100),
+      noticeMonths: number("noticeMonths", 1, MAX_MONTHS),
+      sickChancePercent: number("sickChancePercentPerMonth", 0, 100),
+      sickDays,
+      visitSavesDays: number("visitSavesDays", 1, sickDays),
+      leavePercent: number("leavePercent", 0, 100),
+      maxSickPercent: number("maxSickPercent", 0, 100),
+      spreadPerThousand: number("spreadPerThousandPerDay", 0, 1000),
+    },
+    discontent: {
+      // Below the mood at which the last family still comes: a town does not lose and take in people at once.
+      belowMood: asInt(discontent["belowMood"], "townRisk.discontent.belowMood", 1, refs.housing.migrationMinMood),
+      noticeMonths: asInt(discontent["noticeMonths"], "townRisk.discontent.noticeMonths", 1, MAX_MONTHS),
+      leavePercentAtZero: percent(discontent["leavePercentAtZero"], "townRisk.discontent.leavePercentAtZero"),
+    },
   };
 }
 

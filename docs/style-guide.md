@@ -139,6 +139,11 @@ numbers in `packages/content/data/view-signs.json`).
 | `noRoad` | a white house with a door, a road that breaks off before it, the missing pieces in saffron | the house and the gap | no road leads here |
 | `noGoods` | a white bowl, over it the broken outline of a heap in saffron | the bowl and the outline | this stall has nothing to sell |
 | `fireRisk` | a flame inside a saffron triangle | the same, the flame larger in it | a fire may break out here; nothing burns yet |
+| `worn` | a white wall with a saffron crack through it | the wall and the crack, thicker | the walls are worn; the building still stands |
+| `sick` | a white bed, somebody in it under a saffron blanket | the same with fewer parts | people are ill in this house |
+
+The signs of worn walls and of sickness are large on three buildings at most: neither is urgent. A
+building that falls in shows only its rubble and settling dust, no smoke and no soot.
 
 The danger sign is a warning before the fire. It is not red, shows no burning house, and a building
 that burns has no sign: its fire is drawn on the building itself.
@@ -179,6 +184,8 @@ of the data file refuses it), and nobody is shown burning.
 | water in reach | a full jar with a turquoise neck at the gate | |
 | no water | dry jars, one on its side, nothing turquoise | |
 | neither | both of the above | more dust |
+| somebody is ill | a low bed under a plain linen cloth on four poles, beside the gate | |
+| the walls are worn | | a film of dust that grows with the wear, on every kind of building |
 | nobody lives there any more | crossed poles over the gate | dust all over |
 
 The smoke of a hearth is pale, thin, wavering and less than half as tall as that of a fire. Each house

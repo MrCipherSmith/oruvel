@@ -220,7 +220,9 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   const famineMonths = requireInt(city["famineMonths"], 0, 0x7fffffff, "city.famineMonths");
   const thirstMonths = requireInt(city["thirstMonths"], 0, 0x7fffffff, "city.thirstMonths");
   const fewMonths = requireInt(city["fewMonths"], 0, 0x7fffffff, "city.fewMonths");
-  if (townStood === 0 && (famineMonths !== 0 || thirstMonths !== 0 || fewMonths !== 0 || missionStatus === MISSION_LOST)) {
+  const lowHealthMonths = requireInt(city["lowHealthMonths"], 0, 0x7fffffff, "city.lowHealthMonths");
+  const discontentMonths = requireInt(city["discontentMonths"], 0, 0x7fffffff, "city.discontentMonths");
+  if (townStood === 0 && (famineMonths !== 0 || thirstMonths !== 0 || fewMonths !== 0 || lowHealthMonths !== 0 || discontentMonths !== 0 || missionStatus === MISSION_LOST)) {
     throw new SimLoadError("load.inconsistent", "a town that never stood is counted as failing");
   }
   // The annals: fields are matched by name, so a build with more fields reads an older save.
@@ -559,10 +561,15 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     if ((buildings.builtDay[i] as number) > today) throw new SimLoadError("load.inconsistent", `building ${String(i)} was built in the future`);
     // A risk above the present cap (the data lowered it since the save) stands at the cap.
     if ((buildings.fireRisk[i] as number) > content.risk.eventAt) buildings.fireRisk[i] = content.risk.eventAt;
+    if ((buildings.wear[i] as number) > content.risk.eventAt) buildings.wear[i] = content.risk.eventAt;
+    // So does a sickness; content without these rules knows none.
+    const longest = content.townRisk?.health.sickDays ?? 0;
+    if ((buildings.sickDays[i] as number) > longest) buildings.sickDays[i] = longest;
+    if ((buildings.sickDays[i] as number) > 0 && buildings.residents[i] === 0) throw new SimLoadError("load.inconsistent", `building ${String(i)} is sick and nobody lives in it`);
     if ((buildings.off[i] as number) > 1) bad("buildings.columns.off");
     if ((buildings.turnPlusOne[i] as number) > 4) bad("buildings.columns.turnPlusOne");
     const ruin = buildings.ruin[i] as number;
-    if (ruin > RUIN_REBUILT || (ruin === RUIN_RUBBLE && buildings.burnDays[i] !== 0)) throw new SimLoadError("load.inconsistent", `building ${String(i)} is rubble in a way the rules do not know`);
+    if (ruin > RUIN_REBUILT || (ruin === RUIN_RUBBLE && (buildings.burnDays[i] !== 0 || buildings.sickDays[i] !== 0))) throw new SimLoadError("load.inconsistent", `building ${String(i)} is rubble in a way the rules do not know`);
   }
   const walkers = createWalkerStore(capacityFor(raw["walkers"]));
   fillStore(walkers, WALKER_COLUMN_NAMES, raw["walkers"], "walkers");
@@ -731,7 +738,7 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     floodPresetPlusOne, startTick, startFunds, councilPaysWages, missionLimits, missionStatus, wonTickPlusOne, goalsMet, devCommandsUsed,
     yearlyAllowance, lowFunds, rescueGiftSent, councilGrainDue,
     debtLimit, debtSelective, rescueGift, councilStepsPaid, fireFreeDays,
-    townStood, famineMonths, thirstMonths, fewMonths,
+    townStood, famineMonths, thirstMonths, fewMonths, lowHealthMonths, discontentMonths,
     questionFromYear, questionAskDays, questionAnswerDays, questionYear, questionStage, questionRowPlusOne, questionTarget,
     questionSinceDay, questionAnswerBy, questionLastDay, questionBroken, questionsMet, questionsMissed, questionsDeclined,
     townRules, taxStep, wageStep, maxFamilies, fullStoreYear,

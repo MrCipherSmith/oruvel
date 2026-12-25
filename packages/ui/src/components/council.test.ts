@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 // The town that pays its own way (mission 2; D_m2_panels): the strip, the sheet and its pages.
+import { textCatalogues } from "@rc/content";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -10,7 +11,7 @@ import { mockOrder, mockTown } from "../mock/mockTown";
 import { mountUi, type UiHandle } from "../mount";
 import { selection } from "../store";
 import { setCatalogueOverride, setLanguage, takeMissingKeys } from "../text/runtime";
-import { orderWithRaised, type TownSample } from "../town";
+import { COUNCIL_PAGES, orderWithRaised, type TownSample } from "../town";
 
 const calendar = shippedCalendar();
 let root: HTMLElement;
@@ -164,6 +165,34 @@ describe("the hands", () => {
     expect(text(id("council"))).toContain("Работать пока негде");
     expect(find(id("council-wave")).dataset["short"]).toBe("yes");
     expect(takeMissingKeys()).toEqual([]);
+  });
+});
+
+describe("health and safety", () => {
+  it("says how the town is, who is looked after and what the years brought, and leads to the place that needs it", () => {
+    show(mockTown());
+    click("town-hands");
+    click("council-tab-care");
+    expect(page()).toBe("care");
+    expect(text('[data-fact="health"]')).toContain("41/ 100");
+    expect(text(id("care-health"))).toContain("Через 1 месяц");
+    expect(all("[data-measure]").map((row) => [row.dataset["measure"], row.dataset["lacks"]])).toEqual([["fire", "no"], ["wear", "yes"], ["healer", "no"], ["water", "no"], ["food", "no"], ["room", "no"]]);
+    expect(text('[data-year-row="left"]')).toMatch(/0\s*4$/);
+    expect(root.querySelector(id("care-unhappy"))).toBeNull();
+    click("care-show-wear");
+    expect([page(), selection.value]).toEqual([null, { kind: "building", id: 12 }]);
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("every page has its words, and so has the link to it from a building's panel", () => {
+    const words: Readonly<Record<string, string>> = textCatalogues.ru;
+    for (const name of COUNCIL_PAGES) for (const key of [`council.page.${name}`, `council.page.${name}.title`, `council.link.${name}`]) expect(words[key], key).toBeTruthy();
+  });
+
+  it("is not there in a town without these rules", () => {
+    show(mockTown({ care: null }));
+    click("town-hands");
+    expect(root.querySelector(id("council-tab-care"))).toBeNull();
   });
 });
 

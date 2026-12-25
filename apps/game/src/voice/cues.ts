@@ -412,7 +412,7 @@ export function createVoiceCues(options: VoiceCuesOptions): VoiceCues {
       turn(out);
       const won = events.some((event) => event.kind === "missionWon");
       const burnt = new Set<number>();
-      for (const event of events) if (event.kind === "buildingBurnt") burnt.add(event.id);
+      for (const event of events) if (event.kind === "buildingBurnt" || event.kind === "buildingCollapsed") burnt.add(event.id);
       let counted = false;
       /** The Council's grain of this batch, until the report that it entered the store has gone by. */
       let fromCouncil: Extract<SimEvent, { readonly kind: "councilGrain" }> | null = null;
@@ -431,7 +431,7 @@ export function createVoiceCues(options: VoiceCuesOptions): VoiceCues {
             placedDay = today();
             break;
           case "buildingAdded": {
-            if (burnt.has(event.id)) break; // rubble takes the place of what burnt: nothing was built
+            if (burnt.has(event.id)) break; // rubble takes the place of what burnt or fell in: nothing was built
             placedDay = today();
             const role = content.buildings[event.building]?.role;
             const news = kindOfNews(content, event.building);
@@ -484,7 +484,8 @@ export function createVoiceCues(options: VoiceCuesOptions): VoiceCues {
             break;
           case "buildingRebuilt":
             placedDay = today();
-            take("ruin.rebuilt", out);
+            // The lines speak of soot and embers: walls that fell in from wear come back without a word.
+            if (event.after === "fire") take("ruin.rebuilt", out);
             break;
           case "goalChanged":
             counted = true;

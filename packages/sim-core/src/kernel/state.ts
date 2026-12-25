@@ -106,6 +106,9 @@ export interface SimState {
   thirstMonths: number;
   /** Month ends in a row with too few residents; one in which the town grew, or for which families set out, is passed over. */
   fewMonths: number;
+  /** Months in a row that ended with the town's health too low (systems/risk/health.ts), and that began with its mood too low (systems/risk/discontent.ts). */
+  lowHealthMonths: number;
+  discontentMonths: number;
   /** The Council's questions (systems/mission/question.ts): first year with one (from 1), days of a year in which it may be put, days to answer. Never change. */
   questionFromYear: number;
   questionAskDays: number;
@@ -268,7 +271,7 @@ export const CITY_SCALAR_NAMES = [
   "floodPresetPlusOne", "startTick", "startFunds", "councilPaysWages", "missionLimits", "missionStatus", "wonTickPlusOne",
   "goalsMet", "devCommandsUsed", "yearlyAllowance", "lowFunds", "rescueGiftSent",
   "councilGrainDue", "debtLimit", "debtSelective", "rescueGift", "councilStepsPaid", "fireFreeDays",
-  "townStood", "famineMonths", "thirstMonths", "fewMonths",
+  "townStood", "famineMonths", "thirstMonths", "fewMonths", "lowHealthMonths", "discontentMonths",
   "questionFromYear", "questionAskDays", "questionAnswerDays", "questionYear", "questionStage", "questionRowPlusOne", "questionTarget",
   "questionSinceDay", "questionAnswerBy", "questionLastDay", "questionBroken", "questionsMet", "questionsMissed", "questionsDeclined",
   "townRules", "taxStep", "wageStep", "maxFamilies", "fullStoreYear",

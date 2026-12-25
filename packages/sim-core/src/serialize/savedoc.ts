@@ -75,7 +75,12 @@ import type { IntArray } from "../kernel/hash";
 // 12  Buildings the player turned (decision D_turn_buildings): building column `turnPlusOne`; a
 //     pending "placeBuilding" may carry `turn`. A version 11 save gets the column zero: nobody
 //     chose a heading, every building looks at its road (packages/save/src/migrations/v11_to_v12.ts).
-export const SAVE_VERSION = 12;
+// 13  Wear, health and discontent (decision D_m2_risks): building columns `wear` and `sickDays`; city
+//     fields `lowHealthMonths` and `discontentMonths`. A version 12 save gets all of them zero, and a town
+//     that may build the healer's hut may build the mender's yard as well
+//     (packages/save/src/migrations/v12_to_v13.ts). The annals gained the fields `worn` to
+//     `leftDiscontent`; they are matched by name.
+export const SAVE_VERSION = 13;
 
 /** Columns or layers by name. Every array of one table has the same length. */
 export type ArrayTable = Record<string, IntArray>;
@@ -167,6 +172,8 @@ export interface SaveDoc {
     famineMonths: number;
     thirstMonths: number;
     fewMonths: number;
+    lowHealthMonths: number;
+    discontentMonths: number;
     questionFromYear: number;
     questionAskDays: number;
     questionAnswerDays: number;

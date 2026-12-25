@@ -784,6 +784,9 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     if (view.placementCost(entry.building) > onDebt(view, entry.building)) return blocked("settler.reserve");
     if (town.steadyJobs + def.workers > view.city().workforce + plan.labourSlack) return blocked("settler.hands");
     if (def.site !== null || clearOf(entry.kind) > 0) return offTheStreets(view, entry.kind, entry.building);
+    // The menders look after every building beside the paths, homes or not: their yard leaves the
+    // strips in the middle of the streets to the healers and courts, whose rounds have to reach homes.
+    if (def.service >= 0 && def.service === content.townRisk?.wear.service) return beside(view, entry.kind, entry.building);
     const wish = civic(view, entry.kind, entry.building, false, town, false, onDebt(view, entry.building));
     // The civic strip fills up; then any other place beside a path will do.
     return wish.want && wish.command === null && wish.blocked !== "settler.reserve" ? beside(view, entry.kind, entry.building) : wish;

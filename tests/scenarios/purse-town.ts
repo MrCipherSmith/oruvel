@@ -13,6 +13,13 @@ import { TICKS_PER_MONTH, floodAlways, townOf, valley } from "./town";
 import type { Town } from "./town";
 
 export const content2: ContentDb = await loadContentFor("m02_clay_and_reed");
+/**
+ * The same data with nothing coming down and nobody falling sick: a scenario about rings, houses or
+ * the crown is not also about the mender and the healer. tests/scenarios/risks.test.ts plays the shipped data.
+ */
+export const quiet2: ContentDb = content2.townRisk === null ? content2 : {
+  ...content2, townRisk: { ...content2.townRisk, wear: { ...content2.townRisk.wear, collapseChancePercent: 0 }, health: { ...content2.townRisk.health, sickChancePercent: 0 } },
+};
 /** Mission 2 as shipped. Towns here have goals of their own, so that none of them is won by the way. */
 export const shipped2 = content2.missions[0] as MissionSpec;
 
@@ -31,8 +38,8 @@ export interface TownParts {
 }
 
 /** The town above. Hall and reckoner stand from the start unless `parts` leaves them out. */
-export function purseTown(more: object = {}, parts: TownParts = {}, seed = 11): Town {
-  const town = townOf(createSim(content2, valley(34, 6, 14), mission2(more), seed), content2);
+export function purseTown(more: object = {}, parts: TownParts = {}, seed = 11, db: ContentDb = quiet2): Town {
+  const town = townOf(createSim(db, valley(34, 6, 14), mission2(more), seed), db);
   const refused = town.order(
     placeRoad("road_dirt", [0, 7], [33, 7]),
     placeLots("house_lot", AT.lots[0], 5, AT.lots[1], 6), placeLots("house_lot", AT.lots[0], 8, AT.lots[1], 9),
@@ -74,5 +81,5 @@ export function playMonths(town: Town, months: number, eachMonth: () => void = (
 /** The same city with another sum in the purse: a save with one number changed. */
 export function withFunds(town: Town, funds: number): Town {
   const doc = town.sim.serialize();
-  return townOf(loadSim(content2, { ...doc, city: { ...doc.city, funds } }), content2);
+  return townOf(loadSim(quiet2, { ...doc, city: { ...doc.city, funds } }), quiet2);
 }

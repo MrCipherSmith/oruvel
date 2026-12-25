@@ -1,5 +1,5 @@
-// What the town's sheet shows (mission 2; D_m2_panels): its purse, its hands, its crown, the
-// order of Naveth and the families that are announced, read from the simulation view. Pure
+// What the town's sheet shows (mission 2; D_m2_panels): its purse, its hands, its health and
+// safety (D_m2_risks), its crown, the order of Naveth and the families that are announced, read from the simulation view. Pure
 // reading and arithmetic; nothing is kept between two calls. In a town without town rules
 // (mission 1) the answer is null and the interface draws nothing of it.
 //
@@ -12,11 +12,12 @@
 // answer to Naveth takes on, what a sending brings, how many of the announced families find a place.
 
 import type { ContentDb, KnotCondition, MissionSpec, TextKey } from "@rc/content";
-import { RUIN_RUBBLE, type KnotAnswer, type SimView } from "@rc/sim-core";
+import { RUIN_RUBBLE, type CareYear, type KnotAnswer, type SimView } from "@rc/sim-core";
 import type {
-  CrownSample, HandsSample, KnotSample, KnotState, OrderSample, OrderShare, ReasonLine, ShowMeTarget, StrandSample, TownSample, TreasurySample, WaveSample,
+  CareSample, CrownSample, HandsSample, KnotSample, KnotState, OrderSample, OrderShare, ReasonLine, ShowMeTarget, StrandSample, TownSample, TreasurySample, WaveSample,
 } from "@rc/ui";
 
+import { careCause, HEALTH_PARTS, healthHelp, moodHelp, partPoints, type CareLine } from "../refbook/careFacts";
 import type { GoodPicture } from "./cityReadings";
 
 const MOOD_MAX = 100;
@@ -249,6 +250,47 @@ export function createTownReader({ view, content, mission, picture }: TownReader
     };
   };
 
+  // ---- Health and safety ----
+  const care = (): CareSample | null => {
+    const now = view.care();
+    const rules = content.townRisk;
+    if (now === null || rules === null) return null;
+    const { health } = now;
+    const low = health.lowMonths > 0;
+    const span = (months: number) => ({ key: "guide.span.months", count: months });
+    const line = (words: CareLine): ReasonLine =>
+      ({ key: words.key, ...(words.params === undefined ? {} : { params: words.params }), ...(words.building === undefined ? {} : { showMe: select(words.building) }) });
+    const help = health.on && health.total < rules.health.sickBelow ? healthHelp(view, content) : null;
+    const score = { mark: rules.health.sickBelow };
+    const years = [["fires", "fires"], ["collapses", "collapses"], ["sick", "fellSick"]] as const;
+    return {
+      score: health.total, low,
+      parts: HEALTH_PARTS.map((id) => ({ id, nameKey: `council.care.part.${id}`, points: health[id], most: partPoints(content, id) })),
+      state: !health.on ? { key: "council.care.state.small" }
+        : !low ? { key: health.total < rules.health.sickBelow ? "council.care.state.falling" : "council.care.state.good", params: score }
+          : health.monthsUntilSick > 0 ? { key: "council.care.state.low", params: { ...score, months: span(health.monthsUntilSick) } }
+            : { key: "council.care.state.now", params: { ...score, percent: rules.health.maxSickPercent } },
+      help: help === null ? null : line(help),
+      sick: health.sick, worn: now.cover.find((row) => row.care === "wear")?.marked ?? 0,
+      unhappy: now.discontentMonths === 0 ? null : {
+        state: now.monthsUntilLeaving > 0 ? { key: "herald.care.unhappy", params: { mood: city().mood, months: span(now.monthsUntilLeaving) } } : { key: "herald.care.unhappy.leaving", params: { mood: city().mood } },
+        help: line(moodHelp(view, content)),
+      },
+      cover: now.cover.map((row) => {
+        const slot = row.worst < 0 ? -1 : buildings.slotOf(row.worst);
+        return {
+          id: row.care, nameKey: `council.care.cover.${row.care}`, cared: row.all - row.missed, all: row.all,
+          gap: slot < 0 ? null : { ...line(careCause(view, content, slot, row.care)), showMe: select(row.worst) },
+        };
+      }),
+      years: [
+        ...years.map(([id, field]) => ({ id, nameKey: `council.care.year.${id}`, now: now.thisYear[field], last: now.lastYear[field] })),
+        ...[["left", (year: CareYear) => year.leftHomeless + year.leftSick + year.leftDiscontent] as const].map(([id, sum]) => ({ id, nameKey: `council.care.year.${id}`, now: sum(now.thisYear), last: sum(now.lastYear) })),
+      ],
+    };
+  };
+  const city = () => view.city();
+
   const wave = (): WaveSample | null => {
     const now = view.mission.wave();
     return now === null ? null : { families: now.families, days: Math.max(0, now.daysLeft), places: now.places };
@@ -256,6 +298,6 @@ export function createTownReader({ view, content, mission, picture }: TownReader
 
   return () => {
     const city = view.city();
-    return { treasury: treasury(city), hands: hands(), crown: crown(), order: order(), wave: wave() };
+    return { treasury: treasury(city), hands: hands(), care: care(), crown: crown(), order: order(), wave: wave() };
   };
 }

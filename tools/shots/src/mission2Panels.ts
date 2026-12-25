@@ -5,6 +5,7 @@
 // by ordinary commands in the real core. Nothing is staged. Each is opened as a returning player
 // opens it, and what the walk presses (the tax, an answer to the order, a load sent) is answered
 // by the rules.
+// (One town has worn, fallen and sick houses set in its save: scenes2.ts, "care".)
 //
 // In four windows every page of the town's sheet, the panels of the buildings and the empty
 // cases are opened with real presses. At each stop: what was opened lies inside the window, no
@@ -160,7 +161,8 @@ async function walk(args: ReadonlyMap<string, string>, folder: string, window: P
         await settle();
         told = await call<string>(`document.querySelector('${id("inspector")}')?.innerText ?? ""`);
       }
-      if (told.includes(texts[`building.${kind}.name`] ?? "?")) return true;
+      // A lived-in house bears the name of its tier.
+      if (kind === "house" ? (await count(`${id("inspector")}[data-slot="house"]`)) > 0 : told.includes(texts[`building.${kind}.name`] ?? "?")) return true;
       console.log(`${kind}: a press at ${String(Math.round(at.x))},${String(Math.round(at.y - up))} opened "${told.split("\n")[0] ?? ""}"`);
       if ((await count(id("inspector-close"))) > 0) await press(id("inspector-close"));
     }
@@ -213,6 +215,21 @@ async function walk(args: ReadonlyMap<string, string>, folder: string, window: P
     if (await open("town", "healer_hut", tiles)) {
       if ((await count(id("inspector-action-switchOff"))) > 0) await press(id("inspector-action-switchOff"));
       await stop("healer-off");
+    }
+
+    // Health and safety: the page of a town with troubles, and what is worn, fallen in and ill.
+    const troubled = await town("care");
+    await stop("care-town");
+    await press(id("town-hands"));
+    await press(id("council-tab-care"));
+    await stop("care");
+    await scroll(`${id("council")} [data-scrolls]`, 2000);
+    await stop("care-years");
+    expected("the page of care counts no sick house", (await call<string>(`document.querySelector('[data-fact="sick"]')?.innerText ?? ""`)).includes("2"));
+    for (const [kind, name] of [["worn", "house"], ["sick", "house"], ["fallen", "house_lot"]] as const) {
+      const spot = troubled[kind];
+      if (spot === undefined) problems.push(`the town of care has no ${kind} house`);
+      else if (await open("care", name, { [name]: spot })) await stop(`care-${kind}`);
     }
 
     // A purse that could not pay.

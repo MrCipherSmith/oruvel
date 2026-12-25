@@ -27,7 +27,7 @@ export const STORY_MONTHS = 7;
 /** A trouble is told when it took at least one in so many of all who left. */
 export const TROUBLE_SHARE = 10;
 
-export const LEAVE_CAUSES: readonly LeaveCause[] = ["leftFire", "leftHunger", "leftThirst", "leftBoth", "leftFall", "leftCleared"];
+export const LEAVE_CAUSES: readonly LeaveCause[] = ["leftFire", "leftHunger", "leftThirst", "leftBoth", "leftFall", "leftCleared", "leftCollapse", "leftSick", "leftDiscontent"];
 
 /** The kinds of buildings an act can name. */
 export type Remedy = "post" | "stall" | "well" | "store" | "plot";

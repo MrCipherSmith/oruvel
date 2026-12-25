@@ -108,6 +108,8 @@ export function encodeState(state: SimState, content: ContentDb): SaveDoc {
       famineMonths: state.famineMonths,
       thirstMonths: state.thirstMonths,
       fewMonths: state.fewMonths,
+      lowHealthMonths: state.lowHealthMonths,
+      discontentMonths: state.discontentMonths,
       questionFromYear: state.questionFromYear,
       questionAskDays: state.questionAskDays,
       questionAnswerDays: state.questionAnswerDays,

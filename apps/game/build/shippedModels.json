@@ -80,6 +80,8 @@
     "buildings/healer_hut_idle",
     "buildings/healer_hut_working",
     "buildings/kiln_idle",
+    "buildings/mender_yard_idle",
+    "buildings/mender_yard_working",
     "buildings/palm_row",
     "buildings/reckoner_office_idle",
     "buildings/reckoner_office_working",
@@ -98,6 +100,7 @@
     "ground/road_paved_single",
     "ground/road_paved_straight",
     "ground/road_paved_tee",
+    "props/home_sickbed",
     "props/push_cart_baskets",
     "props/push_cart_clay",
     "props/push_cart_reeds"

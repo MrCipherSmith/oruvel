@@ -56,6 +56,10 @@ export const ANNAL_FIELDS = [
   "funds",
   /** Rings of tax gathered, wages paid, and wages the purse could not pay (systems/economy/month.ts). */
   "tax", "wages", "wagesUnpaid",
+  /** Wear and sickness (systems/risk): buildings that began to show the sign of wear, buildings that came down, houses that fell sick. */
+  "worn", "collapses", "fellSick",
+  /** People who left because their house came down, because a sickness ended without a healer, because the mood of the town was too low. */
+  "leftCollapse", "leftSick", "leftDiscontent",
 ] as const;
 export type AnnalField = (typeof ANNAL_FIELDS)[number];
 /** Why people left: the fields that count them. */
@@ -95,6 +99,12 @@ export const ANNAL_HARVEST_STORED = at("harvestStored");
 export const ANNAL_TAX = at("tax");
 export const ANNAL_WAGES = at("wages");
 export const ANNAL_WAGES_UNPAID = at("wagesUnpaid");
+export const ANNAL_WORN = at("worn");
+export const ANNAL_COLLAPSES = at("collapses");
+export const ANNAL_FELL_SICK = at("fellSick");
+export const ANNAL_LEFT_COLLAPSE = at("leftCollapse");
+export const ANNAL_LEFT_SICK = at("leftSick");
+export const ANNAL_LEFT_DISCONTENT = at("leftDiscontent");
 
 /** Adds to a counter of the running month. */
 export function tally(state: SimState, field: number, amount: number): void {

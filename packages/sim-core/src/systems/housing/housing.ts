@@ -178,11 +178,13 @@ export function riseDelay(ctx: SimContext): number {
   return town === null ? ctx.content.housing.riseDelayMonths : (town.riseDelayByTaxStep[ctx.state.taxStep] as number);
 }
 
-/** A house nobody lives in holds no larder, no service timers and no fire risk: the last family took what was theirs and put out the hearth. */
+/** A house nobody lives in holds no larder, no service timers, no fire risk, no wear and no sickness: the last family took what was theirs and put out the hearth. */
 function emptyHouse(ctx: SimContext, slot: number): void {
   clearWideRow(ctx.state.stock, slot);
   clearWideRow(ctx.state.serviceUntil, slot);
   ctx.state.buildings.fireRisk[slot] = 0;
+  ctx.state.buildings.wear[slot] = 0;
+  ctx.state.buildings.sickDays[slot] = 0;
 }
 
 /**

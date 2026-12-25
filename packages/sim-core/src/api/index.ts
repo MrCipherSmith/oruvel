@@ -13,7 +13,7 @@ export type {
 } from "./commands";
 export type {
   BuildingAddedEvent, BuildingBurntEvent, BuildingRebuiltEvent, BuildingRemovedEvent, BuildingTurnedEvent, CouncilGiftEvent, CouncilQuestionAnsweredEvent, CouncilQuestionAskedEvent, CouncilQuestionMetEvent, CouncilQuestionMissedEvent, DevCommandUsedEvent, FireOutEvent,
-  FireRiskMarkedEvent, FireStartedEvent, FloodChangedEvent, FamilyWaveAnnouncedEvent, FamilyWaveCameEvent, FloodForecastEvent, GoalChangedEvent, GoodsStoredEvent,
+  FireRiskMarkedEvent, WearMarkedEvent, BuildingCollapsedEvent, HouseSickEvent, HouseWellEvent, TownHealthEvent, TownDiscontentEvent, FireStartedEvent, FloodChangedEvent, FamilyWaveAnnouncedEvent, FamilyWaveCameEvent, FloodForecastEvent, GoalChangedEvent, GoodsStoredEvent,
   HouseAbandonedEvent, HouseTierChangedEvent, KnotChangedEvent, MissionContinuedEvent, MissionWonEvent, MonthSettledEvent, PlotChangedEvent, PlotHarvestedEvent,
   ResidentsChangedEvent, RoadsChangedEvent, SimEvent, SimEventKind, StoresFullEvent, TownFewEvent, TownLostEvent, TownWantEvent, WareOrderAnsweredEvent, WareOrderAskedEvent, WareOrderClosedEvent, WareOrderSentEvent, WalkerDespawnedEvent, WalkerSpawnedEvent,
 } from "./events";
@@ -25,6 +25,9 @@ export type {
   FamilyWaveAnswer, GoodFlowAnswer, GoodPolicyAnswer, KnotAnswer, LabourAnswer, MonthMoneyAnswer, ProducerAnswer, ProducerIdle, ProducerStock, RiseHold,
   SectorAnswer, StampAnswer, StrandAnswer, TierTaxAnswer, TreasuryAnswer, WareOrderAnswer,
 } from "./town";
+export { CARE_KINDS } from "./care";
+export type { CareAnswer, CareKind, CareYear, CoverAnswer, HealthAnswer } from "./care";
+export type { RubbleCause } from "../systems/risk/rubble";
 export type { KnotHold } from "../systems/mission/knots";
 export type { HallState } from "../systems/economy/month";
 // Rule vocabulary the interface shows: what a building reports, what a house can lack, what

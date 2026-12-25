@@ -11,6 +11,10 @@
 // THE HANDS. The kinds of work in the order in which they are given hands: how many each has of
 // how many, one press to put it a place higher, one to send everybody home.
 //
+// HEALTH AND SAFETY (D_m2_risks). How well the town is and what that is made of, whom the watch,
+// the menders and the healers reach, and what the year brought beside the year before. Each gap
+// says why it is there and leads to the building that needs the care most.
+//
 // THE CROWN. Its strands with their knots. One knot is open at a time and says what it asks,
 // how the town stands and what helps; the first is the one worth looking at now.
 //
@@ -28,7 +32,7 @@ import * as store from "../store";
 import { num, t, tp } from "../text/runtime";
 import {
   councilShown, councilTabs, openKnot, town,
-  type CouncilPage, type CrownSample, type HandsSample, type KnotSample, type OrderSample, type SectorSample, type TreasurySample, type WaveSample,
+  type CareSample, type CouncilPage, type CoverSample, type CrownSample, type HandsSample, type KnotSample, type OrderSample, type SectorSample, type TreasurySample, type WaveSample,
 } from "../town";
 import { CheckGlyph, CloseGlyph, RingsGlyph, WarnGlyph } from "./glyphs";
 import { PennantGlyph, TimeLeftGlyph } from "./guidanceGlyphs";
@@ -36,7 +40,7 @@ import { PennantGlyph, TimeLeftGlyph } from "./guidanceGlyphs";
 import plate from "./plate.module.css";
 import styles from "./Council.module.css";
 import { BookLink } from "./RefBook";
-import { BasketGlyph, CrownGlyph, HandsGlyph, KnotLooseGlyph, KnotTiedGlyph, MoodGlyph, RaiseGlyph, RiseGlyph, SwitchGlyph } from "./townGlyphs";
+import { BasketGlyph, CareGlyph, CrownGlyph, HandsGlyph, KnotLooseGlyph, KnotTiedGlyph, MoodGlyph, RaiseGlyph, RiseGlyph, SwitchGlyph } from "./townGlyphs";
 
 const NO_WORDS = "";
 const button = (name: string | undefined): string => `${plate.button} ${name}`;
@@ -49,6 +53,7 @@ const rings = (count: number) => ({ key: "ui.status.rings", count });
 const PAGES: Readonly<Record<CouncilPage, { readonly Sign: () => ComponentChildren; readonly topic: BookTopic }>> = {
   treasury: { Sign: RingsGlyph, topic: "purse" },
   hands: { Sign: HandsGlyph, topic: "sectors" },
+  care: { Sign: CareGlyph, topic: "health" },
   crown: { Sign: CrownGlyph, topic: "crown" },
   order: { Sign: BasketGlyph, topic: "order" },
 };
@@ -288,6 +293,96 @@ function HandsPage({ sample }: { readonly sample: HandsSample }) {
   );
 }
 
+// ---- Health and safety
+
+/** A name, how much of how much, and a bar of it; with what is wrong under it. */
+function Measure({ id, name, value, of, lacks, line }: { readonly id: string; readonly name: string; readonly value: number; readonly of: number; readonly lacks: boolean; readonly line?: ReasonLine | null }) {
+  return (
+    <li class={`${styles.sector} ${styles.measure}`} data-measure={id} data-lacks={lacks ? "yes" : "no"}>
+      <div class={styles.sectorBody}>
+        <span class={styles.sectorName}>{name}</span>
+        <span class={styles.sectorNumbers} data-lacks={lacks ? "yes" : "no"}>
+          {lacks ? <WarnGlyph /> : null}
+          {t("ui.goals.progress", { value, target: of })}
+        </span>
+        <span class={styles.track} aria-hidden="true">
+          <span class={styles.fill} data-lacks={lacks ? "yes" : "no"} style={{ inlineSize: `${of === 0 ? 0 : Math.round((value * 100) / of)}%` }} />
+        </span>
+      </div>
+      {line == null ? null : (
+        <p class={styles.gap}>
+          <span class={styles.grow}>{t(line.key, line.params)}</span>
+          <ShowMe line={line} testId={`care-show-${id}`} />
+        </p>
+      )}
+    </li>
+  );
+}
+
+const Cover = ({ row }: { readonly row: CoverSample }) => <Measure id={row.id} name={t(row.nameKey)} value={row.cared} of={row.all} lacks={row.gap !== null} line={row.gap} />;
+
+/** How a thing stands, and under it what helps. */
+function Standing({ state, help, warn, testId }: { readonly state: ReasonLine; readonly help: ReasonLine | null; readonly warn: boolean; readonly testId: string }) {
+  return (
+    <div class={warn ? styles.fault : styles.note} data-testid={testId}>
+      {warn ? <span class={styles.warnSign}><WarnGlyph /></span> : null}
+      <span class={styles.grow}>
+        {t(state.key, state.params)}
+        {help === null ? null : ` ${t(help.key, help.params)}`}
+      </span>
+      {help === null ? null : <ShowMe line={help} testId={`${testId}-show`} />}
+    </div>
+  );
+}
+
+function CarePage({ sample }: { readonly sample: CareSample }) {
+  return (
+    <>
+      <ul class={styles.facts}>
+        <Fact id="health" sign={<CareGlyph />} words={t("council.care.score")} tone={sample.low ? "warn" : undefined}>
+          {num(sample.score)}
+          <span class={styles.of}>{t("ui.goals.target", { target: 100 })}</span>
+        </Fact>
+        <Fact id="sick" words={t("council.care.sick")} tone={sample.sick > 0 ? "warn" : undefined}>{num(sample.sick)}</Fact>
+        <Fact id="worn" words={t("council.care.worn")} tone={sample.worn > 0 ? "warn" : undefined}>{num(sample.worn)}</Fact>
+      </ul>
+      <Standing state={sample.state} help={sample.help} warn={sample.low} testId="care-health" />
+      {sample.unhappy === null ? null : <Standing state={sample.unhappy.state} help={sample.unhappy.help} warn testId="care-unhappy" />}
+      <div>
+        <h3 class={styles.heading}>{t("council.care.cover")}</h3>
+        <ul class={styles.sectors}>{sample.cover.map((row) => <Cover key={row.id} row={row} />)}</ul>
+      </div>
+      <div class={styles.lists}>
+        <div>
+          <h3 class={styles.heading}>{t("council.care.parts")}</h3>
+          <ul class={styles.sectors}>{sample.parts.map((part) => <Measure key={part.id} id={part.id} name={t(part.nameKey)} value={part.points} of={part.most} lacks={false} />)}</ul>
+        </div>
+        <div>
+          <h3 class={styles.heading}>{t("council.care.years")}</h3>
+          <table class={styles.years} data-testid="care-years">
+            <thead>
+              <tr>
+                <th />
+                <th scope="col">{t("council.care.year.now")}</th>
+                <th scope="col">{t("council.care.year.last")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sample.years.map((row) => (
+                <tr key={row.id} data-year-row={row.id}>
+                  <th scope="row">{t(row.nameKey)}</th>
+                  <td>{num(row.now)}</td>
+                  <td>{num(row.last)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  );
+}
+
 // ---- The crown
 
 const stateWords = (knot: KnotSample): string => {
@@ -482,6 +577,7 @@ export function Council() {
           {page === "treasury" && sample.treasury !== null ? <TreasuryPage sample={sample.treasury} /> : null}
           {page === "hands" ? <HandsPage sample={sample.hands} /> : null}
           {page === "hands" && sample.wave !== null ? <Wave sample={sample.wave} /> : null}
+          {page === "care" && sample.care !== null ? <CarePage sample={sample.care} /> : null}
           {page === "crown" && sample.crown !== null ? <CrownPage sample={sample.crown} /> : null}
           {page === "order" && sample.order !== null ? <OrderPage sample={sample.order} /> : null}
           <BookLink topic={PAGES[page].topic} testId="council-book" />

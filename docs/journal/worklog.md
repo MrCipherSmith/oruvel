@@ -345,3 +345,9 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - On a low window of 667 px the status and the goals no longer overlap: the folded goals, which keep
   the residents since `D_residents_once`, get the room they need, and the time control goes to the
   second row. The browser walk of the desk controls follows `D_one_press_tools`.
+- Walls wear, houses can fall ill and an unhappy town loses families, in mission 2, on `feat/m2-risks`
+  (`D_m2_risks`, roadmap M2-11 and the healer's line of M2-12): the mender's yard may be built, the town's
+  sheet has a page "Care", the Almanac a chapter, and there are two new signs and a bed in the yard of a sick
+  house. Save version 13; both golden replays made anew with the proof that only new state differs. Mission 1
+  plays the same. The settler wins mission 2 in 20 of 20 towns, 47 days later on average. The walk of
+  mission 2 looks at a town with worn, fallen and sick houses (`scenes2`, `care`).

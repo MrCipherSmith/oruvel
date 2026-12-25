@@ -60,3 +60,22 @@ Herald. They decide when something is said, never what happens in the town.
 | the Herald speaks of too few fields from 40 residents (`fieldsFromResidents`) | the first two fields feed that many, and the next harvest is still ahead: the word comes a year before the bread is short |
 | the Herald speaks of a missing hall from 60 residents (`noHallFromResidents`) | the hall costs 300 rings and shelters pay nothing: earlier the advice could not be followed |
 | the Herald speaks of a tax that lets no house rise after 48 days (`taxHoldsDays`) | two months: a month of high tax to fill the purse is a choice, and the lever says its price |
+
+## Wear, health and discontent (`risk-2.json`, D_m2_risks)
+
+| Value | Reason |
+|---|---|
+| wear a month: 3, and 5 for the granary, the goods yard and the clay pit | the PRD's table. With 3 a house shows the sign after 20 months and may fall in after 34; what is loaded and dug at every day comes to it in 12 and 20. The first granary of a town shows the sign at the end of its second year and has eight months more; the yard is lent, so it can be built then, also with an empty purse |
+| chance to fall in at full wear 8 % a month | that of fire: a year of waiting on average. More would make the full value a date, less a thing nobody meets |
+| parts of the health: healer 40, water 25, food 15, room 20 | the healer weighs most, because he is what the player builds for it; without him a town with good water, food and room stands at 60 and is safe, so sickness comes to a town that lacks two things and not one |
+| good water: level 2; food kinds: 2, or as many as the mission can give; room: 10 % of the places free | carried water is what the houses of tier 4 ask for anyway. A tenth free is what an even inflow of families leaves |
+| sick below 45, after 2 months | the PRD's threshold; two month ends give a month and more between the word and the first bed |
+| 4 % a month for a house without a healer | in a town of 40 homes without him one or two fall ill a month: a trouble with an address, not a wave |
+| 36 days ill, 18 less with a visit, a quarter leave | the PRD's values. A healer's round takes 15 days, so a visit in time is likely where a hut stands |
+| at most 10 % of the homes at once, passing on 5 in 1,000 a day to each house wall to wall | the cap is the PRD's. With 36 days one sick house passes it on to one touching house in six: it dies out by itself |
+| families leave below a mood of 30, after 2 months, 10 % of the residents a month at mood 0 | the PRD's threshold, far under the mood at which families still come. At mood 20 that is 3 people in 100: one or two families, and time to change the tax |
+
+**The mender's yard** (`buildings/set-2.json`, `missions/m02_clay_and_reed/settler-plan.json`): 3 workers instead of the PRD's 4,
+because at 200 residents each pair of hands is missed in a workshop. The scripted settler builds the first at 200 residents and the
+second beyond 400, beside the streets: with one for 300 or with a yard among the houses its towns had their crown months later
+(runs of 12 to 20 seeds, D_m2_risks).

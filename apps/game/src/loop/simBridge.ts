@@ -28,6 +28,7 @@ import { createDoneReader, createGoalReader, createMonthlyChange, moodSample, ty
 import type { GameLoop, LoopClock } from "./gameLoop";
 import { createTownBuildings } from "./townBuildings";
 import { createTownReader } from "./townSample";
+import { careCause, careService } from "../refbook/careFacts";
 import { BRIDGE_TUNABLES, type BridgeTunables } from "./tunables";
 
 /** Replaces single values of the sample; without a reader the view is read. */
@@ -201,13 +202,15 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     came = 0;
     left = 0;
   };
-  /** The part of the mood furthest below its best, in the order water, food, work when two are level; null when all are at their best. */
-  const weakestPart = (city: ReturnType<SimView["city"]>): "water" | "food" | "work" | null => {
+  /** The part of the mood furthest below its best, in the order water, food, work, healer when two are level; null when all are at their best. */
+  const weakestPart = (city: ReturnType<SimView["city"]>): "water" | "food" | "work" | "healer" | null => {
     const water = -city.moodWater;
     const food = content.mood.fedBonus - city.moodFood;
     const work = city.workforce > 0 ? content.mood.employedBonus - city.moodWork : 0;
-    const most = Math.max(water, food, work);
-    return most <= 0 ? null : water === most ? "water" : food === most ? "food" : "work";
+    // Where a healer lifts the mood (mission 2); elsewhere the bonus is 0 and he is never named.
+    const healer = content.mood.healedBonus - city.moodHealer;
+    const most = Math.max(water, food, work, healer);
+    return most <= 0 ? null : water === most ? "water" : food === most ? "food" : work === most ? "work" : "healer";
   };
   type Said = Pick<PeopleSample, "holdKey" | "holdParams" | "raiseKey" | "raiseParams">;
   /** What would help, with the town's own numbers. */
@@ -215,6 +218,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     if (part === "water") return { raiseKey: "ui.people.raise.water", raiseParams: { count: city.dryResidents } };
     if (part === "food") return { raiseKey: "ui.people.raise.food", raiseParams: { fed: city.fedResidents, all: city.population } };
     if (part === "work") return { raiseKey: "ui.people.raise.work", raiseParams: { employed: city.employed, workforce: city.workforce } };
+    if (part === "healer") return { raiseKey: "ui.people.raise.healer" };
     return { raiseKey: "ui.people.raise.none" };
   };
   /** The one thing that keeps more families from coming, as the core names it (`SimView.arrivals`), and what would help. */
@@ -470,6 +474,9 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     loop.onEvent("buildingBurnt", ({ id, previous }) => {
       if (selection?.kind === "building" && selection.id === previous) selection = { kind: "building", id };
     }),
+    loop.onEvent("buildingCollapsed", ({ id, previous }) => {
+      if (selection?.kind === "building" && selection.id === previous) selection = { kind: "building", id };
+    }),
     loop.onTimeChange(push),
     loop.onFrame(({ nowMs }) => {
       if (expire(nowMs) || dirty || nowMs - lastSampleMs >= sampleIntervalMs) push();
@@ -535,11 +542,24 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     return { fireRisk: { percent, marked, causeKey: cause.key, causeParams: cause.params } };
   };
 
+  /** And the lines of a building whose walls wear (mission 2), told in the same way. */
+  const wearOf = (slot: number): { wear?: FireRiskSample } => {
+    const { buildings } = view;
+    if (!buildings.canWear(slot) || burning(slot)) return {};
+    const percent = Math.round(((buildings.wear[slot] ?? 0) * 100) / content.risk.eventAt);
+    if (!buildings.wearMarked(slot)) return { wear: { percent, marked: false } };
+    const cause = careCause(view, content, slot, "wear");
+    return { wear: { percent, marked: true, causeKey: cause.key, ...(cause.params === undefined ? {} : { causeParams: cause.params }) } };
+  };
+
   /** One building with a front can be turned while it is placed; house lots are laid out many at a time. */
   const turnable = (choice: ToolChoice): boolean =>
     choice.kind === "building" && view.hasFront(choice.id) && content.buildings.find((kind) => kind.id === choice.id)?.role !== "house";
   /** The panel's "turn", for a standing building that has a front. */
   const turnAction = (kind: BuildingKindDef): readonly InspectorActionId[] => (view.hasFront(kind.id) ? ["turn"] : []);
+
+  /** A post whose people keep the town safe and well: its panel leads to that page of the sheet. */
+  const caresFor = (kind: BuildingKindDef): boolean => content.townRisk !== null && kind.service >= 0 && (["fire", "wear", "health"] as const).some((care) => careService(content, care) === kind.service);
 
   const bookTopicOf = (kind: BuildingKindDef): string | null => topicOfKind(kind, content);
 
@@ -558,9 +578,10 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       ? { key: "ui.inspector.house.falling", params: { need: { key: house.failingNeed }, months: house.checksUntilFall } }
       : null;
     return {
-      slot: "house", titleKey: (house.residents > 0 ? content.housing.tiers[house.tier]?.nameKey : undefined) ?? kind.nameKey, actions: [...turnAction(kind), "demolish"], ...fireOf(slot),
-      stateKey: burning(slot) ? "ui.inspector.state.burning" : house.residents > 0 ? null : house.arriving > 0 ? "ui.inspector.state.awaited" : "ui.inspector.state.vacant",
-      reason: reportOf(slot) ?? falling,
+      slot: "house", titleKey: (house.residents > 0 ? content.housing.tiers[house.tier]?.nameKey : undefined) ?? kind.nameKey, actions: [...turnAction(kind), "demolish"], ...fireOf(slot), ...wearOf(slot),
+      stateKey: burning(slot) ? "ui.inspector.state.burning" : house.sickDays > 0 ? "ui.inspector.state.sick" : house.residents > 0 ? null : house.arriving > 0 ? "ui.inspector.state.awaited" : "ui.inspector.state.vacant",
+      // The sign over a sick house says the rest: for how long, and what helps.
+      reason: reportOf(slot) ?? (house.sickDays > 0 ? { key: "sign.sick.wrong" } : falling),
       tierKey: content.housing.tiers[house.tier]?.nameKey ?? null,
       residents: house.residents,
       capacity: house.capacity,
@@ -669,7 +690,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       actions: [...(switched === undefined || switched.off === "sector" ? [] : [switched.off === null ? "switchOff" as const : "switchOn" as const]), ...turnAction(kind), "demolish"],
       ...(town === null || kind.water !== null ? {} : { purposeKey: purposeKeyOf(kind.nameKey) }),
       ...(making === undefined ? {} : { making }), ...(store === undefined ? {} : { store }), ...(switched === undefined ? {} : { switch: switched }),
-      ...(content.town !== null && buildings.kind[slot] === content.town.taxHall ? { page: "treasury" as const } : {}), ...fireOf(slot), ...water,
+      ...(content.town !== null && buildings.kind[slot] === content.town.taxHall ? { page: "treasury" as const } : caresFor(kind) ? { page: "care" as const } : {}), ...fireOf(slot), ...wearOf(slot), ...water,
       ...(round === null && cut === null && !inTheStreet ? {} : {
         notes: [
           ...(inTheStreet ? [{ key: "herald.haul.advice.apart.building", params: { building: { key: kind.nameKey } }, warn: true }] : []),

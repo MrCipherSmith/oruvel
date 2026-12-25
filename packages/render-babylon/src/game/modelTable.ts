@@ -138,18 +138,19 @@ export const SIGN_MODELS = {
   wellBucket: "props/work_well_bucket",
 } as const;
 
-/** What a yard and a gate show about the bread and water of a house, and that nobody lives there (troubleLayer.ts). */
+/** What a yard and a gate show about the bread and water of a house, that nobody lives there, and that somebody is ill (troubleLayer.ts). */
 export const HOME_MODELS = {
   hearthLit: "props/home_hearth_lit",
   hearthCold: "props/home_hearth_cold",
   jarFull: "props/home_jar_full",
   jarsDry: "props/home_jars_dry",
   barred: "props/home_closed",
+  bed: "props/home_sickbed",
 } as const;
 
 /** Every file the tables name. */
 export function allModelFiles(): string[] {
-  return modelFiles(Object.keys(BUILDING_MODELS), Object.keys(ROAD_MODELS), Object.keys(RUBBLE_MODELS), Object.keys(CART_LOADS));
+  return modelFiles(Object.keys(BUILDING_MODELS), Object.keys(ROAD_MODELS), Object.keys(RUBBLE_MODELS), Object.keys(CART_LOADS), true);
 }
 
 /**
@@ -161,10 +162,10 @@ export function modelFilesFor(content: ContentDb): string[] {
   const kinds = content.missions.flatMap((mission) => mission.allowedBuildings.flatMap((index) => content.buildings[index] ?? []));
   const roads = content.missions.flatMap((mission) => mission.allowedRoads.flatMap((index) => content.roads[index]?.id ?? []));
   const made = kinds.flatMap((kind) => kind.producer?.recipes.map((recipe) => content.goods[recipe.output.good]?.id ?? "") ?? []);
-  return modelFiles(kinds.map((kind) => kind.id), [FALLBACK_ROAD, ...roads], kinds.map((kind) => `${String(kind.w)}x${String(kind.h)}`), made);
+  return modelFiles(kinds.map((kind) => kind.id), [FALLBACK_ROAD, ...roads], kinds.map((kind) => `${String(kind.w)}x${String(kind.h)}`), made, content.townRisk !== null);
 }
 
-function modelFiles(kinds: readonly string[], roads: readonly string[], rubble: readonly string[], goods: readonly string[]): string[] {
+function modelFiles(kinds: readonly string[], roads: readonly string[], rubble: readonly string[], goods: readonly string[], falls: boolean): string[] {
   const files = new Set<string>();
   const add = (names: readonly (string | undefined)[]): void => {
     for (const name of names) if (name !== undefined) files.add(name);
@@ -175,7 +176,8 @@ function modelFiles(kinds: readonly string[], roads: readonly string[], rubble: 
   for (const variants of Object.values(PROP_MODELS)) add(variants);
   add(Object.values(LANDMARK_MODELS)); // entry marker
   add(Object.values(SIGN_MODELS));
-  add(Object.values(HOME_MODELS));
+  // A bed for somebody who is ill is fetched only where houses can fall ill.
+  add(Object.values(HOME_MODELS).filter((file) => file !== HOME_MODELS.bed || falls));
   // The cart of a good is fetched only where somebody makes that good; grain comes off the fields.
   const unused = new Set<string>(Object.entries(CART_LOADS).flatMap(([good, cart]) => (good === "barley" || goods.includes(good) ? [] : [PEOPLE_PROPS[cart]])));
   add(PEOPLE_FILES.filter((file) => !unused.has(file)));

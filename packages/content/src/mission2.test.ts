@@ -65,7 +65,7 @@ describe("data set 2", () => {
     expect(table).toEqual([
       ["carrier_station", "2x2", 5, 60, "service_post"], ["clay_pit", "2x2", 6, 40, "producer"], ["reed_camp", "2x2", 5, 35, "producer"],
       ["basket_weaver", "2x2", 5, 55, "producer"], ["kiln", "2x2", 6, 70, "producer"], ["goods_yard", "4x3", 6, 80, "storage"],
-      ["trading_court", "2x2", 5, 70, "vendor"], ["mender_yard", "2x2", 4, 45, "service_post"], ["healer_hut", "1x1", 2, 35, "service_post"],
+      ["trading_court", "2x2", 5, 70, "vendor"], ["mender_yard", "2x2", 3, 45, "service_post"], ["healer_hut", "1x1", 2, 35, "service_post"],
       ["steward_hall", "4x4", 10, 300, "hall"], ["reckoner_office", "2x2", 4, 70, "service_post"],
       ["garden_bed", "1x1", 0, 8, "garden"], ["palm_row", "1x1", 0, 10, "garden"],
     ]);
@@ -98,7 +98,7 @@ describe("data set 2", () => {
       riseDelayByTaxStep: [1, 1, 2, -1, -1], wagesForFilledJobsOnly: true, unpaidWagesMood: -12, seasonalHandsAreIdle: false,
       sendAtPercent: 50, askAtPercent: 50, fullStoreMonths: 8, fullStoreFamilies: 1,
     });
-    expect(set2.town?.lentWhenNone.map((i) => set2.buildings[i]?.id).sort()).toEqual(["food_stall", "granary", "reckoner_office", "steward_hall", "watch_post", "well"]);
+    expect(set2.town?.lentWhenNone.map((i) => set2.buildings[i]?.id).sort()).toEqual(["food_stall", "granary", "mender_yard", "reckoner_office", "steward_hall", "watch_post", "well"]);
     // A fed, employed, cared-for town at the default steps leaves room to feel a tax step.
     expect(set2.mood.base + set2.mood.employedBonus + set2.mood.fedBonus + set2.mood.healedBonus).toBe(90);
     const strands = set2.strands as NonNullable<ContentDb["strands"]>;
@@ -116,7 +116,7 @@ describe("data set 2", () => {
     });
     expect(m2?.goals.map((g) => g.kind)).toEqual(["population", "housing_tier", "strand"]);
     expect(m2?.councilSteps.reduce((sum, s) => sum + s.rings, 0)).toBe(900);
-    expect(m2?.allowedBuildings.map((i) => set2.buildings[i]?.id)).not.toContain("mender_yard");
+    expect(m2?.allowedBuildings.map((i) => set2.buildings[i]?.id)).toEqual(expect.arrayContaining(["healer_hut", "mender_yard"]));
   });
 });
 
@@ -125,6 +125,7 @@ describe("data set 2: broken data is refused with the path of the fault", () => 
   const town = (change: (doc: Json) => void) => altered("town", change);
   const strands = (change: (doc: Json) => void) => altered("strands", change);
   const mission = (change: (doc: Json) => void) => altered("missions", change);
+  const risk = (change: (doc: Json) => void) => altered("townRisk", change);
   const producer = (doc: Json, id: string): Json => obj(byId(doc, id), "producer");
   const recipe = (doc: Json, id: string): Json => item(producer(doc, id), "recipes", 0);
 
@@ -185,6 +186,15 @@ describe("data set 2: broken data is refused with the path of the fault", () => 
     "an order that starts under its least": [mission((d) => { obj(d, "wareOrder")["firstUnits"] = 10; }), /firstUnits/],
     "families who come untold": [mission((d) => { obj(d, "familyWave")["leadMonths"] = 0; }), /leadMonths/],
     "a plan with better houses than the mission allows": [mission((d) => { obj(obj(obj(d, "referencePlan"), "housing"), "better")["tier"] = "painted_house"; }), /better\.tier/],
+    // wear, health and discontent
+    "wear that nobody can set back": [risk((d) => { obj(d, "wear")["service"] = "watch_fire"; }), /townRisk\.wear\.service/],
+    "a road that wears": [risk((d) => { item(obj(d, "wear"), "faster", 0)["building"] = "road_dirt"; }), /faster\[0\]/],
+    "a kind that wears faster twice": [risk((d) => { const list = obj(d, "wear")["faster"] as unknown[]; list.push(list[0]); }), /townRisk\.wear\.faster/],
+    "parts of the health that do not make a hundred": [risk((d) => { obj(obj(d, "health"), "parts")["room"] = 30; }), /sum to 100/],
+    "a sickness that outlasts the healer's care": [risk((d) => { obj(d, "health")["sickDays"] = 90; }), /must last longer than a sickness/],
+    "sickness without a word before it": [risk((d) => { obj(d, "health")["noticeMonths"] = 0; }), /noticeMonths/],
+    "families leaving a town others still come to": [risk((d) => { obj(d, "discontent")["belowMood"] = 90; }), /belowMood/],
+    "a rule nobody knows": [risk((d) => { d["thieves"] = {}; }), /thieves/],
     // closure bounds
     "a first house that waits for a building nobody knows": [altered("closureTown", (d) => { d["firstTaxedHouse"] = ["bakery"]; }), /firstTaxedHouse/],
   };
@@ -198,11 +208,12 @@ describe("data set 2: broken data is refused with the path of the fault", () => 
   it("without the town rules mission 2 does not compile: nothing would pay its wages", () => {
     const without = { ...rawMission2Content };
     delete without.town;
+    delete without.townRisk;
     expect(() => compileContent(without)).toThrow(/no town rules/);
   });
 
   it("the unchanged copies used above still compile", () => {
-    for (const key of ["buildingRules", "town", "strands", "missions", "moreServices", "closureTown"] as const) {
+    for (const key of ["buildingRules", "town", "strands", "missions", "moreServices", "closureTown", "townRisk"] as const) {
       expect(compileContent(altered(key, () => undefined)).dataVersion).toBe(loadMission2Content().dataVersion);
     }
   });

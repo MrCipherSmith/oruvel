@@ -19,7 +19,7 @@ import {
 } from "../systems/build/build";
 import { emptyCensus, moodOf, takeCensus } from "../systems/city/census";
 import {
-  BUILDING_REPORTS, REPORT_BURNING, REPORT_CART_NOWHERE, REPORT_NO_INPUT, REPORT_OUTPUT_FULL, REPORT_YARD_NOWHERE, REPORT_IDLE, REPORT_NO_ROAD, REPORT_NO_WORKERS, REPORT_RUBBLE, REPORT_STORE_NOTHING, REPORT_SWITCHED_OFF, accessTileOf,
+  BUILDING_REPORTS, REPORT_BURNING, REPORT_CART_NOWHERE, REPORT_NO_INPUT, REPORT_OUTPUT_FULL, REPORT_YARD_NOWHERE, REPORT_IDLE, REPORT_NO_ROAD, REPORT_NO_WORKERS, REPORT_RUBBLE, REPORT_RUBBLE_WORN, REPORT_STORE_NOTHING, REPORT_SWITCHED_OFF, accessTileOf,
   dayOfTick, efficiencyPercent, hasGroundwater, hasRoadAccess, houseWater, housesServedBy, isSwitchedOff, kindOf, placementWarningAt, staffOf, waterReachRect, workersNeededBy,
 } from "../systems/city/rules";
 import type { BuildingReport, PlacementWarning, ReachRect } from "../systems/city/rules";
@@ -53,6 +53,11 @@ import { townHasFood, townHasWater, townStage } from "../systems/mission/trouble
 import type { TownStage } from "../systems/mission/trouble";
 import type { FundsState, GoalKind, LedgerLine, MissionStatus } from "../systems/mission/mission";
 import { canCatchFire, checkRebuild } from "../systems/risk/fire";
+import { inCare } from "../systems/risk/health";
+import type { RubbleCause } from "../systems/risk/rubble";
+import { wearRise } from "../systems/risk/wear";
+import { careAnswer } from "./care";
+import type { CareAnswer } from "./care";
 import type { LoggedCommand, RejectReason } from "./commands";
 import { cordTicksLeft, houseTaxParts } from "../systems/economy/month";
 import { underWayTo } from "../systems/goods/cartage";
@@ -439,6 +444,10 @@ export interface HouseAnswer {
   readonly waterLevel: number;
   /** Months of supply per good in the larder, in tenths of a month, for the goods it holds. */
   readonly larder: readonly { readonly good: number; readonly monthsTenths: number }[];
+  /** Days the sickness of the house still lasts; 0 = its people are well. */
+  readonly sickDays: number;
+  /** True while the house is in a healer's care: it does not fall sick, and a sickness ends with nobody leaving. */
+  readonly inCare: boolean;
   /** Checklist of the present tier. */
   readonly needs: readonly NeedLine[];
   /** Checklist of the next tier ("missing for next tier"), or null at the highest tier. */
@@ -477,6 +486,10 @@ export interface BuildingsView {
   readonly fireRisk: ReadonlyIntArray;
   /** Day changes the building still burns; 0 = it does not burn. */
   readonly burnDays: ReadonlyIntArray;
+  /** Wear, 0 up to ContentDb.risk.eventAt; on rubble left by a collapse the full value. */
+  readonly wear: ReadonlyIntArray;
+  /** House: day changes its people are still sick; 0 = well. */
+  readonly sickDays: ReadonlyIntArray;
   /** 0 = sound, 1 = rubble of its kind (the footprint is kept, nothing works), 2 = rebuilt from rubble. */
   readonly ruin: ReadonlyIntArray;
   /** The heading the player chose, in quarter turns clockwise from the south PLUS ONE (1 to 4); 0 = none: it looks at a road beside it. */
@@ -485,6 +498,12 @@ export interface BuildingsView {
   canCatchFire(slot: number): boolean;
   /** True while the building shows the fire warning mark: its risk is at ContentDb.risk.markerAt or above. */
   fireMarked(slot: number): boolean;
+  /** False for what does not wear as it stands now: a plot, a garden, a well, rubble, a house nobody lives in, and everything in a mission without a mender's yard. */
+  canWear(slot: number): boolean;
+  /** True while a building that stands shows the wear warning mark: its wear is at ContentDb.risk.markerAt or above. */
+  wearMarked(slot: number): boolean;
+  /** What brought down the building whose rubble lies in a slot; null when no rubble lies there. */
+  rubbleFrom(slot: number): RubbleCause | null;
   /** Whether the building in a slot is switched off: by its own switch ("building", which counts first), with its sector, or not (null). */
   switchedOff(slot: number): "building" | "sector" | null;
   /** The producer in a slot, or null for any other building, and until line 2 fills it. */
@@ -690,6 +709,8 @@ export interface SimView {
   labour(): LabourAnswer;
   /** What the town makes, uses and stores, good by good; empty in a town without town rules. */
   goodsBook(): GoodFlowAnswer[];
+  /** Fire, wear, health and discontent on one page; null in a town without these rules. A new object per call. */
+  care(): CareAnswer | null;
   /** The annals: one entry per closed month, oldest first (systems/mission/annals.ts). A new list per call. */
   annals(): AnnalMonth[];
   readonly start: StartParameters;
@@ -789,6 +810,11 @@ export function createView(ctx: SimContext): SimView {
     get burnDays() { return state.buildings.burnDays; },
     get ruin() { return state.buildings.ruin; },
     get turnPlusOne() { return state.buildings.turnPlusOne; },
+    get wear() { return state.buildings.wear; },
+    get sickDays() { return state.buildings.sickDays; },
+    canWear: (slot) => live(slot) && wearRise(ctx, slot) > 0,
+    wearMarked: (slot) => live(slot) && state.buildings.ruin[slot] !== RUIN_RUBBLE && (state.buildings.wear[slot] as number) >= content.risk.markerAt,
+    rubbleFrom: (slot) => (!live(slot) || state.buildings.ruin[slot] !== RUIN_RUBBLE ? null : state.buildings.wear[slot] === 0 ? "fire" : "wear"),
     canCatchFire: (slot) => live(slot) && canCatchFire(content, state.buildings, slot),
     fireMarked: (slot) => live(slot) && (state.buildings.fireRisk[slot] as number) >= content.risk.markerAt,
     switchedOff: (slot) => (!live(slot) || !isSwitchedOff(ctx, slot) ? null : state.buildings.off[slot] === 1 ? "building" : "sector"),
@@ -804,7 +830,7 @@ export function createView(ctx: SimContext): SimView {
       if (code === REPORT_CART_NOWHERE && supply.cart(slot) === null) code = 0;
       // So does a stall's: a road was joined, or grain came in, since its buyer last looked.
       if (code === REPORT_STORE_NOTHING && supply.buy(slot) === null) code = 0;
-      if (state.buildings.ruin[slot] === RUIN_RUBBLE) code = REPORT_RUBBLE;
+      if (state.buildings.ruin[slot] === RUIN_RUBBLE) code = state.buildings.wear[slot] === 0 ? REPORT_RUBBLE : REPORT_RUBBLE_WORN;
       else if (state.buildings.burnDays[slot] !== 0) code = REPORT_BURNING;
       else if (isSwitchedOff(ctx, slot)) code = REPORT_SWITCHED_OFF;
       else if (!hasRoadAccess(ctx, slot)) code = REPORT_NO_ROAD;
@@ -1055,6 +1081,8 @@ export function createView(ctx: SimContext): SimView {
         onCord: cordTicksLeft(ctx, slot) > 0, cordTicksLeft: cordTicksLeft(ctx, slot), taxThousandths: houseTaxParts(ctx, slot),
         waterLevel: houseWater(ctx, slot),
         larder,
+        sickDays: b.sickDays[slot] as number,
+        inCare: inCare(ctx, slot),
         needs,
         nextNeeds,
       };
@@ -1159,6 +1187,7 @@ export function createView(ctx: SimContext): SimView {
     treasury: () => treasuryAnswer(ctx),
     labour: () => labourAnswer(ctx),
     goodsBook: () => goodsBookAnswer(ctx),
+    care: () => careAnswer(ctx),
     annals: () => annalMonths(state),
     start: {
       missionId: state.missionId, mapId: state.mapId, seed: state.seed, startTick: state.startTick,

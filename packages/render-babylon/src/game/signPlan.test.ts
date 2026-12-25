@@ -87,7 +87,7 @@ describe("signs over buildings: which and how", () => {
     const buildings = {
       slots: count, alive: all(1), kind: all(house), burnDays: all(0), builtDay: all(0), y: all(4), w: all(2), h: all(2),
       x: all(0).map((_, i) => i * 2), fireRisk: all(70).map((risk, i) => (i === 7 ? 90 : risk)),
-      idAt: (slot: number) => slot, report: () => null, fireMarked: () => true,
+      idAt: (slot: number) => slot, report: () => null, fireMarked: () => true, wearMarked: () => false, sickDays: all(0),
     };
     const plan = planSigns({ tick: 0, buildings } as unknown as SimView, content, { ...tuning, fullSigns: { ...tuning.fullSigns, fireRisk: 3 }, fullSignSpacing: { ...tuning.fullSignSpacing, fireRisk: 10 } });
     expect(plan).toHaveLength(count);
@@ -95,6 +95,21 @@ describe("signs over buildings: which and how", () => {
     // A house that burns has no sign: its fire is seen.
     const burning = planSigns({ tick: 0, buildings: { ...buildings, burnDays: all(1) } } as unknown as SimView, content, tuning);
     expect(burning).toEqual([]);
+  });
+
+  it("say that walls are worn and that people are ill, the worst first, and nothing of it while the house burns", () => {
+    const count = 8;
+    const house = content.buildings.findIndex((kind) => kind.role === "house");
+    const all = (value: number): number[] => Array.from({ length: count }, () => value);
+    const buildings = {
+      slots: count, alive: all(1), kind: all(house), burnDays: all(0), builtDay: all(0), y: all(4), w: all(2), h: all(2), x: all(0).map((_, i) => i * 12),
+      fireRisk: all(0), idAt: (slot: number) => slot, report: () => null, fireMarked: () => false,
+      wear: [70, 95, 60, 0, 0, 0, 0, 0], wearMarked: (slot: number) => slot < 3, sickDays: [0, 0, 0, 5, 12, 0, 0, 0],
+    };
+    const plan = planSigns({ tick: 0, buildings } as unknown as SimView, content, tuning);
+    expect(plan.filter((sign) => sign.kind === "worn").map((sign) => sign.slot)).toEqual([1, 0, 2]);
+    expect(plan.filter((sign) => sign.kind === "sick").map((sign) => sign.slot)).toEqual([4, 3]);
+    expect(planSigns({ tick: 0, buildings: { ...buildings, burnDays: all(1) } } as unknown as SimView, content, tuning)).toEqual([]);
   });
 
   it("have a size of their own at every zoom step, in between and beyond", () => {

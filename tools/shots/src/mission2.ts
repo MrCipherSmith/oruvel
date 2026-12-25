@@ -39,7 +39,7 @@ const loadBaseContent = () => {
 };`],
   // A bare mission id is a sandbox town.
   ["forPictures ? { ...mission, startFunds: STAGED_FUNDS } : mission", "{ id: mission.id }"],
-  // Every model: the mender's yard is in set 2 and not allowed in mission 2.
+  // Every model of the kit.
   ['loadGameKit("./kit/", modelFilesFor(content))', 'loadGameKit("./kit/")'],
 ];
 

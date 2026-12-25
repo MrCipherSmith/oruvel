@@ -1,0 +1,32 @@
+{
+  "_note": "Wear, health and discontent (PRD 7.11, FR-RISK-01, 04, 06, 07, 09; roadmap M2-11; decision D_m2_risks). They belong to a town that can build what stands against them, so mission 1's data set does not hold this file, and a mission that does not allow a mender's yard (a healer's hut) has no wear (no sickness). The mark at 60, the full value of 100 and the price of rebuilding are those of risk.json, so that one sign and one price mean the same for both. All values are tunables.",
+  "wear": {
+    "service": "building_care",
+    "risePerMonth": 3,
+    "faster": [
+      { "building": "granary", "perMonth": 5 },
+      { "building": "goods_yard", "perMonth": 5 },
+      { "building": "clay_pit", "perMonth": 5 }
+    ],
+    "collapseChancePercentPerMonth": 8
+  },
+  "health": {
+    "parts": { "healer": 40, "water": 25, "food": 15, "room": 20 },
+    "goodWaterLevel": 2,
+    "goodFoodKinds": 2,
+    "roomPercent": 10,
+    "sickBelow": 45,
+    "noticeMonths": 2,
+    "sickChancePercentPerMonth": 4,
+    "sickDays": 36,
+    "visitSavesDays": 18,
+    "leavePercent": 25,
+    "maxSickPercent": 10,
+    "spreadPerThousandPerDay": 5
+  },
+  "discontent": {
+    "belowMood": 30,
+    "noticeMonths": 2,
+    "leavePercentAtZero": 10
+  }
+}

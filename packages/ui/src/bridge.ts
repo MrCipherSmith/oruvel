@@ -370,6 +370,8 @@ interface InspectorCommon {
   readonly following?: boolean;
   /** How near a building that can burn is to a fire; absent for everything else (FR-RISK-01). */
   readonly fireRisk?: FireRiskSample;
+  /** How worn the walls are, in the same words; absent for what does not wear (FR-RISK-01, mission 2). */
+  readonly wear?: FireRiskSample;
   /** Rubble only: what the action "rebuild" costs (FR-RISK-03). */
   readonly rebuild?: RebuildSample;
   /** More sentences on how the thing works here and now (a watch post's round). `warn` marks one that names a fault. */

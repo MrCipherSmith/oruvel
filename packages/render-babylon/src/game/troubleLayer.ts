@@ -39,6 +39,8 @@ const HOME_THINGS = Object.keys(HOME_MODELS) as HomeThing[];
 
 /** Places in a house lot's frame (the recipe's: x right, y up, z to the front). The gate is left of the middle. */
 const GATE: readonly [number, number, number] = [-0.45, 0.04, 0.84];
+/** Beside the gate, along the fence: where a sick person lies in the air. */
+const BED: readonly [number, number, number] = [0.42, 0.04, 0.8];
 const HEARTH_BY_TIER: readonly (readonly [number, number, number])[] = [
   // The reed shelter has its fire pit here; the other houses keep the place clear.
   [0.36, 0.04, 0.2],
@@ -48,7 +50,7 @@ const OPENINGS_MOST = 4;
 /** Tiles around a fire that are asked for things that catch its light. */
 const LIGHT_TILES = 3;
 
-type TroubleKind = "fire" | "ruin" | "out";
+type TroubleKind = "fire" | "ruin" | "fallen" | "out";
 
 interface Trouble {
   readonly id: number;
@@ -221,9 +223,13 @@ export class TroubleLayer {
         this.addTrouble("fire", id, slot, burnDays, memory.started.get(id) ?? null, 0);
       } else if (rubble) {
         const tick = memory.burnt.get(id);
+        const fell = memory.fallen.get(id);
         if (tick !== undefined) this.addTrouble("ruin", id, slot, 0, tick, 1);
+        else if (fell !== undefined) this.addTrouble("fallen", id, slot, 0, fell, 0);
       } else if (out !== undefined) this.addTrouble("out", id, slot, 0, out.tick, out.soot);
-      if (!rubble) this.addHome(id, slot, burnDays > 0, daily);
+      if (rubble) continue;
+      const home = this.addHome(id, slot, burnDays > 0, daily);
+      this.addDust(id, slot, Math.max(home, burnDays > 0 ? 0 : this.wornDust(slot)));
     }
     // Smoke has to be drawn from the back: seen from the default heading that is from the north-west.
     this.troubles.sort((a, b) => a.x + a.y - b.x - b.y || a.id - b.id);
@@ -251,9 +257,24 @@ export class TroubleLayer {
     this.homeFacts = facts;
   }
 
-  private addHome(id: number, slot: number, burns: boolean, daily: boolean): void {
+  private addDust(id: number, slot: number, percent: number): void {
     const { buildings } = this.view;
-    if (this.content.buildings[buildings.kind[slot] ?? -1]?.role !== "house") return;
+    if (percent > 0) this.dusty.push({ id, dust: percent / 100, seed: seedOf(buildings.x[slot] ?? 0, buildings.y[slot] ?? 0) });
+  }
+
+  /** The dust of a building whose walls are worn (mission 2; D_m2_risks): from its mark on, thicker until it may fall in. */
+  private wornDust(slot: number): number {
+    const { buildings } = this.view;
+    if (!buildings.wearMarked(slot)) return 0;
+    const { markerAt, eventAt } = this.content.risk;
+    const { from, to } = this.look.worn;
+    return from + ((to - from) * Math.min(1, ((buildings.wear[slot] ?? 0) - markerAt) / Math.max(1, eventAt - markerAt)));
+  }
+
+  /** Notes what stands in a house's yard, and returns the dust on the house. */
+  private addHome(id: number, slot: number, burns: boolean, daily: boolean): number {
+    const { buildings } = this.view;
+    if (this.content.buildings[buildings.kind[slot] ?? -1]?.role !== "house") return 0;
     const residents = buildings.residents[slot] ?? 0;
     if (residents > 0 && (daily || this.homeId[slot] !== id)) {
       const house = this.view.house(slot);
@@ -265,10 +286,11 @@ export class TroubleLayer {
     const tier = buildings.tier[slot] ?? 0;
     const look = homeLook({
       residents, arriving: buildings.arriving[slot] ?? 0, tier, burns, fed: (facts & 1) !== 0, watered: (facts & 2) !== 0, closed: this.memory.closed.has(id),
+      sick: (buildings.sickDays[slot] ?? 0) > 0,
     }, this.look);
-    if (look.hearth === null && !look.barred) return;
+    if (look.hearth === null && !look.barred) return 0;
     this.homes.push({ slot, tier, look });
-    if (look.dust > 0) this.dusty.push({ id, dust: look.dust / 100, seed: seedOf(buildings.x[slot] ?? 0, buildings.y[slot] ?? 0) });
+    return look.dust;
   }
 
   private addTrouble(kind: TroubleKind, id: number, slot: number, burnDays: number, tick: number | null, sootThen: number): void {
@@ -321,7 +343,7 @@ export class TroubleLayer {
     const { occupant } = this.view.grid.layers;
     const best = new Map<number, { neighbour: Neighbour; away: number }>();
     for (const fire of this.troubles) {
-      if (fire.kind === "out") continue;
+      if (fire.kind === "out" || fire.kind === "fallen") continue;
       const own = fire.id;
       for (let y = Math.max(0, fire.y - LIGHT_TILES); y < Math.min(height, fire.y + fire.h + LIGHT_TILES); y++) {
         for (let x = Math.max(0, fire.x - LIGHT_TILES); x < Math.min(width, fire.x + fire.w + LIGHT_TILES); x++) {
@@ -423,6 +445,8 @@ export class TroubleLayer {
       drawLastSmoke(place, 1, trouble.tick, frame, pieces);
       drawFall(place, since, frame, pieces);
       drawRubble(place, days, trouble.tick, frame, pieces);
+    } else if (trouble.kind === "fallen") {
+      drawFall(place, since, frame, pieces);
     } else if (trouble.tick !== null) {
       amounts.soot = look.putOut.sootDays <= 0 ? 0 : trouble.sootThen * Math.max(0, 1 - days / look.putOut.sootDays);
       amounts.glow = 0;
@@ -470,6 +494,7 @@ export class TroubleLayer {
       if (look.hearth !== null) this.put(look.hearth === "lit" ? "hearthLit" : "hearthCold", slot, at, size, look.hearth === "lit");
       if (look.jars !== null) this.put(look.jars === "full" ? "jarFull" : "jarsDry", slot, GATE, size, false);
       if (look.barred) this.put("barred", slot, GATE, 1, false);
+      if (look.bed) this.put("bed", slot, BED, size, false);
     }
     for (const name of HOME_THINGS) things[name].flush();
   }

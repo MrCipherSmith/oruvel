@@ -11,6 +11,7 @@ import type { ContentDb, SignKind } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 import type { SignLine, SignNote } from "@rc/ui";
 
+import { monthsToFall } from "../refbook/careFacts";
 import { craftWords } from "../refbook/craftFacts";
 import { haulWords } from "../refbook/haulFacts";
 
@@ -21,13 +22,15 @@ export const nothingToSell = (view: SimView, content: ContentDb, slot: number): 
 /** True for a workshop that stands because it has nothing to work with (mission 2). */
 export const nothingToWorkWith = (view: SimView, slot: number): boolean => view.buildings.producer(slot)?.idle === "noInput";
 
-/** The signs a building has a reason for now, by the simulation's own words. A house carries only the danger sign. */
+/** The signs a building has a reason for now, by the simulation's own words. A house carries only the signs of danger, of worn walls and of sickness. */
 export function signKinds(view: SimView, content: ContentDb, slot: number): SignKind[] {
   const { buildings } = view;
   if (slot < 0 || buildings.alive[slot] !== 1 || (buildings.burnDays[slot] ?? 0) > 0) return [];
   const report = content.buildings[buildings.kind[slot] ?? -1]?.role === "house" ? null : buildings.report(slot);
   const out: SignKind[] = report === "report.noRoad" ? ["noRoad"] : report === "report.noWorkers" || report === "report.idle" ? ["noHands"] : nothingToSell(view, content, slot) || nothingToWorkWith(view, slot) ? ["noGoods"] : [];
   if (buildings.fireMarked(slot)) out.push("fireRisk");
+  if (buildings.wearMarked(slot)) out.push("worn");
+  if ((buildings.sickDays[slot] ?? 0) > 0) out.push("sick");
   return out;
 }
 
@@ -92,6 +95,25 @@ function noteOf({ view, content, advice }: SignWordsDeps, slot: number, kind: Si
             : { key: "sign.fireRisk.grows", params: { risk, cap, months: { key: "guide.span.months", count: months } } },
         { key: "sign.fireRisk.watch" }, advice(slot, kind),
       ],
+    };
+  }
+  if (kind === "worn") {
+    const cap = content.risk.eventAt;
+    const months = monthsToFall(view, content, slot);
+    return {
+      kind, wrong: { key: "sign.worn.wrong" },
+      help: [
+        months === 0 ? { key: "sign.worn.full", params: { cap } } : { key: "sign.worn.grows", params: { wear: buildings.wear[slot] ?? 0, cap, months: { key: "guide.span.months", count: months } } },
+        { key: "sign.worn.mender" }, advice(slot, kind),
+      ],
+    };
+  }
+  if (kind === "sick") {
+    const house = view.house(slot);
+    const visited = house?.inCare === true;
+    return {
+      kind, wrong: { key: "sign.sick.wrong" },
+      help: [{ key: "sign.sick.days", params: { days: { key: "guide.span.days", count: house?.sickDays ?? 0 } } }, ...(visited ? [{ key: "sign.sick.visited" }] : [{ key: "sign.sick.alone" }, advice(slot, kind)])],
     };
   }
   if (kind === "noRoad") {

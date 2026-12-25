@@ -28,11 +28,9 @@
 // sets the risk of every building within the service radius of each tile it stands on to 0,
 // and puts out any of them that burns (systems/walkers calls `wardenPasses`).
 //
-// RUBBLE. A building that burns down is removed like a cleared one: its goods are lost, its
-// people leave as a family on foot, its walkers lose their home. In its place stands rubble:
-// a new building row of the same kind and footprint with `ruin` = RUIN_RUBBLE, which has no
-// road access for any rule, so it houses, employs, stores and serves nothing. "rebuild"
-// turns it back into a working building for `risk.rebuildCostPercent` of its cost; families
+// RUBBLE. A building that burns down leaves rubble (systems/risk/rubble.ts), as one does that comes down
+// from wear (systems/risk/wear.ts); its goods are lost. "rebuild" turns rubble back into a
+// working building for `risk.rebuildCostPercent` of its cost, whatever brought it down; families
 // then come back through migration like to any vacant lot. Clearing rubble pays nothing.
 import type { BuildingKindDef, ContentDb } from "@rc/content";
 import type { RebuildCommand } from "../../api/commands";
@@ -44,18 +42,15 @@ import { chance, rngStreamIndex } from "../../kernel/rng";
 import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext } from "../../kernel/state";
 import type { Failure } from "../build/build";
-import { canAfford, demolishBuilding, fail, forgetGoneBuildings, placementCost, stampOccupant } from "../build/build";
-import { newBuilding } from "../city/entities";
+import { canAfford, fail, placementCost } from "../build/build";
 import { dayOfTick, kindOf } from "../city/rules";
-import { stampDesirability } from "../desirability/desirability";
-import { BOOK_BURNT } from "../goods/book";
-import { sendAway } from "../housing/housing";
 import {
   ANNAL_BURNT_HOUSES, ANNAL_BURNT_OTHERS, ANNAL_BURNT_STORES, ANNAL_FIRES, ANNAL_FIRES_OUT, ANNAL_FIRES_SPREAD, ANNAL_LEFT_FIRE, ANNAL_MARKED,
   ANNAL_REBUILT, tally,
 } from "../mission/annals";
 import { LEDGER_REPAIRS, book } from "../mission/mission";
 import { questionFire } from "../mission/question";
+import { turnToRubble } from "./rubble";
 
 const EVENTS_STREAM = rngStreamIndex("events");
 
@@ -142,28 +137,10 @@ function burnDown(ctx: SimContext, slot: number): void {
   const b = state.buildings;
   const kindIndex = b.kind[slot] as number;
   const kind = kindOf(ctx.content, b, slot);
-  const x = b.x[slot] as number;
-  const y = b.y[slot] as number;
-  const w = b.w[slot] as number;
-  const h = b.h[slot] as number;
-  const builtDay = b.builtDay[slot] as number;
-  const turnPlusOne = b.turnPlusOne[slot] as number;
   const previous = idOfSlot(b, slot);
-  // The people walk away while the door still stands; the goods burn with the house.
-  sendAway(ctx, slot, b.residents[slot] as number, ANNAL_LEFT_FIRE);
   tally(state, kind.role === "house" ? ANNAL_BURNT_HOUSES : kind.storage !== null ? ANNAL_BURNT_STORES : ANNAL_BURNT_OTHERS, 1);
-  demolishBuilding(ctx, slot, BOOK_BURNT);
-  forgetGoneBuildings(state);
-  const rubble = newBuilding(state, kindIndex, x, y, w, h, builtDay);
-  if (rubble < 0) throw new SimInvariantError("no slot for rubble after a building was removed");
-  b.ruin[rubble] = RUIN_RUBBLE;
-  // Rebuilt, it looks where it looked.
-  b.turnPlusOne[rubble] = turnPlusOne;
-  const id = idOfSlot(b, rubble);
-  stampOccupant(state.grid, x, y, w, h, id);
-  stampDesirability(state.grid, state.grid.layers.desirability, kind, x, y, w, h, 1);
-  ctx.events.push({ kind: "buildingAdded", id, building: kindIndex, x, y });
-  ctx.events.push({ kind: "buildingBurnt", id, previous, building: kindIndex, x, y });
+  const rubble = turnToRubble(ctx, slot, "fire", ANNAL_LEFT_FIRE);
+  ctx.events.push({ kind: "buildingBurnt", id: idOfSlot(b, rubble), previous, building: kindIndex, x: b.x[rubble] as number, y: b.y[rubble] as number });
 }
 
 function burn(ctx: SimContext): void {
@@ -276,14 +253,16 @@ export function rebuild(ctx: SimContext, cmd: RebuildCommand): Failure | null {
   const b = state.buildings;
   const slot = check.slot;
   book(state, LEDGER_REPAIRS, -check.cost);
+  const after = b.wear[slot] === 0 ? "fire" : "wear";
   b.ruin[slot] = RUIN_REBUILT;
+  b.wear[slot] = 0;
   tally(state, ANNAL_REBUILT, 1);
   // It stands anew from today: the refund window and its place in the order of staffing.
   const today = dayOfTick(ctx.content, state.tick);
   b.builtDay[slot] = today > 0xffff ? 0xffff : today;
   ctx.events.push({
     kind: "buildingRebuilt", id: idOfSlot(b, slot), building: b.kind[slot] as number,
-    x: b.x[slot] as number, y: b.y[slot] as number, cost: check.cost,
+    x: b.x[slot] as number, y: b.y[slot] as number, cost: check.cost, after,
   });
   return null;
 }

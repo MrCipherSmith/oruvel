@@ -13,6 +13,7 @@ import { SIGN_KINDS, type BuildingKindDef, type ContentDb, type KnotDef, type Mi
 import type { BookEntry, BookFigure, BookLine, BookSample, BookSection, TextParams } from "@rc/ui";
 
 import { stepParams, stepWord, type StepTerms } from "../guide/councilSteps";
+import { HEALTH_PARTS, partPoints } from "./careFacts";
 import type { KeyListRow } from "../input/keyList";
 
 /** Finds the picture of a thing, or the portrait of people, in the game's kit: an address, or null when the kit has none. */
@@ -211,8 +212,8 @@ export function buildBook(inputs: BookInputs): BookSample {
     if (kind.storage !== null && !kind.storage.accepts.includes("food")) return [line("book.building.yard.1"), line("book.building.yard.2"), line("book.building.yard.3")];
     if (kind.vendor?.sells.includes("crafted") === true) return [line("book.building.court.1"), line("book.building.court.2"), line("book.building.court.3")];
     if (kind.patrol !== null && kind.role === "service_post" && kind.service !== risk.fireService) {
-      const own: TextKey = kind.carriedWaterLevel > 0 ? "book.building.post.water" : kind.service === town.healService ? "book.building.post.heal" : kind.service === town.taxService ? "book.building.post.tax" : "book.building.post.service";
-      return [line(own), line("book.building.post.round", { days: days(kind.patrol.intervalDays), steps: tiles(kind.patrol.stepBudget), radius: within(walkers.serviceRadius) }), line("book.building.post.lasts", { days: days(content.services[kind.service]?.durationDays ?? 0) })];
+      const own: TextKey = kind.carriedWaterLevel > 0 ? "book.building.post.water" : kind.service === town.healService ? "book.building.post.heal" : kind.service === town.taxService ? "book.building.post.tax" : kind.service === content.townRisk?.wear.service ? "book.building.post.mend" : "book.building.post.service";
+      return [line(own), line(kind.service === content.townRisk?.wear.service ? "book.building.post.round.mend" : "book.building.post.round", { days: days(kind.patrol.intervalDays), steps: tiles(kind.patrol.stepBudget), radius: within(walkers.serviceRadius) }), line("book.building.post.lasts", { days: days(content.services[kind.service]?.durationDays ?? 0) })];
     }
     return null;
   };
@@ -270,6 +271,8 @@ export function buildBook(inputs: BookInputs): BookSample {
     content.town === null || townLines(kind) === null ? null
       : kind.role === "garden" ? ["houses.steps"]
         : kind.role === "hall" || kind.service === content.town.taxService ? ["treasury.tax"]
+          : content.townRisk !== null && kind.service === content.townRisk.wear.service ? ["care.wear", "fire.watch"]
+            : content.townRisk !== null && kind.service === content.town.healService ? ["care.health", "buildings.services"]
           : kind.role === "service_post" ? ["buildings.services", "goals.crown"] : ["buildings.crafts", "houses.sectors"];
   const buildingSee = (kind: BuildingKindDef): string[] =>
     townSee(kind) ?? (kind.role === "house" ? ["houses.steps", "houses.needs"]
@@ -663,6 +666,62 @@ export function buildBook(inputs: BookInputs): BookSample {
     ],
   };
 
+  // ---- the care for a town: wear, health, discontent (mission 2; D_m2_risks)
+  const care: BookSection[] = [];
+  if (content.townRisk !== null && content.town !== null) {
+    const { wear, health, discontent } = content.townRisk;
+    const { healService } = content.town;
+    const usual = wear.risePerMonth[house === undefined ? -1 : content.buildings.indexOf(house)] ?? 0;
+    const monthsAt = (rise: number, value: number): number => (rise > 0 ? Math.ceil(value / rise) : 0);
+    const yard = kinds.find((kind) => kind.service === wear.service);
+    const hut = kinds.find((kind) => kind.service === healService);
+    const faster = kinds.filter((kind) => (wear.risePerMonth[content.buildings.indexOf(kind)] ?? 0) > usual);
+    const entries: BookEntry[] = [];
+    if (yard !== undefined) {
+      entries.push({
+        id: "care.wear", titleKey: "book.care.wear", picture: picture("buildings", yard.id),
+        lines: [
+          line("book.care.wear.1", { rise: usual, cap: risk.eventAt }),
+          line("book.care.wear.2", { mark: risk.markerAt, cap: risk.eventAt, months: months(monthsAt(usual, risk.markerAt)) }),
+          line("book.care.wear.3", { chance: wear.collapseChancePercent, percent: risk.rebuildCostPercent }),
+          line("book.care.wear.4", { radius: within(walkers.serviceRadius) }),
+        ],
+        figures: [
+          ...faster.map((kind) => figure(kind.nameKey, "book.val.riskPerMonth", { count: wear.risePerMonth[content.buildings.indexOf(kind)] ?? 0, cap: risk.eventAt })),
+          figure("book.fig.wearRest", "book.val.riskPerMonth", { count: usual, cap: risk.eventAt }),
+          figure("book.fig.wearMark", "book.val.outOf", { value: risk.markerAt, of: risk.eventAt }),
+          plain("book.fig.wearFullAfter", months(monthsAt(usual, risk.eventAt))),
+          figure("book.fig.wearChance", "book.val.percentPerMonth", { percent: wear.collapseChancePercent }),
+        ],
+        see: [buildingEntryId(yard), "fire.risk"],
+      });
+    }
+    if (hut !== undefined) {
+      entries.push({
+        id: "care.health", titleKey: "book.care.health", picture: picture("buildings", hut.id),
+        lines: [
+          line("book.care.health.1"), line("book.care.health.2", { below: health.sickBelow, months: months(health.noticeMonths) }),
+          line("book.care.health.3", { days: days(health.sickDays), percent: health.maxSickPercent }), line("book.care.health.4", { days: days(health.visitSavesDays), share: health.leavePercent }),
+        ],
+        figures: [
+          ...HEALTH_PARTS.map((part) => figure(`council.care.part.${part}`, "book.val.upTo", { value: partPoints(content, part) })),
+          figure("book.fig.sickBelow", "book.val.outOf", { value: health.sickBelow, of: 100 }),
+          figure("book.fig.sickChance", "book.val.percentPerMonth", { percent: health.sickChancePercent }),
+        ],
+        see: [buildingEntryId(hut), "buildings.services", "houses.needs"],
+      });
+    }
+    entries.push({
+      id: "care.unhappy", titleKey: "book.care.unhappy", picture: house === undefined ? null : picture("buildings", `${house.id}#1`),
+      lines: [
+        line("book.care.unhappy.1", { below: discontent.belowMood, months: months(discontent.noticeMonths) }), line("book.care.unhappy.2"), line("book.care.unhappy.3", { few: content.trouble.fewResidents }),
+      ],
+      figures: [figure("book.fig.unhappyBelow", "book.val.outOf", { value: discontent.belowMood, of: 100 })],
+      see: ["houses.arrivals", "treasury.tax", "treasury.wages"],
+    });
+    care.push({ id: "care", titleKey: "book.section.care", noteKey: "book.section.care.note", entries });
+  }
+
   // ---- fire and the watch
   const houseRise = house?.fireRisePerMonth ?? 0;
   const monthsTo = (level: number): number => (houseRise <= 0 ? 0 : ceilDiv(level, houseRise));
@@ -915,7 +974,7 @@ export function buildBook(inputs: BookInputs): BookSample {
       {
         // The signs as the map draws them (D_signs_speak), each with its sentence.
         id: "start.signs", titleKey: "book.start.signs", picture: null,
-        buildingSigns: SIGN_KINDS.map((kind) => ({ kind, line: line(`book.start.signs.${kind}`) })),
+        buildingSigns: SIGN_KINDS.filter((kind) => content.townRisk !== null || (kind !== "worn" && kind !== "sick")).map((kind) => ({ kind, line: line(`book.start.signs.${kind}`) })),
         lines: [line("book.start.signs.1"), line("book.start.signs.2"), line("book.start.signs.3"), line("book.start.signs.4")],
         figures: [],
         see: ["houses.hands", "fire.watch", "start.controls"],
@@ -927,7 +986,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     sections: [
       start, buildings,
       { id: "people", titleKey: "book.section.people", noteKey: "book.section.people.note", entries: people },
-      houses, river, food, fire, treasury, goals,
+      houses, river, food, fire, ...care, treasury, goals,
     ],
   };
 }

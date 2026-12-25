@@ -4,7 +4,7 @@
 // Cross-references between tables are compiled to indices; -1 means "none".
 import type { MissionDef } from "./map";
 import type {
-  ClosureTownDef, FamilyWaveDef, PavingDef, ProducerDef, SiteDef, StampDef, StrandsDef, TownDef, WareOrderDef,
+  ClosureTownDef, FamilyWaveDef, PavingDef, ProducerDef, SiteDef, StampDef, StrandsDef, TownDef, TownRiskDef, WareOrderDef,
 } from "./town";
 
 /** A message-catalogue key, for example "calendar.month.sprout". Never display text. */
@@ -673,6 +673,8 @@ export interface ContentDb {
   readonly closure: ClosureDef;
   /** The rules of a town that pays its way (tax, wages, workshops); null in a set without them (mission 1). */
   readonly town: TownDef | null;
+  /** Wear, health and discontent (data/risk-2.json); null in a set without them (mission 1). */
+  readonly townRisk: TownRiskDef | null;
   /** The strands of the reed crown and their knots; null in a set without them. */
   readonly strands: StrandsDef | null;
 }
@@ -712,6 +714,8 @@ export interface RawContent {
    */
   readonly moreServices?: readonly unknown[];
   readonly town?: unknown;
+  /** Needs `town`: whose care the healer's is. */
+  readonly townRisk?: unknown;
   readonly strands?: unknown;
   readonly closureTown?: unknown;
 }

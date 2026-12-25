@@ -127,7 +127,7 @@ describe("the town's watch", () => {
   it("remembers what happens once in a city's life", () => {
     const { watch, days } = town([road, lotFarFromWater]);
     days(DAYS_PER_MONTH);
-    const none = { noHands: false, noRoad: false, fireRisk: false, noGoods: false };
+    const none = { noHands: false, noRoad: false, fireRisk: false, noGoods: false, worn: false, sick: false };
     expect(watch.memory()).toEqual({ arrived: true, harvested: false, stored: false, signs: none });
     const { watch: fresh } = town([road]);
     fresh.remember({ arrived: true, harvested: true, stored: "yes", signs: { noRoad: true, fireRisk: 1 } });
@@ -144,7 +144,7 @@ describe("the town's watch", () => {
     // The granary far from the road has a card already: the sign is one sentence more on it.
     expect(told.filter((message) => message.noteKey === "herald.sign.noRoad").map((message) => message.topic)).toEqual(["noRoad"]);
     expect(topics()).not.toContain("sign:noRoad");
-    expect(watch.memory().signs).toEqual({ noHands: true, noRoad: true, fireRisk: false, noGoods: false });
+    expect(watch.memory().signs).toEqual({ noHands: true, noRoad: true, fireRisk: false, noGoods: false, worn: false, sick: false });
   });
 
   it("uses only text keys the catalogue has", () => {

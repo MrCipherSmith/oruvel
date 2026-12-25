@@ -289,10 +289,10 @@ describe("a town at its limit is never stuck (D_m2_streets_and_crown)", () => {
     expect(town.order(placeBuilding("watch_post", AT.post[0], AT.post[1]))).toEqual([]);
     expect(town.view.funds).toBe(from - cost("watch_post"));
     expect(town.view.spendable("watch_post")).toBe(town.view.funds);
-    // The six together bound how deep a town with none of them can go.
+    // The seven together bound how deep a town with none of them can go.
     const named = (content2.town?.lentWhenNone ?? []).map((kind) => content2.buildings[kind]?.id ?? "");
-    expect(named.slice().sort()).toEqual(["food_stall", "granary", "reckoner_office", "steward_hall", "watch_post", "well"]);
-    expect(named.reduce((all, id) => all + cost(id), 0)).toBeLessThanOrEqual(550);
+    expect(named.slice().sort()).toEqual(["food_stall", "granary", "mender_yard", "reckoner_office", "steward_hall", "watch_post", "well"]);
+    expect(named.reduce((all, id) => all + cost(id), 0)).toBeLessThanOrEqual(600);
   });
 
   it("building on it again and again earns nothing", () => {

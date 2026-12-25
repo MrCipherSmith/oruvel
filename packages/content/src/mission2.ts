@@ -9,6 +9,7 @@
 import buildingsSet2 from "../data/buildings/set-2.json";
 import closure2 from "../data/closure-2.json";
 import mission02 from "../data/missions/m02_clay_and_reed/mission.json";
+import townRisk from "../data/risk-2.json";
 import services2 from "../data/services-2.json";
 import strands from "../data/strands.json";
 import townRules from "../data/town-rules.json";
@@ -25,6 +26,7 @@ export const rawMission2Content: RawContent = {
   missions: [mission02],
   moreServices: [services2],
   town: townRules,
+  townRisk,
   strands,
   closureTown: closure2,
 };

@@ -1,4 +1,4 @@
-// The town that pays its own way (mission 2; D_m2_panels): its purse, its hands, its crown and
+// The town that pays its own way (mission 2; D_m2_panels): its purse, its hands, its health and safety, its crown and
 // Naveth's order, as the shell samples them. `UiSample.town` carries them; without it (mission 1)
 // nothing of this file is drawn. Numbers and text keys only, as everywhere in the bridge.
 //
@@ -11,7 +11,7 @@ import type { TextKey } from "@rc/content";
 import type { ReasonLine, ShowMeTarget } from "./bridge";
 
 /** The pages of the sheet, in their order. A page without a sample has no tab. */
-export const COUNCIL_PAGES = ["treasury", "hands", "crown", "order"] as const;
+export const COUNCIL_PAGES = ["treasury", "hands", "care", "crown", "order"] as const;
 export type CouncilPage = (typeof COUNCIL_PAGES)[number];
 
 /** One step of the tax, with what the town would have by it as it stands today. */
@@ -172,9 +172,56 @@ export interface WaveSample {
   readonly places: number;
 }
 
+/** One part of the health of the town: points it brings, of the most it can bring. */
+export interface HealthPartSample {
+  readonly id: string;
+  readonly nameKey: TextKey;
+  readonly points: number;
+  readonly most: number;
+}
+
+/** How far one kind of care reaches: the watch, the menders, the healers. */
+export interface CoverSample {
+  readonly id: string;
+  readonly nameKey: TextKey;
+  /** Buildings (for the healers: homes) somebody has looked after lately, and all that need it. */
+  readonly cared: number;
+  readonly all: number;
+  /** What is wrong with it, with a link to the place that needs it most; null when all are looked after. */
+  readonly gap: ReasonLine | null;
+}
+
+/** What a year brought: rows in one order for both years. */
+export interface CareYearRow {
+  readonly id: string;
+  readonly nameKey: TextKey;
+  readonly now: number;
+  readonly last: number;
+}
+
+/** The health and the safety of the town (D_m2_risks). */
+export interface CareSample {
+  readonly score: number;
+  /** Below the line at which houses may fall ill. */
+  readonly low: boolean;
+  readonly parts: readonly HealthPartSample[];
+  /** How the health stands, in words; and what would raise it most, or null. */
+  readonly state: ReasonLine;
+  readonly help: ReasonLine | null;
+  readonly sick: number;
+  /** Buildings with worn walls. */
+  readonly worn: number;
+  /** While the mood is so low that families leave or soon will. */
+  readonly unhappy: { readonly state: ReasonLine; readonly help: ReasonLine } | null;
+  readonly cover: readonly CoverSample[];
+  readonly years: readonly CareYearRow[];
+}
+
 export interface TownSample {
   readonly treasury: TreasurySample | null;
   readonly hands: HandsSample;
+  /** Null in a mission without wear and sickness. */
+  readonly care: CareSample | null;
   /** Null in a mission without knots. */
   readonly crown: CrownSample | null;
   /** Null while none is open. */
@@ -221,7 +268,7 @@ export const councilPage = signal<CouncilPage | null>(null);
 export const openKnot = signal<string | null>(null);
 
 const hasPage = (sample: TownSample, page: CouncilPage): boolean =>
-  page === "treasury" ? sample.treasury !== null : page === "hands" ? true : page === "crown" ? sample.crown !== null : sample.order !== null;
+  page === "treasury" ? sample.treasury !== null : page === "hands" ? true : page === "care" ? sample.care !== null : page === "crown" ? sample.crown !== null : sample.order !== null;
 
 /** The pages the town has now. */
 export const councilTabs = computed<readonly CouncilPage[]>(() => {
