@@ -133,7 +133,8 @@ export function storedUnits(buildings: SimView["buildings"], content: ContentDb,
 export function createDoneReader(view: Pick<SimView, "mission" | "city"> & Town, content: ContentDb, mission: MissionSpec | null, picture: GoodPicture = () => null): () => MissionDoneSample | null {
   if (mission === null) return () => null;
   const labels = mission.goals.map((goal, index) =>
-    goalLabel({ kind: goal.kind, good: goal.kind === "stock" ? goal.good : -1, tier: goal.kind === "housing_tier" ? goal.tier : -1 }, index, content, picture));
+    // A strand's goal has no sign and no rule yet: no mission the game can start names one (docs/planning/m2-build-plan.md).
+    goalLabel({ kind: goal.kind as GoalAnswer["kind"], good: goal.kind === "stock" ? goal.good : -1, tier: goal.kind === "housing_tier" ? goal.tier : -1 }, index, content, picture));
   const inHouses = (tier: number): number => {
     const { buildings } = view;
     let people = 0;
@@ -156,6 +157,7 @@ export function createDoneReader(view: Pick<SimView, "mission" | "city"> & Town,
           return [{ ...label, value: view.city().funds }];
         // The view keeps no count of promises outside a goal.
         case "promises_kept":
+        case "strand":
           return [];
       }
     });

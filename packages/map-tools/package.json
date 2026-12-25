@@ -9,7 +9,8 @@
   "scripts": {
     "gen": "tsx src/cli/gen.ts",
     "freeze": "tsx src/cli/freeze.ts",
-    "show": "tsx src/cli/show.ts"
+    "show": "tsx src/cli/show.ts",
+    "ground": "tsx src/cli/ground.ts"
   },
   "dependencies": {
     "@rc/asset-kit": "workspace:*",

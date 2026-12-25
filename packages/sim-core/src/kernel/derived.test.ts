@@ -16,7 +16,7 @@ const base = loadBaseContent();
 const stamps: Readonly<Record<string, DesirabilityStamp>> = { well: { amount: 6, reach: 2 }, granary: { amount: -4, reach: 1 } };
 const content: ContentDb = {
   ...base,
-  buildings: base.buildings.map((kind) => (stamps[kind.id] === undefined ? kind : { ...kind, desirability: stamps[kind.id] })),
+  buildings: base.buildings.map((kind) => ({ ...kind, desirability: stamps[kind.id] ?? null })),
 };
 
 /** 14 x 8: land with a two-tile river down the middle and floodplain on its west bank. */
