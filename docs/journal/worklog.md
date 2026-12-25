@@ -333,3 +333,5 @@ This repository starts from one commit, so the earlier steps are listed here onc
   (`D_continue_the_story`).
 - Pages of older builds move on with an ordinary reload (`fix/old-pages-move-on`), and a page asks for
   a new version when it comes back into view (`D_new_version_by_itself`).
+- A page no longer depends on the service worker to learn of a new version, and pages of three older
+  builds get out through their entry of mission 2 (`fix/way-out-of-old-builds`, `D_new_version_by_itself`).

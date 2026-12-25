@@ -41,8 +41,8 @@ export interface AppUpdate {
   outdated(): Promise<boolean>;
   /**
    * For a page that found itself outdated: waits until the new build is downloaded and applies
-   * it; where no service worker keeps the page, saves and reloads. False when the new build did
-   * not come in time or the save failed: nothing was reloaded.
+   * it; when the service worker does not bring it, saves and loads the page from the site. False
+   * when the save failed: nothing was reloaded.
    */
   renew(): Promise<boolean>;
 }
@@ -54,13 +54,25 @@ const HOURLY_MS = 60 * 60 * 1000;
  * this delay. By then the game is saved and the player has asked for the reload.
  */
 const RELOAD_FALLBACK_MS = 3000;
-/** A new build is about 5 MB: so long a page waits for it when the player asked for something only it has. */
-const RENEW_WAIT_MS = 90_000;
+/** So long a page waits for the service worker to bring the new build when the player asked for something only it has; then it goes without. */
+const RENEW_WAIT_MS = 30_000;
 const RENEW_LOOK_MS = 250;
 /** Written by the release script (deploy/server/release.sh). */
 const VERSION_FILE = "version.txt";
+/** The site has a newer version: so long the service worker may take to bring it before the page goes without it. */
+const PATIENCE_MS = 60_000;
+/** The version for which this tab already went without the service worker: not twice for the same one. */
+const WENT_FOR = "silt-and-sun.went-for";
 /** An empty cache by this name tells a new service worker that this page takes versions by itself (`public/sw-old-pages.js`). */
 const TAKES_VERSIONS = "takes-versions";
+
+const wentFor = (): string | null => {
+  try {
+    return window.sessionStorage.getItem(WENT_FOR);
+  } catch {
+    return null;
+  }
+};
 
 function describe(error: unknown): string {
   return error instanceof Error ? `${error.name}: ${error.message}` : String(error);
@@ -121,10 +133,6 @@ export function startAppUpdate(enabled: boolean): AppUpdate {
         registration = found ?? null;
         changed();
         window.setInterval(() => void check(), HOURLY_MS);
-        // A phone keeps a tab for days without loading it anew, and stops its clocks: ask on every return to it.
-        document.addEventListener("visibilitychange", () => {
-          if (document.visibilityState === "visible") void check();
-        });
       },
       onRegisterError(error: unknown) {
         state.error = describe(error);
@@ -133,16 +141,68 @@ export function startAppUpdate(enabled: boolean): AppUpdate {
     });
   }
 
+  /** The commit the site serves when it is not this build's, else null; null too when that cannot be learned. */
+  const newerOnSite = async (): Promise<string | null> => {
+    try {
+      const answer = await fetch(VERSION_FILE, { cache: "no-store" });
+      const served = answer.ok ? await answer.text() : "";
+      return isOtherBuild(served, __BUILD_ID__) ? served.trim() : null;
+    } catch {
+      return null;
+    }
+  };
+
+  /**
+   * Loads the page anew. While the site answers with another build, the copy that the browser
+   * keeps is dropped first, so that the page comes from the site whatever the service worker
+   * does. The towns are in the database and stay.
+   */
+  const leaveThisBuild = async (): Promise<void> => {
+    const served = await newerOnSite();
+    if (served !== null) {
+      try {
+        window.sessionStorage.setItem(WENT_FOR, served);
+        for (const kept of await navigator.serviceWorker.getRegistrations()) await kept.unregister();
+        for (const name of await caches.keys()) if (name.includes("-precache-")) await caches.delete(name);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+    window.location.reload();
+  };
+
+  /** Does not rely on the browser's own look for a new service worker: on a phone it did not come for hours. */
+  const askSite = async (): Promise<void> => {
+    const served = state.needRefresh ? null : await newerOnSite();
+    if (served === null || wentFor() === served) return;
+    await check();
+    window.setTimeout(() => {
+      lookForWaiting();
+      if (state.needRefresh) return;
+      state.needRefresh = true;
+      changed();
+    }, PATIENCE_MS);
+  };
+  if (enabled) {
+    void askSite();
+    // A phone keeps a tab for days without loading it anew, and stops its clocks: ask on every return to it.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") void askSite();
+    });
+  }
+
   const apply = async (): Promise<boolean> => {
-    if (activateWaiting === null || !state.needRefresh || state.applying) return false;
+    if (!state.needRefresh || state.applying) return false;
     state.applying = true;
     state.error = null;
     changed();
     if (!(await saved())) return false;
+    if (activateWaiting === null || !registration?.waiting) {
+      await leaveThisBuild();
+      return true;
+    }
     await activateWaiting(true);
-    window.setTimeout(() => {
-      window.location.reload();
-    }, RELOAD_FALLBACK_MS);
+    window.setTimeout(() => void leaveThisBuild(), RELOAD_FALLBACK_MS);
     return true;
   };
 
@@ -168,27 +228,15 @@ export function startAppUpdate(enabled: boolean): AppUpdate {
       saveBeforeUpdate = save;
     },
     apply,
-    async outdated() {
-      try {
-        const answer = await fetch(VERSION_FILE, { cache: "no-store" });
-        return answer.ok && isOtherBuild(await answer.text(), __BUILD_ID__);
-      } catch {
-        return false;
-      }
-    },
+    outdated: async () => (await newerOnSite()) !== null,
     async renew() {
-      if (registration === null) {
-        if (!(await saved())) return false;
-        window.location.reload();
-        return true;
-      }
       const until = Date.now() + RENEW_WAIT_MS;
       await check();
-      while (!state.needRefresh) {
-        if (Date.now() > until) return false;
+      while (!state.needRefresh && registration !== null && Date.now() < until) {
         await new Promise((done) => window.setTimeout(done, RENEW_LOOK_MS));
         lookForWaiting();
       }
+      state.needRefresh = true;
       return apply();
     },
     check,
