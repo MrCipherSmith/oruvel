@@ -27,7 +27,7 @@ import type { SimView } from "@rc/sim-core";
 
 import { ThinInstancer } from "../spike/thinInstancer.js";
 import type { SkinnedGeometry } from "./figure/body.js";
-import { CART_AHEAD, HATS, PROP_NAMES, propGeometry, SACK_GOODS, type Held, type PropName } from "./figure/carry.js";
+import { CART_AHEAD, HATS, PROP_NAMES, propGeometry, cartLoadOf, type Held, type PropName } from "./figure/carry.js";
 import { heldMatrix, type Clip } from "./figure/clips.js";
 import { ACCENT_KIND, BONES_KIND, CLOTH_KIND, FigurePlugin, packColor, POSE_KIND } from "./figure/figureMaterial.js";
 import { buildFigures, colorOf, type Bearing, type FigureSet, type Member } from "./figure/figures.js";
@@ -212,7 +212,7 @@ export class PeopleLayer {
   private readonly ticksPerTile: number;
   private readonly kinds: readonly (readonly Member[])[];
   private readonly kindIds: readonly string[];
-  private readonly grainGoods: readonly boolean[];
+  private readonly cartLoads: readonly ReturnType<typeof cartLoadOf>[];
   private readonly skins: readonly number[];
   private readonly tierTunics: readonly (readonly Rgb[])[];
   private readonly tierCloths: readonly Rgb[];
@@ -289,7 +289,7 @@ export class PeopleLayer {
 
     this.kindIds = content.walkers.kinds.map((kind) => kind.id);
     this.kinds = this.kindIds.map((id) => set.kinds.get(id) ?? set.plain);
-    this.grainGoods = content.goods.map((good) => SACK_GOODS.includes(good.id));
+    this.cartLoads = content.goods.map((good) => cartLoadOf(good.id));
     this.skins = set.skins.map(packColor);
     const { townsfolk } = set.def;
     this.tierTunics = townsfolk.tunics.map((slots) => slots.map(colorOf));
@@ -489,7 +489,8 @@ export class PeopleLayer {
       );
       const load = amount[slot] ?? 0;
       let bearing: Bearing | null = null;
-      if (load > 0 && members[0]?.loaded.look.pushes !== null && this.grainGoods[walkers.goodOf(slot)] === true) bearing = this.set.bearings.cartGrain;
+      const cart = load > 0 && members[0]?.loaded.look.pushes !== null ? (this.cartLoads[walkers.goodOf(slot)] ?? null) : null;
+      if (cart !== null) bearing = this.set.bearings[cart];
       this.placeKind(members, load > 0, bearing, Math.max(1, load), at, key, id, walkers.targetOf(slot), walkers.ownerOf(slot), Number.NaN);
     }
   }

@@ -19,7 +19,7 @@ export const FIGURE_HATS = ["none", "wrap", "veil", "band", "reedHat"] as const;
 export type FigureHat = (typeof FIGURE_HATS)[number];
 /** What a person can have with them. How each is held and moved is the renderer's `figure/carry.ts`. */
 export const FIGURE_CARRIES = [
-  "none", "staff", "tray", "cartEmpty", "cartGrain", "cartJars", "basketOnHead", "coveredBasketOnHead", "jarOnHead", "hoe", "hoeWork", "bundleArrive", "bundleLeave",
+  "none", "staff", "tray", "cartEmpty", "cartGrain", "cartJars", "cartClay", "cartReeds", "cartBaskets", "basketOnHead", "coveredBasketOnHead", "jarOnHead", "hoe", "hoeWork", "bundleArrive", "bundleLeave",
   "jarInArms", "jarDip", "basketInArms", "foodInArms", "sheafInArms", "yokeDry", "yokeFull",
 ] as const;
 export type FigureCarry = (typeof FIGURE_CARRIES)[number];

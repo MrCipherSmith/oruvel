@@ -1,8 +1,9 @@
 import { loadBaseContent, loadViewSigns } from "@rc/content";
+import { loadMission2Content } from "@rc/content/mission-2";
 import { describe, expect, it } from "vitest";
 
 import { PATH_PIECE_ORDER } from "./groundMath.js";
-import { allModelFiles, BUILDING_MODELS, buildingModelFile, buildingStage, FALLBACK_ROAD, PROP_MODELS, ROAD_MODELS, rubbleModelFile } from "./modelTable.js";
+import { allModelFiles, BUILDING_MODELS, buildingModelFile, buildingStage, FALLBACK_ROAD, modelFilesFor, PROP_MODELS, RAMP_MODELS, ROAD_MODELS, rubbleModelFile, secondBuild } from "./modelTable.js";
 
 describe("model table", () => {
   it("lists every file once", () => {
@@ -20,6 +21,27 @@ describe("model table", () => {
       expect(pieces.length).toBe(PATH_PIECE_ORDER.length);
     }
     expect(ROAD_MODELS[FALLBACK_ROAD]).toBeDefined();
+  });
+
+  it("has a model for every building kind and road of data set 2", () => {
+    const content = loadMission2Content();
+    for (const kind of content.buildings) expect(BUILDING_MODELS[kind.id], kind.id).toBeDefined();
+    for (const road of content.roads) {
+      expect(ROAD_MODELS[road.id], road.id).toBeDefined();
+      expect(RAMP_MODELS[road.id], road.id).toBeDefined();
+    }
+  });
+
+  it("asks a mission for its own models and no others", () => {
+    const first = modelFilesFor(loadBaseContent());
+    const second = modelFilesFor(loadMission2Content());
+    for (const file of ["buildings/kiln_idle", "buildings/goods_yard_full", "ground/road_paved_ramp", "props/push_cart_clay", "buildings/rubble_4x4"]) {
+      expect(first).not.toContain(file);
+      expect(second).toContain(file);
+    }
+    // Allowed by no mission yet.
+    expect(second).not.toContain("buildings/mender_yard_idle");
+    expect(second.every((file) => allModelFiles().includes(file))).toBe(true);
   });
 
   it("picks the stage by the building's state and holds it to the last stage", () => {
@@ -52,9 +74,29 @@ describe("building stages", () => {
   const plot = { first: 3, harvest: 7 };
   const facts = { state: 0, tier: 0, month: 0, residents: 0, arriving: 0, stockPercent: 0, works: true };
   const fileOf = (kind: string, stage: number): string => buildingModelFile(kind, stage)?.file ?? "";
-  it("draws a house by its tier", () => {
-    const file = (tier: number): string => fileOf("house_lot", buildingStage("house", { ...facts, tier, residents: 5 }, null));
-    expect([0, 1, 2, 3, 7].map(file)).toEqual([1, 2, 2, 4, 4].map((tier) => `buildings/house_lot_tier${String(tier)}`));
+  it("draws a house by its tier, with one of two builds from tier 3 on", () => {
+    const file = (tier: number, second: boolean): string => fileOf("house_lot", buildingStage("house", { ...facts, tier, residents: 5, secondBuild: second }, null));
+    const named = (...builds: string[]): string[] => builds.map((build) => `buildings/house_lot_tier${build}`);
+    expect([0, 1, 2, 3, 7].map((tier) => file(tier, false))).toEqual(named("1", "2", "3", "4", "4"));
+    expect([0, 1, 2, 3, 7].map((tier) => file(tier, true))).toEqual(named("1", "2", "3b", "4b", "4b"));
+  });
+
+  it("chooses the build by the tile alone, and mixes every street of lots", () => {
+    // Lots are two tiles wide: the streets of a town run east over every second tile.
+    for (const y of [22, 23, 26, 40, 57]) {
+      const street = (from: number): boolean[] => Array.from({ length: 40 }, (_, i) => secondBuild(from + 2 * i, y));
+      expect(street(10)).toEqual(street(10));
+      const seconds = street(10).filter(Boolean).length;
+      expect(seconds, `y ${String(y)}`).toBeGreaterThan(10);
+      expect(seconds, `y ${String(y)}`).toBeLessThan(30);
+    }
+  });
+
+  it("draws a kind with two looks idle without hands and working with them", () => {
+    for (const kind of ["kiln", "healer_hut", "steward_hall", "reckoner_office", "mender_yard"]) {
+      const file = (hands: boolean): string => fileOf(kind, buildingStage("service_post", { ...facts, hands }, null, [], BUILDING_MODELS[kind]?.byHands));
+      expect([file(false), file(true)]).toEqual([`buildings/${kind}_idle`, `buildings/${kind}_working`]);
+    }
   });
 
   it("tells an empty lot, an awaited one and a home apart", () => {
