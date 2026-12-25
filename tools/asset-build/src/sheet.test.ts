@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Canvas, cameraBasis, shade } from "./raster.js";
 import { buildAssets } from "./build.js";
 import { RECIPES_DIR, REPO_ROOT } from "./paths.js";
-import { categoryItems, encodePng, kitItems, renderSheet, setItems, tilingItems, toRasterMesh, tradeItems } from "./sheet.js";
+import { categoryItems, encodePng, kitItems, mission2Items, renderSheet, setItems, tilingItems, toRasterMesh, tradeItems } from "./sheet.js";
 import { tempDir } from "./testkit.js";
 
 const QUAD = {
@@ -88,17 +88,17 @@ describe("tiling previews", () => {
     const triangles = (name: string): number => (ground.find((i) => i.title === name)?.mesh.indices.length ?? NaN) / 3;
     const tiling = await tilingItems(out);
     expect(tiling.map((i) => i.title)).toEqual([
-      "road_dirt joined", "flood_plot_bare tiled", "flood_plot_sown tiled", "flood_plot_growing tiled", "flood_plot_ripe tiled",
+      "road_dirt joined", "road_paved joined to road_dirt", "flood_plot_bare tiled", "flood_plot_sown tiled", "flood_plot_growing tiled", "flood_plot_ripe tiled",
     ]);
     // The path map has one lone patch, three dead ends, five straights, two corners, one tee and one crossing.
     expect((tiling[0]?.mesh.indices.length ?? 0) / 3).toBe(
       triangles("road_dirt_single") + 3 * triangles("road_dirt_end") + 5 * triangles("road_dirt_straight") +
       2 * triangles("road_dirt_corner") + triangles("road_dirt_tee") + triangles("road_dirt_cross"),
     );
-    expect((tiling[4]?.mesh.indices.length ?? 0) / 3).toBe(6 * triangles("flood_plot_ripe"));
-    expect(tiling[1]?.ground).toBe("floodplain_green");
+    expect((tiling[5]?.mesh.indices.length ?? 0) / 3).toBe(6 * triangles("flood_plot_ripe"));
+    expect(tiling[2]?.ground).toBe("floodplain_green");
     // Every stamp stays on its tiles: nothing reaches outside the preview's footprint.
-    for (const item of [...tiling, ...(await setItems(out)), ...(await tradeItems(out))]) {
+    for (const item of [...tiling, ...(await setItems(out)), ...(await tradeItems(out)), ...(await mission2Items(out))]) {
       const p = item.mesh.positions;
       for (let i = 0; i < p.length; i += 3) {
         expect(Math.abs(p[i] ?? 0)).toBeLessThanOrEqual(item.footprint[0] / 2 + 1e-3);
@@ -107,6 +107,7 @@ describe("tiling previews", () => {
     }
     expect((await setItems(out)).length).toBe(1);
     expect((await tradeItems(out)).length).toBe(1);
+    expect((await mission2Items(out)).length).toBe(1);
   });
 
   it("leaves a preview out when its meshes are not built", async () => {
@@ -114,5 +115,6 @@ describe("tiling previews", () => {
     expect(await tilingItems(empty)).toEqual([]);
     expect(await setItems(empty)).toEqual([]);
     expect(await tradeItems(empty)).toEqual([]);
+    expect(await mission2Items(empty)).toEqual([]);
   });
 });

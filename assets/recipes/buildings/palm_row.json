@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "palm_row",
+  "category": "buildings",
+  "footprint": [1, 1],
+  "note": "Palm row (PRD 8.3, mission 2; raises desirability, may line roads). Two palms in brick basins on a watered strip along X, half a tile apart, so that tiles beside each other make one even row. The strip runs along the road when the front faces it.",
+  "parts": [
+    { "part": "block", "params": { "w": 0.96, "d": 0.44, "h": 0.05}, "slots": { "side": "mud_brick_dark", "top": "floodplain_green"}, "note": "watered strip" },
+    { "part": "ring_wall", "at": [-0.25, 0.05, 0], "params": { "r": 0.14, "t": 0.045, "h": 0.07, "segs": 6, "fill": 0.03}, "slots": { "wall": "mud_brick_mid", "top": "mud_brick_light", "fill": "soil_wet"}, "note": "basin" },
+    { "part": "palm", "at": [-0.25, 0.08, 0], "seed": 5, "params": { "h": 1.06, "spread": 0.25, "fronds": 8, "lean": 0.0, "trunk": 0.055} },
+    { "part": "ring_wall", "at": [0.25, 0.05, 0], "params": { "r": 0.14, "t": 0.045, "h": 0.07, "segs": 6, "fill": 0.03}, "slots": { "wall": "mud_brick_mid", "top": "mud_brick_light", "fill": "soil_wet"}, "note": "basin" },
+    { "part": "palm", "at": [0.25, 0.08, 0], "seed": 17, "params": { "h": 0.98, "spread": 0.25, "fronds": 8, "lean": 0.0, "trunk": 0.055} },
+    { "part": "dome", "at": [0, 0.05, 0.02], "params": { "r": 0.12, "h": 0.13, "segs": 6, "rings": 2}, "slots": { "dome": "palm_green_dark"}, "note": "low bush" }
+  ]
+}

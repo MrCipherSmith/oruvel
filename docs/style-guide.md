@@ -93,7 +93,12 @@ Housing tiers built so far, read from roof colour and height alone:
 |---|---|---|---|
 | 1 Reed shelter | pitched reed mats in two yellows, behind a reed fence | `reed_dry`, `reed_dark` | 0.57 |
 | 2 Mud hut | flat, bare mud | `mud_brick_light` | 0.82 |
+| 3 Brick cottage | flat, bare mud inside a white edge, a small upper room, reeds or a reed shade on it | `mud_brick_light` in `lime_wash` | 1.31 |
 | 4 Courtyard house | flat, plastered, with an upper room | `lime_wash_shade` | 1.56 |
+
+Tiers 3 and 4 have a second build each (`house_lot_tier3b`, `house_lot_tier4b`) with the same colours and
+another massing, so that a street of one tier is no row of copies. The yard wall, the gate, the door
+and the clear place of the hearth are the same in every build. Painted bands are kept for tier 5.
 
 A lot of the lowest tier has three looks, and only the last has a jar, a hearth or a roof:
 
@@ -441,6 +446,11 @@ shape under the minimum feature size.
 | `reed_stack` | tied bundles lying along X, piled like logs |
 | `woven_basket` | big-bellied basket in two-colour bands: lidded, open, or unfinished with bare stakes |
 | `cut_bank` | seeded horseshoe of raised ground: turf, cut face, ledge, clay; open towards +Z |
+| `ladder` | a ladder that leans back against a wall or a roof's edge |
+| `cord_rack` | a timber rack hung with counting cords, rings tied into them; lengths and places are seeded |
+| `balance` | a pair of scales taller than a person |
+| `pennant` | a pole with a long hanging cloth in a shallow fold, or bare |
+| `paved_tile` | flat piece of paved road with the outline of `path_tile`: slabs of two tones with open joints between kerbs |
 
 A recipe is a JSON file in `assets/recipes/<category>/<id>.json`, checked against the schema in
 `packages/asset-kit/src/recipe.ts`:
@@ -468,6 +478,10 @@ edge where a neighbour continues, so that pieces join with no seam.
   `pathPlacement(pz, px, nz, nx)` in `@rc/asset-kit` gives the variant and the rotation (positive
   turns +Z towards +X) for a tile's four neighbours; the tiling preview uses the same function.
   The dirt path is 0.68 wide: a `packed_earth` track inside a 0.09 `soil_dry` verge, 0.04 high.
+  The paved road (`road_paved`) has the same pieces with the same outline and edge height, so the two
+  kinds join and one takes the place of the other: slabs of `chalkstone_shade` and `lime_wash_shade`,
+  `mud_brick_dark` joints, `granite_pink` kerbs. The slabs stand 0.012 out of the bed, so no two faces
+  share a plane. Whiter slabs were tried first and shone louder than the white houses beside them.
 - **Ramps.** Where a path climbs to a higher terrace, a ramp stands on the lower tile and covers the
   step: a slope of packed earth, retained by `mud_brick_dark` faces, between two `wood_dark` kerbs
   0.07 high, with `wood_warm` treads across. The dark pair of kerbs is what reads at the farthest
@@ -487,7 +501,7 @@ edge where a neighbour continues, so that pieces join with no seam.
 | `ripe` | `soil_dry` | `reed_dry` rows with `crop_gold` tops, cut in two | gold blocks |
 
 - **Rubble** is a building-category mesh per footprint (`rubble_1x1`, `rubble_2x2`, `rubble_2x3`,
-  `rubble_3x3`), not a ground piece: it replaces a building and keeps its footprint.
+  `rubble_3x3`, `rubble_4x3`, `rubble_4x4`), not a ground piece: it replaces a building and keeps its footprint.
 - **Decor props** (`palm`, `reed_clump`, `rock`) have variants `a` and `b` so that a group does
   not repeat. They stand on the terrain with no slab.
 
@@ -599,7 +613,7 @@ Files: `assets/built/icons/<category>/<size>/<name>.png` and `assets/built/icons
 ```json
 { "schema": 1, "sizes": [64, 128], "file": "{category}/{size}/{name}.png",
   "categories": { "buildings": { "house_lot": { "icon": "house_lot_tier2",
-                                                "all": ["house_lot_empty", "house_lot_awaited", "house_lot_tier1", "house_lot_tier2", "house_lot_tier4"] } } } }
+                                                "all": ["house_lot_empty", "house_lot_awaited", "house_lot_tier1", "house_lot_tier2", "house_lot_tier3", "house_lot_tier3b", "house_lot_tier4", "house_lot_tier4b"] } } } }
 ```
 
 `categories[category][recipe id].icon` is the picture of the kind (for trays and lists); `all`
@@ -680,7 +694,7 @@ Built on 2026-12-23 by the coding agent; lint 0 errors on all.
 | `well` | Well, M1 | 1x1 | `well.glb` | 160 (300) | 12,100 |
 | `house_lot` | House lot, M1; tier 2 "Mud hut" | 2x2 | `house_lot_tier2.glb` | 184 (700) | 16,008 |
 | `house_lot` | tier 4 "Courtyard house" | 2x2 | `house_lot_tier4.glb` | 318 (700) | 25,880 |
-| `kiln` | Potter's kiln, M2 | 2x2 | `kiln.glb` | 422 (700) | 23,380 |
+| `kiln` | Potter's kiln, M2 | 2x2 | `kiln.glb` (since 25 December 2026 `kiln_working.glb`) | 422 (700) | 23,380 |
 | `chalk_quarry` | Chalkstone quarry, M3 | 3x3 | `chalk_quarry.glb` | 316 (1200) | 28,480 |
 
 Deviations from the S2 definition, stated plainly:
@@ -806,6 +820,45 @@ Stated plainly:
   clay. The station's cistern can be hidden by a tall building on its right (+X) side.
 - The reed camp has almost no triangles left for later additions.
 - Nothing here has been seen in the running game.
+
+### Buildings of mission 2
+
+Built on 2026-12-25 by the coding agent; lint 0 errors. Nothing here is in the game's data yet: the
+pictures were taken by the game's own renderer from a staged street (`pnpm shot --mission2`), and
+`set_m2.png` of `pnpm assets:sheet` shows the set together. Where there are two numbers, the first is
+the idle or bare look and the second the look at work.
+
+| Recipe | Looks | Footprint | Triangles (budget) | Told by |
+|---|---|---|---|---|
+| `goods_yard` | `empty`, `some`, `half`, `full`, as the granary | 4x3 | 493, 576, 1081, 1250 (1500) | a long shed of three open bays with a loft on its end, a mat for every good |
+| `trading_court` | `bare`, `stocked`, as the food stall | 2x2 | 413, 670 (700) | two copper-green awnings that meet in a corner, a pair of scales |
+| `healer_hut` | `idle`, `working` | 1x1 | 134, 274 (300) | white walls, green herbs on the roof, a madder awning |
+| `steward_hall` | `idle`, `working` | 4x4 | 730, 964 (1500) | the largest and whitest house, stepped up to the middle, on a platform with palms and poles |
+| `reckoner_office` | `idle`, `working` | 2x2 | 280, 496 (700) | a rack of counting cords with copper rings, a tall narrow room |
+| `mender_yard` | `idle`, `working` | 2x2 | 294, 390 (700) | a hoist and a ladder beside a madder awning |
+| `kiln` | `idle` (dark mouth, two jars), `working` (as before) | 2x2 | 266, 422 (700) | dome and chimney |
+| `house_lot` | `tier3`, `tier3b`, `tier4b` new | 2x2 | 256, 286, 321 (700) | section 4 |
+| `garden_bed` | one | 1x1 | 200 (300) | pink and green in a square edge |
+| `palm_row` | one | 1x1 | 270 (300) | two palms half a tile apart: tiles side by side make one even row |
+| `road_paved` | eight pieces, as `road_dirt` | 1x1 | 28 to 84 (160) | pale slabs between pinkish kerbs |
+| `rubble_4x3`, `rubble_4x4` | one | 4x3, 4x4 | 423, 497 (1500) | the rubble family |
+| `clay`, `reeds`, `baskets`, `pottery` (goods) | one | 1x1 | 51, 112, 113, 99 (120) | the material itself |
+| `push_cart` | `clay`, `reeds`, `baskets` new | prop | 126, 152, 188 (200) | the load; pots travel as `jars` |
+
+Changed after looking at the pictures:
+
+- The kiln glowed always, so one without hands would have looked at work.
+- The trading court's scales stood before its counter and hid the goods; they moved to the left front.
+- The counting cords were pale on a white wall and were lost; they are darker and thicker, fewer, with larger rings.
+- The mender's ladder and hoist stood behind each other and read as one tangle; they stand apart now,
+  the ladder in the paler `reed_dry`, the load in `lime_wash`.
+- The palm of the second courtyard house stood before the hearth.
+
+Stated plainly:
+
+- From behind, the goods yard, the trading court and the second courtyard house show plain walls.
+- The healer's hut has 26 triangles left, the trading court 30.
+- The four river trades other than the kiln have one look only: nothing on them says "at work" by itself.
 
 ## 14. Open choices for the S2 verdict (M0-23)
 
