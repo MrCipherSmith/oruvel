@@ -69,7 +69,7 @@ const grain = tried("what-if-council-grain", 65535);
 const siltKept = tried("what-if-silt-kept", 100);
 const harvestSpend = tried("what-if-harvest-spend", 100);
 
-const shipped = loadWorld(values.mission);
+const shipped = await loadWorld(values.mission);
 const world: World = {
   plan: { ...planVariant(shipped.plan, variant, !values["no-rebuild"]), ...(policy === undefined ? {} : { questions: policy }), ...(onlyYear === undefined ? {} : { questionYear: onlyYear }) },
   start: {

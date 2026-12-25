@@ -1,0 +1,21 @@
+{
+  "_note": "Build plan of the scripted settler (tools/settler) for mission 2, as far as the rules of its first line go (docs/planning/m2-build-plan.md, line 1: hands, hall, reckoner, tax, wages). It is test data, not a game rule: neither the simulation nor the content compiler reads it. Line 5 of the build plan makes it the whole plan, with the workshops. Until then the town cannot leave its huts, because baskets do not exist yet. Site: candidate rows 70 to 104 lie on the entry's half of the map, on the green plain in the south-west; everything else about ground, streets, fields and services is mission 1's plan, whose reasons hold here too (same lots, wells, plots and stalls). Lots: 52 at most, the reference plan of the mission. purse: the hall is built when 40 people live in the town, which is when the Council pays its first step of 150 rings, and one reckoner walks for every 300 residents (the reference plan has two for 600). reserveFunds 0: the settler spends all it has and builds on debt only the hall and its reckoner, for which the Council lends; wages may take the purse below 0 as well.",
+  "version": 1,
+  "mission": "m02_clay_and_reed",
+  "road": "road_dirt",
+  "house": "house_lot",
+  "well": "well",
+  "granary": "granary",
+  "stall": "food_stall",
+  "post": "watch_post",
+  "plot": "flood_plot",
+  "reserveFunds": 0,
+  "commandsPerDay": 12,
+  "site": { "rowMin": 70, "rowMax": 104, "plainDepth": 18, "plainHalfWidth": 5, "pointsPerPlainTile": 2, "pointsPerRoadTile": 3, "pickFromBest": 6, "homesWithin": 10, "roadFromEntry": true },
+  "streets": { "length": 14, "civicColumns": 2, "offsets": [0, 6, -6, 12, -12, 18, -18] },
+  "lots": { "perStep": 6, "max": 52, "vacancyBelow": 12 },
+  "plots": { "side": 4, "atStart": 2, "max": 10, "unitsPerPlot": 67, "foodPercent": 120, "pointsPerRoadTile": 6 },
+  "services": { "granaryResidentsEach": 600, "stallResidentsEach": 125, "postLotsEach": 16, "firstPostAtResidents": 24, "firstStallAtResidents": 0 },
+  "purse": { "hall": "steward_hall", "reckoner": "reckoner_office", "hallAtResidents": 40, "reckonerResidentsEach": 300 },
+  "labourSlack": 4
+}

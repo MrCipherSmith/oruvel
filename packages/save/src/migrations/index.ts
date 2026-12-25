@@ -10,8 +10,9 @@ import { v4ToV5 } from "./v4_to_v5";
 import { v5ToV6 } from "./v5_to_v6";
 import { v6ToV7 } from "./v6_to_v7";
 import { v7ToV8 } from "./v7_to_v8";
+import { v8ToV9 } from "./v8_to_v9";
 
-export const SAVE_MIGRATIONS: readonly SaveMigration[] = [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6, v6ToV7, v7ToV8];
+export const SAVE_MIGRATIONS: readonly SaveMigration[] = [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6, v6ToV7, v7ToV8, v8ToV9];
 
 /** The registry of this build: reads every version the chain reaches, writes SAVE_VERSION. */
 export const saveMigrations: MigrationRegistry = createMigrationRegistry(SAVE_VERSION, SAVE_MIGRATIONS);

@@ -8,16 +8,17 @@ import type { CouncilStepAnswer, SimView } from "@rc/sim-core";
 import type { TextParams } from "@rc/ui";
 
 /** What a step asks, without how far the town has come. */
-export type StepTerms = Pick<CouncilStepAnswer, "condition" | "good" | "residents" | "target" | "rings">;
+export type StepTerms = Pick<CouncilStepAnswer, "condition" | "good" | "residents" | "tier" | "target" | "rings">;
 export interface StepWords {
   readonly key: TextKey;
   readonly params: TextParams;
 }
 
-/** The step's own numbers and the name of its good, for any sentence about it. */
+/** The step's own numbers and the name of its good or its house, for any sentence about it. */
 export const stepParams = (content: ContentDb, step: StepTerms): TextParams => ({
   target: step.target, residents: step.residents, amount: step.rings,
   good: { key: step.good < 0 ? "goal.foodStock.label" : (content.goods[step.good]?.nameKey ?? "") },
+  ...(step.tier < 0 ? {} : { tier: { key: content.housing.tiers[step.tier]?.nameKey ?? "" } }),
 });
 
 /** The first step of the mission's list that can still be earned, or null. */

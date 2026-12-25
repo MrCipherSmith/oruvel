@@ -58,10 +58,10 @@ describe("createMonthlyChange", () => {
 describe("createGoalReader", () => {
   it("passes on the core's progress and verdict, with label objects that stay the same", () => {
     const answers: GoalAnswer[] = [
-      { kind: "population", good: -1, tier: -1, current: 3, target: 5, met: false },
-      { kind: "housing_tier", good: -1, tier: 1, current: 8, target: 8, met: true },
-      { kind: "stock", good: -1, tier: -1, current: 0, target: 9, met: false },
-      { kind: "promises_kept", good: -1, tier: -1, current: 1, target: 2, met: false },
+      { kind: "population", good: -1, tier: -1, strand: -1, current: 3, target: 5, met: false },
+      { kind: "housing_tier", good: -1, tier: 1, strand: -1, current: 8, target: 8, met: true },
+      { kind: "stock", good: -1, tier: -1, strand: -1, current: 0, target: 9, met: false },
+      { kind: "promises_kept", good: -1, tier: -1, strand: -1, current: 1, target: 2, met: false },
     ];
     const read = createGoalReader({ goals: () => answers }, content);
     const first = read();
@@ -87,7 +87,7 @@ describe("createGoalReader", () => {
     const vendor = content.walkers.kinds.findIndex((kind) => kind.behaviour === "patrol");
     const owners = [0, 0, 1];
     const walkers = { slots: 3, alive: [1, 1, 1], amount: [6, 30, 12], kind: [buyer, vendor, buyer], ownerOf: (slot: number) => owners[slot] ?? -1, goodOf: () => barley };
-    const goals: GoalAnswer[] = [{ kind: "stock", good: barley, tier: -1, current: 30, target: 60, met: false }, { kind: "population", good: -1, tier: -1, current: 3, target: 5, met: false }];
+    const goals: GoalAnswer[] = [{ kind: "stock", good: barley, tier: -1, strand: -1, current: 30, target: 60, met: false }, { kind: "population", good: -1, tier: -1, strand: -1, current: 3, target: 5, met: false }];
     const read = createGoalReader({ goals: () => goals, buildings: buildings as never, walkers: walkers as never }, content);
     expect(read()[0]).toMatchObject({
       labelKey: "goal.stock.label.food", labelParams: { good: { key: "good.barley.name" } }, value: 30, target: 60, met: false,

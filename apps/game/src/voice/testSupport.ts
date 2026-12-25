@@ -84,8 +84,8 @@ export function fakeTown(): FakeTown {
       },
       goals(): GoalAnswer[] {
         return [
-          { kind: "population", good: -1, tier: -1, current: town.residents, target: 250, met: town.residents >= 250 },
-          { kind: "stock", good: BARLEY, tier: -1, current: town.barley, target: 60, met: town.barley >= 60 },
+          { kind: "population", good: -1, tier: -1, strand: -1, current: town.residents, target: 250, met: town.residents >= 250 },
+          { kind: "stock", good: BARLEY, tier: -1, strand: -1, current: town.barley, target: 60, met: town.barley >= 60 },
         ];
       },
       start: { startTick: 3 * DAYS_PER_MONTH * TICKS_PER_DAY },

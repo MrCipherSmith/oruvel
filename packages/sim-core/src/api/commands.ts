@@ -91,6 +91,40 @@ export interface AnswerQuestionCommand {
   readonly take: boolean;
 }
 
+/** The tax step: an index into `economy.taxStepsPercent`. It counts for the month that is running (systems/economy/). */
+export interface SetTaxStepCommand {
+  readonly kind: "setTaxStep";
+  readonly step: number;
+}
+
+/** The wage step: an index into `labour.wageSteps`. It counts for the month that is running. */
+export interface SetWageStepCommand {
+  readonly kind: "setWageStep";
+  readonly step: number;
+}
+
+/** The order in which the sectors are given hands: every sector id of the content once, the first served first (FR-LABR-05). */
+export interface SetSectorOrderCommand {
+  readonly kind: "setSectorOrder";
+  readonly order: readonly string[];
+}
+
+/** Switches a whole sector off, or on again. */
+export interface SwitchSectorCommand {
+  readonly kind: "switchSector";
+  /** Sector id, for example "workshops". */
+  readonly sector: string;
+  readonly on: boolean;
+}
+
+/** Switches the building that covers tile (x, y) off, or on again. */
+export interface SwitchBuildingCommand {
+  readonly kind: "switchBuilding";
+  readonly x: number;
+  readonly y: number;
+  readonly on: boolean;
+}
+
 // Developer commands (FR-SAVE-16). They exist for tests and developer builds and are not
 // reachable from the release interface. The first one a city accepts marks its state for
 // good: `SimView.devCommandsUsed` is true from then on and nothing clears it.
@@ -131,7 +165,9 @@ export type DevCommand = DevGrantFundsCommand | DevSetNextFloodCommand | DevFill
 export type Command =
   | PlaceRoadCommand | PlaceBuildingCommand | DemolishAreaCommand
   | PlacePlotCommand | PlaceLotsCommand | UndoLastPlacementCommand
-  | RebuildCommand | ContinueMissionCommand | AnswerQuestionCommand | DevCommand;
+  | RebuildCommand | ContinueMissionCommand | AnswerQuestionCommand
+  | SetTaxStepCommand | SetWageStepCommand | SetSectorOrderCommand | SwitchSectorCommand | SwitchBuildingCommand
+  | DevCommand;
 export type CommandKind = Command["kind"];
 
 /** The kinds of the developer command group. */
@@ -178,6 +214,12 @@ export const REJECT_REASONS = [
   "reject.dev.notStorage",
   "reject.mission.lost",
   "reject.question.none",
+  "reject.building.onePerTown",
+  "reject.town.noRules",
+  "reject.town.badStep",
+  "reject.town.badOrder",
+  "reject.town.unknownSector",
+  "reject.town.nothingToSwitch",
 ] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number] & TextKey;
 
@@ -279,6 +321,36 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
       const take = raw["take"];
       if (typeof take !== "boolean") return "reject.command.malformed";
       return Object.freeze({ kind: "answerQuestion", take });
+    }
+    case "setTaxStep":
+    case "setWageStep": {
+      const step = raw["step"];
+      if (!isInt32(step)) return "reject.command.malformed";
+      return raw["kind"] === "setTaxStep" ? Object.freeze({ kind: "setTaxStep", step }) : Object.freeze({ kind: "setWageStep", step });
+    }
+    case "setSectorOrder": {
+      const order = raw["order"];
+      if (!Array.isArray(order)) return "reject.command.malformed";
+      const copy: string[] = [];
+      for (let i = 0; i < order.length; i++) {
+        const id: unknown = order[i];
+        if (typeof id !== "string") return "reject.command.malformed";
+        copy.push(id);
+      }
+      return Object.freeze({ kind: "setSectorOrder", order: Object.freeze(copy) });
+    }
+    case "switchSector": {
+      const sector = raw["sector"];
+      const on = raw["on"];
+      if (typeof sector !== "string" || typeof on !== "boolean") return "reject.command.malformed";
+      return Object.freeze({ kind: "switchSector", sector, on });
+    }
+    case "switchBuilding": {
+      const x = raw["x"];
+      const y = raw["y"];
+      const on = raw["on"];
+      if (!isInt32(x) || !isInt32(y) || typeof on !== "boolean") return "reject.command.malformed";
+      return Object.freeze({ kind: "switchBuilding", x, y, on });
     }
     case "devGrantFunds": {
       const amount = raw["amount"];

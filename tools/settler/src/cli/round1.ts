@@ -27,7 +27,7 @@ const { values } = parseArgs({
 const SEEDS = Number(values.seeds);
 const YEARS = Number(values.years);
 
-const world = loadWorld();
+const world = await loadWorld();
 const { content, map, mission } = world.start;
 const calendar = content.calendar;
 const ticksPerDay = calendar.ticksPerDay;

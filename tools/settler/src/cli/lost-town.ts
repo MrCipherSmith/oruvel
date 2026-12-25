@@ -34,7 +34,7 @@ const whole = (text: string): number => {
   return value;
 };
 const YEARS = whole(values.years);
-const world = loadWorld();
+const world = await loadWorld();
 const { map, mission } = world.start;
 const shipped = world.start.content.trouble;
 const STOOD = values.stood === "" ? shipped.stoodAt : whole(values.stood);

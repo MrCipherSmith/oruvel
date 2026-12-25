@@ -10,6 +10,9 @@
 //  2. NEEDS OF THE NEXT TIER, only when step 1 found nothing unmet: if all are met the rise
 //     counter goes up by one and at `riseDelayMonths` in a row the house rises one tier;
 //     otherwise the rise counter is cleared. A house changes at most one tier per check.
+//     Where the town gathers tax (town rules) the delay goes by the tax step, and above some
+//     step no house rises at all: `riseDelay`. The counter is then cleared too, so lowering
+//     the tax for one month gains nothing.
 //  3. ABANDONING. A house with neither water nor food counts a month; at `abandonMonths`
 //     in a row its residents leave and the lot stands vacant (it is never deleted).
 //  4. EATING. The house then eats: `residents` resident-months of food, taken evenly from
@@ -167,6 +170,12 @@ export function larderPerUnit(content: ContentDb, good: number): number {
   return content.goods[good]?.category === "food" ? content.housing.foodResidentsPerUnitMonth : content.housing.goodResidentsPerUnitMonth;
 }
 
+/** Monthly checks in a row a house must pass before it rises, or -1 while the tax lets no house rise (FR-HOUS-05). */
+export function riseDelay(ctx: SimContext): number {
+  const town = ctx.content.town;
+  return town === null ? ctx.content.housing.riseDelayMonths : (town.riseDelayByTaxStep[ctx.state.taxStep] as number);
+}
+
 /** A house nobody lives in holds no larder, no service timers and no fire risk: the last family took what was theirs and put out the hearth. */
 function emptyHouse(ctx: SimContext, slot: number): void {
   clearWideRow(ctx.state.stock, slot);
@@ -290,9 +299,10 @@ function evaluateHouse(ctx: SimContext, slot: number): void {
     b.fallCount[slot] = 0;
     b.failCode[slot] = 0;
     const next = tierIndex + 1;
-    if (next < housing.tiers.length && firstUnmetNeed(ctx, slot, next, true) === 0) {
+    const delay = riseDelay(ctx);
+    if (delay >= 0 && next < housing.tiers.length && firstUnmetNeed(ctx, slot, next, true) === 0) {
       const count = (b.riseCount[slot] as number) + 1;
-      if (count >= housing.riseDelayMonths) {
+      if (count >= delay) {
         tierIndex = next;
         b.tier[slot] = tierIndex;
         b.riseCount[slot] = 0;

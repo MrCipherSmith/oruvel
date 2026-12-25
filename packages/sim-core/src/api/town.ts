@@ -1,0 +1,297 @@
+// The part of the view that a town with town rules adds (mission 2): its purse, its hands, what
+// it makes, its crown, its order and its wave of families. The panels are built against the
+// names in this file (docs/planning/m2-build-plan.md, "View fields to agree on").
+//
+// `treasury` and `labour` are filled by the rules of line 1. The answers for producers and
+// goods belong to line 2, those for strands, the order and the wave to line 3: until their
+// rules stand they say "nothing" (null or an empty list), which is also what they say in a town
+// without town rules. A line that fills one keeps its name and adds what it needs at the end.
+import { RUIN_RUBBLE } from "../entities/buildings";
+import { dateAtTick } from "../kernel/calendar";
+import type { SimContext } from "../kernel/state";
+import { emptyCensus, takeCensus, wagesUnpaid } from "../systems/city/census";
+import type { Census } from "../systems/city/census";
+import { hasRoadAccess, isSwitchedOff, kindOf, staffOf, workersAskedBy, workersNeededBy } from "../systems/city/rules";
+import { cordTicksLeft, hallState, houseTaxParts, monthSum, paysItsWay } from "../systems/economy/month";
+import type { HallState } from "../systems/economy/month";
+import { riseDelay } from "../systems/housing/housing";
+import { familiesCeiling, fullStoreFamilies } from "../systems/housing/migration";
+import { ANNAL_TAX, ANNAL_WAGES, ANNAL_WAGES_UNPAID, annalRows, lastMonth } from "../systems/mission/annals";
+
+/** Tax and wages of one month in whole rings. `wagesDue` is `wagesPaid + wagesUnpaid`. */
+export interface MonthMoneyAnswer {
+  readonly tax: number;
+  readonly wagesDue: number;
+  readonly wagesPaid: number;
+  readonly wagesUnpaid: number;
+}
+
+/** What the houses of one tier that are on the reckoner's cord bring, before rounding. */
+export interface TierTaxAnswer {
+  /** Index into ContentDb.housing.tiers. */
+  readonly tier: number;
+  readonly houses: number;
+  readonly residents: number;
+  /** Thousandths of a ring a month at the present tax step. */
+  readonly taxThousandths: number;
+}
+
+/** The purse of a town that pays its own way. */
+export interface TreasuryAnswer {
+  /** Index into `economy.taxStepsPercent`, and that percentage. */
+  readonly taxStep: number;
+  readonly taxPercent: number;
+  /** Index into `labour.wageSteps`, and that sum: rings a month for every `labour.wageWorkers` hands. */
+  readonly wageStep: number;
+  readonly wageRings: number;
+  /** False where the Council pays the wages, and in a sandbox city. */
+  readonly paysWages: boolean;
+  /** The tax hall: without a working one no tax comes in. */
+  readonly hall: HallState;
+  /** The month that was settled last; null before the first month's end. */
+  readonly lastMonth: MonthMoneyAnswer | null;
+  /** What it would be if the month ended now. */
+  readonly ifMonthEnded: MonthMoneyAnswer;
+  /** True while the last month's wages were not paid in full: the mood then has `moodUnpaid`. */
+  readonly wagesUnpaid: boolean;
+  /** Lived-in houses the reckoner has passed lately enough to pay, and those he has not, with their residents. */
+  readonly cord: { readonly housesOn: number; readonly housesOff: number; readonly residentsOn: number; readonly residentsOff: number };
+  /** Lowest tier first; only tiers with a house on the cord. */
+  readonly byTier: readonly TierTaxAnswer[];
+  /** Monthly checks a house needs to rise at the present tax step; -1 = no house rises. */
+  readonly riseDelay: number;
+  /** Families a month at the most by the mood; more a month this year and next year because of a full store (0 = none). */
+  readonly familiesCeiling: number;
+  readonly fullStoreFamilies: number;
+  readonly fullStoreFamiliesNextYear: number;
+}
+
+/** One labour sector, in the steward's order. */
+export interface SectorAnswer {
+  /** Index into ContentDb.labour.sectors. */
+  readonly sector: number;
+  readonly on: boolean;
+  /** Hands its switched-on buildings with road access need, and have. */
+  readonly jobs: number;
+  readonly employed: number;
+  /** Hands its buildings that are switched off (themselves or with the sector) would need. */
+  readonly jobsOff: number;
+  /** Buildings with road access that need hands or are switched off. */
+  readonly buildings: number;
+}
+
+/** Who works where, and what the steward has decided about it. */
+export interface LabourAnswer {
+  /** Whether the order and the switches can be changed in this town. */
+  readonly open: boolean;
+  /** First served first. */
+  readonly sectors: readonly SectorAnswer[];
+  readonly workforce: number;
+  readonly employed: number;
+  /** Field hands between harvest and sowing: neither at work nor unemployed. */
+  readonly seasonal: number;
+  readonly unemployed: number;
+  readonly unemployedPercent: number;
+  /** Jobs nobody fills. */
+  readonly openJobs: number;
+  readonly shortagePercent: number;
+  /** Above `labour.unemploymentWarnPercent` / `labour.shortageWarnPercent`. */
+  readonly manyUnemployed: boolean;
+  readonly manyOpenJobs: boolean;
+}
+
+/** Why a producer stands still. */
+export type ProducerIdle = "switchedOff" | "noRoad" | "noWorkers" | "noInput" | "outputFull";
+
+/** A good a producer holds. */
+export interface ProducerStock {
+  /** Index into ContentDb.goods. */
+  readonly good: number;
+  readonly units: number;
+  readonly room: number;
+}
+
+/** A building that makes goods (line 2). */
+export interface ProducerAnswer {
+  /** Index into the kind's `producer.recipes`. */
+  readonly recipe: number;
+  /** Share of the running cycle that is done. */
+  readonly progressPercent: number;
+  readonly inputs: readonly ProducerStock[];
+  readonly output: ProducerStock;
+  /** Null while it works. */
+  readonly idle: ProducerIdle | null;
+}
+
+/** One good in the town's book (line 2). */
+export interface GoodFlowAnswer {
+  /** Index into ContentDb.goods. */
+  readonly good: number;
+  /** Units made and used up in the last closed month. */
+  readonly made: number;
+  readonly used: number;
+  /** Units in stores now. */
+  readonly stored: number;
+}
+
+/** One knot of a strand (line 3). */
+export interface KnotAnswer {
+  /** Index into `ContentDb.strands.knots`. */
+  readonly knot: number;
+  readonly tied: boolean;
+  /** Whether its condition holds now. */
+  readonly holds: boolean;
+  /** Months in a row towards being tied (while loose) or towards coming loose (while tied). */
+  readonly monthsTowardsTied: number;
+  readonly monthsTowardsLoose: number;
+}
+
+/** One strand of the crown (line 3). */
+export interface StrandAnswer {
+  /** Index into `ContentDb.strands.strands`. */
+  readonly strand: number;
+  readonly tied: number;
+  readonly knots: readonly KnotAnswer[];
+}
+
+/** The open order for household ware (line 3). */
+export interface WareOrderAnswer {
+  /** Units asked for, and sent so far. */
+  readonly asked: number;
+  readonly sent: number;
+  /** The last day on which it can be sent, counted from tick 0. */
+  readonly lastDay: number;
+}
+
+/** Families who will come together (line 3). */
+export interface FamilyWaveAnswer {
+  readonly families: number;
+  /** The day they come, counted from tick 0. */
+  readonly day: number;
+}
+
+/** Why a house does not rise now, the first that holds in this order. */
+export type RiseHold =
+  /** Nobody lives in it. */
+  | "empty"
+  /** A need of its own tier fails: it may fall. */
+  | "falling"
+  /** It is of the highest tier. */
+  | "highest"
+  /** A need of the next tier is not met (`nextNeeds` says which). */
+  | "needs"
+  /** Everything is there, but at this tax no house rises. */
+  | "tax"
+  /** Everything is there; it waits for its monthly checks. */
+  | "months";
+
+const census = emptyCensus();
+
+export function treasuryAnswer(ctx: SimContext): TreasuryAnswer | null {
+  const { state, content } = ctx;
+  if (content.town === null) return null;
+  const b = state.buildings;
+  const cord = { housesOn: 0, housesOff: 0, residentsOn: 0, residentsOff: 0 };
+  const tiers = content.housing.tiers.map((_, tier) => ({ tier, houses: 0, residents: 0, taxThousandths: 0 }));
+  for (let i = 0; i < b.highWater; i++) {
+    const residents = b.residents[i] as number;
+    if (b.alive[i] !== 1 || residents === 0 || kindOf(content, b, i).role !== "house") continue;
+    if (cordTicksLeft(ctx, i) === 0) {
+      cord.housesOff += 1;
+      cord.residentsOff += residents;
+      continue;
+    }
+    cord.housesOn += 1;
+    cord.residentsOn += residents;
+    const row = tiers[b.tier[i] as number];
+    if (row === undefined) continue;
+    row.houses += 1;
+    row.residents += residents;
+    row.taxThousandths += houseTaxParts(ctx, i);
+  }
+  const paid = lastMonth(state, ANNAL_WAGES, 0);
+  const unpaid = lastMonth(state, ANNAL_WAGES_UNPAID, 0);
+  const year = dateAtTick(content.calendar, state.tick).yearIndex + 1;
+  return {
+    taxStep: state.taxStep, taxPercent: content.economy.taxStepsPercent[state.taxStep] as number,
+    wageStep: state.wageStep, wageRings: content.labour.wageSteps[state.wageStep] as number,
+    paysWages: paysItsWay(ctx) && state.councilPaysWages === 0,
+    hall: hallState(ctx),
+    lastMonth: annalRows(state) === 0 ? null : { tax: lastMonth(state, ANNAL_TAX, 0), wagesDue: paid + unpaid, wagesPaid: paid, wagesUnpaid: unpaid },
+    ifMonthEnded: monthSum(ctx, takeCensus(ctx, census)),
+    wagesUnpaid: wagesUnpaid(ctx),
+    cord, byTier: tiers.filter((row) => row.houses > 0),
+    riseDelay: riseDelay(ctx),
+    familiesCeiling: familiesCeiling(ctx),
+    fullStoreFamilies: fullStoreFamilies(ctx, year), fullStoreFamiliesNextYear: fullStoreFamilies(ctx, year + 1),
+  };
+}
+
+/** Unemployed and open jobs of a counted city, and their shares in percent, rounded down. */
+export function handsOf(counted: Census): { unemployed: number; unemployedPercent: number; openJobs: number; shortagePercent: number } {
+  const unemployed = counted.workforce - counted.employed - counted.seasonal;
+  const openJobs = counted.jobs > counted.employed ? counted.jobs - counted.employed : 0;
+  return {
+    unemployed, unemployedPercent: counted.workforce === 0 ? 0 : ((unemployed * 100) / counted.workforce) | 0,
+    openJobs, shortagePercent: counted.jobs === 0 ? 0 : ((openJobs * 100) / counted.jobs) | 0,
+  };
+}
+
+export function labourAnswer(ctx: SimContext): LabourAnswer {
+  const { state, content } = ctx;
+  const b = state.buildings;
+  const rows = content.labour.sectors.map((_, sector) => ({ sector, on: state.sectorsOff[sector] === 0, jobs: 0, employed: 0, jobsOff: 0, buildings: 0 }));
+  for (let i = 0; i < b.highWater; i++) {
+    if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE) continue;
+    const row = rows[kindOf(content, b, i).sector];
+    if (row === undefined || !hasRoadAccess(ctx, i)) continue;
+    if (isSwitchedOff(ctx, i)) {
+      row.jobsOff += workersAskedBy(ctx, i);
+      row.buildings += 1;
+      continue;
+    }
+    const needed = workersNeededBy(ctx, i);
+    if (needed === 0) continue;
+    row.jobs += needed;
+    row.employed += staffOf(ctx, i);
+    row.buildings += 1;
+  }
+  const counted = takeCensus(ctx, census);
+  const hands = handsOf(counted);
+  return {
+    open: content.town !== null,
+    sectors: Array.from(state.sectorOrder, (sector) => rows[sector] as SectorAnswer),
+    workforce: counted.workforce, employed: counted.employed, seasonal: counted.seasonal, ...hands,
+    manyUnemployed: hands.unemployed * 100 > content.labour.unemploymentWarnPercent * counted.workforce,
+    manyOpenJobs: hands.openJobs * 100 > content.labour.shortageWarnPercent * counted.jobs,
+  };
+}
+
+// ------------------------------------------------ line 2 fills these (systems/goods/)
+
+/** The producer in a slot, or null when the building there makes nothing. */
+export function producerAnswer(): ProducerAnswer | null {
+  return null;
+}
+
+/** Every good the town makes, uses or stores. */
+export function goodsBookAnswer(): GoodFlowAnswer[] {
+  return [];
+}
+
+// ------------------------------------------------ line 3 fills these (systems/mission/)
+
+/** The strands of the crown, in the order of the data. */
+export function strandAnswers(): StrandAnswer[] {
+  return [];
+}
+
+/** The open order, or null. */
+export function wareOrderAnswer(): WareOrderAnswer | null {
+  return null;
+}
+
+/** The families who are announced, or null. */
+export function familyWaveAnswer(): FamilyWaveAnswer | null {
+  return null;
+}

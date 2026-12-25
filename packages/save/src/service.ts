@@ -36,7 +36,7 @@ export interface SaveServiceOptions extends EnvelopeOptions {
 /**
  * Turns a decoded document into what the caller wants, normally `(doc) => loadSim(content, doc)`.
  * It is where the core checks its invariants; whatever it throws marks the save as damaged
- * (or, for a `SimLoadError` about versions, as unsupported).
+ * (or, for a `SimLoadError` about versions or another mission's data, as unsupported).
  */
 export type Revive<T> = (doc: SaveDoc, opened: OpenedSave) => T;
 
@@ -168,6 +168,8 @@ function reviveSafely<T>(revive: Revive<T>, opened: OpenedSave): SaveResult<T> {
     if (error instanceof SimLoadError) {
       if (error.code === "load.versionTooNew") return fail("save.unsupported.versionTooNew", error.detail);
       if (error.code === "load.versionTooOld") return fail("save.unsupported.versionTooOld", error.detail);
+      // A sound save that was handed the data of another mission: nothing is wrong with it, so it is not marked damaged.
+      if (error.code === "load.otherContent") return fail("save.unsupported.otherMission", error.detail);
       return fail("save.corrupt.badDocument", `${error.code}: ${error.detail}`);
     }
     return fail("save.corrupt.badDocument", describeError(error));

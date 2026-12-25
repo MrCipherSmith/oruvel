@@ -39,7 +39,7 @@ describe("the conditions of the steps", () => {
       town.run(town.view.tick + 1);
     }
     expect(town.eventsOf("councilStepPaid")).toEqual([
-      { kind: "councilStepPaid", step: 0, condition: "population", good: -1, target: 20, amount: 70, funds: before + 70, tick: town.view.tick - 1 },
+      { kind: "councilStepPaid", step: 0, condition: "population", good: -1, tier: -1, target: 20, amount: 70, funds: before + 70, tick: town.view.tick - 1 },
     ]);
     expect([town.view.funds, stepsLine(town.view)]).toEqual([before + 70, 70]);
     expect(town.view.ledger().thisYearTotal).toBe(town.view.funds - town.view.start.startFunds);

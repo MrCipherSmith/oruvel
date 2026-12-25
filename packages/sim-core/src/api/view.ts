@@ -19,8 +19,8 @@ import {
 } from "../systems/build/build";
 import { emptyCensus, moodOf, takeCensus } from "../systems/city/census";
 import {
-  BUILDING_REPORTS, REPORT_BURNING, REPORT_CART_NOWHERE, REPORT_IDLE, REPORT_NO_ROAD, REPORT_NO_WORKERS, REPORT_RUBBLE, REPORT_STORE_NOTHING, accessTileOf,
-  dayOfTick, efficiencyPercent, hasGroundwater, hasRoadAccess, housesServedBy, kindOf, placementWarningAt, staffOf, waterReachRect, workersNeededBy,
+  BUILDING_REPORTS, REPORT_BURNING, REPORT_CART_NOWHERE, REPORT_IDLE, REPORT_NO_ROAD, REPORT_NO_WORKERS, REPORT_RUBBLE, REPORT_STORE_NOTHING, REPORT_SWITCHED_OFF, accessTileOf,
+  dayOfTick, efficiencyPercent, hasGroundwater, hasRoadAccess, housesServedBy, isSwitchedOff, kindOf, placementWarningAt, staffOf, waterReachRect, workersNeededBy,
 } from "../systems/city/rules";
 import type { BuildingReport, PlacementWarning, ReachRect } from "../systems/city/rules";
 import { plotForecast, plotGround } from "../systems/farm/farm";
@@ -31,7 +31,7 @@ import { patrolOf, roadStepsFrom, stepsToFootprint } from "../systems/walkers/ro
 import type { PatrolAnswer } from "../systems/walkers/round";
 import { arrivalsOf } from "../systems/housing/arrivals";
 import type { ArrivalsAnswer } from "../systems/housing/arrivals";
-import { HOUSE_NEEDS, houseNeeds, houseWaterLevel } from "../systems/housing/housing";
+import { HOUSE_NEEDS, houseNeeds, houseWaterLevel, riseDelay } from "../systems/housing/housing";
 import type { HouseNeed, NeedLine } from "../systems/housing/housing";
 import { familiesForMonth } from "../systems/housing/migration";
 import { buildFloodReach, floodLevelFp } from "../systems/flood/flood";
@@ -53,6 +53,9 @@ import type { TownStage } from "../systems/mission/trouble";
 import type { FundsState, GoalKind, LedgerLine, MissionStatus } from "../systems/mission/mission";
 import { canCatchFire, checkRebuild } from "../systems/risk/fire";
 import type { LoggedCommand, RejectReason } from "./commands";
+import { cordTicksLeft, houseTaxParts } from "../systems/economy/month";
+import { familyWaveAnswer, goodsBookAnswer, handsOf, labourAnswer, producerAnswer, strandAnswers, treasuryAnswer, wareOrderAnswer } from "./town";
+import type { FamilyWaveAnswer, GoodFlowAnswer, LabourAnswer, ProducerAnswer, RiseHold, StrandAnswer, TreasuryAnswer, WareOrderAnswer } from "./town";
 
 const untilLeaving = (counted: number, from: number): number => (counted === 0 || counted >= from ? 0 : from - counted);
 
@@ -208,6 +211,8 @@ export interface GoalAnswer {
   readonly good: number;
   /** "housing_tier": index into ContentDb.housing.tiers (that tier or better). -1 for other kinds. */
   readonly tier: number;
+  /** "strand" (line 3): index into ContentDb.strands.strands. -1 for other kinds. */
+  readonly strand: number;
   /** What the city has now, and what the goal asks for. */
   readonly current: number;
   readonly target: number;
@@ -221,6 +226,8 @@ export interface CouncilStepAnswer {
   readonly good: number;
   /** "fire_free_days": the residents the town must have beside the days. 0 for other conditions. */
   readonly residents: number;
+  /** "housing_tier": index into ContentDb.housing.tiers (that tier or better). -1 for other conditions. */
+  readonly tier: number;
   /** What the town has now (people, units or days), and what the step asks for. */
   readonly current: number;
   readonly target: number;
@@ -287,6 +294,12 @@ export interface MissionView {
   allowsRoad(road: string): boolean;
   /** Null while "continueMission" with this choice would be accepted, else the reason code. */
   canContinue(choice: "stayAndGovern" | "moveOn"): RejectReason | null;
+  /** The strands of the reed crown with their knots; empty in a mission without them, and until line 3 fills it. */
+  strands(): StrandAnswer[];
+  /** The order for household ware that is open now, or null. */
+  order(): WareOrderAnswer | null;
+  /** The families who are announced to come together, or null. */
+  wave(): FamilyWaveAnswer | null;
 }
 
 /** The trouble of the whole town as it stands now (systems/mission/trouble.ts). */
@@ -347,16 +360,37 @@ export interface CitySummary {
   readonly jobs: number;
   /** Workers at work. */
   readonly employed: number;
-  /** City mood, 0..100, and its parts as signed numbers; `mood === moodBase + moodWork + moodFood + moodWater`. */
+  /**
+   * City mood, 0..100, and its parts as signed numbers: `mood` is the sum of `moodBase`, `moodWork`,
+   * `moodFood`, `moodWater`, `moodTax`, `moodWage`, `moodUnpaid`, `moodHealer` and `moodCut`. The last
+   * five are 0 in a town without town rules.
+   */
   readonly mood: number;
   readonly moodBase: number;
   readonly moodWork: number;
   readonly moodFood: number;
   /** The part for water: 0 when every resident's house has water, down to `mood.dryPenalty` when none has. */
   readonly moodWater: number;
+  /** The parts for the tax step and for the wage step. */
+  readonly moodTax: number;
+  readonly moodWage: number;
+  /** In place of the part for wages while the last month's were not paid in full. */
+  readonly moodUnpaid: number;
+  readonly moodHealer: number;
+  /** What the ends of the scale take off (below 0) or add. */
+  readonly moodCut: number;
   /** Residents of houses whose larder holds some food, and of houses no water source reaches. */
   readonly fedResidents: number;
   readonly dryResidents: number;
+  /** Residents of houses in a healer's care; 0 in a town without town rules. */
+  readonly healedResidents: number;
+  /** Field hands between harvest and sowing: neither at work nor unemployed; 0 in a town without town rules. */
+  readonly seasonalHands: number;
+  /** Workers with nothing to do, and jobs nobody fills; as shares of the workforce and of the jobs, in percent rounded down. */
+  readonly unemployed: number;
+  readonly unemployedPercent: number;
+  readonly openJobs: number;
+  readonly shortagePercent: number;
   /** Families still to arrive this month. */
   readonly familiesDue: number;
   /**
@@ -383,7 +417,14 @@ export interface HouseAnswer {
   readonly checksUntilFall: number;
   /** Monthly checks in a row that met the next tier, and how many it takes to rise. */
   readonly riseChecks: number;
+  /** -1 while the tax lets no house rise. */
   readonly riseChecksNeeded: number;
+  /** Why it does not rise now. */
+  readonly riseHold: RiseHold;
+  /** True while the reckoner has passed it lately enough to pay, for how many ticks more, and what it owes a month, in thousandths of a ring. */
+  readonly onCord: boolean;
+  readonly cordTicksLeft: number;
+  readonly taxThousandths: number;
   /** Water level the house gets now. */
   readonly waterLevel: number;
   /** Months of supply per good in the larder, in tenths of a month, for the goods it holds. */
@@ -432,10 +473,14 @@ export interface BuildingsView {
   canCatchFire(slot: number): boolean;
   /** True while the building shows the fire warning mark: its risk is at ContentDb.risk.markerAt or above. */
   fireMarked(slot: number): boolean;
-  /** Workers the building in a slot needs now, and has now (all it needs in a sandbox city with road access). */
+  /** Whether the building in a slot is switched off: by its own switch ("building", which counts first), with its sector, or not (null). */
+  switchedOff(slot: number): "building" | "sector" | null;
+  /** The producer in a slot, or null for any other building, and until line 2 fills it. */
+  producer(slot: number): ProducerAnswer | null;
+  /** Workers the building in a slot needs now (none while switched off), and has now (all it needs in a sandbox city with road access). */
   workersNeeded(slot: number): number;
   workers(slot: number): number;
-  /** Staffed / needed in percent; 100 when it needs nobody. */
+  /** Staffed / needed in percent; 100 when it needs nobody, 0 when it is switched off. */
   efficiency(slot: number): number;
   /** Road access as its kind needs it (FR-ROAD-03). */
   hasRoadAccess(slot: number): boolean;
@@ -607,6 +652,12 @@ export interface SimView {
   goals(): GoalAnswer[];
   readonly mission: MissionView;
   readonly trouble: TroubleView;
+  /** Tax, wages and what they do; null in a town without town rules. A new object per call. */
+  treasury(): TreasuryAnswer | null;
+  /** The sectors in the order in which they are given hands, and the hands of the town. A new object per call. */
+  labour(): LabourAnswer;
+  /** What the town makes, uses and stores, good by good; empty until line 2 fills it. */
+  goodsBook(): GoodFlowAnswer[];
   /** The annals: one entry per closed month, oldest first (systems/mission/annals.ts). A new list per call. */
   annals(): AnnalMonth[];
   readonly start: StartParameters;
@@ -705,6 +756,8 @@ export function createView(ctx: SimContext): SimView {
     get ruin() { return state.buildings.ruin; },
     canCatchFire: (slot) => live(slot) && canCatchFire(content, state.buildings, slot),
     fireMarked: (slot) => live(slot) && (state.buildings.fireRisk[slot] as number) >= content.risk.markerAt,
+    switchedOff: (slot) => (!live(slot) || !isSwitchedOff(ctx, slot) ? null : state.buildings.off[slot] === 1 ? "building" : "sector"),
+    producer: (slot) => (live(slot) ? producerAnswer() : null),
     workersNeeded: (slot) => (live(slot) ? workersNeededBy(ctx, slot) : 0),
     workers: (slot) => (live(slot) ? staffOf(ctx, slot) : 0),
     efficiency: (slot) => (live(slot) ? efficiencyPercent(ctx, slot) : 0),
@@ -718,6 +771,7 @@ export function createView(ctx: SimContext): SimView {
       if (code === REPORT_STORE_NOTHING && supply.buy(slot) === null) code = 0;
       if (state.buildings.ruin[slot] === RUIN_RUBBLE) code = REPORT_RUBBLE;
       else if (state.buildings.burnDays[slot] !== 0) code = REPORT_BURNING;
+      else if (isSwitchedOff(ctx, slot)) code = REPORT_SWITCHED_OFF;
       else if (!hasRoadAccess(ctx, slot)) code = REPORT_NO_ROAD;
       else {
         const needed = workersNeededBy(ctx, slot);
@@ -824,6 +878,7 @@ export function createView(ctx: SimContext): SimView {
         const paid = stepPaid(state, i);
         out.push({
           condition, good: condition === "stock" ? subject - 1 : -1, residents: condition === "fire_free_days" ? subject : 0,
+          tier: condition === "housing_tier" ? subject : -1,
           current: stepValue(ctx, i), target: steps[i * STEP_FIELDS + 2] as number, rings: steps[i * STEP_FIELDS + 3] as number,
           paid, open: !paid && state.missionStatus === MISSION_PLAYING,
         });
@@ -864,6 +919,9 @@ export function createView(ctx: SimContext): SimView {
       const refused = checkContinue(state, choice);
       return refused === null ? null : refused.reason;
     },
+    strands: () => strandAnswers(),
+    order: () => wareOrderAnswer(),
+    wave: () => familyWaveAnswer(),
   };
   return {
     get tick() { return state.tick; },
@@ -903,14 +961,16 @@ export function createView(ctx: SimContext): SimView {
     spendable: (building) => state.funds - purseFloor(state, building === null ? ROAD_PURCHASE : indexOf(building)),
     city: () => {
       takeCensus(ctx, census);
-      const mood = moodOf(content, census);
+      const mood = moodOf(ctx, census);
       return {
         funds: state.funds, sandbox: state.sandbox === 1,
         fundsState: fundsStateOf(state), lowFundsBelow: state.lowFunds, debtLimit: state.debtLimit,
         population: census.residents, capacity: census.capacity, vacancy: census.vacancy,
         workforce: census.workforce, jobs: census.jobs, employed: census.employed,
         mood: mood.total, moodBase: mood.base, moodWork: mood.work, moodFood: mood.food, moodWater: mood.water,
-        fedResidents: census.fedResidents, dryResidents: census.dryResidents,
+        moodTax: mood.tax, moodWage: mood.wage, moodUnpaid: mood.unpaid, moodHealer: mood.healer, moodCut: mood.cut,
+        fedResidents: census.fedResidents, dryResidents: census.dryResidents, healedResidents: census.healedResidents,
+        seasonalHands: census.seasonal, ...handsOf(census),
         familiesDue: state.migrantsDue,
         familiesIfMonthBegan: familiesForMonth(ctx, census, mood.total),
       };
@@ -929,6 +989,11 @@ export function createView(ctx: SimContext): SimView {
         const held = state.stock.data[slot * state.stock.width + g] as number;
         if (held > 0) larder.push({ good: g, monthsTenths: residents === 0 ? 0 : ((held * 10) / residents) | 0 });
       }
+      const delay = riseDelay(ctx);
+      const nextNeeds = tier + 1 < housing.tiers.length ? houseNeeds(ctx, slot, tier + 1, true) : null;
+      const needs = houseNeeds(ctx, slot, tier, false);
+      const riseHold: RiseHold = residents === 0 ? "empty" : needs.some((line) => !line.met) ? "falling" : nextNeeds === null ? "highest"
+        : nextNeeds.some((line) => !line.met) ? "needs" : delay < 0 ? "tax" : "months";
       return {
         tier, residents,
         capacity: housing.tiers[tier]?.capacity ?? 0,
@@ -937,11 +1002,13 @@ export function createView(ctx: SimContext): SimView {
         failingNeed: failCode === 0 ? null : (HOUSE_NEEDS[failCode - 1] ?? null),
         checksUntilFall: fallCount === 0 ? 0 : housing.fallGraceMonths - fallCount > 0 ? housing.fallGraceMonths - fallCount : 0,
         riseChecks: b.riseCount[slot] as number,
-        riseChecksNeeded: housing.riseDelayMonths,
+        riseChecksNeeded: delay,
+        riseHold,
+        onCord: cordTicksLeft(ctx, slot) > 0, cordTicksLeft: cordTicksLeft(ctx, slot), taxThousandths: houseTaxParts(ctx, slot),
         waterLevel: houseWaterLevel(ctx, slot),
         larder,
-        needs: houseNeeds(ctx, slot, tier, false),
-        nextNeeds: tier + 1 < housing.tiers.length ? houseNeeds(ctx, slot, tier + 1, true) : null,
+        needs,
+        nextNeeds,
       };
     },
     plot: (slot) => plotForecast(ctx, slot),
@@ -1024,7 +1091,7 @@ export function createView(ctx: SimContext): SimView {
         const current = goalValue(ctx, i);
         const target = goalTarget(state, i);
         out.push({
-          kind, good: kind === "stock" ? subject - 1 : -1, tier: kind === "housing_tier" ? subject : -1,
+          kind, good: kind === "stock" ? subject - 1 : -1, tier: kind === "housing_tier" ? subject : -1, strand: -1,
           current, target, met: current >= target,
         });
       }
@@ -1032,6 +1099,9 @@ export function createView(ctx: SimContext): SimView {
     },
     mission,
     trouble,
+    treasury: () => treasuryAnswer(ctx),
+    labour: () => labourAnswer(ctx),
+    goodsBook: () => goodsBookAnswer(),
     annals: () => annalMonths(state),
     start: {
       missionId: state.missionId, mapId: state.mapId, seed: state.seed, startTick: state.startTick,
