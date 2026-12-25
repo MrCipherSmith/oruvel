@@ -2,7 +2,7 @@
 // 1,000 ticks (SAV-M4, FR-SAVE-09); marked saves are refused by the tools (FR-SAVE-16).
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SAVE_VERSION } from "@rc/sim-core";
+import { SAVE_VERSION, loadSim } from "@rc/sim-core";
 import type { SaveDoc } from "@rc/sim-core";
 import { detectCompression } from "../compression";
 import { createDevMark, openForTools, refuseDevSave } from "../dev-mark";
@@ -12,7 +12,7 @@ import type { SaveResult } from "../result";
 import { createSaveService } from "../service";
 import { createMemoryStorage } from "../storage-memory";
 import { content, revive, stamp } from "../test-support";
-import { FIXTURE_TICKS, checkFixture } from "./check";
+import { FIXTURE_TICKS, checkFixture, contentOfFile } from "./check";
 import { FIXTURE_GRAIN, scriptedCity, scriptedStamp } from "./city";
 
 function must<T>(result: SaveResult<T>): T {
@@ -42,7 +42,7 @@ describe("save fixtures", () => {
   });
 
   it.each(names)("%s loads and runs 1,000 ticks", async (name) => {
-    const report = must(await checkFixture(read(name), content, compression));
+    const report = must(await checkFixture(read(name), must(await contentOfFile(read(name), compression)), compression));
     expect(name.startsWith(`v${String(report.header.saveVersion)}-`)).toBe(true);
     expect(report.migratedFrom).toBe(report.header.saveVersion === SAVE_VERSION ? null : report.header.saveVersion);
     expect(report.sim.view.tick).toBe(report.header.tick + FIXTURE_TICKS);
@@ -171,6 +171,21 @@ describe("save fixtures", () => {
       expect([doc.city.knotsOn.length, doc.city.orderTerms.length, doc.city.orderNext, doc.city.waveFamilies]).toEqual([0, 0, 0, 0]);
       expect(sim.view.mission.strands()).toEqual([]);
     }
+  });
+
+  it("the town of mission 2 uses all of what versions 9 to 11 added, and data set 1 refuses it", async () => {
+    const file = read("v11-mission-2.rcsave");
+    const own = must(await contentOfFile(file, compression));
+    const { doc, header } = must(await openForTools(file, { compression }));
+    expect(header.missionId).toBe("m02_clay_and_reed");
+    const { view } = loadSim(own, doc);
+    expect(view.treasury()).toMatchObject({ hall: "working" });
+    expect(view.goodsBook().some((row) => row.made > 0 && row.used > 0)).toBe(true);
+    expect(view.mission.strands().flatMap((strand) => strand.knots).some((knot) => knot.tied)).toBe(true);
+    const orders = view.ledger().lines.find((line) => line.line === "ledger.orders");
+    expect((orders?.lastYear ?? 0) + (orders?.thisYear ?? 0)).toBeGreaterThan(0);
+    expect(view.mission.wave()).toMatchObject({ families: 10 });
+    expect(reason(await checkFixture(file, content, compression))).toBe("save.corrupt.badDocument");
   });
 
   it("the check fails for a damaged file and for a city the core refuses", async () => {

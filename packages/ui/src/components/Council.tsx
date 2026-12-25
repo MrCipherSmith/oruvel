@@ -21,7 +21,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 
-import { answerOrder, closeCouncil, openCouncil, orderAnswered, raiseSector, sendOrder, setTaxStep, setWageStep, showFromCouncil, switchSector } from "../actions";
+import { answerOrder, closeCouncil, openCouncil, raiseSector, sendOrder, setTaxStep, setWageStep, showFromCouncil, switchSector } from "../actions";
 import type { ReasonLine } from "../bridge";
 import type { BookTopic } from "../refbook";
 import * as store from "../store";
@@ -151,6 +151,7 @@ function TreasuryPage({ sample }: { readonly sample: TreasurySample }) {
           {signed(net)}
         </Fact>
       </ul>
+      {sample.loan === null ? null : <p class={styles.note} data-testid="council-loan">{t(sample.loan.key, sample.loan.params)}</p>}
       {sample.faults.map((line) => <Fault key={line.key} line={line} />)}
       <Lever
         id="tax" title={t("council.lever.tax")} current={sample.taxStep} onStep={setTaxStep} heads={sample.taxSteps.map((step) => t("ui.inspector.percent", { percent: step.percent }))}
@@ -389,10 +390,9 @@ function CrownPage({ sample }: { readonly sample: CrownSample }) {
 function OrderPage({ sample }: { readonly sample: OrderSample }) {
   const { taken } = sample;
   const waits = taken === null;
-  const done = taken !== null && sample.sent >= taken;
   return (
     <>
-      <p class={styles.ask}>{t(waits ? "council.order.ask" : done ? "council.order.done" : "council.order.taken", { month: { key: sample.monthKey } })}</p>
+      <p class={styles.ask}>{t(waits ? "council.order.ask" : "council.order.taken", { month: { key: sample.monthKey } })}</p>
       <ul class={styles.facts}>
         <Fact id="asked" sign={<BasketGlyph />} words={t(waits ? "council.order.asked" : "council.order.sent")}>
           {waits ? num(sample.asked) : num(sample.sent)}
@@ -415,7 +415,7 @@ function OrderPage({ sample }: { readonly sample: OrderSample }) {
           </li>
         ))}
       </ul>
-      {waits && orderAnswered() ? (
+      {waits ? (
         <>
           <div class={styles.answers}>
             {sample.offers.map((offer) => (
@@ -428,11 +428,11 @@ function OrderPage({ sample }: { readonly sample: OrderSample }) {
           <p class={styles.note}>{t("council.order.free")}</p>
         </>
       ) : null}
-      {waits || done ? null : sample.blocked !== null ? <Fault line={sample.blocked} /> : orderAnswered() ? (
+      {waits ? null : sample.blocked !== null ? <Fault line={sample.blocked} /> : (
         <button type="button" class={button(styles.send)} data-testid="order-send" onClick={sendOrder}>
           {t("council.order.send", { units: sample.sendUnits, rings: rings(sample.sendRings) })}
         </button>
-      ) : null}
+      )}
     </>
   );
 }

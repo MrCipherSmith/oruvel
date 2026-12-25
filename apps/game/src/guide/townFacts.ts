@@ -24,10 +24,16 @@ export interface TownFacts {
   readonly plots: number;
   readonly storages: number;
   readonly stalls: number;
+  /** Watch posts: other posts that send somebody round (healer, reckoner) are not among them. */
   readonly posts: number;
+  /** Tiles under plots, and how many of each kind of building stand (rubble left out), by content id. */
+  readonly fieldTiles: number;
+  readonly standing: ReadonlyMap<string, number>;
+  /** Those of them no road touches: they stand and do nothing. */
+  readonly offRoad: ReadonlyMap<string, number>;
   /** The highest fire risk of a building that stands (not rubble); 0 in a town where nothing can burn. */
   readonly fireRiskTop: number;
-  /** Food in storage buildings; and in stalls, with what their buyers carry to them. */
+  /** Stores that take food: a yard for goods is none of them. Food in them; and in stalls, with what their buyers carry to them. */
   readonly storedFood: number;
   readonly stallFood: number;
   /** Storage buildings that work now (road and hands), and those among them with room. */
@@ -63,6 +69,9 @@ export function houseSupply(house: HouseAnswer, content: ContentDb): HouseSupply
 const kindAt = (view: SimView, content: ContentDb, slot: number): BuildingKindDef | undefined =>
   view.buildings.alive[slot] === 1 ? content.buildings[view.buildings.kind[slot] ?? -1] : undefined;
 
+/** Whether a kind is a store that takes food: a granary, not a yard for the goods of workshops. */
+export const storesFood = (kind: Pick<BuildingKindDef, "role" | "storage">): boolean => kind.role === "storage" && (kind.storage?.accepts.includes("food") ?? true);
+
 const foodIn = (view: SimView, content: ContentDb, slot: number): number => {
   let total = 0;
   for (let good = 0; good < content.goods.length; good++) {
@@ -93,6 +102,9 @@ export function townFacts(view: SimView, content: ContentDb, wellCouldReach: Wel
   let storages = 0;
   let stalls = 0;
   let posts = 0;
+  let fieldTiles = 0;
+  const standing = new Map<string, number>();
+  const offRoad = new Map<string, number>();
   let fireRiskTop = 0;
   let storedFood = 0;
   let stallFood = 0;
@@ -104,7 +116,11 @@ export function townFacts(view: SimView, content: ContentDb, wellCouldReach: Wel
     const kind = kindAt(view, content, slot);
     if (kind === undefined) continue;
     // Rubble is counted as what it was: a burnt house is still a lot to rebuild. Its risk is spent.
-    if (buildings.report(slot) !== "report.fire.rubble") fireRiskTop = Math.max(fireRiskTop, buildings.fireRisk[slot] ?? 0);
+    if (buildings.report(slot) !== "report.fire.rubble") {
+      fireRiskTop = Math.max(fireRiskTop, buildings.fireRisk[slot] ?? 0);
+      standing.set(kind.id, (standing.get(kind.id) ?? 0) + 1);
+      if (buildings.report(slot) === "report.noRoad") offRoad.set(kind.id, (offRoad.get(kind.id) ?? 0) + 1);
+    }
     switch (kind.role) {
       case "house": {
         houses += 1;
@@ -125,8 +141,10 @@ export function townFacts(view: SimView, content: ContentDb, wellCouldReach: Wel
         break;
       case "farm_plot":
         plots += 1;
+        fieldTiles += (buildings.w[slot] ?? 1) * (buildings.h[slot] ?? 1);
         break;
       case "storage": {
+        if (!storesFood(kind)) break;
         storages += 1;
         storedFood += foodIn(view, content, slot);
         const working = buildings.hasRoadAccess(slot) && (buildings.workersNeeded(slot) === 0 || buildings.efficiency(slot) >= content.labour.minEfficiencyPercent);
@@ -145,7 +163,7 @@ export function townFacts(view: SimView, content: ContentDb, wellCouldReach: Wel
         stalls += 1;
         break;
       case "service_post":
-        posts += 1;
+        if (kind.service === content.risk.fireService) posts += 1;
         break;
       default:
     }
@@ -154,7 +172,7 @@ export function townFacts(view: SimView, content: ContentDb, wellCouldReach: Wel
   const road = view.grid.layers.road;
   let roadTiles = 0;
   for (let t = 0; t < view.grid.width * view.grid.height; t++) if ((road[t] ?? 0) !== 0) roadTiles += 1;
-  return { roadTiles, houses, homes, housesWithoutWater, homesWithoutWater, homesDry, housesBeyondWells, wells, plots, storages, stalls, posts, fireRiskTop, storedFood, stallFood, storagesWorking, storagesWithRoom, storagesRoomy, storagesRoomyByRoad };
+  return { roadTiles, houses, homes, housesWithoutWater, homesWithoutWater, homesDry, housesBeyondWells, wells, plots, storages, stalls, posts, fieldTiles, standing, offRoad, fireRiskTop, storedFood, stallFood, storagesWorking, storagesWithRoom, storagesRoomy, storagesRoomyByRoad };
 }
 
 /** A counted noun as a text parameter: "5 клеток", "2 месяца". */

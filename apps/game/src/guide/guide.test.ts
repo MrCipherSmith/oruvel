@@ -13,7 +13,7 @@ const catalogue: Readonly<Record<string, string>> = ru;
 
 const EMPTY: TownFacts = {
   roadTiles: 0, houses: 0, homes: 0, housesWithoutWater: 0, homesWithoutWater: 0, homesDry: 0, housesBeyondWells: 0, wells: 0, plots: 0, storages: 0, stalls: 0, posts: 0, fireRiskTop: 0,
-  storedFood: 0, stallFood: 0, storagesWorking: 0, storagesWithRoom: 0, storagesRoomy: 0, storagesRoomyByRoad: 0,
+  storedFood: 0, stallFood: 0, storagesWorking: 0, storagesWithRoom: 0, storagesRoomy: 0, storagesRoomyByRoad: 0, fieldTiles: 0, standing: new Map(), offRoad: new Map(),
 };
 const facts = (town: Partial<TownFacts>): GuideFacts => ({ town: { ...EMPTY, ...town }, lotReach: 2, wellReach: 5, harvestMonth: "calendar.month.sickle" });
 const done = (town: Partial<TownFacts>): string[] => missionGuide(facts(town), false).steps.filter((step) => step.done).map((step) => step.id);

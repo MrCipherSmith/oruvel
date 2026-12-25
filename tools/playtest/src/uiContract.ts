@@ -118,6 +118,12 @@ export const CONTROLS = {
   titleContinue: '[data-testid="title-continue"]',
   titleNew: '[data-testid="title-new"]',
   titleLoad: '[data-testid="title-load"]',
+  /** Offered once mission 1 is won. */
+  titleMission2: '[data-testid="title-mission-m02_clay_and_reed"]',
+  // The end of a mission: the card and its two answers.
+  victory: '[data-testid="victory-card"]',
+  victoryStay: '[data-testid="victory-stay"]',
+  victoryMoveOn: '[data-testid="victory-move-on"]',
 } as const;
 export type ControlName = keyof typeof CONTROLS;
 
@@ -130,6 +136,20 @@ export const TOOLS = {
   granary: "stores_trade",
   food_stall: "stores_trade",
   watch_post: "care",
+  // Mission 2.
+  road_paved: "roads",
+  garden_bed: "homes",
+  palm_row: "homes",
+  carrier_station: "water_food",
+  reed_camp: "materials_workshops",
+  basket_weaver: "materials_workshops",
+  clay_pit: "materials_workshops",
+  kiln: "materials_workshops",
+  goods_yard: "stores_trade",
+  trading_court: "stores_trade",
+  healer_hut: "care",
+  steward_hall: "care",
+  reckoner_office: "care",
   demolish: null,
 } as const;
 export type ToolName = keyof typeof TOOLS;

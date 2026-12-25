@@ -8,7 +8,7 @@
 //     shows is changed to a value found nowhere else, and looked for);
 //   - every link of the interface and every "see also" leads to an entry.
 
-import { loadBaseContent, loadPortraits, textCatalogues, type ContentDb, type MissionSpec } from "@rc/content";
+import { loadBaseContent, loadContentFor, loadPortraits, textCatalogues, type ContentDb, type MissionSpec } from "@rc/content";
 import { BOOK_TOPICS, createFormatter, type BookEntry, type BookLine, type BookSample } from "@rc/ui";
 import { describe, expect, it } from "vitest";
 
@@ -275,5 +275,33 @@ describe("the Almanac's numbers come from the data", () => {
   it("the smallest crew and the slower round follow the rule's arithmetic", () => {
     expect([smallestCrew(3, 25), smallestCrew(6, 25), smallestCrew(2, 25), smallestCrew(4, 100)]).toEqual([1, 2, 1, 4]);
     expect([intervalWith(16, 3, 3), intervalWith(16, 3, 2), intervalWith(16, 3, 1), intervalWith(16, 0, 0)]).toEqual([16, 24, 48, 16]);
+  });
+});
+
+describe("the Almanac of mission 2", () => {
+  it("says everything in both catalogues, and nothing that is true of mission 1 alone", async () => {
+    const own = await loadContentFor("m02_clay_and_reed");
+    const book = bookOf(own, own.missions[0] as MissionSpec);
+    for (const language of ["ru", "en"] as const) {
+      const missing: string[] = [];
+      const said = words(book, language, missing);
+      expect(missing, language).toEqual([]);
+      for (const [id, text] of said) {
+        expect(text, `${language} ${id}`).not.toMatch(/\{[A-Za-z0-9]+\}/);
+        expect(text, `${language} ${id}`).not.toMatch(language === "ru" ? /город сам колец не зарабатывает|налогов нет|Жалованье работникам платит Совет/ : /the town earns no rings|there are no taxes|The Council pays the workers/i);
+      }
+    }
+  });
+
+  it("names what each step of the houses wants, and what a hamlet begins with", async () => {
+    const own = await loadContentFor("m02_clay_and_reed");
+    const book = bookOf(own, own.missions[0] as MissionSpec);
+    expect(page(book, "houses.tier.courtyard_house")).toMatch(/Вода: чистая, от водоноса[^]*Утварь: Корзины\nУтварь: Посуда\nОбход: Лечение/);
+    expect(page(book, "houses.tier.mud_hut")).not.toContain("Утварь");
+    expect(page(book, "start.first")).not.toContain("Палата управителя");
+    expect(page(book, "river.plots")).toMatch(/600[^]*10–12/);
+    // Mission 1 has none of it.
+    expect(page(bookOf(), "houses.needs")).not.toContain("водонос");
+    expect(page(bookOf(), "start.first")).toContain("Дозорная вышка: 30 колец");
   });
 });

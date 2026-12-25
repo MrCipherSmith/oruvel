@@ -477,7 +477,8 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       const rect = preview !== null && preview.tool === "plot" && preview.valid && plotKind(preview.id) ? preview.pieces[0] : undefined;
       const lots = preview !== null && preview.valid && (preview.tool === "lots" || preview.tool === "building") && houseKind(preview.id) ? lotLines(preview) : [];
       bridge.setHint(hintOf(preview, options.pointer(), content, {
-        purse: hasPurse ? { funds: view.funds, debtLimit: view.funds - view.spendable(inHand.kind === "road" ? null : inHand.id) } : null,
+        // A loan beyond the limit (`lentWhenNone`) is told as one: what is left is counted to the town's own limit.
+        purse: hasPurse ? { funds: view.funds, debtLimit: Math.max(view.funds - view.spendable(inHand.kind === "road" ? null : inHand.id), view.city().debtLimit) } : null,
         ...(preview === null || preview.valid || marks === null ? {} : { where: whereMarks(preview.pieces[0]) }),
         ...(rect === undefined
           ? lots.length === 0 ? {} : { ground: lots }

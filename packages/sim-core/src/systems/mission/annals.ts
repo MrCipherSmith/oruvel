@@ -139,7 +139,8 @@ export function closeMonth(ctx: SimContext, census: Census): void {
       tally(state, PLOTS, 1);
       tally(state, LYING, food);
     } else if (kind.storage !== null) {
-      tally(state, STORES, 1);
+      // A yard for the goods of workshops takes no harvest: a town with a yard alone has no store for its bread.
+      if (kind.storage.accepts.includes("food")) tally(state, STORES, 1);
       tally(state, FOOD, food);
     } else if (kind.vendor !== null) {
       tally(state, STALLS, 1);

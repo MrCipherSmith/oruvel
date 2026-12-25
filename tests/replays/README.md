@@ -7,6 +7,7 @@ folder.
 | File | Recorded from | Length |
 |---|---|---|
 | `m0-first-streets.replay.json` | `tests/scenarios/first-streets.ts` | 2,400 ticks, 22 commands, 7 checkpoints |
+| `m2-first-order.replay.json` | the scripted settler on mission 2 (`tools/settler`, seed 1), once; `golden-mission-2.test.ts` | 16,480 ticks from the mission's start day (tick 2,880) to tick 19,360: the end of year 2 and past it, 54 commands, 19 checkpoints |
 
 ## Hash history
 
@@ -28,6 +29,7 @@ Every deliberate regeneration is noted here: old hash, new hash, reason.
 | 25 December 2026 | `m0-first-streets.replay.json` | `0x2ca6871a` to `0xc8ec15e8` | `0xd81ecc2c` to `0x30751aaf` | A town that pays its own way (decision `D_m2_purse`); save version 9. One change to the hashes, intended: more state is hashed, five city scalars (`townRules`, `taxStep`, `wageStep`, `maxFamilies`, `fullStoreYear`), the lists `sectorOrder` and `sectorsOff`, the building column `off`, two more lines in both ledger years (`ledger.tax`, `ledger.wages`) and three more fields in every row of the annals (`tax`, `wages`, `wagesUnpaid`). The rules left this replay as it was: with exactly these taken out of the hash all seven checkpoints replayed to the old hashes. The script's city is a sandbox on data set 1 and has none of it. The 22 commands are the same as before and none is rejected. The header's `contentVersion` is unchanged: data set 1 did not change. |
 | 25 December 2026 | `m0-first-streets.replay.json` | `0xc8ec15e8` to `0x89f33b61` | `0x30751aaf` to `0x0beee3f6` | A town that makes things (decision `D_m2_chains`); save version 10. One change to the hashes, intended: more state is hashed, the two books of goods (`bookNow`, `bookLast`) and the rules for goods (`policy`). The rules left this replay as it was: with exactly these taken out of the hash all seven checkpoints replayed to the old hashes. The script's city is a sandbox on data set 1 and has none of it. The 22 commands are the same as before and none is rejected. The header's `contentVersion` is unchanged: data set 1 did not change. |
 | 25 December 2026 | `m0-first-streets.replay.json` | `0x89f33b61` to `0x4fe3bae0` | `0x0beee3f6` to `0x7ac8da7f` | Good streets and the crown (decision `D_m2_streets_and_crown`); save version 11. One change to the hashes, intended: more state is hashed, twelve city scalars (of Naveth's order and of the families who come together), the lists `knotsOn`, `knotsTied`, `knotMonths`, `orderTerms` and `orderGoods`, a ninth line in both ledger years (`ledger.orders`) and a sixth field in both books of goods (`sold`). The rules left this replay as it was: with exactly these taken out of the hash all seven checkpoints replayed to the old hashes. The script's city is a sandbox on data set 1 and has none of it. The 22 commands are the same as before and none is rejected. The header's `contentVersion` is unchanged: data set 1 did not change. |
+| 25 December 2026 | `m2-first-order.replay.json` | new, `0xab2c459a` | new | The first golden replay of mission 2 (decision `D_m2_opens`): its map, data set 2 (`contentVersion` `b38c5f3b`), workshops, hall, tax, wages, a loan, and Naveth's order taken on and sent. Here the commands are the record and not a script: `UPDATE_GOLDEN=1` plays the same commands under the new rules, writes the new hashes and names any command that is refused now. |
 
 In the same change the header field `contentVersion` went from `88674138` (`ContentDb.version`,
 the hash of the kernel tables only) to `6fb67d5f` (`ContentDb.dataVersion`, the hash of every
@@ -44,7 +46,7 @@ regenerate the file in the same change and say why in the commit message:
 UPDATE_GOLDEN=1 pnpm replay
 ```
 
-The file is never edited by hand.
+The files are never edited by hand.
 
 ## Negative check: a changed rule constant must break the golden hash
 

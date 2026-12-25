@@ -16,7 +16,7 @@
 
 import type { CalendarDef, TextKey } from "@rc/content";
 import { explainFailure, type LoadedSave, type Revive, type SaveActivity, type SaveFailure, type SaveService, type SaveStorage } from "@rc/save";
-import type { FrontBridge, FrontState, SaveCity, SaveEntry, TextParams } from "@rc/ui";
+import type { FrontBridge, FrontState, OfferedMission, SaveCity, SaveEntry, TextParams } from "@rc/ui";
 
 import { folderOf, goodNewestFirst, listCities, manualPrefix, newestGood, nextCityFolder, type MissionNames } from "./cities";
 
@@ -33,7 +33,8 @@ export interface FilePort {
 
 /** Which city to open. */
 export type CityStart<S> =
-  | { readonly kind: "new"; readonly folder: string }
+  /** `mission`: a later mission the title offers; without it the first. */
+  | { readonly kind: "new"; readonly folder: string; readonly mission?: string }
   /** `skipped`: newer saves that were found damaged on the way to this one ("Continue" only). */
   | { readonly kind: "loaded"; readonly folder: string; readonly loaded: LoadedSave<S>; readonly skipped: number };
 
@@ -54,11 +55,15 @@ export interface FrontBridgeOptions<S> {
   readonly calendar: CalendarDef;
   readonly version: string;
   readonly missions: MissionNames;
-  /** Makes a city of a save's document, normally `(doc) => reviveCity(content, doc)` (saves/revive.ts): the check before a save is opened or a copy is stored. */
+  /** Makes a city of a save's document, with the data of the mission it names (saves/revive.ts): the check before a save is opened or a copy is stored. */
   readonly revive: Revive<S>;
   readonly files: FilePort;
   /** Asks the browser to protect the storage: true, false, or null when it cannot say. Asked once, the answer is kept. */
   readonly protect?: () => Promise<boolean | null>;
+  /** The later missions the player has reached (campaign.ts). Left out: none is offered. */
+  readonly offered?: () => Promise<readonly OfferedMission[]>;
+  /** Fetches what a mission needs before its city is opened; throws when it cannot. */
+  readonly prepare?: (missionId: string) => Promise<unknown>;
   /** The player chose a city. */
   open(start: CityStart<S>): void;
   /** Shows a notice, or with null takes it away. */
@@ -163,7 +168,11 @@ export function createFrontBridge<S>(options: FrontBridgeOptions<S>): StoreFront
       return;
     }
     const cities = listCities(index.value, calendar, missions);
-    state = { continueSave: newestGood(cities), cities, storageNotice: protection !== null && protection.granted !== true && !protection.dismissed };
+    const offered = (await options.offered?.()) ?? [];
+    state = {
+      continueSave: newestGood(cities), cities, storageNotice: protection !== null && protection.granted !== true && !protection.dismissed,
+      ...(offered.length === 0 ? {} : { offered }),
+    };
     listener?.(state);
   };
 
@@ -258,15 +267,24 @@ export function createFrontBridge<S>(options: FrontBridgeOptions<S>): StoreFront
         options.notify(newest.failure === null ? { tone: "failed", textKey: "ui.saves.noneLoads", nextKey: "save.next.exportCopy" } : explain(newest.failure, "load"));
       });
     },
-    newGame() {
+    newGame(missionId) {
       run(async () => {
         if (opening) return;
+        if (missionId !== undefined) {
+          try {
+            await options.prepare?.(missionId);
+          } catch (error) {
+            console.error(error);
+            options.notify({ tone: "failed", textKey: "ui.title.mission.notFetched", nextKey: "save.next.connect" });
+            return;
+          }
+        }
         const index = await saves.list();
         if (!index.ok) {
           options.notify(explain(index, "load"));
           return;
         }
-        open({ kind: "new", folder: nextCityFolder(index.value) });
+        open({ kind: "new", folder: nextCityFolder(index.value), ...(missionId === undefined ? {} : { mission: missionId }) });
       });
     },
     loadSave(saveId) {

@@ -56,6 +56,8 @@ export interface TreasurySample {
   readonly perHands: number;
   /** What keeps the purse from filling, worst first: no hall, an idle hall, houses the reckoner does not reach, wages owed. */
   readonly faults: readonly ReasonLine[];
+  /** The purse stands under the Council's limit and pays a loan back: how much, and what waits until then. Null else. */
+  readonly loan: ReasonLine | null;
   /** This year's ledger so far: lines that are not zero, income above zero. */
   readonly year: readonly { readonly key: TextKey; readonly amount: number }[];
   readonly yearTotal: number;

@@ -405,11 +405,10 @@ describe("bridge victory (FR-MISS-05)", () => {
     expect(again.loop.paused).toBe(true);
   });
 
-  it("offers to move on when the content has a later mission", () => {
-    const later = { ...content, missions: [...content.missions, { ...mission, id: "later", order: mission.order + 1 }] };
-    const town = setup({ mission: easy, content: later }, false, winnable());
+  it("offers to move on when there is a mission after this one", () => {
+    const town = setup({ mission: easy, nextMissionKey: "mission.m02_clay_and_reed.title" }, false, winnable());
     untilWon(town);
-    expect(town.last().victory?.canMoveOn).toBe(true);
+    expect(town.last().victory).toMatchObject({ canMoveOn: true, nextMissionKey: "mission.m02_clay_and_reed.title" });
   });
 });
 

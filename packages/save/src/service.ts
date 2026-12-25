@@ -36,9 +36,16 @@ export interface SaveServiceOptions extends EnvelopeOptions {
 /**
  * Turns a decoded document into what the caller wants, normally `(doc) => loadSim(content, doc)`.
  * It is where the core checks its invariants; whatever it throws marks the save as damaged
- * (or, for a `SimLoadError` about versions or another mission's data, as unsupported).
+ * (or, for a `SimLoadError` about versions or another mission's data, as unsupported). It may
+ * answer later, when the data of the save's mission has to be fetched first; when that cannot
+ * be fetched it throws a `MissionFilesError`, and the save is left as it is.
  */
-export type Revive<T> = (doc: SaveDoc, opened: OpenedSave) => T;
+export type Revive<T> = (doc: SaveDoc, opened: OpenedSave) => T | Promise<T>;
+
+/** The data of a save's mission could not be fetched. Nothing is wrong with the save. */
+export class MissionFilesError extends Error {
+  override readonly name = "MissionFilesError";
+}
 
 export interface LoadedSave<T> {
   readonly slotId: string;
@@ -161,10 +168,11 @@ function rawRecordFile(slotId: string, record: unknown, limits: SaveLimits): Sav
 }
 
 /** Runs `revive` and turns anything it throws into a typed failure. */
-function reviveSafely<T>(revive: Revive<T>, opened: OpenedSave): SaveResult<T> {
+async function reviveSafely<T>(revive: Revive<T>, opened: OpenedSave): Promise<SaveResult<T>> {
   try {
-    return ok(revive(opened.doc, opened));
+    return ok(await revive(opened.doc, opened));
   } catch (error) {
+    if (error instanceof MissionFilesError) return fail("save.blocked.missionFiles", error.message);
     if (error instanceof SimLoadError) {
       if (error.code === "load.versionTooNew") return fail("save.unsupported.versionTooNew", error.detail);
       if (error.code === "load.versionTooOld") return fail("save.unsupported.versionTooOld", error.detail);
@@ -208,7 +216,7 @@ export function createSaveService(options: SaveServiceOptions): SaveService {
       await noteFailure(slotId, opened);
       return opened;
     }
-    const revived = revive === undefined ? ok(opened.value.doc as T) : reviveSafely(revive, opened.value);
+    const revived = revive === undefined ? ok(opened.value.doc as T) : await reviveSafely(revive, opened.value);
     if (!revived.ok) {
       await noteFailure(slotId, revived);
       return revived;
@@ -366,7 +374,7 @@ export function createSaveService(options: SaveServiceOptions): SaveService {
       const opened = await openEnvelope(fromFile.value, envelopeOptions);
       if (!opened.ok) return opened;
       if (importOptions.validate !== undefined) {
-        const valid = reviveSafely(importOptions.validate, opened.value);
+        const valid = await reviveSafely(importOptions.validate, opened.value);
         if (!valid.ok) return valid;
       }
       // Stored as it was written (loading migrates it, as for any older save), as a manual

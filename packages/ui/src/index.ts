@@ -28,7 +28,7 @@ export { createMockBridge, mockBuildList, mockInspector, mockSample } from "./mo
 export type { MockBridge } from "./mock/mockBridge";
 export { shippedCalendar } from "./mock/mockCalendar";
 export type {
-  ContinueSave, FrontBridge, FrontScreenName, FrontState, SaveCity, SaveCondition, SaveEntry, SaveKind,
+  ContinueSave, FrontBridge, FrontScreenName, FrontState, OfferedMission, SaveCity, SaveCondition, SaveEntry, SaveKind,
 } from "./front";
 export { SAVE_KINDS } from "./front";
 export { mountFront } from "./mountFront";

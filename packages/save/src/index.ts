@@ -39,7 +39,7 @@ export { SAVE_DATABASE_NAME, createIndexedDbStorage, failureOfStorageError } fro
 export type { IndexedDbStorageOptions } from "./storage-indexeddb";
 export { AUTOSAVE_RING_SIZE, chooseRingSlot, ringSlots } from "./rotation";
 export type { RingSpec, RotationChoice } from "./rotation";
-export { createSaveService } from "./service";
+export { MissionFilesError, createSaveService } from "./service";
 export type {
   AutosaveOptions, AutosaveReport, DamagedSave, ExportedSave, ImportOptions, ImportReport, LoadOrOffer, LoadedSave, Revive, RingLoad, SaveOptions, SaveService,
   SaveServiceOptions,

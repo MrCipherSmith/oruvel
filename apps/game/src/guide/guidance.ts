@@ -1,5 +1,4 @@
-// Guidance, joined: the Herald with its watch over the town, the guide of the first
-// mission, the Council's letter, the name of the valley's entry under the pointer, and the
+// Guidance, joined: the Herald with its watch over the town, the guide with its steps, the Council's letter, the name of the valley's entry under the pointer, and the
 // inspector's answer about a house. This is the shell's side of `GuidanceBridge` of the
 // interface. And the herald's letter to a town that is about to be lost (D_town_lost), which
 // stops the clock as the Council's letter does. And the Council's question of the year
@@ -26,6 +25,7 @@ import { houseNeedsModel } from "./houseNeeds";
 import { questionSample } from "./question";
 import { signNotes } from "./signWords";
 import { createGroundwater, harvestMonthKey, span, townFacts, waterReach, type TownFacts } from "./townFacts";
+import { fieldFacts } from "./townSteps";
 import { createWaiting, stepWaitsForRings, type WaitingMemory } from "./waiting";
 
 /** Samples of guidance sent to the interface per second: cards and steps are not fast numbers. */
@@ -169,7 +169,10 @@ export function createGuidance(options: GuidanceOptions): Guidance {
   const harvestMonth = harvestMonthKey(content);
   const plotReach = content.buildings.find((kind) => kind.plot !== null)?.roadDistance ?? 0;
   const floodOutlook = createFloodOutlook(view);
-  const hasGuide = mission?.order === 1;
+  /** A town that pays its own way has more steps (townSteps.ts); a mission has a guide either way. */
+  const ownWay = content.town !== null;
+  const hasGuide = mission !== null && (mission.order === 1 || ownWay);
+  const goalPeople = mission?.goals.reduce((most, goal) => (goal.kind === "population" ? Math.max(most, goal.atLeast) : most), 0) ?? 0;
   const calendar = content.calendar;
   const daysPerYear = calendar.daysPerMonth * calendar.months.length;
 
@@ -332,7 +335,9 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     hasGuide && view.mission.status === "playing"
       ? doneFold.fold(missionGuide({
           town: town(nowMs), lotReach, wellReach, harvestMonth, moveHint: !viewWasMoved, groundwaterNear: content.flood.groundwaterDistance,
-          plotReach, roadByPlain: roadByPlain(nowMs), ...pressing(), ...(view.flood.active ? { plotsOnSureGround: surePlots(nowMs) } : {}),
+          plotReach, roadByPlain: roadByPlain(nowMs), ...pressing(),
+          ...(ownWay ? { own: { content, fields: fieldFacts(town(nowMs), view.city().population, goalPeople) } } : {}),
+          ...(view.flood.active ? { plotsOnSureGround: surePlots(nowMs) } : {}),
           ...(postAsked(town(nowMs), content.risk.markerAt) ? { fire: { risk: town(nowMs).fireRiskTop, cap: content.risk.eventAt } } : {}),
           ...(view.mission.councilGrainWaiting > 0 && content.goods[view.mission.councilGrainGood] !== undefined
             ? { councilGrain: { amount: view.mission.councilGrainWaiting, good: (content.goods[view.mission.councilGrainGood] as ContentDb["goods"][number]).nameKey } }
@@ -351,7 +356,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     if (letterOpen || questionOpen || townStage !== null || view.mission.question()?.taken === false) return false;
     if (view.mission.status !== "playing" && view.mission.status !== "governing") return false;
     const step = guide(nowMs)?.current ?? null;
-    if (step !== null && !stepWaitsForRings(step, view, content, town(nowMs).storages === 0)) return false;
+    if (step !== null && !stepWaitsForRings(step, view, content, town(nowMs))) return false;
     return calm() && (view.city().population === 0 || (view.trouble.hasFood() && view.trouble.hasWater()));
   };
   /** The one word about the faster speeds, said by the Herald, and taken back once a faster speed is used. */

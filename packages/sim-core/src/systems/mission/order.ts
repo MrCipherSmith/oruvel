@@ -118,6 +118,28 @@ export function orderPrice(ctx: SimContext, good: number): number {
   return (ctx.content.goods[good]?.basePrice ?? 0) * (ctx.state.orderTerms[PRICE_PERCENT] as number);
 }
 
+/** The answer "half": rounded up, so that half of one piece is not nothing. */
+export function halfOfOrder(asked: number): number {
+  return (asked + 1) >> 1;
+}
+
+/** What "sendWareOrder" with everything would send now, and the rings it would bring: the page writes it on the button. */
+export function sendingNow(ctx: SimContext): { units: number; rings: number } {
+  const { state } = ctx;
+  let left = state.orderStage === ORDER_TAKEN ? state.orderTaken - state.orderSent : 0;
+  let units = 0;
+  let value = state.orderValue;
+  for (let g = 0; g < state.orderGoods.length && left > 0; g++) {
+    if (state.orderGoods[g] !== 1) continue;
+    const held = unitsInStores(ctx, g);
+    const gone = held < left ? held : left;
+    left -= gone;
+    units += gone;
+    value += gone * orderPrice(ctx, g);
+  }
+  return { units, rings: ((value / RING_PARTS) | 0) - orderRings(state) };
+}
+
 function clear(state: SimState): void {
   state.orderStage = ORDER_NONE;
   state.orderAsked = 0;
@@ -207,7 +229,7 @@ export function answerWareOrder(ctx: SimContext, cmd: AnswerWareOrderCommand): F
   const refused = checkAnswerOrder(state);
   if (refused !== null) return refused;
   const asked = state.orderAsked;
-  const taken = cmd.answer === "all" ? asked : cmd.answer === "half" ? (asked + 1) >> 1 : 0;
+  const taken = cmd.answer === "all" ? asked : cmd.answer === "half" ? halfOfOrder(asked) : 0;
   ctx.events.push({ kind: "wareOrderAnswered", answer: cmd.answer, asked, taken, late: false });
   if (taken === 0) {
     clear(state);

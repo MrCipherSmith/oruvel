@@ -17,6 +17,12 @@ import plate from "./plate.module.css";
 import { BasketGlyph, CrownGlyph, HandsGlyph } from "./townGlyphs";
 import styles from "./TownStrip.module.css";
 
+/**
+ * The days an order has left are on its sign in its last two months only: before that they press
+ * nobody, the order's page has them, and with them the strip reached over the open sheet.
+ */
+const ORDER_DAYS_SHOWN_FROM = 48;
+
 interface CellProps {
   readonly page: CouncilPage;
   readonly sign: ComponentChildren;
@@ -89,10 +95,12 @@ export function TownStrip() {
           label={t(waits ? "council.strip.order.asked" : "council.strip.order", { sent: order.sent, taken: order.taken ?? order.asked, days: { key: "guide.span.days", count: order.daysLeft } })}
         >
           {waits ? <span class={styles.value}>{num(order.asked)}</span> : <Of value={order.sent} target={order.taken ?? 0} />}
-          <span class={styles.days}>
-            <TimeLeftGlyph />
-            {num(order.daysLeft)}
-          </span>
+          {order.daysLeft > ORDER_DAYS_SHOWN_FROM ? null : (
+            <span class={styles.days}>
+              <TimeLeftGlyph />
+              {num(order.daysLeft)}
+            </span>
+          )}
         </Cell>
       )}
     </section>

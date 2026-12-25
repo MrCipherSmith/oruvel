@@ -38,11 +38,15 @@ function listGlb(dir: string, prefix = ""): string[] {
 }
 
 /**
- * The models a build ships and keeps offline: those the game can show, not every built one, so
- * that a mission that cannot be played yet costs no download. A test holds the list to the
- * tables of the renderer (tests/shipped-models.test.ts).
+ * The models a build ships: those the game can show, not every built one. `first` is what mission
+ * 1, the title and the measuring page show, and part of the first download; `later` is what only
+ * a later mission shows, fetched when such a town is opened (D_m2_opens). A test holds the lists
+ * to the tables of the renderer (tests/shipped-models.test.ts).
  */
-const SHIPPED_MODELS = JSON.parse(readFileSync(new URL("./build/shippedModels.json", import.meta.url), "utf8")) as readonly string[];
+const SHIPPED = JSON.parse(readFileSync(new URL("./build/shippedModels.json", import.meta.url), "utf8")) as { readonly first: readonly string[]; readonly later: readonly string[] };
+const SHIPPED_MODELS = [...SHIPPED.first, ...SHIPPED.later];
+/** The code, data and map of a later mission: files under `assets/` whose names begin so (`output` below). */
+const LATER_MISSION = "mission2";
 
 /**
  * The pictures of the Almanac (D_reference_book): the icon kit's index and its larger size
@@ -205,6 +209,15 @@ const MUSIC_FILE = /\/music\/[a-z0-9_]+\.[0-9a-f]{10}\.m4a$/;
 /** Pieces the service worker keeps at most, one to two megabytes each: the planned soundtrack twice over. */
 const MUSIC_CACHE_ENTRIES = 12;
 
+/** The data and the map of a later mission: a hash in the name, so a kept copy is never out of date. */
+const MISSION_FILE = new RegExp(`/assets/${LATER_MISSION}[A-Za-z0-9_-]*\\.(js|bin)$`);
+/** A model that is not in the precache. Its name has no hash: the network is asked first, the kept copy serves without one. */
+const LATER_MODEL = /\/kit\/[a-z0-9_/]+\.glb$/;
+const MISSION_CACHE_ENTRIES = 24;
+const MODEL_CACHE_ENTRIES = 200;
+/** Seconds after which a slow network is not waited for when there is a kept copy of a model. */
+const MODEL_WAIT_SECONDS = 4;
+
 /** The game's name as the Russian catalogue gives it. */
 const GAME_NAME = (
   JSON.parse(readFileSync(new URL("../../packages/content/text/ru.json", import.meta.url), "utf8")) as Record<string, string>
@@ -255,6 +268,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,json,glb,png,bin,woff2}"],
+        // What only a later mission needs is no part of the first download (D_m2_opens).
+        globIgnores: [`assets/${LATER_MISSION}*`, ...SHIPPED.later.map((name) => `${KIT_PREFIX}${name}.glb`)],
         maximumFileSizeToCacheInBytes: MAX_PRECACHE_FILE_BYTES,
         cleanupOutdatedCaches: true,
         // The voice (D_voice_in_game) is not part of the precache: a player who has it turned
@@ -264,6 +279,16 @@ export default defineConfig({
         // voice goes on without a network. Its address carries a hash of the file, so a
         // recording that was made again is fetched anew and the old one ages out.
         runtimeCaching: [
+          {
+            urlPattern: MISSION_FILE,
+            handler: "CacheFirst",
+            options: { cacheName: "missions", expiration: { maxEntries: MISSION_CACHE_ENTRIES }, cacheableResponse: { statuses: [200] } },
+          },
+          {
+            urlPattern: LATER_MODEL,
+            handler: "NetworkFirst",
+            options: { cacheName: "models", networkTimeoutSeconds: MODEL_WAIT_SECONDS, expiration: { maxEntries: MODEL_CACHE_ENTRIES }, cacheableResponse: { statuses: [200] } },
+          },
           {
             urlPattern: VOICE_FILE,
             handler: "CacheFirst",
@@ -284,6 +309,12 @@ export default defineConfig({
     emptyOutDir: true,
     target: "es2022",
     chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        // The two missions' maps have one file name; the later one's says whose it is.
+        assetFileNames: (asset) => (asset.originalFileNames.some((name) => name.includes("m02_clay_and_reed")) ? `assets/${LATER_MISSION}-[name]-[hash][extname]` : "assets/[name]-[hash][extname]"),
+      },
+    },
   },
   server: {
     port: 5173,

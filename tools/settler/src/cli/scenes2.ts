@@ -1,0 +1,143 @@
+// `pnpm --filter @rc/settler scenes2 --out <folder> [--seed 1] [--years 9]`
+// Writes saves of mission 2 that the walks of `pnpm shot` and a played session open in the browser,
+// because reaching them by playing takes hours. The settler plays one town by ordinary commands in the
+// real core, without developer commands, and it is written down as it passes:
+//
+//   letter.json    the first tick, nothing built
+//   hamlet.json    a day after the first hands: before the first basket
+//   basket.json    the day on which the first basket goes to a house
+//   debt.json      a month after which the purse could not pay all wages (the town of another seed)
+//   order.json     the day Naveth asks for wares, before the answer
+//   sending.json   a day on which part of an order is taken on and wares lie in the yard
+//   families-eve, families   the evening before the ten families are announced, and the day of it
+//   knots.json     a tied knot has come loose or slips
+//   town.json      the first day on which every kind of building below stands
+//   victory.json   a day before the last goal is met
+//
+// The file format is that of scenes.ts; `tiles` has a building of each kind. Beside each lies the same
+// town as an exported save (`.rcsave`), which the saves list and `pnpm --filter @rc/save fixture` take.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { detectCompression, envelopeToFile, sealEnvelope } from "@rc/save";
+import { createSim, loadSim } from "@rc/sim-core";
+import type { Sim, SimEvent } from "@rc/sim-core";
+import { createSettler } from "../settler";
+import type { SettlerPort } from "../settler";
+import { loadWorld } from "../world";
+
+const KINDS = ["reed_camp", "basket_weaver", "goods_yard", "trading_court", "steward_hall", "reckoner_office", "healer_hut", "carrier_station", "clay_pit", "kiln"];
+
+const { values } = parseArgs({ args: process.argv.slice(2).filter((arg) => arg !== "--"), options: { out: { type: "string" }, seed: { type: "string", default: "1" }, years: { type: "string", default: "9" } } });
+if (values.out === undefined) throw new Error("--out <folder> is missing");
+const out = resolve(values.out);
+mkdirSync(out, { recursive: true });
+const { start, plan } = await loadWorld("m02_clay_and_reed");
+const { content, map, mission } = start;
+const { ticksPerDay, daysPerMonth, months } = content.calendar;
+const seed = Number(values.seed);
+/** One of the towns of check 2 whose purse stood at its floor when wages were due. */
+const DEBT_SEED = 4;
+
+/** The settler with a town of its own, one day's decisions at a time. */
+function town(ofSeed: number): { readonly sim: Sim; decide(): void } {
+  const sim = createSim(content, map, mission, ofSeed);
+  const settler = createSettler(content, mission, plan, ofSeed);
+  const port: SettlerPort = {
+    view: sim.view,
+    give(command) {
+      const receipt = sim.enqueue(command);
+      return receipt.queued ? (sim.applyCommands().rejected[0]?.reason ?? null) : receipt.reason;
+    },
+  };
+  return { sim, decide: () => { settler.decide(port); } };
+}
+
+type Tiles = Record<string, { x: number; y: number }>;
+function standing(of: Sim): Tiles {
+  const { buildings } = of.view;
+  const tiles: Tiles = {};
+  for (let slot = 0; slot < buildings.slots; slot++) {
+    const id = content.buildings[buildings.kind[slot] ?? -1]?.id;
+    if (buildings.alive[slot] === 1 && id !== undefined) tiles[id] ??= { x: buildings.x[slot] ?? 0, y: buildings.y[slot] ?? 0 };
+  }
+  return tiles;
+}
+
+async function write(name: string, town: Sim): Promise<void> {
+  const tiles = standing(town);
+  const { buildings } = town.view;
+  let x = 0;
+  let y = 0;
+  let homes = 0;
+  for (let slot = 0; slot < buildings.slots; slot++) {
+    if (buildings.alive[slot] !== 1 || content.buildings[buildings.kind[slot] ?? -1]?.role !== "house") continue;
+    x += buildings.x[slot] ?? 0;
+    y += buildings.y[slot] ?? 0;
+    homes++;
+  }
+  const entry = town.view.entryTile;
+  const camera = homes === 0 ? { centreX: entry % map.width, centreY: Math.floor(entry / map.width) } : { centreX: Math.round(x / homes), centreY: Math.round(y / homes) };
+  const { yearIndex, monthIndex, dayIndex } = town.view.date();
+  const stamp = {
+    gameVersion: "scene", createdAt: 0, slotKind: "auto" as const, calendar: { yearIndex, monthIndex, dayIndex },
+    population: town.view.city().population, playtimeMs: 0, devCommandsUsed: town.view.devCommandsUsed, start: town.view.start,
+    ui: { camera: { ...camera, zoomStep: 2, heading: 3 } },
+  };
+  const sealed = await sealEnvelope(town.serialize(), stamp);
+  if (!sealed.ok) throw new Error(`${sealed.reason}: ${sealed.detail}`);
+  const packed = await sealEnvelope(town.serialize(), stamp, { compression: detectCompression() });
+  if (!packed.ok) throw new Error(`${packed.reason}: ${packed.detail}`);
+  const file = envelopeToFile(packed.value);
+  if (!file.ok) throw new Error(`${file.reason}: ${file.detail}`);
+  writeFileSync(resolve(out, `${name}.rcsave`), file.value);
+  const { payload, ...envelope } = sealed.value;
+  writeFileSync(resolve(out, `${name}.json`), JSON.stringify({ tiles, envelope, payload: Buffer.from(payload).toString("base64") }));
+  const city = town.view.city();
+  console.log(`${name}: year ${String(yearIndex + 1)}, month ${String(monthIndex + 1)}, day ${String(dayIndex + 1)}, ${String(city.population)} people, ${String(city.funds)} rings, hands ${String(city.employed)} of ${String(city.workforce)}`);
+}
+
+const { sim, decide } = town(seed);
+const { view } = sim;
+const written = new Set<string>();
+const once = async (name: string, now: boolean): Promise<void> => {
+  if (!now || written.has(name)) return;
+  written.add(name);
+  await write(name, sim);
+};
+
+await once("letter", true);
+let before = sim.serialize();
+let won = false;
+const lastTick = Number(values.years) * months.length * daysPerMonth * ticksPerDay;
+while (!won && view.tick < lastTick) {
+  if (view.tick % ticksPerDay === 0) {
+    const order = view.mission.order();
+    const hall = view.treasury()?.lastMonth?.tax ?? 0;
+    await once("hamlet", view.city().employed > 0);
+    await once("order", order !== null && !order.answered);
+    await once("sending", order !== null && order.answered && order.taken > 0 && order.sent < order.taken && view.mission.canSendOrder() === null);
+    // The evening before as well: opened and let run, that town hears of the families while it is watched.
+    if (view.mission.wave() !== null && !written.has("families")) await write("families-eve", loadSim(content, before));
+    await once("families", view.mission.wave() !== null);
+    await once("knots", view.mission.strands().some((strand) => strand.knots.some((knot) => knot.tied && knot.frayed)));
+    const tiles = standing(sim);
+    await once("town", hall > 0 && KINDS.every((id) => tiles[id] !== undefined));
+    before = sim.serialize();
+    decide();
+  }
+  const events: readonly SimEvent[] = sim.step().events;
+  await once("basket", view.goodsBook().some((row) => row.usedNow > 0 && content.goods[row.good]?.category === "crafted"));
+  won = events.some((event) => event.kind === "missionWon");
+}
+if (!won) throw new Error(`the settler did not win in ${values.years} years`);
+await write("victory", loadSim(content, before));
+
+// The purse in trouble: in another town, because the first one keeps its rings together.
+const poor = town(DEBT_SEED);
+while ((poor.sim.view.treasury()?.lastMonth?.wagesUnpaid ?? 0) === 0) {
+  if (poor.sim.view.tick >= lastTick) throw new Error(`the town of seed ${String(DEBT_SEED)} always paid its wages`);
+  if (poor.sim.view.tick % ticksPerDay === 0) poor.decide();
+  poor.sim.step();
+}
+await write("debt", poor.sim);

@@ -137,13 +137,13 @@ export function switchSector(sector: string, on: boolean): void {
   enqueueCommand({ kind: "switchSector", sector, on });
 }
 
-/** Whether the shell can carry out an order's answer yet. */
-export const orderAnswered = (): boolean => bridge?.answerOrder !== undefined;
-export function answerOrder(share: OrderShare): void {
-  bridge?.answerOrder?.(share);
+/** Answers Naveth's order: all of it, half, or none. The answer is given once. */
+export function answerOrder(answer: OrderShare): void {
+  enqueueCommand({ kind: "answerWareOrder", answer });
 }
+/** Sends whatever lies ready for the order, of every ware. */
 export function sendOrder(): void {
-  bridge?.sendOrder?.();
+  enqueueCommand({ kind: "sendWareOrder", good: "", units: 0 });
 }
 
 /** "Show me" on the sheet: the sheet goes, for the place would lie under it. */

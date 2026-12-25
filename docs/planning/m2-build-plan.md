@@ -24,8 +24,8 @@ wrong is corrected in the data, with a line in the decision log.
    the test that shows so (same town, same ledger, same day of victory) belongs to that commit.
 2. A line that changes a saved shape raises the save version **once** and brings the migration, a fixture and the row in
    `docs/state-field-checklist.md`. Never leave this to the next line: players' towns of mission 1 pass through it.
-3. Mission 2 cannot be reached in the shipped game before line 5. Until then it runs in tests, the settler and
-   the development page.
+3. Mission 2 could not be reached in the shipped game before line 5. Since then it is offered to a player who has won
+   mission 1, and to nobody else (D_m2_opens).
 4. The core still refuses the whole mission (`load.badShape: mission goals[2]`), because it does not know the goal
    `strand`. `frozen-m02.test.ts` and `tools/settler/src/world.ts` cut it out to play the rest; line 3 takes both
    cuts out. (The step `housing_tier` is known since line 1.)
@@ -237,8 +237,7 @@ has the line `ledger.orders`. `view.spendable(kind)` already counts the loan for
 
 **What line 5 must know**
 
-- 5.1 is done: `settler-plan.json` of mission 2 plays to the victory. 5.2 has its figures in D_m2_streets_and_crown; `pnpm balance`
-  itself still plays mission 1 only.
+- 5.1 is done: `settler-plan.json` of mission 2 plays to the victory. 5.2 has its figures in D_m2_streets_and_crown.
 - The settler wins; no person has. A town needs about 10 to 12 fields for 600 people and starves at 500 with fewer: the letter or the guide
   should say so early, and say that the first watch post is lent for.
 - The highest tax lets no house rise, and people in shelters pay nothing. A town that keeps it stands still for good. The
@@ -252,22 +251,15 @@ has the line `ledger.orders`. `view.spendable(kind)` already counts the loan for
 - The notice of the ten families comes at 300 residents, in play between day 700 and 1,000. A town that is full then gets nobody: the notice
   must say "make room" and show `places`.
 
-**4b is built** (D_m2_panels) on these fields. What the rules do not say yet is shown from a staged view in
-`pnpm shot --mission2` and in tests (`apps/game/src/stagedTown.ts`; delete it when lines 2 and 3 are done). A field that
+**4b is built** (D_m2_panels) on these fields, and since line 5 on the rules alone: the staged view is gone, and
+`pnpm shot --mission2` and the tests open towns the settler has played (`pnpm --filter @rc/settler scenes2`). A field that
 is empty leaves its part out: no crown sign while `strands()` is empty, no order page while `order()` is null, a plain
 building panel while `producer(slot)` is null.
 
-Wanted from the rules, because a panel needs it and the view has no such field:
-
-| Line | Wanted | Read today as | Without it |
-|---|---|---|---|
-| 3 | `WareOrderAnswer.taken`: units taken on, `null` while Naveth waits for the answer | optional (`OrderWish` in `townSample.ts`) | the whole order counts as taken on, and no answer is asked for |
-| 3 | commands to answer (all, half, none) and to send what is ready, and their refusals | `UiBridge.answerOrder(share)`, `UiBridge.sendOrder()`, both optional; the shell does not give them yet | the page shows the order without its buttons |
-| 3 | half of an odd order: the page says "rounded up" | `halfOf` in `townSample.ts` | the rule must round the same way or name the figure itself |
-| 3 | which ware leaves first and how the payment is rounded: the page takes the mission's order of goods and rounds the sum down | `order()` in `townSample.ts` | the figure on the button could differ by a ring |
-| 3 | `KnotAnswer.monthsHeld` for "no larder empty for so many months" | optional (`KnotWish`) | the knot says "every house has food now", without the count |
-| 3 | `"strand"` in the core's `GoalKind` | named beside the core's kinds in `cityReadings.ts` | the goal is missing in the top bar; the letter has it |
-| 3 | an event when a knot is tied or comes loose, an order comes or ends, and families are announced | found by looking once a day (`townCards.ts`) | none; the look is kept for loaded towns |
+What the panels had wanted from the rules, and where it is now: the answer and the half of an order, and what a press would
+send and bring, in `view.mission.order()` (`answered`, `taken`, `half`, `ready`; `systems/mission/order.ts` counts both the
+word on the button and the sending); the months a larder has held in `KnotAnswer.value`; the goal `strand` in the core's
+`GoalKind`; the events of knots, orders and families, which the Herald reads as they come.
 
 ### Line 5. Mission 2 opens
 
@@ -278,6 +270,11 @@ Wanted from the rules, because a panel needs it and the view has no such field:
 | 5.3 The way in | mission 2 offered after the victory in mission 1 (and "move on"), map and data loaded only then, the first letter and the Almanac for this mission | M2-27, M2-28 |
 | 5.4 Saves | fixture of a mission 2 town, the old fixtures still load; crossed content is refused with a sentence (the sentence is there since line 1: `save.unsupported.otherMission`) | M2-30 |
 | 5.5 Golden replay | one of mission 2's first years | M2-29 |
+
+**Built** (D_m2_opens). 5.1 and 5.2: 20 of 20 towns win, median 5.65 years (`pnpm balance --mission m02_clay_and_reed --years 10`);
+check 1 and check 2 hold. 5.3: "move on" on the victory card of mission 1, and an entry on the title screen from then on.
+5.4: `packages/save/fixtures/v11-mission-2.rcsave`. 5.5: `tests/replays/m2-first-order.replay.json`. The first download did
+not grow: 5,607 KiB before and after; the data, the map and the 33 models of mission 2, about 1.1 MB, are fetched when it is played.
 
 **Done when** the settler wins 20 of 20, a person can play from the letter to the victory, `pnpm check` and the browser
 walks are green, and the first download has not grown by more than the interface of line 4b (name the number).

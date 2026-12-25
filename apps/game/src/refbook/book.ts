@@ -8,10 +8,11 @@
 // (watchFacts.ts for the watch); the book says how the rules go. One entry asks the interface
 // to add the residents' note under its rule (`now`, D_families_and_waiting).
 
+import { FEEDS_LEAST, FEEDS_MOST, FIELD_SIDE, fieldsFor } from "../guide/townSteps";
 import { SIGN_KINDS, type BuildingKindDef, type ContentDb, type KnotDef, type MissionSpec, type TextKey } from "@rc/content";
 import type { BookEntry, BookFigure, BookLine, BookSample, BookSection, TextParams } from "@rc/ui";
 
-import { stepParams, type StepTerms } from "../guide/councilSteps";
+import { stepParams, stepWord, type StepTerms } from "../guide/councilSteps";
 import type { KeyListRow } from "../input/keyList";
 
 /** Finds the picture of a thing, or the portrait of people, in the game's kit: an address, or null when the kit has none. */
@@ -122,6 +123,9 @@ export function buildBook(inputs: BookInputs): BookSample {
   const store = kinds.find((kind) => kind.storage !== null);
   const stall = kinds.find((kind) => kind.vendor !== null);
   const post = kinds.find((kind) => kind.patrol !== null && kind.service === risk.fireService);
+  /** What a hamlet begins with, whatever else the mission allows: homes, water, bread, a watch. */
+  const first = kinds.filter((kind) => kind === house || kind === well || kind === plot || kind === store || kind === stall || kind === post);
+  const goalPeople = mission.goals.reduce((most, goal) => (goal.kind === "population" ? Math.max(most, goal.atLeast) : most), 0);
   const walkerKind = (index: number | undefined) => (index === undefined ? undefined : walkers.kinds[index]);
   const walkerId = (index: number | undefined): string => walkerKind(index)?.id ?? "";
   /** The picture of people: a portrait by its name in `portraits.json`, a walker kind's by the kind. */
@@ -168,8 +172,8 @@ export function buildBook(inputs: BookInputs): BookSample {
     out.push(roadWords(kind));
     if (kind.water !== null) out.push(plain("book.fig.waterReach", tiles(kind.water.radius)));
     if (kind.needsGroundwater) out.push(figure("book.fig.groundwater", "book.val.groundwater", { tiles: within(flood.groundwaterDistance) }));
-    if (kind.storage !== null) out.push(plain("book.fig.capacity", measures(kind.storage.capacity)));
-    if (kind.vendor !== null) out.push(plain("book.fig.stallRoom", measures(kind.vendor.stockRoom)));
+    if (kind.storage !== null) out.push(plain(kind.storage.accepts.includes("food") ? "book.fig.capacity" : "book.fig.capacity.yard", measures(kind.storage.capacity)));
+    if (kind.vendor !== null) out.push(plain(kind.vendor.sells.includes("crafted") ? "book.fig.capacity.yard" : "book.fig.stallRoom", measures(kind.vendor.stockRoom)));
     if (kind.patrol !== null) {
       out.push(figure("book.fig.round", "book.val.roadTiles", { tiles: tiles(kind.patrol.stepBudget) }));
       out.push(figure("book.fig.every", "book.val.every", { days: days(kind.patrol.intervalDays) }));
@@ -205,7 +209,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     if (kind.role === "hall") return [line("book.building.hall.1"), line("book.building.hall.2"), ...(kind.onePerTown ? [line("book.building.hall.3")] : [])];
     if (kind.role === "garden") return [line("book.building.garden.1"), line("book.building.garden.2")];
     if (kind.storage !== null && !kind.storage.accepts.includes("food")) return [line("book.building.yard.1"), line("book.building.yard.2"), line("book.building.yard.3")];
-    if (kind.vendor?.sells.includes("crafted") === true) return [line("book.building.court.1"), line("book.building.court.2"), line("book.building.stall.4")];
+    if (kind.vendor?.sells.includes("crafted") === true) return [line("book.building.court.1"), line("book.building.court.2"), line("book.building.court.3")];
     if (kind.patrol !== null && kind.role === "service_post" && kind.service !== risk.fireService) {
       const own: TextKey = kind.carriedWaterLevel > 0 ? "book.building.post.water" : kind.service === town.healService ? "book.building.post.heal" : kind.service === town.taxService ? "book.building.post.tax" : "book.building.post.service";
       return [line(own), line("book.building.post.round", { days: days(kind.patrol.intervalDays), steps: tiles(kind.patrol.stepBudget), radius: within(walkers.serviceRadius) }), line("book.building.post.lasts", { days: days(content.services[kind.service]?.durationDays ?? 0) })];
@@ -300,9 +304,14 @@ export function buildBook(inputs: BookInputs): BookSample {
     entries: [
       ...roads.map((road): BookEntry => ({
         id: `buildings.${road.id}`, titleKey: road.nameKey, picture: picture("ground", road.id),
-        lines: [line("book.building.road.1"), line("book.building.road.3"), line("book.building.road.2")],
+        lines: road.paving === null ? [line("book.building.road.1"), line("book.building.road.3"), line("book.building.road.2")] : [
+          line("book.building.paved.1"),
+          line("book.building.paved.2", { tier: name(tierAt(road.paving.minTier)?.nameKey ?? "book.val.none"), radius: within(road.paving.radius) }),
+          line("book.building.road.2"),
+        ],
         figures: [
           figure("book.fig.cost", "book.val.perTile", { amount: rings(road.cost) }),
+          ...(road.speedBonusPercent > 0 ? [figure("book.fig.faster", "book.val.percent", { percent: road.speedBonusPercent })] : []),
           figure("book.fig.climb", "book.val.climb", { count: road.maxStep }),
           figure("book.fig.fireRise", "book.val.never"),
         ],
@@ -428,8 +437,10 @@ export function buildBook(inputs: BookInputs): BookSample {
       figures: [
         plain("book.fig.holds", residents(def.capacity)),
         figure("book.fig.workforce", "book.val.percentOfResidents", { percent: def.workforcePercent }),
-        figure("book.fig.needWater", def.waterLevel > 0 ? "book.val.needWater" : "book.val.notNeeded"),
+        figure("book.fig.needWater", def.waterLevel > 1 ? "book.val.needWater.carried" : def.waterLevel > 0 ? "book.val.needWater" : "book.val.notNeeded"),
         def.foodKinds > 0 ? plain("book.fig.needFood", counted("book.n.foodKinds", def.foodKinds)) : figure("book.fig.needFood", "book.val.notNeeded"),
+        ...def.goods.map((good) => figure("book.fig.needGood", content.goods[good]?.nameKey ?? "book.val.none")),
+        ...def.services.map((service) => figure("book.fig.needService", content.services[service]?.nameKey ?? "book.val.none")),
         ...(def.minDesirability === null ? [] : [figure("book.fig.desirability", "book.val.atLeast", { value: def.minDesirability })]),
       ],
       see: ["houses.steps"],
@@ -457,10 +468,11 @@ export function buildBook(inputs: BookInputs): BookSample {
       {
         id: "houses.needs", titleKey: "book.houses.needs", picture: well === undefined ? null : picture("buildings", well.id),
         lines: [
-          line("book.houses.needs.1"),
+          line(content.town === null ? "book.houses.needs.1" : "book.houses.needs.1.town"),
           line("book.houses.needs.2", { eaters: residents(housing.foodResidentsPerUnitMonth) }),
           line("book.houses.needs.3", { months: months(housing.abandonMonths) }),
           line("book.houses.needs.4"),
+          ...(content.town === null ? [] : [line("book.houses.needs.5")]),
         ],
         figures: [
           ...(well?.water == null ? [] : [plain("book.fig.waterReach", tiles(well.water.radius))]),
@@ -593,6 +605,7 @@ export function buildBook(inputs: BookInputs): BookSample {
           line("book.river.plots.2", { yield: measures(firstCrop?.yieldPerTile ?? 0) }),
           line("book.river.plots.3"),
           line("book.river.plots.4"),
+          ...(content.town === null || goalPeople === 0 ? [] : [line("book.river.plots.5", { people: goalPeople, from: fieldsFor(goalPeople, FEEDS_MOST), to: fieldsFor(goalPeople, FEEDS_LEAST), side: FIELD_SIDE })]),
         ],
         figures: [
           plain("book.fig.yield", measures(firstCrop?.yieldPerTile ?? 0)),
@@ -774,7 +787,7 @@ export function buildBook(inputs: BookInputs): BookSample {
       ...(deeds ? [{
         id: "treasury.deeds", titleKey: "book.treasury.deeds" as TextKey, picture: null, sign: "deeds" as const,
         lines: [line("book.treasury.deeds.1"), line("book.treasury.deeds.2"), line("book.treasury.deeds.3")],
-        figures: terms.steps.map((step) => plain(`book.fig.deed.${step.condition}`, rings(step.rings), stepParams(content, step))),
+        figures: terms.steps.map((step) => plain(`book.fig.deed.${stepWord(content, step)}` as TextKey, rings(step.rings), stepParams(content, step))),
         see: ["treasury.rings", "goals.mission"],
       }] : []),
       ...(asks === null ? [] : [{
@@ -795,6 +808,7 @@ export function buildBook(inputs: BookInputs): BookSample {
           line(!terms.debtSelective ? "book.treasury.debt.1" : mission.councilPaysWages ? "book.treasury.debt.1.only" : "book.treasury.debt.1.town", { limit: rings(debtLimit) }),
           ...(terms.rescueGift > 0 ? [line("book.treasury.debt.2", { gift: rings(terms.rescueGift) })] : []),
           ...(mission.yearlyAllowance > 0 ? [line(deeds ? "book.treasury.debt.3.deeds" : "book.treasury.debt.3", { allowance: rings(mission.yearlyAllowance) })] : []),
+          ...(content.town === null || content.town.lentWhenNone.length === 0 ? [] : [line("book.treasury.debt.5")]),
           line("book.treasury.debt.4"),
         ],
         figures: [
@@ -856,7 +870,7 @@ export function buildBook(inputs: BookInputs): BookSample {
         figures: [
           plain("book.fig.startFunds", rings(mission.startFunds)),
           ...roads.slice(0, 1).map((road) => figure(road.nameKey, "book.val.perTile", { amount: rings(road.cost) })),
-          ...kinds.map((kind) => (kind.plot !== null
+          ...first.map((kind) => (kind.plot !== null
             ? figure(kind.nameKey, "book.val.perTile", { amount: rings(kind.plot.costPerTile) })
             : plain(kind.nameKey, rings(kind.cost)))),
         ],
@@ -878,7 +892,7 @@ export function buildBook(inputs: BookInputs): BookSample {
       },
       {
         id: "start.bar", titleKey: "book.start.bar", picture: null, sign: "rings",
-        lines: [line("book.start.bar.1"), line("book.start.bar.2"), line("book.start.bar.3"), line("book.start.bar.4")],
+        lines: [line("book.start.bar.1"), line("book.start.bar.2"), line(mission.goals.some((goal) => goal.kind === "stock") ? "book.start.bar.3" : "book.start.bar.3.own"), line("book.start.bar.4")],
         figures: [],
         see: ["treasury.rings", "houses.arrivals", "goals.mission"],
       },

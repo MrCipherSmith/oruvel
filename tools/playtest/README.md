@@ -98,7 +98,7 @@ the wrapper; then you must call `finish()`.
 | `lookAt(x, y)` | Brings a tile to the middle by dragging the ground with the right button |
 | `tileOnScreen(x, y)` | Where a tile is in the window, for `clickPoint` and `dragPoints` |
 | `wheelZoom(notches, over?)` | Positive comes nearer; one notch is one of six zoom steps. A town starts on the third |
-| `chooseTool(tool)` | Clicks the dock: `road_dirt`, `house_lot`, `well`, `flood_plot`, `granary`, `food_stall`, `watch_post`, `demolish` |
+| `chooseTool(tool)` | Clicks the dock: `road_dirt`, `house_lot`, `well`, `flood_plot`, `granary`, `food_stall`, `watch_post`, `demolish`, and the buildings of mission 2 by their content ids |
 | `clickControl(name)` | Clicks a named control (`pause`, `speed4`, `undo`, `confirmAccept`, ...) or `{ testId: "..." }`. All names are in `uiContract.ts` |
 | `pressKey(keys)` | One key or chord by physical key: `"Space"`, `"KeyQ"`, `"Digit2"`, `"Ctrl+KeyZ"` |
 | `typeText(text)` | Types into the field that has the focus: the name of a save |
@@ -106,6 +106,7 @@ the wrapper; then you must call `finish()`.
 | `clickPoint(x, y)`, `dragPoints(from, to)` | The same at screen points, also outside the window |
 | `resizeWindow(w, h)`, `reload()` | Window and page |
 | `openWith({ lang: "en", new: null })` | Loads the address with other parameters; `null` takes one away |
+| `openScene(file)` | Opens a save written by `pnpm --filter @rc/settler scenes` or `scenes2 --out <folder>` in place of the session's saves |
 | `openTitle()` | Opens the title screen (`title=1`, its picture still); from there `clickControl("titleContinue")` or `"titleNew"`, then `waitForGame()` |
 | `restartingPage(step, then?)` | For a step that makes the game start its page again (a save loaded, the quick load, the way to the title): takes it and waits for the town, or with `"title"` for the title |
 | `waitTicks(n)` | Waits by reading the tick; fails at once in a pause. 40 ticks are a day, 960 a month |

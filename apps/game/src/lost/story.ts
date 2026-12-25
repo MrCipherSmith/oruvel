@@ -20,7 +20,7 @@ import type { ContentDb, TextKey } from "@rc/content";
 import type { AnnalMonth, LeaveCause, SimView } from "@rc/sim-core";
 import type { LostMoment, LostTown, TextParams } from "@rc/ui";
 
-import { span } from "../guide/townFacts";
+import { span, storesFood } from "../guide/townFacts";
 
 /** At most so many months are told: more are not read on one screen, and fewer cannot hold two troubles with a sign, a loss and an end. */
 export const STORY_MONTHS = 7;
@@ -216,7 +216,7 @@ function causeOf(total: (field: LeaveCause | "burntHouses" | "burntStores") => n
 export function storyOf(view: SimView, content: ContentDb, townKey: TextKey): LostTown {
   const kindOf = (remedy: Remedy) => content.buildings.find((kind) =>
     remedy === "post" ? kind.service === content.risk.fireService
-      : remedy === "stall" ? kind.role === "vendor" : remedy === "well" ? kind.role === "water_source" : remedy === "store" ? kind.role === "storage" : kind.plot !== null);
+      : remedy === "stall" ? kind.role === "vendor" : remedy === "well" ? kind.role === "water_source" : remedy === "store" ? storesFood(kind) : kind.plot !== null);
   const rule = content.trouble;
   const side = kindOf("plot")?.plot?.minSide;
   return lostStory({

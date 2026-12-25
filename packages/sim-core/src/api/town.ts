@@ -23,7 +23,7 @@ import { stampAt, stampOf } from "../systems/desirability/desirability";
 import { knotStand } from "../systems/mission/knots";
 import type { KnotHold } from "../systems/mission/knots";
 import { MISSION_LOST, MISSION_MOVED_ON, knotsTiedOn, unitsInStores } from "../systems/mission/mission";
-import { ORDER_NONE, ORDER_TAKEN, orderAfter, orderPrice, orderRings } from "../systems/mission/order";
+import { ORDER_NONE, ORDER_TAKEN, halfOfOrder, orderAfter, orderPrice, orderRings, sendingNow } from "../systems/mission/order";
 import { newcomersStayAway } from "../systems/mission/trouble";
 import { WAVE_ANNOUNCED } from "../systems/mission/wave";
 import { cordTicksLeft, hallState, houseTaxParts, monthSum, paysItsWay } from "../systems/economy/month";
@@ -226,6 +226,9 @@ export interface WareOrderAnswer {
   readonly rings: number;
   /** What Naveth asks for next if it ended now. */
   readonly next: number;
+  /** Units the answer "half" takes on; and what sending everything that is ready would send and bring now. */
+  readonly half: number;
+  readonly ready: { readonly units: number; readonly rings: number };
 }
 
 /** Families who will come together (line 3). */
@@ -429,6 +432,7 @@ export function wareOrderAnswer(ctx: SimContext): WareOrderAnswer | null {
     answered: state.orderStage === ORDER_TAKEN, taken: state.orderTaken,
     daysLeft: state.orderLastDay - dayOfTick(content, state.tick) + 1,
     goods, rings: orderRings(state), next: orderAfter(state),
+    half: halfOfOrder(state.orderAsked), ready: sendingNow(ctx),
   };
 }
 

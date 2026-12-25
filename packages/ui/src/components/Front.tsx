@@ -80,7 +80,8 @@ export function Front({ bridge, state, screen, timeZone }: Props) {
         version={bridge.version}
         continueSave={current.continueSave}
         onContinue={(saveId) => bridge.continueGame(saveId)}
-        onNewGame={() => bridge.newGame()}
+        offered={current.offered ?? []}
+        onNewGame={(missionId) => bridge.newGame(missionId)}
         onLoad={() => {
           screen.value = "saves";
         }}

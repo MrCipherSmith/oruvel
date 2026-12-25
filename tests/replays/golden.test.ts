@@ -17,6 +17,7 @@ import type { RawContent } from "../../packages/content/src/index";
 import { runReplay } from "../../packages/sim-core/src/index";
 import type { ReplayDoc } from "../../packages/sim-core/src/index";
 import { SANDBOX_MISSION, hex } from "../scenarios/dsl";
+import { formatReplay, updating } from "./replay-file";
 import { FIRST_STREETS_TICKS, firstStreets, firstStreetsMap } from "../scenarios/first-streets";
 
 const GOLDEN_FILE = new URL("./m0-first-streets.replay.json", import.meta.url);
@@ -24,35 +25,8 @@ const NOTE = "Golden replay 'first streets' (M0-09). Recorded from tests/scenari
   + "tests/replays/golden.test.ts. Do not edit by hand: regenerate with UPDATE_GOLDEN=1 pnpm replay "
   + "and give the reason in the commit message (TST-M2).";
 
-/** One command per line, so that a regenerated file gives a readable diff. */
-function formatReplay(replay: ReplayDoc): string {
-  const lines = [
-    "{",
-    `  "_note": ${JSON.stringify(NOTE)},`,
-    `  "format": ${JSON.stringify(replay.format)},`,
-    `  "version": ${String(replay.version)},`,
-    `  "contentVersion": ${JSON.stringify(replay.contentVersion)},`,
-    `  "mapId": ${JSON.stringify(replay.mapId)},`,
-    `  "missionId": ${JSON.stringify(replay.missionId)},`,
-    `  "seed": ${String(replay.seed)},`,
-    `  "endTick": ${String(replay.endTick)},`,
-    `  "finalHash": ${String(replay.finalHash)},`,
-    `  "finalHashHex": ${JSON.stringify(hex(replay.finalHash))},`,
-    "  \"checkpoints\": [",
-    replay.checkpoints.map((c) => `    ${JSON.stringify(c)}`).join(",\n"),
-    "  ],",
-    "  \"commands\": [",
-    replay.commands.map((c) => `    ${JSON.stringify(c)}`).join(",\n"),
-    "  ]",
-    "}",
-    "",
-  ];
-  return lines.join("\n");
-}
-
-const updating = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env["UPDATE_GOLDEN"] === "1";
 if (updating) {
-  writeFileSync(GOLDEN_FILE, formatReplay(firstStreets().run(FIRST_STREETS_TICKS).toReplay()));
+  writeFileSync(GOLDEN_FILE, formatReplay(firstStreets().run(FIRST_STREETS_TICKS).toReplay(), NOTE));
   console.log(`golden replay regenerated: ${GOLDEN_FILE.pathname}`);
 }
 

@@ -11,6 +11,7 @@ import type { ContentDb, SignKind } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 import type { SignLine, SignNote } from "@rc/ui";
 
+import { craftWords } from "../refbook/craftFacts";
 import { haulWords } from "../refbook/haulFacts";
 
 /** True for a stall that is at work and has nothing to sell, because its buyer finds no store to fetch from. */
@@ -101,11 +102,8 @@ function noteOf({ view, content, advice }: SignWordsDeps, slot: number, kind: Si
     };
   }
   if (kind === "noGoods") {
-    const making = buildings.producer(slot);
-    if (making !== null) {
-      const good = content.goods[making.inputs.find((input) => input.units === 0)?.good ?? making.inputs[0]?.good ?? -1];
-      return { kind, wrong: { key: "sign.noGoods.wrong.craft", params: { good: { key: good?.nameKey ?? "" } } }, help: [advice(slot, kind)] };
-    }
+    const craft = craftWords(view, content, slot);
+    if (craft !== null) return { kind, wrong: { key: "sign.noGoods.wrong.craft", params: { good: { key: craft.good } } }, help: [advice(slot, kind)] };
     const cause = haulWords(view, content, slot, "supply")?.cause;
     return { kind, wrong: { key: "sign.noGoods.wrong" }, help: [...(cause === undefined ? [] : [cause]), advice(slot, kind)] };
   }

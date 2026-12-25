@@ -294,3 +294,11 @@ This repository starts from one commit, so the earlier steps are listed here onc
   `feat/upright-one-line` (`D_upright_one_line`): one line of news at most, the map button among
   the controls, and the tool in hand at the top in the place of the goals and buttons. With a
   tool in hand 81 percent of a 402 x 874 window stay free, where it was 58.
+- Mission 2 opens (`D_m2_opens`, `feat/mission-2`): the panels read the rules and the staged view is
+  gone; after the victory in mission 1 "move on" and the title screen lead to Soku Bend; guide,
+  Herald, Almanac and the letter on the victory speak of this town. Data, map and models are fetched
+  only when it is played. A golden replay over the turn of a year, a save fixture, and towns of the
+  settler for the pictures (`pnpm --filter @rc/settler scenes2`).
+- Played by hand in the browser to year 3. Found and corrected on the way: a hall lent where no road
+  reached it was a dead end (on credit one now builds beside a road only); the price at the pointer
+  gave a wrong rest for a loan beyond the limit; the Herald spoke of grain when baskets were stored.

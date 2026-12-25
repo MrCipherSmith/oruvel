@@ -10,7 +10,8 @@
 // addresses the browser checks and the playtest runner use skip it and act as they did
 // before there was a title, because they describe a session completely:
 //
-//   new=1     a new city in the fixed folder of the mission, whatever saves there are
+//   new=1     a new city in the fixed folder of the mission, whatever saves there are;
+//             with mission=<id> of that mission, without it of the first
 //   debug=1   the newest save, or a new city when there is none
 //   title=1   the title all the same (with debug=1: the title and the debug handle)
 //   title=0   no title, like debug=1 without the handle
@@ -18,10 +19,13 @@
 // An intent wins over the address: a save loaded from the menu of a page opened with
 // `?new=1` is that save, not another new city.
 
+import { FIRST_MISSION, knownMission } from "../campaign";
+
 export type StartIntent =
   | { readonly kind: "title" }
   | { readonly kind: "continue" }
-  | { readonly kind: "new" }
+  /** `mission`: the first when it is left out. */
+  | { readonly kind: "new"; readonly mission?: string }
   | { readonly kind: "load"; readonly slotId: string };
 
 export type StartPlan =
@@ -29,7 +33,7 @@ export type StartPlan =
   /** The newest save that loads. With none: a new city in the mission's fixed folder (the address), or the title (an intent). */
   | { readonly kind: "continue"; readonly otherwise: "newCity" | "title" }
   /** `fixedFolder`: the mission's own folder (the address `new=1`), not the next free one. */
-  | { readonly kind: "new"; readonly fixedFolder: boolean }
+  | { readonly kind: "new"; readonly fixedFolder: boolean; readonly mission: string }
   | { readonly kind: "load"; readonly slotId: string };
 
 export const INTENT_KEY = "silt-and-sun.start";
@@ -51,8 +55,13 @@ export function parseIntent(text: string | null): StartIntent | null {
     return null;
   }
   if (typeof value !== "object" || value === null) return null;
-  const { kind, slotId } = value as Record<string, unknown>;
-  if (kind === "title" || kind === "continue" || kind === "new") return { kind };
+  const { kind, slotId, mission } = value as Record<string, unknown>;
+  if (kind === "title" || kind === "continue") return { kind };
+  if (kind === "new") {
+    if (mission === undefined) return { kind };
+    const known = knownMission(mission);
+    return known === null ? null : { kind, mission: known };
+  }
   if (kind === "load" && typeof slotId === "string" && slotId.length > 0 && slotId.length <= 120) return { kind, slotId };
   return null;
 }
@@ -83,13 +92,13 @@ export function leaveIntent(store: IntentStore | null, intent: StartIntent): boo
 export function planStart(search: string, intent: StartIntent | null): StartPlan {
   if (intent !== null) {
     if (intent.kind === "continue") return { kind: "continue", otherwise: "title" };
-    if (intent.kind === "new") return { kind: "new", fixedFolder: false };
+    if (intent.kind === "new") return { kind: "new", fixedFolder: false, mission: intent.mission ?? FIRST_MISSION };
     return intent;
   }
   const params = new URLSearchParams(search);
   const title = params.get("title");
   if (title === "1") return { kind: "title" };
-  if (params.get("new") === "1") return { kind: "new", fixedFolder: true };
+  if (params.get("new") === "1") return { kind: "new", fixedFolder: true, mission: knownMission(params.get("mission")) ?? FIRST_MISSION };
   if (params.get("debug") === "1" || title === "0") return { kind: "continue", otherwise: "newCity" };
   return { kind: "title" };
 }

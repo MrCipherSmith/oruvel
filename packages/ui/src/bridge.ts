@@ -10,7 +10,7 @@ import type { CalendarDef, TextKey } from "@rc/content";
 import type { Command, GoalKind } from "@rc/sim-core";
 
 import type { TextParams } from "./text/format";
-import type { CouncilPage, MakingSample, OrderShare, StoreSample, SwitchSample, TownSample } from "./town";
+import type { CouncilPage, MakingSample, StoreSample, SwitchSample, TownSample } from "./town";
 
 /** The running speeds the time control offers; pause is separate (FR-TIME-01). */
 export type SpeedStep = 1 | 2 | 4;
@@ -286,7 +286,8 @@ export interface HintSample {
   readonly moreNotes?: readonly { readonly key: TextKey; readonly params?: TextParams }[];
   /**
    * Set when the price would be paid on debt: rings the town would owe after it, and rings
-   * that could still be spent then before the Council's limit (PRD FR-ECON-04, FR-ECON-06).
+   * that could still be spent then before the Council's limit (PRD FR-ECON-04, FR-ECON-06). `left`
+   * below zero: the Council lends this one beyond the limit.
    */
   readonly debt?: { readonly owed: number; readonly left: number };
   /** What clearing would remove and pay back; absent for every other tool. */
@@ -309,6 +310,10 @@ export interface VictorySample {
   readonly missionKey: TextKey;
   /** False while there is no later mission: "move on" is then shown, but cannot be chosen. */
   readonly canMoveOn: boolean;
+  /** The title of the mission that "move on" begins. */
+  readonly nextMissionKey?: TextKey;
+  /** The Council's letter where the voice has none (`voice.victoryKey`). */
+  readonly letterKey?: TextKey;
 }
 
 export interface ConfirmSample {
@@ -522,11 +527,4 @@ export interface UiBridge {
   discardDraft?(): void;
   /** Takes the refusal that is shown away before its time: the next touch does. */
   dismissRefusal?(): void;
-
-  // Added for mission 2 (D_m2_panels); absent until the rules take the answer.
-
-  /** Answers Naveth's order: all of it, half, or none. */
-  answerOrder?(share: OrderShare): void;
-  /** Sends what lies ready for the order. */
-  sendOrder?(): void;
 }

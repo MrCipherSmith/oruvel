@@ -11,8 +11,9 @@ import type { TextCatalogue } from "@rc/content";
  * A parameter value: text as is, a number (formatted), another catalogue key, or a counted
  * noun: the countable family `key` in the form for `count` ("3 месяца", "5 месяцев").
  */
-export type TextParam = string | number | { readonly key: string; readonly count?: number };
-export type TextParams = Readonly<Record<string, TextParam>>;
+/** A named text in a gap of another: counted by `count`, or with gaps of its own filled from `params`. */
+export type TextParam = string | number | { readonly key: string; readonly count?: number; readonly params?: TextParams };
+export interface TextParams { readonly [name: string]: TextParam }
 
 /** The four categories Russian uses; every countable message has all four (UI-M8). */
 export const PLURAL_CATEGORIES = ["one", "few", "many", "other"] as const;
@@ -88,7 +89,7 @@ export function createFormatter(
       }
       if (typeof value === "number") return number(value);
       if (typeof value === "string") return value;
-      return value.count === undefined ? t(value.key) : plural(value.key, value.count);
+      return value.count === undefined ? t(value.key, value.params) : plural(value.key, value.count, value.params);
     });
   };
 

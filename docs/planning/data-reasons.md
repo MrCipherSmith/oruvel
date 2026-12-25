@@ -48,3 +48,15 @@ The note says that low water stands at height step 0 on every map. That is only 
 (`lowWaterLevel`), used when no map says otherwise. A frozen map gives its own low-water level and the
 game takes it (`contentForMap`, `packages/map-tools/src/sim-join.ts`): on the map of mission 1 it is
 step 3. Floodplain bands are counted upward from the low-water level of the map.
+
+## Mission 2 opens (D_m2_opens)
+
+No price, tax, wage, need or yield of data set 2 was changed to open the mission. The numbers below belong to the guide and the
+Herald. They decide when something is said, never what happens in the town.
+
+| Value | Reason |
+|---|---|
+| people one field of 4 by 4 feeds, for the guide and the Herald: 55 (`FIELD_FEEDS`, `apps/game/src/guide/townSteps.ts`) | a fair year gives about 67 units on 16 tiles and a person eats one a year; one flood in five is low and gives about half. With 55 a town of 600 is asked for eleven; the texts say ten to twelve, from 60 and 50 people a field |
+| the Herald speaks of too few fields from 40 residents (`fieldsFromResidents`) | the first two fields feed that many, and the next harvest is still ahead: the word comes a year before the bread is short |
+| the Herald speaks of a missing hall from 60 residents (`noHallFromResidents`) | the hall costs 300 rings and shelters pay nothing: earlier the advice could not be followed |
+| the Herald speaks of a tax that lets no house rise after 48 days (`taxHoldsDays`) | two months: a month of high tax to fill the purse is a choice, and the lever says its price |

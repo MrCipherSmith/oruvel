@@ -57,12 +57,20 @@ export interface ContinueSave {
   readonly dayOfYear: number;
 }
 
+/** A later mission the player has reached: the title offers to begin it. */
+export interface OfferedMission {
+  readonly id: string;
+  readonly titleKey: TextKey;
+}
+
 export interface FrontState {
   /** Null when there is no save that can be loaded. */
   readonly continueSave: ContinueSave | null;
   readonly cities: readonly SaveCity[];
   /** Show the one-time notice about how the browser keeps saves (FR-SAVE-11). */
   readonly storageNotice: boolean;
+  /** Missions beside the first that can be begun, in their order. Left out while there is none. */
+  readonly offered?: readonly OfferedMission[];
 }
 
 export interface FrontBridge {
@@ -72,7 +80,8 @@ export interface FrontBridge {
   /** Registers the receiver of states and sends it the current one at once. Returns "stop". */
   subscribe(listener: (state: FrontState) => void): () => void;
   continueGame(saveId: string): void;
-  newGame(): void;
+  /** Begins a new city: of the first mission, or of one of those offered. */
+  newGame(missionId?: string): void;
   loadSave(saveId: string): void;
   /** "Keep a copy": the shell asks where to write the file (FR-SAVE-06). */
   exportSave(saveId: string): void;

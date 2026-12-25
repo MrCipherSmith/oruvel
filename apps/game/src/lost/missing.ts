@@ -8,7 +8,7 @@ import type { ContentDb, TextKey } from "@rc/content";
 import { RUIN_RUBBLE, type SimView, type TownWant } from "@rc/sim-core";
 import type { TextParams } from "@rc/ui";
 
-import { harvestMonthKey, span, type WellCouldReach } from "../guide/townFacts";
+import { harvestMonthKey, span, storesFood, type WellCouldReach } from "../guide/townFacts";
 import type { HeraldPlace } from "../herald/herald";
 import { haulWords } from "../refbook/haulFacts";
 
@@ -47,7 +47,7 @@ export function whatIsMissing({ view, content, wellCouldReach, wellReach }: Miss
     if (kind?.role === "house") lots.push(slot);
     if (kind?.role === "vendor") stalls.push(slot);
     if (kind?.role === "vendor" && stall < 0) stall = slot;
-    if (kind?.role === "storage" && store < 0) store = slot;
+    if (kind !== undefined && storesFood(kind) && store < 0) store = slot;
     if (kind === undefined || (kind.role !== "vendor" && kind.role !== "storage" && kind.plot === null)) continue;
     for (let good = 0; good < content.goods.length; good++) {
       if (content.goods[good]?.category !== "food") continue;

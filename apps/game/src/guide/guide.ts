@@ -1,4 +1,4 @@
-// "What do I do next" (PRD 7.15: no tutorial mode, the first mission teaches by doing).
+// "What do I do next" (PRD 7.15: no tutorial mode, the missions teach by doing).
 // Six steps of a first hamlet, each checked against the town as it stands, in whatever
 // order the player built it. The line is about the first step that is not done. Nothing
 // here remembers anything: take a building away and its step is open again.
@@ -29,9 +29,10 @@
 // missing now (`lack`).
 
 import type { BuildCategoryId, GuideSample, GuideStep, TextParams } from "@rc/ui";
-import type { TextKey } from "@rc/content";
+import type { ContentDb, TextKey } from "@rc/content";
 
 import { span, type TownFacts } from "./townFacts";
+import { TOWN_STEPS, cutOffOf, missingOf, wordsOf, type FieldFacts } from "./townSteps";
 
 export interface GuideTunables {
   /** Fire risk, in percent of the fire mark (`risk.markerAt`), at which the guide asks for a watch post ahead of every other step. */
@@ -109,6 +110,12 @@ export interface GuideFacts {
    * what. The step of the granary then says so, so that the player knows before building.
    */
   readonly councilGrain?: { readonly amount: number; readonly good: TextKey };
+  /**
+   * Set in a town that pays its own way: it has steps of its own after the first six
+   * (townSteps.ts), its step of the plot counts the fields its people need, and its first
+   * watch post is lent.
+   */
+  readonly own?: { readonly content: ContentDb; readonly fields: FieldFacts };
 }
 
 interface StepLine {
@@ -156,6 +163,13 @@ function steps(facts: GuideFacts): StepLine[] {
     // With plots, but none where the flood surely comes, the step is open again and says why.
     town.plots > 0 && facts.plotsOnSureGround === 0
       ? { id: "plot", nameKey: "guide.step.plot.name", done: false, lineKey: "guide.step.plot.high", lineParams: { count: town.plots, reach: span("tiles", facts.plotReach ?? 0) }, category: "water_food" }
+      : facts.own !== undefined && town.plots > 0
+        ? {
+            id: "plot", nameKey: "guide.step.plot.name", done: facts.own.fields.have >= facts.own.fields.need, category: "water_food",
+            lineKey: "guide.step.plot.more", lineParams: { have: facts.own.fields.have, need: facts.own.fields.need, ...facts.own.fields.goal },
+          }
+      : facts.own !== undefined
+        ? { id: "plot", nameKey: "guide.step.plot.name", done: false, lineKey: "guide.step.plot.own", lineParams: { ...month, reach: span("tiles", facts.plotReach ?? 0), ...facts.own.fields.goal }, category: "water_food" }
       : { id: "plot", nameKey: "guide.step.plot.name", done: town.plots > 0, lineKey: "guide.step.plot", lineParams: { ...month, reach: span("tiles", facts.plotReach ?? 0) }, category: "water_food" },
     {
       id: "store", nameKey: "guide.step.store.name", done: !noGranary && !noStall, category: "stores_trade",
@@ -166,12 +180,28 @@ function steps(facts: GuideFacts): StepLine[] {
     },
     {
       id: "post", nameKey: "guide.step.post.name", done: town.posts > 0, category: "care",
-      ...(facts.fire === undefined ? { lineKey: "guide.step.post" } : { lineKey: "guide.step.post.risk", lineParams: { risk: facts.fire.risk, cap: facts.fire.cap } }),
+      ...(facts.fire === undefined ? { lineKey: facts.own === undefined ? "guide.step.post" : "guide.step.post.lent" } : { lineKey: "guide.step.post.risk", lineParams: { risk: facts.fire.risk, cap: facts.fire.cap } }),
     },
+    ...(facts.own === undefined ? [] : ownSteps(facts.own.content, town)),
   ];
 }
 
-/** The guide of the first mission for a town. */
+/** What a town that pays its own way needs beside a hamlet (townSteps.ts). */
+function ownSteps(content: ContentDb, town: TownFacts): StepLine[] {
+  return TOWN_STEPS.map((step): StepLine => {
+    const cutOff = cutOffOf(step, town);
+    if (cutOff !== null) return { id: step.id, nameKey: `guide.step.${step.id}.name`, done: false, category: "roads", lineKey: "guide.step.cutOff", lineParams: { building: { key: wordsOf(content, cutOff.id).name } } };
+    const missing = missingOf(step, town);
+    const begun = missing !== step.kinds[0];
+    const words = missing === null ? null : wordsOf(content, missing.id);
+    return {
+      id: step.id, nameKey: `guide.step.${step.id}.name`, done: missing === null, category: missing?.category ?? "care",
+      ...(words === null || !begun ? { lineKey: `guide.step.${step.id}` } : { lineKey: "guide.step.next", lineParams: { building: { key: words.name }, purpose: { key: words.purpose } } }),
+    };
+  });
+}
+
+/** The guide for a town: of the first mission, or with `own` of a town that pays its own way. */
 export function missionGuide(facts: GuideFacts, dismissed: boolean): GuideSample {
   const { lack } = facts;
   // A step that was done and whose work has stopped is open again, with the reason; one that was never done says its own words.
@@ -184,7 +214,7 @@ export function missionGuide(facts: GuideFacts, dismissed: boolean): GuideSample
   const current = pressing ?? (facts.fire === undefined ? undefined : all.find((step) => step.id === "post" && !step.done)) ?? all.find((step) => !step.done);
   const list: GuideStep[] = all.map(({ id, nameKey, done }) => ({ id, nameKey, done }));
   const hint = facts.moveHint === true ? { hintKey: "guide.hint.moveView" } : {};
-  if (current === undefined) return { steps: list, current: null, lineKey: "guide.done", ...hint, category: null, dismissed };
+  if (current === undefined) return { steps: list, current: null, lineKey: facts.own === undefined ? "guide.done" : "guide.done.own", ...hint, category: null, dismissed };
   return {
     steps: list, current: current.id, lineKey: current.lineKey, ...(current.lineParams === undefined ? {} : { lineParams: current.lineParams }),
     ...hint, category: current.category, dismissed,

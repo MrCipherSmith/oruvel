@@ -4,23 +4,28 @@
 //
 // The topics begin with "own.". States that last (`standing`) keep their chip while they last
 // and go when they are over; the others are told once.
-//   own.unpaid        the purse could not pay the last month;
-//   own.noHall        the town pays wages and no hall gathers its tax;
+//   own.loan          the purse stands under the Council's limit and pays a loan back: no fault, but wages wait;
+//   own.unpaid        the purse could not pay the last month (not told beside own.loan, which says it);
+//   own.noHall        the town pays wages and no hall gathers its tax, from a size on at which there is tax to gather;
 //   own.offCord       houses the reckoner does not reach, from a share of the town on;
-//   own.taxHolds      houses that would rise, were it not for the tax;
+//   own.taxHolds      for some months the tax has been so high that no house rises;
+//   own.fields        the fields feed fewer people than live here, with how many a town of the goal needs;
 //   own.idle          many hands without work;
 //   own.craft.<why>   workshops that have stood without goods, or full, for some days;
 //   own.order.asked   Naveth waits for an answer; own.order.last: the days run out, with units still to send;
-//   own.wave          families are announced; own.fullStore: a full store brings more of them;
+//   own.order.sent, own.order.closed, own.order.late: how it ended, with what Naveth asks for next;
+//   own.wave          families are announced, with the places there are; own.wave.came: how many stayed;
+//   own.fullStore     a full store brings more of them;
 //   own.knot.<state>  a knot was tied, is coming loose, or came loose.
-// The core reports only the month and the full store as events. The rest is found by looking,
-// so `prime` looks once in silence, as the watch does.
+// What ends or arrives is told from the core's events. What stands is found by looking, so that a
+// loaded town knows it too: `prime` looks once in silence, as the watch does.
 
 import type { ContentDb, TextKey } from "@rc/content";
 import { RUIN_RUBBLE, type SimEvent, type SimView, type WareOrderAnswer } from "@rc/sim-core";
 
 import { span } from "../guide/townFacts";
-import type { OrderWish } from "../loop/townSample";
+import { fieldFacts } from "../guide/townSteps";
+import { craftWords, type CraftStop } from "../refbook/craftFacts";
 import type { HeraldMessage, HeraldPlace, StandingState } from "./herald";
 import type { WatchTunables } from "./tunables";
 
@@ -33,8 +38,7 @@ export interface TownCards {
   removed(id: number): void;
 }
 
-type Craft = "noInput" | "outputFull";
-const CRAFT_WAYS: readonly Craft[] = ["noInput", "outputFull"];
+const CRAFT_WAYS: readonly CraftStop[] = ["noInput", "outputFull"];
 
 export function createTownCards(view: SimView, content: ContentDb, tunables: WatchTunables, placeOf: (slot: number) => HeraldPlace): TownCards | null {
   const { town, calendar } = content;
@@ -42,16 +46,19 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
   const { buildings } = view;
   const rings = (count: number): { key: TextKey; count: number } => ({ key: "ui.status.rings", count });
   /** The day since which each workshop has stood for want of goods or of room, by building id. */
-  const stoodSince = new Map<number, { readonly why: Craft; readonly day: number }>();
+  const stoodSince = new Map<number, { readonly why: CraftStop; readonly day: number }>();
   /** The states that were there at the last look. */
   let stood = new Set<string>();
   let waveSeen = -1;
   const knots = new Map<number, "tied" | "slipping" | "loose">();
   let today = Math.floor(view.tick / calendar.ticksPerDay);
 
-  const order = (): (WareOrderAnswer & OrderWish) | null => view.mission.order();
-  /** Units that were taken on and are not sent. Without the wanted field the whole order counts as taken on. */
-  const stillToSend = (now: WareOrderAnswer & OrderWish): number => Math.max(0, (now.taken === undefined ? now.asked : (now.taken ?? 0)) - now.sent);
+  /** The day since which no house has risen because of the tax, or -1. Not saved: a loaded town counts anew. */
+  let noRiseSince = -1;
+
+  const order = (): WareOrderAnswer | null => view.mission.order();
+  /** Units that were taken on and are not sent. */
+  const stillToSend = (now: WareOrderAnswer): number => now.taken - now.sent;
   const each = (visit: (slot: number) => void): void => {
     for (let slot = 0; slot < buildings.slots; slot++) if (buildings.alive[slot] === 1 && buildings.ruin[slot] !== RUIN_RUBBLE) visit(slot);
   };
@@ -62,24 +69,48 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
   const isHome = (slot: number): boolean => content.buildings[buildings.kind[slot] ?? -1]?.role === "house" && (buildings.residents[slot] ?? 0) > 0;
   const state = (topic: string, count: number, place?: HeraldPlace): StandingState => ({ topic, count, ...(place === undefined ? {} : { place }) });
 
+  /** Rings by which the purse stands under the Council's limit: what a loan still asks back. */
+  const owedOver = (): number => {
+    const { debtLimit, funds } = view.city();
+    return Math.max(0, debtLimit - funds);
+  };
+
+  const goalPeople = view.goals().reduce((most, goal) => (goal.kind === "population" ? Math.max(most, goal.target) : most), 0);
+  const fields = () => {
+    let fieldTiles = 0;
+    each((slot) => {
+      if (content.buildings[buildings.kind[slot] ?? -1]?.plot != null) fieldTiles += (buildings.w[slot] ?? 1) * (buildings.h[slot] ?? 1);
+    });
+    return fieldFacts({ fieldTiles }, view.city().population, goalPeople);
+  };
+  /** Not before the first families have settled: until then the guide's step is word enough. */
+  const fieldsShort = (): boolean => {
+    if (view.city().population < tunables.fieldsFromResidents) return false;
+    const { have, need } = fields();
+    return have < need;
+  };
+
   const standing = (): StandingState[] => {
     const out: StandingState[] = [];
     const purse = view.treasury();
     if (purse !== null) {
-      if (purse.wagesUnpaid) out.push(state("own.unpaid", 1));
-      if (purse.hall !== "working" && purse.ifMonthEnded.wagesDue > 0) out.push(state("own.noHall", 1, purse.hall === "idle" ? first((slot) => buildings.kind[slot] === town.taxHall) : undefined));
+      const lent = owedOver();
+      if (lent > 0) out.push(state("own.loan", 1));
+      else if (purse.wagesUnpaid) out.push(state("own.unpaid", 1));
+      if (purse.hall !== "working" && purse.ifMonthEnded.wagesDue > 0 && (purse.hall === "idle" || view.city().population >= tunables.noHallFromResidents)) out.push(state("own.noHall", 1, purse.hall === "idle" ? first((slot) => buildings.kind[slot] === town.taxHall) : undefined));
       const { housesOn, housesOff } = purse.cord;
       if (purse.hall === "working" && housesOff * 100 > (housesOn + housesOff) * tunables.offCordPercent) {
         out.push(state("own.offCord", housesOff, first((slot) => isHome(slot) && buildings.serviceTicksLeft(slot, town.taxService) === 0)));
       }
-      if (purse.riseDelay < 0) {
+      if (purse.riseDelay < 0 && noRiseSince >= 0 && today - noRiseSince >= tunables.taxHoldsDays && view.city().population > 0) {
         const held: number[] = [];
         each((slot) => {
           if (isHome(slot) && view.house(slot)?.riseHold === "tax") held.push(slot);
         });
-        if (held[0] !== undefined) out.push(state("own.taxHolds", held.length, placeOf(held[0])));
+        out.push(state("own.taxHolds", Math.max(1, held.length), held[0] === undefined ? undefined : placeOf(held[0])));
       }
     }
+    if (fieldsShort()) out.push(state("own.fields", 1));
     const hands = view.labour();
     if (hands.manyUnemployed && view.city().population >= tunables.idleFromResidents) out.push(state("own.idle", hands.unemployed));
     for (const why of CRAFT_WAYS) {
@@ -87,8 +118,8 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
       if (found[0] !== undefined) out.push(state(`own.craft.${why}`, found.length, placeOf(buildings.slotOf(found[0][0]))));
     }
     const now = order();
-    if (now?.taken === null) out.push(state("own.order.asked", 1));
-    if (now !== null && stillToSend(now) > 0 && now.lastDay - today + 1 <= tunables.orderLastDays) out.push(state("own.order.last", 1));
+    if (now?.answered === false) out.push(state("own.order.asked", 1));
+    if (now !== null && stillToSend(now) > 0 && now.daysLeft <= tunables.orderLastDays) out.push(state("own.order.last", 1));
     if ([...knots.values()].includes("slipping")) out.push(state("own.knot.slipping", 1));
     return out;
   };
@@ -101,8 +132,15 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
     switch (found.topic) {
       case "own.unpaid":
         return card("warning", { textParams: { rings: rings(view.treasury()?.lastMonth?.wagesUnpaid ?? 0) }, adviceParams: { mood: town.unpaidWagesMood } });
+      case "own.loan":
+        return card("notice", { textParams: { rings: rings(owedOver()) } });
       case "own.noHall":
         return card("notice", { adviceParams: { building: { key: content.buildings[town.taxHall]?.nameKey ?? "" } } });
+      case "own.fields": {
+        const { have, need, goal } = fields();
+        const advice = goal.people > 0 ? { adviceParams: { ...goal } } : { adviceKey: "herald.own.fields.advice.any" };
+        return card("notice", { textParams: { have, need }, ...advice });
+      }
       case "own.offCord":
       case "own.taxHolds":
       case "own.idle":
@@ -110,17 +148,23 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
       case "own.craft.noInput":
       case "own.craft.outputFull": {
         const slot = found.place === undefined ? -1 : buildings.slotOf(found.place.building);
-        const making = slot < 0 ? null : buildings.producer(slot);
-        const good = found.topic === "own.craft.noInput" ? (making?.inputs.find((input) => input.units === 0)?.good ?? making?.inputs[0]?.good) : making?.output.good;
-        return card("notice", { textParams: { building: { key: content.buildings[buildings.kind[slot] ?? -1]?.nameKey ?? "" }, good: { key: content.goods[good ?? -1]?.nameKey ?? "" } }, manyKey: `herald.${found.topic}.many` });
+        const craft = slot < 0 ? null : craftWords(view, content, slot);
+        if (craft === null) return null;
+        // The card leads to the building at fault, where there is one, and says what helps there.
+        const at = craft.building < 0 ? -1 : buildings.slotOf(craft.building);
+        const { help } = craft;
+        return card("notice", {
+          textParams: { building: { key: content.buildings[buildings.kind[slot] ?? -1]?.nameKey ?? "" }, good: { key: craft.good } }, manyKey: `herald.${found.topic}.many`,
+          adviceKey: help.key, ...(help.params === undefined ? {} : { adviceParams: help.params }), ...(at < 0 ? {} : { place: placeOf(at) }),
+        });
       }
       case "own.order.asked": {
         const now = order();
-        return now === null ? null : card("notice", { textParams: { units: now.asked }, adviceParams: { days: span("days", Math.max(0, now.lastDay - today + 1)) } });
+        return now === null ? null : card("notice", { textParams: { units: now.asked }, adviceParams: { days: span("days", now.daysLeft) } });
       }
       case "own.order.last": {
         const now = order();
-        return now === null ? null : { topic: found.topic, severity: "notice", standing: 1, textKey: "herald.own.order.last", textParams: { days: span("days", Math.max(0, now.lastDay - today + 1)), units: stillToSend(now) } };
+        return now === null ? null : { topic: found.topic, severity: "notice", standing: 1, textKey: "herald.own.order.last", textParams: { days: span("days", now.daysLeft), units: stillToSend(now) } };
       }
       default:
         return null;
@@ -133,7 +177,7 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
     if (defs === null) return out;
     for (const strand of view.mission.strands()) {
       for (const knot of strand.knots) {
-        const now = knot.tied ? (knot.holds ? "tied" : "slipping") : "loose";
+        const now = knot.tied ? (knot.frayed ? "slipping" : "tied") : "loose";
         const before = knots.get(knot.knot);
         knots.set(knot.knot, now);
         if (before === undefined || before === now) continue;
@@ -143,7 +187,7 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
         if (now === "slipping") {
           out.push({
             topic: "own.knot.slipping", severity: "warning", standing: 1, textKey: "herald.own.knot.slipping", textParams: name, adviceKey: "herald.own.knot.slipping.advice",
-            adviceParams: { months: span("months", Math.max(1, defs.looseMonths - knot.monthsTowardsLoose)) },
+            adviceParams: { months: span("months", knot.monthsLeft) },
           });
         }
       }
@@ -153,14 +197,29 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
 
   return {
     events(event) {
-      if (event.kind !== "storesFull") return [];
-      return [{ topic: "own.fullStore", severity: "notice", textKey: "herald.own.fullStore", textParams: { families: event.families } }];
+      const told = (topic: string, textParams: HeraldMessage["textParams"], more: Partial<HeraldMessage> = {}): HeraldMessage[] => [{ topic, severity: "notice", textKey: `herald.${topic}`, ...(textParams === undefined ? {} : { textParams }), ...more }];
+      switch (event.kind) {
+        case "storesFull":
+          return told("own.fullStore", { families: event.families });
+        case "wareOrderClosed":
+          return event.sent === 0 ? told("own.order.closed.none", { taken: event.taken, next: event.next })
+            : event.sent >= event.taken ? told("own.order.sent", { rings: rings(event.amount), next: event.next })
+              : told("own.order.closed", { sent: event.sent, taken: event.taken, rings: rings(event.amount), next: event.next });
+        case "wareOrderAnswered":
+          return event.late ? told("own.order.late", undefined) : [];
+        case "familyWaveCame":
+          return event.families > 0 ? told("own.wave.came", { families: { key: "council.span.families", count: event.families }, announced: event.announced }) : told("own.wave.none", undefined);
+        default:
+          return [];
+      }
     },
     removed(id) {
       stoodSince.delete(id);
     },
     look(day) {
       today = day;
+      if (view.treasury()?.riseDelay !== -1) noRiseSince = -1;
+      else if (noRiseSince < 0) noRiseSince = day;
       each((slot) => {
         const id = buildings.idAt(slot);
         const why = buildings.producer(slot)?.idle ?? null;
@@ -177,7 +236,10 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
       stood = new Set(states.map((found) => found.topic));
       const wave = view.mission.wave();
       if (wave !== null && waveSeen !== wave.day) {
-        out.push({ topic: "own.wave", severity: "notice", textKey: "herald.own.wave", textParams: { families: { key: "council.span.families", count: wave.families }, days: span("days", Math.max(0, wave.day - day)) }, adviceKey: "herald.own.wave.advice" });
+        out.push({
+          topic: "own.wave", severity: "notice", textKey: "herald.own.wave", textParams: { families: { key: "council.span.families", count: wave.families }, days: span("days", Math.max(0, wave.daysLeft)) },
+          ...(wave.places < wave.families ? { adviceKey: "herald.own.wave.advice", adviceParams: { places: wave.places } } : { adviceKey: "herald.own.wave.advice.room" }),
+        });
       }
       waveSeen = wave?.day ?? -1;
       return out;

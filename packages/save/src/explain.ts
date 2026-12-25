@@ -19,6 +19,7 @@ export const SAVE_NEXT_STEPS = [
   "save.next.reloadLastSave",
   "save.next.cleanCity",
   "save.next.tellDeveloper",
+  "save.next.connect",
 ] as const;
 export type SaveNextStep = (typeof SAVE_NEXT_STEPS)[number];
 
@@ -35,6 +36,7 @@ const STEP_OF_REASON: Readonly<Record<Exclude<SaveFailureReason, `save.corrupt.$
   "save.blocked.aborted": "save.next.tryAgain",
   "save.blocked.denied": "save.next.allowStorage",
   "save.blocked.halted": "save.next.reloadLastSave",
+  "save.blocked.missionFiles": "save.next.connect",
   "save.unsupported.noStorage": "save.next.exportCopy",
   "save.unsupported.noCompression": "save.next.updateBrowser",
   "save.unsupported.noPersistApi": "save.next.exportCopy",

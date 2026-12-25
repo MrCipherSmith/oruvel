@@ -5,7 +5,7 @@
 import type { CalendarDef } from "@rc/content";
 import { useEffect, useRef } from "preact/hooks";
 
-import type { ContinueSave } from "../front";
+import type { ContinueSave, OfferedMission } from "../front";
 import { t } from "../text/runtime";
 import { gameDateText } from "../text/saveText";
 import { DateDial } from "./DateDial";
@@ -20,7 +20,10 @@ export interface TitleScreenProps {
   /** The most recent good save, or null when there is none. */
   readonly continueSave: ContinueSave | null;
   readonly onContinue: (saveId: string) => void;
-  readonly onNewGame: () => void;
+  /** Later missions that can be begun. */
+  readonly offered?: readonly OfferedMission[];
+  /** Without an id: the first mission. */
+  readonly onNewGame: (missionId?: string) => void;
   readonly onLoad: () => void;
   /** Left out while there are no settings: the entry is then not shown. */
   readonly onSettings?: () => void;
@@ -59,13 +62,13 @@ function Rule() {
   );
 }
 
-export function TitleScreen({ calendar, version, continueSave, onContinue, onNewGame, onLoad, onSettings }: TitleScreenProps) {
+export function TitleScreen({ calendar, version, continueSave, offered = [], onContinue, onNewGame, onLoad, onSettings }: TitleScreenProps) {
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     first.current?.focus({ preventScroll: true });
   }, []);
   const entry = (id: string, label: string, onSelect: () => void) => (
-    <li class={styles.entryCell}>
+    <li key={id} class={styles.entryCell}>
       <button type="button" class={`${plate.button} ${styles.entry}`} data-testid={id} onClick={onSelect}>
         {label}
       </button>
@@ -81,7 +84,7 @@ export function TitleScreen({ calendar, version, continueSave, onContinue, onNew
         </header>
         <nav class={styles.menu} aria-label={t("ui.title.menu")}>
           {continueSave === null ? (
-            <button ref={first} type="button" class={`${plate.button} ${styles.primary}`} data-testid="title-new" onClick={onNewGame}>
+            <button ref={first} type="button" class={`${plate.button} ${styles.primary}`} data-testid="title-new" onClick={() => onNewGame()}>
               <span class={styles.primaryText}>
                 <span class={styles.primaryLabel}>{t("ui.title.new")}</span>
               </span>
@@ -107,7 +110,8 @@ export function TitleScreen({ calendar, version, continueSave, onContinue, onNew
             </button>
           )}
           <ul class={styles.entries}>
-            {continueSave === null ? null : entry("title-new", t("ui.title.new"), onNewGame)}
+            {offered.map(({ id, titleKey }) => entry(`title-mission-${id}`, t("ui.title.mission", { mission: { key: titleKey } }), () => onNewGame(id)))}
+            {continueSave === null ? null : entry("title-new", t("ui.title.new"), () => onNewGame())}
             {entry("title-load", t("ui.title.load"), onLoad)}
             {onSettings === undefined ? null : entry("title-settings", t("ui.title.settings"), onSettings)}
           </ul>

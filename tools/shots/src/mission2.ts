@@ -1,8 +1,8 @@
-// The buildings of mission 2 among those of mission 1, drawn by the game's own renderer before
-// mission 2 can be started (`pnpm shot --mission2`; needs `pnpm assets`).
+// The buildings of mission 2 among those of mission 1, drawn by the game's own renderer
+// (`pnpm shot --mission2`; needs `pnpm assets`).
 //
-// The kinds are those of data set 2 and the models those of the game's table. The game does not
-// load set 2 yet, so this starts a development server of the app whose dev page, while it is
+// The kinds are those of data set 2 and the models those of the game's table. A street with every
+// kind at once, at work, idle and on fire, is no town anybody plays, so this starts a development server of the app whose dev page, while it is
 // served, takes that set, a sandbox town (every building with a road has its hands) and every
 // model. No file changes, and no build of the game has any of it. Stocks, house tiers, idle
 // hands and fires are staged (apps/game/src/stagedTroubles.ts).
@@ -14,7 +14,7 @@
 //   m2-carts.png                          the loads of the hand-cart
 //   m2-fire.png, m2-rubble.png            some of them in full fire, and what is left
 //
-// After them comes the interface of mission 2 (mission2Panels.ts): `--panels` for it alone.
+// After them comes the interface of mission 2 in the built game (mission2Panels.ts): `--panels` for it alone.
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -31,7 +31,12 @@ const HEADING = 315;
 
 /** What the served dev page takes in place of what it has. */
 const DEV_PAGE: readonly (readonly [string, string])[] = [
-  ['import { loadBaseContent } from "@rc/content";', 'import { loadMission2Content as loadBaseContent } from "@rc/content/mission-2";'],
+  // The row of models stands on a map without clay, reeds or people, so the two rules that ask for them are left out.
+  ['import { loadBaseContent } from "@rc/content";', `import { loadMission2Content } from "@rc/content/mission-2";
+const loadBaseContent = () => {
+  const own = loadMission2Content();
+  return { ...own, buildings: own.buildings.map((kind) => ({ ...kind, site: null })), roads: own.roads.map((road) => ({ ...road, paving: null })) };
+};`],
   // A bare mission id is a sandbox town.
   ["forPictures ? { ...mission, startFunds: STAGED_FUNDS } : mission", "{ id: mission.id }"],
   // Every model: the mender's yard is in set 2 and not allowed in mission 2.
@@ -135,7 +140,7 @@ export async function runMission2Shots(args: ReadonlyMap<string, string>): Promi
   const only = (args.get("only") ?? "").split(",").filter((name) => name !== "");
   // `--panels` leaves the pictures of the buildings out, `--only m2-...` the panels.
   if (!args.has("panels")) problems.push(...(await buildingPictures(args, only, cacheDir)));
-  if (only.length === 0 || args.has("panels")) problems.push(...(await runMission2Panels(args, cacheDir)));
+  if (only.length === 0 || args.has("panels")) problems.push(...(await runMission2Panels(args)));
   rmSync(cacheDir, { recursive: true, force: true });
   return problems;
 }

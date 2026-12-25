@@ -182,7 +182,7 @@ export function createSaveSession<S>(options: SaveSessionOptions<S>): SaveSessio
     saves, storage: options.storage, calendar: options.calendar, version: options.version, missions: options.missions,
     revive: options.revive, files,
     open(start) {
-      void leaveFor(start.kind === "new" ? { kind: "new" } : { kind: "load", slotId: start.loaded.slotId }, start.kind === "new" ? undefined : start.loaded.slotId);
+      void leaveFor(start.kind === "new" ? { kind: "new", ...(start.mission === undefined ? {} : { mission: start.mission }) } : { kind: "load", slotId: start.loaded.slotId }, start.kind === "new" ? undefined : start.loaded.slotId);
     },
     notify: show,
   });
