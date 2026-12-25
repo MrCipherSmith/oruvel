@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "garden_bed",
+  "category": "buildings",
+  "footprint": [1, 1],
+  "note": "Garden bed (PRD 8.3, mission 2; raises desirability). A square bed in a low brick edge: a clipped bush in the middle, pink flowers in the corners and pale ones between. Read from above by its pink and green. No accent colour: a garden is no service.",
+  "parts": [
+    { "part": "trough", "params": { "w": 0.88, "d": 0.88, "h": 0.14, "t": 0.08, "fill": 0.1}, "slots": { "wall": "mud_brick_mid", "top": "mud_brick_light", "fill": "soil_wet"}, "note": "brick edge and dark soil" },
+    { "part": "dome", "at": [0, 0.1, 0], "params": { "r": 0.17, "h": 0.36, "segs": 6, "rings": 3}, "slots": { "dome": "palm_green"}, "note": "clipped bush" },
+    { "part": "dome", "at": [-0.23, 0.1, -0.23], "params": { "r": 0.13, "h": 0.15, "segs": 6, "rings": 2}, "slots": { "dome": "blossom_pink"}, "note": "flowers" },
+    { "part": "dome", "at": [0.23, 0.1, -0.23], "params": { "r": 0.13, "h": 0.15, "segs": 6, "rings": 2}, "slots": { "dome": "blossom_pink"}, "note": "flowers" },
+    { "part": "dome", "at": [0.23, 0.1, 0.23], "params": { "r": 0.13, "h": 0.15, "segs": 6, "rings": 2}, "slots": { "dome": "blossom_pink"}, "note": "flowers" },
+    { "part": "dome", "at": [-0.23, 0.1, 0.23], "params": { "r": 0.13, "h": 0.15, "segs": 6, "rings": 2}, "slots": { "dome": "blossom_pink"}, "note": "flowers" },
+    { "part": "dome", "at": [0, 0.1, -0.26], "rotY": 45, "params": { "r": 0.08, "h": 0.12, "segs": 6, "rings": 2}, "slots": { "dome": "linen_undyed"}, "note": "pale flowers" },
+    { "part": "dome", "at": [0.26, 0.1, 0], "rotY": 45, "params": { "r": 0.08, "h": 0.12, "segs": 6, "rings": 2}, "slots": { "dome": "linen_undyed"}, "note": "pale flowers" },
+    { "part": "dome", "at": [0, 0.1, 0.26], "rotY": 45, "params": { "r": 0.08, "h": 0.12, "segs": 6, "rings": 2}, "slots": { "dome": "linen_undyed"}, "note": "pale flowers" },
+    { "part": "dome", "at": [-0.26, 0.1, 0], "rotY": 45, "params": { "r": 0.08, "h": 0.12, "segs": 6, "rings": 2}, "slots": { "dome": "linen_undyed"}, "note": "pale flowers" }
+  ]
+}

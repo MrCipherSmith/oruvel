@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "id": "mender_yard",
+  "category": "buildings",
+  "footprint": [2, 2],
+  "note": "Mender's yard (PRD 8.3, mission 2; menders keep buildings from wearing out). A brown tool room under a madder-striped awning, a tall timber hoist, a ladder against the wall, beams, bricks and a trough of lime wash. Working: a load hangs in the hoist, bricks are stacked, the trough is white; idle: a bare rope, a dry trough, a few bricks. Silhouette cues: the hoist and the ladder, madder (health and safety).",
+  "variants": [
+    { "id": "idle", "note": "Bare rope, dry trough, a few bricks" },
+    { "id": "working", "note": "A load in the hoist, a stack of bricks, lime wash in the trough" }
+  ],
+  "icon": { "variant": "working" },
+  "attach": { "door": [-0.62, 0, 1] },
+  "parts": [
+    { "part": "block", "params": { "w": 1.9, "d": 1.9, "h": 0.04}, "slots": { "side": "mud_brick_dark", "top": "packed_earth"}, "note": "yard" },
+    { "part": "battered_wall", "at": [-0.44, 0.04, -0.5], "params": { "w": 0.96, "d": 0.8, "h": 0.66}, "note": "tool room" },
+    { "part": "flat_roof", "at": [-0.44, 0.7, -0.5], "params": { "w": 0.9, "d": 0.74} },
+    { "part": "doorway", "at": [-0.62, 0.04, -0.1], "params": { "w": 0.26, "h": 0.44, "depth": 0.08, "frame": 0.06} },
+    { "part": "awning", "at": [-0.44, 0.04, -0.13], "params": { "w": 0.94, "d": 0.44, "h": 0.68, "drop": 0.15, "stripes": 5}, "slots": { "cloth": "accent_madder", "stripe": "linen_undyed"}, "note": "awning over the door" },
+    { "part": "frame", "at": [0.46, 0.04, 0.2], "params": { "w": 0.78, "h": 1.3, "t": 0.08, "hang": 0.24}, "only": ["idle"], "note": "hoist, its rope drawn up" },
+    { "part": "frame", "at": [0.46, 0.04, 0.2], "params": { "w": 0.78, "h": 1.3, "t": 0.08, "hang": 0.62}, "only": ["working"], "note": "hoist" },
+    { "part": "block", "at": [0.46, 0.4, 0.2], "params": { "w": 0.36, "d": 0.24, "h": 0.06}, "slots": { "side": "wood_dark", "top": "wood_dark"}, "only": ["working"], "note": "board on the rope" },
+    { "part": "block_stack", "at": [0.46, 0.46, 0.2], "seed": 2, "params": { "nx": 2, "nz": 1, "layers": 2, "bw": 0.15, "bd": 0.18, "bh": 0.08, "gap": 0.02, "missing": 1}, "slots": { "side": "lime_wash_shade", "top": "lime_wash"}, "only": ["working"], "note": "limed bricks on the board" },
+    { "part": "ladder", "at": [0.04, 0.04, -0.52], "rotY": 90, "params": { "w": 0.3, "h": 1.12, "run": 0.26, "rungs": 5}, "slots": { "rail": "reed_dry", "rung": "wood_warm"}, "note": "ladder against the tool room" },
+    { "part": "trough", "at": [0.02, 0.04, 0.7], "params": { "w": 0.5, "d": 0.34, "h": 0.15, "t": 0.06, "fill": 0.11}, "slots": { "wall": "wood_warm", "top": "wood_dark", "fill": "lime_wash"}, "only": ["working"], "note": "trough of lime wash" },
+    { "part": "trough", "at": [0.02, 0.04, 0.7], "params": { "w": 0.5, "d": 0.34, "h": 0.15, "t": 0.06, "fill": 0.04}, "slots": { "wall": "wood_warm", "top": "wood_dark", "fill": "wood_dark"}, "only": ["idle"], "note": "trough, dry" },
+    { "part": "block_stack", "at": [-0.6, 0.04, 0.66], "seed": 3, "params": { "nx": 2, "nz": 2, "layers": 3, "bw": 0.2, "bd": 0.16, "bh": 0.1, "gap": 0.025, "missing": 2}, "slots": { "side": "mud_brick_dark", "top": "mud_brick_light"}, "only": ["working"], "note": "bricks" },
+    { "part": "block_stack", "at": [-0.6, 0.04, 0.66], "seed": 3, "params": { "nx": 2, "nz": 2, "layers": 1, "bw": 0.2, "bd": 0.16, "bh": 0.1, "gap": 0.025, "missing": 1}, "slots": { "side": "mud_brick_dark", "top": "mud_brick_light"}, "only": ["idle"], "note": "a few bricks" },
+    { "part": "block", "at": [0.58, 0.04, -0.78], "params": { "w": 0.66, "d": 0.1, "h": 0.1}, "slots": { "side": "wood_warm", "top": "wood_warm"}, "note": "beam" },
+    { "part": "block", "at": [0.58, 0.04, -0.64], "params": { "w": 0.66, "d": 0.1, "h": 0.1}, "slots": { "side": "wood_dark", "top": "wood_warm"}, "note": "beam" },
+    { "part": "block", "at": [0.56, 0.14, -0.71], "params": { "w": 0.66, "d": 0.1, "h": 0.1}, "slots": { "side": "wood_warm", "top": "wood_warm"}, "note": "beam on top" }
+  ]
+}

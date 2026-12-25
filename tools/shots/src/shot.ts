@@ -52,6 +52,9 @@
 //   pnpm shot --title               only the title's part of --game: the title at four sizes, its
 //                                   picture under the saves list and the waking card, and what
 //                                   stands in without WebGL (see titleWalk.ts)
+//   pnpm shot --mission2            the buildings of mission 2 in a staged street among those of
+//                                   mission 1, before the game's data knows them; starts its own
+//                                   development server (see mission2.ts); --only m2-street,m2-hall
 //   pnpm shot --lost                a town is lost: the two letters, the last evening, the last
 //                                   screen at three sizes with its story, a new city, and the old
 //                                   one in the list; about a minute, from saves it makes (see lost.ts)
@@ -237,6 +240,12 @@ if (args.has("play")) {
   const problems = await runBookShots(args);
   for (const problem of problems) console.log(`PROBLEM ${problem}`);
   console.log(problems.length === 0 ? "book checks: PASS" : "book checks: FAIL");
+  if (problems.length > 0) process.exitCode = 1;
+} else if (args.has("mission2")) {
+  const { runMission2Shots } = await import("./mission2.js");
+  const problems = await runMission2Shots(args);
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "mission 2 pictures: PASS" : "mission 2 pictures: FAIL");
   if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("title")) {
   const { ensureWebBuild } = await import("./browser.js");

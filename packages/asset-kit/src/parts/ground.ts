@@ -50,6 +50,93 @@ function pathOutline(arms: readonly boolean[], edge: number, half: number, chamf
   return points;
 }
 
+/** The params of `path_tile` that give a piece its shape; `paved_tile` has the same. */
+export interface PathShape {
+  readonly pz: number;
+  readonly px: number;
+  readonly nz: number;
+  readonly nx: number;
+  readonly size: number;
+  readonly w: number;
+  readonly verge: number;
+  readonly h: number;
+  readonly chamfer: number;
+  readonly fillet: number;
+}
+
+/** Draws the track, the verge and the outer sides of a path piece. */
+export function drawPath(soup: Soup, p: PathShape, s: { readonly track: number; readonly verge: number; readonly side: number }): void {
+  const arms = [p.px === 1, p.pz === 1, p.nx === 1, p.nz === 1];
+  const edge = p.size / 2;
+  const outerHalf = p.w / 2;
+  const innerHalf = outerHalf - p.verge;
+  requireFeature(2 * innerHalf, STYLE.minFeature, "path_tile track width");
+  // A cut corner and a fillet keep the verge the same width on the diagonal.
+  const shift = (2 - Math.SQRT2) * p.verge;
+  const innerChamfer = Math.max(0, p.chamfer - shift);
+  const innerFillet = p.fillet + shift;
+  if (p.chamfer >= outerHalf) throw new Error("path_tile: the chamfer is wider than half the path");
+  if (outerHalf + p.fillet >= edge) throw new Error("path_tile: path and fillet do not fit on the tile");
+  const outer = pathOutline(arms, edge, outerHalf, p.chamfer, p.fillet);
+  const inner = pathOutline(arms, edge, innerHalf, innerChamfer, innerFillet);
+  const up: Vec3 = [0, 1, 0];
+  const top = (q: OutlinePoint): Vec3 => [q.x, p.h, q.z];
+  // Track: a fan from the centre. Every piece is star-shaped around its hub.
+  // The outline walks from +X to +Z, which is clockwise seen from above; a fan that starts at
+  // the centre and goes round the other way faces up.
+  const ring = inner.map(top).reverse();
+  const first = ring[0];
+  if (first === undefined) throw new Error("path_tile: empty outline");
+  soup.poly([[0, p.h, 0], ...ring, first], s.track);
+  for (let i = 0; i < outer.length; i++) {
+    const a = outer[i];
+    const b = outer[(i + 1) % outer.length];
+    const ia = inner[i];
+    const ib = inner[(i + 1) % inner.length];
+    if (a === undefined || b === undefined || ia === undefined || ib === undefined || a.open) continue;
+    soup.polyToward([top(a), top(b), top(ib), top(ia)], up, s.verge);
+    soup.polyToward([[a.x, 0, a.z], [b.x, 0, b.z], top(b), top(a)], [b.z - a.z, 0, a.x - b.x], s.side);
+  }
+}
+
+/**
+ * The track of a path piece cut into slabs with open joints: squares in the hub, and in each arm
+ * two squares or one slab across, so that the joints do not run through. Points are [x, z].
+ */
+export function pathCells(p: PathShape, joint: number): (readonly [number, number])[][] {
+  const arms = [p.px === 1, p.pz === 1, p.nx === 1, p.nz === 1];
+  const edge = p.size / 2;
+  const half = p.w / 2 - p.verge;
+  const gap = joint / 2;
+  const cut = Math.max(0, p.chamfer - (2 - Math.SQRT2) * p.verge);
+  const cells: (readonly [number, number])[][] = [];
+  const quad = (u: readonly [number, number], l: readonly [number, number], a0: number, a1: number, b0: number, b1: number): void => {
+    const at = (a: number, b: number): readonly [number, number] => [u[0] * a + l[0] * b, u[1] * a + l[1] * b];
+    cells.push([at(a0, b0), at(a1, b0), at(a1, b1), at(a0, b1)]);
+  };
+  for (let k = 0; k < 4; k++) {
+    const u = EDGE_DIRS[k] ?? [1, 0];
+    const l = EDGE_DIRS[(k + 1) % 4] ?? [0, 1];
+    const here = arms[k] === true;
+    if (!here && arms[(k + 1) % 4] !== true && cut > gap) {
+      // The hub's corner is cut off here, and its slab with it.
+      const at = (a: number, b: number): readonly [number, number] => [u[0] * a + l[0] * b, u[1] * a + l[1] * b];
+      cells.push([at(gap, gap), at(half - gap, gap), at(half - gap, half - cut), at(half - cut, half - gap), at(gap, half - gap)]);
+    } else {
+      quad(u, l, gap, half - gap, gap, half - gap);
+    }
+    if (!here) continue;
+    // The joint on the tile edge is shared with the neighbour's.
+    if (k % 2 === 0) {
+      quad(u, l, half + gap, edge - gap, gap - half, half - gap);
+    } else {
+      quad(u, l, half + gap, edge - gap, gap - half, -gap);
+      quad(u, l, half + gap, edge - gap, gap, half - gap);
+    }
+  }
+  return cells;
+}
+
 export const pathTile = definePart({
   name: "path_tile",
   doc: "A flat piece of trodden path on one tile: a hub with an arm to each chosen tile edge, a lighter track inside a darker verge. Arms end exactly on the tile edge with no end face, so pieces join edge to edge.",
@@ -68,37 +155,7 @@ export const pathTile = definePart({
   slots: { track: "packed_earth", verge: "soil_dry", side: "mud_brick_dark" },
   build(p, s) {
     const soup = new Soup();
-    const arms = [p.px === 1, p.pz === 1, p.nx === 1, p.nz === 1];
-    const edge = p.size / 2;
-    const outerHalf = p.w / 2;
-    const innerHalf = outerHalf - p.verge;
-    requireFeature(2 * innerHalf, STYLE.minFeature, "path_tile track width");
-    // A cut corner and a fillet keep the verge the same width on the diagonal.
-    const shift = (2 - Math.SQRT2) * p.verge;
-    const innerChamfer = Math.max(0, p.chamfer - shift);
-    const innerFillet = p.fillet + shift;
-    if (p.chamfer >= outerHalf) throw new Error("path_tile: the chamfer is wider than half the path");
-    if (outerHalf + p.fillet >= edge) throw new Error("path_tile: path and fillet do not fit on the tile");
-    const outer = pathOutline(arms, edge, outerHalf, p.chamfer, p.fillet);
-    const inner = pathOutline(arms, edge, innerHalf, innerChamfer, innerFillet);
-    const up: Vec3 = [0, 1, 0];
-    const top = (q: OutlinePoint): Vec3 => [q.x, p.h, q.z];
-    // Track: a fan from the centre. Every piece is star-shaped around its hub.
-    // The outline walks from +X to +Z, which is clockwise seen from above; a fan that starts at
-    // the centre and goes round the other way faces up.
-    const ring = inner.map(top).reverse();
-    const first = ring[0];
-    if (first === undefined) throw new Error("path_tile: empty outline");
-    soup.poly([[0, p.h, 0], ...ring, first], s.track);
-    for (let i = 0; i < outer.length; i++) {
-      const a = outer[i];
-      const b = outer[(i + 1) % outer.length];
-      const ia = inner[i];
-      const ib = inner[(i + 1) % inner.length];
-      if (a === undefined || b === undefined || ia === undefined || ib === undefined || a.open) continue;
-      soup.polyToward([top(a), top(b), top(ib), top(ia)], up, s.verge);
-      soup.polyToward([[a.x, 0, a.z], [b.x, 0, b.z], top(b), top(a)], [b.z - a.z, 0, a.x - b.x], s.side);
-    }
+    drawPath(soup, p, s);
     return soup;
   },
 });
