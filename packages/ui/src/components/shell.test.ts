@@ -58,16 +58,18 @@ describe("interface shell", () => {
     expect(root.lang).toBe("ru");
     expect(text('[data-value="funds"]')).toBe(`1${THIN}240`);
     expect(text('[data-value="population"]')).toBe("312");
-    expect(text('[data-value="vacancy"]')).toBe("свободно: 18");
+    // Residents are said once, among the goals (D_residents_once).
+    expect(root.querySelectorAll('[data-value="population"]')).toHaveLength(1);
+    expect(root.querySelector('[data-value="vacancy"]')).toBeNull();
     expect(text('[data-value="mood"]')).toBe("Довольство");
     expect(root.textContent).toContain("День 14 · Росток");
     expect(root.textContent).toContain("Зеленя · год 6");
     expect(root.textContent).toContain("+85 за месяц");
     expect(text('[data-value="effective-speed"]')).toBe("Сейчас: 2×");
-    expect(find('[data-value="population"]').closest("button")?.title).toBe("312 жителей\n18 свободных мест");
+    expect(find('[data-value="population"]').closest("button")?.title).toBe("Жители: 312 из 400. Ещё нет\n312 жителей\n18 свободных мест");
     // The signs have no words, so each cell says its name to a screen reader.
     expect(["funds", "population", "mood"].map((name) => find(`[data-value="${name}"]`).closest("button")?.getAttribute("aria-label"))).toEqual([
-      `Казна, колец: 1${THIN}240. +85 за месяц`, "Жители: 312. свободно: 18", "Настроение: Довольство. Ступень 4 из 5",
+      `Казна, колец: 1${THIN}240. +85 за месяц`, "Жители: 312 из 400. Ещё нет. свободно: 18", "Настроение: Довольство. Ступень 4 из 5",
     ]);
     expect(find("svg[role=img]").closest("button")?.title).toBe(
       "День 14, месяц Росток, год 6\nДо смены сезона 59 дней\nПрогноз разлива: Щедрый, уверенность 70\u00a0%",
@@ -98,7 +100,8 @@ describe("interface shell", () => {
     mount();
     const fundsNode = find('[data-value="funds"]');
     act(() => {
-      bridge.set({ funds: 980, fundsMonthlyChange: -260, population: 321, vacancy: 0, dayOfYear: 0, year: 7 });
+      const goals = bridge.current().goals.map((goal) => (goal.kind === "population" ? { ...goal, value: 321 } : goal));
+      bridge.set({ goals, funds: 980, fundsMonthlyChange: -260, population: 321, vacancy: 0, dayOfYear: 0, year: 7 });
     });
     expect(find('[data-value="funds"]')).toBe(fundsNode);
     expect(text('[data-value="funds"]')).toBe("980");
@@ -133,7 +136,7 @@ describe("interface shell", () => {
   it("shows goals whose values equal the sample at every sample", () => {
     mount();
     expect(text('[data-goal="population"]')).toBe("312/ 400");
-    expect(find('[data-goal="population"]').getAttribute("aria-label")).toBe("Жители: 312 из 400. Ещё нет");
+    expect(find('[data-goal="population"]').getAttribute("aria-label")).toBe("Жители: 312 из 400. Ещё нет. свободно: 18");
     expect(find('[data-goal="population"]').getAttribute("data-met")).toBe("no");
     expect(text('[data-goal="food"]')).toBe("340/ 300");
     expect(find('[data-goal="food"]').title).toBe("Еда в запасе: 340 из 300. Достигнуто");

@@ -137,6 +137,11 @@
   min-inline-size: 3ch;
 }
 
+/* A count of goals is one digit. */
+.few:not([data-room]) {
+  min-inline-size: 0;
+}
+
 .target {
   font-size: var(--rc-text-m);
   color: var(--rc-text-muted);

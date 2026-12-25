@@ -42,6 +42,8 @@ export const effectiveSpeed = signal(1);
 export const goals = signal<readonly GoalSample[]>([]);
 /** The numbers of the finished mission while the player governs on, or null. */
 export const missionDone = signal<MissionDoneSample | null>(null);
+/** The goals say how many people live here: then the status cluster does not say it a second time (D_residents_once). */
+export const peopleAmongGoals = computed(() => (goals.value.length > 0 ? goals.value : (missionDone.value?.figures ?? [])).some((goal) => goal.kind === "population"));
 
 /** Sample fields without a source in the simulation yet; shown as a "no value" mark. */
 export const missing = signal<readonly SampleGap[]>([]);
@@ -77,6 +79,7 @@ export const purse = signal<PurseSample | null>(null);
 export const people = signal<PeopleSample | null>(null);
 /** The one note open under the top bar: that of a cell of the status cluster, or the goals'. Pure interface state. */
 export const statusNote = signal<StatusNoteId | null>(null);
+
 /** The answer of the bridge's inspector query for `selection`; written by `refreshInspector`. */
 export const inspector = signal<InspectorData | null>(null);
 

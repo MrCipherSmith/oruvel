@@ -7,6 +7,9 @@
 //  - the people (a head and shoulders): the free places;
 //  - the mood: its steps as a bar.
 //
+// The people's cell stands only in a town without a goal about residents (D_residents_once):
+// else the goal shows the number and opens the people's note.
+//
 // Everything else is one press away. A press opens the cell's note under the cluster, which
 // begins with the cell's name and figure in words: the date in words, the next season and the
 // forecast; the purse against the Council's limit; who came and left, who is expected and what holds more back;
@@ -21,13 +24,14 @@
 import * as store from "../store";
 import { t } from "../text/runtime";
 import {
-  dateLine, dateShort, debtText, fundsChangeText, fundsSpoken, fundsText, moodLines, moodSpoken, moodTip, populationLines, populationSpoken, populationText, populationTip, purseLines, purseTip,
+  dateLine, dateShort, debtText, fundsChangeText, fundsSpoken, fundsText, moodLines, moodSpoken, moodTip, populationSpoken, populationText, populationTip, purseLines, purseTip,
   ringTip, seasonLine, vacancyText,
 } from "../view";
 import { windowClass } from "../windowClass";
 import { PersonGlyph, RingsGlyph, TrendGlyph, type Trend } from "./glyphs";
 import plate from "./plate.module.css";
 import { CouncilLink } from "./CouncilLink";
+import { PeopleNote } from "./PeopleNote";
 import { BookLink } from "./RefBook";
 import styles from "./StatusCluster.module.css";
 import { YearRing } from "./YearRing";
@@ -132,18 +136,18 @@ function StatusNote() {
   const open = store.statusNote.value;
   // The goals' note stands under the goals (GoalPills.tsx).
   const lines = open === "funds" ? purseLines.value
-    : open === "people" ? populationLines.value
       : open === "mood" ? moodLines.value
         : open === "date" ? ringTip.value.split("\n").filter((line) => line !== "") : [];
+  if (open === "people") return store.peopleAmongGoals.value ? null : <PeopleNote class={styles.note ?? ""} />;
   if (open === null || lines.length === 0) return null;
   return (
     <div class={`${plate.plate} ${styles.note}`} role="status" data-testid="status-note" data-note={open}>
       {lines.map((line, index) => (
         <p key={index} class={styles.noteLine}>{line}</p>
       ))}
-      {open === "funds" ? <CouncilLink page="treasury" /> : open === "people" ? <CouncilLink page="hands" /> : null}
+      {open === "funds" ? <CouncilLink page="treasury" /> : null}
       {open === "funds" ? <BookLink topic="treasury" testId="status-book" /> : null}
-      {open === "people" || open === "mood" ? <BookLink topic="arrivals" testId="status-book" /> : null}
+      {open === "mood" ? <BookLink topic="arrivals" testId="status-book" /> : null}
     </div>
   );
 }
@@ -153,7 +157,7 @@ export function StatusCluster() {
     <section class={`${plate.plate} ${styles.cluster}`} aria-label={t("ui.status.label")}>
       <DateItem />
       <FundsItem />
-      <PopulationItem />
+      {store.peopleAmongGoals.value ? null : <PopulationItem />}
       <MoodItem />
       <StatusNote />
     </section>

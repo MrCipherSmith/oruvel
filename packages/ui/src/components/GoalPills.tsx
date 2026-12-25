@@ -4,8 +4,11 @@
 // and in the note that a press opens under the plate: there every goal has its name, its
 // numbers, and what it counts (the granaries, not the stalls).
 //
-// When the plate does not fit in its place it gives way to one short button, which opens the
-// same note. After the victory, when the player stays, the core has no goals any more: the
+// Residents are said once on the screen (D_residents_once): with a goal about them the status
+// cluster has no cell of its own, and the goal opens the people's note, here under the plate.
+//
+// When the plate does not fit in its place it folds: the residents stay, and one short button
+// stands for all goals and opens their note. After the victory, when the player stays, the core has no goals any more: the
 // plate then says that the mission is done and keeps the numbers the goals were about.
 // Without a mission nothing is drawn.
 
@@ -14,11 +17,14 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { DoneFigure, GoalSample } from "../bridge";
 import * as store from "../store";
 import { num, t } from "../text/runtime";
+import { populationTip, vacancyText } from "../view";
 import { CheckGlyph } from "./glyphs";
 import { GoalIcon } from "./GoalIcon";
+import { PennantGlyph } from "./guidanceGlyphs";
 import styles from "./GoalPills.module.css";
 import plate from "./plate.module.css";
 import { CouncilLink } from "./CouncilLink";
+import { PeopleNote } from "./PeopleNote";
 import { BookLink } from "./RefBook";
 
 type Shown = GoalSample | DoneFigure;
@@ -45,18 +51,25 @@ function wordsOf(goal: Shown): string {
   ].join(". ");
 }
 
-const press = (): void => {
-  store.statusNote.value = store.statusNote.value === "goals" ? null : "goals";
+const toggle = (note: "goals" | "people"): void => {
+  store.statusNote.value = store.statusNote.value === note ? null : note;
 };
+const press = (): void => {
+  toggle("goals");
+};
+/** Residents have a note of their own: who comes, and what holds more back. */
+const noteOf = (goal: Shown): "goals" | "people" => (goal.kind === "population" ? "people" : "goals");
 
-function Amount({ goal }: { readonly goal: Shown }) {
-  if (!isGoal(goal)) return <span class={styles.value}>{num(goal.value)}</span>;
+function Amount({ goal, away }: { readonly goal: Shown; readonly away: boolean }) {
+  // The one place of this number on the screen is found by the same name as the cluster's cell.
+  const name = goal.kind === "population" && !away ? "population" : undefined;
+  if (!isGoal(goal)) return <span class={styles.value} data-value={name}>{num(goal.value)}</span>;
   if (goal.flag === true) return <span class={styles.value}>{stateOf(goal)}</span>;
   return (
     <span class={styles.amount}>
       <span class={styles.numbers}>
         {/* As wide as the target from the start, so that nothing moves when the number gains a digit. */}
-        <span class={styles.value} data-room={num(goal.target)}>
+        <span class={styles.value} data-value={name} data-room={num(goal.target)}>
           {num(goal.value)}
         </span>
         <span class={styles.target}>{t("ui.goals.target", { target: goal.target })}</span>
@@ -68,13 +81,16 @@ function Amount({ goal }: { readonly goal: Shown }) {
   );
 }
 
-function Goal({ goal }: { readonly goal: Shown }) {
+/** `away`: it stands in the plate that is only measured, not seen. */
+function Goal({ goal, away = false }: { readonly goal: Shown; readonly away?: boolean }) {
+  const note = noteOf(goal);
   const words = wordsOf(goal);
+  const more = (text: string, between: string): string => (note === "people" && text !== "" ? `${words}${between}${text}` : words);
   const met = isGoal(goal) ? (goal.met ? "yes" : "no") : undefined;
   return (
     <button
-      type="button" class={`${plate.button} ${styles.goal}`} data-goal={goal.id} data-met={met} title={words} aria-label={words}
-      aria-expanded={store.statusNote.value === "goals"} onClick={press}
+      type="button" class={`${plate.button} ${styles.goal}`} data-goal={goal.id} data-met={met} title={more(populationTip.value, "\n")} aria-label={more(vacancyText.value, ". ")}
+      aria-expanded={store.statusNote.value === note} onClick={() => toggle(note)}
     >
       <span class={styles.sign}>
         <GoalIcon goal={goal} />
@@ -84,7 +100,7 @@ function Goal({ goal }: { readonly goal: Shown }) {
           </span>
         ) : null}
       </span>
-      <Amount goal={goal} />
+      <Amount goal={goal} away={away} />
     </button>
   );
 }
@@ -124,6 +140,39 @@ function GoalsNote({ shown, done }: { readonly shown: readonly Shown[]; readonly
   );
 }
 
+/** The plate where there is no room for it: the residents, and a button for all goals. */
+function Folded({ shown, done }: { readonly shown: readonly Shown[]; readonly done: boolean }) {
+  const residents = shown.find((goal) => goal.kind === "population");
+  const met = shown.filter((goal) => isGoal(goal) && goal.met).length;
+  const words = done ? t("ui.goals.done.short") : t("ui.goals.summary", { met, total: shown.length });
+  const open = store.statusNote.value === "goals";
+  if (residents === undefined) {
+    return (
+      <button type="button" class={`${plate.plate} ${plate.button} ${styles.summary}`} data-goals="summary" aria-expanded={open} onClick={press}>
+        {words}
+      </button>
+    );
+  }
+  return (
+    <div class={`${plate.plate} ${styles.row}`}>
+      <div class={styles.cell}>
+        <Goal goal={residents} />
+      </div>
+      <div class={styles.cell}>
+        <button type="button" class={`${plate.button} ${styles.goal}`} data-goals="summary" title={words} aria-label={words} aria-expanded={open} onClick={press}>
+          <span class={styles.icon}>{done ? <CheckGlyph /> : <PennantGlyph />}</span>
+          {done ? null : (
+            <span class={styles.numbers}>
+              <span class={`${styles.value} ${styles.few}`}>{num(met)}</span>
+              <span class={styles.target}>{t("ui.goals.target", { target: shown.length })}</span>
+            </span>
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function GoalPills() {
   const goals = store.goals.value;
   const finished = goals.length === 0 ? store.missionDone.value : null;
@@ -154,7 +203,6 @@ export function GoalPills() {
   }, [empty]);
 
   if (empty) return null;
-  const met = goals.filter((goal) => goal.met).length;
   return (
     <div ref={box} class={styles.box} data-goals-box="yes">
       <ul
@@ -168,15 +216,12 @@ export function GoalPills() {
         )}
         {shown.map((goal) => (
           <li key={goal.id} class={styles.cell}>
-            <Goal goal={goal} />
+            <Goal goal={goal} away={collapsed} />
           </li>
         ))}
       </ul>
-      {collapsed ? (
-        <button type="button" class={`${plate.plate} ${plate.button} ${styles.summary}`} data-goals="summary" aria-expanded={store.statusNote.value === "goals"} onClick={press}>
-          {finished === null ? t("ui.goals.summary", { met, total: goals.length }) : t("ui.goals.done.short")}
-        </button>
-      ) : null}
+      {collapsed ? <Folded shown={shown} done={finished !== null} /> : null}
+      {store.statusNote.value === "people" && store.peopleAmongGoals.value ? <PeopleNote class={styles.note ?? ""} /> : null}
       <GoalsNote shown={shown} done={finished !== null} />
     </div>
   );

@@ -736,7 +736,7 @@ describe("what browser round 1 asked of the top bar, the hint and the plot's pan
   it("a press on the residents says who came and who left this month, what sets arrivals and the one thing that would raise them", () => {
     mount();
     set({
-      population: 36, vacancy: 80,
+      goals: [], population: 36, vacancy: 80,
       people: { came: 4, left: 12, familiesOnTheWay: 0, familiesDue: 0, familiesIfMonthBegan: 0, daysToMonth: 5, mood: 38, minMood: 40, maxFamilies: 6,
         holdKey: "ui.people.hold.lowMood", holdParams: { mood: 38, min: 40 }, raiseKey: "ui.people.raise.food", raiseParams: { fed: 8, all: 36 } },
     });

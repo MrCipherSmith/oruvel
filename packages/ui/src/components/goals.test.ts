@@ -88,19 +88,40 @@ describe("the goals' plate", () => {
     act(() => find('[data-value="funds"]').closest("button")?.click());
     expect(root.querySelector('[data-testid="goals-note"]')).toBeNull();
     expect(statusNote.value).toBe("funds");
-    press('[data-goal="population-0"]');
+    press('[data-goal="stock-1"]');
     expect(root.querySelector('[data-testid="status-note"]')).toBeNull();
-    press('[data-goal="population-0"]');
+    press('[data-goal="stock-1"]');
     expect(root.querySelector('[data-testid="goals-note"]')).toBeNull();
     // Escape closes the note, and a tool taken in hand does: it lies over the guide's line.
-    press('[data-goal="population-0"]');
+    press('[data-goal="stock-1"]');
     act(() => void expect(closeTopLayer()).toBe(true));
     expect(statusNote.value).toBeNull();
     expect(closeTopLayer()).toBe(false);
-    press('[data-goal="population-0"]');
+    press('[data-goal="stock-1"]');
     act(() => chooseTool({ kind: "demolish", id: "demolish" }));
     expect(statusNote.value).toBeNull();
     expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("says the residents once: while a goal shows them the bar has no cell for them, and the goal opens their note", () => {
+    const cells = (): HTMLElement[] => all('[data-value="population"]');
+    set({ goals: [people, barley], population: 112, vacancy: 7 });
+    expect(cells().map((cell) => cell.closest("[data-goal]")?.getAttribute("data-goal"))).toEqual(["population-0"]);
+    press('[data-goal="population-0"]');
+    const note = find('[data-testid="status-note"]');
+    expect(note.dataset["note"]).toBe("people");
+    expect(note.textContent).toContain("Жители: 112 из 250. Ещё нет");
+    expect(note.textContent).toContain("7 свободных мест");
+    expect(root.querySelector('[data-testid="goals-note"]')).toBeNull();
+    press('[data-goal="population-0"]');
+    expect(root.querySelector('[data-testid="status-note"]')).toBeNull();
+    // After the victory the plate keeps the number, so the bar still leaves it to the plate.
+    set({ goals: [], missionDone: { figures: [{ id: "population-0", kind: "population", labelKey: "goal.population.label", value: 251 }] } });
+    expect(cells().map((cell) => cell.textContent)).toEqual(["251"]);
+    // No goal about residents: the bar says it itself.
+    set({ goals: [barley], missionDone: null });
+    expect(cells()).toHaveLength(1);
+    expect(cells()[0]?.closest("[data-goal]")).toBeNull();
   });
 
   it("keeps the room of the target's digits free, so that a growing number moves nothing", () => {
