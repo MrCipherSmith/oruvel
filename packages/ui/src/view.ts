@@ -40,11 +40,15 @@ export const seasonLine = computed(() => {
   return season === null ? "" : t("ui.date.seasonYear", { season: { key: season.nameKey }, year: store.year.value });
 });
 
-export const effectiveSpeedText = computed(() => {
-  if (store.paused.value) return t("ui.time.paused");
-  const speed = store.effectiveSpeed.value;
-  const whole = Math.abs(speed - Math.round(speed)) < 0.05;
-  return t("ui.time.effective", { speed: num(speed, { fractionDigits: whole ? 0 : 1 }) });
+/** A shortfall smaller than this is not worth a word. */
+const SPEED_SHORT_BY = 0.15;
+
+/** What the machine reaches when it falls short of the chosen speed (FR-TIME-04), else null: the pressed button says the speed already. */
+export const shortOfSpeed = computed((): string | null => {
+  const reached = store.effectiveSpeed.value;
+  if (store.paused.value || reached > store.speed.value - SPEED_SHORT_BY) return null;
+  const whole = Math.abs(reached - Math.round(reached)) < 0.05;
+  return t("ui.time.short", { speed: num(reached, { fractionDigits: whole ? 0 : 1 }) });
 });
 
 // Hover texts. They are attributes bound to signals, so they too change without a redraw.

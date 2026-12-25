@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { h, render } from "preact";
 import { act } from "preact/test-utils";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { connectBridge } from "../actions";
 import { createMockBridge, type MockBridge } from "../mock/mockBridge";
@@ -10,6 +10,7 @@ import { mountUi, type UiHandle } from "../mount";
 import type { TextParams } from "../text/format";
 import { setCatalogueOverride, setLanguage, takeMissingKeys } from "../text/runtime";
 import { PanelBoundary } from "./PanelBoundary";
+import { SHORT_FOR_MS } from "./TimeControl";
 
 const THIN = "\u202F";
 const calendar = shippedCalendar();
@@ -65,7 +66,8 @@ describe("interface shell", () => {
     expect(root.textContent).toContain("День 14 · Росток");
     expect(root.textContent).toContain("Зеленя · год 6");
     expect(root.textContent).toContain("+85 за месяц");
-    expect(text('[data-value="effective-speed"]')).toBe("Сейчас: 2×");
+    // The pressed button says the speed; there is no second word about it (D_time_said_once).
+    expect(root.querySelector('[data-value="effective-speed"]')).toBeNull();
     expect(find('[data-value="population"]').closest("button")?.title).toBe("Жители: 312 из 400. Ещё нет\n312 жителей\n18 свободных мест");
     // The signs have no words, so each cell says its name to a screen reader.
     expect(["funds", "population", "mood"].map((name) => find(`[data-value="${name}"]`).closest("button")?.getAttribute("aria-label"))).toEqual([
@@ -112,7 +114,7 @@ describe("interface shell", () => {
     expect(root.textContent).toContain("Половодье · год 7");
   });
 
-  it("drives pause and speed through the bridge and shows the effective speed", () => {
+  it("drives pause and speed through the bridge, and speaks of the speed only while the machine stays behind it", () => {
     mount();
     expect(find('[data-time="2"]').getAttribute("aria-pressed")).toBe("true");
     click('[data-time="pause"]');
@@ -120,14 +122,24 @@ describe("interface shell", () => {
     expect(find('[data-time="pause"]').getAttribute("aria-pressed")).toBe("true");
     expect(find('[data-time="2"]').getAttribute("aria-pressed")).toBe("false");
     expect(find('[data-time="2"]').getAttribute("data-kept")).toBe("yes");
-    expect(text('[data-value="effective-speed"]')).toBe("Время стоит");
+    expect(root.querySelector('[data-value="effective-speed"]')).toBeNull();
     click('[data-time="4"]');
     expect(bridge.current()).toMatchObject({ paused: false, speed: 4 });
     expect(find('[data-time="4"]').getAttribute("aria-pressed")).toBe("true");
-    act(() => {
-      bridge.set({ effectiveSpeed: 3.6 });
-    });
-    expect(text('[data-value="effective-speed"]')).toBe("Сейчас: 3,6×");
+    vi.useFakeTimers();
+    try {
+      const after = (effectiveSpeed: number, ms: number): string | null => {
+        act(() => { bridge.set({ effectiveSpeed }); });
+        act(() => { vi.advanceTimersByTime(ms); });
+        return root.querySelector('[data-value="effective-speed"]')?.textContent ?? null;
+      };
+      expect(after(2.6, SHORT_FOR_MS - 1)).toBeNull();
+      expect(after(4, SHORT_FOR_MS)).toBeNull();
+      expect(after(2.6, SHORT_FOR_MS)).toBe("Успевает 2,6×");
+      expect(after(4, SHORT_FOR_MS)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
     click('[data-time="pause"]');
     click('[data-time="pause"]');
     expect(bridge.current().paused).toBe(false);

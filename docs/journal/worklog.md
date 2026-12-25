@@ -390,3 +390,5 @@ This repository starts from one commit, so the earlier steps are listed here onc
   users on the map, with a way back. The sheet opens at the matter that may not wait, else at "Overview".
   Seven pages fit an upright phone of 360 px. No rule or save changed. The walk of mission 2 looks at the new
   pages, and at two smaller windows (360 x 740 and 667 x 375).
+- The pages "Overview" and "Stores" are merged. The time control no longer repeats the speed in words, and the goals
+  fit the smallest upright phone (`D_time_said_once`, `fix/time-said-once`).

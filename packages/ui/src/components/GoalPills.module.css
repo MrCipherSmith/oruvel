@@ -383,6 +383,13 @@
   font-size: 0.8125rem;
 }
 
+/* The smallest phones: the bar under the number says how far it is, and the note says the goal's number. */
+@container (max-width: 23.5rem) {
+  :global(html[data-rc-window="tall"]) .goal[data-goal] .target {
+    display: none;
+  }
+}
+
 /* As wide as the window, over the map. */
 :global(html[data-rc-window="tall"]) .note {
   inset-inline: var(--rc-edge);

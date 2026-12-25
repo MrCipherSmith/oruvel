@@ -16,6 +16,7 @@ export const CONTROLS = {
   speed1: '[data-time="1"]',
   speed2: '[data-time="2"]',
   speed4: '[data-time="4"]',
+  /** Only while the machine stays behind the chosen speed. */
   effectiveSpeed: '[data-value="effective-speed"]',
   // Building.
   dock: '[data-testid="build-dock"]',
