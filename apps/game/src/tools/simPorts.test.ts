@@ -225,7 +225,10 @@ describe("tools joined to the loop and the bridge", () => {
     expect(sim.view.city().population).toBeGreaterThan(0);
     bridge.chooseTool?.({ kind: "demolish", id: "" });
     drag(4, 0, 4, 0);
-    expect(sample().confirm?.titleKey).toBe("ui.confirm.demolish.titleOne");
+    expect(sample().confirm).toMatchObject({
+      titleKey: "ui.confirm.demolish.titleOne",
+      lines: [{ key: "ui.confirm.demolish.kind" }, { key: "ui.confirm.demolish.residents", params: { people: { key: "ui.status.residents", count: sim.view.city().population } } }, {}],
+    });
   });
 
   it("demolishes after the interface's yes when many buildings would go", () => {

@@ -826,6 +826,8 @@ describe("what browser round 1 asked of the top bar, the hint and the plot's pan
       ["false", "Вся эта земля уходит под воду, только когда разлив Щедрый или сильнее: примерно в 3 из 10 лет."],
       ["true", "Нет житницы у дороги со свободным местом: снятый урожай останется на наделе."],
     ]);
+    // Each is said once, whatever the element (browser round 3, efficiency player D-4: every one stood there twice).
+    for (const [, words] of notes) expect((find("inspector").textContent ?? "").split(words ?? "").length, words ?? "").toBe(2);
     // A plot with its full crew shows one yield, not a range.
     bridge.inspectorAnswer = () => {
       const data = mockInspector("plot");

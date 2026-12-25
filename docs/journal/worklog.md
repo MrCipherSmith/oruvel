@@ -313,3 +313,6 @@ This repository starts from one commit, so the earlier steps are listed here onc
   once, among the goals (`D_residents_once`); every note under the top bar has a cross and closes at
   a press outside it (`D_note_closes`); the menu and the title offer the other town and the mission
   that waits (`D_towns_to_choose`).
+- The finds of the efficiency player of browser round 3 are corrected on `fix/round-3-efficiency`
+  (`D_round_3_efficiency_player`): water is named only when it holds families back, the question
+  before demolishing says what is lost, the plot's panel says each note once.

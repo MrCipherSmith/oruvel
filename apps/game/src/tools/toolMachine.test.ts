@@ -10,7 +10,8 @@ import { createToolController } from "./toolMachine";
 const at = (x: number, y: number): Tile => ({ x, y });
 const PLAIN: GestureMods = { flipBend: false };
 const FLIP: GestureMods = { flipBend: true };
-const count = (part: Partial<DemolishCount>): DemolishCount => ({ reason: null, buildings: 0, roadTiles: 0, occupiedHouses: 0, inUse: 0, refund: null, things: [], kinds: [], ...part });
+const NOTHING_LOST: DemolishCount["lost"] = { goods: [], harvest: [], crops: [], residents: 0, workers: 0 };
+const count = (part: Partial<DemolishCount>): DemolishCount => ({ reason: null, buildings: 0, roadTiles: 0, occupiedHouses: 0, inUse: 0, refund: null, lost: NOTHING_LOST, things: [], kinds: [], ...part });
 const key = (x: number, y: number): string => `${x},${y}`;
 
 /** Commands of kinds the core does not have yet stand in as objects of the test's own. */
@@ -614,7 +615,7 @@ describe("demolish tool (FR-ROAD-07)", () => {
     town.demolish = count({ buildings: 1, inUse: 1, refund: 20 });
     dragAndDrop(at(0, 0), at(1, 1));
     expect(sent).toEqual([]);
-    expect(out.confirms).toEqual([{ kind: "demolish", buildings: 1, roadTiles: 0, occupiedHouses: 0, inUse: 1, kinds: [], refund: 20 }]);
+    expect(out.confirms).toEqual([{ kind: "demolish", buildings: 1, roadTiles: 0, occupiedHouses: 0, inUse: 1, lost: NOTHING_LOST, kinds: [], refund: 20 }]);
     tools.answerConfirm(false);
     // Sixteen tiles of road go without a question, the seventeenth asks.
     town.demolish = count({ roadTiles: 16 });
@@ -666,7 +667,7 @@ describe("demolish tool (FR-ROAD-07)", () => {
     tools.choose({ kind: "demolish", id: "" });
     dragAndDrop(at(0, 0), at(3, 3));
     expect(sent).toEqual([]);
-    expect(out.confirms).toEqual([{ kind: "demolish", buildings: 2, roadTiles: 0, occupiedHouses: 1, inUse: 0, kinds: [], refund: null }]);
+    expect(out.confirms).toEqual([{ kind: "demolish", buildings: 2, roadTiles: 0, occupiedHouses: 1, inUse: 0, lost: NOTHING_LOST, kinds: [], refund: null }]);
     // While the question is open the map does not start another gesture.
     tools.press(at(8, 8), PLAIN);
     tools.release(at(9, 9), PLAIN);
@@ -690,7 +691,7 @@ describe("demolish tool (FR-ROAD-07)", () => {
     expect(sent).toHaveLength(1);
     town.demolish = count({ buildings: 9, roadTiles: 0, occupiedHouses: 0, refund: null });
     dragAndDrop(at(0, 0), at(9, 9));
-    expect(out.confirms).toEqual([{ kind: "demolish", buildings: 9, roadTiles: 0, occupiedHouses: 0, inUse: 0, kinds: [], refund: null }]);
+    expect(out.confirms).toEqual([{ kind: "demolish", buildings: 9, roadTiles: 0, occupiedHouses: 0, inUse: 0, lost: NOTHING_LOST, kinds: [], refund: null }]);
     tools.answerConfirm(false);
     expect(sent).toHaveLength(1);
     expect(tools.tool.kind).toBe("demolish");

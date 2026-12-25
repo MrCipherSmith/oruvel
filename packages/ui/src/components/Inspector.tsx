@@ -236,11 +236,6 @@ function PlotSlot({ data }: { readonly data: PlotInspector }) {
           <Bar id="floodReach" labelKey="ui.inspector.plot.factor.floodReach" percent={data.factors.floodReach} />
         </>
       )}
-      {(data.notes ?? []).map((note) => (
-        <p key={note.key} class={styles.row} data-value="note" data-note={note.key} data-warn={note.warn === true ? "true" : "false"}>
-          {t(note.key, note.params)}
-        </p>
-      ))}
       <p class={styles.row} data-value="feeds">
         {t("ui.inspector.plot.feeds", { count: orMark(data.feeds) })}
       </p>
@@ -394,7 +389,7 @@ export function Inspector() {
         <Slot data={data} />
         {data.slot === "building" && data.page !== undefined ? <CouncilLink page={data.page} /> : null}
         {notes?.map((note) => (
-          <p key={note.key} class={note.warn === true ? styles.reason : styles.row} data-testid="inspector-note" data-note={note.key}>
+          <p key={note.key} class={note.warn === true ? styles.reason : styles.row} data-testid="inspector-note" data-value="note" data-note={note.key} data-warn={note.warn === true ? "true" : "false"}>
             {note.warn === true ? <WarnGlyph /> : null}
             <span class={note.warn === true ? styles.reasonText : undefined}>{t(note.key, note.params)}</span>
           </p>

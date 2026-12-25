@@ -388,7 +388,7 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
       asking = rect;
       sink.preview(planned.preview);
       sink.askConfirm({
-        kind: "demolish", buildings: count.buildings, roadTiles: count.roadTiles, occupiedHouses: count.occupiedHouses, inUse: count.inUse,
+        kind: "demolish", buildings: count.buildings, roadTiles: count.roadTiles, occupiedHouses: count.occupiedHouses, inUse: count.inUse, lost: count.lost,
         kinds: count.kinds, refund: count.refund,
       });
       return false;

@@ -180,7 +180,7 @@ function QuickLoadPage() {
         <>
           <p class={styles.line} data-value="quick-date">
             {gameDateText(calendar, quick.year, quick.dayOfYear)}
-            {quick.playSeconds === null ? null : ` · ${playTimeText(quick.playSeconds)}`}
+            {quick.playSeconds === null ? null : ` · ${t("ui.menu.quickLoad.played", { time: playTimeText(quick.playSeconds) })}`}
           </p>
           <p class={styles.note}>{t("ui.menu.quickLoad.body")}</p>
         </>

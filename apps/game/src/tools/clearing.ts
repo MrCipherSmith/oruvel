@@ -3,9 +3,9 @@
 // here from the grid's occupant and road layers, by the same rule: one tile is enough.
 
 import type { ContentDb } from "@rc/content";
-import type { SimView } from "@rc/sim-core";
+import { PLOT_SOWN, type SimView } from "@rc/sim-core";
 
-import type { ClearedKind, ClearedThing, DemolishCount, TileRect } from "./ports";
+import type { ClearedKind, ClearedThing, ClearingLoss, DemolishCount, LostGood, TileRect } from "./ports";
 
 /** Reads the things under a rectangle, row by row. */
 export function clearedThings(view: Pick<SimView, "grid" | "buildings">, rect: TileRect): ClearedThing[] {
@@ -41,12 +41,41 @@ function countKinds(view: SimView, content: ContentDb, things: readonly ClearedT
   return [...named(content.buildings, buildings), ...named(content.roads, roads)];
 }
 
+/** What goes with the buildings: the core gives nothing of it back (`demolishBuilding`). A larder is left out, as the core's book does: it is used up already. */
+function lossOf(view: SimView, content: ContentDb, things: readonly ClearedThing[]): ClearingLoss {
+  const b = view.buildings;
+  const goods = content.goods.map(() => 0);
+  const harvest = content.goods.map(() => 0);
+  const crops = content.goods.map(() => 0);
+  let residents = 0;
+  let workers = 0;
+  for (const thing of things) {
+    if (thing.building < 0) continue;
+    const slot = b.slotOf(thing.building);
+    residents += b.residents[slot] ?? 0;
+    workers += b.staff[slot] ?? 0;
+    const plot = view.plot(slot);
+    if (plot?.state === PLOT_SOWN && plot.good >= 0) crops[plot.good] = (crops[plot.good] ?? 0) + plot.expected;
+    if (content.buildings[b.kind[slot] ?? -1]?.role === "house") continue;
+    const into = plot === null ? goods : harvest;
+    for (let good = 0; good < content.goods.length; good++) into[good] = (into[good] ?? 0) + b.stock(slot, good);
+  }
+  const named = (amounts: readonly number[]): LostGood[] =>
+    content.goods.map((good, i) => ({ nameKey: good.nameKey, amount: amounts[i] ?? 0 })).filter(({ amount }) => amount > 0);
+  return { goods: named(goods), harvest: named(harvest), crops: named(crops), residents, workers };
+}
+
 /** `ToolWorld.demolishCount` over the simulation. A pointer that rests or moves within a tile gets the last answer again. */
 export function createDemolishCount(view: SimView, content: ContentDb): (rect: TileRect) => DemolishCount {
   let last: DemolishCount | null = null;
   let lastRect: TileRect = { x: 0, y: 0, w: 0, h: 0 };
   let lastTick = -1;
   let lastCommands = -1;
+  /** A crop that would give something: it is lost like a stock, also in an hour when nobody works on it. */
+  const cropStands = (slot: number): boolean => {
+    const plot = view.plot(slot);
+    return plot !== null && plot.state === PLOT_SOWN && plot.expected > 0;
+  };
   return (rect) => {
     const tick = view.tick;
     const commands = view.commandLog.length;
@@ -60,9 +89,9 @@ export function createDemolishCount(view: SimView, content: ContentDb): (rect: T
       if (thing.building < 0) continue;
       const slot = view.buildings.slotOf(thing.building);
       if ((view.buildings.residents[slot] ?? 0) > 0) occupiedHouses += 1;
-      else if ((view.buildings.staff[slot] ?? 0) > 0 || view.buildings.stockTotal(slot) > 0) inUse += 1;
+      else if ((view.buildings.staff[slot] ?? 0) > 0 || view.buildings.stockTotal(slot) > 0 || cropStands(slot)) inUse += 1;
     }
-    last = { reason, buildings, roadTiles, occupiedHouses, inUse, refund, things, kinds: countKinds(view, content, things) };
+    last = { reason, buildings, roadTiles, occupiedHouses, inUse, refund, things, kinds: countKinds(view, content, things), lost: lossOf(view, content, things) };
     lastRect = rect;
     lastTick = tick;
     lastCommands = commands;

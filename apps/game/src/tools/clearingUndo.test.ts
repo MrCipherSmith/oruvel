@@ -1,7 +1,7 @@
 // Taking a clearing back, over the real simulation: a small town with residents, workers and
 // grain is cleared and comes back exactly (D-4 of the first browser round).
 import type { MissionDef, MissionSpec } from "@rc/content";
-import { createSim, loadSim } from "@rc/sim-core";
+import { PLOT_CUT, PLOT_SOWN, createSim, loadSim } from "@rc/sim-core";
 import type { Command, Sim } from "@rc/sim-core";
 import type { UiSample } from "@rc/ui";
 import { describe, expect, it } from "vitest";
@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { createGameLoop } from "../loop/gameLoop";
 import { createSimBridge } from "../loop/simBridge";
 import { content, fakeClock, manualFrames, mapFromRows, rowPath } from "../loop/testSupport";
+import { createDemolishCount } from "./clearing";
 import { createClearingUndo } from "./clearingUndo";
 import { createSimTools } from "./simPorts";
 
@@ -177,6 +178,28 @@ describe("taking a clearing back (D-4)", () => {
   });
 });
 
+describe("what a clearing would destroy, in amounts (browser round 3, efficiency player D-3)", () => {
+  it("counts a standing crop, a cut harvest on its plot and the people of the houses apart from what lies in stores", () => {
+    const sim = town();
+    const count = createDemolishCount(sim.view, content);
+    const field = { x: 21, y: 5, w: 4, h: 4 };
+    const plot = () => sim.view.plot(sim.view.buildings.slotOf(sim.view.grid.layers.occupant[field.y * sim.view.grid.width + field.x] ?? -1));
+    const reach = (state: number): number => {
+      for (let tick = 0; tick < 2 * TICKS_PER_YEAR && !(plot()?.state === state && (plot()?.expected ?? 0) > 0); tick++) sim.step();
+      return plot()?.expected ?? 0;
+    };
+    const barley = (amount: number) => [{ nameKey: "good.barley.name", amount }];
+    const standing = reach(PLOT_SOWN);
+    expect(standing).toBeGreaterThan(0);
+    // A crop is asked about like a stock, also when nobody works on it.
+    expect(count(field)).toMatchObject({ inUse: 1, lost: { goods: [], harvest: [], crops: barley(standing), residents: 0 } });
+    const cut = reach(PLOT_CUT);
+    expect(count(field)).toMatchObject({ inUse: 1, lost: { goods: [], harvest: barley(cut), crops: [], residents: 0 } });
+    // The whole town: everybody who lives in it.
+    expect(count({ x: 0, y: 0, w: 29, h: 14 }).lost.residents).toBe(sim.view.city().population);
+  });
+});
+
 describe("the demolish tool with the way back", () => {
   function shell() {
     const sim = town();
@@ -209,7 +232,10 @@ describe("the demolish tool with the way back", () => {
     clear(GRANARY.x, GRANARY.y, GRANARY.x, GRANARY.y);
     // One building, no house: before this round it went without a word.
     expect(sim.view.buildings.count).toBe(before.buildings);
-    expect(sample().confirm?.lines.map((line) => line.key)).toContain("ui.confirm.demolish.inUse");
+    // What is lost stands in the question with its amount, and the building is named once (browser round 3, efficiency player D-3).
+    const lines = sample().confirm?.lines ?? [];
+    expect(lines[0]).toEqual({ key: "ui.confirm.demolish.kind", params: { name: { key: "building.granary.name" }, count: 1 } });
+    expect(lines).toContainEqual({ key: "ui.confirm.demolish.stock", params: { good: { key: "good.barley.name" }, amount: stockOf(sim, GRANARY) } });
     controller.answerConfirm(true);
     loop.frame();
     expect(sim.view.buildings.count).toBe(before.buildings - 1);

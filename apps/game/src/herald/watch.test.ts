@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import ru from "../../../../packages/content/text/ru.json";
 import { content, mapFromRows, rowPath, testSim } from "../loop/testSupport";
-import { townFacts } from "../guide/townFacts";
+import { createGroundwater, freeRoom, townFacts, waterReach } from "../guide/townFacts";
 import type { HeraldMessage } from "./herald";
 import { createTownWatch } from "./watch";
 
@@ -301,6 +301,35 @@ describe("counts of what stands wrong now (first-time player D-3, D-5; breaker D
   });
 });
 
+describe("round 3, efficiency player D-2: missing hands and lots without water", () => {
+  const post = (x: number): Command => ({ kind: "placeBuilding", building: "watch_post", x, y: 9 });
+  /** Out of the well's reach, and near enough to the plain for another well. */
+  const dryLot: Command = { kind: "placeLots", building: "house_lot", x0: 14, y0: 6, x1: 15, y1: 7 };
+  const byTheWell: Command = { kind: "placeLots", building: "house_lot", x0: 18, y0: 9, x1: 23, y1: 10 };
+  const adviceIn = (sim: Sim): string | undefined => createTownWatch({ view: sim.view, content }).look().find((message) => message.topic === "noWorkers")?.adviceKey;
+  const roomIn = (sim: Sim) => freeRoom(sim.view, content, createGroundwater(sim.view, waterReach(content)));
+  const settled = (more: Command): Sim => {
+    const { sim, days } = town([road, lotNearPlain, wellNearPlain, granaryAt(4, 9), post(8)], strictSim());
+    days(DAYS_PER_MONTH);
+    for (const command of [dryLot, more]) sim.enqueue(command);
+    expect(sim.applyCommands().rejected).toEqual([]);
+    return sim;
+  };
+
+  it("one dry lot beside free places with water: the card says that people are coming, and names no well", () => {
+    const sim = settled(byTheWell);
+    expect(roomIn(sim)).toMatchObject({ dryLots: 1, emptyDryLots: 1, dryLotsBeyond: 0 });
+    expect(roomIn(sim).watered).toBeGreaterThan(0);
+    expect(adviceIn(sim)).toBe("herald.noWorkers.advice.coming");
+  });
+
+  it("only dry lots free: water is what keeps hands away, and the card says so", () => {
+    const sim = settled({ kind: "placeLots", building: "house_lot", x0: 12, y0: 6, x1: 13, y1: 7 });
+    expect(roomIn(sim)).toEqual({ watered: 0, dryLots: 2, dryLotsBeyond: 0, emptyDryLots: 2 });
+    expect(adviceIn(sim)).toBe("herald.noWorkers.advice.needs");
+  });
+});
+
 describe("D-2: the card about a harvest that stays names the store at fault", () => {
   const SICKLE_DAYS = content.calendar.months.findIndex((month) => month.id === "sickle") * DAYS_PER_MONTH;
   const plot: Command = { kind: "placePlot", building: "flood_plot", x0: 26, y0: 7, x1: 29, y1: 10 };
@@ -354,9 +383,11 @@ describe("the town's watch on the purse (FR-ECON-06: debt with a safety net)", (
     expect([sim.view.funds, sim.view.city().fundsState]).toEqual([91, "funds.low"]);
     days(3);
     expect(about(told, "fundsLow")).toEqual([{
-      topic: "fundsLow", severity: "warning", textKey: "herald.fundsLow", textParams: { funds: 91 },
+      topic: "fundsLow", severity: "warning", textKey: "herald.fundsLow",
       adviceKey: "herald.fundsLow.advice.allowance", adviceParams: { amount: 130 },
     }]);
+    // No sum on a card that stands while the purse goes on changing: the top bar has it (browser round 3, efficiency player D-6).
+    for (const key of ["herald.fundsLow", "herald.fundsDebt", "herald.fundsDebt.town"]) expect(catalogue[key], key).not.toMatch(/\{/);
     // The turn of the year brings 130: 221 rings is twice the line, the purse is fine again.
     days(DAYS_PER_YEAR);
     expect(about(told, "council.allowance")).toEqual([{ topic: "council.allowance", severity: "info", textKey: "herald.council.allowance", textParams: { amount: 130 } }]);
@@ -395,7 +426,7 @@ describe("the town's watch on the purse (FR-ECON-06: debt with a safety net)", (
     const { days, told, sim } = town([], loadSim(content, { ...doc, city: { ...doc.city, funds: -50, rescueGiftSent: 1 } }));
     days(3);
     expect(about(told, "fundsDebt", "fundsLow", "council.rescue")).toEqual([{
-      topic: "fundsDebt", severity: "warning", textKey: "herald.fundsDebt", textParams: { debt: 50 },
+      topic: "fundsDebt", severity: "warning", textKey: "herald.fundsDebt",
       adviceKey: "herald.fundsDebt.advice.allowance", adviceParams: { limit: -content.economy.debtLimit, amount: 130 },
     }]);
     // The allowance lifts the purse to 80: no longer in debt, and the low purse is no news to a town that was in debt.
@@ -406,7 +437,7 @@ describe("the town's watch on the purse (FR-ECON-06: debt with a safety net)", (
     for (let x = 4; x <= 20; x += 2) sim.enqueue(lot(x));
     days(2);
     expect(sim.view.funds).toBe(-10);
-    expect(about(told, "fundsDebt").map((message) => message.textParams)).toEqual([{ debt: 50 }, { debt: 10 }]);
+    expect(about(told, "fundsDebt").length).toBe(2);
     expect(about(told, "council.rescue")).toEqual([]);
     inCatalogue(told);
   });
@@ -556,7 +587,7 @@ describe("the purse is told at once, also while the clock stands (browser round 
     expect(sim.view.funds).toBe(-4);
     const told = watch.events(applied.events);
     expect(told.filter((message) => message.topic === "fundsDebt")).toEqual([{
-      topic: "fundsDebt", severity: "warning", textKey: "herald.fundsDebt", textParams: { debt: 4 },
+      topic: "fundsDebt", severity: "warning", textKey: "herald.fundsDebt",
       adviceKey: "herald.fundsDebt.advice.gift", adviceParams: { limit: -content.economy.debtLimit, amount: content.economy.rescueGift },
     }]);
     expect(catalogue["herald.fundsDebt.advice.gift"]).toBeDefined();

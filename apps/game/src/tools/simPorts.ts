@@ -498,13 +498,20 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       bridge.showRefusal(said.key as TextKey, at.x, at.y, said.params);
     },
     askConfirm(request) {
-      // A stretch of road alone has no buildings to count; its tiles stand in the list of kinds.
-      const lines: { key: TextKey; params?: TextParams }[] = request.buildings > 0 ? [{ key: "ui.confirm.demolish.buildings", params: { count: request.buildings } }] : [];
-      if (request.occupiedHouses > 0) lines.push({ key: "ui.confirm.demolish.houses", params: { count: request.occupiedHouses } });
-      if (request.inUse > 0) lines.push({ key: "ui.confirm.demolish.inUse", params: { count: request.inUse } });
-      for (const { nameKey, count } of request.kinds) lines.push({ key: "ui.confirm.demolish.kind", params: { name: { key: nameKey }, count } });
-      if (request.refund !== null) lines.push(request.refund === 0 ? { key: "ui.hint.refundNone" } : { key: "ui.confirm.demolish.refund", params: { count: request.refund } });
       const one = request.buildings === 1 && request.kinds.length === 1;
+      // A stretch of road alone has no buildings to count; its tiles stand in the list of kinds.
+      // One building is named by its kind alone: a count of one says nothing more.
+      const lines: { key: TextKey; params?: TextParams }[] = request.buildings > 0 && !one ? [{ key: "ui.confirm.demolish.buildings", params: { count: request.buildings } }] : [];
+      if (request.occupiedHouses > 0 && !one) lines.push({ key: "ui.confirm.demolish.houses", params: { count: request.occupiedHouses } });
+      for (const { nameKey, count } of request.kinds) lines.push({ key: "ui.confirm.demolish.kind", params: { name: { key: nameKey }, count } });
+      // What goes for good, in amounts (browser round 3, efficiency player D-3).
+      const { goods, harvest, crops, residents, workers } = request.lost;
+      if (residents > 0) lines.push({ key: "ui.confirm.demolish.residents", params: { people: { key: "ui.status.residents", count: residents } } });
+      for (const [key, lost] of [["stock", goods], ["harvest", harvest], ["crop", crops]] as const) {
+        for (const { nameKey, amount } of lost) lines.push({ key: `ui.confirm.demolish.${key}`, params: { good: { key: nameKey }, amount } });
+      }
+      if (workers > 0) lines.push({ key: "ui.confirm.demolish.workers", params: { count: workers } });
+      if (request.refund !== null) lines.push(request.refund === 0 ? { key: "ui.hint.refundNone" } : { key: "ui.confirm.demolish.refund", params: { count: request.refund } });
       bridge.askConfirm({ titleKey: one ? "ui.confirm.demolish.titleOne" : "ui.confirm.demolish.title", lines, acceptKey: "ui.confirm.demolish.accept", declineKey: "ui.confirm.demolish.decline" });
     },
     closeConfirm: () => bridge.clearConfirm(),

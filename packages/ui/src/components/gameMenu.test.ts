@@ -258,6 +258,8 @@ describe("the quick load", () => {
     });
     expect(find("quick-load-confirm").getAttribute("role")).toBe("alertdialog");
     expect(find("quick-load-confirm").querySelector('[data-value="quick-date"]')?.textContent).toContain("год 2");
+    // A bare "4 мин" said nothing (browser round 2, evening builder D-9).
+    expect(find("quick-load-confirm").querySelector('[data-value="quick-date"]')?.textContent).toMatch(/ · сыграно .*мин$/);
     expect(document.activeElement).toBe(find("quick-load-stay"));
     click("quick-load-stay");
     expect(calls).toEqual(["setOpen true", "setOpen false"]);

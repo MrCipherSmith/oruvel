@@ -53,6 +53,25 @@ export interface ClearedKind {
   readonly count: number;
 }
 
+export interface LostGood {
+  readonly nameKey: string;
+  readonly amount: number;
+}
+
+/** What a clearing destroys beside the buildings; goods in the order of the content. */
+export interface ClearingLoss {
+  /** Goods in stores, stalls and workshops. */
+  readonly goods: readonly LostGood[];
+  /** A cut harvest that still lies on its plot. */
+  readonly harvest: readonly LostGood[];
+  /** A crop that stands: the harvest it would most likely give, by the plot's own forecast. */
+  readonly crops: readonly LostGood[];
+  /** People of the houses: they leave the town (the core sends nobody to another house). */
+  readonly residents: number;
+  /** Hands at work there now. */
+  readonly workers: number;
+}
+
 export interface DemolishCount {
   /** The core's reason against it, or null. */
   readonly reason: ReasonCode | null;
@@ -64,8 +83,10 @@ export interface DemolishCount {
   readonly roadTiles: number;
   /** Houses with residents among the buildings (FR-ROAD-07). */
   readonly occupiedHouses: number;
-  /** Other buildings among them that hold goods or have workers: a store with grain, a plot with its harvest, a staffed well. */
+  /** Other buildings among them that hold goods, have workers or a standing crop: a store with grain, a plot with its harvest, a staffed well. */
   readonly inUse: number;
+  /** What would be gone for good, in amounts. */
+  readonly lost: ClearingLoss;
   /** Rings returned, or null while the core does not say. */
   readonly refund: number | null;
 }
@@ -171,6 +192,7 @@ export interface ConfirmRequest {
   readonly roadTiles: number;
   readonly occupiedHouses: number;
   readonly inUse: number;
+  readonly lost: ClearingLoss;
   readonly kinds: readonly ClearedKind[];
   readonly refund: number | null;
 }

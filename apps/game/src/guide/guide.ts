@@ -132,9 +132,10 @@ function steps(facts: GuideFacts): StepLine[] {
   /** A sentence on where the plain lies, or nothing: the texts have a gap for it. */
   const where = facts.where === undefined ? "" : { key: facts.where };
   const month: TextParams = { month: facts.harvestMonth === null ? "" : { key: facts.harvestMonth }, where };
-  /** Houses a well reaches or could reach, and those among them that have no water yet. */
+  /** Houses a well reaches or could reach. */
   const withinWells = town.houses - town.housesBeyondWells;
-  const dryWithinWells = town.housesWithoutWater - town.housesBeyondWells;
+  /** Empty lots matter when they are all there is: no place with water is free for the next family. */
+  const onlyDryLots = town.room.watered === 0 ? town.room.emptyDryLots : 0;
   const noGranary = town.storages === 0;
   const noStall = town.stalls === 0;
   return [
@@ -150,13 +151,21 @@ function steps(facts: GuideFacts): StepLine[] {
             ? { lineKey: "guide.step.wellFar", lineParams: { where }, category: "homes" as const }
             : { lineKey: "guide.step.well", lineParams: { reach: span("tiles", facts.wellReach) }, category: "water_food" as const }),
         }
+      : town.homesWellCouldServe === 0 && onlyDryLots > 0
+      ? {
+          // Nobody lives without water, but the next family would have to, or would not come.
+          id: "well", nameKey: "guide.step.well.name", done: false, category: "water_food",
+          lineKey: "guide.step.wellMore.empty", lineParams: { lots: { key: "guide.dryLots", count: onlyDryLots }, near: span("tiles", facts.groundwaterNear ?? 0) },
+        }
       : {
-          // Houses beyond any well are the Herald's and the inspector's matter, not this step's:
-          // the step is done when every house a well could reach has water. The number in the
+          // Houses beyond any well are the Herald's and the inspector's matter, not this step's,
+          // and an empty lot without water is nobody's while places with water are free: it held
+          // this line for months (browser round 3, efficiency player D-2). So the step is done
+          // when every lived-in house a well could reach has water. The number in the
           // line is the number of lots whose panel says "water: no" (`housesWithoutWater`), with
           // those that are lived in beside it, so that it agrees with the panels and with the
           // Herald's card.
-          id: "well", nameKey: "guide.step.well.name", done: dryWithinWells === 0, category: "water_food",
+          id: "well", nameKey: "guide.step.well.name", done: town.homesWellCouldServe === 0, category: "water_food",
           lineKey: town.housesBeyondWells > 0 ? "guide.step.wellMore.far" : "guide.step.wellMore",
           lineParams: { houses: span("houses", town.housesWithoutWater), homes: town.homesWithoutWater, beyond: town.housesBeyondWells, near: span("tiles", facts.groundwaterNear ?? 0) },
         },

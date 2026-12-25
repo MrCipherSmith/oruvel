@@ -12,7 +12,8 @@ import { createGroundwater, harvestMonthKey, townFacts, waterReach, type TownFac
 const catalogue: Readonly<Record<string, string>> = ru;
 
 const EMPTY: TownFacts = {
-  roadTiles: 0, houses: 0, homes: 0, housesWithoutWater: 0, homesWithoutWater: 0, homesDry: 0, housesBeyondWells: 0, wells: 0, plots: 0, storages: 0, stalls: 0, posts: 0, fireRiskTop: 0,
+  roadTiles: 0, houses: 0, homes: 0, housesWithoutWater: 0, homesWithoutWater: 0, homesDry: 0, housesBeyondWells: 0, homesWellCouldServe: 0,
+  room: { watered: 0, dryLots: 0, dryLotsBeyond: 0, emptyDryLots: 0 }, wells: 0, plots: 0, storages: 0, stalls: 0, posts: 0, fireRiskTop: 0,
   storedFood: 0, stallFood: 0, storagesWorking: 0, storagesWithRoom: 0, storagesRoomy: 0, storagesRoomyByRoad: 0, fieldTiles: 0, standing: new Map(), offRoad: new Map(),
 };
 const facts = (town: Partial<TownFacts>): GuideFacts => ({ town: { ...EMPTY, ...town }, lotReach: 2, wellReach: 5, harvestMonth: "calendar.month.sickle" });
@@ -113,12 +114,30 @@ describe("the guide's steps", () => {
     expect(done({ posts: 2, storages: 1, stalls: 3 })).toEqual(["store", "post"]);
   });
 
-  it("keeps the water step open while a well exists but does not reach every house", () => {
-    const guide = missionGuide(facts({ roadTiles: 9, houses: 6, wells: 1, housesWithoutWater: 2 }), false);
+  it("keeps the water step open while a well exists but does not reach every lived-in house", () => {
+    const guide = missionGuide(facts({ roadTiles: 9, houses: 6, wells: 1, housesWithoutWater: 2, homesWithoutWater: 1, homesWellCouldServe: 1 }), false);
     expect(guide).toMatchObject({ current: "well", lineKey: "guide.step.wellMore", lineParams: { houses: { key: "guide.span.houses", count: 2 } }, category: "water_food" });
     expect(done({ roadTiles: 9, houses: 6, wells: 1, housesWithoutWater: 0 })).toContain("well");
     // A well dug before any house counts: nothing is without water.
     expect(done({ roadTiles: 9, wells: 1 })).toContain("well");
+  });
+
+  it("round 3, efficiency player D-2, D-5: an empty lot without water holds the step only when no place with water is free, and is told as what it is", () => {
+    const town = { roadTiles: 9, houses: 9, wells: 1, housesWithoutWater: 1 };
+    const room = { watered: 26, dryLots: 1, dryLotsBeyond: 0, emptyDryLots: 1 };
+    // Room for 26 by the water and one lot at the edge: the next step is the plot.
+    expect(missionGuide(facts({ ...town, room }), false).current).toBe("plot");
+    expect(missionGuide(facts({ ...town, room: { ...room, watered: 0 } }), false)).toMatchObject({
+      current: "well", lineKey: "guide.step.wellMore.empty", lineParams: { lots: { key: "guide.dryLots", count: 1 } }, category: "water_food",
+    });
+    // Somebody lives without water: that comes first, in its own words.
+    expect(missionGuide(facts({ ...town, homesWithoutWater: 1, homesWellCouldServe: 1, room }), false)).toMatchObject({ current: "well", lineKey: "guide.step.wellMore" });
+    // Lots beyond any well are no matter for a well.
+    expect(done({ ...town, housesBeyondWells: 1, room: { watered: 0, dryLots: 0, dryLotsBeyond: 1, emptyDryLots: 0 } })).toContain("well");
+    for (const texts of [catalogue, en as Record<string, string>]) {
+      for (const form of ["one", "few", "many", "other"]) expect(texts[`guide.dryLots.${form}`], form).toContain("{count}");
+      expect(texts["guide.step.wellMore.empty"]).toContain("{near}");
+    }
   });
 
   it("does not send the player to dig a well where no well can reach", () => {
@@ -130,11 +149,11 @@ describe("the guide's steps", () => {
     expect(missionGuide(facts({ roadTiles: 9, houses: 3, housesWithoutWater: 3, housesBeyondWells: 1 }), false)).toMatchObject({ lineKey: "guide.step.well", category: "water_food" });
     // With a well that serves every house it could serve, the step is done; the others are the Herald's matter.
     expect(done({ roadTiles: 9, houses: 3, wells: 1, housesWithoutWater: 1, housesBeyondWells: 1 })).toContain("well");
-    expect(missionGuide(facts({ roadTiles: 9, houses: 4, wells: 1, housesWithoutWater: 3, homesWithoutWater: 2, housesBeyondWells: 1 }), false)).toMatchObject({
+    expect(missionGuide(facts({ roadTiles: 9, houses: 4, wells: 1, housesWithoutWater: 3, homesWithoutWater: 2, homesWellCouldServe: 1, housesBeyondWells: 1 }), false)).toMatchObject({
       // The number is the number of lots whose panel says "water: no", with the lived-in ones and those beyond any well beside it.
       lineKey: "guide.step.wellMore.far", lineParams: { houses: { key: "guide.span.houses", count: 3 }, homes: 2, beyond: 1 },
     });
-    expect(missionGuide(facts({ roadTiles: 9, houses: 4, wells: 1, housesWithoutWater: 2, homesWithoutWater: 1 }), false)).toMatchObject({
+    expect(missionGuide(facts({ roadTiles: 9, houses: 4, wells: 1, housesWithoutWater: 2, homesWithoutWater: 1, homesWellCouldServe: 1 }), false)).toMatchObject({
       lineKey: "guide.step.wellMore", lineParams: { houses: { key: "guide.span.houses", count: 2 }, homes: 1, beyond: 0 },
     });
   });
@@ -222,7 +241,7 @@ describe("the watch post does not wait for the steps before it (browser round 1,
   });
 
   it("the post becomes the current step although water, plot and stores are still open, and the line carries the risk", () => {
-    const town = { roadTiles: 9, houses: 6, wells: 1, housesWithoutWater: 2, fireRiskTop: 32 };
+    const town = { roadTiles: 9, houses: 6, wells: 1, housesWithoutWater: 2, homesWithoutWater: 2, homesWellCouldServe: 2, fireRiskTop: 32 };
     expect(missionGuide(facts(town), false).current).toBe("well");
     const asked = missionGuide({ ...facts(town), fire: { risk: 32, cap: 100 } }, false);
     expect(asked).toMatchObject({ current: "post", lineKey: "guide.step.post.risk", lineParams: { risk: 32, cap: 100 }, category: "care" });
@@ -232,7 +251,7 @@ describe("the watch post does not wait for the steps before it (browser round 1,
   });
 
   it("the well step says how near the plain groundwater lies", () => {
-    const guide = missionGuide({ ...facts({ roadTiles: 9, houses: 6, wells: 1, housesWithoutWater: 2 }), groundwaterNear: 4 }, false);
+    const guide = missionGuide({ ...facts({ roadTiles: 9, houses: 6, wells: 1, housesWithoutWater: 2, homesWithoutWater: 2, homesWellCouldServe: 2 }), groundwaterNear: 4 }, false);
     expect(guide.lineParams).toMatchObject({ near: { key: "guide.span.tiles", count: 4 } });
     for (const key of ["guide.step.wellMore", "guide.step.wellMore.far"]) expect(catalogue[key], key).toContain("{near}");
   });

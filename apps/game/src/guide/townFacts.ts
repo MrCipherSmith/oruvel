@@ -18,8 +18,12 @@ export interface TownFacts {
   readonly homesWithoutWater: number;
   /** Lived-in houses with neither water nor food: the ones the Herald's card counts. */
   readonly homesDry: number;
-  /** Those among them that no well could ever reach: there is no groundwater near them. */
+  /** Of the houses without water, those that no well could ever reach: there is no groundwater near them. */
   readonly housesBeyondWells: number;
+  /** Lived-in houses without water that a well could reach. */
+  readonly homesWellCouldServe: number;
+  /** Where the next families can go (`freeRoom`). */
+  readonly room: FreeRoom;
   readonly wells: number;
   readonly plots: number;
   readonly storages: number;
@@ -88,6 +92,46 @@ export function waterReach(content: ContentDb): number {
 /** True when a well dug somewhere could reach this footprint. */
 export type WellCouldReach = (x: number, y: number, w: number, h: number) => boolean;
 
+/**
+ * The free places of a town by what the ground gives them. Families take the lots with water
+ * first, and a town that has stood sends nobody to a dry one (the core's migration.ts), so
+ * water keeps people away only when no place with water is free. THE ONE SOURCE for the
+ * guide's step of the well and for the advice about missing hands: one empty lot beside a
+ * well's reach is no trouble of a town with thirty places by the water (browser round 3,
+ * efficiency player D-2).
+ */
+export interface FreeRoom {
+  /** Places in houses that have water. */
+  readonly watered: number;
+  /** Houses with a free place and no water: those a well could reach, and those beyond any well. */
+  readonly dryLots: number;
+  readonly dryLotsBeyond: number;
+  /** The empty ones among `dryLots`: nobody lives there and nobody is on the way. */
+  readonly emptyDryLots: number;
+}
+
+/** Counts only what a family could be sent to: a lot by a road, not in rubble, with a way to it. */
+export function freeRoom(view: SimView, content: ContentDb, wellCouldReach: WellCouldReach = () => true): FreeRoom {
+  const b = view.buildings;
+  let watered = 0;
+  let dryLots = 0;
+  let dryLotsBeyond = 0;
+  let emptyDryLots = 0;
+  for (let slot = 0; slot < b.slots; slot++) {
+    if (kindAt(view, content, slot)?.role !== "house" || b.report(slot) !== null || !b.hasRoadAccess(slot)) continue;
+    const house = view.house(slot);
+    const free = house === null ? 0 : house.capacity - house.residents - house.arriving;
+    if (house === null || free <= 0) continue;
+    if (house.waterLevel > 0) watered += free;
+    else if (!wellCouldReach(b.x[slot] ?? 0, b.y[slot] ?? 0, b.w[slot] ?? 1, b.h[slot] ?? 1)) dryLotsBeyond += 1;
+    else {
+      dryLots += 1;
+      if (house.residents === 0 && house.arriving === 0) emptyDryLots += 1;
+    }
+  }
+  return { watered, dryLots, dryLotsBeyond, emptyDryLots };
+}
+
 /** Without `wellCouldReach` every house counts as one a well could reach. */
 export function townFacts(view: SimView, content: ContentDb, wellCouldReach: WellCouldReach = () => true): TownFacts {
   const buildings = view.buildings;
@@ -97,6 +141,7 @@ export function townFacts(view: SimView, content: ContentDb, wellCouldReach: Wel
   let homesWithoutWater = 0;
   let homesDry = 0;
   let housesBeyondWells = 0;
+  let homesWellCouldServe = 0;
   let wells = 0;
   let plots = 0;
   let storages = 0;
@@ -133,6 +178,7 @@ export function townFacts(view: SimView, content: ContentDb, wellCouldReach: Wel
           housesWithoutWater += 1;
           if (supply?.lived === true) homesWithoutWater += 1;
           if (!wellCouldReach(buildings.x[slot] ?? 0, buildings.y[slot] ?? 0, buildings.w[slot] ?? 1, buildings.h[slot] ?? 1)) housesBeyondWells += 1;
+          else if (supply?.lived === true) homesWellCouldServe += 1;
         }
         break;
       }
@@ -172,7 +218,7 @@ export function townFacts(view: SimView, content: ContentDb, wellCouldReach: Wel
   const road = view.grid.layers.road;
   let roadTiles = 0;
   for (let t = 0; t < view.grid.width * view.grid.height; t++) if ((road[t] ?? 0) !== 0) roadTiles += 1;
-  return { roadTiles, houses, homes, housesWithoutWater, homesWithoutWater, homesDry, housesBeyondWells, wells, plots, storages, stalls, posts, fieldTiles, standing, offRoad, fireRiskTop, storedFood, stallFood, storagesWorking, storagesWithRoom, storagesRoomy, storagesRoomyByRoad };
+  return { roadTiles, houses, homes, housesWithoutWater, homesWithoutWater, homesDry, housesBeyondWells, homesWellCouldServe, room: freeRoom(view, content, wellCouldReach), wells, plots, storages, stalls, posts, fieldTiles, standing, offRoad, fireRiskTop, storedFood, stallFood, storagesWorking, storagesWithRoom, storagesRoomy, storagesRoomyByRoad };
 }
 
 /** A counted noun as a text parameter: "5 клеток", "2 месяца". */

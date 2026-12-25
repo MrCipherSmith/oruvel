@@ -16,7 +16,9 @@
 // The purse (PRD FR-ECON-06). The core says how it stands (`fundsState`: fine, low under the
 // mission's own line, in debt under zero). Each state is told once per crossing: "low" again
 // only after the purse has been fine (`fundsFinePercent` of the line), "in debt" again only
-// after it has stood at zero or above. Rings the Council sends (`councilGift`: the one
+// after it has stood at zero or above. Neither card gives the sum: the purse changes while a
+// card stands, and "few rings: 60" stood under a top bar that said 25 (browser round 3,
+// efficiency player D-6); the top bar has it. Rings the Council sends (`councilGift`: the one
 // rescue gift, the yearly allowance) get a card that says who sent them and why. So do the
 // rings it pays for a deed (`councilStepPaid`, decision D_council_pays_for_deeds): a notice
 // per step, with what the next rings are for. So does the
@@ -84,7 +86,7 @@ import type { SignLine, TextParams } from "@rc/ui";
 
 import { nextStepWords, stepParams, stepWord } from "../guide/councilSteps";
 import { signKinds } from "../guide/signWords";
-import { createGroundwater, harvestMonthKey, houseSupply, span, storesFood, townFacts, waterReach } from "../guide/townFacts";
+import { createGroundwater, freeRoom, harvestMonthKey, houseSupply, span, storesFood, townFacts, waterReach } from "../guide/townFacts";
 import { WANT_LACKS, whatIsMissing } from "../lost/missing";
 import { craftWords } from "../refbook/craftFacts";
 import { haulWords } from "../refbook/haulFacts";
@@ -303,8 +305,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         ended.push("fundsLow");
         out.push({
           topic: "fundsDebt", severity: "warning",
-          // Where every month changes the debt, a number on the card would be old by the next one: the top bar has it.
-          ...(earns ? { textKey: "herald.fundsDebt.town" } : { textKey: "herald.fundsDebt", textParams: { debt: -city.funds } }),
+          textKey: earns ? "herald.fundsDebt.town" : "herald.fundsDebt",
           adviceKey: gift > 0 ? "herald.fundsDebt.advice.gift" : earns ? "herald.fundsDebt.advice.town" : steps ? "herald.fundsDebt.advice.steps" : allowance > 0 ? "herald.fundsDebt.advice.allowance" : "herald.fundsDebt.advice",
           adviceParams: gift > 0 ? { limit: -city.debtLimit, amount: gift } : steps || earns ? { limit: -city.debtLimit } : allowance > 0 ? { limit: -city.debtLimit, amount: allowance } : { limit: -city.debtLimit },
         });
@@ -316,7 +317,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     if (city.fundsState === "funds.low" && !fundsLowTold) {
       fundsLowTold = true;
       out.push({
-        topic: "fundsLow", severity: "warning", textKey: "herald.fundsLow", textParams: { funds: city.funds },
+        topic: "fundsLow", severity: "warning", textKey: "herald.fundsLow",
         ...(earns ? { adviceKey: "herald.fundsLow.advice.town" } : steps ? { adviceKey: "herald.fundsLow.advice.steps" } : allowance > 0 ? { adviceKey: "herald.fundsLow.advice.allowance", adviceParams: { amount: allowance } } : { adviceKey: "herald.fundsLow.advice" }),
       });
     } else if (city.funds * 100 >= city.lowFundsBelow * tunables.fundsFinePercent) {
@@ -585,18 +586,23 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
   /**
    * What would bring hands to a building that has none. With no free place in the houses
    * the remedy is more lots. With free places standing empty it is not: then the question
-   * is why no family takes them, and the answer is the mood (nobody comes below
-   * `housing.migrationMinMood`), houses without water or food (their people leave again), or
-   * simply the calendar (how many families come is settled when a month begins).
+   * is why no family takes them. First what the core says stops everybody (`view.arrivals`:
+   * hunger, thirst, a mood below `housing.migrationMinMood`). Else, while a place with water is
+   * free, families do come and only the calendar holds them (how many is settled when a month
+   * begins): one dry lot at the edge of the town is no reason to dig (browser round 3, efficiency
+   * player D-2). Water is named only when every free place lacks it.
    */
-  const handsAdvice = (city: { readonly vacancy: number; readonly mood: number }): TextKey => {
+  const handsAdvice = (city: { readonly vacancy: number }): TextKey => {
     if (city.vacancy <= 0) return "herald.noWorkers.advice";
-    if (city.mood < content.housing.migrationMinMood) return "herald.noWorkers.advice.noOneComes";
-    const town = townFacts(view, content, wellCouldReach);
-    // "Dig a well near the houses without water" is advice only where a well could reach one
-    // of them (browser round 2, breaker D-7: it was given three times for houses beyond any well).
-    if (town.housesWithoutWater > town.housesBeyondWells) return "herald.noWorkers.advice.needs";
-    return town.housesBeyondWells > 0 || town.homesDry > 0 ? "herald.noWorkers.advice.needsFood" : "herald.noWorkers.advice.coming";
+    const { hold } = view.arrivals();
+    if (hold === "lowMood" || hold === "food" || hold === "water") return "herald.noWorkers.advice.noOneComes";
+    const room = freeRoom(view, content, wellCouldReach);
+    if (room.watered > 0) return "herald.noWorkers.advice.coming";
+    // "Dig a well near those lots" is advice only where a well could reach one of them
+    // (browser round 2, breaker D-7: it was given three times for houses beyond any well).
+    if (room.dryLots > 0) return "herald.noWorkers.advice.needs";
+    // Free places nobody can be sent to (no way leads there) are as good as none.
+    return room.dryLotsBeyond > 0 ? "herald.noWorkers.advice.needsFood" : "herald.noWorkers.advice";
   };
 
   /** The first card that goes with a sign of a kind also says what the sign is. */

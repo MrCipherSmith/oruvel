@@ -305,8 +305,10 @@ describe("one count of houses without water on the whole screen (breaker D-5, fi
     const { sim, loop, guidance, last, clock } = context;
     loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(2, 24, 8) });
     // Six lots, none with water: four beyond any well, two that a well could reach. The one well stands too far south of them.
+    // One of the two is marked first, so that people live in it: an empty lot alone does not hold the line about water while others are free.
+    loop.enqueue({ kind: "placeLots", building: "house_lot", x0: 18, y0: 6, x1: 19, y1: 7 });
     loop.enqueue({ kind: "placeLots", building: "house_lot", x0: 4, y0: 6, x1: 11, y1: 7 });
-    loop.enqueue({ kind: "placeLots", building: "house_lot", x0: 18, y0: 6, x1: 21, y1: 7 });
+    loop.enqueue({ kind: "placeLots", building: "house_lot", x0: 20, y0: 6, x1: 21, y1: 7 });
     loop.enqueue({ kind: "placeBuilding", building: "well", x: 24, y: 14 });
     context.days(content.calendar.daysPerMonth * 2);
 

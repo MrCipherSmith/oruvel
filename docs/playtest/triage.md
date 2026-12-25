@@ -1,8 +1,8 @@
 # Triage of playtest findings, mission 1
 
-Roadmap M1-57. Date: 2026-12-25. Read against `main` at `56a17f2`; the round 3 report from `fix/round-3-first-time-player`.
+Roadmap M1-57. Date: 2026-12-25. Read against `main` at `56a17f2`; the round 3 report from `fix/round-3-first-time-player`; rows of 3E added with `fix/round-3-efficiency`.
 
-Sources: **H** `headless-round-1.md` · **OS** `owner-session-1.md` · **1F / 1B / 1E / 1V** round 1 in the browser: first-time player, breaker, efficiency player, evening builder · **2F / 2B / 2E / 2V** round 2, same order · **3F** round 3, first-time player · **O-n** `docs/m1/originality-review-1.md`. "c." marks an entry from a report's confusion or waiting tables. "status" is `docs/journal/status.md`.
+Sources: **H** `headless-round-1.md` · **OS** `owner-session-1.md` · **1F / 1B / 1E / 1V** round 1 in the browser: first-time player, breaker, efficiency player, evening builder · **2F / 2B / 2E / 2V** round 2, same order · **3F** round 3, first-time player · **3E** round 3, efficiency player (`browser-round-3/efficiency-player.md`) · **O-n** `docs/m1/originality-review-1.md`. "c." marks an entry from a report's confusion or waiting tables. "status" is `docs/journal/status.md`.
 
 Severity is the report's; `*` was set here; `-` is an originality point.
 
@@ -53,7 +53,8 @@ A finding told by several players is one row; the ids in the first column are th
 | 2E D-6 | S4 | Largest plot size is told only by the refusal | fixed: D_families_and_waiting | |
 | 1B c. | S4* | A dragged row of lots skips places without a word | fixed: D_desktop_controls (count at the pointer) | |
 | 1E c. | S3* | How far a stall or a post serves is not shown | fixed: D_reference_book (round facts in their panels) | |
-| 2V D-10 | S4 | Demolish calls a lived-in house a "lot" | open | M5-09: the question also counts houses |
+| 2V D-10 | S4 | Demolish calls a lived-in house a "lot" | open | M5-09: the question also says how many people lose their home |
+| 3E D-3 | S3 | The question before demolishing does not say what is lost | fixed: D_round_3_efficiency_player | |
 
 ## Guide, Herald, panels and numbers
 
@@ -91,7 +92,11 @@ A finding told by several players is one row; the ids in the first column are th
 | 1V D-10 | S4 | "Walks empty-handed" for people who carry things | open | M5-09 |
 | 1V D-13 (house) | S4 | Demolish question and panel heading wrong for one clay house | fixed: `confirm.demolish.titleOne`; panel titled by tier | |
 | 1V D-13 (rest) | S4 | Red "missing" for a level mission 1 lacks; label over panel; blocking building not shown; "Follow" looks unchanged | open | M2-21: inspector pass |
-| 2V D-9 | S4 | Quick-load question shows "4 min" with no word | open | **fix now**: one string |
+| 2V D-9 | S4 | Quick-load question shows "4 min" with no word | fixed: D_round_3_efficiency_player | |
+| 3E D-2 | S3 | One empty lot without water holds the guide's line for months and makes the "no workers" card ask for a well | fixed: D_round_3_efficiency_player | |
+| 3E D-4 | S4 | A plot's panel says each warning twice | fixed: D_round_3_efficiency_player | |
+| 3E D-5 | S4 | "Without it: 1 house, lived in among them: 0" | fixed: D_round_3_efficiency_player | |
+| 3E D-6 | S4 | The card about few rings keeps an old sum beside the top bar | fixed: D_round_3_efficiency_player (the debt card too) | |
 | 2V D-11, 2F c., 1F c. | S4 | Click on bare ground opens a panel of bare numbers | open | M2-21 |
 | status | S3* | Monthly counts restart after a load; a fire burning during a load gets no card | open | M2-21: needs saved Herald state |
 
@@ -113,6 +118,9 @@ A finding told by several players is one row; the ids in the first column are th
 | OS D-4 (rest), 1V c. | S3* | Mood stays good beside departures; its parts are not shown | in work for the word under famine (D_round_3_first_player) | then M2-12: signed breakdown |
 | 2E D-1, 1E c. | S3 | Barley goal is met best by feeding nobody; the tick can be lost | declined for now: D_food_and_fields (a), (b); owner's choice pending | M2-13: goal wording |
 | 2F §9, 2B §6, status | S3* | No fire in up to two game years | declined: D_fire_milder_and_council_grain (sign after 15 months, then 8 % a month) | |
+| 3E D-1 | S3 | Taking the Council's request on is never worse than declining it, so there is nothing to decide | open: waits for the owner | owner's question: should falling short cost something, or declining bring something; until then the rule stays |
+| 3E §6 | S3* | Money stops mattering: 363 to 838 rings for most of the game and nothing worth buying | open | the owner declined taxes in mission 1; mission 2 has tax and wages. A use for rings late in mission 1 is not planned |
+| 3E §6 | S4* | A watch post can wait: with none, the first fire came after about 29 months | declined: D_fire_milder_and_council_grain (fires were made milder on the owner's request) | |
 | 2E D-5 | S4 | An empty lot gathers fire risk | fixed: D_empty_lots_do_not_burn | |
 | 2V D-12, 1B c. | S4 | Newcomers cross open ground instead of the road | fixed: D_families_take_the_road | |
 | 1V D-14, status | S4 | People stand in a heap at a crossing or stall | open | M3-21: figure limiting |
@@ -149,8 +157,9 @@ A finding told by several players is one row; the ids in the first column are th
 4. Suggest faster speeds while the town only waits (2F, 3F) (done, D_families_and_waiting).
 5. New-version card: clear of the Herald, in the game's style (2B D-6, 2V D-8).
 6. Plot card names the largest size (2E D-6) (done, D_families_and_waiting).
-7. Quick-load question says what "4 min" is (2V D-9).
+7. Quick-load question says what "4 min" is (2V D-9) (done, D_round_3_efficiency_player).
 8. Originality text a player can see: O-11, O-10, O-13, O-12 (done, D_m1_originality_leftovers).
 9. The rest of M1-52: O-8 and O-14, which wait for the owner; the others are done.
+10. Owner's answer: is the Council's request to be a real choice (3E D-1)?
 
 After the branches in work are merged, replay the rows marked "in work" and "said fixed".
