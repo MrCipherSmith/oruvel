@@ -48,6 +48,8 @@ export interface BookEntry {
   /** Two to five short sentences. */
   readonly lines: readonly BookLine[];
   readonly figures: readonly BookFigure[];
+  /** What the entry adds about the town as it stands: "people" is the residents' note, so that the two never differ. */
+  readonly now?: "people";
   /** Ids of entries worth reading next. */
   readonly see: readonly string[];
 }
@@ -89,6 +91,7 @@ export const BOOK_TOPICS = {
   flood: "river.flood",
   hands: "houses.hands",
   houses: "houses.needs",
+  arrivals: "houses.arrivals",
   treasury: "treasury.rings",
   question: "treasury.question",
   signs: "start.signs",

@@ -116,6 +116,25 @@ export async function runRound1Shots(args: ReadonlyMap<string, string>): Promise
     if ((await facts()).paused !== on) await page.keyboard.press("Space");
     await waitFor(on ? "the pause" : "the town to run", async () => (await facts()).paused === on, 10_000);
   };
+  /**
+   * Waits for a moment that passes and pauses in it: the page itself looks, and presses Space at
+   * once. Between a look from outside and a key from outside lie some seconds on a busy machine,
+   * and the town ran on through them: the last fire was out, and its card rightly gone, before
+   * the pause came (D_families_and_waiting).
+   */
+  const pauseWhen = async (what: string, every: readonly string[], longestMs: number): Promise<void> => {
+    const met = (await page.evaluate(`new Promise((done) => {
+      const until = performance.now() + ${String(longestMs)};
+      const look = () => {
+        const there = ${JSON.stringify(every)}.every((selector) => document.querySelector(selector) !== null);
+        if (there && !window.__game.paused) window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space", key: " ", bubbles: true, cancelable: true }));
+        if (there || performance.now() > until) { clearInterval(timer); done(there); }
+      };
+      const timer = setInterval(look, 50);
+    })`)) as boolean;
+    if (!met) problems.push(`timed out waiting for ${what}`);
+    await pause(true);
+  };
   const hover = async (tile: Point): Promise<void> => {
     const p = await at(tile);
     await page.mouse.move(p.x - 6, p.y - 6);
@@ -161,11 +180,12 @@ export async function runRound1Shots(args: ReadonlyMap<string, string>): Promise
     // ---- Fire in a town without a watch post (efficiency player D-1) ----
     await open("r1-fire");
     // The save is taken a tick before a fire starts; some game days later its building has
-    // burnt down while another one burns (see round1-scenes.ts). The card of the fire stands open
-    // whatever came after it; beside the overview of the valley the rubble may be a chip.
-    await waitFor("the cards of a fire and of rubble", async () => (await count(card("fire.burning"))) > 0 && (await count(`${card("fire.rubble")}, ${chip("fire.rubble")}`)) > 0, 180_000);
-    await pause(true);
+    // burnt down while another one burns (see round1-scenes.ts): for 16 seconds at 1x both are
+    // told. A card is open for a time of the real clock, so on a slow machine either may be a
+    // chip by then, and beside the overview of the valley the rubble often is.
+    await pauseWhen("the news of a fire and of rubble", ["fire.burning", "fire.rubble"].map((topic) => `${card(topic)}, ${chip(topic)}`), 180_000);
     await settle();
+    if ((await count(chip("fire.burning"))) > 0) await page.locator(chip("fire.burning")).click({ timeout: 30_000 });
     console.log(`  cards: ${(await cards()).join(", ")}`);
     await read("the card of the fire", card("fire.burning"));
     if ((await count(chip("fire.rubble"))) > 0) await page.locator(chip("fire.rubble")).click({ timeout: 30_000 });

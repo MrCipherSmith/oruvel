@@ -193,6 +193,7 @@ export function hotkeyCaps(mac: boolean, table: readonly Hotkey[] = HOTKEYS): {
   category(index: number): string | null; card(slot: number): string | null; readonly undo: string | null;
   readonly quickSave: string | null; readonly quickLoad: string | null;
   layer(slot: number): string | null; readonly layerNext: string | null; readonly overview: string | null; readonly takeLast: string | null;
+  speed(speed: SpeedStep): string | null;
 } {
   const capOf = (match: (action: HotkeyAction) => boolean): string | null => {
     const found = table.find((hotkey) => match(hotkey.action));
@@ -208,5 +209,6 @@ export function hotkeyCaps(mac: boolean, table: readonly Hotkey[] = HOTKEYS): {
     layerNext: capOf((action) => action.kind === "layerNext"),
     overview: capOf((action) => action.kind === "overview"),
     takeLast: capOf((action) => action.kind === "takeLast"),
+    speed: (speed) => capOf((action) => action.kind === "speed" && action.speed === speed),
   };
 }

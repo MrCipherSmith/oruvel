@@ -241,7 +241,7 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
       params = { min: drawn.minSide };
     } else if (Math.max(rect.w, rect.h) > drawn.maxSide) {
       reason = SHELL_REASONS.plotTooLarge;
-      params = { max: drawn.maxSide };
+      params = { w: rect.w, h: rect.h, max: drawn.maxSide };
     } else {
       reason = world.checkPlot(tool.id, rect);
     }

@@ -737,7 +737,8 @@ describe("what browser round 1 asked of the top bar, the hint and the plot's pan
     mount();
     set({
       population: 36, vacancy: 80,
-      people: { came: 4, left: 12, familiesDue: 0, familiesIfMonthBegan: 0, mood: 38, minMood: 40, maxFamilies: 6, raiseKey: "ui.people.raise.food", raiseParams: { fed: 8, all: 36 } },
+      people: { came: 4, left: 12, familiesOnTheWay: 0, familiesDue: 0, familiesIfMonthBegan: 0, daysToMonth: 5, mood: 38, minMood: 40, maxFamilies: 6,
+        holdKey: "ui.people.hold.lowMood", holdParams: { mood: 38, min: 40 }, raiseKey: "ui.people.raise.food", raiseParams: { fed: 8, all: 36 } },
     });
     // The cell itself keeps the one fact needed most: the free places.
     expect(cluster("population")?.closest("button")?.textContent).toBe("Жители36свободно: 80");
@@ -746,11 +747,21 @@ describe("what browser round 1 asked of the top bar, the hint and the plot's pan
     const note = find("status-note");
     expect(note.dataset["note"]).toBe("people");
     expect(note.textContent).toContain("За этот месяц: пришло 4, ушло 12.");
-    expect(note.textContent).toContain("ни одной, пока настроение ниже 40, до 6 при настроении 100");
-    expect(note.textContent).toContain("Настроение сейчас: 38. Начнись месяц сегодня, пришло бы семей: 0.");
-    expect(note.textContent).toContain("Что приведёт больше семей: еда. Жителей с едой в доме: 8 из 36.");
+    expect(note.textContent).toContain("В этом месяце новых семей больше не будет.");
+    expect(note.textContent).toContain("До начала месяца 5 дней. Если всё останется как есть, тогда выйдет в путь семей: 0.");
+    expect(note.textContent).toContain("Новые семьи не идут: настроение 38, а нужно не ниже 40.");
+    expect(note.textContent).toContain("Что поможет: еда. Жителей с едой в доме: 8 из 36.");
     expect(note.textContent).not.toContain("выйдет ещё семей");
-    expect(button?.getAttribute("title")).toContain("Что приведёт больше семей: еда.");
+    expect(button?.getAttribute("title")).toContain("Что поможет: еда.");
+    // With families on the way it says how many, and nothing of an empty month.
+    set({
+      population: 36, vacancy: 80,
+      people: { came: 4, left: 0, familiesOnTheWay: 2, familiesDue: 3, familiesIfMonthBegan: 6, daysToMonth: 21, mood: 100, minMood: 40, maxFamilies: 6,
+        holdKey: "ui.people.hold.limit", holdParams: { max: 6 }, raiseKey: "ui.people.raise.wait" },
+    });
+    expect(note.textContent).toContain("Семей в пути сейчас: 2.В этом месяце в путь выйдет ещё семей: 3.До начала месяца 21 день.");
+    expect(note.textContent).toContain("предел 6");
+    expect(note.textContent).not.toContain("больше не будет");
     // The mood has a note of its own: its name, its step, and what it does.
     act(() => cluster("mood")?.closest("button")?.click());
     expect(find("status-note").dataset["note"]).toBe("mood");

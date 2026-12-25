@@ -39,6 +39,8 @@ export type { AnnalField, AnnalMonth, LeaveCause } from "../systems/mission/anna
 export { TOWN_STAGES } from "../systems/mission/trouble";
 export type { TownStage, TownWant } from "../systems/mission/trouble";
 export type { CouncilGiftReason, FundsState, GoalKind, LedgerLine, MissionStatus } from "../systems/mission/mission";
+export { ARRIVAL_HOLDS } from "../systems/housing/arrivals";
+export type { ArrivalHold, ArrivalsAnswer } from "../systems/housing/arrivals";
 export { HOUSE_NEEDS } from "../systems/housing/housing";
 export type { HouseNeed, NeedLine } from "../systems/housing/housing";
 export type { PlotForecast, PlotGroundAnswer } from "../systems/farm/farm";

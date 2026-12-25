@@ -138,6 +138,36 @@
   }
 }
 
+/*
+ * Under 60rem (a tablet held upright, 820 px) the status and the time control leave no place
+ * between them, and the goals lay over both, on the pause as well. The time control is two rows
+ * high here anyway, so the goals stand under the status, and the guide's line under the goals.
+ * The low and the tall arrangement below have their own rows.
+ */
+@container (max-width: 60rem) {
+  :global(html:not([data-rc-window="low"], [data-rc-window="tall"])) .top {
+    grid-template-rows: auto auto 1fr;
+  }
+
+  :global(html:not([data-rc-window="low"], [data-rc-window="tall"])) .end {
+    grid-area: 1 / 4 / span 3 / auto;
+  }
+
+  :global(html:not([data-rc-window="low"], [data-rc-window="tall"])) .middle > [data-goals-box] {
+    grid-area: 2 / 1 / auto / 4;
+    justify-self: start;
+    margin-block-start: 0.375rem;
+  }
+
+  :global(html:not([data-rc-window="low"], [data-rc-window="tall"])) .middle > [data-testid="guide"] {
+    grid-area: 3 / 1 / auto / 4;
+  }
+
+  :global(html:not([data-rc-window="low"], [data-rc-window="tall"])) .middle > [data-testid="guide"][data-state="away"] {
+    grid-area: 2 / 3;
+  }
+}
+
 /* Middle row: the map's; Herald cards at its lower left, the inspector drawer at its right edge. */
 .side {
   grid-area: 2 / 1;

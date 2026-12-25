@@ -46,14 +46,21 @@ export const effectiveSpeedText = computed(() => {
 /** The figure of the treasury with its name: the first line of the cell's note and tip. */
 const fundsNamed = computed(() => t("ui.status.funds.tip", { amount: fundsText.value }));
 
-/** Why families come and go, in lines: this month's count, the rule with its inputs, the one thing that would bring more. */
+/**
+ * Families, in lines: who came and left this month, who is on the way or still to set out, how
+ * many the next month brings if nothing changes, the one thing that keeps more from coming, and
+ * what would help. The rule itself is one press further, in the Almanac, and in the mood's note.
+ */
 export const peopleLines = computed((): string[] => {
   const people = store.people.value;
   if (people === null) return [];
   return [
     t("ui.people.month", { came: people.came, left: people.left }),
+    ...(people.familiesOnTheWay > 0 ? [t("ui.people.way", { families: people.familiesOnTheWay })] : []),
     ...(people.familiesDue > 0 ? [t("ui.people.due", { families: people.familiesDue })] : []),
-    t("ui.people.rule", { min: people.minMood, max: people.maxFamilies, mood: people.mood, families: people.familiesIfMonthBegan }),
+    ...(people.familiesOnTheWay + people.familiesDue === 0 ? [t("ui.people.due.none")] : []),
+    t("ui.people.next", { days: { key: "guide.span.days", count: people.daysToMonth }, families: people.familiesIfMonthBegan }),
+    ...(people.holdKey === null ? [] : [t(people.holdKey, people.holdParams)]),
     t(people.raiseKey, people.raiseParams),
   ];
 });

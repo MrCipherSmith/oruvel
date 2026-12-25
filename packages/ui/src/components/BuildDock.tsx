@@ -100,6 +100,7 @@ function Card({ entry }: { readonly entry: BuildEntrySample }) {
         <span class={styles.cost} data-value="cost">
           {entry.costPer === "tile" ? t("ui.tray.cost.perTile", { cost: rings }) : rings}
         </span>
+        {entry.maxSide === undefined ? null : <span class={styles.purpose} data-value="size">{t("ui.tray.size.most", { max: entry.maxSide })}</span>}
         <span class={styles.purpose}>{t(entry.purposeKey)}</span>
         {entry.unmet.map((requirement) => (
           <span key={requirement.key} class={styles.unmet} data-unmet-key={requirement.key}>

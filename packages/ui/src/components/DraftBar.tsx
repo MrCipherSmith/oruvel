@@ -43,6 +43,7 @@ function InHand({ choice, compact }: { readonly choice: ToolChoice; readonly com
       <span class={styles.handWords}>
         <span class={styles.handName}>{choice.kind === "demolish" ? t("ui.dock.demolish") : entry === undefined ? t("ui.hand.label") : t(entry.nameKey)}</span>
         {entry === undefined || rings === null ? null : <span class={styles.handCost}>{entry.costPer === "tile" ? t("ui.tray.cost.perTile", { cost: rings }) : rings}</span>}
+        {entry?.maxSide === undefined ? null : <span class={styles.handCost} data-value="size">{t("ui.tray.size.most", { max: entry.maxSide })}</span>}
         {compact ? null : <span class={styles.next}>{t("ui.hand.tap")}</span>}
       </span>
       <button type="button" class={`${plate.button} ${styles.away}`} data-testid="hand-put-away" aria-label={t("ui.hand.putAway")} title={away} onClick={putToolAway}>

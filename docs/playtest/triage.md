@@ -50,7 +50,7 @@ A finding told by several players is one row; the ids in the first column are th
 | 1F D-11, 2F D-6 | S4 | A refusal stays 4 s, follows the pointer or covers the Herald's strip | open | M2-22: passes by itself |
 | 1F D-13 | S4 | The preview looks like a finished building | open | M5-24: look only |
 | 1F D-14, 2F c. | S4 | The guide's button opens the tray but does not take the tool | open | M2-22: one more click |
-| 2E D-6 | S4 | Largest plot size is told only by the refusal | open | **fix now**: one line on the card |
+| 2E D-6 | S4 | Largest plot size is told only by the refusal | fixed: D_families_and_waiting | |
 | 1B c. | S4* | A dragged row of lots skips places without a word | fixed: D_desktop_controls (count at the pointer) | |
 | 1E c. | S3* | How far a stall or a post serves is not shown | fixed: D_reference_book (round facts in their panels) | |
 | 2V D-10 | S4 | Demolish calls a lived-in house a "lot" | open | M5-09: the question also counts houses |
@@ -99,9 +99,9 @@ A finding told by several players is one row; the ids in the first column are th
 
 | Id and source | Sev | Finding | State | Proposal for open |
 |---|---|---|---|---|
-| 2E c. and §6, 1E c., OS D-2 | S3* | Nothing says what sets the number of families or that they set out at a month's start | open (the start of month is said; what sets the number only partly) | **fix now**: say the cause and the ceiling where residents are shown |
+| 2E c. and §6, 1E c., OS D-2 | S3* | Nothing says what sets the number of families or that they set out at a month's start | fixed: D_families_and_waiting | |
 | 2E §6, 3F §6, 1V §6 | S3* | Long stretches with nothing to decide | in work: the Council's yearly request (`feat/council-question`) | |
-| 2F c., 3F §6 | S3* | Nothing suggests faster speeds while waiting | open | **fix now**: one guide hint once the six steps are done |
+| 2F c., 3F §6 | S3* | Nothing suggests faster speeds while waiting | fixed: D_families_and_waiting | |
 | H F-1 | S3 | Mission's start date ignored | fixed: `headless-round-1.md` §8 | |
 | H F-2 | S2 | Purse can be emptied for good | fixed: D_treasury_safety_net, D_council_pays_for_deeds | |
 | 1E c., 2E c. | S3* | Where rings come from is unknown | fixed: D_reference_book, D_council_pays_for_deeds | |
@@ -143,12 +143,12 @@ A finding told by several players is one row; the ids in the first column are th
 
 ## Open "fix now", by value to a player
 
-1. Say what brings families and how many (2E, 1E).
+1. Say what brings families and how many (2E, 1E) (done, D_families_and_waiting).
 2. Cmd/Ctrl+S must save, or say why not, with the menu open (2B D-2).
 3. Escape must answer the quick-load question, not the letter (2B D-1).
-4. Suggest faster speeds while the town only waits (2F, 3F).
+4. Suggest faster speeds while the town only waits (2F, 3F) (done, D_families_and_waiting).
 5. New-version card: clear of the Herald, in the game's style (2B D-6, 2V D-8).
-6. Plot card names the largest size (2E D-6).
+6. Plot card names the largest size (2E D-6) (done, D_families_and_waiting).
 7. Quick-load question says what "4 min" is (2V D-9).
 8. Originality text a player can see: O-11, O-10, O-13, O-12 (done, D_m1_originality_leftovers).
 9. The rest of M1-52: O-8 and O-14, which wait for the owner; the others are done.

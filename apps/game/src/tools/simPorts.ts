@@ -268,10 +268,14 @@ export interface HintExtras {
 }
 
 /** How much a drag lays now, or null where one thing is placed: what fits is counted, as the price counts it. */
-function amountOf(preview: ToolPreview): NonNullable<HintSample["amount"]> | null {
+function amountOf(preview: ToolPreview, content: ContentDb | undefined): NonNullable<HintSample["amount"]> | null {
   const [first] = preview.pieces;
   if (!preview.valid || first === undefined) return null;
-  if (preview.tool === "plot") return { key: "ui.hint.plot", count: first.w * first.h, params: { w: first.w, h: first.h } };
+  if (preview.tool === "plot") {
+    // With the largest size there is: it used to be told only by the refusal (browser round 2, efficiency player D-6).
+    const max = content?.buildings.find((kind) => kind.id === preview.id)?.plot?.maxSide ?? Math.max(first.w, first.h);
+    return { key: "ui.hint.plot", count: first.w * first.h, params: { w: first.w, h: first.h, max } };
+  }
   const laid = preview.pieces.filter((piece) => piece.valid && piece.existing !== true).length;
   if (preview.tool === "lots" && preview.pieces.length > 1) return { key: "ui.hint.lots", count: laid };
   if (preview.tool === "road" && preview.pieces.length > 1) return { key: "ui.hint.road", count: laid };
@@ -301,7 +305,7 @@ export function hintOf(
   const warning = !preview.valid || preview.warning === undefined
     ? null
     : content === undefined ? { key: preview.warning, params: undefined } : explainWarning(content, preview.id, preview.warning);
-  const amount = amountOf(preview);
+  const amount = amountOf(preview, content);
   return {
     x: at.x, y: at.y,
     reasonKey: reason === null ? null : (reason.key as TextKey),

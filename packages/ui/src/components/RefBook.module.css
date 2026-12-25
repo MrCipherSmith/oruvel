@@ -292,6 +292,21 @@
   line-height: 1.45;
 }
 
+/* What the entry says of the town as it stands: set apart from the rule by a line at its side. */
+.now {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.25rem 0;
+  padding-inline-start: 0.625rem;
+  border-inline-start: 0.1875rem solid var(--rc-line);
+}
+
+.nowTitle {
+  margin: 0;
+  font-size: var(--rc-text-m);
+}
+
 .figures {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));

@@ -409,11 +409,13 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   const townMood = createTownMood(cityView, content, loadMusic().rule);
   connectMusic(music);
   // --- guidance (the Herald, the "what next" line, the Council's letter, house needs): begin ---
+  const speedCaps = hotkeyCaps(isMac);
   const guidance = createGuidance({
     view: cityView, content, mission, loop, clock: browserClock, continued, saved: savedUi?.["guidance"],
     // In a low window and in a tall one the guide's line would take a row across the window: it starts as its button.
     guideStartsFolded: pageBox().windowClass !== "full",
     time: loop, // the clock stands while the Council's letter is open
+    speedKeys: [speedCaps.speed(2) ?? "", speedCaps.speed(4) ?? ""],
     goodPicture: (goodId) => bookPictures("goods", goodId),
     heard: (events, messages) => voice.heard(events, messages), // voice
     looked: (messages) => voice.looked(messages), // voice
