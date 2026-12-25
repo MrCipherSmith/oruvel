@@ -1,6 +1,7 @@
-// `pnpm --filter @rc/map-tools freeze -- --mission m01-naveth --seed 10 --to <folder> --owner <name> --date 2026-12-23`
+// `pnpm --filter @rc/map-tools freeze -- --mission m01-naveth --seed 10 --to <folder> --owner <name> --date 2026-12-23 \
+//    --task M1-11 --picked "picked by the project owner from a batch of generated candidates"`
 //
-// Freezes the map a person picked from a batch of candidates (M1-11; MAP-M4, MAP-X1): the
+// Freezes the map picked from a batch of candidates (M1-11; MAP-M4, MAP-X1): the
 // map of that seed is generated once more, read back, checked by the static validator and
 // written as `map.json` and `layers.bin` into the mission's folder (`--to`, a path from the
 // repository root). The command never writes over a frozen map: a frozen map is not
@@ -26,10 +27,14 @@ interface Options {
   to: string;
   date: string;
   owner: string;
+  /** Roadmap task under which the map is frozen. */
+  task: string;
+  /** Who or what picked the seed, for the origin record: "picked by ... ". */
+  picked: string;
 }
 
 function readOptions(argv: readonly string[]): Options {
-  const options: Options = { mission: "", seed: -1, to: "", date: "", owner: "" };
+  const options: Options = { mission: "", seed: -1, to: "", date: "", owner: "", task: "", picked: "" };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     if (flag === "--") continue;
@@ -40,6 +45,8 @@ function readOptions(argv: readonly string[]): Options {
     else if (flag === "--to") options.to = resolve(REPO_ROOT, value);
     else if (flag === "--date") options.date = value;
     else if (flag === "--owner") options.owner = value;
+    else if (flag === "--task") options.task = value;
+    else if (flag === "--picked") options.picked = value;
     else throw new Error(`unknown option ${String(flag)}`);
     i++;
   }
@@ -47,7 +54,9 @@ function readOptions(argv: readonly string[]): Options {
   if (!Number.isSafeInteger(options.seed) || options.seed < 0 || options.seed > 0xffffffff) throw new Error("--seed must be a whole number of 32 bits");
   if (options.to === "") throw new Error("--to must name the mission's folder, from the repository root");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(options.date)) throw new Error("--date must be the day of the freeze, as YYYY-MM-DD");
-  if (options.owner.trim() === "") throw new Error("--owner must name the person who picked the map");
+  if (options.owner.trim() === "") throw new Error("--owner must name the author of the project's maps");
+  if (!/^M\d-\d{2}$/.test(options.task)) throw new Error("--task must be a roadmap task, as M2-24");
+  if (options.picked.trim() === "") throw new Error("--picked must say who picked the seed and by what");
   return options;
 }
 
@@ -77,7 +86,7 @@ function main(): void {
     paths: [repoPath(jsonPath), repoPath(layersPath)],
     kind: "map",
     method: "code",
-    source: `${repoPath(specPath)} (generator parameters, also recorded in map.json) @ first committed with M1-09; frozen with M1-11`,
+    source: `${repoPath(specPath)} (generator parameters, also recorded in map.json) @ frozen with ${options.task}`,
     tool: "@rc/map-tools",
     toolVersion: `0.0.0 (generator version ${String(GENERATOR_VERSION)}, map format version ${String(MAP_VERSION)})`,
     prompt: null,
@@ -91,7 +100,7 @@ function main(): void {
     originalityCheck: {
       by: `${options.owner}, with an AI coding assistant`,
       on: options.date,
-      note: `Made by the project's own seeded generator from the mission's parameter file; picked by the project owner from a batch of generated candidates and frozen with content hash ${encoded.value.hash}. Produced by the project's code, written with an AI coding assistant. No map, layout or file format of another work was copied, traced, converted or used as a reference.`,
+      note: `Made by the project's own seeded generator from the mission's parameter file; ${options.picked}; frozen with content hash ${encoded.value.hash}. Produced by the project's code, written with an AI coding assistant. No map, layout or file format of another work was copied, traced, converted or used as a reference.`,
     },
   };
 

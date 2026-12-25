@@ -126,6 +126,9 @@ const ROLE_CATEGORY: Readonly<Record<BuildingRole, BuildCategoryId>> = {
   storage: "stores_trade",
   vendor: "stores_trade",
   service_post: "care",
+  producer: "materials_workshops",
+  hall: "works",
+  garden: "works",
   plain: "works",
 };
 

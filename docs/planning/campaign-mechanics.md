@@ -220,7 +220,7 @@ Hands, rings and output from PRD 8.3 and 8.10; wages at 0.8 rings a hand a month
 | Debt | floor, by mission | the purse goes no lower: -300, -500, -600, -800, -900, -1,200, -1,600 in missions 2 to 8 | N | two months of the finished town's wages (table 1.1), rounded; replaces -2,000 |
 | | rescue gift, from mission 3 | the same amount, once; withheld for a broken record (P) | N size | with 1,500 and -2,000, mission 2 would have the hole that was found in mission 1 today |
 | | three years at the floor | nothing by itself: debt ends no mission (D_town_lost; the switch `treasury.failsByDebt` is gone) | decided | at the floor wages stop, and a town without hands empties like any other in trouble |
-| | at the floor | hands get what is there; until a month is paid in full, mood counts the lowest wage step | N | **to be settled with M2-10:** D_town_lost says that wages stop at the floor and hands stay at home; this milder proposal is older |
+| | at the floor | hands get what is there; until a month is paid in full, mood counts the lowest wage step | N | settled as proposed (D_m2_data_and_map): with the hands at home the hall and the reckoner would stop too, and the debt could never end |
 | Fertility | share of 255 | yield in proportion; harvest takes half | E | |
 | | missed by the water | 35 % carried over; 120 points with silt (from 5) | E / P | |
 | Watch coverage | 40 days without a warden | risk grows; mark at 60; from 100 a fire at 8 % a month | E | `risk.json`; no change proposed |
@@ -334,7 +334,7 @@ These are the roadmap's sums. The first version of this table, which the owner r
 the opening task M2-01 in B, counted the ceiling as half a session, and took off about 1.5 sessions for five
 models that exist (station, clay pit, reed camp, weaver, kiln). That saving is real but not yet in the sums.
 
-Inside A: (1) data and the closure test; (2) labour order, wages, tax, purse; (3) chains, yard, court, tier 3;
+What is left of A, in lines with files, tests and checks: `m2-build-plan.md`. Inside A: (1) data and the closure test; (2) labour order, wages, tax, purse; (3) chains, yard, court, tier 3;
 **check with the settler: a town of tier 3 pays for itself**; (4) carried water, desirability, tier 4; (5) knots
 and goals; (6) order and ten families; (7) map, texts, inspectors, balance. Until B the mender is not offered
 (nothing wears yet), and Tended counts healer coverage only. **What differs from the roadmap:** only the order,
@@ -360,13 +360,13 @@ the 5 new sessions, and one trigger taken from M3-18. The playtest round and its
 | # | Between | Contradiction | Resolution | State |
 |---|---|---|---|---|
 | 1 | owner's wish of today / PRD 8.7 | trade is expected in mission 2; the PRD has it in 4 | Naveth's order in 2, routes in 4 | settled (D_campaign_arc) |
-| 2 | today's money rule / PRD FR-ECON-06, `economy.json`, line C3 | -2,000 debt, 1,500 gift and 1,500 at the start are still the defaults and would return in mission 2 | values per mission (section 5) | **open**, not asked (O-17); the defaults stay in the PRD and in `economy.json` |
+| 2 | today's money rule / PRD FR-ECON-06, `economy.json`, line C3 | -2,000 debt, 1,500 gift and 1,500 at the start are still the defaults and would return in mission 2 | values per mission (section 5) | settled for mission 2: -300, no gift, 800 at the start (D_m2_data_and_map); later missions open (O-17). The defaults stay in the PRD and in `economy.json` |
 | 3 | today's money rule / recorded lines | `m01.funds.low` says that new rings come only at the turn of the year; `m01.letter.debt.1`, `m01.letter.debt.2`, `m01.letter.year.first.1` and `m01.allowance.2` say the same or call the allowance the only income. With payments for deeds that is untrue. Checked by reading, not every line of the batch | hold these back or record them anew; for the builder of that rule | **open**, with the builder of that rule |
 | 4 | PRD 7.7 / 8.7 | the vow (mission 3) adds to the Kept Word, which begins in mission 4 | show the vow by itself; requests make the Word (1.4) | settled in the PRD |
 | 5 | PRD 7.9 / 8.7 | Memory 2 in mission 3 comes with the stair | Memory 3 with Heard | settled in the PRD |
 | 6 | PRD 7.1 / 7.9 | one ceiling of arrivals against goals and year limits that need three times as many people | ceiling per mission | settled in the PRD; the data keeps 6 until M2-40 |
-| 7 | PRD 8.10 C1 / 7.10 | wages of all workers, or of filled jobs? | filled jobs | **open**, not asked (O-17) |
-| 8 | PRD FR-LABR-06 / knot Busy Hands | seasonal hands are "available labour"; if they count as unemployed, a mission 2 town stands at 34 % idle for half the year and the knot can never hold | seasonal hands are not unemployed | **open**, not asked (O-17) |
+| 7 | PRD 8.10 C1 / 7.10 | wages of all workers, or of filled jobs? | filled jobs | settled (D_m2_data_and_map) |
+| 8 | PRD FR-LABR-06 / knot Busy Hands | seasonal hands are "available labour"; if they count as unemployed, a mission 2 town stands at 34 % idle for half the year and the knot can never hold | seasonal hands are not unemployed | settled (D_m2_data_and_map) |
 | 9 | PRD 8.7 / bible, drafts 3 and 8 | "Tehal's people ask" and "the capital", on empty maps | the families who are coming ask; the far bank | settled in the PRD and the bible; drafts by the arc's appendix |
 | 10 | PRD 8.7, map of mission 3 | names no clay and no reeds, but tier 4 needs pots, Ummelu baskets, bricks reeds | add both to the map brief | settled in the PRD and the roadmap |
 | 11 | draft 5 / PRD 8.7 | "neighbours" who sell grain; the map has one | singular | settled; draft by the arc's appendix |
