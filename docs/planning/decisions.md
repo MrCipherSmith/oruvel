@@ -841,3 +841,7 @@
   - **Shorter and clearer words** (D-12, D-16, D-17): the goal reads "Residents in homes: Courtyard House"; the bar in the plot's panel is "Work since sowing", because it counts the days since the sowing and not today's hands; the hints for a plot are about half as long. The warning at the pointer stays bold: an earlier player had missed it as small print.
   - **Left open**: icons without words (D-13), the Herald's stack at the left edge (D-18).
   - **Proposals for rules, not built**: whether a new hall should be served hands before the workshops until it has worked once; whether a long drag of paving should pave the part that is allowed.
+- D_address_to_share: 2026-12-25, after the owner's phone shared and opened `version.txt` in place of the game: a black page with a number. The browser had kept that address from an earlier look at the version, and its bar shows the name of the site only.
+  - The page names its plain address as the canonical one (`apps/game/index.html`), so that sharing from the game hands on the game, without anything that stands behind the path. The link is relative: the site's name is written nowhere in the build.
+  - A visit to `version.txt` leads to the game (`apps/game/public/sw-old-pages.js`). The page's own request for the version and the release script get the file as before.
+  - Not covered: a browser without the game's service worker still sees the number. That would need a rule on the server.

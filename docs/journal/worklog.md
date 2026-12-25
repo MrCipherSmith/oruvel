@@ -365,3 +365,5 @@ This repository starts from one commit, so the earlier steps are listed here onc
   sight (`D_evening_player_mission_2`). No rule changed; both golden replays are as they were.
 - The three lines of work are joined on `feat/m2-care-and-layers`; the layer of the menders became a layer of
   how worn every building is.
+- A shared or remembered address leads to the game (`D_address_to_share`, `fix/share-address`): a canonical link in
+  the page, and a visit to `version.txt` goes to the game once the service worker is there.
