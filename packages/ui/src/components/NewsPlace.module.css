@@ -12,20 +12,24 @@
 }
 
 .line[data-severity="warning"] {
-  border-color: var(--rc-trouble);
-  box-shadow: inset 0 0 0 var(--rc-hairline) var(--rc-trouble), var(--rc-shadow);
+  --rc-inlay: var(--rc-text);
 }
 
-/* The Herald's own sign, dark on a light ground as on its cards. */
+/* The Herald's own sign, on a lump of clay as on its cards. */
 .line[data-severity="warning"] [role="img"] {
   padding: 0.1875rem;
-  border-radius: 0.1875rem;
-  background: var(--rc-trouble);
-  color: var(--rc-on-active);
+  border-radius: var(--rc-corners-lump);
+  background: var(--rc-alarm);
+  box-shadow: var(--rc-lump);
+  color: var(--rc-on-alarm);
 }
 
-.line[data-testid="voice-strip"] {
-  border-color: var(--rc-active);
+.line[data-severity="notice"] [role="img"] {
+  padding: 0.1875rem;
+  border-radius: var(--rc-corners-lump);
+  background: var(--rc-notice);
+  box-shadow: var(--rc-lump);
+  color: var(--rc-on-active);
 }
 
 .words {
@@ -49,7 +53,7 @@
 .mark {
   display: flex;
   flex: none;
-  color: var(--rc-active);
+  color: var(--rc-text-muted);
 }
 
 .text {
@@ -68,7 +72,7 @@
 
 /* Smaller than a warning, so that most of the voice's lines are whole in two rows. */
 .said {
-  font-size: 0.8125rem;
+  font-size: var(--rc-text-s);
   font-weight: 400;
 }
 

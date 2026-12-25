@@ -18,7 +18,7 @@
   min-inline-size: 0;
   min-block-size: 2.75rem;
   padding: 0.125rem 0.625rem 0.125rem 0.25rem;
-  border-color: var(--rc-active);
+  --rc-inlay: var(--rc-active);
 }
 
 /* As the lit category of the dock looks: the same thing, said twice. */

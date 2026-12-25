@@ -29,12 +29,13 @@
   white-space: pre-line;
 }
 
-/* The pointer: a square on its corner, half of it behind the plate. */
+/* The pointer: a square on its corner, over the slab's edge, with an edge of the same dark. */
 .tip::before {
   position: absolute;
-  inline-size: 0.5rem;
-  block-size: 0.5rem;
-  border: inherit;
+  box-sizing: border-box;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border: 0.125rem solid var(--rc-slot-hair-dark);
   border-inline-end-color: transparent;
   border-block-end-color: transparent;
   background: linear-gradient(135deg, var(--rc-plate) 50%, transparent 50%);
@@ -42,36 +43,36 @@
 }
 
 .tip[data-side="below"]::before {
-  inset-block-start: -0.3125rem;
-  left: calc(var(--rc-tip) - 0.25rem);
+  inset-block-start: -0.375rem;
+  left: calc(var(--rc-tip) - 0.3125rem);
   transform: rotate(45deg);
 }
 
 .tip[data-side="above"]::before {
-  inset-block-end: -0.3125rem;
-  left: calc(var(--rc-tip) - 0.25rem);
+  inset-block-end: -0.375rem;
+  left: calc(var(--rc-tip) - 0.3125rem);
   transform: rotate(225deg);
 }
 
 .tip[data-side="right"]::before {
-  left: -0.3125rem;
-  top: calc(var(--rc-tip) - 0.25rem);
+  left: -0.375rem;
+  top: calc(var(--rc-tip) - 0.3125rem);
   transform: rotate(-45deg);
 }
 
 .tip[data-side="left"]::before {
-  right: -0.3125rem;
-  top: calc(var(--rc-tip) - 0.25rem);
+  right: -0.375rem;
+  top: calc(var(--rc-tip) - 0.3125rem);
   transform: rotate(135deg);
 }
 
-/* A hint is told from the words of a sign by its gold edge and its first word. */
+/* A hint is told from the words of a sign by its light ring and its first word. */
 .hint {
   display: flex;
   align-items: flex-start;
   gap: 0.375rem;
   padding: 0.5rem 0.25rem 0.5rem 0.625rem;
-  border-color: var(--rc-active);
+  --rc-inlay: var(--rc-text-muted);
   font-size: var(--rc-text-m);
   line-height: 1.35;
 }

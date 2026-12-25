@@ -40,6 +40,7 @@ import { PennantGlyph, TimeLeftGlyph } from "./guidanceGlyphs";
 // The shared plate styles come first, so that the sheet's own rules win over the bare button's.
 import plate from "./plate.module.css";
 import styles from "./Council.module.css";
+import { Cord } from "./Cord";
 import { button, days, families, Fact, Fault, months, NO_WORDS, rings, ShowMe, signed } from "./councilParts";
 import { OverviewPage } from "./CouncilOverview";
 import { StoresPage } from "./CouncilStores";
@@ -117,7 +118,7 @@ function TreasuryPage({ sample }: { readonly sample: TreasurySample }) {
       <ul class={styles.facts}>
         <Fact id="tax" words={t("council.treasury.tax")}>{signed(sample.tax)}</Fact>
         {sample.paysWages ? <Fact id="wages" words={t("council.treasury.wages")}>{signed(-sample.wages)}</Fact> : null}
-        <Fact id="net" sign={<RingsGlyph />} words={t("council.treasury.net", { days: days(sample.daysToMonthEnd) })} tone={net < 0 ? "less" : undefined}>
+        <Fact id="net" lead sign={<RingsGlyph />} words={t("council.treasury.net", { days: days(sample.daysToMonthEnd) })} tone={net < 0 ? "less" : undefined}>
           {signed(net)}
         </Fact>
       </ul>
@@ -203,8 +204,8 @@ function Sector({ sector, place, first, open }: { readonly sector: SectorSample;
           {lacks ? <WarnGlyph /> : null}
           {sector.on ? t("ui.goals.progress", { value: sector.have, target: sector.need }) : t("council.sector.off", { hands: sector.needOff })}
         </span>
-        <span class={styles.track} aria-hidden="true">
-          <span class={styles.fill} data-lacks={lacks ? "yes" : "no"} style={{ inlineSize: `${sector.need === 0 ? 0 : Math.round((sector.have * 100) / sector.need)}%` }} />
+        <span class={styles.track}>
+          <Cord share={sector.need === 0 ? 0 : Math.round((sector.have * 100) / sector.need)} tone={lacks ? "lacks" : "met"} />
         </span>
         {show === undefined || !sector.on ? null : (
           <button type="button" class={button(styles.link)} data-testid={`sector-show-${sector.id}`} onClick={() => showFromCouncil(show)}>
@@ -237,7 +238,7 @@ function HandsPage({ sample }: { readonly sample: HandsSample }) {
   return (
     <>
       <ul class={styles.facts}>
-        <Fact id="employed" sign={<HandsGlyph />} words={t("council.hands.employed")}>
+        <Fact id="employed" lead cord={<Cord share={sample.workforce === 0 ? 0 : Math.round((sample.employed * 100) / sample.workforce)} />} sign={<HandsGlyph />} words={t("council.hands.employed")}>
           {num(sample.employed)}
           <span class={styles.of}>{t("ui.goals.target", { target: sample.workforce })}</span>
         </Fact>
@@ -270,8 +271,8 @@ function Measure({ id, name, value, of, lacks, line }: { readonly id: string; re
           {lacks ? <WarnGlyph /> : null}
           {t("ui.goals.progress", { value, target: of })}
         </span>
-        <span class={styles.track} aria-hidden="true">
-          <span class={styles.fill} data-lacks={lacks ? "yes" : "no"} style={{ inlineSize: `${of === 0 ? 0 : Math.round((value * 100) / of)}%` }} />
+        <span class={styles.track}>
+          <Cord share={of === 0 ? 0 : Math.round((value * 100) / of)} tone={lacks ? "lacks" : value >= of && of > 0 ? "met" : "plain"} />
         </span>
       </div>
       {line == null ? null : (
@@ -304,7 +305,7 @@ function CarePage({ sample }: { readonly sample: CareSample }) {
   return (
     <>
       <ul class={styles.facts}>
-        <Fact id="health" sign={<CareGlyph />} words={t("council.care.score")} tone={sample.low ? "warn" : undefined}>
+        <Fact id="health" lead cord={<Cord share={sample.score} tone={sample.low ? "lacks" : "plain"} />} sign={<CareGlyph />} words={t("council.care.score")} tone={sample.low ? "warn" : undefined}>
           {num(sample.score)}
           <span class={styles.of}>{t("ui.goals.target", { target: 100 })}</span>
         </Fact>
@@ -454,17 +455,12 @@ function OrderPage({ sample }: { readonly sample: OrderSample }) {
     <>
       <p class={styles.ask}>{t(waits ? "council.order.ask" : "council.order.taken", { month: { key: sample.monthKey } })}</p>
       <ul class={styles.facts}>
-        <Fact id="asked" sign={<BasketGlyph />} words={t(waits ? "council.order.asked" : "council.order.sent")}>
+        <Fact id="asked" lead sign={<BasketGlyph />} words={t(waits ? "council.order.asked" : "council.order.sent")} {...(waits ? {} : { cord: <Cord share={taken === 0 ? 0 : Math.round((sample.sent * 100) / taken)} tone={sample.sent >= taken ? "met" : "plain"} /> })}>
           {waits ? num(sample.asked) : num(sample.sent)}
           {waits ? null : <span class={styles.of}>{t("ui.goals.target", { target: taken })}</span>}
         </Fact>
         <Fact id="days" sign={<TimeLeftGlyph />} words={t("council.order.days")}>{tp("guide.span.days", sample.daysLeft)}</Fact>
       </ul>
-      {waits ? null : (
-        <span class={`${styles.track} ${styles.wide}`} aria-hidden="true">
-          <span class={styles.fill} style={{ inlineSize: `${taken === 0 ? 0 : Math.min(100, Math.round((sample.sent * 100) / taken))}%` }} />
-        </span>
-      )}
       <ul class={styles.wares}>
         {sample.wares.map((ware) => (
           <li key={ware.good} class={styles.ware} data-ware={ware.good}>

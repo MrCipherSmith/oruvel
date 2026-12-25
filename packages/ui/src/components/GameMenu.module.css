@@ -19,7 +19,7 @@
 
 /* The quill: the game has just saved. Told by the glyph; the gold edge only adds to it. */
 .open[data-quill="yes"] {
-  border-color: var(--rc-active);
+  --rc-inlay: var(--rc-active);
   color: var(--rc-active);
 }
 
@@ -232,7 +232,7 @@
 }
 
 .notice[data-tone="failed"] {
-  border-color: var(--rc-trouble);
+  --rc-inlay: var(--rc-trouble);
 }
 
 .noticeGlyph {
@@ -332,7 +332,9 @@
   gap: 0.25rem;
   padding: 0.75rem 1rem calc(0.625rem + var(--rc-safe-bottom));
   border-width: var(--rc-hairline) 0 0;
-  border-radius: 0.875rem 0.875rem 0 0;
+  border-image-source: none;
+  border-radius: var(--rc-corners-sheet);
+  box-shadow: var(--rc-sheet);
   overscroll-behavior: contain;
 }
 

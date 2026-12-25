@@ -160,7 +160,7 @@ describe("origin check on this repository's log", () => {
     const root = mkdtempSync(join(tmpdir(), "rc-origin-real-"));
     cpSync(join(REPO_ROOT, "assets/origin-log"), join(root, "assets/origin-log"), { recursive: true });
     // `assets/src/voice` and `assets/src/music` do not ship; their records name the masters beside the shipped files, and a record's path must exist.
-    for (const dir of ["apps/game/public", "packages/content/data", "packages/content/text", "packages/map-tools/data", "packages/save/fixtures", "packages/ui/src/fonts", "assets/src/voice", "assets/src/music"]) {
+    for (const dir of ["apps/game/public", "packages/content/data", "packages/content/text", "packages/map-tools/data", "packages/save/fixtures", "packages/ui/src/clay", "packages/ui/src/fonts", "assets/src/voice", "assets/src/music"]) {
       cpSync(join(REPO_ROOT, dir), join(root, dir), { recursive: true });
     }
     await buildAssets({ recipesDir: join(REPO_ROOT, "assets/recipes"), outDir: join(root, "assets/built"), labelRoot: REPO_ROOT });

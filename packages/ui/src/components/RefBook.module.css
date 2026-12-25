@@ -459,7 +459,9 @@
   max-block-size: 100%;
   padding: 0.625rem 0.75rem calc(0.5rem + var(--rc-safe-bottom));
   border-width: var(--rc-hairline) 0 0;
-  border-radius: 0.875rem 0.875rem 0 0;
+  border-image-source: none;
+  border-radius: var(--rc-corners-sheet);
+  box-shadow: var(--rc-sheet);
   gap: 0.5rem;
 }
 

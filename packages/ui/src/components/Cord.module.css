@@ -1,0 +1,86 @@
+/*
+ * A cord with a knot at the value (Cord.tsx): how much there is of how much. The bare cord runs to
+ * its peg at the end; what is there is twisted and thicker. Nothing here takes more height than the
+ * thin bar it stands for: the knot reaches over the line's own box.
+ */
+.cord {
+  --rc-knot: 1rem;
+  --rc-knot-high: 0.8125rem;
+  --rc-strand: 0.3125rem;
+  position: relative;
+  display: block;
+  block-size: 0.25rem;
+  background: linear-gradient(var(--rc-cord-bare), var(--rc-cord-bare)) 0 50% / 100% 0.125rem no-repeat;
+}
+
+/* The peg: the whole length is read to here. */
+.cord::after {
+  content: "";
+  position: absolute;
+  inset-block: -0.125rem;
+  inset-inline-end: 0;
+  inline-size: 0.125rem;
+  border-radius: var(--rc-hairline);
+  background: var(--rc-cord-bare);
+}
+
+/* The middle of the knot goes from the cord's start to its end as the share goes from none to all. */
+.run {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc((100% - var(--rc-strand)) / 2);
+  inset-inline-start: 0;
+  inline-size: calc(var(--rc-knot) + (100% - var(--rc-knot)) * var(--rc-share));
+  block-size: var(--rc-strand);
+}
+
+.run::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  inset-inline-end: calc(var(--rc-knot) * 0.7);
+  border-radius: 0.125rem;
+  background: url("../clay/cord-twist.svg?no-inline") 0 0 / auto 100% repeat-x var(--rc-cord);
+}
+
+.run::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: calc((100% - var(--rc-knot-high)) / 2);
+  inline-size: var(--rc-knot);
+  block-size: var(--rc-knot-high);
+  background: url("../clay/knot.svg?no-inline") center / 100% 100% no-repeat;
+}
+
+.run[data-tone="met"]::before {
+  background-color: var(--rc-cord-met);
+}
+
+.run[data-tone="met"]::after {
+  background-image: url("../clay/knot-met.svg?no-inline");
+}
+
+/* Something lacks: the knot is loose, an open loop. */
+.run[data-tone="lacks"]::before {
+  background-color: var(--rc-cord-lacks);
+}
+
+.run[data-tone="lacks"]::after {
+  background-image: url("../clay/knot-loose.svg?no-inline");
+}
+
+/* The short cord of a bar's cell. */
+.cord[data-size="short"] {
+  --rc-knot: 0.6875rem;
+  --rc-knot-high: 0.5625rem;
+  --rc-strand: 0.1875rem;
+}
+
+.cord[data-size="short"]::after {
+  inset-block: 0;
+}
+
+:global(html[data-rc-window="tall"]) .cord[data-size="short"] {
+  block-size: 0.1875rem;
+}

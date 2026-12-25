@@ -9,7 +9,6 @@
   box-sizing: border-box;
   inline-size: min(40rem, 100%);
   padding: 0.5rem 0.375rem 0.5rem 0.75rem;
-  border-color: var(--rc-active);
   pointer-events: none;
 }
 
@@ -19,7 +18,7 @@
   align-items: center;
   gap: 0.3125rem;
   margin-block-start: 0.0625rem;
-  color: var(--rc-active);
+  color: var(--rc-text-muted);
   font-size: var(--rc-text-s);
   font-weight: 700;
 }

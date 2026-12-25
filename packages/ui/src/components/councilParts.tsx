@@ -21,14 +21,15 @@ export const months = (count: number) => ({ key: "guide.span.months", count });
 export const families = (count: number) => ({ key: "council.span.families", count });
 export const rings = (count: number) => ({ key: "ui.status.rings", count });
 
-/** One figure: a number with its words under it. */
-export function Fact({ id, sign, words, tone, children }: { readonly id: string; readonly sign?: ComponentChildren; readonly words: string; readonly tone?: "less" | "warn" | undefined; readonly children: ComponentChildren }) {
+/** One figure of the page's tray: a number and its words. `lead`: the one that matters first, large, its words under it. */
+export function Fact({ id, sign, words, tone, lead = false, cord, children }: { readonly id: string; readonly lead?: boolean; readonly cord?: ComponentChildren; readonly sign?: ComponentChildren; readonly words: string; readonly tone?: "less" | "warn" | undefined; readonly children: ComponentChildren }) {
   return (
-    <li class={styles.fact} data-fact={id} data-tone={tone ?? "plain"}>
+    <li class={styles.fact} data-fact={id} data-tone={tone ?? "plain"} data-lead={lead ? "yes" : "no"}>
       <span class={styles.factNumber}>
         {tone === "warn" ? <span class={styles.warnSign}><WarnGlyph /></span> : (sign ?? null)}
         {children}
       </span>
+      {cord === undefined ? null : <span class={styles.track}>{cord}</span>}
       <span class={styles.caption}>{words}</span>
     </li>
   );

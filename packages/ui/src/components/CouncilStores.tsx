@@ -9,6 +9,7 @@
 import { openChain } from "../actions";
 import { num, t } from "../text/runtime";
 import type { GoodRowSample, StoresSample } from "../town";
+import { Cord } from "./Cord";
 import { button, Fact, NO_WORDS } from "./councilParts";
 import styles from "./Council.module.css";
 import own from "./CouncilTown.module.css";
@@ -55,8 +56,8 @@ function GoodRow({ row }: { readonly row: GoodRowSample }) {
           {row.room === null ? null : <span class={styles.of}>{t("ui.goals.target", { target: whole })}</span>}
         </span>
         <span class={own.onward} aria-hidden="true"><ChevronGlyph /></span>
-        <span class={`${styles.track} ${own.track}`} aria-hidden="true">
-          <span class={styles.fill} data-lacks={row.room === 0 ? "yes" : "no"} style={{ inlineSize: `${String(whole === 0 ? 0 : Math.round((row.stored * 100) / whole))}%` }} />
+        <span class={`${styles.track} ${own.track}`}>
+          <Cord share={whole === 0 ? 0 : Math.round((row.stored * 100) / whole)} tone={row.room === 0 ? "lacks" : "plain"} />
         </span>
         {idle ? null : (
           <span class={own.flow}>
@@ -87,7 +88,7 @@ export function StoresPage({ sample }: { readonly sample: StoresSample }) {
       {food.state === "nobody" ? null : (
         <ul class={styles.facts}>
           <Fact id="food-stores" words={t("council.stores.food.stores")}>{t("council.stores.months", { months: span(food.storesTenths) })}</Fact>
-          <Fact id="food-all" words={t("council.stores.food.all")} tone={short ? "less" : undefined}>{t("council.stores.months", { months: span(food.allTenths) })}</Fact>
+          <Fact id="food-all" lead words={t("council.stores.food.all")} tone={short ? "less" : undefined}>{t("council.stores.months", { months: span(food.allTenths) })}</Fact>
           {food.harvestTenths === null || food.harvestTenths === 0 ? null : <Fact id="food-harvest" words={t("council.stores.food.until")}>{t("council.stores.months", { months: span(food.harvestTenths) })}</Fact>}
         </ul>
       )}

@@ -51,8 +51,19 @@
   inline-size: 100%;
   aspect-ratio: 1.72;
   overflow: hidden;
-  border-radius: 0.25rem;
+  border-radius: var(--rc-corners-tray);
   background: var(--rc-plate-sunk);
+  box-shadow: 0 var(--rc-hairline) 0 var(--rc-lip-faint);
+}
+
+/* The map lies in the slab: the edge of the hollow falls on it. */
+.map::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--rc-pressed);
+  pointer-events: none;
 }
 
 .canvas {
@@ -86,29 +97,30 @@
   flex: 1 1 auto;
   min-block-size: 1.625rem;
   padding: 0 0.25rem;
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: 0.25rem;
+  border-radius: var(--rc-corners-lump);
   background: var(--rc-plate-raised);
+  box-shadow: var(--rc-lump);
   font-size: var(--rc-text-s);
   text-align: center;
   white-space: nowrap;
 }
 
 .layer:hover {
-  border-color: var(--rc-text-muted);
+  background: color-mix(in srgb, var(--rc-plate-raised) 86%, var(--rc-slot-mud-brick-light));
 }
 
-/* The layer that is shown: a filled button with a heavier word, not a colour alone. */
+/* The layer that is shown: pressed in, with a heavier word, not a colour alone. */
 .layer[aria-pressed="true"] {
-  border-color: var(--rc-active);
   background: var(--rc-active);
+  box-shadow: var(--rc-pressed);
   color: var(--rc-on-active);
   font-weight: 700;
 }
 
-/* The way to the other layers: no layer itself, so it has no fill of its own. */
+/* The way to the other layers: no layer itself, so it is no lump of its own. */
 .all {
   background: none;
+  box-shadow: none;
   color: var(--rc-text-muted);
 }
 
@@ -197,7 +209,7 @@
 }
 
 .folded:not([data-layer=""]) {
-  border-color: var(--rc-active);
+  --rc-inlay: var(--rc-active);
 }
 
 .foldedLayer {
@@ -389,7 +401,7 @@
 }
 
 .controlLayer {
-  font-size: 0.625rem;
+  font-size: var(--rc-text-xs);
   font-weight: 700;
   line-height: 1.1;
   white-space: nowrap;

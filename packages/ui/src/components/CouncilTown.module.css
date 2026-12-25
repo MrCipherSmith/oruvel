@@ -39,16 +39,14 @@
   gap: 0.1875rem 0.5rem;
   inline-size: 100%;
   min-block-size: 2.75rem;
-  padding: 0.375rem 0.375rem 0.375rem 0.5rem;
-  border: var(--rc-hairline) solid transparent;
-  border-radius: calc(var(--rc-radius) - 0.125rem);
-  background: var(--rc-plate-sunk);
+  padding: 0.4375rem 0.125rem;
+  border-radius: var(--rc-corners-tray);
   text-align: start;
 }
 
 .good:hover,
 .lead[data-press="yes"]:hover {
-  border-color: var(--rc-text-muted);
+  background: var(--rc-plate-raised);
 }
 
 .good:focus-visible,
@@ -84,7 +82,7 @@
 .trend {
   display: flex;
   flex: none;
-  font-size: 0.6875rem;
+  font-size: var(--rc-text-xs);
   color: var(--rc-text-muted);
 }
 
@@ -108,7 +106,7 @@
 .onward {
   display: flex;
   flex: none;
-  font-size: 0.75rem;
+  font-size: var(--rc-text-s);
   color: var(--rc-text-muted);
 }
 
@@ -159,19 +157,13 @@
 
 .lead[data-press="yes"] {
   min-block-size: 2.25rem;
-  padding: 0.25rem 0.375rem 0.25rem 0.5rem;
-  border: var(--rc-hairline) solid transparent;
-  border-radius: calc(var(--rc-radius) - 0.125rem);
-  background: var(--rc-plate-sunk);
+  padding: 0.25rem 0.125rem;
+  border-radius: var(--rc-corners-tray);
   color: var(--rc-text);
 }
 
 .advice > .lead {
   font-size: var(--rc-text-m);
-}
-
-.advice[data-opens="yes"] > .lead {
-  border-color: var(--rc-notice);
 }
 
 .quietSign {
@@ -196,9 +188,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  padding: 0.375rem 0.5rem;
-  border-radius: calc(var(--rc-radius) - 0.125rem);
-  background: var(--rc-plate-sunk);
+  padding: 0.4375rem 0.125rem 0.375rem;
 }
 
 .goal > .lead[data-press="yes"] {
@@ -263,16 +253,11 @@
   gap: 0.25rem;
   min-block-size: 2.25rem;
   padding: 0.25rem 0.625rem 0.25rem 0.375rem;
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: calc(var(--rc-radius) - 0.125rem);
+  border-radius: var(--rc-corners-lump);
   background: var(--rc-plate-raised);
+  box-shadow: var(--rc-lump);
   font-size: var(--rc-text-m);
   font-weight: 600;
-}
-
-.back:hover,
-.part:hover {
-  border-color: var(--rc-text-muted);
 }
 
 .chainName {
@@ -302,10 +287,15 @@
   gap: 0.375rem;
   min-block-size: 2.25rem;
   padding: 0.25rem 0.625rem 0.25rem 0.375rem;
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: calc(var(--rc-radius) - 0.125rem);
-  background: var(--rc-plate-sunk);
+  border-radius: var(--rc-corners-lump);
+  background: var(--rc-plate-raised);
+  box-shadow: var(--rc-lump);
   font-size: var(--rc-text-s);
+}
+
+.back:hover,
+.part:hover {
+  background: color-mix(in srgb, var(--rc-plate-raised) 86%, var(--rc-slot-mud-brick-light));
 }
 
 /* A finger: whatever is pressed is 44 px high. */
@@ -322,7 +312,9 @@
   box-sizing: border-box;
   padding: 0.5rem 0.75rem calc(0.625rem + var(--rc-safe-bottom));
   border-width: var(--rc-hairline) 0 0;
-  border-radius: 0.875rem 0.875rem 0 0;
+  border-image-source: none;
+  border-radius: var(--rc-corners-sheet);
+  box-shadow: var(--rc-sheet);
   pointer-events: auto;
 }
 

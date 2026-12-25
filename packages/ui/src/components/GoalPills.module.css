@@ -41,7 +41,8 @@
 }
 
 .cell + .cell {
-  border-inline-start: var(--rc-hairline) solid var(--rc-line);
+  border-inline-start: var(--rc-hairline) solid var(--rc-groove);
+  box-shadow: inset var(--rc-hairline) 0 0 var(--rc-lip-faint);
 }
 
 .goal {
@@ -117,7 +118,7 @@
 .value {
   display: inline-grid;
   justify-items: end;
-  font-size: 1rem;
+  font-size: var(--rc-text-figure);
   font-weight: 600;
   line-height: 1.15;
   white-space: nowrap;
@@ -145,24 +146,6 @@
 .target {
   font-size: var(--rc-text-m);
   color: var(--rc-text-muted);
-}
-
-.track {
-  display: block;
-  block-size: 0.25rem;
-  border-radius: 0.125rem;
-  background: var(--rc-plate-sunk);
-  overflow: hidden;
-}
-
-.fill {
-  display: block;
-  block-size: 100%;
-  background: var(--rc-text);
-}
-
-.goal[data-met="yes"] .fill {
-  background: var(--rc-met);
 }
 
 /* The mission is done: a check and the words, in the place where the first goal stood. */
@@ -221,11 +204,11 @@
   }
 
   .value {
-    font-size: 0.9375rem;
+    font-size: var(--rc-text-figure);
   }
 
   .target {
-    font-size: 0.75rem;
+    font-size: var(--rc-text-s);
   }
 }
 
@@ -312,11 +295,11 @@
 }
 
 :global(html[data-rc-window="low"]) .value {
-  font-size: 0.9375rem;
+  font-size: var(--rc-text-figure);
 }
 
 :global(html[data-rc-window="low"]) .target {
-  font-size: 0.8125rem;
+  font-size: var(--rc-text-s);
 }
 
 :global(html[data-rc-window="low"]) .summary {
@@ -370,11 +353,7 @@
 }
 
 :global(html[data-rc-window="tall"]) .target {
-  font-size: 0.6875rem;
-}
-
-:global(html[data-rc-window="tall"]) .track {
-  block-size: 0.1875rem;
+  font-size: var(--rc-text-xs);
 }
 
 :global(html[data-rc-window="tall"]) .summary {

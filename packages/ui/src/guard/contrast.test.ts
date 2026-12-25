@@ -29,6 +29,19 @@ function colourOf(value: string): Colour | null {
   return first.map((part, i) => part * share + (second[i] ?? 0) * (1 - share)) as unknown as Colour;
 }
 
+/** The same roles, with those a style sheet redefines for all that stands on its material. */
+function within(rule: RegExp, sheet: string, judge: () => void): void {
+  const own = [...(rule.exec(read(sheet))?.[1] ?? "").matchAll(/(--rc-[a-z-]+):\s*([^;]+);/g)].map(([, name, value]) => [name ?? "", (value ?? "").trim()] as const);
+  expect(own.length, `${sheet} redefines roles`).toBeGreaterThan(0);
+  const before = new Map(properties);
+  for (const [name, value] of own) properties.set(name, value);
+  try {
+    judge();
+  } finally {
+    for (const [name, value] of before) properties.set(name, value);
+  }
+}
+
 function light(colour: Colour): number {
   const [r, g, b] = colour.map((part) => (part / 255 <= 0.04045 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4)) as unknown as Colour;
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -51,6 +64,23 @@ describe("contrast of the interface", () => {
   it("measures as the standard says", () => {
     expect(contrast([0, 0, 0], [255, 255, 255])).toBeCloseTo(21, 5);
     expect(contrast([118, 118, 118], [255, 255, 255])).toBeCloseTo(4.54, 2);
+  });
+
+  it("a letter's ink is readable on its linen, and a shop's words on the drovers' cloth", () => {
+    within(/\.letter \{([^}]*)\}/, "../components/MissionLetter.module.css", () => {
+      for (const plate of PLATES) for (const text of ["text", "text-muted", "active", "notice", "met"]) expect(contrast(role(text), role(plate)), `${text} on ${plate} of a letter`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(role("on-active"), role("active"))).toBeGreaterThanOrEqual(4.5);
+    });
+    within(/\.head \{([^}]*)\}/, "../components/Shop.module.css", () => {
+      for (const text of ["text", "text-muted"]) expect(contrast(role(text), role("cloth")), `${text} on the cloth`).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  it("small words on clay have more than the least, and the signs of a lump stand out", () => {
+    expect(contrast(role("text-muted"), role("plate"))).toBeGreaterThanOrEqual(6.5);
+    expect(contrast(role("on-alarm"), role("alarm"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(role("on-active"), role("notice"))).toBeGreaterThanOrEqual(4.5);
+    for (const cord of ["cord", "cord-met", "cord-lacks"]) for (const plate of ["plate", "plate-sunk"]) expect(contrast(role(cord), role(plate)), `${cord} on ${plate}`).toBeGreaterThanOrEqual(3);
   });
 
   it("text is readable on every plate", () => {

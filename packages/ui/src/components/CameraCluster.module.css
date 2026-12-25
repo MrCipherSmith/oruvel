@@ -16,7 +16,7 @@
 }
 
 .pair + .pair {
-  border-inline-start: var(--rc-hairline) solid var(--rc-line);
+  border-inline-start: var(--rc-hairline) solid var(--rc-groove);
 }
 
 .button {
@@ -26,12 +26,11 @@
   justify-content: center;
   inline-size: 2.25rem;
   block-size: 2.125rem;
-  background: var(--rc-plate-raised);
   font-size: 1.0625rem;
 }
 
 .button + .button {
-  border-inline-start: var(--rc-hairline) solid color-mix(in srgb, var(--rc-line) 45%, transparent);
+  border-inline-start: var(--rc-hairline) solid var(--rc-groove);
 }
 
 .button:active {

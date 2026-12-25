@@ -8,9 +8,7 @@
 
 .segments {
   display: flex;
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: calc(var(--rc-radius) - 0.125rem);
-  overflow: hidden;
+  gap: 0.1875rem;
 }
 
 .segment {
@@ -21,29 +19,28 @@
   min-inline-size: 2.5rem;
   min-block-size: 2.25rem;
   padding: 0 0.5rem;
+  border-radius: var(--rc-corners-lump);
   background: var(--rc-plate-raised);
+  box-shadow: var(--rc-lump);
   font-size: var(--rc-text-m);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.segment + .segment {
-  border-inline-start: var(--rc-hairline) solid var(--rc-line);
-}
-
 .segment:hover {
-  background: var(--rc-line);
+  background: color-mix(in srgb, var(--rc-plate-raised) 86%, var(--rc-slot-mud-brick-light));
 }
 
-/* The pressed segment is light on dark: told by lightness and weight, not by hue alone. */
+/* The pressed segment is pressed in and light on dark: told by depth and lightness, not by hue alone. */
 .segment[aria-pressed="true"] {
   background: var(--rc-active);
+  box-shadow: var(--rc-pressed);
   color: var(--rc-on-active);
 }
 
 /* The speed that returns when the pause ends: framed, not filled. */
 .segment[data-kept="yes"] {
-  box-shadow: inset 0 0 0 0.125rem var(--rc-active);
+  box-shadow: inset 0 0 0 0.125rem var(--rc-active), 0 var(--rc-hairline) 0.125rem var(--rc-under);
 }
 
 .segment:focus-visible {
@@ -87,8 +84,7 @@
 }
 
 .stepper .segments {
-  border: 0;
-  border-radius: 0;
+  gap: 0;
 }
 
 .stepper .segment {
@@ -96,6 +92,17 @@
   inline-size: 2.75rem;
   min-block-size: 2.125rem;
   padding: 0;
+  border-radius: 0;
+}
+
+/* The buttons are the plate itself, parted by a scored line. */
+.stepper .segment:not([aria-pressed="true"]) {
+  background: none;
+  box-shadow: none;
+}
+
+.stepper .segment + .segment {
+  border-inline-start: var(--rc-hairline) solid var(--rc-groove);
 }
 
 /* A low window: as high as the other members of the top bar. */

@@ -77,27 +77,52 @@
   --rc-slot-granite-dark: #8F7A78;
   --rc-slot-accent-indigo: #414F9E;
   --rc-slot-ember-glow: #F27C2C;
+  /* Slots of the clay, the cords and the cloth. */
+  --rc-slot-hair-dark: #2A1F1C;
+  --rc-slot-skin-deep: #8C4C2E;
+  --rc-slot-mud-brick-light: #DDBB8E;
+  --rc-slot-accent-madder: #C4483E;
+  --rc-slot-accent-copper-green: #509D84;
+  --rc-slot-palm-green-dark: #3C6E3C;
 
-  /* Roles. Text sits on a solid plate, never straight on the map (FR-A11Y-02). */
-  --rc-plate: var(--rc-slot-opening-dark);
-  --rc-plate-raised: var(--rc-slot-soil-wet);
-  --rc-plate-sunk: color-mix(in srgb, var(--rc-slot-opening-dark) 72%, black);
+  /*
+   * Roles. Text sits on a solid plate, never straight on the map (FR-A11Y-02).
+   *
+   * The material is damp clay (the valley presses clay and keeps its counts as knots). A plate is a
+   * slab with a thickness. What can be pressed is a lump on it ("raised"); what is chosen is
+   * pressed in; figures lie in one shallow tray ("sunk"); a list is scored with a line, never
+   * boxed. What is counted is a cord with a knot at the value (Cord.tsx).
+   */
+  --rc-plate: color-mix(in srgb, var(--rc-slot-skin-deep) 30%, var(--rc-slot-opening-dark));
+  --rc-plate-raised: color-mix(in srgb, var(--rc-slot-skin-deep) 66%, var(--rc-slot-opening-dark));
+  --rc-plate-sunk: color-mix(in srgb, var(--rc-slot-skin-deep) 20%, var(--rc-slot-hair-dark));
   --rc-line: var(--rc-slot-rock-umber);
   --rc-text: var(--rc-slot-lime-wash);
   --rc-text-muted: var(--rc-slot-lime-wash-shade);
-  --rc-active: var(--rc-slot-gold-leaf);
+  /* Pale straw gold: only what can be pressed, or is chosen. */
+  --rc-active: color-mix(in srgb, var(--rc-slot-gold-leaf) 62%, var(--rc-slot-lime-wash));
   --rc-on-active: var(--rc-slot-opening-dark);
   --rc-focus: var(--rc-slot-lime-wash);
-  --rc-rising: var(--rc-slot-reed-green);
-  --rc-falling: var(--rc-slot-blossom-pink);
-  --rc-met: var(--rc-slot-reed-green);
+  --rc-rising: color-mix(in srgb, var(--rc-slot-reed-green) 84%, var(--rc-slot-lime-wash));
+  --rc-falling: color-mix(in srgb, var(--rc-slot-blossom-pink) 70%, var(--rc-slot-lime-wash));
+  --rc-met: color-mix(in srgb, var(--rc-slot-reed-green) 84%, var(--rc-slot-lime-wash));
   --rc-water: var(--rc-slot-river-clear);
   --rc-season-swell: var(--rc-slot-river-clear);
   --rc-season-greening: var(--rc-slot-floodplain-green);
   --rc-season-gathering: var(--rc-slot-crop-gold);
-  /* Severity marks (PRD 9.4): a notice is saffron; trouble takes the pink of "falling". */
-  --rc-notice: var(--rc-slot-accent-saffron);
-  --rc-trouble: var(--rc-slot-blossom-pink);
+  /* Severity marks (PRD 9.4): a notice is orange, well apart from the straw of what is pressed; trouble
+     takes the pink of "falling"; the lump of a warning is madder with a white sign. */
+  --rc-notice: color-mix(in srgb, var(--rc-slot-accent-saffron) 76%, var(--rc-slot-ember-glow));
+  --rc-trouble: var(--rc-falling);
+  --rc-alarm: var(--rc-slot-accent-madder);
+  --rc-on-alarm: var(--rc-slot-accent-white);
+  /* The cord of a count: undyed, dyed green when it is all there, orange (and its knot loose) when it lacks something. */
+  --rc-cord: var(--rc-slot-linen-undyed);
+  --rc-cord-met: var(--rc-slot-reed-green);
+  --rc-cord-lacks: var(--rc-slot-accent-saffron);
+  --rc-cord-bare: var(--rc-slot-rock-umber);
+  /* The drovers' cloth, over the head of their shop: the green of trade. */
+  --rc-cloth: color-mix(in srgb, var(--rc-slot-accent-copper-green) 42%, var(--rc-slot-opening-dark));
   /* Dark ink on a pale tile (the reference book's sign for an entry without a picture). */
   --rc-ink-muted: var(--rc-slot-soil-wet);
 
@@ -128,7 +153,30 @@
   --rc-pad: 0.5rem;
   --rc-radius: 0.5rem;
   --rc-hairline: 0.0625rem;
-  --rc-shadow: 0 0.125rem 0.375rem color-mix(in srgb, black 35%, transparent);
+  /* The type scale has two more steps: the phone's captions and key caps, and the figures of a bar. */
+  --rc-text-xs: 0.6875rem;
+  --rc-text-figure: 1rem;
+
+  /*
+   * How clay is lit: from above. No two corners of a slab or a lump are the same, as of a thing made
+   * by hand. Shadows are small and none of them moves.
+   */
+  --rc-lip: color-mix(in srgb, var(--rc-slot-mud-brick-light) 42%, transparent);
+  --rc-lip-faint: color-mix(in srgb, var(--rc-slot-mud-brick-light) 20%, transparent);
+  --rc-groove: color-mix(in srgb, var(--rc-slot-hair-dark) 82%, transparent);
+  --rc-under: color-mix(in srgb, var(--rc-slot-hair-dark) 52%, transparent);
+  --rc-corners-slab: 0.375rem 0.5625rem 0.4375rem 0.625rem;
+  --rc-corners-lump: 0.3125rem 0.4375rem 0.375rem 0.5rem / 0.375rem 0.3125rem 0.4375rem 0.375rem;
+  --rc-corners-tray: 0.25rem 0.375rem 0.3125rem 0.4375rem;
+  /* A sheet that rises from the lower edge of a phone. */
+  --rc-corners-sheet: 1rem 1.25rem 0 0 / 0.75rem 1rem 0 0;
+  --rc-shadow: 0 0.3125rem 0.5rem color-mix(in srgb, var(--rc-slot-hair-dark) 42%, transparent);
+  --rc-sheet: inset 0 0.125rem 0 var(--rc-lip), 0 -0.1875rem 0 var(--rc-slot-hair-dark);
+  --rc-lump: inset 0 var(--rc-hairline) 0 var(--rc-lip), inset 0 -0.1875rem 0 var(--rc-under), 0 var(--rc-hairline) 0.125rem var(--rc-under);
+  --rc-pressed: inset 0 0.1875rem 0.1875rem var(--rc-under), inset 0 0 0 var(--rc-hairline) var(--rc-under), 0 var(--rc-hairline) 0 var(--rc-lip);
+  --rc-tray: inset 0 0.1875rem 0.25rem var(--rc-under), 0 var(--rc-hairline) 0 var(--rc-lip-faint);
+  /* A shallow print where a lump will be: not to be pressed now. */
+  --rc-print: inset 0 var(--rc-hairline) 0.125rem var(--rc-under), 0 var(--rc-hairline) 0 var(--rc-lip-faint);
 }
 
 /* The one heading of a full screen (the game's name, "Saves"). Zero specificity: a component

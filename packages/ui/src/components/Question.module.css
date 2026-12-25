@@ -22,7 +22,7 @@
 
 /* Waiting for an answer: told by the frame and by the tied sheet. */
 .tile[data-state="asked"] {
-  border-color: var(--rc-active);
+  --rc-inlay: var(--rc-active);
 }
 
 .part {

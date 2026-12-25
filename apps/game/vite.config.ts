@@ -269,7 +269,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,json,glb,png,bin,woff2}"],
+        globPatterns: ["**/*.{js,css,html,json,glb,png,bin,woff2,svg}"],
         // What only a later mission needs is no part of the first download (D_m2_opens), nor is
         // what only a dev entry needs (D_m1_leftovers_budget): that is fetched when one is opened.
         globIgnores: [...DEV_FILES, `assets/${LATER_MISSION}*`, ...SHIPPED.later.map((name) => `${KIT_PREFIX}${name}.glb`)],

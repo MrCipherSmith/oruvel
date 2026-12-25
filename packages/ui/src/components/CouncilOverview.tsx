@@ -10,6 +10,7 @@ import type { GoalSample, ReasonLine } from "../bridge";
 import * as store from "../store";
 import { num, t } from "../text/runtime";
 import type { AdviceSample, MoodReasonSample, TownOverviewSample } from "../town";
+import { Cord } from "./Cord";
 import { button, Fact, signed } from "./councilParts";
 import styles from "./Council.module.css";
 import own from "./CouncilTown.module.css";
@@ -69,7 +70,7 @@ function Goal({ goal, hold }: { readonly goal: GoalSample; readonly hold: Reason
           {goal.flag === true ? t(goal.met ? "ui.goals.met" : "ui.goals.open") : t("ui.goals.progress", { value: goal.value, target: goal.target })}
         </span>
       </span>
-      <span class={styles.track} aria-hidden="true"><span class={styles.fill} style={{ inlineSize: `${String(goalPercent(goal))}%` }} /></span>
+      <span class={styles.track}><Cord share={goalPercent(goal)} tone={goal.met ? "met" : "plain"} /></span>
       {hold === null || goal.met ? null : <Lead line={hold} testId={`hold-${goal.id}`} />}
     </li>
   );
@@ -98,7 +99,7 @@ function Residents({ sample }: { readonly sample: TownOverviewSample }) {
     <div>
       <h3 class={styles.heading}>{t("council.overview.residents")}</h3>
       <ul class={styles.facts}>
-        <Fact id="residents" sign={<PersonGlyph />} words={t("council.overview.live")}>{num(sample.residents)}</Fact>
+        <Fact id="residents" lead sign={<PersonGlyph />} words={t("council.overview.live")}>{num(sample.residents)}</Fact>
         {lastMonth === null ? null : <Fact id="came" words={t("council.overview.came")}>{signed(lastMonth.came)}</Fact>}
         {lastMonth === null ? null : <Fact id="left" words={t("council.overview.left")} tone={lastMonth.left > lastMonth.came ? "less" : undefined}>{signed(-lastMonth.left)}</Fact>}
       </ul>

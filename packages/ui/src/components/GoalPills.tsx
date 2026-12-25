@@ -18,6 +18,7 @@ import type { DoneFigure, GoalSample } from "../bridge";
 import * as store from "../store";
 import { num, t } from "../text/runtime";
 import { populationTip, vacancyText } from "../view";
+import { Cord } from "./Cord";
 import { CheckGlyph } from "./glyphs";
 import { GoalIcon } from "./GoalIcon";
 import { PennantGlyph } from "./guidanceGlyphs";
@@ -75,9 +76,7 @@ function Amount({ goal, away }: { readonly goal: Shown; readonly away: boolean }
         </span>
         <span class={styles.target}>{t("ui.goals.target", { target: goal.target })}</span>
       </span>
-      <span class={styles.track}>
-        <span class={styles.fill} style={{ inlineSize: `${goalPercent(goal)}%` }} />
-      </span>
+      <Cord size="short" share={goalPercent(goal)} tone={goal.met ? "met" : "plain"} />
     </span>
   );
 }

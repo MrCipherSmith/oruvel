@@ -131,7 +131,7 @@
 }
 
 .sheet[data-new="yes"] {
-  border-color: var(--rc-active);
+  --rc-inlay: var(--rc-active);
 }
 
 .fresh {
@@ -216,7 +216,7 @@
 
 /* The line is on screen: told by the frame, as the tool in hand is. */
 .switch[aria-expanded="true"] {
-  border-color: var(--rc-active);
+  --rc-inlay: var(--rc-active);
   color: var(--rc-active);
 }
 
@@ -242,8 +242,6 @@
 :global(html[data-rc-window="low"]) .guide {
   max-inline-size: min(46rem, 100%);
   max-block-size: calc(var(--rc-view-height, 100vh) - 5.5rem);
-  border-color: var(--rc-active);
-  border-radius: var(--rc-radius);
   overflow-y: auto;
 }
 
@@ -261,7 +259,7 @@
 
 /* The line is on screen: told by the frame, as the tool in hand is. */
 .pill[aria-expanded="true"] {
-  border-color: var(--rc-active);
+  --rc-inlay: var(--rc-active);
   color: var(--rc-active);
 }
 
@@ -301,8 +299,6 @@
   max-inline-size: 100%;
   max-block-size: calc(var(--rc-view-height, 100vh) - 12rem);
   padding: 0.5rem 0.375rem 0.5rem 0.75rem;
-  border-color: var(--rc-active);
-  border-radius: var(--rc-radius);
   overflow-y: auto;
 }
 

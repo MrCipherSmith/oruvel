@@ -12,14 +12,30 @@
   cursor: pointer;
 }
 
+/*
+ * A slab of clay: smoothed by hand, with an uneven edge and a thickness under it. The edge is
+ * drawn just outside the box (`slab-edge.svg`), so a plate is as large as before. A border's colour
+ * is not seen beside it: a state of the whole plate is an inlay, `--rc-inlay`, a ring all round.
+ */
 .plate {
+  --rc-inlay: transparent;
   pointer-events: auto;
   box-sizing: border-box;
-  background: var(--rc-plate);
+  background-color: var(--rc-plate);
+  background-image: url("../clay/clay-smoothed.svg?no-inline");
   color: var(--rc-text);
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: var(--rc-radius);
-  box-shadow: var(--rc-shadow);
+  border: var(--rc-hairline) solid transparent;
+  border-image: url("../clay/slab-edge.svg?no-inline") 20 / 0.875rem / 0.25rem stretch;
+  border-radius: var(--rc-corners-slab);
+  box-shadow: inset 0 0 0 0.125rem var(--rc-inlay), var(--rc-shadow);
+}
+
+/* Small windows: plates stand closer together, so their edges are thinner. */
+:global(html[data-rc-window="low"]) .plate,
+:global(html[data-rc-window="tall"]) .plate {
+  border-image-width: 0.6875rem;
+  border-image-outset: 0.1875rem;
+  border-radius: 0.3125rem 0.4375rem 0.34375rem 0.5rem;
 }
 
 .button:focus-visible {

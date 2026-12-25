@@ -17,7 +17,8 @@
 }
 
 .cell + .cell {
-  border-inline-start: var(--rc-hairline) solid var(--rc-line);
+  border-inline-start: var(--rc-hairline) solid var(--rc-groove);
+  box-shadow: inset var(--rc-hairline) 0 0 var(--rc-lip-faint);
 }
 
 .cell:hover {
@@ -28,10 +29,10 @@
   outline-offset: -0.125rem;
 }
 
-/* The page that is open: a light frame all round, and a lighter ground. */
-.cell[data-open="yes"] {
-  background: var(--rc-plate-raised);
-  box-shadow: inset 0 0 0 0.125rem var(--rc-active);
+/* The page that is open: pressed in, with a ring all round. */
+.cell.cell[data-open="yes"] {
+  background: var(--rc-plate-sunk);
+  box-shadow: inset 0 0 0 0.125rem var(--rc-active), var(--rc-pressed);
 }
 
 .sign {
@@ -66,7 +67,7 @@
 }
 
 .value {
-  font-size: 1rem;
+  font-size: var(--rc-text-figure);
   font-weight: 600;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
@@ -115,7 +116,8 @@
 
 :global(html[data-rc-window="low"]) .cell + .cell {
   border-inline-start: 0;
-  border-block-start: var(--rc-hairline) solid var(--rc-line);
+  border-block-start: var(--rc-hairline) solid var(--rc-groove);
+  box-shadow: inset 0 var(--rc-hairline) 0 var(--rc-lip-faint);
 }
 
 :global(html[data-rc-window="low"]) .cell {

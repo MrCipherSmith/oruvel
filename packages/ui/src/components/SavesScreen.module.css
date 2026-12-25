@@ -397,7 +397,7 @@
 .knot[data-knot="loose"] {
   border-style: dashed;
   background: var(--rc-plate);
-  color: color-mix(in srgb, var(--rc-text-muted) 72%, var(--rc-plate));
+  color: color-mix(in srgb, var(--rc-text-muted) 78%, var(--rc-plate));
 }
 
 .kindCell {

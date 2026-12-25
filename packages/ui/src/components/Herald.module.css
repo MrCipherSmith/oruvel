@@ -95,16 +95,16 @@
   color: var(--rc-notice);
 }
 
-/* A warning folded away: a light frame all round, its sign on a light ground. */
+/* A warning folded away: a light ring all round, its sign on a lump of madder clay. */
 .chip[data-severity="warning"] {
-  border-color: var(--rc-trouble);
+  --rc-inlay: var(--rc-text);
 }
 
 .chip[data-severity="warning"] .chipMark {
   padding: 0.125rem;
-  border-radius: 0.1875rem;
-  background: var(--rc-trouble);
-  color: var(--rc-on-active);
+  border-radius: var(--rc-corners-tray);
+  background: var(--rc-alarm);
+  color: var(--rc-on-alarm);
 }
 
 .chip[data-severity="info"] .chipMark {
@@ -133,14 +133,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* News joined it while it was folded: said by a word, underlined by the colour of what is active. */
+/* News joined it while it was folded: said by a word on a light ground. */
 .chipFresh {
   flex: none;
   padding: 0 0.3125rem;
   border-radius: 0.1875rem;
-  background: var(--rc-active);
+  background: var(--rc-text);
   color: var(--rc-on-active);
-  font-size: 0.6875rem;
+  font-size: var(--rc-text-xs);
   font-weight: 700;
   line-height: 1.125rem;
 }
@@ -192,9 +192,9 @@
 }
 
 /*
- * Severity, in three steps of weight: a pale dot, a saffron diamond, and for a warning a dark
- * triangle on a light ground. The sign and its name say it; on the map a warning has a light
- * frame round the whole card as well, twice as strong as any other.
+ * Severity, in three steps of weight: a pale dot, a dark diamond on a lump of orange clay, and for a
+ * warning a white triangle on a lump of madder. The sign and its name say it; on the map a
+ * warning has a light ring round the whole card as well, and no other card has one.
  */
 .card[data-severity="info"] .mark,
 .line[data-severity="info"] .mark {
@@ -203,21 +203,26 @@
 
 .card[data-severity="notice"] .mark,
 .line[data-severity="notice"] .mark {
-  color: var(--rc-notice);
+  margin-block-start: 0;
+  padding: 0.1875rem;
+  border-radius: var(--rc-corners-lump);
+  background: var(--rc-notice);
+  box-shadow: var(--rc-lump);
+  color: var(--rc-on-active);
 }
 
 .card[data-severity="warning"] .mark,
 .line[data-severity="warning"] .mark {
   margin-block-start: 0;
   padding: 0.1875rem;
-  border-radius: 0.1875rem;
-  background: var(--rc-trouble);
-  color: var(--rc-on-active);
+  border-radius: var(--rc-corners-lump);
+  background: var(--rc-alarm);
+  box-shadow: var(--rc-lump);
+  color: var(--rc-on-alarm);
 }
 
 .card[data-severity="warning"] {
-  border-color: var(--rc-trouble);
-  box-shadow: inset 0 0 0 var(--rc-hairline) var(--rc-trouble), var(--rc-shadow);
+  --rc-inlay: var(--rc-text);
 }
 
 .words {
@@ -316,8 +321,9 @@
   gap: 0.25rem;
   min-block-size: 1.5rem;
   padding: 0 0.375rem 0 0.5rem;
-  border-radius: 0.25rem;
+  border-radius: var(--rc-corners-lump);
   background: var(--rc-plate-raised);
+  box-shadow: var(--rc-lump);
   color: var(--rc-text);
   font-size: var(--rc-text-s);
   font-weight: 600;
@@ -326,7 +332,7 @@
 }
 
 .next:hover {
-  background: var(--rc-plate-sunk);
+  background: color-mix(in srgb, var(--rc-plate-raised) 86%, var(--rc-slot-mud-brick-light));
 }
 
 .link {
@@ -367,7 +373,7 @@
 }
 
 .bell[data-unread]:not([data-unread="0"]) {
-  border-color: var(--rc-trouble);
+  --rc-inlay: var(--rc-text);
 }
 
 .count {
@@ -377,9 +383,10 @@
   min-inline-size: 1.125rem;
   padding: 0 0.25rem;
   box-sizing: border-box;
-  border-radius: 0.625rem;
-  background: var(--rc-trouble);
-  color: var(--rc-on-active);
+  border-radius: var(--rc-corners-lump);
+  background: var(--rc-alarm);
+  box-shadow: var(--rc-lump);
+  color: var(--rc-on-alarm);
   font-size: var(--rc-text-s);
   font-weight: 700;
   line-height: 1.125rem;
@@ -401,7 +408,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.375rem 0.375rem 0.375rem 0.75rem;
-  border-block-end: var(--rc-hairline) solid var(--rc-line);
+  border-block-end: var(--rc-hairline) solid var(--rc-groove);
 }
 
 .logTitle {
@@ -437,7 +444,8 @@
 }
 
 .line + .line {
-  border-block-start: var(--rc-hairline) solid var(--rc-line);
+  border-block-start: var(--rc-hairline) solid var(--rc-groove);
+  box-shadow: inset 0 var(--rc-hairline) 0 var(--rc-lip-faint);
 }
 
 .date {
@@ -534,7 +542,7 @@
  * The log is a sheet from the lower edge, over the dock, at most half the window high.
  */
 :global(html[data-rc-window="tall"]) .bell[data-weight="news"] {
-  border-color: var(--rc-line);
+  --rc-inlay: transparent;
 }
 
 :global(html[data-rc-window="tall"]) .bell[data-weight="news"] .count {
@@ -557,7 +565,7 @@
   inset-block-start: -0.25rem;
   inset-inline-end: -0.25rem;
   min-inline-size: 1rem;
-  font-size: 0.625rem;
+  font-size: var(--rc-text-xs);
   line-height: 1rem;
 }
 
@@ -583,7 +591,6 @@
 :global(html[data-rc-window="tall"]) .next {
   min-block-size: 2.75rem;
   padding-inline: 0.875rem 0.625rem;
-  border-radius: 0.375rem;
 }
 
 :global(html[data-rc-window="tall"]) .link {
@@ -597,7 +604,9 @@
   max-block-size: calc(var(--rc-view-height, 100vh) * 0.5);
   padding-block-end: var(--rc-safe-bottom);
   border-width: var(--rc-hairline) 0 0;
-  border-radius: 0.875rem 0.875rem 0 0;
+  border-image-source: none;
+  border-radius: var(--rc-corners-sheet);
+  box-shadow: var(--rc-sheet);
 }
 
 :global(html[data-rc-window="tall"]) .logHeader {
