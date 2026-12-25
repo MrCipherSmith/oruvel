@@ -258,7 +258,8 @@ export async function runSaveShots(args: ReadonlyMap<string, string>): Promise<b
       }
       await p.click("menu-save-as");
       await p.shown("save-name-field", "the field for the name of a save");
-      // The field holds the date, selected: typing replaces it.
+      // The field holds the date, selected: typing replaces it. It takes the focus after its first paint, which a loaded machine can delay.
+      await page.waitForFunction(`document.activeElement?.dataset.testid === "save-name-field"`, undefined, { timeout: 10_000 }).catch(() => p.fail("the field for the name does not take the focus"));
       await page.keyboard.type(SAVE_NAME);
       await p.shoot("saves-name");
       await page.keyboard.press("Enter");
