@@ -261,7 +261,7 @@ async function walk(page: BrowserPage, name: string, window: (typeof WINDOWS)[nu
   stop = "tool";
   await tap(id("build-card-house_lot"));
   if ((await count(PLATES.join(", "))) !== 0) fail("news stands over the map with a tool in hand");
-  if ((await count(id("question-tile"))) !== 1) fail("the question that waits for its answer is hidden");
+  if ((await count(id("question-tile"))) !== 0) fail("the question stands over the map with a tool in hand");
   if ((await count('[data-value="tap"]')) !== 1) fail("the strip does not say what a tap does");
   if ((await look()) < FREE_BUILDING) fail("too little of the map is left with a tool in hand");
   // A free place for a lot: taps on a grid until the draft is allowed, and one until it is refused.
