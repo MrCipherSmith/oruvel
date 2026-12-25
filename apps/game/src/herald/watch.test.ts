@@ -127,7 +127,7 @@ describe("the town's watch", () => {
   it("remembers what happens once in a city's life", () => {
     const { watch, days } = town([road, lotFarFromWater]);
     days(DAYS_PER_MONTH);
-    const none = { noHands: false, noRoad: false, fireRisk: false };
+    const none = { noHands: false, noRoad: false, fireRisk: false, noGoods: false };
     expect(watch.memory()).toEqual({ arrived: true, harvested: false, stored: false, signs: none });
     const { watch: fresh } = town([road]);
     fresh.remember({ arrived: true, harvested: true, stored: "yes", signs: { noRoad: true, fireRisk: 1 } });
@@ -144,7 +144,7 @@ describe("the town's watch", () => {
     // The granary far from the road has a card already: the sign is one sentence more on it.
     expect(told.filter((message) => message.noteKey === "herald.sign.noRoad").map((message) => message.topic)).toEqual(["noRoad"]);
     expect(topics()).not.toContain("sign:noRoad");
-    expect(watch.memory().signs).toEqual({ noHands: true, noRoad: true, fireRisk: false });
+    expect(watch.memory().signs).toEqual({ noHands: true, noRoad: true, fireRisk: false, noGoods: false });
   });
 
   it("uses only text keys the catalogue has", () => {
@@ -709,5 +709,46 @@ describe("the town's watch on food that left the granaries, and on hands that ar
     expect(seenUnstaffed).toBe(true);
     expect(told.filter((message) => message.topic === "noWorkers")).toEqual([]);
     expect(watch.standing().filter((state) => state.topic === "noWorkers")).toEqual([]);
+  });
+});
+
+describe("browser round 3, first-time player D-1 and D-2: one cause, and the place to act", () => {
+  const stallAt = (x: number, y: number): Command => ({ kind: "placeBuilding", building: "food_stall", x, y });
+  const homes: Command = { kind: "placeLots", building: "house_lot", x0: 18, y0: 6, x1: 21, y1: 7 };
+  /** The road of the town with one tile left out at x 10; the granary stands west of the break. */
+  const broken: readonly Command[] = [
+    { kind: "placeRoad", road: "road_dirt", path: rowPath(2, 9, 8) }, { kind: "placeRoad", road: "road_dirt", path: rowPath(11, 24, 8) }, homes, wellNearPlain, granaryAt(3, 9),
+  ];
+
+  it("a stall beside a street that breaks off one tile short: 'not joined', the missing tile as the place, a warning; joined, the card goes", () => {
+    const { sim, watch, told, days } = town([...broken, stallAt(14, 9)], strictSim());
+    sim.enqueue({ kind: "devFillStorage", x: 3, y: 9, good: "barley" });
+    sim.applyCommands();
+    days(DAYS_PER_MONTH * 3);
+    const cut = told.filter((message) => message.topic.startsWith("stallCut"));
+    expect(cut[0]).toMatchObject({
+      topic: "stallCut.apart", severity: "warning", textKey: "herald.stallCut.apart",
+      adviceKey: "herald.haul.advice.apart", adviceParams: { tiles: { key: "guide.span.tiles", count: 1 } }, place: { x: 10, y: 8, building: -1 },
+    });
+    // Never that the granaries are empty: one of them is full.
+    expect(told.map((message) => message.topic)).not.toContain("stallEmpty");
+    // The sign over the stall says the same.
+    const stall = sim.view.grid.layers.occupant[9 * sim.view.grid.width + 14] ?? -1;
+    expect(watch.signAdvice(sim.view.buildings.slotOf(stall), "noGoods")).toMatchObject({ key: "herald.haul.advice.apart" });
+    sim.enqueue({ kind: "placeRoad", road: "road_dirt", path: [10, 8] });
+    sim.applyCommands();
+    watch.over();
+    days(DAYS_PER_MONTH);
+    expect(watch.standing().some((state) => state.topic.startsWith("stallCut"))).toBe(false);
+    expect(sim.view.buildings.stockTotal(sim.view.buildings.slotOf(stall))).toBeGreaterThan(0);
+  });
+
+  it("a crop beyond the break: the card names the break and leads to it, not to the granary that works", () => {
+    const plot: Command = { kind: "placePlot", building: "flood_plot", x0: 26, y0: 7, x1: 29, y1: 10 };
+    const { told, days } = town([...broken, plot], strictSim());
+    days(content.calendar.months.findIndex((month) => month.id === "sickle") * DAYS_PER_MONTH + 5);
+    const stuck = told.filter((message) => message.topic.startsWith("harvestStuck"));
+    expect(stuck).toHaveLength(1);
+    expect(stuck[0]).toMatchObject({ topic: "harvestStuck.apart", textKey: "report.cart.apart", place: { x: 10, y: 8, building: -1 } });
   });
 });

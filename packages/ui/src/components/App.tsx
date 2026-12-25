@@ -23,6 +23,8 @@
 // lower edge as sheets over the dock. The voice setting is a row of the menu there.
 // The layers that lie over everything are the same in both shells.
 
+import { useLayoutEffect, useRef } from "preact/hooks";
+
 import styles from "./App.module.css";
 import { BuildDock, BuildTray } from "./BuildDock";
 import { CameraCluster } from "./CameraCluster";
@@ -58,7 +60,57 @@ export function App() {
   );
 }
 
+/**
+ * Keeps the lower left corner where it is while the bottom row grows and shrinks
+ * (D_round_3_first_player: the overview jumped with every tool taken and put down, and a click
+ * for a layer fell on its map). What comes and goes over the dock, the tray and the words of
+ * the herald, stands in the middle; the corner reaches down beside it to where it stands
+ * without it. Where a plate would lie over the corner (a narrow window, a wide tray), the
+ * corner goes up over it, as before.
+ */
+function useStillCorner(): { readonly corner: { current: HTMLDivElement | null }; readonly bottom: { current: HTMLDivElement | null } } {
+  const corner = useRef<HTMLDivElement>(null);
+  const bottom = useRef<HTMLDivElement>(null);
+  const shape = windowClass.value;
+  useLayoutEffect(() => {
+    const column = corner.current;
+    const row = bottom.current;
+    if (column === null || row === null || typeof ResizeObserver === "undefined") return undefined;
+    let drop = 0;
+    const settle = (): void => {
+      const dock = row.lastElementChild;
+      const first = row.firstElementChild;
+      const over = dock === null || first === null ? 0 : Math.max(0, dock.getBoundingClientRect().top - first.getBoundingClientRect().top);
+      const plates = [...row.children].filter((plate) => plate !== dock).map((plate) => plate.getBoundingClientRect());
+      const parts = [...column.querySelectorAll("li, section, button")].map((part) => part.getBoundingClientRect());
+      const free = shape === "full" && !parts.some((part) => plates.some((plate) =>
+        part.right > plate.left && part.left < plate.right && part.bottom + over - drop > plate.top && part.top + over - drop < plate.bottom));
+      const next = free ? over : 0;
+      if (Math.abs(next - drop) < 1) return;
+      drop = next;
+      column.style.marginBlockEnd = drop === 0 ? "" : `-${String(drop)}px`;
+    };
+    const watch = new ResizeObserver(settle);
+    const follow = (): void => {
+      watch.disconnect();
+      for (const box of [row, column, ...column.children]) watch.observe(box);
+      settle();
+    };
+    // The overview's plate and its button are two elements: when one takes the other's place, that one is followed.
+    const swaps = new MutationObserver(follow);
+    swaps.observe(column, { childList: true });
+    follow();
+    return () => {
+      watch.disconnect();
+      swaps.disconnect();
+      column.style.marginBlockEnd = "";
+    };
+  }, [shape]);
+  return { corner, bottom };
+}
+
 function WideShell() {
+  const { corner, bottom } = useStillCorner();
   return (
     <>
       <div class={styles.top}>
@@ -97,7 +149,7 @@ function WideShell() {
       </div>
       <div class={styles.side}>
         {/* The lower left: the overview of the valley, and above it (in a low window: beside it) the Herald's cards. */}
-        <div class={styles.sideStart}>
+        <div ref={corner} class={styles.sideStart}>
           {/* guidance: Herald cards at the lower left, the log above the inspector */}
           <PanelBoundary panel="herald">
             <HeraldCards />
@@ -118,7 +170,7 @@ function WideShell() {
           </PanelBoundary>
         </div>
       </div>
-      <div class={styles.bottom}>
+      <div ref={bottom} class={styles.bottom}>
         {/* voice: the words of the line the herald is saying */}
         <PanelBoundary panel="voiceStrip">
           <VoiceStrip />

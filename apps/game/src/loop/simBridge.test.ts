@@ -792,11 +792,11 @@ describe("the purse, the people and the plot's promise in the sample (browser ro
     expect(panel()).toMatchObject({ slot: "building", reason: null, purposeKey: "ui.inspector.vendor.lastStock" });
     expect((panel() as { stateKey: string | null }).stateKey).not.toBe("ui.inspector.state.idle");
     expect((panel() as { stock: { amount: number }[] }).stock[0]?.amount).toBeGreaterThan(0);
-    // When the stall is empty too, the old sentence is the true one.
+    // When the stall is empty too, the panel names what is missing: no granary holds food.
     for (let day = 0; day < 12 * content.calendar.daysPerMonth && b.stockTotal(stall()) > 0; day++) run(dayMs, content.calendar.tickMs / 4);
     expect(b.stockTotal(stall())).toBe(0);
     if (b.report(stall()) === "report.store.nothing") {
-      expect(panel()).toMatchObject({ reason: { key: "report.store.nothing" } });
+      expect(panel()).toMatchObject({ reason: { key: "report.supply.noStore" } });
       expect(panel()).not.toHaveProperty("purposeKey");
     }
     for (const texts of [ru, en] as Record<string, string>[]) expect(texts["ui.inspector.vendor.lastStock"]).toBeDefined();

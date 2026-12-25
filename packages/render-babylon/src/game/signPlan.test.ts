@@ -43,6 +43,27 @@ describe("signs over buildings: which and how", () => {
     expect(idleSign("report.store.nothing")).toBeNull();
   });
 
+  it("stand over a stall that has nothing to sell and got nothing from the stores, and go when it has goods", () => {
+    const sim = createSim(content, plain(), { id: "signs" } as MissionDef, 3);
+    const path: number[] = [];
+    for (let x = 1; x < 30; x++) path.push(x, 8);
+    sim.enqueue({ kind: "placeRoad", road: "road_dirt", path });
+    sim.enqueue({ kind: "placeBuilding", building: "food_stall", x: 20, y: 9 });
+    sim.enqueue({ kind: "placeBuilding", building: "granary", x: 2, y: 9 });
+    const noGoods = (): number[] => planSigns(sim.view, content, tuning).filter((sign) => sign.kind === "noGoods").map((sign) => sign.slot);
+    const run = (days: number): void => {
+      for (let i = 0; i < content.calendar.ticksPerDay * days; i++) sim.step();
+    };
+    run(3);
+    const stall = sim.view.buildings.slotOf(sim.view.grid.layers.occupant[9 * WIDTH + 20] ?? -1);
+    expect(sim.view.buildings.report(stall)).toBe("report.store.nothing");
+    expect(noGoods()).toEqual([stall]);
+    sim.enqueue({ kind: "devFillStorage", x: 2, y: 9, good: "barley" });
+    run(20);
+    expect(sim.view.buildings.stockTotal(stall)).toBeGreaterThan(0);
+    expect(noGoods()).toEqual([]);
+  });
+
   it("wait until the hands have been shared out once, then show the first few in full and the others small", () => {
     const sim = idleTown();
     const day = content.calendar.ticksPerDay;

@@ -315,6 +315,19 @@ describe("undo chip, refusal message, confirmation", () => {
   });
 });
 
+describe("a refusal near the upper edge (round 3, first-time player D-7)", () => {
+  it("stands under the pointer, in the hint's place, where the window's edge would cut it", () => {
+    mount();
+    const reasonKey = "reject.building.road";
+    set({ hint: { x: 900, y: 90, reasonKey, cost: 3 }, refusal: { id: 901, reasonKey, x: 900, y: 90 } });
+    expect(find("refusal-message").dataset["side"]).toBe("below");
+    expect(maybe("pointer-hint")).toBeNull();
+    set({ hint: { x: 900, y: 400, reasonKey, cost: 3 }, refusal: { id: 902, reasonKey, x: 900, y: 400 } });
+    expect(find("refusal-message").dataset["side"]).toBe("above");
+    expect(maybe("pointer-hint")).not.toBeNull();
+  });
+});
+
 describe("the hint beside the pointer (first-time player D-1, D-10)", () => {
   it("an allowed place shows the price; a place without a road beside it shows the price and the warning with its remedy", () => {
     mount();

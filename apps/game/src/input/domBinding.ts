@@ -33,6 +33,8 @@ export interface InputBindingOptions {
    * tells whether the pointer is really over it.
    */
   readonly elementAt?: (x: number, y: number) => unknown;
+  /** Whether a notice stood at this point until a moment ago (`vacated.ts`): a press there was meant for it, not for the map. */
+  readonly justLeft?: (x: number, y: number) => boolean;
 }
 
 /** The browser's name for the pointer; one it does not name (an empty string, an older engine) is a mouse. */
@@ -98,7 +100,13 @@ export function bindInput(router: InputRouter, options: InputBindingOptions): ()
     focus: focusKind(options.activeElement()),
   });
 
-  const onPointerDown = (event: PointerEvent): void => apply(event, router.pointerDown(pointerInput(event)));
+  const onPointerDown = (event: PointerEvent): void => {
+    if (event.button === 0 && options.justLeft?.(event.clientX, event.clientY) === true) {
+      if (event.cancelable) event.preventDefault();
+      return;
+    }
+    apply(event, router.pointerDown(pointerInput(event)));
+  };
   const onPointerMove = (event: PointerEvent): void => apply(event, router.pointerMove(pointerInput(event)));
   const onPointerUp = (event: PointerEvent): void => apply(event, router.pointerUp(pointerInput(event)));
   const onPointerCancel = (event: PointerEvent): void => apply(event, router.pointerCancel({ pointerId: event.pointerId }));

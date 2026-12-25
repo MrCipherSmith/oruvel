@@ -193,7 +193,7 @@ describe("D-4: an arriving family takes a lot that can keep it", () => {
 
 describe("D-2: a crop that cannot leave its plot names the true cause and the store at fault", () => {
   it("the causes are ruled out in one order, and text keys name them", () => {
-    expect([...CART_BLOCKS]).toEqual(["report.cart.noStore", "report.cart.storeNoRoad", "report.cart.storeNoWorkers", "report.cart.storeFull", "report.cart.noRoute"]);
+    expect([...CART_BLOCKS]).toEqual(["report.cart.noStore", "report.cart.storeNoRoad", "report.cart.storeNoWorkers", "report.cart.storeFull", "report.cart.far", "report.cart.flooded", "report.cart.apart"]);
   });
 
   // A meagre flood does not reach the plain of the test valley, so the plot is never under water.

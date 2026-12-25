@@ -22,6 +22,7 @@ import {
 
 import { createFloodOutlook } from "../guide/floodOutlook";
 import { nextStep, stepParams } from "../guide/councilSteps";
+import { haulWords } from "../refbook/haulFacts";
 import { bookTopicOf as topicOfKind, roundNotes, roundOf, watchCauseLine, watchOver } from "../refbook/watchFacts";
 import { createDoneReader, createGoalReader, createMonthlyChange, moodSample, type GoodPicture } from "./cityReadings";
 import type { GameLoop, LoopClock } from "./gameLoop";
@@ -54,6 +55,8 @@ export interface BridgeShell {
   select(selection: SelectionRef | null): void;
   inspectorAction(selection: SelectionRef, action: InspectorActionId): void;
   showLens(lens: string): void;
+  /** Moves the view to a tile and rings it. */
+  lookAt(x: number, y: number): void;
   /** The camera buttons (`UiBridge.turnView`, `zoomView`). */
   turnView(direction: 1 | -1): void;
   zoomView(direction: 1 | -1): void;
@@ -337,7 +340,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       fundsMonthlyChange: readings.fundsMonthlyChange?.() ?? change,
       population: readings.population?.() ?? city.population,
       vacancy: readings.vacancy?.() ?? city.vacancy,
-      mood: readings.mood?.() ?? moodSample(city.mood),
+      mood: readings.mood?.() ?? moodSample(city.mood, view.trouble.stood && !(view.trouble.hasFood() && view.trouble.hasWater())),
       river: sampleRiver(date.yearIndex),
       paused: loop.paused,
       speed: loop.speed,
@@ -503,15 +506,17 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   };
 
   /**
-   * Why a crop stays on its plot: the core's own cause, with a link to the store at fault,
-   * so that the plot's panel, the Herald's card and the store's panel name one cause.
+   * Why a crop stays on its plot, and why a stall gets nothing: the core's own cause, with a
+   * link to where it is mended (the store at fault, or the break in the road), so that the
+   * panel, the Herald's card and the sign name one cause.
    */
-  const plotReason = (slot: number): ReasonLine | null => {
+  const haulReason = (slot: number, side: "cart" | "supply"): ReasonLine | null => {
     const report = reportOf(slot);
-    if (report?.key !== "report.cart.nowhere") return report;
-    const block = view.buildings.cartBlock(slot);
-    if (block === null) return report;
-    return block.store < 0 ? { key: block.reason } : { key: block.reason, showMe: { select: { kind: "building", id: block.store } } };
+    if (report?.key !== (side === "cart" ? "report.cart.nowhere" : "report.store.nothing")) return report;
+    const words = haulWords(view, content, slot, side);
+    if (words === null) return report;
+    const { building, x, y } = words.place;
+    return { ...words.cause, ...(building < 0 ? { showMe: { look: { x, y } } } : building === view.buildings.idAt(slot) ? {} : { showMe: { select: { kind: "building", id: building } } }) };
   };
 
   const kindOfPlot = (slot: number): BuildingKindDef["plot"] => content.buildings[view.buildings.kind[slot] ?? -1]?.plot ?? null;
@@ -521,6 +526,9 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     if (plot === null) return null;
     const b = view.buildings;
     // Whether the flood reaches the plot, in words (the bar alone read as "no flood yet").
+    const reason = haulReason(slot, "cart");
+    // What helps against it: a building's sign says that, and a plot has no sign.
+    const help = reason?.key.startsWith("report.cart.") === true ? (haulWords(view, content, slot, "cart")?.help ?? null) : null;
     const notes: { key: TextKey; params?: TextParams; warn?: boolean }[] =
       floodOutlook({ x: b.x[slot] ?? 0, y: b.y[slot] ?? 0, w: b.w[slot] ?? 1, h: b.h[slot] ?? 1 }).map((line) => ({ key: line.key, ...(line.params === undefined ? {} : { params: line.params }), warn: line.warn }));
     // A crop that no store can take stays on the plot: said before the harvest, while it can be mended.
@@ -530,6 +538,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       const storage = b.alive[other] === 1 && b.ruin[other] !== RUIN_RUBBLE ? content.buildings[b.kind[other] ?? -1]?.storage : null;
       storeReady = storage != null && category !== undefined && storage.accepts.includes(category) && b.hasRoadAccess(other) && b.stockTotal(other) < storage.capacity;
     }
+    if (help !== null) notes.unshift({ key: help.key, ...(help.params === undefined ? {} : { params: help.params }) });
     if (!storeReady && plot.state !== 2) notes.push({ key: "ui.inspector.plot.note.noStore", warn: true });
     // Why the fertility falls and what to do (browser round 2, first-time player D-1: the
     // panel went 60 %, 30 %, 0 % and named no cause). The numbers are the rules' own.
@@ -539,7 +548,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     return {
       slot: "plot", titleKey, actions: ["demolish"], bookTopic: "plots",
       stateKey: PLOT_STATE_KEYS[plot.state] ?? null,
-      reason: plotReason(slot),
+      reason,
       tiles: plot.tiles,
       cropKey: content.goods[plot.good]?.nameKey ?? null,
       // What the rules will most likely give with the hands the town has; a full crew's yield beside it.
@@ -564,9 +573,11 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     // A stall that holds goods is not idle for want of goods: it hands out what it holds, and
     // only its buyer found the stores empty (browser round 2, breaker D-7: "idle, the stores
     // do not hold what is needed" over "in stock: barley, 16").
-    const said = reportOf(slot);
-    const reason: ReasonLine | null = kind.role === "vendor" && said?.key === "report.store.nothing" && buildings.stockTotal(slot) > 0 ? null : said;
-    const lastStock = reason === null && said !== null;
+    const said = haulReason(slot, "supply");
+    const cut = buildings.report(slot) === "report.store.nothing" && buildings.stockTotal(slot) > 0 && said !== null ? said : null;
+    const reason: ReasonLine | null = cut === null ? said : null;
+    // That it is the last it will get is worth a word, and why: an empty store, or a road.
+    const lastStock = cut !== null;
     const need = buildings.workersNeeded(slot);
     const walkerId = buildings.walkerOf(slot);
     const walkerSlot = walkerId < 0 ? -1 : view.walkers.slotOf(walkerId);
@@ -583,9 +594,14 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     const round = roundOf(view, content, slot);
     return {
       slot: "building", titleKey: kind.nameKey, actions: ["demolish"], reason, ...fireOf(slot), ...water,
-      ...(round === null ? {} : { notes: roundNotes(round) }),
+      ...(round === null && cut === null ? {} : {
+        notes: [
+          ...(cut === null || cut.key === "report.supply.noStore" ? [] : [{ key: cut.key, ...(cut.params === undefined ? {} : { params: cut.params }), warn: true }]),
+          ...(round === null ? [] : roundNotes(round)),
+        ],
+      }),
       ...(bookTopicOf(kind) === null ? {} : { bookTopic: bookTopicOf(kind) as string }),
-      ...(lastStock ? { purposeKey: "ui.inspector.vendor.lastStock" as TextKey } : {}),
+      ...(lastStock ? { purposeKey: (cut?.key === "report.supply.noStore" ? "ui.inspector.vendor.lastStock" : "ui.inspector.vendor.lastStock.cut") as TextKey } : {}),
       stateKey: burning(slot) ? "ui.inspector.state.burning" : need === 0 ? null : buildings.efficiency(slot) > 0 && reason === null ? "ui.inspector.state.working" : reason === null ? null : "ui.inspector.state.idle",
       workers: { have: buildings.workers(slot), need },
       walker: walkerKind === undefined ? null : { nameKey: walkerKind.nameKey, ref: { kind: "walker", id: walkerId } },
@@ -678,6 +694,9 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     },
     showLens(lens) {
       shell.showLens?.(lens);
+    },
+    lookAt(x, y) {
+      shell.lookAt?.(x, y);
     },
 
     turnView(direction) {

@@ -53,6 +53,8 @@ export interface InputTunables {
   readonly fastPanFactor: number;
   /** The pace of the pan keys and of the edge, by the player's setting, times the view's own speed (700 pixels a second). */
   readonly panPace: Readonly<Record<PanPace, number>>;
+  /** Milliseconds for which a place that a notice has just left takes no press for the map (`vacated.ts`). */
+  readonly noticeGraceMs: number;
 }
 
 export const INPUT_TUNABLES: InputTunables = {
@@ -121,6 +123,10 @@ export const INPUT_TUNABLES: InputTunables = {
   // "usual" is a fifth above the speed the keys had before there was a choice (the owner asked
   // for faster movement); the other two are far enough from it to be told apart at once.
   panPace: { calm: 0.7, usual: 1.2, quick: 2 },
+  // The time from seeing a thing to the press on it: about a third of a second for a hand that
+  // rests on the mouse, twice that for one that has to travel. Longer would swallow presses
+  // that were meant for the map.
+  noticeGraceMs: 700,
 };
 
 /**

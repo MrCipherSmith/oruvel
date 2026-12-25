@@ -682,7 +682,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     stats.texelsUploaded = groundState.texelsUploaded;
     stats.demolishShown = demolish.shown;
     stats.workingSigns = workSigns.working;
-    stats.idleSigns = buildingSigns.count("noHands") + buildingSigns.count("noRoad");
+    stats.idleSigns = buildingSigns.count("noHands") + buildingSigns.count("noRoad") + buildingSigns.count("noGoods");
     stats.fullSigns = buildingSigns.full;
     stats.markShown = placeMark.shown;
     stats.renderTime = renderTime;

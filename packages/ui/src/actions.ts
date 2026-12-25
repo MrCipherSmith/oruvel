@@ -203,10 +203,12 @@ export function inspectorAction(action: InspectorActionId): void {
   if (selection !== null) bridge?.inspectorAction?.(selection, action);
 }
 
-/** Follows a "show me" link: selects the thing, or asks for the lens. */
+/** Follows a "show me" link: selects the thing, looks at the place, or asks for the lens. */
 export function showMe(target: ShowMeTarget): void {
   if ("select" in target) {
     select(target.select);
+  } else if ("look" in target) {
+    bridge?.lookAt?.(target.look.x, target.look.y);
   } else {
     store.lensRequest.value = target.lens;
     bridge?.showLens?.(target.lens);

@@ -319,8 +319,8 @@ export type SelectionRef =
   | { readonly kind: "building"; readonly id: number; readonly resident?: number }
   | { readonly kind: "walker"; readonly id: number };
 
-/** Where a "show me" link leads: a thing to select, or a lens by id. */
-export type ShowMeTarget = { readonly select: SelectionRef } | { readonly lens: string };
+/** Where a "show me" link leads: a thing to select, a tile to look at (nothing is opened there), or a lens by id. */
+export type ShowMeTarget = { readonly select: SelectionRef } | { readonly look: { readonly x: number; readonly y: number } } | { readonly lens: string };
 
 export interface ReasonLine {
   readonly key: TextKey;
@@ -486,6 +486,8 @@ export interface UiBridge {
   inspectorAction?(selection: SelectionRef, action: InspectorActionId): void;
   /** Follows a "show me" link that names a lens. */
   showLens?(lens: string): void;
+  /** Moves the view to a tile and rings it for some seconds. */
+  lookAt?(x: number, y: number): void;
 
   // Added for the upright arrangement and for touch (D_touch_upright_phone); optional as above.
 

@@ -17,13 +17,15 @@ export type {
   ResidentsChangedEvent, RoadsChangedEvent, SimEvent, SimEventKind, TownFewEvent, TownLostEvent, TownWantEvent, WalkerDespawnedEvent, WalkerSpawnedEvent,
 } from "./events";
 export type {
-  BuildingsView, CartBlockAnswer, CitySummary, CouncilStepAnswer, DemolishAnswer, FloodView, GoalAnswer, GridView, HouseAnswer, LedgerAnswer, LedgerLineAnswer,
+  BuildingsView, CartBlockAnswer, SupplyBlockAnswer, CitySummary, CouncilStepAnswer, DemolishAnswer, FloodView, GoalAnswer, GridView, HouseAnswer, LedgerAnswer, LedgerLineAnswer,
   MissionView, PlacementAnswer, ReadonlyIntArray, RebuildAnswer, RoadStepAnswer, RouteAnswer, SimView, StartParameters, TroubleView, WalkersView,
 } from "./view";
 // Rule vocabulary the interface shows: what a building reports, what a house can lack, what
 // a walker is doing (the walker column `state`) and what a plot is doing (the building column `state`).
-export { BUILDING_REPORTS, CART_BLOCKS, PLACEMENT_WARNINGS, PLOT_CUT, PLOT_IDLE, PLOT_SOWN } from "../systems/city/rules";
-export type { BuildingReport, CartBlockReason, PlacementWarning, ReachRect } from "../systems/city/rules";
+export { BUILDING_REPORTS, PLACEMENT_WARNINGS, PLOT_CUT, PLOT_IDLE, PLOT_SOWN } from "../systems/city/rules";
+export type { BuildingReport, PlacementWarning, ReachRect } from "../systems/city/rules";
+export { CART_BLOCKS, SUPPLY_BLOCKS } from "../systems/goods/supply";
+export type { CartBlockReason, RoadGapAnswer, SupplyBlockReason } from "../systems/goods/supply";
 export { RUIN_NONE, RUIN_REBUILT, RUIN_RUBBLE } from "../entities/buildings";
 // The ledger's lines (text keys), the goal vocabulary and the states of a mission.
 // Why the Council sends rings and how the purse stands (text keys).

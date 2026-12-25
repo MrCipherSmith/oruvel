@@ -10,6 +10,11 @@
 //   demolish   a drag clears a rectangle; it asks first when houses with residents, buildings
 //              with goods or workers, many buildings or a long stretch of road would go.
 //
+// A mark on the ground keeps its promise (D_round_3_first_player). The tile under the pointer
+// is the north-west corner of what is placed; where that does not fit, the footprint settles
+// onto the nearest place that fits and still covers the tile (`settled`). So a click on any
+// marked tile places something, and the ghost shows beforehand exactly where it will stand.
+//
 // The tool stays in hand after a gesture, so that the next one can follow at once; it is put
 // down by Escape, a right click or its button in the dock (D_tools_stay).
 // The simulation has the last word on every command; its refusal reason is shown at the
@@ -37,6 +42,9 @@ export const SHELL_REASONS = {
   unknownRoad: "reject.content.unknownRoad",
   unknownBuilding: "reject.content.unknownBuilding",
 } as const;
+
+/** The core's word for ground that takes the building and only wants a road: the faint marks. */
+const WANTS_ROAD: ReasonCode = "reject.building.tooFarFromRoad";
 
 /** The outcome of a command, as the loop reports it (`CommandResult` of the loop fits). */
 export interface ToolCommandResult {
@@ -142,6 +150,29 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
 
   const firstBlocked = (pieces: readonly PreviewPiece[]): PreviewPiece | undefined => pieces.find((piece) => !piece.valid);
 
+  /**
+   * Where a footprint stands for the tile it is asked for: the corner given, when it fits
+   * there; else the nearest corner from which the footprint covers the tile and fits; else
+   * the nearest that only wants a road; else the corner given, whose refusal is then said.
+   */
+  const settled = (tile: Tile, corner: Tile, w: number, h: number, check: (x: number, y: number) => ReasonCode | null): Tile => {
+    let best = corner;
+    let bestRank = 2;
+    let bestSteps = 0;
+    for (let y = tile.y - h + 1; y <= tile.y; y++) {
+      for (let x = tile.x - w + 1; x <= tile.x; x++) {
+        const reason = check(x, y);
+        const rank = reason === null ? 0 : reason === WANTS_ROAD ? 1 : 2;
+        const steps = Math.abs(x - corner.x) + Math.abs(y - corner.y);
+        if (rank > bestRank || rank === 2 || (rank === bestRank && steps >= bestSteps)) continue;
+        best = { x, y };
+        bestRank = rank;
+        bestSteps = steps;
+      }
+    }
+    return best;
+  };
+
   const planRoad = (from: Tile, to: Tile): Plan => {
     const road = world.road(tool.id);
     if (road === null) return { preview: priced([], 0, SHELL_REASONS.unknownRoad, undefined, false), at: to };
@@ -163,7 +194,8 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
     return { preview: priced(pieces, fresh * road.cost, reason, undefined, true), at: blocked === undefined ? to : cornerOf(blocked), path };
   };
 
-  const planBuilding = (facts: BuildingFacts, at: Tile): Plan => {
+  const planBuilding = (facts: BuildingFacts, tile: Tile): Plan => {
+    const at = settled(tile, tile, facts.w, facts.h, (x, y) => world.checkBuilding(tool.id, x, y));
     const piece = pieceAt({ x: at.x, y: at.y, w: facts.w, h: facts.h }, world.checkBuilding(tool.id, at.x, at.y));
     const preview = priced([piece], facts.cost, piece.reason, undefined, true);
     // Allowed, but it would stand idle: the preview says so before the rings are spent.
@@ -172,8 +204,16 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
   };
 
   const planLots = (facts: BuildingFacts, from: Tile, to: Tile): Plan => {
+    const check = (x: number, y: number): ReasonCode | null => world.checkBuilding(tool.id, x, y);
+    const lay = (grid: readonly Tile[]): PreviewPiece[] => grid.map((lot) => pieceAt({ x: lot.x, y: lot.y, w: facts.w, h: facts.h }, check(lot.x, lot.y)));
     const grid = lotGrid(from, to, facts.w, facts.h);
-    const pieces = grid.map((lot) => pieceAt({ x: lot.x, y: lot.y, w: facts.w, h: facts.h }, world.checkBuilding(tool.id, lot.x, lot.y)));
+    let pieces = lay(grid);
+    const first = grid[0];
+    if (first !== undefined && !pieces.some((piece) => piece.valid)) {
+      // No lot fits where the drag began: the whole grid settles with its first lot.
+      const corner = settled(from, first, facts.w, facts.h, check);
+      if (corner.x !== first.x || corner.y !== first.y) pieces = lay(grid.map((lot) => ({ x: lot.x + corner.x - first.x, y: lot.y + corner.y - first.y })));
+    }
     const fitting = pieces.filter((piece) => piece.valid);
     const blocked = firstBlocked(pieces);
     // Lots fill what they can (FR-HOUS-01): only a rectangle where none fits is refused.
@@ -190,7 +230,10 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
   const planPlot = (facts: BuildingFacts, from: Tile, to: Tile, isClick: boolean): Plan => {
     const drawn = facts.drawn ?? { minSide: 1, maxSide: 1, costPerTile: facts.cost };
     // A click, and the ghost before a drag, stand for the smallest plot.
-    const rect = isClick ? { x: from.x, y: from.y, w: drawn.minSide, h: drawn.minSide } : rectOf(from, to);
+    const least = drawn.minSide;
+    const rect = isClick
+      ? { ...settled(from, from, least, least, (x, y) => world.checkPlot(tool.id, { x, y, w: least, h: least })), w: least, h: least }
+      : rectOf(from, to);
     let reason: ReasonCode | null;
     let params: TextParams | undefined;
     if (Math.min(rect.w, rect.h) < drawn.minSide) {

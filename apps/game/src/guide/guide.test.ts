@@ -72,6 +72,25 @@ describe("the guide's steps", () => {
     }
   });
 
+  it("round 3, D-6: a piece of path in the desert does not tick the first step; the line then says why", () => {
+    expect(missionGuide({ ...facts({ roadTiles: 1 }), roadByPlain: false }, false)).toMatchObject({ current: "road", lineKey: "guide.step.road.far", category: "roads" });
+    expect(missionGuide({ ...facts({ roadTiles: 1 }), roadByPlain: true }, false).current).toBe("lots");
+    expect(missionGuide({ ...facts({}), roadByPlain: false }, false).lineKey).toBe("guide.step.road");
+  });
+
+  it("round 3: while famine is counted the line is about what is missing, before the watch post and before every other step", () => {
+    const grown = { roadTiles: 9, houses: 40, wells: 2, plots: 6, storages: 1, stalls: 3, fireRiskTop: 60 };
+    const fire = { risk: 60, cap: 100 };
+    expect(missionGuide({ ...facts(grown), fire }, false)).toMatchObject({ current: "post", lineKey: "guide.step.post.risk" });
+    const starving = missionGuide({ ...facts(grown), fire, lack: { step: "store", key: "report.supply.apart" } }, false);
+    expect(starving).toMatchObject({ current: "store", lineKey: "report.supply.apart", category: "stores_trade" });
+    expect(starving.steps.find((step) => step.id === "store")?.done).toBe(false);
+    // Nothing else is open, and the guide is still not finished.
+    expect(missionGuide({ ...facts({ ...grown, posts: 1 }), lack: { step: "plot", key: "town.missing.food", params: { month: "x" } } }, false)).toMatchObject({ current: "plot", lineParams: { month: "x" } });
+    // A step that was never done keeps its own words: they say what to build.
+    expect(missionGuide({ ...facts({ ...grown, stalls: 0 }), fire, lack: { step: "store", key: "town.missing.stall" } }, false)).toMatchObject({ current: "store", lineKey: "guide.step.stall" });
+  });
+
   it("while the Council's grain waits, the store step says that it comes to the first granary, once, and what the stall does with it", () => {
     const grain = { amount: 20, good: "good.barley.name" as const };
     const withGrain = (town: Partial<TownFacts>) => missionGuide({ ...facts(town), councilGrain: grain }, false);

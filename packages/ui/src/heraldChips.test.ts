@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import type { HeraldLine } from "./guidance";
-import { HERALD_VIEW, chipWords, heraldLayout, mostFewer } from "./heraldChips";
+import en from "../../content/text/en.json";
+import ru from "../../content/text/ru.json";
+import { CHIP_KEYS, HERALD_VIEW, chipWords, heraldLayout, mostFewer } from "./heraldChips";
 
 const line = (id: number): HeraldLine => ({
   id, topic: `t${String(id)}`, severity: "warning", textKey: "herald.storesEmpty", manyKey: null, count: 1, adviceKey: null, hasPlace: false, year: 1, monthKey: "calendar.month.mudfoot", day: 1,
@@ -39,6 +41,20 @@ describe("the few words of a chip", () => {
 
   it("cuts one endless word at the limit", () => {
     expect(chipWords("x".repeat(60))).toBe(`${"x".repeat(HERALD_VIEW.chipChars)}…`);
+  });
+});
+
+describe("the chips of standing troubles have words of their own (round 3, first-time player D-8)", () => {
+  it("each names its trouble whole in both languages, within a chip's length", () => {
+    for (const catalogue of [ru, en] as Record<string, string>[]) {
+      for (const [sentence, chip] of Object.entries(CHIP_KEYS)) {
+        expect(catalogue[sentence], sentence).toBeDefined();
+        const words = (catalogue[chip] ?? "").replace("{count}", "12");
+        expect(words.length, chip).toBeGreaterThan(0);
+        expect(words.length, chip).toBeLessThanOrEqual(HERALD_VIEW.chipChars);
+        expect(words, chip).not.toMatch(/[{…]/u);
+      }
+    }
   });
 });
 

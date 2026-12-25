@@ -23,6 +23,12 @@
   pointer-events: none;
 }
 
+/* No room above the pointer: under it. */
+.refusal[data-side="below"] {
+  inset-block-start: var(--rc-at-y);
+  transform: translate(-50%, 1.5rem);
+}
+
 .refusal svg {
   margin-block-start: 0.125rem;
   color: var(--rc-falling);

@@ -139,31 +139,35 @@ void main(void) {
   if (mark > 0.5 && top > 0.5) {
     // Where the tool in hand may stand. The sign must read on the pale dry ground and on the
     // green plain alike, so it is a pair like the terrace lines: a light shape with a dark
-    // rim. The grade is told by the shape, not by colour alone: a filled lozenge (it will
-    // work here), a hollow one (it may stand; something is still to come), a small bar in
-    // the warning colour (it may stand and will not work well). The marked ground as a whole
-    // has a faint light tint and a dark-and-light line along its edge, which is what is left
-    // of it in the farthest view. Ground that only wants a road has the same signs, smaller
-    // and fainter, and no edge line.
+    // rim. The grade is told by the shape, not by colour alone, and the shapes differ in how
+    // much of the tile is light, so that they still differ when a tile is a few pixels wide
+    // (D_round_3_first_player): a big filled lozenge on lightened ground (it will work here),
+    // a wide thin outline whose middle is plain ground (it may stand; something is still to
+    // come), a bar in the warning colour (it may stand and will not work well). The marked
+    // ground has a dark-and-light line along its edge, which is what is left of it in the
+    // farthest view. Ground that only wants a road has the same signs, smaller and fainter,
+    // and no edge line.
     float roadFirst = step(${(MARK_ROAD_FIRST - 0.5).toFixed(1)}, mark);
     float grade = mark - ${MARK_ROAD_FIRST.toFixed(1)} * roadFirst;
     float poor = step(2.5, grade);
     float fair = step(1.5, grade) * (1.0 - poor);
     vec2 c = abs(f - vec2(0.5));
-    float size = 0.27 - 0.07 * roadFirst;
+    float size = 0.36 - 0.08 * roadFirst;
     float lozenge = c.x + c.y;
     float shape = 1.0 - step(size, lozenge);
-    float rim = (1.0 - step(size + 0.07, lozenge)) * (1.0 - shape);
+    // The outline has no dark rim: with one it would be as heavy as the filled sign.
+    float rim = (1.0 - step(size + 0.07, lozenge)) * (1.0 - shape) * (1.0 - fair);
     // Hollow: the inside of the lozenge is cut out.
-    float hole = fair * (1.0 - step(size - 0.11, lozenge));
+    float hole = fair * (1.0 - step(size - 0.07, lozenge));
     // Poor: a short bar instead of the lozenge.
-    float bar = (1.0 - step(size, c.x)) * (1.0 - step(0.07, c.y));
-    float barRim = (1.0 - step(size + 0.06, c.x)) * (1.0 - step(0.13, c.y)) * (1.0 - bar);
+    float barSize = size - 0.09;
+    float bar = (1.0 - step(barSize, c.x)) * (1.0 - step(0.07, c.y));
+    float barRim = (1.0 - step(barSize + 0.06, c.x)) * (1.0 - step(0.13, c.y)) * (1.0 - bar);
     shape = mix(shape * (1.0 - hole), bar, poor);
     rim = mix(rim, barRim, poor);
     float strength = 1.0 - 0.5 * roadFirst;
     vec3 signColor = mix(okColor, warnColor, poor);
-    lit = mix(lit, okColor, 0.12 * (1.0 - roadFirst) * (1.0 - poor));
+    lit = mix(lit, okColor, 0.24 * (1.0 - 0.6 * roadFirst) * (1.0 - poor) * (1.0 - fair));
     // The edge of ground that takes the tool now (not of ground that waits for a road).
     float edgeOut = 0.0;
     float edgeIn = 0.0;

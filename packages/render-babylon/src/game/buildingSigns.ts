@@ -1,4 +1,4 @@
-// The signs over buildings: nobody works here, no road leads here, fire may break out here
+// The signs over buildings: nobody works here, no road leads here, a stall here has nothing to sell, fire may break out here
 // (a warning before the fire; a building that burns has no sign, its fire is drawn on it)
 // (docs/style-guide.md, "Signs over buildings"; decision D_signs_speak).
 //

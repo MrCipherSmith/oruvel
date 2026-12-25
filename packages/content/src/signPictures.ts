@@ -13,8 +13,8 @@
 import raw from "../data/sign-pictures.json";
 import { asArray, asId, asObject, ContentError, rejectUnknownKeys, requireNote } from "./schema/validate";
 
-/** What a sign over a building says: nobody works here, no road leads here, fire may break out here (it does not burn yet). */
-export const SIGN_KINDS = ["noHands", "noRoad", "fireRisk"] as const;
+/** What a sign over a building says: nobody works here, no road leads here, fire may break out here (it does not burn yet), a stall here has nothing to sell. */
+export const SIGN_KINDS = ["noHands", "noRoad", "fireRisk", "noGoods"] as const;
 export type SignKind = (typeof SIGN_KINDS)[number];
 
 /** A full sign, or the small one of a building that waits behind others for the same thing. */
