@@ -23,9 +23,11 @@ import {
 import { createFloodOutlook } from "../guide/floodOutlook";
 import { nextStep, stepParams } from "../guide/councilSteps";
 import { haulWords } from "../refbook/haulFacts";
-import { bookTopicOf as topicOfKind, roundNotes, roundOf, watchCauseLine, watchOver } from "../refbook/watchFacts";
+import { bookTopicOf as topicOfKind, roundNotes, roundOf, shortRoundNotes, watchCauseLine, watchOver } from "../refbook/watchFacts";
 import { createDoneReader, createGoalReader, createMonthlyChange, moodSample, type GoodPicture } from "./cityReadings";
 import type { GameLoop, LoopClock } from "./gameLoop";
+import { createTownBuildings } from "./townBuildings";
+import { createTownReader } from "./townSample";
 import { BRIDGE_TUNABLES, type BridgeTunables } from "./tunables";
 
 /** Replaces single values of the sample; without a reader the view is read. */
@@ -131,6 +133,16 @@ const ROLE_CATEGORY: Readonly<Record<BuildingRole, BuildCategoryId>> = {
   garden: "works",
   plain: "works",
 };
+/**
+ * In a town that pays its own way the work a building does says more than its role: water is
+ * carried from "Water and food", the hall and the reckoner stand with the other services of the
+ * town, and what makes a street pleasant stands with its houses. Mission 1 has none of these.
+ */
+const categoryOf = (kind: BuildingKindDef, content: ContentDb): BuildCategoryId => {
+  if (kind.role === "service_post" && content.labour.sectors[kind.sector]?.id === "water_food") return "water_food";
+  if (kind.role === "hall") return "care";
+  return kind.role === "garden" ? "homes" : ROLE_CATEGORY[kind.role];
+};
 
 // GAP: content has no purpose line per kind. The key is formed from the name key.
 /**
@@ -158,6 +170,11 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   const monthlyChange = createMonthlyChange(calendar.months.length, Math.floor(view.start.startTick / ticksPerMonth));
   const readGoals = createGoalReader(view, content, options.goodPicture);
   const readDone = createDoneReader(view, content, mission, options.goodPicture);
+
+  // The town that pays its own way (D_m2_panels): null and unasked in mission 1.
+  const picture: GoodPicture = options.goodPicture ?? (() => null);
+  const readTown = createTownReader({ view, content, mission, picture });
+  const town = content.town === null ? null : createTownBuildings(view, content, mission, picture);
 
   const floodOutlook = createFloodOutlook(view);
 
@@ -317,7 +334,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       const entry = kind.plot === null
         ? entryFor(choice, kind.nameKey, kind.cost, "each", spendable(kind.id))
         : entryFor(choice, kind.nameKey, kind.plot.costPerTile, "tile", spendable(kind.id));
-      put(ROLE_CATEGORY[kind.role], grainWaits && grainStore(kind) ? { ...entry, purposeKey: COUNCIL_GRAIN_PURPOSE } : entry);
+      put(categoryOf(kind, content), grainWaits && grainStore(kind) ? { ...entry, purposeKey: COUNCIL_GRAIN_PURPOSE } : entry);
     });
     buildFunds = funds;
     buildGrain = grainWaits;
@@ -362,6 +379,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       victory: victorySample(),
       purse: purseSample(city),
       people: peopleSample(city),
+      town: readTown(),
       // One text at the pointer is enough: a refusal says more than the hint.
       hint: refusal === null ? hint : null,
       draft,
@@ -578,7 +596,8 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     // do not hold what is needed" over "in stock: barley, 16").
     const said = haulReason(slot, "supply");
     const cut = buildings.report(slot) === "report.store.nothing" && buildings.stockTotal(slot) > 0 && said !== null ? said : null;
-    const reason: ReasonLine | null = cut === null ? said : null;
+    const own: ReasonLine | null = cut === null ? said : null;
+    const reason = town === null || burning(slot) ? own : town.reason(slot, kind, own);
     // That it is the last it will get is worth a word, and why: an empty store, or a road.
     const lastStock = cut !== null;
     const need = buildings.workersNeeded(slot);
@@ -594,13 +613,21 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
           housesServed: buildings.housesServed(slot),
         };
     // A building that sends a patrol walker: how its round goes and what it covers (refbook/watchFacts.ts).
-    const round = roundOf(view, content, slot);
+    const making = town?.making(slot, kind);
+    const store = town?.store(slot, kind);
+    const switched = town?.switchOf(slot);
+    // Nobody sets out from a building that is switched off.
+    const round = (switched?.off ?? null) === null ? roundOf(view, content, slot) : null;
     return {
-      slot: "building", titleKey: kind.nameKey, actions: ["demolish"], reason, ...fireOf(slot), ...water,
+      slot: "building", titleKey: kind.nameKey, reason,
+      actions: [...(switched === undefined || switched.off === "sector" ? [] : [switched.off === null ? "switchOff" as const : "switchOn" as const]), "demolish"],
+      ...(town === null || kind.water !== null ? {} : { purposeKey: purposeKeyOf(kind.nameKey) }),
+      ...(making === undefined ? {} : { making }), ...(store === undefined ? {} : { store }), ...(switched === undefined ? {} : { switch: switched }),
+      ...(content.town !== null && buildings.kind[slot] === content.town.taxHall ? { page: "treasury" as const } : {}), ...fireOf(slot), ...water,
       ...(round === null && cut === null ? {} : {
         notes: [
           ...(cut === null || cut.key === "report.supply.noStore" ? [] : [{ key: cut.key, ...(cut.params === undefined ? {} : { params: cut.params }), warn: true }]),
-          ...(round === null ? [] : roundNotes(round)),
+          ...(round === null ? [] : town === null ? roundNotes(round) : shortRoundNotes(round)),
         ],
       }),
       ...(bookTopicOf(kind) === null ? {} : { bookTopic: bookTopicOf(kind) as string }),

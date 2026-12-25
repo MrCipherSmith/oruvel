@@ -26,7 +26,7 @@ export interface RefBookOptions {
 }
 
 export function createRefBook(options: RefBookOptions): RefBookBridge {
-  const keys = keyList(options.mac);
+  const keys = keyList(options.mac, HOTKEYS, options.content.town !== null);
   const own = HOTKEYS.find((hotkey) => hotkey.action.kind === "open" && hotkey.action.panel === "almanac");
   let stoppedTime = false;
   return {

@@ -190,6 +190,23 @@ Commands of line 1: `setTaxStep {step}`, `setWageStep {step}`, `setSectorOrder {
 `switchSector {sector, on}`, `switchBuilding {x, y, on}`; refused with `reject.town.*`. Events: `monthSettled {tax, wagesDue,
 wagesPaid, funds}`, `storesFull {year, families}`. The annals have `tax`, `wages`, `wagesUnpaid` for every month.
 
+**4b is built** (D_m2_panels) on these fields. What the rules do not say yet is shown from a staged view in
+`pnpm shot --mission2` and in tests (`apps/game/src/stagedTown.ts`; delete it when lines 2 and 3 are done). A field that
+is empty leaves its part out: no crown sign while `strands()` is empty, no order page while `order()` is null, a plain
+building panel while `producer(slot)` is null.
+
+Wanted from the rules, because a panel needs it and the view has no such field:
+
+| Line | Wanted | Read today as | Without it |
+|---|---|---|---|
+| 3 | `WareOrderAnswer.taken`: units taken on, `null` while Naveth waits for the answer | optional (`OrderWish` in `townSample.ts`) | the whole order counts as taken on, and no answer is asked for |
+| 3 | commands to answer (all, half, none) and to send what is ready, and their refusals | `UiBridge.answerOrder(share)`, `UiBridge.sendOrder()`, both optional; the shell does not give them yet | the page shows the order without its buttons |
+| 3 | half of an odd order: the page says "rounded up" | `halfOf` in `townSample.ts` | the rule must round the same way or name the figure itself |
+| 3 | which ware leaves first and how the payment is rounded: the page takes the mission's order of goods and rounds the sum down | `order()` in `townSample.ts` | the figure on the button could differ by a ring |
+| 3 | `KnotAnswer.monthsHeld` for "no larder empty for so many months" | optional (`KnotWish`) | the knot says "every house has food now", without the count |
+| 3 | `"strand"` in the core's `GoalKind` | named beside the core's kinds in `cityReadings.ts` | the goal is missing in the top bar; the letter has it |
+| 3 | an event when a knot is tied or comes loose, an order comes or ends, and families are announced | found by looking once a day (`townCards.ts`) | none; the look is kept for loaded towns |
+
 ### Line 5. Mission 2 opens
 
 | Task | What | From |

@@ -65,7 +65,10 @@ export type GoodPicture = (goodId: string) => string | null;
 
 type GoalLabel = Pick<GoalSample, "id" | "kind" | "picture" | "labelKey" | "labelParams">;
 
-function goalLabel(goal: Pick<GoalAnswer, "kind" | "good" | "tier">, index: number, content: ContentDb, picture: GoodPicture): GoalLabel {
+/** What names a goal. The core has no rule for a goal about the crown yet, so its kind stands here beside the core's own. */
+type NamedGoal = Pick<GoalAnswer, "good" | "tier"> & { readonly kind: GoalAnswer["kind"] | "strand"; readonly strand?: number };
+
+function goalLabel(goal: NamedGoal, index: number, content: ContentDb, picture: GoodPicture): GoalLabel {
   const { kind } = goal;
   const id = `${kind}-${String(index)}`;
   switch (kind) {
@@ -84,6 +87,8 @@ function goalLabel(goal: Pick<GoalAnswer, "kind" | "good" | "tier">, index: numb
       return { id, kind, labelKey: "goal.funds.label" };
     case "promises_kept":
       return { id, kind, labelKey: "goal.promisesKept.label" };
+    case "strand":
+      return { id, kind, labelKey: "goal.strand.label", labelParams: { strand: { key: content.strands?.strands[goal.strand ?? -1]?.nameKey ?? "" } } };
   }
 }
 
@@ -133,8 +138,7 @@ export function storedUnits(buildings: SimView["buildings"], content: ContentDb,
 export function createDoneReader(view: Pick<SimView, "mission" | "city"> & Town, content: ContentDb, mission: MissionSpec | null, picture: GoodPicture = () => null): () => MissionDoneSample | null {
   if (mission === null) return () => null;
   const labels = mission.goals.map((goal, index) =>
-    // A strand's goal has no sign and no rule yet: no mission the game can start names one (docs/planning/m2-build-plan.md).
-    goalLabel({ kind: goal.kind as GoalAnswer["kind"], good: goal.kind === "stock" ? goal.good : -1, tier: goal.kind === "housing_tier" ? goal.tier : -1 }, index, content, picture));
+    goalLabel({ kind: goal.kind, ...(goal.kind === "strand" ? { strand: goal.strand } : {}), good: goal.kind === "stock" ? goal.good : -1, tier: goal.kind === "housing_tier" ? goal.tier : -1 }, index, content, picture));
   const inHouses = (tier: number): number => {
     const { buildings } = view;
     let people = 0;
@@ -155,9 +159,10 @@ export function createDoneReader(view: Pick<SimView, "mission" | "city"> & Town,
           return [{ ...label, value: inHouses(goal.tier) }];
         case "funds":
           return [{ ...label, value: view.city().funds }];
+        case "strand":
+          return view.mission.strands().filter((strand) => strand.strand === goal.strand).map((strand) => ({ ...label, value: strand.tied }));
         // The view keeps no count of promises outside a goal.
         case "promises_kept":
-        case "strand":
           return [];
       }
     });

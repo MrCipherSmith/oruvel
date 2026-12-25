@@ -10,18 +10,21 @@ import type { GoalSample } from "../bridge";
 import { CategoryGlyph, PersonGlyph, RingsGlyph, TiedCordGlyph } from "./glyphs";
 import { PennantGlyph } from "./guidanceGlyphs";
 import styles from "./GoalPills.module.css";
+import { CrownGlyph } from "./townGlyphs";
 
 /** The picture says nothing to a screen reader: the goal's button has the words. */
 const NO_WORDS = "";
 
 /** One sign per kind of goal the core knows; a new kind without a sign does not compile. */
-export const GOAL_SIGNS: Readonly<Record<GoalKind, () => ComponentChildren>> = {
+export const GOAL_SIGNS: Readonly<Record<GoalKind | "strand", () => ComponentChildren>> = {
   population: PersonGlyph,
   // A jar, as on the dock's stores: any food, or a good without a picture.
   stock: () => <CategoryGlyph category="stores_trade" />,
   housing_tier: () => <CategoryGlyph category="homes" />,
   funds: RingsGlyph,
   promises_kept: TiedCordGlyph,
+  // A goal about the crown (mission 2); the core names the kind once its rule stands.
+  strand: CrownGlyph,
 };
 
 export function GoalIcon({ goal }: { readonly goal: Pick<GoalSample, "kind" | "picture"> }) {

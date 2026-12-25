@@ -7,7 +7,7 @@
 // What is NOT here: anything about the town as it stands now. That is the panels' work
 // (watchFacts.ts for the watch); the book says how the rules go.
 
-import { SIGN_KINDS, type BuildingKindDef, type ContentDb, type MissionSpec, type TextKey } from "@rc/content";
+import { SIGN_KINDS, type BuildingKindDef, type ContentDb, type KnotDef, type MissionSpec, type TextKey } from "@rc/content";
 import type { BookEntry, BookFigure, BookLine, BookSample, BookSection, TextParams } from "@rc/ui";
 
 import { stepParams, type StepTerms } from "../guide/councilSteps";
@@ -88,6 +88,26 @@ export function smallestCrew(need: number, minPercent: number): number {
 /** Days between two rounds with a part of the crew: the rule of `sendPatrols`. */
 export const intervalWith = (intervalDays: number, need: number, staff: number): number => (need === 0 || staff >= need ? intervalDays : ceilDiv(intervalDays * need, staff));
 
+/** What a knot of the crown asks, as a figure: its name and the condition with its numbers. */
+function knotFigure(content: ContentDb, knot: KnotDef): BookFigure {
+  const labelKey = knot.nameKey;
+  const { condition } = knot;
+  switch (condition.kind) {
+    case "water_share":
+      return figure(labelKey, "book.val.knot.water", { percent: condition.percent });
+    case "service_share":
+      return figure(labelKey, "book.val.knot.service", { percent: condition.percent, service: name(content.services[condition.service]?.nameKey ?? "book.val.none") });
+    case "no_empty_larder":
+      return figure(labelKey, "book.val.knot.larder", { months: months(condition.months) });
+    case "food_in_store":
+      return figure(labelKey, "book.val.knot.store", { months: months(condition.months) });
+    case "labour_in_balance":
+      return figure(labelKey, "book.val.knot.hands", { idle: content.labour.unemploymentWarnPercent, vacant: content.labour.shortageWarnPercent });
+    case "years_in_gain":
+      return figure(labelKey, "book.val.knot.gain", { count: condition.years });
+  }
+}
+
 // ---------------------------------------------------------------- the book
 
 export function buildBook(inputs: BookInputs): BookSample {
@@ -167,6 +187,31 @@ export function buildBook(inputs: BookInputs): BookSample {
     return out;
   };
 
+  // ---- what the kinds of a town that pays its own way say (mission 2); null for the kinds of mission 1
+  const goodName = (index: number | undefined): Named => name(content.goods[index ?? -1]?.nameKey ?? "book.val.none");
+  const townLines = (kind: BuildingKindDef): BookLine[] | null => {
+    const { town } = content;
+    if (town === null) return null;
+    const recipe = kind.producer?.recipes[0];
+    if (recipe !== undefined) {
+      const batch = { good: goodName(recipe.output.good), units: measures(recipe.output.units), days: days(recipe.cycleDays) };
+      const input = recipe.inputs[0];
+      return [
+        input === undefined ? line("book.building.camp.1", batch) : line("book.building.craft.1", { ...batch, input: goodName(input.good), need: measures(input.units) }),
+        line(input === undefined ? "book.building.camp.2" : "book.building.craft.2"), line("book.building.craft.3"),
+      ];
+    }
+    if (kind.role === "hall") return [line("book.building.hall.1"), line("book.building.hall.2"), ...(kind.onePerTown ? [line("book.building.hall.3")] : [])];
+    if (kind.role === "garden") return [line("book.building.garden.1"), line("book.building.garden.2")];
+    if (kind.storage !== null && !kind.storage.accepts.includes("food")) return [line("book.building.yard.1"), line("book.building.yard.2"), line("book.building.yard.3")];
+    if (kind.vendor?.sells.includes("crafted") === true) return [line("book.building.court.1"), line("book.building.court.2"), line("book.building.stall.4")];
+    if (kind.patrol !== null && kind.role === "service_post" && kind.service !== risk.fireService) {
+      const own: TextKey = kind.carriedWaterLevel > 0 ? "book.building.post.water" : kind.service === town.healService ? "book.building.post.heal" : kind.service === town.taxService ? "book.building.post.tax" : "book.building.post.service";
+      return [line(own), line("book.building.post.round", { days: days(kind.patrol.intervalDays), steps: tiles(kind.patrol.stepBudget), radius: within(walkers.serviceRadius) }), line("book.building.post.lasts", { days: days(content.services[kind.service]?.durationDays ?? 0) })];
+    }
+    return null;
+  };
+
   // ---- what each building says in words
   const buildingLines = (kind: BuildingKindDef): BookLine[] => {
     if (kind.role === "house") {
@@ -192,6 +237,8 @@ export function buildBook(inputs: BookInputs): BookSample {
         line("book.building.plot.4"),
       ];
     }
+    const own = townLines(kind);
+    if (own !== null) return own;
     if (kind.storage !== null) {
       return [line("book.building.store.1"), line("book.building.store.2"), line("book.building.store.3", { crew: workers(crewOf(kind)) })];
     }
@@ -214,16 +261,39 @@ export function buildBook(inputs: BookInputs): BookSample {
     }
     return [line("book.building.unknown")];
   };
+  const townSee = (kind: BuildingKindDef): string[] | null =>
+    content.town === null || townLines(kind) === null ? null
+      : kind.role === "garden" ? ["houses.steps"]
+        : kind.role === "hall" || kind.service === content.town.taxService ? ["treasury.tax"]
+          : kind.role === "service_post" ? ["buildings.services", "goals.crown"] : ["buildings.crafts", "houses.sectors"];
   const buildingSee = (kind: BuildingKindDef): string[] =>
-    kind.role === "house" ? ["houses.steps", "houses.needs"]
+    townSee(kind) ?? (kind.role === "house" ? ["houses.steps", "houses.needs"]
       : kind.water !== null ? ["houses.needs"]
         : kind.plot !== null ? ["river.plots", "river.silt"]
           : kind.storage !== null || kind.vendor !== null ? ["food.chain", "houses.hands"]
-            : kind.patrol !== null ? ["fire.watch", "houses.hands"] : [];
+            : kind.patrol !== null ? ["fire.watch", "houses.hands"] : []);
   /** The entry of a kind: its role gives the id the links use, so that a second well kind would still be found. */
   const buildingEntryId = (kind: BuildingKindDef): string => `buildings.${kind.id}`;
 
   const roads = mission.allowedRoads.flatMap((index) => (content.roads[index] === undefined ? [] : [content.roads[index]]));
+  const townBuildings: BookEntry[] = content.town === null ? [] : [
+    {
+      id: "buildings.crafts", titleKey: "book.town.crafts", picture: picture("goods", "baskets"),
+      lines: [line("book.town.crafts.1"), line("book.town.crafts.2", { send: content.town.sendAtPercent, ask: content.town.askAtPercent }), line("book.town.crafts.3"), line("book.town.crafts.4")],
+      figures: kinds.flatMap((kind) => {
+        const recipe = kind.producer?.recipes[0];
+        return recipe === undefined ? [] : [figure(kind.nameKey, "book.val.batch", { good: goodName(recipe.output.good), units: measures(recipe.output.units), days: days(recipe.cycleDays) })];
+      }),
+      see: ["houses.sectors", ...(mission.wareOrder === null ? [] : ["treasury.order"])],
+    },
+    {
+      id: "buildings.services", titleKey: "book.town.services", picture: picture("buildings", kinds.find((kind) => kind.role === "service_post" && kind.service !== risk.fireService)?.id ?? ""),
+      lines: [line("book.town.services.1", { radius: within(walkers.serviceRadius) }), line("book.town.services.2"), line("book.town.services.3")],
+      figures: kinds.flatMap((kind) => (kind.role === "service_post" && kind.service !== risk.fireService && kind.patrol !== null
+        ? [figure(kind.nameKey, "book.val.lasts", { days: days(content.services[kind.service]?.durationDays ?? 0), every: days(kind.patrol.intervalDays) })] : [])),
+      see: [...(content.strands === null ? [] : ["goals.crown"]), "houses.needs"],
+    },
+  ];
   const buildings: BookSection = {
     id: "buildings", titleKey: "book.section.buildings", noteKey: "book.section.buildings.note",
     entries: [
@@ -243,6 +313,7 @@ export function buildBook(inputs: BookInputs): BookSample {
         picture: picture(kind.plot !== null ? "ground" : "buildings", kind.role === "house" ? `${kind.id}@empty` : kind.id),
         lines: buildingLines(kind), figures: buildingFigures(kind), see: buildingSee(kind),
       })),
+      ...townBuildings,
     ],
   };
 
@@ -447,8 +518,16 @@ export function buildBook(inputs: BookInputs): BookSample {
           ...kinds.filter((kind) => kind.workers > 0).map((kind) => plain(kind.nameKey, workers(kind.workers))),
           figure("book.fig.wages", mission.councilPaysWages ? "book.val.wages.council" : "book.val.wages.town"),
         ],
-        see: [...(post === undefined ? [] : [buildingEntryId(post)]), "food.chain"],
+        see: [...(post === undefined ? [] : [buildingEntryId(post)]), "food.chain", ...(content.town === null ? [] : ["houses.sectors"])],
       },
+      ...(content.town === null ? [] : [{
+        id: "houses.sectors", titleKey: "book.town.sectors" as TextKey, ...person("townspeople"),
+        lines: [line("book.town.sectors.1"), line("book.town.sectors.2"), line("book.town.sectors.3"), line("book.town.sectors.4")],
+        figures: [
+          figure("book.fig.warnIdle", "book.val.percent", { percent: labour.unemploymentWarnPercent }), figure("book.fig.warnVacant", "book.val.percent", { percent: labour.shortageWarnPercent }),
+        ],
+        see: ["houses.hands", "treasury.wages"],
+      }]),
     ],
   };
 
@@ -635,6 +714,38 @@ export function buildBook(inputs: BookInputs): BookSample {
   const debtLimit = Math.abs(terms.debtLimit);
   const deeds = terms.steps.length > 0;
   const asks = terms.questions === false ? null : mission.councilQuestions;
+  const { town } = content;
+  const { wareOrder } = mission;
+  const stepWords = (delay: number): Counted | Named => (delay < 0 ? name("book.val.noRise") : counted("book.n.checks", delay));
+  const townPurse: BookEntry[] = town === null ? [] : [
+    {
+      id: "treasury.tax", titleKey: "book.town.tax", picture: picture("buildings", content.buildings[town.taxHall]?.id ?? ""),
+      lines: [
+        line("book.town.tax.1", { hall: name(content.buildings[town.taxHall]?.nameKey ?? "book.val.none") }), line("book.town.tax.2", { days: days(content.services[town.taxService]?.durationDays ?? 0) }),
+        line("book.town.tax.3"), line("book.town.tax.4"),
+      ],
+      figures: [
+        ...economy.taxStepsPercent.map((percent, step) => figure("book.fig.taxStep", "book.val.taxStep", { rise: stepWords(town.riseDelayByTaxStep[step] ?? 0) }, { percent })),
+        ...Array.from({ length: topTier + 1 }, (_, tier) => tierAt(tier)).flatMap((def) => (def === undefined ? [] : [figure("book.fig.tierTax", "book.val.tierTax", { count: def.taxPerTenResidents }, { tier: name(def.nameKey) })])),
+      ],
+      see: ["treasury.wages", "houses.steps"],
+    },
+    {
+      id: "treasury.wages", titleKey: "book.town.wages", picture: null, sign: "rings",
+      lines: [line("book.town.wages.1", { hands: labour.wageWorkers }), line("book.town.wages.2"), line("book.town.wages.3", { mood: town.unpaidWagesMood })],
+      figures: labour.wageSteps.map((rate, step) => figure("book.fig.wageStep", "book.val.moodPart", { value: (step - labour.defaultWageStep) * labour.moodPerWageStep }, { rings: rings(rate) })),
+      see: ["treasury.tax", "houses.sectors"],
+    },
+    ...(wareOrder === null ? [] : [{
+      id: "treasury.order", titleKey: "book.town.order" as TextKey, picture: picture("goods", content.goods[wareOrder.goods[0] ?? -1]?.id ?? ""),
+      lines: [line("book.town.order.1", { month: monthName(wareOrder.untilMonth) }), line("book.town.order.2"), line("book.town.order.3"), line("book.town.order.4")],
+      figures: [
+        plain("book.fig.orderFirst", measures(wareOrder.firstUnits)), plain("book.fig.orderStep", measures(wareOrder.stepUnits)), plain("book.fig.orderMost", measures(wareOrder.mostUnits)),
+        ...wareOrder.goods.map((good) => figure("book.fig.orderPrice", "book.val.orderPrice", { percent: wareOrder.pricePercent, rings: content.goods[good]?.basePrice ?? 0 }, { good: goodName(good) })),
+      ],
+      see: ["buildings.crafts"],
+    }]),
+  ];
   const treasury: BookSection = {
     id: "treasury", titleKey: "book.section.treasury", noteKey: "book.section.treasury.note",
     entries: [
@@ -645,7 +756,7 @@ export function buildBook(inputs: BookInputs): BookSample {
           ...(mission.yearlyAllowance > 0 ? [line(!deeds ? "book.treasury.rings.2" : asks === null ? "book.treasury.rings.2.deeds" : "book.treasury.rings.2.asks", { allowance: rings(mission.yearlyAllowance) })] : []),
           line("book.treasury.rings.3", { percent: risk.rebuildCostPercent }),
           line("book.treasury.rings.4", { days: days(economy.fullRefundDays), percent: economy.refundPercent }),
-          ...(mission.councilPaysWages ? [line("book.treasury.rings.5")] : []),
+          line(mission.councilPaysWages ? "book.treasury.rings.5" : "book.treasury.rings.5.town"),
         ],
         figures: [
           plain("book.fig.startFunds", rings(terms.startFunds)),
@@ -674,10 +785,11 @@ export function buildBook(inputs: BookInputs): BookSample {
         })),
         see: ["treasury.rings", "goals.mission"],
       }]),
+      ...townPurse,
       {
         id: "treasury.debt", titleKey: "book.treasury.debt", picture: null, sign: "debt",
         lines: [
-          line(terms.debtSelective ? "book.treasury.debt.1.only" : "book.treasury.debt.1", { limit: rings(debtLimit) }),
+          line(!terms.debtSelective ? "book.treasury.debt.1" : mission.councilPaysWages ? "book.treasury.debt.1.only" : "book.treasury.debt.1.town", { limit: rings(debtLimit) }),
           ...(terms.rescueGift > 0 ? [line("book.treasury.debt.2", { gift: rings(terms.rescueGift) })] : []),
           ...(mission.yearlyAllowance > 0 ? [line(deeds ? "book.treasury.debt.3.deeds" : "book.treasury.debt.3", { allowance: rings(mission.yearlyAllowance) })] : []),
           line("book.treasury.debt.4"),
@@ -697,9 +809,20 @@ export function buildBook(inputs: BookInputs): BookSample {
     if (goal.kind === "population") return [plain("goal.population.label", residents(goal.atLeast))];
     if (goal.kind === "stock") return [plain("goal.stock.label.food", measures(goal.atLeast), { good: name(content.goods[goal.good]?.nameKey ?? "book.val.none") })];
     if (goal.kind === "funds") return [plain("goal.funds.label", rings(goal.atLeast))];
+    if (goal.kind === "strand") return [figure("goal.strand.label", "book.val.atLeast", { value: goal.atLeast }, { strand: name(content.strands?.strands[goal.strand]?.nameKey ?? "book.val.none") })];
     if (goal.kind === "housing_tier") return [plain("goal.housingTier.label", residents(goal.residents), { tier: name(tierAt(goal.tier)?.nameKey ?? "book.val.none") })];
     return [figure("goal.promisesKept.label", "book.val.atLeast", { value: goal.atLeast })];
   });
+  const { strands } = content;
+  const crown: BookEntry[] = strands === null || mission.knots.length === 0 ? [] : [{
+    id: "goals.crown", titleKey: "book.town.crown", picture: null, sign: "deeds",
+    lines: [line("book.town.crown.1"), line("book.town.crown.2", { tie: months(strands.tieMonths), loose: months(strands.looseMonths) }), line("book.town.crown.3"), line("book.town.crown.4")],
+    figures: mission.knots.flatMap((index) => {
+      const knot = strands.knots[index];
+      return knot === undefined ? [] : [knotFigure(content, knot)];
+    }),
+    see: ["goals.mission", "buildings.services", "houses.sectors"],
+  }];
   const goals: BookSection = {
     id: "goals", titleKey: "book.section.goals", noteKey: "book.section.goals.note",
     entries: [{
@@ -710,8 +833,8 @@ export function buildBook(inputs: BookInputs): BookSample {
         line("book.goals.mission.3"),
       ],
       figures: goalFigures,
-      see: ["food.chain", "houses.arrivals"],
-    }],
+      see: ["food.chain", "houses.arrivals", ...crown.map((entry) => entry.id)],
+    }, ...crown],
   };
 
   // ---- the town in brief

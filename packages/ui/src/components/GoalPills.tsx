@@ -11,7 +11,6 @@
 
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 
-import { openCouncil } from "../actions";
 import type { DoneFigure, GoalSample } from "../bridge";
 import * as store from "../store";
 import { num, t } from "../text/runtime";
@@ -19,6 +18,7 @@ import { CheckGlyph } from "./glyphs";
 import { GoalIcon } from "./GoalIcon";
 import styles from "./GoalPills.module.css";
 import plate from "./plate.module.css";
+import { CouncilLink } from "./CouncilLink";
 import { BookLink } from "./RefBook";
 
 type Shown = GoalSample | DoneFigure;
@@ -46,7 +46,6 @@ function wordsOf(goal: Shown): string {
 }
 
 const press = (): void => {
-  openCouncil("overview");
   store.statusNote.value = store.statusNote.value === "goals" ? null : "goals";
 };
 
@@ -119,6 +118,7 @@ function GoalsNote({ shown, done }: { readonly shown: readonly Shown[]; readonly
           {goal.noteKey === undefined ? null : <p class={styles.noteWords}>{t(goal.noteKey, goal.noteParams)}</p>}
         </div>
       ))}
+      <CouncilLink page="crown" />
       <BookLink topic="goals" testId="goals-book" />
     </div>
   );

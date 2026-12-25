@@ -13,17 +13,18 @@
 //   m2-paved-hill.png                     the paved road up a terrace, joined to a dirt path
 //   m2-carts.png                          the loads of the hand-cart
 //   m2-fire.png, m2-rubble.png            some of them in full fire, and what is left
+//
+// After them comes the interface of mission 2 (mission2Panels.ts): `--panels` for it alone.
 
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 
 import { openPage } from "./browser.js";
 import { GAME_SHOT_SEED, straightPath, type TownCommand } from "./gameTown.js";
-import { REPO_ROOT, SHOTS_OUT_DIR } from "./paths.js";
+import { runMission2Panels } from "./mission2Panels.js";
+import { replaced, serveStaged } from "./stagedServer.js";
+import { SHOTS_OUT_DIR } from "./paths.js";
 
-const APP_DIR = resolve(REPO_ROOT, "apps/game");
 const WIDTH = 1600;
 const HEIGHT = 1000;
 const HEADING = 315;
@@ -36,43 +37,6 @@ const DEV_PAGE: readonly (readonly [string, string])[] = [
   // Every model: the mender's yard is in set 2 and not allowed in mission 2.
   ['loadGameKit("./kit/", modelFilesFor(content))', 'loadGameKit("./kit/")'],
 ];
-
-function asMission2(source: string): string {
-  let text = source;
-  for (const [old, next] of DEV_PAGE) {
-    if (!text.includes(old)) throw new Error(`devGame.ts has changed: "${old}" is not there`);
-    text = text.replace(old, next);
-  }
-  return text;
-}
-
-interface DevServer {
-  listen(): Promise<unknown>;
-  readonly resolvedUrls: { readonly local: readonly string[] } | null;
-  close(): Promise<void>;
-}
-
-async function serveStaged(cacheDir: string): Promise<DevServer> {
-  const entry = createRequire(resolve(APP_DIR, "package.json")).resolve("vite");
-  const { createServer } = (await import(pathToFileURL(entry).href)) as { createServer(config: object): Promise<DevServer> };
-  const server = await createServer({
-    root: APP_DIR,
-    configFile: resolve(APP_DIR, "vite.config.ts"),
-    cacheDir,
-    logLevel: "warn",
-    server: { port: 0, host: "127.0.0.1", hmr: false, watch: null },
-    plugins: [{
-      name: "rc-staged-mission-2",
-      enforce: "pre",
-      load(id: string): string | null {
-        const file = id.split("?")[0] ?? "";
-        return file.endsWith("apps/game/src/devGame.ts") ? asMission2(readFileSync(file, "utf8")) : null;
-      },
-    }],
-  });
-  await server.listen();
-  return server;
-}
 
 const road = (kind: "road_dirt" | "road_paved", x0: number, y0: number, x1: number, y1: number): TownCommand => ({ kind: "placeRoad", road: kind, path: straightPath(x0, y0, x1, y1) });
 const at = (id: string, x: number, y: number): TownCommand => ({ kind: "placeBuilding", building: id, x, y });
@@ -95,10 +59,10 @@ const TOWN: readonly TownCommand[] = [
   at("kiln", 75, 26), at("trading_court", 77, 26), at("reckoner_office", 79, 26), at("mender_yard", 81, 26), at("healer_hut", 83, 27),
 ];
 
-/** South of the dirt road: the yard empty, with some and full, the hall when nobody works there. */
+/** South of the dirt road: the yard empty, with some and full. (A town has one hall, so none stands idle here.) */
 const BELOW: readonly TownCommand[] = [
   road("road_dirt", 64, 33, 83, 33),
-  at("steward_hall", 64, 29), at("goods_yard", 69, 30), at("goods_yard", 74, 30), at("goods_yard", 79, 30),
+  at("goods_yard", 69, 30), at("goods_yard", 74, 30), at("goods_yard", 79, 30),
 ];
 
 /** Tier of each house lot, by its north-west tile; the tiers of the content count from 0. */
@@ -110,7 +74,7 @@ const HOMES: readonly (readonly [x: number, y: number, tier: number])[] = [
 const STOCKS: readonly (readonly [x: number, y: number, share: number])[] = [
   [63, 19, 0.5], [67, 20, 0.5], [78, 21, 0.5], [80, 19, 0.5], [77, 26, 0], [69, 30, 0], [74, 30, 0.1], [79, 30, 1],
 ];
-const IDLE: readonly (readonly [x: number, y: number])[] = [[75, 26], [77, 26], [79, 26], [81, 26], [83, 27], [64, 29]];
+const IDLE: readonly (readonly [x: number, y: number])[] = [[75, 26], [77, 26], [79, 26], [81, 26], [83, 27]];
 
 /** Down the bank to the fields: paved from the town to the foot of the slope, then a dirt path. */
 const HILL: readonly TownCommand[] = [
@@ -169,7 +133,16 @@ export async function runMission2Shots(args: ReadonlyMap<string, string>): Promi
   mkdirSync(SHOTS_OUT_DIR, { recursive: true });
   const cacheDir = resolve(SHOTS_OUT_DIR, ".vite-staged");
   const only = (args.get("only") ?? "").split(",").filter((name) => name !== "");
-  const server = await serveStaged(cacheDir);
+  // `--panels` leaves the pictures of the buildings out, `--only m2-...` the panels.
+  if (!args.has("panels")) problems.push(...(await buildingPictures(args, only, cacheDir)));
+  if (only.length === 0 || args.has("panels")) problems.push(...(await runMission2Panels(args, cacheDir)));
+  rmSync(cacheDir, { recursive: true, force: true });
+  return problems;
+}
+
+async function buildingPictures(args: ReadonlyMap<string, string>, only: readonly string[], cacheDir: string): Promise<string[]> {
+  const problems: string[] = [];
+  const server = await serveStaged(cacheDir, { "apps/game/src/devGame.ts": (source) => replaced(source, DEV_PAGE) });
   try {
     const session = await openPage(
       {
@@ -203,7 +176,6 @@ export async function runMission2Shots(args: ReadonlyMap<string, string>): Promi
     }
   } finally {
     await server.close();
-    rmSync(cacheDir, { recursive: true, force: true });
   }
   return problems;
 }

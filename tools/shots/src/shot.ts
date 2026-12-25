@@ -55,6 +55,9 @@
 //   pnpm shot --mission2            the buildings of mission 2 in a staged street among those of
 //                                   mission 1, before the game's data knows them; starts its own
 //                                   development server (see mission2.ts); --only m2-street,m2-hall
+//                                   and then its panels in a staged town in four windows (see
+//                                   mission2Panels.ts); --panels for these alone, --window
+//                                   desktop,tablet,upright,sideways, --en
 //   pnpm shot --lost                a town is lost: the two letters, the last evening, the last
 //                                   screen at three sizes with its story, a new city, and the old
 //                                   one in the list; about a minute, from saves it makes (see lost.ts)

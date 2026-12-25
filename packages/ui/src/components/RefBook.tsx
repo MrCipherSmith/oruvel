@@ -10,8 +10,8 @@
 import { useEffect, useRef } from "preact/hooks";
 
 import {
-  BOOK_TOPICS, bookConnected, bookFilter, bookHotkey, bookHotkeyCode, bookPlace, bookSample, closeBook, openBook, openBookInContext, openBookTopic, refusalBookTopic, setBookFilter,
-  showBookPlace,
+  bookConnected, bookFilter, bookHotkey, bookHotkeyCode, bookPlace, bookSample, closeBook, openBook, openBookInContext, openBookTopic, refusalBookTopic, setBookFilter,
+  showBookPlace, topicEntry,
   type BookEntry, type BookLine, type BookSample, type BookSection, type BookTopic,
 } from "../refbook";
 import { t, tp } from "../text/runtime";
@@ -55,7 +55,7 @@ export function BookButton() {
 export function BookLink({ topic, testId }: { readonly topic: BookTopic; readonly testId?: string }) {
   if (!bookConnected.value) return null;
   return (
-    <button type="button" class={`${plate.button} ${styles.link}`} data-testid={testId ?? "book-link"} data-topic={topic} data-entry={BOOK_TOPICS[topic]} onClick={() => openBookTopic(topic)}>
+    <button type="button" class={`${plate.button} ${styles.link}`} data-testid={testId ?? "book-link"} data-topic={topic} data-entry={topicEntry(topic)} onClick={() => openBookTopic(topic)}>
       <QuestionGlyph />
       <span>{t("book.link")}</span>
     </button>

@@ -1,13 +1,14 @@
 // The interface store: signals only (architecture "UI", State).
 //
 // (a) Sampled simulation values, written by `applySample` from the bridge and by nothing else.
-// (b) Pure interface state: scale, the Council page asked for.
+// (b) Pure interface state: scale, open trays and notes.
 // Each value is its own signal, so a change of funds redraws the funds number and nothing
 // else (UI-X4, FR-UI-10).
 
 import { batch, computed, signal } from "@preact/signals";
 import type { CalendarDef } from "@rc/content";
 
+import { councilPage, councilTabs, openKnot, town } from "./town";
 import { windowClass } from "./windowClass";
 
 import type {
@@ -18,9 +19,6 @@ import type {
 /** Interface scale steps in percent (FR-A11Y-01). */
 export type UiScale = 100 | 115 | 130;
 export const UI_SCALES: readonly UiScale[] = [100, 115, 130];
-
-/** Council pages the status cluster and the goals lead to (PRD 9.1). */
-export type CouncilPage = "overview" | "people" | "treasury";
 
 /** The notes of the top bar; one is open at a time. */
 export type StatusNoteId = "date" | "funds" | "people" | "mood" | "goals";
@@ -78,7 +76,6 @@ export const statusNote = signal<StatusNoteId | null>(null);
 export const inspector = signal<InspectorData | null>(null);
 
 export const uiScale = signal<UiScale>(100);
-export const councilRequest = signal<CouncilPage | null>(null);
 /** The dock category whose tray is open. Pure interface state. */
 export const openCategory = signal<BuildCategoryId | null>(null);
 /**
@@ -158,6 +155,10 @@ export function applySample(sample: UiSample): void {
     if (!sameData(purse.value, nextPurse)) purse.value = nextPurse;
     const nextPeople = sample.people ?? null;
     if (!sameData(people.value, nextPeople)) people.value = nextPeople;
+    const nextTown = sample.town ?? null;
+    if (!sameData(town.value, nextTown)) town.value = nextTown;
+    // A page that is no longer there (an order that was closed) goes, and does not come back by itself.
+    if (councilPage.value !== null && !councilTabs.value.includes(councilPage.value)) councilPage.value = null;
   });
 }
 
@@ -178,6 +179,9 @@ export function resetPanels(): void {
     missionDone.value = null;
     purse.value = null;
     people.value = null;
+    town.value = null;
+    councilPage.value = null;
+    openKnot.value = null;
     statusNote.value = null;
     inspector.value = null;
     openCategory.value = null;

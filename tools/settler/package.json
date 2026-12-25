@@ -20,7 +20,8 @@
     "lost-town": "tsx src/cli/lost-town.ts",
     "lost-scenes": "tsx src/cli/lost-scenes.ts",
     "question-scenes": "tsx src/cli/question-scenes.ts",
-    "purse": "tsx src/cli/purse.ts"
+    "purse": "tsx src/cli/purse.ts",
+    "town2-scene": "tsx src/cli/town2-scene.ts"
   },
   "dependencies": {
     "@rc/content": "workspace:*",

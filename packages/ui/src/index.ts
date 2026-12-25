@@ -9,8 +9,15 @@ export { BUILD_CATEGORIES } from "./bridge";
 export { mountUi } from "./mount";
 export type { UiHandle, UiOptions } from "./mount";
 export { UI_SCALES } from "./store";
-export type { CouncilPage, UiScale } from "./store";
-export { councilRequest, lensRequest } from "./store";
+export type { UiScale } from "./store";
+export { lensRequest } from "./store";
+// --- the town that pays its own way (D_m2_panels): begin ---
+export { COUNCIL_PAGES } from "./town";
+export type {
+  CouncilPage, CrownSample, GoodRoomSample, HandsSample, KnotSample, KnotState, MakingSample, OrderSample, OrderShare, OrderWareSample, SectorSample, StoreSample, StrandSample, SwitchSample,
+  TaxStepSample, TownSample, TreasurySample, WageStepSample, WaveSample,
+} from "./town";
+// --- the town that pays its own way: end ---
 export { createFormatter, PLURAL_CATEGORIES } from "./text/format";
 export type { Formatter, NumberStyle, TextParam, TextParams } from "./text/format";
 export { pseudoLongCatalogue, pseudoLongText } from "./text/pseudoLong";

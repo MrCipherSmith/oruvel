@@ -590,9 +590,11 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
         tools.controller.choose(lastTaken);
       },
       overview: { toggle: () => overview.toggle(), nextLayer: () => overview.nextLayer(), layerAt: (slot) => overview.layerAt(slot) },
-      // The Almanac's key (PRD 9.3).
+      // The keys of the Almanac and of the town's sheet (PRD 9.3); the sheet's does nothing in mission 1, which has none.
       other: (action) => {
-        if (action.kind === "open" && action.panel === "almanac") ui.toggleBook();
+        if (action.kind !== "open") return;
+        if (action.panel === "almanac") ui.toggleBook();
+        if (action.panel === "council") ui.toggleCouncil();
       },
     }),
     now: () => browserClock.now(),

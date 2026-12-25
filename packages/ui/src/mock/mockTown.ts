@@ -1,0 +1,45 @@
+// A town that pays its own way, with invented values, for the component tests (mission 2). The
+// values are placeholders, not rule numbers.
+
+import type { KnotSample, OrderSample, SectorSample, TownSample } from "../town";
+
+const sector = (id: string, have: number, need: number, more: Partial<SectorSample> = {}): SectorSample =>
+  ({ id, nameKey: `labour.sector.${id}.name`, on: true, have, need, needOff: 0, buildings: need === 0 ? 0 : 2, ...more });
+
+const knot = (id: string, state: KnotSample["state"], months = 0): KnotSample => ({
+  id, nameKey: `knot.${id}.name`, state, months, monthsNeeded: 3,
+  ask: { key: "council.ask.water", params: { percent: 80 } }, now: { key: "council.now.percent", params: { value: 62 } },
+  figure: { key: "ui.inspector.percent", params: { percent: 62 } },
+  help: { key: "council.help.water", params: { building: { key: "building.carrier_station.name" } }, showMe: { select: { kind: "building", id: 7 } } },
+});
+
+export const mockOrder = (patch: Partial<OrderSample> = {}): OrderSample => ({
+  asked: 60, taken: null, sent: 0, monthKey: "calendar.month.dust", daysLeft: 88,
+  wares: [{ good: "baskets", nameKey: "good.baskets.name", picture: null, rings: 6.4, ready: 14 }, { good: "pottery", nameKey: "good.pottery.name", picture: null, rings: 8, ready: 0 }],
+  offers: [{ share: "all", units: 60, rings: 384 }, { share: "half", units: 30, rings: 192 }, { share: "none", units: 0, rings: 0 }],
+  sendUnits: 0, sendRings: 0, blocked: null, ...patch,
+});
+
+export function mockTown(patch: Partial<TownSample> = {}): TownSample {
+  return {
+    treasury: {
+      tax: 50, wages: 65, unpaid: 0, lastUnpaid: 0, paysWages: true, daysToMonthEnd: 9, taxStep: 2,
+      taxSteps: [[0, 0, 70, 1], [50, 25, 66, 1], [100, 50, 60, 2], [150, 75, 40, null]].map(([percent = 0, rings = 0, mood = 0, riseMonths = null]) => ({ percent: percent ?? 0, rings: rings ?? 0, mood: mood ?? 0, riseMonths })),
+      wageStep: 1, wageSteps: [{ rings: 6, cost: 49, mood: 52, short: false }, { rings: 8, cost: 65, mood: 60, short: false }, { rings: 10, cost: 82, mood: 68, short: true }],
+      perHands: 10, faults: [], year: [{ key: "ledger.tax", amount: 210 }, { key: "ledger.wages", amount: -260 }], yearTotal: -50,
+      byTier: [{ tierKey: "housing.tier.mud_hut.name", houses: 33, rings: 50 }], housesOnCord: 35, houses: 43,
+    },
+    hands: {
+      open: true, workforce: 97, employed: 82, seasonal: 0, idle: 15, vacant: 4, manyIdle: true, manyVacant: false,
+      sectors: [sector("water_food", 40, 40), sector("safety_health", 0, 0), sector("storage_trade", 20, 24, { showMe: { select: { kind: "building", id: 3 } } }), sector("workshops", 22, 22)],
+    },
+    crown: {
+      strands: [
+        { id: "hearth", nameKey: "strand.hearth.name", tied: 1, goal: 2, knots: [knot("clean_cups", "slipping", 1), knot("full_larders", "tying", 2), knot("tended", "loose")] },
+        { id: "memory", nameKey: "strand.memory.name", tied: 0, goal: null, knots: [] },
+      ],
+      next: "clean_cups",
+    },
+    order: null, wave: null, ...patch,
+  };
+}

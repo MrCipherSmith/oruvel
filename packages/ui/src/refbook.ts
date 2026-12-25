@@ -13,6 +13,7 @@ import type { SignKind, TextKey } from "@rc/content";
 
 import * as store from "./store";
 import type { TextParams } from "./text/format";
+import type { CouncilPage } from "./town";
 
 /** One sentence or one value: a text key with its parameters, or a countable family with its count ("34 клетки"). */
 export interface BookLine {
@@ -94,8 +95,21 @@ export const BOOK_TOPICS = {
   signs: "start.signs",
   goals: "goals.mission",
 } as const;
-export type BookTopic = keyof typeof BOOK_TOPICS;
-export const isBookTopic = (value: string): value is BookTopic => Object.hasOwn(BOOK_TOPICS, value);
+/** And those of a town that pays its own way (mission 2): the book of another town has no such entries, and nothing there links to them. */
+export const TOWN_BOOK_TOPICS = {
+  purse: "treasury.tax",
+  wages: "treasury.wages",
+  sectors: "houses.sectors",
+  crown: "goals.crown",
+  order: "treasury.order",
+  crafts: "buildings.crafts",
+  services: "buildings.services",
+} as const;
+const ALL_TOPICS = { ...BOOK_TOPICS, ...TOWN_BOOK_TOPICS };
+export type BookTopic = keyof typeof ALL_TOPICS;
+export const isBookTopic = (value: string): value is BookTopic => Object.hasOwn(ALL_TOPICS, value);
+/** The entry a topic opens. */
+export const topicEntry = (topic: BookTopic): string => ALL_TOPICS[topic];
 
 /**
  * The entry behind a Herald card or log line, by the line's topic; null for a line that needs
@@ -113,6 +127,10 @@ export function heraldBookTopic(topic: string): BookTopic | null {
     case "fundsDebt":
     case "fundsLow":
       return "treasury";
+    // A town that pays its own way (mission 2).
+    case "own":
+      return tail.startsWith("order") ? "order" : tail.startsWith("knot") ? "crown" : tail.startsWith("craft") ? "crafts" : tail === "unpaid" ? "wages" : tail === "idle" ? "sectors"
+        : tail === "wave" || tail === "fullStore" ? "houses" : "purse";
     case "council":
       return tail === "grain" ? "food" : tail.startsWith("question") ? "question" : "treasury";
     case "houseDry":
@@ -140,6 +158,14 @@ export function heraldBookTopic(topic: string): BookTopic | null {
     default:
       return null;
   }
+}
+
+/** The page of the town's sheet on which a Herald line can be acted upon, by its topic; null for none. */
+export function heraldPage(topic: string): CouncilPage | null {
+  if (!topic.startsWith("own.")) return null;
+  if (topic.startsWith("own.order")) return "order";
+  if (topic.startsWith("own.knot")) return "crown";
+  return topic === "own.unpaid" || topic === "own.taxHolds" ? "treasury" : topic === "own.idle" ? "hands" : null;
 }
 
 /** The sign over buildings that goes with a Herald line, by its topic; null for a line about something else. */
@@ -239,7 +265,7 @@ export function openBook(target?: string): void {
 
 /** A link of the interface: the entry of a topic. */
 export function openBookTopic(topic: BookTopic): void {
-  openBook(BOOK_TOPICS[topic]);
+  openBook(topicEntry(topic));
 }
 
 export function closeBook(): void {

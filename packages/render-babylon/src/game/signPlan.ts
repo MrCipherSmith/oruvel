@@ -9,7 +9,7 @@
 //             order, then the older one): the next newcomers go there;
 //   noRoad    the older ones;
 //   fireRisk  the ones in the greatest danger, then the older ones;
-//   noGoods   the older stalls.
+//   noGoods   the older stalls and workshops.
 // And a full sign keeps its distance from the next of its kind (`fullSignSpacing`), so that a
 // street of houses in the same danger is one large sign with small ones about it.
 // The order depends on the town alone and not on the view, so that no sign changes its size
@@ -52,6 +52,8 @@ function signsOf(view: SimView, content: ContentDb, slot: number, today: number,
     // Hands are shared out at the turn of the day: a building of today has not had its turn.
     // A stall that works and has nothing to sell, because its buyer finds no store to fetch from.
     if (kind.role === "vendor" && buildings.report(slot) === "report.store.nothing" && buildings.stockTotal(slot) === 0) out.push("noGoods");
+    // A workshop that has nothing to work with. One that is full has no sign: its goods are safe.
+    if (buildings.producer(slot)?.idle === "noInput") out.push("noGoods");
     if (idle === "noRoad" || (idle === "noHands" && (buildings.builtDay[slot] ?? 0) + tuning.handsGraceDays < today)) out.push(idle);
   }
   if (buildings.fireMarked(slot)) out.push("fireRisk");

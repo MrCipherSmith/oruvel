@@ -3,7 +3,7 @@
 import { effect } from "@preact/signals";
 import { h, render } from "preact";
 
-import { chooseCardAt, closeTopLayer, connectBridge, dismissRefusal, foldTray, refreshInspector, toggleCategoryAt } from "./actions";
+import { chooseCardAt, closeTopLayer, connectBridge, dismissRefusal, foldTray, refreshInspector, toggleCategoryAt, toggleCouncilSheet } from "./actions";
 import type { BuildCategoryId, UiBridge, UiSample } from "./bridge";
 import { App } from "./components/App";
 import styles from "./components/App.module.css";
@@ -45,6 +45,8 @@ export interface UiHandle {
   modalOpen(): boolean;
   /** The Almanac's key: opens the book (at the entry about a refusal just seen, else at its contents) or closes it. */
   toggleBook(): void;
+  /** The key of the town's sheet: opens it at its first page, or closes it. Nothing in a town without one. */
+  toggleCouncil(): void;
   /** Opens the game's menu, when the shell connected one: for a key of the shell's choice. */
   openMenu(): void;
   /** The quick-load key: asks whether to load the quick save. */
@@ -110,6 +112,7 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
     openCategory: () => store.openCategory.value,
     modalOpen: () => store.confirm.value !== null || store.victory.value !== null || menuPage.value !== "closed" || bookOpen(),
     toggleBook,
+    toggleCouncil: toggleCouncilSheet,
     openMenu: () => showMenuPage("menu"),
     askQuickLoad,
     viewTwisted(direction) {

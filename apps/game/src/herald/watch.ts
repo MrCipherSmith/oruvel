@@ -89,6 +89,7 @@ import { WANT_LACKS, whatIsMissing } from "../lost/missing";
 import { haulWords } from "../refbook/haulFacts";
 import { watchAdviceKey, watchCauseLine, watchOver } from "../refbook/watchFacts";
 import type { HeraldMessage, HeraldPlace, StandingState } from "./herald";
+import { createTownCards } from "./townCards";
 import { WATCH_TUNABLES, type WatchTunables } from "./tunables";
 
 /** Flags of things that happen once in a city's life; kept in the save's interface section. */
@@ -128,7 +129,7 @@ export interface TownWatchOptions {
 const FP_ONE = 1024;
 
 /** The cards about the trouble behind each sign. */
-const SIGN_TOPICS: Readonly<Record<SignKind, readonly string[]>> = { noHands: ["noWorkers"], noRoad: ["noRoad", "roadFlooded"], fireRisk: ["fire.risk"], noGoods: ["stallEmpty", "stallCut"] };
+const SIGN_TOPICS: Readonly<Record<SignKind, readonly string[]>> = { noHands: ["noWorkers"], noRoad: ["noRoad", "roadFlooded"], fireRisk: ["fire.risk"], noGoods: ["stallEmpty", "stallCut", "own.craft.noInput"] };
 
 const ADVICE_BY_NEED: Partial<Record<HouseNeed, TextKey>> = {
   "need.water": "herald.advice.need.water",
@@ -174,6 +175,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     const slot = buildings.slotOf(id);
     return slot < 0 ? undefined : placeOf(slot);
   };
+  /** What a town that pays its own way has to tell beside all this (mission 2); null in mission 1. */
+  const own = createTownCards(view, content, tunables, placeOf);
   const withPlace = (message: HeraldMessage, place: HeraldPlace | undefined): HeraldMessage => (place === undefined ? message : { ...message, place });
   const nameOf = (kindIndex: number): TextParams => ({ building: { key: content.buildings[kindIndex]?.nameKey ?? "" } });
   const isRubble = (slot: number): boolean => buildings.ruin[slot] === RUIN_RUBBLE;
@@ -277,6 +280,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     const allowance = view.mission.yearlyAllowance;
     const gift = view.mission.rescueGiftWaiting;
     const steps = nextStepWords(view, content) !== null;
+    // A town that pays its own way looks to its tax and its wages, not to the Council.
+    const earns = view.treasury() !== null;
     if (city.fundsState === "funds.debt") {
       // A town that falls straight into debt is told that, not also that rings are few.
       fundsLowTold = true;
@@ -285,8 +290,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         ended.push("fundsLow");
         out.push({
           topic: "fundsDebt", severity: "warning", textKey: "herald.fundsDebt", textParams: { debt: -city.funds },
-          adviceKey: gift > 0 ? "herald.fundsDebt.advice.gift" : steps ? "herald.fundsDebt.advice.steps" : allowance > 0 ? "herald.fundsDebt.advice.allowance" : "herald.fundsDebt.advice",
-          adviceParams: gift > 0 ? { limit: -city.debtLimit, amount: gift } : steps ? { limit: -city.debtLimit } : allowance > 0 ? { limit: -city.debtLimit, amount: allowance } : { limit: -city.debtLimit },
+          adviceKey: gift > 0 ? "herald.fundsDebt.advice.gift" : earns ? "herald.fundsDebt.advice.town" : steps ? "herald.fundsDebt.advice.steps" : allowance > 0 ? "herald.fundsDebt.advice.allowance" : "herald.fundsDebt.advice",
+          adviceParams: gift > 0 ? { limit: -city.debtLimit, amount: gift } : steps || earns ? { limit: -city.debtLimit } : allowance > 0 ? { limit: -city.debtLimit, amount: allowance } : { limit: -city.debtLimit },
         });
       }
       return;
@@ -297,7 +302,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       fundsLowTold = true;
       out.push({
         topic: "fundsLow", severity: "warning", textKey: "herald.fundsLow", textParams: { funds: city.funds },
-        ...(steps ? { adviceKey: "herald.fundsLow.advice.steps" } : allowance > 0 ? { adviceKey: "herald.fundsLow.advice.allowance", adviceParams: { amount: allowance } } : { adviceKey: "herald.fundsLow.advice" }),
+        ...(earns ? { adviceKey: "herald.fundsLow.advice.town" } : steps ? { adviceKey: "herald.fundsLow.advice.steps" } : allowance > 0 ? { adviceKey: "herald.fundsLow.advice.allowance", adviceParams: { amount: allowance } } : { adviceKey: "herald.fundsLow.advice" }),
       });
     } else if (city.funds * 100 >= city.lowFundsBelow * tunables.fundsFinePercent) {
       if (fundsLowTold) ended.push("fundsLow");
@@ -552,8 +557,10 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           dry.delete(event.id);
           full.delete(event.id);
           noWay.delete(event.id);
+          own?.removed(event.id);
           break;
         default:
+          out.push(...(own?.events(event) ?? []));
       }
     }
     purse(out);
@@ -595,7 +602,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       ({ key: adviceKey ?? "", ...(adviceParams === undefined ? {} : { params: adviceParams }) });
     // The panel's own sentence on what the watch lacks at this building.
     if (kind === "fireRisk") return watchCauseLine(watchOver(view, content, slot));
-    if (kind === "noGoods") return stallAdvice(slot);
+    if (kind === "noGoods") return buildings.producer(slot) === null ? stallAdvice(slot) : { key: "herald.own.craft.noInput.advice" };
     if (kind === "noRoad") return { key: roadFloodedNear(slot) ? "herald.roadFlooded.advice" : "herald.noRoad.advice" };
     const city = view.city();
     if (city.population === 0) return { key: "sign.noHands.empty" };
@@ -613,7 +620,9 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       while (first < buildings.slots && !shown(first)) first += 1;
       if (first >= buildings.slots) continue;
       const card = out.findIndex((message) => SIGN_TOPICS[kind].some((topic) => message.topic === topic || message.topic.startsWith(`${topic}.`)));
-      const { noteKey } = signNoted(kind);
+      const noted = signNoted(kind).noteKey;
+      // A workshop shows the stall's sign for its own reason, and in its own words.
+      const noteKey = noted !== undefined && kind === "noGoods" && buildings.producer(first) !== null ? "herald.sign.noGoods.craft" : noted;
       const message = out[card];
       if (noteKey === undefined) continue;
       if (message !== undefined) out[card] = { ...message, noteKey };
@@ -732,6 +741,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         else known.count += 1;
       }
     }
+    for (const state of own?.standing() ?? []) found.set(state.topic, { count: state.count, place: state.place });
     // The town as a whole: one state each, with the place its card named.
     const { famineMonths, thirstMonths, fewMonths } = view.trouble;
     const whole = (topic: string, want: TownWant | null): void => void found.set(topic, { count: 1, place: lackAdvice(want).place });
@@ -823,6 +833,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       if (message !== null) out.push(message);
     }
 
+    out.push(...(own?.look(day) ?? []));
     if (tell) explainSigns(out, day);
 
     // Every message about a lasting state says how many buildings are in it now; and a state

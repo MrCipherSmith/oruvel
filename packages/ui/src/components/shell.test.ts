@@ -7,7 +7,6 @@ import { connectBridge } from "../actions";
 import { createMockBridge, type MockBridge } from "../mock/mockBridge";
 import { shippedCalendar } from "../mock/mockCalendar";
 import { mountUi, type UiHandle } from "../mount";
-import { councilRequest } from "../store";
 import type { TextParams } from "../text/format";
 import { setCatalogueOverride, setLanguage, takeMissingKeys } from "../text/runtime";
 import { PanelBoundary } from "./PanelBoundary";
@@ -42,7 +41,6 @@ beforeEach(() => {
   bridge = createMockBridge(calendar);
   setLanguage("ru");
   setCatalogueOverride(null);
-  councilRequest.value = null;
   takeMissingKeys();
 });
 
@@ -158,12 +156,14 @@ describe("interface shell", () => {
     expect(root.querySelector("[data-goal]")).toBeNull();
   });
 
-  it("asks for a Council page from the status cluster and the goals", () => {
+  it("has no town sheet in a town that the Council pays for: a press on the purse or a goal opens its words alone", () => {
     mount();
     click('[data-goal="food"]');
-    expect(councilRequest.value).toBe("overview");
-    find('[data-value="funds"]').closest("button")?.click();
-    expect(councilRequest.value).toBe("treasury");
+    act(() => {
+      find('[data-value="funds"]').closest("button")?.click();
+      ui?.toggleCouncil();
+    });
+    expect(root.querySelector('[data-testid="town-strip"], [data-testid="council"], [data-testid^="council-link"]')).toBeNull();
   });
 
   it("sets the interface scale as the root font size and removes it on unmount", () => {

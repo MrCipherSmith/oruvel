@@ -15,9 +15,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import { dismissHeraldCard, foldHeraldCard, herald, logOpen, openHeraldCard, question, setLogOpen, setQuestionOpen, showHeraldLine, type HeraldLine, type HeraldSeverity } from "../guidance";
 import { CHIP_KEYS, chipWords, heraldLayout, mostFewer } from "../heraldChips";
+import { openCouncil } from "../actions";
 import { overview } from "../overview";
-import { heraldBookTopic, heraldSign } from "../refbook";
+import { heraldBookTopic, heraldPage, heraldSign } from "../refbook";
 import { t, tp } from "../text/runtime";
+import { inspector } from "../store";
+import { councilTabs, town } from "../town";
 import { windowClass } from "../windowClass";
 import { CloseGlyph, WarnGlyph } from "./glyphs";
 import { BellGlyph, FoldGlyph, NewsGlyph, NoticeGlyph, UnfoldGlyph } from "./guidanceGlyphs";
@@ -78,6 +81,15 @@ function ShowLine({ line, testId }: { readonly line: HeraldLine; readonly testId
     return (
       <button type="button" class={`${plate.button} ${styles.link}`} data-testid={`${testId}-question`} onClick={() => setQuestionOpen(true)}>
         {t("question.read")}
+      </button>
+    );
+  }
+  // A card about the town's purse, hands, crown or order leads to the page where it is dealt with.
+  const page = heraldPage(line.topic);
+  if (page !== null && councilTabs.value.includes(page)) {
+    return (
+      <button type="button" class={`${plate.button} ${styles.link}`} data-testid={`${testId}-page`} onClick={() => openCouncil(page)}>
+        {t("council.toPage")}
       </button>
     );
   }
@@ -225,7 +237,9 @@ export function HeraldCards() {
     ...sample.cards.map((line) => `${String(line.id)}.${String(line.news ?? 0)}`), "|", ...(sample.chips ?? []).map((line) => line.id),
   ].join(" ");
   const fewer = useFewer(column, changed, mostFewer(windowClass.value));
-  const layout = heraldLayout(sample, windowClass.value, undefined, fewer);
+  // A low window with the town's strip and a building's panel leaves no room for words on the chips: the count stands for them.
+  const crowded = windowClass.value === "low" && town.value !== null && inspector.value !== null;
+  const layout = heraldLayout(sample, windowClass.value, undefined, crowded ? mostFewer("low") : fewer);
   // Nothing is left to fold: from here on the overview under it gives way, by its legend.
   const tight = fewer >= mostFewer(windowClass.value);
   const anyOpen = sample.cards.length > 0;
