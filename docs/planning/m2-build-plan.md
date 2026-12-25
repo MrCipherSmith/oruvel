@@ -1,0 +1,179 @@
+# Mission 2: build plan for what is left of delivery A
+
+For the builder of the rules. The data, the closure test and the map are done (M2-02, M2-03, the map part of
+M2-27; `decisions.md`, D_m2_data_and_map). The models are done (M2-24 to M2-26, D_m2_buildings). What a rule
+must do stands in the PRD and in `campaign-mechanics.md`, section 6; this page says in which order it is built,
+who owns which file, and when the settler has to agree. No question to the owner is open: a value that turns out
+wrong is corrected in the data, with a line in the decision log.
+
+## What is there
+
+| Thing | Where |
+|---|---|
+| Data set 2: set 1 plus 13 building kinds, 4 walkers, one service, town rules, strands, mission 2 | `packages/content/src/mission2.ts`, imported as `@rc/content/mission-2` (`loadMission2Content()`); **not** exported from `@rc/content` |
+| Types | `packages/content/src/schema/town.ts`; new fields in `types.ts`, null or 0 in mission 1 |
+| Sums | `pnpm --filter @rc/content closure` prints both missions |
+| Map and its room for buildings | `packages/content/data/missions/m02_clay_and_reed/`, `docs/m2/map-m02-frozen.png`; `pnpm --filter @rc/map-tools ground -- --map m02_clay_and_reed` |
+| Models, icons, cart loads | `assets/recipes/`; same ids and footprints as the data |
+
+**Rules for every line**
+
+1. Mission 1 stays as it is: `pnpm replay` unchanged, its content version unchanged. A rule of a town that pays its
+   way acts only where the content has it (`content.town !== null`, `kind.producer !== null`, `kind.site !== null`).
+   If a state shape must grow, the replay's expected hash may change once per line, by the empty new fields alone;
+   the test that shows so (same town, same ledger, same day of victory) belongs to that commit.
+2. A line that changes a saved shape raises the save version **once** and brings the migration, a fixture and the row in
+   `docs/state-field-checklist.md`. Never leave this to the next line: players' towns of mission 1 pass through it.
+3. Mission 2 cannot be reached in the shipped game before line 5. Until then it runs in tests, the settler and
+   the development page.
+4. Today's core refuses the whole mission (`load.badShape: mission goals[2]`), because it does not know the goal
+   `strand` and the step `housing_tier`. `frozen-m02.test.ts` cuts both out to stand the map up; the line that builds
+   a piece takes its cut out of that test.
+5. No number in rule code. If one is missing in the data, add it to set 2 with its reason.
+
+## The lines
+
+```
+line 1 purse ----> line 2 chains ----> CHECK 1 ----> line 3 streets and crown ----> CHECK 2 ----> line 5 opening
+      \                                                                                            /
+       line 4 pictures (4a any time), panels (4b after the view of line 1, then along with 2 and 3)
+```
+
+Lines 1, 2, 3 and 5 follow one another: each changes `state.ts`, the save and the tick. Line 4 runs beside them.
+
+### Line 1. The purse: who works, who pays
+
+| Task | What | From |
+|---|---|---|
+| 1.1 Content by mission | `loadContentFor(missionId)`: mission 1 as today, mission 2 by dynamic import. A save names its mission in the envelope, so loading picks the set before decoding; a set 2 town opened with set 1 is refused with a reason. Settler, replay tool and tests take the content from the same function | M2-27 |
+| 1.2 Player's labour | priority order of the nine sectors, sector and building on/off, wage step; seasonal hands counted beside the unemployed (`town.seasonalHandsAreIdle`) | M2-07 |
+| 1.3 Hall and reckoner | role `hall` with `onePerTown`; the reckoner as an ordinary patrol with the service `reckoning`. **No separate "last visit" field:** a house pays while the timer runs | M2-05, M2-10 |
+| 1.4 Tax and wages | at the turn of the month: tax by step and tier from houses on the cord, if the hall works; then wages for filled jobs, as far as the purse floor allows; `unpaidWagesMood` until a month is paid in full, nothing carried over, hands stay at work. Ledger lines for tax and wages; the sum of the lines is the change of the purse | M2-10, M2-40 |
+| 1.5 Tax holds houses back | rise delay by tax step, -1 = never, with its reason in the view | M2-40 |
+| 1.6 Mood, complete | weights already come from the set; add tax, wage, unpaid wages, healer; clamp to 0..100; parts sum to the shown mood | M2-12 |
+| 1.7 Purse of the mission | step kind `housing_tier`; ceiling of families from `maxFamiliesPerMonth`; one family more for a full store at the Reading | M2-40 |
+
+- **Owns:** `systems/city/labour.ts`, `census.ts`; `systems/mission/mission.ts`, `steps.ts`, `annals.ts`;
+  `systems/housing/migration.ts`; new `systems/economy/`; `apps/game/src/mission.ts` and the content choice in
+  `savePanel.ts`; `tools/settler/src/world.ts`.
+- **Tests:** the criteria of PRD 7.4 and 7.10 as scenarios; a house no reckoner passes pays nothing; at the floor the
+  hall still works and the town pays again; at 150 % tax a ready hut does not rise and does at 100 %.
+- **Agree on first:** the names of the view fields (below), so that line 4b can start.
+
+### Line 2. The chains: from the reeds to the shelf
+
+| Task | What | From |
+|---|---|---|
+| 2.1 Site rule | `kind.site` in the build check, with a reason and a sentence. Resources by id through `resourceIds` of the map; the grid layer is filled already | M2-05, M2-08 |
+| 2.2 Producers | cycle in working days times staff, input and output room, one main reason when idle | M2-08 |
+| 2.3 Carters | a producer sends at `sendAtPercent`; to the nearest workshop that asks (`askAtPercent`), else to a store; a lost goal turns the carter round or home. Use `cartage.ts`, do not write a second one | M2-08 |
+| 2.4 Goods yard | its two carters, room for all goods together, policies per good (take, refuse, at most N, empty out) | M2-09 |
+| 2.5 Court and larder | the court sells household goods and food, two vendors; baskets and pots in the larder, 1 unit per 40 residents a month; the healer's round; tier 3 | M2-05, M2-06, M2-09 |
+
+- **Owns:** new `systems/goods/production.ts`; `cartage.ts`; `systems/walkers/*`; `systems/housing/housing.ts`; the build
+  check in `systems/build/build.ts`; `rules.ts`.
+- **Tests:** both chains from data alone; one scenario per idle reason; no unit is lost over a year (made = used +
+  stored + under way + burnt); the fall-and-recover scenario of tier 3 (PRD 7.1); policies of PRD 7.5.
+- Extend the settler here (reed camp, weaver, yard, court, healer, hall, reckoner in `plan.ts`): check 1 needs it.
+
+**CHECK 1. A town of tier 3 pays for itself.** Goals cut to 300 residents, no order, no gardens. 20 seeds, 6 years.
+Go on when all of this holds; otherwise change data and run again.
+
+| Must show | If not, change first |
+|---|---|
+| in at least 18 of 20 seeds a year closes with a gain by the end of year 3, and tax covers wages in every month after the first 150 residents of tier 3 | tax of tiers 2 and 3 |
+| the purse never passes -300, and no seed stays at the floor longer than 6 months | `treasury.steps`, then `start.funds` |
+| the first house of tier 3 stands before month 12 (the paper says 8) | order of the settler's plan, then the hall's price |
+| a town of huts without baskets stands still but lives | tax of tier 2 |
+| no workshop is idle for want of a carter for more than a tenth of its days | carters of the yard, buffers |
+
+### Line 3. Good streets and the crown
+
+| Task | What | From |
+|---|---|---|
+| 3.1 Carried water | level 2 while `clean_water` runs; a well stays level 1; the higher counts | M2-05 |
+| 3.2 Desirability | the stamps are in the data and `desirability.ts` reads their shape already: gardens and roads join, preview when placing, the need of tiers 3 and 4 | M2-04 |
+| 3.3 Paving | upgrade of a dirt path in place, minimum tier and radius from `RoadKindDef.paving`, reason when refused | M2-04 |
+| 3.4 Tier 4 | pots, water 2, desirability 10 | M2-06 |
+| 3.5 Knots and strands | six conditions, tie and loose counters at the month's turn, frayed state; goal `strand` | M2-13 |
+| 3.6 Naveth's order | card on the first day of the year, all / half / none, "send now" from the yard until the last day of Dust, next size from what was sent, ledger line | M2-38 |
+| 3.7 Ten families | notice three months ahead, then as many as find a free place, over the ceiling of the month | M2-39 |
+
+3.1 to 3.4 (streets) and 3.5 to 3.7 (crown, order, families) can be built side by side by two people if one of them
+owns the state and the save for both.
+
+- **Owns:** `systems/desirability/`; new `systems/mission/knots.ts`, `order.ts`, `wave.ts`; the rest of `build.ts`.
+- **Tests:** the layer equals its rebuild after paving, clearing and fire; a knot ties after exactly 2 months and
+  loosens after exactly 4; a wave with four free places brings four families; the order's criteria of PRD 7.6.
+
+**CHECK 2. Mission 2 can be won.** The table of `campaign-mechanics.md` 6.6, 20 seeds each. In short: with orders 20 of 20
+win with a median between 3.5 and 6 years; without any order 20 of 20 win later; the purse never passes -300; two Low
+floods in a row lose no town. Read the figures of the knot Busy Hands as well: the reference town leaves 21 % of its hands
+without work in the growing season against the 12 % of the knot. No goal asks for it, but if the settler never
+ties it in a good town, raise the knot's own bound, not the hands of a workshop.
+
+### Line 4. What the player sees
+
+**4a. Models (any time; touches no rule).** All in `packages/render-babylon/src/game/`.
+
+| File | What to connect |
+|---|---|
+| `modelTable.ts`, `BUILDING_MODELS` | one look: `carrier_station`, `clay_pit`, `reed_camp`, `basket_weaver`, `garden_bed`, `palm_row`. Idle and working: `kiln`, `healer_hut`, `steward_hall`, `reckoner_office`, `mender_yard`. `goods_yard`: empty, some, half, full, as the granary. `trading_court`: bare, stocked, as the stall |
+| `buildingStage` in the same file | idle or working by "has the hands to work"; stock steps for the yard and the court; `house_lot`: tier 3 (`house_lot_tier3`, `_tier3b`) and tier 4 (`house_lot_tier4`, `_tier4b`), the second build chosen by the tile, never by chance. Today tier 3 is drawn as tier 4 |
+| `kiln` | the file `kiln.glb` is gone; the two are `kiln_idle` and `kiln_working` |
+| `RUBBLE_MODELS` | `4x3` and `4x4` (no command turns a building yet, so `3x4` is not needed) |
+| `ROAD_MODELS`, `RAMP_MODELS` | `road_paved`: the six pieces, whole and short ramp |
+| `figure/carry.ts` | cart loads `push_cart_clay`, `push_cart_reeds`, `push_cart_baskets`; today every good but grain travels as jars |
+| the build's list of models | the game ships and keeps offline every built model: the batch adds 1.15 MB (0.36 compressed). Ship only the files the tables name, so the wiring and the download come together with mission 2 |
+
+`pnpm shot --mission2` stages all of it on made-up kinds; when the table has the real ids, that script loses its additions.
+Tests: `modelTable.test.ts` (every kind of data set 2 has a model, every named file exists), pictures looked at.
+
+**4b. Panels (after line 1 has fixed the view).** Treasury and Hands pages (M2-20), the crown and the frame (M2-19), inspectors
+for producer, yard, service house and hall (M2-21), the order's card, signs for the new idle reasons, the goal sign for
+a strand (`goalLabel` and `createDoneReader` in `cityReadings.ts` hold a marked place), the step `housing_tier` in the
+Almanac (`refbook/book.ts`), dock categories (`simBridge.ts` puts producers under Materials, hall and gardens under
+Works; the order of the dock is this line's to settle), texts (M2-28: letter, notices, reasons; the names are in both
+catalogues).
+
+- **Owns:** `packages/render-babylon/src/game/`, `packages/ui/src/`, `apps/game/src/loop/`, `herald/`, `guide/`, `refbook/`, both
+  text catalogues.
+
+**View fields to agree on in line 1** (names may change, the split may not): tax and wages of the month, unpaid wages,
+tax step, wage step, sector order and switches; per house: on the cord, why it does not rise; per producer:
+progress, stock in and out, idle reason; per good: made, used, stored; strands with knots, each knot's months towards
+tied or loose; the order: asked, sent, last day; the wave: families, day.
+
+### Line 5. Mission 2 opens
+
+| Task | What | From |
+|---|---|---|
+| 5.1 Settler plan | `settler-plan.json` of mission 2, on Soku Bend | M2-27 |
+| 5.2 Balance | the bands of `campaign-mechanics.md` 6.6 recorded; the pace of money, hands and people | M2-31 |
+| 5.3 The way in | mission 2 offered after the victory in mission 1 (and "move on"), map and data loaded only then, the first letter and the Almanac for this mission | M2-27, M2-28 |
+| 5.4 Saves | fixture of a mission 2 town, the old fixtures still load; crossed content is refused with a sentence | M2-30 |
+| 5.5 Golden replay | one of mission 2's first years | M2-29 |
+
+**Done when** the settler wins 20 of 20, a person can play from the letter to the victory, `pnpm check` and the browser
+walks are green, and the first download has not grown by more than the interface of line 4b (name the number).
+
+## Files that collide
+
+| File | Lines | How to avoid it |
+|---|---|---|
+| `sim-core/src/kernel/state.ts`, `serialize/encode.ts`, `decode.ts`, `packages/save/src/migrations/` | 1, 2, 3 | one after another; one save version per line |
+| `sim-core/src/api/view.ts` | 1, 2, 3 (4b reads) | each line adds a block of its own at the end of its section |
+| `sim-core/src/api/commands.ts`, `systems/build/build.ts` | 1, 2, 3 | new commands in files of their own, one line each in the table |
+| `systems/housing/housing.ts` | 1 (delay), 2 (goods), 3 (water, desirability) | 1 adds only the delay; 2 turns needs into a list by tier; 3 adds two entries |
+| `systems/mission/mission.ts`, `steps.ts` | 1, 3 | 3 puts its rules into new files and one goal kind here |
+| `kernel/step.ts` (order of the systems) | 1, 2, 3 | 1 writes the whole order down with places kept for 2 and 3 |
+| `packages/content/text/en.json`, `ru.json` | all | rule lines add only the keys the compiler or a test demands; 4b owns the wording |
+| `packages/content/data/town-rules.json`, `buildings/set-2.json`, `mission.json` of m02 | checks 1 and 2 | only the line that runs the check changes a value |
+| `apps/game/src/mission.ts`, `savePanel.ts` | 1, 5 | 1 brings the function, 5 the second mission |
+| `render-babylon/src/game/modelTable.ts` | 4a | alone; join after the branch of the models |
+| `tools/settler/src/plan.ts`, `settler.ts` | 2, 3, 5 | in that order |
+
+## Left out on purpose (delivery B)
+
+Wear and the mender (the kind is in the data, the mission does not allow it), sickness, presets, lenses, route traces, the other
+pages of the Council, hints, sounds. The knot Tended counts the healer's reach alone until sickness exists.

@@ -53,20 +53,24 @@ export function compileGoods(files: readonly unknown[]): GoodDef[] {
   return kinds;
 }
 
-export function compileServices(raw: unknown, calendar: CalendarDef): ServiceDef[] {
-  const doc = asObject(raw, "services");
-  requireNote(doc, "services");
-  rejectUnknownKeys(doc, "services", ["_note", "kinds"]);
+/** The services of the base table and, after them, those a later data set adds (one file per set). */
+export function compileServices(raw: unknown, calendar: CalendarDef, more: readonly unknown[] = []): ServiceDef[] {
   const daysPerYear = calendar.daysPerMonth * calendar.months.length;
-  const kinds = asArray(doc["kinds"], "services.kinds", 1).map((entry, i): ServiceDef => {
-    const path = `services.kinds[${String(i)}]`;
-    const kind = asObject(entry, path);
-    rejectUnknownKeys(kind, path, ["id", "nameKey", "durationDays"]);
-    return {
-      id: asId(kind["id"], `${path}.id`),
-      nameKey: asTextKey(kind["nameKey"], `${path}.nameKey`),
-      durationDays: asInt(kind["durationDays"], `${path}.durationDays`, 1, daysPerYear),
-    };
+  const kinds = [raw, ...more].flatMap((file, f) => {
+    const filePath = f === 0 ? "services" : `moreServices[${String(f - 1)}]`;
+    const doc = asObject(file, filePath);
+    requireNote(doc, filePath);
+    rejectUnknownKeys(doc, filePath, ["_note", "kinds"]);
+    return asArray(doc["kinds"], `${filePath}.kinds`, 1).map((entry, i): ServiceDef => {
+      const path = `${filePath}.kinds[${String(i)}]`;
+      const kind = asObject(entry, path);
+      rejectUnknownKeys(kind, path, ["id", "nameKey", "durationDays"]);
+      return {
+        id: asId(kind["id"], `${path}.id`),
+        nameKey: asTextKey(kind["nameKey"], `${path}.nameKey`),
+        durationDays: asInt(kind["durationDays"], `${path}.durationDays`, 1, daysPerYear),
+      };
+    });
   });
   requireUniqueIds(kinds.map((k) => k.id), "services.kinds");
   return kinds;
@@ -140,6 +144,7 @@ export function compileEconomy(raw: unknown, goods: readonly GoodDef[]): { econo
     fedBonus: asInt(rawMood["fedBonus"], "economy.mood.fedBonus", 0, 100),
     hungryPenalty: asInt(rawMood["hungryPenalty"], "economy.mood.hungryPenalty", -100, 0),
     dryPenalty: asInt(rawMood["dryPenalty"], "economy.mood.dryPenalty", -100, 0),
+    healedBonus: 0, // no healer in a set whose mood comes from this file; see data/town-rules.json
   };
   // The parts are shown as signed numbers that sum to the mood (FR-HOUS-10), so the sum must stay on the scale.
   if (mood.base + mood.employedBonus + mood.fedBonus > 100) throw new ContentError("economy.mood", "the base and the two bonuses sum to more than 100");
@@ -326,6 +331,7 @@ export function compileClosure(raw: unknown, housing: HousingDef): ClosureDef {
     referenceTier: refIndex(housing.tiers, doc["referenceTier"], "closure.referenceTier", "housing tier"),
     minEatersPerStaffingResident: asInt(doc["minEatersPerStaffingResident"], "closure.minEatersPerStaffingResident", 1, 1000),
     minResidentsFedPerFoodWorker: asInt(doc["minResidentsFedPerFoodWorker"], "closure.minResidentsFedPerFoodWorker", 1, 1000),
+    town: null,
   };
 }
 

@@ -28,6 +28,18 @@ export interface RiverParams {
   readonly meander: number;
   /** Distance between control points of the centre line along the river. */
   readonly controlSpacing: number;
+  /** One great bend towards the town side, on top of the meander. Absent: none. */
+  readonly bend?: RiverBendParams;
+}
+
+export interface RiverBendParams {
+  /** Where the bend reaches farthest, in percent of the way along the river. */
+  readonly atPercent: number;
+  /** How far it swings, and how far it stretches to each side of that point. */
+  readonly reach: number;
+  readonly halfLength: number;
+  /** Least width of the plain around the bend's outer bank, in percent of its nominal width: the river cuts into the dry ground there. */
+  readonly plainPercent: number;
 }
 
 export interface FloodplainParams {
@@ -46,6 +58,8 @@ export interface BankParams {
   readonly lowBankWidth: number;
   /** Tenths of a tile per height step on the rise from the low bank to the dry ground. */
   readonly riseTenths: number;
+  /** Level ground behind the low bank before the rise begins. Absent: the rise begins at once. */
+  readonly shelfWidth?: number;
 }
 
 export interface TerrainParams {
@@ -56,6 +70,8 @@ export interface TerrainParams {
   readonly duneWobble: number;
   readonly marshPockets: number;
   readonly marshTiles: readonly [number, number];
+  /** Marsh at the outer edge of the plain, where dry ground touches it. Absent: none. */
+  readonly backMarsh?: { readonly pockets: number; readonly tiles: readonly [number, number] };
 }
 
 export interface FertilityParams {
@@ -244,6 +260,18 @@ export function parseGeneratorParams(value: unknown, path = "generator"): Genera
   const across = riverSide === "west" || riverSide === "east" ? width : height;
   const banks = riverRaw["banks"];
   if (banks !== "one" && banks !== "both") throw new MapParamError(`${path}.river.banks`, 'must be "one" or "both"');
+  // Optional parts are left out of the result when the document does not have them, so a
+  // frozen map's recorded parameters read back as they were written.
+  let bend: RiverBendParams | null = null;
+  if (riverRaw["bend"] !== undefined) {
+    const b = obj(riverRaw["bend"], `${path}.river.bend`);
+    bend = {
+      atPercent: int(b["atPercent"], `${path}.river.bend.atPercent`, 0, 100),
+      reach: int(b["reach"], `${path}.river.bend.reach`, 1, 64),
+      halfLength: int(b["halfLength"], `${path}.river.bend.halfLength`, 8, MAX_MAP_SIDE),
+      plainPercent: int(b["plainPercent"], `${path}.river.bend.plainPercent`, 1, 100),
+    };
+  }
   const river: RiverParams = {
     side: riverSide,
     banks,
@@ -252,6 +280,7 @@ export function parseGeneratorParams(value: unknown, path = "generator"): Genera
     widthVariation: int(riverRaw["widthVariation"], `${path}.river.widthVariation`, 0, 8),
     meander: int(riverRaw["meander"], `${path}.river.meander`, 0, 64),
     controlSpacing: int(riverRaw["controlSpacing"], `${path}.river.controlSpacing`, 6, 128),
+    ...(bend === null ? {} : { bend }),
   };
 
   const plainRaw = obj(raw["floodplain"], `${path}.floodplain`);
@@ -266,15 +295,22 @@ export function parseGeneratorParams(value: unknown, path = "generator"): Genera
   const bank: BankParams = {
     lowBankWidth: int(bankRaw["lowBankWidth"], `${path}.bank.lowBankWidth`, 0, 64),
     riseTenths: int(bankRaw["riseTenths"], `${path}.bank.riseTenths`, 2, 200),
+    ...(bankRaw["shelfWidth"] === undefined ? {} : { shelfWidth: int(bankRaw["shelfWidth"], `${path}.bank.shelfWidth`, 0, 64) }),
   };
 
   const terrainRaw = obj(raw["terrain"], `${path}.terrain`);
+  let backMarsh: TerrainParams["backMarsh"];
+  if (terrainRaw["backMarsh"] !== undefined) {
+    const b = obj(terrainRaw["backMarsh"], `${path}.terrain.backMarsh`);
+    backMarsh = { pockets: int(b["pockets"], `${path}.terrain.backMarsh.pockets`, 1, 32), tiles: pair(b["tiles"], `${path}.terrain.backMarsh.tiles`, 1, 400) };
+  }
   const terrain: TerrainParams = {
     rockPercent: int(terrainRaw["rockPercent"], `${path}.terrain.rockPercent`, 0, 80),
     duneWidth: int(terrainRaw["duneWidth"], `${path}.terrain.duneWidth`, 0, across),
     duneWobble: int(terrainRaw["duneWobble"], `${path}.terrain.duneWobble`, 0, 32),
     marshPockets: int(terrainRaw["marshPockets"], `${path}.terrain.marshPockets`, 0, 32),
     marshTiles: pair(terrainRaw["marshTiles"], `${path}.terrain.marshTiles`, 1, 400),
+    ...(backMarsh === undefined ? {} : { backMarsh }),
   };
 
   const fertilityRaw = obj(raw["fertility"], `${path}.fertility`);

@@ -45,7 +45,8 @@ export const termsOf = (mission: MissionSpec, economy: ContentDb["economy"]): Pu
   startFunds: mission.startFunds, debtLimit: mission.debtLimit ?? economy.debtLimit, debtSelective: mission.debtOnlyFor !== null,
   rescueGift: mission.rescueGift ?? economy.rescueGift,
   steps: mission.councilSteps.map((step) => ({
-    condition: step.kind, good: step.kind === "stock" ? step.good : -1, residents: step.kind === "fire_free_days" ? step.residents : 0,
+    // "housing_tier" waits for its rule and its line: no mission the game can start has such a step.
+    condition: step.kind as StepTerms["condition"], good: step.kind === "stock" ? step.good : -1, residents: step.kind === "fire_free_days" ? step.residents : 0,
     target: step.kind === "fire_free_days" ? step.days : step.atLeast, rings: step.rings,
   })),
 });

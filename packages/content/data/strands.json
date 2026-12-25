@@ -1,0 +1,26 @@
+{
+  "_note": "The three strands of the reed crown and the knots of missions 1 and 2 (PRD FR-MISS-06, 7.9; roadmap M2-02, M2-21). A knot is a yes/no condition checked once a month: tied after 2 passing checks in a row, loose after 4 failing ones, so one bad month never undoes a crown and a knot is slower to lose than to win. All thresholds are tunables, the PRD's own starting values. Hearth: Clean Cups, 90% of the residents with carried water (level 2); Full Larders, no lived-in house without food in the last 10 months, a whole year; Tended, 90% of the residents in a healer's care (the clause 'and no sick house' joins with sickness, delivery B). River: Year in Store, food in stores for 10 months of the town's eating; Busy Hands, unemployment and shortage both under the warning levels of economy.json (12% and 10%); Black Ink, the last two years closed with more in the purse than they began with (Council steps count: they are income of the year). 90% and not 100%: a new lot at the end of a street must not untie what the town has. Memory has no knot before mission 3 and is listed empty, so that the crown shows its three strands from the start. A mission names the knots it has (mission.json, knots); mission 1 has none in its own data set and stays as it is. Later missions add their knots here with the conditions they need.",
+  "tieMonths": 2,
+  "looseMonths": 4,
+  "strands": [
+    {
+      "id": "hearth",
+      "nameKey": "strand.hearth.name",
+      "knots": [
+        { "id": "clean_cups", "nameKey": "knot.clean_cups.name", "condition": { "kind": "water_share", "waterLevel": 2, "percent": 90 } },
+        { "id": "full_larders", "nameKey": "knot.full_larders.name", "condition": { "kind": "no_empty_larder", "months": 10 } },
+        { "id": "tended", "nameKey": "knot.tended.name", "condition": { "kind": "service_share", "service": "healing", "percent": 90 } }
+      ]
+    },
+    {
+      "id": "river",
+      "nameKey": "strand.river.name",
+      "knots": [
+        { "id": "year_in_store", "nameKey": "knot.year_in_store.name", "condition": { "kind": "food_in_store", "months": 10 } },
+        { "id": "busy_hands", "nameKey": "knot.busy_hands.name", "condition": { "kind": "labour_in_balance" } },
+        { "id": "black_ink", "nameKey": "knot.black_ink.name", "condition": { "kind": "years_in_gain", "years": 2 } }
+      ]
+    },
+    { "id": "memory", "nameKey": "strand.memory.name", "knots": [] }
+  ]
+}

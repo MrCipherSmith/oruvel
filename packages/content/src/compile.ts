@@ -2,6 +2,7 @@
 // checks. No game logic lives here.
 import { compileBuildings, compileRoads, compileWalkers } from "./compile/kinds";
 import { compileMissions } from "./compile/missions";
+import { compileClosureTown, compileStrands, compileTown, compileTownMood, paveRoads } from "./compile/town";
 import {
   compileClosure, compileEconomy, compileFlood, compileGoods, compileHousing, compileRisk, compileServices, compileTrouble,
 } from "./compile/tables";
@@ -109,6 +110,8 @@ function ruleDocuments(raw: RawContent): unknown[] {
   return [
     raw.roadRules, raw.buildingRules, raw.walkerRules, raw.goods, raw.services, raw.housing, raw.flood,
     raw.economy, raw.risk, raw.trouble, raw.missions, raw.closure,
+    // Only what is there: a set without these documents keeps the hash it had before they existed.
+    ...[raw.moreServices, raw.town, raw.strands, raw.closureTown].filter((doc) => doc !== undefined),
   ];
 }
 
@@ -116,16 +119,22 @@ function ruleDocuments(raw: RawContent): unknown[] {
 export function compileContent(raw: RawContent): ContentDb {
   const calendar = compileCalendar(raw.calendar);
   const terrain = compileTerrain(raw.terrain);
-  const roads = compileRoads(raw.roads, raw.roadRules);
   const walkers = compileWalkers(raw.walkers, raw.walkerRules);
   const goods = compileGoods(raw.goods);
-  const services = compileServices(raw.services, calendar);
-  const { economy, labour, mood } = compileEconomy(raw.economy, goods);
+  const services = compileServices(raw.services, calendar, raw.moreServices);
+  const { economy, labour, mood: plainMood } = compileEconomy(raw.economy, goods);
   const buildings = compileBuildings(raw.buildings, raw.buildingRules, {
     walkers, terrain, sectors: labour.sectors, services, goods, calendar,
   });
   const housing = compileHousing(raw.housing, goods, services, walkers.kinds);
   const flood = compileFlood(raw.flood, calendar, terrain);
+  // The rules of a town that pays its way: all of them, or none.
+  const town = raw.town === undefined ? null : compileTown(raw.town, { buildings, services, housing, economy, labour });
+  const plainRoads = compileRoads(raw.roads, raw.roadRules);
+  const roads = raw.town === undefined ? plainRoads : paveRoads(plainRoads, raw.town, housing);
+  const mood = raw.town === undefined ? plainMood : compileTownMood(raw.town);
+  const strands = raw.strands === undefined ? null : compileStrands(raw.strands, services);
+  const closure = compileClosure(raw.closure, housing);
   return {
     version: hashOf(kernelDocuments(raw)),
     dataVersion: hashOf([...kernelDocuments(raw), ...ruleDocuments(raw)]),
@@ -143,8 +152,10 @@ export function compileContent(raw: RawContent): ContentDb {
     mood,
     risk: compileRisk(raw.risk, calendar, services),
     trouble: compileTrouble(raw.trouble),
-    missions: compileMissions(raw.missions, { calendar, roads, buildings, goods, housing, flood }),
-    closure: compileClosure(raw.closure, housing),
+    missions: compileMissions(raw.missions, { calendar, roads, buildings, goods, housing, flood, town, strands }),
+    closure: raw.closureTown === undefined ? closure : { ...closure, town: compileClosureTown(raw.closureTown, buildings) },
+    town,
+    strands,
   };
 }
 
@@ -162,6 +173,8 @@ export function contentTextKeys(content: ContentDb): string[] {
   for (const t of content.housing.tiers) keys.push(t.nameKey);
   for (const s of content.flood.strengths) keys.push(s.nameKey);
   for (const s of content.labour.sectors) keys.push(s.nameKey);
+  for (const s of content.strands?.strands ?? []) keys.push(s.nameKey);
+  for (const k of content.strands?.knots ?? []) keys.push(k.nameKey);
   for (const m of content.missions) keys.push(m.townKey, m.titleKey, m.briefingKey);
   return keys.filter((key, i) => keys.indexOf(key) === i);
 }
