@@ -25,7 +25,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 
 import type { BuildingLayer } from "./buildingLayer.js";
 import { CAMERA_TILT_DEG, ZOOM_STEPS_PIXELS_PER_UNIT, type PointerRay } from "./camera.js";
-import { buildingFacing } from "./facing.js";
+import { headingOf } from "./facing.js";
 import { footprintTop, type GroundField } from "./groundMath.js";
 import { InstanceSet, createSourceMesh, type SourceGeometry } from "./instanceSet.js";
 import { slotColor } from "./look.js";
@@ -150,7 +150,7 @@ export class BuildingSigns {
       const y = buildings.y[sign.slot] ?? 0;
       const w = buildings.w[sign.slot] ?? 1;
       const h = buildings.h[sign.slot] ?? 1;
-      const turns = buildingFacing(grid, x, y, w, h);
+      const turns = headingOf(grid, buildings, sign.slot);
       const c = turns === 0 ? 1 : turns === 2 ? -1 : 0;
       const s = turns === 1 ? 1 : turns === 3 ? -1 : 0;
       return [{

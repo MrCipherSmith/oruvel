@@ -72,7 +72,10 @@ import type { IntArray } from "../kernel/hash";
 //     without orders, without a wave of families and without knots
 //     (packages/save/src/migrations/v10_to_v11.ts). The ledger gained the line `ledger.orders`,
 //     the book of goods the field `sold`, the goals the kind `strand`; all are matched by name.
-export const SAVE_VERSION = 11;
+// 12  Buildings the player turned (decision D_turn_buildings): building column `turnPlusOne`; a
+//     pending "placeBuilding" may carry `turn`. A version 11 save gets the column zero: nobody
+//     chose a heading, every building looks at its road (packages/save/src/migrations/v11_to_v12.ts).
+export const SAVE_VERSION = 12;
 
 /** Columns or layers by name. Every array of one table has the same length. */
 export type ArrayTable = Record<string, IntArray>;

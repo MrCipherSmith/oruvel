@@ -147,6 +147,7 @@ function burnDown(ctx: SimContext, slot: number): void {
   const w = b.w[slot] as number;
   const h = b.h[slot] as number;
   const builtDay = b.builtDay[slot] as number;
+  const turnPlusOne = b.turnPlusOne[slot] as number;
   const previous = idOfSlot(b, slot);
   // The people walk away while the door still stands; the goods burn with the house.
   sendAway(ctx, slot, b.residents[slot] as number, ANNAL_LEFT_FIRE);
@@ -156,6 +157,8 @@ function burnDown(ctx: SimContext, slot: number): void {
   const rubble = newBuilding(state, kindIndex, x, y, w, h, builtDay);
   if (rubble < 0) throw new SimInvariantError("no slot for rubble after a building was removed");
   b.ruin[rubble] = RUIN_RUBBLE;
+  // Rebuilt, it looks where it looked.
+  b.turnPlusOne[rubble] = turnPlusOne;
   const id = idOfSlot(b, rubble);
   stampOccupant(state.grid, x, y, w, h, id);
   stampDesirability(state.grid, state.grid.layers.desirability, kind, x, y, w, h, 1);

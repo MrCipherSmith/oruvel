@@ -18,7 +18,7 @@ import { RUIN_RUBBLE, type SimView } from "@rc/sim-core";
 
 import { buildSoup } from "../spike/primitives.js";
 import type { BuildingLayer } from "./buildingLayer.js";
-import { buildingFacing } from "./facing.js";
+import { headingOf } from "./facing.js";
 import {
   drawFall, drawFire, drawHearth, drawLastSmoke, drawLeap, drawRubble, drawSteam, fireAmounts, fireShare, fireStage, noFire, sizeAt,
   type FireAmounts, type FirePlace, type FireStage, type FrameLook,
@@ -280,7 +280,7 @@ export class TroubleLayer {
     const h = buildings.h[slot] ?? 1;
     const model = this.buildings.modelOf(id);
     const spots = model === null ? { roof: [], openings: [] } : this.spotsOf(model.key, model.geometry, w * h);
-    const turns = buildingFacing(grid, x, y, w, h);
+    const turns = headingOf(grid, buildings, slot);
     const c = turns === 0 ? 1 : turns === 2 ? -1 : 0;
     const s = turns === 1 ? 1 : turns === 3 ? -1 : 0;
     const midX = x + w / 2;
@@ -480,7 +480,7 @@ export class TroubleLayer {
     const y = buildings.y[slot] ?? 0;
     const w = buildings.w[slot] ?? 1;
     const h = buildings.h[slot] ?? 1;
-    const turns = buildingFacing(grid, x, y, w, h);
+    const turns = headingOf(grid, buildings, slot);
     const [right, up, front] = at;
     const c = turns === 0 ? 1 : turns === 2 ? -1 : 0;
     const s = turns === 1 ? 1 : turns === 3 ? -1 : 0;

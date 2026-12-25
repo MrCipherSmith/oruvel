@@ -1,17 +1,18 @@
 // The strip of the tool in hand in a tall window (D_upright_one_line). It takes the place of the
 // row of goals and buttons for as long as something is in hand, because then the window is for
 // building: the sign of the category, the name and the price, "undo" for what was placed last,
-// and the cross that puts the tool away and brings the row back. Nothing of the tool stands over
+// and the cross that puts the tool away and brings the row back. For a mouse a building's turn
+// button stands before the cross; for a finger it is in the draft's bar. Nothing of the tool stands over
 // the map or beside the dock.
 //
 // What a tap on the map does is said here until the player has placed something with a finger
 // once (`store.tapKnown`).
 
-import { putToolAway } from "../actions";
+import { putToolAway, turnTool } from "../actions";
 import * as store from "../store";
 import { t, tp } from "../text/runtime";
-import { entryInHand } from "./DraftBar";
-import { CategoryGlyph, CloseGlyph, DemolishGlyph } from "./glyphs";
+import { entryInHand, turnTitle } from "./DraftBar";
+import { CategoryGlyph, CloseGlyph, DemolishGlyph, TurnBuildingGlyph } from "./glyphs";
 import plate from "./plate.module.css";
 import styles from "./ToolStrip.module.css";
 import { UndoChip } from "./UndoChip";
@@ -19,6 +20,7 @@ import { UndoChip } from "./UndoChip";
 export function ToolStrip() {
   const choice = store.tool.value?.choice;
   if (choice === undefined) return null;
+  const turn = store.pointerKind.value === "touch" ? undefined : store.tool.value?.turn;
   const entry = entryInHand(choice);
   const from = store.dockSelection.value;
   const rings = entry === undefined ? null : tp("ui.status.rings", entry.cost);
@@ -39,6 +41,11 @@ export function ToolStrip() {
         </span>
       </section>
       <UndoChip />
+      {turn === undefined ? null : (
+        <button type="button" class={`${plate.plate} ${plate.button} ${styles.away}`} data-testid="hand-turn" aria-label={t("ui.draft.turn")} title={turnTitle(turn.hotkey)} onClick={turnTool}>
+          <TurnBuildingGlyph />
+        </button>
+      )}
       <button type="button" class={`${plate.plate} ${plate.button} ${styles.away}`} data-testid="hand-put-away" aria-label={t("ui.hand.putAway")} title={t("ui.hand.putAway")} onClick={putToolAway}>
         <CloseGlyph />
       </button>

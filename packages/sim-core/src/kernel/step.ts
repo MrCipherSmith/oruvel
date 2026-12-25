@@ -5,7 +5,7 @@
 // come, is written down in one place: `SYSTEM_ORDER` in scheduler.ts.
 import type { Command, Rejection } from "../api/commands";
 import type { Failure } from "../systems/build/build";
-import { demolishArea, fail, placeBuilding, placeLots, placePlot, placeRoad, undoLastPlacement } from "../systems/build/build";
+import { demolishArea, fail, placeBuilding, placeLots, placePlot, placeRoad, turnBuilding, undoLastPlacement } from "../systems/build/build";
 import { applyDevCommand } from "../systems/dev/dev";
 import { setSectorOrder, setTaxStep, setWageStep, switchBuilding, switchSector } from "../systems/economy/orders";
 import { setGoodPolicy } from "../systems/goods/policy";
@@ -29,6 +29,7 @@ function applyCommand(ctx: SimContext, schedule: Schedule<SimContext>, command: 
     case "placePlot": return placePlot(ctx, command);
     case "placeLots": return placeLots(ctx, command);
     case "undoLastPlacement": return undoLastPlacement(ctx);
+    case "turnBuilding": return turnBuilding(ctx, command);
     case "rebuild": return rebuild(ctx, command);
     case "continueMission": return continueMission(ctx, command);
     case "answerQuestion": return answerQuestion(ctx, command);

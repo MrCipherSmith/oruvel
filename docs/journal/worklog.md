@@ -339,3 +339,6 @@ This repository starts from one commit, so the earlier steps are listed here onc
   the ripe barley. The field is cut day by day from the side of the road, the reapers stand on cut ground
   before the grain with a sickle, carry sheaves home, and sheaves stand on the plot until the carts have
   taken them. Three new field tiles, a sickle, a clip; no rule changed.
+- Buildings can be turned, on `feat/turn-buildings` (`D_turn_buildings`): the draft on a phone and the
+  building in hand with a button or R, a standing one from its panel. The heading is part of the state:
+  save version 12, both golden replays made anew with the proof that only the new column differs.

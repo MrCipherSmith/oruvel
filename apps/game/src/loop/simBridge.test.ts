@@ -245,7 +245,7 @@ describe("bridge build list (UI-S2)", () => {
   });
 
   it("puts the key caps of the hotkey table on categories, cards and the undo chip", () => {
-    const { last, bridge } = setup({ hotkeys: { category: (index) => String(index + 1), card: (slot) => "FV"[slot] ?? null, undo: "⌘Z" } });
+    const { last, bridge } = setup({ hotkeys: { category: (index) => String(index + 1), card: (slot) => "FV"[slot] ?? null, undo: "⌘Z", turnBuilding: "R" } });
     expect(last().build?.categories.map((category) => category.hotkey)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9"]);
     expect(last().build?.categories.find((category) => category.id === "stores_trade")?.entries.map((entry) => entry.hotkey)).toEqual(["F", "V"]);
     bridge.offerUndo("road.road_dirt.name");
@@ -482,6 +482,26 @@ describe("bridge inspector query", () => {
     expect(bridge.inspect?.({ kind: "tile", x: 99, y: 0 })).toBeNull();
   });
 
+  it("offers to turn what has a front: not a plot, and in hand not house lots, which are laid out many at a time", () => {
+    const { bridge, loop, sim, last } = setup({ hotkeys: { category: () => null, card: () => null, undo: null, turnBuilding: "R" } }, true);
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(1, 9, 3) });
+    loop.enqueue({ kind: "placePlot", building: "flood_plot", x0: 10, y0: 2, x1: 11, y1: 3 });
+    const plot = sim.view.grid.layers.occupant[2 * sim.view.grid.width + 10] ?? -1;
+    expect(bridge.inspect?.({ kind: "building", id: plot })).toMatchObject({ slot: "plot", actions: ["demolish"] });
+    const turnOf = (id: string): unknown => {
+      bridge.setTool({ kind: "building", id });
+      return last().tool?.turn;
+    };
+    expect(turnOf("granary")).toEqual({ hotkey: "R" });
+    expect(["house_lot", "flood_plot"].map(turnOf)).toEqual([undefined, undefined]);
+    bridge.setTool({ kind: "road", id: "road_dirt" });
+    expect(last().tool).toEqual({ choice: { kind: "road", id: "road_dirt" } });
+    let turned = 0;
+    bridge.connectShell({ turnTool: () => void (turned += 1) });
+    bridge.turnTool?.();
+    expect(turned).toBe(1);
+  });
+
   it("answers for buildings by role", () => {
     const { bridge, loop, sim } = setup({}, true);
     loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(1, 8, 3) });
@@ -490,7 +510,7 @@ describe("bridge inspector query", () => {
     const idAt = (x: number, y: number): number => sim.view.grid.layers.occupant[y * sim.view.grid.width + x] ?? -1;
     const post = content.buildings.find((kind) => kind.id === "watch_post");
     expect(bridge.inspect?.({ kind: "building", id: idAt(2, 4) })).toEqual({
-      slot: "building", titleKey: "building.watch_post.name", stateKey: "ui.inspector.state.working", actions: ["demolish"], walker: null,
+      slot: "building", titleKey: "building.watch_post.name", stateKey: "ui.inspector.state.working", actions: ["turn", "demolish"], walker: null,
       reason: null, fireRisk: { percent: 0, marked: false },
       workers: { have: 3, need: content.buildings.find((kind) => kind.id === "watch_post")?.workers },
       // How its watchman's round is chosen and what it reaches (D_reference_book): the numbers are the data's.
@@ -509,7 +529,7 @@ describe("bridge inspector query", () => {
     });
     const house = bridge.inspect?.({ kind: "building", id: idAt(4, 4) });
     expect(house).toMatchObject({
-      slot: "house", titleKey: "building.house_lot.name", stateKey: "ui.inspector.state.vacant", actions: ["demolish"],
+      slot: "house", titleKey: "building.house_lot.name", stateKey: "ui.inspector.state.vacant", actions: ["turn", "demolish"],
       tierKey: content.housing.tiers[0]?.nameKey, residents: 0, capacity: content.housing.tiers[0]?.capacity,
     });
     expect(house?.slot === "house" ? house.next?.tierKey : null).toBe(content.housing.tiers[1]?.nameKey);
@@ -544,9 +564,9 @@ describe("bridge inspector query", () => {
     loop.enqueue({ kind: "placeBuilding", building: "house_lot", x: 2, y: 4 });
     sim.step();
     const id = sim.view.buildings.idAt(0);
-    expect(bridge.inspect?.({ kind: "building", id })).toMatchObject({ slot: "house", actions: ["demolish"] });
+    expect(bridge.inspect?.({ kind: "building", id })).toMatchObject({ slot: "house", actions: ["turn", "demolish"] });
     const person = { kind: "building", id, resident: 1 } as const;
-    expect(bridge.inspect?.(person)).toMatchObject({ slot: "house", actions: ["follow", "demolish"] });
+    expect(bridge.inspect?.(person)).toMatchObject({ slot: "house", actions: ["follow", "turn", "demolish"] });
     bridge.setFollowed(person);
     expect(bridge.inspect?.(person)).toMatchObject({ following: true });
     expect(bridge.inspect?.({ ...person, resident: 2 })).not.toHaveProperty("following");

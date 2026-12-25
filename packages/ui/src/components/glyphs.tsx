@@ -112,6 +112,18 @@ export function WarnGlyph({ label }: { readonly label?: string }) {
   );
 }
 
+/**
+ * A small house and a quarter of an arrow over it: turns the building. The house and the short
+ * arrow keep it apart from the arrows that go round and turn the view (CameraCluster.tsx).
+ */
+export function TurnBuildingGlyph() {
+  return (
+    <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true" fill-rule="evenodd" data-glyph="turn-building">
+      <path d="M5.300 5.800 10.400 10.200H9V15H1.600V10.200H.2ZM4.300 11.200H6.300V15H4.300ZM7 1.200A7.200 7.200 0 0 1 14.200 8.400H16L13.200 12 10.400 8.400H12.200A5.200 5.200 0 0 0 7 3.200Z" />
+    </svg>
+  );
+}
+
 /** A turned-back arrow: undo. */
 export function UndoGlyph() {
   return (

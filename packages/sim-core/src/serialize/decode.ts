@@ -5,7 +5,7 @@
 // (packages/save/src/migrations).
 import type { ContentDb } from "@rc/content";
 import { normalizeCommand } from "../api/commands";
-import { BUILDING_COLUMN_NAMES, RUIN_REBUILT, RUIN_RUBBLE, createBuildingStore } from "../entities/buildings";
+import { BUILDING_COLUMN_NAMES, RUIN_REBUILT, RUIN_RUBBLE, createBuildingStore, swapsSides } from "../entities/buildings";
 import { MAX_SLOTS, NO_ENTITY, idOfSlot, recountSlots, resolveId } from "../entities/stores";
 import type { SlotStore } from "../entities/stores";
 import { createLists, createWide, listAt, listLength, unpackPaths } from "../entities/tables";
@@ -560,6 +560,7 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     // A risk above the present cap (the data lowered it since the save) stands at the cap.
     if ((buildings.fireRisk[i] as number) > content.risk.eventAt) buildings.fireRisk[i] = content.risk.eventAt;
     if ((buildings.off[i] as number) > 1) bad("buildings.columns.off");
+    if ((buildings.turnPlusOne[i] as number) > 4) bad("buildings.columns.turnPlusOne");
     const ruin = buildings.ruin[i] as number;
     if (ruin > RUIN_REBUILT || (ruin === RUIN_RUBBLE && buildings.burnDays[i] !== 0)) throw new SimLoadError("load.inconsistent", `building ${String(i)} is rubble in a way the rules do not know`);
   }
@@ -661,8 +662,9 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     if (kind === undefined || w < 1 || h < 1 || x + w > width || y + h > height) {
       throw new SimLoadError("load.inconsistent", `building ${String(i)} lies outside the map`);
     }
-    // Only a drawn plot has a footprint of its own.
-    if (kind.plot === null ? w !== kind.w || h !== kind.h : w > kind.plot.maxSide || h > kind.plot.maxSide) {
+    // Only a drawn plot has a footprint of its own; an odd quarter turn changes the sides over.
+    const swapped = swapsSides(buildings.turnPlusOne[i] as number);
+    if (kind.plot === null ? w !== (swapped ? kind.h : kind.w) || h !== (swapped ? kind.w : kind.h) : w > kind.plot.maxSide || h > kind.plot.maxSide) {
       throw new SimLoadError("load.inconsistent", `building ${String(i)} has a footprint its kind does not allow`);
     }
     const id = idOfSlot(buildings, i);

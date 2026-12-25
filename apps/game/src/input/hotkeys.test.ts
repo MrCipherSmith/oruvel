@@ -133,8 +133,8 @@ describe("the list of the keys (menu, Almanac)", () => {
   it("names every key that does something, by its own cap, and none that does nothing yet", () => {
     const rows = keyList(false);
     const caps = new Set(rows.flatMap((row) => row.caps));
-    // The card letters stand on the cards, R in hand is the tool's; a run of keys is given by its ends.
-    const elsewhere = new Set(["card", "toolRotate", "category", "layerAt"]);
+    // The card letters stand on the cards; a run of keys is given by its ends.
+    const elsewhere = new Set(["card", "category", "layerAt"]);
     for (const hotkey of HOTKEYS) {
       const name = nameOf(hotkey);
       if (NOTHING_YET.has(name)) expect(caps.has(hotkeyCap(hotkey, false)), name).toBe(false);

@@ -465,6 +465,20 @@ describe("inspector drawer", () => {
     expect(takeMissingKeys()).toEqual([]);
   });
 
+  it("turns a standing building with one press, and with three actions the row says so, for a narrow window", () => {
+    mount();
+    show("building", (data) => ({ ...data, actions: ["turn", "demolish"] }));
+    expect(find("inspector-action-turn").textContent).toBe("Повернуть");
+    expect(find("inspector-action-turn").parentElement?.dataset["many"]).toBe("no");
+    click("inspector-action-turn");
+    click("inspector-action-turn");
+    expect(bridge.inspectorActions).toEqual(["turn", "turn"]);
+    show("building", (data) => ({ ...data, actions: ["switchOff", "turn", "demolish"] }));
+    set({ funds: 1 });
+    expect(find("inspector-action-turn").parentElement?.dataset["many"]).toBe("yes");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
   it("rubble: offers to rebuild with the price, and says why not when it cannot be done (FR-RISK-03)", () => {
     mount();
     const rubble = (reasonKey: string | null) => (data: InspectorData): InspectorData =>

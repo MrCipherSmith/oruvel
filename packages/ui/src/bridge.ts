@@ -224,6 +224,8 @@ export interface BuildListSample {
 
 export interface ToolSample {
   readonly choice: ToolChoice;
+  /** Present when the building in hand can be turned while it is placed; the cap of its key, or null. */
+  readonly turn?: { readonly hotkey: string | null };
 }
 
 export interface UndoSample {
@@ -353,8 +355,8 @@ export interface NeedLine {
   readonly showMe?: ShowMeTarget;
 }
 
-/** `switchOff` and `switchOn`: the building sends its hands home, and calls them back. */
-export type InspectorActionId = "demolish" | "follow" | "rebuild" | "switchOff" | "switchOn";
+/** `switchOff` and `switchOn`: the building sends its hands home, and calls them back. `turn`: it looks another way. */
+export type InspectorActionId = "demolish" | "follow" | "rebuild" | "switchOff" | "switchOn" | "turn";
 
 interface InspectorCommon {
   readonly titleKey: TextKey;
@@ -525,6 +527,8 @@ export interface UiBridge {
   confirmDraft?(): void;
   /** Throws the standing draft away. */
   discardDraft?(): void;
+  /** Turns the building in hand, or its draft on the map, by a quarter clockwise. */
+  turnTool?(): void;
   /** Takes the refusal that is shown away before its time: the next touch does. */
   dismissRefusal?(): void;
 }

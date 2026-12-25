@@ -3,7 +3,9 @@
 // is, and this bar says in a fixed place what the hint beside a mouse pointer says (the price,
 // what a clearing would take, or the reason why it would be refused) and what the next tap
 // would do. "Build" sends the draft to the town; "discard" throws it away and keeps the tool.
-// Both are full-height buttons and stand apart: one of them spends rings.
+// Both are full-height buttons and stand apart: one of them spends rings. A building that has a
+// front gets a third beside "discard": it turns the draft by a quarter (D_turn_buildings). It is
+// pressed again and again, so nothing in the bar moves it: the words change, the buttons stay.
 //
 // The bar is drawn in every arrangement, because a finger can make a draft in every window;
 // with a mouse alone no draft ever stands and the bar is never seen.
@@ -17,21 +19,23 @@
 //   - what is in hand: the tool's name and price, and a button that puts it away. A tray
 //     folds as soon as a card is taken, so this is where the tool is named. A finger also
 //     reads here what a tap would do; a mouse player gets the compact form, one low line,
-//     and reads the price of what is aimed at beside the pointer as before.
+//     and reads the price of what is aimed at beside the pointer as before. For a mouse the
+//     same turn button stands here, with its key in its note; a finger has nothing to turn
+//     before it has made a draft.
 //
 // In a tall window what is in hand stands at the top instead (ToolStrip.tsx,
 // D_upright_one_line): here is the note alone, and the draft's bar is one row, its "discard" a
 // square button with the cross.
 
-import { confirmDraft, discardDraft, putToolAway } from "../actions";
-import type { BuildEntrySample, ToolChoice } from "../bridge";
+import { confirmDraft, discardDraft, putToolAway, turnTool } from "../actions";
+import type { BuildEntrySample, ToolChoice, ToolSample } from "../bridge";
 import * as store from "../store";
 import { t, tp } from "../text/runtime";
 import { refusalBookTopic } from "../refbook";
 import { windowClass } from "../windowClass";
 import { BookLink, RefusalBookNote } from "./RefBook";
 import styles from "./DraftBar.module.css";
-import { CheckGlyph, CloseGlyph, WarnGlyph } from "./glyphs";
+import { CheckGlyph, CloseGlyph, TurnBuildingGlyph, WarnGlyph } from "./glyphs";
 import plate from "./plate.module.css";
 import { HintWords, hintVerdict } from "./PointerHint";
 
@@ -39,12 +43,16 @@ import { HintWords, hintVerdict } from "./PointerHint";
 export const entryInHand = (choice: ToolChoice): BuildEntrySample | undefined =>
   store.build.value?.categories.flatMap((category) => category.entries).find((found) => found.choice.kind === choice.kind && found.choice.id === choice.id);
 
+/** The note of a turn button for a mouse: with the key that does the same. */
+export const turnTitle = (hotkey: string | null): string => (hotkey === null ? t("ui.draft.turn") : t("ui.hand.turn.mouse", { key: hotkey }));
+
 /**
  * The name of the tool in hand and what it costs, from the card it was taken from. `compact`
  * (a mouse): one low line without the words on tapping; the button's note names the two
  * other ways to put the tool away.
  */
-function InHand({ choice, compact }: { readonly choice: ToolChoice; readonly compact: boolean }) {
+function InHand({ tool, compact }: { readonly tool: ToolSample; readonly compact: boolean }) {
+  const { choice, turn } = tool;
   const entry = entryInHand(choice);
   const rings = entry === undefined ? null : tp("ui.status.rings", entry.cost);
   const away = t(compact ? "ui.hand.putAway.mouse" : "ui.hand.putAway");
@@ -56,6 +64,11 @@ function InHand({ choice, compact }: { readonly choice: ToolChoice; readonly com
         {entry?.maxSide === undefined ? null : <span class={styles.handCost} data-value="size">{t("ui.tray.size.most", { max: entry.maxSide })}</span>}
         {compact ? null : <span class={styles.next}>{t("ui.hand.tap")}</span>}
       </span>
+      {turn === undefined || !compact ? null : (
+        <button type="button" class={`${plate.button} ${styles.away}`} data-testid="hand-turn" aria-label={t("ui.draft.turn")} title={turnTitle(turn.hotkey)} onClick={turnTool}>
+          <TurnBuildingGlyph />
+        </button>
+      )}
       <button type="button" class={`${plate.button} ${styles.away}`} data-testid="hand-put-away" aria-label={t("ui.hand.putAway")} title={away} onClick={putToolAway}>
         <CloseGlyph />
       </button>
@@ -106,7 +119,7 @@ function HandBar() {
           </span>
         </p>
       ) : null}
-      {tool === null ? null : <InHand choice={tool.choice} compact={compact} />}
+      {tool === null ? null : <InHand tool={tool} compact={compact} />}
     </section>
   );
 }
@@ -119,12 +132,13 @@ export function DraftBar() {
   const refusal = store.refusal.value;
   const verdict = refusal !== null ? "refused" : hint === null ? "allowed" : hintVerdict(hint);
   const clearing = store.tool.value?.choice.kind === "demolish";
+  const turn = store.tool.value?.turn;
   // More than an amount and a price is to be read: between two buttons of a tall window it would stand as a narrow column.
   const long = verdict !== "allowed" || (hint !== null && (hint.noteKey !== undefined || (hint.moreNotes ?? []).length > 0 || hint.debt !== undefined || hint.clearing !== undefined));
   const tall = windowClass.value === "tall";
   const next = !draft.stretches ? "ui.draft.movePlace" : draft.points === 1 ? "ui.draft.otherEnd" : "ui.draft.moveEnd";
   return (
-    <section class={`${plate.plate} ${styles.bar}`} data-testid="draft-bar" data-verdict={verdict} data-words={long ? "long" : "short"} data-points={draft.points} aria-label={t("ui.draft.label")}>
+    <section class={`${plate.plate} ${styles.bar}`} data-testid="draft-bar" data-verdict={verdict} data-words={long ? "long" : "short"} data-points={draft.points} data-turns={turn === undefined ? "no" : "yes"} aria-label={t("ui.draft.label")}>
       <p class={styles.words} role="status" data-value="words">
         {verdict === "allowed" ? null : <WarnGlyph />}
         <span class={styles.lines}>
@@ -138,6 +152,11 @@ export function DraftBar() {
           <CloseGlyph />
           {tall ? null : <span>{t("ui.draft.discard")}</span>}
         </button>
+        {turn === undefined ? null : (
+          <button type="button" class={`${plate.button} ${styles.discard} ${styles.turn}`} data-testid="draft-turn" aria-label={t("ui.draft.turn")} title={store.pointerKind.value === "touch" ? t("ui.draft.turn") : turnTitle(turn.hotkey)} onClick={turnTool}>
+            <TurnBuildingGlyph />
+          </button>
+        )}
         <button type="button" class={`${plate.button} ${styles.build}`} data-testid="draft-confirm" data-ready={verdict === "refused" ? "no" : "yes"} onClick={confirmDraft}>
           <CheckGlyph />
           <span>{t(clearing ? "ui.draft.clear" : "ui.draft.build")}</span>

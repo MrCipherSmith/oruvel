@@ -33,6 +33,8 @@ export interface BuildingFacts {
   readonly drawn: { readonly minSide: number; readonly maxSide: number; readonly costPerTile: number } | null;
   /** True for a kind that is laid out many at a time by dragging a rectangle (house lots). */
   readonly byRectangle: boolean;
+  /** Whether the player may turn it while it is placed: it has a front, and it is placed one at a time. */
+  readonly turns: boolean;
 }
 
 export interface RoadFacts {
@@ -95,13 +97,19 @@ export interface DemolishCount {
 export interface ToolWorld {
   building(id: string): BuildingFacts | null;
   road(id: string): RoadFacts | null;
-  /** Null when the building may stand with its north-west corner there, else the reason. */
-  checkBuilding(id: string, x: number, y: number): ReasonCode | null;
+  /**
+   * Null when the building may stand with its north-west corner there, else the reason. `turn`
+   * here and below: the heading the player chose (0 to 3 quarter turns), whose odd values swap
+   * the footprint's sides; left out, the building looks at its road.
+   */
+  checkBuilding(id: string, x: number, y: number, turn?: number): ReasonCode | null;
   /**
    * For a place where the building may stand: the core's warning that it would not work as
    * it stands there (no road beside a building that needs one), or null. A text key.
    */
-  warnBuilding(id: string, x: number, y: number): ReasonCode | null;
+  warnBuilding(id: string, x: number, y: number, turn?: number): ReasonCode | null;
+  /** The heading a building on this rectangle is shown with while the player has chosen none: 0 to 3 quarter turns. */
+  facing(rect: TileRect): number;
   /** Null when a drawn plot may cover the rectangle, else the reason. */
   checkPlot(id: string, rect: TileRect): ReasonCode | null;
   /** Null when the tile may carry the road, else the reason. */
@@ -139,7 +147,7 @@ export interface Placement {
 /** Builds the commands the core understands. See `simPorts.ts` for what it understands today. */
 export interface ToolCommands {
   placeRoad(road: string, path: readonly number[]): Command;
-  placeBuilding(id: string, x: number, y: number): Command;
+  placeBuilding(id: string, x: number, y: number, turn?: number): Command;
   /**
    * The commands for a rectangle of lots: either one per lot, in the order given, or one
    * for the whole `area` (the smallest rectangle around every lot of the drag).
@@ -173,6 +181,8 @@ export interface ToolPreview {
   readonly tool: ToolKind;
   readonly id: string;
   readonly pieces: readonly PreviewPiece[];
+  /** One building only: the heading the player chose, 0 to 3; left out while it looks at its road. */
+  readonly turn?: number;
   /** Whether releasing now would send a command. */
   readonly valid: boolean;
   /** One line on why not, when `valid` is false. */
@@ -221,5 +231,7 @@ export interface ToolSink {
   /** Takes the last clearing back. False, with nothing changed, when that is no longer possible. */
   undoClearing?(): boolean;
   toolChanged(tool: ToolState): void;
+  /** The player chose a heading for the tool in hand. A change of the tool forgets it without a word of its own. */
+  turned?(turn: number): void;
   select(selection: SelectionRef | null): void;
 }

@@ -35,6 +35,7 @@ const ACTION_KEYS: Readonly<Record<InspectorActionId, string>> = {
   rebuild: "ui.inspector.action.rebuild",
   switchOff: "ui.inspector.action.switchOff",
   switchOn: "ui.inspector.action.switchOn",
+  turn: "ui.inspector.action.turn",
 };
 
 /** A number for a text parameter, or the "no value" mark for null. */
@@ -407,7 +408,7 @@ export function Inspector() {
         )}
       </div>
       {data.actions.length === 0 && topic === null ? null : (
-        <footer class={styles.footer}>
+        <footer class={styles.footer} data-many={data.actions.length > 2 ? "yes" : "no"}>
           {data.actions.map((action) => (
             <button key={action} type="button" class={`${plate.button} ${styles.action}`} data-testid={`inspector-action-${action}`} disabled={action === "rebuild" && (data.rebuild?.reasonKey ?? null) !== null} {...(action === "follow" ? { "aria-pressed": data.following === true } : {})} onClick={() => inspectorAction(action)}>
               {t(action === "follow" && data.following === true ? "ui.inspector.action.unfollow" : ACTION_KEYS[action])}

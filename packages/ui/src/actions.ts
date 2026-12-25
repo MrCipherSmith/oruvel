@@ -90,6 +90,11 @@ export function discardDraft(): void {
   bridge?.discardDraft?.();
 }
 
+/** Turns the building in hand, or its draft on the map, by a quarter. */
+export function turnTool(): void {
+  bridge?.turnTool?.();
+}
+
 /** The next touch after a refusal was shown: the refusal goes. */
 export function dismissRefusal(): void {
   if (store.refusal.value !== null) bridge?.dismissRefusal?.();

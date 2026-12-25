@@ -31,24 +31,39 @@ function setup(options: { funds?: number; withPlot?: boolean; withUndo?: boolean
   };
   const world: ToolWorld = {
     building(id) {
-      if (id === "well") return { nameKey: "building.well.name", w: 1, h: 1, cost: 30, drawn: null, byRectangle: false };
-      if (id === "granary") return { nameKey: "building.granary.name", w: 3, h: 3, cost: 120, drawn: null, byRectangle: false };
-      if (id === "house_lot") return { nameKey: "building.house_lot.name", w: 2, h: 2, cost: 10, drawn: null, byRectangle: true };
-      if (id === "flood_plot") return { nameKey: "building.flood_plot.name", w: 2, h: 2, cost: 0, drawn: { minSide: 2, maxSide: 6, costPerTile: 3 }, byRectangle: false };
+      if (id === "well") return { nameKey: "building.well.name", w: 1, h: 1, cost: 30, drawn: null, byRectangle: false, turns: true };
+      if (id === "granary") return { nameKey: "building.granary.name", w: 3, h: 3, cost: 120, drawn: null, byRectangle: false, turns: true };
+      if (id === "store") return { nameKey: "building.granary.name", w: 2, h: 3, cost: 90, drawn: null, byRectangle: false, turns: true };
+      if (id === "garden") return { nameKey: "building.garden_bed.name", w: 1, h: 1, cost: 5, drawn: null, byRectangle: false, turns: false };
+      if (id === "house_lot") return { nameKey: "building.house_lot.name", w: 2, h: 2, cost: 10, drawn: null, byRectangle: true, turns: false };
+      if (id === "flood_plot") return { nameKey: "building.flood_plot.name", w: 2, h: 2, cost: 0, drawn: { minSide: 2, maxSide: 6, costPerTile: 3 }, byRectangle: false, turns: false };
       return null;
     },
     road: (id) => (id === "road_dirt" ? { nameKey: "road.road_dirt.name", cost: 2 } : null),
-    checkBuilding(id, x, y) {
+    checkBuilding(id, x, y, turn = 0) {
       const facts = this.building(id);
-      for (let dy = 0; dy < (facts?.h ?? 1); dy++) {
-        for (let dx = 0; dx < (facts?.w ?? 1); dx++) {
+      const [w, h] = turn % 2 === 1 ? [facts?.h ?? 1, facts?.w ?? 1] : [facts?.w ?? 1, facts?.h ?? 1];
+      for (let dy = 0; dy < h; dy++) {
+        for (let dx = 0; dx < w; dx++) {
           if (town.water.has(key(x + dx, y + dy))) return "reject.building.terrain";
           if (town.blocked.has(key(x + dx, y + dy))) return "reject.building.occupied";
         }
       }
       return null;
     },
-    warnBuilding: (id, x, y) => (id === "granary" && town.offRoad.has(key(x, y)) ? "warn.building.noRoadBeside" : null),
+    warnBuilding: (id, x, y, turn = 0) => {
+      if (id === "store") {
+        const [w, h] = turn % 2 === 1 ? [3, 2] : [2, 3];
+        for (const road of town.roads) {
+          const [rx, ry] = road.split(",").map(Number) as [number, number];
+          if ((rx >= x && rx < x + w && (ry === y - 1 || ry === y + h)) || (ry >= y && ry < y + h && (rx === x - 1 || rx === x + w))) return null;
+        }
+        return "warn.building.noRoadBeside";
+      }
+      return id === "granary" && town.offRoad.has(key(x, y)) ? "warn.building.noRoadBeside" : null;
+    },
+    // It looks at a road north of it, else south, as the real answer would for these towns.
+    facing: (rect) => (town.roads.has(key(rect.x, rect.y - 1)) ? 2 : 0),
     checkPlot: (_id, rect) => (town.blocked.has(key(rect.x, rect.y)) ? "reject.building.occupied" : null),
     checkRoadTile: (_road, x, y) => (town.water.has(key(x, y)) ? "reject.road.terrain" : town.blocked.has(key(x, y)) ? "reject.road.occupied" : null),
     checkRoadPath: (_road, path) => {
@@ -65,7 +80,7 @@ function setup(options: { funds?: number; withPlot?: boolean; withUndo?: boolean
   };
   const commands: ToolCommands = {
     placeRoad: (road, path) => ({ kind: "placeRoad", road, path }),
-    placeBuilding: (building, x, y) => ({ kind: "placeBuilding", building, x, y }),
+    placeBuilding: (building, x, y, turn) => ({ kind: "placeBuilding", building, x, y, ...(turn === undefined ? {} : { turn }) }),
     placeLots: (building, lots, area) =>
       options.lotsAsOne === true
         ? [{ kind: "testPlot", rect: area } as unknown as Command]
@@ -86,6 +101,7 @@ function setup(options: { funds?: number; withPlot?: boolean; withUndo?: boolean
     clearingPossible: true,
     tools: [] as ToolState[],
     selections: [] as unknown[],
+    turned: [] as number[],
   };
   const sink: ToolSink = {
     preview: (preview) => void out.previews.push(preview),
@@ -101,6 +117,7 @@ function setup(options: { funds?: number; withPlot?: boolean; withUndo?: boolean
         }
       : {}),
     toolChanged: (tool) => void out.tools.push(tool),
+    turned: (turn) => void out.turned.push(turn),
     select: (selection) => void out.selections.push(selection),
   };
   const tools = createToolController({ world, commands, sink });
@@ -433,15 +450,15 @@ describe("single building tool", () => {
     expect(tools.tool.kind).toBe("building");
   });
 
-  it("places with Enter on the tile under the pointer, and counts the turns of R", () => {
+  it("places with Enter on the tile under the pointer, with the heading R gave it", () => {
     const { tools, sent } = setup();
     tools.choose({ kind: "building", id: "well" });
     tools.confirm(); // no tile under the pointer yet
     tools.hover(at(5, 2), PLAIN);
     tools.rotate();
-    expect(tools.rotation).toBe(1);
+    expect(tools.turn).toBe(1);
     tools.confirm();
-    expect(sent).toEqual([{ kind: "placeBuilding", building: "well", x: 5, y: 2 }]);
+    expect(sent).toEqual([{ kind: "placeBuilding", building: "well", x: 5, y: 2, turn: 1 }]);
     expect(tools.tool.kind).toBe("building");
   });
 
@@ -450,6 +467,128 @@ describe("single building tool", () => {
     tools.choose({ kind: "building", id: "nothing" });
     expect(tools.tool.kind).toBe("inspect");
     expect(out.refusals[0]?.reason).toBe("reject.content.unknownBuilding");
+  });
+});
+
+describe("turning the building in hand (D_turn_buildings)", () => {
+  it("goes on from the heading it is shown with, by a quarter each time, and says it with the preview", () => {
+    const { tools, town, preview, out } = setup();
+    town.roads.add("5,1");
+    tools.choose({ kind: "building", id: "well" });
+    tools.hover(at(5, 2), PLAIN);
+    expect(preview()?.turn).toBeUndefined(); // it looks at its road, to the north: 2
+    const seen = [0, 1, 2, 3].map(() => {
+      tools.rotate();
+      return preview()?.turn;
+    });
+    expect(seen).toEqual([3, 0, 1, 2]);
+    expect(out.turned).toEqual(seen);
+    expect(cells(preview())).toBe("5,2"); // a square one stays on its tile
+  });
+
+  it("swaps the sides of a long one about its middle, over the pressed tile, and four turns end where they began", () => {
+    const { tools, preview } = setup();
+    tools.choose({ kind: "building", id: "store" });
+    tools.hover(at(10, 10), PLAIN);
+    expect(cells(preview())).toBe("10,10:2x3");
+    const seen = [0, 1, 2, 3].map(() => {
+      tools.rotate();
+      return cells(preview());
+    });
+    expect(seen).toEqual(["10,10:3x2", "10,10:2x3", "10,10:3x2", "10,10:2x3"]);
+  });
+
+  it("keeps a store that stands by a road beside it", () => {
+    for (const [road, y] of [[9, 10], [13, 10]] as const) {
+      const { tools, town, preview } = setup();
+      for (let x = 0; x < 20; x++) town.roads.add(key(x, road));
+      tools.choose({ kind: "building", id: "store" });
+      tools.hover(at(10, y), PLAIN);
+      expect(preview()?.warning).toBeUndefined();
+      tools.rotate();
+      expect(preview()?.pieces[0]).toMatchObject({ w: 3, h: 2, valid: true });
+      expect(preview()?.warning, `road in row ${String(road)}`).toBeUndefined();
+    }
+  });
+
+  it("says why when it fits nowhere turned, and the next turn is free again", () => {
+    const { tools, town, preview, sent, out } = setup();
+    // A slot two tiles wide between two blocked columns.
+    for (let y = 0; y < 20; y++) for (const x of [9, 12]) town.blocked.add(key(x, y));
+    tools.choose({ kind: "building", id: "store" });
+    tools.hover(at(10, 10), PLAIN);
+    tools.rotate();
+    expect(preview()).toMatchObject({ valid: false, reason: "reject.building.occupied", turn: 1 });
+    expect(preview()?.pieces[0]).toMatchObject({ w: 3, h: 2 });
+    tools.confirm();
+    expect(sent).toEqual([]);
+    expect(out.refusals).toHaveLength(1);
+    tools.rotate();
+    expect(preview()).toMatchObject({ valid: true, turn: 2 });
+    expect(cells(preview())).toBe("10,10:2x3");
+  });
+
+  it("places what it shows: every place a turned preview allows covers or touches the pressed tile", () => {
+    const { tools, town, preview, sent } = setup();
+    for (let x = 0; x < 20; x++) town.water.add(key(x, 12));
+    tools.choose({ kind: "building", id: "store" });
+    tools.hover(at(10, 11), PLAIN);
+    tools.rotate();
+    const piece = preview()?.pieces[0];
+    expect(piece).toMatchObject({ w: 3, h: 2, valid: true });
+    tools.confirm();
+    expect(sent).toEqual([{ kind: "placeBuilding", building: "store", x: piece?.x, y: piece?.y, turn: 1 }]);
+  });
+
+  it("keeps the heading for the next one, and forgets it when the tool is put away or another is taken", () => {
+    const { tools, sent, answer } = setup();
+    const place = (x: number): void => {
+      tools.press(at(x, 2), PLAIN);
+      tools.release(at(x, 2), PLAIN);
+      answer();
+    };
+    tools.choose({ kind: "building", id: "well" });
+    tools.hover(at(1, 2), PLAIN);
+    tools.rotate();
+    place(1);
+    place(3);
+    tools.choose({ kind: "building", id: "granary" });
+    expect(tools.turn).toBeNull();
+    tools.choose({ kind: "building", id: "well" });
+    place(5);
+    tools.rotate();
+    tools.cancel();
+    expect(tools.turn).toBeNull();
+    tools.choose({ kind: "building", id: "well" });
+    place(7);
+    expect(sent.map((command) => ("turn" in command ? command.turn : null))).toEqual([1, 1, null, null]);
+  });
+
+  it("shows the ghost again where it was when it is turned with the pointer off the map", () => {
+    const { tools, preview } = setup();
+    tools.choose({ kind: "building", id: "well" });
+    tools.hover(at(4, 4), PLAIN);
+    tools.hover(null, PLAIN);
+    expect(preview()).toBeNull();
+    tools.rotate();
+    expect(cells(preview())).toBe("4,4");
+    tools.hover(null, PLAIN);
+    expect(preview()?.turn).toBe(1);
+    tools.hover(at(6, 6), PLAIN);
+    expect(cells(preview())).toBe("6,6");
+    tools.hover(null, PLAIN);
+    expect(preview()).toBeNull();
+  });
+
+  it("does nothing for what has no front of its own: lots, plots, a garden, a road, an empty hand", () => {
+    for (const choice of [{ kind: "building", id: "house_lot" }, { kind: "building", id: "flood_plot" }, { kind: "building", id: "garden" }, { kind: "road", id: "road_dirt" }, null] as const) {
+      const { tools, out } = setup();
+      tools.choose(choice);
+      tools.hover(at(4, 4), PLAIN);
+      tools.rotate();
+      expect(tools.turn).toBeNull();
+      expect(out.turned).toEqual([]);
+    }
   });
 });
 

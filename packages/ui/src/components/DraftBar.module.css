@@ -181,6 +181,25 @@
   color: var(--rc-on-active);
 }
 
+/* Turns the draft: a square in every window; the sign alone, larger than a word's. */
+.turn {
+  inline-size: 2.75rem;
+  padding: 0;
+  font-size: 1.375rem;
+}
+
+/*
+ * A draft that can be turned: the turn button is pressed again and again while the words
+ * change under it, so the bar has one width and the answers stay at its lower edge.
+ */
+.bar[data-turns="yes"] {
+  inline-size: min(34rem, 100%);
+}
+
+.bar[data-turns="yes"] .answers {
+  align-self: flex-end;
+}
+
 /* Refused: outlined and not filled, as an empty category of the dock is. A press says the reason again. */
 .build[data-ready="no"] {
   border: var(--rc-hairline) dashed var(--rc-line);
@@ -219,6 +238,15 @@
   padding: 0;
 }
 
+/*
+ * The button "turn" takes its square from the words, not from the row below, and stands at one
+ * height above the dock whether the draft is refused or not.
+ */
+:global(html[data-rc-window="tall"]) .bar[data-turns="yes"] {
+  align-items: flex-end;
+  inline-size: auto;
+}
+
 :global(html[data-rc-window="tall"]) .bar:not(.handBar) .words {
   order: 2;
   flex: 1 1 8rem;
@@ -238,6 +266,39 @@
 
 :global(html[data-rc-window="tall"]) .bar[data-words="long"] .build {
   flex: 1 1 auto;
+}
+
+:global(html[data-rc-window="tall"]) .bar[data-turns="yes"] .words {
+  align-self: center;
+}
+
+/* A narrow phone, or a larger interface on a wider one: "build" gives up its check mark, so that the words keep their two lines beside three buttons. */
+@container (max-width: 24rem) {
+  :global(html[data-rc-window="tall"]) .bar[data-turns="yes"]:not([data-words="long"]) .words {
+    flex-basis: 6.5rem;
+  }
+
+  :global(html[data-rc-window="tall"]) .bar[data-turns="yes"]:not([data-words="long"]) .build {
+    min-inline-size: 0;
+    padding-inline: 0.625rem;
+  }
+
+  :global(html[data-rc-window="tall"]) .bar[data-turns="yes"]:not([data-words="long"]) .build svg {
+    display: none;
+  }
+}
+
+/* The narrowest have no room for words between them: the words stand above, as a refusal does. */
+@container (max-width: 21.5rem) {
+  :global(html[data-rc-window="tall"]) .bar[data-turns="yes"]:not([data-words="long"]) .words {
+    order: 0;
+    flex-basis: 100%;
+    padding-inline-start: 0.25rem;
+  }
+
+  :global(html[data-rc-window="tall"]) .bar[data-turns="yes"]:not([data-words="long"]) .build {
+    flex: 1 1 auto;
+  }
 }
 
 /* How much and for how much are one line. */

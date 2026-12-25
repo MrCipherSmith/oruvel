@@ -23,14 +23,20 @@
 // later placement replaces the record, a clearing that meets a piece drops it). No
 // snapshot is kept and no clock is read.
 //
+// HEADINGS (decision D_turn_buildings). A building may be placed with a heading of the player's
+// choice, or be turned where it stands ("turnBuilding"). No rule reads which way it looks. Only
+// the footprint follows: an odd quarter turn lays a kind's width along the other side, and
+// every question about the place is asked for the rectangle as it would lie. A building that
+// stands keeps its ground, so one that is not square is turned by half only.
+//
 // THE MISSION (FR-MISS-02). A mission may list the roads and buildings the player may
 // place; a kind that is not on its list is refused with a reason of its own before anything
 // else about the place is looked at. All money goes through the ledger (systems/mission).
 import type { BuildingKindDef, ContentDb, PavingDef } from "@rc/content";
 import type {
-  DemolishAreaCommand, PlaceBuildingCommand, PlaceRectCommand, PlaceRoadCommand, RejectReason,
+  DemolishAreaCommand, PlaceBuildingCommand, PlaceRectCommand, PlaceRoadCommand, RejectReason, TurnBuildingCommand,
 } from "../../api/commands";
-import { RUIN_REBUILT, RUIN_RUBBLE, buildingWalker } from "../../entities/buildings";
+import { RUIN_REBUILT, RUIN_RUBBLE, buildingWalker, swapsSides } from "../../entities/buildings";
 import { MAX_SLOTS, NO_ENTITY, idOfSlot, resolveId } from "../../entities/stores";
 import { wideRowSum } from "../../entities/tables";
 import type { Grid } from "../../grid/grid";
@@ -416,17 +422,17 @@ export const CELL_NEEDS_ROAD = 2;
  * well, nowhere is allowed"; decision D_food_and_fields). Every position of the kind's
  * footprint is asked (a plot kind: its smallest rectangle), and each tile of an accepted
  * footprint is marked. The purse is not asked: what the town can pay is not a fact about
- * the ground. `out` has one entry per tile and is written whole: 0, CELL_ACCEPTED or
+ * the ground. With a heading (`turn`) the footprint lies as it does with that heading. `out` has one entry per tile and is written whole: 0, CELL_ACCEPTED or
  * CELL_NEEDS_ROAD.
  */
-export function placeableCells(state: SimState, content: ContentDb, derived: Derived, building: string, out: Uint8Array): void {
+export function placeableCells(state: SimState, content: ContentDb, derived: Derived, building: string, out: Uint8Array, turn?: number): void {
   out.fill(0);
   const kindIndex = indexOfId(content.buildings, building);
   const kind = content.buildings[kindIndex];
   if (kind === undefined) return;
   const grid = state.grid;
-  const w = kind.plot === null ? kind.w : kind.plot.minSide;
-  const h = kind.plot === null ? kind.h : kind.plot.minSide;
+  const w = kind.plot === null ? placedW(kind, turn) : kind.plot.minSide;
+  const h = kind.plot === null ? placedH(kind, turn) : kind.plot.minSide;
   const taken = (refused: Failure | null): boolean => refused === null || refused.reason === "reject.funds.short";
   for (let y = 0; y + h <= grid.height; y++) {
     for (let x = 0; x + w <= grid.width; x++) {
@@ -445,18 +451,35 @@ export function placeableCells(state: SimState, content: ContentDb, derived: Der
   }
 }
 
+/** How a heading a command may carry is kept in the column `turnPlusOne`; none chosen is 0. */
+const turnColumn = (turn: number | undefined): number => (turn === undefined ? 0 : turn + 1);
+
+/** Tiles from west to east, and from north to south, of a kind placed with a heading. */
+export function placedW(kind: BuildingKindDef, turn: number | undefined): number {
+  return swapsSides(turnColumn(turn)) ? kind.h : kind.w;
+}
+export function placedH(kind: BuildingKindDef, turn: number | undefined): number {
+  return swapsSides(turnColumn(turn)) ? kind.w : kind.h;
+}
+
+/** Whether a kind has a front to turn: a drawn plot is the ground itself, and a garden looks the same from every side. */
+export function hasFront(kind: BuildingKindDef): boolean {
+  return kind.plot === null && kind.role !== "garden";
+}
+
 /**
  * Whether a building kind may stand with its north-west corner on (x, y), at its kind's
- * own size. Shared by the command and by the view's `canPlaceBuilding`, so the interface
+ * own size, laid as the heading `turn` lays it. Shared by the command and by the view's `canPlaceBuilding`, so the interface
  * never re-implements it.
  */
 export function checkPlaceBuilding(
-  state: SimState, content: ContentDb, derived: Derived, building: string, x: number, y: number,
+  state: SimState, content: ContentDb, derived: Derived, building: string, x: number, y: number, turn?: number,
 ): Failure | null {
   const kindIndex = indexOfId(content.buildings, building);
   const kind = content.buildings[kindIndex];
   if (kind === undefined) return fail("reject.content.unknownBuilding", -1, -1);
-  return checkPlaceRect(state, content, derived, kindIndex, x, y, kind.w, kind.h, 0);
+  if (turn !== undefined && !hasFront(kind)) return fail("reject.turn.noFront", x, y);
+  return checkPlaceRect(state, content, derived, kindIndex, x, y, placedW(kind, turn), placedH(kind, turn), 0);
 }
 
 export function stampOccupant(grid: Grid, x: number, y: number, w: number, h: number, value: number): void {
@@ -467,12 +490,13 @@ export function stampOccupant(grid: Grid, x: number, y: number, w: number, h: nu
 }
 
 /** Puts a checked building on the map and returns its id. */
-function raise(ctx: SimContext, kindIndex: number, x: number, y: number, w: number, h: number): number {
+function raise(ctx: SimContext, kindIndex: number, x: number, y: number, w: number, h: number, turn?: number): number {
   const state = ctx.state;
   const kind = ctx.content.buildings[kindIndex];
   if (kind === undefined) throw new SimInvariantError("building kind vanished between check and placement");
   const slot = newBuilding(state, kindIndex, x, y, w, h, dayOfTick(ctx.content, state.tick));
   if (slot < 0) throw new SimInvariantError("building store full after the limit check passed");
+  state.buildings.turnPlusOne[slot] = turnColumn(turn);
   book(state, LEDGER_CONSTRUCTION, -placementCost(kind, w, h));
   if (kind.plot !== null) {
     // A plot grows the first crop of its kind; the choice in the inspector comes with the other crops.
@@ -495,12 +519,49 @@ function rememberBuildings(state: SimState, ids: readonly number[], cost: number
 
 export function placeBuilding(ctx: SimContext, cmd: PlaceBuildingCommand): Failure | null {
   const state = ctx.state;
-  const refused = checkPlaceBuilding(state, ctx.content, ctx.derived, cmd.building, cmd.x, cmd.y);
+  const refused = checkPlaceBuilding(state, ctx.content, ctx.derived, cmd.building, cmd.x, cmd.y, cmd.turn);
   if (refused !== null) return refused;
   const kindIndex = indexOfId(ctx.content.buildings, cmd.building);
   const kind = ctx.content.buildings[kindIndex] as BuildingKindDef;
-  const id = raise(ctx, kindIndex, cmd.x, cmd.y, kind.w, kind.h);
-  rememberBuildings(state, [id], placementCost(kind, kind.w, kind.h));
+  const w = placedW(kind, cmd.turn);
+  const h = placedH(kind, cmd.turn);
+  const id = raise(ctx, kindIndex, cmd.x, cmd.y, w, h, cmd.turn);
+  rememberBuildings(state, [id], placementCost(kind, w, h));
+  return null;
+}
+
+/** Why the building on a tile cannot be turned to a heading, or null. Shared by the command and by the view's `canTurn`. */
+export function checkTurn(state: SimState, content: ContentDb, x: number, y: number, turn: number): Failure | null {
+  const grid = state.grid;
+  if (x < 0 || y < 0 || x >= grid.width || y >= grid.height) return fail("reject.place.outOfBounds", x, y);
+  const b = state.buildings;
+  const id = grid.layers.occupant[y * grid.width + x] as number;
+  const slot = id === NO_ENTITY ? -1 : resolveId(b, id);
+  if (slot < 0) return fail("reject.turn.nothingThere", x, y);
+  if (b.ruin[slot] === RUIN_RUBBLE) return fail("reject.turn.rubble", x, y);
+  const kind = kindOf(content, b, slot);
+  if (!hasFront(kind)) return fail("reject.turn.noFront", x, y);
+  // It keeps its ground: a heading that would lay the footprint the other way is not to be had.
+  if (kind.w !== kind.h && swapsSides(turnColumn(turn)) !== swapsSides(b.turnPlusOne[slot] as number)) return fail("reject.turn.quarter", x, y);
+  return null;
+}
+
+/**
+ * Turns a building that stands. Only the column changes: its hands, its goods, its walkers and the
+ * record of the last placement are left alone, so a placement that was turned can still be
+ * taken back whole.
+ */
+export function turnBuilding(ctx: SimContext, cmd: TurnBuildingCommand): Failure | null {
+  const state = ctx.state;
+  const refused = checkTurn(state, ctx.content, cmd.x, cmd.y, cmd.turn);
+  if (refused !== null) return refused;
+  const b = state.buildings;
+  const slot = resolveId(b, state.grid.layers.occupant[cmd.y * state.grid.width + cmd.x] as number);
+  b.turnPlusOne[slot] = turnColumn(cmd.turn);
+  ctx.events.push({
+    kind: "buildingTurned", id: idOfSlot(b, slot), building: b.kind[slot] as number,
+    x: b.x[slot] as number, y: b.y[slot] as number, turn: cmd.turn,
+  });
   return null;
 }
 

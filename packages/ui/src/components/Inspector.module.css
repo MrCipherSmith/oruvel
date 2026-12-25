@@ -392,3 +392,40 @@
   min-block-size: 2.75rem;
   text-align: center;
 }
+
+/* Three actions fill the row of a phone: each is as wide as its word asks, and the way to the book keeps its sign alone (its words stay its name). */
+:global(html[data-rc-window="tall"]) .footer[data-many="yes"] {
+  gap: 0.5rem;
+}
+
+:global(html[data-rc-window="tall"]) .footer[data-many="yes"] .action {
+  flex: 1 1 auto;
+  padding-inline: 0.5rem;
+}
+
+:global(html[data-rc-window="tall"]) .footer[data-many="yes"] [data-topic] {
+  justify-content: center;
+  inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding: 0;
+  font-size: 1.25rem;
+}
+
+:global(html[data-rc-window="tall"]) .footer[data-many="yes"] [data-topic] > span {
+  position: absolute;
+  inline-size: var(--rc-hairline);
+  block-size: var(--rc-hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@container (max-width: 21.5rem) {
+  :global(html[data-rc-window="tall"]) .footer[data-many="yes"] {
+    gap: 0.375rem;
+    padding-inline: 0.5rem;
+  }
+
+  :global(html[data-rc-window="tall"]) .footer[data-many="yes"] .action {
+    padding-inline: 0.25rem;
+  }
+}

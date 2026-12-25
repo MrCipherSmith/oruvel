@@ -15,7 +15,7 @@ import { routeFailReason } from "../routing/route";
 import type { RouteFailReason } from "../routing/route";
 import { listAt, listLength, wideRowSum } from "../entities/tables";
 import {
-  checkDemolish, checkPlaceBuilding, checkPlaceLots, checkPlacePlot, placeableCells, checkPlaceRoad, checkUndo, neighbourTile, placementCost, purseFloor, refundOf, ROAD_PURCHASE,
+  checkDemolish, checkPlaceBuilding, checkPlaceLots, checkPlacePlot, checkTurn, hasFront, placeableCells, placedH, placedW, checkPlaceRoad, checkUndo, neighbourTile, placementCost, purseFloor, refundOf, ROAD_PURCHASE,
 } from "../systems/build/build";
 import { emptyCensus, moodOf, takeCensus } from "../systems/city/census";
 import {
@@ -458,7 +458,7 @@ export interface BuildingsView {
   readonly x: ReadonlyIntArray;
   readonly y: ReadonlyIntArray;
   readonly state: ReadonlyIntArray;
-  /** Footprint of this instance (a drawn plot has its own size). */
+  /** Footprint of this instance (a drawn plot has its own size; an odd quarter turn changes the kind's sides over). */
   readonly w: ReadonlyIntArray;
   readonly h: ReadonlyIntArray;
   /** Day (counted from the city's first) on which the building was placed. */
@@ -479,6 +479,8 @@ export interface BuildingsView {
   readonly burnDays: ReadonlyIntArray;
   /** 0 = sound, 1 = rubble of its kind (the footprint is kept, nothing works), 2 = rebuilt from rubble. */
   readonly ruin: ReadonlyIntArray;
+  /** The heading the player chose, in quarter turns clockwise from the south PLUS ONE (1 to 4); 0 = none: it looks at a road beside it. */
+  readonly turnPlusOne: ReadonlyIntArray;
   /** False for what cannot burn as it stands now: a kind that never burns, a plot, rubble, and a house nobody lives in. */
   canCatchFire(slot: number): boolean;
   /** True while the building shows the fire warning mark: its risk is at ContentDb.risk.markerAt or above. */
@@ -607,16 +609,20 @@ export interface SimView {
   readonly flood: FloodView;
   /** The current date as zero-based indices; names come from ContentDb.calendar text keys. */
   date(): CalendarDate;
-  /** Null when the building could be placed there now, else the reason code (SIM-M15). */
-  canPlaceBuilding(building: string, x: number, y: number): RejectReason | null;
+  /**
+   * Null when the building could be placed there now, else the reason code (SIM-M15). `turn` here and in
+   * the questions below: the heading it would be placed with, 0 to 3 quarter turns clockwise from
+   * the south; an odd one lays the footprint's width along the other side. Left out: none chosen.
+   */
+  canPlaceBuilding(building: string, x: number, y: number, turn?: number): RejectReason | null;
   /**
    * What a building of a kind would lack to WORK with its north-west corner on a tile,
    * although it may be built there (a kind that needs a road beside it, placed away from
    * every road), or null. The same rule as `buildings.hasRoadAccess` (FR-ROAD-03).
    */
-  placementWarning(building: string, x: number, y: number): PlacementWarning | null;
+  placementWarning(building: string, x: number, y: number, turn?: number): PlacementWarning | null;
   /** The ground a building of a kind would serve by its reach from a tile (see `buildings.reach`), or null. */
-  reachAt(building: string, x: number, y: number): ReachRect | null;
+  reachAt(building: string, x: number, y: number, turn?: number): ReachRect | null;
   /**
    * The shortest way between two tiles as walkers find it now: along usable roads, or with
    * `onLand` on foot across open ground around buildings. Answers the "why is there no
@@ -648,7 +654,7 @@ export interface SimView {
    * the kind; a road must come first), else 0. A plot kind is asked at its smallest size.
    * The purse is not asked.
    */
-  placeable(building: string): Uint8Array;
+  placeable(building: string, turn?: number): Uint8Array;
   /**
    * What a building kind or a road kind (by id) does to how wanted the ground around it is: the
    * preview while it is in hand. Null when it changes nothing. The value of the ground now is
@@ -666,6 +672,10 @@ export interface SimView {
   canUndo(): RejectReason | null;
   /** The level changes of the road on a tile toward its four neighbours. A new object per call; all 0 outside the valley. */
   roadStep(x: number, y: number): RoadStepAnswer;
+  /** Whether a building kind (by id) has a front, so that it can be placed with a heading and be turned. */
+  hasFront(building: string): boolean;
+  /** Null when the building covering a tile could be turned to a heading now ("turnBuilding"), else the reason code. */
+  canTurn(x: number, y: number, turn: number): RejectReason | null;
   /** Whether the rubble covering a tile could be rebuilt now, and for how much. */
   canRebuild(x: number, y: number): RebuildAnswer;
   /** The yearly ledger: one sum per named line for this calendar year and the last. A new object per call. */
@@ -778,6 +788,7 @@ export function createView(ctx: SimContext): SimView {
     get fireRisk() { return state.buildings.fireRisk; },
     get burnDays() { return state.buildings.burnDays; },
     get ruin() { return state.buildings.ruin; },
+    get turnPlusOne() { return state.buildings.turnPlusOne; },
     canCatchFire: (slot) => live(slot) && canCatchFire(content, state.buildings, slot),
     fireMarked: (slot) => live(slot) && (state.buildings.fireRisk[slot] as number) >= content.risk.markerAt,
     switchedOff: (slot) => (!live(slot) || !isSwitchedOff(ctx, slot) ? null : state.buildings.off[slot] === 1 ? "building" : "sector"),
@@ -969,18 +980,20 @@ export function createView(ctx: SimContext): SimView {
     walkers,
     flood,
     date: () => dateAtTick(content.calendar, state.tick),
-    canPlaceBuilding: (building, x, y) => {
-      const refused = checkPlaceBuilding(state, content, derived, building, x, y);
+    canPlaceBuilding: (building, x, y, turn) => {
+      const refused = checkPlaceBuilding(state, content, derived, building, x, y, turn);
       return refused === null ? null : refused.reason;
     },
-    placementWarning: (building, x, y) => {
+    placementWarning: (building, x, y, turn) => {
       const kind = content.buildings[indexOf(building)];
-      if (kind === undefined || x < 0 || y < 0 || x + kind.w > state.grid.width || y + kind.h > state.grid.height) return null;
-      return placementWarningAt(state.grid, kind, x, y, kind.w, kind.h);
+      if (kind === undefined) return null;
+      const w = placedW(kind, turn);
+      const h = placedH(kind, turn);
+      return x < 0 || y < 0 || x + w > state.grid.width || y + h > state.grid.height ? null : placementWarningAt(state.grid, kind, x, y, w, h);
     },
-    reachAt: (building, x, y) => {
+    reachAt: (building, x, y, turn) => {
       const kind = content.buildings[indexOf(building)];
-      return kind === undefined ? null : waterReachRect(state.grid, kind, x, y, kind.w, kind.h);
+      return kind === undefined ? null : waterReachRect(state.grid, kind, x, y, placedW(kind, turn), placedH(kind, turn));
     },
     route: (fromX, fromY, toX, toY, onLand) => {
       const { width, height } = state.grid;
@@ -1047,9 +1060,9 @@ export function createView(ctx: SimContext): SimView {
       };
     },
     plot: (slot) => plotForecast(ctx, slot),
-    placeable: (building) => {
+    placeable: (building, turn) => {
       const out = new Uint8Array(state.grid.width * state.grid.height);
-      placeableCells(state, content, derived, building, out);
+      placeableCells(state, content, derived, building, out, turn);
       return out;
     },
     plotGround: (building, x0, y0, x1, y1) => {
@@ -1100,6 +1113,14 @@ export function createView(ctx: SimContext): SimView {
         }
       }
       return { north: steps[0] as number, east: steps[1] as number, south: steps[2] as number, west: steps[3] as number };
+    },
+    hasFront: (building) => {
+      const kind = content.buildings[indexOf(building)];
+      return kind !== undefined && hasFront(kind);
+    },
+    canTurn: (x, y, turn) => {
+      const refused = checkTurn(state, content, x, y, turn);
+      return refused === null ? null : refused.reason;
     },
     canRebuild: (x, y) => {
       const check = checkRebuild(ctx, x, y);

@@ -49,6 +49,7 @@ import { FALLBACK_ROAD } from "./modelTable.js";
 import { PlaceMark } from "./placeMark.js";
 import { LayerSheet, type LayerRequest } from "./layerSheet.js";
 import { WorkSigns } from "./workSigns.js";
+import { modelSide } from "./facing.js";
 import { PeopleLayer, type FigureStage, type PersonHit, type Projector } from "./peopleLayer.js";
 import { PropLayer, type DecorLayer } from "./propLayer.js";
 import { RoadLayer, rampGeometry } from "./roadLayer.js";
@@ -108,13 +109,13 @@ export interface GameViewOptions {
    * The placement check behind the ghost; default `view.canPlaceBuilding`. Returns null when
    * the building may stand there, else the simulation's reason code. The view only shows it.
    */
-  readonly canPlace?: (building: string, x: number, y: number) => string | null;
+  readonly canPlace?: (building: string, x: number, y: number, turn?: number) => string | null;
   /**
    * The warning behind an allowed ghost; default `view.placementWarning`. Returns the
    * simulation's warning code when the building may stand there but will not work as it
    * stands (no road beside it), else null. The view only shows it.
    */
-  readonly placeWarning?: (building: string, x: number, y: number) => string | null;
+  readonly placeWarning?: (building: string, x: number, y: number, turn?: number) => string | null;
 }
 
 /** How much work a frame is (`GameView.setQuality`). */
@@ -147,6 +148,8 @@ export interface GhostRequest {
   /** North-west corner of the footprint. */
   readonly x: number;
   readonly y: number;
+  /** The heading the player chose, 0 to 3 quarter turns; left out, it looks at the road. An odd one swaps the footprint's sides. */
+  readonly turn?: number;
 }
 
 export type { FigureStage, PersonHit, StagedPerson } from "./peopleLayer.js";
@@ -387,8 +390,8 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   const look: GameLook = GAME_LOOK;
   const kit = options.kit ?? EMPTY_KIT;
   const stateHash = options.stateHash ?? null;
-  const canPlace = options.canPlace ?? ((building: string, x: number, y: number): string | null => sim.canPlaceBuilding(building, x, y));
-  const placeWarning = options.placeWarning ?? ((building: string, x: number, y: number): string | null => sim.placementWarning(building, x, y));
+  const canPlace = options.canPlace ?? ((building: string, x: number, y: number, turn?: number): string | null => sim.canPlaceBuilding(building, x, y, turn));
+  const placeWarning = options.placeWarning ?? ((building: string, x: number, y: number, turn?: number): string | null => sim.placementWarning(building, x, y, turn));
   const buildStart = performance.now();
 
   // WebGL2 is the baseline (REN-M2). No stencil, no post-processing (REN-X3).
@@ -609,9 +612,9 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       stats.ghostWarning = "";
       return;
     }
-    const { building, x, y } = ghostRequest;
-    ghostReason = canPlace(building, x, y);
-    const warning = ghostReason === null ? placeWarning(building, x, y) : null;
+    const { building, x, y, turn } = ghostRequest;
+    ghostReason = canPlace(building, x, y, turn);
+    const warning = ghostReason === null ? placeWarning(building, x, y, turn) : null;
     stats.ghostReason = ghostReason ?? "";
     stats.ghostWarning = warning ?? "";
     stats.ghostShown = true;
@@ -620,7 +623,9 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       ghost.hide();
       return;
     }
-    ghost.show(buildings.ghostGeometry(kind.id, kind.w, kind.h), x, y, kind.w, kind.h, buildings.facing(x, y, kind.w, kind.h), ghostReason === UNEVEN_REASON ? "uneven" : ghostReason !== null ? "blocked" : warning !== null ? "warned" : "ok");
+    // The same swap as the simulation's own.
+    const [w, h] = modelSide(turn ?? 0, kind.w, kind.h);
+    ghost.show(buildings.ghostGeometry(kind.id, kind.w, kind.h), x, y, w, h, buildings.facing(x, y, w, h, turn ?? null), ghostReason === UNEVEN_REASON ? "uneven" : ghostReason !== null ? "blocked" : warning !== null ? "warned" : "ok");
   };
 
   const flushLayers = (): void => {
@@ -657,6 +662,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       case "roadsChanged": {
         // A neighbour's piece changes with the tile, hence one tile more on every side.
         roads.refreshRect(int("x0") - 1, int("y0") - 1, int("x1") + 1, int("y1") + 1);
+        buildings.refreshRect(int("x0"), int("y0"), int("x1"), int("y1"));
         props?.refreshRect(int("x0"), int("y0"), int("x1"), int("y1"));
         buildings.refreshPlots();
         break;
@@ -939,7 +945,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     },
     setGhost(request: GhostRequest | null): string | null {
       if (request !== null) showArea([]);
-      ghostRequest = request === null ? null : { building: request.building, x: request.x | 0, y: request.y | 0 };
+      ghostRequest = request === null ? null : { building: request.building, x: request.x | 0, y: request.y | 0, ...(request.turn === undefined ? {} : { turn: request.turn & 3 }) };
       showGhost();
       return ghostReason;
     },

@@ -155,6 +155,16 @@ export interface BuildingBurntEvent {
   readonly y: number;
 }
 
+/** The player turned a building that stands: its front looks to `turn` now (quarter turns clockwise from the south). Its place and size are as they were. */
+export interface BuildingTurnedEvent {
+  readonly kind: "buildingTurned";
+  readonly id: number;
+  readonly building: number;
+  readonly x: number;
+  readonly y: number;
+  readonly turn: number;
+}
+
 /** Rubble was rebuilt as the building it was, for `cost` rings. The id stays. */
 export interface BuildingRebuiltEvent {
   readonly kind: "buildingRebuilt";
@@ -401,6 +411,7 @@ export type SimEvent =
   | FireOutEvent
   | BuildingBurntEvent
   | BuildingRebuiltEvent
+  | BuildingTurnedEvent
   | GoalChangedEvent
   | MissionWonEvent
   | MissionContinuedEvent

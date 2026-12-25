@@ -42,7 +42,12 @@ export function hashCommand(h: number, command: Command): number {
     case "placeBuilding":
       h = hashString(h, command.building);
       h = hashInt(h, command.x);
-      return hashInt(h, command.y);
+      h = hashInt(h, command.y);
+      return command.turn === undefined ? h : hashInt(h, command.turn);
+    case "turnBuilding":
+      h = hashInt(h, command.x);
+      h = hashInt(h, command.y);
+      return hashInt(h, command.turn);
     case "demolishArea":
       h = hashInt(h, command.x0);
       h = hashInt(h, command.y0);

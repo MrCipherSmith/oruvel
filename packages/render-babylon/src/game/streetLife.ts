@@ -36,7 +36,7 @@
 
 import type { StreetErrand, StreetLifeDef, StreetWeights } from "@rc/content";
 
-import { buildingFacing } from "./facing.js";
+import { headingOf } from "./facing.js";
 import type { LayerLike } from "./groundMath.js";
 import { columnOf, cutHalves, grainAt, plotDepth, plotFront } from "./harvest.js";
 import { streetHash } from "./hash.js";
@@ -58,6 +58,7 @@ export interface StreetWorld {
     readonly y: LayerLike;
     readonly w: LayerLike;
     readonly h: LayerLike;
+    readonly turnPlusOne: LayerLike;
     readonly residents: LayerLike;
     readonly tier: LayerLike;
     readonly burnDays: LayerLike;
@@ -328,8 +329,8 @@ export class StreetLife {
   private rosterIds = new Int32Array(64);
   private rosterSigns = new Int32Array(64);
   private rosterSize = -1;
-  /** Rubble per slot at the last look: a well in rubble is no goal. */
-  private rubble = new Uint8Array(64);
+  /** Per slot at the last look: whether it is rubble (a well in rubble is no goal), and the chosen heading (its door) times two. */
+  private stood = new Uint8Array(64);
   /** The ground the wells serve: slot, then x, y, w, h. */
   private readonly served: number[] = [];
   private readonly rounds = new Map<number, Round>();
@@ -456,21 +457,22 @@ export class StreetLife {
       if (y > y1) y1 = y;
     }
     const { buildings } = this.world;
-    if (this.rubble.length < buildings.slots) {
+    if (this.stood.length < buildings.slots) {
       const grown = new Uint8Array(buildings.slots * 2);
-      grown.set(this.rubble);
-      this.rubble = grown;
+      grown.set(this.stood);
+      this.stood = grown;
     }
     for (let slot = 0; slot < buildings.slots; slot++) {
-      const fallen = buildings.alive[slot] === 1 && buildings.ruin[slot] === RUBBLE ? 1 : 0;
-      if (this.rubble[slot] === fallen) continue;
-      this.rubble[slot] = fallen;
+      const now = buildings.alive[slot] !== 1 ? 0 : (buildings.ruin[slot] === RUBBLE ? 1 : 0) + 2 * (buildings.turnPlusOne[slot] ?? 0);
+      if (this.stood[slot] === now) continue;
+      this.stood[slot] = now;
       const bx = buildings.x[slot] ?? 0;
       const by = buildings.y[slot] ?? 0;
-      x0 = Math.min(x0, bx);
-      y0 = Math.min(y0, by);
-      x1 = Math.max(x1, bx + (buildings.w[slot] ?? 1) - 1);
-      y1 = Math.max(y1, by + (buildings.h[slot] ?? 1) - 1);
+      // With the ground around it, where its gate opens.
+      x0 = Math.min(x0, bx - 1);
+      y0 = Math.min(y0, by - 1);
+      x1 = Math.max(x1, bx + (buildings.w[slot] ?? 1));
+      y1 = Math.max(y1, by + (buildings.h[slot] ?? 1));
     }
     if (x1 >= 0) {
       this.rounds.clear();
@@ -584,8 +586,13 @@ export class StreetLife {
   // ------------------------------------------------------------------ ways
 
   /** The tile before a building's gate, or -1 when nobody can stand there. */
-  private exitTile(x: number, y: number, w: number, h: number): number {
-    const turns = buildingFacing(this.world.grid, x, y, w, h);
+  private exitTile(slot: number): number {
+    const { buildings } = this.world;
+    const turns = headingOf(this.world.grid, buildings, slot);
+    const x = buildings.x[slot] ?? 0;
+    const y = buildings.y[slot] ?? 0;
+    const w = buildings.w[slot] ?? 1;
+    const h = buildings.h[slot] ?? 1;
     const ex = Math.floor(x + w / 2 + turnX(GATE[0], GATE[1] + 0.4, turns));
     const ey = Math.floor(y + h / 2 + turnY(GATE[0], GATE[1] + 0.4, turns));
     const side = ex < 0 || ey < 0 || ex >= this.width || ey >= this.height ? -1 : ey * this.width + ex;
@@ -604,10 +611,10 @@ export class StreetLife {
     const y = buildings.y[slot] ?? 0;
     const w = buildings.w[slot] ?? 1;
     const h = buildings.h[slot] ?? 1;
-    const turns = buildingFacing(this.world.grid, x, y, w, h);
+    const turns = headingOf(this.world.grid, buildings, slot);
     const cx = x + w / 2;
     const cy = y + h / 2;
-    const exit = this.exitTile(x, y, w, h);
+    const exit = this.exitTile(slot);
     const flee = ((this.ground[y * width + x] ?? 0) & 4) !== 0 || (exit >= 0 && ((this.ground[exit] ?? 0) & 4) !== 0);
     const refuge: Way[] = [];
     const well: Way[] = [];
@@ -695,7 +702,7 @@ export class StreetLife {
               if (list === null || !wanted(list, far, WAYS_KEPT)) continue;
               if (place === PLACE_WELL && !this.hasWater(x, y, w, h, other)) continue; // serves other houses only
               if (place === PLACE_HOUSE) {
-                const gate = this.exitTile(buildings.x[other] ?? 0, buildings.y[other] ?? 0, buildings.w[other] ?? 1, buildings.h[other] ?? 1);
+                const gate = this.exitTile(other);
                 if (gate !== tile || list.some((known) => known.goal === who)) continue;
               } else if (list.some((known) => known.tiles[known.tiles.length - 1] === tile)) continue;
               list.push(this.way(tile, who, STEP_X[s] ?? 0, STEP_Y[s] ?? 0));

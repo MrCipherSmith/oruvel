@@ -898,7 +898,7 @@ export function buildBook(inputs: BookInputs): BookSample {
       },
       {
         id: "start.controls", titleKey: "book.start.controls", picture: null, sign: "place",
-        lines: [line("book.start.controls.1"), line("book.start.controls.2"), line("book.start.controls.3"), line("book.start.controls.4")],
+        lines: [line("book.start.controls.1"), line("book.start.controls.2"), line("book.start.controls.3"), line("book.start.controls.4"), line("book.start.controls.5")],
         figures: [
           ...keys.map(({ labelKey, caps, range }) => (range === true
             ? figure(labelKey, "book.val.keyRun", { from: caps[0] ?? "", to: caps[caps.length - 1] ?? "" })

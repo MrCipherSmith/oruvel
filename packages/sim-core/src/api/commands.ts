@@ -23,6 +23,23 @@ export interface PlaceBuildingCommand {
   readonly building: string;
   readonly x: number;
   readonly y: number;
+  /**
+   * The way its front looks, in quarter turns clockwise from the south, 0 to 3. An odd one lays the
+   * footprint's width along the other side. Left out: nobody chose, and it looks at a road beside it.
+   */
+  readonly turn?: number;
+}
+
+/**
+ * Turns the building that covers tile (x, y) to a heading (quarter turns as in "placeBuilding").
+ * It costs nothing and changes nothing else. One whose footprint is not square keeps its ground,
+ * so it can only be turned by half.
+ */
+export interface TurnBuildingCommand {
+  readonly kind: "turnBuilding";
+  readonly x: number;
+  readonly y: number;
+  readonly turn: number;
 }
 
 /**
@@ -201,7 +218,7 @@ export type DevCommand = DevGrantFundsCommand | DevSetNextFloodCommand | DevFill
 export type Command =
   | PlaceRoadCommand | PlaceBuildingCommand | DemolishAreaCommand
   | PlacePlotCommand | PlaceLotsCommand | UndoLastPlacementCommand
-  | RebuildCommand | ContinueMissionCommand | AnswerQuestionCommand
+  | RebuildCommand | TurnBuildingCommand | ContinueMissionCommand | AnswerQuestionCommand
   | SetTaxStepCommand | SetWageStepCommand | SetSectorOrderCommand | SwitchSectorCommand | SwitchBuildingCommand
   | SetGoodPolicyCommand
   | AnswerWareOrderCommand | SendWareOrderCommand
@@ -272,6 +289,10 @@ export const REJECT_REASONS = [
   "reject.order.notAsked",
   "reject.order.nothingInStore",
   "reject.funds.lentByRoad",
+  "reject.turn.nothingThere",
+  "reject.turn.noFront",
+  "reject.turn.rubble",
+  "reject.turn.quarter",
 ] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number] & TextKey;
 
@@ -308,6 +329,11 @@ function isInt32(value: unknown): value is number {
   return typeof value === "number" && (value | 0) === value;
 }
 
+/** A heading in quarter turns. */
+function isTurn(value: unknown): value is number {
+  return value === 0 || value === 1 || value === 2 || value === 3;
+}
+
 /**
  * Checks the shape of a command and returns a fresh, frozen copy holding only the known
  * fields in a fixed order, or a reason code. It never throws, whatever it is given.
@@ -334,7 +360,17 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
       const x = raw["x"];
       const y = raw["y"];
       if (typeof building !== "string" || !isInt32(x) || !isInt32(y)) return "reject.command.malformed";
-      return Object.freeze({ kind: "placeBuilding", building, x, y });
+      // Without a heading the command is what it was before there were any: old logs stay the same.
+      const turn = raw["turn"];
+      if (turn === undefined) return Object.freeze({ kind: "placeBuilding", building, x, y });
+      return isTurn(turn) ? Object.freeze({ kind: "placeBuilding", building, x, y, turn }) : "reject.command.malformed";
+    }
+    case "turnBuilding": {
+      const x = raw["x"];
+      const y = raw["y"];
+      const turn = raw["turn"];
+      if (!isInt32(x) || !isInt32(y) || !isTurn(turn)) return "reject.command.malformed";
+      return Object.freeze({ kind: "turnBuilding", x, y, turn });
     }
     case "demolishArea": {
       const x0 = raw["x0"];

@@ -45,8 +45,8 @@ function road(kind: string, x0: number, y0: number, x1: number, y1: number): Com
   return { kind: "placeRoad", road: kind, path };
 }
 
-function build(building: string, x: number, y: number): Command {
-  return { kind: "placeBuilding", building, x, y };
+function build(building: string, x: number, y: number, turn?: number): Command {
+  return { kind: "placeBuilding", building, x, y, ...(turn === undefined ? {} : { turn }) };
 }
 
 /**
@@ -59,12 +59,12 @@ const SCRIPT: Readonly<Record<number, readonly Command[]>> = {
     road("road_dirt", 2, 8, 30, 8), road("road_paved", 2, 16, 26, 16),
     road("road_dirt", 6, 4, 6, 22), road("road_dirt", 18, 4, 18, 22),
     build("watch_post", 7, 7), build("watch_post", 19, 15), build("well", 21, 7),
-    build("house_lot", 8, 9), build("house_lot", 11, 9), build("house_lot", 14, 9), build("granary", 20, 9),
+    build("house_lot", 8, 9), build("house_lot", 11, 9), build("house_lot", 14, 9), build("granary", 20, 9, 3),
     { kind: "placePlot", building: "flood_plot", x0: 30, y0: 9, x1: 31, y1: 12 },
   ],
   400: [build("house_lot", 8, 17), build("house_lot", 11, 17), build("watch_post", 17, 7)],
   700: [{ kind: "demolishArea", x0: 11, y0: 9, x1: 14, y1: 10 }],
-  900: [build("well", 20, 17)],
+  900: [build("well", 20, 17), { kind: "turnBuilding", x: 17, y: 7, turn: 1 }],
   9_700: [{ kind: "answerQuestion", take: true }],
 };
 
@@ -99,6 +99,9 @@ function indexOf(table: readonly { readonly id: string }[], id: string): number 
  * goods. It is at rest here for the same reason; tests/scenarios/chains.test.ts uses it.
  * Version 11 added the crown, the yearly order and the families who come together. This town has
  * none of them, as every town of mission 1; tests/scenarios/crown.test.ts uses them.
+ * Version 12 added the heading a player gives a building: the granary is placed looking east,
+ * on three tiles by two instead of two by three, one watch post is turned to the west where it
+ * stands, and one of the waiting orders names a heading.
  */
 function fixtureMission(content: ContentDb): MissionDef {
   return {
@@ -130,15 +133,24 @@ function fixtureMission(content: ContentDb): MissionDef {
   } as MissionDef;
 }
 
-/** The city at the moment of saving, with two orders still waiting. */
-export function scriptedCity(content: ContentDb): Sim {
+/** The same order as a version before 12 knew it; null for one it did not know. */
+function unturned(command: Command): Command | null {
+  if (command.kind === "turnBuilding") return null;
+  return command.kind === "placeBuilding" ? build(command.building, command.x, command.y) : command;
+}
+
+/** The city at the moment of saving, with two orders still waiting. `turned` false: as it was before a building could be turned, for the tests of the older versions. */
+export function scriptedCity(content: ContentDb, turned = true): Sim {
   const sim = createSim(content, fixtureMap(), fixtureMission(content), SEED);
   for (let tick = 0; tick < END_TICK; tick++) {
-    for (const command of SCRIPT[tick] ?? []) sim.enqueue(command);
+    for (const order of SCRIPT[tick] ?? []) {
+      const command = turned ? order : unturned(order);
+      if (command !== null) sim.enqueue(command);
+    }
     const { rejected } = sim.step();
     if (rejected.length > 0) throw new Error(`scripted city: order refused at tick ${String(tick)}: ${String(rejected[0]?.reason)}`);
   }
-  sim.enqueue(build("house_lot", 21, 17));
+  sim.enqueue(build("house_lot", 21, 17, turned ? 2 : undefined));
   sim.enqueue(road("road_dirt", 10, 16, 10, 20));
   return sim;
 }

@@ -19,7 +19,7 @@ const TUNING = loadStreetLife();
 /** Tiles a well of this town serves around itself. */
 const WELL_REACH = 9;
 
-interface Thing { kind: number; x: number; y: number; w: number; h: number; residents: number; tier: number; burnDays: number; ruin: number; food: boolean; sown: boolean; sheaves: boolean }
+interface Thing { kind: number; x: number; y: number; w: number; h: number; residents: number; tier: number; burnDays: number; ruin: number; turnPlusOne: number; food: boolean; sown: boolean; sheaves: boolean }
 
 /** A small hand-made town; ids are 100 + slot. */
 class Town {
@@ -38,7 +38,7 @@ class Town {
 
   add(kind: number, x: number, y: number, w: number, h: number, residents = 0): number {
     const slot = this.things.length;
-    this.things.push({ kind, x, y, w, h, residents, tier: 0, burnDays: 0, ruin: 0, food: true, sown: false, sheaves: false });
+    this.things.push({ kind, x, y, w, h, residents, tier: 0, burnDays: 0, ruin: 0, turnPlusOne: 0, food: true, sown: false, sheaves: false });
     for (let ty = y; ty < y + h; ty++) for (let tx = x; tx < x + w; tx++) this.occupant[ty * this.width + tx] = 100 + slot;
     return slot;
   }
@@ -59,6 +59,7 @@ class Town {
       get y() { return column((t) => t.y); },
       get w() { return column((t) => t.w); },
       get h() { return column((t) => t.h); },
+      get turnPlusOne() { return column((t) => t.turnPlusOne); },
       get residents() { return column((t) => t.residents); },
       get tier() { return column((t) => t.tier); },
       get burnDays() { return column((t) => t.burnDays); },
@@ -309,6 +310,27 @@ describe("who is where at a tick", () => {
     life.markDirty();
     everybody(life, 1);
     expect(life.plansMade - first).toBe(1);
+  });
+
+  it("makes the ways anew of a house that is turned, from its door on the new side, and of nobody far from it", () => {
+    const made = town(6, 6);
+    const life = lifeOf(made);
+    made.tick = 300;
+    everybody(life, 300);
+    const plans = life.plansMade;
+    // The house in slot 0 stands north of the street and looks at it. Turned by half, its people come out behind it.
+    const houses = (people: StreetPerson[]): StreetPerson[] => people.filter((person) => person.house === 100);
+    const before = film(made, life, 0, 2000, 11).flatMap(({ people }) => houses(people));
+    (made.things[0] as Thing).turnPlusOne = 3;
+    life.markDirty();
+    everybody(life, made.tick);
+    expect(life.plansMade).toBeGreaterThan(plans);
+    const after = film(made, life, 0, 2000, 11).flatMap(({ people }) => houses(people));
+    const north = (people: StreetPerson[]): number => people.filter((person) => person.y < 8).length;
+    expect(north(before)).toBe(0);
+    expect(north(after)).toBeGreaterThan(0);
+    // The same as in a city opened with the house turned.
+    expect(everybody(life, 700)).toEqual(everybody(lifeOf(made), 700));
   });
 
   it("shows a share of the residents, none of an empty house, and never more than the limit", () => {

@@ -12,7 +12,7 @@ import { RUIN_RUBBLE, type SimView } from "@rc/sim-core";
 
 import type { KitModel } from "../spike/kitGlb.js";
 import { buildSoup } from "../spike/primitives.js";
-import { buildingFacing } from "./facing.js";
+import { buildingFacing, headingOf, modelSide } from "./facing.js";
 import { footprintTop, tileTop, type GroundField } from "./groundMath.js";
 import { carriedTile, plotFront, reapedTile, type TileLook } from "./harvest.js";
 import { InstanceSet, createSourceMesh, type SourceGeometry } from "./instanceSet.js";
@@ -42,6 +42,8 @@ interface BuildingRecord {
   stage: number;
   w: number;
   h: number;
+  /** The heading it is drawn with, in quarter turns; 0 for flat pieces, which have none. */
+  turns: number;
 }
 
 function toHex(color: readonly [number, number, number]): string {
@@ -127,9 +129,12 @@ export class BuildingLayer {
     const h = buildings.h[slot] ?? kind.h;
     const stage = this.stageOf(slot);
     const { field } = this;
-    const model = this.modelFor(kind.id, w, h, stage);
+    const turns = headingOf(this.view.grid, buildings, slot);
+    // The model is made for the kind's own sides; a quarter turn lays it on the swapped ones.
+    const [mw, mh] = modelSide(turns, w, h);
+    const model = this.modelFor(kind.id, mw, mh, stage);
     const harvest = this.harvestOf(slot);
-    const record: BuildingRecord = { set: model.set, slots: [], sets: [], harvest: harvest?.key ?? 0, kind: kindIndex, stage, w, h };
+    const record: BuildingRecord = { set: model.set, slots: [], sets: [], harvest: harvest?.key ?? 0, kind: kindIndex, stage, w, h, turns: model.perTile ? 0 : turns };
     const set = this.sets[model.set];
     if (!set) {
       return;
@@ -147,7 +152,7 @@ export class BuildingLayer {
     } else {
       const top = footprintTop(field, x, y, w, h);
       record.sets.push(model.set);
-      record.slots.push(set.add(id, 0, x + w / 2, top, field.height - y - h / 2, this.facing(x, y, w, h)));
+      record.slots.push(set.add(id, 0, x + w / 2, top, field.height - y - h / 2, turns));
     }
     this.total += record.slots.length;
     this.records.set(id, record);
@@ -175,7 +180,8 @@ export class BuildingLayer {
 
   /**
    * Re-reads one building after an event that names it: when its state now asks for another
-   * stage model (a house tier, a plot's growth), the instance moves to that source mesh.
+   * stage model (a house tier, a plot's growth), the instance moves to that source mesh; when
+   * it was turned, or its road was laid or taken away, it is set down with its new heading.
    */
   refresh(id: number): void {
     const record = this.records.get(id);
@@ -184,8 +190,27 @@ export class BuildingLayer {
       this.remove(id);
       return;
     }
-    if (!record || record.stage !== this.stageOf(slot) || record.harvest !== (this.harvestOf(slot)?.key ?? 0) || record.kind !== (this.view.buildings.kind[slot] ?? 0)) {
+    const { kind } = this.view.buildings;
+    const changed = !record || record.stage !== this.stageOf(slot) || record.harvest !== (this.harvestOf(slot)?.key ?? 0) || record.kind !== (kind[slot] ?? 0);
+    if (changed || (record.slots.length === 1 && record.turns !== headingOf(this.view.grid, this.view.buildings, slot))) {
       this.add(id);
+    }
+  }
+
+  /**
+   * After a change of the roads in a rectangle: a building beside it whose heading the player
+   * did not choose looks at its road, as its signs and its people do. Buildings the simulation
+   * has taken away already are left to their own event.
+   */
+  refreshRect(x0: number, y0: number, x1: number, y1: number): void {
+    const { buildings } = this.view;
+    for (const [id, record] of [...this.records]) {
+      const slot = buildings.slotOf(id);
+      if (slot < 0 || (buildings.turnPlusOne[slot] ?? 0) !== 0) continue;
+      const x = buildings.x[slot] ?? 0;
+      const y = buildings.y[slot] ?? 0;
+      if (x > x1 + 1 || x + record.w < x0 || y > y1 + 1 || y + record.h < y0) continue;
+      this.refresh(id);
     }
   }
 
@@ -312,7 +337,7 @@ export class BuildingLayer {
     }
   }
 
-  /** The geometry a ghost of this kind shows: the first stage's model, or the fallback box. */
+  /** The geometry a ghost of this kind shows: the first stage's model, or the fallback box. w and h are the model's own sides. */
   ghostGeometry(kindId: string, w: number, h: number): { readonly key: string; readonly source: KitModel | ReturnType<typeof buildSoup>; readonly perTile: boolean } {
     const picked = buildingModelFile(kindId, 0);
     const model = picked ? this.kit.models.get(picked.file) : undefined;
@@ -322,9 +347,9 @@ export class BuildingLayer {
     return { key: `box:${w}x${h}`, source: this.fallbackSoup(w, h), perTile: false };
   }
 
-  /** Quarter turns that point the front (south at 0) to a side with a road, south first. */
-  facing(x: number, y: number, w: number, h: number): number {
-    return buildingFacing(this.view.grid, x, y, w, h);
+  /** How a building not yet placed would look: the heading chosen for it, or to a side with a road, south first. */
+  facing(x: number, y: number, w: number, h: number, chosen: number | null): number {
+    return chosen ?? buildingFacing(this.view.grid, x, y, w, h);
   }
 
   private stageOf(slot: number): number {

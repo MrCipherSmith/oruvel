@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./figure-count": "./src/game/figureCount.ts",
+    "./facing": "./src/game/facing.ts",
     "./people": "./src/game/figure/peopleEntry.ts",
     "./spike": "./src/spike/spikeEntry.ts",
     "./spike-scene": "./src/spike/sceneEntry.ts"

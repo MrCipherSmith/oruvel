@@ -173,6 +173,22 @@ describe("save fixtures", () => {
     }
   });
 
+  it("the scripted city uses what version 12 added: a store turned as it was placed, a post turned later, the rest at their roads", async () => {
+    const report = must(await checkFixture(read("v12-scripted-city.rcsave"), content, compression));
+    for (const { view } of [city, report.sim]) {
+      const b = view.buildings;
+      const rows: (number | string)[][] = [];
+      for (let slot = 0; slot < b.slots; slot++) {
+        if (b.alive[slot] === 1 && (b.turnPlusOne[slot] ?? 0) !== 0) rows.push([content.buildings[b.kind[slot] ?? -1]?.id ?? "", b.w[slot] ?? 0, b.h[slot] ?? 0, b.turnPlusOne[slot] ?? 0]);
+      }
+      expect(rows).toContainEqual(["granary", 3, 2, 4]);
+      expect(rows).toContainEqual(["watch_post", 1, 1, 2]);
+      // The order that was waiting has been carried out in the file's city, with its heading.
+      expect(rows.filter(([kind]) => kind === "house_lot")).toEqual(view === city.view ? [] : [["house_lot", 2, 2, 3]]);
+      expect(rows).toHaveLength(view === city.view ? 2 : 3);
+    }
+  });
+
   it("the town of mission 2 uses all of what versions 9 to 11 added, and data set 1 refuses it", async () => {
     const file = read("v11-mission-2.rcsave");
     const own = must(await contentOfFile(file, compression));

@@ -1392,7 +1392,7 @@ A circular dial, about 44 logical pixels (as high as the two lines beside it), u
 | Select / inspect | left click | tap or click | P and Shift+P go to the next and previous building with a problem |
 | Move focus between controls | | | Tab and Shift+Tab (reserved for focus, FR-UI-07) |
 | Choose a building | click dock and card | same | category keys 1-9, then the letter shown on the card |
-| Place | click; drag for roads, lots, flood plots, demolish | same | R rotates the ghost; Enter confirms; Shift keeps the tool after placing |
+| Place | click; drag for roads, lots, flood plots, demolish | same | R turns the ghost by a quarter clockwise, and so does the button beside the tool in hand and, with a finger, beside the draft's cross; Enter confirms; Shift keeps the tool after placing |
 | Cancel tool / close top panel | right click without drag | two-finger tap | Escape |
 | Pause, speeds | time control | time control | Space; Z X C |
 | Lens wheel | hold middle button or click Lens | click Lens | hold L; Shift+1..3 recall the last three |
@@ -1412,7 +1412,7 @@ Rules:
 
 - FR-UI-01 One input router decides who gets each pointer, wheel and key event in a fixed order: modal dialog, text field, an active drag, the current tool, the camera (UI-M2). A drag that starts on the map continues over panels.
 - FR-UI-02 Hotkeys are bound to physical keys so they work under a Russian layout, come from one table, are listed in settings, and are off while a text field has focus (UI-M3). Rebinding keys is P2 (cut from 1.0 by D_scope_1_0). No hotkey uses Tab, and no letter is used twice in one context (checked by a test over the hotkey table).
-- FR-UI-03 A ghost preview follows the pointer for every placeable. It is tinted "valid" or "blocked" with a pattern as well as a colour, shows the cost, the service or desirability reach, and a one-line reason when blocked. Validity always comes from the simulation (REN-X5, SIM-M15).
+- FR-UI-03 A ghost preview follows the pointer for every placeable. It is tinted "valid" or "blocked" with a pattern as well as a colour, shows the cost, the service or desirability reach, and a one-line reason when blocked. Validity always comes from the simulation (REN-X5, SIM-M15). A building with a front can be turned in hand and, free of charge, once it stands; the side it looks to is part of the simulation state and changes no other rule (`D_turn_buildings`).
 - FR-UI-04 Every refusal produces a short message at the pointer and a soft sound; nothing fails silently.
 - FR-UI-05 The inspector's first line for any idle or failing thing is the reason and a "show me" link.
 - FR-UI-06 Everything the player can click has a hover tooltip with its name; after a longer hover, a second line explains it.

@@ -62,9 +62,10 @@ describe("tool world over the simulation view", () => {
     const world = createSimToolWorld(sim.view, content);
     const lot = content.buildings.find((kind) => kind.id === "house_lot");
     const plot = content.buildings.find((kind) => kind.id === "flood_plot");
-    expect(world.building("house_lot")).toEqual({ nameKey: "building.house_lot.name", w: lot?.w, h: lot?.h, cost: lot?.cost, drawn: null, byRectangle: true });
+    expect(world.building("house_lot")).toEqual({ nameKey: "building.house_lot.name", w: lot?.w, h: lot?.h, cost: lot?.cost, drawn: null, byRectangle: true, turns: false });
     expect(world.building("flood_plot")?.drawn).toEqual({ minSide: plot?.plot?.minSide, maxSide: plot?.plot?.maxSide, costPerTile: plot?.plot?.costPerTile });
-    expect(world.building("well")).toMatchObject({ drawn: null, byRectangle: false });
+    expect(world.building("well")).toMatchObject({ drawn: null, byRectangle: false, turns: true });
+    expect(world.building("flood_plot")?.turns).toBe(false);
     expect(world.road("road_dirt")).toEqual({ nameKey: "road.road_dirt.name", cost: content.roads[0]?.cost });
     expect(world.building("nothing")).toBeNull();
     expect(world.road("nothing")).toBeNull();
@@ -309,6 +310,87 @@ describe("tools joined to the loop and the bridge", () => {
     expect(sample().refusal).toBeNull();
     bridge.inspectorAction?.({ kind: "building", id: rubble }, "rebuild");
     expect(sample().refusal?.reasonKey).toBe("reject.rebuild.nothingThere");
+  });
+
+  it("turns a standing building from its panel: from the heading it is seen with, a quarter or, when it is long, a half", () => {
+    const { sim, bridge, occupant, loop, sample } = setup();
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: [1, 5, 2, 5, 3, 5, 4, 5, 5, 5, 6, 5, 7, 5, 8, 5] });
+    loop.enqueue({ kind: "placeBuilding", building: "house_lot", x: 2, y: 6 });
+    loop.enqueue({ kind: "placeBuilding", building: "granary", x: 4, y: 2 });
+    loop.enqueue({ kind: "placeBuilding", building: "granary", x: 6, y: 6, turn: 1 });
+    const b = sim.view.buildings;
+    const turns = (x: number, y: number, times: number): number[] => {
+      const id = occupant(x, y);
+      return Array.from({ length: times }, () => {
+        bridge.inspectorAction?.({ kind: "building", id }, "turn");
+        return b.turnPlusOne[b.slotOf(id)] ?? -1;
+      });
+    };
+    // South of its road the house looks north (2); the next quarter is east.
+    expect(turns(2, 6, 5)).toEqual([4, 1, 2, 3, 4]);
+    // North of the road the store looks south (0).
+    expect(turns(4, 2, 3)).toEqual([3, 1, 3]);
+    expect(turns(6, 6, 2)).toEqual([4, 2]);
+    expect(sample().refusal).toBeNull();
+    expect(occupant(8, 7)).toBe(occupant(6, 6));
+  });
+
+  it("the hint stays by the ghost while the pointer is on the turn button", () => {
+    const sim = testSim(MAP);
+    const loop = createGameLoop({ sim, clock: fakeClock(), scheduler: manualFrames(), tickMs: content.calendar.tickMs, paused: true });
+    const samples: UiSample[] = [];
+    const bridge = createSimBridge({ sim, content, mission: content.missions[0] as MissionSpec, loop, clock: fakeClock() });
+    bridge.subscribe((next) => samples.push(next));
+    let at = { x: 100, y: 200 };
+    const { controller } = createSimTools({ view: sim.view, content, loop, bridge, pointer: () => at });
+    const hint = (): unknown => {
+      bridge.sampleNow();
+      return samples.at(-1)?.hint;
+    };
+    bridge.chooseTool?.({ kind: "building", id: "granary" });
+    controller.hover({ x: 6, y: 6 }, PLAIN);
+    expect(hint()).toMatchObject({ x: 100, y: 200 });
+    at = { x: 700, y: 900 };
+    controller.hover(null, PLAIN);
+    expect(hint()).toBeNull();
+    bridge.turnTool?.();
+    expect(hint()).toMatchObject({ x: 100, y: 200 });
+    controller.hover({ x: 6, y: 6 }, PLAIN);
+    expect(hint()).toMatchObject({ x: 700, y: 900 });
+  });
+
+  it("the turned ghost has the core's verdict, marks and command", () => {
+    const seen: (Uint8Array | null)[] = [];
+    const sim = testSim(MAP);
+    const loop = createGameLoop({ sim, clock: fakeClock(), scheduler: manualFrames(), tickMs: content.calendar.tickMs, paused: true });
+    const bridge = createSimBridge({ sim, content, mission: content.missions[0] as MissionSpec, loop, clock: fakeClock() });
+    const previews: (ToolPreview | null)[] = [];
+    const { controller } = createSimTools({ view: sim.view, content, loop, bridge, pointer: () => ({ x: 0, y: 0 }), onPreview: (preview) => void previews.push(preview), onMarks: (marks) => void seen.push(marks) });
+    // Two rows are free above a row of posts: only a store on its side fits between it and the edge.
+    for (let x = 0; x < 6; x++) loop.enqueue({ kind: "placeBuilding", building: "watch_post", x, y: 2 });
+    bridge.chooseTool?.({ kind: "building", id: "granary" });
+    controller.hover({ x: 1, y: 0 }, PLAIN);
+    expect(previews.at(-1)).toMatchObject({ valid: false, reason: "reject.building.occupied" });
+    expect(seen.at(-1)?.[1]).toBe(0);
+    const sets = seen.length;
+    bridge.turnTool?.();
+    const preview = previews.at(-1);
+    expect(preview).toMatchObject({ turn: 1, pieces: [{ w: 3, h: 2 }], reason: null });
+    expect(seen).toHaveLength(sets + 1);
+    expect(seen.at(-1)?.[1]).toBeGreaterThan(0);
+    bridge.turnTool?.();
+    expect(seen).toHaveLength(sets + 2);
+    expect(previews.at(-1)?.valid).toBe(false);
+    bridge.turnTool?.();
+    controller.confirm();
+    const b = sim.view.buildings;
+    const slot = b.slotOf(sim.view.grid.layers.occupant[1] ?? -1);
+    expect([b.w[slot], b.h[slot], b.turnPlusOne[slot]]).toEqual([3, 2, 4]);
+    // Put away and taken again: the marks are those of the store as it is.
+    controller.choose(null);
+    bridge.chooseTool?.({ kind: "building", id: "granary" });
+    expect(seen.at(-1)?.[1]).toBe(0);
+    expect(controller.turn).toBeNull();
   });
 
   it("checks the ghost again when the town changes, and stops when disconnected", () => {

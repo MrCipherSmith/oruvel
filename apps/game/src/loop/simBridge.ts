@@ -47,6 +47,8 @@ export interface HotkeyCaps {
   /** Cap of the card at `slot` (from 0) of an open tray, or null. */
   card(slot: number): string | null;
   readonly undo: string | null;
+  /** Cap of the key that turns the building in hand, or null. */
+  readonly turnBuilding: string | null;
 }
 
 /** What the interface asks of the shell; the tools and the selection answer (see `connectShell`). */
@@ -65,6 +67,8 @@ export interface BridgeShell {
   /** The draft's bar (`UiBridge.confirmDraft`, `discardDraft`). */
   confirmDraft(): void;
   discardDraft(): void;
+  /** Turns the building in hand, a draft of it included, by a quarter (`UiBridge.turnTool`). */
+  turnTool(): void;
 }
 
 export interface SimBridgeOptions {
@@ -168,7 +172,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   const view = sim.view;
   const tunables: BridgeTunables = { ...BRIDGE_TUNABLES, ...options.tunables };
   const readings = options.readings ?? {};
-  const caps: HotkeyCaps = options.hotkeys ?? { category: () => null, card: () => null, undo: null };
+  const caps: HotkeyCaps = options.hotkeys ?? { category: () => null, card: () => null, undo: null, turnBuilding: null };
   const sampleIntervalMs = 1000 / tunables.sampleHz;
   const calendar = content.calendar;
   const ticksPerMonth = calendar.ticksPerDay * calendar.daysPerMonth;
@@ -405,7 +409,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       // A sandbox city has no purse that could fall short. Elsewhere a town may build on debt
       // down to the limit, so what counts is the purse plus the debt still allowed.
       build: buildList(readings.funds?.() ?? (city.sandbox ? null : city.funds), readings.funds !== undefined),
-      tool: tool === null ? null : { choice: tool },
+      tool: tool === null ? null : { choice: tool, ...(turnable(tool) ? { turn: { hotkey: caps.turnBuilding } } : {}) },
       undo: undo === null ? null : { nameKey: undo.nameKey, hotkey: undo.hotkey, ...(undo.hintKey === undefined ? {} : { hintKey: undo.hintKey }) },
       refusal: refusal === null ? null : { id: refusal.id, reasonKey: refusal.reasonKey, ...(refusal.reasonParams === undefined ? {} : { reasonParams: refusal.reasonParams }), x: refusal.x, y: refusal.y },
       selection,
@@ -531,6 +535,12 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     return { fireRisk: { percent, marked, causeKey: cause.key, causeParams: cause.params } };
   };
 
+  /** One building with a front can be turned while it is placed; house lots are laid out many at a time. */
+  const turnable = (choice: ToolChoice): boolean =>
+    choice.kind === "building" && view.hasFront(choice.id) && content.buildings.find((kind) => kind.id === choice.id)?.role !== "house";
+  /** The panel's "turn", for a standing building that has a front. */
+  const turnAction = (kind: BuildingKindDef): readonly InspectorActionId[] => (view.hasFront(kind.id) ? ["turn"] : []);
+
   const bookTopicOf = (kind: BuildingKindDef): string | null => topicOfKind(kind, content);
 
   const needLine = (line: SimNeedLine): NeedLine => {
@@ -548,7 +558,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       ? { key: "ui.inspector.house.falling", params: { need: { key: house.failingNeed }, months: house.checksUntilFall } }
       : null;
     return {
-      slot: "house", titleKey: (house.residents > 0 ? content.housing.tiers[house.tier]?.nameKey : undefined) ?? kind.nameKey, actions: ["demolish"], ...fireOf(slot),
+      slot: "house", titleKey: (house.residents > 0 ? content.housing.tiers[house.tier]?.nameKey : undefined) ?? kind.nameKey, actions: [...turnAction(kind), "demolish"], ...fireOf(slot),
       stateKey: burning(slot) ? "ui.inspector.state.burning" : house.residents > 0 ? null : house.arriving > 0 ? "ui.inspector.state.awaited" : "ui.inspector.state.vacant",
       reason: reportOf(slot) ?? falling,
       tierKey: content.housing.tiers[house.tier]?.nameKey ?? null,
@@ -656,7 +666,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     const round = (switched?.off ?? null) === null ? roundOf(view, content, slot) : null;
     return {
       slot: "building", titleKey: kind.nameKey, reason,
-      actions: [...(switched === undefined || switched.off === "sector" ? [] : [switched.off === null ? "switchOff" as const : "switchOn" as const]), "demolish"],
+      actions: [...(switched === undefined || switched.off === "sector" ? [] : [switched.off === null ? "switchOff" as const : "switchOn" as const]), ...turnAction(kind), "demolish"],
       ...(town === null || kind.water !== null ? {} : { purposeKey: purposeKeyOf(kind.nameKey) }),
       ...(making === undefined ? {} : { making }), ...(store === undefined ? {} : { store }), ...(switched === undefined ? {} : { switch: switched }),
       ...(content.town !== null && buildings.kind[slot] === content.town.taxHall ? { page: "treasury" as const } : {}), ...fireOf(slot), ...water,
@@ -777,6 +787,9 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     },
     discardDraft() {
       shell.discardDraft?.();
+    },
+    turnTool() {
+      shell.turnTool?.();
     },
     dismissRefusal() {
       if (refusal === null) return;

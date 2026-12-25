@@ -21,6 +21,16 @@ function fakeView() {
   };
 }
 
+describe("drawPreview", () => {
+  it("draws the ghost with the heading the player chose, and with none while it looks at its road", () => {
+    const view = fakeView();
+    const preview = (more: object): ToolPreview => ({ tool: "building", id: "granary", pieces: [{ x: 3, y: 4, w: 3, h: 2, valid: true, reason: null }], valid: true, reason: null, cost: 90, ...more });
+    drawPreview(view, preview({}));
+    drawPreview(view, preview({ turn: 1 }));
+    expect(view.calls.filter((call) => call.startsWith("ghost"))).toEqual(['ghost [{"building":"granary","x":3,"y":4}]', 'ghost [{"building":"granary","x":3,"y":4,"turn":1}]']);
+  });
+});
+
 describe("createViewPort", () => {
   it("turns zoom steps and headings around, both ways", () => {
     const view = fakeView();

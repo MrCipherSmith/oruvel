@@ -60,11 +60,12 @@ beforeEach(() => {
   root = document.getElementById("ui-root") as HTMLElement;
   bridge = createMockBridge(calendar, { build: mockBuildList() });
   asked = [];
-  const shell: Pick<UiBridge, "turnView" | "zoomView" | "confirmDraft" | "discardDraft" | "dismissRefusal"> = {
+  const shell: Pick<UiBridge, "turnView" | "zoomView" | "confirmDraft" | "discardDraft" | "turnTool" | "dismissRefusal"> = {
     turnView: (direction) => void asked.push(`turn ${String(direction)}`),
     zoomView: (direction) => void asked.push(`zoom ${String(direction)}`),
     confirmDraft: () => void asked.push("confirm"),
     discardDraft: () => void asked.push("discard"),
+    turnTool: () => void asked.push("turn building"),
     dismissRefusal: () => void asked.push("dismiss refusal"),
   };
   Object.assign(bridge, shell);
@@ -217,6 +218,48 @@ describe("the draft's bar", () => {
     set({ hint: null, refusal: { id: 1, reasonKey: "reject.road.terrain", x: 10, y: 10 } });
     expect(find(id("draft-bar")).dataset["verdict"]).toBe("refused");
     expect(maybe(id("refusal-message"))).toBeNull();
+  });
+
+  it("has a turn button beside the cross for a building that can be turned, usable while the draft is refused", () => {
+    mount("tall");
+    press("touch");
+    const store2x3 = { choice: { kind: "building", id: "granary" }, turn: { hotkey: "R" } } as const;
+    set({ tool: store2x3, draft: { stretches: false, points: 1 }, hint: { x: 10, y: 10, cost: 90, reasonKey: null } });
+    const answers = (): string[] => [...root.querySelectorAll<HTMLElement>(`${id("draft-bar")} button`)].map((button) => button.dataset["testid"] ?? "");
+    expect(answers()).toEqual(["draft-discard", "draft-turn", "draft-confirm"]);
+    const button = find(id("draft-turn"));
+    expect([button.getAttribute("aria-label"), button.title]).toEqual(["Повернуть", "Повернуть"]);
+    // Its sign is its own, not one of the two that turn the view.
+    expect(find(`${id("draft-turn")} svg`).dataset["glyph"]).toBe("turn-building");
+    expect(["view-turn-counter", "view-turn-clockwise"].map((name) => find(`${id(name)} svg`).dataset["glyph"])).toEqual(["turn-counter", "turn-clockwise"]);
+    click(id("draft-turn"));
+    set({ hint: { x: 10, y: 10, cost: 90, reasonKey: "reject.building.occupied" } });
+    expect(find(id("draft-bar")).dataset["verdict"]).toBe("refused");
+    // The same element, so that a finger that presses again finds it where it was.
+    expect(find(id("draft-turn"))).toBe(button);
+    click(id("draft-turn"));
+    expect(asked.filter((what) => what === "turn building")).toHaveLength(2);
+    set({ tool: { choice: { kind: "building", id: "house_lot" } }, draft: { stretches: true, points: 1 } });
+    expect(answers()).toEqual(["draft-discard", "draft-confirm"]);
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("a mouse has the button beside what is in hand, with the key in its note; a finger has it with its draft", () => {
+    for (const mark of [null, "tall"] as const) {
+      mount(mark);
+      press("mouse");
+      set({ tool: { choice: { kind: "building", id: "well" }, turn: { hotkey: "R" } } });
+      expect(find(id("hand-turn")).title).toBe("Повернуть постройку: R");
+      click(id("hand-turn"));
+      press("touch");
+      expect(maybe(id("hand-turn"))).toBeNull();
+      press("mouse");
+      set({ tool: { choice: { kind: "road", id: "road_dirt" } } });
+      expect(maybe(id("hand-turn"))).toBeNull();
+      act(() => ui?.unmount());
+    }
+    expect(asked.filter((what) => what === "turn building")).toHaveLength(2);
+    expect(takeMissingKeys()).toEqual([]);
   });
 
   it("names the clearing's answer \"demolish\"", () => {

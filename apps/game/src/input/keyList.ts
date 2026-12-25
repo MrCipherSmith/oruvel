@@ -25,6 +25,7 @@ const ROWS: readonly { readonly labelKey: TextKey; readonly match: (action: Hotk
   { labelKey: "ui.keys.layerAt", match: (action) => action.kind === "layerAt", range: true },
   { labelKey: "ui.keys.category", match: (action) => action.kind === "category", range: true },
   { labelKey: "ui.keys.takeLast", match: (action) => action.kind === "takeLast" },
+  { labelKey: "ui.keys.turnBuilding", match: (action) => action.kind === "toolRotate" },
   { labelKey: "ui.keys.confirm", match: (action) => action.kind === "toolConfirm" },
   { labelKey: "ui.keys.undo", match: (action) => action.kind === "undo" },
   { labelKey: "ui.keys.back", match: (action) => action.kind === "escape" },

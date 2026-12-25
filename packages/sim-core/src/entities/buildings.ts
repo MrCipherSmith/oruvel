@@ -15,7 +15,7 @@ export interface BuildingStore extends SlotStore {
   timer: Int32Array;
   /** Id of the walker this building has out, stored PLUS ONE so that a zeroed slot means none. */
   walkerPlusOne: Int32Array;
-  /** Size of this instance's footprint. A drawn plot has its own; other kinds have their kind's. */
+  /** Size of this instance's footprint. A drawn plot has its own; other kinds have their kind's, with the sides changed over when `turnPlusOne` is an odd quarter turn. */
   w: Uint8Array;
   h: Uint8Array;
   /** Day (counted from the city's first) on which the building was placed: the refund window and the order of staffing. */
@@ -49,6 +49,12 @@ export interface BuildingStore extends SlotStore {
   ruin: Uint8Array;
   /** 1 while the steward keeps the building switched off: it asks for no hands and does not work (systems/economy/orders.ts). */
   off: Uint8Array;
+  /**
+   * The heading the player gave the building, in quarter turns PLUS ONE: 1 its front to the south,
+   * 2 west, 3 north, 4 east (each clockwise from the one before, seen from above). 0 = none chosen:
+   * it is drawn with its front to a road beside it. No rule reads it but the size of the footprint.
+   */
+  turnPlusOne: Uint8Array;
 }
 
 /** Values of the column `ruin`. */
@@ -65,7 +71,7 @@ export const BUILDING_COLUMN_NAMES = [
   "alive", "gen", "kind", "x", "y", "state", "timer", "walkerPlusOne",
   "w", "h", "builtDay", "staff", "walkersOut", "report", "tier", "residents", "arriving",
   "riseCount", "fallCount", "failCode", "vacantMonths", "cropPlusOne", "work",
-  "fireRisk", "burnDays", "ruin", "off",
+  "fireRisk", "burnDays", "ruin", "off", "turnPlusOne",
 ] as const;
 
 // Compile-time check: the list above names every column of the store.
@@ -104,6 +110,7 @@ export function createBuildingStore(capacity: number): BuildingStore {
     burnDays: new Uint8Array(capacity),
     ruin: new Uint8Array(capacity),
     off: new Uint8Array(capacity),
+    turnPlusOne: new Uint8Array(capacity),
   };
 }
 
@@ -121,6 +128,11 @@ export function addBuilding(store: BuildingStore, kind: number, x: number, y: nu
 
 export function removeBuilding(store: BuildingStore, index: number): void {
   freeSlot(store, BUILDING_COLUMN_NAMES, index);
+}
+
+/** True when a heading (as `turnPlusOne` keeps it) lays the kind's width along the north-south side: an odd quarter turn. */
+export function swapsSides(turnPlusOne: number): boolean {
+  return turnPlusOne === 2 || turnPlusOne === 4;
 }
 
 /** Id of the patrol walker a building sent last, while it is out, or NO_ENTITY. A kind with several `patrolWalkers` may have older ones out as well (systems/walkers/round.ts, `roundsOut`). */

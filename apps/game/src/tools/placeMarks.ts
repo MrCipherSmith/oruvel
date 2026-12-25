@@ -54,12 +54,12 @@ export interface PlaceMarks {
   readonly needRoad: number;
 }
 
-/** The marks for a building kind in hand, or null for an unknown kind. */
-export function placeMarks(view: SimView, content: ContentDb, kindId: string, flood: FloodOutlook): PlaceMarks | null {
+/** The marks for a building kind in hand, or null for an unknown kind. `turn`: the heading chosen for it, whose footprint may lie the other way. */
+export function placeMarks(view: SimView, content: ContentDb, kindId: string, flood: FloodOutlook, turn?: number): PlaceMarks | null {
   const kind = content.buildings.find((found) => found.id === kindId);
   if (kind === undefined) return null;
   const { width, height } = view.grid;
-  const cells = view.placeable(kindId);
+  const cells = view.placeable(kindId, turn);
   const marks = new Uint8Array(width * height);
   const buildings = view.buildings;
   const fill = (into: Uint8Array, rect: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null): void => {
@@ -81,7 +81,7 @@ export function placeMarks(view: SimView, content: ContentDb, kindId: string, fl
     if (dry.length > 0) {
       grade = (_tile, x, y) => {
         // The footprint's corner is asked: a water source of more than one tile is graded by the place the tile names.
-        const reach = view.reachAt(kindId, x, y);
+        const reach = view.reachAt(kindId, x, y, turn);
         if (reach === null) return PLACE_FAIR;
         for (const house of dry) {
           if (house.x < reach.x + reach.w && house.x + house.w > reach.x && house.y < reach.y + reach.h && house.y + house.h > reach.y) return PLACE_GOOD;

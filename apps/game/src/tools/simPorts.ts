@@ -34,12 +34,15 @@
 // would accept it on are handed to the renderer with a grade each (`placeMarks.ts`): where
 // to go is on the ground before the first tap, for a finger as for a pointer. They are
 // worked out when the tool is taken and again when buildings, roads, houses' water or the
-// flood's forecast changed, never per frame. A refusal about the kind of ground then points
+// flood's forecast changed, or a building was turned whose footprint then lies the other way;
+// never per frame. A refusal about the kind of ground then points
 // at the marks (`ui.refuse.needsGround.*`).
 
 import type { ContentDb, TextKey } from "@rc/content";
 import type { Command, SimView } from "@rc/sim-core";
 import type { ClearingKindSample, HintSample, InspectorActionId, SelectionRef, TextParams, ToolChoice } from "@rc/ui";
+
+import { buildingFacing, headingOf } from "@rc/render-babylon/facing";
 
 import { createFloodOutlook, type FloodLine } from "../guide/floodOutlook";
 import { createGroundwater, waterReach } from "../guide/townFacts";
@@ -128,14 +131,17 @@ export function createSimToolWorld(view: SimView, content: ContentDb): ToolWorld
         nameKey: kind.nameKey, w: kind.w, h: kind.h, cost: kind.cost,
         drawn: kind.plot === null ? null : { minSide: kind.plot.minSide, maxSide: kind.plot.maxSide, costPerTile: kind.plot.costPerTile },
         byRectangle: kind.role === "house",
+        turns: kind.role !== "house" && view.hasFront(id),
       };
     },
     road(id) {
       const road = content.roads[roadIndex(id)];
       return road === undefined ? null : { nameKey: road.nameKey, cost: road.cost };
     },
-    checkBuilding: (id, x, y) => ground(view.canPlaceBuilding(id, x, y)),
-    warnBuilding: (id, x, y) => view.placementWarning(id, x, y),
+    checkBuilding: (id, x, y, turn) => ground(view.canPlaceBuilding(id, x, y, turn)),
+    warnBuilding: (id, x, y, turn) => view.placementWarning(id, x, y, turn),
+    // The renderer's own answer, so that the first press goes on from what is seen.
+    facing: ({ x, y, w, h }) => buildingFacing(grid, x, y, w, h),
     checkPlot: (id, rect) => ground(view.canPlacePlot(id, rect.x, rect.y, rect.x + rect.w - 1, rect.y + rect.h - 1).reason),
     checkRoadTile(road, x, y) {
       const reason = ground(view.canPlaceRoad(road, [x, y]).reason);
@@ -178,7 +184,7 @@ const corners = (rect: TileRect): { x0: number; y0: number; x1: number; y1: numb
 export function createSimToolCommands(): ToolCommands {
   return {
     placeRoad: (road, path) => ({ kind: "placeRoad", road, path }),
-    placeBuilding: (building, x, y) => ({ kind: "placeBuilding", building, x, y }),
+    placeBuilding: (building, x, y, turn) => ({ kind: "placeBuilding", building, x, y, ...(turn === undefined ? {} : { turn }) }),
     // One command for the whole block: it costs one undo to take back.
     placeLots: (building, _lots, area) => [{ kind: "placeLots", building, ...corners(area) }],
     placePlot: (building, rect) => ({ kind: "placePlot", building, ...corners(rect) }),
@@ -203,6 +209,7 @@ export interface ToolBridge {
     answerConfirm(accepted: boolean): void;
     select(selection: SelectionRef | null): void;
     inspectorAction(selection: SelectionRef, action: InspectorActionId): void;
+    turnTool(): void;
   }): void;
   setTool(choice: ToolChoice | null): void;
   setSelection(selection: SelectionRef | null): void;
@@ -365,7 +372,7 @@ export function createSimTools(options: SimToolsOptions): SimTools {
         if (reach !== null) rects.push(reach);
       }
       const at = shown?.pieces[0];
-      const ghost = at === undefined || !waterKind(inHand.id) ? null : view.reachAt(inHand.id, at.x, at.y);
+      const ghost = at === undefined || !waterKind(inHand.id) ? null : view.reachAt(inHand.id, at.x, at.y, shown?.turn);
       if (ghost !== null) rects.push(ghost);
     } else if (inHand.kind === "inspect" && selected?.kind === "building") {
       const slot = buildings.slotOf(selected.id);
@@ -383,6 +390,8 @@ export function createSimTools(options: SimToolsOptions): SimTools {
   // ---- The placement marks (see the header) ----
   /** The kind whose marks lie on the ground now, or "". */
   let marked = "";
+  /** The heading chosen for the building in hand: the marks are of the footprint as it lies then. */
+  let turn: number | undefined;
   let marks: Uint8Array | null = null;
   let marksVersion = 0;
   const updateMarks = (again: boolean): void => {
@@ -390,7 +399,7 @@ export function createSimTools(options: SimToolsOptions): SimTools {
     const placing = inHand.kind === "building" || inHand.kind === "lots" || inHand.kind === "plot";
     const want = placing ? inHand.id : "";
     if (want === marked && !(again && want !== "")) return;
-    const found = want === "" ? null : placeMarks(view, content, want, floodOutlook);
+    const found = want === "" ? null : placeMarks(view, content, want, floodOutlook, turn);
     marked = found === null ? "" : want;
     marks = found === null ? null : found.marks;
     marksVersion += 1;
@@ -470,13 +479,16 @@ export function createSimTools(options: SimToolsOptions): SimTools {
     updateReach();
   };
 
+  /** Where the pointer was at the last ghost: while the turn button is pressed the hint stays there, not over the button. */
+  let ghostAt: { readonly x: number; readonly y: number } = { x: 0, y: 0 };
   const sink: ToolSink = {
     preview(preview) {
+      if (preview !== null && !controller.peeking) ghostAt = { ...options.pointer() };
       shown = preview;
       options.onPreview?.(preview);
       const rect = preview !== null && preview.tool === "plot" && preview.valid && plotKind(preview.id) ? preview.pieces[0] : undefined;
       const lots = preview !== null && preview.valid && (preview.tool === "lots" || preview.tool === "building") && houseKind(preview.id) ? lotLines(preview) : [];
-      bridge.setHint(hintOf(preview, options.pointer(), content, {
+      bridge.setHint(hintOf(preview, ghostAt, content, {
         // A loan beyond the limit (`lentWhenNone`) is told as one: what is left is counted to the town's own limit.
         purse: hasPurse ? { funds: view.funds, debtLimit: Math.max(view.funds - view.spendable(inHand.kind === "road" ? null : inHand.id), view.city().debtLimit) } : null,
         ...(preview === null || preview.valid || marks === null ? {} : { where: whereMarks(preview.pieces[0]) }),
@@ -534,10 +546,18 @@ export function createSimTools(options: SimToolsOptions): SimTools {
     },
     toolChanged(tool) {
       inHand = tool;
+      turn = undefined;
       options.onLevelGround?.(tool.kind === "building" || tool.kind === "lots" || tool.kind === "plot");
       bridge.setTool(choiceOf(tool));
       updateReach();
       updateMarks(false);
+    },
+    turned(next) {
+      const kind = content.buildings.find((found) => found.id === inHand.id);
+      const swaps = kind !== undefined && kind.w !== kind.h && (turn ?? 0) % 2 !== next % 2;
+      turn = next;
+      // A square building, or one turned by half, lies on the same tiles.
+      if (swaps) updateMarks(true);
     },
     select: selectThing,
   };
@@ -552,6 +572,7 @@ export function createSimTools(options: SimToolsOptions): SimTools {
     chooseTool: (choice) => controller.choose(choice),
     undoLast: () => controller.undo(),
     answerConfirm: (accepted) => controller.answerConfirm(accepted),
+    turnTool: () => controller.rotate(),
     select: selectThing,
     inspectorAction(selection, action) {
       if (action === "follow") return options.onFollow?.(selection);
@@ -570,6 +591,16 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       }
       if (action === "switchOff" || action === "switchOn") {
         loop.enqueue({ kind: "switchBuilding", x, y, on: action === "switchOn" });
+        return;
+      }
+      if (action === "turn") {
+        // From the heading it is seen with to the next one it can take: a quarter further, or
+        // a half where a quarter would lay it on other ground.
+        const { w, h } = view.buildings;
+        const turn = (headingOf(view.grid, view.buildings, slot) + (w[slot] === h[slot] ? 1 : 2)) % 4;
+        const reason = view.canTurn(x, y, turn);
+        if (reason === null) loop.enqueue({ kind: "turnBuilding", x, y, turn });
+        else sink.refuse(reason, { x, y });
         return;
       }
       // One tile of the footprint is enough: the command removes every building it touches.

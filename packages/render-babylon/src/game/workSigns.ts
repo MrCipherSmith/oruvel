@@ -16,7 +16,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import type { SimView } from "@rc/sim-core";
 
 import { buildSoup } from "../spike/primitives.js";
-import { buildingFacing } from "./facing.js";
+import { headingOf } from "./facing.js";
 import { footprintTop, type GroundField } from "./groundMath.js";
 import { InstanceSet, createSourceMesh } from "./instanceSet.js";
 import type { GameKit } from "./kit.js";
@@ -118,7 +118,7 @@ export class WorkSigns {
     const y = buildings.y[slot] ?? 0;
     const w = buildings.w[slot] ?? 1;
     const h = buildings.h[slot] ?? 1;
-    const turns = buildingFacing(grid, x, y, w, h);
+    const turns = headingOf(grid, buildings, slot);
     const c = turns === 0 ? 1 : turns === 2 ? -1 : 0;
     const s = turns === 1 ? 1 : turns === 3 ? -1 : 0;
     // The recipe's front (+z) is the south, as is the tile's y.

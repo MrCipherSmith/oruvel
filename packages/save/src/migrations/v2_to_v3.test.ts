@@ -45,7 +45,7 @@ function without(bag: Record<string, unknown>, names: readonly string[]): Record
 
 /** A document of the later shape of version 2: what today's build writes, less everything version 3 added. */
 function laterV2Doc(): Record<string, unknown> {
-  const full = scriptedCity(content).serialize();
+  const full = scriptedCity(content, false).serialize();
   return {
     ...full,
     saveVersion: 2,

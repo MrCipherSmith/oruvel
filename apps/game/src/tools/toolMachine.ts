@@ -15,6 +15,12 @@
 // onto the nearest place that fits and still covers the tile (`settled`). So a click on any
 // marked tile places something, and the ghost shows beforehand exactly where it will stand.
 //
+// A building in hand can be turned (`rotate`: the R key and the turn button,
+// D_turn_buildings). Until the first press it looks at its road; a press goes on from the
+// heading it is shown with to the next quarter, clockwise as seen from above. The chosen
+// heading stays with the tool until the tool is put away or another is taken. A footprint
+// that is not square swaps its sides with a quarter turn: `turnedPlace` says where it lies then.
+//
 // The tool stays in hand after a gesture, so that the next one can follow at once; it is put
 // down by Escape, a right click or its button in the dock (D_tools_stay).
 // The simulation has the last word on every command; its refusal reason is shown at the
@@ -54,8 +60,10 @@ export interface ToolCommandResult {
 
 export interface ToolController extends ToolInput {
   readonly tool: ToolState;
-  /** The ghost's turn in quarter turns, 0 to 3 (R). No command carries it yet. */
-  readonly rotation: number;
+  /** The heading the player chose for the building in hand, 0 to 3 quarter turns; null while it looks at its road. */
+  readonly turn: number | null;
+  /** The ghost stands where the pointer last was on the map, because its turn button is pressed. */
+  readonly peeking: boolean;
   /** Takes a tool in hand; null puts it down (inspect). */
   choose(choice: ToolChoice | null): void;
   /** Takes back the last placement (FR-ROAD-08), or the last clearing where the shell can. */
@@ -109,7 +117,12 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
   const tunables: ToolTunables = { ...TOOL_TUNABLES, ...deps.tunables };
 
   let tool: ToolState = INSPECT;
-  let rotation = 0;
+  let turn: number | null = null;
+  /** The heading and the tile the last ghost of a building was shown with: where a press goes on from when the pointer is on the turn button. */
+  let shownTurn = 0;
+  let shownTile: Tile | null = null;
+  /** The ghost of a building that is turned while the pointer is off the map: it shows until the pointer is back. */
+  let peeking = false;
   let mods: GestureMods = NO_MODS;
   let hoverTile: Tile | null = null;
   /** A drag in progress: where it began and where the pointer is. */
@@ -194,12 +207,56 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
     return { preview: priced(pieces, fresh * road.cost, reason, undefined, true), at: blocked === undefined ? to : cornerOf(blocked), path };
   };
 
+  /**
+   * Where a footprint with swapped sides lies for a tile. It turns about the middle of the
+   * place it has unturned (`base`), as a thing turned by hand does; beside a road the nearest
+   * place that still works is taken, so that a store by the road stays by the road. Looked
+   * through are the places that cover the tile, which keeps the promise of the marks, and
+   * those about the middle of `base`. It depends on the tile alone and not on the turns
+   * before, so four presses end where they began.
+   */
+  const turnedPlace = (tile: Tile, base: Tile, w: number, h: number, heading: number): Tile => {
+    const works = (at: Tile, chosen: number | undefined): boolean => world.warnBuilding(tool.id, at.x, at.y, chosen) === null;
+    const baseWorks = world.checkBuilding(tool.id, base.x, base.y) === null && works(base, undefined);
+    const covers = (x: number, y: number): boolean => x <= tile.x && x + h > tile.x && y <= tile.y && y + w > tile.y;
+    const places: Tile[] = [];
+    for (let y = tile.y - w + 1; y <= tile.y; y++) for (let x = tile.x - h + 1; x <= tile.x; x++) places.push({ x, y });
+    const [midX, midY] = [base.x * 2 + w, base.y * 2 + h];
+    for (const y of [Math.floor((midY - w) / 2), Math.ceil((midY - w) / 2)]) {
+      for (const x of [Math.floor((midX - h) / 2), Math.ceil((midX - h) / 2)]) if (!covers(x, y)) places.push({ x, y });
+    }
+    let best = base;
+    let bestScore = Number.POSITIVE_INFINITY;
+    for (const at of places) {
+      const reason = world.checkBuilding(tool.id, at.x, at.y, heading);
+      const covering = covers(at.x, at.y);
+      // Refused everywhere: the place under the pointer says why.
+      if (reason !== null && reason !== WANTS_ROAD && !covering) continue;
+      const rank = reason === null ? (baseWorks && !works(at, heading) ? 1 : 0) : reason === WANTS_ROAD ? 2 : 3;
+      const distance = Math.abs(at.x * 2 + h - midX) + Math.abs(at.y * 2 + w - midY);
+      const steps = Math.abs(at.x - base.x) + Math.abs(at.y - base.y);
+      const score = ((rank * 256 + distance) * 2 + (covering ? 0 : 1)) * 256 + steps;
+      if (score >= bestScore) continue;
+      best = at;
+      bestScore = score;
+    }
+    return best;
+  };
+
   const planBuilding = (facts: BuildingFacts, tile: Tile): Plan => {
-    const at = settled(tile, tile, facts.w, facts.h, (x, y) => world.checkBuilding(tool.id, x, y));
-    const piece = pieceAt({ x: at.x, y: at.y, w: facts.w, h: facts.h }, world.checkBuilding(tool.id, at.x, at.y));
-    const preview = priced([piece], facts.cost, piece.reason, undefined, true);
+    const chosen = turn ?? undefined;
+    const swapped = chosen !== undefined && chosen % 2 === 1 && facts.w !== facts.h;
+    // An even turn covers what no turn covers, so the same place answers for both.
+    const base = settled(tile, tile, facts.w, facts.h, (x, y) => world.checkBuilding(tool.id, x, y));
+    const at = swapped ? turnedPlace(tile, base, facts.w, facts.h, chosen) : base;
+    const rect = { x: at.x, y: at.y, w: swapped ? facts.h : facts.w, h: swapped ? facts.w : facts.h };
+    const piece = pieceAt(rect, world.checkBuilding(tool.id, at.x, at.y, chosen));
+    const priceTag = priced([piece], facts.cost, piece.reason, undefined, true);
+    const preview: ToolPreview = turn === null ? priceTag : { ...priceTag, turn };
     // Allowed, but it would stand idle: the preview says so before the rings are spent.
-    const warning = preview.valid ? world.warnBuilding(tool.id, at.x, at.y) : null;
+    const warning = preview.valid ? world.warnBuilding(tool.id, at.x, at.y, chosen) : null;
+    shownTile = tile;
+    shownTurn = facts.turns ? (turn ?? world.facing(rect)) : 0;
     return { preview: warning === null ? preview : { ...preview, warning }, at };
   };
 
@@ -262,8 +319,9 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
 
   /** The plan for the gesture in progress, or for the tile under a resting pointer. */
   const plan = (): Plan | null => {
-    const from = gesture?.start ?? hoverTile;
-    const to = gesture?.end ?? hoverTile;
+    const resting = hoverTile ?? (peeking ? shownTile : null);
+    const from = gesture?.start ?? resting;
+    const to = gesture?.end ?? resting;
     if (from === null || to === null) return null;
     const isClick = from.x === to.x && from.y === to.y;
     switch (tool.kind) {
@@ -303,7 +361,12 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
     }
     const changed = next.kind !== tool.kind || next.id !== tool.id;
     tool = next;
-    rotation = 0;
+    if (changed) {
+      turn = null;
+      shownTurn = 0;
+      shownTile = null;
+      peeking = false;
+    }
     if (changed) sink.toolChanged(tool);
     show();
   };
@@ -365,7 +428,7 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
           // One command per lot names its lot; one command for the whole rectangle names them all.
           lotCommands.forEach((command, index) => track(batch, command, lotCommands.length === lots.length ? (sent[index] ?? null) : null));
         } else {
-          track(batch, commands.placeBuilding(tool.id, planned.at?.x ?? 0, planned.at?.y ?? 0), null);
+          track(batch, commands.placeBuilding(tool.id, planned.at?.x ?? 0, planned.at?.y ?? 0, turn ?? undefined), null);
         }
         return batch.waiting > 0;
       }
@@ -453,8 +516,11 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
     get tool() {
       return tool;
     },
-    get rotation() {
-      return rotation;
+    get turn() {
+      return turn;
+    },
+    get peeking() {
+      return peeking;
     },
     get inHand() {
       return tool.kind !== "inspect";
@@ -481,6 +547,7 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
     hover(tile, next) {
       mods = next;
       hoverTile = tile;
+      if (tile !== null) peeking = false;
       if (gesture === null) show();
     },
     press(tile, next) {
@@ -531,8 +598,14 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
       finish();
     },
     rotate() {
-      if (tool.kind === "inspect") return;
-      rotation = (rotation + 1) % 4;
+      if (tool.kind !== "building" || asking !== null || world.building(tool.id)?.turns !== true) return;
+      turn = (shownTurn + 1) % 4;
+      shownTurn = turn;
+      // Pressed on purpose: it is shown also over what was just placed, and also while the
+      // pointer is on the button and not on the map.
+      quietTile = null;
+      peeking = hoverTile === null;
+      sink.turned?.(turn);
       show();
     },
 
