@@ -20,7 +20,7 @@ export const KIT_MODEL_SLOTS: readonly KitModelSlot[] = [
   { mesh: 0, file: "buildings/well.glb" },
   { mesh: 6, file: "buildings/house_lot_tier2.glb" },
   { mesh: 7, file: "buildings/house_lot_tier4.glb" },
-  { mesh: 8, file: "buildings/kiln.glb" },
+  { mesh: 8, file: "buildings/kiln_working.glb" },
   { mesh: 15, file: "buildings/chalk_quarry.glb" },
 ];
 

@@ -10,6 +10,7 @@ import { pathRamp, pathTile, ridgeRows, rock, rubble } from "./ground.js";
 import { awning, frame, ridgeRoof, storageJar, toppledJar } from "./light.js";
 import { batteredWall, block, blockStack, column, dome, doorway, flatRoof, ramp, ringWall, silo, stair, steppedBlock } from "./masonry.js";
 import { palm, reedClump } from "./plants.js";
+import { balance, cordRack, ladder, pavedTile, pennant } from "./town.js";
 
 export type { ParamSpec, PartDef } from "./common.js";
 
@@ -19,6 +20,7 @@ const ALL: readonly PartDef[] = [
   pathTile, pathRamp, ridgeRows, rock, rubble, silo, ridgeRoof,
   figure, rod, basket, sack, sheaf, handCart,
   trough, sweep, yoke, reedStook, reedStack, wovenBasket, cutBank, toppledJar,
+  ladder, cordRack, balance, pennant, pavedTile,
 ];
 
 export const PARTS: ReadonlyMap<string, PartDef> = new Map(ALL.map((def) => [def.name, def]));

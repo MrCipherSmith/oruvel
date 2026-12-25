@@ -384,6 +384,32 @@ describe("ground parts", () => {
   });
 });
 
+describe("town parts", () => {
+  it("paved_tile takes the place of a path_tile: the same bounds, slabs a little out of the bed and clear of the tile edge", () => {
+    for (const arms of [{ pz: 0, px: 0, nz: 0, nx: 0 }, { pz: 1, px: 0, nz: 0, nx: 0 }, { pz: 1, px: 1, nz: 0, nx: 0 }, { pz: 1, px: 1, nz: 1, nx: 1 }]) {
+      const dirt = bounds(partGeometry("path_tile", { params: arms }).positions);
+      const paved = partGeometry("paved_tile", { params: arms });
+      const box = bounds(paved.positions);
+      for (const axis of [0, 2] as const) {
+        expect(box.min[axis]).toBeCloseTo(dirt.min[axis], 6);
+        expect(box.max[axis]).toBeCloseTo(dirt.max[axis], 6);
+      }
+      const bed = dirt.max[1];
+      expect(box.max[1]).toBeGreaterThan(bed);
+      for (let i = 0; i < paved.positions.length; i += 3) {
+        if ((paved.positions[i + 1] ?? 0) <= bed + 1e-6) continue;
+        expect(Math.max(Math.abs(paved.positions[i] ?? 1), Math.abs(paved.positions[i + 2] ?? 1))).toBeLessThan(0.5 - 1e-3);
+      }
+    }
+  });
+
+  it("refuses what would hang below the ground", () => {
+    expect(() => partGeometry("cord_rack", { params: { h: 0.6, len: 0.7 } })).toThrow(/below the ground/);
+    expect(() => partGeometry("balance", { params: { h: 0.4, drop: 0.46 } })).toThrow(/below the ground/);
+    expect(() => partGeometry("pennant", { params: { h: 0.5, len: 0.8 } })).toThrow(/longer than the pole/);
+  });
+});
+
 describe("silo and ridge_roof", () => {
   it("silo is a drum under a dome with a lid, as tall as asked", () => {
     const g = partGeometry("silo", { params: { r: 0.4, h: 1, segs: 10, rings: 3 } });

@@ -21,7 +21,7 @@ import { checkMusic, formatMusicCheck } from "./music/check.js";
 import { encodeMusic } from "./music/encode.js";
 import { BUILT_DIR, ICONS_DIR, RECIPES_DIR, REPO_ROOT, REPORTS_DIR, SHEETS_DIR, relativePosix } from "./paths.js";
 import {
-  FIGURE_SHEET_SCALES, SHEET_SCALES, categoryItems, encodePng, figureLineupItems, kitItems, renderSheet, setItems, tilingItems, tradeItems,
+  FIGURE_SHEET_SCALES, SHEET_SCALES, categoryItems, encodePng, figureLineupItems, kitItems, mission2Items, renderSheet, setItems, tilingItems, tradeItems,
   type SheetItem,
 } from "./sheet.js";
 import { STYLE_GUIDE, withPaletteTable } from "./style-guide.js";
@@ -129,6 +129,7 @@ async function sheet(): Promise<number> {
     ["tiling.png", "SILT AND SUN - TILING PREVIEWS - CONTACT SHEET", await tilingItems(BUILT_DIR), 3],
     ["set_m1.png", "SILT AND SUN - MISSION 1 SET - CONTACT SHEET", await setItems(BUILT_DIR), 1],
     ["set_trades.png", "SILT AND SUN - RIVER TRADES OF MISSION 2 AMONG THEIR NEIGHBOURS - CONTACT SHEET", await tradeItems(BUILT_DIR), 1],
+    ["set_m2.png", "SILT AND SUN - MISSION 2 SET AMONG ITS NEIGHBOURS - CONTACT SHEET", await mission2Items(BUILT_DIR), 1],
     ["figures_lineup.png", "SILT AND SUN - WALKER ROLES SIDE BY SIDE - CONTACT SHEET", await figureLineupItems(BUILT_DIR), 1],
   ];
   for (const [name, heading, items, columns] of previews) {
