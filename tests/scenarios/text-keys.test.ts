@@ -2,12 +2,12 @@
 import { describe, expect, it } from "vitest";
 import { loadBaseContent, missingTextKeys, textCatalogues } from "../../packages/content/src/index";
 import {
-  BUILDING_REPORTS, CART_BLOCKS, HOUSE_NEEDS, PLACEMENT_WARNINGS, LEDGER_LINES, LOAD_ERROR_CODES, REJECT_REASONS, REPLAY_PROBLEMS, ROUTE_FAIL_REASONS, createSim,
+  BUILDING_REPORTS, CART_BLOCKS, HOUSE_NEEDS, PLACEMENT_WARNINGS, SUPPLY_BLOCKS, LEDGER_LINES, LOAD_ERROR_CODES, REJECT_REASONS, REPLAY_PROBLEMS, ROUTE_FAIL_REASONS, createSim,
 } from "../../packages/sim-core/src/index";
 import { SANDBOX_MISSION, mapFromRows } from "./dsl";
 
 describe("text keys emitted by the core", () => {
-  const keys = [...REJECT_REASONS, ...LOAD_ERROR_CODES, ...REPLAY_PROBLEMS, ...ROUTE_FAIL_REASONS, ...BUILDING_REPORTS, ...HOUSE_NEEDS, ...LEDGER_LINES, ...CART_BLOCKS, ...PLACEMENT_WARNINGS];
+  const keys = [...REJECT_REASONS, ...LOAD_ERROR_CODES, ...REPLAY_PROBLEMS, ...ROUTE_FAIL_REASONS, ...BUILDING_REPORTS, ...HOUSE_NEEDS, ...LEDGER_LINES, ...CART_BLOCKS, ...SUPPLY_BLOCKS, ...PLACEMENT_WARNINGS];
 
   it("are present in the Russian and English catalogues", () => {
     expect(missingTextKeys(textCatalogues.ru, keys)).toEqual([]);

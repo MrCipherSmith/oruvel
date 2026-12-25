@@ -25,6 +25,8 @@
 // nothing but a warden's round takes it away. So when the highest risk in a town without
 // any watch post reaches `postAskPercentOfMark` of the fire mark, the watch post becomes the
 // current step, whatever else is still open, with the risk in numbers.
+// Hunger and thirst go before it: while a month of either is counted, the line says what is
+// missing now (`lack`).
 
 import type { BuildCategoryId, GuideSample, GuideStep, TextParams } from "@rc/ui";
 import type { TextKey } from "@rc/content";
@@ -87,6 +89,19 @@ export interface GuideFacts {
    * first-time player D-1), and the guide had called its step done.
    */
   readonly plotsOnSureGround?: number;
+  /**
+   * False when no road lies where a well could serve a house beside it. The first step asks
+   * for a road by the plain: a piece of path in the desert does not do it (browser round 3,
+   * first-time player D-6). Absent: not asked.
+   */
+  readonly roadByPlain?: boolean;
+  /**
+   * What the town lacks while a month of famine or thirst is counted (lost/missing.ts), with the
+   * step it belongs to. Nothing presses more: that step is then the current one, also when it
+   * was done before, and the line says what is wrong (browser round 3: the guide asked for a
+   * watch post while the town starved).
+   */
+  readonly lack?: { readonly step: string; readonly key: TextKey; readonly params?: TextParams };
   /** Tiles a plot may lie from its road. */
   readonly plotReach?: number;
   /**
@@ -116,7 +131,7 @@ function steps(facts: GuideFacts): StepLine[] {
   const noGranary = town.storages === 0;
   const noStall = town.stalls === 0;
   return [
-    { id: "road", nameKey: "guide.step.road.name", done: town.roadTiles > 0, lineKey: "guide.step.road", lineParams: { reach: span("tiles", facts.lotReach), where: facts.moveHint === true ? "" : where }, category: "roads" },
+    { id: "road", nameKey: "guide.step.road.name", done: town.roadTiles > 0 && facts.roadByPlain !== false, lineKey: town.roadTiles > 0 ? "guide.step.road.far" : "guide.step.road", lineParams: { reach: span("tiles", facts.lotReach), where: facts.moveHint === true ? "" : where }, category: "roads" },
     { id: "lots", nameKey: "guide.step.lots.name", done: town.houses > 0, lineKey: "guide.step.lots", lineParams: { where }, category: "homes" },
     town.wells === 0
       ? {
@@ -158,9 +173,15 @@ function steps(facts: GuideFacts): StepLine[] {
 
 /** The guide of the first mission for a town. */
 export function missionGuide(facts: GuideFacts, dismissed: boolean): GuideSample {
-  const all = steps(facts);
-  // Fire does not wait for the steps before it (see the header).
-  const current = (facts.fire === undefined ? undefined : all.find((step) => step.id === "post" && !step.done)) ?? all.find((step) => !step.done);
+  const { lack } = facts;
+  // A step that was done and whose work has stopped is open again, with the reason; one that was never done says its own words.
+  const all = steps(facts).map((step): StepLine =>
+    lack === undefined || step.id !== lack.step || !step.done
+      ? step
+      : { id: step.id, nameKey: step.nameKey, category: step.category, done: false, lineKey: lack.key, ...(lack.params === undefined ? {} : { lineParams: lack.params }) });
+  const pressing = lack === undefined ? undefined : all.find((step) => step.id === lack.step);
+  // Fire does not wait for the steps before it (see the header), but hunger and thirst go before fire.
+  const current = pressing ?? (facts.fire === undefined ? undefined : all.find((step) => step.id === "post" && !step.done)) ?? all.find((step) => !step.done);
   const list: GuideStep[] = all.map(({ id, nameKey, done }) => ({ id, nameKey, done }));
   const hint = facts.moveHint === true ? { hintKey: "guide.hint.moveView" } : {};
   if (current === undefined) return { steps: list, current: null, lineKey: "guide.done", ...hint, category: null, dismissed };

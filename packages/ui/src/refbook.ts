@@ -124,10 +124,12 @@ export function heraldBookTopic(topic: string): BookTopic | null {
     case "sign:noHands":
     case "sign:noRoad":
     case "sign:fireRisk":
+    case "sign:noGoods":
     case "noRoad":
       return "signs";
     case "storesEmpty":
     case "stallEmpty":
+    case "stallCut":
     case "storeFull":
     case "harvestStuck":
       return "food";
@@ -142,6 +144,7 @@ export function heraldBookTopic(topic: string): BookTopic | null {
 
 /** The sign over buildings that goes with a Herald line, by its topic; null for a line about something else. */
 export function heraldSign(topic: string): SignKind | null {
+  if (topic.startsWith("stallCut.")) return "noGoods";
   switch (topic) {
     case "noWorkers":
     case "sign:noHands":
@@ -152,6 +155,9 @@ export function heraldSign(topic: string): SignKind | null {
     case "fire.risk":
     case "sign:fireRisk":
       return "fireRisk";
+    case "stallEmpty":
+    case "sign:noGoods":
+      return "noGoods";
     default:
       return null;
   }

@@ -7,6 +7,9 @@ import { describe, expect, it } from "vitest";
 
 import { createFloodOutlook } from "../guide/floodOutlook";
 import { content, mapFromRows, rowPath } from "../loop/testSupport";
+import { createSimToolCommands, createSimToolWorld } from "./simPorts";
+import type { ToolPreview, ToolSink } from "./ports";
+import { createToolController } from "./toolMachine";
 import { PLACE_FAIR, PLACE_GOOD, PLACE_NONE, PLACE_POOR, PLACE_ROAD_FIRST, placeMarks } from "./placeMarks";
 
 const strengths = content.flood.strengths;
@@ -16,15 +19,14 @@ const peakOf = (id: string): number => content.flood.lowWaterLevel + (strengths[
 const LAND = 26;
 const ROWS = 12;
 /** Dry land (x 0..25), then four columns of plain at the Generous, Fair, Low and Low peaks, then the river. */
-function valley(): MapDoc {
+function valley(levels = [peakOf("generous"), peakOf("fair"), peakOf("low"), peakOf("low")]): MapDoc {
   const map = mapFromRows("marks-test", Array.from({ length: ROWS }, () => `${".".repeat(LAND)}ffff~~`));
   const height = Uint8Array.from(map.layers.height);
-  const levels = [peakOf("generous"), peakOf("fair"), peakOf("low"), peakOf("low")];
   for (let y = 0; y < map.height; y++) levels.forEach((level, i) => (height[y * map.width + LAND + i] = level));
   return { ...map, layers: { ...map.layers, height } };
 }
 /** Floods are Low in 2 years of 10, Fair in 5 and Generous in 3; the first is Fair. A strict city: a well needs groundwater. */
-const town = (): Sim => createSim(content, valley(), {
+const town = (map = valley()): Sim => createSim(content, map, {
   id: "marks-test", startFunds: 3000, firstFloodStrength: indexOf("fair"),
   floodWeights: strengths.map((strength) => ({ low: 2, fair: 5, generous: 3 } as Record<string, number>)[strength.id] ?? 0),
 } as MissionDef, 3);
@@ -136,5 +138,47 @@ describe("the marks under a tool in hand", () => {
     // Far from the path: the same, fainter.
     expect(at(sim, marks, LAND + 4, 10)).toBe(PLACE_GOOD + PLACE_ROAD_FIRST);
     expect(at(sim, marks, LAND, 10)).toBe(PLACE_POOR + PLACE_ROAD_FIRST);
+  });
+});
+
+describe("a mark keeps its promise (D_round_3_first_player)", () => {
+  it("a click on ANY marked tile places the thing in hand over that tile, exactly where the ghost stood; a faint mark is refused for the road alone", () => {
+    // The plain in two bands of one level each, so that a plot fits on either and never across the step.
+    const sim = town(valley([peakOf("fair"), peakOf("fair"), peakOf("low"), peakOf("low")]));
+    ok(sim, { kind: "placeRoad", road: "road_dirt", path: rowPath(2, LAND - 1, 5) }, { kind: "placeBuilding", building: "house_lot", x: 20, y: 6 }, { kind: "placeBuilding", building: "food_stall", x: 14, y: 4 });
+    const { width } = sim.view.grid;
+    const world = createSimToolWorld(sim.view, content);
+    for (const id of ["granary", "house_lot", "well", "food_stall", "flood_plot"]) {
+      const marks = marksOf(sim, id);
+      const sent: Command[] = [];
+      const seen: { preview: ToolPreview | null } = { preview: null };
+      const sink: ToolSink = {
+        preview: (preview) => void (seen.preview = preview), send: (command) => sent.push(command), refuse: () => undefined,
+        askConfirm: () => undefined, closeConfirm: () => undefined, offerUndo: () => undefined, toolChanged: () => undefined, select: () => undefined,
+      };
+      const tools = createToolController({ world, commands: createSimToolCommands(), sink });
+      tools.choose({ kind: "building", id });
+      let clicks = 0;
+      marks.forEach((mark, tile) => {
+        if (mark === PLACE_NONE) return;
+        const pointer = { x: tile % width, y: Math.floor(tile / width) };
+        const name = `${id} ${String(pointer.x)},${String(pointer.y)}`;
+        tools.hover(pointer, { flipBend: false });
+        const ghost = seen.preview?.pieces[0];
+        expect(ghost !== undefined && pointer.x >= ghost.x && pointer.x < ghost.x + ghost.w && pointer.y >= ghost.y && pointer.y < ghost.y + ghost.h, name).toBe(true);
+        if (mark >= PLACE_ROAD_FIRST) {
+          expect(seen.preview?.reason, name).toBe("reject.building.tooFarFromRoad");
+          return;
+        }
+        expect(seen.preview?.valid, name).toBe(true);
+        clicks += 1;
+        tools.press(pointer, { flipBend: false });
+        tools.release(pointer, { flipBend: false });
+        const command = sent[sent.length - 1] as { x?: number; y?: number; x0?: number; y0?: number };
+        expect([command.x ?? command.x0, command.y ?? command.y0], name).toEqual([ghost?.x, ghost?.y]);
+      });
+      expect(clicks, id).toBeGreaterThan(0);
+      expect(sent, id).toHaveLength(clicks);
+    }
   });
 });

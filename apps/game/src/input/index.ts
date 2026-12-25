@@ -17,6 +17,7 @@ export { keyList } from "./keyList";
 export { DEFAULT_INPUT_SETTINGS, INPUT_TUNABLES, PAN_PACES, SCROLL_GESTURES } from "./tunables";
 export type { InputSettings, InputTunables, PanPace, ScrollGesture } from "./tunables";
 export type { CameraPose, Tile, ViewPort } from "./viewPort";
+export { watchNotices } from "./vacated";
 export { createWheelReader, wheelSourceOf } from "./wheelKind";
 export type { WheelFacts, WheelReader, WheelSource } from "./wheelKind";
 export { createZoomAccumulator } from "./zoom";

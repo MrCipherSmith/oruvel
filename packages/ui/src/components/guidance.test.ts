@@ -201,7 +201,7 @@ describe("Herald cards", () => {
     const chips = all('[data-testid="herald-chip"]');
     expect(chips.map((chip) => chip.dataset["topic"])).toEqual(["houseDry", "noRoad"]);
     // A few words on the chip; the whole sentence, with the kind of message, is its name and its hover text.
-    expect(chips[0]?.querySelector('[data-value="words"]')?.textContent).toBe("2 дома без воды и еды…");
+    expect(chips[0]?.querySelector('[data-value="words"]')?.textContent).toBe("Дома без воды и еды: 2");
     expect(chips[0]?.title).toBe("2 дома без воды и еды. Люди скоро уйдут.");
     expect(chips[0]?.getAttribute("aria-label")).toBe("Развернуть: Предупреждение. 2 дома без воды и еды. Люди скоро уйдут.");
     expect(chips[0]?.querySelector('[data-value="count"]')).toBeNull();

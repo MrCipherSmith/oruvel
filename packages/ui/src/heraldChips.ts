@@ -36,6 +36,32 @@ export const HERALD_VIEW: HeraldViewTunables = {
   },
 };
 
+/**
+ * Words of their own for the chips of standing troubles (D_round_3_first_player). The front of
+ * the sentence is the wrong half for them: "There is food for 13% of the residents…" loses that
+ * people will leave, "4 buildings stand…" loses why. By the text key of the card's sentence; the
+ * words may use the sentence's own parameters and {count}.
+ */
+export const CHIP_KEYS: Readonly<Record<string, string>> = {
+  "herald.town.famine": "herald.chip.famine",
+  "herald.town.famine.leaving": "herald.chip.famine.leaving",
+  "herald.town.thirst": "herald.chip.thirst",
+  "herald.town.thirst.leaving": "herald.chip.thirst.leaving",
+  "herald.houseDry": "herald.chip.houseDry",
+  "herald.houseFalling": "herald.chip.houseFalling",
+  "herald.flood.dryPlot": "herald.chip.dryPlot",
+  "herald.noWorkers": "herald.chip.noWorkers",
+  "herald.harvestStuck": "herald.chip.harvestStuck",
+  "report.cart.apart": "herald.chip.harvestStuck",
+  "report.cart.far": "herald.chip.harvestStuck",
+  "report.cart.flooded": "herald.chip.harvestStuck",
+  "herald.stallCut.apart": "herald.chip.stallCut",
+  "herald.stallCut.far": "herald.chip.stallCut",
+  "herald.stallCut.flooded": "herald.chip.stallCut",
+  "herald.stallCut.storeNoRoad": "herald.chip.stallCut",
+  "herald.stallCut.storeNoWorkers": "herald.chip.stallCut",
+};
+
 /** Where a sentence may be cut for a chip: after a clause, at one of these. */
 const CLAUSE_ENDS = [". ", ": ", "; ", ", ", " — ", " – ", " ("] as const;
 

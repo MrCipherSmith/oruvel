@@ -13,6 +13,7 @@ import type { HintSample } from "../bridge";
 import * as store from "../store";
 import { clearingLines, t, tp } from "../text/runtime";
 import { WarnGlyph } from "./glyphs";
+import { refusalBelow } from "./RefusalMessage";
 import styles from "./PointerHint.module.css";
 
 /** The hint's words: the price, what a clearing takes and pays back, or the reason for a refusal, with the lines under it. */
@@ -48,6 +49,8 @@ export function PointerHint() {
   // For a finger, and in the low and the tall window, the bar above the dock says them (DraftBar).
   if (hint === null || store.draft.value !== null || store.notesAboveDock.value) return null;
   const verdict = hintVerdict(hint);
+  // The refusal message took this place under the pointer, and says the same reason.
+  if (verdict === "refused" && store.refusal.value !== null && refusalBelow(store.refusal.value)) return null;
   return (
     <div
       class={styles.hint}

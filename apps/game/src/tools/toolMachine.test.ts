@@ -295,7 +295,7 @@ describe("road tool on a slope", () => {
 describe("single building tool", () => {
   it("lets the ghost follow the pointer with validity from the world, and places on a click", () => {
     const { tools, town, sent, preview } = setup();
-    town.water.add("6,6");
+    town.water.add("4,4");
     tools.choose({ kind: "building", id: "granary" });
     expect(tools.tool).toEqual({ kind: "building", id: "granary" });
     tools.hover(at(4, 4), PLAIN);
@@ -308,6 +308,25 @@ describe("single building tool", () => {
     expect(sent).toEqual([{ kind: "placeBuilding", building: "granary", x: 1, y: 1 }]);
     // The tool stays in hand for the next one.
     expect(tools.tool).toEqual({ kind: "building", id: "granary" });
+  });
+
+  it("settles onto the nearest place that fits and still covers the tile, and places exactly what the ghost showed", () => {
+    const { tools, town, sent, out, preview } = setup();
+    town.water.add("6,6");
+    tools.choose({ kind: "building", id: "granary" });
+    // The corner under the pointer would take 6,6 in: one step up or left is enough, the row above comes first.
+    tools.hover(at(4, 4), PLAIN);
+    expect(cells(preview())).toBe("4,3:3x3");
+    expect(preview()).toMatchObject({ valid: true, reason: null });
+    tools.press(at(4, 4), PLAIN);
+    tools.release(at(4, 4), PLAIN);
+    expect(sent).toEqual([{ kind: "placeBuilding", building: "granary", x: 4, y: 3 }]);
+    // Where nothing that covers the tile fits, the ghost stays at the pointer and says why.
+    for (const y of [0, 3, 6]) for (const x of [10, 13, 16]) town.water.add(key(x, y));
+    town.water.add("13,2").add("12,3");
+    tools.hover(at(13, 3), PLAIN);
+    expect(cells(preview())).toBe("13,3:3x3!");
+    expect(out.refusals).toEqual([]);
   });
 
   it("D-6: says nothing about the tile it has just placed on until the pointer leaves it", () => {

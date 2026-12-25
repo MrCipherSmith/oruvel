@@ -1,5 +1,5 @@
 {
-  "_note": "The pictures of the signs over buildings, drawn by this project for its own view: the map draws them over the roofs and the interface draws the same shapes in its labels, cards and the reference book, so the two cannot differ. Picture only: no rule reads this file, it is not part of ContentDb and does not enter dataVersion. A picture is a square of 64 units, x to the right and y down; colours are palette slots. poly is a simple polygon, arc a stroke along a part of a circle (centre, radius, angles in degrees clockwise from the right). Later shapes lie over earlier ones. One rule for all pictures: what is there is white, what is missing is drawn in saffron pieces. noHands is a work bench with the mere outline of somebody behind it; noRoad is a road that breaks off before a door; fireRisk is a flame inside the triangle that says beware: a danger ahead, and no fire. It has neither a burning house nor the glow colour of real flames, because a bare flame, and a red mark before it, were taken for a fire that burns already; real fire is drawn on the building itself and has no sign. small is the same said with fewer and thicker pieces, for a plate of half the size. plate is what every sign has in common, in the same units: side of its face, corner radius, the pointer at its foot (width and height), the pale rim and the dark edge around it; the picture stands in the middle of the face. The face is the dark plate of the interface's own panels, so that a sign reads as a word of the game and not as a thing of the town. All signs share one plate and one rim, and differ by their pictures. Three designs were drawn over a picture of the town and this one was chosen by looking (docs/style-guide.md, Signs over buildings). All values are this project's own and provisional.",
+  "_note": "The pictures of the signs over buildings, drawn by this project for its own view: the map draws them over the roofs and the interface draws the same shapes in its labels, cards and the reference book, so the two cannot differ. Picture only: no rule reads this file, it is not part of ContentDb and does not enter dataVersion. A picture is a square of 64 units, x to the right and y down; colours are palette slots. poly is a simple polygon, arc a stroke along a part of a circle (centre, radius, angles in degrees clockwise from the right). Later shapes lie over earlier ones. One rule for all pictures: what is there is white, what is missing is drawn in saffron pieces. noHands is a work bench with the mere outline of somebody behind it; noRoad is a road that breaks off before a door; fireRisk is a flame inside the triangle that says beware: a danger ahead, and no fire. It has neither a burning house nor the glow colour of real flames, because a bare flame, and a red mark before it, were taken for a fire that burns already; real fire is drawn on the building itself and has no sign; noGoods is a bowl with the mere outline of a heap over it: a stall with nothing to sell. small is the same said with fewer and thicker pieces, for a plate of half the size. plate is what every sign has in common, in the same units: side of its face, corner radius, the pointer at its foot (width and height), the pale rim and the dark edge around it; the picture stands in the middle of the face. The face is the dark plate of the interface's own panels, so that a sign reads as a word of the game and not as a thing of the town. All signs share one plate and one rim, and differ by their pictures. Three designs were drawn over a picture of the town and this one was chosen by looking (docs/style-guide.md, Signs over buildings). All values are this project's own and provisional.",
   "plate": { "side": 75, "corner": 15, "pointerWidth": 30, "pointerHeight": 20, "rim": 5, "edge": 2.5, "face": "opening_dark", "rimColour": "lime_wash", "edgeColour": "opening_dark" },
   "signs": {
     "noHands": {
@@ -33,6 +33,19 @@
         { "poly": "opening_dark", "points": [[40, 38], [51, 38], [51, 61], [40, 61]] },
         { "poly": "accent_saffron", "points": [[0, 45], [8, 45], [8, 61], [0, 61]] },
         { "poly": "accent_saffron", "points": [[14, 45], [22, 45], [22, 61], [14, 61]] }
+      ]
+    },
+    "noGoods": {
+      "full": [
+        { "arc": "accent_saffron", "at": [32, 34], "r": 21, "from": 186, "to": 226, "width": 6.5 },
+        { "arc": "accent_saffron", "at": [32, 34], "r": 21, "from": 246, "to": 294, "width": 6.5 },
+        { "arc": "accent_saffron", "at": [32, 34], "r": 21, "from": 314, "to": 354, "width": 6.5 },
+        { "poly": "accent_white", "points": [[1, 37], [63, 37], [59, 50], [49, 61], [15, 61], [5, 50]] }
+      ],
+      "small": [
+        { "arc": "accent_saffron", "at": [32, 34], "r": 20, "from": 188, "to": 250, "width": 9 },
+        { "arc": "accent_saffron", "at": [32, 34], "r": 20, "from": 290, "to": 352, "width": 9 },
+        { "poly": "accent_white", "points": [[1, 38], [63, 38], [58, 53], [48, 63], [16, 63], [6, 53]] }
       ]
     },
     "fireRisk": {

@@ -26,7 +26,7 @@ function source(): EventSource & { fire(type: string, event: Record<string, unkn
 const element = (tag: string, attributes: Record<string, string> = {}, more: object = {}): Element =>
   ({ tagName: tag.toUpperCase(), getAttribute: (name: string) => attributes[name] ?? null, parentElement: null, ...more }) as unknown as Element;
 
-function setup(answers: Partial<InputRouter> = {}) {
+function setup(answers: Partial<InputRouter> = {}, justLeft?: (x: number, y: number) => boolean) {
   const seen: unknown[] = [];
   const captures: string[] = [];
   const base = source();
@@ -50,7 +50,7 @@ function setup(answers: Partial<InputRouter> = {}) {
     dragKind: null,
     ...answers,
   } as InputRouter;
-  const unbind = bindInput(router, { surface, window: win, activeElement: () => focused });
+  const unbind = bindInput(router, { surface, window: win, activeElement: () => focused, ...(justLeft === undefined ? {} : { justLeft }) });
   return {
     surface, win, seen, captures, unbind,
     focus: (next: Element | null): void => {
@@ -60,6 +60,17 @@ function setup(answers: Partial<InputRouter> = {}) {
 }
 
 describe("input binding", () => {
+  it("drops a press at a place a notice has just left: it is neither built on nor selected", () => {
+    const { surface, seen, captures } = setup({}, (x) => x < 100);
+    const press = { pointerId: 7, button: 0, clientY: 40, target: surface, shiftKey: false, altKey: false };
+    expect(surface.fire("pointerdown", { ...press, clientX: 30 })).toBe(true);
+    expect([seen, captures]).toEqual([[], []]);
+    // The right button still puts a tool down there, and a press beside it is the map's.
+    surface.fire("pointerdown", { ...press, clientX: 30, button: 2 });
+    surface.fire("pointerdown", { ...press, clientX: 130 });
+    expect(seen).toHaveLength(2);
+  });
+
   it("describes pointer events to the router and applies capture as it answers", () => {
     const { surface, seen, captures } = setup();
     const prevented = surface.fire("pointerdown", { pointerId: 7, button: 0, clientX: 30, clientY: 40, target: surface, shiftKey: true, altKey: false });

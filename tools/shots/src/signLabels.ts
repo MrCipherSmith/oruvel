@@ -32,7 +32,7 @@ const WINDOWS = [
 const STEPS = [["far", 4], ["default", 3], ["near", 2]] as const;
 const CENTRE = { centreX: 57, centreY: 9, heading: 3 };
 /** The most large signs of each kind (`fullSigns` of view-signs.json). */
-const MOST_FULL: Readonly<Record<string, number>> = { noHands: 3, noRoad: 6, fireRisk: 4 };
+const MOST_FULL: Readonly<Record<string, number>> = { noHands: 3, noRoad: 6, fireRisk: 4, noGoods: 4 };
 
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 const id = (name: string): string => `[data-testid="${name}"]`;

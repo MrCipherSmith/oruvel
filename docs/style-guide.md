@@ -132,6 +132,7 @@ numbers in `packages/content/data/view-signs.json`).
 |---|---|---|---|
 | `noHands` | a white bench, behind it the outline of a person who is not there | head and shoulders behind the bench | nobody works here |
 | `noRoad` | a white house with a door, a road that breaks off before it, the missing pieces in saffron | the house and the gap | no road leads here |
+| `noGoods` | a white bowl, over it the broken outline of a heap in saffron | the bowl and the outline | this stall has nothing to sell |
 | `fireRisk` | a flame inside a saffron triangle | the same, the flame larger in it | a fire may break out here; nothing burns yet |
 
 The danger sign is a warning before the fire. It is not red, shows no burning house, and a building

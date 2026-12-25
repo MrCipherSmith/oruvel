@@ -14,7 +14,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import { dismissHeraldCard, foldHeraldCard, herald, logOpen, openHeraldCard, question, setLogOpen, setQuestionOpen, showHeraldLine, type HeraldLine, type HeraldSeverity } from "../guidance";
-import { chipWords, heraldLayout, mostFewer } from "../heraldChips";
+import { CHIP_KEYS, chipWords, heraldLayout, mostFewer } from "../heraldChips";
 import { overview } from "../overview";
 import { heraldBookTopic, heraldSign } from "../refbook";
 import { t, tp } from "../text/runtime";
@@ -133,7 +133,7 @@ function Chip({ line }: { readonly line: HeraldLine }) {
       >
         <span class={styles.chipMark}>{line.severity === "warning" ? <WarnGlyph /> : line.severity === "notice" ? <NoticeGlyph /> : <NewsGlyph />}</span>
         <span class={styles.chipWords} data-value="words">
-          {chipWords(heraldText(line))}
+          {CHIP_KEYS[line.textKey] === undefined ? chipWords(heraldText(line)) : t(CHIP_KEYS[line.textKey] ?? "", { ...line.textParams, count: line.count })}
         </span>
         {line.count > 1 && line.manyKey === null ? (
           <span class={styles.chipCount} data-value="count">

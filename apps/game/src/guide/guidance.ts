@@ -15,7 +15,7 @@ import type { JsonObject } from "@rc/save";
 import type { SimEvent, SimView } from "@rc/sim-core";
 import type { GuidanceBridge, GuidanceSample, GuideSample, HouseNeedsSample, LetterGoal, LetterSample, PlaceLabelSample, SelectionRef, SignLabelSample, SignNote, TextParams, TownLackLine, TownLetterSample } from "@rc/ui";
 
-import { whatIsMissing, type Missing } from "../lost/missing";
+import { WANT_LACKS, whatIsMissing, type Missing, type MissingId } from "../lost/missing";
 import { createHerald, type GameDay, type HeraldMessage, type HeraldSnapshot } from "../herald/herald";
 import { ENTRY_REACH_TILES } from "../tools/tunables";
 import { HERALD_TUNABLES, type HeraldTunables, type WatchTunables } from "../herald/tunables";
@@ -40,7 +40,10 @@ const PLAIN_SCREEN_MARGIN = 0.12;
 const RECOUNT_MS = 500;
 
 /** voice: the lasting states (the start of their topics) that the watch tells as warnings. */
-const TROUBLES: readonly string[] = ["houseDry", "houseFalling", "harvestStuck", "noRoad", "fire."];
+const TROUBLES: readonly string[] = ["houseDry", "houseFalling", "harvestStuck", "stallCut", "noRoad", "fire."];
+
+/** The guide's step that each lack of the town belongs to. */
+const LACK_STEP: Readonly<Partial<Record<MissingId, string>>> = { stall: "store", store: "store", crop: "store", reach: "store", food: "plot", well: "well", lots: "lots" };
 
 type Stop = () => void;
 
@@ -296,12 +299,32 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     }
     return sure;
   };
+  /** Whether some road lies where a well could serve a house beside it; counted with the town's facts. */
+  let byPlain = true;
+  let byPlainAtMs = Number.NEGATIVE_INFINITY;
+  const roadByPlain = (nowMs: number): boolean => {
+    if (nowMs - byPlainAtMs < FACTS_MS) return byPlain;
+    byPlainAtMs = nowMs;
+    const { width, height, layers } = view.grid;
+    byPlain = false;
+    for (let t = 0; t < width * height && !byPlain; t++) byPlain = (layers.road[t] ?? 0) !== 0 && wellCouldReach(t % width, Math.floor(t / width), 1, 1);
+    return byPlain;
+  };
+  /** What presses while a month of famine or thirst is counted: hunger first. */
+  const pressing = (): { lack?: { step: string; key: TextKey; params?: TextParams } } => {
+    const { famineMonths, thirstMonths } = view.trouble;
+    if (famineMonths === 0 && thirstMonths === 0) return {};
+    const wanted = [...(famineMonths > 0 ? WANT_LACKS.famine : []), ...(thirstMonths > 0 ? WANT_LACKS.thirst : [])];
+    const lack = lacks().find((line) => wanted.includes(line.id));
+    const step = lack === undefined ? undefined : LACK_STEP[lack.id];
+    return lack === undefined || step === undefined ? {} : { lack: { step, key: lack.textKey, ...(lack.params === undefined ? {} : { params: lack.params }) } };
+  };
   // Once the mission is won the guide goes: it leads to goals, and there are none left.
   const guide = (nowMs: number): GuideSample | null =>
     hasGuide && view.mission.status === "playing"
       ? doneFold.fold(missionGuide({
           town: town(nowMs), lotReach, wellReach, harvestMonth, moveHint: !viewWasMoved, groundwaterNear: content.flood.groundwaterDistance,
-          plotReach, ...(view.flood.active ? { plotsOnSureGround: surePlots(nowMs) } : {}),
+          plotReach, roadByPlain: roadByPlain(nowMs), ...pressing(), ...(view.flood.active ? { plotsOnSureGround: surePlots(nowMs) } : {}),
           ...(postAsked(town(nowMs), content.risk.markerAt) ? { fire: { risk: town(nowMs).fireRiskTop, cap: content.risk.eventAt } } : {}),
           ...(view.mission.councilGrainWaiting > 0 && content.goods[view.mission.councilGrainGood] !== undefined
             ? { councilGrain: { amount: view.mission.councilGrainWaiting, good: (content.goods[view.mission.councilGrainGood] as ContentDb["goods"][number]).nameKey } }
@@ -357,7 +380,10 @@ export function createGuidance(options: GuidanceOptions): Guidance {
         }
       }
       // A placement or a clearing changes the guide's steps at once.
-      if (events.some((event) => event.kind === "buildingAdded" || event.kind === "buildingRemoved" || event.kind === "roadsChanged")) facts = null;
+      if (events.some((event) => event.kind === "buildingAdded" || event.kind === "buildingRemoved" || event.kind === "roadsChanged")) {
+        facts = null;
+        byPlainAtMs = Number.NEGATIVE_INFINITY;
+      }
       dirty = true;
     }),
     options.loop.onFrame(({ nowMs }) => {

@@ -177,6 +177,38 @@ export function accessTileOf(ctx: SimContext, slot: number): number {
   return accessTile(ctx.state.grid, kindOf(ctx.content, b, slot), b.x[slot] as number, b.y[slot] as number, b.w[slot] as number, b.h[slot] as number);
 }
 
+/**
+ * Every usable road tile at which walkers can come and go at a building (into `out`; returns
+ * how many): the road tiles its road access counts, not only the first one `accessTileOf`
+ * names. A building between two streets has two doors: a granary that touched a dead end on
+ * its north side took nothing from the street on its south side, and said that no road led
+ * to it (D_round_3_first_player).
+ */
+export function doorTilesOf(ctx: SimContext, slot: number, out: number[]): number {
+  out.length = 0;
+  const first = accessTileOf(ctx, slot);
+  if (first < 0) return 0;
+  out.push(first);
+  const grid = ctx.state.grid;
+  const b = ctx.state.buildings;
+  const kind = kindOf(ctx.content, b, slot);
+  const adjacent = kind.roadAccess === "adjacent";
+  const d = adjacent ? 1 : kind.roadDistance;
+  const x0 = b.x[slot] as number;
+  const y0 = b.y[slot] as number;
+  const x1 = x0 + (b.w[slot] as number) - 1;
+  const y1 = y0 + (b.h[slot] as number) - 1;
+  for (let ty = y0 - d < 0 ? 0 : y0 - d; ty <= y1 + d && ty < grid.height; ty++) {
+    for (let tx = x0 - d < 0 ? 0 : x0 - d; tx <= x1 + d && tx < grid.width; tx++) {
+      const corner = (tx < x0 || tx > x1) && (ty < y0 || ty > y1);
+      if (adjacent && corner) continue;
+      const t = ty * grid.width + tx;
+      if (t !== first && usableRoad(grid, t)) out.push(t);
+    }
+  }
+  return out.length;
+}
+
 /** Road access as FR-ROAD-03 defines it for the building's kind. */
 export function hasRoadAccess(ctx: SimContext, slot: number): boolean {
   if (ctx.state.buildings.ruin[slot] === RUIN_RUBBLE) return false;
@@ -411,79 +443,6 @@ export function housesServedBy(ctx: SimContext, slot: number): number {
     if (distance <= water.radius) served++;
   }
   return served;
-}
-
-/**
- * Why a crop that lies on a plot finds no store (text keys). `cartBlockOf` rules the causes
- * out in this order, looking first at the stores that still have room: no store accepts the
- * crop; a store with room has no road; a store with room and a road has too few hands to
- * work; every store is full; a store could take the crop, but no road leads to it from the
- * plot within the carters' search limit.
- */
-export const CART_BLOCKS = [
-  "report.cart.noStore",
-  "report.cart.storeNoRoad",
-  "report.cart.storeNoWorkers",
-  "report.cart.storeFull",
-  "report.cart.noRoute",
-] as const;
-export type CartBlockReason = (typeof CART_BLOCKS)[number];
-
-/** The answer of `cartBlockOf`: one reused object. `store` is the slot of the building at fault, or -1. */
-export interface CartBlock {
-  reason: CartBlockReason;
-  store: number;
-}
-
-const cartBlock: CartBlock = { reason: "report.cart.noStore", store: -1 };
-
-/**
- * Why the goods a building holds cannot be carted to a store now, and which store is at
- * fault (the lowest slot with that fault). "report.cart.noRoute" names a store that works
- * and has room: whether a road leads there is for the caller to ask the roads. Null when
- * the building holds nothing.
- */
-export function cartBlockOf(ctx: SimContext, slot: number): CartBlock | null {
-  const state = ctx.state;
-  const good = firstGoodHeld(state, slot);
-  if (good < 0) return null;
-  const b = state.buildings;
-  const category = ctx.content.goods[good]?.category;
-  let ready = -1;
-  let noRoad = -1;
-  let noHands = -1;
-  let full = -1;
-  for (let i = 0; i < b.highWater; i++) {
-    if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE) continue;
-    const storage = kindOf(ctx.content, b, i).storage;
-    if (storage === null || !acceptsCategory(storage.accepts, category)) continue;
-    if (storageRoom(ctx, i) === 0) {
-      if (full < 0) full = i;
-    } else if (!hasRoadAccess(ctx, i)) {
-      if (noRoad < 0) noRoad = i;
-    } else if (!isWorking(ctx, i)) {
-      if (noHands < 0) noHands = i;
-    } else if (ready < 0) {
-      ready = i;
-    }
-  }
-  if (ready >= 0) {
-    cartBlock.reason = "report.cart.noRoute";
-    cartBlock.store = ready;
-  } else if (noRoad >= 0) {
-    cartBlock.reason = "report.cart.storeNoRoad";
-    cartBlock.store = noRoad;
-  } else if (noHands >= 0) {
-    cartBlock.reason = "report.cart.storeNoWorkers";
-    cartBlock.store = noHands;
-  } else if (full >= 0) {
-    cartBlock.reason = "report.cart.storeFull";
-    cartBlock.store = full;
-  } else {
-    cartBlock.reason = "report.cart.noStore";
-    cartBlock.store = -1;
-  }
-  return cartBlock;
 }
 
 /** The widest reach of any water source in the content. */

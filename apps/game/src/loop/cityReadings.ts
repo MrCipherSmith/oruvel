@@ -13,9 +13,17 @@ const MOOD_STEPS = 5;
 /** The core's mood runs from 0 to this. */
 const MOOD_MAX = 100;
 
-/** The city's mood, 0 to 100, as one of five named steps of equal width. */
-export function moodSample(mood: number): MoodSample {
-  const index = Math.min(MOOD_STEPS - 1, Math.max(0, Math.floor((mood * MOOD_STEPS) / MOOD_MAX)));
+/** The best word for a town that food or water does not reach: "Uneasy". */
+const WANT_STEP = 1;
+
+/**
+ * The city's mood, 0 to 100, as one of five named steps of equal width. `want`: food or water
+ * does not reach the town, by the core's own rule of famine and thirst. Work alone lifts the
+ * number of a starving town to 70, and the top bar called it content (D_round_3_first_player):
+ * the word is then "Uneasy" at best. The number and the rules that use it stay what they are.
+ */
+export function moodSample(mood: number, want = false): MoodSample {
+  const index = Math.min(want ? WANT_STEP : MOOD_STEPS - 1, Math.max(0, Math.floor((mood * MOOD_STEPS) / MOOD_MAX)));
   return { nameKey: `mood.step.${String(index)}`, step: index + 1, steps: MOOD_STEPS };
 }
 

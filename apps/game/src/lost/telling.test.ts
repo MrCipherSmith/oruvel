@@ -78,6 +78,20 @@ describe("what is missing now", () => {
     expect(lacksOf(townWith([road, { kind: "placeLots", building: "house_lot", x0: 3, y0: 6, x1: 4, y1: 7 }], 5))).toContain("lots");
   });
 
+  it("round 3: food in a store that no road joins to the stall is said as that, and leads to the break", () => {
+    const pieces = [{ kind: "placeRoad", road: "road_dirt", path: rowPath(2, 12, 8) }, { kind: "placeRoad", road: "road_dirt", path: rowPath(14, 24, 8) }] as Command[];
+    const sim = townWith([...pieces, lots, well, stall, { kind: "placeBuilding", building: "granary", x: 4, y: 9 }], 40);
+    sim.enqueue({ kind: "devFillStorage", x: 4, y: 9, good: "barley" });
+    expect(sim.applyCommands().rejected).toEqual([]);
+    const wellReach = waterReach(content);
+    const lack = whatIsMissing({ view: sim.view, content, wellReach, wellCouldReach: createGroundwater(sim.view, wellReach) })[0];
+    expect(lack).toMatchObject({ id: "reach", textKey: "report.supply.apart", place: { x: 13, y: 8, building: -1 } });
+    // While the famine is counted the guide's line says it too, before the watch post and before what is not built yet.
+    const { run, sample } = telling(sim);
+    run(5);
+    expect(sample().guide).toMatchObject({ current: "store", lineKey: "report.supply.apart" });
+  });
+
   it("with food in the store and water at the houses nothing is missing; the few who are still hungry keep the mood low until they have eaten", () => {
     for (const [people, lacks] of [[0, []], [5, ["mood"]]] as const) {
       const sim = townWith([road, lots, well, stall, granary], people);

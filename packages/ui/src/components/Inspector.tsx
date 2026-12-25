@@ -294,7 +294,9 @@ export function Inspector() {
   // Why it stands idle, in the words of the sign over it. (The danger sign has its own row, `FireRisk`.)
   const idle = reason === null ? undefined : signNotes.value.find((note) => note.kind !== "fireRisk");
   // The sign's words already say that there are no hands and where they come from.
-  const notes = data.notes?.filter((note) => !(idle?.kind === "noHands" && note.key === "ui.inspector.round.blocked.hands"));
+  // And those of an empty stall say why nothing is brought to it.
+  const told = idle?.kind === "noHands" ? "ui.inspector.round.blocked.hands" : idle?.kind === "noGoods" ? "ui.inspector.round.blocked.goods" : null;
+  const notes = data.notes?.filter((note) => note.key !== told);
   // It stands at the foot, where a long panel does not hide it.
   const topic = data.bookTopic !== undefined && isBookTopic(data.bookTopic) && !(data.fireRisk?.marked === true && data.bookTopic === "watch") ? data.bookTopic : null;
   return (
@@ -318,7 +320,7 @@ export function Inspector() {
             {idle === undefined ? <WarnGlyph /> : <BuildingSign kind={idle.kind} class={styles.buildingSign} />}
             <span class={styles.reasonText}>
               {t(reason.key, reason.params)}
-              {idle?.help.map((line) => (
+              {idle?.help.filter((line) => line.key !== reason.key).map((line) => (
                 <span key={line.key} class={styles.reasonHelp} data-value="sign-help">
                   {t(line.key, line.params)}
                 </span>

@@ -15,6 +15,10 @@ describe("moodSample", () => {
     expect([0, 19, 20, 50, 79, 80, 100].map((mood) => moodSample(mood).step)).toEqual([1, 1, 2, 3, 4, 5, 5]);
     expect(moodSample(50)).toEqual({ nameKey: "mood.step.2", step: 3, steps: 5 });
   });
+  it("a town that food or water does not reach is 'Uneasy' at best, however high work lifts the number", () => {
+    expect(moodSample(70, true)).toEqual({ nameKey: "mood.step.1", step: 2, steps: 5 });
+    expect(moodSample(10, true).step).toBe(1);
+  });
 });
 
 describe("createMonthlyChange", () => {

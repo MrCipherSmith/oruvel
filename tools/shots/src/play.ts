@@ -12,7 +12,7 @@
 //
 //   play-start.png      the first view
 //   play-road.png       a road being drawn down the bank, with the ramps it will get
-//   play-uneven.png     a house lot dragged across a step: refused, in words, and free of charge
+//   play-uneven.png     a house lot dragged across a step: it settles on level ground beside it
 //   play-reload.png     the page opened again right after building in a paused town
 //   play-building.png   a drag in progress: the block of house lots with its price
 //   play-demolish-hover.png, play-demolish-drag.png, play-demolish-empty.png
@@ -292,27 +292,31 @@ export async function runPlayShots(args: ReadonlyMap<string, string>): Promise<b
     else console.log(`  the road climbs a step: level ${String(low)} to level ${String(high)}`);
     await page.keyboard.press("Escape");
 
-    // A house does not: the lot across the step is refused in words and costs nothing.
+    // A house does not: a lot drawn across the step settles beside it, on level ground, and
+    // stands where the preview showed it. It is taken back, and with it the price.
     const beforeUneven = await facts();
     await choose("homes", "house_lot");
     await drag(UNEVEN_LOT.from, UNEVEN_LOT.to, async () => {
       await sleep(500);
       const reason = await page.evaluate("document.querySelector('[data-testid=\"pointer-hint\"]')?.dataset.reason ?? null");
-      if (reason !== "ui.refuse.uneven.building") problems.push(`the hint of an uneven lot says ${String(reason)}`);
-      console.log(`  uneven lot: "${await text('[data-testid="pointer-hint"]')}"`);
+      if (reason) problems.push(`the hint of a lot across a step says ${String(reason)}`);
+      console.log(`  a lot across a step: "${await text('[data-testid="pointer-hint"]')}"`);
       await shoot("play-uneven");
     });
-    await sleep(500);
-    const afterUneven = await facts();
-    if (afterUneven.lastRefusal !== "ui.refuse.uneven.building") problems.push(`the uneven lot was answered with ${String(afterUneven.lastRefusal)}`);
-    if (afterUneven.funds !== beforeUneven.funds || afterUneven.buildings !== beforeUneven.buildings) problems.push("the refused lot changed the town or the purse");
+    await waitFor("the settled lot", (now) => now.buildings === beforeUneven.buildings + 1, 10_000);
+    const settledLot = await facts();
+    if (settledLot.lastRefusal !== null) problems.push(`the lot across a step was answered with ${String(settledLot.lastRefusal)}`);
+    if (settledLot.buildings !== beforeUneven.buildings + 1) problems.push("the lot across a step did not settle on level ground");
+    await page.keyboard.press("Control+z");
+    await waitFor("the settled lot taken back", (now) => now.buildings === beforeUneven.buildings, 10_000);
+    const takenBack = await facts();
+    if (takenBack.funds !== beforeUneven.funds || takenBack.buildings !== beforeUneven.buildings) problems.push("the lot taken back left something in the town or the purse");
     await page.keyboard.press("Escape");
 
     // Three houses, still paused; a moment later the page is opened again. Nothing may be lost.
     await choose("homes", "house_lot");
     const writtenBefore = (await facts()).savesWritten;
     await drag(SOUTH_LOTS.from, SOUTH_LOTS.to);
-    // The refusal above is still the newest one, so only the houses count here.
     if (!(await waitFor("three house lots", (now) => kinds(now, "house_lot") === SOUTH_LOTS.houses, 10_000))) throw new Error("the first houses were not placed");
     await waitFor("the autosave after building", (now) => now.savesWritten > writtenBefore, 30_000);
     const built = await facts();

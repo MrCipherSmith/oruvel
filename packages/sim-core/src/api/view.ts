@@ -11,7 +11,7 @@ import type { CalendarDate } from "../kernel/calendar";
 import type { SimContext } from "../kernel/state";
 import { routeOnLand } from "../routing/landroute";
 import { routeOnRoads } from "../routing/roadroute";
-import { ROUTE_FOUND, routeFailReason } from "../routing/route";
+import { routeFailReason } from "../routing/route";
 import type { RouteFailReason } from "../routing/route";
 import { listAt, listLength, wideRowSum } from "../entities/tables";
 import {
@@ -19,12 +19,14 @@ import {
 } from "../systems/build/build";
 import { emptyCensus, moodOf, takeCensus } from "../systems/city/census";
 import {
-  BUILDING_REPORTS, REPORT_BURNING, REPORT_CART_NOWHERE, REPORT_IDLE, REPORT_NO_ROAD, REPORT_NO_WORKERS, REPORT_RUBBLE, accessTileOf,
-  cartBlockOf, dayOfTick, efficiencyPercent, hasGroundwater, hasRoadAccess, housesServedBy, kindOf, placementWarningAt, staffOf, waterReachRect, workersNeededBy,
+  BUILDING_REPORTS, REPORT_BURNING, REPORT_CART_NOWHERE, REPORT_IDLE, REPORT_NO_ROAD, REPORT_NO_WORKERS, REPORT_RUBBLE, REPORT_STORE_NOTHING, accessTileOf,
+  dayOfTick, efficiencyPercent, hasGroundwater, hasRoadAccess, housesServedBy, kindOf, placementWarningAt, staffOf, waterReachRect, workersNeededBy,
 } from "../systems/city/rules";
-import type { BuildingReport, CartBlockReason, PlacementWarning, ReachRect } from "../systems/city/rules";
+import type { BuildingReport, PlacementWarning, ReachRect } from "../systems/city/rules";
 import { plotForecast, plotGround } from "../systems/farm/farm";
 import type { PlotForecast, PlotGroundAnswer } from "../systems/farm/farm";
+import { createSupply } from "../systems/goods/supply";
+import type { CartBlockReason, HaulBlock, RoadGapAnswer, SupplyBlockReason } from "../systems/goods/supply";
 import { patrolOf, roadStepsFrom, stepsToFootprint } from "../systems/walkers/round";
 import type { PatrolAnswer } from "../systems/walkers/round";
 import { HOUSE_NEEDS, houseNeeds, houseWaterLevel } from "../systems/housing/housing";
@@ -137,13 +139,20 @@ export interface PlacementAnswer {
   readonly count: number;
 }
 
-/** Why a crop cannot leave its plot, and the building at fault (FR-UI-05). */
-export interface CartBlockAnswer {
-  /** The cause as a text key; the causes are ruled out in the order of `CART_BLOCKS`. */
-  readonly reason: CartBlockReason;
-  /** Id of the store at fault, or -1 when the town has no store for the crop. */
+/** Why no load goes between a building and a store, and the store at fault (FR-UI-05). */
+export interface HaulBlockAnswer<R extends string> {
+  /** The one cause that holds, as a text key (systems/goods/supply.ts has the order in which they are ruled out). */
+  readonly reason: R;
+  /** Id of the store at fault, or -1 when the town has no store that would do. */
   readonly store: number;
+  /** Only when the store is joined by road and too far away: the road steps to it, and the most a load is carried. */
+  readonly steps?: number;
+  readonly limit?: number;
 }
+/** Why a crop cannot leave its plot. */
+export type CartBlockAnswer = HaulBlockAnswer<CartBlockReason>;
+/** Why a stall gets nothing from the stores. */
+export type SupplyBlockAnswer = HaulBlockAnswer<SupplyBlockReason>;
 
 /** What clearing an area would do (FR-ROAD-07). */
 export interface DemolishAnswer {
@@ -435,6 +444,19 @@ export interface BuildingsView {
    * "report.cart.nowhere", so the inspector and the Herald name one and the same cause.
    */
   cartBlock(slot: number): CartBlockAnswer | null;
+  /**
+   * Why the buyer of the stall in a slot has no store to go to, and which store is at fault;
+   * null when a store would serve it now, and for any other kind. It is the answer behind
+   * "report.store.nothing": grain in a store that no road joins is not an empty store.
+   */
+  supplyBlock(slot: number): SupplyBlockAnswer | null;
+  /**
+   * The cheapest way between the roads of two buildings that no road joins: the first tile
+   * without a road, how many are missing, and the building that stands in the street when
+   * moving it costs less than going round it (-1: open ground). Null when they are joined,
+   * when one has no road, or when nothing would join them.
+   */
+  roadGap(slot: number, other: number): RoadGapAnswer | null;
   /** Houses the water source in a slot reaches now; 0 for any other building. */
   housesServed(slot: number): number;
   /** The ground the building in a slot serves by its reach (a well: where houses get its water), or null. */
@@ -639,18 +661,15 @@ export function createView(ctx: SimContext): SimView {
     for (let i = 0; i < content.buildings.length; i++) if (content.buildings[i]?.id === building) return i;
     return -1;
   };
-  /** `cartBlockOf`, with the roads asked whether a store that could take the crop can be reached. */
-  const cartBlock = (slot: number): CartBlockAnswer | null => {
-    const block = cartBlockOf(ctx, slot);
-    if (block === null) return null;
-    if (block.reason === "report.cart.noRoute") {
-      const from = accessTileOf(ctx, slot);
-      const to = accessTileOf(ctx, block.store);
-      const status = routeOnRoads(derived.roads, state.grid, from, to, derived.route, false);
-      if (status === ROUTE_FOUND && derived.route.cost <= content.walkers.cartSearchLimit) return null;
-    }
-    return { reason: block.reason, store: block.store < 0 ? -1 : idOfSlot(state.buildings, block.store) };
-  };
+  const supply = createSupply(ctx);
+  const blockAnswer = <R extends string>(prefix: string, block: HaulBlock | null): HaulBlockAnswer<R> | null =>
+    block === null ? null : {
+      reason: `${prefix}${block.fault}` as R,
+      store: block.store < 0 ? -1 : idOfSlot(state.buildings, block.store),
+      ...(block.steps < 0 ? {} : { steps: block.steps, limit: content.walkers.cartSearchLimit }),
+    };
+  const cartBlock = (slot: number): CartBlockAnswer | null => blockAnswer("report.cart.", supply.cart(slot));
+  const supplyBlock = (slot: number): SupplyBlockAnswer | null => blockAnswer("report.supply.", supply.buy(slot));
   // Scratch of the round answers: never part of state, never hashed.
   const stepField = new Int16Array(state.grid.width * state.grid.height);
   const stepQueue = new Int32Array(state.grid.width * state.grid.height);
@@ -689,7 +708,9 @@ export function createView(ctx: SimContext): SimView {
       if (!live(slot)) return null;
       let code = state.buildings.report[slot] as number;
       // The plot's word is a day old at most: a store that was joined to the road since takes it back.
-      if (code === REPORT_CART_NOWHERE && cartBlock(slot) === null) code = 0;
+      if (code === REPORT_CART_NOWHERE && supply.cart(slot) === null) code = 0;
+      // So does a stall's: a road was joined, or grain came in, since its buyer last looked.
+      if (code === REPORT_STORE_NOTHING && supply.buy(slot) === null) code = 0;
       if (state.buildings.ruin[slot] === RUIN_RUBBLE) code = REPORT_RUBBLE;
       else if (state.buildings.burnDays[slot] !== 0) code = REPORT_BURNING;
       else if (!hasRoadAccess(ctx, slot)) code = REPORT_NO_ROAD;
@@ -704,6 +725,8 @@ export function createView(ctx: SimContext): SimView {
       return code === 0 ? null : (BUILDING_REPORTS[code - 1] ?? null);
     },
     cartBlock: (slot) => (live(slot) ? cartBlock(slot) : null),
+    supplyBlock: (slot) => (live(slot) ? supplyBlock(slot) : null),
+    roadGap: (slot, other) => (live(slot) && live(other) ? supply.gap(slot, other) : null),
     housesServed: (slot) => (live(slot) ? housesServedBy(ctx, slot) : 0),
     reach: (slot) => {
       if (!live(slot) || state.buildings.ruin[slot] === RUIN_RUBBLE) return null;

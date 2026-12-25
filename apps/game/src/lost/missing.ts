@@ -5,13 +5,17 @@
 // ground cannot give: a well is named only where one could reach a lot.
 
 import type { ContentDb, TextKey } from "@rc/content";
-import { RUIN_RUBBLE, type SimView } from "@rc/sim-core";
+import { RUIN_RUBBLE, type SimView, type TownWant } from "@rc/sim-core";
 import type { TextParams } from "@rc/ui";
 
 import { harvestMonthKey, span, type WellCouldReach } from "../guide/townFacts";
 import type { HeraldPlace } from "../herald/herald";
+import { haulWords } from "../refbook/haulFacts";
 
 export type MissingId = "stall" | "store" | "crop" | "food" | "reach" | "well" | "lots" | "mood";
+
+/** The lines that answer a want of the whole town. */
+export const WANT_LACKS: Readonly<Record<TownWant, readonly MissingId[]>> = { famine: ["stall", "store", "crop", "food", "reach"], thirst: ["well", "lots"] };
 
 export interface Missing {
   readonly id: MissingId;
@@ -32,6 +36,7 @@ export interface MissingOptions {
 export function whatIsMissing({ view, content, wellCouldReach, wellReach }: MissingOptions): Missing[] {
   const b = view.buildings;
   const lots: number[] = [];
+  const stalls: number[] = [];
   let stall = -1;
   let store = -1;
   let food = 0;
@@ -40,6 +45,7 @@ export function whatIsMissing({ view, content, wellCouldReach, wellReach }: Miss
     if (b.alive[slot] !== 1 || b.ruin[slot] === RUIN_RUBBLE) continue;
     const kind = content.buildings[b.kind[slot] ?? -1];
     if (kind?.role === "house") lots.push(slot);
+    if (kind?.role === "vendor") stalls.push(slot);
     if (kind?.role === "vendor" && stall < 0) stall = slot;
     if (kind?.role === "storage" && store < 0) store = slot;
     if (kind === undefined || (kind.role !== "vendor" && kind.role !== "storage" && kind.plot === null)) continue;
@@ -65,7 +71,12 @@ export function whatIsMissing({ view, content, wellCouldReach, wellReach }: Miss
   if (!view.trouble.hasFood()) {
     const month = harvestMonthKey(content);
     if (stall < 0) out.push(line("stall", undefined, middle(lots)));
-    else if (food > 0 || month === null) out.push(line("reach", undefined, placeOf(stall)));
+    else if (food > 0 || month === null) {
+      // Food lies in a store and a stall cannot fetch it: that cause, and where to mend it, says more than "it does not reach the homes".
+      const cut = month === null ? null : stalls.map((slot) => haulWords(view, content, slot, "supply")).find((words) => words !== null && words.fault !== "noStore") ?? null;
+      out.push(cut === null ? line("reach", undefined, placeOf(stall))
+        : { id: "reach", textKey: cut.cause.key, ...(cut.cause.params === undefined ? {} : { params: cut.cause.params }), place: cut.place });
+    }
     else if (store < 0 && crop > 0) out.push(line("crop", undefined, placeOf(stall)));
     else if (store < 0) out.push(line("store", undefined, placeOf(stall)));
     else out.push(line("food", { month: { key: month } }, placeOf(store)));

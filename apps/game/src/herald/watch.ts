@@ -70,9 +70,12 @@
 // there is one (`noteKey`), else as a card of its own (`sign:<kind>`): the signs of a town
 // without people stand from its second day, and that nobody works there is no news.
 //
-// Why a crop stays on its plot is the core's own answer (`view.buildings.cartBlock`): the
-// store at fault and the cause, ruled out in the order no road, no workers, no room. The
-// card's "show me" leads to that store, not to the plot.
+// Why a crop stays on its plot, and why a stall gets nothing from the stores, is the core's
+// own answer (`cartBlock`, `supplyBlock`), put into words once (refbook/haulFacts.ts): one
+// cause, what helps, and the place to act, which for two roads that do not meet is the first
+// tile that is missing between them. A stall that no store can serve though food lies in one
+// is told as `stallCut.<cause>`, apart from "the stores are empty" (`stallEmpty`), and so is
+// a crop whose road is at fault (`harvestStuck.<cause>`): each card counts one cause only.
 
 import { loadViewSigns, SIGN_KINDS, type BuildingKindDef, type ContentDb, type SignKind, type TextKey } from "@rc/content";
 import { RUIN_RUBBLE } from "@rc/sim-core";
@@ -82,7 +85,8 @@ import type { SignLine, TextParams } from "@rc/ui";
 import { nextStepWords, stepParams } from "../guide/councilSteps";
 import { signKinds } from "../guide/signWords";
 import { createGroundwater, harvestMonthKey, houseSupply, span, townFacts, waterReach } from "../guide/townFacts";
-import { whatIsMissing, type MissingId } from "../lost/missing";
+import { WANT_LACKS, whatIsMissing } from "../lost/missing";
+import { haulWords } from "../refbook/haulFacts";
 import { watchAdviceKey, watchCauseLine, watchOver } from "../refbook/watchFacts";
 import type { HeraldMessage, HeraldPlace, StandingState } from "./herald";
 import { WATCH_TUNABLES, type WatchTunables } from "./tunables";
@@ -123,25 +127,13 @@ export interface TownWatchOptions {
 
 const FP_ONE = 1024;
 
-/** The cause the core names for a crop that stays on its plot, as the advice of the card. */
-const STUCK_ADVICE: Readonly<Record<string, TextKey>> = {
-  "report.cart.noStore": "herald.harvestStuck.advice.none",
-  "report.cart.storeNoRoad": "herald.harvestStuck.advice.noRoad",
-  "report.cart.storeNoWorkers": "herald.harvestStuck.advice.idle",
-  "report.cart.storeFull": "herald.harvestStuck.advice.full",
-  "report.cart.noRoute": "herald.harvestStuck.advice.far",
-};
-
 /** The cards about the trouble behind each sign. */
-const SIGN_TOPICS: Readonly<Record<SignKind, readonly string[]>> = { noHands: ["noWorkers"], noRoad: ["noRoad", "roadFlooded"], fireRisk: ["fire.risk"] };
+const SIGN_TOPICS: Readonly<Record<SignKind, readonly string[]>> = { noHands: ["noWorkers"], noRoad: ["noRoad", "roadFlooded"], fireRisk: ["fire.risk"], noGoods: ["stallEmpty", "stallCut"] };
 
 const ADVICE_BY_NEED: Partial<Record<HouseNeed, TextKey>> = {
   "need.water": "herald.advice.need.water",
   "need.food": "herald.advice.need.food",
 };
-
-/** The lines of lost/missing.ts that answer a want of the whole town. */
-const WANT_LACKS: Readonly<Record<TownWant, readonly MissingId[]>> = { famine: ["stall", "store", "crop", "food", "reach"], thirst: ["well", "lots"] };
 
 export function createTownWatch(options: TownWatchOptions): TownWatch {
   const { view, content } = options;
@@ -151,7 +143,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
   const wellReach = waterReach(content);
   const harvestMonth = harvestMonthKey(content);
 
-  const memory: WatchMemory = { arrived: view.city().population > 0, harvested: false, stored: false, signs: { noHands: false, noRoad: false, fireRisk: false } };
+  const memory: WatchMemory = { arrived: view.city().population > 0, harvested: false, stored: false, signs: { noHands: false, noRoad: false, fireRisk: false, noGoods: false } };
   const signGraceDays = loadViewSigns().handsGraceDays;
   /** What each building last reported, by building id. */
   const reported = new Map<number, string>();
@@ -592,11 +584,18 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     return { noteKey: `herald.sign.${kind}` };
   };
 
+  /** What helps a stall that has nothing to sell. */
+  const stallAdvice = (slot: number): SignLine =>
+    haulWords(view, content, slot, "supply")?.help ?? (memory.harvested || harvestMonth === null
+      ? { key: "herald.stallEmpty.advice" }
+      : { key: "herald.stallEmpty.advice.first", params: { month: { key: harvestMonth } } });
+
   const signAdvice = (slot: number, kind: SignKind): SignLine => {
     const of = ({ adviceKey, adviceParams }: Pick<HeraldMessage, "adviceKey" | "adviceParams">): SignLine =>
       ({ key: adviceKey ?? "", ...(adviceParams === undefined ? {} : { params: adviceParams }) });
     // The panel's own sentence on what the watch lacks at this building.
     if (kind === "fireRisk") return watchCauseLine(watchOver(view, content, slot));
+    if (kind === "noGoods") return stallAdvice(slot);
     if (kind === "noRoad") return { key: roadFloodedNear(slot) ? "herald.roadFlooded.advice" : "herald.noRoad.advice" };
     const city = view.city();
     if (city.population === 0) return { key: "sign.noHands.empty" };
@@ -613,7 +612,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       let first = 0;
       while (first < buildings.slots && !shown(first)) first += 1;
       if (first >= buildings.slots) continue;
-      const card = out.findIndex((message) => SIGN_TOPICS[kind].includes(message.topic));
+      const card = out.findIndex((message) => SIGN_TOPICS[kind].some((topic) => message.topic === topic || message.topic.startsWith(`${topic}.`)));
       const { noteKey } = signNoted(kind);
       const message = out[card];
       if (noteKey === undefined) continue;
@@ -646,31 +645,34 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           adviceKey: handsAdvice(city), adviceParams: { workforce: city.workforce, jobs: city.jobs }, place,
         };
       case "report.cart.nowhere": {
-        // Why the crop stays and which store is at fault: the core's own answer, in the order
-        // it rules the causes out (no store; a store with room that no road reaches; one that
-        // has a road and no hands; only full stores; no way by road). "Show me" leads to the
-        // store that has to be mended, and to the plot only when there is none.
-        const block = buildings.cartBlock(slot);
-        const storeSlot = block === null || block.store < 0 ? -1 : buildings.slotOf(block.store);
+        const words = haulWords(view, content, slot, "cart");
+        if (words === null) return null;
+        const byRoad = words.fault === "apart" || words.fault === "far" || words.fault === "flooded";
         return {
-          topic: "harvestStuck", severity: "warning", textKey: "herald.harvestStuck",
-          adviceKey: STUCK_ADVICE[block?.reason ?? ""] ?? "herald.harvestStuck.advice.far", place: storeSlot < 0 ? place : placeOf(storeSlot),
+          topic: byRoad ? `harvestStuck.${words.fault}` : "harvestStuck", severity: "warning",
+          ...(byRoad ? { textKey: words.cause.key, ...(words.cause.params === undefined ? {} : { textParams: words.cause.params }) } : { textKey: "herald.harvestStuck" }),
+          adviceKey: words.help?.key ?? "herald.harvestStuck.advice.none", ...(words.help?.params === undefined ? {} : { adviceParams: words.help.params }),
+          place: words.place,
         };
       }
       case "report.plot.underWater":
         return { topic: "harvestUnderWater", severity: "info", textKey: "herald.harvestUnderWater", adviceKey: "herald.harvestUnderWater.advice", place };
       case "report.route.none":
         return { topic: "noRoute", severity: "notice", textKey: "herald.noRoute", textParams: name, adviceKey: "herald.noRoute.advice", place };
-      case "report.store.nothing":
+      case "report.store.nothing": {
         // A stall that still holds goods has something to sell: that the stores are empty is the stores' own card.
         if (buildings.stockTotal(slot) > 0) return null;
+        const words = haulWords(view, content, slot, "supply");
+        if (words === null) return null;
+        const advice = stallAdvice(slot);
         return {
-          topic: "stallEmpty", severity: "notice", textKey: "herald.stallEmpty",
-          ...(memory.harvested || harvestMonth === null
-            ? { adviceKey: "herald.stallEmpty.advice" }
-            : { adviceKey: "herald.stallEmpty.advice.first", adviceParams: { month: { key: harvestMonth } } }),
-          place,
+          // Food lies in a store and cannot get here: that is mended by the player and not by the next harvest.
+          ...(words.fault === "noStore" ? { topic: "stallEmpty", severity: "notice" as const } : { topic: `stallCut.${words.fault}`, severity: "warning" as const }),
+          textKey: words.fault === "noStore" ? "herald.stallEmpty" : `herald.stallCut.${words.fault}`,
+          ...(words.cause.params === undefined ? {} : { textParams: words.cause.params }),
+          adviceKey: advice.key, ...(advice.params === undefined ? {} : { adviceParams: advice.params }), place: words.place,
         };
+      }
       default:
         // Fire and rubble are not told from reports: they have their own states (see the header).
         return null;
@@ -813,7 +815,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       // A crop that stays is told again when its cause changes: the advice is then another.
       // A stall is told when it has nothing left, not while it still hands out what it holds.
       const key = report === "report.cart.nowhere" ? `${report}:${buildings.cartBlock(slot)?.reason ?? ""}`
-        : report === "report.store.nothing" ? `${report}:${buildings.stockTotal(slot) > 0 ? "some" : "none"}` : (report ?? "");
+        : report === "report.store.nothing" ? `${report}:${buildings.stockTotal(slot) > 0 ? "some" : (buildings.supplyBlock(slot)?.reason ?? "")}` : (report ?? "");
       if (reported.get(id) === key) continue;
       reported.set(id, key);
       if (report === null) continue;

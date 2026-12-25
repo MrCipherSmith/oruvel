@@ -19,7 +19,7 @@ import { createGuidance } from "./guide/guidance"; // guidance
 import { createSignPointer } from "./guide/signPointer"; // signs over buildings
 import { closesLetter } from "./guide/letterKeys";
 import {
-  INPUT_TUNABLES, bindInput, createInputRouter, createShellPort, focusKind, hotkeyCaps, keyList,
+  INPUT_TUNABLES, bindInput, createInputRouter, createShellPort, focusKind, hotkeyCaps, keyList, watchNotices,
   type CameraPose, type DraftState, type EventSource, type InputSettings, type MapSurface,
 } from "./input";
 import { keepInputSettings, nextPanPace, nextScrollGesture, readInputSettings } from "./input/settings"; // map scroll
@@ -605,6 +605,11 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   // The camera buttons and the draft's bar of the interface. A button turns the view the way
   // a twist of two fingers does: 1 carries the ground clockwise on the screen.
   bridge.connectShell({
+    lookAt(x, y) {
+      follow(null);
+      viewPort.setCamera({ centreX: x, centreY: y });
+      markPlace(x, y);
+    },
     turnView: (direction) => viewPort.rotateStep(direction === 1 ? INPUT_TUNABLES.twistTurn : (-INPUT_TUNABLES.twistTurn as 1 | -1)),
     zoomView: (direction) => viewPort.zoomStep(direction),
     confirmDraft: () => router.confirmDraft(),
@@ -621,7 +626,10 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     const focused = document.activeElement;
     if (event.detail > 0 && focused instanceof HTMLButtonElement && !ui.modalOpen()) focused.blur();
   });
-  bindInput(router, { surface: canvas as unknown as MapSurface, window: window as unknown as EventSource, activeElement: () => document.activeElement });
+  const notices = watchNotices(root, INPUT_TUNABLES.noticeGraceMs, () => performance.now());
+  bindInput(router, {
+    surface: canvas as unknown as MapSurface, window: window as unknown as EventSource, activeElement: () => document.activeElement, justLeft: notices.justLeft,
+  });
   window.addEventListener("resize", () => {
     view.resize();
   });

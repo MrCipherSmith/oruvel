@@ -209,7 +209,7 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>): 
     }
     await wheel(-2);
 
-    // ---- The guide: a road, one house lot far from any water, and the line goes on to the well. ----
+    // ---- The guide: a road, one house lot far from any water: the step of the road stays open and says why. ----
     if ((await page.evaluate("document.querySelector('[data-testid=\"guide\"]')?.dataset.step ?? null")) !== "road") fail("the guide does not begin with the road");
     await bringTo({ x: entry.x, y: 5 }, { x: WIDTH / 2, y: HEIGHT / 2 });
     await choose("roads", "road_dirt");
@@ -225,8 +225,10 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>): 
     await page.mouse.move(WIDTH / 2 + 300, HEIGHT / 2 + 120);
     await sleep(600);
     const step = await page.evaluate("document.querySelector('[data-testid=\"guide\"]')?.dataset.step ?? null");
-    if (step !== "well") fail(`after a road and a lot the guide is at "${String(step)}", not at the well`);
-    if ((await count('[data-step][data-done="yes"]')) !== 2) fail("the guide has not checked off the road and the lot");
+    if (step !== "road") fail(`with a road in the desert the guide is at "${String(step)}", not still at the road`);
+    if ((await count('[data-step][data-done="yes"]')) !== 1) fail("the guide has not checked off the lot alone");
+    const far = await textOf('[data-testid="guide"]');
+    if (!far.includes(language === "ru" ? "далеко от поймы" : "far from the plain")) fail(`the guide does not say that the road is far from the plain: "${far}"`);
     await shoot("play-guide");
     // It can be put away and called back.
     await page.locator('[data-testid="guide-dismiss"]').click({ timeout: 30_000 });

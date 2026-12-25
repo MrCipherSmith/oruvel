@@ -52,7 +52,7 @@ import {
   accessTileOf, isWorking, kindOf, staffOf, workersNeededBy,
 } from "../city/rules";
 import {
-  bestGoodHeld, findSource, findTaker, lastSearchFlooded, lastSearchTile, loadCarter, storageRoom,
+  bestGoodHeld, findSource, findTaker, homeDoor, lastSearchFlooded, lastSearchTile, loadCarter, storageRoom,
 } from "../goods/cartage";
 import { larderPerUnit } from "../housing/housing";
 import { ANNAL_CAME, ANNAL_HARVEST_STORED, tally } from "../mission/annals";
@@ -322,7 +322,7 @@ function goHome(ctx: SimContext, walker: number, owner: number, task: number): v
   const walkers = ctx.state.walkers;
   walkers.state[walker] = task;
   walkers.targetPlusOne[walker] = 0;
-  const home = accessTileOf(ctx, owner);
+  const home = homeDoor(ctx, owner, walkers.fromTile[walker] as number);
   if (home < 0) {
     handOver(ctx, walker, owner);
     despawnWalker(ctx, walker);
