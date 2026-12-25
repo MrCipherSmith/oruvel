@@ -45,6 +45,7 @@ import { runGuidanceShots } from "./playGuidance.js"; // guidance
 import { SHOTS_OUT_DIR } from "./paths.js";
 import { shootScenes } from "./playScenes.js";
 import { decodePng, lumaVariance } from "./png.js";
+import { takeTool } from "./takeTool.js";
 
 const WIDTH = 1280;
 const HEIGHT = 800;
@@ -184,9 +185,7 @@ export async function runPlayShots(args: ReadonlyMap<string, string>): Promise<b
     else console.log(`  ${what}: placed, ${String(now.funds)} rings left`);
   };
   const choose = async (category: string, card: string): Promise<void> => {
-    // A tray folds when a card is taken, and a press on the lit category then puts the tool away and opens nothing: the next press opens the tray.
-    for (let press = 0; press < 2 && (await page.locator(`[data-testid="build-card-${card}"]`).count()) === 0; press++) await page.locator(`[data-testid="dock-category-${category}"]`).click({ timeout: 30_000 });
-    await page.locator(`[data-testid="build-card-${card}"]`).click({ timeout: 30_000 });
+    await takeTool({ count: (selector) => page.locator(selector).count(), press: (selector) => page.locator(selector).click({ timeout: 30_000 }) }, category, card);
   };
   const drag = async (from: Point, to: Point, whileDown?: () => Promise<void>): Promise<void> => {
     const a = await at(from);
@@ -650,12 +649,13 @@ async function shootDemolish({ page, facts, at, shoot, settle, bringIntoView, ch
     if (now !== wanted) problems.push(`the dock shows "${String(now)}" as chosen, not "${wanted}"`);
   };
   await expectChosen("dock-category-water_food");
-  await page.locator('[data-testid="dock-category-care"]').click({ timeout: 30_000 });
-  await expectChosen("dock-category-care");
+  await page.locator('[data-testid="dock-category-stores_trade"]').click({ timeout: 30_000 });
+  await expectChosen("dock-category-stores_trade");
+  // A category with one thing to build gives it at once, without a tray.
   await choose("care", "watch_post");
   // The tray folded when the card was taken: the lit category alone looks chosen, and the bar above the dock names the tool.
   await expectChosen("dock-category-care");
-  if ((await page.locator('[data-testid="build-tray"]').count()) !== 0) problems.push("the tray stayed open after a card was taken with the mouse");
+  if ((await page.locator('[data-testid="build-tray"]').count()) !== 0) problems.push("a tray stands open with the watch post in hand");
   if ((await page.locator('[data-testid="hand-chip"][data-form="compact"]').count()) !== 1) problems.push("no bar above the dock names the tool in hand");
   const button = (await page.evaluate("(() => { const r = document.querySelector('[data-testid=\"dock-category-care\"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()")) as Point;
   await page.mouse.move(button.x, button.y);

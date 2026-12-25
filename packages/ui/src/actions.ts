@@ -168,30 +168,23 @@ const putToolDown = (): void => {
 };
 
 /**
- * Opens a category's tray, or closes it when it is the open one; an empty category stays
- * shut. Either way the tool in hand is put down: a tool belongs to the tray it came from, so
- * that never two things look chosen. This is what the category keys do, and the guide's
- * button: a key always leads to the tray, so that a key and a letter choose a card whatever
- * is in hand.
+ * A press on a category, on its key, or on the guide's button (D_one_press_tools). A category with
+ * one thing to build has no tray: the press takes that thing in hand, and the next one puts it
+ * down. A category with more opens its tray, and the tool in hand is put down, for a tool belongs
+ * to the tray it came from: with something in hand a press on the lit category therefore leads one
+ * step back, to the choice, and the next press closes the tray. An empty category stays shut.
  */
 export function toggleCategory(category: BuildCategoryId): void {
-  if (store.openCategory.value !== category && entriesOf(category).length === 0) return;
-  store.openCategory.value = store.openCategory.value === category ? null : category;
-  putToolDown();
-}
-
-/**
- * A press on a category button of the dock. As `toggleCategory`, with one difference: a tray
- * folds as soon as a card is taken (`pressCard`) and the category stays lit for the tool in
- * hand, and a press on the lit category then puts the tool away and opens nothing. The next
- * press opens the tray.
- */
-export function pressCategory(category: BuildCategoryId): void {
-  if (store.openCategory.value === null && store.tool.value !== null && store.dockSelection.value === category) {
-    putToolDown();
+  const entries = entriesOf(category);
+  const [only] = entries;
+  if (entries.length === 1 && only !== undefined) {
+    store.openCategory.value = null;
+    toggleTool(only.choice);
     return;
   }
-  toggleCategory(category);
+  if (store.openCategory.value !== category && entries.length === 0) return;
+  store.openCategory.value = store.openCategory.value === category ? null : category;
+  putToolDown();
 }
 
 /** Closes the tray and keeps the tool: the first press on the map must not work under a tray. */

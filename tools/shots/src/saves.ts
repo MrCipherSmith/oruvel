@@ -32,6 +32,7 @@ import { join, resolve } from "node:path";
 import { ensureWebBuild, launchBrowser, serveStatic, type BrowserContext, type BrowserPage, type StaticServer, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { SHOTS_OUT_DIR, WEB_BUILD_DIR } from "./paths.js";
 import { decodePng, lumaVariance } from "./png.js";
+import { takeTool } from "./takeTool.js";
 
 const WIDTH = 1280;
 const HEIGHT = 800;
@@ -165,9 +166,7 @@ function player(page: BrowserPage, base: string, problems: string[]) {
   /** Lays a dirt road with the road tool. True when the town paid for it. */
   const road = async (from: Point, to: Point): Promise<boolean> => {
     const before = await facts();
-    // A tray folds when a card is taken, and a press on the lit category then puts the tool away and opens nothing: the next press opens the tray.
-    for (let press = 0; press < 2 && (await count(testId("build-card-road_dirt"))) === 0; press++) await click("dock-category-roads");
-    await click("build-card-road_dirt");
+    await takeTool({ count, press: (selector) => page.locator(selector).click({ timeout: 30_000 }) }, "roads", "road_dirt");
     const a = await at(from);
     const b = await at(to);
     await page.mouse.move(a.x, a.y);

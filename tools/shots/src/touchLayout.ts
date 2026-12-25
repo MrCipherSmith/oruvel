@@ -40,6 +40,7 @@ import { resolve } from "node:path";
 
 import { openPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
+import { takeTool } from "./takeTool.js";
 
 export interface Strip { readonly left: number; readonly top: number; readonly width: number; readonly height: number }
 
@@ -384,9 +385,7 @@ async function walk(window: TouchWindow, args: ReadonlyMap<string, string>): Pro
     stop = "well";
     await page.keyboard.press("Escape");
     await bringToFree(WELL);
-    // A tray folds when a card is taken, and a press on the lit category then puts the tool away and opens nothing: the next press opens the tray.
-    for (let press = 0; press < 2 && (await count(id("build-card-well"))) === 0; press++) await click(id("dock-category-water_food"));
-    await click(id("build-card-well"));
+    await takeTool({ count, press: click }, "water_food", "well");
     const place = await at(WELL);
     const under = await call<string>(`document.elementFromPoint(${String(place.x)}, ${String(place.y)})?.id ?? ""`);
     if (under !== "view") fail(`a panel lies over the place of the well (${String(Math.round(place.x))},${String(Math.round(place.y))}: "${under}")`);
@@ -418,7 +417,7 @@ async function walk(window: TouchWindow, args: ReadonlyMap<string, string>): Pro
       await reachable(["voice strip: put away", "dock", "voice button", "pause"]);
       await apart(["voice strip", "dock", "undo chip", "voice button", "guide switch", "status", "goals", "time control", "bell", "letter chip", "menu button"]);
       // With a tray open as well, the three rows of the bottom still end inside the window.
-      await click(id("dock-category-roads"));
+      await click(id("dock-category-water_food"));
       await reachable(["voice strip"], false);
       await reachable(["tray", "dock"]);
       await apart(["voice strip", "tray", "dock", "status", "goals", "time control", "bell", "letter chip", "menu button"]);

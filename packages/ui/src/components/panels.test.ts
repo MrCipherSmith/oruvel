@@ -69,7 +69,9 @@ describe("build dock and tray", () => {
     for (const id of BUILD_CATEGORIES) expect(maybe(`dock-category-${id}`), id).not.toBeNull();
     expect(all('[data-testid^="dock-category-"]')).toHaveLength(9);
     expect(find("dock-category-roads").getAttribute("aria-label")).toBe("Дороги");
-    expect(find("dock-category-roads").title).toBe("Дороги — клавиша 1");
+    // Roads have one kind: no tray opens, so the hover text says what its card would.
+    expect(find("dock-category-roads").title).toBe("Дороги — клавиша 1\nТропа: 3 кольца за клетку. По тропам ходят жители и возят грузы");
+    expect(find("dock-category-stores_trade").title).toBe("Склады и торговля — клавиша 5");
     expect(find("dock-category-roads").getAttribute("aria-disabled")).toBe("false");
     expect(find("dock-category-worship").getAttribute("aria-disabled")).toBe("true");
     expect(find("dock-category-worship").title).toBe("Почитание: здесь пока нечего строить");
@@ -96,11 +98,29 @@ describe("build dock and tray", () => {
     expect(find("build-card-food_stall").dataset["unmet"]).toBe("no");
     expect(find("build-card-food_stall").querySelector("kbd")?.textContent).toBe("V");
 
-    click("dock-category-roads");
-    expect(find("build-tray").dataset["category"]).toBe("roads");
-    expect(find("build-card-road_dirt").querySelector('[data-value="cost"]')?.textContent).toBe("3 кольца за клетку");
-    click("dock-category-roads");
+    click("dock-category-stores_trade");
     expect(maybe("build-tray")).toBeNull();
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("takes the only thing of a category in hand at once, and puts it down at the next press (D_one_press_tools)", () => {
+    const handle = mount();
+    click("dock-category-roads");
+    expect(bridge.current().tool?.choice).toEqual({ kind: "road", id: "road_dirt" });
+    expect(maybe("build-tray")).toBeNull();
+    expect(chosen()).toEqual(["dock-category-roads"]);
+    expect(find("dock-category-roads").getAttribute("aria-pressed")).toBe("true");
+    expect(find("dock-category-roads").hasAttribute("aria-expanded")).toBe(false);
+    expect(text("hand-chip")).toContain("3 кольца за клетку");
+    click("dock-category-roads");
+    expect(bridge.current().tool).toBeNull();
+    // From an open tray of another category, and by the key.
+    click("dock-category-water_food");
+    act(() => handle.toggleCategoryAt(0));
+    expect(handle.openCategory()).toBeNull();
+    expect(bridge.current().tool?.choice.kind).toBe("road");
+    act(() => handle.toggleCategoryAt(0));
+    expect(bridge.current().tool).toBeNull();
     expect(takeMissingKeys()).toEqual([]);
   });
 
@@ -146,23 +166,23 @@ describe("build dock and tray", () => {
     click("dock-demolish");
     expect(maybe("build-tray")).toBeNull();
     expect(chosen()).toEqual(["dock-demolish"]);
-    click("dock-category-roads");
+    click("dock-category-water_food");
     expect(bridge.current().tool).toBeNull();
-    expect(chosen()).toEqual(["dock-category-roads"]);
+    expect(chosen()).toEqual(["dock-category-water_food"]);
   });
 
   it("puts the tool down with the lit category, with Escape, and by the hotkeys, one step at a time", () => {
     const handle = mount();
     click("dock-category-water_food");
     click("build-card-well");
-    // A press on the lit category puts the tool away and opens nothing; the next press opens the tray.
+    // A press on the lit category leads one step back, to the choice; the next press closes the tray.
     click("dock-category-water_food");
-    expect(chosen()).toEqual([]);
+    expect(chosen()).toEqual(["dock-category-water_food"]);
     expect(bridge.current().tool).toBeNull();
-    expect(maybe("build-tray")).toBeNull();
-    click("dock-category-water_food");
     expect(maybe("build-tray")).not.toBeNull();
     click("dock-category-water_food");
+    expect(chosen()).toEqual([]);
+    expect(maybe("build-tray")).toBeNull();
     // By the keys: the card's letter takes the tool and folds the tray, as a press does.
     act(() => handle.toggleCategoryAt(2));
     act(() => void handle.chooseCardAt(0));
@@ -176,16 +196,16 @@ describe("build dock and tray", () => {
     act(() => void handle.chooseCardAt(1));
     expect(bridge.current().tool?.choice.id).toBe("flood_plot");
     // Another category's key puts the tool down and opens that tray.
-    act(() => handle.toggleCategoryAt(0));
+    act(() => handle.toggleCategoryAt(4));
     expect(bridge.current().tool).toBeNull();
-    expect(chosen()).toEqual(["dock-category-roads"]);
+    expect(chosen()).toEqual(["dock-category-stores_trade"]);
     // Escape steps back one level at a time: the tray alone, ...
     let closed = false;
     act(() => void (closed = handle.closeTopLayer()));
     expect(closed).toBe(true);
     expect(handle.openCategory()).toBeNull();
     // ... a tool alone, and with an inspector open the tool first and the panel after it.
-    act(() => handle.toggleCategoryAt(0));
+    act(() => handle.toggleCategoryAt(4));
     act(() => void handle.chooseCardAt(0));
     set({ selection: { kind: "tile", x: 3, y: 4 } });
     act(() => void (closed = handle.closeTopLayer()));
@@ -199,11 +219,11 @@ describe("build dock and tray", () => {
 
   it("shows a category's hover text only while its tray is shut", () => {
     mount();
-    expect(find("dock-category-roads").title).not.toBe("");
-    click("dock-category-roads");
-    expect(find("dock-category-roads").title).toBe("");
-    click("dock-category-roads");
-    expect(find("dock-category-roads").title).toBe("Дороги — клавиша 1");
+    expect(find("dock-category-stores_trade").title).not.toBe("");
+    click("dock-category-stores_trade");
+    expect(find("dock-category-stores_trade").title).toBe("");
+    click("dock-category-stores_trade");
+    expect(find("dock-category-stores_trade").title).toBe("Склады и торговля — клавиша 5");
   });
 
   it("answers the router's category and card hotkeys through the handle", () => {
@@ -295,7 +315,7 @@ describe("undo chip, refusal message, confirmation", () => {
   it("closes layers from the top: confirmation, tray, inspector", () => {
     const handle = mount();
     set({ selection: { kind: "tile", x: 1, y: 1 }, confirm: { id: 5, titleKey: "ui.confirm.demolish.title", lines: [], acceptKey: "ui.confirm.demolish.accept", declineKey: "ui.confirm.demolish.decline" } });
-    click("dock-category-roads");
+    click("dock-category-water_food");
     const close = (): boolean => {
       let closed = false;
       act(() => {

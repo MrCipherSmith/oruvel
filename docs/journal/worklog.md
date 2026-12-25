@@ -316,3 +316,6 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - The finds of the efficiency player of browser round 3 are corrected on `fix/round-3-efficiency`
   (`D_round_3_efficiency_player`): water is named only when it holds families back, the question
   before demolishing says what is lost, the plot's panel says each note once.
+- The building menu needs one press less, on `feat/one-press-tools` (`D_one_press_tools`): a category
+  with one thing to build gives it at once, and with something in hand its category leads back to
+  the choice. The browser walks take a tool through one helper, `tools/shots/src/takeTool.ts`.

@@ -18,6 +18,7 @@ import { resolve } from "node:path";
 
 import { openPage } from "./browser.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
+import { takeTool } from "./takeTool.js";
 
 const FULL = { width: 1280, height: 800 } as const;
 const WIDE = { width: 1728, height: 1085 } as const;
@@ -109,8 +110,7 @@ export async function runDeskShots(args: ReadonlyMap<string, string>): Promise<s
     for (let i = 0; i < 40 && (await facts()).paused !== wanted; i++) await sleep(100);
   };
   const choose = async (category: string, card: string): Promise<void> => {
-    for (let press = 0; press < 2 && (await count(id(`build-card-${card}`))) === 0; press++) await click(id(`dock-category-${category}`));
-    await click(id(`build-card-${card}`));
+    await takeTool({ count, press: click }, category, card);
   };
   /** Puts the view on a tile by a press on the overview itself: found by its frame, a step at a time. */
   const goTo = async (tile: Point): Promise<void> => {
@@ -411,11 +411,11 @@ export async function runDeskShots(args: ReadonlyMap<string, string>): Promise<s
       await clear(`${name} open`);
       await shoot(`${name}-open`);
       // The tray over the dock and the overview at once: neither lies over the other.
-      await click(id("dock-category-homes"));
+      await click(id("dock-category-water_food"));
       await sleep(400);
       await clear(`${name} open with the tray`);
       await shoot(`${name}-tray`);
-      await click(id("dock-category-homes"));
+      await click(id("dock-category-water_food"));
       await sleep(200);
       await click(id("overview-fold"));
       await sleep(200);

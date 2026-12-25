@@ -97,7 +97,8 @@ export function Guide() {
     );
   }
   const category = sample.category;
-  const open = category !== null && store.openCategory.value === category;
+  // Also with something of the category in hand: the button has done its work, and a press on it would put that away.
+  const open = category !== null && store.dockSelection.value === category;
   return (
     <div class={styles.box} data-testid="guide" data-state="shown" data-step={sample.current ?? "done"}>
       <section class={`${plate.plate} ${styles.guide}`} aria-label={t("guide.title")}>

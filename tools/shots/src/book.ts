@@ -22,6 +22,7 @@ import { resolve } from "node:path";
 import { openPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { REPO_ROOT, SHOTS_OUT_DIR } from "./paths.js";
 import { LOOK, describe, overlap, type Found, type Point } from "./touchLayout.js";
+import { takeTool } from "./takeTool.js";
 
 interface BookWindow { readonly name: string; readonly width: number; readonly height: number; readonly kind: "full" | "low" | "tall"; readonly touch: boolean }
 
@@ -350,8 +351,7 @@ async function walk(window: BookWindow, args: ReadonlyMap<string, string>): Prom
         await sleep(400);
       };
       const choose = async (category: string, card: string): Promise<void> => {
-        if ((await count(id(`build-card-${card}`))) === 0) await page.locator(id(`dock-category-${category}`)).click({ timeout: 30_000 });
-        await page.locator(id(`build-card-${card}`)).click({ timeout: 30_000 });
+        await takeTool({ count, press: (selector) => page.locator(selector).click({ timeout: 30_000 }) }, category, card);
       };
       const putDown = async (): Promise<void> => {
         for (let i = 0; i < 3; i++) await page.keyboard.press("Escape");

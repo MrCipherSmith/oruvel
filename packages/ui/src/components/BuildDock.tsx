@@ -2,10 +2,11 @@
 // category buttons and, set apart, the demolish tool. A category with unlocked entries
 // opens the tray: one card per entry with its name, cost, one line of purpose and, marked
 // with a sign as well as a colour, the placement requirements that do not hold (UI-S2).
+// A category with one entry opens no tray: its button takes that entry in hand (D_one_press_tools).
 // At most one button looks chosen (`dockSelection`): the open tray's, or the tool's.
 // What is listed, what it costs and what is unmet all come through the bridge.
 
-import { pressCard, pressCategory, toggleTool } from "../actions";
+import { pressCard, toggleCategory, toggleTool } from "../actions";
 import type { BuildCategorySample, BuildEntrySample, ToolChoice } from "../bridge";
 import * as store from "../store";
 import { t, tp } from "../text/runtime";
@@ -31,22 +32,31 @@ function KeyCap({ hotkey }: { readonly hotkey: string | null }) {
   );
 }
 
+const priceOf = (entry: BuildEntrySample): string => {
+  const rings = tp("ui.status.rings", entry.cost);
+  return entry.costPer === "tile" ? t("ui.tray.cost.perTile", { cost: rings }) : rings;
+};
+
 function CategoryButton({ category }: { readonly category: BuildCategorySample }) {
   const open = store.openCategory.value === category.id;
   const empty = category.entries.length === 0;
   const name = t(categoryKey(category.id));
+  const selected = store.dockSelection.value === category.id;
+  // One thing to build: no tray opens, so the hover text says what its card would.
+  const only = category.entries.length === 1 ? category.entries[0] : undefined;
+  const tip = withKey(name, category.hotkey);
   return (
     <button
       type="button"
       class={`${plate.button} ${styles.category}`}
       data-testid={`dock-category-${category.id}`}
-      data-selected={store.dockSelection.value === category.id ? "yes" : "no"}
-      aria-expanded={open}
+      data-selected={selected ? "yes" : "no"}
+      {...(only === undefined ? { "aria-expanded": open } : { "aria-pressed": selected })}
       aria-disabled={empty}
       aria-label={name}
       // The open tray says the name itself: a hover text beside it would read as a second message.
-      title={empty ? t("ui.dock.category.empty", { name }) : open ? undefined : withKey(name, category.hotkey)}
-      onClick={() => pressCategory(category.id)}
+      title={empty ? t("ui.dock.category.empty", { name }) : open ? undefined : only === undefined ? tip : `${tip}\n${t(only.nameKey)}: ${priceOf(only)}. ${t(only.purposeKey)}`}
+      onClick={() => toggleCategory(category.id)}
     >
       <CategoryGlyph category={category.id} />
       <KeyCap hotkey={category.hotkey} />
@@ -82,7 +92,6 @@ export function BuildDock() {
 
 function Card({ entry }: { readonly entry: BuildEntrySample }) {
   const held = sameChoice(store.tool.value?.choice, entry.choice);
-  const rings = tp("ui.status.rings", entry.cost);
   return (
     <li class={styles.cell}>
       <button
@@ -98,7 +107,7 @@ function Card({ entry }: { readonly entry: BuildEntrySample }) {
           <KeyCap hotkey={entry.hotkey} />
         </span>
         <span class={styles.cost} data-value="cost">
-          {entry.costPer === "tile" ? t("ui.tray.cost.perTile", { cost: rings }) : rings}
+          {priceOf(entry)}
         </span>
         {entry.maxSide === undefined ? null : <span class={styles.purpose} data-value="size">{t("ui.tray.size.most", { max: entry.maxSide })}</span>}
         <span class={styles.purpose}>{t(entry.purposeKey)}</span>

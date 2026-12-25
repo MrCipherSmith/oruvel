@@ -34,6 +34,7 @@ import { resolve } from "node:path";
 import { openPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
 import { decodePng, lumaVariance } from "./png.js";
+import { takeTool } from "./takeTool.js";
 
 const WIDTH = 1280;
 const HEIGHT = 800;
@@ -157,9 +158,7 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>, r
     await page.mouse.up();
   };
   const choose = async (category: string, card: string): Promise<void> => {
-    // A tray folds when a card is taken, and a press on the lit category then puts the tool away and opens nothing: the next press opens the tray.
-    for (let press = 0; press < 2 && (await count(`[data-testid="build-card-${card}"]`)) === 0; press++) await page.locator(`[data-testid="dock-category-${category}"]`).click({ timeout: 30_000 });
-    await page.locator(`[data-testid="build-card-${card}"]`).click({ timeout: 30_000 });
+    await takeTool({ count, press: (selector) => page.locator(selector).click({ timeout: 30_000 }) }, category, card);
   };
   /** Puts the tool down and closes whatever is open. */
   const putDown = async (): Promise<void> => {

@@ -27,6 +27,7 @@ import { resolve } from "node:path";
 
 import { openPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
+import { takeTool } from "./takeTool.js";
 
 const WIDTH = 1280;
 const HEIGHT = 800;
@@ -132,8 +133,7 @@ export async function runHandsFreeShots(args: ReadonlyMap<string, string>): Prom
   };
   /** A card of the tray, as a player takes it: the category, then the card. A lit category needs two presses. */
   const choose = async (category: string, card: string): Promise<void> => {
-    for (let press = 0; press < 2 && (await count(id(`build-card-${card}`))) === 0; press++) await click(id(`dock-category-${category}`));
-    await click(id(`build-card-${card}`));
+    await takeTool({ count, press: click }, category, card);
   };
   const drag = async (from: Point, to: Point, button: "left" | "middle" | "right" = "left"): Promise<void> => {
     await page.mouse.move(from.x, from.y);
@@ -208,12 +208,13 @@ export async function runHandsFreeShots(args: ReadonlyMap<string, string>): Prom
     await settle();
     if ((await facts()).pose.zoomStep !== start.pose.zoomStep + 1) fail("a notch of the wheel did not zoom one step out with nothing in hand");
     await bringIntoView(entry, corner, ROAD_END);
-    await click(id("dock-category-roads"));
+    await click(id("dock-category-water_food"));
     if ((await count(id("build-tray"))) !== 1) fail("a press on a category did not open its tray");
-    await click(id("build-card-road_dirt"));
+    // Roads have one kind: the press takes it in hand, and no tray opens (D_one_press_tools).
+    await click(id("dock-category-roads"));
     await sleep(300);
-    if ((await count(id("build-tray"))) !== 0) fail("the tray stayed open after a card was taken with the mouse");
-    if ((await facts()).tool !== "road") fail("the road's card did not put the road tool in hand");
+    if ((await count(id("build-tray"))) !== 0) fail("a tray stands open with the road in hand");
+    if ((await facts()).tool !== "road") fail("a press on the roads did not put the road tool in hand");
     if ((await call<string>(`document.querySelector(${JSON.stringify(id("dock-category-roads"))})?.getAttribute("data-selected") ?? ""`)) !== "yes") fail("the category of the tool in hand is not lit in the dock");
     if ((await call<string>(`document.querySelector(${JSON.stringify(id("hand-chip"))})?.getAttribute("data-form") ?? ""`)) !== "compact") fail("no compact bar above the dock names the tool in hand");
     const named = await textOf(id("hand-chip"));
@@ -336,14 +337,19 @@ export async function runHandsFreeShots(args: ReadonlyMap<string, string>): Prom
       if ((await count(id("inspector"))) !== 0) fail("the next right click did not close the panel");
     }
     console.log(`  one level at a time: a road given up twice with the tool kept; the tool put away${panelStays ? ", then the panel closed" : " (taking the tool had closed the panel)"}`);
-    // A tray alone is one level; the lit category puts the tool away and opens nothing.
-    await click(id("dock-category-roads"));
+    // A tray alone is one level; the lit category leads back to its tray, or puts the only thing it has away.
+    await click(id("dock-category-water_food"));
     await rightClick();
     if ((await count(id("build-tray"))) !== 0) fail("a right click did not close the open tray");
     await choose("roads", "road_dirt");
     await click(id("dock-category-roads"));
     await sleep(200);
-    if ((await facts()).tool !== "inspect" || (await count(id("build-tray"))) !== 0) fail("a press on the lit category did not put the tool away, or opened the tray");
+    if ((await facts()).tool !== "inspect" || (await count(id("build-tray"))) !== 0) fail("a press on the lit roads did not put the road away, or opened a tray");
+    await choose("water_food", "well");
+    await click(id("dock-category-water_food"));
+    await sleep(200);
+    if ((await facts()).tool !== "inspect" || (await count(id("build-tray"))) !== 1) fail("a press on the lit category did not lead back to its tray");
+    await click(id("dock-category-water_food"));
     if ((await count(id("hand-bar"))) !== 0) fail("the bar above the dock stayed after the tool was put away");
 
     // ---- The setting for what scrolling does. ----

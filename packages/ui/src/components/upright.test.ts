@@ -242,20 +242,20 @@ describe("a finger and the tray", () => {
     expect(takeMissingKeys()).toEqual([]);
   });
 
-  it("a press on the lit category puts the tool away and opens nothing; the next press opens the tray", () => {
+  it("a press on the lit category leads back to its tray; the next press closes the tray", () => {
     mount("tall");
     press("touch");
     click(id("dock-category-water_food"));
     click(id("build-card-well"));
     click(id("dock-category-water_food"));
     expect(bridge.current().tool).toBeNull();
-    expect(maybe(id("build-tray"))).toBeNull();
+    expect(maybe(id("build-tray"))).not.toBeNull();
     expect(maybe(id("hand-bar"))).toBeNull();
     click(id("dock-category-water_food"));
-    expect(maybe(id("build-tray"))).not.toBeNull();
+    expect(maybe(id("build-tray"))).toBeNull();
   });
 
-  it("the bar's own button puts the tool away; another category's tray opens as it always did", () => {
+  it("the bar's own button puts the tool away; another category's tray opens, and one with a single thing gives it at once", () => {
     mount("tall");
     press("touch");
     click(id("dock-category-water_food"));
@@ -264,9 +264,12 @@ describe("a finger and the tray", () => {
     expect(bridge.current().tool).toBeNull();
     click(id("dock-category-water_food"));
     click(id("build-card-well"));
-    click(id("dock-category-roads"));
+    click(id("dock-category-stores_trade"));
     expect(bridge.current().tool).toBeNull();
-    expect(find(id("build-tray")).dataset["category"]).toBe("roads");
+    expect(find(id("build-tray")).dataset["category"]).toBe("stores_trade");
+    click(id("dock-category-roads"));
+    expect(bridge.current().tool?.choice).toEqual({ kind: "road", id: "road_dirt" });
+    expect(maybe(id("build-tray"))).toBeNull();
   });
 
   it("a mouse player's tray folds as well when a card is taken, and the bar names the tool in its compact form", () => {
@@ -288,10 +291,10 @@ describe("a finger and the tray", () => {
     set({ hint: { x: 10, y: 10, reasonKey: null, cost: 20 } });
     expect(find(id("pointer-hint")).closest(id("hand-bar"))).toBeNull();
     expect(find(id("hand-bar")).dataset["pass"]).toBe("no");
-    // A press on the lit category puts the tool away and opens nothing, as for a finger.
+    // A press on the lit category leads back to the tray, as for a finger.
     click(id("dock-category-water_food"));
     expect(bridge.current().tool).toBeNull();
-    expect(maybe(id("build-tray"))).toBeNull();
+    expect(maybe(id("build-tray"))).not.toBeNull();
     expect(maybe(id("hand-bar"))).toBeNull();
     expect(takeMissingKeys()).toEqual([]);
   });

@@ -187,9 +187,10 @@ async function walk(page: BrowserPage, name: string, window: (typeof WINDOWS)[nu
   await look();
   await tap(id("inspector-close"));
   stop = "danger-tool";
-  await tap(id("dock-category-care"));
+  await tap(id("dock-category-water_food"));
   if ((await count(id("news-line"))) !== 1) fail("the open tray hides the fire's line");
-  await tap(id("build-card-watch_post"));
+  // One thing to build: the category gives it at once.
+  await tap(id("dock-category-care"));
   if ((await count(id("news-line"))) !== 1) fail("the fire's line went with the tool in hand");
   if ((await count(id("voice-strip"))) !== 0) fail("the voice's words stand over the town that is built in");
   if ((await count(id("herald-bell"))) !== 0) fail("the bell stands beside the tool's strip");
@@ -256,10 +257,10 @@ async function walk(page: BrowserPage, name: string, window: (typeof WINDOWS)[nu
   await tap(id("herald-log-close"));
 
   stop = "tray";
-  await tap(id("dock-category-homes"));
+  await tap(id("dock-category-water_food"));
   await look();
   stop = "tool";
-  await tap(id("build-card-house_lot"));
+  await tap(id("dock-category-homes"));
   if ((await count(PLATES.join(", "))) !== 0) fail("news stands over the map with a tool in hand");
   if ((await count(id("question-tile"))) !== 0) fail("the question stands over the map with a tool in hand");
   if ((await count('[data-value="tap"]')) !== 1) fail("the strip does not say what a tap does");

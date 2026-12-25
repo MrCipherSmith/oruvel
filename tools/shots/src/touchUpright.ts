@@ -515,11 +515,13 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     stop = "refusal";
     await refusalAboveDock([...bar, ...row]);
 
-    // ---- A press on the lit category puts the tool away and opens nothing. ----
+    // ---- A press on the lit category leads back to its tray; the next press closes the tray. ----
     stop = "put away";
     await tap(id("dock-category-water_food"));
     if ((await facts()).tool !== "inspect") fail(`a tap on the lit category did not put the tool away ("${(await facts()).tool}")`);
-    if ((await count(id("build-tray"))) !== 0) fail("a tap on the lit category opened the tray");
+    if ((await count(id("build-tray"))) !== 1) fail("a tap on the lit category did not lead back to its tray");
+    await tap(id("dock-category-water_food"));
+    if ((await count(id("build-tray"))) !== 0) fail("the second tap on the category did not close its tray");
     if ((await count(id("hand-bar"))) !== 0) fail("the bar above the dock stayed after the tool was put away");
     // With a mouse the tray folds as well (D_hands_free_and_folding_notices), and the bar names the tool in its
     // compact form: the name and the price in one line, without the words on tapping.
@@ -678,7 +680,7 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
 
     // ---- A tray of the dock: over the dock, the row of controls over it. ----
     stop = "tray";
-    await tap(id("dock-category-roads"));
+    await tap(id("dock-category-water_food"));
     await reachable(["tray", ...BOTTOM]);
     await apart(["tray", ...TOP, ...BOTTOM]);
     await reachableInside("the tray's cards", `${id("build-tray")} button`, 1, [150, 52]);
@@ -686,10 +688,11 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
 
     // ---- A tool in hand: a finger still moves the map, and builds nothing. ----
     stop = "tool in hand";
-    await tap(id("build-card-road_dirt"));
-    if ((await facts()).tool !== "road") fail(`the road's card was tapped and the tool in hand is "${(await facts()).tool}"`);
-    // The tray folds as soon as the card is taken; the strip at the top names the tool, in the place of the goals and the buttons.
-    if ((await count(id("build-tray"))) !== 0) fail("the tray stayed open after a card was taken by touch");
+    // Roads have one kind: the category gives it at once.
+    await tap(id("dock-category-roads"));
+    if ((await facts()).tool !== "road") fail(`the roads were tapped and the tool in hand is "${(await facts()).tool}"`);
+    // No tray stands; the strip at the top names the tool, in the place of the goals and the buttons.
+    if ((await count(id("build-tray"))) !== 0) fail("a tray stands open with the road in hand");
     await reachable([...TOP_BUILDING, ...BOTTOM]);
     await apart([...TOP_BUILDING, ...BOTTOM]);
     await sizes(["in hand", "in hand: put away"]);
@@ -786,12 +789,11 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     // A refusal with no draft standing (staged with a mouse's click) stands above the dock too.
     stop = "refusal";
     await refusalAboveDock([...TOP_BUILDING, ...BOTTOM]);
-    // The tool is put away at its lit category in the dock, which opens nothing; and at the bar's own button.
+    // The tool is put away at its lit category in the dock, which opens the tray; and at the bar's own button.
     stop = "put away";
     await tap(id("dock-category-water_food"));
     if ((await facts()).tool !== "inspect") fail(`a tap on the lit category did not put the tool away ("${(await facts()).tool}")`);
-    if ((await count(id("build-tray"))) !== 0) fail("a tap on the lit category opened the tray");
-    await tap(id("dock-category-water_food"));
+    if ((await count(id("build-tray"))) !== 1) fail("a tap on the lit category did not lead back to its tray");
     await tap(id("build-card-well"));
     await tap(id("hand-put-away"));
     if ((await facts()).tool !== "inspect" || (await count(id("hand-chip"))) !== 0) fail("the strip's button did not put the tool away");

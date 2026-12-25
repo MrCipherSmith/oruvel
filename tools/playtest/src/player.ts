@@ -120,13 +120,14 @@ export class Player {
     const category = TOOLS[tool];
     await this.note(`chooseTool ${tool}`);
     const control = category === null ? CONTROLS.demolish : cardSelector(tool);
+    const held = async (): Promise<boolean> => (await this.attribute(CONTROLS.inHand, "data-id")) === tool;
     if (category !== null && !(await this.exists(control))) {
       // A tray folds when its card is taken; what is in hand then is named above the dock.
-      if ((await this.attribute(CONTROLS.inHand, "data-id")) === tool) return;
+      if (await held()) return;
       await this.clickSelector(categorySelector(category));
-      // A press on the lit category put another tool of it away and opened nothing: the next press opens the tray.
-      if (!(await this.exists(control))) await this.clickSelector(categorySelector(category));
-      await this.until(() => this.exists(control), `the card of ${tool} did not appear after a click on the category ${category}`);
+      // A category with one thing to build has no tray: it gives that thing at once.
+      await this.until(async () => (await this.exists(control)) || (await held()), `${tool} was not offered after a click on the category ${category}`);
+      if (!(await this.exists(control))) return;
     }
     // A click on a tool already in hand would put it down again.
     if ((await this.attribute(control, "aria-pressed")) !== "true") await this.clickSelector(control);
