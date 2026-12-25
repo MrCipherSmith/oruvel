@@ -15,7 +15,7 @@ import ru from "../../../../packages/content/text/ru.json";
 import en from "../../../../packages/content/text/en.json";
 import type { TileRect } from "./ports";
 import { loadContentFor } from "@rc/content";
-import { createSimToolCommands, createSimTools, createSimToolWorld, explainRefusal, hintOf } from "./simPorts";
+import { createSimToolCommands, createSimTools, createSimToolWorld, explainRefusal, hiddenUnder, hintOf, outlineSides } from "./simPorts";
 
 const PLAIN: GestureMods = { flipBend: false };
 
@@ -934,5 +934,22 @@ describe("the price on debt and the flood under a plot, at the pointer (browser 
     expect(ground?.tiles).toBe(rect.w * rect.h);
     // This map's ground has had no flood yet: the line then says "up to 0", which is what the rules would give.
     expect(hint?.moreNotes).toEqual([{ key: "ui.flood.plot.yield", params: { amount: ground?.thisYear } }]);
+  });
+});
+
+describe("the hint and the bar beside what is in hand (evening builder D-9)", () => {
+  const flat = (x: number, y: number) => ({ x: 100 + 10 * x, y: 50 + 8 * y });
+  const turned = (x: number, y: number) => ({ x: 100 - 10 * y, y: 50 + 8 * x });
+  const rect: TileRect = { x: 2, y: 3, w: 4, h: 3 };
+
+  it("knows the sides of a footprint on the screen, whatever way the view is turned", () => {
+    expect(outlineSides(rect, flat)).toEqual({ left: 115, right: 155 });
+    expect(outlineSides(rect, turned)).toEqual({ left: 45, right: 75 });
+  });
+
+  it("tells by how much the view has to move for a footprint to lie over the bar, and nothing when it does", () => {
+    // The lower edge lies at 50 + 8 * 5.5 = 94; 12 pixels stay free.
+    expect(hiddenUnder(rect, flat, 80)).toBe(26);
+    expect(hiddenUnder(rect, flat, 300)).toBe(0);
   });
 });

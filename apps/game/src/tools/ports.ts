@@ -41,6 +41,8 @@ export interface RoadFacts {
   readonly nameKey: string;
   /** Rings per tile. */
   readonly cost: number;
+  /** For a road that is laid only near houses worth it: how many tiles from one. */
+  readonly paveReach?: number;
 }
 
 /** One thing a clearing would remove. */

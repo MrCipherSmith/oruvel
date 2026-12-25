@@ -33,8 +33,12 @@ export interface StreetLifeDef {
   /** Places to meet for a talk that a house's people choose from, and how much of the streets is such a place. */
   readonly talkPlaces: number;
   readonly talkTilePercent: number;
-  /** A reaper stands this far before the standing grain, in tiles, and takes so many ticks to go forward when it has fallen. */
-  readonly reaping: { readonly standBefore: number; readonly stepTicks: number };
+  /**
+   * The crews of the harvest. A reaper stands this far before the standing grain, in tiles. A crew comes from
+   * houses at most `reachTiles` away; all crews together are at most `peopleMax` people; and at most
+   * `giveWayPercent` of those who would be in the streets are thought to be with them.
+   */
+  readonly reaping: { readonly standBefore: number; readonly reachTiles: number; readonly peopleMax: number; readonly giveWayPercent: number };
   /** How many townspeople may stand on one tile, and how many of those in a talk. */
   readonly standersPerTile: number;
   readonly talkersPerTile: number;
@@ -76,7 +80,7 @@ export function compileStreetLife(value: unknown): StreetLifeDef {
   const wait = asObject(doc["waitTicks"], `${path}.waitTicks`);
   rejectUnknownKeys(wait, `${path}.waitTicks`, ["well", "stall"]);
   const reaping = asObject(doc["reaping"], `${path}.reaping`);
-  rejectUnknownKeys(reaping, `${path}.reaping`, ["standBefore", "stepTicks"]);
+  rejectUnknownKeys(reaping, `${path}.reaping`, ["standBefore", "reachTiles", "peopleMax", "giveWayPercent"]);
   const weights = asObject(doc["weights"], `${path}.weights`);
   rejectUnknownKeys(weights, `${path}.weights`, ["usual", "field"]);
   return {
@@ -98,7 +102,10 @@ export function compileStreetLife(value: unknown): StreetLifeDef {
     waitTicks: { well: asInt(wait["well"], `${path}.waitTicks.well`, 1, 1000), stall: asInt(wait["stall"], `${path}.waitTicks.stall`, 1, 1000) },
     talkPlaces: int("talkPlaces", 1, 20),
     talkTilePercent: int("talkTilePercent", 0, 100),
-    reaping: { standBefore: asInt(reaping["standBefore"], `${path}.reaping.standBefore`, 5, 40) / 100, stepTicks: asInt(reaping["stepTicks"], `${path}.reaping.stepTicks`, 1, 40) },
+    reaping: {
+      standBefore: asInt(reaping["standBefore"], `${path}.reaping.standBefore`, 5, 40) / 100, reachTiles: asInt(reaping["reachTiles"], `${path}.reaping.reachTiles`, 1, 250),
+      peopleMax: asInt(reaping["peopleMax"], `${path}.reaping.peopleMax`, 0, 300), giveWayPercent: asInt(reaping["giveWayPercent"], `${path}.reaping.giveWayPercent`, 0, 100),
+    },
     standersPerTile: int("standersPerTile", 1, 9),
     talkersPerTile: int("talkersPerTile", 2, 9),
     standApart: int("standApart", 0, 100),

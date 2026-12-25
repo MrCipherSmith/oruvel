@@ -84,6 +84,7 @@ function setup() {
   const wheel = (deltaY: number, more: Partial<WheelInput> = {}): WheelInput => ({ x: 400, y: 300, deltaX: 0, deltaY, deltaMode: 0, ctrl: false, over: "map", ...more });
   const finger = (pointerId: number, x: number, y: number, more: Partial<PointerInput> = {}): PointerInput => pointer(x, y, { pointerId, kind: "touch", ...more });
   return {
+    tools, log,
     router, state, settings, take, pointer, finger, key, wheel,
     advance: (ms: number): void => {
       now += ms;
@@ -108,13 +109,19 @@ describe("input router: pointer", () => {
   });
 
   it("gives a drag up when it is let go over a panel or outside the window: nothing is built where nobody looks (D-8)", () => {
-    const { router, state, take, pointer } = setup();
+    const { router, state, take, pointer, tools, log } = setup();
     state.inHand = true;
     router.pointerDown(pointer(25, 35));
     router.pointerMove(pointer(65, 35, { button: -1 }));
     router.pointerMove(pointer(95, 85, { button: -1, onMap: false }));
     expect(router.pointerUp(pointer(95, 85, { onMap: false }))).toEqual({ consumed: true, capture: "release" });
     expect(take()).toEqual(["press 2,3", "drag 6,3", "abort"]);
+    // Tools that have a word for it are told so (evening builder D-7).
+    tools.letGoOffMap = () => log("let go off the map");
+    router.pointerDown(pointer(25, 35));
+    router.pointerUp(pointer(95, 85, { onMap: false }));
+    expect(take()).toEqual(["press 2,3", "let go off the map"]);
+    delete tools.letGoOffMap;
     // Outside the window, to the left of it.
     router.pointerDown(pointer(25, 35));
     router.pointerMove(pointer(-80, 35, { button: -1, onMap: false }));

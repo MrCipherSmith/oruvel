@@ -6,6 +6,8 @@
 import type { BuildingKindDef, ContentDb, TextKey } from "@rc/content";
 import type { HouseAnswer, SimView } from "@rc/sim-core";
 
+import { fieldFeeds } from "./townSteps";
+
 /** The town in the numbers the guide's steps are checked against. */
 export interface TownFacts {
   readonly roadTiles: number;
@@ -32,6 +34,9 @@ export interface TownFacts {
   readonly posts: number;
   /** Tiles under plots, and how many of each kind of building stand (rubble left out), by content id. */
   readonly fieldTiles: number;
+  /** People those plots feed for a year (`townSteps.fieldFeeds`), and people who are walking to a house here now. */
+  readonly fieldFeeds: number;
+  readonly coming: number;
   readonly standing: ReadonlyMap<string, number>;
   /** Those of them no road touches: they stand and do nothing. */
   readonly offRoad: ReadonlyMap<string, number>;
@@ -148,6 +153,7 @@ export function townFacts(view: SimView, content: ContentDb, wellCouldReach: Wel
   let stalls = 0;
   let posts = 0;
   let fieldTiles = 0;
+  let coming = 0;
   const standing = new Map<string, number>();
   const offRoad = new Map<string, number>();
   let fireRiskTop = 0;
@@ -169,6 +175,7 @@ export function townFacts(view: SimView, content: ContentDb, wellCouldReach: Wel
     switch (kind.role) {
       case "house": {
         houses += 1;
+        coming += buildings.arriving[slot] ?? 0;
         // The core's own answer, so that the guide can never disagree with the house's inspector.
         const house = view.house(slot);
         const supply = house === null ? null : houseSupply(house, content);
@@ -218,7 +225,7 @@ export function townFacts(view: SimView, content: ContentDb, wellCouldReach: Wel
   const road = view.grid.layers.road;
   let roadTiles = 0;
   for (let t = 0; t < view.grid.width * view.grid.height; t++) if ((road[t] ?? 0) !== 0) roadTiles += 1;
-  return { roadTiles, houses, homes, housesWithoutWater, homesWithoutWater, homesDry, housesBeyondWells, homesWellCouldServe, room: freeRoom(view, content, wellCouldReach), wells, plots, storages, stalls, posts, fieldTiles, standing, offRoad, fireRiskTop, storedFood, stallFood, storagesWorking, storagesWithRoom, storagesRoomy, storagesRoomyByRoad };
+  return { roadTiles, houses, homes, housesWithoutWater, homesWithoutWater, homesDry, housesBeyondWells, homesWellCouldServe, room: freeRoom(view, content, wellCouldReach), wells, plots, storages, stalls, posts, fieldTiles, fieldFeeds: fieldFeeds(view, content), coming, standing, offRoad, fireRiskTop, storedFood, stallFood, storagesWorking, storagesWithRoom, storagesRoomy, storagesRoomyByRoad };
 }
 
 /** A counted noun as a text parameter: "5 клеток", "2 месяца". */

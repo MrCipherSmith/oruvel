@@ -6,6 +6,7 @@
 // and go when they are over; the others are told once.
 //   own.loan          the purse stands under the Council's limit and pays a loan back: no fault, but wages wait;
 //   own.unpaid        the purse could not pay the last month (not told beside own.loan, which says it);
+//   own.idleHall      the hall stands by a road and has no hands: the card leads to the page of hands;
 //   own.noHall        the town pays wages and no hall gathers its tax, from a size on at which there is tax to gather;
 //   own.offCord       houses the reckoner does not reach, from a share of the town on;
 //   own.taxHolds      for some months the tax has been so high that no house rises;
@@ -24,7 +25,8 @@ import type { ContentDb, TextKey } from "@rc/content";
 import { RUIN_RUBBLE, type SimEvent, type SimView, type WareOrderAnswer } from "@rc/sim-core";
 
 import { span } from "../guide/townFacts";
-import { fieldFacts } from "../guide/townSteps";
+import { hallWithoutHands } from "../guide/idleHall";
+import { fieldFacts, fieldFeeds, sownTooLate } from "../guide/townSteps";
 import { craftWords, type CraftStop } from "../refbook/craftFacts";
 import type { HeraldMessage, HeraldPlace, StandingState } from "./herald";
 import type { WatchTunables } from "./tunables";
@@ -78,16 +80,18 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
   const goalPeople = view.goals().reduce((most, goal) => (goal.kind === "population" ? Math.max(most, goal.target) : most), 0);
   const fields = () => {
     let fieldTiles = 0;
+    let coming = 0;
     each((slot) => {
       if (content.buildings[buildings.kind[slot] ?? -1]?.plot != null) fieldTiles += (buildings.w[slot] ?? 1) * (buildings.h[slot] ?? 1);
+      coming += buildings.arriving[slot] ?? 0;
     });
-    return fieldFacts({ fieldTiles }, view.city().population, goalPeople);
+    return fieldFacts({ fieldTiles, fieldFeeds: fieldFeeds(view, content), coming }, view.city().population, goalPeople);
   };
   /** Not before the first families have settled: until then the guide's step is word enough. */
   const fieldsShort = (): boolean => {
     if (view.city().population < tunables.fieldsFromResidents) return false;
-    const { have, need } = fields();
-    return have < need;
+    const { feeds, people } = fields();
+    return feeds < people;
   };
 
   const standing = (): StandingState[] => {
@@ -97,7 +101,9 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
       const lent = owedOver();
       if (lent > 0) out.push(state("own.loan", 1));
       else if (purse.wagesUnpaid) out.push(state("own.unpaid", 1));
-      if (purse.hall !== "working" && purse.ifMonthEnded.wagesDue > 0 && (purse.hall === "idle" || view.city().population >= tunables.noHallFromResidents)) out.push(state("own.noHall", 1, purse.hall === "idle" ? first((slot) => buildings.kind[slot] === town.taxHall) : undefined));
+      const unmanned = hallWithoutHands(view, content);
+      if (unmanned !== null) out.push(state("own.idleHall", 1, placeOf(unmanned.slot)));
+      else if (purse.hall !== "working" && purse.ifMonthEnded.wagesDue > 0 && (purse.hall === "idle" || view.city().population >= tunables.noHallFromResidents)) out.push(state("own.noHall", 1, purse.hall === "idle" ? first((slot) => buildings.kind[slot] === town.taxHall) : undefined));
       const { housesOn, housesOff } = purse.cord;
       if (purse.hall === "working" && housesOff * 100 > (housesOn + housesOff) * tunables.offCordPercent) {
         out.push(state("own.offCord", housesOff, first((slot) => isHome(slot) && buildings.serviceTicksLeft(slot, town.taxService) === 0)));
@@ -136,10 +142,15 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
         return card("notice", { textParams: { rings: rings(owedOver()) } });
       case "own.noHall":
         return card("notice", { adviceParams: { building: { key: content.buildings[town.taxHall]?.nameKey ?? "" } } });
+      case "own.idleHall": {
+        const unmanned = hallWithoutHands(view, content);
+        return card("notice", { textParams: { building: { key: unmanned?.building ?? "" } }, adviceParams: { sector: { key: unmanned?.sector ?? "" } } });
+      }
       case "own.fields": {
-        const { have, need, goal } = fields();
-        const advice = goal.people > 0 ? { adviceParams: { ...goal } } : { adviceKey: "herald.own.fields.advice.any" };
-        return card("notice", { textParams: { have, need }, ...advice });
+        const { have, need, feeds, people, goal } = fields();
+        const advice = sownTooLate(view, content) ? { adviceKey: "herald.own.fields.advice.late" }
+          : goal.people > 0 ? { adviceParams: { ...goal } } : { adviceKey: "herald.own.fields.advice.any" };
+        return card("notice", { textParams: { feeds, people, have, need }, ...advice });
       }
       case "own.offCord":
       case "own.taxHolds":

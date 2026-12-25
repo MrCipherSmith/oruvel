@@ -1,7 +1,8 @@
 // Which way a building looks (pure): the building layer turns the model by it, the signs, the
 // smoke and the wear are placed by it, and the townspeople find the door by it, so that none of
 // them can disagree. The player's own choice comes first (`buildings.turnPlusOne` of the
-// simulation); without one a building looks at the road beside it and goes on doing so.
+// simulation); without one a building looks at the road beside it, or at the nearest one a few tiles
+// away while none touches it, and goes on doing so.
 
 import type { LayerLike } from "./groundMath.js";
 
@@ -36,7 +37,10 @@ export function modelSide(turns: number, w: number, h: number): readonly [number
   return (turns & 1) === 1 ? [h, w] : [w, h];
 }
 
-/** Without a choice of the player's: quarter turns that point the front (south at 0) to a side with a road, south first. */
+/** How far a building without a road beside it looks for one, in tiles: a lot stands up to two from its road, and one more is a gap a player still closes. */
+const LOOKS_FOR_ROAD = 3;
+
+/** Without a choice of the player's: quarter turns that point the front (south at 0) to the side with the nearest road, south first. */
 export function buildingFacing(grid: RoadGrid, x: number, y: number, w: number, h: number): number {
   const { width, height } = grid;
   const { road } = grid.layers;
@@ -49,10 +53,12 @@ export function buildingFacing(grid: RoadGrid, x: number, y: number, w: number, 
     for (let ty = y; ty < y + h; ty++) if (has(tx, ty)) return true;
     return false;
   };
-  if (alongX(y + h)) return 0;
-  // A quarter turn would swap the sides of a footprint that is not square.
-  if (w === h && alongY(x + w)) return 3;
-  if (w === h && alongY(x - 1)) return 1;
-  if (alongX(y - 1)) return 2;
+  for (let away = 0; away < LOOKS_FOR_ROAD; away++) {
+    if (alongX(y + h + away)) return 0;
+    // A quarter turn would swap the sides of a footprint that is not square.
+    if (w === h && alongY(x + w + away)) return 3;
+    if (w === h && alongY(x - 1 - away)) return 1;
+    if (alongX(y - 1 - away)) return 2;
+  }
   return 0;
 }

@@ -118,7 +118,7 @@ export function mockInspector(slot: InspectorSlot): InspectorData {
     case "house":
       return {
         slot, titleKey: "building.house_lot.name", stateKey: null,
-        reason: { key: "ui.inspector.house.falling", params: { need: { key: "good.barley.name" }, months: 2 }, showMe: { lens: "food" } },
+        reason: { key: "guide.house.verdict.falling", params: { need: { key: "good.barley.name" }, months: { key: "guide.span.months", count: 2 } }, showMe: { lens: "food" } },
         actions: ["demolish"], tierKey: "housing.tier.mud_hut.name", residents: 7, capacity: 8,
         needs: [
           { id: "water", labelKey: "service.clean_water.name", met: true },

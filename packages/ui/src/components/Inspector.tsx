@@ -53,15 +53,20 @@ function ShowMe({ target, testId }: { readonly target: ShowMeTarget | undefined;
   );
 }
 
+/** The line that says that no house rises further in this valley: nothing the player could bring. */
+const HIGHEST_HERE = "need.tierLimit";
+/** What is missing is what the player came to read: it stands before what is there, else in the order of the rules. */
+const missingFirst = (lines: readonly NeedLine[]): readonly NeedLine[] => [...lines.filter((line) => !line.met), ...lines.filter((line) => line.met)];
+
 function Needs({ lines, group }: { readonly lines: readonly NeedLine[]; readonly group: string }) {
   return (
     <ul class={styles.needs} data-needs={group}>
-      {lines.map((line) => (
+      {missingFirst(lines).map((line) => (
         <li key={line.id} class={styles.need} data-need={line.id} data-met={line.met ? "yes" : "no"}>
           {line.met ? <CheckGlyph /> : <WarnGlyph />}
           <span class={styles.needText}>
             <span>{t(line.labelKey, line.labelParams)}</span>
-            <span class={styles.needState}>{t(line.met ? "ui.inspector.need.met" : "ui.inspector.need.failing")}</span>
+            <span class={styles.needState}>{t(line.stateKey ?? (line.met ? "ui.inspector.need.met" : "ui.inspector.need.failing"))}</span>
           </span>
           {line.met ? null : <ShowMe target={line.showMe} testId={`inspector-show-${group}-${line.id}`} />}
         </li>
@@ -79,9 +84,20 @@ function NoData() {
 }
 
 function HouseSlot({ data }: { readonly data: HouseInspector }) {
+  const next = (
+    <>
+      <h3 class={styles.heading}>
+        {data.next === null || data.next.tierKey === null ? t("ui.inspector.house.nextNone") : t("ui.inspector.house.next", { tier: { key: data.next.tierKey } })}
+      </h3>
+      {data.next === null ? <NoData /> : <Needs lines={data.next.lines} group="next" />}
+    </>
+  );
+  // The panel is longer than a low window: what the house lacks for its next step may not wait below what it has (evening builder D-10).
+  const nextFirst = data.needs?.every((line) => line.met) === true && data.next?.lines.some((line) => !line.met && line.id !== HIGHEST_HERE) === true;
   return (
     <>
       <HouseNeeds />
+      {nextFirst ? next : null}
       <p class={styles.row} data-value="tier">
         {t("ui.inspector.house.tier", { tier: nameOrMark(data.tierKey) })}
       </p>
@@ -90,10 +106,7 @@ function HouseSlot({ data }: { readonly data: HouseInspector }) {
       </p>
       {data.needs?.length === 0 ? null : <h3 class={styles.heading}>{t("ui.inspector.house.needs")}</h3>}
       {data.needs === null ? <NoData /> : <Needs lines={data.needs} group="now" />}
-      <h3 class={styles.heading}>
-        {data.next === null || data.next.tierKey === null ? t("ui.inspector.house.nextNone") : t("ui.inspector.house.next", { tier: { key: data.next.tierKey } })}
-      </h3>
-      {data.next === null ? <NoData /> : <Needs lines={data.next.lines} group="next" />}
+      {nextFirst ? null : next}
     </>
   );
 }

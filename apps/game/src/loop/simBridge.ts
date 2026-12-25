@@ -21,6 +21,7 @@ import {
 } from "@rc/ui";
 
 import { createFloodOutlook } from "../guide/floodOutlook";
+import { needWords } from "../guide/needWords";
 import { nextStep, stepParams, stepWord } from "../guide/councilSteps";
 import { cutsStreet, haulWords } from "../refbook/haulFacts";
 import { bookTopicOf as topicOfKind, roundNotes, roundOf, shortRoundNotes, watchCauseLine, watchOver } from "../refbook/watchFacts";
@@ -546,21 +547,18 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   const needLine = (line: SimNeedLine): NeedLine => {
     const good = line.good < 0 ? undefined : content.goods[line.good];
     const service = line.service < 0 ? undefined : content.services[line.service];
-    // A need for one good or one service is named by it.
     const named = good ?? service;
-    return { id: named === undefined ? line.need : `${line.need}.${named.id}`, labelKey: named?.nameKey ?? line.need, met: line.met };
+    return { id: named === undefined ? line.need : `${line.need}.${named.id}`, met: line.met, ...needWords(content, line) };
   };
 
   const inspectHouse = (slot: number, kind: BuildingKindDef): InspectorData | null => {
     const house = view.house(slot);
     if (house === null) return null;
-    const falling: ReasonLine | null = house.warning && house.failingNeed !== null
-      ? { key: "ui.inspector.house.falling", params: { need: { key: house.failingNeed }, months: house.checksUntilFall } }
-      : null;
     return {
       slot: "house", titleKey: (house.residents > 0 ? content.housing.tiers[house.tier]?.nameKey : undefined) ?? kind.nameKey, actions: [...turnAction(kind), "demolish"], ...fireOf(slot),
       stateKey: burning(slot) ? "ui.inspector.state.burning" : house.residents > 0 ? null : house.arriving > 0 ? "ui.inspector.state.awaited" : "ui.inspector.state.vacant",
-      reason: reportOf(slot) ?? falling,
+      // That it is about to fall is the first sentence of what the guide says about the house (guide/houseNeeds.ts).
+      reason: reportOf(slot),
       tierKey: content.housing.tiers[house.tier]?.nameKey ?? null,
       residents: house.residents,
       capacity: house.capacity,
@@ -612,7 +610,8 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     if (view.flood.active) notes.push(here.sure ? { key: "ui.inspector.plot.note.silt.sure", params: silt } : { key: "ui.inspector.plot.note.silt.unsure", params: silt, warn: true });
     return {
       slot: "plot", titleKey, actions: ["demolish"], bookTopic: "plots",
-      stateKey: PLOT_STATE_KEYS[plot.state] ?? null,
+      // The grain is cut in the month before the harvest is counted, and a crew is seen at it (evening builder D-16).
+      stateKey: plot.state === 1 && plot.hands > 0 && view.date().monthIndex === (kindOfPlot(slot)?.harvestMonth ?? 0) - 1 ? "ui.inspector.plot.state.reaping" : (PLOT_STATE_KEYS[plot.state] ?? null),
       reason,
       tiles: plot.tiles,
       cropKey: content.goods[plot.good]?.nameKey ?? null,

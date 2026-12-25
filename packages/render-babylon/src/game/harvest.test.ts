@@ -2,7 +2,7 @@ import { loadBaseContent } from "@rc/content";
 import { describe, expect, it } from "vitest";
 
 import {
-  carriedTile, columnOf, cutHalves, grainAt, plotColumns, plotDepth, plotFront, reapedTile, TILE_BARE, TILE_CUT, TILE_HALF_ACROSS, TILE_HALF_ALONG, TILE_RIPE,
+  carriedTile, columnOf, cutHalves, grainAt, plotColumns, plotDepth, plotFront, reapedTile, sheavesOn, TILE_BARE, TILE_CUT, TILE_HALF_ACROSS, TILE_HALF_ALONG, TILE_RIPE,
 } from "./harvest.js";
 import { BUILDING_MODELS } from "./modelTable.js";
 
@@ -49,19 +49,22 @@ describe("the side a plot is cut from", () => {
 });
 
 describe("a field on a day of its ripe month", () => {
-  it("is open at its front from the first day, goes back day by day, and keeps its last grain for the harvest", () => {
+  it("is open at its front from the first day, goes back day by day, and is done a day before the harvest", () => {
     for (const depth of SIZES) {
+      const ends = new Set<number>();
       for (let at = 0; at < 40; at++) {
         const days = Array.from({ length: DAYS }, (_, day) => cutHalves(at, 3 * at, at % 5, depth, day, DAYS));
-        expect(days[0]).toBeGreaterThanOrEqual(1);
-        expect(days[DAYS - 1]).toBeLessThanOrEqual(2 * depth - 1);
+        expect(days[0]).toBe(1);
         days.forEach((halves, day) => {
           // No more than a step at once.
           if (day > 0) expect([0, 1]).toContain(halves - (days[day - 1] ?? 0));
         });
-        // Nearly all of it is done by the last day.
-        expect(days[DAYS - 1]).toBeGreaterThanOrEqual(2 * depth - 2);
+        // Every column ends on one of the last days, and not all on the same.
+        const end = days.indexOf(2 * depth);
+        expect(end).toBeGreaterThanOrEqual(DAYS - 6);
+        ends.add(end);
       }
+      expect(ends.size).toBeGreaterThan(2);
     }
   });
 
@@ -83,10 +86,11 @@ describe("a field on a day of its ripe month", () => {
     }
   });
 
-  it("is never cut through at a glance: there is standing grain until the harvest", () => {
+  it("stands for most of the month, and nothing of it is left to vanish at the harvest", () => {
     for (const w of SIZES) for (const h of SIZES) for (const front of SIDES) {
-      const last = looks(w, h, (tx, ty) => reapedTile(1, 2, w, h, front, DAYS - 1, DAYS, tx, ty)).flat();
-      expect(last.some((stage) => stage !== TILE_CUT)).toBe(true);
+      const standing = (day: number): number => looks(w, h, (tx, ty) => reapedTile(1, 2, w, h, front, day, DAYS, tx, ty)).flat().filter((stage) => stage !== TILE_CUT).length;
+      expect(standing(DAYS - 7)).toBeGreaterThan(0);
+      expect(standing(DAYS - 1)).toBe(0);
     }
   });
 });
@@ -101,6 +105,18 @@ describe("a plot whose harvest waits for its carters", () => {
     // Front in the south: the last sheaves stand in the north.
     expect(looks(3, 2, (tx, ty) => carriedTile(5, 6, 3, 2, 0, 3, tx, ty))).toEqual([[TILE_CUT, TILE_CUT, TILE_CUT], [TILE_BARE, TILE_BARE, TILE_BARE]]);
   });
+});
+
+it("a plot is bared tile by tile in the first days of the harvest month, however little lies there, and never of what does", () => {
+  for (const tiles of [2, 9, 16, 36]) for (const needed of [0, 1, 5, 40]) {
+    const days = Array.from({ length: DAYS }, (_, day) => sheavesOn(needed, tiles, day));
+    expect(days[0]).toBe(tiles);
+    expect(days[DAYS - 1]).toBe(Math.min(tiles, needed));
+    days.forEach((now, day) => {
+      expect(now).toBeGreaterThanOrEqual(Math.min(tiles, needed));
+      if (day > 0) expect((days[day - 1] ?? 0) - now).toBeLessThanOrEqual(Math.ceil(tiles / 8));
+    });
+  }
 });
 
 it("a plot has a model for every look of its tiles", () => {

@@ -210,6 +210,8 @@ export interface PlotMonths {
 
 /** The state value of a plot whose crop stands in the field (`PLOT_SOWN` of the simulation). */
 export const PLOT_STATE_SOWN = 1;
+/** The state value of a plot whose harvest is being carted away (`PLOT_CUT`). */
+export const PLOT_STATE_CUT = 2;
 
 /**
  * Whether a standing crop is ripe: from the month before the harvest until it is cut. In that time

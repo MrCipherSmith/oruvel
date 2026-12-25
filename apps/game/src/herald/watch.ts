@@ -85,6 +85,8 @@ import type { BuildingReport, HouseNeed, SimEvent, SimView, TownWant } from "@rc
 import type { SignLine, TextParams } from "@rc/ui";
 
 import { nextStepWords, stepParams, stepWord } from "../guide/councilSteps";
+import { lacksNow, needWords } from "../guide/needWords";
+import { spoilerOf } from "../guide/spoils";
 import { signKinds } from "../guide/signWords";
 import { createGroundwater, freeRoom, harvestMonthKey, houseSupply, span, storesFood, townFacts, waterReach } from "../guide/townFacts";
 import { WANT_LACKS, whatIsMissing } from "../lost/missing";
@@ -228,6 +230,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     // Above the huts a town of workshops needs more than a well and a stall (mission 2).
     if (content.town !== null && need !== null) {
       if (need === "need.water" && slot >= 0 && (view.house(slot)?.waterLevel ?? 0) > 0) return { adviceKey: "herald.advice.need.water.clean" };
+      const spoiler = need === "need.desirability" && slot >= 0 ? spoilerOf(view, content, slot) : null;
+      if (spoiler !== null) return { adviceKey: "herald.advice.need.desirability.by", adviceParams: { building: { key: spoiler } } };
       if (need === "need.good" || need === "need.service" || need === "need.desirability") return { adviceKey: `herald.advice.${need}` };
     }
     const key = need === null ? undefined : ADVICE_BY_NEED[need];
@@ -369,7 +373,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           } else {
             const slot = buildings.slotOf(event.id);
             const need = slot < 0 ? null : lostNeed(slot);
-            out.push(withPlace({ topic: `left.fell.${need ?? "none"}`, severity: "warning", textKey: "herald.left.fell", manyKey: "herald.left.fell.many", ...needAdvice(need) }, place));
+            out.push(withPlace({ topic: `left.fell.${need ?? "none"}`, severity: "warning", textKey: "herald.left.fell", manyKey: "herald.left.fell.many", ...needAdvice(need, slot) }, place));
           }
           break;
         }
@@ -381,7 +385,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
             // Nobody had to leave: the fall alone is the news.
             const slot = buildings.slotOf(event.id);
             const need = slot < 0 ? null : lostNeed(slot);
-            out.push(withPlace({ topic: `fell.${need ?? "none"}`, severity: "notice", textKey: "herald.fell", textParams: tierName(event.tier), ...needAdvice(need) }, place));
+            out.push(withPlace({ topic: `fell.${need ?? "none"}`, severity: "notice", textKey: "herald.fell", textParams: tierName(event.tier), ...needAdvice(need, slot) }, place));
           }
           falling.delete(event.id);
           break;
@@ -718,10 +722,12 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     && (city.population === 0 || (buildings.builtDay[slot] ?? 0) >= day - 1 || city.employed < city.workforce);
   const isFull = (slot: number, kind: BuildingKindDef): boolean => kind.storage !== null && buildings.stockTotal(slot) >= kind.storage.capacity;
   /** The lasting states of a house with residents: without water and food, and about to fall. */
-  const homeStates = (slot: number): { readonly dry: boolean; readonly failing: HouseNeed | null; readonly checksUntilFall: number } | null => {
+  const homeStates = (slot: number): { readonly dry: boolean; readonly failing: HouseNeed | null; readonly called: TextKey; readonly checksUntilFall: number } | null => {
     const house = view.house(slot);
     if (house === null) return null;
-    return { dry: houseSupply(house, content).dry, failing: house.warning ? house.failingNeed : null, checksUntilFall: house.checksUntilFall };
+    // What has come back since the last monthly check is no trouble any more.
+    const lack = lacksNow(house);
+    return { dry: houseSupply(house, content).dry, failing: lack?.need ?? null, called: lack === null ? "" : needWords(content, lack).labelKey, checksUntilFall: house.checksUntilFall };
   };
 
   /** Counts every lasting state as it stands now. The scan tells by the same answers. */
@@ -817,7 +823,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
             falling.add(id);
             out.push({
               topic: `houseFalling.${home.failing}`, severity: "warning", textKey: "herald.houseFalling",
-              textParams: { need: { key: home.failing }, months: span("months", home.checksUntilFall) }, manyKey: "herald.houseFalling.many",
+              textParams: { need: { key: home.called }, months: span("months", home.checksUntilFall) }, manyKey: "herald.houseFalling.many",
               ...needAdvice(home.failing, slot), place: placeOf(slot),
             });
           }

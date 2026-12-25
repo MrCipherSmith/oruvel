@@ -345,3 +345,9 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - On a low window of 667 px the status and the goals no longer overlap: the folded goals, which keep
   the residents since `D_residents_once`, get the room they need, and the time control goes to the
   second row. The browser walk of the desk controls follows `D_one_press_tools`.
+- The evening builder played mission 2 (`docs/playtest/mission-2-round-1/evening-builder.md`); the finds are
+  corrected on `fix/evening-player-mission-2`. Every plot with hands shows its crew on every day of the
+  cut, wherever it lies, and nothing goes in one blink at the turn of the month
+  (`D_reapers_on_every_plot`). The house panel no longer contradicts itself, food is counted ahead,
+  bad neighbours are named, an idle hall leads to the page of hands, and what is in hand stays in
+  sight (`D_evening_player_mission_2`). No rule changed; both golden replays are as they were.

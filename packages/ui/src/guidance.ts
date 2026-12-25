@@ -21,6 +21,7 @@ import type { BuildCategoryId } from "./bridge";
 import { isNew, newestNews, type NotedNews } from "./oneLine";
 import { selection } from "./store";
 import type { TextParams } from "./text/format";
+import type { CouncilPage } from "./town";
 import { windowClass } from "./windowClass";
 
 /** PRD 9.4, as changed by D_hands_free_and_folding_notices: every card folds by itself; the weightier it is, the longer it stays open. */
@@ -97,6 +98,8 @@ export interface GuideSample {
   readonly hintKey?: TextKey;
   /** The dock category that holds what the line asks for, or null. */
   readonly category: BuildCategoryId | null;
+  /** The page of the town's sheet where the line is acted upon: the button beside it then opens that page. */
+  readonly page?: CouncilPage;
   /** True when the player has put the guide away. */
   readonly dismissed: boolean;
 }

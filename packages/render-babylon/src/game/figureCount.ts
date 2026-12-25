@@ -12,7 +12,7 @@ import { loadFigures, loadStreetLife, type ContentDb } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 
 import { figuresOfWalker, postOf } from "./posts.js";
-import { emptyPerson } from "./streetLife.js";
+import { emptyPerson, STREET_DOINGS } from "./streetLife.js";
 import { streetOf } from "./streetWorld.js";
 
 export interface FigureCount {
@@ -52,5 +52,36 @@ export function figureCounter(view: SimView, content: ContentDb): () => FigureCo
       return true;
     });
     return { walkers: ofWalkers, posts, townspeople, all: ofWalkers + posts + townspeople };
+  };
+}
+
+/** Those of a plot's crew who are seen on it: how many reap, and how many there are with those who stand sheaves up. */
+export interface CrewSeen {
+  readonly reaping: number;
+  readonly all: number;
+}
+
+/** Who is seen at the harvest at a time, by the plot's building id: only people the picture draws, after its limit. */
+export function harvestersSeen(view: SimView, content: ContentDb): (time: number) => Map<number, CrewSeen> {
+  const tuning = loadStreetLife();
+  const street = streetOf(view, content, tuning);
+  const count = figureCounter(view, content);
+  const person = emptyPerson();
+  const reap = STREET_DOINGS.indexOf("reap");
+  const gather = STREET_DOINGS.indexOf("gather");
+  const { width } = view.grid;
+  return (time) => {
+    const now = count();
+    let room = tuning.townspeopleUntil - now.walkers - now.posts;
+    const plots = new Map<number, CrewSeen>();
+    street.each(time, person, () => {
+      if (room-- <= 0) return false;
+      if (person.doing !== reap && person.doing !== gather) return true;
+      const id = view.grid.layers.occupant[Math.floor(person.y) * width + Math.floor(person.x)] ?? -1;
+      const before = plots.get(id);
+      plots.set(id, { reaping: (before?.reaping ?? 0) + (person.doing === reap ? 1 : 0), all: (before?.all ?? 0) + 1 });
+      return true;
+    });
+    return plots;
   };
 }

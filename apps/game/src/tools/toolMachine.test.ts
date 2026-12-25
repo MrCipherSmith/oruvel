@@ -27,6 +27,8 @@ function setup(options: { funds?: number; withPlot?: boolean; withUndo?: boolean
     blocked: new Set<string>(),
     /** Pairs of tiles "x,y>x,y" with more than one level between them. */
     steep: new Set<string>(),
+    /** Tiles too far from a house that is worth a paved street. */
+    farFromYard: new Set<string>(),
     demolish: count({}),
   };
   const world: ToolWorld = {
@@ -39,7 +41,7 @@ function setup(options: { funds?: number; withPlot?: boolean; withUndo?: boolean
       if (id === "flood_plot") return { nameKey: "building.flood_plot.name", w: 2, h: 2, cost: 0, drawn: { minSide: 2, maxSide: 6, costPerTile: 3 }, byRectangle: false, turns: false };
       return null;
     },
-    road: (id) => (id === "road_dirt" ? { nameKey: "road.road_dirt.name", cost: 2 } : null),
+    road: (id) => (id === "road_dirt" ? { nameKey: "road.road_dirt.name", cost: 2 } : id === "road_paved" ? { nameKey: "road.road_paved.name", cost: 9, paveReach: 4 } : null),
     checkBuilding(id, x, y, turn = 0) {
       const facts = this.building(id);
       const [w, h] = turn % 2 === 1 ? [facts?.h ?? 1, facts?.w ?? 1] : [facts?.w ?? 1, facts?.h ?? 1];
@@ -65,7 +67,7 @@ function setup(options: { funds?: number; withPlot?: boolean; withUndo?: boolean
     // It looks at a road north of it, else south, as the real answer would for these towns.
     facing: (rect) => (town.roads.has(key(rect.x, rect.y - 1)) ? 2 : 0),
     checkPlot: (_id, rect) => (town.blocked.has(key(rect.x, rect.y)) ? "reject.building.occupied" : null),
-    checkRoadTile: (_road, x, y) => (town.water.has(key(x, y)) ? "reject.road.terrain" : town.blocked.has(key(x, y)) ? "reject.road.occupied" : null),
+    checkRoadTile: (road, x, y) => (road === "road_paved" && town.farFromYard.has(key(x, y)) ? "reject.road.pavingNeedsHouses" : town.water.has(key(x, y)) ? "reject.road.terrain" : town.blocked.has(key(x, y)) ? "reject.road.occupied" : null),
     checkRoadPath: (_road, path) => {
       for (let i = 0; i + 3 < path.length; i += 2) {
         const [ax, ay, bx, by] = path.slice(i, i + 4) as [number, number, number, number];
@@ -249,6 +251,32 @@ describe("road tool (FR-ROAD-01)", () => {
     answer({ 0: { reason: "reject.road.occupied", x: 1, y: 0 } });
     expect(out.refusals).toEqual([{ reason: "reject.road.occupied", tile: at(1, 0) }]);
     expect(out.undoOffers).toEqual([]);
+  });
+
+  it("says that a drag let go off the map did nothing, where it would have placed something (evening builder D-7)", () => {
+    const { tools, town, sent, out, dragOver } = setup();
+    tools.choose({ kind: "road", id: "road_dirt" });
+    dragOver(at(0, 0), at(3, 0));
+    tools.letGoOffMap?.();
+    expect([sent, out.refusals]).toEqual([[], [{ reason: "ui.refuse.letGoOffMap", tile: null }]]);
+    // What was refused already has been told at the pointer.
+    town.water.add("3,1");
+    dragOver(at(1, 1), at(4, 1));
+    tools.letGoOffMap?.();
+    expect(out.refusals).toHaveLength(1);
+    expect(tools.tool.kind).toBe("road");
+  });
+
+  it("tells how much of a long paved stretch is near enough to a house, and keeps the core's word where none of it is (evening builder D-6)", () => {
+    const { tools, town, sent, out, dragAndDrop } = setup();
+    tools.choose({ kind: "road", id: "road_paved" });
+    for (let x = 5; x < 12; x++) town.farFromYard.add(`${String(x)},0`);
+    dragAndDrop(at(0, 0), at(11, 0));
+    expect(out.refusals).toEqual([{ reason: "ui.refuse.pavingTooLong", tile: at(5, 0), params: { count: 5, total: 12, reach: { key: "guide.span.tiles", count: 4 } } }]);
+    dragAndDrop(at(6, 0), at(9, 0));
+    expect(out.refusals[1]).toMatchObject({ reason: "reject.road.pavingNeedsHouses" });
+    dragAndDrop(at(0, 0), at(4, 0));
+    expect(sent).toHaveLength(1);
   });
 
   it("drops the drag when it is aborted or cancelled: nothing is placed", () => {

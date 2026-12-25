@@ -20,6 +20,17 @@
   pointer-events: none;
 }
 
+/* A building in hand: beside its outline, at the pointer's height. `--rc-at-x` counts from the side the hint is held by. */
+.hint[data-side="right"],
+.hint[data-side="left"] {
+  transform: translate(0.75rem, -50%);
+}
+
+.hint[data-side="left"] {
+  inset-inline: auto min(var(--rc-at-x), calc(100% - 17rem));
+  transform: translate(-0.75rem, -50%);
+}
+
 .hint[data-verdict="refused"] {
   border-color: var(--rc-falling);
 }

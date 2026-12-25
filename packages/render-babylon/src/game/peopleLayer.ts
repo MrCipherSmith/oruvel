@@ -27,6 +27,7 @@ import type { SimView } from "@rc/sim-core";
 
 import { ThinInstancer } from "../spike/thinInstancer.js";
 import type { SkinnedGeometry } from "./figure/body.js";
+import { CartQueue } from "./figure/cartQueue.js";
 import { CART_AHEAD, HATS, PROP_NAMES, propGeometry, cartLoadOf, type Held, type PropName } from "./figure/carry.js";
 import { heldMatrix, type Clip } from "./figure/clips.js";
 import { ACCENT_KIND, BONES_KIND, CLOTH_KIND, FigurePlugin, packColor, POSE_KIND } from "./figure/figureMaterial.js";
@@ -225,6 +226,8 @@ export class PeopleLayer {
   private readonly sash: Rgb;
   private readonly person: StreetPerson = emptyPerson();
   private readonly sought: StreetPerson = emptyPerson();
+  /** Those who push a cart, apart from each other. */
+  private readonly carts: CartQueue;
   private readonly drawnAt: Drawn = { x: 0, y: 0, faceX: 0, faceY: 1, moving: false };
   /** Walkers on a ramp in the last frame, and the tile one of them came from and goes to. */
   readonly rampWalkers = { count: 0, from: -1, to: -1 };
@@ -300,6 +303,7 @@ export class PeopleLayer {
     this.folkCuts = townsfolk.cuts.map((cut) => FIGURE_CUTS.indexOf(cut));
     this.sash = slotColor("reed_dark");
     this.street = streetOf(view, content, tuning);
+    this.carts = new CartQueue(field.width, this.ticksPerTile);
   }
 
   private instances(mesh: Mesh, capacity: number, extras: readonly { readonly kind: string; readonly stride: number }[]): ThinInstancer {
@@ -451,32 +455,45 @@ export class PeopleLayer {
     ramps.from = -1;
     ramps.to = -1;
     const { alive, kind, fromTile, toTile, progress, amount } = walkers;
+    const { carts } = this;
+    carts.begin(this.sudden);
+    for (let slot = 0; slot < walkers.slots; slot++) {
+      if (alive[slot] !== 1 || this.kinds[kind[slot] ?? 0]?.[0]?.loaded.look.pushes == null) continue;
+      const from = fromTile[slot] ?? 0;
+      const to = toTile[slot] ?? from;
+      carts.note(walkers.idAt(slot), from, to, from === to ? 0 : ((progress[slot] ?? 0) - 1 + alpha) / this.ticksPerTile, amount[slot] ?? 0, time);
+    }
+    carts.settle(time, this.sudden ? 0 : this.elapsed);
     for (let slot = 0; slot < walkers.slots; slot++) {
       if (alive[slot] !== 1) continue;
       const members = this.kinds[kind[slot] ?? 0];
       if (members === undefined) continue;
-      const from = fromTile[slot] ?? 0;
-      const to = toTile[slot] ?? from;
+      const id = walkers.idAt(slot);
+      const pushes = members[0]?.loaded.look.pushes != null;
+      const cartAt = pushes ? carts.placeOf(id) : null;
+      if (pushes && cartAt === null) continue;
+      const from = cartAt?.from ?? fromTile[slot] ?? 0;
+      const to = cartAt?.to ?? toTile[slot] ?? from;
       const fromX = from % width;
       const fromY = (from - fromX) / width;
       const toX = to % width;
       const toY = (to - toX) / width;
-      const share = from === to ? 0 : ((progress[slot] ?? 0) - 1 + alpha) / this.ticksPerTile;
+      const share = cartAt !== null ? cartAt.share : from === to ? 0 : ((progress[slot] ?? 0) - 1 + alpha) / this.ticksPerTile;
       if (from !== to && onRamp(road, this.field, from, to, share)) {
         ramps.count++;
         ramps.from = from;
         ramps.to = to;
       }
-      const id = walkers.idAt(slot);
       const key = id * 8;
       const first = this.actor(key);
       drawWalker(
         first.way, from, fromX + 0.5, fromY + 0.5, toX - fromX, toY - fromY, share, time, this.ticksPerTile, corner, laneFrom + (laneTo - laneFrom) * spread(id, 1),
         this.sudden, at,
       );
-      const load = amount[slot] ?? 0;
+      if (cartAt?.waits === true) at.moving = false;
+      const load = cartAt?.load ?? amount[slot] ?? 0;
       let bearing: Bearing | null = null;
-      const cart = load > 0 && members[0]?.loaded.look.pushes !== null ? (this.cartLoads[walkers.goodOf(slot)] ?? null) : null;
+      const cart = load > 0 && pushes ? (this.cartLoads[walkers.goodOf(slot)] ?? null) : null;
       if (cart !== null) bearing = this.set.bearings[cart];
       this.placeKind(members, load > 0, bearing, Math.max(1, load), at, key, id, walkers.targetOf(slot), walkers.ownerOf(slot), Number.NaN);
     }

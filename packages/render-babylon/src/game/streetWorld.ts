@@ -40,6 +40,8 @@ export function streetWorldOf(view: SimView, content: ContentDb): StreetWorld {
     fields: {
       isSown: (slot) => view.buildings.state[slot] === PLOT_STATE_SOWN,
       hasSheaves: (slot) => slot >= 0 && harvestLies(view.buildings.state[slot] ?? 0, view.buildings.stockTotal(slot)),
+      handsOf: (slot) => view.buildings.workers(slot),
+      cartersOf: (slot) => view.buildings.walkersOut[slot] ?? 0,
     },
     flood: {
       stepOf: (tile) => (floodable[terrain[tile] ?? -1] === true ? (height[tile] ?? 0) : Infinity),

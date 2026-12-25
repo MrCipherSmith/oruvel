@@ -5,8 +5,10 @@
 // Picture only. By the rules a crop is cut at once on the first day of its harvest month, and that
 // is when the harvest lies on the plot. The month before, while the crop stands ripe, the picture
 // shows the work that leads up to that day: column by column the front of the standing grain goes
-// back, half a tile at a time, from the side with the road to the far side, and the last of it falls
-// at the harvest. All of it follows from the plot, the roads beside it and the date.
+// back, half a tile at a time, from the side with the road to the far side. The columns are done one
+// after another in the last days of the month, so that on the day of the harvest nothing is left that
+// could vanish at once; and the plot is bared tile by tile in the days after it.
+// All of it follows from the plot, the roads beside it and the date.
 
 import type { LayerLike } from "./groundMath.js";
 import { streetHash } from "./hash.js";
@@ -78,15 +80,20 @@ export const plotColumns = (front: number, w: number, h: number): number => (fro
 export const columnOf = (front: number, tx: number, ty: number): number => (front === 0 || front === 2 ? tx : ty);
 const depthOf = (front: number, w: number, h: number, tx: number, ty: number): number => (front === 0 ? h - 1 - ty : front === 2 ? ty : front === 1 ? tx : w - 1 - tx);
 
+/** The last column is cut a day before the harvest, the others up to so many days earlier. */
+const LAST_DAYS = 5;
+
 /**
  * How many half tiles of a column are cut on a day of the ripe month: the first one from the first
- * day, the last one never, because it falls with the harvest. Columns go forward on different days,
- * so that the front is no ruled line.
+ * day, all of them on one of its last days. Columns go forward and end on different days, so that
+ * the front is no ruled line and no strip falls at once.
  */
 export function cutHalves(x: number, y: number, column: number, depth: number, day: number, days: number): number {
   const most = 2 * depth - 1;
-  const share = Math.max(0, Math.min(days - 1, day)) / days;
-  return Math.min(most, 1 + Math.floor(share * most + streetHash(x, y, column, SALT.column)));
+  const own = streetHash(x, y, column, SALT.column);
+  const span = Math.max(1, days - 1 - Math.floor(((own * 7) % 1) * Math.min(LAST_DAYS, days - 1)));
+  const at = Math.max(0, day) / span;
+  return at >= 1 ? most + 1 : 1 + Math.floor(at * most + own * (1 - at));
 }
 
 /** How far behind the front edge of the plot the standing grain of a column begins, in tiles. */
@@ -101,6 +108,16 @@ export function reapedTile(x: number, y: number, w: number, h: number, front: nu
   return front === 0 || front === 2 ? { stage: TILE_HALF_ALONG, turns: front } : { stage: TILE_HALF_ACROSS, turns: front === 3 ? 0 : 2 };
 }
 
+/** Days of the harvest month in which a plot is bared, however fast its carts are. */
+const BARED_IN = 8;
+
+/**
+ * On how many tiles sheaves stand on a day of the harvest month (from 0): on so many as the crop that
+ * still lies there needs, and on more in the first days, so that a poor or a quickly carted harvest
+ * does not bare the plot from one moment to the next.
+ */
+export const sheavesOn = (needed: number, tiles: number, day: number): number => Math.min(tiles, Math.max(needed, Math.ceil((tiles * (BARED_IN - day)) / BARED_IN)));
+
 /** The look of one tile while the harvest waits for its carters: sheaves stand on the last `sheaves` tiles, the far ones, for the carts come from the front. */
 export function carriedTile(x: number, y: number, w: number, h: number, front: number, sheaves: number, tx: number, ty: number): TileLook {
   const place = (plotDepth(front, w, h) - 1 - depthOf(front, w, h, tx, ty)) * plotColumns(front, w, h) + columnOf(front, tx, ty);
@@ -110,4 +127,9 @@ export function carriedTile(x: number, y: number, w: number, h: number, front: n
 /** The furrows of all tiles run the same way: only half a turn is free. */
 function cutTile(x: number, y: number): TileLook {
   return { stage: TILE_CUT, turns: streetHash(x, y, 0, SALT.turn) < 0.5 ? 0 : 2 };
+}
+
+/** The point of a plot in a column (from its corner, aside of the column's middle) so far behind its front edge, in tile coordinates. */
+export function plotPoint(x: number, y: number, w: number, h: number, front: number, column: number, behind: number): readonly [number, number] {
+  return front === 0 ? [x + column + 0.5, y + h - behind] : front === 2 ? [x + column + 0.5, y + behind] : front === 1 ? [x + behind, y + column + 0.5] : [x + w - behind, y + column + 0.5];
 }

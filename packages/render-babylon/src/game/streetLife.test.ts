@@ -19,7 +19,7 @@ const TUNING = loadStreetLife();
 /** Tiles a well of this town serves around itself. */
 const WELL_REACH = 9;
 
-interface Thing { kind: number; x: number; y: number; w: number; h: number; residents: number; tier: number; burnDays: number; ruin: number; turnPlusOne: number; food: boolean; sown: boolean; sheaves: boolean }
+interface Thing { kind: number; x: number; y: number; w: number; h: number; residents: number; tier: number; burnDays: number; ruin: number; turnPlusOne: number; food: boolean; sown: boolean; sheaves: boolean; hands: number; carters: number }
 
 /** A small hand-made town; ids are 100 + slot. */
 class Town {
@@ -38,7 +38,7 @@ class Town {
 
   add(kind: number, x: number, y: number, w: number, h: number, residents = 0): number {
     const slot = this.things.length;
-    this.things.push({ kind, x, y, w, h, residents, tier: 0, burnDays: 0, ruin: 0, turnPlusOne: 0, food: true, sown: false, sheaves: false });
+    this.things.push({ kind, x, y, w, h, residents, tier: 0, burnDays: 0, ruin: 0, turnPlusOne: 0, food: true, sown: false, sheaves: false, hands: Math.ceil((w * h) / 4), carters: 0 });
     for (let ty = y; ty < y + h; ty++) for (let tx = x; tx < x + w; tx++) this.occupant[ty * this.width + tx] = 100 + slot;
     return slot;
   }
@@ -84,6 +84,8 @@ class Town {
       fields: {
         isSown: (slot) => things[slot]?.sown === true,
         hasSheaves: (slot) => things[slot]?.sheaves === true,
+        handsOf: (slot) => things[slot]?.hands ?? 0,
+        cartersOf: (slot) => things[slot]?.carters ?? 0,
       },
       flood: {
         stepOf: (tile) => town.plain(tile),
@@ -166,7 +168,7 @@ describe("the harvest", () => {
       const { made, plot } = farm(w, h, front, corner);
       const where = `${String(w)} by ${String(h)}, front ${String(front)}`;
       expect(plotFront(made.world().grid, plot.x, plot.y, w, h), where).toBe(front);
-      let reapers = 0;
+      const days = new Set<number>();
       for (const { tick, people } of film(made, lifeOf(made), RIPE, CUT - 1, 13)) {
         for (const person of people) {
           const at = inPlot(made, plot, person, tick);
@@ -177,82 +179,156 @@ describe("the harvest", () => {
           // Nobody is in the standing grain: neither at work nor on the way in and out.
           expect(at.behind, `${where}: ${doing(person)} at tick ${String(tick)}`).toBeLessThan(at.grain);
           if (doing(person) !== "reap" || person.walking) continue;
-          reapers++;
+          days.add(Math.floor((tick - RIPE) / CALENDAR.ticksPerDay));
           expect(person.carry).toBe(CARRY_SICKLE_WORK);
           expect(at.grain - at.behind).toBeCloseTo(TUNING.reaping.standBefore, 5);
           expect([-person.faceY, person.faceX, person.faceY, -person.faceX][front]).toBeCloseTo(1, 5);
         }
       }
-      expect(reapers, where).toBeGreaterThan(20);
+      // Day by day until the last column is done.
+      expect(days.size, where).toBeGreaterThanOrEqual(18);
     }
   }, 60_000);
 
-  it("goes on with the front of the grain without jumps, and at a walk", () => {
-    const { made } = farm(4, 6, 0, false);
-    const life = lifeOf(made);
-    let last = new Map<string, StreetPerson>();
-    let steps = 0;
-    for (let time = RIPE; time < CUT + 100; time += 0.5) {
-      made.tick = Math.ceil(time);
-      const now = new Map(everybody(life, time).map((person) => [`${String(person.house)}/${String(person.index)}`, person]));
-      for (const [key, person] of now) {
-        const before = last.get(key);
-        if (before === undefined || person.child) continue;
-        expect(Math.hypot(person.x - before.x, person.y - before.y), `${key} at ${String(time)}: ${doing(before)} to ${doing(person)}`).toBeLessThan(0.15);
-        if (doing(person) !== "reap" || doing(before) !== "reap" || person.y === before.y) continue;
-        steps++;
-        // Their feet go while they move.
-        expect(person.walking || before.walking).toBe(true);
+  it("has as many people on every plot as it has hands, few or many, each in a place of their own", () => {
+    for (const [w, h] of [[4, 4], [3, 6], [6, 3], [2, 2]] as const) for (let hands = 0; hands <= 5; hands++) {
+      const { made, plot } = farm(w, h, 0, false);
+      plot.hands = hands;
+      for (const { tick, people } of film(made, lifeOf(made), RIPE + 120, CUT - 1, 40)) {
+        const crew = people.filter((person) => inPlot(made, plot, person, tick) !== null);
+        expect(crew.length, `${String(w)} by ${String(h)}, ${String(hands)} hands, tick ${String(tick)}`).toBe(Math.min(hands, 2 * w));
+        for (const person of crew) {
+          const at = inPlot(made, plot, person, tick);
+          expect(at?.behind).toBeLessThan(at?.grain ?? 0);
+        }
+        const standing = crew.filter((person) => !person.walking);
+        for (const one of standing) for (const other of standing) if (one !== other) expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThan(0.3);
       }
-      last = now;
     }
-    expect(steps).toBeGreaterThan(20);
+  });
+
+  it("is cut on a plot far from every house, by people who walk there in time and home again", () => {
+    const made = new Town();
+    made.street(12, 0, 39);
+    for (let i = 0; i < 3; i++) made.add(HOUSE, 1 + i * 2, 13, 2, 2, 12);
+    const plot = made.things[made.add(FIELD, 35, 8, 4, 4)] as Thing;
+    plot.sown = true;
+    const life = lifeOf(made);
+    const before = film(made, life, RIPE - 280, RIPE - 1, 40).at(-1)?.people ?? [];
+    // On the first day they are nearly there; nobody was put there.
+    expect(before.filter((person) => doing(person) === "toField" && person.carry === CARRY_SICKLE && person.x > 24).length).toBe(4);
+    for (const { tick, people } of film(made, life, RIPE + 80, CUT - 1, 40)) expect(people.filter((person) => inPlot(made, plot, person, tick) !== null).length).toBe(4);
+    // The harvest: the plot is bare, and its people go home though it has no hands any more.
+    made.tick = CUT + 5;
+    everybody(life, made.tick);
+    plot.sown = false;
+    plot.hands = 0;
+    const home = film(made, life, CUT + 100, CUT + 480, 20).flatMap(({ people }) => people).filter((person) => doing(person) === "fromField");
+    expect(home.every((person) => person.carry === CARRY_SHEAF)).toBe(true);
+    expect(Math.min(...home.map((person) => person.x))).toBeLessThan(8);
+    expect(new Set(home.map((person) => person.index)).size).toBeGreaterThan(1);
+  });
+
+  it("lets those go home who have no cart to push, and shows nobody twice who has one", () => {
+    const { made, plot } = farm(4, 4, 0, false);
+    const life = lifeOf(made);
+    const crew = (tick: number): StreetPerson[] => { made.tick = tick; return everybody(life, tick).filter((person) => person.index >= 256); };
+    expect(crew(CUT - 1).length).toBe(4);
+    plot.sown = false;
+    plot.sheaves = true;
+    expect(crew(CUT + 10).length).toBe(4);
+    plot.carters = 3;
+    expect(crew(CUT + 50).length).toBe(1);
+    // Back from the store: a carter has gone home from there or takes the next load, and is not one of the crew again.
+    plot.carters = 1;
+    expect(crew(CUT + 110).length).toBe(1);
+    expect(crew(CUT + 900).length).toBe(0);
+  });
+
+  it("shows people on every plot when there would be too many for the picture, and lets passers-by give way", () => {
+    const made = new Town();
+    made.street(12, 2, 37);
+    for (let i = 0; i < 8; i++) made.add(HOUSE, 2 + i * 2, 13, 2, 2, 12);
+    const plots = [0, 1, 2, 3].map((i) => made.things[made.add(FIELD, 18 + i * 5, 8, 4, 4)] as Thing);
+    for (const plot of plots) plot.sown = true;
+    const few = { ...TUNING, reaping: { ...TUNING.reaping, peopleMax: 9 } };
+    made.tick = RIPE + 220;
+    const people = everybody(lifeOf(made, few), made.tick);
+    for (const plot of plots) expect(people.filter((person) => inPlot(made, plot, person, made.tick) !== null).length).toBe(2);
+    // The first who are named are the crews.
+    expect(people.slice(0, 8).every((person) => doing(person) === "reap")).toBe(true);
+    const inStreets = (sown: boolean): number => {
+      for (const plot of plots) plot.sown = sown;
+      return film(made, lifeOf(made), RIPE + 480, CUT - 1, 40).flatMap((frame) => frame.people).filter((person) => !FIELD_DOINGS.includes(doing(person)) && !person.child).length;
+    };
+    expect(inStreets(true)).toBeLessThan(inStreets(false) * 0.8);
+  });
+
+  it("goes on with the front of the grain without jumps, and at a walk", () => {
+    for (const hands of [1, 3, 6]) {
+      const { made, plot } = farm(4, 6, 0, false);
+      plot.hands = hands;
+      const life = lifeOf(made);
+      let last = new Map<string, StreetPerson>();
+      let steps = 0;
+      for (let time = RIPE - 100; time < CUT + 440; time += 0.5) {
+        made.tick = Math.ceil(time);
+        const now = new Map(everybody(life, time).map((person) => [`${String(person.house)}/${String(person.index)}`, person]));
+        for (const [key, person] of now) {
+          const before = last.get(key);
+          if (before === undefined || person.child) continue;
+          expect(Math.hypot(person.x - before.x, person.y - before.y), `${key} at ${String(time)}: ${doing(before)} to ${doing(person)}`).toBeLessThan(0.15);
+          if (doing(person) !== "reap" || doing(before) !== "reap" || person.y === before.y) continue;
+          steps++;
+          // Their feet go while they move.
+          expect(person.walking || before.walking).toBe(true);
+        }
+        // Nobody of the crew is there or gone but at the door of a house.
+        for (const [key, person] of last) {
+          if (now.has(key) || !FIELD_DOINGS.includes(doing(person))) continue;
+          expect(person.y, `${key} gone at ${String(time)}`).toBeGreaterThan(13);
+        }
+        last = now;
+      }
+      expect(steps).toBeGreaterThan(20);
+    }
   });
 
   it("has a sickle on the way out and at work, and a sheaf on the way home", () => {
     const { made } = farm(4, 4, 0, false);
-    // From the day on that nobody is still out who left before the crop was ripe.
-    const people = film(made, lifeOf(made), RIPE + 600, CUT - 1).flatMap((frame) => frame.people).filter((person) => FIELD_DOINGS.includes(doing(person)));
+    const people = film(made, lifeOf(made), RIPE - 80, CUT + 260).flatMap((frame) => frame.people).filter((person) => FIELD_DOINGS.includes(doing(person)) && person.index >= 256);
     const carried = (what: string): Set<number> => new Set(people.filter((person) => doing(person) === what).map((person) => person.carry));
     expect(carried("toField")).toEqual(new Set([CARRY_SICKLE]));
-    expect(carried("reap")).toEqual(new Set([CARRY_SICKLE_WORK]));
+    expect(carried("reap")).toEqual(new Set([CARRY_SICKLE, CARRY_SICKLE_WORK]));
     expect(carried("fromField")).toEqual(new Set([CARRY_SHEAF]));
     expect(carried("field").size).toBe(0);
     // Pale headcloths against the gold.
     expect(people.every((person) => person.hat === HAT_CLOTH)).toBe(true);
   });
 
-  it("brings people to a plot that is farther than one outing leaves time for", () => {
-    const made = new Town();
-    made.street(12, 2, 37);
-    for (let i = 0; i < 3; i++) made.add(HOUSE, 2 + i * 2, 13, 2, 2, 12);
-    const plot = made.things[made.add(FIELD, 21, 9, 4, 3)] as Thing;
-    plot.sown = true;
-    const people = film(made, lifeOf(made), RIPE, CUT - 1).flatMap((frame) => frame.people);
-    expect(people.filter((person) => doing(person) === "reap" && !person.walking).length).toBeGreaterThan(50);
-  });
-
-  it("is hoeing at every other time, and in the ripe month on a plot where nothing grows", () => {
+  it("is hoeing in the months of the green crop, and in the ripe month nobody works a plot where nothing grows", () => {
     const { made, plot } = farm(4, 4, 0, false);
     const doings = (from: number, to: number): StreetPerson[] => film(made, lifeOf(made), from, to).flatMap((frame) => frame.people).filter((person) => FIELD_DOINGS.includes(doing(person)));
     for (const month of [3, 4, 5]) {
-      for (const person of doings(month * CALENDAR.ticksPerMonth, (month + 1) * CALENDAR.ticksPerMonth - 500)) {
+      const people = doings(month * CALENDAR.ticksPerMonth, (month + 1) * CALENDAR.ticksPerMonth - 500);
+      expect(people.length).toBeGreaterThan(20);
+      for (const person of people) {
         expect(["toField", "field", "fromField"]).toContain(doing(person));
         expect(person.carry).toBe(doing(person) === "field" ? CARRY_HOE_WORK : CARRY_HOE);
-        if (month < 5) expect(person.hat).toBe(HAT_REED);
+        expect(person.hat).toBe(HAT_REED);
       }
     }
     plot.sown = false;
-    const bare = doings(RIPE + 600, CUT - 1);
-    expect(bare.length).toBeGreaterThan(20);
-    expect(bare.every((person) => [CARRY_HOE, CARRY_HOE_WORK].includes(person.carry))).toBe(true);
+    expect(doings(RIPE + 100, CUT - 1)).toEqual([]);
   });
 
   it("is gathered while sheaves lie on the plot, by people who come with free hands", () => {
     const { made, plot } = farm(4, 4, 0, false);
     plot.sown = false;
     plot.sheaves = true;
+    // Those of the crew are at home by then.
     const people = film(made, lifeOf(made), CUT + 600, CUT + 959).flatMap((frame) => frame.people);
+    expect(people.every((person) => person.index < 256)).toBe(true);
     const carried = (what: string): Set<number> => new Set(people.filter((person) => doing(person) === what).map((person) => person.carry));
     expect(carried("toField")).toEqual(new Set([CARRY_NONE]));
     expect(carried("gather")).toEqual(new Set([CARRY_SHEAF_WORK]));
@@ -418,6 +494,7 @@ describe("who is where at a tick", () => {
 
   it("sends more adults to the plots in the months of sowing, reaping and cutting", () => {
     const made = town();
+    for (const thing of made.things) thing.sown = thing.kind === FIELD;
     const life = lifeOf(made);
     const share = (month: number): number => {
       const people = film(made, life, month * CALENDAR.ticksPerMonth + 480, (month + 1) * CALENDAR.ticksPerMonth - 1).flatMap((frame) => frame.people);

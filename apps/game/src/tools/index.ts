@@ -6,7 +6,7 @@ export type {
 } from "./ports";
 export { createClearingUndo } from "./clearingUndo";
 export type { ClearingUndo, ClearingUndoOptions, RewindSim } from "./clearingUndo";
-export { createSimToolCommands, createSimTools, createSimToolWorld, hintOf } from "./simPorts";
+export { createSimToolCommands, createSimTools, createSimToolWorld, hiddenUnder, hintOf } from "./simPorts";
 export type { SimTools, SimToolsOptions, ToolBridge, ToolLoop } from "./simPorts";
 export { SHELL_REASONS, createToolController } from "./toolMachine";
 export type { ToolCommandResult, ToolController, ToolControllerDeps } from "./toolMachine";

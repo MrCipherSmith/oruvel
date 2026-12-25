@@ -21,24 +21,26 @@
 //   its last: the river's curve is known in advance. So people keep off the plain before the water
 //   comes, nobody is caught by it, and a rising river changes no plan.
 // - Who works a plot comes to it from the side with the road (`harvest.ts`). While a crop stands
-//   ripe they reap it: they stand on cut ground at the edge of the standing grain and go forward
-//   with it from day to day, on their own column of tiles, which is cut as far as they are. The
-//   reapers of the ripe month go out for two outings at once (`isLong`), so that the way to a
-//   far plot is worth it.
+//   ripe it has a crew of its own, as many as the plot has hands and however far it lies
+//   (`crew.ts`): they leave the nearest houses in time to be there on the first day, reap for the
+//   month at the edge of the standing grain, and carry a sheaf home when all is cut. They are named
+//   first in `each`, so that others give way when the picture is full, and while they are out so
+//   many fewer go about the streets. In that time nobody goes to a plot for an outing.
 // - What people carry tells the truth about their house: a full jar only goes to a house a well
 //   serves, food only to a house whose larder holds some and from a stall that has some.
 // - Whoever stands still has a place of their own. The places of all outings with one number
 //   are given out together, in a fixed order (`makeRound`). Outings with an even number
 //   choose first and those with an odd number take what the even ones before and after leave
-//   free. (Of the even ones every second may hold outings of double length; the others heed those.)
+//   free.
 //   So the choice never depends on anything earlier than that, and a city opened at any
 //   tick finds everybody in the same place.
 
 import type { StreetErrand, StreetLifeDef, StreetWeights } from "@rc/content";
 
+import { alongLegs, crewPosts, crewRoom, HEADLAND, legsBetween, legsLength, pointOf, standOn, type CrewPlot, type CrewPost, type Legs } from "./crew.js";
 import { headingOf } from "./facing.js";
 import type { LayerLike } from "./groundMath.js";
-import { columnOf, cutHalves, grainAt, plotDepth, plotFront } from "./harvest.js";
+import { columnOf, plotColumns, plotDepth, plotFront } from "./harvest.js";
 import { streetHash } from "./hash.js";
 
 /** What the module reads of the simulation's view. */
@@ -80,6 +82,10 @@ export interface StreetWorld {
     isSown(slot: number): boolean;
     /** Whether cut grain lies on a plot and waits for its carters. */
     hasSheaves(slot: number): boolean;
+    /** The hands a plot has today. */
+    handsOf(slot: number): number;
+    /** How many of them are on the road with its harvest. */
+    cartersOf(slot: number): number;
   };
   readonly flood: {
     /** The height step of a tile that the yearly flood can cover; Infinity for any other ground. */
@@ -215,24 +221,53 @@ interface Visit {
   readonly span: number;
   readonly run: number;
   readonly rounds: number;
-  /** On a plot: where on it, for the place moves on while the crop is cut. */
-  readonly spot?: FieldSpot;
+  /** On a plot: how far behind its front edge. */
+  readonly behind?: number;
 }
 
-/** A place on a plot, on the column of tiles that begins where the way ends. */
-interface FieldSpot {
-  /** Aside of the middle of the column. */
-  readonly aside: number;
-  /** Behind the front edge of the plot, for somebody who does not reap in this outing. */
-  readonly behind: number;
-  /** The first tick of the ripe month this outing falls in, or -1. */
-  readonly ripeFrom: number;
-  /** The plot's corner, the column, its depth in tiles, and how much of that can be stood on. */
-  readonly x: number;
-  readonly y: number;
+/** The door and the gate of a house. */
+type Door = Pick<Plan, "doorX" | "doorY" | "gateX" | "gateY" | "outX" | "outY">;
+
+/** A house near a plot, and the way from it to the plot's front. */
+interface CrewHome {
+  readonly house: number;
+  readonly tier: number;
+  readonly door: Door;
+  readonly way: Way;
+  /** The column of the plot at which the way ends. */
   readonly column: number;
-  readonly depth: number;
-  readonly dry: number;
+}
+
+/** What is known of a plot for its crew while the ground is as it was. */
+interface CrewGround {
+  readonly plot: CrewPlot;
+  /** The nearest houses, the nearest first; none where no way leads to one. */
+  readonly homes: readonly CrewHome[];
+  /** The tiles the search has read. */
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+
+/** One of a crew. */
+interface CrewMember {
+  readonly house: number;
+  readonly index: number;
+  readonly tier: number;
+  readonly post: CrewPost;
+  readonly home: CrewHome | null;
+  /** Ticks after the first of the crew. */
+  readonly late: number;
+}
+
+/** The people of one plot at its harvest. */
+interface Crew {
+  readonly slot: number;
+  readonly plot: CrewPlot;
+  /** The first tick of the ripe month. */
+  readonly ripeFrom: number;
+  readonly members: readonly CrewMember[];
 }
 
 /** A place taken from one tick to another. */
@@ -282,6 +317,15 @@ const FIELD_NEAR = 0.25;
 const FIELD_SPOTS: readonly (readonly [number, number])[] = [[FIELD_NEAR, -0.24], [FIELD_NEAR, 0.24], [0.8, -0.24], [0.8, 0.24], [1.2, -0.24], [1.2, 0.24]];
 /** Nobody goes to a field for a shorter stay than this, in ticks. */
 const FIELD_STAY = 40;
+/** Those of a crew have numbers from here on in their house, above those of the people of the streets. */
+const CREW_INDEX = 256;
+/** A crew comes from so many houses, at most so much farther than the nearest one. */
+const CREW_HOMES = 4;
+const CREW_HOMES_SPREAD = 8;
+/** Ticks between two of a crew on the road: a step more than half a tile apart. */
+const CREW_LATE = 7;
+/** Days after the ripe month on which those of a crew go home who have no cart to push. */
+const CREW_LEAVES = 2;
 /** Two people in a talk stand this far to the sides of the street's middle, at one of these places along it. */
 const TALK_ASIDE = 0.21;
 const TALK_SPOTS = [-0.2, 0.24] as const;
@@ -300,7 +344,7 @@ const ROUNDS_KEPT = 8;
 /** A trip for water or food is made at most this often in one outing. */
 const ROUNDS_MAX = 3;
 
-const SALT = { count: 1, phase: 2, child: 3, errand: 4, way: 5, home: 6, lane: 7, stand: 8, look: 9, hat: 10, talk: 11, wait: 12, meet: 13 } as const;
+const SALT = { count: 1, phase: 2, child: 3, errand: 4, way: 5, home: 6, lane: 7, stand: 8, look: 9, hat: 10, talk: 11, wait: 12, meet: 13, crew: 14 } as const;
 
 export { streetHash };
 
@@ -338,6 +382,20 @@ export class StreetLife {
   private refugees: Round = { visits: [], taken: new Map() };
   /** People who live in the streets now, those indoors for a moment included. */
   population = 0;
+  /** By plot: its ground, kept until something near it changes. */
+  private readonly crewGrounds = new Map<number, CrewGround>();
+  /**
+   * By plot: the harvest, the hands it had last while its crop stood, so that they also go home, and how many
+   * of them have gone with a cart since. The one thing here that is remembered: after a load in the days
+   * of the carting somebody on the way home may be missing.
+   */
+  private readonly crewHands = new Map<number, { readonly ripeFrom: number; readonly hands: number; readonly carters: number }>();
+  private crews: readonly Crew[] = [];
+  /** The harvest `crews` belongs to, or NaN when they have to be looked at anew. */
+  private crewsOf = Number.NaN;
+  /** How many of the crews there are in the ripe month, every plot with a full crew. */
+  private crewShare = 0;
+  private inhabited = "";
   /** Plans made since creation (tests and the dev page). */
   plansMade = 0;
   // Search scratch.
@@ -351,9 +409,7 @@ export class StreetLife {
   // Point scratch.
   private px = 0;
   private py = 0;
-  /** Where the way in hand ends: the place to stand, and how far it is from the middle of the way's last tile when it is reached straight from there; 0 where the way turns to it earlier. */
-  private standX = 0;
-  private standY = 0;
+  /** How far the place to stand is from the middle of the way's last tile when it is reached straight from there; 0 where the way turns to it earlier. */
   private tail = 0;
 
   constructor(world: StreetWorld, places: readonly number[], tuning: StreetLifeDef, calendar: StreetCalendar) {
@@ -385,6 +441,9 @@ export class StreetLife {
    */
   each(time: number, person: StreetPerson, put: (person: StreetPerson) => boolean): void {
     this.refresh();
+    for (const crew of this.crewsAt(time)) {
+      for (const member of crew.members) if (this.placeCrew(crew, member, time, person) && !put(person)) return;
+    }
     for (let i = 0; i < this.houses; i++) {
       const slot = this.houseSlots[i] ?? 0;
       const count = this.houseCounts[i] ?? 0;
@@ -403,6 +462,10 @@ export class StreetLife {
   /** Writes where one person of a house is; false while they are indoors, or when the house shows no such person. */
   find(house: number, index: number, time: number, person: StreetPerson): boolean {
     this.refresh();
+    if (index >= CREW_INDEX) {
+      const found = this.crewMember(house, index, time);
+      return found !== null && this.placeCrew(found.crew, found.member, time, person);
+    }
     const plan = this.plans.get(house);
     if (plan === undefined) return false;
     for (let i = 0; i < this.houses; i++) {
@@ -420,6 +483,7 @@ export class StreetLife {
   /** Whether a house still shows a person with this number, indoors or out. */
   has(house: number, index: number): boolean {
     this.refresh();
+    if (index >= CREW_INDEX) return this.crewMember(house, index, this.world.tick) !== null;
     for (let i = 0; i < this.houses; i++) {
       if (this.world.buildings.idAt(this.houseSlots[i] ?? 0) === house) return index < (this.houseCounts[i] ?? 0);
     }
@@ -480,9 +544,19 @@ export class StreetLife {
       for (const [id, plan] of this.plans) {
         if (plan.x0 <= x1 && plan.x1 >= x0 && plan.y0 <= y1 && plan.y1 >= y0) this.plans.delete(id);
       }
+      for (const [id, ground] of this.crewGrounds) {
+        if (ground.x0 <= x1 && ground.x1 >= x0 && ground.y0 <= y1 && ground.y1 >= y0) this.crewGrounds.delete(id);
+      }
     }
     this.listWells();
     this.listHouses();
+    // The hands of a plot can be others with every look.
+    this.crewsOf = Number.NaN;
+    let homes = "";
+    for (let i = 0; i < this.houses; i++) homes += `${String(this.rosterIds[i])},`;
+    if (homes === this.inhabited) return;
+    this.inhabited = homes;
+    this.crewGrounds.clear();
   }
 
   private listWells(): void {
@@ -599,6 +673,18 @@ export class StreetLife {
     return side >= 0 && this.canStand(side) ? side : -1;
   }
 
+  private doorOf(slot: number): Door {
+    const { buildings } = this.world;
+    const turns = headingOf(this.world.grid, buildings, slot);
+    const cx = (buildings.x[slot] ?? 0) + (buildings.w[slot] ?? 1) / 2;
+    const cy = (buildings.y[slot] ?? 0) + (buildings.h[slot] ?? 1) / 2;
+    return {
+      doorX: cx + turnX(DOOR[0], DOOR[1], turns), doorY: cy + turnY(DOOR[0], DOOR[1], turns),
+      gateX: cx + turnX(GATE[0], GATE[1], turns), gateY: cy + turnY(GATE[0], GATE[1], turns),
+      outX: turnX(0, 1, turns), outY: turnY(0, 1, turns),
+    };
+  }
+
   private canStand(tile: number): boolean {
     return ((this.ground[tile] ?? 0) & 1) === 1 && (this.occupants[tile] ?? -1) === -1;
   }
@@ -611,7 +697,6 @@ export class StreetLife {
     const y = buildings.y[slot] ?? 0;
     const w = buildings.w[slot] ?? 1;
     const h = buildings.h[slot] ?? 1;
-    const turns = headingOf(this.world.grid, buildings, slot);
     const cx = x + w / 2;
     const cy = y + h / 2;
     const exit = this.exitTile(slot);
@@ -743,9 +828,7 @@ export class StreetLife {
     return {
       x, y, w, h,
       x0: x0 - SEEN_BEYOND, y0: y0 - SEEN_BEYOND, x1: x1 + SEEN_BEYOND, y1: y1 + SEEN_BEYOND,
-      doorX: cx + turnX(DOOR[0], DOOR[1], turns), doorY: cy + turnY(DOOR[0], DOOR[1], turns),
-      gateX: cx + turnX(GATE[0], GATE[1], turns), gateY: cy + turnY(GATE[0], GATE[1], turns),
-      outX: turnX(0, 1, turns), outY: turnY(0, 1, turns),
+      ...this.doorOf(slot),
       dry, flee, refuge, well, stall, visit, talk, field, play, bank,
     };
   }
@@ -794,9 +877,8 @@ export class StreetLife {
   private round(outing: number): Round {
     const known = this.rounds.get(outing);
     if (known !== undefined) return known;
-    // An odd round looks at the even ones beside it. An even one looks at none, or at the one before
-    // it whose double outings (`isLong`) reach into its time.
-    const others = (outing & 1) !== 0 ? [this.round(outing - 1), this.round(outing + 1)] : (outing & 3) === 2 ? [this.round(outing - 2)] : [];
+    // An odd round looks at the even ones beside it. An even one looks at none.
+    const others = (outing & 1) !== 0 ? [this.round(outing - 1), this.round(outing + 1)] : [];
     const made = this.makeRound(outing, others);
     if (this.rounds.size > ROUNDS_KEPT) for (const old of this.rounds.keys()) if (Math.abs(old - outing) > 2) this.rounds.delete(old);
     this.rounds.set(outing, made);
@@ -807,12 +889,6 @@ export class StreetLife {
     const visits: (Visit | null)[] = new Array<Visit | null>(this.population).fill(null);
     const taken = new Map<number, Taken[]>();
     const all = [this.refugees, ...others, { visits, taken }];
-    const { outingTicks } = this.tuning;
-    // Who went out for two outings is still out in the second one.
-    const before = (outing & 3) === 1 ? others[0]?.visits : undefined;
-    before?.forEach((visit, number) => {
-      if (visit !== null && visit.delay + visit.span > outingTicks) visits[number] = { ...visit, delay: visit.delay - outingTicks };
-    });
     // Pair by pair, the first of every house before the second of any: somebody who moves in
     // comes last and moves nobody who is there already.
     let most = 0;
@@ -841,20 +917,10 @@ export class StreetLife {
     return outing * period - Math.floor(streetHash(house, k & ~1, 0, SALT.phase) * period);
   }
 
-  /**
-   * Whether who goes to a field in an outing stays there through the next one too: when the ripe
-   * month begins in the first of the two. Only every fourth outing can be such a one, which is
-   * where the ripe month of a year of twenty begins; the outings after it reckon with it.
-   */
-  private isLong(outing: number, start: number): boolean {
-    return (outing & 3) === 0 && this.isRipe(this.monthAt(start + this.tuning.outingTicks));
-  }
-
-  private weightsAt(outing: number, start: number): StreetWeights {
+  private weightsAt(start: number): StreetWeights {
     const { weights } = this.tuning;
-    if (this.isLong(outing, start)) return weights.field;
     const month = this.monthAt(start);
-    return this.isRipe(month) || this.calendar.cutMonths.includes(month) || this.calendar.sowMonths.includes(month) ? weights.field : weights.usual;
+    return this.calendar.cutMonths.includes(month) || this.calendar.sowMonths.includes(month) ? weights.field : weights.usual;
   }
 
   /** The month before a harvest: the crop stands ripe and is reaped. */
@@ -866,13 +932,33 @@ export class StreetLife {
     return Math.floor(Math.max(0, start) / this.calendar.ticksPerMonth) % this.calendar.monthsPerYear;
   }
 
+  /** Whether the crews are on the plots at some time of an outing. */
+  private isCrewTime(start: number): boolean {
+    const { ticksPerDay, ticksPerMonth } = this.calendar;
+    const until = start + this.tuning.outingTicks;
+    if (this.isRipe(this.monthAt(until))) return true;
+    // They leave in the first days of the harvest month.
+    const from = this.monthAt(start);
+    return this.isRipe(from) || (this.calendar.cutMonths.includes(from) && start % ticksPerMonth < (CREW_LEAVES + 1) * ticksPerDay);
+  }
+
+  /** Whether an adult is one of those who are out with a crew in an outing, and so not in the streets. */
+  private isWithCrew(house: number, k: number, outing: number, start: number): boolean {
+    if (!this.isCrewTime(start)) return false;
+    this.crewsAt(start);
+    const { atHomePercent, childPercent, reaping } = this.tuning;
+    const out = this.population * (1 - childPercent / 100) * (1 - atHomePercent / 100);
+    return streetHash(house, k, outing, SALT.crew) < Math.min(reaping.giveWayPercent / 100, this.crewShare / Math.max(1, out));
+  }
+
   /** Lets two adults of a house meet in the street, if they feel like it and there is a place for both. */
   private planTalk(plan: Plan, house: number, keeper: number, outing: number, visits: (Visit | null)[], at: number, taken: Map<number, Taken[]>, all: readonly Round[]): boolean {
     const { tuning } = this;
     const start = this.outingStart(house, keeper, outing);
-    const weights = this.weightsAt(outing, start);
+    const weights = this.weightsAt(start);
     const total = weights.well + weights.stall + weights.visit + weights.talk + weights.field;
     if (plan.talk.length === 0 || streetHash(house, keeper, outing, SALT.talk) * total >= weights.talk) return false;
+    if (this.isWithCrew(house, keeper, outing, start) || this.isWithCrew(house, keeper + 1, outing, start)) return false;
     const talk = this.dryWays(plan.talk, this.waterUntil(start, start + tuning.outingTicks + tuning.ticksPerTile));
     const first = Math.floor(streetHash(house, keeper, outing, SALT.way) * talk.length);
     for (let w = 0; w < talk.length; w++) {
@@ -910,19 +996,17 @@ export class StreetLife {
       this.take(taken, plan.gateX, plan.gateY, start, until);
       return { errand: "wait", way: null, standX: plan.gateX, standY: plan.gateY, delay: 0, span: tuning.outingTicks, run: 0, rounds: 1 };
     }
-    if (streetHash(house, k, outing, SALT.home) * 100 < tuning.atHomePercent) return null;
-    const weights = this.weightsAt(outing, start);
+    if (streetHash(house, k, outing, SALT.home) * 100 < tuning.atHomePercent || this.isWithCrew(house, k, outing, start)) return null;
+    const weights = this.weightsAt(start);
     // Water comes first; a house without it looks for some at the river.
     const errands: readonly Errand[] = [plan.dry ? "bank" : "well", "stall", "visit", "field"];
     const weigh = [weights.well, weights.stall, weights.visit, weights.field];
     let total = 0;
     const water = this.waterUntil(start, start + tuning.outingTicks + tuning.ticksPerTile);
-    const long = this.isLong(outing, start);
-    const fieldWater = long ? this.waterUntil(start, start + 2 * tuning.outingTicks + tuning.ticksPerTile) : water;
-    const open = errands.map((errand) => this.dryWays(this.waysFor(plan, errand), errand === "field" ? fieldWater : water));
-    // To a plot only where the way leaves time to work there.
-    open[3] = (open[3] ?? []).filter((way) => {
-      const { span, run } = this.timesOf("field", way, paired, long);
+    const open = errands.map((errand) => this.dryWays(this.waysFor(plan, errand), water));
+    // To a plot only while no crew is at the harvest, and where the way leaves time to work there.
+    open[3] = this.isCrewTime(start) ? [] : (open[3] ?? []).filter((way) => {
+      const { span, run } = this.timesOf("field", way, paired);
       return span - 2 * (run + (0.5 + FIELD_NEAR) * tuning.ticksPerTile) >= FIELD_STAY;
     });
     errands.forEach((_, i) => {
@@ -943,9 +1027,9 @@ export class StreetLife {
       for (let w = 0; w < ways.length; w++) {
         const way = ways[(first + w) % ways.length];
         if (way === undefined || (errand === "visit" && !this.isHome(this.world.buildings.slotOf(way.goal)))) continue;
-        const times = this.timesOf(errand, way, paired, long && errand === "field");
+        const times = this.timesOf(errand, way, paired);
         const delay = times.delay + (paired && (k & 1) === 1 ? tuning.ticksPerTile : 0);
-        const visit = errand === "field" ? this.findFieldPlace(way, house, k, { ...times, delay }, start, taken, all, fieldWater) : this.findPlace(errand, way, house, k, { ...times, delay }, start, taken, all);
+        const visit = errand === "field" ? this.findFieldPlace(way, house, k, { ...times, delay }, start, taken, all, water) : this.findPlace(errand, way, house, k, { ...times, delay }, start, taken, all);
         if (visit !== null) return visit;
       }
     }
@@ -956,11 +1040,11 @@ export class StreetLife {
     return errand === "wait" ? [] : plan[errand];
   }
 
-  /** How long the parts of an outing last, or of two outings in one. */
-  private timesOf(errand: Errand, way: Way, paired: boolean, long = false): { readonly delay: number; readonly span: number; readonly run: number; readonly rounds: number } {
+  /** How long the parts of an outing last. */
+  private timesOf(errand: Errand, way: Way, paired: boolean): { readonly delay: number; readonly span: number; readonly run: number; readonly rounds: number } {
     const { outingTicks, homeTicks, ticksPerTile, waitTicks } = this.tuning;
     const walk = (way.tiles.length + 0.9) * ticksPerTile;
-    let span = (long ? 2 : 1) * outingTicks - homeTicks - (paired ? ticksPerTile : 0);
+    let span = outingTicks - homeTicks - (paired ? ticksPerTile : 0);
     let rounds = 1;
     if (errand === "well" || errand === "stall") {
       const wait = waitTicks[errand];
@@ -998,88 +1082,36 @@ export class StreetLife {
     return null;
   }
 
-  /**
-   * A free place on a plot for the whole stay, or null. Somebody whose stay touches the ripe month
-   * goes forward with the front of the grain: every place on the way is taken for its days. Which
-   * places those are goes by the calendar alone, so that it can be planned ahead; whether a crop
-   * stands there is the drawing's question (`placeAdult`).
-   */
+  /** A free place on a plot for the whole stay, or null. */
   private findFieldPlace(way: Way, house: number, k: number, times: { readonly delay: number; readonly span: number; readonly run: number; readonly rounds: number }, start: number, taken: Map<number, Taken[]>, all: readonly Round[], water: number): Visit | null {
     const { standersPerTile, ticksPerTile } = this.tuning;
     const { buildings } = this.world;
-    const { ticksPerDay } = this.calendar;
     const slot = buildings.slotOf(way.goal);
     if (slot < 0) return null;
     const last = way.tiles[way.tiles.length - 1] ?? 0;
-    const first = last + way.towardX + way.towardY * this.width;
-    const px = buildings.x[slot] ?? 0;
-    const py = buildings.y[slot] ?? 0;
     const front = way.towardY < 0 ? 0 : way.towardY > 0 ? 2 : way.towardX > 0 ? 1 : 3;
-    const depth = plotDepth(front, buildings.w[slot] ?? 1, buildings.h[slot] ?? 1);
-    const place = { x: px, y: py, column: columnOf(front, (first % this.width) - px, Math.floor(first / this.width) - py), depth, dry: this.dryDepth(way, first, depth, water) };
-    const leaves = start + times.delay + times.span;
-    const ripeFrom = this.ripeFrom(start + times.delay, leaves);
+    const dry = this.dryDepth(way, last + way.towardX + way.towardY * this.width, plotDepth(front, buildings.w[slot] ?? 1, buildings.h[slot] ?? 1), water);
+    const x = (last % this.width) + 0.5;
+    const y = Math.floor(last / this.width) + 0.5;
     // In a row two beside each other: which of them is taken first, and which row.
-    const rows = ripeFrom < 0 ? FIELD_SPOTS.length / 2 : 1;
+    const rows = FIELD_SPOTS.length / 2;
     const row = Math.floor(streetHash(house, k, 2, SALT.stand) * rows);
     const turn = streetHash(house, k, 1, SALT.stand) < 0.5 ? 0 : 1;
     for (let i = 0; i < rows * 2; i++) {
       const [behind, aside] = FIELD_SPOTS[(2 * row + (i ^ turn)) % (rows * 2)] ?? [0, 0];
-      if (behind > place.dry) continue;
-      const spot: FieldSpot = { ...place, aside, behind, ripeFrom };
-      // As far as the place where they turn home, both ways.
-      const run = Math.min(times.run + (0.5 + this.behindAt(spot, leaves)) * ticksPerTile, times.span / 2);
+      if (behind > dry) continue;
+      const near = 0.5 + behind;
+      const run = Math.min(times.run + near * ticksPerTile, times.span / 2);
       const from = start + times.delay + run;
-      const until = leaves - run;
+      const until = start + times.delay + times.span - run;
       if (until - from < FIELD_STAY) continue;
-      const stays: { readonly from: number; readonly until: number; readonly behind: number }[] = [];
-      let since = from;
-      for (let next = ripeFrom < 0 ? until : (Math.floor(from / ticksPerDay) + 1) * ticksPerDay; ; next += ticksPerDay) {
-        const end = Math.min(next, until);
-        const now = this.behindAt(spot, end - 1);
-        if (end < until && now === this.behindAt(spot, Math.min(end + ticksPerDay, until) - 1)) continue;
-        // The next place is taken while they are on the way to it, and this one until they have left it.
-        stays.push({ from: since, until: end + ticksPerTile, behind: now });
-        since = end;
-        if (end >= until) break;
-      }
-      const at = (one: { readonly behind: number }): readonly [number, number] => this.onPlot(way, spot, one.behind);
-      if (!stays.every((one) => this.isFree(all, ...at(one), one.from, one.until, standersPerTile, 1))) continue;
-      for (const one of stays) this.take(taken, ...at(one), one.from, one.until);
-      const [standX, standY] = at({ behind: this.behindAt(spot, from) });
-      return { errand: "field", way, standX, standY, ...times, run, spot };
+      const standX = x + way.towardX * near + way.towardY * aside;
+      const standY = y + way.towardY * near + way.towardX * aside;
+      if (!this.isFree(all, standX, standY, from, until + ticksPerTile, standersPerTile, 1)) continue;
+      this.take(taken, standX, standY, from, until + ticksPerTile);
+      return { errand: "field", way, standX, standY, ...times, run, behind };
     }
     return null;
-  }
-
-  /** The first tick of the ripe month that a stay touches, with the day of the harvest that ends it, or -1. */
-  private ripeFrom(from: number, until: number): number {
-    const { ticksPerDay, ticksPerMonth, monthsPerYear } = this.calendar;
-    for (let month = Math.max(0, Math.floor(from / ticksPerMonth) - 1); month * ticksPerMonth <= until; month++) {
-      if (this.isRipe(month % monthsPerYear) && from < (month + 1) * ticksPerMonth + ticksPerDay) return month * ticksPerMonth;
-    }
-    return -1;
-  }
-
-  /** How far behind the front edge of a plot somebody stands at a time: at the edge of the grain in the ripe month, and where that ended after it. */
-  private behindAt(spot: FieldSpot, time: number): number {
-    if (spot.ripeFrom < 0) return spot.behind;
-    const { ticksPerDay, ticksPerMonth } = this.calendar;
-    const { standBefore, stepTicks } = this.tuning.reaping;
-    const days = Math.round(ticksPerMonth / ticksPerDay);
-    const day = Math.max(0, Math.floor((time - spot.ripeFrom) / ticksPerDay));
-    const on = (when: number): number => Math.min(spot.dry, grainAt(cutHalves(spot.x, spot.y, spot.column, spot.depth, when, days)) - standBefore);
-    const now = on(day);
-    const before = day === 0 ? now : on(day - 1);
-    // Forward by a step or two at the turn of the day, when the grain before them has fallen.
-    return before + (now - before) * Math.min(1, Math.max(0, time - spot.ripeFrom - day * ticksPerDay) / stepTicks);
-  }
-
-  /** The point of a plot so far behind its front edge, on the column of a way. */
-  private onPlot(way: Way, spot: FieldSpot, behind: number): readonly [number, number] {
-    const last = way.tiles[way.tiles.length - 1] ?? 0;
-    const near = 0.5 + behind;
-    return [(last % this.width) + 0.5 + way.towardX * near + way.towardY * spot.aside, Math.floor(last / this.width) + 0.5 + way.towardY * near + way.towardX * spot.aside];
   }
 
   /** Whether `more` people can stand here from one tick to another: apart from everybody else, and not too many on the tile. */
@@ -1219,17 +1251,8 @@ export class StreetLife {
     if (round < 0 || round >= visit.rounds) return false;
     into -= round * (span + tuning.homeTicks);
     if (into >= span) return false;
-    const { spot } = visit;
-    this.standX = visit.standX;
-    this.standY = visit.standY;
-    if (spot !== undefined) {
-      // Where they come to, stand and leave from: the front of the grain has moved on in between.
-      const comes = time - into + visit.run;
-      const behind = this.behindAt(spot, Math.max(comes, Math.min(comes + span - 2 * visit.run, time)));
-      [this.standX, this.standY] = this.onPlot(way, spot, behind);
-      this.tail = 0.5 + behind;
-    }
-    const part = this.walk(plan, way, into, span, visit.run, 0, this.standX, this.standY, person);
+    if (visit.behind !== undefined) this.tail = 0.5 + visit.behind;
+    const part = this.walk(plan, way, into, span, visit.run, 0, visit.standX, visit.standY, person);
     this.tail = 0;
     switch (errand) {
       case "well":
@@ -1249,10 +1272,8 @@ export class StreetLife {
         break;
       }
       case "field":
-        // Reapers wear the pale headcloth: a straw hat is lost against ripe grain. Which of the two goes
-        // by the calendar, so that nobody changes hats on the way.
-        person.hat = (spot?.ripeFrom ?? -1) < 0 ? HAT_REED : HAT_CLOTH;
-        this.workField(visit, part, time - into, time, person);
+        person.hat = HAT_REED;
+        this.workField(way, part, time - into + span - visit.run, person);
         break;
       default:
         person.doing = part > 0 ? DO.homeward : errand === "visit" ? DO.visit : DO.talk;
@@ -1261,28 +1282,280 @@ export class StreetLife {
     return true;
   }
 
-  /** What somebody does on a plot and what they carry there and home. `out` is the tick at which they left the door. */
-  private workField(visit: Visit, part: number, out: number, time: number, person: StreetPerson): void {
-    const { fields, buildings } = this.world;
-    const slot = buildings.slotOf(visit.way?.goal ?? -1);
-    const sown = fields.isSown(slot);
-    /** Whether there is grain to reap at a time: ripe in its month, and on the day of the harvest until it is cut. */
-    const reaped = (when: number): boolean => sown && (this.isRipe(this.monthAt(when)) || this.calendar.cutMonths.includes(this.monthAt(when)));
-    const sheaves = fields.hasSheaves(slot);
+  /** What somebody does on a plot and what they carry there and home. `left` is the tick at which they leave the plot. */
+  private workField(way: Way, part: number, left: number, person: StreetPerson): void {
+    const sheaves = this.world.fields.hasSheaves(this.world.buildings.slotOf(way.goal));
     if (part < 0) {
       person.doing = DO.toField;
-      person.carry = reaped(out + visit.run) ? CARRY_SICKLE : sheaves ? CARRY_NONE : CARRY_HOE;
+      person.carry = sheaves ? CARRY_NONE : CARRY_HOE;
     } else if (part > 0) {
-      const left = this.monthAt(out + visit.span - visit.run);
       person.doing = DO.fromField;
-      person.carry = this.calendar.cutMonths.includes(left) || (this.isRipe(left) && (sown || !this.isRipe(this.monthAt(time)))) ? CARRY_SHEAF : CARRY_HOE;
+      person.carry = this.calendar.cutMonths.includes(this.monthAt(left)) ? CARRY_SHEAF : CARRY_HOE;
     } else {
-      const reaps = reaped(time);
-      person.doing = reaps ? DO.reap : sheaves ? DO.gather : DO.field;
-      person.carry = reaps ? CARRY_SICKLE_WORK : sheaves ? CARRY_SHEAF_WORK : CARRY_HOE_WORK;
-      const { spot } = visit;
-      if (spot !== undefined && this.behindAt(spot, time) < this.behindAt(spot, time + 1)) person.walking = true;
+      person.doing = sheaves ? DO.gather : DO.field;
+      person.carry = sheaves ? CARRY_SHEAF_WORK : CARRY_HOE_WORK;
     }
+  }
+
+  // ------------------------------------------------------------------ the crews of the harvest
+
+  /** The first tick of the ripe month whose crews may be out of doors at a time, their ways there and home included, or -1. */
+  private harvestAt(time: number): number {
+    const { ticksPerMonth, monthsPerYear, cutMonths } = this.calendar;
+    const year = ticksPerMonth * monthsPerYear;
+    const walk = this.tuning.reaping.reachTiles * this.tuning.ticksPerTile;
+    for (const month of cutMonths) {
+      for (let y = Math.max(0, Math.floor(time / year) - 1); y * year <= time + year; y++) {
+        const cut = (y * monthsPerYear + month) * ticksPerMonth;
+        if (time >= cut - ticksPerMonth - walk && time < cut + walk + ticksPerMonth) return cut - ticksPerMonth;
+      }
+    }
+    return -1;
+  }
+
+  /** The crews of the harvest at a time: one for every plot whose crop stands and has hands, and for those just cut. */
+  private crewsAt(time: number): readonly Crew[] {
+    const ripeFrom = this.harvestAt(time);
+    if (this.crewsOf === ripeFrom) return this.crews;
+    this.crewsOf = ripeFrom;
+    this.crews = [];
+    this.crewShare = 0;
+    if (ripeFrom < 0) return this.crews;
+    const { buildings, fields } = this.world;
+    const { peopleMax } = this.tuning.reaping;
+    const wanted: { readonly slot: number; readonly id: number; readonly ground: CrewGround; readonly people: number; readonly carters: number }[] = [];
+    let all = 0;
+    for (let slot = 0; slot < buildings.slots; slot++) {
+      if (buildings.alive[slot] !== 1 || this.places[buildings.kind[slot] ?? -1] !== PLACE_FIELD || buildings.ruin[slot] === RUBBLE || (buildings.burnDays[slot] ?? 0) > 0) continue;
+      const id = buildings.idAt(slot);
+      const isSown = fields.isSown(slot);
+      const known = this.crewHands.get(id);
+      const isKnown = known?.ripeFrom === ripeFrom;
+      const hands = isSown || (!isKnown && fields.hasSheaves(slot)) ? fields.handsOf(slot) : isKnown ? known.hands : 0;
+      // The hands of a plot cart its harvest themselves: who has gone with a cart is a walker of the rules from then on.
+      const carters = isSown ? 0 : Math.max(isKnown ? known.carters : 0, fields.cartersOf(slot));
+      this.crewHands.set(id, { ripeFrom, hands, carters });
+      if (hands <= 0) continue;
+      const ground = this.crewGround(slot, id, ripeFrom);
+      const people = Math.min(hands, crewRoom(ground.plot));
+      wanted.push({ slot, id, ground, people, carters });
+      all += people;
+    }
+    this.crewShare = Math.min(all, peopleMax);
+    // Where there would be too many, every plot shows its share of them, and somebody everywhere.
+    const share = Math.min(1, peopleMax / Math.max(1, all));
+    const numbers = new Map<number, number>();
+    this.crews = wanted.map(({ slot, id, ground, people, carters }) => ({
+      slot, plot: ground.plot, ripeFrom,
+      members: crewPosts(ground.plot, Math.max(1, Math.floor(people * share))).map((post, i) => {
+        const home = ground.homes[i % Math.max(1, ground.homes.length)] ?? null;
+        const house = home?.house ?? id;
+        const index = numbers.get(house) ?? CREW_INDEX;
+        numbers.set(house, index + 1);
+        return { house, index, tier: home?.tier ?? 0, post, home, late: i * CREW_LATE };
+      }).slice(carters),
+    }));
+    return this.crews;
+  }
+
+  private crewMember(house: number, index: number, time: number): { readonly crew: Crew; readonly member: CrewMember } | null {
+    for (const crew of this.crewsAt(time)) {
+      const member = crew.members.find((one) => one.house === house && one.index === index);
+      if (member !== undefined) return { crew, member };
+    }
+    return null;
+  }
+
+  /** A plot's front and the ways to it from the nearest houses with people in them. */
+  private crewGround(slot: number, id: number, ripeFrom: number): CrewGround {
+    const known = this.crewGrounds.get(id);
+    if (known !== undefined) return known;
+    const { buildings } = this.world;
+    const { width } = this;
+    const x = buildings.x[slot] ?? 0;
+    const y = buildings.y[slot] ?? 0;
+    const w = buildings.w[slot] ?? 1;
+    const h = buildings.h[slot] ?? 1;
+    const front = plotFront(this.world.grid, x, y, w, h);
+    const towardX = -turnX(0, 1, front);
+    const towardY = -turnY(0, 1, front);
+    const sources: number[] = [];
+    const dry: number[] = [];
+    const water = this.waterUntil(ripeFrom, ripeFrom + this.calendar.ticksPerMonth);
+    for (let column = 0; column < plotColumns(front, w, h); column++) {
+      const tx = front === 0 || front === 2 ? x + column : front === 1 ? x : x + w - 1;
+      const ty = front === 0 ? y + h - 1 : front === 2 ? y : y + column;
+      const first = ty * width + tx;
+      dry.push(this.dryDepth({ towardX, towardY }, first, plotDepth(front, w, h), water));
+      const bx = tx - towardX;
+      const by = ty - towardY;
+      if (bx >= 0 && by >= 0 && bx < width && by < this.height && this.canStand(by * width + bx)) sources.push(by * width + bx);
+    }
+    const plot: CrewPlot = { x, y, w, h, front, dry };
+    const bounds = { x0: x, y0: y, x1: x + w - 1, y1: y + h - 1 };
+    const homes = this.crewHomes(sources, towardX, towardY, id, bounds).map(({ house, tier, door, way }): CrewHome => {
+      const last = way.tiles[way.tiles.length - 1] ?? 0;
+      return { house, tier, door, way, column: columnOf(front, (last % width) + towardX - x, Math.floor(last / width) + towardY - y) };
+    });
+    const ground: CrewGround = { plot, homes, x0: bounds.x0 - SEEN_BEYOND, y0: bounds.y0 - SEEN_BEYOND, x1: bounds.x1 + SEEN_BEYOND, y1: bounds.y1 + SEEN_BEYOND };
+    this.crewGrounds.set(id, ground);
+    return ground;
+  }
+
+  /** Looks for the nearest houses from the tiles before a plot, along the ways everybody goes; widens `bounds` by what it has read. */
+  private crewHomes(sources: readonly number[], towardX: number, towardY: number, plot: number, bounds: { x0: number; y0: number; x1: number; y1: number }): Omit<CrewHome, "column">[] {
+    const homes: Omit<CrewHome, "column">[] = [];
+    if (sources.length === 0) return homes;
+    const { width, height } = this;
+    const { buildings } = this.world;
+    const gates = new Map<number, number[]>();
+    for (let i = 0; i < this.houses; i++) {
+      const slot = this.houseSlots[i] ?? 0;
+      const exit = this.exitTile(slot);
+      if (exit < 0) continue;
+      const at = gates.get(exit);
+      if (at === undefined) gates.set(exit, [slot]);
+      else at.push(slot);
+    }
+    const { road, height: level } = this.world.grid.layers;
+    const { cost, stamp, closed, parent, steps, buckets } = this;
+    const search = ++this.search;
+    for (const tile of sources) {
+      cost[tile] = 0;
+      stamp[tile] = search;
+      parent[tile] = -1;
+      steps[tile] = 0;
+      buckets[0]?.push(tile);
+    }
+    let waiting = sources.length;
+    let nearest = Infinity;
+    for (let now = 0; waiting > 0; now++) {
+      const bucket = buckets[now % BUCKETS] as number[];
+      while (bucket.length > 0) {
+        const tile = bucket.pop() as number;
+        waiting--;
+        if (closed[tile] === search || cost[tile] !== now) continue;
+        closed[tile] = search;
+        const far = steps[tile] ?? 0;
+        if (homes.length >= CREW_HOMES || far > nearest + CREW_HOMES_SPREAD) continue;
+        const tx = tile % width;
+        const ty = (tile - tx) / width;
+        bounds.x0 = Math.min(bounds.x0, tx);
+        bounds.x1 = Math.max(bounds.x1, tx);
+        bounds.y0 = Math.min(bounds.y0, ty);
+        bounds.y1 = Math.max(bounds.y1, ty);
+        for (const slot of gates.get(tile) ?? []) {
+          nearest = Math.min(nearest, far);
+          // From the house to the plot is from the end of the search to its beginning.
+          const tiles = new Int32Array(far + 1);
+          for (let at = tile, i = 0; i <= far; i++) {
+            tiles[i] = at;
+            at = parent[at] ?? -1;
+          }
+          homes.push({ house: buildings.idAt(slot), tier: buildings.tier[slot] ?? 0, door: this.doorOf(slot), way: { tiles, goal: plot, towardX, towardY, low: Infinity } });
+        }
+        if (far >= this.tuning.reaping.reachTiles) continue;
+        for (let s = 0; s < 4; s++) {
+          const nx = tx + (STEP_X[s] ?? 0);
+          const ny = ty + (STEP_Y[s] ?? 0);
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+          const next = ny * width + nx;
+          if (closed[next] === search || !this.canStand(next) || ((this.ground[next] ?? 0) & 4) !== 0) continue;
+          const paved = (road[tile] ?? 0) !== 0 && (road[next] ?? 0) !== 0;
+          const climb = Math.abs((level[next] ?? 0) - (level[tile] ?? 0));
+          if (climb > 1 && !paved) continue;
+          const price = now + (paved ? COST_ROAD : COST_OPEN + (climb > 0 ? COST_CLIMB : 0));
+          if (stamp[next] === search && (cost[next] ?? 0) <= price) continue;
+          stamp[next] = search;
+          cost[next] = price;
+          parent[next] = tile;
+          steps[next] = far + 1;
+          buckets[price % BUCKETS]?.push(next);
+          waiting++;
+        }
+      }
+    }
+    return homes.slice(0, CREW_HOMES);
+  }
+
+  /** Writes where one of a crew is; false before they leave their house and after they have come home. */
+  private placeCrew(crew: Crew, member: CrewMember, time: number, person: StreetPerson): boolean {
+    const { plot, ripeFrom, slot } = crew;
+    const { post, home } = member;
+    const { ticksPerTile, reaping } = this.tuning;
+    const { ticksPerDay, ticksPerMonth } = this.calendar;
+    const days = Math.round(ticksPerMonth / ticksPerDay);
+    person.house = member.house;
+    person.index = member.index;
+    person.tier = member.tier;
+    person.child = false;
+    person.look = streetHash(member.house, member.index, 0, SALT.look);
+    // The pale headcloth: a straw hat is lost against ripe grain.
+    person.hat = HAT_CLOTH;
+    person.time = time + person.look * 97;
+    person.walking = true;
+    const comes = ripeFrom + member.late;
+    // The plot is looked at some time on the first day of the harvest month, and its carters are sent within a day of that.
+    const leaves = ripeFrom + ticksPerMonth + CREW_LEAVES * ticksPerDay + member.late;
+    const road = home === null ? 0 : distance(home.door.doorX, home.door.doorY, home.door.gateX, home.door.gateY) + home.way.tiles.length;
+    if (time < comes) {
+      if (home === null || time < comes - road * ticksPerTile) return false;
+      person.doing = DO.toField;
+      person.carry = CARRY_SICKLE;
+      this.tail = 1;
+      this.onWay(home.door, home.way, road - (comes - time) / ticksPerTile, 1, person);
+      this.tail = 0;
+      return true;
+    }
+    const stand = (day: number): ReturnType<typeof standOn> => standOn(plot, post, day, days, reaping.standBefore);
+    /** From the road to a place on the plot: along the headland to the column. */
+    const enter = (to: ReturnType<typeof standOn>, side: number): Legs => {
+      const inside = [pointOf(plot, post.aside, to.column, HEADLAND), pointOf(plot, post.aside, to.column, to.behind)] as const;
+      if (home === null) return inside;
+      this.tail = 1;
+      this.nodeAt(home.door, home.way, home.way.tiles.length, side * this.laneOf(member.house, member.index), 0, 0);
+      this.tail = 0;
+      return [[this.px, this.py], pointOf(plot, post.aside, home.column, HEADLAND), ...inside];
+    };
+    const { isSown, hasSheaves } = this.world.fields;
+    if (time >= leaves) {
+      const legs = enter(stand(days), -1);
+      const gone = (time - leaves) / ticksPerTile;
+      const over = legsLength(legs);
+      if (home === null && gone >= over) return false;
+      if (home !== null && gone >= over + road) return false;
+      person.doing = DO.fromField;
+      person.carry = CARRY_SHEAF;
+      if (home !== null && gone >= over) {
+        this.tail = 1;
+        this.onWay(home.door, home.way, road - (gone - over), -1, person);
+        this.tail = 0;
+      } else {
+        alongLegs(legs, over - gone, person);
+        this.face(person, -person.faceX, -person.faceY);
+      }
+      return true;
+    }
+    const day = Math.floor((time - ripeFrom) / ticksPerDay);
+    // The first walk is straight to where the grain will stand when they are there.
+    const first = Math.floor((member.late + legsLength(enter(stand(0), 1)) * ticksPerTile) / ticksPerDay);
+    const now = stand(Math.max(first, day));
+    const legs = day <= first ? enter(now, 1) : legsBetween(plot, post.aside, stand(day - 1), now);
+    const gone = (day <= first ? time - comes : time - ripeFrom - day * ticksPerDay) / ticksPerTile;
+    if (gone < legsLength(legs)) {
+      alongLegs(legs, gone, person);
+      const inside = person.x > plot.x && person.y > plot.y && person.x < plot.x + plot.w && person.y < plot.y + plot.h;
+      person.doing = !inside ? DO.toField : now.reaps ? DO.reap : DO.gather;
+      person.carry = now.reaps ? CARRY_SICKLE : CARRY_NONE;
+      return true;
+    }
+    [person.x, person.y] = pointOf(plot, post.aside, now.column, now.behind);
+    this.face(person, -turnX(0, 1, plot.front), -turnY(0, 1, plot.front));
+    person.walking = false;
+    const reaps = now.reaps && isSown(slot);
+    person.doing = reaps ? DO.reap : DO.gather;
+    person.carry = reaps ? CARRY_SICKLE_WORK : isSown(slot) || hasSheaves(slot) ? CARRY_SHEAF_WORK : CARRY_NONE;
+    return true;
   }
 
   /**
@@ -1291,9 +1564,7 @@ export class StreetLife {
    */
   private walk(plan: Plan, way: Way, into: number, span: number, run: number, start: number, standX: number, standY: number, person: StreetPerson): number {
     const { house, index: k } = person;
-    // To the right of the middle of the street, each person on a lane of their own.
-    const { laneFrom, laneTo } = this.tuning;
-    const lane = laneFrom + (laneTo - laneFrom) * streetHash(house, k, 0, SALT.lane);
+    const lane = this.laneOf(house, k);
     const part = into < run ? -1 : into > span - run ? 1 : 0;
     person.walking = part !== 0;
     if (part === 0) {
@@ -1317,8 +1588,28 @@ export class StreetLife {
     return part;
   }
 
+  /** To the right of the middle of the street, each person on a lane of their own. */
+  private laneOf(house: number, k: number): number {
+    const { laneFrom, laneTo } = this.tuning;
+    return laneFrom + (laneTo - laneFrom) * streetHash(house, k, 0, SALT.lane);
+  }
+
+  /** Writes the place and the facing of somebody of a crew on the way out (`sense` 1) or home (-1), `at` from the door. */
+  private onWay(door: Door, way: Way, at: number, sense: 1 | -1, person: StreetPerson): void {
+    const right = sense * this.laneOf(person.house, person.index);
+    const end = distance(door.doorX, door.doorY, door.gateX, door.gateY) + way.tiles.length;
+    this.pointAt(door, way, Math.min(end, at + TURN_REACH), right, 0, 0);
+    const aheadX = this.px;
+    const aheadY = this.py;
+    this.pointAt(door, way, Math.max(0, Math.min(end, at) - TURN_REACH), right, 0, 0);
+    this.face(person, (aheadX - this.px) * sense, (aheadY - this.py) * sense);
+    this.pointAt(door, way, Math.max(0, Math.min(end, at)), right, 0, 0);
+    person.x = this.px;
+    person.y = this.py;
+  }
+
   /** How far behind the front edge of a plot one can stand in a column: as far as it is ground, and stays above the water. */
-  private dryDepth(way: Way, first: number, depth: number, water: number): number {
+  private dryDepth(way: Pick<Way, "towardX" | "towardY">, first: number, depth: number, water: number): number {
     let tiles = 1;
     for (let tile = first + way.towardX + way.towardY * this.width; tiles < depth; tile += way.towardX + way.towardY * this.width, tiles++) {
       if (((this.ground[tile] ?? 0) & 1) !== 1 || this.world.flood.stepOf(tile) <= water) break;
@@ -1334,12 +1625,12 @@ export class StreetLife {
   }
 
   /** Door to gate, gate to the exit tile, then one per tile, and on a plot from the last tile to the place there. */
-  private wayLength(plan: Plan, way: Way): number {
+  private wayLength(plan: Door, way: Way): number {
     return distance(plan.doorX, plan.doorY, plan.gateX, plan.gateY) + way.tiles.length + this.tail;
   }
 
   /** The point `at` along a way, on a lane `right` of its middle, into `px`, `py`. */
-  private pointAt(plan: Plan, way: Way, at: number, right: number, standX: number, standY: number): void {
+  private pointAt(plan: Door, way: Way, at: number, right: number, standX: number, standY: number): void {
     const yard = distance(plan.doorX, plan.doorY, plan.gateX, plan.gateY);
     if (at <= yard) {
       const share = at / yard;
@@ -1367,7 +1658,7 @@ export class StreetLife {
     this.py = ay + (this.py - ay) * share;
   }
 
-  private nodeAt(plan: Plan, way: Way, node: number, right: number, standX: number, standY: number): void {
+  private nodeAt(plan: Door, way: Way, node: number, right: number, standX: number, standY: number): void {
     if (node <= 0) {
       this.px = plan.gateX;
       this.py = plan.gateY;

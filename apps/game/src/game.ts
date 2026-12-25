@@ -41,7 +41,7 @@ import { createDrawRate, createSlowWatch } from "./settings/picture";
 import { PICTURE_BACK_MS } from "./settings/tunables";
 import type { GameStart } from "./start";
 import { pageBox } from "./window/pageBox";
-import { TOOL_TUNABLES, createClearingUndo, createSimTools, type ToolPreview } from "./tools";
+import { TOOL_TUNABLES, createClearingUndo, createSimTools, hiddenUnder, type ToolPreview } from "./tools";
 import { createViewPort, drawPreview, poseFrom } from "./viewAdapter";
 import { keepVoiceSettings, readVoiceSettings } from "./voice/settings"; // voice
 import { createGameVoice, type VoiceFacts } from "./voice/voice"; // voice
@@ -386,6 +386,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       view.setMarks(marks);
     },
     onLevelGround: (needed) => view.setLevelLines(needed),
+    tileToClient: (x, y) => view.tileToClient(x, y),
     // Pressed again, the button ends it.
     onFollow: (selection) => follow(isSamePerson(following, selection) ? null : selection),
     clearing,
@@ -577,6 +578,20 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   });
   connectOverview(overview);
   connectTapHint({ known: await readTapKnown(storage), keep: () => keepTapKnown(storage) });
+  /**
+   * The bar of a draft opens over the lower part of the map: where it would lie on the building
+   * just put down there, the view moves up until the outline is over the bar (evening builder D-9).
+   */
+  const showDraft = (): void => {
+    // After the interface has drawn the bar.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const bar = root.querySelector('[data-testid="draft-bar"]')?.getBoundingClientRect();
+      const piece = shownPreview?.tool === "building" ? shownPreview.pieces[0] : undefined;
+      if (bar === undefined || piece === undefined) return;
+      const under = hiddenUnder(piece, (x, y) => view.tileToClient(x, y), bar.top);
+      if (under > 0) view.panByPixels(0, under);
+    }));
+  };
   const router = createInputRouter({
     view: viewPort,
     tools: tools.controller,
@@ -604,7 +619,10 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     onTap: (x, y) => ui.pressClosedNote() || signPointer.tap(x, y),
     bounds: () => canvas.getBoundingClientRect(),
     // A draft left by a tap: the interface shows its bar. A twist: the camera buttons blink.
-    onDraft: (draft) => bridge.setDraft(draft),
+    onDraft(draft) {
+      bridge.setDraft(draft);
+      if (draft !== null && !draft.stretches) showDraft();
+    },
     onTwist: (direction) => ui.viewTwisted(direction),
   });
   // The camera buttons and the draft's bar of the interface. A button turns the view the way
