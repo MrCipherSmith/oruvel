@@ -810,7 +810,12 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     if ((await count(id("voice-strip"))) > 0) {
       await reachable(["voice strip", "voice strip: put away", ...BOTTOM]);
       await apart(["voice strip", ...TOP, ...BOTTOM]);
-      await tap(id("voice-dismiss"));
+      // On a slow machine the words can run out before the press: then the strip has gone by itself.
+      try {
+        await tap(id("voice-dismiss"));
+      } catch (error) {
+        if ((await count(id("voice-strip"))) !== 0) throw error;
+      }
       if ((await count(id("voice-strip"))) !== 0) fail("the voice's words stayed after they were put away");
     }
     await tap('[data-time="pause"]');

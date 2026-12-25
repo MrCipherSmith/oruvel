@@ -53,7 +53,8 @@ const check = (touch: boolean): string => `(() => {
     for (const c of e.querySelectorAll("*")) {
       if (c.closest("svg") || c.closest("[aria-hidden='true']")) continue;
       const style = getComputedStyle(c);
-      if (seen(c) && c.scrollWidth > c.clientWidth + 1 && c.clientWidth > 0 && style.display !== "inline" && (style.overflowX !== "visible" || c.tagName === "BUTTON")) out.push("cut off in " + name(e) + ": " + (c.innerText ?? "").slice(0, 60).replace(/\\s+/g, " "));
+      // A box of one pixel is a name kept for a screen reader beside a sign, not words cut off.
+      if (seen(c) && c.scrollWidth > c.clientWidth + 1 && c.clientWidth > 1 && style.display !== "inline" && (style.overflowX !== "visible" || c.tagName === "BUTTON")) out.push("cut off in " + name(e) + ": " + (c.innerText ?? "").slice(0, 60).replace(/\\s+/g, " "));
     }
   }
   // The bar at the top: a long word in it once pushed the whole row past both edges.
