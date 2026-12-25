@@ -464,4 +464,4 @@
   - **Structures.** Service by patrol walkers and fire risk stay as they are, as genre conventions with their own rows A29 and A30 in PRD Appendix A. A fixed circle of service around a building was not taken instead of walkers: the player's streets would then stop mattering (PIL-2).
   - **Texts.** One text for "nothing to take back", one wording for a flooded road, the briefing "lends" in Russian as well, the mock's town names out of the shipped catalogues, and the installed app is named «Ил и Солнце».
   - **Screens.** PRD 9.7 describes the title and saves screens and says where their arrangement comes from.
-  - **Left.** O-8 and O-14 wait for the owner (`docs/playtest/owner-check-ru.md`). The briefing still says «ты» beside a letter that says «вы».
+  - **Left.** O-8 and O-14 wait for the owner (`docs/playtest/owner-check-ru.md`). The briefing now says «вы», like the letter.
