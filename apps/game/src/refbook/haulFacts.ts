@@ -67,3 +67,21 @@ export function haulWords(view: SimView, content: ContentDb, slot: number, side:
   const atStore = store >= 0 && fault !== "far" && fault !== "flooded";
   return { fault, cause, help: help === null ? null : { key: help }, place: placeOf(atStore ? store : slot) };
 }
+
+/**
+ * Whether a building is the one that stands in the street between a stall or a plot and its
+ * store: the building to which the cards about them lead (`haulWords`). It is asked of those
+ * whose loads do not go, so a building beside a street that harms nobody is left in peace.
+ */
+export function cutsStreet(view: SimView, content: ContentDb, slot: number): boolean {
+  const { buildings } = view;
+  const id = buildings.idAt(slot);
+  for (let other = 0; other < buildings.slots; other++) {
+    if (other === slot || buildings.alive[other] !== 1) continue;
+    const kind = content.buildings[buildings.kind[other] ?? -1];
+    if (kind === undefined || (kind.vendor === null && kind.plot === null)) continue;
+    const words = haulWords(view, content, other, kind.vendor === null ? "cart" : "supply");
+    if (words?.fault === "apart" && words.place.building === id && words.help?.key === "herald.haul.advice.apart.building") return true;
+  }
+  return false;
+}

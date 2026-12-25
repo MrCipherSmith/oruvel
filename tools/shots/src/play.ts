@@ -315,7 +315,15 @@ export async function runPlayShots(args: ReadonlyMap<string, string>): Promise<b
 
     // Three houses, still paused; a moment later the page is opened again. Nothing may be lost.
     await choose("homes", "house_lot");
-    const writtenBefore = (await facts()).savesWritten;
+    // A save follows each command 1.5 s later: the one of the lot taken back has to land first, or
+    // it would be counted as the save of the houses and the page be opened again without them.
+    let writtenBefore = -1;
+    for (let quiet = 0; quiet < 10;) {
+      const { savesWritten } = await facts();
+      quiet = savesWritten === writtenBefore ? quiet + 1 : 0;
+      writtenBefore = savesWritten;
+      await sleep(300);
+    }
     await drag(SOUTH_LOTS.from, SOUTH_LOTS.to);
     if (!(await waitFor("three house lots", (now) => kinds(now, "house_lot") === SOUTH_LOTS.houses, 10_000))) throw new Error("the first houses were not placed");
     await waitFor("the autosave after building", (now) => now.savesWritten > writtenBefore, 30_000);

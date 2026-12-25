@@ -5,7 +5,8 @@
 // the page).
 //
 // What is NOT here: anything about the town as it stands now. That is the panels' work
-// (watchFacts.ts for the watch); the book says how the rules go.
+// (watchFacts.ts for the watch); the book says how the rules go. One entry asks the interface
+// to add the residents' note under its rule (`now`, D_families_and_waiting).
 
 import { SIGN_KINDS, type BuildingKindDef, type ContentDb, type MissionSpec, type TextKey } from "@rc/content";
 import type { BookEntry, BookFigure, BookLine, BookSample, BookSection, TextParams } from "@rc/ui";
@@ -399,7 +400,9 @@ export function buildBook(inputs: BookInputs): BookSample {
       },
       {
         id: "houses.arrivals", titleKey: "book.houses.arrivals", ...person(arriving?.id ?? "townspeople"),
-        lines: [line("book.houses.arrivals.1", { min: housing.migrationMinMood }), line("book.houses.arrivals.2"), line("book.houses.arrivals.3")],
+        lines: [line("book.houses.arrivals.1", { min: housing.migrationMinMood }), line("book.houses.arrivals.2"), line("book.houses.arrivals.3"), line("book.houses.arrivals.4"),
+          line("book.houses.arrivals.5", { stood: residents(trouble.stoodAt) })],
+        now: "people",
         figures: [
           figure("book.fig.moodBase", "book.val.outOf", { value: mood.base, of: 100 }),
           figure("book.fig.minMood", "book.val.outOf", { value: housing.migrationMinMood, of: 100 }),

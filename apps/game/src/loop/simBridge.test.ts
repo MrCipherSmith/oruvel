@@ -677,7 +677,7 @@ describe("the purse, the people and the plot's promise in the sample (browser ro
 
   it("counts who came and who left in the game month, and names the rule's inputs and the one thing that would bring more", () => {
     const { loop, last, run, sim } = setup({}, false, strict(3000));
-    expect(last().people).toMatchObject({ came: 0, left: 0, raiseKey: "ui.people.raise.noOne", minMood: content.housing.migrationMinMood, maxFamilies: content.housing.migrationMaxFamiliesPerMonth });
+    expect(last().people).toMatchObject({ came: 0, left: 0, holdKey: "ui.people.hold.noLots", raiseKey: "ui.people.raise.lots", minMood: content.housing.migrationMinMood, maxFamilies: content.housing.migrationMaxFamiliesPerMonth });
     loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(2, 12, 6) });
     loop.enqueue({ kind: "placeLots", building: "house_lot", x0: 2, y0: 4, x1: 3, y1: 5 });
     loop.setSpeed(4);
@@ -689,14 +689,25 @@ describe("the purse, the people and the plot's promise in the sample (browser ro
     expect(people?.came).toBe(sim.view.city().population);
     expect(people?.left).toBe(0);
     expect(people?.mood).toBe(sim.view.city().mood);
-    expect(people?.familiesIfMonthBegan).toBe(sim.view.city().familiesIfMonthBegan);
+    expect(people?.familiesIfMonthBegan).toBe(sim.view.arrivals().ifMonthBegan);
+    expect(people?.daysToMonth).toBe(content.calendar.daysPerMonth - sim.view.date().dayIndex);
     // The house stands far from any well: water is what weighs most on the mood.
     expect(people).toMatchObject({ raiseKey: "ui.people.raise.water", raiseParams: { count: sim.view.city().dryResidents } });
     // A new month starts the count again.
     run(monthMs, content.calendar.tickMs / 4);
     run(monthMs, content.calendar.tickMs / 4);
     expect((last().people?.came ?? 0) + (last().people?.left ?? 0)).toBeLessThanOrEqual(sim.view.city().population + 8);
-    for (const key of ["lots", "water", "food", "work", "none", "noOne"]) expect((ru as Record<string, string>)[`ui.people.raise.${key}`], key).toBeDefined();
+    for (const key of ["lots", "wetLots", "water", "food", "work", "none", "noOne", "wait"]) expect((ru as Record<string, string>)[`ui.people.raise.${key}`], key).toBeDefined();
+    for (const key of ["lost", "food", "water", "lowMood", "noLots", "fewLots", "dryLots", "dryLots.some", "mood", "limit"]) expect((ru as Record<string, string>)[`ui.people.hold.${key}`], key).toBeDefined();
+  });
+
+  it("with lots enough and nobody yet, it says when the first come", () => {
+    const { loop, last, sim } = setup({}, true, strict(3000));
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(2, 12, 6) });
+    loop.enqueue({ kind: "placeLots", building: "house_lot", x0: 2, y0: 4, x1: 11, y1: 5 });
+    loop.frame();
+    expect(last().people).toMatchObject({ holdKey: null, raiseKey: "ui.people.raise.noOne", familiesIfMonthBegan: sim.view.arrivals().ifMonthBegan, familiesOnTheWay: 0 });
+    expect(last().people?.familiesIfMonthBegan).toBeGreaterThan(0);
   });
 
   it("when every place is taken, free places are the one thing", () => {
@@ -708,7 +719,37 @@ describe("the purse, the people and the plot's promise in the sample (browser ro
     const monthMs = (content.calendar.tickMs / 4) * content.calendar.ticksPerDay * content.calendar.daysPerMonth;
     for (let i = 0; i < 8 && (sim.view.city().population === 0 || sim.view.city().vacancy > 0); i++) run(monthMs, content.calendar.tickMs / 4);
     expect([sim.view.city().population > 0, sim.view.city().vacancy]).toEqual([true, 0]);
-    expect(last().people).toMatchObject({ raiseKey: "ui.people.raise.lots", familiesIfMonthBegan: 0 });
+    expect(last().people).toMatchObject({ raiseKey: "ui.people.raise.lots", holdKey: "ui.people.hold.noLots", familiesIfMonthBegan: 0 });
+  });
+
+  it("the building that cuts a street says so in its own panel, as the card that leads to it does; with the street mended, or beside it, it says nothing", () => {
+    const rows = Array.from({ length: 20 }, () => ".".repeat(40));
+    const { sim, loop, bridge } = setup({}, true, createSim(content, mapFromRows("bridge-street", rows), { id: "bridge-street" }, 7));
+    const wall = [1, 2, 3, 4].flatMap((step) => [10 - step, 10 + step]).map((y) => ({ kind: "placeBuilding" as const, building: "food_stall", x: 20, y }));
+    for (const command of [
+      { kind: "placeRoad" as const, road: "road_dirt", path: rowPath(0, 19, 10) }, { kind: "placeRoad" as const, road: "road_dirt", path: rowPath(21, 39, 10) },
+      { kind: "placeBuilding" as const, building: "well", x: 20, y: 10 }, { kind: "placeBuilding" as const, building: "well", x: 5, y: 9 }, ...wall,
+      { kind: "placeBuilding" as const, building: "granary", x: 0, y: 11 }, { kind: "placeBuilding" as const, building: "food_stall", x: 37, y: 11 },
+      { kind: "devFillStorage" as const, x: 0, y: 11, good: "barley" },
+    ]) loop.enqueue(command);
+    loop.frame();
+    const idAt = (x: number, y: number): number => sim.view.grid.layers.occupant[y * sim.view.grid.width + x] ?? -1;
+    const notes = (x: number, y: number): unknown => (bridge.inspect?.({ kind: "building", id: idAt(x, y) }) as { notes?: unknown } | null)?.notes;
+    expect(notes(20, 10)).toEqual([{ key: "herald.haul.advice.apart.building", params: { building: { key: "building.well.name" } }, warn: true }]);
+    expect(notes(5, 9)).toBeUndefined();
+    const well = idAt(20, 10);
+    // The wall is opened beside the well: a way round it.
+    loop.enqueue({ kind: "demolishArea", x0: 20, y0: 9, x1: 20, y1: 9 });
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: [19, 10, 19, 9, 20, 9, 21, 9, 21, 10] });
+    loop.frame();
+    expect((bridge.inspect?.({ kind: "building", id: well }) as { notes?: unknown } | null)?.notes).toBeUndefined();
+  });
+
+  it("the plot's card carries the largest side, and no other card does", () => {
+    const { last } = setup();
+    const entries = last().build?.categories.flatMap((category) => category.entries) ?? [];
+    const largest = content.buildings.find((kind) => kind.id === "flood_plot")?.plot?.maxSide;
+    expect(entries.filter((entry) => entry.maxSide !== undefined).map((entry) => [entry.choice.id, entry.maxSide])).toEqual([["flood_plot", largest]]);
   });
 
   it("a plot in a town of nobody promises nothing, names the yield of a full crew apart, the hands it would get, the flood and the missing granary", () => {

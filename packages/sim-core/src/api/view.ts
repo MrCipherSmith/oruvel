@@ -29,6 +29,8 @@ import { createSupply } from "../systems/goods/supply";
 import type { CartBlockReason, HaulBlock, RoadGapAnswer, SupplyBlockReason } from "../systems/goods/supply";
 import { patrolOf, roadStepsFrom, stepsToFootprint } from "../systems/walkers/round";
 import type { PatrolAnswer } from "../systems/walkers/round";
+import { arrivalsOf } from "../systems/housing/arrivals";
+import type { ArrivalsAnswer } from "../systems/housing/arrivals";
 import { HOUSE_NEEDS, houseNeeds, houseWaterLevel } from "../systems/housing/housing";
 import type { HouseNeed, NeedLine } from "../systems/housing/housing";
 import { familiesForMonth } from "../systems/housing/migration";
@@ -360,6 +362,7 @@ export interface CitySummary {
   /**
    * Families that would set out if a month began now: the rule of the month's first day
    * (by the mood, never more than the vacant places take) with the city as it stands.
+   * How many of them would find a lot is `SimView.arrivals()`.
    */
   readonly familiesIfMonthBegan: number;
 }
@@ -563,6 +566,8 @@ export interface SimView {
   readonly funds: number;
   /** People, work and mood, counted now (one pass over the buildings per call). */
   city(): CitySummary;
+  /** Families on their way and expected, and the one thing that keeps more from coming, counted now. */
+  arrivals(): ArrivalsAnswer;
   /** The inspector's answer for the house in a slot, or null when the slot holds no house. */
   house(slot: number): HouseAnswer | null;
   /** The inspector's answer for the plot in a slot (expected yield and its three factors), or null. */
@@ -910,6 +915,7 @@ export function createView(ctx: SimContext): SimView {
         familiesIfMonthBegan: familiesForMonth(ctx, census, mood.total),
       };
     },
+    arrivals: () => arrivalsOf(ctx),
     house: (slot) => {
       if (!live(slot) || kindOf(content, state.buildings, slot).role !== "house") return null;
       const b = state.buildings;

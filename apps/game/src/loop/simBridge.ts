@@ -22,7 +22,7 @@ import {
 
 import { createFloodOutlook } from "../guide/floodOutlook";
 import { nextStep, stepParams } from "../guide/councilSteps";
-import { haulWords } from "../refbook/haulFacts";
+import { cutsStreet, haulWords } from "../refbook/haulFacts";
 import { bookTopicOf as topicOfKind, roundNotes, roundOf, watchCauseLine, watchOver } from "../refbook/watchFacts";
 import { createDoneReader, createGoalReader, createMonthlyChange, moodSample, type GoodPicture } from "./cityReadings";
 import type { GameLoop, LoopClock } from "./gameLoop";
@@ -141,6 +141,8 @@ const purposeKeyOf = (nameKey: TextKey): TextKey => `${nameKey.endsWith(".name")
 const PLOT_STATE_KEYS: readonly TextKey[] = ["ui.inspector.plot.state.idle", "ui.inspector.plot.state.sown", "ui.inspector.plot.state.cut"];
 
 const FP_ONE = 1024;
+/** The top of the mood's scale (`CitySummary.mood`: 0 to 100): there the most families come. */
+const MOOD_BEST = 100;
 
 export function createSimBridge(options: SimBridgeOptions): SimBridge {
   const { sim, content, mission, loop, clock } = options;
@@ -171,31 +173,58 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     came = 0;
     left = 0;
   };
-  /**
-   * The one thing that would bring more families, from the inputs of the rule (core:
-   * systems/housing/migration.ts and the mood of systems/city/census.ts): free places when
-   * they are what holds arrivals down, else the part of the mood that is furthest below its
-   * best, in the order water, food, work when two are level.
-   */
-  const raiseOf = (city: ReturnType<SimView["city"]>): { raiseKey: TextKey; raiseParams?: TextParams } => {
-    if (city.population === 0) return { raiseKey: "ui.people.raise.noOne" };
-    const fit = Math.ceil(city.vacancy / Math.max(1, content.housing.migrationFamilySize));
-    if (city.mood >= content.housing.migrationMinMood && fit <= city.familiesIfMonthBegan) return { raiseKey: "ui.people.raise.lots" };
+  /** The part of the mood furthest below its best, in the order water, food, work when two are level; null when all are at their best. */
+  const weakestPart = (city: ReturnType<SimView["city"]>): "water" | "food" | "work" | null => {
     const water = -city.moodWater;
     const food = content.mood.fedBonus - city.moodFood;
     const work = city.workforce > 0 ? content.mood.employedBonus - city.moodWork : 0;
     const most = Math.max(water, food, work);
-    if (most <= 0) return { raiseKey: "ui.people.raise.none" };
-    if (water === most) return { raiseKey: "ui.people.raise.water", raiseParams: { count: city.dryResidents } };
-    if (food === most) return { raiseKey: "ui.people.raise.food", raiseParams: { fed: city.fedResidents, all: city.population } };
-    return { raiseKey: "ui.people.raise.work", raiseParams: { employed: city.employed, workforce: city.workforce } };
+    return most <= 0 ? null : water === most ? "water" : food === most ? "food" : "work";
+  };
+  type Said = Pick<PeopleSample, "holdKey" | "holdParams" | "raiseKey" | "raiseParams">;
+  /** What would help, with the town's own numbers. */
+  const raiseOf = (part: ReturnType<typeof weakestPart>, city: ReturnType<SimView["city"]>): Pick<Said, "raiseKey" | "raiseParams"> => {
+    if (part === "water") return { raiseKey: "ui.people.raise.water", raiseParams: { count: city.dryResidents } };
+    if (part === "food") return { raiseKey: "ui.people.raise.food", raiseParams: { fed: city.fedResidents, all: city.population } };
+    if (part === "work") return { raiseKey: "ui.people.raise.work", raiseParams: { employed: city.employed, workforce: city.workforce } };
+    return { raiseKey: "ui.people.raise.none" };
+  };
+  /** The one thing that keeps more families from coming, as the core names it (`SimView.arrivals`), and what would help. */
+  const holdOf = (city: ReturnType<SimView["city"]>, { hold, ifMonthBegan }: ReturnType<SimView["arrivals"]>): Said => {
+    const { migrationMinMood: min, migrationMaxFamiliesPerMonth: max } = content.housing;
+    // "Nobody comes" and "no more come" are two sentences: the first is a trouble, the second is not.
+    const some = ifMonthBegan > 0 ? ".some" : "";
+    switch (hold) {
+      case "lost":
+        return { holdKey: null, raiseKey: "ui.people.hold.lost" };
+      case "food":
+      case "water":
+        return { holdKey: `ui.people.hold.${hold}`, ...raiseOf(hold, city) };
+      case "lowMood":
+        return { holdKey: "ui.people.hold.lowMood", holdParams: { mood: city.mood, min }, ...raiseOf(weakestPart(city), city) };
+      case "noLots":
+        return { holdKey: "ui.people.hold.noLots", raiseKey: "ui.people.raise.lots" };
+      case "fewLots":
+        return { holdKey: "ui.people.hold.fewLots", raiseKey: "ui.people.raise.lots" };
+      case "dryLots":
+        return { holdKey: `ui.people.hold.dryLots${some}`, raiseKey: "ui.people.raise.wetLots" };
+      case "mood":
+        // A town of nobody has a mood nothing has raised yet: what matters there is when the first come.
+        return city.population === 0
+          ? { holdKey: null, raiseKey: "ui.people.raise.noOne" }
+          : { holdKey: "ui.people.hold.mood", holdParams: { mood: city.mood, best: MOOD_BEST, max }, ...raiseOf(weakestPart(city), city) };
+      case "limit":
+        return { holdKey: "ui.people.hold.limit", holdParams: { max }, raiseKey: "ui.people.raise.wait" };
+    }
   };
   const peopleSample = (city: ReturnType<SimView["city"]>): PeopleSample => {
     turnMonth();
+    const arrivals = view.arrivals();
     return {
-      came, left, familiesDue: city.familiesDue, familiesIfMonthBegan: city.familiesIfMonthBegan,
+      came, left, familiesOnTheWay: arrivals.onTheWay, familiesDue: arrivals.due, familiesIfMonthBegan: arrivals.ifMonthBegan,
+      daysToMonth: calendar.daysPerMonth - view.date().dayIndex,
       mood: city.mood, minMood: content.housing.migrationMinMood, maxFamilies: content.housing.migrationMaxFamiliesPerMonth,
-      ...raiseOf(city),
+      ...holdOf(city, arrivals),
     };
   };
   /** The purse against the Council's limit; null in a city without a purse. */
@@ -313,7 +342,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       const choice: ToolChoice = { kind: "building", id: kind.id };
       const entry = kind.plot === null
         ? entryFor(choice, kind.nameKey, kind.cost, "each", spendable(kind.id))
-        : entryFor(choice, kind.nameKey, kind.plot.costPerTile, "tile", spendable(kind.id));
+        : { ...entryFor(choice, kind.nameKey, kind.plot.costPerTile, "tile", spendable(kind.id)), maxSide: kind.plot.maxSide };
       put(ROLE_CATEGORY[kind.role], grainWaits && grainStore(kind) ? { ...entry, purposeKey: COUNCIL_GRAIN_PURPOSE } : entry);
     });
     buildFunds = funds;
@@ -592,10 +621,13 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
         };
     // A building that sends a patrol walker: how its round goes and what it covers (refbook/watchFacts.ts).
     const round = roundOf(view, content, slot);
+    // "Show" of a card about a street that is cut leads here: the panel says the same (D_families_and_waiting).
+    const inTheStreet = cutsStreet(view, content, slot);
     return {
       slot: "building", titleKey: kind.nameKey, actions: ["demolish"], reason, ...fireOf(slot), ...water,
-      ...(round === null && cut === null ? {} : {
+      ...(round === null && cut === null && !inTheStreet ? {} : {
         notes: [
+          ...(inTheStreet ? [{ key: "herald.haul.advice.apart.building", params: { building: { key: kind.nameKey } }, warn: true }] : []),
           ...(cut === null || cut.key === "report.supply.noStore" ? [] : [{ key: cut.key, ...(cut.params === undefined ? {} : { params: cut.params }), warn: true }]),
           ...(round === null ? [] : roundNotes(round)),
         ],

@@ -144,19 +144,25 @@ export interface PurseSample {
   readonly next?: { readonly key: TextKey; readonly params: TextParams; readonly current: number; readonly target: number } | null;
 }
 
-/** This month's arrivals and departures, the rule that sets arrivals with its inputs, and the one thing that would raise them. */
+/** This month's arrivals and departures, who is expected, the one thing that keeps more from coming, and what would help (D_families_and_waiting). */
 export interface PeopleSample {
   /** People who came and who left since the game month began (since the city was opened, in the month it was opened). */
   readonly came: number;
   readonly left: number;
-  /** Families still to set out this month, and how many would set out if a month began now. */
+  /** Families walking to their lots now, those still to set out this month, and how many would set out and find a lot if a month began now. */
+  readonly familiesOnTheWay: number;
   readonly familiesDue: number;
   readonly familiesIfMonthBegan: number;
+  /** Game days until the next month begins, today included: 1 on the last day of a month. */
+  readonly daysToMonth: number;
   /** The mood now, the mood below which no family comes, and the most families a month at mood 100. */
   readonly mood: number;
   readonly minMood: number;
   readonly maxFamilies: number;
-  /** The one thing that would bring more families, as a sentence. */
+  /** The one thing that keeps more families from coming now, as a sentence; null when there is nothing to say of it. */
+  readonly holdKey: TextKey | null;
+  readonly holdParams?: TextParams;
+  /** What would help against it, as a sentence. */
   readonly raiseKey: TextKey;
   readonly raiseParams?: TextParams;
 }
@@ -193,6 +199,8 @@ export interface BuildEntrySample {
   /** Rings for one, or for one tile of a road or a drawn plot. */
   readonly cost: number;
   readonly costPer: "each" | "tile";
+  /** The longest side of a plot that is drawn to size; absent for everything else. */
+  readonly maxSide?: number;
   /** Placement requirements that do not hold now; empty when all hold (UI-S2). */
   readonly unmet: readonly UnmetRequirement[];
   /** The key cap of the card's hotkey while its tray is open, or null. */

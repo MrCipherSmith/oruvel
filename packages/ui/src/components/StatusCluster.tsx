@@ -9,7 +9,7 @@
 //
 // Everything else is one press away. A press opens the cell's note under the cluster, which
 // begins with the cell's name and figure in words: the date in words, the next season and the
-// forecast; the purse against the Council's limit; who came and left and what sets arrivals;
+// forecast; the purse against the Council's limit; who came and left, who is expected and what holds more back;
 // what the mood does. The same lines are the cell's tip, and a screen reader is told the name
 // and the figure (`...Spoken` in view.ts), so no sign has to be known beforehand.
 //
@@ -153,6 +153,7 @@ function StatusNote() {
         <p key={index} class={styles.noteLine}>{line}</p>
       ))}
       {open === "funds" ? <BookLink topic="treasury" testId="status-book" /> : null}
+      {open === "people" || open === "mood" ? <BookLink topic="arrivals" testId="status-book" /> : null}
     </div>
   );
 }

@@ -15,6 +15,7 @@ import {
   type BookEntry, type BookLine, type BookSample, type BookSection, type BookTopic,
 } from "../refbook";
 import { t, tp } from "../text/runtime";
+import { peopleLines } from "../view";
 import { windowClass } from "../windowClass";
 import { Sign } from "./BookSigns";
 import { BuildingSign } from "./BuildingSign";
@@ -141,6 +142,12 @@ function Entry({ sample, entry, lit }: { readonly sample: BookSample; readonly e
             </li>
           ))}
         </ul>
+      )}
+      {entry.now === undefined || peopleLines.value.length === 0 ? null : (
+        <div class={styles.now} data-testid="book-now">
+          <h5 class={styles.nowTitle}>{t("book.now")}</h5>
+          {peopleLines.value.map((words) => <p key={words} class={styles.words}>{words}</p>)}
+        </div>
       )}
       {entry.figures.length === 0 ? null : (
         <dl class={styles.figures}>

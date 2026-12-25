@@ -527,7 +527,7 @@ describe("plot rectangle tool (FR-FARM-01)", () => {
     expect(sent).toEqual([]);
     expect(out.refusals).toEqual([
       { reason: "ui.refuse.plotTooSmall", tile: at(4, 0), params: { min: 2 } },
-      { reason: "ui.refuse.plotTooLarge", tile: at(6, 2), params: { max: 6 } },
+      { reason: "ui.refuse.plotTooLarge", tile: at(6, 2), params: { w: 7, h: 3, max: 6 } },
     ]);
   });
 

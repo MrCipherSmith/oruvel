@@ -8,7 +8,7 @@
 //
 // What it keeps between sessions (`saved`, in the save's interface section, never hashed;
 // FR-SAVE-14, FR-UI-15): the Herald's log and its warnings, whether the guide was put away,
-// and the three "first time" flags of the watch.
+// the three "first time" flags of the watch, and what the word about the speeds remembers.
 
 import type { ContentDb, MissionSpec, TextKey } from "@rc/content";
 import type { JsonObject } from "@rc/save";
@@ -26,6 +26,7 @@ import { houseNeedsModel } from "./houseNeeds";
 import { questionSample } from "./question";
 import { signNotes } from "./signWords";
 import { createGroundwater, harvestMonthKey, span, townFacts, waterReach, type TownFacts } from "./townFacts";
+import { createWaiting, stepWaitsForRings, type WaitingMemory } from "./waiting";
 
 /** Samples of guidance sent to the interface per second: cards and steps are not fast numbers. */
 const SAMPLE_HZ = 4;
@@ -61,7 +62,9 @@ export interface GuidanceOptions {
    * mission and when the letter is opened again, and goes on when it is closed, if it ran
    * before (the speed is the loop's own and is not touched). Without it the letter stops nothing.
    */
-  readonly time?: { readonly paused: boolean; setPaused(paused: boolean): void };
+  readonly time?: { readonly paused: boolean; readonly speed?: number; setPaused(paused: boolean): void };
+  /** The caps of the keys for the faster speeds, slower first: the word about waiting names them. Without them it is not said. */
+  readonly speedKeys?: readonly [string, string];
   /** The tile in the middle of the view (fractions allowed). With `whereOnScreen` it lets the guide say where the plain lies. */
   viewCentre?(): { readonly x: number; readonly y: number };
   /** Where a tile is drawn, as shares of the view's width and height: 0..1 is on screen. */
@@ -268,6 +271,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
   let factsAtMs = Number.NEGATIVE_INFINITY;
   let label: PlaceLabelSample | null = null;
   let pointedSign: { readonly building: number; readonly pinned: boolean } | null = null;
+  const waiting = createWaiting(saved["waiting"]);
 
   const day = (): GameDay => {
     const days = Math.floor(view.tick / calendar.ticksPerDay);
@@ -336,6 +340,27 @@ export function createGuidance(options: GuidanceOptions): Guidance {
         }, guideDismissed || guideFolded), nowMs)
       : null;
 
+  const calm = (): boolean =>
+    !herald.sample().cards.some((card) => card.severity === "warning") && !watch.standing().some(({ topic }) => TROUBLES.some((trouble) => topic.startsWith(trouble)));
+  /** The player can do nothing but wait (waiting.ts says what that means). */
+  const onlyWaits = (nowMs: number): boolean => {
+    if (letterOpen || questionOpen || townStage !== null || view.mission.question()?.taken === false) return false;
+    if (view.mission.status !== "playing" && view.mission.status !== "governing") return false;
+    const step = guide(nowMs)?.current ?? null;
+    if (step !== null && !stepWaitsForRings(step, view, content, town(nowMs).storages === 0)) return false;
+    return calm() && (view.city().population === 0 || (view.trouble.hasFood() && view.trouble.hasWater()));
+  };
+  /** The one word about the faster speeds, said by the Herald, and taken back once a faster speed is used. */
+  const lookAtWaiting = (nowMs: number): boolean => {
+    const { time, speedKeys } = options;
+    if (time?.speed === undefined || speedKeys === undefined) return false;
+    const say = waiting.look({ nowMs, day: Math.floor(view.tick / calendar.ticksPerDay), paused: time.paused, speed: time.speed, waits: () => onlyWaits(nowMs) });
+    if (time.speed > 1) return herald.retract("speed", nowMs);
+    if (!say) return false;
+    herald.post({ topic: "speed", severity: "notice", textKey: "herald.speed", adviceKey: "herald.speed.advice", adviceParams: { double: speedKeys[0], fast: speedKeys[1] } }, nowMs, day());
+    return true;
+  };
+
   const notesOf = (building: number): SignNote[] => {
     const slot = view.buildings.slotOf(building);
     return slot < 0 ? [] : signNotes({ view, content, advice: (at, kind) => watch.signAdvice(at, kind) }, slot);
@@ -382,6 +407,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       // A placement or a clearing changes the guide's steps at once.
       if (events.some((event) => event.kind === "buildingAdded" || event.kind === "buildingRemoved" || event.kind === "roadsChanged")) {
         facts = null;
+        waiting.acted();
         byPlainAtMs = Number.NEGATIVE_INFINITY;
       }
       dirty = true;
@@ -402,6 +428,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       if (told.length > 0 || nowMs - lastRecountMs >= RECOUNT_MS) {
         lastRecountMs = nowMs;
         if (herald.recount(watch.standing(), nowMs)) dirty = true;
+        if (lookAtWaiting(nowMs)) dirty = true;
       }
       if (herald.advance(nowMs)) dirty = true;
       // Answered: the letter goes, and the clock runs on.
@@ -512,10 +539,10 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       viewWasMoved = true;
       dirty = true;
     },
-    calm: () => !herald.sample().cards.some((card) => card.severity === "warning") && !watch.standing().some(({ topic }) => TROUBLES.some((trouble) => topic.startsWith(trouble))),
+    calm,
     saved() {
-      const kept: { herald: HeraldSnapshot; guideDismissed: boolean; viewMoved: boolean; watch: WatchMemory } = {
-        herald: herald.snapshot(), guideDismissed, viewMoved: viewWasMoved, watch: watch.memory(),
+      const kept: { herald: HeraldSnapshot; guideDismissed: boolean; viewMoved: boolean; watch: WatchMemory; waiting: WaitingMemory } = {
+        herald: herald.snapshot(), guideDismissed, viewMoved: viewWasMoved, watch: watch.memory(), waiting: waiting.memory(),
       };
       // Through JSON: what is kept is exactly what a save can hold.
       return JSON.parse(JSON.stringify(kept)) as JsonObject;
