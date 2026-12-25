@@ -26,15 +26,15 @@ commit it serves.
 | Controls on a computer | none (merged) | On the live site (`D_desktop_controls`). | To be judged on a real laptop: the pace of the map, the moving at the edge, the overview open at first. |
 | A compact top bar | none (merged) | On the live site (`D_compact_top_bar`). | Open: whether the pictures of the treasury and the residents are clear without words; the hint how to move the view is now the largest thing at the top. |
 | Signs, empty lots and roads | none (merged) | On the live site (`D_signs_speak`, `D_empty_lots_do_not_burn`, `D_families_take_the_road`). | Open: a large sign can hide a small building behind it; whether families on their way keep clear of burning houses. |
-| The Council's question | `feat/council-question` | In work: a yearly request that the town takes on or declines, with a last day and a reward. | The rule, measurements, the letter and its place on the screen, one full check. |
-| Finds of the first-time player | `fix/round-3-first-time-player` | In work, from browser round 3: the true reason why a stall or a harvest waits, marks that keep their promise. | Fixes, checks, pull request. Then the other three players. |
+| Update of mission 1 | `feat/m1-update` | Joined: the Council's question of the year (`D_council_question`, save version 8), the fixes from browser round 3 (`D_round_3_first_player`), the originality points that need no owner (`D_m1_originality_leftovers`), settings, picture presets and the report file (`D_settings_and_report`). Joining: what brings families, a hint for waiting, the size of a field (`feat/m1-round-3`). | One pull request with the full browser check, then the other three players of round 3. |
+| Mission 2, delivery A | `feat/m2-chains`, `feat/m2-panels` | Built and not on `main`: the data and the map (`D_m2_data_and_map`), the buildings (`D_m2_buildings`), their place in the picture, and the first line of the rules, the purse (`D_m2_purse`, save version 9). In work: the chains of goods, and the panels. | Lines 2, 3 and 5 of `docs/planning/m2-build-plan.md`. The mission cannot be started in the shipped game before line 5. Every open choice of mission 2 is the team's to take and record. |
 | Accounts and cloud saves | none (proposal merged) | Step 1, the analysis and proposal, is written and merged: `docs/planning/accounts/accounts-proposal.md`. No code and no specification text changed. | The owner answers the questions of its section 10. Then step 2: the plan of work and the exact new texts for the specification and the terms, on a new branch. |
 
 The campaign has one story and the rules that carry it (`D_campaign_arc`): the specification, the
 roadmap and the story bible follow the owner's choice. Mission 2 is built in two deliveries, the
 first at 37 sessions in the best case and 48 in the realistic one. The draft letters of missions 2
-to 8 still need the corrections listed at the end of `docs/story/campaign-arc.md`; open for the
-owner before mission 2: roadmap O-16 and O-17, and five new names.
+to 8 still need the corrections listed at the end of `docs/story/campaign-arc.md`; five new names
+wait for the owner.
 
 The map can be moved with anything in hand, one press steps back one level, and the Herald's
 cards fold into chips (`D_hands_free_and_folding_notices`). A real mouse and a real trackpad have
@@ -44,8 +44,8 @@ The Council pays for deeds (`D_council_pays_for_deeds`): mission 1 starts with 5
 the rest for eight steps of the town; debt is small and only for water and food. A town from an
 older save keeps its old terms, so the rule is seen in a new game. Of the ideas for decisions
 through the year (`docs/planning/m1-decisions-through-the-year.md`) the owner chose D, the
-Council's question; it is in work. The rule has been measured by the settler and not yet
-played by a person.
+Council's question; it is built. It has been measured by the settler and not yet played by a
+person. Accepting is never worse than declining: the choice is whether the town works for it.
 
 The Herald has several lines for a moment and letters inside mission 1 (`D_voice_variants`), and
 music follows the town (`D_music_moods`): a piece for the start, one for the routine, one for
@@ -134,19 +134,13 @@ These are recorded here until the pull request of each line adds its entry.
    reports). The food and fields group is mended and merged (`D_food_and_fields`): marks on
    the ground show where a tool may stand and where it will work, the plot tool says how
    often the flood comes, and the barley goal says what it counts. Four choices from that
-   work wait for the owner (the end of the decision entry): what the barley goal counts, the
-   win of a town that feeds nobody, and level ground by the plain (where the game opens is
-   decided: the opening view stays). Not yet triaged with the owner: nothing
-   on screen says what sets the number of arriving families; no fire started in any session,
-   with or without a watch post, in up to two game years; the clock runs under the Council's
-   letter; a fire card says there is no watch post while one works; Escape on the quick-load
-   question closes the letter behind it; Cmd/Ctrl+S is silent while the menu is open; the
-   wheel does not scroll the saves list inside a town.
-4. Leftovers of the first round that are still open: Herald cards piling up, the small
-   "nobody works" sign at the default zoom, the dense crowd at a stall, monthly counts that
-   restart after a load, a fire that burns during a load gets no card.
-5. The rest of milestone M1: settings pages, the installed app and its update card, the
-   originality review of batch 1, triage and the milestone tag (roadmap M1-38 to M1-57).
+   work wait for the owner (the end of the decision entry).
+4. Every find of every round has a row and a state in `docs/playtest/triage.md`; the open ones
+   name the milestone they go to.
+5. The rest of milestone M1: the owner's check of ten points (`docs/playtest/owner-check-ru.md`),
+   the time budget test of the simulation, development entries out of the production build, the
+   golden replays, the acceptance audit, the second originality review, the milestone tag
+   (roadmap M1-38 to M1-57).
 6. Milestone M2 (town economy, missions 1 and 2), with the touch track beside it.
 
 ## How to pick the work up

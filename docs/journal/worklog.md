@@ -262,3 +262,16 @@ This repository starts from one commit, so the earlier steps are listed here onc
   granaries are empty while hundreds of units lie in store. Also: a harvest that cannot be carted
   does not say which cause holds, a click on a white mark can be refused, and good and poor marks
   for plots look alike. Work on these is started (`fix/round-3-first-time-player`).
+- The Council's question of the year was built (`D_council_question`): from year 2 one letter a
+  year, to take on or decline, at no cost either way. 20 seeds: a town that changes nothing keeps
+  the first question in 1 of 20 runs, one that works for it in 13 of 20; the day of victory stays.
+- The finds of the first-time player were fixed (`D_round_3_first_player`). The empty stalls had
+  one cause: a well on the street cut the road to the granary, and one sentence covered five
+  different causes. A rule was wrong too: a building beside two roads used one of them.
+- Settings, picture presets, recovery of a lost picture and a report file were built
+  (`D_settings_and_report`); quick save works under the menu.
+- All finds of all rounds were brought into one table (`docs/playtest/triage.md`), and eleven of
+  the thirteen open originality points of mission 1 were closed (`D_m1_originality_leftovers`).
+- Mission 2 was started (`docs/planning/m2-build-plan.md`): data set 2 and the map Soku Bend,
+  the buildings and their place in the picture, and the first line of the rules: labour order,
+  tax, wages, the full mood. A town of huts alone stands still, as the paper says it should.
