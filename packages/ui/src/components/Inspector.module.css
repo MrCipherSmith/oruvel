@@ -28,10 +28,9 @@
 .chip {
   flex: none;
   max-inline-size: 45%;
-  padding: 0.0625rem 0.5rem;
-  border: var(--rc-hairline) solid var(--rc-text-muted);
-  border-radius: 1rem;
+  padding: 0.1875rem 0.25rem 0;
   font-size: var(--rc-text-s);
+  font-weight: 600;
   color: var(--rc-text-muted);
   overflow-wrap: anywhere;
 }

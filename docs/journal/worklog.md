@@ -412,3 +412,7 @@ This repository starts from one commit, so the earlier steps are listed here onc
   paves the part that is allowed. Waits of more than two minutes in the first two years: 5.0 a town before, 0.8
   after, over three plans; the third year is not better. The shipped plan wins 20 of 20, median 6.0 years (5.9
   before); mission 1 has the same days and hashes. The golden replay of mission 2 was recorded anew.
+- The interface was looked at for marks of a machine-made look (`D_interface_tells`, `docs/design/interface-audit.md`), on
+  `feat/interface-own-look`: side stripes, pills, the gradient of the main button and two signs with two meanings are
+  gone; a warning is told by a filled sign and a frame round its card. Three directions for a look of its own were tried in
+  the running game and wait for the owner's choice. No rule, save or text changed.

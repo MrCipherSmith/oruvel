@@ -14,8 +14,9 @@
   flex-direction: column;
   inline-size: 7.75rem;
   padding-block: 0.25rem;
-  border-inline-end: var(--rc-hairline) solid var(--rc-line);
   background: var(--rc-plate-sunk);
+  /* The line towards the page is drawn on the ground, so that the open page's tab covers it. */
+  box-shadow: inset calc(0rem - var(--rc-hairline)) 0 0 var(--rc-line);
 }
 
 .tab {
@@ -38,11 +39,15 @@
   outline-offset: -0.125rem;
 }
 
+/* The open page: its tab is one piece with the page, with no line between them, and its sign is lit. */
 .tab[aria-selected="true"] {
   background: var(--rc-plate);
-  box-shadow: inset 0.1875rem 0 0 var(--rc-active);
   color: var(--rc-text);
   font-weight: 600;
+}
+
+.tab[aria-selected="true"] .tabSign {
+  color: var(--rc-active);
 }
 
 .tabSign {
@@ -808,8 +813,7 @@
   padding: 0;
   overflow-x: auto;
   scrollbar-width: none;
-  border-inline-end: 0;
-  background: none;
+  box-shadow: inset 0 calc(0rem - var(--rc-hairline)) 0 var(--rc-line);
 }
 
 :global(html[data-rc-window="low"]) .tab {
@@ -819,11 +823,6 @@
   min-block-size: 2.75rem;
   min-inline-size: 2.75rem;
   padding: 0 0.375rem;
-}
-
-:global(html[data-rc-window="low"]) .tab[aria-selected="true"] {
-  background: var(--rc-plate-raised);
-  box-shadow: inset 0 -0.1875rem 0 var(--rc-active);
 }
 
 :global(html[data-rc-window="low"]) .tab[aria-selected="false"] .tabName {
@@ -846,7 +845,6 @@
 
 :global(html[data-rc-window="low"]) .main {
   min-block-size: 0;
-  border-block-start: var(--rc-hairline) solid var(--rc-line);
 }
 
 :global(html[data-rc-window="low"]) .header {
@@ -855,6 +853,8 @@
   inset-inline-end: 0;
   padding: 0;
   border: 0;
+  background: var(--rc-plate-sunk);
+  box-shadow: inset 0 calc(0rem - var(--rc-hairline)) 0 var(--rc-line);
 }
 
 :global(html[data-rc-window="low"]) .close {
@@ -883,8 +883,7 @@
   scrollbar-width: none;
   inline-size: auto;
   padding: 0;
-  border-inline-end: 0;
-  border-block-end: var(--rc-hairline) solid var(--rc-line);
+  box-shadow: inset 0 calc(0rem - var(--rc-hairline)) 0 var(--rc-line);
 }
 
 :global(html[data-rc-window="tall"]) .tab {
@@ -897,10 +896,6 @@
   min-inline-size: max-content;
   padding: 0.25rem 0.125rem;
   font-size: var(--rc-text-s);
-}
-
-:global(html[data-rc-window="tall"]) .tab[aria-selected="true"] {
-  box-shadow: inset 0 0.1875rem 0 var(--rc-active);
 }
 
 :global(html[data-rc-window="tall"]) .main {

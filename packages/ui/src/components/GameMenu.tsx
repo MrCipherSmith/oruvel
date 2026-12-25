@@ -89,7 +89,7 @@ function MenuList() {
         {/* The Almanac: the menu closes and the book opens in its place. */}
         {bookConnected.value ? (
           <Entry
-            id="menu-book" glyph="stack" label={t("book.title")} cap={bookHotkey.value} note={t("book.menu.note")}
+            id="menu-book" glyph="book" label={t("book.title")} cap={bookHotkey.value} note={t("book.menu.note")}
             onSelect={() => {
               showMenuPage("closed");
               openBook();

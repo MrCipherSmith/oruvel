@@ -19,18 +19,13 @@ import { peopleLines } from "../view";
 import { windowClass } from "../windowClass";
 import { Sign } from "./BookSigns";
 import { BuildingSign } from "./BuildingSign";
+import { FrontGlyph } from "./frontGlyphs";
 import { CloseGlyph } from "./glyphs";
 import styles from "./RefBook.module.css";
 import plate from "./plate.module.css";
 
-/** An open book: two leaves and a spine. */
-export function BookGlyph() {
-  return (
-    <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true" fill-rule="evenodd">
-      <path d="M1 3c2.2-.8 4.4-.6 6.2.6v9.9C5.4 12.300 3.200 12.100 1 12.900ZM15 3c-2.200-.8-4.400-.6-6.200.6v9.900c1.800-1.200 4-1.400 6.200-.6Z" />
-    </svg>
-  );
-}
+/** An open book, as in the menu's row that leads here. */
+export const BookGlyph = () => <FrontGlyph name="book" />;
 
 function QuestionGlyph() {
   return (

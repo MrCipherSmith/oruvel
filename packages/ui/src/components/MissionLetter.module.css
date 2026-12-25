@@ -155,7 +155,7 @@
 
 .begin {
   padding: 0.4375rem 1rem;
-  border-radius: 1.25rem;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
   background: var(--rc-active);
   color: var(--rc-on-active);
   font-size: var(--rc-text-m);

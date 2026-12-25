@@ -103,13 +103,13 @@
   min-block-size: 5rem;
   padding: 0.875rem 1.375rem 0.875rem 1.125rem;
   border-radius: 0.25rem;
-  background: linear-gradient(100deg, var(--rc-slot-crop-gold), var(--rc-slot-accent-saffron));
+  background: var(--rc-slot-crop-gold);
   color: var(--rc-slot-opening-dark);
-  box-shadow: 0 0.75rem 2.5rem -0.75rem color-mix(in srgb, var(--rc-slot-accent-saffron) 60%, transparent), 0 0.125rem 0.5rem color-mix(in srgb, black 35%, transparent);
+  box-shadow: 0 0.125rem 0.5rem color-mix(in srgb, black 35%, transparent);
 }
 
 .primary:hover {
-  background: linear-gradient(100deg, color-mix(in srgb, var(--rc-slot-crop-gold) 72%, var(--rc-slot-accent-white)), color-mix(in srgb, var(--rc-slot-accent-saffron) 80%, var(--rc-slot-accent-white)));
+  background: color-mix(in srgb, var(--rc-slot-crop-gold) 72%, var(--rc-slot-accent-white));
 }
 
 .primary:focus-visible {
@@ -189,24 +189,11 @@
   opacity: 0.8;
 }
 
-.entry::before {
-  content: "";
-  position: absolute;
-  inset-block: 0.875rem;
-  inset-inline-start: 0;
-  inline-size: 0.1875rem;
-  border-radius: 0.125rem;
-  background: var(--rc-slot-accent-saffron);
-  opacity: 0;
-}
-
-.entry:hover::before,
-.entry:focus-visible::before {
-  opacity: 1;
-}
-
 .entry:hover {
   color: var(--rc-slot-crop-gold);
+  text-decoration: underline;
+  text-decoration-thickness: 0.0625rem;
+  text-underline-offset: 0.3125rem;
 }
 
 .entry:focus-visible {

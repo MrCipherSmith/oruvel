@@ -92,11 +92,11 @@ export function StepsGlyph() {
   );
 }
 
-/** Fold: an arrow head that comes down on a line, the edge the cards fold into. */
+/** Fold: an angle that points down, to the edge the cards fold into. No line under it: an arrow on a line is a file's sign. */
 export function FoldGlyph() {
   return (
     <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M2 12.2h12v1.8H2ZM8 10.4 3.2 5.2h3.2V2h3.2v3.2h3.2Z" />
+      <path d="M8 12 1.7 5.7 3.3 4.1 8 8.8l4.700-4.700 1.600 1.600Z" />
     </svg>
   );
 }
@@ -110,11 +110,11 @@ export function NextGlyph() {
   );
 }
 
-/** Open: the arrow head rises from the line. */
+/** Open: the same angle, upwards. */
 export function UnfoldGlyph() {
   return (
     <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M2 12.2h12v1.8H2ZM8 2l4.8 5.2H9.6v3.2H6.4V7.2H3.2Z" />
+      <path d="M8 4 14.300 10.300 12.700 11.900 8 7.200 3.300 11.900 1.700 10.300Z" />
     </svg>
   );
 }

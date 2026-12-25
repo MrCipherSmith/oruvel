@@ -28,6 +28,8 @@ const SHAPES = {
   sprout: "M7.1 14.8V9.4C4.2 9.3 2.2 7.3 2 4.2 4.7 4.1 6.7 5.2 7.6 7.2 8.2 4.3 10.4 2.2 14 2c.2 3.9-1.9 6.5-5.1 7.2v5.6Z",
   /** A stack of records: the saves. */
   stack: "M2 2.4h12v2.8H2ZM2 6.6h12v2.8H2ZM2 10.8h12v2.8H2Z",
+  /** An open book, two leaves and a spine: the Almanac. */
+  book: "M1 3c2.2-.8 4.4-.6 6.2.6v9.9C5.4 12.300 3.200 12.100 1 12.900ZM15 3c-2.200-.8-4.400-.6-6.200.6v9.900c1.800-1.200 4-1.400 6.200-.6Z",
   /** Two sliders: settings. */
   sliders: "M2 3.9h5.3a2.3 2.3 0 0 1 4.4 0H14v1.8h-2.3a2.3 2.3 0 0 1-4.4 0H2ZM2 10.3h2.3a2.3 2.3 0 0 1 4.4 0H14v1.8H8.7a2.3 2.3 0 0 1-4.4 0H2Z",
   forward: "M2 7h8.5L8 4.5 9.5 3l5 5-5 5L8 11.5 10.5 9H2Z",

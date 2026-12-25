@@ -93,12 +93,12 @@
   gap: 0.25rem;
   padding: 0.875rem 1.25rem 1rem;
   border-radius: 0.25rem;
-  background: linear-gradient(100deg, var(--rc-slot-crop-gold), var(--rc-slot-accent-saffron));
+  background: var(--rc-slot-crop-gold);
   color: var(--rc-slot-opening-dark);
 }
 
 .primary:hover {
-  background: linear-gradient(100deg, color-mix(in srgb, var(--rc-slot-crop-gold) 72%, var(--rc-slot-accent-white)), color-mix(in srgb, var(--rc-slot-accent-saffron) 80%, var(--rc-slot-accent-white)));
+  background: color-mix(in srgb, var(--rc-slot-crop-gold) 72%, var(--rc-slot-accent-white));
 }
 
 .primary:focus-visible,
