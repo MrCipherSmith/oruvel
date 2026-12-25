@@ -104,14 +104,12 @@ describe("a city on the map of mission 2", () => {
   it("runs a flood year on today's rules: the way in stays dry and the plain floods", () => {
     const content = loadMission2Content();
     const shipped = missionOf(content);
-    // The core does not know the strand goal and the housing steps yet, and says so instead of playing a wrong mission.
+    // The core does not know the strand goal yet, and says so instead of playing a wrong mission.
     const whole = joinMapForSim(content, frozen(), shipped);
     if (!whole.ok) throw new Error(whole.detail);
     expect(() => createSim(whole.value.content, whole.value.map, whole.value.mission, 7)).toThrow(/mission goals\[2\]/);
-    // Without them today's core can stand the map up. The line that builds those rules removes this cut.
-    const known: MissionSpec = {
-      ...shipped, goals: shipped.goals.filter((g) => g.kind !== "strand"), councilSteps: shipped.councilSteps.filter((s) => s.kind !== "housing_tier"),
-    };
+    // Without it today's core can stand the map up. The line that builds the strands removes this cut.
+    const known: MissionSpec = { ...shipped, goals: shipped.goals.filter((g) => g.kind !== "strand") };
     const sim = createSim(whole.value.content, whole.value.map, known, 7);
     const { view } = sim;
     const { layers } = view.grid;

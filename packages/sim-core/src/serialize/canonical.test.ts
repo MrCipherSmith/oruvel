@@ -71,6 +71,8 @@ describe("canonical state hash", () => {
       (state) => { state.allowedBuildings[0] = state.allowedBuildings[0] === 1 ? 0 : 1; },
       (state) => { state.allowedRoads[state.allowedRoads.length - 1] = state.allowedRoads[state.allowedRoads.length - 1] === 1 ? 0 : 1; },
       (state) => { state.goals = Int32Array.of(0, 0, 250); },
+      (state) => { state.sectorOrder.reverse(); },
+      (state) => { state.sectorsOff[3] = 1; },
       (state) => { state.annalNow[2] = (state.annalNow[2] as number) + 1; },
       (state) => { state.annals = new Int32Array(state.annalNow.length); },
     ];
@@ -197,7 +199,7 @@ describe("save document", () => {
     expect(Object.keys(doc.buildings.columns)).toEqual([...BUILDING_COLUMN_NAMES]);
     expect(Object.keys(doc.walkers.columns)).toEqual([...WALKER_COLUMN_NAMES]);
     expect(Object.keys(doc.city).sort()).toEqual([
-      ...CITY_SCALAR_NAMES, "allowedBuildings", "allowedRoads", "annalNow", "annals", "councilQuestions", "councilSteps", "debtKinds", "floodWeights", "freshRoads", "goals", "ledgerLastYear", "ledgerThisYear", "questionsAsked", "rng", "undoPieces",
+      ...CITY_SCALAR_NAMES, "allowedBuildings", "allowedRoads", "annalNow", "annals", "councilQuestions", "councilSteps", "debtKinds", "floodWeights", "freshRoads", "goals", "ledgerLastYear", "ledgerThisYear", "questionsAsked", "rng", "sectorOrder", "sectorsOff", "undoPieces",
     ].sort());
     expect(Object.keys(doc.pathQueue.columns)).toEqual([...PATH_QUEUE_COLUMN_NAMES]);
     expect(doc.pathQueue.count).toBe(2);

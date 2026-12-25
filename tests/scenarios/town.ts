@@ -140,7 +140,8 @@ export interface Town {
   fork(): Town;
 }
 
-export function townOf(sim: Sim): Town {
+/** `db` is the content the city was founded on: data set 1, unless a scenario of a later mission says otherwise. */
+export function townOf(sim: Sim, db: ContentDb = content): Town {
   const events: TimedTownEvent[] = [];
   const town: Town = {
     sim,
@@ -164,7 +165,7 @@ export function townOf(sim: Sim): Town {
       return applied.rejected.map((r) => r.reason);
     },
     eventsOf: (kind) => events.flatMap((e) => (e.event.kind === kind ? [{ ...(e.event as Extract<SimEvent, { kind: typeof kind }>), tick: e.tick }] : [])),
-    fork: () => townOf(loadSim(content, sim.serialize())),
+    fork: () => townOf(loadSim(db, sim.serialize()), db),
   };
   return town;
 }

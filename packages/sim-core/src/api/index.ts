@@ -7,19 +7,25 @@ export { DEV_COMMAND_KINDS, REJECT_REASONS, isDevCommand } from "./commands";
 export type {
   AnswerQuestionCommand, Command, CommandKind, CommandReceipt, ContinueMissionCommand, DemolishAreaCommand, DevCommand, DevFastForwardCommand,
   DevFillStorageCommand, DevGrantFundsCommand, DevSetNextFloodCommand, LoggedCommand,
+  SetSectorOrderCommand, SetTaxStepCommand, SetWageStepCommand, SwitchBuildingCommand, SwitchSectorCommand,
   PlaceBuildingCommand, PlaceLotsCommand, PlacePlotCommand, PlaceRectCommand, PlaceRoadCommand, RebuildCommand, RejectReason, Rejection,
   UndoLastPlacementCommand,
 } from "./commands";
 export type {
   BuildingAddedEvent, BuildingBurntEvent, BuildingRebuiltEvent, BuildingRemovedEvent, CouncilGiftEvent, CouncilQuestionAnsweredEvent, CouncilQuestionAskedEvent, CouncilQuestionMetEvent, CouncilQuestionMissedEvent, DevCommandUsedEvent, FireOutEvent,
   FireRiskMarkedEvent, FireStartedEvent, FloodChangedEvent, FloodForecastEvent, GoalChangedEvent, GoodsStoredEvent,
-  HouseAbandonedEvent, HouseTierChangedEvent, MissionContinuedEvent, MissionWonEvent, PlotChangedEvent, PlotHarvestedEvent,
-  ResidentsChangedEvent, RoadsChangedEvent, SimEvent, SimEventKind, TownFewEvent, TownLostEvent, TownWantEvent, WalkerDespawnedEvent, WalkerSpawnedEvent,
+  HouseAbandonedEvent, HouseTierChangedEvent, MissionContinuedEvent, MissionWonEvent, MonthSettledEvent, PlotChangedEvent, PlotHarvestedEvent,
+  ResidentsChangedEvent, RoadsChangedEvent, SimEvent, SimEventKind, StoresFullEvent, TownFewEvent, TownLostEvent, TownWantEvent, WalkerDespawnedEvent, WalkerSpawnedEvent,
 } from "./events";
 export type {
   BuildingsView, CartBlockAnswer, CitySummary, CouncilQuestionAnswer, CouncilStepAnswer, DemolishAnswer, FloodView, GoalAnswer, GridView, HouseAnswer, LedgerAnswer, LedgerLineAnswer,
   MissionView, PlacementAnswer, ReadonlyIntArray, RebuildAnswer, RoadStepAnswer, RouteAnswer, SimView, StartParameters, TroubleView, WalkersView,
 } from "./view";
+export type {
+  FamilyWaveAnswer, GoodFlowAnswer, KnotAnswer, LabourAnswer, MonthMoneyAnswer, ProducerAnswer, ProducerIdle, ProducerStock, RiseHold,
+  SectorAnswer, StrandAnswer, TierTaxAnswer, TreasuryAnswer, WareOrderAnswer,
+} from "./town";
+export type { HallState } from "../systems/economy/month";
 // Rule vocabulary the interface shows: what a building reports, what a house can lack, what
 // a walker is doing (the walker column `state`) and what a plot is doing (the building column `state`).
 export { BUILDING_REPORTS, CART_BLOCKS, PLACEMENT_WARNINGS, PLOT_CUT, PLOT_IDLE, PLOT_SOWN } from "../systems/city/rules";

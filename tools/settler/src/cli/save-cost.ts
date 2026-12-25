@@ -32,7 +32,7 @@ const { values } = parseArgs({
 });
 const wanted = Number(values.residents);
 const ticks = Number(values.ticks);
-const world = loadWorld();
+const world = await loadWorld();
 const { content, map, mission } = world.start;
 const yearTicks = content.calendar.ticksPerDay * content.calendar.daysPerMonth * content.calendar.months.length;
 

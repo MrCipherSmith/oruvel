@@ -2,7 +2,8 @@
 // They are reported with typed results and kept; the game never deletes or overwrites one
 // on its own, and never replaces the only good save (SAV-M7, SAV-X2, SAV-M10, SAV-M11).
 import { describe, expect, it } from "vitest";
-import { SAVE_VERSION } from "@rc/sim-core";
+import { loadContentFor } from "@rc/content";
+import { SAVE_VERSION, createSim, loadSim } from "@rc/sim-core";
 import type { Sim } from "@rc/sim-core";
 import { detectCompression } from "./compression";
 import { sealEnvelope } from "./envelope";
@@ -245,6 +246,20 @@ describe("autosave rotation", () => {
     expect(f.storage.records.get(first.slotId)).toBe(untouched);
     expect(must(await f.service.list())).toEqual(indexBefore);
     expect(must(await f.service.load(first.slotId, revive)).value.hash()).toBe(first.hash);
+  });
+
+  it("refuses a save handed the data of another mission, without marking it damaged; with its own data it loads", async () => {
+    const f = fixture();
+    const own = await loadContentFor("m02_clay_and_reed");
+    const map = { id: "bend", width: 24, height: 24, terrainIds: ["land"], layers: { terrain: new Uint8Array(24 * 24), height: new Uint8Array(24 * 24).fill(4) } };
+    const town = createSim(own, map, { id: "m02_clay_and_reed" }, 5);
+    must(await f.service.save("bend/manual/1", town.serialize(), stamp(9)));
+    const listed = must(await f.service.list()).slots.find((slot) => slot.slotId === "bend/manual/1");
+    expect(listed?.header?.missionId).toBe("m02_clay_and_reed");
+    expect(reason(await f.service.load("bend/manual/1", revive))).toBe("save.unsupported.otherMission");
+    expect(must(await f.service.list()).slots.every((slot) => slot.status !== "damaged")).toBe(true);
+    const right = await loadContentFor(listed?.header?.missionId ?? "");
+    expect(must(await f.service.load("bend/manual/1", (doc) => loadSim(right, doc))).value.hash()).toBe(town.hash());
   });
 
   it("refuses a save from a newer build without marking it damaged or stepping past it silently", async () => {

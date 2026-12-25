@@ -162,6 +162,13 @@ after "v4:".
 | `questionYear` **v8** | city scalar | `city.questionYear` | yes | the last year in which one was put, so that no year has two. v7: 0 |
 | `questionStage`, `questionRowPlusOne`, `questionTarget`, `questionSinceDay`, `questionAnswerBy`, `questionLastDay`, `questionBroken` **v8** | city scalars | `city.*`; stage 0 to 2, broken 0 or 1 | yes | the open question: 0 none, 1 asked, 2 taken on; its row; what was fixed on the day of asking; its days; whether a fire has ended one about days without fire. All 0 while none is open. v7: 0 |
 | `questionsMet`, `questionsMissed`, `questionsDeclined` **v8** | city scalars | `city.*`, 0 or more | yes | how the questions so far ended. v7: 0 |
+| `townRules` **v9** | city scalar | `city.townRules`, 0 or 1 | yes | 1 for a town founded on content with town rules (data set 2). Compared first of all on load: a town opened with the other data set is refused (`load.otherContent`) before anything is matched by id. v8: 0 |
+| `taxStep`, `wageStep` **v9** | city scalars | `city.*`, an index into the steps of economy.json | yes | the steward's choice. v8: 2, 2 (the defaults) |
+| `maxFamilies` **v9** | city scalar | `city.maxFamilies`, 0 or more | yes | the mission's own ceiling of families a month; 0 the housing table's. v8: 0 |
+| `fullStoreYear` **v9** | city scalar | `city.fullStoreYear`, 0 or more | yes | the year (from 1) whose months bring more families because the stores were full at the Reading before; 0 none. v8: 0 |
+| `sectorOrder` **v9** | `Uint8Array`, one sector a place | `city.sectorOrder`, mapped by the id table `sectors`; each sector once | yes | who is given hands first. v8: the order of the data |
+| `sectorsOff` **v9** | `Uint8Array`, one flag a sector | `city.sectorsOff`, mapped by the same table | yes | 1 while the whole sector is switched off. v8: zeros |
+| `buildings.off` **v9** | column, `Uint8Array` | yes, 0 or 1 | yes | 1 while the building itself is switched off; kept beside its sector's switch. v8: 0 |
 | `rescueGiftSent` **v4** | city scalar | `city.rescueGiftSent`, 0 or 1 | yes | 1 once "council.purse" has sent the mission's one rescue gift (FR-ECON-06). History, so stored. v3: 0 (no earlier build sent one; a city already below zero gets it in its first tick) |
 | `councilGrainDue` **v5** | city scalar | `city.councilGrainDue`, 0 to 65,535 | yes | units of grain the Council still owes the town's first store: the mission's `treasury.councilGrain` at creation (0 in a sandbox city), set to 0 by "council.grain" on the day it delivers. The one field of the rule: that the grain came is "nothing is owed", so it cannot come twice. v4: 0 (a town founded before the promise is owed nothing) |
 | `devCommandsUsed` **v3** | city scalar | `city.devCommandsUsed`, 0 or 1 | yes | 1 once any developer command was accepted; no command sets it back (FR-SAVE-16). The shell copies it into the envelope's stamp. v2: 0 |
@@ -196,7 +203,7 @@ drawn from the saved `flood` stream).
 | route cache, nearest-taker fields | `Derived.roads`, `Derived.takers` | the graph | emptied with the graph; a load starts with them empty, and results do not depend on them |
 | `count`, `firstFree` of each store | store | `alive` columns (`recountSlots`) | add and remove |
 | `grid.layers.overlayScratch` | scratch layer | nothing | filled on request for the active overlay; not checked |
-| census (residents, capacity, vacancy, workforce, jobs, employed), mood and its three parts | none: computed on request (`systems/city/census.ts`) | houses, tiers, `staff`, larders | never stored; `view.city()` and the systems compute it when they need it |
+| census (residents, capacity, vacancy, workforce, jobs, employed, seasonal hands, residents in a healer's care), mood and its parts | none: computed on request (`systems/city/census.ts`) | houses, tiers, `staff`, larders | never stored; `view.city()` and the systems compute it when they need it |
 | road access of a building, its access tile, efficiency, "no road" / "no workers" / "idle" | none: computed on request (`systems/city/rules.ts`) | `road`, `flood`, footprint, `staff` | never stored |
 | water level of a house, groundwater of a tile | none: computed on request | wells and their kinds; terrain | never stored |
 | expected yield of a plot and its three factors | none: computed on request (`systems/farm/farm.ts`) | fertility of its tiles, `work`, `staff`, the flood reach | never stored |
@@ -222,16 +229,17 @@ same whether the answer came from the cache or from a search, so a city that was
 | SF-02 | walker columns: kind, position, path cursor, load, home building, step count | [x] the walker columns; `routes` | [x] | [x] | [x] the same |
 | SF-02 | recent-tile memory; patrol route traces | [x] `traces` (one store for both) | [x] | [x] | [x] the same |
 | SF-02 | per house service timers | [x] `serviceUntil` | [x] | [x] | [x] the same |
-| SF-02 | reckoner-visit month per house | open: M2-05 | | | |
+| SF-02 | reckoner-visit month per house | [x] no field of its own: the house pays while the service `reckoning` of its `serviceUntil` row runs (D_m2_purse) | [x] | [x] | [x] the same |
 | SF-04 | staffed count per building | [x] `buildings.staff` | [x] | [x] | [x] the same |
-| SF-04 | sector order, wage step, on/off switches | open: M2-07 | | | |
+| SF-04 | sector order, wage step, on/off switches | [x] `sectorOrder`, `wageStep`, `sectorsOff`, `buildings.off` | [x] sectors remapped by `idTables.sectors` | [x] | [x] version 9. [x] `migrations/v8_to_v9.ts` in the save package |
 | SF-05 | per storage: stock per good; carter loads and destinations; idle-reason code | [x] `stock`; `walkers.goodPlusOne`, `amount`, `targetPlusOne`; `buildings.report` | [x] | [x] | [x] the same |
 | SF-05 | buffers, cycle progress, policy per good | open: M2-08, M2-09 | | | |
 | SF-10 | funds | [x] `funds` | [x] | [x] | [x] the same |
 | SF-10 | yearly ledger lines (this year and last) | [x] `ledgerThisYear`, `ledgerLastYear` | [x] | [x] | [x] version 3. [x] `migrations/v2_to_v3.ts` in the save package |
 | SF-10 | the Council's purse: yearly allowance, low-funds line, rescue gift sent | [x] `yearlyAllowance`, `lowFunds`, `rescueGiftSent` | [x] | [x] | [x] version 4. [x] `migrations/v3_to_v4.ts` in the save package |
 | SF-10 | the Council's grain for the first store: units still owed | [x] `councilGrainDue` | [x] | [x] | [x] version 5. [x] `migrations/v4_to_v5.ts` in the save package |
-| SF-10 | tax step (no debt-year counter: D_town_lost) | open: M2-10 | | | |
+| SF-10 | tax step (no debt-year counter: D_town_lost) | [x] `taxStep` | [x] | [x] | [x] version 9, the same |
+| SF-10 | a town that pays its own way: that it is one, its ceiling of families, the year a full store brings more; tax, wages and unpaid wages of each month | [x] `townRules`, `maxFamilies`, `fullStoreYear`; the last three fields of `annals` and `annalNow`; two more ledger lines | [x] | [x] | [x] version 9, the same |
 | SF-09 | goal progress; victory and the continuation chosen | [x] `goals`, `goalsMet` (progress is computed); `missionStatus`, `wonTickPlusOne` | [x] | [x] | [x] the same |
 | SF-09 | start parameters (SIM-X4): start date, purse, who pays wages, allowed kinds | [x] `startTick`, `startFunds`, `councilPaysWages`, `missionLimits`, `allowedBuildings`, `allowedRoads`; with `seed`, `mapId`, `missionId`, `sandbox` they are `view.start` | [x] | [x] | [x] the same |
 | SF-10 | the Council pays for deeds: the terms of the purse, the steps and which are paid, days without a fire | [x] `debtLimit`, `debtSelective`, `debtKinds`, `rescueGift`, `councilSteps`, `councilStepsPaid`, `fireFreeDays` | [x] | [x] | [x] version 6. [x] `migrations/v5_to_v6.ts` in the save package |

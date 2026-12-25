@@ -9,7 +9,7 @@ const { values } = parseArgs({
   args: process.argv.slice(2).filter((arg) => arg !== "--"),
   options: { seeds: { type: "string", default: "5" }, years: { type: "string", default: "6" } },
 });
-const world = loadWorld();
+const world = await loadWorld();
 const years = Number(values.years);
 let bad = 0;
 for (let seed = 1; seed <= Number(values.seeds); seed++) {

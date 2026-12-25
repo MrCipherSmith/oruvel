@@ -24,24 +24,26 @@
 //   fire_free_days  `target` days in a row on which no fire started while somebody lived in
 //                   the town, and at least `subject` residents now. A fire sets the count
 //                   (`fireFreeDays`) back to 0, and so does a day without a resident: an empty
-//                   valley earns nothing by waiting.
-// The first three are counted afresh from the state; the last depends on what happened
-// before, so its count is stored.
+//                   valley earns nothing by waiting;
+//   housing_tier    people living in houses of the tier `subject` or a better one, at least `target`.
+// All are counted afresh from the state but the days without a fire: they depend on what
+// happened before, so their count is stored.
 import type { ContentDb, MissionDef } from "@rc/content";
 import { INT32_MAX } from "../../kernel/fixed";
 import { SimLoadError } from "../../kernel/errors";
 import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext, SimState } from "../../kernel/state";
 import { emptyCensus, takeCensus } from "../city/census";
-import { LEDGER_STEPS, MISSION_PLAYING, bookFromCouncil, residentsOf, unitsInStores } from "./mission";
+import { LEDGER_STEPS, MISSION_PLAYING, bookIncome, residentsInTier, residentsOf, unitsInStores } from "./mission";
 
 /** Step conditions, in the order their codes are stored. New ones are added at the end. */
-export const STEP_KINDS = ["population", "watered", "stock", "fire_free_days"] as const;
+export const STEP_KINDS = ["population", "watered", "stock", "fire_free_days", "housing_tier"] as const;
 export type StepKind = (typeof STEP_KINDS)[number];
 const STEP_POPULATION = 0;
 const STEP_WATERED = 1;
 const STEP_STOCK = 2;
 const STEP_FIRE_FREE = 3;
+const STEP_HOUSING_TIER = 4;
 /** Numbers stored per step: kind, subject, target, rings. */
 export const STEP_FIELDS = 4;
 /** One bit per step is kept in a 32-bit scalar. */
@@ -67,7 +69,7 @@ export function readCouncilSteps(content: ContentDb, mission: MissionDef): Int32
   const steps = new Int32Array(list.length * STEP_FIELDS);
   for (let i = 0; i < list.length; i++) {
     const at = `[${String(i)}]`;
-    const step = (list as unknown[])[i] as { readonly kind?: unknown; readonly atLeast?: unknown; readonly good?: unknown; readonly days?: unknown; readonly residents?: unknown; readonly rings?: unknown } | null;
+    const step = (list as unknown[])[i] as { readonly kind?: unknown; readonly atLeast?: unknown; readonly good?: unknown; readonly days?: unknown; readonly residents?: unknown; readonly tier?: unknown; readonly rings?: unknown } | null;
     if (typeof step !== "object" || step === null) return bad(at);
     const kind = (STEP_KINDS as readonly unknown[]).indexOf(step.kind);
     let subject = 0;
@@ -79,6 +81,9 @@ export function readCouncilSteps(content: ContentDb, mission: MissionDef): Int32
       if (!isWhole(step.residents, 1)) return bad(`${at}.residents`);
       subject = step.residents;
       target = step.days;
+    } else if (kind === STEP_HOUSING_TIER) {
+      if (!isWhole(step.tier, 0) || step.tier >= content.housing.tiers.length) return bad(`${at}.tier`);
+      subject = step.tier;
     }
     if (kind < 0 || !isWhole(target, 1) || !isWhole(step.rings, 1)) return bad(at);
     steps.set([kind, subject, target, step.rings], i * STEP_FIELDS);
@@ -100,6 +105,8 @@ export function stepValue(ctx: SimContext, index: number): number {
     }
     case STEP_STOCK:
       return unitsInStores(ctx, (steps[index * STEP_FIELDS + 1] as number) - 1);
+    case STEP_HOUSING_TIER:
+      return residentsInTier(ctx.state, steps[index * STEP_FIELDS + 1] as number);
     default:
       return ctx.state.fireFreeDays;
   }
@@ -128,12 +135,13 @@ function councilSteps(ctx: SimContext): void {
   for (let i = 0; i < stepCount(state); i++) {
     if (stepPaid(state, i) || !stepHolds(ctx, i)) continue;
     const amount = steps[i * STEP_FIELDS + 3] as number;
-    if (!bookFromCouncil(state, LEDGER_STEPS, amount)) continue;
+    if (!bookIncome(state, LEDGER_STEPS, amount)) continue;
     state.councilStepsPaid |= 1 << i;
     const kind = steps[i * STEP_FIELDS] as number;
     const subject = steps[i * STEP_FIELDS + 1] as number;
     ctx.events.push({
       kind: "councilStepPaid", step: i, condition: STEP_KINDS[kind] as StepKind, good: kind === STEP_STOCK ? subject - 1 : -1,
+      tier: kind === STEP_HOUSING_TIER ? subject : -1,
       target: steps[i * STEP_FIELDS + 2] as number, amount, funds: state.funds,
     });
   }

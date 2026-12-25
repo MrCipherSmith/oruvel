@@ -96,7 +96,7 @@ export function newcomersStayAway(ctx: SimContext, census: Census): boolean {
 
 /** True when at least one family sets out for the town as counted (systems/housing/migration.ts has the number). */
 function familiesSetOut(ctx: SimContext, census: Census): boolean {
-  return census.vacancy > 0 && moodOf(ctx.content, census).total >= ctx.content.housing.migrationMinMood && !newcomersStayAway(ctx, census);
+  return census.vacancy > 0 && moodOf(ctx, census).total >= ctx.content.housing.migrationMinMood && !newcomersStayAway(ctx, census);
 }
 
 function countWant(ctx: SimContext, want: TownWant, before: number, met: boolean): number {

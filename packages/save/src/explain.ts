@@ -41,6 +41,7 @@ const STEP_OF_REASON: Readonly<Record<Exclude<SaveFailureReason, `save.corrupt.$
   "save.unsupported.noEstimateApi": "save.next.exportCopy",
   "save.unsupported.versionTooNew": "save.next.updateGame",
   "save.unsupported.versionTooOld": "save.next.tellDeveloper",
+  "save.unsupported.otherMission": "save.next.updateGame",
   "save.unsupported.tooLarge": "save.next.tellDeveloper",
   "save.unsupported.notEncodable": "save.next.tellDeveloper",
   "save.unsupported.byteOrder": "save.next.tellDeveloper",

@@ -166,6 +166,7 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   const savedStepKinds = requireStrings(tables["stepKinds"], "idTables.stepKinds");
   const savedQuestionKinds = requireStrings(tables["questionKinds"], "idTables.questionKinds");
   const savedAnnalFields = requireStrings(tables["annalFields"], "idTables.annalFields");
+  const savedSectors = requireStrings(tables["sectors"], "idTables.sectors");
   const goodMap = remapTable(savedGoods, content.goods);
   const serviceMap = remapTable(savedServices, content.services);
   const terrainMap = remapTable(savedTerrain, content.terrain);
@@ -176,6 +177,11 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   // --- city ---
   const city = raw["city"];
   if (!isObject(city)) bad("city");
+  // A town is held to the data set it was founded on: asked first, before any id is looked up.
+  const townRules = requireInt(city["townRules"], 0, 1, "city.townRules");
+  if (townRules !== (content.town === null ? 0 : 1)) {
+    throw new SimLoadError("load.otherContent", `mission "${raw["missionId"] as string}" was founded ${townRules === 1 ? "with" : "without"} the town rules, this content is ${townRules === 1 ? "without" : "with"} them`);
+  }
   const seed = requireInt(city["seed"], -0x80000000, 0x7fffffff, "city.seed");
   const tick = requireInt(city["tick"], 0, 0x7fffffff, "city.tick");
   const today = (tick / content.calendar.ticksPerDay) | 0;
@@ -274,6 +280,37 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
       allowedRoads.fill(1);
     }
   }
+  // Tax, wages and the order of hands. Sectors by id: one the save does not know is served last, one the content lost is left out.
+  const taxStep = requireInt(city["taxStep"], 0, content.economy.taxStepsPercent.length - 1, "city.taxStep");
+  const wageStep = requireInt(city["wageStep"], 0, content.labour.wageSteps.length - 1, "city.wageStep");
+  const maxFamilies = requireInt(city["maxFamilies"], 0, 0x7fffffff, "city.maxFamilies");
+  const fullStoreYear = requireInt(city["fullStoreYear"], 0, 0x7fffffff, "city.fullStoreYear");
+  const sectorCount = content.labour.sectors.length;
+  const sectorOrder = new Uint8Array(sectorCount);
+  const sectorsOff = new Uint8Array(sectorCount);
+  {
+    const savedOrder = city["sectorOrder"];
+    const savedOff = city["sectorsOff"];
+    if (!(savedOrder instanceof Uint8Array) || savedOrder.length !== savedSectors.length) bad("city.sectorOrder");
+    if (!(savedOff instanceof Uint8Array) || savedOff.length !== savedSectors.length) bad("city.sectorsOff");
+    const sectorMap = remapTable(savedSectors, content.labour.sectors);
+    const savedSeen = new Uint8Array(savedSectors.length);
+    const placed = new Uint8Array(sectorCount);
+    let next = 0;
+    for (let i = 0; i < savedSectors.length; i++) {
+      const saved = (savedOrder as Uint8Array)[i] as number;
+      const flag = (savedOff as Uint8Array)[i] as number;
+      if (saved >= savedSectors.length || savedSeen[saved] === 1) bad("city.sectorOrder");
+      if (flag > 1) bad("city.sectorsOff");
+      savedSeen[saved] = 1;
+      if (flag === 1 && (sectorMap[i] as number) >= 0) sectorsOff[sectorMap[i] as number] = 1;
+      const sector = sectorMap[saved] as number;
+      if (sector < 0 || placed[sector] === 1) continue;
+      placed[sector] = 1;
+      sectorOrder[next++] = sector;
+    }
+    for (let s = 0; s < sectorCount; s++) if (placed[s] === 0) sectorOrder[next++] = s;
+  }
   // Goals: kinds by name, goods by id.
   const savedGoals = city["goals"];
   if (!(savedGoals instanceof Int32Array) || savedGoals.length % GOAL_FIELDS !== 0 || savedGoals.length > MAX_GOALS * GOAL_FIELDS) bad("city.goals");
@@ -306,6 +343,8 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     if (STEP_KINDS[kind] === "stock") {
       if (subject < 0) bad("city.councilSteps");
       if (subject > 0) councilSteps[k + 1] = remapped(goodMap, savedGoods, subject - 1, "good") + 1;
+    } else if (STEP_KINDS[kind] === "housing_tier") {
+      if (subject < 0 || subject >= content.housing.tiers.length) throw new SimLoadError("load.inconsistent", "a step names a housing tier the content does not have");
     } else if (STEP_KINDS[kind] === "fire_free_days" ? subject < 1 : subject !== 0) bad("city.councilSteps");
     if ((councilSteps[k + 2] as number) < 1 || (councilSteps[k + 3] as number) < 1) bad("city.councilSteps");
   }
@@ -443,6 +482,7 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     if ((buildings.builtDay[i] as number) > today) throw new SimLoadError("load.inconsistent", `building ${String(i)} was built in the future`);
     // A risk above the present cap (the data lowered it since the save) stands at the cap.
     if ((buildings.fireRisk[i] as number) > content.risk.eventAt) buildings.fireRisk[i] = content.risk.eventAt;
+    if ((buildings.off[i] as number) > 1) bad("buildings.columns.off");
     const ruin = buildings.ruin[i] as number;
     if (ruin > RUIN_REBUILT || (ruin === RUIN_RUBBLE && buildings.burnDays[i] !== 0)) throw new SimLoadError("load.inconsistent", `building ${String(i)} is rubble in a way the rules do not know`);
   }
@@ -608,7 +648,8 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     townStood, famineMonths, thirstMonths, fewMonths,
     questionFromYear, questionAskDays, questionAnswerDays, questionYear, questionStage, questionRowPlusOne, questionTarget,
     questionSinceDay, questionAnswerBy, questionLastDay, questionBroken, questionsMet, questionsMissed, questionsDeclined,
-    floodWeights, ledgerThisYear, ledgerLastYear, allowedBuildings, allowedRoads, debtKinds, goals, councilSteps, councilQuestions, questionsAsked, annals, annalNow,
+    townRules, taxStep, wageStep, maxFamilies, fullStoreYear,
+    floodWeights, ledgerThisYear, ledgerLastYear, allowedBuildings, allowedRoads, debtKinds, sectorOrder, sectorsOff, goals, councilSteps, councilQuestions, questionsAsked, annals, annalNow,
     rng, grid, buildings, walkers, queue, pathQueue, undoPieces, freshRoads, stock, serviceUntil, routes, traces,
     mapId: raw["mapId"] as string,
     missionId: raw["missionId"] as string,

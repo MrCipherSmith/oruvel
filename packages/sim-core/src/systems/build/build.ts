@@ -319,6 +319,11 @@ function checkRect(
   }
   if (kind.needsGroundwater && state.sandbox === 0 && !hasGroundwater(grid, content, x, y)) return fail("reject.building.groundwater", x, y);
   if (state.buildings.count >= MAX_SLOTS) return fail("reject.building.limit", x, y);
+  // One of its kind in a town (the hall). Its rubble still counts: it is rebuilt or cleared first.
+  if (kind.onePerTown) {
+    const b = state.buildings;
+    for (let i = 0; i < b.highWater; i++) if (b.alive[i] === 1 && b.kind[i] === kindIndex) return fail("reject.building.onePerTown", x, y);
+  }
   if (!canAfford(state, spent + placementCost(kind, w, h), kindIndex)) return fail("reject.funds.short", x, y);
   return null;
 }

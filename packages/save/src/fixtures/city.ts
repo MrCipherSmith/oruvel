@@ -92,6 +92,9 @@ function indexOf(table: readonly { readonly id: string }[], id: string): number 
  * every town keeps by itself: ten months are closed by the time of the save.
  * And what version 8 added: the Council's questions, of which one fits this town at the turn of
  * the second year; it is taken on two days later and still runs when the save is taken.
+ * Version 9 added the state of a town that pays its own way. This city is played with data set 1,
+ * which has no such rules: its file holds that state as every town of mission 1 has it, at rest.
+ * A town that uses it is saved and loaded in tests/scenarios/purse.test.ts.
  */
 function fixtureMission(content: ContentDb): MissionDef {
   return {

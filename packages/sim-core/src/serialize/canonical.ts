@@ -1,7 +1,7 @@
 // The canonical walk over the state for hashing. It visits exactly the fields that
 // `encode.ts` writes into a SaveDoc, in the same order and from the same lists
 // (CITY_SCALAR_NAMES, the undo pieces, the fresh road tiles, flood weights, the two ledger years, the
-// mission's allowed kinds, goals, paid steps and questions, the annals, RNG words, GRID_LAYER_NAMES,
+// mission's allowed kinds, the order and the switches of the sectors, goals, paid steps and questions, the annals, RNG words, GRID_LAYER_NAMES,
 // *_COLUMN_NAMES, the pending commands, the path queue, the side stores: goods held, service
 // timers, routes, traces), so
 // "the hash of the state" and "the hash of the canonical serialisation" are the same
@@ -64,6 +64,20 @@ export function hashCommand(h: number, command: Command): number {
       return hashString(h, command.choice);
     case "answerQuestion":
       return hashInt(h, command.take ? 1 : 0);
+    case "setTaxStep":
+    case "setWageStep":
+      return hashInt(h, command.step);
+    case "setSectorOrder":
+      h = hashInt(h, command.order.length);
+      for (let i = 0; i < command.order.length; i++) h = hashString(h, command.order[i] as string);
+      return h;
+    case "switchSector":
+      h = hashString(h, command.sector);
+      return hashInt(h, command.on ? 1 : 0);
+    case "switchBuilding":
+      h = hashInt(h, command.x);
+      h = hashInt(h, command.y);
+      return hashInt(h, command.on ? 1 : 0);
     case "devGrantFunds":
       return hashInt(h, command.amount);
     case "devSetNextFlood":
@@ -93,6 +107,8 @@ export function hashState(state: SimState): number {
   h = hashArray(h, state.allowedBuildings, state.allowedBuildings.length);
   h = hashArray(h, state.allowedRoads, state.allowedRoads.length);
   h = hashArray(h, state.debtKinds, state.debtKinds.length);
+  h = hashArray(h, state.sectorOrder, state.sectorOrder.length);
+  h = hashArray(h, state.sectorsOff, state.sectorsOff.length);
   h = hashInt(h, state.goals.length);
   h = hashArray(h, state.goals, state.goals.length);
   h = hashInt(h, state.councilSteps.length);

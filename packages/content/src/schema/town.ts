@@ -67,6 +67,8 @@ export interface TownDef {
   readonly unpaidWagesMood: number;
   /** Whether field hands outside their season count as unemployed. */
   readonly seasonalHandsAreIdle: boolean;
+  /** Index into `ContentDb.services`: a resident is in a healer's care while this service's timer of the house runs (`MoodDef.healedBonus`). */
+  readonly healService: number;
   /** Share of its output room at which a producer sends its carter. */
   readonly sendAtPercent: number;
   /** Share of its input room at or below which a workshop asks for more. */

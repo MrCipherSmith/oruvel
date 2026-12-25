@@ -4,8 +4,9 @@
 // the newest messages. So that the story of a town can be told long after, and the same way
 // after a load, the simulation writes down at each month's end how many lived in the town,
 // who came, who left and why, what burnt, what was cut and stored, and what stood. No rule
-// reads a row except two: "did the town grow this month" and "was a family burnt out lately"
-// (systems/mission/trouble.ts). The interface chooses months from the rows and words them.
+// reads a row except three: "did the town grow this month" and "was a family burnt out lately"
+// (systems/mission/trouble.ts), and "were the last month's wages paid in full"
+// (systems/economy/month.ts). The interface chooses months from the rows and words them.
 //
 // HOW A ROW IS MADE. `annalNow` holds the running month. The rules add to its counters where
 // the thing happens (`tally`), and "trouble.month" closes it on the first tick of the next
@@ -53,6 +54,8 @@ export const ANNAL_FIELDS = [
   "posts", "stalls", "wells", "stores", "plots",
   /** Rings in the purse at the month's end. */
   "funds",
+  /** Rings of tax gathered, wages paid, and wages the purse could not pay (systems/economy/month.ts). */
+  "tax", "wages", "wagesUnpaid",
 ] as const;
 export type AnnalField = (typeof ANNAL_FIELDS)[number];
 /** Why people left: the fields that count them. */
@@ -89,6 +92,9 @@ export const ANNAL_BURNT_OTHERS = at("burntOthers");
 export const ANNAL_REBUILT = at("rebuilt");
 export const ANNAL_HARVEST_CUT = at("harvestCut");
 export const ANNAL_HARVEST_STORED = at("harvestStored");
+export const ANNAL_TAX = at("tax");
+export const ANNAL_WAGES = at("wages");
+export const ANNAL_WAGES_UNPAID = at("wagesUnpaid");
 
 /** Adds to a counter of the running month. */
 export function tally(state: SimState, field: number, amount: number): void {

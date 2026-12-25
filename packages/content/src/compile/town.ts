@@ -115,7 +115,7 @@ export interface TownRefs {
   readonly labour: LabourDef;
 }
 
-const TOWN_KEYS = ["_note", "roads", "tax", "wages", "seasonalHandsAreIdle", "mood", "production", "fullStore"];
+const TOWN_KEYS = ["_note", "roads", "tax", "wages", "seasonalHandsAreIdle", "healService", "mood", "production", "fullStore"];
 
 /** The road kinds with the paving rules of the town rules added. */
 export function paveRoads(roads: readonly RoadKindDef[], raw: unknown, housing: HousingDef): RoadKindDef[] {
@@ -188,6 +188,9 @@ export function compileTown(raw: unknown, refs: TownRefs): TownDef {
     throw new ContentError("town.wages.unpaidMood", "unpaid wages must not weigh less than the lowest wage step");
   }
 
+  const healService = refIndex(services, doc["healService"], "town.healService", "service");
+  if (!buildings.some((b) => b.service === healService)) throw new ContentError("town.healService", "no building sends out a walker for this service");
+
   const production = asObject(doc["production"], "town.production");
   rejectUnknownKeys(production, "town.production", ["sendAtPercent", "askAtPercent"]);
   const fullStore = asObject(doc["fullStore"], "town.fullStore");
@@ -199,6 +202,7 @@ export function compileTown(raw: unknown, refs: TownRefs): TownDef {
     wagesForFilledJobsOnly: asBool(wages["filledJobsOnly"], "town.wages.filledJobsOnly"),
     unpaidWagesMood,
     seasonalHandsAreIdle: asBool(doc["seasonalHandsAreIdle"], "town.seasonalHandsAreIdle"),
+    healService,
     sendAtPercent: asInt(production["sendAtPercent"], "town.production.sendAtPercent", 1, 100),
     askAtPercent: percent(production["askAtPercent"], "town.production.askAtPercent"),
     fullStoreMonths: asInt(fullStore["months"], "town.fullStore.months", 1, MAX_MONTHS),

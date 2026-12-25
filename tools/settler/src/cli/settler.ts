@@ -14,7 +14,7 @@ const { values } = parseArgs({
   },
 });
 const saveAt = values["save-at"];
-const result = runSettler(loadWorld(values.mission), Number(values.seed), {
+const result = runSettler(await loadWorld(values.mission), Number(values.seed), {
   years: Number(values.years), ...(saveAt === undefined ? {} : { saveAtTick: Number(saveAt) }),
 });
 const { yearly, ...rest } = result.report;

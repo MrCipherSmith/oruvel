@@ -37,6 +37,7 @@ export const BUILDING_REPORTS = [
   "report.fire.burning",
   "report.fire.rubble",
   "report.plot.underWater",
+  "report.switchedOff",
 ] as const;
 export type BuildingReport = (typeof BUILDING_REPORTS)[number];
 export const REPORT_NONE = 0;
@@ -51,6 +52,8 @@ export const REPORT_BURNING = 8;
 export const REPORT_RUBBLE = 9;
 /** A plot that holds cut crop stands under water: the crop waits, nothing is lost. */
 export const REPORT_PLOT_UNDER_WATER = 10;
+/** The steward keeps the building, or its whole sector, switched off. Answered from the state like the first three. */
+export const REPORT_SWITCHED_OFF = 11;
 
 export function kindOf(content: ContentDb, buildings: BuildingStore, slot: number): BuildingKindDef {
   const kind = content.buildings[buildings.kind[slot] as number];
@@ -271,8 +274,25 @@ function leftoverCarters(ctx: SimContext, slot: number, plot: PlotDef): number {
   return loads < limit ? loads : limit;
 }
 
-/** Workers a building needs now (FR-LABR-02, FR-FARM-03). */
+/**
+ * True while the steward keeps the building or its whole sector switched off (PRD FR-LABR-05;
+ * systems/economy/orders.ts). Such a building asks for no hands, has none and does not work;
+ * nothing it holds is lost.
+ */
+export function isSwitchedOff(ctx: SimContext, slot: number): boolean {
+  const state = ctx.state;
+  if (state.buildings.off[slot] === 1) return true;
+  const sector = kindOf(ctx.content, state.buildings, slot).sector;
+  return sector >= 0 && state.sectorsOff[sector] === 1;
+}
+
+/** Workers a building needs now (FR-LABR-02, FR-FARM-03): none while it is switched off. */
 export function workersNeededBy(ctx: SimContext, slot: number): number {
+  return isSwitchedOff(ctx, slot) ? 0 : workersAskedBy(ctx, slot);
+}
+
+/** Workers a building would need now if nothing were switched off. */
+export function workersAskedBy(ctx: SimContext, slot: number): number {
   const b = ctx.state.buildings;
   if (b.ruin[slot] === RUIN_RUBBLE) return 0;
   const kind = kindOf(ctx.content, b, slot);
@@ -300,16 +320,17 @@ export function staffOf(ctx: SimContext, slot: number): number {
   return staff < needed ? staff : needed;
 }
 
-/** Staffed / needed in percent (FR-LABR-04); 100 for a building that needs nobody. */
+/** Staffed / needed in percent (FR-LABR-04); 100 for a building that needs nobody, 0 for one that is switched off. */
 export function efficiencyPercent(ctx: SimContext, slot: number): number {
+  if (isSwitchedOff(ctx, slot)) return 0;
   const needed = workersNeededBy(ctx, slot);
   if (needed === 0) return hasRoadAccess(ctx, slot) ? 100 : 0;
   return ((staffOf(ctx, slot) * 100) / needed) | 0;
 }
 
-/** True when the building has road access and enough hands to work at all. */
+/** True when the building has road access and enough hands to work at all, and is not switched off. */
 export function isWorking(ctx: SimContext, slot: number): boolean {
-  if (!hasRoadAccess(ctx, slot)) return false;
+  if (isSwitchedOff(ctx, slot) || !hasRoadAccess(ctx, slot)) return false;
   const needed = workersNeededBy(ctx, slot);
   if (needed === 0) return true;
   const percent = ((staffOf(ctx, slot) * 100) / needed) | 0;

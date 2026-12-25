@@ -22,6 +22,7 @@ import { ageRoads } from "../systems/build/build";
 import { labourAssignSystem } from "../systems/city/labour";
 import { farmGrowSystem } from "../systems/farm/farm";
 import { cartageSendSystem } from "../systems/goods/cartage";
+import { economyMonthSystem } from "../systems/economy/month";
 import { housingEvaluateSystem } from "../systems/housing/housing";
 import { migrationSendSystem } from "../systems/housing/migration";
 import { councilGrainSystem, councilPurseSystem, ledgerYearSystem, missionCheckSystem } from "../systems/mission/mission";
@@ -95,34 +96,48 @@ const roadsAgeSystem: SystemDef<SimContext> = { id: "roads.age", cadence: "daily
  * THE system order. Every tick, after queued commands were applied, the due systems run
  * in exactly this order:
  *
- *   1. flood.year        first tick of a year                the drawn strength takes effect; fertility carries over
- *   2. ledger.year       first tick of a year                this year's ledger lines become last year's
- *   3. council.purse     every tick                          the yearly allowance at a year's turn; the one rescue gift below zero, where the mission has one
- *   4. council.grain     first tick of a day                 the grain a mission promised goes to the first granary with a road, once
- *   5. council.question  first tick of a day                 the open question is answered, met or missed by its day; the year's question is put
- *   6. flood.silt        first tick of a day                 tiles under water gain fertility
- *   7. flood.reading     first tick of a day                 on the forecast day: next year's strength and the forecast
- *   8. roads.age         first tick of a day                 the refund days of fresh road tiles count down
- *   9. fire.burn         first tick of a day                 fires spread, burn a day shorter, and burn buildings down
- *  10. labour.assign     first tick of a day                 the workforce is shared out among the buildings
- *  11. trouble.month     first tick of a month               the month is written down; famine, thirst and an emptied town are counted
- *  12. migration.send    first tick of a day                 the month's families are set; one family sets out
- *  13. housing.evaluate  monthly, staggered by building slot houses check their needs, rise, fall, eat
- *  14. fire.risk         monthly, staggered by building slot fire risk rises; at the cap a fire may start
- *  15. farm.grow         daily, staggered by building slot   plots are sown, grow and are cut
- *  16. paths.serve       every tick                          waiting path requests, within the tick's budget
- *  17. patrol.send       daily, staggered by building slot   buildings send their patrol walker
- *  18. cartage.send      daily, staggered by building slot   plots send carters, stalls their buyer
- *  19. walkers.move      every tick                          walkers take their routes, advance, serve and hand over
- *  20. council.steps     every tick                          the steps of the mission the town has reached are paid, each once
- *  21. mission.check     every tick                          goals are counted; the tick they all hold is the victory
- *  22. flood.level       every tick, last                    the water takes the level of the NEXT tick
+ *   1. economy.month     first tick of a month               the month that ended is settled: tax comes in, wages go out (town rules only)
+ *   2. flood.year        first tick of a year                the drawn strength takes effect; fertility carries over
+ *   3. ledger.year       first tick of a year                this year's ledger lines become last year's
+ *   4. council.purse     every tick                          the yearly allowance at a year's turn; the one rescue gift below zero, where the mission has one
+ *   5. council.grain     first tick of a day                 the grain a mission promised goes to the first granary with a road, once
+ *   6. council.question  first tick of a day                 the open question is answered, met or missed by its day; the year's question is put
+ *   7. flood.silt        first tick of a day                 tiles under water gain fertility
+ *   8. flood.reading     first tick of a day                 on the forecast day: next year's strength and the forecast
+ *   9. roads.age         first tick of a day                 the refund days of fresh road tiles count down
+ *  10. fire.burn         first tick of a day                 fires spread, burn a day shorter, and burn buildings down
+ *  11. labour.assign     first tick of a day                 the workforce is shared out among the buildings
+ *  12. trouble.month     first tick of a month               the month is written down; famine, thirst and an emptied town are counted
+ *  13. migration.send    first tick of a day                 the month's families are set; one family sets out
+ *  14. housing.evaluate  monthly, staggered by building slot houses check their needs, rise, fall, eat
+ *  15. fire.risk         monthly, staggered by building slot fire risk rises; at the cap a fire may start
+ *  16. farm.grow         daily, staggered by building slot   plots are sown, grow and are cut
+ *  17. paths.serve       every tick                          waiting path requests, within the tick's budget
+ *  18. patrol.send       daily, staggered by building slot   buildings send their patrol walker
+ *  19. cartage.send      daily, staggered by building slot   plots send carters, stalls their buyer
+ *  20. walkers.move      every tick                          walkers take their routes, advance, serve and hand over
+ *  21. council.steps     every tick                          the steps of the mission the town has reached are paid, each once
+ *  22. mission.check     every tick                          goals are counted; the tick they all hold is the victory
+ *  23. flood.level       every tick, last                    the water takes the level of the NEXT tick
  *
  * A patrol walker sent in a tick therefore chooses its first direction in that same tick,
  * and a path request made in a tick is answered from the next tick on. New systems are
  * inserted here and nowhere else; changing this order changes replay hashes.
+ *
+ * PLACES KEPT for the systems of mission 2 that are still to come (docs/planning/m2-build-plan.md,
+ * lines 2 and 3). Each does nothing in content without town rules, so that taking its place
+ * leaves mission 1 as it is:
+ *
+ *   order.wares      after 6, council.question     first tick of a day    Naveth's order is asked for, sent on its last day, judged
+ *   knots.month      after 12, trouble.month       first tick of a month  the knots are looked at: the month's row is written, its families are not yet set
+ *   wave.families    after knots.month             first tick of a month  the families who come together are announced, and come; before migration.send counts the places left
+ *   goods.produce    after 16, farm.grow           daily, staggered       producers work a day; before cartage.send, so that what is ready is carted the same day
+ *
+ * Carters of producers and buyers of household goods belong to "cartage.send" (19) and what a
+ * house uses up to "housing.evaluate" (14): they are more work for these systems, not new ones.
  */
 export const SYSTEM_ORDER: readonly SystemDef<SimContext>[] = [
+  economyMonthSystem,
   floodYearSystem,
   ledgerYearSystem,
   councilPurseSystem,

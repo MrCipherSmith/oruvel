@@ -26,7 +26,7 @@ import { placeBuilding, placeLots, placePlot, placeRoad } from "./dsl";
 import { TICKS_PER_DAY, TICKS_PER_YEAR, TOWN, content, goodIndex, monthStart, slotsOf, strictMission, townOf, valley } from "./town";
 import type { Town } from "./town";
 
-const world = loadWorld();
+const world = await loadWorld();
 const BARLEY = goodIndex("barley");
 const SEED = 1;
 const strengthId = (index: number): string => content.flood?.strengths[index]?.id ?? "";

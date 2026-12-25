@@ -26,7 +26,11 @@ export interface YearRow {
   readonly flood: string;
   readonly population: number;
   readonly funds: number;
-  /** The year's ledger as the view gives it: rings by line, spending negative. */
+  /**
+   * The year's ledger as the view gives it: rings by line, spending negative. A town that pays its
+   * own way settles a month on the first tick after it, so the last row lacks the tax and the
+   * wages of its last month; an earlier row has them.
+   */
   readonly ledger: Readonly<Record<string, number>>;
   /** Food in granaries at the end of the year, and its highest amount on any day of the year. */
   readonly stored: number;
@@ -525,9 +529,12 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
       tiers[tier] = (tiers[tier] ?? 0) + (b.residents[i] as number);
     }
     const eaten = Math.round(need / content.housing.foodResidentsPerUnitMonth);
+    const rings = (of: "thisYear" | "lastYear"): Record<string, number> => Object.fromEntries(view.ledger().lines.map((entry) => [entry.line.replace("ledger.", ""), entry[of]]));
+    const before = yearly.pop();
+    if (before !== undefined) yearly.push({ ...before, ledger: rings("lastYear") });
     yearly.push({
       year, flood: strengths[floodOfYear] ?? "none", population: city.population, funds: city.funds,
-      ledger: Object.fromEntries(view.ledger().lines.map(({ line, thisYear }) => [line.replace("ledger.", ""), thisYear])),
+      ledger: rings("thisYear"),
       stored: food.stored, storedPeak, onPlots: food.onPlots, harvested,
       handedOut: harvested - (food.outside - foodBefore), need: eaten, surplus: harvested - eaten,
       plots, lots, tiers, mood: city.mood, employed: city.employed, workforce: city.workforce, jobs: city.jobs,
