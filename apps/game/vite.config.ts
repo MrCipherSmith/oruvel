@@ -12,7 +12,7 @@ import { headersForPath, parseHeadersFile } from "./build/pagesHeaders.js";
 // single source:
 //   - dev server: `/kit/<category>/<name>.glb` is read from `assets/built/` on every request,
 //     so a rebuilt model shows after a page reload;
-//   - `vite build`: every `.glb` found there is emitted into `dist/web/kit/`.
+//   - `vite build`: the models of `build/shippedModels.json` are emitted into `dist/web/kit/`.
 // When `assets/built/` does not exist the build still succeeds and warns; the page then fails
 // with a readable message only if it is asked for kit models (`?kit=1`).
 const BUILT_ASSETS = fileURLToPath(new URL("../../assets/built", import.meta.url));
@@ -36,6 +36,13 @@ function listGlb(dir: string, prefix = ""): string[] {
   }
   return found;
 }
+
+/**
+ * The models a build ships and keeps offline: those the game can show, not every built one, so
+ * that a mission that cannot be played yet costs no download. A test holds the list to the
+ * tables of the renderer (tests/shipped-models.test.ts).
+ */
+const SHIPPED_MODELS = JSON.parse(readFileSync(new URL("./build/shippedModels.json", import.meta.url), "utf8")) as readonly string[];
 
 /**
  * The pictures of the Almanac (D_reference_book): the icon kit's index and its larger size
@@ -91,10 +98,13 @@ function kitAssets(): Plugin {
       });
     },
     generateBundle() {
-      const files = listGlb(BUILT_ASSETS);
-      if (files.length === 0) {
+      const built = listGlb(BUILT_ASSETS);
+      const shipped = new Set(SHIPPED_MODELS.map((name) => `${name}.glb`));
+      const files = built.filter((file) => shipped.has(file));
+      if (built.length === 0) {
         this.warn("no built kit models in assets/built; run `pnpm assets` if the page should show them (?kit=1)");
       }
+      if (built.length > 0 && files.length < shipped.size) this.error(`assets/built lacks ${[...shipped].filter((file) => !files.includes(file)).join(", ")}; run \`pnpm assets\``);
       for (const file of files) {
         this.emitFile({ type: "asset", fileName: `${KIT_PREFIX}${file}`, source: readFileSync(resolve(BUILT_ASSETS, file)) });
       }

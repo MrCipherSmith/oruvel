@@ -5,7 +5,7 @@
 
 import { browserVoiceOptions, createWebVoiceOutput } from "@rc/audio"; // voice
 import { loadMusic, loadOverview, loadViewSigns, loadVoice, loadVoiceFiles } from "@rc/content"; // voice, music, signs
-import { ZOOM_STEPS_PIXELS_PER_UNIT, createGameView, loadGameKit, walkerThing, type PersonHit, type SignOnScreen } from "@rc/render-babylon";
+import { ZOOM_STEPS_PIXELS_PER_UNIT, createGameView, loadGameKit, modelFilesFor, walkerThing, type PersonHit, type SignOnScreen } from "@rc/render-babylon";
 import { CRASH_FREE, crashCodeOf, crashNext, maySave, type CrashState, type RingSpec, type SaveStamp, type SlotKind } from "@rc/save";
 import { RUIN_RUBBLE, type SaveDoc, type TownStage } from "@rc/sim-core";
 import {
@@ -192,7 +192,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   showNotice(noticeCard, { text: t("ui.page.loading") });
 
   // The Almanac's pictures come from the kit's icon index; a kit without one leaves the book without pictures.
-  const [{ content, mission, map, found }, kit, bookPictures] = await Promise.all([start.mission, loadGameKit("./kit/"), loadPictures("./kit/")]);
+  // Only the models this mission's content can show are fetched.
+  const [{ content, mission, map, found }, kit, bookPictures] = await Promise.all([start.mission, loadGameKit("./kit/", modelFilesFor(start.mission.content)), loadPictures("./kit/")]);
 
   // ---- The city: the one the title or the address chose (start.ts), or a new one. ----
   let crash: CrashState = CRASH_FREE;

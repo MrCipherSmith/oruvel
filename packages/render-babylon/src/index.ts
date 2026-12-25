@@ -24,6 +24,7 @@ export {
 } from "./game/gameView.js";
 export { CAMERA_TILT_DEG } from "./game/camera.js";
 export { loadGameKit, type GameKit } from "./game/kit.js";
+export { modelFilesFor } from "./game/modelTable.js";
 export { STREET_DOINGS, type StreetDoing } from "./game/streetLife.js";
 export { walkerThing, type WalkerThing } from "./game/figure/figures.js";
 export { FIGURE_STILL_KINDS, figureStill, type FigureStill } from "./game/figure/stills.js";

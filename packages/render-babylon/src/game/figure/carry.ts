@@ -37,6 +37,9 @@ export const PEOPLE_PROPS = {
   cartEmpty: "props/push_cart_empty",
   cartGrain: "props/push_cart_grain",
   cartJars: "props/push_cart_jars",
+  cartClay: "props/push_cart_clay",
+  cartReeds: "props/push_cart_reeds",
+  cartBaskets: "props/push_cart_baskets",
 } as const;
 
 /** Made here, by code or out of kit models. */
@@ -126,6 +129,9 @@ export const carryLooks = (m: FigureMeasures): Readonly<Record<FigureCarry, Carr
   cartEmpty: carry("push", [], "stand", [], "cartEmpty"),
   cartGrain: carry("push", [], "stand", [], "cartGrain"),
   cartJars: carry("push", [], "stand", [], "cartJars"),
+  cartClay: carry("push", [], "stand", [], "cartClay"),
+  cartReeds: carry("push", [], "stand", [], "cartReeds"),
+  cartBaskets: carry("push", [], "stand", [], "cartBaskets"),
   basketOnHead: onHead("basketEmpty"),
   coveredBasketOnHead: onHead("basketCovered"),
   jarOnHead: onHead("jarFull"),
@@ -142,8 +148,10 @@ export const carryLooks = (m: FigureMeasures): Readonly<Record<FigureCarry, Carr
   yokeFull: yoke("hungJarFull"),
 });
 
-/** The good a cart shows as sacks of grain; everything else travels in jars. */
-export const SACK_GOODS: readonly string[] = ["barley"];
+/** The goods a cart shows as themselves, by good id (grain as sacks); everything else travels in jars. */
+export const CART_LOADS = { barley: "cartGrain", clay: "cartClay", reeds: "cartReeds", baskets: "cartBaskets" } as const;
+export const cartLoadOf = (good: string): (typeof CART_LOADS)[keyof typeof CART_LOADS] | null =>
+  Object.hasOwn(CART_LOADS, good) ? CART_LOADS[good as keyof typeof CART_LOADS] : null;
 
 /** How far ahead of the person the middle of the cart's bed is, in body heights: the handles end in the hands. */
 export const CART_AHEAD = 0.84;

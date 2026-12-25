@@ -439,3 +439,6 @@
   - For who wires it: the building kinds' models need entries in `modelTable.ts`, with `buildingStage` for the idle and working looks and for tiers 3 and 4; `RUBBLE_MODELS` needs 4x3 and 4x4; `ROAD_MODELS` and `RAMP_MODELS` need `road_paved`; `figure/carry.ts` needs the new cart loads.
   - Open. The app's build ships every built model, used or not, and the offline copy holds them all: this batch adds 1.15 MB to it (0.36 MB compressed), from 72 files. A list of what the game uses would hold it back until mission 2 ships.
   - Not verified. A real graphics card and a phone; nobody but the maker has looked at the buildings.
+- D_m2_models_wired: 2026-12-25. The models of mission 2 are in the renderer's tables (m2-build-plan.md, line 4a). Nothing new can be built in the game yet.
+  - Looks come from values the view had already: hands, stock, the carter's good, the house tier. A house of tier 3 or 4 takes one of two builds by the tile of its lot.
+  - A build ships, keeps offline and fetches only what the game's missions can show (`apps/game/build/shippedModels.json`, held by `tests/shipped-models.test.ts`). The two builds of tier 3 and the second of tier 4 go with the house lot and are in it, although mission 1 does not reach them. The carts of clay, reeds and baskets are not. Icons of the Almanac are still shipped as built.
