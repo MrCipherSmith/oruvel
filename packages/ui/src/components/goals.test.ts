@@ -5,6 +5,7 @@ import { GOAL_KINDS } from "@rc/sim-core";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { chooseTool, closeTopLayer } from "../actions";
 import type { DoneFigure, GoalSample } from "../bridge";
 import { createMockBridge, type MockBridge } from "../mock/mockBridge";
 import { shippedCalendar } from "../mock/mockCalendar";
@@ -91,6 +92,14 @@ describe("the goals' plate", () => {
     expect(root.querySelector('[data-testid="status-note"]')).toBeNull();
     press('[data-goal="population-0"]');
     expect(root.querySelector('[data-testid="goals-note"]')).toBeNull();
+    // Escape closes the note, and a tool taken in hand does: it lies over the guide's line.
+    press('[data-goal="population-0"]');
+    act(() => void expect(closeTopLayer()).toBe(true));
+    expect(statusNote.value).toBeNull();
+    expect(closeTopLayer()).toBe(false);
+    press('[data-goal="population-0"]');
+    act(() => chooseTool({ kind: "demolish", id: "demolish" }));
+    expect(statusNote.value).toBeNull();
     expect(takeMissingKeys()).toEqual([]);
   });
 

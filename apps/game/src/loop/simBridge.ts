@@ -210,8 +210,9 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
         return { holdKey: `ui.people.hold.dryLots${some}`, raiseKey: "ui.people.raise.wetLots" };
       case "mood":
         // A town of nobody has a mood nothing has raised yet: what matters there is when the first come.
-        return city.population === 0
-          ? { holdKey: null, raiseKey: "ui.people.raise.noOne" }
+        // One family short of the most is no trouble: a town at 97 of 100 needs no advice about its mood.
+        return city.population === 0 ? { holdKey: null, raiseKey: "ui.people.raise.noOne" }
+          : ifMonthBegan >= max - 1 ? { holdKey: "ui.people.hold.near", holdParams: { max }, raiseKey: "ui.people.raise.wait" }
           : { holdKey: "ui.people.hold.mood", holdParams: { mood: city.mood, best: MOOD_BEST, max }, ...raiseOf(weakestPart(city), city) };
       case "limit":
         return { holdKey: "ui.people.hold.limit", holdParams: { max }, raiseKey: "ui.people.raise.wait" };

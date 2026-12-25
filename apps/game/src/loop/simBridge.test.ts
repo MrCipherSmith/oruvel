@@ -3,7 +3,7 @@
 import type { MissionSpec } from "@rc/content";
 import { createSim } from "@rc/sim-core";
 import type { UiSample } from "@rc/ui";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import en from "../../../../packages/content/text/en.json";
 import ru from "../../../../packages/content/text/ru.json";
@@ -693,12 +693,22 @@ describe("the purse, the people and the plot's promise in the sample (browser ro
     expect(people?.daysToMonth).toBe(content.calendar.daysPerMonth - sim.view.date().dayIndex);
     // The house stands far from any well: water is what weighs most on the mood.
     expect(people).toMatchObject({ raiseKey: "ui.people.raise.water", raiseParams: { count: sim.view.city().dryResidents } });
+    // One family short of the most: no advice about a mood that is as good as it needs to be.
+    const { migrationMaxFamiliesPerMonth: max } = content.housing;
+    const answer = sim.view.arrivals();
+    const spy = vi.spyOn(sim.view, "arrivals").mockReturnValue({ ...answer, hold: "mood", ifMonthBegan: max - 1 });
+    run(monthMs / 20, content.calendar.tickMs / 4);
+    expect(last().people).toMatchObject({ holdKey: "ui.people.hold.near", holdParams: { max }, raiseKey: "ui.people.raise.wait" });
+    spy.mockReturnValue({ ...answer, hold: "mood", ifMonthBegan: max - 2 });
+    run(monthMs / 20, content.calendar.tickMs / 4);
+    expect(last().people?.holdKey).toBe("ui.people.hold.mood");
+    spy.mockRestore();
     // A new month starts the count again.
     run(monthMs, content.calendar.tickMs / 4);
     run(monthMs, content.calendar.tickMs / 4);
     expect((last().people?.came ?? 0) + (last().people?.left ?? 0)).toBeLessThanOrEqual(sim.view.city().population + 8);
     for (const key of ["lots", "wetLots", "water", "food", "work", "none", "noOne", "wait"]) expect((ru as Record<string, string>)[`ui.people.raise.${key}`], key).toBeDefined();
-    for (const key of ["lost", "food", "water", "lowMood", "noLots", "fewLots", "dryLots", "dryLots.some", "mood", "limit"]) expect((ru as Record<string, string>)[`ui.people.hold.${key}`], key).toBeDefined();
+    for (const key of ["lost", "food", "water", "lowMood", "noLots", "fewLots", "dryLots", "dryLots.some", "mood", "near", "limit"]) expect((ru as Record<string, string>)[`ui.people.hold.${key}`], key).toBeDefined();
   });
 
   it("with lots enough and nobody yet, it says when the first come", () => {

@@ -134,6 +134,8 @@ export function toggleCategoryAt(index: number): void {
 }
 
 export function chooseTool(choice: ToolChoice | null): void {
+  // The note under the top bar lies over the guide's line, which says what the tool is for.
+  if (choice !== null) store.statusNote.value = null;
   // Demolish has no card: with it in hand no category is chosen.
   if (choice?.kind === "demolish") store.openCategory.value = null;
   bridge?.chooseTool?.(choice);
@@ -230,7 +232,7 @@ export function refreshInspector(): void {
 
 /**
  * Closes the topmost open layer of the interface, for Escape and the right click, ONE at a
- * call: the confirmation (answered "no"), then the tool in hand, then an open tray, then the
+ * call: the confirmation (answered "no"), then the note under the top bar, then the tool in hand, then an open tray, then the
  * inspector, then the layer of the map. False when nothing was open. The tool and the tray are two steps: a press that
  * was meant to put a tool away must not also close what the player had open.
  * The victory card stays: it asks a question that has no harmless default.
@@ -249,6 +251,11 @@ export function closeTopLayer(): boolean {
   if (closeGuidanceLayer()) return true;
   // voice: its setting, when unfolded.
   if (closeVoiceLayer()) return true;
+  // The note under the top bar covers the guide's line, and with it what the tool is for.
+  if (store.statusNote.value !== null) {
+    store.statusNote.value = null;
+    return true;
+  }
   if (store.tool.value !== null) {
     putToolDown();
     return true;

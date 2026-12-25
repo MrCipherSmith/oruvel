@@ -180,6 +180,7 @@
   "ui.people.hold.dryLots.some": "No more than that will come: the other free places are where there is no water.",
   "ui.people.hold.mood": "No more than that will come because of the mood: it is {mood} now. At {best} there would be {max}, given the places.",
   "ui.people.hold.limit": "No more families than that come in one month: the limit is {max}.",
+  "ui.people.hold.near": "That is almost the most: no more than {max} families come in one month.",
   "ui.people.rule": "How many families set out is settled on the first day of a month: none while the mood is below {min}, up to {max} at mood 100, and never more than the free places take. Mood now: {mood}. A month beginning today would bring families: {families}.",
   "ui.people.raise.lots": "What would help: mark out new house lots by a road.",
   "ui.people.raise.wetLots": "What would help: dig a well by the free lots, or mark out new ones where there is water already.",
