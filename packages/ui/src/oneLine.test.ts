@@ -33,6 +33,13 @@ describe("the one place for news", () => {
     expect(place([line(1), info(2), line(3)])).toBe("line 3 +1");
   });
 
+  it("counts the warnings on its own card too, and news that is only logged is none", () => {
+    expect(place([line(5, { others: [line(1), info(2)] }), line(3)])).toBe("line 3 +2");
+    const nothing: NotedNews = { upTo: 0, lines: new Map() };
+    expect(isNew(info(7, { quiet: true }), nothing)).toBe(false);
+    expect(isNew(line(7, { quiet: true, unread: true }), nothing)).toBe(true);
+  });
+
   it("gives the voice the place before a warning, and a danger before the voice", () => {
     expect(place([line(1)], true)).toBe("voice");
     expect(place([line(1, { pressing: true }), line(2)], true)).toBe("line 1 +1");

@@ -127,7 +127,7 @@ describe("hotkey lookup", () => {
 
 describe("the list of the keys (menu, Almanac)", () => {
   /** Keys that open a panel which does not exist yet, and the shell's own keys that do nothing now. */
-  const NOTHING_YET = new Set(["problem", "open council", "open valleyMap", "open heraldLog"]);
+  const NOTHING_YET = new Set(["problem", "open council", "open valleyMap"]);
   const nameOf = ({ action }: Hotkey): string => (action.kind === "open" ? `open ${action.panel}` : action.kind);
 
   it("names every key that does something, by its own cap, and none that does nothing yet", () => {

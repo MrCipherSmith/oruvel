@@ -12,7 +12,7 @@
 import { useEffect, useState } from "preact/hooks";
 
 import { dismissHeraldCard, herald, noteHeraldLine, openHeraldCard, type HeraldLine } from "../guidance";
-import { CHIP_KEYS } from "../heraldChips";
+import { CHIP_KEYS, linesOf } from "../heraldChips";
 import { newsNow } from "../newsNow";
 import { t } from "../text/runtime";
 import { dismissVoiceLine, voice, type VoiceLineSnapshot } from "../voice";
@@ -44,7 +44,7 @@ function NewsLine({ line, more }: { readonly line: HeraldLine; readonly more: nu
       <button
         type="button" class={`${plate.button} ${styles.away}`} data-testid="news-dismiss" aria-label={t("herald.card.dismiss")} title={t("herald.card.dismiss")}
         onClick={() => {
-          noteHeraldLine(line);
+          linesOf(line).forEach(noteHeraldLine);
           dismissHeraldCard(line.id);
         }}
       >
@@ -76,10 +76,7 @@ export function NewsPlace() {
   const said = place.kind === "voice" ? (voice.value?.strip ?? null) : null;
   const card = place.kind === "card" ? place.line : null;
   const log = herald.value.log;
-  // Read in full, or heard with its words on the screen: no news any more.
-  useEffect(() => {
-    if (card !== null) noteHeraldLine(card);
-  }, [card]);
+  // Heard with its words on the screen: no news any more. A card notes the line it shows itself.
   useEffect(() => {
     const words = said === null ? undefined : log.find((line) => line.said === true && line.textKey === said.textKey);
     if (words !== undefined) noteHeraldLine(words);
@@ -88,7 +85,7 @@ export function NewsPlace() {
   if (said !== null) return <VoiceWords key={said.id} line={said} />;
   return card === null ? null : (
     <ul class={`${cards.cards} ${styles.card}`} data-testid="herald-cards" aria-label={t("herald.cards")}>
-      <Card line={card} alone />
+      <Card key={card.subject ?? card.id} line={card} alone />
     </ul>
   );
 }

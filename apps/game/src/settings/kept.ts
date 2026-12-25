@@ -1,16 +1,19 @@
-// What is kept of the settings of this file's folder: the picture, the size of the interface
-// and the language. They are the player's own (the profile), kept beside the saves in the
+// What is kept of the settings of this file's folder: the picture, the size of the interface,
+// the language, how the Herald's subjects come, and the hints. They are the player's own (the profile), kept beside the saves in the
 // storage's small values like the settings of the input, the voice and the music, and never in
 // a save. What is read is not trusted: each part that is not a setting is its default.
 
+import { HINT_IDS, loadMessages, type HintId, type MessageShows } from "@rc/content";
 import type { JsonValue } from "@rc/save";
-import { LANGUAGES, PICTURE_PRESETS, UI_SCALES, type Language, type PicturePreset, type UiScale } from "@rc/ui";
+import { LANGUAGES, PICTURE_PRESETS, UI_SCALES, type HintsSetting, type Language, type PicturePreset, type UiScale } from "@rc/ui";
 
 import type { InputSettingsStore } from "../input/settings";
 
 export const PICTURE_SETTINGS_KEY = "settings.picture";
 export const INTERFACE_SETTINGS_KEY = "settings.interface";
 export const LANGUAGE_KEY = "settings.language";
+export const MESSAGES_SETTINGS_KEY = "settings.messages";
+export const HINTS_KEY = "settings.hints";
 
 export interface PictureSettings {
   readonly preset: PicturePreset;
@@ -37,6 +40,24 @@ export function pictureFrom(kept: unknown): PictureSettings {
 }
 
 export const scaleFrom = (kept: unknown): UiScale => UI_SCALES.find((known) => known === fieldsOf(kept)["scale"]) ?? DEFAULT_SCALE;
+
+/** Only what the player set otherwise than the data says: a subject whose usual way changes later changes for everyone who never touched it. */
+export type SubjectsShown = Readonly<Record<string, MessageShows>>;
+export function subjectsFrom(kept: unknown): SubjectsShown {
+  const shown = fieldsOf(fieldsOf(kept)["shows"]);
+  const out: Record<string, MessageShows> = {};
+  for (const { id, shows } of loadMessages().subjects) {
+    const said = shown[id];
+    if ((said === "card" || said === "log") && said !== shows) out[id] = said;
+  }
+  return out;
+}
+
+export const DEFAULT_HINTS: HintsSetting = { on: true, seen: [] };
+export function hintsFrom(kept: unknown): HintsSetting {
+  const { on, seen } = fieldsOf(kept);
+  return { on: on !== false, seen: HINT_IDS.filter((id: HintId) => Array.isArray(seen) && (seen as unknown[]).includes(id)) };
+}
 
 /** Null when none was chosen. */
 export const languageFrom = (kept: unknown): Language | null => LANGUAGES.find((known) => known === fieldsOf(kept)["language"]) ?? null;

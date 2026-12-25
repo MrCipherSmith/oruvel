@@ -3,7 +3,9 @@
 // Herald's own rules (how long a card stays open, when a chip leaves) are the shell's
 // (`apps/game/src/herald`).
 
-import type { HeraldLine, HeraldSample } from "./guidance";
+import { loadMessages } from "@rc/content";
+
+import type { HeraldLine, HeraldSample, HeraldSeverity } from "./guidance";
 import type { WindowClass } from "./windowClass";
 
 /** The windows with a column of cards and chips. */
@@ -18,6 +20,8 @@ export interface HeraldViewTunables {
   readonly shown: Readonly<Record<ColumnWindow, { readonly open: number; readonly chips: number }>>;
 }
 
+const MESSAGES = loadMessages();
+
 export const HERALD_VIEW: HeraldViewTunables = {
   // A chip is one line at the edge and must not be read as a card: about four words. 28
   // characters hold the opening clause of most of the Herald's sentences in both languages
@@ -28,8 +32,8 @@ export const HERALD_VIEW: HeraldViewTunables = {
   // cut at the character limit instead.
   chipClauseMinChars: 10,
   shown: {
-    // Every card and chip the Herald keeps (three and five): the column at the left edge has room.
-    full: { open: 3, chips: 5 },
+    // Every card and chip the Herald keeps (data/messages.json): the column at the left edge has room.
+    full: { open: MESSAGES.mostCards, chips: MESSAGES.mostChips },
     // The map's row is about as high as one card: one card, and one line of chips under it.
     // Two chips and the "more" chip fill the card's width (24rem) without wrapping.
     low: { open: 1, chips: 2 },
@@ -89,7 +93,7 @@ export function chipWords(text: string, tunables: HeraldViewTunables = HERALD_VI
 }
 
 export interface HeraldLayout {
-  /** The cards drawn open, oldest first. */
+  /** The cards drawn open, the most pressing at the top; of one weight the one whose line is the oldest. */
   readonly open: readonly HeraldLine[];
   /** The chips drawn, the one folded last at the end. */
   readonly chips: readonly HeraldLine[];
@@ -97,13 +101,19 @@ export interface HeraldLayout {
   readonly more: number;
 }
 
+const SEVERITY_WEIGHT: Readonly<Record<HeraldSeverity, number>> = { info: 0, notice: 1, warning: 2 };
+const weight = (line: HeraldLine): number => (line.pressing === true ? 3 : SEVERITY_WEIGHT[line.severity]);
+
+/** The lines of a card or a chip: its own, and those behind it (one card for a subject, D_hints_and_topics). */
+export const linesOf = (line: HeraldLine): readonly HeraldLine[] => [line, ...(line.others ?? [])];
+
 /** The most that `fewer` can take away in a window of this class: after it the newest card is left, and a count. */
 export const mostFewer = (window: ColumnWindow, tunables: HeraldViewTunables = HERALD_VIEW): number => tunables.shown[window].open - 1 + tunables.shown[window].chips;
 
 /**
  * What a window of this class draws. Where the window has room for fewer open cards than the
  * Herald keeps open, the cards that hold their place stay open first (a building burns; the
- * player opened it), then the newest, and the others are drawn as chips. Of two that hold, the
+ * player opened it), then the heaviest, of one weight the newest, and the others are drawn as chips. Of two that hold, the
  * one opened last wins, so a press on a chip brings its card forward, also past a fire.
  *
  * `fewer`: how many things less than that are drawn, where the column is lower than usual (the
@@ -115,9 +125,9 @@ export function heraldLayout(sample: HeraldSample, window: ColumnWindow, tunable
   const open = Math.min(most.open, sample.cards.length);
   const fromCards = Math.min(fewer, Math.max(0, open - 1));
   const room = { open: open - fromCards, chips: Math.max(0, most.chips - (fewer - fromCards)) };
-  const newest = [...sample.cards].reverse();
-  const stays = new Set([...newest.filter((line) => line.holds === true), ...newest.filter((line) => line.holds !== true)].slice(0, room.open).map((line) => line.id));
+  const newest = [...sample.cards].reverse().sort((a, b) => weight(b) - weight(a));
+  const stays = new Set([...[...sample.cards].reverse().filter((line) => line.holds === true), ...newest.filter((line) => line.holds !== true)].slice(0, room.open).map((line) => line.id));
   const folded = [...sample.cards.filter((line) => !stays.has(line.id)), ...(sample.chips ?? [])];
   const hidden = Math.max(0, folded.length - room.chips);
-  return { open: sample.cards.filter((line) => stays.has(line.id)), chips: folded.slice(hidden), more: hidden };
+  return { open: sample.cards.filter((line) => stays.has(line.id)).sort((a, b) => weight(b) - weight(a) || a.id - b.id), chips: folded.slice(hidden), more: hidden };
 }

@@ -10,7 +10,7 @@
 // FR-SAVE-14, FR-UI-15): the Herald's log and its warnings, whether the guide was put away,
 // the three "first time" flags of the watch, and what the word about the speeds remembers.
 
-import type { ContentDb, MissionSpec, TextKey } from "@rc/content";
+import { loadMessages, type ContentDb, type MessageShows, type MissionSpec, type TextKey } from "@rc/content";
 import type { JsonObject } from "@rc/save";
 import { quoteDeal, type SimEvent, type SimView } from "@rc/sim-core";
 import type { GuidanceBridge, GuidanceSample, GuideSample, HouseNeedsSample, LetterGoal, LetterSample, PlaceLabelSample, SelectionRef, SignLabelSample, SignNote, TextParams, TownLackLine, TownLetterSample } from "@rc/ui";
@@ -101,6 +101,8 @@ export interface GuidanceOptions {
   heard?(events: readonly SimEvent[], messages: readonly HeraldMessage[]): void;
   looked?(messages: readonly HeraldMessage[]): void;
   onLetter?(open: boolean): void;
+  /** How the player wants a subject of the Herald's messages (data/messages.json); without it, as the data says. */
+  subjectShows?(subject: string): MessageShows;
   readonly heraldTunables?: Partial<HeraldTunables>;
   readonly watchTunables?: Partial<WatchTunables>;
 }
@@ -133,6 +135,8 @@ export interface Guidance extends GuidanceBridge {
   said(voiceLine: string, textKey: TextKey): void;
   /** voice: true while nothing in the town asks for help: no warning card, and no lasting trouble behind one that was put away. */
   calm(): boolean;
+  /** The player changed how a subject of the messages comes. */
+  subjectsChanged(): void;
   /** What to keep in the save: plain data. */
   saved(): JsonObject;
   sample(): GuidanceSample;
@@ -166,7 +170,17 @@ function letterOf(content: ContentDb, mission: MissionSpec, open: boolean): Lett
 
 export function createGuidance(options: GuidanceOptions): Guidance {
   const { view, content, mission, clock } = options;
-  const herald = createHerald(options.heraldTunables);
+  const kinds = loadMessages();
+  const herald = createHerald(options.heraldTunables, {
+    subjectOf: (topic) => kinds.subjectOf(topic).id,
+    danger: (id) => kinds.subjects.find((found) => found.id === id)?.danger === true,
+    // A danger is never silent: "only in the log" leaves its chip on the map.
+    shows(id) {
+      const subject = kinds.subjects.find((found) => found.id === id);
+      const shows = options.subjectShows?.(id) ?? subject?.shows ?? "card";
+      return shows === "log" && subject?.danger === true ? "chip" : shows;
+    },
+  });
   const watch = createTownWatch({ view, content, ...(options.watchTunables === undefined ? {} : { tunables: options.watchTunables }) });
   const wellReach = waterReach(content);
   const wellCouldReach = createGroundwater(view, wellReach);
@@ -577,6 +591,10 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       dirty = true;
     },
     calm,
+    subjectsChanged() {
+      herald.settle(clock.now());
+      dirty = true;
+    },
     saved() {
       const kept: { herald: HeraldSnapshot; guideDismissed: boolean; viewMoved: boolean; watch: WatchMemory; waiting: WaitingMemory } = {
         herald: herald.snapshot(), guideDismissed, viewMoved: viewWasMoved, watch: watch.memory(), waiting: waiting.memory(),

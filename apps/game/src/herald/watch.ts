@@ -597,7 +597,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         case "visitorsTraded": {
           const got = event.jars > 0 ? (event.animals > 0 ? "both" : "treat") : event.animals > 0 ? "animals" : null;
           out.push({
-            topic: "caravan.traded", severity: "info", textKey: `herald.caravan.traded.${event.sold === 0 ? "bought" : event.bought === 0 ? "sold" : "both"}`,
+            // As weighty as "they are here", so that the newest of the two is on top of the caravan's card.
+            topic: "caravan.traded", severity: "notice", textKey: `herald.caravan.traded.${event.sold === 0 ? "bought" : event.bought === 0 ? "sold" : "both"}`,
             textParams: { units: event.units, sold: event.sold, bought: event.bought }, ...(got === null ? {} : { adviceKey: `herald.caravan.got.${got}` }),
           });
           break;

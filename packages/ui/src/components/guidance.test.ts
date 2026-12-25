@@ -218,6 +218,30 @@ describe("Herald cards", () => {
     expect(find('[data-testid="herald-dismiss"]').getAttribute("aria-label")).toBe("Убрать в журнал");
   });
 
+  it("one card for a subject: it names it, says which of how many, and a press turns to the next", () => {
+    const behind = line({ id: 2, topic: "left.fell.need.food", textKey: "herald.left.fell", manyKey: null, adviceKey: null, news: 2 });
+    const card = line({ news: 3, subject: "leaving", others: [behind] });
+    const guidance = fakeGuidance({ ...EMPTY, herald: { cards: [card], log: [card, behind], unread: 0 } });
+    mount(guidance.port);
+    const at = (): string | undefined => find('[data-testid="herald-next"]').dataset["at"];
+    expect(find('[data-testid="herald-card"] [data-value="subject"]').textContent).toBe("Люди уходят");
+    expect([find('[data-testid="herald-card"]').dataset["topic"], at()]).toEqual(["left.noWaterNoFood", "1"]);
+    click('[data-testid="herald-next"]');
+    expect([find('[data-testid="herald-card"]').dataset["topic"], at()]).toEqual(["left.fell.need.food", "2"]);
+    // Turning keeps the card open; its buttons speak of the line that is shown.
+    expect(guidance.calls).toEqual(["open 1"]);
+    click('[data-testid="herald-show"]');
+    click('[data-testid="herald-dismiss"]');
+    expect(guidance.calls.slice(1)).toEqual(["show 2", "dismiss 2"]);
+    // News on the first line brings the card back to it.
+    guidance.push({ ...EMPTY, herald: { cards: [{ ...card, news: 4 }], log: [], unread: 0 } });
+    expect(at()).toBe("1");
+    // Folded, it is one chip with the subject's name and the number of its lines.
+    guidance.push({ ...EMPTY, herald: { cards: [], chips: [card], log: [], unread: 0 } });
+    expect(find('[data-testid="herald-chip"] [data-value="words"]').textContent).toBe("Люди уходят");
+    expect(find('[data-testid="herald-chip"] [data-value="count"]').textContent).toBe("2");
+  });
+
   it("one control folds every open card, or opens the folded ones; with nothing on the screen it is not there", () => {
     const guidance = fakeGuidance({ ...EMPTY, herald: { cards: [line()], chips: [line({ id: 2, topic: "storesEmpty" })], log: [], unread: 0 } });
     mount(guidance.port);

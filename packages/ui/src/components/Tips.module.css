@@ -1,0 +1,111 @@
+/*
+ * A small plate of words beside the thing it speaks of: the words of a sign, and a hint. It lies
+ * over every panel and takes no pointer; a hint's cross alone does.
+ */
+.tip {
+  position: fixed;
+  z-index: 4;
+  inline-size: max-content;
+  max-inline-size: min(17rem, calc(100vw - 0.75rem));
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.3125rem 0.5rem;
+  font-size: var(--rc-text-s);
+  line-height: 1.35;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.more {
+  color: var(--rc-text-muted);
+  white-space: pre-line;
+}
+
+/* The pointer: a square on its corner, half of it behind the plate. */
+.tip::before {
+  position: absolute;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border: inherit;
+  border-inline-end-color: transparent;
+  border-block-end-color: transparent;
+  background: linear-gradient(135deg, var(--rc-plate) 50%, transparent 50%);
+  content: "";
+}
+
+.tip[data-side="below"]::before {
+  inset-block-start: -0.3125rem;
+  left: calc(var(--rc-tip) - 0.25rem);
+  transform: rotate(45deg);
+}
+
+.tip[data-side="above"]::before {
+  inset-block-end: -0.3125rem;
+  left: calc(var(--rc-tip) - 0.25rem);
+  transform: rotate(225deg);
+}
+
+.tip[data-side="right"]::before {
+  left: -0.3125rem;
+  top: calc(var(--rc-tip) - 0.25rem);
+  transform: rotate(-45deg);
+}
+
+.tip[data-side="left"]::before {
+  right: -0.3125rem;
+  top: calc(var(--rc-tip) - 0.25rem);
+  transform: rotate(135deg);
+}
+
+/* A hint is told from the words of a sign by its gold edge and its first word. */
+.hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  padding: 0.5rem 0.25rem 0.5rem 0.625rem;
+  border-color: var(--rc-active);
+  font-size: var(--rc-text-m);
+  line-height: 1.35;
+}
+
+.hintWords {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.kicker {
+  font-size: var(--rc-text-s);
+  font-weight: 600;
+  color: var(--rc-active);
+}
+
+.away {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  pointer-events: auto;
+}
+
+.away:hover {
+  background: var(--rc-plate-raised);
+}
+
+:global(html[data-rc-window="tall"]) .away,
+:global(html[data-rc-window="low"]) .away {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  margin-block: -0.375rem;
+}

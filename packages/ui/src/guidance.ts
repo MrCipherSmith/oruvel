@@ -34,6 +34,10 @@ export interface HeraldLine {
   readonly id: number;
   /** Messages of one topic merge. */
   readonly topic: string;
+  /** What the topic belongs to (data/messages.json): the lines of one subject share a card. Absent: the topic itself. */
+  readonly subject?: string;
+  /** For a card or a chip: the other lines on it, the weightiest first; this line is the first of all. Absent means none. */
+  readonly others?: readonly HeraldLine[];
   readonly severity: HeraldSeverity;
   /** What happened, said for one happening. */
   readonly textKey: TextKey;
@@ -67,6 +71,8 @@ export interface HeraldLine {
   readonly asked?: boolean;
   /** For a line of the log: a warning whose news the player has not had open, also from before the town was loaded. */
   readonly unread?: boolean;
+  /** For a line of the log: its subject is only logged, as the player set it. It is no news on the bell of a tall window unless it is a warning. */
+  readonly quiet?: boolean;
   /** For a line of the log: words the voice said. It is no message of the town and is never a card. */
   readonly said?: boolean;
 }

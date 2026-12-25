@@ -32,6 +32,7 @@ const ROWS: readonly { readonly labelKey: TextKey; readonly match: (action: Hotk
   { labelKey: "ui.keys.pause", match: (action) => action.kind === "pause" },
   { labelKey: "ui.keys.speed", match: (action) => action.kind === "speed" },
   { labelKey: "ui.keys.book", match: (action) => action.kind === "open" && action.panel === "almanac" },
+  { labelKey: "ui.keys.log", match: (action) => action.kind === "open" && action.panel === "heraldLog" },
   // The town's sheet: only in a town that has one (mission 2; D_m2_panels).
   { labelKey: "ui.keys.town", match: (action) => action.kind === "open" && action.panel === "council" },
   { labelKey: "ui.keys.quickSave", match: (action) => action.kind === "quickSave" },

@@ -101,6 +101,15 @@ export function FoldGlyph() {
   );
 }
 
+/** On to the next line of a card. */
+export function NextGlyph() {
+  return (
+    <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M5.2 2.6 11 8l-5.800 5.400V9.800L7 8 5.200 6.200Z" />
+    </svg>
+  );
+}
+
 /** Open: the arrow head rises from the line. */
 export function UnfoldGlyph() {
   return (

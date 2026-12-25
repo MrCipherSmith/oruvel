@@ -110,8 +110,8 @@ describe("the caravan on its way to the player", () => {
     expect(sample().visitors?.treatedDays).toBeGreaterThan(40);
     run(STAY);
     expect(sample().visitors?.stage).not.toBe("standing");
-    expect(cards().filter((card) => card.topic === "caravan.here")).toEqual([]);
-    expect(cards().find((card) => card.topic === "caravan.left")).toMatchObject({ textKey: "herald.caravan.left", severity: "info", adviceParams: { rings: 150 } });
+    expect(cards().flatMap((card) => [card, ...(card.others ?? [])]).filter((card) => card.topic === "caravan.here")).toEqual([]);
+    expect(cards().flatMap((card) => [card, ...(card.others ?? [])]).find((card) => card.topic === "caravan.left")).toMatchObject({ textKey: "herald.caravan.left", severity: "info", adviceParams: { rings: 150 } });
   });
 });
 

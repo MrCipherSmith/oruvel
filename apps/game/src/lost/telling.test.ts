@@ -64,7 +64,7 @@ function telling(sim: Sim) {
       loop.frame();
     }
   };
-  return { guidance, loop, moved, run, sample: () => last as unknown as GuidanceSample, card: (topic: string) => [...(last?.herald.cards ?? []), ...(last?.herald.chips ?? [])].find((line) => line.topic === topic) };
+  return { guidance, loop, moved, run, sample: () => last as unknown as GuidanceSample, card: (topic: string) => [...(last?.herald.cards ?? []), ...(last?.herald.chips ?? [])].flatMap((line) => [line, ...(line.others ?? [])]).find((line) => line.topic === topic) };
 }
 
 describe("what is missing now", () => {

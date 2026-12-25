@@ -54,6 +54,8 @@ export interface GameParams {
   readonly townspeople: boolean;
   /** Whether a picture that stays slow may lead to the offer of the fast one. */
   readonly offersFast: boolean;
+  /** Whether hints on how the game is handled may come. A check that says `debug=1` has none in its pictures unless it asks with `&hints=1`. */
+  readonly showsHints: boolean;
   /** With `&missions=all` the title offers every mission, won or not: for whoever tries a later one out. Nothing is noted as won. */
   readonly allMissions: boolean;
 }
@@ -76,6 +78,7 @@ export function readGameParams(search: string): GameParams {
     picture: picture === "still" || picture === "living" ? picture : null,
     townspeople: !(params.get("debug") === "1" && params.get("townspeople") === "0"),
     offersFast: params.get("debug") !== "1" || params.get("offer") === "1",
+    showsHints: params.get("debug") !== "1" || params.get("hints") === "1",
     allMissions: params.get("missions") === "all",
   };
 }

@@ -1,0 +1,13 @@
+{
+  "_note": "The hints on how the game is handled (D_hints_and_topics; FR-TUTR-03): interface only. No rule reads this file, it is not part of ContentDb and does not enter dataVersion, so changing it never changes a save or a replay. A hint is one or two short sentences in a small card that points at the thing it speaks of. It comes once for a player, one at a time, and only while its moment lasts; the moments are in the interface (hints.ts), their words in the catalogues (hint.<id>). order: which card goes first when two moments meet; what the hand needs now comes before what the eye may look at. settleMs 1200: a moment must hold for so long before its hint comes, so that a building clicked through in passing calls nothing. showSeconds 25: two sentences are read in ten seconds at a slow pace, and the rest is for finding the button. seenSeconds 4: a hint that went sooner because its moment passed was not read and may come again. gapSeconds 45: between two hints there is time for at least one deed. mostPerHour 6: the number of the specification (tutr.maxHintsPerSession); there are five cards in all. How the view is moved is the sixth hint and has no card: it stands in the line of the guide until the view was moved once. holdMs 450: a finger that rests so long on a sign asks for its words; a tap is over in a fifth of a second. tipMs 350 and tipMoreMs 1100: a pointer that rests on a sign reads its name after a third of a second, and what it means a moment later; a pointer that only passes calls neither. tipStaySeconds 4: how long the words stay after the finger has let go. All values are this project's own and provisional.",
+  "order": ["turn", "layers", "layerList", "sheet", "press"],
+  "settleMs": 1200,
+  "showSeconds": 25,
+  "seenSeconds": 4,
+  "gapSeconds": 45,
+  "mostPerHour": 6,
+  "holdMs": 450,
+  "tipMs": 350,
+  "tipMoreMs": 1100,
+  "tipStaySeconds": 4
+}

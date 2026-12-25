@@ -1,0 +1,21 @@
+{
+  "_note": "The Herald's messages by subject (D_hints_and_topics; FR-UI-13, FR-UI-14): interface only. No rule reads this file, it is not part of ContentDb and does not enter dataVersion, so changing it never changes a save or a replay. A message has a topic (what the shell calls the kind of card, for example care.sick); topics lists the topics of a subject, each with everything under it (care covers care.sick), and the longest entry that fits wins. A new kind of card needs one entry here, or none: a topic nobody lists belongs to the subject named by rest. Messages of one subject share one card and one chip, and have one row in the settings, in the order of this file. shows: how the subject comes, card or log; the player may change it. daily is log at first: that a family came, a house rose or a field was cut is most of what the Herald says, happens every few days in a healthy town and asks for nothing; the numbers of the top bar show it as well. danger true: every warning the subject has not said yet opens its card, also one that was folded by itself; set to quiet, the cards no longer open by themselves, but its chip stands on the map and the bell counts it; the four are what a town can be lost by (fire, food and water, sickness, people leaving). Warnings of the other subjects are counted by the bell too when their cards are off. mostCards 2: with a list per card, two of them name the two heaviest subjects and leave the left edge of a window of 800 px free above the overview; three covered it. mostChips 4: with eleven subjects in all, a town with more than six in trouble at once is told by the bell. waitSeconds 90: a happening that found no place for so long is old news and stays in the log alone; a state that lasts waits for as long as it lasts. returnSeconds 120: a state that ended and is back so soon (a workshop has hands on one day and none on the next) was before the player already, so a notice of it comes back as a chip marked as news and does not open again; a warning opens again at once. Two minutes are five months of play at the plain speed. The caravan is a subject of its own, so that a guest who leaves again never stands behind another matter. All values are this project's own and provisional.",
+  "mostCards": 2,
+  "mostChips": 4,
+  "waitSeconds": 90,
+  "returnSeconds": 120,
+  "rest": "council",
+  "subjects": [
+    { "id": "fire", "danger": true, "shows": "card", "topics": ["fire", "left.fire", "sign:fireRisk"] },
+    { "id": "food", "danger": true, "shows": "card", "topics": ["town.famine", "town.thirst", "town.fed", "town.watered", "left.hunger", "left.thirst", "left.noWaterNoFood", "houseDry", "storesEmpty", "stallEmpty", "stallCut", "sign:noGoods", "own.fields"] },
+    { "id": "health", "danger": true, "shows": "card", "topics": ["care.health", "care.sick", "care.well", "left.sick", "sign:sick"] },
+    { "id": "leaving", "danger": true, "shows": "card", "topics": ["left", "fell", "houseFalling", "town.few", "town.back", "care.unhappy"] },
+    { "id": "buildings", "danger": false, "shows": "card", "topics": ["care", "noRoad", "roadFlooded", "noRoute", "noWay", "storeFull", "noWorkers", "own.idle", "own.idleHall", "own.craft", "sign"] },
+    { "id": "fields", "danger": false, "shows": "card", "topics": ["flood", "harvest.first", "harvest.none", "harvestStuck", "harvestUnderWater", "stored"] },
+    { "id": "purse", "danger": false, "shows": "card", "topics": ["fundsLow", "fundsDebt", "council.step", "council.allowance", "council.rescue", "own.loan", "own.unpaid", "own.noHall", "own.offCord", "own.taxHolds"] },
+    { "id": "council", "danger": false, "shows": "card", "topics": ["council", "goal", "own.order", "own.knot"] },
+    { "id": "caravan", "danger": false, "shows": "card", "topics": ["caravan"] },
+    { "id": "growth", "danger": false, "shows": "card", "topics": ["arrived.first", "housingFull", "own.wave", "own.fullStore", "speed"] },
+    { "id": "daily", "danger": false, "shows": "log", "topics": ["arrived", "rose", "harvest"] }
+  ]
+}

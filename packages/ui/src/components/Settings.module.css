@@ -149,6 +149,13 @@
   overflow-wrap: anywhere;
 }
 
+/* Ten switches of one kind: as near to each other as a finger allows. */
+.dense {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
 /* The input itself: there for the keyboard and a reader, drawn by what stands beside it. */
 .input {
   position: absolute;
@@ -159,6 +166,7 @@
   pointer-events: none;
 }
 
+.slider:focus-visible,
 .choice:has(:focus-visible),
 .switchRow:has(:focus-visible) {
   outline: 0.125rem solid var(--rc-focus);

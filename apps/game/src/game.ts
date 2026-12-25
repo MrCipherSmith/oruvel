@@ -431,7 +431,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   });
   const root = element("ui-root");
   root.hidden = false;
-  const ui = mountUi(root, bridge);
+  const ui = mountUi(root, bridge, params.showsHints ? { hintClock: () => browserClock.now() } : {});
   // --- voice (D_voice_in_game): begin ---
   // The setting is the player's (the profile), not the city's. Sound starts only after a click
   // or a key (FR-AUD-01): until then the output has no context and asks for no file.
@@ -481,6 +481,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     view: cityView, content, mission, loop, clock: browserClock, continued, saved: savedUi?.["guidance"],
     // In a low window and in a tall one the guide's line would take a row across the window: it starts as its button.
     guideStartsFolded: pageBox().windowClass !== "full",
+    subjectShows: (subject) => settings.subjectShows(subject),
     time: loop, // the clock stands while the Council's letter is open
     speedKeys: [speedCaps.speed(2) ?? "", speedCaps.speed(4) ?? ""],
     goodPicture: (goodId) => bookPictures("goods", goodId),
@@ -537,6 +538,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       if (mayReplaceSaves && maySave(crash)) autosaver.onKept();
     },
   });
+  settings.onChange(() => guidance.subjectsChanged());
   viewMoved = () => guidance.viewMoved();
   canvas.addEventListener("pointermove", (event) => {
     // A finger that moves drags the view, and points at nothing.
@@ -653,6 +655,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
         if (action.kind !== "open") return;
         if (action.panel === "almanac") ui.toggleBook();
         if (action.panel === "council") ui.toggleCouncil();
+        if (action.panel === "heraldLog") ui.toggleLog();
       },
     }),
     now: () => browserClock.now(),

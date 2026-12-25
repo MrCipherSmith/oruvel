@@ -392,3 +392,11 @@ This repository starts from one commit, so the earlier steps are listed here onc
   pages, and at two smaller windows (360 x 740 and 667 x 375).
 - The pages "Overview" and "Stores" are merged. The time control no longer repeats the speed in words, and the goals
   fit the smallest upright phone (`D_time_said_once`, `fix/time-said-once`).
+- Calmer messages, hints, words for signs and the keyboard (`D_hints_and_topics`, roadmap M2-22), on
+  `feat/m2-hints-and-topics`: one card for a subject with a press to the next, two cards and four chips
+  at most, a setting for each subject; between a quarter and a third as many cards open as before, measured in the
+  settler's towns of both missions. Five hints that come once, the names of signs for pointer, finger and
+  keyboard, every panel by keys alone, contrast held by a test. No rule or save changed. New walk:
+  `pnpm shot --keys`.
+- Hints and calmer messages (`feat/m2-hints-and-topics`) are joined with the caravan, the pages of the town and the time
+  control on `feat/m2-messages`; the caravan's messages became a subject of their own.

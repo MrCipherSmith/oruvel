@@ -76,6 +76,9 @@
 //   pnpm shot --one-line            a window held upright: the one place for news, the strip of the
 //                                   tool in hand, and how much of the map stays free at every stop
 //                                   (see oneLine.ts; --upright 402x690 for one window)
+//   pnpm shot --keys                the interface by keyboard alone, the words of the signs, the hints, and
+//                                   the windows it has to fit, from a small phone to 2560x1440 (see keys.ts;
+//                                   --only walk,panels,cards,tips,hints,sizes); writes shots-out/keys-*.png
 //   pnpm shot --settings            every page of the settings at four sizes, what the three pictures
 //                                   cost, a graphics context lost and restored, the report after an
 //                                   error, all data cleared (see settings.ts; --only pages,kept,...)
@@ -314,6 +317,13 @@ if (args.has("play")) {
   const problems = await runCaravanWalk();
   for (const problem of problems) console.log(`PROBLEM ${problem}`);
   console.log(problems.length === 0 ? "caravan checks: PASS" : "caravan checks: FAIL");
+} else if (args.has("keys")) {
+  const { ensureWebBuild } = await import("./browser.js");
+  const { runKeysWalk } = await import("./keys.js");
+  ensureWebBuild(!args.has("no-build"));
+  const problems = await runKeysWalk(args);
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "keyboard checks: PASS" : "keyboard checks: FAIL");
   if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("one-line")) {
   const { ensureWebBuild } = await import("./browser.js");

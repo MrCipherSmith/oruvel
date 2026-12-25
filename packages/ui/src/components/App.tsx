@@ -42,6 +42,7 @@ import { GoalPills } from "./GoalPills";
 import { SignLabel } from "./SignLabel";
 import { Guide, GuideChip, GuidePill, LetterChip, PlaceLabel } from "./Guide"; // guidance
 import { Announcer, HeraldBell, HeraldCards, HeraldLog } from "./Herald"; // guidance
+import { HintCard } from "./HintCard";
 import { Inspector } from "./Inspector";
 import { MissionLetter } from "./MissionLetter"; // guidance
 import { NewsPlace } from "./NewsPlace"; // guidance
@@ -55,6 +56,7 @@ import { CaravanPlate, Shop } from "./Shop"; // guidance
 import { StatusCluster } from "./StatusCluster";
 import { TimeControl, TimeStepper } from "./TimeControl";
 import { ToolStrip } from "./ToolStrip";
+import { Tips } from "./Tips";
 import { TownStrip } from "./TownStrip"; // the town that pays its own way
 import { UndoChip } from "./UndoChip";
 import { TownLetter } from "./TownLetter"; // guidance
@@ -417,6 +419,13 @@ function Layers() {
       </PanelBoundary>
       <PanelBoundary panel="book">
         <RefBook />
+      </PanelBoundary>
+      {/* A hint, and the words of the sign under the pointer (D_hints_and_topics). */}
+      <PanelBoundary panel="hintCard">
+        <HintCard />
+      </PanelBoundary>
+      <PanelBoundary panel="tips">
+        <Tips />
       </PanelBoundary>
     </>
   );
