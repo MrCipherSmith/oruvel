@@ -11,7 +11,7 @@
 //   4. a town just before the end of its opening: "start", then "routine" by growing; the
 //      piece that belongs to both plays on, and the routine piece is the next one
 //   5. a town whose house catches fire: "routine", then "trouble" with a crossfade in which
-//      both pieces sound, and "routine" again once nothing has burnt for a while
+//      both pieces sound; it outlasts the flames, because this small town is hungry
 //   6. a hidden page is silent, and the piece goes on from its place
 //   7. with the service worker: nothing of the music is fetched ahead, a played piece is kept
 //      and sounds without a network, and a piece that is not there is skipped quietly
@@ -31,8 +31,8 @@ const READY_MS = 120_000;
 const START = "desert_theme";
 const ROUTINE = "meditation";
 const TROUBLE = "desert_loop";
-/** The town with the fire: how long it may take until nothing has burnt for the time the rule asks. */
-const CALM_AGAIN_MS = 420_000;
+/** The town with the fire: how long its houses may burn at the fastest speed, on a slow machine. */
+const FIRE_OUT_MS = 180_000;
 
 interface MusicFacts {
   readonly mood: string;
@@ -312,11 +312,13 @@ export async function runMusicCheck(args: ReadonlyMap<string, string>): Promise<
       if (level(last, ROUTINE) > 0 || !near(level(last, TROUBLE), 1)) fail("the crossfade did not end with the trouble piece alone");
       console.log(`  causes: ${(await game.call<string[]>("window.__game.music.causes")).join(", ")}`);
       await page.keyboard.press("KeyC");
-      const began = Date.now();
-      if (await until("the everyday after the fire", async () => (await music()).mood === "routine", CALM_AGAIN_MS)) {
-        const day = await game.call<string>("JSON.stringify([window.__game.date, window.__game.fire])");
-        console.log(`  after ${((Date.now() - began) / 1000).toFixed(0)} s at 4x: ${game.say(await music())} ${day}`);
-        await until("a routine piece or its silence", async () => [ROUTINE, START, null].includes((await music()).piece), 15_000);
+      // This town has no stall: what the fire leaves is a few hungry people, so the trouble must
+      // outlast the flames. That it ends when nothing is wrong any more is in mood.test.ts.
+      if (await until("the last flame", () => game.call<boolean>("window.__game.fire.burning === 0"), FIRE_OUT_MS)) {
+        const after = await music();
+        const causes = await game.call<string[]>("window.__game.music.causes");
+        console.log(`  after the fire: ${game.say(after)}; causes: ${causes.join(", ")}`);
+        if (after.mood !== "trouble" || causes.length === 0) fail("a hungry town has no trouble piece after its fire");
       }
       if ((await game.call<number>("window.__game.hashFailures")) !== 0) fail("the view changed simulation state");
       await game.finish();
