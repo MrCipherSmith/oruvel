@@ -42,6 +42,13 @@ export interface LayerSample {
 
 export interface LayerName { readonly id: string; readonly nameKey: TextKey }
 
+/** The way of a good through the town, on the map (D_stores_and_overview): its parts with their plates and how many buildings each has. */
+export interface ChainSample {
+  /** The good's id: its name, picture and numbers are those of the stores' page. */
+  readonly good: string;
+  readonly parts: readonly { readonly role: string; readonly step: LayerStep; readonly count: number }[];
+}
+
 export interface OverviewSample {
   readonly open: boolean;
   /** The three layers at hand: those chosen last, each in its place until another takes it. */
@@ -49,6 +56,8 @@ export interface OverviewSample {
   /** All layers of this town, by the question they answer. */
   readonly groups: readonly { readonly id: string; readonly nameKey: TextKey; readonly layers: readonly LayerName[] }[];
   readonly layer: LayerSample | null;
+  /** The way of a good that is shown in the place of a layer, or null. */
+  readonly chain?: ChainSample | null;
   /** The layer that fits what is in hand or selected. It is offered, never shown by itself. */
   readonly offer: LayerName | null;
   /** The caps of "fold" and "next layer". */
@@ -65,6 +74,10 @@ export interface OverviewBridge {
   /** Shows a layer, or none when it is the one shown. */
   toggleLayer(id: string): void;
   clearLayer(): void;
+  /** Shows the way of a good (by id) on the map and moves the view to it, or takes it away. */
+  showChain?(good: string | null): void;
+  /** Moves the view to the next building with this part in the way that is shown. */
+  nextInChain?(role: string): void;
   /** Moves the view's middle to a point of the canvas, in shares of it. */
   moveTo(x: number, y: number): void;
 }
@@ -105,6 +118,10 @@ export function connectOverview(next: OverviewBridge | null): void {
 export function closeOverviewLayer(): boolean {
   if (layerListOpen.value) {
     layerListOpen.value = false;
+    return true;
+  }
+  if (port !== null && (overview.value?.chain ?? null) !== null) {
+    port.showChain?.(null);
     return true;
   }
   if (port === null || (overview.value?.layer ?? null) === null) return false;

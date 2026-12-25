@@ -1,7 +1,7 @@
 // A town that pays its own way, with invented values, for the component tests (mission 2). The
 // values are placeholders, not rule numbers.
 
-import type { KnotSample, OrderSample, SectorSample, TownSample } from "../town";
+import type { GoodRowSample, KnotSample, OrderSample, SectorSample, StoresSample, TownOverviewSample, TownSample } from "../town";
 
 const sector = (id: string, have: number, need: number, more: Partial<SectorSample> = {}): SectorSample =>
   ({ id, nameKey: `labour.sector.${id}.name`, on: true, have, need, needOff: 0, buildings: need === 0 ? 0 : 2, ...more });
@@ -20,8 +20,32 @@ export const mockOrder = (patch: Partial<OrderSample> = {}): OrderSample => ({
   sendUnits: 0, sendRings: 0, blocked: null, ...patch,
 });
 
+export const mockGood = (good: string, patch: Partial<GoodRowSample> = {}): GoodRowSample => ({
+  good, nameKey: `good.${good}.name`, picture: null, stored: 20, room: 380, trend: "up", harvest: false, made: 12, used: 5, usedBy: "homes", sold: 0, lost: 0, monthsTenths: 45, overYear: false, waiting: 0, gap: null, ...patch,
+});
+
+export const mockStores = (patch: Partial<StoresSample> = {}): StoresSample => ({
+  food: {
+    state: "lasts", line: { key: "council.stores.food.lasts" }, storesTenths: 71, allTenths: 93, harvestTenths: 58, fields: { key: "council.stores.fields", params: { feeds: { key: "council.span.people", count: 220 }, people: 190 } }, fieldsShort: false,
+  },
+  goods: [
+    mockGood("barley", { stored: 312, room: 288, harvest: true, made: 410, used: 19, monthsTenths: 164, overYear: true }), mockGood("clay", { usedBy: "workshops", trend: "even" }),
+    mockGood("baskets", { trend: "down", sold: 9, waiting: 6, gap: { key: "council.stores.gap.homes", params: { homes: 6 } } }),
+    mockGood("pottery", { stored: 0, room: null, trend: null, made: 0, used: 0, monthsTenths: null, gap: { key: "council.stores.gap.nobody", params: { building: { key: "building.kiln.name" } } } }),
+  ],
+  ...patch,
+});
+
+export const mockOverview = (patch: Partial<TownOverviewSample> = {}): TownOverviewSample => ({
+  advice: [], holds: [], residents: 190, tiers: [{ tierKey: "housing.tier.mud_hut.name", homes: 20, residents: 150 }, { tierKey: "housing.tier.brick_cottage.name", homes: 4, residents: 40 }],
+  lastMonth: { came: 12, left: 3 },
+  mood: { value: 63, reasons: [{ id: "tax", nameKey: "council.mood.tax", points: -10, page: "treasury" }, { id: "work", nameKey: "council.mood.work", points: 28, page: "hands" }] },
+  years: [{ id: "residents", nameKey: "council.years.residents", now: 190, last: 120 }, { id: "harvest", nameKey: "council.years.harvest", now: 410, last: null }], ...patch,
+});
+
 export function mockTown(patch: Partial<TownSample> = {}): TownSample {
   return {
+    overview: mockOverview(), stores: mockStores(),
     treasury: {
       tax: 50, wages: 65, unpaid: 0, lastUnpaid: 0, paysWages: true, daysToMonthEnd: 9, taxStep: 2,
       taxSteps: [[0, 0, 70, 1], [50, 25, 66, 1], [100, 50, 60, 2], [150, 75, 40, null]].map(([percent = 0, rings = 0, mood = 0, riseMonths = null]) => ({ percent: percent ?? 0, rings: rings ?? 0, mood: mood ?? 0, riseMonths })),

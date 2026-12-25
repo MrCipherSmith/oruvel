@@ -1,7 +1,8 @@
-// The town's sheet (mission 2; D_m2_panels): one sheet with a page for the purse, one for the
-// hands, one for the crown and, while it is open, one for Naveth's order. It opens at a sign of
+// The town's sheet (mission 2; D_m2_panels, D_stores_and_overview): one sheet whose first page is
+// the town at a glance (CouncilOverview.tsx), then a page for the stores (CouncilStores.tsx), one
+// for the purse, one for the hands, one for the crown and, while it is open, one for Naveth's order. It opens at a sign of
 // the strip (TownStrip.tsx), at a building's panel, at a Herald's card or at its key, and
-// never by itself. The clock runs on beside it, and the map stays free to the right of it.
+// never by itself; the key opens it at the most urgent matter, or at its first page. The clock runs on beside it, and the map stays free to the right of it.
 //
 // THE PURSE. What the month will bring and cost if it ended today, then the two levers. A lever
 // is a table: a column for each step, and in it what the town would have with that step, so
@@ -39,57 +40,21 @@ import { PennantGlyph, TimeLeftGlyph } from "./guidanceGlyphs";
 // The shared plate styles come first, so that the sheet's own rules win over the bare button's.
 import plate from "./plate.module.css";
 import styles from "./Council.module.css";
+import { button, days, families, Fact, Fault, months, NO_WORDS, rings, ShowMe, signed } from "./councilParts";
+import { OverviewPage } from "./CouncilOverview";
+import { StoresPage } from "./CouncilStores";
 import { BookLink } from "./RefBook";
-import { BasketGlyph, CareGlyph, CrownGlyph, HandsGlyph, KnotLooseGlyph, KnotTiedGlyph, MoodGlyph, RaiseGlyph, RiseGlyph, SwitchGlyph } from "./townGlyphs";
-
-const NO_WORDS = "";
-const button = (name: string | undefined): string => `${plate.button} ${name}`;
-const signed = (value: number): string => num(value, { signed: true });
-const days = (count: number) => ({ key: "guide.span.days", count });
-const months = (count: number) => ({ key: "guide.span.months", count });
-const families = (count: number) => ({ key: "council.span.families", count });
-const rings = (count: number) => ({ key: "ui.status.rings", count });
+import { BasketGlyph, CareGlyph, CrownGlyph, HandsGlyph, KnotLooseGlyph, KnotTiedGlyph, MoodGlyph, RaiseGlyph, RiseGlyph, StoresGlyph, SwitchGlyph, TownGlyph } from "./townGlyphs";
 
 const PAGES: Readonly<Record<CouncilPage, { readonly Sign: () => ComponentChildren; readonly topic: BookTopic }>> = {
+  overview: { Sign: TownGlyph, topic: "goals" },
+  stores: { Sign: StoresGlyph, topic: "food" },
   treasury: { Sign: RingsGlyph, topic: "purse" },
   hands: { Sign: HandsGlyph, topic: "sectors" },
   care: { Sign: CareGlyph, topic: "health" },
   crown: { Sign: CrownGlyph, topic: "crown" },
   order: { Sign: BasketGlyph, topic: "order" },
 };
-
-/** One figure: a number with its words under it. */
-function Fact({ id, sign, words, tone, children }: { readonly id: string; readonly sign?: ComponentChildren; readonly words: string; readonly tone?: "less" | "warn" | undefined; readonly children: ComponentChildren }) {
-  return (
-    <li class={styles.fact} data-fact={id} data-tone={tone ?? "plain"}>
-      <span class={styles.factNumber}>
-        {tone === "warn" ? <span class={styles.warnSign}><WarnGlyph /></span> : (sign ?? null)}
-        {children}
-      </span>
-      <span class={styles.caption}>{words}</span>
-    </li>
-  );
-}
-
-function ShowMe({ line, testId }: { readonly line: ReasonLine; readonly testId: string }) {
-  const target = line.showMe;
-  return target === undefined ? null : (
-    <button type="button" class={button(styles.link)} data-testid={testId} onClick={() => showFromCouncil(target)}>
-      {t("page" in target ? "council.toPage" : "ui.inspector.showMe")}
-    </button>
-  );
-}
-
-/** What is wrong, with the way to it. */
-function Fault({ line }: { readonly line: ReasonLine }) {
-  return (
-    <p class={styles.fault} data-testid="council-fault" data-fault={line.key}>
-      <span class={styles.warnSign}><WarnGlyph /></span>
-      <span class={styles.grow}>{t(line.key, line.params)}</span>
-      <ShowMe line={line} testId="council-show-fault" />
-    </p>
-  );
-}
 
 // ---- The purse
 
@@ -547,14 +512,18 @@ export function Council() {
   const page = councilShown.value;
   const sample = town.value;
   const body = useRef<HTMLDivElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // Another page is read from its top.
+    // Another page is read from its top. Where the tabs do not all fit (a larger interface), the open one is brought into sight.
     if (body.current !== null) body.current.scrollTop = 0;
+    const row = tabs.current;
+    const tab = row?.querySelector<HTMLElement>("[aria-selected='true']");
+    if (row !== null && tab != null) row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
   }, [page]);
   if (page === null || sample === null) return null;
   return (
     <section class={`${plate.plate} ${styles.sheet}`} data-testid="council" data-page={page} aria-label={t("council.title")}>
-      <div class={styles.tabs} role="tablist" aria-label={t("council.title")}>
+      <div ref={tabs} class={styles.tabs} role="tablist" aria-label={t("council.title")}>
         {councilTabs.value.map((tab) => {
           const { Sign } = PAGES[tab];
           const name = t(`council.page.${tab}`);
@@ -574,6 +543,8 @@ export function Council() {
           </button>
         </header>
         <div ref={body} class={styles.body} role="tabpanel" data-scrolls="yes">
+          {page === "overview" ? <OverviewPage sample={sample.overview} /> : null}
+          {page === "stores" ? <StoresPage sample={sample.stores} /> : null}
           {page === "treasury" && sample.treasury !== null ? <TreasuryPage sample={sample.treasury} /> : null}
           {page === "hands" ? <HandsPage sample={sample.hands} /> : null}
           {page === "hands" && sample.wave !== null ? <Wave sample={sample.wave} /> : null}

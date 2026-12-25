@@ -526,10 +526,13 @@
   max-inline-size: 17rem;
 }
 
-/* The sheet of a low window reaches down over the dock: the map's row alone is too low to read in. */
+/*
+ * The sheet of a low window reaches down over the dock: the map's row alone is too low to read in.
+ * It ends before the town's strip at the right, down to a phone 667 px wide.
+ */
 :global(html[data-rc-window="low"]) .council {
   grid-area: 2 / 1 / span 2 / auto;
-  inline-size: min(37rem, 100% - 7rem - 2 * var(--rc-edge));
-  margin-inline-end: 2.5rem;
+  inline-size: min(37rem, 100% - 9.25rem - 2 * var(--rc-edge));
+  margin-inline-end: 4.75rem;
   max-block-size: calc(100% - var(--rc-edge));
 }

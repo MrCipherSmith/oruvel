@@ -20,12 +20,15 @@ import { openPage } from "./browser.js";
 import { REPO_ROOT, SHOTS_OUT_DIR } from "./paths.js";
 import { openScene } from "./playScenes.js";
 
-interface PanelWindow { readonly name: string; readonly width: number; readonly height: number; readonly touch: boolean }
+interface PanelWindow { readonly name: string; readonly width: number; readonly height: number; readonly touch: boolean; readonly only?: "sheet" }
 const WINDOWS: readonly PanelWindow[] = [
   { name: "desktop", width: 1280, height: 800, touch: false },
   { name: "tablet", width: 820, height: 1180, touch: true },
   { name: "upright", width: 402, height: 874, touch: true },
   { name: "sideways", width: 826, height: 378, touch: true },
+  // The two smallest: only the pages of the stores and of the overview, and the row of the pages itself.
+  { name: "small-upright", width: 360, height: 740, touch: true, only: "sheet" },
+  { name: "small-sideways", width: 667, height: 375, touch: true, only: "sheet" },
 ];
 
 interface Point { readonly x: number; readonly y: number }
@@ -37,11 +40,11 @@ const FUNDS = "window.__game.funds";
 
 const id = (name: string): string => `[data-testid="${name}"]`;
 /** Controls that spend, remove or leave and are pressed with a finger, and those where a wrong press costs nothing (style guide). */
-const LARGE = "[data-testid^='tax-step-'],[data-testid^='wages-step-'],[data-testid^='sector-raise-'],[data-testid^='sector-switch-'],[data-testid^='order-']";
-const SMALL = "[data-testid^='council-tab-'],[data-testid^='town-'][aria-expanded],[data-testid^='knot-'],[data-testid^='council-show'],[data-testid^='sector-show'],[data-testid='council-close'],[data-testid='council-book']";
+const LARGE = "[data-testid^='tax-step-'],[data-testid^='wages-step-'],[data-testid^='sector-raise-'],[data-testid^='sector-switch-'],[data-testid^='order-'],[data-testid^='council-tab-'],[data-testid^='council-show'],[data-testid='council-close'],[data-testid='council-book'],[data-testid^='good-'],[data-testid^='advice-'],[data-testid^='hold-'],[data-testid^='mood-'],[data-testid^='chain-'],[data-testid^='knot-'],[data-testid^='care-show']";
+const SMALL = "[data-testid^='town-'][aria-expanded],[data-testid^='sector-show'],[data-testid^='council-link']";
 const LARGE_PX = 43.5;
 const SMALL_PX = 33.5;
-const OPEN = ["council", "inspector", "town-strip", "status-note", "herald-log", "mission-letter"].map(id).join(",");
+const OPEN = ["council", "chain-bar", "inspector", "town-strip", "status-note", "herald-log", "mission-letter"].map(id).join(",");
 
 /** What is wrong with what is on the screen now, in words. */
 const check = (touch: boolean): string => `(() => {
@@ -67,11 +70,14 @@ const check = (touch: boolean): string => `(() => {
     const r = e.tagName === "BUTTON" && seen(e);
     if (r && (r.height < least || r.width < least)) out.push(name(e) + " is small for a finger: " + Math.round(r.width) + " x " + Math.round(r.height));
   }
+  // Every page of the sheet has its sign in the row, and none lies past its edge at the usual size of the interface.
+  const row = document.querySelector('${id("council")} [role="tablist"]');
+  if (row && row.scrollWidth > row.clientWidth + 1) out.push("the pages of the sheet do not fit their row: " + row.scrollWidth + " in " + row.clientWidth);
   const keys = document.getElementById("ui-root").innerText.match(/\\[[a-z][A-Za-z0-9_.]+\\]/g);
   if (keys) out.push("text keys: " + [...new Set(keys)].join(" "));
   const strip = document.querySelector('${id("town-strip")}');
   const over = strip && seen(strip);
-  if (over) for (const other of ["council", "inspector", "status-note", "build-dock", "bell", "menu-button"]) {
+  if (over) for (const other of ["council", "chain-bar", "inspector", "status-note", "build-dock", "bell", "menu-button"]) {
     const e = document.querySelector('[data-testid="' + other + '"]');
     const r = e && seen(e);
     if (r && r.left < over.right - 1 && over.left < r.right - 1 && r.top < over.bottom - 1 && over.top < r.bottom - 1) out.push(other + " and the strip overlap");
@@ -171,7 +177,57 @@ async function walk(args: ReadonlyMap<string, string>, folder: string, window: P
     return false;
   };
 
+  /** The overview of the town, the stores and the way of a good (D_stores_and_overview), in towns that are calm, new, and in need. */
+  const sheet = async (): Promise<void> => {
+    const pageOf = (): Promise<string | null> => call<string | null>(`document.querySelector('${id("council")}')?.dataset.page`);
+    const chainOf = (): Promise<Readonly<Record<string, number>> | null> => call(`window.__game.overview.chain?.parts`);
+    await town("town");
+    await press(id("town-treasury"));
+    await press(id("council-tab-overview"));
+    await stop("overview");
+    await scroll(`${id("council")} [data-scrolls]`, 2000);
+    await stop("overview-end");
+    await press(id("council-tab-stores"));
+    await stop("stores");
+    await scroll(`${id("council")} [data-scrolls]`, 2000);
+    await stop("stores-end");
+    for (const good of ["baskets", "barley"]) {
+      await press(id(`good-${good}`));
+      await stop(`chain-${good}`);
+      expected(`the way of ${good} has no maker or no store on the map`, ((await chainOf())?.["makes"] ?? 0) > 0 && ((await chainOf())?.["stores"] ?? 0) > 0);
+      expected("the sheet still lies over the map that shows the way of a good", (await pageOf()) === null);
+      await press(id("chain-makes"));
+      await settle();
+      await press(id("chain-back"));
+      await settle();
+      expected("the way back from the map does not lead to the stores", (await pageOf()) === "stores" && (await chainOf()) === null);
+    }
+    await press(id("good-pottery"));
+    await settle();
+    await press(id("chain-close"));
+    await settle();
+    expected("the cross leaves the way of a good on the map", (await chainOf()) === null && (await pageOf()) === null);
+    // The key of the sheet: the page of what may not wait, here an order that waits for its answer or worse.
+    await town("order");
+    await page.keyboard.press("KeyG");
+    await stop("urgent");
+    const first = await pageOf();
+    expected("the sheet opens at the overview while Naveth waits for an answer", first !== null && first !== "overview");
+    await town("letter");
+    if ((await count(id("letter-begin"))) > 0) await press(id("letter-begin"));
+    await press(id("town-treasury"));
+    await press(id("council-tab-overview"));
+    await stop("overview-new");
+    await press(id("council-tab-stores"));
+    await stop("stores-new");
+  };
+
   try {
+    if (window.only === "sheet") {
+      await sheet();
+      if (session.consoleErrors.length > 0) problems.push(`page errors: ${[...new Set(session.consoleErrors)].slice(0, 5).join(" | ")}`);
+      return problems;
+    }
     // A new town: the letter, and pages with nothing on them yet.
     if ((await count(id("letter-begin"))) > 0) {
       await stop("letter");
@@ -209,6 +265,9 @@ async function walk(args: ReadonlyMap<string, string>, folder: string, window: P
     await stop("crown");
     await press(id("knot-tended"));
     await stop("crown-tended");
+
+    // The overview and the stores.
+    await sheet();
 
     // The panels of buildings.
     for (const kind of ["basket_weaver", "kiln", "goods_yard", "steward_hall", "carrier_station", "trading_court", "reckoner_office"]) if (await open("town", kind, tiles)) await stop(kind.replace("_", "-"));

@@ -8,10 +8,10 @@
 import { computed, signal } from "@preact/signals";
 import type { TextKey } from "@rc/content";
 
-import type { ReasonLine, ShowMeTarget } from "./bridge";
+import type { GoalSample, ReasonLine, ShowMeTarget } from "./bridge";
 
 /** The pages of the sheet, in their order. A page without a sample has no tab. */
-export const COUNCIL_PAGES = ["treasury", "hands", "care", "crown", "order"] as const;
+export const COUNCIL_PAGES = ["overview", "stores", "treasury", "hands", "care", "crown", "order"] as const;
 export type CouncilPage = (typeof COUNCIL_PAGES)[number];
 
 /** One step of the tax, with what the town would have by it as it stands today. */
@@ -217,7 +217,104 @@ export interface CareSample {
   readonly years: readonly CareYearRow[];
 }
 
+/** Whether the food lasts until the next harvest: the first thing the stores' page says. */
+export interface FoodOutlookSample {
+  /** `close`: it ends less than a month after the harvest begins. */
+  readonly state: "nobody" | "harvest" | "lasts" | "close" | "short";
+  readonly line: ReasonLine;
+  /** Tenths of a month: the food in the stores, counted as the knot "A year in store" counts it; and all food, with what stalls and houses hold. */
+  readonly storesTenths: number;
+  readonly allTenths: number;
+  /** Tenths of a month until the harvest begins, 0 during it; null without fields in this mission. */
+  readonly harvestTenths: number | null;
+  /** How many people the fields will feed; null while nobody lives here. */
+  readonly fields: ReasonLine | null;
+  readonly fieldsShort: boolean;
+}
+
+/** One good on the stores' page. */
+export interface GoodRowSample {
+  readonly good: string;
+  readonly nameKey: TextKey;
+  readonly picture: string | null;
+  readonly stored: number;
+  /** Units the stores would still take of it; null while no store that keeps it stands. */
+  readonly room: number | null;
+  /** Where it goes: more or less than a month (for a harvest: a year) takes. Null while nothing moves. */
+  readonly trend: "up" | "even" | "down" | null;
+  /** True for what the fields give once a year: `made` is then the last harvest. */
+  readonly harvest: boolean;
+  /** Units of the last month that is over. */
+  readonly made: number;
+  readonly used: number;
+  readonly usedBy: "homes" | "workshops";
+  readonly sold: number;
+  /** Burnt, or cleared away with a building. */
+  readonly lost: number;
+  /** For how long it lasts, in tenths of a month; null while nobody uses it. */
+  readonly monthsTenths: number | null;
+  readonly overYear: boolean;
+  /** Homes that need it and have none. */
+  readonly waiting: number;
+  /** The one thing that is wrong with it, or null. */
+  readonly gap: ReasonLine | null;
+}
+
+export interface StoresSample {
+  readonly food: FoodOutlookSample;
+  /** Every good this mission can have, in the order of the content. */
+  readonly goods: readonly GoodRowSample[];
+}
+
+/** A matter that wants the steward now, with the page that goes further. */
+export interface AdviceSample {
+  readonly id: string;
+  readonly page: CouncilPage;
+  /** The sheet opens at this page when its key is pressed. */
+  readonly opens: boolean;
+  readonly line: ReasonLine;
+}
+
+/** What holds a goal back; `goal` is its id among the goals (`GoalSample.id`). */
+export interface GoalHoldSample {
+  readonly goal: GoalSample["id"];
+  readonly line: ReasonLine;
+}
+
+/** A part of the mood: the points it brings (above 0) or lacks (below 0). */
+export interface MoodReasonSample {
+  readonly id: string;
+  readonly nameKey: TextKey;
+  readonly points: number;
+  readonly page: CouncilPage;
+}
+
+/** Now, and a year ago; null where there is nothing to say yet. */
+export interface TownYearRow {
+  readonly id: string;
+  readonly nameKey: TextKey;
+  readonly now: number | null;
+  readonly last: number | null;
+}
+
+/** The first page: the whole town at a glance. The goals themselves come with the bridge's own sample. */
+export interface TownOverviewSample {
+  /** The most urgent first; empty when nothing presses. */
+  readonly advice: readonly AdviceSample[];
+  readonly holds: readonly GoalHoldSample[];
+  readonly residents: number;
+  readonly tiers: readonly { readonly tierKey: TextKey; readonly homes: number; readonly residents: number }[];
+  /** People who came and who left in the last month that is over; null in the first one. */
+  readonly lastMonth: { readonly came: number; readonly left: number } | null;
+  /** Its two strongest reasons; what pulls it down stands first. */
+  readonly mood: { readonly value: number; readonly reasons: readonly MoodReasonSample[] };
+  /** Null in a town younger than a year. */
+  readonly years: readonly TownYearRow[] | null;
+}
+
 export interface TownSample {
+  readonly overview: TownOverviewSample;
+  readonly stores: StoresSample;
   readonly treasury: TreasurySample | null;
   readonly hands: HandsSample;
   /** Null in a mission without wear and sickness. */
@@ -268,12 +365,22 @@ export const councilPage = signal<CouncilPage | null>(null);
 export const openKnot = signal<string | null>(null);
 
 const hasPage = (sample: TownSample, page: CouncilPage): boolean =>
-  page === "treasury" ? sample.treasury !== null : page === "hands" ? true : page === "care" ? sample.care !== null : page === "crown" ? sample.crown !== null : sample.order !== null;
+  page === "overview" || page === "stores" || page === "hands" || sample[page] !== null;
 
 /** The pages the town has now. */
 export const councilTabs = computed<readonly CouncilPage[]>(() => {
   const sample = town.value;
   return sample === null ? [] : COUNCIL_PAGES.filter((page) => hasPage(sample, page));
+});
+
+/**
+ * The page the sheet opens at when no sign asked for one of them (PRD FR-COUN-01): that of the
+ * most urgent matter which may not wait, else the overview of the town. Null in a town without a sheet.
+ */
+export const councilFirst = computed<CouncilPage | null>(() => {
+  const sample = town.value;
+  if (sample === null) return null;
+  return sample.overview.advice.find((advice) => advice.opens && councilTabs.value.includes(advice.page))?.page ?? "overview";
 });
 
 /** The page that is drawn: the open one while the town has it. */

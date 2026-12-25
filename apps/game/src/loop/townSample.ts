@@ -1,5 +1,6 @@
 // What the town's sheet shows (mission 2; D_m2_panels): its purse, its hands, its health and
-// safety (D_m2_risks), its crown, the order of Naveth and the families that are announced, read from the simulation view. Pure
+// safety (D_m2_risks), its crown, the order of Naveth and the families that are announced, read from the simulation view
+// (the stores and the overview of the town: townStores.ts, townOverview.ts). Pure
 // reading and arithmetic; nothing is kept between two calls. In a town without town rules
 // (mission 1) the answer is null and the interface draws nothing of it.
 //
@@ -11,7 +12,7 @@
 // Every other figure is the rules' own answer: how a knot stands and what holds it loose, what an
 // answer to Naveth takes on, what a sending brings, how many of the announced families find a place.
 
-import type { ContentDb, KnotCondition, MissionSpec, TextKey } from "@rc/content";
+import { loadTownSheet, type ContentDb, type KnotCondition, type MissionSpec, type TextKey } from "@rc/content";
 import { RUIN_RUBBLE, type CareYear, type KnotAnswer, type SimView } from "@rc/sim-core";
 import type {
   CareSample, CrownSample, HandsSample, KnotSample, KnotState, OrderSample, OrderShare, ReasonLine, ShowMeTarget, StrandSample, TownSample, TreasurySample, WaveSample,
@@ -20,6 +21,8 @@ import type {
 import { careCause, HEALTH_PARTS, healthHelp, moodHelp, partPoints, type CareLine } from "../refbook/careFacts";
 import { hallWithoutHands } from "../guide/idleHall";
 import type { GoodPicture } from "./cityReadings";
+import { createOverviewReader } from "./townOverview";
+import { createStoresReader, livedHomes } from "./townStores";
 
 const MOOD_MAX = 100;
 const clampMood = (sum: number): number => Math.min(MOOD_MAX, Math.max(0, sum));
@@ -299,8 +302,15 @@ export function createTownReader({ view, content, mission, picture }: TownReader
     return now === null ? null : { families: now.families, days: Math.max(0, now.daysLeft), places: now.places };
   };
 
+  // ---- The stores, and the overview of the town (D_stores_and_overview): files of their own ----
+  const tuning = loadTownSheet();
+  const stores = createStoresReader({ view, content, mission, picture, tuning });
+  const overview = createOverviewReader({ view, content, mission, tuning });
+
   return () => {
     const city = view.city();
-    return { treasury: treasury(city), hands: hands(), care: care(), crown: crown(), order: order(), wave: wave() };
+    const homes = livedHomes(view, content);
+    const pages = { stores: stores(homes), treasury: treasury(city), hands: hands(), care: care(), crown: crown(), order: order(), wave: wave() };
+    return { ...pages, overview: overview(pages, homes) };
   };
 }

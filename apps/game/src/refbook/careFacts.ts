@@ -60,14 +60,26 @@ export function healthHelp(view: SimView, content: ContentDb): CareLine | null {
   return slot < 0 ? { key: "ui.care.help.healer" } : { ...careCause(view, content, slot, "health"), building: id };
 }
 
+/** One part of the mood: the points it brings now, and how far it stays under its best. */
+export interface MoodPart {
+  readonly id: "unpaid" | "water" | "food" | "work" | "tax" | "wage" | "healer";
+  readonly points: number;
+  readonly short: number;
+}
+
+/** The parts of the mood in the order in which two that weigh the same are named. The page of care and the overview of the town read this one list. */
+export function moodParts(view: SimView, content: ContentDb): readonly MoodPart[] {
+  const city = view.city();
+  const { mood } = content;
+  return [
+    { id: "unpaid", points: city.moodUnpaid, short: -city.moodUnpaid }, { id: "water", points: city.moodWater, short: -city.moodWater }, { id: "food", points: city.moodFood, short: mood.fedBonus - city.moodFood },
+    { id: "work", points: city.moodWork, short: city.workforce > 0 ? mood.employedBonus - city.moodWork : 0 }, { id: "tax", points: city.moodTax, short: -city.moodTax }, { id: "wage", points: city.moodWage, short: -city.moodWage },
+    { id: "healer", points: city.moodHealer, short: mood.healedBonus - city.moodHealer },
+  ];
+}
+
 /** What weighs on the mood of the town most, as the advice against it. */
 export function moodHelp(view: SimView, content: ContentDb): CareLine {
-  const city = view.city();
-  const parts: readonly (readonly [string, number])[] = [
-    ["unpaid", -city.moodUnpaid], ["water", -city.moodWater], ["food", content.mood.fedBonus - city.moodFood],
-    ["work", city.workforce > 0 ? content.mood.employedBonus - city.moodWork : 0], ["tax", -city.moodTax], ["wage", -city.moodWage],
-    ["healer", content.mood.healedBonus - city.moodHealer],
-  ];
-  const [worst] = parts.reduce((best, part) => (part[1] > best[1] ? part : best));
-  return { key: `ui.care.mood.${worst}` };
+  const worst = moodParts(view, content).reduce((best, part) => (part.short > best.short ? part : best));
+  return { key: `ui.care.mood.${worst.id}` };
 }

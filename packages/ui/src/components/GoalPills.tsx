@@ -136,7 +136,7 @@ function GoalsNote({ shown, done }: { readonly shown: readonly Shown[]; readonly
           {goal.noteKey === undefined ? null : <p class={styles.noteWords}>{t(goal.noteKey, goal.noteParams)}</p>}
         </div>
       ))}
-      <CouncilLink page="crown" />
+      <CouncilLink page="overview" />
       <BookLink topic="goals" testId="goals-book" />
     </div>
   );

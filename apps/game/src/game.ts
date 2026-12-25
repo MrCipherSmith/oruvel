@@ -582,12 +582,17 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     view.setCamera(centreFor(at, { x: place.x - (box.left + box.right) / 2, y: place.y - (box.top + box.bottom) / 2 }, viewPort.camera().heading, tilePixels()));
   };
   const overview = createOverview({
-    view: cityView, content, flood: createFloodOutlook(cityView), tuning: loadOverview(),
+    view: cityView, content, mission, flood: createFloodOutlook(cityView), tuning: loadOverview(),
     pose: () => ({ ...viewPort.camera(), width: canvas.clientWidth, height: canvas.clientHeight, tilePixels: tilePixels() }),
     moveView(x, y) {
       follow(null);
       viewPort.setCamera({ centreX: x, centreY: y });
       viewMoved();
+    },
+    showPlace(x, y) {
+      follow(null);
+      viewPort.setCamera({ centreX: x, centreY: y });
+      markPlace(x, y);
     },
     showLayer: (layer) => view.setLayer(layer),
     showWalks: (walks) => view.setWalks(walks),

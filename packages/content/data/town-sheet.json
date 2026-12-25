@@ -1,0 +1,25 @@
+{
+  "_note": "Tunables of two pages of the town's sheet, the stores and the overview of the town (D_stores_and_overview): the interface only. No rule reads this file, it is not part of ContentDb and does not enter dataVersion, so changing it never changes a save or a replay. adviceMost 3: the page of the overview names at most three matters, so that the first is read and the page stays short. harvestSpareTenths 10: food that ends less than a month after the harvest begins is called close, because the first sacks reach the houses only after they were cut, carted and carried round. trendUnits 1: a store that gained or lost one unit in a month is called even; a workshop's batch is two units, so one is chance and two is a direction. orderPressingDays 48: an order that is taken on and not yet sent counts as urgent in its last two months, the same span in which its sign over the map shows the days. advice: the matters the sheet knows, the most urgent first; the first three that hold are shown. `fact` is a number the shell reads from the town (packages/content/src/townSheet.ts lists them), `atLeast` the least at which the matter holds, `page` the page that goes further, `opens` whether the sheet opens at that page when it is opened by its key: only for what costs the town people, rings or a promise if it waits. Many vacant places, idle hands, families who are still on their way, homes that wait for wares and worn walls are named but open nothing: a growing town has one or another of them nearly always, and the sheet would then never open at its first page. foodShort 5 tenths: half a month, since the count supposes that nobody comes or goes. waiting 3 homes and worn 3 buildings: one or two are a day's delay of a round. The order follows what is lost first: people to hunger and thirst, then rings, then people to a low mood and to sickness, then knots and orders. All values are this project's own and provisional.",
+  "adviceMost": 3,
+  "harvestSpareTenths": 10,
+  "trendUnits": 1,
+  "orderPressingDays": 48,
+  "advice": [
+    { "id": "famine", "fact": "famine", "atLeast": 1, "page": "stores", "opens": true },
+    { "id": "thirst", "fact": "thirst", "atLeast": 1, "page": "care", "opens": true },
+    { "id": "foodShort", "fact": "foodShortTenths", "atLeast": 5, "page": "stores", "opens": true },
+    { "id": "wages", "fact": "wagesMissing", "atLeast": 1, "page": "treasury", "opens": true },
+    { "id": "hall", "fact": "hallIdle", "atLeast": 1, "page": "treasury", "opens": true },
+    { "id": "unhappy", "fact": "unhappyMonths", "atLeast": 1, "page": "care", "opens": true },
+    { "id": "sick", "fact": "sickHomes", "atLeast": 1, "page": "care", "opens": true },
+    { "id": "health", "fact": "healthLowMonths", "atLeast": 1, "page": "care", "opens": true },
+    { "id": "knot", "fact": "knotsSlipping", "atLeast": 1, "page": "crown", "opens": true },
+    { "id": "orderAsked", "fact": "orderAsked", "atLeast": 1, "page": "order", "opens": true },
+    { "id": "orderLast", "fact": "orderUnsent", "atLeast": 1, "page": "order", "opens": true },
+    { "id": "families", "fact": "familiesWithoutPlace", "atLeast": 1, "page": "hands", "opens": false },
+    { "id": "waiting", "fact": "homesWaiting", "atLeast": 3, "page": "stores", "opens": false },
+    { "id": "vacant", "fact": "vacantPlaces", "atLeast": 1, "page": "hands", "opens": false },
+    { "id": "idle", "fact": "idleHands", "atLeast": 1, "page": "hands", "opens": false },
+    { "id": "worn", "fact": "wornBuildings", "atLeast": 3, "page": "care", "opens": false }
+  ]
+}

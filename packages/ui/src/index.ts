@@ -17,6 +17,7 @@ export { COUNCIL_PAGES } from "./town";
 export type {
   CouncilPage, CrownSample, GoodRoomSample, HandsSample, KnotSample, KnotState, MakingSample, OrderSample, OrderShare, OrderWareSample, SectorSample, StoreSample, StrandSample, SwitchSample,
   CareSample, CareYearRow, CoverSample, HealthPartSample, TaxStepSample, TownSample, TreasurySample, WageStepSample, WaveSample,
+  AdviceSample, FoodOutlookSample, GoalHoldSample, GoodRowSample, MoodReasonSample, StoresSample, TownOverviewSample, TownYearRow,
 } from "./town";
 // --- the town that pays its own way: end ---
 export { createFormatter, PLURAL_CATEGORIES } from "./text/format";
@@ -69,7 +70,7 @@ export type { MapScrollBridge, MapScrollChoice } from "./mapScroll";
 export { connectControls } from "./controls";
 export type { ControlsBridge, ControlsSnapshot, KeyRow, MapPaceChoice } from "./controls";
 export { connectOverview } from "./overview";
-export type { LayerSample, LayerStep, OverviewBridge, OverviewFrame, OverviewSample } from "./overview";
+export type { ChainSample, LayerSample, LayerStep, OverviewBridge, OverviewFrame, OverviewSample } from "./overview";
 // --- controls on a computer: end ---
 // --- the settings (one sheet for the menu and the title): begin ---
 export { calmPicture } from "./calm";

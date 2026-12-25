@@ -7,8 +7,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { closeTopLayer, connectBridge } from "../actions";
 import { createMockBridge, type MockBridge } from "../mock/mockBridge";
 import { shippedCalendar } from "../mock/mockCalendar";
-import { mockOrder, mockTown } from "../mock/mockTown";
+import { mockOrder, mockOverview, mockStores, mockTown } from "../mock/mockTown";
 import { mountUi, type UiHandle } from "../mount";
+import { connectOverview, type OverviewBridge, type OverviewSample } from "../overview";
 import { selection } from "../store";
 import { setCatalogueOverride, setLanguage, takeMissingKeys } from "../text/runtime";
 import { COUNCIL_PAGES, orderWithRaised, type TownSample } from "../town";
@@ -79,7 +80,7 @@ describe("the strip", () => {
     click("town-crown");
     expect(page()).toBeNull();
     act(() => ui?.toggleCouncil());
-    expect(page()).toBe("treasury");
+    expect(page()).toBe("overview");
     act(() => {
       expect(closeTopLayer()).toBe(true);
     });
@@ -93,6 +94,135 @@ describe("the strip", () => {
     expect(page()).toBeNull();
     show(mockTown({ order: mockOrder() }));
     expect(page()).toBeNull();
+  });
+});
+
+describe("the overview of the town", () => {
+  const advice = (id: string, page: "stores" | "hands" | "order", opens: boolean) => ({ id, page, opens, line: { key: `council.advice.${id}`, params: { value: 4 }, showMe: { page } } }) as const;
+  const openByKey = (): void => {
+    act(() => ui?.toggleCouncil());
+  };
+
+  it("is where the sheet opens while nothing may not wait; else it opens at the most urgent matter", () => {
+    show(mockTown({ overview: mockOverview({ advice: [advice("vacant", "hands", false)] }) }));
+    openByKey();
+    expect(page()).toBe("overview");
+    click("advice-vacant");
+    expect(page()).toBe("hands");
+    openByKey();
+    show(mockTown({ overview: mockOverview({ advice: [advice("vacant", "hands", false), advice("famine", "stores", true)] }) }));
+    openByKey();
+    expect(page()).toBe("stores");
+    openByKey();
+    // An order that is not there any more has no page to open.
+    show(mockTown({ overview: mockOverview({ advice: [advice("orderAsked", "order", true)] }) }));
+    openByKey();
+    expect(page()).toBe("overview");
+  });
+
+  it("says that nothing is urgent, what holds a goal back, and what lifts the mood and weighs on it", () => {
+    act(() => {
+      bridge.set({
+        goals: [
+          { id: "population-0", kind: "population", labelKey: "goal.population.label", value: 190, target: 600, met: false },
+          { id: "strand-1", kind: "strand", labelKey: "goal.strand.label", labelParams: { strand: { key: "strand.hearth.name" } }, value: 1, target: 2, met: false },
+        ],
+      });
+    });
+    show(mockTown({ overview: mockOverview({ holds: [{ goal: "strand-1", line: { key: "council.hold.knot", params: { knot: { key: "knot.tended.name" } }, showMe: { page: "crown" } } }] }) }));
+    openByKey();
+    expect(text(id("overview-calm"))).toContain("Ничего срочного");
+    expect(text('[data-overview-goal="population-0"]')).toContain("190 из 600");
+    expect(text(id("mood-tax"))).toMatch(/Огорчает: налог\s?[-−]10/);
+    expect(text(id("overview-tiers"))).toContain("жителей: 150");
+    expect(text('[data-year-row="harvest"]')).toContain("не было");
+    click("hold-strand-1");
+    expect(page()).toBe("crown");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("has nothing to compare in a town younger than a year", () => {
+    show(mockTown({ overview: mockOverview({ years: null, lastMonth: null }) }));
+    openByKey();
+    expect(root.querySelector(id("overview-years"))).toBeNull();
+    expect(text(id("council"))).toContain("Городу меньше года");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+});
+
+describe("the stores", () => {
+  /** The shell's side of the map: shows the way of a good and tells of it. */
+  const map = () => {
+    const asked: (string | null)[] = [];
+    const steps: string[] = [];
+    let tell: (now: OverviewSample) => void = () => undefined;
+    const sample = (good: string | null): OverviewSample => ({
+      open: false, layers: [], groups: [], layer: null, offer: null, caps: { fold: null, next: null },
+      chain: good === null ? null : { good, parts: [{ role: "makes", step: { labelKey: "ui.chain.makes", colour: "#aa5533", on: "building", share: 0.7 }, count: 2 }] },
+    });
+    const port: OverviewBridge = {
+      subscribe(listener) {
+        tell = listener;
+        listener(sample(null));
+        return () => undefined;
+      },
+      watchFrame: () => () => undefined, attach: () => undefined, setOpen: () => undefined, toggleLayer: () => undefined, clearLayer: () => undefined, moveTo: () => undefined,
+      showChain(good) {
+        asked.push(good);
+        tell(sample(good));
+      },
+      nextInChain: (role) => void steps.push(role),
+    };
+    return { asked, steps, port };
+  };
+  afterEach(() => {
+    connectOverview(null);
+  });
+
+  it("says first whether the food lasts, then for every good what lies there, what a month does to it and what is wrong", () => {
+    show(mockTown());
+    click("town-hands");
+    click("council-tab-stores");
+    expect(text(id("food-outlook"))).toContain("Еды хватит до жатвы");
+    expect(text('[data-fact="food-stores"]')).toContain("7,1 мес.");
+    expect(text(id("good-barley"))).toMatch(/312.*600.*в дома 19 · последняя жатва 410.*больше чем на год/);
+    expect(text(id("good-baskets"))).toMatch(/сделано 12 · в дома 5 · продано 9.*4,5 мес.*Домов без этого товара: 6/);
+    expect(text(id("good-pottery"))).toContain("Никто не делает. Нужно: ");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("warns when the food ends before the harvest", () => {
+    const { food } = mockStores();
+    show(mockTown({ stores: mockStores({ food: { ...food, state: "short", line: { key: "council.stores.food.short", params: { month: { key: "calendar.month.sprout" } } } } }) }));
+    click("town-hands");
+    click("council-tab-stores");
+    expect(find(id("food-outlook")).dataset["state"]).toBe("short");
+    expect(text(id("food-outlook"))).toContain("Она кончится в месяце Росток");
+  });
+
+  it("a press on a good leaves the sheet for the map, and there is a way back, a way out and a way on", () => {
+    const { asked, steps, port } = map();
+    show(mockTown());
+    act(() => {
+      connectOverview(port);
+    });
+    click("town-hands");
+    click("council-tab-stores");
+    click("good-baskets");
+    expect([page(), asked]).toEqual([null, ["baskets"]]);
+    expect(text(id("chain-bar"))).toContain("Корзины");
+    expect(text(id("chain-bar"))).toContain("За месяц: сделано 12");
+    click("chain-makes");
+    expect(steps).toEqual(["makes"]);
+    click("chain-back");
+    expect([page(), asked.at(-1)]).toEqual(["stores", null]);
+    expect(root.querySelector(id("chain-bar"))).toBeNull();
+    click("good-clay");
+    act(() => {
+      expect(closeTopLayer()).toBe(true);
+    });
+    expect([root.querySelector(id("chain-bar")), page()]).toEqual([null, null]);
+    expect(takeMissingKeys()).toEqual([]);
   });
 });
 

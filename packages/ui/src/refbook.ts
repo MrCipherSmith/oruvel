@@ -174,10 +174,11 @@ export function heraldBookTopic(topic: string): BookTopic | null {
 /** The page of the town's sheet on which a Herald line can be acted upon, by its topic; null for none. */
 export function heraldPage(topic: string): CouncilPage | null {
   if (topic === "care.health" || topic === "care.sick" || topic === "care.worn" || topic === "care.unhappy" || topic === "left.sick" || topic === "left.unhappy") return "care";
+  if (topic === "storesEmpty") return "stores";
   if (!topic.startsWith("own.")) return null;
   if (topic.startsWith("own.order")) return "order";
   if (topic.startsWith("own.knot")) return "crown";
-  return topic === "own.unpaid" || topic === "own.taxHolds" ? "treasury" : topic === "own.idle" || topic === "own.idleHall" ? "hands" : null;
+  return topic === "own.unpaid" || topic === "own.taxHolds" ? "treasury" : topic === "own.idle" || topic === "own.idleHall" ? "hands" : topic === "own.fields" ? "stores" : null;
 }
 
 /** The sign over buildings that goes with a Herald line, by its topic; null for a line about something else. */

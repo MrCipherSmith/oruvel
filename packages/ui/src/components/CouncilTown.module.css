@@ -1,0 +1,333 @@
+/* The stores' page and the overview's page of the town's sheet, and the bar of a good's way on
+   the map (CouncilStores.tsx, CouncilOverview.tsx, ChainBar.tsx). The rest is Council.module.css. */
+
+/* ---- Will the food last? ---- */
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: var(--rc-text-m);
+  line-height: 1.35;
+}
+
+.verdict > p {
+  font-weight: 600;
+}
+
+.verdictSign {
+  display: flex;
+  flex: none;
+  font-size: 1.5rem;
+  color: var(--rc-text-muted);
+}
+
+.verdict[data-state="lasts"] .verdictSign,
+.calmSign {
+  color: var(--rc-met);
+}
+
+.verdict[data-state="close"] .verdictSign,
+.verdict[data-state="short"] .verdictSign {
+  color: var(--rc-notice);
+}
+
+/* ---- A good ---- */
+.good {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) max-content 0.875rem;
+  align-items: center;
+  gap: 0.1875rem 0.5rem;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.375rem 0.375rem 0.375rem 0.5rem;
+  border: var(--rc-hairline) solid transparent;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: var(--rc-plate-sunk);
+  text-align: start;
+}
+
+.good:hover,
+.lead[data-press="yes"]:hover {
+  border-color: var(--rc-text-muted);
+}
+
+.good:focus-visible,
+.lead:focus-visible,
+.part:focus-visible {
+  outline-offset: -0.125rem;
+}
+
+.picture {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  font-size: 1.25rem;
+}
+
+.good > .picture {
+  grid-row: 1 / span 3;
+  align-self: start;
+}
+
+.goodName {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.trend {
+  display: flex;
+  flex: none;
+  font-size: 0.6875rem;
+  color: var(--rc-text-muted);
+}
+
+.trend[data-trend="up"] {
+  color: var(--rc-met);
+}
+
+.trend[data-trend="down"] {
+  color: var(--rc-falling);
+}
+
+.goodNumbers {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.onward {
+  display: flex;
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--rc-text-muted);
+}
+
+.good > .track {
+  grid-column: 2 / -1;
+  grid-row: auto;
+}
+
+.flow,
+.gap {
+  display: flex;
+  grid-column: 2 / -1;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: var(--rc-text-s);
+  line-height: 1.3;
+  color: var(--rc-text-muted);
+}
+
+.gap {
+  align-items: center;
+  gap: 0.3125rem;
+  color: var(--rc-text);
+}
+
+.gap[data-calm="yes"],
+.gap[data-short="no"] {
+  color: var(--rc-text-muted);
+}
+
+.lasts {
+  flex: none;
+  color: var(--rc-text);
+}
+
+/* ---- The overview: lines that lead on ---- */
+.lead {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  inline-size: 100%;
+  font-size: var(--rc-text-s);
+  line-height: 1.3;
+  text-align: start;
+  color: var(--rc-text-muted);
+}
+
+.lead[data-press="yes"] {
+  min-block-size: 2.25rem;
+  padding: 0.25rem 0.375rem 0.25rem 0.5rem;
+  border: var(--rc-hairline) solid transparent;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: var(--rc-plate-sunk);
+  color: var(--rc-text);
+}
+
+.advice > .lead {
+  font-size: var(--rc-text-m);
+}
+
+.advice[data-opens="yes"] > .lead {
+  border-color: var(--rc-notice);
+}
+
+.quietSign {
+  display: flex;
+  flex: none;
+  color: var(--rc-text-muted);
+}
+
+.calm {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--rc-text-m);
+}
+
+.calmSign {
+  display: flex;
+  flex: none;
+}
+
+.goal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: var(--rc-plate-sunk);
+}
+
+.goal > .lead[data-press="yes"] {
+  margin-block: -0.25rem -0.375rem;
+  padding-inline: 0;
+}
+
+.goalHead,
+.goalNumbers,
+.moodHead {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.goalName {
+  font-size: var(--rc-text-m);
+  line-height: 1.2;
+}
+
+.goalNumbers {
+  gap: 0.25rem;
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.points {
+  display: flex;
+  flex: none;
+  white-space: nowrap;
+  align-items: baseline;
+  gap: 0.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tiers {
+  margin-block-start: 0.375rem;
+}
+
+/* ---- The way of a good on the map ---- */
+.chain {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  inline-size: 100%;
+  padding: 0.375rem;
+}
+
+.chainHead {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.back {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  min-block-size: 2.25rem;
+  padding: 0.25rem 0.625rem 0.25rem 0.375rem;
+  border: var(--rc-hairline) solid var(--rc-line);
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: var(--rc-plate-raised);
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+}
+
+.back:hover,
+.part:hover {
+  border-color: var(--rc-text-muted);
+}
+
+.chainName {
+  font-size: var(--rc-text-m);
+}
+
+.chainFlow {
+  margin: 0;
+  padding-inline: 0.25rem;
+  font-size: var(--rc-text-s);
+  line-height: 1.35;
+  color: var(--rc-text-muted);
+}
+
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: 2.25rem;
+  padding: 0.25rem 0.625rem 0.25rem 0.375rem;
+  border: var(--rc-hairline) solid var(--rc-line);
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: var(--rc-plate-sunk);
+  font-size: var(--rc-text-s);
+}
+
+/* A finger: whatever is pressed is 44 px high. */
+@media (pointer: coarse) {
+  .lead[data-press="yes"],
+  .back,
+  .part {
+    min-block-size: 2.75rem;
+  }
+}
+
+/* An upright phone: a sheet at the lower edge, as the town's sheet is. */
+:global(html[data-rc-window="tall"]) .chain {
+  box-sizing: border-box;
+  padding: 0.5rem 0.75rem calc(0.625rem + var(--rc-safe-bottom));
+  border-width: var(--rc-hairline) 0 0;
+  border-radius: 0.875rem 0.875rem 0 0;
+  pointer-events: auto;
+}
+
+:global(html[data-rc-window="tall"]) .lead[data-press="yes"],
+:global(html[data-rc-window="tall"]) .back,
+:global(html[data-rc-window="tall"]) .part {
+  min-block-size: 2.75rem;
+}

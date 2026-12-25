@@ -365,3 +365,9 @@ This repository starts from one commit, so the earlier steps are listed here onc
   sight (`D_evening_player_mission_2`). No rule changed; both golden replays are as they were.
 - The three lines of work are joined on `feat/m2-care-and-layers`; the layer of the menders became a layer of
   how worn every building is.
+- The town's sheet has the pages "Overview" and "Stores", on `feat/m2-stores-and-overview`
+  (`D_stores_and_overview`, the rest of roadmap M2-19 and M2-20). "Stores" says whether the food lasts to the
+  harvest and, for every good, what is made, used and missing; a press on a good shows its makers, stores and
+  users on the map, with a way back. The sheet opens at the matter that may not wait, else at "Overview".
+  Seven pages fit an upright phone of 360 px. No rule or save changed. The walk of mission 2 looks at the new
+  pages, and at two smaller windows (360 x 740 and 667 x 375).
