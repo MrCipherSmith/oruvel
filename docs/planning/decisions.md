@@ -750,6 +750,8 @@
   - **On the title** a new version is taken by itself while nothing was pressed yet. After the first press it is taken with the next town: the page starts anew with it and opens the chosen town. Leaving a town for another one or for the title starts the page anew anyway, and takes a waiting version along.
   - **When a mission cannot be fetched**, the page asks which version the site serves (`version.txt`). If it is another, the card says so, the new version is loaded, the running town is saved, and the mission begins in it. Only else is the connection named as the cause.
   - INF-M4 stays as it was meant: no code is swapped under a running town; there the player is asked.
+  - **Pages of older builds** (added the same day): on the owner's phone the card in the town did not come, so the older page had no way on. The new service worker looks for a mark that only pages of this decision leave (`apps/game/public/sw-old-pages.js`). Without it the new version does not wait, and the next load of the page is the new game. The running page is not reloaded.
+  - The page also asks for a new version whenever it comes back into view: a phone keeps a tab for days without loading it anew.
   - On the title and the saves the card stands above the game's name; it had covered it.
 - D_continue_the_story: 2026-12-25, asked for by the owner: "Continue" goes on with the story. A town whose mission is won is no longer under "Continue"; it stands in the list below as "Town of Naveth", and is opened there by whoever wants it.
   - "Continue" is the newest town of a mission that is not won. Without one it is the mission that waits, begun by the same button. With every mission won it is the newest town again.

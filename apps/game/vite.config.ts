@@ -275,6 +275,7 @@ export default defineConfig({
         globIgnores: [...DEV_FILES, `assets/${LATER_MISSION}*`, ...SHIPPED.later.map((name) => `${KIT_PREFIX}${name}.glb`)],
         maximumFileSizeToCacheInBytes: MAX_PRECACHE_FILE_BYTES,
         cleanupOutdatedCaches: true,
+        importScripts: ["sw-old-pages.js"],
         // The voice (D_voice_in_game) is not part of the precache: a player who has it turned
         // off, or reads a language that has no recordings, downloads none of it. A recording
         // is kept the first time it is fetched, and the page fetches the recordings of the

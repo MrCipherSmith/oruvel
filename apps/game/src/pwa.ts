@@ -59,6 +59,8 @@ const RENEW_WAIT_MS = 90_000;
 const RENEW_LOOK_MS = 250;
 /** Written by the release script (deploy/server/release.sh). */
 const VERSION_FILE = "version.txt";
+/** An empty cache by this name tells a new service worker that this page takes versions by itself (`public/sw-old-pages.js`). */
+const TAKES_VERSIONS = "takes-versions";
 
 function describe(error: unknown): string {
   return error instanceof Error ? `${error.name}: ${error.message}` : String(error);
@@ -81,10 +83,18 @@ export function startAppUpdate(enabled: boolean): AppUpdate {
   let registration: ServiceWorkerRegistration | null = null;
   let activateWaiting: ((reloadPage?: boolean) => Promise<void>) | null = null;
 
+  /** The library tells of a waiting build once; a browser that stops the page meanwhile can swallow it. So the registration is looked at too. */
+  const lookForWaiting = (): void => {
+    if (state.needRefresh || !registration?.waiting || !navigator.serviceWorker.controller) return;
+    state.needRefresh = true;
+    changed();
+  };
+
   const check = async (): Promise<void> => {
     if (registration === null || !navigator.onLine) {
       return;
     }
+    lookForWaiting();
     try {
       await registration.update();
     } catch (error) {
@@ -95,6 +105,7 @@ export function startAppUpdate(enabled: boolean): AppUpdate {
   };
 
   if (enabled && "serviceWorker" in navigator) {
+    if ("caches" in window) void caches.open(TAKES_VERSIONS).catch(() => undefined);
     activateWaiting = registerSW({
       immediate: true,
       onNeedRefresh() {
@@ -110,6 +121,10 @@ export function startAppUpdate(enabled: boolean): AppUpdate {
         registration = found ?? null;
         changed();
         window.setInterval(() => void check(), HOURLY_MS);
+        // A phone keeps a tab for days without loading it anew, and stops its clocks: ask on every return to it.
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") void check();
+        });
       },
       onRegisterError(error: unknown) {
         state.error = describe(error);
@@ -172,6 +187,7 @@ export function startAppUpdate(enabled: boolean): AppUpdate {
       while (!state.needRefresh) {
         if (Date.now() > until) return false;
         await new Promise((done) => window.setTimeout(done, RENEW_LOOK_MS));
+        lookForWaiting();
       }
       return apply();
     },

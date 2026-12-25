@@ -331,3 +331,5 @@ This repository starts from one commit, so the earlier steps are listed here onc
   by itself, a release keeps the older files for three days, and the message names the real cause
   (`D_new_version_by_itself`). "Continue" goes on with the story, not with a town that is finished
   (`D_continue_the_story`).
+- Pages of older builds move on with an ordinary reload (`fix/old-pages-move-on`), and a page asks for
+  a new version when it comes back into view (`D_new_version_by_itself`).
