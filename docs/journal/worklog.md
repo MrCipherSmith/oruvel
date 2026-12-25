@@ -302,3 +302,6 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - Played by hand in the browser to year 3. Found and corrected on the way: a hall lent where no road
   reached it was a dead end (on credit one now builds beside a road only); the price at the pointer
   gave a wrong rest for a loan beyond the limit; the Herald spoke of grain when baskets were stored.
+- Mission 2 was joined with the calmer upright phone on `feat/mission-2`: the town's strip stands
+  under the goals and steps back while a tool is in hand, and its sheet counts as an open sheet for
+  the news. The address `?missions=all` lets the title offer every mission without a win.
