@@ -22,6 +22,7 @@
     "lost-scenes": "tsx src/cli/lost-scenes.ts",
     "question-scenes": "tsx src/cli/question-scenes.ts",
     "caravan-scenes": "tsx src/cli/caravan-scenes.ts",
+    "own-caravan-scenes": "tsx src/cli/own-caravan-scenes.ts",
     "purse": "tsx src/cli/purse.ts",
     "upkeep": "tsx src/cli/upkeep.ts",
     "crown": "tsx src/cli/crown.ts",

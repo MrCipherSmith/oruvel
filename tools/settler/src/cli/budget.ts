@@ -1,4 +1,4 @@
-// `pnpm budget [--seeds 3] [--first-seed 1] [--years 8] [--out budget-out]`
+// `pnpm budget [--seeds 3] [--first-seed 1] [--years 9] [--out budget-out]`
 //
 // The full settler runs of tier 2 (TR-02, TR-10): every mission that has a settler's plan is
 // played over a few seeds, and the run fails when
@@ -6,7 +6,8 @@
 //   - a town peaks above the design's share of a cap: building instances or rendered figures.
 // The towns play on after the victory to the end of the last year, which asks more than the
 // specification does: a town grows while it is governed on. The peak at the victory is listed too.
-// Eight years are enough for the slowest of twenty seeds of mission 2, which wins in its eighth.
+// Nine years are enough for the slowest of forty seeds of mission 2 that win at all, in its ninth (day 1,981, seed 3, the
+// caravan from Naveth unheard; D_naveth_caravan). It was eight before that caravan: the same seed won on day 1,489.
 // Writes <out>/budget.json: the verdicts and the whole report of every run. The balance tool
 // (`pnpm balance`) is for the bands over many seeds; this is a yes or a no.
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -21,7 +22,7 @@ import { REPO_ROOT, loadWorld, plannedMissions } from "../world";
 const { values } = parseArgs({
   args: process.argv.slice(2).filter((arg) => arg !== "--"),
   options: {
-    seeds: { type: "string", default: "3" }, "first-seed": { type: "string", default: "1" }, years: { type: "string", default: "8" }, out: { type: "string", default: "budget-out" },
+    seeds: { type: "string", default: "3" }, "first-seed": { type: "string", default: "1" }, years: { type: "string", default: "9" }, out: { type: "string", default: "budget-out" },
   },
 });
 const whole = (name: string, text: string, low: number, high: number): number => {

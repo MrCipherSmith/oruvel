@@ -1,6 +1,6 @@
 # Caravans of the player's own towns, and guests from far
 
-Status, 25 December 2026: **approved by the owner; the choices are in section 11. Delivery 1 is being built.** The owner's wish (`D_caravans_of_own_towns`,
+Status, 25 December 2026: **approved by the owner; the choices are in section 11. Delivery 1 is built** (`D_naveth_caravan`; section 12 says where it differs from this page). The owner's wish (`D_caravans_of_own_towns`,
 roadmap M3-43): between the towns the player has finished, caravans go from time to time and trade; more rarely one comes
 from a far country with another culture. The visiting caravan of mission 1 is live (`D_visiting_caravan`,
 `visiting-caravan.md`), and its walker, state, shop and ledger line are reused. A page in Russian for the owner:
@@ -356,3 +356,17 @@ A self-check by the author, not an independent review. Only this repository was 
 | 7 | Checked against the story bible, sections 4 and 6. |
 | 8 | Not yet: no catalogue text was written. |
 | 9 | Caravans, trade between a player's towns and visitors with a choice are ideas of the genre at large. What is particular comes from here: the finished town returns as a sentence and not as a bonus, the load stops at the town's need until the harvest, and the order and the caravan are two halves of one circle. |
+
+## 12. As built: delivery 1
+
+Built on 25 December 2026 (`D_naveth_caravan`, FR-TRAD-11, save version 15). The sections above are the design as it was approved; what
+differs from them, each with its reason in the decision entry:
+
+- The card does not say how Naveth's order stands (section 4): the strip at the top of the map says it for as long as an order is open.
+- The gift lies in the granaries on arrival. It is not fetched in the shop, and it waits for a later visit when there is no room for it.
+- Naveth's people are a walker kind of their own, `naveth_carter`, and not the `drover` in other clothes: the kind decides the look and
+  the words, and delivery 2 can put a third caller beside them.
+- "All" is called "what is needed" in this shop, and a purse in debt is called that and not "four rings short".
+- The two facts are copied once, but a town that was founded without a note takes the first one it is opened with.
+
+The runs of section 5 were made with a rough form of the rule; those of the built rule are in the decision entry.

@@ -477,6 +477,8 @@ export interface VisitorsArrivedEvent {
   readonly store: number;
   readonly purse: number;
   readonly lastDay: number;
+  /** Units of their good they handed over as a gift on arriving; 0 on every visit but one. */
+  readonly gift: number;
 }
 
 /** A deal was closed. */
@@ -489,6 +491,8 @@ export interface VisitorsTradedEvent {
   /** Jars handed out and pack animals bought. */
   readonly jars: number;
   readonly animals: number;
+  /** Units of a good that went into our stores. */
+  readonly stored: number;
   /** Their purse and ours after it. */
   readonly purse: number;
   readonly funds: number;

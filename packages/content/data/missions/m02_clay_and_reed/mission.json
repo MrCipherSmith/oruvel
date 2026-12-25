@@ -76,6 +76,17 @@
     "leastUnits": 20,
     "pricePercent": 80
   },
+  "visitors": {
+    "_note": "Naveth's caravan (decision D_naveth_caravan; docs/planning/caravans-of-own-towns.md). Copied into the town at its founding. The reasons of the numbers are in docs/planning/data-reasons.md.",
+    "first": { "year": 2, "month": "sprout" },
+    "months": ["sprout", "thresh"],
+    "waitDays": 24,
+    "stayDays": 48,
+    "residents": 50,
+    "walker": "naveth_carter",
+    "buys": [],
+    "wares": [{ "kind": "good", "good": "barley", "price": 4, "load": 60, "gift": 20 }]
+  },
   "familyWave": { "families": 10, "atResidents": 300, "leadMonths": 3 },
   "goals": [
     { "kind": "population", "atLeast": 600 },

@@ -58,6 +58,17 @@
   outline: none;
 }
 
+/* Of a caravan that buys nothing there is one side: the window is as wide as it, and no higher than it needs. */
+.shop[data-sides="one"] {
+  align-self: center;
+  inline-size: min(29rem, 100%);
+}
+
+.shop[data-sides="one"] .wares,
+.shop[data-sides="one"] .purses {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .head {
   display: grid;
   flex: none;
@@ -542,6 +553,7 @@
 }
 
 :global(html[data-rc-window="tall"]) .shop {
+  align-self: auto;
   inline-size: 100%;
   border-width: var(--rc-hairline) 0 0;
   border-radius: 0.875rem 0.875rem 0 0;

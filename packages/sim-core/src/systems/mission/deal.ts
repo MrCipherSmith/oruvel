@@ -11,6 +11,11 @@
 // THE RESERVE of a good we sell is what the town eats until the next harvest, and on top of it what
 // a goal still to be reached and a request of the Council taken on ask to have in store. "All" stops
 // there. One may go below it: the row then says for what it falls short, the bread first.
+//
+// THE NEED is the other side of it, for food they sell us: what the town will eat until the next harvest
+// is in, less all the food it has. "All" stops there as well: rings put into bread nobody lacks are missing
+// for lots and workshops, and the towns that bought all they could were won far later or not at all
+// (decision D_naveth_caravan). One may buy more; the row then says so.
 import type { WareKind } from "./visitor-state";
 
 /** A good they buy from us. */
@@ -29,7 +34,7 @@ export interface OfferSell {
 export interface OfferBuy {
   readonly ware: WareKind;
   readonly price: number;
-  /** How many the town can take now: a jar for everybody without a treat, an animal for every store without one. */
+  /** How many the town can take now: a jar for everybody without a treat, an animal for every store without one, and of a good what the stores have room for and the caravan still carries. */
   readonly room: number;
   /** "treat": residents one treats, the mood when all were, and the days it lasts. */
   readonly residents: number;
@@ -38,6 +43,10 @@ export interface OfferBuy {
   /** "pack_animal": hands a store needs without one and with one. */
   readonly handsWithout: number;
   readonly handsWith: number;
+  /** "good": index into `ContentDb.goods` (else -1), units they still carry, and units the town lacks until the next harvest is in. */
+  readonly good: number;
+  readonly load: number;
+  readonly need: number;
 }
 
 export interface VisitorOffer {
@@ -47,10 +56,10 @@ export interface VisitorOffer {
   readonly buys: readonly OfferBuy[];
 }
 
-/** What holds a row at its `most`. */
-export type DealLimit = "store" | "room" | "theirPurse" | "ourPurse";
+/** What holds a row at its `most`; "load": they carry no more. */
+export type DealLimit = "store" | "room" | "load" | "theirPurse" | "ourPurse";
 /** Why a deal cannot be closed, in the order in which it is asked. */
-export type DealProblem = "nothing" | "store" | "room" | "theirPurse" | "ourPurse";
+export type DealProblem = "nothing" | "store" | "load" | "room" | "theirPurse" | "ourPurse";
 
 export interface DealRow {
   readonly units: number;
@@ -58,7 +67,7 @@ export interface DealRow {
   /** The most units with the other rows as they are; what they already hold is counted. */
   readonly most: number;
   readonly limit: DealLimit;
-  /** What "all" chooses: never beyond `most`, and for a good of ours never into the reserve. */
+  /** What "all" chooses: never beyond `most`, for a good of ours never into the reserve, and of food never more than the town lacks. */
   readonly all: number;
 }
 
@@ -92,6 +101,7 @@ export function quoteDeal(offer: VisitorOffer, sell: readonly number[], buy: rea
   let bought = 0;
   let any = false;
   let overStore = false;
+  let overLoad = false;
   let overRoom = false;
   for (let i = 0; i < offer.sells.length; i++) {
     const row = offer.sells[i] as OfferSell;
@@ -104,7 +114,8 @@ export function quoteDeal(offer: VisitorOffer, sell: readonly number[], buy: rea
     const row = offer.buys[i] as OfferBuy;
     const units = buy[i] ?? 0;
     if (units > 0) any = true;
-    if (units > row.room) overRoom = true;
+    if (row.ware === "good" && units > row.load) overLoad = true;
+    else if (units > row.room) overRoom = true;
     bought += units * row.price;
   }
   const oursAfter = offer.ours + sold - bought;
@@ -132,9 +143,9 @@ export function quoteDeal(offer: VisitorOffer, sell: readonly number[], buy: rea
     const sum = units * row.price;
     const byPurse = notBelowZero(((oursFree + sum) / row.price) | 0);
     const most = least(row.room, byPurse);
-    return { units, sum, most, limit: byPurse < row.room ? "ourPurse" : "room", all: most };
+    return { units, sum, most, limit: byPurse < row.room ? "ourPurse" : row.ware === "good" && row.room === row.load ? "load" : "room", all: row.ware === "good" ? least(most, row.need) : most };
   });
-  const problem: DealProblem | null = !any ? "nothing" : overStore ? "store" : overRoom ? "room" : theirsAfter < 0 ? "theirPurse" : oursFree < 0 ? "ourPurse" : null;
+  const problem: DealProblem | null = !any ? "nothing" : overStore ? "store" : overLoad ? "load" : overRoom ? "room" : theirsAfter < 0 ? "theirPurse" : oursFree < 0 ? "ourPurse" : null;
   return {
     sells, buys, sold, bought, balance: sold - bought, oursAfter, theirsAfter, problem,
     missing: problem === "theirPurse" ? -theirsAfter : problem === "ourPurse" ? -oursFree : 0,

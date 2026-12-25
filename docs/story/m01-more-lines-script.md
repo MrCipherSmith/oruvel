@@ -357,6 +357,27 @@ log lines of the Herald, without a cue in `cues.ts`. The lines with figures woul
 | `herald.caravan.left.noStore` | Караван ушёл: в городе не осталось житницы, у которой можно торговать. | its granary is gone and there is no other |
 | `herald.caravan.left.noWay` | Караван дошёл до долины, но не нашёл дороги к житнице. | no way leads to a granary |
 
+## Written, not recorded: the caravan from Naveth in mission 2
+
+Status: written and shown in the game (D_naveth_caravan), never spoken; none is asked for yet. Cards and log lines of the Herald,
+without a cue in `cues.ts`. They are written for the eye: the lines with figures would need wordings of their own to be spoken.
+
+| Text key | Russian | When |
+|---|---|---|
+| `herald.caravan.here.naveth` | У житницы стоит караван из Навефа. | the caravan has reached the granary (`visitorsArrived`); at most twice a year |
+| `herald.caravan.here.naveth.advice.gift` | {line from home} Первый мешок без колец. Велели не спорить. Ячменя в нём {gift}, он уже в житницах. Простоят {days}. | the visit on which the gift was handed over |
+| `herald.caravan.here.naveth.advice.need` | {line from home} До жатвы хлеба не хватит, а их ячмень дешёвый. Простоят {days}. | any other visit, food is short of the harvest |
+| `herald.caravan.here.naveth.advice.enough` | {line from home} До жатвы хлеба хватит, можно просто поздороваться. Простоят {days}. | any other visit, food lasts |
+| `herald.caravan.home.regards` | Навеф кланяется. Ячмень ваш, пыль дорожная. | a line from home; one a visit, none again before all were told |
+| `herald.caravan.home.mosquitoes` | В Навефе вас помнят. Комары тоже. | the same |
+| `herald.caravan.home.granary` | Житница стоит там, где вы её поставили. Спорили, не передвинуть ли. Поленились. | the same |
+| `herald.caravan.home.barley` | Спрашивают, не прислать ли ещё ячменя. У Навефа на всё один ответ, зато сытный. | the same |
+| `herald.caravan.home.baskets` | Ваши корзины хвалят. В одной уже спит кошка. | the same, after an order with baskets was sent |
+| `herald.caravan.home.residents` | with a figure | the same, when the note of the finished Naveth knows its residents |
+| `herald.caravan.home.year` | with a figure | the same, when there is a note |
+| `herald.caravan.traded.stored`, `herald.caravan.got.stored` | with figures | after a purchase of barley |
+| `herald.caravan.left.naveth` | Караван ушёл домой, в Навеф. Обещали вернуться. | it leaves on its last day |
+
 ## Checked before hand-over
 
 - **Rules.** Each line was read against `cues.ts`, the town watch, `mission.json`, `flood.json`, `risk.json` and
@@ -373,3 +394,6 @@ log lines of the Herald, without a cue in `cues.ts`. The lines with figures woul
 - **The Council's question** (2026-12-25), the same checklist, applied by who wrote the texts, so not an independent review: written
   here from this game's own rules, chronicler and river; no other work was consulted, no sound was made, no new name; the numbers are
   tunables of the mission with their reasons; both catalogues hold every text.
+- **The caravan from Naveth** (2026-12-25), the same checklist, applied by who wrote the texts, so not an independent review: written here from
+  this game's own two towns and its chronicler; no other work was consulted, no sound was made, no new name; the numbers are tunables
+  of the mission, their reasons in `docs/planning/data-reasons.md`; both catalogues hold every text.

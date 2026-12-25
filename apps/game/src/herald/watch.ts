@@ -84,12 +84,13 @@
 import { loadViewSigns, SIGN_KINDS, type BuildingKindDef, type ContentDb, type SignKind, type TextKey } from "@rc/content";
 import { RUIN_RUBBLE } from "@rc/sim-core";
 import type { BuildingReport, HouseNeed, SimEvent, SimView, TownWant } from "@rc/sim-core";
-import type { SignLine, TextParams } from "@rc/ui";
+import type { SignLine, TextParam, TextParams } from "@rc/ui";
 
 import { nextStepWords, stepParams, stepWord } from "../guide/councilSteps";
 import { lacksNow, needWords } from "../guide/needWords";
 import { spoilerOf } from "../guide/spoils";
 import { signKinds } from "../guide/signWords";
+import { callerOf } from "../guide/visitors";
 import { createGroundwater, freeRoom, harvestMonthKey, houseSupply, span, storesFood, townFacts, waterReach } from "../guide/townFacts";
 import { WANT_LACKS, whatIsMissing } from "../lost/missing";
 import { craftWords } from "../refbook/craftFacts";
@@ -133,6 +134,8 @@ export interface TownWatchOptions {
   readonly view: SimView;
   readonly content: ContentDb;
   readonly tunables?: Partial<WatchTunables>;
+  /** The line from home that the caravan of the player's own town brings, asked once for each visit (homeLines.ts). */
+  readonly homeLine?: () => TextParam;
 }
 
 const FP_ONE = 1024;
@@ -588,13 +591,23 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           });
           break;
         }
-        case "visitorsArrived":
+        case "visitorsArrived": {
+          const caller = callerOf(content, view).words;
+          const visit = view.mission.visitors();
+          // Whoever brings bread says first whether the town needs any: nobody has to open the shop out of duty.
+          const bread = visit?.offer?.buys.find((ware) => ware.ware === "good");
+          const state = caller === "" ? "" : event.gift > 0 ? ".gift" : (bread?.need ?? 0) > 0 ? ".need" : ".enough";
           out.push(withPlace({
-            topic: "caravan.here", severity: "notice", textKey: "herald.caravan.here",
-            adviceKey: "herald.caravan.here.advice", adviceParams: { days: span("days", view.mission.visitors()?.daysLeft ?? 0) },
+            topic: "caravan.here", severity: "notice", textKey: `herald.caravan.here${caller}`, adviceKey: `herald.caravan.here${caller}.advice${state}`,
+            adviceParams: { days: span("days", visit?.daysLeft ?? 0), ...(caller === "" ? {} : { home: options.homeLine?.() ?? "", gift: event.gift }) },
           }, placeOfId(event.store)));
           break;
+        }
         case "visitorsTraded": {
+          if (event.stored > 0) {
+            out.push({ topic: "caravan.traded", severity: "notice", textKey: "herald.caravan.traded.stored", textParams: { units: event.stored, bought: event.bought }, adviceKey: "herald.caravan.got.stored" });
+            break;
+          }
           const got = event.jars > 0 ? (event.animals > 0 ? "both" : "treat") : event.animals > 0 ? "animals" : null;
           out.push({
             // As weighty as "they are here", so that the newest of the two is on top of the caravan's card.
@@ -605,8 +618,9 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         }
         case "visitorsLeft":
           ended.push("caravan.here");
-          out.push(event.reason === "time"
-            ? { topic: "caravan.left", severity: "info", textKey: "herald.caravan.left", adviceKey: "herald.caravan.left.next", adviceParams: { rings: event.next } }
+          // Who buys nothing has no purse to speak of.
+          out.push(event.reason === "time" && callerOf(content, view).words !== "" ? { topic: "caravan.left", severity: "info", textKey: `herald.caravan.left${callerOf(content, view).words}` }
+            : event.reason === "time" ? { topic: "caravan.left", severity: "info", textKey: "herald.caravan.left", adviceKey: "herald.caravan.left.next", adviceParams: { rings: event.next } }
             : { topic: "caravan.left", severity: "notice", textKey: `herald.caravan.left.${event.reason}`, adviceKey: `herald.caravan.left.${event.reason}.advice` });
           break;
         case "buildingRemoved":

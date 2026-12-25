@@ -26,5 +26,5 @@ export function donkeyStill(still: DonkeyStill): SourceGeometry {
   const row = clip.firstRow + (Math.floor((phase - Math.floor(phase)) * clip.frames) % clip.frames);
   const n = still.coat ?? 0;
   const colors = { cloth: colorOf(coats[n % coats.length] ?? ""), accent: colorOf(blankets[n % blankets.length] ?? "") };
-  return posed(table, (still.loaded === false ? donkey.bare : donkey.loaded).full, row, colors, [1, 1, 1]);
+  return posed(table, (still.loaded === false ? donkey.bare : donkey.loaded.jars).full, row, colors, [1, 1, 1]);
 }

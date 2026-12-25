@@ -519,7 +519,7 @@ export class PeopleLayer {
       const cart = load > 0 && pushes ? (this.cartLoads[walkers.goodOf(slot)] ?? null) : null;
       if (cart !== null) bearing = this.set.bearings[cart];
       this.placeKind(members, load > 0, bearing, Math.max(1, load), at, key, id, walkers.targetOf(slot), walkers.ownerOf(slot), Number.NaN);
-      if (led > 0) this.pack.follow(id, led, from, toX - fromX, toY - fromY, first.way, at, first.row, this.sizeOf(first));
+      if (led > 0) this.pack.follow(id, kind[slot] ?? 0, from, toX - fromX, toY - fromY, first.way, at, first.row, this.sizeOf(first));
     }
   }
 

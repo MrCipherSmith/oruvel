@@ -7,8 +7,8 @@ import { loadStreetLife } from "./streetLife";
 const raw = rawFigures as Record<string, unknown> & { kinds: Record<string, object>; measures: { adult: object; child: object } };
 
 describe("the table of figures", () => {
-  it("has a row for every walker kind of the content and for the visiting drover, and no other", () => {
-    expect(Object.keys(loadFigures().kinds).sort()).toEqual([...new Set([...loadBaseContent().walkers.kinds.map((kind) => kind.id), "drover"])].sort());
+  it("has a row for every walker kind of the content and for the leaders of the two caravans, and no other", () => {
+    expect(Object.keys(loadFigures().kinds).sort()).toEqual([...new Set([...loadBaseContent().walkers.kinds.map((kind) => kind.id), "drover", "naveth_carter"])].sort());
   });
 
   it("lets a free adult walk, not trot, at every zoom step", () => {

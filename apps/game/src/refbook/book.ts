@@ -792,6 +792,8 @@ export function buildBook(inputs: BookInputs): BookSample {
   const deeds = terms.steps.length > 0;
   const asks = terms.questions === false ? null : mission.councilQuestions;
   const caravan = mission.visitors;
+  /** The player's own town calls, and brings bread (D_naveth_caravan). */
+  const own = caravan !== null && walkerId(caravan.walker) === "naveth_carter";
   const { town } = content;
   const { wareOrder } = mission;
   const stepWords = (delay: number): Counted | Named => (delay < 0 ? name("book.val.noRise") : counted("book.n.checks", delay));
@@ -864,14 +866,18 @@ export function buildBook(inputs: BookInputs): BookSample {
         see: ["treasury.rings", "goals.mission"],
       }]),
       ...(caravan === null ? [] : [{
-        id: "treasury.caravan", titleKey: "book.treasury.caravan" as TextKey, ...person(walkerId(caravan.walker)),
-        lines: [
+        id: "treasury.caravan", titleKey: (own ? "book.treasury.caravan.naveth" : "book.treasury.caravan") as TextKey, ...person(walkerId(caravan.walker)),
+        lines: own ? [
+          line("book.treasury.caravan.naveth.1", { first: monthName(caravan.months[0] ?? -1), second: monthName(caravan.months.at(-1) ?? -1), year: caravan.fromYear, people: residents(caravan.residents) }),
+          line("book.treasury.caravan.naveth.2", { days: days(caravan.stayDays) }), line("book.treasury.caravan.naveth.3"), line("book.treasury.caravan.naveth.4"),
+        ] : [
           line("book.treasury.caravan.1", { first: monthName(caravan.fromMonth), year: caravan.fromYear, people: residents(caravan.residents) }), line("book.treasury.caravan.2", { days: days(caravan.stayDays) }),
           line("book.treasury.caravan.3", { step: rings(caravan.purseStep), most: rings(caravan.purseMost) }), line("book.treasury.caravan.4"), line("book.treasury.caravan.5"),
         ],
         figures: [
           ...caravan.buys.map(({ good, price }) => plain("book.fig.caravan.buys", rings(price), { good: goodName(good) })),
-          ...caravan.wares.map((ware) => plain(`book.fig.caravan.${ware.kind}`, rings(ware.price))),
+          ...caravan.wares.map((ware) => plain(`book.fig.caravan.${ware.kind}`, rings(ware.price), ...(ware.good < 0 ? [] : [{ good: goodName(ware.good) }]))),
+          ...caravan.wares.filter((ware) => ware.kind === "good").flatMap((ware) => [plain("book.fig.caravan.load", measures(ware.load)), ...(ware.gift > 0 ? [plain("book.fig.caravan.gift", measures(ware.gift))] : [])]),
           ...caravan.wares.filter((ware) => ware.kind === "treat").flatMap((ware) => [
             plain("book.fig.caravan.treats", residents(ware.residents)), figure("book.fig.caravan.mood", "book.val.moodPart", { value: ware.mood }), plain("book.fig.caravan.lasts", days(ware.days)),
           ]),

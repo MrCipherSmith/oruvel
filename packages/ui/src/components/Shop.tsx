@@ -2,7 +2,7 @@
 // says it is here.
 //
 // THE SHOP: whose it is and what they have, two sides ("we sell", "we buy") with one row for each
-// thing, and a foot that never scrolls: both purses before and after, "not now", and the one
+// thing (a side they do not trade on is not drawn, nor a purse they do not have), and a foot that never scrolls: both purses before and after, "not now", and the one
 // button that closes the deal. Every number on it comes from `shop.ts`, which asks the core's own
 // rule. Nothing of the town changes before that button; a press beside the shop does nothing.
 //
@@ -229,6 +229,8 @@ export function Shop() {
   if (sample === null || sample.offer === null || !open) return null;
   const { offer } = sample;
   const deal = dealNow.value;
+  // Who buys nothing brings no purse.
+  const pays = offer.sells.length > 0;
   // More than the stores, the room or a purse hold (typed in): the rows say what is wrong and how much fits. The
   // foot then promises nothing. The nearest deal that fits is not shown in its place, for nobody chose it.
   const impossible = deal.problem !== null && deal.problem !== "nothing";
@@ -257,19 +259,21 @@ export function Shop() {
   };
   return (
     <div class={styles.scrim} data-testid="shop-scrim">
-      <section ref={sheet} tabIndex={-1} class={`${plate.plate} ${styles.shop}`} role="dialog" aria-modal="true" aria-label={t("shop.title")} data-testid="shop" onKeyDown={onKeyDown}>
+      <section ref={sheet} tabIndex={-1} class={`${plate.plate} ${styles.shop}`} role="dialog" aria-modal="true" aria-label={t("shop.title")} data-testid="shop" data-sides={pays ? "two" : "one"} onKeyDown={onKeyDown}>
         <header class={styles.head}>
           <Picture src={sample.face} class={styles.face}>
             <BuildingSign kind="caravan" />
           </Picture>
           <div class={styles.headWords}>
-            <p class={styles.kicker}>{t("shop.from")}</p>
+            <p class={styles.kicker}>{t(sample.fromKey)}</p>
             <h2 class={styles.title}>{t("shop.title")}</h2>
             <p class={styles.facts}>
-              <span class={styles.fact} data-value="theirs">
-                <RingsGlyph />
-                {t("shop.theirs", { rings: offer.theirs })}
-              </span>
+              {pays ? (
+                <span class={styles.fact} data-value="theirs">
+                  <RingsGlyph />
+                  {t("shop.theirs", { rings: offer.theirs })}
+                </span>
+              ) : null}
               <span class={styles.fact} data-value="days">
                 <TimeLeftGlyph />
                 {t("shop.days", { days: daysOf(sample.daysLeft) })}
@@ -281,7 +285,7 @@ export function Shop() {
           </button>
         </header>
         <div class={styles.wares}>
-          <div class={styles.side}>
+          {pays ? <div class={styles.side}>
             <h3 class={styles.sideName}>{t("shop.sell")}</h3>
             <ul class={styles.rows}>
               {offer.sells.map((sell, row) => {
@@ -295,7 +299,7 @@ export function Shop() {
                 );
               })}
             </ul>
-          </div>
+          </div> : null}
           <div class={styles.side}>
             <h3 class={styles.sideName}>{t("shop.buy")}</h3>
             <ul class={styles.rows}>
@@ -304,7 +308,8 @@ export function Shop() {
                 return ware === undefined ? null : (
                   <Row
                     key={buy.ware} side="buy" row={row} id={buy.ware} name={t(ware.nameKey)} price={buy.price} allKey={`shop.all.${buy.ware}`} note={buyNote(offer, deal, row, sample.treatedDays, sample.lowPurse)}
-                    why={t(`shop.${buy.ware}.why`, {
+                    why={t(buy.ware === "good" && buy.need === 0 ? "shop.good.why.enough" : `shop.${buy.ware}.why`, {
+                      need: buy.need, load: buy.load,
                       room: buy.room, lasts: sample.treatLasts, people: { key: "ui.status.residents", count: buy.residents },
                       hands: { key: "shop.hands", count: buy.handsWith }, without: buy.handsWithout,
                     })}
@@ -318,7 +323,7 @@ export function Shop() {
         <footer class={styles.foot}>
           <div class={styles.purses}>
             <Purse id="ours" words={t("shop.purse.ours")} before={offer.ours} after={impossible ? null : deal.oursAfter} />
-            <Purse id="theirs" words={t("shop.purse.theirs")} before={offer.theirs} after={impossible ? null : deal.theirsAfter} />
+            {pays ? <Purse id="theirs" words={t("shop.purse.theirs")} before={offer.theirs} after={impossible ? null : deal.theirsAfter} /> : null}
           </div>
           <div class={styles.answers}>
             <button type="button" class={`${plate.button} ${styles.later}`} data-testid="shop-later" onClick={close}>

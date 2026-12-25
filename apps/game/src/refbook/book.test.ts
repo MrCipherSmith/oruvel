@@ -117,8 +117,8 @@ describe("the Almanac's pages", () => {
 
   it("ask for a portrait that is drawn beside every entry about people, and leave no entry with the bare book", () => {
     const asked = new Set<string>();
-    // Two pictures are for the shop of a visiting caravan alone; the drover is in the book where the content knows him.
-    const elsewhere = ["drover_face", "pack_donkey", ...(content.walkers.kinds.some((one) => one.id === "drover") ? [] : ["drover"])];
+    // Three pictures are for the shop of a visiting caravan alone; its leader is in the book where the content knows them.
+    const elsewhere = ["drover_face", "pack_donkey", "naveth_carter_face", ...["drover", "naveth_carter"].filter((id) => !content.walkers.kinds.some((one) => one.id === id))];
     const drawn = Object.keys(loadPortraits().portraits).filter((id) => !elsewhere.includes(id));
     const all = entries(buildBook({ content, mission, keys, picture: (category, id) => {
       if (category === "people") asked.add(id);
@@ -127,6 +127,22 @@ describe("the Almanac's pages", () => {
     expect([...asked].sort()).toEqual([...drawn].sort());
     for (const entry of all) expect(entry.picture !== null || entry.sign !== undefined || entry.buildingSigns !== undefined, entry.id).toBe(true);
     for (const entry of all.filter((one) => one.id.startsWith("people."))) expect(entry.portrait, entry.id).toBe(true);
+  });
+});
+
+describe("the caravan from Naveth in the Almanac of mission 2", async () => {
+  const own = await loadContentFor("m02_clay_and_reed");
+  const task = own.missions[0] as MissionSpec;
+
+  it("says when it comes, what it brings and that the first sack is a gift, in the numbers of the mission", () => {
+    const { visitors } = task;
+    if (visitors === null) throw new Error("nobody calls on mission 2");
+    const changed: MissionSpec = { ...task, visitors: { ...visitors, stayDays: 72, residents: 4170, wares: visitors.wares.map((ware) => ({ ...ware, price: 4171, load: 4172, gift: 4173 })) } };
+    const [ru, en] = (["ru", "en"] as const).map((language) => plainDigits(page(bookOf(own, changed), "treasury.caravan", language)));
+    for (const text of [ru, en]) for (const number of ["4170", "4171", "4172", "4173"]) expect(text).toContain(number);
+    expect(ru).toContain("Караван из Навефа");
+    expect(en).toContain("The caravan from Naveth");
+    expect(page(bookOf(), "treasury.caravan")).not.toContain("Навефа");
   });
 });
 

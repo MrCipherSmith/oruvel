@@ -1,5 +1,5 @@
 // The state of the caravans that visit a town (systems/mission/visitors.ts; decision
-// D_visiting_caravan), with everything that keeps it: how it starts, how it is saved, read back
+// D_visiting_caravan, D_naveth_caravan), with everything that keeps it: how it starts, how it is saved, read back
 // and hashed (docs/state-field-checklist.md). It is one section of the state and of the save
 // document (`systems.visitors`), so that a mission without visitors carries an empty one and the
 // shared lists of the city do not grow with it.
@@ -11,10 +11,12 @@ import { SimLoadError } from "../../kernel/errors";
 import { hashArray, hashInt } from "../../kernel/hash";
 
 /** Kinds of ware a caravan sells, in the order their codes are stored. New ones are added at the end. */
-export const WARE_KINDS = ["treat", "pack_animal"] as const;
+export const WARE_KINDS = ["treat", "pack_animal", "good"] as const;
 export type WareKind = (typeof WARE_KINDS)[number];
 export const WARE_TREAT = 0;
 export const WARE_PACK_ANIMAL = 1;
+/** A good that goes into the town's stores, up to their room and to what the caravan carries. */
+export const WARE_GOOD = 2;
 
 /** Nobody is here and nobody is due. */
 export const VISIT_NONE = 0;
@@ -44,8 +46,15 @@ export const TERM_WALKER = 7;
 
 /** Numbers of one good they buy: the good's index, rings for a unit. */
 export const BUY_FIELDS = 2;
-/** Numbers of one ware they sell: kind, rings for one, residents it treats, mood, days. The last three are 0 for a pack animal. */
-export const WARE_FIELDS = 5;
+/**
+ * Numbers of one ware they sell: kind, rings for one; residents it treats, mood, days (0 but for a treat);
+ * the good's index plus one, units they carry on a visit, and units of the first load that are a gift (0 but
+ * for a good).
+ */
+export const WARE_FIELDS = 8;
+export const WARE_GOOD_PLUS_ONE = 5;
+export const WARE_LOAD = 6;
+export const WARE_GIFT = 7;
 
 export interface VisitorState {
   terms: Int32Array;
@@ -70,11 +79,15 @@ export interface VisitorState {
   treated: number;
   treatMood: number;
   treatUntil: number;
+  /** Units they still have to sell during this visit; 0 for a caravan that carries no good for the stores. */
+  loadLeft: number;
+  /** 1 once the gift of the first load was handed over: it is given once. */
+  giftGiven: number;
 }
 
 /** The numbers of the section, in their canonical order. */
 export const VISITOR_NUMBERS = [
-  "stage", "sinceDay", "walkerPlusOne", "storePlusOne", "lastDay", "purse", "purseNext", "paid", "treated", "treatMood", "treatUntil",
+  "stage", "sinceDay", "walkerPlusOne", "storePlusOne", "lastDay", "purse", "purseNext", "paid", "treated", "treatMood", "treatUntil", "loadLeft", "giftGiven",
 ] as const;
 type VisitorNumber = (typeof VISITOR_NUMBERS)[number];
 
@@ -93,7 +106,7 @@ export function noVisitors(): VisitorState {
   return {
     terms: new Int32Array(0), months: new Uint8Array(0), buys: new Int32Array(0), wares: new Int32Array(0),
     stage: VISIT_NONE, sinceDay: 0, walkerPlusOne: 0, storePlusOne: 0, lastDay: 0, purse: 0, purseNext: 0, paid: 0,
-    treated: 0, treatMood: 0, treatUntil: 0,
+    treated: 0, treatMood: 0, treatUntil: 0, loadLeft: 0, giftGiven: 0,
   };
 }
 
@@ -101,18 +114,22 @@ export function noVisitors(): VisitorState {
 function termsFit(content: ContentDb, v: VisitorState): boolean {
   const { terms, months, buys, wares } = v;
   if (terms.length === 0) return months.length === 0 && buys.length === 0 && wares.length === 0;
-  if (terms.length !== VISITOR_TERMS || months.length === 0 || buys.length === 0 || buys.length % BUY_FIELDS !== 0 || wares.length % WARE_FIELDS !== 0) return false;
+  if (terms.length !== VISITOR_TERMS || months.length === 0 || buys.length + wares.length === 0 || buys.length % BUY_FIELDS !== 0 || wares.length % WARE_FIELDS !== 0) return false;
   for (const list of [terms, buys, wares]) for (let i = 0; i < list.length; i++) if ((list[i] as number) < 0 || (list[i] as number) > 1000000) return false;
   const monthCount = content.calendar.months.length;
   for (let i = 0; i < months.length; i++) if ((months[i] as number) >= monthCount) return false;
   for (let i = 0; i < buys.length; i += BUY_FIELDS) if ((buys[i] as number) >= content.goods.length || (buys[i + 1] as number) < 1) return false;
+  let loads = 0;
   for (let i = 0; i < wares.length; i += WARE_FIELDS) {
     const kind = wares[i] as number;
     if (kind >= WARE_KINDS.length || (wares[i + 1] as number) < 1) return false;
+    const [good, load, gift] = [wares[i + WARE_GOOD_PLUS_ONE] as number, wares[i + WARE_LOAD] as number, wares[i + WARE_GIFT] as number];
+    // One load is counted (`loadLeft`), so one ware can be a good.
+    if (kind === WARE_GOOD ? ++loads > 1 || good < 1 || good > content.goods.length || load < 1 || gift > load : good + load + gift !== 0) return false;
     if (kind === WARE_TREAT && ((wares[i + 2] as number) < 1 || (wares[i + 4] as number) < 1)) return false;
   }
   return (terms[TERM_FROM_YEAR] as number) >= 1 && (terms[TERM_FROM_MONTH] as number) < monthCount && (terms[TERM_WAIT_DAYS] as number) >= 1
-    && (terms[TERM_STAY_DAYS] as number) >= 1 && (terms[TERM_PURSE_MOST] as number) >= 1 && (terms[TERM_WALKER] as number) < content.walkers.kinds.length;
+    && (terms[TERM_STAY_DAYS] as number) >= 1 && (buys.length === 0 || (terms[TERM_PURSE_MOST] as number) >= 1) && (terms[TERM_WALKER] as number) < content.walkers.kinds.length;
 }
 
 /** The visitors of a mission as the state keeps them. None when it names none or is not held to a purse. */
@@ -139,11 +156,25 @@ export function readVisitors(content: ContentDb, mission: MissionDef): VisitorSt
   v.buys = Int32Array.from(list("buys").flatMap((row) => [whole(row, "good"), whole(row, "price")]));
   v.wares = Int32Array.from(list("wares").flatMap((row) => {
     const kind = WARE_KINDS.indexOf(row["kind"] as WareKind);
-    return kind < 0 ? bad() : [kind, whole(row, "price"), whole(row, "residents"), whole(row, "mood"), whole(row, "days")];
+    if (kind < 0) return bad();
+    const stored = kind === WARE_GOOD ? [whole(row, "good") + 1, whole(row, "load"), whole(row, "gift")] : [0, 0, 0];
+    return [kind, whole(row, "price"), whole(row, "residents"), whole(row, "mood"), whole(row, "days"), ...stored];
   }));
   v.purseNext = whole(given, "purseFirst");
   if (!termsFit(content, v)) return bad();
   return typeof spec.startFunds === "number" ? v : noVisitors();
+}
+
+/** The good a caravan carries for the stores as the place of its row in `wares`, or -1. */
+export function goodWareOf(v: VisitorState): number {
+  for (let k = 0; k < v.wares.length; k += WARE_FIELDS) if (v.wares[k] === WARE_GOOD) return k;
+  return -1;
+}
+
+/** True for a caravan that sells something to eat: it calls on a hungry town too. */
+export function bringsFood(content: ContentDb, v: VisitorState): boolean {
+  const k = goodWareOf(v);
+  return k >= 0 && content.goods[(v.wares[k + WARE_GOOD_PLUS_ONE] as number) - 1]?.category === "food";
 }
 
 /** The part of the mood a treat gives now: in proportion to how many of the present residents had some. */
@@ -179,6 +210,8 @@ export function decodeVisitors(given: unknown, content: ContentDb, goodOf: (inde
     const kind = WARE_KINDS.indexOf(wareKinds[v.wares[i] as number] as WareKind);
     if (kind < 0) throw new SimLoadError("load.unknownContentId", `ware kind "${String(wareKinds[v.wares[i] as number])}"`);
     v.wares[i] = kind;
+    const good = v.wares[i + WARE_GOOD_PLUS_ONE] as number;
+    if (good > 0) v.wares[i + WARE_GOOD_PLUS_ONE] = goodOf(good - 1) + 1;
   }
   if (!termsFit(content, v)) return bad(" terms");
   for (let i = 0; i < VISITOR_NUMBERS.length; i++) {
@@ -188,7 +221,8 @@ export function decodeVisitors(given: unknown, content: ContentDb, goodOf: (inde
     v[name] = value;
   }
   const out = v.stage === VISIT_COMING || v.stage === VISIT_STANDING || v.stage === VISIT_LEAVING;
-  if (v.stage > VISIT_LEAVING || (v.terms.length === 0 && v.stage !== VISIT_NONE) || (!out && v.walkerPlusOne !== 0) || (v.stage === VISIT_STANDING && v.lastDay === 0)) {
+  if (v.stage > VISIT_LEAVING || (v.terms.length === 0 && v.stage !== VISIT_NONE) || (!out && v.walkerPlusOne !== 0) || (v.stage === VISIT_STANDING && v.lastDay === 0)
+    || v.giftGiven > 1 || v.loadLeft > (goodWareOf(v) < 0 ? 0 : (v.wares[goodWareOf(v) + WARE_LOAD] as number))) {
     throw new SimLoadError("load.inconsistent", "the visiting caravan does not fit its terms");
   }
   return v;

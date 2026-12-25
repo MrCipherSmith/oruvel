@@ -416,3 +416,9 @@ This repository starts from one commit, so the earlier steps are listed here onc
   `feat/interface-own-look`: side stripes, pills, the gradient of the main button and two signs with two meanings are
   gone; a warning is told by a filled sign and a frame round its card. Three directions for a look of its own were tried in
   the running game and wait for the owner's choice. No rule, save or text changed.
+- The caravan from Naveth is built on `feat/own-caravans` (`D_naveth_caravan`, FR-TRAD-11, delivery 1 of
+  `docs/planning/caravans-of-own-towns.md`). It calls on Soku Bend in Sprout and Thresh from the second year on, sells barley at 4
+  rings and hands over the first sack as a gift; a hungry town is visited too. The finished Naveth is noted beside the won
+  missions and changes one sentence of the Herald's. The shop shows one side for a caravan that buys nothing. A carter with a straw hat
+  and sacks on the donkeys. Save version 15: a town of mission 2 in progress gets the caravan as well; both golden
+  replays made anew with the proof that only the new state and the new caller differ. New walk: `pnpm shot --own-caravan`.

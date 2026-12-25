@@ -560,16 +560,19 @@ export interface CouncilQuestionsDef {
   readonly rows: readonly CouncilQuestionDef[];
 }
 
-/** A ware a visiting caravan sells: it works at once and never enters a store. */
+/** A ware a visiting caravan sells. A treat and an animal work at once; a good goes into the stores. */
 export interface VisitorWareDef {
-  /** "treat": a jar handed out among the residents; "pack_animal": lives in the yard of a store with `packAnimalHands`. */
-  readonly kind: "treat" | "pack_animal";
+  /** "treat": a jar handed out among the residents; "pack_animal": lives in the yard of a store with `packAnimalHands`; "good": food for the stores. */
+  readonly kind: "treat" | "pack_animal" | "good";
   readonly price: number;
-  /** "treat": the good in the jar, the residents one treats, the mood when all were, and the days it lasts. -1 and 0 for an animal. */
+  /** "treat": the good in the jar, the residents one treats, the mood when all were, and the days it lasts. "good": what they bring. -1 and 0 for what does not apply. */
   readonly good: number;
   readonly residents: number;
   readonly mood: number;
   readonly days: number;
+  /** "good": the most units of a visit, and how many of the first load are a gift. */
+  readonly load: number;
+  readonly gift: number;
 }
 
 /** A caravan that visits a town by itself (PRD FR-TRAD-10; the core: systems/mission/visitors.ts). */
@@ -584,6 +587,7 @@ export interface VisitorsDef {
   readonly residents: number;
   /** Index into `ContentDb.walkers.kinds`. */
   readonly walker: number;
+  /** All three are 0 for a caravan that buys nothing. */
   readonly purseFirst: number;
   readonly purseStep: number;
   readonly purseMost: number;

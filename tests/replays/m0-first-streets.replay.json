@@ -7,16 +7,16 @@
   "missionId": "m0_sandbox",
   "seed": 20261223,
   "endTick": 2400,
-  "finalHash": 2225865894,
-  "finalHashHex": "0x84ac04a6",
+  "finalHash": 2254714118,
+  "finalHashHex": "0x86643506",
   "checkpoints": [
-    {"tick":0,"hash":3947779341},
-    {"tick":400,"hash":3971763923},
-    {"tick":800,"hash":3888580742},
-    {"tick":1200,"hash":2557983202},
-    {"tick":1600,"hash":1989431644},
-    {"tick":2000,"hash":3512160367},
-    {"tick":2400,"hash":2225865894}
+    {"tick":0,"hash":1539689485},
+    {"tick":400,"hash":3153996723},
+    {"tick":800,"hash":3454941798},
+    {"tick":1200,"hash":108642402},
+    {"tick":1600,"hash":1790017660},
+    {"tick":2000,"hash":191484847},
+    {"tick":2400,"hash":2254714118}
   ],
   "commands": [
     {"tick":0,"seq":0,"command":{"kind":"placeRoad","road":"road_dirt","path":[2,6,3,6,4,6,5,6,6,6,7,6,8,6,9,6,10,6,11,6,12,6,13,6,14,6,15,6,16,6,17,6,18,6,19,6,20,6,21,6,22,6]}},

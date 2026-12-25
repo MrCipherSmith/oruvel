@@ -1,10 +1,10 @@
-// The pack donkey as the drawing layers need it (pure): its body in four forms, its two clips as
+// The pack donkey as the drawing layers need it (pure): its body in six forms, its two clips as
 // further rows of the people's pose table, and its colours looked up.
 
 import { slotHex } from "../look.js";
 import type { SkinnedGeometry } from "./body.js";
 import type { ClipTable } from "./clips.js";
-import { donkeyBody, donkeyRig, type DonkeyColors } from "./donkeyBody.js";
+import { donkeyBody, donkeyRig, type DonkeyColors, type DonkeyLoad } from "./donkeyBody.js";
 import { DONKEY_STAND_TICKS, DONKEY_STRIDE, donkeyStand, donkeyWalk } from "./donkeyGait.js";
 import { emptyPose, rowLength, skinMatrices, type Pose, type Rig } from "./rig.js";
 
@@ -26,7 +26,8 @@ export interface Donkey {
   readonly rig: Rig;
   readonly walk: DonkeyClip;
   readonly stand: DonkeyClip;
-  readonly loaded: DonkeyForm;
+  /** With baskets of jars, and with sacks of grain. */
+  readonly loaded: Readonly<Record<DonkeyLoad, DonkeyForm>>;
   readonly bare: DonkeyForm;
 }
 
@@ -36,6 +37,7 @@ const STAND_FRAMES = 120;
 export const donkeyColors = (): DonkeyColors => ({
   dark: slotHex("opening_dark"), pale: slotHex("lime_wash_shade"), hoof: slotHex("hair_dark"), eye: slotHex("hair_dark"),
   basket: slotHex("reed_dry"), rim: slotHex("reed_dark"), jar: slotHex("mud_brick_light"), stopper: slotHex("wood_dark"),
+  sack: slotHex("linen_undyed"), tie: slotHex("reed_dark"),
 });
 
 /** The people's table with the donkey's rows after theirs. The clips of the people and their numbers stay as they are. */
@@ -59,6 +61,6 @@ export function withDonkey(table: ClipTable): { readonly table: ClipTable; reado
   bake(walk, donkeyWalk);
   bake(stand, donkeyStand);
   const colors = donkeyColors();
-  const form = (loaded: boolean): DonkeyForm => ({ full: donkeyBody(colors, loaded, false), simple: donkeyBody(colors, loaded, true) });
-  return { table: { ...table, rows, rowCount }, donkey: { rig, walk, stand, loaded: form(true), bare: form(false) } };
+  const form = (carried: DonkeyLoad | null): DonkeyForm => ({ full: donkeyBody(colors, carried, false), simple: donkeyBody(colors, carried, true) });
+  return { table: { ...table, rows, rowCount }, donkey: { rig, walk, stand, loaded: { jars: form("jars"), sacks: form("sacks") }, bare: form(null) } };
 }

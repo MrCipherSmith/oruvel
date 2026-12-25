@@ -50,6 +50,8 @@ export interface CrownResult {
   readonly lowestAfterHundred: number | null;
   /** Month ends on which hall or reckoners had fewer hands than they need. */
   readonly taxHandsShortMonths: number;
+  /** Month ends on which the town counted a month of hunger. */
+  readonly hungerMonths: number;
 }
 
 export interface CrownOptions { readonly plan?: SettlerPlan; readonly floods?: readonly { readonly year: number; readonly strength: string }[]; readonly playOn?: boolean }
@@ -74,6 +76,7 @@ export function measureCrown(world: World, seed: number, years: number, options:
   let hundred = false;
   let lowestAfterHundred: number | null = null;
   let taxHandsShortMonths = 0;
+  let hungerMonths = 0;
   const waves = { get: () => wave };
 
   const onEvent = (event: SimEvent, tick: number): void => {
@@ -107,6 +110,7 @@ export function measureCrown(world: World, seed: number, years: number, options:
     const month = Math.trunc((day - 1) / calendar.daysPerMonth) + 1;
     if (ofCottage >= UPKEEP_FROM) upkeepFromMonth ??= month;
     if (day % calendar.daysPerMonth !== 0) return;
+    if (view.trouble.famineMonths > 0) hungerMonths++;
     const hands = view.labour().sectors.find((row) => row.sector === administration);
     if (hands !== undefined && hands.employed < hands.jobs) taxHandsShortMonths++;
     for (const strand of view.mission.strands()) for (const entry of strand.knots) {
@@ -133,6 +137,6 @@ export function measureCrown(world: World, seed: number, years: number, options:
     seed, report, wonYearsTenths: report.wonDay === null ? null : Math.round(((report.wonDay + 1) * 10) / daysPerYear), status: sim.view.mission.status,
     longestAtFloor, monthsAfter: after.length, shortMonths: after.filter((row) => row.tax < row.wages + row.wagesUnpaid).length,
     longestIdle, longestIdleFromDay, orders, knots: [...knots.values()], wave, endResidents: sim.view.city().population, peakResidents: report.peakPopulation,
-    endOfBest: ofBest, mostOfBest, lowestAfterHundred, taxHandsShortMonths,
+    endOfBest: ofBest, mostOfBest, lowestAfterHundred, taxHandsShortMonths, hungerMonths,
   };
 }

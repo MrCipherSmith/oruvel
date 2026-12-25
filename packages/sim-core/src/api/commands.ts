@@ -307,6 +307,7 @@ export const REJECT_REASONS = [
   "reject.visitors.notTraded",
   "reject.visitors.nothing",
   "reject.visitors.stores",
+  "reject.visitors.load",
   "reject.visitors.room",
   "reject.visitors.theirPurse",
   "reject.visitors.ourPurse",

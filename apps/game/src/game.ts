@@ -14,7 +14,7 @@ import {
 } from "@rc/ui";
 
 import { AUTOSAVE_TUNABLES, createAutosaver } from "./autosave";
-import { CAMPAIGN, missionAfter, missionNames, noteWin, offeredMissions, readWon, victoryLetterOf } from "./campaign";
+import { CAMPAIGN, FIRST_MISSION, SECOND_MISSION, missionAfter, missionNames, noteTown, noteWin, offeredMissions, readTown, readWon, townNoteOf, victoryLetterOf } from "./campaign";
 import { createFloodOutlook } from "./guide/floodOutlook";
 import { createGuidance } from "./guide/guidance"; // guidance
 import { createSignPointer } from "./guide/signPointer"; // signs over buildings
@@ -477,7 +477,9 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   const townMood = createTownMood(cityView, content, loadMusic().rule);
   // --- guidance (the Herald, the "what next" line, the Council's letter, house needs): begin ---
   const speedCaps = hotkeyCaps(isMac);
+  const homeNote = mission.id === SECOND_MISSION ? await readTown(start.storage, FIRST_MISSION).catch(() => null) : null;
   const guidance = createGuidance({
+    homeNote,
     view: cityView, content, mission, loop, clock: browserClock, continued, saved: savedUi?.["guidance"],
     // In a low window and in a tall one the guide's line would take a row across the window: it starts as its button.
     guideStartsFolded: pageBox().windowClass !== "full",
@@ -816,11 +818,16 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   });
 
   // ---- The way on (D_m2_opens): a win opens the next mission, and "move on" leaves for it. ----
-  const noteVictory = (): void => void noteWin(start.storage, mission.id).catch((error: unknown) => console.error(error));
+  // How the town stood goes beside it (D_naveth_caravan): the latest victory's, and for a town opened again only where there is no note.
+  const noteVictory = async (now: boolean): Promise<void> => {
+    await noteWin(start.storage, mission.id);
+    const note = now ? { year: cityView.date().yearIndex + 1, residents: cityView.city().population } : townNoteOf(cityView, content.calendar);
+    if (note !== null) await noteTown(start.storage, mission.id, note, !now);
+  };
   // A town that was won before the note existed is noted when it is opened again.
-  if (cityView.mission.wonTick >= 0) noteVictory();
+  if (cityView.mission.wonTick >= 0) void noteVictory(false).catch((error: unknown) => console.error(error));
   loop.onEvent("missionWon", () => {
-    noteVictory();
+    void noteVictory(true).catch((error: unknown) => console.error(error));
     // The next town's files are on their way while the player reads the letter.
     if (next !== null) void loadMission(next.id).catch(() => undefined);
   });

@@ -176,7 +176,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Three seeds of eight years for each mission: 70 s for both on a busy four-core machine.
+      # Three seeds of nine years for each mission: 70 s for both on a busy four-core machine.
       - name: Full settler runs and the budget test (TR-02, TR-10)
         run: pnpm budget
       - name: Keep the reports

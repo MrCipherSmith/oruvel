@@ -22,6 +22,7 @@ import {
 
 import { createFloodOutlook } from "../guide/floodOutlook";
 import { needWords } from "../guide/needWords";
+import { callerOf } from "../guide/visitors";
 import { nextStep, stepParams, stepWord } from "../guide/councilSteps";
 import { cutsStreet, haulWords } from "../refbook/haulFacts";
 import { bookTopicOf as topicOfKind, roundNotes, roundOf, shortRoundNotes, watchCauseLine, watchOver } from "../refbook/watchFacts";
@@ -745,7 +746,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     return {
       // GAP: generated personal names (FR-WALK-05); the title is the walker kind for now.
       slot: "walker", titleKey: kind.nameKey, stateKey: null, reason: null, actions: ["follow"], ...(followed?.kind === "walker" && followed.id === id ? { following: true } : {}), roleKey: kind.nameKey,
-      home: visitor ? { nameKey: "ui.inspector.walker.imrel", ref: null } : owner === undefined ? null : { nameKey: owner.nameKey, ref: { kind: "building", id: ownerId } },
+      home: visitor ? { nameKey: callerOf(content, view).homeKey, ref: null } : owner === undefined ? null : { nameKey: owner.nameKey, ref: { kind: "building", id: ownerId } },
       load: good === undefined ? { goodKey: null, amount: 0 } : { goodKey: good.nameKey, amount: walkers.amount[slot] ?? 0 },
       ...(carriesKey === null ? {} : { carriesKey }),
       targetKey: visitor ? (store < 0 ? "ui.inspector.walker.away" : (content.buildings[view.buildings.kind[store] ?? -1]?.nameKey ?? null)) : walkerTarget(slot),

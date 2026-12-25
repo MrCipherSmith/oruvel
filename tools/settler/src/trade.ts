@@ -1,14 +1,18 @@
-// How the settler deals with a caravan that visits its town (decision D_visiting_caravan;
+// How the settler deals with a caravan that visits its town (decisions D_visiting_caravan, D_naveth_caravan;
 // `pnpm balance --trade`). Absent from a plan: the caravan comes and goes unheard.
 //   off     says no to it: as without the field, but the town is governed on after the victory;
 //   spare   sells down to the reserve and buys nothing;
 //   treats  sells down to the reserve, buys a jar for everybody and one donkey a visit where the purse keeps enough;
 //   all     sells the last grain its caravan can pay for, and buys as "treats" does.
+// Of a caravan that brings bread (mission 2):
+//   need    buys what the town lacks until the harvest, as far as the settler's reserve of rings allows;
+//   button  buys what the shop's "All" chooses, down to the last ring of the purse;
+//   load    buys all they carry, needed or not: the mistake the shop must not lead to.
 // The numbers are those of the shop window: the same pure function answers both.
 import { quoteDeal } from "@rc/sim-core";
 import type { Command, SimEvent, SimView, VisitorOffer } from "@rc/sim-core";
 
-export const TRADE_POLICIES = ["off", "spare", "treats", "all"] as const;
+export const TRADE_POLICIES = ["off", "spare", "treats", "all", "need", "button", "load"] as const;
 export type TradePolicy = (typeof TRADE_POLICIES)[number];
 
 /** One caravan's visit as the run saw it. */
@@ -22,6 +26,9 @@ export interface VisitResult {
   readonly bought: number;
   readonly jars: number;
   readonly animals: number;
+  /** Units of bread bought, and handed over as a gift. */
+  readonly bread: number;
+  readonly gift: number;
   readonly afterVictory: boolean;
 }
 
@@ -29,6 +36,7 @@ export interface VisitResult {
 export function dealOfToday(content: { readonly goods: readonly { readonly id: string }[] }, view: SimView, policy: TradePolicy, keep: number): Command | null {
   const offer: VisitorOffer | null = policy === "off" ? null : (view.mission.visitors()?.offer ?? null);
   if (offer === null) return null;
+  if (policy === "need" || policy === "button" || policy === "load") return breadOfToday(offer, policy, keep);
   const jars = offer.buys.map((row) => (row.ware === "treat" ? row.room : 0));
   const animal = offer.buys.map((row) => (row.ware === "pack_animal" ? Math.min(1, row.room) : 0));
   const none = offer.buys.map(() => 0);
@@ -51,6 +59,16 @@ export function dealOfToday(content: { readonly goods: readonly { readonly id: s
   return null;
 }
 
+/** Bread bought by one of the three policies for it, or null. */
+function breadOfToday(offer: VisitorOffer, policy: "need" | "button" | "load", keep: number): Command | null {
+  const { buys } = quoteDeal(offer, [], []);
+  const row = offer.buys.findIndex((ware) => ware.ware === "good");
+  const [ware, quote] = [offer.buys[row], buys[row]];
+  if (ware === undefined || quote === undefined) return null;
+  const units = policy === "load" ? quote.most : policy === "button" ? quote.all : Math.min(quote.all, Math.trunc(Math.max(0, offer.ours - keep) / ware.price));
+  return units <= 0 ? null : { kind: "tradeWithVisitors", sell: [], buy: [{ ware: "good", units }] };
+}
+
 /** Listens to the events of a run and keeps a row for every visit. The view is asked for anew: a run may go on from a save. */
 export function visitBook(viewOf: () => SimView, dayOf: (tick: number) => number): { readonly rows: readonly VisitResult[]; hear(event: SimEvent, tick: number): void } {
   const rows: { -readonly [K in keyof VisitResult]: VisitResult[K] }[] = [];
@@ -60,7 +78,7 @@ export function visitBook(viewOf: () => SimView, dayOf: (tick: number) => number
       if (event.kind === "visitorsArrived") {
         const view = viewOf();
         const { yearIndex, monthIndex } = view.date();
-        rows.push({ year: yearIndex + 1, monthIndex, arrivedDay: dayOf(tick), purse: event.purse, units: 0, sold: 0, bought: 0, jars: 0, animals: 0, afterVictory: view.mission.wonTick >= 0 });
+        rows.push({ year: yearIndex + 1, monthIndex, arrivedDay: dayOf(tick), purse: event.purse, units: 0, sold: 0, bought: 0, jars: 0, animals: 0, bread: 0, gift: event.gift, afterVictory: view.mission.wonTick >= 0 });
       } else if (event.kind === "visitorsTraded") {
         const last = rows.at(-1);
         if (last === undefined) return;
@@ -69,6 +87,7 @@ export function visitBook(viewOf: () => SimView, dayOf: (tick: number) => number
         last.bought += event.bought;
         last.jars += event.jars;
         last.animals += event.animals;
+        last.bread += event.stored;
       }
     },
   };
@@ -88,7 +107,7 @@ export function tradeLines(reports: readonly { readonly visits: readonly VisitRe
   });
   const most = (list: readonly number[]): number => list.reduce((a, b) => Math.max(a, b), 0);
   return [
-    `${String(visits.length)} visits, ${String(visits.filter((visit) => visit.sold + visit.bought > 0).length)} with a deal; barley sold ${String(sum((v) => v.units))} for ${String(sum((v) => v.sold))} rings; bought for ${String(sum((v) => v.bought))}: ${String(sum((v) => v.jars))} jars, ${String(sum((v) => v.animals))} donkeys`,
+    `${String(visits.length)} visits, ${String(visits.filter((visit) => visit.sold + visit.bought > 0).length)} with a deal; barley sold ${String(sum((v) => v.units))} for ${String(sum((v) => v.sold))} rings; bought for ${String(sum((v) => v.bought))}: ${String(sum((v) => v.jars))} jars, ${String(sum((v) => v.animals))} donkeys, ${String(sum((v) => v.bread))} of bread; ${String(sum((v) => v.gift))} given`,
     `the most a year brought: ${String(most(years.map((year) => year.sold)))} rings from sales, ${String(most(years.map((year) => year.net)))} after what was bought`,
   ];
 }

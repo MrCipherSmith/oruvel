@@ -1,11 +1,12 @@
 // The visiting caravan between the simulation and the screen (D_visiting_caravan): the card that
 // leads to its shop, the shop that never opens by itself and stops the clock while it is open, the
 // words after a deal and when they leave, what a clearing says of a donkey, and their words. On a small strict town.
-import { textCatalogues, type MissionDef, type MissionSpec } from "@rc/content";
+import { loadContentFor, textCatalogues, type ContentDb, type MissionDef, type MissionSpec } from "@rc/content";
 import { createSim, loadSim, type Command, type Sim } from "@rc/sim-core";
 import { createFormatter, type GuidanceSample } from "@rc/ui";
 import { describe, expect, it } from "vitest";
 
+import type { TownNote } from "../campaign";
 import { createGameLoop } from "../loop/gameLoop";
 import { createSimBridge } from "../loop/simBridge";
 import { content, fakeClock, manualFrames, mapFromRows, rowPath } from "../loop/testSupport";
@@ -15,20 +16,21 @@ import { spanOfDays } from "./visitors";
 
 const ROWS = Array.from({ length: 16 }, () => `${".".repeat(26)}ffff~~`);
 const TICKS_PER_DAY = content.calendar.ticksPerDay;
+const CONTENT: ContentDb = content;
 const barley = content.goods.findIndex((good) => good.id === "barley");
 const STAY = 12;
 const DONKEY: Command = { kind: "tradeWithVisitors", sell: [], buy: [{ ware: "pack_animal", units: 1 }] };
 const JAR: Command = { kind: "tradeWithVisitors", sell: [], buy: [{ ware: "treat", units: 1 }] };
 
-/** A town with houses, water and a granary to which a caravan comes every month from the second on. */
-function town(): Sim {
-  const sim = createSim(content, mapFromRows("caravan-town", ROWS), {
-    id: "caravan-town", startFunds: 3000, visitors: {
+/** The caravan every town below receives from the second month on, unless it is given another. */
+const IMREL = {
       fromYear: 1, fromMonth: 1, months: content.calendar.months.map((_, month) => month), waitDays: 24, stayDays: STAY, residents: 1, walker: content.walkers.kinds.findIndex((kind) => kind.id === "drover"),
       purseFirst: 150, purseStep: 50, purseMost: 300, buys: [{ good: barley, price: 3 }],
-      wares: [{ kind: "treat", good: -1, price: 10, residents: 20, mood: 10, days: 48 }, { kind: "pack_animal", good: -1, price: 60, residents: 0, mood: 0, days: 0 }],
-    },
-  } as unknown as MissionDef, 7);
+  wares: [{ kind: "treat", good: -1, price: 10, residents: 20, mood: 10, days: 48 }, { kind: "pack_animal", good: -1, price: 60, residents: 0, mood: 0, days: 0 }],
+};
+/** A town with houses, water and a granary, on which a caravan calls. */
+function town(data: ContentDb = content, visitors: object = IMREL): Sim {
+  const sim = createSim(data, mapFromRows("caravan-town", ROWS), { id: "caravan-town", startFunds: 3000, visitors } as unknown as MissionDef, 7);
   const orders: Command[] = [
     { kind: "placeRoad", road: "road_dirt", path: rowPath(2, 24, 8) }, { kind: "placeLots", building: "house_lot", x0: 12, y0: 9, x1: 21, y1: 10 },
     { kind: "placeBuilding", building: "well", x: 20, y: 7 }, { kind: "placeBuilding", building: "granary", x: 10, y: 9 },
@@ -38,12 +40,12 @@ function town(): Sim {
   return sim;
 }
 
-function shell(sim: Sim) {
+function shell(sim: Sim, content: ContentDb = CONTENT, more: { readonly saved?: unknown; readonly homeNote?: TownNote } = {}) {
   const clock = fakeClock();
   const loop = createGameLoop({ sim, clock, scheduler: manualFrames(), tickMs: content.calendar.tickMs });
   const guidance = createGuidance({
     view: sim.view, content, mission: content.missions[0] as MissionSpec, loop, clock, time: loop, continued: true,
-    moveView: () => undefined, select: () => undefined, caravanPicture: (category, id) => (id === "dates" ? null : `${category}/${id}`),
+    ...more, moveView: () => undefined, select: () => undefined, caravanPicture: (category, id) => (id === "dates" ? null : `${category}/${id}`),
   });
   let last: GuidanceSample | null = null;
   guidance.subscribe((sample) => (last = sample));
@@ -115,6 +117,79 @@ describe("the caravan on its way to the player", () => {
   });
 });
 
+describe("the caravan from Naveth (D_naveth_caravan)", async () => {
+  const own = await loadContentFor("m02_clay_and_reed");
+  const terms = {
+    ...IMREL, walker: own.walkers.kinds.findIndex((kind) => kind.id === "naveth_carter"), purseFirst: 0, purseStep: 0, purseMost: 0, buys: [],
+    wares: [{ kind: "good", good: barley, price: 4, residents: 0, mood: 0, days: 0, load: 60, gift: 20 }],
+  };
+  type Shell = ReturnType<typeof shell>;
+  const here = ({ cards }: Shell) => cards().find((card) => card.topic === "caravan.here");
+  const homeKey = (one: Shell): string => (here(one)?.adviceParams?.["home"] as { key: string } | undefined)?.key ?? "";
+  /** From one visit to the next. */
+  const again = (one: Shell): void => {
+    for (let i = 0; i < STAY + 4 && one.sample().visitors?.stage === "standing"; i++) one.run(1);
+    one.arrived();
+  };
+
+  it("comes with a line from home and the gift, then with the state of the bread, and the shop shows one ware and their own words", () => {
+    const one = shell(town(own, terms), own);
+    one.arrived();
+    expect(here(one)).toMatchObject({ severity: "notice", textKey: "herald.caravan.here.naveth", adviceKey: "herald.caravan.here.naveth.advice.gift", adviceParams: { gift: 20 } });
+    expect(one.sample().visitors).toMatchObject({
+      fromKey: "shop.from.naveth", face: "people/naveth_carter_face", goods: [], wares: [{ nameKey: "good.barley.name", picture: "goods/barley" }], offer: { sells: [], buys: [{ ware: "good", load: 40 }] },
+    });
+    one.loop.enqueue({ kind: "tradeWithVisitors", sell: [], buy: [{ ware: "good", units: 5 }] });
+    one.run(1);
+    expect(one.cards().find((card) => card.topic === "caravan.traded")).toMatchObject({ textKey: "herald.caravan.traded.stored", textParams: { units: 5, bought: 20 }, adviceKey: "herald.caravan.got.stored" });
+    again(one);
+    const need = one.sample().visitors?.offer?.buys[0]?.need ?? 0;
+    expect(here(one)?.adviceKey).toBe(`herald.caravan.here.naveth.advice.${need > 0 ? "need" : "enough"}`);
+    for (let i = 0; i < STAY + 4 && one.sample().visitors?.stage === "standing"; i++) one.run(1);
+    const left = one.cards().flatMap((card) => [card, ...(card.others ?? [])]).find((card) => card.topic === "caravan.left");
+    expect(left).toMatchObject({ textKey: "herald.caravan.left.naveth" });
+    expect(left?.adviceKey ?? null).toBeNull();
+  });
+
+  it("the note of the finished town changes the line and nothing in the town", () => {
+    const [plain, noted] = [shell(town(own, terms), own), shell(town(own, terms), own, { homeNote: { year: 4, residents: 512 } })];
+    const heard = [new Set<string>(), new Set<string>()];
+    for (const [i, one] of [plain, noted].entries()) {
+      one.arrived();
+      heard[i]?.add(homeKey(one));
+      for (let visit = 0; visit < 5; visit++) {
+        again(one);
+        heard[i]?.add(homeKey(one));
+      }
+    }
+    expect([...(heard[0] ?? [])].sort()).toEqual(["barley", "granary", "mosquitoes", "regards"].map((name) => `herald.caravan.home.${name}`));
+    expect([...(heard[1] ?? [])].sort()).toEqual(["barley", "granary", "mosquitoes", "regards", "residents", "year"].map((name) => `herald.caravan.home.${name}`));
+    expect(noted.sim.hash()).toBe(plain.sim.hash());
+  });
+
+  it("a save opened in the middle of a visit tells the same, keeps its own note and goes on with the lines", () => {
+    const one = shell(town(own, terms), own, { homeNote: { year: 4, residents: 512 } });
+    one.arrived();
+    const saved = one.guidance.saved();
+    expect(saved).toMatchObject({ home: { note: { year: 4, residents: 512 }, baskets: false } });
+    const other = shell(loadSim(own, one.sim.serialize()), own, { saved, homeNote: { year: 9, residents: 7 } });
+    // As every card of the Herald it is a line of the log after a load, and it says the same.
+    const line = other.sample().herald.log.find((entry) => entry.topic === "caravan.here");
+    expect(line).toMatchObject({ adviceKey: here(one)?.adviceKey, adviceParams: here(one)?.adviceParams });
+    expect(other.guidance.saved()["home"]).toEqual(saved["home"]);
+    again(one);
+    again(other);
+    expect(homeKey(other)).toBe(homeKey(one));
+  });
+
+  it("the carter's panel names their town", () => {
+    const one = shell(town(own, terms), own);
+    one.arrived();
+    const bridge = createSimBridge({ sim: one.sim, content: own, mission: null, loop: one.loop, clock: fakeClock() });
+    expect(bridge.inspect?.({ kind: "walker", id: one.sim.view.mission.visitors()?.walker ?? -1 })).toMatchObject({ titleKey: "walker.naveth_carter.name", home: { nameKey: "mission.m01_first_furrow.town", ref: null } });
+  });
+});
+
 describe("the drover's panel", () => {
   it("says where they come from and where they go, and offers no way to a place that is not on the map", () => {
     const { arrived, run, loop, sim, sample } = shell(town());
@@ -151,9 +226,9 @@ describe("its words", () => {
       const catalogue = textCatalogues[language];
       const { t } = createFormatter(language, catalogue, (key) => void missing.push(key));
       const days = { key: "guide.span.days", count: 21 };
-      const params = { days, units: 12, sold: 36, bought: 70, rings: 200, first: "x", year: 2, people: days, step: days, most: days, hands: { key: "shop.hands", count: 4 }, without: 6, good: "x", count: 4, of: 6 };
+      const params = { days, units: 12, sold: 36, bought: 70, rings: 200, first: "x", year: 2, people: days, step: days, most: days, hands: { key: "shop.hands", count: 4 }, without: 6, good: "x", count: 4, of: 6, home: "x", gift: 20, second: "x" };
       const keys = Object.keys(catalogue).filter((key) => /^(herald\.caravan|book\.treasury\.caravan|book\.fig\.caravan|ui\.people\.treat|ui\.inspector\.store\.donkey|ui\.confirm\.demolish\.donkey)/.test(key));
-      expect(keys.length).toBeGreaterThan(25);
+      expect(keys.length).toBeGreaterThan(45);
       for (const key of keys) expect(t(key, params), key).not.toMatch(/[{}[\]]/);
       expect(missing).toEqual([]);
     }

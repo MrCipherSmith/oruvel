@@ -66,6 +66,9 @@ export const donkeyRig = (): Rig => ({
 
 /** The colours that are the same on every donkey, as "#rrggbb" from the palette. */
 export interface DonkeyColors {
+  /** The sacks of the other load, and the cord they are tied with. */
+  readonly sack: string;
+  readonly tie: string;
   /** Mane, tuft, tips of the ears. */
   readonly dark: string;
   /** Muzzle, belly, the inside of the ears. */
@@ -89,8 +92,11 @@ function hoop(sides: number, y: number, z: number, pitch: number, rx: number, ry
   return bent(ring(sides, 0, 0, 0, rx, ry, weight, square), (x, _, back) => [x, y - back * c, z + back * s]);
 }
 
+/** What it carries: jars in two baskets, or sacks. */
+export type DonkeyLoad = "jars" | "sacks";
+
 /** The animal. `simple` is the form for the far zoom steps: about half of the triangles, the same outline. */
-export function donkeyBody(colors: DonkeyColors, loaded: boolean, simple: boolean): SkinnedGeometry {
+export function donkeyBody(colors: DonkeyColors, carried: DonkeyLoad | null, simple: boolean): SkinnedGeometry {
   const b = new Builder();
   const all = (color: string) => (): string => color;
   const loft = (rings: readonly (readonly RingVertex[])[], colorOf: (band: number, side: number) => string, group = b.group()): void => {
@@ -199,12 +205,14 @@ export function donkeyBody(colors: DonkeyColors, loaded: boolean, simple: boolea
     if (!simple) b.lid(hoof, colors.hoof, false, 0);
   });
 
-  if (loaded) load(b, colors, simple);
+  if (carried !== null) blanket(b);
+  if (carried === "jars") jars(b, colors, simple);
+  if (carried === "sacks") sacks(b, colors, simple);
   return b.build();
 }
 
-/** The blanket over the back, a basket on each side, and what looks out of them: jars with stoppers and a rolled mat across. */
-function load(b: Builder, colors: DonkeyColors, simple: boolean): void {
+/** The blanket over the back, under any load. */
+function blanket(b: Builder): void {
   const trunk = only(BODY);
   // The blanket is a bent cloth from flank to flank: five corners across, drawn from above and outside.
   const across: readonly (readonly [number, number])[] = [[-0.158, 0.36], [-0.15, 0.53], [-0.06, 0.602], [0.06, 0.602], [0.15, 0.53], [0.158, 0.36]];
@@ -215,6 +223,33 @@ function load(b: Builder, colors: DonkeyColors, simple: boolean): void {
     const middle = ((across[i]?.[0] ?? 0) + (across[i + 1]?.[0] ?? 0)) / 2;
     b.faceToward([corner(i, back), corner(i, front), corner(i + 1, front), corner(i + 1, back)], [middle * 6, 1, 0], "accent", cloth);
   }
+}
+
+/** A sack of grain on each flank and one along the back between them, tied at the end that looks ahead. */
+function sacks(b: Builder, colors: DonkeyColors, simple: boolean): void {
+  const trunk = only(BODY);
+  const sides = simple ? 5 : 7;
+  for (const [x, y, wide, high] of [[-0.19, 0.465, 0.074, 0.115], [0.19, 0.465, 0.074, 0.115], [0, 0.665, 0.098, 0.066]] as const) {
+    // Full in the middle, slack towards the tied neck, whose end stands out like a frill.
+    const slice = (z: number, share: number, drop = 0): RingVertex[] => hoop(sides, y - drop, z, 0, wide * share, high * share, trunk, 1.3).map((corner) => ({ ...corner, at: [corner.at[0] + x, corner.at[1], corner.at[2]] }));
+    const frill = slice(0.2, 0.52);
+    const neck = slice(0.165, 0.24);
+    const shoulder = slice(0.115, 0.8);
+    const belly = slice(-0.06, 1, 0.006);
+    const end = slice(-0.215, 0.7);
+    const sack = b.group();
+    if (!simple) b.sleeve(frill, neck, () => colors.tie, 0);
+    b.sleeve(neck, shoulder, () => colors.sack, sack);
+    b.sleeve(shoulder, belly, () => colors.sack, sack);
+    b.sleeve(belly, end, () => colors.sack, sack);
+    b.lid(simple ? neck : frill, simple ? colors.tie : colors.sack, true, 0);
+    b.lid(end, colors.sack, false, 0);
+  }
+}
+
+/** A basket on each side, and what looks out of them: jars with stoppers. */
+function jars(b: Builder, colors: DonkeyColors, simple: boolean): void {
+  const trunk = only(BODY);
   for (const side of [-1, 1] as const) {
     // A basket, wider at its mouth, hung on the flank.
     const sides = simple ? 5 : 7;

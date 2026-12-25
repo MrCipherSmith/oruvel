@@ -45,7 +45,7 @@ export function livedHomes(view: SimView, content: ContentDb): Home[] {
   return homes;
 }
 
-const NO_FLOW: Omit<GoodFlowAnswer, "good"> = { made: 0, used: 0, stored: 0, elsewhere: 0, burnt: 0, cleared: 0, madeNow: 0, usedNow: 0, sold: 0, soldNow: 0 };
+const NO_FLOW: Omit<GoodFlowAnswer, "good"> = { made: 0, used: 0, stored: 0, elsewhere: 0, burnt: 0, cleared: 0, madeNow: 0, usedNow: 0, sold: 0, soldNow: 0, brought: 0, broughtNow: 0 };
 
 /** Units cut in the newest year that had a harvest, and in the one before it; null where there was none. `running`: cut in the month that is not over. */
 export function lastHarvests(annals: readonly AnnalMonth[], monthsPerYear: number, yearIndex: number, running: number): { readonly last: number | null; readonly before: number | null } {
@@ -148,8 +148,8 @@ export function createStoresReader({ view, content, mission, picture, tuning }: 
     const byWorkshops = content.buildings.some((kind) => usesGood(kind, good));
     const needTenths = isFood(good) ? (users * 10) / housing.foodResidentsPerUnitMonth : users > 0 ? (users * 10) / housing.goodResidentsPerUnitMonth : byWorkshops ? flow.used * 10 : 0;
     const monthsTenths = needTenths === 0 ? null : Math.floor(((flow.stored + atStalls) * 100) / needTenths);
-    const change = once ? (harvest === null ? null : harvest - (needTenths * calendar.months.length) / 10) : flow.made - flow.used - flow.sold - lost;
-    const still = !once && flow.made + flow.used + flow.sold + lost === 0;
+    const change = once ? (harvest === null ? null : harvest - (needTenths * calendar.months.length) / 10) : flow.made + flow.brought - flow.used - flow.sold - lost;
+    const still = !once && flow.made + flow.brought + flow.used + flow.sold + lost === 0;
     const maker = anyStands((kind) => makesGood(kind, good));
     const waitingShops = byWorkshops ? countWaitingShops(good) : 0;
     const gap: ReasonLine | null =

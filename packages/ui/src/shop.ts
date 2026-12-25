@@ -8,7 +8,7 @@
 
 import { computed, signal } from "@preact/signals";
 import type { TextKey } from "@rc/content";
-import type { DealQuote, VisitorOffer, WareKind } from "@rc/sim-core";
+import type { DealQuote, OfferBuy, VisitorOffer, WareKind } from "@rc/sim-core";
 
 import type { TextParam, TextParams } from "./text/format";
 
@@ -18,6 +18,8 @@ export interface VisitorsSample {
   readonly daysLeft: number;
   /** The shop lies open: only while they stand. The clock stands while it does. */
   readonly open: boolean;
+  /** Where they come from: the line over the shop's name. */
+  readonly fromKey: TextKey;
   /** The picture of the drover, or null. */
   readonly face: string | null;
   /** What they buy and sell, their purse and ours; null unless they stand. */
@@ -142,6 +144,16 @@ export function sellNote(offer: VisitorOffer, deal: DealQuote, row: number): Row
 /** What is left to spend: our rings, nothing of a purse in debt, and what the sale brings. */
 const freeRings = (offer: VisitorOffer, deal: DealQuote): number => Math.max(0, offer.ours) + deal.balance;
 
+/** Bread: more of it than the town will eat is allowed and said, for the rings are missing elsewhere (D_naveth_caravan). */
+function goodNote({ load, room, need }: OfferBuy, units: number): RowNote | null {
+  if (units > need) return { tone: "warn", key: "shop.beyond.good", params: { count: units - need } };
+  if (load === 0) return { tone: "plain", key: "shop.load.none" };
+  if (room === 0) return { tone: "plain", key: "shop.room.good.none" };
+  if (units > 0 && units === need) return { tone: "plain", key: "shop.need.good" };
+  if (units > 0 && units === room) return { tone: "plain", key: room === load ? "shop.load.all" : "shop.room.good.last" };
+  return null;
+}
+
 /**
  * `treatedDays`: how long the treat still lasts for those who had one. `lowPurse`: a deal that costs
  * more than it brings and leaves less than this is warned of under the last ware chosen. Rings come
@@ -152,11 +164,16 @@ export function buyNote(offer: VisitorOffer, deal: DealQuote, row: number, treat
   const ware = offer.buys[row];
   const now = deal.buys[row];
   if (ware === undefined || now === undefined) return null;
+  const good = ware.ware === "good";
+  if (good && now.units > ware.load) return { tone: "over", key: "shop.over.load", params: { count: ware.load } };
   if (now.units > ware.room) return { tone: "over", key: `shop.over.room.${ware.ware}`, params: { count: ware.room } };
+  // With nothing to sell, a debt is no matter of a few rings.
+  if (offer.ours < 0 && offer.sells.length === 0 && ware.room > 0) return { tone: now.units > 0 ? "over" : "plain", key: "shop.ours.debt" };
   if (now.units > now.most) return { tone: "over", key: "shop.over.ourPurse", params: { count: -freeRings(offer, deal) } };
   const last = deal.buys.every((other, i) => i <= row || other.units === 0);
   if (now.units > 0 && last && deal.balance < 0 && deal.oursAfter < lowPurse) return { tone: "warn", key: "shop.short.ours", params: { left: deal.oursAfter } };
   if (now.units === now.most && now.most < ware.room) return { tone: "plain", key: now.units === 0 ? "shop.over.ourPurse" : "shop.next.ourPurse", params: { count: ware.price - freeRings(offer, deal) } };
+  if (good) return goodNote(ware, now.units);
   if (ware.room === 0) return ware.ware === "treat" && treatedDays > 0 ? { tone: "plain", key: "shop.room.treat.all", params: { days: { key: "guide.span.days", count: treatedDays } } } : { tone: "plain", key: `shop.room.${ware.ware}.none` };
   if (ware.ware === "treat") return null;
   const free = ware.room - now.units;

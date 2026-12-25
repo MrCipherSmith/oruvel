@@ -114,3 +114,19 @@ game (`tools/settler/src/idle.ts`, `src/cli/early.ts`).
 | the smallest crews for the tax: 3 in the hall, 1 at the reckoner's | no number of their own: `minEfficiencyPercent` (25) of each building's workers, rounded up, as for the harvest and the food |
 | the tool: a chance counts for 15 days | one minute at speed 1: who has not taken it by then has put it aside |
 | the tool: a stretch over 30 days is long | two minutes at speed 1, the longest wait the opening should have |
+
+## The caravan from Naveth in mission 2 (D_naveth_caravan)
+
+The values stand in `missions/m02_clay_and_reed/mission.json` (`visitors`). All are provisional. The runs are in `decisions.md`,
+D_naveth_caravan, and in `caravans-of-own-towns.md`, section 5.
+
+| Value | Reason |
+|---|---|
+| Sprout and Thresh, from Sprout of year 2 | Sprout is the thin end of the year, three months before the harvest; Thresh is the month after it, when a poor crop is known. In year 1 the first field is not cut yet and the town is a hamlet. The two leave Sickle free for a later guest |
+| waits 24 days, stays 48 | as in mission 1: a month to put out a fire, two months so that nobody has to hurry |
+| 50 residents | the number of mission 1; below it nobody would keep a granary |
+| barley at 4 | the base price. Above the 3 at which the caravan of mission 1 buys it, so grain is never turned round for rings; a neighbour adds nothing |
+| 60 units a visit | bread for 60 people for a year: a tenth of what the finished town eats. Help, not a supply to build on |
+| 20 units as a gift, once | about two months of bread for the hundred people who live there at the first visit |
+| the need: residents x (months to the next harvest + 1) / 10, less all food in stores, stalls, on the road and in larders | the reserve of the shop of mission 1, seen from the other side. All food counts, also what a house already holds, so that "what is needed" never sells what the town has |
+| a hungry town is visited, a thirsty or burning one is not | bread helps against hunger; against thirst and fire it would only stand in the way |

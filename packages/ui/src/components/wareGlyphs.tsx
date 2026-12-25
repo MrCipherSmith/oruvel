@@ -1,5 +1,5 @@
-// The wares of a visiting caravan as small drawn pictures (D_visiting_caravan): a jar of dates and
-// a pack donkey, in the palette's own colours. They stand where the kit has no rendered picture;
+// The wares of a visiting caravan as small drawn pictures (D_visiting_caravan): a jar of dates,
+// a pack donkey and a sack of grain, in the palette's own colours. They stand where the kit has no rendered picture;
 // a picture the shell gives takes their place (`VisitorsSample.wares`).
 // Decoration beside words that say the same: no name for a screen reader.
 
@@ -41,8 +41,19 @@ function PackDonkey() {
   );
 }
 
+function GrainSack() {
+  return (
+    <svg viewBox="0 0 40 40" aria-hidden="true" data-ware="good">
+      <path style={slot("linen-undyed")} d="M14 12h12c5 4 8 10 8 16 0 5-3 8-6 8H12c-3 0-6-3-6-8 0-6 3-12 8-16z" />
+      <path style={slot("river-silt")} d="M26 12c5 4 8 10 8 16 0 5-3 8-6 8h-4c5-5 6-15 0-24z" />
+      <path style={slot("linen-undyed")} d="M12 5l4 2 4-2 4 2 4-2-3 6H15z" />
+      <path style={slot("wood-dark")} d="M13 10.500h14v2.500H13z" />
+    </svg>
+  );
+}
+
 /** One picture per kind of ware the core knows; a new kind without one does not compile. */
-const WARES: Readonly<Record<WareKind, () => ComponentChildren>> = { treat: DateJar, pack_animal: PackDonkey };
+const WARES: Readonly<Record<WareKind, () => ComponentChildren>> = { treat: DateJar, pack_animal: PackDonkey, good: GrainSack };
 
 export function WareGlyph({ ware }: { readonly ware: WareKind }) {
   const Drawn = WARES[ware];

@@ -2,7 +2,7 @@
 // yard. For the picture only: the rules know a walker and a building with an animal, no donkey.
 //
 // They are drawn like people (`peopleLayer.ts`): the same material, the same table of poses, thin
-// instances. One draw call for those with a load, one for those without, one for the leads; a
+// instances. One draw call for those with a load of one kind, one for those without, one for the leads; a
 // frame without any costs none. Where the followers are is `followers.ts`, where the one in the
 // yard stands `packYard.ts`, how they walk `figure/donkeyGait.ts`.
 
@@ -13,7 +13,7 @@ import type { ThinInstancer } from "../spike/thinInstancer.js";
 import { FOREARM_L } from "./figure/body.js";
 import { handAt } from "./figure/carry.js";
 import type { DonkeyClip } from "./figure/donkey.js";
-import { BODY, DONKEY_CHIN, MUZZLE } from "./figure/donkeyBody.js";
+import { BODY, DONKEY_CHIN, MUZZLE, type DonkeyLoad } from "./figure/donkeyBody.js";
 import { leadRope } from "./figure/donkeyLead.js";
 import { colorOf, type FigureSet } from "./figure/figures.js";
 import { movePoint } from "./figure/rig.js";
@@ -76,6 +76,7 @@ interface Beast {
 interface Caravan {
   readonly trail: Trail;
   readonly beasts: Beast[];
+  readonly load: DonkeyLoad;
   /** The last frame that showed the drover. */
   seen: number;
 }
@@ -85,7 +86,8 @@ const newBeast = (beat: number): Beast => ({ place: newPlace(), beat, phase: bea
 export class PackAnimals {
   readonly def: PackAnimalsDef;
   private readonly followers: readonly number[];
-  private readonly loaded: readonly [full: ThinInstancer, simple: ThinInstancer];
+  private readonly loads: readonly DonkeyLoad[];
+  private readonly loaded: Readonly<Record<DonkeyLoad, readonly [full: ThinInstancer, simple: ThinInstancer]>>;
   private readonly bare: readonly [full: ThinInstancer, simple: ThinInstancer];
   private readonly leads: ThinInstancer;
   private readonly coats: readonly Rgb[];
@@ -119,10 +121,14 @@ export class PackAnimals {
     this.def = def;
     this.host = host;
     const { donkey } = set;
-    this.loaded = [host.body("people:donkey", donkey.loaded.full), host.body("people:donkey-far", donkey.loaded.simple)];
+    this.loaded = {
+      jars: [host.body("people:donkey", donkey.loaded.jars.full), host.body("people:donkey-far", donkey.loaded.jars.simple)],
+      sacks: [host.body("people:donkey-sacks", donkey.loaded.sacks.full), host.body("people:donkey-sacks-far", donkey.loaded.sacks.simple)],
+    };
     this.bare = [host.body("people:donkey-bare", donkey.bare.full), host.body("people:donkey-bare-far", donkey.bare.simple)];
     this.leads = host.prop("people:donkey-lead", leadRope());
     this.followers = content.walkers.kinds.map((kind) => def.followers[kind.id] ?? 0);
+    this.loads = content.walkers.kinds.map((kind) => def.loads[kind.id] ?? "jars");
     this.coats = def.coats.map(colorOf);
     this.blankets = def.blankets.map(colorOf);
     this.yardCoat = colorOf(def.yardCoat);
@@ -185,12 +191,13 @@ export class PackAnimals {
 
   /**
    * The file behind a drover who has just been drawn. `tile`: the one he leaves or stands on; `step`: the
-   * way to the next one; `way`: how he was drawn; `row`, `size`: his pose and his height.
+   * way to the next one; `kind`: his, by its index; `way`: how he was drawn; `row`, `size`: his pose and his height.
    */
-  follow(id: number, many: number, tile: number, stepX: number, stepY: number, way: WayState, at: Drawn, row: number, size: number): void {
+  follow(id: number, kind: number, tile: number, stepX: number, stepY: number, way: WayState, at: Drawn, row: number, size: number): void {
+    const many = this.leadsBy(kind);
     let caravan = this.caravans.get(id);
     if (caravan === undefined) {
-      caravan = { trail: newTrail(), beasts: Array.from({ length: many }, (_, k) => newBeast(((id * 5 + k * 3) % 8) / 8)), seen: 0 };
+      caravan = { trail: newTrail(), beasts: Array.from({ length: many }, (_, k) => newBeast(((id * 5 + k * 3) % 8) / 8)), load: this.loads[kind] ?? "jars", seen: 0 };
       this.caravans.set(id, caravan);
     }
     caravan.seen = this.frame;
@@ -231,7 +238,7 @@ export class PackAnimals {
         tied = false;
         return;
       }
-      const ground = this.draw(this.loaded, beast, height, Number.NaN, this.coats[k % this.coats.length], this.blankets[k % this.blankets.length]);
+      const ground = this.draw(this.loaded[caravan.load], beast, height, Number.NaN, this.coats[k % this.coats.length], this.blankets[k % this.blankets.length]);
       this.places.push(place.x, ground, this.field.height - place.y, height, id);
       this.inWorld(beast.row, MUZZLE, DONKEY_CHIN, place.x, place.y, place.faceX, place.faceY, height, this.point);
       if (tied && place.shown === 1) this.tie(this.from, this.point);
@@ -417,7 +424,7 @@ export class PackAnimals {
    * film would. `at` is where he is; the caller draws him and then asks for `followStaged`.
    */
   rehearse(staged: StagedCaravan, corner: number, at: Drawn): Caravan {
-    const caravan = this.caravans.get(STAGED) ?? { trail: newTrail(), beasts: Array.from({ length: Math.max(...Object.values(this.def.followers)) }, (_, k) => newBeast(k * 0.4)), seen: 0 };
+    const caravan = this.caravans.get(STAGED) ?? { trail: newTrail(), beasts: Array.from({ length: Math.max(...Object.values(this.def.followers)) }, (_, k) => newBeast(k * 0.4)), load: "jars" as const, seen: 0 };
     this.caravans.set(STAGED, caravan);
     caravan.seen = this.frame;
     clearTrail(caravan.trail);

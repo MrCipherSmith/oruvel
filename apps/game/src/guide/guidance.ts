@@ -19,7 +19,9 @@ import { WANT_LACKS, whatIsMissing, type Missing, type MissingId } from "../lost
 import { createHerald, type GameDay, type HeraldMessage, type HeraldSnapshot } from "../herald/herald";
 import { ENTRY_REACH_TILES } from "../tools/tunables";
 import { HERALD_TUNABLES, type HeraldTunables, type WatchTunables } from "../herald/tunables";
+import { createHomeLines, type HomeMemory } from "../herald/homeLines";
 import { createTownWatch, type WatchMemory } from "../herald/watch";
+import type { TownNote } from "../campaign";
 import { createFloodOutlook } from "./floodOutlook";
 import { createDoneFold, missionGuide, postAsked } from "./guide";
 import { houseNeedsModel } from "./houseNeeds";
@@ -31,6 +33,8 @@ import { fieldFacts, sownTooLate } from "./townSteps";
 import { visitorsSample, type KitPicture } from "./visitors";
 import { createWaiting, stepWaitsForRings, type WaitingMemory } from "./waiting";
 
+/** The good a line from home may praise. */
+const BASKETS = "baskets";
 /** Samples of guidance sent to the interface per second: cards and steps are not fast numbers. */
 const SAMPLE_HZ = 4;
 /** Real milliseconds for which the town's counts are reused: the guide's steps change with a placement, not with a frame. */
@@ -80,6 +84,8 @@ export interface GuidanceOptions {
   readonly caravanPicture?: KitPicture;
   /** True for a city that came from a save: its letter was read. */
   readonly continued: boolean;
+  /** How the player's finished town was that sends its caravan here (campaign.ts), or null: it changes a sentence of the Herald's. A town keeps the first it was given. */
+  readonly homeNote?: TownNote | null;
   /** What `saved()` returned when the city was last saved, or anything else. */
   readonly saved?: unknown;
   /**
@@ -181,7 +187,12 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       return shows === "log" && subject?.danger === true ? "chip" : shows;
     },
   });
-  const watch = createTownWatch({ view, content, ...(options.watchTunables === undefined ? {} : { tunables: options.watchTunables }) });
+  // The line from home that comes with each visit of Naveth's caravan (D_naveth_caravan).
+  const homeLines = createHomeLines(view.seed, (typeof options.saved === "object" && options.saved !== null ? (options.saved as Record<string, unknown>) : {})["home"], options.homeNote ?? null);
+  const basket = content.goods.findIndex((good) => good.id === BASKETS);
+  /** The order names no good; the book does, and in mission 2 nobody else buys any. The month may have closed with the sending. */
+  const basketsSold = (): boolean => view.goodsBook().some((row) => row.good === basket && row.sold + row.soldNow > 0);
+  const watch = createTownWatch({ view, content, homeLine: () => homeLines.next(), ...(options.watchTunables === undefined ? {} : { tunables: options.watchTunables }) });
   const wellReach = waterReach(content);
   const wellCouldReach = createGroundwater(view, wellReach);
   const lotReach = content.buildings.find((kind) => kind.role === "house")?.roadDistance ?? 0;
@@ -439,6 +450,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     options.loop.onEvents((events) => {
       const nowMs = clock.now();
       const today = day();
+      if (events.some((event) => event.kind === "wareOrderSent") && basketsSold()) homeLines.sentBaskets();
       const messages = watch.events(events);
       for (const message of messages) herald.post(message, nowMs, today);
       options.heard?.(events, messages); // voice
@@ -600,8 +612,8 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       dirty = true;
     },
     saved() {
-      const kept: { herald: HeraldSnapshot; guideDismissed: boolean; viewMoved: boolean; watch: WatchMemory; waiting: WaitingMemory } = {
-        herald: herald.snapshot(), guideDismissed, viewMoved: viewWasMoved, watch: watch.memory(), waiting: waiting.memory(),
+      const kept: { herald: HeraldSnapshot; guideDismissed: boolean; viewMoved: boolean; watch: WatchMemory; waiting: WaitingMemory; home: HomeMemory } = {
+        herald: herald.snapshot(), guideDismissed, viewMoved: viewWasMoved, watch: watch.memory(), waiting: waiting.memory(), home: homeLines.memory(),
       };
       // Through JSON: what is kept is exactly what a save can hold.
       return JSON.parse(JSON.stringify(kept)) as JsonObject;

@@ -1,9 +1,13 @@
-// `pnpm --filter @rc/settler crown [--case normal] [--seeds 20] [--first-seed 1] [--years 10] [--play-on] [--detail]`
+// `pnpm --filter @rc/settler crown [--case normal] [--seeds 20] [--first-seed 1] [--years 10] [--play-on] [--detail]
+//          [--trade off|need|button|load] [--no-caravan]`
 // CHECK 2 of docs/planning/m2-build-plan.md: mission 2 can be won. A case is one of CROWN_VARIANTS
 // in plan.ts, or "low-floods": the good plan with a Low flood in its second and its third year.
+// --trade: what the settler buys of Naveth's caravan (trade.ts; decision D_naveth_caravan); without it nobody trades. --no-caravan: none comes.
 import { parseArgs } from "node:util";
 import { measureCrown } from "../crown";
 import { CROWN_VARIANTS, crownVariant } from "../plan";
+import { TRADE_POLICIES, tradeLines } from "../trade";
+import type { VisitResult } from "../trade";
 import { loadWorld, whatIf } from "../world";
 
 const { values } = parseArgs({
@@ -11,16 +15,22 @@ const { values } = parseArgs({
   options: {
     case: { type: "string", default: "normal" }, seeds: { type: "string", default: "20" }, "first-seed": { type: "string", default: "1" }, years: { type: "string", default: "10" },
     "play-on": { type: "boolean", default: false }, detail: { type: "boolean", default: false }, "what-if": { type: "string" },
+    trade: { type: "string" }, "no-caravan": { type: "boolean", default: false },
   },
 });
-const world = whatIf(await loadWorld("m02_clay_and_reed"), values["what-if"]);
+const shipped = whatIf(await loadWorld("m02_clay_and_reed"), values["what-if"]);
+const world = values["no-caravan"] ? { ...shipped, start: { ...shipped.start, mission: { ...shipped.start.mission, visitors: null } } } : shipped;
+const trade = TRADE_POLICIES.find((name) => name === values.trade);
+if (values.trade !== undefined && trade === undefined) throw new Error(`--trade must be one of ${TRADE_POLICIES.join(", ")}`);
 const low = values.case === "low-floods";
 const variant = CROWN_VARIANTS.find((name) => name === values.case);
 if (variant === undefined && !low) throw new Error(`no case "${values.case}": ${CROWN_VARIANTS.join(", ")}, low-floods`);
-const plan = crownVariant(world.plan, variant ?? "normal");
+const plan = { ...crownVariant(world.plan, variant ?? "normal"), ...(trade === undefined ? {} : { trade }) };
 const first = Number(values["first-seed"]);
 const tenths = (value: number | null): string => (value === null ? "-" : (value / 10).toFixed(1));
 const won: number[] = [];
+const wonDays: number[] = [];
+const towns: { hunger: number; spent: number; order: number; purse: number; visits: readonly VisitResult[] }[] = [];
 let lowest = 0;
 let shortMonths = 0;
 let monthsAfter = 0;
@@ -29,6 +39,8 @@ let without = 0;
 for (let seed = first; seed < first + Number(values.seeds); seed++) {
   const r = measureCrown(world, seed, Number(values.years), { plan, playOn: values["play-on"], ...(low ? { floods: [{ year: 2, strength: "low" }, { year: 3, strength: "low" }] } : {}) });
   if (r.wonYearsTenths !== null) won.push(r.wonYearsTenths);
+  if (r.report.wonDay !== null) wonDays.push(r.report.wonDay);
+  towns.push({ hunger: r.hungerMonths, spent: r.report.visits.reduce((sum, visit) => sum + visit.bought, 0), order: r.orders.reduce((sum, order) => sum + order.rings, 0), purse: r.report.finalFunds, visits: r.report.visits });
   lowest = Math.min(lowest, r.report.lowestFunds);
   shortMonths += r.shortMonths;
   monthsAfter += r.monthsAfter;
@@ -37,6 +49,7 @@ for (let seed = first; seed < first + Number(values.seeds); seed++) {
   console.log(`  goals ${r.report.goals.map((goal) => `${goal.kind} ${String(goal.best)}/${String(goal.atLeast)} on ${String(goal.day)}`).join("; ")}; wave ${r.wave === null ? "none" : `${String(r.wave.came)} of ${String(r.wave.told)}, told on ${String(r.wave.toldDay)}, day ${String(r.wave.cameDay)}`}; orders ${r.orders.map((o) => `y${String(o.year)} ${String(o.sent)}/${String(o.taken)} of ${String(o.asked)} for ${String(o.rings)}`).join(", ")}`);
   console.log(`  knots ${r.knots.map((k) => `${k.knot} from ${String(k.firstMonth)} for ${String(k.months)} (${Object.entries(k.holds).map(([why, n]) => `${why} ${String(n)}`).join(", ")})`).join("; ")}; tax hands short ${String(r.taxHandsShortMonths)}`);
   const problems = [...r.report.invariantProblems, ...Object.keys(r.report.refusedCommands)];
+  console.log(`  won on day ${String(r.report.wonDay)}; hunger ${String(r.hungerMonths)} months; caravan: ${r.report.visits.map((visit) => `y${String(visit.year)}m${String(visit.monthIndex + 1)} ${String(visit.bread)}${visit.gift > 0 ? `+${String(visit.gift)}` : ""}`).join(", ")}`);
   if (problems.length > 0) console.log(`  PROBLEMS ${problems.join("; ")}`);
   if (!values.detail) continue;
   console.log(`  steps ${r.report.steps.map((step) => `${step.kind} ${String(step.target)} on day ${String(step.day)}`).join("; ")}; blocked ${JSON.stringify(r.report.blockedRules)}`);
@@ -45,3 +58,9 @@ for (let seed = first; seed < first + Number(values.seeds); seed++) {
 won.sort((a, b) => a - b);
 const middle = won.length === 0 ? null : ((won[Math.trunc((won.length - 1) / 2)] as number) + (won[Math.trunc(won.length / 2)] as number)) / 2;
 console.log(`${values.case}: ${String(won.length)} of ${values.seeds} won, median ${tenths(middle)}, from ${tenths(won[0] ?? null)} to ${tenths(won.at(-1) ?? null)}; lowest purse ${String(lowest)}; tax short in ${String(shortMonths)} of ${String(monthsAfter)} months, never in ${String(without)} seeds`);
+const median = (list: readonly number[]): string => {
+  const sorted = [...list].sort((a, b) => a - b);
+  return sorted.length === 0 ? "-" : String(((sorted[Math.trunc((sorted.length - 1) / 2)] as number) + (sorted[Math.trunc(sorted.length / 2)] as number)) / 2);
+};
+console.log(`day of the victory: median ${median(wonDays)}, latest ${String(Math.max(...wonDays))}; hunger: ${String(towns.filter((town) => town.hunger > 0).length)} towns, ${String(towns.reduce((sum, town) => sum + town.hunger, 0))} months; rings for bread: median ${median(towns.map((town) => town.spent))}, most ${String(Math.max(...towns.map((town) => town.spent)))}; from the order: median ${median(towns.map((town) => town.order))}; purse at the end: median ${median(towns.map((town) => town.purse))}`);
+for (const line of tradeLines(towns)) console.log(`  ${line}`);

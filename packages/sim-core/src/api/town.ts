@@ -16,7 +16,7 @@ import type { InputBlockAnswer, OutputBlockAnswer } from "./view";
 import {
   POLICY_EMPTY, POLICY_LIMIT, POLICY_REFUSE, acceptsCategory, dayOfTick, hasRoadAccess, isSwitchedOff, kindOf, policyOf, staffOf, workersAskedBy, workersNeededBy,
 } from "../systems/city/rules";
-import { BOOK_BURNT, BOOK_CLEARED, BOOK_MADE, BOOK_SOLD, BOOK_USED, booked, unitsInTown } from "../systems/goods/book";
+import { BOOK_BROUGHT, BOOK_BURNT, BOOK_CLEARED, BOOK_MADE, BOOK_SOLD, BOOK_USED, booked, unitsInTown } from "../systems/goods/book";
 import { cycleWork, missingInput, producerIdle, recipeOf, unitsHeld } from "../systems/goods/production";
 import type { ProducerIdle } from "../systems/goods/production";
 import { stampAt, stampOf } from "../systems/desirability/desirability";
@@ -169,9 +169,12 @@ export interface GoodFlowAnswer {
   /** The running month so far. */
   readonly madeNow: number;
   readonly usedNow: number;
-  /** Units sent out for Naveth's order: in the last closed month, and in the running one. */
+  /** Units sent out for Naveth's order or sold to a caravan: in the last closed month, and in the running one. */
   readonly sold: number;
   readonly soldNow: number;
+  /** Units a caravan sold or gave to the stores: in the last closed month, and in the running one. */
+  readonly brought: number;
+  readonly broughtNow: number;
 }
 
 /** One knot of a strand (line 3). */
@@ -388,8 +391,9 @@ export function goodsBookAnswer(ctx: SimContext): GoodFlowAnswer[] {
       elsewhere: unitsInTown(ctx, good) - stored, burnt: booked(ctx, BOOK_BURNT, good), cleared: booked(ctx, BOOK_CLEARED, good),
       madeNow: booked(ctx, BOOK_MADE, good, true), usedNow: booked(ctx, BOOK_USED, good, true),
       sold: booked(ctx, BOOK_SOLD, good), soldNow: booked(ctx, BOOK_SOLD, good, true),
+      brought: booked(ctx, BOOK_BROUGHT, good), broughtNow: booked(ctx, BOOK_BROUGHT, good, true),
     };
-    if (row.made + row.used + row.stored + row.elsewhere + row.burnt + row.cleared + row.madeNow + row.usedNow + row.sold + row.soldNow > 0) out.push(row);
+    if (row.made + row.used + row.stored + row.elsewhere + row.burnt + row.cleared + row.madeNow + row.usedNow + row.sold + row.soldNow + row.brought + row.broughtNow > 0) out.push(row);
   }
   return out;
 }

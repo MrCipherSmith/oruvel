@@ -49,6 +49,9 @@
 //   pnpm shot --caravan-figures     the visiting drover and his pack donkeys in a street, from four sides, round a
 //                                   corner and turning about, and the donkey in a granary's yard (see caravanFigures.ts);
 //                                   --only pictures,yard,phone,cost,clip
+//   pnpm shot --own-caravan         the caravan from Naveth in mission 2: the first visit with its gift, a hungry town, a
+//                                   purchase, a reload in the middle of a visit, leaving (see ownCaravan.ts); writes
+//                                   shots-out/own-caravan-*.png
 //   pnpm shot --saves               the title, the saves screen and the menu of the game: a city is
 //                                   saved, changed, loaded, copied to a file and brought back, and
 //                                   its state hash compared each time (see saves.ts)
@@ -317,6 +320,14 @@ if (args.has("play")) {
   const problems = await runCaravanWalk();
   for (const problem of problems) console.log(`PROBLEM ${problem}`);
   console.log(problems.length === 0 ? "caravan checks: PASS" : "caravan checks: FAIL");
+} else if (args.has("own-caravan")) {
+  const { ensureWebBuild } = await import("./browser.js");
+  const { runOwnCaravanWalk } = await import("./ownCaravan.js");
+  ensureWebBuild(!args.has("no-build"));
+  const problems = await runOwnCaravanWalk();
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "own caravan checks: PASS" : "own caravan checks: FAIL");
+  if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("keys")) {
   const { ensureWebBuild } = await import("./browser.js");
   const { runKeysWalk } = await import("./keys.js");

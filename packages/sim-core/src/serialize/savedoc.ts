@@ -87,7 +87,13 @@ import type { SavedVisitors } from "../systems/mission/visitor-state";
 //     of a visit, and `drover` at the end of `idTables.walkers`; any other town gets an empty section
 //     (packages/save/src/migrations/v13_to_v14.ts). The ledger gained the line `ledger.trade`,
 //     matched by name.
-export const SAVE_VERSION = 14;
+// 15  Naveth's caravan (decision D_naveth_caravan): a row of `systems.visitors.wares` has three more
+//     numbers (the good, the load, the gift), the section two more (`loadLeft`, `giftGiven`), and there is
+//     a third kind of ware, "good". A version 14 save gets zeros in all of them; a running town of
+//     mission 2 gets the terms of that mission, its first caravan at the next month of a visit, and
+//     `naveth_carter` at the end of `idTables.walkers` (packages/save/src/migrations/v14_to_v15.ts). The
+//     book of goods gained the field `brought`, matched by name.
+export const SAVE_VERSION = 15;
 
 /** Columns or layers by name. Every array of one table has the same length. */
 export type ArrayTable = Record<string, IntArray>;

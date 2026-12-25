@@ -41,9 +41,10 @@ describe("data set 2", () => {
 
   it("begins with set 1, index for index, so a rule reads the same kinds in both", () => {
     const ids = (list: readonly { readonly id: string }[]) => list.map((x) => x.id);
-    // The drover of the visiting caravan, last in data set 1, is not in this one: no caravan comes here yet.
+    // The drover of the visiting caravan, last in data set 1, is not in this one: another one calls here, last in this set.
     const walkers = base.walkers.kinds.filter((kind) => kind.id !== "drover");
     expect(ids(base.walkers.kinds)).toEqual([...ids(walkers), "drover"]);
+    expect(ids(set2.walkers.kinds).at(-1)).toBe("naveth_carter");
     for (const [ours, first] of [[set2.buildings, base.buildings], [set2.walkers.kinds, walkers], [set2.services, base.services]] as const) {
       expect(ids(ours).slice(0, first.length)).toEqual(ids(first));
       expect(ours.length).toBeGreaterThan(first.length);
@@ -121,6 +122,19 @@ describe("data set 2", () => {
     expect(m2?.councilSteps.reduce((sum, s) => sum + s.rings, 0)).toBe(900);
     expect(m2?.allowedBuildings.map((i) => set2.buildings[i]?.id)).toEqual(expect.arrayContaining(["healer_hut", "mender_yard"]));
   });
+
+  it("compiles the caravan from Naveth: barley, twice a year from the second Sprout, no purse, the first sack a gift", () => {
+    const { visitors } = set2.missions[0] ?? {};
+    const month = (id: string): number => set2.calendar.months.findIndex((one) => one.id === id);
+    const barley = set2.goods.findIndex((good) => good.id === "barley");
+    expect(visitors).toEqual({
+      fromYear: 2, fromMonth: month("sprout"), months: [month("sprout"), month("thresh")], waitDays: 24, stayDays: 48, residents: 50,
+      walker: set2.walkers.kinds.length - 1, purseFirst: 0, purseStep: 0, purseMost: 0, buys: [],
+      wares: [{ kind: "good", price: 4, good: barley, residents: 0, mood: 0, days: 0, load: 60, gift: 20 }],
+    });
+    // Dearer than a caravan ever pays for it in this campaign: nobody turns grain round for rings.
+    expect(base.missions[0]?.visitors?.buys.find((row) => row.good === barley)?.price).toBeLessThan(4);
+  });
 });
 
 describe("data set 2: broken data is refused with the path of the fault", () => {
@@ -187,6 +201,13 @@ describe("data set 2: broken data is refused with the path of the fault", () => 
     "a step for houses the mission does not have": [mission((d) => { item(obj(d, "treasury"), "steps", 3)["tier"] = "painted_house"; }), /highest housing tier/],
     "an order for goods nobody makes": [mission((d) => { obj(d, "wareOrder")["goods"] = ["linen"]; }), /no allowed building makes "linen"/],
     "an order that starts under its least": [mission((d) => { obj(d, "wareOrder")["firstUnits"] = 10; }), /firstUnits/],
+    "a gift bigger than the load": [mission((d) => { item(obj(d, "visitors"), "wares", 0)["gift"] = 61; }), /wares\[0\]\.gift/],
+    "a caravan with a good nobody eats": [mission((d) => { item(obj(d, "visitors"), "wares", 0)["good"] = "baskets"; }), /expected something to eat/],
+    "a purse of a caravan that buys nothing": [mission((d) => { obj(d, "visitors")["purse"] = { first: 1, step: 1, most: 1 }; }), /no use for a purse/],
+    "a caravan that buys and brings no purse": [mission((d) => { obj(d, "visitors")["buys"] = [{ good: "barley", price: 3 }]; }), /visitors\.purse/],
+    "a caravan that sells bread for less than it pays": [mission((d) => { Object.assign(obj(d, "visitors"), { buys: [{ good: "barley", price: 4 }], purse: { first: 1, step: 1, most: 1 } }); }), /must ask more/],
+    "a caravan that neither buys nor sells": [mission((d) => { obj(d, "visitors")["wares"] = []; }), /neither buys nor sells/],
+    "a caravan led by somebody who keeps to a round": [mission((d) => { obj(d, "visitors")["walker"] = "warden"; }), /visitors\.walker/],
     "families who come untold": [mission((d) => { obj(d, "familyWave")["leadMonths"] = 0; }), /leadMonths/],
     "a plan with better houses than the mission allows": [mission((d) => { obj(obj(obj(d, "referencePlan"), "housing"), "better")["tier"] = "painted_house"; }), /better\.tier/],
     // wear, health and discontent

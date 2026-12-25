@@ -2,7 +2,7 @@
 import type { SimContext } from "../kernel/state";
 import { dayOfTick } from "../systems/city/rules";
 import type { VisitorOffer } from "../systems/mission/deal";
-import { VISIT_COMING, VISIT_LEAVING, VISIT_STANDING, treatMoodOf } from "../systems/mission/visitor-state";
+import { TERM_WALKER, VISIT_COMING, VISIT_LEAVING, VISIT_STANDING, treatMoodOf } from "../systems/mission/visitor-state";
 import { offerOf } from "../systems/mission/visitors";
 
 export interface VisitorsAnswer {
@@ -35,6 +35,12 @@ export function visitorsAnswer(ctx: SimContext): VisitorsAnswer | null {
     stage, walker: v.walkerPlusOne - 1, store: v.storePlusOne - 1, lastDay: v.lastDay, daysLeft: daysLeft > 0 ? daysLeft : 0,
     offer: stage === "standing" ? offerOf(ctx) : null,
   };
+}
+
+/** Index of the walker kind of the caravan that calls on this town, by the town's own terms; -1 where none does. */
+export function callerKind(ctx: SimContext): number {
+  const { terms } = ctx.state.visitors;
+  return terms.length === 0 ? -1 : (terms[TERM_WALKER] as number);
 }
 
 export function treatAnswer(ctx: SimContext): TreatAnswer | null {

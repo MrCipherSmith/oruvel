@@ -23,6 +23,9 @@ saves players have.
 | `v12-mission-2.rcsave` | 12 | the same two commands, run before version 13 | the same kind of town one version later, with buildings that may be turned: the last town of mission 2 in which nothing wore and nobody fell ill. Its save gets the mender's yard among the buildings it may put up (`migrations/v12_to_v13.ts`) |
 | `v13-scripted-city.rcsave` | 13 | `pnpm --filter @rc/save fixture` | the scripted city with the columns and counters of wear, sickness and discontent, all at rest: a town of data set 1 has none of these rules; `tests/scenarios/risks.test.ts` saves and loads a town in the middle of them |
 | `v14-scripted-city.rcsave` | 14 | `pnpm --filter @rc/save fixture` | the same city with a caravan standing by the granary when the save is taken: five units of barley were sold to it, a jar of dates and a pack donkey bought. The treat is still at work, the donkey lives in the granary's yard, and the caravan's purse holds 205 rings |
+| `v14-mission-2.rcsave` | 14 | `pnpm --filter @rc/settler scenes2`, then `pnpm --filter @rc/save fixture mission-2 --from <folder>/families.rcsave`, run before version 15 | a town of mission 2 (the scripted settler, seed 1) at tick 30,760, 310 residents: the last on which no caravan called. Its save gets the caravan from Naveth (`migrations/v14_to_v15.ts`) |
+| `v15-scripted-city.rcsave` | 15 | `pnpm --filter @rc/save fixture` | the same city as at version 14. Its caravan brings nothing for the stores, so what version 15 added is at rest |
+| `v15-mission-2.rcsave` | 15 | `pnpm --filter @rc/settler own-caravan-scenes`, then `pnpm --filter @rc/save fixture mission-2 --from <folder>/own-bought.rcsave` | a town of mission 2 with the caravan from Naveth by its granary: the first sack, a gift, was handed over, and 15 units of barley were bought |
 
 All of it is this project's own: a map and a list of orders written for this purpose.
 

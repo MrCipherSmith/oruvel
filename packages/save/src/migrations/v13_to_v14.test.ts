@@ -14,6 +14,7 @@ import { createMemoryStorage } from "../storage-memory";
 import { contentOfFile } from "../fixtures/check";
 import { content, revive, runOn } from "../test-support";
 import { saveMigrations } from "./index";
+import { v12ToV13 } from "./v12_to_v13";
 import { v13ToV14 } from "./v13_to_v14";
 
 function must<T>(result: SaveResult<T>): T {
@@ -35,7 +36,7 @@ async function docOf(from: Uint8Array): Promise<Bag> {
   return must(decodeDoc(raw)).doc;
 }
 const part = (doc: Bag, name: string): Bag => doc[name] as Bag;
-const upgraded = (doc: Bag): SaveDoc => must(saveMigrations.upgrade(doc, 13)) as unknown as SaveDoc;
+const upgraded = (doc: Bag, from = 13): SaveDoc => must(saveMigrations.upgrade(doc, from)) as unknown as SaveDoc;
 const visitors = (doc: Bag): Bag => part(part(doc, "systems"), "visitors");
 
 /** The document without what version 14 added. */
@@ -118,9 +119,11 @@ describe("migration from save version 13 to 14", () => {
     expect(revive(again).hash()).toBe(sim.hash());
   });
 
-  it("loads the town of mission 2, where nobody comes to trade", async () => {
+  it("loads the town of mission 2, which gets nobody at this step", async () => {
     const own = must(await contentOfFile(second, compression));
-    const sim = loadSim(own, must(saveMigrations.upgrade(await docOf(second), 12)) as unknown as SaveDoc);
+    const at14 = { ...v13ToV14.migrate({ ...v12ToV13.migrate(await docOf(second)), saveVersion: 13 }), saveVersion: 14 };
+    expect(visitors(at14)["terms"]).toEqual(new Int32Array(0));
+    const sim = loadSim(own, upgraded(at14, 14));
     for (let i = 0; i < 300; i++) sim.step();
     expect(sim.debugCheck()).toEqual([]);
     expect(sim.view.mission.visitors()).toBeNull();

@@ -3,7 +3,7 @@
 // data of its own mission or not at all.
 import { describe, expect, it } from "vitest";
 
-import { CAMPAIGN, FIRST_MISSION, SECOND_MISSION, WON_META, missionAfter, missionNames, noteWin, offeredMissions, readWon } from "../apps/game/src/campaign.js";
+import { CAMPAIGN, FIRST_MISSION, SECOND_MISSION, TOWNS_META, WON_META, missionAfter, missionNames, noteTown, noteWin, offeredMissions, readTown, readWon, townNoteOf } from "../apps/game/src/campaign.js";
 import { loadContentFor, textCatalogues } from "../packages/content/src/index.js";
 import { createMemoryStorage } from "../packages/save/src/index.js";
 
@@ -42,5 +42,44 @@ describe("a won mission", () => {
     expect(await readWon(storage)).toEqual([]);
     await storage.writeMeta(WON_META, { m01_first_furrow: true });
     expect(await readWon(storage)).toEqual([]);
+  });
+});
+
+describe("how the finished town was (D_naveth_caravan)", () => {
+  const NOTE = { year: 4, residents: 512 };
+
+  it("is noted with the victory, the latest one stands, and a town opened again does not write over it", async () => {
+    const storage = createMemoryStorage();
+    expect(await readTown(storage, FIRST_MISSION)).toBeNull();
+    await noteTown(storage, FIRST_MISSION, { year: 6, residents: 300 }, true);
+    expect(await readTown(storage, FIRST_MISSION)).toEqual({ year: 6, residents: 300 });
+    await noteTown(storage, FIRST_MISSION, NOTE);
+    await noteTown(storage, FIRST_MISSION, { year: 9, residents: 9 }, true);
+    await noteTown(storage, SECOND_MISSION, { year: 5, residents: null });
+    expect([await readTown(storage, FIRST_MISSION), await readTown(storage, SECOND_MISSION)]).toEqual([NOTE, { year: 5, residents: null }]);
+    await noteTown(storage, "m09", NOTE);
+    expect(await readTown(storage, "m09")).toBeNull();
+  });
+
+  it("is nothing when it is broken, and a broken one is replaced", async () => {
+    const storage = createMemoryStorage();
+    for (const broken of [7, null, [NOTE], { [FIRST_MISSION]: 3 }, { [FIRST_MISSION]: { year: "4" } }, { [FIRST_MISSION]: { year: 0, residents: 5 } }, { [FIRST_MISSION]: { year: 2.5 } }]) {
+      await storage.writeMeta(TOWNS_META, broken);
+      expect(await readTown(storage, FIRST_MISSION)).toBeNull();
+    }
+    await storage.writeMeta(TOWNS_META, { [FIRST_MISSION]: { year: 4, residents: -1 } });
+    expect(await readTown(storage, FIRST_MISSION)).toEqual({ year: 4, residents: null });
+    await storage.writeMeta(TOWNS_META, { [FIRST_MISSION]: "?" });
+    await noteTown(storage, FIRST_MISSION, NOTE, true);
+    expect(await readTown(storage, FIRST_MISSION)).toEqual(NOTE);
+  });
+
+  it("is read from a town that was won before there was a note: the year of its victory, the residents that month", async () => {
+    const { calendar } = await loadContentFor(FIRST_MISSION);
+    const month = calendar.daysPerMonth * calendar.ticksPerDay;
+    const town = (wonTick: number, rows: readonly { month: number; residents: number }[]) => townNoteOf({ mission: { wonTick }, annals: () => rows } as unknown as Parameters<typeof townNoteOf>[0], calendar);
+    expect(town(-1, [])).toBeNull();
+    expect(town(33 * month + 5, [{ month: 32, residents: 1 }, { month: 33, residents: 410 }])).toEqual({ year: 4, residents: 410 });
+    expect(town(33 * month + 5, [])).toEqual({ year: 4, residents: null });
   });
 });

@@ -2,7 +2,7 @@
 //                [--plan shipped|no-post|bad-post|newcomer|guided|no-stall|stalls-off|newcomer-stalls-off|
 //                 spend-all-at-once|waste-all-at-once] [--no-rebuild]
 //                [--questions decline|ignore|take|weigh] [--question-year N]
-//                [--trade off|spare|treats|all] [--trade-keep <rings>]
+//                [--trade off|spare|treats|all|need|button|load] [--trade-keep <rings>]
 //                [--what-if-fire-chance N] [--what-if-fire-spread N] [--what-if-council-grain N]
 //                [--what-if-silt-kept N] [--what-if-harvest-spend N]
 //

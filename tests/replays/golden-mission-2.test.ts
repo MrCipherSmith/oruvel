@@ -54,7 +54,7 @@ describe("golden replay: the first order of mission 2", () => {
     expect(result.ok).toBe(true);
   });
 
-  it("holds what mission 1 has not: a year's turn, an order taken on and sent, baskets, tax and wages", () => {
+  it("holds what mission 1 has not: a year's turn, an order taken on and sent, baskets, tax and wages, and a gift from home", () => {
     const { sim } = result;
     if (sim === null) throw new Error("the replay did not run");
     const { ticksPerDay, daysPerMonth, months } = content.calendar;
@@ -66,6 +66,8 @@ describe("golden replay: the first order of mission 2", () => {
     expect(line("ledger.tax")).toBeGreaterThan(0);
     expect(line("ledger.wages")).toBeLessThan(0);
     expect(view.goodsBook().some((row) => content.goods[row.good]?.id === "baskets" && row.stored + row.made > 0)).toBe(true);
+    // The caravan from Naveth has called in Sprout and in Thresh, and its first sack was a gift (D_naveth_caravan).
+    expect(sim.serialize().systems.visitors.numbers).toMatchObject({ giftGiven: 1 });
     expect(sim.debugCheck()).toEqual([]);
   });
 

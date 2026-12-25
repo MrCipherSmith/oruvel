@@ -1,0 +1,251 @@
+// `pnpm shot --own-caravan`: the caravan from the player's own first town, in the browser (decision
+// D_naveth_caravan), on the built page with real clicks and taps. It calls on mission 2 from its second
+// year on, so the walk opens three saves (tools/settler, `own-caravan-scenes`):
+//
+//   1. the first visit: the carter and two donkeys with sacks come in; a card with the line from home and the gift, whose
+//      barley lies in the granaries; the shop has one side, one row and no purse of theirs; a town in debt cannot buy.
+//      The note of the finished Naveth is in the store beside the saves, and the card speaks of it
+//   2. a hungry town: it is visited; "what is needed", more than they brought, a purchase; the same town opened
+//      again from its save in the middle of the visit
+//   3. they leave
+//
+// In a full window, an upright phone and a low one, the shop in both languages. Pictures in `shots-out/`:
+// own-caravan-*.png. It returns the list of problems.
+
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { launchBrowser, serveStatic } from "./browser.js";
+import { REPO_ROOT, SHOTS_OUT_DIR, WEB_BUILD_DIR } from "./paths.js";
+import { putScene, type Scene } from "./playScenes.js";
+import { decodePng, lumaVariance } from "./png.js";
+
+interface Size { readonly width: number; readonly height: number }
+const SIZES: readonly Size[] = [{ width: 1280, height: 800 }, { width: 402, height: 874 }, { width: 826, height: 378 }];
+const FULL = SIZES[0] as Size;
+const PHONE = SIZES[1] as Size;
+const MIN_LUMA_VARIANCE = 50;
+const READY_MS = 120_000;
+/** The finished Naveth the walk puts beside the saves. */
+const NOTE = { year: 4, residents: 512 };
+
+interface Bread { readonly ware: string; readonly price: number; readonly room: number; readonly load: number; readonly need: number }
+interface Facts { readonly here: { readonly stage: string; readonly walker: number; readonly offer: { readonly ours: number; readonly sells: readonly unknown[]; readonly buys: readonly Bread[] } | null } | null }
+
+const id = (name: string): string => `[data-testid="${name}"]`;
+const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+const label = (size: Size): string => `${String(size.width)}x${String(size.height)}`;
+
+export async function runOwnCaravanWalk(): Promise<string[]> {
+  const problems: string[] = [];
+  const fail = (what: string): void => void problems.push(`own caravan: ${what}`);
+  mkdirSync(SHOTS_OUT_DIR, { recursive: true });
+  const folder = resolve(SHOTS_OUT_DIR, "scenes");
+  execFileSync("pnpm", ["--filter", "@rc/settler", "own-caravan-scenes", "--out", folder], { cwd: REPO_ROOT, stdio: ["ignore", 2, 2] });
+  const server = await serveStatic(WEB_BUILD_DIR);
+  const browser = await launchBrowser({ gpu: false, headed: false, channel: null });
+  try {
+    const context = await browser.newContext({ viewport: { ...FULL }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    page.on("pageerror", (error) => fail(`page error: ${error.message}`));
+    page.on("console", (message) => {
+      if (message.type() === "error") fail(`console error: ${message.text()}`);
+    });
+    const ask = async <T>(expression: string): Promise<T> => (await page.evaluate(expression)) as T;
+    const facts = (): Promise<Facts> => ask<Facts>("JSON.parse(JSON.stringify(window.__game.caravan))");
+    const paused = (): Promise<boolean> => ask<boolean>("window.__game.paused");
+    const funds = (): Promise<number> => ask<number>("window.__game.funds");
+    const waitFor = async (expression: string, what: string, timeout = 60_000): Promise<boolean> => {
+      try {
+        await page.waitForFunction(expression, undefined, { timeout, polling: 50 });
+        return true;
+      } catch {
+        fail(what);
+        return false;
+      }
+    };
+    const shown = (name: string, what: string): Promise<boolean> => waitFor(`document.querySelector('${id(name)}') !== null`, `${what} did not appear`);
+    const gone = (name: string, what: string): Promise<boolean> => waitFor(`document.querySelector('${id(name)}') === null`, `${what} did not go`);
+    const click = (name: string): Promise<void> => page.locator(id(name)).click({ timeout: 30_000 });
+    const textOf = async (name: string): Promise<string> => (await page.locator(id(name)).innerText({ timeout: 10_000 })).replace(/\s+/g, " ").trim();
+    const units = async (): Promise<number> => Number(await page.locator(id("shop-good-amount")).inputValue());
+    const note = async (): Promise<string> => ((await page.locator(id("shop-good-note")).count()) === 0 ? "" : textOf("shop-good-note"));
+    const shoot = async (name: string, wait = 500): Promise<void> => {
+      await sleep(wait);
+      const png = await page.screenshot();
+      const file = resolve(SHOTS_OUT_DIR, `own-caravan-${name}.png`);
+      writeFileSync(file, png);
+      console.log(file);
+      if (lumaVariance(decodePng(png)) < MIN_LUMA_VARIANCE) fail(`${name} is blank`);
+      const odd = await ask<string>("(document.body.innerText.match(/\\[[a-z][A-Za-z0-9_.]+\\]|\\{[A-Za-z0-9]+\\}/g) ?? []).join(' ')");
+      if (odd !== "") fail(`${name} shows text keys or unfilled places: ${odd}`);
+    };
+    /** The shop inside the window, its foot in sight, nothing cut, one side, and no purse but ours. */
+    const whole = async (where: string): Promise<void> => {
+      for (const name of ["shop", "shop-close", "shop-later", "shop-deal", "shop-purse-ours"]) {
+        const bad = await ask<string>(`(() => {
+          const one = document.querySelector('${id(name)}');
+          if (one === null) return "is not there";
+          const box = one.getBoundingClientRect();
+          return box.left < -0.5 || box.top < -0.5 || box.right > innerWidth + 0.5 || box.bottom > innerHeight + 0.5 ? "leaves the window" : "";
+        })()`);
+        if (bad !== "") fail(`${where}: ${name} ${bad}`);
+      }
+      const cut = await ask<string>(`[...document.querySelectorAll('${id("shop")} button, ${id("shop")} li, ${id("shop")} li > span, ${id("shop")} h2, ${id("shop")} header span, ${id("shop")} footer div')].filter((one) => one.scrollWidth > one.clientWidth + 1 && one.clientWidth > 0).map((one) => one.dataset.testid ?? one.className).join(", ")`);
+      if (cut !== "") fail(`${where}: cut off in the shop: ${cut}`);
+      const sides = await ask<number[]>(`[document.querySelectorAll('${id("shop")} h3').length, document.querySelectorAll('${id("shop")} li').length, document.querySelectorAll('${id("shop-purse-theirs")}, ${id("shop")} [data-value="theirs"]').length]`);
+      if (sides.join() !== "1,1,0") fail(`${where}: sides, rows and purses of theirs are ${sides.join(", ")}`);
+    };
+    const atSizes = async (name: string, look: (where: string) => Promise<void> = () => Promise.resolve()): Promise<void> => {
+      for (const size of SIZES) {
+        await page.setViewportSize({ ...size });
+        await shoot(`${name}-${label(size)}`, 900);
+        await look(`${name} at ${label(size)}`);
+      }
+      await page.setViewportSize({ ...FULL });
+      await sleep(300);
+    };
+    const game = (language: "RU" | "EN" = "RU"): URL => new URL(`${server.url}?debug=1&sw=0&lang=${language}`);
+    const start = async (language: "RU" | "EN" = "RU"): Promise<void> => {
+      await page.goto(game(language).href, { waitUntil: "load", timeout: 60_000 });
+      await waitFor("window.__game && (window.__game.ready || window.__game.error)", "the town did not open", READY_MS);
+      const error = await ask<string | null>("window.__game.error ?? null");
+      if (error !== null) throw new Error(`the save did not open: ${error}`);
+      if (!(await ask<boolean>("window.__game.continued"))) throw new Error("the save was not loaded");
+    };
+    /** `told`: the lines from home the town has heard already, so that the walk knows which come next. */
+    const open = async (name: string, language: "RU" | "EN" = "RU", told: readonly number[] = [], zoomStep = 1): Promise<void> => {
+      const camera = (JSON.parse(readFileSync(resolve(folder, `${name}.json`), "utf8")) as Scene).envelope.ui["camera"] as object;
+      await putScene(page, game(language), folder, name, { camera: { ...camera, zoomStep }, guidance: { home: { note: null, told, baskets: false } } });
+      await page.evaluate(`new Promise((done, failed) => {
+        const opening = indexedDB.open("rc", 1);
+        opening.onerror = () => failed(opening.error);
+        opening.onsuccess = () => {
+          const change = opening.result.transaction(["meta"], "readwrite");
+          change.objectStore("meta").put(${JSON.stringify({ m01_first_furrow: NOTE })}, "user:campaign.towns");
+          change.oncomplete = () => { opening.result.close(); done(true); };
+          change.onabort = () => failed(change.error);
+        };
+      })`);
+      await start(language);
+    };
+    const pause = async (): Promise<void> => {
+      if (!(await paused())) await page.keyboard.press("Space");
+      await waitFor("window.__game.paused", "the clock does not stand", 10_000);
+    };
+    const stands = (): Promise<boolean> => waitFor("window.__game.caravan.here?.stage === 'standing'", "the caravan did not arrive", 90_000);
+    /** The caravan's card, opened again when it has folded. */
+    const card = async (): Promise<string> => {
+      // It may be a chip behind graver news, now or in a moment: pressed until the card lies open.
+      await waitFor(`(() => {
+        if (document.querySelector('${id("herald-card")}[data-topic="caravan.here"]') !== null) return true;
+        document.querySelector('${id("herald-chip")}[data-topic="caravan.here"]')?.click();
+        return false;
+      })()`, "no card tells of the caravan", 30_000);
+      return (await page.locator(`${id("herald-card")}[data-topic="caravan.here"]`).innerText({ timeout: 10_000 })).replace(/\s+/g, " ").trim();
+    };
+
+    // The title makes the store of the saves, which `putScene` writes into.
+    await page.goto(`${server.url}?title=1&picture=still&debug=1&sw=0`, { waitUntil: "load", timeout: 60_000 });
+    await shown("title-screen", "the title");
+
+    // ---- The first visit ----
+    await open("own-coming", "RU", [1, 2, 3, 4, 7]);
+    await shoot("on-the-way-1280x800", 0);
+    if (!(await stands())) return problems;
+    if ((await page.locator(id("shop")).count()) !== 0 || (await paused())) fail("the shop opened by itself, or the clock stopped");
+    const first = await card();
+    console.log(`  the first card: "${first}"`);
+    if (!first.includes(String(NOTE.residents))) fail("the card does not speak of the finished town");
+    if (!first.includes("Первый мешок")) fail("the card does not name the gift");
+    await pause();
+    if ((await facts()).here?.offer?.buys[0]?.load !== 40) fail(`after the gift they have ${JSON.stringify((await facts()).here?.offer)}`);
+    await atSizes("gift");
+    await click("caravan-plate");
+    await shown("shop", "the shop at the plate");
+    console.log(`  the shop: "${await textOf("shop")}"`);
+    await atSizes("shop-debt", whole);
+    if ((await funds()) < 0 && !(await page.locator(id("shop-good-more")).isDisabled())) fail("a town in debt can buy");
+    await click("shop-later");
+    await gone("shop", "the shop after \"not now\"");
+
+    // ---- A hungry town ----
+    await open("own-hungry", "RU", [2, 3, 4, 6, 7]);
+    if (!(await stands())) return problems;
+    const hungry = await card();
+    console.log(`  the hungry town: "${hungry}"`);
+    if (!hungry.includes("не хватит")) fail("the card does not say that the bread will not last");
+    await pause();
+    await atSizes("hungry");
+    const before = (await facts()).here?.offer;
+    const [bread] = before?.buys ?? [];
+    if (before == null || bread === undefined) throw new Error("the caravan in the hungry town does not trade");
+    console.log(`  the offer: ${JSON.stringify(before)}`);
+    await click("caravan-plate");
+    await shown("shop", "the shop in the hungry town");
+    await click("shop-good-all");
+    const all = await units();
+    const wanted = Math.min(bread.need, bread.room, Math.floor(before.ours / bread.price));
+    if (all !== wanted) fail(`"what is needed" gives ${String(all)}, ${String(wanted)} was right`);
+    console.log(`  what is needed: ${String(all)}, "${await note()}"`);
+    await atSizes("shop", whole);
+    await page.locator(id("shop-good-amount")).fill("61");
+    if (!(await page.locator(id("shop-deal")).isDisabled())) fail("more than they brought can be bought");
+    console.log(`  61: "${await note()}"`);
+    await page.locator(id("shop-good-amount")).fill("10");
+    const had = await funds();
+    const written = await ask<number>("window.__game.savesWritten");
+    await click("shop-deal");
+    await gone("shop", "the shop after the deal");
+    await waitFor(`window.__game.funds === ${String(had - 10 * bread.price)}`, "the purse is not what the deal said", 20_000);
+    if ((await facts()).here?.offer?.buys[0]?.load !== bread.load - 10) fail("the load did not shrink by what was bought");
+    await shoot("after-deal-1280x800", 900);
+
+    // ---- The town opened again while they stand ----
+    await waitFor(`window.__game.savesWritten > ${String(written)}`, "the deal was not saved", 20_000);
+    await sleep(300);
+    const then = await facts();
+    await start();
+    if (JSON.stringify(await facts()) !== JSON.stringify(then)) fail(`after a reload the caravan is ${JSON.stringify(await facts())}, it was ${JSON.stringify(then)}`);
+    await pause();
+    await shown("caravan-plate", "the plate of the reopened town");
+    // After a load the cards are lines of the Herald's log: this visit's says what its card said.
+    await click("herald-bell");
+    await shown("herald-log", "the Herald's log");
+    const [kept, line] = [await textOf("herald-log"), /^.*?Навефа\. (.*?)\. /.exec(hungry)?.[1] ?? "?"];
+    if (!kept.includes(line)) fail(`after a reload the log does not say "${line}": "${kept}"`);
+    await shoot("reloaded-1280x800", 900);
+
+    // ---- In English, and more than is needed ----
+    await open("own-hungry", "EN");
+    if (!(await stands())) return problems;
+    console.log(`  in English: "${await card()}"`);
+    await pause();
+    await click("caravan-plate");
+    await shown("shop", "the shop, in English");
+    await click("shop-good-all");
+    console.log(`  the shop: "${await textOf("shop")}"`);
+    await atSizes("shop-en", whole);
+    await click("shop-close");
+
+    // ---- They leave ----
+    // First from near: the carter in their hat and two donkeys with sacks, by the granary.
+    await open("own-leaving", "RU", [], 0);
+    await pause();
+    await shoot("near-1280x800", 900);
+    await page.setViewportSize({ ...PHONE });
+    await open("own-leaving");
+    await shown("caravan-plate", "the plate on the last evening");
+    if (!(await waitFor("window.__game.caravan.here?.stage !== 'standing'", "the caravan does not leave", 90_000))) return problems;
+    await gone("caravan-plate", "the plate after they left");
+    await shoot("left-402x874", 1200);
+    await page.setViewportSize({ ...FULL });
+    await shoot("left-1280x800", 900);
+    if (!(await ask<boolean>("/Караван ушёл домой, в Навеф/.test(document.body.innerText)"))) fail("no card tells that they went home");
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+  return problems;
+}

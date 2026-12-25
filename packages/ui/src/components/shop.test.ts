@@ -17,14 +17,20 @@ const OFFER: VisitorOffer = {
   theirs: 150, ours: 100,
   sells: [{ good: 0, price: 3, inStore: 300, eaten: 200, goal: 60, question: 0 }],
   buys: [
-    { ware: "treat", price: 10, room: 13, residents: 20, mood: 10, days: 48, handsWithout: 0, handsWith: 0 },
-    { ware: "pack_animal", price: 60, room: 2, residents: 0, mood: 0, days: 0, handsWithout: 6, handsWith: 4 },
+    { ware: "treat", price: 10, room: 13, residents: 20, mood: 10, days: 48, handsWithout: 0, handsWith: 0, good: -1, load: 0, need: 0 },
+    { ware: "pack_animal", price: 60, room: 2, residents: 0, mood: 0, days: 0, handsWithout: 6, handsWith: 4, good: -1, load: 0, need: 0 },
   ],
 };
 const HERE: VisitorsSample = {
-  stage: "standing", daysLeft: 37, open: false, face: null, offer: OFFER, goods: [{ id: "barley", nameKey: "good.barley.name", picture: null }],
+  stage: "standing", daysLeft: 37, open: false, fromKey: "shop.from", face: null, offer: OFFER, goods: [{ id: "barley", nameKey: "good.barley.name", picture: null }],
   wares: [{ nameKey: "shop.ware.treat", picture: null }, { nameKey: "shop.ware.pack_animal", picture: null }], treatLasts: { key: "guide.span.months", count: 2 }, treatedDays: 0, lowPurse: 0,
 };
+/** Naveth's caravan: barley, no purse of its own, nothing it wants (D_naveth_caravan). */
+const NAVETH: VisitorOffer = {
+  theirs: 0, ours: 300, sells: [],
+  buys: [{ ware: "good", price: 4, room: 60, residents: 0, mood: 0, days: 0, handsWithout: 0, handsWith: 0, good: 0, load: 60, need: 25 }],
+};
+const FROM_HOME: Partial<VisitorsSample> = { fromKey: "shop.from.naveth", goods: [], wares: [{ nameKey: "good.barley.name", picture: null }] };
 const CARD: HeraldLine = {
   id: 1, topic: "caravan.here", severity: "notice", textKey: "herald.caravan.here", manyKey: null, count: 1, adviceKey: "herald.caravan.here.advice",
   adviceParams: { days: { key: "guide.span.days", count: 48 } }, hasPlace: true, year: 2, monthKey: "calendar.month.thresh", day: 1, news: 1,
@@ -310,6 +316,52 @@ describe("the caravan's shop", () => {
     expect(box("barley").value).toBe(held);
     doing(() => arrow.click());
     expect(box("barley").value).toBe("5");
+  });
+
+  it("of a caravan that only sells has one side, no purse of theirs and sends the good that was bought", () => {
+    mount();
+    open(NAVETH, FROM_HOME);
+    expect([...find("shop").querySelectorAll("h3")].map((one) => one.textContent)).toEqual(["We buy"]);
+    expect([maybe("shop-purse-theirs"), find("shop").dataset["sides"]]).toEqual([null, "one"]);
+    expect(words("shop")).toContain("Caravan from Naveth");
+    expect(words("shop-row-good")).toContain("25 short until the next harvest. They have 60 with them.");
+    click("shop-good-all");
+    expect([box("good").value, note("good"), shut("shop-good-all")]).toEqual(["25", "Now it lasts until the next harvest.", true]);
+    click("shop-deal");
+    expect(sent).toEqual([{ kind: "tradeWithVisitors", sell: [], buy: [{ ware: "good", units: 25 }] }]);
+  });
+
+  it("\"what is needed\" stops at the need; more is allowed and said, beyond the load and the room it is not", () => {
+    mount();
+    open(NAVETH, FROM_HOME);
+    type("good", "40");
+    expect(note("good")).toBe("15 too many: the bread lasts until the next harvest without them.");
+    expect([find("shop-good-note").dataset["tone"], shut("shop-deal")]).toEqual(["warn", false]);
+    type("good", "61");
+    expect([note("good"), shut("shop-deal")]).toEqual(["They did not bring that much: only 60.", true]);
+    const ware = NAVETH.buys[0] as VisitorOffer["buys"][number];
+    open({ ...NAVETH, buys: [{ ...ware, room: 10 }] }, FROM_HOME);
+    click("shop-good-all");
+    expect([box("good").value, note("good")]).toEqual(["10", "The granaries take no more."]);
+    type("good", "11");
+    expect([note("good"), shut("shop-deal")]).toEqual(["The granaries have room for only 10.", true]);
+    type("good", "");
+    open({ ...NAVETH, buys: [{ ...ware, need: 0 }] }, FROM_HOME);
+    expect(words("shop-row-good")).toContain("The bread lasts until the next harvest.");
+    expect(shut("shop-good-all")).toBe(true);
+    open({ ...NAVETH, buys: [{ ...ware, load: 0, room: 0 }] }, FROM_HOME);
+    expect(note("good")).toBe("All they brought is bought already.");
+  });
+
+  it("a purse in debt buys no bread and is called what it is, not a few rings short", () => {
+    mount();
+    open({ ...NAVETH, ours: -120 }, FROM_HOME);
+    expect([note("good"), shut("shop-good-more"), shut("shop-good-all")]).toEqual(["The purse is in debt: there is nothing to buy with.", true, true]);
+    type("good", "5");
+    expect([find("shop-good-note").dataset["tone"], shut("shop-deal")]).toEqual(["over", true]);
+    open({ ...NAVETH, ours: 41 }, FROM_HOME);
+    click("shop-good-all");
+    expect([box("good").value, note("good")]).toEqual(["10", "The purse is 3 short for one more."]);
   });
 
   it("speaks Russian with the forms of the number", () => {

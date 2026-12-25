@@ -63,7 +63,7 @@ import { cordTicksLeft, houseTaxParts } from "../systems/economy/month";
 import { underWayTo } from "../systems/goods/cartage";
 import { producerIdle } from "../systems/goods/production";
 import { familyWaveAnswer, goodPolicyAnswer, goodsBookAnswer, handsOf, labourAnswer, producerAnswer, stampAnswer, strandAnswers, treasuryAnswer, wareOrderAnswer } from "./town";
-import { treatAnswer, visitorsAnswer } from "./visitors";
+import { callerKind, treatAnswer, visitorsAnswer } from "./visitors";
 import type { TreatAnswer, VisitorsAnswer } from "./visitors";
 import type { FamilyWaveAnswer, GoodFlowAnswer, GoodPolicyAnswer, LabourAnswer, ProducerAnswer, ProducerIdle, RiseHold, StampAnswer, StrandAnswer, TreasuryAnswer, WareOrderAnswer } from "./town";
 
@@ -315,6 +315,8 @@ export interface MissionView {
   order(): WareOrderAnswer | null;
   /** The caravan that is in the valley, or null. */
   visitors(): VisitorsAnswer | null;
+  /** Index of the walker kind of the caravan that calls on this town, whether it is here or not; -1 where none does. */
+  caller(): number;
   /** The treat that lasts, or null. */
   treat(): TreatAnswer | null;
   /** The families who are announced to come together, or null. */
@@ -1015,6 +1017,7 @@ export function createView(ctx: SimContext): SimView {
     order: () => wareOrderAnswer(ctx),
     wave: () => familyWaveAnswer(ctx),
     visitors: () => visitorsAnswer(ctx),
+    caller: () => callerKind(ctx),
     treat: () => treatAnswer(ctx),
     canSendOrder: (good) => checkSendOrder(ctx, good ?? "")?.reason ?? null,
   };

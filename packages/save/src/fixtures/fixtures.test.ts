@@ -155,9 +155,9 @@ describe("save fixtures", () => {
     const report = must(await checkFixture(read("v10-scripted-city.rcsave"), content, compression));
     for (const sim of [city, report.sim]) {
       const doc = sim.serialize();
-      expect(doc.idTables.bookFields).toEqual(["made", "used", "burnt", "cleared", "sold"]);
-      expect(doc.city.bookNow).toEqual(new Int32Array(5 * content.goods.length));
-      expect(doc.city.bookLast).toEqual(new Int32Array(5 * content.goods.length));
+      expect(doc.idTables.bookFields).toEqual(["made", "used", "burnt", "cleared", "sold", "brought"]);
+      expect(doc.city.bookNow).toEqual(new Int32Array(6 * content.goods.length));
+      expect(doc.city.bookLast).toEqual(new Int32Array(6 * content.goods.length));
       expect(doc.stores.policy.values.length).toBe(0);
       expect(sim.view.goodsBook()).toEqual([]);
     }
@@ -215,6 +215,29 @@ describe("save fixtures", () => {
     expect((orders?.lastYear ?? 0) + (orders?.thisYear ?? 0)).toBeGreaterThan(0);
     expect(view.mission.wave()).toMatchObject({ families: 10 });
     expect(reason(await checkFixture(file, content, compression))).toBe("save.corrupt.badDocument");
+  });
+
+  it("the scripted city holds what version 15 added at rest: its caravan brings no goods, in the file as in the city", async () => {
+    const report = must(await checkFixture(read("v15-scripted-city.rcsave"), content, compression));
+    for (const sim of [city, report.sim]) {
+      const { wares, wareKinds, numbers } = sim.serialize().systems.visitors;
+      expect(Array.from(wares)).toEqual([0, 10, 20, 10, 48, 0, 0, 0, 1, 60, 0, 0, 0, 0, 0, 0]);
+      expect(wareKinds).toEqual(["treat", "pack_animal", "good"]);
+      expect(numbers).toMatchObject({ loadLeft: 0, giftGiven: 0 });
+    }
+  });
+
+  it("the town of mission 2 uses what version 15 added: the first sack and the barley bought are in the book of goods", async () => {
+    const file = read("v15-mission-2.rcsave");
+    const own = must(await contentOfFile(file, compression));
+    const { doc } = must(await openForTools(file, { compression }));
+    const { view } = loadSim(own, doc);
+    const barley = own.goods.findIndex((good) => good.id === "barley");
+    const { numbers } = doc.systems.visitors;
+    expect(numbers).toMatchObject({ stage: 3, giftGiven: 1 });
+    expect(numbers.loadLeft).toBeLessThanOrEqual(45);
+    expect(view.goodsBook()[barley]?.broughtNow).toBeGreaterThanOrEqual(15);
+    expect(view.mission.visitors()?.offer).toMatchObject({ sells: [], buys: [{ ware: "good", good: barley, load: numbers.loadLeft }] });
   });
 
   it("the check fails for a damaged file and for a city the core refuses", async () => {

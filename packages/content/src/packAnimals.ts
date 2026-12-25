@@ -5,7 +5,7 @@
 // tests check them.
 
 import raw from "../data/pack-animals.json";
-import { asArray, asId, asInt, asObject, rejectUnknownKeys, requireNote } from "./schema/validate";
+import { ContentError, asArray, asEnum, asId, asInt, asObject, rejectUnknownKeys, requireNote } from "./schema/validate";
 
 /** Where a donkey stands in the frame of a building's model, in tiles from the middle of the footprint. */
 export interface PackYard {
@@ -16,9 +16,14 @@ export interface PackYard {
   readonly look: number;
 }
 
+export const PACK_LOADS = ["jars", "sacks"] as const;
+export type PackLoad = (typeof PACK_LOADS)[number];
+
 export interface PackAnimalsDef {
   /** By walker kind: how many donkeys it leads. */
   readonly followers: Readonly<Record<string, number>>;
+  /** By walker kind, for each of the followers: what the donkeys carry. */
+  readonly loads: Readonly<Record<string, PackLoad>>;
   /** Heights of an adult. */
   readonly first: number;
   readonly next: number;
@@ -40,15 +45,18 @@ const PATH = "pack-animals";
 export function compilePackAnimals(value: unknown): PackAnimalsDef {
   const doc = asObject(value, PATH);
   requireNote(doc, PATH);
-  rejectUnknownKeys(doc, PATH, ["_note", "followers", "first", "next", "laneTiles", "turnSpread", "appearTiles", "coats", "blankets", "yardCoat", "yardHeightTiles", "yards"]);
+  rejectUnknownKeys(doc, PATH, ["_note", "followers", "loads", "first", "next", "laneTiles", "turnSpread", "appearTiles", "coats", "blankets", "yardCoat", "yardHeightTiles", "yards"]);
   const share = (key: string, low: number, high: number): number => asInt(doc[key], `${PATH}.${key}`, low, high) / 100;
   const slots = (key: string): readonly string[] => asArray(doc[key], `${PATH}.${key}`, 1).map((entry, i) => asId(entry, `${PATH}.${key}[${String(i)}]`));
   const table = <T>(key: string, read: (entry: unknown, path: string) => T): Readonly<Record<string, T>> => {
     const entries = asObject(doc[key], `${PATH}.${key}`);
     return Object.fromEntries(Object.keys(entries).map((id) => [asId(id, `${PATH}.${key}`), read(entries[id], `${PATH}.${key}.${id}`)]));
   };
+  const followers = table("followers", (entry, path) => asInt(entry, path, 1, 6));
+  const loads = table("loads", (entry, path) => asEnum(entry, path, PACK_LOADS));
+  if (Object.keys(followers).sort().join() !== Object.keys(loads).sort().join()) throw new ContentError(`${PATH}.loads`, "every kind with donkeys, and no other, says what they carry");
   return {
-    followers: table("followers", (entry, path) => asInt(entry, path, 1, 6)),
+    followers, loads,
     first: share("first", 60, 400),
     next: share("next", 60, 400),
     turnSpread: share("turnSpread", 10, 200),
