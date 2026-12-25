@@ -3,7 +3,7 @@
 This page is rewritten whenever the state changes. The history is in `worklog.md`, the reasons
 are in `docs/planning/decisions.md`, the full plan is in `docs/planning/roadmap.md`.
 
-Last updated: 2026-12-24. The live site follows `main`; `version.txt` on the site names the
+Last updated: 2026-12-25. The live site follows `main`; `version.txt` on the site names the
 commit it serves.
 
 ## How the work is organised
@@ -26,6 +26,8 @@ commit it serves.
 | Controls on a computer | none (merged) | On the live site (`D_desktop_controls`). | To be judged on a real laptop: the pace of the map, the moving at the edge, the overview open at first. |
 | A compact top bar | none (merged) | On the live site (`D_compact_top_bar`). | Open: whether the pictures of the treasury and the residents are clear without words; the hint how to move the view is now the largest thing at the top. |
 | Signs, empty lots and roads | none (merged) | On the live site (`D_signs_speak`, `D_empty_lots_do_not_burn`, `D_families_take_the_road`). | Open: a large sign can hide a small building behind it; whether families on their way keep clear of burning houses. |
+| The Council's question | `feat/council-question` | In work: a yearly request that the town takes on or declines, with a last day and a reward. | The rule, measurements, the letter and its place on the screen, one full check. |
+| Finds of the first-time player | `fix/round-3-first-time-player` | In work, from browser round 3: the true reason why a stall or a harvest waits, marks that keep their promise. | Fixes, checks, pull request. Then the other three players. |
 | Accounts and cloud saves | none (proposal merged) | Step 1, the analysis and proposal, is written and merged: `docs/planning/accounts/accounts-proposal.md`. No code and no specification text changed. | The owner answers the questions of its section 10. Then step 2: the plan of work and the exact new texts for the specification and the terms, on a new branch. |
 
 The campaign has one story and the rules that carry it (`D_campaign_arc`): the specification, the
@@ -42,7 +44,7 @@ The Council pays for deeds (`D_council_pays_for_deeds`): mission 1 starts with 5
 the rest for eight steps of the town; debt is small and only for water and food. A town from an
 older save keeps its old terms, so the rule is seen in a new game. Of the ideas for decisions
 through the year (`docs/planning/m1-decisions-through-the-year.md`) the owner chose D, the
-Council's question; it is not started. The rule has been measured by the settler and not yet
+Council's question; it is in work. The rule has been measured by the settler and not yet
 played by a person.
 
 The Herald has several lines for a moment and letters inside mission 1 (`D_voice_variants`), and
