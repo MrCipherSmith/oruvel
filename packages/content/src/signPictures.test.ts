@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { compileSignPictures, loadSignPictures, rawSignPictures, SIGN_FORMS, SIGN_KINDS, triangulate } from "./signPictures";
+import { compileSignPictures, loadSignPictures, rawSignPictures, SIGN_FORMS, SIGN_PICTURES, triangulate } from "./signPictures";
 
 const raw = rawSignPictures as { signs: Record<string, Record<string, unknown>> } & Record<string, unknown>;
 
@@ -25,7 +25,7 @@ describe("pictures of the signs over buildings", () => {
 
   it("have the tip of the pointer at the foot and the picture inside the face", () => {
     const { pictures, pointer, border } = loadSignPictures();
-    for (const kind of SIGN_KINDS) {
+    for (const kind of SIGN_PICTURES) {
       for (const form of SIGN_FORMS) {
         const [edge, rim, face, ...drawn] = pictures[kind][form].shapes;
         const ys = (points: readonly number[] = []): number[] => points.filter((_, i) => i % 2 === 1);
@@ -44,7 +44,7 @@ describe("pictures of the signs over buildings", () => {
 
   it("differ by more than their colours", () => {
     const { pictures } = loadSignPictures();
-    const outlines = SIGN_KINDS.flatMap((kind) => SIGN_FORMS.map((form) => JSON.stringify(pictures[kind][form].shapes.slice(3).map((shape) => shape.points))));
+    const outlines = SIGN_PICTURES.flatMap((kind) => SIGN_FORMS.map((form) => JSON.stringify(pictures[kind][form].shapes.slice(3).map((shape) => shape.points))));
     expect(new Set(outlines).size).toBe(outlines.length);
   });
 

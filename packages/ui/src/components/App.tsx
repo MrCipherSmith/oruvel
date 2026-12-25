@@ -50,6 +50,7 @@ import { BookButton, RefBook } from "./RefBook";
 import { RefusalMessage } from "./RefusalMessage";
 import { PointerHint } from "./PointerHint";
 import { QuestionLetter, QuestionTile } from "./Question"; // guidance
+import { CaravanPlate, Shop } from "./Shop"; // guidance
 import { StatusCluster } from "./StatusCluster";
 import { TimeControl, TimeStepper } from "./TimeControl";
 import { ToolStrip } from "./ToolStrip";
@@ -180,6 +181,10 @@ function WideShell() {
           <PanelBoundary panel="question">
             <QuestionTile />
           </PanelBoundary>
+          {/* guidance: the caravan that is in the town; nothing is drawn while there is none */}
+          <PanelBoundary panel="caravan">
+            <CaravanPlate />
+          </PanelBoundary>
           <PanelBoundary panel="saveNotice">
             <SaveNotice />
             <NewVersionCard />
@@ -298,10 +303,15 @@ function TallShell() {
             <TownStrip />
           </PanelBoundary>
         )}
-        {/* guidance: the Council's question of the year */}
-        <PanelBoundary panel="question">
-          <QuestionTile />
-        </PanelBoundary>
+        {/* guidance: the Council's question of the year, and before it the caravan, while there is one */}
+        <div class={styles.tallEdge}>
+          <PanelBoundary panel="caravan">
+            <CaravanPlate />
+          </PanelBoundary>
+          <PanelBoundary panel="question">
+            <QuestionTile />
+          </PanelBoundary>
+        </div>
         <PanelBoundary panel="saveNotice">
           <SaveNotice />
           <NewVersionCard />
@@ -387,6 +397,10 @@ function Layers() {
       {/* guidance: the herald's letter to a town that is about to be lost */}
       <PanelBoundary panel="townLetter">
         <TownLetter />
+      </PanelBoundary>
+      {/* guidance: the caravan's shop, over the whole window */}
+      <PanelBoundary panel="shop">
+        <Shop />
       </PanelBoundary>
       <PanelBoundary panel="refusal">
         <RefusalMessage />

@@ -117,7 +117,8 @@ describe("the Almanac's pages", () => {
 
   it("ask for a portrait that is drawn beside every entry about people, and leave no entry with the bare book", () => {
     const asked = new Set<string>();
-    const drawn = Object.keys(loadPortraits().portraits);
+    // The drover's face stands in the head of the caravan's shop, not in the book.
+    const drawn = Object.keys(loadPortraits().portraits).filter((id) => id !== "drover_face");
     const all = entries(buildBook({ content, mission, keys, picture: (category, id) => {
       if (category === "people") asked.add(id);
       return `${category}/${id}`;

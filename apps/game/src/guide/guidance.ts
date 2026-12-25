@@ -2,7 +2,8 @@
 // inspector's answer about a house. This is the shell's side of `GuidanceBridge` of the
 // interface. And the herald's letter to a town that is about to be lost (D_town_lost), which
 // stops the clock as the Council's letter does. And the Council's question of the year
-// (D_council_question), whose letter stops it too while it is read. It reads the simulation view and the events of the loop, and gives the
+// (D_council_question), whose letter stops it too while it is read, and the shop of a visiting
+// caravan (D_visiting_caravan), under which it stands as well. It reads the simulation view and the events of the loop, and gives the
 // simulation no order: all it can do to the game is move the camera and select a building.
 //
 // What it keeps between sessions (`saved`, in the save's interface section, never hashed;
@@ -11,7 +12,7 @@
 
 import type { ContentDb, MissionSpec, TextKey } from "@rc/content";
 import type { JsonObject } from "@rc/save";
-import type { SimEvent, SimView } from "@rc/sim-core";
+import { quoteDeal, type SimEvent, type SimView } from "@rc/sim-core";
 import type { GuidanceBridge, GuidanceSample, GuideSample, HouseNeedsSample, LetterGoal, LetterSample, PlaceLabelSample, SelectionRef, SignLabelSample, SignNote, TextParams, TownLackLine, TownLetterSample } from "@rc/ui";
 
 import { WANT_LACKS, whatIsMissing, type Missing, type MissingId } from "../lost/missing";
@@ -26,6 +27,7 @@ import { questionSample } from "./question";
 import { signNotes } from "./signWords";
 import { createGroundwater, harvestMonthKey, span, townFacts, waterReach, type TownFacts } from "./townFacts";
 import { fieldFacts } from "./townSteps";
+import { visitorsSample, type KitPicture } from "./visitors";
 import { createWaiting, stepWaitsForRings, type WaitingMemory } from "./waiting";
 
 /** Samples of guidance sent to the interface per second: cards and steps are not fast numbers. */
@@ -73,6 +75,8 @@ export interface GuidanceOptions {
   signPlace?(building: number): Pick<SignLabelSample, "x" | "y" | "top" | "half"> | null;
   /** The picture of a good from the game's kit, or null: for a question about it. */
   goodPicture?(goodId: string): string | null;
+  /** The kit's pictures for the caravan's shop: the drover, what is sold and what is bought. */
+  readonly caravanPicture?: KitPicture;
   /** True for a city that came from a save: its letter was read. */
   readonly continued: boolean;
   /** What `saved()` returned when the city was last saved, or anything else. */
@@ -220,6 +224,8 @@ export function createGuidance(options: GuidanceOptions): Guidance {
   let townStage: TownLetterSample["stage"] | null = null;
   /** The letter with the Council's question lies open. It never opens by itself, and a loaded town starts with it closed. */
   let questionOpen = false;
+  /** The caravan's shop lies open: only while they stand in the town, and never by itself. */
+  let shopOpen = false;
   /** True when a letter stopped a running clock: closing it starts the clock again. */
   let letterStoppedTime = false;
   const stopTime = (): void => {
@@ -228,7 +234,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
   };
   /** Called when a letter goes: the clock runs on once no other letter lies open. */
   const letTimeRun = (): void => {
-    if (letterOpen || questionOpen || townStage !== null) return;
+    if (letterOpen || questionOpen || shopOpen || townStage !== null) return;
     if (letterStoppedTime) options.time?.setPaused(false);
     letterStoppedTime = false;
   };
@@ -245,6 +251,16 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     questionOpen = open;
     if (open) stopTime();
     else letTimeRun();
+  };
+  const openShop = (open: boolean): void => {
+    if (open === shopOpen || (open && view.mission.visitors()?.stage !== "standing")) return;
+    shopOpen = open;
+    if (open) {
+      stopTime();
+      // One sheet at a time.
+      openLetter(false);
+      openQuestion(false);
+    } else letTimeRun();
   };
   const lacks = (): Missing[] => whatIsMissing({ view, content, wellCouldReach, wellReach });
   const townLetter = (): TownLetterSample | null => {
@@ -353,7 +369,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     !herald.sample().cards.some((card) => card.severity === "warning") && !watch.standing().some(({ topic }) => TROUBLES.some((trouble) => topic.startsWith(trouble)));
   /** The player can do nothing but wait (waiting.ts says what that means). */
   const onlyWaits = (nowMs: number): boolean => {
-    if (letterOpen || questionOpen || townStage !== null || view.mission.question()?.taken === false) return false;
+    if (letterOpen || questionOpen || shopOpen || townStage !== null || view.mission.question()?.taken === false) return false;
     if (view.mission.status !== "playing" && view.mission.status !== "governing") return false;
     const step = guide(nowMs)?.current ?? null;
     if (step !== null && !stepWaitsForRings(step, view, content, town(nowMs))) return false;
@@ -390,6 +406,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     letter: mission === null ? null : letterOf(content, mission, letterOpen),
     townLetter: townLetter(),
     question: questionSample(content, view.mission.question(), questionOpen, options.goodPicture),
+    visitors: visitorsSample(content, view.mission.visitors(), shopOpen, view, options.caravanPicture),
     placeLabel: pointedSign === null ? label : null,
     signLabel: signLabel(),
   });
@@ -442,6 +459,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       if (herald.advance(nowMs)) dirty = true;
       // Answered: the letter goes, and the clock runs on.
       if (questionOpen && view.mission.question()?.taken !== false) openQuestion(false);
+      if (shopOpen && view.mission.visitors()?.stage !== "standing") openShop(false);
       if (dirty || nowMs - lastSampleMs >= 1000 / SAMPLE_HZ) push();
     }),
   ];
@@ -509,6 +527,11 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     },
     setQuestionOpen(open) {
       openQuestion(open);
+      push();
+    },
+    quoteDeal,
+    setShopOpen(open) {
+      openShop(open);
       push();
     },
     closeTownLetter() {

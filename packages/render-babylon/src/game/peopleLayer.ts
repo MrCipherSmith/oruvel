@@ -485,7 +485,9 @@ export class PeopleLayer {
   /** The people of one walker. `people` is how many the walker stands for. */
   private placeKind(members: readonly Member[], loaded: boolean, bearing: Bearing | null, people: number, at: Drawn, key: number, id: number, target: number, home: number, fixed: number): void {
     // The last of a family is its child: a pair is an adult and a child, a lone walker is alone.
-    const company = figuresOfWalker(members.length, people) - 1;
+    let led = 0;
+    for (const member of members) if (member.beast !== null) led++;
+    const company = figuresOfWalker(members.length, people, led) - 1;
     for (let i = 0; i <= company; i++) {
       const member = members[i === 0 ? 0 : members.length - 1 - company + i];
       if (member === undefined) continue;

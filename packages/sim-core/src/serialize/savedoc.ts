@@ -4,6 +4,7 @@
 import type { Command } from "../api/commands";
 import type { SavedCells, SavedPaths } from "../entities/tables";
 import type { IntArray } from "../kernel/hash";
+import type { SavedVisitors } from "../systems/mission/visitor-state";
 
 /** Schema version of SaveDoc. +1 with every change of shape, together with a migration. */
 // Version history:
@@ -75,7 +76,13 @@ import type { IntArray } from "../kernel/hash";
 // 12  Buildings the player turned (decision D_turn_buildings): building column `turnPlusOne`; a
 //     pending "placeBuilding" may carry `turn`. A version 11 save gets the column zero: nobody
 //     chose a heading, every building looks at its road (packages/save/src/migrations/v11_to_v12.ts).
-export const SAVE_VERSION = 12;
+// 13  A visiting caravan (decision D_visiting_caravan): the section `systems.visitors`, the building
+//     column `packAnimal`, a pending "tradeWithVisitors". A version 12 save gets the column zero; a
+//     running town of mission 1 gets the terms of that mission and its first caravan at the next month
+//     of a visit, and `drover` at the end of `idTables.walkers`; any other town gets an empty section
+//     (packages/save/src/migrations/v12_to_v13.ts). The ledger gained the line `ledger.trade`,
+//     matched by name.
+export const SAVE_VERSION = 13;
 
 /** Columns or layers by name. Every array of one table has the same length. */
 export type ArrayTable = Record<string, IntArray>;
@@ -255,8 +262,11 @@ export interface SaveDoc {
     /** Per building slot: its patrol traces. */
     traces: SavedPaths;
   };
-  /** Per-system sections. None yet. */
-  systems: Record<string, never>;
+  /** Per-system sections, each written, read and hashed by the file of its system. */
+  systems: {
+    /** The visiting caravan (systems/mission/visitor-state.ts). */
+    visitors: SavedVisitors;
+  };
   /** Commands that were queued and not yet applied when the save was taken. */
   pendingCommands: Command[];
 }

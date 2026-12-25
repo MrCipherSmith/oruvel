@@ -53,7 +53,7 @@ describe("the portraits of this repository", () => {
   it("are drawn alike every time, pass their lint, and leave no other file behind", () => {
     const def = loadPortraits();
     // Two of them: the whole table is drawn by the build itself.
-    const some = { ...def, side: 96, portraits: { warden: def.portraits["warden"] ?? { turn: 0, lift: 1, people: [] }, migrant_family: def.portraits["migrant_family"] ?? { turn: 0, lift: 1, people: [] } } };
+    const some = { ...def, side: 96, portraits: { warden: def.portraits["warden"] ?? { turn: 0, lift: 1, bust: 0, people: [] }, migrant_family: def.portraits["migrant_family"] ?? { turn: 0, lift: 1, bust: 0, people: [] } } };
     const [first, second] = [tempDir("portraits-a"), tempDir("portraits-b")];
     writeFileSync(join(first, "old.png"), "x");
     buildPortraits(built, first, some);

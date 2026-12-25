@@ -83,12 +83,14 @@ describe("calendar from calendar.json", () => {
   });
 
   it("changing day and month lengths in data changes the calendar too", () => {
-    // The flood curve names days of months, so it is cut to the shorter month as well.
+    // The flood curve names days of months, so it is cut to the shorter month as well. The caravan's visits
+    // are counted in days and would run into each other: the missions are left without them.
     const flood = rawBaseContent.flood as { curve: { day: number }[] };
     const raw = {
       ...rawBaseContent,
       calendar: { ...(rawBaseContent.calendar as object), ticksPerDay: 50, daysPerMonth: 20 },
       flood: { ...flood, curve: flood.curve.map((point) => ({ ...point, day: Math.min(point.day, 20) })) },
+      missions: rawBaseContent.missions.map((mission) => ({ ...(mission as object), visitors: null })),
     };
     const altered = compileContent(raw).calendar;
     expect(ticksPerMonth(altered)).toBe(1000);

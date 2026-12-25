@@ -5,6 +5,7 @@
 //  - the mission letter of the Council (FR-MISS-02);
 //  - the herald's letter to a town that is about to be lost (D_town_lost);
 //  - the Council's question of the year: its letter and its small tile (D_council_question);
+//  - the caravan that visits the town, its shop and its small plate (D_visiting_caravan; shop.ts);
 //  - the name of the valley's entry under the pointer;
 //  - what a sign over a building says, at the sign and in the inspector;
 //  - what a house needs, for the inspector (FR-HOUS-05, FR-HOUS-06).
@@ -19,6 +20,7 @@ import type { QuestionKind } from "@rc/sim-core";
 
 import type { BuildCategoryId } from "./bridge";
 import { isNew, newestNews, type NotedNews } from "./oneLine";
+import { applyVisitors, connectDealQuoter, visitors, type DealQuoter, type VisitorsSample } from "./shop";
 import { selection } from "./store";
 import type { TextParams } from "./text/format";
 import { windowClass } from "./windowClass";
@@ -210,6 +212,8 @@ export interface GuidanceSample {
   readonly townLetter?: TownLetterSample | null;
   /** The Council's question, or nothing while none is open. */
   readonly question?: QuestionSample | null;
+  /** The caravan that is in the town, or nothing. */
+  readonly visitors?: VisitorsSample | null;
   readonly placeLabel: PlaceLabelSample | null;
   /** The label at a sign over a building; absent or null for none. */
   readonly signLabel?: SignLabelSample | null;
@@ -263,6 +267,10 @@ export interface GuidanceBridge {
   setLetterOpen(open: boolean): void;
   /** Opens the letter with the Council's question, or puts it aside unanswered. */
   setQuestionOpen?(open: boolean): void;
+  /** Opens the caravan's shop, or puts it away with nothing traded. */
+  setShopOpen?(open: boolean): void;
+  /** What a deal with the caravan comes to: the core's own rule, a pure function. Without it the shop does not open. */
+  readonly quoteDeal?: DealQuoter;
   /** The letter about the town was read: it goes, and the clock runs on if the letter had stopped it. */
   closeTownLetter(): void;
   /** "Show me" of one of its lines: the letter goes, the view moves there, and the clock keeps standing so that the player can build. */
@@ -350,6 +358,7 @@ export function applyGuidance(sample: GuidanceSample): void {
     const asked = sample.question ?? null;
     if (!same(question.value, asked)) question.value = asked;
     if (asked?.taken !== true) questionWords.value = false;
+    applyVisitors(sample.visitors ?? null);
     if (!same(placeLabel.value, sample.placeLabel)) placeLabel.value = sample.placeLabel;
     const label = sample.signLabel ?? null;
     if (!same(signLabel.value, label)) signLabel.value = label;
@@ -361,6 +370,7 @@ export function connectGuidance(next: GuidanceBridge | null): void {
   stop?.();
   stop = null;
   port = next;
+  connectDealQuoter(next?.quoteDeal ?? null);
   if (next === null) {
     batch(() => {
       herald.value = EMPTY_HERALD;
@@ -369,6 +379,7 @@ export function connectGuidance(next: GuidanceBridge | null): void {
       townLetter.value = null;
       question.value = null;
       questionWords.value = false;
+      applyVisitors(null);
       placeLabel.value = null;
       signLabel.value = null;
       signNotes.value = [];
@@ -403,6 +414,10 @@ export function showHeraldLine(id: number): void {
 
 export function setQuestionOpen(open: boolean): void {
   port?.setQuestionOpen?.(open);
+}
+
+export function setShopOpen(open: boolean): void {
+  port?.setShopOpen?.(open);
 }
 
 /** A press on the question's tile: its letter while an answer is waited for, its words after that. */
@@ -451,10 +466,14 @@ export function setLetterOpen(open: boolean): void {
   port?.setLetterOpen(open);
 }
 
-/** Escape and the right click: closes the letter, then the question's letter or its words, then the log. False when none was open. */
+/** Escape and the right click: closes the letter, then the caravan's shop, then the question's letter or its words, then the log. False when none was open. */
 export function closeGuidanceLayer(): boolean {
   if (letter.value?.open === true) {
     setLetterOpen(false);
+    return true;
+  }
+  if (visitors.value?.open === true) {
+    setShopOpen(false);
     return true;
   }
   if (question.value?.open === true) {

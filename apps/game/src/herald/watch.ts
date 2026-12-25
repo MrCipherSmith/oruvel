@@ -30,6 +30,8 @@
 // The Council's question of the year (D_council_question): one notice when it comes, which leads to
 // its letter and goes with the answer; one when it is met or has run out, and a word when
 // nobody answered in time. None of them is a warning: a fire stays before them.
+// The caravan that visits the town (D_visiting_caravan): one notice when it stands by a store, which
+// leads to its shop and goes with it; a word on each deal; and a word when it left, or found no way in.
 // The purse is looked at with every batch of events and at the daily look: a purchase made
 // while the clock stands is applied without a tick, and a daily look alone never saw the
 // purse go below zero in a pause; when time ran on the Council's gift had already lifted it
@@ -567,6 +569,26 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           });
           break;
         }
+        case "visitorsArrived":
+          out.push(withPlace({
+            topic: "caravan.here", severity: "notice", textKey: "herald.caravan.here",
+            adviceKey: "herald.caravan.here.advice", adviceParams: { days: span("days", view.mission.visitors()?.daysLeft ?? 0) },
+          }, placeOfId(event.store)));
+          break;
+        case "visitorsTraded": {
+          const got = event.jars > 0 ? (event.animals > 0 ? "both" : "treat") : event.animals > 0 ? "animals" : null;
+          out.push({
+            topic: "caravan.traded", severity: "info", textKey: `herald.caravan.traded.${event.sold === 0 ? "bought" : event.bought === 0 ? "sold" : "both"}`,
+            textParams: { units: event.units, sold: event.sold, bought: event.bought }, ...(got === null ? {} : { adviceKey: `herald.caravan.got.${got}` }),
+          });
+          break;
+        }
+        case "visitorsLeft":
+          ended.push("caravan.here");
+          out.push(event.reason === "time"
+            ? { topic: "caravan.left", severity: "info", textKey: "herald.caravan.left", adviceKey: "herald.caravan.left.next", adviceParams: { rings: event.next } }
+            : { topic: "caravan.left", severity: "notice", textKey: `herald.caravan.left.${event.reason}`, adviceKey: `herald.caravan.left.${event.reason}.advice` });
+          break;
         case "buildingRemoved":
           reported.delete(event.id);
           falling.delete(event.id);

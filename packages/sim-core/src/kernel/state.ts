@@ -10,6 +10,7 @@ import type { WalkerStore } from "../entities/walkers";
 import type { Grid } from "../grid/grid";
 import type { PathQueue } from "../routing/queue";
 import type { PathResult } from "../routing/serve";
+import type { VisitorState } from "../systems/mission/visitor-state";
 import type { Derived } from "./derived";
 import type { RngState } from "./rng";
 
@@ -208,6 +209,8 @@ export interface SimState {
   orderTerms: Int32Array;
   /** Per good: 1 when it can fill an order. Never changes. */
   orderGoods: Uint8Array;
+  /** The caravans that visit the town: a section of its own (systems/mission/visitor-state.ts). */
+  visitors: VisitorState;
   rng: RngState;
   grid: Grid;
   buildings: BuildingStore;

@@ -1,0 +1,576 @@
+/* The caravan's shop (Shop.tsx) and the small plate that says the caravan is here. */
+.tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3125rem;
+  min-block-size: 2.375rem;
+  padding: 0.1875rem 0.625rem 0.1875rem 0.4375rem;
+  white-space: nowrap;
+}
+
+.tile:hover {
+  background: var(--rc-plate-raised);
+}
+
+.tileSign {
+  flex: none;
+  inline-size: 1.5rem;
+  block-size: 1.75rem;
+}
+
+.tileDays {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- The shop ---- */
+.scrim {
+  position: fixed;
+  /* The page's box (App.module.css), not the window: a browser may show less than it states. */
+  inset-block-start: var(--rc-view-top, 0);
+  inset-inline-start: var(--rc-view-left, 0);
+  z-index: 3;
+  box-sizing: border-box;
+  inline-size: var(--rc-view-width, 100vw);
+  block-size: var(--rc-view-height, 100vh);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--rc-edge) + var(--rc-safe-top)) calc(var(--rc-edge) + var(--rc-safe-right)) calc(var(--rc-edge) + var(--rc-safe-bottom))
+    calc(var(--rc-edge) + var(--rc-safe-left));
+  background: color-mix(in srgb, var(--rc-plate-sunk) 55%, transparent);
+  pointer-events: auto;
+}
+
+.shop {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(52rem, 100%);
+  max-block-size: 100%;
+  border-color: var(--rc-active);
+  overflow: hidden;
+}
+
+.shop:focus {
+  outline: none;
+}
+
+.head {
+  display: grid;
+  flex: none;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.75rem;
+  padding: 0.75rem 1rem 0.625rem;
+}
+
+/* A pale tile behind the portrait, as in the Almanac: the drover's wrap is dark enough for it. */
+.face {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  inline-size: 3.75rem;
+  block-size: 3.75rem;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: color-mix(in srgb, var(--rc-slot-dune-ochre) 82%, var(--rc-plate));
+  overflow: hidden;
+}
+
+.face > img,
+.face > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.headWords {
+  min-inline-size: 0;
+}
+
+.kicker,
+.title,
+.facts {
+  margin: 0;
+}
+
+.kicker {
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+}
+
+.title {
+  font-family: var(--rc-font-display);
+  font-size: var(--rc-text-xl);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.875rem;
+  margin-block-start: 0.25rem;
+  font-size: 0.8125rem;
+}
+
+.fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  white-space: nowrap;
+}
+
+.fact > svg {
+  color: var(--rc-text-muted);
+}
+
+.close {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  justify-content: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  margin: -0.375rem -0.625rem 0 0;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  font-size: 1rem;
+}
+
+.close:hover {
+  background: var(--rc-plate-raised);
+}
+
+/* The two sides beside each other; only what is between the head and the foot scrolls. */
+.wares {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0 1rem;
+  min-block-size: 0;
+  padding: 0 1rem 0.875rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-inline-size: 0;
+}
+
+.sideName {
+  margin: 0.25rem 0 0;
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+  color: var(--rc-text-muted);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ware {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.625rem;
+  padding: 0.5rem;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: var(--rc-plate-sunk);
+}
+
+/* Beside the name and the sentence under it. */
+.picture {
+  display: flex;
+  grid-row: 1 / span 2;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  font-size: 1.5rem;
+}
+
+.picture > img,
+.picture > svg[viewBox="0 0 40 40"] {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.name {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.price {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1875rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--rc-text-muted);
+  white-space: nowrap;
+}
+
+.why {
+  grid-column: 2 / -1;
+  font-size: var(--rc-text-s);
+  line-height: 1.35;
+  color: var(--rc-text-muted);
+}
+
+.sum {
+  display: flex;
+  align-items: center;
+  align-self: baseline;
+  gap: 0.25rem;
+  font-size: var(--rc-text-l);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sum > svg {
+  font-size: 0.875rem;
+  color: var(--rc-text-muted);
+}
+
+.step {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 0.375rem;
+  margin-block-start: 0.375rem;
+}
+
+/* 44 px and more for a finger, wherever the row has the room; the page never takes a held arrow for a long press. */
+.arrow {
+  display: flex;
+  flex: 0 1 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1875rem;
+  min-inline-size: 2.25rem;
+  block-size: 2.75rem;
+  border: var(--rc-hairline) solid var(--rc-line);
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: var(--rc-plate-raised);
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.arrow > svg {
+  pointer-events: none;
+}
+
+.arrow:not(:disabled):hover {
+  border-color: var(--rc-text-muted);
+}
+
+.arrow:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.all {
+  flex: 0 0 auto;
+  min-inline-size: 2.75rem;
+  padding-inline: 0.625rem;
+  white-space: nowrap;
+}
+
+/* 1rem and more: under that a phone's browser enlarges the page when the box is typed in. */
+.amount {
+  box-sizing: border-box;
+  flex: 1 1 3rem;
+  min-inline-size: 2.5rem;
+  block-size: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: var(--rc-hairline) solid color-mix(in srgb, var(--rc-line) 60%, transparent);
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.amount[data-over="yes"] {
+  border-color: var(--rc-notice);
+}
+
+.amount:focus-visible {
+  outline: 0.125rem solid var(--rc-focus);
+  outline-offset: 0;
+}
+
+.note {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin-block-start: 0.375rem;
+  font-size: var(--rc-text-s);
+  line-height: 1.35;
+  color: var(--rc-text-muted);
+}
+
+.note[data-tone="warn"],
+.note[data-tone="over"] {
+  color: var(--rc-notice);
+}
+
+.note > svg {
+  flex: none;
+  margin-block-start: 0.125rem;
+}
+
+.foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 1rem 0.75rem;
+  border-block-start: var(--rc-hairline) solid var(--rc-line);
+}
+
+.purses {
+  display: grid;
+  flex: 0 1 23rem;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.375rem;
+}
+
+.purse {
+  display: flex;
+  flex-direction: column;
+  padding: 0.3125rem 0.625rem;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: var(--rc-plate-sunk);
+}
+
+.purseName {
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+}
+
+.purseSum {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.before {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 400;
+  color: var(--rc-text-muted);
+}
+
+.before > svg {
+  font-size: 0.625rem;
+}
+
+.answers {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 0.5rem;
+}
+
+.later,
+.deal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-block-size: 3rem;
+  border-radius: var(--rc-radius);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.later {
+  flex: 0 0 auto;
+  padding-inline: 1rem;
+  border: var(--rc-hairline) solid var(--rc-line);
+  background: var(--rc-plate-raised);
+}
+
+.later:hover {
+  border-color: var(--rc-text-muted);
+}
+
+.deal {
+  flex: 1 1 auto;
+  padding-inline: 0.75rem;
+  background: var(--rc-active);
+  color: var(--rc-on-active);
+  font-variant-numeric: tabular-nums;
+}
+
+.deal:not(:disabled):hover {
+  background: var(--rc-text);
+}
+
+.deal:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* A low window: the shop takes nearly all of it, its head is one line, and its buttons stay 44 px. */
+:global(html[data-rc-window="low"]) .scrim {
+  align-items: stretch;
+  padding-block: calc(0.25rem + var(--rc-safe-top)) calc(0.25rem + var(--rc-safe-bottom));
+}
+
+:global(html[data-rc-window="low"]) .head {
+  padding: 0.125rem 0.75rem;
+}
+
+:global(html[data-rc-window="low"]) .face {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+}
+
+:global(html[data-rc-window="low"]) .headWords {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+:global(html[data-rc-window="low"]) .kicker {
+  display: none;
+}
+
+:global(html[data-rc-window="low"]) .title {
+  font-size: var(--rc-text-l);
+}
+
+:global(html[data-rc-window="low"]) .facts {
+  margin: 0;
+}
+
+:global(html[data-rc-window="low"]) .close {
+  margin: 0 -0.5rem 0 0;
+}
+
+:global(html[data-rc-window="low"]) .wares {
+  gap: 0 0.625rem;
+  padding: 0 0.75rem 0.375rem;
+}
+
+:global(html[data-rc-window="low"]) .side,
+:global(html[data-rc-window="low"]) .rows {
+  gap: 0.25rem;
+}
+
+:global(html[data-rc-window="low"]) .sideName {
+  margin: 0;
+}
+
+:global(html[data-rc-window="low"]) .ware {
+  gap: 0 0.5rem;
+  padding: 0.25rem 0.5rem;
+}
+
+:global(html[data-rc-window="low"]) .step {
+  gap: 0.25rem;
+  margin-block-start: 0.1875rem;
+}
+
+:global(html[data-rc-window="low"]) .note {
+  margin-block-start: 0.125rem;
+}
+
+:global(html[data-rc-window="low"]) .why,
+:global(html[data-rc-window="low"]) .note {
+  line-height: 1.2;
+}
+
+:global(html[data-rc-window="low"]) .foot {
+  gap: 0.5rem;
+  padding: 0.3125rem 0.75rem;
+}
+
+:global(html[data-rc-window="low"]) .purses {
+  flex-basis: 20rem;
+}
+
+:global(html[data-rc-window="low"]) .purse {
+  padding: 0.125rem 0.5rem;
+}
+
+:global(html[data-rc-window="low"]) .later,
+:global(html[data-rc-window="low"]) .deal {
+  min-block-size: 2.75rem;
+}
+
+/* The plate stands in the row's lower corner, beside the question's tile. */
+:global(html[data-rc-window="low"]) .tile {
+  align-self: flex-end;
+}
+
+/* A tall window: a sheet from the lower edge, its two sides one over the other. */
+:global(html[data-rc-window="tall"]) .scrim {
+  align-items: flex-end;
+  padding: calc(3.25rem + var(--rc-safe-top)) 0 0;
+}
+
+:global(html[data-rc-window="tall"]) .shop {
+  inline-size: 100%;
+  border-width: var(--rc-hairline) 0 0;
+  border-radius: 0.875rem 0.875rem 0 0;
+}
+
+:global(html[data-rc-window="tall"]) .wares {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.375rem;
+  padding-block-end: 0.5rem;
+}
+
+:global(html[data-rc-window="tall"]) .side {
+  flex: none;
+}
+
+:global(html[data-rc-window="tall"]) .foot {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  padding-block-end: calc(0.75rem + var(--rc-safe-bottom));
+}
+
+:global(html[data-rc-window="tall"]) .purses {
+  flex: none;
+}
+
+:global(html[data-rc-window="tall"]) .tile {
+  min-block-size: 2.25rem;
+  padding-inline: 0.375rem 0.5rem;
+}

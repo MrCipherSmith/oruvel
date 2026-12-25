@@ -38,6 +38,8 @@ export interface PortraitView {
   readonly lift: number;
   /** Clear margin on every side of the people, as a share of the picture's side: nothing they carry is ever cut. */
   readonly margin: number;
+  /** Frames the picture from this height up and lets its edge cut what lies lower. Default 0: everything is seen. */
+  readonly bust?: number;
 }
 
 interface Basis { readonly right: V3; readonly up: V3; readonly toward: V3 }
@@ -164,6 +166,7 @@ export function drawPortrait(mesh: PortraitMesh, view: PortraitView, light: Port
       low[k] = Math.min(low[k] ?? 0, value);
       high[k] = Math.max(high[k] ?? 0, value);
     });
+    if (y < (view.bust ?? 0)) continue;
     const across = dot(basis.right, x, y, z), up = dot(basis.up, x, y, z);
     left = Math.min(left, across);
     right = Math.max(right, across);

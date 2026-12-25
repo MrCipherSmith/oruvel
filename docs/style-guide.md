@@ -139,6 +139,7 @@ numbers in `packages/content/data/view-signs.json`).
 | `noRoad` | a white house with a door, a road that breaks off before it, the missing pieces in saffron | the house and the gap | no road leads here |
 | `noGoods` | a white bowl, over it the broken outline of a heap in saffron | the bowl and the outline | this stall has nothing to sell |
 | `fireRisk` | a flame inside a saffron triangle | the same, the flame larger in it | a fire may break out here; nothing burns yet |
+| `caravan` | a white donkey with a saffron load, walking to the right | the same, the load without its strap | a caravan stands here and trades. The one sign that stands over people and not over a building: it warns of nothing, stays large, and a press on it opens the shop. The plate at the edge of the view shows the same picture |
 
 The danger sign is a warning before the fire. It is not red, shows no burning house, and a building
 that burns has no sign: its fire is drawn on the building itself.
@@ -545,6 +546,7 @@ A sheet guides the eye. Nothing is traced, measured or converted from one, and n
 | `buyer` | `accent_copper_green` veil | basket on the head: empty going out, covered coming home | linen, copper-green shawl | stands |
 | `migrant_family` | `blossom_pink` headcloth and veil | bundle on a pole | man, woman in a shawl, child in pink | stand |
 | `leaving_family` | the same in `granite_dark` | bundle on a pole | `chalkstone_shade` | stand |
+| `drover` (stand-in) | `granite_pink` headcloth | jar on the head; two pack donkeys follow, for which two bearers with covered baskets in `granite_dark` walk now | `dune_ochre` sash garment | stands by the granary |
 | `field_hand` | wide reed hat | hoe over the shoulder | `palm_green` kilt, `crop_gold` sash | hoeing |
 | townspeople | cloth (a woman's falls as a veil) by house tier, or bare hair; reed hat on the way to a plot, but the pale headcloth for the ripe month, because a straw hat is lost against ripe grain | jar, basket, basket of food, hoe, sickle, sheaf | by house tier | stand, hoe, reap, take up sheaves, dip a jar at the river |
 | townspeople with a shoulder pole | turquoise headcloth | two hung jars | by house tier | set the jars down |
@@ -580,7 +582,7 @@ of its own: the asset build may not depend on a package with an engine (AST-X4).
 | Ground | clear, but for the people's own shadow, which ends before the edge |
 | Never | text, outline, backdrop, a colour that is not on the person of the map |
 
-Files: `assets/built/portraits/<name>.png` and `index.json` (`side`, `file`, `names`). The lint checks size,
+Files: `assets/built/portraits/<name>.png` and `index.json` (`side`, `file`, `names`, and `busts`: those that show a face, whose edges cut the body). The lint checks size,
 clear edges and that the index and the folder agree. Look at them in place: `pnpm shot --book-pictures`.
 
 ### People of the title

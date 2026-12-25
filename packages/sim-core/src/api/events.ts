@@ -399,6 +399,41 @@ export interface FamilyWaveCameEvent {
   readonly announced: number;
 }
 
+/** A caravan stands by a store and can be traded with until the end of `lastDay` (systems/mission/visitors.ts). */
+export interface VisitorsArrivedEvent {
+  readonly kind: "visitorsArrived";
+  /** Id of their walker, and of the store they stand by. */
+  readonly id: number;
+  readonly store: number;
+  readonly purse: number;
+  readonly lastDay: number;
+}
+
+/** A deal was closed. */
+export interface VisitorsTradedEvent {
+  readonly kind: "visitorsTraded";
+  /** Units we sold, the rings they brought and the rings we paid. */
+  readonly units: number;
+  readonly sold: number;
+  readonly bought: number;
+  /** Jars handed out and pack animals bought. */
+  readonly jars: number;
+  readonly animals: number;
+  /** Their purse and ours after it. */
+  readonly purse: number;
+  readonly funds: number;
+}
+
+/** The caravan sets out for home. */
+export interface VisitorsLeftEvent {
+  readonly kind: "visitorsLeft";
+  /** "time": its days are over; "noStore": no store is left to stand by; "noWay": it never got there. */
+  readonly reason: "time" | "noStore" | "noWay";
+  /** Rings it paid out in all, and the rings the next one brings. */
+  readonly paid: number;
+  readonly next: number;
+}
+
 /** A developer command was accepted; the city is marked from now on (`SimView.devCommandsUsed`). */
 export interface DevCommandUsedEvent {
   readonly kind: "devCommandUsed";
@@ -434,6 +469,9 @@ export type SimEvent =
   | KnotChangedEvent
   | FamilyWaveAnnouncedEvent
   | FamilyWaveCameEvent
+  | VisitorsArrivedEvent
+  | VisitorsTradedEvent
+  | VisitorsLeftEvent
   | DevCommandUsedEvent
   | ResidentsChangedEvent
   | HouseTierChangedEvent

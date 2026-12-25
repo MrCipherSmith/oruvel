@@ -387,6 +387,8 @@ export function workersAskedBy(ctx: SimContext, slot: number): number {
   if (b.ruin[slot] === RUIN_RUBBLE) return 0;
   const kind = kindOf(ctx.content, b, slot);
   const needed = workersNeeded(kind, b.w[slot] as number, b.h[slot] as number, b.state[slot] as number);
+  // A pack animal in the yard of a store carries what some of its hands would (systems/mission/visitors.ts).
+  if (b.packAnimal[slot] === 1 && kind.storage !== null) return needed - kind.storage.packAnimalHands;
   if (needed !== 0 || kind.plot === null) return needed;
   return leftoverCarters(ctx, slot, kind.plot);
 }

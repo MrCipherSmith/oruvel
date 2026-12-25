@@ -60,3 +60,24 @@ Herald. They decide when something is said, never what happens in the town.
 | the Herald speaks of too few fields from 40 residents (`fieldsFromResidents`) | the first two fields feed that many, and the next harvest is still ahead: the word comes a year before the bread is short |
 | the Herald speaks of a missing hall from 60 residents (`noHallFromResidents`) | the hall costs 300 rings and shelters pay nothing: earlier the advice could not be followed |
 | the Herald speaks of a tax that lets no house rise after 48 days (`taxHoldsDays`) | two months: a month of high tax to fill the purse is a choice, and the lever says its price |
+
+## The visiting caravan of mission 1 (D_visiting_caravan)
+
+The values stand in `missions/m01_first_furrow/mission.json` (`visitors`) and `buildings/set-1.json` (`packAnimalHands`). All are
+provisional. The measurements are in `visiting-caravan.md`, sections 3 and 9.
+
+| Value | Reason |
+|---|---|
+| visits in Thresh and Sprout, from Thresh of year 2 | after the second harvest there is something to sell; the Sprout before it found next to nothing in the stores. Later one visit sells the harvest and one shows what is left before the next. The river is low in both |
+| 24 days of waiting, 48 of staying | the Council looks for a town it can ask for 24 days as well; with a stay of 24 days the Council's letter was missed in play |
+| 50 residents | as for the Council's questions: a second street and a store stand by then |
+| barley bought at 3 | 80 % of the base price 4 is 3.2; whole rings, rounded against the town |
+| purse 150, +50, at most 300 | the one limit of the trade. Two visits a year pay 600 rings at most, less than the 1,000 the Council pays for its eight deeds. If a rich town is too rich, 300 comes down first |
+| a jar of dates at 10 | 140 % of the base price 7 is 9.8. A jar for 20 residents: thirteen treat a town of 250, about what one visit's barley brings |
+| mood +10 for 48 days | up to one more family a month; as long as the visit itself. Only the settler has seen it |
+| a pack donkey at 60 | six house lots, or twenty units of barley |
+| two hands saved | a granary needs six; two hands are what six or seven residents bring. A modest help, and the text promises no more |
+| the reserve: residents x (months to the next harvest + 1) / 10 | a resident eats one unit a year, a year has ten months, and the month in which the crop is brought in is counted too. The goal's barley and an accepted request of the Council come on top |
+| buying is warned of below `lowFundsBelow` (100) | the line under which the Council calls the purse low anyway, so no second number. Settlers that spent their last rings on dates could not rebuild after a fire (`visiting-caravan.md`, section 9) |
+| "all" stops at the reserve | the settler that sold its bread won later (median day 821 in place of 581) and lost 1 of 20 towns |
+| the arrows repeat after 420 ms, every 130 ms, after ten steps every 45 ms (`packages/ui/src/shop.ts`) | a slow press must stay one step; 100 units then take about six seconds, and the tens arrow is there for more |

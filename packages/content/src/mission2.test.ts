@@ -41,7 +41,10 @@ describe("data set 2", () => {
 
   it("begins with set 1, index for index, so a rule reads the same kinds in both", () => {
     const ids = (list: readonly { readonly id: string }[]) => list.map((x) => x.id);
-    for (const [ours, first] of [[set2.buildings, base.buildings], [set2.walkers.kinds, base.walkers.kinds], [set2.services, base.services]] as const) {
+    // The drover of the visiting caravan, last in data set 1, is not in this one: no caravan comes here yet.
+    const walkers = base.walkers.kinds.filter((kind) => kind.id !== "drover");
+    expect(ids(base.walkers.kinds)).toEqual([...ids(walkers), "drover"]);
+    for (const [ours, first] of [[set2.buildings, base.buildings], [set2.walkers.kinds, walkers], [set2.services, base.services]] as const) {
       expect(ids(ours).slice(0, first.length)).toEqual(ids(first));
       expect(ours.length).toBeGreaterThan(first.length);
     }

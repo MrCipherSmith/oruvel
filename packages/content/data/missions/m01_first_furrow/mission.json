@@ -31,6 +31,21 @@
       { "kind": "calm", "until": "dust", "when": "always", "rings": 80, "residents": 50, "fireWithinDays": 120 }
     ]
   },
+  "visitors": {
+    "_note": "The caravan that visits the town by itself (decision D_visiting_caravan, approved by the owner; docs/planning/visiting-caravan.md; the rule is packages/sim-core/src/systems/mission/visitors.ts). Every number is a provisional tunable. first Thresh of year 2 and months Thresh and Sprout: after the second harvest there is something to sell, a visit in Sprout before it found next to nothing in the stores; later one visit sells the harvest and one sees what is left before the next, both while the river is low. waitDays 24: as long as the Council looks for a town it can ask. stayDays 48: with 24 days the Council's letter was missed in play. residents 50: from 50 on a town has a second street and a store, as for the Council's questions. buys barley at 3: 80 percent of the base price 4 is 3.2, and rounding goes against the town. purse 150, 50 more after a visit that paid it all out, 300 at most: the one limit of trade and always in sight; at most 600 rings a year, or 200 units. Without a limit a town that grows far too much barley earned about 10,000 rings in seven years (measured), and the Council's deeds would mean nothing. If trade proves too much, 300 comes down first. wares: a jar of dates at 10 rings (base price 7 with 140 percent is 9.8) is a treat for 20 residents; when all had some the mood stands 10 higher for 48 days, up to one more family a month. A pack donkey at 60 rings, the price of six huts, saves two hands (storage.packAnimalHands of the granary). Bread is not sold: a settler that bought it won 50 to 100 days later, because the rings were missing for lots.",
+    "first": { "year": 2, "month": "thresh" },
+    "months": ["thresh", "sprout"],
+    "waitDays": 24,
+    "stayDays": 48,
+    "residents": 50,
+    "walker": "drover",
+    "purse": { "first": 150, "step": 50, "most": 300 },
+    "buys": [{ "good": "barley", "price": 3 }],
+    "wares": [
+      { "kind": "treat", "good": "dates", "price": 10, "residents": 20, "mood": 10, "days": 48 },
+      { "kind": "pack_animal", "price": 60 }
+    ]
+  },
   "allowedRoads": ["road_dirt"],
   "allowedBuildings": ["house_lot", "well", "flood_plot", "granary", "food_stall", "watch_post"],
   "allowedCrops": ["barley"],

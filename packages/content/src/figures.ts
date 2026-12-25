@@ -24,7 +24,7 @@ export const FIGURE_CARRIES = [
 ] as const;
 export type FigureCarry = (typeof FIGURE_CARRIES)[number];
 /** What a walker of the rules visibly has with it: the end of a text key, "street.thing.<name>". */
-export const FIGURE_THINGS = ["fireStaff", "tray", "cart", "emptyCart", "basket", "emptyBasket", "belongings", "hoe"] as const;
+export const FIGURE_THINGS = ["fireStaff", "tray", "cart", "emptyCart", "basket", "emptyBasket", "belongings", "hoe", "packDonkeys"] as const;
 export type FigureThing = (typeof FIGURE_THINGS)[number];
 export const FIGURE_GAITS = ["walk", "hurry", "loaded", "loadedHurry", "childWalk", "childRun"] as const;
 export type FigureGaitName = (typeof FIGURE_GAITS)[number];
@@ -74,8 +74,12 @@ export interface FigureKind extends FigureDress {
   readonly carry: { readonly loaded: FigureCarry; readonly empty: FigureCarry };
   readonly thing: { readonly loaded: FigureThing; readonly empty: FigureThing };
   /** Who walks with the first person: to the right and behind, in heights of an adult. */
-  readonly company: readonly (FigureDress & { readonly carry: FigureCarry; readonly right: number; readonly behind: number })[];
+  readonly company: readonly (FigureDress & { readonly carry: FigureCarry; readonly right: number; readonly behind: number; readonly beast: FigureBeast | null })[];
 }
+
+/** Animals that walk with a person. While one has no body of its own, its row's clothes and load say who stands in for it. */
+export const FIGURE_BEASTS = ["pack_donkey"] as const;
+export type FigureBeast = (typeof FIGURE_BEASTS)[number];
 
 export interface FiguresDef {
   readonly skin: readonly string[];
@@ -132,10 +136,11 @@ function kindOf(value: unknown, path: string): FigureKind {
   rejectUnknownKeys(doc, path, [...DRESS_KEYS, "carry", "thing", "company"]);
   const company = doc["company"] === undefined ? [] : listOf(doc["company"], `${path}.company`, (entry, at) => {
     const other = asObject(entry, at);
-    rejectUnknownKeys(other, at, [...DRESS_KEYS, "carry", "right", "behind"]);
+    rejectUnknownKeys(other, at, [...DRESS_KEYS, "carry", "right", "behind", "beast"]);
     return {
       ...dressOf(other, at), carry: asEnum(other["carry"], `${at}.carry`, FIGURE_CARRIES),
-      right: asInt(other["right"], `${at}.right`, -200, 200) / 100, behind: asInt(other["behind"], `${at}.behind`, -200, 200) / 100,
+      right: asInt(other["right"], `${at}.right`, -200, 200) / 100, behind: asInt(other["behind"], `${at}.behind`, -400, 400) / 100,
+      beast: other["beast"] === undefined ? null : asEnum(other["beast"], `${at}.beast`, FIGURE_BEASTS),
     };
   });
   return {

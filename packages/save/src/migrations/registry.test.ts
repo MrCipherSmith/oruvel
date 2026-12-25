@@ -98,7 +98,7 @@ describe("migration registry", () => {
     expect((loaded.value.systems as Record<string, unknown>)["festivals"]).toEqual({ held: 0, fromVersion: SAVE_VERSION });
     // Everything the old version held is carried over untouched: with the version number
     // put back, the core of this build loads it to the same state.
-    expect(revive({ ...loaded.value, saveVersion: SAVE_VERSION, systems: {} }).hash()).toBe(sim.hash());
+    expect(revive({ ...loaded.value, saveVersion: SAVE_VERSION, systems: doc.systems }).hash()).toBe(sim.hash());
     // The stored record itself is not rewritten by loading.
     expect((storage.records.get("city/manual/1") as { saveVersion: number }).saveVersion).toBe(SAVE_VERSION);
 

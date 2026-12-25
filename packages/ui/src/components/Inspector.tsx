@@ -246,6 +246,7 @@ function PlotSlot({ data }: { readonly data: PlotInspector }) {
 
 function WalkerSlot({ data }: { readonly data: WalkerInspector }) {
   const home = data.home;
+  const homeRef = home?.ref ?? null;
   const load = data.load;
   return (
     <>
@@ -254,8 +255,8 @@ function WalkerSlot({ data }: { readonly data: WalkerInspector }) {
       </p>
       <p class={styles.row} data-value="home">
         <span>{t("ui.inspector.walker.home", { home: nameOrMark(home?.nameKey ?? null) })}</span>
-        {home === null ? null : (
-          <button type="button" class={link} data-testid="inspector-show-home" onClick={() => select(home.ref)}>
+        {homeRef === null ? null : (
+          <button type="button" class={link} data-testid="inspector-show-home" onClick={() => select(homeRef)}>
             {t("ui.inspector.showMe")}
           </button>
         )}

@@ -153,7 +153,7 @@ export function compileContent(raw: RawContent): ContentDb {
     mood,
     risk: compileRisk(raw.risk, calendar, services),
     trouble: compileTrouble(raw.trouble),
-    missions: compileMissions(raw.missions, { calendar, roads, buildings, goods, housing, flood, town, strands }),
+    missions: compileMissions(raw.missions, { calendar, roads, buildings, goods, walkers, housing, flood, town, strands }),
     closure: raw.closureTown === undefined ? closure : { ...closure, town: compileClosureTown(raw.closureTown, buildings) },
     town,
     strands,

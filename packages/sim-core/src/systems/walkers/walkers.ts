@@ -68,8 +68,8 @@ import { ANNAL_CAME, ANNAL_HARVEST_STORED, tally } from "../mission/annals";
 import { wardenPasses } from "../risk/fire";
 import { patrolIntervalWith, roundsOut, sendingInterval } from "./round";
 import {
-  WALKER_BUY, WALKER_BUY_BACK, WALKER_CART, WALKER_CART_BACK, WALKER_LEAVE, WALKER_MIGRATE, WALKER_PATROL,
-  WALKER_RETURN, sendOnRoute,
+  WALKER_BUY, WALKER_BUY_BACK, WALKER_CART, WALKER_CART_BACK, WALKER_LEAVE, WALKER_MIGRATE, WALKER_PART, WALKER_PATROL,
+  WALKER_RETURN, WALKER_STAND, WALKER_VISIT, sendOnRoute,
 } from "./tasks";
 
 const WALKERS_STREAM = rngStreamIndex("walkers");
@@ -83,7 +83,7 @@ function usableRoad(grid: Grid, t: number): boolean {
 }
 
 function modeOf(task: number): number {
-  return task === WALKER_MIGRATE || task === WALKER_LEAVE ? MODE_LAND : MODE_ROAD;
+  return task === WALKER_MIGRATE || task === WALKER_LEAVE || task === WALKER_VISIT || task === WALKER_PART ? MODE_LAND : MODE_ROAD;
 }
 
 // --------------------------------------------------------------------------- serving
@@ -488,8 +488,13 @@ function arrive(ctx: SimContext, i: number): void {
       despawnWalker(ctx, i);
       return;
     }
+    case WALKER_VISIT:
+      // The rest is up to "visitors.day" (systems/mission/visitors.ts).
+      walkers.state[i] = WALKER_STAND;
+      walkers.routePos[i] = 0;
+      return;
     default:
-      // A patrol walker is home; a leaving family is off the map.
+      // A patrol walker is home; a leaving family or caravan is off the map.
       despawnWalker(ctx, i);
   }
 }
@@ -593,6 +598,7 @@ function moveWalkers(ctx: SimContext): void {
   for (let i = 0; i < walkers.highWater; i++) {
     if (walkers.alive[i] !== 1 || walkers.waiting[i] === 1) continue;
     const task = walkers.state[i] as number;
+    if (task === WALKER_STAND) continue;
     const from = walkers.fromTile[i] as number;
     const to = walkers.toTile[i] as number;
     let here = from;

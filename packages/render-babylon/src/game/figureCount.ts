@@ -34,6 +34,7 @@ export function figureCounter(view: SimView, content: ContentDb): () => FigureCo
   const { kinds } = loadFigures();
   /** How many people a walker of each kind has at most, by the kind's index. */
   const most = content.walkers.kinds.map((kind) => 1 + (kinds[kind.id]?.company.length ?? 0));
+  const led = content.walkers.kinds.map((kind) => kinds[kind.id]?.company.filter((other) => other.beast !== null).length ?? 0);
   const tuning = loadStreetLife();
   const street = streetOf(view, content, tuning);
   const person = emptyPerson();
@@ -41,7 +42,7 @@ export function figureCounter(view: SimView, content: ContentDb): () => FigureCo
     const { walkers, buildings } = view;
     let ofWalkers = 0;
     for (let slot = 0; slot < walkers.slots; slot++) {
-      if (walkers.alive[slot] === 1) ofWalkers += figuresOfWalker(most[walkers.kind[slot] ?? 0] ?? 1, walkers.amount[slot] ?? 0);
+      if (walkers.alive[slot] === 1) ofWalkers += figuresOfWalker(most[walkers.kind[slot] ?? 0] ?? 1, walkers.amount[slot] ?? 0, led[walkers.kind[slot] ?? 0] ?? 0);
     }
     let posts = 0;
     for (let slot = 0; slot < buildings.slots; slot++) if (postOf(view, content, slot) !== null) posts++;

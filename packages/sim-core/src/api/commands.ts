@@ -178,6 +178,16 @@ export interface SendWareOrderCommand {
   readonly units: number;
 }
 
+/**
+ * Closes a deal with the caravan that stands by a granary (systems/mission/visitors.ts): all of it or
+ * none. It takes effect in the tick of the command. `good` and `ware` are ids; each at most once.
+ */
+export interface TradeWithVisitorsCommand {
+  readonly kind: "tradeWithVisitors";
+  readonly sell: readonly { readonly good: string; readonly units: number }[];
+  readonly buy: readonly { readonly ware: string; readonly units: number }[];
+}
+
 // Developer commands (FR-SAVE-16). They exist for tests and developer builds and are not
 // reachable from the release interface. The first one a city accepts marks its state for
 // good: `SimView.devCommandsUsed` is true from then on and nothing clears it.
@@ -221,7 +231,7 @@ export type Command =
   | RebuildCommand | TurnBuildingCommand | ContinueMissionCommand | AnswerQuestionCommand
   | SetTaxStepCommand | SetWageStepCommand | SetSectorOrderCommand | SwitchSectorCommand | SwitchBuildingCommand
   | SetGoodPolicyCommand
-  | AnswerWareOrderCommand | SendWareOrderCommand
+  | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand
   | DevCommand;
 export type CommandKind = Command["kind"];
 
@@ -293,6 +303,13 @@ export const REJECT_REASONS = [
   "reject.turn.noFront",
   "reject.turn.rubble",
   "reject.turn.quarter",
+  "reject.visitors.none",
+  "reject.visitors.notTraded",
+  "reject.visitors.nothing",
+  "reject.visitors.stores",
+  "reject.visitors.room",
+  "reject.visitors.theirPurse",
+  "reject.visitors.ourPurse",
 ] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number] & TextKey;
 
@@ -330,6 +347,23 @@ function isInt32(value: unknown): value is number {
 }
 
 /** A heading in quarter turns. */
+/** The lines of one side of a deal: each id once, one unit or more. Null when they are not that. */
+function tradeLines(given: unknown, key: "good" | "ware"): { id: string; units: number }[] | null {
+  if (!Array.isArray(given)) return null;
+  const lines: { id: string; units: number }[] = [];
+  for (let i = 0; i < given.length; i++) {
+    const line = given[i] as Readonly<Record<string, unknown>> | null;
+    if (typeof line !== "object" || line === null) return null;
+    const id = line[key];
+    const units = line["units"];
+    // A million units bound every sum far inside 32 bits.
+    if (typeof id !== "string" || !isInt32(units) || units < 1 || units > 1000000) return null;
+    for (let k = 0; k < lines.length; k++) if (lines[k]?.id === id) return null;
+    lines.push({ id, units });
+  }
+  return lines;
+}
+
 function isTurn(value: unknown): value is number {
   return value === 0 || value === 1 || value === 2 || value === 3;
 }
@@ -461,6 +495,15 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
       const units = raw["units"] ?? 0;
       if (typeof good !== "string" || !isInt32(units) || units < 0) return "reject.command.malformed";
       return Object.freeze({ kind: "sendWareOrder", good, units });
+    }
+    case "tradeWithVisitors": {
+      const sell = tradeLines(raw["sell"], "good");
+      const buy = tradeLines(raw["buy"], "ware");
+      if (sell === null || buy === null) return "reject.command.malformed";
+      return Object.freeze({
+        kind: "tradeWithVisitors",
+        sell: Object.freeze(sell.map(({ id, units }) => Object.freeze({ good: id, units }))), buy: Object.freeze(buy.map(({ id, units }) => Object.freeze({ ware: id, units }))),
+      });
     }
     case "devGrantFunds": {
       const amount = raw["amount"];

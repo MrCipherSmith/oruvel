@@ -1,6 +1,9 @@
 // The build plan of the scripted settler: which kinds to build, how large, how many, and
 // when. Numbers live in the plan file beside the mission; the heuristics live in rules.ts.
 
+import { TRADE_POLICIES } from "./trade";
+import type { TradePolicy } from "./trade";
+
 export interface SettlerPlan {
   readonly version: 1;
   readonly mission: string;
@@ -81,6 +84,10 @@ export interface SettlerPlan {
   readonly questions?: QuestionPolicy;
   /** Only the question of this year (from 1) is taken on, the others are declined: to measure one by itself. Absent: every year. */
   readonly questionYear?: number;
+  /** How the settler deals with a caravan that visits (trade.ts). Absent: it does not. */
+  readonly trade?: TradePolicy;
+  /** Rings that must stay in the purse after a deal that buys something; the plan's reserve if that is more. Absent: the reserve alone. */
+  readonly tradeKeep?: number;
   /**
    * Labour sectors that get their hands first, in this order, while the stores and the shops hold
    * at least so many units of a good, and those that do while they hold fewer. The sectors not
@@ -307,6 +314,10 @@ export function parsePlan(doc: unknown): SettlerPlan {
   if (moreDepth !== undefined && (typeof moreDepth !== "number" || !Number.isInteger(moreDepth) || moreDepth < 1 || moreDepth > 256)) throw new Error("settler plan: plots.moreDepth must be a whole number from 1 to 256");
   const questions = read(doc, "questions");
   if (questions !== undefined && !(QUESTION_POLICIES as readonly unknown[]).includes(questions)) throw new Error(`settler plan: questions must be one of ${QUESTION_POLICIES.join(", ")}`);
+  const trade = read(doc, "trade");
+  if (trade !== undefined && !(TRADE_POLICIES as readonly unknown[]).includes(trade)) throw new Error(`settler plan: trade must be one of ${TRADE_POLICIES.join(", ")}`);
+  const tradeKeep = read(doc, "tradeKeep");
+  if (tradeKeep !== undefined && (typeof tradeKeep !== "number" || !Number.isInteger(tradeKeep) || tradeKeep < 0)) throw new Error("settler plan: tradeKeep must be a whole number from 0");
   if (read(doc, "purse") !== undefined) {
     for (const key of ["purse.hall", "purse.reckoner"]) if (typeof read(doc, key) !== "string") throw new Error(`settler plan: ${key} must be an id`);
     for (const key of ["purse.hallAtResidents", "purse.reckonerResidentsEach"]) {

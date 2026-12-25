@@ -440,6 +440,19 @@
   padding: var(--rc-gap) var(--rc-edge);
 }
 
+/* The small tiles at the end of the row under the buttons: the caravan that is here, the question of the year. */
+.tallEdge {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: var(--rc-gap);
+  pointer-events: none;
+}
+
+.tallEdge:empty {
+  display: none;
+}
+
 /* The thumb: the dock at the very bottom, the tray over it, the row of controls over that. */
 .tallBottom {
   grid-area: 3 / 1;

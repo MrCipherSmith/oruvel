@@ -28,6 +28,8 @@ export interface PortraitIndex {
   /** File of a portrait, relative to the index: replace the placeholder. */
   readonly file: "{name}.png";
   readonly names: readonly string[];
+  /** Those that show a person from the chest up: their edges cut the body. */
+  readonly busts: readonly string[];
 }
 
 /** What people carry and wear, read from the built kit as the game reads it. A model that is not built is an error: the game's pink stand-in must not get into a picture. */
@@ -78,7 +80,7 @@ function lightOf({ light }: PortraitsDef): PortraitLight {
 export function renderPortrait(kit: GameKit, def: PortraitsDef, name: string): Uint8Array {
   const portrait = def.portraits[name];
   if (portrait === undefined) throw new Error(`No portrait "${name}"`);
-  return drawPortrait(portraitScene(kit, portrait), { turn: portrait.turn, lift: portrait.lift, margin: def.margin }, lightOf(def), def.side, SUPERSAMPLE);
+  return drawPortrait(portraitScene(kit, portrait), { turn: portrait.turn, lift: portrait.lift, margin: def.margin, bust: portrait.bust }, lightOf(def), def.side, SUPERSAMPLE);
 }
 
 export interface BuiltPortrait {
@@ -102,7 +104,7 @@ export function buildPortraits(builtDir: string, portraitsDir: string, def: Port
     writeFileSync(join(outDir, `${name}.png`), bytes);
     return { name, bytes: bytes.length };
   });
-  const index: PortraitIndex = { schema: PORTRAIT_INDEX_SCHEMA, side: def.side, file: "{name}.png", names };
+  const index: PortraitIndex = { schema: PORTRAIT_INDEX_SCHEMA, side: def.side, file: "{name}.png", names, busts: names.filter((name) => (def.portraits[name]?.bust ?? 0) > 0) };
   writeFileSync(join(outDir, "index.json"), `${JSON.stringify(index, null, 2)}\n`);
   const wanted = new Set(["index.json", ...names.map((name) => `${name}.png`)]);
   for (const file of readdirSync(outDir)) if (!wanted.has(file)) rmSync(join(outDir, file), { recursive: true });
@@ -151,7 +153,7 @@ export function lintPortraits(portraitsDir: string): string[] {
       if (alpha === 0 && ((png.data[i * 4] ?? 0) | (png.data[i * 4 + 1] ?? 0) | (png.data[i * 4 + 2] ?? 0)) !== 0) hidden += 1;
     }
     if (drawn < LEAST_DRAWN * index.side * index.side) issues.push(`[portrait-transparency] ${file}: hardly anything is drawn`);
-    if (onEdge > 0) issues.push(`[portrait-transparency] ${file}: ${String(onEdge)} edge pixels are not transparent`);
+    if (onEdge > 0 && !index.busts.includes(name)) issues.push(`[portrait-transparency] ${file}: ${String(onEdge)} edge pixels are not transparent`);
     if (hidden > 0) issues.push(`[portrait-transparency] ${file}: ${String(hidden)} fully transparent pixels still carry a colour`);
   }
   return issues;

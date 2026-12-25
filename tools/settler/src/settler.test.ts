@@ -209,3 +209,23 @@ describe("one year of mission 1", () => {
     expect(balanceCsv([result.report]).split("\n")).toHaveLength(3);
   });
 });
+
+describe("a caravan that visits (decision D_visiting_caravan)", () => {
+  const play = (trade?: "off" | "spare" | "treats" | "all") => runSettler({ ...world, plan: trade === undefined ? world.plan : { ...world.plan, trade } }, 1, { years: 3 }).report;
+
+  it("comes three times by the end of year 3; nobody trades unless the plan says so, and a town that says no plays like one that does not answer", () => {
+    const [silent, off, treats] = [play(), play("off"), play("treats")];
+    for (const report of [silent, off, treats]) {
+      expect(report.refusedCommands).toEqual({});
+      expect(report.visits.map((visit) => [visit.year, visit.monthIndex])).toEqual([[2, 8], [3, 4], [3, 8]]);
+    }
+    expect(off.visits.every((visit) => visit.sold === 0 && visit.bought === 0)).toBe(true);
+    expect([off.built, off.finalFunds]).toEqual([silent.built, silent.finalFunds]);
+    expect(treats.visits.some((visit) => visit.sold > 0 || visit.jars > 0)).toBe(true);
+    for (const visit of treats.visits) expect(visit.sold).toBeLessThanOrEqual(visit.purse + visit.bought);
+  });
+
+  it("refuses a policy it does not know", () => {
+    expect(() => parsePlan({ ...world.plan, trade: "barter" })).toThrow(/trade/);
+  });
+});

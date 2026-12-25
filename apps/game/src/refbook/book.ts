@@ -730,6 +730,7 @@ export function buildBook(inputs: BookInputs): BookSample {
   const debtLimit = Math.abs(terms.debtLimit);
   const deeds = terms.steps.length > 0;
   const asks = terms.questions === false ? null : mission.councilQuestions;
+  const caravan = mission.visitors;
   const { town } = content;
   const { wareOrder } = mission;
   const stepWords = (delay: number): Counted | Named => (delay < 0 ? name("book.val.noRise") : counted("book.n.checks", delay));
@@ -782,7 +783,7 @@ export function buildBook(inputs: BookInputs): BookSample {
           plain("book.fig.refundDays", days(economy.fullRefundDays)),
           plain("book.fig.lowFunds", rings(mission.lowFunds)),
         ],
-        see: [...(deeds ? ["treasury.deeds"] : []), ...(asks === null ? [] : ["treasury.question"]), "treasury.debt", "goals.mission"],
+        see: [...(deeds ? ["treasury.deeds"] : []), ...(asks === null ? [] : ["treasury.question"]), ...(caravan === null ? [] : ["treasury.caravan"]), "treasury.debt", "goals.mission"],
       },
       ...(deeds ? [{
         id: "treasury.deeds", titleKey: "book.treasury.deeds" as TextKey, picture: null, sign: "deeds" as const,
@@ -800,6 +801,23 @@ export function buildBook(inputs: BookInputs): BookSample {
           month: monthName(row.month), percent: row.percent ?? 0, good: name(row.good === undefined || row.good < 0 ? "goal.foodStock.label" : (content.goods[row.good]?.nameKey ?? "book.val.none")),
         })),
         see: ["treasury.rings", "goals.mission"],
+      }]),
+      ...(caravan === null ? [] : [{
+        id: "treasury.caravan", titleKey: "book.treasury.caravan" as TextKey, ...person(walkerId(caravan.walker)),
+        lines: [
+          line("book.treasury.caravan.1", { first: monthName(caravan.fromMonth), year: caravan.fromYear, people: residents(caravan.residents) }), line("book.treasury.caravan.2", { days: days(caravan.stayDays) }),
+          line("book.treasury.caravan.3", { step: rings(caravan.purseStep), most: rings(caravan.purseMost) }), line("book.treasury.caravan.4"), line("book.treasury.caravan.5"),
+        ],
+        figures: [
+          ...caravan.buys.map(({ good, price }) => plain("book.fig.caravan.buys", rings(price), { good: goodName(good) })),
+          ...caravan.wares.map((ware) => plain(`book.fig.caravan.${ware.kind}`, rings(ware.price))),
+          ...caravan.wares.filter((ware) => ware.kind === "treat").flatMap((ware) => [
+            plain("book.fig.caravan.treats", residents(ware.residents)), figure("book.fig.caravan.mood", "book.val.moodPart", { value: ware.mood }), plain("book.fig.caravan.lasts", days(ware.days)),
+          ]),
+          ...(store?.storage == null || store.storage.packAnimalHands === 0 || !caravan.wares.some((ware) => ware.kind === "pack_animal") ? []
+            : [figure("book.fig.caravan.hands", "book.val.ofWorkers", { count: store.workers - store.storage.packAnimalHands, of: store.workers })]),
+        ],
+        see: ["treasury.rings", ...(store === undefined ? [] : [buildingEntryId(store)])],
       }]),
       ...townPurse,
       {

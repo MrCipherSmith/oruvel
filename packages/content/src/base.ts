@@ -8,6 +8,7 @@ import buildingsCore from "../data/buildings/core.json";
 import buildingsSet1 from "../data/buildings/set-1.json";
 import walkersCore from "../data/walkers/core.json";
 import walkersSet1 from "../data/walkers/set-1.json";
+import walkersVisitors from "../data/walkers/visitors.json";
 import goodsCore from "../data/goods/core.json";
 import services from "../data/services.json";
 import housing from "../data/housing-tiers.json";
@@ -31,7 +32,7 @@ export const rawBaseContent: RawContent = {
   walkers: [walkersCore],
   roadRules,
   buildingRules: [buildingsSet1],
-  walkerRules: [walkersSet1],
+  walkerRules: [walkersSet1, walkersVisitors],
   goods: [goodsCore],
   services,
   housing,

@@ -1,0 +1,319 @@
+// @vitest-environment happy-dom
+// The caravan's shop and its plate (D_visiting_caravan): amounts, limits and their sentences, what
+// closes the deal and what does not, the keyboard, and where the plate stands.
+import { quoteDeal, type Command, type VisitorOffer } from "@rc/sim-core";
+import { act } from "preact/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { connectBridge } from "../actions";
+import { connectGuidance, type GuidanceBridge, type GuidanceSample, type HeraldLine } from "../guidance";
+import { createMockBridge, type MockBridge } from "../mock/mockBridge";
+import { shippedCalendar } from "../mock/mockCalendar";
+import { mountUi, type UiHandle } from "../mount";
+import type { VisitorsSample } from "../shop";
+import { setLanguage, takeMissingKeys } from "../text/runtime";
+
+const OFFER: VisitorOffer = {
+  theirs: 150, ours: 100,
+  sells: [{ good: 0, price: 3, inStore: 300, eaten: 200, goal: 60, question: 0 }],
+  buys: [
+    { ware: "treat", price: 10, room: 13, residents: 20, mood: 10, days: 48, handsWithout: 0, handsWith: 0 },
+    { ware: "pack_animal", price: 60, room: 2, residents: 0, mood: 0, days: 0, handsWithout: 6, handsWith: 4 },
+  ],
+};
+const HERE: VisitorsSample = {
+  stage: "standing", daysLeft: 37, open: false, face: null, offer: OFFER, goods: [{ id: "barley", nameKey: "good.barley.name", picture: null }],
+  wares: [{ nameKey: "shop.ware.treat", picture: null }, { nameKey: "shop.ware.pack_animal", picture: null }], treatLasts: { key: "guide.span.months", count: 2 }, treatedDays: 0, lowPurse: 0,
+};
+const CARD: HeraldLine = {
+  id: 1, topic: "caravan.here", severity: "notice", textKey: "herald.caravan.here", manyKey: null, count: 1, adviceKey: "herald.caravan.here.advice",
+  adviceParams: { days: { key: "guide.span.days", count: 48 } }, hasPlace: true, year: 2, monthKey: "calendar.month.thresh", day: 1, news: 1,
+};
+
+let root: HTMLElement;
+let bridge: MockBridge;
+let ui: UiHandle | null = null;
+let sent: Command[];
+let sample: GuidanceSample;
+let listener: ((sample: GuidanceSample) => void) | null = null;
+
+const id = (name: string): string => `[data-testid="${name}"]`;
+const maybe = (name: string): HTMLElement | null => root.querySelector<HTMLElement>(id(name));
+const find = (name: string): HTMLElement => {
+  const element = maybe(name);
+  if (element === null) throw new Error(`nothing is marked ${name}`);
+  return element;
+};
+/** `act` for the synchronous work these tests do. */
+const doing = (work: () => void): void => {
+  void act(work);
+};
+const click = (name: string): void => doing(() => find(name).click());
+const box = (row: string): HTMLInputElement => find(`shop-${row}-amount`) as HTMLInputElement;
+const type = (row: string, text: string): void =>
+  doing(() => {
+    box(row).value = text;
+    box(row).dispatchEvent(new Event("input", { bubbles: true }));
+  });
+const key = (row: string, name: string): void => doing(() => void box(row).dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true })));
+const note = (row: string): string => maybe(`shop-${row}-note`)?.textContent ?? "";
+const words = (name: string): string => (find(name).textContent ?? "").replace(/\s+/g, " ").trim();
+const shut = (name: string): boolean => (find(name) as HTMLButtonElement).disabled;
+const push = (visitors: VisitorsSample | null, cards: readonly HeraldLine[] = []): void => {
+  sample = { ...sample, visitors, herald: { cards, log: cards, unread: 0 } };
+  doing(() => listener?.(sample));
+};
+const open = (offer: VisitorOffer = OFFER, more: Partial<VisitorsSample> = {}): void => push({ ...HERE, ...more, offer, open: true });
+
+const mount = (mark: "tall" | null = "tall"): void => {
+  if (mark === null) document.documentElement.removeAttribute("data-rc-window");
+  else document.documentElement.setAttribute("data-rc-window", mark);
+  ui = mountUi(root, bridge);
+  const guidance: Partial<GuidanceBridge> = {
+    subscribe(next) {
+      listener = next;
+      next(sample);
+      return () => {
+        listener = null;
+      };
+    },
+    houseNeeds: () => null,
+    setShopOpen: (wanted) => push(sample.visitors == null ? null : { ...sample.visitors, open: wanted }, sample.herald.cards),
+    quoteDeal,
+  };
+  doing(() => connectGuidance(guidance as GuidanceBridge));
+};
+
+beforeEach(() => {
+  sent = [];
+  sample = { herald: { cards: [], log: [], unread: 0 }, guide: null, letter: null, placeLabel: null };
+  bridge = createMockBridge(shippedCalendar());
+  const enqueue = bridge.enqueueCommand.bind(bridge);
+  bridge.enqueueCommand = (command) => {
+    sent.push(command);
+    return enqueue(command);
+  };
+  root = document.createElement("div");
+  document.body.append(root);
+  setLanguage("en");
+  takeMissingKeys();
+});
+
+afterEach(() => {
+  expect(takeMissingKeys()).toEqual([]);
+  doing(() => ui?.unmount());
+  ui = null;
+  connectBridge(null);
+  root.remove();
+  document.documentElement.removeAttribute("data-rc-window");
+  vi.useRealTimers();
+});
+
+describe("the plate of the caravan", () => {
+  it("stands only while they stand, and leads to the shop", () => {
+    mount();
+    expect(maybe("caravan-plate")).toBeNull();
+    push({ ...HERE, stage: "coming", offer: null });
+    expect(maybe("caravan-plate")).toBeNull();
+    push(HERE);
+    expect(words("caravan-plate")).toBe("37");
+    expect(maybe("shop")).toBeNull(); // nothing opens by itself
+    click("caravan-plate");
+    expect(maybe("shop")).not.toBeNull();
+    push({ ...HERE, stage: "leaving", offer: null });
+    expect(maybe("caravan-plate")).toBeNull();
+    expect(maybe("shop")).toBeNull();
+  });
+
+  it("steps back in a tall window while something is built, as the question's tile does", () => {
+    mount();
+    push(HERE);
+    doing(() => bridge.set({ tool: { choice: { kind: "building", id: "well" }, nameKey: "building.well.name" } } as Parameters<MockBridge["set"]>[0]));
+    expect(maybe("caravan-plate")).toBeNull();
+  });
+
+  it("the Herald's card leads to the shop too, and to nothing once they are gone", () => {
+    mount(null);
+    push(HERE, [CARD]);
+    click("herald-show-shop");
+    expect(maybe("shop")).not.toBeNull();
+    push(null, [CARD]);
+    expect(maybe("herald-show-shop")).toBeNull();
+  });
+});
+
+describe("the caravan's shop", () => {
+  it("starts with nothing chosen, both purses as they are, and no deal to close", () => {
+    mount();
+    open();
+    expect([box("barley").value, box("treat").value, box("pack_animal").value]).toEqual(["0", "0", "0"]);
+    expect(words("shop-purse-ours")).toBe("Our purse100");
+    expect(shut("shop-deal")).toBe(true);
+    expect(shut("shop-barley-less")).toBe(true);
+    expect(ui?.modalOpen()).toBe(true);
+  });
+
+  it("has arrows for ten only where more than twenty can be traded", () => {
+    mount();
+    open();
+    expect(maybe("shop-barley-more-ten")).not.toBeNull();
+    expect(maybe("shop-treat-more-ten")).toBeNull();
+    expect(maybe("shop-pack_animal-more-ten")).toBeNull();
+  });
+
+  it("sells, buys, shows both purses after it, and sends one command with everything", () => {
+    mount();
+    open();
+    click("shop-barley-more-ten");
+    click("shop-barley-more");
+    click("shop-barley-less");
+    click("shop-treat-more");
+    click("shop-pack_animal-more");
+    expect(words("shop-purse-ours")).toBe("Our purse10060");
+    expect(words("shop-purse-theirs")).toBe("The caravan's150190");
+    expect(words("shop-deal")).toBe("Shake on it: −40");
+    expect(sent).toEqual([]);
+    click("shop-deal");
+    expect(sent).toEqual([{ kind: "tradeWithVisitors", sell: [{ good: "barley", units: 10 }], buy: [{ ware: "treat", units: 1 }, { ware: "pack_animal", units: 1 }] }]);
+    expect(maybe("shop")).toBeNull();
+  });
+
+  it("\"all\" stops at what the town needs; one can go further and is told what is missing, the bread first", () => {
+    mount();
+    open();
+    click("shop-barley-all");
+    expect(box("barley").value).toBe("40");
+    expect(note("barley")).toBe("That is all the town can spare.");
+    expect(shut("shop-barley-all")).toBe(true);
+    click("shop-barley-more");
+    expect(note("barley")).toContain("259 left: 1 short of the food store");
+    expect(shut("shop-deal")).toBe(false); // a warning, not a bar
+    open({ ...OFFER, theirs: 600 });
+    type("barley", "150");
+    expect(note("barley")).toBe("150 left: 50 short until the next harvest.");
+  });
+
+  it("their purse holds a sale, and what we buy fills it", () => {
+    mount();
+    open({ ...OFFER, sells: [{ ...(OFFER.sells[0] as VisitorOffer["sells"][number]), eaten: 0, goal: 0 }] });
+    type("barley", "47");
+    expect(note("barley")).toBe("The caravan has rings for 3 more.");
+    click("shop-barley-more-ten"); // ten do not fit: the three do
+    expect(box("barley").value).toBe("50");
+    expect(note("barley")).toBe("The caravan has no rings for more.");
+    expect([shut("shop-barley-more"), shut("shop-barley-more-ten")]).toEqual([true, true]);
+    click("shop-pack_animal-more");
+    expect(shut("shop-barley-more")).toBe(false);
+  });
+
+  it("a number that does not fit stays as it was typed, is explained, and holds the deal", () => {
+    mount();
+    open();
+    type("barley", "9999");
+    expect(box("barley").value).toBe("9999");
+    expect(note("barley")).toBe("The caravan has rings for 50 at most.");
+    expect(shut("shop-deal")).toBe(true);
+    click("shop-barley-less"); // one can always come down
+    expect(box("barley").value).toBe("9998");
+    type("barley", "4a");
+    expect(box("barley").value).toBe("4");
+    type("barley", "");
+    expect(box("barley").value).toBe("0");
+  });
+
+  it("says how many rings we are short, and how many granaries are without a donkey", () => {
+    mount();
+    open();
+    expect(note("pack_animal")).toBe("Granaries without a donkey: 2.");
+    click("shop-pack_animal-more");
+    expect(note("pack_animal")).toBe("The purse is 20 short for one more.");
+    type("pack_animal", "2");
+    expect(note("pack_animal")).toBe("The purse is 20 rings short.");
+    expect(shut("shop-deal")).toBe(true);
+    type("barley", "10"); // what is sold pays for it
+    expect(shut("shop-deal")).toBe(false);
+    expect(note("pack_animal")).toBe("Then every granary has a donkey.");
+  });
+
+  it("warns, and does not forbid, when buying leaves less than the Council calls a low purse; once, under the last ware", () => {
+    mount();
+    open({ ...OFFER, ours: 170 }, { lowPurse: 100 });
+    click("shop-treat-more");
+    expect(note("treat")).toBe(""); // 160 are left
+    click("shop-pack_animal-more"); // exactly 100
+    expect(note("pack_animal")).toBe("Granaries without a donkey: 1 more.");
+    click("shop-treat-more");
+    expect([note("treat"), note("pack_animal")]).toEqual(["", "90 left in the purse: little for repairs after a fire."]);
+    expect(find("shop-pack_animal-note").dataset["tone"]).toBe("warn");
+    expect(shut("shop-deal")).toBe(false);
+    type("barley", "40"); // the sale pays for it
+    expect(note("pack_animal")).toBe("Granaries without a donkey: 1 more.");
+    open({ ...OFFER, ours: 40 }, { lowPurse: 100 });
+    click("shop-barley-more"); // a poor town that only sells is not warned
+    expect([note("treat"), note("pack_animal")].join()).not.toContain("repairs");
+  });
+
+  it("everyone who had some needs no more, nor does a granary that has its donkey", () => {
+    mount();
+    open({ ...OFFER, buys: OFFER.buys.map((ware) => ({ ...ware, room: 0 })) }, { treatedDays: 30 });
+    expect(note("treat")).toBe("Everyone has had some: 30 days left of it.");
+    expect(note("pack_animal")).toBe("Every granary has a donkey.");
+    expect([shut("shop-treat-more"), shut("shop-pack_animal-more")]).toEqual([true, true]);
+  });
+
+  it("\"not now\", the cross and Escape change nothing, and what was chosen is forgotten", () => {
+    mount();
+    for (const leave of [() => click("shop-later"), () => click("shop-close"), () => doing(() => void ui?.closeTopLayer()), () => key("barley", "Escape")]) {
+      open();
+      click("shop-barley-more");
+      leave();
+      expect(maybe("shop")).toBeNull();
+      expect(sent).toEqual([]);
+      click("caravan-plate");
+      expect(box("barley").value).toBe("0");
+      click("shop-later");
+    }
+  });
+
+  it("the keyboard has one stop a row, and a sentence for a screen reader", () => {
+    mount();
+    open();
+    for (const [name, value] of [["PageUp", "10"], ["ArrowRight", "11"], ["ArrowLeft", "10"], ["PageDown", "0"], ["End", "40"], ["Home", "0"]] as const) {
+      key("barley", name);
+      expect(box("barley").value, name).toBe(value);
+    }
+    key("barley", "End");
+    expect(box("barley").getAttribute("aria-valuetext")).toBe("40, rings +120. That is all the town can spare.");
+    expect([...find("shop").querySelectorAll<HTMLElement>("button")].filter((one) => one.tabIndex >= 0).map((one) => one.dataset["testid"])).toEqual(["shop-close", "shop-later", "shop-deal"]);
+  });
+
+  it("an arrow that is held goes on until it is let go, and its release is no further press", () => {
+    vi.useFakeTimers();
+    mount();
+    open();
+    const arrow = find("shop-barley-more");
+    const pointer = (type: string): void => doing(() => void arrow.dispatchEvent(new Event(type, { bubbles: true })));
+    const down = new Event("pointerdown", { bubbles: true });
+    Object.defineProperty(down, "button", { value: 0 });
+    doing(() => void arrow.dispatchEvent(down));
+    doing(() => void vi.advanceTimersByTime(420 + 130 * 3 + 10));
+    const held = box("barley").value;
+    expect(held).toBe("4");
+    pointer("pointerup");
+    doing(() => arrow.click());
+    doing(() => void vi.advanceTimersByTime(2000));
+    expect(box("barley").value).toBe(held);
+    doing(() => arrow.click());
+    expect(box("barley").value).toBe("5");
+  });
+
+  it("speaks Russian with the forms of the number", () => {
+    setLanguage("ru");
+    mount();
+    open({ ...OFFER, ours: 39 });
+    type("pack_animal", "1");
+    expect(note("pack_animal")).toBe("В казне не хватает 21 кольца.");
+    expect(words("shop-row-treat")).toContain("Угощение на 20 жителей: 2 месяца настроение выше. На всех хватит 13.");
+    expect(words("shop-row-pack_animal")).toContain("В житнице с ослом хватает 4 работников вместо 6.");
+  });
+});

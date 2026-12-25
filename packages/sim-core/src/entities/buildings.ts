@@ -55,6 +55,8 @@ export interface BuildingStore extends SlotStore {
    * it is drawn with its front to a road beside it. No rule reads it but the size of the footprint.
    */
   turnPlusOne: Uint8Array;
+  /** 1 while a pack animal lives in the yard of this store: it needs `storage.packAnimalHands` hands less (systems/mission/visitors.ts). */
+  packAnimal: Uint8Array;
 }
 
 /** Values of the column `ruin`. */
@@ -71,7 +73,7 @@ export const BUILDING_COLUMN_NAMES = [
   "alive", "gen", "kind", "x", "y", "state", "timer", "walkerPlusOne",
   "w", "h", "builtDay", "staff", "walkersOut", "report", "tier", "residents", "arriving",
   "riseCount", "fallCount", "failCode", "vacantMonths", "cropPlusOne", "work",
-  "fireRisk", "burnDays", "ruin", "off", "turnPlusOne",
+  "fireRisk", "burnDays", "ruin", "off", "turnPlusOne", "packAnimal",
 ] as const;
 
 // Compile-time check: the list above names every column of the store.
@@ -111,6 +113,7 @@ export function createBuildingStore(capacity: number): BuildingStore {
     ruin: new Uint8Array(capacity),
     off: new Uint8Array(capacity),
     turnPlusOne: new Uint8Array(capacity),
+    packAnimal: new Uint8Array(capacity),
   };
 }
 

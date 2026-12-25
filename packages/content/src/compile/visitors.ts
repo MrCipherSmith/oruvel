@@ -1,0 +1,78 @@
+// The block `visitors` of a mission file: the caravan that comes by itself (PRD FR-TRAD-10).
+import type { BuildingKindDef, CalendarDef, GoodDef, VisitorWareDef, VisitorsDef, WalkersDef } from "../schema/types";
+import { ContentError, asArray, asEnum, asInt, asObject, refIndex, refIndices, rejectUnknownKeys, requireNote, requireUniqueIds } from "../schema/validate";
+
+const MAX_AMOUNT = 1000000;
+const WARES = ["treat", "pack_animal"] as const;
+
+export interface VisitorRefs {
+  readonly calendar: CalendarDef;
+  readonly goods: readonly GoodDef[];
+  readonly walkers: WalkersDef;
+}
+
+export function compileVisitors(raw: unknown, path: string, refs: VisitorRefs, allowed: readonly BuildingKindDef[]): VisitorsDef {
+  const doc = asObject(raw, path);
+  requireNote(doc, path);
+  rejectUnknownKeys(doc, path, ["_note", "first", "months", "waitDays", "stayDays", "residents", "walker", "purse", "buys", "wares"]);
+  const { months } = refs.calendar;
+  const first = asObject(doc["first"], `${path}.first`);
+  rejectUnknownKeys(first, `${path}.first`, ["year", "month"]);
+  const purse = asObject(doc["purse"], `${path}.purse`);
+  rejectUnknownKeys(purse, `${path}.purse`, ["first", "step", "most"]);
+  const purseFirst = asInt(purse["first"], `${path}.purse.first`, 1, MAX_AMOUNT);
+  const waitDays = asInt(doc["waitDays"], `${path}.waitDays`, 1, refs.calendar.daysPerMonth * months.length);
+  const stayDays = asInt(doc["stayDays"], `${path}.stayDays`, 1, refs.calendar.daysPerMonth * months.length);
+  const visits = refIndices(months, doc["months"], `${path}.months`, "month", 1);
+  // One caravan at a time: the longest visit is over, the way home included, before the next can fall due.
+  for (const a of visits) {
+    for (const b of visits) {
+      const between = ((b - a + months.length) % months.length || months.length) * refs.calendar.daysPerMonth;
+      if (between < waitDays + stayDays + refs.calendar.daysPerMonth) throw new ContentError(`${path}.months`, "a visit could fall due before the one before it is over");
+    }
+  }
+
+  const buys = asArray(doc["buys"], `${path}.buys`, 1).map((entry, i) => {
+    const at = `${path}.buys[${String(i)}]`;
+    const row = asObject(entry, at);
+    rejectUnknownKeys(row, at, ["good", "price"]);
+    const good = refIndex(refs.goods, row["good"], `${at}.good`, "good");
+    const category = (refs.goods[good] as GoodDef).category;
+    if (!allowed.some((kind) => kind.storage?.accepts.includes(category) === true)) throw new ContentError(`${at}.good`, "no allowed store keeps it");
+    return { good, price: asInt(row["price"], `${at}.price`, 1, MAX_AMOUNT) };
+  });
+  requireUniqueIds(buys.map((row) => String(row.good)), `${path}.buys`);
+
+  const wares = asArray(doc["wares"], `${path}.wares`, 0).map((entry, i): VisitorWareDef => {
+    const at = `${path}.wares[${String(i)}]`;
+    const row = asObject(entry, at);
+    const kind = asEnum(row["kind"], `${at}.kind`, WARES);
+    const price = asInt(row["price"], `${at}.price`, 1, MAX_AMOUNT);
+    if (kind === "pack_animal") {
+      rejectUnknownKeys(row, at, ["kind", "price"]);
+      if (!allowed.some((store) => (store.storage?.packAnimalHands ?? 0) > 0)) throw new ContentError(`${at}.kind`, "no allowed store has a yard for it (storage.packAnimalHands)");
+      return { kind, price, good: -1, residents: 0, mood: 0, days: 0 };
+    }
+    rejectUnknownKeys(row, at, ["kind", "price", "good", "residents", "mood", "days"]);
+    const good = refIndex(refs.goods, row["good"], `${at}.good`, "good");
+    // Never dearer to buy from us than to sell to us: else a good could be turned round for profit.
+    const bought = buys.find((other) => other.good === good);
+    if (bought !== undefined && bought.price >= price) throw new ContentError(`${at}.price`, "they must ask more for a good than they pay for it");
+    return {
+      kind, price, good, residents: asInt(row["residents"], `${at}.residents`, 1, MAX_AMOUNT),
+      mood: asInt(row["mood"], `${at}.mood`, 1, 100), days: asInt(row["days"], `${at}.days`, 1, 10000),
+    };
+  });
+  requireUniqueIds(wares.map((row) => row.kind), `${path}.wares`);
+  const walker = refIndex(refs.walkers.kinds, doc["walker"], `${path}.walker`, "walker");
+  if (refs.walkers.kinds[walker]?.behaviour !== "destination" || !refs.walkers.kinds[walker].offRoad) {
+    throw new ContentError(`${path}.walker`, "expected a destination walker that may leave the road");
+  }
+
+  return {
+    fromYear: asInt(first["year"], `${path}.first.year`, 1, 1000), fromMonth: refIndex(months, first["month"], `${path}.first.month`, "month"),
+    months: visits, waitDays, stayDays, residents: asInt(doc["residents"], `${path}.residents`, 1, MAX_AMOUNT), walker,
+    purseFirst, purseStep: asInt(purse["step"], `${path}.purse.step`, 0, MAX_AMOUNT), purseMost: asInt(purse["most"], `${path}.purse.most`, purseFirst, MAX_AMOUNT),
+    buys, wares,
+  };
+}

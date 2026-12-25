@@ -2,7 +2,7 @@
 // with its colours looked up, the bodies, the clips and the ways of carrying joined together.
 
 import { slotIndex, type SlotName } from "@rc/asset-kit";
-import { FIGURE_CUTS, loadFigures, type FigureBuild, type FigureCarry, type FigureCut, type FigureDress, type FiguresDef, type FigureThing } from "@rc/content";
+import { FIGURE_CUTS, loadFigures, type FigureBeast, type FigureBuild, type FigureCarry, type FigureCut, type FigureDress, type FiguresDef, type FigureThing } from "@rc/content";
 
 import { slotColor, slotHex, type Rgb } from "../look.js";
 import { figureBody, type SkinnedGeometry } from "./body.js";
@@ -42,6 +42,8 @@ export interface Member {
   readonly empty: Bearing;
   readonly right: number;
   readonly behind: number;
+  /** An animal that is led, or null for a person. It is always there, however little the walker carries. Until it has a body of its own it is drawn as this person: THE place to put the model in. */
+  readonly beast: FigureBeast | null;
 }
 
 export interface FigureSet {
@@ -80,13 +82,13 @@ export function buildFigures(def: FiguresDef = loadFigures()): FigureSet {
   const childFree = bearing("child", looks.none, clip(standName("child", "stand", "free")));
 
   const dressOf = (from: FigureDress): Dress => ({ cut: FIGURE_CUTS.indexOf(from.cut), cloth: colorOf(from.cloth), accent: colorOf(from.accent), hat: hatOf(from.hat) });
-  const member = (from: FigureDress, loaded: FigureCarry, empty: FigureCarry, right = 0, behind = 0): Member => {
+  const member = (from: FigureDress, loaded: FigureCarry, empty: FigureCarry, right = 0, behind = 0, beast: FigureBeast | null = null): Member => {
     const child = def.shapes[def.cuts[from.cut].shape].build === "child";
-    return { dress: dressOf(from), loaded: child ? childFree : bearings[loaded], empty: child ? childFree : bearings[empty], right, behind };
+    return { dress: dressOf(from), loaded: child ? childFree : bearings[loaded], empty: child ? childFree : bearings[empty], right, behind, beast };
   };
   const kinds = new Map<string, readonly Member[]>();
   for (const [id, kind] of Object.entries(def.kinds)) {
-    kinds.set(id, [member(kind, kind.carry.loaded, kind.carry.empty), ...kind.company.map((other) => member(other, other.carry, other.carry, other.right, other.behind))]);
+    kinds.set(id, [member(kind, kind.carry.loaded, kind.carry.empty), ...kind.company.map((other) => member(other, other.carry, other.carry, other.right, other.behind, other.beast))]);
   }
   const colors = { hair: slotHex(slot(def.hair)), sandal: slotHex(slot(def.sandal)), cord: slotHex(slot(def.cord)), linen: slotHex(slot(def.linen)) };
   return {

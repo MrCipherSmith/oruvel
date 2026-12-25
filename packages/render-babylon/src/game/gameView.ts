@@ -815,7 +815,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
         if (ghostRequest !== null) showGhost();
       }
       if (marksChanged || lotsChanged || events.some((event) => event.kind.startsWith("house"))) troubles.refresh(false);
-      if (marksChanged || lotsChanged || events.some((event) => event.kind === "roadsChanged")) {
+      if (marksChanged || lotsChanged || events.some((event) => event.kind === "roadsChanged" || event.kind.startsWith("visitors"))) {
         workSigns.refresh();
         buildingSigns.refresh();
       }

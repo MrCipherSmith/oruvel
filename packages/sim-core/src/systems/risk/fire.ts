@@ -148,6 +148,7 @@ function burnDown(ctx: SimContext, slot: number): void {
   const h = b.h[slot] as number;
   const builtDay = b.builtDay[slot] as number;
   const turnPlusOne = b.turnPlusOne[slot] as number;
+  const packAnimal = b.packAnimal[slot] as number;
   const previous = idOfSlot(b, slot);
   // The people walk away while the door still stands; the goods burn with the house.
   sendAway(ctx, slot, b.residents[slot] as number, ANNAL_LEFT_FIRE);
@@ -159,6 +160,8 @@ function burnDown(ctx: SimContext, slot: number): void {
   b.ruin[rubble] = RUIN_RUBBLE;
   // Rebuilt, it looks where it looked.
   b.turnPlusOne[rubble] = turnPlusOne;
+  // The animal ran, and waits for the walls to stand again.
+  b.packAnimal[rubble] = packAnimal;
   const id = idOfSlot(b, rubble);
   stampOccupant(state.grid, x, y, w, h, id);
   stampDesirability(state.grid, state.grid.layers.desirability, kind, x, y, w, h, 1);

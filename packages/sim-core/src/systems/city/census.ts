@@ -25,6 +25,9 @@
 // sowing count as at work in the part for work (SEASONAL HANDS). Mission 1 has none of this.
 // The parts are returned beside the total and always sum to it. Feasts join with their content.
 //
+// A TREAT bought from a visiting caravan adds `treat` in any town while it lasts, in proportion to the
+// residents who had some (systems/mission/visitors.ts).
+//
 // SEASONAL HANDS (PRD FR-LABR-06, decision D_campaign_arc). A plot needs its field hands from
 // sowing until the harvest is carted. In between they wait for the water, and a town of
 // farmers would read as a town of idlers for half the year. So the hands that the idle plots
@@ -33,6 +36,7 @@
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import type { SimContext } from "../../kernel/state";
 import { ANNAL_WAGES_UNPAID, lastMonth } from "../mission/annals";
+import { treatMoodOf } from "../mission/visitor-state";
 import { PLOT_IDLE, PLOT_SOWN, hasRoadAccess, houseWater, isSwitchedOff, kindOf, staffOf, workersNeeded, workersNeededBy } from "./rules";
 
 export interface Census {
@@ -144,6 +148,7 @@ export interface Mood {
   wage: number;
   unpaid: number;
   healer: number;
+  treat: number;
   cut: number;
 }
 
@@ -180,7 +185,8 @@ export function moodOf(ctx: SimContext, census: Census): Mood {
       else wage = (state.wageStep - labour.defaultWageStep) * labour.moodPerWageStep;
     }
   }
-  const sum = def.base + work + food + water + tax + wage + unpaid + healer;
+  const treat = treatMoodOf(state.visitors, state.tick, census.residents);
+  const sum = def.base + work + food + water + tax + wage + unpaid + healer + treat;
   const total = sum < 0 ? 0 : sum > 100 ? 100 : sum;
-  return { total, base: def.base, work, food, water, tax, wage, unpaid, healer, cut: total - sum };
+  return { total, base: def.base, work, food, water, tax, wage, unpaid, healer, treat, cut: total - sum };
 }

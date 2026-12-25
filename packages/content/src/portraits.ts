@@ -37,6 +37,8 @@ export interface PortraitDef {
   /** Where the eye stands: degrees from straight ahead towards the people's right, and above the ground. */
   readonly turn: number;
   readonly lift: number;
+  /** Heights of an adult from which up the picture is framed, 0 for a whole figure: a face for a small place. What lies lower is cut by the picture's edge. */
+  readonly bust: number;
   readonly people: readonly PortraitPerson[];
 }
 
@@ -107,10 +109,11 @@ export function compilePortraits(value: unknown): PortraitsDef {
     portraits: Object.fromEntries(Object.keys(portraits).map((id) => {
       const path = `${PATH}.portraits.${id}`;
       const portrait = asObject(portraits[id], path);
-      rejectUnknownKeys(portrait, path, ["turn", "lift", "people"]);
+      rejectUnknownKeys(portrait, path, ["turn", "lift", "bust", "people"]);
       return [asId(id, `${PATH}.portraits`), {
         turn: asInt(portrait["turn"], `${path}.turn`, -180, 180),
         lift: asInt(portrait["lift"], `${path}.lift`, 1, 80),
+        bust: portrait["bust"] === undefined ? 0 : asInt(portrait["bust"], `${path}.bust`, 1, 90) / 100,
         people: asArray(portrait["people"], `${path}.people`, 1).map((person, i) => personOf(person, `${path}.people[${String(i)}]`)),
       }];
     })),

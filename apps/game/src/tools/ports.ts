@@ -72,6 +72,8 @@ export interface ClearingLoss {
   readonly residents: number;
   /** Hands at work there now. */
   readonly workers: number;
+  /** Pack animals that live there, and go with it; absent for none. */
+  readonly packAnimals?: number;
 }
 
 export interface DemolishCount {

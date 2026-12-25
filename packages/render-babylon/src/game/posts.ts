@@ -29,8 +29,9 @@ export function postOf(view: SimView, content: ContentDb, slot: number): "warden
 
 /**
  * How many people are drawn for one walker. `most` is how many its kind has at most, `amount` what
- * the walker carries: for a family on the road that is how many they are.
+ * the walker carries: for a family on the road that is how many they are. `led` is how many of them
+ * are animals (`beast` in figures.json): they go with their drover whatever is carried.
  */
-export function figuresOfWalker(most: number, amount: number): number {
-  return Math.min(most, Math.max(1, amount));
+export function figuresOfWalker(most: number, amount: number, led = 0): number {
+  return Math.min(most, Math.max(1 + led, amount));
 }

@@ -230,13 +230,14 @@ function compileWater(raw: unknown, path: string): WaterSourceDef {
 
 function compileStorage(raw: unknown, path: string, refs: BuildingRefs): StorageDef {
   const doc = asObject(raw, path);
-  rejectUnknownKeys(doc, path, ["capacity", "accepts", "carter", "carters"]);
+  rejectUnknownKeys(doc, path, ["capacity", "accepts", "carter", "carters", "packAnimalHands"]);
   const carters = optInt(doc["carters"], `${path}.carters`, 1, 8, 0);
   if (carters === 0 && doc["carter"] !== undefined) throw new ContentError(`${path}.carters`, "a store with a carter must say how many");
   return {
     capacity: asInt(doc["capacity"], `${path}.capacity`, 1, MAX_AMOUNT),
     accepts: asEnumList(doc["accepts"], `${path}.accepts`, GOOD_CATEGORIES, 1),
     carters,
+    packAnimalHands: optInt(doc["packAnimalHands"], `${path}.packAnimalHands`, 1, MAX_TILES, 0),
     carterWalker: carters === 0 ? -1 : carterIn(refs.walkers.kinds, doc["carter"], `${path}.carter`),
   };
 }

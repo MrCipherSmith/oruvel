@@ -33,6 +33,11 @@ export interface BrowserPage {
     count(): Promise<number>;
     focus(options?: { timeout?: number }): Promise<void>;
     innerText(options?: { timeout?: number }): Promise<string>;
+    /** A box to type in: replaces what stands in it, and reads it. */
+    fill(value: string, options?: { timeout?: number }): Promise<void>;
+    inputValue(options?: { timeout?: number }): Promise<string>;
+    isDisabled(options?: { timeout?: number }): Promise<boolean>;
+    boundingBox(options?: { timeout?: number }): Promise<{ x: number; y: number; width: number; height: number } | null>;
   };
   screenshot(options?: { path?: string; clip?: { x: number; y: number; width: number; height: number }; fullPage?: boolean; timeout?: number }): Promise<Uint8Array>;
   /** Replaces the page by a document given as text. */

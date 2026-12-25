@@ -1,0 +1,94 @@
+// How the settler deals with a caravan that visits its town (decision D_visiting_caravan;
+// `pnpm balance --trade`). Absent from a plan: the caravan comes and goes unheard.
+//   off     says no to it: as without the field, but the town is governed on after the victory;
+//   spare   sells down to the reserve and buys nothing;
+//   treats  sells down to the reserve, buys a jar for everybody and one donkey a visit where the purse keeps enough;
+//   all     sells the last grain its caravan can pay for, and buys as "treats" does.
+// The numbers are those of the shop window: the same pure function answers both.
+import { quoteDeal } from "@rc/sim-core";
+import type { Command, SimEvent, SimView, VisitorOffer } from "@rc/sim-core";
+
+export const TRADE_POLICIES = ["off", "spare", "treats", "all"] as const;
+export type TradePolicy = (typeof TRADE_POLICIES)[number];
+
+/** One caravan's visit as the run saw it. */
+export interface VisitResult {
+  readonly year: number;
+  readonly monthIndex: number;
+  readonly arrivedDay: number;
+  readonly purse: number;
+  readonly units: number;
+  readonly sold: number;
+  readonly bought: number;
+  readonly jars: number;
+  readonly animals: number;
+  readonly afterVictory: boolean;
+}
+
+/** The deal of today, or null. `keep` is what the purse holds back for lots and wells. */
+export function dealOfToday(content: { readonly goods: readonly { readonly id: string }[] }, view: SimView, policy: TradePolicy, keep: number): Command | null {
+  const offer: VisitorOffer | null = policy === "off" ? null : (view.mission.visitors()?.offer ?? null);
+  if (offer === null) return null;
+  const jars = offer.buys.map((row) => (row.ware === "treat" ? row.room : 0));
+  const animal = offer.buys.map((row) => (row.ware === "pack_animal" ? Math.min(1, row.room) : 0));
+  const none = offer.buys.map(() => 0);
+  const both = jars.map((units, i) => units + (animal[i] ?? 0));
+  for (const buy of policy === "spare" ? [none] : [both, jars, animal, none]) {
+    // One good after the other: what the first brings leaves less of their purse for the next.
+    const sell = offer.sells.map(() => 0);
+    offer.sells.forEach((_, i) => {
+      const row = quoteDeal(offer, sell, buy).sells[i];
+      sell[i] = Math.max(0, (policy === "all" ? row?.most : row?.all) ?? 0);
+    });
+    const quote = quoteDeal(offer, sell, buy);
+    if (quote.problem !== null || (quote.bought > 0 && quote.oursAfter < keep)) continue;
+    return {
+      kind: "tradeWithVisitors",
+      sell: offer.sells.flatMap((row, i) => ((sell[i] ?? 0) > 0 ? [{ good: content.goods[row.good]?.id ?? "", units: sell[i] ?? 0 }] : [])),
+      buy: offer.buys.flatMap((row, i) => ((buy[i] ?? 0) > 0 ? [{ ware: row.ware, units: buy[i] ?? 0 }] : [])),
+    };
+  }
+  return null;
+}
+
+/** Listens to the events of a run and keeps a row for every visit. The view is asked for anew: a run may go on from a save. */
+export function visitBook(viewOf: () => SimView, dayOf: (tick: number) => number): { readonly rows: readonly VisitResult[]; hear(event: SimEvent, tick: number): void } {
+  const rows: { -readonly [K in keyof VisitResult]: VisitResult[K] }[] = [];
+  return {
+    rows,
+    hear(event, tick) {
+      if (event.kind === "visitorsArrived") {
+        const view = viewOf();
+        const { yearIndex, monthIndex } = view.date();
+        rows.push({ year: yearIndex + 1, monthIndex, arrivedDay: dayOf(tick), purse: event.purse, units: 0, sold: 0, bought: 0, jars: 0, animals: 0, afterVictory: view.mission.wonTick >= 0 });
+      } else if (event.kind === "visitorsTraded") {
+        const last = rows.at(-1);
+        if (last === undefined) return;
+        last.units += event.units;
+        last.sold += event.sold;
+        last.bought += event.bought;
+        last.jars += event.jars;
+        last.animals += event.animals;
+      }
+    },
+  };
+}
+
+/** What the caravans of all runs came to: how many, what was traded, and the most a year brought. */
+export function tradeLines(reports: readonly { readonly visits: readonly VisitResult[] }[]): string[] {
+  const visits = reports.flatMap((report) => report.visits);
+  const sum = (pick: (visit: VisitResult) => number): number => visits.reduce((all, visit) => all + pick(visit), 0);
+  const years = reports.flatMap((report) => {
+    const byYear = new Map<number, { sold: number; net: number }>();
+    for (const visit of report.visits) {
+      const row = byYear.get(visit.year) ?? { sold: 0, net: 0 };
+      byYear.set(visit.year, { sold: row.sold + visit.sold, net: row.net + visit.sold - visit.bought });
+    }
+    return [...byYear.values()];
+  });
+  const most = (list: readonly number[]): number => list.reduce((a, b) => Math.max(a, b), 0);
+  return [
+    `${String(visits.length)} visits, ${String(visits.filter((visit) => visit.sold + visit.bought > 0).length)} with a deal; barley sold ${String(sum((v) => v.units))} for ${String(sum((v) => v.sold))} rings; bought for ${String(sum((v) => v.bought))}: ${String(sum((v) => v.jars))} jars, ${String(sum((v) => v.animals))} donkeys`,
+    `the most a year brought: ${String(most(years.map((year) => year.sold)))} rings from sales, ${String(most(years.map((year) => year.net)))} after what was bought`,
+  ];
+}

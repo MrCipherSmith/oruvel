@@ -27,6 +27,7 @@ import {
   MAX_QUESTIONS, QUESTION_FIELDS, QUESTION_KINDS, QUESTION_NONE, QUESTION_SUBJECT, QUESTION_TAKEN, questionRowsFit,
 } from "../systems/mission/question";
 import { ORDER_NONE, ORDER_TAKEN, orderTermsFit } from "../systems/mission/order";
+import { decodeVisitors } from "../systems/mission/visitor-state";
 import { WAVE_ANNOUNCED, WAVE_OVER, WAVE_WAITING } from "../systems/mission/wave";
 import { MAX_STEPS, STEP_FIELDS, STEP_KINDS } from "../systems/mission/steps";
 import { RNG_STREAMS, RNG_WORDS_PER_STREAM, createRngState } from "../kernel/rng";
@@ -561,6 +562,8 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     if ((buildings.fireRisk[i] as number) > content.risk.eventAt) buildings.fireRisk[i] = content.risk.eventAt;
     if ((buildings.off[i] as number) > 1) bad("buildings.columns.off");
     if ((buildings.turnPlusOne[i] as number) > 4) bad("buildings.columns.turnPlusOne");
+    const yard = content.buildings[buildings.kind[i] as number]?.storage?.packAnimalHands ?? 0;
+    if ((buildings.packAnimal[i] as number) > (yard > 0 ? 1 : 0)) bad("buildings.columns.packAnimal");
     const ruin = buildings.ruin[i] as number;
     if (ruin > RUIN_REBUILT || (ruin === RUIN_RUBBLE && buildings.burnDays[i] !== 0)) throw new SimLoadError("load.inconsistent", `building ${String(i)} is rubble in a way the rules do not know`);
   }
@@ -714,6 +717,12 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   }
   if (!pathQueueInOrder(pathQueue)) throw new SimLoadError("load.inconsistent", "the path queue is out of order");
 
+  // --- per-system sections ---
+  const systems = raw["systems"];
+  if (!isObject(systems)) bad("systems");
+  const visitors = decodeVisitors((systems as Record<string, unknown>)["visitors"], content,
+    (index) => remapped(goodMap, savedGoods, index, "good"), (index) => remapped(walkerMap, savedWalkers, index, "walker"));
+
   // --- pending commands ---
   const pending = raw["pendingCommands"];
   if (!Array.isArray(pending)) bad("pendingCommands");
@@ -737,7 +746,7 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     townRules, taxStep, wageStep, maxFamilies, fullStoreYear,
     orderNext, orderStage, orderAsked, orderTaken, orderSent, orderValue, orderLastDay, waveFamilies, waveAtResidents, waveLeadMonths, waveStage, waveDay,
     floodWeights, ledgerThisYear, ledgerLastYear, allowedBuildings, allowedRoads, debtKinds, sectorOrder, sectorsOff, goals, councilSteps, councilQuestions, questionsAsked, annals, annalNow, bookNow, bookLast,
-    knotsOn, knotsTied, knotMonths, orderTerms, orderGoods,
+    knotsOn, knotsTied, knotMonths, orderTerms, orderGoods, visitors,
     rng, grid, buildings, walkers, queue, pathQueue, undoPieces, freshRoads, stock, policy, serviceUntil, routes, traces,
     mapId: raw["mapId"] as string,
     missionId: raw["missionId"] as string,

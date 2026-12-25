@@ -64,6 +64,9 @@
 //   pnpm shot --question            the Council's question of the year: its card, its letter, taken on,
 //                                   declined, met and missed, with a reload between, in four windows
 //                                   (see question.ts); writes shots-out/question-*.png
+//   pnpm shot --caravan             the caravan that visits the town: its card, its plate, its shop on
+//                                   a phone and on a desk, sold, bought, left, kept over a reload
+//                                   (see caravan.ts); writes shots-out/caravan-*.png
 //   pnpm shot --one-line            a window held upright: the one place for news, the strip of the
 //                                   tool in hand, and how much of the map stays free at every stop
 //                                   (see oneLine.ts; --upright 402x690 for one window)
@@ -288,6 +291,14 @@ if (args.has("play")) {
   const problems = await runQuestionWalk();
   for (const problem of problems) console.log(`PROBLEM ${problem}`);
   console.log(problems.length === 0 ? "question checks: PASS" : "question checks: FAIL");
+  if (problems.length > 0) process.exitCode = 1;
+} else if (args.has("caravan")) {
+  const { ensureWebBuild } = await import("./browser.js");
+  const { runCaravanWalk } = await import("./caravan.js");
+  ensureWebBuild(!args.has("no-build"));
+  const problems = await runCaravanWalk();
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "caravan checks: PASS" : "caravan checks: FAIL");
   if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("one-line")) {
   const { ensureWebBuild } = await import("./browser.js");

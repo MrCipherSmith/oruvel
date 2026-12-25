@@ -885,7 +885,7 @@ export function forgetGoneBuildings(state: SimState): void {
 function buildingUnused(state: SimState, slot: number): boolean {
   const b = state.buildings;
   return b.residents[slot] === 0 && b.arriving[slot] === 0 && b.staff[slot] === 0 && b.walkerPlusOne[slot] === 0
-    && b.walkersOut[slot] === 0 && b.state[slot] === 0 && b.work[slot] === 0 && wideRowSum(state.stock, slot) === 0;
+    && b.walkersOut[slot] === 0 && b.state[slot] === 0 && b.work[slot] === 0 && b.packAnimal[slot] === 0 && wideRowSum(state.stock, slot) === 0;
 }
 
 /** Null when the last placement can be taken back now, else the reason. Shared with the view's `canUndo`. */

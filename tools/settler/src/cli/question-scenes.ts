@@ -9,14 +9,13 @@
 // The town of the last two is the same; in one the settler works for the question, in the
 // other it plays on as if nothing had been asked. Played by ordinary commands in the real
 // core, without developer commands. A file holds what those of `scenes` hold.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { sealEnvelope } from "@rc/save";
-import { createSim, loadSim } from "@rc/sim-core";
-import type { SaveDoc } from "@rc/sim-core";
+import { createSim } from "@rc/sim-core";
 import { planVariant } from "../plan";
 import type { QuestionPolicy } from "../plan";
+import { sceneWriter, type Kept } from "../sceneFile";
 import { createSettler } from "../settler";
 import { loadWorld } from "../world";
 
@@ -32,27 +31,8 @@ mkdirSync(out, { recursive: true });
 const world = await loadWorld();
 const { content, map, mission } = world.start;
 const seed = Number(values.seed);
+const write = sceneWriter(content, out);
 const ticksPerMonth = content.calendar.ticksPerDay * content.calendar.daysPerMonth;
-
-interface Kept { readonly doc: SaveDoc; readonly population: number; readonly calendar: { readonly yearIndex: number; readonly monthIndex: number; readonly dayIndex: number } }
-async function write(name: string, kept: Kept): Promise<void> {
-  const { view } = loadSim(content, kept.doc);
-  const houses: { x: number; y: number }[] = [];
-  for (let slot = 0; slot < view.buildings.slots; slot++) {
-    if (view.buildings.alive[slot] === 1 && content.buildings[view.buildings.kind[slot] ?? -1]?.role === "house") houses.push({ x: view.buildings.x[slot] ?? 0, y: view.buildings.y[slot] ?? 0 });
-  }
-  const mean = (axis: "x" | "y"): number => Math.round(houses.reduce((sum, at) => sum + at[axis], 0) / Math.max(1, houses.length));
-  const far = (at: { x: number; y: number }): number => Math.abs(at.x - mean("x")) + Math.abs(at.y - mean("y"));
-  const home = houses.reduce((best, at) => (far(at) < far(best) ? at : best));
-  const sealed = await sealEnvelope(kept.doc, {
-    gameVersion: "scene", createdAt: 0, slotKind: "auto", calendar: kept.calendar, population: kept.population, playtimeMs: 0, devCommandsUsed: false, start: view.start,
-    ui: { camera: { centreX: mean("x") + 6, centreY: mean("y") + 3, zoomStep: 1, heading: 3 } },
-  });
-  if (!sealed.ok) throw new Error(`${sealed.reason}: ${sealed.detail}`);
-  const { payload, ...envelope } = sealed.value;
-  writeFileSync(resolve(out, `${name}.json`), JSON.stringify({ tiles: { home }, envelope, payload: Buffer.from(payload).toString("base64") }));
-  console.log(`${name}: ${String(kept.population)} people, year ${String(kept.calendar.yearIndex + 1)}, month ${String(kept.calendar.monthIndex + 1)}, day ${String(kept.calendar.dayIndex + 1)}`);
-}
 
 /** Plays a town and answers its last evening before the first event of a kind. */
 function eveOf(questions: QuestionPolicy, wanted: "councilQuestionAsked" | "councilQuestionMet" | "councilQuestionMissed"): Kept {

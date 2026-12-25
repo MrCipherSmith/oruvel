@@ -345,3 +345,10 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - On a low window of 667 px the status and the goals no longer overlap: the folded goals, which keep
   the residents since `D_residents_once`, get the room they need, and the time control goes to the
   second row. The browser walk of the desk controls follows `D_one_press_tools`.
+- The visiting caravan is built on `feat/visiting-caravan` (`D_visiting_caravan`, FR-TRAD-10), as the owner
+  approved it (`docs/planning/visiting-caravan.md`; section 9 says what differs). Twice a year a drover comes to
+  a town of mission 1, stands by the granary for 48 days, buys barley and sells dates and pack donkeys in a
+  shop with arrows, amounts, sums and both purses. Save version 13 with its migration and fixture; both golden
+  replays made anew with the proof that only the new fields differ. The settler trades with `--trade`; the
+  browser walk is `pnpm shot --caravan`. Measured: the bands hold in the shipped and guided plans; a settler
+  that spends its purse on dates does worse in three weak plans, so the shop warns of a low purse. Drover and donkeys are stand-ins until their models are made.

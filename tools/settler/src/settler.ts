@@ -15,6 +15,7 @@ import { civicSpan, distanceTo, lotStrips, overlaps, parentStreet, rankSites, st
 import type { Ground, Rect, Site } from "./layout";
 import { edgeRows } from "./plan";
 import type { SettlerPlan } from "./plan";
+import { dealOfToday } from "./trade";
 
 /** What the settler plays through: the view of the running city, and a way to give one command now. */
 export interface SettlerPort {
@@ -322,12 +323,19 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
 
   /** The Council's letter: answered on the day it comes. */
   function letter(view: SimView): Wish {
-    if (plan.questions === undefined) return NOTHING;
+    if (plan.questions === undefined && plan.trade === undefined) return NOTHING;
     if (view.mission.canContinue("stayAndGovern") === null) return order({ kind: "continueMission", choice: "stayAndGovern" });
+    if (plan.questions === undefined) return NOTHING;
     const open = view.mission.question();
     if (open === null || open.taken) return NOTHING;
     if (plan.questionYear !== undefined && plan.questionYear !== view.date().yearIndex + 1) return order({ kind: "answerQuestion", take: false });
     return order({ kind: "answerQuestion", take: plan.questions === "take" || plan.questions === "ignore" || (plan.questions === "weigh" && worthIt(view)) });
+  }
+
+  /** The caravan at the granary: the deal of the plan, on every day that has one (trade.ts). */
+  function trade(view: SimView): Wish {
+    const deal = plan.trade === undefined ? null : dealOfToday(content, view, plan.trade, Math.max(kept(view), plan.tradeKeep ?? 0));
+    return deal === null ? NOTHING : order(deal);
   }
 
   /**
@@ -1014,6 +1022,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
   const RULES = (view: SimView, town: Town): Rule[] => {
     const rules: Rule[] = [
       { name: "letter", wish: letter },
+      { name: "trade", wish: trade },
       { name: "tax", wish: tax },
       { name: "wareOrder", wish: wareOrder },
       { name: "waste", wish: waste },
@@ -1046,7 +1055,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     if (purse !== null && have(town, kinds.post) === 0) return [...named(["letter", "tax", "sectors", "waste", "spine", "fieldRoad", "rebuild", "granary", "well", "post"]), ...rules.filter((rule) => ["lots", "plots", "hall", "reckoner", "stall"].includes(rule.name))];
     if (plan.careless?.peopleFirst !== true) return rules;
     // Lots and their water before the field road and the granary.
-    const early = ["letter", "waste", "spine", "rebuild", "lots", "well"];
+    const early = ["letter", "trade", "waste", "spine", "rebuild", "lots", "well"];
     return [...named(early), ...rules.filter((rule) => !early.includes(rule.name))];
   };
 

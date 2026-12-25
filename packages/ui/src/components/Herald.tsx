@@ -18,11 +18,12 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
-import { dismissHeraldCard, foldHeraldCard, herald, logNews, logOpen, newLines, openHeraldCard, question, setLogOpen, setQuestionOpen, showHeraldLine, type HeraldLine, type HeraldSeverity } from "../guidance";
+import { dismissHeraldCard, foldHeraldCard, herald, logNews, logOpen, newLines, openHeraldCard, question, setLogOpen, setQuestionOpen, setShopOpen, showHeraldLine, type HeraldLine, type HeraldSeverity } from "../guidance";
 import { CHIP_KEYS, chipWords, heraldLayout, mostFewer } from "../heraldChips";
 import { openCouncil } from "../actions";
 import { overview } from "../overview";
 import { heraldBookTopic, heraldPage, heraldSign } from "../refbook";
+import { visitors } from "../shop";
 import { t, tp } from "../text/runtime";
 import { inspector } from "../store";
 import { councilTabs, town } from "../town";
@@ -90,6 +91,17 @@ function ShowLine({ line, testId, then }: { readonly line: HeraldLine; readonly 
         then?.();
       }}>
         {t("question.read")}
+      </button>
+    );
+  }
+  // The caravan leads to its shop, for as long as it stands in the town.
+  if (line.topic === "caravan.here" && visitors.value?.stage === "standing") {
+    return (
+      <button type="button" class={`${plate.button} ${styles.link}`} data-testid={`${testId}-shop`} onClick={() => {
+        setShopOpen(true);
+        then?.();
+      }}>
+        {t("shop.open")}
       </button>
     );
   }
