@@ -140,6 +140,16 @@ describe("save fixtures", () => {
     expect((later.question() === null ? 0 : 1) + later.questions.met).toBe(1);
   });
 
+  it("the scripted city holds what version 9 added at rest, in the file as in the city", async () => {
+    const report = must(await checkFixture(read("v9-scripted-city.rcsave"), content, compression));
+    for (const sim of [city, report.sim]) {
+      const doc = sim.serialize();
+      expect(doc.city).toMatchObject({ townRules: 0, taxStep: 2, wageStep: 2, maxFamilies: 0, fullStoreYear: 0, sectorsOff: new Uint8Array(9) });
+      expect(Array.from(doc.city.sectorOrder, (sector) => doc.idTables.sectors[sector])).toEqual(content.labour.sectors.map((sector) => sector.id));
+      expect(sim.view.treasury()).toBeNull();
+    }
+  });
+
   it("the check fails for a damaged file and for a city the core refuses", async () => {
     const file = await cityFile(false);
     expect(reason(await checkFixture(file.subarray(0, file.length - 9), content, compression))).toBe("save.corrupt.truncated");

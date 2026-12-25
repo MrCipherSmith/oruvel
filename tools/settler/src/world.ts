@@ -4,7 +4,8 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadBaseContent } from "@rc/content";
+import { loadContentFor } from "@rc/content";
+import type { MissionSpec } from "@rc/content";
 import { decodeMap, joinMapForSim } from "@rc/map-tools";
 import type { SimStart } from "@rc/map-tools";
 import { parsePlan } from "./plan";
@@ -19,12 +20,15 @@ export interface World {
   readonly plan: SettlerPlan;
 }
 
-export function loadWorld(missionId: string = DEFAULT_MISSION): World {
+export async function loadWorld(missionId: string = DEFAULT_MISSION): Promise<World> {
   if (!/^[a-z0-9_]+$/.test(missionId)) throw new Error(`"${missionId}" is not a mission id`);
   const folder = resolve(REPO_ROOT, "packages/content/data/missions", missionId);
-  const content = loadBaseContent();
-  const mission = content.missions.find((m) => m.id === missionId);
-  if (mission === undefined) throw new Error(`no mission "${missionId}" in the content`);
+  const content = await loadContentFor(missionId);
+  const whole = content.missions.find((m) => m.id === missionId);
+  if (whole === undefined) throw new Error(`no mission "${missionId}" in the content`);
+  // The core does not know the strand goal of mission 2 yet and refuses the mission with it. The
+  // line that builds the strands (docs/planning/m2-build-plan.md, line 3) removes this cut.
+  const mission: MissionSpec = { ...whole, goals: whole.goals.filter((goal) => goal.kind !== "strand") };
   const decoded = decodeMap(readFileSync(resolve(folder, "map.json"), "utf8"), new Uint8Array(readFileSync(resolve(folder, "layers.bin"))));
   if (!decoded.ok) throw new Error(`${decoded.reason}: ${decoded.detail}`);
   const joined = joinMapForSim(content, decoded.value, mission);

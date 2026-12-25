@@ -34,7 +34,7 @@ const { values } = parseArgs({ args: process.argv.slice(2).filter((arg) => arg !
 if (values.out === undefined) throw new Error("--out <folder> is missing");
 const out = resolve(values.out);
 mkdirSync(out, { recursive: true });
-const { content, map, mission } = loadWorld().start;
+const { content, map, mission } = (await loadWorld()).start;
 const yearTicks = content.calendar.ticksPerDay * content.calendar.daysPerMonth * content.calendar.months.length;
 
 type Tiles = Record<string, { x: number; y: number }>;

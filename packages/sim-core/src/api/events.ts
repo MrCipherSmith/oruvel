@@ -221,10 +221,31 @@ export interface CouncilStepPaidEvent {
   readonly condition: StepKind;
   /** "stock": index into ContentDb.goods, or -1 for all food together. -1 for other conditions. */
   readonly good: number;
+  /** "housing_tier": index into ContentDb.housing.tiers. -1 for other conditions. */
+  readonly tier: number;
   readonly target: number;
   readonly amount: number;
   /** The purse after the rings arrived. */
   readonly funds: number;
+}
+
+/** A month of a town with town rules was settled: tax gathered, wages paid (systems/economy/month.ts). */
+export interface MonthSettledEvent {
+  readonly kind: "monthSettled";
+  readonly tax: number;
+  /** The month's wages, and what the purse could pay of them. The rest is not carried over. */
+  readonly wagesDue: number;
+  readonly wagesPaid: number;
+  /** The purse afterwards. */
+  readonly funds: number;
+}
+
+/** On the day of the Reading the stores held food for `fullStoreMonths`: more families come next year (systems/housing/migration.ts). */
+export interface StoresFullEvent {
+  readonly kind: "storesFull";
+  /** The year (from 1) in which they come, and how many more a month. */
+  readonly year: number;
+  readonly families: number;
 }
 
 /** The Council put its question of the year (systems/mission/question.ts). */
@@ -329,6 +350,8 @@ export type SimEvent =
   | TownWantEvent
   | TownFewEvent
   | TownLostEvent
+  | MonthSettledEvent
+  | StoresFullEvent
   | DevCommandUsedEvent
   | ResidentsChangedEvent
   | HouseTierChangedEvent

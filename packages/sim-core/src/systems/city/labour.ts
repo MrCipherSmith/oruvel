@@ -1,11 +1,13 @@
 // "labour.assign" (PRD 7.4; FR-LABR-01 to 04): once a day the city's one pool of workers
 // is shared out. The pool is the workforce of the census. Every building that needs
-// workers and has road access asks for them; jobs are filled sector by sector in the order
-// of the sector list in the data (the default order; the player's own order arrives with
-// the Hands page), and within a sector the older building first (by the day it was placed,
+// workers and has road access asks for them; jobs are filled sector by sector in the
+// steward's order (`sectorOrder`; a new town has the order of the data, and only a town with
+// town rules may change it: systems/economy/orders.ts), and within a sector the older building first (by the day it was placed,
 // then by slot). A building is filled whole before the next gets anyone, so a shortage
 // leaves the youngest buildings of the last sectors empty. A building without road access
-// gets nobody. In a sandbox city labour is not counted: every building with road access
+// gets nobody, and so does one that is switched off, itself or with its sector: its hands go
+// to the others by the same order at the next daily sharing, which is also when a new order
+// takes effect. In a sandbox city labour is not counted: every building with road access
 // has all the hands it needs.
 //
 // HARVEST HANDS (FR-FARM-03, FR-PROD-03). A cut crop is worth nothing on the plot, and the
@@ -34,7 +36,7 @@
 //      the two still lack, neither is given anything for it, because a store with a crew
 //      and no buyer, or a buyer and no crew at the store, would only take hands from the
 //      fields.
-// Both must have road access; rubble counts for nothing. A building never gets two crews:
+// Both must have road access and be switched on; rubble counts for nothing. A building never gets two crews:
 // what the harvest hands or an earlier step gave it counts. So a granary keeps hands for
 // food only while a stall can still take a load, and gives them back to the fields when
 // the stall is full or the granary is empty. Whether a road joins the two is not asked
@@ -48,7 +50,7 @@ import { emptyCensus, takeCensus } from "./census";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { wideRowSum } from "../../entities/tables";
 import {
-  PLOT_IDLE, PLOT_SOWN, acceptsCategory, footprintUnderWater, hasRoadAccess, kindOf, storageRoom, workersNeeded, workersNeededBy, workingCrew,
+  PLOT_IDLE, PLOT_SOWN, acceptsCategory, footprintUnderWater, hasRoadAccess, isSwitchedOff, kindOf, storageRoom, workersNeeded, workersNeededBy, workingCrew,
 } from "./rules";
 
 const census = emptyCensus();
@@ -59,7 +61,21 @@ let ahead = new Int32Array(64);
 let waits = new Uint8Array(0);
 /** One entry per building slot: the crew it has ahead of the sector order (harvest hands, food hands). */
 let crews = new Int32Array(64);
+/** Position of each sector in the steward's order. */
+let ranks = new Int32Array(0);
 const date: CalendarDate = { yearIndex: 0, monthIndex: 0, seasonIndex: 0, dayIndex: 0, dayOfYear: 0, tickOfDay: 0 };
+
+/** Fills `ranks` from the state: the sector with rank 0 is given hands first. */
+function readRanks(ctx: SimContext): void {
+  const order = ctx.state.sectorOrder;
+  if (ranks.length !== order.length) ranks = new Int32Array(order.length);
+  for (let p = 0; p < order.length; p++) ranks[order[p] as number] = p;
+}
+
+/** The rank of a sector; a building of no sector (-1) comes before all, and never asks for hands. */
+function rankOf(sector: number): number {
+  return sector < 0 ? -1 : (ranks[sector] as number);
+}
 
 /** Marks in `out` the goods of the crops that wait on plots today; returns whether any does. */
 function cropsWaiting(ctx: SimContext, out: Uint8Array): boolean {
@@ -73,6 +89,8 @@ function cropsWaiting(ctx: SimContext, out: Uint8Array): boolean {
     if (b.alive[i] !== 1) continue;
     const plot = kindOf(ctx.content, b, i).plot;
     if (plot === null || !hasRoadAccess(ctx, i) || footprintUnderWater(state, i)) continue;
+    // Nobody cuts or carts on a plot that is switched off; a carter who is already out still comes.
+    if ((b.walkersOut[i] as number) === 0 && isSwitchedOff(ctx, i)) continue;
     const row = i * stock.width;
     for (let g = 0; g < stock.width && g < out.length; g++) {
       if ((stock.data[row + g] as number) > 0) {
@@ -124,7 +142,7 @@ function storeHolding(ctx: SimContext, sells: VendorDef["sells"]): number {
     let holds = false;
     const row = i * stock.width;
     for (let g = 0; g < stock.width && !holds; g++) holds = (stock.data[row + g] as number) > 0 && acceptsCategory(sells, goods[g]?.category);
-    if (holds && hasRoadAccess(ctx, i)) best = i;
+    if (holds && hasRoadAccess(ctx, i) && !isSwitchedOff(ctx, i)) best = i;
   }
   return best;
 }
@@ -144,7 +162,7 @@ function giveFoodHands(ctx: SimContext, pool: number, crews: Int32Array): number
     for (let i = 0; i < b.highWater && left > 0; i++) {
       if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE) continue;
       const vendor = kindOf(content, b, i).vendor;
-      if (vendor === null || !hasRoadAccess(ctx, i)) continue;
+      if (vendor === null || !hasRoadAccess(ctx, i) || isSwitchedOff(ctx, i)) continue;
       const own = wideRowSum(state.stock, i);
       const lacks = (crews[i] as number) > 0 ? 0 : workingCrew(content, workersNeededBy(ctx, i));
       if (step === 0) {
@@ -194,8 +212,9 @@ function assignLabour(ctx: SimContext): void {
   if (state.sandbox === 1 || count === 0) return;
   const content = ctx.content;
   const list = order.subarray(0, count);
+  readRanks(ctx);
   list.sort((p, q) => {
-    const bySector = kindOf(content, b, p).sector - kindOf(content, b, q).sector;
+    const bySector = rankOf(kindOf(content, b, p).sector) - rankOf(kindOf(content, b, q).sector);
     if (bySector !== 0) return bySector;
     const byAge = (b.builtDay[p] as number) - (b.builtDay[q] as number);
     return byAge !== 0 ? byAge : p - q;
@@ -241,26 +260,27 @@ function assignLabour(ctx: SimContext): void {
  * with the hands it will then ask for; what the pool has left, up to the plot's own crew,
  * is the answer. The harvest hands rule is left out: it moves hands in the month of the cut,
  * not in the growing season. The food hands rule is counted as it stands today: the stalls
- * and stores it serves get their smallest crews ahead of every plot. In a
- * sandbox city labour is not counted: the full crew.
+ * and stores it serves get their smallest crews ahead of every plot. A plot that is switched
+ * off can count on nobody. In a sandbox city labour is not counted: the full crew.
  */
 export function handsForIdlePlot(ctx: SimContext, slot: number): number {
   const state = ctx.state;
   const b = state.buildings;
   const content = ctx.content;
   const own = kindOf(content, b, slot);
-  if (!hasRoadAccess(ctx, slot)) return 0;
+  if (!hasRoadAccess(ctx, slot) || isSwitchedOff(ctx, slot)) return 0;
   const wanted = workersNeeded(own, b.w[slot] as number, b.h[slot] as number, PLOT_SOWN);
   if (state.sandbox === 1) return wanted;
   let pool = takeCensus(ctx, census).workforce;
   if (crews.length < b.highWater) crews = new Int32Array(b.capacity);
   crews.fill(0, 0, b.highWater);
   giveFoodHands(ctx, pool, crews);
+  readRanks(ctx);
   for (let i = 0; i < b.highWater && pool > 0; i++) {
-    if (i === slot || b.alive[i] !== 1 || !hasRoadAccess(ctx, i)) continue;
+    if (i === slot || b.alive[i] !== 1 || !hasRoadAccess(ctx, i) || isSwitchedOff(ctx, i)) continue;
     const kind = kindOf(content, b, i);
     // Served before this plot: an earlier sector, or the same sector and older (then the lower slot).
-    const bySector = kind.sector - own.sector;
+    const bySector = rankOf(kind.sector) - rankOf(own.sector);
     const byAge = (b.builtDay[i] as number) - (b.builtDay[slot] as number);
     if (bySector > 0 || (bySector === 0 && (byAge > 0 || (byAge === 0 && i > slot)))) {
       // Served after it, but the food hands come first.

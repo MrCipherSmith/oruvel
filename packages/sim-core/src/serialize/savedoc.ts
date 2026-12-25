@@ -54,7 +54,14 @@ import type { IntArray } from "../kernel/hash";
 //     `questionKinds`. A version 7 save of mission 1 gets the questions the mission had when
 //     version 8 was released, none of them asked yet; any other city none
 //     (packages/save/src/migrations/v7_to_v8.ts). The ledger gained the line `ledger.questions`.
-export const SAVE_VERSION = 8;
+//  9  A town that pays its own way (decision D_m2_purse): city fields `townRules`, `taxStep`,
+//     `wageStep`, `maxFamilies`, `fullStoreYear`, `sectorOrder`, `sectorsOff`; building column
+//     `off`; id table `sectors`. A version 8 save gets the state of a town that has none of it:
+//     no town rules, the default steps and the default order, nothing switched off
+//     (packages/save/src/migrations/v8_to_v9.ts). The ledger gained the lines `ledger.tax` and
+//     `ledger.wages`, the annals the fields `tax`, `wages` and `wagesUnpaid`, the steps the
+//     kind `housing_tier`; all of them are matched by name.
+export const SAVE_VERSION = 9;
 
 /** Columns or layers by name. Every array of one table has the same length. */
 export type ArrayTable = Record<string, IntArray>;
@@ -94,6 +101,8 @@ export interface SaveDoc {
     questionKinds: string[];
     /** Fields of a row of the annals, in the order of `city.annals` and `city.annalNow`. */
     annalFields: string[];
+    /** Labour sectors in the order of `city.sectorsOff` and of the numbers in `city.sectorOrder`. */
+    sectors: string[];
   };
   grid: { width: number; height: number; layers: ArrayTable };
   /** `slots` is the store's high-water mark; each column holds exactly that many entries. */
@@ -152,6 +161,11 @@ export interface SaveDoc {
     questionsMet: number;
     questionsMissed: number;
     questionsDeclined: number;
+    townRules: number;
+    taxStep: number;
+    wageStep: number;
+    maxFamilies: number;
+    fullStoreYear: number;
     /** Rings booked per ledger line, this calendar year and the one before; one entry per `idTables.ledgerLines`. */
     ledgerThisYear: Int32Array;
     ledgerLastYear: Int32Array;
@@ -160,6 +174,10 @@ export interface SaveDoc {
     allowedRoads: Uint8Array;
     /** 1 per building kind that may be bought on debt, in the order of `idTables.buildings`. */
     debtKinds: Uint8Array;
+    /** Position to index into `idTables.sectors`. */
+    sectorOrder: Uint8Array;
+    /** 1 per sector that is switched off, in the order of `idTables.sectors`. */
+    sectorsOff: Uint8Array;
     /** The goals as triples (kind, subject, target); a "stock" subject is an index into `idTables.goods` plus one. */
     goals: Int32Array;
     /** The Council's steps as fours (kind, subject, target, rings); a "stock" subject is an index into `idTables.goods` plus one. */

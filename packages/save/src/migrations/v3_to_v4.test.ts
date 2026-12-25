@@ -75,7 +75,7 @@ describe("migration from save version 3 to 4", () => {
     expect(sim.view.mission).toMatchObject({ yearlyAllowance: 0, rescueGiftWaiting: content.economy.rescueGift });
     expect(sim.view.city()).toMatchObject({ fundsState: "funds.fine", lowFundsBelow: 0 });
     expect(sim.view.ledger().lines.map((line) => [line.line, line.thisYear])).toEqual([
-      ["ledger.construction", 0], ["ledger.repairs", 0], ["ledger.gifts", 0], ["ledger.allowance", 0], ["ledger.steps", 0], ["ledger.questions", 0],
+      ["ledger.construction", 0], ["ledger.repairs", 0], ["ledger.gifts", 0], ["ledger.allowance", 0], ["ledger.steps", 0], ["ledger.questions", 0], ["ledger.tax", 0], ["ledger.wages", 0],
     ]);
     for (let i = 0; i < 1000; i++) {
       sim.step();

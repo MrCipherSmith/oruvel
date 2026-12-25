@@ -47,6 +47,8 @@ export interface BuildingStore extends SlotStore {
   burnDays: Uint8Array;
   /** 0 = sound; 1 = rubble of its kind, keeping the footprint; 2 = rebuilt from rubble (systems/risk/fire.ts). */
   ruin: Uint8Array;
+  /** 1 while the steward keeps the building switched off: it asks for no hands and does not work (systems/economy/orders.ts). */
+  off: Uint8Array;
 }
 
 /** Values of the column `ruin`. */
@@ -63,7 +65,7 @@ export const BUILDING_COLUMN_NAMES = [
   "alive", "gen", "kind", "x", "y", "state", "timer", "walkerPlusOne",
   "w", "h", "builtDay", "staff", "walkersOut", "report", "tier", "residents", "arriving",
   "riseCount", "fallCount", "failCode", "vacantMonths", "cropPlusOne", "work",
-  "fireRisk", "burnDays", "ruin",
+  "fireRisk", "burnDays", "ruin", "off",
 ] as const;
 
 // Compile-time check: the list above names every column of the store.
@@ -101,6 +103,7 @@ export function createBuildingStore(capacity: number): BuildingStore {
     fireRisk: new Uint8Array(capacity),
     burnDays: new Uint8Array(capacity),
     ruin: new Uint8Array(capacity),
+    off: new Uint8Array(capacity),
   };
 }
 

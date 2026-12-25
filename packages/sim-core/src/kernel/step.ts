@@ -1,10 +1,13 @@
 // The two ways time and commands touch the state. `applyQueue` is the ONE routine that
 // applies commands; `stepTick` calls it at the start of a tick, and the public
 // `applyCommands()` calls it alone, without advancing time (FR-TIME-02, API-M1).
+// Which systems a tick runs and in what order, with the places kept for the systems still to
+// come, is written down in one place: `SYSTEM_ORDER` in scheduler.ts.
 import type { Command, Rejection } from "../api/commands";
 import type { Failure } from "../systems/build/build";
 import { demolishArea, fail, placeBuilding, placeLots, placePlot, placeRoad, undoLastPlacement } from "../systems/build/build";
 import { applyDevCommand } from "../systems/dev/dev";
+import { setSectorOrder, setTaxStep, setWageStep, switchBuilding, switchSector } from "../systems/economy/orders";
 import { MISSION_LOST, continueMission } from "../systems/mission/mission";
 import { answerQuestion } from "../systems/mission/question";
 import { rebuild } from "../systems/risk/fire";
@@ -27,6 +30,11 @@ function applyCommand(ctx: SimContext, schedule: Schedule<SimContext>, command: 
     case "rebuild": return rebuild(ctx, command);
     case "continueMission": return continueMission(ctx, command);
     case "answerQuestion": return answerQuestion(ctx, command);
+    case "setTaxStep": return setTaxStep(ctx, command);
+    case "setWageStep": return setWageStep(ctx, command);
+    case "setSectorOrder": return setSectorOrder(ctx, command);
+    case "switchSector": return switchSector(ctx, command);
+    case "switchBuilding": return switchBuilding(ctx, command);
     case "devGrantFunds":
     case "devSetNextFlood":
     case "devFillStorage":

@@ -67,6 +67,13 @@ export interface SettlerPlan {
   readonly questions?: QuestionPolicy;
   /** Only the question of this year (from 1) is taken on, the others are declined: to measure one by itself. Absent: every year. */
   readonly questionYear?: number;
+  /**
+   * The hall and the reckoners of a town that pays its own way (mission 2; decision D_m2_purse),
+   * absent for a mission whose Council pays. The hall is built once so many live in the town,
+   * then one reckoner for every so many residents. Neither waits for free hands: without them
+   * no tax comes in. The settler leaves tax and wages at the default steps.
+   */
+  readonly purse?: { readonly hall: string; readonly reckoner: string; readonly hallAtResidents: number; readonly reckonerResidentsEach: number };
   /** Jobs a new building may create beyond the present workforce. */
   readonly labourSlack: number;
   /**
@@ -209,6 +216,13 @@ export function parsePlan(doc: unknown): SettlerPlan {
   }
   const questions = read(doc, "questions");
   if (questions !== undefined && !(QUESTION_POLICIES as readonly unknown[]).includes(questions)) throw new Error(`settler plan: questions must be one of ${QUESTION_POLICIES.join(", ")}`);
+  if (read(doc, "purse") !== undefined) {
+    for (const key of ["purse.hall", "purse.reckoner"]) if (typeof read(doc, key) !== "string") throw new Error(`settler plan: ${key} must be an id`);
+    for (const key of ["purse.hallAtResidents", "purse.reckonerResidentsEach"]) {
+      const value = read(doc, key);
+      if (typeof value !== "number" || !Number.isInteger(value) || value < 1) throw new Error(`settler plan: ${key} must be a whole number from 1`);
+    }
+  }
   const careless = read(doc, "careless");
   if (careless !== undefined) {
     const maxPosts = read(doc, "careless.maxPosts");

@@ -7,8 +7,9 @@
 // by in it. Lines of this version: construction (roads, buildings and plots, less what
 // clearing and "undo" paid back), repairs (rebuilding rubble), gifts (rings given to the
 // city once: the Council's rescue gift), allowance (what the Council sends every year) and
-// steps (what the Council pays for steps the town reaches: systems/mission/steps.ts) and
-// questions (what it pays for a question met: systems/mission/question.ts). Tax, wages and trade add their lines with their systems.
+// steps (what the Council pays for steps the town reaches: systems/mission/steps.ts),
+// questions (what it pays for a question met: systems/mission/question.ts), tax and wages
+// (systems/economy/month.ts). Trade adds its lines with its system.
 //
 // THE COUNCIL'S PURSE (PRD FR-ECON-01, FR-ECON-06; the owner's decision "debt with a safety
 // net"). A town may build on debt down to its `debtLimit` (systems/build/build.ts): the
@@ -45,11 +46,11 @@
 // DEBT ENDS NO MISSION (decision D_town_lost). A purse at the limit buys nothing more, and a
 // town that suffers from it empties like a town in any other trouble: that one ending is in
 // systems/mission/trouble.ts.
-// NOT BUILT YET: the Kept Word that can withhold the rescue gift (FR-MISS-08, mission 3),
-// the stop of imports in debt (trade, mission 4), and the wages a town pays itself
-// (FR-ECON-06, mission 2): at the debt limit they stop, so the hands stay at home and wells,
-// stalls and fields stand still. Where the Council pays the wages (mission 1) it goes on
-// paying them whatever the purse holds. The annals then gain a field for unpaid wages.
+// Wages at the limit are paid as far as the purse goes and the hands stay at work
+// (systems/economy/month.ts). Where the Council pays the wages (mission 1) it goes on paying
+// them whatever the purse holds.
+// NOT BUILT YET: the Kept Word that can withhold the rescue gift (FR-MISS-08, mission 3) and
+// the stop of imports in debt (trade, mission 4).
 //
 // THE START VALUES of a mission are read once, when the city is made (`readMissionStart`),
 // and copied into the state: the start date as the first tick, the purse, whether the
@@ -78,7 +79,7 @@ import { acceptsCategory, dayOfTick, hasRoadAccess, kindOf, storageRoom } from "
 // ------------------------------------------------------------------------------- ledger
 
 /** The lines of the yearly ledger. Each is a text key. New lines are added at the end. */
-export const LEDGER_LINES = ["ledger.construction", "ledger.repairs", "ledger.gifts", "ledger.allowance", "ledger.steps", "ledger.questions"] as const;
+export const LEDGER_LINES = ["ledger.construction", "ledger.repairs", "ledger.gifts", "ledger.allowance", "ledger.steps", "ledger.questions", "ledger.tax", "ledger.wages"] as const;
 export type LedgerLine = (typeof LEDGER_LINES)[number];
 export const LEDGER_CONSTRUCTION = 0;
 export const LEDGER_REPAIRS = 1;
@@ -86,6 +87,8 @@ export const LEDGER_GIFTS = 2;
 export const LEDGER_ALLOWANCE = 3;
 export const LEDGER_STEPS = 4;
 export const LEDGER_QUESTIONS = 5;
+export const LEDGER_TAX = 6;
+export const LEDGER_WAGES = 7;
 
 /** Moves `amount` rings into the purse (out of it when negative) and books them on a line of this year. */
 export function book(state: SimState, line: number, amount: number): void {
@@ -122,8 +125,8 @@ export function fundsStateOf(state: SimState): FundsState {
   return state.funds < state.lowFunds ? "funds.low" : "funds.fine";
 }
 
-/** Books rings the Council sends. False, and nothing booked, for no rings or more than the purse could hold. */
-export function bookFromCouncil(state: SimState, line: number, amount: number): boolean {
+/** Books rings that come into the purse. False, and nothing booked, for no rings or more than the purse could hold. */
+export function bookIncome(state: SimState, line: number, amount: number): boolean {
   const booked = state.ledgerThisYear[line] as number;
   if (amount <= 0 || amount > INT32_MAX - (state.funds > booked ? state.funds : booked)) return false;
   book(state, line, amount);
@@ -133,7 +136,7 @@ export function bookFromCouncil(state: SimState, line: number, amount: number): 
 /** Books rings the Council sends and reports them with their reason. */
 function councilSends(ctx: SimContext, line: number, reason: CouncilGiftReason, amount: number): boolean {
   const state = ctx.state;
-  if (!bookFromCouncil(state, line, amount)) return false;
+  if (!bookIncome(state, line, amount)) return false;
   ctx.events.push({ kind: "councilGift", reason, amount, funds: state.funds });
   return true;
 }
@@ -230,6 +233,8 @@ export interface MissionStart {
   rescueGift: number;
   /** Units of grain the Council sends to the first granary; 0 = none. */
   councilGrain: number;
+  /** Families a month at the most; 0 = the housing table's number. */
+  maxFamilies: number;
   missionLimits: number;
   allowedBuildings: Uint8Array;
   allowedRoads: Uint8Array;
@@ -268,6 +273,7 @@ export function readMissionStart(content: ContentDb, mission: MissionDef): Missi
     readonly councilPaysWages?: unknown; readonly allowedRoads?: unknown; readonly allowedBuildings?: unknown; readonly goals?: unknown;
     readonly yearlyAllowance?: unknown; readonly lowFunds?: unknown; readonly councilGrain?: unknown;
     readonly debtLimit?: unknown; readonly debtOnlyFor?: unknown; readonly rescueGift?: unknown;
+    readonly maxFamiliesPerMonth?: unknown;
   };
   const allowance = spec.yearlyAllowance === undefined ? 0 : spec.yearlyAllowance;
   const lowFunds = spec.lowFunds === undefined ? 0 : spec.lowFunds;
@@ -281,6 +287,8 @@ export function readMissionStart(content: ContentDb, mission: MissionDef): Missi
   // A store's stock is counted in 16 bits.
   const grain = spec.councilGrain === undefined ? 0 : spec.councilGrain;
   if (!isInt(grain) || grain < 0 || grain > MAX_COUNCIL_GRAIN) badMission("councilGrain");
+  const maxFamilies = spec.maxFamiliesPerMonth ?? 0;
+  if (!isInt(maxFamilies) || maxFamilies < 0) badMission("maxFamiliesPerMonth");
   const calendar = content.calendar;
   const real = isInt(spec.startFunds);
   // The date: a year counted from 1, a month index and a day index, as the content compiles them.
@@ -334,6 +342,7 @@ export function readMissionStart(content: ContentDb, mission: MissionDef): Missi
     rescueGift: rescueGift as number,
     // The Council's grain is for real missions too.
     councilGrain: real ? (grain as number) : 0,
+    maxFamilies: maxFamilies as number,
     missionLimits: limited ? 1 : 0,
     allowedBuildings: flagsOf(spec.allowedBuildings, content.buildings.length, "allowedBuildings"),
     allowedRoads: flagsOf(spec.allowedRoads, content.roads.length, "allowedRoads"),
@@ -361,6 +370,14 @@ export function residentsOf(state: SimState): number {
   const b = state.buildings;
   let people = 0;
   for (let i = 0; i < b.highWater; i++) if (b.alive[i] === 1) people += b.residents[i] as number;
+  return people;
+}
+
+/** People living in houses of a tier (an index) or a better one. */
+export function residentsInTier(state: SimState, tier: number): number {
+  const b = state.buildings;
+  let people = 0;
+  for (let i = 0; i < b.highWater; i++) if (b.alive[i] === 1 && (b.tier[i] as number) >= tier) people += b.residents[i] as number;
   return people;
 }
 
@@ -393,17 +410,13 @@ export function goalValue(ctx: SimContext, index: number): number {
   const state = ctx.state;
   const kind = state.goals[index * GOAL_FIELDS] as number;
   const subject = state.goals[index * GOAL_FIELDS + 1] as number;
-  const b = state.buildings;
   switch (kind) {
     case GOAL_POPULATION:
       return residentsOf(state);
     case GOAL_STOCK:
       return unitsInStores(ctx, subject - 1);
-    case GOAL_HOUSING_TIER: {
-      let people = 0;
-      for (let i = 0; i < b.highWater; i++) if (b.alive[i] === 1 && (b.tier[i] as number) >= subject) people += b.residents[i] as number;
-      return people;
-    }
+    case GOAL_HOUSING_TIER:
+      return residentsInTier(state, subject);
     case GOAL_FUNDS:
       return state.funds;
     default:

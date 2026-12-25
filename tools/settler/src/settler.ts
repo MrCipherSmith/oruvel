@@ -100,6 +100,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     post: indexOf(content.buildings, plan.post), plot: indexOf(content.buildings, plan.plot),
   };
   indexOf(content.roads, plan.road);
+  const purse = plan.purse === undefined ? null : { ...plan.purse, hallKind: indexOf(content.buildings, plan.purse.hall), reckonerKind: indexOf(content.buildings, plan.purse.reckoner) };
   const kindDef = (index: number): ContentDb["buildings"][number] => content.buildings[index] as ContentDb["buildings"][number];
   const plotDef = kindDef(kinds.plot).plot;
   if (plotDef === null) throw new Error(`settler plan: "${plan.plot}" is not a plot kind`);
@@ -397,10 +398,10 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
    * A job building on the civic strip of a street: it must touch a road, which the view does
    * not insist on, and lies nearest to the middle of the town. Ties are drawn.
    */
-  function civic(view: SimView, kind: number, id: string, jobsMatter: boolean, town: Town, farthest = false): Wish {
+  function civic(view: SimView, kind: number, id: string, jobsMatter: boolean, town: Town, farthest = false, spendable = view.funds - plan.reserveFunds): Wish {
     if (site === null) return NOTHING;
     const def = kindDef(kind);
-    if (!affordable(view, view.placementCost(id))) return blocked("settler.reserve");
+    if (view.placementCost(id) > spendable) return blocked("settler.reserve");
     if (jobsMatter && town.fullJobs + def.workers > view.city().workforce + plan.labourSlack) return blocked("settler.hands");
     const { width, height, layers } = view.grid;
     const keep = reserved();
@@ -470,6 +471,52 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     if (view.city().population < plan.services.firstPostAtResidents) return NOTHING;
     const wanted = Math.min(plan.careless?.maxPosts ?? Infinity, Math.ceil(have(town, kinds.house) / plan.services.postLotsEach)) + pursuit(view).posts;
     return have(town, kinds.post) >= wanted ? NOTHING : civic(view, kinds.post, plan.post, true, town, plan.careless?.postAtStreetEnd === true);
+  }
+
+  /**
+   * A building too large for the civic strip: beside any path of the town or of the road to it,
+   * off the ground kept for streets and lots, as near the middle of the town as it fits.
+   */
+  function beside(view: SimView, kind: number, id: string): Wish {
+    if (site === null) return NOTHING;
+    const def = kindDef(kind);
+    const { width, height, layers } = view.grid;
+    const keep = reserved();
+    const [c0] = civicSpan(site, plan.streets.civicColumns);
+    const places: { x: number; y: number; far: number }[] = [];
+    for (let y = 1; y + def.h < height; y++) {
+      for (let x = 1; x + def.w < width; x++) {
+        const rect: Rect = { x0: x, y0: y, x1: x + def.w - 1, y1: y + def.h - 1 };
+        let touches = false;
+        for (let k = 0; k < def.w && !touches; k++) touches = layers.road[(y - 1) * width + x + k] !== 0 || layers.road[(y + def.h) * width + x + k] !== 0;
+        for (let k = 0; k < def.h && !touches; k++) touches = layers.road[(y + k) * width + x - 1] !== 0 || layers.road[(y + k) * width + x + def.w] !== 0;
+        if (touches && !keep.some((strip) => overlaps(strip, rect))) places.push({ x, y, far: Math.max(Math.abs(x - c0), Math.abs(y - site.row)) });
+      }
+    }
+    places.sort((p, q) => p.far - q.far || p.y - q.y || p.x - q.x);
+    let reason = "settler.noPlace";
+    for (const { x, y } of places) {
+      const answer = noted(view.canPlaceBuilding(id, x, y), id, x, y);
+      if (answer === null) return order({ kind: "placeBuilding", building: id, x, y });
+      reason = answer;
+    }
+    return blocked(reason);
+  }
+
+  /**
+   * The tax hall, once the town is worth taxing, and then its reckoners. The Council lends for
+   * both, so they may take the purse below the plan's reserve; but the hall waits until the
+   * reckoner can be paid for as well, because alone it only costs wages.
+   */
+  function hall(view: SimView, town: Town): Wish {
+    if (purse === null || have(town, purse.hallKind) > 0 || view.city().population < purse.hallAtResidents) return NOTHING;
+    if (view.spendable(purse.hall) < view.placementCost(purse.hall) + view.placementCost(purse.reckoner)) return blocked("settler.reserve");
+    return beside(view, purse.hallKind, purse.hall);
+  }
+  function reckoner(view: SimView, town: Town): Wish {
+    if (purse === null || have(town, purse.hallKind) === 0) return NOTHING;
+    const wanted = Math.max(1, Math.ceil(view.city().population / purse.reckonerResidentsEach));
+    return have(town, purse.reckonerKind) >= wanted ? NOTHING : civic(view, purse.reckonerKind, purse.reckoner, false, town, false, view.spendable(purse.reckoner));
   }
 
   /** A well where it reaches most of the houses that have no water. */
@@ -593,6 +640,8 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
       { name: "lots", wish: (view) => lots(view, town) },
       { name: "well", wish: (view) => well(view, town) },
       { name: "plots", wish: (view) => plots(view, town) },
+      { name: "hall", wish: (view) => hall(view, town) },
+      { name: "reckoner", wish: (view) => reckoner(view, town) },
       { name: "clearStalls", wish: (view) => clearStalls(view, town) },
       { name: "stall", wish: (view) => stall(view, town) },
       { name: "post", wish: (view) => post(view, town) },

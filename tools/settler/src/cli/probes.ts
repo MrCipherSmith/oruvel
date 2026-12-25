@@ -10,7 +10,7 @@ import type { RunReport } from "../run";
 import { loadWorld } from "../world";
 import type { World } from "../world";
 
-const world = loadWorld();
+const world = await loadWorld();
 const { content, map, mission } = world.start;
 const YEARS = 6;
 const SEEDS = [1, 2, 3, 4, 5];

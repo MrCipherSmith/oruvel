@@ -7,7 +7,7 @@
 // As in the game shell, the city is autosaved when the page is hidden or left
 // (`visibilitychange`, `pagehide`) if it changed since the last save.
 
-import { loadBaseContent } from "@rc/content";
+import { loadBaseContent, loadContentFor, type ContentDb } from "@rc/content";
 import {
   AUTOSAVE_RING_SIZE,
   SAVE_FILE_EXTENSION,
@@ -16,6 +16,7 @@ import {
   detectCompression,
   dropRetiredGoods,
   estimateStorage,
+  fileToEnvelope,
   isPersisted,
   requestPersistence,
   saveFileBlob,
@@ -146,7 +147,21 @@ export function mountSavePanel(root: HTMLElement): SavePanel {
   const content = loadBaseContent();
   const compression = detectCompression();
   const service = createSaveService({ storage: createIndexedDbStorage(), compression });
-  const revive = (doc: SaveDoc): Sim => loadSim(content, dropRetiredGoods(doc, content).doc);
+  // A save is opened with the data of the mission it names in its header. The document is
+  // revived without waiting, so the data it needs is fetched before (`fetchContentOf`).
+  const contents = new Map<string, ContentDb>();
+  const fetchContentOf = async (missionId: string): Promise<void> => {
+    if (!contents.has(missionId)) contents.set(missionId, await loadContentFor(missionId));
+  };
+  const fetchContentOfSlots = async (wanted: (slot: SlotInfo) => boolean): Promise<void> => {
+    const index = await service.list();
+    if (!index.ok) return;
+    for (const slot of index.value.slots) if (slot.header !== null && wanted(slot)) await fetchContentOf(slot.header.missionId);
+  };
+  const revive = (doc: SaveDoc): Sim => {
+    const own = contents.get(doc.missionId) ?? content;
+    return loadSim(own, dropRetiredGoods(doc, own).doc);
+  };
 
   let city: DevCity = createDevCity(content, DEFAULT_SIDE, DEFAULT_SEED);
   let dirty = true;
@@ -237,6 +252,7 @@ export function mountSavePanel(root: HTMLElement): SavePanel {
     },
     async load(slotId) {
       const startedAt = performance.now();
+      await fetchContentOfSlots((slot) => slot.slotId === slotId);
       const result = await service.load(slotId, revive);
       if (!result.ok) {
         return failed(result);
@@ -246,6 +262,7 @@ export function mountSavePanel(root: HTMLElement): SavePanel {
     },
     async loadNewest() {
       const startedAt = performance.now();
+      await fetchContentOfSlots(() => true);
       const result = await service.loadNewest(AUTOSAVE_RING, revive);
       if (!result.ok) {
         return failed(result);
@@ -279,6 +296,8 @@ export function mountSavePanel(root: HTMLElement): SavePanel {
       const bytes = new Uint8Array(await file.arrayBuffer());
       // The file is checked in full, the document included, before anything is stored.
       let hash = 0;
+      const envelope = fileToEnvelope(bytes);
+      if (envelope.ok) await fetchContentOf(envelope.value.missionId);
       const result: SaveResult<{ slot: SlotInfo }> = await service.importSave(bytes, {
         validate: (doc) => {
           const sim = revive(doc);
