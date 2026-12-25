@@ -51,7 +51,7 @@ describe("arrivals: the one thing that holds more back", () => {
 
   it("no lot, then too few places, then the mood", () => {
     const town = land();
-    expect(town.view.arrivals()).toEqual({ most: housing.migrationMaxFamiliesPerMonth, onTheWay: 0, due: 0, ifMonthBegan: 0, hold: "noLots" });
+    expect(town.view.arrivals()).toEqual({ most: MOST, onTheWay: 0, due: 0, ifMonthBegan: 0, hold: "noLots" });
     expect(town.order(street, placeLots("house_lot", 20, 4, 21, 5))).toEqual([]);
     expect(town.view.arrivals()).toMatchObject({ ifMonthBegan: 2, hold: "fewLots" });
     expect(town.order(placeLots("house_lot", 2, 4, 19, 5))).toEqual([]);
