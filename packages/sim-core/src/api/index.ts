@@ -51,7 +51,7 @@ export type { ArrivalHold, ArrivalsAnswer } from "../systems/housing/arrivals";
 export { HOUSE_NEEDS } from "../systems/housing/housing";
 export type { HouseNeed, NeedLine } from "../systems/housing/housing";
 export type { PlotForecast, PlotGroundAnswer } from "../systems/farm/farm";
-export type { PatrolAnswer, PatrolBlock } from "../systems/walkers/round";
+export type { PatrolAnswer, PatrolBlock, RoundHouse } from "../systems/walkers/round";
 export {
   WALKER_BUY, WALKER_BUY_BACK, WALKER_CART, WALKER_CART_BACK, WALKER_LEAVE, WALKER_MIGRATE, WALKER_PATROL,
   WALKER_RETURN, WALKER_TASKS,

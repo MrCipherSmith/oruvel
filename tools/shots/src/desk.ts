@@ -3,7 +3,7 @@
 //
 //   - the overview: a press and a drag on it move the view, it
 //     folds and opens by its button and its key, and covers nothing else in three windows
-//   - the layers: the row's buttons, L round all of them, Shift and a digit, Escape; each one
+//   - the layers at hand: the row's buttons, L round the three, Shift and a digit, Escape; each one
 //     marks the town and has its legend
 //   - moving: keys, Shift, the edge of the window (not over a panel, not under a menu, not when
 //     switched off), the pace; an open window stops the camera and scrolls its own page
@@ -28,7 +28,8 @@ const TALL = { width: 402, height: 874 } as const;
 const ROAD_ROW = 8;
 const ROAD_END = { x: 45, y: ROAD_ROW };
 const LOTS = { from: { x: 52, y: 9 }, to: { x: 57, y: 10 } };
-const LAYERS = ["water", "food", "fire", "silt", "flood"] as const;
+/** The three at hand in a young town; the list of all of them is walked by `--layers`. */
+const LAYERS = ["water", "food", "fire"] as const;
 
 interface Point { readonly x: number; readonly y: number }
 interface Box { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }

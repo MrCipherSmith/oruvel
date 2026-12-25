@@ -1,8 +1,8 @@
 // The overview of the valley and the map's layers: the geometry, what each layer says of a
 // town built by commands, the picture of the tiles, and how seldom it is drawn. No clock, no
 // canvas: time is a number and the drawing function a note.
-import { loadOverview, textCatalogues } from "@rc/content";
-import type { Command, Sim } from "@rc/sim-core";
+import { loadContentFor, loadOverview, textCatalogues, type MissionDef } from "@rc/content";
+import { createSim, type Command, type Sim } from "@rc/sim-core";
 import type { LayerRequest } from "@rc/render-babylon";
 import type { OverviewFrame, OverviewSample } from "@rc/ui";
 import { describe, expect, it } from "vitest";
@@ -11,13 +11,16 @@ import { createFloodOutlook } from "../guide/floodOutlook";
 import type { InputSettingsStore } from "../input/settings";
 import { LAYER_KEYS } from "../input/hotkeys";
 import { content, mapFromRows, openLand, rowPath, testSim } from "../loop/testSupport";
-import { LAYER_IDS, LAYER_NAMES, layerPicture, type LayerId, type LayerPicture } from "./layers";
+import { LAYER_IDS, LAYER_NAMES, layerOfKind, layerPicture, layerValue, offeredLayers, signed, type LayerId, type LayerPicture } from "./layers";
 import { createOverview, type OverviewPose } from "./overview";
 import { createProjection } from "./projection";
 import { OVERVIEW_SETTINGS_KEY, keepOverviewOpen, readOverviewOpen } from "./settings";
+import { roundPicture } from "./rounds";
 import { firesOf, paintTiles } from "./tiles";
 
 const tuning = loadOverview();
+/** The second mission's town: it has workshops, gardens, carriers, healers and a tax of its own. */
+const later = await loadContentFor("m02_clay_and_reed");
 
 describe("the overview's projection", () => {
   it("shows the whole valley from every heading, and gives a point back as it took it", () => {
@@ -65,7 +68,7 @@ function town(sim: Sim, commands: readonly Command[]): Sim {
 }
 const build = (building: string, x: number, y: number): Command => ({ kind: "placeBuilding", building, x, y });
 const road = (x0: number, x1: number, y: number): Command => ({ kind: "placeRoad", road: "road_dirt", path: rowPath(x0, x1, y) });
-const layerOf = (sim: Sim, id: LayerId): LayerPicture => layerPicture(id, { view: sim.view, content, flood: createFloodOutlook(sim.view), tuning });
+const layerOf = (sim: Sim, id: LayerId, of = content): LayerPicture => layerPicture(id, { view: sim.view, content: of, flood: createFloodOutlook(sim.view), tuning });
 /** What the layer says at a tile, and over the building there, as keys of the legend. */
 const groundAt = (sim: Sim, picture: LayerPicture, x: number, y: number): string | null =>
   picture.steps[(picture.tiles[y * sim.view.grid.width + x] ?? 0) - 1]?.labelKey ?? null;
@@ -75,11 +78,10 @@ const plateAt = (picture: LayerPicture, x: number, y: number): string | null => 
 };
 
 describe("the map's layers", () => {
-  it("are as many as they have keys, each with a name, a sentence and a legend in both languages", () => {
-    expect(LAYER_IDS.length).toBe(LAYER_KEYS);
-    const sim = testSim(openLand(32, 16));
+  it("have each a name, a sentence and a legend in both languages", () => {
+    const sim = createSim(later, openLand(32, 16), { id: "shell-test" }, 7);
     for (const id of LAYER_IDS) {
-      const picture = layerOf(sim, id);
+      const picture = layerOf(sim, id, later);
       expect(picture.steps.length, id).toBeGreaterThan(1);
       for (const key of [LAYER_NAMES[id], picture.aboutKey, ...picture.steps.map((step) => step.labelKey)]) {
         for (const language of ["ru", "en"] as const) expect(textCatalogues[language][key], `${language} ${key}`).toBeTruthy();
@@ -87,17 +89,41 @@ describe("the map's layers", () => {
     }
   });
 
-  it("tell no two steps of a kind by the colour's hue alone: plates differ in size or stand for a source, ground in lightness", () => {
-    const light = (hex: string): number => [0.299, 0.587, 0.114].reduce((sum, part, i) => sum + part * Number.parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16), 0);
-    const sim = testSim(openLand(32, 16));
+  const light = (hex: string): number => [0.299, 0.587, 0.114].reduce((sum, part, i) => sum + part * Number.parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16), 0);
+  /** The least difference in lightness (0 to 255) between two steps of the ground: about a tenth of the way from black to white. */
+  const LEAST_APART = 24;
+
+  it("tell no two steps of a kind by the colour's hue alone: plates differ in size, ground in lightness", () => {
+    const sim = createSim(later, openLand(32, 16), { id: "shell-test" }, 7);
     for (const id of LAYER_IDS) {
-      const { steps } = layerOf(sim, id);
+      const { steps } = layerOf(sim, id, later);
       for (const [i, a] of steps.entries()) {
         for (const b of steps.slice(i + 1)) {
           if (a.on !== b.on) continue;
           const apart = Math.abs(light(a.colour) - light(b.colour));
-          expect(a.share !== b.share || apart > 24, `${id}: ${a.labelKey} and ${b.labelKey}, ${apart.toFixed(0)} apart`).toBe(true);
+          expect(a.share !== b.share || a.bars !== b.bars || apart > LEAST_APART, `${id}: ${a.labelKey} and ${b.labelKey}, ${apart.toFixed(0)} apart`).toBe(true);
+          if (a.on === "ground") expect(apart, `${id}: ${a.labelKey} and ${b.labelKey}`).toBeGreaterThan(LEAST_APART);
         }
+      }
+    }
+  });
+
+  it("keep their order in greyscale: the ramps of the ground run one way, and trouble has the greater plate and more bars", () => {
+    const sim = testSim(openLand(32, 16));
+    const ramps: Partial<Record<LayerId, number>> = { silt: 3, flood: 3, wanted: 5 };
+    for (const id of LAYER_IDS) {
+      const { steps } = layerOf(sim, id, later);
+      const ground = steps.filter((step) => step.on === "ground").map((step) => light(step.colour));
+      if (ramps[id] !== undefined) {
+        expect(ground.length, id).toBe(ramps[id]);
+        const rises = (ground[1] ?? 0) > (ground[0] ?? 0);
+        for (let i = 1; i < ground.length; i++) expect(((ground[i] ?? 0) - (ground[i - 1] ?? 0)) * (rises ? 1 : -1), `${id}, step ${String(i)}`).toBeGreaterThan(LEAST_APART);
+      }
+      // The first plate of a layer with a source is the source; the rest go from well to trouble.
+      const plates = steps.filter((step) => step.on === "building" && !step.labelKey.endsWith(".source"));
+      for (let i = 1; i < plates.length; i++) {
+        expect(plates[i]?.share ?? 0, id).toBeGreaterThan(plates[i - 1]?.share ?? 1);
+        expect(plates[i]?.bars ?? 0, id).toBeGreaterThan(plates[i - 1]?.bars ?? 0);
       }
     }
   });
@@ -135,6 +161,88 @@ describe("the map's layers", () => {
     expect(plateAt(layerOf(sim, "food"), 4, 4)).toBe(larder === 0 ? "ui.layer.food.none" : larder < tuning.foodMonthsTenths ? "ui.layer.food.short" : "ui.layer.food.has");
   });
 
+  /** A town with one family, and a post that has sent its wardens round. */
+  const watched = (): { sim: Sim; house: number; post: number } => {
+    const sim = town(testSim(openLand(32, 16)), [road(1, 28, 3), build("house_lot", 4, 4), build("watch_post", 12, 4)]);
+    const slotAt = (x: number, y: number): number => sim.view.buildings.slotOf(sim.view.grid.layers.occupant[y * 32 + x] ?? -1);
+    for (let tick = 0; tick < 12_000 && sim.view.city().population === 0; tick++) sim.step();
+    for (let tick = 0; tick < 12_000 && sim.view.buildings.traces(slotAt(12, 4)).length < 3; tick++) sim.step();
+    return { sim, house: slotAt(4, 4), post: slotAt(12, 4) };
+  };
+
+  it("a service: how long the last visit counts, by the core's own timer, and in words on a press", () => {
+    const { sim, house, post } = watched();
+    const service = content.risk.fireService;
+    const all = (content.services[service]?.durationDays ?? 0) * content.calendar.ticksPerDay;
+    const seen = new Set<string>();
+    for (let tick = 0; tick < 6000 && seen.size < 2; tick++) {
+      sim.step();
+      const left = sim.view.buildings.serviceTicksLeft(house, service);
+      const want = left <= 0 ? "none" : left < (all * tuning.serviceLowPercent) / 100 ? "low" : "covered";
+      if (seen.has(want)) continue;
+      seen.add(want);
+      const picture = layerOf(sim, "watch");
+      expect(plateAt(picture, 4, 4)).toBe(`ui.layer.service.${want}`);
+      const said = layerValue(picture, { view: sim.view, content, flood: createFloodOutlook(sim.view), tuning }, { slot: house, tile: 0 });
+      expect(said?.step?.labelKey).toBe(`ui.layer.service.${want}`);
+      expect(said?.value ?? null).toEqual(left <= 0 ? null : { key: "ui.layer.service.value", params: { days: { key: "guide.span.days", count: Math.ceil(left / content.calendar.ticksPerDay) } } });
+    }
+    expect(plateAt(layerOf(sim, "watch"), 12, 4)).toBe("ui.layer.watch.source");
+    expect(groundAt(sim, layerOf(sim, "watch"), 13, 5)).toBe("ui.layer.watch.reach");
+    expect(post).toBeGreaterThanOrEqual(0);
+  });
+
+  it("the walks of a post: the core's traces, newest first, and a mark over every home in their reach", () => {
+    const { sim, house, post } = watched();
+    const rounds = roundPicture(sim.view, content, tuning, post) ?? expect.unreachable("a post has rounds");
+    // One that has only just left the door is no walk yet.
+    expect(rounds.walks).toEqual(sim.view.buildings.traces(post).filter((walk) => walk.length > 1).reverse());
+    const answer = sim.view.buildings.roundHouses(post);
+    expect(answer.map((one) => sim.view.buildings.slotOf(one.building))).toEqual([house]);
+    expect([rounds.passed, rounds.missed]).toEqual(answer[0]?.passed === 0 ? [0, 1] : [1, 0]);
+    expect(rounds.plates.length).toBe(1);
+    expect(roundPicture(sim.view, content, tuning, house)).toBeNull();
+    expect(roundPicture(sim.view, content, tuning, -1)).toBeNull();
+  });
+
+  it("staffing: a building without hands by the greatest plate", () => {
+    const commands = [road(1, 28, 3), build("watch_post", 12, 4)];
+    expect(plateAt(layerOf(town(testSim(openLand(32, 16)), commands), "staffing"), 12, 4)).toBe("ui.layer.staffing.full");
+    // Where hands are counted a town without people has none.
+    const strict = town(createSim(content, openLand(32, 16), { id: "shell-test", startFunds: 2000 } as MissionDef, 7), commands);
+    expect(plateAt(layerOf(strict, "staffing"), 12, 4)).toBe("ui.layer.staffing.nobody");
+  });
+
+  it("the place: the ground by the core's own number, and its sign in the words", () => {
+    const sim = town(createSim(later, openLand(32, 16), { id: "shell-test" }, 7), [road(1, 28, 3), build("kiln", 12, 5), build("garden_bed", 24, 5)]);
+    const picture = layerOf(sim, "wanted", later);
+    const [low = 0, mid = 0, high = 0] = tuning.desirabilitySteps;
+    const names = new Set<string | null>();
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 32; x++) {
+        const value = sim.view.grid.layers.desirability[y * 32 + x] ?? 0;
+        const want = value === 0 ? null : `ui.layer.wanted.${value <= low ? "worst" : value < 0 ? "poor" : value < mid ? "some" : value < high ? "good" : "best"}`;
+        expect(groundAt(sim, picture, x, y)).toBe(want);
+        names.add(want);
+      }
+    }
+    expect(names.size).toBeGreaterThan(3);
+    expect([8, 0, -12].map(signed)).toEqual(["+8", "0", "\u221212"]);
+  });
+
+  it("are offered where the town has what they speak of, and each building kind leads to its own", () => {
+    const { view } = createSim(later, openLand(16, 16), { id: "shell-test" }, 7);
+    expect(offeredLayers(view, later)).toEqual(LAYER_IDS);
+    const first = ["house_lot", "well", "flood_plot", "granary", "food_stall", "watch_post"];
+    const young = { mission: { allowsBuilding: (id: string) => first.includes(id) } } as unknown as typeof view;
+    expect(offeredLayers(young, later)).toEqual(["water", "food", "watch", "fire", "staffing", "silt", "flood"]);
+    const leads = Object.fromEntries(later.buildings.map((kind) => [kind.id, layerOfKind(kind, later)]));
+    expect(leads).toMatchObject({
+      house_lot: null, well: "water", flood_plot: "silt", granary: "food", food_stall: "food", watch_post: "watch", carrier_station: "carriers",
+      healer_hut: "healing", mender_yard: "care", reckoner_office: "tax", steward_hall: "tax", garden_bed: "wanted", kiln: "wanted",
+    });
+  });
+
   it("silt and flood speak of ground only, the silt in rising steps", () => {
     const sim = testSim(mapFromRows("layers", Array.from({ length: 12 }, () => `${".".repeat(12)}ffffff~~`)));
     for (const id of ["silt", "flood"] as const) expect(layerOf(sim, id).plates).toEqual([]);
@@ -162,8 +270,8 @@ describe("the overview's tiles", () => {
   });
 });
 
-function joined(startsOpen = true) {
-  const sim = testSim(openLand(32, 16));
+function joined(startsOpen = true, of = content) {
+  const sim = createSim(of, openLand(32, 16), { id: "shell-test" }, 7);
   let now = 0;
   const pose = { centreX: 15.5, centreY: 7.5, heading: 0, width: 1200, height: 700, tilePixels: 40 };
   const canvas = { clientWidth: 240, clientHeight: 140, width: 0, height: 0 } as HTMLCanvasElement;
@@ -174,7 +282,7 @@ function joined(startsOpen = true) {
   let last: OverviewSample | null = null;
   const frames: OverviewFrame[] = [];
   const overview = createOverview({
-    view: sim.view, content, flood: createFloodOutlook(sim.view), tuning,
+    view: sim.view, content: of, flood: createFloodOutlook(sim.view), tuning,
     pose: (): OverviewPose => ({ ...pose }),
     moveView: (x, y) => void moves.push([Math.round(x), Math.round(y)]),
     showLayer: (layer) => void layers.push(layer),
@@ -256,14 +364,15 @@ describe("the overview at work", () => {
     expect(game.kept).toEqual([false, true]);
   });
 
-  it("goes round the layers with one key, takes one off with its own key, and tells the view each time", () => {
+  it("goes round the three at hand with one key, takes one off with its own key, and tells the view each time", () => {
     const game = joined(false);
+    expect(game.sample().layers.length).toBe(LAYER_KEYS);
     const shown: (string | undefined)[] = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 4; i++) {
       game.overview.nextLayer();
       shown.push(game.sample().layer?.id);
     }
-    expect(shown).toEqual([...LAYER_IDS, undefined]);
+    expect(shown).toEqual(["water", "food", "fire", undefined]);
     game.overview.layerAt(2);
     expect(game.sample().layer?.id).toBe("fire");
     game.overview.layerAt(2);
@@ -271,7 +380,7 @@ describe("the overview at work", () => {
     game.overview.toggleLayer("silt");
     game.overview.clearLayer();
     game.overview.clearLayer();
-    expect(game.layers.length).toBe(10);
+    expect(game.layers.length).toBe(8);
     expect(game.layers.at(-1)).toBeNull();
     // A layer is worked out anew after a change of the town, also with the overview folded.
     game.overview.layerAt(0);
@@ -281,6 +390,36 @@ describe("the overview at work", () => {
     game.overview.touched();
     game.pass(1000, 3);
     expect(game.overview.facts().layerRuns).toBe(runs + 1);
+  });
+
+  it("puts a layer from the list in the place of the one unused longest, and moves no other", () => {
+    const game = joined(false, later);
+    const row = (): string[] => game.sample().layers.map((layer) => layer.id);
+    game.overview.toggleLayer("water");
+    game.overview.toggleLayer("tax");
+    expect(row()).toEqual(["water", "food", "tax"]);
+    game.overview.toggleLayer("silt");
+    expect(row()).toEqual(["water", "silt", "tax"]);
+    game.overview.toggleLayer("water");
+    game.overview.toggleLayer("wanted");
+    expect(row()).toEqual(["water", "silt", "wanted"]);
+    expect(game.sample().groups.flatMap((group) => group.layers.map((layer) => layer.id)).sort()).toEqual([...LAYER_IDS].sort());
+  });
+
+  it("offers the layer that fits what is in hand and shows it only when asked; the key then takes it off", () => {
+    const game = joined(false, later);
+    game.overview.aim(null, "watch_post");
+    expect(game.sample().offer?.id).toBe("watch");
+    expect(game.sample().layer).toBeNull();
+    game.overview.nextLayer();
+    expect(game.sample().layer?.id).toBe("watch");
+    game.overview.nextLayer();
+    expect(game.sample().layer).toBeNull();
+    game.overview.aim(null, "house_lot");
+    expect(game.sample().offer).toBeNull();
+    expect(game.overview.wordsFor({ kind: "tile", x: 3, y: 3 })).toEqual({});
+    game.overview.toggleLayer("wanted");
+    expect(game.overview.wordsFor({ kind: "tile", x: 3, y: 3 }).layer).toMatchObject({ nameKey: "ui.layer.wanted", step: null, value: { params: { value: "0" } } });
   });
 
   it("moves the view to the place under a press, and never off the map", () => {

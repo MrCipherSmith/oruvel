@@ -33,7 +33,7 @@ export type HotkeyAction =
   | { readonly kind: "category"; readonly index: number }
   | { readonly kind: "card"; readonly slot: number }
   | { readonly kind: "problem"; readonly direction: 1 | -1 }
-  /** The map's layers: the next one (after the last, none), and one of them by its place in the row. */
+  /** The map's layers: the fitting one or the next at hand (after the last, none), and one of those at hand by its place in the row. */
   | { readonly kind: "layerNext" }
   | { readonly kind: "layerAt"; readonly slot: number }
   /** Folds the overview of the valley to its button, or opens it. */
@@ -68,8 +68,8 @@ const range = (count: number): number[] => Array.from({ length: count }, (_, ind
  */
 export const CARD_CODES: readonly string[] = ["KeyF", "KeyV", "KeyB", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyJ", "KeyK"];
 
-/** How many layers have a key of their own: as many as the overview has buttons (`overview/layers.ts`). */
-export const LAYER_KEYS = 5;
+/** How many layers have a key: the three at hand, as many as the overview has buttons for (`overview/overview.ts`). */
+export const LAYER_KEYS = 3;
 
 export const HOTKEYS: readonly Hotkey[] = [
   // Move the view: W A S D or the arrow keys.
@@ -107,8 +107,8 @@ export const HOTKEYS: readonly Hotkey[] = [
   key("map", "KeyZ", { kind: "speed", speed: 1 }),
   key("map", "KeyX", { kind: "speed", speed: 2 }),
   key("map", "KeyC", { kind: "speed", speed: 4 }),
-  // The map's layers: L for the next, Shift+1..5 for one of them (D_desktop_controls: a row of
-  // five in place of the PRD's lens wheel and its three last lenses).
+  // The map's layers: Shift+1..3 for one of the three at hand, L for the one that fits what is in
+  // hand or selected, else for the next of the three (D_layers_and_routes).
   key("map", "KeyL", { kind: "layerNext" }),
   ...range(LAYER_KEYS).map((slot) => key("map", `Digit${slot + 1}`, { kind: "layerAt", slot }, "shift")),
   // The overview of the valley: Shift+M. M alone stays with the Valley Map of the campaign.

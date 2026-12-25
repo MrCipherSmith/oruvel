@@ -36,6 +36,7 @@ import { windowClass } from "../windowClass";
 import { BookLink, RefusalBookNote } from "./RefBook";
 import styles from "./DraftBar.module.css";
 import { CheckGlyph, CloseGlyph, TurnBuildingGlyph, WarnGlyph } from "./glyphs";
+import { LayerOfferButton } from "./LayerMarks";
 import plate from "./plate.module.css";
 import { HintWords, hintVerdict } from "./PointerHint";
 
@@ -64,6 +65,7 @@ function InHand({ tool, compact }: { readonly tool: ToolSample; readonly compact
         {entry?.maxSide === undefined ? null : <span class={styles.handCost} data-value="size">{t("ui.tray.size.most", { max: entry.maxSide })}</span>}
         {compact ? null : <span class={styles.next}>{t("ui.hand.tap")}</span>}
       </span>
+      <LayerOfferButton class={`${plate.button} ${styles.away}`} />
       {turn === undefined || !compact ? null : (
         <button type="button" class={`${plate.button} ${styles.away}`} data-testid="hand-turn" aria-label={t("ui.draft.turn")} title={turnTitle(turn.hotkey)} onClick={turnTool}>
           <TurnBuildingGlyph />

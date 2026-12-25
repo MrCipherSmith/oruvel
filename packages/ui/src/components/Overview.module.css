@@ -1,8 +1,8 @@
 /*
  * The overview of the valley: one plate at the lower left, above the dock's row. The map on it
  * is 15rem wide and as high as the whole valley is in the projection of the view (a tile is a
- * rhombus there, 0.574 as high as wide). The layers are words, not glyphs: five short names fit
- * in one line and need no learning.
+ * rhombus there, 0.574 as high as wide). The layers are words, not glyphs: three short names and
+ * the way to the others fit in one line and need no learning.
  */
 .overview {
   display: flex;
@@ -106,6 +106,50 @@
   font-weight: 700;
 }
 
+/* The way to the other layers: no layer itself, so it has no fill of its own. */
+.all {
+  background: none;
+  color: var(--rc-text-muted);
+}
+
+/* The list of all layers, in the place of the map: a heading for each question, its layers under it. */
+.list {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.125rem;
+}
+
+.groupName {
+  margin: 0 0 0.125rem;
+  font-size: var(--rc-text-s);
+  font-weight: 400;
+  color: var(--rc-text-muted);
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.1875rem;
+}
+
+.back {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-block-size: 1.5rem;
+  padding-inline: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+}
+
+.back:hover {
+  background: var(--rc-plate-raised);
+}
+
 .legend {
   flex: 0 1 auto;
   min-block-size: 0;
@@ -133,38 +177,6 @@
   display: flex;
   align-items: center;
   gap: 0.375rem;
-}
-
-/* Ground: a full rhombus, as a tile lies. A building: its plate in its size over a pale footprint. */
-.swatch {
-  position: relative;
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  inline-size: 1.375rem;
-  block-size: 0.875rem;
-}
-
-.swatch {
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-  background: var(--rc-slot-lime-wash-shade);
-}
-
-/* A pale rim round the ground's colour: the darkest silt is seen on the dark plate too. */
-.swatch > span {
-  inline-size: calc(100% - 0.1875rem);
-  block-size: calc(100% - 0.125rem);
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-}
-
-.swatch[data-on="building"] {
-  background: var(--rc-slot-rock-umber);
-}
-
-.swatch[data-on="building"] > span {
-  inline-size: calc(100% * var(--rc-share));
-  block-size: calc(100% * var(--rc-share));
 }
 
 .folded {
@@ -207,10 +219,12 @@
   inline-size: auto;
 }
 
-/* Here the Herald stands beside it, and the row may be lower than the plate. */
+/* Here the Herald stands beside it, and the row may be lower and narrower than the plate. */
 :global(html[data-rc-window="low"]) .overview {
   min-block-size: 0;
-  grid-template-columns: 11rem 11rem;
+  max-inline-size: 100%;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 13rem);
+  grid-template-rows: auto minmax(0, 1fr);
 }
 
 :global(html[data-rc-window="low"]) .header,
@@ -218,23 +232,116 @@
   grid-column: 1 / -1;
 }
 
+/* A low plate has no line to spare: the buttons of the layers stand in the header's, in the place of the title, and the legend has all of the rest beside the map. */
+:global(html[data-rc-window="low"]) .header {
+  grid-row: 1;
+  min-block-size: 2.25rem;
+}
+
+:global(html[data-rc-window="low"]) .overview[data-list="no"] .title {
+  position: absolute;
+  inline-size: var(--rc-hairline);
+  block-size: var(--rc-hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+:global(html[data-rc-window="low"]) .fold {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  margin-inline-start: auto;
+}
+
+:global(html[data-rc-window="low"]) .layers {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  margin-inline-end: 2.5rem;
+}
+
 :global(html[data-rc-window="low"]) .map {
-  grid-row: 2 / 4;
+  grid-row: 2;
   align-self: start;
 }
 
-/* Five buttons in two rows, three and two. */
-:global(html[data-rc-window="low"]) .layers {
+:global(html[data-rc-window="low"]) .legend {
+  grid-row: 2;
+}
+
+/* Beside the map while no layer is shown: the place of the legend. */
+.hint {
+  grid-row: 2;
+  margin: 0;
+  padding: 0.125rem 0.25rem;
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+}
+
+/* The smallest phones held sideways: beside the map a legend showed two of its lines. While a layer is shown it has the plate for itself. */
+@container (max-width: 46rem) {
+  :global(html[data-rc-window="low"]) .overview:not([data-layer=""]) .map {
+    display: none;
+  }
+
+  :global(html[data-rc-window="low"]) .overview:not([data-layer=""]) .legend {
+    grid-column: 1 / -1;
+  }
+
+  :global(html[data-rc-window="low"]) .overview:not([data-layer=""]) .steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem 0.5rem;
+  }
+}
+
+/* The list takes the whole plate, four in a row, high enough for a finger. A low plate leaves the headings out: the order says the same. */
+:global(html[data-rc-window="low"]) .list,
+:global(html[data-rc-window="tall"]) .list {
+  grid-column: 1 / -1;
+  grid-row: 2 / -1;
+}
+
+:global(html[data-rc-window="tall"]) .choices {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+:global(html[data-rc-window="low"]) .layer,
+:global(html[data-rc-window="tall"]) .layer {
+  min-block-size: 2.25rem;
+}
+
+:global(html[data-rc-window="low"]) .list {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-content: start;
+  gap: 0.1875rem;
+  inline-size: 22.375rem;
+  max-inline-size: 100%;
 }
 
-:global(html[data-rc-window="low"]) .layer {
-  grid-column: span 2;
+:global(html[data-rc-window="low"]) .group,
+:global(html[data-rc-window="low"]) .choices {
+  display: contents;
 }
 
-:global(html[data-rc-window="low"]) .layer:nth-child(n + 4) {
-  grid-column: span 3;
+:global(html[data-rc-window="low"]) .groupName {
+  display: none;
+}
+
+:global(html[data-rc-window="tall"]) .list .layer {
+  min-block-size: 2.75rem;
+}
+
+:global(html[data-rc-window="tall"]) .list {
+  gap: 0.5rem;
+}
+
+:global(html[data-rc-window="tall"]) .choices {
+  gap: 0.375rem;
+}
+
+:global(html[data-rc-window="low"]) .back,
+:global(html[data-rc-window="tall"]) .back {
+  min-block-size: 2.25rem;
 }
 
 :global(html[data-rc-window="tall"]) .overview {

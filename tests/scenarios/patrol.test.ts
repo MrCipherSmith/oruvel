@@ -198,6 +198,43 @@ describe("patrol walkers", () => {
       .run(21);
     expect(run.view.walkers.count).toBe(1);
   });
+
+  it("answers which homes its last rounds came by from the very tiles walked, and which it could reach", () => {
+    // A straight road with the post at its west end: homes beside it, one past the end of the round, one off the road.
+    const far = STEP_BUDGET + 6;
+    const run = scenario("houses on the rounds")
+      .given(openLand(far + 6, 12))
+      .at(0, placeRoad("road_dirt", [0, 2], [far + 3, 2]), placeBuilding("watch_post", 0, 1), placeBuilding("house_lot", 6, 3), placeBuilding("house_lot", far, 3))
+      .run(TICKS_PER_DAY * 60);
+    const { view } = run;
+    const post = slotAt(view, 0, 1);
+    const near = slotAt(view, 6, 3);
+    const beyond = slotAt(view, far, 3);
+    const answers = view.buildings.roundHouses(post);
+    const homes = [near, beyond].filter((slot) => (view.buildings.residents[slot] ?? 0) > 0);
+    expect(homes).toContain(near);
+    expect(answers.map((one) => view.buildings.slotOf(one.building))).toEqual(homes);
+    const traces = view.buildings.traces(post);
+    expect(traces.length).toBeGreaterThan(0);
+    const radius = content.walkers.serviceRadius;
+    for (const one of answers) {
+      const slot = view.buildings.slotOf(one.building);
+      const x = view.buildings.x[slot] ?? 0;
+      const y = view.buildings.y[slot] ?? 0;
+      const came = traces.map((trace) => trace.some((tile) => {
+        const tx = tile % view.grid.width;
+        const ty = Math.floor(tile / view.grid.width);
+        return tx >= x - radius && tx < x + (view.buildings.w[slot] ?? 1) + radius && ty >= y - radius && ty < y + (view.buildings.h[slot] ?? 1) + radius;
+      }));
+      expect(one.passed).toBe(came.filter(Boolean).length);
+      expect(one.latest).toBe(came.lastIndexOf(true) < 0 ? -1 : came.length - 1 - came.lastIndexOf(true));
+      expect(one.inReach).toBe(slot === near);
+    }
+    // A home sends nobody; an empty slot answers nothing.
+    expect(view.buildings.roundHouses(near)).toEqual([]);
+    expect(view.buildings.roundHouses(-1)).toEqual([]);
+    expect(view.buildings.desirability(-1)).toBe(0);
+  });
 });
 
 /** Runs until the building in a slot has no patrol walker out, at most `limit` ticks. Returns the ticks run. */

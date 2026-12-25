@@ -28,6 +28,8 @@ export interface LayerStep {
   /** Ground is washed as a whole; a building carries a plate whose size, a share of its footprint, grows with the trouble. */
   readonly on: "ground" | "building";
   readonly share: number;
+  /** Dark bars across the plate of a building: none, one for "take care", two for "trouble". The second sign beside the size, for eyes that do not tell the hues. */
+  readonly bars?: 0 | 1 | 2;
 }
 
 export interface LayerSample {
@@ -38,10 +40,17 @@ export interface LayerSample {
   readonly steps: readonly LayerStep[];
 }
 
+export interface LayerName { readonly id: string; readonly nameKey: TextKey }
+
 export interface OverviewSample {
   readonly open: boolean;
-  readonly layers: readonly { readonly id: string; readonly nameKey: TextKey; readonly cap: string | null }[];
+  /** The three layers at hand: those chosen last, each in its place until another takes it. */
+  readonly layers: readonly (LayerName & { readonly cap: string | null })[];
+  /** All layers of this town, by the question they answer. */
+  readonly groups: readonly { readonly id: string; readonly nameKey: TextKey; readonly layers: readonly LayerName[] }[];
   readonly layer: LayerSample | null;
+  /** The layer that fits what is in hand or selected. It is offered, never shown by itself. */
+  readonly offer: LayerName | null;
   /** The caps of "fold" and "next layer". */
   readonly caps: { readonly fold: string | null; readonly next: string | null };
 }
@@ -62,6 +71,8 @@ export interface OverviewBridge {
 
 export const overview = signal<OverviewSample | null>(null);
 export const overviewFrame = signal<OverviewFrame | null>(null);
+/** The list of all layers stands open in the plate, in the place of the map and the legend. */
+export const layerListOpen = signal(false);
 
 let port: OverviewBridge | null = null;
 let stops: (() => void)[] = [];
@@ -76,11 +87,13 @@ export function connectOverview(next: OverviewBridge | null): void {
   if (next === null) {
     overview.value = null;
     overviewFrame.value = null;
+    layerListOpen.value = false;
     return;
   }
   stops = [
     next.subscribe((now) => {
       overview.value = now;
+      if (!now.open) layerListOpen.value = false;
     }),
     next.watchFrame((frame) => {
       overviewFrame.value = frame;
@@ -88,8 +101,12 @@ export function connectOverview(next: OverviewBridge | null): void {
   ];
 }
 
-/** Escape and the right click, when nothing else is open: the layer goes. False when none was shown. */
+/** Escape and the right click, when nothing else is open: the list of layers closes, then the layer goes. False when there was neither. */
 export function closeOverviewLayer(): boolean {
+  if (layerListOpen.value) {
+    layerListOpen.value = false;
+    return true;
+  }
   if (port === null || (overview.value?.layer ?? null) === null) return false;
   port.clearLayer();
   return true;

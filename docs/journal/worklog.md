@@ -345,3 +345,9 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - On a low window of 667 px the status and the goals no longer overlap: the folded goals, which keep
   the residents since `D_residents_once`, get the room they need, and the time control goes to the
   second row. The browser walk of the desk controls follows `D_one_press_tools`.
+- Layers and rounds, on `feat/m2-layers-and-routes` (`D_layers_and_routes`, roadmap M2-15 to M2-18):
+  seven more layers (four services, tax, staffing, how wanted a place is), three at hand and a list of
+  all, the exact value on a press, the fitting layer offered beside a service building. A selected
+  service building shows its last rounds on the roads and the homes it passed or missed. Following a
+  person lets go cleanly and keeps them clear of the panel. No rule or save changed. New walk:
+  `pnpm shot --layers`. Wear and health wait for their rules.

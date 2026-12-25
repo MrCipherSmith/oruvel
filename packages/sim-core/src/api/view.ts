@@ -27,11 +27,11 @@ import { plotForecast, plotGround } from "../systems/farm/farm";
 import type { PlotForecast, PlotGroundAnswer } from "../systems/farm/farm";
 import { createSupply } from "../systems/goods/supply";
 import type { CartBlockReason, HaulBlock, InputBlockReason, OutputBlockReason, RoadGapAnswer, SupplyBlockReason } from "../systems/goods/supply";
-import { patrolOf, roadStepsFrom, stepsToFootprint } from "../systems/walkers/round";
-import type { PatrolAnswer } from "../systems/walkers/round";
+import { housesOnRounds, patrolOf, roadStepsFrom, stepsToFootprint } from "../systems/walkers/round";
+import type { PatrolAnswer, RoundHouse } from "../systems/walkers/round";
 import { arrivalsOf } from "../systems/housing/arrivals";
 import type { ArrivalsAnswer } from "../systems/housing/arrivals";
-import { HOUSE_NEEDS, houseNeeds, riseDelay } from "../systems/housing/housing";
+import { HOUSE_NEEDS, desirabilityOf, houseNeeds, riseDelay } from "../systems/housing/housing";
 import type { HouseNeed, NeedLine } from "../systems/housing/housing";
 import { familiesForMonth } from "../systems/housing/migration";
 import { buildFloodReach, floodLevelFp } from "../systems/flood/flood";
@@ -536,6 +536,14 @@ export interface BuildingsView {
   /** The last patrols of a building, oldest first, each as the tile indices its walker stood on, out and home (FR-WALK-04). */
   traces(slot: number): number[][];
   /**
+   * The lived-in houses of the town as the rounds of the building in a slot meet them: which of
+   * the last patrols (`traces`) came by, and whether its walker can come by at all. Empty for a
+   * kind that sends no patrol walker. One pass over houses and traces per call. Read-only, no rule.
+   */
+  roundHouses(slot: number): RoundHouse[];
+  /** How wanted the ground of the building in a slot is, as a house counts it: its best tile. 0 for an empty slot. */
+  desirability(slot: number): number;
+  /**
    * The round of a building that sends a patrol walker (a watchman, a vendor): how far and how
    * often it goes and what holds it at home; null for any other kind. Read-only, no rule.
    */
@@ -855,6 +863,8 @@ export function createView(ctx: SimContext): SimView {
       }
       return out;
     },
+    roundHouses: (slot) => (live(slot) ? housesOnRounds(ctx, slot, roundSteps(slot)) : []),
+    desirability: (slot) => (live(slot) ? desirabilityOf(ctx, slot) : 0),
     patrol: (slot) => (live(slot) ? patrolOf(ctx, slot) : null),
     roundSteps,
     roundStepsTo: (slot, target) => {

@@ -20,6 +20,7 @@ export {
   type GhostRequest,
   type LayerPlate,
   type LayerRequest,
+  type WalkLine,
   type PersonHit,
   type SignOnScreen,
   type SignPort,

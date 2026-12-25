@@ -8,16 +8,23 @@
 // elsewhere. A turn of the view draws once. A layer is worked out when it is chosen and when
 // the town changed while it is shown, one pass over the tiles and the buildings.
 //
+// At hand are three layers, the ones chosen last (D_layers_and_routes): a layer chosen from the
+// list takes the place of the one unused longest, so that the other two stay where the hand knows
+// them. What is in hand or selected is told to `aim`: the layer that fits it is offered, not
+// shown, and the last walks of a selected service building are drawn (`rounds.ts`). While a layer
+// is shown its plates hang over the homes, and the marks of the walks wait.
+//
 // Both are the interface's: neither the city nor its save knows of them (FR-OVER-07). Whether
 // the overview is open in a full window is kept with the player's settings.
 
 import type { ContentDb, OverviewDef } from "@rc/content";
-import type { LayerRequest } from "@rc/render-babylon";
+import type { LayerRequest, WalkLine } from "@rc/render-babylon";
 import type { SimView } from "@rc/sim-core";
-import type { OverviewBridge, OverviewFrame, OverviewSample } from "@rc/ui";
+import type { InspectorData, OverviewBridge, OverviewFrame, OverviewSample, SelectionRef } from "@rc/ui";
 
 import type { FloodOutlook } from "../guide/floodOutlook";
-import { LAYER_IDS, LAYER_NAMES, layerPicture, type LayerId, type LayerPicture } from "./layers";
+import { LAYER_GROUPS, LAYER_NAMES, groupOf, layerOfKind, layerPicture, layerValue, offeredLayers, type LayerId, type LayerPicture } from "./layers";
+import { WALK_COLOURS, roundPicture, roundSteps, type RoundPicture } from "./rounds";
 import type { OverviewPicture } from "./draw";
 import { createProjection, type OverviewProjection, type Point } from "./projection";
 import { firesOf, paintTiles } from "./tiles";
@@ -44,6 +51,10 @@ export interface OverviewOptions {
   readonly moveView: (x: number, y: number) => void;
   /** Shows a layer on the ground of the town, or none. */
   readonly showLayer: (layer: LayerRequest | null) => void;
+  /** Draws the last walks of a service building on the roads, newest first, or none. */
+  readonly showWalks?: (walks: readonly WalkLine[]) => void;
+  /** The panel of what is selected says something of the layer: told when that may have changed. */
+  readonly wordsChanged?: () => void;
   readonly draw: (canvas: HTMLCanvasElement, picture: OverviewPicture, projection: OverviewProjection, pixelRatio: number) => void;
   readonly pixelRatio: () => number;
   readonly now: () => number;
@@ -64,7 +75,16 @@ export interface OverviewFacts {
   readonly drawMs: number;
   readonly layerRuns: number;
   readonly layerMs: number;
+  /** The layers at hand and the one offered; the walks drawn, and the homes marked as passed by them and as missed. */
+  readonly row: readonly LayerId[];
+  readonly offer: LayerId | null;
+  readonly walks: number;
+  readonly passed: number;
+  readonly missed: number;
 }
+
+/** The first layers at hand: what a young town asks about. */
+const FIRST_ROW: readonly LayerId[] = ["water", "food", "fire"];
 
 export interface Overview extends OverviewBridge {
   /** The town changed: something was built or burns, a day has passed. */
@@ -76,6 +96,10 @@ export interface Overview extends OverviewBridge {
   windowChanged(full: boolean): void;
   nextLayer(): void;
   layerAt(slot: number): void;
+  /** What is selected and the building kind in hand (by id), or null for each: decides what is offered and whose walks are drawn. */
+  aim(selection: SelectionRef | null, inHand: string | null): void;
+  /** What the shown layer and the walks say of a selected thing, for its panel. */
+  wordsFor(selection: SelectionRef): Pick<InspectorData, "layer" | "rounds">;
   facts(): OverviewFacts;
 }
 
@@ -105,11 +129,26 @@ export function createOverview(options: OverviewOptions): Overview {
   let stale = true;
   let layerStale = false;
   let frame: OverviewFrame | null = null;
+  const offered = offeredLayers(view, content);
+  const row: LayerId[] = FIRST_ROW.filter((id) => offered.includes(id));
+  /** The same three, the one used longest ago first. */
+  let used: LayerId[] = [...row].reverse();
+  let offer: LayerId | null = null;
+  /** The building whose walks are drawn, or -1. */
+  let walker = -1;
+  let rounds: RoundPicture | null = null;
+  const source = { view, content, flood, tuning };
+  const nameOf = (id: LayerId): { id: LayerId; nameKey: string } => ({ id, nameKey: LAYER_NAMES[id] });
+  const groups = LAYER_GROUPS.flatMap((group) => {
+    const layers = offered.filter((id) => groupOf(id) === group).map(nameOf);
+    return layers.length === 0 ? [] : [{ id: group, nameKey: `ui.layers.group.${group}`, layers }];
+  });
   const done = { draws: 0, drawMs: 0, layerRuns: 0, layerMs: 0 };
 
   const sample = (): OverviewSample => ({
     open,
-    layers: LAYER_IDS.map((id, slot) => ({ id, nameKey: LAYER_NAMES[id], cap: options.caps.layer(slot) })),
+    layers: row.map((id, slot) => ({ ...nameOf(id), cap: options.caps.layer(slot) })),
+    groups, offer: offer === null ? null : nameOf(offer),
     layer: picture === null ? null : { id: picture.id, nameKey: LAYER_NAMES[picture.id], aboutKey: picture.aboutKey, steps: picture.steps },
     caps: { fold: options.caps.fold, next: options.caps.next },
   });
@@ -117,11 +156,22 @@ export function createOverview(options: OverviewOptions): Overview {
     const now = sample();
     for (const listener of listeners) listener(now);
   };
+  /** The plates and the wash of the layer; without a layer, the marks of the walks. */
+  const hang = (): void => {
+    if (picture !== null) options.showLayer({ tiles: picture.tiles, colours: picture.steps.map((step) => step.colour), plates: picture.plates });
+    else if (rounds !== null && rounds.plates.length > 0) options.showLayer({ tiles: [], colours: [], plates: rounds.plates });
+    else options.showLayer(null);
+  };
+  const readRounds = (): void => {
+    rounds = walker < 0 ? null : roundPicture(view, content, tuning, view.buildings.slotOf(walker));
+    options.showWalks?.((rounds?.walks ?? []).map((tiles, i) => ({ tiles, colour: WALK_COLOURS[Math.min(i, WALK_COLOURS.length - 1)] ?? "" })));
+  };
   const workOut = (): void => {
     const start = options.now();
     const before = picture;
-    picture = chosen === null ? null : layerPicture(chosen, { view, content, flood, tuning });
-    options.showLayer(picture === null ? null : { tiles: picture.tiles, colours: picture.steps.map((step) => step.colour), plates: picture.plates });
+    picture = chosen === null ? null : layerPicture(chosen, source);
+    readRounds();
+    hang();
     layerStale = false;
     layerAt = start;
     stale = true;
@@ -131,11 +181,24 @@ export function createOverview(options: OverviewOptions): Overview {
     }
     // The words of a legend change with the layer, and with the Reading (this year, next year).
     if (before?.id !== picture?.id || before?.steps.some((step, i) => step.labelKey !== picture?.steps[i]?.labelKey) === true) tell();
+    options.wordsChanged?.();
   };
   const choose = (id: LayerId | null): void => {
     if (chosen === id) return;
     chosen = id;
+    if (id !== null) {
+      // It takes the place of the one that was used longest ago; the others stay where they are.
+      if (!row.includes(id)) {
+        const oldest = used[0];
+        row[oldest === undefined ? row.length : row.indexOf(oldest)] = id;
+        used = used.slice(1);
+      }
+      used = [...used.filter((one) => one !== id), id];
+    }
     workOut();
+  };
+  const toggle = (id: LayerId | undefined): void => {
+    if (id !== undefined) choose(chosen === id ? null : id);
   };
   const setOpen = (next: boolean): void => {
     if (open === next) return;
@@ -190,18 +253,49 @@ export function createOverview(options: OverviewOptions): Overview {
       stale = true;
       tell();
     },
-    toggleLayer(id) {
-      const found = LAYER_IDS.find((known) => known === id);
-      if (found !== undefined) choose(chosen === found ? null : found);
-    },
+    toggleLayer: (id) => toggle(offered.find((known) => known === id)),
     clearLayer: () => choose(null),
-    layerAt(slot) {
-      const found = LAYER_IDS[slot];
-      if (found !== undefined) choose(chosen === found ? null : found);
-    },
+    layerAt: (slot) => toggle(row[slot]),
     nextLayer() {
-      // After the last one, none: the key goes round without a second key to end it.
-      choose(LAYER_IDS[chosen === null ? 0 : LAYER_IDS.indexOf(chosen) + 1] ?? null);
+      // With something in hand or selected the key shows the layer that fits it, and takes it off again.
+      if (offer !== null) toggle(offer);
+      // Else it goes round the layers at hand; after the last one, none: no second key is needed to end it.
+      else choose(row[chosen === null ? 0 : row.indexOf(chosen) + 1] ?? null);
+    },
+    aim(selection, inHand) {
+      const { buildings } = view;
+      const slot = selection?.kind === "building" ? buildings.slotOf(selection.id) : -1;
+      const kind = inHand !== null ? content.buildings.find((one) => one.id === inHand) : slot < 0 ? undefined : content.buildings[buildings.kind[slot] ?? -1];
+      const fits = kind === undefined ? null : layerOfKind(kind, content);
+      const next = fits !== null && offered.includes(fits) ? fits : null;
+      const walks = inHand === null && slot >= 0 && kind?.patrol != null ? buildings.idAt(slot) : -1;
+      if (walks !== walker) {
+        const had = rounds !== null;
+        walker = walks;
+        readRounds();
+        if (picture === null && (had || rounds !== null)) hang();
+      }
+      if (next === offer) return;
+      offer = next;
+      tell();
+    },
+    wordsFor(selection) {
+      if (selection.kind === "walker") return {};
+      const slot = selection.kind === "building" ? view.buildings.slotOf(selection.id) : -1;
+      if (selection.kind === "building" && slot < 0) return {};
+      const tile = selection.kind === "tile" ? selection.y * width + selection.x : (view.buildings.y[slot] ?? 0) * width + (view.buildings.x[slot] ?? 0);
+      const says = picture === null ? null : layerValue(picture, source, { slot, tile });
+      const own = rounds !== null && selection.kind === "building" && selection.id === walker ? rounds : null;
+      const steps = roundSteps(tuning);
+      return {
+        ...(picture === null || says === null ? {} : { layer: { nameKey: LAYER_NAMES[picture.id], ...says } }),
+        ...(own === null ? {} : {
+          rounds: {
+            walks: own.walks.map((_, i) => WALK_COLOURS[Math.min(i, WALK_COLOURS.length - 1)] ?? ""),
+            marks: own.walks.length === 0 || picture !== null ? [] : [{ step: steps.passed, count: own.passed }, { step: steps.missed, count: own.missed }].filter((mark) => mark.count > 0),
+          },
+        }),
+      };
     },
     moveTo(x, y) {
       if (canvas === null || projection === null) return;
@@ -211,7 +305,7 @@ export function createOverview(options: OverviewOptions): Overview {
     },
     touched() {
       stale = true;
-      layerStale = chosen !== null;
+      layerStale = chosen !== null || walker >= 0;
     },
     frame() {
       const now = options.now();
@@ -232,6 +326,6 @@ export function createOverview(options: OverviewOptions): Overview {
       frame = next;
       for (const watcher of watchers) watcher(next);
     },
-    facts: () => ({ open, layer: chosen, ...done }),
+    facts: () => ({ open, layer: chosen, ...done, row: [...row], offer, walks: rounds?.walks.length ?? 0, passed: rounds?.passed ?? 0, missed: rounds?.missed ?? 0 }),
   };
 }

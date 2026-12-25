@@ -1,0 +1,123 @@
+/* Ground: a full rhombus, as a tile lies. A building: its plate in its size over a pale footprint. */
+.swatch {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.625rem;
+  block-size: 1rem;
+}
+
+.swatch {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: var(--rc-slot-lime-wash-shade);
+}
+
+/* A pale rim round the ground's colour: the darkest silt is seen on the dark plate too. */
+.swatch > span {
+  inline-size: calc(100% - 0.1875rem);
+  block-size: calc(100% - 0.125rem);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.swatch[data-on="building"] {
+  background: var(--rc-slot-rock-umber);
+}
+
+/* The bars over a plate, across it as they lie on the map. */
+.swatch[data-on="building"][data-bars="1"] > span {
+  background-image: linear-gradient(150deg, transparent 41%, var(--rc-plate) 41% 59%, transparent 59%);
+}
+
+.swatch[data-on="building"][data-bars="2"] > span {
+  background-image: linear-gradient(150deg, transparent 30%, var(--rc-plate) 30% 43%, transparent 43% 57%, var(--rc-plate) 57% 70%, transparent 70%);
+}
+
+.swatch[data-on="building"] > span {
+  /* A quarter larger than on the map, all of them alike: so the bars are still seen at this size. */
+  inline-size: calc(125% * var(--rc-share));
+  block-size: calc(125% * var(--rc-share));
+}
+
+/* What the shown layer says of the thing in the panel: framed as the layer's own word. */
+.line {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  font-size: var(--rc-text-m);
+}
+
+.lineWords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  min-inline-size: 0;
+}
+
+.rounds {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem;
+}
+
+/* The drawn walks beside their words: the newest first, broadest and lightest, on the dark of their rim. */
+.walks {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.125rem;
+  inline-size: 1.625rem;
+}
+
+.walks > span {
+  block-size: 0.125rem;
+}
+
+.walks > span:first-child {
+  block-size: 0.1875rem;
+}
+
+.quiet {
+  margin: 0;
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+}
+
+.offer {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.375rem;
+  min-block-size: 1.75rem;
+  padding: 0.125rem 0.625rem 0.125rem 0.5rem;
+  border: var(--rc-hairline) solid var(--rc-line);
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: var(--rc-plate-raised);
+  font-size: var(--rc-text-s);
+  font-weight: 600;
+}
+
+.offer:hover {
+  border-color: var(--rc-text-muted);
+}
+
+:global(html[data-rc-window="low"]) .offer,
+:global(html[data-rc-window="tall"]) .offer {
+  min-block-size: 2.25rem;
+}
+
+.lineName {
+  color: var(--rc-text-muted);
+}
+
+/* The layer that is offered is shown: lit, as every pressed button of the layers, whatever form its neighbours give it. */
+.offer[aria-pressed="true"],
+button.offerSign.offerSign.offerSign[aria-pressed="true"] {
+  border-color: var(--rc-active);
+  background: var(--rc-active);
+  color: var(--rc-on-active);
+}

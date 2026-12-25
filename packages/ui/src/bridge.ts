@@ -9,6 +9,7 @@
 import type { CalendarDef, TextKey } from "@rc/content";
 import type { Command, GoalKind } from "@rc/sim-core";
 
+import type { LayerStep } from "./overview";
 import type { TextParams } from "./text/format";
 import type { CouncilPage, MakingSample, StoreSample, SwitchSample, TownSample } from "./town";
 
@@ -374,8 +375,18 @@ interface InspectorCommon {
   readonly rebuild?: RebuildSample;
   /** More sentences on how the thing works here and now (a watch post's round). `warn` marks one that names a fault. */
   readonly notes?: readonly { readonly key: TextKey; readonly params?: TextParams; readonly warn?: boolean }[];
+  /** What the layer that is shown says of this very thing: its step in the legend, and the exact value where there is one (FR-OVER-05). */
+  readonly layer?: { readonly nameKey: TextKey; readonly step: LayerStep | null; readonly value: { readonly key: TextKey; readonly params?: TextParams } | null };
+  /** A building that sends people on rounds: its last walks, which are drawn on the ground, and the homes they came by (FR-WALK-04). */
+  readonly rounds?: RoundsSample;
   /** The Almanac's entry on this thing, as a topic of `BOOK_TOPICS` (refbook.ts): the panel then carries "how it works". */
   readonly bookTopic?: string;
+}
+
+export interface RoundsSample {
+  /** The colours of the drawn walks, newest first; empty before the first walk. */
+  readonly walks: readonly string[];
+  readonly marks: readonly { readonly step: LayerStep; readonly count: number }[];
 }
 
 export interface FireRiskSample {

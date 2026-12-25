@@ -73,8 +73,8 @@ export interface NeedLine {
   readonly service: number;
 }
 
-/** The best desirability under a house's footprint. */
-function desirabilityOf(ctx: SimContext, slot: number): number {
+/** The best desirability under a building's footprint: what a house counts for its needs. */
+export function desirabilityOf(ctx: SimContext, slot: number): number {
   const b = ctx.state.buildings;
   const grid = ctx.state.grid;
   const layer = grid.layers.desirability;
