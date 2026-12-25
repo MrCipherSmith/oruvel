@@ -5,10 +5,12 @@ import type {
   BuildingKindDef, CalendarDef, CouncilStepDef, FloodDef, GoalDef, GoodDef, HousingDef, MissionSpec, PlanBuildingDef, PlanPlotDef,
   PlanRoadDef, ReferencePlanDef, RoadKindDef,
 } from "../schema/types";
+import type { KnotCondition, StrandsDef, TownDef } from "../schema/town";
 import {
   ContentError, asArray, asBool, asEnum, asId, asInt, asObject, asTextKey, refIndex, refIndices, rejectUnknownKeys,
   requireNote, requireUniqueIds,
 } from "../schema/validate";
+import { compileFamilyWave, compileWareOrder } from "./town";
 
 // Typing-slip guards, not gameplay rules.
 const MAX_AMOUNT = 1000000;
@@ -27,9 +29,11 @@ export interface MissionRefs {
   readonly goods: readonly GoodDef[];
   readonly housing: HousingDef;
   readonly flood: FloodDef;
+  readonly town: TownDef | null;
+  readonly strands: StrandsDef | null;
 }
 
-const GOAL_KINDS = ["population", "stock", "housing_tier", "funds", "promises_kept"] as const;
+const GOAL_KINDS = ["population", "stock", "housing_tier", "funds", "promises_kept", "strand"] as const;
 
 function compileGoal(raw: unknown, path: string, refs: MissionRefs): GoalDef {
   const doc = asObject(raw, path);
@@ -52,10 +56,30 @@ function compileGoal(raw: unknown, path: string, refs: MissionRefs): GoalDef {
         tier: refIndex(refs.housing.tiers, doc["tier"], `${path}.tier`, "housing tier"),
         residents: asInt(doc["residents"], `${path}.residents`, 1, MAX_AMOUNT),
       };
+    case "strand":
+      rejectUnknownKeys(doc, path, ["kind", "strand", "atLeast"]);
+      return { kind, strand: refIndex(refs.strands?.strands ?? [], doc["strand"], `${path}.strand`, "strand"), atLeast: atLeast() };
   }
 }
 
-const STEP_KINDS = ["population", "watered", "stock", "fire_free_days"] as const;
+/** What a knot asks must be something the mission's buildings can give (PRD FR-MISS-06, content test). */
+function knotFault(condition: KnotCondition, allowed: readonly BuildingKindDef[], paysItself: boolean): string | null {
+  switch (condition.kind) {
+    case "water_share":
+      return allowed.some((b) => Math.max(b.water?.level ?? 0, b.carriedWaterLevel) >= condition.waterLevel) ? null : `no allowed building gives water level ${String(condition.waterLevel)}`;
+    case "service_share":
+      return allowed.some((b) => b.service === condition.service) ? null : "no allowed building gives its service";
+    case "no_empty_larder":
+    case "food_in_store":
+      return allowed.some((b) => b.storage !== null && b.storage.accepts.includes("food")) ? null : "no allowed building stores food";
+    case "years_in_gain":
+      return paysItself ? null : "the Council pays this town's wages";
+    case "labour_in_balance":
+      return null;
+  }
+}
+
+const STEP_KINDS = ["population", "watered", "stock", "fire_free_days", "housing_tier"] as const;
 
 /** One step the Council pays for. A stock step must ask for more than the Council's own grain, or the gift would earn the payment. */
 function compileStep(raw: unknown, path: string, refs: MissionRefs, grain: number): CouncilStepDef {
@@ -80,6 +104,9 @@ function compileStep(raw: unknown, path: string, refs: MissionRefs, grain: numbe
         kind, days: asInt(doc["days"], `${path}.days`, 1, MAX_AMOUNT),
         residents: asInt(doc["residents"], `${path}.residents`, 1, MAX_AMOUNT), rings,
       };
+    case "housing_tier":
+      rejectUnknownKeys(doc, path, ["kind", "tier", "atLeast", "rings"]);
+      return { kind, tier: refIndex(refs.housing.tiers, doc["tier"], `${path}.tier`, "housing tier"), atLeast: atLeast(), rings };
   }
 }
 
@@ -97,9 +124,20 @@ function compilePlan(
   };
 
   const housing = asObject(doc["housing"], `${path}.housing`);
-  rejectUnknownKeys(housing, `${path}.housing`, ["lots", "tier"]);
+  rejectUnknownKeys(housing, `${path}.housing`, ["lots", "tier", "better"]);
   const housingTier = refIndex(refs.housing.tiers, housing["tier"], `${path}.housing.tier`, "housing tier");
   if (housingTier > allowed.maxTier) throw new ContentError(`${path}.housing.tier`, "above the mission's highest housing tier");
+  const houseLots = count(housing["lots"], `${path}.housing.lots`);
+  let betterLots = 0;
+  let betterTier = -1;
+  if (housing["better"] !== undefined) {
+    // Some of the lots, one step or more above the rest.
+    const better = asObject(housing["better"], `${path}.housing.better`);
+    rejectUnknownKeys(better, `${path}.housing.better`, ["lots", "tier"]);
+    betterLots = asInt(better["lots"], `${path}.housing.better.lots`, 1, houseLots);
+    betterTier = refIndex(refs.housing.tiers, better["tier"], `${path}.housing.better.tier`, "housing tier");
+    if (betterTier <= housingTier || betterTier > allowed.maxTier) throw new ContentError(`${path}.housing.better.tier`, "must lie above the plan's tier and not above the mission's highest");
+  }
   if (!refs.buildings.some((b, i) => b.role === "house" && allowed.buildings.includes(i))) {
     throw new ContentError(`${path}.housing`, "the mission allows no house kind");
   }
@@ -144,7 +182,7 @@ function compilePlan(
     return { road, tiles: count(item["tiles"], `${at}.tiles`) };
   });
 
-  return { houseLots: count(housing["lots"], `${path}.housing.lots`), housingTier, plots, buildings, roads };
+  return { houseLots, housingTier, betterLots, betterTier, plots, buildings, roads };
 }
 
 /**
@@ -165,6 +203,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   rejectUnknownKeys(doc, path, [
     "_note", "id", "order", "townKey", "titleKey", "briefingKey", "map", "start", "allowedRoads", "allowedBuildings",
     "allowedCrops", "maxHousingTier", "floodWeights", "firstFloodStrength", "goals", "yearLimit", "referencePlan", "treasury",
+    "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave",
   ]);
 
   const map = asObject(doc["map"], `${path}.map`);
@@ -219,7 +258,37 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     if (!allowedBuildings.includes(index)) throw new ContentError(`${path}.treasury.debtOnlyFor`, `the mission does not allow "${String(refs.buildings[index]?.id)}"`);
   }
   const steps = asArray(treasury["steps"], `${path}.treasury.steps`, 0);
+  const councilPaysWages = asBool(start["councilPaysWages"], `${path}.start.councilPaysWages`);
+  // A town that pays its own hands needs the rules for it, and a way to earn.
+  if (!councilPaysWages && refs.town === null) throw new ContentError(`${path}.start.councilPaysWages`, "this data set has no town rules: nothing would pay the wages");
+  if (!councilPaysWages && !allowedBuildings.includes(refs.town?.taxHall ?? -1)) throw new ContentError(`${path}.allowedBuildings`, "a town that pays its wages must be allowed the hall that gathers its tax");
+
+  const knots = doc["knots"] === undefined ? [] : refIndices(refs.strands?.knots ?? [], doc["knots"], `${path}.knots`, "knot", 1);
+  const allowedKinds = allowedBuildings.map((index) => refs.buildings[index] as BuildingKindDef);
+  knots.forEach((index, i) => {
+    const fault = knotFault((refs.strands as StrandsDef).knots[index]?.condition as KnotCondition, allowedKinds, !councilPaysWages);
+    if (fault !== null) throw new ContentError(`${path}.knots[${String(i)}]`, `this knot can never be tied here: ${fault}`);
+  });
+  goals.forEach((goal, i) => {
+    const at = `${path}.goals[${String(i)}]`;
+    if (goal.kind === "strand" && knots.filter((index) => refs.strands?.knots[index]?.strand === goal.strand).length < goal.atLeast) {
+      throw new ContentError(at, "the mission has fewer knots on this strand than the goal asks for");
+    }
+  });
+
+  let wareOrder: MissionSpec["wareOrder"] = null;
+  if (doc["wareOrder"] !== undefined) {
+    wareOrder = compileWareOrder(doc["wareOrder"], `${path}.wareOrder`, refs.goods, refs.calendar);
+    for (const good of wareOrder.goods) {
+      const made = allowedKinds.some((b) => b.producer?.recipes.some((recipe) => recipe.output.good === good) === true);
+      if (!made) throw new ContentError(`${path}.wareOrder.goods`, `no allowed building makes "${String(refs.goods[good]?.id)}"`);
+    }
+  }
   if (steps.length > MAX_STEPS) throw new ContentError(`${path}.treasury.steps`, `more than ${String(MAX_STEPS)} steps`);
+  const councilSteps = steps.map((entry, i) => compileStep(entry, `${path}.treasury.steps[${String(i)}]`, refs, grain));
+  councilSteps.forEach((step, i) => {
+    if (step.kind === "housing_tier" && step.tier > maxHousingTier) throw new ContentError(`${path}.treasury.steps[${String(i)}].tier`, "above the mission's highest housing tier");
+  });
 
   return {
     id: asId(doc["id"], `${path}.id`),
@@ -235,13 +304,13 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     startMonth: refIndex(refs.calendar.months, start["month"], `${path}.start.month`, "month"),
     startDay: asInt(start["day"], `${path}.start.day`, 1, refs.calendar.daysPerMonth) - 1,
     startFunds: asInt(start["funds"], `${path}.start.funds`, 0, MAX_AMOUNT),
-    councilPaysWages: asBool(start["councilPaysWages"], `${path}.start.councilPaysWages`),
+    councilPaysWages,
     yearlyAllowance: asInt(treasury["yearlyAllowance"], `${path}.treasury.yearlyAllowance`, 0, MAX_AMOUNT),
     lowFunds: asInt(treasury["lowFundsBelow"], `${path}.treasury.lowFundsBelow`, 0, MAX_AMOUNT),
     debtLimit: treasury["debtLimit"] === null ? null : asInt(treasury["debtLimit"], `${path}.treasury.debtLimit`, -MAX_AMOUNT, 0),
     debtOnlyFor,
     rescueGift: treasury["rescueGift"] === null ? null : asInt(treasury["rescueGift"], `${path}.treasury.rescueGift`, 0, MAX_AMOUNT),
-    councilSteps: steps.map((entry, i) => compileStep(entry, `${path}.treasury.steps[${String(i)}]`, refs, grain)),
+    councilSteps,
     councilGrain: grain,
     allowedRoads,
     allowedBuildings,
@@ -254,6 +323,10 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     plan: compilePlan(doc["referencePlan"], `${path}.referencePlan`, refs, {
       roads: allowedRoads, buildings: allowedBuildings, crops: allowedCrops, maxTier: maxHousingTier,
     }),
+    maxFamiliesPerMonth: doc["maxFamiliesPerMonth"] === undefined ? null : asInt(doc["maxFamiliesPerMonth"], `${path}.maxFamiliesPerMonth`, 1, MAX_AMOUNT),
+    knots,
+    wareOrder,
+    familyWave: doc["familyWave"] === undefined ? null : compileFamilyWave(doc["familyWave"], `${path}.familyWave`),
   };
 }
 

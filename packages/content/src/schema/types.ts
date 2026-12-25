@@ -3,6 +3,9 @@
 // simulation state stores; string ids are what commands, saves (id tables) and replays use.
 // Cross-references between tables are compiled to indices; -1 means "none".
 import type { MissionDef } from "./map";
+import type {
+  ClosureTownDef, FamilyWaveDef, PavingDef, ProducerDef, SiteDef, StampDef, StrandsDef, TownDef, WareOrderDef,
+} from "./town";
 
 /** A message-catalogue key, for example "calendar.month.sprout". Never display text. */
 export type TextKey = string;
@@ -53,6 +56,10 @@ export interface RoadKindDef {
   readonly speedBonusPercent: number;
   /** The largest difference in ground height between two neighbouring road tiles, in height levels. 0 when no rule sheet names this kind. */
   readonly maxStep: number;
+  /** What must stand near before this road may be laid over a path; null for a road that asks for nothing. */
+  readonly paving: PavingDef | null;
+  /** What each tile of this road gives its surroundings, or null. */
+  readonly desirability: StampDef | null;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -136,7 +143,7 @@ export interface PatrolDef {
 }
 
 /** What a building does; decides which blocks its record must carry. "plain": no rule sheet. */
-export const BUILDING_ROLES = ["plain", "house", "water_source", "farm_plot", "storage", "vendor", "service_post"] as const;
+export const BUILDING_ROLES = ["plain", "house", "water_source", "farm_plot", "storage", "vendor", "service_post", "producer", "hall", "garden"] as const;
 export type BuildingRole = (typeof BUILDING_ROLES)[number];
 
 /**
@@ -157,6 +164,10 @@ export interface StorageDef {
   /** Total room in units, for any mix of accepted goods. */
   readonly capacity: number;
   readonly accepts: readonly GoodCategory[];
+  /** Carters of its own, who bring workshops what they ask for; 0 for a store without. */
+  readonly carters: number;
+  /** Index into `ContentDb.walkers.kinds`, or -1 for a store without carters. */
+  readonly carterWalker: number;
 }
 
 export interface VendorDef {
@@ -226,6 +237,16 @@ export interface BuildingKindDef {
   readonly storage: StorageDef | null;
   readonly vendor: VendorDef | null;
   readonly plot: PlotDef | null;
+  /** What it makes, from what (town.ts); null for a building that makes nothing. */
+  readonly producer: ProducerDef | null;
+  /** What must lie near the footprint, beyond terrain and groundwater; null for no such rule. */
+  readonly site: SiteDef | null;
+  /** What it gives its surroundings; null for a building that leaves them as they are. */
+  readonly desirability: StampDef | null;
+  /** Water level a pass of its patrol walker brings to a house, while the service lasts; 0 for none. */
+  readonly carriedWaterLevel: number;
+  /** Whether a town may have only one. */
+  readonly onePerTown: boolean;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -388,6 +409,8 @@ export interface MoodDef {
   readonly hungryPenalty: number;
   /** Part for water: from 0 (every resident's house has water) down to `dryPenalty` (none has). */
   readonly dryPenalty: number;
+  /** Part for the healer: from 0 (no resident's house is in a healer's care) to this (all are). 0 in a mission without healers. */
+  readonly healedBonus: number;
 }
 
 export interface RiskDef {
@@ -434,7 +457,7 @@ export interface TroubleDef {
 // Missions
 // ---------------------------------------------------------------------------------------
 
-/** Goal predicates (PRD FR-MISS-03). Strand, knot and monument goals arrive with their tables. */
+/** Goal predicates (PRD FR-MISS-03). Goals for a named knot and for monuments arrive with the missions that ask for them. */
 export type GoalDef =
   | { readonly kind: "population"; readonly atLeast: number }
   /** `good` is an index into `ContentDb.goods`, or -1 for all food together. */
@@ -442,7 +465,9 @@ export type GoalDef =
   /** `tier` is an index into `HousingDef.tiers`: that tier or better, for `residents` people. */
   | { readonly kind: "housing_tier"; readonly tier: number; readonly residents: number }
   | { readonly kind: "funds"; readonly atLeast: number }
-  | { readonly kind: "promises_kept"; readonly atLeast: number };
+  | { readonly kind: "promises_kept"; readonly atLeast: number }
+  /** `strand` is an index into `StrandsDef.strands`: at least so many of its knots are tied. */
+  | { readonly kind: "strand"; readonly strand: number; readonly atLeast: number };
 
 export interface PlanPlotDef {
   /** Index into `ContentDb.buildings` (a kind with a `plot` block). */
@@ -474,6 +499,9 @@ export interface ReferencePlanDef {
   readonly houseLots: number;
   /** Index into `HousingDef.tiers`: the tier the plan's lots are counted at. */
   readonly housingTier: number;
+  /** So many of `houseLots` stand higher, at `betterTier`; 0 (and -1) in a plan of one tier. */
+  readonly betterLots: number;
+  readonly betterTier: number;
   readonly plots: readonly PlanPlotDef[];
   readonly buildings: readonly PlanBuildingDef[];
   readonly roads: readonly PlanRoadDef[];
@@ -490,7 +518,9 @@ export type CouncilStepDef =
   /** Units lying in stores. `good` is an index into `goods`, or -1 for all food together. */
   | { readonly kind: "stock"; readonly good: number; readonly atLeast: number; readonly rings: number }
   /** Days in a row without a fire in a town that is lived in, with at least so many residents at the end of them. */
-  | { readonly kind: "fire_free_days"; readonly days: number; readonly residents: number; readonly rings: number };
+  | { readonly kind: "fire_free_days"; readonly days: number; readonly residents: number; readonly rings: number }
+  /** `tier` is an index into `HousingDef.tiers`: at least so many people live in that tier or better. */
+  | { readonly kind: "housing_tier"; readonly tier: number; readonly atLeast: number; readonly rings: number };
 
 export interface MissionSpec extends MissionDef {
   /** Place in the campaign, 1 for the first mission. */
@@ -543,6 +573,14 @@ export interface MissionSpec extends MissionDef {
   /** Years after which the mission fails, or null for no limit. */
   readonly yearLimit: number | null;
   readonly plan: ReferencePlanDef;
+  /** Families a month at the most in this mission, or null for `HousingDef.migrationMaxFamiliesPerMonth`. */
+  readonly maxFamiliesPerMonth: number | null;
+  /** Knots this mission has, as indices into `StrandsDef.knots`. */
+  readonly knots: readonly number[];
+  /** The yearly order for household ware, or null. */
+  readonly wareOrder: WareOrderDef | null;
+  /** The one announced coming of families, or null. */
+  readonly familyWave: FamilyWaveDef | null;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -561,6 +599,8 @@ export interface ClosureDef {
   readonly minEatersPerStaffingResident: number;
   /** Every food producer must feed at least this many residents per worker. */
   readonly minResidentsFedPerFoodWorker: number;
+  /** Bounds for workshops and the town's money; null while the data holds neither. */
+  readonly town: ClosureTownDef | null;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -593,6 +633,10 @@ export interface ContentDb {
   /** In campaign order. */
   readonly missions: readonly MissionSpec[];
   readonly closure: ClosureDef;
+  /** The rules of a town that pays its way (tax, wages, workshops); null in a set without them (mission 1). */
+  readonly town: TownDef | null;
+  /** The strands of the reed crown and their knots; null in a set without them. */
+  readonly strands: StrandsDef | null;
 }
 
 /** The raw, unvalidated JSON documents that `compileContent` turns into a ContentDb. */
@@ -624,6 +668,14 @@ export interface RawContent {
   /** One entry per data/missions/<id>/mission.json. */
   readonly missions: readonly unknown[];
   readonly closure: unknown;
+  /**
+   * What a set may add on top (data set 2 on; town.ts). A set that leaves them out, as
+   * mission 1's does, has the same `dataVersion` as before they existed.
+   */
+  readonly moreServices?: readonly unknown[];
+  readonly town?: unknown;
+  readonly strands?: unknown;
+  readonly closureTown?: unknown;
 }
 
 /** Message catalogue: text key -> text in one language. */

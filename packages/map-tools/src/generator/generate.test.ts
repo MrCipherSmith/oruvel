@@ -4,6 +4,7 @@ import { analyseMap } from "../analysis";
 import { decodeMap, encodeMap, mapHash } from "../codec";
 import { TERRAIN } from "../model";
 import type { MapData, MapSide } from "../model";
+import { parseGeneratorParams } from "../params";
 import type { GeneratorParams } from "../params";
 import { SMALL_PARAMS, missionSpec } from "../test-support";
 import { validateMap } from "../validator";
@@ -45,6 +46,38 @@ describe("map generator", () => {
     // generator moves it, raise GENERATOR_VERSION and write the new hash here.
     expect(GENERATOR_VERSION).toBe(1);
     expect(hashOf(small(77))).toBe("0f5610b6");
+  });
+
+  it("the bend, the shelf and the backwaters are optional, and a document without them says nothing of them", () => {
+    const text = JSON.stringify(parseGeneratorParams(JSON.parse(JSON.stringify(SMALL_PARAMS)) as unknown));
+    for (const key of ["bend", "shelfWidth", "backMarsh"]) expect(text).not.toContain(key);
+  });
+
+  it("a bend moves the river towards the town and narrows the plain there; the ends stay", () => {
+    const straight = small(77);
+    const bent = small(77, { ...SMALL_PARAMS, river: { ...SMALL_PARAMS.river, bend: { atPercent: 50, reach: 10, halfLength: 16, plainPercent: 25 } } });
+    // The river of the small map runs along the east side, so the town side is west of it.
+    const row = (map: MapData, y: number) => Array.from(map.layers.terrain.subarray(y * map.width, (y + 1) * map.width));
+    const west = (map: MapData, y: number) => row(map, y).indexOf(TERRAIN.river);
+    expect(west(straight, 23) - west(bent, 23)).toBeGreaterThanOrEqual(9);
+    for (const y of [0, 47]) expect(row(bent, y).map((t) => t === TERRAIN.river)).toEqual(row(straight, y).map((t) => t === TERRAIN.river));
+    const plainWest = (map: MapData) => row(map, 23).slice(0, west(map, 23)).filter((t) => t === TERRAIN.floodplain || t === TERRAIN.marsh).length;
+    expect(plainWest(bent)).toBeLessThan(plainWest(straight));
+    const a = analyseMap(bent);
+    expect(a.riverMainTiles).toBe(a.riverTiles);
+    expect(a.heightMisfits).toBe(0);
+  });
+
+  it("a shelf makes level ground behind the low bank, and a backwater touches dry land", () => {
+    const { bank, terrain } = SMALL_PARAMS;
+    const map = small(77, { ...SMALL_PARAMS, bank: { ...bank, shelfWidth: 6 }, terrain: { ...terrain, marshPockets: 0, backMarsh: { pockets: 3, tiles: [6, 9] } } });
+    const level = (m: MapData) => m.layers.height.filter((h, i) => m.layers.terrain[i] === TERRAIN.land && h === 10).length;
+    expect(level(map)).toBeGreaterThan(level(small(77)));
+    const marsh = Array.from(map.layers.terrain.keys()).filter((i) => map.layers.terrain[i] === TERRAIN.marsh);
+    expect(marsh.length).toBeGreaterThanOrEqual(18);
+    const dry = (i: number) => map.layers.terrain[i] === TERRAIN.land;
+    expect(marsh.filter((i) => dry(i - 1) || dry(i + 1) || dry(i - map.width) || dry(i + map.width)).length).toBeGreaterThanOrEqual(3);
+    expect(analyseMap(map).heightMisfits).toBe(0);
   });
 
   it("gives different maps for different seeds", () => {

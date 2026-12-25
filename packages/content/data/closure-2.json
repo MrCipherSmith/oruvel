@@ -1,0 +1,5 @@
+{
+  "_note": "Bounds of closure lines B and C (PRD 8.10, test requirement TR-09 v2, roadmap M2-03), beside those of closure.json. Not game rules: the simulation does not read them. minResidentsPerWorkshop 300: one staffed workshop must supply at least that many residents with its good, half of mission 2's 600; with 120 units a year and a quarter of a unit per resident it supplies 480, so the bound leaves room to slow a workshop by a third before a chain becomes a second job for the player. firstTaxedHouse lists what a town must have standing before a house can rise to tier 3, the first tier that pays more than its hands cost: the reed chain, the yard, the court that sells baskets, and the healer. Line C4 compares their price with the mission's purse floor. Lines C1, C3 and C4 of a town that pays its own way are reported and never fail the test: the bill of such a town is paid over years from its tax, and whether it is paid in time is a question for the settler.",
+  "minResidentsPerWorkshop": 300,
+  "firstTaxedHouse": ["reed_camp", "basket_weaver", "goods_yard", "trading_court", "healer_hut"]
+}

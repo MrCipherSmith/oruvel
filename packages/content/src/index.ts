@@ -5,6 +5,10 @@ export type {
   RoadAccessRule, RoadKindDef, SeasonDef, SectorDef, ServiceDef, StorageDef, TerrainKindDef, TextCatalogue,
   TextKey, VendorDef, WalkerBehaviour, WalkerKindDef, WalkersDef, WaterSourceDef,
 } from "./schema/types";
+export type {
+  ClosureTownDef, FamilyWaveDef, GoodAmountDef, KnotCondition, KnotDef, PavingDef, ProducerDef, RecipeDef, SiteDef, StampDef, StrandDef,
+  StrandsDef, TownDef, WareOrderDef,
+} from "./schema/town";
 export { BUILDING_ROLES, GOOD_CATEGORIES, ROAD_ACCESS_RULES, WALKER_BEHAVIOURS } from "./schema/types";
 export type { MapDoc, MissionDef } from "./schema/map";
 export { ContentError } from "./schema/validate";

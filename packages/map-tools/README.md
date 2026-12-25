@@ -22,8 +22,9 @@ MAP-X1); the game never generates a campaign map at run time.
 | `src/rng.ts`, `src/noise.ts`, `src/grid-ops.ts` | Seeded integer random streams, integer value noise, distances, regions, paths. |
 | `src/generator/` | The eight stages and `generateMap`. |
 | `src/analysis.ts`, `src/validator.ts` | Measurements of a map and the static rules, one reason code per rule. |
+| `src/ground.ts` | How much ground takes a building: positions of a footprint on dry land, level ones, and those a well could serve. |
 | `src/score.ts`, `src/preview.ts` | Score sheet, top-down preview and its legend (palette colours from `@rc/asset-kit`). |
-| `src/cli/` | The commands `gen` (candidates, contact sheet), `freeze` (the picked map) and `show` (one map with a legend). Node only. |
+| `src/cli/` | The commands `gen` (candidates, contact sheet), `freeze` (the picked map), `show` (one map with a legend) and `ground` (room for buildings, beside mission 1's map). Node only. |
 | `data/missions/` | One parameter document per mission, and the origin record of its frozen map. |
 
 `src/index.ts` exports everything except `src/cli/`. It has no Node or DOM dependency, so
@@ -78,6 +79,12 @@ parameters give the same map hash on every machine; a test holds a fixed hash.
 7. `sites`: entry and exit on map edges and a land corridor between them.
 8. `decor`: palms, shrubs, reed clumps, boulders.
 
+Three parts of the parameters are optional; without them a map comes out as it did before
+they existed, byte for byte: `river.bend` (one great bend towards the town side, with a cut
+bank where the plain shrinks), `bank.shelfWidth` (level ground behind the low bank) and
+`terrain.backMarsh` (marsh at the outer edge of the plain, where a building on dry land can
+touch it).
+
 Raise `GENERATOR_VERSION` whenever a change makes the same input give a different map.
 
 ## Validator
@@ -105,23 +112,24 @@ is frozen by this command.
 
 ## Frozen maps
 
-A person picks a candidate; `freeze` then writes that map into the mission's folder of
-`@rc/content` and its origin record next to the parameter file. Paths are taken from the
+A candidate is picked (mission 1's by the owner, mission 2's on its measurements); `freeze` then writes that map into the mission's folder of
+`@rc/content` and its origin record into `assets/origin-log/`. Paths are taken from the
 repository root. The command refuses to write over existing files: a frozen map is never
 regenerated (MAP-M4), and the generator values of its parameter file no longer change.
 
 ```
-pnpm --filter @rc/map-tools freeze -- --mission m01-naveth --seed 10 --to packages/content/data/missions/m01_first_furrow --owner <name> --date <YYYY-MM-DD>
+pnpm --filter @rc/map-tools freeze -- --mission m01-naveth --seed 10 --to packages/content/data/missions/m01_first_furrow --owner <name> --date <YYYY-MM-DD> --task <M1-11> --picked "<who picked it and by what>"
 pnpm --filter @rc/map-tools show -- --map packages/content/data/missions/m01_first_furrow --out docs/m1/map-m01-frozen.png --scale 8
 ```
 
 | Mission | Map id | Seed | Generator | Hash | Files |
 |---|---|---|---|---|---|
 | 1, `m01_first_furrow` | `naveth` | 10 | 1 | `1c0a2160` | `map.json` 3,906 bytes, `layers.bin` 46,492 bytes |
+| 2, `m02_clay_and_reed` | `soku_bend` | 25 | 1 | `b3c4894c` | `map.json` 4,112 bytes, `layers.bin` 63,140 bytes |
 
-`src/frozen-m01.test.ts` holds the size and hash of both files, loads them against the
-frozen hash, runs the static validator, checks that generator version 1 still makes the
-same map from the recorded seed and parameters, and runs a city on the map for a flood year.
+`src/frozen-m01.test.ts` and `src/frozen-m02.test.ts` hold the size and hash of both files, load them against the
+frozen hash, run the static validator, check that generator version 1 still makes the
+same map from the recorded seed and parameters, and run a city on the map for a flood year.
 
 ## Join with the simulation
 

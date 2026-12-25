@@ -18,6 +18,7 @@ import {
   refIndices, rejectUnknownKeys, requireNote, requireUniqueIds,
 } from "../schema/validate";
 import type { RawObject } from "../schema/validate";
+import { carterIn, checkChains, compileProducer, compileSite, compileStamp } from "./town";
 
 // Structural limits of the state encoding, not gameplay rules: tile layers and entity
 // columns store kind indices in 8 or 16 bits.
@@ -40,7 +41,7 @@ export function compileRoads(raw: unknown, rawRules: unknown): RoadKindDef[] {
   const kinds = asArray(doc["kinds"], "roads.kinds", 1).map((entry, i): RoadDraft => {
     const path = `roads.kinds[${String(i)}]`;
     const kind = asObject(entry, path);
-    return { id: asId(kind["id"], `${path}.id`), nameKey: asTextKey(kind["nameKey"], `${path}.nameKey`), cost: 0, speedBonusPercent: 0, maxStep: 0 };
+    return { id: asId(kind["id"], `${path}.id`), nameKey: asTextKey(kind["nameKey"], `${path}.nameKey`), cost: 0, speedBonusPercent: 0, maxStep: 0, paving: null, desirability: null };
   });
   if (kinds.length > MAX_ROAD_KINDS) throw new ContentError("roads.kinds", "too many kinds");
   requireUniqueIds(kinds.map((k) => k.id), "roads.kinds");
@@ -170,6 +171,7 @@ type Draft = { -readonly [K in keyof BuildingKindDef]: BuildingKindDef[K] };
 const SHEET_KEYS = [
   "id", "nameKey", "footprint", "patrol", "role", "cost", "workers", "sector", "roadAccess", "placeOn",
   "needsGroundwater", "fireRisePerMonth", "service", "patrolWalkers", "water", "storage", "vendor", "plot",
+  "producer", "site", "desirability", "carriedWaterLevel", "onePerTown",
 ];
 
 function walkerOf(refs: BuildingRefs, value: unknown, path: string, behaviour: WalkerKindDef["behaviour"]): number {
@@ -212,6 +214,11 @@ function newDraft(kind: RawObject, path: string, refs: BuildingRefs): Draft {
     storage: null,
     vendor: null,
     plot: null,
+    producer: null,
+    site: null,
+    desirability: null,
+    carriedWaterLevel: 0,
+    onePerTown: false,
   };
 }
 
@@ -221,12 +228,16 @@ function compileWater(raw: unknown, path: string): WaterSourceDef {
   return { level: asInt(doc["level"], `${path}.level`, 1, 9), radius: asInt(doc["radius"], `${path}.radius`, 1, MAX_TILES) };
 }
 
-function compileStorage(raw: unknown, path: string): StorageDef {
+function compileStorage(raw: unknown, path: string, refs: BuildingRefs): StorageDef {
   const doc = asObject(raw, path);
-  rejectUnknownKeys(doc, path, ["capacity", "accepts"]);
+  rejectUnknownKeys(doc, path, ["capacity", "accepts", "carter", "carters"]);
+  const carters = optInt(doc["carters"], `${path}.carters`, 1, 8, 0);
+  if (carters === 0 && doc["carter"] !== undefined) throw new ContentError(`${path}.carters`, "a store with a carter must say how many");
   return {
     capacity: asInt(doc["capacity"], `${path}.capacity`, 1, MAX_AMOUNT),
     accepts: asEnumList(doc["accepts"], `${path}.accepts`, GOOD_CATEGORIES, 1),
+    carters,
+    carterWalker: carters === 0 ? -1 : carterIn(refs.walkers.kinds, doc["carter"], `${path}.carter`),
   };
 }
 
@@ -276,8 +287,9 @@ function compilePlot(raw: unknown, path: string, draft: Draft, refs: BuildingRef
 }
 
 /** Which block each role needs; a block on any other role is an error. */
-const ROLE_BLOCK: Readonly<Record<BuildingRole, "water" | "storage" | "vendor" | "plot" | null>> = {
+const ROLE_BLOCK: Readonly<Record<BuildingRole, "water" | "storage" | "vendor" | "plot" | "producer" | null>> = {
   plain: null, house: null, water_source: "water", farm_plot: "plot", storage: "storage", vendor: "vendor", service_post: null,
+  producer: "producer", hall: null, garden: null,
 };
 
 function applySheet(draft: Draft, sheet: RawObject, path: string, refs: BuildingRefs): void {
@@ -307,14 +319,26 @@ function applySheet(draft: Draft, sheet: RawObject, path: string, refs: Building
   }
 
   const block = ROLE_BLOCK[role];
-  for (const key of ["water", "storage", "vendor", "plot"] as const) {
+  for (const key of ["water", "storage", "vendor", "plot", "producer"] as const) {
     if (key === block && sheet[key] === undefined) throw new ContentError(`${path}.${key}`, `a ${role} needs this block`);
     if (key !== block && sheet[key] !== undefined) throw new ContentError(`${path}.${key}`, `a ${role} has no such block`);
   }
   if (block === "water") draft.water = compileWater(sheet["water"], `${path}.water`);
-  if (block === "storage") draft.storage = compileStorage(sheet["storage"], `${path}.storage`);
+  if (block === "storage") draft.storage = compileStorage(sheet["storage"], `${path}.storage`, refs);
   if (block === "vendor") draft.vendor = compileVendor(sheet["vendor"], `${path}.vendor`, refs);
   if (block === "plot") draft.plot = compilePlot(sheet["plot"], `${path}.plot`, draft, refs);
+
+  if (block === "producer") {
+    draft.producer = compileProducer(sheet["producer"], `${path}.producer`, refs.goods, refs.calendar, (value, at) => carterIn(refs.walkers.kinds, value, at));
+  }
+  if (sheet["site"] !== undefined) draft.site = compileSite(sheet["site"], `${path}.site`, refs.terrain, refs.goods);
+  if (sheet["desirability"] !== undefined) draft.desirability = compileStamp(sheet["desirability"], `${path}.desirability`);
+  draft.onePerTown = optBool(sheet["onePerTown"], `${path}.onePerTown`, false);
+  if (role === "producer" && draft.workers === 0) throw new ContentError(`${path}.workers`, "a producer needs workers");
+  // A garden is there for its surroundings alone.
+  if (role === "garden" && (draft.workers > 0 || draft.fireRisePerMonth > 0 || draft.desirability === null || draft.desirability.amount < 0)) {
+    throw new ContentError(path, "a garden has no workers and no fire risk, and must make its surroundings better");
+  }
 
   const employs = draft.workers > 0 || draft.plot !== null;
   if (employs) {
@@ -340,6 +364,8 @@ function applySheet(draft: Draft, sheet: RawObject, path: string, refs: Building
   if (needsPatrol && draft.patrol === null) throw new ContentError(`${path}.patrol`, `a ${role} needs a patrol`);
   if (role === "service_post" && draft.service < 0) throw new ContentError(`${path}.service`, "a service_post needs a service");
   if (draft.service >= 0 && draft.patrol === null) throw new ContentError(`${path}.service`, "a service needs a patrol to give it");
+  draft.carriedWaterLevel = optInt(sheet["carriedWaterLevel"], `${path}.carriedWaterLevel`, 1, 9, 0);
+  if (draft.carriedWaterLevel > 0 && role !== "service_post") throw new ContentError(`${path}.carriedWaterLevel`, "only a service_post's walkers carry water to houses");
   if (sheet["patrolWalkers"] !== undefined) {
     if (draft.patrol === null) throw new ContentError(`${path}.patrolWalkers`, "this kind has no patrol");
     draft.patrolWalkers = asInt(sheet["patrolWalkers"], `${path}.patrolWalkers`, 1, 8);
@@ -392,5 +418,6 @@ export function compileBuildings(files: readonly unknown[], ruleFiles: readonly 
     }
   }
   if (kinds.length > MAX_ENTITY_KINDS) throw new ContentError("buildings", "too many kinds");
+  checkChains(kinds, refs.goods);
   return kinds;
 }
