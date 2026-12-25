@@ -9,7 +9,7 @@ const restrict = (patterns, message) => [
 ];
 
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/node_modules/**", "assets/built/**", "docs/**", "**/*.gd", ".claude/**", ".metaproject/**", ".keryx/**"] },
+  { ignores: ["**/dist/**", "**/node_modules/**", "assets/built/**", "shots-out/**", "docs/**", "**/*.gd", ".claude/**", ".metaproject/**", ".keryx/**"] },
   ...tseslint.configs.recommended,
   {
     files: ["packages/sim-core/src/**/*.ts"],
