@@ -275,3 +275,10 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - Mission 2 was started (`docs/planning/m2-build-plan.md`): data set 2 and the map Soku Bend,
   the buildings and their place in the picture, and the first line of the rules: labour order,
   tax, wages, the full mood. A town of huts alone stands still, as the paper says it should.
+- Four small finds of players were met (`D_families_and_waiting`): the residents tile says how many
+  families are on their way, how many set out at the turn of the month and the one thing that
+  holds the rest back; a quiet hint about the faster clock while the town only waits; the
+  largest size on the card of a field; and a building that cuts a street says so itself.
+- The chains of goods of mission 2 were built on `feat/m2-chains` (`D_m2_chains`, save version 10).
+  In 19 of 20 seeds a town of tier 3 closes a year with a gain by the end of year 3; tax covers
+  wages in every month in 15 of 20, where 18 were wanted.
