@@ -11,6 +11,7 @@ import { PATH_QUEUE_COLUMN_NAMES } from "../routing/queue";
 import { floodStrengthIds } from "../systems/flood/params";
 import { ANNAL_FIELDS } from "../systems/mission/annals";
 import { GOAL_KINDS, LEDGER_LINES } from "../systems/mission/mission";
+import { QUESTION_KINDS } from "../systems/mission/question";
 import { STEP_KINDS } from "../systems/mission/steps";
 import { RNG_STREAMS } from "../kernel/rng";
 import type { SimState } from "../kernel/state";
@@ -57,6 +58,7 @@ export function encodeState(state: SimState, content: ContentDb): SaveDoc {
       ledgerLines: [...LEDGER_LINES],
       goalKinds: [...GOAL_KINDS],
       stepKinds: [...STEP_KINDS],
+      questionKinds: [...QUESTION_KINDS],
       annalFields: [...ANNAL_FIELDS],
     },
     grid: { width: state.grid.width, height: state.grid.height, layers },
@@ -101,6 +103,20 @@ export function encodeState(state: SimState, content: ContentDb): SaveDoc {
       famineMonths: state.famineMonths,
       thirstMonths: state.thirstMonths,
       fewMonths: state.fewMonths,
+      questionFromYear: state.questionFromYear,
+      questionAskDays: state.questionAskDays,
+      questionAnswerDays: state.questionAnswerDays,
+      questionYear: state.questionYear,
+      questionStage: state.questionStage,
+      questionRowPlusOne: state.questionRowPlusOne,
+      questionTarget: state.questionTarget,
+      questionSinceDay: state.questionSinceDay,
+      questionAnswerBy: state.questionAnswerBy,
+      questionLastDay: state.questionLastDay,
+      questionBroken: state.questionBroken,
+      questionsMet: state.questionsMet,
+      questionsMissed: state.questionsMissed,
+      questionsDeclined: state.questionsDeclined,
       ledgerThisYear: state.ledgerThisYear.slice(),
       ledgerLastYear: state.ledgerLastYear.slice(),
       allowedBuildings: state.allowedBuildings.slice(),
@@ -108,6 +124,8 @@ export function encodeState(state: SimState, content: ContentDb): SaveDoc {
       debtKinds: state.debtKinds.slice(),
       goals: state.goals.slice(),
       councilSteps: state.councilSteps.slice(),
+      councilQuestions: state.councilQuestions.slice(),
+      questionsAsked: state.questionsAsked.slice(),
       annals: state.annals.slice(),
       annalNow: state.annalNow.slice(),
       undoPieces: state.undoPieces.slice(),

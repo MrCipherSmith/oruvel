@@ -20,7 +20,7 @@ import {
 import { emptyCensus, moodOf, takeCensus } from "../systems/city/census";
 import {
   BUILDING_REPORTS, REPORT_BURNING, REPORT_CART_NOWHERE, REPORT_IDLE, REPORT_NO_ROAD, REPORT_NO_WORKERS, REPORT_RUBBLE, accessTileOf,
-  cartBlockOf, efficiencyPercent, hasGroundwater, hasRoadAccess, housesServedBy, kindOf, placementWarningAt, staffOf, waterReachRect, workersNeededBy,
+  cartBlockOf, dayOfTick, efficiencyPercent, hasGroundwater, hasRoadAccess, housesServedBy, kindOf, placementWarningAt, staffOf, waterReachRect, workersNeededBy,
 } from "../systems/city/rules";
 import type { BuildingReport, CartBlockReason, PlacementWarning, ReachRect } from "../systems/city/rules";
 import { plotForecast, plotGround } from "../systems/farm/farm";
@@ -33,11 +33,15 @@ import { familiesForMonth } from "../systems/housing/migration";
 import { buildFloodReach, floodLevelFp } from "../systems/flood/flood";
 import type { FloodStrengthDef } from "../systems/flood/params";
 import {
-  GOAL_FIELDS, GOAL_KINDS, LEDGER_LINES, MISSION_PLAYING, MISSION_STATUSES, buildingAllowed, checkContinue, fundsStateOf, goalCount,
+  GOAL_FIELDS, GOAL_KINDS, LEDGER_LINES, MISSION_LOST, MISSION_MOVED_ON, MISSION_PLAYING, MISSION_STATUSES, buildingAllowed, checkContinue, fundsStateOf, goalCount,
   goalTarget, goalValue, roadAllowed,
 } from "../systems/mission/mission";
 import { annalMonths } from "../systems/mission/annals";
 import type { AnnalMonth } from "../systems/mission/annals";
+import {
+  QUESTION_NONE, QUESTION_TAKEN, questionCount, questionGood, questionHolds, questionJudgedLast, questionKind, questionRings, questionStand,
+} from "../systems/mission/question";
+import type { QuestionKind } from "../systems/mission/question";
 import { STEP_FIELDS, STEP_KINDS, stepCount, stepPaid, stepValue } from "../systems/mission/steps";
 import type { StepKind } from "../systems/mission/steps";
 import { townHasFood, townHasWater, townStage } from "../systems/mission/trouble";
@@ -216,6 +220,31 @@ export interface CouncilStepAnswer {
   readonly open: boolean;
 }
 
+/** The question the Council has put, or that the steward has taken on (decision D_council_question). */
+export interface CouncilQuestionAnswer {
+  /** True once it was taken on; false while the Council waits for the answer. */
+  readonly taken: boolean;
+  readonly kind: QuestionKind;
+  /** "stock": index into ContentDb.goods, or -1 for all food together. -1 for other kinds. */
+  readonly good: number;
+  /** What the town has now (units, residents or days), and what is asked for. The target of "fed" and "watered" grows with the town. */
+  readonly current: number;
+  readonly target: number;
+  /** Percent of the residents with food at home, and the least that counts beside the grain ("stock"; else 0). */
+  readonly fedPercent: number;
+  readonly fedNeeded: number;
+  /** True while everything asked for holds. */
+  readonly holds: boolean;
+  /** True when it is judged at the end of its last day; false when it is met as soon as it holds. */
+  readonly judgedLast: boolean;
+  readonly rings: number;
+  /** Days left to answer / to meet it, today counted; `daysToAnswer` is 0 once taken on. */
+  readonly daysToAnswer: number;
+  readonly daysLeft: number;
+  /** Index of the month whose last day is the question's last day. */
+  readonly month: number;
+}
+
 /** Where the mission stands (FR-MISS-02, FR-MISS-05). */
 export interface MissionView {
   /** "playing"; "won" once all goals held and until the player chooses; then "governing" or "movedOn". "lost" once the town has emptied, before or after a victory (`wonTick` tells). */
@@ -230,6 +259,10 @@ export interface MissionView {
   readonly rescueGiftWaiting: number;
   /** The steps the Council pays for, in the order of the mission's list; empty when it pays for none. */
   councilSteps(): CouncilStepAnswer[];
+  /** The question of the year, put or taken on; null when none is open. */
+  question(): CouncilQuestionAnswer | null;
+  /** Whether this mission's Council asks questions at all, and how the questions so far ended. */
+  readonly questions: { readonly any: boolean; readonly fromYear: number; readonly met: number; readonly missed: number; readonly declined: number };
   /** Units of grain the Council still holds for the town's first granary with a road; 0 when none was promised and once it arrived. */
   readonly councilGrainWaiting: number;
   /** Index of the good the Council's grain is (`economy.councilGrainGood`). */
@@ -768,6 +801,24 @@ export function createView(ctx: SimContext): SimView {
         });
       }
       return out;
+    },
+    question: () => {
+      if (state.questionStage === QUESTION_NONE || state.missionStatus === MISSION_LOST || state.missionStatus === MISSION_MOVED_ON) return null;
+      const stand = questionStand(ctx);
+      const today = dayOfTick(content, state.tick);
+      const taken = state.questionStage === QUESTION_TAKEN;
+      return {
+        taken, kind: questionKind(state), good: questionGood(state), ...stand, holds: questionHolds(ctx, stand),
+        judgedLast: questionJudgedLast(state), rings: questionRings(state),
+        daysToAnswer: taken ? 0 : state.questionAnswerBy - today + 1, daysLeft: state.questionLastDay - today + 1,
+        month: dateAtTick(content.calendar, state.questionLastDay * content.calendar.ticksPerDay).monthIndex,
+      };
+    },
+    get questions() {
+      return {
+        any: questionCount(state) > 0, fromYear: state.questionFromYear,
+        met: state.questionsMet, missed: state.questionsMissed, declined: state.questionsDeclined,
+      };
     },
     get councilGrainWaiting() { return state.councilGrainDue; },
     get councilGrainGood() { return content.economy.councilGrainGood; },

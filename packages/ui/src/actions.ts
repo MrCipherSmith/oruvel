@@ -7,7 +7,7 @@ import type { Command } from "@rc/sim-core";
 import { BUILD_CATEGORIES } from "./bridge";
 import type { BuildCategoryId, InspectorActionId, SelectionRef, ShowMeTarget, SpeedStep, ToolChoice, UiBridge } from "./bridge";
 import { closeMenuLayer } from "./gameMenu";
-import { closeGuidanceLayer } from "./guidance"; // guidance
+import { closeGuidanceLayer, setQuestionOpen } from "./guidance"; // guidance
 import { closeOverviewLayer } from "./overview";
 import { closeBookLayer } from "./refbook";
 import * as store from "./store";
@@ -186,6 +186,12 @@ export function continueMission(choice: "stayAndGovern" | "moveOn"): void {
   enqueueCommand({ kind: "continueMission", choice });
 }
 
+/** The answer to the Council's question of the year. The letter goes with it. */
+export function answerQuestion(take: boolean): void {
+  enqueueCommand({ kind: "answerQuestion", take });
+  setQuestionOpen(false);
+}
+
 // ---------------------------------------------------------------------------------------
 // Inspector
 // ---------------------------------------------------------------------------------------
@@ -237,7 +243,7 @@ export function closeTopLayer(): boolean {
     answerConfirm(false);
     return true;
   }
-  // guidance: the Council's letter, then the Herald log.
+  // guidance: the Council's letter, its question, then the Herald log.
   if (closeGuidanceLayer()) return true;
   // voice: its setting, when unfolded.
   if (closeVoiceLayer()) return true;

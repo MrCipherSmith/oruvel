@@ -55,6 +55,9 @@
 //   pnpm shot --lost                a town is lost: the two letters, the last evening, the last
 //                                   screen at three sizes with its story, a new city, and the old
 //                                   one in the list; about a minute, from saves it makes (see lost.ts)
+//   pnpm shot --question            the Council's question of the year: its card, its letter, taken on,
+//                                   declined, met and missed, with a reload between, in four windows
+//                                   (see question.ts); writes shots-out/question-*.png
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -250,6 +253,14 @@ if (args.has("play")) {
   const problems = await runLostWalk();
   for (const problem of problems) console.log(`PROBLEM ${problem}`);
   console.log(problems.length === 0 ? "lost town checks: PASS" : "lost town checks: FAIL");
+  if (problems.length > 0) process.exitCode = 1;
+} else if (args.has("question")) {
+  const { ensureWebBuild } = await import("./browser.js");
+  const { runQuestionWalk } = await import("./question.js");
+  ensureWebBuild(!args.has("no-build"));
+  const problems = await runQuestionWalk();
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "question checks: PASS" : "question checks: FAIL");
   if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("game")) {
   const { runGameShots } = await import("./game.js");

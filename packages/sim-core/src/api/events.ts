@@ -1,6 +1,7 @@
 // Events: what a step or an apply reports back to the shell (API-X2: returned, never
 // called back). Plain data; content is named by table index, entities by id.
 import type { CouncilGiftReason } from "../systems/mission/mission";
+import type { QuestionKind } from "../systems/mission/question";
 import type { StepKind } from "../systems/mission/steps";
 import type { LeaveCause } from "../systems/mission/annals";
 import type { TownWant } from "../systems/mission/trouble";
@@ -226,6 +227,50 @@ export interface CouncilStepPaidEvent {
   readonly funds: number;
 }
 
+/** The Council put its question of the year (systems/mission/question.ts). */
+export interface CouncilQuestionAskedEvent {
+  readonly kind: "councilQuestionAsked";
+  readonly question: QuestionKind;
+  /** "stock": index into ContentDb.goods, or -1 for all food together. -1 for other kinds. */
+  readonly good: number;
+  /** How much is asked for, as it stands on this day. */
+  readonly target: number;
+  /** Rings it brings when it is met. */
+  readonly amount: number;
+}
+
+/** The question was taken on or declined. `late`: nobody answered in time, which declines it. */
+export interface CouncilQuestionAnsweredEvent {
+  readonly kind: "councilQuestionAnswered";
+  readonly question: QuestionKind;
+  readonly taken: boolean;
+  readonly late: boolean;
+}
+
+/** A question that was taken on is met, and the rings are in the purse. */
+export interface CouncilQuestionMetEvent {
+  readonly kind: "councilQuestionMet";
+  readonly question: QuestionKind;
+  readonly good: number;
+  readonly current: number;
+  readonly target: number;
+  readonly amount: number;
+  /** The purse after the rings arrived. */
+  readonly funds: number;
+}
+
+/** A question that was taken on ran out. Nothing is taken from the town; `amount` is what does not come. */
+export interface CouncilQuestionMissedEvent {
+  readonly kind: "councilQuestionMissed";
+  readonly question: QuestionKind;
+  readonly good: number;
+  readonly current: number;
+  readonly target: number;
+  readonly amount: number;
+  /** "stock": the grain was there, but too many residents had no food at home. */
+  readonly hungry: boolean;
+}
+
 /**
  * A famine or a thirst of the whole town (systems/mission/trouble.ts), told on the first tick
  * of every month in which it is counted and once more, with `months` 0, when it is over.
@@ -277,6 +322,10 @@ export type SimEvent =
   | CouncilGiftEvent
   | CouncilGrainEvent
   | CouncilStepPaidEvent
+  | CouncilQuestionAskedEvent
+  | CouncilQuestionAnsweredEvent
+  | CouncilQuestionMetEvent
+  | CouncilQuestionMissedEvent
   | TownWantEvent
   | TownFewEvent
   | TownLostEvent

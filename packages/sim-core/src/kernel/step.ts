@@ -6,6 +6,7 @@ import type { Failure } from "../systems/build/build";
 import { demolishArea, fail, placeBuilding, placeLots, placePlot, placeRoad, undoLastPlacement } from "../systems/build/build";
 import { applyDevCommand } from "../systems/dev/dev";
 import { MISSION_LOST, continueMission } from "../systems/mission/mission";
+import { answerQuestion } from "../systems/mission/question";
 import { rebuild } from "../systems/risk/fire";
 import { SimInvariantError } from "./errors";
 import { INT32_MAX } from "./fixed";
@@ -25,6 +26,7 @@ function applyCommand(ctx: SimContext, schedule: Schedule<SimContext>, command: 
     case "undoLastPlacement": return undoLastPlacement(ctx);
     case "rebuild": return rebuild(ctx, command);
     case "continueMission": return continueMission(ctx, command);
+    case "answerQuestion": return answerQuestion(ctx, command);
     case "devGrantFunds":
     case "devSetNextFlood":
     case "devFillStorage":

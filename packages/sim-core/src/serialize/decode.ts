@@ -22,6 +22,9 @@ import { floodRulesFor } from "../systems/flood/params";
 import type { FloodStrengthDef } from "../systems/flood/params";
 import { ANNAL_FIELDS, ANNAL_WIDTH } from "../systems/mission/annals";
 import { GOAL_FIELDS, GOAL_KINDS, LEDGER_LINES, MAX_COUNCIL_GRAIN, MAX_GOALS, MISSION_LOST, MISSION_PLAYING, MISSION_STATUSES } from "../systems/mission/mission";
+import {
+  MAX_QUESTIONS, QUESTION_FIELDS, QUESTION_KINDS, QUESTION_NONE, QUESTION_SUBJECT, QUESTION_TAKEN, questionRowsFit,
+} from "../systems/mission/question";
 import { MAX_STEPS, STEP_FIELDS, STEP_KINDS } from "../systems/mission/steps";
 import { RNG_STREAMS, RNG_WORDS_PER_STREAM, createRngState } from "../kernel/rng";
 import type { QueuedCommand, SimState } from "../kernel/state";
@@ -161,6 +164,7 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   const savedLines = requireStrings(tables["ledgerLines"], "idTables.ledgerLines");
   const savedGoalKinds = requireStrings(tables["goalKinds"], "idTables.goalKinds");
   const savedStepKinds = requireStrings(tables["stepKinds"], "idTables.stepKinds");
+  const savedQuestionKinds = requireStrings(tables["questionKinds"], "idTables.questionKinds");
   const savedAnnalFields = requireStrings(tables["annalFields"], "idTables.annalFields");
   const goodMap = remapTable(savedGoods, content.goods);
   const serviceMap = remapTable(savedServices, content.services);
@@ -307,6 +311,42 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   }
   const councilStepsPaid = requireInt(city["councilStepsPaid"], 0, 0x7fffffff, "city.councilStepsPaid");
   if (councilStepsPaid >= 2 ** (councilSteps.length / STEP_FIELDS)) throw new SimLoadError("load.inconsistent", "more steps are marked as paid than the city has");
+  // The Council's questions: kinds by name, goods by id.
+  const savedQuestions = city["councilQuestions"];
+  if (!(savedQuestions instanceof Int32Array) || savedQuestions.length % QUESTION_FIELDS !== 0 || savedQuestions.length > MAX_QUESTIONS * QUESTION_FIELDS) bad("city.councilQuestions");
+  const councilQuestions = (savedQuestions as Int32Array).slice();
+  for (let k = 0; k < councilQuestions.length; k += QUESTION_FIELDS) {
+    const savedKind = councilQuestions[k] as number;
+    const kind = savedKind >= 0 && savedKind < savedQuestionKinds.length ? (QUESTION_KINDS as readonly string[]).indexOf(savedQuestionKinds[savedKind] as string) : -1;
+    if (kind < 0) throw new SimLoadError("load.unknownContentId", `question kind "${String(savedQuestionKinds[savedKind])}" (index ${String(savedKind)})`);
+    councilQuestions[k] = kind;
+    const subject = councilQuestions[k + QUESTION_SUBJECT] as number;
+    if (subject > 0) councilQuestions[k + QUESTION_SUBJECT] = remapped(goodMap, savedGoods, subject - 1, "good") + 1;
+  }
+  if (!questionRowsFit(content, councilQuestions)) bad("city.councilQuestions");
+  const rowsOfQuestions = councilQuestions.length / QUESTION_FIELDS;
+  const savedAsked = city["questionsAsked"];
+  if (!(savedAsked instanceof Int32Array) || savedAsked.length !== rowsOfQuestions) bad("city.questionsAsked");
+  const questionsAsked = (savedAsked as Int32Array).slice();
+  for (let i = 0; i < questionsAsked.length; i++) if ((questionsAsked[i] as number) < 0) bad("city.questionsAsked");
+  const count = (name: string, high = 0x7fffffff): number => requireInt(city[name], 0, high, `city.${name}`);
+  const questionFromYear = count("questionFromYear");
+  const questionAskDays = count("questionAskDays");
+  const questionAnswerDays = count("questionAnswerDays");
+  const questionYear = count("questionYear");
+  const questionStage = count("questionStage", QUESTION_TAKEN);
+  const questionRowPlusOne = count("questionRowPlusOne", rowsOfQuestions);
+  const questionTarget = count("questionTarget");
+  const questionSinceDay = count("questionSinceDay", today);
+  const questionAnswerBy = count("questionAnswerBy");
+  const questionLastDay = count("questionLastDay");
+  const questionBroken = count("questionBroken", 1);
+  const questionsMet = count("questionsMet");
+  const questionsMissed = count("questionsMissed");
+  const questionsDeclined = count("questionsDeclined");
+  if ((questionStage === QUESTION_NONE) !== (questionRowPlusOne === 0) || (questionStage !== QUESTION_NONE && questionLastDay < questionSinceDay)) {
+    throw new SimLoadError("load.inconsistent", "the Council's open question does not fit its table");
+  }
   const savedPieces = city["undoPieces"];
   if (!(savedPieces instanceof Int32Array)) bad("city.undoPieces");
   const undoPieces = (savedPieces as Int32Array).slice();
@@ -566,7 +606,9 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     yearlyAllowance, lowFunds, rescueGiftSent, councilGrainDue,
     debtLimit, debtSelective, rescueGift, councilStepsPaid, fireFreeDays,
     townStood, famineMonths, thirstMonths, fewMonths,
-    floodWeights, ledgerThisYear, ledgerLastYear, allowedBuildings, allowedRoads, debtKinds, goals, councilSteps, annals, annalNow,
+    questionFromYear, questionAskDays, questionAnswerDays, questionYear, questionStage, questionRowPlusOne, questionTarget,
+    questionSinceDay, questionAnswerBy, questionLastDay, questionBroken, questionsMet, questionsMissed, questionsDeclined,
+    floodWeights, ledgerThisYear, ledgerLastYear, allowedBuildings, allowedRoads, debtKinds, goals, councilSteps, councilQuestions, questionsAsked, annals, annalNow,
     rng, grid, buildings, walkers, queue, pathQueue, undoPieces, freshRoads, stock, serviceUntil, routes, traces,
     mapId: raw["mapId"] as string,
     missionId: raw["missionId"] as string,

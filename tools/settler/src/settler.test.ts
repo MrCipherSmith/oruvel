@@ -115,6 +115,38 @@ describe("careless plans of the balance tool (decision D_fire_milder_and_council
   });
 });
 
+describe("the Council's question of the year (decision D_council_question)", () => {
+  const play = (questions?: "decline" | "ignore" | "take" | "weigh") =>
+    runSettler({ ...world, plan: questions === undefined ? world.plan : { ...world.plan, questions } }, 1, { years: 2 }).report;
+
+  const days = (report: ReturnType<typeof play>): unknown => [report.built, report.yearly, report.early, report.finalFunds];
+
+  it("a town that says no plays day for day as one that lets the letter lie, and one that takes it on is run otherwise", () => {
+    const [silent, declining, taking] = [play(), play("decline"), play("take")];
+    for (const report of [silent, declining, taking]) {
+      expect(report.refusedCommands).toEqual({});
+      expect(report.questions.map((question) => question.year)).toEqual([2]);
+    }
+    expect(silent.questions[0]?.end).toBe("declined");
+    expect(declining.questions[0]?.end).toBe("declined");
+    expect(days(declining)).toEqual(days(silent));
+    expect(["met", "missed"]).toContain(taking.questions[0]?.end);
+    expect(days(taking)).not.toEqual(days(declining));
+  });
+
+  it("saying yes and changing nothing changes nothing but the rings", () => {
+    const declining = play("decline");
+    const ignoring = play("ignore");
+    const ended = ignoring.questions[0];
+    expect(["met", "missed"]).toContain(ended?.end);
+    expect(ignoring.built).toEqual(declining.built);
+  });
+
+  it("refuses a policy it does not know", () => {
+    expect(() => parsePlan({ ...world.plan, questions: "sometimes" })).toThrow(/questions/);
+  });
+});
+
 describe("mission 1 on ground with steps", () => {
   it("is won by the scripted settler, on the day of the simulation's own event", () => {
     const { report, sim } = runSettler(world, 1, { years: 4 });

@@ -54,6 +54,7 @@ import {
   ANNAL_REBUILT, tally,
 } from "../mission/annals";
 import { LEDGER_REPAIRS, book } from "../mission/mission";
+import { questionFire } from "../mission/question";
 
 const EVENTS_STREAM = rngStreamIndex("events");
 
@@ -73,6 +74,7 @@ function ignite(ctx: SimContext, slot: number, spreadFrom: number): void {
   b.burnDays[slot] = ctx.content.risk.fireBurnDays;
   // The days without a fire are counted anew (systems/mission/steps.ts).
   ctx.state.fireFreeDays = 0;
+  questionFire(ctx.state);
   tally(ctx.state, ANNAL_FIRES, 1);
   if (spreadFrom !== NO_ENTITY) tally(ctx.state, ANNAL_FIRES_SPREAD, 1);
   ctx.events.push({

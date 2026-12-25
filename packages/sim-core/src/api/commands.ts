@@ -85,6 +85,12 @@ export interface ContinueMissionCommand {
   readonly choice: "stayAndGovern" | "moveOn";
 }
 
+/** The answer to the question the Council has put (systems/mission/question.ts): take it on, or decline without harm. */
+export interface AnswerQuestionCommand {
+  readonly kind: "answerQuestion";
+  readonly take: boolean;
+}
+
 // Developer commands (FR-SAVE-16). They exist for tests and developer builds and are not
 // reachable from the release interface. The first one a city accepts marks its state for
 // good: `SimView.devCommandsUsed` is true from then on and nothing clears it.
@@ -125,7 +131,7 @@ export type DevCommand = DevGrantFundsCommand | DevSetNextFloodCommand | DevFill
 export type Command =
   | PlaceRoadCommand | PlaceBuildingCommand | DemolishAreaCommand
   | PlacePlotCommand | PlaceLotsCommand | UndoLastPlacementCommand
-  | RebuildCommand | ContinueMissionCommand | DevCommand;
+  | RebuildCommand | ContinueMissionCommand | AnswerQuestionCommand | DevCommand;
 export type CommandKind = Command["kind"];
 
 /** The kinds of the developer command group. */
@@ -171,6 +177,7 @@ export const REJECT_REASONS = [
   "reject.dev.unknownGood",
   "reject.dev.notStorage",
   "reject.mission.lost",
+  "reject.question.none",
 ] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number] & TextKey;
 
@@ -267,6 +274,11 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
       const choice = raw["choice"];
       if (choice !== "stayAndGovern" && choice !== "moveOn") return "reject.command.malformed";
       return Object.freeze({ kind: "continueMission", choice });
+    }
+    case "answerQuestion": {
+      const take = raw["take"];
+      if (typeof take !== "boolean") return "reject.command.malformed";
+      return Object.freeze({ kind: "answerQuestion", take });
     }
     case "devGrantFunds": {
       const amount = raw["amount"];

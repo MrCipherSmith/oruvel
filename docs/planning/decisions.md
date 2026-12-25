@@ -413,3 +413,47 @@
   - Three pictures were compared first: this one; everything in one line (lower, but without the second facts); captions in words over the figures with the goals as separate pills (as low and a little narrower, understood without knowing the signs, but without the second facts, the debt in words among them). The first loses the least; the words it lacks are in the tips and notes.
   - Supersedes: of D_touch_upright_phone and the touch plan, the goals as one pill "Goals: 1 of 2" (now only where the plate does not fit) and the guide's switch with words; of PRD 9.1 and 9.2 the lines about the status cluster, the goal pills and the size of the ring, which are rewritten.
   - Not verified. Nobody has played with it. Whether two rings and a head and shoulders are understood at first sight; whether the smaller ring is still read as a year; how the signs look on a real phone.
+
+- **D_council_question** (2026-12-25): once a year a letter of the Council, written by Tavela, asks the town for one thing, and the player takes it on or declines. The owner approved idea D of `m1-decisions-through-the-year.md` and asked to build it. The rule is `packages/sim-core/src/systems/mission/question.ts`, the numbers with their reasons are in mission 1's file (`questions`, note 13 to 20).
+  - **The rule.** From year 2 on, on the first day of the year, one question at most is put. 24 days to answer; no answer is a "no". A "no" costs nothing. A question taken on brings its rings when it is met and nothing else when it is missed: no fine, no mood. It is not put while a building burns, while a month of hunger or thirst is counted or with too few people; the Council looks again each day for 24 days, then that year has none.
+  - **The table** (rings; residents the town must have; when it is put):
+
+    | Asked for | Until the end of | Rings | From | When, and which town is asked |
+    |---|---|---|---|---|
+    | barley in the granaries: 130 and 35 for every 100 residents, in tens, at most 200, and food at home for 60 in 100 | Dust | 120 | 50 | always; a town with 32 tiles of plots |
+    | food at home for 90 in 100 residents | Stalk | 120 | 50 | before the victory; the town holds 90 to 240 percent of what it eats until then |
+    | 50 residents more | Dust (counts at once) | 80 | 50 | only when governing on |
+    | water at every house people live in | Ear | 50 | 30 | always; 5 residents or more are without |
+    | no fire | Dust (one fire ends it) | 80 | 50 | always; something burnt within 120 days |
+
+  - **Which one.** Of those that fit the town on that day (not met already, within reach) the least asked, then a draw from the "mission" stream. So a new game does not know its second year, and year 3 brings the other question.
+  - **Why judged at the end of the last day.** A town that dips under and comes back is right, and a lucky hour does not pay. Only growth counts at once: people who came are there. Grain saved out of the people's bowls does not count, so no question pays for a hungry town.
+  - **Why these, and what was dropped.** Growth before the victory asked for what the goal of 250 asks anyway, and taking it on decided nothing. Food at home after the victory was met for nothing 8 times in 9. Food until the end of Ear was met by 1 or 2 towns in 10 however they worked; until Stalk by 6 in 10.
+  - **After the victory** questions go on for a steward who stays to govern. The purse does not swell, see below. One that is open on the day of the victory runs on and still pays. When the town is lost or the steward moves on, an open one closes without a word and counts as neither met nor missed.
+  - **What the player sees.** A card of the Herald with "Read", and a small plate at the edge of the view with an envelope and the days left to answer. No window opens by itself: the letter opens on a press, and time stands while it is read. It has two plain buttons of equal weight and, as sign and number: what the town has and what is asked, the days, the rings, and for grain the share fed. Under them the last day and that a "no" costs nothing. Once taken on, the same plate shows sign, amount so far, amount asked and days left; a press gives it in words. Closing the letter without an answer leaves the plate, and it can be read again. A letter that came before a fire stays a small plate and a line of the Herald; the fire's card is the open one. In an upright window the plate gives its place to the guide's line while that is open.
+  - **Saves.** Version 8. A town of mission 1 in progress gets the table, and its first question at the next turn of the year. Other cities get none.
+  - **Golden hashes.** More state is hashed; with it left out all checkpoints replay to the old ones (`tests/replays/README.md`).
+  - **Measured** (`pnpm balance --questions decline|ignore|take|weigh`, mission 1, 20 seeds, six years). "ignore" says yes and changes nothing. "take" says yes and works for it: for grain two plots more and no new stall that carries grain away, for food fewer new lots and one more stall. "weigh" says yes only with the bread, the grain or the rings for it in hand. The last column is over all questions of the 20 towns, 100 at most; those still open at the end are in neither number.
+
+    | Plan, answers | Won | Victory, day (lowest / median / highest) | Lowest purse, median | Purse after six years, median | Met before the victory | Met / missed, all years |
+    |---|---|---|---|---|---|---|
+    | shipped, today's main | 20 | 580 / 581 / 637 | 42 | 156 | | |
+    | shipped, decline all | 20 | 580 / 581 / 637, the same towns | 42 | 156 | 0 of 40 | 0 / 0 |
+    | shipped, ignore | 20 | 580 / 581 / 637 | 42 | 233 | 8 of 40 | 11 / 71 |
+    | shipped, take | 20 | 578 / 592 / 640 | 42 | 303 | 25 of 38 | 42 / 37 |
+    | shipped, weigh | 20 | 578 / 581 / 639 | 42 | 212 | 12 of 40, 21 declined | 25 / 32 |
+    | guided, decline all | 20 | 581 / 581 / 614 | 46 | 190 | 0 of 40 | 0 / 0 |
+    | guided, take | 20 | 566 / 592 / 662 | 46 | 317 | 24 of 31 | 38 / 33 |
+    | guided, weigh | 20 | 580 / 581 / 614 | 46 | 297 | 20 of 40, 16 declined | 32 / 32 |
+    | no post, decline / take | 19 / 20 | median 614 / 638 | 42 | 76 / 322 | | |
+    | spends all at once, decline / take | 20 / 20 | median 640 / 667 | -95 | 25 / 193 | | |
+    | newcomer, decline / take | 2 / 2 | 975 / 819 | 41 | 672 / 615 | | |
+
+  - **Is it a decision.** In the second year, yes. A town that says yes and plays on as before meets 1 of 20; one that works for it meets 13 of 20, and pays with time: ten days later in the median, between 48 days earlier and 57 later. It is also another town. Working for the grain: 6 plots instead of 4, 251 in store at the year's end instead of 103, mood 72 instead of 78. Working for the food: 159 residents instead of 179, mood 81 instead of 77, 135 rings more in the purse. The settler that weighs says no in the second year with the shipped plan, yes to nearly all in the third, and wins on today's day. So working for every question is not right for one who wants the town soon, and working for none leaves rings and a better fed town.
+  - **Where the decision lies.** Not in the button. A missed question costs nothing, as settled, so pressing "take it on" and changing nothing is never worse than declining: the same towns, the same day, 77 rings more after six years in the median. The choice is whether to turn the town towards the question, and the plate with its two numbers keeps that choice in sight through the year. To make the button itself weigh, a miss would have to cost something, for example no letter in the next year.
+  - **What is weaker.** Food in the third year is met by half of the towns without doing anything, so there "yes" is easy (it was put to 10 of 20). After the victory the settler almost never keeps the 200 barley, because its plan stops at the fields for 250 people. The questions about water and fire come only to towns in trouble; no measured town was ever asked about water, and only the towns without a watch post were asked about fire: 24 times where every question was taken on, met 5 times. Tests hold both rules; nobody has seen how they play.
+  - **What it brings together.** 120 rings are less than the yearly 130. Six years of taking everything leave about 150 rings more than declining everything.
+  - **Supersedes.** In `campaign-arc.md` the Council begins to ask in mission 4. A small yearly request in mission 1 comes before that; the arc's order (gives, stops giving, asks) is about what the campaign turns on, and the arc's text is unchanged until the owner says otherwise.
+  - **No recordings.** The letters and lines are text only and are listed as written, not recorded, in `docs/story/m01-more-lines-script.md`.
+  - **Not verified.** No person has answered a question. Whether 24 days are long enough at the fastest speed, whether the envelope is noticed, and whether the second year feels like a choice rather than a chore.
+  - **Open for the owner.** Whether a miss should cost something after all (see "Where the decision lies"; proposed: no, until people have played it). Whether the letters are to be recorded. Whether the letter may open by itself the first time. Whether food in the third year should ask for more than 90 in 100.

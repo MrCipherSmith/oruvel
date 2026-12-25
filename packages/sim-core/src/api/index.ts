@@ -5,19 +5,19 @@ export { createSim, loadSim } from "./sim";
 export type { ApplyResult, Sim, StepResult } from "./sim";
 export { DEV_COMMAND_KINDS, REJECT_REASONS, isDevCommand } from "./commands";
 export type {
-  Command, CommandKind, CommandReceipt, ContinueMissionCommand, DemolishAreaCommand, DevCommand, DevFastForwardCommand,
+  AnswerQuestionCommand, Command, CommandKind, CommandReceipt, ContinueMissionCommand, DemolishAreaCommand, DevCommand, DevFastForwardCommand,
   DevFillStorageCommand, DevGrantFundsCommand, DevSetNextFloodCommand, LoggedCommand,
   PlaceBuildingCommand, PlaceLotsCommand, PlacePlotCommand, PlaceRectCommand, PlaceRoadCommand, RebuildCommand, RejectReason, Rejection,
   UndoLastPlacementCommand,
 } from "./commands";
 export type {
-  BuildingAddedEvent, BuildingBurntEvent, BuildingRebuiltEvent, BuildingRemovedEvent, CouncilGiftEvent, DevCommandUsedEvent, FireOutEvent,
+  BuildingAddedEvent, BuildingBurntEvent, BuildingRebuiltEvent, BuildingRemovedEvent, CouncilGiftEvent, CouncilQuestionAnsweredEvent, CouncilQuestionAskedEvent, CouncilQuestionMetEvent, CouncilQuestionMissedEvent, DevCommandUsedEvent, FireOutEvent,
   FireRiskMarkedEvent, FireStartedEvent, FloodChangedEvent, FloodForecastEvent, GoalChangedEvent, GoodsStoredEvent,
   HouseAbandonedEvent, HouseTierChangedEvent, MissionContinuedEvent, MissionWonEvent, PlotChangedEvent, PlotHarvestedEvent,
   ResidentsChangedEvent, RoadsChangedEvent, SimEvent, SimEventKind, TownFewEvent, TownLostEvent, TownWantEvent, WalkerDespawnedEvent, WalkerSpawnedEvent,
 } from "./events";
 export type {
-  BuildingsView, CartBlockAnswer, CitySummary, CouncilStepAnswer, DemolishAnswer, FloodView, GoalAnswer, GridView, HouseAnswer, LedgerAnswer, LedgerLineAnswer,
+  BuildingsView, CartBlockAnswer, CitySummary, CouncilQuestionAnswer, CouncilStepAnswer, DemolishAnswer, FloodView, GoalAnswer, GridView, HouseAnswer, LedgerAnswer, LedgerLineAnswer,
   MissionView, PlacementAnswer, ReadonlyIntArray, RebuildAnswer, RoadStepAnswer, RouteAnswer, SimView, StartParameters, TroubleView, WalkersView,
 } from "./view";
 // Rule vocabulary the interface shows: what a building reports, what a house can lack, what
@@ -30,6 +30,8 @@ export { RUIN_NONE, RUIN_REBUILT, RUIN_RUBBLE } from "../entities/buildings";
 export { COUNCIL_GIFT_REASONS, FUNDS_STATES, GOAL_KINDS, LEDGER_LINES, MISSION_STATUSES } from "../systems/mission/mission";
 export { STEP_KINDS } from "../systems/mission/steps";
 export type { StepKind } from "../systems/mission/steps";
+export { QUESTION_KINDS } from "../systems/mission/question";
+export type { QuestionKind } from "../systems/mission/question";
 export { ANNAL_FIELDS } from "../systems/mission/annals";
 export type { AnnalField, AnnalMonth, LeaveCause } from "../systems/mission/annals";
 export { TOWN_STAGES } from "../systems/mission/trouble";

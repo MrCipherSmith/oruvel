@@ -7,7 +7,7 @@ import { browserVoiceOptions, createWebVoiceOutput } from "@rc/audio"; // voice
 import { loadMusic, loadOverview, loadViewSigns, loadVoice, loadVoiceFiles } from "@rc/content"; // voice, music, signs
 import { ZOOM_STEPS_PIXELS_PER_UNIT, createGameView, loadGameKit, walkerThing, type PersonHit, type SignOnScreen } from "@rc/render-babylon";
 import { CRASH_FREE, crashCodeOf, crashNext, maySave, type CrashState, type RingSpec, type SaveStamp, type SlotKind } from "@rc/save";
-import { RUIN_RUBBLE, type SaveDoc, type TownStage } from "@rc/sim-core";
+import { RUIN_RUBBLE, type CouncilQuestionAnswer, type SaveDoc, type TownStage } from "@rc/sim-core";
 import {
   connectControls, connectGameMenu, connectGuidance, connectMapScroll, connectMusic, connectOverview, connectRefBook, connectVoice, mountUi, setLanguage, t,
   type ControlsSnapshot, type MapScrollChoice, type SelectionRef, type ToolChoice,
@@ -116,6 +116,8 @@ export interface GameDebug {
   readonly missionStatus: string;
   /** How the town stands ("none" to "lost"), the month ends left until it is lost, and what of its end the page shows. */
   readonly townStage: TownStage;
+  /** The Council's question of the year, and how the ones before it ended. */
+  readonly question: { readonly open: CouncilQuestionAnswer | null; readonly met: number; readonly missed: number; readonly declined: number };
   readonly fewMonthsLeft: number;
   readonly ending: EndingState;
   /** Autosaves written since the page was opened. */
@@ -412,6 +414,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     // In a low window and in a tall one the guide's line would take a row across the window: it starts as its button.
     guideStartsFolded: pageBox().windowClass !== "full",
     time: loop, // the clock stands while the Council's letter is open
+    goodPicture: (goodId) => bookPictures("goods", goodId),
     heard: (events, messages) => voice.heard(events, messages), // voice
     looked: (messages) => voice.looked(messages), // voice
     onLetter: (open) => voice.letter(open), // voice
@@ -491,8 +494,10 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   // it. In the capture phase: before the router and the interface hear of the key.
   window.addEventListener("keydown", (event) => {
     if (!closesLetter(event, focusKind(document.activeElement))) return;
-    const { letter, townLetter } = guidance.sample();
+    const { letter, townLetter, question } = guidance.sample();
     if (letter?.open === true) guidance.setLetterOpen(false);
+    // On one of its two answers the key is that button's; anywhere else it puts the letter aside, unanswered.
+    else if (question?.open === true && townLetter == null && document.activeElement?.closest("[data-testid=question-letter] button") == null) guidance.setQuestionOpen?.(false);
     // Its "show me" buttons are pressed with the same keys.
     else if (townLetter != null && document.activeElement?.closest("[data-lack]") == null) guidance.closeTownLetter();
     else return;
@@ -505,7 +510,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     // The town's own terms: a town from an older save keeps those it was founded on (D_council_pays_for_deeds).
     terms: () => ({
       startFunds: cityView.start.startFunds, debtLimit: cityView.city().debtLimit, debtSelective: cityView.mission.debtSelective,
-      rescueGift: cityView.mission.rescueGiftWaiting, steps: cityView.mission.councilSteps(),
+      rescueGift: cityView.mission.rescueGiftWaiting, steps: cityView.mission.councilSteps(), questions: cityView.mission.questions.any,
     }) }));
   // --- map scroll (D_hands_free_and_folding_notices): begin ---
   // What scrolling over the map does is the player's setting (the profile), kept beside the
@@ -960,6 +965,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       },
       get missionStatus() { return cityView.mission.status; },
       get townStage() { return cityView.trouble.stage; },
+      get question() { return { open: cityView.mission.question(), ...cityView.mission.questions }; },
       get fewMonthsLeft() { return cityView.trouble.fewMonthsLeft; },
       get ending() { return ending.state; },
       get savesWritten() { return savesWritten; },

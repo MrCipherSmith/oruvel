@@ -36,6 +36,8 @@ export interface PurseTerms {
   /** Rings of the one rescue gift, 0 for none. */
   readonly rescueGift: number;
   readonly steps: readonly StepTerms[];
+  /** Whether the Council asks this town its yearly question (decision D_council_question); absent: as the mission's data say. */
+  readonly questions?: boolean;
 }
 
 /** The terms the mission's data gives a new town. */
@@ -632,6 +634,7 @@ export function buildBook(inputs: BookInputs): BookSample {
   const terms = inputs.terms ?? termsOf(mission, economy);
   const debtLimit = Math.abs(terms.debtLimit);
   const deeds = terms.steps.length > 0;
+  const asks = terms.questions === false ? null : mission.councilQuestions;
   const treasury: BookSection = {
     id: "treasury", titleKey: "book.section.treasury", noteKey: "book.section.treasury.note",
     entries: [
@@ -639,7 +642,7 @@ export function buildBook(inputs: BookInputs): BookSample {
         id: "treasury.rings", titleKey: "book.treasury.rings", picture: null, sign: "rings",
         lines: [
           line(mission.councilPaysWages ? "book.treasury.rings.1.stock" : "book.treasury.rings.1.plain", { start: rings(terms.startFunds) }),
-          ...(mission.yearlyAllowance > 0 ? [line(deeds ? "book.treasury.rings.2.deeds" : "book.treasury.rings.2", { allowance: rings(mission.yearlyAllowance) })] : []),
+          ...(mission.yearlyAllowance > 0 ? [line(!deeds ? "book.treasury.rings.2" : asks === null ? "book.treasury.rings.2.deeds" : "book.treasury.rings.2.asks", { allowance: rings(mission.yearlyAllowance) })] : []),
           line("book.treasury.rings.3", { percent: risk.rebuildCostPercent }),
           line("book.treasury.rings.4", { days: days(economy.fullRefundDays), percent: economy.refundPercent }),
           ...(mission.councilPaysWages ? [line("book.treasury.rings.5")] : []),
@@ -652,7 +655,7 @@ export function buildBook(inputs: BookInputs): BookSample {
           plain("book.fig.refundDays", days(economy.fullRefundDays)),
           plain("book.fig.lowFunds", rings(mission.lowFunds)),
         ],
-        see: [...(deeds ? ["treasury.deeds"] : []), "treasury.debt", "goals.mission"],
+        see: [...(deeds ? ["treasury.deeds"] : []), ...(asks === null ? [] : ["treasury.question"]), "treasury.debt", "goals.mission"],
       },
       ...(deeds ? [{
         id: "treasury.deeds", titleKey: "book.treasury.deeds" as TextKey, picture: null, sign: "deeds" as const,
@@ -660,6 +663,17 @@ export function buildBook(inputs: BookInputs): BookSample {
         figures: terms.steps.map((step) => plain(`book.fig.deed.${step.condition}`, rings(step.rings), stepParams(content, step))),
         see: ["treasury.rings", "goals.mission"],
       }] : []),
+      ...(asks === null ? [] : [{
+        id: "treasury.question", titleKey: "book.treasury.question" as TextKey, picture: null, sign: "question" as const,
+        lines: [
+          line("book.treasury.question.1"), line("book.treasury.question.2", { days: days(asks.answerDays) }), line("book.treasury.question.3"),
+          line("book.treasury.question.4"), line("book.treasury.question.5"),
+        ],
+        figures: asks.rows.map((row) => plain(`book.fig.question.${row.kind}`, rings(row.rings), {
+          month: monthName(row.month), percent: row.percent ?? 0, good: name(row.good === undefined || row.good < 0 ? "goal.foodStock.label" : (content.goods[row.good]?.nameKey ?? "book.val.none")),
+        })),
+        see: ["treasury.rings", "goals.mission"],
+      }]),
       {
         id: "treasury.debt", titleKey: "book.treasury.debt", picture: null, sign: "debt",
         lines: [

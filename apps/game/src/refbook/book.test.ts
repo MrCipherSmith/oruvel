@@ -136,6 +136,9 @@ describe("the Almanac's numbers come from the data", () => {
     ({ ...data, walkers: { ...data.walkers, kinds: data.walkers.kinds.map((old) => (old.id === id ? { ...old, carry } : old)) } });
   /** Each rule number the book shows: a change of the data, the value it is given, and an entry that must then show it. */
   const cases: readonly (readonly [name: string, value: number, entry: string, change: Change])[] = [
+    ["a question's rings", 4177, "treasury.question", (_, task) => ({ task: { ...task, councilQuestions: task.councilQuestions === null ? null : { ...task.councilQuestions, rows: task.councilQuestions.rows.map((row) => ({ ...row, rings: 4177 })) } } })],
+    ["the days to answer a question", 4177, "treasury.question", (_, task) => ({ task: { ...task, councilQuestions: task.councilQuestions === null ? null : { ...task.councilQuestions, answerDays: 4177 } } })],
+    ["the share a question of food asks for", 4177, "treasury.question", (_, task) => ({ task: { ...task, councilQuestions: task.councilQuestions === null ? null : { ...task.councilQuestions, rows: task.councilQuestions.rows.map((row) => ({ ...row, percent: 4177 })) } } })],
     ["the watchman's steps", 4177, "fire.watch", (data) => ({ data: kind(data, "watch_post", (old) => ({ patrol: old.patrol === null ? null : { ...old.patrol, stepBudget: 4177 } })) })],
     ["the watchman's days", 4177, "fire.watch", (data) => ({ data: kind(data, "watch_post", (old) => ({ patrol: old.patrol === null ? null : { ...old.patrol, intervalDays: 4177 } })) })],
     ["the post's workers", 4177, "buildings.watch_post", (data) => ({ data: kind(data, "watch_post", () => ({ workers: 4177 })) })],
@@ -254,6 +257,19 @@ describe("the Almanac's numbers come from the data", () => {
     expect(entryIds(old)).not.toContain("treasury.deeds");
     expect(plainDigits(page(old, "treasury.debt"))).toContain("2000 колец");
     expect(plainDigits(page(old, "treasury.rings"))).toContain("1500 колец");
+  });
+
+  it("the treasury tells of the request of the year, with every question and its rings; a town or a mission without questions has no such page", () => {
+    const asked = bookOf().sections.flatMap((section) => section.entries).find((entry) => entry.id === "treasury.question");
+    expect(asked?.figures.map((figure) => figure.labelKey)).toEqual((mission.councilQuestions?.rows ?? []).map((row) => `book.fig.question.${row.kind}`));
+    expect(asked?.sign).toBe("question");
+    expect(page(bookOf(), "treasury.question")).toContain("Ячмень в житницах к концу месяца Пыльник");
+    expect(page(bookOf(), "treasury.rings")).toContain("за исполненную просьбу года");
+    const terms = { startFunds: 500, debtLimit: -100, debtSelective: true, rescueGift: 0, steps: [], questions: false };
+    for (const none of [bookOf(content, { ...mission, councilQuestions: null }), buildBook({ content, mission, picture: () => null, keys, terms })]) {
+      expect(entryIds(none)).not.toContain("treasury.question");
+      expect(none.sections.flatMap((section) => section.entries).flatMap((entry) => entry.see)).not.toContain("treasury.question");
+    }
   });
 
   it("the smallest crew and the slower round follow the rule's arithmetic", () => {

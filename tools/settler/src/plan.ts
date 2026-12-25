@@ -55,6 +55,18 @@ export interface SettlerPlan {
     readonly firstPostAtResidents: number;
     readonly firstStallAtResidents: number;
   };
+  /**
+   * How the Council's questions are met (decision D_council_question; `pnpm balance --questions`),
+   * absent in a mission's plan file: then no letter is ever answered, which declines it.
+   *   decline   says no to every question;
+   *   ignore    takes every question on and plays on as if nothing had been asked;
+   *   take      takes every question on and works for it: see `pursuit` in settler.ts;
+   *   weigh     takes a question on only where the town can spare what it asks for, and works for it.
+   * With any of them the town is governed on after the victory.
+   */
+  readonly questions?: QuestionPolicy;
+  /** Only the question of this year (from 1) is taken on, the others are declined: to measure one by itself. Absent: every year. */
+  readonly questionYear?: number;
   /** Jobs a new building may create beyond the present workforce. */
   readonly labourSlack: number;
   /**
@@ -91,6 +103,9 @@ export interface SettlerPlan {
     readonly spree?: "houses" | "paths"; readonly peopleFirst?: boolean;
   };
 }
+
+export const QUESTION_POLICIES = ["decline", "ignore", "take", "weigh"] as const;
+export type QuestionPolicy = (typeof QUESTION_POLICIES)[number];
 
 /** The plans `pnpm balance --plan` can play, by name. */
 export const PLAN_VARIANTS = ["shipped", "no-post", "bad-post", "newcomer", "guided", "no-stall", "stalls-off", "newcomer-stalls-off", "spend-all-at-once", "waste-all-at-once"] as const;
@@ -192,6 +207,8 @@ export function parsePlan(doc: unknown): SettlerPlan {
   if (!Array.isArray(offsets) || offsets[0] !== 0 || !offsets.every((v) => Number.isInteger(v))) {
     throw new Error("settler plan: streets.offsets must be whole numbers, the first of them 0");
   }
+  const questions = read(doc, "questions");
+  if (questions !== undefined && !(QUESTION_POLICIES as readonly unknown[]).includes(questions)) throw new Error(`settler plan: questions must be one of ${QUESTION_POLICIES.join(", ")}`);
   const careless = read(doc, "careless");
   if (careless !== undefined) {
     const maxPosts = read(doc, "careless.maxPosts");

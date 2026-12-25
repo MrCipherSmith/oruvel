@@ -115,6 +115,19 @@ function Deeds() {
   );
 }
 
+/** The question of the year: a sheet tied with a cord, and the rings it may bring. */
+function Question() {
+  return (
+    <svg class={styles.sign} viewBox="0 0 64 64" aria-hidden="true" data-sign="question">
+      <path class={styles.earth} d="M4 27 32 41V45L4 31Z" />
+      <path class={styles.earthDark} d="M56 29 32 41V45L56 33Z" />
+      <path class={styles.sheet} d="M28 13 56 29 32 41 4 27Z" />
+      <path class={styles.cord} d="M16 20 44 35M42 21 18 34M30 27.5c-6-6-10-1-4 1M30 27.5c6 6 10 1 4-1" />
+      {[56, 50].map((y) => <Ring key={y} x={48} y={y} />)}
+    </svg>
+  );
+}
+
 /** A debt: one ring is there, the others are owed. */
 function Debt() {
   return (
@@ -125,7 +138,7 @@ function Debt() {
   );
 }
 
-const SIGNS: Readonly<Record<BookSign, () => preact.JSX.Element>> = { year: Year, place: Place, map: Valley, flood: Flood, rings: Rings, deeds: Deeds, debt: Debt };
+const SIGNS: Readonly<Record<BookSign, () => preact.JSX.Element>> = { year: Year, place: Place, map: Valley, flood: Flood, rings: Rings, deeds: Deeds, question: Question, debt: Debt };
 
 export function Sign({ sign }: { readonly sign: BookSign }) {
   const Drawn = SIGNS[sign];

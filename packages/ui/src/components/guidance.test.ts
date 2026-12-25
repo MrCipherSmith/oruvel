@@ -6,7 +6,7 @@ import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { connectBridge } from "../actions";
-import { connectGuidance, type GuidanceBridge, type GuidanceSample, type GuideSample, type HeraldLine, type HouseNeedsSample } from "../guidance";
+import { connectGuidance, type GuidanceBridge, type GuidanceSample, type GuideSample, type HeraldLine, type HouseNeedsSample, type QuestionSample } from "../guidance";
 import { createMockBridge, mockBuildList, mockInspector, type MockBridge } from "../mock/mockBridge";
 import { shippedCalendar } from "../mock/mockCalendar";
 import { mountUi, type UiHandle } from "../mount";
@@ -80,6 +80,10 @@ function fakeGuidance(first: GuidanceSample, needs: HouseNeedsSample | null = nu
     setLetterOpen(open) {
       calls.push(`letter ${String(open)}`);
       if (current.letter !== null) push({ ...current, letter: { ...current.letter, open } });
+    },
+    setQuestionOpen(open) {
+      calls.push(`question ${String(open)}`);
+      if (current.question != null) push({ ...current, question: { ...current.question, open } });
     },
   };
   return { port, calls, push };
@@ -415,6 +419,108 @@ describe("the Council's letter", () => {
     act(() => setLanguage("en"));
     expect(find('[data-testid="mission-letter"]').textContent).toContain("Tavela ties this letter");
     expect(find('[data-testid="letter-begin"]').textContent).toBe("To work");
+  });
+});
+
+describe("the Council's question of the year (D_council_question)", () => {
+  const asked: QuestionSample = {
+    taken: false, open: false, kind: "stock", picture: null, bodyKey: "question.body.stock",
+    whatKey: "goal.stock.label.food", whatParams: { good: { key: "good.barley.name" } },
+    current: 33, target: 160, fed: { percent: 86, needed: 60 }, holds: false, whenKey: "question.when.last", monthKey: "calendar.month.dust",
+    daysLeft: 240, daysToAnswer: 24, rings: 120,
+  };
+  const taken: QuestionSample = { ...asked, taken: true, daysToAnswer: 0, daysLeft: 31, current: 142 };
+  const card = line({ topic: "council.question.asked", severity: "notice", textKey: "herald.question.asked", manyKey: null, adviceKey: "herald.question.asked.advice", adviceParams: { days: { key: "guide.span.days", count: 24 } }, hasPlace: false });
+
+  it("never opens by itself: a small tile and a card wait, and either opens the letter", () => {
+    const guidance = fakeGuidance({ ...EMPTY, herald: { cards: [card], log: [card], unread: 0 }, question: asked });
+    mount(guidance.port);
+    expect(root.querySelector('[data-testid="question-letter"]')).toBeNull();
+    const tile = find('[data-testid="question-tile"]');
+    expect([tile.dataset["state"], tile.textContent, tile.getAttribute("aria-label")]).toEqual(["asked", "24", "Просьба Совета ждёт ответа: 24 дня. Открыть письмо"]);
+    const read = find(`[data-testid="herald-card"] button[data-testid$="-question"]`);
+    act(() => read.click());
+    expect(find('[data-testid="question-letter"]')).toBeDefined();
+    click('[data-testid="question-later"]');
+    expect(root.querySelector('[data-testid="question-letter"]')).toBeNull();
+    click('[data-testid="question-tile"]');
+    expect(guidance.calls).toEqual(["question true", "question false", "question true"]);
+  });
+
+  it("says what is asked, by when, what it brings, how much there is now, and that a no costs nothing", () => {
+    const guidance = fakeGuidance({ ...EMPTY, question: { ...asked, open: true } });
+    mount(guidance.port);
+    const sheet = find('[data-testid="question-letter"]');
+    // One place at a time: the tile goes while the letter lies open.
+    expect(root.querySelector('[data-testid="question-tile"]')).toBeNull();
+    expect(all('[data-testid="question-letter"] [data-fact]').map((fact) => fact.textContent)).toEqual([
+      "33/ 160есть и просят", "86 / 60 %с едой дома", "240 днейдо срока", "+120если получится",
+    ]);
+    expect(sheet.querySelector('[data-value="what"]')?.textContent).toBe("В житницах: Ячмень");
+    expect(sheet.querySelector('[data-value="when"]')?.textContent).toContain("Пыльник");
+    expect(sheet.querySelector('[data-value="free"]')?.textContent).toContain("Отказ ничего не стоит");
+    // Neither answer is given by a stray key: the letter itself has the focus.
+    expect(document.activeElement).toBe(sheet);
+    expect(all('[data-testid="question-letter"] footer button, [data-testid="question-decline"], [data-testid="question-take"]').map((button) => button.textContent)).toEqual(["Отказаться", "Взяться"]);
+    act(() => {
+      expect(ui?.closeTopLayer()).toBe(true);
+    });
+    expect(root.querySelector('[data-testid="question-letter"]')).toBeNull();
+    expect(bridge.commands.filter((command) => command.kind === "answerQuestion")).toEqual([]);
+  });
+
+  it("sends the answer and puts the letter away", () => {
+    for (const [button, take] of [["question-take", true], ["question-decline", false]] as const) {
+      const guidance = fakeGuidance({ ...EMPTY, question: { ...asked, open: true } });
+      mount(guidance.port);
+      click(`[data-testid="${button}"]`);
+      expect(bridge.commands.at(-1)).toEqual({ kind: "answerQuestion", take });
+      expect(guidance.calls).toEqual(["question false"]);
+      act(() => ui?.unmount());
+    }
+  });
+
+  it("taken on, it is a sign, so much of so much and the days left; the words come at a press and go with the question", () => {
+    const guidance = fakeGuidance({ ...EMPTY, question: taken });
+    mount(guidance.port);
+    const tile = find('[data-testid="question-tile"]');
+    expect([tile.dataset["state"], tile.dataset["holds"], tile.textContent]).toEqual(["taken", "no", "142/ 16031"]);
+    expect(tile.getAttribute("aria-label")).toBe("Просьба Совета. В житницах: Ячмень. Сейчас 142, просят 160. До срока: 31 день");
+    expect(root.querySelector('[data-testid="question-words"]')).toBeNull();
+    click('[data-testid="question-tile"]');
+    expect(find('[data-testid="question-words"]').textContent).toContain("Кольца от Совета, если получится: 120");
+    guidance.push({ ...EMPTY, question: { ...taken, current: 170, holds: true } });
+    expect(find('[data-testid="question-tile"]').dataset["holds"]).toBe("yes");
+    expect(find('[data-testid="question-words"]').textContent).toContain("Осталось удержать до срока");
+    guidance.push({ ...EMPTY, question: { ...taken, current: 170, fed: { percent: 40, needed: 60 } } });
+    expect(find('[data-testid="question-words"]').textContent).toContain("нечего есть дома");
+    guidance.push(EMPTY);
+    expect(root.querySelector('[data-testid="question"]')).toBeNull();
+  });
+
+  it("has a sign for every kind, and the good's picture where the kit has one", () => {
+    for (const kind of ["stock", "fed", "watered", "growth", "calm"] as const) {
+      const guidance = fakeGuidance({ ...EMPTY, question: { ...taken, kind, fed: null, picture: kind === "stock" ? "barley.png" : null } });
+      mount(guidance.port);
+      expect(find('[data-testid="question-tile"] [data-icon]').dataset["icon"]).toBe(kind === "stock" ? "picture" : kind);
+      expect(find('[data-testid="question-tile"] [data-icon]').firstElementChild).not.toBeNull();
+      act(() => ui?.unmount());
+    }
+  });
+
+  it("stands in the arrangement of the panels in every window, and its letter waits for the Council's first one", () => {
+    for (const mark of ["low", "tall", null] as const) {
+      if (mark === null) document.documentElement.removeAttribute("data-rc-window");
+      else document.documentElement.setAttribute("data-rc-window", mark);
+      const guidance = fakeGuidance({ ...EMPTY, question: taken });
+      mount(guidance.port);
+      expect(all('[data-testid="question-tile"]').length, String(mark)).toBe(1);
+      act(() => ui?.unmount());
+    }
+    const letter = { open: true, titleKey: "mission.m01_first_furrow.title", townKey: "mission.m01_first_furrow.town", bodyKey: "mission.m01_first_furrow.letter", bodyParams: { residents: 150, stock: 60 }, goals: [] };
+    const guidance = fakeGuidance({ ...EMPTY, letter, question: { ...asked, open: true } });
+    mount(guidance.port);
+    expect(root.querySelector('[data-testid="question-letter"]')).toBeNull();
   });
 });
 

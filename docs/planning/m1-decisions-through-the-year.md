@@ -1,6 +1,9 @@
 # Mission 1: decisions through the year (a proposal)
 
-24 December 2026. Nothing here is built. The owner asked for a proposal before a decision
+**Status, 25 December 2026.** Idea D is approved by the owner and built: `D_council_question` in `decisions.md`,
+with its table, measurements and what differs from the lines below. A, B and C are not built.
+
+24 December 2026. When this was written nothing of it was built. The owner asked for a proposal before a decision
 (`D_council_pays_for_deeds` is the other half of the same complaint and is built: rings now
 come for deeds). What is left: once the town of a stretch stands, the player waits for the
 harvest, the flood or the next deed. In the measured towns 27 to 41 days of play lie between

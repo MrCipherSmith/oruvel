@@ -106,6 +106,28 @@ export interface SimState {
   thirstMonths: number;
   /** Month ends in a row with too few residents; one in which the town grew, or for which families set out, is passed over. */
   fewMonths: number;
+  /** The Council's questions (systems/mission/question.ts): first year with one (from 1), days of a year in which it may be put, days to answer. Never change. */
+  questionFromYear: number;
+  questionAskDays: number;
+  questionAnswerDays: number;
+  /** The last year (from 1) in which a question was put; 0 before the first. */
+  questionYear: number;
+  /** QUESTION_NONE, QUESTION_ASKED or QUESTION_TAKEN. The next six are 0 while it is QUESTION_NONE. */
+  questionStage: number;
+  /** Row of `councilQuestions` that is open, PLUS ONE. */
+  questionRowPlusOne: number;
+  /** What it asks for, where that was fixed on the day of asking; else 0. */
+  questionTarget: number;
+  /** Days counted from tick 0: the day it was put or, once taken on, that day; the last day to answer; its own last day. */
+  questionSinceDay: number;
+  questionAnswerBy: number;
+  questionLastDay: number;
+  /** 1 once a fire started while a question about days without one was taken on. */
+  questionBroken: number;
+  /** How the questions so far ended. */
+  questionsMet: number;
+  questionsMissed: number;
+  questionsDeclined: number;
 
   /** Weights of the yearly strength draw, one per strength; empty when the content has no flood. */
   floodWeights: Int32Array;
@@ -129,6 +151,10 @@ export interface SimState {
    * the residents asked for beside the days for "fire_free_days", else 0. Empty without steps.
    */
   councilSteps: Int32Array;
+  /** The questions the Council may ask, QUESTION_FIELDS numbers each. Never changes. Empty without questions. */
+  councilQuestions: Int32Array;
+  /** How often each of them was asked. */
+  questionsAsked: Int32Array;
   /** The annals: one row of ANNAL_FIELDS per closed month, oldest first (systems/mission/annals.ts). */
   annals: Int32Array;
   /** The counters of the running month, in the order of ANNAL_FIELDS. */
@@ -188,6 +214,8 @@ export const CITY_SCALAR_NAMES = [
   "goalsMet", "devCommandsUsed", "yearlyAllowance", "lowFunds", "rescueGiftSent",
   "councilGrainDue", "debtLimit", "debtSelective", "rescueGift", "councilStepsPaid", "fireFreeDays",
   "townStood", "famineMonths", "thirstMonths", "fewMonths",
+  "questionFromYear", "questionAskDays", "questionAnswerDays", "questionYear", "questionStage", "questionRowPlusOne", "questionTarget",
+  "questionSinceDay", "questionAnswerBy", "questionLastDay", "questionBroken", "questionsMet", "questionsMissed", "questionsDeclined",
 ] as const;
 export type CityScalarName = (typeof CITY_SCALAR_NAMES)[number];
 

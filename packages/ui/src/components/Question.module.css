@@ -1,0 +1,310 @@
+/* The Council's question (Question.tsx): the small tile at the edge of the map, its words, and the letter's figures. */
+.place {
+  position: relative;
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-block-size: 2.375rem;
+  padding: 0.1875rem 0.625rem;
+  white-space: nowrap;
+}
+
+.tile:hover {
+  background: var(--rc-plate-raised);
+}
+
+/* Waiting for an answer: told by the frame and by the tied sheet. */
+.tile[data-state="asked"] {
+  border-color: var(--rc-active);
+}
+
+.part {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+}
+
+.tile[data-state="taken"] .part + .part {
+  padding-inline-start: 0.625rem;
+  border-inline-start: var(--rc-hairline) solid var(--rc-line);
+}
+
+.asked {
+  display: flex;
+  font-size: 1.375rem;
+  color: var(--rc-active);
+}
+
+.sign {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  font-size: 1.125rem;
+}
+
+.picture {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* The sign, and on its corner a check or a mark of trouble: they take no room of their own. */
+.marked {
+  position: relative;
+  display: flex;
+}
+
+.check,
+.trouble {
+  position: absolute;
+  inset-block-end: -0.1875rem;
+  inset-inline-end: -0.1875rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  border-radius: 50%;
+  background: var(--rc-met);
+  color: var(--rc-on-active);
+  font-size: 0.5625rem;
+}
+
+.trouble {
+  background: var(--rc-notice);
+}
+
+.amount {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+
+.amount,
+.value {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.value {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.target {
+  font-size: var(--rc-text-m);
+  color: var(--rc-text-muted);
+}
+
+/* The tile in words: under it, over whatever stands there, like the notes of the top bar. */
+.words {
+  position: absolute;
+  inset-block-start: calc(100% + 0.25rem);
+  inset-inline-end: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  inline-size: 20rem;
+  padding: 0.5rem 0.75rem;
+  font-size: var(--rc-text-s);
+  line-height: 1.35;
+}
+
+.words > p {
+  margin: 0;
+}
+
+.title {
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+}
+
+.warn {
+  color: var(--rc-notice);
+}
+
+.holds {
+  color: var(--rc-met);
+}
+
+/* ---- The letter ---- */
+.letter:focus {
+  outline: none;
+}
+
+/* What is asked in figures and dates, under the words, or beside them where the window is low. */
+.figures {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.what {
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Four figures stand two and two: side by side their numbers would not fit. */
+.facts[data-count="4"] {
+  grid-template-columns: 1fr 1fr;
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.125rem 0.375rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: var(--rc-plate-sunk);
+}
+
+.factSign {
+  display: flex;
+  justify-content: center;
+  inline-size: 1.5rem;
+  font-size: 1.125rem;
+}
+
+.factNumber {
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.caption {
+  grid-column: 1 / -1;
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+}
+
+.when,
+.free {
+  margin: 0;
+  font-size: var(--rc-text-s);
+  line-height: 1.4;
+  color: var(--rc-text-muted);
+}
+
+.free {
+  color: var(--rc-text);
+}
+
+/* Two answers of one weight: neither is recommended. */
+.answers > .answer,
+.answers > .answer:first-child {
+  flex: 1 1 0;
+  margin: 0;
+  min-block-size: 2.25rem;
+  padding: 0.4375rem 1rem;
+  border: var(--rc-hairline) solid var(--rc-line);
+  border-radius: var(--rc-radius);
+  background: var(--rc-plate-raised);
+  font-size: var(--rc-text-m);
+  font-weight: 700;
+  text-align: center;
+}
+
+.answers > .answer:hover {
+  border-color: var(--rc-active);
+}
+
+/*
+ * A low window: the map's row is short and the inspector takes its height, so the tile stands
+ * in the row's lower corner, its two parts one over the other, and the panels beside it.
+ */
+:global(html[data-rc-window="low"]) .place {
+  align-self: flex-end;
+}
+
+:global(html[data-rc-window="low"]) .tile {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+}
+
+:global(html[data-rc-window="low"]) .tile[data-state="taken"] .part + .part {
+  padding: 0.25rem 0 0;
+  border-inline-start: 0;
+  border-block-start: var(--rc-hairline) solid var(--rc-line);
+}
+
+:global(html[data-rc-window="low"]) .words {
+  inset-block: auto 0;
+  inset-inline-end: calc(100% + 0.25rem);
+  max-block-size: calc(var(--rc-view-height, 100vh) - 8rem);
+  overflow-y: auto;
+}
+
+/* A tall window: at the end of the row under the buttons; its words as wide as the window allows. */
+:global(html[data-rc-window="tall"]) .place {
+  align-self: flex-end;
+}
+
+:global(html[data-rc-window="tall"]) .tile {
+  min-block-size: 2.25rem;
+  padding-inline: 0.5rem;
+}
+
+:global(html[data-rc-window="tall"]) .words {
+  inline-size: min(20rem, calc(var(--rc-view-width, 100vw) - 2 * var(--rc-edge)));
+  max-block-size: calc(var(--rc-view-height, 100vh) - 20rem);
+  overflow-y: auto;
+}
+
+:global(html[data-rc-window="tall"]) .facts {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* A low window: the words at the start, the figures beside them, so that both are seen at once. */
+:global(html[data-rc-window="low"]) .letter .read {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.375rem 1rem;
+}
+
+:global(html[data-rc-window="low"]) .figures {
+  gap: 0.25rem;
+}
+
+:global(html[data-rc-window="low"]) .what {
+  margin: 0;
+}
+
+:global(html[data-rc-window="low"]) .facts {
+  grid-template-columns: 1fr 1fr;
+}
+
+:global(html[data-rc-window="low"]) .fact {
+  padding-block: 0.125rem;
+}
+
+:global(html[data-rc-window="tall"]) .answers > .answer {
+  min-block-size: 2.75rem;
+}

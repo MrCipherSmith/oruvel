@@ -48,6 +48,33 @@ export function TurnGlyph({ step }: { readonly step: 1 | -1 }) {
   );
 }
 
+/** A folded letter that waits to be read. */
+export function AskedGlyph() {
+  return (
+    <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true" fill-rule="evenodd">
+      <path d="M1 3h14v10.5H1ZM1.9 5.7 8 10.4l6.1-4.7-1-1.3L8 8.4 2.9 4.4Z" />
+    </svg>
+  );
+}
+
+/** The time that is left: a jar that runs out into another. */
+export function TimeLeftGlyph() {
+  return (
+    <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true" fill-rule="evenodd">
+      <path d="M3 1.5h10V3h-1c0 2.4-1 3.8-2.6 5C11 9.2 12 10.6 12 13h1v1.5H3V13h1c0-2.4 1-3.8 2.6-5C5 6.8 4 5.4 4 3H3ZM5.6 3c.1 1.1.5 1.9 1 2.5h2.8c.5-.6.9-1.4 1-2.5ZM8 9.2c-1.3.9-2 1.9-2.3 3.1h4.6C10 11.1 9.3 10.1 8 9.2Z" />
+    </svg>
+  );
+}
+
+/** A bowl with food in it: who has something to eat at home. */
+export function BowlGlyph() {
+  return (
+    <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M1.5 8h13a6.5 6.5 0 0 1-4 5.6V15h-5v-1.4a6.5 6.5 0 0 1-4-5.6ZM3 6.8C3.6 4.4 5.5 3.2 8 3.2s4.4 1.2 5 3.6Z" />
+    </svg>
+  );
+}
+
 export function PennantGlyph() {
   return (
     <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true">

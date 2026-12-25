@@ -2,7 +2,7 @@
 // Every id a mission names is resolved here, so a mission cannot refer to a thing that
 // does not exist or that it does not allow.
 import type {
-  BuildingKindDef, CalendarDef, CouncilStepDef, FloodDef, GoalDef, GoodDef, HousingDef, MissionSpec, PlanBuildingDef, PlanPlotDef,
+  BuildingKindDef, CalendarDef, CouncilQuestionDef, CouncilQuestionsDef, CouncilStepDef, FloodDef, GoalDef, GoodDef, HousingDef, MissionSpec, PlanBuildingDef, PlanPlotDef,
   PlanRoadDef, ReferencePlanDef, RoadKindDef,
 } from "../schema/types";
 import {
@@ -81,6 +81,68 @@ function compileStep(raw: unknown, path: string, refs: MissionRefs, grain: numbe
         residents: asInt(doc["residents"], `${path}.residents`, 1, MAX_AMOUNT), rings,
       };
   }
+}
+
+const QUESTION_KINDS = ["stock", "fed", "watered", "growth", "calm"] as const;
+
+function compileQuestion(raw: unknown, path: string, refs: MissionRefs, answerDays: number): CouncilQuestionDef {
+  const doc = asObject(raw, path);
+  const kind = asEnum(doc["kind"], `${path}.kind`, QUESTION_KINDS);
+  const own: Readonly<Record<typeof kind, readonly string[]>> = {
+    stock: ["good", "target", "fedPercent", "plotTiles"], fed: ["percent", "foodPercent"], watered: ["dryResidents"], growth: ["target"], calm: ["fireWithinDays"],
+  };
+  rejectUnknownKeys(doc, path, ["kind", "until", "rings", "residents", "when", ...own[kind]]);
+  const amount = (key: string, low = 1, high = MAX_AMOUNT): number => asInt(doc[key], `${path}.${key}`, low, high);
+  const month = refIndex(refs.calendar.months, doc["until"], `${path}.until`, "month");
+  // Put on the first day of a year, it must leave more days than the steward has to answer.
+  if ((month + 1) * refs.calendar.daysPerMonth <= answerDays) throw new ContentError(`${path}.until`, "over before the last day to answer");
+  const base = { kind, month, rings: amount("rings"), residents: amount("residents"), when: asEnum(doc["when"], `${path}.when`, ["always", "playing", "governing"] as const) };
+  const target = (): { percent: number; plus: number; step: number; most: number } => {
+    const at = `${path}.target`;
+    const rule = asObject(doc["target"], at);
+    rejectUnknownKeys(rule, at, ["percent", "plus", "step", "most"]);
+    return {
+      percent: asInt(rule["percent"], `${at}.percent`, 0, 1000), plus: asInt(rule["plus"], `${at}.plus`, 0, MAX_AMOUNT),
+      step: asInt(rule["step"], `${at}.step`, 1, MAX_AMOUNT), most: asInt(rule["most"], `${at}.most`, 1, MAX_AMOUNT),
+    };
+  };
+  switch (kind) {
+    case "stock":
+      return {
+        ...base, good: doc["good"] === "all_food" ? -1 : refIndex(refs.goods, doc["good"], `${path}.good`, "good"), ...target(),
+        fedPercent: amount("fedPercent", 1, 100), low: amount("plotTiles"),
+      };
+    case "fed": {
+      const [low, high] = asArray(doc["foodPercent"], `${path}.foodPercent`, 2).map((entry, i) => asInt(entry, `${path}.foodPercent[${String(i)}]`, 1, MAX_AMOUNT));
+      if (low === undefined || high === undefined || low > high) throw new ContentError(`${path}.foodPercent`, "must be two numbers, the smaller first");
+      return { ...base, percent: amount("percent", 1, 100), low, high };
+    }
+    case "watered":
+      return { ...base, low: amount("dryResidents") };
+    case "growth": {
+      const rule = target();
+      // More than the families that can come in the time is out of reach for every town.
+      if (rule.plus > refs.housing.migrationMaxFamiliesPerMonth * refs.housing.migrationFamilySize * (month + 1)) throw new ContentError(`${path}.target.plus`, "more people than can arrive in the time");
+      return { ...base, ...rule };
+    }
+    case "calm":
+      return { ...base, high: amount("fireWithinDays") };
+  }
+}
+
+function compileQuestions(raw: unknown, path: string, refs: MissionRefs, startYear: number): CouncilQuestionsDef | null {
+  if (raw === null) return null;
+  const doc = asObject(raw, path);
+  rejectUnknownKeys(doc, path, ["fromYear", "askDays", "answerDays", "rows"]);
+  const answerDays = asInt(doc["answerDays"], `${path}.answerDays`, 1, MAX_AMOUNT);
+  const rows = asArray(doc["rows"], `${path}.rows`, 1);
+  if (rows.length > MAX_STEPS) throw new ContentError(`${path}.rows`, `more than ${String(MAX_STEPS)} questions`);
+  return {
+    // The year a town is founded in has none: a newcomer is learning.
+    fromYear: asInt(doc["fromYear"], `${path}.fromYear`, startYear + 1, 100000),
+    askDays: asInt(doc["askDays"], `${path}.askDays`, 1, MAX_AMOUNT), answerDays,
+    rows: rows.map((entry, i) => compileQuestion(entry, `${path}.rows[${String(i)}]`, refs, answerDays)),
+  };
 }
 
 function compilePlan(
@@ -164,7 +226,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   requireNote(doc, path);
   rejectUnknownKeys(doc, path, [
     "_note", "id", "order", "townKey", "titleKey", "briefingKey", "map", "start", "allowedRoads", "allowedBuildings",
-    "allowedCrops", "maxHousingTier", "floodWeights", "firstFloodStrength", "goals", "yearLimit", "referencePlan", "treasury",
+    "allowedCrops", "maxHousingTier", "floodWeights", "firstFloodStrength", "goals", "yearLimit", "referencePlan", "treasury", "questions",
   ]);
 
   const map = asObject(doc["map"], `${path}.map`);
@@ -242,6 +304,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     debtOnlyFor,
     rescueGift: treasury["rescueGift"] === null ? null : asInt(treasury["rescueGift"], `${path}.treasury.rescueGift`, 0, MAX_AMOUNT),
     councilSteps: steps.map((entry, i) => compileStep(entry, `${path}.treasury.steps[${String(i)}]`, refs, grain)),
+    councilQuestions: compileQuestions(doc["questions"], `${path}.questions`, refs, asInt(start["year"], `${path}.start.year`, 1, 100000)),
     councilGrain: grain,
     allowedRoads,
     allowedBuildings,

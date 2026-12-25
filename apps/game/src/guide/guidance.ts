@@ -2,7 +2,8 @@
 // mission, the Council's letter, the name of the valley's entry under the pointer, and the
 // inspector's answer about a house. This is the shell's side of `GuidanceBridge` of the
 // interface. And the herald's letter to a town that is about to be lost (D_town_lost), which
-// stops the clock as the Council's letter does. It reads the simulation view and the events of the loop, and gives the
+// stops the clock as the Council's letter does. And the Council's question of the year
+// (D_council_question), whose letter stops it too while it is read. It reads the simulation view and the events of the loop, and gives the
 // simulation no order: all it can do to the game is move the camera and select a building.
 //
 // What it keeps between sessions (`saved`, in the save's interface section, never hashed;
@@ -22,6 +23,7 @@ import { createTownWatch, type WatchMemory } from "../herald/watch";
 import { createFloodOutlook } from "./floodOutlook";
 import { createDoneFold, missionGuide, postAsked } from "./guide";
 import { houseNeedsModel } from "./houseNeeds";
+import { questionSample } from "./question";
 import { signNotes } from "./signWords";
 import { createGroundwater, harvestMonthKey, span, townFacts, waterReach, type TownFacts } from "./townFacts";
 
@@ -63,6 +65,8 @@ export interface GuidanceOptions {
   whereOnScreen?(x: number, y: number): { readonly x: number; readonly y: number };
   /** Where the signs over a building are on the screen, or null when none is drawn. */
   signPlace?(building: number): Pick<SignLabelSample, "x" | "y" | "top" | "half"> | null;
+  /** The picture of a good from the game's kit, or null: for a question about it. */
+  goodPicture?(goodId: string): string | null;
   /** True for a city that came from a save: its letter was read. */
   readonly continued: boolean;
   /** What `saved()` returned when the city was last saved, or anything else. */
@@ -201,13 +205,17 @@ export function createGuidance(options: GuidanceOptions): Guidance {
   let letterOpen = false;
   /** The herald's letter about the town, while it is open. */
   let townStage: TownLetterSample["stage"] | null = null;
+  /** The letter with the Council's question lies open. It never opens by itself, and a loaded town starts with it closed. */
+  let questionOpen = false;
   /** True when a letter stopped a running clock: closing it starts the clock again. */
   let letterStoppedTime = false;
   const stopTime = (): void => {
     letterStoppedTime ||= options.time?.paused === false;
     if (letterStoppedTime) options.time?.setPaused(true);
   };
+  /** Called when a letter goes: the clock runs on once no other letter lies open. */
   const letTimeRun = (): void => {
+    if (letterOpen || questionOpen || townStage !== null) return;
     if (letterStoppedTime) options.time?.setPaused(false);
     letterStoppedTime = false;
   };
@@ -216,9 +224,15 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     letterOpen = open;
     options.onLetter?.(open); // voice
     if (open) stopTime();
-    else if (townStage === null) letTimeRun();
+    else letTimeRun();
   };
   openLetter(mission !== null && !options.continued);
+  const openQuestion = (open: boolean): void => {
+    if (open === questionOpen || (open && view.mission.question()?.taken !== false)) return;
+    questionOpen = open;
+    if (open) stopTime();
+    else letTimeRun();
+  };
   const lacks = (): Missing[] => whatIsMissing({ view, content, wellCouldReach, wellReach });
   const townLetter = (): TownLetterSample | null => {
     if (townStage === null) return null;
@@ -235,7 +249,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     if (townStage === null) return;
     townStage = null;
     if (!run) letterStoppedTime = false;
-    else if (!letterOpen) letTimeRun();
+    else letTimeRun();
   };
   herald.restore(saved["herald"], clock.now());
   watch.remember(saved["watch"]);
@@ -318,6 +332,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     guide: guide(clock.now()),
     letter: mission === null ? null : letterOf(content, mission, letterOpen),
     townLetter: townLetter(),
+    question: questionSample(content, view.mission.question(), questionOpen, options.goodPicture),
     placeLabel: pointedSign === null ? label : null,
     signLabel: signLabel(),
   });
@@ -363,6 +378,8 @@ export function createGuidance(options: GuidanceOptions): Guidance {
         if (herald.recount(watch.standing(), nowMs)) dirty = true;
       }
       if (herald.advance(nowMs)) dirty = true;
+      // Answered: the letter goes, and the clock runs on.
+      if (questionOpen && view.mission.question()?.taken !== false) openQuestion(false);
       if (dirty || nowMs - lastSampleMs >= 1000 / SAMPLE_HZ) push();
     }),
   ];
@@ -428,6 +445,10 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       openLetter(open && mission !== null);
       push();
     },
+    setQuestionOpen(open) {
+      openQuestion(open);
+      push();
+    },
     closeTownLetter() {
       closeTownLetter(true);
       push();
@@ -455,8 +476,9 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       dirty = true;
     },
     mapPressed() {
-      if (!letterOpen) return;
+      if (!letterOpen && !questionOpen) return;
       openLetter(false);
+      openQuestion(false);
       push();
     },
     viewMoved() {

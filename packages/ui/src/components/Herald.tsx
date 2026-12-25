@@ -13,7 +13,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
-import { dismissHeraldCard, foldHeraldCard, herald, logOpen, openHeraldCard, setLogOpen, showHeraldLine, type HeraldLine, type HeraldSeverity } from "../guidance";
+import { dismissHeraldCard, foldHeraldCard, herald, logOpen, openHeraldCard, question, setLogOpen, setQuestionOpen, showHeraldLine, type HeraldLine, type HeraldSeverity } from "../guidance";
 import { chipWords, heraldLayout, mostFewer } from "../heraldChips";
 import { overview } from "../overview";
 import { heraldBookTopic, heraldSign } from "../refbook";
@@ -73,6 +73,14 @@ function Words({ line }: { readonly line: HeraldLine }) {
 }
 
 function ShowLine({ line, testId }: { readonly line: HeraldLine; readonly testId: string }) {
+  // The Council's question leads to its letter, for as long as it waits for an answer.
+  if (heraldBookTopic(line.topic) === "question" && line.topic.endsWith(".asked") && question.value?.taken === false) {
+    return (
+      <button type="button" class={`${plate.button} ${styles.link}`} data-testid={`${testId}-question`} onClick={() => setQuestionOpen(true)}>
+        {t("question.read")}
+      </button>
+    );
+  }
   return line.hasPlace ? (
     <button type="button" class={`${plate.button} ${styles.link}`} data-testid={testId} onClick={() => showHeraldLine(line.id)}>
       {t("herald.card.show")}

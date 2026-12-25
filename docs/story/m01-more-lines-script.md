@@ -1,7 +1,7 @@
 # Mission 1, more lines: Naveth, "First Furrow" (Навеф, «Первая борозда»)
 
 Status: recorded and in the game (D_voice_variants); nobody has listened to them in the game yet. Date: 2026-12-24. 13 event lines and 10 letters
-that belong to mission 1 only. The 23 recorded lines are in `m01-first-furrow-script.md` and stay as they are. The
+that belong to mission 1 only; the texts of the Council's yearly question near the end are written and not recorded. The 23 recorded lines are in `m01-first-furrow-script.md` and stay as they are. The
 variants for floods, fire, families, harvest and the turn of the year name nothing of mission 1 and
 are in `town-lines-script.md`; they play in mission 1 too.
 
@@ -271,6 +271,79 @@ Plays: in mission 1 the debt passes a tunable depth (about half of the limit), w
 
 Plays: in mission 1 the debt passes a tunable depth (about half of the limit), while the mission is not won; the rescue gift has come before.
 
+## Written, not recorded: the Council's question of the year
+
+Status: written and shown in the game (D_council_question), never spoken. There is no recording of them and none
+is asked for yet; the game is silent where they appear. They have no line id of the voice: the headings below are the text
+keys in the catalogues, and a recording would need a cue in `cues.ts` first. A month stands here as the game fills it in.
+What became of a question is told by the Herald's card with the town's own figures (`herald.question.met.*`,
+`herald.question.missed.*`); figures are not spoken in this game, so a spoken version would need wordings of its own.
+
+- **Cue:** new; the moment is the event `councilQuestionAsked`. **How often:** once a year, from the second year on.
+- **In all:** 5 letters and 2 lines.
+
+### `question.body.stock`
+
+> Управителю от Совета Берегов. Вяжет Тавела.
+>
+> Ниже по реке прошлая жатва вышла тонкой. Совет просит придержать зерно до самого половодья, чтобы в долине была хоть одна житница, в которую можно заглянуть.
+>
+> Только не за счёт мисок: еда должна быть и по домам. Запас, собранный с чужого стола, я считать не стану.
+
+Plays: the letter that asks for barley in the stores until the last day of the year.
+
+### `question.body.fed`
+
+> Управителю от Совета Берегов. Вяжет Тавела.
+>
+> Перед жатвой хлеба всегда меньше всего, а едоков к этому времени прибавляется. Совет просит, чтобы к концу месяца Стебель еда была почти в каждом доме.
+>
+> Иногда для этого довольно не спешить с новыми участками. Молодые семьи месяц подождут, а ужин ждать не умеет.
+
+Plays: the letter that asks for food at home in almost every house before the harvest; only while the mission is played.
+
+### `question.body.watered`
+
+> Управителю от Совета Берегов. Вяжет Тавела.
+>
+> Совету передали, что за водой у вас ходят далеко, а кое-кто и не доходит. Просьба простая: вода у каждого дома, в котором живут.
+>
+> Копать колодец долго один раз. Носить воду издалека долго каждый день, я пробовала.
+
+Plays: the letter that asks for water at every lived-in house; only when somebody has none.
+
+### `question.body.growth`
+
+> Управителю от Совета Берегов. Вяжет Тавела.
+>
+> В старых городах опять тесно, и молодые семьи спрашивают, где есть место. Совет просит принять их у вас: дать участок, воду и ужин.
+>
+> Считать буду людей, а не колышки. Колышки я тоже люблю, но они не едят.
+
+Plays: the letter that asks for more residents; only after the victory, when the player stays to govern.
+
+### `question.body.calm`
+
+> Управителю от Совета Берегов. Вяжет Тавела.
+>
+> Про огонь у вас Совет уже слышал. Просьба короткая: до конца месяца Пыльник ни одного пожара.
+>
+> Дозорного в тихий год никто не замечает. По этому я и узнаю хорошего дозорного.
+
+Plays: the letter that asks for no fire until the end of the year; only when something burnt in the last half year.
+
+### `herald.question.asked`
+
+> От Совета пришла просьба. Браться или нет, решаете вы.
+
+Plays: on the day the letter comes, in the Herald's card.
+
+### `herald.question.late`
+
+> Просьба Совета осталась без ответа, и её сняли. Ничего страшного: на будущий год придёт новая.
+
+Plays: the last day of answering is over and nobody has answered.
+
 ## Checked before hand-over
 
 - **Rules.** Each line was read against `cues.ts`, the town watch, `mission.json`, `flood.json`, `risk.json` and
@@ -284,3 +357,6 @@ Plays: in mission 1 the debt passes a tunable depth (about half of the limit), w
   or person is named. (4) No new name. (5) No new rule number; thresholds the cues need are named as
   tunables. (6) No interface. (7) Read against `story-bible.md` section 4. (8) In both text catalogues, word for word. (9) Several wordings for one event is a common convention; the images come from
   this valley's own setting: silt, cords, the herald and the chronicler's count.
+- **The Council's question** (2026-12-25), the same checklist, applied by who wrote the texts, so not an independent review: written
+  here from this game's own rules, chronicler and river; no other work was consulted, no sound was made, no new name; the numbers are
+  tunables of the mission with their reasons; both catalogues hold every text.

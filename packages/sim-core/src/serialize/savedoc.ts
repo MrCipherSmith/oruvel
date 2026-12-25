@@ -49,7 +49,12 @@ import type { IntArray } from "../kernel/hash";
 //     status 4, lost; `debtFails` is gone, because debt ends no mission. A version 6 save gets
 //     zeros and an empty table: nothing is counted yet, and its annals begin with the month in
 //     which it is loaded (packages/save/src/migrations/v6_to_v7.ts).
-export const SAVE_VERSION = 7;
+//  8  The Council's question of the year (decision D_council_question): the city fields
+//     `questionFromYear` to `questionsDeclined`, `councilQuestions`, `questionsAsked`; id table
+//     `questionKinds`. A version 7 save of mission 1 gets the questions the mission had when
+//     version 8 was released, none of them asked yet; any other city none
+//     (packages/save/src/migrations/v7_to_v8.ts). The ledger gained the line `ledger.questions`.
+export const SAVE_VERSION = 8;
 
 /** Columns or layers by name. Every array of one table has the same length. */
 export type ArrayTable = Record<string, IntArray>;
@@ -85,6 +90,8 @@ export interface SaveDoc {
     goalKinds: string[];
     /** Step kinds in the order the kind codes of `city.councilSteps` use. */
     stepKinds: string[];
+    /** Question kinds in the order the kind codes of `city.councilQuestions` use. */
+    questionKinds: string[];
     /** Fields of a row of the annals, in the order of `city.annals` and `city.annalNow`. */
     annalFields: string[];
   };
@@ -131,6 +138,20 @@ export interface SaveDoc {
     famineMonths: number;
     thirstMonths: number;
     fewMonths: number;
+    questionFromYear: number;
+    questionAskDays: number;
+    questionAnswerDays: number;
+    questionYear: number;
+    questionStage: number;
+    questionRowPlusOne: number;
+    questionTarget: number;
+    questionSinceDay: number;
+    questionAnswerBy: number;
+    questionLastDay: number;
+    questionBroken: number;
+    questionsMet: number;
+    questionsMissed: number;
+    questionsDeclined: number;
     /** Rings booked per ledger line, this calendar year and the one before; one entry per `idTables.ledgerLines`. */
     ledgerThisYear: Int32Array;
     ledgerLastYear: Int32Array;
@@ -143,6 +164,10 @@ export interface SaveDoc {
     goals: Int32Array;
     /** The Council's steps as fours (kind, subject, target, rings); a "stock" subject is an index into `idTables.goods` plus one. */
     councilSteps: Int32Array;
+    /** The Council's questions, QUESTION_FIELDS numbers each (systems/mission/question.ts); a "stock" subject is an index into `idTables.goods` plus one. */
+    councilQuestions: Int32Array;
+    /** How often each was asked. */
+    questionsAsked: Int32Array;
     /** One row per closed month, oldest first; one entry per `idTables.annalFields` in each. */
     annals: Int32Array;
     /** The counters of the running month, in the same order. */

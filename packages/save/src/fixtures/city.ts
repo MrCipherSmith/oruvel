@@ -65,6 +65,7 @@ const SCRIPT: Readonly<Record<number, readonly Command[]>> = {
   400: [build("house_lot", 8, 17), build("house_lot", 11, 17), build("watch_post", 17, 7)],
   700: [{ kind: "demolishArea", x0: 11, y0: 9, x1: 14, y1: 10 }],
   900: [build("well", 20, 17)],
+  9_700: [{ kind: "answerQuestion", take: true }],
 };
 
 const ROADS = ["road_dirt", "road_paved"];
@@ -89,6 +90,8 @@ function indexOf(table: readonly { readonly id: string }[], id: string): number 
  * plots only, a rescue gift named by the mission, and one step of each kind the Council pays
  * for: two paid by the time of the save, two still open. Version 7 added the annals, which
  * every town keeps by itself: ten months are closed by the time of the save.
+ * And what version 8 added: the Council's questions, of which one fits this town at the turn of
+ * the second year; it is taken on two days later and still runs when the save is taken.
  */
 function fixtureMission(content: ContentDb): MissionDef {
   return {
@@ -107,6 +110,13 @@ function fixtureMission(content: ContentDb): MissionDef {
       { kind: "stock", good: indexOf(content.goods, "barley"), atLeast: 59, rings: 50 },
       { kind: "fire_free_days", days: 48, residents: 5, rings: 20 },
     ],
+    councilQuestions: {
+      fromYear: 2, askDays: 24, answerDays: 24,
+      rows: [
+        { kind: "growth", month: 9, rings: 40, residents: 5, when: "always", percent: 100, plus: 10, step: 5, most: 200 },
+        { kind: "stock", good: indexOf(content.goods, "barley"), month: 9, rings: 60, residents: 5, when: "governing", percent: 50, plus: 20, step: 10, most: 100, fedPercent: 50, low: 8 },
+      ],
+    },
     allowedRoads: ROADS.map((id) => indexOf(content.roads, id)),
     allowedBuildings: BUILDINGS.map((id) => indexOf(content.buildings, id)),
     goals: [{ kind: "population", atLeast: 250 }, { kind: "stock", good: indexOf(content.goods, "barley"), atLeast: 60 }],

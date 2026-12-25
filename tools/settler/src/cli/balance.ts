@@ -1,6 +1,7 @@
 // `pnpm balance [--seeds 20] [--years 6] [--first-seed 1] [--mission m01_first_furrow] [--out balance-out]`
 //                [--plan shipped|no-post|bad-post|newcomer|guided|no-stall|stalls-off|newcomer-stalls-off|
 //                 spend-all-at-once|waste-all-at-once] [--no-rebuild]
+//                [--questions decline|ignore|take|weigh] [--question-year N]
 //                [--what-if-fire-chance N] [--what-if-fire-spread N] [--what-if-council-grain N]
 //                [--what-if-silt-kept N] [--what-if-harvest-spend N]
 //
@@ -14,7 +15,9 @@
 // looks at the flood (the guide's old wording taken literally), "guided" only on ground
 // every flood covers (the new wording); "no-stall" never builds a food stall, and
 // "stalls-off" clears the stalls for the harvest month while the goods goal is open
-// (decision D_food_and_fields). The --what-if options try a value in place of the shipped
+// (decision D_food_and_fields). --questions says how the Council's question of the year is
+// answered (decision D_council_question; plan.ts, `questions`); without it no letter is
+// answered, which declines it. The --what-if options try a value in place of the shipped
 // one (the monthly chance of a fire at full risk, the daily chance of a fire leaping to a
 // neighbour, the units of grain the Council sends to the first granary, the percent of its
 // fertility a tile keeps when the year turns, the percent a harvest spends); no data file
@@ -23,11 +26,11 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { parseArgs } from "node:util";
-import { balanceCsv, band, printSummary, summarise, timingCsv, totals } from "../report";
+import { balanceCsv, band, printSummary, questionLines, summarise, timingCsv, totals } from "../report";
 import type { TimedSeed } from "../report";
 import { runSettler } from "../run";
 import type { RunReport } from "../run";
-import { PLAN_VARIANTS, planVariant } from "../plan";
+import { PLAN_VARIANTS, QUESTION_POLICIES, planVariant } from "../plan";
 import { DEFAULT_MISSION, REPO_ROOT, loadWorld } from "../world";
 import type { World } from "../world";
 
@@ -38,6 +41,7 @@ const { values } = parseArgs({
     mission: { type: "string", default: DEFAULT_MISSION }, out: { type: "string", default: "balance-out" },
     plan: { type: "string", default: "shipped" }, "no-rebuild": { type: "boolean", default: false },
     "what-if-fire-chance": { type: "string" }, "what-if-fire-spread": { type: "string" }, "what-if-council-grain": { type: "string" },
+    questions: { type: "string" }, "question-year": { type: "string" },
     "what-if-silt-kept": { type: "string" }, "what-if-harvest-spend": { type: "string" },
   },
 });
@@ -52,6 +56,9 @@ const firstSeed = whole("first-seed", values["first-seed"], 0, 0x7fffffff - seed
 
 const variant = PLAN_VARIANTS.find((name) => name === values.plan);
 if (variant === undefined) throw new Error(`--plan must be one of ${PLAN_VARIANTS.join(", ")}`);
+const policy = values.questions === undefined ? undefined : QUESTION_POLICIES.find((name) => name === values.questions);
+if (values.questions !== undefined && policy === undefined) throw new Error(`--questions must be one of ${QUESTION_POLICIES.join(", ")}`);
+const onlyYear = values["question-year"] === undefined ? undefined : whole("question-year", values["question-year"], 1, 200);
 const tried = (name: "what-if-fire-chance" | "what-if-fire-spread" | "what-if-council-grain" | "what-if-silt-kept" | "what-if-harvest-spend", high: number): number | null => {
   const text = values[name];
   return text === undefined ? null : whole(name, text, 0, high);
@@ -64,7 +71,7 @@ const harvestSpend = tried("what-if-harvest-spend", 100);
 
 const shipped = loadWorld(values.mission);
 const world: World = {
-  plan: planVariant(shipped.plan, variant, !values["no-rebuild"]),
+  plan: { ...planVariant(shipped.plan, variant, !values["no-rebuild"]), ...(policy === undefined ? {} : { questions: policy }), ...(onlyYear === undefined ? {} : { questionYear: onlyYear }) },
   start: {
     ...shipped.start,
     content: {
@@ -87,7 +94,7 @@ const whatIf = [
   grain === null ? "" : `Council's grain ${String(grain)}`,
   siltKept === null ? "" : `fertility kept at the turn of the year ${String(siltKept)}%`, harvestSpend === null ? "" : `fertility a harvest spends ${String(harvestSpend)}%`,
 ].filter((part) => part !== "");
-const setup = `plan ${variant}${values["no-rebuild"] ? ", rubble left" : ""}${whatIf.length === 0 ? "" : `; what if: ${whatIf.join(", ")}`}`;
+const setup = `plan ${variant}${policy === undefined ? "" : `, questions: ${policy}${onlyYear === undefined ? "" : ` in year ${String(onlyYear)} only`}`}${values["no-rebuild"] ? ", rubble left" : ""}${whatIf.length === 0 ? "" : `; what if: ${whatIf.join(", ")}`}`;
 const calendar = world.start.content.calendar;
 const reports: RunReport[] = [];
 const timings: TimedSeed[] = [];
@@ -107,7 +114,7 @@ const name = values.mission.split("_")[0] as string;
 mkdirSync(folder, { recursive: true });
 writeFileSync(resolve(folder, `${name}.csv`), balanceCsv(reports));
 writeFileSync(resolve(folder, `${name}.json`), `${JSON.stringify({
-  mission: values.mission, contentVersion: world.start.content.dataVersion, plan: variant, rebuild: !values["no-rebuild"],
+  mission: values.mission, contentVersion: world.start.content.dataVersion, plan: variant, questions: policy ?? null, rebuild: !values["no-rebuild"],
   whatIf: { fireChancePercentPerMonth: fireChance, fireSpreadPercentPerDay: fireSpread, councilGrain: grain, fertilityCarryOverPercent: siltKept, harvestSpendPercent: harvestSpend }, firstSeed, seeds, years, summary: lines, refusedPlaces: refusals, blockedRules, runs: reports,
 }, null, 1)}\n`);
 writeFileSync(resolve(folder, `${name}.timing.csv`), timingCsv(timings));
@@ -120,6 +127,8 @@ console.log("\nplaces the view refused, by reason (all seeds)");
 for (const [reason, count] of refusals.slice(0, 10)) console.log(`  ${String(count).padStart(7)}  ${reason}`);
 console.log("wishes that stayed blocked, by rule and reason (all seeds)");
 for (const [reason, count] of blockedRules.slice(0, 10)) console.log(`  ${String(count).padStart(7)}  ${reason}`);
+console.log("the Council's questions, by kind (all seeds)");
+for (const line of questionLines(reports)) console.log(`  ${line}`);
 const mean = band(timings.flatMap(({ timing }) => (timing === null ? [] : [timing.meanStepMs])));
 if (mean !== null) console.log(`\nmean step time in ms (min, median, max over seeds): ${mean.min.toFixed(3)}, ${mean.median.toFixed(3)}, ${mean.max.toFixed(3)}`);
 console.log(`written: ${values.out}/${name}.csv, ${name}.json, ${name}.timing.csv`);

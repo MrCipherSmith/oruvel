@@ -492,6 +492,42 @@ export type CouncilStepDef =
   /** Days in a row without a fire in a town that is lived in, with at least so many residents at the end of them. */
   | { readonly kind: "fire_free_days"; readonly days: number; readonly residents: number; readonly rings: number };
 
+/** How a question's target follows from the residents on the day of asking: residents x percent / 100 + plus, rounded up to `step`, at most `most`. */
+export interface QuestionTargetDef { readonly percent: number; readonly plus: number; readonly step: number; readonly most: number }
+
+/**
+ * A question the Council may put, once a year (sim-core systems/mission/question.ts): what the
+ * town is asked for, the month at whose end it is judged, and the rings it brings. The flat
+ * numbers are what the core reads; a kind leaves out those it does not use.
+ */
+export interface CouncilQuestionDef extends Partial<QuestionTargetDef> {
+  readonly kind: "stock" | "fed" | "watered" | "growth" | "calm";
+  /** "stock": an index into `goods`, or -1 for all food together. */
+  readonly good?: number;
+  /** Index into `CalendarDef.months`: the question runs to the end of this month. */
+  readonly month: number;
+  readonly rings: number;
+  /** Fewest residents a town must have to be asked. */
+  readonly residents: number;
+  /** Whether it is put while the mission is played, to a steward who stayed to govern after the victory, or to both. */
+  readonly when: "always" | "playing" | "governing";
+  /** "stock": the least share of residents with food at home, so that grain is not saved out of the bowls. */
+  readonly fedPercent?: number;
+  /** Bounds within which it still is a question; what they count depends on the kind. */
+  readonly low?: number;
+  readonly high?: number;
+}
+
+/** The Council's questions of a mission. */
+export interface CouncilQuestionsDef {
+  /** The first year with a question, counted from 1. */
+  readonly fromYear: number;
+  /** Days from the first of a year in which it may be put, and days the steward has to answer. */
+  readonly askDays: number;
+  readonly answerDays: number;
+  readonly rows: readonly CouncilQuestionDef[];
+}
+
 export interface MissionSpec extends MissionDef {
   /** Place in the campaign, 1 for the first mission. */
   readonly order: number;
@@ -522,6 +558,8 @@ export interface MissionSpec extends MissionDef {
   readonly rescueGift: number | null;
   /** What the Council pays for, each once, in the order in which a town is expected to reach them. Empty for nothing. */
   readonly councilSteps: readonly CouncilStepDef[];
+  /** What the Council asks for, one question a year; null for a mission without questions. */
+  readonly councilQuestions: CouncilQuestionsDef | null;
   /** Units of `economy.councilGrainGood` the Council sends, once, to the town's first granary with a road; 0 for none. */
   readonly councilGrain: number;
   /** Road indices the player may lay. */

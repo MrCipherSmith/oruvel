@@ -161,3 +161,20 @@ export function printSummary(lines: readonly SummaryLine[]): string {
     }),
   ].join("\n");
 }
+
+/** What became of the Council's questions, a line for each kind before and after the victory. */
+export function questionLines(reports: readonly RunReport[]): string[] {
+  const rows = new Map<string, { asked: number; met: number; missed: number; declined: number; open: number; rings: number }>();
+  for (const question of reports.flatMap((r) => r.questions)) {
+    const key = `${question.kind}${question.afterVictory ? " (after the victory)" : ""}`;
+    const row = rows.get(key) ?? { asked: 0, met: 0, missed: 0, declined: 0, open: 0, rings: 0 };
+    rows.set(key, row);
+    row.asked++;
+    if (question.end === "met") { row.met++; row.rings += question.rings; }
+    else if (question.end === "missed") row.missed++;
+    else if (question.end === "declined") row.declined++;
+    else row.open++;
+  }
+  return [...rows].sort((a, b) => (a[0] < b[0] ? -1 : 1))
+    .map(([kind, r]) => `${kind}: put ${String(r.asked)}, met ${String(r.met)}, missed ${String(r.missed)}, declined ${String(r.declined)}, open ${String(r.open)}; ${String(r.rings)} rings`);
+}

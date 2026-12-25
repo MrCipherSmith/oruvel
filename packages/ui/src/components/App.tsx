@@ -40,6 +40,7 @@ import { PanelBoundary } from "./PanelBoundary";
 import { BookButton, RefBook } from "./RefBook";
 import { RefusalMessage } from "./RefusalMessage";
 import { PointerHint } from "./PointerHint";
+import { QuestionLetter, QuestionTile } from "./Question"; // guidance
 import { StatusCluster } from "./StatusCluster";
 import { TimeControl, TimeStepper } from "./TimeControl";
 import { UndoChip } from "./UndoChip";
@@ -107,6 +108,10 @@ function WideShell() {
           </PanelBoundary>
         </div>
         <div class={styles.sideEnd}>
+          {/* guidance: the Council's question of the year, small, at the edge of the map; it has a place of its own and covers nothing */}
+          <PanelBoundary panel="question">
+            <QuestionTile />
+          </PanelBoundary>
           <PanelBoundary panel="saveNotice">
             <SaveNotice />
           </PanelBoundary>
@@ -194,6 +199,10 @@ function TallShell() {
         </PanelBoundary>
       </div>
       <div class={styles.tallMiddle}>
+        {/* guidance: the Council's question of the year */}
+        <PanelBoundary panel="question">
+          <QuestionTile />
+        </PanelBoundary>
         <PanelBoundary panel="saveNotice">
           <SaveNotice />
         </PanelBoundary>
@@ -260,6 +269,10 @@ function Layers() {
       </PanelBoundary>
       <PanelBoundary panel="letter">
         <MissionLetter />
+      </PanelBoundary>
+      {/* guidance: the Council's question of the year, while it waits for its answer */}
+      <PanelBoundary panel="questionLetter">
+        <QuestionLetter />
       </PanelBoundary>
       {/* guidance: the herald's letter to a town that is about to be lost */}
       <PanelBoundary panel="townLetter">

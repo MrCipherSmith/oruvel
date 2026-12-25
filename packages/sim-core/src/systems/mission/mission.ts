@@ -7,7 +7,8 @@
 // by in it. Lines of this version: construction (roads, buildings and plots, less what
 // clearing and "undo" paid back), repairs (rebuilding rubble), gifts (rings given to the
 // city once: the Council's rescue gift), allowance (what the Council sends every year) and
-// steps (what the Council pays for steps the town reaches: systems/mission/steps.ts). Tax, wages and trade add their lines with their systems.
+// steps (what the Council pays for steps the town reaches: systems/mission/steps.ts) and
+// questions (what it pays for a question met: systems/mission/question.ts). Tax, wages and trade add their lines with their systems.
 //
 // THE COUNCIL'S PURSE (PRD FR-ECON-01, FR-ECON-06; the owner's decision "debt with a safety
 // net"). A town may build on debt down to its `debtLimit` (systems/build/build.ts): the
@@ -77,13 +78,14 @@ import { acceptsCategory, dayOfTick, hasRoadAccess, kindOf, storageRoom } from "
 // ------------------------------------------------------------------------------- ledger
 
 /** The lines of the yearly ledger. Each is a text key. New lines are added at the end. */
-export const LEDGER_LINES = ["ledger.construction", "ledger.repairs", "ledger.gifts", "ledger.allowance", "ledger.steps"] as const;
+export const LEDGER_LINES = ["ledger.construction", "ledger.repairs", "ledger.gifts", "ledger.allowance", "ledger.steps", "ledger.questions"] as const;
 export type LedgerLine = (typeof LEDGER_LINES)[number];
 export const LEDGER_CONSTRUCTION = 0;
 export const LEDGER_REPAIRS = 1;
 export const LEDGER_GIFTS = 2;
 export const LEDGER_ALLOWANCE = 3;
 export const LEDGER_STEPS = 4;
+export const LEDGER_QUESTIONS = 5;
 
 /** Moves `amount` rings into the purse (out of it when negative) and books them on a line of this year. */
 export function book(state: SimState, line: number, amount: number): void {

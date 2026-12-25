@@ -4,6 +4,7 @@
 //  - the guide: one line on what to do next in mission 1, with the steps the town has done;
 //  - the mission letter of the Council (FR-MISS-02);
 //  - the herald's letter to a town that is about to be lost (D_town_lost);
+//  - the Council's question of the year: its letter and its small tile (D_council_question);
 //  - the name of the valley's entry under the pointer;
 //  - what a sign over a building says, at the sign and in the inspector;
 //  - what a house needs, for the inspector (FR-HOUS-05, FR-HOUS-06).
@@ -14,6 +15,7 @@
 
 import { batch, effect, signal } from "@preact/signals";
 import type { SignKind, TextKey } from "@rc/content";
+import type { QuestionKind } from "@rc/sim-core";
 
 import type { BuildCategoryId } from "./bridge";
 import { selection } from "./store";
@@ -123,6 +125,34 @@ export interface TownLetterSample {
   readonly lacks: readonly TownLackLine[];
 }
 
+/** The Council's question of the year (D_council_question), while the Council waits for the answer and while it runs. */
+export interface QuestionSample {
+  /** False: the Council waits for the answer. True: it was taken on. */
+  readonly taken: boolean;
+  /** The letter lies open: only before the answer. The clock stands while it does. */
+  readonly open: boolean;
+  readonly kind: QuestionKind;
+  /** The picture of the good asked for, or null: the tile then shows the kind's sign. */
+  readonly picture: string | null;
+  readonly bodyKey: TextKey;
+  /** What is counted, as a name. */
+  readonly whatKey: TextKey;
+  readonly whatParams?: TextParams;
+  /** What the town has of it now, and what is asked for. */
+  readonly current: number;
+  readonly target: number;
+  /** For grain: percent of the residents with food at home, and the least that counts; else null. */
+  readonly fed: { readonly percent: number; readonly needed: number } | null;
+  /** Everything asked for is there now. */
+  readonly holds: boolean;
+  /** By when, as a sentence, and the month it names. */
+  readonly whenKey: TextKey;
+  readonly monthKey: TextKey;
+  readonly daysLeft: number;
+  readonly daysToAnswer: number;
+  readonly rings: number;
+}
+
 /** A name shown at the pointer while it rests on a landmark of the map or on a townsperson. */
 export interface PlaceLabelSample {
   /** Screen point in CSS pixels. */
@@ -168,6 +198,8 @@ export interface GuidanceSample {
   readonly letter: LetterSample | null;
   /** The letter about a town that is about to be lost, or nothing while there is none to read. */
   readonly townLetter?: TownLetterSample | null;
+  /** The Council's question, or nothing while none is open. */
+  readonly question?: QuestionSample | null;
   readonly placeLabel: PlaceLabelSample | null;
   /** The label at a sign over a building; absent or null for none. */
   readonly signLabel?: SignLabelSample | null;
@@ -219,6 +251,8 @@ export interface GuidanceBridge {
   markLogRead(): void;
   setGuideDismissed(dismissed: boolean): void;
   setLetterOpen(open: boolean): void;
+  /** Opens the letter with the Council's question, or puts it aside unanswered. */
+  setQuestionOpen?(open: boolean): void;
   /** The letter about the town was read: it goes, and the clock runs on if the letter had stopped it. */
   closeTownLetter(): void;
   /** "Show me" of one of its lines: the letter goes, the view moves there, and the clock keeps standing so that the player can build. */
@@ -231,6 +265,9 @@ export const herald = signal<HeraldSample>(EMPTY_HERALD);
 export const guide = signal<GuideSample | null>(null);
 export const letter = signal<LetterSample | null>(null);
 export const townLetter = signal<TownLetterSample | null>(null);
+export const question = signal<QuestionSample | null>(null);
+/** Pure interface state: whether the words of a question that was taken on are open at its tile. */
+export const questionWords = signal(false);
 export const placeLabel = signal<PlaceLabelSample | null>(null);
 /** What the selected house needs; null when no house is selected. Asked again with every sample. */
 export const houseNeeds = signal<HouseNeedsSample | null>(null);
@@ -262,6 +299,9 @@ export function applyGuidance(sample: GuidanceSample): void {
     if (!same(letter.value, sample.letter)) letter.value = sample.letter;
     const about = sample.townLetter ?? null;
     if (!same(townLetter.value, about)) townLetter.value = about;
+    const asked = sample.question ?? null;
+    if (!same(question.value, asked)) question.value = asked;
+    if (asked?.taken !== true) questionWords.value = false;
     if (!same(placeLabel.value, sample.placeLabel)) placeLabel.value = sample.placeLabel;
     const label = sample.signLabel ?? null;
     if (!same(signLabel.value, label)) signLabel.value = label;
@@ -279,6 +319,8 @@ export function connectGuidance(next: GuidanceBridge | null): void {
       guide.value = null;
       letter.value = null;
       townLetter.value = null;
+      question.value = null;
+      questionWords.value = false;
       placeLabel.value = null;
       signLabel.value = null;
       signNotes.value = [];
@@ -301,6 +343,16 @@ export function connectGuidance(next: GuidanceBridge | null): void {
 
 export function showHeraldLine(id: number): void {
   port?.showLine(id);
+}
+
+export function setQuestionOpen(open: boolean): void {
+  port?.setQuestionOpen?.(open);
+}
+
+/** A press on the question's tile: its letter while an answer is waited for, its words after that. */
+export function pressQuestion(): void {
+  if (question.value?.taken === true) questionWords.value = !questionWords.value;
+  else setQuestionOpen(true);
 }
 
 export function closeTownLetter(): void {
@@ -340,10 +392,18 @@ export function setLetterOpen(open: boolean): void {
   port?.setLetterOpen(open);
 }
 
-/** Escape and the right click: closes the letter, then the log. False when neither was open. */
+/** Escape and the right click: closes the letter, then the question's letter or its words, then the log. False when none was open. */
 export function closeGuidanceLayer(): boolean {
   if (letter.value?.open === true) {
     setLetterOpen(false);
+    return true;
+  }
+  if (question.value?.open === true) {
+    setQuestionOpen(false);
+    return true;
+  }
+  if (questionWords.value) {
+    questionWords.value = false;
     return true;
   }
   if (logOpen.value) {

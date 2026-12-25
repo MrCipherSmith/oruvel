@@ -11,6 +11,7 @@ import { createPathQueue } from "../routing/queue";
 import { startFlood } from "../systems/flood/flood";
 import { ANNAL_WIDTH } from "../systems/mission/annals";
 import { LEDGER_LINES, MISSION_PLAYING, readMissionStart } from "../systems/mission/mission";
+import { QUESTION_FIELDS, readCouncilQuestions } from "../systems/mission/question";
 import { readCouncilSteps } from "../systems/mission/steps";
 import { createDerived, rebuildDerivedLayers } from "./derived";
 import { SimLoadError } from "./errors";
@@ -95,6 +96,7 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
   // A mission with start values is a real one; a bare id is a sandbox (kernel/state.ts).
   const spec = mission as MissionDef & { readonly maxHousingTier?: unknown };
   const start = readMissionStart(content, mission);
+  const questions = readCouncilQuestions(content, mission);
   const maxTier = typeof spec.maxHousingTier === "number" && (spec.maxHousingTier | 0) === spec.maxHousingTier
     && spec.maxHousingTier >= 0 && spec.maxHousingTier < content.housing.tiers.length ? spec.maxHousingTier + 1 : 0;
   return {
@@ -136,6 +138,20 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     famineMonths: 0,
     thirstMonths: 0,
     fewMonths: 0,
+    questionFromYear: questions.fromYear,
+    questionAskDays: questions.askDays,
+    questionAnswerDays: questions.answerDays,
+    questionYear: 0,
+    questionStage: 0,
+    questionRowPlusOne: 0,
+    questionTarget: 0,
+    questionSinceDay: 0,
+    questionAnswerBy: 0,
+    questionLastDay: 0,
+    questionBroken: 0,
+    questionsMet: 0,
+    questionsMissed: 0,
+    questionsDeclined: 0,
     floodWeights: new Int32Array(0),
     ledgerThisYear: new Int32Array(LEDGER_LINES.length),
     ledgerLastYear: new Int32Array(LEDGER_LINES.length),
@@ -144,6 +160,8 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     debtKinds: start.debtKinds,
     goals: start.goals,
     councilSteps: readCouncilSteps(content, mission),
+    councilQuestions: questions.rows,
+    questionsAsked: new Int32Array(questions.rows.length / QUESTION_FIELDS),
     annals: new Int32Array(0),
     annalNow: new Int32Array(ANNAL_WIDTH),
     rng: createRngState(seed | 0),

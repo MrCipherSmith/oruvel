@@ -25,6 +25,9 @@
 // to the houses. The core reports the same delivery as goods entering a store as well; that
 // second report gets no card of its own, and the "first load" card is kept for the first
 // load the town's own carters bring.
+// The Council's question of the year (D_council_question): one notice when it comes, which leads to
+// its letter and goes with the answer; one when it is met or has run out, and a word when
+// nobody answered in time. None of them is a warning: a fire stays before them.
 // The purse is looked at with every batch of events and at the daily look: a purchase made
 // while the clock stands is applied without a tick, and a daily look alone never saw the
 // purse go below zero in a pause; when time ran on the Council's gift had already lifted it
@@ -528,6 +531,26 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
             topic: `council.step.${String(event.step)}`, severity: "notice", textKey: `herald.council.step.${event.condition}`,
             textParams: { ...stepParams(content, step), amount: event.amount },
             ...(next === null ? { adviceKey: "council.next.none" } : { adviceKey: next.key, adviceParams: next.params }),
+          });
+          break;
+        }
+        case "councilQuestionAsked":
+          out.push({
+            topic: "council.question.asked", severity: "notice", textKey: "herald.question.asked",
+            adviceKey: "herald.question.asked.advice", adviceParams: { days: span("days", view.mission.question()?.daysToAnswer ?? 0) },
+          });
+          break;
+        case "councilQuestionAnswered":
+          ended.push("council.question.asked");
+          if (event.late) out.push({ topic: "council.question.late", severity: "info", textKey: "herald.question.late" });
+          break;
+        case "councilQuestionMet":
+        case "councilQuestionMissed": {
+          const met = event.kind === "councilQuestionMet";
+          out.push({
+            topic: met ? "council.question.met" : "council.question.missed", severity: "notice",
+            textKey: met ? `herald.question.met.${event.question}` : `herald.question.missed.${event.hungry ? "hungry" : event.question}`,
+            textParams: { value: event.current, target: event.target, amount: event.amount },
           });
           break;
         }

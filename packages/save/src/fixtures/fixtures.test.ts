@@ -127,6 +127,19 @@ describe("save fixtures", () => {
     expect(report.sim.view.annals().slice(0, 10)).toEqual(city.view.annals().slice(0, 10));
   });
 
+  it("the scripted city uses what version 8 added: the Council's question, taken on and still running, in the file as in the city", async () => {
+    const report = must(await checkFixture(read("v8-scripted-city.rcsave"), content, compression));
+    const question = city.view.mission.question();
+    expect(question).toMatchObject({ taken: true, kind: "growth", rings: 40, month: 9 });
+    expect(city.view.mission.questions).toEqual({ any: true, fromYear: 2, met: 0, missed: 0, declined: 0 });
+    const doc = city.serialize();
+    expect([Array.from(doc.city.questionsAsked), doc.idTables.questionKinds]).toEqual([[1, 0], ["stock", "fed", "watered", "growth", "calm"]]);
+    // The file has been run on for 1,000 ticks since: the question still stands, or its rings have come.
+    const later = report.sim.view.mission;
+    expect(later.question()?.target ?? question?.target).toBe(question?.target);
+    expect((later.question() === null ? 0 : 1) + later.questions.met).toBe(1);
+  });
+
   it("the check fails for a damaged file and for a city the core refuses", async () => {
     const file = await cityFile(false);
     expect(reason(await checkFixture(file.subarray(0, file.length - 9), content, compression))).toBe("save.corrupt.truncated");

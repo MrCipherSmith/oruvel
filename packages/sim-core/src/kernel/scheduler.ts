@@ -25,6 +25,7 @@ import { cartageSendSystem } from "../systems/goods/cartage";
 import { housingEvaluateSystem } from "../systems/housing/housing";
 import { migrationSendSystem } from "../systems/housing/migration";
 import { councilGrainSystem, councilPurseSystem, ledgerYearSystem, missionCheckSystem } from "../systems/mission/mission";
+import { councilQuestionSystem } from "../systems/mission/question";
 import { councilStepsSystem } from "../systems/mission/steps";
 import { troubleMonthSystem } from "../systems/mission/trouble";
 import { fireBurnSystem, fireRiskSystem } from "../systems/risk/fire";
@@ -98,23 +99,24 @@ const roadsAgeSystem: SystemDef<SimContext> = { id: "roads.age", cadence: "daily
  *   2. ledger.year       first tick of a year                this year's ledger lines become last year's
  *   3. council.purse     every tick                          the yearly allowance at a year's turn; the one rescue gift below zero, where the mission has one
  *   4. council.grain     first tick of a day                 the grain a mission promised goes to the first granary with a road, once
- *   5. flood.silt        first tick of a day                 tiles under water gain fertility
- *   6. flood.reading     first tick of a day                 on the forecast day: next year's strength and the forecast
- *   7. roads.age         first tick of a day                 the refund days of fresh road tiles count down
- *   8. fire.burn         first tick of a day                 fires spread, burn a day shorter, and burn buildings down
- *   9. labour.assign     first tick of a day                 the workforce is shared out among the buildings
- *  10. trouble.month     first tick of a month               the month is written down; famine, thirst and an emptied town are counted
- *  11. migration.send    first tick of a day                 the month's families are set; one family sets out
- *  12. housing.evaluate  monthly, staggered by building slot houses check their needs, rise, fall, eat
- *  13. fire.risk         monthly, staggered by building slot fire risk rises; at the cap a fire may start
- *  14. farm.grow         daily, staggered by building slot   plots are sown, grow and are cut
- *  15. paths.serve       every tick                          waiting path requests, within the tick's budget
- *  16. patrol.send       daily, staggered by building slot   buildings send their patrol walker
- *  17. cartage.send      daily, staggered by building slot   plots send carters, stalls their buyer
- *  18. walkers.move      every tick                          walkers take their routes, advance, serve and hand over
- *  19. council.steps     every tick                          the steps of the mission the town has reached are paid, each once
- *  20. mission.check     every tick                          goals are counted; the tick they all hold is the victory
- *  21. flood.level       every tick, last                    the water takes the level of the NEXT tick
+ *   5. council.question  first tick of a day                 the open question is answered, met or missed by its day; the year's question is put
+ *   6. flood.silt        first tick of a day                 tiles under water gain fertility
+ *   7. flood.reading     first tick of a day                 on the forecast day: next year's strength and the forecast
+ *   8. roads.age         first tick of a day                 the refund days of fresh road tiles count down
+ *   9. fire.burn         first tick of a day                 fires spread, burn a day shorter, and burn buildings down
+ *  10. labour.assign     first tick of a day                 the workforce is shared out among the buildings
+ *  11. trouble.month     first tick of a month               the month is written down; famine, thirst and an emptied town are counted
+ *  12. migration.send    first tick of a day                 the month's families are set; one family sets out
+ *  13. housing.evaluate  monthly, staggered by building slot houses check their needs, rise, fall, eat
+ *  14. fire.risk         monthly, staggered by building slot fire risk rises; at the cap a fire may start
+ *  15. farm.grow         daily, staggered by building slot   plots are sown, grow and are cut
+ *  16. paths.serve       every tick                          waiting path requests, within the tick's budget
+ *  17. patrol.send       daily, staggered by building slot   buildings send their patrol walker
+ *  18. cartage.send      daily, staggered by building slot   plots send carters, stalls their buyer
+ *  19. walkers.move      every tick                          walkers take their routes, advance, serve and hand over
+ *  20. council.steps     every tick                          the steps of the mission the town has reached are paid, each once
+ *  21. mission.check     every tick                          goals are counted; the tick they all hold is the victory
+ *  22. flood.level       every tick, last                    the water takes the level of the NEXT tick
  *
  * A patrol walker sent in a tick therefore chooses its first direction in that same tick,
  * and a path request made in a tick is answered from the next tick on. New systems are
@@ -125,6 +127,7 @@ export const SYSTEM_ORDER: readonly SystemDef<SimContext>[] = [
   ledgerYearSystem,
   councilPurseSystem,
   councilGrainSystem,
+  councilQuestionSystem,
   floodSiltSystem,
   floodReadingSystem,
   roadsAgeSystem,

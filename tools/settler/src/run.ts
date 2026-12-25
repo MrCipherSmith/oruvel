@@ -127,6 +127,23 @@ export interface EarlyTown {
 /** A step the Council pays for, and the day of play on which it did, or null. */
 export interface StepResult { readonly kind: string; readonly target: number; readonly rings: number; readonly day: number | null }
 
+/** A question of the Council (decision D_council_question). Days are days of play. */
+export interface QuestionResult {
+  readonly year: number;
+  readonly kind: string;
+  readonly askedDay: number;
+  /** What the town had, and what was asked for, on the day of asking. */
+  readonly had: number;
+  readonly target: number;
+  readonly rings: number;
+  readonly afterVictory: boolean;
+  /** "declined", "met", "missed", or "open" at the end of the run. */
+  readonly end: string;
+  readonly endDay: number | null;
+  /** What the town had when the question was judged. */
+  readonly current: number | null;
+}
+
 /** What a town had built by the end of a day of play, and what it had spent on building by then. */
 export interface BuiltBy {
   readonly day: number;
@@ -180,6 +197,8 @@ export interface RunReport {
   readonly built: readonly BuiltBy[];
   /** The mission's steps in the order of its list (decision D_council_pays_for_deeds). */
   readonly steps: readonly StepResult[];
+  /** The Council's questions, one for each that was put. */
+  readonly questions: readonly QuestionResult[];
   /** Rings in the purse at the end of the run. */
   readonly finalFunds: number;
   /** The lowest the purse stood at the end of any day. */
@@ -325,6 +344,7 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
   let populationYesterday = 0;
   const built: BuiltBy[] = [];
   const stepDay = new Map<number, number>();
+  const questions: { -readonly [K in keyof QuestionResult]: QuestionResult[K] }[] = [];
   /** Construction of the calendar years already closed. */
   let spentBefore = 0;
   let storedYesterday = 0;
@@ -388,6 +408,23 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
           break;
         case "fireRiskMarked": fires.marked++; break;
         case "councilStepPaid": stepDay.set(event.step, dayOfPlay(tick)); break;
+        case "councilQuestionAsked":
+          questions.push({
+            year: view.date().yearIndex + 1, kind: event.question, askedDay: dayOfPlay(tick), had: view.mission.question()?.current ?? 0, target: event.target,
+            rings: event.amount, afterVictory: view.mission.wonTick >= 0, end: "open", endDay: null, current: null,
+          });
+          break;
+        case "councilQuestionAnswered":
+        case "councilQuestionMet":
+        case "councilQuestionMissed": {
+          // One may end and the next be put in one tick; the end is told first.
+          const last = questions.at(-1);
+          if (last === undefined || (event.kind === "councilQuestionAnswered" && event.taken)) break;
+          last.end = event.kind === "councilQuestionAnswered" ? "declined" : event.kind === "councilQuestionMet" ? "met" : "missed";
+          last.endDay = dayOfPlay(tick);
+          if (event.kind !== "councilQuestionAnswered") { last.current = event.current; last.target = event.target; }
+          break;
+        }
         case "councilGrain":
           grainDay = dayOfPlay(tick);
           grainUnits += event.amount;
@@ -613,6 +650,7 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
     },
     built,
     steps: sim.view.mission.councilSteps().map((step, i) => ({ kind: step.condition, target: step.target, rings: step.rings, day: stepDay.get(i) ?? null })),
+    questions,
     finalFunds: sim.view.funds, lowestFunds, yearly, peakBuildings, peakWalkers, peakPopulation,
     houseRises: rises, houseFalls: falls, housesAbandoned: abandoned,
     floods: sorted(floods), refusedPlaces: sorted(settler.refusals), blockedRules: sorted(blockedRules), refusedCommands: sorted(refusedCommands), commands,

@@ -68,6 +68,27 @@ interface Town {
   readonly fullJobs: number;
 }
 
+/** What working for a question changes in the plan (decision D_council_question). */
+interface Pursuit {
+  /** Plots beyond what the residents need, and beyond the plan's most. */
+  readonly plots: number;
+  /** No new lots while this holds. */
+  readonly holdLots: boolean;
+  /** No new stall while this holds. */
+  readonly holdStalls: boolean;
+  /** Free places wanted, in place of the plan's, and lots beyond the plan's most. */
+  readonly vacancyBelow: number;
+  readonly lots: number;
+  readonly posts: number;
+  readonly stalls: number;
+}
+const PLAY_ON: Pursuit = { stalls: 0, plots: 0, holdLots: false, holdStalls: false, vacancyBelow: 0, lots: 0, posts: 0 };
+
+/** What a steward who weighs a question wants to see first, and keeps to while it runs: months of food beyond its end, one part in this many of the grain, the price of this many lots. */
+const SPARE_MONTHS = 3;
+const SPARE_SHARE = 3;
+const SPARE_LOTS = 8;
+
 /** Days a spree lasts, and the longest path it lays in one go. */
 const SPREE_DAYS = 2;
 const WASTE_PATH = 32;
@@ -196,6 +217,61 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     return order({ kind: "placeRoad", road: plan.road, path });
   }
 
+  /** Months the food of the whole town (stores, stalls, plots, larders) lasts the people who live there and those the free lots will bring. */
+  function monthsOfFood(view: SimView): number {
+    const b = view.buildings;
+    let fed = 0;
+    for (let i = 0; i < b.slots; i++) {
+      if (b.alive[i] !== 1) continue;
+      const each = kindDef(b.kind[i] as number).role === "house" ? 1 : content.housing.foodResidentsPerUnitMonth;
+      content.goods.forEach((good, g) => { if (good.category === "food") fed += b.stock(i, g) * each; });
+    }
+    const city = view.city();
+    return fed / Math.max(1, city.population + city.vacancy);
+  }
+
+  /** What the question that was taken on asks of the plan today. */
+  function pursuit(view: SimView): Pursuit {
+    const open = view.mission.question();
+    if (open === null || !open.taken || plan.questions === "ignore") return PLAY_ON;
+    const months = open.daysLeft / content.calendar.daysPerMonth;
+    switch (open.kind) {
+      // Two fields more before the sowing, and no new stall that would carry the grain out of the store.
+      case "stock": return { ...PLAY_ON, plots: 2, holdStalls: true };
+      // Nobody is invited whom the store cannot feed well beyond the question's end, for the harvest is later still; and one more vendor walks.
+      case "fed": return { ...PLAY_ON, stalls: 1, holdLots: monthsOfFood(view) < months + SPARE_MONTHS };
+      case "growth": return { ...PLAY_ON, vacancyBelow: 2 * plan.lots.vacancyBelow, lots: 8 };
+      case "watered": return PLAY_ON;
+      case "calm": return { ...PLAY_ON, posts: 1 };
+    }
+  }
+
+  /** The Council's letter: answered on the day it comes. */
+  function letter(view: SimView): Wish {
+    if (plan.questions === undefined) return NOTHING;
+    if (view.mission.canContinue("stayAndGovern") === null) return order({ kind: "continueMission", choice: "stayAndGovern" });
+    const open = view.mission.question();
+    if (open === null || open.taken) return NOTHING;
+    if (plan.questionYear !== undefined && plan.questionYear !== view.date().yearIndex + 1) return order({ kind: "answerQuestion", take: false });
+    return order({ kind: "answerQuestion", take: plan.questions === "take" || plan.questions === "ignore" || (plan.questions === "weigh" && worthIt(view)) });
+  }
+
+  /**
+   * Whether a steward who looks at the town first would take the question on: a food question
+   * only with bread in hand for longer than it runs, a store of grain only with a good part of
+   * it there already, room for more people only with a purse for the lots. The other two ask
+   * for what the town needs anyway.
+   */
+  function worthIt(view: SimView): boolean {
+    const open = view.mission.question();
+    switch (open?.kind) {
+      case "fed": return monthsOfFood(view) >= open.daysLeft / content.calendar.daysPerMonth + SPARE_MONTHS;
+      case "stock": return open.current * SPARE_SHARE >= open.target;
+      case "growth": return view.funds >= SPARE_LOTS * (content.buildings[kinds.house]?.cost ?? 0);
+      default: return open !== null;
+    }
+  }
+
   // ---------------------------------------------------------------------------- rules
 
   /** The main street, joined to the map's entry by the road the first families see. */
@@ -260,10 +336,11 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
   function plots(view: SimView, town: Town): Wish {
     if (site === null || ground === null || fieldEnd < 0) return NOTHING;
     const built = have(town, kinds.plot);
-    if (built >= plan.plots.max) return NOTHING;
+    const more = pursuit(view).plots;
+    if (built >= plan.plots.max + more) return NOTHING;
     const city = view.city();
     const eaters = Math.max(city.population, city.population + city.vacancy);
-    const wanted = Math.max(plan.plots.atStart, Math.ceil((eaters * plan.plots.foodPercent) / (100 * plan.plots.unitsPerPlot)));
+    const wanted = Math.max(plan.plots.atStart, Math.ceil((eaters * plan.plots.foodPercent) / (100 * plan.plots.unitsPerPlot))) + more;
     if (built >= wanted) return NOTHING;
     const side = plan.plots.side;
     if (built >= plan.plots.atStart && town.fullJobs + handsOf(side, side) > city.workforce + plan.labourSlack) return blocked("settler.hands");
@@ -383,15 +460,15 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
 
   function stall(view: SimView, town: Town): Wish {
     const people = view.city().population;
-    if (have(town, kinds.granary) === 0 || people < plan.services.firstStallAtResidents || stallsOff(view)) return NOTHING;
-    const wanted = Math.min(plan.careless?.maxStalls ?? Infinity, Math.ceil(people / plan.services.stallResidentsEach));
+    if (have(town, kinds.granary) === 0 || people < plan.services.firstStallAtResidents || stallsOff(view) || pursuit(view).holdStalls) return NOTHING;
+    const wanted = Math.min(plan.careless?.maxStalls ?? Infinity, Math.ceil(people / plan.services.stallResidentsEach)) + pursuit(view).stalls;
     const built = have(town, kinds.stall);
     return built >= wanted ? NOTHING : civic(view, kinds.stall, plan.stall, built > 0, town);
   }
 
   function post(view: SimView, town: Town): Wish {
     if (view.city().population < plan.services.firstPostAtResidents) return NOTHING;
-    const wanted = Math.min(plan.careless?.maxPosts ?? Infinity, Math.ceil(have(town, kinds.house) / plan.services.postLotsEach));
+    const wanted = Math.min(plan.careless?.maxPosts ?? Infinity, Math.ceil(have(town, kinds.house) / plan.services.postLotsEach)) + pursuit(view).posts;
     return have(town, kinds.post) >= wanted ? NOTHING : civic(view, kinds.post, plan.post, true, town, plan.careless?.postAtStreetEnd === true);
   }
 
@@ -439,7 +516,8 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
   function lots(view: SimView, town: Town): Wish {
     if (site === null || open.length === 0) return NOTHING;
     const built = have(town, kinds.house);
-    if (built >= plan.lots.max || (view.city().vacancy >= plan.lots.vacancyBelow && !onSpree(view, "houses"))) return NOTHING;
+    const work = pursuit(view);
+    if (work.holdLots || built >= plan.lots.max + work.lots || (view.city().vacancy >= Math.max(plan.lots.vacancyBelow, work.vacancyBelow) && !onSpree(view, "houses"))) return NOTHING;
     const house = kindDef(kinds.house);
     const { width, layers } = view.grid;
     let reason: string | null = null;
@@ -447,7 +525,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
       // The free stretch of the strip, from its first free lot on.
       for (let x = strip.x0; x + house.w - 1 <= strip.x1; x += house.w) {
         if (layers.occupant[strip.y0 * width + x] !== -1) continue;
-        const room = Math.min(plan.lots.perStep, plan.lots.max - built, Math.trunc((strip.x1 - x + 1) / house.w));
+        const room = Math.min(plan.lots.perStep, plan.lots.max + work.lots - built, Math.trunc((strip.x1 - x + 1) / house.w));
         const answer = view.canPlaceLots(plan.house, x, strip.y0, x + room * house.w - 1, strip.y1);
         if (noted(answer.reason, plan.house, x, strip.y0) !== null) { reason = answer.reason; continue; }
         if (!affordable(view, answer.cost)) return blocked("settler.reserve");
@@ -506,6 +584,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
   /** The fixed order of the rules. */
   const RULES = (town: Town): Rule[] => {
     const rules: Rule[] = [
+      { name: "letter", wish: letter },
       { name: "waste", wish: waste },
       { name: "spine", wish: spine },
       { name: "fieldRoad", wish: fieldRoad },
@@ -520,7 +599,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     ];
     if (plan.careless?.peopleFirst !== true) return rules;
     // Lots and their water before the field road and the granary.
-    const early = ["waste", "spine", "rebuild", "lots", "well"];
+    const early = ["letter", "waste", "spine", "rebuild", "lots", "well"];
     return [...early.flatMap((name) => rules.filter((rule) => rule.name === name)), ...rules.filter((rule) => !early.includes(rule.name))];
   };
 
