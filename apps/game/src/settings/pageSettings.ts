@@ -4,14 +4,15 @@
 // keeps it in the profile store. It touches no page itself: what the browser knows and does
 // comes in through `SettingsDevice`, so the tests run it without one.
 
-import type { KeyRow, KeptData, Language, MapScrollBridge, ControlsBridge, ControlsSnapshot, MapScrollChoice, PicturePreset, SettingsBridge, SettingsSnapshot, UiScale } from "@rc/ui";
+import { loadMessages, type MessageShows } from "@rc/content";
+import type { KeyRow, KeptData, Language, MapScrollBridge, ControlsBridge, ControlsSnapshot, MapScrollChoice, PicturePreset, HintsSetting, SettingsBridge, SettingsSnapshot, UiScale } from "@rc/ui";
 import type { GameViewQuality } from "@rc/render-babylon";
 
 import { DEFAULT_INPUT_SETTINGS, type InputSettings } from "../input/tunables";
 import { keepInputSettings, readInputSettings, type InputSettingsStore } from "../input/settings";
 import {
-  DEFAULT_LANGUAGE, DEFAULT_PICTURE, DEFAULT_SCALE, INTERFACE_SETTINGS_KEY, LANGUAGE_KEY, PICTURE_SETTINGS_KEY, keep, languageFrom, pictureFrom, readKept, scaleFrom,
-  type PictureSettings,
+  DEFAULT_HINTS, DEFAULT_LANGUAGE, DEFAULT_PICTURE, DEFAULT_SCALE, HINTS_KEY, INTERFACE_SETTINGS_KEY, LANGUAGE_KEY, MESSAGES_SETTINGS_KEY, PICTURE_SETTINGS_KEY, hintsFrom, keep, languageFrom,
+  pictureFrom, readKept, scaleFrom, subjectsFrom, type PictureSettings, type SubjectsShown,
 } from "./kept";
 import { qualityOf, roomFor, shownScale, type DeviceFacts } from "./picture";
 
@@ -57,6 +58,8 @@ export interface PageSettings {
   readonly calm: boolean;
   readonly preset: PicturePreset;
   readonly quality: GameViewQuality;
+  /** How a subject of the Herald's messages comes (data/messages.json). */
+  subjectShows(id: string): MessageShows;
   /** After every change, with everything already in force. Returns "stop". */
   onChange(listener: () => void): () => void;
   /** The picture has stayed slow: offers the fast one, unless it is on or was offered before. */
@@ -69,6 +72,8 @@ export function createPageSettings({ store, device, asked, soundDefaults, keys }
   let picture: PictureSettings = DEFAULT_PICTURE;
   let scale: UiScale = DEFAULT_SCALE;
   let chosenLanguage: Language | null = null;
+  let subjects: SubjectsShown = {};
+  let hints: HintsSetting = DEFAULT_HINTS;
   // The address holds until the player says something else.
   let askedScroll = asked.scroll;
   let askedLanguage = asked.language;
@@ -77,12 +82,13 @@ export function createPageSettings({ store, device, asked, soundDefaults, keys }
   let clearing: SettingsSnapshot["clearing"] = "no";
   let offerFast = false;
   /** Parts the player has changed: an answer of the store that comes late does not undo them. */
-  const touched = new Set<"input" | "picture" | "interface" | "language">();
+  const touched = new Set<"input" | "picture" | "interface" | "language" | "messages" | "hints">();
 
   const listeners = new Set<() => void>();
   const inputNow = (): InputSettings => (askedScroll === null ? input : { ...input, scrollGesture: askedScroll });
   const languageNow = (): Language => askedLanguage ?? chosenLanguage ?? DEFAULT_LANGUAGE;
   const calmNow = (): boolean => picture.calm ?? device.facts().lessMovement;
+  const subjectShows = (id: string): MessageShows => subjects[id] ?? loadMessages().subjects.find((subject) => subject.id === id)?.shows ?? "card";
   const edgeAndPace = (): ControlsSnapshot => ({ edgeScroll: input.edgeScroll, pace: input.panPace });
 
   const snapshot = (): SettingsSnapshot => {
@@ -92,10 +98,12 @@ export function createPageSettings({ store, device, asked, soundDefaults, keys }
     return {
       preset: picture.preset, calm: calmNow(), fullScreen,
       scale, shownScale: shownScale(scale, room), roomFor: room,
-      language: languageNow(), finePointer,
+      language: languageNow(), finePointer, hints,
+      messages: loadMessages().subjects.map(({ id, danger }) => ({ id, danger, shows: subjectShows(id) })),
       changed: {
         picture: picture.preset !== DEFAULT_PICTURE.preset || picture.calm !== null,
         interface: scale !== DEFAULT_SCALE || (finePointer && (inputNow().scrollGesture !== usual.scrollGesture || input.edgeScroll !== usual.edgeScroll)),
+        messages: Object.keys(subjects).length > 0 || !hints.on,
         controls: input.panPace !== usual.panPace,
       },
       soundDefaults, kept, clearing, offerFast,
@@ -132,13 +140,29 @@ export function createPageSettings({ store, device, asked, soundDefaults, keys }
     changed();
   };
 
+  const setSubjects = (shows: SubjectsShown): void => {
+    touched.add("messages");
+    // Through the reader: what is as the data says is not kept.
+    subjects = subjectsFrom({ shows });
+    keep(store, MESSAGES_SETTINGS_KEY, { shows: { ...subjects } });
+    changed();
+  };
+  const setHints = (change: Partial<HintsSetting>): void => {
+    touched.add("hints");
+    hints = { ...hints, ...change };
+    keep(store, HINTS_KEY, { on: hints.on, seen: [...hints.seen] });
+    changed();
+  };
+
   device.onChange(changed);
-  const read = Promise.all([readInputSettings(store), readKept(store, PICTURE_SETTINGS_KEY), readKept(store, INTERFACE_SETTINGS_KEY), readKept(store, LANGUAGE_KEY)])
-    .then(([keptInput, keptPicture, keptInterface, keptLanguage]) => {
+  const read = Promise.all([readInputSettings(store), readKept(store, PICTURE_SETTINGS_KEY), readKept(store, INTERFACE_SETTINGS_KEY), readKept(store, LANGUAGE_KEY), readKept(store, MESSAGES_SETTINGS_KEY), readKept(store, HINTS_KEY)])
+    .then(([keptInput, keptPicture, keptInterface, keptLanguage, keptMessages, keptHints]) => {
       if (!touched.has("input")) input = keptInput;
       if (!touched.has("picture")) picture = pictureFrom(keptPicture);
       if (!touched.has("interface")) scale = scaleFrom(keptInterface);
       if (!touched.has("language")) chosenLanguage = languageFrom(keptLanguage);
+      if (!touched.has("messages")) subjects = subjectsFrom(keptMessages);
+      if (!touched.has("hints")) hints = hintsFrom(keptHints);
       changed();
     });
 
@@ -149,6 +173,7 @@ export function createPageSettings({ store, device, asked, soundDefaults, keys }
     get calm() { return calmNow(); },
     get preset() { return picture.preset; },
     get quality() { return qualityOf(picture.preset, device.facts()); },
+    subjectShows,
     onChange(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
@@ -185,9 +210,18 @@ export function createPageSettings({ store, device, asked, soundDefaults, keys }
         keep(store, LANGUAGE_KEY, { language });
         changed();
       },
+      setSubjectShows: (id, shows) => setSubjects({ ...subjects, [id]: shows }),
+      setHintsOn: (on) => setHints({ on }),
+      hintSeen(id) {
+        if (!hints.seen.includes(id)) setHints({ seen: [...hints.seen, id] });
+      },
+      hintsAgain: () => setHints({ on: true, seen: [] }),
       reset(page) {
         if (page === "picture") setPicture({ preset: DEFAULT_PICTURE.preset, calm: null });
-        else if (page === "controls") setInput({ panPace: DEFAULT_INPUT_SETTINGS.panPace });
+        else if (page === "messages") {
+          setSubjects({});
+          setHints({ on: true });
+        } else if (page === "controls") setInput({ panPace: DEFAULT_INPUT_SETTINGS.panPace });
         else {
           setInput({ scrollGesture: DEFAULT_INPUT_SETTINGS.scrollGesture, edgeScroll: DEFAULT_INPUT_SETTINGS.edgeScroll });
           setScale(DEFAULT_SCALE);

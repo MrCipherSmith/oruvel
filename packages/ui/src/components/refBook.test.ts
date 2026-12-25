@@ -280,9 +280,13 @@ describe("'how it works' links", () => {
       heraldLine({ id: 2, topic: "fundsDebt", textKey: "herald.fundsDebt", textParams: { debt: 281 }, manyKey: null, adviceKey: "herald.fundsDebt.advice", adviceParams: { limit: 2000 }, hasPlace: false }),
       heraldLine({ id: 3, topic: "arrived", severity: "info", textKey: "herald.arrived", manyKey: null, adviceKey: null, hasPlace: false }),
     ];
-    act(() => connectGuidance(shellGuidance({ herald: { cards, log: [], unread: 3 }, guide: null, letter: null, placeLabel: null })));
-    const links = [...root.querySelectorAll<HTMLElement>('[data-testid="herald-card"]')].map((card) => card.querySelector<HTMLElement>('[data-testid="herald-book"]')?.dataset["entry"] ?? null);
-    expect(links).toEqual(["fire.watch", "treasury.rings", null]);
+    // The column draws two cards at once.
+    const linksOf = (drawn: typeof cards): (string | null)[] => {
+      act(() => connectGuidance(shellGuidance({ herald: { cards: drawn, log: [], unread: 3 }, guide: null, letter: null, placeLabel: null })));
+      return [...root.querySelectorAll<HTMLElement>('[data-testid="herald-card"]')].map((card) => card.querySelector<HTMLElement>('[data-testid="herald-book"]')?.dataset["entry"] ?? null);
+    };
+    expect(linksOf(cards.slice(2))).toEqual([null]);
+    expect(linksOf(cards.slice(0, 2))).toEqual(["fire.watch", "treasury.rings"]);
     // The card about debt says that no income is expected in this mission (owner's decision of 2026-12-24).
     expect(root.querySelectorAll('[data-testid="herald-card"]')[1]?.textContent).toContain("город сам колец не зарабатывает");
     click(root.querySelectorAll<HTMLElement>('[data-testid="herald-book"]')[1] as HTMLElement);

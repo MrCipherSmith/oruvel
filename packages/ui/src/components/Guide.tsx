@@ -15,6 +15,7 @@
 
 import { toggleCategory } from "../actions";
 import { guide, letter, placeLabel, setGuideDismissed, setLetterOpen, type GuideSample } from "../guidance";
+import { moveHintDue } from "../hints";
 import * as store from "../store";
 import { t } from "../text/runtime";
 import { voice } from "../voice"; // voice
@@ -106,7 +107,7 @@ export function Guide() {
         <Steps sample={sample} />
         <p class={styles.line} data-value="line" aria-live="polite">
           {t(sample.lineKey, sample.lineParams)}
-          {sample.hintKey === undefined ? null : (
+          {sample.hintKey === undefined || !moveHintDue.value ? null : (
             <span class={styles.hint} data-value="hint">
               {/* The first-time hint names keys and the mouse; a phone held upright has fingers. */}
               {t(sample.hintKey === "guide.hint.moveView" && tallWindow() ? "guide.hint.moveViewTouch" : sample.hintKey)}

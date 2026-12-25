@@ -4,12 +4,13 @@
 // place, and what is news to the player.
 
 import type { HeraldLine } from "./guidance";
+import { linesOf } from "./heraldChips";
 
 export type NewsPlace =
   | { readonly kind: "none" }
   /** The words of the voice. */
   | { readonly kind: "voice" }
-  /** One compact line; `more`: open warnings behind it. */
+  /** One compact line; `more`: open warnings behind it, those on its own card included. */
   | { readonly kind: "line"; readonly line: HeraldLine; readonly more: number }
   /** The whole card, because the player pressed the line. */
   | { readonly kind: "card"; readonly line: HeraldLine };
@@ -39,7 +40,7 @@ export function newsPlace({ cards, speaking, busy }: NewsNow): NewsPlace {
   if (first === undefined && speaking) return { kind: "voice" };
   const warnings = newest.filter((line) => (busy ? line.pressing === true : line.severity === "warning"));
   const line = first ?? warnings[0];
-  return line === undefined ? NOTHING : { kind: "line", line, more: warnings.filter((other) => other !== line).length };
+  return line === undefined ? NOTHING : { kind: "line", line, more: warnings.flatMap(linesOf).filter((other) => other.severity === "warning" && other !== line).length };
 }
 
 /** News the player has taken note of: every message up to a stamp, and single lines at the stamp they had then. */
@@ -48,8 +49,9 @@ export interface NotedNews {
   readonly lines: ReadonlyMap<number, number>;
 }
 
-/** Whether a line of the log is news: it came or grew since it was taken note of, or the shell says the warning was not read. */
+/** Whether a line of the log is news: it came or grew since it was taken note of, or the shell says the warning was not read. What the player only wants logged is none, unless it warns. */
 export const isNew = (line: HeraldLine, noted: NotedNews): boolean =>
+  (line.quiet !== true || line.severity === "warning") &&
   noted.lines.get(line.id) !== (line.news ?? 0) && ((line.news ?? 0) > noted.upTo || line.unread === true);
 
 export const newestNews = (log: readonly HeraldLine[]): number => log.reduce((most, line) => Math.max(most, line.news ?? 0), 0);

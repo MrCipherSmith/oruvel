@@ -59,12 +59,14 @@ describe("the chips of standing troubles have words of their own (round 3, first
 });
 
 describe("what a window draws of the Herald", () => {
+  /** Tried with three cards and five chips; how many the game has is data. */
+  const VIEW = { ...HERALD_VIEW, shown: { ...HERALD_VIEW.shown, full: { open: 3, chips: 5 } } };
   const cards = [line(1), line(2), line(3)];
   const chips = [line(4), line(5), line(6), line(7), line(8)];
   const ids = (lines: readonly HeraldLine[]): number[] => lines.map((found) => found.id);
 
   it("a full window draws every open card and every chip", () => {
-    const layout = heraldLayout({ cards, chips, log: [], unread: 0 }, "full");
+    const layout = heraldLayout({ cards, chips, log: [], unread: 0 }, "full", VIEW);
     expect(ids(layout.open)).toEqual([1, 2, 3]);
     expect(ids(layout.chips)).toEqual([4, 5, 6, 7, 8]);
     expect(layout.more).toBe(0);
@@ -84,30 +86,38 @@ describe("what a window draws of the Herald", () => {
   });
 
   it("draws fewer where the column is low: older cards fold first, then chips go behind the count; the newest card stays", () => {
-    const seen = Array.from({ length: mostFewer("full") + 1 }, (_, fewer) => {
-      const layout = heraldLayout({ cards, chips, log: [], unread: 0 }, "full", HERALD_VIEW, fewer);
+    const seen = Array.from({ length: mostFewer("full", VIEW) + 1 }, (_, fewer) => {
+      const layout = heraldLayout({ cards, chips, log: [], unread: 0 }, "full", VIEW, fewer);
       // Whatever is not drawn is counted.
       expect(layout.open.length + layout.chips.length + layout.more).toBe(8);
       return [layout.open.length, layout.chips.length];
     });
     expect(seen).toEqual([[3, 5], [2, 5], [1, 5], [1, 4], [1, 3], [1, 2], [1, 1], [1, 0]]);
-    expect(ids(heraldLayout({ cards, chips, log: [], unread: 0 }, "full", HERALD_VIEW, 2).open)).toEqual([3]);
+    expect(ids(heraldLayout({ cards, chips, log: [], unread: 0 }, "full", VIEW, 2).open)).toEqual([3]);
   });
 
   it("a fire stays open when newer cards have no room, and gives way to a card the player opened later", () => {
     const fire: HeraldLine = { ...line(1), holds: true };
-    const only = (open: readonly HeraldLine[]): number[] => ids(heraldLayout({ cards: open, chips, log: [], unread: 0 }, "full", HERALD_VIEW, 2).open);
+    const only = (open: readonly HeraldLine[]): number[] => ids(heraldLayout({ cards: open, chips, log: [], unread: 0 }, "full", VIEW, 2).open);
     expect(only([fire, line(2), line(3)])).toEqual([1]);
     expect(only([fire, line(2), { ...line(3), holds: true }])).toEqual([3]);
     const layout = heraldLayout({ cards: [fire, line(2), line(3)], chips: [], log: [], unread: 0 }, "low");
     expect(ids(layout.open)).toEqual([1]);
     expect(ids(layout.chips)).toEqual([2, 3]);
     // With room for two, the newest stands beside it, and the order on the screen stays.
-    expect(ids(heraldLayout({ cards: [fire, line(2), line(3)], chips: [], log: [], unread: 0 }, "full", HERALD_VIEW, 1).open)).toEqual([1, 3]);
+    expect(ids(heraldLayout({ cards: [fire, line(2), line(3)], chips: [], log: [], unread: 0 }, "full", VIEW, 1).open)).toEqual([1, 3]);
+  });
+
+  it("puts the most pressing at the top, and keeps it where not all have room", () => {
+    const notice = (id: number): HeraldLine => ({ ...line(id), severity: "notice" });
+    const warning = (id: number): HeraldLine => ({ ...line(id), severity: "warning" });
+    const mixed = { cards: [notice(1), warning(2), notice(3)], log: [], unread: 0 };
+    expect(ids(heraldLayout(mixed, "full", VIEW).open)).toEqual([2, 1, 3]);
+    expect(ids(heraldLayout(mixed, "low").open)).toEqual([2]);
   });
 
   it("draws nothing for an empty Herald, and reads a sample without chips as one with none", () => {
-    expect(heraldLayout({ cards: [], log: [], unread: 0 }, "full")).toEqual({ open: [], chips: [], more: 0 });
-    expect(ids(heraldLayout({ cards, log: [], unread: 0 }, "full").open)).toEqual([1, 2, 3]);
+    expect(heraldLayout({ cards: [], log: [], unread: 0 }, "full", VIEW)).toEqual({ open: [], chips: [], more: 0 });
+    expect(ids(heraldLayout({ cards, log: [], unread: 0 }, "full", VIEW).open)).toEqual([1, 2, 3]);
   });
 });

@@ -1,6 +1,6 @@
 /*
- * The Herald stands at the lower left of the map's row (PRD 9.1): the open cards, the newest
- * at the bottom, and under them the chips of the folded ones. The column itself never takes
+ * The Herald stands at the lower left of the map's row (PRD 9.1): the open cards, the most
+ * pressing at the top, and under them the chips of the folded ones. The column itself never takes
  * the pointer: the town between and beside its parts stays the map's.
  */
 .herald {
@@ -174,6 +174,7 @@
 }
 
 .card .link,
+.card .next,
 .card .close {
   pointer-events: auto;
 }
@@ -243,12 +244,79 @@
   color: var(--rc-text-muted);
 }
 
-.actions {
+/* The words have the card's width up to its two buttons; what is pressed stands in a row under them.
+   Which subject, and to its next line: over the words, in the same place for every line. */
+.body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.head {
   display: flex;
   flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block-end: 0.125rem;
+}
+
+.said {
+  display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
-  align-items: flex-end;
+  min-block-size: 0;
+}
+
+.subject {
+  font-size: var(--rc-text-s);
+  font-weight: 600;
+  color: var(--rc-text-muted);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0.75rem;
+}
+
+.foot:empty {
+  display: none;
+}
+
+.foot .link {
+  margin-inline-start: -0.25rem;
+}
+
+.foot > button {
+  align-self: center;
+}
+
+/* Its words may scroll: a ring outside the button would be cut at the edge. */
+.foot > button:focus-visible {
+  outline-offset: -0.125rem;
+}
+
+.next {
+  display: flex;
+  flex: none;
+  align-items: center;
   gap: 0.25rem;
+  min-block-size: 1.5rem;
+  padding: 0 0.375rem 0 0.5rem;
+  border-radius: 0.75rem;
+  background: var(--rc-plate-raised);
+  color: var(--rc-text);
+  font-size: var(--rc-text-s);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.next:hover {
+  background: var(--rc-plate-sunk);
 }
 
 .link {
@@ -412,9 +480,21 @@
   min-block-size: 0;
   max-block-size: 100%;
   padding-block: 0.3125rem;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+/* The words scroll, what the card is about and its buttons stay. */
+:global(html[data-rc-window="low"]) .body,
+:global(html[data-rc-window="tall"]) .body {
+  align-self: stretch;
+  min-block-size: 0;
+}
+
+:global(html[data-rc-window="low"]) .said,
+:global(html[data-rc-window="tall"]) .said {
   overflow-y: auto;
   overscroll-behavior: contain;
-  pointer-events: auto;
 }
 
 :global(html[data-rc-window="low"]) .log {
@@ -481,14 +561,19 @@
   flex: 0 1 auto;
   min-block-size: 0;
   max-block-size: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   pointer-events: auto;
 }
 
 :global(html[data-rc-window="tall"]) .close {
   inline-size: 2.75rem;
   block-size: 2.75rem;
+}
+
+:global(html[data-rc-window="tall"]) .next {
+  min-block-size: 2.75rem;
+  padding-inline: 0.875rem 0.625rem;
+  border-radius: 1.375rem;
 }
 
 :global(html[data-rc-window="tall"]) .link {

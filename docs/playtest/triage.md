@@ -167,12 +167,12 @@ Source: `mission-2-round-1/evening-builder.md` (2026-12-25). "Fixed" was looked 
 | D-10 | S3 | What a house lacks is below the edge of its panel | fixed: D_evening_player_mission_2 (at 1280x800; on a phone the first missing things show, the rest is scrolled to) | |
 | D-11 | S4 | A new building keeps an old heading | fixed: D_evening_player_mission_2 (cause was another: no road touched it) | |
 | D-12 | S4 | The goal "150" reads as houses | fixed: D_evening_player_mission_2 | |
-| D-13 | S4 | Icons without words | open | a word under the pointer for the strip, the goals and the dashed cells of the dock |
+| D-13 | S4 | Icons without words | fixed: D_hints_and_topics (name, then meaning, under the pointer, at the focus and under a held finger) | whether players find the held finger |
 | D-14 | S4 | Two names for one need | fixed: D_evening_player_mission_2 | |
 | D-15 | S4 | "Pleasant place: there" is odd Russian | fixed: D_evening_player_mission_2 | |
 | D-16 | S4 | "Workers 56 %" beside "4 of 4"; "Sown" while it is cut | fixed: D_evening_player_mission_2 | |
 | D-17 | S4 | Too much text at the pointer | fixed: D_evening_player_mission_2 (about half as long; warnings stay bold, 1F D-1) | |
-| D-18 | S4 | The Herald's stack: titles wrap round "Show", cut-off slips | open | "Show" in the row under the text; slips of the same kind joined into one |
+| D-18 | S4 | The Herald's stack: titles wrap round "Show", cut-off slips | fixed: D_hints_and_topics (one card for a subject, "Show" in the row under the text, a slip with the subject's name) | |
 | D-19 | S4 | Strips vanish in one blink at the turn of the month, carts stand inside one another | fixed: D_reapers_on_every_plot (a long line of carts can still overlap in part) | |
 
 ## Open "fix now", by value to a player

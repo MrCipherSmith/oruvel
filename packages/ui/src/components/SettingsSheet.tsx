@@ -11,7 +11,7 @@ import { MAP_PACES, MAP_PACE_KEYS, controls, keyRows, setEdgeScroll, setPace } f
 import { MAP_SCROLLS, MAP_SCROLL_KEYS, mapScroll, setMapScroll, type MapScrollChoice } from "../mapScroll";
 import { music, setMusicMuted, setMusicVolume } from "../music";
 import {
-  PICTURE_PRESETS, PRESET_KEYS, chooseLanguage, clearData, resetPage, setCalm, setFullScreen, setPreset, setScale, settings, settingsPage, showSettingsPage, soundChanged,
+  PICTURE_PRESETS, PRESET_KEYS, chooseLanguage, clearData, hintsAgain, resetPage, setCalm, setFullScreen, setHintsOn, setPreset, setScale, setSubjectShows, settings, settingsPage, showSettingsPage, soundChanged,
   type ResettablePage, type SettingsPageName, type SettingsSnapshot,
 } from "../settings";
 import { UI_SCALES } from "../store";
@@ -35,6 +35,7 @@ const SCROLL_NAMES: Readonly<Record<MapScrollChoice, string>> = {
 const PAGE_NAMES: Readonly<Record<SettingsPageName, string>> = {
   picture: "ui.settings.picture",
   interface: "ui.settings.interface",
+  messages: "ui.settings.messages",
   sound: "ui.settings.sound",
   language: "ui.settings.language",
   controls: "ui.controls.title",
@@ -46,7 +47,7 @@ const percentText = (percent: number): string => t("ui.settings.interface.scale.
 /** The pages this player has something to set on. */
 function pagesOf(now: SettingsSnapshot): SettingsPageName[] {
   return [
-    "picture", "interface",
+    "picture", "interface", "messages",
     ...(music.value === null && voice.value === null ? [] : (["sound"] as const)),
     "language",
     ...(controls.value !== null && now.finePointer ? (["controls"] as const) : []),
@@ -61,6 +62,10 @@ function standsAt(page: SettingsPageName, now: SettingsSnapshot): string {
       return t(PRESET_KEYS[now.preset].name);
     case "interface":
       return percentText(now.shownScale);
+    case "messages": {
+      const cards = now.messages.filter((subject) => subject.shows === "card").length;
+      return t("ui.settings.messages.value", { cards, all: now.messages.length });
+    }
     case "sound": {
       const parts: string[] = [];
       if (music.value !== null) parts.push(`${t("music.control.label")}: ${soundNow(music.value.muted, music.value.volumePercent, t("music.control.off"))}`);
@@ -216,6 +221,31 @@ function InterfacePage({ now }: { readonly now: SettingsSnapshot }) {
         />
       )}
       {edge === null || !now.finePointer ? null : <SwitchRow id="settings-edge" label={t("ui.controls.edge")} note={t("ui.controls.edge.note")} on={edge} onChange={setEdgeScroll} />}
+    </Page>
+  );
+}
+
+/** One switch for each subject of the Herald's messages, and the hints. */
+function MessagesPage({ now }: { readonly now: SettingsSnapshot }) {
+  const { hints, messages } = now;
+  return (
+    <Page page="messages" reset={now.changed.messages ? "messages" : undefined}>
+      <p class={styles.words}>{t("ui.settings.messages.about")}</p>
+      <div class={styles.dense}>
+        {messages.map(({ id, danger, shows }) => (
+          <SwitchRow
+            key={id} id={`settings-subject-${id}`} label={t(`herald.subject.${id}`)} on={shows === "card"}
+            {...(shows === "card" ? {} : { note: t(danger ? "ui.settings.messages.quieter" : "ui.settings.messages.logOnly") })}
+            onChange={(on) => setSubjectShows(id, on ? "card" : "log")}
+          />
+        ))}
+      </div>
+      <SwitchRow id="settings-hints" label={t("ui.settings.hints")} note={t("ui.settings.hints.note")} on={hints.on} onChange={setHintsOn} />
+      {hints.seen.length === 0 ? null : (
+        <button type="button" class={`${plate.button} ${styles.reset}`} data-testid="settings-hints-again" onClick={hintsAgain}>
+          {t("ui.settings.hints.again")}
+        </button>
+      )}
     </Page>
   );
 }
@@ -395,6 +425,7 @@ export function SettingsSheet({ inTown, onClose }: SheetProps) {
     case "list": return <PageList now={now} onClose={onClose} />;
     case "picture": return <PicturePage now={now} />;
     case "interface": return <InterfacePage now={now} />;
+    case "messages": return <MessagesPage now={now} />;
     case "sound": return <SoundPage />;
     case "language": return <LanguagePage now={now} />;
     case "controls": return <ControlsPage now={now} />;

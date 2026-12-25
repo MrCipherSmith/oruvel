@@ -251,6 +251,12 @@ export async function runDeskShots(args: ReadonlyMap<string, string>): Promise<s
     await sleep(300);
     if ((await count(id("game-menu"))) !== 0) await page.keyboard.press("Escape");
 
+    // Daily news is in the log only (D_hints_and_topics): here it is asked for as cards, as a player asks for it.
+    for (const press of ["menu-button", "menu-settings", "settings-open-messages", "settings-subject-daily"]) await click(id(press));
+    if ((await call<string>(`document.querySelector('${id("settings-subject-daily")}').dataset.on`)) !== "yes") fail("daily news was not turned to cards");
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Escape");
+    await sleep(300);
+
     // ---- The layers. ----
     await pause(false);
     await page.keyboard.press("c");
@@ -276,11 +282,19 @@ export async function runDeskShots(args: ReadonlyMap<string, string>): Promise<s
     await page.keyboard.press("Shift+Digit3");
     await sleep(200);
     if ((await facts()).overview.layer !== "fire") fail("Shift+3 did not show the third layer");
+    const open = await call<string>("[...document.querySelectorAll('#ui-root [data-testid]')].map((e) => e.dataset.testid).join(' ') + ' | ' + (document.activeElement?.dataset.testid ?? document.activeElement?.tagName)");
+    console.log(`  before Escape: ${open}`);
     await page.keyboard.press("Escape");
     await sleep(200);
-    if ((await facts()).overview.layer !== null || (await count(id("game-menu"))) !== 0) fail("Escape did not take the layer off, or opened the menu with it");
+    if ((await facts()).overview.layer !== null || (await count(id("game-menu"))) !== 0) fail(`Escape did not take the layer off, or opened the menu with it: ${String((await facts()).overview.layer)}, ${await call<string>("[...document.querySelectorAll('#ui-root [data-testid]')].map((e) => e.dataset.testid).join(' ')")}`);
     // The tallest the overview gets: a Herald chip still opens its card, whole and beside nothing else.
     await click(id("layer-water"));
+    // Few messages are on the screen at all (D_hints_and_topics): with none folded, an open one is.
+    if ((await count(id("herald-chip"))) === 0 && (await count(id("herald-fold"))) > 0) {
+      // It may fold by itself in the very moment: pressed in the page, once, if it is still there.
+      await call<null>(`document.querySelector('${id("herald-fold")}')?.click()`);
+      await sleep(400);
+    }
     if ((await count(id("herald-chip"))) > 0) {
       const topic = await call<string>("document.querySelector('[data-testid=\"herald-chip\"]').dataset.topic");
       await click(`${id("herald-chip")}[data-topic="${topic}"]`);

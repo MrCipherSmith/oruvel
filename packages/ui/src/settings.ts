@@ -8,7 +8,7 @@
 // Which page is open is interface state and lives here.
 
 import { batch, computed, signal } from "@preact/signals";
-import type { TextKey } from "@rc/content";
+import type { HintId, MessageShows, TextKey } from "@rc/content";
 
 import { music, setMusicMuted, setMusicVolume } from "./music";
 import * as store from "./store";
@@ -20,9 +20,9 @@ export type PicturePreset = "sharp" | "balanced" | "fast";
 export const PICTURE_PRESETS: readonly PicturePreset[] = ["sharp", "balanced", "fast"];
 
 /** The pages with something to set today, in the order of the list. */
-export type SettingsPageName = "picture" | "interface" | "sound" | "language" | "controls" | "data";
+export type SettingsPageName = "picture" | "interface" | "messages" | "sound" | "language" | "controls" | "data";
 /** The pages the shell can put back to how they came. The sound's is put back through its own ports; two buttons of a language and an emptied store need none. */
-export type ResettablePage = "picture" | "interface" | "controls";
+export type ResettablePage = "picture" | "interface" | "messages" | "controls";
 
 /** What the browser keeps for this player, and what it answered about keeping it (FR-SAVE-11). */
 export interface KeptData {
@@ -30,6 +30,20 @@ export interface KeptData {
   readonly saves: number;
   /** True: it keeps the saves when space runs low. False: it may clear them. Null: it cannot say. */
   readonly protected: boolean | null;
+}
+
+/** A subject of the Herald's messages as the player set it (D_hints_and_topics; FR-UI-14). */
+export interface SubjectSetting {
+  readonly id: string;
+  /** Quieter is the least it can be: its chip stays on the map. */
+  readonly danger: boolean;
+  readonly shows: MessageShows;
+}
+
+/** The hints on how the game is handled: whether they come, and which the player has had. */
+export interface HintsSetting {
+  readonly on: boolean;
+  readonly seen: readonly HintId[];
 }
 
 export interface SettingsSnapshot {
@@ -44,6 +58,9 @@ export interface SettingsSnapshot {
   /** The sizes this window has room for. */
   readonly roomFor: readonly store.UiScale[];
   readonly language: Language;
+  /** In the order of data/messages.json. */
+  readonly messages: readonly SubjectSetting[];
+  readonly hints: HintsSetting;
   /** A mouse or a trackpad is there: what is set for them is shown. */
   readonly finePointer: boolean;
   /** Pages on which something differs from how the game comes. */
@@ -67,6 +84,12 @@ export interface SettingsBridge {
   setFullScreen(on: boolean): void;
   setScale(scale: store.UiScale): void;
   setLanguage(language: Language): void;
+  setSubjectShows(id: string, shows: MessageShows): void;
+  setHintsOn(on: boolean): void;
+  /** The player has had this hint: it does not come again. */
+  hintSeen(id: HintId): void;
+  /** Every hint may come once more, and they are switched on. */
+  hintsAgain(): void;
   reset(page: ResettablePage): void;
   /** The page of the data was opened: what is kept is counted anew. */
   readData(): void;
@@ -139,6 +162,10 @@ export const setCalm = (calm: boolean): void => port?.setCalm(calm);
 export const setFullScreen = (on: boolean): void => port?.setFullScreen(on);
 export const setScale = (scale: store.UiScale): void => port?.setScale(scale);
 export const chooseLanguage = (language: Language): void => port?.setLanguage(language);
+export const setSubjectShows = (id: string, shows: MessageShows): void => port?.setSubjectShows(id, shows);
+export const setHintsOn = (on: boolean): void => port?.setHintsOn(on);
+export const hintSeen = (id: HintId): void => port?.hintSeen(id);
+export const hintsAgain = (): void => port?.hintsAgain();
 export const clearData = (): void => port?.clearData();
 export const answerFast = (take: boolean): void => port?.answerFast(take);
 

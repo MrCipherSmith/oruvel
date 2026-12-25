@@ -20,7 +20,7 @@ import { openScene, writeScenes } from "./playScenes.js";
 import { decodePng, differingPixelShare, lumaVariance, type Image } from "./png.js";
 
 const SIZES = [{ width: 1280, height: 800 }, { width: 402, height: 874 }, { width: 826, height: 378 }, { width: 1024, height: 768 }] as const;
-const PAGES = ["picture", "interface", "sound", "language", "controls", "data"] as const;
+const PAGES = ["picture", "interface", "messages", "sound", "language", "controls", "data"] as const;
 const PARTS = ["pages", "kept", "cost", "context", "error", "clear", "keys", "update", "slow"] as const;
 /** What a finger needs, in CSS pixels. */
 const FINGER = 44;

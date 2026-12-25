@@ -2,8 +2,12 @@
 // how long cards stay, the log and what a save keeps of it.
 import { describe, expect, it } from "vitest";
 
-import { createHerald, type GameDay, type Herald, type HeraldMessage } from "./herald";
-import { HERALD_TUNABLES } from "./tunables";
+import { createHerald as makeHerald, type GameDay, type Herald, type HeraldMessage, type HeraldSubjects, type SubjectShows } from "./herald";
+import { HERALD_TUNABLES, type HeraldTunables } from "./tunables";
+
+/** The rules of places are tried with three cards and five chips; how many the game has is data. */
+const PLACES = { maxCards: 3, maxChips: 5 };
+const createHerald = (tunables: Partial<HeraldTunables> = {}, subjects?: HeraldSubjects): Herald => makeHerald({ ...PLACES, ...tunables }, subjects);
 
 const day = (n = 1): GameDay => ({ year: 1, monthKey: "calendar.month.mudfoot", day: n });
 const SECOND = 1000;
@@ -631,5 +635,168 @@ describe("a warning that cannot wait (browser round 1, efficiency player D-1)", 
     herald.fold(idle, 4);
     herald.open("all", 5);
     expect(holding(herald)).toEqual(["fire.burning"]);
+  });
+});
+
+describe("one card for a subject (D_hints_and_topics)", () => {
+  let shows: SubjectShows = "card";
+  const subjects: HeraldSubjects = { subjectOf: (topic) => topic.split(".")[0] ?? topic, shows: () => shows };
+  const grouped = (tunables: Partial<HeraldTunables> = {}, as: SubjectShows = "card"): Herald => {
+    shows = as;
+    return createHerald(tunables, subjects);
+  };
+  const warning = (topic: string, more: Partial<HeraldMessage> = {}): HeraldMessage => ({ topic, severity: "warning", textKey: "herald.houseDry", ...more });
+  /** The first line of each card or chip with the topics of the others behind it. */
+  const shown = (herald: Herald, where: "cards" | "chips"): string[] =>
+    (herald.sample()[where] ?? []).map((card) => [card.topic, ...(card.others ?? []).map((line) => line.topic)].join(" > "));
+
+  it("puts the lines of a subject on one card, the weightiest first and then the newest", () => {
+    const herald = grouped();
+    herald.post(notice("care.worn"), 0, day());
+    herald.post(warning("care.sick"), 1, day());
+    herald.post(notice("care.health"), 2, day());
+    herald.post(notice("purse.low"), 3, day());
+    expect(shown(herald, "cards")).toEqual(["care.sick > care.health > care.worn", "purse.low"]);
+    expect(herald.sample().cards.map((card) => card.subject)).toEqual(["care", "purse"]);
+    expect(herald.sample().log).toHaveLength(4);
+  });
+  it("lets a new line join a chip in silence, marked as news; a warning it has not said yet opens it, the repeat of one does not", () => {
+    const herald = grouped();
+    herald.post(notice("care.worn"), 0, day());
+    herald.advance(30 * SECOND);
+    herald.post(notice("care.health"), 31 * SECOND, day());
+    expect(shown(herald, "cards")).toEqual([]);
+    expect(herald.sample().chips?.[0]).toMatchObject({ topic: "care.health", fresh: true });
+    herald.post(warning("care.sick"), 32 * SECOND, day());
+    expect(shown(herald, "cards")).toEqual(["care.sick > care.health > care.worn"]);
+    herald.advance(80 * SECOND);
+    herald.post(warning("care.sick"), 81 * SECOND, day());
+    expect(shown(herald, "cards")).toEqual([]);
+    expect(herald.sample().unread).toBe(1);
+    herald.post(warning("care.fell"), 82 * SECOND, day());
+    expect(shown(herald, "cards")).toEqual(["care.fell > care.sick > care.health > care.worn"]);
+  });
+  it("does not open for a second warning of a subject that is no danger", () => {
+    const herald = createHerald({}, { ...subjects, danger: () => false });
+    shows = "card";
+    herald.post(warning("crown.slipping"), 0, day());
+    herald.advance(30 * SECOND);
+    herald.post(warning("crown.loose"), 31 * SECOND, day());
+    expect(shown(herald, "cards")).toEqual([]);
+    expect(herald.sample()).toMatchObject({ unread: 1, chips: [{ topic: "crown.loose", fresh: true }] });
+  });
+  it("leaves what the player folded a chip, but for something heavier than all that was folded", () => {
+    const herald = grouped();
+    herald.post(notice("fire.risk"), 0, day());
+    herald.fold("all", 1);
+    herald.post(notice("fire.post"), 2, day());
+    expect(shown(herald, "chips")).toEqual(["fire.post > fire.risk"]);
+    herald.post(warning("fire.burning", { pressing: true, standing: 1 }), 3, day());
+    expect(shown(herald, "cards")).toEqual(["fire.burning > fire.post > fire.risk"]);
+    herald.fold("all", 4);
+    herald.post(warning("fire.burning", { pressing: true, standing: 2 }), 5, day());
+    expect(shown(herald, "cards")).toEqual([]);
+    expect(herald.sample().unread).toBe(1);
+  });
+  it("takes a line away when its state is over, and the card with the last of them", () => {
+    const herald = grouped();
+    herald.post(warning("care.sick", { standing: 2 }), 0, day());
+    herald.post(notice("care.health"), 1, day());
+    herald.recount([], 2);
+    expect(shown(herald, "cards")).toEqual(["care.health"]);
+    herald.retract("care.health", 3);
+    expect(shown(herald, "cards")).toEqual([]);
+  });
+  it("lets each line of a chip go after its own time; a state that lasts stays", () => {
+    const herald = grouped();
+    herald.post(notice("care.health"), 0, day());
+    herald.post({ ...notice("care.sick"), standing: 1 }, 0, day());
+    herald.post({ ...arrived, topic: "care.well" }, 0, day());
+    herald.advance(30 * SECOND);
+    expect(shown(herald, "chips")[0]).toContain("care.well");
+    herald.advance((30 + HERALD_TUNABLES.infoChipSeconds) * SECOND);
+    expect(shown(herald, "chips")[0]).not.toContain("care.well");
+    expect(shown(herald, "chips")[0]).toContain("care.sick");
+  });
+  it("brings a notice whose state was over a moment ago back as a chip, and a warning as a card", () => {
+    const herald = grouped({ returnSeconds: 60 });
+    const idle = { ...notice("hands.none"), standing: 1 };
+    const dry = warning("water.dry", { standing: 1 });
+    for (const message of [idle, dry]) herald.post(message, 0, day());
+    herald.recount([], 5 * SECOND);
+    for (const message of [idle, dry]) herald.post(message, 10 * SECOND, day());
+    expect(shown(herald, "cards")).toEqual(["water.dry"]);
+    expect(herald.sample().chips).toMatchObject([{ topic: "hands.none", fresh: true }]);
+    herald.recount([], 20 * SECOND);
+    herald.post(idle, 90 * SECOND, day());
+    expect(shown(herald, "cards")).toEqual(["hands.none"]);
+  });
+  it("folds, opens and puts away a card by any of its lines", () => {
+    const herald = grouped();
+    herald.post(warning("care.sick"), 0, day());
+    herald.post(notice("care.worn"), 1, day());
+    const behind = herald.sample().cards[0]?.others?.[0]?.id ?? -1;
+    herald.fold(behind, 2);
+    expect(shown(herald, "chips")).toHaveLength(1);
+    herald.open(behind, 3);
+    expect(shown(herald, "cards")).toHaveLength(1);
+    herald.dismiss(behind, 4);
+    expect([...shown(herald, "cards"), ...shown(herald, "chips")]).toEqual([]);
+  });
+  it("lets a subject rest after its card was put away, but not from something heavier", () => {
+    const herald = grouped();
+    herald.post(notice("care.worn"), 0, day());
+    herald.dismiss(herald.sample().cards[0]?.id ?? -1, 1);
+    herald.post(notice("care.health"), 2, day());
+    expect(shown(herald, "cards")).toEqual([]);
+    herald.post(warning("care.sick"), 3, day());
+    expect(shown(herald, "cards")).toEqual(["care.sick > care.health"]);
+  });
+  it("shows the weightiest of what waits first, and leaves a happening that waited too long to the log", () => {
+    const herald = grouped({ maxCards: 1, waitSeconds: 30 });
+    herald.post(warning("a.x"), 0, day());
+    herald.post({ ...arrived, topic: "b.x" }, 1, day());
+    herald.post(notice("c.x"), 2, day());
+    herald.advance(20 * SECOND);
+    expect(shown(herald, "cards")).toEqual(["c.x"]);
+    herald.advance(40 * SECOND);
+    expect(shown(herald, "cards")).toEqual([]);
+    expect(herald.sample().log.map((line) => line.topic)).toContain("b.x");
+  });
+  it("only logs a subject the player set so: repeats of a month are one line, and a warning is still counted", () => {
+    const herald = grouped({}, "log");
+    herald.post({ ...arrived, topic: "daily.arrived" }, 0, day(1));
+    herald.post({ ...arrived, topic: "daily.arrived" }, 1, day(2));
+    expect(herald.sample()).toMatchObject({ cards: [], chips: [], unread: 0, log: [{ count: 2, quiet: true }] });
+    herald.post(warning("purse.debt"), 2, day());
+    expect(herald.sample()).toMatchObject({ cards: [], chips: [], unread: 1 });
+  });
+  it("never silences a danger: quiet, it stands as a chip that does not open by itself, and the Bell counts it", () => {
+    const herald = grouped({}, "chip");
+    herald.post(warning("fire.risk", { standing: 1 }), 0, day());
+    herald.post(warning("fire.burning", { pressing: true, standing: 1 }), 1, day());
+    expect(shown(herald, "cards")).toEqual([]);
+    expect(shown(herald, "chips")).toEqual(["fire.burning > fire.risk"]);
+    expect(herald.sample().unread).toBe(2);
+    herald.recount([{ topic: "fire.burning", count: 1 }], 1000 * SECOND);
+    expect(shown(herald, "chips")).toEqual(["fire.burning"]);
+  });
+  it("follows a change of the setting at once", () => {
+    const herald = grouped();
+    herald.post(warning("fire.risk"), 0, day());
+    shows = "chip";
+    herald.settle(1);
+    expect(shown(herald, "chips")).toEqual(["fire.risk"]);
+    shows = "log";
+    herald.settle(2);
+    expect(shown(herald, "chips")).toEqual([]);
+  });
+  it("brings the warnings of one subject back from a save on one card", () => {
+    const herald = grouped();
+    herald.post(warning("care.sick"), 0, day());
+    herald.post(warning("care.fell"), 1, day());
+    const next = grouped();
+    next.restore(JSON.parse(JSON.stringify(herald.snapshot())), 0);
+    expect(shown(next, "cards")).toEqual(["care.fell > care.sick"]);
   });
 });

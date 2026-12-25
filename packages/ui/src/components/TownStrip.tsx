@@ -37,7 +37,7 @@ function Cell({ page, sign, label, warn, asked = false, children }: CellProps) {
   return (
     <button
       type="button" class={`${plate.button} ${styles.cell}`} data-testid={`town-${page}`} data-open={open ? "yes" : "no"} data-warn={warn ? "yes" : "no"} data-asked={asked ? "yes" : "no"}
-      title={label} aria-label={label} aria-expanded={open} onClick={() => toggleCouncil(page)}
+      title={`${t(`council.page.${page}.title`)}\n${label}`} aria-label={label} aria-expanded={open} onClick={() => toggleCouncil(page)}
     >
       <span class={styles.sign}>
         {sign}

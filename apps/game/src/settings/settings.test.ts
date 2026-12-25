@@ -127,6 +127,27 @@ describe("the page's settings", () => {
     return { store, settings, last, turn: (next: Partial<typeof facts>) => { facts = { ...facts, ...next }; tell(); } };
   }
 
+  it("keep how the subjects of the messages come, only where it is not the usual way, and which hints were had", async () => {
+    const first = page();
+    await first.settings.read;
+    expect(first.last().messages.find((subject) => subject.id === "daily")?.shows).toBe("log");
+    first.settings.settings.setSubjectShows("purse", "log");
+    first.settings.settings.setSubjectShows("daily", "card");
+    first.settings.settings.setSubjectShows("daily", "log");
+    first.settings.settings.hintSeen("turn");
+    expect(await first.store.readMeta("settings.messages")).toEqual({ ok: true, value: { shows: { purse: "log" } } });
+    const second = page({ store: first.store });
+    await second.settings.read;
+    expect(second.settings.subjectShows("purse")).toBe("log");
+    expect(second.last()).toMatchObject({ hints: { on: true, seen: ["turn"] }, changed: { messages: true } });
+    second.settings.settings.setHintsOn(false);
+    second.settings.settings.reset("messages");
+    // The usual values bring the hints back on, and not the ones that were had: that has its own button.
+    expect(second.last()).toMatchObject({ hints: { on: true, seen: ["turn"] }, changed: { messages: false } });
+    second.settings.settings.hintsAgain();
+    expect(second.last().hints.seen).toEqual([]);
+  });
+
   it("come back on the next visit, and each page goes back to its usual values alone", async () => {
     const first = page();
     await first.settings.read;
@@ -144,7 +165,7 @@ describe("the page's settings", () => {
     expect(second.last()).toMatchObject({ preset: "fast", scale: 100, language: "en", changed: { picture: true, interface: false, controls: true } });
     second.settings.settings.reset("picture");
     second.settings.settings.reset("controls");
-    expect(second.last().changed).toEqual({ picture: false, interface: false, controls: false });
+    expect(second.last().changed).toEqual({ picture: false, interface: false, messages: false, controls: false });
     expect(second.settings.language).toBe("en");
   });
 

@@ -257,6 +257,8 @@ export interface RunOptions {
   readonly until?: (view: SimView) => boolean;
   /** Every event of the run, with the tick it came in. */
   readonly onEvent?: (event: SimEvent, tick: number) => void;
+  /** Called after every step with all its events (often none) and the view: for a check that listens as the game does. */
+  readonly onStep?: (events: readonly SimEvent[], view: SimView) => void;
   /** Milliseconds from any origin. Only the tools have one. */
   readonly clock?: () => number;
 }
@@ -407,6 +409,7 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
   const dayOfPlay = (tick: number): number => Math.trunc(tick / ticksPerDay) - firstDay;
   const watch = (events: readonly SimEvent[], tick: number): void => {
     const view = sim.view;
+    options.onStep?.(events, view);
     for (const event of events) {
       options.onEvent?.(event, tick);
       switch (event.kind) {

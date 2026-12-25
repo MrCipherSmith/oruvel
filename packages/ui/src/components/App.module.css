@@ -229,6 +229,14 @@
   }
 }
 
+/* Narrower still (1280 px with the interface at 130 %), in the middle it would lie over the overview of the valley: it goes to the right edge. */
+@container (min-width: 56.5rem) and (max-width: 72rem) {
+  :global(html[data-rc-window="full"]) .council {
+    justify-self: end;
+    margin-inline-end: var(--rc-edge);
+  }
+}
+
 /* The right edge of the middle row: the Herald log above the inspector; both give way to each other. */
 .sideEnd {
   display: flex;

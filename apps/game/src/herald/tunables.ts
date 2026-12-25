@@ -3,6 +3,10 @@
 // its chip stays, and how often one may appear, never what happens in the town. How each starting value was chosen is written beside it; all are
 // provisional until the developer playtest of M1-54.
 
+import { loadMessages } from "@rc/content";
+
+const MESSAGES = loadMessages();
+
 export interface HeraldTunables {
   /** Seconds an info card stays open before it folds (PRD 9.4: 6). */
   readonly infoSeconds: number;
@@ -16,7 +20,7 @@ export interface HeraldTunables {
   readonly readSeconds: number;
   /** Longest a card that keeps merging repeats may stay open, in seconds; a card whose own time is longer keeps its own. */
   readonly longestCardSeconds: number;
-  /** Cards open at once (PRD 9.1: up to three). */
+  /** Cards open at once. */
   readonly maxCards: number;
   /** Seconds the chip of a folded info line, notice and warning stays on the screen. A state that lasts keeps its chip while it lasts. */
   readonly infoChipSeconds: number;
@@ -24,7 +28,11 @@ export interface HeraldTunables {
   readonly warningChipSeconds: number;
   /** Chips on the screen at once. */
   readonly maxChips: number;
-  /** Seconds after a card of a topic went away in which no new card of that topic appears. */
+  /** Seconds a happening waits for a place on the screen; after that it is old news, and in the log. */
+  readonly waitSeconds: number;
+  /** Seconds after a lasting state ended in which a notice of it comes back as a chip and not as an open card. */
+  readonly returnSeconds: number;
+  /** Seconds after a card of a subject went away in which no new card of it appears, unless it weighs more. */
   readonly infoCooldownSeconds: number;
   readonly noticeCooldownSeconds: number;
   readonly warningCooldownSeconds: number;
@@ -56,7 +64,11 @@ export const HERALD_TUNABLES: HeraldTunables = {
   // Families arrive one a day (4 s at 1x, 1 s at 4x), so a card that merges them would
   // never fold: after 20 s it does whatever still comes.
   longestCardSeconds: 20,
-  maxCards: 3,
+  // How many cards and chips stand at once, and how long a happening waits, are data
+  // (packages/content/data/messages.json), beside the subjects that share a card.
+  maxCards: MESSAGES.mostCards,
+  waitSeconds: MESSAGES.waitSeconds,
+  returnSeconds: MESSAGES.returnSeconds,
   // A chip is one line of a few words, so it may stay much longer than its card did. News
   // ("a family came") is old after a minute. A notice is worth a few minutes: four, about
   // ten game months at 4x and two and a half at 1x. A warning about a happening (a family
@@ -65,10 +77,8 @@ export const HERALD_TUNABLES: HeraldTunables = {
   infoChipSeconds: 60,
   noticeChipSeconds: 240,
   warningChipSeconds: 600,
-  // Five chips of 1.75rem with their gaps are about as tall as ONE open card with advice
-  // (9.5rem): the column stays lower than the three cards it replaces. In a low and in a
-  // tall window the interface draws fewer and says how many more there are.
-  maxChips: 5,
+  // In a low and in a tall window the interface draws fewer and says how many more there are.
+  maxChips: MESSAGES.mostChips,
   // A topic rests from the moment its line left the screen (dismissed, or its chip's time
   // was over). While a topic rests, its messages are collected and shown as one card with a
   // count when the rest is over. Info: half a minute, so "a family arrived" is at most two cards a

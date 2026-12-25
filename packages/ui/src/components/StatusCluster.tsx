@@ -156,7 +156,7 @@ function StatusNote() {
 
 export function StatusCluster() {
   return (
-    <section class={`${plate.plate} ${styles.cluster}`} aria-label={t("ui.status.label")}>
+    <section class={`${plate.plate} ${styles.cluster}`} data-testid="status-cluster" aria-label={t("ui.status.label")}>
       <DateItem />
       <FundsItem />
       {store.peopleAmongGoals.value ? null : <PopulationItem />}

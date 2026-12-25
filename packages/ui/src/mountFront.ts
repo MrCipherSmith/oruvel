@@ -8,6 +8,7 @@ import styles from "./components/App.module.css";
 import { Front } from "./components/Front";
 import type { TitlePicture } from "./components/title/titlePicture";
 import type { FrontBridge, FrontScreenName, FrontState } from "./front";
+import { watchKeyboard } from "./keyboard";
 import * as store from "./store";
 import { language, setLanguage, type Language } from "./text/runtime";
 import { watchWindowClass } from "./windowClass";
@@ -55,6 +56,7 @@ export function mountFront(root: HTMLElement, bridge: FrontBridge, options: Fron
     options.picture?.show(screen.value === "title" ? "title" : "sheet");
   });
   const stopWindowClass = watchWindowClass();
+  const stopKeyboard = watchKeyboard(root);
   render(h(Front, { bridge, state, screen, ...(options.timeZone === undefined ? {} : { timeZone: options.timeZone }) }), root);
 
   return {
@@ -66,6 +68,7 @@ export function mountFront(root: HTMLElement, bridge: FrontBridge, options: Fron
       screen.value = next;
     },
     unmount() {
+      stopKeyboard();
       render(null, root);
       stopStates();
       stopLanguage();

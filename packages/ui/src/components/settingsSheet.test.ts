@@ -36,7 +36,8 @@ const pages = (): (string | undefined)[] => [...find("settings-list").querySelec
 
 const USUAL: SettingsSnapshot = {
   preset: "balanced", calm: false, fullScreen: false, scale: 100, shownScale: 100, roomFor: [100, 115, 130], language: "ru", finePointer: true,
-  changed: { picture: false, interface: false, controls: false }, soundDefaults: { musicPercent: 50, voicePercent: 80 }, kept: null, clearing: "no", offerFast: false,
+  changed: { picture: false, interface: false, messages: false, controls: false }, hints: { on: true, seen: [] },
+  messages: [{ id: "fire", danger: true, shows: "card" }, { id: "purse", danger: false, shows: "card" }, { id: "daily", danger: false, shows: "log" }], soundDefaults: { musicPercent: 50, voicePercent: 80 }, kept: null, clearing: "no", offerFast: false,
 };
 
 function connect(patch: Partial<SettingsSnapshot> = {}): void {
@@ -54,6 +55,10 @@ function connect(patch: Partial<SettingsSnapshot> = {}): void {
     setFullScreen: (on) => void calls.push(`full ${on}`),
     setScale: (scale) => change({ scale, shownScale: scale }),
     setLanguage: (language) => change({ language }),
+    setSubjectShows: (id, shows) => change({ messages: now.messages.map((subject) => (subject.id === id ? { ...subject, shows } : subject)) }),
+    setHintsOn: (on) => change({ hints: { ...now.hints, on } }),
+    hintSeen: () => undefined,
+    hintsAgain: () => change({ hints: { on: true, seen: [] } }),
     reset: (page) => void calls.push(`reset ${page}`),
     readData: () => void calls.push("count"),
     clearData: () => void calls.push("clear"),
@@ -90,7 +95,7 @@ describe("the settings", () => {
   it("are not there without a shell, and list only pages with something behind them", () => {
     expect(query("settings-list")).toBeNull();
     connect();
-    expect(pages()).toEqual(["picture", "interface", "language", "data"]);
+    expect(pages()).toEqual(["picture", "interface", "messages", "language", "data"]);
     expect(find("settings-open-picture").textContent).toContain("Обычная");
     click("settings-back");
     expect(closed).toBe(1);
@@ -114,6 +119,23 @@ describe("the settings", () => {
     expect(closeSettingsLayer()).toBe(true);
     expect(settingsPage.value).toBe("list");
     expect(closeSettingsLayer()).toBe(false);
+  });
+
+  it("set how each subject of the messages comes, a danger never quite silent, and bring the hints back", () => {
+    connect({ hints: { on: true, seen: ["turn"] } });
+    expect(find("settings-open-messages").textContent).toContain("2 из 3");
+    click("settings-open-messages");
+    expect(find("settings-subject-daily").textContent).toContain("Только в журнале");
+    click("settings-subject-purse");
+    expect(find("settings-subject-purse").textContent).toContain("Только в журнале");
+    click("settings-subject-fire");
+    expect(find("settings-subject-fire").dataset["on"]).toBe("no");
+    expect(find("settings-subject-fire").textContent).toContain("Совсем опасность не молчит");
+    click("settings-hints");
+    expect(find("settings-hints").dataset["on"]).toBe("no");
+    click("settings-hints-again");
+    expect(find("settings-hints").dataset["on"]).toBe("yes");
+    expect(query("settings-hints-again")).toBeNull();
   });
 
   it("set the size of the interface and leave out the one there is no room for", () => {

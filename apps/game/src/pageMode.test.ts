@@ -22,11 +22,11 @@ describe("pageMode", () => {
 
 describe("readGameParams", () => {
   it("is Russian, continues the last city and gives no debug handle by default", () => {
-    expect(readGameParams("")).toEqual({ language: null, newCity: false, seed: DEFAULT_SEED, debug: false, scroll: null, picture: null, townspeople: true, offersFast: true, allMissions: false });
+    expect(readGameParams("")).toEqual({ language: null, newCity: false, seed: DEFAULT_SEED, debug: false, scroll: null, picture: null, townspeople: true, offersFast: true, showsHints: true, allMissions: false });
     expect(readGameParams("?missions=all").allMissions).toBe(true);
   });
   it("reads its parameters and ignores a seed that is no 32-bit number", () => {
-    expect(readGameParams("?lang=en&new=1&seed=77&debug=1&scroll=pan")).toEqual({ language: "en", newCity: true, seed: 77, debug: true, scroll: "pan", picture: null, townspeople: true, offersFast: false, allMissions: false });
+    expect(readGameParams("?lang=en&new=1&seed=77&debug=1&scroll=pan")).toEqual({ language: "en", newCity: true, seed: 77, debug: true, scroll: "pan", picture: null, townspeople: true, offersFast: false, showsHints: false, allMissions: false });
     expect(readGameParams("?debug=1&townspeople=0").townspeople).toBe(false);
     expect(readGameParams("?townspeople=0").townspeople).toBe(true);
     expect(readGameParams("?seed=-3").seed).toBe(DEFAULT_SEED);
@@ -44,6 +44,9 @@ describe("readGameParams", () => {
     expect(readGameParams("?lang=de").language).toBeNull();
   });
 
+  it("gives hints to players, and to a browser check only when it asks", () => {
+    expect(readGameParams("?debug=1&hints=1").showsHints).toBe(true);
+  });
   it("offers the fast picture to players, and to a browser check only when it asks", () => {
     expect(readGameParams("?debug=1&offer=1").offersFast).toBe(true);
   });

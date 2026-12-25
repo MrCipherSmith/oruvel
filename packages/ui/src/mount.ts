@@ -10,7 +10,9 @@ import styles from "./components/App.module.css";
 import { askQuickLoad, connectGameMenu, menuPage, quickSaveKey, showMenuPage } from "./gameMenu";
 import { connectNewVersion } from "./newVersion";
 import { connectControls } from "./controls";
-import { connectGuidance } from "./guidance"; // guidance
+import { connectGuidance, logOpen, setLogOpen } from "./guidance"; // guidance
+import { watchHints } from "./hints";
+import { watchKeyboard } from "./keyboard";
 import { connectOverview } from "./overview";
 import { bookOpen, connectRefBook, toggleBook } from "./refbook";
 import * as store from "./store";
@@ -23,6 +25,8 @@ import "./theme.css";
 export interface UiOptions {
   readonly language?: Language;
   readonly scale?: store.UiScale;
+  /** The clock of the hints on how the game is handled; without it none comes. */
+  readonly hintClock?: () => number;
 }
 
 export interface UiHandle {
@@ -50,6 +54,8 @@ export interface UiHandle {
   toggleBook(): void;
   /** The key of the town's sheet: opens it at its first page, or closes it. Nothing in a town without one. */
   toggleCouncil(): void;
+  /** The key of the Herald's log: opens or closes it. */
+  toggleLog(): void;
   /** Opens the game's menu, when the shell connected one: for a key of the shell's choice. */
   openMenu(): void;
   /** The quick-load key: asks whether to load the quick save. */
@@ -109,7 +115,9 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
   };
   view.addEventListener("pointerdown", onPress, true);
   view.addEventListener("pointermove", onMove, true);
+  const stopKeyboard = watchKeyboard(root);
   render(h(App, null), root);
+  const stopHints = options.hintClock === undefined ? (): void => undefined : watchHints(root, options.hintClock);
 
   return {
     setLanguage,
@@ -125,6 +133,7 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
     pressClosedNote: () => closedNote,
     toggleBook,
     toggleCouncil: toggleCouncilSheet,
+    toggleLog: () => setLogOpen(!logOpen.value),
     openMenu: () => showMenuPage("menu"),
     askQuickLoad,
     quickSave: quickSaveKey,
@@ -132,6 +141,8 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
       store.viewTwist.value = { direction, count: (store.viewTwist.value?.count ?? 0) + 1 };
     },
     unmount() {
+      stopHints();
+      stopKeyboard();
       render(null, root);
       stopSamples();
       connectGuidance(null); // guidance

@@ -365,3 +365,9 @@ This repository starts from one commit, so the earlier steps are listed here onc
   sight (`D_evening_player_mission_2`). No rule changed; both golden replays are as they were.
 - The three lines of work are joined on `feat/m2-care-and-layers`; the layer of the menders became a layer of
   how worn every building is.
+- Calmer messages, hints, words for signs and the keyboard (`D_hints_and_topics`, roadmap M2-22), on
+  `feat/m2-hints-and-topics`: one card for a subject with a press to the next, two cards and four chips
+  at most, a setting for each subject; between a quarter and a third as many cards open as before, measured in the
+  settler's towns of both missions. Five hints that come once, the names of signs for pointer, finger and
+  keyboard, every panel by keys alone, contrast held by a test. No rule or save changed. New walk:
+  `pnpm shot --keys`.
