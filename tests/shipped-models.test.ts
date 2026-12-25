@@ -1,14 +1,14 @@
 // The models a build of the game ships (apps/game/build/shippedModels.json) are those the game
-// can show: a mission that cannot be played yet costs no download, and nothing that is drawn
-// is missing from the offline copy. When a mission opens, add its content here and the list
-// follows. `UPDATE_SHIPPED=1 pnpm vitest run tests/shipped-models.test.ts` writes it anew.
+// can show, in two lists: `first` is part of the first download; `later` is what only mission 2
+// shows and is fetched when it is opened. When a mission opens, add its content here and the
+// lists follow. `UPDATE_SHIPPED=1 pnpm vitest run tests/shipped-models.test.ts` writes it anew.
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { loadBaseContent } from "../packages/content/src/index.js";
+import { loadBaseContent, loadContentFor } from "../packages/content/src/index.js";
 import { allModelFiles, modelFilesFor } from "../packages/render-babylon/src/game/modelTable.js";
 import { KIT_MODEL_SLOTS } from "../packages/render-babylon/src/spike/kitShowcase.js";
 
@@ -16,8 +16,9 @@ const LIST = new URL("../apps/game/build/shippedModels.json", import.meta.url);
 /** The title's picture names its models itself; so does the measuring page (`?spike`). */
 const TITLE_PLAN = new URL("../packages/ui/src/components/title/valleyPlan.ts", import.meta.url);
 
-/** The game has mission 1 alone. */
-const wanted = (): string[] => [...new Set([...modelFilesFor(loadBaseContent()), ...KIT_MODEL_SLOTS.map((slot) => slot.file.replace(/\.glb$/, ""))])].sort();
+const first = [...new Set([...modelFilesFor(loadBaseContent()), ...KIT_MODEL_SLOTS.map((slot) => slot.file.replace(/\.glb$/, ""))])].sort();
+const later = modelFilesFor(await loadContentFor("m02_clay_and_reed")).filter((file) => !first.includes(file)).sort();
+const wanted = (): { first: string[]; later: string[] } => ({ first, later });
 
 describe("shipped models", () => {
   it("are those of the game's missions and of the measuring page", () => {
@@ -29,7 +30,7 @@ describe("shipped models", () => {
     const named = readFileSync(TITLE_PLAN, "utf8").match(/(?<=")(buildings|ground|props)\/[a-z0-9_]+(?=")/g) ?? [];
     expect(named.length).toBeGreaterThan(10);
     // "buildings/house" is the prefix the plan tells houses by, not a file.
-    for (const file of named.filter((name) => name !== "buildings/house")) expect(wanted(), file).toContain(file);
+    for (const file of named.filter((name) => name !== "buildings/house")) expect(first, file).toContain(file);
   });
 });
 

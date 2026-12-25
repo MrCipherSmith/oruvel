@@ -102,12 +102,18 @@ export interface WatchTunables {
 
   /** Percent of the lived-in houses off the reckoner's cord above which the Herald says so. */
   readonly offCordPercent: number;
+  /** Residents from which the missing hall is told; one that stands idle is told at once. */
+  readonly noHallFromResidents: number;
+  /** Residents from which too few fields are told. */
+  readonly fieldsFromResidents: number;
   /** Residents from which "many without work" is news. */
   readonly idleFromResidents: number;
   /** Days a workshop stands without goods, or full, before it is told. */
   readonly craftIdleDays: number;
   /** Days before the end of an order's month at which what is still to send is told. */
   readonly orderLastDays: number;
+  /** Days of a tax so high that no house rises, after which the Herald says so. */
+  readonly taxHoldsDays: number;
 }
 
 export const WATCH_TUNABLES: WatchTunables = {
@@ -129,6 +135,12 @@ export const WATCH_TUNABLES: WatchTunables = {
   // A new street stands off the cord until the reckoner's next round (19 days): a quarter of
   // the town is more than one new street in a town of any size, and is worth a card.
   offCordPercent: 25,
+  // The hall costs 300 rings and shelters pay nothing: before sixty people live there, the first
+  // of them in huts, the advice could not be followed and would gather nothing.
+  noHallFromResidents: 60,
+  // Ten families: the first two fields feed them, and the second harvest is still ahead, so the
+  // word comes a year before the bread is short.
+  fieldsFromResidents: 40,
   // The first families have nothing to do until something is built: under fifty people that
   // is how a town begins and no news.
   idleFromResidents: 50,
@@ -137,4 +149,7 @@ export const WATCH_TUNABLES: WatchTunables = {
   craftIdleDays: 12,
   // A month: a workshop makes twelve units in it, so there is still time to do something.
   orderLastDays: 24,
+  // Two months: a steward may raise the tax for a month to fill the purse and knows what it costs, the
+  // lever says it. Whoever leaves it there has forgotten it, and the town stands still.
+  taxHoldsDays: 48,
 };

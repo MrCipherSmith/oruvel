@@ -15,6 +15,9 @@
 import type { BuildingKindDef, ContentDb } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 
+import type { TownFacts } from "./townFacts";
+import { TOWN_STEPS, missingOf } from "./townSteps";
+
 export interface WaitingTunables {
   /** Real seconds at 1x, with nothing to do and nothing done, before the word is said. */
   readonly quietSeconds: number;
@@ -97,15 +100,20 @@ export function createWaiting(saved: unknown, tunables: WaitingTunables = WAITIN
 }
 
 /** What the guide's step asks to build: by the step's id, and for the step of the stores by what is missing. */
-function askedKind(step: string, content: ContentDb, noStore: boolean): BuildingKindDef | undefined {
-  const role = { lots: "house", well: "water_source", plot: "farm_plot", store: noStore ? "storage" : "vendor", post: "service_post" }[step];
+function askedKind(step: string, content: ContentDb, town: Pick<TownFacts, "storages" | "standing">): BuildingKindDef | undefined {
+  const own = TOWN_STEPS.find((known) => known.id === step);
+  if (own !== undefined) {
+    const missing = missingOf(own, town);
+    return content.buildings.find((kind) => kind.id === missing?.id);
+  }
+  const role = { lots: "house", well: "water_source", plot: "farm_plot", store: town.storages === 0 ? "storage" : "vendor", post: "service_post" }[step];
   return content.buildings.find((kind) => kind.role === role);
 }
 
 /** True when the purse cannot pay for what the guide's step asks for: the player can only wait. */
-export function stepWaitsForRings(step: string, view: Pick<SimView, "spendable">, content: ContentDb, noStore: boolean): boolean {
+export function stepWaitsForRings(step: string, view: Pick<SimView, "spendable">, content: ContentDb, town: Pick<TownFacts, "storages" | "standing">): boolean {
   if (step === "road") return view.spendable(null) < (content.roads[0]?.cost ?? 0);
-  const kind = askedKind(step, content, noStore);
+  const kind = askedKind(step, content, town);
   if (kind === undefined) return false;
   return view.spendable(kind.id) < (kind.plot === null ? kind.cost : kind.plot.costPerTile * kind.plot.minSide * kind.plot.minSide);
 }

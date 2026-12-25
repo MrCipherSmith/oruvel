@@ -70,7 +70,7 @@ export function houseNeedsModel(facts: HouseNeedsFacts): HouseNeedsSample {
   const lines: HouseNeedLine[] = [
     {
       id: "water", labelKey: "need.water", met: water,
-      stateKey: water ? "guide.house.water.yes" : "guide.house.water.no",
+      stateKey: water ? (house.waterLevel > 1 ? "guide.house.water.carried" : "guide.house.water.yes") : "guide.house.water.no",
       fixKey: water ? null : facts.groundwaterNear ? "guide.fix.well" : "guide.fix.wellNoGroundwater",
       ...(water ? {} : { fixParams: { reach: span("tiles", facts.wellReach) } }),
     },

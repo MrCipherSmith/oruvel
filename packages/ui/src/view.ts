@@ -80,7 +80,8 @@ export const purseLines = computed((): string[] => {
     ...(purse.stock === true ? [t("ui.purse.stock")] : []),
     ...(purse.next ? [`${t(purse.next.key, purse.next.params)} ${t("ui.purse.next.now", { current: num(purse.next.current), target: num(purse.next.target) })}`] : []),
     ...((purse.allowance ?? 0) > 0 ? [t("ui.purse.allowance", { amount: { key: "ui.status.rings", count: purse.allowance ?? 0 } })] : []),
-    t(purse.selective !== true ? "ui.purse.limit" : town.value === null ? "ui.purse.limit.only" : "ui.purse.limit.town", { limit: num(purse.limit), left: num(purse.left) }),
+    // Under the limit stands a loan of the Council that is being paid back (mission 2).
+    purse.left < 0 ? t("ui.purse.loan", { limit: num(purse.limit), rest: num(-purse.left) }) : t(purse.selective !== true ? "ui.purse.limit" : town.value === null ? "ui.purse.limit.only" : "ui.purse.limit.town", { limit: num(purse.limit), left: num(purse.left) }),
     // The gift on its way is named as coming; before that it is named as the one rescue there is.
     ...(purse.gift > 0 ? [t(purse.owed > 0 ? "ui.purse.gift" : "ui.purse.gift.once", { amount: num(purse.gift) })] : []),
   ];
@@ -89,7 +90,7 @@ export const purseLines = computed((): string[] => {
 /** Under the treasury while the town builds on debt: how much may still be spent. */
 export const debtText = computed(() => {
   const purse = store.purse.value;
-  return purse === null || purse.owed <= 0 ? "" : t("ui.status.funds.debt", { left: num(purse.left) });
+  return purse === null || purse.owed <= 0 ? "" : purse.left < 0 ? t("ui.status.funds.loan", { rest: num(-purse.left) }) : t("ui.status.funds.debt", { left: num(purse.left) });
 });
 
 /** The residents, the free places, and why families come and go. */

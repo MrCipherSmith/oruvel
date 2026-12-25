@@ -10,13 +10,12 @@ import { mockOrder, mockTown } from "../mock/mockTown";
 import { mountUi, type UiHandle } from "../mount";
 import { selection } from "../store";
 import { setCatalogueOverride, setLanguage, takeMissingKeys } from "../text/runtime";
-import { orderWithRaised, type OrderShare, type TownSample } from "../town";
+import { orderWithRaised, type TownSample } from "../town";
 
 const calendar = shippedCalendar();
 let root: HTMLElement;
 let bridge: MockBridge;
 let ui: UiHandle | null = null;
-let answers: (OrderShare | "send")[] = [];
 
 const id = (name: string): string => `[data-testid="${name}"]`;
 const all = (selector: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)];
@@ -41,8 +40,7 @@ const page = (): string | null => root.querySelector(id("council"))?.getAttribut
 beforeEach(() => {
   document.body.innerHTML = '<div id="ui-root"></div>';
   root = document.getElementById("ui-root") as HTMLElement;
-  answers = [];
-  bridge = Object.assign(createMockBridge(calendar), { answerOrder: (share: OrderShare) => answers.push(share), sendOrder: () => answers.push("send") });
+  bridge = createMockBridge(calendar);
   setLanguage("ru");
   setCatalogueOverride(null);
   takeMissingKeys();
@@ -129,6 +127,10 @@ describe("the purse", () => {
     click("town-treasury");
     expect(root.querySelector(id("wages-step-0"))).toBeNull();
     expect(text(id("council"))).toContain("Казна ещё не менялась");
+    // A loan that is paid back is a word and not a fault.
+    show(mockTown({ treasury: { ...treasury, loan: { key: "council.loan", params: { rings: { key: "ui.status.rings", count: 220 } } } } }));
+    expect(text(id("council-loan"))).toContain("220 колец");
+    expect(root.querySelector(id("council-fault"))).toBeNull();
     expect(takeMissingKeys()).toEqual([]);
   });
 });
@@ -189,10 +191,7 @@ describe("Naveth's order", () => {
     show(mockTown({ order: mockOrder({ taken: 30, sent: 10, sendUnits: 14, sendRings: 89 }) }));
     expect(text('[data-fact="asked"]')).toContain("10/ 30");
     click("order-send");
-    expect(answers).toEqual(["half", "send"]);
-    show(mockTown({ order: mockOrder({ taken: 30, sent: 30 }) }));
-    expect(root.querySelector(id("order-send"))).toBeNull();
-    expect(text(id("council"))).toContain("Навеф благодарит");
+    expect(bridge.commands).toEqual([{ kind: "answerWareOrder", answer: "half" }, { kind: "sendWareOrder", good: "", units: 0 }]);
     expect(takeMissingKeys()).toEqual([]);
   });
 

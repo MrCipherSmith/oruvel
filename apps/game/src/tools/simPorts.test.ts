@@ -14,6 +14,7 @@ import type { ToolPreview } from "./ports";
 import ru from "../../../../packages/content/text/ru.json";
 import en from "../../../../packages/content/text/en.json";
 import type { TileRect } from "./ports";
+import { loadContentFor } from "@rc/content";
 import { createSimToolCommands, createSimTools, createSimToolWorld, explainRefusal, hintOf } from "./simPorts";
 
 const PLAIN: GestureMods = { flipBend: false };
@@ -29,17 +30,17 @@ const MAP = mapFromRows("tools-test", [
   "............ff~~",
 ]);
 
-function setup(sim: Sim = testSim(MAP), personAtPointer: () => SelectionRef | null = () => null) {
+function setup(sim: Sim = testSim(MAP), personAtPointer: () => SelectionRef | null = () => null, data = content) {
   const clock = fakeClock();
   // Paused: commands apply at once, so each gesture shows its result without a tick.
-  const loop = createGameLoop({ sim, clock, scheduler: manualFrames(), tickMs: content.calendar.tickMs, paused: true });
-  const bridge = createSimBridge({ sim, content, mission: content.missions[0] as MissionSpec, loop, clock });
+  const loop = createGameLoop({ sim, clock, scheduler: manualFrames(), tickMs: data.calendar.tickMs, paused: true });
+  const bridge = createSimBridge({ sim, content: data, mission: data.missions[0] as MissionSpec, loop, clock });
   let sample: UiSample | null = null;
   bridge.subscribe((next) => (sample = next));
   const previews: (ToolPreview | null)[] = [];
   const pointer = { x: 640, y: 360 };
   const { controller, disconnect } = createSimTools({
-    view: sim.view, content, loop, bridge, pointer: () => pointer, personAtPointer, onPreview: (preview) => void previews.push(preview),
+    view: sim.view, content: data, loop, bridge, pointer: () => pointer, personAtPointer, onPreview: (preview) => void previews.push(preview),
   });
   const road = (x: number, y: number): number => sim.view.grid.layers.road[y * sim.view.grid.width + x] ?? 0;
   const occupant = (x: number, y: number): number => sim.view.grid.layers.occupant[y * sim.view.grid.width + x] ?? -1;
@@ -774,6 +775,18 @@ describe("the price on debt and the flood under a plot, at the pointer (browser 
     const price = content.buildings.find((kind) => kind.id === "granary")?.cost ?? 0;
     expect(sample().hint).toMatchObject({ reasonKey: null, cost: price, debt: { owed: price - 25, left: 25 - price - content.economy.debtLimit } });
     for (const catalogue of [ru, en] as Record<string, string>[]) expect(catalogue["ui.hint.debt"]).toContain("{left}");
+  });
+
+  it("the first of a kind the Council always lends, beyond the limit, says by how much and not what is left", async () => {
+    const own = await loadContentFor("m02_clay_and_reed");
+    const mission = own.missions[0] as MissionSpec;
+    const { controller, bridge, sample } = setup(createSim(own, MAP, { ...mission, id: "tools-loan", startFunds: -295 } as MissionDef, 7), () => null, own);
+    bridge.chooseTool?.({ kind: "building", id: "well" });
+    controller.hover({ x: 9, y: 4 }, PLAIN);
+    bridge.sampleNow();
+    const price = own.buildings.find((kind) => kind.id === "well")?.cost ?? 0;
+    expect(sample().hint).toMatchObject({ reasonKey: null, cost: price, debt: { owed: price + 295, left: 5 - price } });
+    for (const catalogue of [ru, en] as Record<string, string>[]) expect(catalogue["ui.hint.loan"]).toContain("{over}");
   });
 
   it("beyond the limit the purchase is refused with the rings that are missing, as before", () => {

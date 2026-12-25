@@ -22,8 +22,8 @@ export function VictoryCard() {
     if (open) stay.current?.focus();
   }, [open]);
   if (victory === null) return null;
-  const { canMoveOn } = victory;
-  const letterKey = voice.value?.victoryKey ?? null;
+  const { canMoveOn, nextMissionKey } = victory;
+  const letterKey = voice.value?.victoryKey ?? victory.letterKey ?? null;
   return (
     <div class={styles.scrim} data-testid="victory-scrim">
       <section class={`${plate.plate} ${styles.card}`} role="dialog" aria-modal="true" aria-label={t("ui.victory.title")} data-testid="victory-card">
@@ -46,11 +46,11 @@ export function VictoryCard() {
         <div class={styles.choices}>
           <button ref={stay} type="button" class={`${plate.button} ${styles.choice}`} data-testid="victory-stay" onClick={() => continueMission("stayAndGovern")}>
             <span class={styles.name}>{t("ui.victory.stay")}</span>
-            <span class={styles.note}>{t("ui.victory.stay.note")}</span>
+            <span class={styles.note}>{t(canMoveOn ? "ui.victory.stay.note.next" : "ui.victory.stay.note")}</span>
           </button>
           <button type="button" class={`${plate.button} ${styles.choice}`} data-testid="victory-move-on" disabled={!canMoveOn} onClick={() => continueMission("moveOn")}>
             <span class={styles.name}>{t("ui.victory.moveOn")}</span>
-            <span class={styles.note}>{t(canMoveOn ? "ui.victory.moveOn.note" : "ui.victory.moveOn.notYet")}</span>
+            <span class={styles.note}>{!canMoveOn ? t("ui.victory.moveOn.notYet") : nextMissionKey === undefined ? t("ui.victory.moveOn.note") : t("ui.victory.moveOn.note.named", { mission: { key: nextMissionKey } })}</span>
           </button>
         </div>
       </section>

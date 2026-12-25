@@ -8,21 +8,22 @@
 // browser checks (`new=1`, `debug=1`); and whatever the running game asked for just before
 // it reloaded the page (a save from its menu, the title).
 
-import { loadMusic, loadMusicFiles, loadVoice, loadVoiceFiles } from "@rc/content";
+import { loadBaseContent, loadMusic, loadMusicFiles, loadVoice, loadVoiceFiles } from "@rc/content";
 import { browserVoiceOptions } from "@rc/audio";
-import { createIndexedDbStorage, createSaveService, detectCompression, explainFailure, isPersisted, type LoadedSave, type SaveFailure, type SaveService, type SaveStorage } from "@rc/save";
-import type { SaveDoc, Sim } from "@rc/sim-core";
+import { MissionFilesError, createIndexedDbStorage, createSaveService, detectCompression, explainFailure, isPersisted, type LoadedSave, type SaveFailure, type SaveService, type SaveStorage } from "@rc/save";
+import type { Sim } from "@rc/sim-core";
 import { connectControls, connectMapScroll, connectMusic, connectSettings, connectVoice, mountFront, mountTitlePicture, setLanguage, t, type FrontHandle, type FrontScreenName, type PictureScene, type TitlePicture } from "@rc/ui";
 
-import { loadFirstMission, type LoadedMission } from "./mission";
+import { FIRST_MISSION, missionNames, offeredMissions, readWon } from "./campaign";
+import { loadMission, type LoadedMission } from "./mission";
 import { browserMusic, sharedContext, type PageMusic } from "./music/music";
 import { showNotice } from "./notice";
 import { readGameParams } from "./pageMode";
 import type { AppUpdate } from "./pwa";
 import { browserFiles, browserProtection } from "./saves/browserPorts";
-import { folderOf, listCities, nextCityFolder, type MissionNames } from "./saves/cities";
+import { folderOf, listCities, nextCityFolder } from "./saves/cities";
 import { createFrontBridge, openNewest, type FrontNotice } from "./saves/frontBridge";
-import { reviveCity } from "./saves/revive";
+import { reviveWithItsMission } from "./saves/revive";
 import { leaveIntent, planStart, takeIntent, type IntentStore, type StartIntent } from "./saves/startPlan";
 import { SAVE_TUNABLES } from "./saves/tunables";
 import { keyList } from "./input/keyList";
@@ -34,6 +35,7 @@ import { SETTINGS_WAIT_MS } from "./settings/tunables";
 
 /** The city `game.ts` is to run. */
 export interface OpenedCity {
+  readonly missionId: string;
   /** Where the city keeps its saves (`saves/cities.ts`). */
   readonly folder: string;
   /** The save the city comes from, or null: a new city is founded. */
@@ -127,8 +129,8 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
   if (plan.kind === "title") showPicture("title");
   else if (intent !== null) showPicture("waking");
 
-  const mission = await loadFirstMission();
-  const { content } = mission;
+  // The calendar is the same in every mission.
+  const { calendar } = loadBaseContent();
   const soundContext = sharedContext(() => browserVoiceOptions(0).createContext());
   const music = browserMusic(loadMusic(), loadMusicFiles(), storage, soundContext);
   // For the browser check: the music is there before any town, so it has a handle of its own.
@@ -140,13 +142,8 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
   connectControls(settings.controls);
   connectMusic(music);
   connectVoice(createTitleVoice(storage, voicePercent, () => loadVoiceFiles().files.some((file) => file.language === settings.language)));
-  const revive = (doc: SaveDoc): Sim => reviveCity(content, doc);
-  const missions: MissionNames = (missionId) => {
-    const found = content.missions.find((known) => known.id === missionId);
-    return found === undefined ? null : { townKey: found.townKey, missionKey: found.titleKey };
-  };
-  /** The folder of builds before the title, and of the address `new=1`: the mission's own id. */
-  const fixedFolder = mission.mission.id;
+  const revive = reviveWithItsMission;
+  const missions = missionNames;
 
   const leave = (intent: StartIntent): boolean => {
     // Without the tab's storage only the title can be reached: a bare address opens it anyway.
@@ -158,7 +155,7 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
   settings.connectData({
     async count() {
       const [index, kept] = [await saves.list(), await isPersisted()];
-      return index.ok ? { towns: listCities(index.value, content.calendar, missions).length, saves: index.value.slots.length, protected: kept.ok ? kept.value : null } : null;
+      return index.ok ? { towns: listCities(index.value, calendar, missions).length, saves: index.value.slots.length, protected: kept.ok ? kept.value : null } : null;
     },
     async clear() {
       const mayWrite = gate.mayWrite;
@@ -184,7 +181,7 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
     cityOpened = true;
     window.clearTimeout(stopNotice);
     showNotice(noticeCard, { text: t("ui.page.loading") });
-    const { startGame } = await import("./game.js");
+    const [{ startGame }, mission] = await Promise.all([import("./game.js"), loadMission(city.missionId)]);
     const town = await startGame(update, { mission, saves, storage, gate, city, afterGesture, music, settings, soundContext, leave });
     // The town's first frame is drawn in the coming animation frame, before this is called in it.
     window.requestAnimationFrame(() => {
@@ -212,16 +209,19 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
   };
   const showFront = (screen: FrontScreenName, notice: FrontNotice | null = null): void => {
     const bridge = createFrontBridge<Sim>({
-      saves, storage, calendar: content.calendar, version: __BUILD_ID__, missions, revive,
+      saves, storage, calendar, version: __BUILD_ID__, missions, revive,
       files: browserFiles(),
       protect: browserProtection,
+      offered: async () => offeredMissions(await readWon(storage)),
+      prepare: loadMission,
       open(start) {
         front?.unmount();
         front = null;
         root.hidden = true;
         showPicture("waking");
         const loaded = start.kind === "loaded" ? start.loaded : null;
-        begin({ folder: start.folder, loaded, mayWrite: true, problem: start.kind === "loaded" && start.skipped > 0 ? OLDER : null }, true).catch(failed);
+        const missionId = start.kind === "loaded" ? start.loaded.header.missionId : (start.mission ?? FIRST_MISSION);
+        begin({ missionId, folder: start.folder, loaded, mayWrite: true, problem: start.kind === "loaded" && start.skipped > 0 ? OLDER : null }, true).catch(failed);
       },
       notify,
     });
@@ -231,19 +231,32 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
     // A store that does not answer (a browser may ask the player first) does not hold the picture up.
     window.setTimeout(menuFilled, MENU_WAIT_MS);
     void bridge.idle().then(menuFilled);
-    // The game's own code is fetched while the title is read, so that "Continue" does not wait for it.
+    // The game's own code and the first mission are fetched while the title is read, so that a
+    // press does not wait for them. A later mission is fetched when its town is opened.
     void import("./game.js").catch(() => undefined);
+    void loadMission(FIRST_MISSION).catch(() => undefined);
   };
 
   switch (plan.kind) {
     case "title":
       return showFront("title");
     case "new": {
-      if (plan.fixedFolder) return begin({ folder: fixedFolder, loaded: null, mayWrite: true, problem: null });
+      const missionId = plan.mission;
+      try {
+        await loadMission(missionId);
+      } catch (error) {
+        // Without a network a later mission may not be there yet: the title says so, and offers it again.
+        if (missionId === FIRST_MISSION || !(error instanceof MissionFilesError)) throw error;
+        console.error(error);
+        return showFront("title", { tone: "failed", textKey: "ui.title.mission.notFetched", nextKey: "save.next.connect" });
+      }
+      // The folder of builds before the title, and of the address `new=1`: the mission's own id.
+      const fixedFolder = missionId;
+      if (plan.fixedFolder) return begin({ missionId, folder: fixedFolder, loaded: null, mayWrite: true, problem: null });
       const index = await saves.list();
       // A store that does not answer: the city is founded all the same, and says that it is not saved.
-      if (!index.ok) return begin({ folder: fixedFolder, loaded: null, mayWrite: false, problem: index.reason });
-      return begin({ folder: nextCityFolder(index.value), loaded: null, mayWrite: true, problem: null });
+      if (!index.ok) return begin({ missionId, folder: fixedFolder, loaded: null, mayWrite: false, problem: index.reason });
+      return begin({ missionId, folder: nextCityFolder(index.value), loaded: null, mayWrite: true, problem: null });
     }
     case "load": {
       const answer = await saves.loadOrOffer(plan.slotId, revive);
@@ -252,16 +265,16 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
         // The running game opened this save once before it left; if it does not open now, the list says why.
         return showFront("saves", explain(answer.value.failure));
       }
-      return begin({ folder: folderOf(plan.slotId), loaded: answer.value.loaded, mayWrite: true, problem: null });
+      return begin({ missionId: answer.value.loaded.header.missionId, folder: folderOf(plan.slotId), loaded: answer.value.loaded, mayWrite: true, problem: null });
     }
     case "continue": {
       const index = await saves.list();
-      const newest = index.ok ? await openNewest(saves, listCities(index.value, content.calendar, missions), revive) : { loaded: null, failure: index, skipped: 0 };
+      const newest = index.ok ? await openNewest(saves, listCities(index.value, calendar, missions), revive) : { loaded: null, failure: index, skipped: 0 };
       if (newest.loaded !== null) {
-        return begin({ folder: folderOf(newest.loaded.slotId), loaded: newest.loaded, mayWrite: true, problem: newest.skipped > 0 ? OLDER : null });
+        return begin({ missionId: newest.loaded.header.missionId, folder: folderOf(newest.loaded.slotId), loaded: newest.loaded, mayWrite: true, problem: newest.skipped > 0 ? OLDER : null });
       }
       if (plan.otherwise === "title") return showFront("title", newest.failure === null ? null : explain(newest.failure));
-      return begin({ folder: fixedFolder, loaded: null, mayWrite: newest.failure === null, problem: newest.failure?.reason ?? null });
+      return begin({ missionId: FIRST_MISSION, folder: FIRST_MISSION, loaded: null, mayWrite: newest.failure === null, problem: newest.failure?.reason ?? null });
     }
   }
 }

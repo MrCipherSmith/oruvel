@@ -1,5 +1,5 @@
 // A development server of the app in which some source files are replaced as they are read, for
-// pictures of what the game cannot start yet (mission2.ts, mission2Panels.ts). Nothing on the
+// pictures of a town nobody plays (mission2.ts). Nothing on the
 // disk changes, and no build of the game has any of it.
 
 import { readFileSync } from "node:fs";

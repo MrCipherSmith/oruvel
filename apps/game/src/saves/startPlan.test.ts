@@ -25,13 +25,27 @@ function memoryStore(broken = false): IntentStore & { readonly items: Map<string
   };
 }
 
+describe("a later mission", () => {
+  it("is begun by the intent that moving on leaves, and by the address of a check", () => {
+    const intent = parseIntent('{"kind":"new","mission":"m02_clay_and_reed"}');
+    expect(intent).toEqual({ kind: "new", mission: "m02_clay_and_reed" });
+    expect(planStart("", intent)).toEqual({ kind: "new", fixedFolder: false, mission: "m02_clay_and_reed" });
+    expect(planStart("?debug=1&new=1&mission=m02_clay_and_reed", null)).toEqual({ kind: "new", fixedFolder: true, mission: "m02_clay_and_reed" });
+  });
+
+  it("that the game does not have is not begun", () => {
+    expect(parseIntent('{"kind":"new","mission":"m09"}')).toBeNull();
+    expect(planStart("?new=1&mission=m09", null)).toEqual({ kind: "new", fixedFolder: true, mission: "m01_first_furrow" });
+  });
+});
+
 describe("planStart", () => {
   it("shows a player the title, and the checks' addresses what they always opened", () => {
     expect(planStart("", null)).toEqual({ kind: "title" });
     expect(planStart("?lang=en&sw=0", null)).toEqual({ kind: "title" });
     expect(planStart("?debug=1&sw=0&dpr=1", null)).toEqual({ kind: "continue", otherwise: "newCity" });
-    expect(planStart("?debug=1&new=1&seed=4", null)).toEqual({ kind: "new", fixedFolder: true });
-    expect(planStart("?new=1", null)).toEqual({ kind: "new", fixedFolder: true });
+    expect(planStart("?debug=1&new=1&seed=4", null)).toEqual({ kind: "new", fixedFolder: true, mission: "m01_first_furrow" });
+    expect(planStart("?new=1", null)).toEqual({ kind: "new", fixedFolder: true, mission: "m01_first_furrow" });
     expect(planStart("?title=0", null)).toEqual({ kind: "continue", otherwise: "newCity" });
   });
   it("shows the title when the address asks for it, with the debug handle too", () => {
@@ -41,7 +55,7 @@ describe("planStart", () => {
   it("puts what the running game asked for before the address", () => {
     expect(planStart("?new=1&debug=1", { kind: "load", slotId: "city-2/manual/7" })).toEqual({ kind: "load", slotId: "city-2/manual/7" });
     expect(planStart("?new=1", { kind: "title" })).toEqual({ kind: "title" });
-    expect(planStart("?title=1", { kind: "new" })).toEqual({ kind: "new", fixedFolder: false });
+    expect(planStart("?title=1", { kind: "new" })).toEqual({ kind: "new", fixedFolder: false, mission: "m01_first_furrow" });
     // After an internal error: the newest save, and the title when there is none.
     expect(planStart("?new=1", { kind: "continue" })).toEqual({ kind: "continue", otherwise: "title" });
   });

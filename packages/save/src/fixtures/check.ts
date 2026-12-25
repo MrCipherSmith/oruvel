@@ -1,5 +1,6 @@
 // The check every fixture must pass (SAV-M4): it opens through the migration chain, the
 // core accepts it, and 1,000 ticks run without an invariant error.
+import { loadContentFor } from "@rc/content";
 import type { ContentDb } from "@rc/content";
 import { loadSim } from "@rc/sim-core";
 import type { Sim } from "@rc/sim-core";
@@ -19,6 +20,12 @@ export interface FixtureReport {
   readonly sim: Sim;
   /** Orders that were waiting in the save and were refused when they were applied. */
   readonly rejected: number;
+}
+
+/** The data the city in a file is played with: that of its mission, or data set 1. */
+export async function contentOfFile(fileBytes: Uint8Array, compression: Compression | null): Promise<SaveResult<ContentDb>> {
+  const opened = await openForTools(fileBytes, { compression });
+  return opened.ok ? ok(await loadContentFor(opened.value.header.missionId)) : opened;
 }
 
 export async function checkFixture(fileBytes: Uint8Array, content: ContentDb, compression: Compression | null): Promise<SaveResult<FixtureReport>> {

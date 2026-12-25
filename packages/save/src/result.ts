@@ -21,6 +21,7 @@ export const SAVE_FAILURE_REASONS = [
   "save.blocked.aborted",
   "save.blocked.denied",
   "save.blocked.halted",
+  "save.blocked.missionFiles",
   // corrupt
   "save.corrupt.truncated",
   "save.corrupt.badMagic",

@@ -99,6 +99,20 @@
   color: var(--rc-text-muted);
 }
 
+/* With lines of help the link goes under them: beside them it left the words a narrow column. */
+.reason:has(.reasonHelp) {
+  flex-wrap: wrap;
+}
+
+.reason:has(.reasonHelp) > .reasonText {
+  flex: 1 1 60%;
+}
+
+.reason:has(.reasonHelp) > button {
+  flex: 1 0 100%;
+  text-align: end;
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;

@@ -271,6 +271,7 @@ export const REJECT_REASONS = [
   "reject.order.none",
   "reject.order.notAsked",
   "reject.order.nothingInStore",
+  "reject.funds.lentByRoad",
 ] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number] & TextKey;
 

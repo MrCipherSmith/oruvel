@@ -11,7 +11,7 @@ import { loadBaseContent } from "@rc/content";
 import { detectCompression } from "../compression";
 import { sealEnvelope } from "../envelope";
 import { SAVE_FILE_EXTENSION, envelopeToFile } from "../file";
-import { FIXTURE_TICKS, checkFixture } from "../fixtures/check";
+import { FIXTURE_TICKS, checkFixture, contentOfFile } from "../fixtures/check";
 import { scriptedCity, scriptedStamp } from "../fixtures/city";
 import type { SaveResult } from "../result";
 
@@ -37,16 +37,16 @@ async function main(argv: readonly string[]): Promise<void> {
     } else if (/^[a-z0-9][a-z0-9-]*$/.test(arg)) name = arg;
     else throw new Error(`"${arg}" is not a fixture name (lower-case letters, digits, "-")`);
   }
-  const content = loadBaseContent();
   const compression = detectCompression();
   let bytes: Uint8Array;
   if (from === null) {
-    const sim = scriptedCity(content);
+    const sim = scriptedCity(loadBaseContent());
     const envelope = must(await sealEnvelope(sim.serialize(), scriptedStamp(sim), { compression }), "sealing the city");
     bytes = must(envelopeToFile(envelope), "writing the file");
   } else {
     bytes = new Uint8Array(readFileSync(from));
   }
+  const content = must(await contentOfFile(bytes, compression), "this save cannot be a fixture");
   const report = must(await checkFixture(bytes, content, compression), "this save cannot be a fixture");
   const target = resolve(folder, `v${String(report.header.saveVersion)}-${name}${SAVE_FILE_EXTENSION}`);
   if (existsSync(target)) throw new Error(`${target} exists; a fixture is never written over, choose another name`);

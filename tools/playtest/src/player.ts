@@ -2,6 +2,7 @@
 // point; the debug handle is only read (where a tile is, which tick it is). No method here
 // can send a command to the simulation, and none may be added.
 
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import type { MouseButton, Page } from "./browser.js";
@@ -237,6 +238,37 @@ export class Player {
     await this.page.goto(url.href, { waitUntil: "load", timeout: 60_000 });
     await this.until(() => this.exists(CONTROLS.title), "the title screen did not appear", 60_000);
     await this.settle();
+  }
+
+  /**
+   * Puts a save written by `pnpm --filter @rc/settler scenes` or `scenes2` in place of every save
+   * of this session and opens the game on it. Not something a player does: for looking at a
+   * moment that takes hours to reach.
+   */
+  async openScene(file: string): Promise<void> {
+    await this.note(`openScene ${file}`);
+    const url = new URL(this.page.url());
+    url.searchParams.delete("new");
+    url.searchParams.delete("title");
+    // A picture of the same site: no game runs there that could save over the scene.
+    await this.page.goto(new URL("./icons/icon-192.png", url).href, { waitUntil: "load", timeout: 60_000 });
+    await this.page.evaluate(`new Promise((done, failed) => {
+      const { envelope, payload } = ${readFileSync(file, "utf8")};
+      const bytes = Uint8Array.from(atob(payload), (letter) => letter.charCodeAt(0));
+      const opening = indexedDB.open("rc", 1);
+      opening.onerror = () => failed(opening.error);
+      opening.onsuccess = () => {
+        const change = opening.result.transaction(["saves", "meta"], "readwrite");
+        // Without its index the game reads the store anew: else it looks for the saves that were there before.
+        change.objectStore("meta").delete("slotIndex");
+        change.objectStore("saves").clear();
+        change.objectStore("saves").put({ ...envelope, payload: bytes.buffer }, envelope.missionId + "/auto/1");
+        change.oncomplete = () => { opening.result.close(); done(true); };
+        change.onabort = () => failed(change.error);
+      };
+    })`);
+    await this.page.goto(url.href, { waitUntil: "load", timeout: 60_000 });
+    await this.waitForGame();
   }
 
   /**

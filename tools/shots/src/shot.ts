@@ -53,9 +53,9 @@
 //                                   picture under the saves list and the waking card, and what
 //                                   stands in without WebGL (see titleWalk.ts)
 //   pnpm shot --mission2            the buildings of mission 2 in a staged street among those of
-//                                   mission 1, before the game's data knows them; starts its own
+//                                   mission 1, all at once; starts its own
 //                                   development server (see mission2.ts); --only m2-street,m2-hall
-//                                   and then its panels in a staged town in four windows (see
+//                                   and then its panels in the settler's towns in four windows (see
 //                                   mission2Panels.ts); --panels for these alone, --window
 //                                   desktop,tablet,upright,sideways, --en
 //   pnpm shot --lost                a town is lost: the two letters, the last evening, the last

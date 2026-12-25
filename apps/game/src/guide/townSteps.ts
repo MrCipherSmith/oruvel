@@ -1,0 +1,73 @@
+// The steps the guide adds in a town that pays its own way (mission 2; decision D_m2_opens). The
+// first six are those of any hamlet (guide.ts); what is new here comes after them, in the order in
+// which one thing needs the other: baskets first, because the houses that pay want them; the hall
+// and the reckoner together, because one without the other brings no ring; healer and court, which
+// carry baskets and care to the doors; then clean water and pottery for the courtyard houses.
+//
+// A step is done when each of its buildings stands by a road. While none does, its line says what they are for
+// together; from the first on it names the next one that is missing, with that building's own purpose.
+//
+// The step of the plot is no longer done with one field: a town of 600 needs ten to twelve, and one
+// that learns it at 500 starves (check 2). So it opens again when the fields feed fewer than live here.
+
+import type { ContentDb, TextKey } from "@rc/content";
+import type { BuildCategoryId } from "@rc/ui";
+
+import type { TownFacts } from "./townFacts";
+
+export interface TownStep {
+  readonly id: "craft" | "purse" | "care" | "yard";
+  /** The buildings it asks for, by content id, in the order they are named. */
+  readonly kinds: readonly { readonly id: string; readonly category: BuildCategoryId }[];
+}
+
+export const TOWN_STEPS: readonly TownStep[] = [
+  { id: "craft", kinds: [{ id: "reed_camp", category: "materials_workshops" }, { id: "basket_weaver", category: "materials_workshops" }, { id: "goods_yard", category: "stores_trade" }] },
+  { id: "purse", kinds: [{ id: "steward_hall", category: "care" }, { id: "reckoner_office", category: "care" }] },
+  { id: "care", kinds: [{ id: "trading_court", category: "stores_trade" }, { id: "healer_hut", category: "care" }] },
+  { id: "yard", kinds: [{ id: "carrier_station", category: "water_food" }, { id: "clay_pit", category: "materials_workshops" }, { id: "kiln", category: "materials_workshops" }] },
+];
+
+/** A field of the usual size is 4 by 4 tiles: what the texts call one field. */
+export const FIELD_SIDE = 4;
+export const FIELD_TILES = FIELD_SIDE * FIELD_SIDE;
+/**
+ * People one such field feeds, as the guide and the Herald count. A field of 16 tiles gives about 67
+ * units in a fair year and a person eats one a year; one flood in five is low and gives about half.
+ * With 55 a town of 600 is asked for eleven: the reference town has ten, the scripted settler that
+ * wins every time has up to eighteen.
+ */
+export const FIELD_FEEDS = 55;
+/** The two ends of the word "ten to twelve": a fair year needs one field for 60 people, a careful steward has one for 50. */
+export const FEEDS_MOST = 60;
+export const FEEDS_LEAST = 50;
+
+export const fieldsFor = (people: number, feeds: number): number => Math.ceil(people / feeds);
+
+export interface FieldFacts {
+  /** Fields of the usual size the town has, rounded down, and as many as its people need. */
+  readonly have: number;
+  readonly need: number;
+  /** For the mission's goal: the people, and the fewest and the most fields for them. */
+  readonly goal: { readonly people: number; readonly from: number; readonly to: number };
+}
+
+export function fieldFacts(town: Pick<TownFacts, "fieldTiles">, residents: number, goalPeople: number): FieldFacts {
+  return {
+    have: Math.floor(town.fieldTiles / FIELD_TILES), need: fieldsFor(residents, FIELD_FEEDS),
+    goal: { people: goalPeople, from: fieldsFor(goalPeople, FEEDS_MOST), to: fieldsFor(goalPeople, FEEDS_LEAST) },
+  };
+}
+
+/** The next building the step asks for, or null when all stand. */
+export const missingOf = (step: TownStep, town: Pick<TownFacts, "standing">): TownStep["kinds"][number] | null => step.kinds.find(({ id }) => (town.standing.get(id) ?? 0) === 0) ?? null;
+
+/** The first building the step asks for that stands without a road, while none of its kind has one; or null. */
+export const cutOffOf = (step: TownStep, town: Pick<TownFacts, "standing" | "offRoad">): TownStep["kinds"][number] | null =>
+  step.kinds.find(({ id }) => (town.standing.get(id) ?? 0) > 0 && (town.offRoad.get(id) ?? 0) >= (town.standing.get(id) ?? 0)) ?? null;
+
+/** The names of a building and of what it is for. */
+export function wordsOf(content: ContentDb, id: string): { readonly name: TextKey; readonly purpose: TextKey } {
+  const name = content.buildings.find((kind) => kind.id === id)?.nameKey ?? "";
+  return { name, purpose: name.replace(/\.name$/, ".purpose") };
+}

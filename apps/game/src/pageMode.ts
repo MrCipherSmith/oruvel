@@ -1,7 +1,7 @@
 // What the address asks for. The bare site root is the game; every dev entry has its own
 // parameter, so that a tool or a developer has to name it.
 //
-//   (nothing)          the game: its title, then mission 1
+//   (nothing)          the game: its title, then a town
 //   ?game=1            the game view on a real simulation, without the shell (devGame.ts)
 //   ?save=only         the dev save panel alone (savePanel.ts)
 //   ?lost=evening      the last screen of a lost town with sample facts (lostPage.ts)
@@ -11,6 +11,8 @@
 // Parameters of the game itself:
 //   lang=en|ru         the language for this visit (default: the player's own setting, which starts as Russian)
 //   new=1              a new city without the title, whatever saves there are
+//   mission=<id>       with new=1: the mission of that city (default: the first). For the checks: a
+//                      player comes to a later mission by winning the one before it
 //   seed=<n>           the seed of a new city
 //   scroll=zoom|pan    what scrolling over the map does, for this visit (default: the player's
 //                      own setting, which starts as "by the device")

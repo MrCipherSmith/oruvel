@@ -54,8 +54,8 @@ describe("the wait", () => {
   it("a step of the guide the purse cannot pay for is a wait; one it can pay for is not", () => {
     const purse = (rings: number) => ({ spendable: () => rings });
     for (const step of ["road", "lots", "well", "plot", "store", "post"]) {
-      expect(stepWaitsForRings(step, purse(0), content, true), step).toBe(true);
-      expect(stepWaitsForRings(step, purse(1000), content, true), step).toBe(false);
+      expect(stepWaitsForRings(step, purse(0), content, { storages: 0, standing: new Map() }), step).toBe(true);
+      expect(stepWaitsForRings(step, purse(1000), content, { storages: 0, standing: new Map() }), step).toBe(false);
     }
   });
 });

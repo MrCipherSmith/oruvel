@@ -230,6 +230,17 @@ describe("a town at its limit is never stuck (D_m2_streets_and_crown)", () => {
     expect([town.view.spendable("reckoner_office"), town.view.spendable("well")]).toEqual([-370, -370]);
   });
 
+  it("lends for a building beside a road only: paths are not lent for, so one off the road could never be joined", () => {
+    const town = at(100, { hall: false, reckoner: false });
+    // No road touches it: the purse may not go below nothing for it, and the place is marked as one that lacks a road.
+    expect(town.order(placeBuilding("steward_hall", AT.hall[0], AT.hall[1] + 1))).toEqual(["reject.funds.lentByRoad"]);
+    expect(town.view.funds).toBe(100);
+    expect(town.order(placeBuilding("steward_hall", AT.hall[0], AT.hall[1]))).toEqual([]);
+    expect(town.order(placeRoad("road_dirt", [8, 6], [9, 6]))).toEqual(["reject.funds.short"]);
+    // With the rings at hand it may stand there, with the warning mission 1 knows.
+    expect(at(2000, { hall: false }).order(placeBuilding("steward_hall", AT.hall[0], AT.hall[1] + 1))).toEqual([]);
+  });
+
   it("the tax of a town of huts then pays the loan back", () => {
     const town = at(-300, { hall: false, reckoner: false });
     playMonths(town, 8);

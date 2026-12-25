@@ -21,7 +21,7 @@ import {
 } from "@rc/ui";
 
 import { createFloodOutlook } from "../guide/floodOutlook";
-import { nextStep, stepParams } from "../guide/councilSteps";
+import { nextStep, stepParams, stepWord } from "../guide/councilSteps";
 import { cutsStreet, haulWords } from "../refbook/haulFacts";
 import { bookTopicOf as topicOfKind, roundNotes, roundOf, shortRoundNotes, watchCauseLine, watchOver } from "../refbook/watchFacts";
 import { createDoneReader, createGoalReader, createMonthlyChange, moodSample, type GoodPicture } from "./cityReadings";
@@ -79,6 +79,10 @@ export interface SimBridgeOptions {
   readonly hotkeys?: HotkeyCaps;
   /** What the drawn figure of a walker kind visibly has with it (the view's table), as a text key; null for empty hands. */
   readonly carriesKey?: (kindId: string, loaded: boolean) => TextKey | null;
+  /** The title of the mission after this one: the victory card then offers to move on. */
+  readonly nextMissionKey?: TextKey;
+  /** The Council's letter on the victory, for a mission whose letter has no voice. */
+  readonly victoryLetterKey?: TextKey;
   /** The picture of a good from the game's kit, for a goal about it; without one the goal has a drawn sign. */
   readonly goodPicture?: GoodPicture;
 }
@@ -251,7 +255,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   /** The purse against the Council's limit; null in a city without a purse. */
   const nextDeed = (): NonNullable<PurseSample["next"]> | null => {
     const step = nextStep(view);
-    return step === null ? null : { key: `council.next.${step.condition}`, params: stepParams(content, step), current: step.current, target: step.target };
+    return step === null ? null : { key: `council.next.${stepWord(content, step)}`, params: stepParams(content, step), current: step.current, target: step.target };
   };
   const purseSample = (city: ReturnType<SimView["city"]>): PurseSample | null =>
     city.sandbox ? null : {
@@ -279,9 +283,9 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   let draft: DraftSample | null = null;
 
   // ---- Victory: the town stands still while the card asks how to go on (FR-MISS-05). ----
-  const canMoveOn = mission !== null && content.missions.some((other) => other.order > mission.order);
+  const { nextMissionKey, victoryLetterKey } = options;
   const victorySample = (): VictorySample | null =>
-    mission !== null && view.mission.status === "won" ? { missionKey: mission.titleKey, canMoveOn } : null;
+    mission !== null && view.mission.status === "won" ? { missionKey: mission.titleKey, canMoveOn: nextMissionKey !== undefined, ...(nextMissionKey === undefined ? {} : { nextMissionKey }), ...(victoryLetterKey === undefined ? {} : { letterKey: victoryLetterKey }) } : null;
   /** Whether time ran when the goals were met: it runs again after the choice. */
   let ranBeforeVictory = !loop.paused;
   // A save made while the card was open comes back with the card.

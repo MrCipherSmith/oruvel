@@ -1,6 +1,8 @@
 # Mission 2: Soku Bend, "Clay and Reed" (Излучина Соку, «Глина и тростник»): two letters, DRAFT
 
 > **DO NOT RECORD YET.** This is a draft. Nothing here goes to the voice, to the text catalogues or into the game.
+>
+> Both letters have since been put into the game as text, each with a change (`docs/story/m02-clay-and-reed-script.md`); the wording there holds. Still not to be recorded.
 
 **Taken from the PRD, section 8.7:** the river bend with good clay and reed beds; the town pays its own way (taxes and wages). Goals: population 600; 150 residents in tier 4 or better («Дом с двориком»); two knots on the Hearth strand.
 

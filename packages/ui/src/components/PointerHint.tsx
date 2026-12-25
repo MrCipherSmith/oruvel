@@ -33,7 +33,7 @@ export function HintWords({ hint }: { readonly hint: HintSample }) {
       {warned && hint.warningKey !== undefined ? <span class={styles.warning} data-value="warning">{t(hint.warningKey, hint.warningParams)}</span> : null}
       {!refused && hint.noteKey !== undefined ? <span class={styles.second} data-value="note">{t(hint.noteKey, hint.noteParams)}</span> : null}
       {!refused ? (hint.moreNotes ?? []).map((note) => <span class={styles.second} data-value="note" key={note.key}>{t(note.key, note.params)}</span>) : null}
-      {!refused && hint.debt !== undefined ? <span class={styles.debt} data-value="debt">{t("ui.hint.debt", { owed: hint.debt.owed, left: hint.debt.left })}</span> : null}
+      {!refused && hint.debt !== undefined ? <span class={styles.debt} data-value="debt">{hint.debt.left < 0 ? t("ui.hint.loan", { owed: hint.debt.owed, over: -hint.debt.left }) : t("ui.hint.debt", { owed: hint.debt.owed, left: hint.debt.left })}</span> : null}
     </span>
   );
 }

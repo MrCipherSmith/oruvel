@@ -141,7 +141,7 @@ describe("Naveth's order (task 3.6)", () => {
     expect(ordered.eventsOf("wareOrderAsked")).toEqual([{ kind: "wareOrderAsked", asked: 40, lastDay: LAST_DAY, tick: TICKS_PER_YEAR }]);
     expect(content2.calendar.months[9]?.id).toBe("dust");
     expect(open(ordered)).toEqual({
-      asked: 40, sent: 0, lastDay: LAST_DAY, answered: false, taken: 0, daysLeft: 240, rings: 0, next: 40,
+      asked: 40, sent: 0, lastDay: LAST_DAY, answered: false, taken: 0, daysLeft: 240, rings: 0, next: 40, half: 20, ready: { units: 0, rings: 0 },
       goods: [{ good: goodOf("baskets"), stored: 400, ringsPerHundred: 800 }, { good: goodOf("pottery"), stored: 0, ringsPerHundred: 960 }].sort((a, b) => a.good - b.good),
     });
     const first = purseTown();
@@ -163,7 +163,7 @@ describe("Naveth's order (task 3.6)", () => {
     expect([town.view.mission.canSendOrder(), town.view.mission.canSendOrder("pottery"), town.view.mission.canSendOrder("clay"), town.view.mission.canSendOrder("glass")])
       .toEqual([null, "reject.order.nothingInStore", "reject.order.notAsked", "reject.order.notAsked"]);
     expect(town.order({ kind: "sendWareOrder", good: "baskets", units: 15 })).toEqual([]);
-    expect(open(town)).toMatchObject({ answered: true, taken: 40, sent: 15, rings: 120, next: 20 });
+    expect(open(town)).toMatchObject({ answered: true, taken: 40, sent: 15, rings: 120, next: 20, ready: { units: 25, rings: 200 } });
     expect(town.order({ kind: "sendWareOrder", good: "", units: 0 })).toEqual([]);
     expect(town.view.mission.order()).toBeNull();
     expect(town.view.funds).toBe(funds + 320);

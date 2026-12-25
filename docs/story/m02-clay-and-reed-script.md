@@ -1,11 +1,11 @@
 # Mission 2: Soku Bend, "Clay and Reed" (Излучина Соку, «Глина и тростник»)
 
-Status: **written, not recorded.** The texts are in both catalogues (D_m2_panels) and appear as text; mission 2 cannot
-be started in the shipped game yet, so no player has read them. There is no recording and none is asked for. They have no
+Status: **written, not recorded.** The texts are in both catalogues (D_m2_panels, D_m2_opens) and appear as text in
+mission 2, which opens after the victory in mission 1. There is no recording and none is asked for. They have no
 line id of the voice: the headings are the text keys, and a recording would need a moment in `voice.json` and
 `apps/game/src/voice/cues.ts` first. Date: 2026-12-25.
 
-The victory letter is not here: it stays a draft in `drafts/do-not-record-yet/m02-clay-and-reed-draft.md`.
+The letter on the victory is at the end of this page. Lines of the Herald that mission 1 has too are not repeated here.
 
 ## The opening letter
 
@@ -94,3 +94,73 @@ Plays: a tied knot stopped holding (`own.knot.slipping`).
 > Узел венца развязался: {knot}.
 
 Plays: a knot came loose (`own.knot.loose`).
+
+### `herald.own.loan`
+
+> Казна отдаёт Совету долг. Осталось: {rings}.
+
+Plays: the purse is below the limit because the Council lent the first of a needed building (`own.loan`).
+
+### `herald.own.loan.advice`
+
+> Это не беда: долг вернёт налог. Пока он не отдан, жалованье не платят. Следите, чтобы управа и счётчик работали.
+
+Plays: under the line above.
+
+### `herald.own.fields`
+
+> Людей больше, чем прокормят наделы. Размером 4×4 их {have}, а нужно {need}.
+
+Plays: more people live here than the fields feed (`own.fields`).
+
+### `herald.own.order.sent`
+
+> Заказ ушёл Навефу. В казну пришло: {rings}. На будущий год попросят, штук: {next}.
+
+Plays: the whole order has been sent (`own.order.sent`).
+
+### `herald.own.order.closed`
+
+> Срок заказа вышел. Отправлено {sent} из {taken}, в казну пришло {rings}. На будущий год попросят, штук: {next}.
+
+Plays: the order's time is up and a part of it was sent.
+
+### `herald.own.order.late`
+
+> Навеф не дождался ответа и спросит снова через год.
+
+Plays: the last day answered for the steward.
+
+### `herald.own.wave.came`
+
+> Пришли обещанные семьи: {families} из {announced}.
+
+Plays: the announced families have come.
+
+### `herald.own.wave.none`
+
+> Обещанные семьи прошли мимо: поселиться было негде или нечего есть.
+
+Plays: the announced families found no place or no food.
+
+### `herald.council.step.ware`
+
+> Товар лёг на товарный двор. {good}: {target}. Совет прислал кольца за это дело: {amount}.
+
+Plays: the Council pays for wares in the goods yard.
+
+## The letter on the victory
+
+### `mission.m02_clay_and_reed.victory`
+
+> Управителю Излучины Соку от Совета Берегов. Вяжет Тавела.
+>
+> Совет пересчитал и согласен: город стоит на своей глине и живёт на свои кольца. Просить у нас ему больше нечего.
+>
+> На вашем венце теперь есть узлы. Носите аккуратно, развязываются они сами, а завязываются трудом.
+>
+> Следующим вас ждёт Техал. Кто туда собирается, просит не хлеба, а лестницу к реке.
+>
+> Кружку из здешней глины я бы приняла. Это прошу я, а не Совет.
+
+Plays: the victory card of mission 2. Taken from the draft; the name of the next place is spoken, the next mission is not built yet.

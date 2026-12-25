@@ -82,10 +82,11 @@ import { RUIN_RUBBLE } from "@rc/sim-core";
 import type { BuildingReport, HouseNeed, SimEvent, SimView, TownWant } from "@rc/sim-core";
 import type { SignLine, TextParams } from "@rc/ui";
 
-import { nextStepWords, stepParams } from "../guide/councilSteps";
+import { nextStepWords, stepParams, stepWord } from "../guide/councilSteps";
 import { signKinds } from "../guide/signWords";
-import { createGroundwater, harvestMonthKey, houseSupply, span, townFacts, waterReach } from "../guide/townFacts";
+import { createGroundwater, harvestMonthKey, houseSupply, span, storesFood, townFacts, waterReach } from "../guide/townFacts";
 import { WANT_LACKS, whatIsMissing } from "../lost/missing";
+import { craftWords } from "../refbook/craftFacts";
 import { haulWords } from "../refbook/haulFacts";
 import { watchAdviceKey, watchCauseLine, watchOver } from "../refbook/watchFacts";
 import type { HeraldMessage, HeraldPlace, StandingState } from "./herald";
@@ -221,7 +222,12 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
   const ended: string[] = [];
   /** Topics of the lasting states that had a building at the last look. */
   let stoodAtLook = new Set<string>();
-  const needAdvice = (need: HouseNeed | null): Pick<HeraldMessage, "adviceKey" | "adviceParams"> => {
+  const needAdvice = (need: HouseNeed | null, slot = -1): Pick<HeraldMessage, "adviceKey" | "adviceParams"> => {
+    // Above the huts a town of workshops needs more than a well and a stall (mission 2).
+    if (content.town !== null && need !== null) {
+      if (need === "need.water" && slot >= 0 && (view.house(slot)?.waterLevel ?? 0) > 0) return { adviceKey: "herald.advice.need.water.clean" };
+      if (need === "need.good" || need === "need.service" || need === "need.desirability") return { adviceKey: `herald.advice.${need}` };
+    }
     const key = need === null ? undefined : ADVICE_BY_NEED[need];
     if (key !== undefined) return { adviceKey: key, adviceParams: { reach: span("tiles", wellReach) } };
     return need === null ? {} : { adviceKey: "herald.advice.need.else", adviceParams: { need: { key: need } } };
@@ -285,11 +291,20 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     if (city.fundsState === "funds.debt") {
       // A town that falls straight into debt is told that, not also that rings are few.
       fundsLowTold = true;
+      // Below the limit the town pays a loan back: that has a card of its own (own.loan, townCards.ts).
+      if (earns && city.funds < city.debtLimit) {
+        if (!fundsDebtTold) ended.push("fundsLow");
+        fundsDebtTold = true;
+        ended.push("fundsDebt");
+        return;
+      }
       if (!fundsDebtTold) {
         fundsDebtTold = true;
         ended.push("fundsLow");
         out.push({
-          topic: "fundsDebt", severity: "warning", textKey: "herald.fundsDebt", textParams: { debt: -city.funds },
+          topic: "fundsDebt", severity: "warning",
+          // Where every month changes the debt, a number on the card would be old by the next one: the top bar has it.
+          ...(earns ? { textKey: "herald.fundsDebt.town" } : { textKey: "herald.fundsDebt", textParams: { debt: -city.funds } }),
           adviceKey: gift > 0 ? "herald.fundsDebt.advice.gift" : earns ? "herald.fundsDebt.advice.town" : steps ? "herald.fundsDebt.advice.steps" : allowance > 0 ? "herald.fundsDebt.advice.allowance" : "herald.fundsDebt.advice",
           adviceParams: gift > 0 ? { limit: -city.debtLimit, amount: gift } : steps || earns ? { limit: -city.debtLimit } : allowance > 0 ? { limit: -city.debtLimit, amount: allowance } : { limit: -city.debtLimit },
         });
@@ -419,7 +434,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
             fromCouncil = null;
             break;
           }
-          if (!memory.stored) {
+          if (!memory.stored && content.goods[event.good]?.category === "food") {
             memory.stored = true;
             out.push(withPlace({
               topic: "stored.first", severity: "info", textKey: "herald.stored.first", textParams: { good: { key: content.goods[event.good]?.nameKey ?? "" } },
@@ -525,7 +540,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           if (step === undefined) break;
           const next = nextStepWords(view, content);
           out.push({
-            topic: `council.step.${String(event.step)}`, severity: "notice", textKey: `herald.council.step.${event.condition}`,
+            topic: `council.step.${String(event.step)}`, severity: "notice", textKey: `herald.council.step.${stepWord(content, step)}`,
             textParams: { ...stepParams(content, step), amount: event.amount },
             ...(next === null ? { adviceKey: "council.next.none" } : { adviceKey: next.key, adviceParams: next.params }),
           });
@@ -602,7 +617,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       ({ key: adviceKey ?? "", ...(adviceParams === undefined ? {} : { params: adviceParams }) });
     // The panel's own sentence on what the watch lacks at this building.
     if (kind === "fireRisk") return watchCauseLine(watchOver(view, content, slot));
-    if (kind === "noGoods") return buildings.producer(slot) === null ? stallAdvice(slot) : { key: "herald.own.craft.noInput.advice" };
+    if (kind === "noGoods") return craftWords(view, content, slot)?.help ?? stallAdvice(slot);
     if (kind === "noRoad") return { key: roadFloodedNear(slot) ? "herald.roadFlooded.advice" : "herald.noRoad.advice" };
     const city = view.city();
     if (city.population === 0) return { key: "sign.noHands.empty" };
@@ -797,7 +812,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
             out.push({
               topic: `houseFalling.${home.failing}`, severity: "warning", textKey: "herald.houseFalling",
               textParams: { need: { key: home.failing }, months: span("months", home.checksUntilFall) }, manyKey: "herald.houseFalling.many",
-              ...needAdvice(home.failing), place: placeOf(slot),
+              ...needAdvice(home.failing, slot), place: placeOf(slot),
             });
           }
         } else {
@@ -806,14 +821,14 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         continue;
       }
       if (kind.role === "storage") {
-        stores += 1;
+        if (storesFood(kind)) stores += 1;
         for (let good = 0; good < content.goods.length; good++) {
           if (content.goods[good]?.category === "food") storedFood += buildings.stock(slot, good);
         }
         const fullNow = isFull(slot, kind);
         if (fullNow && !full.has(id)) {
           full.add(id);
-          out.push({ topic: "storeFull", severity: "notice", textKey: "herald.storeFull", textParams: { building: { key: kind.nameKey } }, adviceKey: "herald.storeFull.advice", place: placeOf(slot) });
+          out.push({ topic: "storeFull", severity: "notice", textKey: "herald.storeFull", textParams: { building: { key: kind.nameKey } }, adviceKey: storesFood(kind) ? "herald.storeFull.advice" : "herald.storeFull.advice.yard", place: placeOf(slot) });
         } else if (!fullNow) {
           full.delete(id);
         }

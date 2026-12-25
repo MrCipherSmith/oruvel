@@ -640,7 +640,7 @@ describe("what browser round 1 asked of the top bar, the hint and the plot's pan
     set({ funds: 40, purse: { owed: 0, limit: 2000, left: 2040, gift: 1500 } });
     expect(cluster("debt")).toBeNull();
     set({ funds: -1508, purse: { owed: 1508, limit: 2000, left: 492, gift: 0 } });
-    expect(cluster("debt")?.textContent).toBe("в долг · до предела 492");
+    expect(cluster("debt")?.textContent).toBe("в долг · ещё 492");
     const button = cluster("funds")?.closest("button");
     expect(button?.dataset["debt"]).toBe("true");
     expect(button?.getAttribute("title")).toContain("Совет позволяет городу задолжать до 2\u202F000 колец");

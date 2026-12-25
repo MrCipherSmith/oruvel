@@ -39,7 +39,7 @@ import type { Derived } from "../../kernel/derived";
 import { SimInvariantError } from "../../kernel/errors";
 import type { SimContext, SimState } from "../../kernel/state";
 import { despawnWalker, dropBuilding, newBuilding } from "../city/entities";
-import { dayOfTick, hasGroundwater, kindOf, roadTileWithin, siteFits } from "../city/rules";
+import { dayOfTick, hasGroundwater, kindOf, placementWarningAt, roadTileWithin, siteFits } from "../city/rules";
 import { setRoad, stampDesirability } from "../desirability/desirability";
 import { BOOK_CLEARED, enterAllHeld } from "../goods/book";
 import { ANNAL_LEFT_CLEARED, tally } from "../mission/annals";
@@ -394,13 +394,19 @@ function checkRect(
     const b = state.buildings;
     for (let i = 0; i < b.highWater; i++) if (b.alive[i] === 1 && b.kind[i] === kindIndex) return fail("reject.building.onePerTown", x, y);
   }
-  if (!canAfford(state, content, spent + placementCost(kind, w, h), kindIndex)) return fail("reject.funds.short", x, y);
+  const price = spent + placementCost(kind, w, h);
+  if (!canAfford(state, content, price, kindIndex)) return fail("reject.funds.short", x, y);
+  // The Council lends for buildings and not for roads (decision D_m2_opens): a hall bought on debt with
+  // no road beside it could never be joined to one, gather no tax and so never pay the debt back.
+  if (askRoad && content.town !== null && state.sandbox === 0 && price > 0 && state.funds < price && placementWarningAt(grid, kind, x, y, w, h) !== null) {
+    return fail("reject.funds.lentByRoad", x, y);
+  }
   return null;
 }
 
 /** A tile that some footprint of the kind which would be accepted now covers. */
 export const CELL_ACCEPTED = 1;
-/** A tile no accepted footprint covers, but one would if a road lay near enough: the only thing against it is "reject.building.tooFarFromRoad". */
+/** A tile no accepted footprint covers, but one would if a road lay near enough: the only thing against it is "reject.building.tooFarFromRoad" or "reject.funds.lentByRoad". */
 export const CELL_NEEDS_ROAD = 2;
 
 /**
@@ -427,7 +433,7 @@ export function placeableCells(state: SimState, content: ContentDb, derived: Der
       const refused = checkRect(state, content, derived, kindIndex, x, y, w, h, 0, true);
       let mark = 0;
       if (taken(refused)) mark = CELL_ACCEPTED;
-      else if (refused !== null && refused.reason === "reject.building.tooFarFromRoad" && taken(checkRect(state, content, derived, kindIndex, x, y, w, h, 0, false))) mark = CELL_NEEDS_ROAD;
+      else if (refused !== null && (refused.reason === "reject.building.tooFarFromRoad" || refused.reason === "reject.funds.lentByRoad") && taken(checkRect(state, content, derived, kindIndex, x, y, w, h, 0, false))) mark = CELL_NEEDS_ROAD;
       if (mark === 0) continue;
       for (let ty = y; ty < y + h; ty++) {
         for (let tx = x; tx < x + w; tx++) {

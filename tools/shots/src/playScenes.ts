@@ -141,7 +141,7 @@ export async function shootScenes(tools: SceneTools): Promise<void> {
   for (let i = 0; i < 50 && (await page.locator(card).count()) === 0; i++) await sleep(100);
   if ((await page.locator(card).count()) === 0) problems.push("no victory card was shown");
   if (!(await facts()).paused) problems.push("the town does not stand still under the victory card");
-  if ((await page.locator('[data-testid="victory-move-on"]:disabled').count()) !== 1) problems.push("moving on is offered without a next mission");
+  if ((await page.locator('[data-testid="victory-move-on"]:enabled').count()) !== 1) problems.push("moving on to mission 2 is not offered after the victory");
   await page.keyboard.press("Escape");
   await sleep(500);
   if ((await page.locator(card).count()) !== 1) problems.push("Escape closed the victory card without a choice");

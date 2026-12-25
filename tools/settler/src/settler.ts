@@ -755,7 +755,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
         const worse = best !== null && ((steps[end] as number) > best.steps || (steps[end] === best.steps && far >= best.far));
         if (end < 0 || worse || keep.some((strip) => overlaps(strip, rect)) || tooNearHomes(rect, clear)) continue;
         const answer = view.canPlaceBuilding(id, x, y);
-        if (answer !== null && answer !== "reject.building.tooFarFromRoad") { reason = answer; continue; }
+        if (answer !== null && answer !== "reject.building.tooFarFromRoad" && answer !== "reject.funds.lentByRoad") { reason = answer; continue; }
         best = { x, y, end, steps: steps[end] as number, far };
       }
     }

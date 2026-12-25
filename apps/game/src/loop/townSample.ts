@@ -8,25 +8,16 @@
 // the rules' own numbers from the content. A test holds each step to what the core says once
 // that step is set.
 //
-// FIELDS THE VIEW DOES NOT HAVE YET are read as optional and named in `OrderWish` and
-// `KnotWish`; docs/planning/m2-build-plan.md lists them for the rules of line 3.
+// Every other figure is the rules' own answer: how a knot stands and what holds it loose, what an
+// answer to Naveth takes on, what a sending brings, how many of the announced families find a place.
 
 import type { ContentDb, KnotCondition, MissionSpec, TextKey } from "@rc/content";
-import { RUIN_RUBBLE, type KnotAnswer, type SimView, type WareOrderAnswer } from "@rc/sim-core";
+import { RUIN_RUBBLE, type KnotAnswer, type SimView } from "@rc/sim-core";
 import type {
   CrownSample, HandsSample, KnotSample, KnotState, OrderSample, OrderShare, ReasonLine, ShowMeTarget, StrandSample, TownSample, TreasurySample, WaveSample,
 } from "@rc/ui";
 
 import type { GoodPicture } from "./cityReadings";
-
-/** Wanted of `WareOrderAnswer`: the units taken on; null while Naveth waits for the answer. Without the field the whole order counts as taken. */
-export interface OrderWish {
-  readonly taken?: number | null;
-}
-/** Wanted of `KnotAnswer` for "no larder empty for so many months": the months in a row that already passed. */
-export interface KnotWish {
-  readonly monthsHeld?: number;
-}
 
 const MOOD_MAX = 100;
 const clampMood = (sum: number): number => Math.min(MOOD_MAX, Math.max(0, sum));
@@ -34,9 +25,6 @@ const clampMood = (sum: number): number => Math.min(MOOD_MAX, Math.max(0, sum));
 const PARTS = 1000;
 
 const select = (id: number): ShowMeTarget => ({ select: { kind: "building", id } });
-
-/** Half of an order, rounded up to a whole unit. */
-export const halfOf = (units: number): number => Math.ceil(units / 2);
 
 export interface TownReaderOptions {
   readonly view: SimView;
@@ -59,7 +47,6 @@ export function createTownReader({ view, content, mission, picture }: TownReader
   const place = (slot: number): { showMe: ShowMeTarget } | Record<string, never> => (slot < 0 ? {} : { showMe: select(buildings.idAt(slot)) });
   const lived = (slot: number): boolean => kindAt(slot)?.role === "house" && (buildings.residents[slot] ?? 0) > 0;
   const nameOf = (index: number): TextKey => content.buildings[index]?.nameKey ?? "";
-  const today = (): number => Math.floor(view.tick / calendar.ticksPerDay);
 
   // ---- The purse ----
   const treasury = (city: ReturnType<SimView["city"]>): TreasurySample | null => {
@@ -79,8 +66,11 @@ export function createTownReader({ view, content, mission, picture }: TownReader
     const houses = cord.housesOn + cord.housesOff;
     if (now.hall === "none") faults.push({ key: "council.fault.noHall", params: { building: { key: nameOf(town.taxHall) } } });
     if (now.hall === "idle") faults.push({ key: "council.fault.idleHall", params: { building: { key: nameOf(town.taxHall) } }, ...place(find((slot) => buildings.kind[slot] === town.taxHall)) });
-    if (now.wagesUnpaid) faults.push({ key: "council.fault.unpaid", params: { rings: { key: "ui.status.rings", count: now.lastMonth?.wagesUnpaid ?? 0 }, mood: town.unpaidWagesMood } });
-    if (month.wagesUnpaid > 0) faults.push({ key: "council.fault.short", params: { rings: { key: "ui.status.rings", count: month.wagesUnpaid } } });
+    // Under the limit stands a purse for which the Council lent once more (`lentWhenNone`): a loan that the tax pays back, no fault.
+    const lent = city.debtLimit - city.funds;
+    const loan: ReasonLine | null = lent > 0 ? { key: "council.loan", params: { rings: { key: "ui.status.rings", count: lent } } } : null;
+    if (now.wagesUnpaid && loan === null) faults.push({ key: "council.fault.unpaid", params: { rings: { key: "ui.status.rings", count: now.lastMonth?.wagesUnpaid ?? 0 }, mood: town.unpaidWagesMood } });
+    if (month.wagesUnpaid > 0 && loan === null) faults.push({ key: "council.fault.short", params: { rings: { key: "ui.status.rings", count: month.wagesUnpaid } } });
     if (works && cord.housesOff > 0) {
       faults.push({
         key: "council.fault.offCord", params: { houses: { key: "guide.span.houses", count: cord.housesOff }, all: houses },
@@ -104,7 +94,7 @@ export function createTownReader({ view, content, mission, picture }: TownReader
         return { rings, cost, mood: clampMood(uncut - city.moodWage - city.moodUnpaid + (step - labour.defaultWageStep) * labour.moodPerWageStep), short: cost > able };
       }),
       perHands: labour.wageWorkers,
-      faults,
+      faults, loan,
       year: ledger.lines.filter((line) => line.thisYear !== 0).map((line) => ({ key: line.line, amount: line.thisYear })),
       yearTotal: ledger.thisYearTotal,
       byTier: now.byTier.map((row) => ({ tierKey: housing.tiers[row.tier]?.nameKey ?? "", houses: row.houses, rings: Math.floor(row.taxThousandths / PARTS) })),
@@ -141,31 +131,6 @@ export function createTownReader({ view, content, mission, picture }: TownReader
   };
 
   // ---- The crown ----
-  /** Residents in houses that pass, as a share of all, rounded down as the rules round. */
-  const shareOf = (passes: (slot: number) => boolean): { percent: number; first: number } => {
-    let all = 0;
-    let good = 0;
-    let first = -1;
-    for (let slot = 0; slot < buildings.slots; slot++) {
-      if (!stands(slot) || !lived(slot)) continue;
-      const people = buildings.residents[slot] ?? 0;
-      all += people;
-      if (passes(slot)) good += people;
-      else if (first < 0) first = slot;
-    }
-    return { percent: all === 0 ? 0 : Math.floor((good * 100) / all), first };
-  };
-  /** Months for which the food in the stores feeds the town, in whole months. */
-  const foodMonths = (people: number): number => {
-    let units = 0;
-    for (let slot = 0; slot < buildings.slots; slot++) {
-      if (!stands(slot) || kindAt(slot)?.storage == null) continue;
-      content.goods.forEach((good, index) => {
-        if (good.category === "food") units += buildings.stock(slot, index);
-      });
-    }
-    return people === 0 ? 0 : Math.floor((units * housing.foodResidentsPerUnitMonth) / people);
-  };
   const months = (count: number): { key: TextKey; count: number } => ({ key: "guide.span.months", count });
   const percentLine = (percent: number): ReasonLine => ({ key: "ui.inspector.percent", params: { percent } });
   /** The kind of building that brings what a knot asks for: named, and shown when it stands idle. */
@@ -178,70 +143,54 @@ export function createTownReader({ view, content, mission, picture }: TownReader
     return first < 0 ? { key: "council.help.keep" } : { key: failing, params: { building }, ...place(first) };
   };
   type Standing = Pick<KnotSample, "ask" | "now" | "help" | "figure">;
-  const standing = (condition: KnotCondition, city: ReturnType<SimView["city"]>, held: number | undefined): Standing => {
+  const standing = (condition: KnotCondition, { value, bound, hold, house }: KnotAnswer): Standing => {
     const keep: ReasonLine = { key: "council.help.keep" };
+    const first = house < 0 ? -1 : buildings.slotOf(house);
+    const helpWith = (line: () => ReasonLine): ReasonLine => (hold === null ? keep : hold === "nobody" ? { key: "council.help.nobody" } : line());
     switch (condition.kind) {
-      case "water_share": {
-        const { percent, first } = shareOf((slot) => (view.house(slot)?.waterLevel ?? 0) >= condition.waterLevel);
+      case "water_share":
         return {
-          ask: { key: "council.ask.water", params: { percent: condition.percent } }, now: { key: "council.now.percent", params: { value: percent } }, figure: percentLine(percent),
-          help: percent >= condition.percent ? keep : bringer((kind) => (kind.carriedWaterLevel ?? 0) >= condition.waterLevel, first, "council.help.water"),
+          ask: { key: "council.ask.water", params: { percent: bound } }, now: { key: "council.now.percent", params: { value } }, figure: percentLine(value),
+          help: helpWith(() => bringer((kind) => (kind.carriedWaterLevel ?? 0) >= condition.waterLevel, first, "council.help.water")),
         };
-      }
-      case "service_share": {
-        const { percent, first } = shareOf((slot) => buildings.serviceTicksLeft(slot, condition.service) > 0);
+      case "service_share":
         return {
-          ask: { key: "council.ask.service", params: { percent: condition.percent, service: { key: content.services[condition.service]?.nameKey ?? "" } } },
-          now: { key: "council.now.percent", params: { value: percent } }, figure: percentLine(percent),
-          help: percent >= condition.percent ? keep : bringer((kind) => kind.service === condition.service, first, "council.help.service"),
+          ask: { key: "council.ask.service", params: { percent: bound, service: { key: content.services[condition.service]?.nameKey ?? "" } } },
+          now: { key: "council.now.percent", params: { value } }, figure: percentLine(value),
+          help: helpWith(() => bringer((kind) => kind.service === condition.service, first, "council.help.service")),
         };
-      }
-      case "no_empty_larder": {
-        let hungry = 0;
-        let first = -1;
-        for (let slot = 0; slot < buildings.slots; slot++) {
-          if (!stands(slot) || !lived(slot) || view.house(slot)?.larder.some((row) => content.goods[row.good]?.category === "food") === true) continue;
-          hungry += 1;
-          if (first < 0) first = slot;
-        }
+      case "no_empty_larder":
+        // The months count from the ledger of the months; a house that is empty now is where the next one is lost.
         return {
-          ask: { key: "council.ask.larder", params: { months: months(condition.months) } },
-          now: hungry > 0 ? { key: "council.now.larder.empty", params: { houses: { key: "guide.span.houses", count: hungry } } }
-            : held === undefined ? { key: "council.now.larder.full" } : { key: "council.now.larder.held", params: { months: months(held) } },
-          ...(hungry > 0 ? { figure: { key: "council.figure.houses", params: { count: hungry } } } : held === undefined ? {} : { figure: { key: "council.figure.months", params: { value: held, target: condition.months } } }),
-          help: hungry > 0 ? { key: "council.help.larder", ...place(first) } : keep,
+          ask: { key: "council.ask.larder", params: { months: months(bound), percent: condition.percent } }, now: { key: "council.now.larder.held", params: { months: months(value) } },
+          figure: { key: "council.figure.months", params: { value, target: bound } },
+          help: first < 0 ? (hold === "nobody" ? { key: "council.help.nobody" } : keep) : { key: "council.help.larder", ...place(first) },
         };
-      }
-      case "food_in_store": {
-        const now = foodMonths(city.population);
-        const store = find((slot) => kindAt(slot)?.storage?.accepts.includes("food") === true);
+      case "food_in_store":
         return {
-          ask: { key: "council.ask.store", params: { months: months(condition.months) } }, now: { key: "council.now.store", params: { months: months(now) } },
-          figure: { key: "council.figure.months", params: { value: Math.min(now, 99), target: condition.months } },
-          help: now >= condition.months ? keep : { key: "council.help.store", ...place(store) },
+          ask: { key: "council.ask.store", params: { months: months(bound) } }, now: { key: "council.now.store", params: { months: months(value) } },
+          figure: { key: "council.figure.months", params: { value: Math.min(value, 99), target: bound } },
+          help: helpWith(() => ({ key: "council.help.store", ...place(find((slot) => kindAt(slot)?.storage?.accepts.includes("food") === true)) })),
         };
-      }
-      case "labour_in_balance": {
-        const over = city.unemployedPercent > labour.unemploymentWarnPercent;
-        const under = city.shortagePercent > labour.shortageWarnPercent;
+      case "labour_in_balance":
         return {
           ask: { key: "council.ask.hands", params: { idle: labour.unemploymentWarnPercent, vacant: labour.shortageWarnPercent } },
-          now: { key: "council.now.hands", params: { idle: city.unemployedPercent, vacant: city.shortagePercent } },
-          figure: percentLine(over || !under ? city.unemployedPercent : city.shortagePercent),
-          help: over ? { key: "council.help.idleHands", showMe: { page: "hands" } } : under ? { key: "council.help.vacant", showMe: { page: "hands" } } : keep,
+          now: { key: hold === "openJobs" ? "council.now.vacant" : "council.now.idle", params: { value } }, figure: percentLine(value),
+          help: helpWith(() => ({ key: hold === "openJobs" ? "council.help.vacant" : "council.help.idleHands", showMe: { page: "hands" } })),
         };
-      }
       case "years_in_gain": {
         const total = view.ledger().thisYearTotal;
         return {
-          ask: { key: "council.ask.gain", params: { count: condition.years } }, now: { key: total >= 0 ? "council.now.gain" : "council.now.loss", params: { rings: { key: "ui.status.rings", count: Math.abs(total) } } },
+          ask: { key: "council.ask.gain", params: { count: bound } }, now: { key: total >= 0 ? "council.now.gain" : "council.now.loss", params: { rings: { key: "ui.status.rings", count: Math.abs(total) } } },
+          figure: { key: "council.figure.years", params: { value, target: bound } },
           help: { key: total > 0 ? "council.help.gain" : "council.help.loss", showMe: { page: "treasury" } },
         };
       }
     }
   };
-  const stateOf = (knot: KnotAnswer): KnotState => (knot.tied ? (knot.holds ? "tied" : "slipping") : knot.holds ? "tying" : "loose");
-  const crown = (city: ReturnType<SimView["city"]>): CrownSample | null => {
+  /** A tied knot slips from the first monthly look that found its condition broken (`frayed`), not from every passing hour. */
+  const stateOf = (knot: KnotAnswer): KnotState => (knot.tied ? (knot.frayed ? "slipping" : "tied") : knot.holds ? "tying" : "loose");
+  const crown = (): CrownSample | null => {
     const defs = content.strands;
     const answers = view.mission.strands();
     if (defs === null || answers.length === 0) return null;
@@ -256,7 +205,7 @@ export function createTownReader({ view, content, mission, picture }: TownReader
           return [{
             id: knotDef.id, nameKey: knotDef.nameKey, state: stateOf(knot),
             months: knot.tied ? knot.monthsTowardsLoose : knot.monthsTowardsTied, monthsNeeded: knot.tied ? defs.looseMonths : defs.tieMonths,
-            ...standing(knotDef.condition, city, (knot as KnotAnswer & KnotWish).monthsHeld),
+            ...standing(knotDef.condition, knot),
           }];
         }),
       };
@@ -275,51 +224,38 @@ export function createTownReader({ view, content, mission, picture }: TownReader
   // ---- The order ----
   const SHARES: readonly OrderShare[] = ["all", "half", "none"];
   const order = (): OrderSample | null => {
-    const now = view.mission.order() as (WareOrderAnswer & OrderWish) | null;
-    const def = mission?.wareOrder ?? null;
-    if (now === null || def === null) return null;
-    const taken = now.taken === undefined ? now.asked : now.taken;
-    const yards: number[] = [];
-    for (let slot = 0; slot < buildings.slots; slot++) {
-      const accepts = stands(slot) ? kindAt(slot)?.storage?.accepts : undefined;
-      if (accepts !== undefined && def.goods.some((good) => accepts.includes(content.goods[good]?.category ?? "food"))) yards.push(slot);
-    }
-    const wares = def.goods.map((good) => ({
-      good: content.goods[good]?.id ?? "", nameKey: content.goods[good]?.nameKey ?? "", picture: picture(content.goods[good]?.id ?? ""),
-      rings: ((content.goods[good]?.basePrice ?? 0) * def.pricePercent) / 100, ready: yards.reduce((sum, slot) => sum + buildings.stock(slot, good), 0),
+    const now = view.mission.order();
+    if (now === null) return null;
+    const categoryOf = (good: number): ContentDb["goods"][number]["category"] => content.goods[good]?.category ?? "food";
+    const goods = now.goods.map((row) => row.good);
+    const takes = (kind: ContentDb["buildings"][number] | undefined): boolean => goods.some((good) => kind?.storage?.accepts.includes(categoryOf(good)) === true);
+    const wares = now.goods.map(({ good, stored, ringsPerHundred }) => ({
+      good: content.goods[good]?.id ?? "", nameKey: content.goods[good]?.nameKey ?? "", picture: picture(content.goods[good]?.id ?? ""), rings: ringsPerHundred / 100, ready: stored,
     }));
-    const cheapest = Math.min(...wares.map((ware) => ware.rings));
+    const cheapest = Math.min(...now.goods.map((row) => row.ringsPerHundred));
     const lastMonth = Math.floor(now.lastDay / calendar.daysPerMonth) % calendar.months.length;
-    let left = Math.max(0, (taken ?? 0) - now.sent);
-    let rings = 0;
-    let sendUnits = 0;
-    for (const ware of wares) {
-      const units = Math.min(left, ware.ready);
-      left -= units;
-      sendUnits += units;
-      rings += units * ware.rings;
-    }
     const names = { first: { key: wares[0]?.nameKey ?? "" }, second: { key: wares[1]?.nameKey ?? wares[0]?.nameKey ?? "" } };
-    const blocked: ReasonLine | null = taken === null || now.sent >= taken || sendUnits > 0 ? null
-      : yards.length === 0 ? { key: "council.order.noYard", params: { building: { key: content.buildings.find((kind) => kind.storage?.accepts.includes(content.goods[def.goods[0] ?? -1]?.category ?? "food"))?.nameKey ?? "" } } }
-        : { key: "council.order.empty", params: names, ...place(yards[0] ?? -1) };
+    const yard = find((slot) => takes(kindAt(slot)));
+    const blocked: ReasonLine | null = !now.answered || view.mission.canSendOrder() === null ? null
+      : yard < 0 ? { key: "council.order.noYard", params: { building: { key: content.buildings.find(takes)?.nameKey ?? "" } } }
+        : { key: "council.order.empty", params: names, ...place(yard) };
     return {
-      asked: now.asked, taken, sent: now.sent, monthKey: calendar.months[lastMonth]?.nameKey ?? "", daysLeft: Math.max(0, now.lastDay - today() + 1), wares,
+      asked: now.asked, taken: now.answered ? now.taken : null, sent: now.sent, monthKey: calendar.months[lastMonth]?.nameKey ?? "", daysLeft: now.daysLeft, wares,
       offers: SHARES.map((share) => {
-        const units = share === "all" ? now.asked : share === "half" ? halfOf(now.asked) : 0;
-        return { share, units, rings: Math.floor(units * cheapest) };
+        const units = share === "all" ? now.asked : share === "half" ? now.half : 0;
+        return { share, units, rings: Math.floor((units * cheapest) / 100) };
       }),
-      sendUnits, sendRings: Math.floor(rings), blocked,
+      sendUnits: now.ready.units, sendRings: now.ready.rings, blocked,
     };
   };
 
-  const wave = (city: ReturnType<SimView["city"]>): WaveSample | null => {
+  const wave = (): WaveSample | null => {
     const now = view.mission.wave();
-    return now === null ? null : { families: now.families, days: Math.max(0, now.day - today()), places: Math.floor(city.vacancy / Math.max(1, housing.migrationFamilySize)) };
+    return now === null ? null : { families: now.families, days: Math.max(0, now.daysLeft), places: now.places };
   };
 
   return () => {
     const city = view.city();
-    return { treasury: treasury(city), hands: hands(), crown: crown(city), order: order(), wave: wave(city) };
+    return { treasury: treasury(city), hands: hands(), crown: crown(), order: order(), wave: wave() };
   };
 }

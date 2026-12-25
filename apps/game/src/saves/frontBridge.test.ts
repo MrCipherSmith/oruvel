@@ -2,7 +2,7 @@
 // why, copies out and back, deleting, the notice about where the saves are kept.
 import type { LoadedSave } from "@rc/save";
 import type { Sim } from "@rc/sim-core";
-import type { FrontState } from "@rc/ui";
+import type { FrontState, OfferedMission } from "@rc/ui";
 import { describe, expect, it } from "vitest";
 
 import { autosaveRing, checkpointRing, quickSlot } from "./cities";
@@ -11,7 +11,7 @@ import { content, damage, fromNewerVersion, memoryFiles, missions, revive, stamp
 
 const { calendar } = content;
 
-function setup(store: TestStore = testStore(), protect?: () => Promise<boolean | null>) {
+function setup(store: TestStore = testStore(), protect?: () => Promise<boolean | null>, later: { offered?: () => Promise<readonly OfferedMission[]>; prepare?: (id: string) => Promise<unknown> } = {}) {
   const files = memoryFiles();
   const opened: CityStart<Sim>[] = [];
   const notices: (FrontNotice | null)[] = [];
@@ -19,6 +19,7 @@ function setup(store: TestStore = testStore(), protect?: () => Promise<boolean |
   const bridge = createFrontBridge<Sim>({
     saves: store.saves, storage: store.storage, calendar, version: "test-build", missions, revive, files,
     ...(protect === undefined ? {} : { protect }),
+    ...later,
     open: (start) => void opened.push(start),
     notify: (notice) => void notices.push(notice),
   });
@@ -397,5 +398,26 @@ describe("the notice about where the saves are kept (FR-SAVE-11)", () => {
     const silent = setup();
     await silent.bridge.idle();
     expect(silent.bridge.state().storageNotice).toBe(false);
+  });
+});
+
+describe("a later mission of the front bridge", () => {
+  const second: OfferedMission = { id: "m02_clay_and_reed", titleKey: "mission.m02_clay_and_reed.title" };
+
+  it("is offered once it is reached, and opens a folder of its own", async () => {
+    const f = setup(testStore(), undefined, { offered: () => Promise.resolve([second]) });
+    await f.bridge.idle();
+    expect(f.bridge.state().offered).toEqual([second]);
+    f.bridge.newGame(second.id);
+    await f.bridge.idle();
+    expect(f.opened).toEqual([{ kind: "new", folder: "city-1", mission: second.id }]);
+  });
+
+  it("that cannot be fetched is said, and nothing is opened", async () => {
+    const f = setup(testStore(), undefined, { prepare: () => Promise.reject(new Error("no network")) });
+    f.bridge.newGame(second.id);
+    await f.bridge.idle();
+    expect(f.opened).toEqual([]);
+    expect(f.lastNotice()).toMatchObject({ tone: "failed", textKey: "ui.title.mission.notFetched", nextKey: "save.next.connect" });
   });
 });

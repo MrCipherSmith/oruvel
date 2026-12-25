@@ -1,4 +1,4 @@
-// The game (M1): mission 1 on its frozen map, played with mouse and keyboard. This file only
+// The game: a mission on its frozen map, played with mouse and keyboard. This file only
 // joins the parts: the loop steps the simulation, the view draws it, the bridge tells the
 // interface, the router gives pointer and keys to the tools and the camera, and the autosave
 // keeps the city. No rule lives here.
@@ -14,6 +14,7 @@ import {
 } from "@rc/ui";
 
 import { AUTOSAVE_TUNABLES, createAutosaver } from "./autosave";
+import { missionAfter, missionNames, noteWin, victoryLetterOf } from "./campaign";
 import { createFloodOutlook } from "./guide/floodOutlook";
 import { createGuidance } from "./guide/guidance"; // guidance
 import { createSignPointer } from "./guide/signPointer"; // signs over buildings
@@ -23,6 +24,7 @@ import {
   type CameraPose, type DraftState, type EventSource, type MapSurface,
 } from "./input";
 import { browserClock, browserFrames, createGameLoop, createSimBridge } from "./loop";
+import { loadMission } from "./mission";
 import type { MusicDebug } from "./music/music";
 import { createTownMood, type TownMood } from "./music/townMood";
 import { showNotice, type NoticeAction } from "./notice";
@@ -34,7 +36,7 @@ import type { AppUpdate } from "./pwa";
 import { browserFiles } from "./saves/browserPorts";
 import { autosaveRing } from "./saves/cities";
 import { createSaveSession } from "./saves/session";
-import { reviveCity } from "./saves/revive";
+import { reviveWithItsMission } from "./saves/revive";
 import { createDrawRate, createSlowWatch } from "./settings/picture";
 import { PICTURE_BACK_MS } from "./settings/tunables";
 import type { GameStart } from "./start";
@@ -319,7 +321,12 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     tickMs: content.calendar.tickMs,
   });
   const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
+  /** The mission the player moves on to after the victory, or null. */
+  const next = missionAfter(mission.id);
+  const victoryLetter = victoryLetterOf(mission.id);
   const bridge = createSimBridge({ sim: city, content, mission, loop, clock: browserClock, hotkeys: hotkeyCaps(isMac),
+    ...(next === null ? {} : { nextMissionKey: next.titleKey }),
+    ...(victoryLetter === null ? {} : { victoryLetterKey: victoryLetter }),
     goodPicture: (goodId) => bookPictures("goods", goodId),
     carriesKey(kindId, loaded) {
       const thing = walkerThing(kindId, loaded);
@@ -670,8 +677,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   // Saves by hand, the quick save and load, the yearly checkpoint, the menu (saves/session.ts).
   const session = createSaveSession({
     saves, storage: start.storage, calendar: content.calendar, version: __BUILD_ID__,
-    missions: (id) => (id === mission.id ? { townKey: mission.townKey, missionKey: mission.titleKey } : null),
-    revive: (doc) => reviveCity(content, doc),
+    missions: missionNames,
+    revive: reviveWithItsMission,
     files: browserFiles(),
     folder: start.city.folder,
     openedFrom: opened?.slotId ?? null,
@@ -731,9 +738,24 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     if (document.visibilityState === "hidden") saveOnLeave();
   });
 
+  // ---- The way on (D_m2_opens): a win opens the next mission, and "move on" leaves for it. ----
+  const noteVictory = (): void => void noteWin(start.storage, mission.id).catch((error: unknown) => console.error(error));
+  // A town that was won before the note existed is noted when it is opened again.
+  if (cityView.mission.wonTick >= 0) noteVictory();
+  loop.onEvent("missionWon", () => {
+    noteVictory();
+    // The next town's files are on their way while the player reads the letter.
+    if (next !== null) void loadMission(next.id).catch(() => undefined);
+  });
+  loop.onEvent("missionContinued", (event) => {
+    if (event.choice !== "moveOn" || next === null) return;
+    // Not inside the step that took the answer: the interface hears of it first.
+    window.setTimeout(() => void session.leaveFor({ kind: "new", mission: next.id }).catch(halt), 0);
+  });
+
   // ---- A lost town (D_town_lost): its last evening, then its last screen. ----
   const ending = createTownEnding({
-    view: cityView, content, townKey: mission.townKey, language: () => settings.language,
+    view: cityView, content, townKey: mission.townKey, missionId: mission.id, language: () => settings.language,
     root, pictureHost: element("picture"), pictureAsked: params.picture,
     lessMovement: () => settings.calm,
     tileToClient: (x, y) => view.tileToClient(x, y),
