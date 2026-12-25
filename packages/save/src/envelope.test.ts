@@ -34,8 +34,8 @@ function withFlippedBit(envelope: SaveEnvelope, at: number): SaveEnvelope {
 }
 
 describe("a save of realistic size", () => {
-  // 448 x 448 tiles: about 44,000 road tiles, 25,000 buildings and 2,500 wardens on patrol.
-  const city = bigCity(448, 700);
+  // 440 x 440 tiles: about 42,000 road tiles, 24,000 buildings and 2,400 wardens on patrol. The game's own cap is 1,000 buildings.
+  const city = bigCity(440, 700);
   const hashAtSave = city.sim.hash();
   const doc = city.sim.serialize();
 

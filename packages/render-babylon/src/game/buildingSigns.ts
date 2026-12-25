@@ -15,7 +15,7 @@
 // that name a building, and once a day); a frame only turns and sizes the plates again when
 // the camera has turned or zoomed.
 
-import { loadSignPictures, SIGN_FORMS, SIGN_KINDS, type ContentDb, type SignForm, type SignKind, type SignPicture, type ViewSignsDef } from "@rc/content";
+import { loadSignPictures, SIGN_FORMS, SIGN_PICTURES, type ContentDb, type SignForm, type SignKind, type SignPicture, type SignPictureKind, type ViewSignsDef } from "@rc/content";
 import type { SlotName } from "@rc/asset-kit";
 import type { SimView } from "@rc/sim-core";
 
@@ -43,7 +43,13 @@ const LIT_STEP = 60;
 /** Pixels between two signs of one building. */
 const BESIDE_GAP = 2;
 
-interface Standing extends PlannedSign {
+/** Stands in the place of a building's id for the sign over a caravan: no building has it. */
+const OVER_VISITORS = -2;
+/** Tiles above the ground at which that sign's pointer ends: clear of a person's head with a jar on it. */
+const VISITORS_HEIGHT = 1.35;
+
+interface Standing extends Omit<PlannedSign, "kind"> {
+  readonly kind: SignPictureKind;
   /** The point of the roof, in world units. */
   readonly x: number;
   readonly y: number;
@@ -52,8 +58,9 @@ interface Standing extends PlannedSign {
 
 /** A sign as it is on the screen now, in client pixels. */
 export interface SignOnScreen {
+  /** Below 0 for the sign over a caravan. */
   readonly building: number;
-  readonly kind: SignKind;
+  readonly kind: SignPictureKind;
   readonly full: boolean;
   /** The tip of its pointer. */
   readonly x: number;
@@ -94,7 +101,7 @@ function geometryOf(picture: SignPicture): SourceGeometry {
 }
 
 export class BuildingSigns {
-  private readonly sets = {} as Record<SignKind, Record<SignForm, InstanceSet>>;
+  private readonly sets = {} as Record<SignPictureKind, Record<SignForm, InstanceSet>>;
   private readonly pointer: number;
   private readonly border: number;
   private signs: Standing[] = [];
@@ -116,7 +123,7 @@ export class BuildingSigns {
     const { pictures, pointer, border } = loadSignPictures();
     this.pointer = pointer;
     this.border = border;
-    for (const kind of SIGN_KINDS) {
+    for (const kind of SIGN_PICTURES) {
       const forms = {} as Record<SignForm, InstanceSet>;
       for (const form of SIGN_FORMS) {
         const source = geometryOf(pictures[kind][form]);
@@ -131,19 +138,19 @@ export class BuildingSigns {
   }
 
   /** How many buildings carry a sign of a kind. */
-  count(kind: SignKind): number {
+  count(kind: SignPictureKind): number {
     return this.signs.reduce((sum, sign) => sum + (sign.kind === kind ? 1 : 0), 0);
   }
 
   /** How many signs are drawn in full now. */
   get full(): number {
-    return SIGN_KINDS.reduce((sum, kind) => sum + this.sets[kind].full.count, 0);
+    return SIGN_PICTURES.reduce((sum, kind) => sum + this.sets[kind].full.count, 0);
   }
 
   /** Re-reads every building. */
   refresh(): void {
     const { buildings, grid } = this.view;
-    this.signs = planSigns(this.view, this.content, this.tuning).flatMap((sign): Standing[] => {
+    this.signs = [...this.overVisitors(), ...planSigns(this.view, this.content, this.tuning).flatMap((sign): Standing[] => {
       const roof = this.buildings.roofOf(sign.building);
       if (roof === null) return [];
       const x = buildings.x[sign.slot] ?? 0;
@@ -158,8 +165,21 @@ export class BuildingSigns {
         // As the building's own model is turned (`writeTurnedMatrix`).
         x: x + w / 2 + roof.x * c + roof.z * s, y: footprintTop(this.field, x, y, w, h) + roof.y, z: this.field.height - y - h / 2 - roof.x * s + roof.z * c,
       }];
-    });
+    })];
     this.stale = true;
+  }
+
+  /** The sign over the caravan that stands at the granary (D_visiting_caravan). It stands still there, so its tile is all that is asked. */
+  private overVisitors(): Standing[] {
+    const visit = this.view.mission.visitors();
+    if (visit?.stage !== "standing") return [];
+    const { walkers } = this.view;
+    const tile = walkers.fromTile[walkers.slotOf(visit.walker)] ?? -1;
+    if (tile < 0) return [];
+    const { width, height } = this.field;
+    const x = tile % width;
+    const y = (tile - x) / width;
+    return [{ building: OVER_VISITORS, slot: -1, kind: "caravan", full: true, index: 0, of: 1, x: x + 0.5, y: footprintTop(this.field, x, y, 1, 1) + VISITORS_HEIGHT, z: height - y - 0.5 }];
   }
 
   /** Shows the signs of one building in full and before all others, or of none (-1). */
@@ -191,7 +211,7 @@ export class BuildingSigns {
     const right = [-Math.sin(alpha), 0, Math.cos(alpha)] as const;
     const up = [-Math.cos(alpha) * Math.cos(beta), Math.sin(beta), -Math.sin(alpha) * Math.cos(beta)] as const;
     const eye = [Math.cos(alpha) * Math.sin(beta), Math.cos(beta), Math.sin(alpha) * Math.sin(beta)] as const;
-    for (const kind of SIGN_KINDS) for (const form of SIGN_FORMS) this.sets[kind][form].clear();
+    for (const kind of SIGN_PICTURES) for (const form of SIGN_FORMS) this.sets[kind][form].clear();
     this.signs.forEach((sign, order) => {
       const lit = sign.building === this.litBuilding;
       const set = this.sets[sign.kind][sign.full || lit ? "full" : "small"];
@@ -211,7 +231,7 @@ export class BuildingSigns {
         out[slot * 16 + 12 + axis] = (axis === 0 ? sign.x : axis === 1 ? sign.y : sign.z) + r * aside + e * nearer;
       }
     });
-    for (const kind of SIGN_KINDS) for (const form of SIGN_FORMS) this.sets[kind][form].flush();
+    for (const kind of SIGN_PICTURES) for (const form of SIGN_FORMS) this.sets[kind][form].flush();
   }
 
   /** Every sign as it is on the screen now. */
@@ -226,10 +246,11 @@ export class BuildingSigns {
   }
 
   /** The sign under a point of the screen, `reach` pixels around each still counted to it: the one whose middle is nearest. */
-  at(clientX: number, clientY: number, reach: number, project: Projector): SignOnScreen | null {
+  at(clientX: number, clientY: number, reach: number, project: Projector, overVisitors = false): SignOnScreen | null {
     let best: SignOnScreen | null = null;
     let bestAway = Number.POSITIVE_INFINITY;
     for (const sign of this.onScreen(project)) {
+      if (overVisitors !== (sign.building === OVER_VISITORS)) continue;
       const half = sign.size * (0.5 + this.border);
       if (Math.abs(clientX - sign.x) > half + reach || clientY < sign.top - reach || clientY > sign.y + reach) continue;
       const away = Math.hypot(clientX - sign.x, clientY - (sign.top + sign.y) / 2);
@@ -242,7 +263,7 @@ export class BuildingSigns {
 
   /** The kinds of sign a building carries. */
   of(building: number): SignKind[] {
-    return this.signs.filter((sign) => sign.building === building).map((sign) => sign.kind);
+    return this.signs.filter((sign) => sign.building === building).flatMap((sign) => (sign.kind === "caravan" ? [] : [sign.kind]));
   }
 
   /**
@@ -275,11 +296,13 @@ export class BuildingSigns {
 export interface SignPort {
   /** The sign under a point, `reach` pixels around each still counted to it, or null. */
   at(clientX: number, clientY: number, reach: number): SignOnScreen | null;
+  /** Whether the sign over a caravan is under a point; `at` never answers with it. */
+  visitorsAt(clientX: number, clientY: number, reach: number): boolean;
   /** The building whose body is under a point, or -1; the ground behind its roof counts to it. */
   bodyAt(clientX: number, clientY: number): number;
   /** The kinds of sign a building carries. */
   of(building: number): readonly SignKind[];
-  /** Every sign as it is on the screen now. */
+  /** Every sign as it is on the screen now, the one over a caravan with them. */
   all(): readonly SignOnScreen[];
   /** Shows the signs of one building in full and before all others, or of none (-1). */
   light(building: number): void;
@@ -290,6 +313,10 @@ export function signPort(signs: BuildingSigns, startProjecting: () => void, proj
     at(clientX, clientY, reach) {
       startProjecting();
       return signs.at(clientX, clientY, reach, project);
+    },
+    visitorsAt(clientX, clientY, reach) {
+      startProjecting();
+      return signs.at(clientX, clientY, reach, project, true) !== null;
     },
     bodyAt: (clientX, clientY) => signs.bodyAt(rayAt(clientX, clientY)),
     of: (building) => signs.of(building),

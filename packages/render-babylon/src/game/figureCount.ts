@@ -8,18 +8,20 @@
 //
 // Nothing this file reaches when it runs may be the 3D engine; a test follows its imports.
 
-import { loadFigures, loadStreetLife, type ContentDb } from "@rc/content";
+import { loadFigures, loadPackAnimals, loadStreetLife, type ContentDb } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 
-import { figuresOfWalker, postOf } from "./posts.js";
+import { figuresOfWalker, isAblazeOrRubble, postOf } from "./posts.js";
 import { emptyPerson, STREET_DOINGS } from "./streetLife.js";
 import { streetOf } from "./streetWorld.js";
 
 export interface FigureCount {
-  /** The people of the rules' walkers: a family of three is three. */
+  /** The people of the rules' walkers: a family of three is three. The donkeys behind a drover count as people: they are drawn as people are. */
   readonly walkers: number;
   /** Those who stand at their work: wardens on watch posts, vendors at stalls. */
   readonly posts: number;
+  /** The donkeys that stand in the yards of stores. */
+  readonly yards: number;
   /** Townspeople out of doors, who are for the picture only. */
   readonly townspeople: number;
   /**
@@ -32,8 +34,10 @@ export interface FigureCount {
 /** A counter for one city. Make a new one when the city is loaded anew: it holds on to its view. */
 export function figureCounter(view: SimView, content: ContentDb): () => FigureCount {
   const { kinds } = loadFigures();
+  const { followers, yards: places } = loadPackAnimals();
   /** How many people a walker of each kind has at most, by the kind's index. */
   const most = content.walkers.kinds.map((kind) => 1 + (kinds[kind.id]?.company.length ?? 0));
+  const led = content.walkers.kinds.map((kind) => followers[kind.id] ?? 0);
   const tuning = loadStreetLife();
   const street = streetOf(view, content, tuning);
   const person = emptyPerson();
@@ -41,17 +45,24 @@ export function figureCounter(view: SimView, content: ContentDb): () => FigureCo
     const { walkers, buildings } = view;
     let ofWalkers = 0;
     for (let slot = 0; slot < walkers.slots; slot++) {
-      if (walkers.alive[slot] === 1) ofWalkers += figuresOfWalker(most[walkers.kind[slot] ?? 0] ?? 1, walkers.amount[slot] ?? 0);
+      if (walkers.alive[slot] === 1) {
+        const kind = walkers.kind[slot] ?? 0;
+        ofWalkers += figuresOfWalker(most[kind] ?? 1, walkers.amount[slot] ?? 0) + (led[kind] ?? 0);
+      }
     }
     let posts = 0;
     for (let slot = 0; slot < buildings.slots; slot++) if (postOf(view, content, slot) !== null) posts++;
+    let yards = 0;
+    for (let slot = 0; slot < buildings.slots; slot++) {
+      if (buildings.alive[slot] === 1 && buildings.packAnimal[slot] === 1 && !isAblazeOrRubble(buildings, slot) && places[content.buildings[buildings.kind[slot] ?? -1]?.id ?? ""] !== undefined) yards++;
+    }
     let townspeople = 0;
     street.each(view.tick, person, () => {
-      if (ofWalkers + posts + townspeople >= tuning.townspeopleUntil) return false;
+      if (ofWalkers + posts + yards + townspeople >= tuning.townspeopleUntil) return false;
       townspeople++;
       return true;
     });
-    return { walkers: ofWalkers, posts, townspeople, all: ofWalkers + posts + townspeople };
+    return { walkers: ofWalkers, posts, yards, townspeople, all: ofWalkers + posts + yards + townspeople };
   };
 }
 
@@ -72,7 +83,7 @@ export function harvestersSeen(view: SimView, content: ContentDb): (time: number
   const { width } = view.grid;
   return (time) => {
     const now = count();
-    let room = tuning.townspeopleUntil - now.walkers - now.posts;
+    let room = tuning.townspeopleUntil - now.walkers - now.posts - now.yards;
     const plots = new Map<number, CrewSeen>();
     street.each(time, person, () => {
       if (room-- <= 0) return false;

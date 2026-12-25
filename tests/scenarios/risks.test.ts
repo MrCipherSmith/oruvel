@@ -190,6 +190,23 @@ describe("collapse", () => {
     book.check();
   });
 
+  it("a pack donkey in the yard stays with the place, as after a fire, and works again when it is rebuilt; clearing the rubble gives it up", () => {
+    const [x, y] = AT.granary;
+    const town = altered(copy(plain, sure), ({ column }) => {
+      column("wear")[slotOf2(plain, AT.granary)] = eventAt;
+      column("packAnimal")[slotOf2(plain, AT.granary)] = 1;
+    }, sure);
+    const kind = content2.buildings[kindOf("granary")];
+    while (town.eventsOf("buildingCollapsed").length === 0) town.run(town.view.tick + 1);
+    const donkey = (): number => town.view.buildings.packAnimal[slotAt(town.view, x, y)] ?? -1;
+    expect([town.view.buildings.rubbleFrom(slotAt(town.view, x, y)), donkey(), town.view.buildings.workersNeeded(slotAt(town.view, x, y))]).toEqual(["wear", 1, 0]);
+    const cleared = copy(town, sure);
+    expect(town.order({ kind: "rebuild", x, y })).toEqual([]);
+    expect([donkey(), town.view.buildings.workersNeeded(slotAt(town.view, x, y))]).toEqual([1, (kind?.workers ?? 0) - (kind?.storage?.packAnimalHands ?? 0)]);
+    expect(cleared.order(demolishArea(x, y, x, y))).toEqual([]);
+    expect(Array.from(cleared.view.buildings.packAnimal).some((one) => one !== 0)).toBe(false);
+  });
+
   it("clearing the rubble gives the goods up, and the book of goods says so", () => {
     const start = copy(plain, sure);
     fillGranary(start);

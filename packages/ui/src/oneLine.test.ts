@@ -21,6 +21,14 @@ describe("the one place for news", () => {
     expect(place([info(1), line(2, { severity: "notice" })])).toBe("none");
   });
 
+  it("lets a caravan that waits have the line when nothing warns, nobody speaks and the player is not building", () => {
+    const guest = line(1, { severity: "notice", topic: "caravan.here" });
+    expect(place([guest, info(2)])).toBe("line 1 +0");
+    expect(place([line(2), guest])).toBe("line 2 +0");
+    expect(place([guest], true)).toBe("voice");
+    expect(place([guest], false, true)).toBe("none");
+  });
+
   it("shows the newest warning and counts the others; news that is none is not in the count", () => {
     expect(place([line(1), info(2), line(3)])).toBe("line 3 +1");
   });

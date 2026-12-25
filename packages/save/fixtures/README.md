@@ -22,6 +22,7 @@ saves players have.
 | `v11-mission-2.rcsave` | 11 | `pnpm --filter @rc/settler scenes2`, then `pnpm --filter @rc/save fixture mission-2 --from <folder>/families.rcsave` | a town of mission 2 on its own map and data set 2, as the scripted settler (seed 1) has it at tick 27,880: the end of year 3, 302 residents, the hall at work, workshops with their book of goods, orders sent, knots tied, and ten families announced. The check takes the data of the mission a file names; with data set 1 this one is refused |
 | `v12-mission-2.rcsave` | 12 | the same two commands, run before version 13 | the same kind of town one version later, with buildings that may be turned: the last town of mission 2 in which nothing wore and nobody fell ill. Its save gets the mender's yard among the buildings it may put up (`migrations/v12_to_v13.ts`) |
 | `v13-scripted-city.rcsave` | 13 | `pnpm --filter @rc/save fixture` | the scripted city with the columns and counters of wear, sickness and discontent, all at rest: a town of data set 1 has none of these rules; `tests/scenarios/risks.test.ts` saves and loads a town in the middle of them |
+| `v14-scripted-city.rcsave` | 14 | `pnpm --filter @rc/save fixture` | the same city with a caravan standing by the granary when the save is taken: five units of barley were sold to it, a jar of dates and a pack donkey bought. The treat is still at work, the donkey lives in the granary's yard, and the caravan's purse holds 205 rings |
 
 All of it is this project's own: a map and a list of orders written for this purpose.
 

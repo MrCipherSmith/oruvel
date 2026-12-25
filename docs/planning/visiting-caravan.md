@@ -1,10 +1,12 @@
-# The visiting caravan (a proposal)
+# The visiting caravan
 
-Status, 25 December 2026: **a proposal, nothing is built.** The owner asked for it in two messages: caravans that come
+Status, 25 December 2026: **approved by the owner with the recommended terms, and built** (`D_visiting_caravan`, FR-TRAD-10).
+Section 9 says what differs from the text below and what was measured on the built rule; sections 1 to 8 are the proposal as it
+was approved. The drover, the donkeys and the jar have their models (`D_caravan_figures`). The owner asked for it in two messages: caravans that come
 now and then and trade, more rarely some from far countries; and, with a picture of a town in year 7 (2,380 barley,
 117 rings, 184 of 250 residents, granaries without hands), a shop in which to sell the surplus and buy something.
 
-**Measured** means runs of the scripted settler, some with a rough form of the rule patched into a throwaway copy of the
+**Measured** (in sections 1 to 8) means runs of the scripted settler before the build, some with a rough form of the rule patched into a throwaway copy of the
 simulation; no file of the game was changed. **Guess** means nobody has run it. Every number is a provisional starting
 value for a data file. The settler is not a person: its runs compare rules, they do not predict players.
 
@@ -129,8 +131,8 @@ Tunables: visits Thresh and Sprout from Thresh of year 2; 48 days; 50 residents;
 
 ## 5. The shop window
 
-Pictures were drawn as a mock-up outside the repository: upright, sideways and wide. The picture of the drover, the jar and
-the donkey in them are stand-ins.
+Pictures were drawn as a mock-up outside the repository: upright, sideways and wide. The pictures of the drover, the jar and
+the donkey in them were stand-ins; the built shop shows the models of the game.
 
 **Two sides, "We sell" and "We buy", not one signed row.** The owner asked to sell and then buy; the prices of the two
 directions differ; and on a phone a minus before an amount would have to be learned. Upright the sides stand one
@@ -200,3 +202,83 @@ barley and sells dates. The donkey as a ware follows at once.
    much as we have, which makes barley the only business worth doing.
 4. **Where next, after mission 1?** (a) caravans of your own finished towns, *recommended*; (b) guests from far countries;
    (c) the same caravan in mission 2, beside Naveth's order.
+
+## 9. As built
+
+The owner's answers to section 8: 1a, 2a, 3a, 4a. The terms are the ones recommended. No number was changed after measuring, although three weak plans miss a band: see the end of this section.
+
+**What differs from the proposal.**
+
+| Proposal | Built | Why |
+|---|---|---|
+| a *working* granary is needed | a sound granary on a road, hands or not | the town the caravan was asked for has granaries without hands; it could never have been visited |
+| no way in: the visit is dropped | the same, and the log says so; a town that is not fit within 24 days is passed over without a word | nothing happened that the player could have seen |
+| the purse grows when "nearly all of it" was taken | it grows when they have *paid out* as much as they brought, less the price of one unit | rings the town pays them do not hide a good visit |
+| a deal may not lead into debt | the same; a purse in debt already may sell, and buy for what the sale brings | selling is the way out of a debt |
+| a treat bought while one lasts | what is left is shared out over everybody treated, rounded up to a day | neither lost nor stretched |
+| undo | the placement of a granary whose donkey was paid for cannot be taken back | the donkey would vanish with 60 rings |
+| the shop on a phone | one row has its sentence across the whole width, and upright the plate steps back while something is built | nothing scrolls at 402x874, 667x375, 826x378 and 1280x800; at 360x740 the rows scroll by up to 31 px between head and foot |
+| "довольство" in the texts | "настроение" | it is the word the game uses for mood everywhere else |
+| a donkey stays through fire | through a collapse from wear as well; it goes when the rubble is cleared | the two leave the same rubble (`D_m2_risks`) |
+| Tulven may say a line | the Herald's card only | no line was recorded; the card says it |
+
+**Measured on the built rule** (`pnpm balance --seeds 20 --plan <plan> --trade <policy>`, 6 years each; wins, median day and
+latest day of the victory).
+
+"weigh" means that the Council's questions are weighed; else they are declined. "Treats" buys dates and donkeys whenever the
+purse holds more than the plan's small floor; "all" also sells the bread.
+
+| Plan | off | spare | treats | all |
+|---|---|---|---|---|
+| shipped | 20, 581, 637 | 20, 581, 637 | 20, 589, 1264 | 19, 821, 1301 |
+| shipped, weigh | 20, 581, 639 | 20, 581, 639 | 20, 581, 821 | 19, 821, 1301 |
+| guided | 20, 581, 614 | 20, 581, 614 | 20, 581, 709 | 20, 592, 821 |
+| guided, weigh | 20, 581, 614 | 20, 581, 614 | 20, 581, 757 | not run |
+| spend-all-at-once | 20, 640, 905 | 20, 640, 905 | 20, 690, 1303 | 19, 823, 1302 |
+| bad-post | 20, 591, 636 | 20, 591, 636 | 20, 581, 1310 | not run |
+| no-post | 19, 614, 1059 | 19, 614, 1059 | **18**, 592, 685 | **8**, 821, 1061 |
+| stalls-off | 20, 710, 1239 | 20, 710, 1239 | **17**, 732, 1190 | not run |
+| waste-all-at-once | 8, 1059, 1300 | 8, 1059, 1300 | **2**, 1232, 1300 | not run |
+| newcomer | 2 | 2 | 2 | not run |
+| newcomer-stalls-off | 1 | 1 | 1 | not run |
+| no-stall | 0 | 0 | 0 | not run |
+
+**Against the bands of section 4.**
+
+- *Ignored, or used for the surplus only* ("off", "spare"): held in every plan; "spare" moves no win.
+- *"Treats" wins as today*: held in nine of twelve rows, **missed in three weak towns** (bold). The median within 15 days in the shipped
+  and the guided plan: held.
+- *"All" loses at most 2 of 20*: held in the shipped, guided and spend-all-at-once plans, **missed in no-post** (8 wins against 19). No
+  town was emptied by it.
+- *At most 600 rings of trade a year*: held for what is left after purchases (600 at most). Sales alone reached 939, because what
+  the town buys fills the caravan's purse again.
+- **Not foreseen by the proposal:** in the no-post plan "treats" left seven of 20 towns with under 20 residents after six years, most of
+  them after their victory; without purchases none had under 136.
+
+**Why.** The rings, not the mood. With dates that lift no mood the same towns emptied; with a donkey as the only ware none did. In the seed
+that was followed day by day the town spent its purse on dates, stood at 41 rings, and could not rebuild after fires: 20 ruins, no
+granary, no harvest brought in. The same seed without purchases never had a ruin standing on the days looked at.
+
+**What was tried** ("treats", 20 seeds; wins, and towns with under 60 residents at the end).
+
+| Change | no-post | stalls-off | waste-all-at-once |
+|---|---|---|---|
+| as built | 18, 7 | 17, 1 | 2, 4 |
+| 30 residents a jar | 19, 7 | - | - |
+| 40 residents a jar | 19, 6 | 19, 1 | 4, 5 |
+| 5 rings a jar | - | 18, 1 | 5, 4 |
+| no mood from dates | 18, 6 | - | - |
+| the buyer keeps 150 rings | 20, 6 | 19, 1 | 7, 3 |
+| the buyer keeps 250 rings | 19, 6 | 20, 2 | 8, 3 |
+| nothing bought ("off") | 19, 0 | 20, 0 | 8, 3 |
+
+Dates at half the cost do not bring the wins back, so **the approved terms were left as they are**. A buyer who keeps 250 rings wins as
+often as one who buys nothing, but the towns without a watch post still empty later. The shop therefore **warns** when a purchase leaves less
+than the 100 rings under which the Council calls a purse low; it does not forbid. The warning is not measured: the settler does not read it.
+Open for the owner: whether a warning is enough, or purchases should stop at a floor. `--trade-keep <rings>` plays such a floor.
+
+**Measured again after the join with wear and sickness** (10 seeds, shipped plan, against the branch without the caravan). With nobody
+trading every town of mission 1 and of mission 2 (8 years) wins on the same day as before: median 581 and 1440, 10 of 10 each.
+Of the settler's other numbers one differs that is no figure of the picture: in one town of mission 1 the granaries hold 194 in place of 214 units
+in year 6, long after its victory. The two runs are the same until day 1372, while a caravan stands there; the likely cause is that the drover takes a
+place in the list of walkers and two people who fetch grain on the same day do so in another order. "Treats" wins 10 of 10, median 581, latest 904.

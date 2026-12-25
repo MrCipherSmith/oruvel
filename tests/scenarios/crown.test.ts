@@ -3,7 +3,7 @@
 // decision D_m2_streets_and_crown). The town is that of purse-town.ts.
 import { describe, expect, it } from "vitest";
 import type { Command, KnotAnswer, WareOrderAnswer } from "../../packages/sim-core/src/index";
-import { SimLoadError, createSim, loadSim } from "../../packages/sim-core/src/index";
+import { RUIN_RUBBLE, SimLoadError, createSim, loadSim } from "../../packages/sim-core/src/index";
 import { bookkeeper, goodOf } from "./chain-town";
 import { demolishArea, placeBuilding, placeLots } from "./dsl";
 import { AT, content2, fillGranary, mission2, onLine, playMonths, purseTown, slotOf2 } from "./purse-town";
@@ -172,6 +172,19 @@ describe("Naveth's order (task 3.6)", () => {
     expect(town.eventsOf("wareOrderClosed")).toMatchObject([{ asked: 40, taken: 40, sent: 40, amount: 320, next: 60 }]);
     toYearThree(town);
     expect(open(town).asked).toBe(60);
+  });
+
+  it("what lies under the rubble of a yard is neither offered nor sent", () => {
+    const whole = ordered.fork();
+    const doc = whole.sim.serialize();
+    (doc.buildings.columns["ruin"] as Uint8Array)[slotOf2(whole, YARD)] = RUIN_RUBBLE;
+    const sim = loadSim(content2, doc);
+    expect(sim.view.mission.order()?.goods.map((row) => row.stored)).toEqual([0, 0]);
+    sim.enqueue({ kind: "answerWareOrder", answer: "all" });
+    while (sim.view.tick < (LAST_DAY + 1) * TICKS_PER_DAY + 1) sim.step();
+    // Nothing went, so the order of the new year asks for the least.
+    expect(sim.view.mission.order()).toMatchObject({ asked: 20, answered: false });
+    expect(sim.view.buildings.stock(slotOf2(whole, YARD), goodOf("baskets"))).toBe(400);
   });
 
   it("goes by itself on the last day, as far as the stores hold it", () => {

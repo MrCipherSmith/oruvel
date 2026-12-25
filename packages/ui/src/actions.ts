@@ -7,9 +7,10 @@ import type { Command } from "@rc/sim-core";
 import { BUILD_CATEGORIES } from "./bridge";
 import type { BuildCategoryId, InspectorActionId, SelectionRef, ShowMeTarget, SpeedStep, ToolChoice, UiBridge } from "./bridge";
 import { closeMenuLayer } from "./gameMenu";
-import { closeGuidanceLayer, questionWords, setQuestionOpen } from "./guidance"; // guidance
+import { closeGuidanceLayer, questionWords, setQuestionOpen, setShopOpen } from "./guidance"; // guidance
 import { closeOverviewLayer, overview, overviewPort } from "./overview";
 import { closeBookLayer } from "./refbook";
+import { dealCommand, dealNow, shopOpen, visitors } from "./shop";
 import * as store from "./store";
 import { closeCouncilLayer, councilPage, councilShown, councilTabs, orderWithRaised, town, type CouncilPage, type OrderShare } from "./town";
 import { closeVoiceLayer } from "./voice"; // voice
@@ -268,6 +269,14 @@ export function continueMission(choice: "stayAndGovern" | "moveOn"): void {
 export function answerQuestion(take: boolean): void {
   enqueueCommand({ kind: "answerQuestion", take });
   setQuestionOpen(false);
+}
+
+/** Closes the deal with the caravan as it is chosen, all of it or nothing. The shop goes with it. */
+export function closeDeal(): void {
+  const sample = visitors.value;
+  if (sample === null || !shopOpen.value || dealNow.value.problem !== null) return;
+  enqueueCommand({ kind: "tradeWithVisitors", ...dealCommand(sample, dealNow.value) });
+  setShopOpen(false);
 }
 
 // ---------------------------------------------------------------------------------------

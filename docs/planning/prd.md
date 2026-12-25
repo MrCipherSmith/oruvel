@@ -522,6 +522,7 @@ Default sector order (T): Water and food; Safety and health; Storage and trade; 
 | FR-TRAD-07 | The Trade page shows income, spending and quota use per partner and good for this year and last, and warns when an import is set but funds are below `trade.lowFundsWarn`. |
 | FR-TRAD-08 | Trade pauses automatically when funds are below zero (imports only). |
 | FR-TRAD-09 | **Naveth's order** (mission 2 only). From the second year on, on the first day of the year, Naveth asks for an amount of household ware, which pots, baskets or both can fill. The player takes all of it, half or none; the order is a card with these three answers. "Send now" works from the goods yard until the last day of Dust; each unit pays the export price. An order filled in full makes the next one larger by `trade.orderStep`, up to `trade.orderMax`; one filled in part makes the next equal to what was sent, but at least `trade.orderMin`. Refusing changes nothing. It is not a promise and does not touch the Kept Word (FR-MISS-08). It needs no route, no Valley Map and no trade building; routes, imports and policies begin in mission 4. |
+| FR-TRAD-10 | **A visiting caravan** (mission 1; mission data may give one to another mission). In the months the mission names, from its first visit on, a drover with two pack donkeys walks in from the map's entry to the road beside the oldest granary, stands there for `trade.visitStay` days and leaves by the same way. It comes only to a town with `trade.visitResidents` residents, no fire, no month of hunger or thirst counted and a sound granary on a road; the condition is looked at daily for `trade.visitWait` days, then the visit is dropped. While they stand, the player sells goods and buys wares in one deal: all of it or nothing, at fixed prices, never beyond the stores, their purse or ours. Their purse is in sight; what the town buys goes into it, and a visit that empties it brings a larger one, up to a limit. The shop shows for every good what the town needs until the next harvest and warns when a sale leaves less; it also warns when a purchase leaves the purse low (`lowFundsBelow`). Ignoring them costs nothing. It needs no trade building and no route, and is not a petition. |
 
 | Key | Provisional value |
 |---|---|
@@ -532,6 +533,9 @@ Default sector order (T): Water and food; Safety and health; Storage and trade; 
 | `trade.importMarkup` | import price = 140% of base price; export = 80% |
 | `trade.lowFundsWarn` | 200 rings |
 | `trade.orderFirst` / `orderStep` / `orderMax` / `orderMin` | 40 / 20 / 120 / 20 units. 40 units pay 320 to 384 rings (8 a basket, 9.6 a pot), about a third of the finished town's yearly result; 120 is one workshop's year (8.10 B2). Starting values, to be confirmed by settler runs |
+| `trade.visitMonths`, `trade.visitWait`, `trade.visitStay`, `trade.visitResidents` | mission 1: Thresh and Sprout, from Thresh of year 2; 24 days; 48 days; 50 residents |
+| `trade.visitPurse` | 150 rings, 50 more after a visit that paid out all of it, up to 300 |
+| Prices of the visit in mission 1 | barley is bought at 3; a jar of dates costs 10 (a treat for 20 residents, mood up to +10 for 48 days), a pack donkey 60 (its granary needs 2 hands less, for good; one for each granary) |
 
 Section 8.10 shows that these capacities cover the missions that lean on imports.
 
@@ -542,6 +546,11 @@ Section 8.10 shows that these capacities cover the missions that lean on imports
 - [ ] A boat route cannot be opened without a dock; the Valley Map names the dock as missing and offers a jump to the build dock entry.
 - [ ] A price-change event changes later trades only and appears in the Herald log.
 - [ ] Naveth's order: 40 units sent in full bring the export price and make the next order 60; 25 sent of 40 make it 25; 10 sent make it 20; an order refused leaves the next at the same size, and no answer changes a promise count.
+- [ ] A visiting caravan: on the first day of its month it sets out for a town that meets the condition, stands by the oldest granary, and is gone after its last day; a town with a fire is visited once the fire is out, or not at all after 24 days.
+- [ ] A deal of 50 barley and one donkey with a purse of 150 books 150 rings of income and 60 of spending on the line "Trade", leaves 60 rings in their purse and the granary with 4 hands needed in place of 6; one unit more is refused and changes nothing.
+- [ ] "All" never sells below what the residents eat until the next harvest, the goal and an accepted request of the Council; a sale by hand below it is possible and the row says for what it falls short.
+- [ ] A visit that ignores the caravan changes no number of the town; the next one brings the same purse. After a visit that paid out all of it the next brings 50 rings more, up to 300.
+- [ ] A town saved while the caravan walks, stands or leaves goes on after loading exactly as without the save.
 - [ ] Yearly totals on the Trade page equal the sum of trade events in the scenario.
 
 **Technical notes:** partners, quotas and prices are data (architecture "Trade"); caravans and boats are destination walkers; no dynamic market simulation.
@@ -1834,7 +1843,7 @@ These are design choices within the approved architecture, not architectural dec
 | US-003 Water, flood, farming | FR-WATR-01..04 (03 removed), FR-FLOD-01..09, FR-FARM-01..10 (04 removed) | G2, G3, G4 | P2, P3 | MAP-M2, SIM-X1, SIM-M5, REN-M10 | Yearly flood cycle and floodplain farming |
 | US-004 Labour | FR-LABR-01..09 | G3, G4 | P3 | SIM-S3, API-M1, SIM-M9 | Labour pool and employment |
 | US-005 Production, storage, cartage | FR-PROD-01..07, FR-STOR-01..06 | G2, G4 | P2 | SIM-M9, SIM-M12, API-M1 | Production chains, storage and cartage |
-| US-006 Trade | FR-TRAD-01..09 | G4 | P2 | SIM-M9, API-M1 | Trade |
+| US-006 Trade | FR-TRAD-01..10 | G4 | P2 | SIM-M9, API-M1 | Trade |
 | US-007 Keepers, vows and feasts | FR-RELG-01..12 | G3, G4 | P2, P6 | SIM-X4, ORG-M1, SIM-M9, SIM-M13 | Religion and festivals (amended rev 2) |
 | US-008 Monuments | FR-MONU-01..10 | G3, G4, G5 | P2, P4 | AST-M9, SIM-M9, SIM-M15 | Monuments |
 | US-009 Missions, strands, events | FR-MISS-01..11 | G3, G4 | P3, P5 | SIM-X4, SIM-M5, MAP-M4, MAP-M5, MAP-M6, MAP-X1 | Mission goals and scripted events; Map Pipeline |
@@ -1901,6 +1910,7 @@ This appendix records what rev 2 replaced because its structure, number set or l
 | A30 | Fire risk | nothing; the structure is kept (finding O-6) | each building that can burn gathers a risk from 0 to 100 by its kind each month; the watch post's warden sets it to 0 on everything within 2 tiles of its way and puts a fire out; a mark at 60; at 100 a chance of 8 % a month; a fire lasts 5 days and may pass to a touching building whose own risk is above 60; it leaves rubble that can be rebuilt for half the cost. An empty lot, a drawn plot and a kind without a rate never burn (7.11, FR-RISK-01 to 05) | A genre convention in this game's numbers (the reasons are in `risk.json`). PIL-4: a fire comes only after more than a year of neglect, is marked long before, and can be repaired. |
 | A31 | Wear and collapse | nothing; the structure is kept, as in A30 | walls gather wear by their kind each month, a mender's round sets it back, a mark at 60, at 100 a chance of 8 % a month to fall in; no spread, nobody hurt, goods kept under the rubble, rebuilt for half the cost; only where the mender's yard may be built (7.11, FR-RISK-01, 02, 04) | A genre convention in this game's numbers. PIL-4: eight months at the least lie between the sign and the first danger, for a house fourteen, and everything can be put right. PIL-2: who is mended is decided by the shape of the streets. |
 | A32 | Health, sickness and discontent | nothing | a health made of the healer's calls, good water, food and room; sickness is announced a month before, stays in houses that touch, never more than a tenth of the homes, passes by itself and kills nobody; an unhappy town loses families and never breaks (7.11, FR-RISK-06, 07, 09) | PIL-4: a trouble is the sum of what the player left undone, told with what helps most. People of this valley leave, they do not turn on each other. |
+| A33 | Trade that comes by itself | nothing; mission 1 had no use for a full granary | a caravan from the Hollow of Imrel visits twice a year; its purse is the one limit, in sight, and what the town buys fills it (FR-TRAD-10) | A surplus gets a use without a market to run: the town's own need until the harvest is counted in the shop, so the choice is about bread. |
 
 Rows A15 to A20 are the renames of naming check round 1 (D_names_round1; FR-ORG-06; `docs/naming-check.md`). They change names only: no rule, number or layout.
 
@@ -1911,6 +1921,8 @@ Rows A24 to A28 are the rules of D_campaign_arc (24 December 2026). Their author
 Rows A29 and A30 (2026-12-25, D_m1_originality_leftovers) replace nothing. They write down two structures that were kept, as findings O-5 and O-6 of `docs/m1/originality-review-1.md` asked. They describe what the rules and data do in mission 1.
 
 Rows A31 and A32 (2026-12-25, D_m2_risks) do the same for wear and for the health of a town.
+
+Row A33 (2026-12-25, D_visiting_caravan) describes a rule that is new and replaces nothing.
 
 **Kept on purpose, as genre convention in own words** (review note n-07): a road piece that turns patrols back; storage policies (accept, refuse, keep at most, empty out); debt with a single rescue gift; an administration building required for tax; buyer and vendor distribution; random-walk patrols with a step budget.
 

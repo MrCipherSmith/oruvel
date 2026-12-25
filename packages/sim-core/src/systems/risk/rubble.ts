@@ -13,6 +13,9 @@
 // THE GOODS. Fire burns them. A collapse does not: what lay in the building lies under the rubble and
 // is there again when it is rebuilt. Only clearing the rubble gives it up. While it lies there no
 // rule counts it as stored.
+//
+// THE PACK ANIMAL of a store (decision D_visiting_caravan) is hurt by neither: it stays with the place and
+// works again when the store is rebuilt. Clearing the rubble gives it up, as demolition does.
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { idOfSlot } from "../../entities/stores";
 import { SimInvariantError } from "../../kernel/errors";
@@ -47,6 +50,7 @@ export function turnToRubble(ctx: SimContext, slot: number, cause: RubbleCause, 
   const h = b.h[slot] as number;
   const builtDay = b.builtDay[slot] as number;
   const turnPlusOne = b.turnPlusOne[slot] as number;
+  const packAnimal = b.packAnimal[slot] as number;
   // The people walk away while the door still stands.
   sendAway(ctx, slot, b.residents[slot] as number, leftAs);
   const keeps = cause === "wear" && kind.role !== "house";
@@ -65,6 +69,8 @@ export function turnToRubble(ctx: SimContext, slot: number, cause: RubbleCause, 
   b.ruin[rubble] = RUIN_RUBBLE;
   // Rebuilt, it looks where it looked.
   b.turnPlusOne[rubble] = turnPlusOne;
+  // The animal ran, whatever brought the walls down, and waits for them to stand again.
+  b.packAnimal[rubble] = packAnimal;
   if (cause === "wear") b.wear[rubble] = ctx.content.risk.eventAt;
   if (keeps) for (let g = 0; g < stock.width; g++) stock.data[rubble * stock.width + g] = kept[g] as number;
   const id = idOfSlot(b, rubble);

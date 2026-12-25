@@ -1,0 +1,14 @@
+{
+  "_note": "The pack donkeys of the game view: picture only. No rule reads this file, it is not part of ContentDb and does not enter dataVersion, so changing it never changes a save or a replay. The animal itself, its body and its clips are made by code (render-babylon/src/game/figure/donkey*.ts). Lengths are hundredths of an adult's height at the zoom step in question, unless a key ends in Tiles: those are hundredths of a tile. Colours are palette slots. followers: how many donkeys go behind a walker of a kind, in file on the way that walker came; the rules know only the walker. first: from the drover's middle to the middle of the first donkey; next: from one donkey to the one behind. The body reaches 67 ahead of its middle and 40 behind it, so a man's length of rope and a nose's breadth are left. laneTiles: how far to the right of the middle of the way the walker who leads them keeps, in place of the lane of figures.json: at a turn about the drover comes back past his own donkeys, and both have to fit on one road. turnSpread: over how much way a donkey turns its body in a bend, half ahead of its middle and half behind. appearTiles: over so much way a donkey appears where the drover came in, and vanishes there. coats: the colour of each donkey in the file, blankets the cloth under its load, both starting over when there are more donkeys; yardCoat: the donkey a caravan has left at a store. yards: where that donkey stands in the frame of a building model, by building id, hundredths of a tile from the middle of the footprint: right (the model's +x) and front (+z, the side of its door), lift over the ground of the lot, and look, the quarter turns of its nose from the front, clockwise as seen from above. yardHeightTiles: an adult's height that a yard donkey is at most measured by, so that it fits between the wall and the goods of the yard at every zoom step. All values are this project's own and provisional.",
+  "followers": { "drover": 2 },
+  "first": 118,
+  "next": 128,
+  "laneTiles": 20,
+  "turnSpread": 80,
+  "appearTiles": 40,
+  "coats": ["granite_dark", "rock_umber"],
+  "blankets": ["terracotta", "terracotta"],
+  "yardCoat": "granite_dark",
+  "yardHeightTiles": 60,
+  "yards": { "granary": { "right": 50, "front": 58, "lift": 4, "look": 1 } }
+}

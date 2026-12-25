@@ -1,4 +1,4 @@
-import { loadBaseContent, loadSignPictures, loadViewSigns, SIGN_FORMS, SIGN_KINDS, type MapDoc, type MissionDef } from "@rc/content";
+import { loadBaseContent, loadSignPictures, loadViewSigns, SIGN_FORMS, SIGN_PICTURES, type MapDoc, type MissionDef } from "@rc/content";
 import { slotIndex, type SlotName } from "@rc/asset-kit";
 import { createSim, type Command, type SimView } from "@rc/sim-core";
 import { describe, expect, it } from "vitest";
@@ -120,7 +120,7 @@ describe("signs over buildings: which and how", () => {
 
   it("are drawn in colours of the palette", () => {
     const { pictures } = loadSignPictures();
-    for (const kind of SIGN_KINDS) for (const form of SIGN_FORMS) for (const shape of pictures[kind][form].shapes) expect(slotIndex(shape.slot as SlotName)).toBeGreaterThanOrEqual(0);
+    for (const kind of SIGN_PICTURES) for (const form of SIGN_FORMS) for (const shape of pictures[kind][form].shapes) expect(slotIndex(shape.slot as SlotName)).toBeGreaterThanOrEqual(0);
   });
 });
 

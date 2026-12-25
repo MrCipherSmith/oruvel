@@ -168,6 +168,8 @@ export interface StorageDef {
   readonly carters: number;
   /** Index into `ContentDb.walkers.kinds`, or -1 for a store without carters. */
   readonly carterWalker: number;
+  /** Hands it needs less while a pack animal lives in its yard; 0 for a store without a yard. */
+  readonly packAnimalHands: number;
 }
 
 export interface VendorDef {
@@ -558,6 +560,37 @@ export interface CouncilQuestionsDef {
   readonly rows: readonly CouncilQuestionDef[];
 }
 
+/** A ware a visiting caravan sells: it works at once and never enters a store. */
+export interface VisitorWareDef {
+  /** "treat": a jar handed out among the residents; "pack_animal": lives in the yard of a store with `packAnimalHands`. */
+  readonly kind: "treat" | "pack_animal";
+  readonly price: number;
+  /** "treat": the good in the jar, the residents one treats, the mood when all were, and the days it lasts. -1 and 0 for an animal. */
+  readonly good: number;
+  readonly residents: number;
+  readonly mood: number;
+  readonly days: number;
+}
+
+/** A caravan that visits a town by itself (PRD FR-TRAD-10; the core: systems/mission/visitors.ts). */
+export interface VisitorsDef {
+  /** The first visit: a calendar year from 1 and a month index. */
+  readonly fromYear: number;
+  readonly fromMonth: number;
+  /** Month indices on whose first day a visit falls due. */
+  readonly months: readonly number[];
+  readonly waitDays: number;
+  readonly stayDays: number;
+  readonly residents: number;
+  /** Index into `ContentDb.walkers.kinds`. */
+  readonly walker: number;
+  readonly purseFirst: number;
+  readonly purseStep: number;
+  readonly purseMost: number;
+  readonly buys: readonly { readonly good: number; readonly price: number }[];
+  readonly wares: readonly VisitorWareDef[];
+}
+
 export interface MissionSpec extends MissionDef {
   /** Place in the campaign, 1 for the first mission. */
   readonly order: number;
@@ -617,6 +650,8 @@ export interface MissionSpec extends MissionDef {
   readonly knots: readonly number[];
   /** The yearly order for household ware, or null. */
   readonly wareOrder: WareOrderDef | null;
+  /** The caravan that visits the town by itself, or null. */
+  readonly visitors: VisitorsDef | null;
   /** The one announced coming of families, or null. */
   readonly familyWave: FamilyWaveDef | null;
 }

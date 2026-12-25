@@ -298,8 +298,9 @@ describe("'how it works' links", () => {
     expect(["noRoad", "sign:noHands", "sign:noRoad", "sign:fireRisk"].map(heraldBookTopic)).toEqual(["signs", "signs", "signs", "signs"]);
     expect(["reject.building.groundwater", "ui.refuse.groundwater", "ui.refuse.cannotAfford", "reject.funds.short", "ui.refuse.plotTooSmall", "reject.road.terrain"].map(refusalBookTopic))
       .toEqual(["water", "water", "treasury", "treasury", "plots", null]);
-    expect(Object.keys(BOOK_TOPICS).sort()).toEqual(["arrivals", "fire", "flood", "food", "goals", "hands", "houses", "plots", "question", "signs", "treasury", "watch", "water"]);
+    expect(Object.keys(BOOK_TOPICS).sort()).toEqual(["arrivals", "caravan", "fire", "flood", "food", "goals", "hands", "houses", "plots", "question", "signs", "treasury", "watch", "water"]);
     expect(["council.question.asked", "council.question.met", "council.question.missed"].map(heraldBookTopic)).toEqual(["question", "question", "question"]);
+    expect(["caravan.here", "caravan.traded", "caravan.left"].map(heraldBookTopic)).toEqual(["caravan", "caravan", "caravan"]);
   });
 });
 

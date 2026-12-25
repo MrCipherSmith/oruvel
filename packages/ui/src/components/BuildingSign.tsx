@@ -3,7 +3,7 @@
 // (`loadSignPictures`), so a player who has seen one in the book knows it over a roof.
 // Decoration beside words that say the same: no name for a screen reader.
 
-import { loadSignPictures, type SignForm, type SignKind } from "@rc/content";
+import { loadSignPictures, type SignForm, type SignPictureKind } from "@rc/content";
 
 interface Drawn {
   readonly viewBox: string;
@@ -14,7 +14,7 @@ interface Drawn {
 const DIGITS = 4;
 const drawn = new Map<string, Drawn>();
 
-function pictureOf(kind: SignKind, form: SignForm): Drawn {
+function pictureOf(kind: SignPictureKind, form: SignForm): Drawn {
   const id = `${kind}/${form}`;
   const known = drawn.get(id);
   if (known !== undefined) return known;
@@ -35,7 +35,7 @@ function pictureOf(kind: SignKind, form: SignForm): Drawn {
   return picture;
 }
 
-export function BuildingSign({ kind, form = "full", class: name }: { readonly kind: SignKind; readonly form?: SignForm; readonly class?: string | undefined }) {
+export function BuildingSign({ kind, form = "full", class: name }: { readonly kind: SignPictureKind; readonly form?: SignForm; readonly class?: string | undefined }) {
   const picture = pictureOf(kind, form);
   return (
     <svg class={name} viewBox={picture.viewBox} aria-hidden="true" data-building-sign={kind} data-form={form}>

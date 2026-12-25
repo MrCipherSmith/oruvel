@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildAssets } from "@rc/asset-build";
-import { loadPortraits } from "@rc/content";
-import { figureStill } from "@rc/render-babylon/people";
+import { PACK_DONKEY, loadPortraits } from "@rc/content";
+import { donkeyStill, figureStill } from "@rc/render-babylon/people";
 import { PNG } from "pngjs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { buildPortraits, lintPortraits, loadPeopleKit, portraitScene, type PortraitIndex } from "./portraits.js";
@@ -53,7 +53,7 @@ describe("the portraits of this repository", () => {
   it("are drawn alike every time, pass their lint, and leave no other file behind", () => {
     const def = loadPortraits();
     // Two of them: the whole table is drawn by the build itself.
-    const some = { ...def, side: 96, portraits: { warden: def.portraits["warden"] ?? { turn: 0, lift: 1, people: [] }, migrant_family: def.portraits["migrant_family"] ?? { turn: 0, lift: 1, people: [] } } };
+    const some = { ...def, side: 96, portraits: { warden: def.portraits["warden"] ?? { turn: 0, lift: 1, bust: 0, people: [] }, migrant_family: def.portraits["migrant_family"] ?? { turn: 0, lift: 1, bust: 0, people: [] } } };
     const [first, second] = [tempDir("portraits-a"), tempDir("portraits-b")];
     writeFileSync(join(first, "old.png"), "x");
     buildPortraits(built, first, some);
@@ -75,7 +75,7 @@ describe("the portraits of this repository", () => {
     const kit = loadPeopleKit(built);
     for (const [name, portrait] of Object.entries(loadPortraits().portraits)) {
       const scene = portraitScene(kit, portrait);
-      const people = portrait.people.map((person) => figureStill(kit, person));
+      const people = portrait.people.map((person) => (person.kind === PACK_DONKEY ? donkeyStill({ pose: "stand" }) : figureStill(kit, person)));
       expect(scene.triangles, name).toBe(people.reduce((sum, one) => sum + one.triangles, 0));
       expect([...scene.colors.subarray(0, 400)], name).toEqual([...(people[0]?.colors.subarray(0, 400) ?? [])]);
     }
@@ -83,6 +83,20 @@ describe("the portraits of this repository", () => {
     const cart = (good?: string) => figureStill(kit, { kind: "carter", pose: "walk", ...(good === undefined ? {} : { good }) }).triangles;
     expect(cart("barley")).not.toBe(cart());
   });
+
+  it("frame a face by itself, and only such a picture may run into its edge", () => {
+    const def = loadPortraits();
+    const face = def.portraits["drover_face"];
+    if (face === undefined) throw new Error("no face");
+    expect(face.bust).toBeGreaterThan(0);
+    const dir = tempDir("portrait-face");
+    buildPortraits(built, dir, { ...def, side: 96, portraits: { drover_face: face } });
+    expect(lintPortraits(dir)).toEqual([]);
+    const index = JSON.parse(readFileSync(join(dir, "index.json"), "utf8")) as PortraitIndex;
+    expect(index.busts).toEqual(["drover_face"]);
+    writeFileSync(join(dir, "index.json"), JSON.stringify({ ...index, busts: [] }));
+    expect(lintPortraits(dir).join()).toContain("edge pixels");
+  }, 60_000);
 
   it("refuse to be drawn with a load that is not built", () => {
     const bare = tempDir("portrait-no-kit");

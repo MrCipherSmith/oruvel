@@ -8,7 +8,7 @@ import { budgetOf, budgetText, worstOf } from "./budget";
 import type { BudgetReport } from "./budget";
 import { REPO_ROOT, plannedMissions } from "./world";
 
-const report = (peakBuildings: number, townspeople: number, walkers = 0): BudgetReport => ({ peakBuildings, peakFigures: { walkers, posts: 0, townspeople, all: walkers + townspeople } });
+const report = (peakBuildings: number, townspeople: number, walkers = 0): BudgetReport => ({ peakBuildings, peakFigures: { walkers, posts: 0, yards: 0, townspeople, all: walkers + townspeople } });
 const cap = { buildingInstances: 1000, figuresRendered: 300, goalRunSharePercent: 80 };
 const over = (peaks: BudgetReport): string[] => budgetOf(peaks, cap).filter((line) => line.over).map((line) => line.what);
 

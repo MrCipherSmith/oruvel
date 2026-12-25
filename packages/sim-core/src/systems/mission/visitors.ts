@@ -1,0 +1,426 @@
+// The caravan that visits a town by itself (PRD FR-TRAD-10; decision D_visiting_caravan).
+//
+// THE VISIT. A mission may name `visitors`. On the first day of each of their months, from
+// their first year and month on, a visit falls due. For `waitDays` days the caravan looks every
+// morning whether the town can receive it: enough residents, a sound store on a road that takes
+// what it buys, nothing burning, no month of hunger or thirst counted. HANDS IN THE STORE ARE NOT
+// ASKED FOR: a town whose granaries stand without hands is the one that has grain to sell, and an
+// order's wares leave such a store too. When the days are over the visit is dropped without a word.
+//
+// THE WAY. A drover (the walker the mission names; its animals are the renderer's business) walks in
+// from the map's entry as a family does, over land and road, to the road tile of the oldest such
+// store, and stands there `stayDays` days, the day of arriving counted. It leaves the way it came.
+// No way in: the visit is over, and an event says so. The store is gone while it stands: on
+// to the next oldest, its last day unchanged; no other: it leaves. Hunger or fire while it
+// stands changes nothing. A town that is lost, or that the steward leaves, has no caravan.
+//
+// THE DEAL ("tradeWithVisitors") is done in the tick of the command, all of it or none, as often as
+// one likes while it stands. The checks and the sums are one pure function (deal.ts), which the
+// page asks too. Our goods leave the stores slot by slot as an order's do. What is on the fields
+// does not count. What we buy works at once and never enters a store:
+//   treat        jars handed out; one treats `residents` residents, and the mood rises by `mood` when all
+//                were, in proportion when not. NEW JARS WHILE A TREAT LASTS neither lose what is
+//                left of it nor stretch it for nothing: it ends after the mean of the days left to
+//                those treated before and the full days of those treated now;
+//   pack_animal  lives in the yard of a store, one in each, first where the caravan stands, that is in the oldest.
+//                The store then needs `storage.packAnimalHands` hands less (systems/city/rules.ts). It
+//                stays through a fire and the rebuilding (systems/risk/fire.ts) and goes with a demolition.
+//
+// THE PURSE is the one limit of trade: `purseFirst` rings the first time. What the town buys goes into
+// it. When a caravan has paid out all it brought, but for less than its cheapest unit costs, the
+// next brings `purseStep` more, up to `purseMost`. RINGS PAID OUT count, not rings left:
+// else a town that sold and then bought from it would be told that it had hardly traded.
+//
+// Nothing here is drawn: the random streams stand where they stood.
+import type { TradeWithVisitorsCommand } from "../../api/commands";
+import { RUIN_RUBBLE } from "../../entities/buildings";
+import { idOfSlot, resolveId } from "../../entities/stores";
+import { dateAtTick } from "../../kernel/calendar";
+import type { SystemDef } from "../../kernel/scheduler";
+import type { SimContext } from "../../kernel/state";
+import { MODE_LAND } from "../../routing/route";
+import type { Failure } from "../build/build";
+import { fail } from "../build/build";
+import { emptyCensus, takeCensus } from "../city/census";
+import { despawnWalker, spawnWalker } from "../city/entities";
+import { acceptsCategory, accessTileOf, dayOfTick, kindOf } from "../city/rules";
+import { BOOK_SOLD, enter } from "../goods/book";
+import { WALKER_PART, WALKER_STAND, WALKER_VISIT, sendOnRoute } from "../walkers/tasks";
+import { quoteDeal } from "./deal";
+import type { OfferBuy, OfferSell, VisitorOffer } from "./deal";
+import { GOAL_FIELDS, GOAL_KINDS, LEDGER_TRADE, MISSION_LOST, MISSION_MOVED_ON, MISSION_PLAYING, book, bookIncome, unitsInStores } from "./mission";
+import { QUESTION_TAKEN, questionGood, questionKind } from "./question";
+import {
+  BUY_FIELDS, TERM_FROM_MONTH, TERM_FROM_YEAR, TERM_PURSE_MOST, TERM_PURSE_STEP, TERM_RESIDENTS, TERM_STAY_DAYS, TERM_WAIT_DAYS, TERM_WALKER,
+  VISIT_COMING, VISIT_DUE, VISIT_LEAVING, VISIT_NONE, VISIT_STANDING, WARE_FIELDS, WARE_KINDS, WARE_PACK_ANIMAL, WARE_TREAT,
+} from "./visitor-state";
+import type { WareKind } from "./visitor-state";
+
+/** Why a caravan left; each has its own line in the log. */
+export type VisitorsLeftReason = "time" | "noStore" | "noWay";
+
+const census = emptyCensus();
+const GOAL_STOCK = GOAL_KINDS.indexOf("stock");
+
+// ---------------------------------------------------------------------------- the town
+
+/** True when a slot holds a sound store on a road that takes some good they buy. */
+function receives(ctx: SimContext, slot: number): boolean {
+  const { state, content } = ctx;
+  const b = state.buildings;
+  if (b.alive[slot] !== 1 || b.ruin[slot] === RUIN_RUBBLE) return false;
+  const storage = kindOf(content, b, slot).storage;
+  if (storage === null) return false;
+  const { buys } = state.visitors;
+  for (let k = 0; k < buys.length; k += BUY_FIELDS) {
+    if (acceptsCategory(storage.accepts, content.goods[buys[k] as number]?.category)) return accessTileOf(ctx, slot) >= 0;
+  }
+  return false;
+}
+
+/** The oldest store that can receive them (among stores of one day the lower slot), or -1. */
+function oldestStore(ctx: SimContext): number {
+  const b = ctx.state.buildings;
+  let store = -1;
+  for (let i = 0; i < b.highWater; i++) {
+    if (receives(ctx, i) && (store < 0 || (b.builtDay[i] as number) < (b.builtDay[store] as number))) store = i;
+  }
+  return store;
+}
+
+/** True when the town is fit to be visited today; which store receives them is asked apart. */
+function townIsWell(ctx: SimContext): boolean {
+  const { state } = ctx;
+  if (state.famineMonths > 0 || state.thirstMonths > 0) return false;
+  const b = state.buildings;
+  for (let i = 0; i < b.highWater; i++) if (b.alive[i] === 1 && b.burnDays[i] !== 0) return false;
+  return takeCensus(ctx, census).residents >= (state.visitors.terms[TERM_RESIDENTS] as number);
+}
+
+// --------------------------------------------------------------------------- the visit
+
+function over(ctx: SimContext): void {
+  const v = ctx.state.visitors;
+  v.stage = VISIT_NONE;
+  v.sinceDay = 0;
+  v.walkerPlusOne = 0;
+  v.storePlusOne = 0;
+  v.lastDay = 0;
+  v.purse = 0;
+  v.paid = 0;
+}
+
+function walkTo(ctx: SimContext, walker: number, store: number): void {
+  const v = ctx.state.visitors;
+  v.stage = VISIT_COMING;
+  v.storePlusOne = idOfSlot(ctx.state.buildings, store) + 1;
+  ctx.state.walkers.state[walker] = WALKER_VISIT;
+  sendOnRoute(ctx, walker, accessTileOf(ctx, store), MODE_LAND);
+}
+
+/** They turn for home. What they bring next follows from what they paid out. */
+function leave(ctx: SimContext, walker: number, reason: VisitorsLeftReason): void {
+  const { state } = ctx;
+  const v = state.visitors;
+  let cheapest = v.buys[1] as number;
+  for (let k = 0; k < v.buys.length; k += BUY_FIELDS) if ((v.buys[k + 1] as number) < cheapest) cheapest = v.buys[k + 1] as number;
+  if (v.purseNext - v.paid < cheapest) {
+    const more = v.purseNext + (v.terms[TERM_PURSE_STEP] as number);
+    const most = v.terms[TERM_PURSE_MOST] as number;
+    v.purseNext = more < most ? more : v.purseNext > most ? v.purseNext : most;
+  }
+  ctx.events.push({ kind: "visitorsLeft", reason, paid: v.paid, next: v.purseNext });
+  v.stage = VISIT_LEAVING;
+  state.walkers.state[walker] = WALKER_PART;
+  sendOnRoute(ctx, walker, state.entryPlusOne - 1, MODE_LAND);
+}
+
+/** They stand by a store: the first time they have arrived; then every day. */
+function standing(ctx: SimContext, walker: number, today: number): void {
+  const { state } = ctx;
+  const v = state.visitors;
+  const here = state.walkers.fromTile[walker] as number;
+  const store = resolveId(state.buildings, v.storePlusOne - 1);
+  const well = store >= 0 && receives(ctx, store);
+  if (v.lastDay > 0 && today > v.lastDay) {
+    leave(ctx, walker, "time");
+    return;
+  }
+  // The store is gone or has lost its road, or the road under their feet has: where else?
+  const next = well ? store : oldestStore(ctx);
+  if (next < 0) {
+    leave(ctx, walker, "noStore");
+    return;
+  }
+  const { road, flood } = state.grid.layers;
+  if (next !== store || ((road[here] === 0 || flood[here] !== 0) && accessTileOf(ctx, next) !== here)) {
+    walkTo(ctx, walker, next);
+    return;
+  }
+  v.stage = VISIT_STANDING;
+  if (v.lastDay > 0) return;
+  v.lastDay = today + (v.terms[TERM_STAY_DAYS] as number) - 1;
+  v.purse = v.purseNext;
+  v.paid = 0;
+  ctx.events.push({ kind: "visitorsArrived", id: v.walkerPlusOne - 1, store: v.storePlusOne - 1, purse: v.purse, lastDay: v.lastDay });
+}
+
+/** True on the first day of a month in which a visit falls due. */
+function visitFallsDue(ctx: SimContext): boolean {
+  const v = ctx.state.visitors;
+  const date = dateAtTick(ctx.content.calendar, ctx.state.tick);
+  if (date.dayIndex !== 0) return false;
+  const year = date.yearIndex + 1;
+  const firstYear = v.terms[TERM_FROM_YEAR] as number;
+  if (year < firstYear || (year === firstYear && date.monthIndex < (v.terms[TERM_FROM_MONTH] as number))) return false;
+  for (let i = 0; i < v.months.length; i++) if (v.months[i] === date.monthIndex) return true;
+  return false;
+}
+
+/** "visitors.day": see the header. The only place where the stage of a visit changes. */
+function visitorsDay(ctx: SimContext): void {
+  const { state, content } = ctx;
+  const v = state.visitors;
+  if (v.treatUntil !== 0 && state.tick >= v.treatUntil) {
+    v.treated = 0;
+    v.treatMood = 0;
+    v.treatUntil = 0;
+  }
+  if (v.terms.length === 0) return;
+  const walker = v.walkerPlusOne === 0 ? -1 : resolveId(state.walkers, v.walkerPlusOne - 1);
+  if (state.missionStatus === MISSION_LOST || state.missionStatus === MISSION_MOVED_ON) {
+    if (walker >= 0) despawnWalker(ctx, walker);
+    over(ctx);
+    return;
+  }
+  const today = dayOfTick(content, state.tick);
+  if (v.stage === VISIT_NONE && visitFallsDue(ctx)) {
+    v.stage = VISIT_DUE;
+    v.sinceDay = today;
+  }
+  if (v.stage === VISIT_DUE) {
+    if (today - v.sinceDay >= (v.terms[TERM_WAIT_DAYS] as number)) {
+      over(ctx);
+      return;
+    }
+    const entry = state.entryPlusOne - 1;
+    if (entry < 0 || !townIsWell(ctx)) return;
+    const store = oldestStore(ctx);
+    if (store < 0) return;
+    const drover = spawnWalker(ctx, v.terms[TERM_WALKER] as number, -1, entry, 0);
+    if (drover < 0) return;
+    v.walkerPlusOne = idOfSlot(state.walkers, drover) + 1;
+    walkTo(ctx, drover, store);
+    return;
+  }
+  if (v.stage === VISIT_NONE) return;
+  if (walker < 0) {
+    // Off the map: home, or no way led to the store.
+    if (v.stage === VISIT_COMING) ctx.events.push({ kind: "visitorsLeft", reason: v.lastDay > 0 ? "noStore" : "noWay", paid: v.paid, next: v.purseNext });
+    over(ctx);
+    return;
+  }
+  if (v.stage !== VISIT_LEAVING && state.walkers.state[walker] === WALKER_STAND) standing(ctx, walker, today);
+}
+
+export const visitorsDaySystem: SystemDef<SimContext> = { id: "visitors.day", cadence: "daily", staggered: false, run: visitorsDay };
+
+// --------------------------------------------------------------------------- the offer
+
+/** Months until the harvest that comes next is in: a whole year while one is being cut, because nobody knows yet what it gives. */
+export function monthsToHarvest(ctx: SimContext): number {
+  const { calendar, buildings } = ctx.content;
+  const months = calendar.months.length;
+  const now = dateAtTick(calendar, ctx.state.tick).monthIndex;
+  let least = months;
+  for (let k = 0; k < buildings.length; k++) {
+    const plot = buildings[k]?.plot ?? null;
+    if (plot === null) continue;
+    const away = (plot.harvestMonth - now + months) % months;
+    if (away > 0 && away < least) least = away;
+  }
+  return least;
+}
+
+/** Units of a good that a goal still to be reached, or a request taken on, wants in store. */
+function wantedByGoals(ctx: SimContext, good: number): number {
+  const { state, content } = ctx;
+  if (state.missionStatus !== MISSION_PLAYING) return 0;
+  const food = content.goods[good]?.category === "food";
+  let most = 0;
+  for (let k = 0; k < state.goals.length; k += GOAL_FIELDS) {
+    if (state.goals[k] !== GOAL_STOCK) continue;
+    const subject = state.goals[k + 1] as number;
+    if ((subject === good + 1 || (subject === 0 && food)) && (state.goals[k + 2] as number) > most) most = state.goals[k + 2] as number;
+  }
+  return most;
+}
+
+function wantedByQuestion(ctx: SimContext, good: number): number {
+  const { state, content } = ctx;
+  if (state.questionStage !== QUESTION_TAKEN || questionKind(state) !== "stock") return 0;
+  const asked = questionGood(state);
+  return asked === good || (asked < 0 && content.goods[good]?.category === "food") ? state.questionTarget : 0;
+}
+
+/** True for a sound store whose yard has room for a pack animal and none in it. */
+function yardIsFree(ctx: SimContext, slot: number): boolean {
+  const b = ctx.state.buildings;
+  if (b.alive[slot] !== 1 || b.ruin[slot] === RUIN_RUBBLE || b.packAnimal[slot] !== 0) return false;
+  return (kindOf(ctx.content, b, slot).storage?.packAnimalHands ?? 0) > 0;
+}
+
+function freeYards(ctx: SimContext): number {
+  let yards = 0;
+  for (let i = 0; i < ctx.state.buildings.highWater; i++) if (yardIsFree(ctx, i)) yards++;
+  return yards;
+}
+
+/** Hands the first kind of store that has a yard needs without an animal, and how many one saves. */
+function handsOfYard(ctx: SimContext): { without: number; saved: number } {
+  const kinds = ctx.content.buildings;
+  for (let k = 0; k < kinds.length; k++) {
+    const kind = kinds[k];
+    if (kind !== undefined && kind.storage !== null && kind.storage.packAnimalHands > 0) return { without: kind.workers, saved: kind.storage.packAnimalHands };
+  }
+  return { without: 0, saved: 0 };
+}
+
+/** What the caravan offers the town as it stands now. */
+export function offerOf(ctx: SimContext): VisitorOffer {
+  const { state, content } = ctx;
+  const v = state.visitors;
+  const residents = takeCensus(ctx, census).residents;
+  const each = content.housing.foodResidentsPerUnitMonth;
+  const sells: OfferSell[] = [];
+  for (let k = 0; k < v.buys.length; k += BUY_FIELDS) {
+    const good = v.buys[k] as number;
+    const eats = content.goods[good]?.category === "food" ? residents * (monthsToHarvest(ctx) + 1) : 0;
+    sells.push({
+      good, price: v.buys[k + 1] as number, inStore: unitsInStores(ctx, good),
+      eaten: ((eats + each - 1) / each) | 0, goal: wantedByGoals(ctx, good), question: wantedByQuestion(ctx, good),
+    });
+  }
+  const buys: OfferBuy[] = [];
+  const hands = handsOfYard(ctx);
+  for (let k = 0; k < v.wares.length; k += WARE_FIELDS) {
+    const kind = v.wares[k] as number;
+    const treats = v.wares[k + 2] as number;
+    const without = residents - (v.treated < residents ? v.treated : residents);
+    buys.push({
+      ware: WARE_KINDS[kind] as WareKind, price: v.wares[k + 1] as number,
+      room: kind === WARE_TREAT ? ((without + treats - 1) / treats) | 0 : freeYards(ctx),
+      residents: treats, mood: v.wares[k + 3] as number, days: v.wares[k + 4] as number,
+      handsWithout: kind === WARE_PACK_ANIMAL ? hands.without : 0, handsWith: kind === WARE_PACK_ANIMAL ? hands.without - hands.saved : 0,
+    });
+  }
+  return { theirs: v.purse, ours: state.funds, sells, buys };
+}
+
+// -------------------------------------------------------------------------- the command
+
+const PROBLEMS = {
+  nothing: "reject.visitors.nothing", store: "reject.visitors.stores", room: "reject.visitors.room", theirPurse: "reject.visitors.theirPurse", ourPurse: "reject.visitors.ourPurse",
+} as const;
+
+/** The units of a command by row of the offer, or null when it names what is not traded. */
+function rowsOf(ctx: SimContext, offer: VisitorOffer, cmd: TradeWithVisitorsCommand): { sell: number[]; buy: number[] } | null {
+  const sell = offer.sells.map(() => 0);
+  const buy = offer.buys.map(() => 0);
+  for (let i = 0; i < cmd.sell.length; i++) {
+    const line = cmd.sell[i];
+    const row = offer.sells.findIndex((entry) => ctx.content.goods[entry.good]?.id === line?.good);
+    if (row < 0 || line === undefined) return null;
+    sell[row] = (sell[row] as number) + line.units;
+  }
+  for (let i = 0; i < cmd.buy.length; i++) {
+    const line = cmd.buy[i];
+    const row = offer.buys.findIndex((entry) => entry.ware === line?.ware);
+    if (row < 0 || line === undefined) return null;
+    buy[row] = (buy[row] as number) + line.units;
+  }
+  return { sell, buy };
+}
+
+/** Null when the deal could be closed now. Shared with the view. */
+export function checkTrade(ctx: SimContext, cmd: TradeWithVisitorsCommand): Failure | null {
+  if (ctx.state.visitors.stage !== VISIT_STANDING) return fail("reject.visitors.none", -1, -1);
+  const offer = offerOf(ctx);
+  const rows = rowsOf(ctx, offer, cmd);
+  if (rows === null) return fail("reject.visitors.notTraded", -1, -1);
+  const { problem } = quoteDeal(offer, rows.sell, rows.buy);
+  return problem === null ? null : fail(PROBLEMS[problem], -1, -1);
+}
+
+/** Takes units of a good out of the stores, slot by slot. What lies under rubble is not stored: the census did not offer it either. */
+function takeFromStores(ctx: SimContext, good: number, units: number): void {
+  const { state, content } = ctx;
+  const { buildings: b, stock } = state;
+  let left = units;
+  for (let i = 0; i < b.highWater && left > 0; i++) {
+    if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE || kindOf(content, b, i).storage === null) continue;
+    const cell = i * stock.width + good;
+    const held = stock.data[cell] as number;
+    const taken = held < left ? held : left;
+    stock.data[cell] = held - taken;
+    left -= taken;
+  }
+  enter(ctx, BOOK_SOLD, good, units);
+}
+
+/** Jars are handed out; see the header for what a treat that still lasts comes to. */
+function treat(ctx: SimContext, jars: number, row: OfferBuy): void {
+  const { state, content } = ctx;
+  const v = state.visitors;
+  const residents = takeCensus(ctx, census).residents;
+  const before = v.treated < residents ? v.treated : residents;
+  const more = jars * row.residents;
+  const now = more < residents - before ? more : residents - before;
+  const full = row.days * content.calendar.ticksPerDay;
+  const rest = v.treatUntil > state.tick ? v.treatUntil - state.tick : 0;
+  v.treated = before + now;
+  v.treatMood = row.mood;
+  v.treatUntil = state.tick + (v.treated > 0 ? ((before * rest + now * full) / v.treated) | 0 : 0);
+}
+
+/** Animals find their yards: the oldest store without one first. */
+function stable(ctx: SimContext, animals: number): void {
+  const b = ctx.state.buildings;
+  for (let n = 0; n < animals; n++) {
+    let yard = -1;
+    for (let i = 0; i < b.highWater; i++) {
+      if (yardIsFree(ctx, i) && (yard < 0 || (b.builtDay[i] as number) < (b.builtDay[yard] as number))) yard = i;
+    }
+    if (yard >= 0) b.packAnimal[yard] = 1;
+  }
+}
+
+export function tradeWithVisitors(ctx: SimContext, cmd: TradeWithVisitorsCommand): Failure | null {
+  const refused = checkTrade(ctx, cmd);
+  if (refused !== null) return refused;
+  const { state } = ctx;
+  const v = state.visitors;
+  const offer = offerOf(ctx);
+  const { sell, buy } = rowsOf(ctx, offer, cmd) as { sell: number[]; buy: number[] };
+  const deal = quoteDeal(offer, sell, buy);
+  let units = 0;
+  for (let i = 0; i < offer.sells.length; i++) {
+    takeFromStores(ctx, (offer.sells[i] as OfferSell).good, sell[i] as number);
+    units += sell[i] as number;
+  }
+  bookIncome(state, LEDGER_TRADE, deal.sold);
+  book(state, LEDGER_TRADE, -deal.bought);
+  v.purse = deal.theirsAfter;
+  v.paid += deal.sold;
+  let jars = 0;
+  let animals = 0;
+  for (let i = 0; i < offer.buys.length; i++) {
+    const row = offer.buys[i] as OfferBuy;
+    if (row.ware === "treat") jars += buy[i] as number;
+    else animals += buy[i] as number;
+    if (row.ware === "treat" && (buy[i] as number) > 0) treat(ctx, buy[i] as number, row);
+  }
+  stable(ctx, animals);
+  ctx.events.push({ kind: "visitorsTraded", units, sold: deal.sold, bought: deal.bought, jars, animals, purse: v.purse, funds: state.funds });
+  return null;
+}

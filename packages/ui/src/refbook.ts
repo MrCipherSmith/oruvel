@@ -95,6 +95,7 @@ export const BOOK_TOPICS = {
   arrivals: "houses.arrivals",
   treasury: "treasury.rings",
   question: "treasury.question",
+  caravan: "treasury.caravan",
   signs: "start.signs",
   goals: "goals.mission",
 } as const;
@@ -142,6 +143,8 @@ export function heraldBookTopic(topic: string): BookTopic | null {
         : tail === "wave" || tail === "fullStore" ? "houses" : "purse";
     case "council":
       return tail === "grain" ? "food" : tail.startsWith("question") ? "question" : "treasury";
+    case "caravan":
+      return "caravan";
     case "houseDry":
     case "houseFalling":
     case "fell":

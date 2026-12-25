@@ -256,11 +256,13 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   const peopleSample = (city: ReturnType<SimView["city"]>): PeopleSample => {
     turnMonth();
     const arrivals = view.arrivals();
+    const treat = view.mission.treat();
     return {
       came, left, familiesOnTheWay: arrivals.onTheWay, familiesDue: arrivals.due, familiesIfMonthBegan: arrivals.ifMonthBegan,
       daysToMonth: calendar.daysPerMonth - view.date().dayIndex,
       mood: city.mood, minMood: content.housing.migrationMinMood, maxFamilies: arrivals.most,
       ...holdOf(city, arrivals),
+      ...(treat === null ? {} : { treatDays: treat.daysLeft }),
     };
   };
   /** The purse against the Council's limit; null in a city without a purse. */
@@ -681,6 +683,8 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     // A building that sends a patrol walker: how its round goes and what it covers (refbook/watchFacts.ts).
     // "Show" of a card about a street that is cut leads here: the panel says the same (D_families_and_waiting).
     const inTheStreet = cutsStreet(view, content, slot);
+    // A pack donkey bought from the visiting caravan lives here (D_visiting_caravan).
+    const donkey = buildings.packAnimal[slot] === 1;
     const making = town?.making(slot, kind);
     const store = town?.store(slot, kind);
     const switched = town?.switchOf(slot);
@@ -692,8 +696,9 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       ...(town === null || kind.water !== null ? {} : { purposeKey: purposeKeyOf(kind.nameKey) }),
       ...(making === undefined ? {} : { making }), ...(store === undefined ? {} : { store }), ...(switched === undefined ? {} : { switch: switched }),
       ...(content.town !== null && buildings.kind[slot] === content.town.taxHall ? { page: "treasury" as const } : caresFor(kind) ? { page: "care" as const } : {}), ...fireOf(slot), ...wearOf(slot), ...water,
-      ...(round === null && cut === null && !inTheStreet ? {} : {
+      ...(round === null && cut === null && !inTheStreet && !donkey ? {} : {
         notes: [
+          ...(donkey ? [{ key: "ui.inspector.store.donkey", params: { hands: { key: "shop.hands", count: need }, without: need + (kind.storage?.packAnimalHands ?? 0) } }] : []),
           ...(inTheStreet ? [{ key: "herald.haul.advice.apart.building", params: { building: { key: kind.nameKey } }, warn: true }] : []),
           ...(cut === null || cut.key === "report.supply.noStore" ? [] : [{ key: cut.key, ...(cut.params === undefined ? {} : { params: cut.params }), warn: true }]),
           ...(round === null ? [] : town === null ? roundNotes(round) : shortRoundNotes(round)),
@@ -731,13 +736,17 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     const owner = ownerSlot < 0 ? undefined : content.buildings[view.buildings.kind[ownerSlot] ?? -1];
     const good = content.goods[walkers.goodOf(slot)];
     const carriesKey = options.carriesKey?.(kind.id, (walkers.amount[slot] ?? 0) > 0) ?? null;
+    // A caravan belongs to no building here: it comes from its own land, to the store it trades by (D_visiting_caravan).
+    const visit = view.mission.visitors();
+    const visitor = visit?.walker === id;
+    const store = visitor && visit.stage !== "leaving" ? view.buildings.slotOf(visit.store) : -1;
     return {
       // GAP: generated personal names (FR-WALK-05); the title is the walker kind for now.
       slot: "walker", titleKey: kind.nameKey, stateKey: null, reason: null, actions: ["follow"], ...(followed?.kind === "walker" && followed.id === id ? { following: true } : {}), roleKey: kind.nameKey,
-      home: owner === undefined ? null : { nameKey: owner.nameKey, ref: { kind: "building", id: ownerId } },
+      home: visitor ? { nameKey: "ui.inspector.walker.imrel", ref: null } : owner === undefined ? null : { nameKey: owner.nameKey, ref: { kind: "building", id: ownerId } },
       load: good === undefined ? { goodKey: null, amount: 0 } : { goodKey: good.nameKey, amount: walkers.amount[slot] ?? 0 },
       ...(carriesKey === null ? {} : { carriesKey }),
-      targetKey: walkerTarget(slot),
+      targetKey: visitor ? (store < 0 ? "ui.inspector.walker.away" : (content.buildings[view.buildings.kind[store] ?? -1]?.nameKey ?? null)) : walkerTarget(slot),
     };
   };
 

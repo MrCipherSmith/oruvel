@@ -8,6 +8,8 @@ import type { Sim, SimEvent, SimView } from "@rc/sim-core";
 import type { SettlerPlan } from "./plan";
 import { createSettler } from "./settler";
 import type { Decision, Settler } from "./settler";
+import { visitBook } from "./trade";
+import type { VisitResult } from "./trade";
 import type { World } from "./world";
 
 export interface GoalResult {
@@ -204,6 +206,8 @@ export interface RunReport {
   readonly steps: readonly StepResult[];
   /** The Council's questions, one for each that was put. */
   readonly questions: readonly QuestionResult[];
+  /** The caravans that came, one row for each, with what was traded. */
+  readonly visits: readonly VisitResult[];
   /** Rings in the purse at the end of the run. */
   readonly finalFunds: number;
   /** The lowest the purse stood at the end of any day. */
@@ -387,7 +391,7 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
   const streaks = new Map<number, { report: string; days: number; from: number }>();
   let peakBuildings = 0;
   let peakWalkers = 0;
-  let peakFigures: FigureCount = { walkers: 0, posts: 0, townspeople: 0, all: 0 };
+  let peakFigures: FigureCount = { walkers: 0, posts: 0, yards: 0, townspeople: 0, all: 0 };
   let peakAtVictory: { buildings: number; figures: number } | null = null;
   let countFigures = figureCounter(sim.view, content);
   let peakPopulation = 0;
@@ -405,9 +409,11 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
   bump(floods, strengths[floodOfYear] ?? "none");
 
   const dayOfPlay = (tick: number): number => Math.trunc(tick / ticksPerDay) - firstDay;
+  const visits = visitBook(() => sim.view, dayOfPlay);
   const watch = (events: readonly SimEvent[], tick: number): void => {
     const view = sim.view;
     for (const event of events) {
+      visits.hear(event, tick);
       options.onEvent?.(event, tick);
       switch (event.kind) {
         case "plotHarvested": {
@@ -699,7 +705,7 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
     },
     built,
     steps: sim.view.mission.councilSteps().map((step, i) => ({ kind: step.condition, target: step.target, rings: step.rings, day: stepDay.get(i) ?? null })),
-    questions,
+    questions, visits: visits.rows,
     finalFunds: sim.view.funds, lowestFunds, yearly, peakBuildings, peakFigures, peakAtVictory, peakWalkers, peakPopulation,
     houseRises: rises, houseFalls: falls, housesAbandoned: abandoned,
     floods: sorted(floods), refusedPlaces: sorted(settler.refusals), blockedRules: sorted(blockedRules), refusedCommands: sorted(refusedCommands), commands,

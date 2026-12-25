@@ -17,6 +17,10 @@ import { asArray, asId, asObject, ContentError, rejectUnknownKeys, requireNote }
 export const SIGN_KINDS = ["noHands", "noRoad", "fireRisk", "noGoods", "worn", "sick"] as const;
 export type SignKind = (typeof SIGN_KINDS)[number];
 
+/** Every sign that has a picture: those over buildings, and the one over a caravan at the granary, which is no trouble (D_visiting_caravan). */
+export const SIGN_PICTURES = [...SIGN_KINDS, "caravan"] as const;
+export type SignPictureKind = (typeof SIGN_PICTURES)[number];
+
 /** A full sign, or the small one of a building that waits behind others for the same thing. */
 export const SIGN_FORMS = ["full", "small"] as const;
 export type SignForm = (typeof SIGN_FORMS)[number];
@@ -37,7 +41,7 @@ export interface SignPicture {
 }
 
 export interface SignPicturesDef {
-  readonly pictures: Readonly<Record<SignKind, Readonly<Record<SignForm, SignPicture>>>>;
+  readonly pictures: Readonly<Record<SignPictureKind, Readonly<Record<SignForm, SignPicture>>>>;
   /** Of every sign, in sides of its face: from the tip up to the face, and how far rim and edge stand out around it. */
   readonly pointer: number;
   readonly border: number;
@@ -182,9 +186,9 @@ export function compileSignPictures(value: unknown): SignPicturesDef {
   });
 
   const signs = asObject(doc["signs"], `${path}.signs`);
-  rejectUnknownKeys(signs, `${path}.signs`, SIGN_KINDS);
-  const pictures = {} as Record<SignKind, Record<SignForm, SignPicture>>;
-  for (const kind of SIGN_KINDS) {
+  rejectUnknownKeys(signs, `${path}.signs`, SIGN_PICTURES);
+  const pictures = {} as Record<SignPictureKind, Record<SignForm, SignPicture>>;
+  for (const kind of SIGN_PICTURES) {
     const at = `${path}.signs.${kind}`;
     const sign = asObject(signs[kind], at);
     rejectUnknownKeys(sign, at, SIGN_FORMS);

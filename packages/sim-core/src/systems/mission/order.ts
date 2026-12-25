@@ -23,6 +23,7 @@
 // lost, or that the steward leaves, has no order any more.
 import type { ContentDb, MissionDef } from "@rc/content";
 import type { AnswerWareOrderCommand, SendWareOrderCommand } from "../../api/commands";
+import { RUIN_RUBBLE } from "../../entities/buildings";
 import { dateAtTick, daysPerYear } from "../../kernel/calendar";
 import { SimLoadError } from "../../kernel/errors";
 import type { SystemDef } from "../../kernel/scheduler";
@@ -173,7 +174,8 @@ function send(ctx: SimContext, good: number, most: number, automatic: boolean): 
     if (state.orderGoods[g] !== 1 || (good >= 0 && g !== good)) continue;
     let gone = 0;
     for (let i = 0; i < b.highWater && left > 0; i++) {
-      if (b.alive[i] !== 1 || kindOf(content, b, i).storage === null) continue;
+      // What lies under rubble is not stored: `unitsInStores` does not offer it either.
+      if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE || kindOf(content, b, i).storage === null) continue;
       const cell = i * stock.width + g;
       const held = stock.data[cell] as number;
       const taken = held < left ? held : left;

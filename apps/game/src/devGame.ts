@@ -24,7 +24,7 @@ import { loadBaseContent } from "@rc/content";
 import { contentForMap, generateMap, parseMissionMapSpec, toSimMapDoc } from "@rc/map-tools";
 import {
   createGameView, loadGameKit, modelFilesFor,
-  type AreaRect, type FigureStage, type GameCameraPose, type GameView, type GameViewInfo, type GameViewStats, type PersonHit, type SignOnScreen,
+  type AreaRect, type StagedCaravan, type FigureStage, type GameCameraPose, type GameView, type GameViewInfo, type GameViewStats, type PersonHit, type SignOnScreen,
 } from "@rc/render-babylon";
 import { createSim, type Command, type CommandReceipt, type Rejection } from "@rc/sim-core";
 
@@ -67,6 +67,8 @@ export interface DevGameHandle {
   setLineUp(tile: { readonly x: number; readonly y: number } | null): void;
   /** People of the caller's choice in place of everybody, or a crowd to measure; null ends it. */
   setFigureStage(stage: FigureStage | null): void;
+  /** A caravan of the caller's choice beside everybody; null ends it. */
+  setCaravan(caravan: StagedCaravan | null): void;
   /** Rings a footprint like a message's "show" does; null takes the ring away. */
   markPlace(place: AreaRect | null): void;
   /** Outlines the terraces like a tool that needs level ground does. */
@@ -293,6 +295,9 @@ export async function startDevGame(params: SpikeParams): Promise<void> {
     },
     setFigureStage: (stage) => {
       view.setFigureStage(stage);
+    },
+    setCaravan: (caravan) => {
+      view.setCaravan(caravan);
     },
     markPlace: (place) => {
       view.markPlace(place);

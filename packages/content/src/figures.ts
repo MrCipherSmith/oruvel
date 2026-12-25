@@ -11,20 +11,20 @@ import { asArray, asEnum, asId, asInt, asObject, ContentError, rejectUnknownKeys
 export const FIGURE_BUILDS = ["adult", "child"] as const;
 export type FigureBuild = (typeof FIGURE_BUILDS)[number];
 /** One mesh each, in the order of the draw calls. */
-export const FIGURE_CUTS = ["tunic", "dress", "kilt", "sash", "shawl", "apron", "child"] as const;
+export const FIGURE_CUTS = ["tunic", "dress", "kilt", "sash", "shawl", "apron", "child", "cape"] as const;
 export type FigureCut = (typeof FIGURE_CUTS)[number];
 export const FIGURE_SHAPES = ["man", "woman", "child"] as const;
 export type FigureShapeName = (typeof FIGURE_SHAPES)[number];
-export const FIGURE_HATS = ["none", "wrap", "veil", "band", "reedHat"] as const;
+export const FIGURE_HATS = ["none", "wrap", "veil", "band", "reedHat", "roundCap"] as const;
 export type FigureHat = (typeof FIGURE_HATS)[number];
 /** What a person can have with them. How each is held and moved is the renderer's `figure/carry.ts`. */
 export const FIGURE_CARRIES = [
   "none", "staff", "tray", "cartEmpty", "cartGrain", "cartJars", "cartClay", "cartReeds", "cartBaskets", "basketOnHead", "coveredBasketOnHead", "jarOnHead", "hoe", "hoeWork", "bundleArrive", "bundleLeave",
-  "jarInArms", "jarDip", "basketInArms", "foodInArms", "sheafInArms", "sheafWork", "sickle", "sickleWork", "yokeDry", "yokeFull",
+  "jarInArms", "jarDip", "basketInArms", "foodInArms", "sheafInArms", "sheafWork", "sickle", "sickleWork", "yokeDry", "yokeFull", "ringStaff",
 ] as const;
 export type FigureCarry = (typeof FIGURE_CARRIES)[number];
 /** What a walker of the rules visibly has with it: the end of a text key, "street.thing.<name>". */
-export const FIGURE_THINGS = ["fireStaff", "tray", "cart", "emptyCart", "basket", "emptyBasket", "belongings", "hoe"] as const;
+export const FIGURE_THINGS = ["fireStaff", "tray", "cart", "emptyCart", "basket", "emptyBasket", "belongings", "hoe", "packDonkeys"] as const;
 export type FigureThing = (typeof FIGURE_THINGS)[number];
 export const FIGURE_GAITS = ["walk", "hurry", "loaded", "loadedHurry", "childWalk", "childRun"] as const;
 export type FigureGaitName = (typeof FIGURE_GAITS)[number];
@@ -56,8 +56,8 @@ export interface FigureCutDef {
   readonly hem: number;
   readonly hemWide: number;
   readonly hemDeep: number;
-  /** The accent over the tunic: a cloth over the left shoulder and down the left of the skirt, or the front of the skirt. */
-  readonly over: "none" | "sash" | "apron";
+  /** The accent over the tunic: a cloth over the left shoulder and down the left of the skirt, the front of the skirt, or a cape round both shoulders. */
+  readonly over: "none" | "sash" | "apron" | "cape";
   /** Whether the chest is of the same cloth as the skirt or of plain linen. */
   readonly chest: "cloth" | "linen";
 }
@@ -211,7 +211,7 @@ export function compileFigures(value: unknown): FiguresDef {
         hem: thousandth(60, 400)(cut["hem"], `${path}.hem`),
         hemWide: thousandth(100, 400)(cut["hemWide"], `${path}.hemWide`),
         hemDeep: thousandth(80, 400)(cut["hemDeep"], `${path}.hemDeep`),
-        over: asEnum(cut["over"], `${path}.over`, ["none", "sash", "apron"]),
+        over: asEnum(cut["over"], `${path}.over`, ["none", "sash", "apron", "cape"]),
         chest: asEnum(cut["chest"], `${path}.chest`, ["cloth", "linen"]),
       };
     }),

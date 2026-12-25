@@ -114,7 +114,7 @@ describe("the treasury and its ledger (FR-ECON-01)", () => {
     const town = foundTown(strictMission(1500));
     const view = town.view;
     expect(view.ledger().lines.map((entry) => entry.line)).toEqual([...LEDGER_LINES]);
-    expect([...LEDGER_LINES]).toEqual(["ledger.construction", "ledger.repairs", "ledger.gifts", "ledger.allowance", "ledger.steps", "ledger.questions", "ledger.tax", "ledger.wages", "ledger.orders"]);
+    expect([...LEDGER_LINES]).toEqual(["ledger.construction", "ledger.repairs", "ledger.gifts", "ledger.allowance", "ledger.steps", "ledger.questions", "ledger.tax", "ledger.wages", "ledger.orders", "ledger.trade"]);
     // The town of town.ts: 20 road tiles, 12 lots, 2 wells, a granary, a stall, a post and a 4 x 4 plot.
     const plot = buildingKind("flood_plot");
     const built = 20 * (content.roads[0]?.cost ?? 0) + 12 * buildingKind("house_lot").cost + 2 * buildingKind("well").cost

@@ -63,6 +63,8 @@ import { cordTicksLeft, houseTaxParts } from "../systems/economy/month";
 import { underWayTo } from "../systems/goods/cartage";
 import { producerIdle } from "../systems/goods/production";
 import { familyWaveAnswer, goodPolicyAnswer, goodsBookAnswer, handsOf, labourAnswer, producerAnswer, stampAnswer, strandAnswers, treasuryAnswer, wareOrderAnswer } from "./town";
+import { treatAnswer, visitorsAnswer } from "./visitors";
+import type { TreatAnswer, VisitorsAnswer } from "./visitors";
 import type { FamilyWaveAnswer, GoodFlowAnswer, GoodPolicyAnswer, LabourAnswer, ProducerAnswer, ProducerIdle, RiseHold, StampAnswer, StrandAnswer, TreasuryAnswer, WareOrderAnswer } from "./town";
 
 const untilLeaving = (counted: number, from: number): number => (counted === 0 || counted >= from ? 0 : from - counted);
@@ -311,6 +313,10 @@ export interface MissionView {
   strands(): StrandAnswer[];
   /** The order for household ware that is open now, or null. */
   order(): WareOrderAnswer | null;
+  /** The caravan that is in the valley, or null. */
+  visitors(): VisitorsAnswer | null;
+  /** The treat that lasts, or null. */
+  treat(): TreatAnswer | null;
   /** The families who are announced to come together, or null. */
   wave(): FamilyWaveAnswer | null;
   /** Null while "sendWareOrder" with this good (an id; none = any of the order) would be accepted, else the reason code. */
@@ -377,7 +383,7 @@ export interface CitySummary {
   readonly employed: number;
   /**
    * City mood, 0..100, and its parts as signed numbers: `mood` is the sum of `moodBase`, `moodWork`,
-   * `moodFood`, `moodWater`, `moodTax`, `moodWage`, `moodUnpaid`, `moodHealer` and `moodCut`. The last
+   * `moodFood`, `moodWater`, `moodTax`, `moodWage`, `moodUnpaid`, `moodHealer`, `moodTreat` and `moodCut`. The last
    * five are 0 in a town without town rules.
    */
   readonly mood: number;
@@ -392,6 +398,8 @@ export interface CitySummary {
   /** In place of the part for wages while the last month's were not paid in full. */
   readonly moodUnpaid: number;
   readonly moodHealer: number;
+  /** What a treat bought from a visiting caravan adds while it lasts. */
+  readonly moodTreat: number;
   /** What the ends of the scale take off (below 0) or add. */
   readonly moodCut: number;
   /** Residents of houses whose larder holds some food, and of houses no water source reaches. */
@@ -494,6 +502,8 @@ export interface BuildingsView {
   readonly ruin: ReadonlyIntArray;
   /** The heading the player chose, in quarter turns clockwise from the south PLUS ONE (1 to 4); 0 = none: it looks at a road beside it. */
   readonly turnPlusOne: ReadonlyIntArray;
+  /** 1 while a pack animal lives in the yard of the store. */
+  readonly packAnimal: ReadonlyIntArray;
   /** False for what cannot burn as it stands now: a kind that never burns, a plot, rubble, and a house nobody lives in. */
   canCatchFire(slot: number): boolean;
   /** True while the building shows the fire warning mark: its risk is at ContentDb.risk.markerAt or above. */
@@ -823,6 +833,7 @@ export function createView(ctx: SimContext): SimView {
     canWear: (slot) => live(slot) && wearRise(ctx, slot) > 0,
     wearMarked: (slot) => live(slot) && state.buildings.ruin[slot] !== RUIN_RUBBLE && (state.buildings.wear[slot] as number) >= content.risk.markerAt,
     rubbleFrom: (slot) => (!live(slot) || state.buildings.ruin[slot] !== RUIN_RUBBLE ? null : state.buildings.wear[slot] === 0 ? "fire" : "wear"),
+    get packAnimal() { return state.buildings.packAnimal; },
     canCatchFire: (slot) => live(slot) && canCatchFire(content, state.buildings, slot),
     fireMarked: (slot) => live(slot) && (state.buildings.fireRisk[slot] as number) >= content.risk.markerAt,
     switchedOff: (slot) => (!live(slot) || !isSwitchedOff(ctx, slot) ? null : state.buildings.off[slot] === 1 ? "building" : "sector"),
@@ -1003,6 +1014,8 @@ export function createView(ctx: SimContext): SimView {
     strands: () => strandAnswers(ctx),
     order: () => wareOrderAnswer(ctx),
     wave: () => familyWaveAnswer(ctx),
+    visitors: () => visitorsAnswer(ctx),
+    treat: () => treatAnswer(ctx),
     canSendOrder: (good) => checkSendOrder(ctx, good ?? "")?.reason ?? null,
   };
   return {
@@ -1052,7 +1065,7 @@ export function createView(ctx: SimContext): SimView {
         population: census.residents, capacity: census.capacity, vacancy: census.vacancy,
         workforce: census.workforce, jobs: census.jobs, employed: census.employed,
         mood: mood.total, moodBase: mood.base, moodWork: mood.work, moodFood: mood.food, moodWater: mood.water,
-        moodTax: mood.tax, moodWage: mood.wage, moodUnpaid: mood.unpaid, moodHealer: mood.healer, moodCut: mood.cut,
+        moodTax: mood.tax, moodWage: mood.wage, moodUnpaid: mood.unpaid, moodHealer: mood.healer, moodTreat: mood.treat, moodCut: mood.cut,
         fedResidents: census.fedResidents, dryResidents: census.dryResidents, healedResidents: census.healedResidents,
         seasonalHands: census.seasonal, ...handsOf(census),
         familiesDue: state.migrantsDue,

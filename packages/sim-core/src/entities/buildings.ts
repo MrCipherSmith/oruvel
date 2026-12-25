@@ -59,6 +59,8 @@ export interface BuildingStore extends SlotStore {
   wear: Uint8Array;
   /** House: day changes its people are still sick; 0 = they are well (systems/risk/health.ts). */
   sickDays: Uint8Array;
+  /** 1 while a pack animal lives in the yard of this store: it needs `storage.packAnimalHands` hands less (systems/mission/visitors.ts). */
+  packAnimal: Uint8Array;
 }
 
 /** Values of the column `ruin`. */
@@ -75,7 +77,7 @@ export const BUILDING_COLUMN_NAMES = [
   "alive", "gen", "kind", "x", "y", "state", "timer", "walkerPlusOne",
   "w", "h", "builtDay", "staff", "walkersOut", "report", "tier", "residents", "arriving",
   "riseCount", "fallCount", "failCode", "vacantMonths", "cropPlusOne", "work",
-  "fireRisk", "burnDays", "ruin", "off", "turnPlusOne", "wear", "sickDays",
+  "fireRisk", "burnDays", "ruin", "off", "turnPlusOne", "wear", "sickDays", "packAnimal",
 ] as const;
 
 // Compile-time check: the list above names every column of the store.
@@ -117,6 +119,7 @@ export function createBuildingStore(capacity: number): BuildingStore {
     turnPlusOne: new Uint8Array(capacity),
     wear: new Uint8Array(capacity),
     sickDays: new Uint8Array(capacity),
+    packAnimal: new Uint8Array(capacity),
   };
 }
 

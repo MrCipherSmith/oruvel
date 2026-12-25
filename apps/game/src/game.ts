@@ -7,7 +7,7 @@ import { browserVoiceOptions, createWebVoiceOutput } from "@rc/audio"; // voice
 import { loadMusic, loadOverview, loadViewSigns, loadVoice, loadVoiceFiles } from "@rc/content"; // voice, music, signs
 import { ZOOM_STEPS_PIXELS_PER_UNIT, createGameView, loadGameKit, modelFilesFor, walkerThing, type PersonHit, type SignOnScreen } from "@rc/render-babylon";
 import { CRASH_FREE, REPORT_FILE_EXTENSION, crashCodeOf, crashNext, crashReportFile, maySave, type CrashState, type RingSpec, type SaveStamp, type SlotKind } from "@rc/save";
-import { RUIN_RUBBLE, type CouncilQuestionAnswer, type SaveDoc, type TownStage } from "@rc/sim-core";
+import { RUIN_RUBBLE, type CouncilQuestionAnswer, type SaveDoc, type SimView, type TownStage } from "@rc/sim-core";
 import {
   connectGameMenu, connectGuidance, connectNewVersion, connectOverview, connectRefBook, connectTapHint, connectVoice, mountUi, t,
   type NewVersionState, type SelectionRef, type ToolChoice,
@@ -126,6 +126,8 @@ export interface GameDebug {
   readonly townStage: TownStage;
   /** The Council's question of the year, and how the ones before it ended. */
   readonly question: { readonly open: CouncilQuestionAnswer | null; readonly met: number; readonly missed: number; readonly declined: number };
+  /** The caravan in the town and what is left of a treat of theirs (D_visiting_caravan). */
+  readonly caravan: { readonly here: ReturnType<SimView["mission"]["visitors"]>; readonly treat: ReturnType<SimView["mission"]["treat"]> };
   readonly fewMonthsLeft: number;
   readonly ending: EndingState;
   /** Autosaves written since the page was opened. */
@@ -372,6 +374,12 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
         aim();
       },
       setSelection(selection) {
+        // A press on the caravan that stands in the town opens its shop (D_visiting_caravan); on its way it is a walker like any other.
+        const caravan = selection?.kind === "walker" ? cityView.mission.visitors() : null;
+        if (caravan?.stage === "standing" && selection?.kind === "walker" && selection.id === caravan.walker) {
+          guidance.setShopOpen?.(true);
+          return;
+        }
         selectedNow = selection;
         // Before the bridge asks for the panel's words, so that they already speak of this thing.
         aim();
@@ -383,6 +391,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       // A sign over a building lies over whatever is behind it: a click on it is a click on its building.
       const signed = signPointer.under(router.pointer.x, router.pointer.y);
       if (signed >= 0) return { kind: "building", id: signed };
+      if (view.signs.visitorsAt(router.pointer.x, router.pointer.y, 0)) return { kind: "walker", id: cityView.mission.visitors()?.walker ?? -1 };
       const person = view.personAt(router.pointer.x, router.pointer.y);
       return person === null ? null : person.kind === "walker" ? { kind: "walker", id: person.id } : { kind: "building", id: person.house, resident: person.index };
     },
@@ -475,6 +484,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     time: loop, // the clock stands while the Council's letter is open
     speedKeys: [speedCaps.speed(2) ?? "", speedCaps.speed(4) ?? ""],
     goodPicture: (goodId) => bookPictures("goods", goodId),
+    caravanPicture: bookPictures,
     heard: (events, messages) => voice.heard(events, messages), // voice
     looked: (messages) => voice.looked(messages), // voice
     onLetter: (open) => voice.letter(open), // voice
@@ -642,7 +652,15 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     }),
     now: () => browserClock.now(),
     settings: () => settings.input, // the scroll, the edge and the pace are the page's settings
-    onTap: (x, y) => ui.pressClosedNote() || signPointer.tap(x, y),
+    onTap(x, y) {
+      if (ui.pressClosedNote()) return true;
+      // The sign over the caravan has no label of its own: a tap opens the shop.
+      if (!tools.controller.inHand && view.signs.visitorsAt(x, y, loadViewSigns().tapReachPixels)) {
+        guidance.setShopOpen?.(true);
+        return true;
+      }
+      return signPointer.tap(x, y);
+    },
     bounds: () => canvas.getBoundingClientRect(),
     // A draft left by a tap: the interface shows its bar. A twist: the camera buttons blink.
     onDraft(draft) {
@@ -978,7 +996,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       // The pointer says when it would drag the view (the space bar held, a drag going on): style.css draws it.
       if (canvas.dataset["grab"] !== router.grab) canvas.dataset["grab"] = router.grab;
       signPointer.frame();
-      const overSign = signPointer.onSign ? "yes" : "no";
+      const overCaravan = !tools.controller.inHand && view.signs.visitorsAt(router.pointer.x, router.pointer.y, 0);
+      const overSign = signPointer.onSign || overCaravan ? "yes" : "no";
       if (canvas.dataset["sign"] !== overSign) canvas.dataset["sign"] = overSign;
       music.setMood(townMood.look().mood);
       music.setPaused(info.paused);
@@ -1123,6 +1142,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       get missionStatus() { return cityView.mission.status; },
       get townStage() { return cityView.trouble.stage; },
       get question() { return { open: cityView.mission.question(), ...cityView.mission.questions }; },
+      get caravan() { return { here: cityView.mission.visitors(), treat: cityView.mission.treat() }; },
       get fewMonthsLeft() { return cityView.trouble.fewMonthsLeft; },
       get ending() { return ending.state; },
       get savesWritten() { return savesWritten; },

@@ -74,7 +74,8 @@ describe("save fixtures", () => {
   it("the scripted city uses what version 4 added: the Council's allowance in the ledger, the low line, the gift waiting", () => {
     const allowance = city.view.ledger().lines.find((line) => line.line === "ledger.allowance");
     expect([allowance?.lastYear, allowance?.thisYear]).toEqual([0, 130]);
-    expect(city.view.ledger().thisYearTotal).toBe(130);
+    // The year's other line is the caravan of version 14: 15 rings of grain sold, a jar for 10 and a donkey for 60.
+    expect(city.view.ledger().thisYearTotal).toBe(130 + 15 - 70);
     expect(city.view.mission).toMatchObject({ yearlyAllowance: 130, rescueGiftWaiting: 1500 });
     expect(city.view.city()).toMatchObject({ fundsState: "funds.fine", lowFundsBelow: 100, debtLimit: -100 });
     const doc = city.serialize().city;
@@ -186,6 +187,18 @@ describe("save fixtures", () => {
       // The order that was waiting has been carried out in the file's city, with its heading.
       expect(rows.filter(([kind]) => kind === "house_lot")).toEqual(view === city.view ? [] : [["house_lot", 2, 2, 3]]);
       expect(rows).toHaveLength(view === city.view ? 2 : 3);
+    }
+  });
+
+  it("the scripted city uses what version 14 added: a caravan by the granary, a treat handed out and a donkey in the yard, in the file as in the city", async () => {
+    const report = must(await checkFixture(read("v14-scripted-city.rcsave"), content, compression));
+    expect(city.view.mission.visitors()).toMatchObject({ stage: "standing", offer: { theirs: 150 - 15 + 70 } });
+    for (const { view } of [city, report.sim]) {
+      const b = view.buildings;
+      const slot = Array.from(b.packAnimal).indexOf(1);
+      expect([content.buildings[b.kind[slot] ?? -1]?.id, b.alive[slot]]).toEqual(["granary", 1]);
+      expect(view.mission.treat()).not.toBeNull();
+      expect(view.ledger().lines.find((line) => line.line === "ledger.trade")).toBeDefined();
     }
   });
 

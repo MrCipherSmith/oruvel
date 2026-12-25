@@ -66,6 +66,7 @@ const SCRIPT: Readonly<Record<number, readonly Command[]>> = {
   700: [{ kind: "demolishArea", x0: 11, y0: 9, x1: 14, y1: 10 }],
   900: [build("well", 20, 17), { kind: "turnBuilding", x: 17, y: 7, turn: 1 }],
   9_700: [{ kind: "answerQuestion", take: true }],
+  9_720: [{ kind: "tradeWithVisitors", sell: [{ good: "barley", units: 5 }], buy: [{ ware: "treat", units: 1 }, { ware: "pack_animal", units: 1 }] }],
 };
 
 const ROADS = ["road_dirt", "road_paved"];
@@ -102,8 +103,12 @@ function indexOf(table: readonly { readonly id: string }[], id: string): number 
  * Version 12 added the heading a player gives a building: the granary is placed looking east,
  * on three tiles by two instead of two by three, one watch post is turned to the west where it
  * stands, and one of the waiting orders names a heading.
+ * Version 13 added wear, sickness and discontent. Data set 1 has none of these rules, so their state is at
+ * rest here; tests/scenarios/risks.test.ts uses it.
+ * Version 14 added the visiting caravan: one stands by the granary when the save is taken, five units
+ * of grain were sold to it, and a jar of dates and a donkey bought, which lives in the granary's yard.
  */
-function fixtureMission(content: ContentDb): MissionDef {
+function fixtureMission(content: ContentDb, visited: boolean): MissionDef {
   return {
     id: "fixture-mission",
     startFunds: 1500,
@@ -127,6 +132,13 @@ function fixtureMission(content: ContentDb): MissionDef {
         { kind: "stock", good: indexOf(content.goods, "barley"), month: 9, rings: 60, residents: 5, when: "governing", percent: 50, plus: 20, step: 10, most: 100, fedPercent: 50, low: 8 },
       ],
     },
+    ...(visited ? {
+      visitors: {
+        fromYear: 1, fromMonth: 9, months: [9], waitDays: 24, stayDays: 48, residents: 5, walker: indexOf(content.walkers.kinds, "drover"),
+        purseFirst: 150, purseStep: 50, purseMost: 300, buys: [{ good: indexOf(content.goods, "barley"), price: 3 }],
+        wares: [{ kind: "treat", price: 10, residents: 20, mood: 10, days: 48 }, { kind: "pack_animal", price: 60 }].map((row) => ({ residents: 0, mood: 0, days: 0, ...row })),
+      },
+    } : {}),
     allowedRoads: ROADS.map((id) => indexOf(content.roads, id)),
     allowedBuildings: BUILDINGS.map((id) => indexOf(content.buildings, id)),
     goals: [{ kind: "population", atLeast: 250 }, { kind: "stock", good: indexOf(content.goods, "barley"), atLeast: 60 }],
@@ -135,13 +147,13 @@ function fixtureMission(content: ContentDb): MissionDef {
 
 /** The same order as a version before 12 knew it; null for one it did not know. */
 function unturned(command: Command): Command | null {
-  if (command.kind === "turnBuilding") return null;
+  if (command.kind === "turnBuilding" || command.kind === "tradeWithVisitors") return null;
   return command.kind === "placeBuilding" ? build(command.building, command.x, command.y) : command;
 }
 
-/** The city at the moment of saving, with two orders still waiting. `turned` false: as it was before a building could be turned, for the tests of the older versions. */
+/** The city at the moment of saving, with two orders still waiting. `turned` false: as it was before a building could be turned and before caravans came, for the tests of the older versions. */
 export function scriptedCity(content: ContentDb, turned = true): Sim {
-  const sim = createSim(content, fixtureMap(), fixtureMission(content), SEED);
+  const sim = createSim(content, fixtureMap(), fixtureMission(content, turned), SEED);
   for (let tick = 0; tick < END_TICK; tick++) {
     for (const order of SCRIPT[tick] ?? []) {
       const command = turned ? order : unturned(order);

@@ -344,6 +344,19 @@ Plays: on the day the letter comes, in the Herald's card.
 
 Plays: the last day of answering is over and nobody has answered.
 
+## Written, not recorded: the visiting caravan
+
+Status: written and shown in the game (D_visiting_caravan), never spoken; none is asked for yet. They are cards and
+log lines of the Herald, without a cue in `cues.ts`. The lines with figures would need wordings of their own to be spoken.
+
+| Text key | Russian | When |
+|---|---|---|
+| `herald.caravan.here` | У житницы стоит караван из Имрельской впадины. | the caravan has reached the granary (`visitorsArrived`); at most twice a year |
+| `herald.caravan.traded.*`, `herald.caravan.got.*` | with figures | after a deal |
+| `herald.caravan.left` | Караван ушёл. Обещали вернуться. | it leaves on its last day |
+| `herald.caravan.left.noStore` | Караван ушёл: в городе не осталось житницы, у которой можно торговать. | its granary is gone and there is no other |
+| `herald.caravan.left.noWay` | Караван дошёл до долины, но не нашёл дороги к житнице. | no way leads to a granary |
+
 ## Checked before hand-over
 
 - **Rules.** Each line was read against `cues.ts`, the town watch, `mission.json`, `flood.json`, `risk.json` and

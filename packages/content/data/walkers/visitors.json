@@ -1,0 +1,6 @@
+{
+  "_note": "The walker of the visiting caravan (decision D_visiting_caravan; PRD FR-TRAD-10): a drover who comes over land and road to a granary and leaves the way they came. One walker of the rules; the two pack donkeys that follow are drawn by the renderer and count for nothing. A file of its own, read after set-1.json, so that the kinds of set 1 keep their numbers. Data set 2 leaves it out until a caravan comes to its mission, so that its own kinds keep their numbers too. carry stays 0: goods change hands in the deal itself (packages/sim-core/src/systems/mission/visitors.ts), nothing is on the road. offRoad because the way from the edge of the valley to the first street leads over open ground, as a family's does.",
+  "kinds": [
+    { "id": "drover", "nameKey": "walker.drover.name", "behaviour": "destination", "offRoad": true }
+  ]
+}

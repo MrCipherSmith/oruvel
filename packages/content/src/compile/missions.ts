@@ -3,7 +3,7 @@
 // does not exist or that it does not allow.
 import type {
   BuildingKindDef, CalendarDef, CouncilQuestionDef, CouncilQuestionsDef, CouncilStepDef, FloodDef, GoalDef, GoodDef, HousingDef, MissionSpec, PlanBuildingDef, PlanPlotDef,
-  PlanRoadDef, ReferencePlanDef, RoadKindDef,
+  PlanRoadDef, ReferencePlanDef, RoadKindDef, WalkersDef,
 } from "../schema/types";
 import type { KnotCondition, StrandsDef, TownDef } from "../schema/town";
 import {
@@ -11,6 +11,7 @@ import {
   requireNote, requireUniqueIds,
 } from "../schema/validate";
 import { compileFamilyWave, compileWareOrder } from "./town";
+import { compileVisitors } from "./visitors";
 
 // Typing-slip guards, not gameplay rules.
 const MAX_AMOUNT = 1000000;
@@ -27,6 +28,7 @@ export interface MissionRefs {
   readonly roads: readonly RoadKindDef[];
   readonly buildings: readonly BuildingKindDef[];
   readonly goods: readonly GoodDef[];
+  readonly walkers: WalkersDef;
   readonly housing: HousingDef;
   readonly flood: FloodDef;
   readonly town: TownDef | null;
@@ -265,7 +267,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   rejectUnknownKeys(doc, path, [
     "_note", "id", "order", "townKey", "titleKey", "briefingKey", "map", "start", "allowedRoads", "allowedBuildings",
     "allowedCrops", "maxHousingTier", "floodWeights", "firstFloodStrength", "goals", "yearLimit", "referencePlan", "treasury", "questions",
-    "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave",
+    "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors",
   ]);
 
   const map = asObject(doc["map"], `${path}.map`);
@@ -389,6 +391,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     maxFamiliesPerMonth: doc["maxFamiliesPerMonth"] === undefined ? null : asInt(doc["maxFamiliesPerMonth"], `${path}.maxFamiliesPerMonth`, 1, MAX_AMOUNT),
     knots,
     wareOrder,
+    visitors: doc["visitors"] === undefined || doc["visitors"] === null ? null : compileVisitors(doc["visitors"], `${path}.visitors`, refs, allowedKinds),
     familyWave: doc["familyWave"] === undefined ? null : compileFamilyWave(doc["familyWave"], `${path}.familyWave`),
   };
 }

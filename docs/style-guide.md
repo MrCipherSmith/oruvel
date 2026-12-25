@@ -141,6 +141,7 @@ numbers in `packages/content/data/view-signs.json`).
 | `fireRisk` | a flame inside a saffron triangle | the same, the flame larger in it | a fire may break out here; nothing burns yet |
 | `worn` | a white wall with a saffron crack through it | the wall and the crack, thicker | the walls are worn; the building still stands |
 | `sick` | a white bed, somebody in it under a saffron blanket | the same with fewer parts | people are ill in this house |
+| `caravan` | a white donkey with a saffron load, walking to the right | the same, the load without its strap | a caravan stands here and trades. The one sign that stands over people and not over a building: it warns of nothing, stays large, and a press on it opens the shop. The plate at the edge of the view shows the same picture |
 
 The signs of worn walls and of sickness are large on three buildings at most: neither is urgent. A
 building that falls in shows only its rubble and settling dust, no smoke and no soot.
@@ -553,6 +554,7 @@ A sheet guides the eye. Nothing is traced, measured or converted from one, and n
 | `migrant_family` | `blossom_pink` headcloth and veil | bundle on a pole | man, woman in a shawl, child in pink | stand |
 | `leaving_family` | the same in `granite_dark` | bundle on a pole | `chalkstone_shade` | stand |
 | `field_hand` | wide reed hat | hoe over the shoulder | `palm_green` kilt, `crop_gold` sash | hoeing |
+| `drover` | round cap with a rolled pale brim | staff with a ring at its top and a gourd | `dune_ochre` tunic under a two-tiered `soil_wet` cape; no accent: he is no service of the town | stands, the staff upright |
 | townspeople | cloth (a woman's falls as a veil) by house tier, or bare hair; reed hat on the way to a plot, but the pale headcloth for the ripe month, because a straw hat is lost against ripe grain | jar, basket, basket of food, hoe, sickle, sheaf | by house tier | stand, hoe, reap, take up sheaves, dip a jar at the river |
 | townspeople with a shoulder pole | turquoise headcloth | two hung jars | by house tier | set the jars down |
 
@@ -569,6 +571,22 @@ A sheet guides the eye. Nothing is traced, measured or converted from one, and n
 - **Far view.** Under `farBelow` pixels per tile a simpler body is drawn, with the same outline.
 - Pictures of every kind: `pnpm shot --figures`.
 
+### The pack donkey
+
+The animal behind the drover is of the same kit (`figure/donkeyBody.ts`, `donkeyGait.ts`): thirteen
+bones, one mesh, the people's material and pose texture. Its numbers are in
+`packages/content/data/pack-animals.json`.
+
+- **A donkey and nothing else at 30 pixels**: ears a third as long as the body, tipped dark and set
+  wide; a pale muzzle; a head as large for the animal as the people's is for them; a dark stiff
+  mane, a tuft at the end of the tail; a back no higher than its drover's waist. The baskets hang
+  low, so that the legs and the line of the neck stay clear.
+- **Coats** `granite_dark` and `rock_umber`, blankets `terracotta`, baskets `reed_dry` with jars. No accent.
+- **Walk** in four beats (left hind, left fore, right hind, right fore), a hoof on the ground for
+  0.64 of the loop; it does not slide. **Standing**: weight on all four, now and then an ear, the
+  tail, the head going down.
+- **Budget**: under 620 triangles loaded, about six tenths of that from afar, one draw call for all of a kind.
+
 ### Portraits of people
 
 `pnpm assets` draws the people of the Almanac from the people of the map: `figureStill` of the renderer
@@ -579,7 +597,8 @@ of its own: the asset build may not depend on a package with an engine (AST-X4).
 
 | Rule | Value |
 |---|---|
-| What gets one | every walker kind of the content, townspeople, and the warden at the watch |
+| What gets one | every walker kind of the content, townspeople, the warden at the watch, and the pack donkey |
+| Faces | `drover_face`: framed from the chest up (`bust`), for a place of some 60 pixels; its lower edge cuts the body |
 | View | a low eye, 10 to 18 degrees above the ground, turned so that no pole, arm or load hides the face; not the game's camera, which shows the top of a hat |
 | Whole | everybody and everything they carry, fitted into the square with 5% clear on every side; a family is all its people |
 | Size | 192 pixels square, shown at 96 CSS pixels (80 in a low window, 88 in a tall one) |
@@ -587,7 +606,7 @@ of its own: the asset build may not depend on a package with an engine (AST-X4).
 | Ground | clear, but for the people's own shadow, which ends before the edge |
 | Never | text, outline, backdrop, a colour that is not on the person of the map |
 
-Files: `assets/built/portraits/<name>.png` and `index.json` (`side`, `file`, `names`). The lint checks size,
+Files: `assets/built/portraits/<name>.png` and `index.json` (`side`, `file`, `names`, and `busts`: those that show a face, whose edges cut the body). The lint checks size,
 clear edges and that the index and the folder agree. Look at them in place: `pnpm shot --book-pictures`.
 
 ### People of the title

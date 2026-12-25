@@ -49,11 +49,13 @@ function lossOf(view: SimView, content: ContentDb, things: readonly ClearedThing
   const crops = content.goods.map(() => 0);
   let residents = 0;
   let workers = 0;
+  let packAnimals = 0;
   for (const thing of things) {
     if (thing.building < 0) continue;
     const slot = b.slotOf(thing.building);
     residents += b.residents[slot] ?? 0;
     workers += b.staff[slot] ?? 0;
+    packAnimals += b.packAnimal[slot] ?? 0;
     const plot = view.plot(slot);
     if (plot?.state === PLOT_SOWN && plot.good >= 0) crops[plot.good] = (crops[plot.good] ?? 0) + plot.expected;
     if (content.buildings[b.kind[slot] ?? -1]?.role === "house") continue;
@@ -62,7 +64,7 @@ function lossOf(view: SimView, content: ContentDb, things: readonly ClearedThing
   }
   const named = (amounts: readonly number[]): LostGood[] =>
     content.goods.map((good, i) => ({ nameKey: good.nameKey, amount: amounts[i] ?? 0 })).filter(({ amount }) => amount > 0);
-  return { goods: named(goods), harvest: named(harvest), crops: named(crops), residents, workers };
+  return { goods: named(goods), harvest: named(harvest), crops: named(crops), residents, workers, ...(packAnimals > 0 ? { packAnimals } : {}) };
 }
 
 /** `ToolWorld.demolishCount` over the simulation. A pointer that rests or moves within a tile gets the last answer again. */

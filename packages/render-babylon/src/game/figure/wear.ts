@@ -91,3 +91,72 @@ export function basketLid(radius: number, y: number, color: string, knob: string
   for (let i = 3; i < colors.length; i += 4) colors[i] = 1;
   return { positions, normals, colors, indices, triangles };
 }
+
+/** The drover's cap: a low dome of felt sitting in a thick rolled rim, wider than the head. */
+export function roundCap(m: FigureMeasures, rim: string, felt: string): SourceGeometry {
+  const b = new Builder();
+  const tall = 1 - m.neck;
+  const r = m.headWide;
+  const round = (share: number, wide: number, fall: number): RingVertex[] =>
+    bent(ring(SIDES, 0, m.neck + tall * share, -0.008, wide * r, wide * r, only(HEAD), 1.15), (x, y, z) => [x, y - tall * fall * (0.5 - z / (2 * r * wide)), z]);
+  const crown = round(1.2, 0.5, 0.05);
+  const seam = round(1.02, 1.02, 0.12);
+  const dome = b.group();
+  b.sleeve(crown, seam, () => felt, dome);
+  b.lid(crown, felt, true, dome);
+  // The roll: out over the brow and in again under it.
+  const roll = b.group();
+  const out = round(0.9, 1.34, 0.16);
+  const under = round(0.72, 1.1, 0.18);
+  b.sleeve(seam, out, () => rim, roll);
+  b.sleeve(out, under, () => rim, roll);
+  b.lid(under, rim, false, 0);
+  return plain(b);
+}
+
+/** The drover's staff: taller than he is, with a ring of bent wood at its top and a gourd for water tied under it. The foot stands at the origin. */
+export function ringStaff(colors: { readonly wood: string; readonly ring: string; readonly cord: string; readonly gourd: string }): SourceGeometry {
+  const b = new Builder();
+  const still = only(HEAD);
+  const pole = (y: number, r: number): RingVertex[] => ring(4, 0, y, 0, r, r, still);
+  const top = pole(1.06, 0.015);
+  b.sleeve(top, pole(0, 0.018), () => colors.wood, 0);
+  // The ring stands in the plane of the walk's side, so that it is seen as a ring from the camera's height.
+  const [middle, wide, thick, parts] = [1.15, 0.088, 0.017, 7];
+  const around = (radius: number, x: number): RingVertex[] => Array.from({ length: parts }, (_, i) => {
+    const angle = ((i + 0.5) / parts) * Math.PI * 2 - Math.PI / 2;
+    return { at: [Math.cos(angle) * radius, middle + Math.sin(angle) * radius, x] as const, weight: still };
+  });
+  const outside = [around(wide + thick, thick), around(wide + thick, -thick)] as const;
+  const inside = [around(wide - thick, thick), around(wide - thick, -thick)] as const;
+  for (let i = 0; i < parts; i++) {
+    const j = (i + 1) % parts;
+    const quad = (p: readonly RingVertex[], q: readonly RingVertex[], out: readonly [number, number, number]): void => {
+      const corners = [p[i], p[j], q[j], q[i]];
+      if (corners.every((corner) => corner !== undefined)) b.faceToward(corners, out, colors.ring, 0);
+    };
+    const angle = ((i + 1) / parts) * Math.PI * 2 - Math.PI / 2;
+    quad(outside[0], outside[1], [Math.cos(angle), Math.sin(angle), 0]);
+    quad(inside[0], inside[1], [-Math.cos(angle), -Math.sin(angle), 0]);
+    quad(outside[0], inside[0], [0, 0, 1]);
+    quad(outside[1], inside[1], [0, 0, -1]);
+  }
+  b.block([-0.024, 0.985, -0.024], [0.024, 1.01, 0.024], colors.cord, still, ["-y"]);
+  const gourd = (y: number, r: number): RingVertex[] => ring(5, 0.055, y, 0, r, r, still);
+  const group = b.group();
+  const neck = gourd(0.97, 0.014);
+  const foot = gourd(0.8, 0.03);
+  b.sleeve(neck, gourd(0.92, 0.024), () => colors.gourd, group);
+  b.sleeve(gourd(0.92, 0.024), gourd(0.85, 0.052), () => colors.gourd, group);
+  b.sleeve(gourd(0.85, 0.052), foot, () => colors.gourd, group);
+  b.lid(neck, colors.cord, true, 0);
+  b.lid(foot, colors.gourd, false, group);
+  return plain(b);
+}
+
+/** What was built, as a thing without bones. */
+function plain(b: Builder): SourceGeometry {
+  const { positions, normals, colors, indices, triangles } = b.build();
+  for (let i = 3; i < colors.length; i += 4) colors[i] = 1;
+  return { positions, normals, colors, indices, triangles };
+}

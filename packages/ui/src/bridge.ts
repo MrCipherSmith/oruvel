@@ -169,6 +169,8 @@ export interface PeopleSample {
   /** What would help against it, as a sentence. */
   readonly raiseKey: TextKey;
   readonly raiseParams?: TextParams;
+  /** Days for which a treat of the visiting caravan still lifts the mood (D_visiting_caravan); absent for none. */
+  readonly treatDays?: number;
 }
 
 export type SampleGap = "funds" | "fundsMonthlyChange" | "population" | "vacancy" | "mood" | "goals";
@@ -472,7 +474,8 @@ export interface WalkerInspector extends InspectorCommon {
   readonly slot: "walker";
   readonly roleKey: TextKey;
   /** Name of the home building, with a link to it. */
-  readonly home: { readonly nameKey: TextKey; readonly ref: SelectionRef } | null;
+  /** `ref` null: a place that is not on this map. */
+  readonly home: { readonly nameKey: TextKey; readonly ref: SelectionRef | null } | null;
   /** What the walker carries; `amount` 0 with a null `goodKey` means no goods. */
   readonly load: { readonly goodKey: TextKey | null; readonly amount: number } | null;
   /** Without goods: a line on what the figure visibly has with it; absent for empty hands. */

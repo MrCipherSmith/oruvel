@@ -2,6 +2,7 @@
 //                [--plan shipped|no-post|bad-post|newcomer|guided|no-stall|stalls-off|newcomer-stalls-off|
 //                 spend-all-at-once|waste-all-at-once] [--no-rebuild]
 //                [--questions decline|ignore|take|weigh] [--question-year N]
+//                [--trade off|spare|treats|all] [--trade-keep <rings>]
 //                [--what-if-fire-chance N] [--what-if-fire-spread N] [--what-if-council-grain N]
 //                [--what-if-silt-kept N] [--what-if-harvest-spend N]
 //
@@ -17,7 +18,8 @@
 // "stalls-off" clears the stalls for the harvest month while the goods goal is open
 // (decision D_food_and_fields). --questions says how the Council's question of the year is
 // answered (decision D_council_question; plan.ts, `questions`); without it no letter is
-// answered, which declines it. The --what-if options try a value in place of the shipped
+// answered, which declines it. --trade says how the settler deals with a caravan that visits
+// (decision D_visiting_caravan; trade.ts); without it nobody trades. --trade-keep: rings that stay after a purchase. The --what-if options try a value in place of the shipped
 // one (the monthly chance of a fire at full risk, the daily chance of a fire leaping to a
 // neighbour, the units of grain the Council sends to the first granary, the percent of its
 // fertility a tile keeps when the year turns, the percent a harvest spends); no data file
@@ -33,6 +35,7 @@ import type { TimedSeed } from "../report";
 import { runSettler } from "../run";
 import type { RunReport } from "../run";
 import { PLAN_VARIANTS, QUESTION_POLICIES, planVariant } from "../plan";
+import { TRADE_POLICIES, tradeLines } from "../trade";
 import { DEFAULT_MISSION, REPO_ROOT, loadWorld } from "../world";
 import type { World } from "../world";
 
@@ -43,7 +46,7 @@ const { values } = parseArgs({
     mission: { type: "string", default: DEFAULT_MISSION }, out: { type: "string", default: "balance-out" },
     plan: { type: "string", default: "shipped" }, "no-rebuild": { type: "boolean", default: false },
     "what-if-fire-chance": { type: "string" }, "what-if-fire-spread": { type: "string" }, "what-if-council-grain": { type: "string" },
-    questions: { type: "string" }, "question-year": { type: "string" },
+    trade: { type: "string" }, "trade-keep": { type: "string" }, questions: { type: "string" }, "question-year": { type: "string" },
     "what-if-silt-kept": { type: "string" }, "what-if-harvest-spend": { type: "string" },
   },
 });
@@ -60,6 +63,9 @@ const variant = PLAN_VARIANTS.find((name) => name === values.plan);
 if (variant === undefined) throw new Error(`--plan must be one of ${PLAN_VARIANTS.join(", ")}`);
 const policy = values.questions === undefined ? undefined : QUESTION_POLICIES.find((name) => name === values.questions);
 if (values.questions !== undefined && policy === undefined) throw new Error(`--questions must be one of ${QUESTION_POLICIES.join(", ")}`);
+const trade = values.trade === undefined ? undefined : TRADE_POLICIES.find((name) => name === values.trade);
+if (values.trade !== undefined && trade === undefined) throw new Error(`--trade must be one of ${TRADE_POLICIES.join(", ")}`);
+const tradeKeep = values["trade-keep"] === undefined ? undefined : whole("trade-keep", values["trade-keep"], 0, 100000);
 const onlyYear = values["question-year"] === undefined ? undefined : whole("question-year", values["question-year"], 1, 200);
 const tried = (name: "what-if-fire-chance" | "what-if-fire-spread" | "what-if-council-grain" | "what-if-silt-kept" | "what-if-harvest-spend", high: number): number | null => {
   const text = values[name];
@@ -73,7 +79,7 @@ const harvestSpend = tried("what-if-harvest-spend", 100);
 
 const shipped = await loadWorld(values.mission);
 const world: World = {
-  plan: { ...planVariant(shipped.plan, variant, !values["no-rebuild"]), ...(policy === undefined ? {} : { questions: policy }), ...(onlyYear === undefined ? {} : { questionYear: onlyYear }) },
+  plan: { ...planVariant(shipped.plan, variant, !values["no-rebuild"]), ...(policy === undefined ? {} : { questions: policy }), ...(trade === undefined ? {} : { trade }), ...(tradeKeep === undefined ? {} : { tradeKeep }), ...(onlyYear === undefined ? {} : { questionYear: onlyYear }) },
   start: {
     ...shipped.start,
     content: {
@@ -96,7 +102,7 @@ const whatIf = [
   grain === null ? "" : `Council's grain ${String(grain)}`,
   siltKept === null ? "" : `fertility kept at the turn of the year ${String(siltKept)}%`, harvestSpend === null ? "" : `fertility a harvest spends ${String(harvestSpend)}%`,
 ].filter((part) => part !== "");
-const setup = `plan ${variant}${policy === undefined ? "" : `, questions: ${policy}${onlyYear === undefined ? "" : ` in year ${String(onlyYear)} only`}`}${values["no-rebuild"] ? ", rubble left" : ""}${whatIf.length === 0 ? "" : `; what if: ${whatIf.join(", ")}`}`;
+const setup = `plan ${variant}${trade === undefined ? "" : `, trade: ${trade}${tradeKeep === undefined ? "" : ` keeping ${String(tradeKeep)}`}`}${policy === undefined ? "" : `, questions: ${policy}${onlyYear === undefined ? "" : ` in year ${String(onlyYear)} only`}`}${values["no-rebuild"] ? ", rubble left" : ""}${whatIf.length === 0 ? "" : `; what if: ${whatIf.join(", ")}`}`;
 const calendar = world.start.content.calendar;
 const reports: RunReport[] = [];
 const timings: TimedSeed[] = [];
@@ -117,7 +123,7 @@ const name = values.mission.split("_")[0] as string;
 mkdirSync(folder, { recursive: true });
 writeFileSync(resolve(folder, `${name}.csv`), balanceCsv(reports));
 writeFileSync(resolve(folder, `${name}.json`), `${JSON.stringify({
-  mission: values.mission, contentVersion: world.start.content.dataVersion, plan: variant, questions: policy ?? null, rebuild: !values["no-rebuild"],
+  mission: values.mission, contentVersion: world.start.content.dataVersion, plan: variant, questions: policy ?? null, trade: trade ?? null, rebuild: !values["no-rebuild"],
   whatIf: { fireChancePercentPerMonth: fireChance, fireSpreadPercentPerDay: fireSpread, councilGrain: grain, fertilityCarryOverPercent: siltKept, harvestSpendPercent: harvestSpend }, firstSeed, seeds, years, budget, summary: lines, refusedPlaces: refusals, blockedRules, runs: reports,
 }, null, 1)}\n`);
 writeFileSync(resolve(folder, `${name}.timing.csv`), timingCsv(timings));
@@ -134,6 +140,8 @@ console.log("wishes that stayed blocked, by rule and reason (all seeds)");
 for (const [reason, count] of blockedRules.slice(0, 10)) console.log(`  ${String(count).padStart(7)}  ${reason}`);
 console.log("the Council's questions, by kind (all seeds)");
 for (const line of questionLines(reports)) console.log(`  ${line}`);
+console.log("the visiting caravans (all seeds)");
+for (const line of tradeLines(reports)) console.log(`  ${line}`);
 const mean = band(timings.flatMap(({ timing }) => (timing === null ? [] : [timing.meanStepMs])));
 if (mean !== null) console.log(`\nmean step time in ms (min, median, max over seeds): ${mean.min.toFixed(3)}, ${mean.median.toFixed(3)}, ${mean.max.toFixed(3)}`);
 console.log(`written: ${values.out}/${name}.csv, ${name}.json, ${name}.timing.csv`);

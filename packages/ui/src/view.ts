@@ -113,6 +113,7 @@ export const moodLines = computed((): string[] => {
   return [
     t("ui.status.mood.tip", { mood: { key: mood.nameKey } }),
     t("ui.status.mood.step", { step: mood.step, steps: mood.steps }),
+    ...(people?.treatDays === undefined ? [] : [t("ui.people.treat", { days: { key: "guide.span.days", count: people.treatDays } })]),
     ...(people === null ? [] : [t("ui.people.rule", { min: people.minMood, max: people.maxFamilies, mood: people.mood, families: people.familiesIfMonthBegan }), t(people.raiseKey, people.raiseParams)]),
   ];
 });

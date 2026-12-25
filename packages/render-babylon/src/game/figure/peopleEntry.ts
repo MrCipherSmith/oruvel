@@ -9,6 +9,7 @@
 export { PEOPLE_PROPS } from "./carry.js";
 export { mergeGeometry } from "./carry.js";
 export { FIGURE_STILL_KINDS, figureCompany, figureStill, figureWalk, type FigureStill, type FigureWalk } from "./stills.js";
+export { donkeyStill, type DonkeyStill } from "./donkeyStills.js";
 export { parseKitGlb, type KitModel } from "../../spike/kitGlb.js";
 export type { GameKit } from "../kit.js";
 export type { SourceGeometry } from "../instanceSet.js";

@@ -24,6 +24,7 @@ export {
   type PersonHit,
   type SignOnScreen,
   type SignPort,
+  type StagedCaravan,
   type StagedPerson,
 } from "./game/gameView.js";
 export { CAMERA_TILT_DEG } from "./game/camera.js";

@@ -367,3 +367,20 @@ This repository starts from one commit, so the earlier steps are listed here onc
   how worn every building is.
 - A shared or remembered address leads to the game (`D_address_to_share`, `fix/share-address`): a canonical link in
   the page, and a visit to `version.txt` goes to the game once the service worker is there.
+- The visiting caravan is built on `feat/visiting-caravan` (`D_visiting_caravan`, FR-TRAD-10), as the owner
+  approved it (`docs/planning/visiting-caravan.md`; section 9 says what differs). Twice a year a drover comes to
+  a town of mission 1, stands by the granary for 48 days, buys barley and sells dates and pack donkeys in a
+  shop with arrows, amounts, sums and both purses. Save version 13 with its migration and fixture; both golden
+  replays made anew with the proof that only the new fields differ. The settler trades with `--trade`; the
+  browser walk is `pnpm shot --caravan`. Measured: the bands hold in the shipped and guided plans; a settler
+  that spends its purse on dates does worse in three weak plans, so the shop warns of a low purse. Drover and donkeys are stand-ins until their models are made.
+- The figures of the visiting caravan (`D_caravan_figures`, `feat/caravan-figures`): the drover, two pack
+  donkeys that follow in his steps, a donkey for a granary's yard, pictures of dates, the donkey and the
+  drover for the shop. Seen with a stand-in (`pnpm shot --caravan-figures`); the rules come from
+  `feat/visiting-caravan` and are to be joined with it.
+- The caravan's rules and its figures are joined on `feat/caravan`, which stands on `feat/m2-care-and-layers`. The
+  caravan is save version 14 (`v13_to_v14`), after wear and sickness with 13; both golden replays made anew with the
+  proof that only its own state differs. A granary that falls in from wear keeps its donkey as after a fire. A deal no longer
+  takes grain from under rubble: found while joining. The donkeys count among the 240 people of the picture, and
+  a town opened again shows them on the side they came from. An impossible amount in the shop leaves a dash in
+  place of sums nobody can have.

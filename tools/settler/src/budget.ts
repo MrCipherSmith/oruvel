@@ -30,7 +30,7 @@ export function budgetOf(report: BudgetReport, cap: DesignCapDef): readonly Budg
 export function worstOf(reports: readonly BudgetReport[]): BudgetReport {
   const most = (pick: (report: BudgetReport) => number): number => reports.reduce((top, report) => Math.max(top, pick(report)), 0);
   const fullest = reports.reduce<BudgetReport["peakFigures"] | null>((top, { peakFigures }) => (top === null || peakFigures.all > top.all ? peakFigures : top), null);
-  return { peakBuildings: most((report) => report.peakBuildings), peakFigures: fullest ?? { walkers: 0, posts: 0, townspeople: 0, all: 0 } };
+  return { peakBuildings: most((report) => report.peakBuildings), peakFigures: fullest ?? { walkers: 0, posts: 0, yards: 0, townspeople: 0, all: 0 } };
 }
 
 export function budgetText(line: BudgetLine): string {

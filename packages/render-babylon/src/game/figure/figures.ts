@@ -8,6 +8,7 @@ import { slotColor, slotHex, type Rgb } from "../look.js";
 import { figureBody, type SkinnedGeometry } from "./body.js";
 import { carryLooks, HATS, type CarryLook, type Held } from "./carry.js";
 import { bakeClips, gaitFor, standName, walkName, type Clip, type ClipTable } from "./clips.js";
+import { withDonkey, type Donkey } from "./donkey.js";
 
 /** A colour of the table; throws for a word that is not a palette slot. */
 const slot = (name: string): SlotName => {
@@ -47,6 +48,8 @@ export interface Member {
 export interface FigureSet {
   readonly def: FiguresDef;
   readonly table: ClipTable;
+  /** The animal that goes behind a drover; its rows are the last ones of the table. */
+  readonly donkey: Donkey;
   readonly bodies: readonly { readonly cut: FigureCut; readonly full: SkinnedGeometry; readonly simple: SkinnedGeometry }[];
   /** Per carry word, for an adult. */
   readonly bearings: Readonly<Record<FigureCarry, Bearing>>;
@@ -62,7 +65,7 @@ export interface FigureSet {
 export const hatOf = (name: FigureDress["hat"]): Held | null => (name === "none" ? null : HATS[name]);
 
 export function buildFigures(def: FiguresDef = loadFigures()): FigureSet {
-  const table = bakeClips(def);
+  const { table, donkey } = withDonkey(bakeClips(def));
   const clip = (name: string): Clip => {
     const found = table.clips.find((one) => one.name === name);
     if (found === undefined) throw new Error(`figures: no clip "${name}"`);
@@ -90,7 +93,7 @@ export function buildFigures(def: FiguresDef = loadFigures()): FigureSet {
   }
   const colors = { hair: slotHex(slot(def.hair)), sandal: slotHex(slot(def.sandal)), cord: slotHex(slot(def.cord)), linen: slotHex(slot(def.linen)) };
   return {
-    def, table, bearings, childFree, kinds,
+    def, table, donkey, bearings, childFree, kinds,
     talk: bearing("adult", looks.none, clip("adult-talk")),
     childTalk: bearing("child", looks.none, clip("child-talk")),
     bodies: FIGURE_CUTS.map((cut) => {

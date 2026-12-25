@@ -81,7 +81,7 @@ import { BOOK_MADE, enter } from "../goods/book";
 // ------------------------------------------------------------------------------- ledger
 
 /** The lines of the yearly ledger. Each is a text key. New lines are added at the end. */
-export const LEDGER_LINES = ["ledger.construction", "ledger.repairs", "ledger.gifts", "ledger.allowance", "ledger.steps", "ledger.questions", "ledger.tax", "ledger.wages", "ledger.orders"] as const;
+export const LEDGER_LINES = ["ledger.construction", "ledger.repairs", "ledger.gifts", "ledger.allowance", "ledger.steps", "ledger.questions", "ledger.tax", "ledger.wages", "ledger.orders", "ledger.trade"] as const;
 export type LedgerLine = (typeof LEDGER_LINES)[number];
 export const LEDGER_CONSTRUCTION = 0;
 export const LEDGER_REPAIRS = 1;
@@ -92,6 +92,7 @@ export const LEDGER_QUESTIONS = 5;
 export const LEDGER_TAX = 6;
 export const LEDGER_WAGES = 7;
 export const LEDGER_ORDERS = 8;
+export const LEDGER_TRADE = 9;
 
 /** Moves `amount` rings into the purse (out of it when negative) and books them on a line of this year. */
 export function book(state: SimState, line: number, amount: number): void {

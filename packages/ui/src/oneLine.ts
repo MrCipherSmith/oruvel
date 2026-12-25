@@ -25,10 +25,13 @@ export interface NewsNow {
 
 const NOTHING: NewsPlace = { kind: "none" };
 
+/** News that is no warning and yet has the line when nothing else wants it: somebody stands in the town for a few weeks and waits for the player. */
+const WAITING: ReadonlySet<string> = new Set(["caravan.here"]);
+
 /**
  * Who has the place, in this order: a danger, or the card the player opened (of two, the one
  * that came or was opened last, so a press brings its card forward also past a fire); the
- * voice; the newest warning. News that is no warning never has it. A line leaves the place when
+ * voice; the newest warning; a guest who waits (`WAITING`). Other news never has it. A line leaves the place when
  * its card's time is over, as in every other window, and is on the bell from then on.
  */
 export function newsPlace({ cards, speaking, busy }: NewsNow): NewsPlace {
@@ -38,7 +41,7 @@ export function newsPlace({ cards, speaking, busy }: NewsNow): NewsPlace {
   if (first === undefined && busy) return NOTHING;
   if (first === undefined && speaking) return { kind: "voice" };
   const warnings = newest.filter((line) => (busy ? line.pressing === true : line.severity === "warning"));
-  const line = first ?? warnings[0];
+  const line = first ?? warnings[0] ?? (busy ? undefined : newest.find((guest) => WAITING.has(guest.topic)));
   return line === undefined ? NOTHING : { kind: "line", line, more: warnings.filter((other) => other !== line).length };
 }
 

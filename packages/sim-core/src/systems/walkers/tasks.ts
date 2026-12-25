@@ -22,6 +22,12 @@ export const WALKER_BUY_BACK = 5;
 export const WALKER_MIGRATE = 6;
 /** A family walking out of the map. */
 export const WALKER_LEAVE = 7;
+/** A visiting drover on the way to a store (systems/mission/visitors.ts). */
+export const WALKER_VISIT = 8;
+/** The drover stands by the store. Only the visit's own system sends it on. */
+export const WALKER_STAND = 9;
+/** The drover on the way out of the map. */
+export const WALKER_PART = 10;
 
 /** True for a patrol walker, out or on the way home; every other walker of a building is counted in its `walkersOut`. */
 export function onRound(walkers: WalkerStore, slot: number): boolean {
@@ -29,7 +35,7 @@ export function onRound(walkers: WalkerStore, slot: number): boolean {
 }
 
 /** Names of the task codes, in code order, for the interface. */
-export const WALKER_TASKS = ["patrol", "return", "cart", "cartBack", "buy", "buyBack", "migrate", "leave"] as const;
+export const WALKER_TASKS = ["patrol", "return", "cart", "cartBack", "buy", "buyBack", "migrate", "leave", "visit", "stand", "part"] as const;
 
 /** Makes a standing walker ask for the way to `goal`. It waits where it stands until "paths.serve" answers. */
 export function sendOnRoute(ctx: SimContext, slot: number, goal: number, mode: number): void {

@@ -13,6 +13,7 @@ import townRisk from "../data/risk-2.json";
 import services2 from "../data/services-2.json";
 import strands from "../data/strands.json";
 import townRules from "../data/town-rules.json";
+import walkersSet1 from "../data/walkers/set-1.json";
 import walkersSet2 from "../data/walkers/set-2.json";
 import { rawBaseContent } from "./base";
 import { compileContent } from "./compile";
@@ -22,7 +23,9 @@ import type { ContentDb, RawContent } from "./schema/types";
 export const rawMission2Content: RawContent = {
   ...rawBaseContent,
   buildingRules: [...rawBaseContent.buildingRules, buildingsSet2],
-  walkerRules: [...rawBaseContent.walkerRules, walkersSet2],
+  // No caravan comes to mission 2 yet (D_visiting_caravan). Its drover stands behind the kinds of set 1 in
+  // data set 1 and is left out here, or the kinds of set 2 would change their numbers.
+  walkerRules: [walkersSet1, walkersSet2],
   missions: [mission02],
   moreServices: [services2],
   town: townRules,

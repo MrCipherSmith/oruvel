@@ -541,11 +541,12 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       if (request.occupiedHouses > 0 && !one) lines.push({ key: "ui.confirm.demolish.houses", params: { count: request.occupiedHouses } });
       for (const { nameKey, count } of request.kinds) lines.push({ key: "ui.confirm.demolish.kind", params: { name: { key: nameKey }, count } });
       // What goes for good, in amounts (browser round 3, efficiency player D-3).
-      const { goods, harvest, crops, residents, workers } = request.lost;
+      const { goods, harvest, crops, residents, workers, packAnimals = 0 } = request.lost;
       if (residents > 0) lines.push({ key: "ui.confirm.demolish.residents", params: { people: { key: "ui.status.residents", count: residents } } });
       for (const [key, lost] of [["stock", goods], ["harvest", harvest], ["crop", crops]] as const) {
         for (const { nameKey, amount } of lost) lines.push({ key: `ui.confirm.demolish.${key}`, params: { good: { key: nameKey }, amount } });
       }
+      if (packAnimals > 0) lines.push({ key: packAnimals === 1 ? "ui.confirm.demolish.donkey" : "ui.confirm.demolish.donkeys", params: { count: packAnimals } });
       if (workers > 0) lines.push({ key: "ui.confirm.demolish.workers", params: { count: workers } });
       if (request.refund !== null) lines.push(request.refund === 0 ? { key: "ui.hint.refundNone" } : { key: "ui.confirm.demolish.refund", params: { count: request.refund } });
       bridge.askConfirm({ titleKey: one ? "ui.confirm.demolish.titleOne" : "ui.confirm.demolish.title", lines, acceptKey: "ui.confirm.demolish.accept", declineKey: "ui.confirm.demolish.decline" });

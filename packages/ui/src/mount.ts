@@ -13,6 +13,7 @@ import { connectControls } from "./controls";
 import { connectGuidance } from "./guidance"; // guidance
 import { connectOverview } from "./overview";
 import { bookOpen, connectRefBook, toggleBook } from "./refbook";
+import { shopOpen } from "./shop";
 import * as store from "./store";
 import { connectMusic } from "./music";
 import { connectVoice } from "./voice"; // voice
@@ -42,7 +43,7 @@ export interface UiHandle {
   foldTray(): void;
   /** The category whose tray is open, or null: decides whether the card hotkeys are live. */
   openCategory(): BuildCategoryId | null;
-  /** True while a confirmation, the victory card or the menu is open: the router then gives it every key and pointer event. */
+  /** True while a confirmation, the victory card, the caravan's shop or the menu is open: the router then gives it every key and pointer event. */
   modalOpen(): boolean;
   /** True when the last press closed an open note: a finger's tap on the map has then done its work, and opens nothing. */
   pressClosedNote(): boolean;
@@ -121,7 +122,7 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
     closeTopLayer,
     foldTray,
     openCategory: () => store.openCategory.value,
-    modalOpen: () => store.confirm.value !== null || store.victory.value !== null || menuPage.value !== "closed" || bookOpen(),
+    modalOpen: () => store.confirm.value !== null || store.victory.value !== null || menuPage.value !== "closed" || bookOpen() || shopOpen.value,
     pressClosedNote: () => closedNote,
     toggleBook,
     toggleCouncil: toggleCouncilSheet,
