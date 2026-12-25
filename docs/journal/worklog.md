@@ -282,3 +282,13 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - The chains of goods of mission 2 were built on `feat/m2-chains` (`D_m2_chains`, save version 10).
   In 19 of 20 seeds a town of tier 3 closes a year with a gain by the end of year 3; tax covers
   wages in every month in 15 of 20, where 18 were wanted.
+- The update of mission 1 was merged after the full check and is on the live site: the Council's
+  question, the first-time player's finds, settings, families and waiting. A session played by hand
+  to year 2 before it found three things, corrected in it: a letter now waits 48 days, the
+  residents' note closes with Escape, and a mood of 97 of 100 is no longer blamed.
+- The walk of the first browser round read two cards that are on the screen together for a third
+  of a second only; it now reads them one after the other.
+- The panels of mission 2 were built on `feat/m2-panels` (`D_m2_panels`). What the rules do not
+  give yet is staged for the pictures.
+- The owner played on a phone held upright: good on the whole, too many notices and rows. A line
+  of work was started for it, `feat/upright-one-line`.
