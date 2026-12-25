@@ -50,6 +50,7 @@ import { PlaceMark } from "./placeMark.js";
 import { LayerSheet, type LayerRequest } from "./layerSheet.js";
 import { WorkSigns } from "./workSigns.js";
 import { modelSide } from "./facing.js";
+import type { StagedCaravan } from "./packAnimals.js";
 import { PeopleLayer, type FigureStage, type PersonHit, type Projector } from "./peopleLayer.js";
 import { PropLayer, type DecorLayer } from "./propLayer.js";
 import { RoadLayer, rampGeometry } from "./roadLayer.js";
@@ -152,6 +153,7 @@ export interface GhostRequest {
   readonly turn?: number;
 }
 
+export type { StagedCaravan } from "./packAnimals.js";
 export type { FigureStage, PersonHit, StagedPerson } from "./peopleLayer.js";
 export type { SignOnScreen, SignPort } from "./buildingSigns.js";
 
@@ -322,6 +324,8 @@ export interface GameView {
   setLineUp(tile: { readonly x: number; readonly y: number } | null): void;
   /** Dev page: people of the caller's choice in place of everybody, or a crowd; null ends it. */
   setFigureStage(stage: FigureStage | null): void;
+  /** Dev page: a caravan of the caller's choice beside everybody; null ends it. */
+  setCaravan(caravan: StagedCaravan | null): void;
   /** Client (viewport) pixel of the centre of a tile's top. */
   tileToClient(x: number, y: number): { x: number; y: number };
   /**
@@ -721,7 +725,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     stats.propSourceMeshes = props?.sourceMeshesInUse ?? 0;
     stats.walkerInstances = people.walkerCount;
     stats.townspeople = people.townspeople;
-    stats.figures = people.figures;
+    stats.figures = people.figures + people.pack.count;
     stats.walkersOnRamps = people.rampWalkers.count;
     stats.rampWalkerFrom = people.rampWalkers.from;
     stats.rampWalkerTo = people.rampWalkers.to;
@@ -933,6 +937,9 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     },
     setFigureStage(stage): void {
       people.stage = stage;
+    },
+    setCaravan(caravan): void {
+      people.caravan = caravan;
     },
     tileToClient(x: number, y: number): { x: number; y: number } {
       // Through the engine's own matrices, so that tests can hold the pointer ray against them.

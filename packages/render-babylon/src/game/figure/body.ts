@@ -86,6 +86,7 @@ export interface BodyColors {
 type Paint = "skin" | "cloth" | "accent" | "cloth-shade" | "accent-shade";
 const PAINTS: Readonly<Record<string, readonly [shade: number, mask: number]>> = {
   "skin": [1, MASK_SKIN], "cloth": [1, MASK_CLOTH], "accent": [1, MASK_ACCENT], "cloth-shade": [0.55, MASK_CLOTH], "accent-shade": [0.55, MASK_ACCENT],
+  "cloth-dim": [0.76, MASK_CLOTH],
 };
 
 type Weight = readonly [bone: number, other: number, shareOfOther: number];
@@ -344,6 +345,26 @@ export function figureBody(m: FigureMeasures, shape: FigureShape, cut: FigureCut
     });
     loft([trunkRing(m.neck + 0.014, 0.08, 0.077, only(CHEST), 1), upper, edge], all("accent"), b.group());
     b.lid(edge, "accent-shade", false, 0);
+  }
+  if (cut.over === "cape") {
+    // A traveller's cape of two layers round both shoulders: short before the hands, longer down the back.
+    const tier = (y: number, reach: number, rise: number): RingVertex[] => bent(trunkRing(y, 1, 1, only(CHEST), 1.35), (x, at, z) => {
+      const ahead = Math.max(0, z);
+      return [x * reach, at + rise * ahead, z * reach * (z > 0 ? 0.62 : 0.7)];
+    });
+    const neck = trunkRing(m.neck + 0.022, 0.092, 0.088, only(CHEST), 1);
+    const upper = tier(m.shoulder - 0.06, shape.shoulders + 0.16, 0.05);
+    const inner = tier(m.shoulder - 0.05, shape.shoulders + 0.125, 0.05);
+    const lower = tier(m.waist - 0.01, shape.shoulders + 0.18, 0.13);
+    // Broad stripes run down the lower layer: from the game's height they tell it from every plain cloth of the town.
+    const stripes = (_: number, side: number): string => (side % 2 === 0 ? "cloth" : "accent");
+    if (simple) loft([neck, tier(m.shoulder + 0.02, shape.shoulders + 0.105, 0.01), lower], (band, side) => (band === 0 ? "accent" : stripes(band, side)), b.group());
+    else {
+      loft([neck, tier(m.shoulder + 0.034, shape.shoulders + 0.1, 0.01), upper], all("accent"), b.group());
+      b.lid(upper, "accent-shade", false, 0);
+      loft([inner, lower], stripes, b.group());
+    }
+    b.lid(lower, "accent-shade", false, 0);
   }
 
   // ---- Arms: bare, thick and short, with an elbow and a mitten of a hand.

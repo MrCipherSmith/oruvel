@@ -345,3 +345,7 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - On a low window of 667 px the status and the goals no longer overlap: the folded goals, which keep
   the residents since `D_residents_once`, get the room they need, and the time control goes to the
   second row. The browser walk of the desk controls follows `D_one_press_tools`.
+- The figures of the visiting caravan (`D_caravan_figures`, `feat/caravan-figures`): the drover, two pack
+  donkeys that follow in his steps, a donkey for a granary's yard, pictures of dates, the donkey and the
+  drover for the shop. Seen with a stand-in (`pnpm shot --caravan-figures`); the rules come from
+  `feat/visiting-caravan` and are to be joined with it.

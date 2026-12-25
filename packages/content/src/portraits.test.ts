@@ -39,5 +39,6 @@ describe("the table of portraits", () => {
     expect(() => compilePortraits({ ...raw, light: { ...raw.light, moon: 1 } })).toThrow("moon");
     expect(() => compilePortraits(one({ pose: "sit" }))).toThrow("pose");
     expect(() => compilePortraits(one({ cloth: "palm_green" }))).toThrow("dressed");
+    expect(() => compilePortraits(one({ kind: "pack_donkey", pose: "talk" }))).toThrow("donkey");
   });
 });

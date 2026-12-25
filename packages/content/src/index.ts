@@ -22,8 +22,9 @@ export {
   type FigureBuild, type FigureCarry, type FigureCut, type FigureCutDef, type FigureDress, type FigureGait, type FigureGaitName, type FigureHat, type FigureShape, type FigureKind, type FigureMeasures,
   type FiguresDef, type FigureThing,
 } from "./figures";
-export { PORTRAIT_POSES, compilePortraits, loadPortraits, rawPortraits, type PortraitDef, type PortraitPerson, type PortraitPose, type PortraitsDef } from "./portraits";
+export { PACK_DONKEY, PORTRAIT_POSES, compilePortraits, loadPortraits, rawPortraits, type PortraitDef, type PortraitPerson, type PortraitPose, type PortraitsDef } from "./portraits";
 export { compileDesignCap, loadDesignCap, type DesignCapDef } from "./designCap";
+export { compilePackAnimals, loadPackAnimals, rawPackAnimals, type PackAnimalsDef, type PackYard } from "./packAnimals";
 export { STREET_ERRANDS, compileStreetLife, loadStreetLife, rawStreetLife } from "./streetLife";
 export {
   SIGN_FORMS, SIGN_KINDS, compileSignPictures, loadSignPictures, rawSignPictures, triangulate,

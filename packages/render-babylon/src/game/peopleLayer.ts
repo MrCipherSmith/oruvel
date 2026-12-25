@@ -27,16 +27,17 @@ import type { SimView } from "@rc/sim-core";
 
 import { ThinInstancer } from "../spike/thinInstancer.js";
 import type { SkinnedGeometry } from "./figure/body.js";
-import { CART_AHEAD, HATS, PROP_NAMES, propGeometry, cartLoadOf, type Held, type PropName } from "./figure/carry.js";
+import { CART_AHEAD, hasOwnColour, HATS, PROP_NAMES, propGeometry, cartLoadOf, type Held, type PropName } from "./figure/carry.js";
 import { heldMatrix, type Clip } from "./figure/clips.js";
 import { ACCENT_KIND, BONES_KIND, CLOTH_KIND, FigurePlugin, packColor, POSE_KIND } from "./figure/figureMaterial.js";
 import { buildFigures, colorOf, type Bearing, type FigureSet, type Member } from "./figure/figures.js";
 import { multiply } from "./figure/rig.js";
 import { drawWalker, newWay, resetWay, type Drawn, type WayState } from "./figure/wayfarer.js";
-import type { GroundField } from "./groundMath.js";
+import type { GroundField, LayerLike } from "./groundMath.js";
 import { createSourceMesh, type SourceGeometry } from "./instanceSet.js";
 import type { GameKit } from "./kit.js";
 import { slotColor, type Rgb } from "./look.js";
+import { PackAnimals, type StagedCaravan } from "./packAnimals.js";
 import { figuresOfWalker } from "./posts.js";
 import { onRamp, surfaceHeight } from "./roadShape.js";
 import {
@@ -248,6 +249,10 @@ export class PeopleLayer {
   lineUp: { readonly x: number; readonly y: number } | null = null;
   /** Dev page: these figures in place of everybody. */
   stage: FigureStage | null = null;
+  /** The donkeys that go behind a drover, and those in the yards. */
+  readonly pack: PackAnimals;
+  /** Dev page: a caravan beside everybody. */
+  caravan: StagedCaravan | null = null;
   // Actors by who they are, the ones drawn in this frame in the order of drawing, and the ones to use again.
   private readonly actors = new Map<number, Actor>();
   private readonly spare: Actor[] = [];
@@ -287,6 +292,14 @@ export class PeopleLayer {
     for (const name of PROP_NAMES) {
       this.props[name] = this.instances(createSourceMesh(scene, `people:${name}`, propGeometry(kit, name, set.def.measures.adult), material), 16, PROP_EXTRAS);
     }
+
+    this.pack = new PackAnimals({
+      body: (name, geometry) => this.bodyInstances(scene, name, geometry, material),
+      prop: (name, geometry) => this.instances(createSourceMesh(scene, name, geometry, material), 4, PROP_EXTRAS),
+      shadow: (x, ground, z, dirX, dirZ, across, along, shown) => {
+        this.castShadow(x, ground, z, dirX, dirZ, across * shown, along * shown);
+      },
+    }, set, field, view, content, this.ticksPerTile);
 
     this.kindIds = content.walkers.kinds.map((kind) => kind.id);
     this.kinds = this.kindIds.map((id) => set.kinds.get(id) ?? set.plain);
@@ -350,6 +363,7 @@ export class PeopleLayer {
   /** Forgets who was where: after a load, or when the whole view is made anew. */
   reset(): void {
     this.lastTime = Number.NaN;
+    this.pack.forget();
   }
 
   /** Writes everybody's place for this frame. No allocation unless a buffer has to grow. */
@@ -365,6 +379,7 @@ export class PeopleLayer {
     this.elapsed = Math.max(0, time - this.lastTime);
     this.sudden = !(time >= this.lastTime && time - this.lastTime <= this.def.fadeTicks);
     this.lastTime = time;
+    this.pack.begin(time, this.elapsed, this.sudden, this.adultHeight, this.bodies === this.simple);
 
     if (this.stage !== null || this.lineUp !== null) {
       this.sudden = true;
@@ -382,6 +397,8 @@ export class PeopleLayer {
       before = this.figures;
       if (this.streetShown) this.street.each(time, this.person, this.putResident);
       this.townspeople = this.figures - before;
+      if (this.caravan !== null) this.placeCaravan(this.caravan);
+      this.pack.finish((this.view.buildings as { readonly packAnimal?: LayerLike }).packAnimal);
     }
     this.fadeOthers();
 
@@ -420,7 +437,10 @@ export class PeopleLayer {
         best = actor;
       }
     }
-    if (best === undefined) return null;
+    if (best === undefined) {
+      const drover = this.pack.droverAt(clientX, clientY, project);
+      return drover < 0 ? null : { kind: "walker", id: drover };
+    }
     if (best.walker >= 0) return { kind: "walker", id: best.walker };
     return { kind: "resident", house: best.house, index: best.index, child: best.child, doing: STREET_DOINGS[best.doing] ?? "homeward" };
   }
@@ -470,8 +490,10 @@ export class PeopleLayer {
       const id = walkers.idAt(slot);
       const key = id * 8;
       const first = this.actor(key);
+      const led = this.pack.leadsBy(kind[slot] ?? 0);
+      if (led > 0 && from === to && this.sudden) this.pack.recall(first.way, from);
       drawWalker(
-        first.way, from, fromX + 0.5, fromY + 0.5, toX - fromX, toY - fromY, share, time, this.ticksPerTile, corner, laneFrom + (laneTo - laneFrom) * spread(id, 1),
+        first.way, from, fromX + 0.5, fromY + 0.5, toX - fromX, toY - fromY, share, time, this.ticksPerTile, corner, led > 0 ? this.pack.def.lane : laneFrom + (laneTo - laneFrom) * spread(id, 1),
         this.sudden, at,
       );
       const load = amount[slot] ?? 0;
@@ -479,6 +501,7 @@ export class PeopleLayer {
       const cart = load > 0 && members[0]?.loaded.look.pushes !== null ? (this.cartLoads[walkers.goodOf(slot)] ?? null) : null;
       if (cart !== null) bearing = this.set.bearings[cart];
       this.placeKind(members, load > 0, bearing, Math.max(1, load), at, key, id, walkers.targetOf(slot), walkers.ownerOf(slot), Number.NaN);
+      if (led > 0) this.pack.follow(id, led, from, toX - fromX, toY - fromY, first.way, at, first.row, this.sizeOf(first));
     }
   }
 
@@ -500,7 +523,7 @@ export class PeopleLayer {
       actor.cloth = dress.cloth;
       actor.accent = dress.accent;
       actor.hat = dress.hat;
-      actor.hatTint = dress.hat === HATS.reedHat ? WHITE : dress.accent;
+      actor.hatTint = hasOwnColour(dress.hat) ? WHITE : dress.accent;
       actor.bearing = i === 0 && bearing !== null ? bearing : loaded ? member.loaded : member.empty;
       actor.x = at.x - at.faceY * right - at.faceX * behind;
       actor.y = at.y + at.faceX * right - at.faceY * behind;
@@ -653,6 +676,20 @@ export class PeopleLayer {
       else if (i % 4 === 3) this.placeStaged(i, { ...at, kind: "child", tier: i % 4, look: (i * 0.37) % 1 });
       else this.placeStaged(i, { ...at, kind: "townsperson", tier: i % 4, look: (i * 0.37) % 1, carry: LINE_UP_CARRIES[i % LINE_UP_CARRIES.length] ?? "none" });
     }
+  }
+
+  private placeCaravan(staged: StagedCaravan): void {
+    const members = this.set.kinds.get("drover");
+    if (members === undefined) return;
+    const file = this.pack.rehearse(staged, this.def.corner, this.drawnAt);
+    const key = STAGE_KEYS - 8;
+    // He is there at once, and while time stands he is in the step he is in: a picture is one moment.
+    const waiting = this.actor(key);
+    waiting.born = -Infinity;
+    if (this.elapsed === 0) waiting.clip = null;
+    this.placeKind(members, true, null, 1, this.drawnAt, key, -1, -1, -1, Number.NaN);
+    const drover = this.actor(key);
+    this.pack.followStaged(staged, file, this.drawnAt, drover.row, this.sizeOf(drover));
   }
 
   private placeStaged(n: number, person: StagedPerson, people = 3): void {
@@ -898,11 +935,7 @@ export class PeopleLayer {
     write4(bodies.extras[2], b, actor.accent[0], actor.accent[1], actor.accent[2], 1);
     bodies.count = b + 1;
 
-    const { shadows } = this;
-    const d = shadows.count;
-    shadows.ensureCapacity(d + 1);
-    writeFigureMatrix(shadows.matrices, d, x, ground + SHADOW_LIFT, z, 0, 1, size * SHADOW_RADIUS * shown);
-    shadows.count = d + 1;
+    this.castShadow(x, ground, z, 0, 1, size * SHADOW_RADIUS * shown, size * SHADOW_RADIUS * shown);
 
     if (n * 4 >= this.places.length) {
       const grown = new Float32Array(this.places.length * 2);
@@ -920,6 +953,18 @@ export class PeopleLayer {
       if (thing !== undefined) this.putHeld(thing, rowA, rowB, share, WHITE, shown);
     }
     if (look.pushes !== null) this.putCart(look.pushes, x, y, actor.faceX, actor.faceY, size, shown);
+  }
+
+  /** A dark spot on the ground, `across` and `along` (dirX, dirZ) in tiles. */
+  private castShadow(x: number, ground: number, z: number, dirX: number, dirZ: number, across: number, along: number): void {
+    const { shadows } = this;
+    const d = shadows.count;
+    shadows.ensureCapacity(d + 1);
+    writeFigureMatrix(shadows.matrices, d, x, ground + SHADOW_LIFT, z, dirX, dirZ, across);
+    const m = shadows.matrices;
+    m[d * 16 + 8] = dirX * along;
+    m[d * 16 + 10] = dirZ * along;
+    shadows.count = d + 1;
   }
 
   private stageLimit(): number {

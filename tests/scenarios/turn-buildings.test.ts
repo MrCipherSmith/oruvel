@@ -226,7 +226,7 @@ describe("what is drawn", () => {
     const folder = new URL("../../packages/render-babylon/src/game/", import.meta.url);
     const sources = readdirSync(folder).filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts") && name !== "facing.ts");
     const using = (word: string): string[] => sources.filter((name) => readFileSync(new URL(name, folder), "utf8").includes(`${word}(`)).sort();
-    expect(using("headingOf")).toEqual(["buildingLayer.ts", "buildingSigns.ts", "streetLife.ts", "troubleLayer.ts", "workSigns.ts"]);
+    expect(using("headingOf")).toEqual(["buildingLayer.ts", "buildingSigns.ts", "packAnimals.ts", "streetLife.ts", "troubleLayer.ts", "workSigns.ts"]);
     // The ghost alone: what is not built yet has no row to be read.
     expect(using("buildingFacing")).toEqual(["buildingLayer.ts"]);
   });

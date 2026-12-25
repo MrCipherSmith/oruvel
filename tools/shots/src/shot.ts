@@ -43,6 +43,9 @@
 //   pnpm shot --figures             every kind of person from all sides, strips of their walks, what
 //                                   300 and 600 of them cost, and a film of a small town (see
 //                                   figures.ts); writes shots-out/figures-*
+//   pnpm shot --caravan-figures     the visiting drover and his pack donkeys in a street, from four sides, round a
+//                                   corner and turning about, and the donkey in a granary's yard (see caravanFigures.ts);
+//                                   --only pictures,yard,phone,cost,clip
 //   pnpm shot --saves               the title, the saves screen and the menu of the game: a city is
 //                                   saved, changed, loaded, copied to a file and brought back, and
 //                                   its state hash compared each time (see saves.ts)
@@ -227,6 +230,9 @@ if (args.has("play")) {
 } else if (args.has("figures")) {
   const { runFigureShots } = await import("./figures.js");
   if (!(await runFigureShots(args))) process.exitCode = 1;
+} else if (args.has("caravan-figures")) {
+  const { runCaravanFigureShots } = await import("./caravanFigures.js");
+  if (!(await runCaravanFigureShots(args))) process.exitCode = 1;
 } else if (args.has("streets")) {
   const { runStreetShots } = await import("./streets.js");
   if (!(await runStreetShots(args))) {

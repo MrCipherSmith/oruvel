@@ -12,8 +12,8 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { LIGHT, slotIndex, slotSrgb } from "@rc/asset-kit";
-import { loadPortraits, type PortraitDef, type PortraitPerson, type PortraitsDef } from "@rc/content";
-import { PEOPLE_PROPS, figureStill, mergeGeometry, parseKitGlb, type GameKit, type KitModel, type SourceGeometry } from "@rc/render-babylon/people";
+import { PACK_DONKEY, loadPortraits, type PortraitDef, type PortraitPerson, type PortraitsDef } from "@rc/content";
+import { PEOPLE_PROPS, donkeyStill, figureStill, mergeGeometry, parseKitGlb, type GameKit, type KitModel, type SourceGeometry } from "@rc/render-babylon/people";
 import { PNG } from "pngjs";
 import { drawPortrait, type PortraitLight } from "./raster.js";
 
@@ -28,6 +28,8 @@ export interface PortraitIndex {
   /** File of a portrait, relative to the index: replace the placeholder. */
   readonly file: "{name}.png";
   readonly names: readonly string[];
+  /** Those that show a person from the chest up: their edges cut the body. */
+  readonly busts: readonly string[];
 }
 
 /** What people carry and wear, read from the built kit as the game reads it. A model that is not built is an error: the game's pink stand-in must not get into a picture. */
@@ -59,9 +61,15 @@ function placed(source: SourceGeometry, person: PortraitPerson): SourceGeometry 
   return { ...source, positions: turned(source.positions, person.right, person.ahead), normals: turned(source.normals, 0, 0) };
 }
 
+/** A person, or the pack donkey: `member` is which of a drover's file it is. */
+function still(kit: GameKit, person: PortraitPerson): SourceGeometry {
+  if (person.kind !== PACK_DONKEY) return figureStill(kit, person);
+  return donkeyStill({ pose: person.pose === "walk" ? "walk" : "stand", phase: person.phase, coat: person.member ?? 0 });
+}
+
 /** Everybody of a portrait as one mesh. */
 export function portraitScene(kit: GameKit, portrait: PortraitDef): SourceGeometry {
-  return mergeGeometry(portrait.people.map((person) => placed(figureStill(kit, person), person)));
+  return mergeGeometry(portrait.people.map((person) => placed(still(kit, person), person)));
 }
 
 const times = (colour: readonly [number, number, number], by: number): readonly [number, number, number] => [colour[0] * by, colour[1] * by, colour[2] * by];
@@ -78,7 +86,7 @@ function lightOf({ light }: PortraitsDef): PortraitLight {
 export function renderPortrait(kit: GameKit, def: PortraitsDef, name: string): Uint8Array {
   const portrait = def.portraits[name];
   if (portrait === undefined) throw new Error(`No portrait "${name}"`);
-  return drawPortrait(portraitScene(kit, portrait), { turn: portrait.turn, lift: portrait.lift, margin: def.margin }, lightOf(def), def.side, SUPERSAMPLE);
+  return drawPortrait(portraitScene(kit, portrait), { turn: portrait.turn, lift: portrait.lift, margin: def.margin, bust: portrait.bust }, lightOf(def), def.side, SUPERSAMPLE);
 }
 
 export interface BuiltPortrait {
@@ -102,7 +110,7 @@ export function buildPortraits(builtDir: string, portraitsDir: string, def: Port
     writeFileSync(join(outDir, `${name}.png`), bytes);
     return { name, bytes: bytes.length };
   });
-  const index: PortraitIndex = { schema: PORTRAIT_INDEX_SCHEMA, side: def.side, file: "{name}.png", names };
+  const index: PortraitIndex = { schema: PORTRAIT_INDEX_SCHEMA, side: def.side, file: "{name}.png", names, busts: names.filter((name) => (def.portraits[name]?.bust ?? 0) > 0) };
   writeFileSync(join(outDir, "index.json"), `${JSON.stringify(index, null, 2)}\n`);
   const wanted = new Set(["index.json", ...names.map((name) => `${name}.png`)]);
   for (const file of readdirSync(outDir)) if (!wanted.has(file)) rmSync(join(outDir, file), { recursive: true });
@@ -151,7 +159,7 @@ export function lintPortraits(portraitsDir: string): string[] {
       if (alpha === 0 && ((png.data[i * 4] ?? 0) | (png.data[i * 4 + 1] ?? 0) | (png.data[i * 4 + 2] ?? 0)) !== 0) hidden += 1;
     }
     if (drawn < LEAST_DRAWN * index.side * index.side) issues.push(`[portrait-transparency] ${file}: hardly anything is drawn`);
-    if (onEdge > 0) issues.push(`[portrait-transparency] ${file}: ${String(onEdge)} edge pixels are not transparent`);
+    if (onEdge > 0 && !index.busts.includes(name)) issues.push(`[portrait-transparency] ${file}: ${String(onEdge)} edge pixels are not transparent`);
     if (hidden > 0) issues.push(`[portrait-transparency] ${file}: ${String(hidden)} fully transparent pixels still carry a colour`);
   }
   return issues;

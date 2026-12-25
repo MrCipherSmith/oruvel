@@ -11,13 +11,13 @@ import type { SourceGeometry } from "../instanceSet.js";
 import type { GameKit } from "../kit.js";
 import type { Rgb } from "../look.js";
 import { MASK_ACCENT, MASK_CLOTH, MASK_SKIN, type SkinnedGeometry } from "./body.js";
-import { HATS, mergeGeometry, propGeometry, CART_AHEAD, cartLoadOf, type Held } from "./carry.js";
+import { hasOwnColour, mergeGeometry, propGeometry, CART_AHEAD, cartLoadOf, type Held } from "./carry.js";
 import { heldMatrix, type ClipTable } from "./clips.js";
 import { buildFigures, colorOf, hatOf, type Bearing, type Dress, type FigureSet } from "./figures.js";
 import { movePoint } from "./rig.js";
 
 let shared: FigureSet | null = null;
-const figures = (): FigureSet => (shared ??= buildFigures());
+export const figures = (): FigureSet => (shared ??= buildFigures());
 
 /** Everybody `figureStill` can show: the walker kinds of the content, a townsperson and a child. */
 export const FIGURE_STILL_KINDS = (): readonly string[] => [...figures().kinds.keys(), "townsperson", "child"];
@@ -47,7 +47,7 @@ export interface FigureStill {
 }
 
 /** The body's shades under the colours of the clothes and the skin. */
-function worn(body: SkinnedGeometry, dress: Dress, skin: Rgb): Float32Array {
+function worn(body: SkinnedGeometry, dress: Pick<Dress, "cloth" | "accent">, skin: Rgb): Float32Array {
   const colors = new Float32Array(body.colors.length);
   for (let c = 0; c < colors.length; c += 4) {
     const mask = body.colors[c + 3] ?? 0;
@@ -61,7 +61,8 @@ function worn(body: SkinnedGeometry, dress: Dress, skin: Rgb): Float32Array {
 /** The matrix that moves nothing. */
 const STILL: Readonly<Float32Array> = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 
-function posed(table: ClipTable, body: SkinnedGeometry, row: number, dress: Dress, skin: Rgb): SourceGeometry {
+/** A body in one row of the table, in its colours. */
+export function posed(table: ClipTable, body: SkinnedGeometry, row: number, dress: Pick<Dress, "cloth" | "accent">, skin: Rgb): SourceGeometry {
   const vertices = body.positions.length / 3;
   const positions = new Float32Array(vertices * 3);
   const normals = new Float32Array(vertices * 3);
@@ -132,7 +133,7 @@ function clothed(set: FigureSet, still: Omit<FigureStill, "pose" | "phase">): Cl
 }
 
 /** The cloths of the head take their colour from the clothes; the straw hat has its own. */
-const hatColour = (hat: Held, tint: Rgb): Rgb | null => (hat === HATS.reedHat ? null : tint);
+const hatColour = (hat: Held, tint: Rgb): Rgb | null => (hasOwnColour(hat) ? null : tint);
 
 /**
  * A person with what they wear and carry, as one coloured mesh: an adult is one unit tall and a

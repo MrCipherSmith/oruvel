@@ -9,11 +9,14 @@ import { asArray, asEnum, asId, asInt, asObject, ContentError, rejectUnknownKeys
 export const PORTRAIT_POSES = ["walk", "stand", "work", "talk"] as const;
 export type PortraitPose = (typeof PORTRAIT_POSES)[number];
 
+/** Who is no person in the portraits. */
+export const PACK_DONKEY = "pack_donkey";
+
 /** One person of a portrait. The words are those of the table of figures. */
 export interface PortraitPerson {
-  /** A walker kind, "townsperson" or "child". */
+  /** A walker kind, "townsperson", "child", or "pack_donkey": the animal of pack-animals.json. */
   readonly kind: string;
-  /** Of a family: which of its people. */
+  /** Of a family: which of its people. Of a donkey: which of the file's. */
   readonly member?: number;
   /** Of a carter: the id of the good on the cart. */
   readonly good?: string;
@@ -37,6 +40,8 @@ export interface PortraitDef {
   /** Where the eye stands: degrees from straight ahead towards the people's right, and above the ground. */
   readonly turn: number;
   readonly lift: number;
+  /** Heights of an adult from which up the picture is framed, 0 for a whole figure: a face for a small place. What lies lower is cut by the picture's edge. */
+  readonly bust: number;
   readonly people: readonly PortraitPerson[];
 }
 
@@ -70,6 +75,7 @@ function personOf(value: unknown, path: string): PortraitPerson {
   const kind = asId(doc["kind"], `${path}.kind`);
   const dressed = ["carry", "cut", "cloth", "accent", "hat", "hatCloth"].some((key) => doc[key] !== undefined);
   // A walker is dressed and loaded by the table of figures alone, or a portrait could differ from the map.
+  if (kind === PACK_DONKEY && doc["pose"] !== "walk" && doc["pose"] !== "stand") throw new ContentError(path, "a donkey walks or stands");
   if (dressed && kind !== "townsperson" && kind !== "child") throw new ContentError(path, "only a townsperson or a child is dressed here");
   return {
     kind,
@@ -107,10 +113,11 @@ export function compilePortraits(value: unknown): PortraitsDef {
     portraits: Object.fromEntries(Object.keys(portraits).map((id) => {
       const path = `${PATH}.portraits.${id}`;
       const portrait = asObject(portraits[id], path);
-      rejectUnknownKeys(portrait, path, ["turn", "lift", "people"]);
+      rejectUnknownKeys(portrait, path, ["turn", "lift", "bust", "people"]);
       return [asId(id, `${PATH}.portraits`), {
         turn: asInt(portrait["turn"], `${path}.turn`, -180, 180),
         lift: asInt(portrait["lift"], `${path}.lift`, 1, 80),
+        bust: portrait["bust"] === undefined ? 0 : asInt(portrait["bust"], `${path}.bust`, 1, 90) / 100,
         people: asArray(portrait["people"], `${path}.people`, 1).map((person, i) => personOf(person, `${path}.people[${String(i)}]`)),
       }];
     })),

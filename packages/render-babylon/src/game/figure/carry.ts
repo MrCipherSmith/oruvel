@@ -17,7 +17,7 @@ import type { GameKit } from "../kit.js";
 import { slotHex } from "../look.js";
 import { CHEST, FOREARM_L, FOREARM_R, HEAD } from "./body.js";
 import { IN_ARMS, ON_SHOULDER, TRAY, YOKE, type Style } from "./gait.js";
-import { basketLid, headwear } from "./wear.js";
+import { basketLid, headwear, ringStaff, roundCap } from "./wear.js";
 
 /** The kit models people use, for the loader. */
 export const PEOPLE_PROPS = {
@@ -44,7 +44,7 @@ export const PEOPLE_PROPS = {
 } as const;
 
 /** Made here, by code or out of kit models. */
-const OWN_PROPS = ["yoke", "hungJarFull", "hungJarDry", "basketCovered", "handful", "armful", "wrap", "veil", "band"] as const;
+const OWN_PROPS = ["yoke", "hungJarFull", "hungJarDry", "basketCovered", "handful", "armful", "wrap", "veil", "band", "roundCap", "ringStaff"] as const;
 export type PropName = keyof typeof PEOPLE_PROPS | (typeof OWN_PROPS)[number];
 export const PROP_NAMES: readonly PropName[] = [...(Object.keys(PEOPLE_PROPS) as (keyof typeof PEOPLE_PROPS)[]), ...OWN_PROPS];
 
@@ -96,13 +96,20 @@ export const swingsOf = (m: FigureMeasures): readonly { readonly bone: number; r
 /** Swings per row of the clip table. */
 export const SWING_COUNT = 3;
 
+/** How high over its foot a staff is held. */
+const STAFF_GRIP = 0.51;
+
 /** What is worn on the head; the cloths are modelled in place. */
 export const HATS: Readonly<Record<Exclude<FigureHat, "none">, Held>> = {
   wrap: held("wrap", HEAD, [0, 0, 0], "rigid"),
   veil: held("veil", HEAD, [0, 0, 0], "rigid"),
   band: held("band", HEAD, [0, 0, 0], "rigid"),
+  roundCap: held("roundCap", HEAD, [0, 0, 0], "rigid"),
   reedHat: held("reedHat", HEAD, [0, 0.945, 0], "rigid"),
 };
+
+/** Headwear in colours of its own; the cloths take the wearer's. */
+export const hasOwnColour = (hat: Held | null): boolean => hat === HATS.reedHat || hat === HATS.roundCap;
 
 /** What a person does while they stand. */
 export type StandClip = "stand" | "watch" | "serve" | "setDown" | "hoe" | "dip" | "reap";
@@ -157,6 +164,8 @@ export const carryLooks = (m: FigureMeasures): Readonly<Record<FigureCarry, Carr
   sickleWork: carry("free", [held("sickle", FOREARM_R, handAt(m, 1), "rigid")], "reap", [held("sickle", CHEST, [0, 0, 0], "tool"), held("handful", FOREARM_L, handAt(m, -1), "upright", HANDFUL_GRIP)]),
   yokeDry: yoke("hungJarDry"),
   yokeFull: yoke("hungJarFull"),
+  // The drover's: it walks with the right hand as the warden's pole does.
+  ringStaff: carry("staff", [held("ringStaff", FOREARM_R, handAt(m, 1), "upright", STAFF_GRIP)]),
 });
 
 /** The goods a cart shows as themselves, by good id (grain as sacks); everything else travels in jars. */
@@ -217,6 +226,10 @@ export function propGeometry(kit: GameKit, name: PropName, m: FigureMeasures): S
     case "veil":
     case "band":
       return headwear(name, m);
+    case "roundCap":
+      return roundCap(m, slotHex("reed_dry"), slotHex("terracotta"));
+    case "ringStaff":
+      return ringStaff({ wood: slotHex("wood_warm"), ring: slotHex("wood_dark"), cord: slotHex("linen_undyed"), gourd: slotHex("crop_gold") });
     case "basketCovered":
       return mergeGeometry([fromKit("basketEmpty", 1.15), basketLid(0.3, 0.25, slotHex("reed_dry"), slotHex("reed_dark"))]);
     case "handful":
