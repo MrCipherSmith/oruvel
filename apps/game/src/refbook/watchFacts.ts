@@ -259,7 +259,7 @@ export function roundNotes(facts: RoundFacts): RoundNote[] {
     notes.push(facts.inReach === 0
       ? { key: facts.watch ? "ui.inspector.round.reachNone.watch" : "ui.inspector.round.reachNone.vendor", warn: true }
       : { key: facts.watch ? "ui.inspector.round.reach.watch" : "ui.inspector.round.reach.vendor", params: { count: facts.inReach, houses: facts.housesInReach } });
-    if (facts.rounds > 0 && facts.inReach > 0) notes.push({ key: "ui.inspector.round.passed", params: { rounds: facts.rounds, passed: facts.passed, count: facts.inReach } });
+    // How many the last rounds passed is said beside the walks drawn on the map (overview/rounds.ts).
   }
   return notes;
 }

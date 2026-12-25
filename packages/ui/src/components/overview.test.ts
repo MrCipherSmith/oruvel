@@ -8,17 +8,20 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { closeTopLayer } from "../actions";
 import { connectOverview, type LayerSample, type OverviewFrame, type OverviewSample } from "../overview";
 import { setLanguage, takeMissingKeys } from "../text/runtime";
+import { LayerOffer } from "./LayerMarks";
 import { Overview } from "./Overview";
 
 const fire: LayerSample = {
   id: "fire", nameKey: "ui.layer.fire", aboutKey: "ui.layer.fire.about",
   steps: [
     { labelKey: "ui.layer.fire.reach", colour: "#ffffff", on: "ground", share: 1 },
-    { labelKey: "ui.layer.fire.high", colour: "#cc0000", on: "building", share: 0.9 },
+    { labelKey: "ui.layer.fire.high", colour: "#cc0000", on: "building", share: 0.9, bars: 2 },
   ],
 };
 const start: OverviewSample = {
-  open: true, layer: null, caps: { fold: "⇧M", next: "L" },
+  open: true, layer: null, offer: null,
+  groups: [{ id: "homes", nameKey: "ui.layers.group.homes", layers: [{ id: "water", nameKey: "ui.layer.water" }] }, { id: "works", nameKey: "ui.layers.group.works", layers: [{ id: "fire", nameKey: "ui.layer.fire" }] }],
+  caps: { fold: "⇧M", next: "L" },
   layers: [{ id: "water", nameKey: "ui.layer.water", cap: "⇧1" }, { id: "fire", nameKey: "ui.layer.fire", cap: "⇧2" }],
 };
 
@@ -93,6 +96,41 @@ describe("the overview's plate", () => {
     act(() => void expect(closeTopLayer()).toBe(true));
     expect(find("overview-open").textContent).toBe("");
     expect(closeTopLayer()).toBe(false);
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("lists every layer in the place of the map, and a choice brings the map back with its legend", () => {
+    click("layer-all");
+    expect(query("overview-map")).toBeNull();
+    expect([...find("layer-list").querySelectorAll("button")].map((button) => button.textContent)).toEqual(["Вода", "Пожар"]);
+    // Escape closes the list before it takes a layer off.
+    act(() => void expect(closeTopLayer()).toBe(true));
+    expect(query("layer-list")).toBeNull();
+    click("layer-all");
+    click("layer-pick-fire");
+    expect(query("layer-list")).toBeNull();
+    expect(find("layer-legend").dataset["layer"]).toBe("fire");
+    expect(find("layer-legend").querySelectorAll('li[data-bars="2"]').length).toBe(1);
+    expect(calls).toEqual(["attach", "detach", "attach", "detach", "attach"]);
+    // Folded with the list open, the plate opens with the map.
+    click("layer-all");
+    click("overview-fold");
+    click("overview-open");
+    expect(query("overview-map")).not.toBeNull();
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("offers a layer beside the thing it fits, lit while it is shown", () => {
+    const place = document.createElement("div");
+    act(() => render(h(LayerOffer, {}), place));
+    expect(place.textContent).toBe("");
+    tell({ offer: { id: "fire", nameKey: "ui.layer.fire" } });
+    const button = place.querySelector("button") ?? expect.unreachable("no offer");
+    expect(button.textContent).toBe("Показать слой «Пожар»");
+    act(() => button.click());
+    expect(place.querySelector("button")?.getAttribute("aria-pressed")).toBe("true");
+    expect(place.textContent).toBe("Убрать слой «Пожар»");
+    act(() => render(null, place));
     expect(takeMissingKeys()).toEqual([]);
   });
 

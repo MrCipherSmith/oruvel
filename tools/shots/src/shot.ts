@@ -28,6 +28,9 @@
 //   pnpm shot --desk                the controls on a computer: the overview of the valley, the map's
 //                                   layers, keys, the window's edge, building by drag with a count
 //                                   (see desk.ts); writes shots-out/desk-*.png
+//   pnpm shot --layers              the map's layers and the drawn walks in a town of mission 2, in four
+//                                   windows: --window desktop,upright,narrow,sideways (see layers.ts);
+//                                   writes shots-out/layers-*.png
 //   pnpm shot --music               the music in the built game: the title, the opening, the everyday and a
 //                                   fire, by the player's own state: which piece sounds, the crossfade,
 //                                   the ducking, the volume, the switch, a hidden page (see music.ts)
@@ -199,6 +202,12 @@ if (args.has("play")) {
   const problems = await runDeskShots(args);
   for (const problem of problems) console.log(`PROBLEM ${problem}`);
   console.log(problems.length === 0 ? "desk checks: PASS" : "desk checks: FAIL");
+  if (problems.length > 0) process.exitCode = 1;
+} else if (args.has("layers")) {
+  const { runLayerShots } = await import("./layers.js");
+  const problems = await runLayerShots(args);
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "layer checks: PASS" : "layer checks: FAIL");
   if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("signs")) {
   const { runSignShots } = await import("./signs.js");

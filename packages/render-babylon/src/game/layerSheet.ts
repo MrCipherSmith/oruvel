@@ -3,7 +3,8 @@
 // business; this file is told a colour for each tile and a colour and a size for each plate.
 //
 // The size of a plate says the same as its colour (the greater, the worse), so that the layer
-// is read without telling hues apart; a dark plate under each keeps it clear of a pale roof.
+// is read without telling hues apart, and so do the dark bars across it: none, one or two. A
+// dark plate under each keeps it clear of a pale roof.
 //
 // Three meshes in all, thin instances of one square: they are written only when the layer or
 // the town changes, never per frame, and are switched off while no layer is shown.
@@ -30,6 +31,8 @@ export interface LayerPlate {
   readonly colour: string;
   /** Share of the footprint's side, 0 to 1. */
   readonly share: number;
+  /** Dark bars across it. */
+  readonly bars: 0 | 1 | 2;
 }
 
 export interface LayerRequest {
@@ -45,6 +48,10 @@ const RIM = 0.09;
 /** The coloured square lies this far above its dark one. */
 const RIM_LIFT = 0.02;
 
+/** Breadth of a bar as a share of the plate, and where the bars lie across it, from its middle. */
+const BAR = 0.16;
+const BARS: readonly (readonly number[])[] = [[], [0], [-0.21, 0.21]];
+
 /** A square of one tile, facing up. */
 const SQUARE: SourceGeometry = {
   positions: new Float32Array([-0.5, 0, -0.5, 0.5, 0, -0.5, 0.5, 0, 0.5, -0.5, 0, 0.5]),
@@ -59,6 +66,23 @@ export function hexRgb(hex: string): Rgb {
   return [part(1), part(3), part(5)];
 }
 
+/** Thin instances of the square, unlit, each with a colour of its own; drawn only while there are any. */
+export function squares(scene: Scene, name: string, alpha: number): ThinInstancer {
+  const material = new StandardMaterial(name, scene);
+  material.disableLighting = true;
+  material.emissiveColor = Color3.White();
+  material.backFaceCulling = false;
+  material.alpha = alpha;
+  if (alpha < 1) {
+    material.disableDepthWrite = true;
+    // The wash lies on the ground itself: a hair towards the camera.
+    material.zOffset = -1;
+  }
+  const mesh = createSourceMesh(scene, name, SQUARE, material);
+  mesh.setEnabled(false);
+  return new ThinInstancer(mesh, 64, [{ kind: "color", stride: 4 }]);
+}
+
 export class LayerSheet {
   /** Tiles washed and plates hung now. */
   tiles = 0;
@@ -71,24 +95,9 @@ export class LayerSheet {
   constructor(
     scene: Scene, private readonly field: GroundField, private readonly tuning: OverviewDef, private readonly heightOf: (building: number) => number,
   ) {
-    const square = (name: string, alpha: number): ThinInstancer => {
-      const material = new StandardMaterial(name, scene);
-      material.disableLighting = true;
-      material.emissiveColor = Color3.White();
-      material.backFaceCulling = false;
-      material.alpha = alpha;
-      if (alpha < 1) {
-        material.disableDepthWrite = true;
-        // The wash lies on the ground itself: a hair towards the camera.
-        material.zOffset = -1;
-      }
-      const mesh = createSourceMesh(scene, name, SQUARE, material);
-      mesh.setEnabled(false);
-      return new ThinInstancer(mesh, 64, [{ kind: "color", stride: 4 }]);
-    };
-    this.wash = square("layer-wash", tuning.washPercent / 100);
-    this.rim = square("layer-rim", 1);
-    this.plate = square("layer-plate", 1);
+    this.wash = squares(scene, "layer-wash", tuning.washPercent / 100);
+    this.rim = squares(scene, "layer-rim", 1);
+    this.plate = squares(scene, "layer-plate", 1);
   }
 
   /** Shows a layer, or none. */
@@ -110,11 +119,13 @@ export class LayerSheet {
         }
       }
       const dark = slotColor("opening_dark");
-      for (const { building, x, y, w, h, colour, share } of request.plates) {
+      for (const { building, x, y, w, h, colour, share, bars } of request.plates) {
         const top = footprintTop(field, x, y, w, h) + this.heightOf(building) + tuning.plateLift / 100;
         const z = field.height - y - h / 2;
         add(this.rim, x + w / 2, top, z, w * share + RIM, h * share + RIM, dark);
         add(this.plate, x + w / 2, top + RIM_LIFT, z, w * share, h * share, hexRgb(colour));
+        // The bars are squares of the dark mesh too, so they cost no draw of their own.
+        for (const off of BARS[bars] ?? []) add(this.rim, x + w / 2, top + 2 * RIM_LIFT, z + h * share * off, w * share, h * share * BAR, dark);
       }
     }
     this.tiles = this.wash.count;
@@ -131,7 +142,7 @@ function add(instancer: ThinInstancer, x: number, y: number, z: number, w: numbe
   instancer.count = at + 1;
 }
 
-function commit(instancer: ThinInstancer): void {
+export function commit(instancer: ThinInstancer): void {
   // A mesh with zero thin instances would be drawn once as an ordinary mesh: switch it off.
   const comes = !instancer.mesh.isEnabled(false) && instancer.count > 0;
   instancer.mesh.setEnabled(instancer.count > 0);

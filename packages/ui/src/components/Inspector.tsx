@@ -20,6 +20,7 @@ import { NO_VALUE } from "../view";
 import { CouncilLink } from "./CouncilLink";
 import { CategoryGlyph, CheckGlyph, CloseGlyph, WarnGlyph } from "./glyphs";
 // The shared plate styles come first, so that a panel's own rules win over the bare button's.
+import { LayerLine, LayerOffer, Rounds, RoundsWhy } from "./LayerMarks";
 import plate from "./plate.module.css";
 import { signNotes } from "../guidance";
 import { BuildingSign } from "./BuildingSign";
@@ -403,6 +404,7 @@ export function Inspector() {
             <ShowMe target={reason.showMe} testId="inspector-show-reason" />
           </p>
         )}
+        {data.layer === undefined ? null : <LayerLine layer={data.layer} />}
         {/* Above the rest: a house with worn walls may have all else it wants, and the reason would stand below it all. */}
         {data.wear?.marked === true ? <Wear risk={data.wear} /> : null}
         <Slot data={data} />
@@ -413,6 +415,9 @@ export function Inspector() {
             <span class={note.warn === true ? styles.reasonText : undefined}>{t(note.key, note.params)}</span>
           </p>
         ))}
+        {data.rounds === undefined ? null : <Rounds rounds={data.rounds} />}
+        {data.slot === "building" || data.slot === "plot" ? <LayerOffer /> : null}
+        {data.rounds === undefined ? null : <RoundsWhy rounds={data.rounds} />}
         {data.fireRisk === undefined ? null : <FireRisk risk={data.fireRisk} />}
         {data.wear === undefined || data.wear.marked ? null : <Wear risk={data.wear} />}
         {data.rebuild === undefined ? null : (

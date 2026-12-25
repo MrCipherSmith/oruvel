@@ -70,6 +70,8 @@ export interface BridgeShell {
   discardDraft(): void;
   /** Turns the building in hand, a draft of it included, by a quarter (`UiBridge.turnTool`). */
   turnTool(): void;
+  /** What the map's layer and the drawn walks say of a selected thing (overview/overview.ts): laid over the answer of `inspect`. */
+  layerWords(selection: SelectionRef): Pick<InspectorData, "layer" | "rounds">;
 }
 
 export interface SimBridgeOptions {
@@ -778,14 +780,8 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       shell.select?.(next);
     },
     inspect(target) {
-      switch (target.kind) {
-        case "tile":
-          return inspectTile(target.x, target.y);
-        case "building":
-          return withResident(inspectBuilding(target.id), target);
-        case "walker":
-          return inspectWalker(target.id);
-      }
+      const data = target.kind === "tile" ? inspectTile(target.x, target.y) : target.kind === "building" ? withResident(inspectBuilding(target.id), target) : inspectWalker(target.id);
+      return data === null || shell.layerWords === undefined ? data : { ...data, ...shell.layerWords(target) };
     },
     inspectorAction(target, action) {
       shell.inspectorAction?.(target, action);

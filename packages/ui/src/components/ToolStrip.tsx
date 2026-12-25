@@ -13,6 +13,7 @@ import * as store from "../store";
 import { t, tp } from "../text/runtime";
 import { entryInHand, turnTitle } from "./DraftBar";
 import { CategoryGlyph, CloseGlyph, DemolishGlyph, TurnBuildingGlyph } from "./glyphs";
+import { LayerOfferButton } from "./LayerMarks";
 import plate from "./plate.module.css";
 import styles from "./ToolStrip.module.css";
 import { UndoChip } from "./UndoChip";
@@ -41,6 +42,7 @@ export function ToolStrip() {
         </span>
       </section>
       <UndoChip />
+      <LayerOfferButton class={`${plate.plate} ${plate.button} ${styles.away}`} />
       {turn === undefined ? null : (
         <button type="button" class={`${plate.plate} ${plate.button} ${styles.away}`} data-testid="hand-turn" aria-label={t("ui.draft.turn")} title={turnTitle(turn.hotkey)} onClick={turnTool}>
           <TurnBuildingGlyph />

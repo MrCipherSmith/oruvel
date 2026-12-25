@@ -351,3 +351,9 @@ This repository starts from one commit, so the earlier steps are listed here onc
   house. Save version 13; both golden replays made anew with the proof that only new state differs. Mission 1
   plays the same. The settler wins mission 2 in 20 of 20 towns, 47 days later on average. The walk of
   mission 2 looks at a town with worn, fallen and sick houses (`scenes2`, `care`).
+- Layers and rounds, on `feat/m2-layers-and-routes` (`D_layers_and_routes`, roadmap M2-15 to M2-18):
+  seven more layers (four services, tax, staffing, how wanted a place is), three at hand and a list of
+  all, the exact value on a press, the fitting layer offered beside a service building. A selected
+  service building shows its last rounds on the roads and the homes it passed or missed. Following a
+  person lets go cleanly and keeps them clear of the panel. No rule or save changed. New walk:
+  `pnpm shot --layers`. Wear and health wait for their rules.

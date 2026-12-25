@@ -13,7 +13,7 @@
 //   - A flooded road tile is no road while the water stands on it.
 import { RUIN_RUBBLE, buildingWalker } from "../../entities/buildings";
 import { idOfSlot, resolveId } from "../../entities/stores";
-import { wideRowSum } from "../../entities/tables";
+import { listAt, listLength, wideRowSum } from "../../entities/tables";
 import type { SimContext, SimState } from "../../kernel/state";
 import { accessTileOf, isWorking, kindOf, staffOf, workersNeededBy } from "../city/rules";
 import { onRound } from "./tasks";
@@ -150,4 +150,64 @@ export function stepsToFootprint(steps: Int16Array, width: number, height: numbe
     }
   }
   return best;
+}
+
+/** One lived-in house, as the rounds of a building meet it (`housesOnRounds`). */
+export interface RoundHouse {
+  readonly building: number;
+  /**
+   * How many of the rounds kept in the building's trace (the one under way included) came within
+   * the service radius of the house, and the latest of them, counted back from the newest: 0 is
+   * the newest, -1 none.
+   */
+  readonly passed: number;
+  readonly latest: number;
+  /** Fewest road steps from the building's road tile at which its walker serves the house; -1 when no road leads that near. */
+  readonly steps: number;
+  /** True when the step budget reaches that far: the walker can come by, though a draw at a crossing decides when. */
+  readonly inReach: boolean;
+}
+
+/**
+ * Every lived-in house of the town as the rounds of the building in a live slot meet it, from the
+ * tiles its walkers really stood on (`state.traces`) and the roads as they are now; empty for a
+ * kind that sends no patrol walker. `steps` is the field of `roadStepsFrom` for its road tile.
+ */
+export function housesOnRounds(ctx: SimContext, slot: number, steps: Int16Array): RoundHouse[] {
+  const { buildings: b, traces, grid } = ctx.state;
+  const patrol = kindOf(ctx.content, b, slot).patrol;
+  if (patrol === null) return [];
+  const radius = ctx.content.walkers.serviceRadius;
+  const length = listLength(traces, slot);
+  let rounds = 0;
+  for (let k = 0; k < length; k++) if (listAt(traces, slot, k) === -1) rounds++;
+  const out: RoundHouse[] = [];
+  for (let house = 0; house < b.highWater; house++) {
+    if (b.alive[house] !== 1 || b.ruin[house] === RUIN_RUBBLE || b.residents[house] === 0 || kindOf(ctx.content, b, house).role !== "house") continue;
+    const x0 = (b.x[house] as number) - radius;
+    const y0 = (b.y[house] as number) - radius;
+    const x1 = (b.x[house] as number) + (b.w[house] as number) - 1 + radius;
+    const y1 = (b.y[house] as number) + (b.h[house] as number) - 1 + radius;
+    let round = -1;
+    let passed = 0;
+    let last = -1;
+    for (let k = 0; k < length; k++) {
+      const tile = listAt(traces, slot, k);
+      if (tile === -1) {
+        round++;
+        continue;
+      }
+      if (last === round) continue;
+      const x = tile % grid.width;
+      const y = (tile / grid.width) | 0;
+      if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+      last = round;
+      passed++;
+    }
+    const near = stepsToFootprint(
+      steps, grid.width, grid.height, b.x[house] as number, b.y[house] as number, b.w[house] as number, b.h[house] as number, radius,
+    );
+    out.push({ building: idOfSlot(b, house), passed, latest: last < 0 ? -1 : rounds - 1 - last, steps: near, inReach: near >= 0 && near <= patrol.stepBudget });
+  }
+  return out;
 }

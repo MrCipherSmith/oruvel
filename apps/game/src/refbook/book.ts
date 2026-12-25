@@ -967,7 +967,7 @@ export function buildBook(inputs: BookInputs): BookSample {
       },
       {
         id: "start.map", titleKey: "book.start.map", picture: null, sign: "map",
-        lines: [line("book.start.map.1"), line("book.start.map.2"), line("book.start.map.3")],
+        lines: [line("book.start.map.1"), line("book.start.map.2"), line("book.start.map.4"), line("book.start.map.3")],
         figures: [],
         see: ["start.controls"],
       },

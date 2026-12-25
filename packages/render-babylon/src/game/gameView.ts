@@ -48,6 +48,7 @@ import { GAME_LOOK, type GameLook } from "./look.js";
 import { FALLBACK_ROAD } from "./modelTable.js";
 import { PlaceMark } from "./placeMark.js";
 import { LayerSheet, type LayerRequest } from "./layerSheet.js";
+import { WalkLines, type WalkLine } from "./walkLines.js";
 import { WorkSigns } from "./workSigns.js";
 import { modelSide } from "./facing.js";
 import { PeopleLayer, type FigureStage, type PersonHit, type Projector } from "./peopleLayer.js";
@@ -159,6 +160,7 @@ export type { SignOnScreen, SignPort } from "./buildingSigns.js";
 export type { AreaPiece, AreaRect } from "./ghost.js";
 export type { DemolishThing } from "./demolishOverlay.js";
 export type { LayerPlate, LayerRequest } from "./layerSheet.js";
+export type { WalkLine } from "./walkLines.js";
 
 /** Live numbers for the dev overlay and the harness. One object, updated in place. */
 export interface GameViewStats {
@@ -207,6 +209,8 @@ export interface GameViewStats {
   /** Tiles washed by the map's layer that is shown, and plates it hangs over buildings. */
   layerTiles: number;
   layerPlates: number;
+  /** Walks of a service building drawn on the roads. */
+  walkLines: number;
   thinInstanceSetBufferCalls: number;
   /** Sub-rectangle uploads of the ground-state texture, and texels sent, since creation. */
   textureUploads: number;
@@ -352,6 +356,8 @@ export interface GameView {
    * town has changed.
    */
   setLayer(layer: LayerRequest | null): void;
+  /** Draws the walks of a service building on the roads, newest first, or none with an empty list. They stay until the next call. */
+  setWalks(walks: readonly WalkLine[]): void;
   /** A number freezes animation time (ripples, walk cycles) at that value; null follows the clock. */
   setFixedTime(seconds: number | null): void;
   resize(): void;
@@ -457,6 +463,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   });
   buildings.standsClosed = troubles.standsClosed;
   const layerSheet = new LayerSheet(scene, field, loadOverview(), (id) => buildings.heightOf(id));
+  const walkLines = new WalkLines(scene, field, loadOverview(), () => sim.grid.layers);
   const placeMark = new PlaceMark(scene, field, signsTuning);
   const roads = new RoadLayer(scene, paletteMaterial, kit, content, field, () => sim.grid.layers.road);
   const props = options.decor ? new PropLayer(scene, paletteMaterial, kit, field, sim, options.decor, look.propStandIn) : null;
@@ -523,6 +530,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     sickbeds: 0,
     layerTiles: 0,
     layerPlates: 0,
+    walkLines: 0,
     thinInstanceSetBufferCalls: 0,
     textureUploads: 0,
     texelsUploaded: 0,
@@ -977,6 +985,10 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       layerSheet.show(layer);
       stats.layerTiles = layerSheet.tiles;
       stats.layerPlates = layerSheet.plates;
+    },
+    setWalks(walks: readonly WalkLine[]): void {
+      walkLines.show(walks);
+      stats.walkLines = walkLines.walks;
     },
     setFixedTime(seconds: number | null): void {
       fixedTime = seconds;

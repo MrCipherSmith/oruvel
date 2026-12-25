@@ -29,6 +29,7 @@ import type { MusicDebug } from "./music/music";
 import { createTownMood, type TownMood } from "./music/townMood";
 import { showNotice, type NoticeAction } from "./notice";
 import { createTownEnding, type EndingState } from "./lost/ending"; // a lost town
+import { centreFor, placeBeside } from "./followPlace";
 import { createOverview, createOverviewPainter, keepOverviewOpen, readOverviewOpen, type OverviewFacts } from "./overview";
 import { readGameParams } from "./pageMode";
 import { createRefBook, loadPictures } from "./refbook";
@@ -107,7 +108,7 @@ export interface GameDebug {
   /** The overview of the valley: open or not, the layer shown, and how often it was drawn and what that took. */
   readonly overview: OverviewFacts;
   /** What the layer puts on the town now: tiles washed, plates over buildings. */
-  readonly layerDrawn: { readonly tiles: number; readonly plates: number };
+  readonly layerDrawn: { readonly tiles: number; readonly plates: number; readonly walks: number };
   /** Whether the pointer would drag the view now: "none", "ready" (the space bar is held) or "dragging". */
   readonly grab: string;
   /** The warning of the ghost that is shown ("this place is allowed, but..."), or "". */
@@ -181,9 +182,9 @@ function element(id: string): HTMLElement {
   return found;
 }
 
-function isSamePerson(a: SelectionRef | null, b: SelectionRef): boolean {
-  if (a?.kind === "building" && b.kind === "building") return a.id === b.id && a.resident === b.resident;
-  return a?.kind === "walker" && b.kind === "walker" && a.id === b.id;
+function isSamePerson(a: SelectionRef | null, b: SelectionRef | null): boolean {
+  if (a?.kind === "building" && b?.kind === "building") return a.id === b.id && a.resident === b.resident;
+  return a?.kind === "walker" && b?.kind === "walker" && a.id === b.id;
 }
 
 /** The running town, for the page that started it. */
@@ -268,6 +269,14 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     if (following === whom) return;
     following = whom;
     bridge.setFollowed(whom);
+  };
+  /** What is selected and what is in hand: decides which layer is offered, whose walks are drawn, and whether the view still follows. */
+  let selectedNow: SelectionRef | null = null;
+  let heldNow: ToolChoice | null = null;
+  const aim = (): void => {
+    // The button that ends it stands in the person's panel: with the panel gone, or a tool in hand, the view is let go.
+    if (following !== null && (heldNow !== null || !isSamePerson(following, selectedNow))) follow(null);
+    overview.aim(selectedNow, heldNow === null || heldNow.kind === "road" || heldNow.kind === "demolish" ? null : heldNow.id);
   };
   /** Rings a building, or the tile where nothing stands (any more). */
   const markPlace = (x: number, y: number): void => {
@@ -359,6 +368,14 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
         // R takes it again when nothing is in hand (D_desktop_controls). A clearing is not repeated by a key.
         if (choice !== null && choice.kind !== "demolish") lastTaken = choice;
         bridge.setTool(choice);
+        heldNow = choice;
+        aim();
+      },
+      setSelection(selection) {
+        selectedNow = selection;
+        // Before the bridge asks for the panel's words, so that they already speak of this thing.
+        aim();
+        bridge.setSelection(selection);
       },
     },
     pointer: () => router.pointer,
@@ -396,6 +413,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       view.resync();
       overview.touched();
       bridge.setSelection(null);
+      selectedNow = null;
+      aim();
       drawPreview(view, shownPreview);
       if (mayReplaceSaves && maySave(crash)) autosaver.onCommand();
     },
@@ -554,19 +573,26 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     }) }));
   // The overview of the valley and the map's layers.
   const caps = hotkeyCaps(isMac);
+  const tilePixels = (): number => ZOOM_STEPS_PIXELS_PER_UNIT[ZOOM_STEPS_PIXELS_PER_UNIT.length - 1 - viewPort.camera().zoomStep] ?? 1;
+  /** Keeps a followed person in the view's middle, or beside their panel where it covers the middle. */
+  const keepInView = (at: { readonly x: number; readonly y: number }): void => {
+    const box = canvas.getBoundingClientRect();
+    const place = placeBeside(box, root.querySelector('[data-testid="inspector"]')?.getBoundingClientRect() ?? null);
+    view.setCamera(centreFor(at, { x: place.x - (box.left + box.right) / 2, y: place.y - (box.top + box.bottom) / 2 }, viewPort.camera().heading, tilePixels()));
+  };
   const overview = createOverview({
     view: cityView, content, flood: createFloodOutlook(cityView), tuning: loadOverview(),
-    pose() {
-      const pose = viewPort.camera();
-      const step = ZOOM_STEPS_PIXELS_PER_UNIT.length - 1 - pose.zoomStep;
-      return { ...pose, width: canvas.clientWidth, height: canvas.clientHeight, tilePixels: ZOOM_STEPS_PIXELS_PER_UNIT[step] ?? 1 };
-    },
+    pose: () => ({ ...viewPort.camera(), width: canvas.clientWidth, height: canvas.clientHeight, tilePixels: tilePixels() }),
     moveView(x, y) {
       follow(null);
       viewPort.setCamera({ centreX: x, centreY: y });
       viewMoved();
     },
     showLayer: (layer) => view.setLayer(layer),
+    showWalks: (walks) => view.setWalks(walks),
+    wordsChanged: () => {
+      if (selectedNow !== null) bridge.sampleNow();
+    },
     draw: createOverviewPainter(document),
     pixelRatio: () => Math.min(window.devicePixelRatio || 1, 2),
     now: () => browserClock.now(),
@@ -617,6 +643,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     },
     turnView: (direction) => viewPort.rotateStep(direction === 1 ? INPUT_TUNABLES.twistTurn : (-INPUT_TUNABLES.twistTurn as 1 | -1)),
     zoomView: (direction) => viewPort.zoomStep(direction),
+    layerWords: (selection) => overview.wordsFor(selection),
     confirmDraft: () => router.confirmDraft(),
     discardDraft: () => router.discardDraft(),
   });
@@ -917,14 +944,14 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
           const to = cityView.walkers.toTile[slot] ?? from;
           const share = ((cityView.walkers.progress[slot] ?? 0) + info.alpha) / content.walkers.ticksPerTile;
           const at = (a: number, b: number): number => a + (b - a) * Math.min(1, share);
-          view.setCamera({ x: at(from % width, to % width), y: at(Math.floor(from / width), Math.floor(to / width)) });
+          keepInView({ x: at(from % width, to % width), y: at(Math.floor(from / width), Math.floor(to / width)) });
         }
       }
       if (following?.kind === "building" && following.resident !== undefined) {
         // Indoors the view waits at the door; it lets go when the person has moved out.
         const where = view.residentPlace(following.id, following.resident, info.alpha, followedAt);
         if (where === "gone") follow(null);
-        else if (where === "seen") view.setCamera({ x: followedAt.x - 0.5, y: followedAt.y - 0.5 });
+        else if (where === "seen") keepInView({ x: followedAt.x - 0.5, y: followedAt.y - 0.5 });
       }
       // The edge of the window moves the view, and an open window stops whatever moves it.
       router.frame();
@@ -1063,7 +1090,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       get panPace() { return settings.input.panPace; },
       get edge() { return router.edge; },
       get overview() { return overview.facts(); },
-      get layerDrawn() { return { tiles: view.stats.layerTiles, plates: view.stats.layerPlates }; },
+      get layerDrawn() { return { tiles: view.stats.layerTiles, plates: view.stats.layerPlates, walks: view.stats.walkLines }; },
       get grab() { return router.grab; },
       get ghostWarning() { return view.stats.ghostWarning; },
       get fire() { return countFire(); },

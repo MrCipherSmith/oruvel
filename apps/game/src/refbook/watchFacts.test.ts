@@ -110,14 +110,15 @@ describe("a patrol building's round in numbers", () => {
     ]);
   });
 
-  it("after rounds were walked says how many of the buildings in reach he passed", () => {
+  it("after rounds were walked knows how many of the buildings in reach he passed", () => {
     const sim = town([road(1, 12, 3), watchPost(2, 4), lot(6, 4)]);
     const days = (post?.patrol?.intervalDays ?? 0) * 3 + 20;
     for (let tick = 0; tick < days * content.calendar.ticksPerDay; tick++) sim.step();
     const facts = roundOf(sim.view, content, slotAt(sim, 2, 4));
     expect(facts?.rounds).toBeGreaterThan(0);
     expect(facts).toMatchObject({ inReach: 1, passed: 1 });
-    expect(roundNotes(facts as never).at(-1)).toEqual({ key: "ui.inspector.round.passed", params: { rounds: facts?.rounds, passed: 1, count: 1 } });
+    // The panel says it beside the walks drawn on the map (overview/rounds.ts), and not twice.
+    expect(roundNotes(facts as never).length).toBe(2);
   });
 
   it("a building that sends nobody has no round, and each kind's panel knows its page of the Almanac", () => {
@@ -128,7 +129,7 @@ describe("a patrol building's round in numbers", () => {
   });
 
   it("every sentence of a round is in both catalogues", () => {
-    for (const key of ["watch", "vendor", "blocked.road", "blocked.hands", "blocked.goods", "slow", "reach.watch", "reach.vendor", "reachNone.watch", "reachNone.vendor", "passed"]) {
+    for (const key of ["watch", "vendor", "blocked.road", "blocked.hands", "blocked.goods", "slow", "reach.watch", "reach.vendor", "reachNone.watch", "reachNone.vendor"]) {
       expect(textCatalogues.ru[`ui.inspector.round.${key}`], key).toBeTypeOf("string");
       expect(textCatalogues.en[`ui.inspector.round.${key}`], key).toBeTypeOf("string");
     }
