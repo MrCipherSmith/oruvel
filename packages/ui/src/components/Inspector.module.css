@@ -205,6 +205,84 @@
   background: var(--rc-text);
 }
 
+/* A workshop (mission 2): what goes in, an arrow, what comes out, and under them the batch in work. */
+.making {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.375rem;
+}
+
+/* A camp takes its good from the ground: one tile across. */
+.making > .room:only-of-type {
+  grid-column: 1 / -1;
+}
+
+.making > .bar {
+  grid-column: 1 / -1;
+}
+
+.becomes {
+  display: flex;
+  color: var(--rc-text-muted);
+}
+
+.room,
+.good {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.375rem;
+  padding: 0.25rem 0.375rem;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: var(--rc-plate-sunk);
+}
+
+.goodPicture {
+  display: flex;
+  grid-row: 1 / span 2;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  font-size: 1.25rem;
+}
+
+.roomNumbers {
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.roomOf {
+  margin-inline-start: 0.1875rem;
+  font-size: var(--rc-text-s);
+  font-weight: 400;
+  color: var(--rc-text-muted);
+}
+
+.roomName {
+  overflow: hidden;
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+  text-overflow: ellipsis;
+}
+
+.storeBox {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.goods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .footer {
   display: flex;
   flex-wrap: wrap;

@@ -11,6 +11,7 @@ import { closeGuidanceLayer, questionWords, setQuestionOpen } from "./guidance";
 import { closeOverviewLayer, overview, overviewPort } from "./overview";
 import { closeBookLayer } from "./refbook";
 import * as store from "./store";
+import { closeCouncilLayer, councilPage, councilShown, councilTabs, orderWithRaised, town, type CouncilPage, type OrderShare } from "./town";
 import { closeVoiceLayer } from "./voice"; // voice
 import { tallWindow } from "./windowClass";
 
@@ -94,8 +95,61 @@ export function dismissRefusal(): void {
   if (store.refusal.value !== null) bridge?.dismissRefusal?.();
 }
 
-export function openCouncil(page: store.CouncilPage): void {
-  store.councilRequest.value = page;
+/** Opens the town's sheet at a page; the notes of the top bar go, so that one thing is open. Nothing in a town without that page. */
+export function openCouncil(page: CouncilPage): void {
+  if (!councilTabs.value.includes(page)) return;
+  store.statusNote.value = null;
+  store.openCategory.value = null;
+  councilPage.value = page;
+}
+
+/** A tile of the town's strip and the sheet's key: the page, or away with it when it is the open one. */
+export function toggleCouncil(page: CouncilPage): void {
+  if (councilShown.value === page) closeCouncil();
+  else openCouncil(page);
+}
+
+/** The sheet's key: the page that was open last is not remembered; the treasury comes first. */
+export function toggleCouncilSheet(): void {
+  const first = councilTabs.value[0];
+  if (councilShown.value !== null) closeCouncil();
+  else if (first !== undefined) openCouncil(first);
+}
+
+export function closeCouncil(): void {
+  councilPage.value = null;
+}
+
+/** The two levers of the treasury. They can be moved back at any time; the month is settled at its end. */
+export function setTaxStep(step: number): void {
+  enqueueCommand({ kind: "setTaxStep", step });
+}
+export function setWageStep(step: number): void {
+  enqueueCommand({ kind: "setWageStep", step });
+}
+
+/** Puts a kind of work before the one that is shown above it. */
+export function raiseSector(id: string): void {
+  const order = town.value === null ? null : orderWithRaised(town.value.hands.sectors, id);
+  if (order !== null) enqueueCommand({ kind: "setSectorOrder", order });
+}
+export function switchSector(sector: string, on: boolean): void {
+  enqueueCommand({ kind: "switchSector", sector, on });
+}
+
+/** Whether the shell can carry out an order's answer yet. */
+export const orderAnswered = (): boolean => bridge?.answerOrder !== undefined;
+export function answerOrder(share: OrderShare): void {
+  bridge?.answerOrder?.(share);
+}
+export function sendOrder(): void {
+  bridge?.sendOrder?.();
+}
+
+/** "Show me" on the sheet: the sheet goes, for the place would lie under it. */
+export function showFromCouncil(target: ShowMeTarget): void {
+  if (!("page" in target)) closeCouncil();
+  showMe(target);
 }
 
 export function reportPanelError(panel: string, error: unknown): void {
@@ -235,12 +289,14 @@ export function inspectorAction(action: InspectorActionId): void {
   if (selection !== null) bridge?.inspectorAction?.(selection, action);
 }
 
-/** Follows a "show me" link: selects the thing, looks at the place, or asks for the lens. */
+/** Follows a "show me" link: selects the thing, looks at the place, opens a page of the town's sheet, or asks for the lens. */
 export function showMe(target: ShowMeTarget): void {
   if ("select" in target) {
     select(target.select);
   } else if ("look" in target) {
     bridge?.lookAt?.(target.look.x, target.look.y);
+  } else if ("page" in target) {
+    openCouncil(target.page);
   } else {
     store.lensRequest.value = target.lens;
     bridge?.showLens?.(target.lens);
@@ -256,7 +312,7 @@ export function refreshInspector(): void {
 
 /**
  * Closes the topmost open layer of the interface, for Escape and the right click, ONE at a
- * call: the confirmation (answered "no"), then the note under the top bar, then the tool in hand, then an open tray, then the
+ * call: the confirmation (answered "no"), the letters, the town's sheet, then the note under the top bar, then the tool in hand, then an open tray, then the
  * inspector, then the layer of the map. False when nothing was open. The tool and the tray are two steps: a press that
  * was meant to put a tool away must not also close what the player had open.
  * The victory card stays: it asks a question that has no harmless default.
@@ -275,6 +331,7 @@ export function closeTopLayer(): boolean {
   if (closeGuidanceLayer()) return true;
   // voice: its setting, when unfolded.
   if (closeVoiceLayer()) return true;
+  if (closeCouncilLayer()) return true;
   // The note under the top bar covers the guide's line, and with it what the tool is for.
   if (store.statusNote.value !== null) {
     store.statusNote.value = null;

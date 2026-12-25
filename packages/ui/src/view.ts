@@ -8,6 +8,7 @@ import type { SampleGap } from "./bridge";
 import { dateParts } from "./calendarDate";
 import * as store from "./store";
 import { num, t, tp } from "./text/runtime";
+import { town } from "./town";
 
 const date = computed(() => dateParts(store.calendar.value, store.dayOfYear.value));
 
@@ -84,7 +85,7 @@ export const purseLines = computed((): string[] => {
     ...(purse.stock === true ? [t("ui.purse.stock")] : []),
     ...(purse.next ? [`${t(purse.next.key, purse.next.params)} ${t("ui.purse.next.now", { current: num(purse.next.current), target: num(purse.next.target) })}`] : []),
     ...((purse.allowance ?? 0) > 0 ? [t("ui.purse.allowance", { amount: { key: "ui.status.rings", count: purse.allowance ?? 0 } })] : []),
-    t(purse.selective === true ? "ui.purse.limit.only" : "ui.purse.limit", { limit: num(purse.limit), left: num(purse.left) }),
+    t(purse.selective !== true ? "ui.purse.limit" : town.value === null ? "ui.purse.limit.only" : "ui.purse.limit.town", { limit: num(purse.limit), left: num(purse.left) }),
     // The gift on its way is named as coming; before that it is named as the one rescue there is.
     ...(purse.gift > 0 ? [t(purse.owed > 0 ? "ui.purse.gift" : "ui.purse.gift.once", { amount: num(purse.gift) })] : []),
   ];

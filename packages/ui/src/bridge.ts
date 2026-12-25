@@ -10,6 +10,7 @@ import type { CalendarDef, TextKey } from "@rc/content";
 import type { Command, GoalKind } from "@rc/sim-core";
 
 import type { TextParams } from "./text/format";
+import type { CouncilPage, MakingSample, OrderShare, StoreSample, SwitchSample, TownSample } from "./town";
 
 /** The running speeds the time control offers; pause is separate (FR-TIME-01). */
 export type SpeedStep = 1 | 2 | 4;
@@ -17,7 +18,7 @@ export type SpeedStep = 1 | 2 | 4;
 export interface GoalSample {
   readonly id: string;
   /** Which of the core's kinds of goal it is: chooses its sign (components/GoalIcon.tsx). Without a kind a pennant stands there. */
-  readonly kind?: GoalKind;
+  readonly kind?: GoalKind | "strand";
   /** The address of the picture of the good the goal counts, from the game's own kit; null or absent: a drawn sign stands there. */
   readonly picture?: string | null;
   readonly labelKey: TextKey;
@@ -122,6 +123,8 @@ export interface UiSample {
   readonly purse?: PurseSample | null;
   /** Why families come and go this month, from the inputs of the rule itself. */
   readonly people?: PeopleSample | null;
+  /** The town's own purse, hands, crown and order (mission 2); null or absent in a town that the Council pays for. */
+  readonly town?: TownSample | null;
 }
 
 /** The purse against the Council's debt limit (PRD FR-ECON-06): the top bar says when the town builds on debt and how far the limit is. */
@@ -327,8 +330,9 @@ export type SelectionRef =
   | { readonly kind: "building"; readonly id: number; readonly resident?: number }
   | { readonly kind: "walker"; readonly id: number };
 
-/** Where a "show me" link leads: a thing to select, a tile to look at (nothing is opened there), or a lens by id. */
-export type ShowMeTarget = { readonly select: SelectionRef } | { readonly look: { readonly x: number; readonly y: number } } | { readonly lens: string };
+/** Where a "show me" link leads: a thing to select, a tile to look at (nothing is opened there), a lens by id, or a page of the town's sheet. */
+export type ShowMeTarget =
+  | { readonly select: SelectionRef } | { readonly look: { readonly x: number; readonly y: number } } | { readonly lens: string } | { readonly page: CouncilPage };
 
 export interface ReasonLine {
   readonly key: TextKey;
@@ -344,7 +348,8 @@ export interface NeedLine {
   readonly showMe?: ShowMeTarget;
 }
 
-export type InspectorActionId = "demolish" | "follow" | "rebuild";
+/** `switchOff` and `switchOn`: the building sends its hands home, and calls them back. */
+export type InspectorActionId = "demolish" | "follow" | "rebuild" | "switchOff" | "switchOn";
 
 interface InspectorCommon {
   readonly titleKey: TextKey;
@@ -409,6 +414,14 @@ export interface BuildingInspector extends InspectorCommon {
   readonly purposeParams?: TextParams;
   /** A building that serves the houses around it (a well): how many houses it serves now. */
   readonly housesServed?: number;
+  /** A building that makes goods: what goes in, what comes out, how far it is. */
+  readonly making?: MakingSample;
+  /** A store of a town that keeps many goods: each with its picture, against the room. It stands in place of `stock`. */
+  readonly store?: StoreSample;
+  /** Present where the steward may switch it off. */
+  readonly switch?: SwitchSample;
+  /** The page of the town's sheet this building is about (the hall: the treasury). */
+  readonly page?: CouncilPage;
 }
 
 export interface PlotInspector extends InspectorCommon {
@@ -509,4 +522,11 @@ export interface UiBridge {
   discardDraft?(): void;
   /** Takes the refusal that is shown away before its time: the next touch does. */
   dismissRefusal?(): void;
+
+  // Added for mission 2 (D_m2_panels); absent until the rules take the answer.
+
+  /** Answers Naveth's order: all of it, half, or none. */
+  answerOrder?(share: OrderShare): void;
+  /** Sends what lies ready for the order. */
+  sendOrder?(): void;
 }

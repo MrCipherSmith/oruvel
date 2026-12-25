@@ -560,6 +560,10 @@ export function createSimTools(options: SimToolsOptions): SimTools {
         else sink.refuse(reason, { x, y });
         return;
       }
+      if (action === "switchOff" || action === "switchOn") {
+        loop.enqueue({ kind: "switchBuilding", x, y, on: action === "switchOn" });
+        return;
+      }
       // One tile of the footprint is enough: the command removes every building it touches.
       controller.demolishArea({ x, y, w: 1, h: 1 });
     },

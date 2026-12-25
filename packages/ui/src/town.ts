@@ -1,0 +1,255 @@
+// The town that pays its own way (mission 2; D_m2_panels): its purse, its hands, its crown and
+// Naveth's order, as the shell samples them. `UiSample.town` carries them; without it (mission 1)
+// nothing of this file is drawn. Numbers and text keys only, as everywhere in the bridge.
+//
+// The sheet that shows them is one, with a page for each (components/Council.tsx). Which page is
+// open is interface state and lives here: it opens when the player asks for it, never by itself.
+
+import { computed, signal } from "@preact/signals";
+import type { TextKey } from "@rc/content";
+
+import type { ReasonLine, ShowMeTarget } from "./bridge";
+
+/** The pages of the sheet, in their order. A page without a sample has no tab. */
+export const COUNCIL_PAGES = ["treasury", "hands", "crown", "order"] as const;
+export type CouncilPage = (typeof COUNCIL_PAGES)[number];
+
+/** One step of the tax, with what the town would have by it as it stands today. */
+export interface TaxStepSample {
+  readonly percent: number;
+  /** Rings a month from the houses the reckoner reaches; 0 without a working hall. */
+  readonly rings: number;
+  /** The mood of the town, 0 to 100. */
+  readonly mood: number;
+  /** Months until a ready house rises; null: no house rises. */
+  readonly riseMonths: number | null;
+}
+
+/** One step of the wages. */
+export interface WageStepSample {
+  /** Rings a month for `perHands` hands. */
+  readonly rings: number;
+  /** Rings a month for all the hands at work today. */
+  readonly cost: number;
+  /** The mood once a month of it is paid in full. */
+  readonly mood: number;
+  /** The purse with this month's tax and all the debt it may take is not enough for it. */
+  readonly short: boolean;
+}
+
+export interface TreasurySample {
+  /** What the month would bring and cost if it ended today. `wages` is what can be paid, `unpaid` what the purse cannot. */
+  readonly tax: number;
+  readonly wages: number;
+  readonly unpaid: number;
+  /** Rings the hands did not get at the last month's end; 0 when all was paid. */
+  readonly lastUnpaid: number;
+  /** False where the Council pays the hands: there is then no lever for wages. */
+  readonly paysWages: boolean;
+  /** Days until the month is settled, today counted. */
+  readonly daysToMonthEnd: number;
+  readonly taxStep: number;
+  readonly taxSteps: readonly TaxStepSample[];
+  readonly wageStep: number;
+  readonly wageSteps: readonly WageStepSample[];
+  /** The number of hands a wage step names its rings for. */
+  readonly perHands: number;
+  /** What keeps the purse from filling, worst first: no hall, an idle hall, houses the reckoner does not reach, wages owed. */
+  readonly faults: readonly ReasonLine[];
+  /** This year's ledger so far: lines that are not zero, income above zero. */
+  readonly year: readonly { readonly key: TextKey; readonly amount: number }[];
+  readonly yearTotal: number;
+  /** What the houses of each step of housing pay, in whole rings, lowest first. */
+  readonly byTier: readonly { readonly tierKey: TextKey; readonly houses: number; readonly rings: number }[];
+  /** Lived-in houses on the reckoner's cord, and all of them. */
+  readonly housesOnCord: number;
+  readonly houses: number;
+}
+
+export interface SectorSample {
+  readonly id: string;
+  readonly nameKey: TextKey;
+  readonly on: boolean;
+  /** Hands its buildings have and need; switched-off buildings need none. */
+  readonly have: number;
+  readonly need: number;
+  /** Hands that would be asked for again if everything in it were switched on. */
+  readonly needOff: number;
+  readonly buildings: number;
+  /** A building of it that lacks hands, or that the steward switched off by itself. */
+  readonly showMe?: ShowMeTarget;
+}
+
+export interface HandsSample {
+  /** True where the steward decides who gets hands first. */
+  readonly open: boolean;
+  readonly workforce: number;
+  readonly employed: number;
+  /** Field hands between two seasons. */
+  readonly seasonal: number;
+  /** People without work, and places nobody fills. */
+  readonly idle: number;
+  readonly vacant: number;
+  readonly manyIdle: boolean;
+  readonly manyVacant: boolean;
+  /** Every kind of work in the steward's order; those without buildings are not shown and keep their place. */
+  readonly sectors: readonly SectorSample[];
+}
+
+/** How a knot stands: tied; tied and failing; loose and holding; loose. */
+export type KnotState = "tied" | "slipping" | "tying" | "loose";
+
+export interface KnotSample {
+  readonly id: string;
+  readonly nameKey: TextKey;
+  readonly state: KnotState;
+  /** Months in a row counted towards the change, and how many make it. 0 of n where nothing is counted. */
+  readonly months: number;
+  readonly monthsNeeded: number;
+  /** Where the town stands, short enough for a row: "72 %". Absent when the rules do not say. */
+  readonly figure?: ReasonLine;
+  /** What it asks of the town. */
+  readonly ask: ReasonLine;
+  /** How far the town is from it now, in words; absent when the rules do not say. */
+  readonly now?: ReasonLine;
+  /** What to do for it; its link leads to the place that fails. */
+  readonly help: ReasonLine;
+}
+
+export interface StrandSample {
+  readonly id: string;
+  readonly nameKey: TextKey;
+  readonly tied: number;
+  /** Knots a goal of the mission asks for, or null when none asks for this strand. */
+  readonly goal: number | null;
+  readonly knots: readonly KnotSample[];
+}
+
+export interface CrownSample {
+  readonly strands: readonly StrandSample[];
+  /** The knot to look at first, by id; null when all are tied. */
+  readonly next: string | null;
+}
+
+/** One kind of ware that fills the order. */
+export interface OrderWareSample {
+  readonly good: string;
+  readonly nameKey: TextKey;
+  readonly picture: string | null;
+  /** Rings paid for one, fractions allowed. */
+  readonly rings: number;
+  /** Units ready in the yards. */
+  readonly ready: number;
+}
+
+export type OrderShare = "all" | "half" | "none";
+
+export interface OrderSample {
+  /** Units asked for; and of them taken on, null while Naveth waits for the answer. */
+  readonly asked: number;
+  readonly taken: number | null;
+  readonly sent: number;
+  readonly monthKey: TextKey;
+  /** Days left, today counted. */
+  readonly daysLeft: number;
+  readonly wares: readonly OrderWareSample[];
+  /** The answers with their size and the rings they bring at the least, with the cheapest ware. */
+  readonly offers: readonly { readonly share: OrderShare; readonly units: number; readonly rings: number }[];
+  /** What "send now" would send, and bring. */
+  readonly sendUnits: number;
+  readonly sendRings: number;
+  /** Why nothing can be sent now, or null. */
+  readonly blocked: ReasonLine | null;
+}
+
+/** Families who are announced to come together. */
+export interface WaveSample {
+  readonly families: number;
+  readonly days: number;
+  /** Families for whom there is a place now. */
+  readonly places: number;
+}
+
+export interface TownSample {
+  readonly treasury: TreasurySample | null;
+  readonly hands: HandsSample;
+  /** Null in a mission without knots. */
+  readonly crown: CrownSample | null;
+  /** Null while none is open. */
+  readonly order: OrderSample | null;
+  readonly wave: WaveSample | null;
+}
+
+/** What a building that makes goods holds of one of them. */
+export interface GoodRoomSample {
+  readonly goodKey: TextKey;
+  readonly picture: string | null;
+  readonly units: number;
+  readonly room: number;
+}
+
+/** A workshop or a camp at work, for the inspector. */
+export interface MakingSample {
+  /** Empty where the ground itself gives the good. */
+  readonly inputs: readonly GoodRoomSample[];
+  readonly output: GoodRoomSample;
+  /** How far the batch in work is, 0 to 100. */
+  readonly percent: number;
+  /** Units a batch gives, and working days it takes with a full crew. */
+  readonly batch: number;
+  readonly days: number;
+}
+
+/** What a store or a stall holds against what it can hold, for the inspector. */
+export interface StoreSample {
+  readonly goods: readonly { readonly goodKey: TextKey; readonly picture: string | null; readonly units: number }[];
+  readonly units: number;
+  readonly room: number;
+}
+
+/** The switch of a building where people work. `off`: by itself, with its whole kind of work, or not at all. */
+export interface SwitchSample {
+  readonly off: "building" | "sector" | null;
+}
+
+export const town = signal<TownSample | null>(null);
+/** The page of the sheet that is open, or null. */
+export const councilPage = signal<CouncilPage | null>(null);
+/** The knot whose words are open on the crown's page; null: the one the sample names. */
+export const openKnot = signal<string | null>(null);
+
+const hasPage = (sample: TownSample, page: CouncilPage): boolean =>
+  page === "treasury" ? sample.treasury !== null : page === "hands" ? true : page === "crown" ? sample.crown !== null : sample.order !== null;
+
+/** The pages the town has now. */
+export const councilTabs = computed<readonly CouncilPage[]>(() => {
+  const sample = town.value;
+  return sample === null ? [] : COUNCIL_PAGES.filter((page) => hasPage(sample, page));
+});
+
+/** The page that is drawn: the open one while the town has it. */
+export const councilShown = computed<CouncilPage | null>(() => {
+  const page = councilPage.value;
+  return page !== null && councilTabs.value.includes(page) ? page : null;
+});
+
+/** Escape and the right click. False when the sheet was not open. */
+export function closeCouncilLayer(): boolean {
+  const open = councilShown.value !== null;
+  councilPage.value = null;
+  return open;
+}
+
+/**
+ * The whole order of the nine kinds of work after one of them went before the one that is shown
+ * above it. Kinds without buildings are not shown; they keep their places among the others.
+ * Null when it already stands first.
+ */
+export function orderWithRaised(sectors: readonly SectorSample[], id: string): string[] | null {
+  const shown = sectors.filter((sector) => sector.buildings > 0).map((sector) => sector.id);
+  const above = shown[shown.indexOf(id) - 1];
+  if (!shown.includes(id) || above === undefined) return null;
+  const rest = sectors.map((sector) => sector.id).filter((other) => other !== id);
+  rest.splice(rest.indexOf(above), 0, id);
+  return rest;
+}

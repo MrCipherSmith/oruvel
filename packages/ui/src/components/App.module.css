@@ -201,6 +201,34 @@
   align-self: flex-start;
 }
 
+/*
+ * The town's sheet (Council.tsx) lies over the middle of the map's row: the Herald's cards show
+ * at its left and the strip and the inspector at its right in a window of 1280 px. The frame
+ * lets the pointer through.
+ */
+.council {
+  grid-area: 2 / 1;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  justify-self: center;
+  align-items: flex-start;
+  box-sizing: border-box;
+  /* Between the Herald's cards at the left and the town's strip at the right, a little left of the middle. */
+  inline-size: min(34rem, 100% - 2 * var(--rc-edge));
+  margin-inline-end: 2rem;
+  min-block-size: 0;
+}
+
+/* Too narrow for the strip beside it: the sheet begins under the strip. */
+@container (max-width: 77.5rem) {
+  :global(html[data-rc-window="full"]) .council {
+    inline-size: min(38rem, 100% - 2 * var(--rc-edge));
+    margin-block-start: 2.875rem;
+    margin-inline-end: 0;
+  }
+}
+
 /* The right edge of the middle row: the Herald log above the inspector; both give way to each other. */
 .sideEnd {
   display: flex;
@@ -483,4 +511,25 @@
   flex-direction: column;
   min-block-size: 0;
   padding: 0 var(--rc-edge) var(--rc-gap);
+}
+
+/* The town's strip stands beside the panel here: the cards at the left give way, never the panel or the bar above. */
+:global(html[data-rc-window="low"]) .side[data-town="yes"] {
+  min-inline-size: 0;
+}
+
+:global(html[data-rc-window="low"]) .side[data-town="yes"] > .sideStart {
+  flex-shrink: 1000;
+}
+
+:global(html[data-rc-window="low"]) .side[data-town="yes"] [data-testid="inspector"] {
+  max-inline-size: 17rem;
+}
+
+/* The sheet of a low window reaches down over the dock: the map's row alone is too low to read in. */
+:global(html[data-rc-window="low"]) .council {
+  grid-area: 2 / 1 / span 2 / auto;
+  inline-size: min(37rem, 100% - 7rem - 2 * var(--rc-edge));
+  margin-inline-end: 2.5rem;
+  max-block-size: calc(100% - var(--rc-edge));
 }

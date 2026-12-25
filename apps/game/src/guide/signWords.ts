@@ -17,12 +17,15 @@ import { haulWords } from "../refbook/haulFacts";
 export const nothingToSell = (view: SimView, content: ContentDb, slot: number): boolean =>
   content.buildings[view.buildings.kind[slot] ?? -1]?.role === "vendor" && view.buildings.report(slot) === "report.store.nothing" && view.buildings.stockTotal(slot) === 0;
 
+/** True for a workshop that stands because it has nothing to work with (mission 2). */
+export const nothingToWorkWith = (view: SimView, slot: number): boolean => view.buildings.producer(slot)?.idle === "noInput";
+
 /** The signs a building has a reason for now, by the simulation's own words. A house carries only the danger sign. */
 export function signKinds(view: SimView, content: ContentDb, slot: number): SignKind[] {
   const { buildings } = view;
   if (slot < 0 || buildings.alive[slot] !== 1 || (buildings.burnDays[slot] ?? 0) > 0) return [];
   const report = content.buildings[buildings.kind[slot] ?? -1]?.role === "house" ? null : buildings.report(slot);
-  const out: SignKind[] = report === "report.noRoad" ? ["noRoad"] : report === "report.noWorkers" || report === "report.idle" ? ["noHands"] : nothingToSell(view, content, slot) ? ["noGoods"] : [];
+  const out: SignKind[] = report === "report.noRoad" ? ["noRoad"] : report === "report.noWorkers" || report === "report.idle" ? ["noHands"] : nothingToSell(view, content, slot) || nothingToWorkWith(view, slot) ? ["noGoods"] : [];
   if (buildings.fireMarked(slot)) out.push("fireRisk");
   return out;
 }
@@ -98,6 +101,11 @@ function noteOf({ view, content, advice }: SignWordsDeps, slot: number, kind: Si
     };
   }
   if (kind === "noGoods") {
+    const making = buildings.producer(slot);
+    if (making !== null) {
+      const good = content.goods[making.inputs.find((input) => input.units === 0)?.good ?? making.inputs[0]?.good ?? -1];
+      return { kind, wrong: { key: "sign.noGoods.wrong.craft", params: { good: { key: good?.nameKey ?? "" } } }, help: [advice(slot, kind)] };
+    }
     const cause = haulWords(view, content, slot, "supply")?.cause;
     return { kind, wrong: { key: "sign.noGoods.wrong" }, help: [...(cause === undefined ? [] : [cause]), advice(slot, kind)] };
   }
