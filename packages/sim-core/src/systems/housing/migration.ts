@@ -4,7 +4,8 @@
 // "migration.send" runs on the first tick of every day. On the first day of a month it
 // counts the city and sets how many families may come this month: none below the lowest
 // mood; one at the lowest mood, the full `maxFamiliesPerMonth` at mood 100 and a straight
-// line between; never more than the vacant places can take. Then, every day, one family
+// line between; never more than the vacant places can take. A mission may have its own
+// `maxFamiliesPerMonth` (`maxFamilies` in the state). Then, every day, one family
 // sets out while any are due: it is promised a lot with road access and room (`arriving`
 // keeps the place), appears on the entry tile and asks the path queue for the way to the
 // road tile that gives the lot its access: over open ground to the first road that leads
@@ -27,13 +28,18 @@
 // after `abandonMonths` if neither water nor food comes. That is for settling in: once the
 // town has stood (systems/mission/trouble.ts) no family is sent to a lot without water.
 //
+// A FULL STORE (town rules, PRD FR-HOUS-02; mission 2). When on the day of the Reading the
+// stores hold food for `fullStoreMonths` for everybody who lives in the town, word goes round:
+// all through the next year `fullStoreFamilies` more come each month, on top of what the mood
+// brings. The mood must still let somebody come, and there must be a place for them.
+//
 // NOBODY COMES INTO TROUBLE. While the whole town goes hungry or thirsty, as
 // systems/mission/trouble.ts counts it, and in a lost town, the month has no families,
 // whatever the mood: an emptied town would otherwise read as a happy one.
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import type { HousingTierDef } from "@rc/content";
 import { idOfSlot } from "../../entities/stores";
-import { ticksPerMonth } from "../../kernel/calendar";
+import { dateAtTick, ticksPerMonth } from "../../kernel/calendar";
 import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext } from "../../kernel/state";
 import { MODE_LAND } from "../../routing/route";
@@ -42,18 +48,44 @@ import type { Census } from "../city/census";
 import { spawnWalker } from "../city/entities";
 import { REPORT_NONE, accessTileOf, kindOf } from "../city/rules";
 import { ANNAL_CAME, tally } from "../mission/annals";
+import { MISSION_LOST, residentsOf, unitsInStores } from "../mission/mission";
 import { newcomersStayAway } from "../mission/trouble";
 import { WALKER_MIGRATE, sendOnRoute } from "../walkers/tasks";
 import { houseWaterLevel } from "./housing";
 
 const census = emptyCensus();
 
+/** The most families the mood alone brings in a month: the mission's own number, else the housing table's. */
+export function familiesCeiling(ctx: SimContext): number {
+  return ctx.state.maxFamilies > 0 ? ctx.state.maxFamilies : ctx.content.housing.migrationMaxFamiliesPerMonth;
+}
+
 /** Families that may come in a month at a mood, before the limit of vacant places. */
 export function familiesForMood(ctx: SimContext, mood: number): number {
   const housing = ctx.content.housing;
+  const most = familiesCeiling(ctx);
   if (mood < housing.migrationMinMood) return 0;
-  if (housing.migrationMinMood >= 100) return housing.migrationMaxFamiliesPerMonth;
-  return 1 + ((((housing.migrationMaxFamiliesPerMonth - 1) * (mood - housing.migrationMinMood)) / (100 - housing.migrationMinMood)) | 0);
+  if (housing.migrationMinMood >= 100) return most;
+  return 1 + ((((most - 1) * (mood - housing.migrationMinMood)) / (100 - housing.migrationMinMood)) | 0);
+}
+
+/** Families a month that a full store brings in the year (from 1) `year`. */
+export function fullStoreFamilies(ctx: SimContext, year: number): number {
+  return ctx.content.town !== null && ctx.state.fullStoreYear === year ? ctx.content.town.fullStoreFamilies : 0;
+}
+
+/** On the day of the Reading: food for long enough in the stores brings more families next year. */
+function lookAtStores(ctx: SimContext): void {
+  const { state, content } = ctx;
+  const town = content.town;
+  const flood = ctx.derived.flood;
+  if (town === null || flood === null || state.missionStatus === MISSION_LOST) return;
+  const date = dateAtTick(content.calendar, state.tick);
+  if (date.dayOfYear !== flood.forecastDayOfYear) return;
+  const people = residentsOf(state);
+  if (people === 0 || unitsInStores(ctx, -1) * content.housing.foodResidentsPerUnitMonth < town.fullStoreMonths * people) return;
+  state.fullStoreYear = date.yearIndex + 2;
+  ctx.events.push({ kind: "storesFull", year: state.fullStoreYear, families: town.fullStoreFamilies });
 }
 
 /**
@@ -94,7 +126,9 @@ function bestLot(ctx: SimContext): number {
 export function familiesForMonth(ctx: SimContext, counted: Census, mood: number): number {
   if (newcomersStayAway(ctx, counted)) return 0;
   const size = ctx.content.housing.migrationFamilySize;
-  const families = familiesForMood(ctx, mood);
+  const byMood = familiesForMood(ctx, mood);
+  if (byMood === 0) return 0;
+  const families = byMood + fullStoreFamilies(ctx, dateAtTick(ctx.content.calendar, ctx.state.tick).yearIndex + 1);
   const fit = ((counted.vacancy + size - 1) / size) | 0;
   return families > fit ? fit : families;
 }
@@ -105,13 +139,14 @@ function sendFamilies(ctx: SimContext): void {
   const housing = content.housing;
   if (state.tick % ticksPerMonth(content.calendar) === 0) {
     takeCensus(ctx, census);
-    state.migrantsDue = familiesForMonth(ctx, census, moodOf(content, census).total);
+    state.migrantsDue = familiesForMonth(ctx, census, moodOf(ctx, census).total);
     // A new month: lots that could not be reached are tried again.
     const lots = state.buildings;
     for (let i = 0; i < lots.highWater; i++) {
       if (lots.alive[i] === 1 && lots.report[i] !== REPORT_NONE && kindOf(content, lots, i).role === "house") lots.report[i] = REPORT_NONE;
     }
   }
+  lookAtStores(ctx);
   if (state.migrantsDue <= 0) return;
   const b = state.buildings;
   const i = bestLot(ctx);

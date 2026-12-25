@@ -41,7 +41,7 @@ if (values.out === undefined) throw new Error("--out <folder> is missing");
 if (values.only !== undefined && values.only !== "voice-year" && values.only !== "signs") throw new Error(`--only knows "voice-year" and "signs", not "${values.only}"`);
 const out = resolve(values.out);
 mkdirSync(out, { recursive: true });
-const world = loadWorld();
+const world = await loadWorld();
 const { content, map, mission } = world.start;
 const yearTicks = content.calendar.ticksPerDay * content.calendar.daysPerMonth * content.calendar.months.length;
 

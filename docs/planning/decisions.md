@@ -553,3 +553,27 @@
   - For who wires it: the building kinds' models need entries in `modelTable.ts`, with `buildingStage` for the idle and working looks and for tiers 3 and 4; `RUBBLE_MODELS` needs 4x3 and 4x4; `ROAD_MODELS` and `RAMP_MODELS` need `road_paved`; `figure/carry.ts` needs the new cart loads.
   - Open. The app's build ships every built model, used or not, and the offline copy holds them all: this batch adds 1.15 MB to it (0.36 MB compressed), from 72 files. A list of what the game uses would hold it back until mission 2 ships.
   - Not verified. A real graphics card and a phone; nobody but the maker has looked at the buildings.
+
+- D_m2_purse: 2026-12-25. The first line of mission 2's rules (`m2-build-plan.md`, line 1; roadmap M2-05, M2-07, M2-10, M2-12, M2-40): who works and who pays. The owner left mission 2 to the project, so the choices are made here; the numbers stay in the data. Mission 2 still cannot be started in the game.
+  - **Which data a town is played with.** `loadContentFor(missionId)` is the one place that knows. A save names its mission in the header, so the set is chosen before the document is opened. A town opened with the wrong set is refused, in both directions, and is not marked damaged, because nothing is wrong with it.
+  - **When a month is settled.** On the first tick of the next month, before everything else: tax comes in, then wages go out of it. It comes before the ledger turns the year, so the last month is booked in the year that earned it, and before the annals close the month.
+  - **Tax is rounded once, for the town.** Supersedes "rounded once per house" of PRD 7.10. A full hut owes 1.6 rings; as 2 it would pay a quarter more than the tables say, and the paper of `campaign-mechanics.md` 6.3 would not hold. Thousandths are added over all houses and the sum is rounded down.
+  - **No visit is remembered.** A house pays while the service `reckoning` runs on it, and only while the hall works. What was not gathered is not owed later.
+  - **Wages** are paid down to the floor of the purse and no further. The rest is dropped and written into the annals; until a month is paid in full the mood counts it in place of the chosen wage. Hands stay at work.
+  - **High tax holds houses back.** At a step whose delay is "never" the months counted so far are cleared, so that one cheap month before the check gains nothing.
+  - **The mood** has a part for the tax, the wage, unpaid wages and the healer, and one more that says what the ends of the scale (0 and 100) take off or add, so that the shown parts always add up. Tax and wages count for an empty town too: those who might come have heard of them.
+  - **Hands.** The order of the nine sectors and the switches count from the next daily sharing. A building keeps its own switch beside its sector's. Field hands of idle plots are counted by themselves, neither at work nor without work, and are not paid; for the mood they count as at work. A shortage of hands has no part in the mood: PRD 7.4 names a warning level only and the data has no number.
+  - **One hall in a town.** Its rubble counts, so it is rebuilt or cleared and not doubled.
+  - **A full store** is looked at on the day of the Reading. The family it brings comes in each month of the next year, and only when the mood brings families at all.
+  - **Mission 1 has none of it**: no order, no switch, no tax; the five commands are refused there. Its content version is unchanged. Save version 9; the golden hashes change once, by the new state alone (`tests/replays/README.md`). `pnpm balance`, 20 seeds before and after: the same towns, days and figures; only the state hashes differ, and two ledger lines stand at 0.
+  - **Measured** (`pnpm --filter @rc/settler purse --seeds 9`, medians; huts only, because baskets come with line 2). In brackets the paper of 6.3.
+
+    | Month | Residents | Tax / wages | Purse |
+    |---|---|---|---|
+    | 6 | 50 (82) | 0 / 12 (12 / 20) | 2 (-256) |
+    | 12 | 114 (165) | 14 / 25 (54 / 41) | 3 (-157) |
+    | 16 | 129 | 20 / 17 | -50 |
+
+    The town stands still, as the paper says of a town of huts: it loses up to about a dozen rings a month, gains a few while the field hands are idle, and never reaches the floor. It is slower than the paper in its first half year, because no more than about ten people a month come while no bread is there, and it has fewer debts, because this settler builds on debt only the hall and the reckoner. Tax without tier 3 is a quarter to a third of the paper's month 12.
+  - **What the settler found.** (1) A hall without a reckoner only costs: 10 hands, 8 rings a month. A settler that bought the hall with its last rings never got out, and sank to -201. The Council lends for the reckoner, so a player has a way; the guide should name both together. (2) One reckoner in the middle of a town reaches only 68 to 81 % of the tax that is due. He sets out every 19 days, less often when he is short of hands, and draws his way at every crossing; where some ways hold no houses, a house can wait longer than the 48 days a visit lasts, and in some months nearly the whole town is off the cord. At 72 days it would be 78 to 87 %. The number is left alone until the first check, when tier 3 pays.
+  - **Not verified.** No person has played it and no panel shows it. The chains, the good streets, the crown, the order and the wave are not there. The balance was seen for huts only.

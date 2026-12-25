@@ -4,7 +4,7 @@ import { balanceCsv } from "./report";
 import { runSettler } from "./run";
 import { loadWorld } from "./world";
 
-const world = loadWorld();
+const world = await loadWorld();
 const TICKS_PER_DAY = world.start.content.calendar.ticksPerDay;
 
 describe("settler plan", () => {

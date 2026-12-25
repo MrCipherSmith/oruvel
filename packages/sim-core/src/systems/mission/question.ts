@@ -44,7 +44,7 @@ import { fail } from "../build/build";
 import { emptyCensus, takeCensus } from "../city/census";
 import type { Census } from "../city/census";
 import { dayOfTick, hasRoadAccess, kindOf } from "../city/rules";
-import { LEDGER_QUESTIONS, MISSION_GOVERNING, MISSION_LOST, MISSION_MOVED_ON, MISSION_PLAYING, bookFromCouncil, unitsInStores } from "./mission";
+import { LEDGER_QUESTIONS, MISSION_GOVERNING, MISSION_LOST, MISSION_MOVED_ON, MISSION_PLAYING, bookIncome, unitsInStores } from "./mission";
 
 /** When a question may be put, in the order the codes are stored. */
 export const QUESTION_TIMES = ["always", "playing", "governing"] as const;
@@ -342,7 +342,7 @@ function settle(ctx: SimContext, met: boolean, stand: QuestionStand): void {
   const amount = questionRings(state);
   const told = { question: questionKind(state), good: questionGood(state), current: stand.current, target: stand.target, amount } as const;
   if (met) {
-    bookFromCouncil(state, LEDGER_QUESTIONS, amount);
+    bookIncome(state, LEDGER_QUESTIONS, amount);
     state.questionsMet += 1;
     ctx.events.push({ kind: "councilQuestionMet", ...told, funds: state.funds });
   } else {

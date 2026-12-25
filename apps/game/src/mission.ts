@@ -1,6 +1,6 @@
 // Mission 1: its frozen map from the game's own files, and a new city on it.
 
-import { loadBaseContent, type ContentDb, type MissionSpec } from "@rc/content";
+import { loadContentFor, type ContentDb, type MissionSpec } from "@rc/content";
 import { decodeMap, joinMapForSim, type MapData } from "@rc/map-tools";
 import { createSim, type Sim } from "@rc/sim-core";
 
@@ -21,7 +21,7 @@ export async function loadFirstMission(): Promise<LoadedMission> {
   const response = await fetch(layersUrl);
   if (!response.ok) throw new Error(`map layers: HTTP ${String(response.status)}`);
   const layers = new Uint8Array(await response.arrayBuffer());
-  const base = loadBaseContent();
+  const base = await loadContentFor(FIRST_MISSION);
   const mission = base.missions.find((found) => found.id === FIRST_MISSION);
   if (mission === undefined) throw new Error(`the content has no mission ${FIRST_MISSION}`);
   const decoded = decodeMap(mapText, layers, mission.mapHash === null ? {} : { expectedHash: mission.mapHash });

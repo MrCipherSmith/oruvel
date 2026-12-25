@@ -4,8 +4,8 @@
 // It is a separate entry of this package (`@rc/content/mission-2`) and index.ts does not
 // export it, on purpose: a city is held to the data set it was founded on (dataVersion in
 // saves and replays, tables as wide as the kinds), so mission 1 keeps set 1 as it is, and the
-// game's first download does not carry a mission that cannot be played yet. The game is to
-// fetch it when mission 2 opens (docs/planning/m2-build-plan.md).
+// game's first download does not carry a mission that cannot be played yet. Who has a mission's
+// id asks forMission.ts, which imports this file only when mission 2 is asked for.
 import buildingsSet2 from "../data/buildings/set-2.json";
 import closure2 from "../data/closure-2.json";
 import mission02 from "../data/missions/m02_clay_and_reed/mission.json";

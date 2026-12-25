@@ -26,9 +26,9 @@ wrong is corrected in the data, with a line in the decision log.
    `docs/state-field-checklist.md`. Never leave this to the next line: players' towns of mission 1 pass through it.
 3. Mission 2 cannot be reached in the shipped game before line 5. Until then it runs in tests, the settler and
    the development page.
-4. Today's core refuses the whole mission (`load.badShape: mission goals[2]`), because it does not know the goal
-   `strand` and the step `housing_tier`. `frozen-m02.test.ts` cuts both out to stand the map up; the line that builds
-   a piece takes its cut out of that test.
+4. The core still refuses the whole mission (`load.badShape: mission goals[2]`), because it does not know the goal
+   `strand`. `frozen-m02.test.ts` and `tools/settler/src/world.ts` cut it out to play the rest; line 3 takes both
+   cuts out. (The step `housing_tier` is known since line 1.)
 5. No number in rule code. If one is missing in the data, add it to set 2 with its reason.
 
 ## The lines
@@ -59,6 +59,20 @@ Lines 1, 2, 3 and 5 follow one another: each changes `state.ts`, the save and th
 - **Tests:** the criteria of PRD 7.4 and 7.10 as scenarios; a house no reckoner passes pays nothing; at the floor the
   hall still works and the town pays again; at 150 % tax a ready hut does not rise and does at 100 %.
 - **Agree on first:** the names of the view fields (below), so that line 4b can start.
+- **Built** (D_m2_purse). It departs from this page in these points: the tax is rounded once for the town, not for each
+  house; `rules.ts` of the city, line 2's file, got the switch (`isSwitchedOff`), and line 2 finds it there; the
+  settler already has a plan for mission 2, for the hall and the reckoner only (`pnpm --filter @rc/settler purse`
+  prints the months), which line 5 completes; the order of the systems stands in `kernel/scheduler.ts`, where the
+  list itself is, and `step.ts` points there.
+
+**Places kept in the order of the systems** (`SYSTEM_ORDER`, `kernel/scheduler.ts`). Line 1 took the first place, `economy.month`.
+
+| System to come | Line | Place | Why there |
+|---|---|---|---|
+| `order.wares` | 3 | after `council.question`, daily | a letter is judged and put like the Council's |
+| `knots.month` | 3 | after `trouble.month`, monthly | the month's row is written, the new families are not yet set |
+| `wave.families` | 3 | after `knots.month`, monthly | those who come together are counted before `migration.send` counts places |
+| `goods.produce` | 2 | after `farm.grow`, daily, staggered | before `cartage.send`: what is ready is carted the same day |
 
 ### Line 2. The chains: from the reeds to the shelf
 
@@ -139,19 +153,36 @@ catalogues).
 - **Owns:** `packages/render-babylon/src/game/`, `packages/ui/src/`, `apps/game/src/loop/`, `herald/`, `guide/`, `refbook/`, both
   text catalogues.
 
-**View fields to agree on in line 1** (names may change, the split may not): tax and wages of the month, unpaid wages,
-tax step, wage step, sector order and switches; per house: on the cord, why it does not rise; per producer:
-progress, stock in and out, idle reason; per good: made, used, stored; strands with knots, each knot's months towards
-tied or loose; the order: asked, sent, last day; the wave: families, day.
+**View fields, fixed by line 1** (types and meaning: `packages/sim-core/src/api/town.ts`; all exported from `@rc/sim-core`).
+Panels are built against these names now. What says "line 2" or "line 3" answers "nothing" until that line fills
+it; the line keeps the name and may add fields at the end.
+
+| Where | Fields | Filled |
+|---|---|---|
+| `view.treasury()`, null without town rules | `taxStep`, `taxPercent`, `wageStep`, `wageRings`, `paysWages`; `hall` "none", "idle", "working"; `lastMonth` (null before the first) and `ifMonthEnded`, each `tax`, `wagesDue`, `wagesPaid`, `wagesUnpaid`; `wagesUnpaid`; `cord` `housesOn`, `housesOff`, `residentsOn`, `residentsOff`; `byTier` `tier`, `houses`, `residents`, `taxThousandths`; `riseDelay` (-1 no house rises); `familiesCeiling`, `fullStoreFamilies`, `fullStoreFamiliesNextYear` | line 1 |
+| `view.labour()` | `open` (whether it can be changed here); `sectors` in the steward's order: `sector`, `on`, `jobs`, `employed`, `jobsOff`, `buildings`; `workforce`, `employed`, `seasonal`, `unemployed`, `unemployedPercent`, `openJobs`, `shortagePercent`, `manyUnemployed`, `manyOpenJobs` | line 1 |
+| `view.city()`, new | `moodTax`, `moodWage`, `moodUnpaid`, `moodHealer`, `moodCut` (all parts add up to `mood`); `healedResidents`, `seasonalHands`, `unemployed`, `unemployedPercent`, `openJobs`, `shortagePercent` | line 1 |
+| `view.house(slot)`, new | `onCord`, `cordTicksLeft`, `taxThousandths`; `riseHold` "empty", "falling", "highest", "needs", "tax", "months"; `riseChecksNeeded` is -1 while the tax lets none rise | line 1 |
+| `view.buildings.switchedOff(slot)` | "building", "sector" or null; the report is `report.switchedOff` | line 1 |
+| `view.buildings.producer(slot)`, null for any other building | `recipe`, `progressPercent`, `inputs` and `output` (each `good`, `units`, `room`), `idle` "switchedOff", "noRoad", "noWorkers", "noInput", "outputFull" or null | line 2 |
+| `view.goodsBook()` | one row a good: `good`, `made`, `used`, `stored` | line 2 |
+| `view.mission.strands()` | `strand`, `tied`, `knots`: `knot`, `tied`, `holds`, `monthsTowardsTied`, `monthsTowardsLoose` | line 3 |
+| `view.mission.order()`, null when none is open | `asked`, `sent`, `lastDay` | line 3 |
+| `view.mission.wave()`, null when none is announced | `families`, `day` | line 3 |
+| `view.mission.councilSteps()`, `view.goals()` | `tier` of a step (-1 for others); `strand` of a goal (-1 until line 3) | 1; 3 |
+
+Commands of line 1: `setTaxStep {step}`, `setWageStep {step}`, `setSectorOrder {order}` (nine sector ids),
+`switchSector {sector, on}`, `switchBuilding {x, y, on}`; refused with `reject.town.*`. Events: `monthSettled {tax, wagesDue,
+wagesPaid, funds}`, `storesFull {year, families}`. The annals have `tax`, `wages`, `wagesUnpaid` for every month.
 
 ### Line 5. Mission 2 opens
 
 | Task | What | From |
 |---|---|---|
-| 5.1 Settler plan | `settler-plan.json` of mission 2, on Soku Bend | M2-27 |
+| 5.1 Settler plan | `settler-plan.json` of mission 2, on Soku Bend: line 1 made it for hall, reckoner and huts; the chains, gardens and paving are missing | M2-27 |
 | 5.2 Balance | the bands of `campaign-mechanics.md` 6.6 recorded; the pace of money, hands and people | M2-31 |
 | 5.3 The way in | mission 2 offered after the victory in mission 1 (and "move on"), map and data loaded only then, the first letter and the Almanac for this mission | M2-27, M2-28 |
-| 5.4 Saves | fixture of a mission 2 town, the old fixtures still load; crossed content is refused with a sentence | M2-30 |
+| 5.4 Saves | fixture of a mission 2 town, the old fixtures still load; crossed content is refused with a sentence (the sentence is there since line 1: `save.unsupported.otherMission`) | M2-30 |
 | 5.5 Golden replay | one of mission 2's first years | M2-29 |
 
 **Done when** the settler wins 20 of 20, a person can play from the letter to the victory, `pnpm check` and the browser
@@ -166,7 +197,7 @@ walks are green, and the first download has not grown by more than the interface
 | `sim-core/src/api/commands.ts`, `systems/build/build.ts` | 1, 2, 3 | new commands in files of their own, one line each in the table |
 | `systems/housing/housing.ts` | 1 (delay), 2 (goods), 3 (water, desirability) | 1 adds only the delay; 2 turns needs into a list by tier; 3 adds two entries |
 | `systems/mission/mission.ts`, `steps.ts` | 1, 3 | 3 puts its rules into new files and one goal kind here |
-| `kernel/step.ts` (order of the systems) | 1, 2, 3 | 1 writes the whole order down with places kept for 2 and 3 |
+| `kernel/scheduler.ts` (order of the systems) | 1, 2, 3 | 1 writes the whole order down with places kept for 2 and 3 |
 | `packages/content/text/en.json`, `ru.json` | all | rule lines add only the keys the compiler or a test demands; 4b owns the wording |
 | `packages/content/data/town-rules.json`, `buildings/set-2.json`, `mission.json` of m02 | checks 1 and 2 | only the line that runs the check changes a value |
 | `apps/game/src/mission.ts`, `savePanel.ts` | 1, 5 | 1 brings the function, 5 the second mission |

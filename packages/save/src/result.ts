@@ -40,6 +40,7 @@ export const SAVE_FAILURE_REASONS = [
   "save.unsupported.noEstimateApi",
   "save.unsupported.versionTooNew",
   "save.unsupported.versionTooOld",
+  "save.unsupported.otherMission",
   "save.unsupported.tooLarge",
   "save.unsupported.notEncodable",
   "save.unsupported.byteOrder",

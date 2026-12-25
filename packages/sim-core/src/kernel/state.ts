@@ -128,6 +128,15 @@ export interface SimState {
   questionsMet: number;
   questionsMissed: number;
   questionsDeclined: number;
+  /** 1 for a town founded on content with town rules (`ContentDb.town`): it can be opened only with such content. Never changes. */
+  townRules: number;
+  /** The steward's choice of tax and wages: indices into `economy.taxStepsPercent` and `labour.wageSteps`. */
+  taxStep: number;
+  wageStep: number;
+  /** Families a month at the most in this mission; 0 = the housing table's own number. Never changes. */
+  maxFamilies: number;
+  /** The year (from 1) in which a full store lets more families come (systems/housing/migration.ts); 0 = none so far. */
+  fullStoreYear: number;
 
   /** Weights of the yearly strength draw, one per strength; empty when the content has no flood. */
   floodWeights: Int32Array;
@@ -139,6 +148,10 @@ export interface SimState {
   allowedRoads: Uint8Array;
   /** Per building kind: 1 when it may be bought on debt. Read only while `debtSelective` is 1; roads then never may. */
   debtKinds: Uint8Array;
+  /** The nine sectors in the order in which they are given hands: position to index into `labour.sectors`. */
+  sectorOrder: Uint8Array;
+  /** Per sector: 1 while the steward keeps it switched off. A single building's switch is the column `off`. */
+  sectorsOff: Uint8Array;
   /**
    * The mission's goals as triples (kind, subject, target): the kind is an index into
    * GOAL_KINDS; the subject is a good index plus one (0 = all food) for "stock", a tier index
@@ -148,7 +161,8 @@ export interface SimState {
   /**
    * The steps the Council pays for, as fours (kind, subject, target, rings): the kind is an
    * index into STEP_KINDS; the subject is a good index plus one (0 = all food) for "stock",
-   * the residents asked for beside the days for "fire_free_days", else 0. Empty without steps.
+   * the residents asked for beside the days for "fire_free_days", a tier index for
+   * "housing_tier", else 0. Empty without steps.
    */
   councilSteps: Int32Array;
   /** The questions the Council may ask, QUESTION_FIELDS numbers each. Never changes. Empty without questions. */
@@ -216,6 +230,7 @@ export const CITY_SCALAR_NAMES = [
   "townStood", "famineMonths", "thirstMonths", "fewMonths",
   "questionFromYear", "questionAskDays", "questionAnswerDays", "questionYear", "questionStage", "questionRowPlusOne", "questionTarget",
   "questionSinceDay", "questionAnswerBy", "questionLastDay", "questionBroken", "questionsMet", "questionsMissed", "questionsDeclined",
+  "townRules", "taxStep", "wageStep", "maxFamilies", "fullStoreYear",
 ] as const;
 export type CityScalarName = (typeof CITY_SCALAR_NAMES)[number];
 

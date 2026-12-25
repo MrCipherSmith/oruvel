@@ -29,7 +29,7 @@ const { values } = parseArgs({ args: process.argv.slice(2).filter((arg) => arg !
 if (values.out === undefined) throw new Error("--out <folder> is missing");
 const out = resolve(values.out);
 mkdirSync(out, { recursive: true });
-const world = loadWorld();
+const world = await loadWorld();
 const { content, map, mission } = world.start;
 const seed = Number(values.seed);
 const ticksPerMonth = content.calendar.ticksPerDay * content.calendar.daysPerMonth;

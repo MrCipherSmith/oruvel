@@ -16,6 +16,8 @@ export const LOAD_ERROR_CODES = [
   "load.versionTooOld",
   "load.unknownContentId",
   "load.inconsistent",
+  /** The town was founded on another data set than the one it is opened with. */
+  "load.otherContent",
 ] as const;
 export type LoadErrorCode = (typeof LOAD_ERROR_CODES)[number];
 
