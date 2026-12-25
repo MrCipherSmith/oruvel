@@ -22,6 +22,8 @@ export const GOAL_SIGNS: Readonly<Record<GoalKind, () => ComponentChildren>> = {
   housing_tier: () => <CategoryGlyph category="homes" />,
   funds: RingsGlyph,
   promises_kept: TiedCordGlyph,
+  // The neutral sign until the crown has one of its own (docs/planning/m2-build-plan.md, line 4b).
+  strand: PennantGlyph,
 };
 
 export function GoalIcon({ goal }: { readonly goal: Pick<GoalSample, "kind" | "picture"> }) {

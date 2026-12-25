@@ -13,7 +13,7 @@ import { TICKS_PER_MONTH, floodAlways, townOf, valley } from "./town";
 import type { Town } from "./town";
 
 export const content2: ContentDb = await loadContentFor("m02_clay_and_reed");
-/** Mission 2 as shipped. The core cannot play its strand goal yet, so towns here have goals of their own. */
+/** Mission 2 as shipped. Towns here have goals of their own, so that none of them is won by the way. */
 export const shipped2 = content2.missions[0] as MissionSpec;
 
 export const AT = {

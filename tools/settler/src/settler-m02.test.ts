@@ -1,8 +1,9 @@
-// Mission 2 as far as the rules of its first two lines go (docs/planning/m2-build-plan.md): the
-// settler founds a town on Soku Bend, makes baskets, builds the hall and its reckoners, and the
-// town lives in houses of tier 3 and pays.
+// Mission 2 from the first path to the crown (docs/planning/m2-build-plan.md, lines 1 to 3): the
+// settler founds a town on Soku Bend, makes baskets, builds the hall and its reckoners, answers
+// Naveth's order, plants, paves, and wins.
 import { describe, expect, it } from "vitest";
-import { parsePlan } from "./plan";
+import { measureCrown } from "./crown";
+import { crownVariant, parsePlan } from "./plan";
 import { runSettler } from "./run";
 import { hutsPlan, measureUpkeep, upkeepWorld } from "./upkeep";
 import { DEFAULT_MISSION, loadWorld } from "./world";
@@ -57,6 +58,13 @@ describe("the plan of a town that makes things", () => {
     expect(() => parsePlan({ ...plan, sectors: { ...plan.sectors, whenShort: undefined } })).toThrow(/sectors\.whenShort/);
     expect(() => parsePlan({ ...plan, plots: { ...plan.plots, shapes: [[4]] } })).toThrow(/plots\.shapes/);
     expect(() => parsePlan({ ...plan, plots: { ...plan.plots, leastWater: 1001 } })).toThrow(/plots\.leastWater/);
+    expect(() => parsePlan({ ...plan, plots: { ...plan.plots, moreDepth: 0 } })).toThrow(/plots\.moreDepth/);
+    expect(() => parsePlan({ ...plan, lots: { ...plan.lots, withRings: { funds: 400 } } })).toThrow(/lots\.withRings\.vacancyBelow/);
+    expect(() => parsePlan({ ...plan, streetsOfTheBest: { ...plan.streetsOfTheBest, garden: 3 } })).toThrow(/streetsOfTheBest\.garden/);
+    expect(() => parsePlan({ ...plan, streetsOfTheBest: { ...plan.streetsOfTheBest, homes: -1 } })).toThrow(/streetsOfTheBest\.homes/);
+    expect(() => parsePlan({ ...plan, wareOrder: { answer: "some", keep: 0 } })).toThrow(/wareOrder\.answer/);
+    expect(() => parsePlan({ ...plan, wareOrder: { answer: "all", keep: 0, sends: "baskets" } })).toThrow(/wareOrder\.sends/);
+    expect(() => parsePlan({ ...plan, taxStep: 1.5 })).toThrow(/taxStep/);
   });
 });
 
@@ -79,4 +87,32 @@ describe("check 1 on one seed: a town of tier 3 pays for itself (all seeds: pnpm
     expect(seen.endResidents).toBeGreaterThan(80);
     expect(seen.longestAtFloor).toBe(0);
   });
+});
+
+describe("check 2 on one seed: mission 2 can be won (all seeds: pnpm --filter @rc/settler crown)", () => {
+  // Seed 1 is the quickest of the twenty, which keeps the test short.
+  const SEED = 1;
+
+  it("wins with orders, gardens and paving, and the purse stays within its bounds", () => {
+    const seen = measureCrown(world, SEED, 8);
+    expect(seen.report.invariantProblems).toEqual([]);
+    expect(seen.report.refusedCommands).toEqual({});
+    expect(seen.status).toBe("won");
+    expect(seen.report.goals.every((goal) => goal.day !== null)).toBe(true);
+    expect(seen.report.lowestFunds).toBeGreaterThanOrEqual(world.start.mission.debtLimit ?? 0);
+    expect(seen.longestAtFloor).toBeLessThanOrEqual(6);
+    expect(seen.orders.some((entry) => entry.sent > 0 && entry.rings > 0)).toBe(true);
+    // Notice first, then the families, three months later.
+    expect(seen.wave).toMatchObject({ told: 10 });
+    const { calendar } = world.start.content;
+    expect((seen.wave?.cameDay ?? 0) - (seen.wave?.toldDay ?? 0)).toBe(3 * calendar.daysPerMonth);
+  }, 120_000);
+
+  it("ten families with no place: the notice comes, nobody else does, and nothing breaks", () => {
+    const seen = measureCrown(world, SEED, 6, { plan: crownVariant(world.plan, "no-room") });
+    expect(seen.report.invariantProblems).toEqual([]);
+    expect(seen.status).toBe("playing");
+    expect(seen.wave).toMatchObject({ told: 10 });
+    expect(seen.wave?.came).toBeLessThan(10);
+  }, 120_000);
 });

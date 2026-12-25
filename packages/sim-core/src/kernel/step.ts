@@ -10,6 +10,7 @@ import { applyDevCommand } from "../systems/dev/dev";
 import { setSectorOrder, setTaxStep, setWageStep, switchBuilding, switchSector } from "../systems/economy/orders";
 import { setGoodPolicy } from "../systems/goods/policy";
 import { MISSION_LOST, continueMission } from "../systems/mission/mission";
+import { answerWareOrder, sendWareOrder } from "../systems/mission/order";
 import { answerQuestion } from "../systems/mission/question";
 import { rebuild } from "../systems/risk/fire";
 import { SimInvariantError } from "./errors";
@@ -37,6 +38,8 @@ function applyCommand(ctx: SimContext, schedule: Schedule<SimContext>, command: 
     case "switchSector": return switchSector(ctx, command);
     case "switchBuilding": return switchBuilding(ctx, command);
     case "setGoodPolicy": return setGoodPolicy(ctx, command);
+    case "answerWareOrder": return answerWareOrder(ctx, command);
+    case "sendWareOrder": return sendWareOrder(ctx, command);
     case "devGrantFunds":
     case "devSetNextFlood":
     case "devFillStorage":

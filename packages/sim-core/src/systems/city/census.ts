@@ -33,7 +33,7 @@
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import type { SimContext } from "../../kernel/state";
 import { ANNAL_WAGES_UNPAID, lastMonth } from "../mission/annals";
-import { PLOT_IDLE, PLOT_SOWN, hasRoadAccess, isSwitchedOff, kindOf, maxWaterRadius, staffOf, waterLevelAt, workersNeeded, workersNeededBy } from "./rules";
+import { PLOT_IDLE, PLOT_SOWN, hasRoadAccess, houseWater, isSwitchedOff, kindOf, staffOf, workersNeeded, workersNeededBy } from "./rules";
 
 export interface Census {
   /** People living in houses. */
@@ -90,7 +90,6 @@ export function takeCensus(ctx: SimContext, out: Census): Census {
   let healed = 0;
   const town = ctx.content.town;
   const timers = state.serviceUntil;
-  const waterRadius = maxWaterRadius(ctx.content);
   for (let i = 0; i < b.highWater; i++) {
     // Rubble houses nobody and employs nobody.
     if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE) continue;
@@ -103,7 +102,7 @@ export function takeCensus(ctx: SimContext, out: Census): Census {
       capacity += tier.capacity;
       workShare += here * tier.workforcePercent;
       if (here > 0 && larderHasFood(ctx, i)) fed += here;
-      if (here > 0 && waterLevelAt(state, ctx.content, b.x[i] as number, b.y[i] as number, b.w[i] as number, b.h[i] as number, waterRadius) === 0) dry += here;
+      if (here > 0 && houseWater(ctx, i) === 0) dry += here;
       if (town !== null && here > 0 && (timers.data[i * timers.width + town.healService] as number) > state.tick) healed += here;
       const room = tier.capacity - here - (b.arriving[i] as number);
       if (room > 0 && hasRoadAccess(ctx, i)) vacancy += room;

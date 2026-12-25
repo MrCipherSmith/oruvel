@@ -53,7 +53,7 @@ describe("the treasury values of the data (FR-ECON-06)", () => {
     expect(keys).toEqual([
       "council.gift.rescue", "council.gift.allowance", "funds.fine", "funds.low", "funds.debt",
       "ledger.construction", "ledger.repairs", "ledger.gifts", "ledger.allowance", "ledger.steps", "ledger.questions",
-      "ledger.tax", "ledger.wages",
+      "ledger.tax", "ledger.wages", "ledger.orders",
     ]);
     expect(missingTextKeys(textCatalogues.ru, keys)).toEqual([]);
     expect(missingTextKeys(textCatalogues.en, keys)).toEqual([]);

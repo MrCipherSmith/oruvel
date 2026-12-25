@@ -71,7 +71,8 @@ describe("migration from save version 9 to 10", () => {
     const sim = createSim(content, map, mission, 3);
     const fresh = sim.serialize();
     const migrated = upgraded({ ...without10(fresh as unknown as Bag), saveVersion: 9 });
-    expect(migrated).toEqual(fresh);
+    // Fields that later versions added are matched by name when the town is loaded.
+    expect(revive(migrated).serialize()).toEqual(fresh);
     expect(revive(migrated).hash()).toBe(sim.hash());
   });
 

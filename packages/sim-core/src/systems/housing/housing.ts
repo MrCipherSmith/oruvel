@@ -34,7 +34,7 @@ import type { SimContext } from "../../kernel/state";
 import { MODE_LAND } from "../../routing/route";
 import { larderHasFood } from "../city/census";
 import { spawnWalker } from "../city/entities";
-import { accessTileOf, kindOf, maxWaterRadius, waterLevelAt } from "../city/rules";
+import { accessTileOf, houseWater, kindOf } from "../city/rules";
 import { ANNAL_FIELDS, ANNAL_LEFT_BOTH, ANNAL_LEFT_FALL, ANNAL_LEFT_HUNGER, ANNAL_LEFT_THIRST, tally } from "../mission/annals";
 import type { LeaveCause } from "../mission/annals";
 import { WALKER_LEAVE, sendOnRoute } from "../walkers/tasks";
@@ -90,11 +90,6 @@ function desirabilityOf(ctx: SimContext, slot: number): number {
   return best;
 }
 
-export function houseWaterLevel(ctx: SimContext, slot: number): number {
-  const b = ctx.state.buildings;
-  return waterLevelAt(ctx.state, ctx.content, b.x[slot] as number, b.y[slot] as number, b.w[slot] as number, b.h[slot] as number, maxWaterRadius(ctx.content));
-}
-
 /** Number of food kinds a house's larder holds. */
 export function foodKindsHeld(ctx: SimContext, slot: number): number {
   const goods = ctx.content.goods;
@@ -129,7 +124,7 @@ function walkNeeds(ctx: SimContext, slot: number, tierIndex: number, isNext: boo
     if (note(NEED_DESIRABILITY, have >= tier.minDesirability, have, tier.minDesirability, -1, -1)) return first;
   }
   if (tier.waterLevel > 0) {
-    const have = houseWaterLevel(ctx, slot);
+    const have = houseWater(ctx, slot);
     if (note(NEED_WATER, have >= tier.waterLevel, have, tier.waterLevel, -1, -1)) return first;
   }
   if (tier.foodKinds > 0) {
@@ -321,7 +316,7 @@ function evaluateHouse(ctx: SimContext, slot: number): void {
       b.riseCount[slot] = 0;
     }
   }
-  const dry = houseWaterLevel(ctx, slot) === 0;
+  const dry = houseWater(ctx, slot) === 0;
   const hungry = !larderHasFood(ctx, slot);
   if (dry && hungry) {
     const months = (b.vacantMonths[slot] as number) + 1;

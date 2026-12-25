@@ -21,7 +21,8 @@
     "lost-scenes": "tsx src/cli/lost-scenes.ts",
     "question-scenes": "tsx src/cli/question-scenes.ts",
     "purse": "tsx src/cli/purse.ts",
-    "upkeep": "tsx src/cli/upkeep.ts"
+    "upkeep": "tsx src/cli/upkeep.ts",
+    "crown": "tsx src/cli/crown.ts"
   },
   "dependencies": {
     "@rc/content": "workspace:*",
