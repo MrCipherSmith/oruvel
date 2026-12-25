@@ -53,7 +53,9 @@ describe("text catalogues", () => {
   });
 
   it("write Russian text in Cyrillic and keep the source language out of the English drafts", () => {
-    for (const key of ruKeys) {
+    // The one exception: the names of the languages, each in its own, so that whoever landed in
+    // the wrong one finds the way back.
+    for (const key of ruKeys.filter((key) => !key.startsWith("ui.settings.language"))) {
       const visible = (textCatalogues.ru[key] ?? "").replace(/\{[A-Za-z0-9]+\}/g, "");
       if (/\p{L}/u.test(visible)) expect(visible, `ru ${key}`).toMatch(/[\u0400-\u04FF]/);
       expect(textCatalogues.en[key] ?? "", `en ${key}`).not.toMatch(/[\u0400-\u04FF]/);

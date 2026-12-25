@@ -65,7 +65,7 @@ export const CONTROLS = {
   /** The name of a landmark under the pointer, such as the valley's entry. */
   placeLabel: '[data-testid="place-label"]',
   /** A new version of the game is ready. */
-  update: "#update",
+  update: '[data-testid="update-card"]',
   // The menu of the running game: its button in the top bar. Escape closes it; no key opens it.
   menuButton: '[data-testid="menu-button"]',
   menu: '[data-testid="game-menu"]',
@@ -75,6 +75,7 @@ export const CONTROLS = {
   menuQuickLoad: '[data-testid="menu-quick-load"]',
   menuSaves: '[data-testid="menu-saves"]',
   menuKeepCopy: '[data-testid="menu-keep-copy"]',
+  menuSettings: '[data-testid="menu-settings"]',
   menuTitle: '[data-testid="menu-title"]',
   // The Almanac ("how the town works"): its "?" button in the top bar, its entry in the menu, the sheet and its close
   // button. The key H opens and closes it; Escape closes it. A section's row, an entry and a "how it works" link carry

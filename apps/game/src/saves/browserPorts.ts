@@ -2,7 +2,7 @@
 // asked of the player comes from the browser's file chooser, and the storage protection is
 // the browser's own answer (FR-SAVE-06, FR-SAVE-11). Nothing here goes to a network.
 
-import { SAVE_FILE_EXTENSION, requestPersistence, saveFileBlob } from "@rc/save";
+import { REPORT_FILE_EXTENSION, REPORT_FILE_MIME, SAVE_FILE_EXTENSION, requestPersistence, saveFileBlob } from "@rc/save";
 
 import type { FilePort } from "./frontBridge";
 
@@ -13,7 +13,7 @@ export function browserFiles(page: Document = document): FilePort {
   return {
     save(fileName, bytes) {
       const link = page.createElement("a");
-      link.href = URL.createObjectURL(saveFileBlob(bytes));
+      link.href = URL.createObjectURL(fileName.endsWith(REPORT_FILE_EXTENSION) ? new Blob([bytes as Uint8Array<ArrayBuffer>], { type: REPORT_FILE_MIME }) : saveFileBlob(bytes));
       link.download = fileName;
       link.click();
       window.setTimeout(() => {

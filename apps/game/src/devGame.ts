@@ -145,7 +145,7 @@ export async function startDevGame(params: SpikeParams): Promise<void> {
   const view: GameView = createGameView(canvas, {
     view: staged?.view ?? sim.view,
     lightFires: search.get("fires") === "light",
-    stillFires: search.get("fires") === "still",
+    calm: search.get("fires") === "still",
     content,
     kit,
     decor: map.layers.decor ? { ids: map.decorIds, layer: map.layers.decor } : null,

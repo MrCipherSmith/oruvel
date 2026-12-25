@@ -2,6 +2,7 @@
 // the saves list and under the "waking" card until the town is there. The shell gives it an
 // element of its own under the interface's root and closes it when the town is drawn.
 
+import { calmPicture, watchCalm } from "../../calm";
 import styles from "./TitlePicture.module.css";
 import type { Drawing } from "./drawing";
 import type { PictureAsked } from "./pictureSetting";
@@ -29,8 +30,6 @@ export interface TitlePictureOptions {
   readonly after?: Promise<unknown>;
 }
 
-const LESS_MOVEMENT = "(prefers-reduced-motion: reduce)";
-
 export function mountTitlePicture(host: HTMLElement, { kitUrl, scene: first = "title", asked = null, hour = "morning", after }: TitlePictureOptions): TitlePicture {
   let scene = first;
   let closed = false;
@@ -52,18 +51,19 @@ export function mountTitlePicture(host: HTMLElement, { kitUrl, scene: first = "t
     else if (scene === "sheet") drawing?.rest();
     else drawing?.settle();
   };
-  const query = window.matchMedia(LESS_MOVEMENT);
-  const again = (): void => {
+  let calm = calmPicture();
+  const stopCalm = watchCalm(() => {
+    if (calmPicture() === calm) return;
+    calm = !calm;
     if (scene !== "waking") start?.();
-  };
-  query.addEventListener("change", again);
+  });
   Promise.all([import("./titleDrawing"), after]).then(([{ startDrawing }]) => {
     if (closed) return;
     start = () => {
       drawing?.stop();
       host.replaceChildren(veil);
       drawing = startDrawing(host, {
-        asked, kitUrl, hour, moving: scene !== "waking", lessMovement: () => query.matches,
+        asked, kitUrl, hour, moving: scene !== "waking", lessMovement: calmPicture,
         onShown() {
           if (closed) return;
           host.dataset["shown"] = "yes";
@@ -88,7 +88,7 @@ export function mountTitlePicture(host: HTMLElement, { kitUrl, scene: first = "t
     close() {
       if (closed) return;
       closed = true;
-      query.removeEventListener("change", again);
+      stopCalm();
       drawing?.stop();
       host.replaceChildren();
       host.hidden = true;

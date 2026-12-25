@@ -277,5 +277,12 @@ export function createIndexedDbStorage(options: IndexedDbStorageOptions = {}): S
         return () => null;
       });
     },
+    clear() {
+      return transact([SAVES, META], "readwrite", (tx) => {
+        tx.objectStore(SAVES).clear();
+        tx.objectStore(META).clear();
+        return () => null;
+      });
+    },
   };
 }

@@ -640,8 +640,8 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
     },
 
     keyDown(event) {
-      // 2. In a text field every key is text.
-      if (event.focus === "text") return false;
+      // 2. In a text field every key is text; the quick save's chord writes nothing there and saves.
+      if (event.focus === "text" && findHotkey(["map"], { code: event.code, shift: event.shift, mod: event.ctrl || event.meta })?.action.kind !== "quickSave") return false;
       if (ALT_KEYS.has(event.code)) {
         setMods({ flipBend: event.alt }, true);
         return false;

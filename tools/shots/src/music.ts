@@ -192,6 +192,8 @@ export async function runMusicCheck(args: ReadonlyMap<string, string>): Promise<
         await page.setViewportSize({ width, height });
         await sleep(600);
         await press("menu-button");
+        await press("menu-settings");
+        await press("settings-open-sound");
         await game.call(`document.querySelector('${id("music-row")}')?.scrollIntoView({ block: "center" })`);
         await sleep(200);
         const seen = await game.call<{ cls: string; row: number[]; slider: number[]; button: number[]; hit: boolean[] }>(`(() => {
@@ -220,10 +222,13 @@ export async function runMusicCheck(args: ReadonlyMap<string, string>): Promise<
         if (off.state !== "off" || off.sounding.length > 0) fail(`the switch in the ${name} window did not silence the music: ${game.say(off)}`);
         await press("music-mute");
         if (await until("the music to sound again", async () => (await music()).piece === START, 10_000)) console.log(`  70 %, off and on again: ${game.say(await music())}`);
-        await press("menu-resume");
+        for (let step = 0; step < 3; step++) await page.keyboard.press("Escape");
+        await sleep(300);
       }
       await page.setViewportSize({ width: 1280, height: 800 });
       await press("menu-button");
+      await press("menu-settings");
+      await press("settings-open-sound");
       await press("music-mute");
       await sleep(700); // the setting is written beside the saves
       game.requests.length = 0;

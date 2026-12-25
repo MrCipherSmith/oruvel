@@ -31,6 +31,7 @@ const SHAPES = {
   /** Two sliders: settings. */
   sliders: "M2 3.9h5.3a2.3 2.3 0 0 1 4.4 0H14v1.8h-2.3a2.3 2.3 0 0 1-4.4 0H2ZM2 10.3h2.3a2.3 2.3 0 0 1 4.4 0H14v1.8H8.7a2.3 2.3 0 0 1-4.4 0H2Z",
   forward: "M2 7h8.5L8 4.5 9.5 3l5 5-5 5L8 11.5 10.5 9H2Z",
+  back: "M14 7H5.5L8 4.5 6.5 3l-5 5 5 5L8 11.5 5.5 9H14Z",
 } as const;
 
 export type FrontGlyphName = keyof typeof SHAPES;

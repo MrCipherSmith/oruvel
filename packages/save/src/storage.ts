@@ -61,6 +61,8 @@ export interface SaveStorage {
   /** Small values beside the saves (settings, the recorded `persist()` answer). Null when absent. */
   readMeta(key: string): Promise<SaveResult<JsonValue | null>>;
   writeMeta(key: string, value: JsonValue): Promise<SaveResult<null>>;
+  /** Removes every save, the index and every small value, as one all-or-nothing step. Only ever called because the player asked for it. */
+  clear(): Promise<SaveResult<null>>;
 }
 
 const MAX_SLOT_ID_LENGTH = 120;

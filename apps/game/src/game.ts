@@ -6,11 +6,11 @@
 import { browserVoiceOptions, createWebVoiceOutput } from "@rc/audio"; // voice
 import { loadMusic, loadOverview, loadViewSigns, loadVoice, loadVoiceFiles } from "@rc/content"; // voice, music, signs
 import { ZOOM_STEPS_PIXELS_PER_UNIT, createGameView, loadGameKit, walkerThing, type PersonHit, type SignOnScreen } from "@rc/render-babylon";
-import { CRASH_FREE, crashCodeOf, crashNext, maySave, type CrashState, type RingSpec, type SaveStamp, type SlotKind } from "@rc/save";
+import { CRASH_FREE, REPORT_FILE_EXTENSION, crashCodeOf, crashNext, crashReportFile, maySave, type CrashState, type RingSpec, type SaveStamp, type SlotKind } from "@rc/save";
 import { RUIN_RUBBLE, type SaveDoc, type TownStage } from "@rc/sim-core";
 import {
-  connectControls, connectGameMenu, connectGuidance, connectMapScroll, connectMusic, connectOverview, connectRefBook, connectVoice, mountUi, setLanguage, t,
-  type ControlsSnapshot, type MapScrollChoice, type SelectionRef, type ToolChoice,
+  connectGameMenu, connectGuidance, connectNewVersion, connectOverview, connectRefBook, connectVoice, mountUi, t,
+  type NewVersionState, type SelectionRef, type ToolChoice,
 } from "@rc/ui";
 
 import { AUTOSAVE_TUNABLES, createAutosaver } from "./autosave";
@@ -19,14 +19,13 @@ import { createGuidance } from "./guide/guidance"; // guidance
 import { createSignPointer } from "./guide/signPointer"; // signs over buildings
 import { closesLetter } from "./guide/letterKeys";
 import {
-  INPUT_TUNABLES, bindInput, createInputRouter, createShellPort, focusKind, hotkeyCaps, keyList,
-  type CameraPose, type DraftState, type EventSource, type InputSettings, type MapSurface,
+  INPUT_TUNABLES, bindInput, createInputRouter, createShellPort, focusKind, hotkeyCaps,
+  type CameraPose, type DraftState, type EventSource, type MapSurface,
 } from "./input";
-import { keepInputSettings, nextPanPace, nextScrollGesture, readInputSettings } from "./input/settings"; // map scroll
 import { browserClock, browserFrames, createGameLoop, createSimBridge } from "./loop";
 import type { MusicDebug } from "./music/music";
 import { createTownMood, type TownMood } from "./music/townMood";
-import { showNotice } from "./notice";
+import { showNotice, type NoticeAction } from "./notice";
 import { createTownEnding, type EndingState } from "./lost/ending"; // a lost town
 import { createOverview, createOverviewPainter, keepOverviewOpen, readOverviewOpen, type OverviewFacts } from "./overview";
 import { readGameParams } from "./pageMode";
@@ -36,6 +35,8 @@ import { browserFiles } from "./saves/browserPorts";
 import { autosaveRing } from "./saves/cities";
 import { createSaveSession } from "./saves/session";
 import { reviveCity } from "./saves/revive";
+import { createDrawRate, createSlowWatch } from "./settings/picture";
+import { PICTURE_BACK_MS } from "./settings/tunables";
 import type { GameStart } from "./start";
 import { pageBox } from "./window/pageBox";
 import { TOOL_TUNABLES, createClearingUndo, createSimTools, type ToolPreview } from "./tools";
@@ -48,6 +49,8 @@ const FIRST_VIEW_FROM_ENTRY = 9;
 const FIRST_ZOOM_STEP = 2;
 /** Device pixels for one CSS pixel while a browser check only waits (see `GameDebug.drawCoarsely`). */
 const COARSE_PIXEL_RATIO = 0.5;
+/** The report file's name: the same for everyone, so that it tells nothing. */
+const REPORT_FILE = `silt-and-sun-report${REPORT_FILE_EXTENSION}`;
 
 /** Read-only facts for tests and for a developer's console, with `?debug=1`. It holds nothing that gives an order. */
 export interface GameDebug {
@@ -111,6 +114,8 @@ export interface GameDebug {
   /** Fire in the town: buildings burning now, buildings with the warning mark, and rubble. */
   readonly fire: { readonly burning: number; readonly marked: number; readonly rubble: number };
   /** Who was drawn in the last frame, how tall an adult is in pixels, and what the frame took. */
+  /** The picture's setting and what it makes of a frame: the pixels drawn, frames drawn since the page was opened, and whether the graphics context is gone. */
+  readonly picture: { readonly preset: string; readonly calm: boolean; readonly width: number; readonly height: number; readonly frames: number; readonly firePieces: number; readonly lost: boolean };
   readonly people: Readonly<Record<"walkers" | "townspeople" | "figures" | "figurePixels" | "peopleMs" | "cpuFrameMs" | "drawCalls" | "triangles", number>>;
   /** "playing", "won" (the victory card is open), "governing", "movedOn" or "lost". */
   readonly missionStatus: string;
@@ -162,6 +167,8 @@ export interface GameDebug {
    * coarsely while they only wait, and in full for every picture.
    */
   drawCoarsely(coarse: boolean): void;
+  /** Shows the card of a new version without one, for the checks of the layout. */
+  stageNewVersion(): void;
 }
 
 function element(id: string): HTMLElement {
@@ -183,9 +190,6 @@ export interface RunningTown {
 
 export async function startGame(update: Promise<AppUpdate>, start: GameStart): Promise<RunningTown> {
   const params = readGameParams(window.location.search);
-  setLanguage(params.language);
-  document.documentElement.lang = params.language;
-  document.title = t("ui.page.title");
   const canvas = element("view");
   if (!(canvas instanceof HTMLCanvasElement)) throw new Error("#view is not a canvas.");
   const noticeCard = element("notice");
@@ -214,19 +218,45 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   const openedTick = cityView.tick;
 
   // ---- The picture ----
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+  const { settings } = start;
+  let quality = settings.quality;
+  let calm = settings.calm;
   const view = createGameView(canvas, {
     view: cityView,
     content,
     kit,
     decor: map.layers.decor ? { ids: map.decorIds, layer: map.layers.decor } : null,
-    pixelRatio,
+    pixelRatio: quality.pixelRatio,
     input: false,
     townspeople: params.townspeople,
-    // A phone draws fewer flames; who asked for less movement gets fires that stand still.
-    lightFires: window.matchMedia("(pointer: coarse)").matches,
-    stillFires: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    lightFires: quality.lightFires,
+    calm,
     stateHash: params.debug ? () => city.hash() : null,
+  });
+  /** For the browser checks (`GameDebug.drawCoarsely`). */
+  let coarse = false;
+  const applyQuality = (): void => view.setQuality(coarse ? { ...quality, pixelRatio: COARSE_PIXEL_RATIO } : quality);
+  applyQuality();
+  // How often a frame is drawn: always while the town runs or the player is at it, now and then
+  // while it stands alone (NFR-PERF-05). Any press, key or move of the hand counts, on the
+  // interface too: what it changes on the map is seen at once.
+  const drawRate = createDrawRate();
+  const touched = (): void => drawRate.touched(browserClock.now());
+  for (const sign of ["pointerdown", "pointermove", "pointerup", "wheel", "keydown", "keyup", "touchmove", "resize", "focus"] as const) {
+    window.addEventListener(sign, touched, { capture: true, passive: true });
+  }
+  document.addEventListener("visibilitychange", touched);
+  settings.onChange(() => {
+    const next = settings.quality;
+    if (next.pixelRatio !== quality.pixelRatio || next.lightFires !== quality.lightFires || next.simplePeopleBelow !== quality.simplePeopleBelow) {
+      quality = next;
+      applyQuality();
+    }
+    if (settings.calm !== calm) {
+      calm = settings.calm;
+      view.setCalm(calm);
+    }
+    touched();
   });
   let following: SelectionRef | null = null;
   const follow = (whom: SelectionRef | null): void => {
@@ -362,7 +392,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   });
   const root = element("ui-root");
   root.hidden = false;
-  const ui = mountUi(root, bridge, { language: params.language });
+  const ui = mountUi(root, bridge);
   // --- voice (D_voice_in_game): begin ---
   // The setting is the player's (the profile), not the city's. Sound starts only after a click
   // or a key (FR-AUD-01): until then the output has no context and asks for no file.
@@ -370,7 +400,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   const voiceSettings = await readVoiceSettings(storage, voiceDef.play.defaultVolumePercent);
   const voiceOutput = createWebVoiceOutput({ ...browserVoiceOptions(voiceSettings.volumePercent), createContext: start.soundContext });
   const voice = createGameVoice({
-    view: cityView, content, mission, language: params.language, voice: voiceDef, files: loadVoiceFiles(), output: voiceOutput, clock: browserClock,
+    view: cityView, content, mission, language: () => settings.language, voice: voiceDef, files: loadVoiceFiles(), output: voiceOutput, clock: browserClock,
     continued, saved: savedUi?.["voice"], settings: voiceSettings,
     keepSettings: (settings) => keepVoiceSettings(storage, settings),
     // Which of a moment's lines is said: a draw of the page's own. The simulation has its seeded streams and never sees it.
@@ -405,7 +435,6 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   // The music (D_music_moods): it plays since the title; here it learns the town's mood.
   const { music } = start;
   const townMood = createTownMood(cityView, content, loadMusic().rule);
-  connectMusic(music);
   // --- guidance (the Herald, the "what next" line, the Council's letter, house needs): begin ---
   const guidance = createGuidance({
     view: cityView, content, mission, loop, clock: browserClock, continued, saved: savedUi?.["guidance"],
@@ -490,7 +519,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   // Three keys put it away and do nothing else; every other key does its own job and leaves
   // it. In the capture phase: before the router and the interface hear of the key.
   window.addEventListener("keydown", (event) => {
-    if (!closesLetter(event, focusKind(document.activeElement))) return;
+    if (!closesLetter(event, focusKind(document.activeElement), ui.modalOpen())) return;
     const { letter, townLetter } = guidance.sample();
     if (letter?.open === true) guidance.setLetterOpen(false);
     // Its "show me" buttons are pressed with the same keys.
@@ -507,43 +536,6 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       startFunds: cityView.start.startFunds, debtLimit: cityView.city().debtLimit, debtSelective: cityView.mission.debtSelective,
       rescueGift: cityView.mission.rescueGiftWaiting, steps: cityView.mission.councilSteps(),
     }) }));
-  // --- map scroll (D_hands_free_and_folding_notices): begin ---
-  // What scrolling over the map does is the player's setting (the profile), kept beside the
-  // saves as the voice's is. The address may say it for one visit; that is not kept.
-  let inputSettings: InputSettings = await readInputSettings(storage);
-  if (params.scroll !== null) inputSettings = { ...inputSettings, scrollGesture: params.scroll };
-  const scrollListeners = new Set<(choice: MapScrollChoice) => void>();
-  connectMapScroll({
-    subscribe(listener) {
-      scrollListeners.add(listener);
-      listener(inputSettings.scrollGesture);
-      return () => void scrollListeners.delete(listener);
-    },
-    next() {
-      inputSettings = { ...inputSettings, scrollGesture: nextScrollGesture(inputSettings.scrollGesture) };
-      keepInputSettings(storage, inputSettings);
-      for (const listener of scrollListeners) listener(inputSettings.scrollGesture);
-    },
-  });
-  // --- map scroll: end ---
-  // --- controls on a computer (D_desktop_controls): begin ---
-  // The edge of the window and the pace of the map: the same settings, on the same page of the menu.
-  const controlsListeners = new Set<(now: ControlsSnapshot) => void>();
-  const changeInput = (change: Partial<InputSettings>): void => {
-    inputSettings = { ...inputSettings, ...change };
-    keepInputSettings(storage, inputSettings);
-    for (const listener of controlsListeners) listener({ edgeScroll: inputSettings.edgeScroll, pace: inputSettings.panPace });
-  };
-  connectControls({
-    keys: keyList(isMac),
-    subscribe(listener) {
-      controlsListeners.add(listener);
-      listener({ edgeScroll: inputSettings.edgeScroll, pace: inputSettings.panPace });
-      return () => void controlsListeners.delete(listener);
-    },
-    toggleEdgeScroll: () => changeInput({ edgeScroll: !inputSettings.edgeScroll }),
-    nextPace: () => changeInput({ panPace: nextPanPace(inputSettings.panPace) }),
-  });
   // The overview of the valley and the map's layers.
   const caps = hotkeyCaps(isMac);
   const overview = createOverview({
@@ -568,7 +560,6 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     keepOpen: (open) => keepOverviewOpen(storage, open),
   });
   connectOverview(overview);
-  // --- controls on a computer: end ---
   const router = createInputRouter({
     view: viewPort,
     tools: tools.controller,
@@ -577,7 +568,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       ui: { ...ui, modalOpen: () => ending.state !== "none" || ui.modalOpen() }, time: loop, undo: () => tools.controller.undo(),
       // The save keys. Escape with nothing open does not open the menu yet (`openMenu: () => ui.openMenu()` would
       // do it): every browser check and tester's script presses Escape once more than needed, to be sure a tool is down.
-      quickSave: () => session.quickSave(), quickLoad: () => ui.askQuickLoad(),
+      quickSave: () => ui.quickSave(), quickLoad: () => ui.askQuickLoad(),
       takeLast() {
         if (lastTaken === null) return;
         ui.foldTray();
@@ -590,7 +581,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       },
     }),
     now: () => browserClock.now(),
-    settings: () => inputSettings,
+    settings: () => settings.input, // the scroll, the edge and the pace are the page's settings
     onTap: (x, y) => signPointer.tap(x, y),
     bounds: () => canvas.getBoundingClientRect(),
     // A draft left by a tap: the interface shows its bar. A twist: the camera buttons blink.
@@ -630,10 +621,12 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   // ---- Saving ----
   let failure: string | null = null;
   let saveProblem: string | null = null;
+  /** What is said while the picture is gone, or null while it is there. */
+  let pictureProblem: string | null = null;
   let savesWritten = 0;
   let savedTick: number | null = null;
   const refreshNotice = (): void => {
-    if (failure !== null) return;
+    if (failure !== null || pictureProblem !== null) return;
     showNotice(noticeCard, saveProblem === null ? null : { text: saveProblem });
   };
   /** The town as it is now, and what the envelope of a save says about it. */
@@ -722,9 +715,9 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
 
   // ---- A lost town (D_town_lost): its last evening, then its last screen. ----
   const ending = createTownEnding({
-    view: cityView, content, townKey: mission.townKey, language: params.language,
+    view: cityView, content, townKey: mission.townKey, language: () => settings.language,
     root, pictureHost: element("picture"), pictureAsked: params.picture,
-    lessMovement: () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    lessMovement: () => settings.calm,
     tileToClient: (x, y) => view.tileToClient(x, y),
     camera: {
       at: () => {
@@ -769,22 +762,78 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     loop.stop();
     loop.setPaused(true);
     console.error(error);
-    showNotice(noticeCard, {
-      text: t(code),
-      action: {
-        label: t("crash.action.reloadLastSave"),
-        run() {
-          // The newest save, whatever the address says.
-          if (start.leave({ kind: "continue" })) return;
-          // The tab keeps no note for the next start: the address alone must not ask for a new city.
-          const next = new URL(window.location.href);
-          next.searchParams.delete("new");
-          window.location.replace(next);
-        },
+    showCrash(code, null);
+  };
+  /** The card of a stopped game: what happened, the two ways on (FR-SAVE-13), and what the report holds or what became of it. */
+  const showCrash = (code: string, said: string | null): void => {
+    const reload: NoticeAction = {
+      label: t("crash.action.reloadLastSave"), id: "crash-reload",
+      run() {
+        // The newest save, whatever the address says.
+        if (start.leave({ kind: "continue" })) return;
+        // The tab keeps no note for the next start: the address alone must not ask for a new city.
+        const next = new URL(window.location.href);
+        next.searchParams.delete("new");
+        window.location.replace(next);
       },
-    });
+    };
+    const report: NoticeAction = {
+      label: t("crash.action.saveReport"), id: "crash-report",
+      run() {
+        if (crash.phase === "running") return;
+        browserFiles().save(REPORT_FILE, crashReportFile(crash.facts)).catch(() => false).then((handed) => {
+          if (handed) crash = crashNext(crash, { kind: "reportSaved" });
+          showCrash(code, handed ? t("ui.crash.report.saved", { file: REPORT_FILE }) : t("ui.crash.report.failed"));
+        }, () => undefined);
+      },
+    };
+    showNotice(noticeCard, { text: t(code), detail: said ?? t("ui.crash.report.contents"), actions: [reload, report] });
   };
   loop.onError(halt);
+  // A stopped game draws no more frames; a turned phone or another window size would leave it black.
+  window.addEventListener("resize", () => {
+    if (failure === null) return;
+    window.requestAnimationFrame(() => {
+      try {
+        view.render(1);
+      } catch {
+        // What stopped the game may stop this too: the card is what matters.
+      }
+    });
+  });
+
+  // ---- The browser took the graphics context (NFR-REL-02): the town waits, and the picture is made again from it. ----
+  let stoodForPicture = false;
+  let pictureTimer = 0;
+  view.onContext((news) => {
+    window.clearTimeout(pictureTimer);
+    if (failure !== null) return;
+    if (news === "restored") {
+      pictureProblem = null;
+      refreshNotice();
+      touched();
+      // It goes on by itself only if it was this that stopped it, and not under a menu opened meanwhile.
+      if (stoodForPicture && !ui.modalOpen()) loop.setPaused(false);
+      stoodForPicture = false;
+      return;
+    }
+    if (!loop.paused) {
+      stoodForPicture = true;
+      loop.setPaused(true);
+    }
+    pictureProblem = "ui.picture.lost";
+    showNotice(noticeCard, { text: t(pictureProblem) });
+    pictureTimer = window.setTimeout(() => {
+      pictureProblem = "ui.picture.gone";
+      showNotice(noticeCard, {
+        text: t(pictureProblem),
+        actions: [{
+          label: t("ui.picture.reopen"), id: "picture-reopen",
+          run: () => void autosaver.flush().finally(() => start.leave({ kind: "continue" })),
+        }],
+      });
+    }, PICTURE_BACK_MS);
+  });
 
   loop.onEvent("roadsChanged", () => {
     drawPreview(view, shownPreview);
@@ -804,6 +853,10 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   loop.onEvent("councilGrain", (event) => {
     carried -= event.amount;
   });
+  const slowWatch = createSlowWatch();
+  let framesDrawn = 0;
+  loop.onCommandResults(touched);
+  document.addEventListener("visibilitychange", () => slowWatch.broken());
   loop.onFrame((info) => {
     try {
       if (!info.paused) playedMs += Math.min(info.realDeltaMs, 1000);
@@ -846,7 +899,13 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
         overview.touched();
       }
       overview.frame();
-      view.render(info.alpha);
+      const hidden = document.visibilityState === "hidden";
+      if (drawRate.draws(info.nowMs, { paused: info.paused, hidden, moving: view.moving })) {
+        view.render(info.alpha);
+        framesDrawn += 1;
+      }
+      if (info.paused || hidden || view.contextLost) slowWatch.broken();
+      else if (slowWatch.frame(info.realDeltaMs) && params.offersFast) settings.pictureIsSlow();
       if (mayReplaceSaves) autosaver.onFrame(info.nowMs, info.paused);
       if (ending.state === "none") session.onFrame(); // the yearly checkpoint; a lost town gets none
     } catch (error) {
@@ -855,18 +914,26 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   });
 
   // ---- A new version of the game: save, then reload (INF-M4). ----
+  let stageNewVersion = (): void => undefined;
   void update.then((app) => {
     app.setSaveBeforeUpdate(async () => {
       if (!(await autosaver.flush())) throw new Error("the city was not saved");
     });
-    const card = element("update");
-    const show = (state: AppUpdate["state"]): void =>
-      showNotice(card, !state.needRefresh ? null : {
-        text: t(state.applying ? "ui.update.applying" : state.error === null ? "ui.update.ready" : "ui.update.failed"),
-        action: { label: t("ui.update.apply"), disabled: state.applying, run: () => void app.apply() },
-      });
-    app.onChange(show);
-    show(app.state);
+    let tell: ((state: NewVersionState | null) => void) | null = null;
+    const now = ({ needRefresh, applying, error }: AppUpdate["state"]): NewVersionState | null =>
+      !needRefresh ? null : applying ? "saving" : error === null ? "ready" : "failed";
+    app.onChange((state) => tell?.(now(state)));
+    stageNewVersion = () => tell?.("ready");
+    connectNewVersion({
+      subscribe(listener) {
+        tell = listener;
+        listener(now(app.state));
+        return () => {
+          tell = null;
+        };
+      },
+      apply: () => void app.apply(),
+    });
   });
 
   let ready = false;
@@ -945,15 +1012,19 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       get draft() { return router.draft; },
       get fingers() { return router.fingers; },
       get tool() { return tools.controller.tool.kind; },
-      get scrollGesture() { return inputSettings.scrollGesture; },
-      get edgeScroll() { return inputSettings.edgeScroll; },
-      get panPace() { return inputSettings.panPace; },
+      get scrollGesture() { return settings.input.scrollGesture; },
+      get edgeScroll() { return settings.input.edgeScroll; },
+      get panPace() { return settings.input.panPace; },
       get edge() { return router.edge; },
       get overview() { return overview.facts(); },
       get layerDrawn() { return { tiles: view.stats.layerTiles, plates: view.stats.layerPlates }; },
       get grab() { return router.grab; },
       get ghostWarning() { return view.stats.ghostWarning; },
       get fire() { return countFire(); },
+      get picture() {
+        const { renderWidth, renderHeight, firePieces } = view.stats;
+        return { preset: settings.preset, calm, width: renderWidth, height: renderHeight, frames: framesDrawn, firePieces, lost: view.contextLost };
+      },
       get people() {
         const { walkerInstances, townspeople, figures, figurePixels, peopleMs, cpuFrameMs, drawCalls, triangles } = view.stats;
         return { walkers: walkerInstances, townspeople, figures, figurePixels, peopleMs, cpuFrameMs, drawCalls, triangles };
@@ -993,7 +1064,12 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       },
       personAt: (x, y) => view.personAt(x, y),
       signs: () => view.signs.all(),
-      drawCoarsely: (coarse) => view.setPixelRatio(coarse ? COARSE_PIXEL_RATIO : pixelRatio),
+      stageNewVersion: () => stageNewVersion(),
+      drawCoarsely(on) {
+        coarse = on;
+        applyQuality();
+        touched();
+      },
     };
     (window as { __game?: GameDebug }).__game = Object.freeze(debug);
   }

@@ -5,7 +5,7 @@
 
 import type { JsonValue, SaveResult } from "@rc/save";
 
-import { DEFAULT_INPUT_SETTINGS, PAN_PACES, SCROLL_GESTURES, type InputSettings, type PanPace, type ScrollGesture } from "./tunables";
+import { DEFAULT_INPUT_SETTINGS, PAN_PACES, SCROLL_GESTURES, type InputSettings, type ScrollGesture } from "./tunables";
 
 /** The name of the setting among the storage's small values. */
 export const INPUT_SETTINGS_KEY = "settings.input";
@@ -44,14 +44,4 @@ export async function readInputSettings(store: InputSettingsStore): Promise<Inpu
 /** Keeps the setting. A write that fails loses the setting for the next visit and nothing else. */
 export function keepInputSettings(store: InputSettingsStore, settings: InputSettings): void {
   void store.writeMeta(INPUT_SETTINGS_KEY, { scrollGesture: settings.scrollGesture, edgeScroll: settings.edgeScroll, panPace: settings.panPace }).catch(() => undefined);
-}
-
-/** The setting after this one, for a control that goes round them. */
-export function nextScrollGesture(current: ScrollGesture): ScrollGesture {
-  return SCROLL_GESTURES[(SCROLL_GESTURES.indexOf(current) + 1) % SCROLL_GESTURES.length] ?? DEFAULT_INPUT_SETTINGS.scrollGesture;
-}
-
-/** The pace after this one, for a control that goes round them. */
-export function nextPanPace(current: PanPace): PanPace {
-  return PAN_PACES[(PAN_PACES.indexOf(current) + 1) % PAN_PACES.length] ?? DEFAULT_INPUT_SETTINGS.panPace;
 }

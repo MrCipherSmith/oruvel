@@ -254,7 +254,7 @@ export async function runSaveShots(args: ReadonlyMap<string, string>): Promise<b
     const savedHash = await p.hash();
     if (await p.openMenu()) {
       await p.shoot("saves-menu");
-      for (const id of ["menu-resume", "menu-save-as", "menu-quick-save", "menu-quick-load", "menu-saves", "menu-keep-copy", "menu-title"]) {
+      for (const id of ["menu-resume", "menu-save-as", "menu-quick-save", "menu-quick-load", "menu-saves", "menu-keep-copy", "menu-settings", "menu-title"]) {
         if ((await p.count(testId(id))) !== 1) p.fail(`the menu lacks "${id}"`);
       }
       await p.click("menu-save-as");

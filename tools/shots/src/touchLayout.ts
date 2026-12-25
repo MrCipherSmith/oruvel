@@ -35,11 +35,11 @@
 // The windows of a phone held upright, and what fingers do on the map, are walked by
 // touchUpright.ts, which uses the measuring helpers of this file.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { openPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
-import { REPO_ROOT, SHOTS_OUT_DIR } from "./paths.js";
+import { SHOTS_OUT_DIR } from "./paths.js";
 
 export interface Strip { readonly left: number; readonly top: number; readonly width: number; readonly height: number }
 
@@ -115,8 +115,8 @@ const PARTS: Readonly<Record<string, string>> = {
   "save notice": one(id("save-notice")),
   "save notice: close": one(id("save-notice-close")),
   "debug line": "document.getElementById('view-facts')",
-  "new-version card": "document.getElementById('update')",
-  "new-version card: button": "document.querySelector('#update button')",
+  "new-version card": one(id("update-card")),
+  "new-version card: button": one(id("update-apply")),
   "title: continue": one(id("title-continue")),
   "title: new game": one(id("title-new")),
   "title: load": one(id("title-load")),
@@ -163,7 +163,6 @@ export async function runTouchLayoutShots(args: ReadonlyMap<string, string>): Pr
 
 async function walk(window: TouchWindow, args: ReadonlyMap<string, string>): Promise<string[]> {
   const problems: string[] = [];
-  const texts = JSON.parse(readFileSync(resolve(REPO_ROOT, "packages/content/text/ru.json"), "utf8")) as Record<string, string>;
   const session = await openPage(
     {
       url: null, rebuild: false, width: window.width, height: window.height, query: "debug=1&new=1&sw=0&dpr=1",
@@ -332,23 +331,14 @@ async function walk(window: TouchWindow, args: ReadonlyMap<string, string>): Pro
     if ((await count(`${id("guide")} [data-value="line"]`)) !== 0) fail("the guide's line is on screen before it was called");
     await shoot();
 
-    // ---- The new-version card of the shell, staged with its real words as gameLayout.ts does. ----
+    // ---- The new-version card of the shell. ----
     stop = "new version";
-    await page.evaluate(`(() => {
-      const card = document.getElementById("update");
-      const text = document.createElement("span");
-      text.textContent = ${JSON.stringify(texts["ui.update.ready"] ?? "")};
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = ${JSON.stringify(texts["ui.update.apply"] ?? "")};
-      card.replaceChildren(text, button);
-      card.hidden = false;
-    })()`);
+    await page.evaluate("window.__game.stageNewVersion()");
     await sleep(300);
     await reachable(["new-version card", "new-version card: button", "dock", "guide switch", "pause"]);
     await apart(["new-version card", "dock", "guide switch", "voice button", "status", "goals", "time control", "bell", "letter chip", "menu button"]);
     await shoot();
-    await page.evaluate("document.getElementById('update').hidden = true");
+    await page.locator(id("update-close")).click({ timeout: 30_000 });
 
     if (window.seen !== null) {
       // The shown part moves down the page (a browser bar, a keyboard): the box goes with it.

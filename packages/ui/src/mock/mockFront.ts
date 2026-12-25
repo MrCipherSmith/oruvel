@@ -143,9 +143,6 @@ export function createMockFrontBridge(calendar: CalendarDef, start: Partial<Fron
     newGame() {
       calls.push("new");
     },
-    openSettings() {
-      calls.push("settings");
-    },
     loadSave(saveId) {
       calls.push(`load ${saveId}`);
     },

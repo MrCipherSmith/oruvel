@@ -54,7 +54,7 @@ const MEASURE = `(() => {
     ...pick("menu button", document.querySelector("[data-testid='menu-button']")),
     ...pick("dock", document.querySelector("[data-testid='build-dock']")),
     ...pick("herald cards", document.querySelector("[data-testid='herald-cards']")),
-    ...pick("update card", document.getElementById("update")),
+    ...pick("update card", document.querySelector("[data-testid='update-card']")),
   ]));
 })()`;
 
@@ -63,7 +63,6 @@ const overlap = (a: Box, b: Box): boolean => a.x < b.x + b.w - 0.5 && b.x < a.x 
 export async function runLayoutShots(args: ReadonlyMap<string, string>): Promise<string[]> {
   const problems: string[] = [];
   const catalogue = (language: string): Record<string, string> => JSON.parse(readFileSync(resolve(REPO_ROOT, `packages/content/text/${language}.json`), "utf8")) as Record<string, string>;
-  const texts = catalogue("ru");
   const english = catalogue("en");
   const session = await openPage(
     {
@@ -95,16 +94,7 @@ export async function runLayoutShots(args: ReadonlyMap<string, string>): Promise
 
     // The new-version card, with the words it has in the game. No update waits in a test
     // run, so the card's own element is filled the way the game fills it.
-    await page.evaluate(`(() => {
-      const card = document.getElementById("update");
-      const text = document.createElement("span");
-      text.textContent = ${JSON.stringify(texts["ui.update.ready"] ?? "")};
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = ${JSON.stringify(texts["ui.update.apply"] ?? "")};
-      card.replaceChildren(text, button);
-      card.hidden = false;
-    })()`);
+    await page.evaluate("window.__game.stageNewVersion()");
 
     for (const [width, height] of SIZES) {
       await page.setViewportSize({ width, height });

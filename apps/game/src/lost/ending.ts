@@ -26,7 +26,7 @@ export interface TownEndingOptions {
   readonly view: SimView;
   readonly content: ContentDb;
   readonly townKey: TextKey;
-  readonly language: Language;
+  readonly language: () => Language;
   /** The interface's root, and the place of the title's picture under it. */
   readonly root: HTMLElement;
   readonly pictureHost: HTMLElement;
@@ -112,7 +112,7 @@ export function createTownEnding(options: TownEndingOptions): TownEnding {
         // The way out waits for the town's last save, and opens the title when the page cannot keep the wish.
         void written.then(() => options.leave(intent) || options.leave({ kind: "title" }));
       };
-      await mountLostTown(root, { town, language: options.language, onAgain: () => leave({ kind: "new" }), onTitle: () => leave({ kind: "title" }) });
+      await mountLostTown(root, { town, language: options.language(), onAgain: () => leave({ kind: "new" }), onTitle: () => leave({ kind: "title" }) });
       state = "screen";
       options.covered();
     },

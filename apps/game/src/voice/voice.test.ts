@@ -50,7 +50,7 @@ function setUp(options: { language?: string; settings?: VoiceSettings; unlocked?
     },
   };
   const voice = createGameVoice({
-    view: town.view, content, mission: MISSION, language, voice: VOICE, files: options.files ?? FILES, output, clock,
+    view: town.view, content, mission: MISSION, language: () => language, voice: VOICE, files: options.files ?? FILES, output, clock,
     continued: options.continued ?? false, saved: options.saved,
     settings: options.settings ?? { volumePercent: 80, muted: false },
     keepSettings: (settings) => void kept.push(settings),

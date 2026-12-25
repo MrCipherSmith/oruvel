@@ -179,65 +179,6 @@
   align-items: center;
 }
 
-/*
- * The voice setting as a row of the menu (the upright arrangement): laid out as the menu's
- * own rows are, with the state in a word at the end.
- */
-.row {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  inline-size: 100%;
-  min-block-size: 2.875rem;
-  padding: 0.375rem 0.25rem;
-  border: var(--rc-hairline) solid transparent;
-}
-
-.row:disabled {
-  color: color-mix(in srgb, var(--rc-text-muted) 62%, var(--rc-plate));
-  cursor: default;
-}
-
-.rowGlyph {
-  display: flex;
-  flex: none;
-  font-size: var(--rc-text-l);
-  color: var(--rc-text-muted);
-}
-
-.rowText {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-inline-size: 0;
-}
-
-.rowLabel {
-  font-weight: 600;
-}
-
-.rowNote {
-  font-size: var(--rc-text-s);
-  color: var(--rc-text-muted);
-  overflow-wrap: anywhere;
-}
-
-.row:disabled .rowNote {
-  color: inherit;
-}
-
-.rowState {
-  flex: none;
-  font-size: var(--rc-text-m);
-  font-weight: 600;
-  color: var(--rc-active);
-}
-
-.row[data-muted="yes"] .rowState,
-.row:disabled .rowState {
-  color: var(--rc-text-muted);
-}
-
 /* A tall window: the strip of the herald's words is as wide as the window, with less air. */
 :global(html[data-rc-window="tall"]) .strip {
   inline-size: 100%;

@@ -63,8 +63,6 @@ export interface FrontBridgeOptions<S> {
   open(start: CityStart<S>): void;
   /** Shows a notice, or with null takes it away. */
   notify(notice: FrontNotice | null): void;
-  /** Opens the settings; without it the title offers none. */
-  readonly openSettings?: () => void;
 }
 
 export interface StoreFrontBridge extends FrontBridge {
@@ -271,7 +269,6 @@ export function createFrontBridge<S>(options: FrontBridgeOptions<S>): StoreFront
         open({ kind: "new", folder: nextCityFolder(index.value) });
       });
     },
-    ...(options.openSettings === undefined ? {} : { openSettings: options.openSettings }),
     loadSave(saveId) {
       run(() => (opening ? Promise.resolve() : loadOne(saveId)));
     },

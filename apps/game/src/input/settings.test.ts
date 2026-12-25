@@ -1,7 +1,7 @@
 import type { JsonValue } from "@rc/save";
 import { describe, expect, it } from "vitest";
 
-import { INPUT_SETTINGS_KEY, inputSettingsFrom, keepInputSettings, nextPanPace, nextScrollGesture, readInputSettings, type InputSettingsStore } from "./settings";
+import { INPUT_SETTINGS_KEY, inputSettingsFrom, keepInputSettings, readInputSettings, type InputSettingsStore } from "./settings";
 
 const memory = (start: Record<string, JsonValue> = {}): InputSettingsStore & { readonly kept: Record<string, JsonValue> } => {
   const kept = { ...start };
@@ -38,10 +38,5 @@ describe("the player's input settings", () => {
     const broken: InputSettingsStore = { readMeta: () => Promise.reject(new Error("closed")), writeMeta: () => Promise.reject(new Error("closed")) };
     expect(await readInputSettings(broken)).toEqual(USUAL);
     expect(() => keepInputSettings(broken, USUAL)).not.toThrow();
-  });
-
-  it("goes round the three gestures and the three paces", () => {
-    expect([nextScrollGesture("auto"), nextScrollGesture("zoom"), nextScrollGesture("pan")]).toEqual(["zoom", "pan", "auto"]);
-    expect([nextPanPace("calm"), nextPanPace("usual"), nextPanPace("quick")]).toEqual(["usual", "quick", "calm"]);
   });
 });

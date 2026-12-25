@@ -1,6 +1,6 @@
-// The controls page of the menu (D_desktop_controls): whether the edge of the window moves the
-// map, the pace of the map, and the list of the game's keys. What a scroll does has its own
-// port (mapScroll.ts) and stands on the same page.
+// The controls on a computer (D_desktop_controls): whether the edge of the window moves the
+// map, the pace of the map, and the list of the game's keys. They stand in the settings
+// (settings.ts); what a scroll does has its own port (mapScroll.ts).
 //
 // Built as the other small settings are: the shell pushes the settings when they changed, the
 // interface calls back with what the player asked for, and the caps of the keys come from the
@@ -29,11 +29,11 @@ export interface ControlsBridge {
   readonly keys: readonly KeyRow[];
   /** Registers the receiver of the settings and sends it the current ones at once. Returns "stop". */
   subscribe(listener: (now: ControlsSnapshot) => void): () => void;
-  toggleEdgeScroll(): void;
-  /** Takes the pace after the current one. */
-  nextPace(): void;
+  setEdgeScroll(on: boolean): void;
+  setPace(pace: MapPaceChoice): void;
 }
 
+export const MAP_PACES: readonly MapPaceChoice[] = ["calm", "usual", "quick"];
 export const MAP_PACE_KEYS: Readonly<Record<MapPaceChoice, TextKey>> = {
   calm: "ui.controls.pace.calm",
   usual: "ui.controls.pace.usual",
@@ -62,10 +62,10 @@ export function connectControls(next: ControlsBridge | null): void {
   });
 }
 
-export function toggleEdgeScroll(): void {
-  port?.toggleEdgeScroll();
+export function setEdgeScroll(on: boolean): void {
+  port?.setEdgeScroll(on);
 }
 
-export function nextPace(): void {
-  port?.nextPace();
+export function setPace(pace: MapPaceChoice): void {
+  port?.setPace(pace);
 }

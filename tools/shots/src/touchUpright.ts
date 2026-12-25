@@ -38,11 +38,11 @@
 //
 // Pictures go to `shots-out/upright-<window>-<stop>.png` and `shots-out/sideways-<window>-<stop>.png`.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { openPage, type ProtocolSession, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
-import { REPO_ROOT, SHOTS_OUT_DIR } from "./paths.js";
+import { SHOTS_OUT_DIR } from "./paths.js";
 import { LOOK, WELL, describe, overlap, within, type Found, type Point, type Strip } from "./touchLayout.js";
 
 interface UprightWindow {
@@ -117,10 +117,13 @@ const PARTS: Readonly<Record<string, string>> = {
   "log": one(id("herald-log")),
   "log: close": one(id("herald-log-close")),
   "menu": one(id("game-menu")),
-  "menu: voice": one(id("voice-row")),
-  "menu: music": one(id("music-row")),
-  "menu: music volume": one(id("music-volume")),
-  "menu: music switch": one(id("music-mute")),
+  "settings": one(id("settings-list")),
+  "sound": one(id("settings-sound")),
+  "sound: back": one(id("settings-back")),
+  "sound: music volume": one(id("music-volume")),
+  "sound: music switch": one(id("music-mute")),
+  "sound: voice volume": one(id("herald-volume")),
+  "sound: voice switch": one(id("herald-mute")),
   "save name": one(id("save-name")),
   "save name: field": one(id("save-name-field")),
   "save name: back": one(id("save-name-cancel")),
@@ -130,8 +133,8 @@ const PARTS: Readonly<Record<string, string>> = {
   "question": one(id("confirm-dialog")),
   "question: no": one(id("confirm-decline")),
   "question: yes": one(id("confirm-accept")),
-  "new-version card": "document.getElementById('update')",
-  "new-version card: button": "document.querySelector('#update button')",
+  "new-version card": one(id("update-card")),
+  "new-version card: button": one(id("update-apply")),
   "title: continue": one(id("title-continue")),
   "title: new game": one(id("title-new")),
   "title: load": one(id("title-load")),
@@ -204,7 +207,6 @@ export async function runUprightShots(args: ReadonlyMap<string, string>): Promis
 
 async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): Promise<string[]> {
   const problems: string[] = [];
-  const texts = JSON.parse(readFileSync(resolve(REPO_ROOT, "packages/content/text/ru.json"), "utf8")) as Record<string, string>;
   const session = await openPage(
     {
       url: null, rebuild: false, width: window.width, height: window.height, query: "debug=1&new=1&sw=0&dpr=1", touch: true,
@@ -578,23 +580,14 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     if (speeds.join() !== "2,4,1") fail(`three taps on the speed button gave ${speeds.join(", ")}, not 2, 4, 1`);
     if (!(await paused())) fail("the speed button ended the pause");
 
-    // ---- The new-version card of the shell, staged with its real words as gameLayout.ts does. ----
+    // ---- The new-version card of the shell. ----
     stop = "new version";
-    await page.evaluate(`(() => {
-      const card = document.getElementById("update");
-      const text = document.createElement("span");
-      text.textContent = ${JSON.stringify(texts["ui.update.ready"] ?? "")};
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = ${JSON.stringify(texts["ui.update.apply"] ?? "")};
-      card.replaceChildren(text, button);
-      card.hidden = false;
-    })()`);
+    await page.evaluate("window.__game.stageNewVersion()");
     await sleep(300);
     await reachable(["new-version card", "new-version card: button", ...BOTTOM]);
     await apart(["new-version card", ...TOP, ...BOTTOM]);
     await shoot();
-    await page.evaluate("document.getElementById('update').hidden = true");
+    await page.locator(id("update-close")).click({ timeout: 30_000 });
 
     // ---- The guide's line, called and put away; a note of the status strip. ----
     stop = "guide";
@@ -878,20 +871,30 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     await tap(id("inspector-close"));
     if ((await count(id("inspector"))) !== 0) fail("the inspector did not close at its button");
 
-    // ---- The menu: a sheet of rows, the voice setting one of them. ----
+    // ---- The menu: a sheet of rows, and the settings of the sound two taps away. ----
     stop = "menu";
     await tap(id("menu-button"));
-    const menu = (await reachable(["menu", "menu: voice", "menu: music", "menu: music volume", "menu: music switch"]))["menu"];
+    const menu = (await reachable(["menu"]))["menu"];
     if (menu != null && (Math.abs(menu.w - strip.width) > 1 || Math.abs(menu.y + menu.h - strip.height) > 1)) fail(`the menu is not a sheet from the lower edge (${describe(menu)})`);
     await shoot();
-    // The switch of the music shares its row with the slider; its own size is checked above.
-    await reachableInside("the menu's entries", `${id("game-menu")} button:not([disabled]):not(${id("music-mute")})`, 6, [300, 46]);
-    const muted = (): Promise<string> => call<string>(`${one(id("voice-row"))}?.getAttribute("data-muted") ?? ""`);
+    await reachableInside("the menu's entries", `${id("game-menu")} button:not([disabled])`, 6, [300, 46]);
+    stop = "settings";
+    await tap(id("menu-settings"));
+    await reachable(["settings"]);
+    await reachableInside("the pages of the settings", `${id("settings-list")} li button`, 4, [300, 46]);
+    await shoot();
+    stop = "sound";
+    await tap(id("settings-open-sound"));
+    await reachable(["sound", "sound: back", "sound: music volume", "sound: music switch", "sound: voice volume", "sound: voice switch"]);
+    await shoot();
+    const muted = (): Promise<string> => call<string>(`${one(id("herald-row"))}?.getAttribute("data-muted") ?? ""`);
     const voiceBefore = await muted();
-    await tap(id("voice-row"));
-    if ((await muted()) === voiceBefore) fail("a tap on the voice row did not switch the voice");
-    await tap(id("voice-row"));
-    if ((await muted()) !== voiceBefore) fail("a second tap on the voice row did not switch the voice back");
+    await tap(id("herald-mute"));
+    if ((await muted()) === voiceBefore) fail("a tap on the voice's switch did not switch the voice");
+    await tap(id("herald-mute"));
+    if ((await muted()) !== voiceBefore) fail("a second tap on the voice's switch did not switch the voice back");
+    await tap(id("settings-back"));
+    await tap(id("settings-back"));
     stop = "save name";
     await tap(id("menu-save-as"));
     await reachable(["save name", "save name: field", "save name: back", "save name: save"]);

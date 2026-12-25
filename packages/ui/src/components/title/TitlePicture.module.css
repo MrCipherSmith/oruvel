@@ -37,10 +37,8 @@
   opacity: 1;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .picture > canvas {
-    transition: none;
-  }
+:global(html[data-rc-calm="yes"]) .picture > canvas {
+  transition: none;
 }
 
 /* The words' own shade: the corner of the valley the sun has not reached yet. */

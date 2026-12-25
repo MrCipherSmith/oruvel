@@ -1,0 +1,308 @@
+/*
+ * The settings: the sheet of the menu (GameMenu.module.css) with a head that goes back, a list
+ * of pages with the value each stands at, and rows of three kinds. Every target is 2.75rem
+ * high in every window, so a finger and a mouse meet the same sheet.
+ */
+.sheet {
+  gap: 0.375rem;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: -0.375rem;
+}
+
+.title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.back {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  font-size: var(--rc-text-l);
+  color: var(--rc-text-muted);
+}
+
+.back:hover {
+  background: var(--rc-plate-raised);
+  color: var(--rc-text);
+}
+
+.pages {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pages > li + li {
+  border-block-start: var(--rc-hairline) solid color-mix(in srgb, var(--rc-line) 45%, transparent);
+}
+
+.page {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+}
+
+.page:hover,
+.page:focus-visible {
+  background: var(--rc-plate-raised);
+}
+
+.pageName {
+  flex: none;
+  font-weight: 600;
+}
+
+.pageValue {
+  min-inline-size: 0;
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+  text-align: end;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-block: 0.375rem;
+}
+
+.rowLabel {
+  font-weight: 600;
+}
+
+.rowNote {
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.words {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The answers of a choice, side by side in one frame; the one in force is raised and ringed in gold. */
+.choices {
+  display: flex;
+  gap: 0.125rem;
+  padding: 0.125rem;
+  border: var(--rc-hairline) solid var(--rc-line);
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: var(--rc-plate-sunk);
+}
+
+.choice {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  box-sizing: border-box;
+  padding: 0.1875rem 0.375rem;
+  border: var(--rc-hairline) solid transparent;
+  border-radius: calc(var(--rc-radius) - 0.25rem);
+  text-align: center;
+  line-height: 1.15;
+  color: var(--rc-text-muted);
+  cursor: pointer;
+}
+
+.choice:hover {
+  color: var(--rc-text);
+}
+
+.choice[data-taken="yes"] {
+  border-color: var(--rc-active);
+  background: var(--rc-plate-raised);
+  color: var(--rc-text);
+  font-weight: 600;
+}
+
+/* No room for it in this window: struck by a dashed edge, not by colour alone. */
+.choice[data-off="yes"] {
+  border: var(--rc-hairline) dashed color-mix(in srgb, var(--rc-line) 60%, transparent);
+  color: color-mix(in srgb, var(--rc-text-muted) 62%, var(--rc-plate));
+  cursor: not-allowed;
+}
+
+.choiceText {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The input itself: there for the keyboard and a reader, drawn by what stands beside it. */
+.input {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.choice:has(:focus-visible),
+.switchRow:has(:focus-visible) {
+  outline: 0.125rem solid var(--rc-focus);
+  outline-offset: 0.0625rem;
+}
+
+.switchRow {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.875rem;
+  min-block-size: 2.75rem;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  cursor: pointer;
+}
+
+.rowWords {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.track {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 2.75rem;
+  block-size: 1.5rem;
+  border: 0.125rem solid var(--rc-line);
+  border-radius: 0.75rem;
+  background: var(--rc-plate-sunk);
+}
+
+.track::after {
+  position: absolute;
+  inset-block-start: 0.125rem;
+  inset-inline-start: 0.125rem;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border-radius: 50%;
+  background: var(--rc-text-muted);
+  content: "";
+}
+
+.switchRow[data-on="yes"] .track {
+  border-color: var(--rc-active);
+  background: var(--rc-active);
+}
+
+.switchRow[data-on="yes"] .track::after {
+  inset-inline-start: auto;
+  inset-inline-end: 0.125rem;
+  background: var(--rc-on-active);
+}
+
+.sound {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.slider {
+  flex: 1 1 5rem;
+  min-inline-size: 4rem;
+  block-size: 2.75rem;
+  margin: 0;
+  accent-color: var(--rc-active);
+}
+
+.state {
+  flex: none;
+  /* As wide as the longer of its two words, so that the slider does not move under the hand. */
+  min-inline-size: 6rem;
+  min-block-size: 2.75rem;
+  padding: 0.25rem 0.625rem;
+  border: var(--rc-hairline) solid var(--rc-active);
+  border-radius: 1.375rem;
+  background: var(--rc-plate-raised);
+  text-align: center;
+}
+
+.state:hover {
+  border-color: var(--rc-text-muted);
+}
+
+.row[data-muted="yes"] .state {
+  border-color: var(--rc-line);
+  color: var(--rc-text-muted);
+}
+
+.reset {
+  align-self: flex-start;
+  min-block-size: 2.75rem;
+  padding: 0.25rem 0;
+  color: var(--rc-active);
+  text-decoration: underline;
+  text-underline-offset: 0.1875rem;
+}
+
+.sheet .clear {
+  align-self: flex-start;
+  flex: none;
+  min-block-size: 2.75rem;
+  margin-block-start: 0.375rem;
+}
+
+/* Over the title there is no menu, and the title's own dimmed picture is the ground. */
+.front {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--rc-edge) + var(--rc-safe-top)) calc(var(--rc-edge) + var(--rc-safe-right)) calc(var(--rc-edge) + var(--rc-safe-bottom)) calc(var(--rc-edge) + var(--rc-safe-left));
+  pointer-events: auto;
+  color: var(--rc-text);
+}
+
+/* The offer of the fast picture: the line about a save, with two answers. */
+/* A low window: the list stands in two columns, so that nothing has to be scrolled for. */
+:global(html[data-rc-window="low"]) .sheet {
+  inline-size: min(34rem, 100%);
+  gap: 0.125rem;
+}
+
+:global(html[data-rc-window="low"]) .pages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1rem;
+}
+
+:global(html[data-rc-window="low"]) .pages > li:nth-child(2) {
+  border-block-start: 0;
+}
+
+:global(html[data-rc-window="tall"]) .front {
+  align-items: flex-end;
+  padding: calc(var(--rc-edge) + var(--rc-safe-top)) 0 0;
+}
+
+/* As high as the menu's own entries there. */
+:global(html[data-rc-window="tall"]) .page {
+  min-block-size: 2.875rem;
+}

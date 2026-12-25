@@ -55,6 +55,9 @@
 //   pnpm shot --lost                a town is lost: the two letters, the last evening, the last
 //                                   screen at three sizes with its story, a new city, and the old
 //                                   one in the list; about a minute, from saves it makes (see lost.ts)
+//   pnpm shot --settings            every page of the settings at four sizes, what the three pictures
+//                                   cost, a graphics context lost and restored, the report after an
+//                                   error, all data cleared (see settings.ts; --only pages,kept,...)
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -242,6 +245,14 @@ if (args.has("play")) {
   const problems = await runTitleWalk();
   for (const problem of problems) console.log(`PROBLEM ${problem}`);
   console.log(problems.length === 0 ? "title checks: PASS" : "title checks: FAIL");
+  if (problems.length > 0) process.exitCode = 1;
+} else if (args.has("settings")) {
+  const { ensureWebBuild } = await import("./browser.js");
+  const { runSettingsWalk } = await import("./settings.js");
+  ensureWebBuild(!args.has("no-build"));
+  const problems = await runSettingsWalk(args);
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "settings checks: PASS" : "settings checks: FAIL");
   if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("lost")) {
   const { ensureWebBuild } = await import("./browser.js");

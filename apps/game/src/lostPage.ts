@@ -7,7 +7,8 @@ import { mockLostTown, mountLostTown, mountTitlePicture, t } from "@rc/ui";
 import { readGameParams } from "./pageMode";
 
 export async function startLostPage(): Promise<void> {
-  const { language, picture } = readGameParams(window.location.search);
+  const { language: asked, picture } = readGameParams(window.location.search);
+  const language = asked ?? "ru";
   const root = document.getElementById("ui-root");
   const under = document.getElementById("picture");
   if (root === null || under === null) throw new Error("The page has no place for the screen.");

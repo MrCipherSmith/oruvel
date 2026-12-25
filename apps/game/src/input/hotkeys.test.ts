@@ -106,6 +106,8 @@ describe("hotkey lookup", () => {
     expect(findHotkey(["map"], { code: "KeyF", shift: false, mod: false })).toBeUndefined();
     expect(findHotkey(["map"], { code: "KeyR", shift: false, mod: false })).toBeUndefined();
     expect(findHotkey(["modal"], { code: "Space", shift: false, mod: false })).toBeUndefined();
+    expect(findHotkey(["modal"], { code: "KeyS", shift: false, mod: true })?.action.kind).toBe("quickSave");
+    expect(findHotkey(["modal"], { code: "KeyL", shift: false, mod: true })).toBeUndefined();
     expect(findHotkey(["modal"], { code: "Escape", shift: false, mod: false })?.action.kind).toBe("escape");
   });
 

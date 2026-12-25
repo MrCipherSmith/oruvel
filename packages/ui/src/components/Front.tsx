@@ -1,11 +1,16 @@
-// The front of the game: the title screen, and the saves screen opened from it. Which of
-// the two is shown is interface state; what they show comes from the front bridge.
+// The front of the game: the title screen, and the saves screen and the settings opened from
+// it. Which of them is shown is interface state; what they show comes from the front bridge
+// and, for the settings, from their own ports.
 
 import type { Signal } from "@preact/signals";
+import { useEffect } from "preact/hooks";
 
 import type { FrontBridge, FrontScreenName, FrontState } from "../front";
+import { closeSettingsLayer, settings, settingsPage } from "../settings";
 import { PanelBoundary } from "./PanelBoundary";
 import { SavesScreen } from "./SavesScreen";
+import styles from "./Settings.module.css";
+import { SettingsSheet } from "./SettingsSheet";
 import { TitleScreen } from "./TitleScreen";
 
 interface Props {
@@ -13,6 +18,24 @@ interface Props {
   readonly state: Signal<FrontState>;
   readonly screen: Signal<FrontScreenName>;
   readonly timeZone?: string;
+}
+
+/** The settings over the title. Escape goes one step back, wherever the keyboard is. */
+function FrontSettings({ onClose }: { readonly onClose: () => void }) {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      if (!closeSettingsLayer()) onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
+  return (
+    <main class={styles.front} data-testid="title-settings-screen">
+      <SettingsSheet inTown={false} onClose={onClose} />
+    </main>
+  );
 }
 
 export function Front({ bridge, state, screen, timeZone }: Props) {
@@ -39,6 +62,17 @@ export function Front({ bridge, state, screen, timeZone }: Props) {
       </PanelBoundary>
     );
   }
+  if (screen.value === "settings" && settings.value !== null) {
+    return (
+      <PanelBoundary panel="settings">
+        <FrontSettings
+          onClose={() => {
+            screen.value = "title";
+          }}
+        />
+      </PanelBoundary>
+    );
+  }
   return (
     <PanelBoundary panel="title">
       <TitleScreen
@@ -50,7 +84,12 @@ export function Front({ bridge, state, screen, timeZone }: Props) {
         onLoad={() => {
           screen.value = "saves";
         }}
-        {...(bridge.openSettings === undefined ? {} : { onSettings: () => bridge.openSettings?.() })}
+        {...(settings.value === null ? {} : {
+          onSettings: () => {
+            settingsPage.value = "list";
+            screen.value = "settings";
+          },
+        })}
       />
     </PanelBoundary>
   );

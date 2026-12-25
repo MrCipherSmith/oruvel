@@ -158,22 +158,61 @@ html {
 #notice {
   top: calc(var(--rc-view-top) + var(--rc-safe-top, 0px) + 108px);
 }
-#update button,
-#notice button {
-  margin-left: 10px;
-}
 /*
- * The new-version card stands in the lower left corner, beside the dock. It used to lie at
- * the top in the middle, over the mood and the goal pills, until the update was taken (D-7 of
- * the first browser round). The corner is the one place where the interface puts nothing: the
- * dock is centred and at most 520 px wide, the Herald's cards end above the dock's row.
- * 232 px: what is left of half a window of 1024 px beside half the dock, less the edges; the
- * sentence and the button then stand in two lines, 64 px high, inside the dock's row of 70.
+ * The game's own card: what happened, a quieter line under it and its buttons in a row of
+ * their own, 44 px high for a finger. It lies over whatever else is open, since a stopped
+ * game has nothing else to say, and scrolls inside a low window.
  */
+#notice {
+  z-index: 60;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(420px, calc(var(--rc-view-width) - 24px));
+  max-height: calc(var(--rc-view-height) - 124px);
+  overflow: auto;
+}
+#notice small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #d6c9b0;
+}
+#notice div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+#notice button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 6px 14px;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: #5d4838;
+  border: 1px solid #8a6a4a;
+  border-radius: 6px;
+  cursor: pointer;
+}
+#notice button:first-child {
+  border-color: #e4b63f;
+}
+#notice button:hover {
+  background: #6d5644;
+}
+#notice button:focus-visible {
+  outline: 2px solid #f3ead8;
+  outline-offset: 2px;
+}
+html[data-rc-window="low"] #notice {
+  top: calc(var(--rc-view-top) + var(--rc-safe-top, 0px) + 52px);
+  max-height: calc(var(--rc-view-height) - 60px);
+}
+/* The dev pages' card of a new version; the game's own is one of the interface's notices. */
 #update {
   left: calc(var(--rc-view-left) + var(--rc-safe-left, 0px) + 10px);
   top: auto;
-  /* From the lower edge of the box, which may end above the lower edge of the stated window. */
   bottom: calc(100% - var(--rc-view-top) - var(--rc-view-height) + var(--rc-safe-bottom, 0px) + 10px);
   transform: none;
   box-sizing: border-box;
@@ -182,32 +221,6 @@ html {
 #update button {
   display: block;
   margin: 6px 0 0;
-}
-/*
- * A low window (under 500 px of height, see src/window): the dock stands in that corner, so
- * the card lies above the dock's row, at the left. It may lie over the foot of a card of the
- * Herald there until its button is pressed; it covers no control of the top bar or the dock.
- * 70 px: the dock's row (54) with its edges, as the interface lays it out there.
- */
-html[data-rc-window="low"] #update {
-  bottom: calc(100% - var(--rc-view-top) - var(--rc-view-height) + var(--rc-safe-bottom, 0px) + 70px);
-}
-/*
- * A tall window (narrower than 500 px: a phone held upright): the dock is as wide as the
- * window, so the card lies above it and above the row of controls over it, from edge to
- * edge. 100 px: the dock's row (44), the row of controls (34), their three gaps of 6 and a
- * little air. Its button is 36 px high there: it is pressed by a finger. An open tray lies
- * under it until the button is pressed.
- */
-html[data-rc-window="tall"] #update {
-  left: calc(var(--rc-view-left) + var(--rc-safe-left, 0px) + 8px);
-  right: calc(100% - var(--rc-view-left) - var(--rc-view-width) + var(--rc-safe-right, 0px) + 8px);
-  bottom: calc(100% - var(--rc-view-top) - var(--rc-view-height) + var(--rc-safe-bottom, 0px) + 100px);
-  max-width: none;
-}
-html[data-rc-window="tall"] #update button {
-  min-height: 36px;
-  padding-inline: 14px;
 }
 #save-panel {
   position: fixed;

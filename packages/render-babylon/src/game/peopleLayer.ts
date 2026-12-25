@@ -235,6 +235,8 @@ export class PeopleLayer {
   townspeople = 0;
   atPosts = 0;
   figures = 0;
+  /** Bodies are the simple ones below this many pixels a tile, where that is more than the table's own bound (the fast picture). */
+  simpleBelow = 0;
   /** Height of a standing adult in units in the last frame. */
   adultHeight = 0;
   /** Off: no townspeople (to measure what they cost). */
@@ -366,7 +368,7 @@ export class PeopleLayer {
   /** Writes everybody's place for this frame. No allocation unless a buffer has to grow. */
   update(alpha: number, pixelsPerTile: number): void {
     this.adultHeight = this.heightAt(pixelsPerTile);
-    this.bodies = pixelsPerTile < this.def.farBelow ? this.simple : this.full;
+    this.bodies = pixelsPerTile < Math.max(this.def.farBelow, this.simpleBelow) ? this.simple : this.full;
     for (const instancer of this.all) instancer.count = 0;
     this.figures = 0;
     this.frameNumber++;

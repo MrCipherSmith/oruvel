@@ -130,7 +130,7 @@ export async function runDeskShots(args: ReadonlyMap<string, string>): Promise<s
   const over = (a: Box, b: Box): boolean => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1;
   /** The overview, open or folded, may lie over nothing the player needs, and inside the window. */
   const clear = async (name: string, more: readonly string[] = []): Promise<void> => {
-    const others = ["build-dock", "build-tray", "herald-cards", "herald-chips", "herald-log", "guide", "inspector", "hand-bar", "draft-bar", "menu-button", "update", ...more];
+    const others = ["build-dock", "build-tray", "herald-cards", "herald-chips", "herald-log", "guide", "inspector", "hand-bar", "draft-bar", "menu-button", "update-card", ...more];
     // Read in one go: a card that folds between two questions would seem to lie where it did not.
     const boxes = await call<Record<string, Box | null>>(`Object.fromEntries(${JSON.stringify(["overview", "overview-open", ...others])}.map((name) => { const r = document.querySelector('[data-testid="' + name + '"]')?.getBoundingClientRect(); return [name, r === undefined || r.width === 0 || r.height === 0 ? null : { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }]; }))`);
     const own = boxes["overview"] ?? boxes["overview-open"] ?? null;
@@ -359,17 +359,20 @@ export async function runDeskShots(args: ReadonlyMap<string, string>): Promise<s
       await page.mouse.wheel(0, 120);
     }, () => page.keyboard.up("ArrowUp"));
     if (underMenu > 0.05) fail(`the view moved by ${underMenu.toFixed(1)} tiles under the open menu`);
-    // The page of controls: its rows, its keys, its own scroll.
-    await click(id("menu-controls"));
+    // The settings: the page of controls with its keys, and the edge on the page of the interface.
+    await click(id("menu-settings"));
+    await click(id("settings-open-controls"));
     await sleep(200);
     await shoot("full-controls");
     const keyWords = await textOf(id("menu-keys"));
     for (const cap of ["W", "⇧", "L", "R", "Esc", "H"]) if (!keyWords.includes(cap)) fail(`the list of keys does not name "${cap}"`);
-    await click(id("menu-edge"));
-    if ((await facts()).edgeScroll) fail("the row did not switch the edge off");
-    await click(id("menu-pace"));
-    if ((await facts()).panPace !== "quick") fail(`the pace after "usual" is "${(await facts()).panPace}"`);
-    while ((await count(id("menu-controls-page"))) + (await count(id("game-menu"))) > 0) {
+    await click(id("settings-pace-quick"));
+    if ((await facts()).panPace !== "quick") fail(`the pace after a press on "quick" is "${(await facts()).panPace}"`);
+    await click(id("settings-back"));
+    await click(id("settings-open-interface"));
+    await click(id("settings-edge"));
+    if ((await facts()).edgeScroll) fail("the switch did not switch the edge off");
+    while ((await count('[data-testid^="settings-"][role="dialog"]')) + (await count(id("game-menu"))) > 0) {
       await page.keyboard.press("Escape");
       await sleep(300);
     }
@@ -417,10 +420,11 @@ export async function runDeskShots(args: ReadonlyMap<string, string>): Promise<s
       await click(id("overview-fold"));
       await sleep(200);
       await click(id("menu-button"));
-      await click(id("menu-controls"));
+      await click(id("menu-settings"));
+      await click(id("settings-open-controls"));
       await sleep(300);
       await shoot(`${name}-controls`);
-      while ((await count(id("menu-controls-page"))) + (await count(id("game-menu"))) > 0) {
+      while ((await count('[data-testid^="settings-"][role="dialog"]')) + (await count(id("game-menu"))) > 0) {
         await page.keyboard.press("Escape");
         await sleep(300);
       }

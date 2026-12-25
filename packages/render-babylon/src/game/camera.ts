@@ -47,6 +47,8 @@ export class GameCamera implements CameraInputTarget {
   private pixelsPerUnit = ZOOM_STEPS_PIXELS_PER_UNIT[DEFAULT_ZOOM_STEP] ?? 36;
   private goalPixelsPerUnit = this.pixelsPerUnit;
   private goalHeadingDeg = DEFAULT_HEADING_DEG;
+  /** Off: zoom and heading go to their goals at once (the calm picture). */
+  eased = true;
   /** Pixels right of and above the middle of the view that a zoom in progress keeps in place. */
   private anchorRight = 0;
   private anchorUp = 0;
@@ -133,7 +135,7 @@ export class GameCamera implements CameraInputTarget {
 
   /** Eases zoom and heading towards their goals. `dt` in seconds. */
   update(dt: number): void {
-    const k = 1 - Math.exp(-dt * 10);
+    const k = this.eased ? 1 - Math.exp(-dt * 10) : 1;
     const before = this.pixelsPerUnit;
     this.pixelsPerUnit += (this.goalPixelsPerUnit - this.pixelsPerUnit) * k;
     this.pose.headingDeg += (this.goalHeadingDeg - this.pose.headingDeg) * k;

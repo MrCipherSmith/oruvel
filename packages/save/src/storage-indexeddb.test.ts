@@ -189,6 +189,22 @@ describe("IndexedDB adapter (against fake-indexeddb)", () => {
     expect(reason(await storage.writeSave("bad id!", (await rawGet(factory, "saves", "a")) as SaveEnvelope, "replace"))).toBe("save.blocked.slotMissing");
   });
 
+  it("clears everything in one step, and a town brought back from its file has the hash it had", async () => {
+    const factory = new IDBFactory();
+    const storage = createIndexedDbStorage({ factory });
+    const service = createSaveService({ storage, compression });
+    must(await service.save("city-1/auto/0", doc, stamp(1)));
+    must(await service.save("city-1/manual/a", doc, stamp(2)));
+    must(await storage.writeMeta("settings.picture", { preset: "fast" }));
+    const { fileBytes } = must(await service.exportSave("city-1/manual/a"));
+    must(await storage.clear());
+    expect(must(await storage.readIndex())).toEqual({ indexVersion: 1, nextSeq: 1, lastGoodSlotId: null, slots: [] });
+    expect(must(await storage.readMeta("settings.picture"))).toBeNull();
+    expect(await rawGet(factory, "saves", "city-1/auto/0")).toBeUndefined();
+    const back = must(await service.importSave(fileBytes, { validate: revive }));
+    expect(must(await service.load(back.slot.slotId, revive)).value.hash()).toBe(sim.hash());
+  });
+
   it("keeps small values in `meta` without letting them touch the slot index", async () => {
     const factory = new IDBFactory();
     const storage = createIndexedDbStorage({ factory });

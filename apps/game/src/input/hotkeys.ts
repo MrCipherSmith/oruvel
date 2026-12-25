@@ -121,6 +121,9 @@ export const HOTKEYS: readonly Hotkey[] = [
   // Undo the last placement: Cmd+Z. Quick save: Cmd+S.
   key("map", "KeyZ", { kind: "undo" }, "mod"),
   key("map", "KeyS", { kind: "quickSave" }, "mod"),
+  // Under the menu, the Almanac or a question as well: the menu prints this key beside its entry,
+  // and a browser left with it opens its own "save page".
+  key("modal", "KeyS", { kind: "quickSave" }, "mod"),
   // Quick load: Cmd+L ("load"), which asks before it loads (PRD 9.3 names the menu and the
   // question, and leaves the key open). L without a modifier takes the map's next layer, as S
   // without one moves the view; no card letter is taken.
