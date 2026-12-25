@@ -48,6 +48,13 @@ export interface FrontNotice {
   readonly action?: { readonly labelKey: TextKey; run(): void };
 }
 
+/** The way from a page of an older version, whose files the site may no longer have, to the mission in the new one. */
+export interface Renewal {
+  needed(): Promise<boolean>;
+  /** Loads the new version and begins the mission in it. False when that was not possible: the page stays. */
+  begin(missionId: string): Promise<boolean>;
+}
+
 export interface FrontBridgeOptions<S> {
   readonly saves: SaveService;
   /** For the small values beside the saves: the answer about storage protection. */
@@ -62,10 +69,14 @@ export interface FrontBridgeOptions<S> {
   readonly protect?: () => Promise<boolean | null>;
   /** The later missions the player has reached (campaign.ts). Left out: none is offered. */
   readonly offered?: () => Promise<readonly OfferedMission[]>;
+  /** The missions already won, by their ids (campaign.ts): "Continue" goes on with the story, not with a town that is finished. */
+  readonly won?: () => Promise<readonly string[]>;
   /** The mission of the running town, which the menu does not offer again. Left out: nothing runs, this is the title. */
   readonly running?: string;
   /** Fetches what a mission needs before its city is opened; throws when it cannot. */
   readonly prepare?: (missionId: string) => Promise<unknown>;
+  /** What to do when that failed because the site has a newer version of the game (`pwa.ts`). Left out: it is taken for a lost network. */
+  readonly renewal?: Renewal;
   /** The player chose a city. */
   open(start: CityStart<S>): void;
   /** Shows a notice, or with null takes it away. */
@@ -173,10 +184,16 @@ export function createFrontBridge<S>(options: FrontBridgeOptions<S>): StoreFront
     const reached = (await options.offered?.()) ?? [];
     const offered = reached.filter((mission) => mission.id !== options.running).map((mission): OfferedMission =>
       cities.some((city) => city.missionKey === mission.titleKey) ? { id: mission.id, titleKey: mission.titleKey, begun: true } : { id: mission.id, titleKey: mission.titleKey });
-    const here = options.running === undefined ? (goodNewestFirst(cities)[0]?.city.missionKey ?? null) : (missions(options.running)?.missionKey ?? null);
-    const towns = townsBeside(cities, here);
+    const won = (await options.won?.()) ?? [];
+    const wonKeys = won.flatMap((id) => missions(id)?.missionKey ?? []);
+    // The town that is still being played; else the mission that waits; else, with the story at its end, the newest town.
+    const playing = newestGood(cities, wonKeys);
+    const nextMission = playing === null && won.length > 0 ? offered.find(({ id }) => !won.includes(id)) : undefined;
+    const continueSave = playing ?? (nextMission === undefined ? newestGood(cities) : null);
+    const continued = cities.find((city) => city.saves.some((save) => save.id === continueSave?.saveId))?.missionKey ?? null;
+    const towns = townsBeside(cities, options.running === undefined ? continued : (missions(options.running)?.missionKey ?? null));
     state = {
-      continueSave: newestGood(cities), cities, ...(towns.length === 0 ? {} : { towns }), storageNotice: protection !== null && protection.granted !== true && !protection.dismissed,
+      continueSave, ...(nextMission === undefined ? {} : { nextMission }), cities, ...(towns.length === 0 ? {} : { towns }), storageNotice: protection !== null && protection.granted !== true && !protection.dismissed,
       ...(offered.length === 0 ? {} : { offered }),
     };
     listener?.(state);
@@ -281,7 +298,13 @@ export function createFrontBridge<S>(options: FrontBridgeOptions<S>): StoreFront
             await options.prepare?.(missionId);
           } catch (error) {
             console.error(error);
-            options.notify({ tone: "failed", textKey: "ui.title.mission.notFetched", nextKey: "save.next.connect" });
+            const { renewal } = options;
+            if (renewal === undefined || !(await renewal.needed())) {
+              options.notify({ tone: "failed", textKey: "ui.title.mission.notFetched", nextKey: "save.next.connect" });
+              return;
+            }
+            options.notify({ tone: "done", textKey: "ui.title.mission.renewing" });
+            if (!(await renewal.begin(missionId))) options.notify({ tone: "failed", textKey: "ui.title.mission.notRenewed", nextKey: "save.next.reloadPage" });
             return;
           }
         }

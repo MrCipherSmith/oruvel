@@ -68,6 +68,8 @@ export interface OfferedMission {
 export interface FrontState {
   /** Null when there is no save that can be loaded. */
   readonly continueSave: ContinueSave | null;
+  /** The story waits at a mission that has no town yet: "Continue" begins it, and `continueSave` is null. It is among the `offered` too. */
+  readonly nextMission?: OfferedMission;
   /** The newest good save of each other mission: the towns to go on with beside that one. Left out while there is none. */
   readonly towns?: readonly ContinueSave[];
   readonly cities: readonly SaveCity[];

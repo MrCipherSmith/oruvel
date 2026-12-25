@@ -134,9 +134,9 @@ export function goodNewestFirst(cities: readonly SaveCity[]): { readonly city: S
   return found.sort((a, b) => b.save.savedAtMs - a.save.savedAtMs);
 }
 
-/** The most recent save that can be loaded, of any kind and any city (FR-SAVE-01). */
-export function newestGood(cities: readonly SaveCity[]): ContinueSave | null {
-  const first = goodNewestFirst(cities)[0];
+/** The most recent save that can be loaded, of any kind and any city (FR-SAVE-01), or of those the mission of which is not among the `won`, given by their title keys. */
+export function newestGood(cities: readonly SaveCity[], won: readonly TextKey[] = []): ContinueSave | null {
+  const first = goodNewestFirst(cities).find(({ city }) => !won.includes(city.missionKey));
   if (first === undefined || first.save.year === null || first.save.dayOfYear === null) return null;
   return { saveId: first.save.id, townKey: first.city.townKey, year: first.save.year, dayOfYear: first.save.dayOfYear };
 }

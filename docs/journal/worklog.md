@@ -326,3 +326,8 @@ This repository starts from one commit, so the earlier steps are listed here onc
   (`D_townspeople_give_way`).
 - The efficiency player of browser round 3 played mission 1 to its victory
   (`docs/playtest/browser-round-3/efficiency-player.md`): no blocking fault, five smaller ones.
+- Mission 2 could not be opened from a page of the version before (`fix/new-version-on-title`): the
+  site had dropped its files and the title offered no new version. Now the title takes a new version
+  by itself, a release keeps the older files for three days, and the message names the real cause
+  (`D_new_version_by_itself`). "Continue" goes on with the story, not with a town that is finished
+  (`D_continue_the_story`).

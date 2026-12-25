@@ -130,11 +130,27 @@ describe("title screen", () => {
       onNewGame: (id) => calls.push(`new ${id ?? ""}`),
     });
     expect(buttons()).toEqual(["title-continue", "title-town-0", "title-mission-m02_clay_and_reed", "title-new", "title-load", "title-settings"]);
-    expect(text("title-town-0")).toMatch(/^Продолжить: .*год 2$/);
+    expect(text("title-town-0")).toMatch(/^Город .*год 2$/);
     expect(text("title-mission-m02_clay_and_reed")).toMatch(/^«.*» заново$/);
     act(() => find("title-town-0").click());
     act(() => find("title-mission-m02_clay_and_reed").click());
     expect(calls).toEqual(["continue city-2/auto/0", "new m02_clay_and_reed"]);
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("goes on with the story when the mission before is won and the next has no town yet (D_continue_the_story)", () => {
+    show({
+      continueSave: null,
+      nextMission: { id: "m02_clay_and_reed", titleKey: "mission.m02_clay_and_reed.title" },
+      towns: [{ saveId: "city-1/auto/0", townKey: "mission.m01_first_furrow.town", year: 7, dayOfYear: 0 }],
+      offered: [{ id: "m02_clay_and_reed", titleKey: "mission.m02_clay_and_reed.title" }],
+      onNewGame: (id) => calls.push(`new ${id ?? ""}`),
+    });
+    expect(buttons()).toEqual(["title-continue-story", "title-town-0", "title-new", "title-load", "title-settings"]);
+    expect(text("title-continue-story")).toBe("ПродолжитьМиссия «Глина и тростник»");
+    act(() => find("title-continue-story").click());
+    act(() => find("title-town-0").click());
+    expect(calls).toEqual(["new m02_clay_and_reed", "continue city-1/auto/0"]);
     expect(takeMissingKeys()).toEqual([]);
   });
 

@@ -19,7 +19,7 @@ import type { SaveDoc } from "@rc/sim-core";
 import type { GameMenuBridge, GameMenuState, OfferedMission, SaveNoticeSample } from "@rc/ui";
 
 import { checkpointRing, freeManualSlot, quickSaveOf, quickSlot, type MissionNames } from "./cities";
-import { copyFileName, createFrontBridge, type FilePort, type FrontNotice } from "./frontBridge";
+import { copyFileName, createFrontBridge, type FilePort, type FrontNotice, type Renewal } from "./frontBridge";
 import type { StartIntent } from "./startPlan";
 import { SAVE_TUNABLES, type SaveTunables } from "./tunables";
 
@@ -40,6 +40,7 @@ export interface SaveSessionOptions<S> {
   /** The later missions the player has reached, and what fetches one: as for the title (`frontBridge.ts`). */
   readonly offered?: () => Promise<readonly OfferedMission[]>;
   readonly prepare?: (missionId: string) => Promise<unknown>;
+  readonly renewal?: Renewal;
   /** The save the running city was opened from, or null for a new city. */
   readonly openedFrom: string | null;
   /** The town as it is at this moment, copied before the call returns, and what its envelope says. */
@@ -189,6 +190,7 @@ export function createSaveSession<S>(options: SaveSessionOptions<S>): SaveSessio
     revive: options.revive, files, running: options.missionId,
     ...(options.offered === undefined ? {} : { offered: options.offered }),
     ...(options.prepare === undefined ? {} : { prepare: options.prepare }),
+    ...(options.renewal === undefined ? {} : { renewal: options.renewal }),
     open(start) {
       void leaveFor(start.kind === "new" ? { kind: "new", ...(start.mission === undefined ? {} : { mission: start.mission }) } : { kind: "load", slotId: start.loaded.slotId }, start.kind === "new" ? undefined : start.loaded.slotId);
     },

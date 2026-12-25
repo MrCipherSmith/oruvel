@@ -133,3 +133,16 @@ describe("townsBeside", () => {
     expect(townsBeside([], null)).toEqual([]);
   });
 });
+
+describe("newestGood after a win", () => {
+  const save = (id: string, savedAtMs: number): SaveEntry => ({ id, kind: "auto", year: 2, dayOfYear: 3, population: 10, playSeconds: 60, savedAtMs, condition: "good" });
+  const city = (id: string, mission: "m01" | "m02", savedAtMs: number): SaveCity =>
+    ({ id, townKey: `mission.${mission}.town`, missionKey: `mission.${mission}.title`, saves: [save(`${id}/auto/0`, savedAtMs)] });
+
+  it("takes the newest town of a mission that is not won, also when the finished town was visited later (D_continue_the_story)", () => {
+    const cities = [city("city-1", "m01", 900), city("city-2", "m02", 500)];
+    expect(newestGood(cities)?.saveId).toBe("city-1/auto/0");
+    expect(newestGood(cities, ["mission.m01.title"])?.saveId).toBe("city-2/auto/0");
+    expect(newestGood(cities, ["mission.m01.title", "mission.m02.title"])).toBeNull();
+  });
+});

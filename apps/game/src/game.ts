@@ -686,6 +686,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     missionId: mission.id,
     offered: async () => offeredMissions(params.allMissions ? CAMPAIGN.map((one) => one.id) : await readWon(start.storage)),
     prepare: loadMission,
+    renewal: start.renewal,
     openedFrom: opened?.slotId ?? null,
     snapshot,
     maySave: () => mayReplaceSaves && maySave(crash),

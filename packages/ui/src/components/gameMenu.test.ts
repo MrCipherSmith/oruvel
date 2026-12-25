@@ -391,7 +391,7 @@ describe("the other towns in the menu", () => {
       ],
     });
     click("menu-button");
-    expect(find("menu-town-0").textContent).toMatch(/^Продолжить: Навеф.*год 5$/);
+    expect(find("menu-town-0").textContent).toMatch(/^Город Навеф.*год 5$/);
     expect(query("menu-mission-m01_first_furrow")).toBeNull();
     calls = [];
     click("menu-mission-m02_clay_and_reed");

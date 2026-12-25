@@ -54,6 +54,15 @@ printf '%s\n' "$SHA" > "$OUT/version.txt"
 NAME="$(date -u +%Y%m%dT%H%M%SZ)-${SHA:0:10}"
 cp -a "$OUT" "$ROOT/releases/$NAME"
 
+# A page that was opened before this release still asks for its own files by their hashed
+# names. They stay for three days, as hard links, so that each is on the disk once.
+if [ -d "$ROOT/current/assets" ]; then
+  find "$ROOT/current/assets/" -maxdepth 1 -type f -mtime -3 -print0 | while IFS= read -r -d '' FILE; do
+    KEPT="$ROOT/releases/$NAME/assets/$(basename "$FILE")"
+    [ -e "$KEPT" ] || ln "$FILE" "$KEPT"
+  done
+fi
+
 # Atomic switch: a visitor gets either the old release or the new one, never a mix.
 ln -sfn "releases/$NAME" "$ROOT/current.new"
 mv -Tf "$ROOT/current.new" "$ROOT/current"

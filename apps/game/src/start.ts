@@ -22,7 +22,7 @@ import { readGameParams } from "./pageMode";
 import type { AppUpdate } from "./pwa";
 import { browserFiles, browserProtection } from "./saves/browserPorts";
 import { folderOf, listCities, nextCityFolder } from "./saves/cities";
-import { createFrontBridge, openNewest, type FrontNotice } from "./saves/frontBridge";
+import { createFrontBridge, openNewest, type FrontNotice, type Renewal } from "./saves/frontBridge";
 import { reviveWithItsMission } from "./saves/revive";
 import { leaveIntent, planStart, takeIntent, type IntentStore, type StartIntent } from "./saves/startPlan";
 import { SAVE_TUNABLES } from "./saves/tunables";
@@ -67,6 +67,8 @@ export interface GameStart {
   readonly soundContext: ReturnType<typeof sharedContext>;
   /** Starts the page again as the intent says. False when that cannot be done; nothing was started then. */
   leave(intent: StartIntent): boolean;
+  /** For a mission whose files the site no longer has, because it serves a newer version. */
+  readonly renewal: Renewal;
 }
 
 /** The title's picture waits so long at most for the list of saves. */
@@ -148,8 +150,20 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
   const leave = (intent: StartIntent): boolean => {
     // Without the tab's storage only the title can be reached: a bare address opens it anyway.
     if (!leaveIntent(sessionStore(), intent) && intent.kind !== "title") return false;
-    window.location.reload();
+    // The page starts anew anyway: a version of the game that waits comes with it (D_new_version_by_itself).
+    void update.then((app) => app.apply()).catch(() => false).then((applied) => {
+      if (!applied) window.location.reload();
+    });
     return true;
+  };
+  const renewal: Renewal = {
+    needed: async () => (await update).outdated(),
+    async begin(mission) {
+      if (!leaveIntent(sessionStore(), { kind: "new", mission })) return false;
+      const renewed = await (await update).renew();
+      if (!renewed) takeIntent(sessionStore());
+      return renewed;
+    },
   };
 
   settings.connectData({
@@ -180,9 +194,10 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
   const begin = async (city: OpenedCity, afterGesture = false): Promise<void> => {
     cityOpened = true;
     window.clearTimeout(stopNotice);
+    delete noticeCard.dataset["place"];
     showNotice(noticeCard, { text: t("ui.page.loading") });
     const [{ startGame }, mission] = await Promise.all([import("./game.js"), loadMission(city.missionId)]);
-    const town = await startGame(update, { mission, saves, storage, gate, city, afterGesture, music, settings, soundContext, leave });
+    const town = await startGame(update, { mission, saves, storage, gate, city, afterGesture, music, settings, soundContext, leave, renewal });
     // The town's first frame is drawn in the coming animation frame, before this is called in it.
     window.requestAnimationFrame(() => {
       picture?.close();
@@ -192,10 +207,24 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
 
   // ---- The title and the saves screen ----
   let front: FrontHandle | null = null;
+  // A new version that is downloaded while the title is only looked at is taken at once; after
+  // the first press the page does not move by itself, and the version comes with the next town.
+  let versionWaits = false;
+  let pressed = false;
+  for (const kind of ["pointerdown", "keydown"] as const) window.addEventListener(kind, () => (pressed = true), { capture: true, once: true });
+  const takeVersion = ({ needRefresh, applying }: AppUpdate["state"]): void => {
+    versionWaits = needRefresh;
+    if (needRefresh && !applying && !pressed && !cityOpened && front !== null) leave({ kind: "title" });
+  };
+  void update.then((app) => {
+    app.onChange(takeVersion);
+    takeVersion(app.state);
+  }).catch(() => undefined);
   const notify = (notice: FrontNotice | null): void => {
     if (cityOpened) return; // the card is the town's from here on
     window.clearTimeout(stopNotice);
     if (notice === null) return showNotice(noticeCard, null);
+    noticeCard.dataset["place"] = "front";
     const { action } = notice;
     showNotice(noticeCard, {
       text: [t(notice.textKey, notice.textParams), ...(notice.nextKey === undefined ? [] : [t(notice.nextKey)])].join(" "),
@@ -213,8 +242,12 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
       files: browserFiles(),
       protect: browserProtection,
       offered: async () => offeredMissions(params.allMissions ? CAMPAIGN.map((mission) => mission.id) : await readWon(storage)),
+      won: () => readWon(storage),
       prepare: loadMission,
+      renewal,
       open(start) {
+        // Nothing runs yet: a waiting version is taken now, and opens the town.
+        if (versionWaits && leave(start.kind === "loaded" ? { kind: "load", slotId: start.loaded.slotId } : { kind: "new", mission: start.mission ?? FIRST_MISSION })) return;
         front?.unmount();
         front = null;
         root.hidden = true;

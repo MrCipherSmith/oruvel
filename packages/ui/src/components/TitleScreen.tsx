@@ -19,6 +19,7 @@ export interface TitleScreenProps {
   readonly version: string;
   /** The most recent good save, or null when there is none. */
   readonly continueSave: ContinueSave | null;
+  readonly nextMission?: OfferedMission | undefined;
   readonly onContinue: (saveId: string) => void;
   /** The towns of the other missions, each by its newest good save. */
   readonly towns?: readonly ContinueSave[];
@@ -64,7 +65,7 @@ function Rule() {
   );
 }
 
-export function TitleScreen({ calendar, version, continueSave, towns = [], offered = [], onContinue, onNewGame, onLoad, onSettings }: TitleScreenProps) {
+export function TitleScreen({ calendar, version, continueSave, nextMission, towns = [], offered = [], onContinue, onNewGame, onLoad, onSettings }: TitleScreenProps) {
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     first.current?.focus({ preventScroll: true });
@@ -86,7 +87,17 @@ export function TitleScreen({ calendar, version, continueSave, towns = [], offer
           <p class={styles.tagline}>{t("ui.title.tagline")}</p>
         </header>
         <nav class={styles.menu} aria-label={t("ui.title.menu")}>
-          {continueSave === null ? (
+          {continueSave === null && nextMission !== undefined ? (
+            <button ref={first} type="button" class={`${plate.button} ${styles.primary}`} data-testid="title-continue-story" onClick={() => onNewGame(nextMission.id)}>
+              <span class={styles.primaryText}>
+                <span class={styles.primaryLabel}>{t("ui.title.continue")}</span>
+                <span class={styles.primaryNote}>{t("ui.title.mission", { mission: { key: nextMission.titleKey } })}</span>
+              </span>
+              <span class={styles.arrow}>
+                <FrontGlyph name="forward" />
+              </span>
+            </button>
+          ) : continueSave === null ? (
             <button ref={first} type="button" class={`${plate.button} ${styles.primary}`} data-testid="title-new" onClick={() => onNewGame()}>
               <span class={styles.primaryText}>
                 <span class={styles.primaryLabel}>{t("ui.title.new")}</span>
@@ -116,10 +127,10 @@ export function TitleScreen({ calendar, version, continueSave, towns = [], offer
             {towns.map((town, index) =>
               entry(`title-town-${String(index)}`, t("ui.title.town", { town: { key: town.townKey } }), () => onContinue(town.saveId), gameDateText(calendar, town.year, town.dayOfYear)),
             )}
-            {offered.map(({ id, titleKey, begun }) =>
+            {offered.filter(({ id }) => continueSave !== null || id !== nextMission?.id).map(({ id, titleKey, begun }) =>
               entry(`title-mission-${id}`, t(begun === true ? "ui.title.mission.again" : "ui.title.mission", { mission: { key: titleKey } }), () => onNewGame(id)),
             )}
-            {continueSave === null ? null : entry("title-new", t("ui.title.new"), () => onNewGame())}
+            {continueSave === null && nextMission === undefined ? null : entry("title-new", t("ui.title.new"), () => onNewGame())}
             {entry("title-load", t("ui.title.load"), onLoad)}
             {onSettings === undefined ? null : entry("title-settings", t("ui.title.settings"), onSettings)}
           </ul>

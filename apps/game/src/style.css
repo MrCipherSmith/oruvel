@@ -209,6 +209,10 @@ html[data-rc-window="low"] #notice {
   top: calc(var(--rc-view-top) + var(--rc-safe-top, 0px) + 52px);
   max-height: calc(var(--rc-view-height) - 60px);
 }
+/* On the title and the saves nothing stands at the top but the game's name: the card stays over it. */
+html #notice[data-place="front"] {
+  top: calc(var(--rc-view-top) + var(--rc-safe-top, 0px) + 10px);
+}
 /* The dev pages' card of a new version; the game's own is one of the interface's notices. */
 #update {
   left: calc(var(--rc-view-left) + var(--rc-safe-left, 0px) + 10px);

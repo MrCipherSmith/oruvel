@@ -8,6 +8,8 @@
 
 import { registerSW } from "virtual:pwa-register";
 
+import { isOtherBuild } from "./otherBuild";
+
 /** Saves the running game before an update. A rejection cancels the update. */
 export type SaveBeforeUpdate = () => Promise<void>;
 
@@ -35,6 +37,14 @@ export interface AppUpdate {
   apply(): Promise<boolean>;
   /** Asks the server for a new build now. Also done once an hour (INF-S2). */
   check(): Promise<void>;
+  /** Whether the site serves another build than this page: its files may be gone. False when that cannot be learned. */
+  outdated(): Promise<boolean>;
+  /**
+   * For a page that found itself outdated: waits until the new build is downloaded and applies
+   * it; where no service worker keeps the page, saves and reloads. False when the new build did
+   * not come in time or the save failed: nothing was reloaded.
+   */
+  renew(): Promise<boolean>;
 }
 
 const HOURLY_MS = 60 * 60 * 1000;
@@ -44,6 +54,11 @@ const HOURLY_MS = 60 * 60 * 1000;
  * this delay. By then the game is saved and the player has asked for the reload.
  */
 const RELOAD_FALLBACK_MS = 3000;
+/** A new build is about 5 MB: so long a page waits for it when the player asked for something only it has. */
+const RENEW_WAIT_MS = 90_000;
+const RENEW_LOOK_MS = 250;
+/** Written by the release script (deploy/server/release.sh). */
+const VERSION_FILE = "version.txt";
 
 function describe(error: unknown): string {
   return error instanceof Error ? `${error.name}: ${error.message}` : String(error);
@@ -103,6 +118,32 @@ export function startAppUpdate(enabled: boolean): AppUpdate {
     });
   }
 
+  const apply = async (): Promise<boolean> => {
+    if (activateWaiting === null || !state.needRefresh || state.applying) return false;
+    state.applying = true;
+    state.error = null;
+    changed();
+    if (!(await saved())) return false;
+    await activateWaiting(true);
+    window.setTimeout(() => {
+      window.location.reload();
+    }, RELOAD_FALLBACK_MS);
+    return true;
+  };
+
+  /** Saves the running game; what went wrong is in the state. */
+  const saved = async (): Promise<boolean> => {
+    try {
+      await saveBeforeUpdate();
+      return true;
+    } catch (error) {
+      state.applying = false;
+      state.error = describe(error);
+      changed();
+      return false;
+    }
+  };
+
   return {
     state,
     onChange(listener) {
@@ -111,26 +152,28 @@ export function startAppUpdate(enabled: boolean): AppUpdate {
     setSaveBeforeUpdate(save) {
       saveBeforeUpdate = save;
     },
-    async apply() {
-      if (activateWaiting === null || !state.needRefresh || state.applying) {
-        return false;
-      }
-      state.applying = true;
-      state.error = null;
-      changed();
+    apply,
+    async outdated() {
       try {
-        await saveBeforeUpdate();
-      } catch (error) {
-        state.applying = false;
-        state.error = describe(error);
-        changed();
+        const answer = await fetch(VERSION_FILE, { cache: "no-store" });
+        return answer.ok && isOtherBuild(await answer.text(), __BUILD_ID__);
+      } catch {
         return false;
       }
-      await activateWaiting(true);
-      window.setTimeout(() => {
+    },
+    async renew() {
+      if (registration === null) {
+        if (!(await saved())) return false;
         window.location.reload();
-      }, RELOAD_FALLBACK_MS);
-      return true;
+        return true;
+      }
+      const until = Date.now() + RENEW_WAIT_MS;
+      await check();
+      while (!state.needRefresh) {
+        if (Date.now() > until) return false;
+        await new Promise((done) => window.setTimeout(done, RENEW_LOOK_MS));
+      }
+      return apply();
     },
     check,
   };

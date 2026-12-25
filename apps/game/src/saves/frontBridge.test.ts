@@ -6,12 +6,12 @@ import type { FrontState, OfferedMission } from "@rc/ui";
 import { describe, expect, it } from "vitest";
 
 import { autosaveRing, checkpointRing, quickSlot } from "./cities";
-import { PROTECTION_META, copyFileName, createFrontBridge, openNewest, type CityStart, type FrontNotice } from "./frontBridge";
-import { content, damage, fromNewerVersion, memoryFiles, missions, revive, stampOf, testStore, town, type TestStore } from "./testSupport";
+import { PROTECTION_META, copyFileName, createFrontBridge, openNewest, type CityStart, type FrontBridgeOptions, type FrontNotice } from "./frontBridge";
+import { MISSION, content, damage, fromNewerVersion, memoryFiles, missions, revive, stampOf, testStore, town, type TestStore } from "./testSupport";
 
 const { calendar } = content;
 
-function setup(store: TestStore = testStore(), protect?: () => Promise<boolean | null>, later: { offered?: () => Promise<readonly OfferedMission[]>; prepare?: (id: string) => Promise<unknown> } = {}) {
+function setup(store: TestStore = testStore(), protect?: () => Promise<boolean | null>, later: Partial<Pick<FrontBridgeOptions<Sim>, "offered" | "prepare" | "renewal" | "won">> = {}) {
   const files = memoryFiles();
   const opened: CityStart<Sim>[] = [];
   const notices: (FrontNotice | null)[] = [];
@@ -413,6 +413,27 @@ describe("a later mission of the front bridge", () => {
     expect(f.opened).toEqual([{ kind: "new", folder: "city-1", mission: second.id }]);
   });
 
+  it("is what goes on after a win, and the finished town stands beside it (D_continue_the_story)", async () => {
+    const store = testStore();
+    await played(store);
+    const won = (): Promise<readonly string[]> => Promise.resolve([MISSION]);
+    const f = setup(store, undefined, { won, offered: () => Promise.resolve([second]) });
+    await f.bridge.idle();
+    expect(f.bridge.state()).toMatchObject({ continueSave: null, nextMission: second, offered: [second], towns: [{ saveId: "city-1/auto/1", townKey: "mission.m01.town" }] });
+    // Nothing waits: the story has come to its end, and the newest town is what there is.
+    const last = setup(store, undefined, { won });
+    await last.bridge.idle();
+    expect(last.bridge.state().continueSave?.saveId).toBe("city-1/auto/1");
+    expect(last.bridge.state().nextMission).toBeUndefined();
+    // Nothing won yet: a mission that is offered for trying does not push the town aside, nor "New game".
+    const trying = setup(store, undefined, { won: () => Promise.resolve([]), offered: () => Promise.resolve([second]) });
+    await trying.bridge.idle();
+    expect(trying.bridge.state().continueSave?.saveId).toBe("city-1/auto/1");
+    const empty = setup(testStore(), undefined, { won: () => Promise.resolve([]), offered: () => Promise.resolve([second]) });
+    await empty.bridge.idle();
+    expect(empty.bridge.state().nextMission).toBeUndefined();
+  });
+
   it("says of a mission with a town among the saves that it was begun", async () => {
     const store = testStore();
     await played(store);
@@ -428,5 +449,24 @@ describe("a later mission of the front bridge", () => {
     await f.bridge.idle();
     expect(f.opened).toEqual([]);
     expect(f.lastNotice()).toMatchObject({ tone: "failed", textKey: "ui.title.mission.notFetched", nextKey: "save.next.connect" });
+  });
+
+  it("that the site has only in a newer version is begun there; a lost network is told as such (D_new_version_by_itself)", async () => {
+    const begun: string[] = [];
+    const press = async (needed: boolean, works: boolean): Promise<unknown> => {
+      const f = setup(testStore(), undefined, {
+        prepare: () => Promise.reject(new Error("404")),
+        renewal: { needed: () => Promise.resolve(needed), begin: (mission) => (begun.push(mission), Promise.resolve(works)) },
+      });
+      f.bridge.newGame(second.id);
+      await f.bridge.idle();
+      expect(f.opened).toEqual([]);
+      return f.lastNotice();
+    };
+    expect(await press(false, true)).toMatchObject({ textKey: "ui.title.mission.notFetched" });
+    expect(begun).toEqual([]);
+    expect(await press(true, true)).toMatchObject({ tone: "done", textKey: "ui.title.mission.renewing" });
+    expect(begun).toEqual([second.id]);
+    expect(await press(true, false)).toMatchObject({ tone: "failed", textKey: "ui.title.mission.notRenewed", nextKey: "save.next.reloadPage" });
   });
 });
