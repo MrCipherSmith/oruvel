@@ -78,8 +78,6 @@
 }
 
 /* Calm picture: the turn of the view itself is the sign. */
-@media (prefers-reduced-motion: reduce) {
-  .blink {
-    animation: none;
-  }
+:global(html[data-rc-calm="yes"]) .blink {
+  animation: none;
 }

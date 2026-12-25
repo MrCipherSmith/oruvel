@@ -3,6 +3,7 @@
 // the spike lives at `@rc/render-babylon/spike-scene`.
 export {
   createGameView,
+  type ContextNews,
   type DemolishThing,
   type FigureStage,
   HEIGHT_STEP_UNITS,
@@ -12,6 +13,7 @@ export {
   type GameViewEvent,
   type GameViewInfo,
   type GameViewOptions,
+  type GameViewQuality,
   type GameViewStats,
   type AreaRect,
   type GhostRequest,

@@ -192,7 +192,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: 2.25rem;
+  min-block-size: 2.75rem;
   padding: 0.25rem 0.875rem;
   border: var(--rc-hairline) solid var(--rc-line);
   border-radius: calc(var(--rc-radius) - 0.125rem);
@@ -274,8 +274,9 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  margin: -0.25rem -0.25rem 0 0;
   border-radius: calc(var(--rc-radius) - 0.125rem);
   color: var(--rc-text-muted);
 }
@@ -305,7 +306,7 @@
 }
 
 :global(html[data-rc-window="low"]) .entry {
-  min-block-size: 2.5rem;
+  min-block-size: 2.75rem;
   padding-block: 0.1875rem;
 }
 
@@ -370,11 +371,6 @@
 /* The line about a save is as wide as the map's row. */
 :global(html[data-rc-window="tall"]) .notice {
   inline-size: auto;
-}
-
-:global(html[data-rc-window="tall"]) .noticeClose {
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
 }
 
 /* The keys: a row for each thing they do, its words at the left and its caps at the right. */

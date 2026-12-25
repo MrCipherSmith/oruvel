@@ -461,8 +461,9 @@ describe("front screens over the mock bridge", () => {
     expect(text("title-continue-town")).toBe("Техал");
     click("title-continue");
     click("title-new");
-    click("title-settings");
-    expect(bridge.calls).toEqual(["continue tehal-auto-2", "new", "settings"]);
+    // Without the shell's settings behind it the title has no such entry.
+    expect(query("title-settings")).toBeNull();
+    expect(bridge.calls).toEqual(["continue tehal-auto-2", "new"]);
     click("title-load");
     expect(query("title-screen")).toBeNull();
     expect(text("saves-summary")).toBe("3 города · 8 сохранений");

@@ -34,6 +34,8 @@ export class PlaceMark {
   private readonly rings: readonly [Mesh, Mesh];
   private left = 0;
   private age = 0;
+  /** The calm picture: the second ring stands half way out and does not pulse. */
+  still = false;
 
   constructor(scene: Scene, private readonly field: GroundField, private readonly tuning: ViewSignsDef) {
     const material = new StandardMaterial("mark", scene);
@@ -86,7 +88,7 @@ export class PlaceMark {
       return;
     }
     const turn = (this.age * 100) / this.tuning.markPulseHundredths;
-    const share = turn - Math.floor(turn);
+    const share = this.still ? 0.5 : turn - Math.floor(turn);
     const scale = 1 + SWELL * share;
     this.rings[1].scaling.set(scale, 1, scale);
     this.rings[1].visibility = 1 - share;

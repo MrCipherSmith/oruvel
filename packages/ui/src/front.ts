@@ -73,8 +73,6 @@ export interface FrontBridge {
   subscribe(listener: (state: FrontState) => void): () => void;
   continueGame(saveId: string): void;
   newGame(): void;
-  /** Absent while there are no settings to open: the title then offers none. */
-  openSettings?(): void;
   loadSave(saveId: string): void;
   /** "Keep a copy": the shell asks where to write the file (FR-SAVE-06). */
   exportSave(saveId: string): void;
@@ -85,4 +83,4 @@ export interface FrontBridge {
   dismissStorageNotice(): void;
 }
 
-export type FrontScreenName = "title" | "saves";
+export type FrontScreenName = "title" | "saves" | "settings";

@@ -7,7 +7,8 @@ import { chooseCardAt, closeTopLayer, connectBridge, dismissRefusal, foldTray, r
 import type { BuildCategoryId, UiBridge, UiSample } from "./bridge";
 import { App } from "./components/App";
 import styles from "./components/App.module.css";
-import { askQuickLoad, connectGameMenu, menuPage, showMenuPage } from "./gameMenu";
+import { askQuickLoad, connectGameMenu, menuPage, quickSaveKey, showMenuPage } from "./gameMenu";
+import { connectNewVersion } from "./newVersion";
 import { connectControls } from "./controls";
 import { connectGuidance } from "./guidance"; // guidance
 import { connectOverview } from "./overview";
@@ -49,6 +50,8 @@ export interface UiHandle {
   openMenu(): void;
   /** The quick-load key: asks whether to load the quick save. */
   askQuickLoad(): void;
+  /** The quick-save key: saves from under the menu too, which then closes. */
+  quickSave(): void;
   /** Two fingers turned the view by a quarter: the camera buttons give a small sign of it. */
   viewTwisted(direction: 1 | -1): void;
   unmount(): void;
@@ -112,6 +115,7 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
     toggleBook,
     openMenu: () => showMenuPage("menu"),
     askQuickLoad,
+    quickSave: quickSaveKey,
     viewTwisted(direction) {
       store.viewTwist.value = { direction, count: (store.viewTwist.value?.count ?? 0) + 1 };
     },
@@ -121,6 +125,7 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
       connectGuidance(null); // guidance
       connectVoice(null); // voice
       connectMusic(null);
+      connectNewVersion(null);
       connectControls(null);
       connectOverview(null);
       connectGameMenu(null);

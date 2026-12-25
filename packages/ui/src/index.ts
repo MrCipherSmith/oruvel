@@ -69,5 +69,11 @@ export type { ControlsBridge, ControlsSnapshot, KeyRow, MapPaceChoice } from "./
 export { connectOverview } from "./overview";
 export type { LayerSample, LayerStep, OverviewBridge, OverviewFrame, OverviewSample } from "./overview";
 // --- controls on a computer: end ---
+// --- the settings (one sheet for the menu and the title): begin ---
+export { calmPicture } from "./calm";
+export { connectSettings, PICTURE_PRESETS } from "./settings";
+export type { KeptData, PicturePreset, ResettablePage, SettingsBridge, SettingsPageName, SettingsSnapshot } from "./settings";
+// --- the settings: end ---
 export { connectGameMenu } from "./gameMenu";
+export { connectNewVersion, type NewVersionBridge, type NewVersionState } from "./newVersion";
 export type { GameMenuBridge, GameMenuPage, GameMenuState, SaveNoticeSample } from "./gameMenu";

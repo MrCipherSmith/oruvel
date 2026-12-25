@@ -1,20 +1,18 @@
 // @vitest-environment happy-dom
 // The menu of a running game: its button, its list, the name of a save, the question before
 // a quick load, the notice after a save, and the entries of the front screens that changed
-// with it (the title without settings, a quick save and a numbered city in the saves list).
+// with it (a quick save and a numbered city in the saves list).
 import { h, render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { closeTopLayer } from "../actions";
 import type { SaveCity, SaveEntry } from "../front";
-import { askQuickLoad, connectGameMenu, menuPage, type GameMenuBridge, type GameMenuState, type SaveNoticeSample } from "../gameMenu";
-import { connectControls, type ControlsSnapshot } from "../controls";
-import { connectMapScroll, type MapScrollChoice } from "../mapScroll";
+import { askQuickLoad, connectGameMenu, menuPage, quickSaveKey, type GameMenuBridge, type GameMenuState, type SaveNoticeSample } from "../gameMenu";
+import { connectNewVersion, type NewVersionState } from "../newVersion";
 import { shippedCalendar } from "../mock/mockCalendar";
-import { connectMusic, type MusicSnapshot } from "../music";
 import { setCatalogueOverride, setLanguage, takeMissingKeys } from "../text/runtime";
-import { GameMenu, MenuButton, SaveNotice } from "./GameMenu";
+import { GameMenu, MenuButton, NewVersionCard, SaveNotice } from "./GameMenu";
 import { SavesScreen } from "./SavesScreen";
 import { TitleScreen } from "./TitleScreen";
 
@@ -82,7 +80,7 @@ function connect(start: Partial<GameMenuState> = {}): void {
 }
 
 function Shell() {
-  return h("div", null, h(MenuButton, null), h(SaveNotice, null), h(GameMenu, null));
+  return h("div", null, h(MenuButton, null), h(SaveNotice, null), h(NewVersionCard, null), h(GameMenu, null));
 }
 
 beforeEach(() => {
@@ -99,10 +97,41 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => {
-    connectMapScroll(null);
-    connectMusic(null);
     connectGameMenu(null);
     render(null, root);
+  });
+});
+
+describe("the card of a new version", () => {
+  it("offers to save and reload, says when the town was not saved, gives way to a word about a save, and can be put away", () => {
+    connect();
+    let tell: ((state: NewVersionState | null) => void) | null = null;
+    const say = (state: NewVersionState | null): void => act(() => tell?.(state)) as unknown as void;
+    act(() =>
+      connectNewVersion({
+        subscribe(listener) {
+          tell = listener;
+          listener(null);
+          return () => undefined;
+        },
+        apply: () => void calls.push("apply"),
+      }),
+    );
+    expect(query("update-card")).toBeNull();
+    say("ready");
+    click("update-apply");
+    expect(calls).toEqual(["apply"]);
+    say("saving");
+    expect((find("update-apply") as HTMLButtonElement).disabled).toBe(true);
+    say("failed");
+    expect(find("update-card").textContent).toContain("не сохранился");
+    send({ notice: { id: 1, tone: "done", textKey: "ui.save.done.quick" } });
+    expect(query("update-card")).toBeNull();
+    send({ notice: null });
+    click("update-close");
+    expect(query("update-card")).toBeNull();
+    act(() => connectNewVersion(null));
+    expect(takeMissingKeys()).toEqual([]);
   });
 });
 
@@ -123,120 +152,6 @@ describe("the menu button", () => {
 });
 
 describe("the menu", () => {
-  it("has the music's setting: a slider that is off with the switch, and nothing without a shell behind it", () => {
-    connect();
-    click("menu-button");
-    expect(query("music-row")).toBeNull();
-    let setting: MusicSnapshot = { volumePercent: 50, muted: false };
-    let tell: ((next: MusicSnapshot) => void) | null = null;
-    const change = (patch: Partial<MusicSnapshot>): void => {
-      setting = { ...setting, ...patch };
-      tell?.(setting);
-    };
-    act(() => {
-      connectMusic({
-        subscribe(listener) {
-          tell = listener;
-          listener(setting);
-          return () => {
-            tell = null;
-          };
-        },
-        setVolume: (volumePercent) => change({ volumePercent }),
-        setMuted: (muted) => change({ muted }),
-      });
-    });
-    const slider = find("music-volume") as HTMLInputElement;
-    expect(slider.value).toBe("50");
-    expect(slider.getAttribute("aria-valuetext")).toBe("Громкость музыки: 50 %");
-    act(() => {
-      slider.value = "35";
-      slider.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    expect(setting.volumePercent).toBe(35);
-    expect(find("music-mute").textContent).toBe("включена");
-    click("music-mute");
-    expect(setting).toEqual({ volumePercent: 35, muted: true });
-    expect(find("music-mute").textContent).toBe("выключена");
-    expect(find("music-mute").getAttribute("aria-label")).toBe("Включить музыку");
-    expect((find("music-volume") as HTMLInputElement).disabled).toBe(true);
-    expect(takeMissingKeys()).toEqual([]);
-  });
-
-  it("has a row for what scrolling over the map does: it names the setting, and a press takes the next one", () => {
-    connect();
-    click("menu-button");
-    // Without a shell behind the setting the menu has no such row.
-    expect(query("menu-controls")).toBeNull();
-    let choice: MapScrollChoice = "auto";
-    let tell: ((choice: MapScrollChoice) => void) | null = null;
-    const order: readonly MapScrollChoice[] = ["auto", "zoom", "pan"];
-    act(() => {
-      connectMapScroll({
-        subscribe(listener) {
-          tell = listener;
-          listener(choice);
-          return () => {
-            tell = null;
-          };
-        },
-        next() {
-          choice = order[(order.indexOf(choice) + 1) % order.length] ?? "auto";
-          tell?.(choice);
-        },
-      });
-    });
-    click("menu-controls");
-    expect(find("menu-scroll").textContent).toBe("Прокрутка над картойПо устройству: колесо приближает, два пальца двигают карту. Нажмите, чтобы сменить");
-    click("menu-scroll");
-    expect(find("menu-scroll").textContent).toContain("Всегда приближает и отдаляет");
-    click("menu-scroll");
-    expect(find("menu-scroll").textContent).toContain("Всегда двигает карту");
-    click("menu-scroll");
-    expect(find("menu-scroll").textContent).toContain("По устройству");
-    // The row changes a setting and leaves the page open; its way back is the list.
-    expect(query("menu-controls-page")).not.toBeNull();
-    click("controls-back");
-    expect(query("game-menu")).not.toBeNull();
-    expect(takeMissingKeys()).toEqual([]);
-  });
-
-  it("has a page of controls: the window's edge and the pace of the map, and the keys as the shell names them", () => {
-    connect();
-    click("menu-button");
-    let now: ControlsSnapshot = { edgeScroll: true, pace: "usual" };
-    let tell: ((now: ControlsSnapshot) => void) | null = null;
-    const change = (patch: Partial<ControlsSnapshot>): void => {
-      now = { ...now, ...patch };
-      tell?.(now);
-    };
-    act(() => {
-      connectControls({
-        keys: [{ labelKey: "ui.keys.move", caps: ["W", "A"] }, { labelKey: "ui.keys.category", caps: ["1", "9"], range: true }],
-        subscribe(listener) {
-          tell = listener;
-          listener(now);
-          return () => {
-            tell = null;
-          };
-        },
-        toggleEdgeScroll: () => change({ edgeScroll: !now.edgeScroll }),
-        nextPace: () => change({ pace: now.pace === "usual" ? "quick" : "calm" }),
-      });
-    });
-    click("menu-controls");
-    expect(find("menu-edge").textContent).toContain("Да, если задержать там мышь");
-    click("menu-edge");
-    expect(find("menu-edge").textContent).toContain("Нет");
-    click("menu-pace");
-    expect(find("menu-pace").textContent).toContain("Быстрая");
-    expect([...find("menu-keys").querySelectorAll("kbd")].map((cap) => cap.textContent)).toEqual(["W", "A", "1", "9"]);
-    expect(takeMissingKeys()).toEqual([]);
-    // Escape goes the way every page of the menu goes.
-    act(() => connectControls(null));
-    expect(query("menu-edge")).toBeNull();
-  });
-
   it("opens from the button with its seven entries, tells the shell, and closes with Escape", () => {
     connect();
     click("menu-button");
@@ -250,6 +165,27 @@ describe("the menu", () => {
     expect(press(find("menu-resume"), "Escape")).toBe(true);
     expect(query("game-menu")).toBeNull();
     expect(calls).toEqual(["setOpen true", "setOpen false"]);
+  });
+
+  it("saves at the quick save's key from any page, and closes so that the word about the save is seen", () => {
+    connect();
+    act(() => quickSaveKey());
+    for (const entry of ["menu-resume", "menu-saves"]) {
+      click("menu-button");
+      if (entry !== "menu-resume") click(entry);
+      act(() => quickSaveKey());
+      expect(menuPage.value).toBe("closed");
+    }
+    // Over a name it saves under that name, as the page's own button does.
+    click("menu-button");
+    click("menu-save-as");
+    const field = find("save-name-field") as HTMLInputElement;
+    act(() => {
+      field.value = "Перед";
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => quickSaveKey());
+    expect(calls.filter((call) => !call.startsWith("setOpen"))).toEqual(["quickSave", "quickSave", "quickSave", "saveAs Перед"]);
   });
 
   it("is the top layer for the game's own Escape", () => {

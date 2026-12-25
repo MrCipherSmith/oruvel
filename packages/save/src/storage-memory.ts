@@ -75,5 +75,11 @@ export function createMemoryStorage(options: MemoryStorageOptions = {}): MemoryS
       meta.set(key, structuredClone(value));
       return Promise.resolve(ok(null));
     },
+    clear() {
+      records.clear();
+      meta.clear();
+      index = emptyIndex();
+      return Promise.resolve(ok(null));
+    },
   };
 }

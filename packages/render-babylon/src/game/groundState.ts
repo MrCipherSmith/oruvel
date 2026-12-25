@@ -209,6 +209,11 @@ export class GroundState {
     return marked;
   }
 
+  /** Sends the whole mirror again: after the graphics memory was lost. */
+  uploadAll(): void {
+    this.upload({ x0: 0, y0: 0, x1: this.width - 1, y1: this.height - 1 });
+  }
+
   private upload(rect: TileRect): void {
     if (rectIsEmpty(rect)) {
       return;

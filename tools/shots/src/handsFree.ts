@@ -346,18 +346,22 @@ export async function runHandsFreeShots(args: ReadonlyMap<string, string>): Prom
     if ((await facts()).tool !== "inspect" || (await count(id("build-tray"))) !== 0) fail("a press on the lit category did not put the tool away, or opened the tray");
     if ((await count(id("hand-bar"))) !== 0) fail("the bar above the dock stayed after the tool was put away");
 
-    // ---- The menu's row for what scrolling does. ----
-    await click(id("menu-button"));
-    await click(id("menu-controls"));
-    const row = async (): Promise<string> => (await textOf(id("menu-scroll"))).replace(/\s+/g, " ");
-    const first = await row();
-    await click(id("menu-scroll"));
-    if ((await facts()).scrollGesture !== "zoom") fail(`a press on the menu's scroll row gave "${(await facts()).scrollGesture}", not "zoom"`);
-    const always = await row();
-    // One Escape goes back to the menu's list, the next one closes it.
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
-    await sleep(300);
+    // ---- The setting for what scrolling does. ----
+    const chooseScroll = async (choice: "auto" | "zoom" | "pan"): Promise<string> => {
+      await click(id("menu-button"));
+      await click(id("menu-settings"));
+      await click(id("settings-open-interface"));
+      await click(id(`settings-scroll-${choice}`));
+      const got = (await facts()).scrollGesture;
+      if (got !== choice) fail(`the scroll setting gave "${got}", not "${choice}"`);
+      const words = (await textOf(`${id("settings-scroll")} [data-value="note"]`)).replace(/\s+/g, " ");
+      // One Escape goes back to the list of the settings, the next to the menu, the last one closes it.
+      for (let step = 0; step < 3; step++) await page.keyboard.press("Escape");
+      await sleep(300);
+      if ((await count(id("game-menu"))) !== 0) fail("three presses of Escape did not leave the settings and the menu");
+      return words;
+    };
+    const always = await chooseScroll("zoom");
     // "Always zooms": the two fingers that moved the map before now zoom it, one step for the whole movement.
     now = await facts();
     await page.mouse.move(middle.x, middle.y);
@@ -369,15 +373,9 @@ export async function runHandsFreeShots(args: ReadonlyMap<string, string>): Prom
     await sleep(400);
     await page.mouse.wheel(0, -120);
     await sleep(400);
-    await click(id("menu-button"));
-    await click(id("menu-controls"));
-    await click(id("menu-scroll"));
-    if ((await facts()).scrollGesture !== "pan") fail("the second press on the scroll row did not give \"pan\"");
-    await click(id("menu-scroll"));
-    if ((await facts()).scrollGesture !== "auto") fail("the third press on the scroll row did not come back to \"auto\"");
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
-    console.log(`  the menu: "${first}" -> "${always}" -> ... -> back`);
+    await chooseScroll("pan");
+    const first = await chooseScroll("auto");
+    console.log(`  the setting: "${always}" and back to "${first}"`);
 
     // ---- A small town with troubles, for the Herald. ----
     await choose("roads", "road_dirt");

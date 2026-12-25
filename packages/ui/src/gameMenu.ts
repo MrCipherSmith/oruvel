@@ -8,6 +8,7 @@ import { batch, signal } from "@preact/signals";
 import type { CalendarDef, TextKey } from "@rc/content";
 
 import type { SaveCity, SaveEntry } from "./front";
+import { closeSettingsLayer, settingsPage } from "./settings";
 import type { TextParams } from "./text/format";
 
 /**
@@ -69,7 +70,7 @@ export interface GameMenuBridge {
   noticeAction(id: number): void;
 }
 
-export type GameMenuPage = "closed" | "menu" | "name" | "quickLoad" | "saves" | "controls";
+export type GameMenuPage = "closed" | "menu" | "name" | "quickLoad" | "saves" | "settings";
 
 const EMPTY_STATE: GameMenuState = {
   cities: [], storageNotice: false, quickSave: null, notice: null, quill: false, canSave: false,
@@ -106,6 +107,7 @@ export function connectGameMenu(next: GameMenuBridge | null): void {
 /** Opens a page of the menu, or closes the menu. The shell hears of open and closed only. */
 export function showMenuPage(page: GameMenuPage): void {
   if (port === null || menuPage.value === page) return;
+  if (page === "settings") settingsPage.value = "list";
   const wasOpen = menuPage.value !== "closed";
   menuPage.value = page;
   const isOpen = page !== "closed";
@@ -117,10 +119,11 @@ export function askQuickLoad(): void {
   showMenuPage("quickLoad");
 }
 
-/** Escape and the right click: a page goes back to the menu, the menu closes. False when the menu was not open. */
+/** Escape and the right click: one step back inside the settings, a page goes back to the menu, the menu closes. False when the menu was not open. */
 export function closeMenuLayer(): boolean {
   const page = menuPage.value;
   if (page === "closed") return false;
+  if (page === "settings" && closeSettingsLayer()) return true;
   showMenuPage(page === "menu" || page === "quickLoad" ? "closed" : "menu");
   return true;
 }
@@ -133,6 +136,22 @@ export function saveAs(name: string): void {
 export function quickSave(): void {
   port?.quickSave();
   showMenuPage("closed");
+}
+
+let saveNamed: (() => void) | null = null;
+
+/** The page that asks for a name hands over how it saves, for as long as it is there. */
+export function whileNaming(save: () => void): () => void {
+  saveNamed = save;
+  return () => {
+    if (saveNamed === save) saveNamed = null;
+  };
+}
+
+/** The quick save's key, wherever it is pressed: the menu closes as after its own entry, so that what is said about the save is seen. */
+export function quickSaveKey(): void {
+  if (menuPage.value === "name" && saveNamed !== null) saveNamed();
+  else quickSave();
 }
 
 export function confirmQuickLoad(): void {

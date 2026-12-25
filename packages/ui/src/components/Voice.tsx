@@ -7,9 +7,9 @@
 //    pointer, and it also stops the voice.
 //  - `ListenButton`: "listen" and "stop" of a letter of the Council, for the letter's panel
 //    and the victory card. Absent where the letter has no recording in this language.
-//  - `VoiceControl`: the one setting of the voice, at the lower right beside the dock: a
+//  - `VoiceControl`: the setting of the voice at hand, at the lower right beside the dock: a
 //    button that unfolds into a slider for the volume and a switch that turns the voice off.
-//    The game has no settings panel yet; when it gets one, this moves there.
+//    The same setting stands on the settings' page of sound (SettingsSheet.tsx).
 
 import { VOLUME_STEP, dismissVoiceLine, setVoiceMuted, setVoiceVolume, toggleReading, voice, voiceOpen, type VoicePanel } from "../voice";
 import { t } from "../text/runtime";
@@ -139,37 +139,5 @@ export function VoiceControl() {
         </div>
       ) : null}
     </section>
-  );
-}
-
-/**
- * The voice setting as one row of the menu, for the upright arrangement, where the corner
- * beside the dock has no room for it: the row says whether the voice is on, and a press
- * turns it off or on. The volume keeps the value it has.
- */
-export function VoiceRow() {
-  const snapshot = voice.value;
-  if (snapshot === null) return null;
-  const off = snapshot.muted || snapshot.volumePercent === 0;
-  return (
-    <button
-      type="button"
-      class={`${plate.button} ${styles.row}`}
-      data-testid="voice-row"
-      data-muted={snapshot.muted ? "yes" : "no"}
-      aria-pressed={!snapshot.muted}
-      disabled={!snapshot.recorded}
-      title={snapshot.recorded ? t(snapshot.muted ? "voice.control.unmute" : "voice.control.mute") : t("voice.control.none")}
-      onClick={() => setVoiceMuted(!snapshot.muted)}
-    >
-      <span class={styles.rowGlyph}>{off ? <SpeakerOffGlyph /> : <SpeakerGlyph />}</span>
-      <span class={styles.rowText}>
-        <span class={styles.rowLabel}>{t("voice.control.open")}</span>
-        {snapshot.muted || !snapshot.recorded ? <span class={styles.rowNote}>{t(snapshot.recorded ? "voice.control.muted" : "voice.control.none")}</span> : null}
-      </span>
-      <span class={styles.rowState} data-value="voice-state">
-        {t(!snapshot.recorded ? "voice.row.none" : snapshot.muted ? "voice.row.off" : "voice.row.on")}
-      </span>
-    </button>
   );
 }

@@ -63,6 +63,9 @@ const LEVEL_FP_ONE = 1024;
 /** How fast held pan keys move the view, in CSS pixels a second: a window's width in about two seconds. */
 const PAN_KEYS_PIXELS_PER_SECOND = 700;
 
+/** How fast the ripples run in the calm picture, as a share of their usual pace: the river still flows, and nothing glitters. */
+const CALM_WATER = 0.25;
+
 /** An event as the view takes it: any object with a kind. Kinds it does not know are skipped. */
 export interface GameViewEvent {
   readonly kind: string;
@@ -82,8 +85,8 @@ export interface GameViewOptions {
   readonly troubleLook?: TroubleLookDef;
   /** Fewer flames and less smoke, for a phone. Default false. */
   readonly lightFires?: boolean;
-  /** Fires and smoke stand still and change once a day (reduced motion). Default false. */
-  readonly stillFires?: boolean;
+  /** Less movement (`GameView.setCalm`). Default false. */
+  readonly calm?: boolean;
   /** False: no townspeople, only the walkers of the rules (to measure what they cost). */
   readonly townspeople?: boolean;
   /** How people are built, dressed and moved; default: the shipped table. */
@@ -112,6 +115,19 @@ export interface GameViewOptions {
    */
   readonly placeWarning?: (building: string, x: number, y: number) => string | null;
 }
+
+/** How much work a frame is (`GameView.setQuality`). */
+export interface GameViewQuality {
+  /** Render pixels per CSS pixel. */
+  readonly pixelRatio: number;
+  /** Fewer flames and less smoke. */
+  readonly lightFires: boolean;
+  /** People have their simple bodies below this many pixels a tile; 0 leaves it to the table of figures. */
+  readonly simplePeopleBelow: number;
+}
+
+/** What became of the graphics context: the browser took it away, or gave it back and the picture is drawn anew. */
+export type ContextNews = "lost" | "restored";
 
 /** A camera pose in tile terms. Missing fields keep their value. */
 export interface GameCameraPose {
@@ -334,6 +350,16 @@ export interface GameView {
    * changed while the view runs). The browser checks draw coarsely while they only wait.
    */
   setPixelRatio(ratio: number): void;
+  /** How much work a frame is, from the next frame on. */
+  setQuality(quality: GameViewQuality): void;
+  /** Less movement: the view jumps to a zoom step or a heading, the water is quiet, fires and smoke change once a day. */
+  setCalm(calm: boolean): void;
+  /** True while something on the picture moves by itself, also with the town standing: the view, a ring round a place. */
+  readonly moving: boolean;
+  /** True from the loss of the graphics context until the picture is there again; `render` draws nothing then. */
+  readonly contextLost: boolean;
+  /** Hears of a lost and a restored graphics context (NFR-REL-02). Returns "stop". */
+  onContext(listener: (news: ContextNews) => void): () => void;
   dispose(): void;
 }
 
@@ -417,7 +443,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   const workSigns = new WorkSigns(scene, paletteMaterial, kit, content, field, sim, signsTuning);
   const buildingSigns = new BuildingSigns(scene, content, field, sim, signsTuning, buildings);
   const troubles = new TroubleLayer(scene, paletteMaterial, kit, look, content, field, sim, buildings, {
-    look: options.troubleLook ?? loadTroubleLook(), light: options.lightFires ?? false, still: options.stillFires ?? false,
+    look: options.troubleLook ?? loadTroubleLook(), light: options.lightFires ?? false, still: options.calm ?? false,
   });
   buildings.standsClosed = troubles.standsClosed;
   const layerSheet = new LayerSheet(scene, field, loadOverview(), (id) => buildings.heightOf(id));
@@ -445,6 +471,9 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
 
   const camera = new GameCamera(scene, field.width, field.height);
   camera.groundHeight = mostCommonHeight(field);
+  let calm = options.calm ?? false;
+  camera.eased = !calm;
+  placeMark.still = calm;
   const input = options.input === false ? null : new CameraInput(camera, canvas, options.scrollMode ?? "zoom");
   const instrumentation = new SceneInstrumentation(scene);
 
@@ -525,6 +554,11 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   let ghostReason: string | null = null;
   let fixedTime: number | null = null;
   let renderTime = 0;
+  // The water has a clock of its own, which the calm picture slows without a jump.
+  let waterTime = 0;
+  let waterSeen = 0;
+  let contextLost = false;
+  const contextListeners = new Set<(news: ContextNews) => void>();
   let lastFrameStart = performance.now();
   let disposed = false;
   const ray: PointerRay = { ox: 0, oy: 0, oz: 0, dx: 0, dy: -1, dz: 0 };
@@ -648,6 +682,19 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     }
   };
 
+  // The engine makes its buffers, textures and shaders again from what it kept in memory. What
+  // the view writes piece by piece is sent whole after that, from the simulation's state.
+  engine.onContextLostObservable.add(() => {
+    contextLost = true;
+    for (const listener of [...contextListeners]) listener("lost");
+  });
+  engine.onContextRestoredObservable.add(() => {
+    contextLost = false;
+    groundState.uploadAll();
+    view.resync();
+    for (const listener of [...contextListeners]) listener("restored");
+  });
+
   const updateStats = (frameStart: number): void => {
     stats.cpuFrameMs = performance.now() - frameStart;
     stats.frame++;
@@ -770,7 +817,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       checkHash(before, "resync");
     },
     render(alpha: number): void {
-      if (disposed) {
+      if (disposed || contextLost) {
         return;
       }
       const now = performance.now();
@@ -791,7 +838,9 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       const share = alpha < 0 ? 0 : alpha > 1 ? 1 : alpha;
       const levelSteps = (previousLevelFp + (currentLevelFp - previousLevelFp) * share) / LEVEL_FP_ONE;
       stats.waterLevelSteps = levelSteps;
-      water.update(levelSteps, sim.flood.lowWaterLevel, renderTime);
+      waterTime += (renderTime - waterSeen) * (calm ? CALM_WATER : 1);
+      waterSeen = renderTime;
+      water.update(levelSteps, sim.flood.lowWaterLevel, waterTime);
       const pixelsPerTile = canvas.clientHeight / (2 * camera.pose.zoom);
       const peopleStart = performance.now();
       people.update(share, pixelsPerTile);
@@ -910,6 +959,27 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     setPixelRatio(ratio: number): void {
       engine.setHardwareScalingLevel(scalingFor(ratio));
       resize();
+    },
+    setQuality(quality: GameViewQuality): void {
+      troubles.setForm(quality.lightFires, calm);
+      people.simpleBelow = quality.simplePeopleBelow;
+      view.setPixelRatio(quality.pixelRatio);
+    },
+    setCalm(on: boolean): void {
+      calm = on;
+      camera.eased = !on;
+      placeMark.still = on;
+      troubles.setForm(troubles.light, on);
+    },
+    get moving() {
+      return camera.moving || panRight !== 0 || panUp !== 0 || placeMark.shown;
+    },
+    get contextLost() {
+      return contextLost;
+    },
+    onContext(listener): () => void {
+      contextListeners.add(listener);
+      return () => void contextListeners.delete(listener);
     },
     dispose(): void {
       disposed = true;

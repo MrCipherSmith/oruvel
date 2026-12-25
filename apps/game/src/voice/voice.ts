@@ -32,8 +32,8 @@ export interface GameVoiceOptions {
   readonly view: SimView;
   readonly content: ContentDb;
   readonly mission: MissionSpec | null;
-  /** The language of the page ("ru", "en"). */
-  readonly language: string;
+  /** The language of the page ("ru", "en") now: the player may change it while the town runs. */
+  language(): string;
   readonly voice: VoiceDef;
   readonly files: VoiceFilesDef;
   readonly output: VoiceOutput & { setVolume(percent: number): void };
@@ -99,12 +99,12 @@ export function linePrefix(missionId: string): string {
 }
 
 export function createGameVoice(options: GameVoiceOptions): GameVoice {
-  const { voice, files, language, clock, output } = options;
+  const { voice, files, clock, output } = options;
   const play = voice.play;
   const prefix = options.mission === null ? "" : linePrefix(options.mission.id);
   const table = new Map(voice.lines.map((line) => [line.id, line]));
   const moments = new Map(voice.moments.map((moment) => [moment.id, moment]));
-  const fileOf = (id: string): VoiceFile | null => voiceFileOf(files, id, language);
+  const fileOf = (id: string): VoiceFile | null => voiceFileOf(files, id, options.language());
   const cues = createVoiceCues({
     view: options.view, content: options.content, voice, prefix, continued: options.continued, saved: options.saved,
     hasFile: (id) => fileOf(id) !== null,
@@ -171,7 +171,9 @@ export function createGameVoice(options: GameVoiceOptions): GameVoice {
     if (id !== null && cues.readLetter(id)) say(id, shown > 0 && audible());
     dirty = true;
   };
-  const recorded = files.files.some((file) => file.language === language);
+  const isRecorded = (): boolean => files.files.some((file) => file.language === toldIn);
+  /** The language the interface was told about last. */
+  let toldIn = options.language();
 
   const snapshot = (): VoiceSnapshot => {
     const now = queue.now();
@@ -186,7 +188,7 @@ export function createGameVoice(options: GameVoiceOptions): GameVoice {
       letter: { textKey: shown === 0 ? null : keyOf(sheet[shown] ?? null), number: shown + 1, count: sheet.length, unread: sheet.filter(isUnread).length },
       volumePercent: settings.volumePercent,
       muted: settings.muted,
-      recorded,
+      recorded: isRecorded(),
     };
   };
   const push = (): void => {
@@ -260,6 +262,11 @@ export function createGameVoice(options: GameVoiceOptions): GameVoice {
     },
     frame() {
       if (queue.advance(clock.now())) dirty = true;
+      if (toldIn !== options.language()) {
+        // From here on lines are read in the new language, or shown alone where it has no recording.
+        toldIn = options.language();
+        dirty = true;
+      }
       if (dirty) push();
     },
     saved: () => cues.saved(),

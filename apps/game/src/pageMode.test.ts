@@ -15,10 +15,10 @@ describe("pageMode", () => {
 
 describe("readGameParams", () => {
   it("is Russian, continues the last city and gives no debug handle by default", () => {
-    expect(readGameParams("")).toEqual({ language: "ru", newCity: false, seed: DEFAULT_SEED, debug: false, scroll: null, picture: null, townspeople: true });
+    expect(readGameParams("")).toEqual({ language: null, newCity: false, seed: DEFAULT_SEED, debug: false, scroll: null, picture: null, townspeople: true, offersFast: true });
   });
   it("reads its parameters and ignores a seed that is no 32-bit number", () => {
-    expect(readGameParams("?lang=en&new=1&seed=77&debug=1&scroll=pan")).toEqual({ language: "en", newCity: true, seed: 77, debug: true, scroll: "pan", picture: null, townspeople: true });
+    expect(readGameParams("?lang=en&new=1&seed=77&debug=1&scroll=pan")).toEqual({ language: "en", newCity: true, seed: 77, debug: true, scroll: "pan", picture: null, townspeople: true, offersFast: false });
     expect(readGameParams("?debug=1&townspeople=0").townspeople).toBe(false);
     expect(readGameParams("?townspeople=0").townspeople).toBe(true);
     expect(readGameParams("?seed=-3").seed).toBe(DEFAULT_SEED);
@@ -32,6 +32,11 @@ describe("readGameParams", () => {
   it("takes the language in capitals too, and any other word as Russian", () => {
     expect(readGameParams("?lang=EN").language).toBe("en");
     expect(readGameParams("?lang=En").language).toBe("en");
-    expect(readGameParams("?lang=de").language).toBe("ru");
+    expect(readGameParams("?lang=ru").language).toBe("ru");
+    expect(readGameParams("?lang=de").language).toBeNull();
+  });
+
+  it("offers the fast picture to players, and to a browser check only when it asks", () => {
+    expect(readGameParams("?debug=1&offer=1").offersFast).toBe(true);
   });
 });

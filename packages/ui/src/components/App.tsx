@@ -20,7 +20,7 @@
 // switch at the left, the letter, the bell and the menu at the right. At the bottom the dock
 // is one row; above it stand pause with one speed button, the undo chip and the camera
 // buttons; the tray opens between the two. The inspector and the Herald log rise from the
-// lower edge as sheets over the dock. The voice setting is a row of the menu there.
+// lower edge as sheets over the dock. The voice setting is in the settings there.
 // The layers that lie over everything are the same in both shells.
 
 import { useLayoutEffect, useRef } from "preact/hooks";
@@ -30,7 +30,7 @@ import { BuildDock, BuildTray } from "./BuildDock";
 import { CameraCluster } from "./CameraCluster";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { DraftBar } from "./DraftBar";
-import { GameMenu, MenuButton, SaveNotice } from "./GameMenu";
+import { GameMenu, MenuButton, NewVersionCard, SaveNotice, SlowOffer } from "./GameMenu";
 import { GoalPills } from "./GoalPills";
 import { SignLabel } from "./SignLabel";
 import { Guide, GuideChip, GuidePill, LetterChip, PlaceLabel } from "./Guide"; // guidance
@@ -166,6 +166,8 @@ function WideShell() {
           </PanelBoundary>
           <PanelBoundary panel="saveNotice">
             <SaveNotice />
+            <NewVersionCard />
+            <SlowOffer />
           </PanelBoundary>
           <PanelBoundary panel="heraldLog">
             <HeraldLog />
@@ -257,6 +259,8 @@ function TallShell() {
         </PanelBoundary>
         <PanelBoundary panel="saveNotice">
           <SaveNotice />
+          <NewVersionCard />
+          <SlowOffer />
         </PanelBoundary>
         {/* guidance: the newest Herald card, at the lower end of the map's row */}
         <PanelBoundary panel="herald">

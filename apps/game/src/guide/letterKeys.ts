@@ -17,9 +17,10 @@ const CLOSES_LETTER: readonly string[] = ["Enter", "NumpadEnter", "Space", "Esca
 
 /**
  * True when this key closes an open letter. The caller then closes it and lets nobody else
- * have the key. Not while a text is being typed, and not with a modifier: Ctrl+Z is an undo.
+ * have the key. Not while a text is being typed, not with a modifier (Ctrl+Z is an undo), and
+ * not while the menu, a question or the Almanac lies over the letter: the key is theirs then.
  */
-export function closesLetter(key: LetterKey, focus: "none" | "control" | "text"): boolean {
-  if (focus === "text" || key.ctrlKey || key.metaKey || key.altKey || key.shiftKey) return false;
+export function closesLetter(key: LetterKey, focus: "none" | "control" | "text", covered: boolean): boolean {
+  if (covered || focus === "text" || key.ctrlKey || key.metaKey || key.altKey || key.shiftKey) return false;
   return CLOSES_LETTER.includes(key.code);
 }

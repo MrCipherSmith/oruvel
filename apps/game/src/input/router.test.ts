@@ -427,6 +427,14 @@ describe("input router: keys (FR-UI-02)", () => {
     expect(take()).toEqual([]);
   });
 
+  it("saves from a text field with the quick save's chord, and leaves the field every other one", () => {
+    const { router, take, key } = setup();
+    expect(router.keyDown(key("KeyZ", { focus: "text", ctrl: true }))).toBe(false);
+    expect(router.keyDown(key("KeyS", { focus: "text" }))).toBe(false);
+    expect(router.keyDown(key("KeyS", { focus: "text", ctrl: true }))).toBe(true);
+    expect(take()).toEqual(['shell {"kind":"quickSave"}']);
+  });
+
   it("leaves Space and Enter to a focused button, and still takes the other keys", () => {
     const { router, state, take, key } = setup();
     state.inHand = true;

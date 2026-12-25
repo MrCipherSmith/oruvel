@@ -290,7 +290,7 @@ export async function runVoiceCheck(args: ReadonlyMap<string, string>): Promise<
         await sleep(300);
         const placed = await game.call<Record<string, Box | null>>(`(() => {
           const box = (selector) => { const el = document.querySelector(selector); if (el === null) return null; const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
-          return { control: box('[data-testid="voice-control"]'), dock: box('[data-testid="build-dock"]'), update: box('#update') };
+          return { control: box('[data-testid="voice-control"]'), dock: box('[data-testid="build-dock"]'), update: box('[data-testid="update-card"]') };
         })()`);
         const control = placed["control"];
         const beside = placed["dock"];

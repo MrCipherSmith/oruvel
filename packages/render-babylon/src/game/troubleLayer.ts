@@ -82,9 +82,9 @@ interface Neighbour {
 export interface TroubleOptions {
   readonly look: TroubleLookDef;
   /** The light form, for phones; with many fires at once everybody gets it. */
-  readonly light: boolean;
+  light: boolean;
   /** Reduced motion: nothing moves, the picture changes once a day. */
-  readonly still: boolean;
+  still: boolean;
 }
 
 export class TroubleLayer {
@@ -141,6 +141,19 @@ export class TroubleLayer {
         ember: slotColor("ember_glow"),
       },
     };
+  }
+
+  get light(): boolean {
+    return this.options.light;
+  }
+
+  /** The light and the still form, changed while the town runs. */
+  setForm(light: boolean, still: boolean): void {
+    this.options.light = light;
+    this.options.still = still;
+    this.frame.still = still;
+    // What stands still is laid out anew only when its clock moves on.
+    this.lastClock = Number.NaN;
   }
 
   /** Buildings drawn with flames or the first smoke. */

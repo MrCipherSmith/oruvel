@@ -8,11 +8,11 @@
 // browser checks (`new=1`, `debug=1`); and whatever the running game asked for just before
 // it reloaded the page (a save from its menu, the title).
 
-import { loadMusic, loadMusicFiles } from "@rc/content";
+import { loadMusic, loadMusicFiles, loadVoice, loadVoiceFiles } from "@rc/content";
 import { browserVoiceOptions } from "@rc/audio";
-import { createIndexedDbStorage, createSaveService, detectCompression, explainFailure, type LoadedSave, type SaveFailure, type SaveService, type SaveStorage } from "@rc/save";
+import { createIndexedDbStorage, createSaveService, detectCompression, explainFailure, isPersisted, type LoadedSave, type SaveFailure, type SaveService, type SaveStorage } from "@rc/save";
 import type { SaveDoc, Sim } from "@rc/sim-core";
-import { mountFront, mountTitlePicture, setLanguage, t, type FrontHandle, type FrontScreenName, type PictureScene, type TitlePicture } from "@rc/ui";
+import { connectControls, connectMapScroll, connectMusic, connectSettings, connectVoice, mountFront, mountTitlePicture, setLanguage, t, type FrontHandle, type FrontScreenName, type PictureScene, type TitlePicture } from "@rc/ui";
 
 import { loadFirstMission, type LoadedMission } from "./mission";
 import { browserMusic, sharedContext, type PageMusic } from "./music/music";
@@ -25,6 +25,12 @@ import { createFrontBridge, openNewest, type FrontNotice } from "./saves/frontBr
 import { reviveCity } from "./saves/revive";
 import { leaveIntent, planStart, takeIntent, type IntentStore, type StartIntent } from "./saves/startPlan";
 import { SAVE_TUNABLES } from "./saves/tunables";
+import { keyList } from "./input/keyList";
+import { browserDevice } from "./settings/browserDevice";
+import { clearableStorage } from "./settings/clearing";
+import { createPageSettings, type PageSettings } from "./settings/pageSettings";
+import { createTitleVoice } from "./settings/titleVoice";
+import { SETTINGS_WAIT_MS } from "./settings/tunables";
 
 /** The city `game.ts` is to run. */
 export interface OpenedCity {
@@ -53,6 +59,8 @@ export interface GameStart {
   readonly afterGesture: boolean;
   /** The music of the page: it began with the title and goes on in the town. */
   readonly music: PageMusic;
+  /** The player's settings: one set for the title and every town of the page. */
+  readonly settings: PageSettings;
   /** The one context for all sound of the page. Not to be called before a press. */
   readonly soundContext: ReturnType<typeof sharedContext>;
   /** Starts the page again as the intent says. False when that cannot be done; nothing was started then. */
@@ -79,9 +87,24 @@ function sessionStore(): IntentStore | null {
 
 export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
   const params = readGameParams(window.location.search);
-  setLanguage(params.language);
-  document.documentElement.lang = params.language;
-  document.title = t("ui.page.title");
+  // ---- The settings come before anything that is read or seen ----
+  const storage = clearableStorage(createIndexedDbStorage());
+  const voicePercent = loadVoice().play.defaultVolumePercent;
+  const settings = createPageSettings({
+    store: storage, device: browserDevice(), asked: { language: params.language, scroll: params.scroll },
+    soundDefaults: { musicPercent: loadMusic().play.defaultVolumePercent, voicePercent }, keys: keyList(/Mac|iPhone|iPad/.test(navigator.userAgent)),
+  });
+  const markPage = (): void => {
+    const page = document.documentElement;
+    page.dataset["rcCalm"] = settings.calm ? "yes" : "no";
+    setLanguage(settings.language);
+    page.lang = settings.language;
+    document.title = t("ui.page.title");
+  };
+  // A store that is slow to answer is not waited for: what it kept then comes into force when it comes.
+  await Promise.race([settings.read, new Promise((done) => window.setTimeout(done, SETTINGS_WAIT_MS))]);
+  markPage();
+  settings.onChange(markPage);
   const noticeCard = element("notice");
   const root = element("ui-root");
   showNotice(noticeCard, { text: t("ui.page.loading") });
@@ -106,13 +129,17 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
 
   const mission = await loadFirstMission();
   const { content } = mission;
-  const storage = createIndexedDbStorage();
   const soundContext = sharedContext(() => browserVoiceOptions(0).createContext());
   const music = browserMusic(loadMusic(), loadMusicFiles(), storage, soundContext);
   // For the browser check: the music is there before any town, so it has a handle of its own.
   if (params.debug) Object.defineProperty(window, "__music", { get: () => music.facts() });
   const gate = { mayWrite: (): boolean => true };
   const saves = createSaveService({ storage, compression: detectCompression(), mayWrite: () => gate.mayWrite() });
+  connectSettings(settings.settings);
+  connectMapScroll(settings.scroll);
+  connectControls(settings.controls);
+  connectMusic(music);
+  connectVoice(createTitleVoice(storage, voicePercent, () => loadVoiceFiles().files.some((file) => file.language === settings.language)));
   const revive = (doc: SaveDoc): Sim => reviveCity(content, doc);
   const missions: MissionNames = (missionId) => {
     const found = content.missions.find((known) => known.id === missionId);
@@ -127,6 +154,20 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
     window.location.reload();
     return true;
   };
+
+  settings.connectData({
+    async count() {
+      const [index, kept] = [await saves.list(), await isPersisted()];
+      return index.ok ? { towns: listCities(index.value, content.calendar, missions).length, saves: index.value.slots.length, protected: kept.ok ? kept.value : null } : null;
+    },
+    async clear() {
+      const mayWrite = gate.mayWrite;
+      gate.mayWrite = () => false;
+      if (await storage.empty()) return leave({ kind: "title" });
+      gate.mayWrite = mayWrite;
+      return false;
+    },
+  });
 
   let stopNotice = 0;
   const failed = (error: unknown): void => {
@@ -144,7 +185,7 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
     window.clearTimeout(stopNotice);
     showNotice(noticeCard, { text: t("ui.page.loading") });
     const { startGame } = await import("./game.js");
-    const town = await startGame(update, { mission, saves, storage, gate, city, afterGesture, music, soundContext, leave });
+    const town = await startGame(update, { mission, saves, storage, gate, city, afterGesture, music, settings, soundContext, leave });
     // The town's first frame is drawn in the coming animation frame, before this is called in it.
     window.requestAnimationFrame(() => {
       picture?.close();
@@ -161,7 +202,7 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
     const { action } = notice;
     showNotice(noticeCard, {
       text: [t(notice.textKey, notice.textParams), ...(notice.nextKey === undefined ? [] : [t(notice.nextKey)])].join(" "),
-      ...(action === undefined ? {} : { action: { label: t(action.labelKey), run: () => action.run() } }),
+      ...(action === undefined ? {} : { actions: [{ label: t(action.labelKey), run: () => action.run() }] }),
     });
     stopNotice = window.setTimeout(() => showNotice(noticeCard, null), SAVE_TUNABLES.frontNoticeMs);
   };
@@ -185,7 +226,7 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
       notify,
     });
     root.hidden = false;
-    front = mountFront(root, bridge, { language: params.language, screen, picture: showPicture(screen === "saves" ? "sheet" : "title") });
+    front = mountFront(root, bridge, { screen, picture: showPicture(screen === "title" ? "title" : "sheet") });
     notify(notice);
     // A store that does not answer (a browser may ask the player first) does not hold the picture up.
     window.setTimeout(menuFilled, MENU_WAIT_MS);

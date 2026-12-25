@@ -97,7 +97,7 @@ export async function runTitleWalk(): Promise<string[]> {
       await open(page, "picture=still", name);
       if ((await way(page)) !== "painted") problems.push(`${name}: picture=still gave the way "${String(await way(page))}"`);
       const boxes = (await page.evaluate(`[...document.querySelectorAll('${id("title-screen")} :is(h1, header p, nav button)')].map((element) => { const r = element.getBoundingClientRect(); return { name: element.dataset.testid ?? element.tagName, x: r.x, y: r.y, right: r.right, bottom: r.bottom }; })`)) as Box[];
-      if (boxes.length !== 5) problems.push(`${name}: ${String(boxes.length)} of the name, the line and three buttons`);
+      if (boxes.length !== 6) problems.push(`${name}: ${String(boxes.length)} of the name, the line and four buttons`);
       const free = width < 500 ? VALLEY.tall : VALLEY.wide;
       for (const box of boxes) {
         if (box.x < 0 || box.y < 0 || box.right > width || box.bottom > height) problems.push(`${name}: "${box.name}" leaves the window`);

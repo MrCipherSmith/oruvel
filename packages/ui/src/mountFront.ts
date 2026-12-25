@@ -1,4 +1,4 @@
-// Mounting the front screens (title and saves) into the same root the in-game interface
+// Mounting the front screens (title, saves, settings) into the same root the in-game interface
 // uses. The shell shows one or the other: the front before a city is open, `mountUi` after.
 
 import { effect, signal } from "@preact/signals";
@@ -10,6 +10,7 @@ import type { TitlePicture } from "./components/title/titlePicture";
 import type { FrontBridge, FrontScreenName, FrontState } from "./front";
 import * as store from "./store";
 import { language, setLanguage, type Language } from "./text/runtime";
+import { watchWindowClass } from "./windowClass";
 import "./theme.css";
 
 export interface FrontOptions {
@@ -51,8 +52,9 @@ export function mountFront(root: HTMLElement, bridge: FrontBridge, options: Fron
     page.style.fontSize = `${store.uiScale.value}%`;
   });
   const stopScene = effect(() => {
-    options.picture?.show(screen.value === "saves" ? "sheet" : "title");
+    options.picture?.show(screen.value === "title" ? "title" : "sheet");
   });
+  const stopWindowClass = watchWindowClass();
   render(h(Front, { bridge, state, screen, ...(options.timeZone === undefined ? {} : { timeZone: options.timeZone }) }), root);
 
   return {
@@ -69,6 +71,7 @@ export function mountFront(root: HTMLElement, bridge: FrontBridge, options: Fron
       stopLanguage();
       stopScale();
       stopScene();
+      stopWindowClass();
       page.style.fontSize = "";
       if (rootClass !== undefined) root.classList.remove(rootClass);
     },
