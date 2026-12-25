@@ -6,7 +6,7 @@
 //   letter.json    the first tick, nothing built
 //   hamlet.json    a day after the first hands: before the first basket
 //   basket.json    the day on which the first basket goes to a house
-//   debt.json      a month after which the purse could not pay all wages (the town of another seed)
+//   debt.json      a month after which the purse could not pay all wages (a town with too few lots)
 //   order.json     the day Naveth asks for wares, before the answer
 //   sending.json   a day on which part of an order is taken on and wares lie in the yard
 //   families-eve, families   the evening before the ten families are announced, and the day of it
@@ -27,6 +27,7 @@ import { createSim, loadSim } from "@rc/sim-core";
 import type { SaveDoc, Sim, SimEvent } from "@rc/sim-core";
 import { createSettler } from "../settler";
 import type { SettlerPort } from "../settler";
+import { crownVariant } from "../plan";
 import { loadWorld } from "../world";
 
 const KINDS = ["reed_camp", "basket_weaver", "goods_yard", "trading_court", "steward_hall", "reckoner_office", "healer_hut", "carrier_station", "clay_pit", "kiln", "mender_yard"];
@@ -39,13 +40,13 @@ const { start, plan } = await loadWorld("m02_clay_and_reed");
 const { content, map, mission } = start;
 const { ticksPerDay, daysPerMonth, months } = content.calendar;
 const seed = Number(values.seed);
-/** The towns of check 2, among which one is looked for whose purse stood at its floor when wages were due. */
-const DEBT_SEEDS = 20;
+/** The towns among which one is looked for whose purse stood at its floor when wages were due. */
+const DEBT_SEEDS = 5;
 
 /** The settler with a town of its own, one day's decisions at a time. */
-function town(ofSeed: number): { readonly sim: Sim; decide(): void } {
+function town(ofSeed: number, by = plan): { readonly sim: Sim; decide(): void } {
   const sim = createSim(content, map, mission, ofSeed);
-  const settler = createSettler(content, mission, plan, ofSeed);
+  const settler = createSettler(content, mission, by, ofSeed);
   const port: SettlerPort = {
     view: sim.view,
     give(command) {
@@ -181,11 +182,12 @@ while (!won && view.tick < lastTick) {
 if (!won) throw new Error(`the settler did not win in ${values.years} years`);
 await write("victory", loadSim(content, before));
 
-// The purse in trouble: in another town, because the first one keeps its rings together. Which town
-// meets it changes with every rule, so they are asked in turn.
+// The purse in trouble: in a town that keeps too few lots, because the shipped plan pays its wages in every
+// seed. Which town meets it changes with every rule, so they are asked in turn.
 let found = false;
-for (let next = 2; !found && next <= DEBT_SEEDS; next++) {
-  const poor = town(next);
+const fewLots = crownVariant(plan, "no-room");
+for (let next = 1; !found && next <= DEBT_SEEDS; next++) {
+  const poor = town(next, fewLots);
   while (!found && poor.sim.view.tick < lastTick) {
     if (poor.sim.view.tick % ticksPerDay === 0) poor.decide();
     poor.sim.step();
@@ -193,4 +195,4 @@ for (let next = 2; !found && next <= DEBT_SEEDS; next++) {
   }
   if (found) await write("debt", poor.sim);
 }
-if (!found) throw new Error(`the towns of seeds 2 to ${String(DEBT_SEEDS)} always paid their wages`);
+if (!found) throw new Error(`the towns of seeds 1 to ${String(DEBT_SEEDS)} always paid their wages`);
