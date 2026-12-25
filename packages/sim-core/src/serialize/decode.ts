@@ -20,6 +20,7 @@ import { MODE_LAND } from "../routing/route";
 import { startFlood } from "../systems/flood/flood";
 import { floodRulesFor } from "../systems/flood/params";
 import type { FloodStrengthDef } from "../systems/flood/params";
+import { BOOK_FIELDS } from "../systems/goods/book";
 import { ANNAL_FIELDS, ANNAL_WIDTH } from "../systems/mission/annals";
 import { GOAL_FIELDS, GOAL_KINDS, LEDGER_LINES, MAX_COUNCIL_GRAIN, MAX_GOALS, MISSION_LOST, MISSION_PLAYING, MISSION_STATUSES } from "../systems/mission/mission";
 import {
@@ -166,6 +167,7 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   const savedStepKinds = requireStrings(tables["stepKinds"], "idTables.stepKinds");
   const savedQuestionKinds = requireStrings(tables["questionKinds"], "idTables.questionKinds");
   const savedAnnalFields = requireStrings(tables["annalFields"], "idTables.annalFields");
+  const savedBookFields = requireStrings(tables["bookFields"], "idTables.bookFields");
   const savedSectors = requireStrings(tables["sectors"], "idTables.sectors");
   const goodMap = remapTable(savedGoods, content.goods);
   const serviceMap = remapTable(savedServices, content.services);
@@ -232,6 +234,24 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     annalNow[field] = (savedNow as Int32Array)[i] as number;
     for (let r = 0; r < rows; r++) annals[r * ANNAL_WIDTH + field] = (savedAnnals as Int32Array)[r * fields + i] as number;
   }
+  // The book of goods: fields by name, goods by id. What a good did that the content no longer has is forgotten.
+  const readBook = (name: string): Int32Array => {
+    const saved = city[name];
+    if (!(saved instanceof Int32Array) || saved.length !== savedBookFields.length * savedGoods.length) bad(`city.${name}`);
+    const book = new Int32Array(BOOK_FIELDS.length * content.goods.length);
+    for (let f = 0; f < savedBookFields.length; f++) {
+      const field = (BOOK_FIELDS as readonly string[]).indexOf(savedBookFields[f] as string);
+      if (field < 0) throw new SimLoadError("load.unknownContentId", `field "${String(savedBookFields[f])}" of the book of goods`);
+      for (let g = 0; g < savedGoods.length; g++) {
+        const units = (saved as Int32Array)[f * savedGoods.length + g] as number;
+        if (units < 0) bad(`city.${name}`);
+        if ((goodMap[g] as number) >= 0) book[field * content.goods.length + (goodMap[g] as number)] = units;
+      }
+    }
+    return book;
+  };
+  const bookNow = readBook("bookNow");
+  const bookLast = readBook("bookLast");
   // The ledger: lines are matched by name, so a build with more lines reads an older save.
   const ledgerThisYear = new Int32Array(LEDGER_LINES.length);
   const ledgerLastYear = new Int32Array(LEDGER_LINES.length);
@@ -509,6 +529,13 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     const good = remapped(goodMap, savedGoods, savedStock.columns[i] as number, "good");
     stock.data[(savedStock.slots[i] as number) * stock.width + good] = savedStock.values[i] as number;
   }
+  const policy = createWide(Uint16Array, content.goods.length, buildings.capacity);
+  const savedPolicy = readCells(sections["policy"], Uint16Array, savedGoods.length, buildings, "stores.policy");
+  for (let i = 0; i < savedPolicy.slots.length; i++) {
+    const good = goodMap[savedPolicy.columns[i] as number] as number;
+    // A rule about a good the content no longer has says nothing.
+    if (good >= 0) policy.data[(savedPolicy.slots[i] as number) * policy.width + good] = savedPolicy.values[i] as number;
+  }
   const serviceUntil = createWide(Int32Array, content.services.length, buildings.capacity);
   const savedTimers = readCells(sections["serviceUntil"], Int32Array, savedServices.length, buildings, "stores.serviceUntil");
   for (let i = 0; i < savedTimers.slots.length; i++) {
@@ -649,8 +676,8 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     questionFromYear, questionAskDays, questionAnswerDays, questionYear, questionStage, questionRowPlusOne, questionTarget,
     questionSinceDay, questionAnswerBy, questionLastDay, questionBroken, questionsMet, questionsMissed, questionsDeclined,
     townRules, taxStep, wageStep, maxFamilies, fullStoreYear,
-    floodWeights, ledgerThisYear, ledgerLastYear, allowedBuildings, allowedRoads, debtKinds, sectorOrder, sectorsOff, goals, councilSteps, councilQuestions, questionsAsked, annals, annalNow,
-    rng, grid, buildings, walkers, queue, pathQueue, undoPieces, freshRoads, stock, serviceUntil, routes, traces,
+    floodWeights, ledgerThisYear, ledgerLastYear, allowedBuildings, allowedRoads, debtKinds, sectorOrder, sectorsOff, goals, councilSteps, councilQuestions, questionsAsked, annals, annalNow, bookNow, bookLast,
+    rng, grid, buildings, walkers, queue, pathQueue, undoPieces, freshRoads, stock, policy, serviceUntil, routes, traces,
     mapId: raw["mapId"] as string,
     missionId: raw["missionId"] as string,
     resourceIds,

@@ -12,6 +12,7 @@ import type { Failure } from "../build/build";
 import { fail } from "../build/build";
 import { kindOf } from "../city/rules";
 import { floodStrengthIds } from "../flood/params";
+import { BOOK_MADE, enter } from "../goods/book";
 import { storageRoom } from "../goods/cartage";
 import { LEDGER_GIFTS, book } from "../mission/mission";
 
@@ -38,6 +39,7 @@ function fillStorage(ctx: SimContext, cmd: DevFillStorageCommand): Failure | nul
   if (!takes || room <= 0) return fail("reject.dev.notStorage", cmd.x, cmd.y);
   const cell = slot * state.stock.width + good;
   state.stock.data[cell] = (state.stock.data[cell] as number) + room;
+  enter(ctx, BOOK_MADE, good, room);
   ctx.events.push({ kind: "goodsStored", id: idOfSlot(b, slot), good, amount: room });
   return null;
 }

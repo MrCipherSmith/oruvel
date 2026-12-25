@@ -169,6 +169,8 @@ after "v4:".
 | `sectorOrder` **v9** | `Uint8Array`, one sector a place | `city.sectorOrder`, mapped by the id table `sectors`; each sector once | yes | who is given hands first. v8: the order of the data |
 | `sectorsOff` **v9** | `Uint8Array`, one flag a sector | `city.sectorsOff`, mapped by the same table | yes | 1 while the whole sector is switched off. v8: zeros |
 | `buildings.off` **v9** | column, `Uint8Array` | yes, 0 or 1 | yes | 1 while the building itself is switched off; kept beside its sector's switch. v8: 0 |
+| `bookNow`, `bookLast` **v10** | `Int32Array`, one number per good for each of `BOOK_FIELDS` | `city.*`; fields by the id table `bookFields`, goods by `goods` | yes | units of each good made, used, burnt and cleared, in the running month and in the one closed last (`systems/goods/book.ts`). All 0 in a town without town rules. v9: zeros |
+| `policy` **v10** | `WideTable<Uint16Array>`, one row per building, one cell per good | `stores.policy` (non-zero cells), goods remapped by `idTables.goods` | yes | what the steward told a store or a court to do with a good: 0 take, else refuse, empty, or a limit (`systems/goods/policy.ts`). v9: empty |
 | `rescueGiftSent` **v4** | city scalar | `city.rescueGiftSent`, 0 or 1 | yes | 1 once "council.purse" has sent the mission's one rescue gift (FR-ECON-06). History, so stored. v3: 0 (no earlier build sent one; a city already below zero gets it in its first tick) |
 | `councilGrainDue` **v5** | city scalar | `city.councilGrainDue`, 0 to 65,535 | yes | units of grain the Council still owes the town's first store: the mission's `treasury.councilGrain` at creation (0 in a sandbox city), set to 0 by "council.grain" on the day it delivers. The one field of the rule: that the grain came is "nothing is owed", so it cannot come twice. v4: 0 (a town founded before the promise is owed nothing) |
 | `devCommandsUsed` **v3** | city scalar | `city.devCommandsUsed`, 0 or 1 | yes | 1 once any developer command was accepted; no command sets it back (FR-SAVE-16). The shell copies it into the envelope's stamp. v2: 0 |
@@ -233,7 +235,7 @@ same whether the answer came from the cache or from a search, so a city that was
 | SF-04 | staffed count per building | [x] `buildings.staff` | [x] | [x] | [x] the same |
 | SF-04 | sector order, wage step, on/off switches | [x] `sectorOrder`, `wageStep`, `sectorsOff`, `buildings.off` | [x] sectors remapped by `idTables.sectors` | [x] | [x] version 9. [x] `migrations/v8_to_v9.ts` in the save package |
 | SF-05 | per storage: stock per good; carter loads and destinations; idle-reason code | [x] `stock`; `walkers.goodPlusOne`, `amount`, `targetPlusOne`; `buildings.report` | [x] | [x] | [x] the same |
-| SF-05 | buffers, cycle progress, policy per good | open: M2-08, M2-09 | | | |
+| SF-05 | buffers, cycle progress, policy per good | [x] the buffers are the building's `stock` row; the cycle is `buildings.work` (worker-days) and `buildings.state` (recipe); `policy` | [x] | [x] | [x] version 10 for `policy`, with `bookNow` and `bookLast`. [x] `migrations/v9_to_v10.ts` in the save package |
 | SF-10 | funds | [x] `funds` | [x] | [x] | [x] the same |
 | SF-10 | yearly ledger lines (this year and last) | [x] `ledgerThisYear`, `ledgerLastYear` | [x] | [x] | [x] version 3. [x] `migrations/v2_to_v3.ts` in the save package |
 | SF-10 | the Council's purse: yearly allowance, low-funds line, rescue gift sent | [x] `yearlyAllowance`, `lowFunds`, `rescueGiftSent` | [x] | [x] | [x] version 4. [x] `migrations/v3_to_v4.ts` in the save package |

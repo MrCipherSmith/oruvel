@@ -22,6 +22,7 @@ import { ageRoads } from "../systems/build/build";
 import { labourAssignSystem } from "../systems/city/labour";
 import { farmGrowSystem } from "../systems/farm/farm";
 import { cartageSendSystem } from "../systems/goods/cartage";
+import { goodsProduceSystem } from "../systems/goods/production";
 import { economyMonthSystem } from "../systems/economy/month";
 import { housingEvaluateSystem } from "../systems/housing/housing";
 import { migrationSendSystem } from "../systems/housing/migration";
@@ -112,28 +113,28 @@ const roadsAgeSystem: SystemDef<SimContext> = { id: "roads.age", cadence: "daily
  *  14. housing.evaluate  monthly, staggered by building slot houses check their needs, rise, fall, eat
  *  15. fire.risk         monthly, staggered by building slot fire risk rises; at the cap a fire may start
  *  16. farm.grow         daily, staggered by building slot   plots are sown, grow and are cut
- *  17. paths.serve       every tick                          waiting path requests, within the tick's budget
- *  18. patrol.send       daily, staggered by building slot   buildings send their patrol walker
- *  19. cartage.send      daily, staggered by building slot   plots send carters, stalls their buyer
- *  20. walkers.move      every tick                          walkers take their routes, advance, serve and hand over
- *  21. council.steps     every tick                          the steps of the mission the town has reached are paid, each once
- *  22. mission.check     every tick                          goals are counted; the tick they all hold is the victory
- *  23. flood.level       every tick, last                    the water takes the level of the NEXT tick
+ *  17. goods.produce     daily, staggered by building slot   producers work a day; what they made is carted from the same day on (town rules only)
+ *  18. paths.serve       every tick                          waiting path requests, within the tick's budget
+ *  19. patrol.send       daily, staggered by building slot   buildings send their patrol walker
+ *  20. cartage.send      daily, staggered by building slot   plots send carters, stalls their buyer, producers and goods yards their carters
+ *  21. walkers.move      every tick                          walkers take their routes, advance, serve and hand over
+ *  22. council.steps     every tick                          the steps of the mission the town has reached are paid, each once
+ *  23. mission.check     every tick                          goals are counted; the tick they all hold is the victory
+ *  24. flood.level       every tick, last                    the water takes the level of the NEXT tick
  *
  * A patrol walker sent in a tick therefore chooses its first direction in that same tick,
  * and a path request made in a tick is answered from the next tick on. New systems are
  * inserted here and nowhere else; changing this order changes replay hashes.
  *
  * PLACES KEPT for the systems of mission 2 that are still to come (docs/planning/m2-build-plan.md,
- * lines 2 and 3). Each does nothing in content without town rules, so that taking its place
+ * line 3). Each does nothing in content without town rules, so that taking its place
  * leaves mission 1 as it is:
  *
  *   order.wares      after 6, council.question     first tick of a day    Naveth's order is asked for, sent on its last day, judged
  *   knots.month      after 12, trouble.month       first tick of a month  the knots are looked at: the month's row is written, its families are not yet set
  *   wave.families    after knots.month             first tick of a month  the families who come together are announced, and come; before migration.send counts the places left
- *   goods.produce    after 16, farm.grow           daily, staggered       producers work a day; before cartage.send, so that what is ready is carted the same day
  *
- * Carters of producers and buyers of household goods belong to "cartage.send" (19) and what a
+ * Carters of producers and buyers of household goods belong to "cartage.send" (20) and what a
  * house uses up to "housing.evaluate" (14): they are more work for these systems, not new ones.
  */
 export const SYSTEM_ORDER: readonly SystemDef<SimContext>[] = [
@@ -153,6 +154,7 @@ export const SYSTEM_ORDER: readonly SystemDef<SimContext>[] = [
   housingEvaluateSystem,
   fireRiskSystem,
   farmGrowSystem,
+  goodsProduceSystem,
   pathServeSystem,
   patrolSendSystem,
   cartageSendSystem,

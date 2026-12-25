@@ -150,6 +150,18 @@ describe("save fixtures", () => {
     }
   });
 
+  it("the scripted city holds what version 10 added at rest, in the file as in the city", async () => {
+    const report = must(await checkFixture(read("v10-scripted-city.rcsave"), content, compression));
+    for (const sim of [city, report.sim]) {
+      const doc = sim.serialize();
+      expect(doc.idTables.bookFields).toEqual(["made", "used", "burnt", "cleared"]);
+      expect(doc.city.bookNow).toEqual(new Int32Array(4 * content.goods.length));
+      expect(doc.city.bookLast).toEqual(new Int32Array(4 * content.goods.length));
+      expect(doc.stores.policy.values.length).toBe(0);
+      expect(sim.view.goodsBook()).toEqual([]);
+    }
+  });
+
   it("the check fails for a damaged file and for a city the core refuses", async () => {
     const file = await cityFile(false);
     expect(reason(await checkFixture(file.subarray(0, file.length - 9), content, compression))).toBe("save.corrupt.truncated");

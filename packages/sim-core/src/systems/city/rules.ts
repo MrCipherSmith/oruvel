@@ -8,7 +8,7 @@
 import type { BuildingKindDef, ContentDb, GoodCategory, PlotDef } from "@rc/content";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import type { BuildingStore } from "../../entities/buildings";
-import { NO_ENTITY, resolveId } from "../../entities/stores";
+import { NO_ENTITY, idOfSlot, resolveId } from "../../entities/stores";
 import { wideRowSum } from "../../entities/tables";
 import type { Grid } from "../../grid/grid";
 import { SimInvariantError } from "../../kernel/errors";
@@ -38,6 +38,9 @@ export const BUILDING_REPORTS = [
   "report.fire.rubble",
   "report.plot.underWater",
   "report.switchedOff",
+  "report.producer.noInput",
+  "report.producer.outputFull",
+  "report.yard.nowhere",
 ] as const;
 export type BuildingReport = (typeof BUILDING_REPORTS)[number];
 export const REPORT_NONE = 0;
@@ -54,6 +57,19 @@ export const REPORT_RUBBLE = 9;
 export const REPORT_PLOT_UNDER_WATER = 10;
 /** The steward keeps the building, or its whole sector, switched off. Answered from the state like the first three. */
 export const REPORT_SWITCHED_OFF = 11;
+/** A workshop lacks an input / has no room for what it makes. Answered from the state like the first three (systems/goods/production.ts). */
+export const REPORT_NO_INPUT = 12;
+export const REPORT_OUTPUT_FULL = 13;
+/** A goods yard is told to send a good away and no other store takes it. */
+export const REPORT_YARD_NOWHERE = 14;
+
+/** What a store does with a good (the side store `policy`); 0 = it takes it. */
+export const POLICY_TAKE = 0;
+export const POLICY_REFUSE = 1;
+/** It takes no more and sends what it holds to other stores. */
+export const POLICY_EMPTY = 2;
+/** From here on: it keeps at most the rest of the number. */
+export const POLICY_LIMIT = 3;
 
 export function kindOf(content: ContentDb, buildings: BuildingStore, slot: number): BuildingKindDef {
   const kind = content.buildings[buildings.kind[slot] as number];
@@ -237,12 +253,57 @@ export function acceptsCategory(list: readonly GoodCategory[], category: GoodCat
   return false;
 }
 
+/** What a walker does with a load on the way to a taker and on the way back (systems/walkers/tasks.ts): it may yet bring it home. */
+const TASK_CART = 2;
+const TASK_CART_BACK = 3;
+
+/** Units of a good (of every good for -1) that a store's own carters have on the road: a load without a taker comes back, so its room is kept. */
+function ownLoadsOut(ctx: SimContext, slot: number, good: number): number {
+  const { buildings, walkers } = ctx.state;
+  if ((buildings.walkersOut[slot] as number) === 0) return 0;
+  const owner = idOfSlot(buildings, slot) + 1;
+  let units = 0;
+  for (let w = 0; w < walkers.highWater; w++) {
+    if (walkers.alive[w] !== 1 || walkers.ownerPlusOne[w] !== owner) continue;
+    const task = walkers.state[w] as number;
+    if (task !== TASK_CART && task !== TASK_CART_BACK) continue;
+    if (good < 0 || walkers.goodPlusOne[w] === good + 1) units += walkers.amount[w] as number;
+  }
+  return units;
+}
+
 /** Units a storage building can still take. */
 export function storageRoom(ctx: SimContext, slot: number): number {
   const storage = kindOf(ctx.content, ctx.state.buildings, slot).storage;
   if (storage === null) return 0;
-  const room = storage.capacity - wideRowSum(ctx.state.stock, slot);
+  const room = storage.capacity - wideRowSum(ctx.state.stock, slot) - (storage.carters > 0 ? ownLoadsOut(ctx, slot, -1) : 0);
   return room > 0 ? room : 0;
+}
+
+/** The steward's rule for a good in a store or a court: one of POLICY_*, or POLICY_LIMIT plus the most units it keeps. */
+export function policyOf(state: SimState, slot: number, good: number): number {
+  return state.policy.data[slot * state.policy.width + good] as number;
+}
+
+/** Units of a good a storage building can still take: its room, its kind and the steward's rule for the good (PRD FR-STOR-01, FR-STOR-02). */
+export function roomFor(ctx: SimContext, slot: number, good: number): number {
+  const storage = kindOf(ctx.content, ctx.state.buildings, slot).storage;
+  if (storage === null || !acceptsCategory(storage.accepts, ctx.content.goods[good]?.category)) return 0;
+  const policy = policyOf(ctx.state, slot, good);
+  if (policy === POLICY_REFUSE || policy === POLICY_EMPTY) return 0;
+  const room = storageRoom(ctx, slot);
+  if (policy === POLICY_TAKE) return room;
+  const held = ctx.state.stock.data[slot * ctx.state.stock.width + good] as number;
+  const left = policy - POLICY_LIMIT - held - (storage.carters > 0 ? ownLoadsOut(ctx, slot, good) : 0);
+  return left <= 0 ? 0 : left < room ? left : room;
+}
+
+/** Units of a good a store holds against the steward's rule: all of it when it is to be emptied, else what lies over its limit. */
+export function surplusOf(state: SimState, slot: number, good: number): number {
+  const policy = policyOf(state, slot, good);
+  if (policy < POLICY_EMPTY) return 0;
+  const over = (state.stock.data[slot * state.stock.width + good] as number) - (policy === POLICY_EMPTY ? 0 : policy - POLICY_LIMIT);
+  return over > 0 ? over : 0;
 }
 
 /** True when any tile of a building's footprint is under water. A plot under water is idle (FR-FARM-02). */
@@ -277,12 +338,9 @@ export function firstGoodHeld(state: SimState, slot: number): number {
  */
 export function storeCouldTake(ctx: SimContext, good: number): boolean {
   const b = ctx.state.buildings;
-  const category = ctx.content.goods[good]?.category;
   for (let i = 0; i < b.highWater; i++) {
     if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE) continue;
-    const storage = kindOf(ctx.content, b, i).storage;
-    if (storage === null || !acceptsCategory(storage.accepts, category)) continue;
-    if (storageRoom(ctx, i) > 0 && hasRoadAccess(ctx, i)) return true;
+    if (roomFor(ctx, i, good) > 0 && hasRoadAccess(ctx, i)) return true;
   }
   return false;
 }
@@ -479,4 +537,29 @@ export function maxWaterRadius(content: ContentDb): number {
 /** The day a tick lies in, counted from the city's first day. */
 export function dayOfTick(content: ContentDb, tick: number): number {
   return (tick / content.calendar.ticksPerDay) | 0;
+}
+
+/**
+ * True when the site rule of a kind holds for a footprint (PRD FR-PROD-01): one of the
+ * resources or terrains it names lies under it or within its distance, diagonals as one step.
+ * A kind without a rule may stand anywhere its ground allows.
+ */
+export function siteFits(state: SimState, kind: BuildingKindDef, x: number, y: number, w: number, h: number): boolean {
+  const site = kind.site;
+  if (site === null) return true;
+  const grid = state.grid;
+  const { resource, terrain } = grid.layers;
+  const d = site.distance;
+  const x1 = x + w - 1 + d >= grid.width ? grid.width - 1 : x + w - 1 + d;
+  const y1 = y + h - 1 + d >= grid.height ? grid.height - 1 : y + h - 1 + d;
+  for (let ty = y - d < 0 ? 0 : y - d; ty <= y1; ty++) {
+    for (let tx = x - d < 0 ? 0 : x - d; tx <= x1; tx++) {
+      const t = ty * grid.width + tx;
+      const lies = resource[t] as number;
+      // The map names what a number of its resource layer means.
+      if (lies !== 0 && site.resources.length > 0 && site.resources.indexOf(state.resourceIds[lies - 1] ?? "") >= 0) return true;
+      for (let k = 0; k < site.terrain.length; k++) if (site.terrain[k] === terrain[t]) return true;
+    }
+  }
+  return false;
 }

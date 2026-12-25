@@ -66,6 +66,8 @@ function comparable(sim: Sim, content: ContentDb): unknown {
   const cells: string[] = [];
   for (let i = 0; i < stock.slots.length; i++) cells.push(`${String(stock.slots[i]).padStart(6, "0")} ${idOf((stock.columns[i] as number) + 1)} ${String(stock.values[i])}`);
   cells.sort();
+  const byGood = (book: Int32Array): string[] => Array.from(book).flatMap((units, cell) => (units === 0 ? [] : [`${String((cell / goods.length) | 0)} ${idOf((cell % goods.length) + 1)} ${String(units)}`])).sort();
+  const policies = Array.from(doc.stores.policy.slots, (slot, i) => `${String(slot).padStart(6, "0")} ${idOf((doc.stores.policy.columns[i] as number) + 1)} ${String(doc.stores.policy.values[i])}`).sort();
   const goals: (number | string)[] = Array.from(doc.city.goals);
   const stockGoal = doc.idTables.goalKinds.indexOf("stock");
   for (let k = 0; k + 2 < goals.length; k += 3) if (goals[k] === stockGoal) goals[k + 1] = idOf(goals[k + 1] as number);
@@ -83,8 +85,9 @@ function comparable(sim: Sim, content: ContentDb): unknown {
       idTables: { ...doc.idTables, goods: [] },
       buildings: { ...doc.buildings, columns: { ...doc.buildings.columns, cropPlusOne: Array.from(doc.buildings.columns["cropPlusOne"] ?? [], idOf) } },
       walkers: { ...doc.walkers, columns: { ...doc.walkers.columns, goodPlusOne: Array.from(doc.walkers.columns["goodPlusOne"] ?? [], idOf) } },
-      city: { ...doc.city, goals },
-      stores: { ...doc.stores, stock: cells },
+      // The book of goods and the stores' rules have a cell for every good of the list: both by id.
+      city: { ...doc.city, goals, bookNow: byGood(doc.city.bookNow), bookLast: byGood(doc.city.bookLast) },
+      stores: { ...doc.stores, policy: policies, stock: cells },
     },
   };
 }

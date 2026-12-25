@@ -40,7 +40,10 @@
 // what the harvest hands or an earlier step gave it counts. So a granary keeps hands for
 // food only while a stall can still take a load, and gives them back to the fields when
 // the stall is full or the granary is empty. Whether a road joins the two is not asked
-// here: the buyer finds that out. The rule has no number of its own.
+// here: the buyer finds that out. The rule has no number of its own. It asks what a stall's
+// kind sells, so a trading court and the goods yard that holds its baskets have it as well:
+// a court that sells several categories looks for a store for each category of which it has
+// nothing left (a full shelf of grain must not keep the yard's hands away from the baskets).
 import type { VendorDef } from "@rc/content";
 import type { SystemDef } from "../../kernel/scheduler";
 import { dateAtTickInto } from "../../kernel/calendar";
@@ -50,7 +53,7 @@ import { emptyCensus, takeCensus } from "./census";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { wideRowSum } from "../../entities/tables";
 import {
-  PLOT_IDLE, PLOT_SOWN, acceptsCategory, footprintUnderWater, hasRoadAccess, isSwitchedOff, kindOf, storageRoom, workersNeeded, workersNeededBy, workingCrew,
+  PLOT_IDLE, PLOT_SOWN, footprintUnderWater, hasRoadAccess, isSwitchedOff, kindOf, roomFor, workersNeeded, workersNeededBy, workingCrew,
 } from "./rules";
 
 const census = emptyCensus();
@@ -118,19 +121,16 @@ function cropsWaiting(ctx: SimContext, out: Uint8Array): boolean {
   return any;
 }
 
-/** True when a store accepts a good that is marked in `marked`. */
+/** True when a store can take a good that is marked in `marked` now: its kind, its room and the steward's rule for the good. */
 function takesMarked(ctx: SimContext, slot: number, marked: Uint8Array): boolean {
   const storage = kindOf(ctx.content, ctx.state.buildings, slot).storage;
   if (storage === null) return false;
-  const goods = ctx.content.goods;
-  for (let g = 0; g < marked.length; g++) {
-    if (marked[g] === 1 && acceptsCategory(storage.accepts, goods[g]?.category)) return true;
-  }
+  for (let g = 0; g < marked.length; g++) if (marked[g] === 1 && roomFor(ctx, slot, g) > 0) return true;
   return false;
 }
 
-/** The oldest store with road access (then the lower slot) that holds a good the stall's kind sells, or -1. */
-function storeHolding(ctx: SimContext, sells: VendorDef["sells"]): number {
+/** The oldest store with road access (then the lower slot) that holds a good of the category, or -1. */
+function storeHolding(ctx: SimContext, category: VendorDef["sells"][number]): number {
   const state = ctx.state;
   const b = state.buildings;
   const stock = state.stock;
@@ -141,10 +141,19 @@ function storeHolding(ctx: SimContext, sells: VendorDef["sells"]): number {
     if (best >= 0 && (b.builtDay[i] as number) >= (b.builtDay[best] as number)) continue;
     let holds = false;
     const row = i * stock.width;
-    for (let g = 0; g < stock.width && !holds; g++) holds = (stock.data[row + g] as number) > 0 && acceptsCategory(sells, goods[g]?.category);
+    for (let g = 0; g < stock.width && !holds; g++) holds = (stock.data[row + g] as number) > 0 && goods[g]?.category === category;
     if (holds && hasRoadAccess(ctx, i) && !isSwitchedOff(ctx, i)) best = i;
   }
   return best;
+}
+
+/** Units of a category's goods a building holds. */
+function heldOf(ctx: SimContext, slot: number, category: VendorDef["sells"][number]): number {
+  const stock = ctx.state.stock;
+  const goods = ctx.content.goods;
+  let units = 0;
+  for (let g = 0; g < stock.width; g++) if (goods[g]?.category === category) units += stock.data[slot * stock.width + g] as number;
+  return units;
 }
 
 /**
@@ -175,13 +184,18 @@ function giveFoodHands(ctx: SimContext, pool: number, crews: Int32Array): number
       // 2. Room for a buyer's load, and a store that holds what the stall sells: both or neither.
       const carry = content.walkers.kinds[vendor.buyerWalker]?.carry ?? 0;
       if (carry <= 0 || vendor.stockRoom - own < carry) continue;
-      const store = storeHolding(ctx, vendor.sells);
-      if (store < 0) continue;
-      const storeLacks = (crews[store] as number) > 0 ? 0 : workingCrew(content, workersNeededBy(ctx, store));
-      if (lacks + storeLacks > left) continue;
-      if (lacks > 0) crews[i] = lacks;
-      if (storeLacks > 0) crews[store] = storeLacks;
-      left -= lacks + storeLacks;
+      for (let k = 0; k < vendor.sells.length; k++) {
+        const category = vendor.sells[k] as VendorDef["sells"][number];
+        if (vendor.sells.length > 1 && heldOf(ctx, i, category) > 0) continue;
+        const store = storeHolding(ctx, category);
+        if (store < 0) continue;
+        const stallLacks = (crews[i] as number) > 0 ? 0 : lacks;
+        const storeLacks = (crews[store] as number) > 0 ? 0 : workingCrew(content, workersNeededBy(ctx, store));
+        if (stallLacks + storeLacks > left) continue;
+        if (stallLacks > 0) crews[i] = stallLacks;
+        if (storeLacks > 0) crews[store] = storeLacks;
+        left -= stallLacks + storeLacks;
+      }
     }
   }
   return left;
@@ -227,7 +241,7 @@ function assignLabour(ctx: SimContext): void {
   if (cropsWaiting(ctx, waits)) {
     for (let k = 0; k < count && pool > 0; k++) {
       const slot = list[k] as number;
-      if (!takesMarked(ctx, slot, waits) || storageRoom(ctx, slot) === 0) continue;
+      if (!takesMarked(ctx, slot, waits)) continue;
       const crew = workingCrew(content, workersNeededBy(ctx, slot));
       // A crew too small to work would only take hands from the fields.
       if (crew > pool) continue;

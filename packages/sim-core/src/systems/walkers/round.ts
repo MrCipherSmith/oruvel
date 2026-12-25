@@ -12,10 +12,11 @@
 //     counting as one.
 //   - A flooded road tile is no road while the water stands on it.
 import { RUIN_RUBBLE, buildingWalker } from "../../entities/buildings";
-import { resolveId } from "../../entities/stores";
+import { idOfSlot, resolveId } from "../../entities/stores";
 import { wideRowSum } from "../../entities/tables";
-import type { SimContext } from "../../kernel/state";
+import type { SimContext, SimState } from "../../kernel/state";
 import { accessTileOf, isWorking, kindOf, staffOf, workersNeededBy } from "../city/rules";
+import { onRound } from "./tasks";
 
 /** What keeps a patrol building from sending its walker, in the order the rule asks. */
 export type PatrolBlock = "none" | "rubble" | "road" | "hands" | "goods";
@@ -38,6 +39,20 @@ export interface PatrolAnswer {
   readonly accessTile: number;
 }
 
+/** Patrol walkers of a building that are on the streets now, on the way out or home. */
+export function roundsOut(state: SimState, slot: number): number {
+  const { buildings, walkers } = state;
+  const owner = idOfSlot(buildings, slot) + 1;
+  let out = 0;
+  for (let w = 0; w < walkers.highWater; w++) if (walkers.alive[w] === 1 && walkers.ownerPlusOne[w] === owner && onRound(walkers, w)) out++;
+  return out;
+}
+
+/** Days between two rounds of a building that may have several walkers out: the kind's interval shared among them. */
+export function sendingInterval(intervalDays: number, places: number): number {
+  return places < 2 ? intervalDays : ((intervalDays + places - 1) / places) | 0;
+}
+
 /** The interval `sendPatrols` sets after a walker left: longer by the share of hands that is missing. */
 export function patrolIntervalWith(intervalDays: number, needed: number, staff: number): number {
   if (needed === 0 || staff >= needed) return intervalDays;
@@ -55,6 +70,7 @@ export function patrolOf(ctx: SimContext, slot: number): PatrolAnswer | null {
   const accessTile = accessTileOf(ctx, slot);
   const needed = workersNeededBy(ctx, slot);
   const staff = staffOf(ctx, slot);
+  const intervalDays = sendingInterval(patrol.intervalDays, kind.patrolWalkers);
   let block: PatrolBlock = "none";
   if (b.ruin[slot] === RUIN_RUBBLE) block = "rubble";
   else if (accessTile < 0) block = "road";
@@ -63,10 +79,10 @@ export function patrolOf(ctx: SimContext, slot: number): PatrolAnswer | null {
   return {
     walkerKind: patrol.walkerKind,
     stepBudget: patrol.stepBudget,
-    intervalDays: patrol.intervalDays,
-    intervalNow: block === "none" || block === "goods" ? patrolIntervalWith(patrol.intervalDays, needed, staff) : 0,
+    intervalDays,
+    intervalNow: block === "none" || block === "goods" ? patrolIntervalWith(intervalDays, needed, staff) : 0,
     daysToNext: b.timer[slot] as number,
-    out: resolveId(state.walkers, buildingWalker(b, slot)) >= 0,
+    out: resolveId(state.walkers, buildingWalker(b, slot)) >= 0 || (kind.patrolWalkers > 1 && roundsOut(state, slot) > 0),
     block,
     accessTile,
   };

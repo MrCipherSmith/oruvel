@@ -9,7 +9,7 @@ export interface BuildingStore extends SlotStore {
   /** Tile of the footprint's north-west corner. */
   x: Uint16Array;
   y: Uint16Array;
-  /** Kind-specific state code; 0 = normal. */
+  /** Kind-specific state code; 0 = normal. A plot's PLOT_*; a producer's recipe, an index into its kind's list. */
   state: Uint8Array;
   /** Days until the building may send its next patrol walker. */
   timer: Int32Array;
@@ -39,7 +39,7 @@ export interface BuildingStore extends SlotStore {
   vacantMonths: Uint8Array;
   /** Plot: the crop's good index PLUS ONE. */
   cropPlusOne: Uint8Array;
-  /** Plot: worker-days of the growing season worked so far. */
+  /** Plot: worker-days of the growing season worked so far. Producer: worker-days of the running cycle (systems/goods/production.ts). */
   work: Uint16Array;
   /** Fire risk, 0 up to the content's `risk.eventAt`. A warden's pass sets it to 0. */
   fireRisk: Uint8Array;
@@ -123,7 +123,7 @@ export function removeBuilding(store: BuildingStore, index: number): void {
   freeSlot(store, BUILDING_COLUMN_NAMES, index);
 }
 
-/** Id of the walker a building has out, or NO_ENTITY. */
+/** Id of the patrol walker a building sent last, while it is out, or NO_ENTITY. A kind with several `patrolWalkers` may have older ones out as well (systems/walkers/round.ts, `roundsOut`). */
 export function buildingWalker(store: BuildingStore, index: number): number {
   return (store.walkerPlusOne[index] as number) - 1;
 }

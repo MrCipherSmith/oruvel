@@ -2,6 +2,7 @@
 // walker is put on a route (a request in the path queue; it stands until the answer comes).
 import { idOfSlot } from "../../entities/stores";
 import { listClear } from "../../entities/tables";
+import type { WalkerStore } from "../../entities/walkers";
 import type { SimContext } from "../../kernel/state";
 import { requestPath } from "../../routing/queue";
 
@@ -21,6 +22,11 @@ export const WALKER_BUY_BACK = 5;
 export const WALKER_MIGRATE = 6;
 /** A family walking out of the map. */
 export const WALKER_LEAVE = 7;
+
+/** True for a patrol walker, out or on the way home; every other walker of a building is counted in its `walkersOut`. */
+export function onRound(walkers: WalkerStore, slot: number): boolean {
+  return walkers.state[slot] === WALKER_PATROL || walkers.state[slot] === WALKER_RETURN;
+}
 
 /** Names of the task codes, in code order, for the interface. */
 export const WALKER_TASKS = ["patrol", "return", "cart", "cartBack", "buy", "buyBack", "migrate", "leave"] as const;

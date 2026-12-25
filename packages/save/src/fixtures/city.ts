@@ -95,6 +95,8 @@ function indexOf(table: readonly { readonly id: string }[], id: string): number 
  * Version 9 added the state of a town that pays its own way. This city is played with data set 1,
  * which has no such rules: its file holds that state as every town of mission 1 has it, at rest.
  * A town that uses it is saved and loaded in tests/scenarios/purse.test.ts.
+ * Version 10 added the state of a town that makes things: what stores are told and the book of
+ * goods. It is at rest here for the same reason; tests/scenarios/chains.test.ts uses it.
  */
 function fixtureMission(content: ContentDb): MissionDef {
   return {
