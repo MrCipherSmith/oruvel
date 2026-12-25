@@ -356,10 +356,12 @@ This repository starts from one commit, so the earlier steps are listed here onc
   all, the exact value on a press, the fitting layer offered beside a service building. A selected
   service building shows its last rounds on the roads and the homes it passed or missed. Following a
   person lets go cleanly and keeps them clear of the panel. No rule or save changed. New walk:
-  `pnpm shot --layers`. Wear and health wait for their rules.
+  `pnpm shot --layers`.
 - The evening builder played mission 2 (`docs/playtest/mission-2-round-1/evening-builder.md`); the finds are
   corrected on `fix/evening-player-mission-2`. Every plot with hands shows its crew on every day of the
   cut, wherever it lies, and nothing goes in one blink at the turn of the month
   (`D_reapers_on_every_plot`). The house panel no longer contradicts itself, food is counted ahead,
   bad neighbours are named, an idle hall leads to the page of hands, and what is in hand stays in
   sight (`D_evening_player_mission_2`). No rule changed; both golden replays are as they were.
+- The three lines of work are joined on `feat/m2-care-and-layers`; the layer of the menders became a layer of
+  how worn every building is.
