@@ -2,7 +2,7 @@
 // checks. No game logic lives here.
 import { compileBuildings, compileRoads, compileWalkers } from "./compile/kinds";
 import { compileMissions } from "./compile/missions";
-import { compileClosureTown, compileStrands, compileTown, compileTownMood, paveRoads } from "./compile/town";
+import { compileClosureTown, compileStrands, compileTown, compileTownMood, paveRoads, townHousing } from "./compile/town";
 import {
   compileClosure, compileEconomy, compileFlood, compileGoods, compileHousing, compileRisk, compileServices, compileTrouble,
 } from "./compile/tables";
@@ -126,7 +126,8 @@ export function compileContent(raw: RawContent): ContentDb {
   const buildings = compileBuildings(raw.buildings, raw.buildingRules, {
     walkers, terrain, sectors: labour.sectors, services, goods, calendar,
   });
-  const housing = compileHousing(raw.housing, goods, services, walkers.kinds);
+  const plainHousing = compileHousing(raw.housing, goods, services, walkers.kinds);
+  const housing = raw.town === undefined ? plainHousing : townHousing(plainHousing, raw.town);
   const flood = compileFlood(raw.flood, calendar, terrain);
   // The rules of a town that pays its way: all of them, or none.
   const town = raw.town === undefined ? null : compileTown(raw.town, { buildings, services, housing, economy, labour });

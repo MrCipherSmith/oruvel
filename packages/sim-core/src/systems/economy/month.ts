@@ -33,6 +33,7 @@ import { RUIN_RUBBLE } from "../../entities/buildings";
 import { emptyCensus, takeCensus } from "../city/census";
 import type { Census } from "../city/census";
 import { isWorking, kindOf } from "../city/rules";
+import { closeBook } from "../goods/book";
 import { ANNAL_TAX, ANNAL_WAGES, ANNAL_WAGES_UNPAID, tally } from "../mission/annals";
 import { LEDGER_TAX, LEDGER_WAGES, book, bookIncome } from "../mission/mission";
 
@@ -115,7 +116,10 @@ const census = emptyCensus();
 
 function settleMonth(ctx: SimContext): void {
   const state = ctx.state;
-  if (state.tick === state.startTick || !paysItsWay(ctx)) return;
+  if (state.tick === state.startTick) return;
+  // The book of goods turns its page with the month, also where nobody pays wages.
+  if (ctx.content.town !== null) closeBook(state);
+  if (!paysItsWay(ctx)) return;
   const sum = monthSum(ctx, takeCensus(ctx, census));
   if (bookIncome(state, LEDGER_TAX, sum.tax)) tally(state, ANNAL_TAX, sum.tax);
   book(state, LEDGER_WAGES, -sum.wagesPaid);

@@ -7,6 +7,11 @@
 // divided by its staffing (half the hands, twice the days; FR-LABR-04). A stall's vendor
 // only leaves when the stall has something to hand out.
 //
+// SEVERAL AT ONCE. A kind with `patrolWalkers` above 1 (a trading court: two vendors, FR-WALK-08)
+// sends the next one that many times as often, while a place on the streets is free, so its
+// rounds overlap instead of leaving side by side. Its vendors share one memory of where they
+// walked, the building's trace list: the second keeps off the streets the first has just done.
+//
 // A patrol walker needs `walkers.ticksPerTile` ticks per tile. On each tile it serves the
 // houses around it (below), then picks the next road tile among the four neighbours: never
 // the tile it came from unless that is the only way, and among the others by a weighted
@@ -22,6 +27,9 @@
 // `durationDays` after this tick, and a vendor fills the house's larder from the stall's
 // stock up to `larderMaxMonths` of the house's own eating, in whole units, while its
 // round's allowance lasts. The goods go from the stall's stock straight into the larder.
+// Household goods (everything that is not food) go before food, and only to a house whose tier
+// or whose next tier uses them; one unit lasts a small house longer than the larder's limit, so
+// the last unit is given whole (decision D_m2_chains).
 //
 // TRACES. The tiles of each patrol, out and home, are kept per building for its last
 // `traceCount` patrols (state.traces), so the inspector can show why a street is missed.
@@ -33,7 +41,7 @@
 // for a new way from where it stands. What happens at the goal, and when no
 // way exists, depends on the task (systems/walkers/tasks.ts) and is written in `arrive`
 // and `routeFailed` below; goods are handed over in every case (FR-STOR-06).
-import type { BuildingKindDef } from "@rc/content";
+import type { BuildingKindDef, VendorDef } from "@rc/content";
 import { buildingWalker, setBuildingWalker } from "../../entities/buildings";
 import { NO_ENTITY, idOfSlot, resolveId } from "../../entities/stores";
 import {
@@ -49,14 +57,16 @@ import { noteRoadUse } from "../build/build";
 import { despawnWalker, spawnWalker } from "../city/entities";
 import {
   REPORT_CART_NOWHERE, REPORT_NONE, REPORT_ROUTE_FLOODED, REPORT_ROUTE_NONE, REPORT_STORE_NOTHING,
-  accessTileOf, isWorking, kindOf, staffOf, workersNeededBy,
+  POLICY_REFUSE, accessTileOf, isWorking, kindOf, policyOf, roomFor, staffOf, workersNeededBy,
 } from "../city/rules";
+import { BOOK_CLEARED, BOOK_USED, enter } from "../goods/book";
 import {
-  bestGoodHeld, findSource, findTaker, homeDoor, lastSearchFlooded, lastSearchTile, loadCarter, storageRoom,
+  findSource, findTaker, goodToBuy, homeDoor, lastSearchFlooded, lastSearchTile, loadCarter, shopRoom, workshopRoom,
 } from "../goods/cartage";
-import { larderPerUnit } from "../housing/housing";
+import { isUsedBy, larderPerUnit } from "../housing/housing";
 import { ANNAL_CAME, ANNAL_HARVEST_STORED, tally } from "../mission/annals";
 import { wardenPasses } from "../risk/fire";
+import { patrolIntervalWith, roundsOut, sendingInterval } from "./round";
 import {
   WALKER_BUY, WALKER_BUY_BACK, WALKER_CART, WALKER_CART_BACK, WALKER_LEAVE, WALKER_MIGRATE, WALKER_PATROL,
   WALKER_RETURN, sendOnRoute,
@@ -78,10 +88,15 @@ function modeOf(task: number): number {
 
 // --------------------------------------------------------------------------- serving
 
-/** A vendor's hand-out to one house: whole units of each good the stall sells, up to the larder's limit. */
+/** A vendor's hand-out to one house: whole units of each good the stall sells, up to the larder's limit; household goods first, then food. */
 function topUp(ctx: SimContext, walker: number, stall: number, vendorKind: BuildingKindDef, house: number): void {
   const vendor = vendorKind.vendor;
   if (vendor === null) return;
+  if (vendor.sells.length > 1) handOut(ctx, walker, stall, vendor, house, false);
+  handOut(ctx, walker, stall, vendor, house, true);
+}
+
+function handOut(ctx: SimContext, walker: number, stall: number, vendor: VendorDef, house: number, food: boolean): void {
   const state = ctx.state;
   const walkers = state.walkers;
   const residents = state.buildings.residents[house] as number;
@@ -96,17 +111,20 @@ function topUp(ctx: SimContext, walker: number, stall: number, vendorKind: Build
     const inStall = data[stall * width + g] as number;
     if (inStall === 0) continue;
     const category = goods[g]?.category;
+    if ((category === "food") !== food) continue;
     let sold = false;
     for (let i = 0; i < vendor.sells.length; i++) if (vendor.sells[i] === category) sold = true;
-    if (!sold) continue;
+    if (!sold || policyOf(state, stall, g) === POLICY_REFUSE) continue;
+    if (!food && !isUsedBy(ctx, house, g)) continue;
     const perUnit = larderPerUnit(ctx.content, g);
     const held = data[house * width + g] as number;
-    let units = held >= limit ? 0 : ((limit - held) / perUnit) | 0;
+    let units = held >= limit ? 0 : ((limit - held + (food ? 0 : perUnit - 1)) / perUnit) | 0;
     if (units > inStall) units = inStall;
     if (units > allowance) units = allowance;
     if (units <= 0) continue;
     data[stall * width + g] = inStall - units;
     data[house * width + g] = held + units * perUnit;
+    enter(ctx, BOOK_USED, g, units);
     allowance -= units;
     walkers.amount[walker] = allowance;
   }
@@ -210,7 +228,8 @@ function sendPatrols(ctx: SimContext, phase: number, period: number): void {
       b.timer[i] = timer;
     }
     if (timer > 0) continue;
-    if (resolveId(walkers, buildingWalker(b, i)) >= 0) continue;
+    const places = kind.patrolWalkers;
+    if (places < 2 ? resolveId(walkers, buildingWalker(b, i)) >= 0 : roundsOut(state, i) >= places) continue;
     if (!isWorking(ctx, i)) continue;
     if (kind.vendor !== null && kind.service < 0 && wideRowSum(state.stock, i) === 0) continue;
     const tile = accessTileOf(ctx, i);
@@ -224,7 +243,7 @@ function sendPatrols(ctx: SimContext, phase: number, period: number): void {
     // Patrol frequency follows staffing: with half the hands the next walker leaves after twice the days.
     const needed = workersNeededBy(ctx, i);
     const staff = staffOf(ctx, i);
-    b.timer[i] = needed === 0 || staff >= needed ? patrol.intervalDays : ((patrol.intervalDays * needed + staff - 1) / staff) | 0;
+    b.timer[i] = patrolIntervalWith(sendingInterval(patrol.intervalDays, places), needed, staff);
     openTrace(ctx, i);
   }
 }
@@ -317,6 +336,12 @@ function handOver(ctx: SimContext, walker: number, building: number): void {
   walkers.amount[walker] = 0;
 }
 
+/** A load that has neither a home nor a taker is lost with the building it came from, and the book says so. */
+function giveUpLoad(ctx: SimContext, walker: number): void {
+  const walkers = ctx.state.walkers;
+  enter(ctx, BOOK_CLEARED, (walkers.goodPlusOne[walker] as number) - 1, walkers.amount[walker] as number);
+}
+
 /** Sends a walker to its home building's road tile; when that is gone, it is home at once. */
 function goHome(ctx: SimContext, walker: number, owner: number, task: number): void {
   const walkers = ctx.state.walkers;
@@ -348,10 +373,12 @@ function carryOn(ctx: SimContext, walker: number): void {
     return;
   }
   if (owner < 0) {
+    giveUpLoad(ctx, walker);
     despawnWalker(ctx, walker);
     return;
   }
-  state.buildings.report[owner] = lastSearchFlooded() ? REPORT_ROUTE_FLOODED : REPORT_CART_NOWHERE;
+  // What a workshop or a yard cannot get rid of is answered when it is asked for (supply.ts).
+  if (kindOf(ctx.content, state.buildings, owner).plot !== null) state.buildings.report[owner] = lastSearchFlooded() ? REPORT_ROUTE_FLOODED : REPORT_CART_NOWHERE;
   goHome(ctx, walker, owner, WALKER_CART_BACK);
 }
 
@@ -368,20 +395,15 @@ function arrive(ctx: SimContext, i: number): void {
     case WALKER_CART: {
       const good = (walkers.goodPlusOne[i] as number) - 1;
       if (target >= 0 && good >= 0 && isWorking(ctx, target)) {
-        const storage = kindOf(content, b, target).storage;
-        let takes = false;
-        if (storage !== null) {
-          const category = content.goods[good]?.category;
-          for (let k = 0; k < storage.accepts.length; k++) if (storage.accepts[k] === category) takes = true;
-        }
-        if (takes) {
-          const room = storageRoom(ctx, target);
+        const store = kindOf(content, b, target).storage !== null;
+        const room = store ? roomFor(ctx, target, good) : workshopRoom(ctx, target, good);
+        if (room > 0) {
           const amount = walkers.amount[i] as number;
           const put = amount < room ? amount : room;
           const cell = target * state.stock.width + good;
           state.stock.data[cell] = (state.stock.data[cell] as number) + put;
           walkers.amount[i] = amount - put;
-          if (put > 0) {
+          if (store && put > 0) {
             if (content.goods[good]?.category === "food") tally(state, ANNAL_HARVEST_STORED, put);
             ctx.events.push({ kind: "goodsStored", id: idOfSlot(b, target), good, amount: put });
           }
@@ -413,11 +435,11 @@ function arrive(ctx: SimContext, i: number): void {
         despawnWalker(ctx, i);
         return;
       }
-      const good = target >= 0 && isWorking(ctx, target) ? bestGoodHeld(ctx, target, vendor.sells) : -1;
+      const good = target >= 0 && isWorking(ctx, target) ? goodToBuy(ctx, owner, target, false) : -1;
       if (good < 0) {
         // This store has nothing (any more): the next nearest, else home with empty hands.
         const here = walkers.fromTile[i] as number;
-        const other = findSource(ctx, here, vendor.sells);
+        const other = findSource(ctx, here, owner);
         if (other >= 0 && other !== target) {
           walkers.targetPlusOne[i] = idOfSlot(b, other) + 1;
           sendOnRoute(ctx, i, lastSearchTile(), MODE_ROAD);
@@ -428,7 +450,7 @@ function arrive(ctx: SimContext, i: number): void {
         return;
       }
       const carry = content.walkers.kinds[walkers.kind[i] as number]?.carry ?? 0;
-      const room = vendor.stockRoom - wideRowSum(state.stock, owner);
+      const room = shopRoom(ctx, owner, good);
       const cell = target * state.stock.width + good;
       const held = state.stock.data[cell] as number;
       let take = held < carry ? held : carry;
@@ -487,7 +509,9 @@ function routeFailed(ctx: SimContext, i: number, status: number, goal: number): 
       // The load goes back into its building's stock: nothing is lost on the way.
       if (owner >= 0) {
         handOver(ctx, i, owner);
-        if (task === WALKER_CART) b.report[owner] = report;
+        if (task === WALKER_CART && kindOf(ctx.content, b, owner).plot !== null) b.report[owner] = report;
+      } else {
+        giveUpLoad(ctx, i);
       }
       despawnWalker(ctx, i);
       return;

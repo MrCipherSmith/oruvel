@@ -80,7 +80,7 @@ describe("TR-09 v2: economy closure of data set 2 (PRD 8.10, campaign-mechanics.
   });
 
   it("tells the finished town's money", () => {
-    expect(find("C1").values).toMatchObject({ tax: 2728, wagesOfWholeWorkforce: 1552 });
+    expect(find("C1").values).toMatchObject({ tax: 3179, wagesOfWholeWorkforce: 1552 });
     expect(find("C4").values).toEqual({ chain: 275, floor: 300 });
     expect(find("C3").values["startFunds"]).toBe(800);
     expect(find("C3").values["deeds"]).toBe(900);

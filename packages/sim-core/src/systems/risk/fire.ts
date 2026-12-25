@@ -48,6 +48,7 @@ import { canAfford, demolishBuilding, fail, forgetGoneBuildings, placementCost, 
 import { newBuilding } from "../city/entities";
 import { dayOfTick, kindOf } from "../city/rules";
 import { stampDesirability } from "../desirability/desirability";
+import { BOOK_BURNT } from "../goods/book";
 import { sendAway } from "../housing/housing";
 import {
   ANNAL_BURNT_HOUSES, ANNAL_BURNT_OTHERS, ANNAL_BURNT_STORES, ANNAL_FIRES, ANNAL_FIRES_OUT, ANNAL_FIRES_SPREAD, ANNAL_LEFT_FIRE, ANNAL_MARKED,
@@ -150,7 +151,7 @@ function burnDown(ctx: SimContext, slot: number): void {
   // The people walk away while the door still stands; the goods burn with the house.
   sendAway(ctx, slot, b.residents[slot] as number, ANNAL_LEFT_FIRE);
   tally(state, kind.role === "house" ? ANNAL_BURNT_HOUSES : kind.storage !== null ? ANNAL_BURNT_STORES : ANNAL_BURNT_OTHERS, 1);
-  demolishBuilding(ctx, slot);
+  demolishBuilding(ctx, slot, BOOK_BURNT);
   forgetGoneBuildings(state);
   const rubble = newBuilding(state, kindIndex, x, y, w, h, builtDay);
   if (rubble < 0) throw new SimInvariantError("no slot for rubble after a building was removed");

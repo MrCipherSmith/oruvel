@@ -44,6 +44,7 @@ import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext } from "../../kernel/state";
 import { handsForIdlePlot } from "../city/labour";
 import { PLOT_CUT, PLOT_IDLE, PLOT_SOWN, footprintUnderWater, kindOf, staffOf, workersNeeded } from "../city/rules";
+import { BOOK_MADE, enter } from "../goods/book";
 import { ANNAL_HARVEST_CUT, tally } from "../mission/annals";
 
 const date: CalendarDate = { yearIndex: 0, monthIndex: 0, seasonIndex: 0, dayIndex: 0, dayOfYear: 0, tickOfDay: 0 };
@@ -157,6 +158,7 @@ function growPlot(ctx: SimContext, slot: number, plot: PlotDef, today: CalendarD
       const cell = slot * state.stock.width + good;
       const held = (state.stock.data[cell] as number) + units;
       state.stock.data[cell] = held > 0xffff ? 0xffff : held;
+      enter(ctx, BOOK_MADE, good, units);
       b.state[slot] = PLOT_CUT;
     } else {
       b.state[slot] = PLOT_IDLE;

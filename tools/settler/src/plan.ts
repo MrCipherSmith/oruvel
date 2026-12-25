@@ -47,6 +47,15 @@ export interface SettlerPlan {
     /** Food aimed at, in percent of what the residents eat in a year. */
     readonly foodPercent: number;
     readonly pointsPerRoadTile: number;
+    /**
+     * Widths and heights tried for a plot, where the plain is too steep for squares of `side`:
+     * a plot lies on level ground. Without it only squares are drawn.
+     */
+    readonly shapes?: readonly (readonly [number, number])[];
+    /** Another field road is laid before a plot goes on ground that gets less than this share of the floods, in thousandths. */
+    readonly leastWater?: number;
+    /** Rows, counted from the main street, of the field roads laid when the ground beside the first is used up. */
+    readonly moreRoads?: readonly number[];
   };
   readonly services: {
     readonly granaryResidentsEach: number;
@@ -68,12 +77,28 @@ export interface SettlerPlan {
   /** Only the question of this year (from 1) is taken on, the others are declined: to measure one by itself. Absent: every year. */
   readonly questionYear?: number;
   /**
+   * Labour sectors that get their hands first, in this order, while the stores and the shops hold
+   * at least so many units of a good, and those that do while they hold fewer. The sectors not
+   * named follow in the order of the data; without this field the order is left alone.
+   */
+  readonly sectors?: { readonly first: readonly string[]; readonly whenShort: readonly string[]; readonly whileHeld: { readonly good: string; readonly atLeast: number } };
+  /**
+   * The buildings of a town that makes things (mission 2; decision D_m2_chains), in the order in
+   * which they are wanted: the first at `atResidents`, then one for every `residentsEach`, and
+   * never more than `most`. Where each one goes follows from its kind: beside the ground its site
+   * rule names, clear of the homes it would spoil, or on the civic strip.
+   */
+  readonly chains?: readonly { readonly building: string; readonly atResidents: number; readonly residentsEach: number; readonly most: number }[];
+  /**
    * The hall and the reckoners of a town that pays its own way (mission 2; decision D_m2_purse),
    * absent for a mission whose Council pays. The hall is built once so many live in the town,
    * then one reckoner for every so many residents. Neither waits for free hands: without them
    * no tax comes in. The settler leaves tax and wages at the default steps.
    */
-  readonly purse?: { readonly hall: string; readonly reckoner: string; readonly hallAtResidents: number; readonly reckonerResidentsEach: number };
+  readonly purse?: { readonly hall: string; readonly reckoner: string; readonly hallAtResidents: number; readonly reckonerResidentsEach: number;
+    /** Rings that lots, fields, wells and the like may not touch from the day the first workshop is due until the hall stands. */
+    readonly keepForWorks?: number;
+  };
   /** Jobs a new building may create beyond the present workforce. */
   readonly labourSlack: number;
   /**
@@ -214,6 +239,14 @@ export function parsePlan(doc: unknown): SettlerPlan {
   if (!Array.isArray(offsets) || offsets[0] !== 0 || !offsets.every((v) => Number.isInteger(v))) {
     throw new Error("settler plan: streets.offsets must be whole numbers, the first of them 0");
   }
+  const shapes = read(doc, "plots.shapes");
+  if (shapes !== undefined && (!Array.isArray(shapes) || shapes.length === 0 || !shapes.every((pair) => Array.isArray(pair) && pair.length === 2 && pair.every((v) => Number.isInteger(v) && v > 0)))) {
+    throw new Error("settler plan: plots.shapes must be a list of widths and heights");
+  }
+  const leastWater = read(doc, "plots.leastWater");
+  if (leastWater !== undefined && (typeof leastWater !== "number" || !Number.isInteger(leastWater) || leastWater < 0 || leastWater > 1000)) throw new Error("settler plan: plots.leastWater must be a whole number from 0 to 1000");
+  const moreRoads = read(doc, "plots.moreRoads");
+  if (moreRoads !== undefined && (!Array.isArray(moreRoads) || !moreRoads.every((v) => Number.isInteger(v)))) throw new Error("settler plan: plots.moreRoads must be whole numbers");
   const questions = read(doc, "questions");
   if (questions !== undefined && !(QUESTION_POLICIES as readonly unknown[]).includes(questions)) throw new Error(`settler plan: questions must be one of ${QUESTION_POLICIES.join(", ")}`);
   if (read(doc, "purse") !== undefined) {
@@ -222,6 +255,28 @@ export function parsePlan(doc: unknown): SettlerPlan {
       const value = read(doc, key);
       if (typeof value !== "number" || !Number.isInteger(value) || value < 1) throw new Error(`settler plan: ${key} must be a whole number from 1`);
     }
+  }
+  if (read(doc, "sectors") !== undefined) {
+    const atLeast = read(doc, "sectors.whileHeld.atLeast");
+    if (typeof read(doc, "sectors.whileHeld.good") !== "string") throw new Error("settler plan: sectors.whileHeld.good must be an id");
+    if (typeof atLeast !== "number" || !Number.isInteger(atLeast) || atLeast < 0) throw new Error("settler plan: sectors.whileHeld.atLeast must be a whole number from 0");
+    for (const key of ["sectors.first", "sectors.whenShort"]) {
+      const list = read(doc, key);
+      if (!Array.isArray(list) || !list.every((v) => typeof v === "string")) throw new Error(`settler plan: ${key} must be a list of ids`);
+    }
+  }
+  const keep = read(doc, "purse.keepForWorks");
+  if (keep !== undefined && (typeof keep !== "number" || !Number.isInteger(keep) || keep < 0)) throw new Error("settler plan: purse.keepForWorks must be a whole number from 0");
+  const chains = read(doc, "chains");
+  if (chains !== undefined) {
+    if (!Array.isArray(chains)) throw new Error("settler plan: chains must be a list");
+    chains.forEach((entry: unknown, k) => {
+      if (typeof read(entry, "building") !== "string") throw new Error(`settler plan: chains[${String(k)}].building must be an id`);
+      for (const key of ["atResidents", "residentsEach", "most"]) {
+        const value = read(entry, key);
+        if (typeof value !== "number" || !Number.isInteger(value) || value < 1) throw new Error(`settler plan: chains[${String(k)}].${key} must be a whole number from 1`);
+      }
+    });
   }
   const careless = read(doc, "careless");
   if (careless !== undefined) {

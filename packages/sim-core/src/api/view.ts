@@ -19,14 +19,14 @@ import {
 } from "../systems/build/build";
 import { emptyCensus, moodOf, takeCensus } from "../systems/city/census";
 import {
-  BUILDING_REPORTS, REPORT_BURNING, REPORT_CART_NOWHERE, REPORT_IDLE, REPORT_NO_ROAD, REPORT_NO_WORKERS, REPORT_RUBBLE, REPORT_STORE_NOTHING, REPORT_SWITCHED_OFF, accessTileOf,
+  BUILDING_REPORTS, REPORT_BURNING, REPORT_CART_NOWHERE, REPORT_NO_INPUT, REPORT_OUTPUT_FULL, REPORT_YARD_NOWHERE, REPORT_IDLE, REPORT_NO_ROAD, REPORT_NO_WORKERS, REPORT_RUBBLE, REPORT_STORE_NOTHING, REPORT_SWITCHED_OFF, accessTileOf,
   dayOfTick, efficiencyPercent, hasGroundwater, hasRoadAccess, housesServedBy, isSwitchedOff, kindOf, placementWarningAt, staffOf, waterReachRect, workersNeededBy,
 } from "../systems/city/rules";
 import type { BuildingReport, PlacementWarning, ReachRect } from "../systems/city/rules";
 import { plotForecast, plotGround } from "../systems/farm/farm";
 import type { PlotForecast, PlotGroundAnswer } from "../systems/farm/farm";
 import { createSupply } from "../systems/goods/supply";
-import type { CartBlockReason, HaulBlock, RoadGapAnswer, SupplyBlockReason } from "../systems/goods/supply";
+import type { CartBlockReason, HaulBlock, InputBlockReason, OutputBlockReason, RoadGapAnswer, SupplyBlockReason } from "../systems/goods/supply";
 import { patrolOf, roadStepsFrom, stepsToFootprint } from "../systems/walkers/round";
 import type { PatrolAnswer } from "../systems/walkers/round";
 import { arrivalsOf } from "../systems/housing/arrivals";
@@ -54,8 +54,10 @@ import type { FundsState, GoalKind, LedgerLine, MissionStatus } from "../systems
 import { canCatchFire, checkRebuild } from "../systems/risk/fire";
 import type { LoggedCommand, RejectReason } from "./commands";
 import { cordTicksLeft, houseTaxParts } from "../systems/economy/month";
-import { familyWaveAnswer, goodsBookAnswer, handsOf, labourAnswer, producerAnswer, strandAnswers, treasuryAnswer, wareOrderAnswer } from "./town";
-import type { FamilyWaveAnswer, GoodFlowAnswer, LabourAnswer, ProducerAnswer, RiseHold, StrandAnswer, TreasuryAnswer, WareOrderAnswer } from "./town";
+import { underWayTo } from "../systems/goods/cartage";
+import { producerIdle } from "../systems/goods/production";
+import { familyWaveAnswer, goodPolicyAnswer, goodsBookAnswer, handsOf, labourAnswer, producerAnswer, strandAnswers, treasuryAnswer, wareOrderAnswer } from "./town";
+import type { FamilyWaveAnswer, GoodFlowAnswer, GoodPolicyAnswer, LabourAnswer, ProducerAnswer, ProducerIdle, RiseHold, StrandAnswer, TreasuryAnswer, WareOrderAnswer } from "./town";
 
 const untilLeaving = (counted: number, from: number): number => (counted === 0 || counted >= from ? 0 : from - counted);
 
@@ -158,6 +160,11 @@ export interface HaulBlockAnswer<R extends string> {
 export type CartBlockAnswer = HaulBlockAnswer<CartBlockReason>;
 /** Why a stall gets nothing from the stores. */
 export type SupplyBlockAnswer = HaulBlockAnswer<SupplyBlockReason>;
+
+/** Why what a producer made, or what a yard is to send away, finds no taker. */
+export type OutputBlockAnswer = HaulBlockAnswer<OutputBlockReason>;
+/** Why the input a workshop lacks does not come. */
+export type InputBlockAnswer = HaulBlockAnswer<InputBlockReason>;
 
 /** What clearing an area would do (FR-ROAD-07). */
 export interface DemolishAnswer {
@@ -498,6 +505,12 @@ export interface BuildingsView {
    * "report.store.nothing": grain in a store that no road joins is not an empty store.
    */
   supplyBlock(slot: number): SupplyBlockAnswer | null;
+  /** Why the goods yard in a slot cannot send away what it is told to, behind "report.yard.nowhere"; else null. */
+  sendBlock(slot: number): OutputBlockAnswer | null;
+  /** What a store or a trading court does with a good (index into ContentDb.goods); null when it does not keep that good. */
+  goodPolicy(slot: number, good: number): GoodPolicyAnswer | null;
+  /** Units of a good that carters are bringing to the building in a slot now (FR-STOR-03). */
+  incoming(slot: number, good: number): number;
   /**
    * The cheapest way between the roads of two buildings that no road joins: the first tile
    * without a road, how many are missing, and the building that stands in the street when
@@ -726,6 +739,8 @@ export function createView(ctx: SimContext): SimView {
     };
   const cartBlock = (slot: number): CartBlockAnswer | null => blockAnswer("report.cart.", supply.cart(slot));
   const supplyBlock = (slot: number): SupplyBlockAnswer | null => blockAnswer("report.supply.", supply.buy(slot));
+  const producerBlock = (slot: number, idle: ProducerIdle | null): InputBlockAnswer | OutputBlockAnswer | null =>
+    idle === "noInput" ? blockAnswer("report.input.", supply.input(slot)) : blockAnswer("report.output.", supply.output(slot));
   // Scratch of the round answers: never part of state, never hashed.
   const stepField = new Int16Array(state.grid.width * state.grid.height);
   const stepQueue = new Int32Array(state.grid.width * state.grid.height);
@@ -757,7 +772,7 @@ export function createView(ctx: SimContext): SimView {
     canCatchFire: (slot) => live(slot) && canCatchFire(content, state.buildings, slot),
     fireMarked: (slot) => live(slot) && (state.buildings.fireRisk[slot] as number) >= content.risk.markerAt,
     switchedOff: (slot) => (!live(slot) || !isSwitchedOff(ctx, slot) ? null : state.buildings.off[slot] === 1 ? "building" : "sector"),
-    producer: (slot) => (live(slot) ? producerAnswer() : null),
+    producer: (slot) => (live(slot) ? producerAnswer(ctx, slot, producerBlock) : null),
     workersNeeded: (slot) => (live(slot) ? workersNeededBy(ctx, slot) : 0),
     workers: (slot) => (live(slot) ? staffOf(ctx, slot) : 0),
     efficiency: (slot) => (live(slot) ? efficiencyPercent(ctx, slot) : 0),
@@ -781,10 +796,20 @@ export function createView(ctx: SimContext): SimView {
           else if (((staff * 100) / needed | 0) < content.labour.minEfficiencyPercent) code = REPORT_IDLE;
         }
       }
+      if (code === 0 && content.town !== null) {
+        const kind = kindOf(content, state.buildings, slot);
+        const idle = kind.producer === null ? null : producerIdle(ctx, slot, kind.producer);
+        if (idle === "noInput") code = REPORT_NO_INPUT;
+        else if (idle === "outputFull") code = REPORT_OUTPUT_FULL;
+        else if (kind.storage !== null && supply.send(slot) !== null) code = REPORT_YARD_NOWHERE;
+      }
       return code === 0 ? null : (BUILDING_REPORTS[code - 1] ?? null);
     },
     cartBlock: (slot) => (live(slot) ? cartBlock(slot) : null),
     supplyBlock: (slot) => (live(slot) ? supplyBlock(slot) : null),
+    sendBlock: (slot) => (live(slot) ? blockAnswer("report.output.", supply.send(slot)) : null),
+    goodPolicy: (slot, good) => (live(slot) ? goodPolicyAnswer(ctx, slot, good) : null),
+    incoming: (slot, good) => (live(slot) ? underWayTo(ctx, slot, good) : 0),
     roadGap: (slot, other) => (live(slot) && live(other) ? supply.gap(slot, other) : null),
     housesServed: (slot) => (live(slot) ? housesServedBy(ctx, slot) : 0),
     reach: (slot) => {
@@ -1101,7 +1126,7 @@ export function createView(ctx: SimContext): SimView {
     trouble,
     treasury: () => treasuryAnswer(ctx),
     labour: () => labourAnswer(ctx),
-    goodsBook: () => goodsBookAnswer(),
+    goodsBook: () => goodsBookAnswer(ctx),
     annals: () => annalMonths(state),
     start: {
       missionId: state.missionId, mapId: state.mapId, seed: state.seed, startTick: state.startTick,

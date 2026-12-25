@@ -61,7 +61,12 @@ import type { IntArray } from "../kernel/hash";
 //     (packages/save/src/migrations/v8_to_v9.ts). The ledger gained the lines `ledger.tax` and
 //     `ledger.wages`, the annals the fields `tax`, `wages` and `wagesUnpaid`, the steps the
 //     kind `housing_tier`; all of them are matched by name.
-export const SAVE_VERSION = 9;
+// 10  A town that makes things (decision D_m2_chains): city fields `bookNow`,
+//     `bookLast`; id table `bookFields`; the section `stores.policy`. The cycle of a
+//     workshop is counted in the building columns `work` and `state`, which every version has.
+//     A version 9 save gets no policy and a book without an entry
+//     (packages/save/src/migrations/v9_to_v10.ts).
+export const SAVE_VERSION = 10;
 
 /** Columns or layers by name. Every array of one table has the same length. */
 export type ArrayTable = Record<string, IntArray>;
@@ -101,6 +106,8 @@ export interface SaveDoc {
     questionKinds: string[];
     /** Fields of a row of the annals, in the order of `city.annals` and `city.annalNow`. */
     annalFields: string[];
+    /** Fields of the book of goods in the order of `city.bookNow` and `city.bookLast`: one number per good of `goods` for each. */
+    bookFields: string[];
     /** Labour sectors in the order of `city.sectorsOff` and of the numbers in `city.sectorOrder`. */
     sectors: string[];
   };
@@ -190,6 +197,9 @@ export interface SaveDoc {
     annals: Int32Array;
     /** The counters of the running month, in the same order. */
     annalNow: Int32Array;
+    /** The book of goods of the running month and of the last closed one: per entry of `idTables.bookFields` one number per good. */
+    bookNow: Int32Array;
+    bookLast: Int32Array;
     /** The pieces of the last placement (kernel/state.ts). */
     undoPieces: Int32Array;
     /** Road tiles laid within the refund window as pairs (tile, day laid), oldest first. */
@@ -205,6 +215,8 @@ export interface SaveDoc {
   stores: {
     /** Goods held per building slot; the columns are the goods of `idTables.goods`. */
     stock: SavedCells<Uint16Array>;
+    /** What a store does with a good, per building slot; the columns are the goods of `idTables.goods`. */
+    policy: SavedCells<Uint16Array>;
     /** Service timers per house slot; the columns are the services of `idTables.services`. */
     serviceUntil: SavedCells<Int32Array>;
     /** Per walker slot: its route. */

@@ -74,7 +74,8 @@ import type { Failure } from "../build/build";
 import { fail } from "../build/build";
 import { idOfSlot } from "../../entities/stores";
 import { RUIN_RUBBLE } from "../../entities/buildings";
-import { acceptsCategory, dayOfTick, hasRoadAccess, kindOf, storageRoom } from "../city/rules";
+import { dayOfTick, hasRoadAccess, kindOf, roomFor } from "../city/rules";
+import { BOOK_MADE, enter } from "../goods/book";
 
 // ------------------------------------------------------------------------------- ledger
 
@@ -164,24 +165,22 @@ function councilGrain(ctx: SimContext): void {
   if (due <= 0) return;
   const content = ctx.content;
   const good = content.economy.councilGrainGood;
-  const category = content.goods[good]?.category;
   const b = state.buildings;
   const today = dayOfTick(content, state.tick);
   // The oldest store that can take all of it; among stores of one day the lower slot.
   let store = -1;
   for (let i = 0; i < b.highWater; i++) {
     if (b.alive[i] !== 1) continue;
-    const storage = kindOf(content, b, i).storage;
-    if (storage === null || !acceptsCategory(storage.accepts, category)) continue;
     // Rubble stores nothing; a store placed today may still be taken back or moved, so it gets the grain tomorrow.
     if (b.ruin[i] === RUIN_RUBBLE || (b.builtDay[i] as number) >= today) continue;
-    if (!hasRoadAccess(ctx, i) || storageRoom(ctx, i) < due) continue;
+    if (!hasRoadAccess(ctx, i) || roomFor(ctx, i, good) < due) continue;
     if (store < 0 || (b.builtDay[i] as number) < (b.builtDay[store] as number)) store = i;
   }
   if (store < 0) return;
   const cell = store * state.stock.width + good;
   state.stock.data[cell] = (state.stock.data[cell] as number) + due;
   state.councilGrainDue = 0;
+  enter(ctx, BOOK_MADE, good, due);
   const id = idOfSlot(b, store);
   ctx.events.push({ kind: "councilGrain", id, good, amount: due });
   ctx.events.push({ kind: "goodsStored", id, good, amount: due });

@@ -16,6 +16,7 @@ saves players have.
 | `v7-scripted-city.rcsave` | 7 | `pnpm --filter @rc/save fixture` | the same city with its annals: ten closed months and the running one. It never had 60 residents, so nothing is counted against it (`townStood` 0) |
 | `v8-scripted-city.rcsave` | 8 | `pnpm --filter @rc/save fixture` | the same city with two questions of the Council in its mission (more residents, grain in store). In the second year it was asked for more residents and took it on, so one question is open, taken and not yet met |
 | `v9-scripted-city.rcsave` | 9 | `pnpm --filter @rc/save fixture` | the same city with the state of a town that pays its own way, at rest: no town rules, the default steps of tax and wages, the nine sectors in the order of the data, nothing switched off, and the ledger lines for tax and wages at 0. The city is played with data set 1, which has none of these rules; `tests/scenarios/purse.test.ts` saves and loads a town that uses them |
+| `v10-scripted-city.rcsave` | 10 | `pnpm --filter @rc/save fixture` | the same city with the state of a town that makes things, at rest: no store is told anything, the book of goods is empty. The city is played with data set 1, which has no workshops; `tests/scenarios/chains.test.ts` saves and loads a town that uses them |
 
 All of it is this project's own: a map and a list of orders written for this purpose.
 

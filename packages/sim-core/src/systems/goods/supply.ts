@@ -1,4 +1,4 @@
-// Why no load goes between a store and a plot or a stall now: read-only answers for the
+// Why no load goes between a store and a plot, a stall, a workshop or a yard now: read-only answers for the
 // panels, the Herald and the signs (D_round_3_first_player). Nothing here is a rule and
 // nothing here writes state. The rules are cartage.ts's: a load goes to the nearest storage
 // that works, will do, and lies within `cartSearchLimit` road steps of any road tile the
@@ -14,8 +14,9 @@ import type { BuildingKindDef } from "@rc/content";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { NO_ENTITY, resolveId } from "../../entities/stores";
 import type { SimContext } from "../../kernel/state";
-import { bestGoodHeld } from "./cartage";
-import { acceptsCategory, doorTilesOf, firstGoodHeld, footprintDistance, hasRoadAccess, isWorking, kindOf, storageRoom } from "../city/rules";
+import { acceptsCategory, doorTilesOf, firstGoodHeld, footprintDistance, hasRoadAccess, isWorking, kindOf, roomFor, surplusOf } from "../city/rules";
+import { goodToBuy, hasBareShelf, readyToSend, unitsAsked } from "./cartage";
+import { missingInput, recipeOf, unitsHeld } from "./production";
 
 /** Why a crop that lies on a plot finds no store (text keys). */
 export const CART_BLOCKS = [
@@ -39,6 +40,32 @@ export const SUPPLY_BLOCKS = [
   "report.supply.apart",
 ] as const;
 export type SupplyBlockReason = (typeof SUPPLY_BLOCKS)[number];
+
+/**
+ * Why what a producer made finds no taker, a workshop or a store, and why a yard cannot send away
+ * what it is told to (text keys).
+ */
+export const OUTPUT_BLOCKS = [
+  "report.output.noStore",
+  "report.output.storeNoRoad",
+  "report.output.storeNoWorkers",
+  "report.output.storeFull",
+  "report.output.far",
+  "report.output.flooded",
+  "report.output.apart",
+] as const;
+export type OutputBlockReason = (typeof OUTPUT_BLOCKS)[number];
+
+/** Why the input a workshop lacks does not come: from a yard that holds it or a building that makes it (text keys). */
+export const INPUT_BLOCKS = [
+  "report.input.noStore",
+  "report.input.storeNoRoad",
+  "report.input.storeNoWorkers",
+  "report.input.far",
+  "report.input.flooded",
+  "report.input.apart",
+] as const;
+export type InputBlockReason = (typeof INPUT_BLOCKS)[number];
 
 type Fault = "noStore" | "storeNoRoad" | "storeNoWorkers" | "storeFull" | "far" | "flooded" | "apart";
 
@@ -69,6 +96,12 @@ export interface Supply {
   cart(slot: number): HaulBlock | null;
   /** Why the buyer of the stall in a slot is not sent; null when a store would serve it, or for any other kind. */
   buy(slot: number): HaulBlock | null;
+  /** Why the output of the producer in a slot has no way out; null while it has one, or while too little lies there to send. */
+  output(slot: number): HaulBlock | null;
+  /** Why the input the workshop in a slot lacks cannot come; null when nothing is missing, or when a yard or a maker in reach will bring it. */
+  input(slot: number): HaulBlock | null;
+  /** Why the goods yard in a slot cannot send away what it holds against the steward's rule; null when it can, or holds nothing like that. */
+  send(slot: number): HaulBlock | null;
   /**
    * The cheapest way between the roads of two buildings: across open ground, or through one
    * building that stands in the street between them (a well dug on the line of a path cut a
@@ -140,7 +173,7 @@ export function createSupply(ctx: SimContext): Supply {
     for (let i = 0; i < b.highWater; i++) {
       if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE) continue;
       const kind = kindOf(ctx.content, b, i);
-      if (kind.storage === null || !wanted(i, kind)) continue;
+      if (i === slot || !wanted(i, kind)) continue;
       if (!hasRoadAccess(ctx, i)) {
         if (noRoad < 0) noRoad = i;
       } else if (!isWorking(ctx, i)) {
@@ -221,22 +254,48 @@ export function createSupply(ctx: SimContext): Supply {
     return best;
   };
 
+  /** One cause for a good that is to leave the building: no store takes it, and with `workshops` nobody asks for it either. */
+  const outgoing = (slot: number, good: number, workshops: boolean): HaulBlock | null => {
+    const category = ctx.content.goods[good]?.category;
+    const b = ctx.state.buildings;
+    let full = -1;
+    for (let i = 0; i < b.highWater && full < 0; i++) {
+      if (i === slot || b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE) continue;
+      const storage = kindOf(ctx.content, b, i).storage;
+      if (storage !== null && acceptsCategory(storage.accepts, category) && roomFor(ctx, i, good) === 0) full = i;
+    }
+    return block(slot, (other) => roomFor(ctx, other, good) > 0 || (workshops && unitsAsked(ctx, other, good) > 0), full);
+  };
+
   return {
     cart(slot) {
       const good = firstGoodHeld(ctx.state, slot);
+      const kind = kindOf(ctx.content, ctx.state.buildings, slot);
+      if (good < 0 || kind.producer !== null || kind.storage !== null) return null;
+      return outgoing(slot, good, true);
+    },
+    output(slot) {
+      const producer = kindOf(ctx.content, ctx.state.buildings, slot).producer;
+      if (producer === null || !readyToSend(ctx, slot)) return null;
+      return outgoing(slot, recipeOf(ctx, slot, producer).output.good, true);
+    },
+    input(slot) {
+      const producer = kindOf(ctx.content, ctx.state.buildings, slot).producer;
+      if (producer === null) return null;
+      const good = missingInput(ctx, slot, recipeOf(ctx, slot, producer));
       if (good < 0) return null;
-      const category = ctx.content.goods[good]?.category;
-      const b = ctx.state.buildings;
-      const takes = (kind: BuildingKindDef): boolean => kind.storage !== null && acceptsCategory(kind.storage.accepts, category);
-      let full = -1;
-      for (let i = 0; i < b.highWater && full < 0; i++) {
-        if (b.alive[i] === 1 && b.ruin[i] !== RUIN_RUBBLE && takes(kindOf(ctx.content, b, i)) && storageRoom(ctx, i) === 0) full = i;
-      }
-      return block(slot, (store, kind) => takes(kind) && storageRoom(ctx, store) > 0, full);
+      return block(slot, (other, kind) => {
+        if (kind.producer !== null) return recipeOf(ctx, other, kind.producer).output.good === good;
+        return kind.storage !== null && kind.storage.carters > 0 && unitsHeld(ctx, other, good) > 0;
+      }, -1);
+    },
+    send(slot) {
+      for (let good = 0; good < ctx.content.goods.length; good++) if (surplusOf(ctx.state, slot, good) > 0) return outgoing(slot, good, true);
+      return null;
     },
     buy(slot) {
       const vendor = kindOf(ctx.content, ctx.state.buildings, slot).vendor;
-      return vendor === null ? null : block(slot, (store) => bestGoodHeld(ctx, store, vendor.sells) >= 0, -1);
+      return vendor === null || !hasBareShelf(ctx, slot) ? null : block(slot, (store) => goodToBuy(ctx, slot, store, false) >= 0, -1);
     },
     gap(slot, other) {
       const { road, occupant, terrain, height: ground } = grid.layers;

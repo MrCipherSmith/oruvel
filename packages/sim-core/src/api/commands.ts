@@ -125,6 +125,24 @@ export interface SwitchBuildingCommand {
   readonly on: boolean;
 }
 
+/** What a store may be told to do with a good (PRD FR-STOR-02): take it, take no more, keep at most `limit`, or send all of it elsewhere. */
+export const GOOD_POLICIES = ["take", "refuse", "limit", "empty"] as const;
+export type GoodPolicy = (typeof GOOD_POLICIES)[number];
+
+/**
+ * Sets the rule for one good in the store that covers tile (x, y), or in a trading court, which
+ * takes a good (it fetches and sells it) or refuses it. `limit` counts for "limit" only.
+ */
+export interface SetGoodPolicyCommand {
+  readonly kind: "setGoodPolicy";
+  readonly x: number;
+  readonly y: number;
+  /** Good id, for example "baskets". */
+  readonly good: string;
+  readonly policy: GoodPolicy;
+  readonly limit: number;
+}
+
 // Developer commands (FR-SAVE-16). They exist for tests and developer builds and are not
 // reachable from the release interface. The first one a city accepts marks its state for
 // good: `SimView.devCommandsUsed` is true from then on and nothing clears it.
@@ -167,6 +185,7 @@ export type Command =
   | PlacePlotCommand | PlaceLotsCommand | UndoLastPlacementCommand
   | RebuildCommand | ContinueMissionCommand | AnswerQuestionCommand
   | SetTaxStepCommand | SetWageStepCommand | SetSectorOrderCommand | SwitchSectorCommand | SwitchBuildingCommand
+  | SetGoodPolicyCommand
   | DevCommand;
 export type CommandKind = Command["kind"];
 
@@ -220,6 +239,14 @@ export const REJECT_REASONS = [
   "reject.town.badOrder",
   "reject.town.unknownSector",
   "reject.town.nothingToSwitch",
+  "reject.building.site",
+  "reject.building.siteClay",
+  "reject.building.siteReeds",
+  "reject.building.siteRiver",
+  "reject.policy.noStore",
+  "reject.policy.notKept",
+  "reject.policy.badLimit",
+  "reject.policy.noCarters",
 ] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number] & TextKey;
 
@@ -351,6 +378,17 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
       const on = raw["on"];
       if (!isInt32(x) || !isInt32(y) || typeof on !== "boolean") return "reject.command.malformed";
       return Object.freeze({ kind: "switchBuilding", x, y, on });
+    }
+    case "setGoodPolicy": {
+      const x = raw["x"];
+      const y = raw["y"];
+      const good = raw["good"];
+      const policy = raw["policy"];
+      const limit = raw["limit"];
+      if (!isInt32(x) || !isInt32(y) || typeof good !== "string") return "reject.command.malformed";
+      if (policy !== "take" && policy !== "refuse" && policy !== "limit" && policy !== "empty") return "reject.command.malformed";
+      if (policy === "limit" && !isInt32(limit)) return "reject.command.malformed";
+      return Object.freeze({ kind: "setGoodPolicy", x, y, good, policy, limit: policy === "limit" ? (limit as number) : 0 });
     }
     case "devGrantFunds": {
       const amount = raw["amount"];

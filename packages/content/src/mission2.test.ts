@@ -46,7 +46,9 @@ describe("data set 2", () => {
       expect(ours.length).toBeGreaterThan(first.length);
     }
     expect(set2.goods).toEqual(base.goods);
-    expect(set2.housing).toEqual(base.housing);
+    // Houses are the same but for the tax of tier 3, which town-rules.json sets for this data set alone.
+    expect(set2.housing.tiers.map((tier) => tier.taxPerTenResidents)).toEqual([0, 2, 5, 6, 9, 12, 16, 22]);
+    expect({ ...set2.housing, tiers: set2.housing.tiers.map((tier, i) => ({ ...tier, taxPerTenResidents: base.housing.tiers[i]?.taxPerTenResidents })) }).toEqual(base.housing);
     expect(set2.labour).toEqual(base.labour);
     expect(set2.missions.map((m) => m.id)).toEqual(["m02_clay_and_reed"]);
   });
@@ -158,6 +160,8 @@ describe("data set 2: broken data is refused with the path of the fault", () => 
     "unpaid wages milder than the lowest wage": [town((d) => { obj(d, "wages")["unpaidMood"] = -11; }), /lowest wage step/],
     "a mood beyond its scale": [town((d) => { obj(d, "mood")["healedBonus"] = 16; }), /more than 100/],
     "a mood below its scale": [town((d) => { obj(d, "mood")["dryPenalty"] = -46; }), /less than 0/],
+    "a tax for a tier nobody knows": [town((d) => { item(obj(d, "tax"), "perTenResidents", 0)["tier"] = "palace"; }), /perTenResidents\[0\]\.tier/],
+    "a tier that pays less than the one below": [town((d) => { item(obj(d, "tax"), "perTenResidents", 0)["rings"] = 1; }), /would pay less/],
     "a threshold over the whole room": [town((d) => { obj(d, "production")["sendAtPercent"] = 101; }), /sendAtPercent/],
     "paving for a tier that is not there": [town((d) => { item(d, "roads", 0)["paveMinTier"] = "palace"; }), /paveMinTier/],
     // strands and knots

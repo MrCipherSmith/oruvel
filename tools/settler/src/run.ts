@@ -239,6 +239,8 @@ export interface RunOptions {
   readonly told?: MissionSpec;
   /** Serialises the city at this tick, restores it and plays on with the copy. */
   readonly saveAtTick?: number;
+  /** Called at the end of every day with the view: for a check that looks at more than the report holds. */
+  readonly onDay?: (view: SimView) => void;
   /** Milliseconds from any origin. Only the tools have one. */
   readonly clock?: () => number;
 }
@@ -624,6 +626,7 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
     });
     if (allWithStalls && wonDayIfStallsCount === null) wonDayIfStallsCount = played;
     lookAtTroubles(view);
+    options.onDay?.(view);
     if ((day + 1) % calendar.daysPerMonth === 0) {
       need += population;
       for (const problem of sim.debugCheck()) if (problems.length < 10) problems.push(`tick ${String(view.tick)}: ${problem}`);

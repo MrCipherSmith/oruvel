@@ -8,6 +8,7 @@ import type { Failure } from "../systems/build/build";
 import { demolishArea, fail, placeBuilding, placeLots, placePlot, placeRoad, undoLastPlacement } from "../systems/build/build";
 import { applyDevCommand } from "../systems/dev/dev";
 import { setSectorOrder, setTaxStep, setWageStep, switchBuilding, switchSector } from "../systems/economy/orders";
+import { setGoodPolicy } from "../systems/goods/policy";
 import { MISSION_LOST, continueMission } from "../systems/mission/mission";
 import { answerQuestion } from "../systems/mission/question";
 import { rebuild } from "../systems/risk/fire";
@@ -35,6 +36,7 @@ function applyCommand(ctx: SimContext, schedule: Schedule<SimContext>, command: 
     case "setSectorOrder": return setSectorOrder(ctx, command);
     case "switchSector": return switchSector(ctx, command);
     case "switchBuilding": return switchBuilding(ctx, command);
+    case "setGoodPolicy": return setGoodPolicy(ctx, command);
     case "devGrantFunds":
     case "devSetNextFlood":
     case "devFillStorage":

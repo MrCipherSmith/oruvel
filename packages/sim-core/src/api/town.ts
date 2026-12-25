@@ -2,8 +2,8 @@
 // it makes, its crown, its order and its wave of families. The panels are built against the
 // names in this file (docs/planning/m2-build-plan.md, "View fields to agree on").
 //
-// `treasury` and `labour` are filled by the rules of line 1. The answers for producers and
-// goods belong to line 2, those for strands, the order and the wave to line 3: until their
+// `treasury` and `labour` are filled by the rules of line 1, the answers for producers and
+// goods by those of line 2, those for strands, the order and the wave belong to line 3: until their
 // rules stand they say "nothing" (null or an empty list), which is also what they say in a town
 // without town rules. A line that fills one keeps its name and adds what it needs at the end.
 import { RUIN_RUBBLE } from "../entities/buildings";
@@ -11,7 +11,15 @@ import { dateAtTick } from "../kernel/calendar";
 import type { SimContext } from "../kernel/state";
 import { emptyCensus, takeCensus, wagesUnpaid } from "../systems/city/census";
 import type { Census } from "../systems/city/census";
-import { hasRoadAccess, isSwitchedOff, kindOf, staffOf, workersAskedBy, workersNeededBy } from "../systems/city/rules";
+import type { GoodPolicy } from "./commands";
+import type { InputBlockAnswer, OutputBlockAnswer } from "./view";
+import {
+  POLICY_EMPTY, POLICY_LIMIT, POLICY_REFUSE, acceptsCategory, hasRoadAccess, isSwitchedOff, kindOf, policyOf, staffOf, workersAskedBy, workersNeededBy,
+} from "../systems/city/rules";
+import { BOOK_BURNT, BOOK_CLEARED, BOOK_MADE, BOOK_USED, booked, unitsInTown } from "../systems/goods/book";
+import { cycleWork, missingInput, producerIdle, recipeOf, unitsHeld } from "../systems/goods/production";
+import type { ProducerIdle } from "../systems/goods/production";
+import { unitsInStores } from "../systems/mission/mission";
 import { cordTicksLeft, hallState, houseTaxParts, monthSum, paysItsWay } from "../systems/economy/month";
 import type { HallState } from "../systems/economy/month";
 import { riseDelay } from "../systems/housing/housing";
@@ -100,8 +108,8 @@ export interface LabourAnswer {
   readonly manyOpenJobs: boolean;
 }
 
-/** Why a producer stands still. */
-export type ProducerIdle = "switchedOff" | "noRoad" | "noWorkers" | "noInput" | "outputFull";
+
+export type { ProducerIdle };
 
 /** A good a producer holds. */
 export interface ProducerStock {
@@ -121,6 +129,21 @@ export interface ProducerAnswer {
   readonly output: ProducerStock;
   /** Null while it works. */
   readonly idle: ProducerIdle | null;
+  /** The good it lacks, as an index into ContentDb.goods; -1 unless it stands still for "noInput". */
+  readonly waitsFor: number;
+  /**
+   * What stands between it and the other end of its road, and the building at fault: for
+   * "noInput" why no yard and no maker brings the good (null = a load can come), else why
+   * what it made has no taker (from the moment it would send a carter; null = it has one).
+   */
+  readonly block: InputBlockAnswer | OutputBlockAnswer | null;
+}
+
+/** What a store does with one good (PRD FR-STOR-02). */
+export interface GoodPolicyAnswer {
+  readonly policy: GoodPolicy;
+  /** For "limit" the most units it keeps; else 0. */
+  readonly limit: number;
 }
 
 /** One good in the town's book (line 2). */
@@ -132,6 +155,14 @@ export interface GoodFlowAnswer {
   readonly used: number;
   /** Units in stores now. */
   readonly stored: number;
+  /** Units outside the stores and the larders now: in workshops, stalls, courts and plots, and on the road. */
+  readonly elsewhere: number;
+  /** Units lost in the last closed month: in fires, and with buildings that were cleared. */
+  readonly burnt: number;
+  readonly cleared: number;
+  /** The running month so far. */
+  readonly madeNow: number;
+  readonly usedNow: number;
 }
 
 /** One knot of a strand (line 3). */
@@ -269,14 +300,49 @@ export function labourAnswer(ctx: SimContext): LabourAnswer {
 
 // ------------------------------------------------ line 2 fills these (systems/goods/)
 
-/** The producer in a slot, or null when the building there makes nothing. */
-export function producerAnswer(): ProducerAnswer | null {
-  return null;
+/** The producer in a slot, or null when the building there makes nothing or is rubble. */
+export function producerAnswer(ctx: SimContext, slot: number, blockOf: (slot: number, idle: ProducerIdle | null) => ProducerAnswer["block"]): ProducerAnswer | null {
+  const b = ctx.state.buildings;
+  const kind = kindOf(ctx.content, b, slot);
+  const producer = kind.producer;
+  if (producer === null || b.ruin[slot] === RUIN_RUBBLE) return null;
+  const recipe = recipeOf(ctx, slot, producer);
+  const idle = producerIdle(ctx, slot, producer);
+  return {
+    recipe: producer.recipes[b.state[slot] as number] === undefined ? 0 : (b.state[slot] as number),
+    progressPercent: (((b.work[slot] as number) * 100) / cycleWork(kind, recipe)) | 0,
+    inputs: recipe.inputs.map((input) => ({ good: input.good, units: unitsHeld(ctx, slot, input.good), room: producer.inputRoom })),
+    output: { good: recipe.output.good, units: unitsHeld(ctx, slot, recipe.output.good), room: producer.outputRoom },
+    idle,
+    waitsFor: idle === "noInput" ? missingInput(ctx, slot, recipe) : -1,
+    block: blockOf(slot, idle),
+  };
 }
 
-/** Every good the town makes, uses or stores. */
-export function goodsBookAnswer(): GoodFlowAnswer[] {
-  return [];
+/** What a store or a court does with a good; null when the building in the slot does not keep it. */
+export function goodPolicyAnswer(ctx: SimContext, slot: number, good: number): GoodPolicyAnswer | null {
+  const { storage, vendor } = kindOf(ctx.content, ctx.state.buildings, slot);
+  const kept = storage !== null ? storage.accepts : vendor !== null ? vendor.sells : null;
+  if (ctx.content.town === null || kept === null || !acceptsCategory(kept, ctx.content.goods[good]?.category)) return null;
+  const policy = policyOf(ctx.state, slot, good);
+  if (policy >= POLICY_LIMIT) return { policy: "limit", limit: policy - POLICY_LIMIT };
+  return { policy: policy === POLICY_REFUSE ? "refuse" : policy === POLICY_EMPTY ? "empty" : "take", limit: 0 };
+}
+
+/** Every good the town makes, uses or stores; no rows in a town without town rules. */
+export function goodsBookAnswer(ctx: SimContext): GoodFlowAnswer[] {
+  const out: GoodFlowAnswer[] = [];
+  if (ctx.content.town === null) return out;
+  for (let good = 0; good < ctx.content.goods.length; good++) {
+    const stored = unitsInStores(ctx, good);
+    const row: GoodFlowAnswer = {
+      good, made: booked(ctx, BOOK_MADE, good), used: booked(ctx, BOOK_USED, good), stored,
+      elsewhere: unitsInTown(ctx, good) - stored, burnt: booked(ctx, BOOK_BURNT, good), cleared: booked(ctx, BOOK_CLEARED, good),
+      madeNow: booked(ctx, BOOK_MADE, good, true), usedNow: booked(ctx, BOOK_USED, good, true),
+    };
+    if (row.made + row.used + row.stored + row.elsewhere + row.burnt + row.cleared + row.madeNow + row.usedNow > 0) out.push(row);
+  }
+  return out;
 }
 
 // ------------------------------------------------ line 3 fills these (systems/mission/)

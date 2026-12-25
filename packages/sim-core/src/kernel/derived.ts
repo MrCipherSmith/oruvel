@@ -7,8 +7,8 @@
 // scratch and compares it with what incremental updates left behind. Scenario tests run
 // it after every step; a difference means some change of state forgot its derived data.
 import type { ContentDb, MissionDef } from "@rc/content";
-import { BUILDING_COLUMN_NAMES, buildingWalker } from "../entities/buildings";
-import { idOfSlot, resolveId } from "../entities/stores";
+import { BUILDING_COLUMN_NAMES } from "../entities/buildings";
+import { resolveId } from "../entities/stores";
 import type { SlotStore } from "../entities/stores";
 import { wideRowSum } from "../entities/tables";
 import { WALKER_COLUMN_NAMES, walkerOwner } from "../entities/walkers";
@@ -31,7 +31,7 @@ import { buildDesirability } from "../systems/desirability/desirability";
 import { buildFloodLayer, restingLevelSteps } from "../systems/flood/flood";
 import { floodRulesFor } from "../systems/flood/params";
 import type { FloodRules } from "../systems/flood/params";
-import { WALKER_MIGRATE } from "../systems/walkers/tasks";
+import { WALKER_MIGRATE, onRound } from "../systems/walkers/tasks";
 import type { IntArray } from "./hash";
 import type { SimState } from "./state";
 
@@ -171,7 +171,7 @@ function checkCounters(state: SimState, problems: string[]): void {
       continue;
     }
     const owner = resolveId(b, walkerOwner(w, i));
-    if (owner >= 0 && buildingWalker(b, owner) !== idOfSlot(w, i)) out[owner] = (out[owner] as number) + 1;
+    if (owner >= 0 && !onRound(w, i)) out[owner] = (out[owner] as number) + 1;
     if (w.state[i] === WALKER_MIGRATE) {
       const target = resolveId(b, (w.targetPlusOne[i] as number) - 1);
       if (target >= 0) arriving[target] = (arriving[target] as number) + (w.amount[i] as number);
@@ -180,6 +180,7 @@ function checkCounters(state: SimState, problems: string[]): void {
   for (let i = 0; i < b.highWater; i++) {
     if (b.alive[i] !== 1) {
       if (i < state.stock.rows && wideRowSum(state.stock, i) !== 0) problems.push(`stock: free building slot ${String(i)} holds goods`);
+      if (i < state.policy.rows && wideRowSum(state.policy, i) !== 0) problems.push(`policy: free building slot ${String(i)} has a policy`);
       if (i < state.serviceUntil.rows && wideRowSum(state.serviceUntil, i) !== 0) problems.push(`serviceUntil: free building slot ${String(i)} has a timer`);
       if (i < state.traces.keys && (state.traces.length[i] as number) !== 0) problems.push(`traces: free building slot ${String(i)} has a trace`);
       continue;

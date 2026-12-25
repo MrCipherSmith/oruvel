@@ -102,7 +102,7 @@ describe("save and load", () => {
       "saveVersion", "stores", "systems", "walkers",
     ]);
     // People, goods and walkers' ways (M1-14 to M1-20) are state too: their side stores have a section of their own.
-    expect(Object.keys(doc.stores).sort()).toEqual(["routes", "serviceUntil", "stock", "traces"]);
+    expect(Object.keys(doc.stores).sort()).toEqual(["policy", "routes", "serviceUntil", "stock", "traces"]);
     expect(doc.saveVersion).toBe(SAVE_VERSION);
     // Stored layers only: the derived ones (flood, desirability, region) are rebuilt on load (MAP-M2).
     expect(Object.keys(doc.grid.layers)).toEqual(["terrain", "height", "road", "occupant", "resource", "fertility"]);

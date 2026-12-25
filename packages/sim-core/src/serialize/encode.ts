@@ -9,6 +9,7 @@ import { GRID_LAYER_NAMES } from "../grid/grid";
 import type { IntArray } from "../kernel/hash";
 import { PATH_QUEUE_COLUMN_NAMES } from "../routing/queue";
 import { floodStrengthIds } from "../systems/flood/params";
+import { BOOK_FIELDS } from "../systems/goods/book";
 import { ANNAL_FIELDS } from "../systems/mission/annals";
 import { GOAL_KINDS, LEDGER_LINES } from "../systems/mission/mission";
 import { QUESTION_KINDS } from "../systems/mission/question";
@@ -60,6 +61,7 @@ export function encodeState(state: SimState, content: ContentDb): SaveDoc {
       stepKinds: [...STEP_KINDS],
       questionKinds: [...QUESTION_KINDS],
       annalFields: [...ANNAL_FIELDS],
+      bookFields: [...BOOK_FIELDS],
       sectors: content.labour.sectors.map((k) => k.id),
     },
     grid: { width: state.grid.width, height: state.grid.height, layers },
@@ -136,6 +138,8 @@ export function encodeState(state: SimState, content: ContentDb): SaveDoc {
       questionsAsked: state.questionsAsked.slice(),
       annals: state.annals.slice(),
       annalNow: state.annalNow.slice(),
+      bookNow: state.bookNow.slice(),
+      bookLast: state.bookLast.slice(),
       undoPieces: state.undoPieces.slice(),
       freshRoads: state.freshRoads.slice(),
       floodWeights: state.floodWeights.slice(),
@@ -144,6 +148,7 @@ export function encodeState(state: SimState, content: ContentDb): SaveDoc {
     pathQueue: { count: state.pathQueue.count, columns: queueColumns },
     stores: {
       stock: packWide(state.stock, state.buildings.highWater),
+      policy: packWide(state.policy, state.buildings.highWater),
       serviceUntil: packWide(state.serviceUntil, state.buildings.highWater),
       routes: packPaths(state.routes, state.walkers.highWater, state.grid.width),
       traces: packPaths(state.traces, state.buildings.highWater, state.grid.width),

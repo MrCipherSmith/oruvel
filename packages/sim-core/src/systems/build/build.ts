@@ -38,10 +38,12 @@ import type { Derived } from "../../kernel/derived";
 import { SimInvariantError } from "../../kernel/errors";
 import type { SimContext, SimState } from "../../kernel/state";
 import { despawnWalker, dropBuilding, newBuilding } from "../city/entities";
-import { dayOfTick, hasGroundwater, kindOf, roadTileWithin } from "../city/rules";
+import { dayOfTick, hasGroundwater, kindOf, roadTileWithin, siteFits } from "../city/rules";
 import { stampDesirability } from "../desirability/desirability";
+import { BOOK_CLEARED, enterAllHeld } from "../goods/book";
 import { ANNAL_LEFT_CLEARED, tally } from "../mission/annals";
 import { LEDGER_CONSTRUCTION, book, buildingAllowed, roadAllowed } from "../mission/mission";
+import { onRound } from "../walkers/tasks";
 
 export const UNDO_NONE = 0;
 export const UNDO_ROAD = 1;
@@ -282,6 +284,20 @@ export function placementCost(kind: BuildingKindDef, w: number, h: number): numb
   return kind.cost + (kind.plot === null ? 0 : w * h * kind.plot.costPerTile);
 }
 
+/** What a site rule asks for, by the first resource or terrain it names; any other rule of the data has the general sentence. */
+const SITE_REASONS: readonly { readonly id: string; readonly reason: RejectReason }[] = [
+  { id: "clay", reason: "reject.building.siteClay" },
+  { id: "reeds", reason: "reject.building.siteReeds" },
+  { id: "river", reason: "reject.building.siteRiver" },
+];
+
+function siteReason(content: ContentDb, kind: BuildingKindDef): RejectReason {
+  const site = kind.site;
+  const id = site === null ? undefined : (site.resources[0] ?? content.terrain[site.terrain[0] ?? -1]?.id);
+  for (let i = 0; i < SITE_REASONS.length; i++) if (SITE_REASONS[i]?.id === id) return SITE_REASONS[i]?.reason as RejectReason;
+  return "reject.building.site";
+}
+
 /**
  * Whether a building of a kind may stand on the rectangle (x, y, w, h). `spent` is what
  * earlier pieces of the same command already cost.
@@ -313,6 +329,8 @@ function checkRect(
       if (height[t] !== level) return fail("reject.building.uneven", tx, ty);
     }
   }
+  // A pit stands beside its clay, a camp beside its reeds, the carriers near the river (FR-PROD-01).
+  if (!siteFits(state, kind, x, y, w, h)) return fail(siteReason(content, kind), x, y);
   // A kind that is served from a distance must have a road in that distance (FR-ROAD-03).
   if (askRoad && kind.roadAccess === "within" && roadTileWithin(grid, x, y, w, h, kind.roadDistance, false) < 0) {
     return fail("reject.building.tooFarFromRoad", x, y);
@@ -555,8 +573,11 @@ export function placeLots(ctx: SimContext, cmd: PlaceRectCommand): Failure | nul
   return null;
 }
 
-/** Removes one building: its patrol walker, its footprint in the occupant layer, its slot. Returns nothing back. */
-export function demolishBuilding(ctx: SimContext, slot: number): void {
+/**
+ * Removes one building: its patrol walkers, its footprint in the occupant layer, its slot. Returns
+ * nothing back. The goods it holds are lost with it and written into the book under `lostAs`.
+ */
+export function demolishBuilding(ctx: SimContext, slot: number, lostAs: number = BOOK_CLEARED): void {
   const state = ctx.state;
   const buildings = state.buildings;
   const kindIndex = buildings.kind[slot] as number;
@@ -569,6 +590,14 @@ export function demolishBuilding(ctx: SimContext, slot: number): void {
   const h = buildings.h[slot] as number;
   const walker = resolveId(state.walkers, buildingWalker(buildings, slot));
   if (walker >= 0) despawnWalker(ctx, walker);
+  if (kind.patrolWalkers > 1) {
+    const owner = idOfSlot(buildings, slot) + 1;
+    for (let w = 0; w < state.walkers.highWater; w++) {
+      if (state.walkers.alive[w] === 1 && state.walkers.ownerPlusOne[w] === owner && onRound(state.walkers, w)) despawnWalker(ctx, w);
+    }
+  }
+  // A larder is not trade: what a house holds was used when it was handed in.
+  if (kind.role !== "house") enterAllHeld(ctx, lostAs, slot);
   stampOccupant(state.grid, x, y, w, h, NO_ENTITY);
   stampDesirability(state.grid, state.grid.layers.desirability, kind, x, y, w, h, -1);
   // The people of a house that burnt down have left it by now: these are of a house the player cleared.
