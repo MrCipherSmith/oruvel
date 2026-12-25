@@ -193,20 +193,55 @@
   outline-offset: -0.1875rem;
 }
 
-/* A tall window: the bar is as wide as the window; the two answers share its second line. */
+/*
+ * A tall window: one row, so that the draft on the map is not under its own bar: "discard" is a
+ * square with the cross at the start, "build" stands at the end, the words between them. Words
+ * that need more than their share of the row (a refusal, a warning, a note: `data-words`) take
+ * lines of their own above.
+ */
 :global(html[data-rc-window="tall"]) .bar {
   max-inline-size: none;
 }
 
+:global(html[data-rc-window="tall"]) .bar:not(.handBar) {
+  gap: 0.375rem 0.5rem;
+  padding-inline-start: 0.375rem;
+}
+
 :global(html[data-rc-window="tall"]) .answers {
-  flex: 1 1 100%;
-  gap: 0.75rem;
+  display: contents;
 }
 
 :global(html[data-rc-window="tall"]) .discard {
-  flex: 0 1 auto;
+  order: 1;
+  flex: none;
+  inline-size: 2.75rem;
+  padding: 0;
+}
+
+:global(html[data-rc-window="tall"]) .bar:not(.handBar) .words {
+  order: 2;
+  flex: 1 1 8rem;
+  align-items: center;
+}
+
+:global(html[data-rc-window="tall"]) .bar[data-words="long"] .words {
+  order: 0;
+  flex-basis: 100%;
+  padding-inline-start: 0.25rem;
 }
 
 :global(html[data-rc-window="tall"]) .build {
+  order: 3;
+  flex: none;
+}
+
+:global(html[data-rc-window="tall"]) .bar[data-words="long"] .build {
   flex: 1 1 auto;
+}
+
+/* How much and for how much are one line. */
+:global(html[data-rc-window="tall"]) .bar:not(.handBar) .words [data-value="amount"] {
+  display: inline-block;
+  margin-inline-end: 0.625rem;
 }

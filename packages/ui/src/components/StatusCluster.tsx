@@ -22,9 +22,10 @@ import { openCouncil } from "../actions";
 import * as store from "../store";
 import { t } from "../text/runtime";
 import {
-  dateLine, debtText, fundsChangeText, fundsSpoken, fundsText, moodLines, moodSpoken, moodTip, populationLines, populationSpoken, populationText, populationTip, purseLines, purseTip,
+  dateLine, dateShort, debtText, fundsChangeText, fundsSpoken, fundsText, moodLines, moodSpoken, moodTip, populationLines, populationSpoken, populationText, populationTip, purseLines, purseTip,
   ringTip, seasonLine, vacancyText,
 } from "../view";
+import { windowClass } from "../windowClass";
 import { PersonGlyph, RingsGlyph, TrendGlyph, type Trend } from "./glyphs";
 import plate from "./plate.module.css";
 import { BookLink } from "./RefBook";
@@ -54,7 +55,7 @@ function DateItem() {
     >
       <YearRing />
       <span class={styles.lines}>
-        <span class={styles.value}>{dateLine}</span>
+        <span class={styles.value}>{windowClass.value === "tall" ? dateShort : dateLine}</span>
         <span class={styles.sub}>{seasonLine}</span>
       </span>
     </button>

@@ -3,7 +3,7 @@
 import { effect } from "@preact/signals";
 import { h, render } from "preact";
 
-import { chooseCardAt, closeTopLayer, connectBridge, dismissRefusal, foldTray, refreshInspector, toggleCategoryAt } from "./actions";
+import { chooseCardAt, closeTopLayer, connectBridge, connectTapHint, dismissRefusal, foldTray, refreshInspector, toggleCategoryAt } from "./actions";
 import type { BuildCategoryId, UiBridge, UiSample } from "./bridge";
 import { App } from "./components/App";
 import styles from "./components/App.module.css";
@@ -91,7 +91,9 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
   const onPress = (event: Event): void => {
     const kind = kindOf(event);
     store.pointerKind.value = kind;
-    if (kind === "touch") dismissRefusal();
+    // Not a press on the refusal's own "how it works": the button would be gone before the click.
+    const target = event.target;
+    if (kind === "touch" && !(target instanceof Element && target.closest("[data-refusal-link]") !== null)) dismissRefusal();
   };
   // A mouse that moves is a mouse again, without a press: its hint follows it at once.
   const onMove = (event: Event): void => {
@@ -140,6 +142,7 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
       page.style.fontSize = "";
       if (rootClass !== undefined) root.classList.remove(rootClass);
       connectBridge(null);
+      connectTapHint(null);
     },
   };
 }

@@ -11,6 +11,7 @@ export type { UiHandle, UiOptions } from "./mount";
 export { UI_SCALES } from "./store";
 export type { CouncilPage, UiScale } from "./store";
 export { councilRequest, lensRequest } from "./store";
+export { connectTapHint } from "./actions";
 export { createFormatter, PLURAL_CATEGORIES } from "./text/format";
 export type { Formatter, NumberStyle, TextParam, TextParams } from "./text/format";
 export { pseudoLongCatalogue, pseudoLongText } from "./text/pseudoLong";

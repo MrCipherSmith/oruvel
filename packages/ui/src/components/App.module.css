@@ -391,7 +391,15 @@
   gap: var(--rc-gap);
 }
 
-/* The map's row: what the game says about a save at its top, the newest Herald card at its lower end. */
+/* A small phone with large interface: the buttons move together before the goals' pill meets them. */
+@container (max-width: 21rem) {
+  .tallUnder,
+  .tallCorner {
+    gap: 0.25rem;
+  }
+}
+
+/* The map's row: the question of the year and what the game says about a save at its top, the place for news at its lower end. */
 .tallMiddle {
   grid-area: 2 / 1;
   display: flex;
@@ -416,8 +424,30 @@
   padding: 0 var(--rc-edge) var(--rc-gap);
 }
 
-/* Time at the start, the undo chip after it, the camera at the end: the chip gives way first. */
+/* The lower end of the map's row: the overview's plate, and under it the one place for news. */
+.tallLower {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: var(--rc-gap);
+  min-block-size: 0;
+  margin-block-start: auto;
+  pointer-events: none;
+}
+
+/*
+ * Time at the start, "undo" beside it, the plate with the overview's button and the camera's at
+ * the end. Every button is as wide as one of eight in the row, with "undo" counted in although
+ * it comes and goes: so nothing moves when it does. The eight share the row's width without its
+ * edges, the gaps between three plates and their frames (0.5rem in all): 40 px in a window of 360, and no more than
+ * 2.75rem (44 px, from 402 on).
+ */
 .tallControls {
+  --rc-control: min(2.75rem, calc((var(--rc-view-width, 100vw) - 2 * var(--rc-edge) - 2 * var(--rc-gap) - 0.5rem) / 8));
+  /* As high as a thumb aims at beside the dock: 40 px. A wrong press here is taken back by the button beside it. */
+  --rc-control-height: 2.5rem;
   display: flex;
   flex: none;
   align-items: center;
@@ -444,4 +474,13 @@
   justify-content: flex-end;
   max-block-size: 100%;
   pointer-events: none;
+}
+
+/* A danger over an open panel: the line stands on the sheet's upper edge. */
+.tallOver {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+  padding: 0 var(--rc-edge) var(--rc-gap);
 }

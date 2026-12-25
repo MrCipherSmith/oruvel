@@ -18,7 +18,7 @@ import plate from "./plate.module.css";
 import styles from "./Voice.module.css";
 
 /** A speaker with two waves of sound. */
-function SpeakerGlyph() {
+export function SpeakerGlyph() {
   return (
     <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true">
       <path d="M1.5 5.8h2.7L8 2.6v10.8L4.2 10.2H1.5ZM9.6 5.4a3.4 3.4 0 0 1 0 5.2l-.8-1a2.1 2.1 0 0 0 0-3.2ZM11.4 3.4a6 6 0 0 1 0 9.2l-.8-1a4.7 4.7 0 0 0 0-7.2Z" />

@@ -124,6 +124,8 @@ export interface Guidance extends GuidanceBridge {
   mapPressed(): void;
   /** The player moved the view (dragged it or held a key): the hint on how to do that has done its work. */
   viewMoved(): void;
+  /** voice: a line came on the strip; its words go into the Herald's log. */
+  said(voiceLine: string, textKey: TextKey): void;
   /** voice: true while nothing in the town asks for help: no warning card, and no lasting trouble behind one that was put away. */
   calm(): boolean;
   /** What to keep in the save: plain data. */
@@ -537,6 +539,10 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     viewMoved() {
       if (viewWasMoved) return;
       viewWasMoved = true;
+      dirty = true;
+    },
+    said(voiceLine, textKey) {
+      herald.note(voiceLine, textKey, day());
       dirty = true;
     },
     calm,

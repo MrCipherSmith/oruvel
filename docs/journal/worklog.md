@@ -282,3 +282,7 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - The chains of goods of mission 2 were built on `feat/m2-chains` (`D_m2_chains`, save version 10).
   In 19 of 20 seeds a town of tier 3 closes a year with a gain by the end of year 3; tax covers
   wages in every month in 15 of 20, where 18 were wanted.
+- The upright phone was played on a device, and its arrangement became calmer on
+  `feat/upright-one-line` (`D_upright_one_line`): one line of news at most, the map button among
+  the controls, and the tool in hand at the top in the place of the goals and buttons. With a
+  tool in hand 81 percent of a 402 x 874 window stay free, where it was 58.

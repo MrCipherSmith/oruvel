@@ -206,8 +206,10 @@
 
 /*
  * A tall window. The dock is one row across the window, 2.75rem high: its ten buttons share
- * the width (about 2.2rem each at 402 px), never narrower than 2rem, and it scrolls sideways
- * in a window too narrow for that (under about 375 px). No key caps: there are no keys.
+ * the width (about 35 px each at 402 px). None is narrower than 2rem, or than its share of the
+ * window where ten of 2rem do not fit: 0.084 of the width leaves room for the gaps, the divider
+ * and the edges up to an interface of 130 %, so that "demolish" is never pushed out of the
+ * window. No key caps: there are no keys.
  * The tray opens over the dock as wide as the window, its cards in two columns; it scrolls
  * up and down before it pushes the row of controls out of the window.
  */
@@ -222,7 +224,7 @@
 }
 
 :global(html[data-rc-window="tall"]) .category {
-  flex: 1 0 2rem;
+  flex: 1 0 min(2rem, calc(var(--rc-view-width, 100vw) * 0.084));
   inline-size: auto;
   block-size: auto;
   font-size: 1.125rem;

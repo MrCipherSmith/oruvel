@@ -386,23 +386,19 @@
   min-block-size: 0;
 }
 
-:global(html[data-rc-window="low"]) .chips,
-:global(html[data-rc-window="tall"]) .chips {
+:global(html[data-rc-window="low"]) .chips {
   flex: none;
   flex-direction: row;
   align-items: center;
   inline-size: 100%;
 }
 
-:global(html[data-rc-window="low"]) .chipItem,
-:global(html[data-rc-window="tall"]) .chipItem {
+:global(html[data-rc-window="low"]) .chipItem {
   flex: 0 1 auto;
 }
 
 :global(html[data-rc-window="low"]) .chipItem:first-child,
-:global(html[data-rc-window="tall"]) .chipItem:first-child,
-:global(html[data-rc-window="low"]) .chipItem:last-child:not(:nth-child(2)),
-:global(html[data-rc-window="tall"]) .chipItem:last-child:not(:nth-child(2)) {
+:global(html[data-rc-window="low"]) .chipItem:last-child:not(:nth-child(2)) {
   flex: none;
 }
 
@@ -442,11 +438,25 @@
 }
 
 /*
- * A tall window. The bell is 2.25rem square. The newest open card alone stands at the lower
- * end of the map's row, as wide as the window; under it one line of chips, 2.25rem high as
- * every small button of this arrangement is. The log is a sheet from the lower edge, over
- * the dock, at most half the window high.
+ * A tall window. The bell is 2.25rem square, and its number stands on a plain badge while no
+ * warning is among the news: a filled one is a warning's. A card stands alone at the lower end
+ * of the map's row, as wide as the window, when the player pressed its line (NewsPlace.tsx).
+ * The log is a sheet from the lower edge, over the dock, at most half the window high.
  */
+:global(html[data-rc-window="tall"]) .bell[data-weight="news"] {
+  border-color: var(--rc-line);
+}
+
+:global(html[data-rc-window="tall"]) .bell[data-weight="news"] .count {
+  border: var(--rc-hairline) solid var(--rc-text-muted);
+  background: var(--rc-plate-raised);
+  color: var(--rc-text);
+}
+
+.lineFresh {
+  margin-inline-start: 0.375rem;
+}
+
 :global(html[data-rc-window="tall"]) .bell {
   inline-size: 2.25rem;
   block-size: 2.25rem;
@@ -461,29 +471,9 @@
   line-height: 1rem;
 }
 
-:global(html[data-rc-window="tall"]) .herald {
-  flex: 0 1000 auto;
-  align-self: stretch;
-  inline-size: auto;
-  margin-block-start: auto;
-}
-
-:global(html[data-rc-window="tall"]) .herald[data-tight="yes"] {
-  flex-shrink: 0;
-}
-
 :global(html[data-rc-window="tall"]) .cards {
   flex: 0 1 auto;
   min-block-size: 0;
-}
-
-:global(html[data-rc-window="tall"]) .chip {
-  block-size: 2.25rem;
-  font-size: var(--rc-text-m);
-}
-
-:global(html[data-rc-window="tall"]) .toggle {
-  inline-size: 2.25rem;
 }
 
 :global(html[data-rc-window="tall"]) .cards .card {
@@ -497,8 +487,8 @@
 }
 
 :global(html[data-rc-window="tall"]) .close {
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
 }
 
 :global(html[data-rc-window="tall"]) .link {

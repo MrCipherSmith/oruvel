@@ -103,3 +103,10 @@
 :global(html[data-rc-window="low"]) .stepper .segment {
   min-block-size: 2.5rem;
 }
+
+/* A tall window: one of the row's equal buttons (App.module.css, `--rc-control`). */
+:global(html[data-rc-window="tall"]) .stepper .segment {
+  min-inline-size: 0;
+  inline-size: var(--rc-control);
+  min-block-size: var(--rc-control-height);
+}

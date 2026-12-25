@@ -9,7 +9,7 @@ import { ZOOM_STEPS_PIXELS_PER_UNIT, createGameView, loadGameKit, walkerThing, t
 import { CRASH_FREE, REPORT_FILE_EXTENSION, crashCodeOf, crashNext, crashReportFile, maySave, type CrashState, type RingSpec, type SaveStamp, type SlotKind } from "@rc/save";
 import { RUIN_RUBBLE, type CouncilQuestionAnswer, type SaveDoc, type TownStage } from "@rc/sim-core";
 import {
-  connectGameMenu, connectGuidance, connectNewVersion, connectOverview, connectRefBook, connectVoice, mountUi, t,
+  connectGameMenu, connectGuidance, connectNewVersion, connectOverview, connectRefBook, connectTapHint, connectVoice, mountUi, t,
   type NewVersionState, type SelectionRef, type ToolChoice,
 } from "@rc/ui";
 
@@ -20,7 +20,7 @@ import { createSignPointer } from "./guide/signPointer"; // signs over buildings
 import { closesLetter } from "./guide/letterKeys";
 import {
   INPUT_TUNABLES, bindInput, createInputRouter, createShellPort, focusKind, hotkeyCaps, watchNotices,
-  type CameraPose, type DraftState, type EventSource, type MapSurface,
+  type CameraPose, type DraftState, type EventSource, type MapSurface, keepTapKnown, readTapKnown,
 } from "./input";
 import { browserClock, browserFrames, createGameLoop, createSimBridge } from "./loop";
 import type { MusicDebug } from "./music/music";
@@ -408,6 +408,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     // Which of a moment's lines is said: a draw of the page's own. The simulation has its seeded streams and never sees it.
     random: () => Math.random(),
     calm: () => guidance.calm(),
+    onStrip: (id, textKey) => guidance.said(id, textKey),
     // The deeds the Council still pays for; null for a town on the terms from before the deeds.
     openCouncilDeeds() {
       const deeds = cityView.mission.councilSteps();
@@ -567,6 +568,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     keepOpen: (open) => keepOverviewOpen(storage, open),
   });
   connectOverview(overview);
+  connectTapHint({ known: await readTapKnown(storage), keep: () => keepTapKnown(storage) });
   const router = createInputRouter({
     view: viewPort,
     tools: tools.controller,

@@ -50,6 +50,8 @@ export interface GameVoiceOptions {
   openCouncilDeeds?(): number | null;
   /** True while no warning stands in the town. */
   calm?(): boolean;
+  /** Told of every line as its words come on the strip: they are written into the Herald's log. */
+  onStrip?(id: string, textKey: TextKey): void;
   /** Told of every change of the setting, to keep it. */
   keepSettings(settings: VoiceSettings): void;
   /** The words of a text key in the language of the page: their length gives the reading time. */
@@ -191,9 +193,14 @@ export function createGameVoice(options: GameVoiceOptions): GameVoice {
       recorded: isRecorded(),
     };
   };
+  /** The line whose words are on the strip, as it was told last. */
+  let onStrip: string | null = null;
   const push = (): void => {
     dirty = false;
-    listener?.(snapshot());
+    const now = snapshot();
+    if (now.strip !== null && now.strip.id !== onStrip) options.onStrip?.(now.strip.id, now.strip.textKey);
+    onStrip = now.strip?.id ?? null;
+    listener?.(now);
   };
   const change = (next: VoiceSettings): void => {
     const was = audible();

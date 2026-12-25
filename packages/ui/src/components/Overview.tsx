@@ -6,6 +6,9 @@
 //
 // The frame is an element over the canvas, not a part of the picture: moving the view moves
 // the element and draws nothing anew.
+//
+// In a tall window the folded button is no plate of its own: it is a member of the row of
+// controls (`OverviewButton`, D_upright_one_line), always there, and opens and folds the plate.
 
 import { useEffect, useRef } from "preact/hooks";
 
@@ -142,12 +145,30 @@ function useOneOrGuide(open: boolean): void {
   }, [small, open, line]);
 }
 
+/** The tall window's button: lit while the plate is open or a layer is shown, and then with the layer's name. */
+export function OverviewButton() {
+  const now = overview.value;
+  if (now === null) return null;
+  const layer = now.layer;
+  const label = [t(now.open ? "ui.overview.fold" : "ui.overview.unfold"), ...(layer === null ? [] : [t("ui.overview.shown", { layer: { key: layer.nameKey } })])].join(". ");
+  return (
+    <button
+      type="button" class={`${plate.button} ${styles.control}`} data-testid="overview-open" data-layer={layer?.id ?? ""} data-lit={now.open || layer !== null ? "yes" : "no"}
+      aria-expanded={now.open} aria-label={label} title={label} onClick={() => overviewPort()?.setOpen(!now.open)}
+    >
+      <ValleyGlyph />
+      {layer === null ? null : <span class={styles.controlLayer}>{t(layer.nameKey)}</span>}
+    </button>
+  );
+}
+
 export function Overview() {
   const now = overview.value;
   useOneOrGuide(now?.open === true);
   if (now === null) return null;
   const title = t("ui.overview.title");
   if (!now.open) {
+    if (windowClass.value === "tall") return null;
     const layer = now.layer;
     const label = named(t("ui.overview.unfold"), now.caps.fold);
     return (

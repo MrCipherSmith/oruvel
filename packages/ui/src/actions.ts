@@ -7,11 +7,12 @@ import type { Command } from "@rc/sim-core";
 import { BUILD_CATEGORIES } from "./bridge";
 import type { BuildCategoryId, InspectorActionId, SelectionRef, ShowMeTarget, SpeedStep, ToolChoice, UiBridge } from "./bridge";
 import { closeMenuLayer } from "./gameMenu";
-import { closeGuidanceLayer, setQuestionOpen } from "./guidance"; // guidance
-import { closeOverviewLayer } from "./overview";
+import { closeGuidanceLayer, questionWords, setQuestionOpen } from "./guidance"; // guidance
+import { closeOverviewLayer, overview, overviewPort } from "./overview";
 import { closeBookLayer } from "./refbook";
 import * as store from "./store";
 import { closeVoiceLayer } from "./voice"; // voice
+import { tallWindow } from "./windowClass";
 
 let bridge: UiBridge | null = null;
 
@@ -61,8 +62,25 @@ export function zoomView(direction: 1 | -1): void {
   bridge?.zoomView?.(direction);
 }
 
+let tapHint: { keep(): void } | null = null;
+
+/** Joins the interface to what the shell keeps about the hint on tapping, or with null takes it away. */
+export function connectTapHint(kept: { readonly known: boolean; keep(): void } | null): void {
+  tapHint = kept;
+  store.tapKnown.value = kept?.known === true;
+}
+
+/** A finger's draft that nothing refuses is being built: the player knows now what a tap does. */
+function learnTap(): void {
+  if (store.tapKnown.value || store.pointerKind.value !== "touch" || store.draft.value === null) return;
+  if (store.refusal.value !== null || (store.hint.value?.reasonKey ?? null) !== null) return;
+  store.tapKnown.value = true;
+  tapHint?.keep();
+}
+
 /** The draft's bar: build what stands on the map as a draft. */
 export function confirmDraft(): void {
+  learnTap();
   bridge?.confirmDraft?.();
 }
 
@@ -138,6 +156,12 @@ export function chooseTool(choice: ToolChoice | null): void {
   if (choice !== null) store.statusNote.value = null;
   // Demolish has no card: with it in hand no category is chosen.
   if (choice?.kind === "demolish") store.openCategory.value = null;
+  // A tall window: the overview's plate and the words of the question would lie over the town that
+  // is built in. The overview's button opens it again, and a layer that is shown stays on.
+  if (choice !== null && tallWindow()) {
+    if (overview.value?.open === true) overviewPort()?.setOpen(false);
+    questionWords.value = false;
+  }
   bridge?.chooseTool?.(choice);
 }
 

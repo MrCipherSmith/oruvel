@@ -528,7 +528,7 @@ export async function runHandsFreeShots(args: ReadonlyMap<string, string>): Prom
       await click(id("herald-fold-all"));
     } else fail("the chip that was opened before is gone from the wide window");
 
-    // ---- A low and a tall window: one line of chips, apart from everything else. ----
+    // ---- A low window: one line of chips, apart from everything else. A tall one has neither card nor chip (oneLine.ts walks it). ----
     for (const [name, size] of [["low", LOW], ["tall", TALL]] as const) {
       await page.setViewportSize(size);
       await sleep(1500);
@@ -536,8 +536,14 @@ export async function runHandsFreeShots(args: ReadonlyMap<string, string>): Prom
       const mark = await call<string>('document.documentElement.getAttribute("data-rc-window") ?? "full"');
       if (mark !== name) fail(`a window of ${label} is marked "${mark}", not "${name}"`);
       await page.mouse.move(size.width / 2, size.height / 2);
-      const top = name === "tall" ? { bell: id("herald-bell"), "menu button": id("menu-button") } : TOP;
-      await chipsApart(label, { ...top, dock: id("build-dock") });
+      if (name === "tall") {
+        if ((await cards()) + (await chips()) + (await count(id("herald-fold-all"))) !== 0) fail(`${label}: cards or chips are drawn; news has one place there`);
+        const plates = (await count(id("news-line"))) + (await count(id("voice-strip")));
+        if (plates > 1) fail(`${label}: ${String(plates)} plates of news stand over the map`);
+        await shoot(`hands-notices-${name}-${String(size.width)}x${String(size.height)}`);
+        continue;
+      }
+      await chipsApart(label, { ...TOP, dock: id("build-dock") });
       const drawn = await chips();
       const more = await count(id("herald-chips-more"));
       if (drawn > 2) fail(`${label}: ${String(drawn)} chips are drawn; the window has room for two`);

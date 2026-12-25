@@ -277,7 +277,10 @@
 }
 
 :global(html[data-rc-window="tall"]) .lines .value {
+  overflow: hidden;
   font-size: var(--rc-text-m);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 :global(html[data-rc-window="tall"]) .sub,

@@ -9,6 +9,8 @@
 // The turn glyphs are arrows that go round, three quarters of a circle with a head, one each
 // way: they must not read as the undo chip's turned-back arrow beside them.
 
+import type { ComponentChildren } from "preact";
+
 import { turnView, zoomView } from "../actions";
 import * as store from "../store";
 import { t } from "../text/runtime";
@@ -71,12 +73,21 @@ function ZoomButton({ direction }: { readonly direction: 1 | -1 }) {
   );
 }
 
-/** `only`: the one pair there is room for (the low window's dock row has room for the zoom buttons). */
-export function CameraCluster({ only }: { readonly only?: "zoom" }) {
+/**
+ * `only`: the one pair there is room for (the low window's dock row has room for the zoom
+ * buttons). `lead`: what stands before the pairs on the same plate; the tall window's button of
+ * the overview, because it is one more way to look at the valley (D_upright_one_line).
+ */
+export function CameraCluster({ only, lead = null }: { readonly only?: "zoom"; readonly lead?: ComponentChildren }) {
   const turn = CAMERA_BUTTONS.turn && only !== "zoom";
-  if (!turn && !CAMERA_BUTTONS.zoom) return null;
+  if (!turn && !CAMERA_BUTTONS.zoom && lead === null) return null;
   return (
     <section class={`${plate.plate} ${styles.cluster}`} role="group" aria-label={t("ui.view.label")} data-testid="camera-cluster">
+      {lead === null ? null : (
+        <span class={styles.pair} data-pair="map">
+          {lead}
+        </span>
+      )}
       {turn ? (
         <span class={styles.pair} data-pair="turn">
           <TurnButton direction={-1} />

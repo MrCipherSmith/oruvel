@@ -6,13 +6,16 @@
 import type { HeraldLine, HeraldSample } from "./guidance";
 import type { WindowClass } from "./windowClass";
 
+/** The windows with a column of cards and chips. */
+export type ColumnWindow = Exclude<WindowClass, "tall">;
+
 export interface HeraldViewTunables {
   /** The most characters of a card's sentence a chip shows. */
   readonly chipChars: number;
   /** A sentence is cut at the end of its first clause when that clause is at least this long. */
   readonly chipClauseMinChars: number;
-  /** Open cards and chips drawn at once, by the window's class. */
-  readonly shown: Readonly<Record<WindowClass, { readonly open: number; readonly chips: number }>>;
+  /** Open cards and chips drawn at once, by the window's class. A tall window has neither: one place for news (oneLine.ts). */
+  readonly shown: Readonly<Record<ColumnWindow, { readonly open: number; readonly chips: number }>>;
 }
 
 export const HERALD_VIEW: HeraldViewTunables = {
@@ -30,9 +33,6 @@ export const HERALD_VIEW: HeraldViewTunables = {
     // The map's row is about as high as one card: one card, and one line of chips under it.
     // Two chips and the "more" chip fill the card's width (24rem) without wrapping.
     low: { open: 1, chips: 2 },
-    // One card as wide as the window, one line of chips: two of them fit beside the fold
-    // control and the "more" chip in 360 px.
-    tall: { open: 1, chips: 2 },
   },
 };
 
@@ -98,7 +98,7 @@ export interface HeraldLayout {
 }
 
 /** The most that `fewer` can take away in a window of this class: after it the newest card is left, and a count. */
-export const mostFewer = (window: WindowClass, tunables: HeraldViewTunables = HERALD_VIEW): number => tunables.shown[window].open - 1 + tunables.shown[window].chips;
+export const mostFewer = (window: ColumnWindow, tunables: HeraldViewTunables = HERALD_VIEW): number => tunables.shown[window].open - 1 + tunables.shown[window].chips;
 
 /**
  * What a window of this class draws. Where the window has room for fewer open cards than the
@@ -110,7 +110,7 @@ export const mostFewer = (window: WindowClass, tunables: HeraldViewTunables = HE
  * overview of the valley stands in it). Open cards fold first, down to one; then
  * the chips go behind the count. That one stays: a press on a chip opens a card, always.
  */
-export function heraldLayout(sample: HeraldSample, window: WindowClass, tunables: HeraldViewTunables = HERALD_VIEW, fewer = 0): HeraldLayout {
+export function heraldLayout(sample: HeraldSample, window: ColumnWindow, tunables: HeraldViewTunables = HERALD_VIEW, fewer = 0): HeraldLayout {
   const most = tunables.shown[window];
   const open = Math.min(most.open, sample.cards.length);
   const fromCards = Math.min(fewer, Math.max(0, open - 1));

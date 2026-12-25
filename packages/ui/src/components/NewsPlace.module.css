@@ -1,0 +1,103 @@
+/*
+ * The one plate of news in a tall window: as wide as the window and at least 2.75rem high (44 px,
+ * its two buttons are pressed by a thumb). The words take at most two lines; a card of the Herald
+ * in its place scrolls inside when the row is lower than it is.
+ */
+.line {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  min-block-size: 2.75rem;
+  border-inline-start-width: 0.25rem;
+  overflow: hidden;
+}
+
+.line[data-severity="warning"] {
+  border-inline-start-color: var(--rc-trouble);
+}
+
+/* The mark of a warning is drawn by the Herald's own glyph; its colour repeats what it says. */
+.line[data-severity="warning"] [role="img"] {
+  color: var(--rc-trouble);
+}
+
+.line[data-testid="voice-strip"] {
+  border-color: var(--rc-active);
+}
+
+.words {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  padding: 0.25rem 0 0.25rem 0.5rem;
+}
+
+.words [role="img"] {
+  margin-block-start: 0;
+}
+
+.words:focus-visible,
+.away:focus-visible {
+  outline-offset: -0.1875rem;
+}
+
+.mark {
+  display: flex;
+  flex: none;
+  color: var(--rc-active);
+}
+
+.text {
+  display: -webkit-box;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* Smaller than a warning, so that most of the voice's lines are whole in two rows. */
+.said {
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+[data-whole="yes"] > .words > .said {
+  display: block;
+}
+
+/* How many warnings stand behind this one. */
+.more {
+  flex: none;
+  padding: 0 0.375rem;
+  border-radius: 0.625rem;
+  background: var(--rc-plate-sunk);
+  font-size: var(--rc-text-s);
+  font-weight: 600;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.away {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.75rem;
+}
+
+.away:active,
+.words:active {
+  background: var(--rc-plate-raised);
+}
+
+.card {
+  flex: 0 1 auto;
+}

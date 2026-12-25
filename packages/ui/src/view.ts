@@ -29,6 +29,11 @@ export const dateLine = computed(() => {
   const { day, month } = date.value;
   return month === null ? "" : t("ui.date.short", { day, month: { key: month.nameKey } });
 });
+/** The date for the narrow strip of a tall window, where "Day" has no room beside the longest month. */
+export const dateShort = computed(() => {
+  const { month, day } = date.value;
+  return month === null ? "" : t("ui.date.compact", { day, month: { key: month.nameKey } });
+});
 export const seasonLine = computed(() => {
   const { season } = date.value;
   return season === null ? "" : t("ui.date.seasonYear", { season: { key: season.nameKey }, year: store.year.value });

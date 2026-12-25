@@ -13,6 +13,7 @@ import {
   showMenuPage, toTitle, whileNaming,
 } from "../gameMenu";
 import { guide } from "../guidance";
+import { newsWaits } from "../newsNow";
 import { applyNewVersion, newVersion, putNewVersionAway } from "../newVersion";
 import { answerFast, settings } from "../settings";
 import * as store from "../store";
@@ -269,9 +270,10 @@ const VERSION_TEXTS = { ready: "ui.update.ready", saving: "ui.update.applying", 
 
 /**
  * What can wait gives way to a word about a save, and in a low or a tall window also to the
- * guide's line, which lies over this place for as long as the player reads it.
+ * guide's line, which lies over this place for as long as the player reads it. A tall window
+ * has one plate of news at a time, and none of this kind while the player builds (newsNow.ts).
  */
-const canWait = (): boolean => menuState.value.notice !== null || (windowClass.value !== "full" && guide.value !== null && !guide.value.dismissed);
+const canWait = (): boolean => menuState.value.notice !== null || newsWaits.value || (windowClass.value !== "full" && guide.value !== null && !guide.value.dismissed);
 
 /** A new version of the game waits. It stands where the line about a save stands. */
 export function NewVersionCard() {

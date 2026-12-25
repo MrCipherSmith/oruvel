@@ -18,9 +18,14 @@
 // (`TallShell`): reading at the top, the thumb's controls at the bottom, and between them
 // the map. The status is one strip across the window; under it the goals and the guide's
 // switch at the left, the letter, the bell and the menu at the right. At the bottom the dock
-// is one row; above it stand pause with one speed button, the undo chip and the camera
-// buttons; the tray opens between the two. The inspector and the Herald log rise from the
-// lower edge as sheets over the dock. The voice setting is in the settings there.
+// is one row; above it stand pause with one speed button, "undo", and as one plate the
+// overview's button with the camera's; the tray opens between the two. The inspector and the
+// Herald log rise from the lower edge as sheets over the dock. The voice setting is in the
+// settings there.
+//
+// That window has one place for news, at the lower end of the map's row (NewsPlace.tsx), and
+// two states (D_upright_one_line): with a tool in hand the row of goals and buttons gives its
+// place to the tool (ToolStrip.tsx) and news waits.
 // The layers that lie over everything are the same in both shells.
 
 import { useLayoutEffect, useRef } from "preact/hooks";
@@ -34,10 +39,11 @@ import { GameMenu, MenuButton, NewVersionCard, SaveNotice, SlowOffer } from "./G
 import { GoalPills } from "./GoalPills";
 import { SignLabel } from "./SignLabel";
 import { Guide, GuideChip, GuidePill, LetterChip, PlaceLabel } from "./Guide"; // guidance
-import { HeraldBell, HeraldCards, HeraldLog } from "./Herald"; // guidance
+import { Announcer, HeraldBell, HeraldCards, HeraldLog } from "./Herald"; // guidance
 import { Inspector } from "./Inspector";
 import { MissionLetter } from "./MissionLetter"; // guidance
-import { Overview } from "./Overview";
+import { NewsPlace } from "./NewsPlace"; // guidance
+import { Overview, OverviewButton } from "./Overview";
 import { PanelBoundary } from "./PanelBoundary";
 import { BookButton, RefBook } from "./RefBook";
 import { RefusalMessage } from "./RefusalMessage";
@@ -45,11 +51,14 @@ import { PointerHint } from "./PointerHint";
 import { QuestionLetter, QuestionTile } from "./Question"; // guidance
 import { StatusCluster } from "./StatusCluster";
 import { TimeControl, TimeStepper } from "./TimeControl";
+import { ToolStrip } from "./ToolStrip";
 import { UndoChip } from "./UndoChip";
 import { TownLetter } from "./TownLetter"; // guidance
 import { VictoryCard } from "./VictoryCard";
 import { VoiceControl, VoiceStrip } from "./Voice"; // voice
 import { logOpen } from "../guidance"; // guidance
+import { sheetOpen } from "../newsNow";
+import * as store from "../store";
 import { windowClass } from "../windowClass";
 
 export function App() {
@@ -221,36 +230,51 @@ function WideShell() {
 }
 
 function TallShell() {
+  const building = store.tool.value !== null;
+  const news = (
+    <PanelBoundary panel="herald">
+      <NewsPlace />
+    </PanelBoundary>
+  );
   return (
     <>
       <div class={styles.tallTop}>
         <PanelBoundary panel="status">
           <StatusCluster />
         </PanelBoundary>
-        <div class={styles.tallUnder}>
-          <div class={styles.tallPills}>
-            <PanelBoundary panel="goals">
-              <GoalPills />
-            </PanelBoundary>
-            {/* guidance: the guide's switch; its line opens under this row */}
-            <PanelBoundary panel="guideChip">
-              <GuidePill />
-            </PanelBoundary>
+        {building ? (
+          <PanelBoundary panel="toolStrip">
+            <ToolStrip />
+          </PanelBoundary>
+        ) : (
+          <div class={styles.tallUnder}>
+            <div class={styles.tallPills}>
+              <PanelBoundary panel="goals">
+                <GoalPills />
+              </PanelBoundary>
+              {/* guidance: the guide's switch; its line opens under this row */}
+              <PanelBoundary panel="guideChip">
+                <GuidePill />
+              </PanelBoundary>
+            </div>
+            <div class={styles.tallCorner}>
+              <PanelBoundary panel="bell">
+                <LetterChip />
+                <HeraldBell />
+              </PanelBoundary>
+              <PanelBoundary panel="menuButton">
+                <BookButton />
+                <MenuButton />
+              </PanelBoundary>
+            </div>
           </div>
-          <div class={styles.tallCorner}>
-            <PanelBoundary panel="bell">
-              <LetterChip />
-              <HeraldBell />
-            </PanelBoundary>
-            <PanelBoundary panel="menuButton">
-              <BookButton />
-              <MenuButton />
-            </PanelBoundary>
-          </div>
-        </div>
-        <PanelBoundary panel="guide">
-          <Guide />
-        </PanelBoundary>
+        )}
+        {/* The guide's line comes back when the tool is put away: it said what to build. */}
+        {building ? null : (
+          <PanelBoundary panel="guide">
+            <Guide />
+          </PanelBoundary>
+        )}
       </div>
       <div class={styles.tallMiddle}>
         {/* guidance: the Council's question of the year */}
@@ -262,31 +286,34 @@ function TallShell() {
           <NewVersionCard />
           <SlowOffer />
         </PanelBoundary>
-        {/* guidance: the newest Herald card, at the lower end of the map's row */}
-        <PanelBoundary panel="herald">
-          <HeraldCards />
-        </PanelBoundary>
-        <PanelBoundary panel="overview">
-          <Overview />
-        </PanelBoundary>
+        {/* What stands at the lower end: the overview's plate when it is open, and under it the one place for news. */}
+        <div class={styles.tallLower}>
+          <PanelBoundary panel="overview">
+            <Overview />
+          </PanelBoundary>
+          {/* guidance: says news aloud whatever is drawn, so it stands apart from the place */}
+          <PanelBoundary panel="announcer">
+            <Announcer />
+          </PanelBoundary>
+          {sheetOpen.value ? null : news}
+        </div>
       </div>
       <div class={styles.tallBottom}>
-        <PanelBoundary panel="voiceStrip">
-          <VoiceStrip />
-        </PanelBoundary>
         <PanelBoundary panel="draft">
           <DraftBar />
         </PanelBoundary>
-        {/* The row above the dock: time at the start, the undo chip after it, the camera at the end. */}
-        <div class={styles.tallControls}>
+        {/* The row above the dock: time at the start, "undo" beside it, the ways to look at the valley at the end. */}
+        <div class={styles.tallControls} data-testid="controls-row">
           <PanelBoundary panel="time">
             <TimeStepper />
           </PanelBoundary>
-          <PanelBoundary panel="undo">
-            <UndoChip />
-          </PanelBoundary>
+          {building ? null : (
+            <PanelBoundary panel="undo">
+              <UndoChip />
+            </PanelBoundary>
+          )}
           <PanelBoundary panel="camera">
-            <CameraCluster />
+            <CameraCluster lead={<OverviewButton />} />
           </PanelBoundary>
         </div>
         <PanelBoundary panel="tray">
@@ -298,6 +325,8 @@ function TallShell() {
       </div>
       {/* Sheets from the lower edge, over the dock and the row above it: one at a time, the log over the inspector. */}
       <div class={styles.tallSheets}>
+        {/* A danger is said over an open panel too; the open log holds it as its first line. */}
+        {sheetOpen.value && !logOpen.value ? <div class={styles.tallOver}>{news}</div> : null}
         <PanelBoundary panel="heraldLog">
           <HeraldLog />
         </PanelBoundary>

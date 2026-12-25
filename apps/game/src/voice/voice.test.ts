@@ -49,7 +49,9 @@ function setUp(options: { language?: string; settings?: VoiceSettings; unlocked?
       return sound;
     },
   };
+  const written: string[] = [];
   const voice = createGameVoice({
+    onStrip: (id, textKey) => void written.push(`${id} ${textKey}`),
     view: town.view, content, mission: MISSION, language: () => language, voice: VOICE, files: options.files ?? FILES, output, clock,
     continued: options.continued ?? false, saved: options.saved,
     settings: options.settings ?? { volumePercent: 80, muted: false },
@@ -71,11 +73,34 @@ function setUp(options: { language?: string; settings?: VoiceSettings; unlocked?
     voice.heard(events, messages);
     voice.frame();
   };
-  return { voice, heard, town, clock, output, sounds, volumes, kept, keptUrls, snapshots, pass, last: () => snapshots[snapshots.length - 1] as VoiceSnapshot };
+  return { voice, heard, town, clock, output, sounds, volumes, kept, keptUrls, snapshots, written, pass, last: () => snapshots[snapshots.length - 1] as VoiceSnapshot };
 }
 
 const well: SimEvent = { kind: "buildingAdded", id: 10, building: kindOf("well"), x: 3, y: 3 };
 const urlOf = (line: string): RegExp => new RegExp(`^\\./voice/ru/${line.replaceAll(".", "\\.")}\\.ru\\.m4a\\?v=[0-9a-f]{8}$`);
+
+describe("the words of the voice are handed on once, for the log", () => {
+  it("as they come on the strip, muted or not, and not again while they stand or when the volume moves", () => {
+    for (const settings of [{ volumePercent: 80, muted: false }, { volumePercent: 80, muted: true }]) {
+      const { voice, heard, written, pass, last } = setUp({ settings });
+      heard([well], []);
+      const strip = last().strip;
+      expect(strip).not.toBeNull();
+      expect(written).toEqual([`${strip?.id ?? ""} ${strip?.textKey ?? ""}`]);
+      pass(500);
+      voice.setVolume(40);
+      pass(500);
+      expect(written).toHaveLength(1);
+    }
+  });
+
+  it("a letter that is read aloud is not among them", () => {
+    const { voice, written, pass } = setUp();
+    voice.letter(true);
+    pass(2000);
+    expect(written).toEqual([]);
+  });
+});
 
 describe("the game's voice: the Council's letter", () => {
   it("waits for the first click, and is read from then", () => {

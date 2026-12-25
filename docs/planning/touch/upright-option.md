@@ -1,5 +1,23 @@
 # A phone held upright: design brief for the first build
 
+**Changed on 2026-12-25 (`D_upright_one_line`), after play on a phone.** The table and the
+pictures below show the first build. What is different now:
+
+- At most one plate of news over the map, at its lower end: a danger, the voice's words or the
+  newest warning, as one line of two rows at most. No chips, no fold button. Other news only
+  counts on the bell; the list marks what is new and holds the voice's words too.
+- One row of controls: pause and speed, "undo" as a square, then one group of the map button,
+  turn, turn, zoom out, zoom in; 40 px high, 44 px wide where the window allows it (38 at 360).
+- With a tool in hand its strip (sign, name, price, "undo", cross; 44 px high) stands in the
+  place of the goals and the letter, Bell, "?" and menu. There is no bar about the tool above
+  the dock. News waits, except a danger.
+- The draft's bar is one row above the controls: a cross of 44 px, the words, "Build". The
+  controls stay.
+- All ten buttons of the dock stand in a window of 360 px, about 31 px wide each there; the
+  dock does not scroll.
+- The map keeps 81 percent of the window's area with a tool in hand at 402 x 874 **[run]** and
+  78 percent with a line of news.
+
 Decided by the owner on 2026-12-24: build the upright arrangement now, for a phone of 402 x
 874 CSS px and larger; a first build to look at on the phone, not a final commitment. This
 brief and the five pictures of the mock beside it (`upright-mock-<state>.png`, at 402 x 874)

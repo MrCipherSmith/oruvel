@@ -49,26 +49,20 @@
 }
 
 /*
- * A tall window: the chip stands in the row above the dock between the time control and the
- * camera buttons, 2.125rem high, and gives way to them: its label is one line that ends in
- * dots, and no key's cap is drawn.
+ * A tall window: a square button with the sign alone, as wide as the other buttons of its row
+ * (`--rc-control`, App.module.css) and 2.75rem in the strip of the tool.
  */
-:global(html[data-rc-window="tall"]) .chip {
-  flex: 0 1 auto;
-  box-sizing: border-box;
-  min-inline-size: 0;
-  min-block-size: 2.125rem;
-  padding-block: 0;
-  font-size: 0.8125rem;
+.square {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--rc-control, 2.75rem);
+  block-size: var(--rc-control-height, 2.75rem);
+  font-size: 1.125rem;
 }
 
-:global(html[data-rc-window="tall"]) .keycap {
-  display: none;
-}
-
-:global(html[data-rc-window="tall"]) .label {
-  overflow: hidden;
-  overflow-wrap: normal;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.square:active {
+  background: var(--rc-active);
+  color: var(--rc-on-active);
 }

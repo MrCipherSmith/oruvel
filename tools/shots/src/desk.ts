@@ -130,7 +130,7 @@ export async function runDeskShots(args: ReadonlyMap<string, string>): Promise<s
   const over = (a: Box, b: Box): boolean => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1;
   /** The overview, open or folded, may lie over nothing the player needs, and inside the window. */
   const clear = async (name: string, more: readonly string[] = []): Promise<void> => {
-    const others = ["build-dock", "build-tray", "herald-cards", "herald-chips", "herald-log", "guide", "inspector", "hand-bar", "draft-bar", "menu-button", "update-card", ...more];
+    const others = ["build-dock", "build-tray", "herald-cards", "herald-chips", "news-line", "herald-log", "guide", "inspector", "hand-bar", "draft-bar", "menu-button", "update-card", ...more];
     // Read in one go: a card that folds between two questions would seem to lie where it did not.
     const boxes = await call<Record<string, Box | null>>(`Object.fromEntries(${JSON.stringify(["overview", "overview-open", ...others])}.map((name) => { const r = document.querySelector('[data-testid="' + name + '"]')?.getBoundingClientRect(); return [name, r === undefined || r.width === 0 || r.height === 0 ? null : { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }]; }))`);
     const own = boxes["overview"] ?? boxes["overview-open"] ?? null;

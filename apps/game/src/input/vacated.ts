@@ -39,7 +39,7 @@ export function createVacated(graceMs: number): Vacated {
 }
 
 /** What comes and goes by itself and has something to press on it. */
-const NOTICES = ["herald-card", "herald-chip", "herald-chips-more", "herald-fold-all", "voice-dismiss", "undo-chip", "guide-open", "guide-dismiss"]
+const NOTICES = ["herald-card", "herald-chip", "herald-chips-more", "herald-fold-all", "news-line", "voice-dismiss", "undo-chip", "guide-open", "guide-dismiss"]
   .map((id) => `[data-testid="${id}"]`).join(",");
 
 /** Follows the notices of the interface under `root`. The answer is for `InputBindingOptions.justLeft`. */

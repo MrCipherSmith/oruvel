@@ -377,6 +377,55 @@ describe("the log (FR-UI-15)", () => {
   });
 });
 
+describe("what the voice says is written down (D_upright_one_line)", () => {
+  const WORDS = "voice.m01.well.first";
+
+  it("stands in the log with its day and opens nothing: no card, no chip, no count of the Bell", () => {
+    const herald = createHerald();
+    herald.note("m01.well.first", WORDS, day(4));
+    const { cards, chips, log, unread } = herald.sample();
+    expect([cards, chips, unread]).toEqual([[], [], 0]);
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({ topic: "voice.m01.well.first", textKey: WORDS, said: true, day: 4, count: 1, hasPlace: false });
+    // Said again it is a line again: these are words, not a trouble that grows.
+    herald.note("m01.well.first", WORDS, day(5));
+    expect(herald.sample().log.map((line) => line.count)).toEqual([1, 1]);
+  });
+
+  it("takes no place from the town's messages in the page of the log, and comes back from a save through JSON", () => {
+    const herald = createHerald({ logShown: 3 });
+    for (let n = 1; n <= 4; n++) {
+      herald.post(notice(`t${String(n)}`), n * SECOND, day(n));
+      herald.note(`line${String(n)}`, WORDS, day(n));
+    }
+    const shown = ["voice.line4", "t4", "voice.line3", "t3", "voice.line2", "t2", "voice.line1"];
+    expect(herald.sample().log.map((line) => line.topic)).toEqual(shown);
+    const loaded = createHerald({ logShown: 3 });
+    loaded.restore(JSON.parse(JSON.stringify(herald.snapshot())), 0);
+    expect(loaded.sample().log.map((line) => [line.topic, line.said === true])).toEqual(shown.map((topic) => [topic, topic.startsWith("voice.")]));
+  });
+
+  it("never pushes a message that is still shown out of the log", () => {
+    const herald = createHerald({ logSize: 3 });
+    herald.post(left, 0, day());
+    for (let n = 0; n < 5; n++) herald.note(`line${String(n)}`, WORDS, day());
+    expect(herald.sample().log.map((line) => line.topic)).toEqual(["voice.line4", "voice.line3", "left.noWaterNoFood"]);
+  });
+
+  it("tells the interface which open card cannot wait, which the player opened, and which line of the log was not read", () => {
+    const herald = createHerald();
+    herald.post({ topic: "fire.burning", severity: "warning", textKey: "herald.fire.burning", pressing: true }, 0, day());
+    herald.post(left, 0, day());
+    herald.fold("all", SECOND);
+    herald.open(herald.sample().chips?.find((chip) => chip.topic === left.topic)?.id ?? -1, 2 * SECOND);
+    expect(herald.sample().cards.map((card) => [card.topic, card.pressing === true, card.asked === true])).toEqual([["left.noWaterNoFood", false, true]]);
+    for (const topic of ["w1", "w2", "w3", "w4"]) herald.post({ ...left, topic }, 3 * SECOND, day());
+    const waiting = herald.sample().log.filter((line) => line.unread === true).map((line) => line.topic);
+    expect(waiting).toHaveLength(herald.sample().unread);
+    expect(waiting).toContain("w4");
+  });
+});
+
 describe("what a save keeps", () => {
   it("restores the log, the warnings that were on the screen, open or folded, and what was not read, through JSON", () => {
     const herald = createHerald();

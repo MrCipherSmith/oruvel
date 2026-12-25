@@ -1,0 +1,80 @@
+/*
+ * What is in hand, at the top of a tall window, in the place of the goals and the buttons. The
+ * plate is 2.75rem high, as the two buttons after it: "undo" and "put away" are pressed often
+ * while building, and 44 px keeps them apart for a finger.
+ */
+.row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--rc-gap);
+  min-inline-size: 0;
+}
+
+.strip {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0.125rem 0.625rem 0.125rem 0.25rem;
+  border-color: var(--rc-active);
+}
+
+/* As the lit category of the dock looks: the same thing, said twice. */
+.sign {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.125rem;
+  block-size: 2.125rem;
+  border-radius: calc(var(--rc-radius) - 0.125rem);
+  background: var(--rc-active);
+  color: var(--rc-on-active);
+  font-size: 1.25rem;
+}
+
+.words {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+  line-height: 1.25;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  font-size: var(--rc-text-m);
+}
+
+.name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.fact {
+  color: var(--rc-text-muted);
+  white-space: nowrap;
+}
+
+.tap {
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+}
+
+.away {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.75rem;
+  font-size: 1.125rem;
+}
+
+.away:active {
+  background: var(--rc-plate-raised);
+}

@@ -42,6 +42,9 @@
 //    warning that waits or arrived with no place free, and a folded one that a repeat joined.
 //    It counts lines, not repeats. Opening the card, or the log, reads them; a trouble that
 //    is over is not counted any more.
+//  - ONLY WRITTEN DOWN. What the herald says aloud (the voice's lines, D_upright_one_line) is
+//    noted in the log as it is said and is never a card: a player who was building when it was
+//    said finds the words there.
 //  - TIME. Time is the real time handed in, so cards behave the same at every game speed.
 //
 // The log keeps the last `logSize` lines and is saved with the city in the interface
@@ -156,9 +159,14 @@ export interface HeraldSnapshot {
   readonly unreadIds?: readonly number[];
 }
 
+/** What the topics of the voice's lines in the log begin with; no message of the town has such a topic. */
+const SAID = "voice.";
+
 export interface Herald {
   /** Takes a message at a real time (ms) and a game date. */
   post(message: HeraldMessage, nowMs: number, day: GameDay): void;
+  /** Writes a line the voice says into the log, and nowhere else. */
+  note(voiceLine: string, textKey: TextKey, day: GameDay): void;
   /** Lets time pass: cards go, waiting lines are shown. True when the cards changed. */
   advance(nowMs: number): boolean;
   /** Takes a card or a chip from the screen for good; its line stays in the log. */
@@ -225,6 +233,7 @@ const lineOut = (line: Line): HeraldLine => ({
   monthKey: line.monthKey,
   day: line.day,
   news: line.news ?? 0,
+  ...(line.topic.startsWith(SAID) ? { said: true } : {}),
 });
 
 const SEVERITIES: readonly HeraldSeverity[] = ["info", "notice", "warning"];
@@ -279,6 +288,26 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
   let unread: Line[] = [];
   let nextId = 1;
   let nextNews = 1;
+
+  /** Adds a line at the end of the log; the oldest line that is neither shown nor waiting makes room. */
+  const write = (line: Line): void => {
+    log.push(line);
+    if (log.length <= tunables.logSize) return;
+    const kept = new Set<Line>([...cards.map((shown) => shown.line), ...waiting]);
+    const oldest = log.findIndex((other) => !kept.has(other));
+    for (const gone of log.splice(oldest < 0 ? 0 : oldest, 1)) read(gone);
+  };
+  /** The newest lines, newest first: `logShown` messages of the town, and what the voice said between them. */
+  const newest = (): Line[] => {
+    const lines: Line[] = [];
+    let messages = 0;
+    for (const line of [...log].reverse()) {
+      if (!line.topic.startsWith(SAID)) messages++;
+      if (messages > tunables.logShown) break;
+      lines.push(line);
+    }
+    return lines;
+  };
 
   const opened = (): Card[] => cards.filter((card) => !card.folded);
   const chips = (): Card[] => cards.filter((card) => card.folded);
@@ -426,18 +455,18 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
         ...(message.noteKey === undefined ? {} : { noteKey: message.noteKey }),
         ...(message.pressing === true ? { pressing: true } : {}),
       };
-      log.push(line);
-      if (log.length > tunables.logSize) {
-        const kept = new Set<Line>([...cards.map((shown) => shown.line), ...waiting]);
-        // The oldest line that is neither shown nor waiting goes.
-        const oldest = log.findIndex((other) => !kept.has(other));
-        for (const gone of log.splice(oldest < 0 ? 0 : oldest, 1)) read(gone);
-      }
+      write(line);
       if ((restUntil.get(line.topic) ?? 0) > nowMs || !place(line, nowMs)) {
         waiting.push(line);
         notRead(line);
       }
       trimChips(nowMs);
+    },
+    note(voiceLine, textKey, day) {
+      write({
+        id: nextId++, topic: `${SAID}${voiceLine}`, severity: "info", textKey, textParams: null, manyKey: null, adviceKey: null, adviceParams: null,
+        place: null, count: 1, standing: false, year: day.year, monthKey: day.monthKey, day: day.day, news: nextNews++,
+      });
     },
     advance,
     dismiss(id, nowMs) {
@@ -513,9 +542,9 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}): Herald {
       for (const card of cards) card.fresh = false;
     },
     sample: () => ({
-      cards: opened().map((card) => ({ ...lineOut(card.line), ...(card.line.pressing === true || card.asked ? { holds: true } : {}) })),
+      cards: opened().map((card) => ({ ...lineOut(card.line), ...(card.line.pressing === true || card.asked ? { holds: true } : {}), ...(card.line.pressing === true ? { pressing: true } : {}), ...(card.asked ? { asked: true } : {}) })),
       chips: chips().map((card) => ({ ...lineOut(card.line), ...(card.fresh ? { fresh: true } : {}) })),
-      log: log.slice(-tunables.logShown).reverse().map(lineOut),
+      log: newest().map((line) => ({ ...lineOut(line), ...(unread.includes(line) ? { unread: true } : {}) })),
       unread: unread.length,
     }),
     snapshot: () => {

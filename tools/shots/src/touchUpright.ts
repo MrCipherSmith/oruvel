@@ -27,6 +27,10 @@
 // large the controls are under a real thumb, and how the gestures feel. The browser here is
 // a desktop browser with touch switched on; only a phone shows the rest.
 //
+// With a tool in hand the row of goals and buttons gives its place to the tool's strip, the
+// voice's words are held back and stand in the log (D_upright_one_line); what the one place for
+// news holds, and when, is walked by oneLine.ts.
+//
 // Three windows: 402 x 874 (the smallest phone the arrangement was drawn for), 440 x 956 (the
 // larger one) and 402 x 690 (what a browser's own bars leave of the first).
 //
@@ -81,6 +85,7 @@ const PARTS: Readonly<Record<string, string>> = {
   "pause": one('[data-time="pause"]'),
   "speed": one('[data-time="step"]'),
   "undo chip": one(id("undo-chip")),
+  "map button": one(id("overview-open")),
   "camera buttons": one(id("camera-cluster")),
   "turn against the clock": one(id("view-turn-counter")),
   "turn with the clock": one(id("view-turn-clockwise")),
@@ -107,11 +112,6 @@ const PARTS: Readonly<Record<string, string>> = {
   "draft: build": one(id("draft-confirm")),
   "voice strip": one(id("voice-strip")),
   "voice strip: put away": one(id("voice-dismiss")),
-  "herald card": one(id("herald-card")),
-  "herald card: put away": one(id("herald-dismiss")),
-  "herald card: fold": one(id("herald-fold")),
-  "herald chips": one(id("herald-chips")),
-  "herald: fold all": one(id("herald-fold-all")),
   "inspector": one(id("inspector")),
   "inspector: close": one(id("inspector-close")),
   "log": one(id("herald-log")),
@@ -156,7 +156,8 @@ const SIZES: Readonly<Record<string, readonly [number, number]>> = {
   "menu button": [36, 36],
   "pause": [44, 34],
   "speed": [44, 34],
-  "undo chip": [44, 34],
+  "undo chip": [44, 40],
+  "map button": [36, 34],
   "turn against the clock": [36, 34],
   "turn with the clock": [36, 34],
   "zoom out": [36, 34],
@@ -168,10 +169,9 @@ const SIZES: Readonly<Record<string, readonly [number, number]>> = {
   "letter: close": [36, 36],
   "guide: put away": [36, 36],
   "in hand: put away": [36, 36],
-  "draft: discard": [88, 44],
+  "draft: discard": [44, 44],
   "draft: build": [110, 44],
   "voice strip: put away": [36, 36],
-  "herald card: put away": [36, 36],
   "inspector: close": [36, 36],
   "log: close": [36, 36],
   "menu: voice": [300, 46],
@@ -192,7 +192,10 @@ const SIZES: Readonly<Record<string, readonly [number, number]>> = {
 
 /** The members of the two rows at the top and of the two at the bottom, as they stand in the town. */
 const TOP = ["status", "goals", "guide switch", "letter chip", "bell", "menu button"] as const;
-const BOTTOM = ["pause", "speed", "turn against the clock", "turn with the clock", "zoom out", "zoom in", "dock"] as const;
+const BOTTOM = ["pause", "speed", "map button", "turn against the clock", "turn with the clock", "zoom out", "zoom in", "dock"] as const;
+
+/** The top with a tool in hand: the tool's strip stands in the place of the goals and the buttons. */
+const TOP_BUILDING = ["status", "in hand", "in hand: put away"] as const;
 
 export async function runUprightShots(args: ReadonlyMap<string, string>): Promise<string[]> {
   const problems: string[] = [];
@@ -379,8 +382,9 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
   const band = async (): Promise<{ top: number; bottom: number }> => {
     // Held sideways the time control is in the top bar and the dock's row is the lowest.
     const below = window.held === "upright" ? ["pause", "draft bar", "hand bar", "tray"] : ["dock", "draft bar", "hand bar", "tray"];
-    const found = await look(["goals", "menu button", ...below]);
-    const top = Math.max(...["goals", "menu button"].map((name) => (found[name] == null ? 0 : (found[name] as Found).y + (found[name] as Found).h)));
+    const above = ["goals", "menu button", ...(window.held === "upright" ? ["in hand"] : [])];
+    const found = await look([...above, ...below]);
+    const top = Math.max(...above.map((name) => (found[name] == null ? 0 : (found[name] as Found).y + (found[name] as Found).h)));
     const bottom = Math.min(...below.map((name) => (found[name] == null ? strip.height : (found[name] as Found).y)));
     return { top, bottom };
   };
@@ -684,11 +688,14 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     stop = "tool in hand";
     await tap(id("build-card-road_dirt"));
     if ((await facts()).tool !== "road") fail(`the road's card was tapped and the tool in hand is "${(await facts()).tool}"`);
-    // The tray folds as soon as the card is taken; the bar above the row of controls names the tool.
+    // The tray folds as soon as the card is taken; the strip at the top names the tool, in the place of the goals and the buttons.
     if ((await count(id("build-tray"))) !== 0) fail("the tray stayed open after a card was taken by touch");
-    await reachable(["hand bar", "in hand", "in hand: put away", ...BOTTOM]);
-    await apart(["hand bar", ...TOP, ...BOTTOM]);
-    await sizes(["hand bar", "in hand: put away"]);
+    await reachable([...TOP_BUILDING, ...BOTTOM]);
+    await apart([...TOP_BUILDING, ...BOTTOM]);
+    await sizes(["in hand", "in hand: put away"]);
+    if ((await count(id("hand-bar"))) !== 0) fail("a plate about the tool stands over the dock");
+    for (const gone of ["goals", "bell", "menu button"]) if ((await look([gone]))[gone] != null) fail(`with a tool in hand the ${gone} is still on the page`);
+    if (!(await call<string>(`${one(id("hand-chip"))}?.textContent ?? ""`)).includes("Коснитесь карты")) fail("the strip does not say what a first tap does");
     if ((await call<string>(`${one(id("dock-category-roads"))}?.getAttribute("data-selected") ?? ""`)) !== "yes") fail("the category of the tool in hand is not lit in the dock");
     await shoot();
     const aim = await free();
@@ -711,7 +718,7 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     if (oneEnd.draft === null || oneEnd.draft.points !== 1 || !oneEnd.draft.stretches) fail(`a tap with the road in hand left the draft ${JSON.stringify(oneEnd.draft)}`);
     if (oneEnd.funds !== start.funds) fail("a tap with the road in hand spent rings");
     await reachable(["draft bar", "draft: discard", "draft: build", ...BOTTOM]);
-    await apart(["draft bar", ...TOP, ...BOTTOM]);
+    await apart(["draft bar", ...TOP_BUILDING, ...BOTTOM]);
     await apart(["draft: discard", "draft: build"]);
     await tapAt(await at(ROAD_TO));
     const twoEnds = await facts();
@@ -744,9 +751,11 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     if (!(built.funds < start.funds)) fail(`"build" did not build the road (${String(built.refusal)})`);
     if (built.draft !== null || built.tool !== "road") fail(`after "build" the draft is ${JSON.stringify(built.draft)} and the tool "${built.tool}"`);
     say(`the road of two taps cost ${String(start.funds - built.funds)} rings`);
-    await reachable(["undo chip", ...BOTTOM]);
-    await apart(["undo chip", ...BOTTOM]);
+    // "Undo" stands in the tool's strip, and the hint on tapping has done its work.
+    await reachable(["undo chip", ...TOP_BUILDING, ...BOTTOM]);
+    await apart(["undo chip", ...TOP_BUILDING, ...BOTTOM]);
     await sizes(["undo chip"]);
+    if ((await call<string>(`${one(id("hand-chip"))}?.textContent ?? ""`)).includes("Коснитесь карты")) fail("the hint on tapping stayed after something was built by touch");
     await shoot();
 
     // ---- A well: one tap, "build". Then a draft that would be refused: it says so and builds nothing. ----
@@ -761,34 +770,7 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     await tap(id("draft-confirm"));
     const dug = await facts();
     if (dug.wells !== 1) fail(`"build" did not dig the well (${String(dug.refusal)})`);
-    // ---- The herald's words about the well, on the strip. ----
-    // The voice's time is the player's, not the town's. Where the recording plays, the words come as
-    // soon as the well is dug, the town standing, and stand for the recording and a moment more: by
-    // the time this walk lets the clock go they have just ended, or not, by a few tenths of a second
-    // either way. Where nothing is heard they wait for the next press and stand for about a second.
-    // So the strip is measured at whichever of the two moments it is first seen.
-    let stripMeasured = false;
-    const measureStrip = async (): Promise<void> => {
-      const before = stop;
-      stop = "strip";
-      stripMeasured = true;
-      // Measured at once: where nothing is heard the words stand for about a second, and a press
-      // with its wait would outlast them.
-      // The strip's words let a press through to the map; its button takes it.
-      await reachable(["voice strip"], false);
-      await reachable(["voice strip: put away", ...BOTTOM]);
-      await apart(["voice strip", ...TOP, ...BOTTOM]);
-      await shoot();
-      // The strip leaves by itself when the words end: only a strip that is still there is put away.
-      if ((await count(id("voice-dismiss"))) > 0) {
-        await page.locator(id("voice-dismiss")).tap({ timeout: 3000 }).catch(() => undefined);
-        await sleep(200);
-      }
-      if ((await count(id("voice-strip"))) !== 0) fail("the strip stayed after it was put away");
-      stop = before;
-    };
-    for (let i = 0; i < 10 && (await count(id("voice-strip"))) === 0; i++) await sleep(100);
-    if ((await count(id("voice-strip"))) > 0) await measureStrip();
+    // The herald's words about the well are held back while the tool is in hand; below they are looked for in the log.
     stop = "refused";
     await tapAt(await at(WELL));
     await sleep(300);
@@ -803,7 +785,7 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     await tap(id("draft-discard"));
     // A refusal with no draft standing (staged with a mouse's click) stands above the dock too.
     stop = "refusal";
-    await refusalAboveDock([...TOP, ...BOTTOM]);
+    await refusalAboveDock([...TOP_BUILDING, ...BOTTOM]);
     // The tool is put away at its lit category in the dock, which opens nothing; and at the bar's own button.
     stop = "put away";
     await tap(id("dock-category-water_food"));
@@ -812,38 +794,28 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     await tap(id("dock-category-water_food"));
     await tap(id("build-card-well"));
     await tap(id("hand-put-away"));
-    if ((await facts()).tool !== "inspect" || (await count(id("hand-bar"))) !== 0) fail("the bar's button did not put the tool away");
+    if ((await facts()).tool !== "inspect" || (await count(id("hand-chip"))) !== 0) fail("the strip's button did not put the tool away");
+    // The row of goals and buttons is back at once, and "undo" stands in the row of controls without moving it.
+    await reachable([...TOP, "undo chip", ...BOTTOM]);
+    await apart([...TOP, "undo chip", ...BOTTOM]);
+    await shoot();
 
-    // ---- The clock goes on; the herald's words come now where they waited for a press. ----
+    // ---- The clock goes on. The words about the well were said while the tool was in hand, or come now: they are in the log. ----
+    stop = "words in the log";
     await tap('[data-time="pause"]');
-    if (!stripMeasured) {
-      const spoke = await until("the herald's words about the well", async () => (await count(id("voice-strip"))) > 0, 15_000);
-      if (spoke) await measureStrip();
-      else {
-        // What the screen shows when the words did not come, and what the voice did with its lines.
-        await shoot();
-        say(`the voice: ${await call<string>("JSON.stringify(window.__game.voice)")}; paused: ${String(await paused())}`);
-      }
+    await until("the herald's words about the well", async () => (await call<number>("window.__game.voice.asked.length - window.__game.voice.waiting.length")) > 0, 15_000);
+    await sleep(600);
+    if ((await count(id("voice-strip"))) > 0) {
+      await reachable(["voice strip", "voice strip: put away", ...BOTTOM]);
+      await apart(["voice strip", ...TOP, ...BOTTOM]);
+      await tap(id("voice-dismiss"));
+      if ((await count(id("voice-strip"))) !== 0) fail("the voice's words stayed after they were put away");
     }
     await tap('[data-time="pause"]');
-    if ((await count(id("herald-card"))) > 0) {
-      stop = "herald card";
-      await reachable(["herald card", "herald card: fold", "herald card: put away"]);
-      await apart(["herald card", "herald chips", ...TOP, ...BOTTOM]);
-      await sizes(["herald card: fold", "herald card: put away", "herald: fold all"]);
-      await shoot();
-      // The card's own button folds it into a chip in the line under it; a tap on the chip opens it again.
-      await tap(id("herald-fold"));
-      if ((await count(id("herald-card"))) !== 0 || (await count(id("herald-chip"))) < 1) fail("the card's button did not fold it into a chip");
-      stop = "herald chips";
-      // The strip itself lets a press between its chips through to the map; its buttons take theirs.
-      await reachable(["herald chips"], false);
-      await reachable(["herald: fold all"]);
-      await apart(["herald chips", ...TOP, ...BOTTOM]);
-      await shoot();
-      await tap(id("herald-chip"));
-      if ((await count(id("herald-card"))) !== 1) fail("a tap on a chip did not open its card again");
-    }
+    await tap(id("herald-bell"));
+    if ((await count('[data-testid="herald-line"][data-topic^="voice."]')) === 0) fail("what the voice said is not in the log");
+    await shoot();
+    await tap(id("herald-log-close"));
 
     // ---- A tap with no tool in hand selects: the well's panel is a sheet from the lower edge. ----
     stop = "inspector";

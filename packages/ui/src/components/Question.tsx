@@ -17,8 +17,9 @@ import { useEffect, useRef, useState } from "preact/hooks";
 
 import { answerQuestion } from "../actions";
 import { guide, letter, pressQuestion, question, questionWords, setQuestionOpen, townLetter, type QuestionSample } from "../guidance";
+import * as store from "../store";
 import { num, t, tp } from "../text/runtime";
-import { tallWindow } from "../windowClass";
+import { tallWindow, windowClass } from "../windowClass";
 import { CategoryGlyph, CheckGlyph, CloseGlyph, PersonGlyph, RingsGlyph, WarnGlyph } from "./glyphs";
 import { AskedGlyph, BowlGlyph, TimeLeftGlyph } from "./guidanceGlyphs";
 import frame from "./MissionLetter.module.css";
@@ -90,6 +91,8 @@ export function QuestionTile() {
   // In a tall window the guide's line, when it is called, lies over this place: one of the two at a time.
   if (tallWindow() && guide.value !== null && !guide.value.dismissed) return null;
   const { taken } = sample;
+  // With a tool in hand a tall window is for building: the question waits. Its 48 days are long, and it is back when the tool is put away.
+  if (windowClass.value === "tall" && store.tool.value !== null) return null;
   const label = taken
     ? t("question.tile.taken", { fact: factOf(sample), left: t("question.fact.days", { days: daysOf(sample.daysLeft) }) })
     : t("question.tile.asked", { days: daysOf(sample.daysToAnswer) });

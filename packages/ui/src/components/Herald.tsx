@@ -10,10 +10,15 @@
 // the corner folds every open card, or opens the folded ones. The Bell counts the warnings
 // that have not been before the player. News is announced once, when it comes: the list of
 // cards is no live region, so a card opened again is not read out a second time.
+//
+// A tall window has neither column nor chips (D_upright_one_line): one place for news
+// (NewsPlace.tsx) draws a warning as one line or its card, everything else counts on the Bell,
+// and the log marks what was news when it was opened. There the log also holds what the voice
+// said, because its words are held back while the player builds.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
-import { dismissHeraldCard, foldHeraldCard, herald, logOpen, openHeraldCard, question, setLogOpen, setQuestionOpen, showHeraldLine, type HeraldLine, type HeraldSeverity } from "../guidance";
+import { dismissHeraldCard, foldHeraldCard, herald, logNews, logOpen, newLines, openHeraldCard, question, setLogOpen, setQuestionOpen, showHeraldLine, type HeraldLine, type HeraldSeverity } from "../guidance";
 import { CHIP_KEYS, chipWords, heraldLayout, mostFewer } from "../heraldChips";
 import { overview } from "../overview";
 import { heraldBookTopic, heraldSign } from "../refbook";
@@ -23,6 +28,7 @@ import { CloseGlyph, WarnGlyph } from "./glyphs";
 import { BellGlyph, FoldGlyph, NewsGlyph, NoticeGlyph, UnfoldGlyph } from "./guidanceGlyphs";
 import { BookLink } from "./RefBook";
 import { BuildingSign } from "./BuildingSign";
+import { SpeakerGlyph } from "./Voice";
 import styles from "./Herald.module.css";
 import plate from "./plate.module.css";
 
@@ -32,7 +38,7 @@ const SEVERITY_KEYS: Readonly<Record<HeraldSeverity, string>> = {
   warning: "herald.severity.warning",
 };
 
-function SeverityGlyph({ severity }: { readonly severity: HeraldSeverity }) {
+export function SeverityGlyph({ severity }: { readonly severity: HeraldSeverity }) {
   const label = t(SEVERITY_KEYS[severity]);
   return (
     <span class={styles.mark} role="img" aria-label={label} title={label}>
@@ -72,44 +78,56 @@ function Words({ line }: { readonly line: HeraldLine }) {
   );
 }
 
-function ShowLine({ line, testId }: { readonly line: HeraldLine; readonly testId: string }) {
+function ShowLine({ line, testId, then }: { readonly line: HeraldLine; readonly testId: string; readonly then?: () => void }) {
   // The Council's question leads to its letter, for as long as it waits for an answer.
   if (heraldBookTopic(line.topic) === "question" && line.topic.endsWith(".asked") && question.value?.taken === false) {
     return (
-      <button type="button" class={`${plate.button} ${styles.link}`} data-testid={`${testId}-question`} onClick={() => setQuestionOpen(true)}>
+      <button type="button" class={`${plate.button} ${styles.link}`} data-testid={`${testId}-question`} onClick={() => {
+        setQuestionOpen(true);
+        then?.();
+      }}>
         {t("question.read")}
       </button>
     );
   }
   return line.hasPlace ? (
-    <button type="button" class={`${plate.button} ${styles.link}`} data-testid={testId} onClick={() => showHeraldLine(line.id)}>
+    <button type="button" class={`${plate.button} ${styles.link}`} data-testid={testId} onClick={() => {
+      showHeraldLine(line.id);
+      then?.();
+    }}>
       {t("herald.card.show")}
     </button>
   ) : null;
 }
 
-function Card({ line }: { readonly line: HeraldLine }) {
+/**
+ * `alone`: the card of a tall window. There is nothing to fold it into there, and "show me"
+ * takes it off the map it leads to.
+ */
+export function Card({ line, alone = false }: { readonly line: HeraldLine; readonly alone?: boolean }) {
   return (
     <li class={`${plate.plate} ${styles.card}`} data-testid="herald-card" data-topic={line.topic} data-severity={line.severity} data-count={line.count}>
       <SeverityGlyph severity={line.severity} />
       <Words line={line} />
       <span class={styles.actions}>
         <span class={styles.cardButtons}>
-          <button type="button" class={`${plate.button} ${styles.close}`} data-testid="herald-fold" aria-label={t("herald.card.fold")} title={t("herald.card.fold")} onClick={() => foldHeraldCard(line.id)}>
-            <FoldGlyph />
-          </button>
+          {alone ? null : (
+            <button type="button" class={`${plate.button} ${styles.close}`} data-testid="herald-fold" aria-label={t("herald.card.fold")} title={t("herald.card.fold")} onClick={() => foldHeraldCard(line.id)}>
+              <FoldGlyph />
+            </button>
+          )}
           <button type="button" class={`${plate.button} ${styles.close}`} data-testid="herald-dismiss" aria-label={t("herald.card.dismiss")} title={t("herald.card.dismiss")} onClick={() => dismissHeraldCard(line.id)}>
             <CloseGlyph />
           </button>
         </span>
-        <ShowLine line={line} testId="herald-show" />
+        <ShowLine line={line} testId="herald-show" {...(alone ? { then: () => foldHeraldCard(line.id) } : {})} />
       </span>
     </li>
   );
 }
 
 /** What a line says in full: its sentence, and its count where the sentence does not hold it. */
-function spoken(line: HeraldLine): string {
+export function spoken(line: HeraldLine): string {
   const text = heraldText(line);
   return line.count > 1 && line.manyKey === null ? `${text} ${t(line.standing === true ? "herald.card.standing" : "herald.card.times", { count: line.count })}` : text;
 }
@@ -157,7 +175,7 @@ function Chip({ line }: { readonly line: HeraldLine }) {
  * arrangement) is not news; what the shell hands over when a town opens is, as it was when
  * the list of cards itself was the live region.
  */
-function Announcer() {
+export function Announcer() {
   const sample = herald.value;
   const heard = useRef<Map<number, number> | null>(null);
   const [words, setWords] = useState("");
@@ -218,16 +236,17 @@ function useFewer(column: { readonly current: HTMLElement | null }, changed: str
  */
 export function HeraldCards() {
   const sample = herald.value;
+  const shape = windowClass.value === "low" ? "low" : "full";
   const column = useRef<HTMLDivElement>(null);
   const beside = overview.value;
   const changed = [
     windowClass.value, beside?.open === true ? "open" : "folded", beside?.layer?.id ?? "",
     ...sample.cards.map((line) => `${String(line.id)}.${String(line.news ?? 0)}`), "|", ...(sample.chips ?? []).map((line) => line.id),
   ].join(" ");
-  const fewer = useFewer(column, changed, mostFewer(windowClass.value));
-  const layout = heraldLayout(sample, windowClass.value, undefined, fewer);
+  const fewer = useFewer(column, changed, mostFewer(shape));
+  const layout = heraldLayout(sample, shape, undefined, fewer);
   // Nothing is left to fold: from here on the overview under it gives way, by its legend.
-  const tight = fewer >= mostFewer(windowClass.value);
+  const tight = fewer >= mostFewer(shape);
   const anyOpen = sample.cards.length > 0;
   const toggle = t(anyOpen ? "herald.chips.foldAll" : "herald.chips.openAll");
   return (
@@ -277,16 +296,32 @@ export function HeraldCards() {
   );
 }
 
+/**
+ * What the Bell counts. In a full and a low window the warnings that were not before the player;
+ * in a tall one every line that is news, because there most news is told by the Bell alone.
+ * Warnings among them are said by the filled badge and by the label.
+ */
+function bellNews(): { readonly count: number; readonly label: string; readonly warned: boolean } {
+  if (windowClass.value !== "tall") {
+    const unread = herald.value.unread;
+    return { count: unread, warned: unread > 0, label: unread > 0 ? tp("herald.bell.unread", unread) : t("herald.bell.open") };
+  }
+  const lines = newLines.value;
+  const warnings = lines.filter((line) => line.severity === "warning").length;
+  const said = [...(lines.length > 0 ? [tp("herald.bell.news", lines.length)] : []), ...(warnings > 0 ? [tp("herald.bell.warnings", warnings)] : [])];
+  return { count: lines.length, warned: warnings > 0, label: said.length === 0 ? t("herald.bell.open") : `${t("herald.bell.open")}. ${said.join(", ")}` };
+}
+
 export function HeraldBell() {
-  const unread = herald.value.unread;
+  const { count: unread, label, warned } = bellNews();
   const open = logOpen.value;
-  const label = unread > 0 ? tp("herald.bell.unread", unread) : t("herald.bell.open");
   return (
     <button
       type="button"
       class={`${plate.plate} ${plate.button} ${styles.bell}`}
       data-testid="herald-bell"
       data-unread={unread}
+      data-weight={warned ? "warning" : "news"}
       aria-label={label}
       aria-expanded={open}
       title={label}
@@ -300,7 +335,9 @@ export function HeraldBell() {
 
 export function HeraldLog() {
   if (!logOpen.value) return null;
-  const lines = herald.value.log;
+  const tall = windowClass.value === "tall";
+  // What the voice said stands only in the log of a tall window: elsewhere its words were on the screen.
+  const lines = herald.value.log.filter((line) => tall || line.said !== true);
   return (
     <section class={`${plate.plate} ${styles.log}`} data-testid="herald-log" aria-label={t("herald.log.title")}>
       <header class={styles.logHeader}>
@@ -315,9 +352,12 @@ export function HeraldLog() {
         <ol class={styles.lines} data-scrolls="yes">
           {lines.map((line) => (
             <li key={line.id} class={styles.line} data-testid="herald-line" data-topic={line.topic} data-severity={line.severity} data-count={line.count}>
-              <SeverityGlyph severity={line.severity} />
+              {line.said === true ? <span class={styles.mark} role="img" aria-label={t("voice.speaker")} title={t("voice.speaker")}><SpeakerGlyph /></span> : <SeverityGlyph severity={line.severity} />}
               <span class={styles.words}>
-                <span class={styles.date}>{t("ui.date.dayMonthYear", { day: line.day, month: { key: line.monthKey }, year: line.year })}</span>
+                <span class={styles.date}>
+                  {t("ui.date.dayMonthYear", { day: line.day, month: { key: line.monthKey }, year: line.year })}
+                  {tall && logNews.value.has(line.id) ? <span class={`${styles.chipFresh} ${styles.lineFresh}`} data-value="fresh">{t("herald.chip.new")}</span> : null}
+                </span>
                 <Words line={line} />
               </span>
               <ShowLine line={line} testId="herald-line-show" />

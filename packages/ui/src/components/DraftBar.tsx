@@ -18,16 +18,26 @@
 //     folds as soon as a card is taken, so this is where the tool is named. A finger also
 //     reads here what a tap would do; a mouse player gets the compact form, one low line,
 //     and reads the price of what is aimed at beside the pointer as before.
+//
+// In a tall window what is in hand stands at the top instead (ToolStrip.tsx,
+// D_upright_one_line): here is the note alone, and the draft's bar is one row, its "discard" a
+// square button with the cross.
 
 import { confirmDraft, discardDraft, putToolAway } from "../actions";
-import type { ToolChoice } from "../bridge";
+import type { BuildEntrySample, ToolChoice } from "../bridge";
 import * as store from "../store";
 import { t, tp } from "../text/runtime";
-import { RefusalBookNote } from "./RefBook";
+import { refusalBookTopic } from "../refbook";
+import { windowClass } from "../windowClass";
+import { BookLink, RefusalBookNote } from "./RefBook";
 import styles from "./DraftBar.module.css";
 import { CheckGlyph, CloseGlyph, WarnGlyph } from "./glyphs";
 import plate from "./plate.module.css";
 import { HintWords, hintVerdict } from "./PointerHint";
+
+/** The card of the tray the tool in hand was taken from: its name, price and size. None for demolish. */
+export const entryInHand = (choice: ToolChoice): BuildEntrySample | undefined =>
+  store.build.value?.categories.flatMap((category) => category.entries).find((found) => found.choice.kind === choice.kind && found.choice.id === choice.id);
 
 /**
  * The name of the tool in hand and what it costs, from the card it was taken from. `compact`
@@ -35,7 +45,7 @@ import { HintWords, hintVerdict } from "./PointerHint";
  * other ways to put the tool away.
  */
 function InHand({ choice, compact }: { readonly choice: ToolChoice; readonly compact: boolean }) {
-  const entry = store.build.value?.categories.flatMap((category) => category.entries).find((found) => found.choice.kind === choice.kind && found.choice.id === choice.id);
+  const entry = entryInHand(choice);
   const rings = entry === undefined ? null : tp("ui.status.rings", entry.cost);
   const away = t(compact ? "ui.hand.putAway.mouse" : "ui.hand.putAway");
   return (
@@ -53,27 +63,39 @@ function InHand({ choice, compact }: { readonly choice: ToolChoice; readonly com
   );
 }
 
+/**
+ * In a tall window the "?" of the top bar gives its place to the tool in hand, so a refusal leads
+ * to its page itself. The press is not one that takes the refusal away (mount.ts).
+ */
+function RefusalLink({ reasonKey }: { readonly reasonKey: string }) {
+  const topic = refusalBookTopic(reasonKey);
+  return topic === null ? null : <span data-refusal-link="yes"><BookLink topic={topic} testId="refusal-book" /></span>;
+}
+
 /** What stands above the dock while no draft does: the note, and what is in hand. */
 function HandBar() {
   const above = store.notesAboveDock.value;
   const refusal = above ? store.refusal.value : null;
   const hint = above && refusal === null ? store.hint.value : null;
-  const tool = store.tool.value;
+  const tall = windowClass.value === "tall";
+  const tool = tall ? null : store.tool.value;
   const compact = store.pointerKind.value !== "touch";
   if (refusal === null && hint === null && tool === null) return null;
   // A note alone holds nothing to press, and it comes and goes as a mouse moves over the map:
   // it lets the pointer through, or the map under it would lose the pointer to the note that
   // the pointer itself called (`data-pass`). With the tool in it the bar stays where it is
   // while the tool is in hand, and takes its presses: a tap on it sets no point under it.
+  // In a tall window a refusal has its link, and a touch on it is an answer to it, not to the map.
+  const passes = tool === null && !(tall && refusal !== null);
   const verdict = refusal !== null ? "refused" : hint === null ? "none" : hintVerdict(hint);
   return (
-    <section class={`${plate.plate} ${styles.bar} ${styles.handBar}`} data-testid="hand-bar" data-verdict={verdict} data-pass={tool === null ? "yes" : "no"} data-form={compact ? "compact" : "full"} aria-label={t("ui.hand.label")}>
+    <section class={`${plate.plate} ${styles.bar} ${styles.handBar}`} data-testid="hand-bar" data-verdict={verdict} data-pass={passes ? "yes" : "no"} data-form={compact ? "compact" : "full"} aria-label={t("ui.hand.label")}>
       {refusal !== null ? (
         <p key={refusal.id} class={styles.words} role="status" data-testid="refusal-message" data-reason={refusal.reasonKey}>
           <WarnGlyph />
           <span class={styles.lines}>
             <span>{t(refusal.reasonKey, refusal.reasonParams)}</span>
-            <RefusalBookNote reasonKey={refusal.reasonKey} />
+            {tall ? <RefusalLink reasonKey={refusal.reasonKey} /> : <RefusalBookNote reasonKey={refusal.reasonKey} />}
           </span>
         </p>
       ) : hint !== null ? (
@@ -97,20 +119,24 @@ export function DraftBar() {
   const refusal = store.refusal.value;
   const verdict = refusal !== null ? "refused" : hint === null ? "allowed" : hintVerdict(hint);
   const clearing = store.tool.value?.choice.kind === "demolish";
+  // More than an amount and a price is to be read: between two buttons of a tall window it would stand as a narrow column.
+  const long = verdict !== "allowed" || (hint !== null && (hint.noteKey !== undefined || (hint.moreNotes ?? []).length > 0 || hint.debt !== undefined || hint.clearing !== undefined));
+  const tall = windowClass.value === "tall";
   const next = !draft.stretches ? "ui.draft.movePlace" : draft.points === 1 ? "ui.draft.otherEnd" : "ui.draft.moveEnd";
   return (
-    <section class={`${plate.plate} ${styles.bar}`} data-testid="draft-bar" data-verdict={verdict} data-points={draft.points} aria-label={t("ui.draft.label")}>
+    <section class={`${plate.plate} ${styles.bar}`} data-testid="draft-bar" data-verdict={verdict} data-words={long ? "long" : "short"} data-points={draft.points} aria-label={t("ui.draft.label")}>
       <p class={styles.words} role="status" data-value="words">
         {verdict === "allowed" ? null : <WarnGlyph />}
         <span class={styles.lines}>
           {refusal !== null ? <span>{t(refusal.reasonKey, refusal.reasonParams)}</span> : hint === null ? null : <HintWords hint={hint} />}
-          <span class={styles.next} data-value="next">{t(next)}</span>
+          {/* A finger that has built before knows how a draft is moved; that a road wants its other end is said every time. */}
+          {tall && store.tapKnown.value && next !== "ui.draft.otherEnd" ? null : <span class={styles.next} data-value="next">{t(next)}</span>}
         </span>
       </p>
       <span class={styles.answers}>
-        <button type="button" class={`${plate.button} ${styles.discard}`} data-testid="draft-discard" onClick={discardDraft}>
+        <button type="button" class={`${plate.button} ${styles.discard}`} data-testid="draft-discard" aria-label={t("ui.draft.discard")} title={tall ? t("ui.draft.discard") : undefined} onClick={discardDraft}>
           <CloseGlyph />
-          <span>{t("ui.draft.discard")}</span>
+          {tall ? null : <span>{t("ui.draft.discard")}</span>}
         </button>
         <button type="button" class={`${plate.button} ${styles.build}`} data-testid="draft-confirm" data-ready={verdict === "refused" ? "no" : "yes"} onClick={confirmDraft}>
           <CheckGlyph />

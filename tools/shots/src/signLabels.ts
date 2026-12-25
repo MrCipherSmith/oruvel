@@ -75,7 +75,9 @@ async function walk(window: (typeof WINDOWS)[number], folder: string, args: Read
     const scene = await openScene(page, game, folder, name, { ...CENTRE, zoomStep });
     // The town goes on until the watch has told what it sees, and then stands still. Beside the
     // overview of the valley one card stands open and the others are chips.
-    for (let i = 0; i < 60 && (await count(`${id("herald-card")}, ${id("herald-chip")}`)) < 2; i++) await sleep(500);
+    // A tall window has neither: there the bell counts.
+    const told = window.name === "tall" ? `${id("herald-bell")}:not([data-unread="0"])` : `${id("herald-card")}, ${id("herald-chip")}`;
+    for (let i = 0; i < 60 && (await count(told)) < (window.name === "tall" ? 1 : 2); i++) await sleep(500);
     if (!(await call<boolean>("window.__game.paused"))) await page.keyboard.press("Space");
     await sleep(900);
     return scene;

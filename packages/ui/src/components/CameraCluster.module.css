@@ -57,6 +57,12 @@
   block-size: 2.5rem;
 }
 
+/* A tall window: one of the row's equal buttons (App.module.css, `--rc-control`). */
+:global(html[data-rc-window="tall"]) .button {
+  inline-size: var(--rc-control);
+  block-size: var(--rc-control-height);
+}
+
 /* A twist of two fingers turned the view: the button of that way is lit for a moment. */
 .blink {
   position: absolute;

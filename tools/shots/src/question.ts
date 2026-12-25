@@ -32,7 +32,7 @@ const MIN_LUMA_VARIANCE = 50;
 const READY_MS = 120_000;
 /** Everything the question's tile and words must leave free, by its mark in the page. */
 const OTHERS = [
-  "guide", "guide-restore", "overview", "herald-card", "herald-chip", "herald-chips", "herald-bell", "build-dock", "build-tray", "inspector", "menu-button", "layer-buttons", "guide-switch", "goals", "time-control", "status",
+  "guide", "guide-restore", "overview", "herald-card", "herald-chip", "herald-chips", "news-line", "voice-strip", "hand-chip", "herald-bell", "build-dock", "build-tray", "inspector", "menu-button", "layer-buttons", "guide-switch", "goals", "time-control", "status",
 ] as const;
 interface Open { readonly taken: boolean; readonly kind: string; readonly current: number; readonly target: number; readonly daysLeft: number; readonly daysToAnswer: number; readonly rings: number }
 interface Facts { readonly open: Open | null; readonly met: number; readonly missed: number; readonly declined: number }

@@ -65,6 +65,11 @@ export const viewTwist = signal<{ readonly direction: 1 | -1; readonly count: nu
  * fixed place above the dock, and a tray does not wait for a pointer to leave it.
  */
 export const pointerKind = signal<"mouse" | "touch" | "pen">("mouse");
+/**
+ * The player has placed something with a finger before: the strip of the tool in hand then says
+ * no more what a tap does (D_upright_one_line). The shell keeps it with the player's settings.
+ */
+export const tapKnown = signal(false);
 /** Notes (the refusal, the hint of the tool in hand) stand above the dock and not at the pointer: for a finger, and in the low and the tall window. */
 export const notesAboveDock = computed(() => pointerKind.value === "touch" || windowClass.value !== "full");
 export const selection = signal<SelectionRef | null>(null);

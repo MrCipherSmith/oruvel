@@ -253,3 +253,43 @@
   inline-size: 2.25rem;
   block-size: 2.25rem;
 }
+
+/*
+ * The button of the tall window's row. With a layer shown its name stands under the sign, so
+ * that a coloured town is never without its reason; the longest one has six letters.
+ */
+.control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.0625rem;
+  inline-size: var(--rc-control);
+  block-size: var(--rc-control-height);
+  overflow: hidden;
+  background: var(--rc-plate-raised);
+  font-size: 1.125rem;
+}
+
+.control[data-lit="yes"],
+.control:active {
+  background: var(--rc-active);
+  color: var(--rc-on-active);
+}
+
+.control:focus-visible {
+  outline-offset: -0.1875rem;
+}
+
+.controlLayer {
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* The lower end of the row lets the pointer through; the plate takes it, and gives way to a card under it. */
+:global(html[data-rc-window="tall"]) .overview {
+  flex: 0 1 auto;
+  pointer-events: auto;
+}

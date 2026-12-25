@@ -235,29 +235,22 @@ describe("Herald cards", () => {
     expect(root.querySelector('[data-testid="herald-fold-all"]')).toBeNull();
   });
 
-  it("a low and a tall window draw one card, two chips, and a chip that counts the rest and opens the log", () => {
+  it("a low window draws one card, two chips, and a chip that counts the rest and opens the log", () => {
     const many = [2, 3, 4, 5].map((id) => line({ id, topic: `t${String(id)}` }));
-    for (const mark of ["low", "tall"] as const) {
-      const guidance = fakeGuidance({ ...EMPTY, herald: { cards: [line(), line({ id: 9, topic: "newest" })], chips: many, log: [], unread: 0 } });
-      mount(guidance.port);
-      act(() => {
-        windowClass.value = mark;
-      });
-      expect(all('[data-testid="herald-card"]').map((card) => card.dataset["topic"])).toEqual(["newest"]);
-      expect(all('[data-testid="herald-chip"]').map((chip) => chip.dataset["topic"])).toEqual(["t4", "t5"]);
-      // The open card that has no room and two chips are behind the "more" chip.
-      const more = find('[data-testid="herald-chips-more"]');
-      expect(more.textContent).toBe("Ещё: 3");
-      expect(more.title).toBe("Ещё свёрнутых вестей: 3. Все они есть в журнале Вестника.");
-      act(() => more.click());
-      expect(root.querySelector('[data-testid="herald-log"]')).not.toBeNull();
-      expect(guidance.calls).toEqual(["read"]);
-      act(() => {
-        ui?.closeTopLayer();
-        ui?.unmount();
-      });
-      ui = null;
-    }
+    const guidance = fakeGuidance({ ...EMPTY, herald: { cards: [line(), line({ id: 9, topic: "newest" })], chips: many, log: [], unread: 0 } });
+    mount(guidance.port);
+    act(() => {
+      windowClass.value = "low";
+    });
+    expect(all('[data-testid="herald-card"]').map((card) => card.dataset["topic"])).toEqual(["newest"]);
+    expect(all('[data-testid="herald-chip"]').map((chip) => chip.dataset["topic"])).toEqual(["t4", "t5"]);
+    // The open card that has no room and two chips are behind the "more" chip.
+    const more = find('[data-testid="herald-chips-more"]');
+    expect(more.textContent).toBe("Ещё: 3");
+    expect(more.title).toBe("Ещё свёрнутых вестей: 3. Все они есть в журнале Вестника.");
+    act(() => more.click());
+    expect(root.querySelector('[data-testid="herald-log"]')).not.toBeNull();
+    expect(guidance.calls).toEqual(["read"]);
   });
 
   it("says news once: when a message comes or joins a line, not when a card is folded or opened again", () => {
@@ -290,7 +283,8 @@ describe("Herald cards", () => {
     });
     expect(find('[data-testid="herald-announcer"]')).not.toBe(announcer);
     expect(said()).toBe("");
-    expect(all('[data-testid="herald-card"]')).toHaveLength(1);
+    // There the news is one line, and the hidden line still says it (upright one line: newsPlace.test.ts).
+    expect(all('[data-testid="news-line"]')).toHaveLength(1);
     act(() => {
       windowClass.value = "full";
     });

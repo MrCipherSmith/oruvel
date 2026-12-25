@@ -70,19 +70,17 @@ describe("what a window draws of the Herald", () => {
     expect(layout.more).toBe(0);
   });
 
-  it("a low and a tall window draw the newest card open, the last two chips, and count the rest", () => {
-    for (const window of ["low", "tall"] as const) {
-      const layout = heraldLayout({ cards, chips, log: [], unread: 0 }, window);
-      expect(ids(layout.open)).toEqual([3]);
-      expect(ids(layout.chips)).toEqual([7, 8]);
-      // Two open cards that have no room, and three chips.
-      expect(layout.more).toBe(5);
-      const few = heraldLayout({ cards: [line(1), line(2)], chips: [], log: [], unread: 0 }, window);
-      // The open card that has no room is drawn as a chip: nothing is hidden without a sign.
-      expect(ids(few.open)).toEqual([2]);
-      expect(ids(few.chips)).toEqual([1]);
-      expect(few.more).toBe(0);
-    }
+  it("a low window draws the newest card open, the last two chips, and counts the rest", () => {
+    const layout = heraldLayout({ cards, chips, log: [], unread: 0 }, "low");
+    expect(ids(layout.open)).toEqual([3]);
+    expect(ids(layout.chips)).toEqual([7, 8]);
+    // Two open cards that have no room, and three chips.
+    expect(layout.more).toBe(5);
+    const few = heraldLayout({ cards: [line(1), line(2)], chips: [], log: [], unread: 0 }, "low");
+    // The open card that has no room is drawn as a chip: nothing is hidden without a sign.
+    expect(ids(few.open)).toEqual([2]);
+    expect(ids(few.chips)).toEqual([1]);
+    expect(few.more).toBe(0);
   });
 
   it("draws fewer where the column is low: older cards fold first, then chips go behind the count; the newest card stays", () => {
@@ -101,7 +99,7 @@ describe("what a window draws of the Herald", () => {
     const only = (open: readonly HeraldLine[]): number[] => ids(heraldLayout({ cards: open, chips, log: [], unread: 0 }, "full", HERALD_VIEW, 2).open);
     expect(only([fire, line(2), line(3)])).toEqual([1]);
     expect(only([fire, line(2), { ...line(3), holds: true }])).toEqual([3]);
-    const layout = heraldLayout({ cards: [fire, line(2), line(3)], chips: [], log: [], unread: 0 }, "tall");
+    const layout = heraldLayout({ cards: [fire, line(2), line(3)], chips: [], log: [], unread: 0 }, "low");
     expect(ids(layout.open)).toEqual([1]);
     expect(ids(layout.chips)).toEqual([2, 3]);
     // With room for two, the newest stands beside it, and the order on the screen stays.

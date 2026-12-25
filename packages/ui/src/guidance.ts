@@ -13,13 +13,15 @@
 // numbers and text keys a few times a second, the interface calls back with what the player
 // asked for. Nothing here knows the simulation. Every field is plain data.
 
-import { batch, effect, signal } from "@preact/signals";
+import { batch, computed, effect, signal } from "@preact/signals";
 import type { SignKind, TextKey } from "@rc/content";
 import type { QuestionKind } from "@rc/sim-core";
 
 import type { BuildCategoryId } from "./bridge";
+import { isNew, newestNews, type NotedNews } from "./oneLine";
 import { selection } from "./store";
 import type { TextParams } from "./text/format";
+import { windowClass } from "./windowClass";
 
 /** PRD 9.4, as changed by D_hands_free_and_folding_notices: every card folds by itself; the weightier it is, the longer it stays open. */
 export type HeraldSeverity = "info" | "notice" | "warning";
@@ -56,6 +58,14 @@ export interface HeraldLine {
   readonly fresh?: boolean;
   /** For an open card: it cannot wait (a building burns), or the player opened it. Where not every card has room, it keeps its place before newer ones. */
   readonly holds?: boolean;
+  /** For an open card: it cannot wait (a building burns, the town is starving). */
+  readonly pressing?: boolean;
+  /** For an open card: the player opened it. */
+  readonly asked?: boolean;
+  /** For a line of the log: a warning whose news the player has not had open, also from before the town was loaded. */
+  readonly unread?: boolean;
+  /** For a line of the log: words the voice said. It is no message of the town and is never a card. */
+  readonly said?: boolean;
 }
 
 export interface HeraldSample {
@@ -277,6 +287,41 @@ export const signNotes = signal<readonly SignNote[]>([]);
 /** Pure interface state: whether the Herald log is open. */
 export const logOpen = signal(false);
 
+/**
+ * What the player has taken note of, for the bell of a tall window, where most news is never a
+ * card (D_upright_one_line). Interface state: a loaded town starts with its log taken note of,
+ * apart from the warnings the shell says were not read.
+ */
+const NOTHING_NOTED: NotedNews = { upTo: 0, lines: new Map() };
+const noted = signal<NotedNews>(NOTHING_NOTED);
+/** The lines of the log that are news to the player: the number on the bell of a tall window. */
+export const newLines = computed<readonly HeraldLine[]>(() => herald.value.log.filter((line) => isNew(line, noted.value)));
+/** The ids of the lines that were news when the log was opened, or came while it is open. */
+export const logNews = signal<ReadonlySet<number>>(new Set());
+
+/** The player has had this line before them in full, or put it away. */
+export function noteHeraldLine(line: HeraldLine): void {
+  const now = line.news ?? 0;
+  if (noted.value.lines.get(line.id) !== now) noted.value = { ...noted.value, lines: new Map(noted.value.lines).set(line.id, now) };
+}
+
+/** The whole log is before the player: what was news in it is marked there, and counted no more. */
+function noteLog(fresh: boolean): void {
+  const news = newLines.value.map((line) => line.id);
+  if (fresh || news.length > 0) logNews.value = new Set(fresh ? news : [...logNews.value, ...news]);
+  const log = herald.value.log;
+  if (fresh || news.length > 0) noted.value = { upTo: Math.max(noted.value.upTo, newestNews(log)), lines: new Map(log.map((line) => [line.id, line.news ?? 0])) };
+}
+
+/** Outside a tall window news stands as cards and chips: it has been before the player when the window is turned upright. */
+function keepNoted(): void {
+  if (windowClass.peek() !== "tall") {
+    const upTo = newestNews(herald.value.log);
+    if (upTo > noted.value.upTo) noted.value = { ...noted.value, upTo };
+  }
+  if (logOpen.value) noteLog(false);
+}
+
 const same = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 let port: GuidanceBridge | null = null;
@@ -294,7 +339,10 @@ export function refreshHouseNeeds(): void {
 export function applyGuidance(sample: GuidanceSample): void {
   batch(() => {
     refreshHouseNeeds();
-    if (!same(herald.value, sample.herald)) herald.value = sample.herald;
+    if (!same(herald.value, sample.herald)) {
+      herald.value = sample.herald;
+      keepNoted();
+    }
     if (!same(guide.value, sample.guide)) guide.value = sample.guide;
     if (!same(letter.value, sample.letter)) letter.value = sample.letter;
     const about = sample.townLetter ?? null;
@@ -326,10 +374,18 @@ export function connectGuidance(next: GuidanceBridge | null): void {
       signNotes.value = [];
       houseNeeds.value = null;
       logOpen.value = false;
+      noted.value = NOTHING_NOTED;
+      logNews.value = new Set();
     });
     return;
   }
-  const stopSamples = next.subscribe(applyGuidance);
+  // The first sample is what the town was loaded with, and no news.
+  let first = true;
+  const stopSamples = next.subscribe((sample) => {
+    if (first) noted.value = { upTo: newestNews(sample.herald.log), lines: new Map() };
+    first = false;
+    applyGuidance(sample);
+  });
   // A newly selected house is asked about at once, not at the next sample.
   const stopSelection = effect(() => {
     void selection.value;
@@ -380,7 +436,10 @@ export function openHeraldCard(id: number | "all"): void {
 }
 
 export function setLogOpen(open: boolean): void {
-  logOpen.value = open;
+  batch(() => {
+    if (open && !logOpen.value) noteLog(true);
+    logOpen.value = open;
+  });
   if (open) port?.markLogRead();
 }
 
