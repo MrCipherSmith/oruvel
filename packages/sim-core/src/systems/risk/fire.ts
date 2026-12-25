@@ -256,7 +256,7 @@ export function checkRebuild(ctx: SimContext, x: number, y: number): RebuildChec
   }
   const price = placementCost(kindOf(ctx.content, b, slot), b.w[slot] as number, b.h[slot] as number);
   const cost = ((price * ctx.content.risk.rebuildCostPercent) / 100) | 0;
-  if (!canAfford(state, cost, b.kind[slot] as number)) {
+  if (!canAfford(state, ctx.content, cost, b.kind[slot] as number)) {
     rebuildCheck.failure = fail("reject.funds.short", x, y);
     return rebuildCheck;
   }

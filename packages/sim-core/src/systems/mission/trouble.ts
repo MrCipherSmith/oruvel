@@ -33,7 +33,7 @@ import type { SimContext, SimState } from "../../kernel/state";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { emptyCensus, moodOf, takeCensus } from "../city/census";
 import type { Census } from "../city/census";
-import { hasRoadAccess, kindOf, maxWaterRadius, waterLevelAt } from "../city/rules";
+import { hasRoadAccess, houseWater, kindOf } from "../city/rules";
 import { ANNAL_LEFT_FIRE, closeMonth, lastMonth, residentsLastMonth } from "./annals";
 import { MISSION_LOST, MISSION_MOVED_ON } from "./mission";
 
@@ -79,10 +79,9 @@ export function townHasWater(ctx: SimContext, census: Census): boolean {
   const rule = content.trouble;
   if (census.residents >= rule.fewResidents) return (census.residents - census.dryResidents) * 100 >= rule.thirst.townSharePercent * census.residents;
   const b = state.buildings;
-  const radius = maxWaterRadius(content);
   for (let i = 0; i < b.highWater; i++) {
     if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE || kindOf(content, b, i).role !== "house" || !hasRoadAccess(ctx, i)) continue;
-    if (waterLevelAt(state, content, b.x[i] as number, b.y[i] as number, b.w[i] as number, b.h[i] as number, radius) > 0) return true;
+    if (houseWater(ctx, i) > 0) return true;
   }
   return false;
 }

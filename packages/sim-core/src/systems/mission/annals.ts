@@ -20,7 +20,7 @@
 // are added at the end.
 import type { SimContext, SimState } from "../../kernel/state";
 import { RUIN_RUBBLE } from "../../entities/buildings";
-import { ticksPerMonth } from "../../kernel/calendar";
+import { monthsPerYear, ticksPerMonth } from "../../kernel/calendar";
 import type { Census } from "../city/census";
 import { kindOf } from "../city/rules";
 
@@ -152,6 +152,37 @@ export function closeMonth(ctx: SimContext, census: Census): void {
   grown.set(row, state.annals.length);
   state.annals = grown;
   row.fill(0);
+}
+
+/** Months in a row, up to `most`, that ended with people in the town and food in the larders of at least `percent` of them. */
+export function monthsAllFed(state: SimState, most: number, percent: number): number {
+  let months = 0;
+  for (let r = annalRows(state) - 1; r >= 0 && months < most; r--) {
+    const residents = state.annals[r * ANNAL_WIDTH + RESIDENTS] as number;
+    if (residents === 0 || (state.annals[r * ANNAL_WIDTH + FED] as number) * 100 < residents * percent) break;
+    months++;
+  }
+  return months;
+}
+
+/**
+ * Whole calendar years in a row, up to `most`, that ended with more in the purse than they began
+ * with. A year begins with the purse of the month before it, so the first year of a town, which
+ * begins with what the Council gave, is not one of them.
+ */
+export function yearsInGain(ctx: SimContext, most: number): number {
+  const state = ctx.state;
+  const length = monthsPerYear(ctx.content.calendar);
+  const rows = annalRows(state);
+  if (rows === 0) return 0;
+  const last = state.annals[(rows - 1) * ANNAL_WIDTH + MONTH] as number;
+  let years = 0;
+  // The row in which the last whole year ended.
+  for (let r = rows - 1 - ((last + 1) % length); r - length >= 0 && years < most; r -= length) {
+    if ((state.annals[r * ANNAL_WIDTH + FUNDS] as number) <= (state.annals[(r - length) * ANNAL_WIDTH + FUNDS] as number)) break;
+    years++;
+  }
+  return years;
 }
 
 /** One month of the town, as the interface reads it. */

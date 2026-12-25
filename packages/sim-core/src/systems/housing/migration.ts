@@ -33,6 +33,10 @@
 // all through the next year `fullStoreFamilies` more come each month, on top of what the mood
 // brings. The mood must still let somebody come, and there must be a place for them.
 //
+// FAMILIES WHO COME TOGETHER (systems/mission/wave.ts, mission 2) stand in `migrantsDue` already
+// when the month's own are counted. They are over the ceiling, and they go first: the month's
+// own come up to the places those leave.
+//
 // NOBODY COMES INTO TROUBLE. While the whole town goes hungry or thirsty, as
 // systems/mission/trouble.ts counts it, and in a lost town, the month has no families,
 // whatever the mood: an emptied town would otherwise read as a happy one.
@@ -46,12 +50,11 @@ import { MODE_LAND } from "../../routing/route";
 import { emptyCensus, larderHasFood, moodOf, takeCensus } from "../city/census";
 import type { Census } from "../city/census";
 import { spawnWalker } from "../city/entities";
-import { REPORT_NONE, accessTileOf, kindOf } from "../city/rules";
+import { REPORT_NONE, accessTileOf, houseWater, kindOf } from "../city/rules";
 import { ANNAL_CAME, tally } from "../mission/annals";
 import { MISSION_LOST, residentsOf, unitsInStores } from "../mission/mission";
 import { newcomersStayAway } from "../mission/trouble";
 import { WALKER_MIGRATE, sendOnRoute } from "../walkers/tasks";
-import { houseWaterLevel } from "./housing";
 
 const census = emptyCensus();
 
@@ -88,26 +91,28 @@ function lookAtStores(ctx: SimContext): void {
   ctx.events.push({ kind: "storesFull", year: state.fullStoreYear, families: town.fullStoreFamilies });
 }
 
+/** Places in a building for people who come now: 0 unless it is a lot that `bestLot` could choose. */
+function roomFor(ctx: SimContext, i: number): number {
+  const { state, content } = ctx;
+  const b = state.buildings;
+  if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE || kindOf(content, b, i).role !== "house") return 0;
+  const room = (content.housing.tiers[b.tier[i] as number]?.capacity ?? 0) - (b.residents[i] as number) - (b.arriving[i] as number);
+  if (room <= 0 || b.report[i] !== REPORT_NONE || accessTileOf(ctx, i) < 0) return 0;
+  return state.townStood === 1 && houseWater(ctx, i) === 0 ? 0 : room;
+}
+
 /**
  * The lot the next family is promised (see WHICH LOT above), or -1 when no lot with road
  * access has room. One pass over the buildings in slot order; a later lot replaces the
  * choice only when it is in a better group, so ties go to the lower slot.
  */
 function bestLot(ctx: SimContext): number {
-  const content = ctx.content;
-  const tiers = content.housing.tiers;
   const b = ctx.state.buildings;
   let best = -1;
   let bestRank = -1;
   for (let i = 0; i < b.highWater; i++) {
-    if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE || kindOf(content, b, i).role !== "house") continue;
-    const tier = tiers[b.tier[i] as number] as HousingTierDef | undefined;
-    const room = (tier?.capacity ?? 0) - (b.residents[i] as number) - (b.arriving[i] as number);
-    if (room <= 0 || b.report[i] !== REPORT_NONE) continue;
-    if (accessTileOf(ctx, i) < 0) continue;
-    const wet = houseWaterLevel(ctx, i) > 0;
-    if (!wet && ctx.state.townStood === 1) continue;
-    const rank = (wet ? 2 : 0) + (larderHasFood(ctx, i) ? 1 : 0);
+    if (roomFor(ctx, i) === 0) continue;
+    const rank = (houseWater(ctx, i) > 0 ? 2 : 0) + (larderHasFood(ctx, i) ? 1 : 0);
     if (rank > bestRank) {
       best = i;
       bestRank = rank;
@@ -116,6 +121,22 @@ function bestLot(ctx: SimContext): number {
     }
   }
   return best;
+}
+
+/**
+ * How many families would find a lot now, one after the other as they are sent: every family
+ * takes `migrationFamilySize` places of one lot, and the last to come to it takes what is left.
+ */
+export function placesForFamilies(ctx: SimContext): number {
+  const { state, content } = ctx;
+  const b = state.buildings;
+  const size = content.housing.migrationFamilySize;
+  let places = 0;
+  for (let i = 0; i < b.highWater; i++) {
+    const room = roomFor(ctx, i);
+    if (room > 0) places += ((room + size - 1) / size) | 0;
+  }
+  return places;
 }
 
 /**
@@ -139,7 +160,10 @@ function sendFamilies(ctx: SimContext): void {
   const housing = content.housing;
   if (state.tick % ticksPerMonth(content.calendar) === 0) {
     takeCensus(ctx, census);
-    state.migrantsDue = familiesForMonth(ctx, census, moodOf(ctx, census).total);
+    const together = state.migrantsDue;
+    const month = familiesForMonth(ctx, census, moodOf(ctx, census).total);
+    const left = together === 0 ? month : placesForFamilies(ctx) - together;
+    state.migrantsDue = together + (month < left ? month : left > 0 ? left : 0);
     // A new month: lots that could not be reached are tried again.
     const lots = state.buildings;
     for (let i = 0; i < lots.highWater; i++) {

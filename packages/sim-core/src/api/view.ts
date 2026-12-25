@@ -20,7 +20,7 @@ import {
 import { emptyCensus, moodOf, takeCensus } from "../systems/city/census";
 import {
   BUILDING_REPORTS, REPORT_BURNING, REPORT_CART_NOWHERE, REPORT_NO_INPUT, REPORT_OUTPUT_FULL, REPORT_YARD_NOWHERE, REPORT_IDLE, REPORT_NO_ROAD, REPORT_NO_WORKERS, REPORT_RUBBLE, REPORT_STORE_NOTHING, REPORT_SWITCHED_OFF, accessTileOf,
-  dayOfTick, efficiencyPercent, hasGroundwater, hasRoadAccess, housesServedBy, isSwitchedOff, kindOf, placementWarningAt, staffOf, waterReachRect, workersNeededBy,
+  dayOfTick, efficiencyPercent, hasGroundwater, hasRoadAccess, houseWater, housesServedBy, isSwitchedOff, kindOf, placementWarningAt, staffOf, waterReachRect, workersNeededBy,
 } from "../systems/city/rules";
 import type { BuildingReport, PlacementWarning, ReachRect } from "../systems/city/rules";
 import { plotForecast, plotGround } from "../systems/farm/farm";
@@ -31,7 +31,7 @@ import { patrolOf, roadStepsFrom, stepsToFootprint } from "../systems/walkers/ro
 import type { PatrolAnswer } from "../systems/walkers/round";
 import { arrivalsOf } from "../systems/housing/arrivals";
 import type { ArrivalsAnswer } from "../systems/housing/arrivals";
-import { HOUSE_NEEDS, houseNeeds, houseWaterLevel, riseDelay } from "../systems/housing/housing";
+import { HOUSE_NEEDS, houseNeeds, riseDelay } from "../systems/housing/housing";
 import type { HouseNeed, NeedLine } from "../systems/housing/housing";
 import { familiesForMonth } from "../systems/housing/migration";
 import { buildFloodReach, floodLevelFp } from "../systems/flood/flood";
@@ -46,6 +46,7 @@ import {
   QUESTION_NONE, QUESTION_TAKEN, questionCount, questionGood, questionHolds, questionJudgedLast, questionKind, questionRings, questionStand,
 } from "../systems/mission/question";
 import type { QuestionKind } from "../systems/mission/question";
+import { checkSendOrder } from "../systems/mission/order";
 import { STEP_FIELDS, STEP_KINDS, stepCount, stepPaid, stepValue } from "../systems/mission/steps";
 import type { StepKind } from "../systems/mission/steps";
 import { townHasFood, townHasWater, townStage } from "../systems/mission/trouble";
@@ -56,8 +57,8 @@ import type { LoggedCommand, RejectReason } from "./commands";
 import { cordTicksLeft, houseTaxParts } from "../systems/economy/month";
 import { underWayTo } from "../systems/goods/cartage";
 import { producerIdle } from "../systems/goods/production";
-import { familyWaveAnswer, goodPolicyAnswer, goodsBookAnswer, handsOf, labourAnswer, producerAnswer, strandAnswers, treasuryAnswer, wareOrderAnswer } from "./town";
-import type { FamilyWaveAnswer, GoodFlowAnswer, GoodPolicyAnswer, LabourAnswer, ProducerAnswer, ProducerIdle, RiseHold, StrandAnswer, TreasuryAnswer, WareOrderAnswer } from "./town";
+import { familyWaveAnswer, goodPolicyAnswer, goodsBookAnswer, handsOf, labourAnswer, producerAnswer, stampAnswer, strandAnswers, treasuryAnswer, wareOrderAnswer } from "./town";
+import type { FamilyWaveAnswer, GoodFlowAnswer, GoodPolicyAnswer, LabourAnswer, ProducerAnswer, ProducerIdle, RiseHold, StampAnswer, StrandAnswer, TreasuryAnswer, WareOrderAnswer } from "./town";
 
 const untilLeaving = (counted: number, from: number): number => (counted === 0 || counted >= from ? 0 : from - counted);
 
@@ -218,7 +219,7 @@ export interface GoalAnswer {
   readonly good: number;
   /** "housing_tier": index into ContentDb.housing.tiers (that tier or better). -1 for other kinds. */
   readonly tier: number;
-  /** "strand" (line 3): index into ContentDb.strands.strands. -1 for other kinds. */
+  /** "strand": index into ContentDb.strands.strands. -1 for other kinds. */
   readonly strand: number;
   /** What the city has now, and what the goal asks for. */
   readonly current: number;
@@ -301,12 +302,14 @@ export interface MissionView {
   allowsRoad(road: string): boolean;
   /** Null while "continueMission" with this choice would be accepted, else the reason code. */
   canContinue(choice: "stayAndGovern" | "moveOn"): RejectReason | null;
-  /** The strands of the reed crown with their knots; empty in a mission without them, and until line 3 fills it. */
+  /** The strands of the reed crown with their knots; empty in a mission without them. */
   strands(): StrandAnswer[];
   /** The order for household ware that is open now, or null. */
   order(): WareOrderAnswer | null;
   /** The families who are announced to come together, or null. */
   wave(): FamilyWaveAnswer | null;
+  /** Null while "sendWareOrder" with this good (an id; none = any of the order) would be accepted, else the reason code. */
+  canSendOrder(good?: string): RejectReason | null;
 }
 
 /** The trouble of the whole town as it stands now (systems/mission/trouble.ts). */
@@ -646,6 +649,12 @@ export interface SimView {
    * The purse is not asked.
    */
   placeable(building: string): Uint8Array;
+  /**
+   * What a building kind or a road kind (by id) does to how wanted the ground around it is: the
+   * preview while it is in hand. Null when it changes nothing. The value of the ground now is
+   * the layer `grid.layers.desirability`; a house counts its best tile.
+   */
+  stamp(kind: string): StampAnswer | null;
   /** Whether a road could be laid along a path now, the first blocked tile and why, and the cost (FR-ROAD-01). */
   canPlaceRoad(road: string, path: readonly number[]): PlacementAnswer;
   /** The same for a drawn plot and for a rectangle of house lots (the commands "placePlot" and "placeLots"). */
@@ -669,7 +678,7 @@ export interface SimView {
   treasury(): TreasuryAnswer | null;
   /** The sectors in the order in which they are given hands, and the hands of the town. A new object per call. */
   labour(): LabourAnswer;
-  /** What the town makes, uses and stores, good by good; empty until line 2 fills it. */
+  /** What the town makes, uses and stores, good by good; empty in a town without town rules. */
   goodsBook(): GoodFlowAnswer[];
   /** The annals: one entry per closed month, oldest first (systems/mission/annals.ts). A new list per call. */
   annals(): AnnalMonth[];
@@ -944,9 +953,10 @@ export function createView(ctx: SimContext): SimView {
       const refused = checkContinue(state, choice);
       return refused === null ? null : refused.reason;
     },
-    strands: () => strandAnswers(),
-    order: () => wareOrderAnswer(),
-    wave: () => familyWaveAnswer(),
+    strands: () => strandAnswers(ctx),
+    order: () => wareOrderAnswer(ctx),
+    wave: () => familyWaveAnswer(ctx),
+    canSendOrder: (good) => checkSendOrder(ctx, good ?? "")?.reason ?? null,
   };
   return {
     get tick() { return state.tick; },
@@ -983,7 +993,7 @@ export function createView(ctx: SimContext): SimView {
       return { reason: routeFailReason(status), steps: out.cost };
     },
     get funds() { return state.funds; },
-    spendable: (building) => state.funds - purseFloor(state, building === null ? ROAD_PURCHASE : indexOf(building)),
+    spendable: (building) => state.funds - purseFloor(state, content, building === null ? ROAD_PURCHASE : indexOf(building)),
     city: () => {
       takeCensus(ctx, census);
       const mood = moodOf(ctx, census);
@@ -1030,7 +1040,7 @@ export function createView(ctx: SimContext): SimView {
         riseChecksNeeded: delay,
         riseHold,
         onCord: cordTicksLeft(ctx, slot) > 0, cordTicksLeft: cordTicksLeft(ctx, slot), taxThousandths: houseTaxParts(ctx, slot),
-        waterLevel: houseWaterLevel(ctx, slot),
+        waterLevel: houseWater(ctx, slot),
         larder,
         needs,
         nextNeeds,
@@ -1047,6 +1057,7 @@ export function createView(ctx: SimContext): SimView {
       if (kind === undefined) return null;
       return plotGround(ctx, kind, x0 < x1 ? x0 : x1, y0 < y1 ? y0 : y1, (x0 < x1 ? x1 - x0 : x0 - x1) + 1, (y0 < y1 ? y1 - y0 : y0 - y1) + 1);
     },
+    stamp: (kind) => stampAnswer(ctx, kind),
     canPlaceRoad: (road, path) => {
       const check = checkPlaceRoad(state, content, derived, road, path);
       const refused = check.failure;
@@ -1116,7 +1127,7 @@ export function createView(ctx: SimContext): SimView {
         const current = goalValue(ctx, i);
         const target = goalTarget(state, i);
         out.push({
-          kind, good: kind === "stock" ? subject - 1 : -1, tier: kind === "housing_tier" ? subject : -1, strand: -1,
+          kind, good: kind === "stock" ? subject - 1 : -1, tier: kind === "housing_tier" ? subject : -1, strand: kind === "strand" ? subject : -1,
           current, target, met: current >= target,
         });
       }

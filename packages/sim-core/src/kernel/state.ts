@@ -137,6 +137,23 @@ export interface SimState {
   maxFamilies: number;
   /** The year (from 1) in which a full store lets more families come (systems/housing/migration.ts); 0 = none so far. */
   fullStoreYear: number;
+  /** Naveth's order (systems/mission/order.ts): what it asks for next in units, 0 in a mission without orders. */
+  orderNext: number;
+  /** ORDER_NONE, ORDER_ASKED or ORDER_TAKEN. The next five are 0 while it is ORDER_NONE. */
+  orderStage: number;
+  /** Units asked for, taken on (all or half of them) and sent so far; what was sent is worth, in hundredths of a ring; the last day it can be sent. */
+  orderAsked: number;
+  orderTaken: number;
+  orderSent: number;
+  orderValue: number;
+  orderLastDay: number;
+  /** Families who come together once (systems/mission/wave.ts): how many, from how many residents on, months of notice. Never change; 0 = none. */
+  waveFamilies: number;
+  waveAtResidents: number;
+  waveLeadMonths: number;
+  /** WAVE_WAITING, WAVE_ANNOUNCED or WAVE_OVER, and the day they come while it is announced, counted from tick 0. */
+  waveStage: number;
+  waveDay: number;
 
   /** Weights of the yearly strength draw, one per strength; empty when the content has no flood. */
   floodWeights: Int32Array;
@@ -179,6 +196,18 @@ export interface SimState {
    */
   bookNow: Int32Array;
   bookLast: Int32Array;
+  /**
+   * The reed crown (systems/mission/knots.ts), one entry per knot of the content: 1 when this
+   * mission has the knot (never changes), 1 while it is tied, and the monthly checks in a row
+   * towards being tied (while loose) or towards coming loose (while tied).
+   */
+  knotsOn: Uint8Array;
+  knotsTied: Uint8Array;
+  knotMonths: Int32Array;
+  /** The terms of Naveth's order, ORDER_TERMS numbers; empty in a mission without orders. Never changes. */
+  orderTerms: Int32Array;
+  /** Per good: 1 when it can fill an order. Never changes. */
+  orderGoods: Uint8Array;
   rng: RngState;
   grid: Grid;
   buildings: BuildingStore;
@@ -243,6 +272,8 @@ export const CITY_SCALAR_NAMES = [
   "questionFromYear", "questionAskDays", "questionAnswerDays", "questionYear", "questionStage", "questionRowPlusOne", "questionTarget",
   "questionSinceDay", "questionAnswerBy", "questionLastDay", "questionBroken", "questionsMet", "questionsMissed", "questionsDeclined",
   "townRules", "taxStep", "wageStep", "maxFamilies", "fullStoreYear",
+  "orderNext", "orderStage", "orderAsked", "orderTaken", "orderSent", "orderValue", "orderLastDay",
+  "waveFamilies", "waveAtResidents", "waveLeadMonths", "waveStage", "waveDay",
 ] as const;
 export type CityScalarName = (typeof CITY_SCALAR_NAMES)[number];
 

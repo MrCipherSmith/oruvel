@@ -8,7 +8,8 @@
 // it changes, a building its kind's cost, a drawn plot its cost per tile. It is refused when
 // the purse would fall below the debt limit; a mission may lend for some kinds of building only
 // (`debtSelective`, `debtKinds`: decision D_council_pays_for_deeds), and then everything else,
-// roads too, is refused when the purse would fall below zero. Clearing pays back `refundPercent` of the cost
+// roads too, is refused when the purse would fall below zero. THE FIRST of what a town
+// cannot live without is always lent for: see `lentAlways`. Clearing pays back `refundPercent` of the cost
 // while fewer than `fullRefundDays` day changes have passed since the placement (the day of
 // the placement and the days after it; no clock, and no day passes while paused). A
 // building remembers its tick and what was paid; a road tile carries the days it has left
@@ -25,7 +26,7 @@
 // THE MISSION (FR-MISS-02). A mission may list the roads and buildings the player may
 // place; a kind that is not on its list is refused with a reason of its own before anything
 // else about the place is looked at. All money goes through the ledger (systems/mission).
-import type { BuildingKindDef, ContentDb } from "@rc/content";
+import type { BuildingKindDef, ContentDb, PavingDef } from "@rc/content";
 import type {
   DemolishAreaCommand, PlaceBuildingCommand, PlaceRectCommand, PlaceRoadCommand, RejectReason,
 } from "../../api/commands";
@@ -39,7 +40,7 @@ import { SimInvariantError } from "../../kernel/errors";
 import type { SimContext, SimState } from "../../kernel/state";
 import { despawnWalker, dropBuilding, newBuilding } from "../city/entities";
 import { dayOfTick, hasGroundwater, kindOf, roadTileWithin, siteFits } from "../city/rules";
-import { stampDesirability } from "../desirability/desirability";
+import { setRoad, stampDesirability } from "../desirability/desirability";
 import { BOOK_CLEARED, enterAllHeld } from "../goods/book";
 import { ANNAL_LEFT_CLEARED, tally } from "../mission/annals";
 import { LEDGER_CONSTRUCTION, book, buildingAllowed, roadAllowed } from "../mission/mission";
@@ -84,14 +85,40 @@ function roadsChanged(ctx: SimContext): void {
 /** The kind index `canAfford` takes for a road. */
 export const ROAD_PURCHASE = -1;
 
+/** True when a building of a kind stands that can be used. Rubble cannot. */
+function anyStands(state: SimState, kindIndex: number): boolean {
+  const b = state.buildings;
+  for (let i = 0; i < b.highWater; i++) {
+    if (b.alive[i] === 1 && b.ruin[i] !== RUIN_RUBBLE && b.kind[i] === kindIndex) return true;
+  }
+  return false;
+}
+
+/**
+ * True when the Council lends the price of a kind wherever the purse stands (decision
+ * D_m2_streets_and_crown): a kind the town rules name (`lentWhenNone`), while none of it stands.
+ * Without a hall and a reckoner a town earns nothing, and without water, bread and a watch it
+ * empties, so a purse at its limit would have no way back. It is a loan like any other: the
+ * price is owed, nothing else can be bought and no wages are paid below the limit until the tax
+ * has brought the purse back. One that burnt down counts as gone, also for rebuilding it.
+ */
+function lentAlways(state: SimState, content: ContentDb, kindIndex: number): boolean {
+  if (content.town === null || state.sandbox === 1 || !content.town.lentWhenNone.includes(kindIndex)) return false;
+  return !anyStands(state, kindIndex);
+}
+
 /** The lowest the purse may go for a building kind, or for a road (ROAD_PURCHASE). */
-export function purseFloor(state: SimState, kindIndex: number): number {
+export function purseFloor(state: SimState, content: ContentDb, kindIndex: number): number {
+  if (lentAlways(state, content, kindIndex)) {
+    const from = state.funds < state.debtLimit ? state.funds : state.debtLimit;
+    return from - (content.buildings[kindIndex] as BuildingKindDef).cost;
+  }
   return state.debtSelective === 1 && (kindIndex < 0 || state.debtKinds[kindIndex] !== 1) ? 0 : state.debtLimit;
 }
 
 /** True when the purse can pay `cost` for a kind without falling below its floor. A sandbox purse never refuses. */
-export function canAfford(state: SimState, cost: number, kindIndex: number): boolean {
-  return state.sandbox === 1 || cost <= 0 || state.funds - cost >= purseFloor(state, kindIndex);
+export function canAfford(state: SimState, content: ContentDb, cost: number, kindIndex: number): boolean {
+  return state.sandbox === 1 || cost <= 0 || state.funds - cost >= purseFloor(state, content, kindIndex);
 }
 
 function clearUndo(state: SimState): void {
@@ -141,6 +168,26 @@ export function neighbourTile(grid: Grid, x: number, y: number, side: number): n
   return x > 0 ? y * grid.width + x - 1 : -1;
 }
 
+/**
+ * A road that is a better surface (`RoadKindDef.paving`, PRD FR-ROAD-02) is laid where a path
+ * runs already, tile by tile, and only in a neighbourhood that is worth it: a house of `minTier`
+ * or better, with people in it, stands within `radius` tiles. Paving that lies stays when the house is gone.
+ */
+function checkPaving(state: SimState, content: ContentDb, paving: PavingDef, x: number, y: number): Failure | null {
+  const grid = state.grid;
+  if (grid.layers.road[y * grid.width + x] === 0) return fail("reject.road.pavingNeedsRoad", x, y);
+  const b = state.buildings;
+  const r = paving.radius;
+  for (let ty = y - r < 0 ? 0 : y - r; ty <= y + r && ty < grid.height; ty++) {
+    for (let tx = x - r < 0 ? 0 : x - r; tx <= x + r && tx < grid.width; tx++) {
+      const id = grid.layers.occupant[ty * grid.width + tx] as number;
+      const slot = id === NO_ENTITY ? -1 : resolveId(b, id);
+      if (slot >= 0 && (b.residents[slot] as number) > 0 && (b.tier[slot] as number) >= paving.minTier && kindOf(content, b, slot).role === "house") return null;
+    }
+  }
+  return fail("reject.road.pavingNeedsHouses", x, y);
+}
+
 /** Shared by the command and by the view's `canPlaceRoad`. A tile named twice in the path counts once. */
 export function checkPlaceRoad(state: SimState, content: ContentDb, derived: Derived, roadId: string, path: readonly number[]): RoadCheck {
   const grid = state.grid;
@@ -152,6 +199,7 @@ export function checkPlaceRoad(state: SimState, content: ContentDb, derived: Der
   if (count < 1 || count > grid.width * grid.height || (path.length & 1) !== 0) return roadFail("reject.command.malformed", -1, -1);
 
   const { terrain, road, occupant } = grid.layers;
+  const paving = content.roads[roadKind]?.paving ?? null;
   const seen = derived.stack;
   const mark = derived.mark;
   let changes = 0;
@@ -175,6 +223,10 @@ export function checkPlaceRoad(state: SimState, content: ContentDb, derived: Der
     if (!terrainKind.roadable) { broken = fail("reject.road.terrain", x, y); break; }
     if (occupant[t] !== NO_ENTITY) { broken = fail("reject.road.occupied", x, y); break; }
     if (road[t] !== value) {
+      if (paving !== null) {
+        const refused = checkPaving(state, content, paving, x, y);
+        if (refused !== null) { broken = refused; break; }
+      }
       // Count a tile once however often the path crosses it.
       if (mark[t] === 0) {
         mark[t] = 1;
@@ -211,7 +263,7 @@ export function checkPlaceRoad(state: SimState, content: ContentDb, derived: Der
   }
   if (changes === 0) return roadFail("reject.road.nothingToDo", path[0] as number, path[1] as number);
   const cost = changes * (content.roads[roadKind]?.cost ?? 0);
-  if (!canAfford(state, cost, ROAD_PURCHASE)) return roadFail("reject.funds.short", path[0] as number, path[1] as number);
+  if (!canAfford(state, content, cost, ROAD_PURCHASE)) return roadFail("reject.funds.short", path[0] as number, path[1] as number);
   roadCheck.failure = null;
   roadCheck.cost = cost;
   roadCheck.changes = changes;
@@ -237,7 +289,7 @@ export function placeRoad(ctx: SimContext, cmd: PlaceRoadCommand): Failure | nul
     const t = changed[i] as number;
     pieces[i * 2] = t;
     pieces[i * 2 + 1] = road[t] as number;
-    road[t] = value;
+    setRoad(grid, content, t, value);
     const x = t % grid.width;
     const y = (t / grid.width) | 0;
     if (x < x0) x0 = x;
@@ -342,7 +394,7 @@ function checkRect(
     const b = state.buildings;
     for (let i = 0; i < b.highWater; i++) if (b.alive[i] === 1 && b.kind[i] === kindIndex) return fail("reject.building.onePerTown", x, y);
   }
-  if (!canAfford(state, spent + placementCost(kind, w, h), kindIndex)) return fail("reject.funds.short", x, y);
+  if (!canAfford(state, content, spent + placementCost(kind, w, h), kindIndex)) return fail("reject.funds.short", x, y);
   return null;
 }
 
@@ -716,7 +768,7 @@ export function demolishArea(ctx: SimContext, cmd: DemolishAreaCommand): Failure
         demolishBuilding(ctx, slot);
       }
       if (road[t] !== 0) {
-        road[t] = 0;
+        setRoad(grid, content, t, 0);
         if (x < rx0) rx0 = x;
         if (y < ry0) ry0 = y;
         if (x > rx1) rx1 = x;
@@ -793,7 +845,6 @@ export function undoLastPlacement(ctx: SimContext): Failure | null {
   const grid = state.grid;
   const pieces = state.undoPieces;
   if (state.undoKind === UNDO_ROAD) {
-    const road = grid.layers.road;
     const mark = ctx.derived.mark;
     let x0 = grid.width;
     let y0 = grid.height;
@@ -801,7 +852,7 @@ export function undoLastPlacement(ctx: SimContext): Failure | null {
     let y1 = -1;
     for (let i = 0; i < pieces.length; i += 2) {
       const t = pieces[i] as number;
-      road[t] = pieces[i + 1] as number;
+      setRoad(grid, ctx.content, t, pieces[i + 1] as number);
       mark[t] = 1;
       const x = t % grid.width;
       const y = (t / grid.width) | 0;

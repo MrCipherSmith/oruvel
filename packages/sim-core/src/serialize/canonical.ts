@@ -1,7 +1,7 @@
 // The canonical walk over the state for hashing. It visits exactly the fields that
 // `encode.ts` writes into a SaveDoc, in the same order and from the same lists
 // (CITY_SCALAR_NAMES, the undo pieces, the fresh road tiles, flood weights, the two ledger years, the
-// mission's allowed kinds, the order and the switches of the sectors, goals, paid steps and questions, the annals, the book of goods, RNG words, GRID_LAYER_NAMES,
+// mission's allowed kinds, the order and the switches of the sectors, goals, paid steps and questions, the annals, the book of goods, the knots, the terms of the order, RNG words, GRID_LAYER_NAMES,
 // *_COLUMN_NAMES, the pending commands, the path queue, the side stores: goods held, policies, service
 // timers, routes, traces), so
 // "the hash of the state" and "the hash of the canonical serialisation" are the same
@@ -84,6 +84,11 @@ export function hashCommand(h: number, command: Command): number {
       h = hashString(h, command.good);
       h = hashString(h, command.policy);
       return hashInt(h, command.limit);
+    case "answerWareOrder":
+      return hashString(h, command.answer);
+    case "sendWareOrder":
+      h = hashString(h, command.good);
+      return hashInt(h, command.units);
     case "devGrantFunds":
       return hashInt(h, command.amount);
     case "devSetNextFlood":
@@ -127,6 +132,12 @@ export function hashState(state: SimState): number {
   h = hashArray(h, state.annalNow, state.annalNow.length);
   h = hashArray(h, state.bookNow, state.bookNow.length);
   h = hashArray(h, state.bookLast, state.bookLast.length);
+  h = hashArray(h, state.knotsOn, state.knotsOn.length);
+  h = hashArray(h, state.knotsTied, state.knotsTied.length);
+  h = hashArray(h, state.knotMonths, state.knotMonths.length);
+  h = hashInt(h, state.orderTerms.length);
+  h = hashArray(h, state.orderTerms, state.orderTerms.length);
+  h = hashArray(h, state.orderGoods, state.orderGoods.length);
   h = hashArray(h, state.rng, state.rng.length);
   h = hashInt(h, state.grid.width);
   h = hashInt(h, state.grid.height);

@@ -2,11 +2,11 @@
 // it makes, its crown, its order and its wave of families. The panels are built against the
 // names in this file (docs/planning/m2-build-plan.md, "View fields to agree on").
 //
-// `treasury` and `labour` are filled by the rules of line 1, the answers for producers and
-// goods by those of line 2, those for strands, the order and the wave belong to line 3: until their
-// rules stand they say "nothing" (null or an empty list), which is also what they say in a town
-// without town rules. A line that fills one keeps its name and adds what it needs at the end.
+// `treasury` and `labour` were filled by the rules of line 1, the answers for producers and
+// goods by those of line 2, those for strands, the order and the wave by line 3. In a town without
+// town rules they say "nothing" (null or an empty list). A name stays; what is new comes at the end.
 import { RUIN_RUBBLE } from "../entities/buildings";
+import { idOfSlot } from "../entities/stores";
 import { dateAtTick } from "../kernel/calendar";
 import type { SimContext } from "../kernel/state";
 import { emptyCensus, takeCensus, wagesUnpaid } from "../systems/city/census";
@@ -14,16 +14,22 @@ import type { Census } from "../systems/city/census";
 import type { GoodPolicy } from "./commands";
 import type { InputBlockAnswer, OutputBlockAnswer } from "./view";
 import {
-  POLICY_EMPTY, POLICY_LIMIT, POLICY_REFUSE, acceptsCategory, hasRoadAccess, isSwitchedOff, kindOf, policyOf, staffOf, workersAskedBy, workersNeededBy,
+  POLICY_EMPTY, POLICY_LIMIT, POLICY_REFUSE, acceptsCategory, dayOfTick, hasRoadAccess, isSwitchedOff, kindOf, policyOf, staffOf, workersAskedBy, workersNeededBy,
 } from "../systems/city/rules";
-import { BOOK_BURNT, BOOK_CLEARED, BOOK_MADE, BOOK_USED, booked, unitsInTown } from "../systems/goods/book";
+import { BOOK_BURNT, BOOK_CLEARED, BOOK_MADE, BOOK_SOLD, BOOK_USED, booked, unitsInTown } from "../systems/goods/book";
 import { cycleWork, missingInput, producerIdle, recipeOf, unitsHeld } from "../systems/goods/production";
 import type { ProducerIdle } from "../systems/goods/production";
-import { unitsInStores } from "../systems/mission/mission";
+import { stampAt, stampOf } from "../systems/desirability/desirability";
+import { knotStand } from "../systems/mission/knots";
+import type { KnotHold } from "../systems/mission/knots";
+import { MISSION_LOST, MISSION_MOVED_ON, knotsTiedOn, unitsInStores } from "../systems/mission/mission";
+import { ORDER_NONE, ORDER_TAKEN, orderAfter, orderPrice, orderRings } from "../systems/mission/order";
+import { newcomersStayAway } from "../systems/mission/trouble";
+import { WAVE_ANNOUNCED } from "../systems/mission/wave";
 import { cordTicksLeft, hallState, houseTaxParts, monthSum, paysItsWay } from "../systems/economy/month";
 import type { HallState } from "../systems/economy/month";
 import { riseDelay } from "../systems/housing/housing";
-import { familiesCeiling, fullStoreFamilies } from "../systems/housing/migration";
+import { familiesCeiling, fullStoreFamilies, placesForFamilies } from "../systems/housing/migration";
 import { ANNAL_TAX, ANNAL_WAGES, ANNAL_WAGES_UNPAID, annalRows, lastMonth } from "../systems/mission/annals";
 
 /** Tax and wages of one month in whole rings. `wagesDue` is `wagesPaid + wagesUnpaid`. */
@@ -163,6 +169,9 @@ export interface GoodFlowAnswer {
   /** The running month so far. */
   readonly madeNow: number;
   readonly usedNow: number;
+  /** Units sent out for Naveth's order: in the last closed month, and in the running one. */
+  readonly sold: number;
+  readonly soldNow: number;
 }
 
 /** One knot of a strand (line 3). */
@@ -175,6 +184,20 @@ export interface KnotAnswer {
   /** Months in a row towards being tied (while loose) or towards coming loose (while tied). */
   readonly monthsTowardsTied: number;
   readonly monthsTowardsLoose: number;
+  /**
+   * The live value against its bound: percent, months or years. The knot asks for at least the
+   * bound, "labour_in_balance" for at most it (`atMost`).
+   */
+  readonly value: number;
+  readonly bound: number;
+  readonly atMost: boolean;
+  /** What stands in the way now, one plain cause; null while the condition holds. */
+  readonly hold: KnotHold | null;
+  /** Id of a house that lacks what is asked for, to go and see; -1 where none can be shown. */
+  readonly house: number;
+  /** Tied, but coming loose; and the monthly checks left until it is (0 while it is not frayed). */
+  readonly frayed: boolean;
+  readonly monthsLeft: number;
 }
 
 /** One strand of the crown (line 3). */
@@ -192,6 +215,17 @@ export interface WareOrderAnswer {
   readonly sent: number;
   /** The last day on which it can be sent, counted from tick 0. */
   readonly lastDay: number;
+  /** False while the card waits for its answer; then the units taken on: all or half of those asked for. */
+  readonly answered: boolean;
+  readonly taken: number;
+  /** Days left, today counted. */
+  readonly daysLeft: number;
+  /** Units in the stores that could go out now, good by good, and what one hundred of each bring in rings. */
+  readonly goods: readonly { readonly good: number; readonly stored: number; readonly ringsPerHundred: number }[];
+  /** Rings it has brought so far. */
+  readonly rings: number;
+  /** What Naveth asks for next if it ended now. */
+  readonly next: number;
 }
 
 /** Families who will come together (line 3). */
@@ -199,6 +233,17 @@ export interface FamilyWaveAnswer {
   readonly families: number;
   /** The day they come, counted from tick 0. */
   readonly day: number;
+  /** Days until then, and the families who would find a free place if they came now. */
+  readonly daysLeft: number;
+  readonly places: number;
+}
+
+/** What a building or a road tile does to the ground around it (systems/desirability/). */
+export interface StampAnswer {
+  /** Value on its own tiles, how far around it reaches, and what it adds on each tile of the ring at that distance (0 = its own). */
+  readonly amount: number;
+  readonly reach: number;
+  readonly byDistance: readonly number[];
 }
 
 /** Why a house does not rise now, the first that holds in this order. */
@@ -339,25 +384,70 @@ export function goodsBookAnswer(ctx: SimContext): GoodFlowAnswer[] {
       good, made: booked(ctx, BOOK_MADE, good), used: booked(ctx, BOOK_USED, good), stored,
       elsewhere: unitsInTown(ctx, good) - stored, burnt: booked(ctx, BOOK_BURNT, good), cleared: booked(ctx, BOOK_CLEARED, good),
       madeNow: booked(ctx, BOOK_MADE, good, true), usedNow: booked(ctx, BOOK_USED, good, true),
+      sold: booked(ctx, BOOK_SOLD, good), soldNow: booked(ctx, BOOK_SOLD, good, true),
     };
-    if (row.made + row.used + row.stored + row.elsewhere + row.burnt + row.cleared + row.madeNow + row.usedNow > 0) out.push(row);
+    if (row.made + row.used + row.stored + row.elsewhere + row.burnt + row.cleared + row.madeNow + row.usedNow + row.sold + row.soldNow > 0) out.push(row);
   }
   return out;
 }
 
 // ------------------------------------------------ line 3 fills these (systems/mission/)
 
-/** The strands of the crown, in the order of the data. */
-export function strandAnswers(): StrandAnswer[] {
-  return [];
+/** The strands of the crown with the knots this mission has, in the order of the data; empty in a mission without knots. */
+export function strandAnswers(ctx: SimContext): StrandAnswer[] {
+  const { state, content } = ctx;
+  const rules = content.strands;
+  if (rules === null || state.knotsOn.indexOf(1) < 0) return [];
+  return rules.strands.map((_, strand) => {
+    const knots: KnotAnswer[] = [];
+    for (let knot = 0; knot < rules.knots.length; knot++) {
+      if (rules.knots[knot]?.strand !== strand || state.knotsOn[knot] !== 1) continue;
+      const tied = state.knotsTied[knot] === 1;
+      const months = state.knotMonths[knot] as number;
+      const { holds, value, bound, hold, house } = knotStand(ctx, knot);
+      knots.push({
+        knot, tied, holds, monthsTowardsTied: tied ? 0 : months, monthsTowardsLoose: tied ? months : 0,
+        value, bound, atMost: rules.knots[knot]?.condition.kind === "labour_in_balance", hold,
+        house: house < 0 ? -1 : idOfSlot(state.buildings, house),
+        frayed: tied && months > 0, monthsLeft: tied && months > 0 ? rules.looseMonths - months : 0,
+      });
+    }
+    return { strand, tied: knotsTiedOn(ctx, strand), knots };
+  });
 }
 
 /** The open order, or null. */
-export function wareOrderAnswer(): WareOrderAnswer | null {
-  return null;
+export function wareOrderAnswer(ctx: SimContext): WareOrderAnswer | null {
+  const { state, content } = ctx;
+  if (state.orderStage === ORDER_NONE || state.missionStatus === MISSION_LOST || state.missionStatus === MISSION_MOVED_ON) return null;
+  const goods: WareOrderAnswer["goods"][number][] = [];
+  for (let good = 0; good < content.goods.length; good++) {
+    if (state.orderGoods[good] === 1) goods.push({ good, stored: unitsInStores(ctx, good), ringsPerHundred: orderPrice(ctx, good) });
+  }
+  return {
+    asked: state.orderAsked, sent: state.orderSent, lastDay: state.orderLastDay,
+    answered: state.orderStage === ORDER_TAKEN, taken: state.orderTaken,
+    daysLeft: state.orderLastDay - dayOfTick(content, state.tick) + 1,
+    goods, rings: orderRings(state), next: orderAfter(state),
+  };
 }
 
 /** The families who are announced, or null. */
-export function familyWaveAnswer(): FamilyWaveAnswer | null {
-  return null;
+export function familyWaveAnswer(ctx: SimContext): FamilyWaveAnswer | null {
+  const { state, content } = ctx;
+  if (state.waveStage !== WAVE_ANNOUNCED || state.missionStatus === MISSION_LOST || state.missionStatus === MISSION_MOVED_ON) return null;
+  return {
+    families: state.waveFamilies, day: state.waveDay, daysLeft: state.waveDay - dayOfTick(content, state.tick),
+    places: newcomersStayAway(ctx, takeCensus(ctx, census)) ? 0 : placesForFamilies(ctx),
+  };
+}
+
+/** The stamp of a building kind or a road kind (by id), or null when it leaves the ground as it is. */
+export function stampAnswer(ctx: SimContext, id: string): StampAnswer | null {
+  const kind = ctx.content.buildings.find((entry) => entry.id === id);
+  const stamp = kind !== undefined ? stampOf(kind) : (ctx.content.roads.find((road) => road.id === id)?.desirability ?? null);
+  if (stamp === null) return null;
+  const byDistance: number[] = [];
+  for (let d = 0; d <= stamp.reach; d++) byDistance.push(stampAt(stamp, d));
+  return { amount: stamp.amount, reach: stamp.reach, byDistance };
 }

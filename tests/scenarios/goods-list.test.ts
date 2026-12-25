@@ -85,8 +85,8 @@ function comparable(sim: Sim, content: ContentDb): unknown {
       idTables: { ...doc.idTables, goods: [] },
       buildings: { ...doc.buildings, columns: { ...doc.buildings.columns, cropPlusOne: Array.from(doc.buildings.columns["cropPlusOne"] ?? [], idOf) } },
       walkers: { ...doc.walkers, columns: { ...doc.walkers.columns, goodPlusOne: Array.from(doc.walkers.columns["goodPlusOne"] ?? [], idOf) } },
-      // The book of goods and the stores' rules have a cell for every good of the list: both by id.
-      city: { ...doc.city, goals, bookNow: byGood(doc.city.bookNow), bookLast: byGood(doc.city.bookLast) },
+      // The book of goods, the stores' rules and the goods of an order have a cell for every good of the list: all by id.
+      city: { ...doc.city, goals, bookNow: byGood(doc.city.bookNow), bookLast: byGood(doc.city.bookLast), orderGoods: Array.from(doc.city.orderGoods).flatMap((flag, good) => (flag === 0 ? [] : [idOf(good + 1)])).sort() },
       stores: { ...doc.stores, policy: policies, stock: cells },
     },
   };

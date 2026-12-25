@@ -325,6 +325,70 @@ export interface TownLostEvent {
   readonly residents: number;
 }
 
+/** Naveth asked for household ware (systems/mission/order.ts). `lastDay` counts from tick 0. */
+export interface WareOrderAskedEvent {
+  readonly kind: "wareOrderAsked";
+  readonly asked: number;
+  readonly lastDay: number;
+}
+
+/** The order was answered. `late`: nobody answered while it was open, which refuses it. */
+export interface WareOrderAnsweredEvent {
+  readonly kind: "wareOrderAnswered";
+  readonly answer: "all" | "half" | "none";
+  readonly asked: number;
+  readonly taken: number;
+  readonly late: boolean;
+}
+
+/** Ware left for the order. `automatic`: it went by itself on the last day. */
+export interface WareOrderSentEvent {
+  readonly kind: "wareOrderSent";
+  readonly units: number;
+  /** Rings it brought, and the purse after they arrived. */
+  readonly amount: number;
+  /** Units sent for this order so far, of those taken on. */
+  readonly sent: number;
+  readonly taken: number;
+  readonly automatic: boolean;
+  readonly funds: number;
+}
+
+/** An order that was taken on is over: everything was sent, or its last day has passed. */
+export interface WareOrderClosedEvent {
+  readonly kind: "wareOrderClosed";
+  readonly asked: number;
+  readonly taken: number;
+  readonly sent: number;
+  /** Rings it brought in all, and what Naveth will ask for next. */
+  readonly amount: number;
+  readonly next: number;
+}
+
+/** A knot of the crown changed at a month's turn (systems/mission/knots.ts). "frayed" is told every month it holds. */
+export interface KnotChangedEvent {
+  readonly kind: "knotChanged";
+  /** Index into `ContentDb.strands.knots`. */
+  readonly knot: number;
+  readonly change: "tied" | "frayed" | "loose";
+  /** "frayed": monthly checks left until it comes loose; else 0. */
+  readonly monthsLeft: number;
+}
+
+/** Families will come together on `day`, counted from tick 0 (systems/mission/wave.ts). */
+export interface FamilyWaveAnnouncedEvent {
+  readonly kind: "familyWaveAnnounced";
+  readonly families: number;
+  readonly day: number;
+}
+
+/** They set out: `families` of the `announced` found a free place, the others turned back. */
+export interface FamilyWaveCameEvent {
+  readonly kind: "familyWaveCame";
+  readonly families: number;
+  readonly announced: number;
+}
+
 /** A developer command was accepted; the city is marked from now on (`SimView.devCommandsUsed`). */
 export interface DevCommandUsedEvent {
   readonly kind: "devCommandUsed";
@@ -352,6 +416,13 @@ export type SimEvent =
   | TownLostEvent
   | MonthSettledEvent
   | StoresFullEvent
+  | WareOrderAskedEvent
+  | WareOrderAnsweredEvent
+  | WareOrderSentEvent
+  | WareOrderClosedEvent
+  | KnotChangedEvent
+  | FamilyWaveAnnouncedEvent
+  | FamilyWaveCameEvent
   | DevCommandUsedEvent
   | ResidentsChangedEvent
   | HouseTierChangedEvent

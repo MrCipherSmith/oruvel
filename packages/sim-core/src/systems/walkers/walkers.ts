@@ -563,6 +563,24 @@ function takeAnswers(ctx: SimContext): void {
   }
 }
 
+/**
+ * The roads on which walkers make a step more in this tick, as bits by the values of the `road`
+ * layer. A better surface (`RoadKindDef.paving`) with a bonus of 20 percent gives 20 steps more
+ * in every 100 ticks, spread evenly over them, so that a walker gains without a jump and nothing has
+ * to be remembered. The tile it walks onto counts. A road that is no better surface gives none.
+ */
+function fastRoads(ctx: SimContext): number {
+  const roads = ctx.content.roads;
+  const at = ctx.state.tick % 100;
+  let bits = 0;
+  for (let k = 0; k < roads.length; k++) {
+    const road = roads[k];
+    if (road === undefined || road.paving === null) continue;
+    if ((((at + 1) * road.speedBonusPercent) / 100 | 0) > ((at * road.speedBonusPercent) / 100 | 0)) bits |= 1 << (k + 1);
+  }
+  return bits;
+}
+
 function moveWalkers(ctx: SimContext): void {
   takeAnswers(ctx);
   const state = ctx.state;
@@ -570,6 +588,8 @@ function moveWalkers(ctx: SimContext): void {
   const grid = state.grid;
   const { region, occupant, flood } = grid.layers;
   const ticksPerTile = ctx.content.walkers.ticksPerTile;
+  const fast = fastRoads(ctx);
+  const roadLayer = grid.layers.road;
   for (let i = 0; i < walkers.highWater; i++) {
     if (walkers.alive[i] !== 1 || walkers.waiting[i] === 1) continue;
     const task = walkers.state[i] as number;
@@ -579,7 +599,7 @@ function moveWalkers(ctx: SimContext): void {
     let cameFrom = -1;
     let stepped = false;
     if (from !== to) {
-      const progress = (walkers.progress[i] as number) + 1;
+      const progress = (walkers.progress[i] as number) + 1 + (fast === 0 ? 0 : (fast >> (roadLayer[to] as number)) & 1);
       if (progress < ticksPerTile) {
         walkers.progress[i] = progress;
         continue;
