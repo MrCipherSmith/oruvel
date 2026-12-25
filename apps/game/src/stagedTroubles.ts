@@ -24,6 +24,8 @@ export interface StagedTroubles {
   home(x: number, y: number, home: StagedHome): void;
   /** Fills a store or stall to a share of what it holds, 0 to 1, and lets it be at work. */
   stock(x: number, y: number, share: number): void;
+  /** Sends the hands of a building home. */
+  idle(x: number, y: number): void;
   /** The people of a house give it up. */
   abandon(x: number, y: number): void;
   /** After every step: the events that the staged troubles add to it. */
@@ -41,6 +43,7 @@ export function createStagedTroubles(real: SimView, content: ContentDb): StagedT
   const ruins = new Set<number>();
   const homes = new Map<number, StagedHome>();
   const stocks = new Map<number, number>();
+  const idle = new Set<number>();
   const pending: { readonly kind: string }[] = [];
   const at = (x: number, y: number): number => real.grid.layers.occupant[y * real.grid.width + x] ?? -1;
   let lastDay = Math.floor(Math.max(0, real.tick - 1) / ticksPerDay);
@@ -77,7 +80,7 @@ export function createStagedTroubles(real: SimView, content: ContentDb): StagedT
         return share === undefined ? real.buildings.stockTotal(slot) : Math.round(share * (kind?.storage?.capacity ?? kind?.vendor?.stockRoom ?? 0));
       },
     },
-    efficiency: { value: (slot: number) => (stocks.has(real.buildings.idAt(slot)) ? 100 : real.buildings.efficiency(slot)) },
+    efficiency: { value: (slot: number) => (idle.has(real.buildings.idAt(slot)) ? 0 : stocks.has(real.buildings.idAt(slot)) ? 100 : real.buildings.efficiency(slot)) },
     fireMarked: { value: (slot: number) => (columns.fireRisk[slot] ?? 0) >= content.risk.markerAt },
   }) as SimView["buildings"];
   const view = Object.create(real, {
@@ -119,8 +122,14 @@ export function createStagedTroubles(real: SimView, content: ContentDb): StagedT
       refresh();
     },
     stock(x, y, share) {
-      stocks.set(at(x, y), share);
-      pending.push({ kind: "buildingStaged" });
+      const id = at(x, y);
+      stocks.set(id, share);
+      pending.push({ kind: "buildingStaged", id } as { kind: string });
+    },
+    idle(x, y) {
+      const id = at(x, y);
+      idle.add(id);
+      pending.push({ kind: "buildingStaged", id } as { kind: string });
     },
     abandon(x, y) {
       const id = at(x, y);

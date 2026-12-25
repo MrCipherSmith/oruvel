@@ -17,7 +17,7 @@ import { footprintTop, tileTop, type GroundField } from "./groundMath.js";
 import { InstanceSet, createSourceMesh, type SourceGeometry } from "./instanceSet.js";
 import type { GameKit } from "./kit.js";
 import { roofPoint, type RoofPoint } from "./signPlan.js";
-import { buildingModelFile, buildingStage, rubbleModelFile, type PlotMonths, type StageFacts } from "./modelTable.js";
+import { BUILDING_MODELS, buildingModelFile, buildingStage, rubbleModelFile, secondBuild, type PlotMonths, type StageFacts } from "./modelTable.js";
 
 /** Whether a building does its work now: nothing to complain about, and it does not burn. */
 export function worksNow(view: SimView, slot: number): boolean {
@@ -307,8 +307,10 @@ export class BuildingLayer {
       state: buildings.state[slot] ?? 0, tier: buildings.tier[slot] ?? 0, month: this.view.date().monthIndex,
       residents: buildings.residents[slot] ?? 0, arriving: buildings.arriving[slot] ?? 0, closed: this.standsClosed(buildings.idAt(slot)),
       stockPercent: this.stockPercent(slot, kind), works: kind.role === "vendor" && worksNow(this.view, slot),
+      hands: buildings.efficiency(slot) >= Math.max(1, this.content.labour.minEfficiencyPercent),
+      secondBuild: secondBuild(buildings.x[slot] ?? 0, buildings.y[slot] ?? 0),
     };
-    return buildingStage(kind.role, facts, plot, this.storeLevels);
+    return buildingStage(kind.role, facts, plot, this.storeLevels, BUILDING_MODELS[kind.id]?.byHands === true);
   }
 
   /** How full a store or a stall is; the last unit still counts as one percent. */
