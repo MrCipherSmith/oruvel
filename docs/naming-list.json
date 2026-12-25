@@ -657,6 +657,30 @@
       "source": "docs/planning/prd.md FR-MISS-11, docs/story/campaign-arc.md 7 (D_campaign_arc)",
       "search": "Not searched.",
       "note": "not yet checked by the owner"
+    },
+    {
+      "category": "people (proposal)",
+      "en": "Ilmeshta",
+      "ru": "ильмешта",
+      "source": "docs/planning/caravans-of-own-towns.md 8: guests from far who walk by night, a proposal",
+      "search": "First pass, 2026-12-25, one English query and one combined Russian query («Ильмешта», «Дорруван»): no exact match. Near-misses only: Ameshta, a Sanskrit word; Ilmeni, a character of a fan project; Ilmetovo, a village in Bashkortostan.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "people (proposal)",
+      "en": "Dorruvan",
+      "ru": "дорруваны",
+      "source": "docs/planning/caravans-of-own-towns.md 8: guests from far who carry seeds, a proposal",
+      "search": "First pass, 2026-12-25, one English query and the combined Russian query: no exact match. Near-misses only: Dhruvan, an Indian given name; Dorudzan and Doruhan, places in Iran.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "people (proposal)",
+      "en": "Berrolum",
+      "ru": "берролумы",
+      "source": "docs/planning/caravans-of-own-towns.md 8: guests from the springs of the river, a proposal",
+      "search": "First pass, 2026-12-25, one English and one Russian query: no exact match. Near-misses only: beryllium, the metal; Barrum, a hamlet in Friesland; Bersellum, a late antique place name.",
+      "note": "not yet checked by the owner"
     }
   ],
   "replaced": [
