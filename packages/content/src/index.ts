@@ -36,6 +36,8 @@ export { FIRE_CURVES, compileTroubleLook, loadTroubleLook, rawTroubleLook } from
 export type { FireCurve, LookCurve, RisingDef, TroubleLookDef } from "./troubleLook";
 export { compileOverview, loadOverview, rawOverview } from "./overview";
 export type { OverviewDef } from "./overview";
+export { ADVICE_FACTS, ADVICE_PAGES, compileTownSheet, loadTownSheet, rawTownSheet } from "./townSheet";
+export type { AdviceDef, AdviceFact, AdvicePage, TownSheetDef } from "./townSheet";
 export { VOICE_PERIODS, VOICE_PLACES, VOICE_RANKS, compileVoice, compileVoiceFiles, loadVoice, loadVoiceFiles, rawVoice, rawVoiceFiles, voiceFileOf } from "./voice";
 export type { VoiceCondition, VoiceCuesDef, VoiceDef, VoiceEncodeDef, VoiceFile, VoiceFilesDef, VoiceLineDef, VoiceMomentDef, VoicePlayDef } from "./voice";
 export { MUSIC_MOODS, compileMusic, compileMusicFiles, loadMusic, loadMusicFiles, rawMusic, rawMusicFiles } from "./music";

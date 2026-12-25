@@ -25,3 +25,15 @@ export const RiseGlyph = plateGlyph("M8 1 15 7.3h-2V9H3V7.3H1ZM3 10.3h10v1.5H3ZM
 export const MoodGlyph = plateGlyph("M8 1a7 7 0 1 1 0 14A7 7 0 0 1 8 1ZM5.5 5a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2ZM10.5 5a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2ZM4 9.2a4.1 4.1 0 0 0 8 0Z", "mood");
 /** From what goes in to what comes out. */
 export const BecomesGlyph = plateGlyph("M2 6.6h7V3l5.5 5L9 13V9.4H2Z", "becomes");
+/** Two houses side by side, a low and a high one: the town at a glance. */
+export const TownGlyph = plateGlyph("M1 7.5h6V15H1ZM8.2 2H15v13H8.200ZM2.700 9.300V11h2.600V9.300ZM10 4.200V6h3.200V4.200ZM10 8v1.800h3.200V8ZM10.700 11.600V15h1.800v-3.400Z", "town");
+/** Two jars, the smaller before the larger: what lies in the stores. */
+export const StoresGlyph = plateGlyph("M6.200 1h6.600v1.700l-.9.9C13.900 4.600 15 6.300 15 8.400c0 2.700-1.500 4.900-3.300 6.600H9.600c.3-.7.4-1.400.4-2.100 0-2-.9-3.800-2.500-4.900l.6-.8V5.700H4.300c.6-.9 1.500-1.600 2.800-2.100l-.9-.9ZM2.400 7h4.400v1.100l-.6.7c1.500.7 2.400 2 2.400 3.700 0 1-.3 1.800-.8 2.500H1.800C1.300 14.300 1 13.500 1 12.500c0-1.700.9-3 2-3.700l-.6-.7Z", "stores");
+/** Onward: a press leads to another page. */
+export const ChevronGlyph = plateGlyph("M5.400 2.400 11 8l-5.600 5.600L4 12.200 8.200 8 4 3.800Z", "chevron");
+/** Back to where one came from. */
+export const BackChevronGlyph = plateGlyph("M10.600 2.400 5 8l5.600 5.600 1.400-1.400L7.800 8 12 3.800Z", "chevron-back");
+/** More than goes out, less, and as much. */
+export const UpGlyph = plateGlyph("M8 3 14.500 11.500h-13Z", "up");
+export const DownGlyph = plateGlyph("M8 13 1.500 4.500h13Z", "down");
+export const EvenGlyph = plateGlyph("M2 4.800h12v2.200H2ZM2 9h12v2.200H2Z", "even");

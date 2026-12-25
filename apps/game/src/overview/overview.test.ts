@@ -281,8 +281,9 @@ describe("the overview's tiles", () => {
   });
 });
 
-function joined(startsOpen = true, of = content) {
+function joined(startsOpen = true, of = content, commands: readonly Command[] = []) {
   const sim = createSim(of, openLand(32, 16), { id: "shell-test" }, 7);
+  if (commands.length > 0) town(sim, commands);
   let now = 0;
   const pose = { centreX: 15.5, centreY: 7.5, heading: 0, width: 1200, height: 700, tilePixels: 40 };
   const canvas = { clientWidth: 240, clientHeight: 140, width: 0, height: 0 } as HTMLCanvasElement;
@@ -447,6 +448,47 @@ describe("the overview at work", () => {
       expect(y).toBeGreaterThanOrEqual(0);
       expect(y).toBeLessThanOrEqual(15);
     }
+  });
+});
+
+describe("the way of a good on the map", () => {
+  // Two weavers far apart and a yard between them.
+  const weavers = [road(0, 31, 8), build("basket_weaver", 1, 9), build("basket_weaver", 26, 9), build("goods_yard", 14, 9)];
+
+  it("lays plates over every building with a part in it, each part unlike the others, and says the part of a building at the pointer", () => {
+    const game = joined(false, later, weavers);
+    game.overview.showChain?.("baskets");
+    game.pass(16);
+    expect(game.sample().chain).toMatchObject({ good: "baskets", parts: [{ role: "makes", count: 2 }, { role: "stores", count: 1 }] });
+    expect(game.layers.at(-1)?.plates).toHaveLength(3);
+    const steps = game.sample().chain?.parts.map((part) => part.step) ?? [];
+    expect(new Set(steps.map((step) => `${step.colour} ${String(step.share)}`)).size).toBe(steps.length);
+    for (const step of steps) for (const language of ["ru", "en"] as const) expect(textCatalogues[language][step.labelKey]).toBeTruthy();
+    expect(game.overview.wordsFor({ kind: "tile", x: 3, y: 3 }).layer).toBeUndefined();
+  });
+
+  it("goes from one building of a part to the next and begins again after the last", () => {
+    const game = joined(false, later, weavers);
+    game.overview.showChain?.("baskets");
+    const from = game.moves.length;
+    for (let press = 0; press < 3; press++) game.overview.nextInChain?.("makes");
+    const [first, second, third] = game.moves.slice(from).map(([x]) => x);
+    expect(first).not.toBe(second);
+    expect(third).toBe(first);
+    game.overview.nextInChain?.("waits");
+    expect(game.moves.length).toBe(from + 3);
+  });
+
+  it("ends with a null, with a layer of the map, and shows nothing for a good that does not exist", () => {
+    const game = joined(false, later, weavers);
+    game.overview.showChain?.("baskets");
+    game.overview.showChain?.(null);
+    expect([game.sample().chain, game.layers.at(-1)]).toEqual([null, null]);
+    game.overview.showChain?.("baskets");
+    game.overview.toggleLayer("water");
+    expect([game.sample().chain, game.sample().layer?.id]).toEqual([null, "water"]);
+    game.overview.showChain?.("no_such_good");
+    expect(game.sample().chain ?? null).toBeNull();
   });
 });
 

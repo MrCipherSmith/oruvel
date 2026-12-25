@@ -34,6 +34,7 @@ import styles from "./App.module.css";
 import { BuildDock, BuildTray } from "./BuildDock";
 import { CameraCluster } from "./CameraCluster";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { ChainBar } from "./ChainBar"; // the way of a good on the map
 import { Council } from "./Council"; // the town that pays its own way
 import { DraftBar } from "./DraftBar";
 import { GameMenu, MenuButton, NewVersionCard, SaveNotice, SlowOffer } from "./GameMenu";
@@ -61,6 +62,7 @@ import { VictoryCard } from "./VictoryCard";
 import { VoiceControl, VoiceStrip } from "./Voice"; // voice
 import { logOpen } from "../guidance"; // guidance
 import { sheetOpen } from "../newsNow";
+import { overview } from "../overview";
 import * as store from "../store";
 import { councilShown, town } from "../town";
 import { windowClass } from "../windowClass";
@@ -122,6 +124,9 @@ function useStillCorner(): { readonly corner: { current: HTMLDivElement | null }
   }, [shape]);
   return { corner, bottom };
 }
+
+/** The way of a good is shown: its bar stands where the town's sheet stood. */
+const chainOnMap = (): boolean => (overview.value?.chain ?? null) !== null;
 
 function WideShell() {
   const { corner, bottom } = useStillCorner();
@@ -199,11 +204,9 @@ function WideShell() {
         </div>
       </div>
       {/* The town's sheet over the middle of the map's row; in a low window it takes the dock's row too. */}
-      {councilShown.value === null ? null : (
+      {councilShown.value === null && !chainOnMap() ? null : (
         <div class={styles.council}>
-          <PanelBoundary panel="council">
-            <Council />
-          </PanelBoundary>
+          <PanelBoundary panel="council">{councilShown.value === null ? <ChainBar /> : <Council />}</PanelBoundary>
         </div>
       )}
       <div ref={bottom} class={styles.bottom}>
@@ -366,9 +369,7 @@ function TallShell() {
             <Council />
           </PanelBoundary>
         ) : (
-          <PanelBoundary panel="inspector">
-            <Inspector />
-          </PanelBoundary>
+          <PanelBoundary panel="inspector">{chainOnMap() && store.inspector.value === null ? <ChainBar /> : <Inspector />}</PanelBoundary>
         )}
       </div>
     </>

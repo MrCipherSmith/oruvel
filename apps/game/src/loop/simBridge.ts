@@ -695,7 +695,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       actions: [...(switched === undefined || switched.off === "sector" ? [] : [switched.off === null ? "switchOff" as const : "switchOn" as const]), ...turnAction(kind), "demolish"],
       ...(town === null || kind.water !== null ? {} : { purposeKey: purposeKeyOf(kind.nameKey) }),
       ...(making === undefined ? {} : { making }), ...(store === undefined ? {} : { store }), ...(switched === undefined ? {} : { switch: switched }),
-      ...(content.town !== null && buildings.kind[slot] === content.town.taxHall ? { page: "treasury" as const } : caresFor(kind) ? { page: "care" as const } : {}), ...fireOf(slot), ...wearOf(slot), ...water,
+      ...(content.town !== null && buildings.kind[slot] === content.town.taxHall ? { page: "treasury" as const } : caresFor(kind) ? { page: "care" as const } : content.town !== null && kind.storage !== null ? { page: "stores" as const } : {}), ...fireOf(slot), ...wearOf(slot), ...water,
       ...(round === null && cut === null && !inTheStreet && !donkey ? {} : {
         notes: [
           ...(donkey ? [{ key: "ui.inspector.store.donkey", params: { hands: { key: "shop.hands", count: need }, without: need + (kind.storage?.packAnimalHands ?? 0) } }] : []),

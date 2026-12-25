@@ -32,11 +32,14 @@ const PALE = colour("lime_wash_shade");
 
 const hexColour = (hex: string): Colour => [Number.parseInt(hex.slice(1, 3), 16), Number.parseInt(hex.slice(3, 5), 16), Number.parseInt(hex.slice(5, 7), 16)];
 
+/** What a layer, or the way of a good, puts over the valley. */
+export type ShownPicture = Pick<LayerPicture, "steps" | "plates"> & { readonly tiles: ArrayLike<number> };
+
 /**
  * Writes the picture into `out`, RGBA, a pixel per tile, row by row. While a layer is shown the
  * ground fades by `greyPercent` towards pale plaster; buildings the layer says nothing of fade too.
  */
-export function paintTiles(view: SimView, content: ContentDb, layer: LayerPicture | null, greyPercent: number, out: Uint8ClampedArray): void {
+export function paintTiles(view: SimView, content: ContentDb, layer: ShownPicture | null, greyPercent: number, out: Uint8ClampedArray): void {
   const { width, height, layers } = view.grid;
   const { buildings } = view;
   const terrain = content.terrain.map((kind) => GROUND[kind.id] ?? UNKNOWN);

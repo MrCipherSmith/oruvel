@@ -12,7 +12,7 @@ import { closeOverviewLayer, overview, overviewPort } from "./overview";
 import { closeBookLayer } from "./refbook";
 import { dealCommand, dealNow, shopOpen, visitors } from "./shop";
 import * as store from "./store";
-import { closeCouncilLayer, councilPage, councilShown, councilTabs, orderWithRaised, town, type CouncilPage, type OrderShare } from "./town";
+import { closeCouncilLayer, councilFirst, councilPage, councilShown, councilTabs, orderWithRaised, town, type CouncilPage, type OrderShare } from "./town";
 import { closeVoiceLayer } from "./voice"; // voice
 import { tallWindow } from "./windowClass";
 
@@ -115,11 +115,11 @@ export function toggleCouncil(page: CouncilPage): void {
   else openCouncil(page);
 }
 
-/** The sheet's key: the page that was open last is not remembered; the treasury comes first. */
+/** The sheet's key: the page that was open last is not remembered; the most urgent matter comes first, else the overview of the town. */
 export function toggleCouncilSheet(): void {
-  const first = councilTabs.value[0];
+  const first = councilFirst.value;
   if (councilShown.value !== null) closeCouncil();
-  else if (first !== undefined) openCouncil(first);
+  else if (first !== null) openCouncil(first);
 }
 
 export function closeCouncil(): void {
@@ -150,6 +150,19 @@ export function answerOrder(answer: OrderShare): void {
 /** Sends whatever lies ready for the order, of every ware. */
 export function sendOrder(): void {
   enqueueCommand({ kind: "sendWareOrder", good: "", units: 0 });
+}
+
+/** A good of the stores' page: the sheet goes, and the map shows who makes it, keeps it, uses it and waits for it (ChainBar.tsx). */
+export function openChain(good: string): void {
+  closeCouncil();
+  // One thing at a time: what was selected or in hand would stand in the way of the plates.
+  if (store.tool.value !== null) putToolDown();
+  if (store.selection.value !== null) select(null);
+  overviewPort()?.showChain?.(good);
+}
+
+export function closeChain(): void {
+  overviewPort()?.showChain?.(null);
 }
 
 /** "Show me" on the sheet: the sheet goes, for the place would lie under it. */

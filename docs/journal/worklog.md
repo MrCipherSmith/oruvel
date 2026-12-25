@@ -384,3 +384,9 @@ This repository starts from one commit, so the earlier steps are listed here onc
   takes grain from under rubble: found while joining. The donkeys count among the 240 people of the picture, and
   a town opened again shows them on the side they came from. An impossible amount in the shop leaves a dash in
   place of sums nobody can have.
+- The town's sheet has the pages "Overview" and "Stores", on `feat/m2-stores-and-overview`
+  (`D_stores_and_overview`, the rest of roadmap M2-19 and M2-20). "Stores" says whether the food lasts to the
+  harvest and, for every good, what is made, used and missing; a press on a good shows its makers, stores and
+  users on the map, with a way back. The sheet opens at the matter that may not wait, else at "Overview".
+  Seven pages fit an upright phone of 360 px. No rule or save changed. The walk of mission 2 looks at the new
+  pages, and at two smaller windows (360 x 740 and 667 x 375).
