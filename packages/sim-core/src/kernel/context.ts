@@ -9,6 +9,7 @@ import type { Grid } from "../grid/grid";
 import { walkableTerrain } from "../grid/regions";
 import { createPathQueue } from "../routing/queue";
 import { startFlood } from "../systems/flood/flood";
+import { BOOK_FIELDS } from "../systems/goods/book";
 import { ANNAL_WIDTH } from "../systems/mission/annals";
 import { LEDGER_LINES, MISSION_PLAYING, readMissionStart } from "../systems/mission/mission";
 import { QUESTION_FIELDS, readCouncilQuestions } from "../systems/mission/question";
@@ -171,6 +172,8 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     questionsAsked: new Int32Array(questions.rows.length / QUESTION_FIELDS),
     annals: new Int32Array(0),
     annalNow: new Int32Array(ANNAL_WIDTH),
+    bookNow: new Int32Array(BOOK_FIELDS.length * content.goods.length),
+    bookLast: new Int32Array(BOOK_FIELDS.length * content.goods.length),
     rng: createRngState(seed | 0),
     grid,
     buildings: createBuildingStore(INITIAL_STORE_CAPACITY),
@@ -180,6 +183,7 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     undoPieces: new Int32Array(0),
     freshRoads: new Int32Array(0),
     stock: createWide(Uint16Array, content.goods.length, INITIAL_STORE_CAPACITY),
+    policy: createWide(Uint16Array, content.goods.length, INITIAL_STORE_CAPACITY),
     serviceUntil: createWide(Int32Array, content.services.length, INITIAL_STORE_CAPACITY),
     routes: createLists(INITIAL_STORE_CAPACITY),
     traces: createLists(INITIAL_STORE_CAPACITY),

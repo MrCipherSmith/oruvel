@@ -1,8 +1,8 @@
 // The canonical walk over the state for hashing. It visits exactly the fields that
 // `encode.ts` writes into a SaveDoc, in the same order and from the same lists
 // (CITY_SCALAR_NAMES, the undo pieces, the fresh road tiles, flood weights, the two ledger years, the
-// mission's allowed kinds, the order and the switches of the sectors, goals, paid steps and questions, the annals, RNG words, GRID_LAYER_NAMES,
-// *_COLUMN_NAMES, the pending commands, the path queue, the side stores: goods held, service
+// mission's allowed kinds, the order and the switches of the sectors, goals, paid steps and questions, the annals, the book of goods, RNG words, GRID_LAYER_NAMES,
+// *_COLUMN_NAMES, the pending commands, the path queue, the side stores: goods held, policies, service
 // timers, routes, traces), so
 // "the hash of the state" and "the hash of the canonical serialisation" are the same
 // thing, without building a document on every call. Entity columns are hashed over
@@ -78,6 +78,12 @@ export function hashCommand(h: number, command: Command): number {
       h = hashInt(h, command.x);
       h = hashInt(h, command.y);
       return hashInt(h, command.on ? 1 : 0);
+    case "setGoodPolicy":
+      h = hashInt(h, command.x);
+      h = hashInt(h, command.y);
+      h = hashString(h, command.good);
+      h = hashString(h, command.policy);
+      return hashInt(h, command.limit);
     case "devGrantFunds":
       return hashInt(h, command.amount);
     case "devSetNextFlood":
@@ -119,6 +125,8 @@ export function hashState(state: SimState): number {
   h = hashInt(h, state.annals.length);
   h = hashArray(h, state.annals, state.annals.length);
   h = hashArray(h, state.annalNow, state.annalNow.length);
+  h = hashArray(h, state.bookNow, state.bookNow.length);
+  h = hashArray(h, state.bookLast, state.bookLast.length);
   h = hashArray(h, state.rng, state.rng.length);
   h = hashInt(h, state.grid.width);
   h = hashInt(h, state.grid.height);
@@ -138,6 +146,7 @@ export function hashState(state: SimState): number {
     h = hashArray(h, state.pathQueue[PATH_QUEUE_COLUMN_NAMES[c] as (typeof PATH_QUEUE_COLUMN_NAMES)[number]], state.pathQueue.count);
   }
   h = hashWide(h, state.stock, state.buildings.highWater);
+  h = hashWide(h, state.policy, state.buildings.highWater);
   h = hashWide(h, state.serviceUntil, state.buildings.highWater);
   h = hashLists(h, state.routes, state.walkers.highWater);
   h = hashLists(h, state.traces, state.buildings.highWater);

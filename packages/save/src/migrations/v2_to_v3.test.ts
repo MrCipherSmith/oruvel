@@ -101,7 +101,7 @@ describe("migration from save version 2 to 3", () => {
     // What it is now is an ordinary save of this version.
     const again = sim.serialize();
     expect(again.saveVersion).toBe(SAVE_VERSION);
-    expect(Object.keys(again.stores).sort()).toEqual(["routes", "serviceUntil", "stock", "traces"]);
+    expect(Object.keys(again.stores).sort()).toEqual(["policy", "routes", "serviceUntil", "stock", "traces"]);
     expect(revive(again).hash()).toBe(sim.hash());
   });
 

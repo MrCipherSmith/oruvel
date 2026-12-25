@@ -173,6 +173,12 @@ export interface SimState {
   annals: Int32Array;
   /** The counters of the running month, in the order of ANNAL_FIELDS. */
   annalNow: Int32Array;
+  /**
+   * The town's book of goods (systems/goods/book.ts): for every one of BOOK_FIELDS one number per
+   * good, field after field; of the running month and of the month closed last. All 0 in a town without town rules.
+   */
+  bookNow: Int32Array;
+  bookLast: Int32Array;
   rng: RngState;
   grid: Grid;
   buildings: BuildingStore;
@@ -197,6 +203,12 @@ export interface SimState {
    * `housing.foodResidentsPerUnitMonth` (food) or `goodResidentsPerUnitMonth` residents for a month.
    */
   stock: WideTable<Uint16Array>;
+  /**
+   * What the steward lets a store do with each good, per building slot and good
+   * (systems/goods/policy.ts): 0 takes it, POLICY_REFUSE, POLICY_EMPTY, or POLICY_LIMIT plus the
+   * most units it keeps. A trading court knows the first two. Only a town with town rules sets it.
+   */
+  policy: WideTable<Uint16Array>;
   /**
    * Per house slot and service: the tick at which the service runs out (0 = not given). A
    * house's monthly check clears the timers that ran out, so a stale value is never older

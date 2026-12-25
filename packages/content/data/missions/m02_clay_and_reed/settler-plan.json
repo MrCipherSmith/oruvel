@@ -1,5 +1,5 @@
 {
-  "_note": "Build plan of the scripted settler (tools/settler) for mission 2, as far as the rules of its first line go (docs/planning/m2-build-plan.md, line 1: hands, hall, reckoner, tax, wages). It is test data, not a game rule: neither the simulation nor the content compiler reads it. Line 5 of the build plan makes it the whole plan, with the workshops. Until then the town cannot leave its huts, because baskets do not exist yet. Site: candidate rows 70 to 104 lie on the entry's half of the map, on the green plain in the south-west; everything else about ground, streets, fields and services is mission 1's plan, whose reasons hold here too (same lots, wells, plots and stalls). Lots: 52 at most, the reference plan of the mission. purse: the hall is built when 40 people live in the town, which is when the Council pays its first step of 150 rings, and one reckoner walks for every 300 residents (the reference plan has two for 600). reserveFunds 0: the settler spends all it has and builds on debt only the hall and its reckoner, for which the Council lends; wages may take the purse below 0 as well.",
+  "_note": "Build plan of the scripted settler (tools/settler) for mission 2, as far as the rules of its first two lines go (docs/planning/m2-build-plan.md: the purse, then the chains of reed, basket and care). It is test data, not a game rule: neither the simulation nor the content compiler reads it. Line 5 of the build plan completes it with clay, pots, gardens and paving. What is not named here is mission 1's plan, whose reasons hold on this ground too. Every value below was set by playing 20 seeds over 6 years (check 1, decision D_m2_chains). site: rows 70 to 104 lie on the entry's half of the map, on the green plain in the south-west; plainDepth 24, because the wet ground here is deeper and less even than in mission 1 and the workshops take a part of it. lots: 52 at most, the reference plan of the mission; vacancyBelow 24, two months of new families, so that the town still grows while its houses rise. plots: foodPercent 180, because a low flood halves a harvest and a town of 300 has no second year to wait; shapes, leastWater and moreRoads let the settler use ground that is not level enough for a square of four: a field may be 12 to 18 tiles, must drink at least 800 in a thousand of what the floods bring, and further field roads leave the spine 9 and 18 rows up and down. purse: the hall is built when 60 people live in the town, after the reed camp, the weaver and the yard, for which the first ring counts more; one reckoner for every 150 residents, because one man's round leaves houses off the cord in a town along several streets; keepForWorks 100 rings stay in the purse until the hall stands, for the paths of the workshops, for which the Council does not lend. reserveFunds 60: the price of two repairs and a path after a fire; the first watch post is bought from it. sectors: while 10 baskets lie in stores and shops the hall and the reckoner get hands before the workshops, which may rest; below that the workshops go first, or the houses fall back to huts and the tax with them. chains: one camp and one weaver feed 600 people by the sums of closure line B, one yard 1,000; they begin at 30 residents, because a house of tier 3 needs baskets, a healer and a court all at once and the first month of tax from such a house decides the third year. A healer for 200 and a court for 300 residents: what their rounds reach.",
   "version": 1,
   "mission": "m02_clay_and_reed",
   "road": "road_dirt",
@@ -9,13 +9,21 @@
   "stall": "food_stall",
   "post": "watch_post",
   "plot": "flood_plot",
-  "reserveFunds": 0,
+  "reserveFunds": 60,
   "commandsPerDay": 12,
-  "site": { "rowMin": 70, "rowMax": 104, "plainDepth": 18, "plainHalfWidth": 5, "pointsPerPlainTile": 2, "pointsPerRoadTile": 3, "pickFromBest": 6, "homesWithin": 10, "roadFromEntry": true },
+  "site": { "rowMin": 70, "rowMax": 104, "plainDepth": 24, "plainHalfWidth": 5, "pointsPerPlainTile": 2, "pointsPerRoadTile": 3, "pickFromBest": 6, "homesWithin": 10, "roadFromEntry": true },
   "streets": { "length": 14, "civicColumns": 2, "offsets": [0, 6, -6, 12, -12, 18, -18] },
-  "lots": { "perStep": 6, "max": 52, "vacancyBelow": 12 },
-  "plots": { "side": 4, "atStart": 2, "max": 10, "unitsPerPlot": 67, "foodPercent": 120, "pointsPerRoadTile": 6 },
-  "services": { "granaryResidentsEach": 600, "stallResidentsEach": 125, "postLotsEach": 16, "firstPostAtResidents": 24, "firstStallAtResidents": 0 },
-  "purse": { "hall": "steward_hall", "reckoner": "reckoner_office", "hallAtResidents": 40, "reckonerResidentsEach": 300 },
+  "lots": { "perStep": 6, "max": 52, "vacancyBelow": 24 },
+  "plots": { "side": 4, "atStart": 2, "max": 10, "unitsPerPlot": 67, "foodPercent": 180, "pointsPerRoadTile": 6, "shapes": [[4, 4], [3, 5], [3, 6], [5, 3], [6, 3]], "leastWater": 800, "moreRoads": [9, -9, 18, -18] },
+  "services": { "granaryResidentsEach": 600, "stallResidentsEach": 125, "postLotsEach": 20, "firstPostAtResidents": 24, "firstStallAtResidents": 0 },
+  "purse": { "hall": "steward_hall", "reckoner": "reckoner_office", "hallAtResidents": 60, "reckonerResidentsEach": 150, "keepForWorks": 100 },
+  "sectors": { "first": ["water_food", "safety_health", "administration"], "whenShort": ["water_food", "safety_health", "raw_materials", "workshops", "administration"], "whileHeld": { "good": "baskets", "atLeast": 10 } },
+  "chains": [
+    { "building": "reed_camp", "atResidents": 30, "residentsEach": 600, "most": 1 },
+    { "building": "basket_weaver", "atResidents": 30, "residentsEach": 600, "most": 1 },
+    { "building": "goods_yard", "atResidents": 30, "residentsEach": 1000, "most": 1 },
+    { "building": "healer_hut", "atResidents": 60, "residentsEach": 200, "most": 3 },
+    { "building": "trading_court", "atResidents": 60, "residentsEach": 300, "most": 2 }
+  ],
   "labourSlack": 4
 }

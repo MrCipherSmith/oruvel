@@ -156,6 +156,29 @@ export function compileTownMood(raw: unknown): MoodDef {
   return mood;
 }
 
+/**
+ * The housing table of a town that pays its way: the tax of some tiers is its own
+ * (`tax.perTenResidents`), everything else is the shared table's. A higher tier never pays less.
+ */
+export function townHousing(housing: HousingDef, raw: unknown): HousingDef {
+  const own = asObject(asObject(raw, "town")["tax"], "town.tax")["perTenResidents"];
+  if (own === undefined) return housing;
+  const rings = new Map<number, number>();
+  asArray(own, "town.tax.perTenResidents", 1).forEach((entry, i) => {
+    const path = `town.tax.perTenResidents[${String(i)}]`;
+    const row = asObject(entry, path);
+    rejectUnknownKeys(row, path, ["tier", "rings"]);
+    const tier = refIndex(housing.tiers, row["tier"], `${path}.tier`, "housing tier");
+    if (rings.has(tier)) throw new ContentError(`${path}.tier`, "named twice");
+    rings.set(tier, asInt(row["rings"], `${path}.rings`, 0, MAX_AMOUNT));
+  });
+  const tiers = housing.tiers.map((tier, i) => ({ ...tier, taxPerTenResidents: rings.get(i) ?? tier.taxPerTenResidents }));
+  tiers.forEach((tier, i) => {
+    if (i > 0 && tier.taxPerTenResidents < (tiers[i - 1]?.taxPerTenResidents ?? 0)) throw new ContentError("town.tax.perTenResidents", `tier "${tier.id}" would pay less than the tier below it`);
+  });
+  return { ...housing, tiers };
+}
+
 export function compileTown(raw: unknown, refs: TownRefs): TownDef {
   const doc = asObject(raw, "town");
   requireNote(doc, "town");
@@ -163,7 +186,7 @@ export function compileTown(raw: unknown, refs: TownRefs): TownDef {
   const { economy, labour, buildings, services } = refs;
 
   const tax = asObject(doc["tax"], "town.tax");
-  rejectUnknownKeys(tax, "town.tax", ["hall", "service", "riseDelayMonths"]);
+  rejectUnknownKeys(tax, "town.tax", ["hall", "service", "riseDelayMonths", "perTenResidents"]);
   const taxHall = refIndex(buildings, tax["hall"], "town.tax.hall", "building");
   if (buildings[taxHall]?.role !== "hall") throw new ContentError("town.tax.hall", "not a hall");
   const taxService = refIndex(services, tax["service"], "town.tax.service", "service");

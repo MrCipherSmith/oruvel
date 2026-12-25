@@ -566,3 +566,41 @@
 - D_m2_models_wired: 2026-12-25. The models of mission 2 are in the renderer's tables (m2-build-plan.md, line 4a). Nothing new can be built in the game yet.
   - Looks come from values the view had already: hands, stock, the carter's good, the house tier. A house of tier 3 or 4 takes one of two builds by the tile of its lot.
   - A build ships, keeps offline and fetches only what the game's missions can show (`apps/game/build/shippedModels.json`, held by `tests/shipped-models.test.ts`). The two builds of tier 3 and the second of tier 4 go with the house lot and are in it, although mission 1 does not reach them. The carts of clay, reeds and baskets are not. Icons of the Almanac are still shipped as built.
+
+- D_m2_chains: 2026-12-25. The second line of mission 2's rules (`m2-build-plan.md`, line 2; roadmap M2-05, M2-06, M2-08, M2-09): what a town makes, carries, keeps and uses. Mission 2 still cannot be started in the game.
+  - **A cycle has no in-between.** A producer adds its hands to the cycle once a day; when the cycle is full the inputs leave its room and the output enters it in the same moment. What is being worked on still lies in the input room, so a save or a fire in the middle can neither lose a unit nor make one.
+  - **One reason, and its place.** Asked in this order: switched off, no road, no hands, an input is missing, the output room is full. For the last two the answer names what stands in the way and the building at fault, by the same search that the stalls use.
+  - **Carters.** A producer's carter is one of its hands. It leaves at half the output room, goes to the nearest workshop that asks and else to a store. A lost goal sends it on to the next taker, else home. There is one file for all of it (`cartage.ts`).
+  - **Rules for a good**: take, refuse, at most N, empty. The granary cannot be told to empty itself, because it has no carters. A court knows take and refuse. Nothing is ever thrown away: with no other store the goods stay, and the yard says so.
+  - **The court shares its shelf** evenly between food and household goods, and the second half among those goods the houses can use. Before that, pots no house used yet filled the shelf and kept the baskets out. Its report says that stores have nothing only when a whole category is missing.
+  - **The hands for bread count per category.** The rule that keeps hands at a granary while a stall can take a load now looks at a court once for food and once for household goods. A shelf full of grain had kept the yard without hands and the houses without baskets.
+  - **Household goods go only to houses that use them**, or would use them in the tier they could rise to.
+  - **The book of goods.** Made = used + burnt + cleared + the change of what the town holds. "Cleared" is a term the plan did not have: what lay in a building the steward tore down, and the load of a carter with neither a home nor a taker. A unit counts as used when it is handed into a larder. Tested over a year with both chains, a fire, a yard torn down and a save in the middle.
+  - **Mission 1 has none of it.** Its content version is unchanged (`c105a45a`). Save version 10; the golden hashes change once, by the new state alone (`tests/replays/README.md`). `pnpm balance`, 20 seeds before and after: every figure is the same, only the state hashes differ.
+  - **CHECK 1** (`pnpm --filter @rc/settler upkeep`, 6 years). Seeds 1 to 20 were used to tune the settler and the data; seeds 21 to 40 were played afterwards and changed no number of the game.
+
+    | Must show | Seeds 1 to 20 | Seeds 21 to 40 | Met |
+    |---|---|---|---|
+    | a year with a gain by the end of year 3, 18 of 20 | 19 | 20 | yes |
+    | tax covers wages in every month after 150 residents of tier 3 | 15 seeds; 8 of 813 months short | 15 seeds; 13 of 801 months short | **no**, if every month of 18 seeds is meant |
+    | the purse never passes -300; at the floor 6 months at most | -300; 3 months | -300; 2 months | yes |
+    | first house of tier 3 before month 12 | after 10 or 11 full months in 18 seeds, after 12 in 2 | the same | in 18 of 20; the paper says 8 |
+    | a town of huts stands still but lives | 105 to 144 residents, lowest purse -295 | 40 to 144, lowest -203 | yes |
+    | no workshop without a carter for a tenth of its days | 1.1 % at most | 1.6 % at most | yes |
+
+    A gain counts all rings of the year, the Council's 150 for each deed among them. Without its help a year closes with a gain by year 3 in 15 and in 10 of 20 seeds.
+  - **Data changed for the check**, one at a time, with the same settler (20 seeds):
+
+    | Reckoner's visit lasts | Tier 3 pays for ten people | Gain by year 3 | Seeds without a short month | Short months |
+    |---|---|---|---|---|
+    | 48 days (before) | 4 (before) | 18 | 7 | 46 |
+    | 72 days | 4 | 17 | 11 | 22 |
+    | 48 days | 5 | 18 | 9 | 23 |
+    | **72 days** | **5** | 19 | 15 | 8 |
+    | 72 days | 6 | 19 | 15 | 8 |
+
+    The visit supersedes the 48 days of D_m2_data_and_map. D_m2_purse had left it to this check. The tax is changed for data set 2 alone, in `town-rules.json` (`tax.perTenResidents`), because mission 1 shares the housing table.
+  - **Why the check stops here.** More tax does not help: 6 rings give the same count as 5. The short months are of two kinds. In the first month after the 150th resident the reckoner has not yet been to the new houses. And after a low flood the bread runs out, people leave, and houses fall back to huts, and in some towns hall and reckoner stand without hands as well, for one to three months at a time. That is a matter of bread and hands. Check 2, which has gardens, orders and a wave of families, should look at it again.
+  - **What the settler learnt** and a player will have to learn: the chain before the hall; a store of baskets before the hall's hands; more than one reckoner in a town of several streets; the first watch post before the purse is empty. Ten baskets in the weaver's own room are worth nothing while nobody works there.
+  - **A trap for line 3 or 5.** A town that reaches -300 before it has a hall has no income of its own: it can build nothing, the Council lends for the hall only down to that floor, and mission 2 has no rescue gift. The settler avoids it; a player may not.
+  - **Not verified.** No person has played it and no panel shows it. Pottery is made and stored but no house uses it before line 3.

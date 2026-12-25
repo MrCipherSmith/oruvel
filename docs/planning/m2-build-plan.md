@@ -89,6 +89,23 @@ Lines 1, 2, 3 and 5 follow one another: each changes `state.ts`, the save and th
 - **Tests:** both chains from data alone; one scenario per idle reason; no unit is lost over a year (made = used +
   stored + under way + burnt); the fall-and-recover scenario of tier 3 (PRD 7.1); policies of PRD 7.5.
 - Extend the settler here (reed camp, weaver, yard, court, healer, hall, reckoner in `plan.ts`): check 1 needs it.
+- **Built** (D_m2_chains). It departs from this page in these points: the sum of the goods has a fifth term, `cleared`; the
+  granary cannot be told to empty itself; the court keeps a part of its shelf for each category; the housing table of
+  data set 2 may name a tax of its own (`tax.perTenResidents` in `town-rules.json`).
+
+**What line 3 must know**
+
+- The kept places `order.wares`, `knots.month` and `wave.families` still stand in `SYSTEM_ORDER`. `goods.produce` is filled.
+- Tier 4 and pots: the larder, the vendors and the court read the needs of a tier from the data. A court takes pots as soon
+  as a house could use them, and gives them half of the household shelf.
+- What leaves the yard for an order must be written into the book of goods (`enter` in `systems/goods/book.ts`), or the sum
+  of `chains.test.ts` breaks. Add a field at the end of `BOOK_FIELDS`; the save matches the fields by name.
+- `unitsInStores` counts what lies in stores, `unitsInTown` everything outside the larders. An order should count the first.
+- A yard may hold goods against the steward's rule while no other store takes them. "Refuse" does not mean "none there".
+- The site rule of the garden or paving goes beside `kind.site` in the build check, with a reason of its own.
+- The settler has places for more buildings (`chains` in `settler-plan.json`) but none for paving or gardens. A town with
+  the goal of 300 ends its six years at 355 to 569 residents, most of them in tier 3 (one seed of forty at 238).
+- After a low flood hall and reckoner lose their hands (check 1). Read those months again in check 2.
 
 **CHECK 1. A town of tier 3 pays for itself.** Goals cut to 300 residents, no order, no gardens. 20 seeds, 6 years.
 Go on when all of this holds; otherwise change data and run again.
@@ -100,6 +117,11 @@ Go on when all of this holds; otherwise change data and run again.
 | the first house of tier 3 stands before month 12 (the paper says 8) | order of the settler's plan, then the hall's price |
 | a town of huts without baskets stands still but lives | tax of tier 2 |
 | no workshop is idle for want of a carter for more than a tenth of its days | carters of the yard, buffers |
+
+**Result** (D_m2_chains, with the figures and the two changes of data): all rows hold but two. Tax covers wages in every
+month in 15 of 20 seeds, and falls short in 1 to 2 % of all months; more tax does not change that. The first house of tier
+3 stands after 10 or 11 full months in 18 of 20 seeds and after 12 in the others. Run it again with
+`pnpm --filter @rc/settler upkeep`, and with `--huts` for the town without baskets.
 
 ### Line 3. Good streets and the crown
 
@@ -179,8 +201,10 @@ it; the line keeps the name and may add fields at the end.
 | `view.city()`, new | `moodTax`, `moodWage`, `moodUnpaid`, `moodHealer`, `moodCut` (all parts add up to `mood`); `healedResidents`, `seasonalHands`, `unemployed`, `unemployedPercent`, `openJobs`, `shortagePercent` | line 1 |
 | `view.house(slot)`, new | `onCord`, `cordTicksLeft`, `taxThousandths`; `riseHold` "empty", "falling", "highest", "needs", "tax", "months"; `riseChecksNeeded` is -1 while the tax lets none rise | line 1 |
 | `view.buildings.switchedOff(slot)` | "building", "sector" or null; the report is `report.switchedOff` | line 1 |
-| `view.buildings.producer(slot)`, null for any other building | `recipe`, `progressPercent`, `inputs` and `output` (each `good`, `units`, `room`), `idle` "switchedOff", "noRoad", "noWorkers", "noInput", "outputFull" or null | line 2 |
-| `view.goodsBook()` | one row a good: `good`, `made`, `used`, `stored` | line 2 |
+| `view.buildings.producer(slot)`, null for any other building | `recipe`, `progressPercent`, `inputs` and `output` (each `good`, `units`, `room`), `idle` "switchedOff", "noRoad", "noWorkers", "noInput", "outputFull" or null; at the end `waitsFor` (the good it lacks, else -1) and `block` (what stands in the way of the load, and the building at fault; or null) | line 2, filled |
+| `view.goodsBook()` | one row a good: `good`, `made`, `used`, `stored`; at the end `elsewhere`, `burnt`, `cleared` (last closed month), `madeNow`, `usedNow` (running month) | line 2, filled |
+| `view.buildings.goodPolicy(slot, good)`, null where the good is not kept | `policy` "take", "refuse", "limit", "empty"; `limit` | line 2, new |
+| `view.buildings.sendBlock(slot)`, `view.buildings.incoming(slot, good)` | why a yard cannot send away what it is told to, or null; units on their way to the building | line 2, new |
 | `view.mission.strands()` | `strand`, `tied`, `knots`: `knot`, `tied`, `holds`, `monthsTowardsTied`, `monthsTowardsLoose` | line 3 |
 | `view.mission.order()`, null when none is open | `asked`, `sent`, `lastDay` | line 3 |
 | `view.mission.wave()`, null when none is announced | `families`, `day` | line 3 |
@@ -189,6 +213,8 @@ it; the line keeps the name and may add fields at the end.
 Commands of line 1: `setTaxStep {step}`, `setWageStep {step}`, `setSectorOrder {order}` (nine sector ids),
 `switchSector {sector, on}`, `switchBuilding {x, y, on}`; refused with `reject.town.*`. Events: `monthSettled {tax, wagesDue,
 wagesPaid, funds}`, `storesFull {year, families}`. The annals have `tax`, `wages`, `wagesUnpaid` for every month.
+
+Command of line 2: `setGoodPolicy {x, y, good, policy, limit}`; refused with `reject.policy.*`. `limit` counts for "limit" only.
 
 ### Line 5. Mission 2 opens
 

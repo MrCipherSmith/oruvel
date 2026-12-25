@@ -7,6 +7,7 @@ import { clearWideRow, growLists, growWide, listClear } from "../../entities/tab
 import { addWalker, removeWalker, walkerOwner } from "../../entities/walkers";
 import type { SimContext, SimState } from "../../kernel/state";
 import { cancelRequest } from "../../routing/queue";
+import { onRound } from "../walkers/tasks";
 
 /** Adds a building; returns its slot or -1 when the store is full. */
 /** `day` is the day of placement (systems/city/rules.ts, `dayOfTick`). */
@@ -14,6 +15,7 @@ export function newBuilding(state: SimState, kind: number, x: number, y: number,
   const slot = addBuilding(state.buildings, kind, x, y, w, h);
   if (slot < 0) return -1;
   growWide(state.stock, state.buildings.capacity);
+  growWide(state.policy, state.buildings.capacity);
   growWide(state.serviceUntil, state.buildings.capacity);
   growLists(state.traces, state.buildings.capacity);
   state.buildings.builtDay[slot] = day > 0xffff ? 0xffff : day;
@@ -22,6 +24,7 @@ export function newBuilding(state: SimState, kind: number, x: number, y: number,
 
 export function dropBuilding(state: SimState, slot: number): void {
   clearWideRow(state.stock, slot);
+  clearWideRow(state.policy, slot);
   clearWideRow(state.serviceUntil, slot);
   listClear(state.traces, slot);
   removeBuilding(state.buildings, slot);
@@ -60,7 +63,7 @@ export function despawnWalker(ctx: SimContext, slot: number): void {
   const owner = resolveId(buildings, walkerOwner(walkers, slot));
   if (owner >= 0) {
     if (buildingWalker(buildings, owner) === id) setBuildingWalker(buildings, owner, NO_ENTITY);
-    else if ((buildings.walkersOut[owner] as number) > 0) buildings.walkersOut[owner] = (buildings.walkersOut[owner] as number) - 1;
+    else if (!onRound(walkers, slot) && (buildings.walkersOut[owner] as number) > 0) buildings.walkersOut[owner] = (buildings.walkersOut[owner] as number) - 1;
   }
   cancelRequest(state.pathQueue, id);
   listClear(state.routes, slot);

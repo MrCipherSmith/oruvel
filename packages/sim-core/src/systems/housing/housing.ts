@@ -165,6 +165,13 @@ export function houseNeeds(ctx: SimContext, slot: number, tierIndex: number, isN
   return lines;
 }
 
+/** True when a household good is on the list of a house's tier or of the next one: a vendor leaves it there (food goes to every house). */
+export function isUsedBy(ctx: SimContext, slot: number, good: number): boolean {
+  const tiers = ctx.content.housing.tiers;
+  const tier = ctx.state.buildings.tier[slot] as number;
+  return (tiers[tier]?.goods.indexOf(good) ?? -1) >= 0 || (tiers[tier + 1]?.goods.indexOf(good) ?? -1) >= 0;
+}
+
 /** Resident-months one unit of a good is worth in a larder. */
 export function larderPerUnit(content: ContentDb, good: number): number {
   return content.goods[good]?.category === "food" ? content.housing.foodResidentsPerUnitMonth : content.housing.goodResidentsPerUnitMonth;
