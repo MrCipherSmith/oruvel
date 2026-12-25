@@ -109,7 +109,7 @@ without any change to the JSON. The table is `KIT_MODEL_SLOTS` in `kitShowcase.t
 | 0 | 1x1 | `buildings/well.glb` |
 | 6 | 2x2 | `buildings/house_lot_tier2.glb` |
 | 7 | 2x2 | `buildings/house_lot_tier4.glb` |
-| 8 | 2x2 | `buildings/kiln.glb` |
+| 8 | 2x2 | `buildings/kiln_working.glb` |
 | 15 | 3x3 | `buildings/chalk_quarry.glb` |
 
 - Kit files are right-handed glTF: x right, y up, z towards the viewer, front = +z, origin on

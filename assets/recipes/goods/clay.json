@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "clay",
+  "category": "goods",
+  "footprint": [1, 1],
+  "note": "Clay (PRD 8.1): cut blocks of wet red clay on a board, the top one a rough lump. The source of the clay icon; also a load to show in a yard.",
+  "parts": [
+    { "part": "block", "params": { "w": 0.66, "d": 0.5, "h": 0.05}, "slots": { "side": "wood_dark", "top": "wood_warm"}, "note": "board" },
+    { "part": "block", "at": [-0.15, 0.05, 0], "params": { "w": 0.27, "d": 0.38, "h": 0.17}, "slots": { "side": "terracotta", "top": "copper_metal"} },
+    { "part": "block", "at": [0.16, 0.05, 0], "params": { "w": 0.27, "d": 0.38, "h": 0.17}, "slots": { "side": "terracotta", "top": "copper_metal"} },
+    { "part": "dome", "at": [0, 0.22, 0], "rotY": 20, "params": { "r": 0.19, "h": 0.19, "segs": 7, "rings": 2}, "slots": { "dome": "terracotta"}, "note": "lump" }
+  ]
+}

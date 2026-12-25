@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "baskets",
+  "category": "goods",
+  "footprint": [1, 1],
+  "note": "Baskets (PRD 8.1): a lidded basket and a smaller open one. The source of the baskets icon; also a load to show in a yard.",
+  "parts": [
+    { "part": "woven_basket", "at": [-0.14, 0, -0.08], "params": { "r": 0.23, "h": 0.33, "segs": 7, "courses": 3, "lid": 0.1}, "slots": { "alt": "wood_warm", "lid": "wood_warm"} },
+    { "part": "woven_basket", "at": [0.25, 0, 0.2], "params": { "r": 0.15, "h": 0.17, "segs": 6, "courses": 2}, "slots": { "alt": "wood_warm"} }
+  ]
+}

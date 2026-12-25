@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "healer_hut",
+  "category": "buildings",
+  "footprint": [1, 1],
+  "note": "Healer's hut (PRD 8.3, mission 2). A small lime-washed room with bundles of herbs drying in green rows on its roof, a madder-striped awning over the door and a bench in front. Working: herbs on roof and bench, a salve jar; idle: a bare roof and a bare bench. Silhouette cues: white walls and green roof under a madder awning (health); the watch post, the other madder building, is a tall brown tower.",
+  "variants": [
+    { "id": "idle", "note": "Bare roof, bare bench: nobody heals here" },
+    { "id": "working", "note": "Herbs on the roof and the bench" }
+  ],
+  "icon": { "variant": "working" },
+  "attach": { "door": [-0.2, 0, 0.5] },
+  "parts": [
+    { "part": "block", "params": { "w": 0.92, "d": 0.92, "h": 0.05}, "slots": { "side": "mud_brick_dark", "top": "packed_earth"}, "note": "plinth" },
+    { "part": "battered_wall", "at": [-0.02, 0.05, -0.17], "params": { "w": 0.82, "d": 0.54, "h": 0.6}, "slots": { "wall": "lime_wash"}, "note": "treatment room" },
+    { "part": "flat_roof", "at": [-0.02, 0.65, -0.17], "params": { "w": 0.78, "d": 0.5}, "slots": { "roof": "lime_wash_shade", "parapet": "lime_wash"} },
+    { "part": "ridge_rows", "at": [-0.02, 0.71, -0.17], "params": { "w": 0.6, "d": 0.34, "rows": 3, "base": 0.1, "top": 0.05, "h": 0.07, "segs": 2, "gap": 0.05}, "slots": { "side": "palm_green_dark", "top": "palm_green"}, "only": ["working"], "note": "herbs drying on the roof" },
+    { "part": "doorway", "at": [-0.2, 0.05, 0.1], "params": { "w": 0.24, "h": 0.42, "depth": 0.06, "frame": 0.05} },
+    { "part": "awning", "at": [-0.02, 0.05, 0.09], "params": { "w": 0.84, "d": 0.32, "h": 0.64, "drop": 0.13, "stripes": 5}, "slots": { "cloth": "accent_madder", "stripe": "linen_undyed"}, "note": "awning over the door" },
+    { "part": "block", "at": [0.24, 0.05, 0.34], "params": { "w": 0.36, "d": 0.16, "h": 0.15}, "slots": { "side": "lime_wash_shade", "top": "linen_undyed"}, "note": "bench with a clean cloth" },
+    { "part": "storage_jar", "at": [-0.33, 0.05, 0.38], "params": { "r": 0.07, "h": 0.17, "segs": 6}, "slots": { "body": "lime_wash_shade", "rim": "accent_madder"}, "only": ["working"], "note": "salve jar" },
+    { "part": "basket", "at": [0.24, 0.2, 0.34], "params": { "r": 0.08, "h": 0.07, "rim": 0.025, "segs": 6}, "slots": { "load": "palm_green"}, "only": ["working"], "note": "fresh herbs" }
+  ]
+}

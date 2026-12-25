@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "road_paved",
+  "category": "ground",
+  "footprint": [1, 1],
+  "note": "Paved road (PRD 8.3, mission 2; may be laid over a dirt path). The same eight pieces as road_dirt, in the same frame and with the same outline and edge height, so that the two kinds join edge to edge and one takes the place of the other: stone slabs of two tones with sandy joints between two pinkish kerbs. The slabs stand a little out of the bed; on a ramp the joints run across and keep feet from slipping.",
+  "variants": [
+    { "id": "single", "note": "a lone patch: no neighbour" },
+    { "id": "end" },
+    { "id": "straight" },
+    { "id": "corner" },
+    { "id": "tee" },
+    { "id": "cross" },
+    { "id": "ramp", "note": "climbs one level to +Z over the whole tile" },
+    { "id": "ramp_short", "note": "climbs one level to +Z from the middle of the tile; lies on a flat piece with an arm to +Z" }
+  ],
+  "icon": { "path": ["..#", "###", "#.."] },
+  "parts": [
+    { "part": "paved_tile", "seed": 3, "params": { "pz": 0, "px": 0, "nz": 0, "nx": 0}, "only": ["single"] },
+    { "part": "paved_tile", "seed": 4, "params": { "pz": 1, "px": 0, "nz": 0, "nx": 0}, "only": ["end"] },
+    { "part": "paved_tile", "seed": 5, "params": { "pz": 1, "px": 0, "nz": 1, "nx": 0}, "only": ["straight"] },
+    { "part": "paved_tile", "seed": 6, "params": { "pz": 1, "px": 1, "nz": 0, "nx": 0}, "only": ["corner"] },
+    { "part": "paved_tile", "seed": 7, "params": { "pz": 1, "px": 1, "nz": 0, "nx": 1}, "only": ["tee"] },
+    { "part": "paved_tile", "seed": 8, "params": { "pz": 1, "px": 1, "nz": 1, "nx": 1}, "only": ["cross"] },
+    { "part": "path_ramp", "params": { "treads": 3, "tread": 0.045}, "slots": { "track": "chalkstone_shade", "verge": "granite_pink", "side": "granite_dark", "kerb": "granite_pink", "tread": "mud_brick_dark"}, "only": ["ramp"] },
+    { "part": "path_ramp", "params": { "run": 0.5, "treads": 2, "tread": 0.045}, "slots": { "track": "chalkstone_shade", "verge": "granite_pink", "side": "granite_dark", "kerb": "granite_pink", "tread": "mud_brick_dark"}, "only": ["ramp_short"] }
+  ]
+}
