@@ -52,6 +52,8 @@ export interface GameParams {
   readonly townspeople: boolean;
   /** Whether a picture that stays slow may lead to the offer of the fast one. */
   readonly offersFast: boolean;
+  /** With `&missions=all` the title offers every mission, won or not: for whoever tries a later one out. Nothing is noted as won. */
+  readonly allMissions: boolean;
 }
 
 /** The seed of a city when the address names none: the same valley weather for everyone. */
@@ -72,5 +74,6 @@ export function readGameParams(search: string): GameParams {
     picture: picture === "still" || picture === "living" ? picture : null,
     townspeople: !(params.get("debug") === "1" && params.get("townspeople") === "0"),
     offersFast: params.get("debug") !== "1" || params.get("offer") === "1",
+    allMissions: params.get("missions") === "all",
   };
 }

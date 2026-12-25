@@ -14,7 +14,7 @@ import { MissionFilesError, createIndexedDbStorage, createSaveService, detectCom
 import type { Sim } from "@rc/sim-core";
 import { connectControls, connectMapScroll, connectMusic, connectSettings, connectVoice, mountFront, mountTitlePicture, setLanguage, t, type FrontHandle, type FrontScreenName, type PictureScene, type TitlePicture } from "@rc/ui";
 
-import { FIRST_MISSION, missionNames, offeredMissions, readWon } from "./campaign";
+import { CAMPAIGN, FIRST_MISSION, missionNames, offeredMissions, readWon } from "./campaign";
 import { loadMission, type LoadedMission } from "./mission";
 import { browserMusic, sharedContext, type PageMusic } from "./music/music";
 import { showNotice } from "./notice";
@@ -212,7 +212,7 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
       saves, storage, calendar, version: __BUILD_ID__, missions, revive,
       files: browserFiles(),
       protect: browserProtection,
-      offered: async () => offeredMissions(await readWon(storage)),
+      offered: async () => offeredMissions(params.allMissions ? CAMPAIGN.map((mission) => mission.id) : await readWon(storage)),
       prepare: loadMission,
       open(start) {
         front?.unmount();
