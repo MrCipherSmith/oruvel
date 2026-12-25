@@ -548,6 +548,7 @@ Requirement ids: FR-ROAD-05, 06 (P1); FR-FARM-06 (fishing jetty); FR-FLOD-08; FR
 | M3-40 | Triage, tag, fixture | As M1-57, tag "internal-3" | M3-38, M3-39, M3-33, M3-36, M3-41 | TR-08, SAV-M4, EX-08 | Triage committed; no open S1 or S2; fixture loads in CI | DEV | 1 |
 | M3-41 | A bundle for the road and the campaign cord | Three bundles on the victory panel as a start parameter of the next mission; the cord on the Valley Map from the profile (name, years, residents, kept promises); the same three on a replay | M3-19, M3-13 | FR-MISS-11, FR-MISS-05, SF-09 | The settler wins missions 1 to 4 with no bundle; no bundle moves a median victory by more than 5% | CA | 2 |
 | M3-42 | The valley's share | A share of the year's tax by mission, one ledger line on the last day of the year, the amount due on the Treasury page | M2-10, M3-01 | FR-ECON-08, SF-10 | The share criterion of PRD 7.10 passes | CA | 1 |
+| M3-43 | Caravans of the player's own towns, and far guests | A wish of the owner (D_caravans_of_own_towns): completed towns as trade partners, with goods taken from their state at the victory; rarely a caravan from a far country with its own look, goods and a small choice. A short design comes first | M3-11, M3-12 | FR-TRAD-01, FR-TRAD-03, FR-WALK-07 | Design approved; a replay of a town with such a partner repeats; looks and names pass the originality and naming checks | CA + AP | 3 |
 
 ### M4. Internal 4: full systems (missions 5-8 playable)
 
