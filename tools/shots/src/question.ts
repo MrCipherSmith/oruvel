@@ -160,7 +160,7 @@ export async function runQuestionWalk(): Promise<string[]> {
     });
     const read = page.locator('[data-testid="herald-card"] [data-testid$="-question"]');
     if ((await read.count()) !== 1) fail("no card of the Herald leads to the letter");
-    else await read.click({ timeout: 30_000 });
+    else await read.click({ timeout: 5_000 }).catch(() => undefined); // a card may fold away under the press: the tile below leads to the same letter
     if ((await page.locator(id("question-letter")).count()) === 0) await click("question-tile");
     await shown("question-letter", "the letter");
     if (!(await paused())) fail("the clock runs under the letter");
@@ -222,7 +222,12 @@ export async function runQuestionWalk(): Promise<string[]> {
     await page.keyboard.press("Escape");
     await gone("question-words", "the words after Escape");
     await page.evaluate("document.querySelector('[data-testid=\"build-dock\"] button')?.click()");
+    // A group with one building puts its tool in hand at once, and in a tall window the question waits for as long.
     await atSizes("dock", async (where) => {
+      if (await ask<boolean>("document.documentElement.dataset.rcWindow === 'tall' && document.querySelector('[data-testid=\"hand-chip\"]') !== null")) {
+        if ((await page.locator(id("question-tile")).count()) !== 0) fail(`${where}: the tile stands over the map with a tool in hand`);
+        return;
+      }
       await inside(["question-tile"], where);
       await apart("question-tile", where);
     });
