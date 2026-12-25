@@ -14,7 +14,7 @@ are still open.
 | Run recorded here | 2026-12-23, 17:30 UTC. Earlier full runs of the same day: the first failed check h (finding 7, fixed); the next two passed everything; one failed everywhere because the content package was in the middle of a change by other work and the page could not load the content data |
 | Browser | Chromium 159.0.8154.112, headless (`HeadlessChrome`), Linux x64, software WebGL |
 | App under test | the production build of `apps/game`, served by `vite preview` with the response headers of `apps/game/public/_headers` |
-| Page | the dev save panel, `?save=only` (`apps/game/src/savePanel.ts`): the real `@rc/save` package on IndexedDB |
+| Page | the dev save panel, `?debug=1&save=only` (`apps/game/src/savePanel.ts`): the real `@rc/save` package on IndexedDB |
 | City saved | scripted, 512 x 512 tiles, 4,760 buildings, 793 walkers; payload 2,467,780 bytes, 44,103 bytes stored with gzip |
 
 The city is built by `apps/game/src/devCity.ts` through the public command API of the
@@ -85,7 +85,7 @@ until the list below is done.
 
 ## Still to do by hand on the target Mac
 
-Use the deployed address with `?save=1` (panel over the 3D view) or `?save=only`. Each button
+Use the deployed address with `?debug=1&scene=base&save=1` (panel over the 3D view) or `?debug=1&save=only`. Each button
 of the panel writes its result as a line of JSON at the bottom of the panel; "hash" is the
 state hash to compare. Record every answer in `docs/m0-report.md`.
 
@@ -115,8 +115,9 @@ Chrome, installed app (must pass):
    "Save, then reload", and load: the saves must be there and the build name in the panel
    title must be the new one. (The deploy workflow has to set `RC_BUILD_ID`, for example to
    the commit id; without it every build is named "local".)
-9. Offline: after one visit turn Wi-Fi off and open the installed app; the view and the
-   panel must start and a save must work.
+9. Offline: after one visit turn Wi-Fi off and open the installed app; the game must start and
+   a save must work. (The save panel and the 3D view of the spike are no longer kept for
+   offline use, `D_m1_leftovers_budget`; check f plays the game itself since then.)
 10. Response headers of the deployed site (not of the preview): `Content-Security-Policy`
     present; `no-cache` on `/`, `/sw.js`, `/manifest.webmanifest`; `immutable` on
     `/assets/*`. The network panel must show requests to the game's own origin only.

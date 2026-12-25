@@ -1,11 +1,11 @@
 // What the townspeople know of the city: the simulation's view, read for `streetLife.ts`. Water and
 // food are the simulation's own answers, the same ones the panels show.
 
-import type { ContentDb } from "@rc/content";
+import type { ContentDb, StreetLifeDef } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 
 import { WATER_SURFACE_LIFT_STEPS } from "./groundMath.js";
-import { PLACE_FIELD, PLACE_HOUSE, PLACE_NONE, PLACE_STALL, PLACE_WELL, type StreetWorld } from "./streetLife.js";
+import { PLACE_FIELD, PLACE_HOUSE, PLACE_NONE, PLACE_STALL, PLACE_WELL, StreetLife, type StreetWorld } from "./streetLife.js";
 
 /** The simulation gives the level in 1/1024 of a height step. */
 const LEVEL_FP_ONE = 1024;
@@ -41,4 +41,22 @@ export function streetWorldOf(view: SimView, content: ContentDb): StreetWorld {
       surfaceAt: (tick, highest) => surface(highest ? view.flood.levelFpAt(tick, wildest) : view.flood.levelFpAt(tick)),
     },
   };
+}
+
+/** The townspeople of a city: its view, its calendar with the months of the fields, and the tunables. */
+export function streetOf(view: SimView, content: ContentDb, tuning: StreetLifeDef): StreetLife {
+  const { calendar } = content;
+  const months: { sow: number[]; cut: number[] } = { sow: [], cut: [] };
+  for (const { plot } of content.buildings) {
+    if (plot === null) continue;
+    const sow = calendar.seasons[plot.growSeason]?.firstMonth ?? 0;
+    if (!months.sow.includes(sow)) months.sow.push(sow);
+    if (!months.cut.includes(plot.harvestMonth)) months.cut.push(plot.harvestMonth);
+  }
+  return new StreetLife(streetWorldOf(view, content), streetPlaces(content), tuning, {
+    ticksPerMonth: Math.max(1, calendar.ticksPerDay * calendar.daysPerMonth),
+    monthsPerYear: Math.max(1, calendar.months.length),
+    sowMonths: months.sow,
+    cutMonths: months.cut,
+  });
 }

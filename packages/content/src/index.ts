@@ -23,6 +23,7 @@ export {
   type FiguresDef, type FigureThing,
 } from "./figures";
 export { PORTRAIT_POSES, compilePortraits, loadPortraits, rawPortraits, type PortraitDef, type PortraitPerson, type PortraitPose, type PortraitsDef } from "./portraits";
+export { compileDesignCap, loadDesignCap, type DesignCapDef } from "./designCap";
 export { STREET_ERRANDS, compileStreetLife, loadStreetLife, rawStreetLife } from "./streetLife";
 export {
   SIGN_FORMS, SIGN_KINDS, compileSignPictures, loadSignPictures, rawSignPictures, triangulate,

@@ -173,18 +173,6 @@ importers:
         specifier: 6.0.5
         version: 6.0.5
 
-  tools/balance:
-    dependencies:
-      '@rc/content':
-        specifier: workspace:*
-        version: link:../../packages/content
-      '@rc/map-tools':
-        specifier: workspace:*
-        version: link:../../packages/map-tools
-      '@rc/sim-core':
-        specifier: workspace:*
-        version: link:../../packages/sim-core
-
   tools/origin-check:
     devDependencies:
       '@rc/asset-build':
@@ -230,6 +218,9 @@ importers:
       '@rc/map-tools':
         specifier: workspace:*
         version: link:../../packages/map-tools
+      '@rc/render-babylon':
+        specifier: workspace:*
+        version: link:../../packages/render-babylon
       '@rc/save':
         specifier: workspace:*
         version: link:../../packages/save

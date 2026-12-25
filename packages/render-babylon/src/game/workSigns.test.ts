@@ -2,7 +2,7 @@ import { RUIN_NONE, RUIN_REBUILT, RUIN_RUBBLE } from "@rc/sim-core";
 import { describe, expect, it } from "vitest";
 
 import { allModelFiles, SIGN_MODELS } from "./modelTable.js";
-import { isAblazeOrRubble } from "./workSigns.js";
+import { isAblazeOrRubble } from "./posts.js";
 
 describe("signs of work", () => {
   it("puts nobody into a burning building or on its rubble", () => {

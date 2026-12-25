@@ -11,7 +11,7 @@
 //   So feet stand where they stand at every speed, size and zoom step, and rest in a pause.
 // - A figure's size depends on the scale of the view (`figureHeights` of street-life.json): far
 //   away people are drawn larger than life, or they would be a few pixels.
-// - Figures are counted against `figuresMax`, the walkers of the rules first. Props do not count.
+// - Figures are counted against `figuresMax`, the walkers of the rules first; townspeople stop at `townspeopleUntil`. Props do not count.
 // - What a figure remembers from frame to frame (`Actor`: how far its step is, what it did before,
 //   since when it is there) is for the picture only and measured in the simulation's time.
 //
@@ -37,12 +37,13 @@ import type { GroundField } from "./groundMath.js";
 import { createSourceMesh, type SourceGeometry } from "./instanceSet.js";
 import type { GameKit } from "./kit.js";
 import { slotColor, type Rgb } from "./look.js";
+import { figuresOfWalker } from "./posts.js";
 import { onRamp, surfaceHeight } from "./roadShape.js";
 import {
-  CARRY_BASKET_EMPTY, CARRY_BASKET_FOOD, CARRY_HOE, CARRY_HOE_WORK, CARRY_JAR_DRY, CARRY_JAR_FULL, CARRY_SHEAF, emptyPerson, HAT_CLOTH, HAT_REED, STREET_DOINGS, StreetLife,
-  type StreetDoing, type StreetPerson,
+  CARRY_BASKET_EMPTY, CARRY_BASKET_FOOD, CARRY_HOE, CARRY_HOE_WORK, CARRY_JAR_DRY, CARRY_JAR_FULL, CARRY_SHEAF, emptyPerson, HAT_CLOTH, HAT_REED, STREET_DOINGS,
+  type StreetDoing, type StreetLife, type StreetPerson,
 } from "./streetLife.js";
-import { streetPlaces, streetWorldOf } from "./streetWorld.js";
+import { streetOf } from "./streetWorld.js";
 import type { Post } from "./workSigns.js";
 
 // The extra buffers of a body and of a carried thing, in this order.
@@ -298,21 +299,7 @@ export class PeopleLayer {
     this.womanCuts = FIGURE_CUTS.map((cut) => set.def.cuts[cut].shape === "woman");
     this.folkCuts = townsfolk.cuts.map((cut) => FIGURE_CUTS.indexOf(cut));
     this.sash = slotColor("reed_dark");
-
-    const { calendar } = content;
-    const months: { sow: number[]; cut: number[] } = { sow: [], cut: [] };
-    for (const { plot } of content.buildings) {
-      if (plot === null) continue;
-      const sow = calendar.seasons[plot.growSeason]?.firstMonth ?? 0;
-      if (!months.sow.includes(sow)) months.sow.push(sow);
-      if (!months.cut.includes(plot.harvestMonth)) months.cut.push(plot.harvestMonth);
-    }
-    this.street = new StreetLife(streetWorldOf(view, content), streetPlaces(content), tuning, {
-      ticksPerMonth: Math.max(1, calendar.ticksPerDay * calendar.daysPerMonth),
-      monthsPerYear: Math.max(1, calendar.months.length),
-      sowMonths: months.sow,
-      cutMonths: months.cut,
-    });
+    this.street = streetOf(view, content, tuning);
   }
 
   private instances(mesh: Mesh, capacity: number, extras: readonly { readonly kind: string; readonly stride: number }[]): ThinInstancer {
@@ -498,7 +485,7 @@ export class PeopleLayer {
   /** The people of one walker. `people` is how many the walker stands for. */
   private placeKind(members: readonly Member[], loaded: boolean, bearing: Bearing | null, people: number, at: Drawn, key: number, id: number, target: number, home: number, fixed: number): void {
     // The last of a family is its child: a pair is an adult and a child, a lone walker is alone.
-    const company = Math.min(members.length - 1, people - 1);
+    const company = figuresOfWalker(members.length, people) - 1;
     for (let i = 0; i <= company; i++) {
       const member = members[i === 0 ? 0 : members.length - 1 - company + i];
       if (member === undefined) continue;
@@ -552,7 +539,7 @@ export class PeopleLayer {
   }
 
   private readonly putResident = (person: StreetPerson): boolean => {
-    if (this.figures >= this.tuning.figuresMax) return false;
+    if (this.figures >= this.tuning.townspeopleUntil) return false;
     const actor = this.actor(-1 - person.house * 512 - person.index);
     actor.house = person.house;
     actor.index = person.index;

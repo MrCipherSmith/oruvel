@@ -1,6 +1,7 @@
 // Public entry point of the Babylon.js renderer package: the game view of M1 (`createGameView`,
-// driven by a `SimView`) and the S1 spike scene of M0. The engine-free scene description of
-// the spike lives at `@rc/render-babylon/spike-scene`.
+// driven by a `SimView`). The S1 spike scene of M0 has an entry of its own,
+// `@rc/render-babylon/spike`: what this file exports is part of a player's first download. The
+// engine-free scene description of the spike lives at `@rc/render-babylon/spike-scene`.
 export {
   createGameView,
   type ContextNews,
@@ -32,17 +33,4 @@ export { walkerThing, type WalkerThing } from "./game/figure/figures.js";
 export { FIGURE_STILL_KINDS, figureStill, type FigureStill } from "./game/figure/stills.js";
 export type { SourceGeometry } from "./game/instanceSet.js";
 export type { DecorLayer } from "./game/propLayer.js";
-export {
-  createSpikeView,
-  type KitModelInfo,
-  type SpikeBuildInfo,
-  type SpikeStats,
-  type SpikeView,
-  type SpikeViewOptions,
-} from "./spike/spikeView.js";
-export { loadKitModels, type LoadedKitModel } from "./spike/kitLoader.js";
-export { KIT_MODEL_SLOTS, type KitModelSlot } from "./spike/kitShowcase.js";
-export { runCameraPath, type MeasureOptions, type MeasureResult } from "./spike/measure.js";
 export type { ScrollMode } from "./spike/cameraRig.js";
-export { assertSpikeScene, type CameraPose, type SpikeSceneDescription } from "./spike/sceneDescription.js";
-export type { FrameSummary } from "./spike/frameStats.js";

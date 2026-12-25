@@ -24,9 +24,6 @@ export type { Formatter, NumberStyle, TextParam, TextParams } from "./text/forma
 export { pseudoLongCatalogue, pseudoLongText } from "./text/pseudoLong";
 export { LANGUAGES, language, num, setCatalogueOverride, setLanguage, t, takeMissingKeys, tp } from "./text/runtime";
 export type { Language } from "./text/runtime";
-export { createMockBridge, mockBuildList, mockInspector, mockSample } from "./mock/mockBridge";
-export type { MockBridge } from "./mock/mockBridge";
-export { shippedCalendar } from "./mock/mockCalendar";
 export type {
   ContinueSave, FrontBridge, FrontScreenName, FrontState, OfferedMission, SaveCity, SaveCondition, SaveEntry, SaveKind,
 } from "./front";
@@ -42,14 +39,11 @@ export type { LostTownOptions } from "./mountLostTown";
 export { playLastEvening } from "./components/lost/lastEvening";
 export type { EveningLamp, LastEvening, LastEveningOptions } from "./components/lost/lastEvening";
 export type { LostMoment, LostTown } from "./lostTown";
-export { mockLostTown } from "./mock/mockLostTown";
 // --- a lost town: end ---
 export { SavesScreen } from "./components/SavesScreen";
 export type { SavesScreenProps } from "./components/SavesScreen";
 export { TitleScreen } from "./components/TitleScreen";
 export type { TitleScreenProps } from "./components/TitleScreen";
-export { MOCK_VERSION, createMockFrontBridge, latestGoodSave, mockFrontState, mockSaveCities } from "./mock/mockFront";
-export type { MockFrontBridge, MockSaveNames } from "./mock/mockFront";
 // --- guidance (the Herald, the guide, the mission letter, house needs): begin ---
 export { connectGuidance } from "./guidance";
 export type {

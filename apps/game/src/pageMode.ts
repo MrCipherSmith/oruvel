@@ -1,12 +1,14 @@
-// What the address asks for. The bare site root is the game; every dev entry has its own
-// parameter, so that a tool or a developer has to name it.
+// What the address asks for. A page without `debug=1` is the game, whatever else its address
+// says: a player who comes by an old or a mistyped address gets the game. With `debug=1` a dev
+// entry opens when its own parameter names it. They stay in the build that players get because
+// the browser checks and the measurements on a real device run on that very build
+// (D_m1_leftovers_budget); their files are no part of the first download (vite.config.ts).
 //
-//   (nothing)          the game: its title, then a town
-//   ?game=1            the game view on a real simulation, without the shell (devGame.ts)
-//   ?save=only         the dev save panel alone (savePanel.ts)
-//   ?lost=evening      the last screen of a lost town with sample facts (lostPage.ts)
-//   ?scene= or any of the spike page's own parameters (params.ts)
-//                      the M0 render spike
+//   (nothing)               the game: its title, then a town
+//   ?debug=1&game=1         the game view on a real simulation, without the shell (devGame.ts)
+//   ?debug=1&save=only      the dev save panel alone (savePanel.ts)
+//   ?debug=1&scene=base     or any other of the spike page's own parameters (params.ts):
+//                           the M0 render spike, with its measuring runs
 //
 // Parameters of the game itself:
 //   lang=en|ru         the language for this visit (default: the player's own setting, which starts as Russian)
@@ -26,15 +28,15 @@
 //                      browser checks draw in software and would meet it everywhere)
 //   sw=0, dpr=<n>      as on the spike page
 
-export type PageMode = "game" | "devGame" | "savePanel" | "lostTown" | "spike";
+export type PageMode = "game" | "devGame" | "savePanel" | "spike";
 
 const SPIKE_PARAMS = ["scene", "run", "soak", "time", "paused", "cam", "size", "overlay", "lineup", "add", "kit", "save"] as const;
 
 export function pageMode(search: string): PageMode {
   const params = new URLSearchParams(search);
+  if (params.get("debug") !== "1") return "game";
   if (params.get("game") === "1") return "devGame";
   if (params.get("save") === "only") return "savePanel";
-  if (params.has("lost")) return "lostTown";
   return SPIKE_PARAMS.some((name) => params.has(name)) ? "spike" : "game";
 }
 

@@ -88,7 +88,7 @@ because it can change this recommendation.
   tool in hand, undo, draw house lots, place a food stall with one tap, tap the same tile
   again, put the tool down, select the stall, clear it, open the Herald's log.
 - A second script loaded the reference and stress scenes of the M0 spike
-  (`?scene=base`, `?scene=stress`) at phone, tablet and desktop window sizes and read the
+  (`?debug=1&scene=base`, `&scene=stress`) at phone, tablet and desktop window sizes and read the
   draw-call and triangle counters.
 - Pictures: three contact sheets in this folder,
   [`today-phone-portrait.png`](today-phone-portrait.png),
@@ -268,7 +268,7 @@ section 10 exists for this.
 
 | Question | Why emulation is silent | How to find out |
 |---|---|---|
-| Frame rate, heat and throttling on phone and tablet GPUs | Software drawing on a server; times mean nothing | Run the existing S1 harness (`?scene=base&run=full`, `run=soak`) on the owner's devices: median, 95th percentile, 15 minutes of soak |
+| Frame rate, heat and throttling on phone and tablet GPUs | Software drawing on a server; times mean nothing | Run the existing S1 harness (`?debug=1&scene=base&run=full`, `run=soak`) on the owner's devices: median, 95th percentile, 15 minutes of soak |
 | Memory limits and loss of the graphics context | A headless browser is never put in the background or starved | Switch apps, lock the screen, take a call, return; watch for a black map (REN-M14 is not built) |
 | The system engine of iPhone and iPad | The emulation is Chromium under another device's name. Baked animation in float textures, compressed saves, the storage rules and installing are all unverified in Safari's engine (architecture, "Not verified") | Smoke test on a real iPhone and iPad, if the household has them; the S3 persistence checklist repeated there |
 | Storage eviction | Needs days of real time and a real install | The S3 idle check (8 days) on each platform (iOS, Android), in the browser tab and as an installed app |

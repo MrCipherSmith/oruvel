@@ -48,7 +48,7 @@ export function balanceCsv(reports: readonly RunReport[]): string {
     ...ledger.flatMap((line) => first.yearly.map((y) => `ledger_${line}_y${String(y.year)}`)),
     ...perYear.flatMap((key) => first.yearly.map((y) => `${key}_y${String(y.year)}`)),
     ...first.yearly.flatMap((y) => y.tiers.map((_, tier) => `tier${String(tier + 1)}_y${String(y.year)}`)),
-    "peak_buildings", "peak_walkers", "peak_population", "house_rises", "house_falls", "houses_abandoned", "stranded_harvests", "commands",
+    "peak_buildings", "peak_figures", "peak_figures_walkers", "peak_figures_posts", "peak_figures_townspeople", "peak_walkers", "peak_population", "house_rises", "house_falls", "houses_abandoned", "stranded_harvests", "commands",
     ...refusals.map((r) => `place:${r}`), ...blocked.map((r) => `rule:${r}`), ...commandReasons.map((r) => `command:${r}`),
     "invariant_problems", "hash",
   ];
@@ -58,7 +58,7 @@ export function balanceCsv(reports: readonly RunReport[]): string {
     ...ledger.flatMap((line) => r.yearly.map((y) => y.ledger[line] ?? 0)),
     ...perYear.flatMap((key) => r.yearly.map((y) => y[key])),
     ...r.yearly.flatMap((y) => y.tiers),
-    r.peakBuildings, r.peakWalkers, r.peakPopulation, r.houseRises, r.houseFalls, r.housesAbandoned, r.stranded.length, r.commands,
+    r.peakBuildings, r.peakFigures.all, r.peakFigures.walkers, r.peakFigures.posts, r.peakFigures.townspeople, r.peakWalkers, r.peakPopulation, r.houseRises, r.houseFalls, r.housesAbandoned, r.stranded.length, r.commands,
     ...refusals.map((k) => r.refusedPlaces[k] ?? 0), ...blocked.map((k) => r.blockedRules[k] ?? 0), ...commandReasons.map((k) => r.refusedCommands[k] ?? 0),
     r.invariantProblems.length, r.hash,
   ]);
@@ -133,7 +133,8 @@ export function summarise(reports: readonly RunReport[], daysPerYear: number): S
     const units = reports.flatMap((r) => r.harvests.filter((h) => h.flood === flood).map((h) => Math.round((h.units * 16) / h.tiles)));
     plain(`units per 16 tiles after a ${flood} flood`, units, `${String(units.length)} harvests`);
   }
-  plain("peak buildings", reports.map((r) => r.peakBuildings));
+  plain("peak building instances", reports.map((r) => r.peakBuildings));
+  plain("peak rendered figures", reports.map((r) => r.peakFigures.all));
   plain("peak walkers", reports.map((r) => r.peakWalkers));
   plain("house falls", reports.map((r) => r.houseFalls));
   plain("houses abandoned", reports.map((r) => r.housesAbandoned));

@@ -59,7 +59,7 @@ class Stage {
     const session = await openPage(
       {
         url: args.get("url") ?? null, rebuild: false, width: size.w, height: size.h,
-        query: `game=1&staged=1&seed=${String(GAME_SHOT_SEED)}&speed=0&size=${String(size.w)}x${String(size.h)}&dpr=1&overlay=0&sw=0${form === "" ? "" : `&fires=${form}`}`,
+        query: `debug=1&game=1&staged=1&seed=${String(GAME_SHOT_SEED)}&speed=0&size=${String(size.w)}x${String(size.h)}&dpr=1&overlay=0&sw=0${form === "" ? "" : `&fires=${form}`}`,
         gpu: args.has("gpu"), headed: args.has("headed"), channel: args.get("channel") ?? null, readyTimeoutMs: 120_000,
       },
       "__devGame",

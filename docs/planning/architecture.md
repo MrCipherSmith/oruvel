@@ -50,7 +50,7 @@ Inside the core, code is sliced by game feature (housing, labour, flood, trade, 
  Dev/build side (never in the player bundle unless stated):
    map-tools (generator, validator; validator also used by tests)
    asset-kit + tools/asset-build (recipes -> .glb, atlas, lint, contact sheet)
-   tools/origin-check, tools/balance, tools/shots
+   tools/origin-check, tools/settler, tools/shots
 ```
 
 **Dependency direction (enforced by lint, see `tech-bestpractices.md`)**
@@ -99,7 +99,7 @@ pnpm workspaces, TypeScript project references, `strict` on. Package scope `@rc/
 ├─ tools/
 │  ├─ asset-build/             recipes -> .glb, atlas, VAT bake, lint, contact sheet
 │  ├─ origin-check/            origin-log schema check + "every shipped file has an entry"
-│  ├─ balance/                 headless batch simulations, CSV/JSON reports
+│  ├─ settler/                 scripted settler: headless runs, balance and budget reports (CSV/JSON)
 │  └─ shots/                   Playwright screenshot runner (agent loop, visual tests)
 ├─ assets/
 │  ├─ recipes/**.json          building/prop/monument recipes (source)
@@ -300,7 +300,7 @@ Players shape patrol coverage with road layout; a later content option is a "gat
 | Replay | golden command logs in `tests/replays/` with expected hashes; an intended rule change regenerates them in the same pull request, with the reason in the commit | Vitest in Node |
 | Save | `serialize -> load -> continue N ticks` equals an uninterrupted run (hash); every fixture in `tests/save-fixtures/` loads through migrations and steps 1,000 ticks | Vitest in Node (IndexedDB parts with `fake-indexeddb` [UNVERIFIED package choice] and one Playwright test in a real browser) |
 | Scenario | scripted behaviour checks: "a house with water and food rises one tier", "a weak flood leaves the high floodplain infertile", "a monument stage completes when materials and labour arrive" | Vitest in Node, using a small scenario DSL (`given map, do commands at ticks, expect predicates`) |
-| Balance | `tools/balance`: run a scripted or bot-played city for N years across M seeds; output CSV of population, funds, food stock, tier histogram; flag runs outside target bands | Node, on demand and nightly optional |
+| Balance | `tools/settler`: run a scripted or bot-played city for N years across M seeds; output CSV of population, funds, food stock, tier histogram; flag runs outside target bands | Node, on demand and nightly optional |
 | Map validation | static checks and the scripted settler on every frozen map | Vitest in Node |
 | Content | schema validation, cross-references, every text key present in `ru.json` | Vitest in Node |
 | Visual | Playwright in headless Chromium: boot a fixed save, fixed camera, paused sim, fixed time uniform; `toHaveScreenshot` with tolerance; baselines made on the CI image | CI and agent sandbox |

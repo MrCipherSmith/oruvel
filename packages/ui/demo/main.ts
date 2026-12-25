@@ -24,11 +24,12 @@
 import { textCatalogues } from "@rc/content";
 
 import {
-  BUILD_CATEGORIES, LANGUAGES, UI_SCALES, createMockBridge, createMockFrontBridge, latestGoodSave, mockBuildList,
-  mockInspector, mockSaveCities, mountFront, mountTitlePicture, mountUi, pseudoLongCatalogue, setCatalogueOverride, shippedCalendar,
-  type FrontHandle, type GoalSample, type InspectorSlot, type Language, type MockBridge, type MockFrontBridge,
-  type MockSaveNames, type TextParams, type UiHandle, type UiScale,
+  BUILD_CATEGORIES, LANGUAGES, UI_SCALES, mountFront, mountTitlePicture, mountUi, pseudoLongCatalogue, setCatalogueOverride,
+  type FrontHandle, type GoalSample, type InspectorSlot, type Language, type TextParams, type UiHandle, type UiScale,
 } from "../src/index";
+import { createMockBridge, mockBuildList, mockInspector, type MockBridge } from "../src/mock/mockBridge";
+import { shippedCalendar } from "../src/mock/mockCalendar";
+import { createMockFrontBridge, latestGoodSave, mockSaveCities, type MockFrontBridge, type MockSaveNames } from "../src/mock/mockFront";
 
 declare global {
   interface Window {

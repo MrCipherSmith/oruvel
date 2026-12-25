@@ -1,6 +1,7 @@
-// URL parameters of the spike page and the dev entries (the game's own are in pageMode.ts;
-// without any of the parameters below the page is the game). Everything the harness needs is set from the address, so
-// that a screenshot or a measurement run is fully described by one link.
+// URL parameters of the spike page and the dev entries (the game's own are in pageMode.ts).
+// They count beside `debug=1` only; without it the page is the game, and of these `sw` alone is
+// read. Everything the harness needs is set from the address, so that a screenshot or a
+// measurement run is fully described by one link, for example `?debug=1&scene=base&run=full`.
 //
 //   scene=base|stress     which scene description to load (default base)
 //   run=short|full|soak   play the camera path and measure: about 10 s, 60 s, or 15 min
@@ -22,7 +23,7 @@
 //   save=1|only           dev save panel of the S3 spike (savePanel.ts); only: without the 3D view
 //   sw=0                  do not register the service worker (screenshot and measurement runs)
 
-import type { CameraPose, ScrollMode } from "@rc/render-babylon";
+import type { CameraPose, ScrollMode } from "@rc/render-babylon/spike";
 
 export type RunMode = "none" | "short" | "full" | "soak";
 

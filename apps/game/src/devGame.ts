@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
-// Dev entry `?game=1` (M1-27, M1-28): the game view on a real simulation, so that the
+// Dev entry `?debug=1&game=1` (M1-27, M1-28): the game view on a real simulation, so that the
 // renderer core can be seen and driven before the shell exists.
 //
-//   ?game=1            a city on a generated mission 1 map
+//   ?debug=1&game=1    a city on a generated mission 1 map
 //   &seed=<n>          map seed and simulation seed (default 10, the recommended candidate)
 //   &speed=<n>         ticks per real tick time (default 1; 60 shows a year in 16 seconds;
 //                      0 stands still until test code steps)

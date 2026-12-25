@@ -5,11 +5,18 @@ import { DEFAULT_SEED, pageMode, readGameParams } from "./pageMode";
 
 describe("pageMode", () => {
   it.each([
-    ["", "game"], ["?lang=en", "game"], ["?debug=1&sw=0&dpr=1&seed=4&new=1", "game"],
-    ["?game=1&seed=10&overlay=0", "devGame"], ["?save=only&sw=0", "savePanel"], ["?lost=evening", "lostTown"],
-    ["?scene=base&save=1", "spike"], ["?scene=stress", "spike"], ["?run=30", "spike"], ["?overlay=0", "spike"],
+    ["", "game"], ["?lang=en", "game"], ["?debug=1&sw=0&dpr=1&seed=4&new=1", "game"], ["?debug=1&title=1&picture=still&missions=all&scroll=pan", "game"],
+    ["?debug=1&game=1&seed=10&overlay=0", "devGame"], ["?debug=1&save=only&sw=0", "savePanel"],
+    ["?debug=1&scene=base&save=1", "spike"], ["?scene=stress&debug=1", "spike"], ["?debug=1&run=30", "spike"], ["?debug=1&overlay=0", "spike"],
+    // The preview of a lost town's last screen is gone; `pnpm shot --lost` comes to the real one.
+    ["?debug=1&lost=evening", "game"],
   ])("%s opens %s", (search, mode) => {
     expect(pageMode(search)).toBe(mode);
+  });
+
+  it("is the game for a player, whichever dev entry the address names", () => {
+    const named = ["game=1", "save=only", "save=1", "scene=base", "scene=stress&run=full", "run=soak", "kit=1", "lost=evening", "overlay=1", "time=3&paused=1&cam=1,2,3&size=10x10&lineup=1&add=5&soak=9"];
+    for (const debug of ["", "&debug=0", "&debug=", "&debug=yes"]) for (const query of named) expect(pageMode(`?${query}${debug}`), `${query}${debug}`).toBe("game");
   });
 });
 

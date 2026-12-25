@@ -67,7 +67,7 @@ Project level is **pet**, with **saves** and **provenance** held to production s
 - [ ] SIM-X7 No combat, no multiplayer, no network code.
 
 ### SHOULD
-- [ ] SIM-S1 Keep an average tick under 4 ms and a worst tick under 12 ms in the reference scene of `architecture.md` (up to 1,000 building instances, 300 rendered figures) on the target Mac; measure in `tools/balance` and in dev overlays. [SPIKE S1]
+- [ ] SIM-S1 Keep an average tick under 4 ms and a worst tick under 12 ms in the reference scene of `architecture.md` (up to 1,000 building instances, 300 rendered figures) on the target Mac; measure in `tools/settler` and in dev overlays. [SPIKE S1]
 - [ ] SIM-S2 Keep the boundary Worker-ready: everything crossing it is plain data or typed arrays. Do not build the Worker until a measurement demands it.
 - [ ] SIM-S3 Prefer simple, explainable rules (city-wide labour pool, timers with hysteresis) over emergent complexity; the audience is one casual player.
 - [ ] SIM-S4 Give each system its own folder with `rules.ts`, `rules.test.ts` and a short `README.md` describing its data inputs.

@@ -1,4 +1,4 @@
-// S1 render spike page (M0-18 to M0-20), `?scene=base|stress` and the other parameters of
+// S1 render spike page (M0-18 to M0-20), `?debug=1&scene=base|stress` and the other parameters of
 // `params.ts`. Loads an engine-neutral scene description, shows it with the Babylon.js spike
 // renderer and exposes a small automation surface on `window.__spike` for `pnpm shot` and
 // `pnpm measure`.
@@ -13,7 +13,7 @@ import {
   type SpikeBuildInfo,
   type SpikeStats,
   type SpikeView,
-} from "@rc/render-babylon";
+} from "@rc/render-babylon/spike";
 
 import { StatsOverlay } from "./overlay.js";
 import type { SpikeParams } from "./params.js";

@@ -12,7 +12,7 @@
 //                                   them (shots-out/kit-closeup.png); needs `pnpm assets` first
 //   pnpm shot --kit town            the usual view with the kit models in place of five stand-ins
 //   pnpm shot --url http://localhost:5173/
-//   pnpm shot --game                the game view on a real simulation (`?game=1`): builds a
+//   pnpm shot --game                the game view on a real simulation (`?debug=1&game=1`): builds a
 //                                   small town through the command API and writes
 //                                   shots-out/game-low.png and game-flood.png (see game.ts)
 //   pnpm shot --play                the game itself, played with real mouse and keyboard events
@@ -97,6 +97,7 @@ async function spikeShots(): Promise<void> {
   const extra = args.get("query") ?? "";
 
   const query = [
+    "debug=1",
     `scene=${scene}`,
     `time=${time}`,
     `size=${width}x${height}`,

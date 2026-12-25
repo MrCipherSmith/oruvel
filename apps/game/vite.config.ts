@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+import { DEV_FILES, devEntriesApart } from "./build/devEntries.js";
 import { headersForPath, parseHeadersFile } from "./build/pagesHeaders.js";
 
 // The built kit models (`pnpm assets` writes them to `assets/built/`, which is git-ignored)
@@ -14,7 +15,7 @@ import { headersForPath, parseHeadersFile } from "./build/pagesHeaders.js";
 //     so a rebuilt model shows after a page reload;
 //   - `vite build`: the models of `build/shippedModels.json` are emitted into `dist/web/kit/`.
 // When `assets/built/` does not exist the build still succeeds and warns; the page then fails
-// with a readable message only if it is asked for kit models (`?kit=1`).
+// with a readable message only if it is asked for kit models.
 const BUILT_ASSETS = fileURLToPath(new URL("../../assets/built", import.meta.url));
 const KIT_PREFIX = "kit/";
 
@@ -106,7 +107,7 @@ function kitAssets(): Plugin {
       const shipped = new Set(SHIPPED_MODELS.map((name) => `${name}.glb`));
       const files = built.filter((file) => shipped.has(file));
       if (built.length === 0) {
-        this.warn("no built kit models in assets/built; run `pnpm assets` if the page should show them (?kit=1)");
+        this.warn("no built kit models in assets/built; run `pnpm assets` if the page should show them");
       }
       if (built.length > 0 && files.length < shipped.size) this.error(`assets/built lacks ${[...shipped].filter((file) => !files.includes(file)).join(", ")}; run \`pnpm assets\``);
       for (const file of files) {
@@ -227,8 +228,8 @@ const GAME_NAME = (
 // TypeScript declaration output of `tsc -b`, and both are git-ignored.
 //
 // Installable page (M0-25, INF-M3..M5): `vite-plugin-pwa` in prompt mode. The service worker
-// precaches the whole build (code, scene descriptions, kit models, icons), so the app starts
-// without a network after the first visit. A new build waits until the page asks for it
+// precaches the game (code, kit models, icons; not the dev entries), so it starts without a
+// network after the first visit. A new build waits until the page asks for it
 // (`src/pwa.ts`): nothing reloads or swaps code during play on its own (INF-M4). The page
 // registers the worker itself through `virtual:pwa-register`, so no inline script is needed
 // and the content security policy of `public/_headers` can stay "self only".
@@ -244,6 +245,7 @@ export default defineConfig({
     kitAssets(),
     fontFiles(),
     pagesHeaders(),
+    devEntriesApart(),
     VitePWA({
       registerType: "prompt",
       injectRegister: false,
@@ -268,8 +270,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,json,glb,png,bin,woff2}"],
-        // What only a later mission needs is no part of the first download (D_m2_opens).
-        globIgnores: [`assets/${LATER_MISSION}*`, ...SHIPPED.later.map((name) => `${KIT_PREFIX}${name}.glb`)],
+        // What only a later mission needs is no part of the first download (D_m2_opens), nor is
+        // what only a dev entry needs (D_m1_leftovers_budget): that is fetched when one is opened.
+        globIgnores: [...DEV_FILES, `assets/${LATER_MISSION}*`, ...SHIPPED.later.map((name) => `${KIT_PREFIX}${name}.glb`)],
         maximumFileSizeToCacheInBytes: MAX_PRECACHE_FILE_BYTES,
         cleanupOutdatedCaches: true,
         // The voice (D_voice_in_game) is not part of the precache: a player who has it turned

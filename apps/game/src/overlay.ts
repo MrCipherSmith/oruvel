@@ -1,7 +1,7 @@
 // Dev statistics overlay (REN-M13): live frame time, draw calls and instance counts. Text is
 // rebuilt four times a second from a ring buffer that is filled without allocating.
 
-import type { SpikeStats } from "@rc/render-babylon";
+import type { SpikeStats } from "@rc/render-babylon/spike";
 
 const WINDOW = 240;
 

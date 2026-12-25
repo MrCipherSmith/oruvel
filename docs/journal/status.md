@@ -63,7 +63,7 @@ The people of the streets have new bodies, clothes, tools and walks for every ki
 screen is for the owner to judge.
 
 Fire and hunger are seen on the map without opening a panel (`D_fire_and_hunger_seen`). The staged
-town `?game=1&staged=1` shows both. The cost on a real phone with many fires at once has not been
+town `?debug=1&game=1&staged=1` shows both. The cost on a real phone with many fires at once has not been
 measured; the amount of dust and how many yards smoke at a time are for the owner to judge.
 
 The new title is merged (`D_title_living_valley`): the living valley, drawn from the game's own
@@ -142,8 +142,8 @@ These are recorded here until the pull request of each line adds its entry.
 4. Every find of every round has a row and a state in `docs/playtest/triage.md`; the open ones
    name the milestone they go to.
 5. The rest of milestone M1: the owner's check of ten points (`docs/playtest/owner-check-ru.md`),
-   the time budget test of the simulation, development entries out of the production build, the
-   golden replays, the acceptance audit, the second originality review, the milestone tag
+   the time budget test of the simulation, the figures of mission 2 above the budget
+   (`D_m1_leftovers_budget`), the golden replays, the acceptance audit, the second originality review, the milestone tag
    (roadmap M1-38 to M1-57).
 6. Milestone M2 (town economy, missions 1 and 2), with the touch track beside it.
 

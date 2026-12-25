@@ -180,7 +180,7 @@ The stages can also choose the music: trouble from stage 1 on, silence on the la
 
 ### The last screen: two directions (A was chosen)
 
-| | A. The evening on the bank (`?lost=evening`) | B. The town's cord (`?lost=cord`) |
+| | A. The evening on the bank | B. The town's cord |
 |---|---|---|
 | Idea | the title's own valley, on the evening after: houses in rubble, bare fields, a family walking away, one lit door | the Oruveli keep records as knots on cords: here is this town's, as thick as the town was full, with a knot where things changed |
 | Reads first | a feeling and four sentences of the herald; the story is one press away | the story; it opens at the first fork |

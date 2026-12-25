@@ -26,6 +26,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { parseArgs } from "node:util";
+import { loadDesignCap } from "@rc/content";
+import { budgetOf, budgetText, worstOf } from "../budget";
 import { balanceCsv, band, printSummary, questionLines, summarise, timingCsv, totals } from "../report";
 import type { TimedSeed } from "../report";
 import { runSettler } from "../run";
@@ -107,6 +109,7 @@ for (let seed = firstSeed; seed < firstSeed + seeds; seed++) {
 }
 
 const lines = summarise(reports, calendar.daysPerMonth * calendar.months.length);
+const budget = budgetOf(worstOf(reports), loadDesignCap());
 const refusals = totals(reports, (r) => r.refusedPlaces);
 const blockedRules = totals(reports, (r) => r.blockedRules);
 const folder = resolve(REPO_ROOT, values.out);
@@ -115,7 +118,7 @@ mkdirSync(folder, { recursive: true });
 writeFileSync(resolve(folder, `${name}.csv`), balanceCsv(reports));
 writeFileSync(resolve(folder, `${name}.json`), `${JSON.stringify({
   mission: values.mission, contentVersion: world.start.content.dataVersion, plan: variant, questions: policy ?? null, rebuild: !values["no-rebuild"],
-  whatIf: { fireChancePercentPerMonth: fireChance, fireSpreadPercentPerDay: fireSpread, councilGrain: grain, fertilityCarryOverPercent: siltKept, harvestSpendPercent: harvestSpend }, firstSeed, seeds, years, summary: lines, refusedPlaces: refusals, blockedRules, runs: reports,
+  whatIf: { fireChancePercentPerMonth: fireChance, fireSpreadPercentPerDay: fireSpread, councilGrain: grain, fertilityCarryOverPercent: siltKept, harvestSpendPercent: harvestSpend }, firstSeed, seeds, years, budget, summary: lines, refusedPlaces: refusals, blockedRules, runs: reports,
 }, null, 1)}\n`);
 writeFileSync(resolve(folder, `${name}.timing.csv`), timingCsv(timings));
 
@@ -123,6 +126,8 @@ console.log(`\n${values.mission}: ${String(seeds)} seeds, ${String(years)} years
 const won = reports.filter((r) => r.wonDay !== null).length;
 console.log(`won: ${String(won)} of ${String(reports.length)}\n`);
 console.log(printSummary(lines));
+console.log("\nthe design's caps, the fullest seed (TR-10; `pnpm budget` is the test)");
+for (const line of budget) console.log(`  ${budgetText(line)}`);
 console.log("\nplaces the view refused, by reason (all seeds)");
 for (const [reason, count] of refusals.slice(0, 10)) console.log(`  ${String(count).padStart(7)}  ${reason}`);
 console.log("wishes that stayed blocked, by rule and reason (all seeds)");

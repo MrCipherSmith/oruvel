@@ -1,6 +1,6 @@
 // `pnpm shot --game` (M1-27, M1-28): screenshots of the game view on a real simulation.
 //
-// Opens the app's dev entry (`?game=1`, seed 10, standing still), builds a small town through
+// Opens the app's dev entry (`?debug=1&game=1`, seed 10, standing still), builds a small town through
 // `window.__devGame` (the simulation's public command API), then steps the simulation and
 // writes PNG files of 1280x800 to `shots-out/`:
 //
@@ -142,6 +142,7 @@ export async function runGameShots(args: ReadonlyMap<string, string>): Promise<b
   const height = Number(args.get("height") ?? "800");
   const seed = Number(args.get("seed") ?? String(GAME_SHOT_SEED));
   const query = [
+    "debug=1",
     "game=1",
     `seed=${String(seed)}`,
     "speed=0",

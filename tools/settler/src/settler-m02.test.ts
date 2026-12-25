@@ -1,7 +1,9 @@
 // Mission 2 from the first path to the crown (docs/planning/m2-build-plan.md, lines 1 to 3): the
 // settler founds a town on Soku Bend, makes baskets, builds the hall and its reckoners, answers
 // Naveth's order, plants, paves, and wins.
+import { loadDesignCap } from "@rc/content";
 import { describe, expect, it } from "vitest";
+import { budgetOf } from "./budget";
 import { measureCrown } from "./crown";
 import { crownVariant, parsePlan } from "./plan";
 import { runSettler } from "./run";
@@ -101,6 +103,8 @@ describe("check 2 on one seed: mission 2 can be won (all seeds: pnpm --filter @r
     expect(seen.report.goals.every((goal) => goal.day !== null)).toBe(true);
     expect(seen.report.lowestFunds).toBeGreaterThanOrEqual(world.start.mission.debtLimit ?? 0);
     expect(seen.longestAtFloor).toBeLessThanOrEqual(6);
+    // TR-10, NFR-PERF-06: townspeople give way to the people of the rules (D_townspeople_give_way).
+    expect(budgetOf(seen.report, loadDesignCap()).filter((line) => line.over).map((line) => line.what)).toEqual([]);
     expect(seen.orders.some((entry) => entry.sent > 0 && entry.rings > 0)).toBe(true);
     // Notice first, then the families, three months later.
     expect(seen.wave).toMatchObject({ told: 10 });

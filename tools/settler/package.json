@@ -9,6 +9,7 @@
   "scripts": {
     "settler": "tsx src/cli/settler.ts",
     "balance": "tsx src/cli/balance.ts",
+    "budget": "tsx src/cli/budget.ts",
     "verify": "tsx src/cli/verify.ts",
     "probes": "tsx src/cli/probes.ts",
     "round1": "tsx src/cli/round1.ts",
@@ -28,6 +29,7 @@
   "dependencies": {
     "@rc/content": "workspace:*",
     "@rc/map-tools": "workspace:*",
+    "@rc/render-babylon": "workspace:*",
     "@rc/save": "workspace:*",
     "@rc/sim-core": "workspace:*"
   }

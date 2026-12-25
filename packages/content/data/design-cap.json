@@ -1,0 +1,5 @@
+{
+  "_note": "The size of town the game is designed for (docs/planning/prd.md 6.2, the keys city.designCap.*; NFR-PERF-01, NFR-PERF-06). For the project's own checks only: no rule reads this file, no build ships it, it is not part of ContentDb and does not enter dataVersion. buildingInstances 1000: all placed instances with beautification, a flood plot of any size is one, roads are not counted; it is the reference scene the drawing was measured with (REN-M13, D_population). goalRunSharePercent 80: a run that meets a mission's goals must peak at no more than this share of each cap, so that a player's larger town still fits. The cap of drawn figures is not written here: it is figuresMax of street-life.json, which the drawing keeps to. A test holds all three to the table of the specification.",
+  "buildingInstances": 1000,
+  "goalRunSharePercent": 80
+}

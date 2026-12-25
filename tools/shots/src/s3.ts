@@ -2,7 +2,7 @@
 // S3 that a machine can do, in headless Chromium against the built app behind `vite preview`
 // (which sends the response headers of `apps/game/public/_headers`).
 //
-// The page under test is the dev save panel (`?save=only`, `apps/game/src/savePanel.ts`):
+// The page under test is the dev save panel (`?debug=1&save=only`, `apps/game/src/savePanel.ts`):
 // the real `@rc/save` package on IndexedDB with a scripted city of about 2 MB of state.
 // Results go to `shots-out/s3-results.json` and, as a table, to the console.
 //
@@ -215,7 +215,7 @@ async function panelReady(page: Page): Promise<void> {
 async function openPanel(context: Context, label: string, query = ""): Promise<Page> {
   const page = await context.newPage();
   watch(page, label);
-  await page.goto(`${preview.url}?save=only${query}`, { waitUntil: "load", timeout: READY_MS });
+  await page.goto(`${preview.url}?debug=1&save=only${query}`, { waitUntil: "load", timeout: READY_MS });
   await panelReady(page);
   return page;
 }
@@ -268,7 +268,7 @@ async function checkHeaders(browser: Browser): Promise<CheckResult> {
     page.on("request", (request) => {
       requests.push(request.url());
     });
-    await page.goto(`${preview.url}?scene=base&kit=1&time=12&size=960x540&dpr=1&overlay=0&save=1`, { waitUntil: "load", timeout: READY_MS });
+    await page.goto(`${preview.url}?debug=1&scene=base&kit=1&time=12&size=960x540&dpr=1&overlay=0&save=1`, { waitUntil: "load", timeout: READY_MS });
     await until(page, "window.__spike && (window.__spike.ready || window.__spike.error)", 120_000);
     await panelReady(page);
     const sceneError = await call<string | null>(page, "window.__spike.error");
@@ -288,7 +288,7 @@ async function checkHeaders(browser: Browser): Promise<CheckResult> {
 
     // Negative control on a second page: an inline script must be refused, or the policy is not in force.
     const probe = await context.newPage();
-    await probe.goto(`${preview.url}?save=only&sw=0`, { waitUntil: "load", timeout: READY_MS });
+    await probe.goto(`${preview.url}?debug=1&save=only&sw=0`, { waitUntil: "load", timeout: READY_MS });
     await panelReady(probe);
     await probe.evaluate("(() => { const s = document.createElement('script'); s.textContent = 'window.__inlineRan = true'; document.head.append(s); })()");
     await sleep(100);
@@ -785,20 +785,32 @@ async function checkUpdatePrompt(id: string, nextBuildId: string, firstVisit: bo
   }
 }
 
-/** (f) After one online load the app starts with no network. Stops the preview server. */
+/**
+ * (f) After one online load the game starts with no network, and the town comes back as it was
+ * left. It is the game itself, not a dev entry: those are no part of the first download
+ * (`apps/game/build/devEntries.ts`). Stops the preview server.
+ */
 async function checkOffline(browser: Browser): Promise<CheckResult> {
   const context = await browser.newContext(contextOptions);
-  const sceneQuery = "?scene=base&kit=1&time=12&size=960x540&dpr=1&overlay=0";
+  const started = "window.__game && (window.__game.ready || window.__game.error)";
   try {
     const page = await context.newPage();
     watch(page, "f");
-    await page.goto(`${preview.url}${sceneQuery}`, { waitUntil: "load", timeout: READY_MS });
-    await until(page, "window.__spike && (window.__spike.ready || window.__spike.error)", 120_000);
+    await page.goto(`${preview.url}?debug=1`, { waitUntil: "load", timeout: READY_MS });
+    await until(page, started, 120_000);
     await until(page, "window.__app.update.offlineReady === true", READY_MS);
-    const precached = await call<number>(
+    const precached = await call<string[]>(
       page,
-      "caches.keys().then(async (names) => { let n = 0; for (const name of names) { n += (await (await caches.open(name)).keys()).length; } return n; })",
+      "caches.keys().then(async (names) => { const urls = []; for (const name of names) { for (const { url } of await (await caches.open(name)).keys()) urls.push(new URL(url).pathname); } return urls; })",
     );
+    const devFiles = precached.filter((path) => /\/spike\/|\/(devGame|savePanel|spikePage)-/.test(path));
+    // A new town waits to be started. It lives for a moment and is stopped again, which saves it at once.
+    const space = "for (const type of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(type, { code: 'Space', key: ' ', bubbles: true }))";
+    if (await call<boolean>(page, "window.__game.paused")) await page.evaluate(space);
+    await until(page, "window.__game.tick > window.__game.openedTick + 20", READY_MS);
+    await page.evaluate(space);
+    await until(page, "window.__game.paused && window.__game.savedTick === window.__game.tick", READY_MS);
+    const left = await call<{ tick: number; hash: number }>(page, "({ tick: window.__game.tick, hash: window.__game.hash() })");
 
     // No network at all: the browser is set offline AND the server is gone.
     await context.setOffline(true);
@@ -809,35 +821,31 @@ async function checkOffline(browser: Browser): Promise<CheckResult> {
     } catch {
       serverGone = true;
     }
-    const started = Date.now();
+    const startedAt = Date.now();
     await page.reload({ waitUntil: "load", timeout: READY_MS });
-    await until(page, "window.__spike && (window.__spike.ready || window.__spike.error)", 120_000);
-    const sceneMs = Date.now() - started;
-    const sceneError = await call<string | null>(page, "window.__spike.error");
-    const frame = await call<number>(page, "window.__spike.stats.frame");
-    await until(page, `window.__spike.stats.frame >= ${String(frame + 3)}`, READY_MS);
-    const kitModels = await call<number>(page, "window.__spike.info.kitModels.length");
+    await until(page, started, 120_000);
+    const startMs = Date.now() - startedAt;
+    const back = await call<{ error: string | null; continued: boolean; tick: number; hash: number; missing: string[] }>(
+      page,
+      "({ error: window.__game.error, continued: window.__game.continued, tick: window.__game.openedTick, hash: window.__game.openedHash, missing: [...(window.__game.missingModels ?? [])] })",
+    );
     const online = await call<boolean>(page, "navigator.onLine");
-
-    // The save panel is a separate chunk: it must come from the precache too, and saving must work.
-    const panel = await openPanel(context, "f");
-    await call(panel, "window.__save.step(20)");
-    const saved = await call<Outcome<Written>>(panel, "window.__save.autosave()");
-    const loaded = await call<Newest>(panel, "window.__save.loadNewest()");
-    const pass = serverGone && !online && sceneError === null && saved.ok && loaded.ok && loaded.loaded !== null && loaded.loaded.hash === saved.hash;
+    const sameTown = back.continued && back.tick === left.tick && back.hash === left.hash;
     return {
       id: "f",
-      title: "Offline after one online load: the app starts (3D view, kit models, save panel)",
+      title: "Offline after one online load: the game starts and the town is as it was left",
       mustPass: true,
-      pass,
+      pass: serverGone && !online && back.error === null && sameTown && back.missing.length === 0 && devFiles.length === 0,
       numbers: {
-        precachedFiles: precached,
+        precachedFiles: precached.length,
+        devFilesInTheFirstDownload: devFiles,
         serverStopped: serverGone,
         navigatorOnLine: online,
-        sceneError,
-        offlineStartMs: sceneMs,
-        kitModelsLoaded: kitModels,
-        saveAndLoadOffline: saved.ok && loaded.ok && loaded.loaded !== null && loaded.loaded.hash === saved.hash,
+        error: back.error,
+        offlineStartMs: startMs,
+        missingModels: back.missing,
+        townLeft: `tick ${String(left.tick)}, ${hex(left.hash)}`,
+        townOpenedOffline: `tick ${String(back.tick)}, ${hex(back.hash)}`,
       },
       notes: ["offlineStartMs is with software WebGL and says nothing about the target Mac."],
     };

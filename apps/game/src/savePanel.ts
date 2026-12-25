@@ -1,4 +1,4 @@
-// Dev save panel of the S3 spike (M0-26), shown with `?save=1` or `?save=only`. Plain DOM,
+// Dev save panel of the S3 spike (M0-26), shown with `?debug=1&save=only`, or `&save=1` beside a scene. Plain DOM,
 // dev-only English from `devText.ts`. It is scaffolding for the persistence checks, not
 // the game's save interface: a scripted city from `devCity.ts`, the real `@rc/save`
 // package on IndexedDB, and one button per operation. Every operation is also a method

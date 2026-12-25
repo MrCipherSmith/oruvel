@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./figure-count": "./src/game/figureCount.ts",
     "./people": "./src/game/figure/peopleEntry.ts",
+    "./spike": "./src/spike/spikeEntry.ts",
     "./spike-scene": "./src/spike/sceneEntry.ts"
   },
   "dependencies": {

@@ -16,6 +16,8 @@ export interface StreetLifeDef {
   /** All figures drawn at once, the walkers of the rules first. */
   readonly figuresMax: number;
   readonly townspeopleMax: number;
+  /** No townsperson is added once so many people are drawn: the rest up to `figuresMax` is for the walkers of the rules. */
+  readonly townspeopleUntil: number;
   readonly sharePercent: number;
   readonly childPercent: number;
   readonly atHomePercent: number;
@@ -54,7 +56,7 @@ export function compileStreetLife(value: unknown): StreetLifeDef {
   const doc = asObject(value, path);
   requireNote(doc, path);
   rejectUnknownKeys(doc, path, [
-    "_note", "figureHeights", "figuresMax", "townspeopleMax", "sharePercent", "childPercent", "atHomePercent", "headclothPercent", "outingTicks",
+    "_note", "figureHeights", "figuresMax", "townspeopleMax", "townspeopleUntil", "sharePercent", "childPercent", "atHomePercent", "headclothPercent", "outingTicks",
     "childOutingTicks", "homeTicks", "ticksPerTile", "childTicksPerTile", "reachTiles", "fireDistance", "waitTicks",
     "talkPlaces", "talkTilePercent", "standersPerTile", "talkersPerTile", "standApart", "laneFrom", "laneTo", "weights",
   ]);
@@ -77,6 +79,7 @@ export function compileStreetLife(value: unknown): StreetLifeDef {
     figureHeights,
     figuresMax: int("figuresMax", 0, 1000),
     townspeopleMax: int("townspeopleMax", 0, 1000),
+    townspeopleUntil: int("townspeopleUntil", 0, 1000),
     sharePercent: int("sharePercent", 0, 100),
     childPercent: int("childPercent", 0, 100),
     atHomePercent: int("atHomePercent", 0, 100),

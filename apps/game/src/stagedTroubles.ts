@@ -1,4 +1,4 @@
-// Dev page only (`?game=1`, `pnpm shot --fire`): shows the game view troubles that the simulation did
+// Dev page only (`?debug=1&game=1`, `pnpm shot --fire`): shows the game view troubles that the simulation did
 // not bring about, so that a picture of a burning street does not need three years of play. The
 // view is handed a read-only view of the real city in which a few columns are replaced; the
 // city itself is never touched, and its state hash proves it. A staged fire keeps the rules'

@@ -40,7 +40,7 @@ architecture S3).
 
 The owner runs it with `device-check-ru.md`; about one session, plus one look after eight
 days. It needs no new code: the spike page with its measuring runs is in the production
-build (`?scene=base&run=full`, `run=soak`, not behind a flag). The ten-second form
+build (`?debug=1&scene=base&run=full`, `run=soak`). The ten-second form
 (`run=short`; the other two differ only in length) was run in emulation on a build of
 commit 3990d7f: it ends with a panel of numbers and a "Save" link, readable on a
 phone-sized window. The live site has since moved to commit 19ca405; the three source

@@ -17,12 +17,8 @@ import { footprintTop, tileTop, type GroundField } from "./groundMath.js";
 import { InstanceSet, createSourceMesh, type SourceGeometry } from "./instanceSet.js";
 import type { GameKit } from "./kit.js";
 import { roofPoint, type RoofPoint } from "./signPlan.js";
+import { worksNow } from "./posts.js";
 import { BUILDING_MODELS, buildingModelFile, buildingStage, rubbleModelFile, secondBuild, type PlotMonths, type StageFacts } from "./modelTable.js";
-
-/** Whether a building does its work now: nothing to complain about, and it does not burn. */
-export function worksNow(view: SimView, slot: number): boolean {
-  return view.buildings.report(slot) === null && view.buildings.efficiency(slot) > 0;
-}
 
 /** The stage of a building that burnt down: rubble of its footprint in place of its model. */
 const STAGE_RUBBLE = -1;

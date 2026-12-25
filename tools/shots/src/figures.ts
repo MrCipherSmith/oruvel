@@ -1,5 +1,5 @@
 // `pnpm shot --figures`: the people of the game, one by one and in numbers. Opens the dev entry
-// (`?game=1`) on an empty valley that stands still and writes to `shots-out/`:
+// (`?debug=1&game=1`) on an empty valley that stands still and writes to `shots-out/`:
 //
 //   figures-sheet-<zoom>.png   every kind from the front, the side and the back, walking, and once
 //                          more standing at what it does, at the default and the closest zoom step
@@ -382,7 +382,7 @@ export async function runFigureShots(args: ReadonlyMap<string, string>): Promise
     const session = await openPage(
       {
         url: args.get("url") ?? null, rebuild, width: WIDTH, height: HEIGHT,
-        query: `game=1&seed=10&speed=0&time=12&size=${String(WIDTH)}x${String(HEIGHT)}&dpr=${dpr}&overlay=0&sw=0`,
+        query: `debug=1&game=1&seed=10&speed=0&time=12&size=${String(WIDTH)}x${String(HEIGHT)}&dpr=${dpr}&overlay=0&sw=0`,
         gpu: args.has("gpu"), headed: args.has("headed"), channel: args.get("channel") ?? null, readyTimeoutMs: 120_000, deviceScaleFactor,
       },
       "__devGame",

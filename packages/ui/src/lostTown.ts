@@ -1,6 +1,6 @@
 // What the last screen of a lost town is given: plain facts of the town's life, no text
 // (decision D_town_lost). The game makes them from the annals of the simulation
-// (`apps/game/src/lost/story.ts`); the debug address `?lost=` shows `mock/mockLostTown.ts`.
+// (`apps/game/src/lost/story.ts`); the tests show `mock/mockLostTown.ts`.
 
 import type { TextParams } from "./text/format";
 

@@ -1,4 +1,6 @@
+import { loadDesignCap } from "@rc/content";
 import { describe, expect, it } from "vitest";
+import { budgetOf } from "./budget";
 import { PLAN_VARIANTS, parsePlan, planVariant } from "./plan";
 import { balanceCsv } from "./report";
 import { runSettler } from "./run";
@@ -154,6 +156,9 @@ describe("mission 1 on ground with steps", () => {
     expect(report.wonDay).not.toBeNull();
     expect(report.goals.every((goal) => goal.day !== null && goal.day <= (report.wonDay ?? -1))).toBe(true);
     expect(report.refusedCommands).toEqual({});
+    // TR-10, NFR-PERF-06: the town that won stays under 80 % of both caps.
+    expect(report.peakFigures.all).toBeGreaterThanOrEqual(report.peakAtVictory?.figures ?? Infinity);
+    expect(budgetOf(report, loadDesignCap()).filter((line) => line.over)).toEqual([]);
   });
 });
 

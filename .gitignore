@@ -7,6 +7,7 @@ test-results/
 shots-out/
 playtest-out/
 balance-out/
+budget-out/
 
 # Local secrets and settings, never committed.
 .env

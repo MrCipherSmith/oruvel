@@ -1,10 +1,10 @@
 // The page's entry: what the address asks for (`pageMode.ts`) decides which part is loaded.
 // The bare site root is the game: its title first (`start.ts`), then a city (`game.ts`). The
-// dev entries keep their own parameters.
+// dev entries have their own parameters, which count beside `debug=1` only.
 //
 // Around it the page carries the installed-app plumbing of M0-25 (service worker
-// registration and the update card, `pwa.ts`; state on `window.__app`) and, with `?save=1`
-// or `?save=only`, the dev save panel of the S3 spike (`savePanel.ts`).
+// registration and the update card, `pwa.ts`; state on `window.__app`) and, on a dev entry with
+// `save=1` or `save=only`, the dev save panel of the S3 spike (`savePanel.ts`).
 
 import { devText } from "./devText.js";
 import { pageMode } from "./pageMode.js";
@@ -70,7 +70,7 @@ async function startShell(params: SpikeParams): Promise<AppUpdate> {
   };
   if (mode !== "game") showUpdateCard(update);
   const panelRoot = document.getElementById("save-panel");
-  if (params.save !== "off" && panelRoot) {
+  if (withPanel && panelRoot) {
     // Loaded on demand: the save spike is not part of the page's first download.
     const { mountSavePanel } = await import("./savePanel.js");
     const panel = mountSavePanel(panelRoot);
@@ -79,11 +79,12 @@ async function startShell(params: SpikeParams): Promise<AppUpdate> {
   return update;
 }
 
-// The page's box first: the map and the interface are laid out in it. `debug=1` shows what
-// the browser reports about the window, in every mode of the page.
-pageBox({ facts: new URLSearchParams(window.location.search).get("debug") === "1" });
 const mode = pageMode(window.location.search);
 const pageParams = readParams(window.location.search);
+const withPanel = mode !== "game" && pageParams.save !== "off";
+// The page's box first: the map and the interface are laid out in it. In the game `debug=1` shows
+// what the browser reports about the window; the dev entries are measured and pictured without it.
+pageBox({ facts: mode === "game" && new URLSearchParams(window.location.search).get("debug") === "1" });
 const shell = startShell(pageParams);
 shell.catch((error: unknown) => {
   const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
@@ -97,13 +98,13 @@ shell.catch((error: unknown) => {
   };
   window.__app.shellError = message;
   const panel = document.getElementById("save-panel");
-  if (panel && pageParams.save !== "off") {
+  if (panel && withPanel) {
     panel.hidden = false;
     panel.textContent = message;
   }
   console.error(error);
 });
-if (pageParams.save === "only") {
+if (mode === "savePanel") {
   document.getElementById("view")?.setAttribute("hidden", "");
 }
 
@@ -115,8 +116,6 @@ async function startMode(): Promise<void> {
       return (await import("./devGame.js")).startDevGame(pageParams);
     case "spike":
       return (await import("./spikePage.js")).startSpike(pageParams);
-    case "lostTown":
-      return (await import("./lostPage.js")).startLostPage();
     case "game":
       return (await import("./start.js")).startGamePage(shell);
   }

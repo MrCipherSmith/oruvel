@@ -35,6 +35,7 @@
     "measure": "pnpm --filter @rc/shots measure",
     "playtest": "pnpm --filter @rc/playtest playtest",
     "balance": "pnpm --filter @rc/settler balance",
+    "budget": "pnpm --filter @rc/settler budget",
     "map:gen": "pnpm --filter @rc/map-tools gen"
   },
   "devDependencies": {

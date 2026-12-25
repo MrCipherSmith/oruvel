@@ -38,6 +38,7 @@ if (!gpu) {
 }
 const kit = args.has("kit");
 const query = [
+  "debug=1",
   `scene=${scene}`,
   `run=${mode}`,
   `soak=${soakSeconds}`,

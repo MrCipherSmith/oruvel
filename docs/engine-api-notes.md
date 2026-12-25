@@ -33,7 +33,7 @@ the package source, or not checked at all, are listed separately at the end.
 - `pnpm measure [--scene stress] [--mode short|full|soak] [--soak 900]`: plays the camera
   path and writes `shots-out/measure-<scene>-<mode>-software.json`. Use `pnpm -s measure` when
   only the JSON should reach standard output. On the target Mac add
-  `--gpu --headed --channel chrome` (not tried yet), or open the page with `?run=full` and use
+  `--gpu --headed --channel chrome` (not tried yet), or open the page with `?debug=1&run=full` and use
   the "Save" link it shows at the end.
 - Page parameters are listed at the top of `apps/game/src/params.ts`. The page exposes
   `window.__spike` (`ready`, `error`, `loadMs`, `stats`, `info`, `result`) for automation.
@@ -213,7 +213,7 @@ Facts:
 - Baking the stand-in at load time takes about 6 ms in the sandbox; no pre-baked file is
   needed at this size.
 - Per-instance clip, offset and tint were checked with the "check row" of the scene
-  description (`?lineup=1`): 16 enlarged, stationary walkers, half on each clip with evenly
+  description (`?debug=1&lineup=1`): 16 enlarged, stationary walkers, half on each clip with evenly
   spread offsets. Screenshots at two render times show different poses per instance and per
   time, two clearly different clips, and other walkers moving independently.
 - The time uniform is a 32-bit float. For very long sessions the render time handed to the
@@ -250,7 +250,7 @@ below; the developer has not judged it, and nothing was run on the target Mac.
 
 How it works
 
-- **Mode, not scene data.** `?kit=1` replaces five of the 20 source meshes (table
+- **Mode, not scene data.** `?debug=1&kit=1` replaces five of the 20 source meshes (table
   `KIT_MODEL_SLOTS` in `spike/kitShowcase.ts`: mesh 0 well, 6 and 7 the two house tiers, 8
   kiln, 15 quarry; each replaces a stand-in of the same footprint). `?kit=closeup` also puts
   one copy of each in the scene's empty block with six walkers standing beside them and

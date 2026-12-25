@@ -13,16 +13,16 @@
 import type { ContentDb, ViewSignsDef } from "@rc/content";
 import type { Material } from "@babylonjs/core/Materials/material.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { RUIN_RUBBLE, type SimView } from "@rc/sim-core";
+import type { SimView } from "@rc/sim-core";
 
 import { buildSoup } from "../spike/primitives.js";
-import { worksNow } from "./buildingLayer.js";
 import { buildingFacing } from "./facing.js";
 import { footprintTop, type GroundField } from "./groundMath.js";
 import { InstanceSet, createSourceMesh } from "./instanceSet.js";
 import type { GameKit } from "./kit.js";
 import { slotHex } from "./look.js";
 import { SIGN_MODELS } from "./modelTable.js";
+import { isAblazeOrRubble, postOf, worksNow } from "./posts.js";
 
 type SignName = keyof typeof SIGN_MODELS;
 const NAMES = Object.keys(SIGN_MODELS) as SignName[];
@@ -49,14 +49,6 @@ export interface Post {
 
 /** Where they stand in their building's frame: on the lookout before the canopy, and at the end of the counter. */
 const POST_AT: Readonly<Record<Post["kind"], readonly [number, number, number]>> = { warden: [-0.08, 1.11, 0.04], vendor: [0.4, 0.05, 0.3] };
-
-/**
- * Nobody stands in a burning building or on its rubble, and no work is shown there. The rules let a
- * post or a stall work on until it falls; the picture does not put a person in the flames.
- */
-export function isAblazeOrRubble(buildings: { readonly burnDays: ArrayLike<number>; readonly ruin: ArrayLike<number> }, slot: number): boolean {
-  return (buildings.burnDays[slot] ?? 0) > 0 || buildings.ruin[slot] === RUIN_RUBBLE;
-}
 
 export class WorkSigns {
   private readonly sets = {} as Record<SignName, InstanceSet>;
@@ -92,14 +84,12 @@ export class WorkSigns {
     for (let slot = 0; slot < buildings.slots; slot++) {
       if (buildings.alive[slot] !== 1) continue;
       const kind = this.content.buildings[buildings.kind[slot] ?? -1];
-      if (kind === undefined || kind.role === "house" || kind.plot !== null) continue;
-      if (isAblazeOrRubble(buildings, slot)) continue;
-      if (worksNow(this.view, slot)) {
-        if (kind.role === "water_source" && this.watersSomebody(slot)) {
-          this.put("wellJar", slot);
-          this.put("wellBucket", slot);
-        } else if (kind.role === "service_post") this.man("warden", slot);
-        else if (kind.role === "vendor" && buildings.stockTotal(slot) > 0) this.man("vendor", slot);
+      if (kind === undefined) continue;
+      const post = postOf(this.view, this.content, slot);
+      if (post !== null) this.man(post, slot);
+      else if (kind.role === "water_source" && !isAblazeOrRubble(buildings, slot) && worksNow(this.view, slot) && this.watersSomebody(slot)) {
+        this.put("wellJar", slot);
+        this.put("wellBucket", slot);
       }
     }
     for (const name of NAMES) this.sets[name].flush();

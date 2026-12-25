@@ -1,7 +1,7 @@
 // Reads a mission's frozen map and build plan from the content package's data folder and
 // joins them with the compiled content. The only file of this package, apart from the
 // command-line tools, that touches the disk.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadContentFor } from "@rc/content";
@@ -19,9 +19,16 @@ export interface World {
   readonly plan: SettlerPlan;
 }
 
+const MISSIONS = resolve(REPO_ROOT, "packages/content/data/missions");
+
+/** Every mission the settler has a plan for, in the order of their ids: a new one joins the checks with its plan. */
+export function plannedMissions(): string[] {
+  return readdirSync(MISSIONS).filter((id) => existsSync(resolve(MISSIONS, id, PLAN_FILE))).sort();
+}
+
 export async function loadWorld(missionId: string = DEFAULT_MISSION): Promise<World> {
   if (!/^[a-z0-9_]+$/.test(missionId)) throw new Error(`"${missionId}" is not a mission id`);
-  const folder = resolve(REPO_ROOT, "packages/content/data/missions", missionId);
+  const folder = resolve(MISSIONS, missionId);
   const content = await loadContentFor(missionId);
   const mission = content.missions.find((m) => m.id === missionId);
   if (mission === undefined) throw new Error(`no mission "${missionId}" in the content`);

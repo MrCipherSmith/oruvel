@@ -1,4 +1,4 @@
-// A lost town for the debug address and the component tests. The numbers are not invented:
+// A lost town for the component tests. The numbers are not invented:
 // they are one run of `pnpm --filter @rc/settler lost-town` that was made while the rule was a
 // proposal (docs/planning/town-lost.md, scenario "no-post", seed 2: no watch post, rubble left lying).
 

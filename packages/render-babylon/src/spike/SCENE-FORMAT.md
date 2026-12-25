@@ -126,5 +126,5 @@ without any change to the JSON. The table is `KIT_MODEL_SLOTS` in `kitShowcase.t
   point facing south, one at yard offset (3.5, 2.5) facing east. Camera: target at yard offset
   (2, 3.6), zoom 3.5, heading 315 (from the south-east, the view of the asset contact sheets).
 
-In the Babylon.js page: `?kit=1` and `?kit=closeup`; `pnpm shot --kit` writes
+In the Babylon.js page: `?debug=1&kit=1` and `?debug=1&kit=closeup`; `pnpm shot --kit` writes
 `shots-out/kit-closeup.png`.

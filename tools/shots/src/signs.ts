@@ -42,7 +42,7 @@ export async function runSignShots(args: ReadonlyMap<string, string>): Promise<b
   const session = await openPage(
     {
       url: args.get("url") ?? null, rebuild: !args.has("no-build"), width: WIDTH, height: HEIGHT,
-      query: `game=1&seed=${String(GAME_SHOT_SEED)}&speed=0&size=${String(WIDTH)}x${String(HEIGHT)}&dpr=1&overlay=0&sw=0`,
+      query: `debug=1&game=1&seed=${String(GAME_SHOT_SEED)}&speed=0&size=${String(WIDTH)}x${String(HEIGHT)}&dpr=1&overlay=0&sw=0`,
       gpu: args.has("gpu"), headed: args.has("headed"), channel: args.get("channel") ?? null, readyTimeoutMs: 120_000,
     },
     "__devGame",

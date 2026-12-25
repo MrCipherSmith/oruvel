@@ -7,5 +7,7 @@ export { createSettler } from "./settler";
 export type { Decision, Settler, SettlerPort } from "./settler";
 export { countFood, hex32, runSettler } from "./run";
 export type { GoalResult, RunOptions, RunReport, RunResult, RunTiming, StrandedRow, TroubleRow, YearRow } from "./run";
-export { DEFAULT_MISSION, REPO_ROOT, loadWorld } from "./world";
+export { budgetOf, budgetText, worstOf } from "./budget";
+export type { BudgetLine, BudgetReport } from "./budget";
+export { DEFAULT_MISSION, REPO_ROOT, loadWorld, plannedMissions } from "./world";
 export type { World } from "./world";

@@ -11,7 +11,8 @@ describe("street life tunables", () => {
     // The farthest way out and back fits into one outing with the pause at home.
     expect(2 * (def.reachTiles + 1) * def.ticksPerTile + def.homeTicks).toBeLessThanOrEqual(def.outingTicks);
     expect(def.ticksPerTile).toBe(loadBaseContent().walkers.ticksPerTile);
-    expect(def.townspeopleMax).toBeLessThan(def.figuresMax);
+    expect(def.townspeopleMax).toBeLessThan(def.townspeopleUntil);
+    expect(def.townspeopleUntil).toBeLessThan(def.figuresMax);
   });
 
   it("refuse a missing note, an unknown key and scales that do not rise", () => {
