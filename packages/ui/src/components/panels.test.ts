@@ -349,6 +349,17 @@ describe("a refusal near the upper edge (round 3, first-time player D-7)", () =>
 });
 
 describe("the hint beside the pointer (first-time player D-1, D-10)", () => {
+  it("stands beside the outline of a building in hand, on the side that has room, and else at the pointer (evening builder D-9)", () => {
+    mount();
+    const at = { y: 200, reasonKey: null, cost: 120 } as const;
+    const wide = window.innerWidth;
+    for (const [beside, side, from] of [[{ left: 200, right: 400 }, "right", "400px"], [{ left: wide - 300, right: wide - 100 }, "left", "300px"], [{ left: 40, right: wide - 40 }, "pointer", "300px"]] as const) {
+      set({ hint: { ...at, x: 300, beside } });
+      expect(find("pointer-hint").dataset["side"]).toBe(side);
+      expect(find("pointer-hint").style.getPropertyValue("--rc-at-x")).toBe(from);
+    }
+  });
+
   it("an allowed place shows the price; a place without a road beside it shows the price and the warning with its remedy", () => {
     mount();
     set({ hint: { x: 300, y: 200, reasonKey: null, cost: 120 } });
@@ -360,7 +371,7 @@ describe("the hint beside the pointer (first-time player D-1, D-10)", () => {
     expect(hint.dataset["warning"]).toBe("warn.building.noRoadBeside");
     expect(hint.textContent).toContain("120");
     expect(hint.querySelector('[data-value="warning"]')?.textContent).toBe(
-      "Рядом нет дороги. Житница не заработает, пока дорога не коснётся постройки: ставьте вплотную к дороге или подведите её после.",
+      "Рядом нет дороги. Житница без неё не заработает: ставьте вплотную или подведите дорогу после.",
     );
     // Not by colour alone: the warning has its sign.
     expect(hint.querySelector("svg")).not.toBeNull();
@@ -433,14 +444,16 @@ describe("inspector drawer", () => {
     expect(value("residents")).toBe("Жители: 7 из 8");
     const lines = (group: string): [string | undefined, string | undefined][] =>
       all(`[data-needs="${group}"] [data-need]`).map((line) => [line.dataset["need"], line.dataset["met"]]);
-    expect(lines("now")).toEqual((data.needs ?? []).map((line) => [line.id, line.met ? "yes" : "no"]));
+    // What is missing stands first (evening builder D-10).
+    expect(lines("now")).toEqual([["food", "no"], ["water", "yes"]]);
+    expect(data.needs).toHaveLength(2);
     expect(lines("next")).toEqual((data.next?.lines ?? []).map((line) => [line.id, line.met ? "yes" : "no"]));
     expect(find("inspector").textContent).toContain("Для следующей ступени: Кирпичный домик");
     expect(find("inspector").textContent).toContain("ПосудаНе хватает");
     // The reason is the first line of the body, with its "show me" link (FR-UI-05).
     const reason = find("inspector-reason");
     expect(reason.parentElement?.firstElementChild).toBe(reason);
-    expect(reason.textContent).toBe("Дом скоро опустится. Не хватает: Ячмень. Месяцев в запасе: 2Показать");
+    expect(reason.textContent).toBe("Дом скоро опустится на ступень. Не хватает: Ячмень. В запасе 2 месяца.Показать");
     click("inspector-show-reason");
     expect(bridge.lenses).toEqual(["food"]);
     expect(lensRequest.value).toBe("food");
@@ -448,6 +461,21 @@ describe("inspector drawer", () => {
     expect(bridge.current().selection).toEqual({ kind: "building", id: 4 });
     expect(maybe("inspector-show-next-fire_watch")).toBeNull();
     expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("house: what the next step lacks stands above what the house has, and a need can say its own state (evening builder D-4, D-10)", () => {
+    mount();
+    const house = mockInspector("house") as HouseInspector;
+    const met = (house.needs ?? []).map((line) => ({ ...line, met: true }));
+    const order = (): (string | undefined)[] => all("[data-needs]").map((list) => list.dataset["needs"]);
+    show("house", () => ({ ...house, reason: null, needs: met }));
+    expect(order()).toEqual(["next", "now"]);
+    // Nothing the player could bring: the present comes first again.
+    show("house", () => ({ ...house, reason: null, needs: met, next: { tierKey: null, lines: [{ id: "need.tierLimit", labelKey: "need.tierLimit", met: false }] } }));
+    expect(order()).toEqual(["now", "next"]);
+    show("house", () => ({ ...house, reason: null, needs: [{ id: "need.water", labelKey: "service.clean_water.name", met: false, stateKey: "ui.inspector.need.failing.carried" }] }));
+    expect(order()).toEqual(["now", "next"]);
+    expect(find("inspector").textContent).toContain("Чистая водаНе хватает: её приносит водонос");
   });
 
   it("building: reason first when idle, workers, the walker it has out, footer actions", () => {

@@ -25,7 +25,8 @@ import { houseNeedsModel } from "./houseNeeds";
 import { questionSample } from "./question";
 import { signNotes } from "./signWords";
 import { createGroundwater, harvestMonthKey, span, townFacts, waterReach, type TownFacts } from "./townFacts";
-import { fieldFacts } from "./townSteps";
+import { hallWithoutHands } from "./idleHall";
+import { fieldFacts, sownTooLate } from "./townSteps";
 import { createWaiting, stepWaitsForRings, type WaitingMemory } from "./waiting";
 
 /** Samples of guidance sent to the interface per second: cards and steps are not fast numbers. */
@@ -336,7 +337,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       ? doneFold.fold(missionGuide({
           town: town(nowMs), lotReach, wellReach, harvestMonth, moveHint: !viewWasMoved, groundwaterNear: content.flood.groundwaterDistance,
           plotReach, roadByPlain: roadByPlain(nowMs), ...pressing(),
-          ...(ownWay ? { own: { content, fields: fieldFacts(town(nowMs), view.city().population, goalPeople) } } : {}),
+          ...(ownWay ? { own: { content, fields: fieldFacts(town(nowMs), view.city().population, goalPeople), tooLate: sownTooLate(view, content), idleHall: hallWithoutHands(view, content) } } : {}),
           ...(view.flood.active ? { plotsOnSureGround: surePlots(nowMs) } : {}),
           ...(postAsked(town(nowMs), content.risk.markerAt) ? { fire: { risk: town(nowMs).fireRiskTop, cap: content.risk.eventAt } } : {}),
           ...(view.mission.councilGrainWaiting > 0 && content.goods[view.mission.councilGrainGood] !== undefined

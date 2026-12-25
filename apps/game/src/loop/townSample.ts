@@ -18,6 +18,7 @@ import type {
 } from "@rc/ui";
 
 import { careCause, HEALTH_PARTS, healthHelp, moodHelp, partPoints, type CareLine } from "../refbook/careFacts";
+import { hallWithoutHands } from "../guide/idleHall";
 import type { GoodPicture } from "./cityReadings";
 
 const MOOD_MAX = 100;
@@ -66,7 +67,9 @@ export function createTownReader({ view, content, mission, picture }: TownReader
     const faults: ReasonLine[] = [];
     const houses = cord.housesOn + cord.housesOff;
     if (now.hall === "none") faults.push({ key: "council.fault.noHall", params: { building: { key: nameOf(town.taxHall) } } });
-    if (now.hall === "idle") faults.push({ key: "council.fault.idleHall", params: { building: { key: nameOf(town.taxHall) } }, ...place(find((slot) => buildings.kind[slot] === town.taxHall)) });
+    const unmanned = hallWithoutHands(view, content);
+    if (unmanned !== null) faults.push({ key: "council.fault.hallNoHands", params: { building: { key: unmanned.building }, sector: { key: unmanned.sector } }, showMe: { page: "hands" } });
+    else if (now.hall === "idle") faults.push({ key: "council.fault.idleHall", params: { building: { key: nameOf(town.taxHall) } }, ...place(find((slot) => buildings.kind[slot] === town.taxHall)) });
     // Under the limit stands a purse for which the Council lent once more (`lentWhenNone`): a loan that the tax pays back, no fault.
     const lent = city.debtLimit - city.funds;
     const loan: ReasonLine | null = lent > 0 ? { key: "council.loan", params: { rings: { key: "ui.status.rings", count: lent } } } : null;

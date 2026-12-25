@@ -266,6 +266,8 @@ export interface HintSample {
   /** Screen point in CSS pixels: where the pointer is. */
   readonly x: number;
   readonly y: number;
+  /** One building in hand: the sides of its outline on the screen, in CSS pixels. The hint stands beside it, not on it. */
+  readonly beside?: { readonly left: number; readonly right: number };
   /** Why the gesture would be refused, or null when it would be accepted. */
   readonly reasonKey: TextKey | null;
   readonly reasonParams?: TextParams;
@@ -353,6 +355,8 @@ export interface NeedLine {
   readonly labelKey: TextKey;
   readonly labelParams?: TextParams;
   readonly met: boolean;
+  /** What is said beside the name instead of "there" or "missing". */
+  readonly stateKey?: TextKey;
   readonly showMe?: ShowMeTarget;
 }
 

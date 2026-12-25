@@ -18,6 +18,7 @@ import { guide, letter, placeLabel, setGuideDismissed, setLetterOpen, type Guide
 import * as store from "../store";
 import { t } from "../text/runtime";
 import { voice } from "../voice"; // voice
+import { CouncilLink } from "./CouncilLink";
 import { CategoryGlyph, CheckGlyph, CloseGlyph } from "./glyphs";
 import { lowWindow, tallWindow } from "../windowClass";
 import { PennantGlyph, SheetGlyph, StepsGlyph } from "./guidanceGlyphs";
@@ -127,6 +128,8 @@ export function Guide() {
             <CategoryGlyph category={category} />
           </button>
         )}
+        {/* On a phone the sheet covers the line by itself. */}
+        {sample.page === undefined ? null : <CouncilLink page={sample.page} />}
         <button type="button" class={`${plate.button} ${styles.close}`} data-testid="guide-dismiss" aria-label={t("guide.dismiss")} title={t("guide.dismiss")} onClick={() => setGuideDismissed(true)}>
           <CloseGlyph />
         </button>

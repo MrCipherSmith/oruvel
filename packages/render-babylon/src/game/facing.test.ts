@@ -21,6 +21,10 @@ describe("the heading of a building", () => {
     expect(headingOf(grid([6, 5]), one(2, 3, 0), 0)).toBe(0);
     expect(headingOf(grid([6, 5], [4, 3]), one(2, 3, 0), 0)).toBe(2);
     expect(buildingFacing(grid([4, 3]), 4, 4, 2, 3)).toBe(2);
+    // With a gap to the road it looks at the nearest one all the same, and at one beside it first.
+    for (const [road, turns] of [[[4, 7], 0], [[1, 4], 1], [[4, 2], 2], [[8, 5], 3]] as const) expect(headingOf(grid(road), one(2, 2, 0), 0), String(road)).toBe(turns);
+    expect(headingOf(grid([4, 7], [3, 4]), one(2, 2, 0), 0)).toBe(1);
+    expect(headingOf(grid([0, 4]), one(2, 2, 0), 0)).toBe(0);
   });
 
   it("is the player's once one is chosen, wherever the roads are", () => {

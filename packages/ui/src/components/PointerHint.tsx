@@ -43,6 +43,21 @@ export function hintVerdict(hint: HintSample): "refused" | "warned" | "allowed" 
   return hint.reasonKey !== null ? "refused" : hint.warningKey !== undefined ? "warned" : "allowed";
 }
 
+/** The hint's room beside the outline of a building: its widest and the gap, in the interface's rem. */
+const HINT_ROOM_REM = 17.5;
+
+/**
+ * Where the hint stands: at the pointer, or beside the outline of the building in hand, on the
+ * right while there is room and else on the left, so that nobody turns a thing they cannot see.
+ */
+function hintPlace(hint: HintSample): { readonly side: "pointer" | "right" | "left"; readonly x: number } {
+  const at = { side: "pointer", x: hint.x } as const;
+  if (hint.beside === undefined || typeof window === "undefined") return at;
+  const room = HINT_ROOM_REM * (Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+  if (hint.beside.right + room <= window.innerWidth) return { side: "right", x: hint.beside.right };
+  return hint.beside.left >= room ? { side: "left", x: window.innerWidth - hint.beside.left } : at;
+}
+
 export function PointerHint() {
   const hint = store.hint.value;
   // A draft stands where a tap put it: its bar says these words in a fixed place (DraftBar).
@@ -51,14 +66,16 @@ export function PointerHint() {
   const verdict = hintVerdict(hint);
   // The refusal message took this place under the pointer, and says the same reason.
   if (verdict === "refused" && store.refusal.value !== null && refusalBelow(store.refusal.value)) return null;
+  const { side, x } = hintPlace(hint);
   return (
     <div
       class={styles.hint}
+      data-side={side}
       data-testid="pointer-hint"
       data-verdict={verdict}
       data-reason={hint.reasonKey ?? ""}
       data-warning={verdict === "warned" ? hint.warningKey : ""}
-      style={{ "--rc-at-x": `${hint.x}px`, "--rc-at-y": `${hint.y}px` }}
+      style={{ "--rc-at-x": `${x}px`, "--rc-at-y": `${hint.y}px` }}
     >
       {verdict === "allowed" ? null : <WarnGlyph />}
       <HintWords hint={hint} />

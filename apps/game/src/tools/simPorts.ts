@@ -52,6 +52,7 @@ import { createDemolishCount } from "./clearing";
 import { PLACE_NONE, PLACE_POOR, PLACE_ROAD_FIRST, placeMarks } from "./placeMarks";
 import type { ClearingUndo, RewindSim } from "./clearingUndo";
 import type { Placement, ReasonCode, TileRect, ToolCommands, ToolPreview, ToolSink, ToolState, ToolWorld } from "./ports";
+import { neighbourLines } from "../guide/spoils";
 import { createToolController, type ToolCommandResult, type ToolController } from "./toolMachine";
 import { ENTRY_REACH_TILES, type ToolTunables } from "./tunables";
 
@@ -136,7 +137,7 @@ export function createSimToolWorld(view: SimView, content: ContentDb): ToolWorld
     },
     road(id) {
       const road = content.roads[roadIndex(id)];
-      return road === undefined ? null : { nameKey: road.nameKey, cost: road.cost };
+      return road === undefined ? null : { nameKey: road.nameKey, cost: road.cost, ...(road.paving === null ? {} : { paveReach: road.paving.radius }) };
     },
     checkBuilding: (id, x, y, turn) => ground(view.canPlaceBuilding(id, x, y, turn)),
     warnBuilding: (id, x, y, turn) => view.placementWarning(id, x, y, turn),
@@ -243,6 +244,8 @@ export interface SimToolsOptions {
   readonly onMarks?: (marks: Uint8Array | null) => void;
   /** Where a tile is drawn, as shares of the view's width and height (0..1 is on screen): lets a refusal say on which side the marked ground lies. */
   readonly whereOnScreen?: (x: number, y: number) => { readonly x: number; readonly y: number };
+  /** The middle of a tile (fractions allowed) in CSS pixels of the window: lets the hint stand beside the outline of the building in hand. */
+  readonly tileToClient?: (x: number, y: number) => { readonly x: number; readonly y: number };
   /** Told whether the tool in hand places something that needs level ground: the view then outlines the terraces. */
   readonly onLevelGround?: (needed: boolean) => void;
   /** The renderer's "follow this walker or townsperson". */
@@ -272,7 +275,25 @@ export interface HintExtras {
   readonly ground?: readonly FloodLine[];
   /** For a refusal about the ground: where the marks lie (`explainRefusal`). */
   readonly where?: TextKey;
+  /** One building in hand: the sides of its outline on the screen. */
+  readonly beside?: { readonly left: number; readonly right: number };
 }
+
+type OnScreen = (x: number, y: number) => { readonly x: number; readonly y: number };
+const cornersOnScreen = (rect: TileRect, tileToClient: OnScreen): readonly { readonly x: number; readonly y: number }[] =>
+  [rect.x - 0.5, rect.x + rect.w - 0.5].flatMap((x) => [rect.y - 0.5, rect.y + rect.h - 0.5].map((y) => tileToClient(x, y)));
+
+/** The sides of a footprint's outline on the screen, whatever way the view is turned. */
+export function outlineSides(rect: TileRect, tileToClient: OnScreen): { readonly left: number; readonly right: number } {
+  const across = cornersOnScreen(rect, tileToClient).map((at) => at.x);
+  return { left: Math.min(...across), right: Math.max(...across) };
+}
+
+/** CSS pixels of ground left free between an outline and the bar under it. */
+const OVER_BAR_PX = 12;
+/** By how many CSS pixels the view has to move up for a footprint to lie over a bar whose upper edge is at `top`; 0 when it does already. */
+export const hiddenUnder = (rect: TileRect, tileToClient: OnScreen, top: number): number =>
+  Math.max(0, Math.max(...cornersOnScreen(rect, tileToClient).map((at) => at.y)) + OVER_BAR_PX - top);
 
 /** How much a drag lays now, or null where one thing is placed: what fits is counted, as the price counts it. */
 function amountOf(preview: ToolPreview, content: ContentDb | undefined): NonNullable<HintSample["amount"]> | null {
@@ -315,6 +336,7 @@ export function hintOf(
   const amount = amountOf(preview, content);
   return {
     x: at.x, y: at.y,
+    ...(more.beside === undefined ? {} : { beside: more.beside }),
     reasonKey: reason === null ? null : (reason.key as TextKey),
     ...(reason?.params === undefined ? {} : { reasonParams: reason.params }),
     ...(warning !== null
@@ -487,13 +509,15 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       shown = preview;
       options.onPreview?.(preview);
       const rect = preview !== null && preview.tool === "plot" && preview.valid && plotKind(preview.id) ? preview.pieces[0] : undefined;
+      const spoils = content !== undefined && preview !== null && preview.valid && preview.tool === "building" && preview.pieces[0] !== undefined ? neighbourLines(view, content, preview.id, preview.pieces[0]) : [];
       const lots = preview !== null && preview.valid && (preview.tool === "lots" || preview.tool === "building") && houseKind(preview.id) ? lotLines(preview) : [];
       bridge.setHint(hintOf(preview, ghostAt, content, {
         // A loan beyond the limit (`lentWhenNone`) is told as one: what is left is counted to the town's own limit.
         purse: hasPurse ? { funds: view.funds, debtLimit: Math.max(view.funds - view.spendable(inHand.kind === "road" ? null : inHand.id), view.city().debtLimit) } : null,
         ...(preview === null || preview.valid || marks === null ? {} : { where: whereMarks(preview.pieces[0]) }),
+        ...(preview?.tool !== "building" || preview.pieces[0] === undefined || options.tileToClient === undefined ? {} : { beside: outlineSides(preview.pieces[0], options.tileToClient) }),
         ...(rect === undefined
-          ? lots.length === 0 ? {} : { ground: lots }
+          ? lots.length + spoils.length === 0 ? {} : { ground: [...lots, ...spoils] }
           : { ground: floodOutlook.ghostLines(rect, view.plotGround(preview?.id ?? "", rect.x, rect.y, rect.x + rect.w - 1, rect.y + rect.h - 1)) }),
       }));
       updateReach();

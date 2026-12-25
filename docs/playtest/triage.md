@@ -18,7 +18,7 @@ A finding told by several players is one row; the ids in the first column are th
 | 2B D-4 | S3 | Reload in a headless browser loses up to 10 s at 1x | declined: D_save_cadence (10 s autosave; page-hide save covers a real browser) | |
 | 1B D-2, 2B §3a | S3 | Narrow or low windows push the guide and dock out of reach | fixed: D_drag_gives_up (1024 wide), D_touch_see_and_reach (low) | |
 | 1B D-3, D-8 | S3 | A drag cannot be given up; release over a panel builds | fixed: D_drag_gives_up | |
-| 2V D-7 | S4 | A road drag ending under the guide builds nothing and says nothing | declined: D_drag_gives_up (a release over a panel builds nothing) | |
+| 2V D-7 | S4 | A road drag ending under the guide builds nothing and says nothing | declined: D_drag_gives_up (a release over a panel builds nothing); it says so since D_evening_player_mission_2 | |
 | 1B D-4, 1E D-7 | S3 | Demolish cannot be undone; no question for goods or long roads | fixed: D_clearing_undo | |
 | 1B D-6 | S4 | Any key closes the letter and also does its own job | fixed: `guide/letterKeys.ts` | |
 | 1F D-7, 1V D-9, 2E D-2 | S3 | The clock runs under the Council's letter; first Space does not pause | fixed: D_state_cards_count_now, `guidance.test.ts`; round 3 saw the clock stand | |
@@ -148,6 +148,32 @@ A finding told by several players is one row; the ids in the first column are th
 | O-15 | - | Figures hard to tell apart at far zoom | said fixed: D_figures_own_code replaced them; not judged again | owner's check, then M5 |
 | O-16 | - | Sown-field icon vanishes on a dark panel | open | M5: icon sheet review |
 | O-17 | - | Two drawings of the same glyphs | open | M5: one sheet |
+
+## Mission 2, round 1: evening builder
+
+Source: `mission-2-round-1/evening-builder.md` (2026-12-25). "Fixed" was looked at in the browser at 1280x800, 402x874 and 667x375 unless the row says otherwise; the session was not replayed.
+
+| Id | Sev | Finding | State | Proposal for open |
+|---|---|---|---|---|
+| D-1 | S3 | The harvest mows itself: reapers on one plot of eight | fixed: D_reapers_on_every_plot, `tools/settler/src/harvestWatch.test.ts` | |
+| D-2 | S3 | The hunger of year 2 is explained when it is too late | fixed: D_evening_player_mission_2 | |
+| D-3 | S3 | "Food is missing" above "food for 3 months"; the same alarm twice | fixed: D_evening_player_mission_2 | |
+| D-4 | S3 | "Water: there" and "water: missing" in one panel | fixed: D_evening_player_mission_2 | |
+| D-5 | S3 | The clay pit spoils its neighbours and nobody says so | fixed: D_evening_player_mission_2 (card and pointer looked at; the Herald's advice and the count of houses by tests only) | |
+| D-6 | S3 | A long stretch of paving is refused with an untrue reason | fixed: D_evening_player_mission_2 | rule: pave the part that is allowed? |
+| D-7 | S3 | A drag let go over a strip of the interface builds nothing, without a word | fixed: D_evening_player_mission_2 (it says so; still builds nothing, D_drag_gives_up) | |
+| D-8 | S3 | The hall gets no hands, no tax comes, nobody leads to the arrows | fixed: D_evening_player_mission_2 | rule: hands for a new hall first? |
+| D-9 | S3 | The hint or the phone's bar hides what is placed | fixed: D_evening_player_mission_2 | |
+| D-10 | S3 | What a house lacks is below the edge of its panel | fixed: D_evening_player_mission_2 (at 1280x800; on a phone the first missing things show, the rest is scrolled to) | |
+| D-11 | S4 | A new building keeps an old heading | fixed: D_evening_player_mission_2 (cause was another: no road touched it) | |
+| D-12 | S4 | The goal "150" reads as houses | fixed: D_evening_player_mission_2 | |
+| D-13 | S4 | Icons without words | open | a word under the pointer for the strip, the goals and the dashed cells of the dock |
+| D-14 | S4 | Two names for one need | fixed: D_evening_player_mission_2 | |
+| D-15 | S4 | "Pleasant place: there" is odd Russian | fixed: D_evening_player_mission_2 | |
+| D-16 | S4 | "Workers 56 %" beside "4 of 4"; "Sown" while it is cut | fixed: D_evening_player_mission_2 | |
+| D-17 | S4 | Too much text at the pointer | fixed: D_evening_player_mission_2 (about half as long; warnings stay bold, 1F D-1) | |
+| D-18 | S4 | The Herald's stack: titles wrap round "Show", cut-off slips | open | "Show" in the row under the text; slips of the same kind joined into one |
+| D-19 | S4 | Strips vanish in one blink at the turn of the month, carts stand inside one another | fixed: D_reapers_on_every_plot (a long line of carts can still overlap in part) | |
 
 ## Open "fix now", by value to a player
 

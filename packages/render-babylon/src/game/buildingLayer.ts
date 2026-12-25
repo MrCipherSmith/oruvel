@@ -14,12 +14,12 @@ import type { KitModel } from "../spike/kitGlb.js";
 import { buildSoup } from "../spike/primitives.js";
 import { buildingFacing, headingOf, modelSide } from "./facing.js";
 import { footprintTop, tileTop, type GroundField } from "./groundMath.js";
-import { carriedTile, plotFront, reapedTile, type TileLook } from "./harvest.js";
+import { carriedTile, plotFront, reapedTile, sheavesOn, TILE_RIPE, type TileLook } from "./harvest.js";
 import { InstanceSet, createSourceMesh, type SourceGeometry } from "./instanceSet.js";
 import type { GameKit } from "./kit.js";
 import { roofPoint, type RoofPoint } from "./signPlan.js";
 import { worksNow } from "./posts.js";
-import { BUILDING_MODELS, buildingModelFile, buildingStage, cropIsRipe, harvestLies, rubbleModelFile, secondBuild, type PlotMonths, type StageFacts } from "./modelTable.js";
+import { BUILDING_MODELS, buildingModelFile, buildingStage, cropIsRipe, harvestLies, PLOT_STATE_CUT, rubbleModelFile, secondBuild, type PlotMonths, type StageFacts } from "./modelTable.js";
 
 /** A plot at its harvest: `key` changes when a tile does. */
 interface PlotHarvest {
@@ -69,6 +69,8 @@ export class BuildingLayer {
   private readonly fallbackHex: string;
   private readonly storeLevels: readonly number[];
   private readonly sheafUnits: number;
+  /** The last day of the ripe month on which a plot with a standing crop had hands, by building id. */
+  private readonly cutTo = new Map<number, number>();
   /** Per slot: how a house of the lowest tier was seen last (0 other, 1 empty, 2 awaited, 3 lived in). */
   private seen = new Uint8Array(64);
   private total = 0;
@@ -322,6 +324,7 @@ export class BuildingLayer {
       set.clear();
     }
     this.records.clear();
+    this.cutTo.clear();
     this.total = 0;
     const buildings = this.view.buildings;
     for (let slot = 0; slot < buildings.slots; slot++) {
@@ -378,19 +381,26 @@ export class BuildingLayer {
     const { monthIndex, dayIndex } = this.view.date();
     const ripe = cropIsRipe(state, monthIndex, plot.harvestMonth);
     const stock = ripe ? 0 : buildings.stockTotal(slot);
-    if (!ripe && !harvestLies(state, stock)) return null;
+    // While its carters are on the road an emptied plot is still bared tile by tile.
+    if (!ripe && !harvestLies(state, stock) && !(state === PLOT_STATE_CUT && monthIndex === plot.harvestMonth)) return null;
     const x = buildings.x[slot] ?? 0;
     const y = buildings.y[slot] ?? 0;
     const w = buildings.w[slot] ?? 1;
     const h = buildings.h[slot] ?? 1;
     const front = plotFront(this.view.grid, x, y, w, h);
     const days = this.content.calendar.daysPerMonth;
-    // In the harvest month itself the crop still stands for the hours until its plot is looked at.
-    const day = monthIndex < plot.harvestMonth ? dayIndex : days - 1;
-    const sheaves = Math.ceil(stock / this.sheafUnits);
+    // In the harvest month itself the crop still lies as it was cut for the hours until its plot is looked at.
+    let day = monthIndex < plot.harvestMonth ? dayIndex : days - 1;
+    if (ripe) {
+      // Nobody there, nothing cut: the grain stays as it was when the last hands left.
+      const id = buildings.idAt(slot);
+      if (buildings.workers(slot) === 0) day = Math.min(day, this.cutTo.get(id) ?? -1);
+      else this.cutTo.set(id, day);
+    } else if (this.cutTo.size > 0) this.cutTo.delete(buildings.idAt(slot));
+    const sheaves = sheavesOn(Math.ceil(stock / this.sheafUnits), w * h, monthIndex === plot.harvestMonth ? dayIndex : days);
     return {
-      key: 1 + front + 4 * (ripe ? day : days + Math.min(sheaves, w * h)),
-      tile: (tx, ty) => (ripe ? reapedTile(x, y, w, h, front, day, days, tx, ty) : carriedTile(x, y, w, h, front, sheaves, tx, ty)),
+      key: 1 + front + 4 * (ripe ? day + 1 : days + 1 + sheaves),
+      tile: (tx, ty) => (!ripe ? carriedTile(x, y, w, h, front, sheaves, tx, ty) : day < 0 ? { stage: TILE_RIPE, turns: 0 } : reapedTile(x, y, w, h, front, day, days, tx, ty)),
     };
   }
 

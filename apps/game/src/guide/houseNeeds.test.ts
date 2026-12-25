@@ -1,11 +1,12 @@
 // The inspector's answer about a house: will its people stay, since when, and what would
 // mend what it lacks. Houses come from a real simulation; the town around them is given.
-import type { Command, HouseAnswer } from "@rc/sim-core";
+import type { Command, HouseAnswer, HouseNeed, NeedLine } from "@rc/sim-core";
 import { describe, expect, it } from "vitest";
 
 import ru from "../../../../packages/content/text/ru.json";
 import { content, mapFromRows, rowPath, testSim } from "../loop/testSupport";
 import { houseNeedsModel, type HouseNeedsFacts } from "./houseNeeds";
+import { needWords } from "./needWords";
 import { townFacts, type TownFacts } from "./townFacts";
 
 const catalogue: Readonly<Record<string, string>> = ru;
@@ -108,17 +109,30 @@ describe("what a house needs", () => {
 
   it("tells of a house about to fall a step with the need and the months left", () => {
     const from = house([road, lotNear, well], 1);
-    const falling: HouseAnswer = { ...from.house, warning: true, failingNeed: "need.food", checksUntilFall: 2 };
+    const need = (id: HouseNeed, met: boolean, more: Partial<NeedLine> = {}): NeedLine => ({ need: id, met, good: -1, service: -1, have: met ? 1 : 0, want: 1, ...more });
+    const falling: HouseAnswer = { ...from.house, warning: true, failingNeed: "need.food", checksUntilFall: 2, needs: [need("need.water", true), need("need.food", false)] };
     expect(houseNeedsModel(facts({ house: falling, town: from.town }))).toMatchObject({
       state: "warning", verdictKey: "guide.house.verdict.falling",
       verdictParams: { need: { key: "need.food" }, months: { key: "guide.span.months", count: 2 } },
       sinceKey: "guide.house.since.checks", sinceParams: { count: content.housing.fallGraceMonths - 2, limit: content.housing.fallGraceMonths },
     });
+    // Everything is there again, and the core counts only at the month's end: no word against the lines below it (evening builder D-3).
+    const back: HouseAnswer = { ...falling, needs: falling.needs.map((line) => ({ ...line, met: true })) };
+    expect(houseNeedsModel(facts({ house: back, town: from.town }))).toMatchObject({ state: "fine", verdictKey: "guide.house.verdict.recovering", sinceKey: null });
+  });
+
+  it("calls a need by one name: clean water by the one who carries it, a good and a service by their own (evening builder D-4, D-14, D-15)", () => {
+    const line = (need: HouseNeed, more: Partial<NeedLine> = {}): NeedLine => ({ need, met: false, good: -1, service: -1, have: 0, want: 1, ...more });
+    expect(needWords(content, line("need.water"))).toEqual({ labelKey: "need.water" });
+    expect(needWords(content, line("need.water", { have: 1, want: 2 }))).toEqual({ labelKey: "service.clean_water.name", stateKey: "ui.inspector.need.failing.carried" });
+    expect(needWords(content, line("need.good", { good: 0 }))).toEqual({ labelKey: content.goods[0]?.nameKey });
+    expect(needWords(content, line("need.service", { service: 0 }))).toEqual({ labelKey: content.services[0]?.nameKey });
+    expect(needWords(content, line("need.desirability", { met: true }))).toEqual({ labelKey: "need.desirability", stateKey: "ui.inspector.need.enough" });
   });
 
   it("has every sentence it can say in the catalogue", () => {
     const keys = [
-      "guide.house.verdict.leaving", "guide.house.verdict.falling", "guide.house.verdict.waterOnly", "guide.house.verdict.foodOnly", "guide.house.verdict.rising",
+      "guide.house.verdict.leaving", "guide.house.verdict.falling", "guide.house.verdict.recovering", "ui.inspector.need.failing.carried", "ui.inspector.need.enough", "guide.house.verdict.waterOnly", "guide.house.verdict.foodOnly", "guide.house.verdict.rising",
       "guide.house.verdict.content", "guide.house.verdict.vacant", "guide.house.verdict.awaited", "guide.house.verdict.noOneComes", "guide.house.verdict.noWay",
       "guide.house.since.days", "guide.house.since.checks", "guide.house.water.yes", "guide.house.water.no", "guide.house.food.yes", "guide.house.food.low", "guide.house.food.no",
       "guide.fix.well", "guide.fix.wellNoGroundwater", "guide.fix.food.plot", "guide.fix.food.granary", "guide.fix.food.stall", "guide.fix.food.harvest", "guide.fix.food.wait", "guide.fix.food.vendor",

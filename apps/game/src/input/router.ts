@@ -77,6 +77,8 @@ export interface ToolInput {
   release(tile: Tile | null, mods: GestureMods): void;
   /** The drag was taken away (pointer cancel, window blur): nothing is placed. */
   abort(): void;
+  /** The player let the drag go over a panel or outside the window: nothing is placed, and that is said. Without it the drag is aborted. */
+  letGoOffMap?(): void;
   /** A click on the map with the inspect tool: select what is there, or clear the selection. */
   click(tile: Tile | null): void;
   /** A modifier changed while nothing else moved. */
@@ -592,7 +594,8 @@ export function createInputRouter(deps: RouterDeps): InputRouter {
       if (kind === "tool") {
         // Let go over a panel or outside the window: the drag is given up.
         if (event.onMap) tools.release(aim(event.x, event.y), modsOf(event));
-        else tools.abort();
+        else if (tools.letGoOffMap === undefined) tools.abort();
+        else tools.letGoOffMap();
       } else if (kind === "press") {
         tools.click(view.pickTile(event.x, event.y));
       } else if (kind === "cancelOrPan") {

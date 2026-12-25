@@ -28,9 +28,10 @@
 // Hunger and thirst go before it: while a month of either is counted, the line says what is
 // missing now (`lack`).
 
-import type { BuildCategoryId, GuideSample, GuideStep, TextParams } from "@rc/ui";
+import type { BuildCategoryId, CouncilPage, GuideSample, GuideStep, TextParams } from "@rc/ui";
 import type { ContentDb, TextKey } from "@rc/content";
 
+import type { IdleHall } from "./idleHall";
 import { span, type TownFacts } from "./townFacts";
 import { TOWN_STEPS, cutOffOf, missingOf, wordsOf, type FieldFacts } from "./townSteps";
 
@@ -115,7 +116,13 @@ export interface GuideFacts {
    * (townSteps.ts), its step of the plot counts the fields its people need, and its first
    * watch post is lent.
    */
-  readonly own?: { readonly content: ContentDb; readonly fields: FieldFacts };
+  readonly own?: {
+    readonly content: ContentDb; readonly fields: FieldFacts;
+    /** A plot made now is cut only next year (`sownTooLate`). */
+    readonly tooLate?: boolean;
+    /** The tax hall stands idle for want of hands: the step of the purse is then open again and leads to the page of hands. */
+    readonly idleHall?: IdleHall | null;
+  };
 }
 
 interface StepLine {
@@ -125,6 +132,8 @@ interface StepLine {
   readonly lineKey: TextKey;
   readonly lineParams?: TextParams;
   readonly category: BuildCategoryId;
+  /** The page of the town's sheet where the line is acted upon, in place of the dock category. */
+  readonly page?: CouncilPage;
 }
 
 function steps(facts: GuideFacts): StepLine[] {
@@ -175,7 +184,8 @@ function steps(facts: GuideFacts): StepLine[] {
       : facts.own !== undefined && town.plots > 0
         ? {
             id: "plot", nameKey: "guide.step.plot.name", done: facts.own.fields.have >= facts.own.fields.need, category: "water_food",
-            lineKey: "guide.step.plot.more", lineParams: { have: facts.own.fields.have, need: facts.own.fields.need, ...facts.own.fields.goal },
+            lineKey: facts.own.tooLate === true ? "guide.step.plot.more.late" : "guide.step.plot.more",
+            lineParams: { feeds: facts.own.fields.feeds, here: facts.own.fields.people, have: facts.own.fields.have, need: facts.own.fields.need, ...month, ...facts.own.fields.goal },
           }
       : facts.own !== undefined
         ? { id: "plot", nameKey: "guide.step.plot.name", done: false, lineKey: "guide.step.plot.own", lineParams: { ...month, reach: span("tiles", facts.plotReach ?? 0), ...facts.own.fields.goal }, category: "water_food" }
@@ -191,13 +201,16 @@ function steps(facts: GuideFacts): StepLine[] {
       id: "post", nameKey: "guide.step.post.name", done: town.posts > 0, category: "care",
       ...(facts.fire === undefined ? { lineKey: facts.own === undefined ? "guide.step.post" : "guide.step.post.lent" } : { lineKey: "guide.step.post.risk", lineParams: { risk: facts.fire.risk, cap: facts.fire.cap } }),
     },
-    ...(facts.own === undefined ? [] : ownSteps(facts.own.content, town)),
+    ...(facts.own === undefined ? [] : ownSteps(facts.own.content, town, facts.own.idleHall ?? null)),
   ];
 }
 
 /** What a town that pays its own way needs beside a hamlet (townSteps.ts). */
-function ownSteps(content: ContentDb, town: TownFacts): StepLine[] {
+function ownSteps(content: ContentDb, town: TownFacts, idleHall: IdleHall | null): StepLine[] {
   return TOWN_STEPS.map((step): StepLine => {
+    if (step.id === "purse" && idleHall !== null) {
+      return { id: step.id, nameKey: "guide.step.purse.name", done: false, category: "care", page: "hands", lineKey: "guide.step.purse.noHands", lineParams: { building: { key: idleHall.building }, sector: { key: idleHall.sector } } };
+    }
     const cutOff = cutOffOf(step, town);
     if (cutOff !== null) return { id: step.id, nameKey: `guide.step.${step.id}.name`, done: false, category: "roads", lineKey: "guide.step.cutOff", lineParams: { building: { key: wordsOf(content, cutOff.id).name } } };
     const missing = missingOf(step, town);
@@ -226,7 +239,7 @@ export function missionGuide(facts: GuideFacts, dismissed: boolean): GuideSample
   if (current === undefined) return { steps: list, current: null, lineKey: facts.own === undefined ? "guide.done" : "guide.done.own", ...hint, category: null, dismissed };
   return {
     steps: list, current: current.id, lineKey: current.lineKey, ...(current.lineParams === undefined ? {} : { lineParams: current.lineParams }),
-    ...hint, category: current.category, dismissed,
+    ...hint, category: current.page === undefined ? current.category : null, ...(current.page === undefined ? {} : { page: current.page }), dismissed,
   };
 }
 

@@ -8,9 +8,11 @@
 // together; from the first on it names the next one that is missing, with that building's own purpose.
 //
 // The step of the plot is no longer done with one field: a town of 600 needs ten to twelve, and one
-// that learns it at 500 starves (check 2). So it opens again when the fields feed fewer than live here.
+// that learns it at 500 starves (check 2). So it opens again when the fields feed fewer than live here
+// or are on their way, and says both numbers while a plot can still be made for the harvest (evening builder D-2).
 
 import type { ContentDb, TextKey } from "@rc/content";
+import type { SimView } from "@rc/sim-core";
 import type { BuildCategoryId } from "@rc/ui";
 
 import type { TownFacts } from "./townFacts";
@@ -28,6 +30,8 @@ export const TOWN_STEPS: readonly TownStep[] = [
   { id: "yard", kinds: [{ id: "carrier_station", category: "water_food" }, { id: "clay_pit", category: "materials_workshops" }, { id: "kiln", category: "materials_workshops" }] },
 ];
 
+/** The state of a plot with a crop on it (`PlotForecast.state`). */
+const SOWN = 1;
 /** A field of the usual size is 4 by 4 tiles: what the texts call one field. */
 export const FIELD_SIDE = 4;
 export const FIELD_TILES = FIELD_SIDE * FIELD_SIDE;
@@ -44,17 +48,54 @@ export const FEEDS_LEAST = 50;
 
 export const fieldsFor = (people: number, feeds: number): number => Math.ceil(people / feeds);
 
+/**
+ * People the town's plots feed for a year, as they lie today: a plot that is sown by the core's own
+ * forecast (the number its panel shows), any other by the rule of thumb, because its fertility is
+ * told only once the flood has been there. In the month of the sowing the forecast is taken with a
+ * full crew: the hands are still being shared out then, and the word would come and go with them.
+ */
+export function fieldFeeds(view: SimView, content: ContentDb): number {
+  const { buildings } = view;
+  const perUnit = content.housing.foodResidentsPerUnitMonth / content.calendar.months.length;
+  const { monthIndex } = view.date();
+  let feeds = 0;
+  for (let slot = 0; slot < buildings.slots; slot++) {
+    const kind = content.buildings[buildings.kind[slot] ?? -1];
+    const plot = buildings.alive[slot] === 1 && kind?.role === "farm_plot" ? view.plot(slot) : null;
+    if (plot === null) continue;
+    const sowing = monthIndex === content.calendar.seasons[kind?.plot?.growSeason ?? -1]?.firstMonth;
+    feeds += plot.state === SOWN ? (sowing ? Math.floor(plot.expectedFullCrew * perUnit) : plot.feedsResidents) : Math.floor((plot.tiles * FIELD_FEEDS) / FIELD_TILES);
+  }
+  return feeds;
+}
+
+/** True from the last month of the growing season until the year ends: a plot made now is cut a year later. */
+export function sownTooLate(view: SimView, content: ContentDb): boolean {
+  const { seasons } = content.calendar;
+  const grow = content.buildings.find((kind) => kind.plot !== null)?.plot?.growSeason ?? -1;
+  const { seasonIndex, monthIndex } = view.date();
+  const lastMonth = seasons.slice(0, grow + 1).reduce((sum, season) => sum + season.monthCount, 0) - 1;
+  return grow >= 0 && (seasonIndex > grow || monthIndex >= lastMonth);
+}
+
 export interface FieldFacts {
   /** Fields of the usual size the town has, rounded down, and as many as its people need. */
   readonly have: number;
   readonly need: number;
+  /** People the plots feed for a year, and people who live here or are on their way: what the texts set against each other. */
+  readonly feeds: number;
+  readonly people: number;
   /** For the mission's goal: the people, and the fewest and the most fields for them. */
   readonly goal: { readonly people: number; readonly from: number; readonly to: number };
 }
 
-export function fieldFacts(town: Pick<TownFacts, "fieldTiles">, residents: number, goalPeople: number): FieldFacts {
+export function fieldFacts(town: Pick<TownFacts, "fieldTiles" | "fieldFeeds" | "coming">, residents: number, goalPeople: number): FieldFacts {
+  const have = Math.floor(town.fieldTiles / FIELD_TILES);
+  const people = residents + town.coming;
+  const feeds = town.fieldFeeds;
   return {
-    have: Math.floor(town.fieldTiles / FIELD_TILES), need: fieldsFor(residents, FIELD_FEEDS),
+    // Counted from what the fields there are will really give: a field that gives little needs another beside it.
+    have, need: feeds >= people ? fieldsFor(people, FIELD_FEEDS) : have + fieldsFor(people - feeds, FIELD_FEEDS), feeds, people,
     goal: { people: goalPeople, from: fieldsFor(goalPeople, FEEDS_MOST), to: fieldsFor(goalPeople, FEEDS_LEAST) },
   };
 }

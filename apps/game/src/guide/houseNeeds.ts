@@ -15,6 +15,7 @@ import type { ContentDb, TextKey } from "@rc/content";
 import type { HouseAnswer } from "@rc/sim-core";
 import type { HouseNeedLine, HouseNeedsSample, TextParams } from "@rc/ui";
 
+import { lacksNow, needWords } from "./needWords";
 import { houseSupply, span, type TownFacts } from "./townFacts";
 
 export interface HouseNeedsFacts {
@@ -103,9 +104,11 @@ export function houseNeedsModel(facts: HouseNeedsFacts): HouseNeedsSample {
     };
   }
   if (house.warning && house.failingNeed !== null) {
+    const lack = lacksNow(house);
+    if (lack === null) return { state: "fine", verdictKey: "guide.house.verdict.recovering", sinceKey: null, lines };
     const failed = housing.fallGraceMonths - house.checksUntilFall;
     return {
-      state: "warning", verdictKey: "guide.house.verdict.falling", verdictParams: { need: { key: house.failingNeed }, months: span("months", house.checksUntilFall) },
+      state: "warning", verdictKey: "guide.house.verdict.falling", verdictParams: { need: { key: needWords(content, lack).labelKey }, months: span("months", house.checksUntilFall) },
       sinceKey: "guide.house.since.checks", sinceParams: { count: failed, limit: housing.fallGraceMonths },
       lines,
     };

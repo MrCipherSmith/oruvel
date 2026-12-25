@@ -40,6 +40,8 @@ import { TOOL_TUNABLES, type ToolTunables } from "./tunables";
 export const SHELL_REASONS = {
   nothingToUndo: "reject.undo.nothing",
   notYet: "ui.refuse.notYet",
+  letGoOffMap: "ui.refuse.letGoOffMap",
+  pavingTooLong: "ui.refuse.pavingTooLong",
   plotTooSmall: "ui.refuse.plotTooSmall",
   plotTooLarge: "ui.refuse.plotTooLarge",
   cannotAfford: "ui.refuse.cannotAfford",
@@ -51,6 +53,8 @@ export const SHELL_REASONS = {
 
 /** The core's word for ground that takes the building and only wants a road: the faint marks. */
 const WANTS_ROAD: ReasonCode = "reject.building.tooFarFromRoad";
+/** The core's word for a tile with no house near it that is worth a paved street. */
+const PAVING_FAR: ReasonCode = "reject.road.pavingNeedsHouses";
 
 /** The outcome of a command, as the loop reports it (`CommandResult` of the loop fits). */
 export interface ToolCommandResult {
@@ -204,6 +208,10 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
       piece.x === refused.x && piece.y === refused.y ? { ...piece, valid: false, reason: refused.reason } : piece);
     const blocked = firstBlocked(pieces);
     const reason = blocked?.reason ?? refused?.reason ?? (fresh === 0 ? SHELL_REASONS.roadNothingToDo : null);
+    // "No such house nearby" is untrue of a stretch that passes one: then the part that can be paved is told.
+    if (reason === PAVING_FAR && road.paveReach !== undefined && fresh > 0) {
+      return { preview: priced(pieces, fresh * road.cost, SHELL_REASONS.pavingTooLong, { count: fresh, total: single.filter((piece) => piece.existing !== true).length, reach: { key: "guide.span.tiles", count: road.paveReach } }, true), at: blocked === undefined ? to : cornerOf(blocked), path };
+    }
     return { preview: priced(pieces, fresh * road.cost, reason, undefined, true), at: blocked === undefined ? to : cornerOf(blocked), path };
   };
 
@@ -577,6 +585,14 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
     abort() {
       gesture = null;
       show();
+    },
+    letGoOffMap() {
+      const given = gesture !== null && plan()?.preview.valid === true;
+      gesture = null;
+      // Nothing is aimed at until the pointer is over the map again: the word stays until then.
+      hoverTile = null;
+      show();
+      if (given) sink.refuse(SHELL_REASONS.letGoOffMap, null);
     },
     click(tile) {
       sink.select(tile === null ? null : world.thingAt(tile));
