@@ -342,3 +342,6 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - Buildings can be turned, on `feat/turn-buildings` (`D_turn_buildings`): the draft on a phone and the
   building in hand with a button or R, a standing one from its panel. The heading is part of the state:
   save version 12, both golden replays made anew with the proof that only the new column differs.
+- On a low window of 667 px the status and the goals no longer overlap: the folded goals, which keep
+  the residents since `D_residents_once`, get the room they need, and the time control goes to the
+  second row. The browser walk of the desk controls follows `D_one_press_tools`.

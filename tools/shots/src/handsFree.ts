@@ -317,11 +317,9 @@ export async function runHandsFreeShots(args: ReadonlyMap<string, string>): Prom
     if ((await count(id("inspector"))) !== 1) fail("a click on the ground did not open its panel");
     await page.keyboard.press("Digit1");
     await sleep(200);
-    if ((await count(id("build-tray"))) !== 1) fail("the key of the roads did not open their tray");
-    await page.keyboard.press("KeyF");
-    await sleep(300);
     now = await facts();
-    if (now.tool !== "road" || (await count(id("build-tray"))) !== 0) fail(`the card's key did not take the road and fold the tray (in hand "${now.tool}")`);
+    // The roads are one entry: their key takes the tool without a tray (D_one_press_tools).
+    if (now.tool !== "road" || (await count(id("build-tray"))) !== 0) fail(`the key of the roads did not take the road at once (in hand "${now.tool}")`);
     const panelStays = (await count(id("inspector"))) === 1;
     const rightClick = async (): Promise<void> => {
       await page.mouse.move(middle.x + 40, middle.y + 40);
