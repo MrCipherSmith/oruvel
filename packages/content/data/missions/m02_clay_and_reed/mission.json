@@ -7,6 +7,7 @@
   "briefingKey": "mission.m02_clay_and_reed.briefing",
   "map": { "id": "soku_bend", "hash": "b3c4894c", "width": 112, "height": 112 },
   "start": { "year": 1, "month": "mudfoot", "day": 1, "funds": 800, "councilPaysWages": false },
+  "questions": null,
   "treasury": {
     "yearlyAllowance": 0,
     "lowFundsBelow": 150,
