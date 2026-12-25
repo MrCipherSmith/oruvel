@@ -65,7 +65,7 @@ function connect(start: Partial<GameMenuState> = {}): void {
       };
     },
     setOpen: note("setOpen"), saveAs: note("saveAs"), quickSave: note("quickSave"), quickLoad: note("quickLoad"), keepCopy: note("keepCopy"),
-    toTitle: note("toTitle"), loadSave: note("loadSave"), exportSave: note("exportSave"), deleteSave: note("deleteSave"), importSave: note("importSave"),
+    toTitle: note("toTitle"), beginMission: note("beginMission"), loadSave: note("loadSave"), exportSave: note("exportSave"), deleteSave: note("deleteSave"), importSave: note("importSave"),
     dismissStorageNotice: note("dismissStorageNotice"), dismissNotice: note("dismissNotice"), noticeAction: note("noticeAction"),
   };
   send = (patch) => {
@@ -375,6 +375,26 @@ describe("the front screens beside the menu", () => {
     expect(find("save-row-city-1/quick/0").textContent).toContain("Быстрое сохранение");
     expect(find("saves-city-city-1").querySelector("h2, h3")?.textContent).toMatch(/, город 1$/);
     expect(find("saves-city-city-2").querySelector("h2, h3")?.textContent).toMatch(/, город 2$/);
+    expect(takeMissingKeys()).toEqual([]);
+  });
+});
+
+describe("the other towns in the menu", () => {
+  it("goes on with another town, begins a mission that waits, and does not offer to begin a town anew", () => {
+    connect({
+      towns: [{ saveId: "city-1/auto/1", townKey: "mission.m01_first_furrow.town", year: 5, dayOfYear: 3 }],
+      offered: [
+        { id: "m02_clay_and_reed", titleKey: "mission.m02_clay_and_reed.title" },
+        { id: "m01_first_furrow", titleKey: "mission.m01_first_furrow.title", begun: true },
+      ],
+    });
+    click("menu-button");
+    expect(find("menu-town-0").textContent).toMatch(/^Продолжить: Навеф.*год 5$/);
+    expect(query("menu-mission-m01_first_furrow")).toBeNull();
+    calls = [];
+    click("menu-mission-m02_clay_and_reed");
+    click("menu-town-0");
+    expect(calls).toEqual(["beginMission m02_clay_and_reed", "loadSave city-1/auto/1"]);
     expect(takeMissingKeys()).toEqual([]);
   });
 });

@@ -44,6 +44,8 @@ export interface UiHandle {
   openCategory(): BuildCategoryId | null;
   /** True while a confirmation, the victory card or the menu is open: the router then gives it every key and pointer event. */
   modalOpen(): boolean;
+  /** True when the last press closed an open note: a finger's tap on the map has then done its work, and opens nothing. */
+  pressClosedNote(): boolean;
   /** The Almanac's key: opens the book (at the entry about a refusal just seen, else at its contents) or closes it. */
   toggleBook(): void;
   /** The key of the town's sheet: opens it at its first page, or closes it. Nothing in a town without one. */
@@ -90,11 +92,15 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
     const kind = (event as PointerEvent).pointerType;
     return kind === "touch" || kind === "pen" ? kind : "mouse";
   };
+  let closedNote = false;
   const onPress = (event: Event): void => {
     const kind = kindOf(event);
     store.pointerKind.value = kind;
     // Not a press on the refusal's own "how it works": the button would be gone before the click.
     const target = event.target;
+    // A press outside an open note closes it, also one on the map. What opened the note closes it by itself.
+    closedNote = store.statusNote.value !== null && !(target instanceof Element && target.closest('[data-note-box], [aria-expanded="true"]') !== null);
+    if (closedNote) store.statusNote.value = null;
     if (kind === "touch" && !(target instanceof Element && target.closest("[data-refusal-link]") !== null)) dismissRefusal();
   };
   // A mouse that moves is a mouse again, without a press: its hint follows it at once.
@@ -116,6 +122,7 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
     foldTray,
     openCategory: () => store.openCategory.value,
     modalOpen: () => store.confirm.value !== null || store.victory.value !== null || menuPage.value !== "closed" || bookOpen(),
+    pressClosedNote: () => closedNote,
     toggleBook,
     toggleCouncil: toggleCouncilSheet,
     openMenu: () => showMenuPage("menu"),

@@ -16,7 +16,7 @@
 import type { CalendarDef } from "@rc/content";
 import { explainFailure, type Revive, type SaveFailure, type SaveService, type SaveStamp, type SaveStorage, type SlotKind } from "@rc/save";
 import type { SaveDoc } from "@rc/sim-core";
-import type { GameMenuBridge, GameMenuState, SaveNoticeSample } from "@rc/ui";
+import type { GameMenuBridge, GameMenuState, OfferedMission, SaveNoticeSample } from "@rc/ui";
 
 import { checkpointRing, freeManualSlot, quickSaveOf, quickSlot, type MissionNames } from "./cities";
 import { copyFileName, createFrontBridge, type FilePort, type FrontNotice } from "./frontBridge";
@@ -36,6 +36,10 @@ export interface SaveSessionOptions<S> {
   readonly files: FilePort;
   /** The folder of the running city (`cities.ts`). */
   readonly folder: string;
+  readonly missionId: string;
+  /** The later missions the player has reached, and what fetches one: as for the title (`frontBridge.ts`). */
+  readonly offered?: () => Promise<readonly OfferedMission[]>;
+  readonly prepare?: (missionId: string) => Promise<unknown>;
   /** The save the running city was opened from, or null for a new city. */
   readonly openedFrom: string | null;
   /** The town as it is at this moment, copied before the call returns, and what its envelope says. */
@@ -98,6 +102,8 @@ export function createSaveSession<S>(options: SaveSessionOptions<S>): SaveSessio
     return {
       cities: list.cities,
       storageNotice: list.storageNotice,
+      ...(list.towns === undefined ? {} : { towns: list.towns }),
+      ...(list.offered === undefined ? {} : { offered: list.offered }),
       quickSave: quickSaveOf(list.cities, folder),
       notice,
       quill,
@@ -180,7 +186,9 @@ export function createSaveSession<S>(options: SaveSessionOptions<S>): SaveSessio
   // city" means: leave the running one for it.
   const front = createFrontBridge<S>({
     saves, storage: options.storage, calendar: options.calendar, version: options.version, missions: options.missions,
-    revive: options.revive, files,
+    revive: options.revive, files, running: options.missionId,
+    ...(options.offered === undefined ? {} : { offered: options.offered }),
+    ...(options.prepare === undefined ? {} : { prepare: options.prepare }),
     open(start) {
       void leaveFor(start.kind === "new" ? { kind: "new", ...(start.mission === undefined ? {} : { mission: start.mission }) } : { kind: "load", slotId: start.loaded.slotId }, start.kind === "new" ? undefined : start.loaded.slotId);
     },
@@ -299,6 +307,9 @@ export function createSaveSession<S>(options: SaveSessionOptions<S>): SaveSessio
       },
       toTitle() {
         void leaveFor({ kind: "title" });
+      },
+      beginMission(missionId) {
+        if (!leaving) front.newGame(missionId);
       },
       loadSave(saveId) {
         if (!leaving) front.loadSave(saveId);

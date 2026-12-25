@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 
 import { AUTOSAVE_RING_SIZE } from "@rc/save";
 
-import { autosaveRing, checkpointRing, folderOf, freeManualSlot, goodNewestFirst, listCities, manualPrefix, newestGood, nextCityFolder, quickSaveOf, quickSlot } from "./cities";
+import type { SaveCity, SaveEntry } from "@rc/ui";
+
+import { autosaveRing, checkpointRing, folderOf, freeManualSlot, goodNewestFirst, listCities, manualPrefix, newestGood, nextCityFolder, quickSaveOf, quickSlot, townsBeside } from "./cities";
 import { content, damage, fromNewerVersion, missions, revive, stampOf, testStore, town } from "./testSupport";
 import { SAVE_TUNABLES } from "./tunables";
 
@@ -110,5 +112,24 @@ describe("listCities", () => {
     const cities = listCities(await indexOf(store), calendar, missions);
     expect(quickSaveOf(cities, "city-1")?.id).toBe("city-1/quick/0");
     expect(quickSaveOf(cities, "city-2")).toBeNull();
+  });
+});
+
+describe("townsBeside", () => {
+  const save = (id: string, savedAtMs: number, condition: SaveEntry["condition"] = "good"): SaveEntry => ({ id, kind: "auto", year: 2, dayOfYear: 3, population: 40, playSeconds: 60, savedAtMs, condition });
+  const one = "mission.m01_first_furrow.title";
+  const two = "mission.m02_clay_and_reed.title";
+  const cities: SaveCity[] = [
+    { id: "city-3", townKey: "mission.m02_clay_and_reed.town", missionKey: two, saves: [save("c/2", 30, "damaged"), save("c/1", 25)] },
+    { id: "city-2", townKey: "mission.m01_first_furrow.town", missionKey: one, saves: [save("b/1", 20)] },
+    { id: "city-1", townKey: "mission.m01_first_furrow.town", missionKey: one, saves: [save("a/1", 10)] },
+    { id: "city-0", townKey: "ui.saves.city.unknown", missionKey: "ui.saves.mission.unknown", saves: [save("z/1", 5)] },
+  ];
+
+  it("gives of every other mission the newest save that loads", () => {
+    expect(townsBeside(cities, two).map((town) => town.saveId)).toEqual(["b/1"]);
+    expect(townsBeside(cities, one).map((town) => town.saveId)).toEqual(["c/1"]);
+    expect(townsBeside(cities, null).map((town) => town.saveId)).toEqual(["c/1", "b/1"]);
+    expect(townsBeside([], null)).toEqual([]);
   });
 });

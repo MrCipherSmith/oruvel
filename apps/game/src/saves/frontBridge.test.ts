@@ -413,6 +413,15 @@ describe("a later mission of the front bridge", () => {
     expect(f.opened).toEqual([{ kind: "new", folder: "city-1", mission: second.id }]);
   });
 
+  it("says of a mission with a town among the saves that it was begun", async () => {
+    const store = testStore();
+    await played(store);
+    const first: OfferedMission = { id: "m01", titleKey: "mission.m01.title" };
+    const f = setup(store, undefined, { offered: () => Promise.resolve([first, second]) });
+    await f.bridge.idle();
+    expect(f.bridge.state().offered).toEqual([{ ...first, begun: true }, second]);
+  });
+
   it("that cannot be fetched is said, and nothing is opened", async () => {
     const f = setup(testStore(), undefined, { prepare: () => Promise.reject(new Error("no network")) });
     f.bridge.newGame(second.id);

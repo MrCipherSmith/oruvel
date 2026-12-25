@@ -8,9 +8,9 @@
 // cluster has no cell of its own, and the goal opens the people's note, here under the plate.
 //
 // When the plate does not fit in its place it folds: the residents stay, and one short button
-// stands for all goals and opens their note. After the victory, when the player stays, the core has no goals any more: the
-// plate then says that the mission is done and keeps the numbers the goals were about.
-// Without a mission nothing is drawn.
+// stands for all goals and opens their note. After the victory, when the player stays, the core
+// has no goals any more: the plate then says that the mission is done and keeps the numbers the
+// goals were about. Without a mission nothing is drawn.
 
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 
@@ -24,6 +24,7 @@ import { PennantGlyph } from "./guidanceGlyphs";
 import styles from "./GoalPills.module.css";
 import plate from "./plate.module.css";
 import { CouncilLink } from "./CouncilLink";
+import { NoteClose } from "./NoteClose";
 import { PeopleNote } from "./PeopleNote";
 import { BookLink } from "./RefBook";
 
@@ -121,7 +122,8 @@ function DoneMark() {
 function GoalsNote({ shown, done }: { readonly shown: readonly Shown[]; readonly done: boolean }) {
   if (store.statusNote.value !== "goals") return null;
   return (
-    <div class={`${plate.plate} ${styles.note}`} role="status" data-testid="goals-note">
+    <div class={`${plate.plate} ${styles.note}`} role="status" data-testid="goals-note" data-note-box="yes">
+      <NoteClose />
       <p class={styles.noteTitle}>{t(done ? "ui.goals.done.note" : "ui.goals.label")}</p>
       {shown.map((goal) => (
         <div key={goal.id} class={styles.noteGoal} data-note-goal={goal.id}>

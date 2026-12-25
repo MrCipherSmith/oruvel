@@ -14,7 +14,7 @@ import {
 } from "@rc/ui";
 
 import { AUTOSAVE_TUNABLES, createAutosaver } from "./autosave";
-import { missionAfter, missionNames, noteWin, victoryLetterOf } from "./campaign";
+import { CAMPAIGN, missionAfter, missionNames, noteWin, offeredMissions, readWon, victoryLetterOf } from "./campaign";
 import { createFloodOutlook } from "./guide/floodOutlook";
 import { createGuidance } from "./guide/guidance"; // guidance
 import { createSignPointer } from "./guide/signPointer"; // signs over buildings
@@ -601,7 +601,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     }),
     now: () => browserClock.now(),
     settings: () => settings.input, // the scroll, the edge and the pace are the page's settings
-    onTap: (x, y) => signPointer.tap(x, y),
+    onTap: (x, y) => ui.pressClosedNote() || signPointer.tap(x, y),
     bounds: () => canvas.getBoundingClientRect(),
     // A draft left by a tap: the interface shows its bar. A twist: the camera buttons blink.
     onDraft: (draft) => bridge.setDraft(draft),
@@ -683,6 +683,9 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     revive: reviveWithItsMission,
     files: browserFiles(),
     folder: start.city.folder,
+    missionId: mission.id,
+    offered: async () => offeredMissions(params.allMissions ? CAMPAIGN.map((one) => one.id) : await readWon(start.storage)),
+    prepare: loadMission,
     openedFrom: opened?.slotId ?? null,
     snapshot,
     maySave: () => mayReplaceSaves && maySave(crash),

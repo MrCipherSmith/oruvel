@@ -31,6 +31,7 @@ import { windowClass } from "../windowClass";
 import { PersonGlyph, RingsGlyph, TrendGlyph, type Trend } from "./glyphs";
 import plate from "./plate.module.css";
 import { CouncilLink } from "./CouncilLink";
+import { NoteClose } from "./NoteClose";
 import { PeopleNote } from "./PeopleNote";
 import { BookLink } from "./RefBook";
 import styles from "./StatusCluster.module.css";
@@ -141,7 +142,8 @@ function StatusNote() {
   if (open === "people") return store.peopleAmongGoals.value ? null : <PeopleNote class={styles.note ?? ""} />;
   if (open === null || lines.length === 0) return null;
   return (
-    <div class={`${plate.plate} ${styles.note}`} role="status" data-testid="status-note" data-note={open}>
+    <div class={`${plate.plate} ${styles.note}`} role="status" data-testid="status-note" data-note={open} data-note-box="yes">
+      <NoteClose />
       {lines.map((line, index) => (
         <p key={index} class={styles.noteLine}>{line}</p>
       ))}

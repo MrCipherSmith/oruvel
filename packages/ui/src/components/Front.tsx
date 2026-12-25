@@ -79,6 +79,7 @@ export function Front({ bridge, state, screen, timeZone }: Props) {
         calendar={bridge.calendar}
         version={bridge.version}
         continueSave={current.continueSave}
+        towns={current.towns ?? []}
         onContinue={(saveId) => bridge.continueGame(saveId)}
         offered={current.offered ?? []}
         onNewGame={(missionId) => bridge.newGame(missionId)}

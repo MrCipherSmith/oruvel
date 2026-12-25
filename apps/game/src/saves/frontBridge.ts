@@ -18,7 +18,7 @@ import type { CalendarDef, TextKey } from "@rc/content";
 import { explainFailure, type LoadedSave, type Revive, type SaveActivity, type SaveFailure, type SaveService, type SaveStorage } from "@rc/save";
 import type { FrontBridge, FrontState, OfferedMission, SaveCity, SaveEntry, TextParams } from "@rc/ui";
 
-import { folderOf, goodNewestFirst, listCities, manualPrefix, newestGood, nextCityFolder, type MissionNames } from "./cities";
+import { folderOf, goodNewestFirst, listCities, manualPrefix, newestGood, nextCityFolder, townsBeside, type MissionNames } from "./cities";
 
 /** The meta key under which the browser's answer about protecting the storage is kept. */
 export const PROTECTION_META = "storage.protection";
@@ -62,6 +62,8 @@ export interface FrontBridgeOptions<S> {
   readonly protect?: () => Promise<boolean | null>;
   /** The later missions the player has reached (campaign.ts). Left out: none is offered. */
   readonly offered?: () => Promise<readonly OfferedMission[]>;
+  /** The mission of the running town, which the menu does not offer again. Left out: nothing runs, this is the title. */
+  readonly running?: string;
   /** Fetches what a mission needs before its city is opened; throws when it cannot. */
   readonly prepare?: (missionId: string) => Promise<unknown>;
   /** The player chose a city. */
@@ -168,9 +170,13 @@ export function createFrontBridge<S>(options: FrontBridgeOptions<S>): StoreFront
       return;
     }
     const cities = listCities(index.value, calendar, missions);
-    const offered = (await options.offered?.()) ?? [];
+    const reached = (await options.offered?.()) ?? [];
+    const offered = reached.filter((mission) => mission.id !== options.running).map((mission): OfferedMission =>
+      cities.some((city) => city.missionKey === mission.titleKey) ? { id: mission.id, titleKey: mission.titleKey, begun: true } : { id: mission.id, titleKey: mission.titleKey });
+    const here = options.running === undefined ? (goodNewestFirst(cities)[0]?.city.missionKey ?? null) : (missions(options.running)?.missionKey ?? null);
+    const towns = townsBeside(cities, here);
     state = {
-      continueSave: newestGood(cities), cities, storageNotice: protection !== null && protection.granted !== true && !protection.dismissed,
+      continueSave: newestGood(cities), cities, ...(towns.length === 0 ? {} : { towns }), storageNotice: protection !== null && protection.granted !== true && !protection.dismissed,
       ...(offered.length === 0 ? {} : { offered }),
     };
     listener?.(state);

@@ -6,13 +6,14 @@ import type { Sim } from "@rc/sim-core";
 
 import { autosaveRing, checkpointRing, quickSlot } from "./cities";
 import { createSaveSession } from "./session";
+import type { OfferedMission } from "@rc/ui";
 import type { StartIntent } from "./startPlan";
-import { content, damage, fakeTimer, memoryFiles, missions, revive, stampOf, testStore, town, type TestStore } from "./testSupport";
+import { MISSION, content, damage, fakeTimer, memoryFiles, missions, revive, stampOf, testStore, town, type TestStore } from "./testSupport";
 import { SAVE_TUNABLES } from "./tunables";
 
 const FOLDER = "city-1";
 
-function setup(options: { store?: TestStore; openedFrom?: string | null; sim?: Sim } = {}) {
+function setup(options: { store?: TestStore; openedFrom?: string | null; sim?: Sim; missionId?: string; offered?: readonly OfferedMission[] } = {}) {
   const store = options.store ?? testStore();
   const files = memoryFiles();
   const time = fakeTimer();
@@ -33,6 +34,8 @@ function setup(options: { store?: TestStore; openedFrom?: string | null; sim?: S
   const session = createSaveSession<Sim>({
     saves: store.saves, storage: store.storage, calendar: content.calendar, version: "test-build", missions, revive, files,
     folder: FOLDER,
+    missionId: options.missionId ?? MISSION,
+    offered: () => Promise.resolve(options.offered ?? []),
     openedFrom: options.openedFrom ?? null,
     snapshot: (slotKind, name) => ({ doc: sim.serialize(), stamp: stampOf(sim, slotKind, world.written++, name) }),
     maySave: () => world.maySave,
@@ -326,5 +329,32 @@ describe("the menu and its notices", () => {
     const index = await other.saves.list();
     const loaded = await other.saves.load((index.ok ? index.value.slots[0]?.slotId : undefined) ?? "", revive);
     expect(loaded.ok && loaded.value.value.hash()).toBe(f.sim.hash());
+  });
+});
+
+describe("the way to another town", () => {
+  const second: OfferedMission = { id: "m02_clay_and_reed", titleKey: "mission.m02_clay_and_reed.title" };
+
+  it("offers a mission that was reached, and saves the town before it leaves for it", async () => {
+    const f = setup({ offered: [second] });
+    await f.session.idle();
+    expect(f.menu().offered).toEqual([second]);
+    f.session.menu.beginMission?.(second.id);
+    await f.session.idle();
+    expect(f.steps).toEqual(["flush while paused", "leave for new"]);
+    expect(f.left).toEqual([{ kind: "new", mission: second.id }]);
+  });
+
+  it("offers no town of the running mission, and the newest of another one", async () => {
+    const store = testStore();
+    await store.saves.autosave(autosaveRing(FOLDER), town(8, 10).serialize(), stampOf(town(8, 10), "auto", 100));
+    const same = setup({ store });
+    await same.session.idle();
+    expect(same.menu().towns).toBeUndefined();
+    // From a town of the second mission the first one's town is there to go back to.
+    const later = setup({ store, missionId: second.id, offered: [second] });
+    await later.session.idle();
+    expect(later.menu().towns?.map((one) => one.saveId)).toEqual([`${FOLDER}/auto/0`]);
+    expect(later.menu().offered).toBeUndefined();
   });
 });

@@ -309,3 +309,7 @@ This repository starts from one commit, so the earlier steps are listed here onc
   commit before it builds the models, and one test looked for the models of mission 2 among those of
   the commit before. The test is gone (the production build asks the same at the right time), the
   release script builds the models first, and the limit for one test is 120 seconds.
+- Three things the owner met on a phone, on `feat/one-residents-count`: the number of residents stands
+  once, among the goals (`D_residents_once`); every note under the top bar has a cross and closes at
+  a press outside it (`D_note_closes`); the menu and the title offer the other town and the mission
+  that waits (`D_towns_to_choose`).

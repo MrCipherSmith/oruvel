@@ -141,6 +141,21 @@ export function newestGood(cities: readonly SaveCity[]): ContinueSave | null {
   return { saveId: first.save.id, townKey: first.city.townKey, year: first.save.year, dayOfYear: first.save.dayOfYear };
 }
 
+/**
+ * The towns to go on with beside one: of every other mission the newest save that loads. An
+ * older town of the same mission is in the list of saves only. `except`: the mission's title key.
+ */
+export function townsBeside(cities: readonly SaveCity[], except: TextKey | null): ContinueSave[] {
+  const seen = new Set<TextKey>(except === null ? [UNKNOWN_MISSION] : [UNKNOWN_MISSION, except]);
+  const towns: ContinueSave[] = [];
+  for (const { city, save } of goodNewestFirst(cities)) {
+    if (seen.has(city.missionKey) || save.year === null || save.dayOfYear === null) continue;
+    seen.add(city.missionKey);
+    towns.push({ saveId: save.id, townKey: city.townKey, year: save.year, dayOfYear: save.dayOfYear });
+  }
+  return towns;
+}
+
 /** The quick save of a city, or null when there is none that can be loaded. */
 export function quickSaveOf(cities: readonly SaveCity[], folder: string): SaveEntry | null {
   const slot = quickSlot(folder);

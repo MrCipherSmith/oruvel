@@ -124,6 +124,26 @@ describe("the goals' plate", () => {
     expect(cells()[0]?.closest("[data-goal]")).toBeNull();
   });
 
+  it("closes an open note by its cross and by a press anywhere outside it, after the victory too", () => {
+    set({ goals: [], missionDone: { figures: [{ id: "population-0", kind: "population", labelKey: "goal.population.label", value: 251 }] } });
+    const touch = (target: Element): void => void act(() => void target.dispatchEvent(new Event("pointerdown", { bubbles: true })));
+    for (const [opener, note] of [["[data-goals-done]", "goals-note"], ['[data-goal="population-0"]', "status-note"]] as const) {
+      press(opener);
+      touch(find(`[data-testid="${note}"]`));
+      expect(statusNote.value).not.toBeNull();
+      press('[data-testid="note-close"]');
+      expect(statusNote.value).toBeNull();
+      press(opener);
+      // What opened the note closes it with its own click: the press before it leaves the note alone.
+      touch(find(opener));
+      expect(statusNote.value).not.toBeNull();
+      expect(ui?.pressClosedNote()).toBe(false);
+      touch(document.body);
+      expect(ui?.pressClosedNote()).toBe(true);
+      expect(root.querySelector(`[data-testid="${note}"]`)).toBeNull();
+    }
+  });
+
   it("keeps the room of the target's digits free, so that a growing number moves nothing", () => {
     set({ goals: [{ ...people, value: 3 }] });
     expect(find('[data-goal="population-0"] [data-room]').dataset["room"]).toBe("250");

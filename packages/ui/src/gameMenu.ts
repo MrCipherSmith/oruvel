@@ -7,7 +7,7 @@
 import { batch, signal } from "@preact/signals";
 import type { CalendarDef, TextKey } from "@rc/content";
 
-import type { SaveCity, SaveEntry } from "./front";
+import type { ContinueSave, OfferedMission, SaveCity, SaveEntry } from "./front";
 import { closeSettingsLayer, settingsPage } from "./settings";
 import type { TextParams } from "./text/format";
 
@@ -31,6 +31,10 @@ export interface GameMenuState {
   /** Every save in the store, grouped by city, as on the saves screen of the title. */
   readonly cities: readonly SaveCity[];
   readonly storageNotice: boolean;
+  /** The towns of the other missions to go on with, as on the title. */
+  readonly towns?: readonly ContinueSave[];
+  /** Later missions that can be begun, as on the title. */
+  readonly offered?: readonly OfferedMission[];
   /** The quick save of this town, or null when there is none to load. */
   readonly quickSave: SaveEntry | null;
   readonly notice: SaveNoticeSample | null;
@@ -59,6 +63,8 @@ export interface GameMenuBridge {
   /** Writes the town as it is now to a file, without the store (FR-SAVE-10). */
   keepCopy(): void;
   toTitle(): void;
+  /** Saves the town and begins a mission of those offered. */
+  beginMission?(missionId: string): void;
   loadSave(saveId: string): void;
   exportSave(saveId: string): void;
   /** Called only after the player confirmed. */

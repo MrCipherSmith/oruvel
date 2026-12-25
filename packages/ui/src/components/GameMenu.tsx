@@ -68,6 +68,19 @@ function MenuList() {
       </h2>
       <ul class={styles.entries}>
         <Entry id="menu-resume" glyph="forward" label={t("ui.menu.resume")} first onSelect={() => showMenuPage("closed")} />
+        {/* The other towns, and a mission that waits (D_towns_to_choose) */}
+        {(state.towns ?? []).map((town, index) => (
+          <Entry
+            key={town.saveId} id={`menu-town-${String(index)}`} glyph="forward" label={t("ui.title.town", { town: { key: town.townKey } })}
+            {...(calendar === undefined ? {} : { note: gameDateText(calendar, town.year, town.dayOfYear) })} onSelect={() => menuPort()?.loadSave(town.saveId)}
+          />
+        ))}
+        {(state.offered ?? []).filter((mission) => mission.begun !== true).map(({ id, titleKey }) => (
+          <Entry
+            key={id} id={`menu-mission-${id}`} glyph="forward" label={t("ui.title.mission", { mission: { key: titleKey } })}
+            note={t(state.canSave ? "ui.menu.toTitle.note" : "ui.menu.toTitle.unsaved")} onSelect={() => menuPort()?.beginMission?.(id)}
+          />
+        ))}
         <Entry id="menu-save-as" glyph="manual" label={t("ui.menu.saveAs")} disabled={!state.canSave} {...(off === undefined ? {} : { note: off })} onSelect={() => showMenuPage("name")} />
         <Entry id="menu-quick-save" glyph="manual" label={t("ui.menu.quickSave")} cap={state.hotkeys.quickSave} disabled={!state.canSave} onSelect={quickSave} />
         <Entry id="menu-quick-load" glyph="import" label={t("ui.menu.quickLoad")} cap={state.hotkeys.quickLoad} note={quickNote} disabled={quick === null} onSelect={() => showMenuPage("quickLoad")} />

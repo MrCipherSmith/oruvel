@@ -123,6 +123,21 @@ describe("title screen", () => {
     expect(text("title-version")).toBe("Version 1.2.0");
   });
 
+  it("offers the town of every other mission, a mission that waits, and one to begin again", () => {
+    show({
+      towns: [{ saveId: "city-2/auto/0", townKey: "mission.m02_clay_and_reed.town", year: 2, dayOfYear: 0 }],
+      offered: [{ id: "m02_clay_and_reed", titleKey: "mission.m02_clay_and_reed.title", begun: true }],
+      onNewGame: (id) => calls.push(`new ${id ?? ""}`),
+    });
+    expect(buttons()).toEqual(["title-continue", "title-town-0", "title-mission-m02_clay_and_reed", "title-new", "title-load", "title-settings"]);
+    expect(text("title-town-0")).toMatch(/^Продолжить: .*год 2$/);
+    expect(text("title-mission-m02_clay_and_reed")).toMatch(/^«.*» заново$/);
+    act(() => find("title-town-0").click());
+    act(() => find("title-mission-m02_clay_and_reed").click());
+    expect(calls).toEqual(["continue city-2/auto/0", "new m02_clay_and_reed"]);
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
   it("holds no picture of its own: that stands under the root and outlives the screen (title/titlePicture.ts)", () => {
     show();
     expect(root.querySelector("img, picture, canvas, image")).toBeNull();

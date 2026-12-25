@@ -61,11 +61,15 @@ export interface ContinueSave {
 export interface OfferedMission {
   readonly id: string;
   readonly titleKey: TextKey;
+  /** A town of this mission is among the saves: beginning it is beginning again. */
+  readonly begun?: boolean;
 }
 
 export interface FrontState {
   /** Null when there is no save that can be loaded. */
   readonly continueSave: ContinueSave | null;
+  /** The newest good save of each other mission: the towns to go on with beside that one. Left out while there is none. */
+  readonly towns?: readonly ContinueSave[];
   readonly cities: readonly SaveCity[];
   /** Show the one-time notice about how the browser keeps saves (FR-SAVE-11). */
   readonly storageNotice: boolean;

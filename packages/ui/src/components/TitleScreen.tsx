@@ -20,6 +20,8 @@ export interface TitleScreenProps {
   /** The most recent good save, or null when there is none. */
   readonly continueSave: ContinueSave | null;
   readonly onContinue: (saveId: string) => void;
+  /** The towns of the other missions, each by its newest good save. */
+  readonly towns?: readonly ContinueSave[];
   /** Later missions that can be begun. */
   readonly offered?: readonly OfferedMission[];
   /** Without an id: the first mission. */
@@ -62,15 +64,16 @@ function Rule() {
   );
 }
 
-export function TitleScreen({ calendar, version, continueSave, offered = [], onContinue, onNewGame, onLoad, onSettings }: TitleScreenProps) {
+export function TitleScreen({ calendar, version, continueSave, towns = [], offered = [], onContinue, onNewGame, onLoad, onSettings }: TitleScreenProps) {
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     first.current?.focus({ preventScroll: true });
   }, []);
-  const entry = (id: string, label: string, onSelect: () => void) => (
+  const entry = (id: string, label: string, onSelect: () => void, note?: string) => (
     <li key={id} class={styles.entryCell}>
       <button type="button" class={`${plate.button} ${styles.entry}`} data-testid={id} onClick={onSelect}>
         {label}
+        {note === undefined ? null : <span class={styles.entryNote}>{note}</span>}
       </button>
     </li>
   );
@@ -110,7 +113,12 @@ export function TitleScreen({ calendar, version, continueSave, offered = [], onC
             </button>
           )}
           <ul class={styles.entries}>
-            {offered.map(({ id, titleKey }) => entry(`title-mission-${id}`, t("ui.title.mission", { mission: { key: titleKey } }), () => onNewGame(id)))}
+            {towns.map((town, index) =>
+              entry(`title-town-${String(index)}`, t("ui.title.town", { town: { key: town.townKey } }), () => onContinue(town.saveId), gameDateText(calendar, town.year, town.dayOfYear)),
+            )}
+            {offered.map(({ id, titleKey, begun }) =>
+              entry(`title-mission-${id}`, t(begun === true ? "ui.title.mission.again" : "ui.title.mission", { mission: { key: titleKey } }), () => onNewGame(id)),
+            )}
             {continueSave === null ? null : entry("title-new", t("ui.title.new"), () => onNewGame())}
             {entry("title-load", t("ui.title.load"), onLoad)}
             {onSettings === undefined ? null : entry("title-settings", t("ui.title.settings"), onSettings)}

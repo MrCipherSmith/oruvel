@@ -182,6 +182,13 @@
   border-block-start: var(--rc-hairline) solid color-mix(in srgb, var(--rc-slot-lime-wash) 22%, transparent);
 }
 
+.entryNote {
+  display: block;
+  font-size: var(--rc-text-m);
+  font-weight: 500;
+  opacity: 0.8;
+}
+
 .entry::before {
   content: "";
   position: absolute;
