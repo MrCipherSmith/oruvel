@@ -320,6 +320,9 @@ function sceneItem(
 export async function tilingItems(builtDir: string): Promise<SheetItem[]> {
   const meshes = await loadBuilt(builtDir);
   const items = sceneItem(meshes, "road_dirt joined", "5x5  ALL SIX PIECES BY PATHPLACEMENT", [5, 5], pathStamps("road_dirt", PATH_PREVIEW_MAP));
+  // A paved row and column among dirt paths: the two kinds have to meet on the tile edge.
+  items.push(...sceneItem(meshes, "road_paved joined to road_dirt", "5x5  PAVED WHERE THE TWO STREETS CROSS", [5, 5], pathStamps("road_dirt", PATH_PREVIEW_MAP).map((stamp) =>
+    stamp.z === 0 || stamp.x === -1 ? { ...stamp, file: stamp.file.replace("road_dirt", "road_paved") } : stamp)));
   for (const state of ["bare", "sown", "growing", "ripe"]) {
     items.push(...sceneItem(
       meshes, `flood_plot_${state} tiled`, "3x2 TILES ON FLOODPLAIN", [3, 2], fillStamps(`flood_plot_${state}`, 3, 2), "floodplain_green",
@@ -391,10 +394,60 @@ export async function tradeItems(builtDir: string): Promise<SheetItem[]> {
     { file: "palm_b", x: 3.5, z: -2 },
     { file: "reed_camp", x: -4, z: 1.5 },
     { file: "basket_weaver", x: -2, z: 1.5 },
-    { file: "kiln", x: 0, z: 1.5 },
+    { file: "kiln_working", x: 0, z: 1.5 },
     { file: "house_lot_tier2", x: 2, z: 1.5 },
     { file: "food_stall_stocked", x: 3.5, z: 2 },
     { file: "rock_a", x: 3.5, z: 1 },
+  ], "floodplain_green");
+}
+
+/**
+ * Everything mission 2 adds, on three streets among the buildings of mission 1 (the
+ * `set_m2.png` sheet). The patch is 16x11 tiles: x from -8 to 8, z from -5.5 to 5.5. Every front
+ * faces +Z, towards the street in front of its row; the first two streets are paved.
+ */
+export async function mission2Items(builtDir: string): Promise<SheetItem[]> {
+  const meshes = await loadBuilt(builtDir);
+  const paths = pathStamps("road_dirt", [
+    "................",
+    "................",
+    "................",
+    "................",
+    "################",
+    "...............#",
+    "...............#",
+    "################",
+    "...............#",
+    "...............#",
+    "################",
+  ]).map((stamp) => (stamp.z < 3 ? { ...stamp, file: stamp.file.replace("road_dirt", "road_paved") } : stamp));
+  return sceneItem(meshes, "mission 2 set together", "16x11  BACK: HALL, GOODS YARD, TRADING COURT, RECKONER, MENDER, HEALER. MIDDLE: HOUSE TIERS 2 TO 4, GARDEN, PALM ROW. FRONT: RIVER TRADES", [16, 11], [
+    ...paths,
+    { file: "steward_hall_working", x: -5.8, z: -3.5 },
+    { file: "goods_yard_half", x: -1.6, z: -3 },
+    { file: "trading_court_stocked", x: 1.6, z: -2.5 },
+    { file: "reckoner_office_working", x: 3.7, z: -2.5 },
+    { file: "mender_yard_working", x: 5.8, z: -2.5 },
+    { file: "healer_hut_working", x: 7.4, z: -2 },
+    { file: "house_lot_tier2", x: -7, z: 0.5 },
+    { file: "house_lot_tier3", x: -5, z: 0.5 },
+    { file: "house_lot_tier3b", x: -3, z: 0.5 },
+    { file: "house_lot_tier4", x: -1, z: 0.5 },
+    { file: "house_lot_tier4b", x: 1, z: 0.5 },
+    { file: "palm_row", x: 2.5, z: 1 },
+    { file: "palm_row", x: 3.5, z: 1 },
+    { file: "garden_bed", x: 2.5, z: 0 },
+    { file: "garden_bed", x: 3.5, z: 0 },
+    { file: "watch_post", x: 4.5, z: 1 },
+    { file: "well", x: 5.5, z: 1 },
+    { file: "food_stall_stocked", x: 6.5, z: 1 },
+    { file: "clay_pit", x: -7, z: 3.5 },
+    { file: "reed_camp", x: -5, z: 3.5 },
+    { file: "basket_weaver", x: -3, z: 3.5 },
+    { file: "kiln_working", x: -1, z: 3.5 },
+    { file: "kiln_idle", x: 1, z: 3.5 },
+    { file: "carrier_station", x: 3, z: 3.5 },
+    { file: "house_lot_tier1", x: 5, z: 3.5 },
   ], "floodplain_green");
 }
 
@@ -426,6 +479,7 @@ const KIT_SHEET_PARAMS: Readonly<Record<string, Readonly<Record<string, number>>
   battered_wall: { top: 1, band: 0.1, bandAt: 0.5 },
   awning: { stripes: 4 },
   frame: { hang: 0.4 },
+  paved_tile: { px: 1 },
 };
 
 /** Sheet items for every kit part with its default params (plus the few above). */

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "reeds",
+  "category": "goods",
+  "footprint": [1, 1],
+  "note": "Reeds (PRD 8.1): two bound bundles of cut reeds. The source of the reeds icon; also a load to show in a yard.",
+  "parts": [
+    { "part": "reed_stack", "rotY": 90, "params": { "len": 0.74, "r": 0.15, "base": 2, "layers": 1}, "slots": { "reed": "reed_green", "alt": "reed_dry", "band": "wood_dark", "end": "linen_undyed"} }
+  ]
+}
