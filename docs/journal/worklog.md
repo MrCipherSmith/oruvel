@@ -251,3 +251,14 @@ This repository starts from one commit, so the earlier steps are listed here onc
   the Herald; beside the overview one is open and the others are chips, so it now counts both.
 - Beside the overview the card of a burning building folded as soon as any later news came. It now
   keeps its place until the player opens another card (`heraldLayout`, `holds`).
+
+## 2026-12-25
+
+- The Council's question is started (`feat/council-question`): once a year the Council asks the town
+  for one thing, and the player takes it on or declines.
+- Browser round 3, the first-time player (`docs/playtest/browser-round-3/first-time-player.md`):
+  184 of 250 residents and 469 of 60 barley late in year 3. The goals in the top bar, the overview,
+  the sign for a missing road and the hunger warning worked. The worst find: stalls say that the
+  granaries are empty while hundreds of units lie in store. Also: a harvest that cannot be carted
+  does not say which cause holds, a click on a white mark can be refused, and good and poor marks
+  for plots look alike. Work on these is started (`fix/round-3-first-time-player`).
