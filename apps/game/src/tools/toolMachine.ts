@@ -27,7 +27,7 @@ import { TOOL_TUNABLES, type ToolTunables } from "./tunables";
 
 /** Reasons the shell itself gives; each is a text key of the catalogues. */
 export const SHELL_REASONS = {
-  nothingToUndo: "ui.refuse.nothingToUndo",
+  nothingToUndo: "reject.undo.nothing",
   notYet: "ui.refuse.notYet",
   plotTooSmall: "ui.refuse.plotTooSmall",
   plotTooLarge: "ui.refuse.plotTooLarge",

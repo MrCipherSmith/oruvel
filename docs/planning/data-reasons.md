@@ -1,0 +1,50 @@
+# Reasons for starting values that the data notes do not give
+
+`FR-ORG-03` asks each data file to say in its header note how its starting values were chosen. The note
+is part of the document that `ContentDb.dataVersion` hashes (`packages/content/src/compile.ts`), and
+saves and replays record that hash. So a correction of wording alone is written here and moved into the
+note with the next change of that file's values.
+
+Written on 2026-12-25 (findings O-3 and O-4 of `docs/m1/originality-review-1.md`). The values are older
+than this text. A reason below says what the value does in this game and why it is kept; it says so
+where no balance run has tried another value. No other game's numbers were consulted.
+
+## Building costs (`buildings/set-1.json`)
+
+The costs are ordered by how often a thing is bought and how much it does, and the whole is closed by
+the money line of PRD 8.10 (C3): mission 1's reference town, 910 rings of building with its roads, must
+be covered by what the mission gives. The closure test checks it.
+
+| Building | Rings | Reason |
+|---|---|---|
+| house lot | 10 | the unit of the others: bought by the dozen (32 lots, 320 rings, the largest share of the reference town) |
+| well | 20 | two lots: one well serves many houses, so it is cheap beside what it serves |
+| food stall | 25 | between the well and the watch post: a small stand with two workers |
+| watch post | 30 | three lots: the price of safety is felt, and the town of mission 1 needs about two |
+| granary | 80 | the dearest building of mission 1: bought once, holds more than two years of food (600 units) |
+| flood plot | 2 a tile | a 4x4 plot costs 32 rings and yields a year's food for about 67 residents, so fields are never what holds a town back |
+
+The balance runs of mission 1 play these costs (`D_council_pays_for_deeds`, `D_council_question`).
+
+## Water, flood and repair (`flood.json`, `buildings/set-1.json`)
+
+| Value | Reason |
+|---|---|
+| well radius 5 tiles (diagonals count as one) | an 11 by 11 square around a well: more than a walker's reach of 2, so one well covers a short street on both sides, and three serve the 32 lots of the reference town |
+| groundwater distance 8 tiles | wider than the well's reach, so a town has a band of dry ground to grow on beside the plain; not the whole map, so the river stays the centre of the town (PIL-1). Ground farther out waits for the water carriers of a later mission |
+| forecast accuracy 70 % | wrong three years in ten and then by one step: worth planning by, never worth trusting with the granary; leaves room for the Marker Stair (+15) and Ummelu's boon (+10) |
+| repair after waterlogging 15 % of the cost | well under the 50 % of rebuilding after a fire: the flood is announced by the season and damages, a fire destroys. Not read by any rule before mission 3, so untried |
+
+## Housing tiers (`housing-tiers.json`)
+
+| Value | Reason |
+|---|---|
+| lowest desirability: none, -10, 0, 10, 20, 30, 42, 55 | the shelter asks nothing; a mud hut bears one poor neighbour; then even steps of 10, and steps of 12 and 13 for the two top tiers, so that the last houses need a district laid out for them. No building of the data carries a desirability stamp yet, so no run has tried these numbers |
+| tax per 10 residents a month: 0, 2, 4, 6, 9, 12, 16, 22 | the shelter pays nothing; the steps grow (2 at first, 6 at the top), so a richer town is worth more per head while its share of workers falls. PRD 8.10 C1 checks the margin at tier 3 against wages; mission 1 has no tax |
+
+## Correction to the note of `flood.json`
+
+The note says that low water stands at height step 0 on every map. That is only the value of the table
+(`lowWaterLevel`), used when no map says otherwise. A frozen map gives its own low-water level and the
+game takes it (`contentForMap`, `packages/map-tools/src/sim-join.ts`): on the map of mission 1 it is
+step 3. Floodplain bands are counted upward from the low-water level of the map.

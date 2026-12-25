@@ -92,8 +92,9 @@ Still open after round 1:
 
 - Knots and vows were not searched (decision 9 below); FR-ORG-06 lists them. Planned for round 2
   (M3-31) unless the owner confirms that they are ordinary words.
-- The PRD gives no Russian forms for the eight mission towns (decision 10), so none were checked,
-  apart from «Курем-Довар» above.
+- The PRD gives no Russian forms for the eight mission towns (decision 10). Four have one and were
+  searched: «Курем-Довар» (round 1) and, on 25 December 2026, «Навеф», «Техал», «Излучина Соку» (below).
+  The other four towns have no Russian form yet.
 - No trademark register, application store, game store, domain name or social-network handle was
   checked, for the old names or the new ones.
 - Decisions 7 (title and its Russian spelling), 8 (optional renames of weak collisions) and 11
@@ -124,6 +125,65 @@ One point for the owner: the Russian «Иловый двор». It passes the ch
 proposal is «Двор сборщиков ила» (not searched).
 
 The generated counts changed with it: 219 listed (217 before), 157 generic (159), 62 checked (58).
+
+### Russian forms of three towns, and words shown as names (25 December 2026)
+
+Findings O-1 and O-2 of `docs/m1/originality-review-1.md`.
+
+**Russian town names.** «Навеф», «Техал» and «Излучина Соку» had never been searched. Each was searched
+twice with the web search tool, with nothing but the name, or the name and the kinds of thing looked
+for; only the result titles, addresses and summaries were read. The evidence is in the rows of Naveth,
+Tehal and Soku Bend under "All names".
+
+| Query | Result |
+|---|---|
+| «Навеф» | no exact match; near-misses «Наве», «Навь», «Неф» |
+| Навеф игра город бренд | no match |
+| «Техал» | no exact match; near-misses Tekmal, Tehkal, Thal |
+| Техал игра город бренд | no match |
+| «Излучина Соку» | no exact match; near-miss the river Sok |
+| Соку деревня река населённый пункт игра «Соку» | no village or game «Соку»; near-misses the river Sok, Сокоч, Сокулук |
+
+Verdicts stay as they were: Naveth and Tehal clear, Soku Bend weak. None of the three Russian forms
+brings a collision of its own. The limits of the first pass apply ("Limits" below).
+
+**Words shown as names.** The catalogues show these as names of services, moods, work sectors and
+ground. They are ordinary words in their ordinary meaning, and are listed in `docs/naming-list.json`
+under `shownWords`. They are outside the generated counts, which follow the PRD. The two services
+built on listed names were searched once each on 25 December 2026 («Учение в Школе шнуров», «Лечение в
+Доме исцеления»): no game, work or institution of either name.
+
+| Kind | English | Russian | Note |
+|---|---|---|---|
+| service | Fire watch | Пожарный дозор | ordinary words, not searched |
+| service | Clean water | Чистая вода | ordinary words, not searched |
+| service | Healing | Лечение | ordinary words, not searched |
+| service | Building care | Уход за постройками | ordinary words, not searched |
+| service | Learning | Учение | ordinary words, not searched |
+| service | Music | Музыка | ordinary words, not searched |
+| service | Tales | Сказы | ordinary words, not searched |
+| service | Worship | Почитание Хранителей | ordinary words, not searched |
+| service | School of cords learning | Учение в Школе шнуров | built on the listed name School of cords; the Russian phrase searched 2026-12-25, no match |
+| service | House of healing care | Лечение в Доме исцеления | built on the listed name House of healing (weak collision); the Russian phrase searched 2026-12-25, no match |
+| mood step | Grumbling | Ропот | ordinary words, not searched |
+| mood step | Uneasy | Тревога | ordinary words, not searched |
+| mood step | Calm | Покой | ordinary words, not searched |
+| mood step | Content | Довольство | ordinary words, not searched |
+| mood step | Joyful | Радость | ordinary words, not searched |
+| labour sector | Water and food | Вода и еда | ordinary words, not searched |
+| labour sector | Safety and health | Безопасность и здоровье | ordinary words, not searched |
+| labour sector | Storage and trade | Склады и торговля | ordinary words, not searched |
+| labour sector | Raw materials | Сырьё | ordinary words, not searched |
+| labour sector | Workshops | Мастерские | ordinary words, not searched |
+| labour sector | Administration | Управление | ordinary words, not searched |
+| labour sector | Learning and leisure | Учение и досуг | ordinary words, not searched |
+| labour sector | Worship | Почитание | ordinary words, not searched |
+| labour sector | Monument works | Большие стройки | ordinary words, not searched |
+| terrain | Open land | Открытая земля | ordinary words, not searched |
+| terrain | Floodplain | Пойма | ordinary words, not searched |
+| terrain | Rock | Скала | ordinary words, not searched |
+| terrain | Dune | Дюна | ordinary words, not searched |
+| terrain | Marsh | Топь | ordinary words, not searched |
 
 ### Replaced names and why
 
@@ -408,11 +468,11 @@ kept as written at the first pass. Items 7 to 11 are open.
 | monument | Sun Needle | Игла Солнца | clear | No exact match in the results. Only craft and cosmetic needle products came back. «Игла Солнца» was not searched separately. |  |
 | monument | Great Water Gate | Великие Водные Врата | weak collision | A descriptive phrase; "water gate" is an architectural term, and one real gate is translated this way: [Grote Waterpoort, "Great Water Gate" (Visit Groningen)](https://www.visitgroningen.nl/en/locations/15137983/great-water-gate). | Acceptable. |
 | monument | Crown of the Oruvel | Венец Орувели | clear | Not searched separately: contains the river's new name. No exact match in the results; English and Russian («Орувель») searched, one query each. Near-misses only: Orivel, a character sheet on a role-playing wiki ([Orivel](https://wiki.rpg.net/index.php/Orivel)); the Oruvek Basin of a user-made fantasy world ([Oruvek Basin](https://fables.gg/worlds/vaeloris-47oa77ci90pl/lore/oruvek-basin-lore)); Oreälven, a river in Sweden. | New in round 1 (D_names_round1); follows the river. |
-| mission town | Naveth | — | clear | No exact match in the results. Near-misses only (Naveh, a surname and a moshav; Navesti, a village in Estonia). |  |
+| mission town | Naveth | — | clear | No exact match in the results. Near-misses only (Naveh, a surname and a moshav; Navesti, a village in Estonia). Russian «Навеф», searched 2026-12-25 (the name in quotation marks; and with «игра город бренд»): no product, game, brand or place of that name. Near-misses only: «Наве», the Israeli epigraphist [Йосеф Наве](https://cyclowiki.org/wiki/%D0%99%D0%BE%D1%81%D0%B5%D1%84_%D0%9D%D0%B0%D0%B2%D0%B5) and the moshav [Naveh](https://en.wikipedia.com/wiki/Naveh,_Israel); «Навь», the world of the dead in [Slavic folklore](https://wikipedia.com/wiki/Navka). |  |
 | mission title | First Furrow | Первая борозда | weak collision | An ordinary farming phrase; "My First Furrow" is the name of an item in Final Fantasy XI: ["My First Furrow"](https://bg-wiki.com/ffxi/%22My_First_Furrow%22). | Acceptable. |
-| mission town | Soku Bend | — | weak collision | Soku is a small real community in Rivers State, Nigeria, and "soku" is a romanised Japanese syllable group: [BusinessDay on Soku, Akuku-Toru](https://businessday.ng/?p=844694); [soku (Wiktionary)](https://en.wiktionary.com/wiki/soku). No game or deity. | Acceptable on its own. The river's first name was also a Niger Delta community; it was replaced in round 1, so this is now an isolated coincidence. Optional: Sokeh Bend / Соке (not searched). |
+| mission town | Soku Bend | — | weak collision | Soku is a small real community in Rivers State, Nigeria, and "soku" is a romanised Japanese syllable group: [BusinessDay on Soku, Akuku-Toru](https://businessday.ng/?p=844694); [soku (Wiktionary)](https://en.wiktionary.com/wiki/soku). No game or deity. Russian «Излучина Соку», searched 2026-12-25 (the phrase in quotation marks; and «Соку» with «деревня река населённый пункт игра»): no product, game, brand or place of that name. Near-misses only: the [river Sok](https://wikipedia.com/wiki/Sok_River) in Samara Oblast and the village [Soku in Turkey](https://www.wikipedia.org/wiki/Soku,_Suluova). In Russian «соку» is also a case form of «сок», juice. | Acceptable on its own. The river's first name was also a Niger Delta community; it was replaced in round 1, so this is now an isolated coincidence. Optional: Sokeh Bend / Соке (not searched). |
 | mission title | Clay and Reed | Глина и тростник | generic, no check needed |  |  |
-| mission town | Tehal | — | clear | No exact match in the results. Near-miss: Taḥal, an ancient village known from Syriac sources: [Taḥal (Syriaca.org)](https://syriaca.org/place/309). |  |
+| mission town | Tehal | — | clear | No exact match in the results. Near-miss: Taḥal, an ancient village known from Syriac sources: [Taḥal (Syriaca.org)](https://syriaca.org/place/309). Russian «Техал», searched 2026-12-25 (the name in quotation marks; and with «игра город бренд»): no product, game, brand or place of that name. Near-misses only: the villages [Tekmal](https://Www.Wikipedia.org/wiki/Tekmal) in India and [Tehkal](https://ipfs.ssi.eecc.de/ipns/en.wikipedia-on-ipfs.org/wiki/Tehkal_Bala) in Pakistan, the town [Thal](https://www.wikipedia.org/wiki/Thal,_Uttarakhand), and a weapon with a similar English name in a tabletop game of another studio. |  |
 | mission title | The Keepers' Hill | Холм Хранителей | generic, no check needed |  |  |
 | mission town | Dalmuth | — | weak collision | No exact match in the results. One letter group away from "The Great Dalmuti", a 1995 card game by Richard Garfield: [The Great Dalmuti](https://en.wikipedia.org/wiki/The_Great_Dalmuti). | Acceptable; the game's word is Dalmuti and the genres are far apart. Optional: Dalmesh / Дальмеш (not searched). |
 | mission title | The Road-Keeper's Port | Пристань Смотрителя дорог | clear | No game character or title called "Road-Keeper" in the results (one query); only the game Roadwarden and other road-themed games came back. «Пристань Смотрителя дорог» was not searched separately; see Keeper of Roads. | New in round 1 (D_names_round1): mission 4's title follows the counsellor's new title. |

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { textCatalogues } from "@rc/content";
 import { describe, expect, it } from "vitest";
 
+import demoTexts from "../mock/demoTexts.json";
 import { scanSource, type Finding } from "./sourceScan";
 
 const allSources = import.meta.glob("../**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true });
@@ -30,7 +31,9 @@ describe("interface source guard", () => {
   });
 
   it("finds no literal text, unknown key or forbidden import in the package (UI-M4, UI-M6)", () => {
-    const findings = shipped.flatMap(([file, text]) => scanSource(file, text, textCatalogues.ru));
+    // The mock has its own stand-in texts, which are not in the shipped catalogues.
+    const catalogueOf = (file: string) => (file.startsWith("../mock/") ? { ...textCatalogues.ru, ...demoTexts.ru } : textCatalogues.ru);
+    const findings = shipped.flatMap(([file, text]) => scanSource(file, text, catalogueOf(file)));
     expect(show(findings)).toEqual([]);
   });
 

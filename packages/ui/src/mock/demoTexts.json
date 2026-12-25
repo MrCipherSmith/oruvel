@@ -1,0 +1,14 @@
+{
+  "ru": {
+    "ui.demo.town.soku": "Излучина Соку",
+    "ui.demo.mission.soku": "Глина и тростник",
+    "ui.demo.town.tehal": "Техал",
+    "ui.demo.mission.tehal": "Холм Хранителей"
+  },
+  "en": {
+    "ui.demo.town.soku": "Soku Bend",
+    "ui.demo.mission.soku": "Clay and Reed",
+    "ui.demo.town.tehal": "Tehal",
+    "ui.demo.mission.tehal": "The Keepers' Hill"
+  }
+}

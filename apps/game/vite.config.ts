@@ -195,6 +195,11 @@ const MUSIC_FILE = /\/music\/[a-z0-9_]+\.[0-9a-f]{10}\.m4a$/;
 /** Pieces the service worker keeps at most, one to two megabytes each: the planned soundtrack twice over. */
 const MUSIC_CACHE_ENTRIES = 12;
 
+/** The game's name as the Russian catalogue gives it. */
+const GAME_NAME = (
+  JSON.parse(readFileSync(new URL("../../packages/content/text/ru.json", import.meta.url), "utf8")) as Record<string, string>
+)["ui.title.name"] ?? "";
+
 // Static site (INF-M2). The web build goes to `dist/web`: `dist/` itself also receives the
 // TypeScript declaration output of `tsc -b`, and both are git-ignored.
 //
@@ -222,8 +227,10 @@ export default defineConfig({
       // The icons are already matched by `globPatterns`; listing them twice is not needed.
       includeManifestIcons: false,
       manifest: {
-        name: "Silt and Sun",
-        short_name: "Ил и Солнце",
+        // The manifest has one language, the page's (`index.html`): the name on the title screen.
+        lang: "ru",
+        name: GAME_NAME,
+        short_name: GAME_NAME,
         start_url: "./",
         scope: "./",
         display: "standalone",

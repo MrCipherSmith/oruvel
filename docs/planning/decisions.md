@@ -457,3 +457,11 @@
   - **No recordings.** The letters and lines are text only and are listed as written, not recorded, in `docs/story/m01-more-lines-script.md`.
   - **Not verified.** No person has answered a question. Whether 24 days are long enough at the fastest speed, whether the envelope is noticed, and whether the second year feels like a choice rather than a chore.
   - **Open for the owner.** Whether a miss should cost something after all (see "Where the decision lies"; proposed: no, until people have played it). Whether the letters are to be recorded. Whether the letter may open by itself the first time. Whether food in the third year should ask for more than 90 in 100.
+
+- **D_m1_originality_leftovers** (2026-12-25): the open originality points of mission 1 that do not need the owner are closed: O-1 to O-6 and O-9 to O-13 of `docs/m1/originality-review-1.md`. No rule, number or data file changed, so the content version, saves and replays stay as they were.
+  - **Names.** «Навеф», «Техал» and «Излучина Соку» were searched and bring no collision of their own. The words shown as names are listed in `docs/naming-list.json` (`shownWords`).
+  - **Reasons of values.** A data file's note is hashed into the content version, so the missing reasons and the correction about low water are in `docs/planning/data-reasons.md`, to be moved into the notes with the next change of those values.
+  - **Structures.** Service by patrol walkers and fire risk stay as they are, as genre conventions with their own rows A29 and A30 in PRD Appendix A. A fixed circle of service around a building was not taken instead of walkers: the player's streets would then stop mattering (PIL-2).
+  - **Texts.** One text for "nothing to take back", one wording for a flooded road, the briefing "lends" in Russian as well, the mock's town names out of the shipped catalogues, and the installed app is named «Ил и Солнце».
+  - **Screens.** PRD 9.7 describes the title and saves screens and says where their arrangement comes from.
+  - **Left.** O-8 and O-14 wait for the owner (`docs/playtest/owner-check-ru.md`). The briefing still says «ты» beside a letter that says «вы».

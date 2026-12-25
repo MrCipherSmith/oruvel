@@ -225,7 +225,7 @@ describe("the demolish tool with the way back", () => {
     // Nothing more to take back, and the player is told.
     controller.undo();
     loop.frame();
-    expect(sample().refusal?.reasonKey).toBe("ui.refuse.nothingToUndo");
+    expect(sample().refusal?.reasonKey).toBe("reject.undo.nothing");
   });
 
   it("asks before a long stretch of the street goes, and not before a short one", () => {

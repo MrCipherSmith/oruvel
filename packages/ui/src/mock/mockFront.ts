@@ -3,12 +3,15 @@
 // does what a save store would do to the list on "delete" and "dismiss". No storage here.
 //
 // Missions 2 and 3 are not in the content yet: their towns appear under `ui.demo.*` keys,
-// which are placeholders for this mock only.
+// placeholders of this mock only. Their texts are in demoTexts.json beside this file, not in
+// the shipped catalogues, and are added when the mock saves are made.
 
 import type { CalendarDef } from "@rc/content";
 
 import { daysPerYear } from "../calendarDate";
 import type { ContinueSave, FrontBridge, FrontState, SaveCity, SaveEntry } from "../front";
+import { addTexts } from "../text/runtime";
+import demoTexts from "./demoTexts.json";
 
 export const MOCK_VERSION = "0.4.2";
 
@@ -32,6 +35,7 @@ const DEFAULT_NAMES: MockSaveNames = {
 };
 
 export function mockSaveCities(calendar: CalendarDef, names: MockSaveNames = DEFAULT_NAMES): SaveCity[] {
+  addTexts(demoTexts);
   const days = calendar.daysPerMonth;
   const last = Math.max(0, daysPerYear(calendar) - 1);
   const day = (month: number, dayOfMonth: number): number => Math.min(last, month * days + dayOfMonth - 1);

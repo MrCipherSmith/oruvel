@@ -1459,6 +1459,15 @@ Rules:
 | FR-A11Y-05 | (P1) One setting, "calm picture": no camera easing, calmer water, and fire and alert pulses become steady. By default nothing in the game flashes faster than twice a second. | UI-M12 |
 | FR-A11Y-06 | No timed input is ever required; no action needs a double-click or a key chord held for more than one modifier. | UI-M2 |
 
+### 9.7 Title and saves screens
+
+Written down after the screens were built (finding O-9). Their contents come from section 10; the arrangement comes from this project's own comparison of two designs made independently from those requirements (D_model_comparison_design), from the owner's choice between them, and from the owner's choice of the title picture (D_title_living_valley).
+
+| Screen | Arrangement | Source |
+|---|---|---|
+| **Title** | The name as a drawn block with a rule and a line under it; below, a column with one large "Continue" (the Year Ring of that save, the town, the date; "New game" when there is no save) and the other entries under it; the version in a corner. Behind, the valley at the first hour of the day. In a low window name and menu stand in one column at the left; in a tall one the name is over the sky and the menu over the near water. | "Continue" first is FR-SAVE-01. A name, a column of buttons and a landscape behind is a common arrangement of title screens in general and is kept as such; the dial, the picture and its models are this game's. |
+| **Saves** | Saves grouped by town; a row says the kind, the in-game date, residents, time played and the real date, with load, keep a copy and delete. The kind sits in a knot and one cord joins the knots of a town; a save that cannot be loaded is a loose knot, with the reason under the row. In a tall window the table is a list of cards. | The columns are FR-SAVE-05 and the reasons FR-SAVE-07 and 08. The cord is the setting's own image (5.2: records are knots). |
+
 ---
 
 ## 10. Saves, Settings, Updates and Offline Play (player's view)
@@ -1888,12 +1897,16 @@ This appendix records what rev 2 replaced because its structure, number set or l
 | A26 | Tax and housing | a high tax that cost mood only | a house saves for its next wall: no rise above the default tax (FR-HOUS-04) | PIL-3: one rule the inspector can say in a sentence. The rings a house pays are the bricks it does not buy. |
 | A27 | Arrivals | one ceiling for every mission | a ceiling that rises with the mission (FR-HOUS-02, 8.10 H) | Each finished town makes the steward's name better known on the river. |
 | A28 | Between missions | missions with nothing in common but their order | a bundle for the road and the campaign cord (FR-MISS-11) | Every family of this game arrives with a bundle on a pole; now the steward does too. Records are cords (5.2). |
+| A29 | Service by patrol walkers | nothing; the structure is kept (finding O-5) | a staffed building sends one walker at an interval that grows as hands are short; at a junction a seeded draw makes a tile not walked within the last 12 four times as likely as a walked one, and the walker never turns back while another way is open; it has a step budget, serves what lies within 2 tiles of each tile it stands on, out and home, and returns by the shortest road; a house keeps each service for a time set from the calendar; a stall's vendor also fills larders from the stall's stock; the last 3 routes of a building are kept and shown (7.2, FR-WALK-01 to 04) | A genre convention, and the nearest of this design to it. It is kept because it is what makes PIL-2 true: the shape of the player's streets decides who is served. PIL-3 is why the routes are drawn and the advice names why a walker has not come. |
+| A30 | Fire risk | nothing; the structure is kept (finding O-6) | each building that can burn gathers a risk from 0 to 100 by its kind each month; the watch post's warden sets it to 0 on everything within 2 tiles of its way and puts a fire out; a mark at 60; at 100 a chance of 8 % a month; a fire lasts 5 days and may pass to a touching building whose own risk is above 60; it leaves rubble that can be rebuilt for half the cost. An empty lot, a drawn plot and a kind without a rate never burn (7.11, FR-RISK-01 to 05) | A genre convention in this game's numbers (the reasons are in `risk.json`). PIL-4: a fire comes only after more than a year of neglect, is marked long before, and can be repaired. |
 
 Rows A15 to A20 are the renames of naming check round 1 (D_names_round1; FR-ORG-06; `docs/naming-check.md`). They change names only: no rule, number or layout.
 
 Rows A21 to A23 are the three chains of D_goods_own_chains (24 December 2026), which closed finding O-7 of `docs/m1/originality-review-1.md`: after row A12 the goods list still kept goods by habit. They change goods, buildings, requirements and numbers as listed, and nothing that mission 1 uses.
 
 Rows A24 to A28 are the rules of D_campaign_arc (24 December 2026). Their author checked them against section 15 as a self-check; an independent review is part of the batch review in which each is built.
+
+Rows A29 and A30 (2026-12-25, D_m1_originality_leftovers) replace nothing. They write down two structures that were kept, as findings O-5 and O-6 of `docs/m1/originality-review-1.md` asked. They describe what the rules and data do in mission 1; wear, collapse and sickness are not built.
 
 **Kept on purpose, as genre convention in own words** (review note n-07): a road piece that turns patrols back; storage policies (accept, refuse, keep at most, empty out); debt with a single rescue gift; an administration building required for tax; buyer and vendor distribution; random-walk patrols with a step budget.
 

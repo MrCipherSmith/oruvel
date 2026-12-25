@@ -1,5 +1,5 @@
 {
-  "about": "Curated input and results of the naming check (FR-ORG-06). Read by tools/origin-check/src/list-names.ts. 'added' holds names that live in PRD prose the parser cannot read; 'results' holds one search result per name that needs a check, keyed by the English name as listed. 'replaced' is a record of names that left the PRD, with the reason; the script does not read it. 'storyNames' holds the names, office titles and proposed Russian forms introduced by docs/story/ (the story bible and the mission scripts), which are not in the PRD yet (the five terms of D_campaign_arc are, unapproved and unsearched); each carries the first search made for it, if any, and the note 'not yet checked by the owner'. The script does not read it either: a name moves from 'storyNames' to 'added' and 'results' when the owner has approved it and the PRD names it.",
+  "about": "Curated input and results of the naming check (FR-ORG-06). Read by tools/origin-check/src/list-names.ts. 'added' holds names that live in PRD prose the parser cannot read; 'results' holds one search result per name that needs a check, keyed by the English name as listed. 'replaced' is a record of names that left the PRD, with the reason; the script does not read it. 'storyNames' holds the names, office titles and proposed Russian forms introduced by docs/story/ (the story bible and the mission scripts), which are not in the PRD yet (the five terms of D_campaign_arc are, unapproved and unsearched); each carries the first search made for it, if any, and the note 'not yet checked by the owner'. The script does not read it either: a name moves from 'storyNames' to 'added' and 'results' when the owner has approved it and the PRD names it. 'shownWords' lists words the catalogues show as names that the PRD does not name (finding O-2): ordinary words, or compounds of listed names; the script does not read it.",
   "genericCategories": [
     "good",
     "building",
@@ -276,7 +276,7 @@
     },
     "Naveth": {
       "verdict": "clear",
-      "evidence": "No exact match in the results. Near-misses only (Naveh, a surname and a moshav; Navesti, a village in Estonia)."
+      "evidence": "No exact match in the results. Near-misses only (Naveh, a surname and a moshav; Navesti, a village in Estonia). Russian «Навеф», searched 2026-12-25 (the name in quotation marks; and with «игра город бренд»): no product, game, brand or place of that name. Near-misses only: «Наве», the Israeli epigraphist [Йосеф Наве](https://cyclowiki.org/wiki/%D0%99%D0%BE%D1%81%D0%B5%D1%84_%D0%9D%D0%B0%D0%B2%D0%B5) and the moshav [Naveh](https://en.wikipedia.com/wiki/Naveh,_Israel); «Навь», the world of the dead in [Slavic folklore](https://wikipedia.com/wiki/Navka)."
     },
     "First Furrow": {
       "verdict": "weak",
@@ -285,12 +285,12 @@
     },
     "Soku Bend": {
       "verdict": "weak",
-      "evidence": "Soku is a small real community in Rivers State, Nigeria, and \"soku\" is a romanised Japanese syllable group: [BusinessDay on Soku, Akuku-Toru](https://businessday.ng/?p=844694); [soku (Wiktionary)](https://en.wiktionary.com/wiki/soku). No game or deity.",
+      "evidence": "Soku is a small real community in Rivers State, Nigeria, and \"soku\" is a romanised Japanese syllable group: [BusinessDay on Soku, Akuku-Toru](https://businessday.ng/?p=844694); [soku (Wiktionary)](https://en.wiktionary.com/wiki/soku). No game or deity. Russian «Излучина Соку», searched 2026-12-25 (the phrase in quotation marks; and «Соку» with «деревня река населённый пункт игра»): no product, game, brand or place of that name. Near-misses only: the [river Sok](https://wikipedia.com/wiki/Sok_River) in Samara Oblast and the village [Soku in Turkey](https://www.wikipedia.org/wiki/Soku,_Suluova). In Russian «соку» is also a case form of «сок», juice.",
       "proposal": "Acceptable on its own. The river's first name was also a Niger Delta community; it was replaced in round 1, so this is now an isolated coincidence. Optional: Sokeh Bend / Соке (not searched)."
     },
     "Tehal": {
       "verdict": "clear",
-      "evidence": "No exact match in the results. Near-miss: Taḥal, an ancient village known from Syriac sources: [Taḥal (Syriaca.org)](https://syriaca.org/place/309)."
+      "evidence": "No exact match in the results. Near-miss: Taḥal, an ancient village known from Syriac sources: [Taḥal (Syriaca.org)](https://syriaca.org/place/309). Russian «Техал», searched 2026-12-25 (the name in quotation marks; and with «игра город бренд»): no product, game, brand or place of that name. Near-misses only: the villages [Tekmal](https://Www.Wikipedia.org/wiki/Tekmal) in India and [Tehkal](https://ipfs.ssi.eecc.de/ipns/en.wikipedia-on-ipfs.org/wiki/Tehkal_Bala) in Pakistan, the town [Thal](https://www.wikipedia.org/wiki/Thal,_Uttarakhand), and a weapon with a similar English name in a tabletop game of another studio."
     },
     "Dalmuth": {
       "verdict": "weak",
@@ -791,6 +791,211 @@
       "new": "Name-cord workshop",
       "newRu": "Мастерская именных шнуров",
       "why": "Not a naming collision: the building left the catalogue with its good."
+    }
+  ],
+  "shownWords": [
+    {
+      "category": "service",
+      "en": "Fire watch",
+      "ru": "Пожарный дозор",
+      "key": "service.fire_watch.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "service",
+      "en": "Clean water",
+      "ru": "Чистая вода",
+      "key": "service.clean_water.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "service",
+      "en": "Healing",
+      "ru": "Лечение",
+      "key": "service.healing.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "service",
+      "en": "Building care",
+      "ru": "Уход за постройками",
+      "key": "service.building_care.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "service",
+      "en": "Learning",
+      "ru": "Учение",
+      "key": "service.learning.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "service",
+      "en": "Music",
+      "ru": "Музыка",
+      "key": "service.music.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "service",
+      "en": "Tales",
+      "ru": "Сказы",
+      "key": "service.tales.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "service",
+      "en": "Worship",
+      "ru": "Почитание Хранителей",
+      "key": "service.worship.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "service",
+      "en": "School of cords learning",
+      "ru": "Учение в Школе шнуров",
+      "key": "service.advanced_learning.name",
+      "note": "built on the listed name School of cords; the Russian phrase searched 2026-12-25, no match"
+    },
+    {
+      "category": "service",
+      "en": "House of healing care",
+      "ru": "Лечение в Доме исцеления",
+      "key": "service.advanced_healing.name",
+      "note": "built on the listed name House of healing (weak collision); the Russian phrase searched 2026-12-25, no match"
+    },
+    {
+      "category": "mood step",
+      "en": "Grumbling",
+      "ru": "Ропот",
+      "key": "mood.step.0",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "mood step",
+      "en": "Uneasy",
+      "ru": "Тревога",
+      "key": "mood.step.1",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "mood step",
+      "en": "Calm",
+      "ru": "Покой",
+      "key": "mood.step.2",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "mood step",
+      "en": "Content",
+      "ru": "Довольство",
+      "key": "mood.step.3",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "mood step",
+      "en": "Joyful",
+      "ru": "Радость",
+      "key": "mood.step.4",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "labour sector",
+      "en": "Water and food",
+      "ru": "Вода и еда",
+      "key": "labour.sector.water_food.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "labour sector",
+      "en": "Safety and health",
+      "ru": "Безопасность и здоровье",
+      "key": "labour.sector.safety_health.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "labour sector",
+      "en": "Storage and trade",
+      "ru": "Склады и торговля",
+      "key": "labour.sector.storage_trade.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "labour sector",
+      "en": "Raw materials",
+      "ru": "Сырьё",
+      "key": "labour.sector.raw_materials.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "labour sector",
+      "en": "Workshops",
+      "ru": "Мастерские",
+      "key": "labour.sector.workshops.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "labour sector",
+      "en": "Administration",
+      "ru": "Управление",
+      "key": "labour.sector.administration.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "labour sector",
+      "en": "Learning and leisure",
+      "ru": "Учение и досуг",
+      "key": "labour.sector.learning_leisure.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "labour sector",
+      "en": "Worship",
+      "ru": "Почитание",
+      "key": "labour.sector.worship.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "labour sector",
+      "en": "Monument works",
+      "ru": "Большие стройки",
+      "key": "labour.sector.monument_works.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "terrain",
+      "en": "Open land",
+      "ru": "Открытая земля",
+      "key": "terrain.land.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "terrain",
+      "en": "Floodplain",
+      "ru": "Пойма",
+      "key": "terrain.floodplain.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "terrain",
+      "en": "Rock",
+      "ru": "Скала",
+      "key": "terrain.rock.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "terrain",
+      "en": "Dune",
+      "ru": "Дюна",
+      "key": "terrain.dune.name",
+      "note": "ordinary words, not searched"
+    },
+    {
+      "category": "terrain",
+      "en": "Marsh",
+      "ru": "Топь",
+      "key": "terrain.marsh.name",
+      "note": "ordinary words, not searched"
     }
   ]
 }

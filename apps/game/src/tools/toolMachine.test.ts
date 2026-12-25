@@ -561,14 +561,14 @@ describe("demolish tool (FR-ROAD-07)", () => {
     expect(sent).toHaveLength(1);
     expect(out.refusals).toEqual([]);
     tools.undo();
-    expect(out.refusals.map((refusal) => refusal.reason)).toEqual(["ui.refuse.nothingToUndo"]);
+    expect(out.refusals.map((refusal) => refusal.reason)).toEqual(["reject.undo.nothing"]);
 
     // A clearing whose time has passed: the shell says no, and the player is told.
     dragAndDrop(at(2, 2), at(2, 2));
     answer();
     out.clearingPossible = false;
     tools.undo();
-    expect(out.refusals.map((refusal) => refusal.reason)).toEqual(["ui.refuse.nothingToUndo", "ui.refuse.nothingToUndo"]);
+    expect(out.refusals.map((refusal) => refusal.reason)).toEqual(["reject.undo.nothing", "reject.undo.nothing"]);
 
     // A clearing the shell would not offer ends every offer, as before.
     dragAndDrop(at(2, 2), at(2, 2));
@@ -720,7 +720,7 @@ describe("undo (FR-ROAD-08)", () => {
     // Taken back once: there is nothing more to undo.
     tools.undo();
     expect(sent).toHaveLength(2);
-    expect(out.refusals).toEqual([{ reason: "ui.refuse.nothingToUndo", tile: null }]);
+    expect(out.refusals).toEqual([{ reason: "reject.undo.nothing", tile: null }]);
   });
 
   it("names only the newest placement", () => {
@@ -751,7 +751,7 @@ describe("undo (FR-ROAD-08)", () => {
   it("says so when there is nothing to take back, or when the core has no undo yet", () => {
     const first = setup({ withUndo: true });
     first.tools.undo();
-    expect(first.out.refusals).toEqual([{ reason: "ui.refuse.nothingToUndo", tile: null }]);
+    expect(first.out.refusals).toEqual([{ reason: "reject.undo.nothing", tile: null }]);
     const second = setup();
     second.tools.choose({ kind: "building", id: "well" });
     second.tools.press(at(1, 1), PLAIN);

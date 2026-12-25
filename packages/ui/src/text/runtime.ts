@@ -19,10 +19,13 @@ export const language = signal<Language>("ru");
 /** A catalogue shown instead of the language's own: the pseudo-long layout check. */
 const override = signal<TextCatalogue | null>(null);
 
+/** Texts added on top of the shipped catalogues, for stand-ins such as the mock saves. */
+const added = signal<Readonly<Record<Language, TextCatalogue>>>({ ru: {}, en: {} });
+
 const missing = new Set<string>();
 
 const formatter = computed<Formatter>(() =>
-  createFormatter(language.value, override.value ?? textCatalogues[language.value], (key) => {
+  createFormatter(language.value, { ...(override.value ?? textCatalogues[language.value]), ...added.value[language.value] }, (key) => {
     missing.add(key);
   }),
 );
@@ -33,6 +36,13 @@ export function setLanguage(next: Language): void {
 
 export function setCatalogueOverride(catalogue: TextCatalogue | null): void {
   override.value = catalogue;
+}
+
+/** Makes texts that the shipped catalogues do not hold known to `t`, in every language. */
+export function addTexts(texts: Readonly<Record<Language, TextCatalogue>>): void {
+  // `peek`: adding during a render must not subscribe the component to what it writes.
+  const now = added.peek();
+  added.value = { ru: { ...now.ru, ...texts.ru }, en: { ...now.en, ...texts.en } };
 }
 
 /** Keys asked for but absent since the last call; for tests and the developer overlay. */
