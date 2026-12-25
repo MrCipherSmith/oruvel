@@ -140,6 +140,8 @@ const goalsOf = (content: ContentDb, mission: MissionSpec): LetterGoal[] =>
       return [good === undefined ? { labelKey: "goal.foodStock.label", target: goal.atLeast } : { labelKey: "goal.stock.label", labelParams: { good: { key: good.nameKey } }, target: goal.atLeast }];
     }
     if (goal.kind === "funds") return [{ labelKey: "goal.funds.label", target: goal.atLeast }];
+    if (goal.kind === "housing_tier") return [{ labelKey: "goal.housingTier.label", labelParams: { tier: { key: content.housing.tiers[goal.tier]?.nameKey ?? "" } }, target: goal.residents }];
+    if (goal.kind === "strand") return [{ labelKey: "goal.strand.label", labelParams: { strand: { key: content.strands?.strands[goal.strand]?.nameKey ?? "" } }, target: goal.atLeast }];
     return [];
   });
 

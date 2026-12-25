@@ -97,6 +97,17 @@ export interface WatchTunables {
   readonly fundsFinePercent: number;
   /** Tiles around a building's footprint searched for a road that the water has covered. */
   readonly floodedRoadReach: number;
+
+  // A town that pays its own way (mission 2; townCards.ts).
+
+  /** Percent of the lived-in houses off the reckoner's cord above which the Herald says so. */
+  readonly offCordPercent: number;
+  /** Residents from which "many without work" is news. */
+  readonly idleFromResidents: number;
+  /** Days a workshop stands without goods, or full, before it is told. */
+  readonly craftIdleDays: number;
+  /** Days before the end of an order's month at which what is still to send is told. */
+  readonly orderLastDays: number;
 }
 
 export const WATCH_TUNABLES: WatchTunables = {
@@ -115,4 +126,15 @@ export const WATCH_TUNABLES: WatchTunables = {
   // A house lot and a plot may stand two tiles from their road (road-rules data); one more
   // tile catches a road that bends away.
   floodedRoadReach: 3,
+  // A new street stands off the cord until the reckoner's next round (19 days): a quarter of
+  // the town is more than one new street in a town of any size, and is worth a card.
+  offCordPercent: 25,
+  // The first families have nothing to do until something is built: under fifty people that
+  // is how a town begins and no news.
+  idleFromResidents: 50,
+  // A carter's round takes up to a month, and a workshop between two loads stands for days:
+  // that is how it goes. Half a month without goods is a fault in the chain.
+  craftIdleDays: 12,
+  // A month: a workshop makes twelve units in it, so there is still time to do something.
+  orderLastDays: 24,
 };

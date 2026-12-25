@@ -31,14 +31,17 @@ const ROWS: readonly { readonly labelKey: TextKey; readonly match: (action: Hotk
   { labelKey: "ui.keys.pause", match: (action) => action.kind === "pause" },
   { labelKey: "ui.keys.speed", match: (action) => action.kind === "speed" },
   { labelKey: "ui.keys.book", match: (action) => action.kind === "open" && action.panel === "almanac" },
+  // The town's sheet: only in a town that has one (mission 2; D_m2_panels).
+  { labelKey: "ui.keys.town", match: (action) => action.kind === "open" && action.panel === "council" },
   { labelKey: "ui.keys.quickSave", match: (action) => action.kind === "quickSave" },
   { labelKey: "ui.keys.quickLoad", match: (action) => action.kind === "quickLoad" },
 ];
 
-/** The list, with the row about Shift beside the pan keys, which is no key of its own, after the first. */
-export function keyList(mac: boolean, table: readonly Hotkey[] = HOTKEYS): KeyListRow[] {
+/** The list, with the row about Shift beside the pan keys, which is no key of its own, after the first. `town`: the town pays its own way and has a sheet. */
+export function keyList(mac: boolean, table: readonly Hotkey[] = HOTKEYS, town = false): KeyListRow[] {
   const rows: KeyListRow[] = [];
   for (const { labelKey, match, range } of ROWS) {
+    if (labelKey === "ui.keys.town" && !town) continue;
     const caps = [...new Set(table.filter((hotkey) => match(hotkey.action)).map((hotkey) => hotkeyCap(hotkey, mac)))];
     const first = caps[0];
     const last = caps[caps.length - 1];

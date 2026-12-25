@@ -11,15 +11,14 @@
 // ONE CAUSE AT A TIME, the one that decides first: what stops everybody (no food, no water, a
 // low mood, no free place), then the smaller of the two numbers the rule compares (free places,
 // mood), then the limit itself.
-import type { HousingTierDef } from "@rc/content";
 import { RUIN_RUBBLE } from "../../entities/buildings";
+import { dateAtTick } from "../../kernel/calendar";
 import type { SimContext } from "../../kernel/state";
 import { emptyCensus, moodOf, takeCensus } from "../city/census";
-import { accessTileOf, kindOf } from "../city/rules";
+import { REPORT_NONE, accessTileOf, houseWater, kindOf } from "../city/rules";
 import { MISSION_LOST } from "../mission/mission";
 import { townHasFood, townHasWater } from "../mission/trouble";
-import { houseWaterLevel } from "./housing";
-import { familiesForMonth, familiesForMood } from "./migration";
+import { familiesCeiling, familiesForMonth, familiesForMood, fullStoreFamilies, placesForFamilies } from "./migration";
 
 export const ARRIVAL_HOLDS = [
   /** The town is lost: nobody comes any more. */
@@ -49,6 +48,8 @@ export interface ArrivalsAnswer {
   readonly due: number;
   /** Families that would set out in a month that began now, and find a lot. */
   readonly ifMonthBegan: number;
+  /** The most that can come in one month at the best mood, in this town and this year. */
+  readonly most: number;
   /** What keeps that number from being higher. */
   readonly hold: ArrivalHold;
 }
@@ -58,23 +59,24 @@ const census = emptyCensus();
 export function arrivalsOf(ctx: SimContext): ArrivalsAnswer {
   const { state, content } = ctx;
   const { housing } = content;
-  const size = housing.migrationFamilySize;
   const b = state.buildings;
   takeCensus(ctx, census);
-  const mood = moodOf(content, census).total;
-  /** Families the lots take that a family would settle on now, and whether there is room on lots passed over for want of water. */
-  let fit = 0;
+  const mood = moodOf(ctx, census).total;
+  const fit = placesForFamilies(ctx);
+  /** Whether there is room on lots passed over for want of water. */
   let dryRoom = false;
-  for (let i = 0; i < b.highWater; i++) {
-    if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE || kindOf(content, b, i).role !== "house") continue;
-    const tier = housing.tiers[b.tier[i] as number] as HousingTierDef | undefined;
-    const room = (tier?.capacity ?? 0) - (b.residents[i] as number) - (b.arriving[i] as number);
-    if (room <= 0 || accessTileOf(ctx, i) < 0) continue;
-    if (state.townStood === 1 && houseWaterLevel(ctx, i) === 0) dryRoom = true;
-    else fit += ((room + size - 1) / size) | 0;
+  if (state.townStood === 1) {
+    for (let i = 0; i < b.highWater && !dryRoom; i++) {
+      if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE || kindOf(content, b, i).role !== "house" || b.report[i] !== REPORT_NONE) continue;
+      const room = (housing.tiers[b.tier[i] as number]?.capacity ?? 0) - (b.residents[i] as number) - (b.arriving[i] as number);
+      dryRoom = room > 0 && accessTileOf(ctx, i) >= 0 && houseWater(ctx, i) === 0;
+    }
   }
   const byRule = familiesForMonth(ctx, census, mood);
   const byMood = familiesForMood(ctx, mood);
+  // A year of full stores brings more on top of what the mood does (mission 2).
+  const extra = fullStoreFamilies(ctx, dateAtTick(content.calendar, state.tick).yearIndex + 1);
+  const most = familiesCeiling(ctx) + extra;
   let onTheWay = 0;
   const w = state.walkers;
   for (let i = 0; i < w.highWater; i++) if (w.alive[i] === 1 && w.kind[i] === housing.migrationArriveWalker) onTheWay += 1;
@@ -88,8 +90,8 @@ export function arrivalsOf(ctx: SimContext): ArrivalsAnswer {
     if (byMood === 0) return "lowMood";
     // The rule's own count of places is by people, not by lots, so it can be the smaller one.
     const places = byRule < fit ? byRule : fit;
-    if (places < byMood) return dryRoom ? "dryLots" : fit === 0 ? "noLots" : "fewLots";
-    return byMood < housing.migrationMaxFamiliesPerMonth ? "mood" : "limit";
+    if (places < byMood + extra) return dryRoom ? "dryLots" : fit === 0 ? "noLots" : "fewLots";
+    return byMood + extra < most ? "mood" : "limit";
   };
-  return { onTheWay, due: state.migrantsDue, ifMonthBegan: byRule < fit ? byRule : fit, hold: hold() };
+  return { onTheWay, due: state.migrantsDue, ifMonthBegan: byRule < fit ? byRule : fit, most, hold: hold() };
 }

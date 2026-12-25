@@ -13,10 +13,12 @@ import type {
   TileInspector, WalkerInspector,
 } from "../bridge";
 import * as store from "../store";
-import type { TextParam } from "../text/format";
+import type { TextParam, TextParams } from "../text/format";
+import type { GoodRoomSample, MakingSample, StoreSample } from "../town";
 import { num, t, tp } from "../text/runtime";
 import { NO_VALUE } from "../view";
-import { CheckGlyph, CloseGlyph, WarnGlyph } from "./glyphs";
+import { CouncilLink } from "./CouncilLink";
+import { CategoryGlyph, CheckGlyph, CloseGlyph, WarnGlyph } from "./glyphs";
 // The shared plate styles come first, so that a panel's own rules win over the bare button's.
 import plate from "./plate.module.css";
 import { signNotes } from "../guidance";
@@ -24,12 +26,15 @@ import { BuildingSign } from "./BuildingSign";
 import { HouseNeeds } from "./GuideHouseNeeds"; // guidance
 import { isBookTopic } from "../refbook";
 import { BookLink } from "./RefBook";
+import { BecomesGlyph } from "./townGlyphs";
 import styles from "./Inspector.module.css";
 
 const ACTION_KEYS: Readonly<Record<InspectorActionId, string>> = {
   demolish: "ui.inspector.action.demolish",
   follow: "ui.inspector.action.follow",
   rebuild: "ui.inspector.action.rebuild",
+  switchOff: "ui.inspector.action.switchOff",
+  switchOn: "ui.inspector.action.switchOn",
 };
 
 /** A number for a text parameter, or the "no value" mark for null. */
@@ -42,7 +47,7 @@ const link = `${plate.button} ${styles.link}`;
 function ShowMe({ target, testId }: { readonly target: ShowMeTarget | undefined; readonly testId: string }) {
   return target === undefined ? null : (
     <button type="button" class={link} data-testid={testId} onClick={() => showMe(target)}>
-      {t("ui.inspector.showMe")}
+      {t("page" in target ? "council.toPage" : "ui.inspector.showMe")}
     </button>
   );
 }
@@ -106,17 +111,19 @@ function BuildingSlot({ data }: { readonly data: BuildingInspector }) {
           {data.housesServed === 0 ? t("ui.inspector.building.servesNone") : t("ui.inspector.building.serves", { count: data.housesServed })}
         </p>
       )}
+      {data.making === undefined ? null : <Making making={data.making} />}
+      {data.store === undefined ? null : <Store store={data.store} />}
       {data.workers?.need === 0 ? null : (
         <p class={styles.row} data-value="workers">
           {t("ui.inspector.building.workers", { have: orMark(data.workers?.have ?? null), need: orMark(data.workers?.need ?? null) })}
         </p>
       )}
-      {data.stock?.map((entry) => (
+      {(data.store === undefined ? data.stock : undefined)?.map((entry) => (
         <p key={entry.goodKey} class={styles.row} data-value="stock">
           {t("ui.inspector.building.stock", { good: { key: entry.goodKey }, amount: entry.amount })}
         </p>
       ))}
-      {data.stock?.length === 0 ? (
+      {data.store === undefined && data.stock?.length === 0 ? (
         <p class={styles.row} data-value="stock">
           {t("ui.inspector.building.stockNone")}
         </p>
@@ -131,15 +138,69 @@ function BuildingSlot({ data }: { readonly data: BuildingInspector }) {
   );
 }
 
-function Bar({ labelKey, percent, id }: { readonly labelKey: string; readonly percent: number; readonly id: string }) {
+function Bar({ labelKey, labelParams, percent, id }: { readonly labelKey: string; readonly labelParams?: TextParams; readonly percent: number; readonly id: string }) {
   const share = Math.min(100, Math.max(0, Math.round(percent)));
   return (
     <div class={styles.bar} data-bar={id}>
-      <span class={styles.barLabel}>{t(labelKey)}</span>
+      <span class={styles.barLabel}>{t(labelKey, labelParams)}</span>
       <span class={styles.barValue}>{t("ui.inspector.percent", { percent: share })}</span>
       <span class={styles.track} role="img" aria-label={t("ui.inspector.percent", { percent: share })}>
         <span class={styles.fill} style={{ inlineSize: `${share}%` }} />
       </span>
+    </div>
+  );
+}
+
+/** What goes in, what comes out, and how far the batch in work is: pictures and numbers. */
+function Making({ making }: { readonly making: MakingSample }) {
+  return (
+    <div class={styles.making} data-testid="inspector-making">
+      {making.inputs.map((room) => <Room key={room.goodKey} room={room} />)}
+      {making.inputs.length === 0 ? null : <span class={styles.becomes}><BecomesGlyph /></span>}
+      <Room room={making.output} />
+      <Bar id="batch" labelKey="ui.inspector.making.batch" labelParams={{ units: making.batch, days: { key: "guide.span.days", count: making.days } }} percent={making.percent} />
+    </div>
+  );
+}
+
+const NO_WORDS = "";
+
+function Picture({ picture }: { readonly picture: string | null }) {
+  return picture === null
+    ? <span class={styles.goodPicture}><CategoryGlyph category="stores_trade" /></span>
+    : <img class={styles.goodPicture} src={picture} alt={NO_WORDS} draggable={false} />;
+}
+
+/** One good against its room; on the edge between them there is something to do. */
+function Room({ room }: { readonly room: GoodRoomSample }) {
+  return (
+    <span class={styles.room} data-good={room.goodKey}>
+      <Picture picture={room.picture} />
+      <span class={styles.roomNumbers}>
+        <span>{num(room.units)}</span>
+        <span class={styles.roomOf}>{t("ui.goals.target", { target: room.room })}</span>
+      </span>
+      <span class={styles.roomName}>{t(room.goodKey)}</span>
+    </span>
+  );
+}
+
+/** What lies in a store, good by good, and how full it is. */
+function Store({ store: held }: { readonly store: StoreSample }) {
+  return (
+    <div class={styles.storeBox} data-testid="inspector-store">
+      <Bar id="room" labelKey="ui.inspector.store.room" labelParams={{ units: held.units, room: held.room }} percent={held.room === 0 ? 0 : (held.units * 100) / held.room} />
+      {held.goods.length === 0 ? <p class={styles.row} data-value="stock">{t("ui.inspector.building.stockNone")}</p> : (
+        <ul class={styles.goods}>
+          {held.goods.map((good) => (
+            <li key={good.goodKey} class={styles.good}>
+              <Picture picture={good.picture} />
+              <span class={styles.roomNumbers}>{num(good.units)}</span>
+              <span class={styles.roomName}>{t(good.goodKey)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -320,7 +381,8 @@ export function Inspector() {
             {idle === undefined ? <WarnGlyph /> : <BuildingSign kind={idle.kind} class={styles.buildingSign} />}
             <span class={styles.reasonText}>
               {t(reason.key, reason.params)}
-              {idle?.help.filter((line) => line.key !== reason.key).map((line) => (
+              {/* A workshop's reason names the building at fault already, and leads there. */}
+              {("making" in data && data.making !== undefined ? [] : (idle?.help ?? [])).filter((line) => line.key !== reason.key).map((line) => (
                 <span key={line.key} class={styles.reasonHelp} data-value="sign-help">
                   {t(line.key, line.params)}
                 </span>
@@ -330,6 +392,7 @@ export function Inspector() {
           </p>
         )}
         <Slot data={data} />
+        {data.slot === "building" && data.page !== undefined ? <CouncilLink page={data.page} /> : null}
         {notes?.map((note) => (
           <p key={note.key} class={note.warn === true ? styles.reason : styles.row} data-testid="inspector-note" data-note={note.key}>
             {note.warn === true ? <WarnGlyph /> : null}

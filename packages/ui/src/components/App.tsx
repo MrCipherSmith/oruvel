@@ -29,6 +29,7 @@ import styles from "./App.module.css";
 import { BuildDock, BuildTray } from "./BuildDock";
 import { CameraCluster } from "./CameraCluster";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { Council } from "./Council"; // the town that pays its own way
 import { DraftBar } from "./DraftBar";
 import { GameMenu, MenuButton, NewVersionCard, SaveNotice, SlowOffer } from "./GameMenu";
 import { GoalPills } from "./GoalPills";
@@ -45,11 +46,13 @@ import { PointerHint } from "./PointerHint";
 import { QuestionLetter, QuestionTile } from "./Question"; // guidance
 import { StatusCluster } from "./StatusCluster";
 import { TimeControl, TimeStepper } from "./TimeControl";
+import { TownStrip } from "./TownStrip"; // the town that pays its own way
 import { UndoChip } from "./UndoChip";
 import { TownLetter } from "./TownLetter"; // guidance
 import { VictoryCard } from "./VictoryCard";
 import { VoiceControl, VoiceStrip } from "./Voice"; // voice
 import { logOpen } from "../guidance"; // guidance
+import { councilShown, town } from "../town";
 import { windowClass } from "../windowClass";
 
 export function App() {
@@ -114,7 +117,7 @@ function WideShell() {
   const { corner, bottom } = useStillCorner();
   return (
     <>
-      <div class={styles.top}>
+      <div class={styles.top} {...(town.value === null ? {} : { "data-town": "yes" })}>
         <div class={styles.start}>
           <PanelBoundary panel="status">
             <StatusCluster />
@@ -148,7 +151,7 @@ function WideShell() {
           </div>
         </div>
       </div>
-      <div class={styles.side}>
+      <div class={styles.side} {...(town.value === null ? {} : { "data-town": "yes" })}>
         {/* The lower left: the overview of the valley, and above it (in a low window: beside it) the Herald's cards. */}
         <div ref={corner} class={styles.sideStart}>
           {/* guidance: Herald cards at the lower left, the log above the inspector */}
@@ -160,6 +163,10 @@ function WideShell() {
           </PanelBoundary>
         </div>
         <div class={styles.sideEnd}>
+          {/* the town that pays its own way: its purse, hands, crown and order at a glance; nothing is drawn in mission 1 */}
+          <PanelBoundary panel="townStrip">
+            <TownStrip />
+          </PanelBoundary>
           {/* guidance: the Council's question of the year, small, at the edge of the map; it has a place of its own and covers nothing */}
           <PanelBoundary panel="question">
             <QuestionTile />
@@ -177,6 +184,14 @@ function WideShell() {
           </PanelBoundary>
         </div>
       </div>
+      {/* The town's sheet over the middle of the map's row; in a low window it takes the dock's row too. */}
+      {councilShown.value === null ? null : (
+        <div class={styles.council}>
+          <PanelBoundary panel="council">
+            <Council />
+          </PanelBoundary>
+        </div>
+      )}
       <div ref={bottom} class={styles.bottom}>
         {/* voice: the words of the line the herald is saying */}
         <PanelBoundary panel="voiceStrip">
@@ -253,6 +268,9 @@ function TallShell() {
         </PanelBoundary>
       </div>
       <div class={styles.tallMiddle}>
+        <PanelBoundary panel="townStrip">
+          <TownStrip />
+        </PanelBoundary>
         {/* guidance: the Council's question of the year */}
         <PanelBoundary panel="question">
           <QuestionTile />
@@ -296,12 +314,16 @@ function TallShell() {
           <BuildDock />
         </PanelBoundary>
       </div>
-      {/* Sheets from the lower edge, over the dock and the row above it: one at a time, the log over the inspector. */}
+      {/* Sheets from the lower edge, over the dock and the row above it: one at a time, the log over the town's sheet over the inspector. */}
       <div class={styles.tallSheets}>
         <PanelBoundary panel="heraldLog">
           <HeraldLog />
         </PanelBoundary>
-        {logOpen.value ? null : (
+        {logOpen.value ? null : councilShown.value !== null ? (
+          <PanelBoundary panel="council">
+            <Council />
+          </PanelBoundary>
+        ) : (
           <PanelBoundary panel="inspector">
             <Inspector />
           </PanelBoundary>

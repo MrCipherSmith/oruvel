@@ -18,7 +18,6 @@
 // one strip across the window with the date beside the ring. In both the caption is in words,
 // no sign is drawn, and on debt the purse's caption says so.
 
-import { openCouncil } from "../actions";
 import * as store from "../store";
 import { t } from "../text/runtime";
 import {
@@ -27,6 +26,7 @@ import {
 } from "../view";
 import { PersonGlyph, RingsGlyph, TrendGlyph, type Trend } from "./glyphs";
 import plate from "./plate.module.css";
+import { CouncilLink } from "./CouncilLink";
 import { BookLink } from "./RefBook";
 import styles from "./StatusCluster.module.css";
 import { YearRing } from "./YearRing";
@@ -47,10 +47,7 @@ function DateItem() {
   return (
     <button
       type="button" class={`${plate.button} ${styles.date}`} title={ringTip} aria-expanded={store.statusNote.value === "date"}
-      onClick={() => {
-        openCouncil("overview");
-        toggleNote("date");
-      }}
+      onClick={() => toggleNote("date")}
     >
       <YearRing />
       <span class={styles.lines}>
@@ -72,10 +69,7 @@ function FundsItem() {
     <button
       type="button" class={`${item} ${styles.funds}`} title={purseTip} aria-label={fundsSpoken} data-debt={owing ? "true" : "false"}
       aria-expanded={store.statusNote.value === "funds"}
-      onClick={() => {
-        openCouncil("treasury");
-        toggleNote("funds");
-      }}
+      onClick={() => toggleNote("funds")}
     >
       <span class={styles.caption}>{t(owing ? "ui.status.funds.owing" : "ui.status.funds.label")}</span>
       <span class={styles.value} data-trend={known ? trend : "unknown"}>
@@ -94,10 +88,7 @@ function PopulationItem() {
   return (
     <button
       type="button" class={`${item} ${styles.people}`} title={populationTip} aria-label={populationSpoken} aria-expanded={store.statusNote.value === "people"}
-      onClick={() => {
-        openCouncil("people");
-        toggleNote("people");
-      }}
+      onClick={() => toggleNote("people")}
     >
       <span class={styles.caption}>{t("ui.status.population.label")}</span>
       <span class={styles.value}>
@@ -120,10 +111,7 @@ function MoodItem() {
   return (
     <button
       type="button" class={`${item} ${styles.mood}`} title={moodTip} aria-label={moodSpoken} aria-expanded={store.statusNote.value === "mood"}
-      onClick={() => {
-        openCouncil("people");
-        toggleNote("mood");
-      }}
+      onClick={() => toggleNote("mood")}
     >
       <span class={styles.caption}>{t("ui.status.mood.label")}</span>
       <span class={styles.value} data-value="mood">
@@ -152,6 +140,7 @@ function StatusNote() {
       {lines.map((line, index) => (
         <p key={index} class={styles.noteLine}>{line}</p>
       ))}
+      {open === "funds" ? <CouncilLink page="treasury" /> : open === "people" ? <CouncilLink page="hands" /> : null}
       {open === "funds" ? <BookLink topic="treasury" testId="status-book" /> : null}
       {open === "people" || open === "mood" ? <BookLink topic="arrivals" testId="status-book" /> : null}
     </div>

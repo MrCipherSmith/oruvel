@@ -145,6 +145,11 @@ describe("the list of the keys (menu, Almanac)", () => {
     expect(new Set(rows.map((row) => row.labelKey)).size).toBe(rows.length);
   });
 
+  it("lists the key of the town's sheet only in a town that has one", () => {
+    expect(keyList(false).some((row) => row.labelKey === "ui.keys.town")).toBe(false);
+    expect(keyList(false, HOTKEYS, true).find((row) => row.labelKey === "ui.keys.town")?.caps).toEqual(["G"]);
+  });
+
   it("prints a Mac's caps on a Mac", () => {
     expect(keyList(true).find((row) => row.labelKey === "ui.keys.undo")?.caps).toEqual(["\u2318Z"]);
   });

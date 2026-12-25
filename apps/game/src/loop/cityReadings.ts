@@ -85,7 +85,7 @@ function goalLabel(goal: Pick<GoalAnswer, "kind" | "good" | "tier" | "strand">, 
     case "promises_kept":
       return { id, kind, labelKey: "goal.promisesKept.label" };
     case "strand":
-      return { id, kind, labelKey: content.strands?.strands[goal.strand]?.nameKey ?? "" };
+      return { id, kind, labelKey: "goal.strand.label", labelParams: { strand: { key: content.strands?.strands[goal.strand]?.nameKey ?? "" } } };
   }
 }
 
@@ -156,9 +156,10 @@ export function createDoneReader(view: Pick<SimView, "mission" | "city"> & Town,
           return [{ ...label, value: inHouses(goal.tier) }];
         case "funds":
           return [{ ...label, value: view.city().funds }];
+        case "strand":
+          return view.mission.strands().filter((strand) => strand.strand === goal.strand).map((strand) => ({ ...label, value: strand.tied }));
         // The view keeps no count of promises outside a goal.
         case "promises_kept":
-        case "strand":
           return [];
       }
     });

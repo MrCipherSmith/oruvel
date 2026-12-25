@@ -22,7 +22,8 @@
     "question-scenes": "tsx src/cli/question-scenes.ts",
     "purse": "tsx src/cli/purse.ts",
     "upkeep": "tsx src/cli/upkeep.ts",
-    "crown": "tsx src/cli/crown.ts"
+    "crown": "tsx src/cli/crown.ts",
+    "town2-scene": "tsx src/cli/town2-scene.ts"
   },
   "dependencies": {
     "@rc/content": "workspace:*",

@@ -106,6 +106,12 @@ export function watchAdviceKey(cause: WatchCause): TextKey {
 /** The Almanac's topic for a building kind's panel ("how it works"), or null. */
 export function bookTopicOf(kind: BuildingKindDef, content: ContentDb): BookTopic | null {
   if (kind.plot !== null) return "plots";
+  if (content.town !== null) {
+    if (kind.role === "hall" || (kind.service >= 0 && kind.service === content.town.taxService)) return "purse";
+    if (kind.producer !== null && kind.producer !== undefined) return "crafts";
+    if (kind.role === "storage" && !(kind.storage?.accepts.includes("food") ?? true)) return "crafts";
+    if (kind.role === "service_post" && kind.service !== content.risk.fireService) return "services";
+  }
   if (kind.water !== null) return "water";
   if (kind.patrol !== null && kind.service === content.risk.fireService) return "watch";
   if (kind.storage !== null || kind.vendor !== null) return "food";
@@ -213,6 +219,23 @@ export function roundOf(view: SimView, content: ContentDb, slot: number): RoundF
 }
 
 export interface RoundNote { readonly key: TextKey; readonly params?: TextParams; readonly warn?: boolean }
+
+/**
+ * The round in a town that pays its own way (D_m2_panels): one line of numbers, and one
+ * more only when something is wrong. There are many kinds of round there, and the panel has the
+ * building's own line on what it does.
+ */
+export function shortRoundNotes(facts: RoundFacts): RoundNote[] {
+  const walker = { key: facts.walkerKey };
+  if (facts.block === "rubble") return [];
+  return [
+    { key: facts.watch ? "ui.inspector.round.short.watch" : "ui.inspector.round.short", params: { days: days(facts.every > 0 ? facts.every : facts.everyFull), steps: tiles(facts.budget), count: facts.inReach } },
+    // No road and no hands are said by the panel's first line already.
+    ...(facts.block === "goods" ? [{ key: "ui.inspector.round.blocked.goods" as TextKey, params: { walker }, warn: true }]
+      : facts.block === "none" && facts.every > facts.everyFull ? [{ key: "ui.inspector.round.short.slow" as TextKey, params: { staff: facts.staff, need: facts.need }, warn: true }]
+        : facts.block === "none" && facts.inReach === 0 ? [{ key: (facts.watch ? "ui.inspector.round.reachNone.watch" : "ui.inspector.round.reachNone.vendor") as TextKey, warn: true }] : []),
+  ];
+}
 
 /** The round as the lines of the building's panel. */
 export function roundNotes(facts: RoundFacts): RoundNote[] {
