@@ -3,13 +3,12 @@
 // shows and is fetched when it is opened. When a mission opens, add its content here and the
 // lists follow. `UPDATE_SHIPPED=1 pnpm vitest run tests/shipped-models.test.ts` writes it anew.
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readFileSync, writeFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
 import { loadBaseContent, loadContentFor } from "../packages/content/src/index.js";
-import { allModelFiles, modelFilesFor } from "../packages/render-babylon/src/game/modelTable.js";
+import { modelFilesFor } from "../packages/render-babylon/src/game/modelTable.js";
 import { KIT_MODEL_SLOTS } from "../packages/render-babylon/src/spike/kitShowcase.js";
 
 const LIST = new URL("../apps/game/build/shippedModels.json", import.meta.url);
@@ -34,11 +33,6 @@ describe("shipped models", () => {
   });
 });
 
-// The files are there after `pnpm assets`; without them there is nothing to look for.
-const built = (name: string): string => fileURLToPath(new URL(`../assets/built/${name}.glb`, import.meta.url));
-
-describe.skipIf(!existsSync(built("buildings/well")))("the model tables", () => {
-  it("name only files that are built", () => {
-    for (const file of allModelFiles()) expect(existsSync(built(file)), file).toBe(true);
-  });
-});
+// Whether the listed files are built is asked by the production build itself (apps/game/vite.config.ts),
+// after `pnpm assets`. A test must not ask: where a new commit is tested beside the models of the one
+// before, as on the server, it would fail for good and the commit would never be published.

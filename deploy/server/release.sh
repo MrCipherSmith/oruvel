@@ -38,10 +38,11 @@ fi
 echo "building $SHA"
 git checkout --quiet --detach "$SHA"
 pnpm install --frozen-lockfile
+# The models first: the checks then see those of this commit, not of the one before.
+pnpm assets
 if [ "${SILT_CHECK:-0}" = "1" ]; then
   pnpm check
 fi
-pnpm assets
 pnpm assets:lint
 pnpm origin-check
 RC_BUILD_ID="${SHA:0:10}" pnpm build

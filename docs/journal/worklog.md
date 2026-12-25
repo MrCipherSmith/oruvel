@@ -305,3 +305,7 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - Mission 2 was joined with the calmer upright phone on `feat/mission-2`: the town's strip stands
   under the goals and steps back while a tool is in hand, and its sheet counts as an open sheet for
   the news. The address `?missions=all` lets the title offer every mission without a win.
+- Mission 2 reached `main` with the full check green, but the server did not publish it: it tests a
+  commit before it builds the models, and one test looked for the models of mission 2 among those of
+  the commit before. The test is gone (the production build asks the same at the right time), the
+  release script builds the models first, and the limit for one test is 120 seconds.
