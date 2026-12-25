@@ -424,7 +424,12 @@ async function walk(window: TouchWindow, args: ReadonlyMap<string, string>): Pro
       await shoot();
       await page.keyboard.press("Escape");
       await sleep(300);
-      await click(id("voice-dismiss"));
+      // On a slow machine the words can run out before the press: then the strip has gone by itself.
+      try {
+        await click(id("voice-dismiss"));
+      } catch (error) {
+        if ((await count(id("voice-strip"))) !== 0) throw error;
+      }
       if ((await count(id("voice-strip"))) !== 0) fail("the strip stayed after it was put away");
     }
 

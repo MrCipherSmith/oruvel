@@ -319,3 +319,10 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - The building menu needs one press less, on `feat/one-press-tools` (`D_one_press_tools`): a category
   with one thing to build gives it at once, and with something in hand its category leads back to
   the choice. The browser walks take a tool through one helper, `tools/shots/src/takeTool.ts`.
+- Leftovers of the mission 1 audit (`D_m1_leftovers_budget`): `pnpm budget` holds both missions to
+  80 % of the design's caps, the development entries open with `debug=1` only and are out of the first
+  download (5,622 to 5,088 KiB), the empty `tools/balance` is gone. The budget found mission 2 over
+  the cap of drawn people; townspeople now give way to the people of the rules
+  (`D_townspeople_give_way`).
+- The efficiency player of browser round 3 played mission 1 to its victory
+  (`docs/playtest/browser-round-3/efficiency-player.md`): no blocking fault, five smaller ones.
