@@ -290,11 +290,12 @@ describe("save fixtures", () => {
     expect(view.mission.status).toBe("governing");
   });
 
-  it("the scripted city uses what version 20 added: a request half met, the terms of the share", async () => {
+  it("the scripted city uses what version 20 added: a request half met, the terms of the share and of a route", async () => {
     const { doc } = must(await openForTools(read("v20-scripted-city.rcsave"), { compression }));
     for (const { mission } of [city.view, loadSim(content, doc).view]) {
       expect(mission.request()).toMatchObject({ from: "naveth", taken: true, units: 40, sent: 4, rings: 90 });
       expect(mission.word()).toMatchObject({ kept: 0, broken: 0 });
+      expect(mission.trade()).toMatchObject({ routes: [{ partner: "karsh_heights", open: false, refused: "reject.route.noRest" }], policies: [{ policy: "export", units: 90, promised: 36 }] });
       expect(mission.share()).toEqual({ percent: 40, due: 0, lastYear: 0, years: 0 });
     }
   });

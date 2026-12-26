@@ -63,6 +63,8 @@ import type { LoggedCommand, RejectReason } from "./commands";
 import { cordTicksLeft, houseTaxParts } from "../systems/economy/month";
 import { underWayTo } from "../systems/goods/cartage";
 import { producerIdle } from "../systems/goods/production";
+import { tradeAnswer } from "./trade";
+import type { TradeAnswer } from "./trade";
 import { requestAnswer, shareAnswer, wordAnswer } from "./valley";
 import type { RequestAnswer, ShareAnswer, WordAnswer } from "./valley";
 import { checkSendRequest } from "../systems/mission/requests";
@@ -359,6 +361,8 @@ export interface MissionView {
   word(): WordAnswer | null;
   /** Null while "sendRequest" would be accepted, else the reason code. */
   canSendRequest(): RejectReason | null;
+  /** The routes to partner towns and the rules of the goods, or null in a mission without routes. */
+  trade(): TradeAnswer | null;
   /** The treat that lasts, or null. */
   treat(): TreatAnswer | null;
   /** The families who are announced to come together, or null. */
@@ -1082,6 +1086,7 @@ export function createView(ctx: SimContext): SimView {
     request: () => requestAnswer(ctx),
     word: () => wordAnswer(ctx),
     canSendRequest: () => checkSendRequest(ctx)?.reason ?? null,
+    trade: () => tradeAnswer(ctx),
     treat: () => treatAnswer(ctx),
     canSendOrder: (good) => checkSendOrder(ctx, good ?? "")?.reason ?? null,
   };

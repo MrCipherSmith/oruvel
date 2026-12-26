@@ -16,6 +16,7 @@ import { compileFamilyWave, compileWareOrder } from "./town";
 import { compileGuests } from "./guests";
 import { compileMissionFamilies } from "./families";
 import { compileArrived } from "./keepers";
+import { compileTrade } from "./trade";
 import { compileRequests } from "./valley";
 import { compileLaterVisitors, compileVisitors } from "./visitors";
 
@@ -280,7 +281,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   rejectUnknownKeys(doc, path, [
     "_note", "id", "order", "townKey", "titleKey", "briefingKey", "map", "start", "allowedRoads", "allowedBuildings",
     "allowedCrops", "maxHousingTier", "floodWeights", "firstFloodStrength", "goals", "yearLimit", "referencePlan", "treasury", "questions",
-    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "laterVisitors", "guests", "keepers", "families", "requests",
+    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "laterVisitors", "guests", "keepers", "families", "requests", "trade",
   ]);
 
   const map = asObject(doc["map"], `${path}.map`);
@@ -348,6 +349,8 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     if (fault !== null) throw new ContentError(`${path}.knots[${String(i)}]`, `this knot can never be tied here: ${fault}`);
   });
   const requests = doc["requests"] === undefined ? null : compileRequests(doc["requests"], `${path}.requests`, refs.goods, refs.calendar, asInt(start["year"], `${path}.start.year`, 1, 100000));
+  const trade = doc["trade"] === undefined ? null : compileTrade(doc["trade"], `${path}.trade`, refs, allowedKinds, asInt(start["year"], `${path}.start.year`, 1, 100000));
+  if (trade === null && requests !== null && requests.rows.some((row) => row.turnRouteDays > 0)) throw new ContentError(`${path}.requests.rows`, "a turn that waits for a route, in a mission without routes");
   goals.forEach((goal, i) => {
     const at = `${path}.goals[${String(i)}]`;
     if (goal.kind === "strand" && knots.filter((index) => refs.strands?.knots[index]?.strand === goal.strand).length < goal.atLeast) {
@@ -413,6 +416,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     wareOrder,
     valleySharePercent: treasury["valleySharePercent"] === undefined ? 0 : asInt(treasury["valleySharePercent"], `${path}.treasury.valleySharePercent`, 0, 100),
     requests,
+    trade,
     visitors,
     laterVisitors: doc["laterVisitors"] === undefined ? [] : compileLaterVisitors(doc["laterVisitors"], `${path}.laterVisitors`, refs, allowedKinds, visitors),
     guests: doc["guests"] === undefined ? null : compileGuests(doc["guests"], `${path}.guests`, refs, allowedKinds, visitors),

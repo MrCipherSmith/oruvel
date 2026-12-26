@@ -12,6 +12,7 @@ import { setGoodPolicy } from "../systems/goods/policy";
 import { setOffering } from "../systems/keepers/offering";
 import { MISSION_LOST, continueMission } from "../systems/mission/mission";
 import { answerWareOrder, sendWareOrder } from "../systems/mission/order";
+import { openRoute, setTradePolicy } from "../systems/trade/routes";
 import { answerRequest, sendRequest } from "../systems/mission/requests";
 import { answerGuests } from "../systems/mission/guests";
 import { raiseFamilies } from "../systems/families/offer";
@@ -48,6 +49,8 @@ function applyCommand(ctx: SimContext, schedule: Schedule<SimContext>, command: 
     case "sendWareOrder": return sendWareOrder(ctx, command);
     case "answerRequest": return answerRequest(ctx, command);
     case "sendRequest": return sendRequest(ctx, command);
+    case "openRoute": return openRoute(ctx, command);
+    case "setTradePolicy": return setTradePolicy(ctx, command);
     case "tradeWithVisitors": return tradeWithVisitors(ctx, command);
     case "answerGuests": return answerGuests(ctx, command);
     case "admitVisitors": return admitVisitors(ctx, command);

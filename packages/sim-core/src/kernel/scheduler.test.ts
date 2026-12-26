@@ -82,7 +82,7 @@ describe("scheduler", () => {
   it("declares one fixed order of uniquely named systems", () => {
     const ids = SYSTEM_ORDER.map((s) => s.id);
     expect(ids).toEqual([
-      "economy.month", "valley.share", "flood.year", "ledger.year", "council.purse", "council.grain", "council.question", "valley.requests", "order.wares", "visitors.day", "flood.silt", "flood.reading", "roads.age", "fire.burn",
+      "economy.month", "valley.share", "flood.year", "ledger.year", "council.purse", "council.grain", "council.question", "valley.requests", "trade.routes", "order.wares", "visitors.day", "flood.silt", "flood.reading", "roads.age", "fire.burn",
       "health.day", "labour.assign", "trouble.month", "keepers.month",
       "health.month",
       "discontent.month", "knots.month", "wave.families", "families.day", "migration.send",

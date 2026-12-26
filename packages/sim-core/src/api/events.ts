@@ -1,5 +1,7 @@
 // Events: what a step or an apply reports back to the shell (API-X2: returned, never
 // called back). Plain data; content is named by table index, entities by id.
+import type { RouteKind } from "@rc/content";
+import type { TradePolicy } from "../systems/trade/trade-state";
 import type { CouncilGiftReason } from "../systems/mission/mission";
 import type { QuestionKind } from "../systems/mission/question";
 import type { StepKind } from "../systems/mission/steps";
@@ -495,6 +497,55 @@ export interface RequestBrokenEvent extends RequestNamed {
   readonly broken: number;
 }
 
+/** Goods that changed hands with a partner: index of the good, units, and rings paid or taken. */
+export interface TradeLine {
+  readonly good: number;
+  readonly units: number;
+  readonly rings: number;
+}
+
+/** The route to a partner (a plain id) was opened (systems/trade/routes.ts). */
+export interface RouteOpenedEvent {
+  readonly kind: "routeOpened";
+  readonly partner: string;
+  readonly route: RouteKind;
+  readonly cost: number;
+  readonly funds: number;
+}
+
+/** A visit has done its trade at the building `id`. Both lists are empty when the rules of the goods let nothing move. */
+export interface RouteTradedEvent {
+  readonly kind: "routeTraded";
+  readonly partner: string;
+  readonly id: number;
+  readonly bought: readonly TradeLine[];
+  readonly sold: readonly TradeLine[];
+  readonly funds: number;
+}
+
+/** A visit left without trading: no building received it, or the building had no hands. */
+export interface RouteMissedEvent {
+  readonly kind: "routeMissed";
+  readonly partner: string;
+  readonly reason: "noPost" | "noHands";
+}
+
+/** It is foretold that one kind of route will rest in these months (indices) of a calendar year (from 1). */
+export interface RoutesClosingEvent {
+  readonly kind: "routesClosing";
+  readonly route: RouteKind;
+  readonly year: number;
+  readonly months: readonly number[];
+}
+
+/** The steward's rule for trading a good. */
+export interface TradePolicySetEvent {
+  readonly kind: "tradePolicySet";
+  readonly good: number;
+  readonly policy: TradePolicy;
+  readonly units: number;
+}
+
 /** The valley's share at the end of a year (systems/economy/share.ts): what was due, what the purse could give, and the years so far in which any went. */
 export interface ValleyShareEvent {
   readonly kind: "valleyShare";
@@ -736,6 +787,11 @@ export type SimEvent =
   | RequestKeptEvent
   | RequestBrokenEvent
   | ValleyShareEvent
+  | RouteOpenedEvent
+  | RouteTradedEvent
+  | RouteMissedEvent
+  | RoutesClosingEvent
+  | TradePolicySetEvent
   | KnotChangedEvent
   | ReckoningNoticeEvent
   | ReckoningHeldEvent

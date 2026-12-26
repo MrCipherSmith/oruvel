@@ -1,5 +1,5 @@
-// Save version 19 -> 20 on real files (fixtures/README.md): every town gets the section of the valley (D_valley_share_and_requests) with
-// nothing in it, and goes on exactly as it was.
+// Save version 19 -> 20 on real files (fixtures/README.md): every town gets the sections of the valley (D_valley_share_and_requests) and of
+// the trade routes (D_trade_routes) with nothing in them, and goes on exactly as it was.
 import { readFileSync } from "node:fs";
 import { SAVE_VERSION, loadSim } from "@rc/sim-core";
 import type { SaveDoc } from "@rc/sim-core";
@@ -35,7 +35,8 @@ describe("migration from save version 19 to 20", () => {
     const [before, doc] = [await docOf(name), await docOf(name)];
     const after = v19ToV20.migrate(doc);
     expect(doc).toEqual(before);
-    const { valley, ...systems } = after["systems"] as Bag;
+    const { valley, trade, ...systems } = after["systems"] as Bag;
+    expect(trade).toMatchObject({ routes: [], closures: [], policies: [] });
     const { names, numbers, rowNames, rows } = valley as { names: string[]; numbers: Int32Array; rowNames: string[]; rows: unknown[] };
     expect([numbers.length, new Set(names).size, new Set(rowNames).size, rows]).toEqual([names.length, names.length, rowNames.length, []]);
     expect(numbers.every((value) => value === 0)).toBe(true);
@@ -46,7 +47,7 @@ describe("migration from save version 19 to 20", () => {
     const content = must(await contentOfFile(read(name), compression));
     const sim = loadSim(content, must(saveMigrations.upgrade(await docOf(name), 19)) as unknown as SaveDoc);
     const { mission } = sim.view;
-    expect([mission.share(), mission.request(), mission.word()]).toEqual([null, null, null]);
+    expect([mission.share(), mission.request(), mission.word(), mission.trade()]).toEqual([null, null, null, null]);
     const year = content.calendar.months.length * content.calendar.daysPerMonth * content.calendar.ticksPerDay;
     for (let i = 0; i < year; i++) sim.step();
     expect(sim.debugCheck()).toEqual([]);

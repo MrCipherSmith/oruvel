@@ -288,10 +288,10 @@ export function policyOf(state: SimState, slot: number, good: number): number {
   return state.policy.data[slot * state.policy.width + good] as number;
 }
 
-/** Units of a good a storage building can still take: its room, its kind and the steward's rule for the good (PRD FR-STOR-01, FR-STOR-02). */
+/** Units of a good a storage building can still take: its room, its kind and the steward's rule for the good (PRD FR-STOR-01, FR-STOR-02). None in one that receives a trade route: only a visit fills it. */
 export function roomFor(ctx: SimContext, slot: number, good: number): number {
   const storage = kindOf(ctx.content, ctx.state.buildings, slot).storage;
-  if (storage === null || !acceptsCategory(storage.accepts, ctx.content.goods[good]?.category)) return 0;
+  if (storage === null || storage.trades !== null || !acceptsCategory(storage.accepts, ctx.content.goods[good]?.category)) return 0;
   const policy = policyOf(ctx.state, slot, good);
   if (policy === POLICY_REFUSE || policy === POLICY_EMPTY) return 0;
   const room = storageRoom(ctx, slot);
@@ -307,6 +307,12 @@ export function surplusOf(state: SimState, slot: number, good: number): number {
   if (policy < POLICY_EMPTY) return 0;
   const over = (state.stock.data[slot * state.stock.width + good] as number) - (policy === POLICY_EMPTY ? 0 : policy - POLICY_LIMIT);
   return over > 0 ? over : 0;
+}
+
+/** Units of a good a store's own carters should take to another one: what lies against the steward's rule; in a building that receives a trade route, everything. */
+export function outboundOf(ctx: SimContext, slot: number, good: number): number {
+  const { buildings, stock } = ctx.state;
+  return (kindOf(ctx.content, buildings, slot).storage?.trades ?? null) === null ? surplusOf(ctx.state, slot, good) : (stock.data[slot * stock.width + good] as number);
 }
 
 /** True when any tile of a building's footprint is under water. A plot under water is idle (FR-FARM-02). */

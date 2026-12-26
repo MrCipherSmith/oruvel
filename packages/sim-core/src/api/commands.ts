@@ -1,6 +1,8 @@
 // Commands: the only way to change simulation state (API-M1). A command is a plain,
 // JSON-serialisable object `{ kind, ...payload }`. Content is named by string id, so a
 // command log survives a reordering of content tables.
+import { TRADE_POLICIES } from "../systems/trade/trade-state";
+import type { TradePolicy } from "../systems/trade/trade-state";
 import type { TextKey } from "@rc/content";
 
 /** Lays a road of one kind along a path of tiles. */
@@ -231,6 +233,23 @@ export interface AnswerRequestCommand {
   readonly take: boolean;
 }
 
+/** Opens the trade route to a partner of the mission (systems/trade/routes.ts). */
+export interface OpenRouteCommand {
+  readonly kind: "openRoute";
+  /** Plain id of the partner. */
+  readonly partner: string;
+}
+
+/** The town's rule for trading a good, for all partners together. */
+export interface SetTradePolicyCommand {
+  readonly kind: "setTradePolicy";
+  /** Id of the good. */
+  readonly good: string;
+  readonly policy: TradePolicy;
+  /** "import": up to so many units in the stores. "export": what lies above so many. Not used by "none". */
+  readonly units: number;
+}
+
 /** Sends goods out of the stores for the request that was taken on, up to what is still missing. */
 export interface SendRequestCommand {
   readonly kind: "sendRequest";
@@ -290,7 +309,7 @@ export type Command =
   | SetTaxStepCommand | SetWageStepCommand | SetSectorOrderCommand | SwitchSectorCommand | SwitchBuildingCommand
   | SetGoodPolicyCommand
   | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand | LetVisitorsBuyCommand | AnswerGuestsCommand | RaiseFamiliesCommand | SetOfferingCommand
-  | AnswerRequestCommand | SendRequestCommand
+  | AnswerRequestCommand | SendRequestCommand | OpenRouteCommand | SetTradePolicyCommand
   | DevCommand;
 export type CommandKind = Command["kind"];
 
@@ -359,6 +378,11 @@ export const REJECT_REASONS = [
   "reject.order.nothingInStore",
   "reject.request.none",
   "reject.request.nothingInStore",
+  "reject.route.unknown",
+  "reject.route.open",
+  "reject.route.noRest",
+  "reject.route.noDock",
+  "reject.trade.nobody",
   "reject.funds.lentByRoad",
   "reject.turn.nothingThere",
   "reject.turn.noFront",
@@ -563,6 +587,15 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
       if (policy !== "take" && policy !== "refuse" && policy !== "limit" && policy !== "empty") return "reject.command.malformed";
       if (policy === "limit" && !isInt32(limit)) return "reject.command.malformed";
       return Object.freeze({ kind: "setGoodPolicy", x, y, good, policy, limit: policy === "limit" ? (limit as number) : 0 });
+    }
+    case "openRoute": {
+      const partner = raw["partner"];
+      return typeof partner === "string" ? Object.freeze({ kind: "openRoute", partner }) : "reject.command.malformed";
+    }
+    case "setTradePolicy": {
+      const { good, policy, units = 0 } = raw;
+      if (typeof good !== "string" || !TRADE_POLICIES.includes(policy as TradePolicy) || !isInt32(units) || units < 0) return "reject.command.malformed";
+      return Object.freeze({ kind: "setTradePolicy", good, policy: policy as TradePolicy, units });
     }
     case "answerRequest": {
       const take = raw["take"];

@@ -56,3 +56,5 @@ export { MUSIC_MOODS, compileMusic, compileMusicFiles, loadMusic, loadMusicFiles
 export type { MusicChoiceDef, MusicDef, MusicEncodeDef, MusicFile, MusicFilesDef, MusicMood, MusicPieceDef, MusicPlayDef, MusicRuleDef } from "./music";
 export type { StreetErrand, StreetLifeDef, StreetWeights } from "./streetLife";
 export type { RequestDef, RequestsDef } from "./schema/valley";
+export { ROUTE_KINDS } from "./schema/trade";
+export type { RouteClosureDef, RouteKind, TradeDef, TradeGoodDef, TradeRouteDef } from "./schema/trade";

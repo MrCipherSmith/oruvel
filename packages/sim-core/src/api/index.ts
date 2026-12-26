@@ -9,7 +9,7 @@ export type {
   DevFillStorageCommand, DevGrantFundsCommand, DevSetNextFloodCommand, LoggedCommand,
   SendWareOrderCommand, SetGoodPolicyCommand, SetOfferingCommand, SetSectorOrderCommand, SetTaxStepCommand, SetWageStepCommand, SwitchBuildingCommand, SwitchSectorCommand,
   PlaceBuildingCommand, PlaceLotsCommand, PlacePlotCommand, PlaceRectCommand, PlaceRoadCommand, RebuildCommand, RejectReason, Rejection,
-  AdmitVisitorsCommand, AnswerGuestsCommand, AnswerRequestCommand, SendRequestCommand, LetVisitorsBuyCommand, RaiseFamiliesCommand, TradeWithVisitorsCommand, TurnBuildingCommand, UndoLastPlacementCommand,
+  AdmitVisitorsCommand, AnswerGuestsCommand, AnswerRequestCommand, SendRequestCommand, OpenRouteCommand, SetTradePolicyCommand, LetVisitorsBuyCommand, RaiseFamiliesCommand, TradeWithVisitorsCommand, TurnBuildingCommand, UndoLastPlacementCommand,
 } from "./commands";
 export type {
   BuildingAddedEvent, BuildingBurntEvent, BuildingRebuiltEvent, BuildingRemovedEvent, BuildingTurnedEvent, CouncilGiftEvent, CouncilQuestionAnsweredEvent, CouncilQuestionAskedEvent, CouncilQuestionMetEvent, CouncilQuestionMissedEvent, DevCommandUsedEvent, FireOutEvent,
@@ -17,6 +17,7 @@ export type {
   HouseAbandonedEvent, HouseTierChangedEvent, KnotChangedEvent, MissionContinuedEvent, MissionWonEvent, MonthSettledEvent, PlotChangedEvent, PlotHarvestedEvent, ReckoningHeldEvent, ReckoningNoticeEvent,
   ResidentsChangedEvent, RoadsChangedEvent, SimEvent, SimEventKind, StoresFullEvent, TownFewEvent, TownLostEvent, TownWantEvent, VisitorsAdmittedEvent, VisitorsArrivedEvent, VisitorsBuyEvent, VisitorsLeftEvent, VisitorsTradedEvent, FamiliesBeganEvent, ChildBornEvent, YoungSettledEvent, YoungGoneEvent, FamiliesYearEvent, WareOrderAnsweredEvent, WareOrderAskedEvent, WareOrderClosedEvent, WareOrderSentEvent, WalkerDespawnedEvent, WalkerSpawnedEvent,
   RequestAnsweredEvent, RequestAskedEvent, RequestBrokenEvent, RequestForetoldEvent, RequestKeptEvent, RequestSentEvent, ValleyShareEvent,
+  RouteMissedEvent, RouteOpenedEvent, RouteTradedEvent, RoutesClosingEvent, TradeLine, TradePolicySetEvent,
 } from "./events";
 export type {
   BuildingsView, CartBlockAnswer, InputBlockAnswer, OutputBlockAnswer, SupplyBlockAnswer, CitySummary, CouncilQuestionAnswer, CouncilStepAnswer, DemolishAnswer, FloodView, GoalAnswer, GridView, HouseAnswer, LedgerAnswer, LedgerLineAnswer,
@@ -27,6 +28,9 @@ export type {
   SectorAnswer, StampAnswer, StrandAnswer, TierTaxAnswer, TreasuryAnswer, WareOrderAnswer, WareOrderGood,
 } from "./town";
 export type { RequestAnswer, ShareAnswer, WordAnswer } from "./valley";
+export type { TradeAnswer, TradeGoodAnswer, TradePolicyAnswer, TradeRouteAnswer } from "./trade";
+export { TRADE_POLICIES } from "../systems/trade/trade-state";
+export type { TradePolicy } from "../systems/trade/trade-state";
 export { CARE_KINDS } from "./care";
 export type { CareAnswer, CareKind, CareYear, CoverAnswer, HealthAnswer } from "./care";
 export type { RubbleCause } from "../systems/risk/rubble";

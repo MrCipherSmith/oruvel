@@ -10,7 +10,7 @@
 // THE TERMS are copied from the mission when the town is founded, so that a change of the data leaves a running town alone.
 //
 // THE HASH of a town that owes nothing holds nothing of this section, so that such a town keeps every hash it had.
-import type { ContentDb, MissionDef, RequestsDef } from "@rc/content";
+import type { ContentDb, MissionDef, RequestDef, RequestsDef } from "@rc/content";
 import { SimLoadError } from "../../kernel/errors";
 import { hashInt, hashString } from "../../kernel/hash";
 
@@ -23,18 +23,18 @@ export const REQUEST_TAKEN = 2;
 /**
  * `sharePercent`: the share of a year's tax that leaves; 0 without the rule. `sharesPaid`: years in which any of it did.
  * `fromYear`, `askDays`, `answerDays`, `noticeMonth`: the terms of the requests. `yearAsked`: the last year (from 1) in which one was
- * put. `toldPlusOne`: the row of the turn that was foretold, plus one. `stage` to `lastDay`: the open request; its row plus one, units sent, the day
+ * put. `toldPlusOne`: the row of the turn that was foretold, plus one, and `toldYear` the year that happened in. `stage` to `lastDay`: the open request; its row plus one, units sent, the day
  * it was put, the last day to answer and its own last day, counted from tick 0; all 0 while none is open. `kept`, `broken`: the
  * Kept Word. `declined`: requests that were refused or never answered.
  */
 export const VALLEY_NUMBERS = [
   "sharePercent", "sharesPaid", "fromYear", "askDays", "answerDays", "noticeMonth", "yearAsked", "toldPlusOne",
-  "stage", "rowPlusOne", "sent", "sinceDay", "answerBy", "lastDay", "kept", "broken", "declined",
+  "stage", "rowPlusOne", "sent", "sinceDay", "answerBy", "lastDay", "kept", "broken", "declined", "toldYear",
 ] as const;
 type ValleyNumber = (typeof VALLEY_NUMBERS)[number];
 
-/** `turnYear`: see `RequestDef`. `asked`: how often it was put. */
-export const REQUEST_NUMBERS = ["units", "months", "rings", "residents", "turnYear", "asked"] as const;
+/** `turnYear`, `turnRouteDays`: see `RequestDef`. `asked`: how often it was put. */
+export const REQUEST_NUMBERS = ["units", "months", "rings", "residents", "turnYear", "asked", "turnRouteDays"] as const;
 type RequestNumber = (typeof REQUEST_NUMBERS)[number];
 
 export type RequestRow = Record<RequestNumber, number> & {
@@ -60,7 +60,7 @@ const MAX_REQUESTS = 30;
 export function noValley(): ValleyState {
   return {
     sharePercent: 0, sharesPaid: 0, fromYear: 0, askDays: 0, answerDays: 0, noticeMonth: 0, yearAsked: 0, toldPlusOne: 0,
-    stage: REQUEST_NONE, rowPlusOne: 0, sent: 0, sinceDay: 0, answerBy: 0, lastDay: 0, kept: 0, broken: 0, declined: 0, rows: [],
+    stage: REQUEST_NONE, rowPlusOne: 0, sent: 0, sinceDay: 0, answerBy: 0, lastDay: 0, kept: 0, broken: 0, declined: 0, toldYear: 0, rows: [],
   };
 }
 
@@ -90,7 +90,7 @@ export function readValley(content: ContentDb, mission: MissionDef): ValleyState
     v.askDays = given.askDays;
     v.answerDays = given.answerDays;
     v.noticeMonth = given.noticeMonth;
-    v.rows = given.rows.map((row) => ({ ...row, asked: 0 }));
+    v.rows = given.rows.map((row) => ({ ...row, turnRouteDays: (row as Partial<RequestDef>).turnRouteDays ?? 0, asked: 0 }));
     const whole = [v.fromYear, v.askDays, v.answerDays, v.noticeMonth, ...v.rows.flatMap((row) => [row.good, ...REQUEST_NUMBERS.map((name) => row[name])])];
     if (!whole.every(isCount)) throw new SimLoadError("load.badShape", "mission requests");
   }
@@ -105,30 +105,31 @@ export function encodeValley(content: ContentDb, v: ValleyState): SavedValley {
   };
 }
 
+/** Reads a saved list of numbers by their names into `target`; see "the numbers" in the header. */
+export function readNumbers(section: string, target: object, known: readonly string[], called: unknown, values: unknown): void {
+  if (!Array.isArray(called) || !(values instanceof Int32Array) || values.length !== called.length) throw new SimLoadError("load.badShape", `${section}.numbers`);
+  for (let i = 0; i < called.length; i++) {
+    const value = values[i] as number;
+    const name = String(called[i]);
+    if (value < 0) throw new SimLoadError("load.badShape", `${section}.${name}`);
+    if (known.includes(name)) (target as Record<string, number>)[name] = value;
+    else if (value !== 0) throw new SimLoadError("load.unknownContentId", `number "${name}" of ${section}`);
+  }
+}
+
 export function decodeValley(given: unknown, content: ContentDb): ValleyState {
   const bad = (what: string): never => { throw new SimLoadError("load.badShape", `systems.valley${what}`); };
   const { names, numbers, rowNames, rows } = (given ?? {}) as { readonly [K in keyof SavedValley]?: unknown };
   if (!Array.isArray(rowNames) || !Array.isArray(rows)) return bad("");
   const v = noValley();
-  /** Reads a list of numbers by their names into `target`. */
-  const fill = (target: Record<string, unknown>, known: readonly string[], called: unknown, values: unknown): void => {
-    if (!Array.isArray(called) || !(values instanceof Int32Array) || values.length !== called.length) return bad(".numbers");
-    for (let i = 0; i < called.length; i++) {
-      const value = values[i] as number;
-      const name = String(called[i]);
-      if (value < 0) return bad(`.${name}`);
-      if (known.includes(name)) target[name] = value;
-      else if (value !== 0) throw new SimLoadError("load.unknownContentId", `number "${name}" of the valley`);
-    }
-  };
-  fill(v, VALLEY_NUMBERS, names, numbers);
+  readNumbers("systems.valley", v, VALLEY_NUMBERS, names, numbers);
   for (const saved of rows as unknown[]) {
     const { from, good, numbers: own } = (saved ?? {}) as { readonly from?: unknown; readonly good?: unknown; readonly numbers?: unknown };
     if (typeof from !== "string") return bad(".rows");
     const index = content.goods.findIndex((g) => g.id === good);
     if (index < 0) throw new SimLoadError("load.unknownContentId", `good "${String(good)}"`);
-    const row: RequestRow = { from, good: index, units: 0, months: 0, rings: 0, residents: 0, turnYear: 0, asked: 0 };
-    fill(row, REQUEST_NUMBERS, rowNames, own);
+    const row: RequestRow = { from, good: index, units: 0, months: 0, rings: 0, residents: 0, turnYear: 0, asked: 0, turnRouteDays: 0 };
+    readNumbers("systems.valley", row, REQUEST_NUMBERS, rowNames, own);
     v.rows.push(row);
   }
   if (!fits(content, v)) throw new SimLoadError("load.inconsistent", "the numbers of the valley do not fit one another");

@@ -14,7 +14,7 @@ import type { BuildingKindDef } from "@rc/content";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { NO_ENTITY, resolveId } from "../../entities/stores";
 import type { SimContext } from "../../kernel/state";
-import { acceptsCategory, doorTilesOf, firstGoodHeld, footprintDistance, hasRoadAccess, isWorking, kindOf, roomFor, surplusOf } from "../city/rules";
+import { acceptsCategory, doorTilesOf, firstGoodHeld, footprintDistance, hasRoadAccess, isWorking, kindOf, outboundOf, roomFor } from "../city/rules";
 import { goodToBuy, hasBareShelf, readyToSend, unitsAsked } from "./cartage";
 import { missingInput, recipeOf, unitsHeld } from "./production";
 
@@ -290,7 +290,7 @@ export function createSupply(ctx: SimContext): Supply {
       }, -1);
     },
     send(slot) {
-      for (let good = 0; good < ctx.content.goods.length; good++) if (surplusOf(ctx.state, slot, good) > 0) return outgoing(slot, good, true);
+      for (let good = 0; good < ctx.content.goods.length; good++) if (outboundOf(ctx, slot, good) > 0) return outgoing(slot, good, true);
       return null;
     },
     buy(slot) {

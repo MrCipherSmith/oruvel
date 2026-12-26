@@ -16,7 +16,7 @@ const TAKE: Command = { kind: "answerRequest", take: true };
 const DECLINE: Command = { kind: "answerRequest", take: false };
 const send = (units = 0): Command => ({ kind: "sendRequest", units });
 const NOTICE = MONTHS.indexOf("dust");
-const row = (more: Partial<RequestDef> = {}): RequestDef => ({ from: "naveth", good: BARLEY, units: 100, months: 6, rings: 200, residents: 1, turnYear: 0, ...more });
+const row = (more: Partial<RequestDef> = {}): RequestDef => ({ from: "naveth", good: BARLEY, units: 100, months: 6, rings: 200, residents: 1, turnYear: 0, turnRouteDays: 0, ...more });
 const terms = (rows: readonly RequestDef[], more: object = {}): object => ({ requests: { fromYear: 1, askDays: 24, answerDays: 24, noticeMonth: NOTICE, rows, ...more } });
 
 type Doc = ReturnType<Town["sim"]["serialize"]>;
@@ -212,7 +212,8 @@ describe("a request", () => {
       town.order(DECLINE);
       until(town, () => request(town) !== null);
     }
-    expect(town.sim.serialize().systems.valley.rows.map(({ numbers }) => numbers.at(-1))).toEqual([1, 1, 1]);
+    const { rowNames, rows: saved } = town.sim.serialize().systems.valley;
+    expect(saved.map(({ numbers }) => numbers[rowNames.indexOf("asked")])).toEqual([1, 1, 1]);
   });
 });
 

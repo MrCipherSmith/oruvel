@@ -9,6 +9,7 @@
 import {
   BUILDING_ROLES, GOOD_CATEGORIES, ROAD_ACCESS_RULES, WALKER_BEHAVIOURS,
 } from "../schema/types";
+import { ROUTE_KINDS } from "../schema/trade";
 import type {
   BuildingKindDef, BuildingRole, CalendarDef, GoodDef, PatrolDef, PlotDef, RoadKindDef, SectorDef,
   ServiceDef, StorageDef, TerrainKindDef, VendorDef, WalkerKindDef, WalkersDef, WaterSourceDef,
@@ -230,10 +231,12 @@ function compileWater(raw: unknown, path: string): WaterSourceDef {
 
 function compileStorage(raw: unknown, path: string, refs: BuildingRefs): StorageDef {
   const doc = asObject(raw, path);
-  rejectUnknownKeys(doc, path, ["capacity", "accepts", "carter", "carters", "packAnimalHands"]);
+  rejectUnknownKeys(doc, path, ["capacity", "accepts", "carter", "carters", "packAnimalHands", "trades"]);
   const carters = optInt(doc["carters"], `${path}.carters`, 1, 8, 0);
   if (carters === 0 && doc["carter"] !== undefined) throw new ContentError(`${path}.carters`, "a store with a carter must say how many");
+  if (doc["trades"] !== undefined && carters === 0) throw new ContentError(`${path}.carters`, "a building that receives a route needs carters: what is bought must get out of it");
   return {
+    trades: doc["trades"] === undefined ? null : asEnum(doc["trades"], `${path}.trades`, ROUTE_KINDS),
     capacity: asInt(doc["capacity"], `${path}.capacity`, 1, MAX_AMOUNT),
     accepts: asEnumList(doc["accepts"], `${path}.accepts`, GOOD_CATEGORIES, 1),
     carters,

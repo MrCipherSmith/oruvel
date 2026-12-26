@@ -19,7 +19,7 @@ export function compileRequests(raw: unknown, path: string, goods: readonly Good
   const rows = list.map((entry, i): RequestDef => {
     const at = `${path}.rows[${String(i)}]`;
     const row = asObject(entry, at);
-    rejectUnknownKeys(row, at, ["from", "good", "units", "months", "rings", "residents", "turnYear"]);
+    rejectUnknownKeys(row, at, ["from", "good", "units", "months", "rings", "residents", "turnYear", "turnRouteDays"]);
     const months = asInt(row["months"], `${at}.months`, 1, calendar.months.length);
     if (months * calendar.daysPerMonth <= answerDays) throw new ContentError(`${at}.months`, "over before the last day to answer");
     return {
@@ -30,8 +30,10 @@ export function compileRequests(raw: unknown, path: string, goods: readonly Good
       rings: asInt(row["rings"], `${at}.rings`, 0, MAX_AMOUNT),
       residents: asInt(row["residents"], `${at}.residents`, 1, MAX_AMOUNT),
       turnYear: row["turnYear"] === undefined ? 0 : asInt(row["turnYear"], `${at}.turnYear`, fromYear, MAX_YEAR),
+      turnRouteDays: row["turnRouteDays"] === undefined ? 0 : asInt(row["turnRouteDays"], `${at}.turnRouteDays`, 1, MAX_AMOUNT),
     };
   });
+  if (rows.some((row) => row.turnRouteDays > 0 && row.turnYear === 0)) throw new ContentError(`${path}.rows`, "only the turn of a mission can wait for a route");
   if (rows.filter((row) => row.turnYear > 0).length > 1) throw new ContentError(`${path}.rows`, "a mission has one turn");
   return {
     fromYear, answerDays, askDays: asInt(doc["askDays"], `${path}.askDays`, 1, calendar.months.length * calendar.daysPerMonth),

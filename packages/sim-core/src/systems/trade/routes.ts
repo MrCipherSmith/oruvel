@@ -1,0 +1,250 @@
+// Trade routes (PRD FR-TRAD-02 to 06, 08; decision D_trade_routes).
+//
+// A PARTNER sells some goods and buys others at fixed prices, each up to a quota for the calendar year. OPENING its
+// route costs rings once and needs a building that receives its kind: a caravan rest for the land, a dock for the river
+// (`storage.trades`). An opened route moves nothing by itself: every good starts at "do not trade".
+//
+// THE RULE OF A GOOD is one for the whole town and all partners, so that it can be set and forgotten:
+//   import up to N   while the stores hold fewer than N, visits bring what is missing;
+//   export above N   what lies in the stores above N may go. UNITS PROMISED TO A NEIGHBOUR (systems/mission/requests.ts) are counted
+//                    out: a word must not be broken by a rule that was set two years ago.
+// N is compared with all that lies in the stores, never with what is on carts.
+//
+// A VISIT falls due on the first day of each of the route's months, stands for `stayDays` days, and trades once: on the first of
+// those days on which a building of its kind works, that is has a road and hands. With none it leaves as it came.
+// It sells first and then buys, each within its load, the year's quota and the rule of the good; the first row of the
+// mission's file goes first. Several visits of one day are served in the order of the file.
+//
+// WHAT THE TOWN BUYS is paid at once and lies in the building it was brought to, as far as there is room; its own carters take it
+// to the workshops and stores (systems/goods/cartage.ts), and buyers of stalls fetch it there. Rings never go below zero for it: a visit
+// sells what the purse can pay, and nothing to a purse in debt.
+//
+// WHAT THE TOWN SELLS leaves the stores in the tick of the trade, slot by slot, as an order's wares do. It is not
+// carried to the building first. So "above N" is exact, and what was meant for sale never waits where the homes cannot reach it.
+//
+// CLOSED MONTHS. A mission may say that one kind of route rests for some months of a year, and it is foretold. No visit falls due in them. One
+// that stands in the town already ends as any other. Quotas, rules and the other kind of route are not touched.
+//
+// Trade goes on after the victory for a steward who stays; a town that is lost or left has no visits.
+//
+// NOT HERE YET: the caravan and the boat that are seen on their way (roadmap M3-12). Nothing is drawn from the random streams.
+import type { OpenRouteCommand, SetTradePolicyCommand } from "../../api/commands";
+import type { RejectReason } from "../../api/commands";
+import type { TradeLine } from "../../api/events";
+import { RUIN_RUBBLE } from "../../entities/buildings";
+import { idOfSlot } from "../../entities/stores";
+import { dateAtTick } from "../../kernel/calendar";
+import type { SystemDef } from "../../kernel/scheduler";
+import type { SimContext, SimState } from "../../kernel/state";
+import type { Failure } from "../build/build";
+import { fail } from "../build/build";
+import { acceptsCategory, dayOfTick, hasRoadAccess, isWorking, kindOf, storageRoom } from "../city/rules";
+import { BOOK_BROUGHT, enter } from "../goods/book";
+import { LEDGER_TRADE, MISSION_LOST, MISSION_MOVED_ON, book, bookIncome, takeFromStores, unitsInStores } from "../mission/mission";
+import { promisedUnits } from "../mission/requests";
+import { TRADE_EXPORT, TRADE_IMPORT, TRADE_POLICIES } from "./trade-state";
+import type { Closure, RouteState, TradeGood } from "./trade-state";
+
+const least = (a: number, b: number): number => (a < b ? a : b);
+
+/** The oldest building that receives a kind of route (ties to the lower slot), or -1. `working`: only one with a road and hands. */
+export function postOf(ctx: SimContext, kind: RouteState["kind"], working: boolean): number {
+  const b = ctx.state.buildings;
+  let post = -1;
+  for (let i = 0; i < b.highWater; i++) {
+    if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE || kindOf(ctx.content, b, i).storage?.trades !== kind) continue;
+    if (working ? !isWorking(ctx, i) : !hasRoadAccess(ctx, i)) continue;
+    if (post < 0 || (b.builtDay[i] as number) < (b.builtDay[post] as number)) post = i;
+  }
+  return post;
+}
+
+/** True when a kind of route rests in a month of a calendar year (from 1). */
+export function isClosed(state: SimState, kind: RouteState["kind"], year: number, month: number): boolean {
+  const { closures } = state.trade;
+  for (let i = 0; i < closures.length; i++) {
+    const row = closures[i] as Closure;
+    if (row.kind === kind && row.year === year && row.months.includes(month)) return true;
+  }
+  return false;
+}
+
+/** Units of a good that may leave the town now. */
+export function unitsToSell(ctx: SimContext, good: number): number {
+  const { trade } = ctx.state;
+  if (trade.policy[good] !== TRADE_EXPORT) return 0;
+  const over = unitsInStores(ctx, good) - (trade.units[good] as number) - promisedUnits(ctx.state, good);
+  return over > 0 ? over : 0;
+}
+
+/** Units of a good the town still wants to buy. */
+export function unitsToBuy(ctx: SimContext, good: number): number {
+  const { trade } = ctx.state;
+  if (trade.policy[good] !== TRADE_IMPORT) return 0;
+  const missing = (trade.units[good] as number) - unitsInStores(ctx, good);
+  return missing > 0 ? missing : 0;
+}
+
+function buyFrom(ctx: SimContext, route: RouteState, post: number): TradeLine[] {
+  const { state, content } = ctx;
+  const accepts = kindOf(content, state.buildings, post).storage?.accepts ?? [];
+  const lines: TradeLine[] = [];
+  let left = route.load;
+  for (let i = 0; i < route.sells.length && left > 0; i++) {
+    const row = route.sells[i] as TradeGood;
+    if (!acceptsCategory(accepts, content.goods[row.good]?.category)) continue;
+    const affordable = state.funds > 0 ? (state.funds / row.price) | 0 : 0;
+    const units = least(least(unitsToBuy(ctx, row.good), least(row.quota - row.used, left)), least(affordable, storageRoom(ctx, post)));
+    if (units <= 0) continue;
+    const cell = post * state.stock.width + row.good;
+    state.stock.data[cell] = (state.stock.data[cell] as number) + units;
+    row.used += units;
+    left -= units;
+    book(state, LEDGER_TRADE, -(units * row.price));
+    enter(ctx, BOOK_BROUGHT, row.good, units);
+    lines.push({ good: row.good, units, rings: units * row.price });
+  }
+  return lines;
+}
+
+function sellTo(ctx: SimContext, route: RouteState): TradeLine[] {
+  const lines: TradeLine[] = [];
+  let left = route.load;
+  for (let i = 0; i < route.buys.length && left > 0; i++) {
+    const row = route.buys[i] as TradeGood;
+    const units = takeFromStores(ctx, row.good, least(unitsToSell(ctx, row.good), least(row.quota - row.used, left)));
+    if (units <= 0) continue;
+    row.used += units;
+    left -= units;
+    bookIncome(ctx.state, LEDGER_TRADE, units * row.price);
+    lines.push({ good: row.good, units, rings: units * row.price });
+  }
+  return lines;
+}
+
+/** A visit stands in the town: it trades once, and leaves when its days are over. */
+function visit(ctx: SimContext, route: RouteState, today: number): void {
+  const { state } = ctx;
+  if (today > route.lastDay) {
+    if (route.traded === 0) ctx.events.push({ kind: "routeMissed", partner: route.partner, reason: postOf(ctx, route.kind, false) < 0 ? "noPost" : "noHands" });
+    leave(route);
+    return;
+  }
+  if (route.traded === 1) return;
+  const post = postOf(ctx, route.kind, true);
+  if (post < 0) return;
+  const bought = buyFrom(ctx, route, post);
+  const sold = sellTo(ctx, route);
+  route.traded = 1;
+  route.visits += 1;
+  if (bought.length + sold.length > 0) route.lastTradeDay = today + 1;
+  ctx.events.push({ kind: "routeTraded", partner: route.partner, id: idOfSlot(state.buildings, post), bought, sold, funds: state.funds });
+}
+
+function leave(route: RouteState): void {
+  route.here = 0;
+  route.traded = 0;
+  route.lastDay = 0;
+}
+
+/** A year is over: its quotas are free again. */
+function turnQuotas(rows: TradeGood[]): void {
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i] as TradeGood;
+    row.usedLast = row.used;
+    row.used = 0;
+  }
+}
+
+/** "trade.routes": see the header. */
+function routesDay(ctx: SimContext): void {
+  const { state, content } = ctx;
+  const { routes, closures } = state.trade;
+  if (routes.length === 0) return;
+  const gone = state.missionStatus === MISSION_LOST || state.missionStatus === MISSION_MOVED_ON;
+  const today = dayOfTick(content, state.tick);
+  const { yearIndex, monthIndex, dayIndex, dayOfYear } = dateAtTick(content.calendar, state.tick);
+  const months = content.calendar.months.length;
+  for (let i = 0; i < closures.length && dayIndex === 0 && !gone; i++) {
+    const row = closures[i] as Closure;
+    const first = (row.year - 1) * months + (row.months[0] as number);
+    const now = yearIndex * months + monthIndex;
+    if (row.told === 1 || now < first - row.noticeMonths || now > first) continue;
+    row.told = 1;
+    ctx.events.push({ kind: "routesClosing", route: row.kind, year: row.year, months: row.months.slice() });
+  }
+  for (let i = 0; i < routes.length; i++) {
+    const route = routes[i] as RouteState;
+    if (dayOfYear === 0 && state.tick !== state.startTick) {
+      turnQuotas(route.sells);
+      turnQuotas(route.buys);
+    }
+    if (gone) {
+      leave(route);
+      continue;
+    }
+    // The one before has had its days when the next falls due: a stay is no longer than a month.
+    if (route.here === 1) visit(ctx, route, today);
+    if (route.here === 0 && route.open === 1 && dayIndex === 0 && route.months.includes(monthIndex) && !isClosed(state, route.kind, yearIndex + 1, monthIndex)) {
+      route.here = 1;
+      route.lastDay = today + route.stayDays - 1;
+      visit(ctx, route, today);
+    }
+  }
+}
+
+export const tradeRoutesSystem: SystemDef<SimContext> = { id: "trade.routes", cadence: "daily", staggered: false, run: routesDay };
+
+/** Days the route that was opened first will have been open on a day; -1 while none is open. */
+export function oldestRouteDays(state: SimState, day: number): number {
+  let days = -1;
+  for (let i = 0; i < state.trade.routes.length; i++) {
+    const route = state.trade.routes[i] as RouteState;
+    if (route.open === 1 && day - route.openedDay > days) days = day - route.openedDay;
+  }
+  return days;
+}
+
+// ------------------------------------------------------------------------------ commands
+
+const NO_POST: Readonly<Record<RouteState["kind"], RejectReason>> = { land: "reject.route.noRest", river: "reject.route.noDock" };
+
+/** Null when the route to a partner could be opened now. Shared with the view. */
+export function checkOpenRoute(ctx: SimContext, partner: string): Failure | null {
+  const { state } = ctx;
+  const route = state.trade.routes.find((row) => row.partner === partner);
+  if (route === undefined || state.missionStatus === MISSION_LOST || state.missionStatus === MISSION_MOVED_ON) return fail("reject.route.unknown", -1, -1);
+  if (route.open === 1) return fail("reject.route.open", -1, -1);
+  if (postOf(ctx, route.kind, false) < 0) return fail(NO_POST[route.kind], -1, -1);
+  // Never on credit: debt is for water and food.
+  return state.funds < route.cost ? fail("reject.funds.short", -1, -1) : null;
+}
+
+export function openRoute(ctx: SimContext, cmd: OpenRouteCommand): Failure | null {
+  const refused = checkOpenRoute(ctx, cmd.partner);
+  if (refused !== null) return refused;
+  const { state } = ctx;
+  const route = state.trade.routes.find((row) => row.partner === cmd.partner) as RouteState;
+  route.open = 1;
+  route.openedDay = dayOfTick(ctx.content, state.tick);
+  book(state, LEDGER_TRADE, -route.cost);
+  ctx.events.push({ kind: "routeOpened", partner: route.partner, route: route.kind, cost: route.cost, funds: state.funds });
+  return null;
+}
+
+/** True when some partner, open or not, sells (`TRADE_IMPORT`) or buys (`TRADE_EXPORT`) a good. */
+export function isTraded(state: SimState, good: number, way: number): boolean {
+  return state.trade.routes.some((route) => (way === TRADE_IMPORT ? route.sells : route.buys).some((row) => row.good === good));
+}
+
+/** A rule may be set before any route is open. */
+export function setTradePolicy(ctx: SimContext, cmd: SetTradePolicyCommand): Failure | null {
+  const { state, content } = ctx;
+  const good = content.goods.findIndex((entry) => entry.id === cmd.good);
+  const way = TRADE_POLICIES.indexOf(cmd.policy);
+  if (good < 0 || state.trade.routes.length === 0 || (way > 0 && !isTraded(state, good, way))) return fail("reject.trade.nobody", -1, -1);
+  state.trade.policy[good] = way;
+  state.trade.units[good] = way > 0 ? cmd.units : 0;
+  ctx.events.push({ kind: "tradePolicySet", good, policy: cmd.policy, units: state.trade.units[good] as number });
+  return null;
+}

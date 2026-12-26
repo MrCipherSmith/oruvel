@@ -1,0 +1,112 @@
+// What the view says of the trade routes (systems/trade/routes.ts). Nothing here is a rule.
+import type { RouteKind } from "@rc/content";
+import { dateAtTick } from "../kernel/calendar";
+import type { SimContext } from "../kernel/state";
+import { dayOfTick } from "../systems/city/rules";
+import { unitsInStores } from "../systems/mission/mission";
+import { promisedUnits } from "../systems/mission/requests";
+import { checkOpenRoute, isClosed, isTraded, postOf, unitsToBuy, unitsToSell } from "../systems/trade/routes";
+import { TRADE_EXPORT, TRADE_IMPORT, TRADE_POLICIES } from "../systems/trade/trade-state";
+import type { RouteState, TradeGood, TradePolicy } from "../systems/trade/trade-state";
+import type { RejectReason } from "./commands";
+
+export interface TradeGoodAnswer {
+  /** Index into `content.goods`. */
+  readonly good: number;
+  readonly price: number;
+  /** Units a year, and units and rings of this calendar year and the last. */
+  readonly quota: number;
+  readonly used: number;
+  readonly rings: number;
+  readonly usedLast: number;
+  readonly ringsLast: number;
+}
+
+export interface TradeRouteAnswer {
+  /** Plain id of the partner. */
+  readonly partner: string;
+  readonly kind: RouteKind;
+  readonly cost: number;
+  readonly open: boolean;
+  /** Null while "openRoute" would be accepted, else the reason. */
+  readonly refused: RejectReason | null;
+  /** The building that receives it: none on a road, one without hands, or one that works. */
+  readonly post: "none" | "idle" | "works";
+  /** Months in which it comes, as indices, and the most units one visit brings and takes. */
+  readonly months: readonly number[];
+  readonly load: number;
+  /** A visit stands in the town, and the days it stays, today counted. */
+  readonly here: boolean;
+  readonly daysLeft: number;
+  /** Days until the next visit falls due, closed months left out; -1 while the route is not open. */
+  readonly nextInDays: number;
+  readonly visits: number;
+  /** What the town can buy there, and sell. */
+  readonly sells: readonly TradeGoodAnswer[];
+  readonly buys: readonly TradeGoodAnswer[];
+}
+
+export interface TradePolicyAnswer {
+  /** Index into `content.goods`. */
+  readonly good: number;
+  /** Whether some partner sells it, and whether some partner buys it. */
+  readonly canImport: boolean;
+  readonly canExport: boolean;
+  readonly policy: TradePolicy;
+  readonly units: number;
+  readonly stored: number;
+  /** Units promised to a neighbour and not sent yet: they are not sold. */
+  readonly promised: number;
+  /** Units the rule would let come in, or go out, if a visit were here now and nothing else stood in the way. */
+  readonly wanted: number;
+  readonly spare: number;
+}
+
+export interface TradeAnswer {
+  readonly routes: readonly TradeRouteAnswer[];
+  /** Every good some partner trades, by index. */
+  readonly policies: readonly TradePolicyAnswer[];
+}
+
+function goodAnswer(row: TradeGood): TradeGoodAnswer {
+  const { good, price, quota, used, usedLast } = row;
+  return { good, price, quota, used, rings: used * price, usedLast, ringsLast: usedLast * price };
+}
+
+/** Looks at most two years ahead: every route has a month, and a closure is one year's. */
+function nextInDays(ctx: SimContext, route: RouteState): number {
+  const { state, content } = ctx;
+  if (route.open === 0) return -1;
+  const { months, daysPerMonth } = content.calendar;
+  const { yearIndex, monthIndex, dayIndex } = dateAtTick(content.calendar, state.tick);
+  for (let ahead = 1; ahead <= 3 * months.length; ahead++) {
+    const month = monthIndex + ahead;
+    const year = yearIndex + ((month / months.length) | 0);
+    if (route.months.includes(month % months.length) && !isClosed(state, route.kind, year + 1, month % months.length)) return ahead * daysPerMonth - dayIndex;
+  }
+  return -1;
+}
+
+/** Null in a mission without routes. */
+export function tradeAnswer(ctx: SimContext): TradeAnswer | null {
+  const { state, content } = ctx;
+  const { routes, policy, units } = state.trade;
+  if (routes.length === 0) return null;
+  const today = dayOfTick(content, state.tick);
+  return {
+    routes: routes.map((route) => ({
+      partner: route.partner, kind: route.kind, cost: route.cost, open: route.open === 1, refused: checkOpenRoute(ctx, route.partner)?.reason ?? null,
+      post: postOf(ctx, route.kind, true) >= 0 ? "works" : postOf(ctx, route.kind, false) >= 0 ? "idle" : "none",
+      months: route.months.slice(), load: route.load, here: route.here === 1, daysLeft: route.here === 1 ? route.lastDay - today + 1 : 0,
+      nextInDays: nextInDays(ctx, route), visits: route.visits, sells: route.sells.map(goodAnswer), buys: route.buys.map(goodAnswer),
+    })),
+    policies: content.goods.flatMap((_, good) => {
+      const [canImport, canExport] = [isTraded(state, good, TRADE_IMPORT), isTraded(state, good, TRADE_EXPORT)];
+      if (!canImport && !canExport) return [];
+      return [{
+        good, canImport, canExport, policy: TRADE_POLICIES[policy[good] as number] as TradePolicy, units: units[good] as number, stored: unitsInStores(ctx, good),
+        promised: promisedUnits(state, good), wanted: unitsToBuy(ctx, good), spare: unitsToSell(ctx, good),
+      }];
+    }),
+  };
+}

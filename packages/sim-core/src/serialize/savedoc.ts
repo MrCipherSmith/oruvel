@@ -6,6 +6,7 @@ import type { SavedCells, SavedPaths } from "../entities/tables";
 import type { IntArray } from "../kernel/hash";
 import type { SavedGuests } from "../systems/mission/guest-state";
 import type { SavedFamilies } from "../systems/families/family-state";
+import type { SavedTrade } from "../systems/trade/trade-state";
 import type { SavedValley } from "../systems/mission/valley-state";
 import type { SavedKeepers } from "../systems/keepers/keeper-state";
 import type { SavedVisitors } from "../systems/mission/visitor-state";
@@ -115,8 +116,9 @@ import type { SavedVisitors } from "../systems/mission/visitor-state";
 //     "raiseFamilies" cannot be in it (packages/save/src/migrations/v18_to_v19.ts).
 // 20  The valley's share, requests and the Kept Word (decision D_valley_share_and_requests): the section `systems.valley`, its
 //     numbers with a list of their names, and the requests with the ids of who asks and of the good; the ledger lines
-//     `ledger.share` and `ledger.requests`; a pending "answerRequest" or "sendRequest". A version 19 save gets an empty
-//     section: no mission had them (packages/save/src/migrations/v19_to_v20.ts).
+//     `ledger.share` and `ledger.requests`; a pending "answerRequest" or "sendRequest". The trade routes
+//     (decision D_trade_routes): the section `systems.trade` and a pending "openRoute" or "setTradePolicy". A version 19 save gets two empty
+//     sections: no mission had them (packages/save/src/migrations/v19_to_v20.ts).
 export const SAVE_VERSION = 20;
 
 /** Columns or layers by name. Every array of one table has the same length. */
@@ -311,6 +313,8 @@ export interface SaveDoc {
     families: SavedFamilies;
     /** The valley's share, the requests and the Kept Word (systems/mission/valley-state.ts). */
     valley: SavedValley;
+    /** The trade routes (systems/trade/trade-state.ts). */
+    trade: SavedTrade;
   };
   /** Commands that were queued and not yet applied when the save was taken. */
   pendingCommands: Command[];

@@ -18,6 +18,7 @@ import { QUESTION_FIELDS, readCouncilQuestions } from "../systems/mission/questi
 import { readCouncilSteps } from "../systems/mission/steps";
 import { readGuests } from "../systems/mission/guest-state";
 import { readFamilies } from "../systems/families/family-state";
+import { readTrade } from "../systems/trade/trade-state";
 import { readValley } from "../systems/mission/valley-state";
 import { readKeepers } from "../systems/keepers/keeper-state";
 import { readVisitors } from "../systems/mission/visitor-state";
@@ -210,6 +211,7 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     keepers: readKeepers(content, mission),
     families: readFamilies(content, mission, seed | 0, INITIAL_STORE_CAPACITY),
     valley: readValley(content, mission),
+    trade: readTrade(content, mission),
     rng: createRngState(seed | 0),
     grid,
     buildings: createBuildingStore(INITIAL_STORE_CAPACITY),

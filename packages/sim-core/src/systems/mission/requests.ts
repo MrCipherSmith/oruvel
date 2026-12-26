@@ -19,14 +19,15 @@
 // steward and no reason to pass them by.
 //
 // THE TURN. One request of a mission may be its turn (`turnYear`). It is foretold on the first day of `noticeMonth`, for the
-// year that follows, to a town large enough for it, and only what was foretold is put. Then it goes ahead of all others, once.
+// year that follows, to a town large enough for it, and only what was foretold is put. Then it goes ahead of all others, once. With `turnRouteDays` it comes sooner to a town that trades: in the first
+// year on whose first day some route (systems/trade/routes.ts) has been open for so many days.
 //
 // WHEN NONE IS PUT. Never while a building burns, while famine or thirst is counted or hardly anyone lives in the town, and
 // never beside another one. "valley.requests" looks again every day for `askDays` days; then the year has none, and a turn
 // waits for the next. Requests go on after the victory for a steward who stays, and one open at the victory runs on. A town
 // that is lost or left has no open request any more: it closes without a word and counts for nothing.
 import type { AnswerRequestCommand, SendRequestCommand } from "../../api/commands";
-import { dateAtTick } from "../../kernel/calendar";
+import { dateAtTick, daysPerYear } from "../../kernel/calendar";
 import { INT32_MAX } from "../../kernel/fixed";
 import { nextInt, rngStreamIndex } from "../../kernel/rng";
 import type { SystemDef } from "../../kernel/scheduler";
@@ -36,6 +37,7 @@ import { fail } from "../build/build";
 import { dayOfTick } from "../city/rules";
 import { LEDGER_REQUESTS, MISSION_GOVERNING, MISSION_LOST, MISSION_MOVED_ON, MISSION_PLAYING, bookIncome, residentsOf, takeFromStores, unitsInStores } from "./mission";
 import { burning } from "./question";
+import { oldestRouteDays } from "../trade/routes";
 import { REQUEST_ASKED, REQUEST_NONE, REQUEST_TAKEN } from "./valley-state";
 import type { RequestRow, ValleyState } from "./valley-state";
 
@@ -91,10 +93,10 @@ function judge(ctx: SimContext, today: number): void {
 
 /** The row to put in this year, or -1: the turn that was foretold, else a draw among those asked least. */
 function choose(state: SimState, year: number): number {
-  const { rows, toldPlusOne } = state.valley;
+  const { rows, toldPlusOne, toldYear } = state.valley;
   if (toldPlusOne > 0) {
     const turn = rows[toldPlusOne - 1] as RequestRow;
-    if (turn.asked === 0 && year >= turn.turnYear) return toldPlusOne - 1;
+    if (turn.asked === 0 && year > toldYear) return toldPlusOne - 1;
   }
   const residents = residentsOf(state);
   const open: number[] = [];
@@ -129,14 +131,16 @@ function ask(ctx: SimContext, today: number, year: number, dayOfYear: number): v
 }
 
 /** A season ahead: the turn of the year that follows. */
-function foretell(ctx: SimContext, year: number): void {
+function foretell(ctx: SimContext, year: number, newYear: number): void {
   const state = ctx.state;
   const v = state.valley;
   if (v.toldPlusOne > 0) return;
   for (let i = 0; i < v.rows.length; i++) {
     const row = v.rows[i] as RequestRow;
-    if (row.turnYear === 0 || year + 1 < row.turnYear || residentsOf(state) < row.residents) continue;
+    if (row.turnYear === 0 || residentsOf(state) < row.residents) continue;
+    if (year + 1 < row.turnYear && (row.turnRouteDays === 0 || oldestRouteDays(state, newYear) < row.turnRouteDays)) continue;
     v.toldPlusOne = i + 1;
+    v.toldYear = year;
     ctx.events.push({ kind: "requestForetold", ...named(row) });
     return;
   }
@@ -155,7 +159,7 @@ function requestsDay(ctx: SimContext): void {
   if (state.missionStatus !== MISSION_PLAYING && state.missionStatus !== MISSION_GOVERNING) return;
   const { yearIndex, dayOfYear } = dateAtTick(content.calendar, state.tick);
   ask(ctx, today, yearIndex + 1, dayOfYear);
-  if (dayOfYear === state.valley.noticeMonth * content.calendar.daysPerMonth) foretell(ctx, yearIndex + 1);
+  if (dayOfYear === state.valley.noticeMonth * content.calendar.daysPerMonth) foretell(ctx, yearIndex + 1, today - dayOfYear + daysPerYear(content.calendar));
 }
 
 export const valleyRequestsSystem: SystemDef<SimContext> = { id: "valley.requests", cadence: "daily", staggered: false, run: requestsDay };

@@ -471,7 +471,9 @@ function arrive(ctx: SimContext, i: number): void {
           state.stock.data[cell] = (state.stock.data[cell] as number) + put;
           walkers.amount[i] = amount - put;
           if (store && put > 0) {
-            if (content.goods[good]?.category === "food") tally(state, ANNAL_HARVEST_STORED, put);
+            // Bread that was bought is no harvest.
+            const bought = owner >= 0 && (kindOf(content, b, owner).storage?.trades ?? null) !== null;
+            if (content.goods[good]?.category === "food" && !bought) tally(state, ANNAL_HARVEST_STORED, put);
             ctx.events.push({ kind: "goodsStored", id: idOfSlot(b, target), good, amount: put });
           }
         }

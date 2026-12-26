@@ -19,6 +19,11 @@ export interface RequestDef {
    * other and never without the notice a season before. 0 for a request like any other.
    */
   readonly turnYear: number;
+  /**
+   * For the turn alone: it comes before `turnYear` once some trade route has been open for this many days when the year begins, so that
+   * whoever trades early is asked early and whoever never trades is asked in `turnYear`. 0: `turnYear` alone counts.
+   */
+  readonly turnRouteDays: number;
 }
 
 export interface RequestsDef {

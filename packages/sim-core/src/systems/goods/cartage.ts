@@ -63,7 +63,7 @@ import { spawnWalker } from "../city/entities";
 import {
   POLICY_REFUSE, REPORT_CART_NOWHERE, REPORT_NONE, REPORT_PLOT_UNDER_WATER, REPORT_ROUTE_FLOODED, REPORT_STORE_NOTHING,
   acceptsCategory, accessTileOf, doorTilesOf, firstGoodHeld, footprintUnderWater, hasRoadAccess, isWorking, kindOf, plotCarterLimit, policyOf, roomFor, staffOf, storageRoom,
-  surplusOf,
+  outboundOf,
 } from "../city/rules";
 import { isUsedBy } from "../housing/housing";
 import { offeringAsked } from "../keepers/offering";
@@ -505,7 +505,7 @@ function planDelivery(ctx: SimContext, owner: number, from: number, atHome: bool
   }
   if (planOffering(ctx, owner, from, start)) return true;
   for (let good = 0; good < goods; good++) {
-    const surplus = surplusOf(ctx.state, owner, good);
+    const surplus = outboundOf(ctx, owner, good);
     if (surplus === 0) continue;
     const store = nearestBuilding(ctx, from, start, (slot) => slot !== owner && roomFor(ctx, slot, good) > 0);
     if (store >= 0) return setPlan(good, surplus, store);

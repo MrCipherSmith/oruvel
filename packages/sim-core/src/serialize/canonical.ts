@@ -22,6 +22,7 @@ import type { SimState } from "../kernel/state";
 import { hashGuests } from "../systems/mission/guest-state";
 import { hashFamilies } from "../systems/families/family-state";
 import { hashKeepers } from "../systems/keepers/keeper-state";
+import { hashTrade } from "../systems/trade/trade-state";
 import { hashValley } from "../systems/mission/valley-state";
 import { hashVisitors } from "../systems/mission/visitor-state";
 
@@ -101,6 +102,10 @@ export function hashCommand(h: number, command: Command): number {
       return hashString(h, command.answer);
     case "answerRequest":
       return hashInt(h, command.take ? 1 : 0);
+    case "openRoute":
+      return hashString(h, command.partner);
+    case "setTradePolicy":
+      return hashInt(hashString(hashString(h, command.good), command.policy), command.units);
     case "sendRequest":
       return hashInt(h, command.units);
     case "sendWareOrder":
@@ -178,7 +183,7 @@ export function hashState(state: SimState): number {
   h = hashArray(h, state.orderTerms, state.orderTerms.length);
   h = hashArray(h, state.orderGoods, state.orderGoods.length);
   h = hashKeepers(hashGuests(hashVisitors(h, state.visitors), state.guests), state.keepers);
-  h = hashValley(hashFamilies(h, state.families, state.buildings.highWater), state.valley);
+  h = hashTrade(hashValley(hashFamilies(h, state.families, state.buildings.highWater), state.valley), state.trade);
   h = hashArray(h, state.rng, state.rng.length);
   h = hashInt(h, state.grid.width);
   h = hashInt(h, state.grid.height);
