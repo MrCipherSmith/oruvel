@@ -157,7 +157,7 @@
   "goals": [
     {
       "kind": "population",
-      "atLeast": 900
+      "atLeast": 850
     },
     {
       "kind": "funds",
@@ -166,7 +166,7 @@
     {
       "kind": "housing_tier",
       "tier": "painted_house",
-      "residents": 250
+      "residents": 200
     },
     {
       "kind": "strand",
@@ -177,34 +177,48 @@
   "yearLimit": null,
   "referencePlan": {
     "housing": {
-      "lots": 52,
-      "tier": "brick_cottage",
+      "lots": 61,
+      "tier": "courtyard_house",
       "better": {
-        "lots": 11,
-        "tier": "courtyard_house"
+        "lots": 16,
+        "tier": "painted_house"
       }
     },
     "plots": [
       {
         "building": "flood_plot",
-        "count": 10,
+        "count": 13,
         "w": 4,
         "h": 4,
         "crop": "barley"
+      },
+      {
+        "building": "lentil_plot",
+        "count": 4,
+        "w": 4,
+        "h": 4,
+        "crop": "lentils"
+      },
+      {
+        "building": "sesame_plot",
+        "count": 3,
+        "w": 4,
+        "h": 4,
+        "crop": "sesame"
       }
     ],
     "buildings": [
       {
         "building": "granary",
-        "count": 2
-      },
-      {
-        "building": "food_stall",
         "count": 3
       },
       {
+        "building": "food_stall",
+        "count": 4
+      },
+      {
         "building": "trading_court",
-        "count": 2
+        "count": 3
       },
       {
         "building": "watch_post",
@@ -212,15 +226,15 @@
       },
       {
         "building": "well",
-        "count": 6
+        "count": 8
       },
       {
         "building": "carrier_station",
-        "count": 2
+        "count": 4
       },
       {
         "building": "healer_hut",
-        "count": 3
+        "count": 6
       },
       {
         "building": "mender_yard",
@@ -236,15 +250,23 @@
       },
       {
         "building": "clay_pit",
-        "count": 1
+        "count": 2
       },
       {
         "building": "kiln",
+        "count": 2
+      },
+      {
+        "building": "oil_press",
         "count": 1
       },
       {
+        "building": "tutor_porch",
+        "count": 3
+      },
+      {
         "building": "goods_yard",
-        "count": 1
+        "count": 3
       },
       {
         "building": "steward_hall",
@@ -252,21 +274,25 @@
       },
       {
         "building": "reckoner_office",
-        "count": 2
+        "count": 3
       },
       {
         "building": "garden_bed",
-        "count": 6
+        "count": 8
+      },
+      {
+        "building": "plaza",
+        "count": 12
       }
     ],
     "roads": [
       {
         "road": "road_dirt",
-        "tiles": 200
+        "tiles": 320
       },
       {
         "road": "road_paved",
-        "tiles": 20
+        "tiles": 40
       }
     ]
   },
@@ -317,9 +343,9 @@
     "wares": [
       {
         "kind": "good",
-        "good": "barley",
-        "price": 5,
-        "load": 100,
+        "good": "lentils",
+        "price": 7,
+        "load": 150,
         "gift": 0
       }
     ]

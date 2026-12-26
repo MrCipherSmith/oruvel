@@ -126,5 +126,26 @@
   "walkers": [],
   "crops": [],
   "changes": {},
-  "models": {}
+  "models": {
+    "brewery": [
+      "buildings/brewery_idle",
+      "buildings/brewery_working"
+    ],
+    "loom": [
+      "buildings/loom_idle",
+      "buildings/loom_working"
+    ],
+    "plaza": [
+      "buildings/plaza"
+    ],
+    "flax_plot": [
+      "ground/flood_plot_growing"
+    ],
+    "sesame_plot": [
+      "ground/flood_plot_ripe"
+    ],
+    "lentil_plot": [
+      "ground/flood_plot_growing"
+    ]
+  }
 }

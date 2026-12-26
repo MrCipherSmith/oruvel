@@ -51,7 +51,7 @@
     "atStart": 3,
     "max": 26,
     "unitsPerPlot": 67,
-    "foodPercent": 100,
+    "foodPercent": 78,
     "pointsPerRoadTile": 6,
     "shapes": [
       [
@@ -181,33 +181,33 @@
       "most": 28
     },
     {
+      "building": "sesame_plot",
+      "atResidents": 290,
+      "residentsEach": 230,
+      "most": 5
+    },
+    {
+      "building": "oil_press",
+      "atResidents": 380,
+      "residentsEach": 500,
+      "most": 2
+    },
+    {
       "building": "tutor_porch",
       "atResidents": 400,
-      "residentsEach": 220,
-      "most": 6
-    },
-    {
-      "building": "lentil_plot",
-      "atResidents": 300,
-      "residentsEach": 75,
-      "most": 16
-    },
-    {
-      "building": "sesame_plot",
-      "atResidents": 420,
       "residentsEach": 200,
       "most": 6
     },
     {
-      "building": "oil_press",
-      "atResidents": 420,
-      "residentsEach": 700,
-      "most": 2
+      "building": "lentil_plot",
+      "atResidents": 330,
+      "residentsEach": 65,
+      "most": 14
     },
     {
       "building": "fishing_jetty",
       "atResidents": 450,
-      "residentsEach": 400,
+      "residentsEach": 350,
       "most": 3
     }
   ],
