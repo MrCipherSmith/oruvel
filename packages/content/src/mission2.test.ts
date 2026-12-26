@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { compileContent, contentTextKeys, loadBaseContent, missingTextKeys, textCatalogues } from "./index";
 import type { BuildingKindDef, ContentDb, RawContent } from "./index";
-import { loadMission2Content, rawMission2Content } from "./mission2";
+import { loadMission2Content, mission2Texts, rawMission2Content } from "./mission2";
 
 type Json = Record<string, unknown>;
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -61,8 +61,8 @@ describe("data set 2", () => {
   it("every text key of the set exists in both catalogues", () => {
     const keys = contentTextKeys(set2);
     expect(keys).toContain("knot.black_ink.name");
-    expect(missingTextKeys(textCatalogues.en, keys)).toEqual([]);
-    expect(missingTextKeys(textCatalogues.ru, keys)).toEqual([]);
+    expect(missingTextKeys({ ...textCatalogues.en, ...mission2Texts.en }, keys)).toEqual([]);
+    expect(missingTextKeys({ ...textCatalogues.ru, ...mission2Texts.ru }, keys)).toEqual([]);
   });
 
   it("gives the new kinds their footprints, hands, costs and roles (PRD 8.3)", () => {

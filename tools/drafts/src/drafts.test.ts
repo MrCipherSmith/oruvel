@@ -1,10 +1,11 @@
 // Every draft under `missions/` compiles on the core as it is, says everything in both languages and
 // founds a town on its map. And the frame itself: what is laid over mission 2 is what is meant.
 import { describe, expect, it } from "vitest";
-import { compileContent } from "@rc/content";
+import { compileContent, type ContentDb } from "@rc/content";
 import { rawMission2Content } from "@rc/content/mission-2";
+import { joinKinds, missionSet } from "@rc/content/mission-set";
 import { createSim } from "@rc/sim-core";
-import { STAND_IN, contentOf, draftIds, missingTexts, overlayOf, rawDraft, readDraft } from "./draft";
+import { STAND_IN, contentOf, draftIds, later, missingTexts, overlayOf, rawDraft, readDraft } from "./draft";
 import type { Draft, Json } from "./draft";
 import { hasMap, worldOf } from "./world";
 
@@ -18,6 +19,21 @@ describe("the frame for draft missions", () => {
     expect(drafted.buildings.slice(0, set2.buildings.length).map((kind) => kind.id)).toEqual(set2.buildings.map((kind) => kind.id));
     expect(drafted.buildings.length).toBeGreaterThan(set2.buildings.length);
     expect(drafted.missions.map((mission) => mission.id)).toEqual([STAND_IN]);
+  });
+
+  it("gives a draft the kinds it will have once its folder has joined the game", () => {
+    const press = later.buildings.find((kind) => kind["id"] === "oil_press");
+    const own = { buildings: [{ ...press, id: "test_press" }, { ...press, id: "brickyard", cost: 9 }], crops: [{ good: "flax", yieldPerTile: 9 }], changes: { well: { cost: 3 }, test_press: { workers: 1 } } };
+    // The shared stand-ins a mission uses go into its own file when it joins.
+    const shipped = compileContent(missionSet(rawMission2Content, itself.mission, {
+      own: { _note: "test", ...own, buildings: joinKinds(later.buildings, own.buildings), walkers: later.walkers, crops: [...later.crops, ...own.crops] },
+    }));
+    const told = (content: ContentDb) => content.buildings.map(({ id, w, h, role, cost, workers, plot }) => ({ id, w, h, role, cost, workers, crops: plot?.crops }));
+    const drafted = contentOf({ ...itself, own });
+    expect(told(shipped)).toEqual(told(drafted));
+    expect(told(shipped).map(({ id }) => id)).toContain("test_press");
+    // Only the place of its own walkers differs: behind the callers there, before them here.
+    expect(shipped.walkers.kinds.map(({ id }) => id).sort()).toEqual(drafted.walkers.kinds.map(({ id }) => id).sort());
   });
 
   it("replaces a kind, changes a field and adds a crop", () => {

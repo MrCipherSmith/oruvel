@@ -808,3 +808,6 @@ export interface RawContent {
 
 /** Message catalogue: text key -> text in one language. */
 export type TextCatalogue = Readonly<Record<string, string>>;
+
+/** The same keys in every language. */
+export type TextCatalogues = Readonly<Record<"en" | "ru", TextCatalogue>>;

@@ -1,4 +1,4 @@
-import { textCatalogues } from "@rc/content";
+import { loadAllTexts } from "@rc/content";
 import { describe, expect, it } from "vitest";
 
 import { PLURAL_CATEGORIES } from "./format";
@@ -17,6 +17,9 @@ function pluralBases(keys: readonly string[]): string[] {
   }
   return [...bases].sort();
 }
+
+/** The texts of every mission, not only those of the first download. */
+const textCatalogues = await loadAllTexts();
 
 describe("text catalogues", () => {
   const ruKeys = Object.keys(textCatalogues.ru).sort();

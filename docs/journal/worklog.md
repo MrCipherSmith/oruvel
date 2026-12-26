@@ -473,3 +473,6 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - Steps 1 and 4 of it are built: one list of missions (`packages/content/src/missions.ts`) that the game, the data, the maps, the build and the shipped
   models follow, and the models of buildings as data. An unknown mission is refused; a kept town of one is opened as before. A made-up third level in
   `tests/missions.test.ts` proves that its files in the first download, or a building without a model, stop the check.
+- Steps 2 and 3 of it are built: what a mission has of its own is read from `own.json` in its folder, as the drafts write it (`packages/content/src/missionSet.ts`), and
+  its briefing and letters stand there too and arrive with its data. Ten texts moved word for word; content versions, replays and saves are the same. The build stops as well when
+  a later mission's document outside the folders slips into the first download, which has the same 232 files and is 2.5 KB smaller. Mission 2 was opened without a network in both languages.

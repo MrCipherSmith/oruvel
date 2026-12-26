@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CAMPAIGN, FIRST_MISSION, SECOND_MISSION, TOWNS_META, WON_META, missionAfter, missionNames, noteTown, noteWin, offeredMissions, readTown, readWon, townNoteOf } from "../apps/game/src/campaign.js";
-import { MISSIONS, loadContentFor, textCatalogues } from "../packages/content/src/index.js";
+import { MISSIONS, loadContentFor, loadTextsFor, textCatalogues } from "../packages/content/src/index.js";
 import { createMemoryStorage } from "../packages/save/src/index.js";
 
 describe("the campaign's missions", () => {
@@ -12,7 +12,8 @@ describe("the campaign's missions", () => {
     for (const [index, listed] of CAMPAIGN.entries()) {
       const mission = (await loadContentFor(listed.id)).missions.find((found) => found.id === listed.id);
       expect(mission).toMatchObject({ id: listed.id, townKey: listed.townKey, titleKey: listed.titleKey, order: index + 1 });
-      for (const catalogue of Object.values(textCatalogues)) for (const key of [listed.townKey, listed.titleKey, ...(listed.victoryKey === undefined ? [] : [listed.victoryKey])]) expect(catalogue[key], key).toBeTruthy();
+      for (const catalogue of Object.values(textCatalogues)) for (const key of [listed.townKey, listed.titleKey]) expect(catalogue[key], key).toBeTruthy();
+      for (const catalogue of Object.values(await loadTextsFor(listed.id))) if (listed.victoryKey !== undefined) expect(catalogue[listed.victoryKey], listed.victoryKey).toBeTruthy();
     }
     expect(missionNames(SECOND_MISSION)).toEqual({ townKey: "mission.m02_clay_and_reed.town", missionKey: "mission.m02_clay_and_reed.title" });
     expect(missionNames("m09")).toBeNull();

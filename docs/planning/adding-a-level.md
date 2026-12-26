@@ -276,3 +276,35 @@ replay and a save fixture. About ten new files and one line of code.
 
 Both golden replays, their content versions and all save fixtures are unchanged, and the settler's budget table is the same line by line. The build was
 opened in a browser on both missions, and one of the drafts through its own frame.
+
+**Step 2, a mission is a folder.**
+
+- **`own.json`** in a mission's folder holds what the mission has beside the set it builds on: further buildings, walkers and crops, changes to kinds, accepted misses of the
+  closure table. It is the draft's file with the draft's fields. `packages/content/src/missionSet.ts` lays it over the earlier set; the drafts use the same functions.
+  Kinds that are there keep their places, new ones stand behind them, and an untouched document is handed on as it is.
+- **What it refuses:** a change to a kind that does not exist, an unknown field, a file without its note, and `models`: those of a shipped mission stand in `building-models.json`.
+- **Mission 2 is made by it** and has no `own.json`: its kinds stand in documents of their own (`set-2.json` and others), which are named in `mission2.ts`. Their
+  text is part of its content version, so they were not moved. What a mission builds on is said by its module, not a second time in the data.
+- **The first download, closed further:** the build also stops when a document outside the folders slips in (`town-rules.json`, `set-2.json`). It counts as a later mission's
+  when that mission's module imports it and data set 1 does not. No list is kept by hand. Tried on the real build: it stopped.
+
+**Step 3, texts in the folder.**
+
+- **`text.ru.json`, `text.en.json`** in each mission's folder hold what only that mission says: briefing, letter, and the victory letter where there is one. Ten texts
+  moved, word for word. Town and title stay in the shared texts, for the lists. Words that several missions use stay shared too: kinds, goods, callers, letters on the town's state.
+- **They come in one file with the mission's data,** so there is no town with data and without words, and nothing new to fetch or to keep. The game makes them known
+  before the town is shown (`start.ts`). Mission 1's are part of the first download as before.
+- **Held by tests over the list:** each key stands in one place, the shared `mission.` keys are towns and titles only, and every key of a mission's data is there in both languages.
+  The checks of plurals, gaps, alphabet and letter shapes read the texts of all missions (`loadAllTexts`).
+- **Walked in the production build:** mission 2 opened online, then without network and server, in both languages, with its letter; the title names its town without
+  fetching its data.
+
+| First download, before and after steps 2 and 3 | Before | After |
+|---|---|---|
+| Files | 232 | 232, the same names |
+| Bytes | 6,025,840 | 6,023,338 |
+| Mission 2's own file (fetched later) | 32,168 | 36,789 |
+
+**To join a finished draft now:** move its folder to `data/missions/`; give `own.json` a note and copy into it the shared stand-ins it uses (`tools/drafts/shared/`); move `models` to
+`building-models.json`; move town and title to the shared texts; write `src/mission<N>.ts` (its data and texts from the folder, laid over the set it builds on) and its line in `missions.ts`; add the
+origin records, a replay and a save fixture. Rules the core does not have yet are another matter (section 2, (b) to (f)).

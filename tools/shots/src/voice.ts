@@ -95,7 +95,8 @@ interface Context {
 
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 const isVoice = (url: string): boolean => /\/voice\//.test(url);
-const catalogue = (language: string): Record<string, string> => JSON.parse(readFileSync(resolve(REPO_ROOT, `packages/content/text/${language}.json`), "utf8")) as Record<string, string>;
+const catalogue = (language: string): Record<string, string> => Object.assign({}, ...[`text/${language}.json`, `data/missions/m01_first_furrow/text.${language}.json`]
+  .map((file) => JSON.parse(readFileSync(resolve(REPO_ROOT, "packages/content", file), "utf8")) as Record<string, string>)) as Record<string, string>;
 const squeeze = (text: string): string => text.replace(/\s+/g, " ").trim();
 
 /** One page with what the check asks of it. */

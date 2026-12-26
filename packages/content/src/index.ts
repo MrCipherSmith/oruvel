@@ -3,7 +3,7 @@ export type {
   BuildingKindDef, BuildingRole, CalendarDef, ClosureDef, ContentDb, CropDef, EconomyDef, FloodCurvePoint,
   FloodDef, FloodStrengthDef, GoalDef, GoodCategory, GoodDef, HousingDef, HousingTierDef, LabourDef, MissionSpec,
   MonthDef, MoodDef, PatrolDef, PlanBuildingDef, PlanPlotDef, PlanRoadDef, PlotDef, RawContent, ReferencePlanDef, RiskDef,
-  RoadAccessRule, RoadKindDef, SeasonDef, SectorDef, ServiceDef, StorageDef, TerrainKindDef, TextCatalogue,
+  RoadAccessRule, RoadKindDef, SeasonDef, SectorDef, ServiceDef, StorageDef, TerrainKindDef, TextCatalogue, TextCatalogues,
   TextKey, VendorDef, WalkerBehaviour, WalkerKindDef, WalkersDef, WaterSourceDef,
 } from "./schema/types";
 export type {
@@ -17,8 +17,9 @@ export { compileContent, contentTextKeys, missingTextKeys } from "./compile";
 export { closureLines } from "./closure";
 export type { ClosureLine } from "./closure";
 export { loadBaseContent, rawBaseContent, textCatalogues } from "./base";
-export { loadContentFor, loadContentOfSave } from "./forMission";
+export { loadAllTexts, loadContentFor, loadContentOfSave, loadTextsFor } from "./forMission";
 export { MISSIONS, type MissionEntry } from "./missions";
+export type { OwnKinds } from "./missionSet";
 export {
   FIGURE_CARRIES, FIGURE_CUTS, FIGURE_GAITS, FIGURE_HATS, FIGURE_THINGS, compileFigures, loadFigures, rawFigures,
   type FigureBuild, type FigureCarry, type FigureCut, type FigureCutDef, type FigureDress, type FigureGait, type FigureGaitName, type FigureHat, type FigureShape, type FigureKind, type FigureMeasures,

@@ -1,7 +1,7 @@
 // The list of missions (packages/content/src/missions.ts) and what follows it. A made-up third
 // level is put through it: the two things that nobody would notice on the page, its files in the
 // first download and models that are not shipped, must stop a check or a build.
-import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -9,8 +9,11 @@ import { build } from "vite";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { LATER_MISSION_FILE, laterMissionNames, laterMissionOf, laterMissionsApart } from "../apps/game/build/laterMissions.js";
-import { MISSIONS, compileContent, loadBaseContent, loadBuildingModels, loadContentFor, loadContentOfSave, type ContentDb } from "../packages/content/src/index.js";
+import {
+  MISSIONS, compileContent, contentTextKeys, loadBaseContent, loadBuildingModels, loadContentFor, loadContentOfSave, loadTextsFor, missingTextKeys, textCatalogues, type BuildingKindDef, type ContentDb, type RawContent,
+} from "../packages/content/src/index.js";
 import { loadMission2Content, rawMission2Content } from "../packages/content/src/mission2.js";
+import { missionSet } from "../packages/content/src/missionSet.js";
 import { withoutModel } from "../packages/render-babylon/src/game/modelTable.js";
 import { shippedModels } from "./shippedModels.js";
 
@@ -40,18 +43,73 @@ describe("the list of missions", () => {
   });
 });
 
+describe("the texts of the missions", () => {
+  const shared = (language: "ru" | "en"): Json => JSON.parse(readFileSync(new URL(`../packages/content/text/${language}.json`, import.meta.url), "utf8")) as Json;
+
+  it("stand once: the names in the shared texts, for the lists, and what only one mission says in its folder", async () => {
+    for (const language of ["ru", "en"] as const) {
+      const places = new Map<string, string[]>(Object.keys(shared(language)).map((key) => [key, ["shared"]]));
+      for (const { id } of MISSIONS) for (const key of Object.keys((await loadTextsFor(id))[language])) places.set(key, [...(places.get(key) ?? []), id]);
+      expect([...places].filter(([, at]) => at.length > 1)).toEqual([]);
+      const ofMissions = [...places].filter(([key]) => key.startsWith("mission."));
+      for (const [key, [at]] of ofMissions) expect(at, key).toBe(/\.(town|title)$/.test(key) ? "shared" : key.split(".")[1]);
+      expect(ofMissions.filter(([, [at]]) => at === "shared")).toHaveLength(2 * MISSIONS.length);
+    }
+  });
+
+  it("are all there once a mission is opened, in both languages, its letters too", async () => {
+    for (const { id, readsVictory } of MISSIONS) {
+      const own = await loadTextsFor(id);
+      const keys = [...contentTextKeys(await loadContentFor(id)), `mission.${id}.letter`, ...(readsVictory ? [`mission.${id}.victory`] : [])];
+      for (const language of ["ru", "en"] as const) expect(missingTextKeys({ ...textCatalogues[language], ...own[language] }, keys), `${id} ${language}`).toEqual([]);
+    }
+  });
+
+  it("of an unknown mission are refused", async () => {
+    await expect(loadTextsFor("m03_left_out")).rejects.toThrow("missions.ts");
+  });
+});
+
+const kiln = (rawMission2Content.buildingRules[1] as { readonly kinds: readonly Json[] }).kinds.find((kind) => kind["id"] === "kiln");
+/** Mission 2 under another name, with further buildings to build. */
+const thirdMission = (...buildings: readonly string[]): Json => {
+  const mission = rawMission2Content.missions[0] as Json;
+  return { ...mission, id: "m03_made_up", order: 3, allowedBuildings: [...(mission["allowedBuildings"] as string[]), ...buildings] };
+};
+
+describe("a level that builds on mission 2", () => {
+  const set2 = loadMission2Content();
+  const kinds = (own: Json): RawContent => missionSet(rawMission2Content, thirdMission(), { own: { _note: "A made-up level.", ...own } });
+
+  it("without anything of its own has mission 2's documents, each in its place", () => {
+    const raw = kinds({});
+    expect({ ...raw, missions: [] }).toEqual({ ...rawMission2Content, missions: [] });
+    for (const [i, file] of rawMission2Content.buildingRules.entries()) expect(raw.buildingRules[i]).toBe(file);
+  });
+
+  it("adds kinds behind those there are, and changes others where they stand", () => {
+    const own = compileContent(kinds({
+      buildings: [{ ...kiln, id: "oil_press" }, { ...kiln, cost: 7 }], walkers: [{ id: "rider", nameKey: "walker.rider.name", behaviour: "destination" }],
+      crops: [{ good: "flax", yieldPerTile: 9 }], changes: { well: { cost: 3 }, oil_press: { workers: 1 } },
+    }));
+    expect(own.buildings.map(({ id }) => id)).toEqual([...set2.buildings.map(({ id }) => id), "oil_press"]);
+    expect(own.walkers.kinds.map(({ id }) => id)).toEqual([...set2.walkers.kinds.map(({ id }) => id), "rider"]);
+    const of = (id: string): BuildingKindDef | undefined => own.buildings.find((kind) => kind.id === id);
+    expect([of("kiln")?.cost, of("well")?.cost, of("oil_press")?.workers]).toEqual([7, 3, 1]);
+    expect(of("flood_plot")?.plot?.crops.filter(({ good }) => own.goods[good]?.id === "flax").map(({ yieldPerTile }) => yieldPerTile)).toEqual([9]);
+  });
+
+  it("is refused when its own file says what would not be heard", () => {
+    expect(() => kinds({ changes: { no_such: { cost: 1 } } })).toThrow("no_such");
+    expect(() => kinds({ models: { well: ["buildings/well"] } })).toThrow("building-models.json");
+    expect(() => kinds({ goods: [] })).toThrow("goods");
+    expect(() => missionSet(rawMission2Content, thirdMission(), { own: {} })).toThrow("note");
+  });
+});
+
 describe("the models of a new level", () => {
   /** Mission 2's data with a further workshop, in a mission of its own. */
-  const third = (): ContentDb => {
-    const [set1, set2] = rawMission2Content.buildingRules as readonly Json[];
-    const kiln = (set2?.["kinds"] as Json[]).find((kind) => kind["id"] === "kiln");
-    const mission = rawMission2Content.missions[0] as Json;
-    return compileContent({
-      ...rawMission2Content,
-      buildingRules: [set1, { ...set2, kinds: [...(set2?.["kinds"] as Json[]), { ...kiln, id: "oil_press" }] }],
-      missions: [{ ...mission, id: "m03_made_up", order: 3, allowedBuildings: [...(mission["allowedBuildings"] as string[]), "oil_press"] }],
-    });
-  };
+  const third = (): ContentDb => compileContent(missionSet(rawMission2Content, thirdMission("oil_press"), { own: { _note: "A made-up level.", buildings: [{ ...kiln, id: "oil_press" }] } }));
 
   it("are missed when it has a building without one, and shipped apart from the first download when it has", () => {
     const contents = [loadBaseContent(), loadMission2Content(), third()];
@@ -78,9 +136,13 @@ describe("the files of a new level in a build", () => {
     write(`packages/content/data/missions/${id}/layers.bin`, new TextEncoder().encode(id.repeat(1000)));
     write(`packages/content/data/missions/${id}/mission.json`, JSON.stringify({ id }));
   }
-  write("packages/content/src/mission3.ts", 'import mission from "../data/missions/m03_made_up/mission.json"; export const data = mission;');
+  // Two documents outside the folders: one of the third mission alone, and one that data set 1 has too.
+  write("packages/content/data/tides.json", JSON.stringify({ tides: "of the third mission" }));
+  write("packages/content/data/wells.json", JSON.stringify({ wells: "of every mission" }));
+  write("packages/content/src/base.ts", 'import wells from "../data/wells.json"; export const base = wells;');
+  write("packages/content/src/mission3.ts", 'import mission from "../data/missions/m03_made_up/mission.json"; import tides from "../data/tides.json"; import wells from "../data/wells.json"; export const data = [mission, tides, wells];');
   // As game/mission.ts and the list of missions fetch them.
-  const PAGE = `import first from "${MAPS}/m01_first/map.json?raw"; import firstLayers from "${MAPS}/m01_first/layers.bin?url";
+  const PAGE = `import { base } from "../../../packages/content/src/base"; console.log(base); import first from "${MAPS}/m01_first/map.json?raw"; import firstLayers from "${MAPS}/m01_first/layers.bin?url";
 const maps = import.meta.glob(["${MAPS}/*/map.json", "!**/m01_first/**"], { query: "?raw", import: "default" });
 const layers = import.meta.glob(["${MAPS}/*/layers.bin", "!**/m01_first/**"], { query: "?url", import: "default", eager: true });
 console.log(first, firstLayers, maps, layers);`;
@@ -103,6 +165,13 @@ console.log(first, firstLayers, maps, layers);`;
   it("stop the build when its map or its data slips into the first download", async () => {
     await expect(built(`${PAGE} import early from "${MAPS}/m03_made_up/map.json?raw"; console.log(early);`)).rejects.toThrow(/first download[^]*m03_made_up\/map\.json/);
     await expect(built(`${PAGE} import { data } from "../../../packages/content/src/mission3"; console.log(data);`)).rejects.toThrow(/first download[^]*m03_made_up\/mission\.json/);
+  });
+
+  it("stop the build when a document outside the folders does, unless data set 1 has it", async () => {
+    const documents = "../../../packages/content/data";
+    const later = `${PAGE} console.log(import("../../../packages/content/src/mission3"));`;
+    await expect(built(`${later} import tides from "${documents}/tides.json"; console.log(tides);`)).rejects.toThrow(/first download[^]*data\/tides\.json/);
+    await expect(built(`${later} import wells from "${documents}/wells.json"; console.log(wells);`)).resolves.toContain("assets/mission3.js");
   });
 
   it("are told by their folder alone, to the last mission there may be", () => {

@@ -23,7 +23,7 @@ export type {
 export { createFormatter, PLURAL_CATEGORIES } from "./text/format";
 export type { Formatter, NumberStyle, TextParam, TextParams } from "./text/format";
 export { pseudoLongCatalogue, pseudoLongText } from "./text/pseudoLong";
-export { LANGUAGES, language, num, setCatalogueOverride, setLanguage, t, takeMissingKeys, tp } from "./text/runtime";
+export { LANGUAGES, addTexts, language, num, setCatalogueOverride, setLanguage, t, takeMissingKeys, tp } from "./text/runtime";
 export type { Language } from "./text/runtime";
 export type {
   ContinueSave, FrontBridge, FrontScreenName, FrontState, OfferedMission, SaveCity, SaveCondition, SaveEntry, SaveKind,

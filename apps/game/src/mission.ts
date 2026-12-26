@@ -2,7 +2,7 @@
 // a new city on it. Mission 1 is part of the first download; every later mission is fetched
 // when it is opened.
 
-import { loadContentFor, type ContentDb, type MissionSpec } from "@rc/content";
+import { loadContentFor, loadTextsFor, type ContentDb, type MissionSpec, type TextCatalogues } from "@rc/content";
 import { decodeMap, joinMapForSim, type MapData } from "@rc/map-tools";
 import { MissionFilesError } from "@rc/save";
 import { createSim, type Sim } from "@rc/sim-core";
@@ -33,6 +33,8 @@ export interface LoadedMission {
   readonly content: ContentDb;
   readonly mission: MissionSpec;
   readonly map: MapData;
+  /** What only this mission says, fetched with it: to be made known to the interface before its town is shown. */
+  readonly texts: TextCatalogues;
   /** Founds a new city that stands at the mission's start date. */
   found(seed: number): Sim;
 }
@@ -41,21 +43,22 @@ interface MissionFiles {
   readonly base: ContentDb;
   readonly mapText: string;
   readonly layers: Uint8Array;
+  readonly texts: TextCatalogues;
 }
 
 async function filesOf(id: string): Promise<MissionFiles> {
   try {
-    const [base, map] = await Promise.all([loadContentFor(id), mapOf(id)]);
+    const [base, texts, map] = await Promise.all([loadContentFor(id), loadTextsFor(id), mapOf(id)]);
     const response = await fetch(map.layersUrl);
     if (!response.ok) throw new Error(`map layers: HTTP ${String(response.status)}`);
-    return { base, mapText: map.mapText, layers: new Uint8Array(await response.arrayBuffer()) };
+    return { base, texts, mapText: map.mapText, layers: new Uint8Array(await response.arrayBuffer()) };
   } catch (error) {
     throw new MissionFilesError(`${id}: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
 async function readMission(id: string): Promise<LoadedMission> {
-  const { base, layers, ...files } = await filesOf(id);
+  const { base, layers, texts, ...files } = await filesOf(id);
   const mission = base.missions.find((found) => found.id === id);
   if (mission === undefined) throw new Error(`the content has no mission ${id}`);
   const decoded = decodeMap(files.mapText, layers, mission.mapHash === null ? {} : { expectedHash: mission.mapHash });
@@ -67,6 +70,7 @@ async function readMission(id: string): Promise<LoadedMission> {
     content: start.content,
     mission,
     map: decoded.value.map,
+    texts,
     found: (seed) => createSim(start.content, start.map, start.mission, seed),
   };
 }

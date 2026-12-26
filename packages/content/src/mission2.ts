@@ -9,6 +9,8 @@
 import buildingsSet2 from "../data/buildings/set-2.json";
 import closure2 from "../data/closure-2.json";
 import mission02 from "../data/missions/m02_clay_and_reed/mission.json";
+import textEn from "../data/missions/m02_clay_and_reed/text.en.json";
+import textRu from "../data/missions/m02_clay_and_reed/text.ru.json";
 import townRisk from "../data/risk-2.json";
 import services2 from "../data/services-2.json";
 import strands from "../data/strands.json";
@@ -18,24 +20,28 @@ import walkersCallers from "../data/walkers/callers-2.json";
 import walkersSet2 from "../data/walkers/set-2.json";
 import { rawBaseContent } from "./base";
 import { compileContent } from "./compile";
-import type { ContentDb, RawContent } from "./schema/types";
+import { missionSet } from "./missionSet";
+import type { ContentDb, RawContent, TextCatalogues } from "./schema/types";
 
 /** Raw documents of data set 2. Tests copy and alter these to try other values. */
-export const rawMission2Content: RawContent = {
-  ...rawBaseContent,
-  buildingRules: [...rawBaseContent.buildingRules, buildingsSet2],
-  // The drover of mission 1's caravan stands behind the kinds of set 1 in data set 1 and is left out here, or the
-  // kinds of set 2 would change their numbers. Who calls on mission 2 stands behind them (D_naveth_caravan).
-  walkerRules: [walkersSet1, walkersSet2, walkersCallers],
-  missions: [mission02],
-  moreServices: [services2],
-  town: townRules,
-  townRisk,
-  strands,
-  closureTown: closure2,
-};
+export const rawMission2Content: RawContent = missionSet(rawBaseContent, mission02, {
+  documents: {
+    buildingRules: [...rawBaseContent.buildingRules, buildingsSet2],
+    // The drover of mission 1's caravan stands behind the kinds of set 1 in data set 1 and is left out here, or the
+    // kinds of set 2 would change their numbers. Who calls on mission 2 stands behind them (D_naveth_caravan).
+    walkerRules: [walkersSet1, walkersSet2, walkersCallers],
+    moreServices: [services2],
+    town: townRules,
+    townRisk,
+    strands,
+    closureTown: closure2,
+  },
+});
 
 /** Compiles data set 2. Returns a new ContentDb on each call. */
 export function loadMission2Content(): ContentDb {
   return compileContent(rawMission2Content);
 }
+
+/** What only mission 2 says. It comes in one file with the data: a town that opens has its words. */
+export const mission2Texts: TextCatalogues = { en: textEn, ru: textRu };

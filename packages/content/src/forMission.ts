@@ -3,9 +3,15 @@
 // was not founded on. A save names its mission in the header of its envelope, a replay in its start:
 // the set is chosen from that, before anything is decoded. Should a caller choose wrongly all the
 // same, the simulation refuses the save ("load.otherContent").
-import { loadBaseContent } from "./base";
-import { MISSIONS } from "./missions";
-import type { ContentDb } from "./schema/types";
+import { loadBaseContent, textCatalogues } from "./base";
+import { MISSIONS, type MissionEntry } from "./missions";
+import type { ContentDb, TextCatalogues } from "./schema/types";
+
+function listed(missionId: string): MissionEntry {
+  const mission = MISSIONS.find(({ id }) => id === missionId);
+  if (mission === undefined) throw new Error(`no mission "${missionId}" in the list (packages/content/src/missions.ts)`);
+  return mission;
+}
 
 /**
  * The content a mission is played with; a new ContentDb on each call, as from `loadBaseContent`.
@@ -13,9 +19,19 @@ import type { ContentDb } from "./schema/types";
  * with the data of the first mission.
  */
 export async function loadContentFor(missionId: string): Promise<ContentDb> {
-  const mission = MISSIONS.find(({ id }) => id === missionId);
-  if (mission === undefined) throw new Error(`no mission "${missionId}" in the list (packages/content/src/missions.ts)`);
-  return mission.content();
+  return listed(missionId).content();
+}
+
+/** What only this mission says, to be laid over the shared texts before its town is shown. */
+export async function loadTextsFor(missionId: string): Promise<TextCatalogues> {
+  return listed(missionId).texts();
+}
+
+/** Every text of the game, of all missions together: for checks and tools, not for the page. */
+export async function loadAllTexts(): Promise<TextCatalogues> {
+  const own = await Promise.all(MISSIONS.map((mission) => mission.texts()));
+  const all = (language: keyof TextCatalogues) => Object.assign({}, textCatalogues[language], ...own.map((texts) => texts[language])) as TextCatalogues[typeof language];
+  return { en: all("en"), ru: all("ru") };
 }
 
 /**

@@ -2,7 +2,8 @@
 // first download (D_m2_opens). The first download is chosen by file name, so the build names every
 // such file after its mission, `assets/mission<number>...`, and this plugin stops a build in which
 // something of a later mission lies in a file with another name. A new level needs nothing here:
-// its folder `data/missions/m<number>_<name>` says whose it is.
+// its folder `data/missions/m<number>_<name>` says whose it is, and a document outside the folders
+// belongs to the first mission whose module `src/mission<number>.ts` imports it.
 
 import type { Plugin } from "vite";
 
@@ -35,12 +36,30 @@ type BuiltFile =
   | { readonly type: "chunk"; readonly fileName: string; readonly modules: Readonly<Record<string, { readonly renderedLength: number }>> }
   | { readonly type: "asset"; readonly fileName: string; readonly originalFileNames: readonly string[] };
 
+const BASE_SET = /\/packages\/content\/src\/base\.ts$/;
+const DOCUMENT = /\/packages\/content\/(?:data|text)\//;
+
+/**
+ * The documents outside the missions' folders that are a later mission's, with its number: what the
+ * module of its data set imports and data set 1 does not. `importsOf` gives the imports of a module.
+ */
+export function laterDocuments(modules: readonly string[], importsOf: (id: string) => readonly string[]): ReadonlyMap<string, number> {
+  const first = new Set(modules.filter((id) => BASE_SET.test(id)).flatMap(importsOf));
+  const found = new Map<string, number>();
+  for (const id of modules) {
+    const mission = laterMissionOf(id);
+    if (mission === null) continue;
+    for (const source of importsOf(id)) if (DOCUMENT.test(source) && !first.has(source)) found.set(source, Math.min(mission, found.get(source) ?? mission));
+  }
+  return found;
+}
+
 /** What of a later mission lies in the first download. */
-export function laterMissionProblems(files: readonly BuiltFile[]): string[] {
+export function laterMissionProblems(files: readonly BuiltFile[], documents: ReadonlyMap<string, number> = new Map()): string[] {
   return files.filter(({ fileName }) => !outsideFirstDownload(fileName)).flatMap((file) => {
     const sources = file.type === "asset" ? file.originalFileNames : Object.entries(file.modules).filter(([, { renderedLength }]) => renderedLength > 0).map(([id]) => id);
     // The address of a file is not the file.
-    return sources.filter((source) => laterMissionOf(source) !== null && !/\?(?:.*&)?url(?:&|$)/.test(source)).map((source) => `${file.fileName} is part of the first download and holds ${source}`);
+    return sources.filter((source) => (laterMissionOf(source) !== null || documents.has(source)) && !/\?(?:.*&)?url(?:&|$)/.test(source)).map((source) => `${file.fileName} is part of the first download and holds ${source}`);
   });
 }
 
@@ -48,7 +67,8 @@ export function laterMissionsApart(): Plugin {
   return {
     name: "rc-later-missions-apart",
     generateBundle(_options, bundle) {
-      const problems = laterMissionProblems(Object.values(bundle));
+      const documents = laterDocuments([...this.getModuleIds()], (id) => this.getModuleInfo(id)?.importedIds ?? []);
+      const problems = laterMissionProblems(Object.values(bundle), documents);
       if (problems.length > 0) this.error(`later missions in the first download:\n  ${problems.join("\n  ")}`);
     },
   };

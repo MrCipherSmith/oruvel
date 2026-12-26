@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./mission-2": "./src/mission2.ts" },
+  "exports": { ".": "./src/index.ts", "./mission-2": "./src/mission2.ts", "./mission-set": "./src/missionSet.ts" },
   "scripts": {
     "closure": "vitest run --root ../.. packages/content/src/closure.test.ts packages/content/src/closure-2.test.ts --silent=false"
   },
