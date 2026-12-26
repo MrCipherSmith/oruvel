@@ -479,3 +479,4 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - Step 5 of it is built: `tests/every-mission.test.ts` and the tests of figures, portraits, models and the budget go through the list of missions; mission 2's exact tests stay. Found by it:
   four walkers of mission 2 are still drawn in plain clothes and have no portrait. Tests that write temporary folders remove them, also after a failure. The settler sums the town once while nothing
   changes; his towns are the same, and the test of mission 2's crown takes half the processor time.
+- The guests from far lands are merged and live. On the live site each of the three peoples was opened in a phone's window and one choice of each was taken, without an error. In progress: prices and barley at Naveth's caravan, messages into the bell, the way out of debt in mission 2, a level as a folder.
