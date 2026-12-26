@@ -12,14 +12,14 @@
  "reserveFunds": 60,
  "commandsPerDay": 12,
  "site": {
-  "rowMin": 97,
-  "rowMax": 97,
+  "rowMin": 103,
+  "rowMax": 103,
   "plainDepth": 14,
   "plainHalfWidth": 5,
   "pointsPerPlainTile": 2,
   "pointsPerRoadTile": 3,
   "pickFromBest": 1,
-  "homesWithin": 0,
+  "homesWithin": 1,
   "roadFromEntry": true
  },
  "streets": {
@@ -47,7 +47,7 @@
  "plots": {
   "side": 4,
   "atStart": 2,
-  "max": 6,
+  "max": 3,
   "unitsPerPlot": 67,
   "foodPercent": 60,
   "pointsPerRoadTile": 6,
@@ -96,7 +96,7 @@
   "hall": "steward_hall",
   "reckoner": "reckoner_office",
   "hallAtResidents": 240,
-  "reckonerResidentsEach": 170,
+  "reckonerResidentsEach": 330,
   "keepForWorks": 100
  },
  "sectors": {
@@ -104,17 +104,19 @@
    "water_food",
    "storage_trade",
    "safety_health",
-   "workshops",
    "raw_materials",
-   "administration"
+   "workshops",
+   "administration",
+   "learning_leisure"
   ],
   "whenShort": [
    "water_food",
-   "workshops",
-   "raw_materials",
    "storage_trade",
    "safety_health",
-   "administration"
+   "raw_materials",
+   "workshops",
+   "administration",
+   "learning_leisure"
   ],
   "whileHeld": {
    "good": "baskets",
@@ -125,74 +127,80 @@
   {
    "building": "copper_diggings",
    "atResidents": 90,
-   "residentsEach": 350,
-   "most": 5
+   "residentsEach": 680,
+   "most": 3
   },
   {
    "building": "coppersmith",
    "atResidents": 90,
-   "residentsEach": 350,
-   "most": 5
+   "residentsEach": 680,
+   "most": 3
   },
   {
    "building": "goods_yard",
    "atResidents": 90,
-   "residentsEach": 250,
-   "most": 6
+   "residentsEach": 400,
+   "most": 4
   },
   {
    "building": "reed_camp",
    "atResidents": 130,
-   "residentsEach": 300,
-   "most": 4
+   "residentsEach": 330,
+   "most": 3
   },
   {
    "building": "basket_weaver",
    "atResidents": 130,
    "residentsEach": 300,
-   "most": 4
+   "most": 3
   },
   {
    "building": "healer_hut",
    "atResidents": 140,
-   "residentsEach": 150,
-   "most": 9
+   "residentsEach": 220,
+   "most": 6
   },
   {
    "building": "trading_court",
    "atResidents": 140,
-   "residentsEach": 200,
-   "most": 8
+   "residentsEach": 260,
+   "most": 5
   },
   {
    "building": "mender_yard",
    "atResidents": 200,
-   "residentsEach": 400,
-   "most": 4
+   "residentsEach": 450,
+   "most": 3
   },
   {
    "building": "carrier_station",
    "atResidents": 240,
-   "residentsEach": 140,
-   "most": 10
+   "residentsEach": 160,
+   "most": 5
   },
   {
    "building": "fishing_jetty",
    "atResidents": 280,
-   "residentsEach": 400,
-   "most": 4
+   "residentsEach": 1000,
+   "most": 2
   },
   {
    "building": "clay_pit",
    "atResidents": 220,
-   "residentsEach": 600,
+   "residentsEach": 900,
    "most": 2
   },
   {
    "building": "kiln",
    "atResidents": 220,
-   "residentsEach": 600,
+   "residentsEach": 900,
    "most": 2
+  },
+  {
+   "building": "lentil_landing",
+   "atResidents": 300,
+   "residentsEach": 2000,
+   "most": 1
   },
   {
    "building": "statue_small",
@@ -208,99 +216,93 @@
   },
   {
    "building": "tutor_porch",
-   "atResidents": 350,
-   "residentsEach": 200,
-   "most": 6
+   "atResidents": 400,
+   "residentsEach": 260,
+   "most": 4
   },
   {
    "building": "sesame_landing",
-   "atResidents": 380,
-   "residentsEach": 500,
-   "most": 3
+   "atResidents": 420,
+   "residentsEach": 2000,
+   "most": 1
   },
   {
    "building": "oil_press",
-   "atResidents": 380,
-   "residentsEach": 600,
-   "most": 2
+   "atResidents": 420,
+   "residentsEach": 1000,
+   "most": 1
   },
   {
    "building": "music_stage",
-   "atResidents": 500,
-   "residentsEach": 250,
-   "most": 5
+   "atResidents": 480,
+   "residentsEach": 300,
+   "most": 3
   },
   {
    "building": "brewery",
    "atResidents": 500,
-   "residentsEach": 600,
+   "residentsEach": 900,
    "most": 2
   },
   {
    "building": "pool",
    "atResidents": 550,
-   "residentsEach": 120,
+   "residentsEach": 100,
    "most": 12
   },
   {
-   "building": "granite_quarry",
-   "atResidents": 600,
-   "residentsEach": 2000,
-   "most": 1
-  },
-  {
-   "building": "lentil_landing",
+   "building": "date_grove",
    "atResidents": 600,
    "residentsEach": 700,
    "most": 2
   },
   {
-   "building": "date_grove",
-   "atResidents": 600,
-   "residentsEach": 500,
-   "most": 3
-  },
-  {
    "building": "flax_landing",
-   "atResidents": 700,
-   "residentsEach": 1000,
-   "most": 2
+   "atResidents": 620,
+   "residentsEach": 2000,
+   "most": 1
   },
   {
    "building": "loom",
-   "atResidents": 700,
+   "atResidents": 620,
    "residentsEach": 2000,
    "most": 1
   },
   {
    "building": "story_court",
-   "atResidents": 750,
-   "residentsEach": 700,
-   "most": 2
+   "atResidents": 680,
+   "residentsEach": 900,
+   "most": 1
+  },
+  {
+   "building": "granite_quarry",
+   "atResidents": 640,
+   "residentsEach": 2000,
+   "most": 1
   },
   {
    "building": "blue_stone_landing",
-   "atResidents": 850,
+   "atResidents": 750,
    "residentsEach": 3000,
    "most": 1
   },
   {
    "building": "name_cord_workshop",
-   "atResidents": 850,
+   "atResidents": 750,
    "residentsEach": 3000,
    "most": 1
   },
   {
    "building": "cord_school",
-   "atResidents": 900,
-   "residentsEach": 1000,
-   "most": 2
+   "atResidents": 750,
+   "residentsEach": 2000,
+   "most": 1
   },
   {
    "building": "healing_house",
-   "atResidents": 900,
-   "residentsEach": 1000,
-   "most": 2
+   "atResidents": 750,
+   "residentsEach": 2000,
+   "most": 1
   }
  ],
  "streetsOfTheBest": {
@@ -315,10 +317,9 @@
   "answer": "all",
   "keep": 15,
   "sends": [
-   "tools",
-   "pottery"
+   "tools"
   ]
  },
- "labourSlack": 8,
+ "labourSlack": 0,
  "trade": "need"
 }

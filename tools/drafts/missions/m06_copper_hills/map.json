@@ -5,7 +5,7 @@
   "nameKey": "map.kurem_dovar.name",
   "width": 144,
   "height": 144,
-  "seed": 80,
+  "seed": 85,
   "generator": {
     "version": 1,
     "params": {
@@ -39,7 +39,7 @@
         "meander": 1,
         "controlSpacing": 36,
         "bend": {
-          "atPercent": 46,
+          "atPercent": 50,
           "reach": 19,
           "halfLength": 50,
           "plainPercent": 10
@@ -57,7 +57,7 @@
         "shelfWidth": 19
       },
       "terrain": {
-        "rockPercent": 24,
+        "rockPercent": 10,
         "duneWidth": 4,
         "duneWobble": 3,
         "marshPockets": 1,
@@ -226,16 +226,16 @@
     ]
   },
   "entry": {
-    "x": 68,
+    "x": 73,
     "y": 143
   },
   "exit": {
-    "x": 68,
+    "x": 77,
     "y": 0
   },
   "monument": {
-    "x": 57,
-    "y": 10,
+    "x": 56,
+    "y": 115,
     "w": 8,
     "h": 8
   },
@@ -243,36 +243,36 @@
     "side": "west",
     "controlPoints": [
       {
-        "x": 12,
-        "y": -52
-      },
-      {
         "x": 14,
-        "y": -16
+        "y": -46
       },
       {
         "x": 12,
-        "y": 20
+        "y": -10
       },
       {
         "x": 14,
-        "y": 56
+        "y": 26
       },
       {
         "x": 12,
-        "y": 92
+        "y": 62
       },
       {
         "x": 14,
-        "y": 128
-      },
-      {
-        "x": 14,
-        "y": 164
+        "y": 98
       },
       {
         "x": 12,
-        "y": 200
+        "y": 134
+      },
+      {
+        "x": 14,
+        "y": 170
+      },
+      {
+        "x": 12,
+        "y": 206
       }
     ]
   },
@@ -282,32 +282,32 @@
       "name": "height",
       "type": "u8",
       "length": 20736,
-      "hash": "903eec0e"
+      "hash": "6a806873"
     },
     {
       "name": "terrain",
       "type": "u8",
       "length": 20736,
-      "hash": "cdf8955e"
+      "hash": "feed563a"
     },
     {
       "name": "fertility",
       "type": "u8",
       "length": 20736,
-      "hash": "cd9294a4"
+      "hash": "3d0ece4d"
     },
     {
       "name": "resource",
       "type": "u8",
       "length": 20736,
-      "hash": "1ba1bfe0"
+      "hash": "886ef8e6"
     },
     {
       "name": "decor",
       "type": "u8",
       "length": 20736,
-      "hash": "27d75a06"
+      "hash": "8d41ae9e"
     }
   ],
-  "hash": "eff72d88"
+  "hash": "0c695018"
 }

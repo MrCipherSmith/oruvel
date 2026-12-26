@@ -29,12 +29,12 @@
       "inputs": [
        {
         "good": "tools",
-        "units": 2
+        "units": 1
        }
       ],
       "output": {
        "good": "lentils",
-       "units": 6
+       "units": 5
       }
      }
     ],
@@ -117,12 +117,12 @@
       "inputs": [
        {
         "good": "tools",
-        "units": 2
+        "units": 1
        }
       ],
       "output": {
        "good": "sesame",
-       "units": 5
+       "units": 4
       }
      }
     ],

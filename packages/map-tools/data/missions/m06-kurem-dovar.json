@@ -34,7 +34,7 @@
       "meander": 1,
       "controlSpacing": 36,
       "bend": {
-        "atPercent": 46,
+        "atPercent": 50,
         "reach": 19,
         "halfLength": 50,
         "plainPercent": 10
@@ -52,7 +52,7 @@
       "shelfWidth": 19
     },
     "terrain": {
-      "rockPercent": 24,
+      "rockPercent": 10,
       "duneWidth": 4,
       "duneWobble": 3,
       "marshPockets": 1,
@@ -195,7 +195,7 @@
     ],
     "minBuildableRegion": 5000,
     "floodplainTiles": [
-      1300,
+      1100,
       2700
     ],
     "minBandTiles": 120,

@@ -7,7 +7,7 @@
   "briefingKey": "mission.m06_copper_hills.briefing",
   "map": {
     "id": "kurem_dovar",
-    "hash": "eff72d88",
+    "hash": "0c695018",
     "width": 144,
     "height": 144
   },
@@ -155,7 +155,7 @@
   "goals": [
     {
       "kind": "population",
-      "atLeast": 1000
+      "atLeast": 650
     },
     {
       "kind": "housing_tier",
@@ -276,15 +276,13 @@
   },
   "wareOrder": {
     "goods": [
-      "tools",
-      "pottery",
-      "baskets"
+      "tools"
     ],
     "fromYear": 2,
     "untilMonth": "dust",
     "firstUnits": 90,
-    "stepUnits": 30,
-    "mostUnits": 240,
+    "stepUnits": 10,
+    "mostUnits": 120,
     "leastUnits": 30,
     "pricePercent": 80
   },
