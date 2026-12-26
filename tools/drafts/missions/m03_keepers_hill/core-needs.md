@@ -20,7 +20,7 @@ is complete this file repeats only the numbers the tests need.
 | 11 | Blocks and block yard | FR-MONU-03 | part of 2 | S |
 | 12 | A settled start | new | **can wait** | S |
 | 13 | Knot Heard and the goal "Memory with a named knot" | 7.9 | no goal | S |
-| 14 | "Keep at most" for each good | planned for mission 4 | full yards push the baskets out, whole streets fall | S |
+| 14 | "Keep at most" for each good | FR-STOR-02, 03; the rule is built, the control is not | full yards push the baskets out, whole streets fall | S |
 
 Order to build: 7, 1, 8 with 9, 11 with 2, 6, 5, 3, 13, 14, and then 4, 10, 12. After 7, 1 and 5 the draft can
 already be played with its true question, the stair replaced by goods in store.
@@ -269,18 +269,20 @@ goal form: a strand with a count **and** a named knot. Heard: no Keeper who has 
 
 ## 14. "Keep at most"
 
-**Decided by the project owner: brought forward from mission 4.** The player sets, for each goods yard and each good, the largest
-amount it takes. With no limit set a yard behaves as today.
-- Carters bring nothing above the limit; what lies there already stays and is used up. Goods on the way count.
-- A producer whose good no yard will take keeps it in its own store and stops when that is full, with the reason
-  "every yard is at its limit" and not "no road" or "no yard".
+**Decided by the project owner: this mission is the first to use it, not mission 5.** The rule itself is **already in the core** (PRD
+FR-STOR-02, roadmap M2-09: command `setGoodPolicy`, tested in `tests/scenarios/chains.test.ts`). No rule, state or save field is missing.
 
-**State.** Per yard and good: limit or none. **Refusals.** None; a limit above the yard's room counts as the room.
+**What is missing is the interface:** nothing in the game sends the command, so no player can set a limit today. Needed is the control of PRD
+FR-STOR-03 in the panel of a goods yard: a row for each good with its amount and its policy, and one button that copies it to all yards.
+- For this mission "take" and "keep at most" are enough; "refuse" and "empty out" can wait for mission 5.
+- What lies above a lowered limit is carried away to another yard, as the core does today.
+- The guide step `guide.m03.stores` speaks only of another yard. It names the limit once the control is there.
+
 **Tests.**
-- Given a yard with a limit of 60 bricks and 58 in it, a load of 4 brings 2 and the rest stays with the brickyard.
-- Given 100 bricks and a new limit of 60, nothing is thrown away and none come in until fewer than 60 lie there.
-- Given limits on silt, clay, reeds and bricks, baskets still find room after ten years with three yards for 750 people.
-- A saved game keeps the limits; an old save without them loads with none.
+- Given a goods yard, when the player sets 60 for bricks in its panel, then the command goes out and the row shows the 60.
+- Given the copy button, every goods yard of the town has the same limits.
+- Given limits on silt, clay, reeds and bricks, baskets still find room after ten years with three yards for 750 people. (Not
+  measured yet: the settler cannot set limits.)
 
 ## What the played draft showed about today's core
 
