@@ -476,3 +476,6 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - Steps 2 and 3 of it are built: what a mission has of its own is read from `own.json` in its folder, as the drafts write it (`packages/content/src/missionSet.ts`), and
   its briefing and letters stand there too and arrive with its data. Ten texts moved word for word; content versions, replays and saves are the same. The build stops as well when
   a later mission's document outside the folders slips into the first download, which has the same 232 files and is 2.5 KB smaller. Mission 2 was opened without a network in both languages.
+- Step 5 of it is built: `tests/every-mission.test.ts` and the tests of figures, portraits, models and the budget go through the list of missions; mission 2's exact tests stay. Found by it:
+  four walkers of mission 2 are still drawn in plain clothes and have no portrait. Tests that write temporary folders remove them, also after a failure. The settler sums the town once while nothing
+  changes; his towns are the same, and the test of mission 2's crown takes half the processor time.

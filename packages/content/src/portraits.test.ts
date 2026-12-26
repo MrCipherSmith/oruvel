@@ -17,6 +17,16 @@ describe("the table of portraits", () => {
     }
   });
 
+  // figures.test.ts holds the kinds with a figure to the walkers of every mission.
+  it("shows at least the first of every walker kind that has a figure: of some guests the leader stands alone", () => {
+    const { portraits } = loadPortraits();
+    for (const [id, { company }] of Object.entries(loadFigures().kinds)) {
+      const people = portraits[id]?.people ?? [];
+      expect(people.map((person) => person.member ?? 0), id).toContain(0);
+      expect(people.filter((person) => person.kind !== id || (person.member ?? 0) > company.length), id).toEqual([]);
+    }
+  });
+
   it("dresses townspeople in cloths the streets have too", () => {
     const { townsfolk, kinds } = loadFigures();
     const cloths = new Set([...townsfolk.tunics.flat(), ...townsfolk.cloths, townsfolk.waterCloth, ...Object.values(kinds).flatMap((kind) => [kind.cloth, kind.accent])]);

@@ -109,6 +109,18 @@ const BEHIND_MONTHS = 3;
 /** Rings from which a town that could not pay its hands is played as before. */
 const RESCUED_FUNDS = 150;
 
+/**
+ * The view between two commands, when nothing changes: what it sums up over the whole town is
+ * asked for each place the settler looks at, and is summed once.
+ */
+function standing(view: SimView): SimView {
+  const once = <T>(ask: () => T): (() => T) => {
+    let kept: { readonly answer: T } | null = null;
+    return () => (kept ??= { answer: ask() }).answer;
+  };
+  return Object.create(view, { city: { value: once(() => view.city()) }, treasury: { value: once(() => view.treasury()) } }) as SimView;
+}
+
 export function createSettler(content: ContentDb, mission: MissionSpec, plan: SettlerPlan, seed: number): Settler {
   const kinds = {
     house: indexOf(content.buildings, plan.house), well: indexOf(content.buildings, plan.well),
@@ -138,6 +150,8 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
   let site: Site | null = null;
   let sites: Site[] | null = null;
   let ground: Ground | null = null;
+  /** Where a well may be dug: it follows from the map's ground, which no rule changes. */
+  let groundwater: Uint8Array | null = null;
   /** Rows (offsets) of the streets that exist, in the order they were opened. */
   const open: number[] = [];
   /** Rows given up because the ground takes no street there. */
@@ -225,7 +239,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
       }
     }
     const watered = new Uint8Array(width * height);
-    const wet = view.groundwater();
+    const wet = groundwater ??= view.groundwater();
     for (let t = 0; t < wet.length; t++) {
       if (wet[t] !== 1 || dry[t] !== 1) continue;
       const wx = t % width;
@@ -922,7 +936,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     }
     if (dry.length === 0) return NOTHING;
     if (view.placementCost(plan.well) > firstNeed(view, town, kinds.well, plan.well)) return blocked("settler.reserve");
-    const wet = view.groundwater();
+    const wet = groundwater ??= view.groundwater();
     const { width, height, layers } = view.grid;
     const keep = reserved();
     let best: { x: number; y: number }[] = [];
@@ -1085,8 +1099,8 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     log,
     refusals,
     decide(port) {
-      const view = port.view;
       for (let given = 0; given < plan.commandsPerDay; given++) {
+        let view = standing(port.view);
         const town = count(view);
         let acted = false;
         for (const rule of RULES(view, town)) {
@@ -1106,6 +1120,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
           const tick = view.tick;
           const funds = view.funds;
           const applied = port.give(wish.command);
+          view = standing(port.view);
           log.push({ tick, rule: rule.name, command: wish.command, verdict: null, applied, funds });
           lastBlocked.delete(rule.name);
           if (applied !== null) continue;

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -6,13 +6,21 @@ import { buildAssets } from "@rc/asset-build";
 import { PACK_DONKEY, loadPortraits } from "@rc/content";
 import { donkeyStill, figureStill } from "@rc/render-babylon/people";
 import { PNG } from "pngjs";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildPortraits, lintPortraits, loadPeopleKit, portraitScene, type PortraitIndex } from "./portraits.js";
 import { drawPortrait } from "./raster.js";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const RECIPES_DIR = join(REPO_ROOT, "assets/recipes");
-const tempDir = (label: string): string => mkdtempSync(join(tmpdir(), `rc-${label}-`));
+const made: string[] = [];
+const tempDir = (label: string): string => {
+  const dir = mkdtempSync(join(tmpdir(), `rc-${label}-`));
+  made.push(dir);
+  return dir;
+};
+afterAll(() => {
+  for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
 
 const light = { sunTurn: -40, sunLift: 42, sun: [0.8, 0.8, 0.8], sky: [0.6, 0.6, 0.6], ground: [0.4, 0.4, 0.4], skyRays: 12, shadow: 0.5, shadowColour: [0, 0, 0] } as const;
 

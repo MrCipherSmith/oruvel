@@ -305,6 +305,19 @@ opened in a browser on both missions, and one of the drafts through its own fram
 | Bytes | 6,025,840 | 6,023,338 |
 | Mission 2's own file (fetched later) | 32,168 | 36,789 |
 
+**Step 5, tests that go through the list.**
+
+- **`tests/every-mission.test.ts`** asks of every mission: the name of its map and a line for each building's and road's card in both languages (no test asked for that line before);
+  its sums, but for the lines its `own.json` accepts with a reason, and none accepted that closes again; the map by the hash the mission names, against the rules and
+  parameters of its file, joined with the data, with one origin record; a plan for the settler that names only what the mission allows; his first year with no order refused and nothing broken, the
+  same after a save on the road; the town kept and opened again with the data its save names; and a save among the fixtures.
+- **Beside their tables,** over the list as well: figures and portraits of all walkers, models of all buildings, roads and rubble, the budget test's missions.
+- **Mission 2's own tests stay,** with their exact numbers. Each point was broken once on purpose and seen to fail.
+- **What it found:** the water carrier, the healer, the mender and the reckoner of mission 2 have no figure of their own and no portrait (`M2-26`). They are named in
+  `figures.test.ts`; a new level cannot add to them.
+- **The settler asks less often** for sums over the whole town while nothing changes, and once for the ground a well may be dug in. He decides the same: the budget and balance tables are
+  equal. The test of mission 2's crown takes half the processor time.
+
 **To join a finished draft now:** move its folder to `data/missions/`; give `own.json` a note and copy into it the shared stand-ins it uses (`tools/drafts/shared/`); move `models` to
 `building-models.json`; move town and title to the shared texts; write `src/mission<N>.ts` (its data and texts from the folder, laid over the set it builds on) and its line in `missions.ts`; add the
-origin records, a replay and a save fixture. Rules the core does not have yet are another matter (section 2, (b) to (f)).
+origin records, a replay and a save fixture. `tests/every-mission.test.ts` then says what is missing, but for the replay. Rules the core does not have yet are another matter (section 2, (b) to (f)).

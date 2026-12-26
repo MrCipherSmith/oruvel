@@ -1,10 +1,10 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildAssets } from "@rc/asset-build";
 import { buildPortraits, buildTitlePeople } from "@rc/portraits";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { readConfig, runOriginCheck, type OriginConfig } from "./check.js";
 import { matchesGlob, staticPrefix } from "./glob.js";
 import { isAllowedLicence, isDate, validateRecord } from "./schema.js";
@@ -41,9 +41,20 @@ function record(overrides: Record<string, unknown> = {}): Record<string, unknown
   };
 }
 
+/** The roots the running test made: a copy of the real one holds over a hundred megabytes. */
+const made: string[] = [];
+afterEach(() => {
+  for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+function tempRoot(label: string): string {
+  const dir = mkdtempSync(join(tmpdir(), `rc-${label}-`));
+  made.push(dir);
+  return dir;
+}
+
 /** A temporary repository root with the given files and log records. */
 function fixture(files: readonly string[], records: readonly Record<string, unknown>[]): string {
-  const root = mkdtempSync(join(tmpdir(), "rc-origin-"));
+  const root = tempRoot("origin");
   for (const file of files) {
     mkdirSync(dirname(join(root, file)), { recursive: true });
     writeFileSync(join(root, file), "x");
@@ -157,7 +168,7 @@ describe("origin check: the five rules", () => {
 describe("origin check on this repository's log", () => {
   /** A temporary root with the real origin log and the real recipes, freshly built. */
   async function realRoot(): Promise<string> {
-    const root = mkdtempSync(join(tmpdir(), "rc-origin-real-"));
+    const root = tempRoot("origin-real");
     cpSync(join(REPO_ROOT, "assets/origin-log"), join(root, "assets/origin-log"), { recursive: true });
     // `assets/src/voice` and `assets/src/music` do not ship; their records name the masters beside the shipped files, and a record's path must exist.
     for (const dir of ["apps/game/public", "packages/content/data", "packages/content/text", "packages/map-tools/data", "packages/save/fixtures", "packages/ui/src/clay", "packages/ui/src/fonts", "assets/src/voice", "assets/src/music"]) {
