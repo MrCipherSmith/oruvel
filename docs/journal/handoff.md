@@ -20,22 +20,20 @@ The diary of the work for the owner is kept in a repository of its own. The game
 
 ## 2. Finished and live
 
-`main` holds, and the site shows: missions 1 and 2, save version 19, the messages that go into the bell
+`main` holds, and the site shows: missions 1, 2 and 3 (`D_mission_3`, open after the victory in mission 2), save version 20, the messages that go into the bell
 (`D_messages_into_the_bell`), models that got lost asked for again (`D_models_try_again`), the people of
-mission 2, families and ages deliveries A and B (`D_families_and_ages`, `D_families_street`), fairer caravan prices, a level as a folder.
-In the code without anything to see yet: the Keepers, deliveries A, B and C (`D_keepers`, `D_keepers_day`,
-`D_keepers_page`); they come with mission 3.
+mission 2, families and ages deliveries A and B (`D_families_and_ages`, `D_families_street`), fairer caravan prices, a level as a folder,
+the Keepers, deliveries A, B and C (`D_keepers`, `D_keepers_day`, `D_keepers_page`), seen in mission 3, and a second caravan in mission 2 (`D_imrel_in_mission_2`).
 
 ## 3. Branches that matter
 
 One line merges for all the others: they open a pull request and say when it is ready, it checks the branch on the current `main` and merges,
-one at a time. The order is mission 3, then mission 4; a small urgent repair may go first. Save versions are given in the order
-of merging: mission 3 has 20, mission 4 has 21.
+one at a time. Next is mission 4; a small urgent repair may go first. Save versions are given in the order
+of merging: `main` is at 20, mission 4 has 21.
 
 | Branch | State | Next step |
 |---|---|---|
-| `fix-/project-thread-fxshrr` | mission 3 joined to the game (`D_works`, `D_mission_3`), save version 20; it holds the draft and the yard's limits (M3-44) | if it is not in `main` yet: merge its pull request |
-| `fix-/project-thread-8n6xzb` | core rules of mission 4: the valley's share, requests, the Kept Word, trade routes; pull request 66, a draft | after mission 3: bring it up to date, renumber the save version to 21, then merge |
+| `fix-/project-thread-8n6xzb` | core rules of mission 4: the valley's share, requests, the Kept Word, trade routes; pull request 66, a draft | bring it up to date with `main`, renumber the save version to 21, then merge |
 | `feat/m04-dalmuth` | draft of mission 4 | section 5 |
 | `fix-/project-thread-cipn09`, `feat/m05-orrin-marsh` | mission 5, **set aside by the owner**; the first branch goes on from the draft and holds groves that mature | nothing for now |
 | `fix-/project-thread-icbzc0`, `feat/m06-kurem-dovar` | mission 6, **set aside by the owner**; the first branch goes on from the draft and holds rules of its own | nothing for now |

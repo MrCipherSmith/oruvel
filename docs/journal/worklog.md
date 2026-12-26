@@ -531,3 +531,5 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - More trade in mission 2 (`D_imrel_in_mission_2`, FR-TRAD-15), asked for by the owner: the caravan from the Hollow of Imrel calls there too, between the visits from Naveth, and
   both bring 200 to 300 rings in place of 120. Towns in progress get it when they are opened. Naveth's caravan stays 36 days, because the second one had made its grain late. Measured by
   the settler: a town played well wins as surely and a little sooner; under the highest tax fewer towns won, which 80 towns do not settle. Walk: `pnpm shot --own-caravan`.
+- Merged after a green full check and with the owner's yes: mission 3 (pull request 70), now open on the live site, and the second caravan of mission 2 (pull request 71),
+  whose drover got a file of his own so that mission 3 keeps its hashes. Next comes mission 4 with save version 21.
