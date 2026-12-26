@@ -45,7 +45,7 @@ Two Meagre floods in a row happen by the draw alone within ten years in 57 towns
 | Value | Reason |
 |---|---|
 | start 1,600 rings | the chain a newcomer builds first: 8 lots 80, a road of 40 tiles, 2 wells 40, stall 25, granary 80, 2 plots 64, watch post 30, reed camp 35, weaver 55, goods yard 80, court 70, healer 35, hall 300, reckoner 70, a first jetty 55: about 1,150. The rest, 28 %, is one mistake. With the 1,200 first planned the same list would leave 50 rings |
-| debt limit -300, for food, water, health, craft and the hall only | as in mission 2, and the second most important number of this mission. It began at -800, meant as kindness, and was a trap: a town whose reed camp had fallen in ran 800 rings into debt on wages, the settler raised the tax to climb out, no house rises under a raised tax, and the town stood at 320 to 400 people for the rest of the game (seeds 5 and 6). At -300 the wages stop earlier and the way out is two months of tax, not two years: of the nine games then played none stood still like this under the kept plan. A jetty (55), a well (20) and the raising of a hall (150) or a reed camp (17) fit under it; not one lot, not one garden does |
+| debt limit -300, for food, water, health, craft and the hall only | as in mission 2, and the second most important number of this mission. It began at -800, meant as kindness, and was a trap: a town whose reed camp had fallen in ran 800 rings into debt on wages, the settler raised the tax to climb out, no house rises under a raised tax, and the town stood at 320 to 400 people for the rest of the game (seeds 5 and 6). At -300 the wages stop earlier and the way out is two months of tax, not two years: of the six games then tried with the kept plan none stood still like this. A jetty (55), a well (20) and the raising of a hall (150) or a reed camp (17) fit under it; not one lot, not one garden does |
 | no allowance, no gift | the Council says so in the letter: this town wants to stop being sent things |
 | steps, 2,250 rings in all | each is paid for something the mission asks anyway: people 40 / 100 / 250 / 500 / 900 (150, 200, 250, 300, 400), 20 baskets (200) for the first chain, 50 in brick houses (200) and 150 in courtyards (300) for the first tax, 300 units of food (250) for the first store. They fall about one a year |
 | founding 12 families, at most 12 a month | as in Dalmuth's row of the PRD; the settler was never held up by it |
@@ -157,4 +157,51 @@ Played by the settler with the plans in `measure/`, the floods of years 5 and 6 
 
 `pnpm draft settle --mission m05_thin_water --seeds … --years 15`, in three processes; the lines are joined.
 
-@@TABLE@@
+| seed | won in year | most people | lowest purse at a year's end | years ended in debt | years ended with empty stores |
+|---|---|---|---|---|---|
+| 1 | 13.5 | 1068 | -300 | 1 | 2 |
+| 2 | 10.5 | 1100 | -300 | 2 | 2 |
+| 3 | 9.2 | 950 | 0 | 0 | 0 |
+| 4 | 11.5 | 1063 | -163 | 3 | 1 |
+| 5 | 11.5 | 970 | -104 | 1 | 1 |
+| 6 | 13.8 | 989 | -37 | 2 | 0 |
+| 7 | 11.3 | 946 | -107 | 1 | 4 |
+| 8 | 13.1 | 1001 | -300 | 7 | 1 |
+| 9 | 12.5 | 1102 | -55 | 2 | 1 |
+| 10 | 11.0 | 1020 | -284 | 2 | 1 |
+
+| Ladder, mission 5 | Asked | Measured |
+|---|---|---|
+| Median year of the victory | 11 to 14 | 11.5 |
+| Seeds won within 20 years | at least 9 | 10 |
+| Towns lost | 0 | 0 |
+| Years ended in debt, median | at most 2 | 2 |
+| Years ended with empty stores from year 2 on, median | 1 to 3 | 1 |
+
+One of them year by year, seed 5, won in year 11.5 (`need` is what the town eats in a year, `stored` what lies in the stores on its last day):
+
+| year | flood | people | rings | stored | harvested | need | tiers | mood | employed | jobs |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | low | 113 | 366 | 34 | 94 | 43 | 49/64/0/0/0/0/0 | 78 | 32/34 | 37 |
+| 2 | low | 238 | -104 | 0 | 185 | 204 | 20/95/123/0/0/0/0 | 88 | 73/74 | 78 |
+| 3 | fair | 352 | 82 | 24 | 200 | 325 | 0/0/352/0/0/0/0 | 90 | 112/112 | 115 |
+| 4 | meagre | 423 | 33 | 6 | 207 | 392 | 5/77/341/0/0/0/0 | 90 | 133/134 | 139 |
+| 5 | low | 495 | 139 | 161 | 305 | 471 | 0/0/341/154/0/0/0 | 90 | 159/159 | 163 |
+| 6 | generous | 716 | 0 | 236 | 556 | 604 | 9/28/357/322/0/0/0 | 89 | 199/231 | 199 |
+| 7 | low | 829 | 2 | 471 | 608 | 790 | 0/0/429/400/0/0/0 | 90 | 259/269 | 259 |
+| 8 | low | 876 | 5 | 715 | 563 | 863 | 0/32/396/448/0/0/0 | 90 | 284/284 | 286 |
+| 9 | meagre | 929 | 405 | 789 | 341 | 901 | 10/55/514/336/14/0/0 | 89 | 299/300 | 306 |
+| 10 | meagre | 932 | 831 | 802 | 303 | 955 | 0/138/352/442/0/0/0 | 88 | 301/301 | 322 |
+| 11 | low | 950 | 1405 | 922 | 506 | 967 | 0/136/352/462/0/0/0 | 89 | 307/307 | 328 |
+| 12 | meagre | 970 | 2344 | 962 | 331 | 967 | 0/128/374/322/146/0/0 | 89 | 313/313 | 333 |
+| 13 | low | 944 | 3630 | 1132 | 513 | 978 | 5/109/385/445/0/0/0 | 90 | 305/305 | 334 |
+| 14 | generous | 950 | 4372 | 1709 | 856 | 950 | 0/152/308/490/0/0/0 | 90 | 307/307 | 350 |
+| 15 | low | 923 | 5234 | 1800 | 601 | 932 | 5/61/541/316/0/0/0 | 90 | 297/297 | 350 |
+| 16 | generous | 959 | 5637 | 1800 | 872 | 952 | 0/80/459/420/0/0/0 | 90 | 310/310 | 371 |
+| 17 | low | 962 | 6363 | 1800 | 601 | 954 | 10/80/396/476/0/0/0 | 90 | 311/311 | 368 |
+| 18 | low | 959 | 7292 | 1800 | 547 | 946 | 0/96/387/476/0/0/0 | 88 | 310/310 | 368 |
+| 19 | meagre | 935 | 7480 | 1800 | 339 | 950 | 5/157/385/280/108/0/0 | 89 | 300/301 | 362 |
+| 20 | meagre | 645 | 6076 | 1800 | 303 | 730 | 15/608/22/0/0/0/0 | 88 | 200/200 | 359 |
+
+**After the victory** eight towns of ten shrink to 620 to 750 people, in clay huts, between year 17 and 20, with full stores and mostly with a full purse. The reason was looked up in seed 1: nine houses in ten miss baskets, because the settler goes on opening workplaces (380 for 220 hands) and serves the reed cutters' camps after the porches, so they stand without a hand. Four of seed 8's seven years in debt lie there. It is the settler's order of sectors and does not touch the goals, but a person who stays long will meet the same rule: *more workplaces than hands closes the first link of a chain first.*
+
