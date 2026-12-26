@@ -50,7 +50,7 @@ All seven open questions were answered as recommended.
 5. **The stair's first stage takes 30 bricks and no chalk** (`core-needs.md` 2).
 6. **"Keep at most" for each good comes forward to this mission** (`core-needs.md` 14). The question named mission 4 as its place; that was a
    mistake, the plan had it in mission 5. The rule is in the core already, only its control in the yard's panel is missing. Carried into
-   `docs/planning/campaign-mechanics.md` (2.1, 2.2) and `prd.md` (8.7) at the owner's request, the only files of this branch outside the draft's limits.
+   `docs/planning/campaign-mechanics.md` (2.1, 2.2), `prd.md` (8.7) and `roadmap.md` (M3-44) at the owner's request, the only files of this branch outside the draft's limits.
 7. **The victory letter goes on naming Dalmuth.** It follows if the order of missions ever changes.
 
 ## Names
