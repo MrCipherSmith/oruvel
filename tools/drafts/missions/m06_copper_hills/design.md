@@ -18,10 +18,14 @@ do the workshops make for the next caravan, and what of it do we keep?".
 
 144 by 144 tiles. The river comes from the north along the west side and swings towards the town in the middle.
 Where it swings, the plain shrinks to a strip: jetties and water carriers have their place there. North and south
-of the swing lie the only two fields, room for about a dozen plots, less than half of what the goal town eats.
+of the swing lie the only two fields. A dozen plots would find room; five lie on level ground within reach of
+the streets, and they feed half of a town of 650 people.
 Behind the plain runs a level shelf, and behind the shelf the ground climbs in steps to bare rock. Copper lies at
 the foot of the hills in several beds, granite higher up, the thicket in a side valley, clay near the shelf, reeds
 in the backwaters.
+
+The frozen map is seed 85: of 120 candidates it is the one where the swing comes closest to the streets, so that the
+northern half of the town gets carried water and the south lives from wells until a second station is built.
 
 The town falls into quarters by itself: **the waterside** on the shelf (homes, fish, carriers), **the smoke
 quarter** at the foot of the hill (diggings, smiths, kiln), and **the stone end** by the granite with the site of
@@ -45,12 +49,13 @@ last. Each step pays by itself before the next begins.
 
 ## The decision that repeats every year
 
-On the first day of the year the valley orders tools; the harvest is known in Sickle; the caravan comes five times.
-The same 120 to 240 tools can go three ways, and the player sees all three prices side by side:
+On the first day of the year the valley orders tools; the harvest is known in Sickle; the caravan comes four times (five by the real road).
+The same 120 to 240 tools can go four ways, and the player sees all the prices side by side:
 
 | Use | What one tool gives | When |
 |---|---|---|
 | the caravan or the order | 22 rings, that is 3 to 4 measures of barley | now |
+| the lentil yard | 8 lentils, if three people can be spared to mind it | in eight days |
 | the granite quarry | 2 blocks, a tenth of what the Needle takes | in twenty days, and only for the Needle |
 | the name-cord workshop | 2 name cords, half a year of names for 16 people | after linen and blue stone; it earns no profit, it makes the town |
 
@@ -82,7 +87,7 @@ time, with three months' warning. The player pays in tax and in the height of th
 
 | What happens | How it looks | The way back |
 |---|---|---|
-| **Bread before tools.** The purse goes into houses and barley, the smiths come too late | the purse falls every caravan, the Treasury names "food bought" as the largest line | the Council lends for diggings and smith; one smith's year pays 2,600 rings; new lots wait |
+| **Bread before tools.** The purse goes into houses and barley, the smiths come too late | the purse falls every caravan, the Treasury names "food bought" as the largest line | the Council sends 600 rings once, and lets a town in debt still build diggings and a smith; one smith's year is worth 2,600 rings; new lots wait |
 | **Every tool sold.** The quarry and the cord workshop stand still in a town with a full purse | sign "no tools" over the quarry; the Works page names tools as what is short | keep a number of tools in the yard (store rule); forty days of one smith are twenty tools |
 | **The long way.** Diggings, smith, yard and landing lie at four ends of the hills | full sheds at the diggings, a smith "without ore" and carters on the road | a second goods yard at the foot of the hill: 80 rings, and it shortens every way at once |
 
@@ -105,17 +110,18 @@ that no longer hangs on its own ore: a school, a hand that others come to learn 
 | | Real goals | Trial goals of the draft |
 |---|---|---|
 | The work | the Sun Needle complete | 15 tools and 20 granite blocks in store, what the Needle takes |
-| The houses | 100 residents in tier 8 | the same |
-| The crown | Hearth 4; the knot Many Crafts | Hearth 3: the core has three knots of this strand |
-| The people | none: 1,800 come by themselves | 1,500 residents, so that the bread question is really asked |
+| The houses | 100 residents in tier 8 | 100 residents in tier 5, the best street the scripted town keeps up |
+| The crown | Hearth 4; the knot Many Crafts | Hearth 2 (tended, full larders) and River 2 (two years in gain, hands in balance) |
+| The store | none; the turn asks for it | 300 lentils in store: the closed season for the whole town |
+| The people | none: 1,800 come by themselves | 650 residents, twice what the fields feed. A player with a second quarter can have the brief's 1,500 |
 
 ## What stands in for what is missing
 
 | In the real mission | In the draft |
 |---|---|
-| river and road routes with quotas and limits | one caravan that sells barley and buys crafts, five visits a year; trade yards that exchange tools for flax, sesame and blue stone |
+| river and road routes with quotas and limits | one caravan that sells barley and buys crafts, four visits a year; exchange yards that turn tools into lentils, flax, sesame and blue stone |
 | the requests and the partners that buy tools | the yearly order (`wareOrder`), for tools |
 | tools as upkeep of a quarry | the quarry takes a tool for every two blocks |
 | the Needle, lodges, crews | blocks and tools in store |
-| the closed route | a script of this folder that keeps caravan and river yards shut for the four months (`turn.ts`) |
+| the closed route | a script of this folder that shuts the exchange yards and the visit of Firstwater for the four months (`turn.ts`) |
 | Keepers, the valley's share, running-out copper | left out; their weight is in the sums of `reasons.md` |
