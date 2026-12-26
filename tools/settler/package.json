@@ -31,7 +31,8 @@
     "guests": "tsx src/cli/guests.ts",
     "early": "tsx src/cli/early.ts",
     "scenes2": "tsx src/cli/scenes2.ts",
-    "harvest": "tsx src/cli/harvest.ts"
+    "harvest": "tsx src/cli/harvest.ts",
+    "keepers": "tsx src/cli/keepers.ts"
   },
   "dependencies": {
     "@rc/content": "workspace:*",

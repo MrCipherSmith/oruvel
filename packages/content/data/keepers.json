@@ -1,0 +1,9 @@
+{
+  "_note": "The Keepers: what a town holds in honour (PRD 7.7; decision D_keepers; docs/planning/keepers.md, where every number is weighed). Read by every mission from the third on, laid over its set by src/keepersSet.ts; missions 1 and 2 do not know this file. Which of them have arrived in a town is said by the mission (mission.json, keepers.arrived). All values are tunables. bondStart 2 of 5 cords: one good year from a boon, two empty years from silence; with 3 every town would begin with a gift. tendedPercent 60: the share of the residents whose houses a Keeper's walker reached, over the months the Keeper looks at; what one shrine for 300 residents and two for 600 give with room to spare is measured by `pnpm --filter @rc/settler keepers`. months: the months a Keeper looks at, one after the other; the day of answer comes when the last of them is over. Ummelu, the rising water, looks at the Swell, Kesti, the full baskets, at the Greening. Dovar and Nehiru join with the missions that bring them.",
+  "bondStart": 2,
+  "tendedPercent": 60,
+  "keepers": [
+    { "id": "ummelu", "nameKey": "keeper.ummelu.name", "service": "worship_ummelu", "months": ["firstwater", "brim", "ebb"] },
+    { "id": "kesti", "nameKey": "keeper.kesti.name", "service": "worship_kesti", "months": ["mudfoot", "sprout", "stalk", "ear"] }
+  ]
+}

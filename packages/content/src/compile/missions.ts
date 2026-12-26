@@ -5,6 +5,7 @@ import type {
   BuildingKindDef, CalendarDef, CouncilQuestionDef, CouncilQuestionsDef, CouncilStepDef, FloodDef, GoalDef, GoodDef, HousingDef, MissionSpec, PlanBuildingDef, PlanPlotDef,
   PlanRoadDef, ReferencePlanDef, RoadKindDef, WalkersDef,
 } from "../schema/types";
+import type { KeepersDef } from "../schema/keepers";
 import type { KnotCondition, StrandsDef, TownDef } from "../schema/town";
 import {
   ContentError, asArray, asBool, asEnum, asId, asInt, asObject, asTextKey, refIndex, refIndices, rejectUnknownKeys,
@@ -12,6 +13,7 @@ import {
 } from "../schema/validate";
 import { compileFamilyWave, compileWareOrder } from "./town";
 import { compileGuests } from "./guests";
+import { compileArrived } from "./keepers";
 import { compileLaterVisitors, compileVisitors } from "./visitors";
 
 // Typing-slip guards, not gameplay rules.
@@ -34,6 +36,7 @@ export interface MissionRefs {
   readonly flood: FloodDef;
   readonly town: TownDef | null;
   readonly strands: StrandsDef | null;
+  readonly keepers: KeepersDef | null;
 }
 
 const GOAL_KINDS = ["population", "stock", "housing_tier", "funds", "promises_kept", "strand"] as const;
@@ -268,7 +271,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   rejectUnknownKeys(doc, path, [
     "_note", "id", "order", "townKey", "titleKey", "briefingKey", "map", "start", "allowedRoads", "allowedBuildings",
     "allowedCrops", "maxHousingTier", "floodWeights", "firstFloodStrength", "goals", "yearLimit", "referencePlan", "treasury", "questions",
-    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "laterVisitors", "guests",
+    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "laterVisitors", "guests", "keepers",
   ]);
 
   const map = asObject(doc["map"], `${path}.map`);
@@ -398,6 +401,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     visitors,
     laterVisitors: doc["laterVisitors"] === undefined ? [] : compileLaterVisitors(doc["laterVisitors"], `${path}.laterVisitors`, refs, allowedKinds, visitors),
     guests: doc["guests"] === undefined ? null : compileGuests(doc["guests"], `${path}.guests`, refs, allowedKinds, visitors),
+    keepers: compileArrived(doc["keepers"], `${path}.keepers`, refs.keepers, allowedKinds),
     familyWave: doc["familyWave"] === undefined ? null : compileFamilyWave(doc["familyWave"], `${path}.familyWave`),
   };
 }

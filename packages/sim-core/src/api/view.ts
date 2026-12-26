@@ -66,6 +66,8 @@ import { producerIdle } from "../systems/goods/production";
 import { familyWaveAnswer, goodPolicyAnswer, goodsBookAnswer, handsOf, labourAnswer, producerAnswer, stampAnswer, strandAnswers, treasuryAnswer, wareOrderAnswer } from "./town";
 import { giftAnswer, guestsAnswer, peopleAnswers, saplingAnswers } from "./guests";
 import type { GiftAnswer, GuestsAnswer, PeopleAnswer, SaplingAnswer } from "./guests";
+import { keeperAnswers } from "./keepers";
+import type { KeeperAnswer } from "./keepers";
 import { callerAnswers, callerKind, treatAnswer, visitorsAnswer } from "./visitors";
 import type { CallerAnswer, TreatAnswer, VisitorsAnswer } from "./visitors";
 import type { FamilyWaveAnswer, GoodFlowAnswer, GoodPolicyAnswer, LabourAnswer, ProducerAnswer, ProducerIdle, RiseHold, StampAnswer, StrandAnswer, TreasuryAnswer, WareOrderAnswer } from "./town";
@@ -334,6 +336,8 @@ export interface MissionView {
   guestGift(): GiftAnswer | null;
   /** The saplings that grow in the town. */
   saplings(): SaplingAnswer[];
+  /** The Keepers who have arrived, in the order of the mission: cords, shrines and whether the houses are tended. Empty where none has. */
+  keepers(): KeeperAnswer[];
   /** The treat that lasts, or null. */
   treat(): TreatAnswer | null;
   /** The families who are announced to come together, or null. */
@@ -1044,6 +1048,7 @@ export function createView(ctx: SimContext): SimView {
     peoples: () => peopleAnswers(ctx),
     guestGift: () => giftAnswer(ctx),
     saplings: () => saplingAnswers(ctx),
+    keepers: () => keeperAnswers(ctx),
     treat: () => treatAnswer(ctx),
     canSendOrder: (good) => checkSendOrder(ctx, good ?? "")?.reason ?? null,
   };

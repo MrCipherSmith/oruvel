@@ -6,6 +6,7 @@ import type { MissionDef } from "./map";
 import type {
   ClosureTownDef, FamilyWaveDef, PavingDef, ProducerDef, SiteDef, StampDef, StrandsDef, TownDef, TownRiskDef, WareOrderDef,
 } from "./town";
+import type { KeepersDef } from "./keepers";
 
 /** A message-catalogue key, for example "calendar.month.sprout". Never display text. */
 export type TextKey = string;
@@ -703,6 +704,8 @@ export interface MissionSpec extends MissionDef {
   readonly laterVisitors: readonly LaterVisitorsDef[];
   /** The peoples from far lands who come now and then, or null. */
   readonly guests: GuestsDef | null;
+  /** The Keepers who have arrived here, as indices into `KeepersDef.keepers`; empty in a mission without them. */
+  readonly keepers: readonly number[];
   /** The one announced coming of families, or null. */
   readonly familyWave: FamilyWaveDef | null;
 }
@@ -763,6 +766,8 @@ export interface ContentDb {
   readonly townRisk: TownRiskDef | null;
   /** The strands of the reed crown and their knots; null in a set without them. */
   readonly strands: StrandsDef | null;
+  /** The Keepers (data/keepers.json); null in a set without them (missions 1 and 2). */
+  readonly keepers: KeepersDef | null;
 }
 
 /** The raw, unvalidated JSON documents that `compileContent` turns into a ContentDb. */
@@ -804,6 +809,8 @@ export interface RawContent {
   readonly townRisk?: unknown;
   readonly strands?: unknown;
   readonly closureTown?: unknown;
+  /** src/keepersSet.ts lays it on, with the services, shrines and walker it names. */
+  readonly keepers?: unknown;
 }
 
 /** Message catalogue: text key -> text in one language. */

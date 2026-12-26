@@ -78,7 +78,7 @@ export function overlayOf(draft: Draft): Overlay {
     "data/buildings/set-1.json": { ...set1, kinds: joinKinds(plots, [], own.changes) },
     "data/buildings/set-2.json": { ...set2, kinds: joinKinds(set2["kinds"] as Json[], joinKinds(later.buildings, own.buildings ?? []), own.changes) },
     "data/walkers/set-2.json": { ...walkers, kinds: joinKinds(walkers["kinds"] as Json[], joinKinds(later.walkers, own.walkers ?? [])) },
-    // The core has no Keepers yet and never meets this need, so no house would pass tier 4: a draft leaves it out.
+    // A town has Keepers only where @rc/content/keepers is laid on and mission.json names who has arrived; no draft does so yet, and without them no house would pass tier 4: a draft leaves the need out.
     "data/housing-tiers.json": { ...housing, tiers: (housing["tiers"] as Json[]).map((tier) => ({ ...tier, worship: 0 })) },
     [`data/missions/${STAND_IN}/mission.json`]: { ...draft.mission, id: STAND_IN, order: 2 },
     "data/building-models.json": { ...models, models: { ...(models["models"] as Json), ...own.models } },

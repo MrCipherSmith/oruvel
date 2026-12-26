@@ -418,7 +418,6 @@ function tierLine(content: ContentDb, mission: MissionSpec): ClosureLine {
   const pleasant = allowed.some((b) => (b.desirability?.amount ?? 0) > 0);
   const foodKinds = obtainable.filter((good) => isFood(content, good)).length;
   const foodStored = allowed.some((b) => b.storage !== null && b.storage.accepts.includes("food"));
-  const keepers = 0; // Keepers arrive with mission 3 and their data.
 
   const problems: string[] = [];
   for (let t = 0; t <= mission.maxHousingTier; t++) {
@@ -434,7 +433,8 @@ function tierLine(content: ContentDb, mission: MissionSpec): ClosureLine {
       if (!allowed.some((b) => b.service === service)) problems.push(`${tier.id} needs ${String(content.services[service]?.id)}`);
     }
     if ((tier.minDesirability ?? 0) > 0 && !pleasant) problems.push(`${tier.id} needs a building that makes its surroundings better`);
-    if (tier.worship > keepers) problems.push(`${tier.id} needs worship of ${String(tier.worship)} Keepers`);
+    // A house never needs more Keepers than have arrived; compile/missions.ts has seen to it that each has a shrine.
+    if (tier.worship > 0 && mission.keepers.length === 0) problems.push(`${tier.id} needs worship of ${String(tier.worship)} Keepers`);
   }
   return line("TIERS", mission.id, problems.length === 0,
     { tiersChecked: mission.maxHousingTier + 1, waterLevel, foodKinds, unmet: problems.length },

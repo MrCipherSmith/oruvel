@@ -2,8 +2,9 @@
 
 Design of the next common mechanic: shrines, the yearly Reckoning, feasts, the founding vow. It arrives with
 mission 3 and every later mission uses it. The rule is PRD 7.7; section 9 and the marks **[changed]** say where this
-document departs from it and why. Nothing here is built. Every number is a provisional tunable, reckoned by hand from
-the data of missions 1 and 2 and not yet measured. Text in quotation marks is a proposal.
+document departs from it and why. The owner has taken the design (`D_keepers`; section 11). Delivery A of section 8 is built, with
+its numbers measured (2.10); the rest is not. Every number is a provisional tunable, reckoned by hand from the data of missions 1
+and 2 where 2.10 does not name it. Text in quotation marks is a proposal.
 
 ## 1. In plain words
 
@@ -30,8 +31,10 @@ do nothing beyond the shrine that stands already, lose nothing by it, and do bet
 play it like a harvest, not like a lottery. A feast is the one moment when the whole town goes somewhere together, and it
 goes to the place that Keeper is about. And the cords on the mast are a thing you tied yourself, year by year.
 
-**What it never does.** No Keeper takes anything away, sends anything bad or is angry. Who builds no shrine is not asked.
-A Keeper with no cords left is silent, the town is a little quieter, and one good year ends the silence.
+**What it never does.** No Keeper takes anything the town has: no store, no ring, no house, nobody's life. None sends anything bad
+or is angry, and who builds no shrine is not asked. A Keeper with no cords left is silent. In missions 3 and 4 the town is then a little
+quieter, and that is all. From mission 5 on, for as long as the silence lasts, a little less grows, or swims into the net, of what that
+Keeper is about. One good year ends the silence and everything with it.
 
 ## 2. The rule
 
@@ -81,6 +84,15 @@ used, as the guests' harvest gift is today.
 
 Kesti's day comes just before Sickle, so a third cord tied then already counts for the harvest of that year. **0 cords: silent.** No boon, and
 the mood of the town is 4 lower, **once, however many are silent [changed]**.
+
+**The toll of silence [owner's choice, `D_keepers`].** `silentToll`, a number of the mission: percent that a silent Keeper's own work (the column "3
+cords and more", without the Reading) yields less until the silence is mended. **0 in missions 3 and 4**, so there the mood is all. From mission 5
+on more than 0; 5 is where delivery F begins to measure, half of Kesti's boon and a quarter of Ummelu's. Three bounds, whatever the number:
+
+- It is taken from what is **made**, when it is made: a smaller catch, a thinner cut. Never from a store, a purse or a house.
+- **One good year ends it**: with the first cord tied the toll is 0, on the day itself. It does not grow with the years of silence.
+- **No town is lost by it alone.** The settler's town that neglects all four Keepers from mission 5 on must live through ten years on every seed (section 8). If it
+  does not, the number goes down, not the bound. Who never built a shrine is not asked, so never silent, so pays no toll.
 
 ### 2.5 One building, not two [changed]
 
@@ -133,19 +145,45 @@ A year that the mission itself makes lean by script is not judged for Open Grana
 | Tunable | Value | Reason, and what it was weighed against |
 |---|---|---|
 | `bondStart` | 2 | PRD. One good year from a boon, two empty years from silence. At 3 every town would begin with a gift |
-| `tendedShare` | 60% | PRD. Healers with 28 steps: 3 reach 90% of 52 lots (mission 2, measured), so one reaches about 16: 60% of the lots at 300 residents, and two do it at 600. 70% would want a third there |
-| `shrine.stepBudget` | 28 | the healer's measured round. PRD 26 and the draft's 40: 26 leaves two shrines just under 60% at 600; 40 is a round no other walker has |
+| `tendedPercent` | 60% | PRD. Measured (2.10): one shrine gives it at 300 residents, two at 600. 70% would fail one year in four there |
+| `shrine.stepBudget` | 28 | the healer's round; it holds (2.10). PRD 26, the draft's 40: a round no other walker has |
+| `shrine.desirability` | 4 as far as 3 tiles | small and positive: half of a garden bed, which costs 8 rings, so nobody builds a shrine for the looks |
 | `shrine.price`, `.workers` | 50 rings, 2 | PRD. 1.6 rings of wages a month, two hands as at the healer's |
 | `shrine.box` | 12 | the offering of 600 residents. One shrine is enough by goods where two are needed for the round |
 | `offeringPer100`, `Min` | 2, 6 | PRD. 6 baskets are 48 rings at Naveth's price. 88 spare baskets a year at 600 in mission 2 |
 | `offeringFixedDaysBefore` | 24 | so that the notice's number stays true while families arrive |
 | `gatherDaysBefore` | 72 | goods do not lie idle all year; 12 units are one or two loads |
 | `firstAskAfterDays` | 120 | Kesti's four months (96 days) and one month to find hands. The draft also wanted "or in year 4": dropped, a date on which something unprepared is judged is a trap |
+| `silentToll` | 0 in missions 3 and 4; from 5 on 5%, to be measured in F | 2.4 |
 | `silentMood` | −4, once | PRD's number. Four times −4 would push a town of mood 50 under 40, where families stop coming |
 | `feast.ringsPer100`, `foodPer100` | 20, 5; at least 2 hundreds | PRD's 120 and 30 are exactly this at 600 residents. Flat, it would take nearly two months' surplus at 300 residents and mean nothing at 1,200 |
 | `feast.mood`, `.moodDays` | +3, 72 | PRD. One tax step down gives +4 and costs a town of 600 about 135 rings a month; a feast gives +3 for three months at 120 rings and 30 food. Worth holding, and too small to pay for a step up (−7) |
 | `feast.prepDays` | 12 **[changed]** | PRD: a month. The notice comes 24 days before the day, so with 24 days of preparation it would always be too late to act on it. 12 leaves about 9 days to think |
 | boons | as 2.4 | PRD, but for Ummelu's fifth cord (section 9) |
+
+### 2.10 Measured in delivery A
+
+`pnpm --filter @rc/settler keepers`: mission 2's town with the two shrines laid over it, nine years, seeds 1 to 5, a round of 28 steps every 15 days.
+A line is a Keeper's months in one year taken together, as "Tended" is judged. Counted are the shrines that stood the whole time.
+
+| Residents | Shrines of the Keeper | Years judged | Lowest | Middle (Ummelu, Kesti) | Tended |
+|---|---|---|---|---|---|
+| 250 to 349 | 1 | 9 | 60% | 85%, 75% | 9 of 9 |
+| 350 to 549 | 2 | 12 | 75% | 90 to 93%, 79 to 82% | 12 of 12 |
+| 550 to 649 | 2 | 8 | 68% | 90%, 88% | 8 of 8 |
+| 650 to 800 | 3 | 22 | 59% | 89%, 86% | 21 of 22 |
+
+- **The round stays as it is.** One shrine is enough at 300 residents and two at 600. At 300 there is little to spare: one of nine years stood just on the line. With a bound of
+  70% five of 56 years would have failed instead of one.
+- **What decides is the hands, not the round.** The runs above put worship right behind food and watch in the order of work. Left where the data has it, behind nearly all
+  else, the shrines stand empty from sowing to harvest, and those are Kesti's months: she was tended in 7 of 19 years, Ummelu in 15 of 18 (seeds 1 to 3). This is the
+  mission's own question, but the player must be able to see it: the shrine's window has to say that it has no hands *because fields come first*, with a way to
+  the order of work, and the page has to say so before Kesti's months begin, not after them (delivery C).
+- **What the shrines cost, with nothing yet coming back:** the lowest purse is the same; after nine years, with three shrines for each Keeper, the purse holds about 1,650 rings
+  less (6,200 against 7,850 on average of the five seeds), and mission 2's goals are met about 150 days later. Price and wages explain less than half of it; the rest is
+  probably the hands the workshops lack, which was not measured apart. The boons of delivery B have to be weighed against this figure; the sums of section 3 leave it out.
+- **The table of hands of mission 3** (its draft, `design.md`) does not count shrines, as far as can be seen: its draft allows no shrine, names none in its table of kinds and builds none in its plan, and says beside the table
+  only that the stair is left out. The full table it refers to was never put into the branch, so this is inferred. Add 4 hands at 300 residents, 8 at 600 and 12 at 900.
 
 ## 3. What it costs and what it brings
 
@@ -173,7 +211,7 @@ base price (lentils 5, barley 4, fish 5). Two Keepers, as in mission 3.
 - **At 300 it pays for itself in one to two years after the first good answer**, by goods and not by rings: the town eats the grain
   or sells it. A purse that lives on tax alone feels the 3.2 rings a month and the 100 once.
 - **At 600 the goods are there** (88 spare baskets a year), the rings are there, and what is short is hands. The plan of
-  mission 2 leaves about 41 of 193 free, 8 are no matter. In mission 3 they are: from Thresh to Ebb 180 are wanted of
+  mission 2 leaves about 41 of 193 free, so 8 looked like no matter; played, they are felt (2.10). In mission 3 all the more: from Thresh to Ebb 180 are wanted of
   190, and 198 with the works lodge open. Eight more is what the lodge or two workshops then lack. That is the mission's
   own question, and a shrine with one hand of two still walks, only less often.
 - **The larger gain is the houses.** The painted house needs one Keeper's visit. It holds 18 instead of 14 and pays 9
@@ -189,9 +227,10 @@ base price (lentils 5, barley 4, fish 5). Two Keepers, as in mission 3.
 | Fields failed, no lentils | "Offered" is no; what was gathered stays | shrine alone holds the cords |
 | Purse near empty | no feast; the page does not offer one it cannot pay | the shrine alone holds the cords |
 | Everything at once, one year | one cord; from 3 to 2 the boon ends | two yes next year, and it is back |
-| Everything, two years from the start, or ten | silent: −4 mood, no boon | two yes in one year end the silence |
+| Everything, two years from the start, or ten | silent: −4 mood, no boon; from mission 5 also the toll of 2.4 | two yes in one year end the silence and the toll |
 
-**Why there is no spiral.** Silence costs mood and nothing else, no goods, no rings, no hands, no families by itself. −4 is counted once.
+**Why there is no spiral.** In missions 3 and 4 silence costs mood and nothing else, no goods, no rings, no hands, no families by itself. −4 is counted once.
+The toll from mission 5 on is a fixed small share of one kind of work and does not grow; a town with 180% of the food it eats in its plan does not go hungry by 5% of it.
 Nothing the town needs to live (water, bread, health) hangs on a Keeper; a boon that ends takes away an addition, never the base.
 And the answer that costs nothing beyond the shrine, "Tended", is by itself enough to keep every cord. A town in debt can switch its
 shrines off by their kind of work, save 1.6 rings a month for each, lose one cord a year and take them up again when it is well.
@@ -279,10 +318,10 @@ Vow: three rows in the mission letter with duty and benefit and "none"; later on
 
 ## 6. Shape in the code
 
-**Data.** `packages/content/data/keepers.json`: the numbers of 2.9; a list of Keepers (id, name and text keys, the month whose first tick is the day,
+**Data.** Built: `packages/content/data/keepers.json` with the two Keepers of mission 3, their shrines, services and walker beside it, laid over a set by `@rc/content/keepers`. In the end: the numbers of 2.9; a list of Keepers (id, name and text keys, the month whose first tick is the day,
 months looked at, offering good, feast place kind, boon and strong boon as `{what, percent or points}` from a closed list); a list of feasts; a list of
 vows (duty as an existing or new condition, benefit from the same closed list). `mission.json`: `keepers: { arrived: [{ keeper, fromYear }], vows: [ids], feasts: [ids] }`.
-In data set 3 only: one service for each Keeper (`worship_ummelu` and so on, appended as set 2 appends its services), one building kind and one walker kind each. Sets 1 and
+From mission 3 on only: one service for each Keeper (`worship_ummelu` and so on, appended as set 2 appends its services), one building kind and one walker kind each. Sets 1 and
 2 keep their tables, their widths and their data version.
 
 **Boons need no effect engine now.** One reader `boonNow(state, what)` returns a percentage or points and 0 without Keepers; it is asked at the few places that
@@ -311,8 +350,8 @@ stands after `flood.reading`, so Nehiru looks at a river that has been read, and
 
 **Hash and saves.** The section adds nothing to the hash while no Keeper has arrived, as the guests do; so missions 1 and 2 keep every recorded hash, and a test says so. The yearly
 ledger is hashed with its length, so a new line there would change **every** town: feast rings are kept in the Keepers' section and joined to the treasury page by the view. A test holds the sum of both against the purse.
-One new save version, the next free one (its number is handed out at the join): an old save gets an empty section, whichever mission it is of. A town of mission 1 or 2 in progress never gets Keepers. The section is
-complete from the first delivery on (feast and vow empty), so that later deliveries need no second version.
+Save version 18: an old save gets an empty section, whichever mission it is of. A town of mission 1 or 2 in progress never gets Keepers. A Keeper's
+numbers are saved **with their names**: a missing one is 0, an unknown one is refused unless it is 0. So B to F add numbers without a second version, as long as 0 means "never heard of it".
 
 **Beside births and ages.** A study of families, growing up and old age is under way and nothing in it is decided. No rule here rests on hands for each house: all are counted
 by heads, whoever they are. The two could meet at four points: a feast for the names of the newborn; Nehiru's day as remembrance of the dead of
@@ -350,8 +389,8 @@ state section and the letter. Texts of C and D at any time. F waits for its miss
 
 **Tests of the core.** All eight combinations of answers, on the day and on no other. 700 residents: 14 baskets; 200: 6. 13 of 14: no, and 13 remain. Amount fixed at
 the notice while 50 people arrive. No shrine for three years: no Reckoning, 2 cords, *Heard* not tied. Shrine built 119 and 120 days before the day. Three years without a yes: 1, 0, 0, and mood −4 once with two silent.
-Third cord at the end of Ear: this year's harvest +10%. Shrine gone after the first Reckoning: still asked. Route cut under way: counts. Purse one ring short: refused, nothing taken. Workshop
-and shrine want the last basket: the workshop gets it. No Keeper, boon or vow in the data names anything that destroys, and none draws a random number.
+Toll 5 and Kesti silent: the cut is 5% thinner; one good year, and it is whole again; toll 0: no difference to the unit. Third cord at the end of Ear: this year's harvest +10%. Shrine gone after the first Reckoning: still asked. Route cut under way: counts. Purse one ring short: refused, nothing taken. Workshop
+and shrine want the last basket: the workshop gets it. No Keeper, boon, toll or vow in the data names anything that takes from a store, a purse or a house, and none draws a random number.
 
 **The settler's measurement.** The scripted town of mission 3 plays ten years on five seeds, in four ways: without Keepers, *steady* (shrines and offerings), *festive* (feasts as well), *neglect* (shrines built, then left without hands).
 
@@ -364,6 +403,7 @@ and shrine want the last basket: the workshop gets it. No Keeper, boon or vow in
 | Steady against without, from year 5: food and rings a year | better by 3 to 10% | below: boons up; above: down |
 | Festive against steady | neither ahead in both purse and people by more than 5% | price of the feast |
 | Neglect against without: residents after ten years | at most 5% fewer | silent mood −3 |
+| Neglect of all four with the toll of mission 5: towns lost, months of famine more than without | none, none | `silentToll` down |
 | *Heard* tied, steady | by the end of year 5 | – |
 | Cards | at most 2 for each Keeper and year | fewer reasons for a card |
 
@@ -377,6 +417,7 @@ By hand, once: a player who has not read this should be able to say after one Re
 | Shrine and sanctuary for each Keeper (PRD) | **changed**: shrine only, holds the offering, feasts start there | cost, pictures, structure; see 2.5. PRD FR-RELG-06 and Appendix A row A7 would need a line |
 | Ummelu's fifth cord moves a Meagre or Wild flood towards Fair (PRD) | **changed**: the Reading is always right | a river deity who improves the flood is a structure known from elsewhere, and "the river is the clock" bends for nobody. Knowing is this game's own answer. Mission 3 asked to leave this boon out for its low year; it no longer touches it |
 | −4 for a silent Keeper (PRD) | **changed**: once for the town | four of them would be −16 and start a spiral |
+| No loss of any kind (PRD) | **changed by the owner** from mission 5 on: the toll of 2.4 | by then the player knows the day, and neglect should be felt. PRD 7.7 needs a line |
 | Feast 120 rings and 30 food, a month of preparation, three count a year (PRD) | **changed**: by size, 12 days, no stacking and so no count of three | see 2.9; one limit less to explain |
 | Mission 3: no asking before a shrine; "or in year 4" | **taken**; the year 4 clause **refused** | with *Heard* closed (2.8) it has no use |
 | Mission 3: shrine box of 12 units; sanctuary round of 40 | box **taken** for every town; round **refused** | the box makes the sanctuary unneeded; shrines have 28 |
@@ -396,14 +437,16 @@ By hand, once: a player who has not read this should be able to say after one Re
 - **Five cords need two yes to hold.** Keeps old towns busy, but is an exception to a rule of one sentence. Kept as the first remedy if question 4 goes badly.
 - **Gathering off until switched on.** Protects the last baskets, but the commonest mistake would then be an unseen switch. Standing last in line protects them too.
 
-## 11. Open questions
+## 11. Questions
+
+The owner answered 1 to 3 on 26 December 2026 (`D_keepers`).
 
 | | Question | Recommendation | Whose |
 |---|---|---|---|
-| 1 | Is the shrine alone enough, without a sanctuary? It departs from the PRD | yes; if a large building is wanted later, as a place for Memory in the late missions, not one for each Keeper | **owner** (story and picture of the town) |
-| 2 | Names: «День ответа» for the Reckoning, «обет основания» for the vow, «святилище», «служитель», «узелок» for a cord on the page | take all; "Reckoning" can stay an inner word, the page says "the day" | **owner** |
-| 3 | How hard is neglect? Two empty years to silence, −4 mood, no more | keep it that mild in every mission | **owner** |
+| 1 | Is the shrine alone enough, without a sanctuary? It departs from the PRD | **answered: yes, the shrine alone.** If a large building is wanted later, as a place for Memory in the late missions, not one for each Keeper | **owner** (story and picture of the town) |
+| 2 | Names: «День ответа» for the Reckoning, «обет основания» for the vow, «святилище», «служитель», «узелок» for a cord on the page | **answered: all stay.** "Reckoning" stays an inner word, the page says "the day" | **owner** |
+| 3 | How hard is neglect? Two empty years to silence, −4 mood, no more | **answered, stricter than recommended:** that mild in missions 3 and 4; from 5 on also the toll of 2.4. The number is delivery F's | **owner** |
 | 4 | Do cords become a matter of course? At five cords the shrine alone holds them for ever | leave it: growth and hands threaten "Tended" by themselves. Look at years 8 to 12 of the settler | builder |
 | 5 | May the last basket go to a shrine while a house waits for one? | no; needs a look at how courts ask, since they fetch and shrines are brought to | builder |
-| 6 | Desirability of a shrine | small and positive, below a garden; set with the painted houses in delivery A | builder |
+| 6 | Desirability of a shrine | **set:** 4 as far as 3 tiles (2.9); to be looked at again with painted streets in mission 3 | builder |
 | 7 | Does mission 3 ask *Heard* of both Keepers when lentils come late? | yes: visits and a feast answer for Kesti without a single lentil | builder |

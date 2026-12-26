@@ -37,6 +37,7 @@ import { spawnWalker } from "../city/entities";
 import { accessTileOf, houseWater, kindOf } from "../city/rules";
 import { ANNAL_FIELDS, ANNAL_LEFT_BOTH, ANNAL_LEFT_FALL, ANNAL_LEFT_HUNGER, ANNAL_LEFT_THIRST, tally } from "../mission/annals";
 import type { LeaveCause } from "../mission/annals";
+import { keepersAt } from "../keepers/tended";
 import { WALKER_LEAVE, sendOnRoute } from "../walkers/tasks";
 
 const EVENTS_STREAM = rngStreamIndex("events");
@@ -143,8 +144,14 @@ function walkNeeds(ctx: SimContext, slot: number, tierIndex: number, isNext: boo
     const have = (state.serviceUntil.data[timers + service] as number) > state.tick ? 1 : 0;
     if (note(NEED_SERVICE, have === 1, have, 1, -1, service)) return first;
   }
-  // Worship is counted per Keeper; no Keeper has a shrine before mission 3.
-  if (tier.worship > 0) note(NEED_WORSHIP, false, 0, tier.worship, -1, -1);
+  // Worship is counted per Keeper, and no tier asks for more Keepers than have arrived. Where none has, the
+  // need stays unmet: a town without Keepers has no house of such a tier.
+  if (tier.worship > 0) {
+    const arrived = state.keepers.length;
+    const want = arrived > 0 && arrived < tier.worship ? arrived : tier.worship;
+    const have = keepersAt(ctx, slot);
+    note(NEED_WORSHIP, have >= want, have, want, -1, -1);
+  }
   return first;
 }
 

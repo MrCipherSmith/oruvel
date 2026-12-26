@@ -148,11 +148,12 @@ const ROLE_CATEGORY: Readonly<Record<BuildingRole, BuildCategoryId>> = {
 };
 /**
  * In a town that pays its own way the work a building does says more than its role: water is
- * carried from "Water and food", the hall and the reckoner stand with the other services of the
+ * carried from "Water and food", a shrine stands with worship, the hall and the reckoner stand with the other services of the
  * town, and what makes a street pleasant stands with its houses. Mission 1 has none of these.
  */
 const categoryOf = (kind: BuildingKindDef, content: ContentDb): BuildCategoryId => {
-  if (kind.role === "service_post" && content.labour.sectors[kind.sector]?.id === "water_food") return "water_food";
+  const sector = kind.role === "service_post" ? content.labour.sectors[kind.sector]?.id : undefined;
+  if (sector === "water_food" || sector === "worship") return sector;
   if (kind.role === "hall") return "care";
   return kind.role === "garden" ? "homes" : ROLE_CATEGORY[kind.role];
 };

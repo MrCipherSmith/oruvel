@@ -29,6 +29,7 @@ export { CARE_KINDS } from "./care";
 export type { CareAnswer, CareKind, CareYear, CoverAnswer, HealthAnswer } from "./care";
 export type { RubbleCause } from "../systems/risk/rubble";
 export type { GiftAnswer, GuestChoiceAnswer, GuestsAnswer, PeopleAnswer, SaplingAnswer } from "./guests";
+export type { KeeperAnswer, TendedAnswer } from "./keepers";
 export type { CallerAnswer, TreatAnswer, VisitorsAnswer } from "./visitors";
 // What a deal with a visiting caravan comes to: the page asks the same function as the command.
 export { quoteDeal } from "../systems/mission/deal";

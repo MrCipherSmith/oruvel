@@ -1,10 +1,13 @@
 // The bridge from the simulation to the interface: sampling rate, samples on events, the
 // values it can and cannot read today, the build list, and the panel state it carries.
-import { loadContentFor, type MissionSpec } from "@rc/content";
+import { compileContent, loadContentFor, type MissionSpec } from "@rc/content";
+import { withKeepers } from "@rc/content/keepers";
+import { rawMission2Content } from "@rc/content/mission-2";
 import { createSim } from "@rc/sim-core";
 import type { UiSample } from "@rc/ui";
 import { describe, expect, it, vi } from "vitest";
 
+import keepersBuildings from "../../../../packages/content/data/buildings/keepers.json";
 import en from "../../../../packages/content/text/en.json";
 import ru from "../../../../packages/content/text/ru.json";
 import { createGameLoop } from "./gameLoop";
@@ -196,6 +199,20 @@ describe("bridge build list (UI-S2)", () => {
     expect(listed).toEqual(mission.allowedBuildings.map((index) => content.buildings[index]?.id).sort());
     expect(ids(last(), "homes")).toEqual(["house_lot"]);
     expect(ids(last(), "worship")).toEqual([]);
+  });
+
+  it("a shrine stands with worship, not with the healer: the work it does says so (D_keepers)", () => {
+    const kinds = keepersBuildings.kinds.map(({ id }) => id);
+    const own = compileContent({ ...withKeepers(rawMission2Content), missions: rawMission2Content.missions.map((doc) => {
+      const raw = doc as { readonly allowedBuildings: readonly string[] };
+      return { ...raw, allowedBuildings: [...raw.allowedBuildings, ...kinds], keepers: { arrived: ["ummelu", "kesti"] } };
+    }) });
+    const ownMission = own.missions[0] as typeof mission;
+    const sim = createSim(own, mapFromRows("bridge-keepers", Array.from({ length: 8 }, () => "..........ff~~")), ownMission, 7);
+    const { last } = setup({ content: own, mission: ownMission }, false, sim);
+    expect(ids(last(), "worship")).toEqual(kinds);
+    expect(ids(last(), "care")).toContain("healer_hut");
+    for (const entry of last().build?.categories.find(({ id }) => id === "worship")?.entries ?? []) expect(catalogue[entry.purposeKey]).toBeDefined();
   });
 
   it("takes cost and name from content: per tile for roads and drawn plots", () => {

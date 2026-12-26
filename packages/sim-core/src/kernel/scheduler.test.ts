@@ -83,7 +83,7 @@ describe("scheduler", () => {
     const ids = SYSTEM_ORDER.map((s) => s.id);
     expect(ids).toEqual([
       "economy.month", "flood.year", "ledger.year", "council.purse", "council.grain", "council.question", "order.wares", "visitors.day", "flood.silt", "flood.reading", "roads.age", "fire.burn",
-      "health.day", "labour.assign", "trouble.month",
+      "health.day", "labour.assign", "trouble.month", "keepers.month",
       "health.month",
       "discontent.month", "knots.month", "wave.families", "migration.send",
       "housing.evaluate", "fire.risk",
