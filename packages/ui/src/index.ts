@@ -19,6 +19,7 @@ export type {
   CareSample, CareYearRow, CoverSample, HealthPartSample, TaxStepSample, TownSample, TreasurySample, WageStepSample, WaveSample,
   AdviceSample, FamiliesSample, FoodOutlookSample, GoalHoldSample, GoodRowSample, MoodReasonSample, StoresSample, TownOverviewSample, TownYearRow,
 } from "./town";
+export type { KeeperBoonSample, KeeperOfferedSample, KeeperOutcome, KeeperSample, KeepersSample, KeeperTendedSample, ShrineSample } from "./keepers";
 // --- the town that pays its own way: end ---
 export { createFormatter, PLURAL_CATEGORIES } from "./text/format";
 export type { Formatter, NumberStyle, TextParam, TextParams } from "./text/format";
@@ -61,7 +62,7 @@ export type { VoiceBridge, VoiceLetterSnapshot, VoiceLineSnapshot, VoicePanel, V
 export { connectMusic } from "./music";
 export type { MusicBridge, MusicSnapshot } from "./music";
 // --- the Almanac (the reference book and its "how it works" links): begin ---
-export { BOOK_TOPICS, connectRefBook } from "./refbook";
+export { BOOK_TOPICS, connectRefBook, KEEPER_BOOK_TOPICS } from "./refbook";
 export type { BookEntry, BookFigure, BookLine, BookSample, BookSection, BookTopic, RefBookBridge } from "./refbook";
 // --- the Almanac: end ---
 // --- map scroll (the menu's row for what scrolling over the map does): begin ---

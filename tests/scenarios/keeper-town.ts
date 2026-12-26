@@ -66,24 +66,10 @@ export function counted(town: Town, keeper: number): { served: number; all: numb
 }
 
 export type Doc = ReturnType<Town["sim"]["serialize"]>;
-type Saved = Doc["systems"]["keepers"];
+export { setNumber, setStock } from "../../tools/settler/src/keeperDoc";
 /** The same town with some of its saved numbers changed. */
 export function changed(town: Town, change: (doc: Doc) => void, db: ContentDb = kept): Town {
   const doc = town.sim.serialize();
   change(doc);
   return townOf(loadSim(db, doc), db);
-}
-export function setNumber(saved: Saved, name: string, value: number, row = 0): void {
-  const at = saved.names.indexOf(name);
-  if (at < 0) throw new Error(`no number ${name}`);
-  (saved.rows[row]?.numbers as Int32Array)[at] = value;
-}
-/** Puts so many units of a good into a building and nothing else. */
-export function setStock({ stores: { stock: cells } }: Doc, slot: number, good: number, units: number): void {
-  const rows = Array.from(cells.slots, (at, i) => [at, cells.columns[i] as number, cells.values[i] as number]).filter(([at]) => at !== slot);
-  if (units > 0) rows.push([slot, good, units]);
-  rows.sort((a, b) => (a[0] as number) - (b[0] as number) || (a[1] as number) - (b[1] as number));
-  cells.slots = Int32Array.from(rows, (row) => row[0] as number);
-  cells.columns = Uint8Array.from(rows, (row) => row[1] as number);
-  cells.values = Uint16Array.from(rows, (row) => row[2] as number);
 }

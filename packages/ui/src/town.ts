@@ -9,9 +9,10 @@ import { computed, signal } from "@preact/signals";
 import type { TextKey } from "@rc/content";
 
 import type { GoalSample, ReasonLine, ShowMeTarget } from "./bridge";
+import type { KeepersSample } from "./keepers";
 
 /** The pages of the sheet, in their order. A page without a sample has no tab. */
-export const COUNCIL_PAGES = ["overview", "stores", "treasury", "hands", "care", "crown", "order"] as const;
+export const COUNCIL_PAGES = ["overview", "stores", "treasury", "hands", "care", "crown", "keepers", "order"] as const;
 export type CouncilPage = (typeof COUNCIL_PAGES)[number];
 
 /** One step of the tax, with what the town would have by it as it stands today. */
@@ -342,6 +343,8 @@ export interface TownSample {
   readonly care: CareSample | null;
   /** Null in a mission without knots. */
   readonly crown: CrownSample | null;
+  /** Null in a mission without Keepers. */
+  readonly keepers: KeepersSample | null;
   /** Null while none is open. */
   readonly order: OrderSample | null;
   readonly wave: WaveSample | null;

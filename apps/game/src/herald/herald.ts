@@ -30,6 +30,7 @@
 //    heavier than what was shown does not wait; what is pressing is told again after a short rest.
 //  - HOW A SUBJECT COMES is the player's setting: as a card, or in the log alone. Then it is no
 //    news on the Bell either, except for a warning; an open warning marks the Bell in any case.
+//    A message may be QUIET by itself (`HeraldMessage.quiet`): news for the Bell, never a card.
 //  - NOT READ. The Bell counts the lines that came and were not looked at: opening the log, closing the
 //    card or taking it up reads them, and a matter that is over is not counted any more. The line on the
 //    card is not counted yet: the number goes up when the card goes into the Bell.
@@ -74,6 +75,8 @@ export interface HeraldMessage {
   readonly standing?: number;
   /** True for a warning the town can be lost by within months: its card takes the place of any other and stands longer. */
   readonly pressing?: boolean;
+  /** True for what is worth knowing and not worth five seconds of a card: it goes into the bell and the log at once, and is counted there like any news. */
+  readonly quiet?: boolean;
 }
 
 /** A state that lasts, as it stands now: what `Herald.recount` is given. */
@@ -85,6 +88,9 @@ export interface StandingState {
   readonly place?: HeraldPlace | undefined;
   /** The town can be lost by it within months: known here too, for a town that was loaded. */
   readonly pressing?: boolean;
+  /** Its sentence and its advice, where they change while it lasts: the line then says what holds now. */
+  readonly textKey?: TextKey;
+  readonly adviceKey?: TextKey;
   /** Numbers of its sentence or its advice that change while it lasts ("they stay for 9 days"). */
   readonly textParams?: TextParams;
   readonly adviceParams?: TextParams;
@@ -458,7 +464,7 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}, subjects: 
       if (counts(line)) unread.add(line);
       if (card?.line === line) return;
       if (unread.has(line)) beside.add(line);
-      if (quiet(line) || back || waiting.some((other) => other.line === line)) return;
+      if (quiet(line) || message.quiet === true || back || waiting.some((other) => other.line === line)) return;
       waiting.push({ line, sinceMs: nowMs });
     },
     note(voiceLine, textKey, day) {
@@ -537,6 +543,12 @@ export function createHerald(overrides: Partial<HeraldTunables> = {}, subjects: 
           changed = true;
         }
         if (state.place !== undefined) line.place = state.place;
+        for (const part of ["textKey", "adviceKey"] as const) {
+          const now = state[part];
+          if (now === undefined || now === line[part]) continue;
+          line[part] = now;
+          changed = true;
+        }
         for (const part of ["textParams", "adviceParams"] as const) {
           const now = state[part] === undefined ? line[part] : { ...line[part], ...state[part] };
           if (JSON.stringify(now) === JSON.stringify(line[part])) continue;

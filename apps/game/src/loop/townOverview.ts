@@ -32,7 +32,7 @@ export type OtherPages = Omit<TownSample, "overview">;
 interface Fact { readonly value: number; readonly params?: TextParams }
 
 /** The page that goes further for each part of the mood. */
-const MOOD_PAGES = { unpaid: "treasury", water: "care", food: "stores", work: "hands", tax: "treasury", wage: "treasury", healer: "care" } as const;
+const MOOD_PAGES = { unpaid: "treasury", water: "care", food: "stores", work: "hands", tax: "treasury", wage: "treasury", healer: "care", keepers: "keepers" } as const;
 
 export function createOverviewReader({ view, content, mission, tuning }: OverviewReaderOptions): (pages: OtherPages, homes: readonly Home[]) => TownOverviewSample {
   const { calendar, housing } = content;
@@ -43,12 +43,13 @@ export function createOverviewReader({ view, content, mission, tuning }: Overvie
   const factsOf = (pages: OtherPages): Readonly<Record<AdviceFact, Fact>> => {
     const { trouble } = view;
     const { food, goods } = pages.stores;
-    const { treasury, hands, care, crown, order, wave } = pages;
+    const { treasury, hands, care, crown, keepers, order, wave } = pages;
     const famine = trouble.famineMonths;
     const short = famine > 0 || food.harvestTenths === null || food.state !== "short" ? 0 : food.harvestTenths - food.allTenths;
     const missing = treasury === null || treasury.loan !== null ? 0 : Math.max(treasury.unpaid, treasury.lastUnpaid);
     const unsent = order === null || order.taken === null ? 0 : Math.max(0, order.taken - order.sent);
     const slipping = crown?.strands.flatMap((strand) => strand.knots).filter((knot) => knot.state === "slipping") ?? [];
+    const loosening = keepers?.keepers.filter((keeper) => keeper.outcome?.kind === "loosen" && keeper.daysLeft !== null && keeper.daysLeft <= (content.keepers?.offering.fixedDaysBefore ?? 0)) ?? [];
     const waiting = Math.max(0, ...goods.map((row) => row.waiting));
     const waited = goods.find((row) => row.waiting === waiting);
     const lack = wave === null ? 0 : Math.max(0, wave.families - wave.places);
@@ -64,6 +65,8 @@ export function createOverviewReader({ view, content, mission, tuning }: Overvie
       sickHomes: { value: care?.sick ?? 0 },
       healthLowMonths: { value: troubled?.health.lowMonths ?? 0, params: { score: care?.score ?? 0 } },
       knotsSlipping: { value: slipping.length, params: { knot: { key: slipping[0]?.nameKey ?? "" }, months: months(Math.max(1, (slipping[0]?.monthsNeeded ?? 0) - (slipping[0]?.months ?? 0))) } },
+      // From the notice on: before it a cord that would come loose is no news, there is time.
+      cordsLoosening: { value: loosening.length, params: { keeper: { key: loosening[0]?.nameKey ?? "" }, days: { key: "guide.span.days", count: loosening[0]?.daysLeft ?? 0 } } },
       orderAsked: { value: order !== null && order.taken === null ? 1 : 0, params: { units: order?.asked ?? 0 } },
       orderUnsent: { value: order !== null && order.daysLeft <= tuning.orderPressingDays ? unsent : 0, params: { units: unsent, days: { key: "guide.span.days", count: order?.daysLeft ?? 0 } } },
       familiesWithoutPlace: { value: lack },

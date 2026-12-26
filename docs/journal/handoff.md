@@ -23,15 +23,15 @@ The diary of the work for the owner is kept in a repository of its own. The game
 `main` holds, and the site shows: missions 1 and 2, save version 19, the messages that go into the bell
 (`D_messages_into_the_bell`), models that got lost asked for again (`D_models_try_again`), the people of
 mission 2, families and ages delivery A (`D_families_and_ages`), fairer caravan prices, a level as a folder.
-In the code without anything to see yet: the Keepers, deliveries A and B (`D_keepers`, `D_keepers_day`);
-they come with mission 3.
+In the code without anything to see yet: the Keepers, deliveries A, B and C (`D_keepers`, `D_keepers_day`,
+`D_keepers_page`); they come with mission 3.
 
 ## 3. Branches that matter
 
 | Branch | State | Next step |
 |---|---|---|
 | `feat/mission-2-way-out` | finished; all four GitHub checks green, browser walks passed; pull request 64 | if it is not in `main` yet: merge it. Then open the live game once and tell the owner, who asked for that message |
-| `feat/keepers-page` | **half done**, one `wip:` commit on top of delivery B. Built: the page, the shrine's panel, notices, journal lines, the guide's step, Almanac pages, a trial town and the walk `pnpm shot --keepers`. Type-check, and the tests of the interface, Herald, guide and scenarios pass | section 4 |
+| `feat/keepers-page` | finished: the page and the messages (`D_keepers_page`) | if it is not in `main` yet: merge it. Then section 4 |
 | `feat/m03-tehal` | draft of mission 3, ready to be joined | section 5 |
 | `feat/m04-dalmuth` | draft of mission 4, ready to be joined | section 5 |
 | `feat/m05-orrin-marsh` | draft of mission 5, ready to be joined | section 5 |
@@ -41,19 +41,12 @@ Every other branch is a leftover: its content was reworked and is in `main`. Git
 unmerged because the commits were rewritten. They are not needed. Do not continue them and do not merge them;
 deleting them is the owner's decision. The branch `voice/more-lines-ru` keeps the letters that are not to be recorded yet.
 
-## 4. The Keepers' page (`feat/keepers-page`)
+## 4. The Keepers
 
-The brief is `docs/planning/keepers.md`, sections 5 and 8, row C. Left to do:
+Deliveries A, B and C are built (`docs/planning/keepers.md`, 2.10 to 2.12; `D_keepers_page`). The page speaks of two questions and not of feasts:
+D adds the third line, the button and the words, and with them the "tied" lines for a year without an offering (5.2 there).
 
-1. Rebase on `main` (it stands on delivery B, before the way out of debt), then replace the `wip:` commit by a real one.
-2. Look at every picture of `pnpm shot --keepers`: phone upright and sideways, computer, both languages. Only one was looked at after the stop.
-3. Read the diff as a reviewer: its author stopped before the last check of their own.
-4. Not checked at all: lint, `pnpm test` as a whole, `pnpm replay` (missions 1 and 2 must keep every hash), `pnpm origin-check`,
-   `pnpm budget`, `pnpm build`, and that the first download of missions 1 and 2 holds no text of the Keepers.
-5. Documents are missing: `D_keepers_page`, a section 2.12 in `keepers.md`, `worklog.md`, `status.md`, origin records of new signs.
-6. Feasts are not built. The page must not promise one.
-
-Then D (feast), E (vow), F (toll from mission 5 on, chosen by the owner). Known from the measurement of B: a town with
+Next: D (feast), E (vow), F (toll from mission 5 on, chosen by the owner). Known from the measurement of B: a town with
 shrines is level with one without, where 3 to 10 percent better was wanted; measure again in the town of mission 3
 before changing numbers. Five cords hold too easily after year 8.
 

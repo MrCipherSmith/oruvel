@@ -3,7 +3,8 @@
 // such file after its mission, `assets/mission<number>...`, and this plugin stops a build in which
 // something of a later mission lies in a file with another name. A new level needs nothing here:
 // its folder `data/missions/m<number>_<name>` says whose it is, and a document outside the folders
-// belongs to the first mission whose module `src/mission<number>.ts` imports it.
+// belongs to the first mission whose module `src/mission<number>.ts` imports it. A set that several later missions
+// share has a module of its own (SHARED_SETS) and takes the number of the first that has it.
 
 import type { Plugin } from "vite";
 
@@ -15,10 +16,13 @@ const outsideFirstDownload = (fileName: string): boolean => new RegExp(`^${PREFI
 /** Their addresses. A hash in the name, so a kept copy is never out of date. */
 export const LATER_MISSION_FILE = /\/assets\/mission[0-9]+[A-Za-z0-9_-]*\.(js|bin)$/;
 
+/** Modules of `packages/content/src` that later missions share, with the first mission that has them. The Keepers come with mission 3 (D_keepers_page). */
+const SHARED_SETS: Readonly<Record<string, number>> = { keepersSet: 3 };
+
 /** The number of the later mission a source file belongs to: by its folder, or as the module that makes its data set. */
 export function laterMissionOf(source: string): number | null {
-  const found = /\/packages\/content\/(?:data\/missions\/m(\d{2,})_[a-z0-9_]+\/|src\/mission(\d+)\.ts$)/.exec(`/${source.replaceAll("\\", "/").split("?")[0] ?? ""}`);
-  const number = Number(found?.[1] ?? found?.[2] ?? 1);
+  const found = /\/packages\/content\/(?:data\/missions\/m(\d{2,})_[a-z0-9_]+\/|src\/(?:mission(\d+)|([A-Za-z]+))\.ts$)/.exec(`/${source.replaceAll("\\", "/").split("?")[0] ?? ""}`);
+  const number = Number(found?.[1] ?? found?.[2] ?? SHARED_SETS[found?.[3] ?? ""] ?? 1);
   return number > 1 ? number : null;
 }
 

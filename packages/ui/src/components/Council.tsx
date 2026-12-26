@@ -19,6 +19,8 @@
 // THE CROWN. Its strands: cords that hang side by side, with their knots on them. One knot is open at a time and says what it asks,
 // how the town stands and what helps; the first is the one worth looking at now.
 //
+// THE KEEPERS (CouncilKeepers.tsx; D_keepers_page). Only where a mission has them.
+//
 // THE ORDER. One card: how much, of what, until when, and the answer or the sending.
 //
 // "Show me" takes the sheet away and moves the view, for the place would lie under it.
@@ -42,10 +44,11 @@ import plate from "./plate.module.css";
 import styles from "./Council.module.css";
 import { Cord } from "./Cord";
 import { button, days, families, Fact, Fault, fault, lump, months, NO_WORDS, rings, ShowMe, signed, WarnSign } from "./councilParts";
+import { KeepersPage } from "./CouncilKeepers";
 import { OverviewPage } from "./CouncilOverview";
 import { StoresPage } from "./CouncilStores";
 import { BookLink } from "./RefBook";
-import { BasketGlyph, CareGlyph, CrownGlyph, HandsGlyph, MoodGlyph, RaiseGlyph, RiseGlyph, StoresGlyph, SwitchGlyph, TownGlyph } from "./townGlyphs";
+import { BasketGlyph, CareGlyph, CrownGlyph, HandsGlyph, KeepersGlyph, MoodGlyph, RaiseGlyph, RiseGlyph, StoresGlyph, SwitchGlyph, TownGlyph } from "./townGlyphs";
 
 const PAGES: Readonly<Record<CouncilPage, { readonly Sign: () => ComponentChildren; readonly topic: BookTopic }>> = {
   overview: { Sign: TownGlyph, topic: "goals" },
@@ -54,6 +57,7 @@ const PAGES: Readonly<Record<CouncilPage, { readonly Sign: () => ComponentChildr
   hands: { Sign: HandsGlyph, topic: "sectors" },
   care: { Sign: CareGlyph, topic: "health" },
   crown: { Sign: CrownGlyph, topic: "crown" },
+  keepers: { Sign: KeepersGlyph, topic: "keepers" },
   order: { Sign: BasketGlyph, topic: "order" },
 };
 
@@ -571,6 +575,7 @@ export function Council() {
           {page === "hands" && sample.wave !== null ? <Wave sample={sample.wave} /> : null}
           {page === "care" && sample.care !== null ? <CarePage sample={sample.care} /> : null}
           {page === "crown" && sample.crown !== null ? <CrownPage sample={sample.crown} /> : null}
+          {page === "keepers" && sample.keepers !== null ? <KeepersPage sample={sample.keepers} /> : null}
           {page === "order" && sample.order !== null ? <OrderPage sample={sample.order} /> : null}
           <BookLink topic={PAGES[page].topic} testId="council-book" />
         </div>

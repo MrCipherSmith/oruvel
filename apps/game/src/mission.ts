@@ -46,9 +46,20 @@ interface MissionFiles {
   readonly texts: TextCatalogues;
 }
 
+/**
+ * What a mission with Keepers says of them (D_keepers_page): one file for all such missions, fetched with the first of
+ * them. A mission without Keepers never asks for it.
+ */
+async function withKeeperTexts(content: ContentDb, own: TextCatalogues): Promise<TextCatalogues> {
+  if (content.keepers === null) return own;
+  const { keeperTexts } = await import("@rc/content/keepers");
+  return { ru: { ...keeperTexts.ru, ...own.ru }, en: { ...keeperTexts.en, ...own.en } };
+}
+
 async function filesOf(id: string): Promise<MissionFiles> {
   try {
-    const [base, texts, map] = await Promise.all([loadContentFor(id), loadTextsFor(id), mapOf(id)]);
+    const [base, own, map] = await Promise.all([loadContentFor(id), loadTextsFor(id), mapOf(id)]);
+    const texts = await withKeeperTexts(base, own);
     const response = await fetch(map.layersUrl);
     if (!response.ok) throw new Error(`map layers: HTTP ${String(response.status)}`);
     return { base, texts, mapText: map.mapText, layers: new Uint8Array(await response.arrayBuffer()) };
