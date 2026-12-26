@@ -3,7 +3,7 @@
 // it buys, at what price and how much, is the core's; nothing is decided here.
 
 import type { ContentDb, MissionSpec, TextKey } from "@rc/content";
-import type { SimView, VisitorsAnswer } from "@rc/sim-core";
+import { RUIN_RUBBLE, type SimView, type VisitorsAnswer, type WareOrderAnswer } from "@rc/sim-core";
 import type { VisitorsSample } from "@rc/ui";
 
 import { span } from "./townFacts";
@@ -45,15 +45,32 @@ export const callerOf = (content: ContentDb, view: SimView): Caller => callerBy(
 export const callersToAdmit = (mission: Pick<MissionSpec, "laterVisitors">, view: SimView, won: readonly string[]): readonly string[] =>
   mission.laterVisitors.map(({ from }) => from).filter((from) => won.includes(from) && view.mission.canAdmit(from) === null);
 
+/** Whether a building that keeps food stands, by a road or not. */
+function granaryStands(content: ContentDb, { buildings }: SimView): boolean {
+  for (let slot = 0; slot < buildings.slots; slot++) {
+    if (buildings.alive[slot] === 1 && buildings.ruin[slot] !== RUIN_RUBBLE && content.buildings[buildings.kind[slot] ?? -1]?.storage?.accepts.includes("food") === true) return true;
+  }
+  return false;
+}
+
+/** Rings for one that Naveth's order pays, with its tenths. */
+const orderPrice = (order: WareOrderAnswer, good: number): number | null => {
+  const row = order.goods.find((entry) => entry.good === good);
+  return row === undefined ? null : row.ringsPerHundred / 100;
+};
+
 export function visitorsSample(content: ContentDb, here: VisitorsAnswer | null, open: boolean, view: SimView, picture: KitPicture = () => null): VisitorsSample | null {
   if (here === null) return null;
   const { offer } = here;
   const caller = callerOf(content, view);
+  const order = view.mission.order();
+  // An order that has all it was promised pays for nothing more.
+  const wants = order !== null && (!order.answered || order.taken > order.sent);
   return {
     stage: here.stage, daysLeft: here.daysLeft, open: open && offer !== null, fromKey: caller.fromKey, face: picture("people", caller.face), offer,
     goods: (offer?.sells ?? []).map((sell) => {
       const good = content.goods[sell.good];
-      return { id: good?.id ?? "", nameKey: good?.nameKey ?? "", picture: good === undefined ? null : picture("goods", good.id) };
+      return { id: good?.id ?? "", nameKey: good?.nameKey ?? "", picture: good === undefined ? null : picture("goods", good.id), ...(sell.forOrder ? { orderPays: wants ? orderPrice(order, sell.good) : null, orderWaits: wants && !order.answered } : {}) };
     }),
     wares: (offer?.buys ?? []).map((buy) => {
       // Without a picture in the kit the interface draws a sign in its place.
@@ -63,6 +80,7 @@ export function visitorsSample(content: ContentDb, here: VisitorsAnswer | null, 
       return { nameKey: good?.nameKey ?? "", picture: good === undefined ? null : picture("goods", good.id) };
     }),
     treatLasts: spanOfDays(content, offer?.buys.find((buy) => buy.ware === "treat")?.days ?? 0),
+    ...(offer === null || granaryStands(content, view) ? {} : { noGranary: true }),
     treatedDays: view.mission.treat()?.daysLeft ?? 0,
     lowPurse: view.city().lowFundsBelow,
   };

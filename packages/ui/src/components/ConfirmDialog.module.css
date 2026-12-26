@@ -1,5 +1,7 @@
 .scrim {
   position: fixed;
+  /* Over the sheets of the town, which ask through it. */
+  z-index: 3;
   /* The page's box (App.module.css), not the window: a browser may show less than it states. */
   inset-block-start: var(--rc-view-top, 0);
   inset-inline-start: var(--rc-view-left, 0);

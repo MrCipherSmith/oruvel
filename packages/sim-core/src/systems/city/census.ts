@@ -36,6 +36,7 @@
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import type { SimContext } from "../../kernel/state";
 import { ANNAL_WAGES_UNPAID, lastMonth } from "../mission/annals";
+import { GIFT_MOOD, giftNow } from "../mission/guest-state";
 import { treatMoodOf } from "../mission/visitor-state";
 import { PLOT_IDLE, PLOT_SOWN, hasRoadAccess, houseWater, isSwitchedOff, kindOf, staffOf, workersNeeded, workersNeededBy } from "./rules";
 
@@ -155,6 +156,8 @@ export interface Mood {
   unpaid: number;
   healer: number;
   treat: number;
+  /** What guests from a far land showed or told (systems/mission/guests.ts). */
+  guests: number;
   cut: number;
 }
 
@@ -192,7 +195,8 @@ export function moodOf(ctx: SimContext, census: Census): Mood {
     }
   }
   const treat = treatMoodOf(state.visitors, state.tick, census.residents);
-  const sum = def.base + work + food + water + tax + wage + unpaid + healer + treat;
+  const guests = census.residents > 0 ? giftNow(state.guests, GIFT_MOOD, state.tick) : 0;
+  const sum = def.base + work + food + water + tax + wage + unpaid + healer + treat + guests;
   const total = sum < 0 ? 0 : sum > 100 ? 100 : sum;
-  return { total, base: def.base, work, food, water, tax, wage, unpaid, healer, treat, cut: total - sum };
+  return { total, base: def.base, work, food, water, tax, wage, unpaid, healer, treat, guests, cut: total - sum };
 }

@@ -175,6 +175,26 @@ Source: `mission-2-round-1/evening-builder.md` (2026-12-25). "Fixed" was looked 
 | D-18 | S4 | The Herald's stack: titles wrap round "Show", cut-off slips | fixed: D_hints_and_topics (one card for a subject, "Show" in the row under the text, a slip with the subject's name) | |
 | D-19 | S4 | Strips vanish in one blink at the turn of the month, carts stand inside one another | fixed: D_reapers_on_every_plot (a long line of carts can still overlap in part) | |
 
+## Mission 2, round 1: breaker
+
+Source: `mission-2-round-1/breaker.md` (2026-12-26). No S1, no S2.
+
+| Id | Sev | Finding | State | Proposal for open |
+|---|---|---|---|---|
+| D-1 | S3 | A drag let go over the treasury, the residents, the town strip or the valley map is swallowed in silence (the evening builder's D-7 again) | fixed: D_breaker_mission_2 (every drag that was begun says so, whatever lay under its last tile) | |
+| D-2 | S3 | A trading court's last rounds are drawn across roofs | fixed: D_breaker_mission_2 (a way of its own for each vendor; a line joins neighbouring tiles only) | |
+| D-3 | S3 | A lot is asked for each of the twelve founding families, and they fill six | fixed in words: D_breaker_mission_2 (the guide asks for as many lots as they fill, six; giving each family a lot was built, measured and dropped, because the evening builder's town then waits longer) | |
+| D-4 | S3 | The wage table promises a mood that unpaid wages never bring | fixed: D_breaker_mission_2 (both tables count what the purse can pay; the page says what is paid and what is due) | |
+| D-5 | S3 | Refusing the yearly order takes one press, without a word and without a way back | fixed: D_breaker_mission_2 (a question first, a line of the Herald's after; still free of cost) | |
+| D-6 | S3 | Paving a street in use cannot be undone | fixed: D_breaker_mission_2 (who walks on the old path does not use its paving; it can be taken back while it is new) | |
+| D-7 | S4 | The undo chip stays after undo is refused for good | fixed: D_breaker_mission_2 (the chip goes as soon as the undo would be refused) | |
+| D-8 | S4 | A double click on the deal also opens the house beneath | fixed: D_breaker_mission_2 (the place of a button that shuts a window takes no press for the map for a moment) | |
+| D-9 | S4 | "No room in the granaries" where there is no granary | fixed: D_breaker_mission_2 (own words, for bread and for donkeys) | |
+| D-10 | S4 | "Mender: 7 of 22" with no mender in town | fixed: D_breaker_mission_2 (the rows say "new or mended", "new or under watch") | |
+| D-11 | S4 | Two different times for the founders' coming in one note | fixed: D_breaker_mission_2 (only the day by day of the founders) | |
+| D-12 | S4 | The undo chip is a column of letters at 800x600 | fixed: D_breaker_mission_2 (a narrow full window gives the cell beside the dock more room; no key's cap there) | the interface at 115 and 130 % at this size |
+| D-13 | S4 | The date plate's own note covers the refusal message | fixed: D_breaker_mission_2 (no sign's words while a refusal is said) | |
+
 ## Open "fix now", by value to a player
 
 1. Say what brings families and how many (2E, 1E) (done, D_families_and_waiting).

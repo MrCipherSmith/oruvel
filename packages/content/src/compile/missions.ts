@@ -11,6 +11,7 @@ import {
   requireNote, requireUniqueIds,
 } from "../schema/validate";
 import { compileFamilyWave, compileWareOrder } from "./town";
+import { compileGuests } from "./guests";
 import { compileLaterVisitors, compileVisitors } from "./visitors";
 
 // Typing-slip guards, not gameplay rules.
@@ -267,7 +268,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   rejectUnknownKeys(doc, path, [
     "_note", "id", "order", "townKey", "titleKey", "briefingKey", "map", "start", "allowedRoads", "allowedBuildings",
     "allowedCrops", "maxHousingTier", "floodWeights", "firstFloodStrength", "goals", "yearLimit", "referencePlan", "treasury", "questions",
-    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "laterVisitors",
+    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "laterVisitors", "guests",
   ]);
 
   const map = asObject(doc["map"], `${path}.map`);
@@ -396,6 +397,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     wareOrder,
     visitors,
     laterVisitors: doc["laterVisitors"] === undefined ? [] : compileLaterVisitors(doc["laterVisitors"], `${path}.laterVisitors`, refs, allowedKinds, visitors),
+    guests: doc["guests"] === undefined ? null : compileGuests(doc["guests"], `${path}.guests`, refs, allowedKinds, visitors),
     familyWave: doc["familyWave"] === undefined ? null : compileFamilyWave(doc["familyWave"], `${path}.familyWave`),
   };
 }

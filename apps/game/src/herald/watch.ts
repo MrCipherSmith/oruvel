@@ -90,6 +90,7 @@ import { nextStepWords, stepParams, stepWord } from "../guide/councilSteps";
 import { lacksNow, needWords } from "../guide/needWords";
 import { spoilerOf } from "../guide/spoils";
 import { signKinds } from "../guide/signWords";
+import { afterKey, arrivedKey, leftKey } from "../guide/guests";
 import { callerOf } from "../guide/visitors";
 import type { HomeTown } from "./homeLines";
 import { createGroundwater, freeRoom, harvestMonthKey, houseSupply, span, storesFood, townFacts, waterReach } from "../guide/townFacts";
@@ -188,6 +189,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     const slot = buildings.slotOf(id);
     return slot < 0 ? undefined : placeOf(slot);
   };
+  /** How often a people from a far land has come, the visit of now with it: which of their lines is told. */
+  const visitsOf = (walkerKind: number): number => view.mission.peoples().find((people) => people.walkerKind === walkerKind)?.visits ?? 1;
   /** What a town that pays its own way has to tell beside all this (mission 2); null in mission 1. */
   const own = createTownCards(view, content, tunables, placeOf);
   /** And what it has to tell of worn walls, sickness and discontent (D_m2_risks). */
@@ -601,9 +604,15 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           const { offer } = visit ?? {};
           const spare = offer != null && quoteDeal(offer, [], []).sells.some((sell) => sell.all > 0);
           const state = caller === "" ? "" : caller === ".soku" ? (spare ? ".spare" : ".none") : event.gift > 0 ? ".gift" : (bread?.need ?? 0) > 0 ? ".need" : ".enough";
+          // Household ware they would buy: said when there is some to spare, and in a town in debt when there is any (D_naveth_buys_wares).
+          const ready = offer != null && offer.sells.some((sell) => !sell.food && sell.inStore > 0);
+          const wares = caller !== ".naveth" ? null : ready && offer.ours < 0 ? "herald.caravan.wares.debt" : ready && spare ? "herald.caravan.wares.spare" : null;
           out.push(withPlace({
-            topic: "caravan.here", severity: "notice", textKey: `herald.caravan.here${caller}`, adviceKey: `herald.caravan.here${caller}.advice${state}`,
-            adviceParams: { days: span("days", visit?.daysLeft ?? 0), ...(caller === "" ? {} : { home: options.homeLine?.(caller) ?? "", gift: event.gift }) },
+            topic: "caravan.here", severity: "notice", textKey: `herald.caravan.here${caller}`, adviceKey: `herald.caravan.here${caller}.advice${state}${wares === null ? "" : ".wares"}`,
+            adviceParams: {
+              days: span("days", visit?.daysLeft ?? 0), ...(caller === "" ? {} : { home: options.homeLine?.(caller) ?? "", gift: event.gift }),
+              ...(wares === null ? {} : { wares: { key: wares, params: { purse: event.purse } } }),
+            },
           }, placeOfId(event.store)));
           break;
         }
@@ -614,21 +623,47 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           out.push({ topic: "caravan.road", severity: "notice", textKey: "herald.caravan.road.soku", adviceKey: "herald.caravan.road.soku.advice", adviceParams: { month: month(event.month), other: month(other) } });
           break;
         }
+        case "visitorsBuy": {
+          const [first, second] = (view.mission.callers()[0]?.months ?? []).map((index): TextParam => ({ key: content.calendar.months[index]?.nameKey ?? "book.val.none" }));
+          const card = {
+            topic: "caravan.buys", severity: "notice" as const, textKey: "herald.caravan.buys", adviceKey: event.standing ? "herald.caravan.buys.advice.here" : "herald.caravan.buys.advice",
+            adviceParams: { purse: event.purse, first: first ?? "", second: second ?? "" },
+          };
+          out.push(event.standing ? withPlace(card, placeOfId(event.store)) : card);
+          break;
+        }
         case "visitorsTraded": {
-          if (event.stored > 0) {
+          // In debt, or just out of it, the rings are what counts.
+          const debt = event.sold === 0 ? null : event.funds < 0 ? "debt" : event.funds - event.sold + event.bought < 0 ? "clear" : null;
+          if (event.stored > 0 && event.sold === 0) {
             out.push({ topic: "caravan.traded", severity: "notice", textKey: "herald.caravan.traded.stored", textParams: { units: event.stored, bought: event.bought }, adviceKey: "herald.caravan.got.stored" });
             break;
           }
-          const got = event.jars > 0 ? (event.animals > 0 ? "both" : "treat") : event.animals > 0 ? "animals" : null;
+          const got = event.jars > 0 ? (event.animals > 0 ? "both" : "treat") : event.animals > 0 ? "animals" : (debt ?? (event.stored > 0 ? "stored" : null));
           out.push({
             // As weighty as "they are here", so that the newest of the two is on top of the caravan's card.
             topic: "caravan.traded", severity: "notice", textKey: `herald.caravan.traded.${event.sold === 0 ? "bought" : event.bought === 0 ? "sold" : "both"}`,
-            textParams: { units: event.units, sold: event.sold, bought: event.bought }, ...(got === null ? {} : { adviceKey: got === "treat" && callerOf(content, view).words === ".soku" ? "herald.caravan.got.treat.soku" : `herald.caravan.got.${got}` }),
+            textParams: { units: event.units, sold: event.sold, bought: event.bought }, ...(got === "debt" ? { adviceParams: { debt: -event.funds } } : {}), ...(got === null ? {} : { adviceKey: got === "treat" && callerOf(content, view).words === ".soku" ? "herald.caravan.got.treat.soku" : `herald.caravan.got.${got}` }),
           });
           break;
         }
+        case "guestsArrived": {
+          const stay = view.mission.guests()?.daysLeft ?? 0;
+          out.push(withPlace({ topic: "guests.here", severity: "notice", textKey: arrivedKey(content, event.walkerKind, event.visits), adviceKey: "herald.guests.advice", adviceParams: { days: span("days", stay) } }, placeOfId(event.store)));
+          break;
+        }
+        case "guestsAnswered":
+          ended.push("guests.here");
+          // Their window has said it to the player; the log keeps it.
+          out.push({ topic: "guests.answered", severity: "info", textKey: afterKey(content, event.walkerKind, event.choice, visitsOf(event.walkerKind)) });
+          break;
+        case "guestsLeft":
+          ended.push("guests.here");
+          out.push(event.reason === "time" ? { topic: "guests.left", severity: "info", textKey: leftKey(content, event.walkerKind, visitsOf(event.walkerKind)) }
+            : { topic: "guests.left", severity: "notice", textKey: `herald.guests.left.${event.reason}`, adviceKey: `herald.guests.left.${event.reason}.advice` });
+          break;
         case "visitorsLeft":
-          ended.push("caravan.here");
+          ended.push("caravan.here", "caravan.buys");
           // Who buys nothing has no purse to speak of.
           out.push(event.reason === "time" && callerOf(content, view).words !== "" ? { topic: "caravan.left", severity: "info", textKey: `herald.caravan.left${callerOf(content, view).words}` }
             : event.reason === "time" ? { topic: "caravan.left", severity: "info", textKey: "herald.caravan.left", adviceKey: "herald.caravan.left.next", adviceParams: { rings: event.next } }

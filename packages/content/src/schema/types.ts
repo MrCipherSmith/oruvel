@@ -601,6 +601,41 @@ export interface LaterVisitorsDef extends VisitorsDef {
   readonly from: string;
 }
 
+/** One thing guests from a far land can leave in a town. What a kind does is the core's (systems/mission/guests.ts). */
+export interface GuestChoiceDef {
+  readonly kind: "slow_fire" | "mood" | "tree" | "sell" | "harvest";
+  /** "slow_fire": percent by which the risk of fire rises more slowly; "mood": points; "harvest": percent more from every plot; "tree": what it adds to its place; "sell": rings. */
+  readonly amount: number;
+  /** How long it lasts, 0 for what stays. */
+  readonly days: number;
+  /** "tree": over how many tiles. */
+  readonly reach: number;
+  /** "tree", "sell": the good they take for it, and how many units. -1 and 0 for the others. */
+  readonly good: number;
+  readonly units: number;
+}
+
+export interface GuestPeopleDef {
+  /** Index into `ContentDb.walkers.kinds`: who they are, for the picture and the words. */
+  readonly walker: number;
+  readonly choices: readonly GuestChoiceDef[];
+}
+
+/** The peoples from far lands who come to a town once in some years (D_far_guests). */
+export interface GuestsDef {
+  /** The month on whose first day they fall due. */
+  readonly month: number;
+  /** Calendar years (from 1) between which the first of them come, and years from one visit to the next. */
+  readonly firstFrom: number;
+  readonly firstTo: number;
+  readonly gapFrom: number;
+  readonly gapTo: number;
+  readonly waitDays: number;
+  readonly stayDays: number;
+  readonly residents: number;
+  readonly peoples: readonly GuestPeopleDef[];
+}
+
 export interface MissionSpec extends MissionDef {
   /** Place in the campaign, 1 for the first mission. */
   readonly order: number;
@@ -666,6 +701,8 @@ export interface MissionSpec extends MissionDef {
   readonly visitors: VisitorsDef | null;
   /** Caravans of later towns of the player's that call on this one after its victory. */
   readonly laterVisitors: readonly LaterVisitorsDef[];
+  /** The peoples from far lands who come now and then, or null. */
+  readonly guests: GuestsDef | null;
   /** The one announced coming of families, or null. */
   readonly familyWave: FamilyWaveDef | null;
 }

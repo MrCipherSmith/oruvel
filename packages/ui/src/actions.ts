@@ -10,6 +10,7 @@ import { closeMenuLayer } from "./gameMenu";
 import { closeGuidanceLayer, questionWords, setQuestionOpen, setShopOpen } from "./guidance"; // guidance
 import { closeOverviewLayer, overview, overviewPort } from "./overview";
 import { closeBookLayer } from "./refbook";
+import { guests } from "./guests";
 import { dealCommand, dealNow, shopOpen, visitors } from "./shop";
 import * as store from "./store";
 import { closeCouncilLayer, councilFirst, councilPage, councilShown, councilTabs, orderWithRaised, town, type CouncilPage, type OrderShare } from "./town";
@@ -145,6 +146,11 @@ export function switchSector(sector: string, on: boolean): void {
 
 /** Answers Naveth's order: all of it, half, or none. The answer is given once. */
 export function answerOrder(answer: OrderShare): void {
+  // The order comes once a year, so a slip of the hand is asked about (breaker D-5 of mission 2).
+  if (answer === "none" && bridge?.declineOrder !== undefined) {
+    bridge.declineOrder();
+    return;
+  }
   enqueueCommand({ kind: "answerWareOrder", answer });
 }
 /** Sends whatever lies ready for the order, of every ware. */
@@ -282,6 +288,13 @@ export function continueMission(choice: "stayAndGovern" | "moveOn"): void {
 export function answerQuestion(take: boolean): void {
   enqueueCommand({ kind: "answerQuestion", take });
   setQuestionOpen(false);
+}
+
+/** One of the two things the guests from a far land offer. Their window stays and says what came of it. */
+export function answerGuests(choice: number): void {
+  const row = guests.value?.choices[choice];
+  if (row === undefined || row.refusedKey !== null) return;
+  enqueueCommand({ kind: "answerGuests", choice });
 }
 
 /** Closes the deal with the caravan as it is chosen, all of it or nothing. The shop goes with it. */

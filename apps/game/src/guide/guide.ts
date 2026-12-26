@@ -138,6 +138,16 @@ interface StepLine {
   readonly page?: CouncilPage;
 }
 
+/**
+ * Lots that take in so many founding families. An empty lot is filled before the next is begun, so
+ * families share: to ask for a lot for each made players buy twice what was lived in (breaker D-3
+ * of mission 2).
+ */
+function lotsFor(families: number, { housing }: ContentDb): number {
+  const together = Math.max(1, Math.ceil((housing.tiers[0]?.capacity ?? 1) / housing.migrationFamilySize));
+  return Math.ceil(families / together);
+}
+
 function steps(facts: GuideFacts): StepLine[] {
   const { town } = facts;
   /** A sentence on where the plain lies, or nothing: the texts have a gap for it. */
@@ -152,7 +162,7 @@ function steps(facts: GuideFacts): StepLine[] {
   return [
     { id: "road", nameKey: "guide.step.road.name", done: town.roadTiles > 0 && facts.roadByPlain !== false, lineKey: town.roadTiles > 0 ? "guide.step.road.far" : "guide.step.road", lineParams: { reach: span("tiles", facts.lotReach), where: facts.moveHint === true ? "" : where }, category: "roads" },
     { id: "lots", nameKey: "guide.step.lots.name", done: town.houses > 0, category: "homes",
-      ...((facts.own?.founders ?? 0) > 0 ? { lineKey: "guide.step.lots.founders", lineParams: { families: facts.own?.founders ?? 0, where } } : { lineKey: "guide.step.lots", lineParams: { where } }) },
+      ...(facts.own !== undefined && (facts.own.founders ?? 0) > 0 ? { lineKey: "guide.step.lots.founders", lineParams: { families: facts.own.founders ?? 0, lots: lotsFor(facts.own.founders ?? 0, facts.own.content), where } } : { lineKey: "guide.step.lots", lineParams: { where } }) },
     town.wells === 0
       ? {
           // With houses that no well could ever reach, "dig a well near the houses" would be false advice.

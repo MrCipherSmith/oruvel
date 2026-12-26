@@ -198,6 +198,25 @@ export interface AdmitVisitorsCommand {
   readonly from: string;
 }
 
+/**
+ * Lets the mission's own caravan buy in a town that was founded before it did (systems/mission/visitors.ts, "A
+ * caravan that begins to buy"). The page gives it when it opens such a town; the goods, the prices and the purse are
+ * this mission's own data. Accepted once.
+ */
+export interface LetVisitorsBuyCommand {
+  readonly kind: "letVisitorsBuy";
+}
+
+/**
+ * What the steward asks of the guests from a far land who stand by a granary (systems/mission/guests.ts):
+ * the first or the second of the two things they offer. Accepted once in a visit; letting them rest needs no command.
+ */
+export interface AnswerGuestsCommand {
+  readonly kind: "answerGuests";
+  /** 0 or 1. */
+  readonly choice: number;
+}
+
 // Developer commands (FR-SAVE-16). They exist for tests and developer builds and are not
 // reachable from the release interface. The first one a city accepts marks its state for
 // good: `SimView.devCommandsUsed` is true from then on and nothing clears it.
@@ -241,7 +260,7 @@ export type Command =
   | RebuildCommand | TurnBuildingCommand | ContinueMissionCommand | AnswerQuestionCommand
   | SetTaxStepCommand | SetWageStepCommand | SetSectorOrderCommand | SwitchSectorCommand | SwitchBuildingCommand
   | SetGoodPolicyCommand
-  | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand
+  | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand | LetVisitorsBuyCommand | AnswerGuestsCommand
   | DevCommand;
 export type CommandKind = Command["kind"];
 
@@ -322,6 +341,11 @@ export const REJECT_REASONS = [
   "reject.visitors.theirPurse",
   "reject.visitors.ourPurse",
   "reject.visitors.admitted",
+  "reject.visitors.buying",
+  "reject.guests.none",
+  "reject.guests.answered",
+  "reject.guests.stores",
+  "reject.guests.noPlace",
 ] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number] & TextKey;
 
@@ -517,10 +541,16 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
         sell: Object.freeze(sell.map(({ id, units }) => Object.freeze({ good: id, units }))), buy: Object.freeze(buy.map(({ id, units }) => Object.freeze({ ware: id, units }))),
       });
     }
+    case "answerGuests": {
+      const choice = raw["choice"];
+      return choice === 0 || choice === 1 ? Object.freeze({ kind: "answerGuests", choice }) : "reject.command.malformed";
+    }
     case "admitVisitors": {
       const from = raw["from"];
       return typeof from === "string" ? Object.freeze({ kind: "admitVisitors", from }) : "reject.command.malformed";
     }
+    case "letVisitorsBuy":
+      return Object.freeze({ kind: "letVisitorsBuy" });
     case "devGrantFunds": {
       const amount = raw["amount"];
       if (!isInt32(amount)) return "reject.command.malformed";

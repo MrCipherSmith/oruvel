@@ -25,7 +25,7 @@ import { CHEST, FOOT_L, FOOT_R, FOREARM_L, FOREARM_R, HEAD, HIPS, SHIN_L, SHIN_R
 import { multiply, POSE_STRIDE, RX, RY, RZ, TX, TY, TZ, turnAndShift, type Pose } from "./rig.js";
 
 /** What the arms do besides walking: a way of carrying. */
-export const STYLES = ["free", "staff", "tray", "head", "shoulder", "arms", "yoke", "push"] as const;
+export const STYLES = ["free", "staff", "tray", "head", "shoulder", "arms", "yoke", "push", "lamp", "pull"] as const;
 export type Style = (typeof STYLES)[number];
 
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
@@ -214,7 +214,9 @@ export const TRAY = { y: 0.42, z: 0.33 } as const;
 export const IN_ARMS = { y: 0.37, z: 0.3 } as const;
 export const ON_SHOULDER = { x: 0.215, y: 0.6, z: 0.17 } as const;
 /** The hand on the handle of a cart, in the frame of the feet. */
-const HANDLE = { x: 0.235, y: 0.35, z: 0.2 } as const;
+export const HANDLE = { x: 0.235, y: 0.35, z: 0.2 } as const;
+/** The hand on the bar of a cart that is drawn, behind the hips. */
+export const PULL_BAR = { x: 0.185, y: 0.385, z: -0.1 } as const;
 
 /** Both hands on the pole that lies across the shoulders: the arms make a W. */
 function armsOnYoke(m: FigureMeasures, pose: Pose): void {
@@ -253,6 +255,13 @@ function carryArms(m: FigureMeasures, pose: Pose, style: Style, beat: number, sw
     case "push":
       for (const side of [-1, 1]) reachOut(m, pose, side, side * HANDLE.x, HANDLE.y, HANDLE.z, side, -0.2, -0.9);
       break;
+    case "lamp":
+      // The lamp hangs from the right hand a little before the coat, so that it is seen against it; the arm keeps it quiet.
+      reachArm(m, pose, 1, 0.24, 0.455 + 0.006 * beat, 0.17, 0.8, -1, -0.5);
+      break;
+    case "pull":
+      for (const side of [-1, 1]) reachOut(m, pose, side, side * PULL_BAR.x, PULL_BAR.y, PULL_BAR.z, side, 0.1, -1);
+      break;
     default:
   }
 }
@@ -276,9 +285,9 @@ export function walkPose(m: FigureMeasures, gait: FigureGait, phase: number, sty
   }
   const chest = CHEST * POSE_STRIDE;
   const head = HEAD * POSE_STRIDE;
-  const lean = gait.lean + (style === "push" ? PUSH_LEAN : 0);
+  const lean = gait.lean + (style === "push" || style === "pull" ? PUSH_LEAN : 0);
   // The right shoulder comes forward with the left leg.
-  const twist = style === "push" ? 0 : -gait.twist * Math.cos(turn);
+  const twist = style === "push" || style === "pull" ? 0 : -gait.twist * Math.cos(turn);
   pose[chest + RX] = lean + 0.012 * Math.cos(2 * turn);
   pose[chest + RY] = twist;
   pose[chest + RZ] = style === "push" ? 0 : 0.02 * Math.sin(turn);
@@ -403,6 +412,68 @@ export function talkPose(m: FigureMeasures, t: number, pose: Pose): void {
   const at = (from: number, to: number): number => from + (to - from) * speak;
   reachArm(m, pose, 1, at(0.225, 0.25 + 0.03 * beat), at(0.37, 0.55 + 0.045 * beat), at(0.035, 0.21), 0.8, -1, -0.3);
   reachArm(m, pose, -1, at(-0.225, -0.19), at(0.37, 0.46), at(0.035, 0.16), -0.8, -1, -0.3);
+}
+
+/** Stands upright with the lamp before the coat in both hands; once in the loop it is lifted beside the face, held there, and lowered: the greeting of the Ilmeshta. */
+export function lampPose(m: FigureMeasures, t: number, pose: Pose): void {
+  standPose(m, t, "free", pose);
+  const lift = smooth((t - 0.3) / 0.16) - smooth((t - 0.66) / 0.18);
+  const at = (from: number, to: number): number => from + (to - from) * lift;
+  pose[HEAD * POSE_STRIDE + RX] = -0.05 * lift;
+  pose[HEAD * POSE_STRIDE + RY] = (pose[HEAD * POSE_STRIDE + RY] ?? 0) * (1 - lift);
+  reachArm(m, pose, 1, at(0.035, 0.27), at(0.45, 0.865), at(0.225, 0.16), 1, at(-0.7, -0.5), at(-0.2, 0.3));
+  reachArm(m, pose, -1, at(-0.035, -0.1), at(0.45, 0.4), at(0.225, 0.2), -1, -0.7, -0.2);
+}
+
+/** The greeting of the Dorruvan: a closed hand comes up, is held out and turned over, and in it lies a seed that has begun to grow. */
+export function seedPose(m: FigureMeasures, t: number, pose: Pose): void {
+  standPose(m, t, "free", pose);
+  const out = smooth((t - 0.12) / 0.2) - smooth((t - 0.72) / 0.18);
+  const at = (from: number, to: number): number => from + (to - from) * out;
+  pose[CHEST * POSE_STRIDE + RX] = 0.02 + 0.06 * out;
+  pose[HEAD * POSE_STRIDE + RX] = 0.1 * (smooth((t - 0.1) / 0.1) - smooth((t - 0.34) / 0.1));
+  reachArm(m, pose, 1, at(0.16, 0.13), at(0.45, 0.54), at(0.15, 0.27), 1, -0.9, -0.2);
+}
+
+/** Leaning over the bed of the cart to look at what grows there: down, a hand among the leaves, and up again for a moment. */
+export function tendPose(m: FigureMeasures, t: number, pose: Pose): void {
+  pose.fill(0);
+  const hips = HIPS * POSE_STRIDE;
+  const down = 1 - 0.75 * (smooth((t - 0.7) / 0.12) - smooth((t - 0.86) / 0.12));
+  pose[hips + TY] = -0.012 - 0.03 * down;
+  pose[hips + TZ] = -0.05 * down;
+  plantFeet(m, pose, 0.03);
+  const stir = Math.sin(TAU * 3 * t) * down;
+  pose[CHEST * POSE_STRIDE + RX] = 0.04 + 0.42 * down;
+  pose[HEAD * POSE_STRIDE + RX] = -0.12 * down;
+  pose[HEAD * POSE_STRIDE + RY] = 0.22 * Math.sin(TAU * t);
+  reachOut(m, pose, -1, -HANDLE.x, HANDLE.y + 0.02, HANDLE.z, -1, -0.2, -0.9);
+  reachOut(m, pose, 1, 0.12 + 0.04 * stir, 0.44 + 0.015 * Math.cos(TAU * 3 * t), 0.27 + 0.03 * stir, 1, -0.2, -0.6);
+}
+
+/** The greeting of the Berrolum: the cup is held out with one hand, and taken back. */
+export function offerPose(m: FigureMeasures, t: number, pose: Pose): void {
+  standPose(m, t, "free", pose);
+  const out = smooth((t - 0.2) / 0.16) - smooth((t - 0.68) / 0.16);
+  const at = (from: number, to: number): number => from + (to - from) * out;
+  pose[CHEST * POSE_STRIDE + RX] = 0.02 + 0.05 * out;
+  reachArm(m, pose, 1, at(0.1, 0.16), at(0.5, 0.575), at(0.22, 0.285), 0.25, -1, 0);
+}
+
+/** Squatting with a cup: it is filled low before the feet, brought to the mouth, tasted, and thought about. */
+export function tastePose(m: FigureMeasures, t: number, pose: Pose): void {
+  pose.fill(0);
+  const hips = HIPS * POSE_STRIDE;
+  const mouth = smooth((t - 0.3) / 0.16) - smooth((t - 0.74) / 0.18);
+  pose[hips + TY] = -0.145 + 0.004 * Math.sin(TAU * 2 * t);
+  pose[hips + TZ] = -0.075;
+  plantFeet(m, pose, 0.045);
+  pose[CHEST * POSE_STRIDE + RX] = 0.34 - 0.2 * mouth;
+  pose[HEAD * POSE_STRIDE + RX] = -0.1 - 0.16 * mouth;
+  pose[HEAD * POSE_STRIDE + RY] = 0.2 * (smooth((t - 0.5) / 0.08) - smooth((t - 0.66) / 0.08));
+  const at = (from: number, to: number): number => from + (to - from) * mouth;
+  reachOut(m, pose, 1, at(0.15, 0.09), at(0.27, 0.55), at(0.24, 0.2), 1, -0.5, -0.3);
+  reachOut(m, pose, -1, -0.14, 0.3, 0.17, -1, -0.3, -0.4);
 }
 
 /** A tool at work. The hoe: the angle of its handle from the upright, and the place of the blade's foot. */

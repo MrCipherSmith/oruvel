@@ -131,6 +131,15 @@ D_naveth_caravan, and in `caravans-of-own-towns.md`, section 5.
 | the need: residents x (months to the next harvest + 1) / 10, less all food in stores, stalls, on the road and in larders | the reserve of the shop of mission 1, seen from the other side. All food counts, also what a house already holds, so that "what is needed" never sells what the town has |
 | a hungry town is visited, a thirsty or burning one is not | bread helps against hunger; against thirst and fire it would only stand in the way |
 
+What it buys since D_naveth_buys_wares (`visitors.buys`, `visitors.purse`), provisional as well; the runs are in that entry:
+
+| Value | Reason |
+|---|---|
+| baskets at 5, pottery at 6 | half the base price (10 and 12). The yearly order pays 80 % of it, 8 and 9.6, so whoever can wait for the order does better by three fifths, and the caravan stays the second customer. Still more than a basket costs in wages: a weaver's 5 hands and the reed camp cost some 80 rings a year for 120 baskets |
+| 120 rings a visit, always | 24 baskets, what one weaver holds when it is full: the ware of a workshop that has come to a stand buys two fifths of the deepest debt back in one visit. Two visits bring 240 a year, a tenth of what a finished town takes in tax, and less than half of what one weaver could make: a second workshop finds no buyer here |
+| the purse does not grow | the drover's grows to draw a town into trade. Here growing would make the caravan a market beside the order |
+| the homes' need: 4 months of what the residents use, less what their shelves hold | the shelves are full at four months (`larderMaxMonths`), so nothing beyond that would be taken into a home |
+
 ## The caravan from Soku Bend in a won Naveth (D_soku_bend_caravan)
 
 The values stand in `missions/m01_first_furrow/mission.json` (`laterVisitors`). All are provisional. The runs are in `decisions.md`,
@@ -144,3 +153,21 @@ D_soku_bend_caravan.
 | barley at 4, out of 150 rings that do not grow | the price Naveth asks of Soku Bend. With Imrel's 300 in Thresh a late town trades for 450 rings a year at most, where two visits of Imrel's came to 600 |
 | pottery at 10 rings a crate for 20 residents, +10 mood for 48 days | the rule and the numbers of the dates, to the letter: a second treat with other numbers would be a sum to work out and not a choice |
 | no gift | the gift of mission 2 helps a hamlet through its first year. A finished town needs none, and a gift would be a reason to come back that is not the town itself |
+
+## The guests from far lands in mission 2 (D_far_guests)
+
+The values stand in `missions/m02_clay_and_reed/mission.json` (`guests`). All are provisional. The runs are in `decisions.md`, D_far_guests.
+
+| Value | Reason |
+|---|---|
+| Firstwater | the one free place in the year of a town with two caravans: they come when Naveth's has left after Thresh and are gone before it falls due in Sprout. In Sickle they made it 17 days late |
+| first in year 3 or 4 | the first two years are full: twelve families, the hall, the first order. A town wins after about six years, so everybody meets one people before the victory |
+| 3 to 5 years between visits | rare enough to be an event; all three have been seen after 9 to 14 years, which is for those who play on |
+| waits 12 days | with 24 the worst case, a caravan and then the guests each waiting to the last day, ran 8 days into Sprout. A missed visit is tried again the next year |
+| stays 24 days | half a caravan's stay. There is one press to make and nothing to bring together for it but 20 barley |
+| 50 residents | as the caravans |
+| fire risk rises 25 % more slowly, 240 days | one year, so that every season is in it. A quarter is felt in the marks of fire and does not take the place of a watch post |
+| +5 mood, 96 days (door lamps, the tale) | half of what a full treat of the caravan gives, for twice as long. Felt on the panel, too little to hold a town together. Both peoples give the same, so there is nothing to compare |
+| next harvest +5 %, 240 days | the window of a year holds exactly one harvest. 20 to 40 units in a town of mission 2, which is 80 to 160 rings at the price of barley, but it cannot be sold for more than the town has to spare |
+| 20 barley for a sapling or for 80 rings | 4 rings a unit, the price Naveth asks for it, so nobody turns grain round for a gain. A town of 300 eats 20 units in sixteen days |
+| sapling: 12, reach 5 | a garden bed gives 8 with a reach of 4 and may be built as often as one likes. The gift is to be seen as the better one, once in some nine years |

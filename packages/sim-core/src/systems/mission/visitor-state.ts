@@ -13,6 +13,9 @@
 // THE HASH of a town with one caller, or none, is the one it had before there could be a second: what a
 // second adds is hashed after everything else, and only where there is one. A town of mission 1 that
 // nobody has been admitted to therefore keeps every hash it ever had.
+//
+// A CALLER WITH NO MONTH, NO WARE AND NO WISH is a guest from a far land (guest-state.ts): the calendar of the
+// guests says when it comes, and its terms hold only what every visit needs.
 import type { ContentDb, MissionDef } from "@rc/content";
 import { SimLoadError } from "../../kernel/errors";
 import { hashArray, hashInt } from "../../kernel/hash";
@@ -81,8 +84,8 @@ export interface VisitorState {
   callers: CallerState[];
   /** Index into `callers`: whose visit this is, or was last. */
   turn: number;
-  /** Index into `callers`, plus one, of the caravan that waits outside until the one before it is home; 0 = none. */
-  nextPlusOne: number;
+  /** Indices into `callers` of those who wait outside until the one before them is home, the longest first; each at most once. */
+  waiting: number[];
   stage: number;
   /** The day the visit fell due (DUE). */
   sinceDay: number;
@@ -105,7 +108,7 @@ export interface VisitorState {
 
 /** The numbers of the visit, in their canonical order. */
 export const VISIT_NUMBERS = [
-  "stage", "sinceDay", "walkerPlusOne", "storePlusOne", "lastDay", "purse", "paid", "treated", "treatMood", "treatUntil", "loadLeft", "turn", "nextPlusOne",
+  "stage", "sinceDay", "walkerPlusOne", "storePlusOne", "lastDay", "purse", "paid", "treated", "treatMood", "treatUntil", "loadLeft", "turn",
 ] as const;
 type VisitNumber = (typeof VISIT_NUMBERS)[number];
 
@@ -122,13 +125,14 @@ export interface SavedVisitors {
   /** Names of the ware kinds in the order the codes of `wares` use. */
   wareKinds: string[];
   callers: SavedCaller[];
+  waiting: Int32Array;
   numbers: Record<VisitNumber, number>;
 }
 
 /** A town nobody visits. */
 export function noVisitors(): VisitorState {
   return {
-    callers: [], turn: 0, nextPlusOne: 0,
+    callers: [], turn: 0, waiting: [],
     stage: VISIT_NONE, sinceDay: 0, walkerPlusOne: 0, storePlusOne: 0, lastDay: 0, purse: 0, paid: 0,
     treated: 0, treatMood: 0, treatUntil: 0, loadLeft: 0,
   };
@@ -142,7 +146,9 @@ export function callerNow(v: VisitorState): CallerState | null {
 /** True when the four lists are terms this content can hold. */
 function termsFit(content: ContentDb, c: CallerState): boolean {
   const { terms, months, buys, wares } = c;
-  if (terms.length !== VISITOR_TERMS || months.length === 0 || buys.length + wares.length === 0 || buys.length % BUY_FIELDS !== 0 || wares.length % WARE_FIELDS !== 0) return false;
+  // See the header: a guest has none of the three.
+  if ((months.length === 0) !== (buys.length + wares.length === 0)) return false;
+  if (terms.length !== VISITOR_TERMS || buys.length % BUY_FIELDS !== 0 || wares.length % WARE_FIELDS !== 0) return false;
   for (const list of [terms, buys, wares]) for (let i = 0; i < list.length; i++) if ((list[i] as number) < 0 || (list[i] as number) > 1000000) return false;
   const monthCount = content.calendar.months.length;
   for (let i = 0; i < months.length; i++) if ((months[i] as number) >= monthCount) return false;
@@ -223,6 +229,7 @@ export function encodeVisitors(v: VisitorState): SavedVisitors {
   return {
     wareKinds: [...WARE_KINDS],
     callers: v.callers.map((c) => ({ terms: c.terms.slice(), months: c.months.slice(), buys: c.buys.slice(), wares: c.wares.slice(), purseNext: c.purseNext, giftGiven: c.giftGiven })),
+    waiting: Int32Array.from(v.waiting),
     numbers,
   };
 }
@@ -233,8 +240,8 @@ const isCount = (value: unknown): value is number => typeof value === "number" &
 export function decodeVisitors(given: unknown, content: ContentDb, goodOf: (index: number) => number, walkerOf: (index: number) => number): VisitorState {
   const bad = (what: string): never => { throw new SimLoadError("load.badShape", `systems.visitors${what}`); };
   if (typeof given !== "object" || given === null) return bad("");
-  const { wareKinds, callers, numbers } = given as { readonly [K in keyof SavedVisitors]?: unknown };
-  if (!Array.isArray(callers) || !Array.isArray(wareKinds) || typeof numbers !== "object" || numbers === null) return bad("");
+  const { wareKinds, callers, waiting, numbers } = given as { readonly [K in keyof SavedVisitors]?: unknown };
+  if (!Array.isArray(callers) || !Array.isArray(wareKinds) || !(waiting instanceof Int32Array) || typeof numbers !== "object" || numbers === null) return bad("");
   const v = noVisitors();
   for (let n = 0; n < callers.length; n++) {
     const at = `.callers[${String(n)}]`;
@@ -261,11 +268,12 @@ export function decodeVisitors(given: unknown, content: ContentDb, goodOf: (inde
     if (!isCount(value)) return bad(`.${name}`);
     v[name] = value;
   }
+  v.waiting = Array.from(waiting);
   const now = callerNow(v);
   const row = now === null ? -1 : goodWareOf(now);
   const out = v.stage === VISIT_COMING || v.stage === VISIT_STANDING || v.stage === VISIT_LEAVING;
   if (v.stage > VISIT_LEAVING || (now === null && (v.stage !== VISIT_NONE || v.turn !== 0)) || (!out && v.walkerPlusOne !== 0) || (v.stage === VISIT_STANDING && v.lastDay === 0)
-    || v.callers.some((c) => c.giftGiven > 1) || v.nextPlusOne > v.callers.length || (v.callers.length < 2 && v.nextPlusOne !== 0)
+    || v.callers.some((c) => c.giftGiven > 1) || v.waiting.some((n, i) => n < 0 || n >= v.callers.length || v.waiting.indexOf(n) !== i) || (v.callers.length < 2 && v.waiting.length > 0)
     || v.loadLeft > (now === null || row < 0 ? 0 : (now.wares[row + WARE_LOAD] as number))) {
     throw new SimLoadError("load.inconsistent", "the visiting caravan does not fit its terms");
   }
@@ -290,10 +298,12 @@ export function hashVisitors(h: number, v: VisitorState): number {
   }
   h = hashLists(h, first);
   if (v.callers.length < 2) return h;
-  h = hashInt(hashInt(h, v.turn), v.nextPlusOne);
+  h = hashInt(hashInt(h, v.turn), (v.waiting[0] ?? -1) + 1);
   for (let i = 1; i < v.callers.length; i++) {
     const c = v.callers[i] as CallerState;
     h = hashLists(hashInt(hashInt(h, c.purseNext), c.giftGiven), c);
   }
+  // More than one could not wait before there were guests.
+  for (let i = 1; i < v.waiting.length; i++) h = hashInt(h, (v.waiting[i] as number) + 1);
   return h;
 }

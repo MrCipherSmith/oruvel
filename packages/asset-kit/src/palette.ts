@@ -74,6 +74,9 @@ export const PALETTE = [
   { name: "skin_tan", hex: "#B56C41", group: "people", use: "skin, the lighter of two tones" },
   { name: "skin_deep", hex: "#8C4C2E", group: "people", use: "skin, the deeper of two tones" },
   { name: "hair_dark", hex: "#2A1F1C", group: "people", use: "hair and eyes" },
+  // Cloth of guests from far lands: colder than anything the valley wears or builds with, so that they lift off a crowd in linen.
+  { name: "night_teal", hex: "#2A5A66", group: "people", use: "quilted coats of the Ilmeshta, the cloth on their animal" },
+  { name: "felt_grey", hex: "#666E73", group: "people", use: "felt capes of the Berrolum" },
 ] as const satisfies readonly PaletteSlot[];
 
 export type SlotName = (typeof PALETTE)[number]["name"];

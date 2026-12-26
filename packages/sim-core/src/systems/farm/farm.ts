@@ -46,6 +46,7 @@ import { handsForIdlePlot } from "../city/labour";
 import { PLOT_CUT, PLOT_IDLE, PLOT_SOWN, footprintUnderWater, kindOf, staffOf, workersNeeded } from "../city/rules";
 import { BOOK_MADE, enter } from "../goods/book";
 import { ANNAL_HARVEST_CUT, tally } from "../mission/annals";
+import { GIFT_HARVEST, giftNow } from "../mission/guest-state";
 
 const date: CalendarDate = { yearIndex: 0, monthIndex: 0, seasonIndex: 0, dayIndex: 0, dayOfYear: 0, tickOfDay: 0 };
 
@@ -97,10 +98,14 @@ function fertilitySum(ctx: SimContext, slot: number): number {
   return sum;
 }
 
-/** The yield formula in one exact division: units = yieldPerTile x fertility sum x work / (cap x hands x days). */
-function yieldUnits(yieldPerTile: number, fertility: number, cap: number, work: number, hands: number, days: number): number {
+/**
+ * The yield formula in one exact division: units = yieldPerTile x fertility sum x work / (cap x hands x days). The advice of
+ * guests from far (systems/mission/guests.ts) adds its share of that, rounded down as well.
+ */
+function yieldUnits(ctx: SimContext, yieldPerTile: number, fertility: number, cap: number, work: number, hands: number, days: number): number {
   if (cap <= 0 || hands <= 0 || days <= 0) return 0;
-  return mulDiv(yieldPerTile * fertility, work, cap * hands * days);
+  const units = mulDiv(yieldPerTile * fertility, work, cap * hands * days);
+  return units + mulDiv(units, giftNow(ctx.state.guests, GIFT_HARVEST, ctx.state.tick), 100);
 }
 
 function fertilityCap(content: ContentDb): number {
@@ -140,7 +145,7 @@ function growPlot(ctx: SimContext, slot: number, plot: PlotDef, today: CalendarD
     const h = b.h[slot] as number;
     const hands = workersNeeded(kindOf(content, b, slot), w, h, PLOT_SOWN);
     const units = crop === null ? 0
-      : yieldUnits(crop.yieldPerTile, fertilitySum(ctx, slot), fertilityCap(content), b.work[slot] as number, hands, seasonDays(content, plot.growSeason));
+      : yieldUnits(ctx, crop.yieldPerTile, fertilitySum(ctx, slot), fertilityCap(content), b.work[slot] as number, hands, seasonDays(content, plot.growSeason));
     // The harvest spends fertility.
     const grid = state.grid;
     const fertility = grid.layers.fertility;
@@ -266,7 +271,7 @@ export function plotForecast(ctx: SimContext, slot: number): PlotForecast | null
       }
     }
   }
-  const expected = plotState === PLOT_CUT ? wideRowSum(state.stock, slot) : yieldUnits(perTile, fertility, cap, cappedWork, handsNeeded, days);
+  const expected = plotState === PLOT_CUT ? wideRowSum(state.stock, slot) : yieldUnits(ctx, perTile, fertility, cap, cappedWork, handsNeeded, days);
   return {
     state: plotState,
     tiles,
@@ -279,7 +284,7 @@ export function plotForecast(ctx: SimContext, slot: number): PlotForecast | null
     feedsResidents: ((expected * content.housing.foodResidentsPerUnitMonth) / monthsPerYear(content.calendar)) | 0,
     handsNeeded,
     hands,
-    expectedFullCrew: plotState === PLOT_CUT ? expected : yieldUnits(perTile, fertility, cap, mostWork, handsNeeded, days),
+    expectedFullCrew: plotState === PLOT_CUT ? expected : yieldUnits(ctx, perTile, fertility, cap, mostWork, handsNeeded, days),
   };
 }
 
@@ -326,7 +331,7 @@ export function plotGround(ctx: SimContext, kind: BuildingKindDef, x: number, y:
     tiles,
     good: crop === null ? -1 : crop.good,
     fertilityPermille: cap <= 0 ? 0 : mulDiv(fertility, 1000, tiles * cap),
-    thisYear: yieldUnits(perTile, fertility, cap, hands * left, hands, days),
-    fullSeason: yieldUnits(perTile, fertility, cap, hands * days, hands, days),
+    thisYear: yieldUnits(ctx, perTile, fertility, cap, hands * left, hands, days),
+    fullSeason: yieldUnits(ctx, perTile, fertility, cap, hands * days, hands, days),
   };
 }

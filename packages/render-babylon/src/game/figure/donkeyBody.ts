@@ -12,7 +12,7 @@
 // The coat takes the first colour of the instance (the people's cloth), the blanket and the
 // headstall the second (their accent).
 
-import { bent, Builder, only, ring, type RingVertex, type SkinnedGeometry } from "./body.js";
+import { bent, Builder, only, ring, type Point, type RingVertex, type SkinnedGeometry, type Weight } from "./builder.js";
 import type { Rig } from "./rig.js";
 
 export const BODY = 0;
@@ -84,11 +84,8 @@ export interface DonkeyColors {
   readonly mouth: string;
 }
 
-type Weight = readonly [number, number, number];
-type Point = readonly [number, number, number];
-
 /** An upright hoop about (0, y, z): its corners run from the top over the right side. `pitch` leans the way it looks up from +z. */
-function hoop(sides: number, y: number, z: number, pitch: number, rx: number, ry: number, weight: Weight, square = 1.25): RingVertex[] {
+export function hoop(sides: number, y: number, z: number, pitch: number, rx: number, ry: number, weight: Weight, square = 1.25): RingVertex[] {
   const c = Math.cos(pitch);
   const s = Math.sin(pitch);
   // A level ring stood on end: its back is the top. The turn keeps the order of the corners.

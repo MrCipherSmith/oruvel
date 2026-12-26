@@ -12,6 +12,13 @@
 // a goal still to be reached and a request of the Council taken on ask to have in store. "All" stops
 // there. One may go below it: the row then says for what it falls short, the bread first.
 //
+// HOUSEHOLD WARE (decision D_naveth_buys_wares) has a reserve of its own: what the homes that use it lack
+// until their larders are full, what a deed the Council still pays for asks to have in store, and what is still
+// owed on Naveth's order that was taken on. The order is filled by any mix, so it holds back of one ware only
+// what the others, as they are chosen in this deal, do not cover. NOTHING IS HELD BACK FOR WHAT CANNOT BE DONE: without a court
+// no basket gets to a home, and without a store neither the deed nor the order can be met. A town in debt that has a
+// workshop and nothing else would be told to wait for a yard it cannot pay.
+//
 // THE NEED is the other side of it, for food they sell us: what the town will eat until the next harvest
 // is in, less all the food it has. "All" stops there as well: rings put into bread nobody lacks are missing
 // for lots and workshops, and the towns that bought all they could were won far later or not at all
@@ -23,11 +30,22 @@ export interface OfferSell {
   /** Index into `ContentDb.goods`. */
   readonly good: number;
   readonly price: number;
+  /** True for what is eaten; false for household ware, which has the other parts of the reserve. */
+  readonly food: boolean;
+  /** Units they can have: food from the stores; household ware from workshops and courts as well. */
   readonly inStore: number;
-  /** The three parts of the reserve, in units. */
+  /** Those units by where they lie: stores, workshops, courts. */
+  readonly at: readonly [number, number, number];
+  /** The parts of the reserve, in units. */
   readonly eaten: number;
+  /** Household ware: what the homes that use it lack until their larders are full; 0 for food, and where no court brings it to them. */
+  readonly homes: number;
+  /** Household ware: true when the town has a court that can bring it to the homes. */
+  readonly carried: boolean;
   readonly goal: number;
   readonly question: number;
+  /** True for a good that fills Naveth's order (`VisitorOffer.owed`) in a town with a store for it, from which alone an order goes out. */
+  readonly forOrder: boolean;
 }
 
 /** A ware they sell us. */
@@ -52,6 +70,8 @@ export interface OfferBuy {
 export interface VisitorOffer {
   readonly theirs: number;
   readonly ours: number;
+  /** Units still owed on Naveth's order that was taken on; 0 without one. */
+  readonly owed: number;
   readonly sells: readonly OfferSell[];
   readonly buys: readonly OfferBuy[];
 }
@@ -74,7 +94,7 @@ export interface DealRow {
 export interface DealSellRow extends DealRow {
   /** Units left in the stores, and what they fall short for, or null. */
   readonly left: number;
-  readonly short: { readonly of: "bread" | "goal" | "question"; readonly units: number } | null;
+  readonly short: { readonly of: "bread" | "homes" | "goal" | "question" | "order"; readonly units: number } | null;
 }
 
 export interface DealQuote {
@@ -122,20 +142,24 @@ export function quoteDeal(offer: VisitorOffer, sell: readonly number[], buy: rea
   const theirsAfter = offer.theirs - sold + bought;
   // What we can spend: our rings, or nothing of a purse in debt, and what the sale brings.
   const oursFree = notBelowZero(offer.ours) + sold - bought;
+  // What every row leaves for the order beyond its own homes, as it is chosen now.
+  const leaves = offer.sells.map((row, i) => (row.forOrder ? notBelowZero(row.inStore - row.homes - (sell[i] ?? 0)) : 0));
+  const leftForOrder = leaves.reduce((all, units) => all + units, 0);
   const sells = offer.sells.map((row, i): DealSellRow => {
     const units = sell[i] ?? 0;
     const sum = units * row.price;
     const byPurse = notBelowZero(((theirsAfter + sum) / row.price) | 0);
     const most = least(row.inStore, byPurse);
-    const spare = notBelowZero(row.inStore - row.eaten - row.goal - row.question);
+    const order = row.forOrder ? notBelowZero(offer.owed - leftForOrder + (leaves[i] as number)) : 0;
+    const spare = notBelowZero(row.inStore - row.eaten - row.homes - row.goal - row.question - order);
     const left = row.inStore - units;
-    const forBread = row.eaten - left;
-    const forGoal = forBread + row.goal;
-    const forQuestion = forGoal + row.question;
-    const short = units === 0 ? null
-      : forBread > 0 ? { of: "bread" as const, units: forBread }
-        : row.goal > 0 && forGoal > 0 ? { of: "goal" as const, units: forGoal }
-          : row.question > 0 && forQuestion > 0 ? { of: "question" as const, units: forQuestion } : null;
+    // The reserve part by part, the first need first: what is left falls short for the first it does not reach.
+    let reserve = 0;
+    let short: DealSellRow["short"] = null;
+    for (const [of, part] of [["bread", row.eaten], ["homes", row.homes], ["goal", row.goal], ["question", row.question], ["order", order]] as const) {
+      reserve += part;
+      if (short === null && units > 0 && part > 0 && reserve > left) short = { of, units: reserve - left };
+    }
     return { units, sum, most, limit: byPurse < row.inStore ? "theirPurse" : "store", all: least(spare, most), left, short };
   });
   const buys = offer.buys.map((row, i): DealRow => {

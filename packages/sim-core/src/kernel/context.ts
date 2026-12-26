@@ -16,6 +16,7 @@ import { knotsOfMission } from "../systems/mission/knots";
 import { readWareOrder } from "../systems/mission/order";
 import { QUESTION_FIELDS, readCouncilQuestions } from "../systems/mission/question";
 import { readCouncilSteps } from "../systems/mission/steps";
+import { readGuests } from "../systems/mission/guest-state";
 import { readVisitors } from "../systems/mission/visitor-state";
 import { readFamilyWave } from "../systems/mission/wave";
 import { createDerived, rebuildDerivedLayers } from "./derived";
@@ -107,6 +108,7 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
   const knotsOn = knotsOfMission(content, mission);
   const maxTier = typeof spec.maxHousingTier === "number" && (spec.maxHousingTier | 0) === spec.maxHousingTier
     && spec.maxHousingTier >= 0 && spec.maxHousingTier < content.housing.tiers.length ? spec.maxHousingTier + 1 : 0;
+  const visitors = readVisitors(content, mission);
   return {
     seed: seed | 0,
     tick: start.startTick,
@@ -200,7 +202,8 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     knotMonths: new Int32Array(knotsOn.length),
     orderTerms: order.terms,
     orderGoods: order.goods,
-    visitors: readVisitors(content, mission),
+    visitors,
+    guests: readGuests(content, mission, visitors),
     rng: createRngState(seed | 0),
     grid,
     buildings: createBuildingStore(INITIAL_STORE_CAPACITY),

@@ -113,8 +113,8 @@ export interface SimBridge extends UiBridge {
   showRefusal(reasonKey: TextKey, x: number, y: number, params?: TextParams): void;
   /** Takes the refusal away before its time. */
   clearRefusal(): void;
-  /** Offers the undo of the last placement, or of the last clearing, for `undoChipSeconds` (FR-ROAD-08). */
-  offerUndo(nameKey: TextKey, hintKey?: TextKey): void;
+  /** Offers the undo of the last placement, or of the last clearing, for `undoChipSeconds` (FR-ROAD-08), and no longer than `stands` says that it would be taken. */
+  offerUndo(nameKey: TextKey, hintKey?: TextKey, stands?: () => boolean): void;
   clearUndo(): void;
   /** What the tool in hand would do here, shown beside the pointer; null takes it away. Sent with the next frame. */
   setHint(hint: HintSample | null): void;
@@ -229,7 +229,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   const holdOf = (city: ReturnType<SimView["city"]>, { hold, ifMonthBegan, most: max, founders }: ReturnType<SimView["arrivals"]>): Said => {
     const { migrationMinMood: min } = content.housing;
     // Nobody holds the founders back but the want of lots, and no month has to begin for them.
-    if (founders && ifMonthBegan === 0) return { holdKey: null, raiseKey: "ui.people.raise.founders" };
+    if (founders) return { holdKey: null, raiseKey: ifMonthBegan === 0 ? "ui.people.raise.founders" : "ui.people.raise.founders.go" };
     // "Nobody comes" and "no more come" are two sentences: the first is a trouble, the second is not.
     const some = ifMonthBegan > 0 ? ".some" : "";
     switch (hold) {
@@ -260,12 +260,14 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     turnMonth();
     const arrivals = view.arrivals();
     const treat = view.mission.treat();
+    const gift = view.mission.guestGift();
     return {
       came, left, familiesOnTheWay: arrivals.onTheWay, familiesDue: arrivals.due, founders: arrivals.founders, familiesIfMonthBegan: arrivals.ifMonthBegan,
       daysToMonth: calendar.daysPerMonth - view.date().dayIndex,
       mood: city.mood, minMood: content.housing.migrationMinMood, maxFamilies: arrivals.most,
       ...holdOf(city, arrivals),
       ...(treat === null ? {} : { treatDays: treat.daysLeft }),
+      ...(gift?.gift === "mood" ? { guestDays: gift.daysLeft } : {}),
     };
   };
   /** The purse against the Council's limit; null in a city without a purse. */
@@ -293,8 +295,10 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   let selection: SelectionRef | null = null;
   let followed: SelectionRef | null = null;
   let refusal: (RefusalSample & { readonly untilMs: number }) | null = null;
-  let undo: (UndoSample & { readonly untilMs: number }) | null = null;
+  let undo: (UndoSample & { readonly untilMs: number; readonly stands?: () => boolean }) | null = null;
   let confirm: ConfirmSample | null = null;
+  /** What a yes to the open question does, when the bridge itself has asked it; the shell's questions are the shell's. */
+  let onYes: (() => void) | null = null;
   let hint: HintSample | null = null;
   let draft: DraftSample | null = null;
 
@@ -451,7 +455,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       refusal = null;
       changed = true;
     }
-    if (undo !== null && nowMs >= undo.untilMs) {
+    if (undo !== null && (nowMs >= undo.untilMs || undo.stands?.() === false)) {
       undo = null;
       changed = true;
     }
@@ -740,13 +744,15 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     const good = content.goods[walkers.goodOf(slot)];
     const carriesKey = options.carriesKey?.(kind.id, (walkers.amount[slot] ?? 0) > 0) ?? null;
     // A caravan belongs to no building here: it comes from its own land, to the store it trades by (D_visiting_caravan).
-    const visit = view.mission.visitors();
+    // So do the guests from a far land (D_far_guests).
+    const guests = view.mission.guests();
+    const visit = view.mission.visitors() ?? guests;
     const visitor = visit?.walker === id;
     const store = visitor && visit.stage !== "leaving" ? view.buildings.slotOf(visit.store) : -1;
     return {
       // GAP: generated personal names (FR-WALK-05); the title is the walker kind for now.
       slot: "walker", titleKey: kind.nameKey, stateKey: null, reason: null, actions: ["follow"], ...(followed?.kind === "walker" && followed.id === id ? { following: true } : {}), roleKey: kind.nameKey,
-      home: visitor ? { nameKey: callerOf(content, view).homeKey, ref: null } : owner === undefined ? null : { nameKey: owner.nameKey, ref: { kind: "building", id: ownerId } },
+      home: visitor ? { nameKey: guests === null ? callerOf(content, view).homeKey : `guest.${kind.id}.home`, ref: null } : owner === undefined ? null : { nameKey: owner.nameKey, ref: { kind: "building", id: ownerId } },
       load: good === undefined ? { goodKey: null, amount: 0 } : { goodKey: good.nameKey, amount: walkers.amount[slot] ?? 0 },
       ...(carriesKey === null ? {} : { carriesKey }),
       targetKey: visitor ? (store < 0 ? "ui.inspector.walker.away" : (content.buildings[view.buildings.kind[store] ?? -1]?.nameKey ?? null)) : walkerTarget(slot),
@@ -758,6 +764,18 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     if (data?.slot !== "house" || target.resident === undefined) return data;
     const following = followed?.kind === "building" && followed.id === target.id && followed.resident === target.resident;
     return { ...data, actions: ["follow", ...data.actions], ...(following ? { following } : {}) };
+  };
+
+  const openConfirm = (request: Omit<ConfirmSample, "id">, yes: (() => void) | null): void => {
+    confirm = { ...request, id: nextId++ };
+    onYes = yes;
+    push();
+  };
+  const closeConfirm = (): void => {
+    onYes = null;
+    if (confirm === null) return;
+    confirm = null;
+    push();
   };
 
   return {
@@ -785,6 +803,12 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       shell.undoLast?.();
     },
     answerConfirm(accepted) {
+      if (onYes !== null) {
+        const yes = onYes;
+        closeConfirm();
+        if (accepted) yes();
+        return;
+      }
       shell.answerConfirm?.(accepted);
     },
     select(next) {
@@ -852,8 +876,8 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       refusal = null;
       push();
     },
-    offerUndo(nameKey, hintKey) {
-      undo = { nameKey, hotkey: caps.undo, untilMs: clock.now() + tunables.undoChipSeconds * 1000, ...(hintKey === undefined ? {} : { hintKey }) };
+    offerUndo(nameKey, hintKey, stands) {
+      undo = { nameKey, hotkey: caps.undo, untilMs: clock.now() + tunables.undoChipSeconds * 1000, ...(hintKey === undefined ? {} : { hintKey }), ...(stands === undefined ? {} : { stands }) };
       push();
     },
     clearUndo() {
@@ -869,15 +893,16 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       draft = next;
       push();
     },
-    askConfirm(request) {
-      confirm = { ...request, id: nextId++ };
-      push();
+    declineOrder() {
+      const order = view.mission.order();
+      if (order === null || order.answered || confirm !== null) return;
+      openConfirm({
+        titleKey: "ui.confirm.order.title", lines: [{ key: "ui.confirm.order.line", params: { units: order.asked } }],
+        acceptKey: "ui.confirm.order.accept", declineKey: "ui.confirm.order.decline",
+      }, () => loop.enqueue({ kind: "answerWareOrder", answer: "none" }));
     },
-    clearConfirm() {
-      if (confirm === null) return;
-      confirm = null;
-      push();
-    },
+    askConfirm: (request) => openConfirm(request, null),
+    clearConfirm: closeConfirm,
     sample,
     sampleNow: push,
     get samplesSent() {

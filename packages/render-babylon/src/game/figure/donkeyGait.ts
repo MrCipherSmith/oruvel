@@ -19,18 +19,18 @@ const TAU = Math.PI * 2;
 const wrap = (t: number): number => t - Math.floor(t);
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 /** A bump from 0 up to 1 and back between two moments of the loop. */
-const between = (t: number, from: number, to: number): number => {
+export const between = (t: number, from: number, to: number): number => {
   const share = (t - from) / (to - from);
   return share <= 0 || share >= 1 ? 0 : Math.sin(share * Math.PI) ** 2;
 };
 /** A stay: up within `edge`, held, and down again. */
-const held = (t: number, from: number, to: number, edge: number): number => smooth(Math.max(0, Math.min(1, (t - from) / edge))) * (1 - smooth(Math.max(0, Math.min(1, (t - to + edge) / edge))));
+export const held = (t: number, from: number, to: number, edge: number): number => smooth(Math.max(0, Math.min(1, (t - from) / edge))) * (1 - smooth(Math.max(0, Math.min(1, (t - to + edge) / edge))));
 
 /** How far a line from a joint down to the next is turned from hanging straight; ahead is less than 0. */
 const hang = (dy: number, dz: number): number => Math.atan2(-dz, -dy);
 
 /** Sets one leg so that its sole's middle is at (footY, footZ) and its joint in the trunk at `topY`. */
-function reach(pose: Pose, leg: number, topY: number, footY: number, footZ: number): void {
+export function reach(pose: Pose, leg: number, topY: number, footY: number, footZ: number): void {
   const spec = DONKEY_LEGS[leg];
   if (spec === undefined) return;
   const [topZ, kneeZ, soleZ] = spec.z;
@@ -56,7 +56,7 @@ function reach(pose: Pose, leg: number, topY: number, footY: number, footZ: numb
 }
 
 /** The longest a leg is let be, a hair under straight. */
-const legLength = (leg: number): number => {
+export const legLength = (leg: number): number => {
   const [topZ, kneeZ, soleZ] = DONKEY_LEGS[leg]?.z ?? [0, 0, 0];
   return (Math.hypot(LEG_TOP - LEG_KNEE, kneeZ - topZ) + Math.hypot(LEG_KNEE, soleZ - kneeZ)) * 0.992;
 };

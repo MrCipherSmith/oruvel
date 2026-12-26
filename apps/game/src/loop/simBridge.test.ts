@@ -325,6 +325,14 @@ describe("bridge panel state", () => {
     bridge.offerUndo("building.well.name");
     bridge.clearUndo();
     expect(last().undo).toBeNull();
+    // ... or until it would be refused (breaker D-7 of mission 2).
+    let unused = true;
+    bridge.offerUndo("building.well.name", undefined, () => unused);
+    run(1_000, 100);
+    expect(last().undo?.nameKey).toBe("building.well.name");
+    unused = false;
+    run(100, 100);
+    expect(last().undo).toBeNull();
   });
 
   it("carries tool, selection and confirmation, and passes the interface's requests to the shell", () => {
@@ -743,8 +751,14 @@ describe("the purse, the people and the plot's promise in the sample (browser ro
     const own = await loadContentFor("m02_clay_and_reed");
     const mission = own.missions[0] as MissionSpec;
     const sim = createSim(own, mapFromRows("bridge-strict", ROWS), { ...mission, id: "bridge-founders" } as never, 7);
-    const { last } = setup({ content: own, mission }, true, sim);
+    const { last, loop } = setup({ content: own, mission }, true, sim);
     expect(last().people).toMatchObject({ familiesDue: mission.foundingFamilies, founders: true, holdKey: null, raiseKey: "ui.people.raise.founders" });
+    // With lots by a road they are on their way day by day: nothing is said of the start of a month (breaker D-11 of mission 2).
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: rowPath(0, 13, 6) });
+    loop.enqueue({ kind: "placeLots", building: "house_lot", x0: 4, y0: 4, x1: 11, y1: 5 });
+    loop.frame();
+    expect(sim.view.city().vacancy).toBeGreaterThan(0);
+    expect(last().people).toMatchObject({ familiesDue: mission.foundingFamilies, founders: true, holdKey: null, raiseKey: "ui.people.raise.founders.go" });
   });
 
   it("when every place is taken, free places are the one thing", () => {

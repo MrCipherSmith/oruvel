@@ -2,17 +2,21 @@
 // systems/mission/visitors.ts and deal.ts): bread at a price, up to the load, the room of the stores and the
 // purse; "all" stops at what the town lacks until the harvest; the first sack is a gift, once;
 // it calls on a hungry town too; the books balance; and a save in the middle of a visit changes nothing.
+// AND IT BUYS HOUSEHOLD WARE (decision D_naveth_buys_wares), wherever that lies ready, of a town in debt too; a town
+// founded before it did is told so once.
 import { describe, expect, it } from "vitest";
 import type { MissionDef } from "@rc/content";
-import { createSim, loadSim, quoteDeal } from "../../packages/sim-core/src/index";
+import { MISSION_STATUSES, createSim, loadSim, quoteDeal } from "../../packages/sim-core/src/index";
 import type { Command, SimView, VisitorOffer, VisitorsAnswer } from "../../packages/sim-core/src/index";
 import { demolishArea, placeBuilding } from "./dsl";
 import { bookkeeper } from "./chain-town";
-import { AT, content2, mission2, purseTown, quiet2, shipped2, slotOf2 } from "./purse-town";
+import { AT, content2, mission2, onLine, purseTown, quiet2, shipped2, slotOf2 } from "./purse-town";
 import { MONTHS, TICKS_PER_DAY, TICKS_PER_YEAR, TOWN, content, foundTown, goodIndex, monthStart, sandboxMission, strictMission, tierIndex, townOf, townSlot, valley } from "./town";
 import type { Town } from "./town";
 
 const BARLEY = goodIndex("barley");
+const BASKETS = content2.goods.findIndex((good) => good.id === "baskets");
+const POTTERY = content2.goods.findIndex((good) => good.id === "pottery");
 const CALLER = content.walkers.kinds.findIndex((kind) => kind.id === "drover");
 const month = (id: string): number => MONTHS.indexOf(id);
 type Row = Record<string, unknown>;
@@ -82,13 +86,14 @@ function eve2(): Town {
 const inGranary2 = (town: Town): number => town.view.buildings.stock(slotOf2(town, AT.granary), BARLEY);
 
 describe("the terms", () => {
-  it("are copied into a town of mission 2 at its founding: the second year on, Sprout and Thresh, barley alone, and no purse", () => {
+  it("are copied into a town of mission 2 at its founding: the second year on, Sprout and Thresh, barley to sell, baskets and pottery to buy, one purse", () => {
     const shipped = content2.missions[0]?.visitors;
-    expect(shipped).toMatchObject({ fromYear: 2, fromMonth: month("sprout"), months: [month("sprout"), month("thresh")], waitDays: 24, stayDays: 48, residents: 50, buys: [], purseMost: 0 });
+    expect(shipped).toMatchObject({ fromYear: 2, fromMonth: month("sprout"), months: [month("sprout"), month("thresh")], waitDays: 24, stayDays: 48, residents: 50, purseFirst: 120, purseStep: 0, purseMost: 120 });
+    expect(shipped?.buys).toEqual([{ good: BASKETS, price: 5 }, { good: POTTERY, price: 6 }]);
     expect(shipped?.wares).toEqual([{ ...BREAD, good: content2.goods.findIndex((good) => good.id === "barley") }]);
     const town = townOf(createSim(content2, valley(20, 6, 14), { ...mission2(), visitors: shipped } as unknown as MissionDef, 11), content2);
     const { terms, months, buys, wares } = first(town.sim.serialize());
-    expect([terms.length, Array.from(months), buys.length, wares.length]).toEqual([8, [4, 8], 0, 8]);
+    expect([terms.length, Array.from(months), buys.length, wares.length]).toEqual([8, [4, 8], 4, 8]);
     expect(content2.walkers.kinds[town.view.mission.caller()]?.id).toBe("naveth_carter");
     // Another town, and one without a purse, are called on by nobody.
     expect(townOf(createSim(content, valley(20, 6, 14), { ...sandboxMission("fair"), visitors: (mission() as unknown as Row)["visitors"] } as unknown as MissionDef, 11)).view.mission.caller()).toBe(-1);
@@ -240,5 +245,192 @@ describe("a save", () => {
     expect(broken((one) => { first(one).giftGiven = 2; })).toThrow();
     expect(broken((one) => { first(one).wares[5] = 0; })).toThrow();
     expect(broken((one) => { first(one).wares[7] = 61; })).toThrow();
+  });
+});
+
+// ------------------------------------------------------------------ it buys household ware
+
+/** Beside the street of the town of mission 2, where nothing else stands. */
+const SHOP = { basket_weaver: [1, 5], kiln: [4, 5], trading_court: [7, 5], goods_yard: [10, 4] } as const;
+type ShopKind = keyof typeof SHOP;
+type Held = Partial<Record<ShopKind, readonly [baskets: number, pottery: number]>>;
+const EARLY = { ...shipped2.visitors, fromYear: 1, residents: 10 };
+/** What the same caravan was before it bought anything. */
+const BEFORE = { ...EARLY, buys: [], purseFirst: 0, purseMost: 0 };
+
+const altered = (town: Town, change: (doc: Doc) => void): Town => {
+  const doc = town.sim.serialize();
+  change(doc);
+  return townOf(loadSim(quiet2, doc), quiet2);
+};
+/** The named buildings with so much ware in each, and a purse. */
+function holding(town: Town, held: Held, funds: number): Town {
+  return altered(town, (doc) => {
+    doc.city.funds = funds;
+    const cells = doc.stores.stock;
+    const rows = Array.from(cells.slots, (at, i) => [at, cells.columns[i] as number, cells.values[i] as number]).filter(([, good]) => good !== BASKETS && good !== POTTERY);
+    for (const kind of Object.keys(held) as ShopKind[]) (held[kind] ?? []).forEach((units, i) => { if (units > 0) rows.push([slotOf2(town, SHOP[kind]), i === 0 ? BASKETS : POTTERY, units]); });
+    rows.sort((a, b) => (a[0] as number) - (b[0] as number) || (a[1] as number) - (b[1] as number));
+    cells.slots = Int32Array.from(rows, (row) => row[0] as number);
+    cells.columns = Uint8Array.from(rows, (row) => row[1] as number);
+    cells.values = Uint16Array.from(rows, (row) => row[2] as number);
+  });
+}
+/** Naveth's caravan stands in the town, which has these buildings, switched off so that nothing is made meanwhile, and this ware. */
+function visitedWith(held: Held, funds: number, more: object = {}): Town {
+  const town = purseTown({ visitors: EARLY, ...more });
+  const kinds = Object.keys(held) as ShopKind[];
+  expect(town.order(...kinds.flatMap((kind): Command[] => [placeBuilding(kind, ...SHOP[kind]), { kind: "switchBuilding", x: SHOP[kind][0], y: SHOP[kind][1], on: false }]))).toEqual([]);
+  town.run(monthStart("sprout") - TICKS_PER_DAY + 1);
+  standing(town);
+  return holding(town, held, funds);
+}
+const sells = (town: Town, row = 0): VisitorOffer["sells"][number] => offer(town).sells[row] as VisitorOffer["sells"][number];
+const quote = (town: Town, ...units: number[]) => quoteDeal(offer(town), units, []);
+const sell = (baskets: number, pottery = 0): Command => ({
+  kind: "tradeWithVisitors", buy: [], sell: [{ good: "baskets", units: baskets }, { good: "pottery", units: pottery }].filter(({ units }) => units > 0),
+});
+const heldAt = (town: Town, kind: ShopKind, good = BASKETS): number => town.view.buildings.stock(slotOf2(town, SHOP[kind]), good);
+
+describe("a town in debt that has baskets", () => {
+  it("sells them out of the weaver's shop, with no yard, no court and no hand at work: \"all\" is all, and the rings go to the purse", () => {
+    const town = visitedWith({ basket_weaver: [24, 0] }, -300);
+    expect(sells(town)).toMatchObject({ inStore: 24, at: [0, 24, 0], carried: false, homes: 0, goal: 0, forOrder: false });
+    expect(quote(town).sells[0]).toMatchObject({ all: 24, most: 24, short: null });
+    expect(town.order(sell(24))).toEqual([]);
+    expect([town.view.funds, heldAt(town, "basket_weaver"), offer(town).theirs]).toEqual([-180, 0, 0]);
+    expect(onLine(town.view, "ledger.trade").thisYear).toBe(120);
+    // With the debt at its limit no yard could be built; now one can.
+    expect(town.order(placeBuilding("goods_yard", ...SHOP.goods_yard))).toEqual([]);
+  });
+
+  it("is not told to wait for a deed it cannot do; with a yard the deed is what \"all\" leaves untouched", () => {
+    const steps = { councilSteps: [{ kind: "stock", good: BASKETS, atLeast: 20, rings: 200 }] };
+    expect(quote(visitedWith({ basket_weaver: [15, 0] }, -300, steps)).sells[0]).toMatchObject({ all: 15 });
+    const yard = visitedWith({ basket_weaver: [15, 0], goods_yard: [0, 0] }, -300, steps);
+    expect([sells(yard).goal, quote(yard).sells[0]?.all, quote(yard, 15).sells[0]?.short]).toEqual([20, 0, { of: "goal", units: 20 }]);
+    // A warning and no bar.
+    expect(yard.order(sell(15))).toEqual([]);
+  });
+
+  it("buys barley for what the ware brings, and for no more", () => {
+    const town = visitedWith({ basket_weaver: [24, 0] }, -300);
+    const deal = (units: number): Command => ({ ...sell(8), buy: [{ ware: "good", units }] }) as Command;
+    expect(town.order(deal(11))).toEqual(["reject.visitors.ourPurse"]);
+    expect(town.order(deal(10))).toEqual([]);
+    expect([town.view.funds, offer(town).theirs]).toEqual([-300, 120]);
+  });
+});
+
+describe("household ware for the caravan", () => {
+  it("is counted where it lies ready and taken from the yard first, then from the workshops, from the court last", () => {
+    const town = visitedWith({ goods_yard: [5, 0], basket_weaver: [6, 0], trading_court: [7, 0] }, 100);
+    expect(sells(town)).toMatchObject({ inStore: 18, at: [5, 6, 7], carried: true });
+    expect(town.order(sell(8))).toEqual([]);
+    expect([heldAt(town, "goods_yard"), heldAt(town, "basket_weaver"), heldAt(town, "trading_court")]).toEqual([0, 3, 7]);
+    expect(town.order(sell(11))).toEqual(["reject.visitors.stores"]);
+    expect(town.order(sell(10))).toEqual([]);
+    expect(sells(town).inStore).toBe(0);
+  });
+
+  it("is held by their purse, which comes with as much every time", () => {
+    const town = visitedWith({ goods_yard: [60, 60] }, 0);
+    expect(town.order(sell(25))).toEqual(["reject.visitors.theirPurse"]);
+    expect(town.order(sell(12, 10))).toEqual([]);
+    expect([town.view.funds, offer(town).theirs]).toEqual([120, 0]);
+    gone(town);
+    expect(first(town.sim.serialize()).purseNext).toBe(120);
+  });
+
+  it("\"all\" leaves the homes what they lack, which a court brings them", () => {
+    // Every home here is a hut that needs baskets to become a cottage: full shelves are four months of them.
+    const town = altered(visitedWith({ goods_yard: [40, 0], trading_court: [0, 0] }, 100), (doc) => {
+      const tier = doc.buildings.columns["tier"] as Uint8Array;
+      for (let i = 0; i < tier.length; i++) if (((doc.buildings.columns["residents"] as Uint8Array)[i] ?? 0) > 0) tier[i] = tierIndex("mud_hut");
+    });
+    const { homes } = sells(town);
+    expect(homes).toBe(Math.ceil((town.view.city().population * quiet2.housing.larderMaxMonths) / quiet2.housing.goodResidentsPerUnitMonth));
+    expect(homes).toBeGreaterThan(0);
+    const all = Math.min(24, 40 - homes);
+    expect(quote(town).sells[0]).toMatchObject({ all });
+    const past = 41 - homes;
+    expect(quoteDeal({ ...offer(town), theirs: 9999 }, [past], []).sells[0]?.short).toEqual({ of: "homes", units: 1 });
+  });
+
+  it("\"all\" leaves what is owed on an order taken on, whichever of the wares fills it", () => {
+    const at = { food: false, eaten: 0, homes: 0, carried: true, goal: 0, question: 0, forOrder: true } as const;
+    const two = (owed: number): VisitorOffer => ({
+      theirs: 9999, ours: 0, owed, buys: [], sells: [{ ...at, good: BASKETS, price: 5, inStore: 40, at: [40, 0, 0] }, { ...at, good: POTTERY, price: 6, inStore: 30, at: [30, 0, 0] }],
+    });
+    expect(quoteDeal(two(30), [], []).sells.map((row) => row.all)).toEqual([40, 30]);
+    // With the baskets gone the pots are the order's, and the other way round.
+    expect(quoteDeal(two(30), [40, 0], []).sells.map((row) => [row.all, row.short])).toEqual([[40, null], [0, null]]);
+    expect(quoteDeal(two(30), [40, 5], []).sells.map((row) => row.short)).toEqual([{ of: "order", units: 5 }, { of: "order", units: 5 }]);
+    expect(quoteDeal(two(50), [], []).sells.map((row) => row.all)).toEqual([20, 20]);
+    expect(quoteDeal(two(50), [20], []).sells.map((row) => row.all)).toEqual([20, 0]);
+    expect(quoteDeal(two(100), [], []).sells.map((row) => row.all)).toEqual([0, 0]);
+  });
+
+  it("keeps the book of goods whole, and brings less than the order pays", () => {
+    const town = visitedWith({ goods_yard: [12, 3] }, 0);
+    const book = bookkeeper(town, quiet2);
+    expect(town.order(sell(7, 2))).toEqual([]);
+    book.check();
+    book.run(monthStart("sickle"));
+    expect([book.sum.sold[BASKETS], book.sum.sold[POTTERY]]).toEqual([7, 2]);
+    for (const { good, price } of shipped2.visitors?.buys ?? []) expect(price * 100).toBeLessThan((quiet2.goods[good]?.basePrice ?? 0) * (shipped2.wareOrder?.pricePercent ?? 0));
+  });
+
+  it("does not move the caravan: it stands by the granary though a goods yard is older", () => {
+    const town = visitedWith({ goods_yard: [1, 0] }, 0);
+    const store = town.view.buildings.slotOf(visit(town)?.store ?? -1);
+    expect(store).toBe(slotOf2(town, AT.granary));
+  });
+});
+
+describe("a town founded before the caravan bought anything", () => {
+  const LET: Command = { kind: "letVisitorsBuy" };
+  const old = (): Town => {
+    const town = purseTown({ visitors: BEFORE });
+    expect(town.order(placeBuilding("basket_weaver", ...SHOP.basket_weaver))).toEqual([]);
+    town.run(monthStart("sprout") - TICKS_PER_DAY + 1);
+    return town;
+  };
+
+  it("is given what the mission says today, once, and is the town it would have been", () => {
+    const town = old();
+    expect([town.view.mission.canLetBuy(), town.order(LET)]).toEqual([null, []]);
+    expect(town.eventsOf("visitorsBuy")).toMatchObject([{ standing: false, purse: 120 }]);
+    expect([town.view.mission.canLetBuy(), ...town.order(LET)]).toEqual(["reject.visitors.buying", "reject.visitors.buying"]);
+    const young = purseTown({ visitors: EARLY });
+    expect(young.order(placeBuilding("basket_weaver", ...SHOP.basket_weaver))).toEqual([]);
+    young.run(town.view.tick);
+    expect(young.view.mission.canLetBuy()).toBe("reject.visitors.buying");
+    expect(young.sim.serialize().systems).toEqual(town.sim.serialize().systems);
+    for (const one of [town, young]) standing(one);
+    expect(offer(town)).toEqual(offer(young));
+  });
+
+  it("sells to a caravan that stands there already, and goes on from a save as it is", () => {
+    const town = old();
+    standing(town);
+    expect(offer(town)).toMatchObject({ theirs: 0, sells: [] });
+    const now = holding(town, { basket_weaver: [24, 0] }, -300);
+    expect(now.order(LET)).toEqual([]);
+    expect(now.eventsOf("visitorsBuy")).toMatchObject([{ standing: true }]);
+    const other = townOf(loadSim(quiet2, now.sim.serialize()), quiet2);
+    for (const one of [now, other]) {
+      expect(offer(one)).toMatchObject({ theirs: 120, sells: [{ inStore: 24 }, { inStore: 0 }] });
+      expect(one.order(sell(20))).toEqual([]);
+      expect(one.view.funds).toBe(-200);
+      nextDay(one, 250);
+    }
+    expect(other.sim.hash()).toBe(now.sim.hash());
+  });
+
+  it("nobody else is: not another caravan's town, nor one nobody calls on, nor one that was lost", () => {
+    expect(visited().view.mission.canLetBuy()).toBe("reject.visitors.buying");
+    expect(purseTown({ visitors: null }).view.mission.canLetBuy()).toBe("reject.visitors.buying");
+    expect(altered(old(), (doc) => { doc.city.townStood = 1; doc.city.missionStatus = MISSION_STATUSES.indexOf("lost"); }).view.mission.canLetBuy()).toBe("reject.visitors.buying");
   });
 });

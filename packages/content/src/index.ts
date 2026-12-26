@@ -1,5 +1,5 @@
 export type {
-  LaterVisitorsDef, VisitorsDef,
+  GuestChoiceDef, GuestPeopleDef, GuestsDef, LaterVisitorsDef, VisitorsDef,
   BuildingKindDef, BuildingRole, CalendarDef, ClosureDef, ContentDb, CropDef, EconomyDef, FloodCurvePoint,
   FloodDef, FloodStrengthDef, GoalDef, GoodCategory, GoodDef, HousingDef, HousingTierDef, LabourDef, MissionSpec,
   MonthDef, MoodDef, PatrolDef, PlanBuildingDef, PlanPlotDef, PlanRoadDef, PlotDef, RawContent, ReferencePlanDef, RiskDef,
@@ -25,7 +25,7 @@ export {
 } from "./figures";
 export { PACK_DONKEY, PORTRAIT_POSES, compilePortraits, loadPortraits, rawPortraits, type PortraitDef, type PortraitPerson, type PortraitPose, type PortraitsDef } from "./portraits";
 export { compileDesignCap, loadDesignCap, type DesignCapDef } from "./designCap";
-export { compilePackAnimals, loadPackAnimals, rawPackAnimals, type PackAnimalsDef, type PackYard } from "./packAnimals";
+export { PACK_BODIES, compilePackAnimals, loadPackAnimals, rawPackAnimals, type PackAnimalsDef, type PackBody, type PackYard } from "./packAnimals";
 export { STREET_ERRANDS, compileStreetLife, loadStreetLife, rawStreetLife } from "./streetLife";
 export {
   SIGN_FORMS, SIGN_KINDS, SIGN_PICTURES, compileSignPictures, loadSignPictures, rawSignPictures, triangulate,

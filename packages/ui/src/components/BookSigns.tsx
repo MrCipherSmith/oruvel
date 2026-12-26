@@ -6,6 +6,7 @@
 import type { BookSign } from "../refbook";
 import * as store from "../store";
 import styles from "./BookSigns.module.css";
+import { BuildingSign } from "./BuildingSign";
 import { RING, arcPath, levelPath, monthTicks, point, seasonArcs } from "./yearRingGeometry";
 
 /** The year as the dial in the status row shows it: its seasons, the river inside them, the hand. */
@@ -138,7 +139,10 @@ function Debt() {
   );
 }
 
-const SIGNS: Readonly<Record<BookSign, () => preact.JSX.Element>> = { year: Year, place: Place, map: Valley, flood: Flood, rings: Rings, deeds: Deeds, question: Question, debt: Debt };
+/** The sign that stands over them on the map. */
+const Guests = () => <BuildingSign kind="guests" class={styles.sign} />;
+
+const SIGNS: Readonly<Record<BookSign, () => preact.JSX.Element>> = { year: Year, place: Place, map: Valley, flood: Flood, rings: Rings, deeds: Deeds, question: Question, debt: Debt, guests: Guests };
 
 export function Sign({ sign }: { readonly sign: BookSign }) {
   const Drawn = SIGNS[sign];

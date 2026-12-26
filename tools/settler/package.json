@@ -24,9 +24,11 @@
     "caravan-scenes": "tsx src/cli/caravan-scenes.ts",
     "own-caravan-scenes": "tsx src/cli/own-caravan-scenes.ts",
     "later-caravan-scenes": "tsx src/cli/later-caravan-scenes.ts",
+    "far-guests-scenes": "tsx src/cli/far-guests-scenes.ts",
     "purse": "tsx src/cli/purse.ts",
     "upkeep": "tsx src/cli/upkeep.ts",
     "crown": "tsx src/cli/crown.ts",
+    "guests": "tsx src/cli/guests.ts",
     "early": "tsx src/cli/early.ts",
     "scenes2": "tsx src/cli/scenes2.ts",
     "harvest": "tsx src/cli/harvest.ts"

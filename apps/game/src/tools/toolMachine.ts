@@ -499,6 +499,9 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
       lastPlacement = null;
       clearingOffered = batch.kind === "demolish" && sink.offerClearingUndo?.() === true;
       if (!clearingOffered) sink.offerUndo(null);
+    } else if (batch.kind === "undo") {
+      // What was placed is in use: the chip goes with the refusal (breaker D-7 of mission 2). The placement is kept, so that asking again gives the same reason.
+      sink.offerUndo(null);
     }
     const refused = batch.rejection;
     // Nothing was placed after all: the tile is aimed at as before.
@@ -592,12 +595,14 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
       show();
     },
     letGoOffMap() {
-      const given = gesture !== null && plan()?.preview.valid === true;
+      // Whatever lay under its last tile: on the way to a plate the pointer often passes over a
+      // house, and the word of that refusal goes away with the ghost (D_breaker_mission_2).
+      const begun = gesture !== null;
       gesture = null;
       // Nothing is aimed at until the pointer is over the map again: the word stays until then.
       hoverTile = null;
       show();
-      if (given) sink.refuse(SHELL_REASONS.letGoOffMap, null);
+      if (begun) sink.refuse(SHELL_REASONS.letGoOffMap, null);
     },
     click(tile) {
       sink.select(tile === null ? null : world.thingAt(tile));

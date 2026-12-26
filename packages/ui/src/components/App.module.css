@@ -283,6 +283,18 @@
 }
 
 /*
+ * A narrow full window (under 60rem): beside a dock in the middle each cell was 134 px at
+ * 800 px, too little for the undo chip's words. The right cell takes most of what the dock
+ * leaves and the dock stands left of the middle. Shares, not a least width: a larger interface
+ * scale then still fits the window.
+ */
+@container (max-width: 60rem) {
+  :global(html[data-rc-window="full"]) .dockRow {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 4fr);
+  }
+}
+
+/*
  * A low window (under 500 px of height; the shell marks it, see theme.css). A phone held
  * sideways showed 826 x 256 px in a browser tab: the rows of the wide arrangement alone are
  * taller than that. Here the top bar is one row and as low as the time control, every row

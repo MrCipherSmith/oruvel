@@ -11,7 +11,7 @@ import { isWorking, kindOf } from "../systems/city/rules";
 import { ANNAL_FIELDS, ANNAL_WIDTH, annalRows } from "../systems/mission/annals";
 import type { AnnalField } from "../systems/mission/annals";
 import { serviceAllowed } from "../systems/mission/mission";
-import { canCatchFire } from "../systems/risk/fire";
+import { canCatchFire, fireRise } from "../systems/risk/fire";
 import { countHomes, emptyHealth, healthOf, inCare, sickLimit, sicknessOn } from "../systems/risk/health";
 import { wearOn, wearRise } from "../systems/risk/wear";
 
@@ -125,7 +125,7 @@ function coverOf(ctx: SimContext, care: CareKind, service: number): CoverAnswer 
       isMissed = !inCare(ctx, i);
       need = (isMarked ? 1000 : 0) + (b.residents[i] as number);
     } else {
-      const rise = care === "fire" ? (canCatchFire(content, b, i) ? kind.fireRisePerMonth : 0) : wearRise(ctx, i);
+      const rise = care === "fire" ? (canCatchFire(content, b, i) ? fireRise(ctx, kind) : 0) : wearRise(ctx, i);
       if (rise === 0) continue;
       need = (care === "fire" ? b.fireRisk[i] : b.wear[i]) as number;
       isMarked = need >= content.risk.markerAt;

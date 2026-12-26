@@ -2,6 +2,7 @@
 import type { SimContext } from "../kernel/state";
 import { dayOfTick } from "../systems/city/rules";
 import type { VisitorOffer } from "../systems/mission/deal";
+import { peopleNow } from "../systems/mission/guest-state";
 import { TERM_WALKER, VISIT_COMING, VISIT_LEAVING, VISIT_STANDING, callerNow, treatMoodOf } from "../systems/mission/visitor-state";
 import { offerOf } from "../systems/mission/visitors";
 
@@ -35,7 +36,8 @@ export function visitorsAnswer(ctx: SimContext): VisitorsAnswer | null {
   const { state, content } = ctx;
   const v = state.visitors;
   const stage = v.stage === VISIT_COMING ? "coming" : v.stage === VISIT_STANDING ? "standing" : v.stage === VISIT_LEAVING ? "leaving" : null;
-  if (stage === null) return null;
+  // Guests from far lands have their own answer (guests.ts).
+  if (stage === null || peopleNow(state.guests, v) !== null) return null;
   const daysLeft = v.lastDay === 0 ? 0 : v.lastDay + 1 - dayOfTick(content, state.tick);
   return {
     stage, walker: v.walkerPlusOne - 1, store: v.storePlusOne - 1, lastDay: v.lastDay, daysLeft: daysLeft > 0 ? daysLeft : 0,
@@ -43,14 +45,20 @@ export function visitorsAnswer(ctx: SimContext): VisitorsAnswer | null {
   };
 }
 
-/** Index of the walker kind of the caravan whose visit this is, or was last, by the town's own terms; -1 where none calls. */
+/**
+ * Index of the walker kind of the caravan whose visit this is, or was last, by the town's own terms; -1 where none
+ * calls. After guests from far lands it is the town's first caravan: guests are no caravan and have no shop.
+ */
 export function callerKind(ctx: SimContext): number {
-  return callerNow(ctx.state.visitors)?.terms[TERM_WALKER] ?? -1;
+  const v = ctx.state.visitors;
+  const now = callerNow(v);
+  const caravan = now !== null && now.months.length === 0 ? v.callers.find(({ months }) => months.length > 0) : now;
+  return caravan?.terms[TERM_WALKER] ?? -1;
 }
 
-/** Who calls on this town, by the town's own terms. */
+/** The caravans that call on this town, by the town's own terms; guests from far lands are not among them. */
 export function callerAnswers(ctx: SimContext): CallerAnswer[] {
-  return ctx.state.visitors.callers.map(({ terms, months }) => ({ walkerKind: terms[TERM_WALKER] as number, months: Array.from(months) }));
+  return ctx.state.visitors.callers.filter(({ months }) => months.length > 0).map(({ terms, months }) => ({ walkerKind: terms[TERM_WALKER] as number, months: Array.from(months) }));
 }
 
 export function treatAnswer(ctx: SimContext): TreatAnswer | null {

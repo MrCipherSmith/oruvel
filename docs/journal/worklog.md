@@ -445,3 +445,27 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - Missions 3 to 6 can be prepared side by side (`D_draft_missions`): `tools/drafts` lays a draft over mission 2 for the
   scripted settler and for the development server, so it is played in the real game while the game's packages stay as they
   are. Four branches hold a brief, limits, acceptance rules and a starting point each. No rule, save or text of the game changed.
+- The breaker's finds D-1 to D-11 in mission 2 are repaired on `fix/breaker-mission-2` (`D_breaker_mission_2`): a drag let
+  go over a plate says so, each vendor's round is drawn as a way of its own, the guide asks for the six lots the founders
+  fill, the tables of tax and wages count what the purse can pay, refusing the yearly order asks first, paving over a
+  path in use can be undone, and five smaller ones. That founders take a lot each was built, measured and dropped:
+  the evening builder's town waited longer with it. No new saved state; the golden replay of mission 2 made anew for the
+  vendors' ways alone. D-12 and D-13 followed on the new look: "undo" has room for its words at 800x600, and no sign's words
+  lie over the reason why something was not done (`pnpm shot --keys --only narrow`).
+- Naveth's caravan buys baskets and pottery on `feat/naveth-buys-wares` (`D_naveth_buys_wares`, FR-TRAD-13), after the owner could sell nothing in a town in debt.
+  Ware is sold where it lies ready, out of a full workshop too, at 5 and 6 rings from a purse of 120 a visit; "All" leaves what the homes, the
+  Council's deed and the order need. A town in progress gets it once, by the command `letVisitorsBuy`; the save version stays 16. The golden replay of
+  mission 2 changed by its data alone. A town the owner sent sells its 24 baskets at the next visit and comes from -300 to -180 rings; without more
+  hands and tax it falls back within two years. Over 20 towns a plan the victory comes when it came before, and workshops built for the caravan
+  win no more towns. The walk `pnpm shot --own-caravan` has a town in debt now.
+- The guests from far lands are built on `feat/far-guests` (`D_far_guests`, FR-TRAD-14, delivery 3 of
+  `docs/planning/caravans-of-own-towns.md`): three peoples, one at a time, once in 3 to 5 years from year 3 of mission 2 on, each with a friendly
+  choice of two or none. The first runs showed that guests in Sickle made Naveth's grain late, so they come in Firstwater now.
+  Advice on the water in the fields took the place of the flood foretold, which belongs to mission 3. Over 40 towns no choice is better than
+  the other and the victory stays where it was. Save version 17; mission 1 keeps its hashes. Several callers may wait outside a town.
+  The figures are placeholders; `docs/design/far-guests.md` is the sheet for drawing them. New walk: `pnpm shot --far-guests`.
+- The three peoples from far lands are drawn on the same branch (`D_far_guests_figures`): the placeholders, listed in the last section of
+  `docs/design/far-guests.md`, are gone. Each has a shape of its own, clothes, something that goes with them (a woolly animal, a cart, goats), a
+  greeting and a portrait; the sapling is a young tree with a sign that it was given. Two palette slots were added. Pictures only: rules, saves,
+  texts and hashes are the same. Found by looking: the coat of pockets read as chequered cloth, the sapling's foot was inside the granary's platform,
+  and the disc on its stick faced the ground. All three are mended.

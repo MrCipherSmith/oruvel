@@ -131,6 +131,12 @@ Plays: the order's time is up and a part of it was sent.
 
 Plays: the last day answered for the steward.
 
+### `herald.own.order.refused`
+
+> Вы отказали Навефу. Через год он спросит снова, штук: {units}.
+
+Plays: the steward declined the order and said yes to the question whether to decline (`own.order.refused`).
+
 ### `herald.own.wave.came`
 
 > Пришли обещанные семьи: {families} из {announced}.

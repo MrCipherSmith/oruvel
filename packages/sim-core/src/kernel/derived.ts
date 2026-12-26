@@ -27,6 +27,7 @@ import { createFamilyRouter } from "../routing/familyroute";
 import type { FamilyRouter } from "../routing/familyroute";
 import { createTakerSearch } from "../routing/takers";
 import type { TakerSearch } from "../routing/takers";
+import { stampTrees } from "../systems/mission/trees";
 import { buildDesirability } from "../systems/desirability/desirability";
 import { buildFloodLayer, restingLevelSteps } from "../systems/flood/flood";
 import { floodRulesFor } from "../systems/flood/params";
@@ -129,6 +130,7 @@ export function rebuildDerivedLayers(state: SimState, derived: Derived, content:
   buildFloodLayer(state.grid, derived.flood, derived.floodLevelSteps, layers.flood);
   derived.regionCount = buildRegions(state.grid, derived.walkable, layers.region, derived.stack);
   buildDesirability(state.grid, state.buildings, content, layers.desirability);
+  stampTrees(state, state.grid, layers.desirability);
   derived.roads.roadVersion += 1;
 }
 
@@ -210,7 +212,11 @@ export function checkDerived(state: SimState, derived: Derived, content: Content
     const fresh = emptyLayerLike(live);
     switch (name) {
       case "flood": buildFloodLayer(grid, derived.flood, levelSteps, fresh as Uint8Array); break;
-      case "desirability": buildDesirability(grid, state.buildings, content, fresh as Int16Array); break;
+      case "desirability": {
+        buildDesirability(grid, state.buildings, content, fresh as Int16Array);
+        stampTrees(state, grid, fresh as Int16Array);
+        break;
+      }
       case "region": {
         const count = buildRegions(grid, derived.walkable, fresh as Uint16Array, new Int32Array(live.length));
         if (count !== derived.regionCount) problems.push(`region: ${String(derived.regionCount)} regions counted, a rebuild gives ${String(count)}`);

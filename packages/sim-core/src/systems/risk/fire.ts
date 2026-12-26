@@ -38,6 +38,7 @@ import { RUIN_REBUILT, RUIN_RUBBLE } from "../../entities/buildings";
 import type { BuildingStore } from "../../entities/buildings";
 import { NO_ENTITY, idOfSlot, resolveId } from "../../entities/stores";
 import { SimInvariantError } from "../../kernel/errors";
+import { ticksPerMonth } from "../../kernel/calendar";
 import { chance, rngStreamIndex } from "../../kernel/rng";
 import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext } from "../../kernel/state";
@@ -48,6 +49,7 @@ import {
   ANNAL_BURNT_HOUSES, ANNAL_BURNT_OTHERS, ANNAL_BURNT_STORES, ANNAL_FIRES, ANNAL_FIRES_OUT, ANNAL_FIRES_SPREAD, ANNAL_LEFT_FIRE, ANNAL_MARKED,
   ANNAL_REBUILT, tally,
 } from "../mission/annals";
+import { GIFT_SLOW_FIRE, giftNow } from "../mission/guest-state";
 import { LEDGER_REPAIRS, book } from "../mission/mission";
 import { questionFire } from "../mission/question";
 import { turnToRubble } from "./rubble";
@@ -79,6 +81,19 @@ function ignite(ctx: SimContext, slot: number, spreadFrom: number): void {
   });
 }
 
+/**
+ * Points of fire risk a building of a kind gathers this month. With the lamps of guests from far (systems/mission/guests.ts)
+ * it is that share less; what a month cannot give in whole points the next months make up.
+ */
+export function fireRise(ctx: SimContext, kind: BuildingKindDef): number {
+  const { state, content } = ctx;
+  const share = 100 - giftNow(state.guests, GIFT_SLOW_FIRE, state.tick);
+  if (share === 100) return kind.fireRisePerMonth;
+  const month = (state.tick / ticksPerMonth(content.calendar)) | 0;
+  const upTo = (months: number): number => ((months * kind.fireRisePerMonth * share) / 100) | 0;
+  return upTo(month + 1) - upTo(month);
+}
+
 function raiseRisk(ctx: SimContext, phase: number, period: number): void {
   const state = ctx.state;
   const b = state.buildings;
@@ -91,7 +106,8 @@ function raiseRisk(ctx: SimContext, phase: number, period: number): void {
     }
     const kind = kindOf(ctx.content, b, i);
     const before = b.fireRisk[i] as number;
-    const now = before + kind.fireRisePerMonth > risk.eventAt ? risk.eventAt : before + kind.fireRisePerMonth;
+    const rise = fireRise(ctx, kind);
+    const now = before + rise > risk.eventAt ? risk.eventAt : before + rise;
     b.fireRisk[i] = now;
     if (before < risk.markerAt && now >= risk.markerAt) {
       tally(state, ANNAL_MARKED, 1);

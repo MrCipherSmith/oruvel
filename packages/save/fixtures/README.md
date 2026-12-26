@@ -29,6 +29,9 @@ saves players have.
 | `v16-scripted-city.rcsave` | 16 | `pnpm --filter @rc/save fixture` | the same city as at version 15. Its one caravan is now the first of a list of callers |
 | `v16-mission-2.rcsave` | 16 | `pnpm --filter @rc/settler own-caravan-scenes`, then `pnpm --filter @rc/save fixture mission-2 --from <folder>/own-bought.rcsave` | the same kind of town of mission 2 as at version 15 |
 | `v16-naveth-visited.rcsave` | 16 | `pnpm --filter @rc/settler later-caravan-scenes`, then `pnpm --filter @rc/save fixture naveth-visited --from <folder>/later-traded.rcsave` | a won town of mission 1 that is governed on and has two callers: the caravan from Soku Bend stands by the granary, barley was sold to it and pottery bought, and the other caravan waits outside until it has gone |
+| `v17-scripted-city.rcsave` | 17 | `pnpm --filter @rc/save fixture` | the same city as at version 16. No guests come to it: the new section is empty |
+| `v17-mission-2.rcsave` | 17 | `pnpm --filter @rc/settler own-caravan-scenes`, then `pnpm --filter @rc/save fixture mission-2 --from <folder>/own-bought.rcsave` | the same kind of town of mission 2 as at version 16. Its three peoples have not come yet |
+| `v17-guests-mission-2.rcsave` | 17 | `pnpm --filter @rc/settler far-guests-scenes`, then `pnpm --filter @rc/save fixture guests-mission-2 --from <folder>/guests-planted.rcsave` | a town of mission 2 in year 4 with the Dorruvan by its granary: 20 units of barley were given to them and the sapling stands. The tool wrote down that the other two peoples had been there, so that these are the ones who come |
 
 All of it is this project's own: a map and a list of orders written for this purpose.
 

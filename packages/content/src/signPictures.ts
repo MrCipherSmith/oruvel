@@ -17,8 +17,8 @@ import { asArray, asId, asObject, ContentError, rejectUnknownKeys, requireNote }
 export const SIGN_KINDS = ["noHands", "noRoad", "fireRisk", "noGoods", "worn", "sick"] as const;
 export type SignKind = (typeof SIGN_KINDS)[number];
 
-/** Every sign that has a picture: those over buildings, and the one over a caravan at the granary, which is no trouble (D_visiting_caravan). */
-export const SIGN_PICTURES = [...SIGN_KINDS, "caravan"] as const;
+/** Every sign that has a picture: those over buildings, and the one over a caravan at the granary, which is no trouble (D_visiting_caravan), and the one over guests from a far land (D_far_guests). */
+export const SIGN_PICTURES = [...SIGN_KINDS, "caravan", "guests"] as const;
 export type SignPictureKind = (typeof SIGN_PICTURES)[number];
 
 /** A full sign, or the small one of a building that waits behind others for the same thing. */

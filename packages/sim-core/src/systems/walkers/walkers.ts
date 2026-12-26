@@ -10,7 +10,7 @@
 // SEVERAL AT ONCE. A kind with `patrolWalkers` above 1 (a trading court: two vendors, FR-WALK-08)
 // sends the next one that many times as often, while a place on the streets is free, so its
 // rounds overlap instead of leaving side by side. Its vendors share one memory of where they
-// walked, the building's trace list: the second keeps off the streets the first has just done.
+// walked: the second keeps off the streets the first has just done (`walkedLately`).
 //
 // A patrol walker needs `walkers.ticksPerTile` ticks per tile. On each tile it serves the
 // houses around it (below), then picks the next road tile among the four neighbours: never
@@ -32,7 +32,11 @@
 // the last unit is given whole (decision D_m2_chains).
 //
 // TRACES. The tiles of each patrol, out and home, are kept per building for its last
-// `traceCount` patrols (state.traces), so the inspector can show why a street is missed.
+// `traceCount` patrols (state.traces), so the inspector can show why a street is missed. Every
+// walker writes into the trace of its own patrol, so that two vendors who are out together leave
+// two ways and not one that jumps between them (decision D_breaker_mission_2). Which trace is a
+// walker's own is not saved: it is the one that is as long as the way it has walked and ends on
+// the tile it came from (`traceOf`).
 //
 // DESTINATION WALKERS (carters, buyers, families) follow a route from the path queue tile
 // by tile. A family's leads over open ground to a road and by road from there
@@ -45,7 +49,7 @@ import type { BuildingKindDef, VendorDef } from "@rc/content";
 import { buildingWalker, setBuildingWalker } from "../../entities/buildings";
 import { NO_ENTITY, idOfSlot, resolveId } from "../../entities/stores";
 import {
-  listAt, listClear, listDropFront, listLength, listPush, listSet, wideRowSum,
+  listAt, listClear, listDropFront, listInsert, listLength, listPush, listSet, wideRowSum,
 } from "../../entities/tables";
 import { walkerOwner } from "../../entities/walkers";
 import type { Grid } from "../../grid/grid";
@@ -174,8 +178,11 @@ function serveHouses(ctx: SimContext, walker: number, owner: number, here: numbe
 /** Starts a new patrol in a building's trace list and forgets the oldest beyond `traceCount`. */
 function openTrace(ctx: SimContext, owner: number): void {
   const traces = ctx.state.traces;
-  // At least the patrol that is out is kept: it is the walker's memory of where it has been.
-  const keep = ctx.content.walkers.traceCount > 1 ? ctx.content.walkers.traceCount : 1;
+  // At least the patrols that are out are kept: they are the walkers' memory of where they have been.
+  const places = kindOf(ctx.content, ctx.state.buildings, owner).patrolWalkers;
+  let keep = ctx.content.walkers.traceCount;
+  if (keep < places) keep = places;
+  if (keep < 1) keep = 1;
   listPush(traces, owner, -1);
   let patrols = 0;
   const length = listLength(traces, owner);
@@ -190,17 +197,35 @@ function openTrace(ctx: SimContext, owner: number): void {
 }
 
 /**
- * True when a patrol walker stood on `tile` within its last `recentMemory` tiles. Its
- * memory is the tail of its building's trace, back to the start of this patrol.
+ * Where the trace of a patrol walker's own way ends in its building's list (the index after its
+ * last tile), or -1. `walked` is the tile it stood on last, -1 for one that has only set out. A
+ * walker on patrol has as many tiles behind it as steps are gone from its budget; one on its way
+ * home has more than the whole budget. Two walkers for whom both hold stand on one tile, and then
+ * it does not matter which way is whose. None fits in a town saved before every walker had a
+ * trace of its own: the rest of that round is then not written down.
  */
-function walkedLately(ctx: SimContext, walker: number, tile: number): boolean {
-  const state = ctx.state;
-  const owner = resolveId(state.buildings, walkerOwner(state.walkers, walker));
-  if (owner < 0) return false;
-  const traces = state.traces;
-  const length = listLength(traces, owner);
+function traceOf(ctx: SimContext, walker: number, owner: number, walked: number): number {
+  const { traces, walkers, buildings } = ctx.state;
+  const budget = kindOf(ctx.content, buildings, owner).patrol?.stepBudget ?? 0;
+  const home = walkers.state[walker] === WALKER_RETURN;
+  const steps = budget - (walkers.stepsLeft[walker] as number);
+  let end = listLength(traces, owner);
+  for (let k = end - 1; k >= 0; k--) {
+    if (listAt(traces, owner, k) !== -1) continue;
+    const length = end - k - 1;
+    if (home ? length > budget : length === steps) {
+      if (length === 0 || listAt(traces, owner, end - 1) === walked) return end;
+    }
+    end = k;
+  }
+  return -1;
+}
+
+/** True when `tile` is among the last `recentMemory` tiles of the trace that ends at `end`. */
+function inTail(ctx: SimContext, owner: number, end: number, tile: number): boolean {
+  const traces = ctx.state.traces;
   const memory = ctx.content.walkers.recentMemory;
-  for (let k = length - 1; k >= 0 && k >= length - memory; k--) {
+  for (let k = end - 1; k >= 0 && k >= end - memory; k--) {
     const walked = listAt(traces, owner, k);
     if (walked === -1) return false;
     if (walked === tile) return true;
@@ -208,14 +233,44 @@ function walkedLately(ctx: SimContext, walker: number, tile: number): boolean {
   return false;
 }
 
-/** What a patrol walker does on every tile it stands on, out and home. */
-function visit(ctx: SimContext, walker: number, here: number): void {
+/**
+ * True when a patrol walker stood on `tile` within its last `recentMemory` tiles, back to the
+ * start of this patrol. A building with several walkers out has one memory for them all: the
+ * last tiles of its newest rounds, as many as it has walkers, count beside the walker's own.
+ * `ownEnd` is where the walker's own trace ends (`traceOf`), or -1.
+ */
+function walkedLately(ctx: SimContext, owner: number, ownEnd: number, tile: number): boolean {
+  if (ownEnd >= 0 && inTail(ctx, owner, ownEnd, tile)) return true;
+  const traces = ctx.state.traces;
+  let others = kindOf(ctx.content, ctx.state.buildings, owner).patrolWalkers;
+  if (others < 2) return false;
+  let end = listLength(traces, owner);
+  for (let k = end - 1; k >= 0 && others > 0; k--) {
+    if (listAt(traces, owner, k) !== -1) continue;
+    if (end !== ownEnd && inTail(ctx, owner, end, tile)) return true;
+    end = k;
+    others--;
+  }
+  return false;
+}
+
+/** What a patrol walker does on every tile it stands on, out and home. Returns where its own trace ends now, or -1. */
+function visit(ctx: SimContext, walker: number, here: number, cameFrom: number): number {
   const state = ctx.state;
   noteRoadUse(state, here);
   const owner = resolveId(state.buildings, walkerOwner(state.walkers, walker));
-  if (owner < 0) return;
-  listPush(state.traces, owner, here);
+  if (owner < 0) return -1;
+  let end: number;
+  if (kindOf(ctx.content, state.buildings, owner).patrolWalkers < 2) {
+    // The only walker of its building: its trace is the last.
+    listPush(state.traces, owner, here);
+    end = listLength(state.traces, owner);
+  } else {
+    end = traceOf(ctx, walker, owner, cameFrom);
+    if (end >= 0) listInsert(state.traces, owner, end++, here);
+  }
   serveHouses(ctx, walker, owner, here);
+  return end;
 }
 
 // --------------------------------------------------------------------- patrol: sending
@@ -267,7 +322,7 @@ function patrolChoose(ctx: SimContext, i: number, here: number, cameFrom: number
     despawnWalker(ctx, i);
     return;
   }
-  visit(ctx, i, here);
+  const ownEnd = visit(ctx, i, here, cameFrom);
   if ((walkers.stepsLeft[i] as number) <= 0) {
     // The budget is spent: the shortest way home, through the path queue.
     const owner = resolveId(state.buildings, walkerOwner(walkers, i));
@@ -308,9 +363,10 @@ function patrolChoose(ctx: SimContext, i: number, here: number, cameFrom: number
     next = candidates[0] as number;
   } else {
     const fresh = ctx.content.walkers.patrolFreshWeight;
+    const owner = resolveId(state.buildings, walkerOwner(walkers, i));
     let total = 0;
     for (let c = 0; c < n; c++) {
-      weights[c] = walkedLately(ctx, i, candidates[c] as number) ? 1 : fresh;
+      weights[c] = owner >= 0 && walkedLately(ctx, owner, ownEnd, candidates[c] as number) ? 1 : fresh;
       total += weights[c] as number;
     }
     let roll = nextInt(state.rng, WALKERS_STREAM, total);
@@ -632,7 +688,7 @@ function moveWalkers(ctx: SimContext): void {
     const road = modeOf(task) === MODE_ROAD;
     if (stepped) {
       walkers.routePos[i] = (walkers.routePos[i] as number) + 1;
-      if (task === WALKER_RETURN) visit(ctx, i, here);
+      if (task === WALKER_RETURN) visit(ctx, i, here, cameFrom);
       else noteRoadUse(state, here);
     }
     const length = listLength(state.routes, i);

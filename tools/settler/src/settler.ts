@@ -321,8 +321,10 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     }
   }
 
-  /** The Council's letter: answered on the day it comes. */
+  /** What waits for a word: the guests' offer, on their first day, and the Council's letter on the day it comes. */
   function letter(view: SimView): Wish {
+    const guests = view.mission.guests();
+    if (plan.guests !== undefined && guests?.stage === "standing" && guests.answered < 0 && guests.choices[plan.guests]?.refused === null) return order({ kind: "answerGuests", choice: plan.guests });
     if (plan.questions === undefined && plan.trade === undefined) return NOTHING;
     if (view.mission.canContinue("stayAndGovern") === null) return order({ kind: "continueMission", choice: "stayAndGovern" });
     if (plan.admit !== undefined && view.mission.canAdmit(plan.admit) === null) return order({ kind: "admitVisitors", from: plan.admit });

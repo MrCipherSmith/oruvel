@@ -8,11 +8,14 @@
 //   need    buys what the town lacks until the harvest, as far as the settler's reserve of rings allows;
 //   button  buys what the shop's "All" chooses, down to the last ring of the purse;
 //   load    buys all they carry, needed or not: the mistake the shop must not lead to.
+// Of one that buys household ware as well (D_naveth_buys_wares), beside what "need" does:
+//   wares   sells what the shop's "All" chooses: what neither the homes nor the order taken on want;
+//   strip   sells every basket and pot their purse pays for, wanted or not.
 // The numbers are those of the shop window: the same pure function answers both.
 import { quoteDeal } from "@rc/sim-core";
 import type { Command, SimEvent, SimView, VisitorOffer } from "@rc/sim-core";
 
-export const TRADE_POLICIES = ["off", "spare", "treats", "all", "need", "button", "load"] as const;
+export const TRADE_POLICIES = ["off", "spare", "treats", "all", "need", "button", "load", "wares", "strip"] as const;
 export type TradePolicy = (typeof TRADE_POLICIES)[number];
 
 /** One caravan's visit as the run saw it. */
@@ -39,6 +42,7 @@ export function dealOfToday(content: { readonly goods: readonly { readonly id: s
   const offer: VisitorOffer | null = policy === "off" ? null : (view.mission.visitors()?.offer ?? null);
   if (offer === null) return null;
   if (policy === "need" || policy === "button" || policy === "load") return breadOfToday(offer, policy, keep);
+  if (policy === "wares" || policy === "strip") return waresOfToday(content, offer, policy) ?? breadOfToday(offer, "need", keep);
   const jars = offer.buys.map((row) => (row.ware === "treat" ? row.room : 0));
   const animal = offer.buys.map((row) => (row.ware === "pack_animal" ? Math.min(1, row.room) : 0));
   const none = offer.buys.map(() => 0);
@@ -69,6 +73,17 @@ function breadOfToday(offer: VisitorOffer, policy: "need" | "button" | "load", k
   if (ware === undefined || quote === undefined) return null;
   const units = policy === "load" ? quote.most : policy === "button" ? quote.all : Math.min(quote.all, Math.trunc(Math.max(0, offer.ours - keep) / ware.price));
   return units <= 0 ? null : { kind: "tradeWithVisitors", sell: [], buy: [{ ware: "good", units }] };
+}
+
+/** Household ware sold by one of the two policies for it, or null. The dearer one first, as a person would. */
+function waresOfToday(content: { readonly goods: readonly { readonly id: string }[] }, offer: VisitorOffer, policy: "wares" | "strip"): Command | null {
+  const sell = offer.sells.map(() => 0);
+  for (const { i } of offer.sells.map(({ price }, i) => ({ i, price })).sort((a, b) => b.price - a.price || a.i - b.i)) {
+    const row = quoteDeal(offer, sell, []).sells[i];
+    sell[i] = Math.max(0, (policy === "strip" ? row?.most : row?.all) ?? 0);
+  }
+  if (quoteDeal(offer, sell, []).problem !== null) return null;
+  return { kind: "tradeWithVisitors", sell: offer.sells.flatMap((row, i) => ((sell[i] ?? 0) > 0 ? [{ good: content.goods[row.good]?.id ?? "", units: sell[i] ?? 0 }] : [])), buy: [] };
 }
 
 /** Listens to the events of a run and keeps a row for every visit. The view is asked for anew: a run may go on from a save. */
@@ -109,7 +124,7 @@ export function tradeLines(reports: readonly { readonly visits: readonly VisitRe
   });
   const most = (list: readonly number[]): number => list.reduce((a, b) => Math.max(a, b), 0);
   return [
-    `${String(visits.length)} visits, ${String(visits.filter((visit) => visit.sold + visit.bought > 0).length)} with a deal; barley sold ${String(sum((v) => v.units))} for ${String(sum((v) => v.sold))} rings; bought for ${String(sum((v) => v.bought))}: ${String(sum((v) => v.jars))} jars, ${String(sum((v) => v.animals))} donkeys, ${String(sum((v) => v.bread))} of bread; ${String(sum((v) => v.gift))} given`,
+    `${String(visits.length)} visits, ${String(visits.filter((visit) => visit.sold + visit.bought > 0).length)} with a deal; sold ${String(sum((v) => v.units))} for ${String(sum((v) => v.sold))} rings; bought for ${String(sum((v) => v.bought))}: ${String(sum((v) => v.jars))} jars, ${String(sum((v) => v.animals))} donkeys, ${String(sum((v) => v.bread))} of bread; ${String(sum((v) => v.gift))} given`,
     `the most a year brought: ${String(most(years.map((year) => year.sold)))} rings from sales, ${String(most(years.map((year) => year.net)))} after what was bought`,
   ];
 }

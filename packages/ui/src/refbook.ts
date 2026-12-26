@@ -31,7 +31,7 @@ export interface BookFigure {
 }
 
 /** What the interface draws beside an entry the kit has no model for (components/BookSigns.tsx). */
-export const BOOK_SIGNS = ["year", "place", "map", "flood", "rings", "deeds", "question", "debt"] as const;
+export const BOOK_SIGNS = ["year", "place", "map", "flood", "rings", "deeds", "question", "debt", "guests"] as const;
 export type BookSign = (typeof BOOK_SIGNS)[number];
 
 export interface BookEntry {
@@ -111,6 +111,7 @@ export const TOWN_BOOK_TOPICS = {
   wear: "care.wear",
   health: "care.health",
   mood: "care.unhappy",
+  guests: "treasury.guests",
 } as const;
 const ALL_TOPICS = { ...BOOK_TOPICS, ...TOWN_BOOK_TOPICS };
 export type BookTopic = keyof typeof ALL_TOPICS;
@@ -145,6 +146,8 @@ export function heraldBookTopic(topic: string): BookTopic | null {
       return tail === "grain" ? "food" : tail.startsWith("question") ? "question" : "treasury";
     case "caravan":
       return "caravan";
+    case "guests":
+      return "guests";
     case "houseDry":
     case "houseFalling":
     case "fell":

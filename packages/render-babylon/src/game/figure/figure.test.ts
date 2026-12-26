@@ -33,8 +33,8 @@ describe("the walk", () => {
 
   it("has a calm and a hurried clip for every way of carrying, and for a child", () => {
     expect(walks.map((clip) => clip.name)).toEqual([
-      "walk-free", "walk-staff", "hurry-free", "hurry-staff",
-      ...["loaded", "loadedHurry"].flatMap((gait) => ["tray", "head", "shoulder", "arms", "yoke", "push"].map((style) => `${gait}-${style}`)),
+      "walk-free", "walk-staff", "walk-lamp", "hurry-free", "hurry-staff", "hurry-lamp",
+      ...["loaded", "loadedHurry"].flatMap((gait) => ["tray", "head", "shoulder", "arms", "yoke", "push", "pull"].map((style) => `${gait}-${style}`)),
       "childWalk-free", "childRun-free",
     ]);
   });
@@ -153,7 +153,7 @@ describe("the kinds of people", () => {
       expect(first, id).toBeDefined();
       const { walking, pushes } = first?.loaded.look ?? { walking: [], pushes: null };
       // Who leads a caravan with a free hand has their load on the donkeys behind them.
-      const load = pushes ?? walking[0]?.prop ?? donkeys.loads[id];
+      const load = pushes ?? walking[0]?.prop ?? donkeys.loads[id] ?? donkeys.animals[id]?.body;
       expect(load, `${id} carries nothing`).toBeDefined();
       // Told apart twice over: by the accent colour, and by the outline of what they have with them.
       return { accent: def.kinds[id]?.accent, prop: load };

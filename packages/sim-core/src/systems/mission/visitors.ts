@@ -1,4 +1,4 @@
-// The caravan that visits a town by itself (PRD FR-TRAD-10; decisions D_visiting_caravan, D_naveth_caravan, D_soku_bend_caravan).
+// The caravan that visits a town by itself (PRD FR-TRAD-10; decisions D_visiting_caravan, D_naveth_caravan, D_soku_bend_caravan, D_naveth_buys_wares).
 //
 // THE VISIT. A mission may name `visitors`. On the first day of each of their months, from
 // their first year and month on, a visit falls due. For `waitDays` days the caravan looks every
@@ -31,6 +31,16 @@
 //                units are handed over on arrival, without a deal and without rings, once in a town's life. They
 //                are part of that load. A gift that had to be fetched in the shop would make the visit a duty.
 //
+// HOUSEHOLD WARE (decision D_naveth_buys_wares). A good that is not eaten is taken wherever it lies ready:
+// from the stores first, then from the workshops, and from the courts last, because what lies there is on its way
+// to the homes. A steward who has baskets has baskets to sell, with a goods yard or without. What is on the road or
+// already in a home is not sold. Food is sold from the stores alone, as before.
+//
+// A CARAVAN THAT BEGINS TO BUY. The terms are copied into a town at its founding, so a town that stood before the
+// mission's caravan bought anything would never sell to it. The command "letVisitorsBuy" gives it what the
+// mission's data say of that today: the goods, the prices and the purse, and nothing else. The page gives it
+// when it opens such a town; it is accepted once. A caravan that stands there at that moment has its purse at once.
+//
 // THE PURSE is the one limit of trade: `purseFirst` rings the first time. What the town buys goes into
 // it. When a caravan has paid out all it brought, but for less than its cheapest unit costs, the
 // next brings `purseStep` more, up to `purseMost`. RINGS PAID OUT count, not rings left:
@@ -46,11 +56,13 @@
 // A STEWARD WHO HAD MOVED ON and opens the town again is back with it: the town is governed on, or no
 // caravan, question or trouble would ever come to it.
 //
-// ONE CARAVAN IS HERE AT A TIME. One whose month comes while another is out waits outside (`nextPlusOne`), and
-// its days of waiting for the town begin when the other is home. With one caller nothing of this happens.
+// ONE CARAVAN IS HERE AT A TIME. One whose month comes while another is out waits outside (`waiting`, in the
+// order they fell due), and its days of waiting for the town begin when the one before it is home. With one caller nothing of this happens.
+//
+// GUESTS FROM FAR LANDS (guests.ts) are callers too and come, stand and leave by the rules above. They trade nothing.
 //
 // Nothing here is drawn: the random streams stand where they stood.
-import type { VisitorsDef } from "@rc/content";
+import type { BuildingKindDef, VisitorsDef } from "@rc/content";
 import type { AdmitVisitorsCommand, TradeWithVisitorsCommand } from "../../api/commands";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { idOfSlot, resolveId } from "../../entities/stores";
@@ -63,11 +75,16 @@ import { fail } from "../build/build";
 import { emptyCensus, takeCensus } from "../city/census";
 import { despawnWalker, spawnWalker } from "../city/entities";
 import { acceptsCategory, accessTileOf, dayOfTick, hasRoadAccess, kindOf, roomFor } from "../city/rules";
+import { isUsedBy, larderPerUnit } from "../housing/housing";
 import { BOOK_BROUGHT, BOOK_SOLD, enter } from "../goods/book";
 import { WALKER_PART, WALKER_STAND, WALKER_VISIT, sendOnRoute } from "../walkers/tasks";
 import { quoteDeal } from "./deal";
 import type { OfferBuy, OfferSell, VisitorOffer } from "./deal";
-import { GOAL_FIELDS, GOAL_KINDS, LEDGER_TRADE, MISSION_GOVERNING, MISSION_LOST, MISSION_MOVED_ON, MISSION_PLAYING, book, bookIncome, governOn, unitsInStores } from "./mission";
+import { guestsDue, welcomeGuests } from "./guest-calendar";
+import { peopleNow } from "./guest-state";
+import { ORDER_TAKEN } from "./order";
+import { STEP_FIELDS, STEP_KINDS, stepCount, stepPaid } from "./steps";
+import { GOAL_FIELDS, GOAL_KINDS, LEDGER_TRADE, MISSION_GOVERNING, MISSION_LOST, MISSION_MOVED_ON, MISSION_PLAYING, book, bookIncome, governOn } from "./mission";
 import { QUESTION_TAKEN, questionGood, questionKind } from "./question";
 import {
   BUY_FIELDS, TERM_FROM_MONTH, TERM_FROM_YEAR, TERM_PURSE_MOST, TERM_PURSE_STEP, TERM_RESIDENTS, TERM_STAY_DAYS, TERM_WAIT_DAYS, TERM_WALKER,
@@ -81,6 +98,7 @@ export type VisitorsLeftReason = "time" | "noStore" | "noWay";
 
 const census = emptyCensus();
 const GOAL_STOCK = GOAL_KINDS.indexOf("stock");
+const STEP_STOCK = STEP_KINDS.indexOf("stock");
 
 // ---------------------------------------------------------------------------- the town
 
@@ -89,7 +107,7 @@ function caller(ctx: SimContext): CallerState {
   return callerNow(ctx.state.visitors) as CallerState;
 }
 
-/** True when a slot holds a sound store on a road that takes some good they buy or bring. */
+/** True when a slot holds a sound store on a road that takes the good they bring, or, when they bring none, some good they buy. */
 function receives(ctx: SimContext, slot: number): boolean {
   const { state, content } = ctx;
   const b = state.buildings;
@@ -98,11 +116,15 @@ function receives(ctx: SimContext, slot: number): boolean {
   if (storage === null) return false;
   const c = caller(ctx);
   const { buys, wares } = c;
+  // Bread goes into the store they stand by. Who brings it stands by a granary, whatever else they buy.
+  const row = goodWareOf(c);
+  if (row >= 0) return acceptsCategory(storage.accepts, content.goods[(wares[row + WARE_GOOD_PLUS_ONE] as number) - 1]?.category) && accessTileOf(ctx, slot) >= 0;
+  // A guest asks for a place where people come and go for their food.
+  if (buys.length + wares.length === 0) return acceptsCategory(storage.accepts, "food") && accessTileOf(ctx, slot) >= 0;
   for (let k = 0; k < buys.length; k += BUY_FIELDS) {
     if (acceptsCategory(storage.accepts, content.goods[buys[k] as number]?.category)) return accessTileOf(ctx, slot) >= 0;
   }
-  const row = goodWareOf(c);
-  return row >= 0 && acceptsCategory(storage.accepts, content.goods[(wares[row + WARE_GOOD_PLUS_ONE] as number) - 1]?.category) && accessTileOf(ctx, slot) >= 0;
+  return false;
 }
 
 /** The oldest store that can receive them (among stores of one day the lower slot), or -1. */
@@ -136,6 +158,15 @@ function over(ctx: SimContext): void {
   v.purse = 0;
   v.paid = 0;
   v.loadLeft = 0;
+  ctx.state.guests.answered = 0;
+}
+
+/** The visit has ended, or never came to be one. */
+function tellLeft(ctx: SimContext, reason: VisitorsLeftReason): void {
+  const v = ctx.state.visitors;
+  const c = caller(ctx);
+  if (peopleNow(ctx.state.guests, v) === null) ctx.events.push({ kind: "visitorsLeft", reason, paid: v.paid, next: c.purseNext });
+  else ctx.events.push({ kind: "guestsLeft", walkerKind: c.terms[TERM_WALKER] as number, reason, choice: ctx.state.guests.answered - 1 });
 }
 
 function walkTo(ctx: SimContext, walker: number, store: number): void {
@@ -159,7 +190,7 @@ function leave(ctx: SimContext, walker: number, reason: VisitorsLeftReason): voi
     const most = c.terms[TERM_PURSE_MOST] as number;
     c.purseNext = more < most ? more : c.purseNext > most ? c.purseNext : most;
   }
-  ctx.events.push({ kind: "visitorsLeft", reason, paid: v.paid, next: c.purseNext });
+  tellLeft(ctx, reason);
   v.stage = VISIT_LEAVING;
   state.walkers.state[walker] = WALKER_PART;
   sendOnRoute(ctx, walker, state.entryPlusOne - 1, MODE_LAND);
@@ -209,6 +240,12 @@ function standing(ctx: SimContext, walker: number, today: number): void {
   v.lastDay = today + (c.terms[TERM_STAY_DAYS] as number) - 1;
   v.purse = c.purseNext;
   v.paid = 0;
+  const people = peopleNow(state.guests, v);
+  if (people !== null) {
+    welcomeGuests(ctx, people);
+    ctx.events.push({ kind: "guestsArrived", id: v.walkerPlusOne - 1, store: v.storePlusOne - 1, walkerKind: c.terms[TERM_WALKER] as number, lastDay: v.lastDay, visits: people.visits });
+    return;
+  }
   const gift = unload(ctx);
   ctx.events.push({ kind: "visitorsArrived", id: v.walkerPlusOne - 1, store: v.storePlusOne - 1, purse: v.purse, lastDay: v.lastDay, gift });
 }
@@ -225,7 +262,7 @@ function whoFallsDue(ctx: SimContext): number {
     if (year < firstYear || (year === firstYear && date.monthIndex < (terms[TERM_FROM_MONTH] as number))) continue;
     for (let i = 0; i < months.length; i++) if (months[i] === date.monthIndex) return n;
   }
-  return -1;
+  return guestsDue(ctx);
 }
 
 /** "visitors.day": see the header. The only place where the stage of a visit changes. */
@@ -242,20 +279,20 @@ function visitorsDay(ctx: SimContext): void {
   if (state.missionStatus === MISSION_LOST || state.missionStatus === MISSION_MOVED_ON) {
     if (walker >= 0) despawnWalker(ctx, walker);
     over(ctx);
-    v.nextPlusOne = 0;
+    v.waiting = [];
     return;
   }
   const today = dayOfTick(content, state.tick);
   const due = whoFallsDue(ctx);
-  const next = v.nextPlusOne > 0 ? v.nextPlusOne - 1 : due;
+  const next = v.waiting[0] ?? due;
   if (v.stage === VISIT_NONE && next >= 0) {
     v.stage = VISIT_DUE;
     v.sinceDay = today;
     v.turn = next;
-    v.nextPlusOne = 0;
+    v.waiting = v.waiting.slice(1);
   }
   // Another is here, or before them: they wait outside.
-  if (due >= 0 && v.stage !== VISIT_NONE && due !== v.turn) v.nextPlusOne = due + 1;
+  if (due >= 0 && v.stage !== VISIT_NONE && due !== v.turn && !v.waiting.includes(due)) v.waiting.push(due);
   if (v.stage === VISIT_DUE) {
     if (today - v.sinceDay >= (caller(ctx).terms[TERM_WAIT_DAYS] as number)) {
       over(ctx);
@@ -274,7 +311,7 @@ function visitorsDay(ctx: SimContext): void {
   if (v.stage === VISIT_NONE) return;
   if (walker < 0) {
     // Off the map: home, or no way led to the store.
-    if (v.stage === VISIT_COMING) ctx.events.push({ kind: "visitorsLeft", reason: v.lastDay > 0 ? "noStore" : "noWay", paid: v.paid, next: caller(ctx).purseNext });
+    if (v.stage === VISIT_COMING) tellLeft(ctx, v.lastDay > 0 ? "noStore" : "noWay");
     over(ctx);
     return;
   }
@@ -312,9 +349,44 @@ export function admitVisitors(ctx: SimContext, cmd: AdmitVisitorsCommand): Failu
     old.months = old.months.filter((month) => !newOne.months.includes(month));
   }
   v.callers.push(newOne);
-  v.nextPlusOne = v.callers.length;
+  v.waiting.push(v.callers.length - 1);
   if (state.missionStatus === MISSION_MOVED_ON) governOn(state);
   ctx.events.push({ kind: "visitorsAdmitted", from: cmd.from, walkerKind: terms.walker, month: newOne.months[0] as number });
+  return null;
+}
+
+// ------------------------------------------------------------- a caravan that begins to buy
+
+/** What the mission says today of its own caravan, when that buys and the one of this town does not; else null. */
+function buyingTerms(ctx: SimContext): VisitorsDef | null {
+  const { state, content } = ctx;
+  const terms = content.missions.find((entry) => entry.id === state.missionId)?.visitors ?? null;
+  const own = state.visitors.callers[0];
+  if (terms === null || own === undefined || terms.buys.length === 0 || own.buys.length > 0 || own.terms[TERM_WALKER] !== terms.walker) return null;
+  return terms;
+}
+
+/** Null when "letVisitorsBuy" would be accepted now. Shared with the view. */
+export function checkLetBuy(ctx: SimContext): Failure | null {
+  const { missionStatus } = ctx.state;
+  if (missionStatus === MISSION_LOST || missionStatus === MISSION_MOVED_ON) return fail("reject.visitors.buying", -1, -1);
+  return buyingTerms(ctx) === null ? fail("reject.visitors.buying", -1, -1) : null;
+}
+
+/** "letVisitorsBuy": see "A caravan that begins to buy" in the header. */
+export function letVisitorsBuy(ctx: SimContext): Failure | null {
+  const refused = checkLetBuy(ctx);
+  if (refused !== null) return refused;
+  const v = ctx.state.visitors;
+  const own = v.callers[0] as CallerState;
+  const given = readCaller(ctx.content, buyingTerms(ctx), 0);
+  own.buys = given.buys;
+  own.terms[TERM_PURSE_STEP] = given.terms[TERM_PURSE_STEP] as number;
+  own.terms[TERM_PURSE_MOST] = given.terms[TERM_PURSE_MOST] as number;
+  own.purseNext = given.purseNext;
+  // They have arrived already: what they would have brought is with them.
+  if (v.turn === 0 && v.lastDay > 0 && v.stage !== VISIT_LEAVING) v.purse += own.purseNext;
+  ctx.events.push({ kind: "visitorsBuy", standing: v.turn === 0 && v.stage === VISIT_STANDING, store: v.storePlusOne - 1, purse: own.purseNext });
   return null;
 }
 
@@ -337,6 +409,15 @@ export function monthsToHarvest(ctx: SimContext): number {
   return least;
 }
 
+/** True when a sound building of the town is of a kind for which that holds. */
+function keepsOne(ctx: SimContext, holds: (kind: BuildingKindDef) => boolean): boolean {
+  const b = ctx.state.buildings;
+  for (let i = 0; i < b.highWater; i++) if (b.alive[i] === 1 && b.ruin[i] !== RUIN_RUBBLE && holds(kindOf(ctx.content, b, i))) return true;
+  return false;
+}
+
+const hasStoreFor = (ctx: SimContext, good: number): boolean => keepsOne(ctx, (kind) => acceptsCategory(kind.storage?.accepts ?? [], ctx.content.goods[good]?.category));
+
 /** Units of a good that a goal still to be reached, or a request taken on, wants in store. */
 function wantedByGoals(ctx: SimContext, good: number): number {
   const { state, content } = ctx;
@@ -348,7 +429,55 @@ function wantedByGoals(ctx: SimContext, good: number): number {
     const subject = state.goals[k + 1] as number;
     if ((subject === good + 1 || (subject === 0 && food)) && (state.goals[k + 2] as number) > most) most = state.goals[k + 2] as number;
   }
+  if (food) return most;
+  // A deed the Council still pays for ("20 baskets in store"): the rings of it are more than the ware brings here.
+  // A town without a store for it cannot do the deed, and is not told to wait for it.
+  if (!hasStoreFor(ctx, good)) return most;
+  const steps = state.councilSteps;
+  for (let i = 0; i < stepCount(state); i++) {
+    const k = i * STEP_FIELDS;
+    if (steps[k] === STEP_STOCK && steps[k + 1] === good + 1 && !stepPaid(state, i) && (steps[k + 2] as number) > most) most = steps[k + 2] as number;
+  }
   return most;
+}
+
+/** Where household ware lies ready to be sold, in the order in which it is taken: stores, workshops, courts. */
+const PLACES = 3;
+/** The place a slot is, or -1: a home, a building that keeps nothing, or rubble. */
+function placeOf(ctx: SimContext, slot: number): number {
+  const b = ctx.state.buildings;
+  if (b.alive[slot] !== 1 || b.ruin[slot] === RUIN_RUBBLE) return -1;
+  const { storage, producer, vendor } = kindOf(ctx.content, b, slot);
+  return storage !== null ? 0 : producer !== null ? 1 : vendor !== null ? 2 : -1;
+}
+
+/** How many of those places a good is sold from: food leaves the stores alone. */
+const placesFor = (ctx: SimContext, good: number): number => (ctx.content.goods[good]?.category === "food" ? 1 : PLACES);
+
+/** Units of a good a caravan can have now, by place. */
+function unitsForSale(ctx: SimContext, good: number): [number, number, number] {
+  const { stock, buildings } = ctx.state;
+  const places = placesFor(ctx, good);
+  const at: [number, number, number] = [0, 0, 0];
+  for (let i = 0; i < buildings.highWater; i++) {
+    const place = placeOf(ctx, i);
+    if (place >= 0 && place < places) at[place] = (at[place] as number) + (stock.data[i * stock.width + good] as number);
+  }
+  return at;
+}
+
+/** Units the homes that use a good, or need it to become the next better house, lack until their larders are full. */
+function homesLack(ctx: SimContext, good: number): number {
+  const { state, content } = ctx;
+  const { buildings: b, stock } = state;
+  const each = larderPerUnit(content, good);
+  let missing = 0;
+  for (let i = 0; i < b.highWater; i++) {
+    if (b.alive[i] !== 1 || kindOf(content, b, i).role !== "house" || !isUsedBy(ctx, i, good)) continue;
+    const lack = (b.residents[i] as number) * content.housing.larderMaxMonths - (stock.data[i * stock.width + good] as number);
+    if (lack > 0) missing += lack;
+  }
+  return ((missing + each - 1) / each) | 0;
 }
 
 function wantedByQuestion(ctx: SimContext, good: number): number {
@@ -424,10 +553,13 @@ export function offerOf(ctx: SimContext): VisitorOffer {
   const sells: OfferSell[] = [];
   for (let k = 0; k < wanted.length; k += BUY_FIELDS) {
     const good = wanted[k] as number;
-    const eats = content.goods[good]?.category === "food" ? residents * (monthsToHarvest(ctx) + 1) : 0;
+    const food = content.goods[good]?.category === "food";
+    const eats = food ? residents * (monthsToHarvest(ctx) + 1) : 0;
+    const at = unitsForSale(ctx, good);
+    const carried = !food && keepsOne(ctx, (kind) => acceptsCategory(kind.vendor?.sells ?? [], content.goods[good]?.category));
     sells.push({
-      good, price: wanted[k + 1] as number, inStore: unitsInStores(ctx, good),
-      eaten: ((eats + each - 1) / each) | 0, goal: wantedByGoals(ctx, good), question: wantedByQuestion(ctx, good),
+      good, price: wanted[k + 1] as number, food, inStore: at[0] + at[1] + at[2], at, carried, forOrder: state.orderGoods[good] === 1 && hasStoreFor(ctx, good),
+      eaten: ((eats + each - 1) / each) | 0, homes: carried ? homesLack(ctx, good) : 0, goal: wantedByGoals(ctx, good), question: wantedByQuestion(ctx, good),
     });
   }
   const buys: OfferBuy[] = [];
@@ -446,7 +578,7 @@ export function offerOf(ctx: SimContext): VisitorOffer {
       good, load: kind === WARE_GOOD ? v.loadLeft : 0, need: kind === WARE_GOOD ? foodLacked(ctx, residents) : 0,
     });
   }
-  return { theirs: v.purse, ours: state.funds, sells, buys };
+  return { theirs: v.purse, ours: state.funds, owed: state.orderStage === ORDER_TAKEN ? state.orderTaken - state.orderSent : 0, sells, buys };
 }
 
 // -------------------------------------------------------------------------- the command
@@ -476,7 +608,7 @@ function rowsOf(ctx: SimContext, offer: VisitorOffer, cmd: TradeWithVisitorsComm
 
 /** Null when the deal could be closed now. Shared with the view. */
 export function checkTrade(ctx: SimContext, cmd: TradeWithVisitorsCommand): Failure | null {
-  if (ctx.state.visitors.stage !== VISIT_STANDING) return fail("reject.visitors.none", -1, -1);
+  if (ctx.state.visitors.stage !== VISIT_STANDING || peopleNow(ctx.state.guests, ctx.state.visitors) !== null) return fail("reject.visitors.none", -1, -1);
   const offer = offerOf(ctx);
   const rows = rowsOf(ctx, offer, cmd);
   if (rows === null) return fail("reject.visitors.notTraded", -1, -1);
@@ -485,7 +617,7 @@ export function checkTrade(ctx: SimContext, cmd: TradeWithVisitorsCommand): Fail
 }
 
 /** Takes units of a good out of the stores, slot by slot. What lies under rubble is not stored: the census did not offer it either. */
-function takeFromStores(ctx: SimContext, good: number, units: number): void {
+export function takeFromStores(ctx: SimContext, good: number, units: number): void {
   const { state, content } = ctx;
   const { buildings: b, stock } = state;
   let left = units;
@@ -496,6 +628,23 @@ function takeFromStores(ctx: SimContext, good: number, units: number): void {
     const taken = held < left ? held : left;
     stock.data[cell] = held - taken;
     left -= taken;
+  }
+  enter(ctx, BOOK_SOLD, good, units);
+}
+
+/** Takes units of a good out of where it lies for sale, place by place and slot by slot. What lies under rubble was not offered either. */
+function takeForSale(ctx: SimContext, good: number, units: number): void {
+  const { buildings: b, stock } = ctx.state;
+  let left = units;
+  for (let place = 0; place < placesFor(ctx, good); place++) {
+    for (let i = 0; i < b.highWater && left > 0; i++) {
+      if (placeOf(ctx, i) !== place) continue;
+      const cell = i * stock.width + good;
+      const held = stock.data[cell] as number;
+      const taken = held < left ? held : left;
+      stock.data[cell] = held - taken;
+      left -= taken;
+    }
   }
   enter(ctx, BOOK_SOLD, good, units);
 }
@@ -557,7 +706,7 @@ export function tradeWithVisitors(ctx: SimContext, cmd: TradeWithVisitorsCommand
   const deal = quoteDeal(offer, sell, buy);
   let units = 0;
   for (let i = 0; i < offer.sells.length; i++) {
-    takeFromStores(ctx, (offer.sells[i] as OfferSell).good, sell[i] as number);
+    takeForSale(ctx, (offer.sells[i] as OfferSell).good, sell[i] as number);
     units += sell[i] as number;
   }
   bookIncome(state, LEDGER_TRADE, deal.sold);

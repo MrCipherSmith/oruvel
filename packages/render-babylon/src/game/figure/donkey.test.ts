@@ -38,7 +38,7 @@ describe("the pack donkey", () => {
   it("lives in the people's table: its rows follow theirs, and the texture stays within what every machine takes", () => {
     const people = Math.max(...table.clips.map((clip) => clip.firstRow + clip.frames));
     expect(walk.firstRow).toBe(people);
-    expect(stand.firstRow + stand.frames).toBe(table.rowCount);
+    expect(stand.firstRow + stand.frames).toBe(set.beasts.woolly.stand.firstRow);
     expect(table.rows.length).toBe(table.rowCount * table.rowLength);
     expect(table.rows.every(Number.isFinite)).toBe(true);
     expect(donkey.rig.bones.length * 16).toBe(table.rowLength);

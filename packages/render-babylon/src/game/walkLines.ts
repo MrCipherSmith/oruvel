@@ -31,9 +31,12 @@ const RIM_LIFT = 0.012;
 /** Where the ground changes its height between two tiles, the line bends at these shares of the way: a step is climbed near the edge. */
 const BENDS = [0, 0.38, 0.5, 0.62, 1];
 
+const neighbours = (a: number, b: number, width: number): boolean => Math.abs((a % width) - (b % width)) + Math.abs(Math.floor(a / width) - Math.floor(b / width)) === 1;
+
 /**
  * The pieces of one walk: one for every pair of neighbouring tiles, once, however often it was
- * walked. The whole line is moved by `shift` along both axes, so that on every road, whichever
+ * walked. Tiles that do not touch are never joined: in a town saved before every walker had a
+ * trace of its own, the ways of two sellers can stand in one list (decision D_breaker_mission_2). The whole line is moved by `shift` along both axes, so that on every road, whichever
  * way it runs, it lies `shift` beside the middle.
  */
 export function walkPieces(tiles: readonly number[], width: number, shift: number): WalkPiece[] {
@@ -43,7 +46,7 @@ export function walkPieces(tiles: readonly number[], width: number, shift: numbe
   for (let i = 1; i < tiles.length; i++) {
     const from = tiles[i - 1] ?? -1;
     const to = tiles[i] ?? -1;
-    if (from < 0 || to < 0 || from === to) continue;
+    if (from < 0 || to < 0 || !neighbours(from, to, width)) continue;
     const key = `${String(Math.min(from, to))}-${String(Math.max(from, to))}`;
     if (seen.has(key)) continue;
     seen.add(key);

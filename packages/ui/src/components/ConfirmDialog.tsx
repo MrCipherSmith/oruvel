@@ -19,6 +19,8 @@ export function ConfirmDialog() {
     if (id !== undefined) decline.current?.focus();
   }, [id]);
   if (confirm === null) return null;
+  // Over the town's sheet too, which is raised over the map: the refusal of the order is asked about from there.
+  // (The style sheet says the same for a low and a tall window; a full one had no question over an open sheet before.)
   return (
     <div class={styles.scrim} data-testid="confirm-scrim">
       <section class={`${plate.plate} ${styles.dialog}`} role="alertdialog" aria-modal="true" aria-label={t(confirm.titleKey)} data-testid="confirm-dialog">

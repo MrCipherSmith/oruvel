@@ -117,7 +117,12 @@ function TreasuryPage({ sample }: { readonly sample: TreasurySample }) {
     <>
       <ul class={styles.facts}>
         <Fact id="tax" words={t("council.treasury.tax")}>{signed(sample.tax)}</Fact>
-        {sample.paysWages ? <Fact id="wages" words={t("council.treasury.wages")}>{signed(-sample.wages)}</Fact> : null}
+        {sample.paysWages ? (
+          <Fact id="wages" words={t("council.treasury.wages")}>
+            {signed(-sample.wages)}
+            {sample.unpaid === 0 ? null : <>{" "}<span class={styles.of}>{t("council.treasury.due", { due: num(sample.wages + sample.unpaid) })}</span></>}
+          </Fact>
+        ) : null}
         <Fact id="net" lead sign={<RingsGlyph />} words={t("council.treasury.net", { days: days(sample.daysToMonthEnd) })} tone={net < 0 ? "less" : undefined}>
           {signed(net)}
         </Fact>

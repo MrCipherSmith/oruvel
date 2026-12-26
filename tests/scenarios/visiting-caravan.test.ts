@@ -350,7 +350,7 @@ describe("the reserve", () => {
   });
 
   it("is where 'all' stops; below it the row says for what it falls short, the bread first", () => {
-    const given: VisitorOffer = { theirs: 9000, ours: 0, sells: [{ good: 0, price: 3, inStore: 500, eaten: 100, goal: 60, question: 40 }], buys: [] };
+    const given: VisitorOffer = { theirs: 9000, ours: 0, owed: 0, sells: [{ good: 0, price: 3, food: true, inStore: 500, at: [500, 0, 0], carried: false, homes: 0, forOrder: false, eaten: 100, goal: 60, question: 40 }], buys: [] };
     const row = (units: number): ReturnType<typeof quoteDeal>["sells"][number] | undefined => quoteDeal(given, [units], []).sells[0];
     expect(row(0)).toMatchObject({ all: 300, most: 500, limit: "store", short: null });
     expect(row(300)).toMatchObject({ left: 200, short: null });

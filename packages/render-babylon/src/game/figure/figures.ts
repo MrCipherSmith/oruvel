@@ -8,7 +8,7 @@ import { slotColor, slotHex, type Rgb } from "../look.js";
 import { figureBody, type SkinnedGeometry } from "./body.js";
 import { carryLooks, HATS, type CarryLook, type Held } from "./carry.js";
 import { bakeClips, gaitFor, standName, walkName, type Clip, type ClipTable } from "./clips.js";
-import { withDonkey, type Donkey } from "./donkey.js";
+import { withDonkey, type Beasts, type Donkey } from "./donkey.js";
 
 /** A colour of the table; throws for a word that is not a palette slot. */
 const slot = (name: string): SlotName => {
@@ -43,13 +43,18 @@ export interface Member {
   readonly empty: Bearing;
   readonly right: number;
   readonly behind: number;
+  /** Behind along the way of the first one: whoever steers a cart. */
+  readonly inFile: boolean;
+  /** Height beside an adult of the town. */
+  readonly tall: number;
 }
 
 export interface FigureSet {
   readonly def: FiguresDef;
   readonly table: ClipTable;
-  /** The animal that goes behind a drover; its rows are the last ones of the table. */
+  /** The animal that goes behind a drover, and what goes behind the guests from far lands; their rows are the last ones of the table. */
   readonly donkey: Donkey;
+  readonly beasts: Beasts;
   readonly bodies: readonly { readonly cut: FigureCut; readonly full: SkinnedGeometry; readonly simple: SkinnedGeometry }[];
   /** Per carry word, for an adult. */
   readonly bearings: Readonly<Record<FigureCarry, Bearing>>;
@@ -65,7 +70,7 @@ export interface FigureSet {
 export const hatOf = (name: FigureDress["hat"]): Held | null => (name === "none" ? null : HATS[name]);
 
 export function buildFigures(def: FiguresDef = loadFigures()): FigureSet {
-  const { table, donkey } = withDonkey(bakeClips(def));
+  const { table, donkey, beasts } = withDonkey(bakeClips(def));
   const clip = (name: string): Clip => {
     const found = table.clips.find((one) => one.name === name);
     if (found === undefined) throw new Error(`figures: no clip "${name}"`);
@@ -83,17 +88,17 @@ export function buildFigures(def: FiguresDef = loadFigures()): FigureSet {
   const childFree = bearing("child", looks.none, clip(standName("child", "stand", "free")));
 
   const dressOf = (from: FigureDress): Dress => ({ cut: FIGURE_CUTS.indexOf(from.cut), cloth: colorOf(from.cloth), accent: colorOf(from.accent), hat: hatOf(from.hat) });
-  const member = (from: FigureDress, loaded: FigureCarry, empty: FigureCarry, right = 0, behind = 0): Member => {
+  const member = (from: FigureDress, loaded: FigureCarry, empty: FigureCarry, right = 0, behind = 0, inFile = false, tall = 1): Member => {
     const child = def.shapes[def.cuts[from.cut].shape].build === "child";
-    return { dress: dressOf(from), loaded: child ? childFree : bearings[loaded], empty: child ? childFree : bearings[empty], right, behind };
+    return { dress: dressOf(from), loaded: child ? childFree : bearings[loaded], empty: child ? childFree : bearings[empty], right, behind, inFile, tall };
   };
   const kinds = new Map<string, readonly Member[]>();
   for (const [id, kind] of Object.entries(def.kinds)) {
-    kinds.set(id, [member(kind, kind.carry.loaded, kind.carry.empty), ...kind.company.map((other) => member(other, other.carry, other.carry, other.right, other.behind))]);
+    kinds.set(id, [member(kind, kind.carry.loaded, kind.carry.empty, 0, 0, false, kind.tall), ...kind.company.map((other) => member(other, other.carry, other.carry, other.right, other.behind, other.inFile, kind.tall))]);
   }
-  const colors = { hair: slotHex(slot(def.hair)), sandal: slotHex(slot(def.sandal)), cord: slotHex(slot(def.cord)), linen: slotHex(slot(def.linen)) };
+  const colors = { hair: slotHex(slot(def.hair)), sandal: slotHex(slot(def.sandal)), cord: slotHex(slot(def.cord)), linen: slotHex(slot(def.linen)), felt: slotHex("soil_wet"), birch: slotHex("lime_wash"), stroke: slotHex("soil_wet"), sprout: slotHex("reed_green") };
   return {
-    def, table, donkey, bearings, childFree, kinds,
+    def, table, donkey, beasts, bearings, childFree, kinds,
     talk: bearing("adult", looks.none, clip("adult-talk")),
     childTalk: bearing("child", looks.none, clip("child-talk")),
     bodies: FIGURE_CUTS.map((cut) => {

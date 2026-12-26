@@ -51,6 +51,7 @@ import { PanelBoundary } from "./PanelBoundary";
 import { BookButton, RefBook } from "./RefBook";
 import { RefusalMessage } from "./RefusalMessage";
 import { PointerHint } from "./PointerHint";
+import { GuestsPlate, GuestsWindow } from "./Guests"; // guidance
 import { QuestionLetter, QuestionTile } from "./Question"; // guidance
 import { CaravanPlate, Shop } from "./Shop"; // guidance
 import { StatusCluster } from "./StatusCluster";
@@ -191,6 +192,7 @@ function WideShell() {
           {/* guidance: the caravan that is in the town; nothing is drawn while there is none */}
           <PanelBoundary panel="caravan">
             <CaravanPlate />
+            <GuestsPlate />
           </PanelBoundary>
           <PanelBoundary panel="saveNotice">
             <SaveNotice />
@@ -312,6 +314,7 @@ function TallShell() {
         <div class={styles.tallEdge}>
           <PanelBoundary panel="caravan">
             <CaravanPlate />
+            <GuestsPlate />
           </PanelBoundary>
           <PanelBoundary panel="question">
             <QuestionTile />
@@ -404,6 +407,10 @@ function Layers() {
       {/* guidance: the caravan's shop, over the whole window */}
       <PanelBoundary panel="shop">
         <Shop />
+      </PanelBoundary>
+      {/* guidance: the guests from a far land, in the same frame */}
+      <PanelBoundary panel="guests">
+        <GuestsWindow />
       </PanelBoundary>
       <PanelBoundary panel="refusal">
         <RefusalMessage />

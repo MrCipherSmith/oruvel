@@ -14,7 +14,7 @@
 //   own.idle          many hands without work;
 //   own.craft.<why>   workshops that have stood without goods, or full, for some days;
 //   own.order.asked   Naveth waits for an answer; own.order.last: the days run out, with units still to send;
-//   own.order.sent, own.order.closed, own.order.late: how it ended, with what Naveth asks for next;
+//   own.order.sent, own.order.closed, own.order.late, own.order.refused: how it ended, with what Naveth asks for next;
 //   own.wave          families are announced, with the places there are; own.wave.came: how many stayed;
 //   own.fullStore     a full store brings more of them;
 //   own.knot.<state>  a knot was tied, is coming loose, or came loose.
@@ -217,7 +217,7 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
             : event.sent >= event.taken ? told("own.order.sent", { rings: rings(event.amount), next: event.next })
               : told("own.order.closed", { sent: event.sent, taken: event.taken, rings: rings(event.amount), next: event.next });
         case "wareOrderAnswered":
-          return event.late ? told("own.order.late", undefined) : [];
+          return event.late ? told("own.order.late", undefined) : event.answer === "none" ? told("own.order.refused", { units: event.asked }) : [];
         case "familyWaveCame":
           return event.families > 0 ? told("own.wave.came", { families: { key: "council.span.families", count: event.families }, announced: event.announced }) : told("own.wave.none", undefined);
         default:

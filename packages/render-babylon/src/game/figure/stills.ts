@@ -11,7 +11,7 @@ import type { SourceGeometry } from "../instanceSet.js";
 import type { GameKit } from "../kit.js";
 import type { Rgb } from "../look.js";
 import { MASK_ACCENT, MASK_CLOTH, MASK_SKIN, type SkinnedGeometry } from "./body.js";
-import { hasOwnColour, mergeGeometry, propGeometry, CART_AHEAD, cartLoadOf, type Held } from "./carry.js";
+import { GROUND_CLOTHS, hasOwnColour, mergeGeometry, propGeometry, CART_AHEAD, cartLoadOf, type Held } from "./carry.js";
 import { heldMatrix, type ClipTable } from "./clips.js";
 import { buildFigures, colorOf, hatOf, type Bearing, type Dress, type FigureSet } from "./figures.js";
 import { movePoint } from "./rig.js";
@@ -164,7 +164,7 @@ export function figureStill(kit: GameKit, still: FigureStill): SourceGeometry {
   if (dress.hat !== null) put(dress.hat, hatColour(dress.hat, hatTint));
   if (still.pose !== "talk") {
     // What stands on the ground at work is held in the hand when the person only stands.
-    for (const thing of still.pose === "work" ? bearing.look.standing : bearing.look.walking) put(thing, null);
+    for (const thing of still.pose === "work" ? bearing.look.standing : bearing.look.walking) if (!GROUND_CLOTHS.includes(thing.prop)) put(thing, null);
     if (bearing.look.pushes !== null) {
       matrix.set(STILL);
       matrix[14] = CART_AHEAD;
