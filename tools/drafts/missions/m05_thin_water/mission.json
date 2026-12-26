@@ -307,7 +307,7 @@
     ]
   },
   "visitors": {
-    "_note": "A stand-in for the river trade with Upper Nabet (core-needs.md, section 6), on the caravan of mission 2: twice a year grain can be bought, in Dust after the Reading and in Sprout when the flood is known. A load is 125 units, 250 a year: the scripted settler always buys the whole load, and with 250 or more a visit every ring went into grain from year 5 on and the town stood still at 800 people (reasons.md, section 5). 6 rings a unit against the 5.6 of PRD 8.10 H (the route's opening cost is inside). They come once 600 people live here, from the third year on; a smaller town feeds itself with jetties and would spend its first rings on grain it does not need yet. They buy a few baskets and pots, 200 rings' worth at first, 600 at most.",
+    "_note": "A stand-in for the river trade with Upper Nabet (core-needs.md, section 6), on the caravan of mission 2: twice a year grain can be bought, in Dust after the Reading and in Sprout when the flood is known. A load is 90 units, 180 a year: the scripted settler always buys the whole load, and with 125 or more a visit every ring went into grain from year 7 on and some towns stood still at 800 people, while with 60 the store took two years longer to fill (reasons.md, section 5). 6 rings a unit against the 5.6 of PRD 8.10 H (the route's opening cost is inside). They come once 600 people live here, from the third year on; a smaller town feeds itself with jetties and would spend its first rings on grain it does not need yet. They buy a few baskets and pots, 200 rings' worth at first, 600 at most.",
     "first": {
       "year": 3,
       "month": "dust"
@@ -340,7 +340,7 @@
         "kind": "good",
         "good": "barley",
         "price": 6,
-        "load": 125,
+        "load": 90,
         "gift": 0
       }
     ]

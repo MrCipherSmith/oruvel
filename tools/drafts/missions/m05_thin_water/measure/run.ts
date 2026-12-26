@@ -1,4 +1,4 @@
-// `pnpm exec tsx missions/m05_thin_water/measure/run.ts --seeds 1,2 --years 20 [--style thrifty] [--floods '{"4":"meagre"}'] [--plan '{...}'] [--mission '{...}'] [--detail]`
+// `pnpm exec tsx missions/m05_thin_water/measure/run.ts --seeds 1,2 --years 20 [--style thrifty] [--floods '{"4":"meagre"}'] [--plan '{...}'] [--mission '{...}'] [--load 60] [--detail]`
 // (from tools/drafts). The settler on this draft, as `pnpm draft settle` runs it, but with a played style laid over the
 // plan, with floods set by hand, and with one short row a year: what the town ate, earned and lacked.
 import { existsSync, readFileSync } from "node:fs";
@@ -16,7 +16,7 @@ const { values } = parseArgs({
   args: process.argv.slice(2).filter((arg) => arg !== "--"),
   options: {
     seeds: { type: "string", default: "1" }, years: { type: "string", default: "20" }, style: { type: "string" }, floods: { type: "string", default: "{}" },
-    plan: { type: "string", default: "{}" }, mission: { type: "string", default: "{}" }, detail: { type: "boolean", default: false }, quick: { type: "boolean", default: false },
+    plan: { type: "string", default: "{}" }, mission: { type: "string", default: "{}" }, load: { type: "string" }, detail: { type: "boolean", default: false }, quick: { type: "boolean", default: false },
   },
 });
 
@@ -39,7 +39,9 @@ const { lines = {}, ...changes } = style as { lines?: Record<string, Json>; _not
 const basePlan = JSON.parse(readFileSync(resolve(draft.folder, "settler-plan.json"), "utf8")) as Json;
 const lined = { ...basePlan, chains: (basePlan["chains"] as Json[]).map((line) => ({ ...line, ...lines[String(line["building"])] })) };
 const plan = parsePlan(over(over(lined, changes), JSON.parse(values.plan)));
-const world = { plan, start: { ...read.start, mission: { ...read.start.mission, ...(JSON.parse(values.mission) as Json) } } };
+const visitors = read.start.mission.visitors;
+const smaller = values.load === undefined || visitors === undefined ? {} : { visitors: { ...visitors, wares: visitors.wares.map((ware) => ({ ...ware, load: Number(values.load) })) } };
+const world = { plan, start: { ...read.start, mission: { ...read.start.mission, ...smaller, ...(JSON.parse(values.mission) as Json) } } };
 const floods = Object.entries(JSON.parse(values.floods) as Record<string, string>).map(([year, id]) => ({ year: Number(year), strength: content.flood.strengths.findIndex((entry) => entry.id === id) }));
 const perYear = content.calendar.daysPerMonth * content.calendar.months.length;
 
