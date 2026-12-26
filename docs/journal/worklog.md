@@ -529,3 +529,5 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - The pages for trade, requests and the share, on the same branch (`D_trade_pages`), after main with the Keepers' page was merged in: partners with prices and quotas, a rule for each good with what it does
   today, the answer to a neighbour and the sending in parts, the share as a line of the purse, the Herald and the Almanac. New walk: `pnpm shot --valley`, in a trial town of `tools/drafts`.
   Found on the way: a rule to sell that starts at an empty store would have let the whole harvest go, so it starts at one load at least. The Valley Map comes next.
+- The Valley Map, on the same branch (`D_valley_map`): the river with the partner towns, who asks, the towns that were finished and their cord. Played by `pnpm shot --valley`, part 6.
+  On a phone the first draft had towns that lay on each other; the map is now longer than the window there, and a test holds the distances.

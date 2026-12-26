@@ -195,7 +195,7 @@ export function hotkeyCap(hotkey: Hotkey, mac: boolean): string {
 export function hotkeyCaps(mac: boolean, table: readonly Hotkey[] = HOTKEYS): {
   category(index: number): string | null; card(slot: number): string | null; readonly undo: string | null;
   readonly quickSave: string | null; readonly quickLoad: string | null;
-  layer(slot: number): string | null; readonly layerNext: string | null; readonly overview: string | null; readonly takeLast: string | null;
+  layer(slot: number): string | null; readonly layerNext: string | null; readonly overview: string | null; readonly valleyMap: { readonly cap: string; readonly code: string } | null; readonly takeLast: string | null;
   readonly turnBuilding: string | null;
   speed(speed: SpeedStep): string | null;
 } {
@@ -212,6 +212,7 @@ export function hotkeyCaps(mac: boolean, table: readonly Hotkey[] = HOTKEYS): {
     layer: (slot) => capOf((action) => action.kind === "layerAt" && action.slot === slot),
     layerNext: capOf((action) => action.kind === "layerNext"),
     overview: capOf((action) => action.kind === "overview"),
+    valleyMap: ((found) => (found === undefined ? null : { cap: hotkeyCap(found, mac), code: found.code }))(table.find(({ action }) => action.kind === "open" && action.panel === "valleyMap")),
     takeLast: capOf((action) => action.kind === "takeLast"),
     turnBuilding: capOf((action) => action.kind === "toolRotate"),
     speed: (speed) => capOf((action) => action.kind === "speed" && action.speed === speed),

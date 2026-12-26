@@ -10,6 +10,7 @@ import { guests } from "./guests";
 import { overview } from "./overview";
 import { newsPlace, worthALine, type NewsPlace } from "./oneLine";
 import { bookOpen } from "./refbook";
+import { valleyMapOpen } from "./valleyMap";
 import { shopOpen } from "./shop";
 import * as store from "./store";
 import { councilShown } from "./town";
@@ -48,7 +49,7 @@ const pageHidden = signal(false);
 
 /** A window lies over the game: nobody can read a card under it. */
 const covered = computed(() =>
-  store.confirm.value !== null || store.victory.value !== null || menuPage.value !== "closed" || bookOpen() || letter.value?.open === true || (townLetter.value ?? null) !== null ||
+  store.confirm.value !== null || store.victory.value !== null || menuPage.value !== "closed" || bookOpen() || valleyMapOpen() || letter.value?.open === true || (townLetter.value ?? null) !== null ||
   question.value?.open === true || shopOpen.value || guests.value?.open === true);
 
 /**

@@ -7,6 +7,7 @@ import buildings from "../data/buildings/routes.json";
 import walkers from "../data/walkers/routes.json";
 import textEn from "../text/routes.en.json";
 import textRu from "../text/routes.ru.json";
+export { loadValleyMap } from "./valleyMap";
 import type { RawContent, TextCatalogues } from "./schema/types";
 
 /** What only a mission with routes says. It comes in one file with their data. */

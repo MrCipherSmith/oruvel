@@ -1,0 +1,19 @@
+{
+  "_note": "Where the towns of the valley stand on the Valley Map (D_valley_map; PRD FR-TRAD-01). `along` runs from the upper river in the north (0) to the sea (100), `across` from one side of the valley (0) to the other (100): numbers of the picture and not miles. `river` is the middle of the water. What the PRD says of the places decides their order: Upper Nabet above all, the hills of copper in the uplands, Naveth below Soku Bend, the marsh low down, Onshel where the river ends (5.2, 8.7, 8.8). The rest is chosen so that a town which trades by river stands at the water, one which trades by land away from it, and two signs with their names never lie on each other, also in the window of a phone: 15 along or 40 across is enough (measured with names of two lines). The towns of missions 7 and 8 get their places with their missions. `elsewhere` is for a town the map does not know, such as a trial.",
+  "river": [[0, 40], [12, 45], [24, 58], [36, 57], [48, 43], [60, 43], [72, 58], [84, 56], [100, 46]],
+  "elsewhere": [57, 60],
+  "places": [
+    { "id": "upper_nabet", "at": [3, 58] },
+    { "id": "karsh_heights", "at": [10, 12] },
+    { "id": "kurem_dovar", "mission": "m06_copper_hills", "at": [19, 96] },
+    { "id": "tovu_quarries", "at": [27, 40] },
+    { "id": "pevu_kalun", "at": [32, 0] },
+    { "id": "soku_bend", "mission": "m02_clay_and_reed", "at": [42, 80] },
+    { "id": "tehal", "mission": "m03_keepers_hill", "at": [48, 20] },
+    { "id": "hollow_of_imrel", "at": [63, 4] },
+    { "id": "dalmuth", "mission": "m04_road_keepers_port", "at": [57, 60] },
+    { "id": "naveth", "mission": "m01_first_furrow", "at": [78, 38] },
+    { "id": "orrin_marsh", "mission": "m05_thin_water", "at": [75, 84] },
+    { "id": "onshel", "at": [94, 66] }
+  ]
+}

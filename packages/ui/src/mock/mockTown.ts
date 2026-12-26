@@ -75,6 +75,6 @@ export function mockTown(patch: Partial<TownSample> = {}): TownSample {
       ],
       next: "clean_cups",
     },
-    keepers: null, trade: null, requests: null, order: null, wave: null, ...patch,
+    keepers: null, trade: null, requests: null, map: null, order: null, wave: null, ...patch,
   };
 }

@@ -5,6 +5,7 @@
 import type { ContentDb, MissionSpec } from "@rc/content";
 import type { RefBookBridge } from "@rc/ui";
 
+import { clockStop } from "../clockStop";
 import { HOTKEYS, hotkeyCap, keyList } from "../input";
 import { buildBook, type PictureOf, type PurseTerms } from "./book";
 
@@ -30,20 +31,10 @@ export interface RefBookOptions {
 export function createRefBook(options: RefBookOptions): RefBookBridge {
   const keys = keyList(options.mac, HOTKEYS, options.content.town !== null);
   const own = HOTKEYS.find((hotkey) => hotkey.action.kind === "open" && hotkey.action.panel === "almanac");
-  let stoppedTime = false;
   return {
     hotkey: own === undefined ? null : hotkeyCap(own, options.mac),
     hotkeyCode: own?.code ?? null,
     book: () => buildBook({ content: options.content, mission: options.mission, picture: options.picture, keys, ...(options.terms === undefined ? {} : { terms: options.terms() }), ...(options.readingPercent === undefined ? {} : { readingPercent: options.readingPercent() }) }),
-    setOpen(open) {
-      const { time } = options;
-      if (open) {
-        stoppedTime = !time.paused;
-        if (stoppedTime) time.setPaused(true);
-      } else {
-        if (stoppedTime) time.setPaused(false);
-        stoppedTime = false;
-      }
-    },
+    setOpen: clockStop(options.time),
   };
 }

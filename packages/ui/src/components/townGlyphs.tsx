@@ -56,3 +56,7 @@ export const BoatGlyph = plateGlyph("M5 3h2.700v3H5ZM8.300 4.200H11V6H8.300ZM1 6
 /** One step less, one step more. */
 export const LessGlyph = plateGlyph("M2.500 6.900h11v2.200h-11Z", "less");
 export const MoreGlyph = plateGlyph("M6.900 2.500h2.200v4.400h4.400v2.200H9.100v4.400H6.900V9.100H2.500V6.900h4.400Z", "more");
+/** The Valley Map: a river between two towns. */
+export const ValleyGlyph = plateGlyph("M9.600 1h2.600c-.200 2.400-1.500 3.600-3.100 4.900C7.600 7.100 6.600 8 6.600 9.500c0 1.700 1.400 2.600 1.400 5.500H5.400c0-2.200-1.300-3.100-1.300-5.500 0-2.500 1.700-3.900 3.300-5.200C8.600 3.300 9.500 2.500 9.600 1ZM1 4.500l2-1.700 2 1.700V7H1ZM10.500 10.300l2.200-1.800 2.300 1.800v2.900h-4.500Z", "valley");
+/** A knot tied in a cord: a town that is finished. */
+export const KnotGlyph = plateGlyph("M1 7h3.200A4 4 0 0 1 8 4a4 4 0 0 1 3.800 3H15v2h-3.200A4 4 0 0 1 8 12a4 4 0 0 1-3.800-3H1ZM8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z", "knot");

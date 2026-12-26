@@ -14,6 +14,7 @@ import { guests } from "./guests";
 import { dealCommand, dealNow, shopOpen, visitors } from "./shop";
 import * as store from "./store";
 import { closeCouncilLayer, councilFirst, councilPage, councilShown, councilTabs, orderWithRaised, town, type CouncilPage, type OrderShare } from "./town";
+import { closeValleyMap, closeValleyMapLayer } from "./valleyMap";
 import { closeVoiceLayer } from "./voice"; // voice
 import type { TradeRule } from "./trade";
 import { tallWindow } from "./windowClass";
@@ -106,6 +107,7 @@ export function dismissRefusal(): void {
 /** Opens the town's sheet at a page; the notes of the top bar go, so that one thing is open. Nothing in a town without that page. */
 export function openCouncil(page: CouncilPage): void {
   if (!councilTabs.value.includes(page)) return;
+  closeValleyMap();
   store.statusNote.value = null;
   store.openCategory.value = null;
   councilPage.value = page;
@@ -196,8 +198,9 @@ export function closeChain(): void {
   overviewPort()?.showChain?.(null);
 }
 
-/** "Show me" on the sheet: the sheet goes, for the place would lie under it. */
+/** "Show me" on the sheet or on the Valley Map: both go, for the place would lie under them. */
 export function showFromCouncil(target: ShowMeTarget): void {
+  closeValleyMap();
   if (!("page" in target)) closeCouncil();
   showMe(target);
 }
@@ -385,6 +388,7 @@ export function closeTopLayer(): boolean {
   if (closeBookLayer()) return true;
   // The menu lies over everything else: a page of it goes back to its list, the list closes.
   if (closeMenuLayer()) return true;
+  if (closeValleyMapLayer()) return true;
   if (store.victory.value !== null) return true;
   if (store.confirm.value !== null) {
     answerConfirm(false);

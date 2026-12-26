@@ -7,6 +7,7 @@
 //   3. a caravan stands in the town: the page beside the core's own numbers; the share in the purse; the Almanac
 //   4. a neighbour asks: the Herald, the page, the answer, the sending, a reload
 //   5. the last days of a word
+//   6. the Valley Map: from the page and with its key, a finished town on its cord, a dock that is missing, a route opened there
 //
 // In a full window, an upright phone and a low one, the pages in both languages. Pictures in `shots-out/`: valley-*.png.
 // It returns the list of problems.
@@ -272,6 +273,80 @@ export async function runValleyWalk(): Promise<string[]> {
     await clock(true);
     await sheet("requests");
     await atSizes("last-en", id("council"));
+    // ---- 6. The Valley Map (D_valley_map) ----
+    /** The seals are large enough for a finger, and no name lies on another town's seal or name. */
+    const apart = async (where: string): Promise<void> => {
+      const bad = await ask<string>(`(() => {
+        const map = document.querySelector('${id("valley-map")}');
+        const out = [];
+        const towns = [...map.querySelectorAll('li > button[data-kind]')].map((one) => ({ name: one.dataset.testid, boxes: [one.children[0], one.children[1]].map((part) => part.getBoundingClientRect()) }));
+        const picture = map.querySelector("ul").parentElement.parentElement.getBoundingClientRect();
+        for (const { name, boxes } of towns) {
+          if (boxes[0].width < ${String(FINGER)} - 0.5 || boxes[0].height < ${String(FINGER)} - 0.5) out.push(name + " is " + Math.round(boxes[0].width));
+          for (const box of boxes) if (box.left < picture.left || box.right > picture.right || box.top < picture.top || box.bottom > picture.bottom) out.push(name + " is cut off by the edge");
+          for (const other of towns) if (other.name > name) for (const a of boxes) for (const b of other.boxes) if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push(name + " lies on " + other.name);
+        }
+        for (const part of map.querySelectorAll('${id("map-card")}, ${id("map-card")} *')) if (part.getBoundingClientRect().right > innerWidth + 0.5) out.push("outside: " + (part.dataset.testid ?? part.className));
+        return [...new Set(out)].join("; ");
+      })()`);
+      if (bad !== "") fail(`${where}: ${bad}`);
+    };
+    for (const language of ["RU", "EN"] as const) {
+      await putScene(page, game(language), folder, "val-asked", { guidance: { watch: { signs } } });
+      await page.evaluate(`new Promise((done, failed) => {
+        const opening = indexedDB.open("rc", 1);
+        opening.onerror = () => failed(opening.error);
+        opening.onsuccess = () => {
+          const change = opening.result.transaction("meta", "readwrite");
+          change.objectStore("meta").put({ m01_first_furrow: { year: 4, residents: 410 } }, "user:campaign.towns");
+          change.oncomplete = () => { opening.result.close(); done(true); };
+          change.onabort = () => failed(change.error);
+        };
+      })`);
+      await start(language);
+      await clock(false);
+      await page.keyboard.press("KeyM");
+      if (!(await waitFor(there(id("valley-map")), "the key does not open the Valley Map", 10_000))) break;
+      if (!(await ask<boolean>("window.__game.paused"))) fail("the clock goes on under the Valley Map");
+      if ((await ask<string>(`document.querySelector('${id("map-card")}')?.dataset.place ?? ""`)) !== "tehal") fail("the map does not begin at the neighbour who asks");
+      if (!(await ask<boolean>(there(`${id("map-cord")} [data-knot="naveth"]`)))) fail("the finished town has no knot on the cord");
+      for (const [town, name] of [["naveth", "won"], ["upper_nabet", "river"]] as const) {
+        await click(`map-${town}`);
+        for (const size of SIZES) {
+          await page.setViewportSize({ ...size });
+          await sleep(700);
+          const where = `map-${name}-${language.toLowerCase()}-${String(size.width)}x${String(size.height)}`;
+          await shoot(where);
+          await apart(where);
+        }
+        await page.setViewportSize({ ...FULL });
+        await sleep(300);
+      }
+      await page.keyboard.press("KeyM");
+      await waitFor(`!(${there(id("valley-map"))}) && !window.__game.paused`, "the key does not close the map, or the clock does not go on", 10_000);
+    }
+    await open("val-closed");
+    await clock(true);
+    await sheet("trade");
+    await click("trade-map");
+    await waitFor(there(id("valley-map")), "the page does not lead to the map", 10_000);
+    await click("map-upper_nabet");
+    if (!(await textOf(id("partner-hold-upper_nabet"))).includes("Речная пристань")) fail("the card of a partner by river does not name the dock");
+    await click("partner-build-upper_nabet");
+    await sleep(500);
+    if (await ask<boolean>(there(id("valley-map")))) fail("the map stays over the town when something is to be built");
+    if (!(await ask<string>("document.body.innerText")).includes("Речная пристань")) fail("the river dock is not in hand");
+    await page.keyboard.press("Escape");
+    await open("val-ready");
+    await clock(true);
+    await page.keyboard.press("KeyM");
+    await click("map-karsh_heights");
+    await click("partner-open-karsh_heights");
+    await waitFor(there('[data-way="karsh_heights"][data-open="yes"]'), "the route did not open from the map", 15_000);
+    await sleep(300);
+    await shoot("map-opened-1280x800");
+    await page.keyboard.press("Escape");
+    await waitFor(`!(${there(id("valley-map"))})`, "Escape does not close the map", 5_000);
   } catch (error) {
     // What was found up to here is told as well.
     fail(`the walk stopped: ${error instanceof Error ? error.message : String(error)}`);

@@ -3,11 +3,11 @@
 // no mission of the game has these rules yet, so the terms are written here and the goods yard is made into a caravan rest.
 import { describe, expect, it } from "vitest";
 import { createValleyCards } from "../../apps/game/src/herald/valleyCards";
-import { createValleyReader } from "../../apps/game/src/loop/townValley";
+import { createValleyReader, type ValleyPlaces } from "../../apps/game/src/loop/townValley";
 import { buildBook } from "../../apps/game/src/refbook/book";
 import { loadTownSheet, textCatalogues } from "../../packages/content/src/index";
 import type { ContentDb } from "../../packages/content/src/index";
-import { routeTexts, withRoutes } from "../../packages/content/src/routesSet";
+import { loadValleyMap, routeTexts, withRoutes } from "../../packages/content/src/routesSet";
 import { compileContent } from "../../packages/content/src/index";
 import { rawMission2Content } from "../../packages/content/src/mission2";
 import { loadSim } from "../../packages/sim-core/src/index";
@@ -51,7 +51,7 @@ const found = (rest = true): Town => {
   if (rest) expect(town.order(placeBuilding("goods_yard", 0, 8))).toEqual([]);
   return town;
 };
-const reader = (town: Town) => createValleyReader({ view: town.view, content: db, mission: { ...mission2, allowedBuildings: db.buildings.map((_, i) => i) }, picture: () => null, tuning: loadTownSheet().trade });
+const reader = (town: Town, places: ValleyPlaces | null = null) => createValleyReader({ places, view: town.view, content: db, mission: { ...mission2, allowedBuildings: db.buildings.map((_, i) => i) }, picture: () => null, tuning: loadTownSheet().trade });
 const page = (town: Town) => {
   const sample = reader(town).trade();
   if (sample === null) throw new Error("test: no page of trade");
@@ -189,6 +189,29 @@ describe("the Herald", () => {
     expect(createValleyCards(plain.view, db, 24)).toBeNull();
     const none = createValleyReader({ view: plain.view, content: db, mission: mission2, picture: () => null, tuning: loadTownSheet().trade });
     expect([none.trade(), none.requests(), none.share()]).toEqual([null, null, null]);
+  });
+});
+
+describe("the Valley Map", () => {
+  const map = loadValleyMap();
+  const naveth = { mission: { id: "m01_first_furrow", townKey: "mission.m01_first_furrow.town" }, note: { year: 4, residents: 410 } };
+
+  it("has the player's town, the partners, who asks, and the towns that were finished", () => {
+    const town = found();
+    const end = town.view.tick + 2 * TICKS_PER_YEAR;
+    while (town.view.mission.request() === null && town.view.tick < end) town.run(town.view.tick + TICKS_PER_DAY);
+    const places = reader(town, { map, towns: [naveth] }).map()?.places ?? [];
+    expect(places.map(({ id, here, partner, won }) => [id, here ? "here" : partner ? "partner" : won === null ? "asks" : "won"])).toEqual([["karsh_heights", "partner"], ["tehal", "asks"], ["naveth", "won"], ["here", "here"]]);
+    expect(places.find((place) => place.id === "naveth")?.won).toEqual({ year: 4, residents: 410 });
+    expect(places.filter((place) => place.asks).map((place) => place.id)).toEqual(["tehal"]);
+    hasWords(...places.map((place) => place.nameKey));
+  });
+
+  it("puts a town it does not know in its own place, and is not there without the data of the places", () => {
+    const at = (places: ValleyPlaces["map"]["places"]) => reader(found(), { map: { ...map, places }, towns: [] }).map()?.places.find((place) => place.here)?.at;
+    expect(at(map.places)).toEqual(map.elsewhere);
+    expect(at([...map.places, { id: "own", mission: mission2.id, at: [1, 2] }])).toEqual([1, 2]);
+    expect(reader(found()).map()).toBeNull();
   });
 });
 

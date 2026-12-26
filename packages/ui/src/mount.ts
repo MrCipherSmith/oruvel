@@ -20,6 +20,7 @@ import { guests } from "./guests";
 import { shopOpen } from "./shop";
 import * as store from "./store";
 import { connectMusic } from "./music";
+import { connectValleyMap, toggleValleyMap, valleyMapOpen } from "./valleyMap";
 import { connectVoice } from "./voice"; // voice
 import { language, setLanguage, type Language } from "./text/runtime";
 import { watchWindowClass } from "./windowClass";
@@ -57,6 +58,8 @@ export interface UiHandle {
   toggleBook(): void;
   /** The key of the town's sheet: opens it at its first page, or closes it. Nothing in a town without one. */
   toggleCouncil(): void;
+  /** The key of the Valley Map: opens or closes it. Nothing in a mission without one. */
+  toggleValleyMap(): void;
   /** The key of the Herald's log: opens or closes it. */
   toggleLog(): void;
   /** Opens the game's menu, when the shell connected one: for a key of the shell's choice. */
@@ -133,10 +136,11 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
     closeTopLayer,
     foldTray,
     openCategory: () => store.openCategory.value,
-    modalOpen: () => store.confirm.value !== null || store.victory.value !== null || menuPage.value !== "closed" || bookOpen() || shopOpen.value || guests.value?.open === true,
+    modalOpen: () => store.confirm.value !== null || store.victory.value !== null || menuPage.value !== "closed" || bookOpen() || valleyMapOpen() || shopOpen.value || guests.value?.open === true,
     pressClosedNote: () => closedNote,
     toggleBook,
     toggleCouncil: toggleCouncilSheet,
+    toggleValleyMap,
     toggleLog: () => setLogOpen(!logOpen.value),
     openMenu: () => showMenuPage("menu"),
     askQuickLoad,
@@ -158,6 +162,7 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
       connectOverview(null);
       connectGameMenu(null);
       connectRefBook(null);
+      connectValleyMap(null);
       store.resetPanels();
       stopLanguage();
       stopScale();

@@ -29,6 +29,7 @@ import { bookTopicOf as topicOfKind, roundNotes, roundOf, shortRoundNotes, watch
 import { createDoneReader, createGoalReader, createMonthlyChange, moodSample, type GoodPicture } from "./cityReadings";
 import type { GameLoop, LoopClock } from "./gameLoop";
 import { createTownBuildings } from "./townBuildings";
+import type { ValleyPlaces } from "./townValley";
 import { createTownReader } from "./townSample";
 import { careCause, careService } from "../refbook/careFacts";
 import { handsLine, keeperOfKind, keepersHere, outcomeOf, shrinePreview, tendedPercent } from "../refbook/keeperFacts";
@@ -95,6 +96,8 @@ export interface SimBridgeOptions {
   readonly victoryLetterKey?: TextKey;
   /** The picture of a good from the game's kit, for a goal about it; without one the goal has a drawn sign. */
   readonly goodPicture?: GoodPicture;
+  /** The Valley Map and the finished towns, in a mission with partner towns (D_valley_map). */
+  readonly valley?: ValleyPlaces;
 }
 
 export interface SimBridge extends UiBridge {
@@ -190,7 +193,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
 
   // The town that pays its own way (D_m2_panels): null and unasked in mission 1.
   const picture: GoodPicture = options.goodPicture ?? (() => null);
-  const readTown = createTownReader({ view, content, mission, picture });
+  const readTown = createTownReader({ view, content, mission, picture, ...(options.valley === undefined ? {} : { valley: options.valley }) });
   const town = content.town === null ? null : createTownBuildings(view, content, mission, picture);
 
   const floodOutlook = createFloodOutlook(view);

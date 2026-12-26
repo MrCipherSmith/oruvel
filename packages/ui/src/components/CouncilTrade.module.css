@@ -226,3 +226,15 @@
     min-block-size: 2.75rem;
   }
 }
+
+/* The way to the Valley Map. */
+.toMap {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  padding: 0.25rem 0.875rem;
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+}

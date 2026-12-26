@@ -78,6 +78,8 @@ export interface TownNote {
   readonly year: number;
   /** Null for a town whose save does not say it any more. */
   readonly residents: number | null;
+  /** Promises to neighbours it had kept; absent for a town that nobody asked for anything. */
+  readonly kept?: number;
 }
 
 /** Years and residents no town reaches: a number beyond them is a broken note. */
@@ -87,8 +89,8 @@ const whole = (value: unknown, least: number): value is number => typeof value =
 /** The note as it was kept, or null for anything else: also for the copy a save holds. */
 export function townNoteFrom(value: unknown): TownNote | null {
   if (typeof value !== "object" || value === null) return null;
-  const { year, residents } = value as Record<string, unknown>;
-  return whole(year, 1) ? { year, residents: whole(residents, 1) ? residents : null } : null;
+  const { year, residents, kept } = value as Record<string, unknown>;
+  return whole(year, 1) ? { year, residents: whole(residents, 1) ? residents : null, ...(whole(kept, 0) ? { kept } : {}) } : null;
 }
 
 const notesIn = (value: unknown): Readonly<Record<string, unknown>> => (typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
@@ -97,6 +99,16 @@ const notesIn = (value: unknown): Readonly<Record<string, unknown>> => (typeof v
 export async function readTown(storage: MetaStore, id: string): Promise<TownNote | null> {
   const kept = await storage.readMeta(TOWNS_META);
   return kept.ok ? townNoteFrom(notesIn(kept.value)[id]) : null;
+}
+
+/** The finished towns in the order they were governed: the campaign cord of the Valley Map (D_valley_map). */
+export async function readTowns(storage: MetaStore): Promise<readonly { readonly mission: CampaignMission; readonly note: TownNote }[]> {
+  const kept = await storage.readMeta(TOWNS_META);
+  const notes = kept.ok ? notesIn(kept.value) : {};
+  return CAMPAIGN.flatMap((mission) => {
+    const note = townNoteFrom(notes[mission.id]);
+    return note === null ? [] : [{ mission, note }];
+  });
 }
 
 /** Notes a finished town. The latest victory stands; `onlyNew` leaves a note that is there alone. */

@@ -11,6 +11,7 @@ import type { TextKey } from "@rc/content";
 import type { GoalSample, ReasonLine, ShowMeTarget } from "./bridge";
 import type { KeepersSample } from "./keepers";
 import type { RequestsSample, TradeSample } from "./trade";
+import type { ValleyMapSample } from "./valleyMap";
 
 /** The pages of the sheet, in their order. A page without a sample has no tab. */
 export const COUNCIL_PAGES = ["overview", "stores", "treasury", "hands", "care", "crown", "keepers", "trade", "requests", "order"] as const;
@@ -352,6 +353,8 @@ export interface TownSample {
   readonly trade: TradeSample | null;
   /** Null in a town that is never asked for anything. */
   readonly requests: RequestsSample | null;
+  /** The towns of the Valley Map; null without partner towns. It is no page of the sheet. */
+  readonly map: ValleyMapSample | null;
   /** Null while none is open. */
   readonly order: OrderSample | null;
   readonly wave: WaveSample | null;

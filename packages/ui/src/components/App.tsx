@@ -62,6 +62,7 @@ import { Tips } from "./Tips";
 import { TownStrip } from "./TownStrip"; // the town that pays its own way
 import { UndoChip } from "./UndoChip";
 import { TownLetter } from "./TownLetter"; // guidance
+import { ValleyMap } from "./ValleyMap";
 import { VictoryCard } from "./VictoryCard";
 import { VoiceControl, VoiceStrip } from "./Voice"; // voice
 import { logOpen } from "../guidance"; // guidance
@@ -414,6 +415,9 @@ function Layers() {
       {/* guidance: the guests from a far land, in the same frame */}
       <PanelBoundary panel="guests">
         <GuestsWindow />
+      </PanelBoundary>
+      <PanelBoundary panel="valleyMap">
+        <ValleyMap />
       </PanelBoundary>
       <PanelBoundary panel="refusal">
         <RefusalMessage />

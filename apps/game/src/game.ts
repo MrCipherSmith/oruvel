@@ -9,12 +9,12 @@ import { ZOOM_STEPS_PIXELS_PER_UNIT, createGameView, loadGameKit, modelFilesFor,
 import { CRASH_FREE, REPORT_FILE_EXTENSION, crashCodeOf, crashNext, crashReportFile, maySave, type CrashState, type RingSpec, type SaveStamp, type SlotKind } from "@rc/save";
 import { RUIN_RUBBLE, type CouncilQuestionAnswer, type SaveDoc, type SimView, type TownStage } from "@rc/sim-core";
 import {
-  connectGameMenu, connectGuidance, connectNewVersion, connectOverview, connectRefBook, connectTapHint, connectVoice, mountUi, t,
+  connectGameMenu, connectGuidance, connectNewVersion, connectOverview, connectRefBook, connectTapHint, connectValleyMap, connectVoice, mountUi, t,
   type GuidanceSample, type NewVersionState, type SelectionRef, type ToolChoice,
 } from "@rc/ui";
 
 import { AUTOSAVE_TUNABLES, createAutosaver } from "./autosave";
-import { CAMPAIGN, FIRST_MISSION, SECOND_MISSION, missionAfter, missionNames, noteTown, noteWin, offeredMissions, readTown, readWon, townNoteOf, victoryLetterOf } from "./campaign";
+import { CAMPAIGN, FIRST_MISSION, SECOND_MISSION, missionAfter, missionNames, noteTown, noteWin, offeredMissions, readTown, readTowns, readWon, townNoteOf, victoryLetterOf } from "./campaign";
 import { createFloodOutlook } from "./guide/floodOutlook";
 import { createGuidance } from "./guide/guidance"; // guidance
 import { callersToAdmit } from "./guide/visitors";
@@ -27,6 +27,7 @@ import {
 import { browserClock, browserFrames, createFastPage, createGameLoop, createRunUntil, createSimBridge, type RunGoal, type RunReport } from "./loop";
 import { loadMission } from "./mission";
 import type { MusicDebug } from "./music/music";
+import { clockStop } from "./clockStop";
 import { askForModelsAgain } from "./modelsAgain";
 import { createTownMood, type TownMood } from "./music/townMood";
 import { showNotice, type NoticeAction } from "./notice";
@@ -217,7 +218,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
 
   // The Almanac's pictures come from the kit's icon index; a kit without one leaves the book without pictures.
   // Only the models this mission's content can show are fetched.
-  const [{ content, mission, map, found }, kit, bookPictures] = await Promise.all([start.mission, loadGameKit("./kit/", modelFilesFor(start.mission.content)), loadPictures("./kit/")]);
+  const [{ content, mission, map, found, valleyMap }, kit, bookPictures] = await Promise.all([start.mission, loadGameKit("./kit/", modelFilesFor(start.mission.content)), loadPictures("./kit/")]);
 
   // ---- The city: the one the title or the address chose (start.ts), or a new one. ----
   let crash: CrashState = CRASH_FREE;
@@ -361,7 +362,10 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   /** The mission the player moves on to after the victory, or null. */
   const next = missionAfter(mission.id);
   const victoryLetter = victoryLetterOf(mission.id);
+  // The Valley Map and the finished towns on its cord (D_valley_map): asked for only where there is such a map.
+  const valley = valleyMap === null ? undefined : { map: valleyMap, towns: await readTowns(start.storage).catch(() => []) };
   const bridge = createSimBridge({ sim: city, content, mission, loop: bridgeLoop, clock: pageClock, hotkeys: hotkeyCaps(isMac),
+    ...(valley === undefined ? {} : { valley }),
     ...(next === null ? {} : { nextMissionKey: next.titleKey }),
     ...(victoryLetter === null ? {} : { victoryLetterKey: victoryLetter }),
     goodPicture: (goodId) => bookPictures("goods", goodId),
@@ -626,6 +630,9 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       rescueGift: cityView.mission.rescueGiftWaiting, steps: cityView.mission.councilSteps(), questions: cityView.mission.questions.any, callers: cityView.mission.callers(), peoples: cityView.mission.peoples(),
     }),
     readingPercent: () => cityView.flood.accuracyPercent }));
+  // The Valley Map (D_valley_map): the clock stands while it is open too. Without partner towns it has no sample and never opens.
+  const mapKey = hotkeyCaps(isMac).valleyMap;
+  connectValleyMap({ hotkey: mapKey?.cap ?? null, hotkeyCode: mapKey?.code ?? null, setOpen: clockStop(loop) });
   // The overview of the valley and the map's layers.
   const caps = hotkeyCaps(isMac);
   const tilePixels = (): number => ZOOM_STEPS_PIXELS_PER_UNIT[ZOOM_STEPS_PIXELS_PER_UNIT.length - 1 - viewPort.camera().zoomStep] ?? 1;
@@ -698,6 +705,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
         if (action.panel === "almanac") ui.toggleBook();
         if (action.panel === "council") ui.toggleCouncil();
         if (action.panel === "heraldLog") ui.toggleLog();
+        if (action.panel === "valleyMap") ui.toggleValleyMap();
       },
     }),
     now: () => browserClock.now(),
@@ -863,7 +871,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   const noteVictory = async (now: boolean): Promise<void> => {
     await noteWin(start.storage, mission.id);
     const note = now ? { year: cityView.date().yearIndex + 1, residents: cityView.city().population } : townNoteOf(cityView, content.calendar);
-    if (note !== null) await noteTown(start.storage, mission.id, note, !now);
+    const word = cityView.mission.word();
+    if (note !== null) await noteTown(start.storage, mission.id, word === null ? note : { ...note, kept: word.kept }, !now);
   };
   // A town that was won before the note existed is noted when it is opened again.
   if (cityView.mission.wonTick >= 0) void noteVictory(false).catch((error: unknown) => console.error(error));

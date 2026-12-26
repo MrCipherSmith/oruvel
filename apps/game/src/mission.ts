@@ -2,7 +2,7 @@
 // a new city on it. Mission 1 is part of the first download; every later mission is fetched
 // when it is opened.
 
-import { loadContentFor, loadTextsFor, type ContentDb, type MissionSpec, type TextCatalogues } from "@rc/content";
+import { loadContentFor, loadTextsFor, type ContentDb, type MissionSpec, type TextCatalogues, type ValleyMapDef } from "@rc/content";
 import { decodeMap, joinMapForSim, type MapData } from "@rc/map-tools";
 import { MissionFilesError } from "@rc/save";
 import { createSim, type Sim } from "@rc/sim-core";
@@ -35,6 +35,8 @@ export interface LoadedMission {
   readonly map: MapData;
   /** What only this mission says, fetched with it: to be made known to the interface before its town is shown. */
   readonly texts: TextCatalogues;
+  /** Where the towns stand on the Valley Map (D_valley_map); null in a mission without partner towns. */
+  readonly valleyMap: ValleyMapDef | null;
   /** Founds a new city that stands at the mission's start date. */
   found(seed: number): Sim;
 }
@@ -44,6 +46,7 @@ interface MissionFiles {
   readonly mapText: string;
   readonly layers: Uint8Array;
   readonly texts: TextCatalogues;
+  readonly valleyMap: ValleyMapDef | null;
 }
 
 /**
@@ -56,28 +59,29 @@ async function withKeeperTexts(content: ContentDb, own: TextCatalogues): Promise
   return { ru: { ...keeperTexts.ru, ...own.ru }, en: { ...keeperTexts.en, ...own.en } };
 }
 
-/** The same for partner towns, for neighbours who ask and for the valley's share (D_trade_pages). */
-async function withRouteTexts(content: ContentDb, id: string, own: TextCatalogues): Promise<TextCatalogues> {
+/** The same for partner towns, for neighbours who ask and for the valley's share (D_trade_pages); with partner towns the Valley Map comes too. */
+async function withRoutes(content: ContentDb, id: string, own: TextCatalogues): Promise<{ readonly texts: TextCatalogues; readonly valleyMap: ValleyMapDef | null }> {
   const mission = content.missions.find((one) => one.id === id);
-  if (mission === undefined || (mission.trade === null && mission.requests === null && mission.valleySharePercent === 0)) return own;
-  const { routeTexts } = await import("@rc/content/routes");
-  return { ru: { ...routeTexts.ru, ...own.ru }, en: { ...routeTexts.en, ...own.en } };
+  if (mission === undefined || (mission.trade === null && mission.requests === null && mission.valleySharePercent === 0)) return { texts: own, valleyMap: null };
+  const { loadValleyMap, routeTexts } = await import("@rc/content/routes");
+  return { texts: { ru: { ...routeTexts.ru, ...own.ru }, en: { ...routeTexts.en, ...own.en } }, valleyMap: mission.trade === null ? null : loadValleyMap() };
 }
 
 async function filesOf(id: string): Promise<MissionFiles> {
   try {
     const [base, own, map] = await Promise.all([loadContentFor(id), loadTextsFor(id), mapOf(id)]);
-    const texts = await withKeeperTexts(base, await withRouteTexts(base, id, own));
+    const routes = await withRoutes(base, id, own);
+    const texts = await withKeeperTexts(base, routes.texts);
     const response = await fetch(map.layersUrl);
     if (!response.ok) throw new Error(`map layers: HTTP ${String(response.status)}`);
-    return { base, texts, mapText: map.mapText, layers: new Uint8Array(await response.arrayBuffer()) };
+    return { base, texts, valleyMap: routes.valleyMap, mapText: map.mapText, layers: new Uint8Array(await response.arrayBuffer()) };
   } catch (error) {
     throw new MissionFilesError(`${id}: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
 async function readMission(id: string): Promise<LoadedMission> {
-  const { base, layers, texts, ...files } = await filesOf(id);
+  const { base, layers, texts, valleyMap, ...files } = await filesOf(id);
   const mission = base.missions.find((found) => found.id === id);
   if (mission === undefined) throw new Error(`the content has no mission ${id}`);
   const decoded = decodeMap(files.mapText, layers, mission.mapHash === null ? {} : { expectedHash: mission.mapHash });
@@ -90,6 +94,7 @@ async function readMission(id: string): Promise<LoadedMission> {
     mission,
     map: decoded.value.map,
     texts,
+    valleyMap,
     found: (seed) => createSim(start.content, start.map, start.mission, seed),
   };
 }

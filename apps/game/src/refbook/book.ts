@@ -1031,7 +1031,7 @@ export function buildBook(inputs: BookInputs): BookSample {
   const valley: BookEntry[] = [
     ...(trade === null ? [] : [{
       id: "trade.routes", titleKey: "book.trade.routes", picture: null, sign: "guests" as const,
-      lines: [line("book.trade.routes.1"), line("book.trade.routes.2"), line("book.trade.routes.3"), line("book.trade.routes.4"), line("book.trade.routes.5")],
+      lines: [line("book.trade.routes.1"), line("book.trade.routes.2"), line("book.trade.routes.3"), line("book.trade.routes.4"), line("book.trade.routes.5"), line("book.trade.routes.6")],
       figures: trade.routes.map((route) => plain(placeKey(route.partner), rings(route.cost))),
       see: trade.routes.map((route) => `trade.${route.partner}`),
     }, ...trade.routes.map((route): BookEntry => ({

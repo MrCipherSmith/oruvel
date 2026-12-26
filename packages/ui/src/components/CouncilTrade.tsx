@@ -8,6 +8,8 @@ import { closeCouncil, chooseTool, openRoute, setTradeRule } from "../actions";
 import type { TextKey } from "@rc/content";
 import { num, t } from "../text/runtime";
 import { openPartner, type PartnerGoodSample, type PartnerSample, type TradeGoodSample, type TradeRule, type TradeSample } from "../trade";
+import { closeValleyMap } from "../valleyMap";
+import { MapButton } from "./MapButton";
 import { button, Fact, Fault, fault, lump, NO_WORDS, rings, ShowMe, signed, WarnSign } from "./councilParts";
 import styles from "./Council.module.css";
 import own from "./CouncilTrade.module.css";
@@ -38,7 +40,8 @@ function Goods({ side, goods }: { readonly side: "buys" | "sells"; readonly good
   );
 }
 
-function Words({ partner }: { readonly partner: PartnerSample }) {
+/** What a partner is to the town: its months, its goods, what is in the way, and the button that opens the route. Also on the Valley Map. */
+export function PartnerWords({ partner }: { readonly partner: PartnerSample }) {
   const { build, hold } = partner;
   // Each month is a name of its own in the catalogue: they are joined here.
   const months = partner.months.map((key: TextKey) => t(key)).join(", ");
@@ -57,6 +60,7 @@ function Words({ partner }: { readonly partner: PartnerSample }) {
               type="button" class={button(styles.link)} data-testid={`partner-build-${partner.id}`} aria-label={t("council.trade.build.of", { building: { key: build.nameKey } })}
               onClick={() => {
                 closeCouncil();
+                closeValleyMap();
                 chooseTool(build.choice);
               }}
             >
@@ -134,6 +138,7 @@ export function TradePage({ sample }: { readonly sample: TradeSample }) {
           <Fact id="trade-bought" words={t("council.trade.bought")}>{signed(-sample.bought)}</Fact>
         </ul>
       ) : <p class={styles.note}>{t("council.trade.intro")}</p>}
+      <MapButton />
       {sample.faults.map((line) => <Fault key={line.key} line={line} />)}
       <ul class={styles.sectors} data-testid="partners">
         {partners.map((partner) => {
@@ -141,7 +146,7 @@ export function TradePage({ sample }: { readonly sample: TradeSample }) {
           return (
             <li key={partner.id} data-partner={partner.id}>
               <Row partner={partner} open={open} />
-              {open ? <Words partner={partner} /> : null}
+              {open ? <PartnerWords partner={partner} /> : null}
             </li>
           );
         })}

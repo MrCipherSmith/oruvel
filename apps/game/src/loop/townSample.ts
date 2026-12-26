@@ -25,7 +25,7 @@ import type { GoodPicture } from "./cityReadings";
 import { createKeepersReader } from "./townKeepers";
 import { createOverviewReader } from "./townOverview";
 import { createStoresReader, livedHomes } from "./townStores";
-import { createValleyReader } from "./townValley";
+import { createValleyReader, type ValleyPlaces } from "./townValley";
 
 const MOOD_MAX = 100;
 const clampMood = (sum: number): number => Math.min(MOOD_MAX, Math.max(0, sum));
@@ -39,9 +39,10 @@ export interface TownReaderOptions {
   readonly content: ContentDb;
   readonly mission: MissionSpec | null;
   readonly picture: GoodPicture;
+  readonly valley?: ValleyPlaces;
 }
 
-export function createTownReader({ view, content, mission, picture }: TownReaderOptions): () => TownSample | null {
+export function createTownReader({ view, content, mission, picture, valley: places }: TownReaderOptions): () => TownSample | null {
   const { town, calendar, economy, labour, housing } = content;
   if (town === null) return () => null;
   const { buildings } = view;
@@ -58,7 +59,7 @@ export function createTownReader({ view, content, mission, picture }: TownReader
 
   const tuning = loadTownSheet();
   /** Trade, requests and the share (D_trade_pages): a file of its own. */
-  const valley = createValleyReader({ view, content, mission, picture, tuning: tuning.trade });
+  const valley = createValleyReader({ view, content, mission, picture, tuning: tuning.trade, places: places ?? null });
 
   // ---- The purse ----
   const treasury = (city: ReturnType<SimView["city"]>): TreasurySample | null => {
@@ -353,7 +354,7 @@ export function createTownReader({ view, content, mission, picture }: TownReader
   return () => {
     const city = view.city();
     const homes = livedHomes(view, content);
-    const pages = { stores: stores(homes), treasury: treasury(city), hands: hands(), care: care(), crown: crown(), keepers: keepers(), trade: valley.trade(), requests: valley.requests(), order: order(), wave: wave() };
+    const pages = { stores: stores(homes), treasury: treasury(city), hands: hands(), care: care(), crown: crown(), keepers: keepers(), trade: valley.trade(), requests: valley.requests(), map: valley.map(), order: order(), wave: wave() };
     return { ...pages, overview: overview(pages, homes) };
   };
 }

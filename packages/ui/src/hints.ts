@@ -10,6 +10,7 @@ import { computed, signal } from "@preact/signals";
 import { HINT_CARDS, loadHints, type HintCardId, type HintId, type HintsDef } from "@rc/content";
 
 import { bookOpen } from "./refbook";
+import { valleyMapOpen } from "./valleyMap";
 import { menuPage } from "./gameMenu";
 import { guide, letter, logOpen, question, townLetter } from "./guidance";
 import { cardStands, newsNow } from "./newsNow";
@@ -101,7 +102,7 @@ export const heldSign = signal(false);
 
 /** Something is read or answered: a hint would be one thing more. */
 const reading = (): boolean =>
-  store.confirm.value !== null || store.victory.value !== null || menuPage.value !== "closed" || bookOpen() || store.statusNote.value !== null || logOpen.value ||
+  store.confirm.value !== null || store.victory.value !== null || menuPage.value !== "closed" || bookOpen() || valleyMapOpen() || store.statusNote.value !== null || logOpen.value ||
   letter.value?.open === true || question.value?.open === true || (townLetter.value ?? null) !== null || councilShown.value !== null || layerListOpen.value ||
   cardStands.value || (windowClass.value === "tall" && newsNow.value.kind !== "none");
 

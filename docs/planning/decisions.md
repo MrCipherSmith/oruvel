@@ -1325,3 +1325,15 @@
   - **Not built:** the Valley Map, the PRD's changes of price, a warning before a sale that would leave the town short of bread, voices for the lines.
   - **Not verified.** No person has played it. Phones are emulated.
   - **Originality**, `docs/originality-checklist.md` applied: the pages follow the project's own sheet; the signs (two sacks on a pole, a word on a cord, a laden donkey, a boat) are drawn for them as paths; the words are written here; the names of the towns are those of the PRD (its list of places and 8.8).
+- D_valley_map: 2026-12-26. The Valley Map (roadmap M3-13, with the cord of FR-MISS-11): the river as a ribbon with the towns that a mission has to do with. It is there only in a mission with partner towns, so missions 1 and 2 have none and their key M does nothing, as before. No rule, no save version and no hash changed.
+  - **Which towns.** The player's own, the partners, a neighbour who asks for something now, and the towns the player has finished. Towns of missions to come are not shown: the map would say what waits before the story does.
+  - **Where they stand** is data, `packages/content/data/valley-map.json`. What the PRD says decides the order (the river runs from north to south, Upper Nabet, Naveth below Soku Bend, Onshel at the mouth); the rest is a proposal. A test holds that no two names can lie on each other. A town the data does not know gets a place of its own.
+  - **One town's words** stand beside the map, on a phone under it. A partner's are those of the trade page, with the same button, so a route can be opened in both places and a dock that is missing leads to the build bar (PRD, acceptance of 7.5). What to sell and buy stays on the trade page: one is looked at now and then, the other every year.
+  - **An open route is a whole line, one that is not is dots**, by land straight, by river along the water. The state is also in words, never in colour alone.
+  - **The clock stands** while the map is open, as with the Almanac, because it covers the town.
+  - **The campaign cord.** A knot for each finished town with its year; the residents and the promises kept are in the town's words. The note of a finished town (D_naveth_caravan) has one more number, `kept`, only for a town that was asked for something. A note without it is read as before.
+  - **On a phone the map is longer than its window** and is moved with a finger; the chosen town is brought into sight.
+  - **Opened** from the trade page and with the key M (PRD 9.3). The key is named on the button and not in the list of keys, since it does nothing in the missions on the site.
+  - **Not built:** choosing a mission on the map (it stays on the title), the bundle for the road, a picture of the valley.
+  - **Not verified.** No person has used it. Phones are emulated.
+  - **Originality**, `docs/originality-checklist.md` applied: the layout follows PRD 9.1 and the project's own sheet and linen; the river and the signs are drawn here as paths; no map of another game or of a real river was used.

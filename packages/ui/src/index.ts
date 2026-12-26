@@ -63,6 +63,8 @@ export type { VoiceBridge, VoiceLetterSnapshot, VoiceLineSnapshot, VoicePanel, V
 export { connectMusic } from "./music";
 export type { MusicBridge, MusicSnapshot } from "./music";
 // --- the Almanac (the reference book and its "how it works" links): begin ---
+export { connectValleyMap } from "./valleyMap";
+export type { MapPlaceSample, MapPoint, ValleyMapBridge, ValleyMapSample } from "./valleyMap";
 export { BOOK_TOPICS, connectRefBook, KEEPER_BOOK_TOPICS } from "./refbook";
 export type { BookEntry, BookFigure, BookLine, BookSample, BookSection, BookTopic, RefBookBridge } from "./refbook";
 // --- the Almanac: end ---

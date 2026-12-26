@@ -2,17 +2,25 @@
 // from the core's answers. Null in a mission without partner towns, without neighbours who ask, and without a share:
 // the sheet then has neither page nor line.
 
-import type { ContentDb, MissionSpec, RouteKind, TextKey, TradeSheetDef } from "@rc/content";
+import type { ContentDb, MissionSpec, RouteKind, TextKey, TradeSheetDef, ValleyMapDef } from "@rc/content";
 import type { SimView, TradeAnswer, TradeGoodAnswer, TradePolicyAnswer, TradeRouteAnswer } from "@rc/sim-core";
-import type { PartnerGoodSample, PartnerSample, ReasonLine, RequestsSample, TradeGoodSample, TradeRule, TradeSample } from "@rc/ui";
+import type { PartnerGoodSample, PartnerSample, ReasonLine, RequestsSample, TradeGoodSample, TradeRule, TradeSample, ValleyMapSample } from "@rc/ui";
 
 import type { GoodPicture } from "./cityReadings";
 
 /** A town of the valley by its plain id: a partner, or a neighbour who asks. */
 export const placeKey = (id: string): TextKey => `place.${id}.name`;
 
+/** The id on the map of a town the map does not know. */
+const HERE = "here";
 const daysOf = (count: number) => ({ key: "guide.span.days", count });
 const ringsOf = (count: number) => ({ key: "ui.status.rings", count });
+
+/** What the Valley Map is drawn from (D_valley_map): the places, and the finished towns as the campaign noted them. */
+export interface ValleyPlaces {
+  readonly map: ValleyMapDef;
+  readonly towns: readonly { readonly mission: { readonly id: string; readonly townKey: TextKey }; readonly note: { readonly year: number; readonly residents: number | null; readonly kept?: number } }[];
+}
 
 export interface ValleyReaderOptions {
   readonly view: SimView;
@@ -20,15 +28,18 @@ export interface ValleyReaderOptions {
   readonly mission: MissionSpec | null;
   readonly picture: GoodPicture;
   readonly tuning: TradeSheetDef;
+  readonly places: ValleyPlaces | null;
 }
 
 export interface ValleyReader {
   trade(): TradeSample | null;
   requests(): RequestsSample | null;
   share(): ReasonLine | null;
+  /** The towns of the valley this mission has to do with; null without partner towns. */
+  map(): ValleyMapSample | null;
 }
 
-export function createValleyReader({ view, content, mission, picture, tuning }: ValleyReaderOptions): ValleyReader {
+export function createValleyReader({ view, content, mission, picture, tuning, places }: ValleyReaderOptions): ValleyReader {
   const nameOf = (good: number): TextKey => content.goods[good]?.nameKey ?? "";
   const pictureOf = (good: number): string | null => picture(content.goods[good]?.id ?? "");
   /** The building of this mission that receives a kind of route. */
@@ -116,6 +127,22 @@ export function createValleyReader({ view, content, mission, picture, tuning }: 
     share() {
       const share = view.mission.share();
       return share === null ? null : { key: "council.treasury.share", params: { percent: share.percent, rings: ringsOf(share.due) } };
+    },
+    map() {
+      const routes = view.mission.trade()?.routes;
+      if (places === null || mission === null || routes === undefined) return null;
+      const { map, towns } = places;
+      const asks = view.mission.request()?.from ?? null;
+      const known = map.places.flatMap(({ id, mission: own, at }) => {
+        const here = own === mission.id;
+        const partner = routes.some((route) => route.partner === id);
+        // The town that is being governed now has no knot yet, or an old one from an earlier game.
+        const won = here ? undefined : towns.find((town) => town.mission.id === own);
+        if (!here && !partner && won === undefined && asks !== id) return [];
+        return [{ id, nameKey: won?.mission.townKey ?? (here ? mission.townKey : placeKey(id)), at, here, partner, asks: asks === id, won: won?.note ?? null }];
+      });
+      const home = known.some((place) => place.here) ? [] : [{ id: HERE, nameKey: mission.townKey, at: map.elsewhere, here: true, partner: false, asks: false, won: null }];
+      return { river: map.river, places: [...known, ...home] };
     },
   };
 }

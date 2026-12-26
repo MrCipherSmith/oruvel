@@ -3,7 +3,7 @@
 // data of its own mission or not at all.
 import { describe, expect, it } from "vitest";
 
-import { CAMPAIGN, FIRST_MISSION, SECOND_MISSION, TOWNS_META, WON_META, missionAfter, missionNames, noteTown, noteWin, offeredMissions, readTown, readWon, townNoteOf } from "../apps/game/src/campaign.js";
+import { CAMPAIGN, FIRST_MISSION, SECOND_MISSION, TOWNS_META, WON_META, missionAfter, missionNames, noteTown, noteWin, offeredMissions, readTown, readTowns, readWon, townNoteOf } from "../apps/game/src/campaign.js";
 import { MISSIONS, loadContentFor, loadTextsFor, textCatalogues } from "../packages/content/src/index.js";
 import { createMemoryStorage } from "../packages/save/src/index.js";
 
@@ -70,6 +70,16 @@ describe("how the finished town was (D_naveth_caravan)", () => {
     expect([await readTown(storage, FIRST_MISSION), await readTown(storage, SECOND_MISSION)]).toEqual([NOTE, { year: 5, residents: null }]);
     await noteTown(storage, "m09", NOTE);
     expect(await readTown(storage, "m09")).toBeNull();
+  });
+
+  it("stands on the cord in the order of the missions, with the promises it kept where it was asked for any", async () => {
+    const storage = createMemoryStorage();
+    expect(await readTowns(storage)).toEqual([]);
+    await noteTown(storage, SECOND_MISSION, { year: 5, residents: 640, kept: 2 });
+    await noteTown(storage, FIRST_MISSION, NOTE);
+    expect((await readTowns(storage)).map(({ mission, note }) => [mission.id, note])).toEqual([[FIRST_MISSION, NOTE], [SECOND_MISSION, { year: 5, residents: 640, kept: 2 }]]);
+    await storage.writeMeta(TOWNS_META, { [SECOND_MISSION]: { year: 5, residents: 640, kept: -1 } });
+    expect((await readTowns(storage)).map(({ note }) => note)).toEqual([{ year: 5, residents: 640 }]);
   });
 
   it("is nothing when it is broken, and a broken one is replaced", async () => {
