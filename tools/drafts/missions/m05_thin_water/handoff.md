@@ -7,15 +7,15 @@
 | The mission on paper | `design.md`, sums and measurements in `reasons.md`, rules for the core in `core-needs.md`, played styles in `playtest.md` |
 | Map | parameters with reasons, frozen from seed 47, hash `d7b32c7c` |
 | Playable draft | `mission.json`, `own.json`, `settler-plan.json`; opens with `pnpm draft open --mission m05_thin_water` |
-| Texts, Russian and English | both letters, briefing, the turn (five letters, fourteen Herald lines, two of the count), Nehiru, nine steps of the guide, purposes of the new buildings. **Written, not recorded** |
+| Texts, Russian and English | both letters, briefing, the turn (five letters, fourteen Herald lines, two of the count), Nehiru, ten steps of the guide, purposes of the new buildings. **Written, not recorded** |
 | Models | `date_grove` (young, grown, bearing), `drying_floor`, `story_court` (each idle and working), `pool`, `house_tier7` |
 
 ## Stand-ins
 
 | Today | Instead of |
 |---|---|
-| Trial goals 900 / 100 / 900 | 1,500 residents, 200 in garden residences or better, Year in Store, Memory 3 |
-| A caravan with 125 of barley twice a year | the river route to Upper Nabet with a quota of 900 and orders in advance |
+| Trial goals 900 / 60 / 900 | 1,500 residents, 200 in garden residences or better, Year in Store, Memory 3 |
+| A caravan with 90 of barley twice a year | the river route to Upper Nabet with a quota of 900 and orders in advance |
 | No scripted pair of thin years: the draw brings them, unannounced | the turn, `core-needs.md` 5. **The texts of the turn are in the catalogues but nothing plays them yet** |
 | Groves that bear at once, floors that dry all year, silt only for bricks | `core-needs.md` 1 to 3 |
 | `sesame_bed` | a plot with the crop sesame |
@@ -27,7 +27,11 @@
 - **Nobody has played it by hand.** All tables are the scripted settler's. The minutes in `design.md` are estimates from the calendar, not a clock.
 - The turn itself could not be played, only two Meagre floods set by hand with full trade. What the halved quota does is a sum on paper.
 - With one silt yard a back pocket gives 24 to 34 silt in a Meagre year, the sum of PRD 8.10 G7 counts on 48 (`reasons.md`, 4).
-- After the goals the settler's town ages badly: in a long run of seed 1 it lost a third of its people between years 17 and 20 while buying grain for full stores with its last rings (then 250 a visit, now 125). It is the settler's habit (`trade: "load"`), but the town should be watched there once a person plays it.
+- After the goals the settler's town ages badly: in a long run of seed 1 it lost a third of its people between years 17 and 20 while buying grain for full stores with its last rings (then 250 a visit, now 90). It is the settler's habit (`trade: "load"`), but the town should be watched there once a person plays it.
+- **Buildings that fall in are the quiet danger of this mission.** Wear brings down a reed camp or the hall in years 4 to 6, exactly when the purse is thin; without baskets or tax the town slides into debt. The way back exists (the hall, the camp, the weaver and the yard may be built and raised on debt, and raising costs half), but the scripted settler did not always take it. The guide names the mender's yard before year 4 (step 5).
+- **`pnpm test` has two failures from outside this draft**, both in `tools/origin-check/src/check.test.ts` ("covers 100% of the built files" and "fails when one record is deleted"): 3,366 of 3,368 pass. The test copies the origin log and seven source folders into a temporary root, but not `tools/drafts`; the record that the freeze writes names `tools/drafts/missions/m05_thin_water/map.json` and `layers.bin`, so the test finds a record without a file:
+  `map-m05-orrin-marsh.jsonl:1: record "map.orrin_marsh" path "tools/drafts/missions/m05_thin_water/map.json" matches no file`.
+  Every frozen draft must meet this. The real check, `pnpm origin-check`, is green (0 errors). Remedy, one word in a file that is read only here: add `"tools/drafts/missions"` to the list of folders in `realRoot()`.
 - `main` has moved since this branch was cut; the draft was measured on the older state. It was not rebased, because a pushed branch would need a forced push.
 
 ## Questions for the owner, with a recommendation
