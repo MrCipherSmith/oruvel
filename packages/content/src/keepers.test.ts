@@ -1,9 +1,9 @@
 // The Keepers as data (D_keepers; keepersSet.ts, compile/keepers.ts): what they add to a set, that missions 1 and 2 know
 // nothing of them, and that a mission that names them wrongly is refused.
 import { describe, expect, it } from "vitest";
-import { ContentError, MOST_CORDS, compileContent, contentTextKeys, loadContentFor, missingTextKeys, rawBaseContent, textCatalogues } from "./index";
+import { BOON_KINDS, ContentError, MOST_CORDS, compileContent, contentTextKeys, loadContentFor, missingTextKeys, rawBaseContent, textCatalogues } from "./index";
 import type { ContentDb, MissionSpec, RawContent } from "./index";
-import { withKeepers } from "./keepersSet";
+import { keeperTexts, withKeepers } from "./keepersSet";
 import { loadMission2Content, rawMission2Content } from "./mission2";
 
 type Row = Record<string, unknown>;
@@ -61,7 +61,34 @@ describe("the Keepers laid over a set", () => {
     const known = contentTextKeys(set2);
     const keys = [...contentTextKeys(content).filter((key) => !known.includes(key)), ...SHRINES.map((id) => `building.${id}.purpose`)];
     expect(keys).toContain("keeper.ummelu.name");
-    for (const catalogue of [textCatalogues.ru, textCatalogues.en]) expect(missingTextKeys(catalogue, keys)).toEqual([]);
+    for (const language of ["ru", "en"] as const) {
+      expect(missingTextKeys({ ...textCatalogues[language], ...keeperTexts[language] }, keys)).toEqual([]);
+      // What only a town with Keepers says stays out of the shared catalogues: those are in the first download.
+      expect(Object.keys(keeperTexts[language]).filter((key) => key in textCatalogues[language])).toEqual([]);
+    }
+    expect(Object.keys(keeperTexts.ru).sort()).toEqual(Object.keys(keeperTexts.en).sort());
+  });
+
+  it("each asks for a good of the set and has boons of the closed list, all of them additions: nothing in the data names a store, a purse or a house to take from", () => {
+    for (const { offering, boons } of table) {
+      expect(content.goods[offering]).toBeDefined();
+      expect(boons.length).toBeGreaterThan(0);
+      for (const boon of boons) {
+        expect(BOON_KINDS).toContain(boon.what);
+        expect(boon.amount).toBeGreaterThan(0);
+        expect(boon.cords).toBeGreaterThan(content.keepers?.bondStart ?? MOST_CORDS);
+      }
+    }
+    expect(BOON_KINDS).toEqual(["output", "reading", "harvest", "sickness"]);
+    expect(content.keepers?.silentMood).toBeLessThan(0);
+  });
+
+  it("bring the knot Heard, which a mission may ask for as a goal", () => {
+    const knot = content.strands?.knots.findIndex(({ id }) => id === "heard") ?? -1;
+    expect(content.strands?.knots[knot]?.condition).toEqual({ kind: "keepers_heard", cords: 2 });
+    expect(set2.strands?.knots.some(({ id }) => id === "heard")).toBe(false);
+    const asked = keptBy((_, mission) => { mission["knots"] = [...(mission["knots"] as string[]), "heard"]; mission["goals"] = [{ kind: "knot", knot: "heard" }]; });
+    expect((asked.missions[0] as MissionSpec).goals).toEqual([{ kind: "knot", knot }]);
   });
 
   it("a mission may leave them all out, and then nobody has arrived", () => {
@@ -81,6 +108,17 @@ describe("broken data is refused", () => {
     ["more cords than there are", (keepers) => { keepers["bondStart"] = MOST_CORDS + 1; }, "bondStart"],
     ["two Keepers with one service", (keepers) => { keeper(keepers, 1)["service"] = "worship_ummelu"; }, "keepers"],
     ["a service nobody knows", (keepers) => { keeper(keepers, 1)["service"] = "praise"; }, "praise"],
+    ["an offering nobody knows", (keepers) => { keeper(keepers, 1)["offering"] = "honey"; }, "honey"],
+    ["a boon nobody knows", (keepers) => { keeper(keepers, 1)["boons"] = [{ what: "luck", amount: 5, cords: 3 }]; }, "what"],
+    ["a boon for more cords than there are", (keepers) => { keeper(keepers, 1)["boons"] = [{ what: "harvest", amount: 5, cords: 6 }]; }, "cords"],
+    ["a notice in the middle of a month", (keepers) => { (keepers["offering"] as Row)["fixedDaysBefore"] = 30; }, "whole months"],
+    ["less gathered than is owed", (keepers) => { (keepers["offering"] as Row)["gatherPercent"] = 90; }, "gatherPercent"],
+    ["a goal for a knot the mission does not have", (_, mission) => { mission["goals"] = [{ kind: "knot", knot: "heard" }]; }, "does not have this knot"],
+    ["the knot Heard where nobody has arrived", (_, mission) => {
+      delete mission["keepers"];
+      mission["allowedBuildings"] = (mission["allowedBuildings"] as string[]).filter((id) => !SHRINES.includes(id));
+      mission["knots"] = [...(mission["knots"] as string[]), "heard"];
+    }, "no Keeper has arrived"],
     ["no note", (keepers) => { delete keepers["_note"]; }, "_note"],
   ])("%s", (_, change, what) => {
     expect(() => keptBy(change)).toThrow(ContentError);

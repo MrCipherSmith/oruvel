@@ -279,7 +279,7 @@ function ownLoadsOut(ctx: SimContext, slot: number, good: number): number {
 export function storageRoom(ctx: SimContext, slot: number): number {
   const storage = kindOf(ctx.content, ctx.state.buildings, slot).storage;
   if (storage === null) return 0;
-  const room = storage.capacity - wideRowSum(ctx.state.stock, slot) - (storage.carters > 0 ? ownLoadsOut(ctx, slot, -1) : 0);
+  const room = storage.capacity - wideRowSum(ctx.state.stock, slot) - ownLoadsOut(ctx, slot, -1);
   return room > 0 ? room : 0;
 }
 
@@ -297,7 +297,7 @@ export function roomFor(ctx: SimContext, slot: number, good: number): number {
   const room = storageRoom(ctx, slot);
   if (policy === POLICY_TAKE) return room;
   const held = ctx.state.stock.data[slot * ctx.state.stock.width + good] as number;
-  const left = policy - POLICY_LIMIT - held - (storage.carters > 0 ? ownLoadsOut(ctx, slot, good) : 0);
+  const left = policy - POLICY_LIMIT - held - ownLoadsOut(ctx, slot, good);
   return left <= 0 ? 0 : left < room ? left : room;
 }
 

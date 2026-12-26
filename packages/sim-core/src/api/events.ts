@@ -455,6 +455,30 @@ export interface KnotChangedEvent {
   readonly monthsLeft: number;
 }
 
+/** In a month a Keeper will ask, on the first tick of `day` (counted from tick 0): the offering is fixed from now on (systems/keepers/reckoning.ts). */
+export interface ReckoningNoticeEvent {
+  readonly kind: "reckoningNotice";
+  /** Index into `ContentDb.keepers.keepers`. */
+  readonly keeper: number;
+  readonly day: number;
+  /** Units of its offering. */
+  readonly amount: number;
+}
+
+/** A Keeper has asked its three questions. */
+export interface ReckoningHeldEvent {
+  readonly kind: "reckoningHeld";
+  readonly keeper: number;
+  readonly tended: boolean;
+  readonly offered: boolean;
+  readonly feasted: boolean;
+  /** Units of the offering taken out of the shrines; 0 when it was short. */
+  readonly taken: number;
+  /** Cords before and after. */
+  readonly before: number;
+  readonly after: number;
+}
+
 /** Families will come together on `day`, counted from tick 0 (systems/mission/wave.ts). */
 export interface FamilyWaveAnnouncedEvent {
   readonly kind: "familyWaveAnnounced";
@@ -647,6 +671,8 @@ export type SimEvent =
   | WareOrderSentEvent
   | WareOrderClosedEvent
   | KnotChangedEvent
+  | ReckoningNoticeEvent
+  | ReckoningHeldEvent
   | FamilyWaveAnnouncedEvent
   | FamilyWaveCameEvent
   | VisitorsAdmittedEvent

@@ -83,6 +83,9 @@ export function hashCommand(h: number, command: Command): number {
     case "switchSector":
       h = hashString(h, command.sector);
       return hashInt(h, command.on ? 1 : 0);
+    case "setOffering":
+      h = hashString(h, command.keeper);
+      return hashInt(h, command.on ? 1 : 0);
     case "switchBuilding":
       h = hashInt(h, command.x);
       h = hashInt(h, command.y);

@@ -102,7 +102,7 @@ describe("the knots (task 3.5)", () => {
 
   it("a goal on a strand counts its tied knots, and wins the mission", () => {
     const town = purseTown({ goals: [{ kind: "strand", strand: HEARTH, atLeast: 1 }] }, { healer: true });
-    expect(town.view.goals()).toEqual([{ kind: "strand", good: -1, tier: -1, strand: HEARTH, current: 0, target: 1, met: false }]);
+    expect(town.view.goals()).toEqual([{ kind: "strand", good: -1, tier: -1, strand: HEARTH, knot: -1, current: 0, target: 1, met: false }]);
     let tied = -1;
     for (let month = 0; month < 14 && tied < 0; month++) {
       playMonths(town, 1);

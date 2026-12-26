@@ -194,13 +194,14 @@ export const councilGrainSystem: SystemDef<SimContext> = { id: "council.grain", 
 // ------------------------------------------------------------------------- start values
 
 /** Goal predicates, in the order their codes are stored (FR-MISS-03). */
-export const GOAL_KINDS = ["population", "stock", "housing_tier", "funds", "promises_kept", "strand"] as const;
+export const GOAL_KINDS = ["population", "stock", "housing_tier", "funds", "promises_kept", "strand", "knot"] as const;
 export type GoalKind = (typeof GOAL_KINDS)[number];
 const GOAL_POPULATION = 0;
 const GOAL_STOCK = 1;
 const GOAL_HOUSING_TIER = 2;
 const GOAL_FUNDS = 3;
 const GOAL_STRAND = 5;
+const GOAL_KNOT = 6;
 /** Numbers stored per goal: kind, subject, target. */
 export const GOAL_FIELDS = 3;
 /** One bit per goal is kept in a 32-bit scalar. */
@@ -314,7 +315,7 @@ export function readMissionStart(content: ContentDb, mission: MissionDef): Missi
   const list = goalList as unknown[];
   const goals = new Int32Array(list.length * GOAL_FIELDS);
   for (let i = 0; i < list.length; i++) {
-    const goal = list[i] as { readonly kind?: unknown; readonly atLeast?: unknown; readonly good?: unknown; readonly tier?: unknown; readonly residents?: unknown; readonly strand?: unknown } | null;
+    const goal = list[i] as { readonly kind?: unknown; readonly atLeast?: unknown; readonly good?: unknown; readonly tier?: unknown; readonly residents?: unknown; readonly strand?: unknown; readonly knot?: unknown } | null;
     if (typeof goal !== "object" || goal === null) badMission(`goals[${String(i)}]`);
     const kind = GOAL_KINDS.indexOf((goal as { kind: GoalKind }).kind);
     let subject = 0;
@@ -332,6 +333,11 @@ export function readMissionStart(content: ContentDb, mission: MissionDef): Missi
       const strand = (goal as { strand?: unknown }).strand;
       if (!isInt(strand) || strand < 0 || strand >= (content.strands?.strands.length ?? 0)) badMission(`goals[${String(i)}].strand`);
       subject = strand as number;
+    } else if (kind === GOAL_KNOT) {
+      const knot = (goal as { knot?: unknown }).knot;
+      if (!isInt(knot) || knot < 0 || knot >= (content.strands?.knots.length ?? 0)) badMission(`goals[${String(i)}].knot`);
+      subject = knot as number;
+      target = 1;
     }
     if (kind < 0 || !isInt(target) || (kind !== GOAL_FUNDS && target < 0)) badMission(`goals[${String(i)}]`);
     goals[i * GOAL_FIELDS] = kind;
@@ -450,6 +456,8 @@ export function goalValue(ctx: SimContext, index: number): number {
       return state.funds;
     case GOAL_STRAND:
       return knotsTiedOn(ctx, subject);
+    case GOAL_KNOT:
+      return state.knotsTied[subject] as number;
     default:
       return 0;
   }

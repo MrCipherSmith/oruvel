@@ -504,3 +504,7 @@ This repository starts from one commit, so the earlier steps are listed here onc
   house counts children, grown and old; births, quiet farewells, a home for the young, hands within bounds; save version 19. Mission 2 offers it after the
   victory or after 12 years, on the first page of the town's sheet; a town that has not said yes keeps every hash. Measured first on poor towns that were not won: none
   is finished off. They went hungry longer, so a child eats half. In no measured town did a young person have to leave: the Council's question is needed. Walk: `pnpm shot --families`.
+- The Keepers' second delivery on `feat/keepers-day` (`D_keepers_day`, `docs/planning/keepers.md`, 2.11): the offering, the yearly day with three questions, the cords,
+  the boons of Ummelu and Kesti, silence, the knot *Heard* and the goal "a named knot tied", in rules, data and view; no page and no new save version. The settler
+  plays a town without Keepers, with them and with neglected shrines (`keeper-ways`). The boons went up by half and the offering is gathered all year, both after measuring. With
+  shrines a town is about level: 9% fewer rings, 4% more food, 8% fewer fields. Draft missions can have Keepers now. Missions 1 and 2 are unchanged.

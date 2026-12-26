@@ -28,13 +28,15 @@ tools/drafts/
 `shared/later-kinds.json` that are producers, stores, services or gardens (jetty, silt yard, oil
 press, brickyard, quarries, tutor, music, brewery, loom, groves, drying floor, copper, cords,
 schools and so on); its own producers, services and gardens in `own.json`; crops lentils, sesame
-and flax; housing up to tier 8 (the need of Keepers is left out in every draft); goals of the
-kinds population, stock, housing tier, funds, promises kept, strand; the Council's steps; a
+and flax; housing up to tier 8 (the need of Keepers is left out where a draft names none); goals of the
+kinds population, stock, housing tier, funds, promises kept, strand, knot; the Keepers Ummelu and Kesti with shrines,
+offerings, the yearly day, cords and boons, as soon as `mission.json` holds `"keepers": { "arrived": ["ummelu", "kesti"] }`,
+both shrines in `allowedBuildings` and, if wanted, `heard` in `knots`; the Council's steps; a
 yearly order (`wareOrder`), a wave of families (`familyWave`), a visiting caravan that buys and
 sells (`visitors`): look at `packages/content/data/missions/m02_clay_and_reed/mission.json` for
 their form.
 
-**Cannot, and must not be built here:** Keepers, feasts and Reckonings, monuments and work crews,
+**Cannot, and must not be built here:** feasts and the founding vow, monuments and work crews,
 trade routes and the Valley Map, requests and the Kept Word, the valley's share, bridges, seasonal
 workshops, spreading silt, running-out resources, scripted floods. These belong to the core and
 are built once for all missions. A draft **specifies** what it needs of them (`core-needs.md`) and

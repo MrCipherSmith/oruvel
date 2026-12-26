@@ -70,6 +70,8 @@ import { familiesAnswer, houseFamilyAnswer } from "./families";
 import type { FamiliesAnswer, HouseFamilyAnswer } from "./families";
 import { keeperAnswers } from "./keepers";
 import type { KeeperAnswer } from "./keepers";
+import { readingAccuracy } from "../systems/keepers/boons";
+import { checkSetOffering } from "../systems/keepers/offering";
 import { callerAnswers, callerKind, treatAnswer, visitorsAnswer } from "./visitors";
 import type { CallerAnswer, TreatAnswer, VisitorsAnswer } from "./visitors";
 import type { FamilyWaveAnswer, GoodFlowAnswer, GoodPolicyAnswer, LabourAnswer, ProducerAnswer, ProducerIdle, RiseHold, StampAnswer, StrandAnswer, TreasuryAnswer, WareOrderAnswer } from "./town";
@@ -124,6 +126,8 @@ export interface FloodView {
    * was right.
    */
   readonly forecastIsForNextYear: boolean;
+  /** How often in a hundred a Reading is right in this town now: the usual chance, or more by the boon of a Keeper. */
+  readonly accuracyPercent: number;
   /** Height step of the water surface at low water. */
   readonly lowWaterLevel: number;
   /** The water level now, in 1/1024 of a height step. The renderer moves the surface between ticks. */
@@ -235,6 +239,8 @@ export interface GoalAnswer {
   readonly tier: number;
   /** "strand": index into ContentDb.strands.strands. -1 for other kinds. */
   readonly strand: number;
+  /** "knot": index into ContentDb.strands.knots; `current` is 1 while it is tied. -1 for other kinds. */
+  readonly knot: number;
   /** What the city has now, and what the goal asks for. */
   readonly current: number;
   readonly target: number;
@@ -338,8 +344,10 @@ export interface MissionView {
   guestGift(): GiftAnswer | null;
   /** The saplings that grow in the town. */
   saplings(): SaplingAnswer[];
-  /** The Keepers who have arrived, in the order of the mission: cords, shrines and whether the houses are tended. Empty where none has. */
+  /** The Keepers who have arrived, in the order of the mission: cords, shrines, the three questions and the next day. Empty where none has. */
   keepers(): KeeperAnswer[];
+  /** Null while "setOffering" for the Keeper with this id would be accepted, else the reason code. */
+  canSetOffering(keeper: string): RejectReason | null;
   /** The treat that lasts, or null. */
   treat(): TreatAnswer | null;
   /** The families who are announced to come together, or null. */
@@ -408,8 +416,8 @@ export interface CitySummary {
   readonly employed: number;
   /**
    * City mood, 0..100, and its parts as signed numbers: `mood` is the sum of `moodBase`, `moodWork`,
-   * `moodFood`, `moodWater`, `moodTax`, `moodWage`, `moodUnpaid`, `moodHealer`, `moodTreat`, `moodGuests` and `moodCut`. The last
-   * five are 0 in a town without town rules.
+   * `moodFood`, `moodWater`, `moodTax`, `moodWage`, `moodUnpaid`, `moodHealer`, `moodTreat`, `moodGuests`, `moodSilence` and `moodCut`. Those
+   * from `moodTax` to `moodHealer` and `moodCut` are 0 in a town without town rules.
    */
   readonly mood: number;
   readonly moodBase: number;
@@ -427,6 +435,8 @@ export interface CitySummary {
   readonly moodTreat: number;
   /** What guests from a far land showed or told, while it lasts. */
   readonly moodGuests: number;
+  /** The silence of a Keeper: 0 or less, once, however many are silent. */
+  readonly moodSilence: number;
   /** What the ends of the scale take off (below 0) or add. */
   readonly moodCut: number;
   /** Residents of houses whose larder holds some food, and of houses no water source reaches. */
@@ -797,6 +807,7 @@ export function createView(ctx: SimContext): SimView {
     get strength() { return state.floodStrength; },
     get forecast() { return state.floodForecastPlusOne - 1; },
     get forecastIsForNextYear() { return state.floodNextPlusOne > 0; },
+    get accuracyPercent() { return rules === null ? 0 : readingAccuracy(ctx, rules.params.forecastAccuracyPercent); },
     lowWaterLevel: rules === null ? 0 : rules.lowWaterLevel,
     get levelFp() { return rules === null ? 0 : floodLevelFp(rules, content.calendar, state.tick, state.floodStrength); },
     levelFpAt: (tick, strength) => (rules === null ? 0 : floodLevelFp(rules, content.calendar, tick, strength ?? state.floodStrength)),
@@ -1055,6 +1066,7 @@ export function createView(ctx: SimContext): SimView {
     guestGift: () => giftAnswer(ctx),
     saplings: () => saplingAnswers(ctx),
     keepers: () => keeperAnswers(ctx),
+    canSetOffering: (keeper) => checkSetOffering(ctx, keeper)?.reason ?? null,
     treat: () => treatAnswer(ctx),
     canSendOrder: (good) => checkSendOrder(ctx, good ?? "")?.reason ?? null,
   };
@@ -1105,7 +1117,7 @@ export function createView(ctx: SimContext): SimView {
         population: census.residents, capacity: census.capacity, vacancy: census.vacancy,
         workforce: census.workforce, jobs: census.jobs, employed: census.employed,
         mood: mood.total, moodBase: mood.base, moodWork: mood.work, moodFood: mood.food, moodWater: mood.water,
-        moodTax: mood.tax, moodWage: mood.wage, moodUnpaid: mood.unpaid, moodHealer: mood.healer, moodTreat: mood.treat, moodGuests: mood.guests, moodCut: mood.cut,
+        moodTax: mood.tax, moodWage: mood.wage, moodUnpaid: mood.unpaid, moodHealer: mood.healer, moodTreat: mood.treat, moodGuests: mood.guests, moodSilence: mood.silence, moodCut: mood.cut,
         fedResidents: census.fedResidents, dryResidents: census.dryResidents, healedResidents: census.healedResidents,
         seasonalHands: census.seasonal, ...handsOf(census),
         familiesDue: state.migrantsDue,
@@ -1241,7 +1253,7 @@ export function createView(ctx: SimContext): SimView {
         const current = goalValue(ctx, i);
         const target = goalTarget(state, i);
         out.push({
-          kind, good: kind === "stock" ? subject - 1 : -1, tier: kind === "housing_tier" ? subject : -1, strand: kind === "strand" ? subject : -1,
+          kind, good: kind === "stock" ? subject - 1 : -1, tier: kind === "housing_tier" ? subject : -1, strand: kind === "strand" ? subject : -1, knot: kind === "knot" ? subject : -1,
           current, target, met: current >= target,
         });
       }

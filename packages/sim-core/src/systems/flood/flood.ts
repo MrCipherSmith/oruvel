@@ -32,10 +32,11 @@ import { buildRegions } from "../../grid/regions";
 import { ticksPerYear } from "../../kernel/calendar";
 import { SimInvariantError } from "../../kernel/errors";
 import { FP_ONE, FP_SHIFT, mulDiv } from "../../kernel/fixed";
-import { chance, nextInt, rngStreamIndex } from "../../kernel/rng";
+import { nextInt, rngStreamIndex } from "../../kernel/rng";
 import type { RngState } from "../../kernel/rng";
 import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext, SimState } from "../../kernel/state";
+import { readingAccuracy } from "../keepers/boons";
 import type { FloodCurvePoint, FloodRules, FloodStrengthDef } from "./params";
 
 const FLOOD_STREAM = rngStreamIndex("flood");
@@ -153,12 +154,16 @@ export function drawStrength(rng: RngState, weights: Int32Array): number {
   throw new SimInvariantError("flood: the weighted draw fell off the table");
 }
 
-/** The strength a forecast names for a true strength: right with the given chance, else one step off. */
-export function drawForecast(rng: RngState, truth: number, strengthCount: number, accuracyPercent: number): number {
-  if (chance(rng, FLOOD_STREAM, accuracyPercent, 100)) return truth;
-  if (truth === 0) return 1;
-  if (truth === strengthCount - 1) return strengthCount - 2;
-  return nextInt(rng, FLOOD_STREAM, 2) === 0 ? truth - 1 : truth + 1;
+/**
+ * The strength a forecast names for a true strength: right with the given chance, else one step off. `better`: the chance in a
+ * town that reads the river better (systems/keepers/boons.ts). The draws are those of the usual chance
+ * either way, so that a boon never changes a flood to come.
+ */
+export function drawForecast(rng: RngState, truth: number, strengthCount: number, accuracyPercent: number, better = accuracyPercent): number {
+  const roll = nextInt(rng, FLOOD_STREAM, 100);
+  if (roll < accuracyPercent) return truth;
+  const other = truth === 0 ? 1 : truth === strengthCount - 1 ? strengthCount - 2 : nextInt(rng, FLOOD_STREAM, 2) === 0 ? truth - 1 : truth + 1;
+  return roll < better ? truth : other;
 }
 
 /** True when the year's water has gone by `tick`: the level curve has reached its last point. */
@@ -231,7 +236,7 @@ function readTheMarker(ctx: SimContext, _phase: number, period: number): void {
   const daysPerYear = calendar.daysPerMonth * calendar.months.length;
   if (day % daysPerYear !== rules.forecastDayOfYear) return;
   const next = nextStrength(state);
-  const forecast = drawForecast(state.rng, next, rules.strengthCount, rules.params.forecastAccuracyPercent);
+  const forecast = drawForecast(state.rng, next, rules.strengthCount, rules.params.forecastAccuracyPercent, readingAccuracy(ctx, rules.params.forecastAccuracyPercent));
   state.floodNextPlusOne = next + 1;
   state.floodForecastPlusOne = forecast + 1;
   ctx.events.push({ kind: "floodForecast", strength: forecast, year: ((day / daysPerYear) | 0) + 1 });

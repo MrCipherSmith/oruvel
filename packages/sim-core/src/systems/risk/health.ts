@@ -25,7 +25,8 @@
 // (systems/city/census.ts) and vendors pass it by (systems/walkers). On each day, before its count
 // goes down, it may pass the sickness on to each house that touches its footprint by an edge and has
 // no healer's care, with the chance `spreadPerThousand` in a thousand. A house that fell sick
-// today passes nothing on before tomorrow.
+// today passes nothing on before tomorrow. Where the town has the boon for it (systems/keepers/boons.ts) a house that falls sick is
+// spared a part of the days.
 //
 // THE CAP. A house falls sick, by itself or from a neighbour, only while no more than
 // `maxSickPercent` of the lived-in houses would then be sick. Under ten homes that is none.
@@ -36,11 +37,13 @@
 // nobody came, `leavePercent` of the residents, one at least, leave when it is over.
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { NO_ENTITY, idOfSlot, resolveId } from "../../entities/stores";
+import { mulDiv } from "../../kernel/fixed";
 import { chance, rngStreamIndex } from "../../kernel/rng";
 import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext } from "../../kernel/state";
 import { houseWater, kindOf } from "../city/rules";
 import { foodKindsHeld, sendAway } from "../housing/housing";
+import { boonNow } from "../keepers/boons";
 import { ANNAL_FELL_SICK, ANNAL_LEFT_SICK, tally } from "../mission/annals";
 import { MISSION_LOST, MISSION_MOVED_ON, buildingAllowed, serviceAllowed } from "../mission/mission";
 
@@ -170,7 +173,9 @@ function mayFallSick(ctx: SimContext, slot: number): boolean {
 function fallSick(ctx: SimContext, slot: number, spreadFrom: number): void {
   const state = ctx.state;
   const b = state.buildings;
-  b.sickDays[slot] = ctx.content.townRisk?.health.sickDays ?? 0;
+  const days = ctx.content.townRisk?.health.sickDays ?? 0;
+  const spared = mulDiv(days, boonNow(ctx, "sickness"), 100);
+  b.sickDays[slot] = spared < days ? days - spared : 1;
   tally(state, ANNAL_FELL_SICK, 1);
   ctx.events.push({
     kind: "houseSick", id: idOfSlot(b, slot), x: b.x[slot] as number, y: b.y[slot] as number,

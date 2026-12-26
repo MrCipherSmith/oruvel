@@ -28,6 +28,8 @@
 // A TREAT bought from a visiting caravan adds `treat` in any town while it lasts, in proportion to the
 // residents who had some (systems/mission/visitors.ts).
 //
+// THE SILENCE of a Keeper takes `silentMood` off in a town with people, once, however many are silent (systems/keepers/boons.ts).
+//
 // SEASONAL HANDS (PRD FR-LABR-06, decision D_campaign_arc). A plot needs its field hands from
 // sowing until the harvest is carted. In between they wait for the water, and a town of
 // farmers would read as a town of idlers for half the year. So the hands that the idle plots
@@ -36,6 +38,7 @@
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import type { SimContext } from "../../kernel/state";
 import { ANNAL_WAGES_UNPAID, lastMonth } from "../mission/annals";
+import { silenceMood } from "../keepers/boons";
 import { GIFT_MOOD, giftNow } from "../mission/guest-state";
 import { treatMoodOf } from "../mission/visitor-state";
 import { handsOfAges, workIn } from "../families/ages";
@@ -168,6 +171,8 @@ export interface Mood {
   treat: number;
   /** What guests from a far land showed or told (systems/mission/guests.ts). */
   guests: number;
+  /** A Keeper is silent: 0 or less. */
+  silence: number;
   cut: number;
 }
 
@@ -206,7 +211,8 @@ export function moodOf(ctx: SimContext, census: Census): Mood {
   }
   const treat = treatMoodOf(state.visitors, state.tick, census.residents);
   const guests = census.residents > 0 ? giftNow(state.guests, GIFT_MOOD, state.tick) : 0;
-  const sum = def.base + work + food + water + tax + wage + unpaid + healer + treat + guests;
+  const silence = census.residents > 0 ? silenceMood(ctx) : 0;
+  const sum = def.base + work + food + water + tax + wage + unpaid + healer + treat + guests + silence;
   const total = sum < 0 ? 0 : sum > 100 ? 100 : sum;
-  return { total, base: def.base, work, food, water, tax, wage, unpaid, healer, treat, guests, cut: total - sum };
+  return { total, base: def.base, work, food, water, tax, wage, unpaid, healer, treat, guests, silence, cut: total - sum };
 }

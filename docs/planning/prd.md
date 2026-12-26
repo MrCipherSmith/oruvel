@@ -589,8 +589,8 @@ This system was redesigned in rev 2 as this game's own (Appendix A). It has no f
 
 | Keeper | Reckoning | Offering good | Feast place | Boon (bond 3 or 4) | Strong boon (bond 5), in addition |
 |---|---|---|---|---|---|
-| Ummelu | last day of Ebb | reed baskets, set afloat | river bank | flood forecast accuracy +10 points; fishing +20% | a forecast of Meagre or Wild moves one step toward Fair |
-| Kesti | last day of Ear | lentils | granary | flood plot yield +10% | sickness lasts half as long |
+| Ummelu | last day of Ebb | reed baskets, set afloat | river bank | flood forecast accuracy +10 points; fishing +30% | the forecast is always right (`D_keepers`) |
+| Kesti | last day of Ear | lentils | granary | flood plot yield +15% | sickness lasts half as long |
 | Dovar | last day of Dust | pottery | trading court | workshops +10% speed | export prices +10% |
 | Nehiru | first day of Dust | lamp oil | monument or standing stone | work crews +15% labour | house fall grace +1 month |
 
@@ -700,7 +700,7 @@ Section 8.10 shows the time each monument takes with these values.
 | River | Dry Feet | Сухие ноги | no building was waterlogged in the last flood | 3 |
 | River | Open Road | Открытый путь | at least two routes traded in the last 10 months | 4 |
 | River | Many Crafts | Много ремёсел | at least five different crafted goods were made in the town in the last 10 months | 4 |
-| Memory | Heard | Услышаны | no arrived Keeper has a bond below 2 | 3 |
+| Memory | Heard | Услышаны | every arrived Keeper has asked at least once in this town, and none has a bond below 2 | 3 |
 | Memory | Feast Days | Праздничные дни | at least two feasts were held in the last 10 months | 3 |
 | Memory | Lettered | Грамотные | learning coverage of at least 70% of residents | 3 |
 | Memory | Sung and Told | Песни и сказы | music and tales coverage of at least 60% of residents each | 5 |

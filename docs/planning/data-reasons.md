@@ -192,3 +192,18 @@ How they were weighed is in `families-and-ages.md`, sections 3 and 6; the runs a
 | hands between 85 and 110 percent | a wave of births is felt and takes one hand in seven at most |
 | newcomers: five families by turns | if all were young the town would grow old in one year |
 | a town that says yes: 19 children, 17 old in a hundred, the old over 9 years | dealt over houses and years by two strides; the hands of the day stay within 2 percent |
+## The Keepers' day, offering and boons (`keepers.json`, D_keepers_day)
+
+The note of the file names the reasons in short; the tables are in `keepers.md`, 2.9 to 2.11. Measured with `pnpm --filter @rc/settler keeper-ways`, twelve years, seeds 1 to 5.
+
+| Value | Reason |
+|---|---|
+| `offering.perHundred` 2, `least` 6 | the PRD's. At 700 residents 14 baskets and 14 lentils: about 180 rings a year at what the goods would bring, a tenth of a year's gain |
+| `offering.gatherPercent` 125 | with exactly today's amount a town that grew between the harvest and the notice missed Kesti's offering by one or two lentils it could no longer get. A quarter is a round number above what was missing; it was not tried against others |
+| `offering.box` 12 | the offering of 600 residents. Two shrines at 700 hold 24, enough for the quarter more |
+| `offering.fixedDaysBefore` 24 | one month, so that the notice falls on a month's turn like the day itself; the compiler refuses a part of a month |
+| fish +30% from 3 cords | at 20% a town with shrines and without stood about 2% apart to the shrines' loss, together with the next line. The jetties of a town of 700 bring 43 units a year more together |
+| harvest +15% from 3 cords | the same. At 15% a town of 700 needs one field in twelve less; that is where most of the gain lies, for its granaries are full |
+| Reading 80, at 5 cords 100 | the PRD's ten points; always right in the place of the PRD's milder flood (`keepers.md`, 9). Not seen in the settler's sums: he does not plan by the Reading |
+| sickness 50 | the PRD's half. Tested, but its worth to a town was not measured apart |
+| `silentMood` −4 | the PRD's, once. No seed of the way *neglect* had fewer residents after ten years than without Keepers; on average 1.4% more |

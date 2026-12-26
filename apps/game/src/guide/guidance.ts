@@ -161,6 +161,7 @@ const goalsOf = (content: ContentDb, mission: MissionSpec): LetterGoal[] =>
     if (goal.kind === "funds") return [{ labelKey: "goal.funds.label", target: goal.atLeast }];
     if (goal.kind === "housing_tier") return [{ labelKey: "goal.housingTier.label", labelParams: { tier: { key: content.housing.tiers[goal.tier]?.nameKey ?? "" } }, target: goal.residents }];
     if (goal.kind === "strand") return [{ labelKey: "goal.strand.label", labelParams: { strand: { key: content.strands?.strands[goal.strand]?.nameKey ?? "" } }, target: goal.atLeast }];
+    if (goal.kind === "knot") return [{ labelKey: "goal.knot.label", labelParams: { knot: { key: content.strands?.knots[goal.knot]?.nameKey ?? "" } }, target: 1 }];
     return [];
   });
 

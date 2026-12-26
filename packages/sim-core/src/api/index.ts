@@ -7,14 +7,14 @@ export { DEV_COMMAND_KINDS, REJECT_REASONS, isDevCommand } from "./commands";
 export type {
   AnswerQuestionCommand, AnswerWareOrderCommand, Command, CommandKind, CommandReceipt, ContinueMissionCommand, DemolishAreaCommand, DevCommand, DevFastForwardCommand,
   DevFillStorageCommand, DevGrantFundsCommand, DevSetNextFloodCommand, LoggedCommand,
-  SendWareOrderCommand, SetGoodPolicyCommand, SetSectorOrderCommand, SetTaxStepCommand, SetWageStepCommand, SwitchBuildingCommand, SwitchSectorCommand,
+  SendWareOrderCommand, SetGoodPolicyCommand, SetOfferingCommand, SetSectorOrderCommand, SetTaxStepCommand, SetWageStepCommand, SwitchBuildingCommand, SwitchSectorCommand,
   PlaceBuildingCommand, PlaceLotsCommand, PlacePlotCommand, PlaceRectCommand, PlaceRoadCommand, RebuildCommand, RejectReason, Rejection,
   AdmitVisitorsCommand, AnswerGuestsCommand, LetVisitorsBuyCommand, RaiseFamiliesCommand, TradeWithVisitorsCommand, TurnBuildingCommand, UndoLastPlacementCommand,
 } from "./commands";
 export type {
   BuildingAddedEvent, BuildingBurntEvent, BuildingRebuiltEvent, BuildingRemovedEvent, BuildingTurnedEvent, CouncilGiftEvent, CouncilQuestionAnsweredEvent, CouncilQuestionAskedEvent, CouncilQuestionMetEvent, CouncilQuestionMissedEvent, DevCommandUsedEvent, FireOutEvent,
   FireRiskMarkedEvent, WearMarkedEvent, BuildingCollapsedEvent, HouseSickEvent, HouseWellEvent, TownHealthEvent, TownDiscontentEvent, FireStartedEvent, FloodChangedEvent, FamilyWaveAnnouncedEvent, FamilyWaveCameEvent, FloodForecastEvent, GoalChangedEvent, GoodsStoredEvent,
-  HouseAbandonedEvent, HouseTierChangedEvent, KnotChangedEvent, MissionContinuedEvent, MissionWonEvent, MonthSettledEvent, PlotChangedEvent, PlotHarvestedEvent,
+  HouseAbandonedEvent, HouseTierChangedEvent, KnotChangedEvent, MissionContinuedEvent, MissionWonEvent, MonthSettledEvent, PlotChangedEvent, PlotHarvestedEvent, ReckoningHeldEvent, ReckoningNoticeEvent,
   ResidentsChangedEvent, RoadsChangedEvent, SimEvent, SimEventKind, StoresFullEvent, TownFewEvent, TownLostEvent, TownWantEvent, VisitorsAdmittedEvent, VisitorsArrivedEvent, VisitorsBuyEvent, VisitorsLeftEvent, VisitorsTradedEvent, FamiliesBeganEvent, ChildBornEvent, YoungSettledEvent, YoungGoneEvent, FamiliesYearEvent, WareOrderAnsweredEvent, WareOrderAskedEvent, WareOrderClosedEvent, WareOrderSentEvent, WalkerDespawnedEvent, WalkerSpawnedEvent,
 } from "./events";
 export type {
@@ -31,7 +31,8 @@ export type { RubbleCause } from "../systems/risk/rubble";
 export type { GiftAnswer, GuestChoiceAnswer, GuestsAnswer, PeopleAnswer, SaplingAnswer } from "./guests";
 export type { AgesAnswer, FamiliesAnswer, FamilyYear, HouseFamilyAnswer } from "./families";
 export type { BirthHold } from "../systems/families/months";
-export type { KeeperAnswer, TendedAnswer } from "./keepers";
+export { OFFERING_WAITS } from "./keepers";
+export type { BoonAnswer, DayAnswer, KeeperAnswer, OfferingAnswer, OfferingWait, TendedAnswer, YesAnswer } from "./keepers";
 export type { CallerAnswer, TreatAnswer, VisitorsAnswer } from "./visitors";
 // What a deal with a visiting caravan comes to: the page asks the same function as the command.
 export { quoteDeal } from "../systems/mission/deal";

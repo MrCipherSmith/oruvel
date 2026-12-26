@@ -46,6 +46,7 @@ import { handsForIdlePlot } from "../city/labour";
 import { PLOT_CUT, PLOT_IDLE, PLOT_SOWN, footprintUnderWater, kindOf, staffOf, workersNeeded } from "../city/rules";
 import { BOOK_MADE, enter } from "../goods/book";
 import { ANNAL_HARVEST_CUT, tally } from "../mission/annals";
+import { boonNow } from "../keepers/boons";
 import { GIFT_HARVEST, giftNow } from "../mission/guest-state";
 
 const date: CalendarDate = { yearIndex: 0, monthIndex: 0, seasonIndex: 0, dayIndex: 0, dayOfYear: 0, tickOfDay: 0 };
@@ -100,12 +101,13 @@ function fertilitySum(ctx: SimContext, slot: number): number {
 
 /**
  * The yield formula in one exact division: units = yieldPerTile x fertility sum x work / (cap x hands x days). The advice of
- * guests from far (systems/mission/guests.ts) adds its share of that, rounded down as well.
+ * guests from far (systems/mission/guests.ts) and the boon of a Keeper (systems/keepers/boons.ts) add their
+ * share of that, together and rounded down as well.
  */
 function yieldUnits(ctx: SimContext, yieldPerTile: number, fertility: number, cap: number, work: number, hands: number, days: number): number {
   if (cap <= 0 || hands <= 0 || days <= 0) return 0;
   const units = mulDiv(yieldPerTile * fertility, work, cap * hands * days);
-  return units + mulDiv(units, giftNow(ctx.state.guests, GIFT_HARVEST, ctx.state.tick), 100);
+  return units + mulDiv(units, giftNow(ctx.state.guests, GIFT_HARVEST, ctx.state.tick) + boonNow(ctx, "harvest"), 100);
 }
 
 function fertilityCap(content: ContentDb): number {

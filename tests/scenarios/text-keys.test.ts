@@ -4,14 +4,15 @@ import { loadBaseContent, missingTextKeys, textCatalogues } from "../../packages
 import {
   BUILDING_REPORTS, CART_BLOCKS, INPUT_BLOCKS, OUTPUT_BLOCKS, HOUSE_NEEDS, PLACEMENT_WARNINGS, SUPPLY_BLOCKS, LEDGER_LINES, LOAD_ERROR_CODES, REJECT_REASONS, REPLAY_PROBLEMS, ROUTE_FAIL_REASONS, createSim,
 } from "../../packages/sim-core/src/index";
+import { keeperTexts } from "../../packages/content/src/keepersSet";
 import { SANDBOX_MISSION, mapFromRows } from "./dsl";
 
 describe("text keys emitted by the core", () => {
   const keys = [...REJECT_REASONS, ...LOAD_ERROR_CODES, ...REPLAY_PROBLEMS, ...ROUTE_FAIL_REASONS, ...BUILDING_REPORTS, ...HOUSE_NEEDS, ...LEDGER_LINES, ...CART_BLOCKS, ...SUPPLY_BLOCKS, ...INPUT_BLOCKS, ...OUTPUT_BLOCKS, ...PLACEMENT_WARNINGS];
 
   it("are present in the Russian and English catalogues", () => {
-    expect(missingTextKeys(textCatalogues.ru, keys)).toEqual([]);
-    expect(missingTextKeys(textCatalogues.en, keys)).toEqual([]);
+    // What only a town with Keepers can answer comes with their own catalogue.
+    for (const language of ["ru", "en"] as const) expect(missingTextKeys({ ...textCatalogues[language], ...keeperTexts[language] }, keys)).toEqual([]);
   });
 
   it("are keys, not sentences", () => {

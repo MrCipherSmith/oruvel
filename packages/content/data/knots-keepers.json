@@ -1,0 +1,4 @@
+{
+  "_note": "The knots that need the Keepers (PRD FR-MISS-06 and 7.7; decision D_keepers; docs/planning/keepers.md, 2.8). src/keepersSet.ts hangs them on the strands of data/strands.json, behind the knots that are there; missions 1 and 2 do not have them. Heard, on Memory: every Keeper who has arrived has asked at least once in this town and has 2 cords or more. Without the first half a town with no shrine at all would keep the two cords it begins with and tie the knot for nothing. cords 2 is a tunable: the bond a town begins with, so a town that holds what it was given is heard.",
+  "knots": [{ "strand": "memory", "id": "heard", "nameKey": "knot.heard.name", "condition": { "kind": "keepers_heard", "cords": 2 } }]
+}

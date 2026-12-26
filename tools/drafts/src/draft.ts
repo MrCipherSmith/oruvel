@@ -8,6 +8,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compileContent, contentTextKeys, textCatalogues } from "@rc/content";
 import type { ContentDb, OwnKinds, RawContent, TextCatalogue } from "@rc/content";
+import { keeperTexts, withKeepers } from "@rc/content/keepers";
 import { joinKinds, withCrops } from "@rc/content/mission-set";
 import { mission2Texts, rawMission2Content } from "@rc/content/mission-2";
 
@@ -58,6 +59,16 @@ export function readDraft(id: string): Draft {
 export const later = readJson(resolve(SHARED, "later-kinds.json")) as unknown as Required<Pick<OwnKinds, "buildings" | "walkers" | "crops">>;
 const DATA = resolve(REPO_ROOT, "packages/content/data");
 
+/** True for a draft whose mission.json names Keepers who have arrived (`keepers`, D_keepers): then their documents are laid on. */
+export const hasKeepers = (draft: Draft): boolean => draft.mission["keepers"] !== undefined;
+
+const PLAIN = "export const rawMission2Content: RawContent =";
+/** The source of the content package's `src/mission2.ts` for the page, with the Keepers laid on as `rawDraft` does it. */
+export function withKeepersInSource(source: string): string {
+  if (source.split(PLAIN).length !== 2) throw new Error("src/mission2.ts names its raw documents in another way than tools/drafts expects");
+  return `import { withKeepers } from "./keepersSet";\n${source.replace(PLAIN, "const plainContent: RawContent =")}\n${PLAIN} withKeepers(plainContent);\n`;
+}
+
 /** The mission's texts under the names mission 2's have, for what the page looks up by the mission's id. */
 function standInText(draft: Draft, language: Language): TextCatalogue {
   const own = `mission.${draft.id}.`;
@@ -73,17 +84,18 @@ export function overlayOf(draft: Draft): Overlay {
   const housing = readJson(resolve(DATA, "housing-tiers.json"));
   const models = readJson(resolve(DATA, "building-models.json"));
   const { own } = draft;
+  const kept: Record<Language, TextCatalogue> = hasKeepers(draft) ? keeperTexts : { ru: {}, en: {} };
   const plots = withCrops(set1["kinds"] as Json[], [...later.crops, ...(own.crops ?? [])]);
   return {
     "data/buildings/set-1.json": { ...set1, kinds: joinKinds(plots, [], own.changes) },
     "data/buildings/set-2.json": { ...set2, kinds: joinKinds(set2["kinds"] as Json[], joinKinds(later.buildings, own.buildings ?? []), own.changes) },
     "data/walkers/set-2.json": { ...walkers, kinds: joinKinds(walkers["kinds"] as Json[], joinKinds(later.walkers, own.walkers ?? [])) },
-    // A town has Keepers only where @rc/content/keepers is laid on and mission.json names who has arrived; no draft does so yet, and without them no house would pass tier 4: a draft leaves the need out.
-    "data/housing-tiers.json": { ...housing, tiers: (housing["tiers"] as Json[]).map((tier) => ({ ...tier, worship: 0 })) },
+    // Without a Keeper in the town no house would pass tier 4: a draft that names none leaves the need out.
+    "data/housing-tiers.json": hasKeepers(draft) ? housing : { ...housing, tiers: (housing["tiers"] as Json[]).map((tier) => ({ ...tier, worship: 0 })) },
     [`data/missions/${STAND_IN}/mission.json`]: { ...draft.mission, id: STAND_IN, order: 2 },
     "data/building-models.json": { ...models, models: { ...(models["models"] as Json), ...own.models } },
-    "text/ru.json": { ...textCatalogues.ru, ...standInText(draft, "ru") },
-    "text/en.json": { ...textCatalogues.en, ...standInText(draft, "en") },
+    "text/ru.json": { ...textCatalogues.ru, ...kept.ru, ...standInText(draft, "ru") },
+    "text/en.json": { ...textCatalogues.en, ...kept.en, ...standInText(draft, "en") },
     // Mission 2's own words are laid over the shared ones when its town opens: here they are the draft's.
     [`data/missions/${STAND_IN}/text.ru.json`]: { ...mission2Texts.ru, ...standInText(draft, "ru") },
     [`data/missions/${STAND_IN}/text.en.json`]: { ...mission2Texts.en, ...standInText(draft, "en") },
@@ -96,13 +108,14 @@ export function rawDraft(draft: Draft): RawContent {
   const [first, ...rules] = rawMission2Content.buildingRules;
   if (first === undefined || rules.length !== 1) throw new Error("mission 2's content has other building files than tools/drafts expects");
   const [set1, , ...others] = rawMission2Content.walkerRules;
-  return {
+  const raw: RawContent = {
     ...rawMission2Content,
     buildingRules: [overlay["data/buildings/set-1.json"], overlay["data/buildings/set-2.json"]],
     walkerRules: [set1, overlay["data/walkers/set-2.json"], ...others],
     housing: overlay["data/housing-tiers.json"],
     missions: [overlay[`data/missions/${STAND_IN}/mission.json`]],
   };
+  return hasKeepers(draft) ? withKeepers(raw) : raw;
 }
 
 export const contentOf = (draft: Draft): ContentDb => compileContent(rawDraft(draft));

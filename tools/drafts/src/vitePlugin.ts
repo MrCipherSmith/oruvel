@@ -1,10 +1,10 @@
 // Serves the game's own page with a draft in the place of mission 2: the page's imports of mission
-// 2's documents get the draft's instead. For the development server alone; the game's code, its
+// 2's documents get the draft's instead, and a draft with Keepers gets theirs laid on. For the development server alone; the game's code, its
 // data and its build know nothing of it.
 import { readFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { resolve } from "node:path";
-import { REPO_ROOT, STAND_IN, overlayOf, readDraft } from "./draft";
+import { REPO_ROOT, STAND_IN, hasKeepers, overlayOf, readDraft, withKeepersInSource } from "./draft";
 
 const LAYERS_PATH = "/draft/layers.bin";
 const CONTENT = `${resolve(REPO_ROOT, "packages/content").split("\\").join("/")}/`;
@@ -36,6 +36,7 @@ export function draftPlugin(draftId: string): DraftPlugin {
       if (name === `${mission}/layers.bin`) return `export default ${JSON.stringify(LAYERS_PATH)};`;
       if (name === `${mission}/map.json` && /(^|&)raw\b/.test(query)) return `export default ${JSON.stringify(readFileSync(resolve(folder, "map.json"), "utf8"))};`;
       if (query !== "" && !/^(t|v)=/.test(query)) return null;
+      if (name === "src/mission2.ts") return hasKeepers(readDraft(draftId)) ? withKeepersInSource(readFileSync(path, "utf8")) : null;
       // Read anew each time: a page that is loaded again shows what was changed meanwhile.
       const document = overlayOf(readDraft(draftId))[name];
       return document === undefined ? null : JSON.stringify(document);

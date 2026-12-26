@@ -1,7 +1,7 @@
 // The bridge from the simulation to the interface: sampling rate, samples on events, the
 // values it can and cannot read today, the build list, and the panel state it carries.
 import { compileContent, loadContentFor, type MissionSpec } from "@rc/content";
-import { withKeepers } from "@rc/content/keepers";
+import { keeperTexts, withKeepers } from "@rc/content/keepers";
 import { rawMission2Content } from "@rc/content/mission-2";
 import { createSim } from "@rc/sim-core";
 import type { UiSample } from "@rc/ui";
@@ -212,7 +212,7 @@ describe("bridge build list (UI-S2)", () => {
     const { last } = setup({ content: own, mission: ownMission }, false, sim);
     expect(ids(last(), "worship")).toEqual(kinds);
     expect(ids(last(), "care")).toContain("healer_hut");
-    for (const entry of last().build?.categories.find(({ id }) => id === "worship")?.entries ?? []) expect(catalogue[entry.purposeKey]).toBeDefined();
+    for (const entry of last().build?.categories.find(({ id }) => id === "worship")?.entries ?? []) expect({ ...catalogue, ...keeperTexts.ru }[entry.purposeKey]).toBeDefined();
   });
 
   it("takes cost and name from content: per tile for roads and drawn plots", () => {

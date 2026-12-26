@@ -225,6 +225,14 @@ export interface AnswerGuestsCommand {
   readonly choice: number;
 }
 
+/** Has the offering for a Keeper gathered, or not (systems/keepers/offering.ts). What lies in its shrines stays there. */
+export interface SetOfferingCommand {
+  readonly kind: "setOffering";
+  /** Keeper id, for example "ummelu". */
+  readonly keeper: string;
+  readonly on: boolean;
+}
+
 // Developer commands (FR-SAVE-16). They exist for tests and developer builds and are not
 // reachable from the release interface. The first one a city accepts marks its state for
 // good: `SimView.devCommandsUsed` is true from then on and nothing clears it.
@@ -268,7 +276,7 @@ export type Command =
   | RebuildCommand | TurnBuildingCommand | ContinueMissionCommand | AnswerQuestionCommand
   | SetTaxStepCommand | SetWageStepCommand | SetSectorOrderCommand | SwitchSectorCommand | SwitchBuildingCommand
   | SetGoodPolicyCommand
-  | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand | LetVisitorsBuyCommand | AnswerGuestsCommand | RaiseFamiliesCommand
+  | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand | LetVisitorsBuyCommand | AnswerGuestsCommand | RaiseFamiliesCommand | SetOfferingCommand
   | DevCommand;
 export type CommandKind = Command["kind"];
 
@@ -358,6 +366,7 @@ export const REJECT_REASONS = [
   "reject.families.none",
   "reject.families.notYet",
   "reject.families.already",
+  "reject.keepers.notHere",
 ] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number] & TextKey;
 
@@ -514,6 +523,12 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
       const on = raw["on"];
       if (typeof sector !== "string" || typeof on !== "boolean") return "reject.command.malformed";
       return Object.freeze({ kind: "switchSector", sector, on });
+    }
+    case "setOffering": {
+      const keeper = raw["keeper"];
+      const on = raw["on"];
+      if (typeof keeper !== "string" || typeof on !== "boolean") return "reject.command.malformed";
+      return Object.freeze({ kind: "setOffering", keeper, on });
     }
     case "switchBuilding": {
       const x = raw["x"];

@@ -358,6 +358,8 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
       if (subject < 0 || subject >= content.housing.tiers.length) throw new SimLoadError("load.inconsistent", "a goal names a housing tier the content does not have");
     } else if (GOAL_KINDS[kind] === "strand") {
       goals[k + 1] = remapped(remapTable(savedStrands, content.strands?.strands ?? []), savedStrands, subject, "strand");
+    } else if (GOAL_KINDS[kind] === "knot") {
+      goals[k + 1] = remapped(remapTable(savedKnots, content.strands?.knots ?? []), savedKnots, subject, "knot");
     } else if (subject !== 0) bad("city.goals");
   }
   const goalsMet = requireInt(city["goalsMet"], 0, 0x7fffffff, "city.goalsMet");

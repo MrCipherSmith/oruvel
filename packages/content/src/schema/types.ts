@@ -471,7 +471,9 @@ export type GoalDef =
   | { readonly kind: "funds"; readonly atLeast: number }
   | { readonly kind: "promises_kept"; readonly atLeast: number }
   /** `strand` is an index into `StrandsDef.strands`: at least so many of its knots are tied. */
-  | { readonly kind: "strand"; readonly strand: number; readonly atLeast: number };
+  | { readonly kind: "strand"; readonly strand: number; readonly atLeast: number }
+  /** `knot` is an index into `StrandsDef.knots`: it is tied. */
+  | { readonly kind: "knot"; readonly knot: number };
 
 export interface PlanPlotDef {
   /** Index into `ContentDb.buildings` (a kind with a `plot` block). */

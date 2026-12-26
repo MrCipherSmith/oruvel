@@ -65,7 +65,7 @@ export type GoodPicture = (goodId: string) => string | null;
 
 type GoalLabel = Pick<GoalSample, "id" | "kind" | "picture" | "labelKey" | "labelParams">;
 
-function goalLabel(goal: Pick<GoalAnswer, "kind" | "good" | "tier" | "strand">, index: number, content: ContentDb, picture: GoodPicture): GoalLabel {
+function goalLabel(goal: Pick<GoalAnswer, "kind" | "good" | "tier" | "strand" | "knot">, index: number, content: ContentDb, picture: GoodPicture): GoalLabel {
   const { kind } = goal;
   const id = `${kind}-${String(index)}`;
   switch (kind) {
@@ -86,6 +86,8 @@ function goalLabel(goal: Pick<GoalAnswer, "kind" | "good" | "tier" | "strand">, 
       return { id, kind, labelKey: "goal.promisesKept.label" };
     case "strand":
       return { id, kind, labelKey: "goal.strand.label", labelParams: { strand: { key: content.strands?.strands[goal.strand]?.nameKey ?? "" } } };
+    case "knot":
+      return { id, kind, labelKey: "goal.knot.label", labelParams: { knot: { key: content.strands?.knots[goal.knot]?.nameKey ?? "" } } };
   }
 }
 
@@ -135,7 +137,7 @@ export function storedUnits(buildings: SimView["buildings"], content: ContentDb,
 export function createDoneReader(view: Pick<SimView, "mission" | "city"> & Town, content: ContentDb, mission: MissionSpec | null, picture: GoodPicture = () => null): () => MissionDoneSample | null {
   if (mission === null) return () => null;
   const labels = mission.goals.map((goal, index) =>
-    goalLabel({ kind: goal.kind, good: goal.kind === "stock" ? goal.good : -1, tier: goal.kind === "housing_tier" ? goal.tier : -1, strand: goal.kind === "strand" ? goal.strand : -1 }, index, content, picture));
+    goalLabel({ kind: goal.kind, good: goal.kind === "stock" ? goal.good : -1, tier: goal.kind === "housing_tier" ? goal.tier : -1, strand: goal.kind === "strand" ? goal.strand : -1, knot: goal.kind === "knot" ? goal.knot : -1 }, index, content, picture));
   const inHouses = (tier: number): number => {
     const { buildings } = view;
     let people = 0;
@@ -158,6 +160,8 @@ export function createDoneReader(view: Pick<SimView, "mission" | "city"> & Town,
           return [{ ...label, value: view.city().funds }];
         case "strand":
           return view.mission.strands().filter((strand) => strand.strand === goal.strand).map((strand) => ({ ...label, value: strand.tied }));
+        case "knot":
+          return [{ ...label, value: view.mission.strands().some((strand) => strand.knots.some((one) => one.knot === goal.knot && one.tied)) ? 1 : 0 }];
         // The view keeps no count of promises outside a goal.
         case "promises_kept":
           return [];

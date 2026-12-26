@@ -33,7 +33,7 @@ import { councilQuestionSystem } from "../systems/mission/question";
 import { councilStepsSystem } from "../systems/mission/steps";
 import { troubleMonthSystem } from "../systems/mission/trouble";
 import { familiesDaySystem } from "../systems/families/days";
-import { keepersMonthSystem } from "../systems/keepers/tended";
+import { keepersMonthSystem } from "../systems/keepers/reckoning";
 import { visitorsDaySystem } from "../systems/mission/visitors";
 import { waveFamiliesSystem } from "../systems/mission/wave";
 import { discontentMonthSystem } from "../systems/risk/discontent";
@@ -121,7 +121,7 @@ const roadsAgeSystem: SystemDef<SimContext> = { id: "roads.age", cadence: "daily
  *  13. health.day        first tick of a day                 sick houses count a day down, may pass the sickness on, get well
  *  14. labour.assign     first tick of a day                 the workforce is shared out among the buildings
  *  15. trouble.month     first tick of a month               the month is written down; famine, thirst and an emptied town are counted
- *  16. keepers.month     first tick of a month               whose houses the shrine-keepers reached is added up, in the months a Keeper looks at
+ *  16. keepers.month     first tick of a month               whose houses the shrine-keepers reached is added up, the notice of a Keeper's day, and the day with its three questions
  *  17. health.month      first tick of a month               the health of the town is looked at: from the second low month on houses may fall sick
  *  18. discontent.month  first tick of a month               families leave a town that has been unhappy for two months
  *  19. knots.month       first tick of a month               the knots of the crown are looked at

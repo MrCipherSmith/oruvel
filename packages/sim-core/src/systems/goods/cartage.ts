@@ -41,6 +41,13 @@
 // that grain never leaves baskets without a place, nor pots that no house uses yet (`quotaOf`),
 // and its buyer goes for the good the court has least of that any store in reach can give.
 //
+// AN OFFERING (systems/keepers/offering.ts). All year round the working stores bring the shrines what they ask
+// for: behind the workshops, and only what would be left if every stall and court with a bare
+// shelf had fetched its next load (`spareInStores`), so that a house never waits for what went to a shrine. Not the whole
+// shelf: after the harvest all of them are bare at once, and the few lentils of a year would be gone. A yard sends
+// its own carters; a store that keeps none, the granary, sends one of its hands for this alone. What was just made goes to a
+// store first. A shrine takes a load without hands of its own. In a town without Keepers none of this is asked.
+//
 // "cartage.send" looks at every plot that holds goods, every stall, producer and goods yard
 // once a day, staggered by building slot.
 import type { BuildingKindDef, RecipeDef } from "@rc/content";
@@ -55,10 +62,12 @@ import { takerField } from "../../routing/takers";
 import { spawnWalker } from "../city/entities";
 import {
   POLICY_REFUSE, REPORT_CART_NOWHERE, REPORT_NONE, REPORT_PLOT_UNDER_WATER, REPORT_ROUTE_FLOODED, REPORT_STORE_NOTHING,
-  acceptsCategory, accessTileOf, doorTilesOf, firstGoodHeld, footprintUnderWater, isWorking, kindOf, plotCarterLimit, policyOf, roomFor, staffOf, storageRoom,
+  acceptsCategory, accessTileOf, doorTilesOf, firstGoodHeld, footprintUnderWater, hasRoadAccess, isWorking, kindOf, plotCarterLimit, policyOf, roomFor, staffOf, storageRoom,
   surplusOf,
 } from "../city/rules";
 import { isUsedBy } from "../housing/housing";
+import { offeringAsked } from "../keepers/offering";
+import { keeperOf } from "../keepers/tended";
 import { recipeOf, unitsHeld } from "./production";
 import { WALKER_BUY, WALKER_CART, sendOnRoute } from "../walkers/tasks";
 
@@ -73,15 +82,15 @@ const found = { slot: -1, tile: -1, from: -1, flooded: false };
 const doors: number[] = [];
 const starts: number[] = [];
 
-/** Fills the taker lists with the road tiles of the working buildings that will do: the first of each, or every one. */
-function listTakers(ctx: SimContext, wanted: (slot: number, kind: BuildingKindDef) => boolean, everyDoor: boolean): number {
+/** Fills the taker lists with the road tiles of the buildings that will do and are `open`: the first of each, or every one. */
+function listTakers(ctx: SimContext, wanted: (slot: number, kind: BuildingKindDef) => boolean, everyDoor: boolean, open: typeof isWorking): number {
   const derived = ctx.derived;
   const b = ctx.state.buildings;
   let count = 0;
   for (let i = 0; i < b.highWater; i++) {
     if (b.alive[i] !== 1) continue;
     const kind = kindOf(ctx.content, b, i);
-    if (!wanted(i, kind) || !isWorking(ctx, i)) continue;
+    if (!wanted(i, kind) || !open(ctx, i)) continue;
     const n = doorTilesOf(ctx, i, doors);
     for (let k = 0; k < (everyDoor ? n : n > 0 ? 1 : 0); k++) {
       if (count === derived.takerTiles.length) {
@@ -108,13 +117,15 @@ function listTakers(ctx: SimContext, wanted: (slot: number, kind: BuildingKindDe
  * each building. When that finds nothing it is made once more with every road tile those
  * buildings touch and, for a load that has not left yet, every one the building `owner`
  * touches: a building between two streets that do not meet serves both of them.
+ *
+ * `open`: when a building will do at all; a shrine takes its offering without a hand.
  */
-function nearestBuilding(ctx: SimContext, from: number, owner: number, wanted: (slot: number, kind: BuildingKindDef) => boolean): number {
+function nearestBuilding(ctx: SimContext, from: number, owner: number, wanted: (slot: number, kind: BuildingKindDef) => boolean, open = isWorking): number {
   const state = ctx.state;
   const derived = ctx.derived;
   const b = state.buildings;
   const limit = ctx.content.walkers.cartSearchLimit;
-  const count = listTakers(ctx, wanted, false);
+  const count = listTakers(ctx, wanted, false, open);
   found.slot = -1;
   found.tile = -1;
   found.from = from;
@@ -132,7 +143,7 @@ function nearestBuilding(ctx: SimContext, from: number, owner: number, wanted: (
       return slot;
     }
   }
-  const all = listTakers(ctx, wanted, true);
+  const all = listTakers(ctx, wanted, true, open);
   if (owner < 0) {
     starts.length = 1;
     starts[0] = from;
@@ -293,13 +304,16 @@ export function shopRoom(ctx: SimContext, shop: number, good: number): number {
   return room > 0 ? room : 0;
 }
 
+/** Units of a good a shop's buyer fetches at once: its load, or all the shop keeps of it if that is less. */
+function loadOf(ctx: SimContext, shop: number, good: number): number {
+  const quota = quotaOf(ctx, shop, good);
+  const carry = ctx.content.walkers.kinds[kindOf(ctx.content, ctx.state.buildings, shop).vendor?.buyerWalker ?? -1]?.carry ?? 0;
+  return carry < quota ? carry : quota;
+}
+
 /** True when a buyer may set out for a good: a whole load of it fits, or all the shop keeps of it. */
 function worthTheWay(ctx: SimContext, shop: number, good: number): boolean {
-  const quota = quotaOf(ctx, shop, good);
-  const vendor = kindOf(ctx.content, ctx.state.buildings, shop).vendor;
-  if (quota === 0 || vendor === null) return false;
-  const carry = ctx.content.walkers.kinds[vendor.buyerWalker]?.carry ?? 0;
-  return shopRoom(ctx, shop, good) >= (carry < quota ? carry : quota);
+  return quotaOf(ctx, shop, good) > 0 && shopRoom(ctx, shop, good) >= loadOf(ctx, shop, good);
 }
 
 /**
@@ -410,6 +424,39 @@ function setPlan(good: number, units: number, taker: number): true {
   return true;
 }
 
+/** Units of a good, or of any food together, the working stores would have left if the workshops had what they ask for and every shop with a shelf bare enough the next load for it. */
+export function spareInStores(ctx: SimContext, good: number): number {
+  const { content } = ctx;
+  const { buildings: b, stock } = ctx.state;
+  const category = content.goods[good]?.category;
+  let spare = 0;
+  for (let i = 0; i < b.highWater; i++) {
+    if (b.alive[i] !== 1) continue;
+    const { storage, producer, vendor } = kindOf(content, b, i);
+    if ((storage === null && producer === null && vendor === null) || !isWorking(ctx, i)) continue;
+    if (producer !== null) spare -= unitsAsked(ctx, i, good);
+    else if (vendor !== null) spare -= accepts(vendor.sells, category) && worthTheWay(ctx, i, good) ? loadOf(ctx, i, good) : 0;
+    else for (let g = 0; g < stock.width; g++) if (category === "food" ? content.goods[g]?.category === "food" : g === good) spare += unitsHeld(ctx, i, g);
+  }
+  return spare;
+}
+
+/** The next load of a store for a shrine (AN OFFERING), in the order in which the Keepers arrived. */
+function planOffering(ctx: SimContext, owner: number, from: number, start: number): boolean {
+  const { keepers } = ctx.state;
+  for (let i = 0; i < keepers.length; i++) {
+    const good = keeperOf(ctx, keepers[i] as (typeof keepers)[number]).offering;
+    const held = unitsHeld(ctx, owner, good);
+    if (held === 0) continue;
+    const shrine = nearestBuilding(ctx, from, start, (slot) => offeringAsked(ctx, slot, good) > 0, hasRoadAccess);
+    if (shrine < 0) continue;
+    const [asked, spare] = [offeringAsked(ctx, shrine, good), spareInStores(ctx, good)];
+    const most = asked < spare ? asked : spare;
+    if (most > 0) return setPlan(good, held < most ? held : most, shrine);
+  }
+  return false;
+}
+
 /** What a taker may be sent of `units`: a workshop no more than it asks for, a store all of it. */
 function forTaker(ctx: SimContext, taker: number, good: number, units: number): number {
   if (kindOf(ctx.content, ctx.state.buildings, taker).storage !== null) return units;
@@ -435,10 +482,11 @@ function planOutput(ctx: SimContext, owner: number, from: number, atHome: boolea
   return taker >= 0 && setPlan(good, forTaker(ctx, taker, good, unitsHeld(ctx, owner, good)), taker);
 }
 
-/** The next load of a goods yard: what the nearest workshop asks for, else what it is told to send away. */
+/** The next load of a store: what the nearest workshop asks for, else an offering, else what it is told to send away. One that keeps no carters sends offerings only. */
 function planDelivery(ctx: SimContext, owner: number, from: number, atHome: boolean): boolean {
   const goods = ctx.content.goods.length;
   const start = atHome ? -1 : owner;
+  if (kindOf(ctx.content, ctx.state.buildings, owner).storage?.carters === 0) return planOffering(ctx, owner, from, start);
   /** The first good a workshop asks for that the yard holds, or -1. */
   const askedOf = (slot: number): number => {
     const producer = kindOf(ctx.content, ctx.state.buildings, slot).producer;
@@ -455,6 +503,7 @@ function planDelivery(ctx: SimContext, owner: number, from: number, atHome: bool
     const good = askedOf(workshop);
     return setPlan(good, forTaker(ctx, workshop, good, unitsHeld(ctx, owner, good)), workshop);
   }
+  if (planOffering(ctx, owner, from, start)) return true;
   for (let good = 0; good < goods; good++) {
     const surplus = surplusOf(ctx.state, owner, good);
     if (surplus === 0) continue;
@@ -607,7 +656,10 @@ function sendCartage(ctx: SimContext, phase: number, period: number): void {
     if (kind.plot !== null) sendCarters(ctx, i, kind);
     else if (kind.vendor !== null) sendBuyer(ctx, i, kind);
     else if (kind.producer !== null) sendOwnCarters(ctx, i, kind.producer.carters, kind.producer.carterWalker);
-    else if (kind.storage !== null) sendOwnCarters(ctx, i, kind.storage.carters, kind.storage.carterWalker);
+    else if (kind.storage !== null) {
+      if (kind.storage.carters > 0) sendOwnCarters(ctx, i, kind.storage.carters, kind.storage.carterWalker);
+      else if (ctx.state.keepers.length > 0) sendOwnCarters(ctx, i, 1, ctx.content.keepers?.offering.carter ?? -1);
+    }
   }
 }
 

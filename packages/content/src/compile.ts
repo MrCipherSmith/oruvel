@@ -138,7 +138,7 @@ export function compileContent(raw: RawContent): ContentDb {
   const roads = raw.town === undefined ? plainRoads : paveRoads(plainRoads, raw.town, housing);
   const mood = raw.town === undefined ? plainMood : compileTownMood(raw.town);
   const strands = raw.strands === undefined ? null : compileStrands(raw.strands, services);
-  const keepers = raw.keepers === undefined ? null : compileKeepers(raw.keepers, calendar, services);
+  const keepers = raw.keepers === undefined ? null : compileKeepers(raw.keepers, { calendar, services, goods, walkers: walkers.kinds });
   const families = raw.families === undefined ? null : compileFamilies(raw.families, housing);
   const closure = compileClosure(raw.closure, housing);
   return {
