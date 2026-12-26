@@ -290,6 +290,15 @@ describe("save fixtures", () => {
     expect(view.mission.status).toBe("governing");
   });
 
+  it("the scripted city uses what version 20 added: a request half met, the terms of the share", async () => {
+    const { doc } = must(await openForTools(read("v20-scripted-city.rcsave"), { compression }));
+    for (const { mission } of [city.view, loadSim(content, doc).view]) {
+      expect(mission.request()).toMatchObject({ from: "naveth", taken: true, units: 40, sent: 4, rings: 90 });
+      expect(mission.word()).toMatchObject({ kept: 0, broken: 0 });
+      expect(mission.share()).toEqual({ percent: 40, due: 0, lastYear: 0, years: 0 });
+    }
+  });
+
   it("the check fails for a damaged file and for a city the core refuses", async () => {
     const file = await cityFile(false);
     expect(reason(await checkFixture(file.subarray(0, file.length - 9), content, compression))).toBe("save.corrupt.truncated");

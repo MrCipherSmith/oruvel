@@ -37,7 +37,7 @@ import { familiesForMonth } from "../systems/housing/migration";
 import { buildFloodReach, floodLevelFp } from "../systems/flood/flood";
 import type { FloodStrengthDef } from "../systems/flood/params";
 import {
-  GOAL_FIELDS, GOAL_KINDS, LEDGER_LINES, MISSION_LOST, MISSION_MOVED_ON, MISSION_PLAYING, MISSION_STATUSES, buildingAllowed, checkContinue, fundsStateOf, goalCount,
+  GOAL_FIELDS, GOAL_KINDS, LEDGER_LINES, rescueWithheld, MISSION_LOST, MISSION_MOVED_ON, MISSION_PLAYING, MISSION_STATUSES, buildingAllowed, checkContinue, fundsStateOf, goalCount,
   goalTarget, goalValue, roadAllowed,
 } from "../systems/mission/mission";
 import { annalMonths } from "../systems/mission/annals";
@@ -63,6 +63,9 @@ import type { LoggedCommand, RejectReason } from "./commands";
 import { cordTicksLeft, houseTaxParts } from "../systems/economy/month";
 import { underWayTo } from "../systems/goods/cartage";
 import { producerIdle } from "../systems/goods/production";
+import { requestAnswer, shareAnswer, wordAnswer } from "./valley";
+import type { RequestAnswer, ShareAnswer, WordAnswer } from "./valley";
+import { checkSendRequest } from "../systems/mission/requests";
 import { familyWaveAnswer, goodPolicyAnswer, goodsBookAnswer, handsOf, labourAnswer, producerAnswer, stampAnswer, strandAnswers, treasuryAnswer, wareOrderAnswer } from "./town";
 import { giftAnswer, guestsAnswer, peopleAnswers, saplingAnswers } from "./guests";
 import type { GiftAnswer, GuestsAnswer, PeopleAnswer, SaplingAnswer } from "./guests";
@@ -301,7 +304,7 @@ export interface MissionView {
   readonly councilPaysWages: boolean;
   /** Rings the Council sends at each turn of the year while the mission is being played; 0 for none or once it is won. */
   readonly yearlyAllowance: number;
-  /** Rings of the one rescue gift the Council still holds for the first time the purse goes below zero; 0 once sent and in a mission without one. */
+  /** Rings of the one rescue gift the Council still holds for the first time the purse goes below zero; 0 once sent, while it is held back for broken promises, and in a mission without one. */
   readonly rescueGiftWaiting: number;
   /** The steps the Council pays for, in the order of the mission's list; empty when it pays for none. */
   councilSteps(): CouncilStepAnswer[];
@@ -348,6 +351,14 @@ export interface MissionView {
   keepers(): KeeperAnswer[];
   /** Null while "setOffering" for the Keeper with this id would be accepted, else the reason code. */
   canSetOffering(keeper: string): RejectReason | null;
+  /** The valley's share of the tax, or null in a mission without one. */
+  share(): ShareAnswer | null;
+  /** The request that is open, put or taken on, or null. */
+  request(): RequestAnswer | null;
+  /** The Kept Word: promises kept and broken; null in a mission in which nobody asks. */
+  word(): WordAnswer | null;
+  /** Null while "sendRequest" would be accepted, else the reason code. */
+  canSendRequest(): RejectReason | null;
   /** The treat that lasts, or null. */
   treat(): TreatAnswer | null;
   /** The families who are announced to come together, or null. */
@@ -1002,7 +1013,7 @@ export function createView(ctx: SimContext): SimView {
     get wonTick() { return state.wonTickPlusOne - 1; },
     get councilPaysWages() { return state.councilPaysWages === 1; },
     get yearlyAllowance() { return state.sandbox === 0 && state.missionStatus === MISSION_PLAYING ? state.yearlyAllowance : 0; },
-    get rescueGiftWaiting() { return state.sandbox === 0 && state.rescueGiftSent === 0 ? state.rescueGift : 0; },
+    get rescueGiftWaiting() { return state.sandbox === 0 && state.rescueGiftSent === 0 && !rescueWithheld(state) ? state.rescueGift : 0; },
     councilSteps: () => {
       const out: CouncilStepAnswer[] = [];
       const steps = state.councilSteps;
@@ -1067,6 +1078,10 @@ export function createView(ctx: SimContext): SimView {
     saplings: () => saplingAnswers(ctx),
     keepers: () => keeperAnswers(ctx),
     canSetOffering: (keeper) => checkSetOffering(ctx, keeper)?.reason ?? null,
+    share: () => shareAnswer(ctx),
+    request: () => requestAnswer(ctx),
+    word: () => wordAnswer(ctx),
+    canSendRequest: () => checkSendRequest(ctx)?.reason ?? null,
     treat: () => treatAnswer(ctx),
     canSendOrder: (good) => checkSendOrder(ctx, good ?? "")?.reason ?? null,
   };

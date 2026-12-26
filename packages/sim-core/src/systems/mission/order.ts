@@ -23,16 +23,14 @@
 // lost, or that the steward leaves, has no order any more.
 import type { ContentDb, MissionDef } from "@rc/content";
 import type { AnswerWareOrderCommand, SendWareOrderCommand } from "../../api/commands";
-import { RUIN_RUBBLE } from "../../entities/buildings";
 import { dateAtTick, daysPerYear } from "../../kernel/calendar";
 import { SimLoadError } from "../../kernel/errors";
 import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext, SimState } from "../../kernel/state";
 import type { Failure } from "../build/build";
 import { fail } from "../build/build";
-import { dayOfTick, kindOf } from "../city/rules";
-import { BOOK_SOLD, enter } from "../goods/book";
-import { LEDGER_ORDERS, MISSION_LOST, MISSION_MOVED_ON, bookIncome, unitsInStores } from "./mission";
+import { dayOfTick } from "../city/rules";
+import { LEDGER_ORDERS, MISSION_LOST, MISSION_MOVED_ON, bookIncome, takeFromStores, unitsInStores } from "./mission";
 
 export const ORDER_NONE = 0;
 /** The card lies open. */
@@ -170,25 +168,14 @@ function close(ctx: SimContext): void {
 /** Sends up to `most` units of a good (of every good of the order for -1) out of the stores, slot by slot. */
 function send(ctx: SimContext, good: number, most: number, automatic: boolean): void {
   const { state, content } = ctx;
-  const { buildings: b, stock } = state;
   const owed = state.orderTaken - state.orderSent;
   let left = most < owed ? most : owed;
   let units = 0;
   let value = 0;
   for (let g = 0; g < content.goods.length && left > 0; g++) {
     if (state.orderGoods[g] !== 1 || (good >= 0 && g !== good)) continue;
-    let gone = 0;
-    for (let i = 0; i < b.highWater && left > 0; i++) {
-      // What lies under rubble is not stored: `unitsInStores` does not offer it either.
-      if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE || kindOf(content, b, i).storage === null) continue;
-      const cell = i * stock.width + g;
-      const held = stock.data[cell] as number;
-      const taken = held < left ? held : left;
-      stock.data[cell] = held - taken;
-      left -= taken;
-      gone += taken;
-    }
-    enter(ctx, BOOK_SOLD, g, gone);
+    const gone = takeFromStores(ctx, g, left);
+    left -= gone;
     units += gone;
     value += gone * orderPrice(ctx, g);
   }

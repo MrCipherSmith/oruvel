@@ -55,3 +55,4 @@ export type { VoiceCondition, VoiceCuesDef, VoiceDef, VoiceEncodeDef, VoiceFile,
 export { MUSIC_MOODS, compileMusic, compileMusicFiles, loadMusic, loadMusicFiles, rawMusic, rawMusicFiles } from "./music";
 export type { MusicChoiceDef, MusicDef, MusicEncodeDef, MusicFile, MusicFilesDef, MusicMood, MusicPieceDef, MusicPlayDef, MusicRuleDef } from "./music";
 export type { StreetErrand, StreetLifeDef, StreetWeights } from "./streetLife";
+export type { RequestDef, RequestsDef } from "./schema/valley";

@@ -10,7 +10,8 @@
 // steps (what the Council pays for steps the town reaches: systems/mission/steps.ts),
 // questions (what it pays for a question met: systems/mission/question.ts), tax and wages
 // (systems/economy/month.ts), orders (what Naveth pays for household ware:
-// systems/mission/order.ts). Trade adds its lines with its system.
+// systems/mission/order.ts), trade (caravans: systems/mission/visitors.ts), share (what goes to the valley at
+// the end of a year: systems/economy/share.ts), requests (what a promise kept brings: systems/mission/requests.ts).
 //
 // THE COUNCIL'S PURSE (PRD FR-ECON-01, FR-ECON-06; the owner's decision "debt with a safety
 // net"). A town may build on debt down to its `debtLimit` (systems/build/build.ts): the
@@ -24,7 +25,8 @@
 // (`councilGift`), so that the interface can say who sent what and why:
 //   - THE RESCUE GIFT: once in a mission, in the first tick in which the purse stands below
 //     zero, the Council sends `rescueGift` rings (ledger line "gifts"). A mission whose file
-//     sets 0 has none (mission 1, where the Council pays for steps instead).
+//     sets 0 has none (mission 1, where the Council pays for steps instead). It is held back while
+//     more promises were broken than kept (systems/mission/requests.ts).
 //   - THE YEARLY ALLOWANCE: on the first tick of every calendar year after the founding
 //     one, while the mission is being played (its goals have not all been met), the
 //     Council sends the mission's `yearlyAllowance` rings (ledger line "allowance"). It
@@ -50,8 +52,7 @@
 // Wages at the limit are paid as far as the purse goes and the hands stay at work
 // (systems/economy/month.ts). Where the Council pays the wages (mission 1) it goes on paying
 // them whatever the purse holds.
-// NOT BUILT YET: the Kept Word that can withhold the rescue gift (FR-MISS-08, mission 3) and
-// the stop of imports in debt (trade, mission 4).
+// NOT BUILT YET: the stop of imports in debt (trade, mission 4).
 //
 // THE START VALUES of a mission are read once, when the city is made (`readMissionStart`),
 // and copied into the state: the start date as the first tick, the purse, whether the
@@ -76,12 +77,12 @@ import { fail } from "../build/build";
 import { idOfSlot } from "../../entities/stores";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { dayOfTick, hasRoadAccess, kindOf, roomFor } from "../city/rules";
-import { BOOK_MADE, enter } from "../goods/book";
+import { BOOK_MADE, BOOK_SOLD, enter } from "../goods/book";
 
 // ------------------------------------------------------------------------------- ledger
 
 /** The lines of the yearly ledger. Each is a text key. New lines are added at the end. */
-export const LEDGER_LINES = ["ledger.construction", "ledger.repairs", "ledger.gifts", "ledger.allowance", "ledger.steps", "ledger.questions", "ledger.tax", "ledger.wages", "ledger.orders", "ledger.trade"] as const;
+export const LEDGER_LINES = ["ledger.construction", "ledger.repairs", "ledger.gifts", "ledger.allowance", "ledger.steps", "ledger.questions", "ledger.tax", "ledger.wages", "ledger.orders", "ledger.trade", "ledger.share", "ledger.requests"] as const;
 export type LedgerLine = (typeof LEDGER_LINES)[number];
 export const LEDGER_CONSTRUCTION = 0;
 export const LEDGER_REPAIRS = 1;
@@ -93,6 +94,8 @@ export const LEDGER_TAX = 6;
 export const LEDGER_WAGES = 7;
 export const LEDGER_ORDERS = 8;
 export const LEDGER_TRADE = 9;
+export const LEDGER_SHARE = 10;
+export const LEDGER_REQUESTS = 11;
 
 /** Moves `amount` rings into the purse (out of it when negative) and books them on a line of this year. */
 export function book(state: SimState, line: number, amount: number): void {
@@ -145,6 +148,11 @@ function councilSends(ctx: SimContext, line: number, reason: CouncilGiftReason, 
   return true;
 }
 
+/** True while the Council holds the rescue gift back: more promises were broken than kept (FR-MISS-08). */
+export function rescueWithheld(state: SimState): boolean {
+  return state.valley.broken > state.valley.kept;
+}
+
 /** "council.purse": the yearly allowance at the turn of a year, and the one rescue gift. */
 function councilPurse(ctx: SimContext): void {
   const state = ctx.state;
@@ -152,7 +160,7 @@ function councilPurse(ctx: SimContext): void {
   if (state.tick % ticksPerYear(ctx.content.calendar) === 0 && state.tick !== state.startTick) {
     if (state.missionStatus === MISSION_PLAYING) councilSends(ctx, LEDGER_ALLOWANCE, "council.gift.allowance", state.yearlyAllowance);
   }
-  if (state.funds < 0 && state.rescueGiftSent === 0 && councilSends(ctx, LEDGER_GIFTS, "council.gift.rescue", state.rescueGift)) {
+  if (state.funds < 0 && state.rescueGiftSent === 0 && !rescueWithheld(state) && councilSends(ctx, LEDGER_GIFTS, "council.gift.rescue", state.rescueGift)) {
     state.rescueGiftSent = 1;
   }
 }
@@ -200,6 +208,7 @@ const GOAL_POPULATION = 0;
 const GOAL_STOCK = 1;
 const GOAL_HOUSING_TIER = 2;
 const GOAL_FUNDS = 3;
+const GOAL_PROMISES = 4;
 const GOAL_STRAND = 5;
 const GOAL_KNOT = 6;
 /** Numbers stored per goal: kind, subject, target. */
@@ -424,6 +433,23 @@ export function unitsInStores(ctx: SimContext, good: number): number {
   return units;
 }
 
+/** Takes up to `most` units of a good out of the stores, slot by slot, for somebody outside the town. Returns how many it were. */
+export function takeFromStores(ctx: SimContext, good: number, most: number): number {
+  const { buildings: b, stock } = ctx.state;
+  let left = most;
+  for (let i = 0; i < b.highWater && left > 0; i++) {
+    // What lies under rubble is not stored: `unitsInStores` does not offer it either.
+    if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE || kindOf(ctx.content, b, i).storage === null) continue;
+    const cell = i * stock.width + good;
+    const held = stock.data[cell] as number;
+    const taken = held < left ? held : left;
+    stock.data[cell] = held - taken;
+    left -= taken;
+  }
+  enter(ctx, BOOK_SOLD, good, most - left);
+  return most - left;
+}
+
 /** Tied knots of a strand of the reed crown. */
 export function knotsTiedOn(ctx: SimContext, strand: number): number {
   const knots = ctx.content.strands?.knots ?? [];
@@ -439,7 +465,7 @@ export function knotsTiedOn(ctx: SimContext, strand: number): number {
  *   housing_tier   people living in houses of the tier or a better one;
  *   funds          rings in the purse;
  *   strand         tied knots of the strand (systems/mission/knots.ts);
- *   promises_kept  kept promises, of which there are none before the Kept Word (mission 3).
+ *   promises_kept  requests of the Council that were met (systems/mission/requests.ts).
  */
 export function goalValue(ctx: SimContext, index: number): number {
   const state = ctx.state;
@@ -454,6 +480,8 @@ export function goalValue(ctx: SimContext, index: number): number {
       return residentsInTier(state, subject);
     case GOAL_FUNDS:
       return state.funds;
+    case GOAL_PROMISES:
+      return state.valley.kept;
     case GOAL_STRAND:
       return knotsTiedOn(ctx, subject);
     case GOAL_KNOT:

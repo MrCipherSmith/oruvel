@@ -1,7 +1,7 @@
 // The canonical walk over the state for hashing. It visits exactly the fields that
 // `encode.ts` writes into a SaveDoc, in the same order and from the same lists
 // (CITY_SCALAR_NAMES, the undo pieces, the fresh road tiles, flood weights, the two ledger years, the
-// mission's allowed kinds, the order and the switches of the sectors, goals, paid steps and questions, the annals, the book of goods, the knots, the terms of the order, the visitors, the guests, the Keepers, the families, RNG words, GRID_LAYER_NAMES,
+// mission's allowed kinds, the order and the switches of the sectors, goals, paid steps and questions, the annals, the book of goods, the knots, the terms of the order, the visitors, the guests, the Keepers, the families, what is owed to the valley, RNG words, GRID_LAYER_NAMES,
 // *_COLUMN_NAMES, the pending commands, the path queue, the side stores: goods held, policies, service
 // timers, routes, traces), so
 // "the hash of the state" and "the hash of the canonical serialisation" are the same
@@ -22,6 +22,7 @@ import type { SimState } from "../kernel/state";
 import { hashGuests } from "../systems/mission/guest-state";
 import { hashFamilies } from "../systems/families/family-state";
 import { hashKeepers } from "../systems/keepers/keeper-state";
+import { hashValley } from "../systems/mission/valley-state";
 import { hashVisitors } from "../systems/mission/visitor-state";
 
 function hashStore(h: number, store: SlotStore, columnNames: readonly string[]): number {
@@ -98,6 +99,10 @@ export function hashCommand(h: number, command: Command): number {
       return hashInt(h, command.limit);
     case "answerWareOrder":
       return hashString(h, command.answer);
+    case "answerRequest":
+      return hashInt(h, command.take ? 1 : 0);
+    case "sendRequest":
+      return hashInt(h, command.units);
     case "sendWareOrder":
       h = hashString(h, command.good);
       return hashInt(h, command.units);
@@ -127,6 +132,15 @@ export function hashCommand(h: number, command: Command): number {
   }
 }
 
+/** Lines of the ledger every town hashes. A line added later counts only where something stands on it, so that other towns keep their hash. */
+const LEDGER_ALWAYS = 10;
+
+function hashLedger(h: number, lines: Int32Array): number {
+  h = hashArray(h, lines, LEDGER_ALWAYS);
+  for (let i = LEDGER_ALWAYS; i < lines.length; i++) if (lines[i] !== 0) h = hashInt(hashInt(h, i), lines[i] as number);
+  return h;
+}
+
 /** 32-bit hash of the canonical state, as an unsigned integer. */
 export function hashState(state: SimState): number {
   let h = hashInit();
@@ -138,8 +152,8 @@ export function hashState(state: SimState): number {
   h = hashInt(h, state.freshRoads.length);
   h = hashArray(h, state.freshRoads, state.freshRoads.length);
   h = hashArray(h, state.floodWeights, state.floodWeights.length);
-  h = hashArray(h, state.ledgerThisYear, state.ledgerThisYear.length);
-  h = hashArray(h, state.ledgerLastYear, state.ledgerLastYear.length);
+  h = hashLedger(h, state.ledgerThisYear);
+  h = hashLedger(h, state.ledgerLastYear);
   h = hashArray(h, state.allowedBuildings, state.allowedBuildings.length);
   h = hashArray(h, state.allowedRoads, state.allowedRoads.length);
   h = hashArray(h, state.debtKinds, state.debtKinds.length);
@@ -164,7 +178,7 @@ export function hashState(state: SimState): number {
   h = hashArray(h, state.orderTerms, state.orderTerms.length);
   h = hashArray(h, state.orderGoods, state.orderGoods.length);
   h = hashKeepers(hashGuests(hashVisitors(h, state.visitors), state.guests), state.keepers);
-  h = hashFamilies(h, state.families, state.buildings.highWater);
+  h = hashValley(hashFamilies(h, state.families, state.buildings.highWater), state.valley);
   h = hashArray(h, state.rng, state.rng.length);
   h = hashInt(h, state.grid.width);
   h = hashInt(h, state.grid.height);

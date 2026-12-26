@@ -225,6 +225,19 @@ export interface AnswerGuestsCommand {
   readonly choice: number;
 }
 
+/** The answer to a neighbour's request (systems/mission/requests.ts): `take` makes it a promise, else it is declined, which costs nothing. */
+export interface AnswerRequestCommand {
+  readonly kind: "answerRequest";
+  readonly take: boolean;
+}
+
+/** Sends goods out of the stores for the request that was taken on, up to what is still missing. */
+export interface SendRequestCommand {
+  readonly kind: "sendRequest";
+  /** The most units to send; 0 = as many as there are. */
+  readonly units: number;
+}
+
 /** Has the offering for a Keeper gathered, or not (systems/keepers/offering.ts). What lies in its shrines stays there. */
 export interface SetOfferingCommand {
   readonly kind: "setOffering";
@@ -277,6 +290,7 @@ export type Command =
   | SetTaxStepCommand | SetWageStepCommand | SetSectorOrderCommand | SwitchSectorCommand | SwitchBuildingCommand
   | SetGoodPolicyCommand
   | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand | LetVisitorsBuyCommand | AnswerGuestsCommand | RaiseFamiliesCommand | SetOfferingCommand
+  | AnswerRequestCommand | SendRequestCommand
   | DevCommand;
 export type CommandKind = Command["kind"];
 
@@ -343,6 +357,8 @@ export const REJECT_REASONS = [
   "reject.order.none",
   "reject.order.notAsked",
   "reject.order.nothingInStore",
+  "reject.request.none",
+  "reject.request.nothingInStore",
   "reject.funds.lentByRoad",
   "reject.turn.nothingThere",
   "reject.turn.noFront",
@@ -547,6 +563,14 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
       if (policy !== "take" && policy !== "refuse" && policy !== "limit" && policy !== "empty") return "reject.command.malformed";
       if (policy === "limit" && !isInt32(limit)) return "reject.command.malformed";
       return Object.freeze({ kind: "setGoodPolicy", x, y, good, policy, limit: policy === "limit" ? (limit as number) : 0 });
+    }
+    case "answerRequest": {
+      const take = raw["take"];
+      return typeof take === "boolean" ? Object.freeze({ kind: "answerRequest", take }) : "reject.command.malformed";
+    }
+    case "sendRequest": {
+      const units = raw["units"] ?? 0;
+      return isInt32(units) && units >= 0 ? Object.freeze({ kind: "sendRequest", units }) : "reject.command.malformed";
     }
     case "answerWareOrder": {
       const answer = raw["answer"];

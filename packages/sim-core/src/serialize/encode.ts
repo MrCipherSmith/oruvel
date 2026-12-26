@@ -17,6 +17,7 @@ import { STEP_KINDS } from "../systems/mission/steps";
 import { encodeGuests } from "../systems/mission/guest-state";
 import { encodeFamilies } from "../systems/families/family-state";
 import { encodeKeepers } from "../systems/keepers/keeper-state";
+import { encodeValley } from "../systems/mission/valley-state";
 import { encodeVisitors } from "../systems/mission/visitor-state";
 import { RNG_STREAMS } from "../kernel/rng";
 import type { SimState } from "../kernel/state";
@@ -178,7 +179,7 @@ export function encodeState(state: SimState, content: ContentDb): SaveDoc {
       routes: packPaths(state.routes, state.walkers.highWater, state.grid.width),
       traces: packPaths(state.traces, state.buildings.highWater, state.grid.width),
     },
-    systems: { visitors: encodeVisitors(state.visitors), guests: encodeGuests(state.guests), keepers: encodeKeepers(content, state.keepers), families: encodeFamilies(state.families, state.buildings.highWater) },
+    systems: { visitors: encodeVisitors(state.visitors), guests: encodeGuests(state.guests), keepers: encodeKeepers(content, state.keepers), families: encodeFamilies(state.families, state.buildings.highWater), valley: encodeValley(content, state.valley) },
     pendingCommands: state.queue.map((entry) => entry.command),
   };
 }

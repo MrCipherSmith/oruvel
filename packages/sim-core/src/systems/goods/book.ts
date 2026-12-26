@@ -11,7 +11,7 @@
 // then on it is counted there in resident-months: kernel/state.ts, `stock`). Burnt: what lay in
 // a building that burnt down. Cleared: what lay in one the steward cleared, and the load of a carter who has neither a
 // building to go home to nor a taker. Sold: what left the stores for
-// Naveth's order (systems/mission/order.ts) or to a caravan. Brought: what a caravan sold or gave to
+// Naveth's order (systems/mission/order.ts), for a neighbour's request (systems/mission/requests.ts) or to a caravan. Brought: what a caravan sold or gave to
 // the stores (systems/mission/visitors.ts). Nothing else changes the units a town holds.
 //
 // The book is kept in a town with town rules only; elsewhere every number stays 0. Fields are

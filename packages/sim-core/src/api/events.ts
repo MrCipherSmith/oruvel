@@ -445,6 +445,65 @@ export interface WareOrderClosedEvent {
   readonly next: number;
 }
 
+/** What every event about a request says: who asks (a plain id), index of the good, units asked for, whether it is the turn of the mission. */
+interface RequestNamed {
+  readonly from: string;
+  readonly good: number;
+  readonly units: number;
+  readonly turn: boolean;
+}
+
+/** The turn of the next year is foretold, a season ahead (systems/mission/requests.ts). */
+export interface RequestForetoldEvent extends RequestNamed {
+  readonly kind: "requestForetold";
+}
+
+/** A request was put. Days count from tick 0: the last one to answer and the last one to send. */
+export interface RequestAskedEvent extends RequestNamed {
+  readonly kind: "requestAsked";
+  readonly amount: number;
+  readonly answerBy: number;
+  readonly lastDay: number;
+}
+
+/** It was taken on or declined. `late`: nobody answered in time, which declines it. */
+export interface RequestAnsweredEvent extends RequestNamed {
+  readonly kind: "requestAnswered";
+  readonly taken: boolean;
+  readonly late: boolean;
+}
+
+/** Goods left for it: `gone` now, `sent` in all. */
+export interface RequestSentEvent extends RequestNamed {
+  readonly kind: "requestSent";
+  readonly gone: number;
+  readonly sent: number;
+}
+
+/** A promise kept, with its rings, all promises kept so far and the purse after. */
+export interface RequestKeptEvent extends RequestNamed {
+  readonly kind: "requestKept";
+  readonly amount: number;
+  readonly kept: number;
+  readonly funds: number;
+}
+
+/** A promise broken: its last day is over. */
+export interface RequestBrokenEvent extends RequestNamed {
+  readonly kind: "requestBroken";
+  readonly sent: number;
+  readonly broken: number;
+}
+
+/** The valley's share at the end of a year (systems/economy/share.ts): what was due, what the purse could give, and the years so far in which any went. */
+export interface ValleyShareEvent {
+  readonly kind: "valleyShare";
+  readonly due: number;
+  readonly paid: number;
+  readonly years: number;
+  readonly funds: number;
+}
+
 /** A knot of the crown changed at a month's turn (systems/mission/knots.ts). "frayed" is told every month it holds. */
 export interface KnotChangedEvent {
   readonly kind: "knotChanged";
@@ -670,6 +729,13 @@ export type SimEvent =
   | WareOrderAnsweredEvent
   | WareOrderSentEvent
   | WareOrderClosedEvent
+  | RequestForetoldEvent
+  | RequestAskedEvent
+  | RequestAnsweredEvent
+  | RequestSentEvent
+  | RequestKeptEvent
+  | RequestBrokenEvent
+  | ValleyShareEvent
   | KnotChangedEvent
   | ReckoningNoticeEvent
   | ReckoningHeldEvent

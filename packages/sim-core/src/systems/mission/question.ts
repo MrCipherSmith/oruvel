@@ -166,7 +166,8 @@ export function questionRowsFit(content: ContentDb, rows: Int32Array): boolean {
 
 // ---------------------------------------------------------------------------- the town
 
-function burning(state: SimState): boolean {
+/** True while any building burns. */
+export function burning(state: SimState): boolean {
   const b = state.buildings;
   for (let i = 0; i < b.highWater; i++) if (b.alive[i] === 1 && b.burnDays[i] !== 0) return true;
   return false;

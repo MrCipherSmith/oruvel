@@ -13,6 +13,7 @@ import type { PathResult } from "../routing/serve";
 import type { GuestState } from "../systems/mission/guest-state";
 import type { FamilyState } from "../systems/families/family-state";
 import type { KeeperRow } from "../systems/keepers/keeper-state";
+import type { ValleyState } from "../systems/mission/valley-state";
 import type { VisitorState } from "../systems/mission/visitor-state";
 import type { Derived } from "./derived";
 import type { RngState } from "./rng";
@@ -223,6 +224,8 @@ export interface SimState {
   keepers: KeeperRow[];
   /** Who of a house is a child, grown or old, and what the year counts (systems/families/family-state.ts); off in a town without the rule. */
   families: FamilyState;
+  /** The valley's share, the requests and the Kept Word (systems/mission/valley-state.ts); empty in a town that owes nothing. */
+  valley: ValleyState;
   rng: RngState;
   grid: Grid;
   buildings: BuildingStore;

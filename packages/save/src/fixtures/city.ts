@@ -65,8 +65,8 @@ const SCRIPT: Readonly<Record<number, readonly Command[]>> = {
   400: [build("house_lot", 8, 17), build("house_lot", 11, 17), build("watch_post", 17, 7)],
   700: [{ kind: "demolishArea", x0: 11, y0: 9, x1: 14, y1: 10 }],
   900: [build("well", 20, 17), { kind: "turnBuilding", x: 17, y: 7, turn: 1 }],
-  9_700: [{ kind: "answerQuestion", take: true }],
-  9_720: [{ kind: "tradeWithVisitors", sell: [{ good: "barley", units: 5 }], buy: [{ ware: "treat", units: 1 }, { ware: "pack_animal", units: 1 }] }],
+  9_700: [{ kind: "answerQuestion", take: true }, { kind: "answerRequest", take: true }],
+  9_720: [{ kind: "sendRequest", units: 4 }, { kind: "tradeWithVisitors", sell: [{ good: "barley", units: 5 }], buy: [{ ware: "treat", units: 1 }, { ware: "pack_animal", units: 1 }] }],
 };
 
 const ROADS = ["road_dirt", "road_paved"];
@@ -107,6 +107,8 @@ function indexOf(table: readonly { readonly id: string }[], id: string): number 
  * rest here; tests/scenarios/risks.test.ts uses it.
  * Version 14 added the visiting caravan: one stands by the granary when the save is taken, five units
  * of grain were sold to it, and a jar of dates and a donkey bought, which lives in the granary's yard.
+ * Version 20 added the valley's share and the requests of neighbours: one was taken on in the second year and four units
+ * of its forty have gone. The share is named and never due: a town of data set 1 has no tax.
  * Version 16 made a list of the callers. This town has the one its mission names; v16-naveth-visited.rcsave has two.
  */
 function fixtureMission(content: ContentDb, visited: boolean): MissionDef {
@@ -139,6 +141,8 @@ function fixtureMission(content: ContentDb, visited: boolean): MissionDef {
         purseFirst: 150, purseStep: 50, purseMost: 300, buys: [{ good: indexOf(content.goods, "barley"), price: 3 }],
         wares: [{ kind: "treat", price: 10, residents: 20, mood: 10, days: 48 }, { kind: "pack_animal", price: 60 }].map((row) => ({ residents: 0, mood: 0, days: 0, ...row })),
       },
+      valleySharePercent: 40,
+      requests: { fromYear: 2, askDays: 24, answerDays: 24, noticeMonth: 9, rows: [{ from: "naveth", good: indexOf(content.goods, "barley"), units: 40, months: 6, rings: 90, residents: 5, turnYear: 0 }] },
     } : {}),
     allowedRoads: ROADS.map((id) => indexOf(content.roads, id)),
     allowedBuildings: BUILDINGS.map((id) => indexOf(content.buildings, id)),
@@ -148,7 +152,7 @@ function fixtureMission(content: ContentDb, visited: boolean): MissionDef {
 
 /** The same order as a version before 12 knew it; null for one it did not know. */
 function unturned(command: Command): Command | null {
-  if (command.kind === "turnBuilding" || command.kind === "tradeWithVisitors") return null;
+  if (command.kind === "turnBuilding" || command.kind === "tradeWithVisitors" || command.kind === "answerRequest" || command.kind === "sendRequest") return null;
   return command.kind === "placeBuilding" ? build(command.building, command.x, command.y) : command;
 }
 

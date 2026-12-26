@@ -16,6 +16,7 @@ import { compileFamilyWave, compileWareOrder } from "./town";
 import { compileGuests } from "./guests";
 import { compileMissionFamilies } from "./families";
 import { compileArrived } from "./keepers";
+import { compileRequests } from "./valley";
 import { compileLaterVisitors, compileVisitors } from "./visitors";
 
 // Typing-slip guards, not gameplay rules.
@@ -279,7 +280,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   rejectUnknownKeys(doc, path, [
     "_note", "id", "order", "townKey", "titleKey", "briefingKey", "map", "start", "allowedRoads", "allowedBuildings",
     "allowedCrops", "maxHousingTier", "floodWeights", "firstFloodStrength", "goals", "yearLimit", "referencePlan", "treasury", "questions",
-    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "laterVisitors", "guests", "keepers", "families",
+    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "laterVisitors", "guests", "keepers", "families", "requests",
   ]);
 
   const map = asObject(doc["map"], `${path}.map`);
@@ -293,7 +294,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   rejectUnknownKeys(start, `${path}.start`, ["year", "month", "day", "funds", "councilPaysWages"]);
 
   const treasury = asObject(doc["treasury"], `${path}.treasury`);
-  rejectUnknownKeys(treasury, `${path}.treasury`, ["yearlyAllowance", "lowFundsBelow", "debtLimit", "debtOnlyFor", "rescueGift", "councilGrain", "steps"]);
+  rejectUnknownKeys(treasury, `${path}.treasury`, ["yearlyAllowance", "lowFundsBelow", "debtLimit", "debtOnlyFor", "rescueGift", "councilGrain", "steps", "valleySharePercent"]);
 
   const allowedRoads = refIndices(refs.roads, doc["allowedRoads"], `${path}.allowedRoads`, "road", 1);
   const allowedBuildings = refIndices(refs.buildings, doc["allowedBuildings"], `${path}.allowedBuildings`, "building", 1);
@@ -346,11 +347,13 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     const fault = knotFault((refs.strands as StrandsDef).knots[index]?.condition as KnotCondition, allowedKinds, !councilPaysWages, keepers.length);
     if (fault !== null) throw new ContentError(`${path}.knots[${String(i)}]`, `this knot can never be tied here: ${fault}`);
   });
+  const requests = doc["requests"] === undefined ? null : compileRequests(doc["requests"], `${path}.requests`, refs.goods, refs.calendar, asInt(start["year"], `${path}.start.year`, 1, 100000));
   goals.forEach((goal, i) => {
     const at = `${path}.goals[${String(i)}]`;
     if (goal.kind === "strand" && knots.filter((index) => refs.strands?.knots[index]?.strand === goal.strand).length < goal.atLeast) {
       throw new ContentError(at, "the mission has fewer knots on this strand than the goal asks for");
     }
+    if (goal.kind === "promises_kept" && requests === null) throw new ContentError(at, "nobody asks for anything in this mission");
     if (goal.kind === "knot" && !knots.includes(goal.knot)) throw new ContentError(at, "the mission does not have this knot");
   });
 
@@ -408,6 +411,8 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     maxFamiliesPerMonth: doc["maxFamiliesPerMonth"] === undefined ? null : asInt(doc["maxFamiliesPerMonth"], `${path}.maxFamiliesPerMonth`, 1, MAX_AMOUNT),
     knots,
     wareOrder,
+    valleySharePercent: treasury["valleySharePercent"] === undefined ? 0 : asInt(treasury["valleySharePercent"], `${path}.treasury.valleySharePercent`, 0, 100),
+    requests,
     visitors,
     laterVisitors: doc["laterVisitors"] === undefined ? [] : compileLaterVisitors(doc["laterVisitors"], `${path}.laterVisitors`, refs, allowedKinds, visitors),
     guests: doc["guests"] === undefined ? null : compileGuests(doc["guests"], `${path}.guests`, refs, allowedKinds, visitors),

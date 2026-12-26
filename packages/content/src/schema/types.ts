@@ -2,6 +2,7 @@
 // simulation reads it, never writes it. Numeric indices into these tables are what the
 // simulation state stores; string ids are what commands, saves (id tables) and replays use.
 // Cross-references between tables are compiled to indices; -1 means "none".
+import type { RequestsDef } from "./valley";
 import type { MissionDef } from "./map";
 import type {
   ClosureTownDef, FamilyWaveDef, PavingDef, ProducerDef, SiteDef, StampDef, StrandsDef, TownDef, TownRiskDef, WareOrderDef,
@@ -701,6 +702,10 @@ export interface MissionSpec extends MissionDef {
   readonly knots: readonly number[];
   /** The yearly order for household ware, or null. */
   readonly wareOrder: WareOrderDef | null;
+  /** The share of a year's tax that goes to the valley, in percent; 0 for none (PRD FR-ECON-08). */
+  readonly valleySharePercent: number;
+  /** What neighbours ask for, one request a year, or null (PRD FR-MISS-07, FR-MISS-08). */
+  readonly requests: RequestsDef | null;
   /** The caravan that visits the town by itself, or null. */
   readonly visitors: VisitorsDef | null;
   /** Caravans of later towns of the player's that call on this one after its victory. */
