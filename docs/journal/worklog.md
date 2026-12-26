@@ -469,3 +469,4 @@ This repository starts from one commit, so the earlier steps are listed here onc
   greeting and a portrait; the sapling is a young tree with a sign that it was given. Two palette slots were added. Pictures only: rules, saves,
   texts and hashes are the same. Found by looking: the coat of pockets read as chequered cloth, the sapling's foot was inside the granary's platform,
   and the disc on its stick faced the ground. All three are mended.
+- The guests from far lands are merged and live. On the live site each of the three peoples was opened in a phone's window and one choice of each was taken, without an error. In progress: prices and barley at Naveth's caravan, messages into the bell, the way out of debt in mission 2, a level as a folder.
