@@ -1,5 +1,5 @@
 {
-  "_note": "STARTING POINT: mission 2's build plan. The site rows, the streets and the chains have to be set anew for this map; the reasons go to reasons.md.",
+  "_note": "Build plan of the scripted settler for Tehal: one main street on the lip of the terrace, five first plots, one new chain at a time, a goods yard for every 200 residents. The reason of each value stands in reasons.md, sections 1 and 5.",
   "version": 1,
   "mission": "m03_keepers_hill",
   "road": "road_dirt",
