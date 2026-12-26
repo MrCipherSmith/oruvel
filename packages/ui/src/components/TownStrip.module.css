@@ -89,6 +89,17 @@
   gap: 0.1875rem;
 }
 
+/* The days stand under the amount: beside it the strip left a phone's window and lay over the open sheet. */
+.order {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.order .days {
+  line-height: 1;
+}
+
 /* A low window: a column at the edge; the panels stand beside it. */
 :global(html[data-rc-window="low"]) .strip {
   flex-direction: column;

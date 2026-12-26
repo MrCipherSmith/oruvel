@@ -82,6 +82,8 @@ describe("input binding", () => {
     surface.fire("pointercancel", { pointerId: 8 });
     expect(captures).toEqual(["take 7", "release 7", "release 8"]);
     expect(surface.fire("contextmenu", {})).toBe(true);
+    // Otherwise the press comes again as a click, on the panel that it has just opened.
+    expect(surface.fire("touchend", {})).toBe(true);
   });
 
   it("passes the pointer's kind on: a finger and a pen by name, anything else as a mouse", () => {
@@ -173,7 +175,7 @@ describe("input binding", () => {
 
   it("removes every listener when unbound", () => {
     const { surface, win, unbind } = setup();
-    expect(surface.types).toEqual(["contextmenu", "mousedown", "pointercancel", "pointerdown", "pointerleave", "pointermove", "pointerup"]);
+    expect(surface.types).toEqual(["contextmenu", "mousedown", "pointercancel", "pointerdown", "pointerleave", "pointermove", "pointerup", "touchend"]);
     expect(win.types).toEqual(["blur", "keydown", "keyup", "wheel"]);
     unbind();
     expect(surface.types).toEqual([]);

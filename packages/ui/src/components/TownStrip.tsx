@@ -94,13 +94,15 @@ export function TownStrip() {
           page="order" sign={<BasketGlyph />} warn={false} asked={waits}
           label={t(waits ? "council.strip.order.asked" : "council.strip.order", { sent: order.sent, taken: order.taken ?? order.asked, days: { key: "guide.span.days", count: order.daysLeft } })}
         >
-          {waits ? <span class={styles.value}>{num(order.asked)}</span> : <Of value={order.sent} target={order.taken ?? 0} />}
-          {order.daysLeft > ORDER_DAYS_SHOWN_FROM ? null : (
-            <span class={styles.days}>
-              <TimeLeftGlyph />
-              {num(order.daysLeft)}
-            </span>
-          )}
+          <span class={styles.order}>
+            {waits ? <span class={styles.value}>{num(order.asked)}</span> : <Of value={order.sent} target={order.taken ?? 0} />}
+            {order.daysLeft > ORDER_DAYS_SHOWN_FROM ? null : (
+              <span class={styles.days}>
+                <TimeLeftGlyph />
+                {num(order.daysLeft)}
+              </span>
+            )}
+          </span>
         </Cell>
       )}
     </section>

@@ -466,7 +466,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   });
   // In the capture phase, so that the gesture counts whoever handles it afterwards. The line
   // itself starts with the next frame, when the letter may already be closed by that click.
-  for (const gesture of ["click", "keydown"] as const) window.addEventListener(gesture, () => voiceOutput.unlock(), true);
+  for (const gesture of ["click", "touchend", "keydown"] as const) window.addEventListener(gesture, () => voiceOutput.unlock(), true);
   // A town opened from the title: the click on the title was that gesture already, so the
   // letter can be read without a second one.
   if (start.afterGesture) voiceOutput.unlock();

@@ -124,7 +124,7 @@ export function browserMusic(music: MusicDef, files: MusicFilesDef, store: Setti
     },
   });
   // In the capture phase, so that the press counts whoever handles it afterwards; and every one, since a browser may put sound to sleep again.
-  for (const gesture of ["click", "keydown"] as const) window.addEventListener(gesture, () => page.unlock(), true);
+  for (const gesture of ["click", "touchend", "keydown"] as const) window.addEventListener(gesture, () => page.unlock(), true);
   return page;
 }
 
