@@ -364,7 +364,7 @@ describe("the caravan's shop", () => {
     open({ ...NAVETH, buys: [{ ...ware, room: 0 }] }, FROM_HOME);
     expect(note("good")).toBe("The granaries have no room.");
     open({ ...OFFER, buys: OFFER.buys.map((entry) => ({ ...entry, room: 0 })) }, { noGranary: true });
-    expect([note("treat"), note("pack_animal")]).toEqual(["There is nobody to treat now.", "There is no granary in the town to keep a donkey at."]);
+    expect([note("treat"), note("pack_animal")]).toEqual(["There is nobody to give it to now.", "There is no granary in the town to keep a donkey at."]);
   });
 
   it("a purse in debt buys no bread and is called what it is, not a few rings short", () => {

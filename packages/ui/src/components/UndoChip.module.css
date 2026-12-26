@@ -41,6 +41,17 @@
 }
 
 /*
+ * A narrow full window (under 60rem: 800 x 600, or a tablet held upright): the cap is not drawn
+ * here either. The cell beside the dock is widened (App.module.css), and the words then take one
+ * or two lines; with the cap they stood in a column a few letters wide.
+ */
+@container (max-width: 60rem) {
+  :global(html[data-rc-window="full"]) .keycap {
+    display: none;
+  }
+}
+
+/*
  * A tall window: a square button with the sign alone, as wide as the other buttons of its row
  * (`--rc-control`, App.module.css) and 2.75rem in the strip of the tool.
  */

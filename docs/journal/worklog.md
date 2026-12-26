@@ -450,4 +450,5 @@ This repository starts from one commit, so the earlier steps are listed here onc
   fill, the tables of tax and wages count what the purse can pay, refusing the yearly order asks first, paving over a
   path in use can be undone, and five smaller ones. That founders take a lot each was built, measured and dropped:
   the evening builder's town waited longer with it. No new saved state; the golden replay of mission 2 made anew for the
-  vendors' ways alone. Open: D-12 and D-13, with the interface's new look.
+  vendors' ways alone. D-12 and D-13 followed on the new look: "undo" has room for its words at 800x600, and no sign's words
+  lie over the reason why something was not done (`pnpm shot --keys --only narrow`).

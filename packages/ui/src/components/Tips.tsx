@@ -5,6 +5,8 @@
 // for the same words, both at once, and letting go then presses nothing. With the keyboard they
 // come with the focus. The plate itself never takes the pointer, and any key or press ends it.
 //
+// While a refusal is said at the pointer no plate of words is drawn.
+//
 // While a plate stands the element's own `title` is taken off, or the browser would lay its own
 // words over it; it is put back as it was afterwards.
 
@@ -15,6 +17,7 @@ import { loadHints } from "@rc/content";
 import { heldSign } from "../hints";
 import { placeTip, tipWords, type TipPlace } from "../tips";
 import plate from "./plate.module.css";
+import { refusalAtPointer } from "./RefusalMessage";
 import styles from "./Tips.module.css";
 
 /** A finger that moves further than this drags or scrolls. */
@@ -157,6 +160,8 @@ export function Tips() {
       for (const stop of stops) stop();
     };
   }, []);
+  // A refusal says why nothing was done, and no sign's words lie over it; they come once it has gone.
+  const waits = refusalAtPointer() !== null;
   useLayoutEffect(() => {
     const words = box.current;
     if (shown === null || words === null) {
@@ -164,8 +169,8 @@ export function Tips() {
       return;
     }
     setPlace(placeTip(shown.target.getBoundingClientRect(), { width: words.offsetWidth, height: words.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }));
-  }, [shown]);
-  if (shown === null) return null;
+  }, [shown, waits]);
+  if (shown === null || waits) return null;
   const { name, more } = tipWords(shown.title);
   return (
     <div

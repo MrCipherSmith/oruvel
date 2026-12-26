@@ -1,5 +1,5 @@
 // The interface by keyboard alone, the small words, the hints and the windows it has to fit
-// (`pnpm shot --keys`; `--only walk,panels,cards,tips,hints,sizes`). FR-UI-06, 07, 11, FR-TUTR-03,
+// (`pnpm shot --keys`; `--only walk,panels,cards,tips,hints,sizes,narrow`). FR-UI-06, 07, 11, FR-TUTR-03,
 // D_hints_and_topics. The town is one the settler played in Node, of mission 2; it is opened as a returning player opens it.
 //
 //   walk     Tab from the map through every control of the town and back out: each once, each on the
@@ -13,6 +13,8 @@
 //   hints    one at a time, beside its thing, covering no control it speaks of; once for a player
 //   sizes    1280x800, 1512x945, 1728x1117, 2560x1440, the interface at 130 %, the page at 200 % (the window of
 //            1280x800 has 640x400 then), and three phones: nothing leaves the window, nothing lies over another
+//   narrow   800x600: a drag let go over the date is told over the date's own words, which wait; "undo" stands in one
+//            or two lines beside the dock, also with the longest names, clear of the tray, the draft and the messages
 //
 // Pictures: shots-out/keys-<part>-<stop>.png.
 
@@ -24,7 +26,7 @@ import { launchBrowser, serveStatic, SCREENSHOT_TIMEOUT_MS, type BrowserPage } f
 import { REPO_ROOT, SHOTS_OUT_DIR, WEB_BUILD_DIR } from "./paths.js";
 import { openScene } from "./playScenes.js";
 
-const PARTS = ["walk", "panels", "cards", "tips", "hints", "sizes"] as const;
+const PARTS = ["walk", "panels", "cards", "tips", "hints", "sizes", "narrow"] as const;
 const TOWN = "town";
 /** More controls than any page has: a walk that does not end by then goes in a ring. */
 const MOST_STOPS = 140;
@@ -43,6 +45,29 @@ const SIZES: readonly Size[] = [
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 const id = (name: string): string => `[data-testid="${name}"]`;
 const one = (name: string): string => `document.querySelector('${id(name)}')`;
+
+/** Runs in the page: "undo" with each of the longest names on it, and the plates it may not lie over. */
+const undoFaults = (labels: readonly string[]): string => `(() => {
+  const chip = document.querySelector('${id("undo-chip")}');
+  if (!chip) return ["no undo chip"];
+  const out = [];
+  const label = chip.querySelector("span");
+  const own = label.textContent;
+  for (const text of ${JSON.stringify(labels)}) {
+    label.textContent = text;
+    const lines = Math.round(label.getBoundingClientRect().height / parseFloat(getComputedStyle(label).lineHeight));
+    const r = chip.getBoundingClientRect();
+    if (lines > 2) out.push('"' + text + '" stands in ' + lines + " lines");
+    if (label.scrollWidth > label.clientWidth + 1) out.push('"' + text + '" is cut');
+    if (r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) out.push("the chip leaves the window");
+    for (const other of ["build-dock", "build-tray", "draft-bar", "hand-chip", "hand-bar", "voice-control", "refusal-message", "news-line", "herald-card", "overview"]) {
+      const o = document.querySelector('[data-testid="' + other + '"]')?.getBoundingClientRect();
+      if (o && o.width > 0 && Math.min(r.right, o.right) - Math.max(r.left, o.left) > 1 && Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top) > 1) out.push("the chip and " + other + " lie over each other");
+    }
+  }
+  label.textContent = own;
+  return [...new Set(out)];
+})()`;
 
 /** Runs in the page: what has the focus, and what is wrong with it. */
 const FOCUSED = `(() => {
@@ -101,7 +126,7 @@ export async function runKeysWalk(args: ReadonlyMap<string, string>): Promise<st
   const server = await serveStatic(WEB_BUILD_DIR);
   const browser = await launchBrowser({ gpu: false, headed: false, channel: null });
 
-  const visit = async (size: Size, query = "", town: string = TOWN) => {
+  const visit = async (size: Size, query = "", town: string = TOWN, lang = "RU") => {
     const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: size.ratio ?? 1, ...(size.touch === true ? { hasTouch: true } : {}) });
     const page: BrowserPage = await context.newPage();
     page.on("pageerror", (error) => fail(`page error: ${error.message}`));
@@ -111,7 +136,7 @@ export async function runKeysWalk(args: ReadonlyMap<string, string>): Promise<st
     // The title first: it makes the store the scene is written into.
     await page.goto(`${server.url}?title=1&picture=still&debug=1&sw=0`, { waitUntil: "load", timeout: 60_000 });
     await page.waitForFunction(`${one("title-screen")} !== null`, undefined, { timeout: 60_000 });
-    await openScene(page, new URL(`${server.url}?debug=1&sw=0&dpr=1&lang=RU${query}`), folder, town);
+    await openScene(page, new URL(`${server.url}?debug=1&sw=0&dpr=1&lang=${lang}${query}`), folder, town);
     const ask = async <T>(expression: string): Promise<T> => (await page.evaluate(expression)) as T;
     const there = (name: string): Promise<boolean> => ask<boolean>(`(${one(name)}?.getClientRects().length ?? 0) > 0`);
     const until = async (expression: string, what: string, timeout = 15_000): Promise<boolean> => {
@@ -435,6 +460,77 @@ export async function runKeysWalk(args: ReadonlyMap<string, string>): Promise<st
           if (!(await press(name))) continue;
           await judge(stop);
           await v.key("Escape", 400);
+        }
+        await v.context.close();
+      }
+    }
+    if (only.includes("narrow")) {
+      part = "narrow";
+      const NARROW: Size = { name: "800x600", width: 800, height: 600 };
+      for (const [lang, size] of [["RU", NARROW], ["en", NARROW], ["RU", { ...NARROW, name: "800x600-touch", touch: true }]] as readonly (readonly [string, Size])[]) {
+        const v = await visit(size, "", TOWN, lang);
+        const where = `${size.name}, ${lang}`;
+        const touch = size.touch === true;
+        const texts = JSON.parse(readFileSync(resolve(REPO_ROOT, `packages/content/text/${lang.toLowerCase()}.json`), "utf8")) as Readonly<Record<string, string>>;
+        const longest = Object.entries(texts).filter(([key]) => /^(building|road)\.\w+\.name$/.test(key)).map(([, name]) => name).sort((a, b) => b.length - a.length).slice(0, 4);
+        const labels = longest.map((name) => String(texts["ui.undo.label"]).replace("{what}", name));
+        const press = async (name: string): Promise<void> => {
+          await (touch ? v.page.locator(id(name)).tap({ timeout: 15_000 }) : v.page.locator(id(name)).click({ timeout: 15_000 }));
+          await sleep(300);
+        };
+        if (await v.there("guide-dismiss")) await press("guide-dismiss");
+        await press("dock-category-roads");
+        await press("build-card-road_dirt");
+        if (!touch) {
+          // A drag let go over the date: the reason is said there, and the date's own words wait for it.
+          const date = await v.ask<{ x: number; y: number }>(`(() => { const r = ${one("status-cluster")}.querySelector("button").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+          const letGo = async (x: number, y: number): Promise<void> => {
+            await v.page.mouse.move(size.width / 2, size.height / 2);
+            await v.page.mouse.down();
+            await v.page.mouse.move(x, y, { steps: 4 });
+            await v.page.mouse.up();
+          };
+          await letGo(date.x, date.y);
+          await sleep(2000);
+          if (!(await v.there("refusal-message"))) fail(`${where}: a drag let go over the date says nothing`);
+          if (await v.there("tip")) fail(`${where}: the date's words lie over the reason`);
+          await v.shoot(`narrow-${size.name}-${lang}-let-go`);
+          await v.until(`${one("refusal-message")} === null && ${one("tip")} !== null`, `${where}: the date's words do not come once the reason has gone`);
+          await v.page.mouse.move(size.width / 2, size.height / 2);
+        }
+        // Places on the map until something is built.
+        let built: { readonly x: number; readonly y: number } | null = null;
+        for (let k = 0; k < 60 && built === null; k++) {
+          const x = size.width * (0.1 + 0.08 * (k % 10));
+          const y = size.height * (0.3 + 0.07 * Math.floor(k / 10));
+          if (!(await v.ask<boolean>(`document.elementFromPoint(${String(x)}, ${String(y)})?.tagName === "CANVAS"`))) continue;
+          if (touch) {
+            await v.page.touchscreen.tap(x, y);
+            await sleep(300);
+            if (await v.ask<boolean>(`${one("draft-bar")}?.dataset.verdict !== "allowed"`)) continue;
+            await press("draft-confirm");
+          } else {
+            await v.page.mouse.move(x, y);
+            await v.page.mouse.down();
+            await v.page.mouse.up();
+          }
+          await sleep(400);
+          if (await v.there("undo-chip")) built = { x, y };
+        }
+        if (built === null) fail(`${where}: nothing could be built`);
+        else {
+          const judge = async (stop: string): Promise<void> => {
+            await sleep(400);
+            for (const fault of await v.ask<string[]>(undoFaults(labels))) fail(`${where}, ${stop}: ${fault}`);
+            await v.shoot(`narrow-${size.name}-${lang}-${stop}`);
+          };
+          // A tap on what was just built marks a place that is refused: the draft's bar stands with its buttons.
+          if (touch) await v.page.touchscreen.tap(built.x, built.y);
+          await judge("undo");
+          if (!touch) {
+            await press("dock-category-water_food");
+            await judge("undo-tray");
+          }
         }
         await v.context.close();
       }

@@ -192,8 +192,8 @@ Source: `mission-2-round-1/breaker.md` (2026-12-26). No S1, no S2.
 | D-9 | S4 | "No room in the granaries" where there is no granary | fixed: D_breaker_mission_2 (own words, for bread and for donkeys) | |
 | D-10 | S4 | "Mender: 7 of 22" with no mender in town | fixed: D_breaker_mission_2 (the rows say "new or mended", "new or under watch") | |
 | D-11 | S4 | Two different times for the founders' coming in one note | fixed: D_breaker_mission_2 (only the day by day of the founders) | |
-| D-12 | S4 | The undo chip is a column of letters at 800x600 | open | later, with the interface's new look |
-| D-13 | S4 | The date plate's own note covers the refusal message | open | later, with the interface's new look |
+| D-12 | S4 | The undo chip is a column of letters at 800x600 | fixed: D_breaker_mission_2 (a narrow full window gives the cell beside the dock more room; no key's cap there) | the interface at 115 and 130 % at this size |
+| D-13 | S4 | The date plate's own note covers the refusal message | fixed: D_breaker_mission_2 (no sign's words while a refusal is said) | |
 
 ## Open "fix now", by value to a player
 
