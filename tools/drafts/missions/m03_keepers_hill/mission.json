@@ -1,5 +1,5 @@
 {
-  "_note": "STARTING POINT, not a proposal: mission 2's file with this mission's size, kinds, crops, tiers and trial goals, so that the frame compiles on the first day. Every number is to be thought through and given a reason in reasons.md. The trial goals are those the core can check today; the mission's real goals stand in BRIEF.md and belong in design.md.",
+  "_note": "DRAFT of mission 3 (tools/drafts). The reason of every number stands in reasons.md beside this file. The goals are the trial goals today's core can check; the real ones (900 residents, the Marker Stair, Memory 3 with the knot Heard) stand in design.md and core-needs.md.",
   "id": "m03_keepers_hill",
   "order": 3,
   "townKey": "mission.m03_keepers_hill.town",
@@ -7,7 +7,7 @@
   "briefingKey": "mission.m03_keepers_hill.briefing",
   "map": {
     "id": "tehal",
-    "hash": null,
+    "hash": "d4079cae",
     "width": 112,
     "height": 112
   },
@@ -15,22 +15,24 @@
     "year": 1,
     "month": "mudfoot",
     "day": 1,
-    "funds": 800,
+    "funds": 1000,
     "councilPaysWages": false
   },
   "questions": null,
   "treasury": {
     "yearlyAllowance": 0,
     "lowFundsBelow": 150,
-    "debtLimit": -300,
+    "debtLimit": -500,
     "debtOnlyFor": [
       "well",
       "flood_plot",
+      "lentil_plot",
       "granary",
       "food_stall",
       "carrier_station",
       "healer_hut",
       "mender_yard",
+      "fishing_jetty",
       "reed_camp",
       "basket_weaver",
       "goods_yard",
@@ -48,26 +50,32 @@
       },
       {
         "kind": "population",
-        "atLeast": 100,
-        "rings": 150
+        "atLeast": 120,
+        "rings": 200
+      },
+      {
+        "kind": "housing_tier",
+        "tier": "brick_cottage",
+        "atLeast": 60,
+        "rings": 200
       },
       {
         "kind": "stock",
-        "good": "baskets",
-        "atLeast": 20,
+        "good": "chalk_block",
+        "atLeast": 6,
         "rings": 200
       },
       {
         "kind": "housing_tier",
-        "tier": "brick_cottage",
-        "atLeast": 50,
-        "rings": 200
+        "tier": "courtyard_house",
+        "atLeast": 60,
+        "rings": 250
       },
       {
-        "kind": "housing_tier",
-        "tier": "brick_cottage",
-        "atLeast": 150,
-        "rings": 200
+        "kind": "stock",
+        "good": "bricks",
+        "atLeast": 30,
+        "rings": 250
       }
     ]
   },
@@ -79,6 +87,8 @@
     "house_lot",
     "well",
     "flood_plot",
+    "sesame_plot",
+    "lentil_plot",
     "granary",
     "food_stall",
     "watch_post",
@@ -118,7 +128,7 @@
     "generous": 25,
     "wild": 0
   },
-  "firstFloodStrength": null,
+  "firstFloodStrength": "fair",
   "foundingFamilies": 12,
   "maxFamiliesPerMonth": 10,
   "knots": [
@@ -140,28 +150,52 @@
       "residents": 100
     },
     {
+      "kind": "stock",
+      "good": "bricks",
+      "atLeast": 60
+    },
+    {
+      "kind": "stock",
+      "good": "chalk_block",
+      "atLeast": 24
+    },
+    {
       "kind": "strand",
       "strand": "hearth",
-      "atLeast": 2
+      "atLeast": 1
     }
   ],
   "yearLimit": null,
   "referencePlan": {
     "housing": {
-      "lots": 52,
+      "lots": 76,
       "tier": "brick_cottage",
       "better": {
-        "lots": 11,
-        "tier": "courtyard_house"
+        "lots": 24,
+        "tier": "painted_house"
       }
     },
     "plots": [
       {
         "building": "flood_plot",
-        "count": 10,
-        "w": 4,
-        "h": 4,
+        "count": 7,
+        "w": 3,
+        "h": 6,
         "crop": "barley"
+      },
+      {
+        "building": "lentil_plot",
+        "count": 3,
+        "w": 3,
+        "h": 6,
+        "crop": "lentils"
+      },
+      {
+        "building": "sesame_plot",
+        "count": 3,
+        "w": 3,
+        "h": 6,
+        "crop": "sesame"
       }
     ],
     "buildings": [
@@ -170,28 +204,32 @@
         "count": 2
       },
       {
+        "building": "fishing_jetty",
+        "count": 5
+      },
+      {
         "building": "food_stall",
-        "count": 3
-      },
-      {
-        "building": "trading_court",
-        "count": 2
-      },
-      {
-        "building": "watch_post",
         "count": 4
       },
       {
+        "building": "trading_court",
+        "count": 4
+      },
+      {
+        "building": "watch_post",
+        "count": 5
+      },
+      {
         "building": "well",
-        "count": 6
+        "count": 7
       },
       {
         "building": "carrier_station",
-        "count": 2
+        "count": 4
       },
       {
         "building": "healer_hut",
-        "count": 3
+        "count": 5
       },
       {
         "building": "mender_yard",
@@ -214,6 +252,14 @@
         "count": 1
       },
       {
+        "building": "oil_press",
+        "count": 1
+      },
+      {
+        "building": "tutor_porch",
+        "count": 2
+      },
+      {
         "building": "goods_yard",
         "count": 1
       },
@@ -223,17 +269,37 @@
       },
       {
         "building": "reckoner_office",
+        "count": 5
+      },
+      {
+        "building": "silt_yard",
         "count": 2
       },
       {
+        "building": "brickyard",
+        "count": 1
+      },
+      {
+        "building": "chalk_quarry",
+        "count": 1
+      },
+      {
+        "building": "block_yard",
+        "count": 1
+      },
+      {
         "building": "garden_bed",
+        "count": 10
+      },
+      {
+        "building": "statue_small",
         "count": 6
       }
     ],
     "roads": [
       {
         "road": "road_dirt",
-        "tiles": 200
+        "tiles": 300
       },
       {
         "road": "road_paved",
