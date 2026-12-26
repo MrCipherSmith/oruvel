@@ -61,6 +61,8 @@ export interface BridgeShell {
   answerConfirm(accepted: boolean): void;
   select(selection: SelectionRef | null): void;
   inspectorAction(selection: SelectionRef, action: InspectorActionId): void;
+  setStoreLimit(selection: SelectionRef, good: string, limit: number | null): void;
+  copyStoreLimits(selection: SelectionRef): void;
   showLens(lens: string): void;
   /** Moves the view to a tile and rings it. */
   lookAt(x: number, y: number): void;
@@ -796,6 +798,12 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     },
     inspectorAction(target, action) {
       shell.inspectorAction?.(target, action);
+    },
+    setStoreLimit(target, good, limit) {
+      shell.setStoreLimit?.(target, good, limit);
+    },
+    copyStoreLimits(target) {
+      shell.copyStoreLimits?.(target);
     },
     showLens(lens) {
       shell.showLens?.(lens);

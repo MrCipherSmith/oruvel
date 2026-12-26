@@ -20,6 +20,8 @@ export interface MockBridge extends UiBridge {
   readonly panelErrors: string[];
   /** Inspector footer actions the interface asked for. */
   readonly inspectorActions: InspectorActionId[];
+  /** What a store was told: a good and its limit, or "copy". */
+  readonly storeOrders: (readonly [good: string, limit: number | null] | "copy")[];
   /** Lenses that "show me" links asked for. */
   readonly lenses: string[];
   /** Undo requests, counted. */
@@ -165,6 +167,7 @@ export function createMockBridge(calendar: CalendarDef, start: Partial<UiSample>
   const commands: Command[] = [];
   const panelErrors: string[] = [];
   const inspectorActions: InspectorActionId[] = [];
+  const storeOrders: (readonly [good: string, limit: number | null] | "copy")[] = [];
   const lenses: string[] = [];
   const undoRequests = { count: 0 };
   const confirmAnswers: boolean[] = [];
@@ -177,6 +180,7 @@ export function createMockBridge(calendar: CalendarDef, start: Partial<UiSample>
     commands,
     panelErrors,
     inspectorActions,
+    storeOrders,
     lenses,
     undoRequests,
     confirmAnswers,
@@ -221,6 +225,12 @@ export function createMockBridge(calendar: CalendarDef, start: Partial<UiSample>
     },
     inspectorAction(_selection, action) {
       inspectorActions.push(action);
+    },
+    setStoreLimit(_selection, good, limit) {
+      storeOrders.push([good, limit]);
+    },
+    copyStoreLimits() {
+      storeOrders.push("copy");
     },
     showLens(lens) {
       lenses.push(lens);

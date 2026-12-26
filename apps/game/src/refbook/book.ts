@@ -212,7 +212,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     }
     if (kind.role === "hall") return [line("book.building.hall.1"), line("book.building.hall.2"), ...(kind.onePerTown ? [line("book.building.hall.3")] : [])];
     if (kind.role === "garden") return [line("book.building.garden.1"), line("book.building.garden.2")];
-    if (kind.storage !== null && !kind.storage.accepts.includes("food")) return [line("book.building.yard.1"), line("book.building.yard.2"), line("book.building.yard.3")];
+    if (kind.storage !== null && !kind.storage.accepts.includes("food")) return [line("book.building.yard.1"), line("book.building.yard.2"), line("book.building.yard.3"), line("book.building.yard.4")];
     if (kind.vendor?.sells.includes("crafted") === true) return [line("book.building.court.1"), line("book.building.court.2"), line("book.building.court.3")];
     if (kind.patrol !== null && kind.role === "service_post" && kind.service !== risk.fireService) {
       const own: TextKey = kind.carriedWaterLevel > 0 ? "book.building.post.water" : kind.service === town.healService ? "book.building.post.heal" : kind.service === town.taxService ? "book.building.post.tax" : kind.service === content.townRisk?.wear.service ? "book.building.post.mend" : "book.building.post.service";

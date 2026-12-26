@@ -493,6 +493,40 @@ describe("inspector drawer", () => {
     expect(takeMissingKeys()).toEqual([]);
   });
 
+  it("a goods yard: a limit for each good, taken back as easily, and the same limits for every yard (FR-STOR-02, 03)", () => {
+    mount();
+    const row = (good: string, units: number, limit: number | null, other: "refuse" | "empty" | null = null) => ({ good, goodKey: `good.${good}.name`, picture: null, units, limit, other });
+    const yard = (rows: readonly ReturnType<typeof row>[], others: number, differing: number) => (data: InspectorData): InspectorData =>
+      ({ ...data, store: { goods: [], units: 120, room: 400, limits: { rows, choices: [20, 40, 60], others, differing } } }) as InspectorData;
+    const choice = (good: string) => find(`inspector-limit-${good}`) as HTMLSelectElement;
+    const choose = (good: string, value: string): void => {
+      act(() => {
+        choice(good).value = value;
+        choice(good).dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    };
+    show("building", yard([row("clay", 90, 60), row("baskets", 0, null), row("reeds", 30, 37), row("pottery", 0, null, "refuse")], 2, 1));
+    expect(["clay", "baskets", "reeds", "pottery"].map((good) => choice(good).selectedOptions[0]?.textContent)).toEqual(["60", "без предела", "37", "не берёт"]);
+    expect(choice("clay").getAttribute("aria-label")).toBe("Глина: держать не больше");
+    expect(value("limit-over")).toContain("на другой двор");
+    choose("baskets", "40");
+    choose("clay", "none");
+    click("inspector-limits-copy");
+    expect(bridge.storeOrders).toEqual([["baskets", 40], ["clay", null], "copy"]);
+    // Alike already: the button says so and orders nothing.
+    show("building", yard([row("clay", 60, 60)], 2, 0));
+    set({ funds: 2 });
+    expect(find("inspector-limits-copy").getAttribute("aria-disabled")).toBe("true");
+    click("inspector-limits-copy");
+    expect(bridge.storeOrders).toHaveLength(3);
+    // The only yard has nobody to copy to, and nowhere to send what is over.
+    show("building", yard([row("clay", 90, 60)], 0, 0));
+    set({ funds: 3 });
+    expect(root.querySelector('[data-testid="inspector-limits-copy"]')).toBeNull();
+    expect(value("limit-over")).toContain("другого двора нет");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
   it("turns a standing building with one press, and with three actions the row says so, for a narrow window", () => {
     mount();
     show("building", (data) => ({ ...data, actions: ["turn", "demolish"] }));
