@@ -87,10 +87,10 @@ Both end with the same town. The fast one has met the caravan more often; the ca
 | | Real goals (the finished game) | Trial goals (today's core) |
 |---|---|---|
 | People | 1,200 residents | 800 residents: one quarter on one bank (`reasons.md`, section 2) |
-| Rings | 6,000 in the treasury | 12,000: twice as much, because neither the valley's share nor routes nor feasts take anything yet |
+| Rings | 6,000 in the treasury | the same: what the caravan's lentils cost stands in for the share, the routes and the feasts, though only in part (`reasons.md`, section 4) |
 | Order | River 3 | River 2: the third knot, Open Road, needs routes |
 | Word | two promises kept (Council requests only) | not checkable; the request is played as a question of the Council |
-| Houses | - | 150 residents in painted houses: a stand-in that keeps "or for the houses" worth something |
+| Houses | - | 250 residents in painted houses: a stand-in that keeps "or for the houses" worth something |
 
 **The valley's share.** Two fifths of the year's tax leave on the last day of Dust. It must not read as a
 fine: the opening letter says where it goes, the treasury shows the sum due all year long, and at the turn of

@@ -1,5 +1,5 @@
 {
-  "_note": "Build plan of the scripted settler for Dalmuth. One quarter of nine streets around the bend (rows 71 and 72 are the two starting rows), fields north and south of it, lentils grown, and bought from the caravan when the granary runs short. Never more reed camps than weavers: the surplus fills the goods yards and stops the town for good. Reasons, measurements and what was thrown away: reasons.md.",
+  "_note": "Build plan of the scripted settler for Dalmuth. One quarter of nine streets around the bend (rows 71 and 72 are the two starting rows), fields north and south of it, lentils grown, and bought from the caravan when the granary runs short. Never more reed camps than weavers nor clay pits than kilns: the surplus fills the goods yards and stops the town for good. Reasons, measurements and what was thrown away: reasons.md.",
   "version": 1,
   "mission": "m04_road_keepers_port",
   "road": "road_dirt",
@@ -51,7 +51,7 @@
     "atStart": 3,
     "max": 26,
     "unitsPerPlot": 67,
-    "foodPercent": 92,
+    "foodPercent": 80,
     "pointsPerRoadTile": 6,
     "shapes": [
       [
@@ -159,13 +159,13 @@
     {
       "building": "clay_pit",
       "atResidents": 230,
-      "residentsEach": 440,
-      "most": 3
+      "residentsEach": 430,
+      "most": 2
     },
     {
       "building": "kiln",
       "atResidents": 230,
-      "residentsEach": 440,
+      "residentsEach": 400,
       "most": 3
     },
     {
