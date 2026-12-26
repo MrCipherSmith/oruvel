@@ -256,9 +256,12 @@ function isPassed(kind: BuildingKindDef, serviceRadius: number): boolean {
   return kind.roadAccess === "adjacent" || (kind.roadAccess === "within" && kind.roadDistance <= serviceRadius);
 }
 
-/** Drawn plots and gardens never wear, nor does a kind that needs no road (a well): no mender could be sent to it. */
+/**
+ * Drawn plots and gardens never wear, nor does a kind that needs no road (a well): no mender could be sent to it. Nor does a
+ * monument: it is built to outlast the town, and a site that fell in would take years of work with it.
+ */
 function wearsAtAll(kind: BuildingKindDef, serviceRadius: number): boolean {
-  return kind.plot === null && kind.role !== "garden" && isPassed(kind, serviceRadius);
+  return kind.plot === null && kind.role !== "garden" && kind.role !== "monument" && isPassed(kind, serviceRadius);
 }
 
 export function compileTownRisk(raw: unknown, refs: TownRefs, town: TownDef | null, calendar: CalendarDef, serviceRadius: number): TownRiskDef {

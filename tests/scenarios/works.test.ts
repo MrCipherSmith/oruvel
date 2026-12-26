@@ -27,6 +27,13 @@ describe("the data", () => {
     expect(content3.buildings.find((building) => building.role === "lodge")?.workers).toBe(3 * (content3.works?.crewSize ?? 0));
     expect(earth.materials).toEqual([{ good: good3("bricks"), units: 30 }]);
   });
+
+  it("lets a monument neither burn nor wear: a site that fell in would take years of work with it", () => {
+    const index = content3.buildings.findIndex((building) => building.id === "marker_stair");
+    expect(kind?.fireRisePerMonth).toBe(0);
+    expect(content3.townRisk?.wear.risePerMonth[index]).toBe(0);
+    expect(content3.townRisk?.wear.risePerMonth[content3.buildings.findIndex((building) => building.id === "works_lodge")]).toBeGreaterThan(0);
+  });
 });
 
 describe("the site (FR-MONU-01, 08)", () => {

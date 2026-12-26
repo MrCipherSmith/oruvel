@@ -35,6 +35,7 @@
     "keepers": "tsx src/cli/keepers.ts",
     "families": "tsx src/cli/families.ts",
     "families-scenes": "tsx src/cli/families-scenes.ts",
+    "great": "tsx src/cli/great.ts",
     "keeper-ways": "tsx src/cli/keeper-ways.ts"
   },
   "dependencies": {

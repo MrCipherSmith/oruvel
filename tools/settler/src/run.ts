@@ -518,6 +518,7 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
       }
       case "strand": return view.mission.strands().find((strand) => strand.strand === goal.strand)?.tied ?? 0;
       case "knot": return view.mission.strands().some((strand) => strand.knots.some((one) => one.knot === goal.knot && one.tied)) ? 1 : 0;
+      case "monument": return view.goals()[index]?.current ?? 0;
       default: return 0;
     }
   };

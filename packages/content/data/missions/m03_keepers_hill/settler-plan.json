@@ -34,7 +34,8 @@
       -18,
       18,
       -24
-    ]
+    ],
+    "wellRows": 28
   },
   "lots": {
     "perStep": 6,
@@ -73,11 +74,10 @@
     "leastWater": 700,
     "moreRoads": [
       12,
-      24,
-      -12,
-      18
+      28
     ],
-    "moreDepth": 16
+    "moreDepth": 16,
+    "keepRoads": true
   },
   "services": {
     "granaryResidentsEach": 500,
@@ -90,16 +90,18 @@
     "hall": "steward_hall",
     "reckoner": "reckoner_office",
     "hallAtResidents": 60,
-    "reckonerResidentsEach": 150,
+    "reckonerResidentsEach": 180,
     "keepForWorks": 100
   },
   "sectors": {
     "first": [
       "water_food",
       "safety_health",
+      "worship",
       "administration",
       "learning_leisure",
       "storage_trade",
+      "monument_works",
       "raw_materials",
       "workshops"
     ],
@@ -108,8 +110,10 @@
       "safety_health",
       "administration",
       "learning_leisure",
+      "monument_works",
       "raw_materials",
       "workshops",
+      "worship",
       "storage_trade"
     ],
     "whileHeld": {
@@ -121,32 +125,46 @@
     {
       "building": "reed_camp",
       "atResidents": 30,
-      "residentsEach": 400,
-      "most": 2
+      "residentsEach": 260,
+      "most": 3
     },
     {
       "building": "basket_weaver",
       "atResidents": 30,
-      "residentsEach": 400,
-      "most": 2
+      "residentsEach": 260,
+      "most": 3
     },
     {
       "building": "goods_yard",
       "atResidents": 30,
-      "residentsEach": 200,
-      "most": 6
+      "residentsEach": 225,
+      "most": 4
     },
     {
       "building": "healer_hut",
       "atResidents": 60,
-      "residentsEach": 150,
-      "most": 6
+      "residentsEach": 180,
+      "most": 5
     },
     {
       "building": "trading_court",
       "atResidents": 60,
-      "residentsEach": 200,
-      "most": 5
+      "residentsEach": 225,
+      "most": 4
+    },
+    {
+      "building": "shrine_ummelu",
+      "atResidents": 200,
+      "residentsEach": 300,
+      "most": 3,
+      "keeps": 60
+    },
+    {
+      "building": "shrine_kesti",
+      "atResidents": 200,
+      "residentsEach": 325,
+      "most": 3,
+      "keeps": 60
     },
     {
       "building": "mender_yard",
@@ -158,13 +176,13 @@
       "building": "fishing_jetty",
       "atResidents": 230,
       "residentsEach": 450,
-      "most": 2
+      "most": 1
     },
     {
       "building": "carrier_station",
       "atResidents": 290,
       "residentsEach": 120,
-      "most": 7
+      "most": 4
     },
     {
       "building": "clay_pit",
@@ -191,16 +209,11 @@
       "most": 16
     },
     {
-      "building": "sesame_plot",
-      "atResidents": 380,
-      "residentsEach": 450,
-      "most": 2
-    },
-    {
       "building": "block_yard",
       "atResidents": 420,
       "residentsEach": 2000,
-      "most": 1
+      "most": 1,
+      "byFields": true
     },
     {
       "building": "chalk_quarry",
@@ -221,6 +234,18 @@
       "most": 1
     },
     {
+      "building": "works_lodge",
+      "atResidents": 460,
+      "residentsEach": 2000,
+      "most": 1
+    },
+    {
+      "building": "marker_stair",
+      "atResidents": 460,
+      "residentsEach": 2000,
+      "most": 1
+    },
+    {
       "building": "tutor_porch",
       "atResidents": 520,
       "residentsEach": 400,
@@ -231,12 +256,6 @@
       "atResidents": 520,
       "residentsEach": 2000,
       "most": 1
-    },
-    {
-      "building": "lentil_plot",
-      "atResidents": 560,
-      "residentsEach": 300,
-      "most": 2
     }
   ],
   "streetsOfTheBest": {
@@ -247,5 +266,43 @@
     "keepForPaving": 400,
     "pavedTiles": 40
   },
-  "labourSlack": 4
+  "labourSlack": 4,
+  "crops": [
+    {
+      "good": "sesame",
+      "atResidents": 420,
+      "residentsEach": 2000,
+      "most": 1,
+      "feeds": false
+    },
+    {
+      "good": "lentils",
+      "atResidents": 560,
+      "residentsEach": 300,
+      "most": 2,
+      "feeds": true
+    }
+  ],
+  "limits": [
+    {
+      "building": "goods_yard",
+      "good": "silt",
+      "limit": 30
+    },
+    {
+      "building": "goods_yard",
+      "good": "bricks",
+      "limit": 30
+    },
+    {
+      "building": "goods_yard",
+      "good": "reeds",
+      "limit": 60
+    },
+    {
+      "building": "goods_yard",
+      "good": "clay",
+      "limit": 40
+    }
+  ]
 }
