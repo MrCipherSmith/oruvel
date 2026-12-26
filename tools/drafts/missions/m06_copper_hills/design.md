@@ -83,12 +83,13 @@ send the smiths' tools on the road instead of the river. The jetties and the har
 missing, two months of the town's food. The road brings 60 a visit; larders last up to four months; then houses fall one tier at a
 time, with three months' warning. The player pays in tax and in the height of the good street, not with the town.
 
-## Three ways to go wrong, and the way back that can be seen
+## Four ways to go wrong, and the way back that can be seen
 
 | What happens | How it looks | The way back |
 |---|---|---|
 | **Bread before tools.** The purse goes into houses and barley, the smiths come too late | the purse falls every caravan, the Treasury names "food bought" as the largest line | the Council sends 600 rings once, and lets a town in debt still build diggings and a smith; one smith's year is worth 2,600 rings; new lots wait |
 | **Every tool sold.** The quarry and the cord workshop stand still in a town with a full purse | sign "no tools" over the quarry; the Works page names tools as what is short | keep a number of tools in the yard (store rule); forty days of one smith are twenty tools |
+| **Every tool kept.** Bread is bought to the roof, the tools wait for a better day | an empty purse and a hundred tools in the yard | the caravan buys them at 22 each: one visit clears the debt. The town sheet has to say so |
 | **The long way.** Diggings, smith, yard and landing lie at four ends of the hills | full sheds at the diggings, a smith "without ore" and carters on the road | a second goods yard at the foot of the hill: 80 rings, and it shortens every way at once |
 
 ## The fast player and the careful one
@@ -97,6 +98,7 @@ The **fast** one digs copper on the first day, takes the whole order each year, 
 starts the Needle early and meets the turn in year 8 with an empty granary: it costs a tier and half a year, and is
 won back by tools. The **careful** one fills the plots first, sells half, keeps a second granary, and hardly notices the turn; the Needle stands
 two years later. Neither wins by more than a few years, and both have to choose between stone and bread in the years between.
+In the runs of the draft the hasty one won in years 9.5 to 12 out of a long debt, the careful one in year 9.5 or not quite: a purse turned into bread each year never ties Black Ink (`playtest.md`).
 
 ## When the first copper is gone
 

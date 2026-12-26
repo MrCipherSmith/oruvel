@@ -25,10 +25,12 @@ const { content, mission } = world.start;
 const closing = Number(values.year);
 const months = content.calendar.months.map((month) => month.id);
 
-const monthOf = (view: SimView): string => months[view.date().month] ?? "";
+const monthOf = (view: SimView): string => months[view.date().monthIndex] ?? "";
+/** Counted as the game shows it: the town is founded in year 1. */
+const yearOf = (view: SimView): number => view.date().yearIndex + 1;
 /** The Swell opens the calendar year, so the four closed months lie in one year; the store is filled in the year before. */
-const isClosed = (view: SimView): boolean => view.date().year === closing && CLOSED.includes(monthOf(view));
-const isStoring = (view: SimView): boolean => view.date().year === closing - 1 && STORING.includes(monthOf(view));
+const isClosed = (view: SimView): boolean => yearOf(view) === closing && CLOSED.includes(monthOf(view));
+const isStoring = (view: SimView): boolean => yearOf(view) === closing - 1 && STORING.includes(monthOf(view));
 
 function steward(seed: number, closes: boolean, ready: boolean): Settler {
   const inner = createSettler(content, mission, world.plan, seed);
@@ -61,10 +63,10 @@ function months12(seed: number, closes: boolean): { rows: Row[]; won: number | n
   const rows: Row[] = [];
   let last = "";
   const { report } = runSettler(world, seed, {
-    years: closing + 3,
+    years: closing + 2,
     by: steward(seed, closes, closes && values.ready),
     onDay: (view) => {
-      const { year } = view.date();
+      const year = yearOf(view);
       const month = monthOf(view);
       if (year < closing - 1 || year > closing + 1 || month === last) return;
       last = month;
