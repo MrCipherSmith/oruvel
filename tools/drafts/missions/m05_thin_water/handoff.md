@@ -32,7 +32,7 @@
 - **Buildings that fall in are the quiet danger of this mission.** Wear brings down a reed camp or the hall in years 4 to 6, exactly when the purse is thin; without baskets or tax the town slides into debt. The way back exists (the hall, the camp, the weaver and the yard may be built and raised on debt, and raising costs half), but the scripted settler did not always take it. The guide names the mender's yard before year 4 (step 5).
 - **`pnpm test` has two failures from outside this draft**, both in `tools/origin-check/src/check.test.ts` ("covers 100% of the built files" and "fails when one record is deleted"): 3,366 of 3,368 pass. The test copies the origin log and nine other folders into a temporary root, but not `tools/drafts`; the record that the freeze writes names `tools/drafts/missions/m05_thin_water/map.json` and `layers.bin`, so the test finds a record without a file:
   `map-m05-orrin-marsh.jsonl:1: record "map.orrin_marsh" path "tools/drafts/missions/m05_thin_water/map.json" matches no file`.
-  Every frozen draft must meet this. The real check, `pnpm origin-check`, is green (0 errors). Remedy, one word in a file that is read only here: add `"tools/drafts/missions"` to the list of folders in `realRoot()`.
+  Every frozen draft must meet this. The real check, `pnpm origin-check`, is green (0 errors). Remedy, one word in a file that is read only here: add `"tools/drafts/missions"` to the list of folders in `realRoot()`. Tried here and taken back: all 12 tests of the file pass with it.
 - `main` has moved since this branch was cut; the draft was measured on the older state. It was not rebased, because a pushed branch would need a forced push.
 
 ## Questions for the owner, with a recommendation
@@ -44,6 +44,7 @@
 5. **«Орринская топь», «управитель Орринской топи»**: still marked "proposed" in the story bible. Recommended: approve.
 6. **Tavela's one personal sentence** was added to the opening letter ("Моя мать говорила так о погребе"). Recommended: keep; it is the only change besides the figures taken out and one neighbour instead of several.
 7. **The carrier's distance**: 10 in this mission only, or "river or marsh" for all? Recommended: the second.
+8. **The first view.** A new town opens on the entry road; the river is out of sight, on a phone there is not even the overview. Recommended: let a mission name the tile the camera looks at first, here the plain beside the bend.
 
 ## Proposed names
 

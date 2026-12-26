@@ -49,4 +49,21 @@ to touch is the jetties' 57 fish a year, or how many jetties the bank carries.
 
 ## 3. Pictures
 
-@@PICTURES@@
+Taken with `pnpm draft shot` from the final data, looked at one by one, no page error in any. The files are in `assets/built/drafts/m05_thin_water/`, which is not kept in the repository.
+The grown town is the settler's seed 5 at the end of year 11, saved with `settle --save`.
+
+| Picture | What it shows |
+|---|---|
+| New town, 1280x800, letter open | The letter of the Council stands whole on its sheet, nothing cut, the three goals 900 / 60 / 900 beneath it. Behind it dry straw-coloured steps and the founding flag at the south edge. Only the small overview shows the river and the green strip. The sheet covers the lower half of the guide's first line behind it |
+| New town, 1280x800, letter closed | Dry ground with a few bushes, the flag at the lower left, the first step of the guide: a road to the green plain. **No water in sight** |
+| New town, 402x874, letter open | The letter fills the lower three fifths, whole, the button below it. The bar above shows the first goal and "0 / 3" |
+| New town, 402x874, letter closed | Ground and bushes only, no overview, no river, no flag |
+| Grown town, 1280x800 | 950 people, 922 in store, two goals ticked, the third open: no painted house on that day (it comes half a year later). Dense brick and courtyard houses with roof ladders and awnings, rows of pink garden beds, the white steward's hall with a green band, a granary with round towers, kiln and weaver, carriers in the streets, a caravan waiting. Warnings on screen: 22 empty lots without water, 6 houses about to drop a tier for want of clean water. The overview shows the town as a block of streets against the plain, the belt of green along the river |
+| Grown town, 402x874 | The same street, readable at that size; bars and buttons do not overlap the notices; five messages in the bell |
+
+**What the pictures say:**
+
+- The camera of a new town looks at the entry road at the south edge, away from the plain. On a phone the player's first sight of a mission about a river is sand. It is the same rule for all missions; proposed in `handoff.md`.
+- The letter speaks of garden residences, the trial's list says painted houses. The letter is written for the real goals; the difference goes with the trial goals.
+- "22 empty lots without water" is the settler's limit of section 2 on the screen, and the game says it plainly and names the remedy. A person would not have drawn those lots.
+

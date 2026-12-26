@@ -35,7 +35,7 @@ Every value has its reason in `_note` of `packages/map-tools/data/missions/m05-o
 | People after 8 years (best plan) | **867** | 256 | 212 | 515 | 77 | 762 |
 
 Seeds where the field road met rock or marsh at the row of the main street stayed at the founding families: with this settler a map is as good as the ground at one spot, so its verdict is about
-that spot and not about a person's chances there. Seed 47 has 40 level places for a jetty, 337 for a carrier station, 29 for a reed camp, 117 for a clay pit, 84 for a silt yard and 8,000 and more for everything that has no site rule; the reference plan needs 5, 6, 3, 3, 0.
+that spot and not about a person's chances there. Seed 47 has 40 level places for a jetty, 337 for a carrier station, 29 for a reed camp, 117 for a clay pit, 84 for a silt yard and 8,000 and more for everything that has no site rule; the reference plan needs 4, 5, 2, 2, 0.
 
 **Flood weights 35 / 35 / 22 / 8 / 0.** Out of 1,000 floods the two lowest bands are wet in all, the third in 650, the fourth in 300, the fifth in 80. A town meets its first Meagre year early and, on average, more than one year in three. Wild is 0: this is the mission of too little; too much belongs to a later one.
 Two Meagre floods in a row happen by the draw alone within ten years in 57 towns of 100.
@@ -124,8 +124,8 @@ Played by the settler with the plans in `measure/`, the floods of years 5 and 6 
 | Steward (`measure/<style>.json`) | Residents 900 | Painted houses 60 | Store 900 | All three | Where it is weak |
 |---|---|---|---|---|---|
 | **Stores**: a granary per 220 people, few empty lots (`careful`) | year 9.9 / 9.1 | 8.1 / 8.5 | 19.5 / 10.4 | **19.5 / 10.4** | one of two stood years at 300 to 600 in store: granaries hold a surplus and do not make one |
-| **Trades**: craft early, no grove, no floor (`trader`) | best 855 / 886 | none | 18.7 / 10.5 | - | every ring goes to the caravan, the streets stay plain |
-| **Plants**: groves from 200 people, floors, buys nothing (`planter`) | 9.4 / 8.8 | 9.3 / 8.5 | best 600 | - | most people and finest streets of all, one full granary, and never a second: all hands are in the groves |
+| **Trades**: craft early, no grove, no floor (`trader`) | best 855 / 886 | none | 18.7 / 10.5 | - | a quarter of the tax goes into grain, and it never has a painted house, though rings lie idle from year 9 on; the cause was not looked into |
+| **Plants**: groves from 200 people, floors, buys nothing (`planter`) | 9.4 / 8.8 | 9.3 / 8.5 | best 600 | - | most people and finest streets of all, one full granary, and the settler never came to build a second |
 | All three in measure (the kept plan) | 9.7 / 9.5 | 9.0 / 10.3 | 12.5 / 10.5 | **12.5 / 10.5** | |
 
 No town was lost, none of the three makes the others pointless, and each fails at another goal: that is what the brief asks for. What it asks for and what the trial does **not** show is that
