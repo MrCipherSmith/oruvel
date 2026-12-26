@@ -89,7 +89,7 @@ time, with three months' warning. The player pays in tax and in the height of th
 |---|---|---|
 | **Bread before tools.** The purse goes into houses and barley, the smiths come too late | the purse falls every caravan, the Treasury names "food bought" as the largest line | the Council sends 600 rings once, and lets a town in debt still build diggings and a smith; one smith's year is worth 2,600 rings; new lots wait |
 | **Every tool sold.** The quarry and the cord workshop stand still in a town with a full purse | sign "no tools" over the quarry; the Works page names tools as what is short | keep a number of tools in the yard (store rule); forty days of one smith are twenty tools |
-| **Every tool kept.** Bread is bought to the roof, the tools wait for a better day | an empty purse and a hundred tools in the yard | the caravan buys them at 22 each: one visit clears the debt. The town sheet has to say so |
+| **Every tool kept.** Bread is bought to the roof, the tools wait for a better day | an empty purse and a hundred tools in the yard | the caravan buys them at 22 each: two visits clear the deepest debt. The town sheet has to say so |
 | **The long way.** Diggings, smith, yard and landing lie at four ends of the hills | full sheds at the diggings, a smith "without ore" and carters on the road | a second goods yard at the foot of the hill: 80 rings, and it shortens every way at once |
 
 ## The fast player and the careful one
@@ -98,7 +98,7 @@ The **fast** one digs copper on the first day, takes the whole order each year, 
 starts the Needle early and meets the turn in year 8 with an empty granary: it costs a tier and half a year, and is
 won back by tools. The **careful** one fills the plots first, sells half, keeps a second granary, and hardly notices the turn; the Needle stands
 two years later. Neither wins by more than a few years, and both have to choose between stone and bread in the years between.
-In the runs of the draft the hasty one won in years 9.5 to 12 out of a long debt, the careful one in year 9.5 on one seed and not within 20 years on the other, where one knot stayed open (`playtest.md`).
+That is the aim. In the runs of the draft the hasty one won in years 8.7 to 11.9, out of years of debt; the careful one did not win within 20 years on either of two seeds, because it built too little to reach the good street (`playtest.md`).
 
 ## When the first copper is gone
 
@@ -111,9 +111,9 @@ that no longer hangs on its own ore: a school, a hand that others come to learn 
 
 | | Real goals | Trial goals of the draft |
 |---|---|---|
-| The work | the Sun Needle complete | 15 tools and 20 granite blocks in store, what the Needle takes |
+| The work | the Sun Needle complete | 20 granite blocks in store; the quarry has used ten tools for them |
 | The houses | 100 residents in tier 8 | 100 residents in tier 5, the best street the scripted town keeps up |
-| The crown | Hearth 4; the knot Many Crafts | Hearth 2 (tended, full larders) and River 2 (two years in gain, hands in balance) |
+| The crown | Hearth 4; the knot Many Crafts | Hearth 2 (tended, full larders) and River 2 of three (two years in gain, hands in balance, a year in store) |
 | The store | none; the turn asks for it | 300 lentils in store: the closed season for the whole town |
 | The people | none: 1,800 come by themselves | 650 residents, twice what the fields feed. A player with a second quarter can have the brief's 1,500 |
 
@@ -124,6 +124,6 @@ that no longer hangs on its own ore: a school, a hand that others come to learn 
 | river and road routes with quotas and limits | one caravan that sells barley and buys crafts, four visits a year; exchange yards that turn tools into lentils, flax, sesame and blue stone |
 | the requests and the partners that buy tools | the yearly order (`wareOrder`), for tools |
 | tools as upkeep of a quarry | the quarry takes a tool for every two blocks |
-| the Needle, lodges, crews | blocks and tools in store |
+| the Needle, lodges, crews | blocks in store |
 | the closed route | a script of this folder that shuts the exchange yards and the visit of Firstwater for the four months (`turn.ts`) |
 | Keepers, the valley's share, running-out copper | left out; their weight is in the sums of `reasons.md` |

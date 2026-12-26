@@ -4,7 +4,7 @@
 
 | Part | State |
 |---|---|
-| `design.md` | the mission in words, the yearly decision, the turn, three ways to go wrong and back |
+| `design.md` | the mission in words, the yearly decision, the turn, four ways to go wrong and back |
 | Map | seed 85 of 120, frozen; parameters with a reason each in their own note |
 | `mission.json`, `own.json`, `settler-plan.json` | playable today with trial goals; ten-seed table in `reasons.md` |
 | `turn.ts` | the closed river on today's core, printed beside the same town with an open river |
@@ -15,24 +15,28 @@
 
 ## What is a stand-in, and what is not done
 
-- **Routes** are one caravan and four exchange yards; **upkeep** is an input of the quarry; **the Needle** is stone and tools in store; **the turn** is a script outside the game.
+- **Routes** are one caravan and four exchange yards; **upkeep** is an input of the quarry; **the Needle** is stone in store; **the turn** is a script outside the game.
 - **Copper does not run out**, because the core has no such rule. The texts for it are written, nothing shows them.
 - **Nobody has played it by hand.** Every figure comes from the scripted settler. The 135 minutes and the 20/45/80 minute marks are read off its years, not off a clock.
 - **The scripted town stops at about 700 people** because its streets end where the wells end. 1,500 people, tier 8 and Hearth 4 are therefore argued on paper and not measured.
-- **One acceptance target is missed: the median victory is year 10.1, not 12 to 16** (see `reasons.md`, section 4, for why that is meant to stand).
-- **On the newer `main` the town is weaker.** 9 of 10 seeds win, three touch the debt limit (`reasons.md`, section 8). The branch was not rebased, because a rebase of a pushed branch needs a force push. Tune the settler's plan after the join, first the number of trading courts and their streets.
+- **One acceptance target is missed: the median year of the victory.** Printed by `draft settle` it is 9.5, by the game's own rule 11.9, against 12 to 16 (`reasons.md`, section 4, for why no amount was raised to close the gap). The other lines of the ladder hold.
+- **`draft settle` prints a kinder year than the game gives.** "Won in year" is the year in which the last goal was first met; the game wants all goals in one moment. Before this was noticed the draft was reported as won on 9 or 10 seeds, while the game gave 5. It now wins 9 of 10 by both readings, and 14 of 16. The command should print the settler's `wonDay` beside it (`tools/drafts/src/cli/settle.ts`, line 29); **the other drafts should be measured again that way**. Not changed here, the file is outside this task.
+- **The goal of 15 tools was taken out** and the knot of a year in store put in, to reach that. If the owner wants the goal back, the victory needs a rule that a goal once met stays met.
+- **`main` at `45b3e56` is merged into this branch**, and every figure of `reasons.md` section 3 and of `playtest.md` was measured on it, except where the text says otherwise.
 - **Two or three quarters were not played.** The map has the room for them and the brief asks for them; the script builds along one main street, so the long way of the carters is a claim of the design.
-- **The scripted town declines late.** After the victory some runs lose a third of their people (`playtest.md`, "Not solved"). The cause is a guess and has to be traced before the bands for M4-14 are set.
+- **Some scripted towns decline late.** Two of ten stand at about 420 people in year 20, after their victory. The cause is traced: the basket weavers lose their hands at the first shortage while the stores are full of reeds (`reasons.md`, section 6). A notice "workshop has material and no hands" would show it to a player in time.
+- **The careful style does not win** on either of its two seeds: it stops building too early (`playtest.md`).
+- **From year 8 on the purse is full**, up to 12,700 rings in year 20. Without the Needle there is nothing large to spend it on.
 - `turn.*`, `herald.*`, `full.*`, `guide.*` and `knot.many_crafts.name` have no place in the core or the interface yet; they wait in the text files.
 - `house_tier8` and `sun_needle` are recipes only: the first belongs into `house_lot.json` as a variant, the second to the monuments. Neither is wired into `own.json`.
 - The first picture of a new town shows the entry flag at the edge of the map and no river. Missions with a far entry need a first view on the shelf; there is no value for it in a draft.
-- The card of the opening letter has seven goals and has to be scrolled at 1280x800; on the phone they fit exactly. Eight would be too many.
+- The card of the opening letter has six goals; at 1280x800 its button is cut by the edge and has to be scrolled to, on the phone all fits. Seven still fit there exactly, eight would be too many.
 
 - The yearly order speaks of Naveth and household ware in the interface (`ui` texts of mission 2). Here it is the valley, and tools.
 
 ## One test fails, outside these files
 
-`pnpm test`: 3,366 pass, 2 fail, both in `tools/origin-check/src/check.test.ts` ("covers 100% of the built files" and its negative twin):
+`pnpm test`: 3,496 pass, 2 fail, both in `tools/origin-check/src/check.test.ts` ("covers 100% of the built files" and its negative twin):
 
 ```
 assets/origin-log/map-m06-kurem-dovar.jsonl:1: record "map.kurem_dovar" path "tools/drafts/missions/m06_copper_hills/map.json" matches no file
@@ -93,9 +97,9 @@ Nothing is recorded and nothing is asked for. If a few are chosen, these carry t
 
 1. Build the rules in the order of `core-needs.md`: 1 and 2 (M4-06), 6 to 8 (M4-07), 3, 5, then 4.
 2. Copy `map.json` and `layers.bin` to `packages/content/data/missions/m06_copper_hills/` and move the origin record's paths. Do not freeze anew: the hash is in `mission.json`.
-3. Take `mission.json` over; set the real goals (Needle, Hearth 4, Many Crafts, 100 in tier 8); replace `visitors` by the two routes; delete the four exchange yards from `allowedBuildings` and `own.json`; raise the ceiling of families to the PRD's 14 and measure again; put `year_in_store` back into the knots.
+3. Take `mission.json` over; set the real goals (Needle, Hearth 4, Many Crafts, 100 in tier 8); replace `visitors` by the two routes; delete the four exchange yards from `allowedBuildings` and `own.json`; raise the ceiling of families to the PRD's 14 and measure again.
 4. Put the kinds of `tools/drafts/shared/later-kinds.json` that this mission uses into the content, with `own.json`'s `models` as rows of `modelTable.ts`; drop `changes.granite_quarry` once upkeep exists.
 5. Move `house_tier8.json` into `house_lot.json` as variant `tier8` (the yard wall, the gate and the hearth's place already match) and `sun_needle.json` to the monuments with four slices.
 6. Merge the texts: `full.letter` and `full.victory` replace `letter` and `victory`; the `turn.*` keys go with the event, `herald.*` with their causes.
 7. Move the settler plan to `tools/settler`, and teach it two quarters before the bands for M4-14 are set.
-8. Run the acceptance of `core-needs.md`, then `pnpm check`, then ten seeds, and compare with section 8 of `reasons.md`, not with section 3.
+8. Run the acceptance of `core-needs.md`, then `pnpm check`, then ten seeds, and compare with section 3 of `reasons.md`, by the real victory and not by the printed year.

@@ -22,14 +22,14 @@ on this draft, **M2** kept from mission 2 because nothing here asks for another 
 | caravan | Stalk of year 1, then Firstwater, Sprout, Ear, Thresh; 8 days' wait, 16 days' stay; from 30 people | a land route has 5 visits (PRD); 4 leave one gap a year in which the store counts. The first comes early, so that a player sees what bread costs before needing it |
 | its barley | 6 rings, a load of 220, 20 as a gift | base price 4 at 140 % is 5.6. 4 x 220 = 880 a year: more than a town of 650 eats, so the purse is the limit and not the donkeys |
 | what it buys | tools 22, pottery 9, baskets 8, linen 14 | 80 % of the base prices |
-| its purse | 300, +100 after a visit that emptied it, to 900 | 900 is the bread of a visit for the grown town (150 units) |
+| its purse | 300, and it does not grow | with +100 a visit to 900 a town that sells its surplus is paid up to 3,600 rings a year and has nothing left to decide; 300 is about 13 tools a visit |
 | goal: people | 650 | the scripted town reaches the end of its wells there (56 lots). The brief's 1,500 is right for a player with several quarters; see section 5 |
 | goal: 100 in tier 5 | 100 | the brief's hundred, one street, in the best tier the script can keep up. Tier 8 needs the School and the House of healing as real rules |
-| goal: tools 15, granite 20 | | what the Sun Needle takes (PRD 8.6) |
+| goal: granite 20 | | blocks for the Sun Needle (PRD 8.6). The 15 tools that stood beside it were taken out: every two blocks have already used up a tool, and all goals must hold at one moment, so the goal paid the player for keeping tools that the mission asks to spend (section 4) |
 | goal: lentils 300 | | the closed season is four months: 650 people eat 260 in it; and a little to spare. A store is what the turn asks for |
 | goal: Hearth 2 | | tended and full larders. Clean cups needs carried water for 90 %: out of the script's reach (its southern streets), not out of a player's |
-| goal: River 2 | | black ink (two years in gain) and busy hands: the proof that the town lives by its hands and not by the first purse |
-| knots of the mission | without year in store | ten months of food for a founding town of 60 are in one granary, so in the first run River 2 was met on day 144. The lentils ask for the store instead |
+| goal: River 2 | | two of three: black ink (two years in gain), busy hands, a year in store. The proof that the town lives by its hands and not by the first purse |
+| knots of the mission | with year in store | it is easy at the start (ten months of food for a founding town are in one granary, so River 2 is first met in year 1), and that does no harm: the victory asks for all goals at one moment, with 650 people. With only two knots on the strand both had to hold at once, and one month of open jobs undid the victory |
 
 ### own.json
 
@@ -52,7 +52,8 @@ on this draft, **M2** kept from mission 2 because nothing here asks for another 
 | labour slack | 3 | with 10 the town built workshops for people who had not come and paid for them (run) |
 | order of the sectors | water and food, stores, care, raw materials, workshops, learning, offices | when hands are short the last ones get nobody. With learning before the workshops the baskets stopped and the whole town fell to tier 2 (run) |
 | copper and smith | from 50 people | they pay for everything after them |
-| tools kept back | 15 | the goal, and a year of the quarry |
+| tools kept back | 30, half of the order promised | a quarter of a smith's year for the quarry and the yards; with 15 and the whole order the quarry waited |
+| trade | `wares` | tools, pots and baskets that no one needs go to the caravan; without it the purse sat at zero beside full yards |
 
 The map's numbers have their reasons in the note of `packages/map-tools/data/missions/m06-kurem-dovar.json`.
 
@@ -108,79 +109,101 @@ loom with its flax yard (150) sells linen at 14; blue stone and names last, when
 
 ## 3. Ten seeds
 
-`pnpm draft settle --mission m06_copper_hills --seeds 1,...,10 --years 20`, run in ten parts, three at a time; the rows are as printed.
+Measured on this branch with `main` at `45b3e56` merged in. `pnpm draft settle --mission m06_copper_hills --seeds 1,...,10 --years 20`, run seed by seed; the rows are as printed.
 
 ```
 ┌─────────┬──────┬─────────────┬─────────────┬──────────────────────────────┬─────────────────────┬───────────────────────────────┐
 │ (index) │ seed │ won in year │ most people │ lowest purse at a year's end │ years ended in debt │ years ended with empty stores │
 ├─────────┼──────┼─────────────┼─────────────┼──────────────────────────────┼─────────────────────┼───────────────────────────────┤
-│ 0       │ 1    │ '16.7'      │ 673         │ -41                          │ 2                   │ 5                             │
-│ 1       │ 2    │ '10.5'      │ 665         │ -42                          │ 2                   │ 1                             │
-│ 2       │ 3    │ '10.6'      │ 700         │ -166                         │ 3                   │ 1                             │
-│ 3       │ 4    │ '10.5'      │ 684         │ -197                         │ 1                   │ 1                             │
-│ 4       │ 5    │ '7.9'       │ 715         │ -250                         │ 2                   │ 2                             │
-│ 5       │ 6    │ '19.4'      │ 707         │ -292                         │ 2                   │ 2                             │
-│ 6       │ 7    │ '9.2'       │ 701         │ -4                           │ 1                   │ 1                             │
-│ 7       │ 8    │ '8.9'       │ 660         │ 12                           │ 0                   │ 1                             │
-│ 8       │ 9    │ '9.7'       │ 693         │ -430                         │ 4                   │ 1                             │
-│ 9       │ 10   │ '9.5'       │ 657         │ -125                         │ 2                   │ 1                             │
+│ 0       │ 1    │ '-'         │ 720         │ -2                           │ 1                   │ 6                             │
+│ 1       │ 2    │ '7.5'       │ 707         │ 1                            │ 0                   │ 1                             │
+│ 2       │ 3    │ '12.2'      │ 645         │ -67                          │ 1                   │ 0                             │
+│ 3       │ 4    │ '12.3'      │ 677         │ 7                            │ 0                   │ 1                             │
+│ 4       │ 5    │ '15.8'      │ 722         │ -3                           │ 1                   │ 1                             │
+│ 5       │ 6    │ '8.0'       │ 717         │ -42                          │ 2                   │ 6                             │
+│ 6       │ 7    │ '9.5'       │ 705         │ -34                          │ 1                   │ 3                             │
+│ 7       │ 8    │ '9.3'       │ 660         │ -60                          │ 1                   │ 3                             │
+│ 8       │ 9    │ '9.5'       │ 715         │ -321                         │ 1                   │ 1                             │
+│ 9       │ 10   │ '7.2'       │ 690         │ 0                            │ 0                   │ 2                             │
 └─────────┴──────┴─────────────┴─────────────┴──────────────────────────────┴─────────────────────┴───────────────────────────────┘
 ```
 
-| | Mission 6 of the ladder | Measured |
+**"Won in year" is not the game's victory.** The command prints the year in which the last goal was met *for the first time*. The game (`checkMission` in `mission.ts`) asks that all goals
+hold *in the same tick*. The two differ by years, so the real victory (`wonDay` of the settler's report) stands beside it:
+
+| Seed | 650 people | 100 in tier 5 | 20 granite | 300 lentils | Hearth 2 | River 2 | Printed | Real victory |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 6.6 | 7.1 | - | - | 5.9 | 1.6 | - | **-** |
+| 2 | 6.2 | 6.5 | 7.4 | 7.5 | 5.8 | 1.6 | 7.5 | **12.9** |
+| 3 | 12.2 | 12.2 | 6.1 | 7.4 | 6.7 | 1.6 | 12.2 | **12.2** |
+| 4 | 6.7 | 7.0 | 12.3 | 10.4 | 7.3 | 1.6 | 12.3 | **14.1** |
+| 5 | 7.1 | 6.8 | 15.8 | 9.1 | 6.7 | 1.6 | 15.8 | **15.8** |
+| 6 | 6.0 | 6.0 | 6.2 | 8.0 | 5.9 | 1.6 | 8.0 | **8.0** |
+| 7 | 6.5 | 8.4 | 9.5 | 8.6 | 6.2 | 1.6 | 9.5 | **10.0** |
+| 8 | 6.7 | 9.1 | 6.9 | 9.3 | 6.6 | 1.8 | 9.3 | **11.6** |
+| 9 | 9.5 | 8.2 | 7.2 | 8.2 | 7.8 | 1.6 | 9.5 | **9.5** |
+| 10 | 7.2 | 6.9 | 6.3 | 6.6 | 5.7 | 1.6 | 7.2 | **7.0** |
+| **median** | 6.7 | 7.1 | 7.3 | 8.4 | 6.4 | 1.6 | 9.5 | **11.9** |
+
+| | Mission 6 of the ladder | As printed | Real victory |
+|---|---|---|---|
+| Median year of the victory | 12 to 16 | 9.5 | 11.9 |
+| Won within 20 years | at least 8 of 10 | 9 of 10 | 9 of 10 |
+| Towns lost | 0 | 0 | 0 |
+| Years ended in debt, median | at most 3 | 1 | |
+| Years ended with empty stores from year 2, median | at most 2 | 1.5 | |
+| Decisions at once | 3 to 4 | 4: which goods the tools become, how much bread to buy, which workshop gets the hands, which street gets the oil | |
+
+A seed without a victory counts as the latest. On seed 10 the real year is the earlier one because the table looks at the goals once a day and the game at every tick. Six more seeds, 11 to 16, on which this setting was not chosen: 11.3, 15.9, 8.8, 8.0, -, 8.2; 5 of 6. All sixteen: 14 won, median 11.4.
+
+A town year by year (seed 4):
+
+```
+┌─────────┬──────┬────────────┬────────┬───────┬────────┬───────────┬──────┬──────────────────────────┬──────┬───────────┬──────┐
+│ (index) │ year │ flood      │ people │ rings │ stored │ harvested │ need │ tiers                    │ mood │ employed  │ jobs │
+├─────────┼──────┼────────────┼────────┼───────┼────────┼───────────┼──────┼──────────────────────────┼──────┼───────────┼──────┤
+│ 0       │ 1    │ 'low'      │ 110    │ 402   │ 110    │ 124       │ 45   │ '30/80/0/0/0/0/0/0'      │ 82   │ '31/31'   │ 34   │
+│ 1       │ 2    │ 'fair'     │ 293    │ 992   │ 13     │ 226       │ 206  │ '69/224/0/0/0/0/0/0'     │ 84   │ '87/90'   │ 87   │
+│ 2       │ 3    │ 'fair'     │ 433    │ 7     │ 20     │ 212       │ 391  │ '35/162/236/0/0/0/0/0'   │ 87   │ '136/136' │ 139  │
+│ 3       │ 4    │ 'low'      │ 532    │ 7     │ 12     │ 84        │ 509  │ '15/55/462/0/0/0/0/0'    │ 86   │ '167/169' │ 167  │
+│ 4       │ 5    │ 'low'      │ 631    │ 353   │ 12     │ 63        │ 580  │ '0/16/363/252/0/0/0/0'   │ 88   │ '204/204' │ 204  │
+│ 5       │ 6    │ 'fair'     │ 663    │ 728   │ 0      │ 176       │ 629  │ '0/0/319/308/36/0/0/0'   │ 89   │ '215/215' │ 217  │
+│ 6       │ 7    │ 'fair'     │ 642    │ 1002  │ 56     │ 198       │ 657  │ '0/8/374/224/36/0/0/0'   │ 89   │ '207/207' │ 219  │
+│ 7       │ 8    │ 'fair'     │ 638    │ 1550  │ 176    │ 200       │ 644  │ '0/8/374/238/18/0/0/0'   │ 89   │ '206/206' │ 219  │
+│ 8       │ 9    │ 'generous' │ 640    │ 1981  │ 353    │ 344       │ 636  │ '0/0/418/154/68/0/0/0'   │ 89   │ '207/207' │ 219  │
+│ 9       │ 10   │ 'fair'     │ 665    │ 2717  │ 453    │ 225       │ 663  │ '0/24/319/196/126/0/0/0' │ 89   │ '215/215' │ 222  │
+│ 10      │ 11   │ 'generous' │ 644    │ 3379  │ 668    │ 348       │ 655  │ '0/0/396/176/72/0/0/0'   │ 89   │ '208/208' │ 222  │
+│ 11      │ 12   │ 'generous' │ 607    │ 3467  │ 912    │ 368       │ 630  │ '0/40/371/196/0/0/0/0'   │ 89   │ '195/195' │ 222  │
+│ 12      │ 13   │ 'wild'     │ 607    │ 3752  │ 1132   │ 430       │ 616  │ '0/24/429/154/0/0/0/0'   │ 89   │ '195/195' │ 222  │
+│ 13      │ 14   │ 'fair'     │ 619    │ 4308  │ 1200   │ 239       │ 633  │ '0/24/374/221/0/0/0/0'   │ 90   │ '200/200' │ 232  │
+│ 14      │ 15   │ 'fair'     │ 677    │ 4804  │ 1138   │ 207       │ 647  │ '0/0/341/210/126/0/0/0'  │ 89   │ '220/220' │ 222  │
+└─────────┴──────┴────────────┴────────┴───────┴────────┴───────────┴──────┴──────────────────────────┴──────┴───────────┴──────┘
+```
+
+## 4. How the settings were found
+
+**What was wrong before.** Earlier versions of this file gave 10 and 9 seeds of ten, medians 10.1 and 10.5. Those were the printed years. By the game's own rule the same draft on the same `main` won on
+**5 of 10** (14.8, 12.9, 19.0, 15.2, 11.1): the ladder's "at least 8" was missed and this file said that it was met. Two goals undid each other: 15 tools in store held on 2 to 30 % of the days after year 7, because the
+plan sells down to 15, and River 2 with only two knots on the strand held on 3 to 81 %.
+
+| Tried, on the merged `main` | Seeds | Real victories |
 |---|---|---|
-| Median year of the victory | 12 to 16 | 10.1 |
-| Won within 20 years | at least 8 of 10 | 10 of 10 |
-| Towns lost | 0 | 0 |
-| Years ended in debt, median | at most 3 | 2 |
-| Years ended with empty stores from year 2, median | at most 2 | 1 |
-| Decisions at once | 3 to 4 | 4: which goods the tools become, how much bread to buy, which workshop gets the hands, which street gets the oil |
+| the old settings | 1 to 10 | 5 |
+| year in store as a third knot, a second smith and digging early | 1, 3, 7, 10 | 0: tools in plenty, hands gone, no street of tier 5 |
+| year in store, one lentil yard only | 1, 3, 7, 10 | 0: bread bought, purse empty |
+| year in store, half the order, 30 tools kept | 1, 3, 7, 10 | 2 |
+| the same, and the surplus sold | 1, 3, 7, 10 | 2; tools in store now 0 to 27 % of the days |
+| **the same, without the goal of 15 tools** | 1 to 16 | **14** (9 of the first ten) |
 
-The year in which each goal was first met:
+The change was chosen on seeds 1, 3, 7 and 10 and then run on the other twelve; it won on eleven of them.
+Other orders of labour (workshops before raw materials, workshops before care), more trading courts and fewer families a month were measured too, but only by the printed year, so they are not listed as results.
 
-| Seed | 650 people | 100 in tier 5 | 15 tools | 20 granite | 300 lentils | Hearth 2 | River 2 |
-|---|---|---|---|---|---|---|---|
-| 1 | 7.1 | 8.0 | 2.4 | 6.4 | 16.7 | 7.0 | 5.8 |
-| 2 | 7.1 | 9.1 | 2.5 | 6.3 | 10.5 | 5.9 | 5.8 |
-| 3 | 5.9 | 6.2 | 2.5 | 5.8 | 10.6 | 6.0 | 5.8 |
-| 4 | 6.4 | 6.7 | 2.4 | 6.2 | 10.5 | 5.6 | 5.8 |
-| 5 | 7.9 | 7.8 | 2.5 | 6.8 | 7.8 | 6.5 | 5.8 |
-| 6 | 5.8 | 6.3 | 2.5 | 6.5 | 19.4 | 6.5 | 6.8 |
-| 7 | 7.1 | 7.8 | 2.4 | 7.2 | 9.2 | 6.7 | 5.8 |
-| 8 | 6.0 | 6.1 | 2.5 | 6.2 | 8.9 | 5.7 | 5.8 |
-| 9 | 9.7 | 8.0 | 2.5 | 7.5 | 8.2 | 7.3 | 7.8 |
-| 10 | 6.1 | 5.8 | 2.5 | 5.9 | 9.5 | 5.4 | 5.8 |
-| **median** | **6.8** | **7.2** | **2.5** | **6.3** | **10.0** | **6.2** | **5.8** |
+**What this costs.** One goal less, and the tools are asked for only through the quarry. The real mission gives them back with the Needle. The purse is not the difficulty after year 8: the towns end year 20 with 3,000 to 12,700 rings.
 
-A typical town, year by year (seed 3):
+**The median.** The real one is 11.9 against 12 to 16, the printed one 9.5. I did not raise amounts to close the gap: the missing years are the Needle's. The real mission adds 900 shifts and 50 blocks (PRD 8.10 E), whose 36 workers
+have to be taken from a town with hardly a spare hand. When the monuments are in the core, measure again and take the lentil goal out.
 
-```
-┌─────────┬──────┬────────────┬────────┬───────┬────────┬───────────┬──────┬───────────────────────────┬──────┬───────────┬──────┐
-│ (index) │ year │ flood      │ people │ rings │ stored │ harvested │ need │ tiers                     │ mood │ employed  │ jobs │
-├─────────┼──────┼────────────┼────────┼───────┼────────┼───────────┼──────┼───────────────────────────┼──────┼───────────┼──────┤
-│ 0       │ 1    │ 'fair'     │ 105    │ 533   │ 110    │ 124       │ 44   │ '49/56/0/0/0/0/0/0'       │ 83   │ '27/29'   │ 27   │
-│ 1       │ 2    │ 'generous' │ 291    │ 774   │ 61     │ 281       │ 205  │ '35/256/0/0/0/0/0/0'      │ 86   │ '89/89'   │ 92   │
-│ 2       │ 3    │ 'wild'     │ 484    │ -166  │ 105    │ 445       │ 406  │ '49/72/363/0/0/0/0/0'     │ 87   │ '148/153' │ 148  │
-│ 3       │ 4    │ 'meagre'   │ 616    │ -1    │ 0      │ 75        │ 556  │ '0/0/462/154/0/0/0/0'     │ 87   │ '167/198' │ 167  │
-│ 4       │ 5    │ 'generous' │ 646    │ 529   │ 24     │ 323       │ 630  │ '0/0/352/294/0/0/0/0'     │ 89   │ '209/209' │ 212  │
-│ 5       │ 6    │ 'low'      │ 700    │ 770   │ 103    │ 104       │ 672  │ '0/0/330/154/216/0/0/0'   │ 90   │ '227/227' │ 230  │
-│ 6       │ 7    │ 'low'      │ 689    │ 1375  │ 176    │ 66        │ 711  │ '0/0/341/168/180/0/0/0'   │ 90   │ '223/223' │ 233  │
-│ 7       │ 8    │ 'fair'     │ 677    │ 1208  │ 232    │ 176       │ 679  │ '0/0/341/168/168/0/0/0'   │ 90   │ '220/220' │ 233  │
-│ 8       │ 9    │ 'fair'     │ 699    │ 633   │ 321    │ 198       │ 717  │ '0/8/297/142/198/54/0/0'  │ 89   │ '226/226' │ 239  │
-│ 9       │ 10   │ 'low'      │ 684    │ 604   │ 296    │ 83        │ 696  │ '0/0/330/84/216/54/0/0'   │ 90   │ '221/221' │ 239  │
-│ 10      │ 11   │ 'fair'     │ 680    │ 45    │ 248    │ 180       │ 710  │ '0/0/308/204/150/18/0/0'  │ 89   │ '220/220' │ 234  │
-└─────────┴──────┴────────────┴────────┴───────┴────────┴───────────┴──────┴───────────────────────────┴──────┴───────────┴──────┘
-```
-
-## 4. Why the earlier year is meant to stand
-
-The victory comes about two years before the column. It could be pushed there today only by raising amounts, and I decided against it:
-
-- **More of the same is no decision.** Eight of the ten towns wait for the store at the end. Read off the store column of the same runs, 400 or 500 lentils instead of 300 move the middle by about a year, and towns with thin floods fall out (seed 6 at 400, seed 1 as well at 500): luck, not difficulty.
-- **Slower growth makes the town weaker, not the mission longer.** With 5 families a month one seed of three won in year 13, one in 8, and one sank.
-- **The missing years are the Needle's.** The real mission adds 900 shifts and 50 blocks, about two years with two lodges (PRD 8.10 E), whose 36 workers have to be taken from a town that has 12 hands to spare; then the closed season, and the street of tier 8. Two to four years on top of 10 give 12 to 14.
-
-When the monuments are in the core, this table has to be measured again with them, and the lentil goal taken out.
+**Still weak.** Seeds 1 and 15 do not win. On seed 1 neither the granite nor the lentils ever come together; on seed 15 people and the good street fail.
 
 ## 5. What is not measured
 
@@ -204,9 +227,9 @@ When the monuments are in the core, this table has to be measured again with the
 | Lentil yard 1 for 5 every 4 days, two of them | 120 tools a year, all of the smith's |
 | 36 to 50 granite blocks, 2 or 3 block yards | a year or less won in length, hands lost for the store |
 | Name cords in the scripted plan | see section 5; it also weakened the baskets from year 12 on |
-| River 2 with the knot of a year in store | met on day 144 by a village with one full granary |
 
-In the last years of a run the scripted town falls: most seeds lose up to a sixth of their people, seed 3 went down to 433. What I believe happens is that full yards stop the workshops, and the script has no answer to that; I did not trace it.
+**The late fall, traced** (seed 3, before the settings above). The stores hold plenty of raw material (432 reeds), but both basket weavers have no workers. Workshops stand fifth in the plan's order of labour, so the first shortage of hands
+takes theirs. Without baskets the houses fall from tier 3 to tier 2, 56 lots of tier 2 are 424 people, fewer people are fewer hands, and the fall feeds itself. It is softer now and not gone: seeds 2 and 10 stand at about 420 people in year 20, after their victory.
 
 ## 7. Check
 
@@ -228,38 +251,3 @@ an exchange yard, which the line does not count) and **TIERS** (blue stone comes
 | garden_bed | 10 | 12,762 |
 
 All others have thousands. The reed camp is the scarce one, at exactly twice the need: a third camp fits, a fifth does not.
-
-## 8. The same draft on the newer `main`
-
-The table of section 3 was measured on this branch, which starts from `dd3adbb`. While it was made, `main` went on by eight commits (to `45b3e56`), some of them in the
-core's walkers, caravans and fields. The draft was merged with that `main` in a throw-away copy and the ten seeds were run again:
-
-```
-┌─────────┬──────┬─────────────┬─────────────┬──────────────────────────────┬─────────────────────┬───────────────────────────────┐
-│ (index) │ seed │ won in year │ most people │ lowest purse at a year's end │ years ended in debt │ years ended with empty stores │
-├─────────┼──────┼─────────────┼─────────────┼──────────────────────────────┼─────────────────────┼───────────────────────────────┤
-│ 0       │ 1    │ '17.1'      │ 690         │ -600                         │ 5                   │ 10                            │
-│ 1       │ 2    │ '11.1'      │ 677         │ -201                         │ 2                   │ 3                             │
-│ 2       │ 3    │ '-'         │ 604         │ -600                         │ 5                   │ 1                             │
-│ 3       │ 4    │ '11.5'      │ 702         │ -472                         │ 3                   │ 3                             │
-│ 4       │ 5    │ '8.3'       │ 700         │ -195                         │ 2                   │ 0                             │
-│ 5       │ 6    │ '8.4'       │ 677         │ -231                         │ 2                   │ 3                             │
-│ 6       │ 7    │ '8.7'       │ 725         │ -477                         │ 2                   │ 2                             │
-│ 7       │ 8    │ '9.6'       │ 672         │ -108                         │ 1                   │ 0                             │
-│ 8       │ 9    │ '9.8'       │ 662         │ -461                         │ 3                   │ 1                             │
-│ 9       │ 10   │ '11.3'      │ 662         │ -600                         │ 10                  │ 2                             │
-└─────────┴──────┴─────────────┴─────────────┴──────────────────────────────┴─────────────────────┴───────────────────────────────┘
-```
-
-| | Mission 6 of the ladder | This branch | Newer `main` |
-|---|---|---|---|
-| Median year of the victory | 12 to 16 | 10.1 | 10.5 (the seed without a victory counted as latest) |
-| Won within 20 years | at least 8 of 10 | 10 | 9 |
-| Towns lost | 0 | 0 | 0 |
-| Years ended in debt, median | at most 3 | 2 | 2.5 |
-| Years ended with empty stores, median | at most 2 | 1 | 2 |
-
-The ladder's other lines still hold, but with hardly a margin left, and three towns touch the debt limit where none did. Seed 3 stops at 604 people and never gets a street of tier 5; four towns stand at 424 people in year 20.
-**One cause was tested:** with the old `walkers.ts` put back alone, seed 3 has 653 people in year 6 instead of 604, and 72 of them in tier 5. So the new rounds of the trading courts (decision
-D_breaker_mission_2, D-2) carry a good part of it on this seed, and not all. The rest was not traced; the caravan's new reserve for the homes is the first place to look.
-`typecheck`, `draft check` and the tests of the drafts and the map tools are green in the merged copy. The settler's plan was not tuned again.

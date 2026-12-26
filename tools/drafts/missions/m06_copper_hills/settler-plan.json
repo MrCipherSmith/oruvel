@@ -314,12 +314,12 @@
   "pavedTiles": 40
  },
  "wareOrder": {
-  "answer": "all",
-  "keep": 15,
+  "answer": "half",
+  "keep": 30,
   "sends": [
    "tools"
   ]
  },
  "labourSlack": 3,
- "trade": "need"
+ "trade": "wares"
 }

@@ -1,5 +1,5 @@
 {
-  "_note": "Mission 6, 'The Copper Hills', as it can be played on today's core. Every number has its line in reasons.md; the real goals (Sun Needle, Hearth 4, Many Crafts, 100 residents in tier 8) stand in design.md. The trial goals ask for the same things in what the core can check: 20 granite blocks and 15 tools are what the Needle takes; 300 lentils in store are the four months of the closed river for 650 people, with a month to spare; the two knots of the River strand are the proof that the town lives by its hands.",
+  "_note": "Mission 6, 'The Copper Hills', as it can be played on today's core. Every number has its line in reasons.md; the real goals (Sun Needle, Hearth 4, Many Crafts, 100 residents in tier 8) stand in design.md. The trial goals ask for the same things in what the core can check: 20 granite blocks are what the Needle takes, and each two of them have used up a tool; 300 lentils in store are the four months of the closed river for 650 people, with a month to spare; two of the three knots of the River strand are the proof that the town lives by its hands.",
   "id": "m06_copper_hills",
   "order": 6,
   "townKey": "mission.m06_copper_hills.town",
@@ -148,6 +148,7 @@
     "clean_cups",
     "full_larders",
     "tended",
+    "year_in_store",
     "busy_hands",
     "black_ink"
   ],
@@ -160,11 +161,6 @@
       "kind": "housing_tier",
       "tier": "painted_house",
       "residents": 100
-    },
-    {
-      "kind": "stock",
-      "good": "tools",
-      "atLeast": 15
     },
     {
       "kind": "stock",
@@ -353,8 +349,8 @@
     "walker": "naveth_carter",
     "purse": {
       "first": 300,
-      "step": 100,
-      "most": 900
+      "step": 0,
+      "most": 300
     },
     "buys": [
       {
