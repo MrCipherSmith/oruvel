@@ -339,8 +339,12 @@ export async function runKeysWalk(args: ReadonlyMap<string, string>): Promise<st
           continue;
         }
         await v.page.mouse.move(target.x, target.y);
-        await sleep(600);
-        const first = await text();
+        // The words come after a rest of half a second; a busy machine may need longer to draw them.
+        let first = "";
+        for (let waited = 0; first === "" && waited < 3000; waited += 100) {
+          await sleep(100);
+          first = await text();
+        }
         await sleep(1300);
         const second = await text();
         console.log(`  ${name}: "${first.replace(/\n/g, " | ")}" then "${second.replace(/\n/g, " | ")}"`);

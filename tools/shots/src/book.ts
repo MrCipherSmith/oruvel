@@ -186,6 +186,7 @@ async function walk(window: BookWindow, args: ReadonlyMap<string, string>): Prom
       await shoot("book-contents");
 
       // ---- Every section. ----
+      let slowestWheel = 0;
       for (const section of SECTIONS) {
         stop = `section ${section}`;
         if (window.kind === "tall" && (await data(id("ref-book"), "page")) === "leaf") await press(id("book-back"));
@@ -211,8 +212,15 @@ async function walk(window: BookWindow, args: ReadonlyMap<string, string>): Prom
           if (place !== null && place.more > 40) {
             await page.mouse.move(place.x, place.y);
             await page.mouse.wheel(0, 100);
-            await sleep(300);
-            const moved = await call<number>(`(() => { const p = document.querySelector('${id("book-page")}'); const top = p?.scrollTop ?? 0; if (p) p.scrollTop = 0; return top; })()`);
+            // The page follows the wheel with its next pictures; a slow machine draws them late.
+            const wheeled = Date.now();
+            let moved = 0;
+            while (moved < 20 && Date.now() - wheeled < 3000) {
+              await sleep(50);
+              moved = await call<number>(`document.querySelector('${id("book-page")}')?.scrollTop ?? 0`);
+            }
+            slowestWheel = Math.max(slowestWheel, Date.now() - wheeled);
+            await call(`(() => { const p = document.querySelector('${id("book-page")}'); if (p) p.scrollTop = 0; })()`);
             if (moved < 20) fail(`the section "${section}" does not scroll under the wheel: ${String(moved)} px of ${String(place.more)}`);
           }
         }
@@ -227,6 +235,8 @@ async function walk(window: BookWindow, args: ReadonlyMap<string, string>): Prom
         if (section === "people") await shoot("book-people");
         if (section === "treasury") await shoot("book-treasury");
       }
+
+      if (!window.touch) say(`the slowest section followed the wheel after ${String(slowestWheel)} ms`);
 
       // ---- The search. ----
       stop = "search";

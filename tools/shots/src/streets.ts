@@ -56,6 +56,9 @@ interface Facts {
   readonly error: string | null;
 }
 
+/** The height of the top bar in the pictures, with its shadow. */
+const TOP_BAR_PIXELS = 72;
+
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
 async function factsOf(page: BrowserPage): Promise<Facts> {
@@ -88,16 +91,24 @@ export async function shootStreets(page: BrowserPage, game: URL, folder: string)
   for (const [step, name] of ["streets-far", "streets-wide", "streets-default", "streets-near", "streets-near2", "streets-close"].entries()) {
     const { people, population } = await open("victory", at(step));
     heights.push(people.figurePixels.toFixed(1));
-    const first = await shoot(name);
+    await shoot(name);
     if (people.townspeople < population * 0.15) problems.push(`${name}: only ${String(people.townspeople)} townspeople for ${String(population)} residents`);
     if (people.figures > FIGURES_MAX) problems.push(`${name}: ${String(people.figures)} figures, more than ${String(FIGURES_MAX)}`);
     if (step === 2) {
       if (people.figurePixels < DEFAULT_STEP_PIXELS) problems.push(`an adult is ${people.figurePixels.toFixed(1)} px tall at the default step`);
-      // A pause: a second later every pixel is the same.
+      // A pause: a second later every pixel of the map is the same. The top bar is left out:
+      // its menu button wears the pen while the town is being saved.
+      const map = { x: 0, y: TOP_BAR_PIXELS, width: 1280, height: 800 - TOP_BAR_PIXELS };
+      const before = await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS, clip: map });
       await sleep(1000);
-      const share = differingPixelShare(decodePng(first), decodePng(await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS })));
+      const later = await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS, clip: map });
+      const share = differingPixelShare(decodePng(before), decodePng(later));
       console.log(`  a second later in the pause: ${(share * 100).toFixed(3)}% of the pixels differ`);
-      if (share > 0.0005) problems.push("something moved in the streets during a pause");
+      if (share > 0.0005) {
+        writeFileSync(resolve(SHOTS_OUT_DIR, `${name}-before.png`), before);
+        writeFileSync(resolve(SHOTS_OUT_DIR, `${name}-later.png`), later);
+        problems.push(`something moved in the streets during a pause (${(share * 100).toFixed(3)}% of the pixels; compare ${name}-before.png with ${name}-later.png)`);
+      }
     }
   }
   console.log(`  height of an adult at the six zoom steps, px: ${heights.join(", ")}`);
