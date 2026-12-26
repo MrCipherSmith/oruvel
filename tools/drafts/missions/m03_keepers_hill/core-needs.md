@@ -20,8 +20,9 @@ is complete this file repeats only the numbers the tests need.
 | 11 | Blocks and block yard | FR-MONU-03 | part of 2 | S |
 | 12 | A settled start | new | **can wait** | S |
 | 13 | Knot Heard and the goal "Memory with a named knot" | 7.9 | no goal | S |
+| 14 | "Keep at most" for each good | planned for mission 4 | full yards push the baskets out, whole streets fall | S |
 
-Order to build: 7, 1, 8 with 9, 11 with 2, 6, 5, 3, 13, and then 4, 10, 12. After 7, 1 and 5 the draft can
+Order to build: 7, 1, 8 with 9, 11 with 2, 6, 5, 3, 13, 14, and then 4, 10, 12. After 7, 1 and 5 the draft can
 already be played with its true question, the stair replaced by goods in store.
 
 ---
@@ -65,7 +66,7 @@ and labour; only the matching trade works on a stage; the site can be paused and
 | 2 | lifting | 24 chalk blocks | 80 | yes, Lift |
 | 3 | finishing | 30 bricks | 40 | no |
 
-The division of the 60 bricks into 30 and 30 is **new**: the first stage must be within reach before the
+The division of the 60 bricks into 30 and 30 is **new** and decided by the project owner: the first stage must be within reach before the
 quarry has cut a block, so that the turn can come early in the mission. One lodge has 18 workers, 3
 crews and costs 160 rings; a crew gives about 60 shifts in a year; the whole stair takes one lodge about 1.2
 years and two harvests of seasonal hands about 0.7.
@@ -113,7 +114,7 @@ ever.
 - A shrine: 1x2, 50 rings, 2 workers, step budget 26. A sanctuary: 4x3, 200 rings, 6 workers, step budget
   40, one per Keeper. A shrine alone can answer Tended only. In this mission **a shrine keeps a small offering
   box of 12 units**, so a town under 600 people can answer Offered without a sanctuary. From mission 4 on
-  the PRD's rule holds alone. (Recommended: a sanctuary of 200 rings in year 3 is as dear as the hall.)
+  the PRD's rule holds alone. (Decided by the project owner: a sanctuary of 200 rings in year 3 would come too early.)
 - Small feast: 120 rings and 30 food; 1 month of preparation; +3 mood for 3 months; at most 3 feasts a year count for
   mood. It asks for **no hands**, but in the working months half as many people come to look, which is
   only seen and not counted.
@@ -212,7 +213,7 @@ rule.** Yields per tile and year at a full crew on good ground: barley 6, lentil
 3. **Lentils rest the soil:** a plot that grew lentils keeps 60 per cent of its fertility to the next year instead of
    35. On the upper two steps, which a low flood misses, barley after lentils brings about 40 per cent more than
    barley after barley. So the good answer to the low year is prepared two years ahead by whoever cares to.
-   Value to be tuned; without point 3 a player grows exactly one plot of lentils.
+   Decided by the project owner; the 60 is a tunable. Without point 3 a player grows exactly one plot of lentils.
 
 **State.** Crop now, crop of the next sowing. **Tests.** Given a change in Stalk, this year's harvest is the old crop; given
 lentils in year 1 and a missed plot in year 2, fertility at sowing is 60 per cent of the first year's.
@@ -254,7 +255,7 @@ the first thing opened too early.
 
 **Proposed.** The mission file may list buildings and roads that stand on day 1: a street of 14 tiles, 6 lots of
 tier 1 with 32 people, 1 well, 1 granary with 40 barley, a path to the plain; purse 700 instead of 1,200.
-**Judgement: worth having, not worth waiting for.** It saves about eight minutes and shows a player at once
+**Decided by the project owner: not now; this mission starts on empty ground. Worth having, not worth waiting for.** It saves about eight minutes and shows a player at once
 where this town wants to live: at the lip of the terrace. It costs a loader for placed buildings, a check
 that they are legal on the frozen map, and a second set of settler runs. Build it when mission 7 or 8 needs a
 town that is there already.
@@ -266,14 +267,28 @@ town that is there already.
 goal form: a strand with a count **and** a named knot. Heard: no Keeper who has arrived stands below 2 cords.
 **Test.** Memory 3 without Heard does not win; with Heard it wins on the same day.
 
+## 14. "Keep at most"
+
+**Decided by the project owner: brought forward from mission 4.** The player sets, for each goods yard and each good, the largest
+amount it takes. With no limit set a yard behaves as today.
+- Carters bring nothing above the limit; what lies there already stays and is used up. Goods on the way count.
+- A producer whose good no yard will take keeps it in its own store and stops when that is full, with the reason
+  "every yard is at its limit" and not "no road" or "no yard".
+
+**State.** Per yard and good: limit or none. **Refusals.** None; a limit above the yard's room counts as the room.
+**Tests.**
+- Given a yard with a limit of 60 bricks and 58 in it, a load of 4 brings 2 and the rest stays with the brickyard.
+- Given 100 bricks and a new limit of 60, nothing is thrown away and none come in until fewer than 60 lie there.
+- Given limits on silt, clay, reeds and bricks, baskets still find room after ten years with three yards for 750 people.
+- A saved game keeps the limits; an old save without them loads with none.
+
 ## What the played draft showed about today's core
 
 Not changed here (read only); each is a proposal.
 
 1. **One full goods yard ruins a street.** Silt, clay, reeds and bricks fill the yard, the weaver cannot
    deliver, and all houses fall from tier 3 to 2 within a year. In this mission six new materials go through
-   one yard. Proposal: "keep at most" for each good (planned for mission 4) already here, or a notice "baskets find no
-   room". The guide of this draft warns of it (`guide.m03.stores`).
+   one yard. Part 14 is the answer. The guide of this draft warns of it (`guide.m03.stores`).
 2. **The scripted settler cannot farm this plain well.** It sows only from its field roads, blocks its own
    way to the next one with stalls, digs wells only within 16 rows of the main street, and puts plots of its
    chains on the nearest ground, wet or not. With a crop choice (part 7) and a look at the flood lens for every
