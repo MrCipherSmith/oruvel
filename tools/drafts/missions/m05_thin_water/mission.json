@@ -165,17 +165,17 @@
   "goals": [
     {
       "kind": "population",
-      "atLeast": 1500
+      "atLeast": 1000
     },
     {
       "kind": "housing_tier",
-      "tier": "garden_residence",
-      "residents": 200
+      "tier": "painted_house",
+      "residents": 100
     },
     {
       "kind": "stock",
       "good": "all_food",
-      "atLeast": 1500
+      "atLeast": 1000
     }
   ],
   "yearLimit": null,
@@ -330,7 +330,7 @@
     ],
     "waitDays": 24,
     "stayDays": 36,
-    "residents": 800,
+    "residents": 600,
     "walker": "naveth_carter",
     "purse": {
       "first": 200,
@@ -352,7 +352,7 @@
         "kind": "good",
         "good": "barley",
         "price": 6,
-        "load": 300,
+        "load": 250,
         "gift": 0
       }
     ]
