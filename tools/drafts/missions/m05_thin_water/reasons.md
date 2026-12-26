@@ -62,8 +62,8 @@ One resident eats 1 unit a year and uses a quarter unit of each household good. 
 | Plots | 4: 120 Meagre, 170 Low | 14: 330 / 495 | 14: 330 / 495 |
 | Jetties, 60 each | 3: 180 | 5: 300 | 8: 480 |
 | Groves, 34 each | 1: 34 | 4: 136 | 8: 272 |
-| Bought | 0 | 0 | 500 |
-| **Sum, Meagre / Low** | 334 / 384 | 766 / 931 | 1,582 / 1,747 |
+| Bought | 0 | 250 | 250 |
+| **Sum, Meagre / Low** | 334 / 384 | 1,016 / 1,181 | 1,332 / 1,497 |
 | Eaten | 375 | 750 | 1,500 |
 | Hands there are | 116 | 240 | 480 |
 | Hands on food (4 a plot, 5 a jetty, 3 a grove) | 34 | 93 | 120 |
@@ -72,9 +72,9 @@ One resident eats 1 unit a year and uses a quarter unit of each household good. 
 | Workshops for it (120 a year each) | 1 weaver | 2 weavers, 2 kilns | 4 weavers, 4 kilns, 1 press |
 | Tax | 1,500 | 3,750 | about 10,000 |
 | Wages (8 rings a worker) | 930 | 1,920 | 3,760 |
-| Left for building, wear and grain | 570 | 1,830 | about 6,200, less 3,000 for grain |
+| Left for building, wear and grain | 570 | 1,830, less up to 1,500 for grain | about 6,200, less up to 1,500 |
 
-At a quarter the town lives on a knife's edge in a Meagre year: that is the first lesson, small enough to be mended by one jetty. At a half it is comfortable. At the whole the fields bring a third at best.
+At a quarter the town lives on a knife's edge in a Meagre year: that is the first lesson, small enough to be mended by one jetty. At a half it is comfortable, and what is bought goes into the store. At the whole the fields bring a third at best, and a Meagre year takes some 170 out of the store: with the stand-ins 1,500 people need more jetties or a bigger caravan, which is one more reason for the lower trial goal.
 
 ### With the real rules (R): the thin year of PRD 8.10, G7, on this map
 
@@ -102,7 +102,7 @@ The 48 doses are the open point of this table: a back pocket of this map holds 2
 |---|---|
 | Dust and Sprout | the two sides of the yearly decision: blind and early, or knowing and late |
 | 6 rings a unit | PRD's import price, about 5.6 with the route's cost spread over it |
-| load 250, twice a year | 500 for a trial town of 900 is the same share as 900 for the real one of 1,500 |
+| load 125, twice a year | the settler always buys the whole load. With 250 its purse stood at 0 to 5 rings from year 4 or 5 on, nothing was built and seed 2 stopped at about 800 people without one painted house; with 300 to 450 the same earlier. 250 a year is a quarter of what the trial town eats; the real route offers 900 of 1,500, bought by choice |
 | from 600 residents, third year at the earliest | with 50 residents the settler spent the first rings on grain in place of jetties and stood still for two years: 498 people in year 6 against 711 without any caravan |
 | buys baskets at 6, pots at 7; 200, +100 a visit, at most 600 | the trading steward's income: some 90 pieces a visit at most, a workshop's work of nine months |
 | stay 36 days, wait 24 | as in mission 2 |
@@ -145,6 +145,7 @@ Played by the settler with the plans in `measure/`, the floods of years 5 and 6 
 - **The other order, craft last:** in three plans of three the town was empty in year 5.
 - **A wood of rock at the pinch, a wider bend, a longer one:** section 2.
 - **The caravan from the second year and for 50 people:** section 5.
+- **Learning, pools and new streets a step earlier** (porch from 400 people, pool from 450, 180 empty places): one seed grew faster and never got its painted houses, two were empty by year 5 and 8. The same town in the hands of the kept plan won. Growth ahead of food and rings is how this mission is lost.
 - **A stock of 1,500 for the trial:** met in year 13.7 in one run, with the town starving itself of gardens for it.
 
 ## 10. Ten seeds, as printed
