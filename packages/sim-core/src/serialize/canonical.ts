@@ -103,6 +103,8 @@ export function hashCommand(h: number, command: Command): number {
       return h;
     case "admitVisitors":
       return hashString(h, command.from);
+    case "letVisitorsBuy":
+      return h;
     case "devGrantFunds":
       return hashInt(h, command.amount);
     case "devSetNextFlood":

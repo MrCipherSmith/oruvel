@@ -819,6 +819,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     ...(caravan === null ? [] : walkerId(caravan.walker) === "naveth_carter" ? [caravanPage("treasury.caravan", caravan, "book.treasury.caravan.naveth", [
       line("book.treasury.caravan.naveth.1", { first: monthName(caravan.months[0] ?? -1), second: monthName(caravan.months.at(-1) ?? -1), year: caravan.fromYear, people: residents(caravan.residents) }),
       line("book.treasury.caravan.naveth.2", { days: days(caravan.stayDays) }), line("book.treasury.caravan.naveth.3"), line("book.treasury.caravan.naveth.4"),
+      line("book.treasury.caravan.naveth.5", { most: rings(caravan.purseMost) }), line("book.treasury.caravan.naveth.6"),
     ])] : [caravanPage("treasury.caravan", caravan, "book.treasury.caravan", [
       taken.length === 0 ? line("book.treasury.caravan.1", { first: monthName(caravan.fromMonth), year: caravan.fromYear, people: residents(caravan.residents) })
         : line("book.treasury.caravan.1.shared", { month: monthName(caravan.months.find((month) => !taken.includes(month)) ?? -1), people: residents(caravan.residents) }),
@@ -851,7 +852,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     },
     ...(wareOrder === null ? [] : [{
       id: "treasury.order", titleKey: "book.town.order" as TextKey, picture: picture("goods", content.goods[wareOrder.goods[0] ?? -1]?.id ?? ""),
-      lines: [line("book.town.order.1", { month: monthName(wareOrder.untilMonth) }), line("book.town.order.2"), line("book.town.order.3"), line("book.town.order.4")],
+      lines: [line("book.town.order.1", { month: monthName(wareOrder.untilMonth) }), line("book.town.order.2"), line("book.town.order.3"), line("book.town.order.4"), ...(caravan === null || caravan.buys.length === 0 ? [] : [line("book.town.order.5")])],
       figures: [
         plain("book.fig.orderFirst", measures(wareOrder.firstUnits)), plain("book.fig.orderStep", measures(wareOrder.stepUnits)), plain("book.fig.orderMost", measures(wareOrder.mostUnits)),
         ...wareOrder.goods.map((good) => figure("book.fig.orderPrice", "book.val.orderPrice", { percent: wareOrder.pricePercent, rings: content.goods[good]?.basePrice ?? 0 }, { good: goodName(good) })),

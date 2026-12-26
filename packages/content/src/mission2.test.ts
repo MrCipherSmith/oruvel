@@ -124,15 +124,19 @@ describe("data set 2", () => {
     expect(m2?.allowedBuildings.map((i) => set2.buildings[i]?.id)).toEqual(expect.arrayContaining(["healer_hut", "mender_yard"]));
   });
 
-  it("compiles the caravan from Naveth: barley, twice a year from the second Sprout, no purse, the first sack a gift", () => {
+  it("compiles the caravan from Naveth: barley, twice a year from the second Sprout, the first sack a gift, and one purse for baskets and pottery", () => {
     const { visitors } = set2.missions[0] ?? {};
     const month = (id: string): number => set2.calendar.months.findIndex((one) => one.id === id);
-    const barley = set2.goods.findIndex((good) => good.id === "barley");
+    const goodAt = (id: string): number => set2.goods.findIndex((good) => good.id === id);
+    const barley = goodAt("barley");
     expect(visitors).toEqual({
       fromYear: 2, fromMonth: month("sprout"), months: [month("sprout"), month("thresh")], waitDays: 24, stayDays: 48, residents: 50,
-      walker: set2.walkers.kinds.length - 1, purseFirst: 0, purseStep: 0, purseMost: 0, buys: [],
+      walker: set2.walkers.kinds.length - 1, purseFirst: 120, purseStep: 0, purseMost: 120,
+      buys: [{ good: goodAt("baskets"), price: 5 }, { good: goodAt("pottery"), price: 6 }],
       wares: [{ kind: "good", price: 4, good: barley, residents: 0, mood: 0, days: 0, load: 60, gift: 20 }],
     });
+    // The yearly order stays the better customer (D_naveth_buys_wares).
+    for (const { good, price } of visitors?.buys ?? []) expect(price * 100).toBeLessThan((set2.goods[good]?.basePrice ?? 0) * (set2.missions[0]?.wareOrder?.pricePercent ?? 0));
     // Dearer than the drover pays for it. Soku Bend pays as much in Naveth, but no town deals with both.
     expect(base.missions[0]?.visitors?.buys.find((row) => row.good === barley)?.price).toBeLessThan(4);
   });
@@ -203,11 +207,11 @@ describe("data set 2: broken data is refused with the path of the fault", () => 
     "an order for goods nobody makes": [mission((d) => { obj(d, "wareOrder")["goods"] = ["linen"]; }), /no allowed building makes "linen"/],
     "an order that starts under its least": [mission((d) => { obj(d, "wareOrder")["firstUnits"] = 10; }), /firstUnits/],
     "a gift bigger than the load": [mission((d) => { item(obj(d, "visitors"), "wares", 0)["gift"] = 61; }), /wares\[0\]\.gift/],
-    "a caravan with a good nobody eats": [mission((d) => { item(obj(d, "visitors"), "wares", 0)["good"] = "baskets"; }), /expected something to eat/],
-    "a purse of a caravan that buys nothing": [mission((d) => { obj(d, "visitors")["purse"] = { first: 1, step: 1, most: 1 }; }), /no use for a purse/],
-    "a caravan that buys and brings no purse": [mission((d) => { obj(d, "visitors")["buys"] = [{ good: "barley", price: 3 }]; }), /visitors\.purse/],
+    "a caravan with a good nobody eats": [mission((d) => { item(obj(d, "visitors"), "wares", 0)["good"] = "clay"; }), /expected something to eat/],
+    "a purse of a caravan that buys nothing": [mission((d) => { obj(d, "visitors")["buys"] = []; }), /no use for a purse/],
+    "a caravan that buys and brings no purse": [mission((d) => { delete obj(d, "visitors")["purse"]; }), /visitors\.purse/],
     "a caravan that sells bread for less than it pays": [mission((d) => { Object.assign(obj(d, "visitors"), { buys: [{ good: "barley", price: 4 }], purse: { first: 1, step: 1, most: 1 } }); }), /must ask more/],
-    "a caravan that neither buys nor sells": [mission((d) => { obj(d, "visitors")["wares"] = []; }), /neither buys nor sells/],
+    "a caravan that neither buys nor sells": [mission((d) => { const visitors = obj(d, "visitors"); Object.assign(visitors, { wares: [], buys: [] }); delete visitors["purse"]; }), /neither buys nor sells/],
     "a caravan led by somebody who keeps to a round": [mission((d) => { obj(d, "visitors")["walker"] = "warden"; }), /visitors\.walker/],
     "families who come untold": [mission((d) => { obj(d, "familyWave")["leadMonths"] = 0; }), /leadMonths/],
     "a plan with better houses than the mission allows": [mission((d) => { obj(obj(obj(d, "referencePlan"), "housing"), "better")["tier"] = "painted_house"; }), /better\.tier/],

@@ -17,10 +17,11 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
+import type { OfferSell, VisitorOffer } from "@rc/sim-core";
 import { closeDeal } from "../actions";
 import { guide, letter, setShopOpen, townLetter } from "../guidance";
 import {
-  buyNote, clearRow, dealNow, hasTens, offerNow, sellNote, shopOpen, stepRow, STEP_TEN, takeAll, typeAmount, visitors, type RowNote, type ShopSide,
+  buyNote, clearRow, dealNow, hasTens, offerNow, purseKey, sellNote, shopOpen, stepRow, STEP_TEN, takeAll, typeAmount, visitors, type RowNote, type ShopSide,
 } from "../shop";
 import * as store from "../store";
 import { num, t, tp } from "../text/runtime";
@@ -197,6 +198,18 @@ function Row({ side, row, id, picture, name, price, why, allKey, note }: RowProp
   );
 }
 
+/** How much of a good there is and what the town needs of it: of household ware also where it lies (D_naveth_buys_wares). */
+function sellWhy(offer: VisitorOffer, sell: OfferSell): string {
+  if (sell.food) return t("shop.sell.why", { store: sell.inStore, eaten: sell.eaten });
+  const [yard, workshops, court] = sell.at;
+  const places = [yard > 0 ? "yard" : "", workshops > 0 ? "workshop" : "", court > 0 ? "court" : ""].filter((place) => place !== "");
+  const where = places.length === 3 ? "mixed" : places.join(".");
+  const needs = !sell.carried ? "none.court" : sell.homes === 0 ? "none" : "homes";
+  return t(`shop.sell.why.ware${sell.inStore === 0 ? ".none" : ""}${sell.forOrder && offer.owed > 0 ? ".order" : ""}`, {
+    store: sell.inStore, owed: offer.owed, where: { key: `shop.where.${where}`, params: { yard, workshops, court } }, needs: { key: `shop.needs.${needs}`, params: { homes: sell.homes } },
+  });
+}
+
 /** What stands for a sum no deal can have. */
 const NO_SUM = "–";
 
@@ -292,8 +305,8 @@ export function Shop() {
                 const good = sample.goods[row];
                 return good === undefined ? null : (
                   <Row
-                    key={good.id} side="sell" row={row} id={good.id} name={t(good.nameKey)} price={sell.price} allKey="shop.all.sell" note={sellNote(offer, deal, row)}
-                    why={t("shop.sell.why", { store: sell.inStore, eaten: sell.eaten })}
+                    key={good.id} side="sell" row={row} id={good.id} name={t(good.nameKey)} price={sell.price} allKey="shop.all.sell" note={sellNote(offer, deal, row, good)}
+                    why={sellWhy(offer, sell)}
                     picture={<Picture src={good.picture} class={styles.picture}><RingsGlyph /></Picture>}
                   />
                 );
@@ -322,7 +335,7 @@ export function Shop() {
         </div>
         <footer class={styles.foot}>
           <div class={styles.purses}>
-            <Purse id="ours" words={t("shop.purse.ours")} before={offer.ours} after={impossible ? null : deal.oursAfter} />
+            <Purse id="ours" words={t(purseKey(offer.ours, impossible ? null : deal.oursAfter))} before={offer.ours} after={impossible ? null : deal.oursAfter} />
             {pays ? <Purse id="theirs" words={t("shop.purse.theirs")} before={offer.theirs} after={impossible ? null : deal.theirsAfter} /> : null}
           </div>
           <div class={styles.answers}>

@@ -66,16 +66,24 @@ describe("migration from save version 14 to 15", () => {
     expect(numbers).toEqual({ ...(oldNumbers as Bag), loadLeft: 0, giftGiven: 0 });
   });
 
-  it("gives a running town of mission 2 exactly what a new one is founded with, and nothing else", async () => {
+  it("gives a running town of mission 2 exactly what a new one was founded with when version 15 came, and nothing else; what the caravan buys since is a command", async () => {
     const before = await docOf(second);
     const after = upgraded(await docOf(second)) as unknown as Bag;
     expect(rest(after)).toEqual(rest(before));
     expect(walkers(after)).toEqual([...walkers(before), "naveth_carter"]);
     const width = 40;
     const map: MapDoc = { id: "migrated", width, height: 20, terrainIds: ["land", "floodplain", "river"], layers: { terrain: new Uint8Array(width * 20), height: new Uint8Array(width * 20).fill(4) } };
-    const fresh = createSim(own, map, own.missions[0] as unknown as MissionDef, 3).serialize() as unknown as Bag;
-    expect(walkers(after)).toEqual(walkers(fresh));
-    expect(visitors(after)).toEqual(visitors(fresh));
+    const mission = own.missions[0];
+    if (mission?.visitors == null) throw new Error("nobody calls on mission 2");
+    const founded = (visitors: object): Bag => createSim(own, map, { ...mission, visitors } as unknown as MissionDef, 3).serialize() as unknown as Bag;
+    const then = founded({ ...mission.visitors, buys: [], purseFirst: 0, purseMost: 0 });
+    expect(walkers(after)).toEqual(walkers(then));
+    expect(visitors(after)).toEqual(visitors(then));
+    // D_naveth_buys_wares: no version of its own, so the page asks for it once.
+    const town = loadSim(own, after as unknown as SaveDoc);
+    town.enqueue({ kind: "letVisitorsBuy" });
+    expect(town.applyCommands().rejected).toEqual([]);
+    expect(visitors(town.serialize() as unknown as Bag)["callers"]).toEqual(visitors(founded(mission.visitors))["callers"]);
   });
 
   it("gives none to a town of mission 2 that is not held to a purse, or whose goods have no barley", async () => {

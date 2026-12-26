@@ -3,7 +3,7 @@
 // it buys, at what price and how much, is the core's; nothing is decided here.
 
 import type { ContentDb, MissionSpec, TextKey } from "@rc/content";
-import { RUIN_RUBBLE, type SimView, type VisitorsAnswer } from "@rc/sim-core";
+import { RUIN_RUBBLE, type SimView, type VisitorsAnswer, type WareOrderAnswer } from "@rc/sim-core";
 import type { VisitorsSample } from "@rc/ui";
 
 import { span } from "./townFacts";
@@ -53,15 +53,24 @@ function granaryStands(content: ContentDb, { buildings }: SimView): boolean {
   return false;
 }
 
+/** Rings for one that Naveth's order pays, with its tenths. */
+const orderPrice = (order: WareOrderAnswer, good: number): number | null => {
+  const row = order.goods.find((entry) => entry.good === good);
+  return row === undefined ? null : row.ringsPerHundred / 100;
+};
+
 export function visitorsSample(content: ContentDb, here: VisitorsAnswer | null, open: boolean, view: SimView, picture: KitPicture = () => null): VisitorsSample | null {
   if (here === null) return null;
   const { offer } = here;
   const caller = callerOf(content, view);
+  const order = view.mission.order();
+  // An order that has all it was promised pays for nothing more.
+  const wants = order !== null && (!order.answered || order.taken > order.sent);
   return {
     stage: here.stage, daysLeft: here.daysLeft, open: open && offer !== null, fromKey: caller.fromKey, face: picture("people", caller.face), offer,
     goods: (offer?.sells ?? []).map((sell) => {
       const good = content.goods[sell.good];
-      return { id: good?.id ?? "", nameKey: good?.nameKey ?? "", picture: good === undefined ? null : picture("goods", good.id) };
+      return { id: good?.id ?? "", nameKey: good?.nameKey ?? "", picture: good === undefined ? null : picture("goods", good.id), ...(sell.forOrder ? { orderPays: wants ? orderPrice(order, sell.good) : null, orderWaits: wants && !order.answered } : {}) };
     }),
     wares: (offer?.buys ?? []).map((buy) => {
       // Without a picture in the kit the interface draws a sign in its place.

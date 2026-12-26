@@ -141,12 +141,19 @@ describe("the caravan from Naveth in the Almanac of mission 2", async () => {
   it("says when it comes, what it brings and that the first sack is a gift, in the numbers of the mission", () => {
     const { visitors } = task;
     if (visitors === null) throw new Error("nobody calls on mission 2");
-    const changed: MissionSpec = { ...task, visitors: { ...visitors, stayDays: 72, residents: 4170, wares: visitors.wares.map((ware) => ({ ...ware, price: 4171, load: 4172, gift: 4173 })) } };
+    const changed: MissionSpec = { ...task, visitors: { ...visitors, stayDays: 72, residents: 4170, purseMost: 4174, wares: visitors.wares.map((ware) => ({ ...ware, price: 4171, load: 4172, gift: 4173 })) } };
     const [ru, en] = (["ru", "en"] as const).map((language) => plainDigits(page(bookOf(own, changed), "treasury.caravan", language)));
-    for (const text of [ru, en]) for (const number of ["4170", "4171", "4172", "4173"]) expect(text).toContain(number);
+    for (const text of [ru, en]) for (const number of ["4170", "4171", "4172", "4173", "4174"]) expect(text).toContain(number);
     expect(ru).toContain("Караван из Навефа");
     expect(en).toContain("The caravan from Naveth");
     expect(page(bookOf(), "treasury.caravan")).not.toContain("Навефа");
+  });
+
+  it("the page of the order names it as the second customer, for less, and only where it buys", () => {
+    const { visitors } = task;
+    if (visitors === null) throw new Error("nobody calls on mission 2");
+    expect(page(bookOf(own, task), "treasury.order", "en")).toContain("beyond the order the caravan from Naveth buys");
+    expect(page(bookOf(own, { ...task, visitors: { ...visitors, buys: [] } }), "treasury.order", "en")).not.toContain("beyond the order");
   });
 });
 

@@ -14,8 +14,8 @@ import type { VisitorsSample } from "../shop";
 import { setLanguage, takeMissingKeys } from "../text/runtime";
 
 const OFFER: VisitorOffer = {
-  theirs: 150, ours: 100,
-  sells: [{ good: 0, price: 3, inStore: 300, eaten: 200, goal: 60, question: 0 }],
+  theirs: 150, ours: 100, owed: 0,
+  sells: [{ good: 0, price: 3, food: true, inStore: 300, at: [300, 0, 0], carried: false, homes: 0, forOrder: false, eaten: 200, goal: 60, question: 0 }],
   buys: [
     { ware: "treat", price: 10, room: 13, residents: 20, mood: 10, days: 48, handsWithout: 0, handsWith: 0, good: -1, load: 0, need: 0 },
     { ware: "pack_animal", price: 60, room: 2, residents: 0, mood: 0, days: 0, handsWithout: 6, handsWith: 4, good: -1, load: 0, need: 0 },
@@ -27,10 +27,16 @@ const HERE: VisitorsSample = {
 };
 /** Naveth's caravan: barley, no purse of its own, nothing it wants (D_naveth_caravan). */
 const NAVETH: VisitorOffer = {
-  theirs: 0, ours: 300, sells: [],
+  theirs: 0, ours: 300, owed: 0, sells: [],
   buys: [{ ware: "good", price: 4, room: 60, residents: 0, mood: 0, days: 0, handsWithout: 0, handsWith: 0, good: 0, load: 60, need: 25 }],
 };
 const FROM_HOME: Partial<VisitorsSample> = { fromKey: "shop.from.naveth", goods: [], wares: [{ nameKey: "good.barley.name", picture: null }] };
+/** The same caravan once it buys household ware (D_naveth_buys_wares), in a town in debt whose baskets lie at the weaver's. */
+const WARE: VisitorOffer["sells"][number] = { good: 17, price: 5, food: false, inStore: 24, at: [0, 24, 0], carried: false, homes: 0, forOrder: false, eaten: 0, goal: 0, question: 0 };
+const WARES: VisitorOffer = { ...NAVETH, theirs: 120, ours: -300, sells: [WARE, { ...WARE, good: 18, price: 6, inStore: 0, at: [0, 0, 0] }] };
+const BUYING: Partial<VisitorsSample> = {
+  ...FROM_HOME, goods: [{ id: "baskets", nameKey: "good.baskets.name", picture: null }, { id: "pottery", nameKey: "good.pottery.name", picture: null }],
+};
 const CARD: HeraldLine = {
   id: 1, topic: "caravan.here", severity: "notice", textKey: "herald.caravan.here", manyKey: null, count: 1, adviceKey: "herald.caravan.here.advice",
   adviceParams: { days: { key: "guide.span.days", count: 48 } }, hasPlace: true, year: 2, monthKey: "calendar.month.thresh", day: 1, news: 1,
@@ -376,6 +382,52 @@ describe("the caravan's shop", () => {
     open({ ...NAVETH, ours: 41 }, FROM_HOME);
     click("shop-good-all");
     expect([box("good").value, note("good")]).toEqual(["10", "The purse is 3 short for one more."]);
+  });
+
+  it("a town in debt sells what lies at the weaver's, and the words say what that does to the debt", () => {
+    mount();
+    open(WARES, BUYING);
+    expect([...find("shop").querySelectorAll("h3")].map((one) => one.textContent)).toEqual(["We sell", "We buy"]);
+    expect(words("shop-row-baskets")).toContain("24 ready: all in the workshops. Nobody takes them to the homes: there is no trading court.");
+    expect(words("shop-purse-ours")).toBe("Purse in debt−300");
+    expect(note("good")).toBe("The purse is in debt: you can buy with what you sell.");
+    expect(note("pottery")).toBe("What is on the road or in the homes is not for sale.");
+    click("shop-baskets-all");
+    expect(box("baskets").value).toBe("24");
+    expect(words("shop-purse-ours")).toBe("Less debt−300−180");
+    click("shop-deal");
+    expect(sent).toEqual([{ kind: "tradeWithVisitors", sell: [{ good: "baskets", units: 24 }], buy: [] }]);
+    open({ ...WARES, ours: -100 }, BUYING);
+    click("shop-baskets-all");
+    expect(words("shop-purse-ours")).toBe("Out of debt−10020");
+    click("shop-later");
+    open({ ...WARES, sells: WARES.sells.map((sell) => ({ ...sell, inStore: 0, at: [0, 0, 0] as const })) }, BUYING);
+    expect(note("good")).toBe("The purse is in debt, and nothing is ready to sell. Baskets or pottery would bring rings.");
+  });
+
+  it("household ware: where it lies, what the homes and the order keep back, and who pays more", () => {
+    const ours = (more: Partial<typeof WARE>, owed = 0, good: Partial<VisitorsSample["goods"][number]> = {}): void =>
+      open({ ...WARES, ours: 50, owed, sells: [{ ...WARE, inStore: 40, at: [40, 0, 0], carried: true, forOrder: true, ...more }] }, { ...BUYING, goods: [{ id: "baskets", nameKey: "good.baskets.name", picture: null, ...good }] });
+    mount();
+    ours({ at: [20, 15, 5], homes: 30 }, 6);
+    expect(words("shop-row-baskets")).toContain("40 ready: 20 in the goods yard, 15 in workshops, 5 in the trading court. The homes need 30. The order waits for 6 more.");
+    click("shop-baskets-all");
+    expect([box("baskets").value, note("baskets")]).toEqual(["4", "That is all the town can spare."]);
+    type("baskets", "7");
+    expect(note("baskets")).toBe("33 left: 3 short of the order.");
+    type("baskets", "12");
+    expect([note("baskets"), shut("shop-deal")]).toEqual(["28 left: 2 short of what the homes need.", false]);
+    ours({ at: [0, 35, 5], homes: 0 });
+    expect(words("shop-row-baskets")).toContain("40 ready: 35 in workshops, 5 in the trading court. The homes have enough for now.");
+    type("baskets", "0");
+    ours({ homes: 60 });
+    expect(note("baskets")).toBe("Nothing to spare: the homes can use it all. You may still sell.");
+    ours({ inStore: 15, at: [15, 0, 0], goal: 20 });
+    expect(note("baskets")).toBe("Better to wait: for 20 in the goods yard the Council pays more.");
+    ours({}, 0, { orderPays: 9.6, orderWaits: true });
+    expect(note("baskets")).toBe("Naveth's order is still open: it pays 9.6 for each.");
+    ours({}, 40, { orderPays: 8, orderWaits: false });
+    expect(note("baskets")).toBe("Naveth's order is still open: it pays 8 for each.");
   });
 
   it("speaks Russian with the forms of the number", () => {

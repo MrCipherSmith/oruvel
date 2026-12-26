@@ -9,13 +9,13 @@ export type {
   DevFillStorageCommand, DevGrantFundsCommand, DevSetNextFloodCommand, LoggedCommand,
   SendWareOrderCommand, SetGoodPolicyCommand, SetSectorOrderCommand, SetTaxStepCommand, SetWageStepCommand, SwitchBuildingCommand, SwitchSectorCommand,
   PlaceBuildingCommand, PlaceLotsCommand, PlacePlotCommand, PlaceRectCommand, PlaceRoadCommand, RebuildCommand, RejectReason, Rejection,
-  AdmitVisitorsCommand, TradeWithVisitorsCommand, TurnBuildingCommand, UndoLastPlacementCommand,
+  AdmitVisitorsCommand, LetVisitorsBuyCommand, TradeWithVisitorsCommand, TurnBuildingCommand, UndoLastPlacementCommand,
 } from "./commands";
 export type {
   BuildingAddedEvent, BuildingBurntEvent, BuildingRebuiltEvent, BuildingRemovedEvent, BuildingTurnedEvent, CouncilGiftEvent, CouncilQuestionAnsweredEvent, CouncilQuestionAskedEvent, CouncilQuestionMetEvent, CouncilQuestionMissedEvent, DevCommandUsedEvent, FireOutEvent,
   FireRiskMarkedEvent, WearMarkedEvent, BuildingCollapsedEvent, HouseSickEvent, HouseWellEvent, TownHealthEvent, TownDiscontentEvent, FireStartedEvent, FloodChangedEvent, FamilyWaveAnnouncedEvent, FamilyWaveCameEvent, FloodForecastEvent, GoalChangedEvent, GoodsStoredEvent,
   HouseAbandonedEvent, HouseTierChangedEvent, KnotChangedEvent, MissionContinuedEvent, MissionWonEvent, MonthSettledEvent, PlotChangedEvent, PlotHarvestedEvent,
-  ResidentsChangedEvent, RoadsChangedEvent, SimEvent, SimEventKind, StoresFullEvent, TownFewEvent, TownLostEvent, TownWantEvent, VisitorsAdmittedEvent, VisitorsArrivedEvent, VisitorsLeftEvent, VisitorsTradedEvent, WareOrderAnsweredEvent, WareOrderAskedEvent, WareOrderClosedEvent, WareOrderSentEvent, WalkerDespawnedEvent, WalkerSpawnedEvent,
+  ResidentsChangedEvent, RoadsChangedEvent, SimEvent, SimEventKind, StoresFullEvent, TownFewEvent, TownLostEvent, TownWantEvent, VisitorsAdmittedEvent, VisitorsArrivedEvent, VisitorsBuyEvent, VisitorsLeftEvent, VisitorsTradedEvent, WareOrderAnsweredEvent, WareOrderAskedEvent, WareOrderClosedEvent, WareOrderSentEvent, WalkerDespawnedEvent, WalkerSpawnedEvent,
 } from "./events";
 export type {
   BuildingsView, CartBlockAnswer, InputBlockAnswer, OutputBlockAnswer, SupplyBlockAnswer, CitySummary, CouncilQuestionAnswer, CouncilStepAnswer, DemolishAnswer, FloodView, GoalAnswer, GridView, HouseAnswer, LedgerAnswer, LedgerLineAnswer,

@@ -8,9 +8,19 @@
 
 import { computed, signal } from "@preact/signals";
 import type { TextKey } from "@rc/content";
-import type { DealQuote, OfferBuy, VisitorOffer, WareKind } from "@rc/sim-core";
+import type { DealQuote, DealSellRow, OfferBuy, OfferSell, VisitorOffer, WareKind } from "@rc/sim-core";
 
 import type { TextParam, TextParams } from "./text/format";
+import { num } from "./text/runtime";
+
+/** A good they buy: `orderPays` holds the rings for one that Naveth's order would still pay, null when it takes none now; `orderWaits`: that order has no answer yet. */
+export interface SoldGood {
+  readonly id: string;
+  readonly nameKey: TextKey;
+  readonly picture: string | null;
+  readonly orderPays?: number | null;
+  readonly orderWaits?: boolean;
+}
 
 export interface VisitorsSample {
   readonly stage: "coming" | "standing" | "leaving";
@@ -25,7 +35,7 @@ export interface VisitorsSample {
   /** What they buy and sell, their purse and ours; null unless they stand. */
   readonly offer: VisitorOffer | null;
   /** A row's good by its id, its name and its picture (null: a drawn sign), in the order of `offer.sells`. */
-  readonly goods: readonly { readonly id: string; readonly nameKey: TextKey; readonly picture: string | null }[];
+  readonly goods: readonly SoldGood[];
   /** The same for `offer.buys`. */
   readonly wares: readonly { readonly nameKey: TextKey; readonly picture: string | null }[];
   /** How long one treat lasts, in words. */
@@ -45,7 +55,7 @@ export const chosenBuy = signal<readonly number[]>([]);
 
 export type ShopSide = "sell" | "buy";
 
-const NO_OFFER: VisitorOffer = { theirs: 0, ours: 0, sells: [], buys: [] };
+const NO_OFFER: VisitorOffer = { theirs: 0, ours: 0, owed: 0, sells: [], buys: [] };
 export const offerNow = computed<VisitorOffer>(() => visitors.value?.offer ?? NO_OFFER);
 
 export type DealQuoter = (offer: VisitorOffer, sell: readonly number[], buy: readonly number[]) => DealQuote;
@@ -126,17 +136,29 @@ export interface RowNote {
 /** What their purse still pays for, once it is this near its end. */
 const NEAR_END = 10;
 
-export function sellNote(offer: VisitorOffer, deal: DealQuote, row: number): RowNote | null {
+/** Household ware: why "all" is none, or who pays more for it (D_naveth_buys_wares). */
+function wareNote(ours: OfferSell, now: DealSellRow, good: SoldGood | undefined): RowNote | null {
+  // The Council's deed is worth more than all they could pay, and the ware stays in the town.
+  if (now.units === 0 && now.all === 0 && ours.goal > 0) return { tone: "plain", key: "shop.spare.step", params: { units: ours.goal } };
+  const pays = good?.orderPays ?? null;
+  const forHomes = ours.inStore <= ours.homes;
+  if (pays !== null && !forHomes && (good?.orderWaits === true || now.all === 0)) return { tone: "plain", key: "shop.order.first", params: { rings: num(pays, { fractionDigits: Number.isInteger(pays) ? 0 : 1 }) } };
+  return now.units === 0 && now.all === 0 ? { tone: "plain", key: "shop.spare.homes" } : null;
+}
+
+export function sellNote(offer: VisitorOffer, deal: DealQuote, row: number, good?: SoldGood): RowNote | null {
   const ours = offer.sells[row];
   const now = deal.sells[row];
   if (ours === undefined || now === undefined) return null;
   if (now.units > now.most) {
-    return now.limit === "store" ? { tone: "over", key: "shop.over.store", params: { count: now.most } } : { tone: "over", key: "shop.over.theirPurse", params: { count: now.most } };
+    return now.limit === "store" ? { tone: "over", key: ours.food ? "shop.over.store" : "shop.over.store.ware", params: { count: now.most } } : { tone: "over", key: "shop.over.theirPurse", params: { count: now.most } };
   }
-  if (now.short !== null) return { tone: "warn", key: `shop.short.${now.short.of}`, params: { left: now.left, units: now.short.units } };
-  if (ours.inStore === 0) return { tone: "plain", key: "shop.store.empty" };
+  if (now.short !== null) return { tone: "warn", key: now.short.of === "goal" && !ours.food ? "shop.short.goal.ware" : `shop.short.${now.short.of}`, params: { left: now.left, units: now.short.units } };
+  if (ours.inStore === 0) return { tone: "plain", key: ours.food ? "shop.store.empty" : "shop.store.empty.ware" };
   const more = now.most - now.units;
   if (now.limit === "theirPurse" && more === 0) return { tone: "plain", key: "shop.limit.theirPurse.none" };
+  const own = ours.food ? null : wareNote(ours, now, good);
+  if (own !== null) return own;
   if (now.units === 0 && now.all === 0) return { tone: "plain", key: "shop.spare.none" };
   if (now.units > 0 && now.limit === "theirPurse" && more < NEAR_END) return { tone: "plain", key: "shop.limit.theirPurse", params: { count: more } };
   if (now.units > 0 && now.units === now.all) return { tone: "plain", key: "shop.spare.all" };
@@ -172,8 +194,11 @@ export function buyNote(offer: VisitorOffer, deal: DealQuote, row: number, treat
   if (good && now.units > ware.load) return { tone: "over", key: "shop.over.load", params: { count: ware.load } };
   if (now.units > ware.room && noGranary && ware.ware !== "treat") return { tone: "over", key: `shop.noGranary.${ware.ware}` };
   if (now.units > ware.room) return { tone: "over", key: `shop.over.room.${ware.ware}`, params: { count: ware.room } };
-  // With nothing to sell, a debt is no matter of a few rings.
-  if (offer.ours < 0 && offer.sells.length === 0 && ware.room > 0) return { tone: now.units > 0 ? "over" : "plain", key: "shop.ours.debt" };
+  // A debt is no matter of a few rings: with nothing sold there is nothing to buy with. What would bring some is said.
+  if (offer.ours < 0 && deal.sold === 0 && ware.room > 0) {
+    const key = offer.sells.length === 0 ? "shop.ours.debt" : offer.sells.some((sell) => sell.inStore > 0) ? "shop.ours.debt.sell" : offer.sells.some((sell) => sell.food) ? "shop.ours.debt" : "shop.ours.debt.none";
+    return { tone: now.units > 0 ? "over" : "plain", key };
+  }
   if (now.units > now.most) return { tone: "over", key: "shop.over.ourPurse", params: { count: -freeRings(offer, deal) } };
   const last = deal.buys.every((other, i) => i <= row || other.units === 0);
   if (now.units > 0 && last && deal.balance < 0 && deal.oursAfter < lowPurse) return { tone: "warn", key: "shop.short.ours", params: { left: deal.oursAfter } };
@@ -184,6 +209,12 @@ export function buyNote(offer: VisitorOffer, deal: DealQuote, row: number, treat
   if (ware.ware === "treat") return null;
   const free = ware.room - now.units;
   return { tone: "plain", key: free === 0 ? "shop.room.pack_animal.last" : now.units > 0 ? "shop.room.pack_animal.more" : "shop.room.pack_animal", params: { count: free } };
+}
+
+/** The name over our purse: a debt is called one, and what the deal does to it (D_naveth_buys_wares). `after` null: nothing that can be had is chosen. */
+export function purseKey(before: number, after: number | null): TextKey {
+  if (before >= 0) return "shop.purse.ours";
+  return after === null || after <= before ? "shop.purse.ours.debt" : after < 0 ? "shop.purse.ours.less" : "shop.purse.ours.clear";
 }
 
 /** What the command takes: the rows with something in them. */

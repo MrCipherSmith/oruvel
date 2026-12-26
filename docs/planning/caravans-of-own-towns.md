@@ -1,6 +1,6 @@
 # Caravans of the player's own towns, and guests from far
 
-Status, 25 December 2026: **approved by the owner; the choices are in section 11. Deliveries 1 and 2 are built** (`D_naveth_caravan`, `D_soku_bend_caravan`; sections 14 and 15 say where they differ from this page). The owner's wish (`D_caravans_of_own_towns`,
+Status, 25 December 2026: **approved by the owner; the choices are in section 11. Deliveries 1 and 2 are built, and Naveth's caravan buys household ware since** (`D_naveth_caravan`, `D_soku_bend_caravan`, `D_naveth_buys_wares`; sections 14 to 16 say where they differ from this page). The owner's wish (`D_caravans_of_own_towns`,
 roadmap M3-43): between the towns the player has finished, caravans go from time to time and trade; more rarely one comes
 from a far country with another culture. The visiting caravan of mission 1 is live (`D_visiting_caravan`,
 `visiting-caravan.md`), and its walker, state, shop and ledger line are reused. A page in Russian for the owner:
@@ -388,3 +388,19 @@ open, each with its reason in the decision entry:
 What delivery 3 finds ready: a town has a list of callers with terms, purse and gift of each; the command `admitVisitors` adds one from
 `laterVisitors` in the mission's data; words, face and wares follow the walker kind. What it has to widen: the memory for one waiting
 caller, and a visit that does not come every year.
+
+## 16. As built: Naveth buys household ware
+
+Built on 26 December 2026 (`D_naveth_buys_wares`, FR-TRAD-13, no new save version). Section 4 and decision 2 of section 11 left the caravan with
+barley alone, so that the yearly order would keep its point. The owner changed this after playing: a town in debt with baskets
+stood before a shop in which nothing could be done. What was feared for the order is met by the price, the purse and by where "All" stops:
+
+- **Baskets at 5, pottery at 6, 120 rings a visit.** The order pays 8 and 9.6. The purse does not grow.
+- **Ware is sold where it lies ready**, in the goods yard, a workshop or a trading court, and the row says where. A town without a yard, whose
+  weaver is full, is the town that needs the caravan most.
+- **"All" leaves what the town needs**: the homes' shelves, the Council's deed, the order that was taken on. It holds nothing back for what the town
+  cannot do: no court, no share for the homes; no store, none for the deed or the order.
+- **A town in debt trades as any other**, and the shop, the Herald and the Almanac say what the rings do to the debt.
+- **A town in progress is given the purchase once** when it is opened, by the command `letVisitorsBuy`, as delivery 2 admitted its caller.
+
+The runs are in the decision entry.

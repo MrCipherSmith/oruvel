@@ -47,7 +47,7 @@ import {
 } from "../systems/mission/question";
 import type { QuestionKind } from "../systems/mission/question";
 import { checkSendOrder } from "../systems/mission/order";
-import { checkAdmit } from "../systems/mission/visitors";
+import { checkAdmit, checkLetBuy } from "../systems/mission/visitors";
 import { STEP_FIELDS, STEP_KINDS, stepCount, stepPaid, stepValue } from "../systems/mission/steps";
 import type { StepKind } from "../systems/mission/steps";
 import { townHasFood, townHasWater, townStage } from "../systems/mission/trouble";
@@ -322,6 +322,8 @@ export interface MissionView {
   callers(): CallerAnswer[];
   /** Null while "admitVisitors" with the caravan of that mission's town would be accepted, else the reason code. */
   canAdmit(from: string): RejectReason | null;
+  /** Null while "letVisitorsBuy" would be accepted, else the reason code. */
+  canLetBuy(): RejectReason | null;
   /** The treat that lasts, or null. */
   treat(): TreatAnswer | null;
   /** The families who are announced to come together, or null. */
@@ -1025,6 +1027,7 @@ export function createView(ctx: SimContext): SimView {
     caller: () => callerKind(ctx),
     callers: () => callerAnswers(ctx),
     canAdmit: (from) => checkAdmit(ctx, from)?.reason ?? null,
+    canLetBuy: () => checkLetBuy(ctx)?.reason ?? null,
     treat: () => treatAnswer(ctx),
     canSendOrder: (good) => checkSendOrder(ctx, good ?? "")?.reason ?? null,
   };

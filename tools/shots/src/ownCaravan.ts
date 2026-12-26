@@ -1,13 +1,15 @@
 // `pnpm shot --own-caravan`: the caravan from the player's own first town, in the browser (decision
 // D_naveth_caravan), on the built page with real clicks and taps. It calls on mission 2 from its second
-// year on, so the walk opens three saves (tools/settler, `own-caravan-scenes`):
+// year on, so the walk opens four saves (tools/settler, `own-caravan-scenes`):
 //
 //   1. the first visit: the carter and two donkeys with sacks come in; a card with the line from home and the gift, whose
-//      barley lies in the granaries; the shop has one side, one row and no purse of theirs; a town in debt cannot buy.
+//      barley lies in the granaries; the shop has both sides and both purses; a town in debt cannot buy with nothing sold.
 //      The note of the finished Naveth is in the store beside the saves, and the card speaks of it
 //   2. a hungry town: it is visited; "what is needed", more than they brought, a purchase; the same town opened
 //      again from its save in the middle of the visit
-//   3. they leave
+//   3. a town in debt whose 24 baskets lie at the weaver's, with no goods yard and no trading court, founded before the
+//      caravan bought anything (D_naveth_buys_wares): it is told that they buy now, and sells all of them
+//   4. they leave
 //
 // In a full window, an upright phone and a low one, the shop in both languages. Pictures in `shots-out/`:
 // own-caravan-*.png. It returns the list of problems.
@@ -31,7 +33,7 @@ const READY_MS = 120_000;
 const NOTE = { year: 4, residents: 512 };
 
 interface Bread { readonly ware: string; readonly price: number; readonly room: number; readonly load: number; readonly need: number }
-interface Facts { readonly here: { readonly stage: string; readonly walker: number; readonly offer: { readonly ours: number; readonly sells: readonly unknown[]; readonly buys: readonly Bread[] } | null } | null }
+interface Facts { readonly here: { readonly stage: string; readonly walker: number; readonly offer: { readonly ours: number; readonly theirs: number; readonly sells: readonly { readonly inStore: number; readonly price: number }[]; readonly buys: readonly Bread[] } | null } | null }
 
 const id = (name: string): string => `[data-testid="${name}"]`;
 const sleep = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
@@ -81,9 +83,9 @@ export async function runOwnCaravanWalk(): Promise<string[]> {
       const odd = await ask<string>("(document.body.innerText.match(/\\[[a-z][A-Za-z0-9_.]+\\]|\\{[A-Za-z0-9]+\\}/g) ?? []).join(' ')");
       if (odd !== "") fail(`${name} shows text keys or unfilled places: ${odd}`);
     };
-    /** The shop inside the window, its foot in sight, nothing cut, one side, and no purse but ours. */
+    /** The shop inside the window, its foot in sight, nothing cut, two sides with three rows, and both purses. */
     const whole = async (where: string): Promise<void> => {
-      for (const name of ["shop", "shop-close", "shop-later", "shop-deal", "shop-purse-ours"]) {
+      for (const name of ["shop", "shop-close", "shop-later", "shop-deal", "shop-purse-ours", "shop-purse-theirs"]) {
         const bad = await ask<string>(`(() => {
           const one = document.querySelector('${id(name)}');
           if (one === null) return "is not there";
@@ -94,8 +96,8 @@ export async function runOwnCaravanWalk(): Promise<string[]> {
       }
       const cut = await ask<string>(`[...document.querySelectorAll('${id("shop")} button, ${id("shop")} li, ${id("shop")} li > span, ${id("shop")} h2, ${id("shop")} header span, ${id("shop")} footer div')].filter((one) => one.scrollWidth > one.clientWidth + 1 && one.clientWidth > 0).map((one) => one.dataset.testid ?? one.className).join(", ")`);
       if (cut !== "") fail(`${where}: cut off in the shop: ${cut}`);
-      const sides = await ask<number[]>(`[document.querySelectorAll('${id("shop")} h3').length, document.querySelectorAll('${id("shop")} li').length, document.querySelectorAll('${id("shop-purse-theirs")}, ${id("shop")} [data-value="theirs"]').length]`);
-      if (sides.join() !== "1,1,0") fail(`${where}: sides, rows and purses of theirs are ${sides.join(", ")}`);
+      const sides = await ask<number[]>(`[document.querySelectorAll('${id("shop")} h3').length, document.querySelectorAll('${id("shop")} li').length]`);
+      if (sides.join() !== "2,3") fail(`${where}: sides and rows are ${sides.join(", ")}`);
     };
     const atSizes = async (name: string, look: (where: string) => Promise<void> = () => Promise.resolve()): Promise<void> => {
       for (const size of SIZES) {
@@ -207,7 +209,10 @@ export async function runOwnCaravanWalk(): Promise<string[]> {
     await sleep(300);
     const then = await facts();
     await start();
-    if (JSON.stringify(await facts()) !== JSON.stringify(then)) fail(`after a reload the caravan is ${JSON.stringify(await facts())}, it was ${JSON.stringify(then)}`);
+    // The clock runs until it is stopped, and a carter may take ware from the yard meanwhile: what lies ready is not compared.
+    const steady = (all: Facts): string => JSON.stringify(all, (key, value: unknown) => (key === "inStore" || key === "at" ? undefined : value));
+    const now = await facts();
+    if (steady(now) !== steady(then)) fail(`after a reload the caravan is ${JSON.stringify(now)}, it was ${JSON.stringify(then)}`);
     await pause();
     await shown("caravan-plate", "the plate of the reopened town");
     // After a load the cards are lines of the Herald's log: this visit's says what its card said.
@@ -227,6 +232,43 @@ export async function runOwnCaravanWalk(): Promise<string[]> {
     await click("shop-good-all");
     console.log(`  the shop: "${await textOf("shop")}"`);
     await atSizes("shop-en", whole);
+    await click("shop-close");
+
+    // ---- A town in debt, its baskets at the weaver's ----
+    await open("own-debt", "RU", [2, 3, 4, 6, 7]);
+    if (!(await stands())) return problems;
+    const owing = await card();
+    console.log(`  the town in debt: "${owing}"`);
+    if (!owing.includes("в долгу") || !owing.includes("120")) fail("the card does not say that they buy from a town in debt, and for how much");
+    await pause();
+    await click("herald-bell");
+    await shown("herald-log", "the Herald's log in the town in debt");
+    if (!(await textOf("herald-log")).includes("теперь покупает корзины и посуду")) fail(`a town in progress is not told that the caravan buys now: "${await textOf("herald-log")}"`);
+    await click("herald-bell");
+    await gone("herald-log", "the Herald's log");
+    await atSizes("debt");
+    const [owed, sale] = [await funds(), (await facts()).here?.offer];
+    console.log(`  the offer: ${JSON.stringify(sale)}`);
+    if (owed > -300 || sale?.sells[0]?.inStore !== 24) fail(`the town in debt has ${String(owed)} rings and ${JSON.stringify(sale)}`);
+    await click("caravan-plate");
+    await shown("shop", "the shop in the town in debt");
+    await atSizes("debt-shop", whole);
+    if (await page.locator(id("shop-baskets-all")).isDisabled()) fail("a town in debt cannot sell its baskets");
+    await click("shop-baskets-all");
+    if ((await page.locator(id("shop-baskets-amount")).inputValue()) !== "24") fail(`"all" chooses ${await page.locator(id("shop-baskets-amount")).inputValue()} baskets of 24`);
+    await atSizes("debt-sold", whole);
+    await click("shop-deal");
+    await gone("shop", "the shop after the sale");
+    await waitFor(`window.__game.funds === ${String(owed + 24 * (sale?.sells[0]?.price ?? 0))}`, "the debt did not shrink by what was sold", 20_000);
+    await shoot("debt-after-1280x800", 900);
+    await open("own-debt", "EN", [2, 3, 4, 6, 7]);
+    if (!(await stands())) return problems;
+    console.log(`  in English: "${await card()}"`);
+    await pause();
+    await click("caravan-plate");
+    await shown("shop", "the shop in the town in debt, in English");
+    await click("shop-baskets-all");
+    await atSizes("debt-en", whole);
     await click("shop-close");
 
     // ---- They leave ----

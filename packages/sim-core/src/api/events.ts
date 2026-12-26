@@ -479,6 +479,16 @@ export interface VisitorsAdmittedEvent {
   readonly month: number;
 }
 
+/** The mission's own caravan buys from now on in a town that was founded before it did. */
+export interface VisitorsBuyEvent {
+  readonly kind: "visitorsBuy";
+  /** It stands in the town at this moment, by the store with this id (-1: it is not here). */
+  readonly standing: boolean;
+  readonly store: number;
+  /** Rings it brings. */
+  readonly purse: number;
+}
+
 /** A caravan stands by a store and can be traded with until the end of `lastDay` (systems/mission/visitors.ts). */
 export interface VisitorsArrivedEvent {
   readonly kind: "visitorsArrived";
@@ -560,6 +570,7 @@ export type SimEvent =
   | FamilyWaveAnnouncedEvent
   | FamilyWaveCameEvent
   | VisitorsAdmittedEvent
+  | VisitorsBuyEvent
   | VisitorsArrivedEvent
   | VisitorsTradedEvent
   | VisitorsLeftEvent

@@ -103,7 +103,7 @@ function ShowLine({ line, testId, then }: { readonly line: HeraldLine; readonly 
     );
   }
   // The caravan leads to its shop, for as long as it stands in the town.
-  if (line.topic === "caravan.here" && visitors.value?.stage === "standing") {
+  if ((line.topic === "caravan.here" || line.topic === "caravan.buys") && visitors.value?.stage === "standing") {
     return (
       <button type="button" class={`${plate.button} ${styles.link}`} data-testid={`${testId}-shop`} onClick={() => {
         setShopOpen(true);

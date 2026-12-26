@@ -198,6 +198,15 @@ export interface AdmitVisitorsCommand {
   readonly from: string;
 }
 
+/**
+ * Lets the mission's own caravan buy in a town that was founded before it did (systems/mission/visitors.ts, "A
+ * caravan that begins to buy"). The page gives it when it opens such a town; the goods, the prices and the purse are
+ * this mission's own data. Accepted once.
+ */
+export interface LetVisitorsBuyCommand {
+  readonly kind: "letVisitorsBuy";
+}
+
 // Developer commands (FR-SAVE-16). They exist for tests and developer builds and are not
 // reachable from the release interface. The first one a city accepts marks its state for
 // good: `SimView.devCommandsUsed` is true from then on and nothing clears it.
@@ -241,7 +250,7 @@ export type Command =
   | RebuildCommand | TurnBuildingCommand | ContinueMissionCommand | AnswerQuestionCommand
   | SetTaxStepCommand | SetWageStepCommand | SetSectorOrderCommand | SwitchSectorCommand | SwitchBuildingCommand
   | SetGoodPolicyCommand
-  | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand
+  | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand | LetVisitorsBuyCommand
   | DevCommand;
 export type CommandKind = Command["kind"];
 
@@ -322,6 +331,7 @@ export const REJECT_REASONS = [
   "reject.visitors.theirPurse",
   "reject.visitors.ourPurse",
   "reject.visitors.admitted",
+  "reject.visitors.buying",
 ] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number] & TextKey;
 
@@ -521,6 +531,8 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
       const from = raw["from"];
       return typeof from === "string" ? Object.freeze({ kind: "admitVisitors", from }) : "reject.command.malformed";
     }
+    case "letVisitorsBuy":
+      return Object.freeze({ kind: "letVisitorsBuy" });
     case "devGrantFunds": {
       const amount = raw["amount"];
       if (!isInt32(amount)) return "reject.command.malformed";

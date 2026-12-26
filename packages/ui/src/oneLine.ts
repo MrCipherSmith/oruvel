@@ -30,7 +30,7 @@ const NOTHING: NewsPlace = { kind: "none" };
  * News that is no warning and yet has the line when nothing else wants it: somebody stands in the town for a few weeks and
  * waits for the player, or a new caravan will come from now on, which is told once in a town's life and nowhere else.
  */
-const WAITING: ReadonlySet<string> = new Set(["caravan.here", "caravan.road"]);
+const WAITING: ReadonlySet<string> = new Set(["caravan.here", "caravan.road", "caravan.buys"]);
 
 /**
  * Who has the place, in this order: a danger, or the card the player opened (of two, the one

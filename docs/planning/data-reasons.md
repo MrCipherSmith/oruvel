@@ -131,6 +131,15 @@ D_naveth_caravan, and in `caravans-of-own-towns.md`, section 5.
 | the need: residents x (months to the next harvest + 1) / 10, less all food in stores, stalls, on the road and in larders | the reserve of the shop of mission 1, seen from the other side. All food counts, also what a house already holds, so that "what is needed" never sells what the town has |
 | a hungry town is visited, a thirsty or burning one is not | bread helps against hunger; against thirst and fire it would only stand in the way |
 
+What it buys since D_naveth_buys_wares (`visitors.buys`, `visitors.purse`), provisional as well; the runs are in that entry:
+
+| Value | Reason |
+|---|---|
+| baskets at 5, pottery at 6 | half the base price (10 and 12). The yearly order pays 80 % of it, 8 and 9.6, so whoever can wait for the order does better by three fifths, and the caravan stays the second customer. Still more than a basket costs in wages: a weaver's 5 hands and the reed camp cost some 80 rings a year for 120 baskets |
+| 120 rings a visit, always | 24 baskets, what one weaver holds when it is full: the ware of a workshop that has come to a stand buys two fifths of the deepest debt back in one visit. Two visits bring 240 a year, a tenth of what a finished town takes in tax, and less than half of what one weaver could make: a second workshop finds no buyer here |
+| the purse does not grow | the drover's grows to draw a town into trade. Here growing would make the caravan a market beside the order |
+| the homes' need: 4 months of what the residents use, less what their shelves hold | the shelves are full at four months (`larderMaxMonths`), so nothing beyond that would be taken into a home |
+
 ## The caravan from Soku Bend in a won Naveth (D_soku_bend_caravan)
 
 The values stand in `missions/m01_first_furrow/mission.json` (`laterVisitors`). All are provisional. The runs are in `decisions.md`,

@@ -240,6 +240,20 @@ describe("save fixtures", () => {
     expect(view.mission.visitors()?.offer).toMatchObject({ sells: [], buys: [{ ware: "good", good: barley, load: numbers.loadLeft }] });
   });
 
+  it("a caravan that stands in a town of version 15 can be let buy (D_naveth_buys_wares): it has its purse at once, and the town goes on from its save", async () => {
+    const file = read("v15-mission-2.rcsave");
+    const own = must(await contentOfFile(file, compression));
+    const sim = loadSim(own, must(await openForTools(file, { compression })).doc);
+    expect(sim.view.mission.canLetBuy()).toBeNull();
+    sim.enqueue({ kind: "letVisitorsBuy" });
+    expect(sim.applyCommands().rejected).toEqual([]);
+    // What the town paid for the 15 of barley is in it as well.
+    expect(sim.view.mission.visitors()?.offer).toMatchObject({ theirs: 120 + 15 * 4, sells: [{ price: 5 }, { price: 6 }] });
+    const again = loadSim(own, sim.serialize());
+    for (const one of [sim, again]) for (let i = 0; i < 2000; i++) one.step();
+    expect(again.hash()).toBe(sim.hash());
+  });
+
   it("the finished Naveth uses what version 16 added: two callers, the second here with a deal behind them, the first waiting outside", async () => {
     const report = must(await checkFixture(read("v16-naveth-visited.rcsave"), content, compression));
     const { callers, numbers } = report.sim.serialize().systems.visitors;

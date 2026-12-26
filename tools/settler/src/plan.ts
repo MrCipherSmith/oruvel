@@ -173,18 +173,21 @@ export interface SettlerPlan {
 }
 
 /** The towns of check 2 (docs/planning/campaign-mechanics.md 6.6), by name. */
-export const CROWN_VARIANTS = ["normal", "no-order", "huts", "all-on-lots", "highest-tax", "highest-tax-kept", "no-room"] as const;
+export const CROWN_VARIANTS = ["normal", "no-order", "huts", "all-on-lots", "highest-tax", "highest-tax-kept", "no-room", "workshops"] as const;
 export type CrownVariant = (typeof CROWN_VARIANTS)[number];
 /** The steepest tax step, and the lots of a town that is full before the families who come together do. */
 const STEEPEST_TAX = 4;
 /** Years after which a steward has seen that no house rises under it. */
 const STEEP_YEARS = 2;
 const FEW_LOTS = 28;
+const MANY: readonly string[] = ["reed_camp", "basket_weaver"];
+const MANY_TIMES = 3;
 
 /**
  * A mission 2 plan as shipped or as one of the towns it is compared with: no order ever taken on;
  * huts without a workshop; every ring on lots in the first two days, then played with sense; the
- * steepest tax from the first day, for two years or for good; and a town too small for the families who come together.
+ * steepest tax from the first day, for two years or for good; a town too small for the families who come together;
+ * and one that builds the craft of baskets three times over, for the caravan that buys them (D_naveth_buys_wares).
  */
 export function crownVariant(plan: SettlerPlan, variant: CrownVariant): SettlerPlan {
   switch (variant) {
@@ -200,6 +203,7 @@ export function crownVariant(plan: SettlerPlan, variant: CrownVariant): SettlerP
     case "highest-tax": return { ...plan, taxStep: STEEPEST_TAX, taxStepYears: STEEP_YEARS };
     case "highest-tax-kept": return { ...plan, taxStep: STEEPEST_TAX };
     case "no-room": return { ...plan, lots: { ...plan.lots, max: FEW_LOTS } };
+    case "workshops": return { ...plan, chains: (plan.chains ?? []).map((entry) => (MANY.includes(entry.building) ? { ...entry, residentsEach: Math.max(1, Math.trunc(entry.residentsEach / MANY_TIMES)), most: entry.most * MANY_TIMES } : entry)) };
   }
 }
 

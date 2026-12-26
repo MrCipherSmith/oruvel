@@ -452,3 +452,9 @@ This repository starts from one commit, so the earlier steps are listed here onc
   the evening builder's town waited longer with it. No new saved state; the golden replay of mission 2 made anew for the
   vendors' ways alone. D-12 and D-13 followed on the new look: "undo" has room for its words at 800x600, and no sign's words
   lie over the reason why something was not done (`pnpm shot --keys --only narrow`).
+- Naveth's caravan buys baskets and pottery on `feat/naveth-buys-wares` (`D_naveth_buys_wares`, FR-TRAD-13), after the owner could sell nothing in a town in debt.
+  Ware is sold where it lies ready, out of a full workshop too, at 5 and 6 rings from a purse of 120 a visit; "All" leaves what the homes, the
+  Council's deed and the order need. A town in progress gets it once, by the command `letVisitorsBuy`; the save version stays 16. The golden replay of
+  mission 2 changed by its data alone. A town the owner sent sells its 24 baskets at the next visit and comes from -300 to -180 rings; without more
+  hands and tax it falls back within two years. Over 20 towns a plan the victory comes when it came before, and workshops built for the caravan
+  win no more towns. The walk `pnpm shot --own-caravan` has a town in debt now.

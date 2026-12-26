@@ -193,6 +193,69 @@ describe("the caravan from Naveth (D_naveth_caravan)", async () => {
     expect(homeKey(other)).toBe(homeKey(one));
   });
 
+  // ---- it buys household ware (D_naveth_buys_wares)
+  const pots = own.goods.findIndex((good) => good.id === "pottery");
+  const baskets = own.goods.findIndex((good) => good.id === "baskets");
+  const buying = { ...terms, purseFirst: 120, purseMost: 120, buys: [{ good: baskets, price: 5 }, { good: pots, price: 6 }] };
+  /** The same town with a weaver that has these baskets, and this purse, a visit under way. */
+  function withBaskets(units: number, funds: number, visitors: object = buying): Shell {
+    const sim = town(own, visitors, { id: "m02_clay_and_reed", rescueGift: 0, debtLimit: -300 });
+    sim.enqueue({ kind: "placeBuilding", building: "basket_weaver", x: 5, y: 9 });
+    expect(sim.applyCommands().rejected).toEqual([]);
+    const doc = sim.serialize();
+    doc.city.funds = funds;
+    const cells = doc.stores.stock;
+    const slot = Array.from(sim.view.buildings.x).findIndex((x, i) => x === 5 && sim.view.buildings.y[i] === 9);
+    Object.assign(cells, { slots: Int32Array.from([...cells.slots, slot]), columns: Uint8Array.from([...cells.columns, baskets]), values: Uint16Array.from([...cells.values, units]) });
+    return shell(loadSim(own, doc), own);
+  }
+  const traded = (one: Shell) => one.cards().find((card) => card.topic === "caravan.traded");
+  const SELL = (units: number): Command => ({ kind: "tradeWithVisitors", sell: [{ good: "baskets", units }], buy: [] });
+
+  it("its card tells a town in debt that it buys, and the line after the deal what is still owed, or that nothing is", () => {
+    const one = withBaskets(24, -200);
+    one.arrived();
+    const before = one.sample().visitors?.offer?.ours ?? 0;
+    expect(before).toBeLessThan(-100);
+    expect(here(one)).toMatchObject({ adviceKey: "herald.caravan.here.naveth.advice.gift.wares", adviceParams: { gift: 20, wares: { key: "herald.caravan.wares.debt", params: { purse: 120 } } } });
+    expect(one.sample().visitors?.offer?.sells[0]).toMatchObject({ inStore: 24, at: [0, 24, 0] });
+    one.loop.enqueue(SELL(20));
+    one.run(1);
+    expect(traded(one)).toMatchObject({ textKey: "herald.caravan.traded.sold", textParams: { units: 20, sold: 100 }, adviceKey: "herald.caravan.got.debt", adviceParams: { debt: -before - 100 } });
+    const near = withBaskets(24, 60);
+    near.arrived();
+    const owed = near.sample().visitors?.offer?.ours ?? 0;
+    expect(near.sample().visitors?.goods[0]).toMatchObject({ id: "baskets" });
+    expect(here(near)?.adviceParams?.["wares"]).toMatchObject({ key: owed < 0 ? "herald.caravan.wares.debt" : "herald.caravan.wares.spare" });
+  });
+
+  it("out of debt is said once it is so; a town with no ware hears nothing of it", () => {
+    const one = withBaskets(24, -50);
+    one.arrived();
+    const before = one.sample().visitors?.offer?.ours ?? 0;
+    expect([before < 0, before > -120]).toEqual([true, true]);
+    one.loop.enqueue(SELL(24));
+    one.run(1);
+    expect(traded(one)).toMatchObject({ adviceKey: "herald.caravan.got.clear" });
+    const empty = shell(town(own, buying), own);
+    empty.arrived();
+    expect(here(empty)?.adviceKey).toBe("herald.caravan.here.naveth.advice.gift");
+  });
+
+  it("a town in progress is told once that the caravan buys now: on its way in the month it comes, or standing by the granary", () => {
+    const one = withBaskets(24, -200, terms);
+    one.loop.enqueue({ kind: "letVisitorsBuy" });
+    one.run(1);
+    expect(one.cards().find((card) => card.topic === "caravan.buys")).toMatchObject({ severity: "notice", hasPlace: false, adviceKey: "herald.caravan.buys.advice", adviceParams: { purse: 120 } });
+    const late = withBaskets(24, -200, terms);
+    late.arrived();
+    late.loop.enqueue({ kind: "letVisitorsBuy" });
+    late.run(1);
+    const all = late.cards().flatMap((card) => [card, ...(card.others ?? [])]);
+    expect(all.find((card) => card.topic === "caravan.buys")).toMatchObject({ hasPlace: true, adviceKey: "herald.caravan.buys.advice.here" });
+    expect(late.sample().visitors?.offer).toMatchObject({ theirs: 120, sells: [{ inStore: 24 }, { inStore: 0 }] });
+  });
+
   it("the carter's panel names their town", () => {
     const one = shell(town(own, terms), own);
     one.arrived();
@@ -290,7 +353,7 @@ describe("its words", () => {
       const catalogue = textCatalogues[language];
       const { t } = createFormatter(language, catalogue, (key) => void missing.push(key));
       const days = { key: "guide.span.days", count: 21 };
-      const params = { days, units: 12, sold: 36, bought: 70, rings: 200, first: "x", year: 2, people: days, step: days, most: days, hands: { key: "shop.hands", count: 4 }, without: 6, good: "x", count: 4, of: 6, home: "x", gift: 20, second: "x", month: "x", other: "x" };
+      const params = { days, units: 12, sold: 36, bought: 70, rings: 200, first: "x", year: 2, people: days, step: days, most: days, hands: { key: "shop.hands", count: 4 }, without: 6, good: "x", count: 4, of: 6, home: "x", gift: 20, second: "x", month: "x", other: "x", purse: 120, debt: 180, wares: "x" };
       const keys = Object.keys(catalogue).filter((key) => /^(herald\.caravan|book\.treasury\.caravan|book\.fig\.caravan|ui\.people\.treat|ui\.inspector\.store\.donkey|ui\.confirm\.demolish\.donkey)/.test(key));
       expect(keys.length).toBeGreaterThan(45);
       for (const key of keys) expect(t(key, params), key).not.toMatch(/[{}[\]]/);

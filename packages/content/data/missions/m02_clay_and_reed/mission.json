@@ -77,14 +77,15 @@
     "pricePercent": 80
   },
   "visitors": {
-    "_note": "Naveth's caravan (decision D_naveth_caravan; docs/planning/caravans-of-own-towns.md). Copied into the town at its founding. The reasons of the numbers are in docs/planning/data-reasons.md.",
+    "_note": "Naveth's caravan (decisions D_naveth_caravan and, for what it buys, D_naveth_buys_wares; docs/planning/caravans-of-own-towns.md). Copied into the town at its founding; a town founded before it bought anything is given the purse and the goods by the command letVisitorsBuy. The reasons of the numbers are in docs/planning/data-reasons.md.",
     "first": { "year": 2, "month": "sprout" },
     "months": ["sprout", "thresh"],
     "waitDays": 24,
     "stayDays": 48,
     "residents": 50,
     "walker": "naveth_carter",
-    "buys": [],
+    "purse": { "first": 120, "step": 0, "most": 120 },
+    "buys": [{ "good": "baskets", "price": 5 }, { "good": "pottery", "price": 6 }],
     "wares": [{ "kind": "good", "good": "barley", "price": 4, "load": 60, "gift": 20 }]
   },
   "familyWave": { "families": 10, "atResidents": 300, "leadMonths": 3 },
