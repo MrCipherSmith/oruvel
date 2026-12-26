@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { textCatalogues } from "@rc/content";
-import { keeperTexts } from "@rc/content/keepers";
+import { loadAllTexts } from "@rc/content";
 import { routeTexts } from "@rc/content/routes";
 import { describe, expect, it } from "vitest";
 
@@ -21,10 +20,10 @@ const shipped = Object.entries(allSources).filter(
   ([file]) => !file.endsWith(".test.ts") && !file.endsWith(".d.ts") && !file.startsWith("./"),
 );
 
-/** What the package may say: the shared texts, and those of the Keepers, which come with the first mission that has some. */
-const shippedTexts = { ...textCatalogues.ru, ...keeperTexts.ru, ...routeTexts.ru };
+/** What the package may say: the shared texts, and those that come with a mission (the Keepers, great works). Partner towns and requests have words before a mission of the game has them. */
+const shippedTexts = { ...(await loadAllTexts()).ru, ...routeTexts.ru };
 const show = (findings: readonly Finding[]): string[] => findings.map((f) => `${f.file}:${f.line} ${f.rule}: ${f.detail}`);
-const scan = (file: string, text: string): string[] => scanSource(file, text, textCatalogues.ru).map((f) => f.rule);
+const scan = (file: string, text: string): string[] => scanSource(file, text, shippedTexts).map((f) => f.rule);
 
 describe("interface source guard", () => {
   it("finds the component files", () => {

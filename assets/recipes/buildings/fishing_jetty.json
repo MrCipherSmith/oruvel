@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "id": "fishing_jetty",
+  "category": "buildings",
+  "footprint": [2, 2],
+  "note": "Fishing jetty (PRD 8.3, mission 3). A plank jetty on dark posts runs over a strip of river water; a tall net frame stands at its end with the net hung to dry, split fish hang on a low rack ashore, and a reed-roofed hut keeps the baskets. Silhouette cues: the net frame, taller than the hut, and the row of posts in blue water. No awning: it is a workplace, not a shop.",
+  "attach": {
+    "door": [-0.55, 0, 1]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 1.9, "d": 1.9, "h": 0.04}, "slots": {"side": "rock_umber", "top": "soil_wet"}, "note": "yard"},
+    {"part": "block", "at": [0.38, 0.04, -0.5], "params": {"w": 1.1, "d": 0.86, "h": 0.04}, "slots": {"side": "marsh_olive", "top": "river_clear"}, "note": "river water beside the bank"},
+    {"part": "block", "at": [0.4, 0.2, -0.42], "params": {"w": 0.42, "d": 1.0, "h": 0.06}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "note": "planks of the jetty"},
+    {"part": "block", "at": [0.17, 0.04, -0.88], "params": {"w": 0.08, "d": 0.08, "h": 0.42}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "note": "post"},
+    {"part": "block", "at": [0.63, 0.04, -0.88], "params": {"w": 0.08, "d": 0.08, "h": 0.42}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "note": "post"},
+    {"part": "block", "at": [0.17, 0.04, -0.4], "params": {"w": 0.08, "d": 0.08, "h": 0.34}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "note": "post"},
+    {"part": "block", "at": [0.63, 0.04, -0.4], "params": {"w": 0.08, "d": 0.08, "h": 0.34}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "note": "post"},
+    {"part": "frame", "at": [0.4, 0.26, -0.72], "params": {"w": 0.98, "h": 1.18, "t": 0.07, "hang": 0}, "note": "net frame"},
+    {"part": "block", "at": [0.05, 0.62, -0.72], "params": {"w": 0.04, "d": 0.04, "h": 0.76}, "slots": {"side": "linen_undyed", "top": "linen_undyed"}, "note": "net hung to dry, long cords"},
+    {"part": "block", "at": [0.22, 0.62, -0.72], "params": {"w": 0.04, "d": 0.04, "h": 0.76}, "slots": {"side": "linen_undyed", "top": "linen_undyed"}, "note": "net hung to dry, long cords"},
+    {"part": "block", "at": [0.4, 0.62, -0.72], "params": {"w": 0.04, "d": 0.04, "h": 0.76}, "slots": {"side": "linen_undyed", "top": "linen_undyed"}, "note": "net hung to dry, long cords"},
+    {"part": "block", "at": [0.58, 0.62, -0.72], "params": {"w": 0.04, "d": 0.04, "h": 0.76}, "slots": {"side": "linen_undyed", "top": "linen_undyed"}, "note": "net hung to dry, long cords"},
+    {"part": "block", "at": [0.75, 0.62, -0.72], "params": {"w": 0.04, "d": 0.04, "h": 0.76}, "slots": {"side": "linen_undyed", "top": "linen_undyed"}, "note": "net hung to dry, long cords"},
+    {"part": "block", "at": [0.4, 0.68, -0.7], "params": {"w": 0.8, "d": 0.04, "h": 0.04}, "slots": {"side": "linen_undyed", "top": "linen_undyed"}, "note": "net, cross cords"},
+    {"part": "block", "at": [0.4, 0.88, -0.7], "params": {"w": 0.8, "d": 0.04, "h": 0.04}, "slots": {"side": "linen_undyed", "top": "linen_undyed"}, "note": "net, cross cords"},
+    {"part": "block", "at": [0.4, 1.08, -0.7], "params": {"w": 0.8, "d": 0.04, "h": 0.04}, "slots": {"side": "linen_undyed", "top": "linen_undyed"}, "note": "net, cross cords"},
+    {"part": "block", "at": [0.4, 1.28, -0.7], "params": {"w": 0.8, "d": 0.04, "h": 0.04}, "slots": {"side": "linen_undyed", "top": "linen_undyed"}, "note": "net, cross cords"},
+    {"part": "block", "at": [0.12, 0.58, -0.72], "params": {"w": 0.08, "d": 0.09, "h": 0.1}, "slots": {"side": "rock_umber", "top": "rock_umber"}, "note": "net weight"},
+    {"part": "block", "at": [0.4, 0.58, -0.72], "params": {"w": 0.08, "d": 0.09, "h": 0.1}, "slots": {"side": "rock_umber", "top": "rock_umber"}, "note": "net weight"},
+    {"part": "block", "at": [0.68, 0.58, -0.72], "params": {"w": 0.08, "d": 0.09, "h": 0.1}, "slots": {"side": "rock_umber", "top": "rock_umber"}, "note": "net weight"},
+    {"part": "battered_wall", "at": [-0.55, 0.04, -0.45], "params": {"w": 0.72, "d": 0.8, "h": 0.52}, "note": "basket hut"},
+    {"part": "ridge_roof", "at": [-0.55, 0.56, -0.45], "params": {"w": 0.8, "d": 0.88, "h": 0.34, "courses": 2, "door": 0, "pole": 0}, "note": "reed roof"},
+    {"part": "doorway", "at": [-0.55, 0.04, -0.05], "params": {"w": 0.24, "h": 0.36, "depth": 0.07, "frame": 0.05}},
+    {"part": "frame", "at": [-0.4, 0.04, 0.55], "params": {"w": 0.86, "h": 0.5, "t": 0.06, "hang": 0}, "note": "fish rack"},
+    {"part": "block", "at": [-0.66, 0.3, 0.55], "params": {"w": 0.1, "d": 0.05, "h": 0.22}, "slots": {"side": "river_silt", "top": "linen_undyed"}, "note": "split fish"},
+    {"part": "block", "at": [-0.49, 0.3, 0.55], "params": {"w": 0.1, "d": 0.05, "h": 0.22}, "slots": {"side": "river_silt", "top": "linen_undyed"}, "note": "split fish"},
+    {"part": "block", "at": [-0.32, 0.3, 0.55], "params": {"w": 0.1, "d": 0.05, "h": 0.22}, "slots": {"side": "river_silt", "top": "linen_undyed"}, "note": "split fish"},
+    {"part": "block", "at": [-0.15, 0.3, 0.55], "params": {"w": 0.1, "d": 0.05, "h": 0.22}, "slots": {"side": "river_silt", "top": "linen_undyed"}, "note": "split fish"},
+    {"part": "basket", "at": [0.36, 0.04, 0.42], "params": {"r": 0.16, "h": 0.18, "segs": 6}, "slots": {"load": "river_silt"}, "note": "the morning's catch"},
+    {"part": "basket", "at": [0.68, 0.04, 0.66], "params": {"r": 0.14, "h": 0.16, "segs": 6}, "slots": {"load": "opening_dark"}, "note": "empty basket"}
+  ]
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { textCatalogues } from "./base";
+import { loadAllTexts } from "./forMission";
 import { compileVoice, compileVoiceFiles, loadVoice, loadVoiceFiles, rawVoice, rawVoiceFiles, voiceFileOf } from "./voice";
 
 const raw = rawVoice as Record<string, unknown>;
@@ -29,10 +29,11 @@ describe("voice tunables", () => {
     }
   });
 
-  it("every line has its words in both catalogues", () => {
+  it("every line has its words in both catalogues", async () => {
+    const texts = await loadAllTexts();
     for (const line of loadVoice().lines) {
-      expect(textCatalogues.ru[line.textKey], line.textKey).toBeTypeOf("string");
-      expect(textCatalogues.en[line.textKey], line.textKey).toBeTypeOf("string");
+      expect(texts.ru?.[line.textKey], line.textKey).toBeTypeOf("string");
+      expect(texts.en?.[line.textKey], line.textKey).toBeTypeOf("string");
     }
   });
 

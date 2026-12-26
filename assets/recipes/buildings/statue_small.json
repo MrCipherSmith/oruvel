@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "statue_small",
+  "category": "buildings",
+  "footprint": [1, 1],
+  "note": "Standing stone (PRD 8.3 small statue, mission 3; it makes a street better to live in). A tall, slightly tapered slab of chalkstone set upright on a stepped foot, with a knotted cord in madder tied round it and a ring of flowers. It carries no face, no sign and no notches: a notched stone is the emblem of one Keeper. Silhouette cue: one pale upright shape on a square foot.",
+  "parts": [
+    {"part": "block", "params": {"w": 0.9, "d": 0.9, "h": 0.04}, "slots": {"side": "mud_brick_dark", "top": "lime_wash_shade"}, "note": "pad"},
+    {"part": "block", "at": [0, 0.04, -0.36], "params": {"w": 0.78, "d": 0.1, "h": 0.06}, "slots": {"side": "palm_green", "top": "blossom_pink"}, "note": "flower bed"},
+    {"part": "block", "at": [0, 0.04, 0.36], "params": {"w": 0.78, "d": 0.1, "h": 0.06}, "slots": {"side": "palm_green", "top": "blossom_pink"}, "note": "flower bed"},
+    {"part": "block", "at": [-0.36, 0.04, 0], "params": {"w": 0.1, "d": 0.58, "h": 0.06}, "slots": {"side": "palm_green", "top": "blossom_pink"}, "note": "flower bed"},
+    {"part": "block", "at": [0.36, 0.04, 0], "params": {"w": 0.1, "d": 0.58, "h": 0.06}, "slots": {"side": "palm_green", "top": "blossom_pink"}, "note": "flower bed"},
+    {"part": "stepped_block", "at": [0, 0.04, 0], "params": {"w": 0.54, "d": 0.54, "h": 0.24, "steps": 2, "inset": 0.07}, "note": "foot"},
+    {"part": "battered_wall", "at": [0, 0.28, 0], "params": {"w": 0.34, "d": 0.26, "h": 1.0, "batter": 0.06, "top": 1, "band": 0.08, "bandAt": 0.62}, "slots": {"wall": "chalkstone_shade", "band": "accent_madder", "top": "chalkstone_pale"}, "note": "the stone, with a cord tied round it"},
+    {"part": "block", "at": [0.05, 0.62, 0.14], "params": {"w": 0.05, "d": 0.05, "h": 0.28}, "slots": {"side": "accent_madder", "top": "accent_madder"}, "note": "end of the cord"},
+    {"part": "block", "at": [0.05, 0.56, 0.14], "params": {"w": 0.08, "d": 0.07, "h": 0.08}, "slots": {"side": "accent_madder", "top": "gold_leaf"}, "note": "its knot"}
+  ]
+}

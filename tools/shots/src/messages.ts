@@ -57,8 +57,9 @@ export async function walkMessages({ page, at, fail, shoot, pause, waitFor, gran
   await away();
   await ask<null>(`(${WATCH_CARDS}, null)`);
   if (!(await waitFor("a card of the Herald", async () => (await count(id("herald-card"))) > 0))) return;
-  await shoot("messages-card");
+  // Read before the picture: on a slow machine that takes longer than the card stands.
   const before = await bell();
+  await shoot("messages-card");
   if (!(await waitFor("a card that nobody touches to go", async () => (await seen()).seen.length > 0, 30_000))) return;
   await sleep(1000);
   const alone = (await seen()).seen[0] as SeenCard;

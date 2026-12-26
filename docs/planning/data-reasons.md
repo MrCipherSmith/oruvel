@@ -195,6 +195,13 @@ How they were weighed is in `families-and-ages.md`, sections 3 and 6; the runs a
 | hands between 85 and 110 percent | a wave of births is felt and takes one hand in seven at most |
 | newcomers: five families by turns | if all were young the town would grow old in one year |
 | a town that says yes: 19 children, 17 old in a hundred, the old over 9 years | dealt over houses and years by two strides; the hands of the day stay within 2 percent |
+| a name is waited for 1 year | long enough to be found in play, short enough that the child is not a year of life without one. A guess |
+| the cord grows every 7 years, 4 lengths | full after 22 years, a little before the towns that were played longest (27). More lengths cannot be told apart at the default zoom |
+| nine names, three offered by turns | three fit in one row of a phone; nine so that three towns in a row are asked differently |
+
+Picture only, in `street-life.json` and `figures.json`: an old person takes 16 ticks a tile where others take 10 (visibly slower, and still there and back in
+one outing), goes to a garden (50), to a neighbour (25) or to talk (25), and is drawn at 94 percent of a grown person's height. All are guesses, looked at in pictures.
+
 ## The Keepers' day, offering and boons (`keepers.json`, D_keepers_day)
 
 The note of the file names the reasons in short; the tables are in `keepers.md`, 2.9 to 2.11. Measured with `pnpm --filter @rc/settler keeper-ways`, twelve years, seeds 1 to 5.
@@ -210,3 +217,20 @@ The note of the file names the reasons in short; the tables are in `keepers.md`,
 | Reading 80, at 5 cords 100 | the PRD's ten points; always right in the place of the PRD's milder flood (`keepers.md`, 9). Not seen in the settler's sums: he does not plan by the Reading |
 | sickness 50 | the PRD's half. Tested, but its worth to a town was not measured apart |
 | `silentMood` −4 | the PRD's, once. No seed of the way *neglect* had fewer residents after ten years than without Keepers; on average 1.4% more |
+## Mission 3, Tehal, and great works (D_works, D_mission_3)
+
+The notes of `works.json`, `missions/m03_keepers_hill/own.json`, `mission.json` and `settler-plan.json` name the reasons in short. The sums on paper, the year of the hands and
+what was tried on the draft are in `mission-3/reasons.md`. Measured with `pnpm --filter @rc/settler great`, thirteen years, seeds 1 to 10.
+
+| Value | Reason |
+|---|---|
+| purse 1,200, debt to -500 | a kinder start than mission 2, which has 800 and -300. With 1,000 the draft was in debt in two of the first three years. Lowest purse measured on the real rules: -295 to -371 |
+| flood weights 0 / 25 / 45 / 25 / 0 | Low is common enough to be known before the turn; the two ends of the ladder belong to later missions |
+| goal 900 residents | the owner's; 800 if two people both need more than 100 minutes. The settler reached it in 7 of 10 towns, the other three peaked at 858 to 895 |
+| stair 30 bricks and 120 shifts, 24 blocks and 80, 30 bricks and 40 | the PRD's amounts; the bricks are parted so that the first stage is within reach before the quarry has cut a block (owner) |
+| low year at the latest in year 6, two calm years before, at least Fair after | the turn comes for every town, once, and nobody meets two hard years in a row by script |
+| 10 % of the people without food at a month's end | above it the year counts as not met. It takes nothing but the letter |
+| silt yard 160 units for 100 tiles | the 40 open tiles that a yard finds here give 64 in a Fair year, the PRD's amount for its own bank |
+| lentils 5 and sesame 4 a tile, barley 6; 60 % of the fertility kept after lentils | decided by the owner: with 35 a town grows one plot of lentils and no more |
+| the first view on tile 33, 70 | the lip of the terrace above the cut bank. From the entry road one sees bare sand |
+| the plan's limits: silt 30, bricks 30, reeds 60, clay 40 | one load of a stage and some to go on with. Without limits six materials fill the yards and baskets find no room |

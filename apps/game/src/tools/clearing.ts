@@ -83,7 +83,7 @@ export function createDemolishCount(view: SimView, content: ContentDb): (rect: T
     const commands = view.commandLog.length;
     const sameRect = rect.x === lastRect.x && rect.y === lastRect.y && rect.w === lastRect.w && rect.h === lastRect.h;
     if (last !== null && sameRect && tick === lastTick && commands === lastCommands) return last;
-    const { reason, buildings, roadTiles, refund } = view.canDemolish(rect.x, rect.y, rect.x + rect.w - 1, rect.y + rect.h - 1);
+    const { reason, buildings, roadTiles, refund, monument } = view.canDemolish(rect.x, rect.y, rect.x + rect.w - 1, rect.y + rect.h - 1);
     const things = clearedThings(view, rect);
     let occupiedHouses = 0;
     let inUse = 0;
@@ -93,7 +93,7 @@ export function createDemolishCount(view: SimView, content: ContentDb): (rect: T
       if ((view.buildings.residents[slot] ?? 0) > 0) occupiedHouses += 1;
       else if ((view.buildings.staff[slot] ?? 0) > 0 || view.buildings.stockTotal(slot) > 0 || cropStands(slot)) inUse += 1;
     }
-    last = { reason, buildings, roadTiles, occupiedHouses, inUse, refund, things, kinds: countKinds(view, content, things), lost: lossOf(view, content, things) };
+    last = { ...(monument < 0 ? {} : { monument: content.buildings[view.buildings.kind[monument] ?? -1]?.nameKey ?? "" }), reason, buildings, roadTiles, occupiedHouses, inUse, refund, things, kinds: countKinds(view, content, things), lost: lossOf(view, content, things) };
     lastRect = rect;
     lastTick = tick;
     lastCommands = commands;

@@ -1,5 +1,5 @@
-// Save version 19 -> 20 on real files (fixtures/README.md): every town gets the sections of the valley (D_valley_share_and_requests) and of
-// the trade routes (D_trade_routes) with nothing in them, and goes on exactly as it was.
+// Save version 19 -> 20 on real files (fixtures/README.md): every town gets the section of the works (D_works), off and empty,
+// and goes on exactly as it was.
 import { readFileSync } from "node:fs";
 import { SAVE_VERSION, loadSim } from "@rc/sim-core";
 import type { SaveDoc } from "@rc/sim-core";
@@ -31,23 +31,20 @@ async function docOf(name: string): Promise<Bag> {
 }
 
 describe("migration from save version 19 to 20", () => {
-  it.each(FILES)("%s: nothing is owed, everything else stays, and the input is left alone", async (name) => {
+  it.each(FILES)("%s: the rule is off, everything else stays, and the input is left alone", async (name) => {
     const [before, doc] = [await docOf(name), await docOf(name)];
-    const after = v19ToV20.migrate(doc);
+    const { works, ...systems } = v19ToV20.migrate(doc)["systems"] as Bag;
     expect(doc).toEqual(before);
-    const { valley, trade, ...systems } = after["systems"] as Bag;
-    expect(trade).toMatchObject({ routes: [], closures: [], policies: [] });
-    const { names, numbers, rowNames, rows } = valley as { names: string[]; numbers: Int32Array; rowNames: string[]; rows: unknown[] };
-    expect([numbers.length, new Set(names).size, new Set(rowNames).size, rows]).toEqual([names.length, names.length, rowNames.length, []]);
+    const { names, numbers, columns, rows } = works as { names: string[]; numbers: Int32Array; columns: string[]; rows: Bag };
+    expect([names[0], names.length, new Set(names).size]).toEqual(["on", numbers.length, numbers.length]);
     expect(numbers.every((value) => value === 0)).toBe(true);
-    expect({ ...after, systems }).toEqual(before);
+    expect([rows["width"], (rows["slots"] as Int32Array).length]).toEqual([columns.length, 0]);
+    expect({ ...v19ToV20.migrate(doc), systems }).toEqual(before);
   });
 
   it.each(FILES)("%s: loads, goes on for a year and is saved as this version", async (name) => {
     const content = must(await contentOfFile(read(name), compression));
     const sim = loadSim(content, must(saveMigrations.upgrade(await docOf(name), 19)) as unknown as SaveDoc);
-    const { mission } = sim.view;
-    expect([mission.share(), mission.request(), mission.word(), mission.trade()]).toEqual([null, null, null, null]);
     const year = content.calendar.months.length * content.calendar.daysPerMonth * content.calendar.ticksPerDay;
     for (let i = 0; i < year; i++) sim.step();
     expect(sim.debugCheck()).toEqual([]);

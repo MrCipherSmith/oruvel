@@ -134,7 +134,7 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
   /** A drag in progress: where it began and where the pointer is. */
   let gesture: { readonly start: Tile; end: Tile } | null = null;
   /** A demolish that waits for the player's answer. */
-  let asking: TileRect | null = null;
+  let asking: { readonly rect: TileRect; readonly monument: boolean } | null = null;
   let lastPlacement: Placement | null = null;
   /**
    * The tile on which a gesture just sent its commands. What was placed now stands there,
@@ -401,8 +401,8 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
   const newBatch = (kind: Batch["kind"], placement: Placement | null): Batch =>
     ({ kind, placement, pieceOf: new Map(), accepted: [], waiting: 0, rejection: null });
 
-  const sendDemolish = (rect: TileRect): void => {
-    track(newBatch("demolish", null), commands.demolish(rect), null);
+  const sendDemolish = (rect: TileRect, monument = false): void => {
+    track(newBatch("demolish", null), commands.demolish(rect, monument), null);
     answerEarly();
   };
 
@@ -459,13 +459,13 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
     if (rect === undefined || count === undefined) return false;
     // Asked first: people, goods or workers would go, or more than a slip of the hand takes.
     const muchGoes = count.buildings > tunables.demolishConfirmCount || count.roadTiles > tunables.demolishConfirmRoadTiles;
-    if (count.occupiedHouses > 0 || count.inUse > 0 || muchGoes) {
+    if (count.occupiedHouses > 0 || count.inUse > 0 || muchGoes || count.monument !== undefined) {
       // The ghost stays while the question is open (FR-ROAD-07, FR-UI-12).
-      asking = rect;
+      asking = { rect, monument: count.monument !== undefined };
       sink.preview(planned.preview);
       sink.askConfirm({
         kind: "demolish", buildings: count.buildings, roadTiles: count.roadTiles, occupiedHouses: count.occupiedHouses, inUse: count.inUse, lost: count.lost,
-        kinds: count.kinds, refund: count.refund,
+        kinds: count.kinds, refund: count.refund, ...(count.monument === undefined ? {} : { monument: count.monument }),
       });
       return false;
     }
@@ -669,13 +669,13 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
     },
 
     answerConfirm(accepted) {
-      const rect = asking;
-      if (rect === null) return;
+      const asked = asking;
+      if (asked === null) return;
       asking = null;
       sink.closeConfirm();
       // The pointer was over the question: nothing is aimed at until it moves over the map again.
       hoverTile = null;
-      if (accepted) sendDemolish(rect);
+      if (accepted) sendDemolish(asked.rect, asked.monument);
       show();
     },
 

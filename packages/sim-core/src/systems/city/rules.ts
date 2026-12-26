@@ -5,14 +5,17 @@
 // DISTANCE. "Within d tiles of a footprint" counts diagonals as one step, like the
 // desirability stamps: a tile that touches the footprint, also by a corner, is at distance
 // 1, and a tile with one free tile between it and the footprint is at distance 2.
-import type { BuildingKindDef, ContentDb, GoodCategory, PlotDef } from "@rc/content";
+import type { BuildingKindDef, ContentDb, GoodCategory, PlotDef, ProducerDef } from "@rc/content";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import type { BuildingStore } from "../../entities/buildings";
 import { NO_ENTITY, idOfSlot, resolveId } from "../../entities/stores";
 import { wideRowSum } from "../../entities/tables";
 import type { Grid } from "../../grid/grid";
 import { SimInvariantError } from "../../kernel/errors";
+import { dateAtTickInto } from "../../kernel/calendar";
+import type { CalendarDate } from "../../kernel/calendar";
 import type { SimContext, SimState } from "../../kernel/state";
+import { COL_EXTRA, COL_PAUSED, COL_SPENT, COL_STAGE, rowOf } from "../works/works-state";
 
 /** Plot states (the building column `state` of a plot). */
 export const PLOT_IDLE = 0;
@@ -42,6 +45,9 @@ export const BUILDING_REPORTS = [
   "report.producer.outputFull",
   "report.yard.nowhere",
   "report.wear.rubble",
+  "report.season.out",
+  "report.season.done",
+  "report.plot.handsAtSite",
 ] as const;
 export type BuildingReport = (typeof BUILDING_REPORTS)[number];
 export const REPORT_NONE = 0;
@@ -65,6 +71,11 @@ export const REPORT_OUTPUT_FULL = 13;
 export const REPORT_YARD_NOWHERE = 14;
 /** Said by rubble left by a collapse; `REPORT_RUBBLE` is what a fire leaves. */
 export const REPORT_RUBBLE_WORN = 15;
+/** A building with a working season stands outside it, or has gathered all there was this year (FR-PROD-06, FR-FARM-08). Answered from the state. */
+export const REPORT_OUT_OF_SEASON = 16;
+export const REPORT_SEASON_DONE = 17;
+/** A sown plot lacks hands because a works lodge was told to keep them (systems/works/seasonal.ts). Answered from the state. */
+export const REPORT_HANDS_AT_SITE = 18;
 
 /** What a store does with a good (the side store `policy`); 0 = it takes it. */
 export const POLICY_TAKE = 0;
@@ -390,12 +401,43 @@ export function workersNeededBy(ctx: SimContext, slot: number): number {
   return isSwitchedOff(ctx, slot) ? 0 : workersAskedBy(ctx, slot);
 }
 
+const today: CalendarDate = { yearIndex: 0, monthIndex: 0, seasonIndex: 0, dayIndex: 0, dayOfYear: 0, tickOfDay: 0 };
+
+/** True in the working season of a producer (PRD FR-PROD-06); always for one that works all year. */
+export function inSeason(ctx: SimContext, producer: ProducerDef): boolean {
+  if (producer.months.length === 0) return true;
+  dateAtTickInto(ctx.content.calendar, ctx.state.tick, today);
+  return producer.months.includes(today.monthIndex);
+}
+
+/** True while a building with a working season rests: outside it, or with nothing left to gather this year. It needs nobody then. */
+export function restsForSeason(ctx: SimContext, slot: number, producer: ProducerDef): boolean {
+  return producer.months.length > 0 && (rowOf(ctx.state.works, slot, COL_SPENT) === 1 || !inSeason(ctx, producer));
+}
+
+/** The site the crews of every lodge work for (systems/works/crews.ts): the oldest one with a road that is neither complete nor paused; -1 for none. */
+export function openSite(ctx: SimContext): number {
+  const { works, buildings: b } = ctx.state;
+  if (works.on === 0) return -1;
+  let best = -1;
+  for (let i = 0; i < b.highWater; i++) {
+    if (b.alive[i] !== 1) continue;
+    const { monument } = kindOf(ctx.content, b, i);
+    if (monument === null || rowOf(works, i, COL_STAGE) >= monument.stages.length || rowOf(works, i, COL_PAUSED) === 1) continue;
+    if ((best < 0 || (b.builtDay[i] as number) < (b.builtDay[best] as number)) && hasRoadAccess(ctx, i)) best = i;
+  }
+  return best;
+}
+
 /** Workers a building would need now if nothing were switched off. */
 export function workersAskedBy(ctx: SimContext, slot: number): number {
   const b = ctx.state.buildings;
   if (b.ruin[slot] === RUIN_RUBBLE) return 0;
   const kind = kindOf(ctx.content, b, slot);
   const needed = workersNeeded(kind, b.w[slot] as number, b.h[slot] as number, b.state[slot] as number);
+  // A lodge has work while a site is open; the field hands it leads come on top (systems/works/seasonal.ts).
+  if (kind.role === "lodge") return (openSite(ctx) < 0 ? 0 : needed) + rowOf(ctx.state.works, slot, COL_EXTRA) * (ctx.content.works?.crewSize ?? 0);
+  if (kind.producer !== null && restsForSeason(ctx, slot, kind.producer)) return 0;
   // A pack animal in the yard of a store carries what some of its hands would (systems/mission/visitors.ts).
   if (b.packAnimal[slot] === 1 && kind.storage !== null) return needed - kind.storage.packAnimalHands;
   if (needed !== 0 || kind.plot === null) return needed;

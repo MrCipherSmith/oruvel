@@ -50,8 +50,8 @@ describe("mission 1 as shipped (mission.json)", () => {
 
   it("has the two goals of the first mission, with live progress", () => {
     expect(view.goals()).toEqual([
-      { kind: "population", good: -1, tier: -1, strand: -1, knot: -1, current: 0, target: 250, met: false },
-      { kind: "stock", good: BARLEY, tier: -1, strand: -1, knot: -1, current: 0, target: 60, met: false },
+      { kind: "population", good: -1, tier: -1, strand: -1, knot: -1, building: -1, current: 0, target: 250, met: false },
+      { kind: "stock", good: BARLEY, tier: -1, strand: -1, knot: -1, building: -1, current: 0, target: 60, met: false },
     ]);
   });
 
@@ -239,7 +239,7 @@ describe("goals and victory (FR-MISS-02, FR-MISS-03)", () => {
     const mission = { ...strictMission(1500), goals: [{ kind: "funds", atLeast: 1400 }, { kind: "population", atLeast: 9999 }] } as MissionDef;
     const town = townOf(createSim(content, valley(20, 6, 14), mission, 4));
     town.run(1);
-    expect(town.view.goals()[0]).toEqual({ kind: "funds", good: -1, tier: -1, strand: -1, knot: -1, current: 1500, target: 1400, met: true });
+    expect(town.view.goals()[0]).toEqual({ kind: "funds", good: -1, tier: -1, strand: -1, knot: -1, building: -1, current: 1500, target: 1400, met: true });
     expect(town.order(placeRoad("road_dirt", [0, 7], [19, 7]), placeLots("house_lot", 6, 5, 17, 6))).toEqual([]);
     expect(town.view.funds).toBeLessThan(1400);
     town.run(2);

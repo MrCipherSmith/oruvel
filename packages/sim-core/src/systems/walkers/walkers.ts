@@ -74,10 +74,11 @@ import { ANNAL_CAME, ANNAL_HARVEST_STORED, tally } from "../mission/annals";
 import { wardenPasses } from "../risk/fire";
 import { healerPasses } from "../risk/health";
 import { menderPasses } from "../risk/wear";
+import { crewArrives } from "../works/crews";
 import { patrolIntervalWith, roundsOut, sendingInterval } from "./round";
 import {
-  WALKER_BUY, WALKER_BUY_BACK, WALKER_CART, WALKER_CART_BACK, WALKER_LEAVE, WALKER_MIGRATE, WALKER_PART, WALKER_PATROL,
-  WALKER_RETURN, WALKER_STAND, WALKER_SAIL, WALKER_VISIT, onWater, sendOnRoute,
+  WALKER_BUY, WALKER_BUY_BACK, WALKER_CART, WALKER_CART_BACK, WALKER_CREW, WALKER_FETCH, WALKER_HAUL, WALKER_LEAVE, WALKER_MIGRATE, WALKER_PART, WALKER_PATROL,
+  WALKER_RETURN, WALKER_SAIL, WALKER_STAND, WALKER_VISIT, WALKER_WORK, onWater, sendOnRoute,
 } from "./tasks";
 
 const WALKERS_STREAM = rngStreamIndex("walkers");
@@ -564,8 +565,14 @@ function arrive(ctx: SimContext, i: number): void {
       walkers.state[i] = WALKER_STAND;
       walkers.routePos[i] = 0;
       return;
+    case WALKER_CREW:
+    case WALKER_FETCH:
+    case WALKER_HAUL:
+      // Its block has no site to go to: it is taken like any other load.
+      if (!crewArrives(ctx, i)) carryOn(ctx, i);
+      return;
     default:
-      // A patrol walker is home; a leaving family, caravan or boat is off the map.
+      // A crew or a patrol walker is home; a leaving family, caravan or boat is off the map.
       despawnWalker(ctx, i);
   }
 }
@@ -590,6 +597,10 @@ function routeFailed(ctx: SimContext, i: number, status: number, goal: number): 
         giveUpLoad(ctx, i);
       }
       despawnWalker(ctx, i);
+      return;
+    case WALKER_HAUL:
+      // The block is not left on the road: the nearest yard takes it.
+      carryOn(ctx, i);
       return;
     case WALKER_BUY:
       if (owner >= 0) b.report[owner] = report;
@@ -666,10 +677,14 @@ function moveWalkers(ctx: SimContext): void {
   const ticksPerTile = ctx.content.walkers.ticksPerTile;
   const fast = fastRoads(ctx);
   const roadLayer = grid.layers.road;
+  // A sledge makes its share of the steps, spread evenly like the gain of a better road.
+  const sledge = ctx.content.works?.sledgePercent ?? 100;
+  const at = state.tick % 100;
+  const sledgeMoves = (((at + 1) * sledge) / 100 | 0) > ((at * sledge) / 100 | 0);
   for (let i = 0; i < walkers.highWater; i++) {
     if (walkers.alive[i] !== 1 || walkers.waiting[i] === 1) continue;
     const task = walkers.state[i] as number;
-    if (task === WALKER_STAND) continue;
+    if (task === WALKER_STAND || task === WALKER_WORK || (task === WALKER_HAUL && !sledgeMoves)) continue;
     const from = walkers.fromTile[i] as number;
     const to = walkers.toTile[i] as number;
     let here = from;

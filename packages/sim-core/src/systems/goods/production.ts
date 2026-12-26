@@ -20,17 +20,22 @@
 // supply.ts: a missing input to the store or the maker it should come from, a full room to the
 // store that does not take it.
 //
+// A WORKING SEASON (FR-PROD-06). A producer with `months` rests outside them: it needs nobody, and it is no fault. So a road
+// that is missing is named before it and hands that are missing after it. One that `gathers` takes what the flood left
+// (systems/works/silt.ts), and when nothing is left it rests until the next year.
+//
 // What it made leaves with its carter (cartage.ts), who is one of its hands and no extra worker.
 import type { BuildingKindDef, ProducerDef, RecipeDef } from "@rc/content";
 import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext } from "../../kernel/state";
 import { RUIN_RUBBLE } from "../../entities/buildings";
-import { hasRoadAccess, isSwitchedOff, isWorking, kindOf, staffOf, workersNeededBy } from "../city/rules";
+import { hasRoadAccess, inSeason, isSwitchedOff, isWorking, kindOf, restsForSeason, staffOf, workersNeededBy } from "../city/rules";
 import { moreWork } from "../keepers/boons";
+import { gather } from "../works/silt";
 import { BOOK_MADE, BOOK_USED, enter } from "./book";
 
-/** Why a producer stands still, in the order in which the reasons are asked. */
-export const PRODUCER_IDLE = ["switchedOff", "noRoad", "noWorkers", "noInput", "outputFull"] as const;
+/** Why a producer stands still. The first five in the order in which they are asked; the two of the season come between the road and the hands. */
+export const PRODUCER_IDLE = ["switchedOff", "noRoad", "noWorkers", "noInput", "outputFull", "outOfSeason", "nothingLeft"] as const;
 export type ProducerIdle = (typeof PRODUCER_IDLE)[number];
 
 /** The recipe a producer works by: the one chosen for it, else the first of its kind. */
@@ -56,6 +61,7 @@ export function missingInput(ctx: SimContext, slot: number, recipe: RecipeDef): 
 export function producerIdle(ctx: SimContext, slot: number, producer: ProducerDef): ProducerIdle | null {
   if (isSwitchedOff(ctx, slot)) return "switchedOff";
   if (!hasRoadAccess(ctx, slot)) return "noRoad";
+  if (restsForSeason(ctx, slot, producer)) return inSeason(ctx, producer) ? "nothingLeft" : "outOfSeason";
   if (!isWorking(ctx, slot)) return "noWorkers";
   const recipe = recipeOf(ctx, slot, producer);
   if (missingInput(ctx, slot, recipe) >= 0) return "noInput";
@@ -94,8 +100,9 @@ function produce(ctx: SimContext, phase: number, period: number): void {
       enter(ctx, BOOK_USED, input.good, input.units);
     }
     const out = recipe.output;
-    stock.data[row + out.good] = (stock.data[row + out.good] as number) + out.units;
-    enter(ctx, BOOK_MADE, out.good, out.units);
+    const units = producer.gathers === null ? out.units : gather(ctx, i, producer.gathers, out.units);
+    stock.data[row + out.good] = (stock.data[row + out.good] as number) + units;
+    enter(ctx, BOOK_MADE, out.good, units);
   }
 }
 

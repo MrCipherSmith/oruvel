@@ -16,10 +16,11 @@ import type { SourceGeometry } from "../instanceSet.js";
 import type { GameKit } from "../kit.js";
 import { slotHex } from "../look.js";
 import { CHEST, FOREARM_L, FOREARM_R, HEAD, HIPS } from "./body.js";
-import { IN_ARMS, ON_SHOULDER, TRAY, YOKE, type Style } from "./gait.js";
+import { IN_ARMS, ON_SHOULDER, SEAT, TRAY, YOKE, type Style } from "./gait.js";
 import { barkCup, barkHat, groundCloth, handLamp, sproutInHand } from "./guestThings.js";
 import { clayPail, cordFrame, greatJar, healersBowl, herbBasket, longYoke, ON_BACK, shoulderLadder } from "./tradeThings.js";
-import { basketLid, headwear, ringStaff, roundCap } from "./wear.js";
+import { blockSledge, handDrum, knotBoard, offeringBowl, shoulderLevers } from "./worksThings.js";
+import { basketLid, headwear, lowSeat, ringStaff, roundCap, walkingStick } from "./wear.js";
 
 /** The kit models people use, for the loader. */
 export const PEOPLE_PROPS = {
@@ -46,7 +47,7 @@ export const PEOPLE_PROPS = {
 } as const;
 
 /** Made here, by code or out of kit models. */
-const OWN_PROPS = ["yoke", "hungJarFull", "hungJarDry", "basketCovered", "handful", "armful", "wrap", "veil", "band", "roundCap", "ringStaff", "barkHat", "hornLamp", "sprout", "barkCup", "quiltMat", "barkMat", "feltMat", "longYoke", "greatJar", "herbBasket", "healersBowl", "ladder", "clayPail", "cordFrame"] as const;
+const OWN_PROPS = ["yoke", "hungJarFull", "hungJarDry", "basketCovered", "handful", "armful", "wrap", "veil", "band", "roundCap", "ringStaff", "barkHat", "hornLamp", "sprout", "barkCup", "quiltMat", "barkMat", "feltMat", "longYoke", "greatJar", "herbBasket", "healersBowl", "ladder", "clayPail", "cordFrame", "stick", "seat", "handDrum", "knotBoard", "offeringBowl", "blockSledge", "shoulderLevers"] as const;
 export type PropName = keyof typeof PEOPLE_PROPS | (typeof OWN_PROPS)[number];
 export const PROP_NAMES: readonly PropName[] = [...(Object.keys(PEOPLE_PROPS) as (keyof typeof PEOPLE_PROPS)[]), ...OWN_PROPS];
 
@@ -109,6 +110,8 @@ const LAMP_DROP = 0.24;
 const MAT_AT: readonly [number, number, number] = [-0.24, 0, 0.02];
 /** How high over its foot a staff is held. */
 const STAFF_GRIP = 0.51;
+/** The same of the stick of somebody old. */
+const STICK_GRIP = 0.49;
 
 /** What is worn on the head; the cloths are modelled in place. */
 export const HATS: Readonly<Record<Exclude<FigureHat, "none">, Held>> = {
@@ -124,7 +127,7 @@ export const HATS: Readonly<Record<Exclude<FigureHat, "none">, Held>> = {
 export const hasOwnColour = (hat: Held | null): boolean => hat === HATS.reedHat || hat === HATS.roundCap || hat === HATS.barkHat;
 
 /** What a person does while they stand. */
-export type StandClip = "stand" | "watch" | "serve" | "setDown" | "hoe" | "dip" | "reap" | "greetLamp" | "greetSeed" | "tend" | "offer" | "taste";
+export type StandClip = "stand" | "watch" | "serve" | "setDown" | "hoe" | "dip" | "reap" | "greetLamp" | "greetSeed" | "tend" | "offer" | "taste" | "sit";
 
 export interface CarryLook {
   readonly style: Style;
@@ -148,6 +151,8 @@ const greatJars = [-1, 1].map((side) => held("greatJar", CHEST, [side * (LONG_YO
 /** What lies on the ground under those who wait: the place's, not a person's. */
 export const GROUND_CLOTHS: readonly PropName[] = ["quiltMat", "barkMat", "feltMat"];
 const mat = (prop: PropName, at = MAT_AT): Held => held(prop, CHEST, at, "ground", 1);
+/** The sledge of a crew goes behind it, over the ground. */
+const SLEDGE_AT: readonly [number, number, number] = [0, 0, -0.85];
 const LAMP = (m: FigureMeasures): Held => held("hornLamp", FOREARM_R, handAt(m, 1), "hang", LAMP_DROP, 3);
 const CUP_AT_BELT = held("barkCup", HIPS, [0.135, 0.4, 0.115], "rigid");
 
@@ -199,9 +204,21 @@ export const carryLooks = (m: FigureMeasures): Readonly<Record<FigureCarry, Carr
   herbBasket: carry("free", [onBack("herbBasket")], "offer", [onBack("herbBasket"), held("healersBowl", FOREARM_R, handAt(m, 1), "upright", -0.01)]),
   ladder: carry("shoulder", [overShoulder("ladder"), held("clayPail", FOREARM_L, handAt(m, -1), "hang", PAIL_DROP, 2)]),
   cordFrame: carry("free", [onBack("cordFrame")]),
+  // The people of the third town (`worksThings.ts`).
+  drum: inArms("handDrum", IN_ARMS.y + 0.06),
+  knotBoard: inArms("knotBoard", IN_ARMS.y + 0.08),
+  offering: carry("head", [held("offeringBowl", HEAD, [0, 1.02, 0], "upright")]),
+  sledge: carry("pull", [held("blockSledge", CHEST, SLEDGE_AT, "ground", 1)]),
+  levers: carry("shoulder", [overShoulder("shoulderLevers")]),
   // The drover's: it walks with the right hand as the warden's pole does.
   ringStaff: carry("staff", [held("ringStaff", FOREARM_R, handAt(m, 1), "upright", STAFF_GRIP)]),
+  // Somebody old. Sitting, the stick stands on the ground and the seat is under them.
+  stick: carry("staff", [held("stick", FOREARM_R, handAt(m, 1), "upright", STICK_GRIP)]),
+  stickSit: carry("staff", [held("stick", FOREARM_R, handAt(m, 1), "upright", STICK_GRIP)], "sit", [held("stick", FOREARM_R, handAt(m, 1), "ground"), held("seat", HIPS, [0, 0, SEAT.z], "ground", 1)]),
 });
+
+/** The top of the seat: under the hips by the thickness of a thigh. */
+const SEAT_TOP = SEAT.y - 0.055;
 
 /** The goods a cart shows as themselves, by good id (grain as sacks); everything else travels in jars. */
 export const CART_LOADS = { barley: "cartGrain", clay: "cartClay", reeds: "cartReeds", baskets: "cartBaskets" } as const;
@@ -265,6 +282,10 @@ export function propGeometry(kit: GameKit, name: PropName, m: FigureMeasures): S
       return roundCap(m, slotHex("reed_dry"), slotHex("terracotta"));
     case "ringStaff":
       return ringStaff({ wood: slotHex("wood_warm"), ring: slotHex("wood_dark"), cord: slotHex("linen_undyed"), gourd: slotHex("crop_gold") });
+    case "stick":
+      return walkingStick(slotHex("wood_dark"));
+    case "seat":
+      return lowSeat(SEAT_TOP, slotHex("reed_dry"), slotHex("reed_dark"));
     case "barkHat":
       return barkHat(m, slotHex("wood_warm"), slotHex("wood_dark"), slotHex("soil_wet"));
     case "hornLamp":
@@ -294,6 +315,16 @@ export function propGeometry(kit: GameKit, name: PropName, m: FigureMeasures): S
       return clayPail({ wood: slotHex("wood_warm"), rim: slotHex("wood_dark"), clay: slotHex("mud_brick_dark") }, PAIL_DROP);
     case "cordFrame":
       return cordFrame(m, { wood: slotHex("wood_dark"), cords: [slotHex("lime_wash")], ring: slotHex("copper_metal"), strap: slotHex("wood_dark") });
+    case "handDrum":
+      return handDrum({ wood: slotHex("wood_warm"), band: slotHex("accent_indigo"), skin: slotHex("lime_wash") });
+    case "knotBoard":
+      return knotBoard({ wood: slotHex("wood_dark"), cords: [slotHex("accent_saffron"), slotHex("lime_wash")], knot: slotHex("accent_madder") });
+    case "offeringBowl":
+      return offeringBowl({ bowl: slotHex("accent_white"), rim: slotHex("gold_leaf"), gift: slotHex("reed_green") });
+    case "blockSledge":
+      return blockSledge({ runner: slotHex("wood_dark"), block: slotHex("chalkstone_shade"), top: slotHex("chalkstone_pale"), rope: slotHex("reed_dark") });
+    case "shoulderLevers":
+      return shoulderLevers(slotHex("wood_warm"), slotHex("wood_dark"));
     case "basketCovered":
       return mergeGeometry([fromKit("basketEmpty", 1.15), basketLid(0.3, 0.25, slotHex("reed_dry"), slotHex("reed_dark"))]);
     case "handful":

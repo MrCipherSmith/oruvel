@@ -6,6 +6,7 @@ import type {
   PlanRoadDef, ReferencePlanDef, RoadKindDef, WalkersDef,
 } from "../schema/types";
 import type { FamiliesDef } from "../schema/families";
+import type { LowYearDef, WorksDef } from "../schema/works";
 import type { KeepersDef } from "../schema/keepers";
 import type { KnotCondition, StrandsDef, TownDef } from "../schema/town";
 import {
@@ -15,6 +16,7 @@ import {
 import { compileFamilyWave, compileWareOrder } from "./town";
 import { compileGuests } from "./guests";
 import { compileMissionFamilies } from "./families";
+import { compileLowYear } from "./works";
 import { compileArrived } from "./keepers";
 import { compileTrade } from "./trade";
 import { compileRequests } from "./valley";
@@ -42,9 +44,10 @@ export interface MissionRefs {
   readonly strands: StrandsDef | null;
   readonly keepers: KeepersDef | null;
   readonly families: FamiliesDef | null;
+  readonly works: WorksDef | null;
 }
 
-const GOAL_KINDS = ["population", "stock", "housing_tier", "funds", "promises_kept", "strand", "knot"] as const;
+const GOAL_KINDS = ["population", "stock", "housing_tier", "funds", "promises_kept", "strand", "knot", "monument"] as const;
 
 function compileGoal(raw: unknown, path: string, refs: MissionRefs): GoalDef {
   const doc = asObject(raw, path);
@@ -73,6 +76,12 @@ function compileGoal(raw: unknown, path: string, refs: MissionRefs): GoalDef {
     case "knot":
       rejectUnknownKeys(doc, path, ["kind", "knot"]);
       return { kind, knot: refIndex(refs.strands?.knots ?? [], doc["knot"], `${path}.knot`, "knot") };
+    case "monument": {
+      rejectUnknownKeys(doc, path, ["kind", "building"]);
+      const building = refIndex(refs.buildings, doc["building"], `${path}.building`, "building");
+      if ((refs.buildings[building]?.monument ?? null) === null) throw new ContentError(`${path}.building`, "not a monument");
+      return { kind, building };
+    }
   }
 }
 
@@ -90,6 +99,9 @@ function knotFault(condition: KnotCondition, allowed: readonly BuildingKindDef[]
       return paysItself ? null : "the Council pays this town's wages";
     case "keepers_heard":
       return keepers > 0 ? null : "no Keeper has arrived";
+    case "monument_stage":
+    case "monument_complete":
+      return allowed.some((b) => (b.monument ?? null) !== null) ? null : "no allowed building is a monument";
     case "labour_in_balance":
       return null;
   }
@@ -275,13 +287,18 @@ function councilGrain(value: unknown, path: string, goals: readonly GoalDef[]): 
   return amount;
 }
 
+function lowYearOf(raw: unknown, path: string, refs: MissionRefs): LowYearDef {
+  if (refs.works === null) throw new ContentError(path, "the set has no data/works.json");
+  return compileLowYear(raw, path, refs);
+}
+
 function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionSpec {
   const doc = asObject(raw, path);
   requireNote(doc, path);
   rejectUnknownKeys(doc, path, [
     "_note", "id", "order", "townKey", "titleKey", "briefingKey", "map", "start", "allowedRoads", "allowedBuildings",
     "allowedCrops", "maxHousingTier", "floodWeights", "firstFloodStrength", "goals", "yearLimit", "referencePlan", "treasury", "questions",
-    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "laterVisitors", "guests", "keepers", "families", "requests", "trade",
+    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "laterVisitors", "guests", "keepers", "families", "lowYear", "requests", "trade",
   ]);
 
   const map = asObject(doc["map"], `${path}.map`);
@@ -292,7 +309,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   }
 
   const start = asObject(doc["start"], `${path}.start`);
-  rejectUnknownKeys(start, `${path}.start`, ["year", "month", "day", "funds", "councilPaysWages"]);
+  rejectUnknownKeys(start, `${path}.start`, ["year", "month", "day", "funds", "councilPaysWages", "look"]);
 
   const treasury = asObject(doc["treasury"], `${path}.treasury`);
   rejectUnknownKeys(treasury, `${path}.treasury`, ["yearlyAllowance", "lowFundsBelow", "debtLimit", "debtOnlyFor", "rescueGift", "councilGrain", "steps", "valleySharePercent"]);
@@ -329,6 +346,10 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
       throw new ContentError(`${path}.goals[${String(i)}].tier`, "above the mission's highest housing tier");
     }
   }
+
+  goals.forEach((goal, i) => {
+    if (goal.kind === "monument" && !allowedBuildings.includes(goal.building)) throw new ContentError(`${path}.goals[${String(i)}].building`, "the mission does not allow it");
+  });
 
   const grain = councilGrain(treasury["councilGrain"], `${path}.treasury.councilGrain`, goals);
   const debtOnlyFor = treasury["debtOnlyFor"] === null ? null : refIndices(refs.buildings, treasury["debtOnlyFor"], `${path}.treasury.debtOnlyFor`, "building", 1);
@@ -389,6 +410,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     startYear: asInt(start["year"], `${path}.start.year`, 1, 100000),
     startMonth: refIndex(refs.calendar.months, start["month"], `${path}.start.month`, "month"),
     startDay: asInt(start["day"], `${path}.start.day`, 1, refs.calendar.daysPerMonth) - 1,
+    startLook: start["look"] === undefined ? null : startLookOf(start["look"], `${path}.start.look`, map, `${path}.map`),
     startFunds: asInt(start["funds"], `${path}.start.funds`, 0, MAX_AMOUNT),
     councilPaysWages,
     yearlyAllowance: asInt(treasury["yearlyAllowance"], `${path}.treasury.yearlyAllowance`, 0, MAX_AMOUNT),
@@ -422,7 +444,18 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     guests: doc["guests"] === undefined ? null : compileGuests(doc["guests"], `${path}.guests`, refs, allowedKinds, visitors),
     keepers,
     families: doc["families"] === undefined ? null : compileMissionFamilies(doc["families"], `${path}.families`, refs.families),
+    lowYear: doc["lowYear"] === undefined ? null : lowYearOf(doc["lowYear"], `${path}.lowYear`, refs),
     familyWave: doc["familyWave"] === undefined ? null : compileFamilyWave(doc["familyWave"], `${path}.familyWave`),
+  };
+}
+
+/** The tile the first view opens on. It must lie on the mission's map. */
+function startLookOf(raw: unknown, path: string, map: Readonly<Record<string, unknown>>, mapPath: string): { readonly x: number; readonly y: number } {
+  const look = asObject(raw, path);
+  rejectUnknownKeys(look, path, ["x", "y"]);
+  return {
+    x: asInt(look["x"], `${path}.x`, 0, asInt(map["width"], `${mapPath}.width`, 1, MAX_MAP_SIDE) - 1),
+    y: asInt(look["y"], `${path}.y`, 0, asInt(map["height"], `${mapPath}.height`, 1, MAX_MAP_SIDE) - 1),
   };
 }
 

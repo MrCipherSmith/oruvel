@@ -12,8 +12,8 @@ import { visitBook } from "./trade";
 import type { VisitResult } from "./trade";
 import type { World } from "./world";
 
-/** What a goal asks for: units, people, rings, knots; 1 for a knot by name. */
-const targetOf = (goal: GoalDef): number => ("atLeast" in goal ? goal.atLeast : goal.kind === "knot" ? 1 : goal.residents);
+/** What a goal asks for: units, people, rings, knots; 1 for a knot by name and for a monument. */
+const targetOf = (goal: GoalDef): number => ("atLeast" in goal ? goal.atLeast : goal.kind === "knot" || goal.kind === "monument" ? 1 : goal.residents);
 
 export interface GoalResult {
   readonly kind: string;
@@ -518,6 +518,7 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
       }
       case "strand": return view.mission.strands().find((strand) => strand.strand === goal.strand)?.tied ?? 0;
       case "knot": return view.mission.strands().some((strand) => strand.knots.some((one) => one.knot === goal.knot && one.tied)) ? 1 : 0;
+      case "monument": return view.goals()[index]?.current ?? 0;
       default: return 0;
     }
   };

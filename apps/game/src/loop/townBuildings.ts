@@ -4,12 +4,13 @@
 // switched it off. In a town without town rules nothing here is asked, and the panels stay
 // as they are.
 
-import type { BuildingKindDef, ContentDb, MissionSpec, TextKey } from "@rc/content";
+import { loadTownSheet, type BuildingKindDef, type ContentDb, type MissionSpec, type TextKey } from "@rc/content";
 import type { ProducerStock, SimView } from "@rc/sim-core";
 import type { GoodRoomSample, MakingSample, ReasonLine, StoreSample, SwitchSample } from "@rc/ui";
 
 import { craftWords } from "../refbook/craftFacts";
 import type { GoodPicture } from "./cityReadings";
+import { storeLimits } from "./storeLimits";
 
 export interface TownBuildings {
   making(slot: number, kind: BuildingKindDef): MakingSample | undefined;
@@ -21,6 +22,7 @@ export interface TownBuildings {
 
 export function createTownBuildings(view: SimView, content: ContentDb, mission: MissionSpec | null, picture: GoodPicture): TownBuildings {
   const { buildings } = view;
+  const { limitStep } = loadTownSheet();
   const kindAt = (slot: number): BuildingKindDef | undefined => content.buildings[buildings.kind[slot] ?? -1];
   const goodKey = (good: number): TextKey => content.goods[good]?.nameKey ?? "";
   const pictureOf = (good: number): string | null => picture(content.goods[good]?.id ?? "");
@@ -37,9 +39,10 @@ export function createTownBuildings(view: SimView, content: ContentDb, mission: 
     store(slot, kind) {
       const room = kind.storage?.capacity ?? kind.vendor?.stockRoom;
       if (room === undefined) return undefined;
+      const limits = storeLimits(view, content, mission, picture, slot, limitStep);
       return {
         goods: content.goods.flatMap((good, index) => (buildings.stock(slot, index) > 0 ? [{ goodKey: good.nameKey, picture: pictureOf(index), units: buildings.stock(slot, index) }] : [])),
-        units: buildings.stockTotal(slot), room,
+        units: buildings.stockTotal(slot), room, ...(limits === undefined ? {} : { limits }),
       };
     },
     switchOf(slot) {

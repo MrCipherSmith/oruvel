@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "lentils",
+  "category": "goods",
+  "footprint": [1, 1],
+  "note": "Lentils (PRD 8.1; mission 3): a low wide basket heaped with green lentils and a small spill in front. The source of the lentils icon.",
+  "parts": [
+    { "part": "basket", "at": [-0.05, 0, -0.05], "params": { "r": 0.32, "h": 0.2, "taper": 0.75, "rim": 0.04, "segs": 8 }, "slots": { "body": "reed_dry", "rim": "reed_dark", "load": "marsh_olive" }, "note": "the basket" },
+    { "part": "dome", "at": [-0.05, 0.18, -0.05], "params": { "r": 0.24, "h": 0.15, "segs": 6, "rings": 2 }, "slots": { "dome": "marsh_olive" } },
+    { "part": "dome", "at": [0.26, 0, 0.24], "params": { "r": 0.1, "h": 0.07, "segs": 6, "rings": 2 }, "slots": { "dome": "palm_green" } },
+    { "part": "dome", "at": [0.12, 0, 0.32], "params": { "r": 0.08, "h": 0.06, "segs": 6, "rings": 2 }, "slots": { "dome": "marsh_olive" } }
+  ]
+}

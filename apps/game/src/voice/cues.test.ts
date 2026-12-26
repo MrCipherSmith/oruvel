@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { createTownWatch } from "../herald/watch";
 import { content, mapFromRows } from "../loop/testSupport";
 import { createVoiceCues, type VoiceCues } from "./cues";
+import { WORKS_MOMENTS } from "./moments";
 import { BARLEY, DAYS_PER_MONTH, MONTHS, TICKS_PER_DAY, fakeTown, kindOf, type FakeTown } from "./testSupport";
 
 const VOICE = loadVoice();
@@ -417,6 +418,8 @@ describe("voice cues: what is remembered", () => {
     add(cues.events([{ kind: "missionContinued", choice: "stayAndGovern" }], []));
     // The one moment that mission 1 says in its own words instead.
     said.add("goal.lost");
+    // Those of great works (D_works), which mission 1 does not have: brought about in the tests of the third mission's words below.
+    for (const moment of Object.values(WORKS_MOMENTS).flat()) said.add(moment);
     expect([...said].sort()).toEqual(VOICE.moments.map((moment) => moment.id).sort());
   });
 });
@@ -518,8 +521,8 @@ describe("voice cues: the pool of a moment", () => {
     });
   });
 
-  it("keeps the drafts out: every line that can be said belongs to mission 1 or to any town", () => {
-    expect(LINES.filter((line) => !/^(m01|town)\./.test(line.id))).toEqual([]);
+  it("keeps the drafts out: every line that can be said belongs to a mission that is in the game or to any town", () => {
+    expect(LINES.filter((line) => !/^(m01|m03|town)\./.test(line.id))).toEqual([]);
   });
 });
 
@@ -715,6 +718,38 @@ describe("voice cues: conditions of the new moments", () => {
     expect(moments(cues.look([]))).not.toContain("town.idle");
     town.days(NUMBERS.idleDays - 5);
     expect(moments(cues.look([]))).toContain("town.idle");
+  });
+});
+
+describe("voice cues: the words of the third mission (D_works)", () => {
+  const low = (moment: Extract<SimEvent, { kind: "lowYear" }>["moment"]): SimEvent => ({ kind: "lowYear", moment, strength: 1 });
+  const stage = (first: boolean): SimEvent => ({ kind: "monumentStageDone", id: 9, building: 0, stage: first ? 0 : 1, complete: false, first });
+
+  it("speaks of the first stage once, with a letter, and of no later stage", () => {
+    const { cues } = setUp({ prefix: "m03" });
+    expect(moments(cues.events([stage(true)], []))).toEqual(["works.announced"]);
+    expect(moments(cues.letters())).toContain("letter.stair.first");
+    expect(cues.events([stage(false)], [])).toEqual([]);
+  });
+
+  it("goes through the thin year in its order, each part with its own words", () => {
+    const { cues, town } = setUp({ prefix: "m03" });
+    expect(moments(cues.events([low("season")], []))).toEqual(["low.season"]);
+    // The Reading that names it is told in its own words, not in those of any forecast.
+    expect(moments(cues.events([{ kind: "floodForecast", strength: 1, year: 6 }, low("reading")], []))).toEqual(["low.reading"]);
+    nextYear(town);
+    expect(moments(cues.events([low("peak")], []))).toContain("low.peak");
+    expect(moments(cues.events([low("met")], []))).toEqual(["low.met"]);
+    expect(moments(cues.letters())).toEqual(expect.arrayContaining(["letter.low.reading", "letter.low.met"]));
+    const other = setUp({ prefix: "m03" }).cues;
+    expect(moments(other.events([low("missed")], []))).toEqual(["low.missed"]);
+    expect(moments(other.letters())).toContain("letter.low.missed");
+  });
+
+  it("speaks of hands that are free and of fields that wait, and says none of it in a mission without such words", () => {
+    const news: SimEvent[] = [{ kind: "handsFree", hands: 24 }, { kind: "fieldsWait", fields: 3 }];
+    expect(moments(setUp({ prefix: "m03" }).cues.events(news, []))).toEqual(["hands.free", "fields.wait"]);
+    expect(setUp({ prefix: "m02" }).cues.events([...news, stage(true), low("peak")], [])).toEqual([]);
   });
 });
 

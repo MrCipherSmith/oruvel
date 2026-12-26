@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "silt",
+  "category": "goods",
+  "footprint": [1, 1],
+  "note": "Silt (PRD 8.1; mission 3): a carrying basket heaped with dark wet mud, and a clod beside it. The source of the silt icon.",
+  "parts": [
+    { "part": "basket", "at": [-0.05, 0, -0.05], "params": { "r": 0.27, "h": 0.26, "taper": 0.7, "rim": 0.04, "segs": 7 }, "slots": { "body": "reed_dry", "rim": "reed_dark", "load": "soil_wet" }, "note": "the basket" },
+    { "part": "dome", "at": [-0.05, 0.24, -0.05], "params": { "r": 0.21, "h": 0.16, "segs": 6, "rings": 2 }, "slots": { "dome": "soil_wet" } },
+    { "part": "dome", "at": [0.27, 0, 0.22], "params": { "r": 0.13, "h": 0.1, "segs": 6, "rings": 2 }, "slots": { "dome": "soil_wet" } }
+  ]
+}

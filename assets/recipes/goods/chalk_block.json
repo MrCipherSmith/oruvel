@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "chalk_block",
+  "category": "goods",
+  "footprint": [1, 1],
+  "note": "Chalkstone block (PRD 8.1; mission 3): one large pale block on two sledge runners with a rope. The source of the block's icon.",
+  "parts": [
+    { "part": "block", "at": [-0.2, 0, 0], "rotY": 0, "params": { "w": 0.08, "d": 0.84, "h": 0.08 }, "slots": { "side": "wood_dark", "top": "wood_warm" } },
+    { "part": "block", "at": [0.2, 0, 0], "rotY": 0, "params": { "w": 0.08, "d": 0.84, "h": 0.08 }, "slots": { "side": "wood_dark", "top": "wood_warm" } },
+    { "part": "block", "at": [0, 0.08, 0], "rotY": 0, "params": { "w": 0.62, "d": 0.6, "h": 0.42 }, "slots": { "side": "chalkstone_shade", "top": "chalkstone_pale" } },
+    { "part": "block", "at": [0, 0.5, 0], "rotY": 0, "params": { "w": 0.64, "d": 0.06, "h": 0.04 }, "slots": { "side": "reed_dark", "top": "reed_dry" } },
+    { "part": "block", "at": [0, 0.02, 0.4], "rotY": 0, "params": { "w": 0.5, "d": 0.06, "h": 0.06 }, "slots": { "side": "wood_dark", "top": "wood_warm" } }
+  ]
+}

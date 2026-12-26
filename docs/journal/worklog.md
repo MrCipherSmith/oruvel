@@ -518,6 +518,16 @@ This repository starts from one commit, so the earlier steps are listed here onc
   day in the Herald's voice, a warning before the fields take the hands, the guide's step, the Almanac. One module gives all of them their sentences, from the core's own numbers. The page has two
   questions and does not speak of feasts. Rules, saves and replays are the same, and missions 1 and 2 do not download any of it. New walk: `pnpm shot --keepers`, in a trial town of `tools/drafts`.
   The walk first failed on its own doing: a new save had no signs explained, and their one-time card took the only place in the second the Keeper's card came.
+- Families and ages, delivery B, on `fix-/project-thread-5ar6dn` (`D_families_street`, `docs/planning/families-and-ages.md`, section 13): old people with a stick and the
+  real share of children in the street, a pair with a bundle on its way to its home, who lives in a house and why no child is born there, a name for the first child and
+  a few words about that person later, the past year on the town's sheet, a cord at the Steward's Hall that grows with the years. One order more, three
+  numbers more in save version 19; every golden hash stays. Not built: the Council's question about homes (C). The owner agreed to the merge.
+- One line now merges for all the others. Merged by it after a green full check: the Keepers' page (pull request 67) and families and ages, delivery B
+  (pull request 68). Missions 1 and 2 replay as before, and the settler's runs are the same. Next come mission 3 (save version 20) and mission 4 (21);
+  missions 5 and 6 are set aside by the owner, their branches are kept.
+- Mission 3, Tehal, is joined into the game (`D_works`, `D_mission_3`): field hands who help at the stair between harvest and sowing, a monument in stages, crews and their lodge, silt and two recipes for bricks, a crop for each plot, the low year. Eleven
+  buildings, their goods and people, texts, panels, guide and Almanac. Save version 20; missions 1 and 2 keep every hash. The settler learnt to play it and wins 5 of 10 towns within 13 years; 900 residents are reached in 7. Found on the way:
+  an unfinished stair fell in from wear. New: `pnpm --filter @rc/settler great`, `works-scenes`, a golden replay `m3-first-stage`, the walk `pnpm shot --works`. The draft's papers are in `docs/planning/mission-3/`.
 - The rules missions 4 to 8 share, on `fix-/project-thread-8n6xzb` (`D_valley_share_and_requests`): the valley's share of the year's tax, one request of a neighbour
   a year, met in parts, and the Kept Word, in rules, data, view and saves (save version 20). No mission on the site uses them and there is no interface yet. Hashes and golden replays are
   the same. Missions 3 to 6 are taken further side by side and have shared the rules out among them, so that none is built twice; trade routes are the next step of this line.
@@ -531,3 +541,4 @@ This repository starts from one commit, so the earlier steps are listed here onc
   Found on the way: a rule to sell that starts at an empty store would have let the whole harvest go, so it starts at one load at least. The Valley Map comes next.
 - The Valley Map, on the same branch (`D_valley_map`): the river with the partner towns, who asks, the towns that were finished and their cord. Played by `pnpm shot --valley`, part 6.
   On a phone the first draft had towns that lay on each other; the map is now longer than the window there, and a test holds the distances.
+- Mission 3 is merged into the branch of mission 4's rules. Their save version is now 21 (`D_routes_save_version`), with fixtures of a city and of towns of missions 2 and 3.

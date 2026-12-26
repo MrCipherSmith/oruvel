@@ -2,6 +2,7 @@
 // and wears a crown. They hang from the types in types.ts; a data set without these
 // documents (mission 1) has null in their place. Plain, read-only data, indices as there.
 import type { TextKey } from "./types";
+import type { GathersDef } from "./works";
 
 /**
  * What a building or a road tile gives its surroundings (PRD FR-HOUS-09): `amount` on the
@@ -46,6 +47,10 @@ export interface ProducerDef {
   readonly carters: number;
   /** Index into `ContentDb.walkers.kinds`. */
   readonly carterWalker: number;
+  /** Working season (PRD FR-PROD-06): indices into `CalendarDef.months`, ascending. Empty for a building that works all year. */
+  readonly months: readonly number[];
+  /** What it takes from the ground the flood left; null for every other producer. */
+  readonly gathers: GathersDef | null;
 }
 
 export interface PavingDef {
@@ -153,7 +158,11 @@ export type KnotCondition =
   /** The purse grew in each of the last `years` whole years. */
   | { readonly kind: "years_in_gain"; readonly years: number }
   /** Every Keeper who has arrived has asked at least once and has `cords` or more. */
-  | { readonly kind: "keepers_heard"; readonly cords: number };
+  | { readonly kind: "keepers_heard"; readonly cords: number }
+  /** A stage of a monument was done within the last `years` years, or one stands complete. */
+  | { readonly kind: "monument_stage"; readonly years: number }
+  /** A monument stands complete. */
+  | { readonly kind: "monument_complete" };
 
 export interface StrandDef {
   readonly id: string;

@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { compileVoice, loadVoice, loadVoiceFiles, rawVoice, textCatalogues, type VoiceDef, type VoiceFile, type VoiceFilesDef } from "@rc/content";
+import { compileVoice, loadAllTexts, loadVoice, loadVoiceFiles, rawVoice, type VoiceDef, type VoiceFile, type VoiceFilesDef } from "@rc/content";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { REPO_ROOT } from "../paths";
@@ -340,8 +340,8 @@ describe("the check of the voice files", () => {
 });
 
 describe("the voice files of the game", () => {
-  it("every line has its master, its words in the catalogue, and a shipped file made from them with today's settings", () => {
-    const result = checkVoice({ root: REPO_ROOT, voice: loadVoice(), files: loadVoiceFiles(), catalogues: textCatalogues });
+  it("every line has its master, its words in the catalogue, and a shipped file made from them with today's settings", async () => {
+    const result = checkVoice({ root: REPO_ROOT, voice: loadVoice(), files: loadVoiceFiles(), catalogues: await loadAllTexts() });
     expect(result.errors).toEqual([]);
     expect(result.lines).toBeGreaterThan(0);
     expect(result.shipped).toBe(result.lines);

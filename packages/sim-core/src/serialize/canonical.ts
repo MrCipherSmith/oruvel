@@ -1,7 +1,7 @@
 // The canonical walk over the state for hashing. It visits exactly the fields that
 // `encode.ts` writes into a SaveDoc, in the same order and from the same lists
 // (CITY_SCALAR_NAMES, the undo pieces, the fresh road tiles, flood weights, the two ledger years, the
-// mission's allowed kinds, the order and the switches of the sectors, goals, paid steps and questions, the annals, the book of goods, the knots, the terms of the order, the visitors, the guests, the Keepers, the families, what is owed to the valley, RNG words, GRID_LAYER_NAMES,
+// mission's allowed kinds, the order and the switches of the sectors, goals, paid steps and questions, the annals, the book of goods, the knots, the terms of the order, the visitors, the guests, the Keepers, the families, the works, what is owed to the valley, RNG words, GRID_LAYER_NAMES,
 // *_COLUMN_NAMES, the pending commands, the path queue, the side stores: goods held, policies, service
 // timers, routes, traces), so
 // "the hash of the state" and "the hash of the canonical serialisation" are the same
@@ -21,6 +21,7 @@ import { PATH_QUEUE_COLUMN_NAMES } from "../routing/queue";
 import type { SimState } from "../kernel/state";
 import { hashGuests } from "../systems/mission/guest-state";
 import { hashFamilies } from "../systems/families/family-state";
+import { hashWorks } from "../systems/works/works-state";
 import { hashKeepers } from "../systems/keepers/keeper-state";
 import { hashTrade } from "../systems/trade/trade-state";
 import { hashValley } from "../systems/mission/valley-state";
@@ -58,7 +59,8 @@ export function hashCommand(h: number, command: Command): number {
       h = hashInt(h, command.x0);
       h = hashInt(h, command.y0);
       h = hashInt(h, command.x1);
-      return hashInt(h, command.y1);
+      h = hashInt(h, command.y1);
+      return command.monument === undefined ? h : hashInt(h, 1);
     case "placePlot":
     case "placeLots":
       h = hashString(h, command.building);
@@ -123,7 +125,18 @@ export function hashCommand(h: number, command: Command): number {
     case "raiseFamilies":
       return h;
     case "answerGuests":
+    case "nameFirstChild":
       return hashInt(h, command.choice);
+    case "setPlotCrop":
+      return hashString(hashInt(hashInt(h, command.x), command.y), command.good);
+    case "setRecipe":
+      return hashInt(hashInt(hashInt(h, command.x), command.y), command.recipe);
+    case "setLodge":
+      h = hashInt(hashInt(hashInt(h, command.x), command.y), command.trades.length);
+      for (let i = 0; i < command.trades.length; i++) h = hashString(h, command.trades[i] as string);
+      return hashInt(h, command.fieldsFirst ? 1 : 0);
+    case "pauseSite":
+      return hashInt(hashInt(hashInt(h, command.x), command.y), command.paused ? 1 : 0);
     case "devGrantFunds":
       return hashInt(h, command.amount);
     case "devSetNextFlood":
@@ -183,7 +196,9 @@ export function hashState(state: SimState): number {
   h = hashArray(h, state.orderTerms, state.orderTerms.length);
   h = hashArray(h, state.orderGoods, state.orderGoods.length);
   h = hashKeepers(hashGuests(hashVisitors(h, state.visitors), state.guests), state.keepers);
-  h = hashTrade(hashValley(hashFamilies(h, state.families, state.buildings.highWater), state.valley), state.trade);
+  h = hashFamilies(h, state.families, state.buildings.highWater);
+  h = hashWorks(h, state.works, state.buildings.highWater);
+  h = hashTrade(hashValley(h, state.valley), state.trade);
   h = hashArray(h, state.rng, state.rng.length);
   h = hashInt(h, state.grid.width);
   h = hashInt(h, state.grid.height);

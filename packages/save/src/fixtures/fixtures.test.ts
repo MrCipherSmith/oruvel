@@ -290,8 +290,22 @@ describe("save fixtures", () => {
     expect(view.mission.status).toBe("governing");
   });
 
-  it("the scripted city uses what version 20 added: a request half met, the terms of the share and of a route", async () => {
-    const { doc } = must(await openForTools(read("v20-scripted-city.rcsave"), { compression }));
+  it("the town of mission 3 uses what version 20 added: three crops, a lodge with crews on the road, and the second stage of a stair", async () => {
+    const file = read("v20-mission-3.rcsave");
+    const own = must(await contentOfFile(file, compression));
+    const { doc } = must(await openForTools(file, { compression }));
+    const { buildings, works } = loadSim(own, doc).view;
+    const slots = Array.from({ length: buildings.slots }, (_, slot) => slot).filter((slot) => buildings.alive[slot] === 1);
+    const crops = slots.map((slot) => works.crop(slot)?.now).filter((good) => good !== undefined);
+    expect(new Set(crops).size).toBe(3);
+    expect(slots.flatMap((slot) => works.lodge(slot)?.crews ?? []).some((crew) => crew.out)).toBe(true);
+    const [site] = slots.flatMap((slot) => works.site(slot) ?? []);
+    expect(site).toMatchObject({ stage: 1, complete: false });
+    expect(site?.stages[1]?.labourDone).toBeGreaterThan(0);
+  });
+
+  it("the scripted city uses what version 21 added: a request half met, the terms of the share and of a route", async () => {
+    const { doc } = must(await openForTools(read("v21-scripted-city.rcsave"), { compression }));
     for (const { mission } of [city.view, loadSim(content, doc).view]) {
       expect(mission.request()).toMatchObject({ from: "naveth", taken: true, units: 40, sent: 4, rings: 90 });
       expect(mission.word()).toMatchObject({ kept: 0, broken: 0 });

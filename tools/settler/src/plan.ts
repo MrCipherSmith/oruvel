@@ -39,6 +39,8 @@ export interface SettlerPlan {
     readonly civicColumns: number;
     /** Rows of the streets counted from the main street, in the order they are opened. The first is 0. */
     readonly offsets: readonly number[];
+    /** Rows on either side of the main street in which wells are looked for. Absent: 16, too few for streets farther out than that. */
+    readonly wellRows?: number;
   };
   readonly lots: { readonly perStep: number; readonly max: number; readonly vacancyBelow: number;
     /** With so many rings in the purse a town marks lots for more families at once. Absent: `vacancyBelow` always. */
@@ -64,6 +66,8 @@ export interface SettlerPlan {
     readonly moreRoads?: readonly number[];
     /** How far those reach into the plain; absent: as far as the first. */
     readonly moreDepth?: number;
+    /** True: nothing else is built where these roads will meet the town, so that a yard by the river does not shut the fields in. */
+    readonly keepRoads?: boolean;
     /**
      * Each year, before the sowing, the plots a town can do without rest: those without which the stores and the plots that are sown
      * still feed everybody until the harvest after next, and so many months more. Never more than half of them. Absent: all are sown.
@@ -116,6 +120,8 @@ export interface SettlerPlan {
   readonly chains?: readonly { readonly building: string; readonly atResidents: number; readonly residentsEach: number; readonly most: number;
     /** Bought only while so many rings are left in the purse afterwards, never on the Council's loan; nothing else waits for it. */
     readonly keeps?: number;
+    /** True: near the far end of the field roads instead of near the town, for the yard whose blocks the crews carry to a monument there. */
+    readonly byFields?: boolean;
   }[];
   /**
    * The hall and the reckoners of a town that pays its own way (mission 2; decision D_m2_purse),
@@ -151,6 +157,15 @@ export interface SettlerPlan {
   readonly taxStep?: number;
   /** Years of play after which it goes to the default step after all. Absent: it never does. */
   readonly taxStepYears?: number;
+  /**
+   * Plots with another crop than the first one the mission allows (mission 3; decision D_works), by residents like `chains`. Those
+   * that do not feed come on top of the plots the town eats from. Absent: every plot keeps its first crop.
+   */
+  readonly crops?: readonly { readonly good: string; readonly atResidents: number; readonly residentsEach: number; readonly most: number; readonly feeds: boolean }[];
+  /** The towns the budget test plays (`pnpm budget`) in place of its three seeds and nine years, for a mission the settler does not win from every seed: the test asks for the size of a town that has won. */
+  readonly budgetRuns?: { readonly seeds: readonly number[]; readonly years: number };
+  /** The most a building of a kind may keep of a good: "keep at most", as a steward sets it so that one good does not fill the yards. */
+  readonly limits?: readonly { readonly building: string; readonly good: string; readonly limit: number }[];
   /** Jobs a new building may create beyond the present workforce. */
   readonly labourSlack: number;
   /**
@@ -344,6 +359,10 @@ export function parsePlan(doc: unknown): SettlerPlan {
     }
   }
   if (typeof read(doc, "site.roadFromEntry") !== "boolean") throw new Error("settler plan: site.roadFromEntry must be true or false");
+  const keepRoads = read(doc, "plots.keepRoads");
+  if (keepRoads !== undefined && typeof keepRoads !== "boolean") throw new Error("settler plan: plots.keepRoads must be true or false");
+  const wellRows = read(doc, "streets.wellRows");
+  if (wellRows !== undefined && (typeof wellRows !== "number" || !Number.isInteger(wellRows) || wellRows < 1 || wellRows > 256)) throw new Error("settler plan: streets.wellRows must be a whole number from 1 to 256");
   const offsets = read(doc, "streets.offsets");
   if (!Array.isArray(offsets) || offsets[0] !== 0 || !offsets.every((v) => Number.isInteger(v))) {
     throw new Error("settler plan: streets.offsets must be whole numbers, the first of them 0");
@@ -387,10 +406,31 @@ export function parsePlan(doc: unknown): SettlerPlan {
     if (!Array.isArray(chains)) throw new Error("settler plan: chains must be a list");
     chains.forEach((entry: unknown, k) => {
       if (typeof read(entry, "building") !== "string") throw new Error(`settler plan: chains[${String(k)}].building must be an id`);
+      const byFields = read(entry, "byFields");
+      if (byFields !== undefined && typeof byFields !== "boolean") throw new Error(`settler plan: chains[${String(k)}].byFields must be true or false`);
       for (const key of ["atResidents", "residentsEach", "most"]) {
         const value = read(entry, key);
         if (typeof value !== "number" || !Number.isInteger(value) || value < 1) throw new Error(`settler plan: chains[${String(k)}].${key} must be a whole number from 1`);
       }
+    });
+  }
+  if (read(doc, "budgetRuns") !== undefined) {
+    const seeds = read(doc, "budgetRuns.seeds");
+    const years = read(doc, "budgetRuns.years");
+    if (!Array.isArray(seeds) || seeds.length < 3 || !seeds.every((seed) => typeof seed === "number" && Number.isInteger(seed) && seed >= 0)) throw new Error("settler plan: budgetRuns.seeds must be three seeds or more");
+    if (typeof years !== "number" || !Number.isInteger(years) || years < 1) throw new Error("settler plan: budgetRuns.years must be a whole number from 1");
+  }
+  for (const [list, words, numbers] of [["crops", ["good"], ["atResidents", "residentsEach", "most"]], ["limits", ["building", "good"], ["limit"]]] as const) {
+    const rows = read(doc, list);
+    if (rows === undefined) continue;
+    if (!Array.isArray(rows)) throw new Error(`settler plan: ${list} must be a list`);
+    rows.forEach((entry: unknown, k) => {
+      for (const key of words) if (typeof read(entry, key) !== "string") throw new Error(`settler plan: ${list}[${String(k)}].${key} must be an id`);
+      for (const key of numbers) {
+        const value = read(entry, key);
+        if (typeof value !== "number" || !Number.isInteger(value) || value < 1) throw new Error(`settler plan: ${list}[${String(k)}].${key} must be a whole number from 1`);
+      }
+      if (list === "crops" && typeof read(entry, "feeds") !== "boolean") throw new Error(`settler plan: crops[${String(k)}].feeds must be true or false`);
     });
   }
   if (read(doc, "streetsOfTheBest") !== undefined) {

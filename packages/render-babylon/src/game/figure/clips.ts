@@ -7,7 +7,7 @@ import { FIGURE_GAITS, type FigureBuild, type FigureGait, type FigureGaitName, t
 import { FOREARM_R, rigOf } from "./body.js";
 import { handAt, SWING_COUNT, swingsOf, type Held, type StandClip } from "./carry.js";
 import {
-  dipPose, HOE_TILT, hoePose, lampPose, offerPose, reapPose, seedPose, servePose, setDownPose, standPose, stoopDepth, STYLES, talkPose, tastePose, tendPose, walkPose, watchPose, type Style, type Tool,
+  dipPose, HOE_TILT, hoePose, lampPose, offerPose, reapPose, seedPose, servePose, setDownPose, sitPose, standPose, stoopDepth, STYLES, talkPose, tastePose, tendPose, walkPose, watchPose, type Style, type Tool,
 } from "./gait.js";
 import { emptyPose, movePoint, multiply, rowLength, skinMatrices, turnAndShift, type Pose, type Rig } from "./rig.js";
 
@@ -41,6 +41,8 @@ const WALK_FRAMES = 32;
 const STAND_FRAMES = 48;
 /** The guests' own moments are slow: fewer rows, for the table has an end. */
 const GUEST_FRAMES = 36;
+/** Who sits hardly moves: a frame every quarter of a second is enough, for the layer goes evenly from one to the next. */
+const SIT_FRAMES = 22;
 /** For the swing of hung things: the pace of a walker in body heights a second at 1x. */
 const PACE = 1.3;
 const TICKS_PER_SECOND = 10;
@@ -96,6 +98,7 @@ function plansOf(figures: FiguresDef): Plan[] {
   for (const [name, ticks, pose] of [["greetLamp", 90, lampPose], ["greetSeed", 80, seedPose], ["tend", 70, tendPose], ["offer", 76, offerPose], ["taste", 84, tastePose]] as const) {
     stand(standName("adult", name, "free"), "adult", ticks, (t, out) => { pose(adult, t, out); }, undefined, GUEST_FRAMES);
   }
+  stand("adult-sit", "adult", 90, (t, pose) => { sitPose(adult, t, pose); }, undefined, SIT_FRAMES);
   stand(standName("child", "stand", "free"), "child", 30, (t, pose) => { standPose(child, t, "free", pose); });
   stand("child-talk", "child", 26, (t, pose) => { talkPose(child, t, pose); });
   return plans;

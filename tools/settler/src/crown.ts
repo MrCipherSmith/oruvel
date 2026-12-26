@@ -55,6 +55,13 @@ export interface CrownResult {
   /** Months the purse was in debt, by the length of each spell; the last one is still open when `endedInDebt`. */
   readonly debts: readonly number[];
   readonly endedInDebt: boolean;
+  /** Days of play on which the stages of the monument were done; empty in a mission without one. */
+  readonly stages: readonly number[];
+  /** The moments of the scripted thin year as they came, each with its year of play. */
+  readonly lowYear: readonly string[];
+  /** Buildings by content id, and units of each good outside the houses, at the end. */
+  readonly standing: Readonly<Record<string, number>>;
+  readonly stores: readonly number[];
 }
 
 export interface CrownOptions { readonly plan?: SettlerPlan; readonly floods?: readonly { readonly year: number; readonly strength: string }[]; readonly playOn?: boolean }
@@ -82,6 +89,8 @@ export function measureCrown(world: World, seed: number, years: number, options:
   let hungerMonths = 0;
   const debts: number[] = [];
   let inDebt = false;
+  const stages: number[] = [];
+  const lowYear: string[] = [];
   const waves = { get: () => wave };
 
   const onEvent = (event: SimEvent, tick: number): void => {
@@ -90,6 +99,8 @@ export function measureCrown(world: World, seed: number, years: number, options:
       case "wareOrderClosed": orders.push({ year: Math.trunc((tick - 1) / (calendar.ticksPerDay * calendar.daysPerMonth * calendar.months.length)) + 1, asked: event.asked, taken: event.taken, sent: event.sent, rings: event.amount }); break;
       case "familyWaveAnnounced": wave = { told: event.families, came: null, toldDay: day, cameDay: null }; break;
       case "familyWaveCame": wave = { told: event.announced, came: event.families, toldDay: waves.get()?.toldDay ?? -1, cameDay: day }; break;
+      case "monumentStageDone": stages.push(day); break;
+      case "lowYear": lowYear.push(`${event.moment}@${((day + 1) / (calendar.daysPerMonth * calendar.months.length)).toFixed(1)}`); break;
       default:
     }
   };
@@ -139,11 +150,20 @@ export function measureCrown(world: World, seed: number, years: number, options:
     longestAtFloor = Math.max(longestAtFloor, atFloor);
   }
   const after = upkeepFromMonth === null ? [] : rows.slice(upkeepFromMonth);
+  const standing: Record<string, number> = {};
+  const stores = content.goods.map(() => 0);
+  const town = sim.view.buildings;
+  for (let i = 0; i < town.slots; i++) {
+    const kind = content.buildings[town.kind[i] as number];
+    if (town.alive[i] !== 1 || kind === undefined) continue;
+    standing[kind.id] = (standing[kind.id] ?? 0) + 1;
+    if (kind.role !== "house") for (let good = 0; good < stores.length; good++) stores[good] = (stores[good] as number) + town.stock(i, good);
+  }
   const daysPerYear = calendar.daysPerMonth * calendar.months.length;
   return {
     seed, report, wonYearsTenths: report.wonDay === null ? null : Math.round(((report.wonDay + 1) * 10) / daysPerYear), status: sim.view.mission.status,
     longestAtFloor, monthsAfter: after.length, shortMonths: after.filter((row) => row.tax < row.wages + row.wagesUnpaid).length,
     longestIdle, longestIdleFromDay, orders, knots: [...knots.values()], wave, endResidents: sim.view.city().population, peakResidents: report.peakPopulation,
-    endOfBest: ofBest, mostOfBest, lowestAfterHundred, taxHandsShortMonths, hungerMonths, debts, endedInDebt: inDebt,
+    endOfBest: ofBest, mostOfBest, lowestAfterHundred, taxHandsShortMonths, hungerMonths, debts, endedInDebt: inDebt, stages, lowYear, standing, stores,
   };
 }

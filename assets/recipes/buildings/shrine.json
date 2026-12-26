@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "id": "shrine",
+  "category": "buildings",
+  "footprint": [1, 2],
+  "note": "Shrine (PRD 8.3, missions 3, 4 and 5). One recipe for every Keeper: a small lime-washed cell on a chalkstone step, an offering slab before it and a tall white mast. Only the emblem on the mast and the gifts on the slab change with the variant: three stacked waves and reed baskets for Ummelu, a sheaf in a basket and lentils for Kesti. A further Keeper needs one more emblem and one more gift. Silhouette cues: the tall white mast with gold (worship).",
+  "variants": [
+    {
+      "id": "ummelu",
+      "note": "Emblem: three stacked wavy lines; gifts: reed baskets"
+    },
+    {
+      "id": "kesti",
+      "note": "Emblem: a sheaf in a basket; gifts: bowls of lentils"
+    }
+  ],
+  "icon": {
+    "variant": "ummelu"
+  },
+  "attach": {
+    "door": [-0.08, 0, 1]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 0.9, "d": 1.9, "h": 0.04}, "slots": {"side": "mud_brick_dark", "top": "lime_wash_shade"}, "note": "pad"},
+    {"part": "block", "at": [0, 0.04, -0.42], "params": {"w": 0.84, "d": 0.94, "h": 0.1}, "slots": {"side": "chalkstone_shade", "top": "chalkstone_pale"}, "note": "step"},
+    {"part": "battered_wall", "at": [-0.08, 0.14, -0.5], "params": {"w": 0.6, "d": 0.66, "h": 0.66}, "slots": {"wall": "lime_wash"}, "note": "cell"},
+    {"part": "flat_roof", "at": [-0.08, 0.8, -0.5], "params": {"w": 0.56, "d": 0.62}, "slots": {"roof": "lime_wash_shade", "parapet": "accent_white"}},
+    {"part": "doorway", "at": [-0.08, 0.14, -0.17], "params": {"w": 0.24, "h": 0.4, "depth": 0.07, "frame": 0.06}, "slots": {"frame": "gold_leaf"}},
+    {"part": "block", "at": [0.32, 0.14, -0.12], "params": {"w": 0.08, "d": 0.08, "h": 1.5}, "slots": {"side": "accent_white", "top": "gold_leaf"}, "note": "mast"},
+    {"part": "block", "at": [0.1, 0.04, 0.42], "params": {"w": 0.5, "d": 0.34, "h": 0.2}, "slots": {"side": "chalkstone_shade", "top": "chalkstone_pale"}, "note": "offering slab"},
+    {"part": "block", "at": [0.18, 1.66, -0.12], "params": {"w": 0.2, "d": 0.07, "h": 0.06}, "slots": {"side": "gold_leaf", "top": "gold_leaf"}, "only": ["ummelu"], "note": "wave, falling side"},
+    {"part": "block", "at": [0.32, 1.71, -0.12], "params": {"w": 0.14, "d": 0.07, "h": 0.06}, "slots": {"side": "gold_leaf", "top": "gold_leaf"}, "only": ["ummelu"], "note": "wave, crest"},
+    {"part": "block", "at": [0.42, 1.66, -0.12], "params": {"w": 0.06, "d": 0.07, "h": 0.06}, "slots": {"side": "gold_leaf", "top": "gold_leaf"}, "only": ["ummelu"], "note": "wave, end"},
+    {"part": "block", "at": [0.18, 1.8499999999999999, -0.12], "params": {"w": 0.2, "d": 0.07, "h": 0.06}, "slots": {"side": "gold_leaf", "top": "gold_leaf"}, "only": ["ummelu"], "note": "wave, falling side"},
+    {"part": "block", "at": [0.32, 1.9, -0.12], "params": {"w": 0.14, "d": 0.07, "h": 0.06}, "slots": {"side": "gold_leaf", "top": "gold_leaf"}, "only": ["ummelu"], "note": "wave, crest"},
+    {"part": "block", "at": [0.42, 1.8499999999999999, -0.12], "params": {"w": 0.06, "d": 0.07, "h": 0.06}, "slots": {"side": "gold_leaf", "top": "gold_leaf"}, "only": ["ummelu"], "note": "wave, end"},
+    {"part": "block", "at": [0.18, 2.04, -0.12], "params": {"w": 0.2, "d": 0.07, "h": 0.06}, "slots": {"side": "gold_leaf", "top": "gold_leaf"}, "only": ["ummelu"], "note": "wave, falling side"},
+    {"part": "block", "at": [0.32, 2.09, -0.12], "params": {"w": 0.14, "d": 0.07, "h": 0.06}, "slots": {"side": "gold_leaf", "top": "gold_leaf"}, "only": ["ummelu"], "note": "wave, crest"},
+    {"part": "block", "at": [0.42, 2.04, -0.12], "params": {"w": 0.06, "d": 0.07, "h": 0.06}, "slots": {"side": "gold_leaf", "top": "gold_leaf"}, "only": ["ummelu"], "note": "wave, end"},
+    {"part": "basket", "at": [0.3, 1.64, -0.12], "params": {"r": 0.13, "h": 0.16, "segs": 6, "rim": 0.03}, "slots": {"body": "gold_leaf", "rim": "accent_white", "load": "gold_leaf"}, "only": ["kesti"], "note": "basket of the emblem"},
+    {"part": "sheaf", "at": [0.3, 1.78, -0.12], "params": {"r": 0.1, "h": 0.44, "segs": 6}, "slots": {"stalk": "gold_leaf", "band": "accent_white", "ear": "gold_leaf"}, "only": ["kesti"], "note": "sheaf of the emblem"},
+    {"part": "woven_basket", "at": [-0.04, 0.24, 0.42], "params": {"r": 0.09, "h": 0.13, "segs": 6, "courses": 2, "lid": 0}, "only": ["ummelu"], "note": "reed basket to be set afloat"},
+    {"part": "woven_basket", "at": [0.22, 0.24, 0.42], "params": {"r": 0.09, "h": 0.13, "segs": 6, "courses": 2, "lid": 0}, "only": ["ummelu"], "note": "reed basket to be set afloat"},
+    {"part": "basket", "at": [-0.04, 0.24, 0.42], "params": {"r": 0.09, "h": 0.1, "segs": 6}, "slots": {"load": "terracotta"}, "only": ["kesti"], "note": "bowl of lentils"},
+    {"part": "basket", "at": [0.22, 0.24, 0.42], "params": {"r": 0.09, "h": 0.1, "segs": 6}, "slots": {"load": "terracotta"}, "only": ["kesti"], "note": "bowl of lentils"},
+    {"part": "reed_clump", "at": [-0.32, 0.04, 0.74], "seed": 4, "params": {"r": 0.1, "h": 0.42, "blades": 4}, "only": ["ummelu"], "note": "living reeds"},
+    {"part": "block", "at": [-0.3, 0.04, 0.74], "params": {"w": 0.18, "d": 0.18, "h": 0.14}, "slots": {"side": "terracotta", "top": "palm_green"}, "only": ["kesti"], "note": "pot of green"}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "brickyard",
+  "category": "buildings",
+  "footprint": [2, 2],
+  "note": "Brickyard (PRD 8.3, mission 3). Rows of new bricks dry on the ground in the sun, finished ones stand in a high chequered stack, and a mixing pit with chopped reeds lies between them under a mould bench. Silhouette cue: the tall brick stack beside the flat rows; no chimney, because these bricks are dried and not fired, which tells it from the kiln.",
+  "attach": {
+    "door": [0, 0, 1]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 1.9, "d": 1.9, "h": 0.04}, "slots": {"side": "mud_brick_dark", "top": "soil_dry"}, "note": "yard"},
+    {"part": "block_stack", "at": [-0.46, 0.04, -0.5], "seed": 3, "params": {"nx": 3, "nz": 2, "layers": 5, "bw": 0.27, "bd": 0.32, "bh": 0.15, "gap": 0.03, "missing": 4}, "slots": {"side": "mud_brick_mid", "top": "mud_brick_light"}, "note": "finished bricks"},
+    {"part": "block_stack", "at": [-0.42, 0.04, 0.5], "params": {"nx": 4, "nz": 3, "layers": 1, "bw": 0.17, "bd": 0.2, "bh": 0.08, "gap": 0.06, "missing": 0}, "slots": {"side": "mud_brick_dark", "top": "mud_brick_mid"}, "note": "new bricks laid out to dry"},
+    {"part": "ring_wall", "at": [0.52, 0.04, 0.42], "params": {"r": 0.36, "t": 0.08, "h": 0.12, "fill": 0.07, "segs": 8}, "slots": {"wall": "mud_brick_dark", "top": "mud_brick_mid", "fill": "soil_wet"}, "note": "mixing pit"},
+    {"part": "rod", "at": [0.66, 0.08, 0.36], "params": {"len": 0.62, "t": 0.05, "tilt": 20}, "note": "stirring pole"},
+    {"part": "awning", "at": [0.5, 0.04, -0.86], "params": {"w": 0.84, "d": 0.76, "h": 0.86, "drop": 0.12, "poles": 4}, "slots": {"cloth": "reed_dry"}, "note": "shade over the mould bench"},
+    {"part": "block", "at": [0.5, 0.04, -0.5], "params": {"w": 0.6, "d": 0.3, "h": 0.24}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "note": "mould bench"},
+    {"part": "block", "at": [0.38, 0.28, -0.5], "params": {"w": 0.2, "d": 0.16, "h": 0.07}, "slots": {"side": "wood_warm", "top": "mud_brick_mid"}, "note": "brick in its mould"},
+    {"part": "block", "at": [0.64, 0.28, -0.5], "params": {"w": 0.2, "d": 0.16, "h": 0.07}, "slots": {"side": "wood_warm", "top": "opening_dark"}, "note": "empty mould"},
+    {"part": "reed_stack", "at": [0.6, 0.04, 0.86], "params": {"len": 0.5, "r": 0.05, "base": 2, "layers": 1}, "note": "reeds for the mix"}
+  ]
+}

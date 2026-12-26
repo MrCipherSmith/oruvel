@@ -85,7 +85,11 @@ describe("migration from save version 13 to 14", () => {
     const names = part(fresh as unknown as Bag, "idTables")["walkers"] as string[];
     // Numbers of the Keepers that came after save version 18 are not in it: a save names those it has, and the others read as 0.
     const keepers = { ...fresh.systems.keepers, names: migrated.systems.keepers.names };
-    expect(migrated).toEqual({ ...fresh, systems: { ...fresh.systems, keepers }, idTables: { ...fresh.idTables, walkers: names.filter((name) => name !== "soku_carter") } });
+    // The section of the works is named the same way, and an old save gets it empty (version 20; its own test).
+    const { works } = migrated.systems;
+    // The same with the numbers of the first child, which came after save version 19.
+    const families = { ...fresh.systems.families, names: migrated.systems.families.names, numbers: fresh.systems.families.numbers.slice(0, migrated.systems.families.names.length) };
+    expect(migrated).toEqual({ ...fresh, systems: { ...fresh.systems, keepers, families, works }, idTables: { ...fresh.idTables, walkers: names.filter((name) => name !== "soku_carter") } });
     expect(revive(migrated).hash()).toBe(revive(fresh).hash());
     expect(Array.from(migrated.systems.visitors.callers[0]?.terms ?? []).slice(0, 7)).toEqual([2, 8, 24, 48, 50, 50, 300]);
   });

@@ -2,6 +2,7 @@
 // Speed and pause are shell state, not commands (API-M4); they go to the bridge, and the
 // store changes only when the next sample reports the new state.
 
+import type { Trade } from "@rc/content";
 import type { Command } from "@rc/sim-core";
 
 import { BUILD_CATEGORIES } from "./bridge";
@@ -18,6 +19,7 @@ import { closeValleyMap, closeValleyMapLayer } from "./valleyMap";
 import { closeVoiceLayer } from "./voice"; // voice
 import type { TradeRule } from "./trade";
 import { tallWindow } from "./windowClass";
+import type { PlaceSample } from "./works";
 
 let bridge: UiBridge | null = null;
 
@@ -150,6 +152,21 @@ export function switchSector(sector: string, on: boolean): void {
 /** Whether the shrines of a Keeper gather its offering. What lies in them stays there. */
 export function setOffering(keeper: string, on: boolean): void {
   enqueueCommand({ kind: "setOffering", keeper, on });
+}
+
+/** What the plot at this place is sown with from the next sowing on. */
+export function setPlotCrop({ x, y }: PlaceSample, good: string): void {
+  enqueueCommand({ kind: "setPlotCrop", x, y, good });
+}
+export function setRecipe({ x, y }: PlaceSample, recipe: number): void {
+  enqueueCommand({ kind: "setRecipe", x, y, recipe });
+}
+/** Both orders of a lodge at once. No trades: its crews follow the site. */
+export function setLodge({ x, y }: PlaceSample, trades: readonly Trade[], fieldsFirst: boolean): void {
+  enqueueCommand({ kind: "setLodge", x, y, trades, fieldsFirst });
+}
+export function pauseSite({ x, y }: PlaceSample, paused: boolean): void {
+  enqueueCommand({ kind: "pauseSite", x, y, paused });
 }
 
 /** Opens the route to a partner town. The page offers it only while the rules would take it. */
@@ -323,6 +340,11 @@ export function raiseFamilies(): void {
   enqueueCommand({ kind: "raiseFamilies" });
 }
 
+/** The name of the first child born in the town (D_families_street): the first, second or third offered, or 3 for "let the family decide". */
+export function nameFirstChild(choice: number): void {
+  enqueueCommand({ kind: "nameFirstChild", choice });
+}
+
 /** One of the two things the guests from a far land offer. Their window stays and says what came of it. */
 export function answerGuests(choice: number): void {
   const row = guests.value?.choices[choice];
@@ -353,6 +375,16 @@ export function closeInspector(): void {
 export function inspectorAction(action: InspectorActionId): void {
   const selection = store.selection.value;
   if (selection !== null) bridge?.inspectorAction?.(selection, action);
+}
+
+/** The panel of a goods yard: the most it keeps of a good, null for no limit. */
+export function setStoreLimit(good: string, limit: number | null): void {
+  const selection = store.selection.value;
+  if (selection !== null) bridge?.setStoreLimit?.(selection, good, limit);
+}
+export function copyStoreLimits(): void {
+  const selection = store.selection.value;
+  if (selection !== null) bridge?.copyStoreLimits?.(selection);
 }
 
 /** Follows a "show me" link: selects the thing, looks at the place, opens a page of the town's sheet, or asks for the lens. */

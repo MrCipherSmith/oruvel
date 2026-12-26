@@ -13,6 +13,7 @@ import type { BoonKind } from "@rc/content";
 import { mulDiv } from "../../kernel/fixed";
 import type { SimContext } from "../../kernel/state";
 import { dayOfTick } from "../city/rules";
+import { readingBonus } from "../works/site";
 import { keeperOf } from "./tended";
 
 /** The amount of the strongest boon of a kind the town has now, or 0. `good`: for "output", what is made. */
@@ -44,7 +45,12 @@ export function moreWork(ctx: SimContext, good: number, hands: number): number {
 /** How often in a hundred the Reading is right in this town. */
 export function readingAccuracy(ctx: SimContext, usual: number): number {
   const boon = boonNow(ctx, "reading");
-  return boon > usual ? boon : usual;
+  const base = boon > usual ? boon : usual;
+  // What a finished monument adds stops at the cap; the word of a Keeper may go beyond it.
+  const added = base + readingBonus(ctx);
+  const cap = ctx.content.works?.readingCap ?? 100;
+  const raised = added < cap ? added : cap;
+  return raised > base ? raised : base;
 }
 
 /** What the silence of a Keeper does to the mood: 0 while every one of them speaks. */

@@ -9,13 +9,13 @@ export type {
   DevFillStorageCommand, DevGrantFundsCommand, DevSetNextFloodCommand, LoggedCommand,
   SendWareOrderCommand, SetGoodPolicyCommand, SetOfferingCommand, SetSectorOrderCommand, SetTaxStepCommand, SetWageStepCommand, SwitchBuildingCommand, SwitchSectorCommand,
   PlaceBuildingCommand, PlaceLotsCommand, PlacePlotCommand, PlaceRectCommand, PlaceRoadCommand, RebuildCommand, RejectReason, Rejection,
-  AdmitVisitorsCommand, AnswerGuestsCommand, AnswerRequestCommand, SendRequestCommand, OpenRouteCommand, SetTradePolicyCommand, LetVisitorsBuyCommand, RaiseFamiliesCommand, TradeWithVisitorsCommand, TurnBuildingCommand, UndoLastPlacementCommand,
+  AdmitVisitorsCommand, PauseSiteCommand, SetLodgeCommand, SetPlotCropCommand, SetRecipeCommand, AnswerGuestsCommand, AnswerRequestCommand, SendRequestCommand, OpenRouteCommand, SetTradePolicyCommand, LetVisitorsBuyCommand, RaiseFamiliesCommand, NameFirstChildCommand, TradeWithVisitorsCommand, TurnBuildingCommand, UndoLastPlacementCommand,
 } from "./commands";
 export type {
   BuildingAddedEvent, BuildingBurntEvent, BuildingRebuiltEvent, BuildingRemovedEvent, BuildingTurnedEvent, CouncilGiftEvent, CouncilQuestionAnsweredEvent, CouncilQuestionAskedEvent, CouncilQuestionMetEvent, CouncilQuestionMissedEvent, DevCommandUsedEvent, FireOutEvent,
   FireRiskMarkedEvent, WearMarkedEvent, BuildingCollapsedEvent, HouseSickEvent, HouseWellEvent, TownHealthEvent, TownDiscontentEvent, FireStartedEvent, FloodChangedEvent, FamilyWaveAnnouncedEvent, FamilyWaveCameEvent, FloodForecastEvent, GoalChangedEvent, GoodsStoredEvent,
   HouseAbandonedEvent, HouseTierChangedEvent, KnotChangedEvent, MissionContinuedEvent, MissionWonEvent, MonthSettledEvent, PlotChangedEvent, PlotHarvestedEvent, ReckoningHeldEvent, ReckoningNoticeEvent,
-  ResidentsChangedEvent, RoadsChangedEvent, SimEvent, SimEventKind, StoresFullEvent, TownFewEvent, TownLostEvent, TownWantEvent, VisitorsAdmittedEvent, VisitorsArrivedEvent, VisitorsBuyEvent, VisitorsLeftEvent, VisitorsTradedEvent, FamiliesBeganEvent, ChildBornEvent, YoungSettledEvent, YoungGoneEvent, FamiliesYearEvent, WareOrderAnsweredEvent, WareOrderAskedEvent, WareOrderClosedEvent, WareOrderSentEvent, WalkerDespawnedEvent, WalkerSpawnedEvent,
+  ResidentsChangedEvent, RoadsChangedEvent, SimEvent, SimEventKind, StoresFullEvent, TownFewEvent, TownLostEvent, TownWantEvent, VisitorsAdmittedEvent, VisitorsArrivedEvent, VisitorsBuyEvent, VisitorsLeftEvent, VisitorsTradedEvent, FamiliesBeganEvent, ChildBornEvent, FirstChildEvent, YoungSettledEvent, YoungGoneEvent, FamiliesYearEvent, WareOrderAnsweredEvent, WareOrderAskedEvent, WareOrderClosedEvent, WareOrderSentEvent, FieldsWaitEvent, HandsFreeEvent, LowYearEvent, MonumentStageDoneEvent, WalkerDespawnedEvent, WalkerSpawnedEvent,
   RequestAnsweredEvent, RequestAskedEvent, RequestBrokenEvent, RequestForetoldEvent, RequestKeptEvent, RequestSentEvent, ValleyShareEvent,
   RouteArrivedEvent, RouteMissedEvent, RouteOpenedEvent, RouteTradedEvent, RoutesClosingEvent, TradeLine, TradePolicySetEvent,
 } from "./events";
@@ -39,6 +39,8 @@ export type { AgesAnswer, FamiliesAnswer, FamilyYear, HouseFamilyAnswer } from "
 export type { BirthHold } from "../systems/families/months";
 export { OFFERING_WAITS } from "./keepers";
 export type { BoonAnswer, DayAnswer, KeeperAnswer, OfferingAnswer, OfferingWait, TendedAnswer, YesAnswer } from "./keepers";
+export { SITE_HOLDS } from "./works";
+export type { CrewAnswer, CropAnswer, GatheringAnswer, LodgeAnswer, SiteAnswer, SiteHold, SiteMaterial, SiteStage, WorksView } from "./works";
 export type { CallerAnswer, TreatAnswer, VisitorsAnswer } from "./visitors";
 // What a deal with a visiting caravan comes to: the page asks the same function as the command.
 export { quoteDeal } from "../systems/mission/deal";
@@ -73,8 +75,8 @@ export type { HouseNeed, NeedLine } from "../systems/housing/housing";
 export type { PlotForecast, PlotGroundAnswer } from "../systems/farm/farm";
 export type { PatrolAnswer, PatrolBlock, RoundHouse } from "../systems/walkers/round";
 export {
-  WALKER_BUY, WALKER_BUY_BACK, WALKER_CART, WALKER_CART_BACK, WALKER_LEAVE, WALKER_MIGRATE, WALKER_PATROL,
-  WALKER_PART, WALKER_RETURN, WALKER_SAIL, WALKER_SAIL_OUT, WALKER_STAND, WALKER_TASKS, WALKER_VISIT,
+  WALKER_BUY, WALKER_BUY_BACK, WALKER_CART, WALKER_CART_BACK, WALKER_CREW, WALKER_CREW_BACK, WALKER_FETCH, WALKER_HAUL, WALKER_LEAVE, WALKER_MIGRATE, WALKER_PATROL,
+  WALKER_PART, WALKER_RETURN, WALKER_SAIL, WALKER_SAIL_OUT, WALKER_STAND, WALKER_TASKS, WALKER_VISIT, WALKER_WORK,
 } from "../systems/walkers/tasks";
 // The path of a road drag: the L from tile A to tile B, with the bend at either corner (FR-ROAD-01).
 export { roadDragPath } from "../systems/build/drag";

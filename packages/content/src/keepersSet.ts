@@ -12,21 +12,16 @@ import services from "../data/services-keepers.json";
 import walkers from "../data/walkers/keepers.json";
 import textEn from "../text/keepers.en.json";
 import textRu from "../text/keepers.ru.json";
+import { withKnots } from "./missionSet";
 import type { RawContent, TextCatalogues } from "./schema/types";
 
 /** What only a mission with Keepers says. It comes in one file with their data. */
 export const keeperTexts: TextCatalogues = { en: textEn, ru: textRu };
 
-type Strands = { readonly strands: readonly { readonly id: string; readonly knots: readonly unknown[] }[] };
-const withKnots = (raw: Strands): Strands => ({
-  ...raw,
-  strands: raw.strands.map((strand) => ({ ...strand, knots: [...strand.knots, ...knots.knots.filter((knot) => knot.strand === strand.id).map(({ id, nameKey, condition }) => ({ id, nameKey, condition }))] })),
-});
-
 export function withKeepers(raw: RawContent): RawContent {
   return {
     ...raw, keepers,
     buildingRules: [...raw.buildingRules, buildings], walkerRules: [...raw.walkerRules, walkers], moreServices: [...(raw.moreServices ?? []), services],
-    ...(raw.strands === undefined ? {} : { strands: withKnots(raw.strands as Strands) }),
+    ...(raw.strands === undefined ? {} : { strands: withKnots(raw.strands, knots) }),
   };
 }

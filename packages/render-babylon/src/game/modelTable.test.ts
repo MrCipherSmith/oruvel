@@ -78,11 +78,16 @@ describe("building stages", () => {
   const plot = { first: 3, harvest: 7 };
   const facts = { state: 0, tier: 0, month: 0, residents: 0, arriving: 0, stockPercent: 0, works: true };
   const fileOf = (kind: string, stage: number): string => buildingModelFile(kind, stage)?.file ?? "";
-  it("draws a house by its tier, with one of two builds from tier 3 on", () => {
+  it("draws a house by its tier, with one of two builds in tiers 3 and 4", () => {
     const file = (tier: number, second: boolean): string => fileOf("house_lot", buildingStage("house", { ...facts, tier, residents: 5, secondBuild: second }, null));
     const named = (...builds: string[]): string[] => builds.map((build) => `buildings/house_lot_tier${build}`);
-    expect([0, 1, 2, 3, 7].map((tier) => file(tier, false))).toEqual(named("1", "2", "3", "4", "4"));
-    expect([0, 1, 2, 3, 7].map((tier) => file(tier, true))).toEqual(named("1", "2", "3b", "4b", "4b"));
+    expect([0, 1, 2, 3, 4, 7].map((tier) => file(tier, false))).toEqual(named("1", "2", "3", "4", "5", "5"));
+    expect([0, 1, 2, 3, 4, 7].map((tier) => file(tier, true))).toEqual(named("1", "2", "3b", "4b", "5", "5"));
+  });
+
+  it("draws a monument by the stage of its work, and the finished one last", () => {
+    const file = (siteStage: number): string => fileOf("marker_stair", buildingStage("monument", { ...facts, siteStage }, null));
+    expect([0, 1, 2, 3].map(file)).toEqual(["p1", "p2", "p2", "p3"].map((stage) => `buildings/marker_stair_${stage}`));
   });
 
   it("chooses the build by the tile alone, and mixes every street of lots", () => {

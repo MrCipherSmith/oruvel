@@ -33,6 +33,7 @@ import { buildFloodLayer, restingLevelSteps } from "../systems/flood/flood";
 import { floodRulesFor } from "../systems/flood/params";
 import type { FloodRules } from "../systems/flood/params";
 import { familyProblems } from "../systems/families/family-state";
+import { worksProblems } from "../systems/works/works-state";
 import { openWaterOf } from "../systems/trade/open-water";
 import { WALKER_MIGRATE, onRound } from "../systems/walkers/tasks";
 import type { IntArray } from "./hash";
@@ -134,7 +135,7 @@ export function rebuildDerivedLayers(state: SimState, derived: Derived, content:
   derived.floodLevelSteps = restingLevelSteps(state, derived.flood, content.calendar);
   buildFloodLayer(state.grid, derived.flood, derived.floodLevelSteps, layers.flood);
   derived.regionCount = buildRegions(state.grid, derived.walkable, layers.region, derived.stack);
-  buildDesirability(state.grid, state.buildings, content, layers.desirability);
+  buildDesirability(state.grid, state.buildings, content, state.works, layers.desirability);
   stampTrees(state, state.grid, layers.desirability);
   derived.roads.roadVersion += 1;
 }
@@ -218,7 +219,7 @@ export function checkDerived(state: SimState, derived: Derived, content: Content
     switch (name) {
       case "flood": buildFloodLayer(grid, derived.flood, levelSteps, fresh as Uint8Array); break;
       case "desirability": {
-        buildDesirability(grid, state.buildings, content, fresh as Int16Array);
+        buildDesirability(grid, state.buildings, content, state.works, fresh as Int16Array);
         stampTrees(state, grid, fresh as Int16Array);
         break;
       }
@@ -244,6 +245,7 @@ export function checkDerived(state: SimState, derived: Derived, content: Content
   checkStore(state.walkers, WALKER_COLUMN_NAMES, "walkers", problems);
   checkCounters(state, problems);
   problems.push(...familyProblems(state.families, state.buildings));
+  problems.push(...worksProblems(state.works, content, state.buildings));
   if (!pathQueueInOrder(state.pathQueue)) problems.push("pathQueue: not in (tick, walker id) order, or a walker asks twice");
   return problems;
 }

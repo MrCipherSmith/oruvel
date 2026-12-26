@@ -681,6 +681,78 @@
       "source": "docs/planning/caravans-of-own-towns.md 8: guests from the springs of the river",
       "search": "First pass, 2026-12-25, one English and one Russian query: no exact match. Near-misses only: beryllium, the metal; Barrum, a hamlet in Friesland; Bersellum, a late antique place name.",
       "note": "not yet checked by the owner"
+    },
+    {
+      "category": "first child's name",
+      "en": "Lumevi",
+      "ru": "Лумеви",
+      "source": "D_families_street; text key families.name.lumevi",
+      "search": "First pass, 2026-12-26, one query: no exact match.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "first child's name",
+      "en": "Kerantu",
+      "ru": "Керанту",
+      "source": "D_families_street; text key families.name.kerantu",
+      "search": "First pass, 2026-12-26, one query: no exact match.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "first child's name",
+      "en": "Oshelmi",
+      "ru": "Ошелми",
+      "source": "D_families_street; text key families.name.oshelmi",
+      "search": "First pass, 2026-12-26, one query: no exact match.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "first child's name",
+      "en": "Tivaru",
+      "ru": "Тивару",
+      "source": "D_families_street; text key families.name.tivaru",
+      "search": "First pass, 2026-12-26, one query: no exact match.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "first child's name",
+      "en": "Omvari",
+      "ru": "Омвари",
+      "source": "D_families_street; text key families.name.omvari",
+      "search": "First pass, 2026-12-26, one query: no exact match.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "first child's name",
+      "en": "Sefilu",
+      "ru": "Сефилу",
+      "source": "D_families_street; text key families.name.sefilu",
+      "search": "First pass, 2026-12-26, one query: no exact match.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "first child's name",
+      "en": "Undave",
+      "ru": "Ундаве",
+      "source": "D_families_street; text key families.name.undave",
+      "search": "First pass, 2026-12-26, one query: no exact match.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "first child's name",
+      "en": "Itamsu",
+      "ru": "Итамсу",
+      "source": "D_families_street; text key families.name.itamsu",
+      "search": "First pass, 2026-12-26, one query: no exact match.",
+      "note": "not yet checked by the owner"
+    },
+    {
+      "category": "first child's name",
+      "en": "Nemersu",
+      "ru": "Немерсу",
+      "source": "D_families_street; text key families.name.nemersu",
+      "search": "First pass, 2026-12-26, one query: no exact match.",
+      "note": "not yet checked by the owner"
     }
   ],
   "replaced": [

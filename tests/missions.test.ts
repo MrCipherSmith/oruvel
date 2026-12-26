@@ -89,13 +89,13 @@ describe("a level that builds on mission 2", () => {
 
   it("adds kinds behind those there are, and changes others where they stand", () => {
     const own = compileContent(kinds({
-      buildings: [{ ...kiln, id: "oil_press" }, { ...kiln, cost: 7 }], walkers: [{ id: "rider", nameKey: "walker.rider.name", behaviour: "destination" }],
-      crops: [{ good: "flax", yieldPerTile: 9 }], changes: { well: { cost: 3 }, oil_press: { workers: 1 } },
+      buildings: [{ ...kiln, id: "made_up_press" }, { ...kiln, cost: 7 }], walkers: [{ id: "rider", nameKey: "walker.rider.name", behaviour: "destination" }],
+      crops: [{ good: "flax", yieldPerTile: 9 }], changes: { well: { cost: 3 }, made_up_press: { workers: 1 } },
     }));
-    expect(own.buildings.map(({ id }) => id)).toEqual([...set2.buildings.map(({ id }) => id), "oil_press"]);
+    expect(own.buildings.map(({ id }) => id)).toEqual([...set2.buildings.map(({ id }) => id), "made_up_press"]);
     expect(own.walkers.kinds.map(({ id }) => id)).toEqual([...set2.walkers.kinds.map(({ id }) => id), "rider"]);
     const of = (id: string): BuildingKindDef | undefined => own.buildings.find((kind) => kind.id === id);
-    expect([of("kiln")?.cost, of("well")?.cost, of("oil_press")?.workers]).toEqual([7, 3, 1]);
+    expect([of("kiln")?.cost, of("well")?.cost, of("made_up_press")?.workers]).toEqual([7, 3, 1]);
     expect(of("flood_plot")?.plot?.crops.filter(({ good }) => own.goods[good]?.id === "flax").map(({ yieldPerTile }) => yieldPerTile)).toEqual([9]);
   });
 
@@ -109,16 +109,16 @@ describe("a level that builds on mission 2", () => {
 
 describe("the models of a new level", () => {
   /** Mission 2's data with a further workshop, in a mission of its own. */
-  const third = (): ContentDb => compileContent(missionSet(rawMission2Content, thirdMission("oil_press"), { own: { _note: "A made-up level.", buildings: [{ ...kiln, id: "oil_press" }] } }));
+  const third = (): ContentDb => compileContent(missionSet(rawMission2Content, thirdMission("made_up_press"), { own: { _note: "A made-up level.", buildings: [{ ...kiln, id: "made_up_press" }] } }));
 
   it("are missed when it has a building without one, and shipped apart from the first download when it has", () => {
     const contents = [loadBaseContent(), loadMission2Content(), third()];
-    expect(withoutModel(third())).toEqual(["oil_press"]);
-    const models = { ...loadBuildingModels(), oil_press: { stages: ["buildings/oil_press"], perTile: false } };
+    expect(withoutModel(third())).toEqual(["made_up_press"]);
+    const models = { ...loadBuildingModels(), made_up_press: { stages: ["buildings/made_up_press"], perTile: false } };
     expect(withoutModel(third(), models)).toEqual([]);
     // tests/shipped-models.test.ts holds the build's lists to these: they are out of date until the model is in them.
     const before = shippedModels(contents.slice(0, 2), models);
-    expect(shippedModels(contents, models)).toEqual({ first: before.first, later: [...before.later, "buildings/oil_press"].sort() });
+    expect(shippedModels(contents, models)).toEqual({ first: before.first, later: [...before.later, "buildings/made_up_press"].sort() });
   });
 });
 

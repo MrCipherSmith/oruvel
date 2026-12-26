@@ -20,6 +20,7 @@ import { pathServeSystem } from "../routing/serve";
 import { floodLevelSystem, floodReadingSystem, floodSiltSystem, floodYearSystem } from "../systems/flood/flood";
 import { ageRoads } from "../systems/build/build";
 import { labourAssignSystem } from "../systems/city/labour";
+import { worksDaySystem } from "../systems/works/crews";
 import { farmGrowSystem } from "../systems/farm/farm";
 import { cartageSendSystem } from "../systems/goods/cartage";
 import { goodsProduceSystem } from "../systems/goods/production";
@@ -126,48 +127,52 @@ const roadsAgeSystem: SystemDef<SimContext> = { id: "roads.age", cadence: "daily
  *  15. fire.burn         first tick of a day                 fires spread, burn a day shorter, and burn buildings down
  *  16. health.day        first tick of a day                 sick houses count a day down, may pass the sickness on, get well
  *  17. labour.assign     first tick of a day                 the workforce is shared out among the buildings
- *  18. trouble.month     first tick of a month               the month is written down; famine, thirst and an emptied town are counted
- *  19. keepers.month     first tick of a month               whose houses the shrine-keepers reached is added up, the notice of a Keeper's day, and the day with its three questions
- *  20. health.month      first tick of a month               the health of the town is looked at: from the second low month on houses may fall sick
- *  21. discontent.month  first tick of a month               families leave a town that has been unhappy for two months
- *  22. knots.month       first tick of a month               the knots of the crown are looked at
- *  23. wave.families     first tick of a month               families who come together are announced, and set out
- *  24. families.day      first tick of a day                 at the turn of the year everybody is a year older and who waited a year for a home goes; a pair of the young moves into a free place
- *  25. migration.send    first tick of a day                 the month's families are set; one family sets out
- *  26. housing.evaluate  monthly, staggered by building slot houses check their needs, rise, fall, eat
- *  27. fire.risk         monthly, staggered by building slot fire risk rises; at the cap a fire may start
- *  28. wear.rise         monthly, staggered by building slot buildings wear; at the cap one may come down
- *  29. health.check      monthly, staggered by building slot houses without a healer may fall sick
- *  30. farm.grow         daily, staggered by building slot   plots are sown, grow and are cut
- *  31. goods.produce     daily, staggered by building slot   producers work a day; what they made is carted from the same day on (town rules only)
- *  32. paths.serve       every tick                          waiting path requests, within the tick's budget
- *  33. patrol.send       daily, staggered by building slot   buildings send their patrol walker
- *  34. cartage.send      daily, staggered by building slot   plots send carters, stalls their buyer, producers and goods yards their carters
- *  35. walkers.move      every tick                          walkers take their routes, advance, serve and hand over
- *  36. council.steps     every tick                          the steps of the mission the town has reached are paid, each once
- *  37. mission.check     every tick                          goals are counted; the tick they all hold is the victory
- *  38. flood.level       every tick, last                    the water takes the level of the NEXT tick
+ *  18. works.day         first tick of a day                 crews go to the site, work and learn; stages end; the days of the scripted flood (sets with data/works.json only)
+ *  19. trouble.month     first tick of a month               the month is written down; famine, thirst and an emptied town are counted
+ *  20. keepers.month     first tick of a month               whose houses the shrine-keepers reached is added up, the notice of a Keeper's day, and the day with its three questions
+ *  21. health.month      first tick of a month               the health of the town is looked at: from the second low month on houses may fall sick
+ *  22. discontent.month  first tick of a month               families leave a town that has been unhappy for two months
+ *  23. knots.month       first tick of a month               the knots of the crown are looked at
+ *  24. wave.families     first tick of a month               families who come together are announced, and set out
+ *  25. families.day      first tick of a day                 at the turn of the year everybody is a year older and who waited a year for a home goes; a pair of the young moves into a free place
+ *  26. migration.send    first tick of a day                 the month's families are set; one family sets out
+ *  27. housing.evaluate  monthly, staggered by building slot houses check their needs, rise, fall, eat
+ *  28. fire.risk         monthly, staggered by building slot fire risk rises; at the cap a fire may start
+ *  29. wear.rise         monthly, staggered by building slot buildings wear; at the cap one may come down
+ *  30. health.check      monthly, staggered by building slot houses without a healer may fall sick
+ *  31. farm.grow         daily, staggered by building slot   plots are sown, grow and are cut
+ *  32. goods.produce     daily, staggered by building slot   producers work a day; what they made is carted from the same day on (town rules only)
+ *  33. paths.serve       every tick                          waiting path requests, within the tick's budget
+ *  34. patrol.send       daily, staggered by building slot   buildings send their patrol walker
+ *  35. cartage.send      daily, staggered by building slot   plots send carters, stalls their buyer, producers and goods yards their carters
+ *  36. walkers.move      every tick                          walkers take their routes, advance, serve and hand over
+ *  37. council.steps     every tick                          the steps of the mission the town has reached are paid, each once
+ *  38. mission.check     every tick                          goals are counted; the tick they all hold is the victory
+ *  39. flood.level       every tick, last                    the water takes the level of the NEXT tick
  *
  * A patrol walker sent in a tick therefore chooses its first direction in that same tick,
  * and a path request made in a tick is answered from the next tick on. New systems are
  * inserted here and nowhere else; changing this order changes replay hashes.
  *
- * The orders, the visitors, the knots and the families who come together (10, 11, 22, 23) do nothing
+ * The orders, the visitors, the knots and the families who come together (10, 11, 23, 24) do nothing
  * in a mission that has none of them. "visitors.day" stands after what the Council and Naveth take from
  * the stores and before "fire.burn" and "labour.assign": a caravan looks at the town as the day before left
  * it, and a store that falls today is noticed tomorrow. The knots are looked at when the month's
  * row is written; the families are sent before "migration.send" counts the places left.
  *
- * Wear, health and discontent (16, 20, 21, 28, 29; systems/risk) do nothing in content without
+ * Wear, health and discontent (16, 21, 22, 29, 30; systems/risk) do nothing in content without
  * data/risk-2.json, so mission 1 has none of them. Health and discontent are looked at after the
  * month was written down, which also says whether the town has stood; families leave before
  * "migration.send" counts the places left. A house that fell sick is out of work from the next day on.
  *
- * "keepers.month" (19; systems/keepers) does nothing in a town no Keeper has come to, so missions 1 and 2 have none of it.
+ * "keepers.month" (20; systems/keepers) does nothing in a town no Keeper has come to, so missions 1 and 2 have none of it.
  *
- * "families.day" (24; systems/families) does nothing in a town that does not raise its own: mission 1, and mission 2 until the
+ * "families.day" (25; systems/families) does nothing in a town that does not raise its own: mission 1, and mission 2 until the
  * steward takes the offer. It stands before "migration.send", so that the young of the town find a place before the families
- * from outside do. Births and farewells are part of a house's monthly check (26).
+ * from outside do. Births and farewells are part of a house's monthly check (27).
+ *
+ * "works.day" (18; systems/works) does nothing in a town without data/works.json: missions 1 and 2. It stands right behind the sharing of
+ * hands, so that a crew that got its hands today sets out today.
  *
  * "valley.share" and "valley.requests" (2, 8; systems/economy/share.ts, systems/mission/requests.ts) do nothing in a mission without them.
  * "trade.routes" (9; systems/trade/routes.ts) does nothing in a mission without routes. It stands behind the requests, so that a promise made
@@ -195,6 +200,7 @@ export const SYSTEM_ORDER: readonly SystemDef<SimContext>[] = [
   fireBurnSystem,
   healthDaySystem,
   labourAssignSystem,
+  worksDaySystem,
   troubleMonthSystem,
   keepersMonthSystem,
   healthMonthSystem,

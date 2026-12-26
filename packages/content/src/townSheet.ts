@@ -54,6 +54,8 @@ export interface TownSheetDef {
   readonly trendUnits: number;
   /** Days before its end from which an order that is not sent is urgent. */
   readonly orderPressingDays: number;
+  /** Units between two limits the panel of a goods yard offers. */
+  readonly limitStep: number;
   readonly keepers: KeeperSheetDef;
   readonly trade: TradeSheetDef;
   /** The most urgent first. */
@@ -70,7 +72,7 @@ export function compileTownSheet(value: unknown): TownSheetDef {
   const path = "town-sheet";
   const doc = asObject(value, path);
   requireNote(doc, path);
-  rejectUnknownKeys(doc, path, ["_note", "adviceMost", "harvestSpareTenths", "trendUnits", "orderPressingDays", "keepers", "trade", "advice"]);
+  rejectUnknownKeys(doc, path, ["_note", "adviceMost", "harvestSpareTenths", "trendUnits", "orderPressingDays", "limitStep", "keepers", "trade", "advice"]);
   const advice = asArray(doc["advice"], `${path}.advice`, 1).map((entry, i): AdviceDef => {
     const at = `${path}.advice[${String(i)}]`;
     const row = asObject(entry, at);
@@ -92,7 +94,8 @@ export function compileTownSheet(value: unknown): TownSheetDef {
     trade: { step: asInt(trade["step"], `${path}.trade.step`, 1, 1000), first: asInt(trade["first"], `${path}.trade.first`, 1, 10000) },
     keepers: { handsWarnDays: ofKeepers("handsWarnDays", 240), stepResidents: ofKeepers("stepResidents", 10000), stepPrices: ofKeepers("stepPrices", 100), stepWages: ofKeepers("stepWages", 100) },
     adviceMost: asInt(doc["adviceMost"], `${path}.adviceMost`, 1, 5), harvestSpareTenths: asInt(doc["harvestSpareTenths"], `${path}.harvestSpareTenths`, 0, 100),
-    trendUnits: asInt(doc["trendUnits"], `${path}.trendUnits`, 0, 100), orderPressingDays: asInt(doc["orderPressingDays"], `${path}.orderPressingDays`, 0, 240), advice,
+    trendUnits: asInt(doc["trendUnits"], `${path}.trendUnits`, 0, 100), orderPressingDays: asInt(doc["orderPressingDays"], `${path}.orderPressingDays`, 0, 240),
+    limitStep: asInt(doc["limitStep"], `${path}.limitStep`, 1, 1000), advice,
   };
 }
 

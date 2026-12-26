@@ -222,8 +222,8 @@ describe("the same commands under the old list and under today's give the same c
 
 describe("saves written before the change", () => {
   const folder = "../../packages/save/fixtures/";
-  // Towns of mission 1's data: one of mission 2 came long after the list changed, and data set 1 refuses it.
-  const names = readdirSync(new URL(folder, import.meta.url)).filter((name) => name.endsWith(".rcsave") && !name.endsWith("-mission-2.rcsave")).sort();
+  // Towns of mission 1's data: those of later missions came long after the list changed, and data set 1 refuses it.
+  const names = readdirSync(new URL(folder, import.meta.url)).filter((name) => name.endsWith(".rcsave") && !/-mission-[2-9]\.rcsave$/.test(name)).sort();
   const compression = detectCompression();
 
   it("are the fixtures up to version 5, and they name the old list", async () => {

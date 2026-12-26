@@ -24,7 +24,7 @@ import type { SimContext } from "../../kernel/state";
 import { demolishBuilding, forgetGoneBuildings, stampOccupant } from "../build/build";
 import { newBuilding } from "../city/entities";
 import { kindOf } from "../city/rules";
-import { stampDesirability } from "../desirability/desirability";
+import { stampDesirability, stampsNow } from "../desirability/desirability";
 import { BOOK_BURNT } from "../goods/book";
 import { fellTree, plantTree } from "../mission/trees";
 import { sendAway } from "../housing/housing";
@@ -78,7 +78,7 @@ export function turnToRubble(ctx: SimContext, slot: number, cause: RubbleCause, 
   if (keeps) for (let g = 0; g < stock.width; g++) stock.data[rubble * stock.width + g] = kept[g] as number;
   const id = idOfSlot(b, rubble);
   stampOccupant(state.grid, x, y, w, h, id);
-  stampDesirability(state.grid, state.grid.layers.desirability, kind, x, y, w, h, 1);
+  if (stampsNow(kind, state.works, rubble)) stampDesirability(state.grid, state.grid.layers.desirability, kind, x, y, w, h, 1);
   if (tree !== null) plantTree(state, { ...tree, building: id });
   ctx.events.push({ kind: "buildingAdded", id, building: kindIndex, x, y });
   return rubble;

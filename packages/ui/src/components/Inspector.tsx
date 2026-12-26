@@ -7,14 +7,14 @@
 // again at every sample. A value the simulation does not provide yet arrives as null and
 // is shown as a "no value" mark, never as a made-up number.
 
-import { closeInspector, inspectorAction, select, showMe } from "../actions";
+import { closeInspector, copyStoreLimits, inspectorAction, select, setStoreLimit, showMe } from "../actions";
 import type {
-  BuildingInspector, FireRiskSample, HouseInspector, InspectorActionId, InspectorData, NeedLine, PlotInspector, ShowMeTarget,
+  BuildingInspector, FireRiskSample, HouseFamilySample, HouseInspector, InspectorActionId, InspectorData, NeedLine, PlotInspector, ShowMeTarget,
   TileInspector, WalkerInspector,
 } from "../bridge";
 import * as store from "../store";
 import type { TextParam, TextParams } from "../text/format";
-import type { GoodRoomSample, MakingSample, StoreSample } from "../town";
+import type { GoodRoomSample, MakingSample, StoreLimitRow, StoreLimitsSample, StoreSample } from "../town";
 import { num, t, tp } from "../text/runtime";
 import { NO_VALUE } from "../view";
 import { Cord, type CordTone } from "./Cord";
@@ -31,6 +31,7 @@ import { HouseNeeds } from "./GuideHouseNeeds"; // guidance
 import { isBookTopic } from "../refbook";
 import { BookLink } from "./RefBook";
 import { BecomesGlyph } from "./townGlyphs";
+import { CropChoice, Gathering, Lodge, RecipeChoice, Site } from "./WorksPanels";
 import styles from "./Inspector.module.css";
 
 const ACTION_KEYS: Readonly<Record<InspectorActionId, string>> = {
@@ -89,6 +90,19 @@ function NoData() {
   );
 }
 
+/** Who lives in the house by age, who looks for a home, and what would bring more children. Crowded is no fault, so nothing here warns. */
+function HouseFamily({ family }: { readonly family: HouseFamilySample }) {
+  const { seekers, places, holdKey } = family;
+  const who = (["children", "grown", "old"] as const).filter((age) => family[age] > 0).map((age) => tp(`ui.house.family.${age}`, family[age]));
+  return (
+    <>
+      <p class={styles.row} data-value="family">{t("ui.house.family", { who: who.join(", ") })}</p>
+      {seekers === 0 ? null : <p class={styles.row} data-value="seekers">{t(places > 0 ? "ui.house.family.seekers" : "ui.house.family.seekers.none", { count: seekers, places })}</p>}
+      {holdKey === null ? null : <p class={styles.row} data-value="births">{t(holdKey)}</p>}
+    </>
+  );
+}
+
 function HouseSlot({ data }: { readonly data: HouseInspector }) {
   const next = (
     <>
@@ -110,6 +124,7 @@ function HouseSlot({ data }: { readonly data: HouseInspector }) {
       <p class={styles.row} data-value="residents">
         {t("ui.inspector.house.residents", { residents: orMark(data.residents), capacity: orMark(data.capacity) })}
       </p>
+      {data.family === undefined ? null : <HouseFamily family={data.family} />}
       {data.needs?.length === 0 ? null : <h3 class={styles.heading}>{t("ui.inspector.house.needs")}</h3>}
       {data.needs === null ? <NoData /> : <Needs lines={data.needs} group="now" />}
       {nextFirst ? null : next}
@@ -132,7 +147,11 @@ function BuildingSlot({ data }: { readonly data: BuildingInspector }) {
         </p>
       )}
       {data.shrine === undefined ? null : <Shrine shrine={data.shrine} />}
+      {data.site === undefined ? null : <Site site={data.site} />}
+      {data.lodge === undefined ? null : <Lodge lodge={data.lodge} />}
       {data.making === undefined ? null : <Making making={data.making} />}
+      {data.recipe === undefined ? null : <RecipeChoice recipe={data.recipe} />}
+      {data.silt === undefined ? null : <Gathering silt={data.silt} />}
       {data.store === undefined ? null : <Store store={data.store} />}
       {data.workers?.need === 0 ? null : (
         <p class={styles.row} data-value="workers">
@@ -197,7 +216,7 @@ function Shrine({ shrine }: { readonly shrine: ShrineSample }) {
 function Making({ making }: { readonly making: MakingSample }) {
   return (
     <div class={styles.making} data-testid="inspector-making">
-      {making.inputs.map((room) => <Room key={room.goodKey} room={room} />)}
+      {making.inputs.length === 0 ? null : <span class={styles.inputs}>{making.inputs.map((room) => <Room key={room.goodKey} room={room} />)}</span>}
       {making.inputs.length === 0 ? null : <span class={styles.becomes}><BecomesGlyph /></span>}
       <Room room={making.output} />
       <Bar id="batch" labelKey="ui.inspector.making.batch" labelParams={{ units: making.batch, days: { key: "guide.span.days", count: making.days } }} percent={making.percent} />
@@ -232,7 +251,7 @@ function Store({ store: held }: { readonly store: StoreSample }) {
   return (
     <div class={styles.storeBox} data-testid="inspector-store">
       <Bar id="room" labelKey="ui.inspector.store.room" labelParams={{ units: held.units, room: held.room }} percent={held.room === 0 ? 0 : (held.units * 100) / held.room} />
-      {held.goods.length === 0 ? <p class={styles.row} data-value="stock">{t("ui.inspector.building.stockNone")}</p> : (
+      {held.limits !== undefined ? <Limits limits={held.limits} /> : held.goods.length === 0 ? <p class={styles.row} data-value="stock">{t("ui.inspector.building.stockNone")}</p> : (
         <ul class={styles.goods}>
           {held.goods.map((good) => (
             <li key={good.goodKey} class={styles.good}>
@@ -247,12 +266,55 @@ function Store({ store: held }: { readonly store: StoreSample }) {
   );
 }
 
+const NO_LIMIT = "none";
+
+/** One good of a goods yard: what lies there, and the most the yard keeps of it (FR-STOR-03). */
+function Limit({ row, choices }: { readonly row: StoreLimitRow; readonly choices: readonly number[] }) {
+  const value = row.other ?? (row.limit === null ? NO_LIMIT : String(row.limit));
+  // A limit set another way may lie between two choices: it is shown as it is.
+  const units = row.limit === null || choices.includes(row.limit) ? choices : [...choices, row.limit].sort((a, b) => a - b);
+  return (
+    <li class={styles.limit} data-good={row.good}>
+      <Picture picture={row.picture} />
+      <span class={styles.roomNumbers}>{num(row.units)}</span>
+      <span class={styles.roomName}>{t(row.goodKey)}</span>
+      <select class={`${plate.button} ${plate.lump} ${styles.limitChoice}`} data-testid={`inspector-limit-${row.good}`} aria-label={t("ui.inspector.limit.of", { good: { key: row.goodKey } })} value={value}
+        onChange={(event) => setStoreLimit(row.good, event.currentTarget.value === NO_LIMIT ? null : Number(event.currentTarget.value))}>
+        {row.other === null ? null : <option value={row.other} disabled>{t(`ui.inspector.limit.${row.other}`)}</option>}
+        <option value={NO_LIMIT}>{t("ui.inspector.limit.none")}</option>
+        {units.map((limit) => <option key={limit} value={String(limit)}>{num(limit)}</option>)}
+      </select>
+    </li>
+  );
+}
+
+/** The goods of a yard with their limits, what becomes of what lies over one, and the same rules for every other yard. */
+function Limits({ limits }: { readonly limits: StoreLimitsSample }) {
+  const over = limits.rows.some((row) => row.limit !== null && row.units > row.limit);
+  const same = limits.differing === 0;
+  return (
+    <>
+      <p class={`${styles.heading} ${styles.limitHeading}`}>{t("ui.inspector.limit.title")}</p>
+      <ul class={styles.limits}>
+        {limits.rows.map((row) => <Limit key={row.good} row={row} choices={limits.choices} />)}
+      </ul>
+      {over ? <p class={styles.noData} data-value="limit-over">{t(limits.others > 0 ? "ui.inspector.limit.over" : "ui.inspector.limit.overAlone")}</p> : null}
+      {limits.others === 0 ? null : (
+        <button type="button" class={`${plate.button} ${plate.lump} ${styles.action}`} data-testid="inspector-limits-copy" aria-disabled={same} onClick={() => { if (!same) copyStoreLimits(); }}>
+          {t(same ? "ui.inspector.limit.same" : "ui.inspector.limit.copy")}
+        </button>
+      )}
+    </>
+  );
+}
+
 function PlotSlot({ data }: { readonly data: PlotInspector }) {
   return (
     <>
       <p class={styles.row} data-value="crop">
         {t("ui.inspector.plot.crop", { crop: nameOrMark(data.cropKey) })}
       </p>
+      {data.crop === undefined ? null : <CropChoice crop={data.crop} />}
       <p class={styles.row} data-value="tiles">
         {t("ui.inspector.plot.tiles", { tiles: orMark(data.tiles) })}
       </p>

@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "oil_press",
+  "category": "buildings",
+  "footprint": [2, 2],
+  "note": "Oil press (PRD 8.3, mission 3). A long beam with a stone at its end presses a stack of mats over a stone basin; the low press house stands behind it and narrow oil jars wait in a row. Silhouette cue: the slanting beam with the heavy stone, which no other building has at that size.",
+  "attach": {
+    "door": [-0.58, 0, 1]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 1.9, "d": 1.9, "h": 0.04}, "slots": {"side": "mud_brick_dark", "top": "packed_earth"}, "note": "yard"},
+    {"part": "battered_wall", "at": [-0.36, 0.04, -0.52], "params": {"w": 1.06, "d": 0.74, "h": 0.62}, "note": "press house"},
+    {"part": "flat_roof", "at": [-0.36, 0.66, -0.52], "params": {"w": 1.0, "d": 0.68}},
+    {"part": "doorway", "at": [-0.58, 0.04, -0.15]},
+    {"part": "ring_wall", "at": [0.16, 0.04, 0.3], "params": {"r": 0.3, "t": 0.08, "h": 0.18, "fill": 0.12, "segs": 8}, "slots": {"fill": "crop_gold"}, "note": "basin with fresh oil"},
+    {"part": "column", "at": [0.16, 0.1, 0.3], "params": {"r": 0.18, "h": 0.16, "taper": 1, "segs": 7, "base": 0.03, "cap": 0.03}, "slots": {"shaft": "reed_dark", "trim": "reed_dark"}, "note": "press mat"},
+    {"part": "column", "at": [0.16, 0.26, 0.3], "params": {"r": 0.18, "h": 0.16, "taper": 1, "segs": 7, "base": 0.03, "cap": 0.03}, "slots": {"shaft": "reed_dry", "trim": "reed_dark"}, "note": "press mat"},
+    {"part": "column", "at": [0.16, 0.42000000000000004, 0.3], "params": {"r": 0.18, "h": 0.16, "taper": 1, "segs": 7, "base": 0.03, "cap": 0.03}, "slots": {"shaft": "reed_dark", "trim": "reed_dark"}, "note": "press mat"},
+    {"part": "block", "at": [-0.56, 0.04, 0.3], "params": {"w": 0.16, "d": 0.18, "h": 0.5}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "note": "post the beam turns on"},
+    {"part": "rod", "at": [-0.62, 0.46, 0.3], "rotY": 90, "params": {"len": 1.45, "t": 0.12, "tilt": 73}, "note": "press beam"},
+    {"part": "block", "at": [0.72, 0.62, 0.3], "params": {"w": 0.05, "d": 0.05, "h": 0.24}, "slots": {"side": "reed_dark", "top": "reed_dark"}, "note": "rope"},
+    {"part": "block", "at": [0.72, 0.26, 0.3], "params": {"w": 0.32, "d": 0.32, "h": 0.38}, "slots": {"side": "chalkstone_shade", "top": "chalkstone_pale"}, "note": "the stone that presses"},
+    {"part": "storage_jar", "at": [-0.78, 0.04, 0.72], "params": {"r": 0.08, "h": 0.34, "segs": 6}, "slots": {"body": "terracotta", "mouth": "crop_gold"}, "note": "oil jar"},
+    {"part": "storage_jar", "at": [-0.52, 0.04, 0.72], "params": {"r": 0.08, "h": 0.34, "segs": 6}, "slots": {"body": "terracotta", "mouth": "crop_gold"}, "note": "oil jar"},
+    {"part": "storage_jar", "at": [-0.26, 0.04, 0.72], "params": {"r": 0.08, "h": 0.34, "segs": 6}, "slots": {"body": "terracotta", "mouth": "crop_gold"}, "note": "oil jar"},
+    {"part": "sack", "at": [0.52, 0.04, -0.6], "params": {"r": 0.16, "h": 0.3, "segs": 6, "open": 1}, "slots": {"load": "linen_undyed"}, "note": "sesame"},
+    {"part": "sack", "at": [0.78, 0.04, -0.42], "params": {"r": 0.14, "h": 0.26, "segs": 6}}
+  ]
+}

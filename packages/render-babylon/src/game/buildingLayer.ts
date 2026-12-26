@@ -362,8 +362,9 @@ export class BuildingLayer {
     if (buildings.ruin[slot] === RUIN_RUBBLE) return STAGE_RUBBLE;
     const plot: PlotMonths | null =
       kind.plot === null ? null : { first: this.content.calendar.seasons[kind.plot.growSeason]?.firstMonth ?? 0, harvest: kind.plot.harvestMonth };
+    const siteStage = kind.monument === null ? undefined : this.view.works.site(slot)?.stage;
     const facts: StageFacts = {
-      state: buildings.state[slot] ?? 0, tier: buildings.tier[slot] ?? 0, month: this.view.date().monthIndex,
+      ...(siteStage === undefined ? {} : { siteStage }), state: buildings.state[slot] ?? 0, tier: buildings.tier[slot] ?? 0, month: this.view.date().monthIndex,
       residents: buildings.residents[slot] ?? 0, arriving: buildings.arriving[slot] ?? 0, closed: this.standsClosed(buildings.idAt(slot)),
       stockPercent: this.stockPercent(slot, kind), works: kind.role === "vendor" && worksNow(this.view, slot),
       hands: buildings.efficiency(slot) >= Math.max(1, this.content.labour.minEfficiencyPercent),

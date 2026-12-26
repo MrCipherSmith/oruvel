@@ -46,6 +46,7 @@ import { buildingFacing, headingOf } from "@rc/render-babylon/facing";
 
 import { createFloodOutlook, type FloodLine } from "../guide/floodOutlook";
 import { createGroundwater, waterReach } from "../guide/townFacts";
+import { copyPolicies, goodPolicyCommand } from "../loop/storeLimits";
 import { roundOf } from "../refbook/watchFacts";
 import type { Tile } from "../input/viewPort";
 import { createDemolishCount } from "./clearing";
@@ -189,7 +190,7 @@ export function createSimToolCommands(): ToolCommands {
     // One command for the whole block: it costs one undo to take back.
     placeLots: (building, _lots, area) => [{ kind: "placeLots", building, ...corners(area) }],
     placePlot: (building, rect) => ({ kind: "placePlot", building, ...corners(rect) }),
-    demolish: (rect) => ({ kind: "demolishArea", ...corners(rect) }),
+    demolish: (rect, monument) => ({ kind: "demolishArea", ...corners(rect), ...(monument === true ? { monument } : {}) }),
     undo: () => [{ kind: "undoLastPlacement" }],
   };
 }
@@ -197,7 +198,7 @@ export function createSimToolCommands(): ToolCommands {
 /** The part of the loop the tools use. */
 export interface ToolLoop {
   enqueue(command: Command): { readonly ticket: number };
-  onCommandResults(listener: (results: readonly ToolCommandResult[]) => void): () => void;
+  onCommandResults(listener: (results: readonly (ToolCommandResult & { readonly command: Command | null })[]) => void): () => void;
   /** Every batch of events; a loop that passes none is taken to say "something changed". */
   onEvents(listener: (events?: readonly { readonly kind: string }[]) => void): () => void;
 }
@@ -210,6 +211,8 @@ export interface ToolBridge {
     answerConfirm(accepted: boolean): void;
     select(selection: SelectionRef | null): void;
     inspectorAction(selection: SelectionRef, action: InspectorActionId): void;
+    setStoreLimit(selection: SelectionRef, good: string, limit: number | null): void;
+    copyStoreLimits(selection: SelectionRef): void;
     turnTool(): void;
   }): void;
   setTool(choice: ToolChoice | null): void;
@@ -222,7 +225,7 @@ export interface ToolBridge {
   offerUndo(nameKey: TextKey, hintKey?: TextKey, stands?: () => boolean): void;
   clearUndo(): void;
   askConfirm(confirm: {
-    titleKey: TextKey; lines: readonly { key: TextKey; params?: TextParams }[]; acceptKey: TextKey; declineKey: TextKey;
+    titleKey: TextKey; lines: readonly { key: TextKey; params?: TextParams }[]; acceptKey: TextKey; declineKey: TextKey; typeKey?: TextKey;
   }): void;
   clearConfirm(): void;
 }
@@ -546,6 +549,7 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       const one = request.buildings === 1 && request.kinds.length === 1;
       // A stretch of road alone has no buildings to count; its tiles stand in the list of kinds.
       // One building is named by its kind alone: a count of one says nothing more.
+      const { monument } = request;
       const lines: { key: TextKey; params?: TextParams }[] = request.buildings > 0 && !one ? [{ key: "ui.confirm.demolish.buildings", params: { count: request.buildings } }] : [];
       if (request.occupiedHouses > 0 && !one) lines.push({ key: "ui.confirm.demolish.houses", params: { count: request.occupiedHouses } });
       for (const { nameKey, count } of request.kinds) lines.push({ key: "ui.confirm.demolish.kind", params: { name: { key: nameKey }, count } });
@@ -557,8 +561,9 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       }
       if (packAnimals > 0) lines.push({ key: packAnimals === 1 ? "ui.confirm.demolish.donkey" : "ui.confirm.demolish.donkeys", params: { count: packAnimals } });
       if (workers > 0) lines.push({ key: "ui.confirm.demolish.workers", params: { count: workers } });
+      if (monument !== undefined) lines.push({ key: "ui.confirm.demolish.monument", params: { building: { key: monument } } });
       if (request.refund !== null) lines.push(request.refund === 0 ? { key: "ui.hint.refundNone" } : { key: "ui.confirm.demolish.refund", params: { count: request.refund } });
-      bridge.askConfirm({ titleKey: one ? "ui.confirm.demolish.titleOne" : "ui.confirm.demolish.title", lines, acceptKey: "ui.confirm.demolish.accept", declineKey: "ui.confirm.demolish.decline" });
+      bridge.askConfirm({ titleKey: one ? "ui.confirm.demolish.titleOne" : "ui.confirm.demolish.title", lines, acceptKey: "ui.confirm.demolish.accept", declineKey: "ui.confirm.demolish.decline", ...(monument === undefined ? {} : { typeKey: monument }) });
     },
     closeConfirm: () => bridge.clearConfirm(),
     offerUndo(placement) {
@@ -640,9 +645,22 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       // One tile of the footprint is enough: the command removes every building it touches.
       controller.demolishArea({ x, y, w: 1, h: 1 });
     },
+    setStoreLimit(selection, good, limit) {
+      const slot = selection.kind === "building" ? view.buildings.slotOf(selection.id) : -1;
+      if (slot >= 0) loop.enqueue(goodPolicyCommand(view, slot, good, limit === null ? { policy: "take", limit: 0 } : { policy: "limit", limit }));
+    },
+    copyStoreLimits(selection) {
+      const slot = selection.kind === "building" ? view.buildings.slotOf(selection.id) : -1;
+      if (slot >= 0) for (const command of copyPolicies(view, content, slot)) loop.enqueue(command);
+    },
   });
   const stops = [
-    loop.onCommandResults((results) => controller.commandResults(results)),
+    loop.onCommandResults((results) => {
+      controller.commandResults(results);
+      // What a store was told and does not do is said like any other refusal (FR-UI-04).
+      const refused = results.find((result) => result.rejection !== null && result.command?.kind === "setGoodPolicy");
+      if (refused?.rejection) sink.refuse(refused.rejection.reason, { x: refused.rejection.x, y: refused.rejection.y });
+    }),
     // The town changed: what the ghost says may no longer be true.
     loop.onEvents((events) => {
       controller.refresh();

@@ -163,11 +163,32 @@ describe("the overview of the town", () => {
     // An old town that was not won is not told that it stands firm.
     show(mockTown({ overview: mockOverview({ families: { stage: "open", won: false } }) }));
     expect(text(id("families-offer"))).not.toContain("крепко");
-    show(mockTown({ overview: mockOverview({ families: { stage: "on", children: 136, grown: 473, old: 120, seekers: 0 } }) }));
+    show(mockTown({ overview: mockOverview({ families: { stage: "on", children: 136, grown: 473, old: 120, seekers: 0, first: null, lastYear: null } }) }));
     expect(root.querySelector(id("families-offer"))).toBeNull();
     expect(text(id("families-ages"))).toBe("Дети136Взрослые473Пожилые120");
-    show(mockTown({ overview: mockOverview({ families: { stage: "on", children: 136, grown: 473, old: 120, seekers: 23 } }) }));
+    show(mockTown({ overview: mockOverview({ families: { stage: "on", children: 136, grown: 473, old: 120, seekers: 23, first: null, lastYear: null } }) }));
     expect(text('[data-fact="seekers"]')).toBe("Ищут свой дом23");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("asks for the name of the first child, then says it, and adds the past year in people", () => {
+    const on = { stage: "on", children: 3, grown: 40, old: 8, seekers: 0, first: null, lastYear: null } as const;
+    const offered = ["families.name.lumevi", "families.name.kerantu", "families.name.oshelmi"];
+    show(mockTown());
+    act(() => openCouncil("overview"));
+    show(mockTown({ overview: mockOverview({ families: on }) }));
+    expect(root.querySelector(id("families-name"))).toBeNull();
+    expect(root.querySelector(id("families-year"))).toBeNull();
+    show(mockTown({ overview: mockOverview({ families: { ...on, first: { nameKey: null, offered } } }) }));
+    expect(text(id("families-name-1"))).toBe("Керанту");
+    click("families-name-1");
+    expect(bridge.commands.at(-1)).toEqual({ kind: "nameFirstChild", choice: 1 });
+    click("families-name-family");
+    expect(bridge.commands.at(-1)).toEqual({ kind: "nameFirstChild", choice: 3 });
+    show(mockTown({ overview: mockOverview({ families: { ...on, first: { nameKey: "families.name.kerantu", offered: [] }, lastYear: { born: 5, grown: 0, settled: 2, gone: 1, farewells: 3 } } }) }));
+    expect(root.querySelector(id("families-name"))).toBeNull();
+    expect(text(id("families-first"))).toContain("Керанту");
+    expect([...root.querySelectorAll(`${id("families-year")} dd, ${id("families-year")} [data-fact]`)].map((e) => e.textContent).join(" ")).toMatch(/5.*0.*2.*1.*3/);
     expect(takeMissingKeys()).toEqual([]);
   });
 });

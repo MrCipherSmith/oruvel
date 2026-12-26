@@ -12,6 +12,7 @@ import type { PathQueue } from "../routing/queue";
 import type { PathResult } from "../routing/serve";
 import type { GuestState } from "../systems/mission/guest-state";
 import type { FamilyState } from "../systems/families/family-state";
+import type { WorksState } from "../systems/works/works-state";
 import type { KeeperRow } from "../systems/keepers/keeper-state";
 import type { TradeState } from "../systems/trade/trade-state";
 import type { ValleyState } from "../systems/mission/valley-state";
@@ -225,6 +226,8 @@ export interface SimState {
   keepers: KeeperRow[];
   /** Who of a house is a child, grown or old, and what the year counts (systems/families/family-state.ts); off in a town without the rule. */
   families: FamilyState;
+  /** Crops to come, hands the fields can spare, silt yards, crews, monuments and the scripted flood (systems/works/works-state.ts); off in a town without the rules. */
+  works: WorksState;
   /** The valley's share, the requests and the Kept Word (systems/mission/valley-state.ts); empty in a town that owes nothing. */
   valley: ValleyState;
   /** The routes to partner towns and the rules of the goods (systems/trade/trade-state.ts); empty in a town without routes. */

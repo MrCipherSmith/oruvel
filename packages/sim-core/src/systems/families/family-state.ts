@@ -32,13 +32,20 @@ export type FamilyCount = (typeof FAMILY_COUNTS)[number];
  * `on`: 1 while the town raises its own. `sinceYear`: the year (from 1) in which that began. `newcomers`: whose turn it is
  * among the families of the data. `bornEver`: all births; the first is told by itself. Then the counts of the running
  * year and of the one that ended last (`...Last`): born, come of age when it began, moved into a home of their own, gone down the river, farewells.
+ * `firstYear`, `firstName`, `firstStage`: the one with the name (first-child.ts): the year of birth, the place in the data's list + 1, the stage.
  */
 export const FAMILY_NUMBERS = [
   "on", "sinceYear", "newcomers", "bornEver",
   "born", "grown", "settled", "gone", "farewells",
   "bornLast", "grownLast", "settledLast", "goneLast", "farewellsLast",
+  "firstYear", "firstName", "firstStage",
 ] as const;
+/** Numbers that came after save version 19: a town hashes them only when they are not 0, so that a town saved before keeps its hash. */
+const LATER_NUMBERS: readonly FamilyNumber[] = ["firstYear", "firstName", "firstStage"];
 export type FamilyNumber = (typeof FAMILY_NUMBERS)[number];
+
+/** The highest `firstStage`. */
+const FIRST_STAGES = 5;
 
 export interface FamilyState extends Record<FamilyNumber, number> {
   /** People by house and year of life. */
@@ -61,7 +68,7 @@ export interface SavedFamilies {
 export function noFamilies(): FamilyState {
   return {
     on: 0, sinceYear: 0, newcomers: 0, bornEver: 0, born: 0, grown: 0, settled: 0, gone: 0, farewells: 0,
-    bornLast: 0, grownLast: 0, settledLast: 0, goneLast: 0, farewellsLast: 0,
+    bornLast: 0, grownLast: 0, settledLast: 0, goneLast: 0, farewellsLast: 0, firstYear: 0, firstName: 0, firstStage: 0,
     ages: createWide(Uint16Array, LIFE_YEARS, 0), seekers: createWide(Uint16Array, 1, 0), chance: new Uint32Array(RNG_WORDS_PER_STREAM),
   };
 }
@@ -126,6 +133,8 @@ export function decodeFamilies(given: unknown, content: ContentDb, buildings: Bu
   }
   if (families.on !== 1) return bad(".on");
   if (content.families === null) throw new SimLoadError("load.unknownContentId", "families (this content has none)");
+  if (families.firstName > content.families.firstNames.length) throw new SimLoadError("load.unknownContentId", "the name of the first child");
+  if (families.firstStage > FIRST_STAGES || (families.firstStage === 0) !== (families.firstYear === 0) || (families.firstStage === 0 && families.firstName > 0)) return bad(".firstStage");
   families.ages = createWide(Uint16Array, LIFE_YEARS, buildings.capacity);
   families.seekers = createWide(Uint16Array, 1, buildings.capacity);
   for (let i = 0; i < ages.slots.length; i++) families.ages.data[(ages.slots[i] as number) * LIFE_YEARS + (ages.columns[i] as number)] = ages.values[i] as number;
@@ -137,7 +146,12 @@ export function decodeFamilies(given: unknown, content: ContentDb, buildings: Bu
 /** See the header: a town without the rule adds nothing. */
 export function hashFamilies(h: number, families: FamilyState, slots: number): number {
   if (families.on === 0) return h;
-  for (let i = 0; i < FAMILY_NUMBERS.length; i++) h = hashInt(h, families[FAMILY_NUMBERS[i] as FamilyNumber]);
+  for (let i = 0; i < FAMILY_NUMBERS.length; i++) {
+    const name = FAMILY_NUMBERS[i] as FamilyNumber;
+    const later = LATER_NUMBERS.includes(name);
+    if (!later) h = hashInt(h, families[name]);
+    else if (families[name] !== 0) h = hashInt(hashInt(h, i), families[name]);
+  }
   h = hashWide(hashWide(h, families.ages, slots), families.seekers, slots);
   return hashArray(h, families.chance, families.chance.length);
 }

@@ -88,7 +88,7 @@ function setup(options: { funds?: number; withPlot?: boolean; withUndo?: boolean
         ? [{ kind: "testPlot", rect: area } as unknown as Command]
         : lots.map((lot): Command => ({ kind: "placeBuilding", building, x: lot.x, y: lot.y })),
     placePlot: (_id, rect) => (options.withPlot === true ? ({ kind: "testPlot", rect } as unknown as Command) : null),
-    demolish: (rect) => ({ kind: "demolishArea", x0: rect.x, y0: rect.y, x1: rect.x + rect.w - 1, y1: rect.y + rect.h - 1 }),
+    demolish: (rect, monument) => ({ kind: "demolishArea", x0: rect.x, y0: rect.y, x1: rect.x + rect.w - 1, y1: rect.y + rect.h - 1, ...(monument === true ? { monument } : {}) }),
     undo: (placement) => (options.withUndo === true ? [{ kind: "testUndo", of: placement.id } as unknown as Command] : null),
   };
   const sent: AnyCommand[] = [];
@@ -788,6 +788,17 @@ describe("demolish tool (FR-ROAD-07)", () => {
     tools.undo();
     expect(out.clearing).toHaveLength(asked);
     expect(sent.at(-1)).toMatchObject({ kind: "testUndo" });
+  });
+
+  it("asks before a complete monument goes, says which, and gives the word to the town only after a yes (FR-MONU-09)", () => {
+    const { tools, town, sent, out, dragAndDrop } = setup();
+    tools.choose({ kind: "demolish", id: "" });
+    town.demolish = count({ buildings: 1, monument: "building.marker_stair.name" });
+    dragAndDrop(at(0, 0), at(1, 1));
+    expect(sent).toEqual([]);
+    expect(out.confirms).toMatchObject([{ monument: "building.marker_stair.name" }]);
+    tools.answerConfirm(true);
+    expect(sent).toMatchObject([{ kind: "demolishArea", monument: true }]);
   });
 
   it("asks before a building with goods or workers goes, and before a long stretch of road (D-4)", () => {

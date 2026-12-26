@@ -16,6 +16,7 @@ import { moodParts } from "../refbook/careFacts";
 import { storedUnits } from "./cityReadings";
 import { highestTier } from "./goodChain";
 import { tierHold } from "./tierHold";
+import { siteHoldLine } from "./townWorks";
 import { lastHarvests, type Home } from "./townStores";
 
 export interface OverviewReaderOptions {
@@ -108,6 +109,16 @@ export function createOverviewReader({ view, content, mission, tuning }: Overvie
         }
         case "knot":
           return said(knotHold(pages.crown?.strands.flatMap((strand) => strand.knots).find((knot) => knot.id === content.strands?.knots[goal.knot]?.id)));
+        case "monument": {
+          const { buildings } = view;
+          let standing = -1;
+          for (let slot = 0; slot < buildings.slots; slot++) if (buildings.alive[slot] === 1 && buildings.kind[slot] === goal.building) standing = slot;
+          const building = { key: content.buildings[goal.building]?.nameKey ?? "" };
+          const site = view.works.site(standing);
+          const hold = site === null ? null : siteHoldLine(view, content, site);
+          if (hold !== null) return said({ ...hold, showMe: { select: { kind: "building", id: buildings.idAt(standing) } } });
+          return said(standing < 0 ? { key: "council.help.build", params: { building } } : { key: "council.hold.monument", params: { building }, showMe: { select: { kind: "building", id: buildings.idAt(standing) } } });
+        }
         case "stock":
           return said({ key: "council.hold.stock", showMe: { page: "stores" } });
         case "funds":
@@ -138,8 +149,8 @@ export function createOverviewReader({ view, content, mission, tuning }: Overvie
     const families = view.families();
     if (families === null || families.stage === "later") return null;
     if (families.stage === "open") return { stage: "open", won: view.mission.wonTick >= 0 };
-    const { children, grown, old, seekers } = families;
-    return { stage: "on", children, grown, old, seekers };
+    const { children, grown, old, seekers, first, lastYear, sinceYear } = families;
+    return { stage: "on", children, grown, old, seekers, first, lastYear: view.date().yearIndex + 1 > sinceYear ? lastYear : null };
   };
 
   const yearsOf = (annals: readonly AnnalMonth[]): readonly TownYearRow[] | null => {

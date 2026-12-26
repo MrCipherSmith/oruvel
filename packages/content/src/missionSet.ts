@@ -35,6 +35,16 @@ export function joinKinds(kinds: readonly Json[], more: readonly Json[], changes
   });
 }
 
+interface Strand { readonly id: string; readonly knots: readonly unknown[] }
+interface MoreKnots { readonly knots: readonly { readonly id: string; readonly strand: string; readonly nameKey: string; readonly condition: unknown }[] }
+
+/** `strands.json` with further knots, each last on the strand it names. Memory is the last strand, so its new knots change no number. */
+export function withKnots(strands: unknown, more: MoreKnots): unknown {
+  const raw = strands as { readonly strands: readonly Strand[] };
+  const of = (strand: string): unknown[] => more.knots.filter((knot) => knot.strand === strand).map(({ id, nameKey, condition }) => ({ id, nameKey, condition }));
+  return { ...raw, strands: raw.strands.map((strand) => ({ ...strand, knots: [...strand.knots, ...of(strand.id)] })) };
+}
+
 const FLOOD_PLOT = "flood_plot";
 
 /** The kinds with further crops on the flood plot; the last word on a crop counts. */

@@ -112,6 +112,8 @@ export interface GameDebug {
   readonly overview: OverviewFacts;
   /** What the layer puts on the town now: tiles washed, plates over buildings. */
   readonly layerDrawn: { readonly tiles: number; readonly plates: number; readonly walks: number };
+  /** Lengths of the town's cord drawn at the Steward's Hall, 0 for none. */
+  readonly cordShown: number;
   /** Whether the pointer would drag the view now: "none", "ready" (the space bar is held) or "dragging". */
   readonly grab: string;
   /** The warning of the ghost that is shown ("this place is allowed, but..."), or "". */
@@ -318,6 +320,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   const pose = poseFrom(savedUi?.["camera"]);
   if (pose !== null) {
     viewPort.setCamera(pose);
+  } else if (mission.startLook !== null) {
+    viewPort.setCamera({ centreX: mission.startLook.x, centreY: mission.startLook.y, zoomStep: FIRST_ZOOM_STEP, heading: 3 });
   } else {
     // From where people walk in, some way towards the middle of the valley.
     const from = entry ?? { x: width / 2, y: height / 2 };
@@ -1202,6 +1206,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       get panPace() { return settings.input.panPace; },
       get edge() { return router.edge; },
       get overview() { return overview.facts(); },
+      get cordShown() { return view.stats.cordShown; },
       get layerDrawn() { return { tiles: view.stats.layerTiles, plates: view.stats.layerPlates, walks: view.stats.walkLines }; },
       get grab() { return router.grab; },
       get ghostWarning() { return view.stats.ghostWarning; },

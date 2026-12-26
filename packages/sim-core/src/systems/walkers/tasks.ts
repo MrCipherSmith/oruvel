@@ -28,10 +28,20 @@ export const WALKER_VISIT = 8;
 export const WALKER_STAND = 9;
 /** The drover on the way out of the map. */
 export const WALKER_PART = 10;
+/** A work crew on the way to a site (systems/works/crews.ts); `stepsLeft` is its number in the lodge. */
+export const WALKER_CREW = 11;
+/** The crew works at the site. Only "works.day" sends it on. */
+export const WALKER_WORK = 12;
+/** The crew on the way home. */
+export const WALKER_CREW_BACK = 13;
+/** The crew with an empty sledge on the way to a block yard. */
+export const WALKER_FETCH = 14;
+/** The crew drags a block to the site, slowly. */
+export const WALKER_HAUL = 15;
 
 /** A boat on the way to a dock, and on the way out of the map. Its way is given to it whole (systems/trade/sailing.ts): water never changes. */
-export const WALKER_SAIL = 11;
-export const WALKER_SAIL_OUT = 12;
+export const WALKER_SAIL = 16;
+export const WALKER_SAIL_OUT = 17;
 
 export const onWater = (task: number): boolean => task === WALKER_SAIL || task === WALKER_SAIL_OUT;
 
@@ -41,7 +51,7 @@ export function onRound(walkers: WalkerStore, slot: number): boolean {
 }
 
 /** Names of the task codes, in code order, for the interface. */
-export const WALKER_TASKS = ["patrol", "return", "cart", "cartBack", "buy", "buyBack", "migrate", "leave", "visit", "stand", "part", "sail", "sailOut"] as const;
+export const WALKER_TASKS = ["patrol", "return", "cart", "cartBack", "buy", "buyBack", "migrate", "leave", "visit", "stand", "part", "crew", "work", "crewBack", "fetch", "haul", "sail", "sailOut"] as const;
 
 /** Makes a standing walker ask for the way to `goal`. It waits where it stands until "paths.serve" answers. */
 export function sendOnRoute(ctx: SimContext, slot: number, goal: number, mode: number): void {

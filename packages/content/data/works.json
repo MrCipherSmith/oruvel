@@ -1,0 +1,7 @@
+{
+  "_note": "Monument work and what the mud leaves to do (PRD 7.8, 7.3, 7.5; decision D_works). Missions 1 and 2 do not have this document. crew.size 6 and three crews in a lodge of 18 are PRD FR-MONU-04 and 8.4; the lodge's workers stand in its sheet, own crews = workers / size. crew.seasonal 3: extra crews of field hands one lodge can lead (FR-MONU-10), as many as its own, so that the harvest doubles the work and never makes the lodge itself pointless. shiftDays 3 are days of work on the site, wayDays 1 is the night and the way between two shifts: together a crew gives 240 / 4 = 60 shifts a year, the number the stages of the Marker Stair are reckoned in. retrainDays 6: a quarter of a month to learn another trade (first guess, felt but not feared). sledgePercent 50: a sledge with a block goes at half a walker's pace, about 15 blocks a crew-year over 20 tiles (PRD 7.8). readingCap 95: no stair and no boon that adds up makes the Reading certain; only a Keeper at five cords does. notice.hands 20 and notice.day 6 are the two moments at which the Herald speaks of field hands: that many stand idle while a site or a silt yard is short, and fields still unsown on that day of the growing season because a lodge holds their hands.",
+  "crew": { "size": 6, "seasonal": 3, "shiftDays": 3, "wayDays": 1, "retrainDays": 6, "walker": "work_crew" },
+  "sledgePercent": 50,
+  "readingCap": 95,
+  "notice": { "hands": 20, "day": 6 }
+}

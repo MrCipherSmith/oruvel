@@ -320,7 +320,14 @@ export type FamiliesSample =
     readonly stage: "on"; readonly children: number; readonly grown: number; readonly old: number;
     /** Grown people who look for a home of their own. */
     readonly seekers: number;
+    /** The one with a name: the names to choose from, or the name; null while there is nobody to tell of. */
+    readonly first: { readonly nameKey: TextKey | null; readonly offered: readonly TextKey[] } | null;
+    /** What the year that ended last brought; null while the town has raised its own for less than one. */
+    readonly lastYear: Readonly<Record<FamilyCountId, number>> | null;
   };
+/** The counts of a year, in the order of the year's card. */
+export const FAMILY_COUNT_IDS = ["born", "grown", "settled", "gone", "farewells"] as const;
+export type FamilyCountId = (typeof FAMILY_COUNT_IDS)[number];
 
 export interface TownOverviewSample {
   /** The most urgent first; empty when nothing presses. */
@@ -385,6 +392,28 @@ export interface StoreSample {
   readonly goods: readonly { readonly goodKey: TextKey; readonly picture: string | null; readonly units: number }[];
   readonly units: number;
   readonly room: number;
+  /** What the steward told it to keep of each good; absent for a store that is told nothing here (PRD FR-STOR-02, 03). */
+  readonly limits?: StoreLimitsSample;
+}
+
+/** What a store does with a good: `limit` is the most units it keeps, null for no limit; `other` is a rule the panel shows and does not set. */
+export interface StoreLimitRow {
+  readonly good: string;
+  readonly goodKey: TextKey;
+  readonly picture: string | null;
+  readonly units: number;
+  readonly limit: number | null;
+  readonly other: "refuse" | "empty" | null;
+}
+
+export interface StoreLimitsSample {
+  /** Every good of this mission the store can hold, and whatever else lies in it. */
+  readonly rows: readonly StoreLimitRow[];
+  /** The limits a press can set, the lowest first. */
+  readonly choices: readonly number[];
+  /** Other stores of its kind that stand in the town, and how many of them have other rules than this one. */
+  readonly others: number;
+  readonly differing: number;
 }
 
 /** The switch of a building where people work. `off`: by itself, with its whole kind of work, or not at all. */

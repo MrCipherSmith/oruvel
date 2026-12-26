@@ -40,7 +40,7 @@ const FUNDS = "window.__game.funds";
 
 const id = (name: string): string => `[data-testid="${name}"]`;
 /** Controls that spend, remove or leave and are pressed with a finger, and those where a wrong press costs nothing (style guide). */
-const LARGE = "[data-testid^='tax-step-'],[data-testid^='wages-step-'],[data-testid^='sector-raise-'],[data-testid^='sector-switch-'],[data-testid^='order-'],[data-testid^='council-tab-'],[data-testid^='council-show'],[data-testid='council-close'],[data-testid='council-book'],[data-testid^='good-'],[data-testid^='advice-'],[data-testid^='hold-'],[data-testid^='mood-'],[data-testid^='chain-'],[data-testid^='knot-'],[data-testid^='care-show']";
+const LARGE = "[data-testid^='tax-step-'],[data-testid^='wages-step-'],[data-testid^='sector-raise-'],[data-testid^='sector-switch-'],[data-testid^='order-'],[data-testid^='council-tab-'],[data-testid^='council-show'],[data-testid='council-close'],[data-testid='council-book'],[data-testid^='good-'],[data-testid^='advice-'],[data-testid^='hold-'],[data-testid^='mood-'],[data-testid^='chain-'],[data-testid^='knot-'],[data-testid^='care-show'],[data-testid^='inspector-limit']";
 const SMALL = "[data-testid^='town-'][aria-expanded],[data-testid^='sector-show'],[data-testid^='council-link']";
 const LARGE_PX = 43.5;
 const SMALL_PX = 33.5;
@@ -271,6 +271,18 @@ async function walk(args: ReadonlyMap<string, string>, folder: string, window: P
 
     // The panels of buildings.
     for (const kind of ["basket_weaver", "kiln", "goods_yard", "steward_hall", "carrier_station", "trading_court", "reckoner_office"]) if (await open("town", kind, tiles)) await stop(kind.replace("_", "-"));
+    if (await open("town", "goods_yard", tiles)) {
+      // A limit for a good: chosen in the list, answered by the core, and taken back.
+      const choice = page.locator(id("inspector-limit-clay"));
+      await choice.scrollIntoViewIfNeeded();
+      await choice.selectOption("20");
+      await settle();
+      expected("the yard's limit for clay is not the one chosen", (await choice.inputValue()) === "20");
+      await stop("goods-yard-limit");
+      await choice.selectOption("none");
+      await settle();
+      expected("the yard's limit for clay was not taken back", (await choice.inputValue()) === "none");
+    }
     if (await open("town", "healer_hut", tiles)) {
       if ((await count(id("inspector-action-switchOff"))) > 0) await press(id("inspector-action-switchOff"));
       await stop("healer-off");

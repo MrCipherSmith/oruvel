@@ -27,6 +27,8 @@ export const GOAL_SIGNS: Readonly<Record<GoalKind | "strand", () => ComponentChi
   strand: CrownGlyph,
   // One knot of it by name.
   knot: OneKnotGlyph,
+  // A great work, as on the dock's works.
+  monument: () => <CategoryGlyph category="works" />,
 };
 
 export function GoalIcon({ goal }: { readonly goal: Pick<GoalSample, "kind" | "picture"> }) {

@@ -78,6 +78,7 @@ import { idOfSlot } from "../../entities/stores";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { dayOfTick, hasRoadAccess, kindOf, roomFor } from "../city/rules";
 import { BOOK_MADE, BOOK_SOLD, enter } from "../goods/book";
+import { standsComplete } from "../works/site";
 
 // ------------------------------------------------------------------------------- ledger
 
@@ -202,7 +203,7 @@ export const councilGrainSystem: SystemDef<SimContext> = { id: "council.grain", 
 // ------------------------------------------------------------------------- start values
 
 /** Goal predicates, in the order their codes are stored (FR-MISS-03). */
-export const GOAL_KINDS = ["population", "stock", "housing_tier", "funds", "promises_kept", "strand", "knot"] as const;
+export const GOAL_KINDS = ["population", "stock", "housing_tier", "funds", "promises_kept", "strand", "knot", "monument"] as const;
 export type GoalKind = (typeof GOAL_KINDS)[number];
 const GOAL_POPULATION = 0;
 const GOAL_STOCK = 1;
@@ -211,6 +212,7 @@ const GOAL_FUNDS = 3;
 const GOAL_PROMISES = 4;
 const GOAL_STRAND = 5;
 const GOAL_KNOT = 6;
+const GOAL_MONUMENT = 7;
 /** Numbers stored per goal: kind, subject, target. */
 export const GOAL_FIELDS = 3;
 /** One bit per goal is kept in a 32-bit scalar. */
@@ -324,7 +326,7 @@ export function readMissionStart(content: ContentDb, mission: MissionDef): Missi
   const list = goalList as unknown[];
   const goals = new Int32Array(list.length * GOAL_FIELDS);
   for (let i = 0; i < list.length; i++) {
-    const goal = list[i] as { readonly kind?: unknown; readonly atLeast?: unknown; readonly good?: unknown; readonly tier?: unknown; readonly residents?: unknown; readonly strand?: unknown; readonly knot?: unknown } | null;
+    const goal = list[i] as { readonly kind?: unknown; readonly atLeast?: unknown; readonly good?: unknown; readonly tier?: unknown; readonly residents?: unknown; readonly strand?: unknown; readonly knot?: unknown; readonly building?: unknown } | null;
     if (typeof goal !== "object" || goal === null) badMission(`goals[${String(i)}]`);
     const kind = GOAL_KINDS.indexOf((goal as { kind: GoalKind }).kind);
     let subject = 0;
@@ -346,6 +348,11 @@ export function readMissionStart(content: ContentDb, mission: MissionDef): Missi
       const knot = (goal as { knot?: unknown }).knot;
       if (!isInt(knot) || knot < 0 || knot >= (content.strands?.knots.length ?? 0)) badMission(`goals[${String(i)}].knot`);
       subject = knot as number;
+      target = 1;
+    } else if (kind === GOAL_MONUMENT) {
+      const building = (goal as { building?: unknown }).building;
+      if (!isInt(building) || (content.buildings[building]?.monument ?? null) === null) badMission(`goals[${String(i)}].building`);
+      subject = building as number;
       target = 1;
     }
     if (kind < 0 || !isInt(target) || (kind !== GOAL_FUNDS && target < 0)) badMission(`goals[${String(i)}]`);
@@ -465,6 +472,7 @@ export function knotsTiedOn(ctx: SimContext, strand: number): number {
  *   housing_tier   people living in houses of the tier or a better one;
  *   funds          rings in the purse;
  *   strand         tied knots of the strand (systems/mission/knots.ts);
+ *   monument       1 when a monument of the kind stands complete (systems/works/site.ts);
  *   promises_kept  requests of the Council that were met (systems/mission/requests.ts).
  */
 export function goalValue(ctx: SimContext, index: number): number {
@@ -486,6 +494,8 @@ export function goalValue(ctx: SimContext, index: number): number {
       return knotsTiedOn(ctx, subject);
     case GOAL_KNOT:
       return state.knotsTied[subject] as number;
+    case GOAL_MONUMENT:
+      return standsComplete(ctx, subject) ? 1 : 0;
     default:
       return 0;
   }

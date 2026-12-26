@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "lamp_oil",
+  "category": "goods",
+  "footprint": [1, 1],
+  "note": "Lamp oil (PRD 8.1; mission 3): a slim jar with a turquoise band and a small lamp with a flame in front of it. The source of the lamp oil icon.",
+  "parts": [
+    { "part": "storage_jar", "at": [-0.12, 0, -0.1], "params": { "r": 0.2, "h": 0.52, "segs": 7 } },
+    { "part": "dome", "at": [0.22, 0, 0.2], "params": { "r": 0.15, "h": 0.1, "segs": 6, "rings": 2 }, "slots": { "dome": "copper_metal" } },
+    { "part": "block", "at": [0.22, 0.09, 0.2], "rotY": 45, "params": { "w": 0.06, "d": 0.06, "h": 0.14 }, "slots": { "side": "ember_glow", "top": "ember_glow" } }
+  ]
+}

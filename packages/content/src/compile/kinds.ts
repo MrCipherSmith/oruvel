@@ -19,6 +19,7 @@ import {
   refIndices, rejectUnknownKeys, requireNote, requireUniqueIds,
 } from "../schema/validate";
 import type { RawObject } from "../schema/validate";
+import { compileMonument } from "./works";
 import { carterIn, checkChains, compileProducer, compileSite, compileStamp } from "./town";
 
 // Structural limits of the state encoding, not gameplay rules: tile layers and entity
@@ -172,7 +173,7 @@ type Draft = { -readonly [K in keyof BuildingKindDef]: BuildingKindDef[K] };
 const SHEET_KEYS = [
   "id", "nameKey", "footprint", "patrol", "role", "cost", "workers", "sector", "roadAccess", "placeOn",
   "needsGroundwater", "fireRisePerMonth", "service", "patrolWalkers", "water", "storage", "vendor", "plot",
-  "producer", "site", "desirability", "carriedWaterLevel", "onePerTown",
+  "producer", "monument", "site", "desirability", "carriedWaterLevel", "onePerTown",
 ];
 
 function walkerOf(refs: BuildingRefs, value: unknown, path: string, behaviour: WalkerKindDef["behaviour"]): number {
@@ -216,6 +217,7 @@ function newDraft(kind: RawObject, path: string, refs: BuildingRefs): Draft {
     vendor: null,
     plot: null,
     producer: null,
+    monument: null,
     site: null,
     desirability: null,
     carriedWaterLevel: 0,
@@ -271,10 +273,11 @@ function compilePlot(raw: unknown, path: string, draft: Draft, refs: BuildingRef
   const crops = rawCrops.map((entry, i) => {
     const cropPath = `${path}.crops[${String(i)}]`;
     const crop = asObject(entry, cropPath);
-    rejectUnknownKeys(crop, cropPath, ["good", "yieldPerTile"]);
+    rejectUnknownKeys(crop, cropPath, ["good", "yieldPerTile", "carryOverPercent"]);
     return {
       good: refIndex(refs.goods, crop["good"], `${cropPath}.good`, "good"),
       yieldPerTile: asInt(crop["yieldPerTile"], `${cropPath}.yieldPerTile`, 1, MAX_AMOUNT),
+      ...(crop["carryOverPercent"] === undefined ? {} : { carryOverPercent: asInt(crop["carryOverPercent"], `${cropPath}.carryOverPercent`, 0, 100) }),
     };
   });
   requireUniqueIds(crops.map((c) => String(c.good)), `${path}.crops`);
@@ -293,9 +296,9 @@ function compilePlot(raw: unknown, path: string, draft: Draft, refs: BuildingRef
 }
 
 /** Which block each role needs; a block on any other role is an error. */
-const ROLE_BLOCK: Readonly<Record<BuildingRole, "water" | "storage" | "vendor" | "plot" | "producer" | null>> = {
+const ROLE_BLOCK: Readonly<Record<BuildingRole, "water" | "storage" | "vendor" | "plot" | "producer" | "monument" | null>> = {
   plain: null, house: null, water_source: "water", farm_plot: "plot", storage: "storage", vendor: "vendor", service_post: null,
-  producer: "producer", hall: null, garden: null,
+  producer: "producer", hall: null, garden: null, monument: "monument", lodge: null,
 };
 
 function applySheet(draft: Draft, sheet: RawObject, path: string, refs: BuildingRefs): void {
@@ -325,7 +328,7 @@ function applySheet(draft: Draft, sheet: RawObject, path: string, refs: Building
   }
 
   const block = ROLE_BLOCK[role];
-  for (const key of ["water", "storage", "vendor", "plot", "producer"] as const) {
+  for (const key of ["water", "storage", "vendor", "plot", "producer", "monument"] as const) {
     if (key === block && sheet[key] === undefined) throw new ContentError(`${path}.${key}`, `a ${role} needs this block`);
     if (key !== block && sheet[key] !== undefined) throw new ContentError(`${path}.${key}`, `a ${role} has no such block`);
   }
@@ -335,8 +338,11 @@ function applySheet(draft: Draft, sheet: RawObject, path: string, refs: Building
   if (block === "plot") draft.plot = compilePlot(sheet["plot"], `${path}.plot`, draft, refs);
 
   if (block === "producer") {
-    draft.producer = compileProducer(sheet["producer"], `${path}.producer`, refs.goods, refs.calendar, (value, at) => carterIn(refs.walkers.kinds, value, at));
+    draft.producer = compileProducer(sheet["producer"], `${path}.producer`, refs.goods, refs.calendar, refs.terrain, (value, at) => carterIn(refs.walkers.kinds, value, at));
   }
+  if (block === "monument") draft.monument = compileMonument(sheet["monument"], `${path}.monument`, refs.goods);
+  if (role === "lodge" && draft.workers === 0) throw new ContentError(`${path}.workers`, "a lodge needs workers");
+  if (role === "monument" && draft.workers > 0) throw new ContentError(`${path}.workers`, "a monument is built by the crews of a lodge");
   if (sheet["site"] !== undefined) draft.site = compileSite(sheet["site"], `${path}.site`, refs.terrain, refs.goods);
   // The rules look for open water of the terrains its site names (sim-core systems/trade/open-water.ts).
   if (draft.storage?.trades === "river" && (draft.site === null || draft.site.terrain.length === 0 || draft.site.resources.length > 0)) {

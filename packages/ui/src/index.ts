@@ -1,7 +1,7 @@
 // Package entry point: the public API of the interface and nothing else.
 export type {
   BuildCategoryId, BuildCategorySample, BuildEntrySample, BuildListSample, BuildingInspector, ClearingKindSample, ClearingSample, ConfirmSample, DoneFigure, DraftSample,
-  ForecastSample, FireRiskSample, GoalSample, HintSample, HouseInspector, InspectorActionId, InspectorData, InspectorSlot, MissionDoneSample, MoodSample, NeedLine, PeopleSample, PurseSample,
+  ForecastSample, FireRiskSample, GoalSample, HintSample, HouseFamilySample, HouseInspector, InspectorActionId, InspectorData, InspectorSlot, MissionDoneSample, MoodSample, NeedLine, PeopleSample, PurseSample,
   PlotInspector, ReasonLine, RebuildSample, RefusalSample, RiverSample, SampleGap, SelectionRef, ShowMeTarget, SpeedStep,
   TileInspector, ToolChoice, ToolSample, UiBridge, UiSample, UndoSample, UnmetRequirement, VictorySample, WalkerInspector,
 } from "./bridge";
@@ -15,10 +15,11 @@ export { connectTapHint } from "./actions";
 // --- the town that pays its own way (D_m2_panels): begin ---
 export { COUNCIL_PAGES } from "./town";
 export type {
-  CouncilPage, CrownSample, GoodRoomSample, HandsSample, KnotSample, KnotState, MakingSample, OrderSample, OrderShare, OrderWareSample, SectorSample, StoreSample, StrandSample, SwitchSample,
+  CouncilPage, CrownSample, GoodRoomSample, HandsSample, KnotSample, KnotState, MakingSample, OrderSample, OrderShare, OrderWareSample, SectorSample, StoreLimitRow, StoreLimitsSample, StoreSample, StrandSample, SwitchSample,
   CareSample, CareYearRow, CoverSample, HealthPartSample, TaxStepSample, TownSample, TreasurySample, WageStepSample, WaveSample,
   AdviceSample, FamiliesSample, FoodOutlookSample, GoalHoldSample, GoodRowSample, MoodReasonSample, StoresSample, TownOverviewSample, TownYearRow,
 } from "./town";
+export type { CrewSample, CropSample, GatheringSample, LodgeSample, PlaceSample, RecipeSample, SiteMaterialSample, SiteSample, SiteStageSample } from "./works";
 export type { KeeperBoonSample, KeeperOfferedSample, KeeperOutcome, KeeperSample, KeepersSample, KeeperTendedSample, ShrineSample } from "./keepers";
 export type { OpenRequestSample, PartnerGoodSample, PartnerSample, RequestsSample, TradeGoodSample, TradeRule, TradeSample } from "./trade";
 // --- the town that pays its own way: end ---

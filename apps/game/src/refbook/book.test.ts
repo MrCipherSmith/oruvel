@@ -8,7 +8,7 @@
 //     shows is changed to a value found nowhere else, and looked for);
 //   - every link of the interface and every "see also" leads to an entry.
 
-import { loadBaseContent, loadContentFor, loadPortraits, textCatalogues, type ContentDb, type MissionSpec } from "@rc/content";
+import { loadAllTexts, loadBaseContent, loadContentFor, loadPortraits, textCatalogues, type ContentDb, type MissionSpec } from "@rc/content";
 import { BOOK_TOPICS, createFormatter, type BookEntry, type BookLine, type BookSample } from "@rc/ui";
 import { describe, expect, it } from "vitest";
 
@@ -27,8 +27,8 @@ const callersOf = (kinds: readonly string[]): PurseTerms =>
   ({ ...termsOf(mission, content.economy), callers: kinds.map((id) => ({ walkerKind: content.walkers.kinds.findIndex((kind) => kind.id === id), months: [], buys: [] })) });
 
 /** Sets every line of a book in words, in one language; `missing` collects keys the catalogue lacks. */
-function words(book: BookSample, language: "ru" | "en", missing: string[] = []): Map<string, string> {
-  const format = createFormatter(language, textCatalogues[language], (key) => missing.push(key));
+function words(book: BookSample, language: "ru" | "en", missing: string[] = [], texts = textCatalogues): Map<string, string> {
+  const format = createFormatter(language, texts[language] ?? {}, (key) => missing.push(key));
   const say = (line: BookLine): string => (line.count === undefined ? format.t(line.key, line.params) : format.plural(line.key, line.count));
   const out = new Map<string, string>();
   for (const section of book.sections) {
@@ -48,6 +48,8 @@ const plainDigits = (text: string): string => text.replace(/(?<=\d)[\u202F\u00A0
 
 /** Walkers a town of the second mission has and the first has not. */
 const ROUNDS = ["water_carrier", "healer", "mender", "reckoner"];
+/** Those who come with the third. */
+const GREAT_WORKS = ["tutor", "musician", "shrine_keeper", "work_crew"];
 
 describe("the Almanac's pages", () => {
   const book = bookOf();
@@ -125,9 +127,9 @@ describe("the Almanac's pages", () => {
   it("ask for a portrait that is drawn beside every entry about people, and leave no entry with the bare book", () => {
     const asked = new Set<string>();
     // Pictures for the shop of a visiting caravan or the window of guests alone; its leader is in the book where the content knows them,
-    // and so are the four who go round in a town of the second mission (below).
+    // and so are those of the second and the third mission (below).
     // The leader of a trade route's caravan is in the book of a mission with partner towns (tests/scenarios/trade-told.test.ts).
-    const elsewhere = ["drover_face", "pack_donkey", "naveth_carter_face", "soku_carter_face", "ilmeshta_face", "dorruvan_face", "berrolum_face", ...["drover", "naveth_carter", "soku_carter", "ilmeshta", "dorruvan", "berrolum", "route_leader", ...ROUNDS].filter((id) => !content.walkers.kinds.some((one) => one.id === id))];
+    const elsewhere = ["drover_face", "pack_donkey", "naveth_carter_face", "soku_carter_face", "ilmeshta_face", "dorruvan_face", "berrolum_face", ...["drover", "naveth_carter", "soku_carter", "ilmeshta", "dorruvan", "berrolum", "route_leader", ...ROUNDS, ...GREAT_WORKS].filter((id) => !content.walkers.kinds.some((one) => one.id === id))];
     const drawn = Object.keys(loadPortraits().portraits).filter((id) => !elsewhere.includes(id));
     const all = entries(buildBook({ content, mission, keys, terms: callersOf(["drover", "soku_carter"]), picture: (category, id) => {
       if (category === "people") asked.add(id);
@@ -413,5 +415,45 @@ describe("the Almanac of mission 2", () => {
     // Mission 1 has none of it.
     expect(page(bookOf(), "houses.needs")).not.toContain("водонос");
     expect(page(bookOf(), "start.first")).toContain("Дозорная вышка: 30 колец");
+  });
+});
+
+describe("the Almanac of mission 3 (D_mission_3, D_works)", async () => {
+  const own = await loadContentFor("m03_keepers_hill");
+  const task = own.missions[0] as MissionSpec;
+  const texts = await loadAllTexts();
+  const book = buildBook({ content: own, mission: task, keys, picture: (category, id) => `${category}/${id}` });
+  const said = (id: string): string => words(book, "ru", [], texts).get(id) ?? "";
+
+  it("says everything in both catalogues, leaves no building with numbers alone, and names no customer who does not come", () => {
+    for (const language of ["ru", "en"] as const) {
+      const missing: string[] = [];
+      for (const [id, text] of words(book, language, missing, texts)) expect(text, `${language} ${id}`).not.toMatch(/\{[A-Za-z0-9]+\}/);
+      expect(missing, language).toEqual([]);
+    }
+    const all = entries(book);
+    expect(all.filter((entry) => entry.lines.some((one) => one.key === "book.building.unknown" || one.key === "book.building.yard.2" || one.key === "book.building.camp.2" && !["buildings.clay_pit", "buildings.reed_camp"].includes(entry.id)))).toEqual([]);
+    for (const entry of all) for (const see of entry.see) expect(all.some((one) => one.id === see), `${entry.id} to ${see}`).toBe(true);
+  });
+
+  it("gives the people who come with it an entry and a portrait that is drawn", () => {
+    const { portraits } = loadPortraits();
+    for (const id of GREAT_WORKS) {
+      expect(entries(book).find((one) => one.id === `people.${id}`), id).toMatchObject({ portrait: true, picture: `people/${id}`, lines: [{ key: `book.people.${id === "work_crew" ? "crew" : id}.1` }, {}, {}, ...(id === "work_crew" ? [] : [{}])] });
+      expect(portraits[id], id).toBeDefined();
+    }
+  });
+
+  it("tells how a great work goes in the numbers of the data", () => {
+    const { works } = own;
+    const lodge = own.buildings.find((kind) => kind.role === "lodge");
+    expect(said("buildings.works")).toContain(`до ${String(works?.seasonalCrews)} артелей`);
+    expect(said("buildings.works")).toMatch(/Ярус 1, Земля: Кирпич-сырец: 30 мер, смен: 120\nЯрус 2, Подъём: [^\n]*24 меры, смен: 80\nЯрус 3, Отделка/);
+    expect(said("buildings.works_lodge")).toContain(`их ${String((lodge?.workers ?? 0) / (works?.crewSize ?? 1))}, в каждой рук: ${String(works?.crewSize)}`);
+    expect(said("buildings.brickyard")).toMatch(/Сырьё: Ил: [^]*Сырьё: Глина: /);
+    expect(said("river.crops")).toMatch(/Чечевица: 5 мер с клетки, ила на новый год остаётся 60 %/);
+    expect(said("houses.arrivals")).toContain(`${String(task.maxFamiliesPerMonth)} семей`);
+    // The towns before it have no such page.
+    expect(entries(bookOf()).some((entry) => entry.id === "buildings.works" || entry.id === "river.crops")).toBe(false);
   });
 });

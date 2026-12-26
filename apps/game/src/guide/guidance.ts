@@ -36,6 +36,7 @@ import { livedHomes } from "../loop/townStores";
 import { isFreeStep, nearestRings, wareToEarn, type Earning } from "./earnings";
 import { hallWithoutHands } from "./idleHall";
 import { shrineStep } from "./shrineStep";
+import { worksSteps } from "./worksSteps";
 import { HALL_FROM_PEOPLE, fieldFacts, sownTooLate } from "./townSteps";
 import { visitorsSample, type KitPicture } from "./visitors";
 import { createWaiting, stepWaitsForRings, type WaitingMemory } from "./waiting";
@@ -167,6 +168,7 @@ const goalsOf = (content: ContentDb, mission: MissionSpec): LetterGoal[] =>
     if (goal.kind === "housing_tier") return [{ labelKey: "goal.housingTier.label", labelParams: { tier: { key: content.housing.tiers[goal.tier]?.nameKey ?? "" } }, target: goal.residents }];
     if (goal.kind === "strand") return [{ labelKey: "goal.strand.label", labelParams: { strand: { key: content.strands?.strands[goal.strand]?.nameKey ?? "" } }, target: goal.atLeast }];
     if (goal.kind === "knot") return [{ labelKey: "goal.knot.label", labelParams: { knot: { key: content.strands?.knots[goal.knot]?.nameKey ?? "" } }, target: 1 }];
+    if (goal.kind === "monument") return [{ labelKey: "goal.monument.label", labelParams: { building: { key: content.buildings[goal.building]?.nameKey ?? "" } }, target: 1 }];
     return [];
   });
 
@@ -423,7 +425,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       ? doneFold.fold(missionGuide({
           town: town(nowMs), lotReach, wellReach, harvestMonth, moveHint: !viewWasMoved, groundwaterNear: content.flood.groundwaterDistance,
           plotReach, roadByPlain: roadByPlain(nowMs), ...pressing(),
-          ...(ownWay ? { own: { content, fields: fieldFacts(town(nowMs), view.city().population, goalPeople), tooLate: sownTooLate(view, content), idleHall: hallWithoutHands(view, content), founders: foundersWaiting(), ...ringsFacts(nowMs), shrine: shrineStep(view, content, mission) } } : {}),
+          ...(ownWay ? { own: { content, fields: fieldFacts(town(nowMs), view.city().population, goalPeople), tooLate: sownTooLate(view, content), idleHall: hallWithoutHands(view, content), founders: foundersWaiting(), ...ringsFacts(nowMs), shrine: shrineStep(view, content, mission), works: worksSteps(view, content, mission, town(nowMs)) } } : {}),
           ...(view.flood.active ? { plotsOnSureGround: surePlots(nowMs) } : {}),
           ...(postAsked(town(nowMs), content.risk.markerAt) ? { fire: { risk: town(nowMs).fireRiskTop, cap: content.risk.eventAt } } : {}),
           ...(view.mission.councilGrainWaiting > 0 && content.goods[view.mission.councilGrainGood] !== undefined

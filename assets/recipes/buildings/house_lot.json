@@ -3,7 +3,7 @@
   "id": "house_lot",
   "category": "buildings",
   "footprint": [2, 2],
-  "note": "House lot (PRD 8.3 and 8.4). Two states of a lot nobody lives on yet and four of the eight tiers as variants of one recipe. 'empty' is only marked out: pegs and cord on bare soil, no slab, no hut, no jar. 'awaited' is the same plot with the first poles of a shelter and a pile of reeds, for a lot a family is walking to. Then tier 1 'Reed shelter', tier 2 'Mud hut', tier 3 'Brick cottage' and tier 4 'Courtyard house', the last two in two builds each ('b'), so that a street of them is no row of copies. The dwelling stands at the back left; the yard in front and to the right is the courtyard notch that marks a house. Tier is read from height and roof colour: a low pitched reed roof in two yellows behind a reed fence, then a flat bare-mud roof, then a brown house with a limed roof edge and a small upper room, then a taller lime-washed house with an upper room and an outside stair.",
+  "note": "House lot (PRD 8.3 and 8.4). Two states of a lot nobody lives on yet and five of the eight tiers as variants of one recipe. 'empty' is only marked out: pegs and cord on bare soil, no slab, no hut, no jar. 'awaited' is the same plot with the first poles of a shelter and a pile of reeds, for a lot a family is walking to. Then tier 1 'Reed shelter', tier 2 'Mud hut', tier 3 'Brick cottage' and tier 4 'Courtyard house', the last two in two builds each ('b'), so that a street of them is no row of copies. The dwelling stands at the back left; the yard in front and to the right is the courtyard notch that marks a house. Tier is read from height and roof colour: a low pitched reed roof in two yellows behind a reed fence, then a flat bare-mud roof, then a brown house with a limed roof edge and a small upper room, then a taller lime-washed house with an upper room and an outside stair.",
   "variants": [
     { "id": "empty", "note": "Empty lot: pegs and cord mark out the plot and the hut to come" },
     { "id": "awaited", "note": "Awaited lot: the bare poles of the shelter stand, reeds and a mat lie ready" },
@@ -12,7 +12,8 @@
     { "id": "tier3", "note": "Brick cottage: a higher room with a limed roof edge and door frame, a small upper room, a reed shade on the roof" },
     { "id": "tier3b", "note": "Brick cottage, the other build: the upper room on the right, reeds drying on the roof, the shade in the yard" },
     { "id": "tier4", "note": "Courtyard house: lime wash over everything that was bare mud", "swap": { "mud_brick_mid": "lime_wash", "mud_brick_light": "lime_wash_shade" } },
-    { "id": "tier4b", "note": "Courtyard house, the other build: the upper room over the whole back, a shaded terrace, a low kitchen and a palm in the yard", "swap": { "mud_brick_mid": "lime_wash", "mud_brick_light": "lime_wash_shade" } }
+    { "id": "tier4b", "note": "Courtyard house, the other build: the upper room over the whole back, a shaded terrace, a low kitchen and a palm in the yard", "swap": { "mud_brick_mid": "lime_wash", "mud_brick_light": "lime_wash_shade" } },
+    { "id": "tier5", "note": "Painted house (PRD 8.4, from mission 3 on): lime-washed, two storeys with painted bands in madder and turquoise, a roof terrace under a striped shade, lamps by the door; the first house with colour on its walls" }
   ],
   "icon": { "variant": "tier2" },
   "attach": { "door": [-0.45, 0, 1], "smoke": [0.6, 0.5, 0.5] },
@@ -89,6 +90,24 @@
     { "part": "block", "at": [0.37, 0.04, 0.9], "params": { "w": 1.14, "d": 0.08, "h": 0.32 }, "slots": { "side": "mud_brick_dark", "top": "mud_brick_light" }, "only": ["tier2", "tier3", "tier3b", "tier4", "tier4b"], "note": "yard wall, front right of the gate" },
     { "part": "block", "at": [-0.82, 0.04, 0.9], "params": { "w": 0.24, "d": 0.08, "h": 0.32 }, "slots": { "side": "mud_brick_dark", "top": "mud_brick_light" }, "only": ["tier2", "tier3", "tier3b", "tier4", "tier4b"], "note": "yard wall, front left of the gate" },
     { "part": "block", "at": [-0.9, 0.04, 0.52], "params": { "w": 0.08, "d": 0.84, "h": 0.32 }, "slots": { "side": "mud_brick_dark", "top": "mud_brick_light" }, "only": ["tier2", "tier3", "tier3b", "tier4", "tier4b"], "note": "yard wall, left" },
-    { "part": "storage_jar", "at": [0.55, 0.04, 0.6], "params": { "r": 0.11, "h": 0.28, "segs": 6 }, "only": ["tier1", "tier2", "tier4"] }
+    { "part": "storage_jar", "at": [0.55, 0.04, 0.6], "params": { "r": 0.11, "h": 0.28, "segs": 6 }, "only": ["tier1", "tier2", "tier4"] },
+
+    { "part": "block", "params": { "w": 1.9, "d": 1.9, "h": 0.04 }, "slots": { "side": "mud_brick_dark", "top": "packed_earth" }, "only": ["tier5"], "note": "yard" },
+    { "part": "battered_wall", "at": [-0.25, 0.04, -0.4], "params": { "w": 1.36, "d": 1.04, "h": 0.86, "band": 0.12, "bandAt": 0.62 }, "slots": { "wall": "lime_wash", "band": "accent_madder", "top": "lime_wash_shade" }, "only": ["tier5"], "note": "ground floor with a madder band" },
+    { "part": "flat_roof", "at": [-0.25, 0.9, -0.4], "params": { "w": 1.26, "d": 0.94 }, "slots": { "roof": "lime_wash_shade", "parapet": "lime_wash" }, "only": ["tier5"] },
+    { "part": "battered_wall", "at": [-0.46, 0.96, -0.46], "params": { "w": 0.82, "d": 0.8, "h": 0.6, "band": 0.1, "bandAt": 0.4 }, "slots": { "wall": "lime_wash", "band": "accent_turquoise", "top": "lime_wash_shade" }, "only": ["tier5"], "note": "upper floor with a turquoise band" },
+    { "part": "flat_roof", "at": [-0.46, 1.56, -0.46], "params": { "w": 0.76, "d": 0.74 }, "slots": { "roof": "lime_wash_shade", "parapet": "accent_madder" }, "only": ["tier5"] },
+    { "part": "awning", "at": [0.18, 0.96, -0.78], "params": { "w": 0.42, "d": 0.72, "h": 0.46, "drop": 0.08, "stripes": 3, "poles": 2 }, "slots": { "cloth": "accent_saffron", "stripe": "linen_undyed" }, "only": ["tier5"], "note": "shade on the roof terrace" },
+    { "part": "doorway", "at": [-0.45, 0.04, 0.12], "params": { "w": 0.28, "h": 0.46, "depth": 0.08, "frame": 0.07 }, "slots": { "frame": "accent_turquoise" }, "only": ["tier5"] },
+    { "part": "doorway", "at": [-0.46, 0.96, -0.07], "params": { "w": 0.2, "h": 0.32, "depth": 0.06, "frame": 0.05 }, "slots": { "frame": "accent_madder" }, "only": ["tier5"] },
+    { "part": "stair", "at": [0.6, 0.04, -0.42], "rotY": 90, "params": { "w": 0.26, "rise": 0.9, "run": 0.9, "steps": 6 }, "slots": { "step": "lime_wash_shade", "side": "lime_wash" }, "only": ["tier5"], "note": "outside stair" },
+    { "part": "block", "at": [-0.7, 0.04, 0.2], "params": { "w": 0.09, "d": 0.09, "h": 0.3 }, "slots": { "side": "copper_metal", "top": "ember_glow" }, "only": ["tier5"], "note": "oil lamp by the door" },
+    { "part": "block", "at": [-0.2, 0.04, 0.2], "params": { "w": 0.09, "d": 0.09, "h": 0.3 }, "slots": { "side": "copper_metal", "top": "ember_glow" }, "only": ["tier5"], "note": "oil lamp by the door" },
+    { "part": "block", "at": [0.9, 0.04, 0.3], "params": { "w": 0.06, "d": 1.2, "h": 0.22 }, "slots": { "side": "lime_wash", "top": "accent_madder" }, "only": ["tier5"], "note": "yard wall, right" },
+    { "part": "block", "at": [0.37, 0.04, 0.9], "params": { "w": 1.12, "d": 0.06, "h": 0.22 }, "slots": { "side": "lime_wash", "top": "accent_madder" }, "only": ["tier5"], "note": "yard wall, front" },
+    { "part": "block", "at": [-0.82, 0.04, 0.9], "params": { "w": 0.22, "d": 0.06, "h": 0.22 }, "slots": { "side": "lime_wash", "top": "accent_madder" }, "only": ["tier5"], "note": "yard wall, front left" },
+    { "part": "block", "at": [-0.9, 0.04, 0.52], "params": { "w": 0.06, "d": 0.82, "h": 0.22 }, "slots": { "side": "lime_wash", "top": "accent_madder" }, "only": ["tier5"], "note": "yard wall, left" },
+    { "part": "palm", "at": [0.55, 0.04, 0.55], "params": { "h": 0.8, "spread": 0.34, "fronds": 5 }, "only": ["tier5"], "note": "palm in the yard" },
+    { "part": "storage_jar", "at": [0.14, 0.04, 0.6], "params": { "r": 0.1, "h": 0.24, "segs": 6 }, "only": ["tier5"] }
   ]
 }

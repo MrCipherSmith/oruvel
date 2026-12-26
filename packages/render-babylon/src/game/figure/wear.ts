@@ -92,6 +92,28 @@ export function basketLid(radius: number, y: number, color: string, knob: string
   return { positions, normals, colors, indices, triangles };
 }
 
+/** The stick of somebody old: a plain stem with a short handle across its top, as high as the hip. */
+export function walkingStick(wood: string): SourceGeometry {
+  const b = new Builder();
+  const still = only(HEAD);
+  const stem = (y: number, r: number): RingVertex[] => ring(4, 0, y, 0, r, r, still);
+  b.sleeve(stem(0.5, 0.016), stem(0, 0.013), () => wood, 0);
+  b.block([-0.017, 0.485, -0.05], [0.017, 0.52, 0.055], wood, still);
+  return plain(b);
+}
+
+/** A low round seat bound of reed, `top` high. */
+export function lowSeat(top: number, reed: string, band: string): SourceGeometry {
+  const b = new Builder();
+  const level = (y: number, r: number): RingVertex[] => ring(SIDES, 0, y, 0, r, r, only(HEAD));
+  const [lid, high, low, foot] = [level(top, 0.115), level(top * 0.62, 0.095), level(top * 0.42, 0.095), level(0, 0.12)];
+  b.lid(lid, reed, true, 0);
+  b.sleeve(lid, high, () => reed, 0);
+  b.sleeve(high, low, () => band, 0);
+  b.sleeve(low, foot, () => reed, 0);
+  return plain(b);
+}
+
 /** The drover's cap: a low dome of felt sitting in a thick rolled rim, wider than the head. */
 export function roundCap(m: FigureMeasures, rim: string, felt: string): SourceGeometry {
   const b = new Builder();

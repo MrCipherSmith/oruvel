@@ -16,8 +16,8 @@ const outsideFirstDownload = (fileName: string): boolean => new RegExp(`^${PREFI
 /** Their addresses. A hash in the name, so a kept copy is never out of date. */
 export const LATER_MISSION_FILE = /\/assets\/mission[0-9]+[A-Za-z0-9_-]*\.(js|bin)$/;
 
-/** Modules of `packages/content/src` that later missions share, with the first mission that has them. The Keepers come with mission 3 (D_keepers_page), partner towns and requests with mission 4 (D_trade_pages). */
-const SHARED_SETS: Readonly<Record<string, number>> = { keepersSet: 3, routesSet: 4 };
+/** Modules of `packages/content/src` that later missions share, with the first mission that has them. The Keepers (D_keepers_page) and great works (D_works) come with mission 3, partner towns and requests with mission 4 (D_trade_pages). */
+const SHARED_SETS: Readonly<Record<string, number>> = { keepersSet: 3, worksSet: 3, routesSet: 4 };
 
 /** The number of the later mission a source file belongs to: by its folder, or as the module that makes its data set. */
 export function laterMissionOf(source: string): number | null {

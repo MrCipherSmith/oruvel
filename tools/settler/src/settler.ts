@@ -11,6 +11,7 @@ import { stageRng } from "@rc/map-tools";
 import type { Rng } from "@rc/map-tools";
 import { RUIN_RUBBLE, roadDragPath } from "@rc/sim-core";
 import type { Command, SimView } from "@rc/sim-core";
+import { plotsBesides, worksOrder } from "./greatWorks";
 import { civicSpan, distanceTo, lotStrips, overlaps, parentStreet, rankSites, streetPaths } from "./layout";
 import type { Ground, Rect, Site } from "./layout";
 import { edgeRows } from "./plan";
@@ -99,6 +100,8 @@ const SPREE_DAYS = 2;
 const WASTE_PATH = 32;
 /** What a town on a spree keeps back and how many lots it stops at: nothing, and never. */
 const SPEND_ALL = -100000;
+/** Columns from the first house lot on that are left to buildings by the river, in a town of great works. */
+const SHORE_COLUMNS = 5;
 const SPREE_LOTS = 1000;
 /** What a house that no walker of the kind serves weighs against a tile of distance when a second one is placed. */
 const UNSERVED_WEIGHT = 6;
@@ -282,12 +285,17 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
   const reserved = (): Rect[] => {
     if (site === null) return [];
     const home = site;
-    return plan.streets.offsets.filter((offset) => !closed.has(offset)).flatMap((offset) => {
+    const depth = plan.plots.moreDepth ?? plan.site.plainDepth;
+    const roads = plan.plots.keepRoads === true ? (plan.plots.moreRoads ?? []).flatMap((offset) => [
+      { x0: home.edge - depth, y0: home.row + offset, x1: home.edge, y1: home.row + offset },
+      { x0: home.edge, y0: home.row + Math.min(0, offset), x1: home.edge, y1: home.row + Math.max(0, offset) },
+    ]) : [];
+    return roads.concat(plan.streets.offsets.filter((offset) => !closed.has(offset)).flatMap((offset) => {
       const from = home.row + parentStreet(plan.streets.offsets, offset);
       const to = home.row + offset;
       const links = [home.x0, home.x1].map((x) => ({ x0: x, y0: Math.min(from, to), x1: x, y1: Math.max(from, to) }));
       return [...lotStrips(home, offset, plan.streets.civicColumns), { x0: offset === 0 ? home.edge : home.x0, y0: to, x1: home.x1, y1: to }, ...links];
-    });
+    }));
   };
 
   /** Tiles a building must keep from every lot, those the town may still draw included: the reach of a stamp that spoils homes, else 0. */
@@ -401,6 +409,12 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     return order({ kind: "setSectorOrder", order: wanted.map((sector) => content.labour.sectors[sector]?.id ?? "") });
   }
 
+  /** Crops, limits and recipes of a town with great works. */
+  function works(view: SimView): Wish {
+    const command = worksOrder(content, view, plan);
+    return command === null ? NOTHING : order(command);
+  }
+
   /** The main street, joined to the map's entry by the road the first families see. */
   function spine(view: SimView): Wish {
     if (open.length > 0) return NOTHING;
@@ -483,7 +497,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     if (site === null || ground === null || fields.length === 0) return NOTHING;
     const built = allPlots(town);
     const plot = second !== undefined && have(town, secondKind) < Math.min(second.most, Math.ceil((built + 1 - second.from) / second.every)) ? second.building : plan.plot;
-    const more = pursuit(view).plots;
+    const more = pursuit(view).plots + plotsBesides(plan, view.city().population);
     if (built >= plan.plots.max + more) return NOTHING;
     const city = view.city();
     const wanted = plotsFor(view) + more;
@@ -737,7 +751,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
    * one nearest the middle of the town. The path first, over dry ground that a street can climb,
    * then the building at the end of it. The next such building finds the path already there.
    */
-  function offTheStreets(view: SimView, kind: number, id: string): Wish {
+  function offTheStreets(view: SimView, kind: number, id: string, byFields = false): Wish {
     if (site === null || ground === null) return NOTHING;
     if (view.placementCost(id) > onDebt(view, id)) return blocked("settler.reserve");
     const place = chosen.get(kind);
@@ -749,6 +763,12 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     const { width, height, layers } = view.grid;
     const maxStep = content.roads.find((entry) => entry.id === plan.road)?.maxStep ?? 0;
     const keep = reserved();
+    // In a town with a monument the river lies far from the terrace: whatever must stand by it is reached over the plain.
+    const shore = content.works !== null && def.site !== null;
+    // And what needs no river keeps off the few places on the terrace that are near enough to it.
+    const inland = content.works !== null && def.site === null && !byFields ? site.x0 + SHORE_COLUMNS : 0;
+    // The way along the terrace keeps to its edge, so that the ground beside it stays free for the next one.
+    const ways = content.works !== null ? [[-1, 0], [0, -1], [0, 1], [1, 0]] as const : [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
     const steps = new Int32Array(width * height).fill(-1);
     const from = new Int32Array(width * height).fill(-1);
     const queue: number[] = [];
@@ -758,11 +778,11 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
       const t = queue[head] as number;
       const x = t % width;
       const y = Math.trunc(t / width);
-      for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
+      for (const [dx, dy] of ways) {
         const nx = x + dx;
         const ny = y + dy;
         const to = ny * width + nx;
-        if (nx < 0 || ny < 0 || nx >= width || ny >= height || steps[to] !== -1 || ground.dry[to] !== 1 || layers.occupant[to] !== -1) continue;
+        if (nx < inland || ny < 0 || nx >= width || ny >= height || steps[to] !== -1 || (ground.dry[to] !== 1 && !(shore && ground.plain[to] === 1)) || layers.occupant[to] !== -1) continue;
         if (Math.abs((layers.height[to] as number) - (layers.height[t] as number)) > maxStep || strips.some((strip) => distanceTo(nx, ny, strip) === 0)) continue;
         steps[to] = (steps[t] as number) + 1;
         from[to] = t;
@@ -783,9 +803,9 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
         };
         for (let k = 0; k < def.w; k++) { look(x + k, y - 1); look(x + k, y + def.h); }
         for (let k = 0; k < def.h; k++) { look(x - 1, y + k); look(x + def.w, y + k); }
-        const far = Math.max(Math.abs(x - c0), Math.abs(y - site.row));
-        const worse = best !== null && ((steps[end] as number) > best.steps || (steps[end] === best.steps && far >= best.far));
-        if (end < 0 || worse || keep.some((strip) => overlaps(strip, rect)) || tooNearHomes(rect, clear)) continue;
+        const far = byFields ? Math.max(Math.abs(x - site.edge), Math.abs(y - site.row - Math.max(0, ...(plan.plots.moreRoads ?? [])))) : Math.max(Math.abs(x - c0), Math.abs(y - site.row));
+        const worse = best !== null && (byFields ? far >= best.far : (steps[end] as number) > best.steps || (steps[end] === best.steps && far >= best.far));
+        if (end < 0 || worse || x < inland || keep.some((strip) => overlaps(strip, rect)) || tooNearHomes(rect, clear)) continue;
         const answer = view.canPlaceBuilding(id, x, y);
         if (answer !== null && answer !== "reject.building.tooFarFromRoad" && answer !== "reject.funds.lentByRoad") { reason = answer; continue; }
         best = { x, y, end, steps: steps[end] as number, far };
@@ -816,7 +836,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     const price = view.placementCost(entry.building);
     if (price > onDebt(view, entry.building) || (entry.keeps !== undefined && view.funds - price < entry.keeps)) return blocked("settler.reserve");
     if (town.steadyJobs + def.workers > view.city().workforce + plan.labourSlack) return blocked("settler.hands");
-    if (def.site !== null || clearOf(entry.kind) > 0) return offTheStreets(view, entry.kind, entry.building);
+    if (def.site !== null || clearOf(entry.kind) > 0) return offTheStreets(view, entry.kind, entry.building, entry.byFields);
     // The menders look after every building beside the paths, homes or not: their yard leaves the
     // strips in the middle of the streets to the healers and courts, whose rounds have to reach homes.
     if (def.service >= 0 && def.service === content.townRisk?.wear.service) return beside(view, entry.kind, entry.building);
@@ -946,10 +966,11 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     const wet = groundwater ??= view.groundwater();
     const { width, height, layers } = view.grid;
     const keep = reserved();
+    const wellRows = plan.streets.wellRows ?? 16;
     let best: { x: number; y: number }[] = [];
     let bestCover = 0;
     let reason = "settler.noPlace";
-    for (let y = Math.max(0, site.row - 16); y <= Math.min(height - 1, site.row + 16); y++) {
+    for (let y = Math.max(0, site.row - wellRows); y <= Math.min(height - 1, site.row + wellRows); y++) {
       for (let x = Math.max(0, site.edge - wellReach); x <= Math.min(width - 1, site.x1 + wellReach); x++) {
         const t = y * width + x;
         if (wet[t] !== 1 || layers.road[t] !== 0 || layers.occupant[t] !== -1) continue;
@@ -1091,6 +1112,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
       { name: "wareOrder", wish: wareOrder },
       { name: "waste", wish: waste },
       { name: "sectors", wish: sectors },
+      { name: "works", wish: works },
       { name: "forsake", wish: forsake },
       { name: "rest", wish: (view) => rest(view, town) },
       { name: "spine", wish: spine },
@@ -1114,7 +1136,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     if (chains.length > 0) {
       // A town that makes things has little in the purse: what is needed for the first good houses
       // comes first, then bread and wardens, then new lots.
-      const first = ["letter", "tax", "wareOrder", "sectors", "forsake", "rest", "waste", "spine", "fieldRoad", "rebuild", "granary", "well", ...chains.map((entry) => `chain ${entry.building}`), "hall", "reckoner", "plots", "stall", "post", "garden"];
+      const first = ["letter", "tax", "wareOrder", "sectors", "works", "forsake", "rest", "waste", "spine", "fieldRoad", "rebuild", "granary", "well", ...chains.map((entry) => `chain ${entry.building}`), "hall", "reckoner", "plots", "stall", "post", "garden"];
       return [...named(first), ...rules.filter((rule) => !first.includes(rule.name))];
     }
     // A town of huts has nothing left after its hall, and the Council lends for no post: the wardens come first.

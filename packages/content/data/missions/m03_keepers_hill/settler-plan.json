@@ -1,0 +1,316 @@
+{
+  "_note": "Build plan of the scripted settler for Tehal: one main street on the lip of the terrace, five first plots, one new chain at a time, a goods yard for every 200 residents. The reason of each value stands in reasons.md, sections 1 and 5.",
+  "version": 1,
+  "mission": "m03_keepers_hill",
+  "road": "road_dirt",
+  "house": "house_lot",
+  "well": "well",
+  "granary": "granary",
+  "stall": "food_stall",
+  "post": "watch_post",
+  "plot": "flood_plot",
+  "reserveFunds": 150,
+  "commandsPerDay": 12,
+  "site": {
+    "rowMin": 75,
+    "rowMax": 75,
+    "plainDepth": 16,
+    "plainHalfWidth": 12,
+    "pointsPerPlainTile": 2,
+    "pointsPerRoadTile": 1,
+    "pickFromBest": 4,
+    "homesWithin": 4,
+    "roadFromEntry": false
+  },
+  "streets": {
+    "length": 14,
+    "civicColumns": 2,
+    "offsets": [
+      0,
+      -6,
+      6,
+      -12,
+      12,
+      -18,
+      18,
+      -24
+    ],
+    "wellRows": 28
+  },
+  "lots": {
+    "perStep": 6,
+    "max": 100,
+    "vacancyBelow": 18,
+    "withRings": {
+      "funds": 500,
+      "vacancyBelow": 56
+    }
+  },
+  "plots": {
+    "side": 3,
+    "atStart": 5,
+    "max": 11,
+    "unitsPerPlot": 95,
+    "foodPercent": 180,
+    "pointsPerRoadTile": 6,
+    "shapes": [
+      [
+        3,
+        6
+      ],
+      [
+        3,
+        5
+      ],
+      [
+        2,
+        6
+      ],
+      [
+        3,
+        4
+      ]
+    ],
+    "leastWater": 700,
+    "moreRoads": [
+      12,
+      28
+    ],
+    "moreDepth": 16,
+    "keepRoads": true
+  },
+  "services": {
+    "granaryResidentsEach": 500,
+    "stallResidentsEach": 150,
+    "postLotsEach": 20,
+    "firstPostAtResidents": 24,
+    "firstStallAtResidents": 0
+  },
+  "purse": {
+    "hall": "steward_hall",
+    "reckoner": "reckoner_office",
+    "hallAtResidents": 60,
+    "reckonerResidentsEach": 180,
+    "keepForWorks": 100
+  },
+  "sectors": {
+    "first": [
+      "water_food",
+      "safety_health",
+      "worship",
+      "administration",
+      "learning_leisure",
+      "storage_trade",
+      "monument_works",
+      "raw_materials",
+      "workshops"
+    ],
+    "whenShort": [
+      "water_food",
+      "safety_health",
+      "administration",
+      "learning_leisure",
+      "monument_works",
+      "raw_materials",
+      "workshops",
+      "worship",
+      "storage_trade"
+    ],
+    "whileHeld": {
+      "good": "baskets",
+      "atLeast": 50
+    }
+  },
+  "chains": [
+    {
+      "building": "reed_camp",
+      "atResidents": 30,
+      "residentsEach": 260,
+      "most": 3
+    },
+    {
+      "building": "basket_weaver",
+      "atResidents": 30,
+      "residentsEach": 260,
+      "most": 3
+    },
+    {
+      "building": "goods_yard",
+      "atResidents": 30,
+      "residentsEach": 225,
+      "most": 4
+    },
+    {
+      "building": "healer_hut",
+      "atResidents": 60,
+      "residentsEach": 180,
+      "most": 5
+    },
+    {
+      "building": "trading_court",
+      "atResidents": 60,
+      "residentsEach": 225,
+      "most": 4
+    },
+    {
+      "building": "shrine_ummelu",
+      "atResidents": 200,
+      "residentsEach": 300,
+      "most": 3,
+      "keeps": 60
+    },
+    {
+      "building": "shrine_kesti",
+      "atResidents": 200,
+      "residentsEach": 325,
+      "most": 3,
+      "keeps": 60
+    },
+    {
+      "building": "mender_yard",
+      "atResidents": 220,
+      "residentsEach": 450,
+      "most": 2
+    },
+    {
+      "building": "fishing_jetty",
+      "atResidents": 230,
+      "residentsEach": 450,
+      "most": 1
+    },
+    {
+      "building": "carrier_station",
+      "atResidents": 290,
+      "residentsEach": 120,
+      "most": 4
+    },
+    {
+      "building": "clay_pit",
+      "atResidents": 300,
+      "residentsEach": 2000,
+      "most": 1
+    },
+    {
+      "building": "kiln",
+      "atResidents": 300,
+      "residentsEach": 2000,
+      "most": 1
+    },
+    {
+      "building": "garden_bed",
+      "atResidents": 320,
+      "residentsEach": 40,
+      "most": 24
+    },
+    {
+      "building": "statue_small",
+      "atResidents": 420,
+      "residentsEach": 60,
+      "most": 16
+    },
+    {
+      "building": "block_yard",
+      "atResidents": 420,
+      "residentsEach": 2000,
+      "most": 1,
+      "byFields": true
+    },
+    {
+      "building": "chalk_quarry",
+      "atResidents": 420,
+      "residentsEach": 2000,
+      "most": 1
+    },
+    {
+      "building": "silt_yard",
+      "atResidents": 460,
+      "residentsEach": 2000,
+      "most": 1
+    },
+    {
+      "building": "brickyard",
+      "atResidents": 460,
+      "residentsEach": 2000,
+      "most": 1
+    },
+    {
+      "building": "works_lodge",
+      "atResidents": 460,
+      "residentsEach": 2000,
+      "most": 1
+    },
+    {
+      "building": "marker_stair",
+      "atResidents": 460,
+      "residentsEach": 2000,
+      "most": 1
+    },
+    {
+      "building": "tutor_porch",
+      "atResidents": 520,
+      "residentsEach": 400,
+      "most": 2
+    },
+    {
+      "building": "oil_press",
+      "atResidents": 520,
+      "residentsEach": 2000,
+      "most": 1
+    }
+  ],
+  "streetsOfTheBest": {
+    "garden": "garden_bed",
+    "paved": "road_paved",
+    "atResidents": 300,
+    "homes": 40,
+    "keepForPaving": 400,
+    "pavedTiles": 40
+  },
+  "labourSlack": 4,
+  "crops": [
+    {
+      "good": "sesame",
+      "atResidents": 420,
+      "residentsEach": 2000,
+      "most": 1,
+      "feeds": false
+    },
+    {
+      "good": "lentils",
+      "atResidents": 560,
+      "residentsEach": 300,
+      "most": 2,
+      "feeds": true
+    }
+  ],
+  "budgetRuns": {
+    "seeds": [
+      3,
+      5,
+      8
+    ],
+    "years": 13
+  },
+  "limits": [
+    {
+      "building": "goods_yard",
+      "good": "silt",
+      "limit": 30
+    },
+    {
+      "building": "goods_yard",
+      "good": "bricks",
+      "limit": 30
+    },
+    {
+      "building": "goods_yard",
+      "good": "reeds",
+      "limit": 60
+    },
+    {
+      "building": "goods_yard",
+      "good": "clay",
+      "limit": 40
+    }
+  ]
+}

@@ -29,6 +29,7 @@ import {
 import { ORDER_NONE, ORDER_TAKEN, orderTermsFit } from "../systems/mission/order";
 import { decodeGuests } from "../systems/mission/guest-state";
 import { decodeFamilies } from "../systems/families/family-state";
+import { decodeWorks } from "../systems/works/works-state";
 import { decodeTrade } from "../systems/trade/trade-state";
 import { decodeValley } from "../systems/mission/valley-state";
 import { decodeKeepers } from "../systems/keepers/keeper-state";
@@ -362,6 +363,8 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
       goals[k + 1] = remapped(remapTable(savedStrands, content.strands?.strands ?? []), savedStrands, subject, "strand");
     } else if (GOAL_KINDS[kind] === "knot") {
       goals[k + 1] = remapped(remapTable(savedKnots, content.strands?.knots ?? []), savedKnots, subject, "knot");
+    } else if (GOAL_KINDS[kind] === "monument") {
+      goals[k + 1] = remapped(buildingMap, savedBuildings, subject, "building");
     } else if (subject !== 0) bad("city.goals");
   }
   const goalsMet = requireInt(city["goalsMet"], 0, 0x7fffffff, "city.goalsMet");
@@ -739,6 +742,8 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   const guests = decodeGuests((systems as Record<string, unknown>)["guests"], content, visitors, buildings, (index) => remapped(goodMap, savedGoods, index, "good"));
   const keepers = decodeKeepers((systems as Record<string, unknown>)["keepers"], content);
   const families = decodeFamilies((systems as Record<string, unknown>)["families"], content, buildings, (section, columns, what) => readCells(section, Uint16Array, columns, buildings, what));
+  const works = decodeWorks((systems as Record<string, unknown>)["works"], content, buildings,
+    (section, columns, what) => readCells(section, Uint16Array, columns, buildings, what), (index) => index < 0 ? -1 : remapped(goodMap, savedGoods, index, "good"));
   const valley = decodeValley((systems as Record<string, unknown>)["valley"], content);
   const trade = decodeTrade((systems as Record<string, unknown>)["trade"], content);
 
@@ -765,7 +770,7 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     townRules, taxStep, wageStep, maxFamilies, fullStoreYear,
     orderNext, orderStage, orderAsked, orderTaken, orderSent, orderValue, orderLastDay, waveFamilies, waveAtResidents, waveLeadMonths, waveStage, waveDay,
     floodWeights, ledgerThisYear, ledgerLastYear, allowedBuildings, allowedRoads, debtKinds, sectorOrder, sectorsOff, goals, councilSteps, councilQuestions, questionsAsked, annals, annalNow, bookNow, bookLast,
-    knotsOn, knotsTied, knotMonths, orderTerms, orderGoods, visitors, guests, keepers, families, valley, trade,
+    knotsOn, knotsTied, knotMonths, orderTerms, orderGoods, visitors, guests, keepers, families, works, valley, trade,
     rng, grid, buildings, walkers, queue, pathQueue, undoPieces, freshRoads, stock, policy, serviceUntil, routes, traces,
     mapId: raw["mapId"] as string,
     missionId: raw["missionId"] as string,

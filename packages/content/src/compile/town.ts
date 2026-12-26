@@ -11,6 +11,7 @@ import type {
   ClosureTownDef, FamilyWaveDef, GoodAmountDef, KnotCondition, KnotDef, ProducerDef, RecipeDef, SiteDef, StampDef, StrandDef,
   StrandsDef, TownDef, TownRiskDef, WareOrderDef,
 } from "../schema/town";
+import { compileGathers } from "./works";
 import {
   ContentError, asArray, asBool, asEnum, asId, asInt, asObject, asTextKey, refIndex, refIndices, rejectUnknownKeys, requireNote,
   requireUniqueIds,
@@ -48,10 +49,10 @@ function compileAmount(raw: unknown, path: string, goods: readonly GoodDef[]): G
 }
 
 export function compileProducer(
-  raw: unknown, path: string, goods: readonly GoodDef[], calendar: CalendarDef, carterOf: (value: unknown, path: string) => number,
+  raw: unknown, path: string, goods: readonly GoodDef[], calendar: CalendarDef, terrain: readonly TerrainKindDef[], carterOf: (value: unknown, path: string) => number,
 ): ProducerDef {
   const doc = asObject(raw, path);
-  rejectUnknownKeys(doc, path, ["recipes", "inputRoom", "outputRoom", "carter", "carters"]);
+  rejectUnknownKeys(doc, path, ["recipes", "inputRoom", "outputRoom", "carter", "carters", "months", "gathers"]);
   const daysPerYear = calendar.daysPerMonth * calendar.months.length;
   const recipes = asArray(doc["recipes"], `${path}.recipes`, 1).map((entry, i): RecipeDef => {
     const at = `${path}.recipes[${String(i)}]`;
@@ -72,7 +73,10 @@ export function compileProducer(
     if (recipe.inputs.some((input) => input.units > inputRoom)) throw new ContentError(`${at}.inputs`, "one cycle takes more than the input room holds");
     if (recipe.output.units > outputRoom) throw new ContentError(`${at}.output`, "one cycle makes more than the output room holds");
   });
-  return { recipes, inputRoom, outputRoom, carterWalker: carterOf(doc["carter"], `${path}.carter`), carters: asInt(doc["carters"], `${path}.carters`, 1, MAX_CARTERS) };
+  const months = doc["months"] === undefined ? [] : refIndices(calendar.months, doc["months"], `${path}.months`, "month", 1).sort((a, b) => a - b);
+  const gathers = doc["gathers"] === undefined ? null : compileGathers(doc["gathers"], `${path}.gathers`, terrain);
+  if (gathers !== null && (months.length === 0 || takes)) throw new ContentError(`${path}.gathers`, "who gathers what the flood left has a working season and takes nothing else");
+  return { recipes, inputRoom, outputRoom, carterWalker: carterOf(doc["carter"], `${path}.carter`), carters: asInt(doc["carters"], `${path}.carters`, 1, MAX_CARTERS), months, gathers };
 }
 
 export function compileSite(raw: unknown, path: string, terrain: readonly TerrainKindDef[], goods: readonly GoodDef[]): SiteDef {
@@ -252,9 +256,12 @@ function isPassed(kind: BuildingKindDef, serviceRadius: number): boolean {
   return kind.roadAccess === "adjacent" || (kind.roadAccess === "within" && kind.roadDistance <= serviceRadius);
 }
 
-/** Drawn plots and gardens never wear, nor does a kind that needs no road (a well): no mender could be sent to it. */
+/**
+ * Drawn plots and gardens never wear, nor does a kind that needs no road (a well): no mender could be sent to it. Nor does a
+ * monument: it is built to outlast the town, and a site that fell in would take years of work with it.
+ */
 function wearsAtAll(kind: BuildingKindDef, serviceRadius: number): boolean {
-  return kind.plot === null && kind.role !== "garden" && isPassed(kind, serviceRadius);
+  return kind.plot === null && kind.role !== "garden" && kind.role !== "monument" && isPassed(kind, serviceRadius);
 }
 
 export function compileTownRisk(raw: unknown, refs: TownRefs, town: TownDef | null, calendar: CalendarDef, serviceRadius: number): TownRiskDef {
@@ -329,7 +336,7 @@ export function compileTownRisk(raw: unknown, refs: TownRefs, town: TownDef | nu
 // Strands and knots
 // ---------------------------------------------------------------------------------------
 
-const KNOT_CONDITIONS = ["water_share", "service_share", "no_empty_larder", "food_in_store", "labour_in_balance", "years_in_gain", "keepers_heard"] as const;
+const KNOT_CONDITIONS = ["water_share", "service_share", "no_empty_larder", "food_in_store", "labour_in_balance", "years_in_gain", "keepers_heard", "monument_stage", "monument_complete"] as const;
 
 function compileCondition(raw: unknown, path: string, services: readonly ServiceDef[]): KnotCondition {
   const doc = asObject(raw, path);
@@ -359,6 +366,12 @@ function compileCondition(raw: unknown, path: string, services: readonly Service
     case "keepers_heard":
       only("cords");
       return { kind, cords: asInt(doc["cords"], `${path}.cords`, 1, MOST_CORDS) };
+    case "monument_stage":
+      only("years");
+      return { kind, years: asInt(doc["years"], `${path}.years`, 1, 100) };
+    case "monument_complete":
+      only();
+      return { kind };
   }
 }
 

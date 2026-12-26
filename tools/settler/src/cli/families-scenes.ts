@@ -3,6 +3,7 @@
 // walks open them:
 //
 //   fam-offer.json     won and governed on: the offer stands, nobody has answered it
+//   fam-born.json      the same town on the day after its first child was born, which has no name yet
 //   fam-raised.json    the same town in the second spring after the yes, with children born and some who look for a home
 //   fam-raised.rcsave  that town as a save, for `pnpm --filter @rc/save fixture families-mission-2 --from`
 //
@@ -55,6 +56,9 @@ await write("fam-offer", keep(sim));
 const refused = give({ kind: "raiseFamilies" });
 if (refused !== null) throw new Error(`the yes was refused: ${refused}`);
 const end = view.tick + LATER * YEAR;
+play(() => (view.families()?.first?.offered.length ?? 0) > 0);
+play(() => view.tick % ticksPerDay === 1);
+await write("fam-born", keep(sim));
 play(() => view.tick >= end && (view.families()?.seekers ?? 0) > 0);
 const raised = keep(sim);
 await write("fam-raised", raised);

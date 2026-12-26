@@ -44,8 +44,8 @@ import { PackAnimals, STAGED, type StagedCaravan } from "./packAnimals.js";
 import { figuresOfWalker } from "./posts.js";
 import { onRamp, surfaceHeight } from "./roadShape.js";
 import {
-  CARRY_BASKET_EMPTY, CARRY_BASKET_FOOD, CARRY_HOE, CARRY_HOE_WORK, CARRY_JAR_DRY, CARRY_JAR_FULL, CARRY_SHEAF, CARRY_SHEAF_WORK, CARRY_SICKLE, CARRY_SICKLE_WORK, emptyPerson, HAT_CLOTH, HAT_REED, STREET_DOINGS,
-  type StreetDoing, type StreetLife, type StreetPerson,
+  CARRY_BASKET_EMPTY, CARRY_BASKET_FOOD, CARRY_HOE, CARRY_HOE_WORK, CARRY_JAR_DRY, CARRY_JAR_FULL, CARRY_SHEAF, CARRY_SHEAF_WORK, CARRY_SICKLE, CARRY_SICKLE_WORK, CARRY_STICK, CARRY_STICK_SIT, emptyPerson, HAT_CLOTH, HAT_REED, STREET_DOINGS,
+  type StreetDoing, type StreetLife, type StreetPerson, type Stroll,
 } from "./streetLife.js";
 import { streetOf } from "./streetWorld.js";
 import type { Post } from "./workSigns.js";
@@ -91,6 +91,8 @@ export interface StagedPerson {
   readonly bare?: boolean;
   /** "townsperson": what they carry. */
   readonly carry?: FigureCarry;
+  /** "townsperson": somebody old. */
+  readonly old?: boolean;
   /** "townsperson" and "child": the tier of the house, and the number from 0 to 1 that picks clothes and size. */
   readonly tier?: number;
   readonly look?: number;
@@ -228,6 +230,11 @@ export class PeopleLayer {
   private readonly tierTunics: readonly (readonly Rgb[])[];
   private readonly tierCloths: readonly Rgb[];
   private readonly folkCuts: readonly number[];
+  private readonly oldCuts: readonly number[];
+  /** Young pairs on their way from one house to another (`pairMoves`). */
+  private readonly pairs: { readonly key: number; readonly left: number; readonly from: number; readonly to: number; readonly way: Stroll }[] = [];
+  private pairCount = 0;
+  private pairMembers: readonly Member[] = [];
   /** By cut: whether it is a woman's. */
   private readonly womanCuts: readonly boolean[];
   /** The headcloth of those with a pole of jars. */
@@ -323,6 +330,9 @@ export class PeopleLayer {
     this.waterCloth = colorOf(townsfolk.waterCloth);
     this.womanCuts = FIGURE_CUTS.map((cut) => set.def.cuts[cut].shape === "woman");
     this.folkCuts = townsfolk.cuts.map((cut) => FIGURE_CUTS.indexOf(cut));
+    this.oldCuts = townsfolk.old.cuts.map((cut) => FIGURE_CUTS.indexOf(cut));
+    // Two grown people in the clothes of those who arrive, the first with the bundle.
+    this.pairMembers = (set.kinds.get("migrant_family") ?? set.plain).slice(0, 2);
     this.sash = slotColor("reed_dark");
     this.street = streetOf(view, content, tuning);
     this.carts = new CartQueue(field.width, this.ticksPerTile);
@@ -376,7 +386,19 @@ export class PeopleLayer {
   /** Forgets who was where: after a load, or when the whole view is made anew. */
   reset(): void {
     this.lastTime = Number.NaN;
+    this.pairs.length = 0;
     this.pack.forget();
+  }
+
+  /**
+   * Two young people have moved from one house to another. By the rules they are there at once; the picture lets them walk,
+   * with one bundle. Forgotten after a load, and where no way leads from door to door nobody is shown.
+   */
+  pairMoves(from: number, to: number): void {
+    if (this.pairs.length >= PAIRS_MAX) return;
+    const left = this.view.tick;
+    const way = this.street.stroll(from, to, left);
+    if (way !== null) this.pairs.push({ key: PAIR_KEYS + 8 * this.pairCount++, left, from, to, way });
   }
 
   /** Writes everybody's place for this frame. No allocation unless a buffer has to grow. */
@@ -403,6 +425,7 @@ export class PeopleLayer {
       else if (this.lineUp !== null) this.placeLineUp(this.lineUp);
     } else {
       this.placeWalkers(alpha, time);
+      this.placePairs(time);
       this.walkerCount = this.view.walkers.count;
       let before = this.figures;
       this.placePosts();
@@ -574,6 +597,22 @@ export class PeopleLayer {
     }
   }
 
+  private placePairs(time: number): void {
+    const at = this.drawnAt;
+    for (let i = this.pairs.length - 1; i >= 0; i--) {
+      const pair = this.pairs[i];
+      if (pair === undefined) continue;
+      const gone = time - pair.left;
+      if (gone < -1 || gone > pair.way.ticks) {
+        this.pairs.splice(i, 1);
+        continue;
+      }
+      pair.way.at(gone, at);
+      at.moving = true;
+      this.placeKind(this.pairMembers, true, null, this.pairMembers.length, at, pair.key, -1, pair.to, pair.from, Number.NaN);
+    }
+  }
+
   /** Those who stand at their work: the warden on the watch post, the vendor at the stall. */
   private placePosts(): void {
     for (const post of this.posts) {
@@ -613,12 +652,12 @@ export class PeopleLayer {
     actor.faceY = person.faceY;
     actor.moving = person.walking;
     if (this.pack.standing.length > 0) this.makeRoom(actor);
-    this.dressFolk(actor, person.tier, person.look, person.child);
+    this.dressFolk(actor, person.tier, person.look, person.child, person.old);
     if (!person.child) actor.bearing = this.folkBearing(person);
     else if (TALKING.has(person.doing)) actor.bearing = this.set.childTalk;
     const poled = actor.bearing.look.style === "yoke";
     if (poled) actor.hatTint = this.waterCloth;
-    actor.hat = person.child ? null : person.hat === HAT_REED ? HATS.reedHat : person.hat === HAT_CLOTH || poled ? this.clothOf(actor) : null;
+    actor.hat = person.child || person.old ? null : person.hat === HAT_REED ? HATS.reedHat : person.hat === HAT_CLOTH || poled ? this.clothOf(actor) : null;
     this.finish(actor);
     return true;
   };
@@ -667,7 +706,7 @@ export class PeopleLayer {
   }
 
   /** Clothes by the tier of the house: a townsperson wears no accent colour. */
-  private dressFolk(actor: Actor, tierAsked: number, look: number, child: boolean): void {
+  private dressFolk(actor: Actor, tierAsked: number, look: number, child: boolean, old = false): void {
     const tier = Math.max(0, Math.min(this.tierTunics.length - 1, tierAsked));
     const tunics = this.tierTunics[tier] ?? [];
     const cloth = this.tierCloths[tier] ?? WHITE;
@@ -676,9 +715,11 @@ export class PeopleLayer {
     actor.accent = this.sash;
     actor.hatTint = cloth;
     // A second number out of the first, so that cut and colour do not go together.
-    actor.cut = child ? CHILD_CUT : (this.folkCuts[Math.floor(((look * 7.31) % 1) * this.folkCuts.length)] ?? 0);
+    const cuts = old ? this.oldCuts : this.folkCuts;
+    actor.cut = child ? CHILD_CUT : (cuts[Math.floor(((look * 7.31) % 1) * cuts.length)] ?? 0);
+    actor.tall = old ? this.def.townsfolk.old.tall : 1;
     actor.bearing = child ? this.set.childFree : this.set.bearings.none;
-    actor.pace = child ? this.tuning.childTicksPerTile : this.tuning.ticksPerTile;
+    actor.pace = child ? this.tuning.childTicksPerTile : old ? this.tuning.old.ticksPerTile : this.tuning.ticksPerTile;
   }
 
   private folkBearing(person: StreetPerson): Bearing {
@@ -705,6 +746,10 @@ export class PeopleLayer {
         return bearings.sickleWork;
       case CARRY_SHEAF_WORK:
         return bearings.sheafWork;
+      case CARRY_STICK:
+        return bearings.stick;
+      case CARRY_STICK_SIT:
+        return bearings.stickSit;
       default:
         return TALKING.has(person.doing) ? talk : bearings.none;
     }
@@ -790,10 +835,10 @@ export class PeopleLayer {
     actor.moving = at.moving;
     actor.fixed = fixed;
     const child = person.kind === "child";
-    this.dressFolk(actor, person.tier ?? 1, person.look ?? 0.9, child);
+    this.dressFolk(actor, person.tier ?? 1, person.look ?? 0.9, child, person.old);
     if (!child) actor.bearing = this.set.bearings[person.carry ?? "none"];
     if (actor.bearing.look.style === "yoke") actor.hatTint = this.waterCloth;
-    actor.hat = child || person.bare === true ? null : this.clothOf(actor);
+    actor.hat = child || person.bare === true || person.old === true ? null : this.clothOf(actor);
     this.finish(actor);
   }
 
@@ -861,7 +906,7 @@ export class PeopleLayer {
   private leaveBehind(actor: Actor): Actor {
     const steps = this.elapsed / actor.pace;
     if (actor.house < 0 || this.sudden || Number.isNaN(actor.lastX) || Math.hypot(actor.x - actor.lastX, actor.y - actor.lastY) < PUT_THERE + steps * 1.5) return actor;
-    const { key, house, index, doing, child, target, home, cut, cloth, accent, hat, hatTint, bearing, x, y, faceX, faceY, moving, pace } = actor;
+    const { key, house, index, doing, child, target, home, cut, cloth, accent, hat, hatTint, bearing, tall, x, y, faceX, faceY, moving, pace } = actor;
     this.actors.delete(key);
     actor.key = LEFT_KEYS + this.leftCount++;
     this.actors.set(actor.key, actor);
@@ -873,7 +918,7 @@ export class PeopleLayer {
     actor.x = actor.lastX;
     actor.y = actor.lastY;
     const next = this.actor(key);
-    Object.assign(next, { house, index, doing, child, target, home, cut, cloth, accent, hat, hatTint, bearing, x, y, faceX, faceY, moving, pace });
+    Object.assign(next, { house, index, doing, child, target, home, cut, cloth, accent, hat, hatTint, bearing, tall, x, y, faceX, faceY, moving, pace });
     return next;
   }
 
@@ -1093,6 +1138,9 @@ const AT_BANK = STREET_DOINGS.indexOf("bank");
 const CHILD_CUT = FIGURE_CUTS.indexOf("child");
 /** Keys of staged people: above every walker's. */
 const STAGE_KEYS = 2 ** 40;
+/** Keys of pairs who move, above those who fade, and how many of them are on their way at most. */
+const PAIR_KEYS = 2 ** 42;
+const PAIRS_MAX = 8;
 /** What townspeople have with them, for the line-up and the crowd. */
 export const LINE_UP_CARRIES: readonly FigureCarry[] = ["none", "yokeDry", "yokeFull", "jarInArms", "jarOnHead", "basketInArms", "foodInArms", "hoe", "hoeWork", "sickle", "sickleWork", "sheafInArms", "sheafWork"];
 

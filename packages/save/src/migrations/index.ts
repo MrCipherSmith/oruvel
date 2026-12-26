@@ -22,8 +22,9 @@ import { v16ToV17 } from "./v16_to_v17";
 import { v17ToV18 } from "./v17_to_v18";
 import { v18ToV19 } from "./v18_to_v19";
 import { v19ToV20 } from "./v19_to_v20";
+import { v20ToV21 } from "./v20_to_v21";
 
-export const SAVE_MIGRATIONS: readonly SaveMigration[] = [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6, v6ToV7, v7ToV8, v8ToV9, v9ToV10, v10ToV11, v11ToV12, v12ToV13, v13ToV14, v14ToV15, v15ToV16, v16ToV17, v17ToV18, v18ToV19, v19ToV20];
+export const SAVE_MIGRATIONS: readonly SaveMigration[] = [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6, v6ToV7, v7ToV8, v8ToV9, v9ToV10, v10ToV11, v11ToV12, v12ToV13, v13ToV14, v14ToV15, v15ToV16, v16ToV17, v17ToV18, v18ToV19, v19ToV20, v20ToV21];
 
 /** The registry of this build: reads every version the chain reaches, writes SAVE_VERSION. */
 export const saveMigrations: MigrationRegistry = createMigrationRegistry(SAVE_VERSION, SAVE_MIGRATIONS);

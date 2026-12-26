@@ -680,11 +680,22 @@ export interface FamiliesBeganEvent {
   readonly residents: number;
 }
 
-/** A child was born in a house. `first`: the first ever in this town. */
+/** A child was born in a house. `first`: the first ever in this town. `named`: the one who gets a name (systems/families/first-child.ts). */
 export interface ChildBornEvent {
   readonly kind: "childBorn";
   readonly id: number;
   readonly first: boolean;
+  readonly named: boolean;
+}
+
+/**
+ * The one with the name (systems/families/first-child.ts): the steward or the family has chosen it; they are grown; they have a home of their
+ * own; they are old; the year's farewells were theirs too; or they moved away. `name`: its place in the data's `firstNames`, or -1.
+ */
+export interface FirstChildEvent {
+  readonly kind: "firstChild";
+  readonly step: "named" | "namedByFamily" | "grown" | "home" | "old" | "cord" | "away";
+  readonly name: number;
 }
 
 /** Young people moved from one house of the town into another. */
@@ -754,6 +765,41 @@ export interface DevCommandUsedEvent {
   readonly command: string;
 }
 
+/** A stage of a monument is done (systems/works/crews.ts). */
+export interface MonumentStageDoneEvent {
+  readonly kind: "monumentStageDone";
+  readonly id: number;
+  /** Index into `content.buildings`. */
+  readonly building: number;
+  /** The stage that is done, from 0. */
+  readonly stage: number;
+  /** It was the last one: the monument stands. */
+  readonly complete: boolean;
+  /** It was the first stage of any monument of the town. */
+  readonly first: boolean;
+}
+
+/** The moments of the one scripted flood (systems/works/low-year.ts). */
+export interface LowYearEvent {
+  readonly kind: "lowYear";
+  /** season: the harvest month before its Reading; reading: the Reading names it; peak: the water stands highest; met, missed: how the town came through. */
+  readonly moment: "season" | "reading" | "peak" | "met" | "missed";
+  /** Index into the flood strengths. */
+  readonly strength: number;
+}
+
+/** Many field hands stand idle while a site could use them. Once a year at the most. */
+export interface HandsFreeEvent {
+  readonly kind: "handsFree";
+  readonly hands: number;
+}
+
+/** Fields lack hands in the growing season because a works lodge was told to keep them. Once a year at the most. */
+export interface FieldsWaitEvent {
+  readonly kind: "fieldsWait";
+  readonly fields: number;
+}
+
 export type SimEvent =
   | GuestsArrivedEvent
   | GuestsAnsweredEvent
@@ -810,6 +856,7 @@ export type SimEvent =
   | VisitorsAdmittedEvent
   | FamiliesBeganEvent
   | ChildBornEvent
+  | FirstChildEvent
   | YoungSettledEvent
   | YoungGoneEvent
   | FamiliesYearEvent
@@ -817,6 +864,10 @@ export type SimEvent =
   | VisitorsArrivedEvent
   | VisitorsTradedEvent
   | VisitorsLeftEvent
+  | MonumentStageDoneEvent
+  | LowYearEvent
+  | HandsFreeEvent
+  | FieldsWaitEvent
   | DevCommandUsedEvent
   | ResidentsChangedEvent
   | HouseTierChangedEvent

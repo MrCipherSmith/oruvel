@@ -51,6 +51,21 @@ export const COUNCIL_MOMENTS: readonly CouncilMoment[] = [
   { moment: "allowance", when: (facts) => sent(facts, "council.gift.allowance") },
 ];
 
+/**
+ * The moments of great works and of the one flood that is not left to chance (D_works): said when the rules say so,
+ * the letter beside the herald's own words. The Reading of that flood has its own line in place of the usual one.
+ */
+export const WORKS_MOMENTS: Readonly<Record<Extract<SimEvent, { readonly kind: "lowYear" }>["moment"] | "stair" | "handsFree" | "fieldsWait", readonly string[]>> = {
+  stair: ["works.announced", "letter.stair.first"],
+  season: ["low.season"],
+  reading: ["low.reading", "letter.low.reading"],
+  peak: ["low.peak"],
+  met: ["low.met", "letter.low.met"],
+  missed: ["low.missed", "letter.low.missed"],
+  handsFree: ["hands.free"],
+  fieldsWait: ["fields.wait"],
+};
+
 export interface LetterMoment {
   readonly moment: string;
   /** "turn": asked in the moment the year turns. "day": asked once a game day. */

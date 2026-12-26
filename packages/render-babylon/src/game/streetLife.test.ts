@@ -2,16 +2,17 @@ import { loadBaseContent, loadStreetLife, type StreetLifeDef } from "@rc/content
 import { describe, expect, it } from "vitest";
 
 import {
-  CARRY_BASKET_EMPTY, CARRY_BASKET_FOOD, CARRY_JAR_DRY, CARRY_JAR_FULL, CARRY_HOE, CARRY_HOE_WORK, CARRY_NONE, CARRY_SHEAF, CARRY_SHEAF_WORK, CARRY_SICKLE, CARRY_SICKLE_WORK, emptyPerson, HAT_CLOTH, HAT_REED, PLACE_FIELD, PLACE_HOUSE, PLACE_STALL, PLACE_WELL, STREET_DOINGS, StreetLife,
+  CARRY_BASKET_EMPTY, CARRY_BASKET_FOOD, CARRY_JAR_DRY, CARRY_JAR_FULL, CARRY_HOE, CARRY_HOE_WORK, CARRY_NONE, CARRY_SHEAF, CARRY_SHEAF_WORK, CARRY_SICKLE, CARRY_SICKLE_WORK, CARRY_STICK, CARRY_STICK_SIT, emptyPerson, HAT_CLOTH, HAT_REED, PLACE_FIELD, PLACE_GARDEN, PLACE_HOUSE, PLACE_STALL, PLACE_WELL, STREET_DOINGS, StreetLife,
   type StreetCalendar, type StreetPerson, type StreetWorld,
 } from "./streetLife.js";
 import { columnOf, cutHalves, grainAt, plotDepth, plotFront } from "./harvest.js";
 
-const PLACES = [PLACE_HOUSE, PLACE_WELL, PLACE_STALL, PLACE_FIELD];
+const PLACES = [PLACE_HOUSE, PLACE_WELL, PLACE_STALL, PLACE_FIELD, PLACE_GARDEN];
 const HOUSE = 0;
 const WELL = 1;
 const STALL = 2;
 const FIELD = 3;
+const GARDEN = 4;
 const RIVER_ROW = 18;
 const CALENDAR: StreetCalendar = { ticksPerDay: 40, ticksPerMonth: 960, monthsPerYear: 10, sowMonths: [3], cutMonths: [7] };
 const TUNING = loadStreetLife();
@@ -19,7 +20,7 @@ const TUNING = loadStreetLife();
 /** Tiles a well of this town serves around itself. */
 const WELL_REACH = 9;
 
-interface Thing { kind: number; x: number; y: number; w: number; h: number; residents: number; tier: number; burnDays: number; ruin: number; turnPlusOne: number; food: boolean; sown: boolean; sheaves: boolean; hands: number; carters: number }
+interface Thing { kind: number; x: number; y: number; w: number; h: number; residents: number; tier: number; burnDays: number; ruin: number; turnPlusOne: number; food: boolean; sown: boolean; sheaves: boolean; hands: number; carters: number; ages: { children: number; old: number } | null }
 
 /** A small hand-made town; ids are 100 + slot. */
 class Town {
@@ -38,7 +39,7 @@ class Town {
 
   add(kind: number, x: number, y: number, w: number, h: number, residents = 0): number {
     const slot = this.things.length;
-    this.things.push({ kind, x, y, w, h, residents, tier: 0, burnDays: 0, ruin: 0, turnPlusOne: 0, food: true, sown: false, sheaves: false, hands: Math.ceil((w * h) / 4), carters: 0 });
+    this.things.push({ kind, x, y, w, h, residents, tier: 0, burnDays: 0, ruin: 0, turnPlusOne: 0, food: true, sown: false, sheaves: false, hands: Math.ceil((w * h) / 4), carters: 0, ages: null });
     for (let ty = y; ty < y + h; ty++) for (let tx = x; tx < x + w; tx++) this.occupant[ty * this.width + tx] = 100 + slot;
     return slot;
   }
@@ -79,6 +80,7 @@ class Town {
           return thing?.kind !== WELL || thing.ruin === 1 ? null : { x: thing.x - WELL_REACH, y: thing.y - WELL_REACH, w: thing.w + 2 * WELL_REACH, h: thing.h + 2 * WELL_REACH };
         },
         hasFood: (slot) => things[slot]?.food === true,
+        agesOf: (slot) => things[slot]?.ages ?? null,
         isWater: (tile) => Math.floor(tile / town.width) >= RIVER_ROW,
       },
       fields: {
@@ -696,5 +698,130 @@ describe("who is where at a tick", () => {
       expect(textCatalogues.en[`street.doing.${name}`], name).toBeDefined();
     }
     expect(loadBaseContent().walkers.kinds.length).toBeGreaterThan(0);
+  });
+});
+
+describe("a town that raises its own (D_families_street)", () => {
+  /** Twelve houses of eight with the same people in each, and two gardens by the street. */
+  const grey = (children: number, old: number): Town => {
+    const made = new Town();
+    made.street(10, 2, 38);
+    for (let i = 0; i < 12; i++) made.add(HOUSE, 3 + i * 3, 8, 2, 2, 8);
+    made.add(WELL, 12, 11, 1, 1);
+    made.add(STALL, 18, 11, 2, 2);
+    made.add(GARDEN, 8, 11, 1, 1);
+    made.add(GARDEN, 28, 11, 1, 1);
+    for (const thing of made.things) if (thing.kind === HOUSE) thing.ages = { children, old };
+    return made;
+  };
+  /** Who the houses show, in doors or out: seen over two outings. */
+  const cast = (made: Town): StreetPerson[] => {
+    const seen = new Map<number, StreetPerson>();
+    for (const { people } of film(made, lifeOf(made), 0, 3000, 40)) for (const person of people) seen.set(person.house * 1000 + person.index, person);
+    return [...seen.values()];
+  };
+
+  it("shows children and old people in their real share, also where a house shows only one or two", () => {
+    for (const [children, old] of [[0, 0], [4, 2], [1, 6], [8, 0]] as const) {
+      const shown = cast(grey(children, old));
+      expect(shown.length).toBeGreaterThan(20);
+      expect(Math.abs(shown.filter((one) => one.child).length / shown.length - children / 8)).toBeLessThan(0.12);
+      expect(Math.abs(shown.filter((one) => one.old).length / shown.length - old / 8)).toBeLessThan(0.12);
+      expect(shown.filter((one) => one.old && one.child)).toEqual([]);
+    }
+  });
+
+  it("the old go slowly to near places with a stick, sit at the gardens with the green behind them, and do no work", () => {
+    const made = grey(1, 5);
+    const life = lifeOf(made);
+    const last = new Map<number, StreetPerson & { tick: number }>();
+    const did = new Set<string>();
+    let steps = 0;
+    let gone = 0;
+    for (made.tick = 0; made.tick < 9600; made.tick += 4) {
+      for (const person of everybody(life, made.tick)) {
+        if (!person.old) continue;
+        did.add(doing(person));
+        expect(person.carry).toBe(doing(person) === "garden" ? CARRY_STICK_SIT : CARRY_STICK);
+        if (doing(person) === "garden") {
+          expect(person.walking).toBe(false);
+          // Both gardens lie to the south of the street.
+          if (person.y < 11 && person.y > 10.5) expect(person.faceY).toBe(-1);
+        }
+        const key = person.house * 1000 + person.index;
+        const before = last.get(key);
+        if (before?.tick === made.tick - 4 && before.walking && person.walking) {
+          const way = Math.hypot(person.x - before.x, person.y - before.y);
+          gone += way;
+          steps++;
+        }
+        last.set(key, { ...person, tick: made.tick });
+      }
+    }
+    expect(steps).toBeGreaterThan(200);
+    // 16 ticks a tile, where a grown person takes 10: a quarter of a tile in four ticks and not 0.4.
+    expect(gone / steps).toBeGreaterThan(0.2);
+    expect(gone / steps).toBeLessThan(0.28);
+    for (const thing of ["toGarden", "garden", "visit", "talk", "homeward"]) expect(did, thing).toContain(thing);
+    for (const thing of [...FIELD_DOINGS, "toWell", "toStall", "play", "waitWater"]) expect(did, thing).not.toContain(thing);
+  });
+
+  it("finds everybody at the same place whenever it is opened, and makes no plan anew while the ages stand", () => {
+    const made = grey(2, 3);
+    const life = lifeOf(made);
+    film(made, life, 0, 900, 30);
+    const plans = life.plansMade;
+    for (const tick of [1000, 2345, 5000]) {
+      made.tick = tick;
+      expect(everybody(lifeOf(made), tick)).toEqual(everybody(life, tick));
+    }
+    expect(life.plansMade).toBe(plans);
+  });
+
+  it("nobody is old where no ages are counted, gardens or not", () => {
+    const made = grey(0, 0);
+    for (const thing of made.things) thing.ages = null;
+    const shown = cast(made);
+    expect(shown.some((one) => one.old || doing(one) === "garden")).toBe(false);
+    expect(shown.some((one) => one.child)).toBe(true);
+  });
+});
+
+describe("a pair that moves (D_families_street)", () => {
+  it("walks from the one door to the other at the pace of the town, over open tiles only", () => {
+    const made = town(10);
+    const life = lifeOf(made);
+    const way = life.stroll(100, 109, 0);
+    expect(way).not.toBeNull();
+    if (way === null) return;
+    const at = { x: 0, y: 0, faceX: 0, faceY: 1 };
+    const path: { x: number; y: number }[] = [];
+    for (let gone = 0; gone <= way.ticks; gone++) {
+      way.at(gone, at);
+      expect(Math.hypot(at.faceX, at.faceY)).toBeCloseTo(1, 5);
+      path.push({ x: at.x, y: at.y });
+    }
+    path.slice(1).forEach((here, i) => { expect(Math.hypot(here.x - (path[i]?.x ?? 0), here.y - (path[i]?.y ?? 0))).toBeLessThan(0.16); });
+    const inside = (slot: number, p: { x: number; y: number } | undefined): boolean => {
+      const thing = made.things[slot];
+      return thing !== undefined && p !== undefined && Math.abs(p.x - thing.x - 1) < 1.3 && Math.abs(p.y - thing.y - 1) < 1.3;
+    };
+    expect([inside(0, path[0]), inside(9, path[path.length - 1])]).toEqual([true, true]);
+    for (const p of path) {
+      const who = made.occupant[Math.floor(p.y) * made.width + Math.floor(p.x)] ?? -1;
+      expect([-1, 100, 109]).toContain(who);
+    }
+  });
+
+  it("is not shown where no way leads, where the water would catch it, or when a house is gone", () => {
+    const made = town(10);
+    expect(lifeOf(made).stroll(100, 999, 0)).toBeNull();
+    made.plain = (tile) => (Math.floor(tile / made.width) === 10 ? 0 : Infinity);
+    expect(lifeOf(made).stroll(100, 109, 0)).not.toBeNull();
+    made.surface = () => 1;
+    expect(lifeOf(made).stroll(100, 109, 0)).toBeNull();
+    made.plain = () => Infinity;
+    for (let y = 0; y < made.height; y++) for (let x = 15; x < 17; x++) made.region[y * made.width + x] = 0;
+    expect(lifeOf(made).stroll(100, 109, 0)).toBeNull();
   });
 });

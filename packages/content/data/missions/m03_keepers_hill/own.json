@@ -1,0 +1,494 @@
+{
+  "_note": "What mission 3 has beside the set of mission 2 and the Keepers (decision D_mission_3; docs/planning/prd.md 7.3, 7.5, 7.8, 8.2 to 8.6). All values are tunables. Footprints, hands, costs and recipes are the PRD's starting values; a cycle of 4 days, rooms of 24 and the length of a round follow buildings/set-2.json; fire and desirability are first guesses in its proportions. fishing_jetty: stands on dry ground within 6 tiles of the river, as the carriers' station does, because the plain lies between the two almost everywhere. silt_yard: works in the two wet months only and gathers 2 units a day; unitsPerHundredTiles 160: the 40 open tiles a yard finds on this narrow plain give 64 units in a Fair year, the PRD's amount for its reference bank of 64 tiles, so that one yard and one good year carry a stage of the stair. brickyard: silt gives twice the bricks of clay for half the reeds, so clay is the way out of a thin year and never the better one. chalk_quarry: 8 days a block with 12 hands, about 30 a year; its own room is 2 blocks, so it stops at once where no block yard takes them. block_yard: 24 blocks, the whole second stage of the stair. works_lodge: 18 hands are three crews; -6 as far as 3 tiles, as a silt yard. marker_stair: costs no rings, only bricks, blocks and hands: 120, 80 and 40 shifts, about 1.2 years for one lodge alone and 0.7 with two harvests of field hands; readingBonus 15; 24 as far as 8 tiles, more than any garden and as wide as a quarter. crops: lentils 5 and sesame 4 units a tile against barley's 6; ground that bore lentils keeps 60 percent of its fertility to the next year instead of 35, decided by the project owner: without it a town grows one plot of lentils and no more.",
+  "buildings": [
+    {
+      "id": "fishing_jetty",
+      "nameKey": "building.fishing_jetty.name",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "role": "producer",
+      "cost": 55,
+      "workers": 5,
+      "sector": "water_food",
+      "roadAccess": {
+        "rule": "adjacent"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "fireRisePerMonth": 2,
+      "site": {
+        "resources": [],
+        "terrain": [
+          "river"
+        ],
+        "distance": 6
+      },
+      "desirability": {
+        "amount": -4,
+        "reach": 2
+      },
+      "producer": {
+        "recipes": [
+          {
+            "cycleDays": 4,
+            "inputs": [],
+            "output": {
+              "good": "fish",
+              "units": 1
+            }
+          }
+        ],
+        "inputRoom": 0,
+        "outputRoom": 24,
+        "carter": "carter",
+        "carters": 1
+      }
+    },
+    {
+      "id": "silt_yard",
+      "nameKey": "building.silt_yard.name",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "role": "producer",
+      "cost": 30,
+      "workers": 4,
+      "sector": "raw_materials",
+      "roadAccess": {
+        "rule": "adjacent"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "fireRisePerMonth": 2,
+      "site": {
+        "resources": [],
+        "terrain": [
+          "floodplain",
+          "marsh"
+        ],
+        "distance": 1
+      },
+      "desirability": {
+        "amount": -6,
+        "reach": 3
+      },
+      "producer": {
+        "months": [
+          "mudfoot",
+          "sprout"
+        ],
+        "gathers": {
+          "reach": 6,
+          "flooded": [
+            "floodplain"
+          ],
+          "always": [
+            "marsh"
+          ],
+          "unitsPerHundredTiles": 160
+        },
+        "recipes": [
+          {
+            "cycleDays": 1,
+            "inputs": [],
+            "output": {
+              "good": "silt",
+              "units": 2
+            }
+          }
+        ],
+        "inputRoom": 0,
+        "outputRoom": 24,
+        "carter": "carter",
+        "carters": 1
+      }
+    },
+    {
+      "id": "oil_press",
+      "nameKey": "building.oil_press.name",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "role": "producer",
+      "cost": 80,
+      "workers": 5,
+      "sector": "workshops",
+      "roadAccess": {
+        "rule": "adjacent"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "fireRisePerMonth": 2,
+      "desirability": {
+        "amount": -8,
+        "reach": 3
+      },
+      "producer": {
+        "recipes": [
+          {
+            "cycleDays": 4,
+            "inputs": [
+              {
+                "good": "sesame",
+                "units": 2
+              }
+            ],
+            "output": {
+              "good": "lamp_oil",
+              "units": 2
+            }
+          }
+        ],
+        "inputRoom": 24,
+        "outputRoom": 24,
+        "carter": "carter",
+        "carters": 1
+      }
+    },
+    {
+      "id": "brickyard",
+      "nameKey": "building.brickyard.name",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "role": "producer",
+      "cost": 60,
+      "workers": 6,
+      "sector": "workshops",
+      "roadAccess": {
+        "rule": "adjacent"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "fireRisePerMonth": 2,
+      "desirability": {
+        "amount": -12,
+        "reach": 4
+      },
+      "producer": {
+        "recipes": [
+          {
+            "cycleDays": 4,
+            "inputs": [
+              {
+                "good": "silt",
+                "units": 2
+              },
+              {
+                "good": "reeds",
+                "units": 1
+              }
+            ],
+            "output": {
+              "good": "bricks",
+              "units": 4
+            }
+          },
+          {
+            "cycleDays": 4,
+            "inputs": [
+              {
+                "good": "clay",
+                "units": 2
+              },
+              {
+                "good": "reeds",
+                "units": 2
+              }
+            ],
+            "output": {
+              "good": "bricks",
+              "units": 2
+            }
+          }
+        ],
+        "inputRoom": 24,
+        "outputRoom": 24,
+        "carter": "carter",
+        "carters": 1
+      }
+    },
+    {
+      "id": "chalk_quarry",
+      "nameKey": "building.chalk_quarry.name",
+      "footprint": {
+        "w": 3,
+        "h": 3
+      },
+      "role": "producer",
+      "cost": 120,
+      "workers": 12,
+      "sector": "raw_materials",
+      "roadAccess": {
+        "rule": "adjacent"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "fireRisePerMonth": 2,
+      "site": {
+        "resources": [],
+        "terrain": [
+          "rock"
+        ],
+        "distance": 1
+      },
+      "desirability": {
+        "amount": -16,
+        "reach": 5
+      },
+      "producer": {
+        "recipes": [
+          {
+            "cycleDays": 8,
+            "inputs": [],
+            "output": {
+              "good": "chalk_block",
+              "units": 1
+            }
+          }
+        ],
+        "inputRoom": 0,
+        "outputRoom": 2,
+        "carter": "carter",
+        "carters": 1
+      }
+    },
+    {
+      "id": "block_yard",
+      "nameKey": "building.block_yard.name",
+      "footprint": {
+        "w": 4,
+        "h": 2
+      },
+      "role": "storage",
+      "cost": 90,
+      "workers": 4,
+      "sector": "storage_trade",
+      "roadAccess": {
+        "rule": "adjacent"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "fireRisePerMonth": 2,
+      "desirability": {
+        "amount": -8,
+        "reach": 3
+      },
+      "storage": {
+        "capacity": 24,
+        "accepts": [
+          "block"
+        ]
+      }
+    },
+    {
+      "id": "tutor_porch",
+      "nameKey": "building.tutor_porch.name",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "patrol": {
+        "walker": "tutor",
+        "intervalDays": 14,
+        "stepBudget": 26
+      },
+      "role": "service_post",
+      "cost": 60,
+      "workers": 3,
+      "sector": "learning_leisure",
+      "roadAccess": {
+        "rule": "adjacent"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "fireRisePerMonth": 2,
+      "service": "learning",
+      "desirability": {
+        "amount": 4,
+        "reach": 3
+      }
+    },
+    {
+      "id": "music_stage",
+      "nameKey": "building.music_stage.name",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "patrol": {
+        "walker": "musician",
+        "intervalDays": 16,
+        "stepBudget": 30
+      },
+      "role": "service_post",
+      "cost": 70,
+      "workers": 4,
+      "sector": "learning_leisure",
+      "roadAccess": {
+        "rule": "adjacent"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "fireRisePerMonth": 2,
+      "service": "music",
+      "desirability": {
+        "amount": 4,
+        "reach": 3
+      }
+    },
+    {
+      "id": "statue_small",
+      "nameKey": "building.statue_small.name",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "role": "garden",
+      "cost": 40,
+      "roadAccess": {
+        "rule": "none"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "desirability": {
+        "amount": 14,
+        "reach": 4
+      }
+    },
+    {
+      "id": "works_lodge",
+      "nameKey": "building.works_lodge.name",
+      "footprint": {
+        "w": 4,
+        "h": 3
+      },
+      "role": "lodge",
+      "cost": 160,
+      "workers": 18,
+      "sector": "monument_works",
+      "roadAccess": {
+        "rule": "adjacent"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "fireRisePerMonth": 2,
+      "desirability": {
+        "amount": -6,
+        "reach": 3
+      }
+    },
+    {
+      "id": "marker_stair",
+      "nameKey": "building.marker_stair.name",
+      "footprint": {
+        "w": 3,
+        "h": 5
+      },
+      "role": "monument",
+      "cost": 0,
+      "roadAccess": {
+        "rule": "adjacent"
+      },
+      "placeOn": [
+        "land",
+        "floodplain"
+      ],
+      "onePerTown": true,
+      "site": {
+        "resources": [],
+        "terrain": [
+          "river"
+        ],
+        "distance": 4
+      },
+      "desirability": {
+        "amount": 24,
+        "reach": 8
+      },
+      "monument": {
+        "readingBonus": 15,
+        "stages": [
+          {
+            "trade": "earth",
+            "materials": [
+              {
+                "good": "bricks",
+                "units": 30
+              }
+            ],
+            "labour": 120
+          },
+          {
+            "trade": "lift",
+            "materials": [
+              {
+                "good": "chalk_block",
+                "units": 24
+              }
+            ],
+            "labour": 80
+          },
+          {
+            "trade": "finish",
+            "materials": [
+              {
+                "good": "bricks",
+                "units": 30
+              }
+            ],
+            "labour": 40
+          }
+        ]
+      }
+    }
+  ],
+  "walkers": [
+    {
+      "id": "tutor",
+      "nameKey": "walker.tutor.name",
+      "behaviour": "patrol"
+    },
+    {
+      "id": "musician",
+      "nameKey": "walker.musician.name",
+      "behaviour": "patrol"
+    },
+    {
+      "id": "work_crew",
+      "nameKey": "walker.work_crew.name",
+      "behaviour": "destination",
+      "carry": 1
+    }
+  ],
+  "crops": [
+    {
+      "good": "lentils",
+      "yieldPerTile": 5,
+      "carryOverPercent": 60
+    },
+    {
+      "good": "sesame",
+      "yieldPerTile": 4
+    }
+  ],
+  "accepted": {
+    "B5": "A press at full work takes the harvest of more than one field: only the few painted houses burn oil, so one field of sesame and a press that rests between harvests are enough for this town.",
+    "A8": "The idea of the mission: from Mudfoot to Sickle the fields and the workshops ask for more hands than the town has, and the order of the sectors decides who waits. In the other five months the 60 field hands are free and every job is filled. The table month by month stands in docs/planning/data-reasons.md."
+  }
+}
