@@ -39,16 +39,17 @@ Branch `feat/m03-tehal`. Map frozen: seed 229, hash `d4079cae`.
    package pass (tried in a separate copy, not committed). Every draft with a frozen map will meet it. It also goes away when the map
    moves to `packages/content` and the record's paths with it.
 
-## Questions, with a recommendation
+## Decided by the project owner
 
-1. Real goal 900 or 800? **Keep 900** until two people have played it; if both need longer than 100 minutes, 800.
-2. Settled street at the start? **Not now** (`core-needs.md` 12).
-3. May a shrine hold a small offering in this mission? **Yes**, else 200 rings for a sanctuary fall due in year 3.
-4. Does lentil ground keep more fertility? **Yes, 60 instead of 35 per cent**; without it lentils are grown once and never again. The guide step
-   `guide.m03.lentils` already says so and has to change if the answer is no.
-5. First stage of the stair 30 bricks and no chalk? **Yes**, so that the turn comes in the middle of the mission.
-6. One goods yard for every 200 people is a lot. Bring "keep at most" forward from mission 4? **Yes**, or at least a notice.
-7. The victory letter names the next town, Dalmuth. If the order of missions changes, that letter has to follow.
+All seven open questions were answered as recommended.
+
+1. **Real goal: 900 residents.** Looked at again after two people have played it: if both need longer than 100 minutes, 800.
+2. **The start is empty ground.** The settled street (`core-needs.md` 12) waits until mission 7 or 8 needs a town that is there already.
+3. **A shrine holds a small offering of 12 units**, in this mission only (`core-needs.md` 3).
+4. **Ground under lentils keeps 60 instead of 35 per cent of its fertility** (`core-needs.md` 7). The guide step `guide.m03.lentils` stays as it is.
+5. **The stair's first stage takes 30 bricks and no chalk** (`core-needs.md` 2).
+6. **"Keep at most" for each good comes forward from mission 4 to this mission** (`core-needs.md` 14).
+7. **The victory letter goes on naming Dalmuth.** It follows if the order of missions ever changes.
 
 ## Names
 
@@ -84,7 +85,7 @@ First: `reading.1`, `reading.2`, `day.1`, `met.1`, `notMet.1`. Then `announced.2
 
 ## Joining the mission
 
-1. Core work in the order at the top of `core-needs.md`; at least parts 1, 2, 3, 5, 7, 8 or 9, 11 and 13.
+1. Core work in the order at the top of `core-needs.md`; at least parts 1, 2, 3, 5, 7, 8 or 9, 11, 13 and 14.
 2. Take the building sheets used here from `tools/drafts/shared/later-kinds.json` into `packages/content/data/buildings/`, give the silt yard its season; drop
    `lentil_plot` and `sesame_plot` and put lentils and sesame among the crops of `flood_plot`.
 3. Copy `mission.json`, `settler-plan.json`, `map.json`, `layers.bin` to `packages/content/data/missions/m03_keepers_hill/`; set the real goals; name
