@@ -1,5 +1,5 @@
 {
-  "_note": "STARTING POINT: mission 2's build plan. The site rows, the streets and the chains have to be set anew for this map; the reasons go to reasons.md.",
+  "_note": "Build plan of the scripted settler for the draft of mission 5. The reasons and what was tried stand in reasons.md, section 8.",
   "version": 1,
   "mission": "m05_thin_water",
   "road": "road_dirt",
@@ -41,10 +41,10 @@
   },
   "lots": {
     "perStep": 6,
-    "max": 118,
+    "max": 130,
     "vacancyBelow": 48,
     "withRings": {
-      "funds": 300,
+      "funds": 500,
       "vacancyBelow": 140
     }
   },
@@ -100,7 +100,7 @@
   "services": {
     "granaryResidentsEach": 330,
     "stallResidentsEach": 125,
-    "postLotsEach": 20,
+    "postLotsEach": 26,
     "firstPostAtResidents": 24,
     "firstStallAtResidents": 0
   },
@@ -120,6 +120,7 @@
     "whenShort": [
       "water_food",
       "safety_health",
+      "learning_leisure",
       "raw_materials",
       "workshops",
       "administration"
@@ -151,8 +152,8 @@
     {
       "building": "healer_hut",
       "atResidents": 60,
-      "residentsEach": 150,
-      "most": 10
+      "residentsEach": 130,
+      "most": 12
     },
     {
       "building": "trading_court",
@@ -164,12 +165,12 @@
       "building": "fishing_jetty",
       "atResidents": 50,
       "residentsEach": 60,
-      "most": 3
+      "most": 14
     },
     {
       "building": "carrier_station",
       "atResidents": 100,
-      "residentsEach": 140,
+      "residentsEach": 150,
       "most": 14
     },
     {
@@ -192,21 +193,21 @@
     },
     {
       "building": "garden_bed",
-      "atResidents": 220,
-      "residentsEach": 18,
-      "most": 60
+      "atResidents": 300,
+      "residentsEach": 14,
+      "most": 130
     },
     {
       "building": "statue_small",
       "atResidents": 300,
-      "residentsEach": 30,
-      "most": 50
+      "residentsEach": 26,
+      "most": 70
     },
     {
       "building": "fishing_jetty",
       "atResidents": 300,
-      "residentsEach": 120,
-      "most": 12
+      "residentsEach": 80,
+      "most": 11
     },
     {
       "building": "date_grove",
@@ -222,45 +223,45 @@
     },
     {
       "building": "tutor_porch",
-      "atResidents": 700,
-      "residentsEach": 300,
-      "most": 5
+      "atResidents": 500,
+      "residentsEach": 180,
+      "most": 7
     },
     {
       "building": "sesame_bed",
-      "atResidents": 500,
+      "atResidents": 400,
       "residentsEach": 700,
       "most": 2
     },
     {
       "building": "oil_press",
-      "atResidents": 500,
+      "atResidents": 400,
       "residentsEach": 2000,
       "most": 1
     },
     {
       "building": "pool",
       "atResidents": 600,
-      "residentsEach": 170,
-      "most": 9
+      "residentsEach": 120,
+      "most": 12
     },
     {
       "building": "brewery",
-      "atResidents": 800,
+      "atResidents": 600,
       "residentsEach": 2000,
       "most": 1
     },
     {
       "building": "music_stage",
-      "atResidents": 800,
+      "atResidents": 600,
       "residentsEach": 300,
       "most": 5
     },
     {
       "building": "well",
       "atResidents": 250,
-      "residentsEach": 60,
-      "most": 20
+      "residentsEach": 32,
+      "most": 60
     }
   ],
   "streetsOfTheBest": {
@@ -271,7 +272,7 @@
     "keepForPaving": 400,
     "pavedTiles": 40
   },
-  "labourSlack": 4,
-  "trade": "need",
-  "tradeKeep": 300
+  "labourSlack": 6,
+  "trade": "load",
+  "tradeKeep": 150
 }
