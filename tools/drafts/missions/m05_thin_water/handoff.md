@@ -1,5 +1,17 @@
 # Orrin Marsh: handing over
 
+## Set aside on 2026-12-26: where it stopped
+
+The owner put missions 5 and 6 aside; missions 3 and 4 and the core come first. Branch `fix-/project-thread-cipn09`: this draft on `main` of `ba4be04`, with groves by their real rule. No pull request is open.
+
+- **Done:** groves (FR-FARM-05) in core, data, panel, looks and Almanac, without a new save version. `pnpm typecheck`, `pnpm lint`, all 3,701 tests and `pnpm origin-check` passed. The panel and the
+  three looks were seen in the game at 1280x800 in Russian only; since then groves no longer wear.
+- **Measured:** the draft on `main` before the groves, `reasons.md`, 11. It wins less often than it did: 7 of 10 seeds in 15 years, before 10 of 10. The cause was not looked into.
+- **Not measured:** ten seeds with the real groves. Run the kept plan and the style `early` (`measure/early.json`, first grove in year 2), then compare both with `reasons.md`, 11.
+- **Not written:** the entry in `docs/planning/decisions.md`, `docs/planning/data-reasons.md`, `docs/journal/status.md` and `worklog.md`; no look at a phone's window or at the English panel.
+- **Next:** rebase on `main` once missions 3 and 4 are in (they touch `production.ts`, `rules.ts`, `compile/town.ts` too), measure, retune, then the rest of `core-needs.md`.
+- **Open for the owner:** the eight questions below were asked on 2026-12-26 and are not answered.
+
 ## Ready
 
 | | |
@@ -31,7 +43,7 @@
 - After the goals the settler's towns age badly: between year 17 and 20 eight of ten shrink to clay huts, because more workplaces than hands leave the reed cutters' camps empty and the baskets stop (`reasons.md`, 10). It is the settler's order of sectors, but the town should be watched there once a person plays it.
 - **Buildings that fall in are the quiet danger of this mission.** Wear brings down a reed camp or the hall in years 4 to 6, exactly when the purse is thin; without baskets or tax the town slides into debt. The way back exists (the hall, the camp, the weaver and the yard may be built and raised on debt, and raising costs half), but the scripted settler did not always take it. The guide names the mender's yard before year 4 (step 5).
 - **One file outside the draft's limits was changed, at the owner's word:** `tools/origin-check/src/check.test.ts`, one folder (`"tools/drafts/missions"`) added to the list in `realRoot()`. The test copies the origin log and the folders it names into a temporary root; without the drafts' folder the record that the freeze writes for `map.json` and `layers.bin` had no file there, and two tests failed. Every branch with a frozen draft map needs the same line, so the same change may come from more than one of them. With it `pnpm test` is green, all 3,368 tests.
-- The draft stands on `main` of 2026-12-26 again (families, Keepers, the way out of debt). Measured there: `reasons.md`, 10.
+- The draft stands on `main` of 2026-12-26 again (families, Keepers, the way out of debt). Measured there, without the real groves: `reasons.md`, 11.
 
 ## Questions for the owner, with a recommendation
 

@@ -214,3 +214,21 @@ One of them year by year, seed 5, won in year 11.5 (`need` is what the town eats
 
 **After the victory** eight towns of ten shrink to 620 to 750 people, in clay huts, between year 17 and 20, with full stores and mostly with a full purse. The reason was looked up in seed 1: nine houses in ten miss baskets, because the settler goes on opening workplaces (380 for 220 hands) and serves the reed cutters' camps after the porches, so they stand without a hand. Four of seed 8's seven years in debt lie there. It is the settler's order of sectors and does not touch the goals, but a person who stays long will meet the same rule: *more workplaces than hands closes the first link of a chain first.*
 
+## 11. The same ten seeds on `main` of 2026-12-26
+
+Same plan and same data as section 10, with the core of `ba4be04` and still the stand-in groves, 15 years. The rule of the real groves is not in this table.
+
+| seed | won in year | most people | lowest purse at a year's end | years ended in debt | years ended with empty stores |
+|---|---|---|---|---|---|
+| 1 | 13.4 | 998 | -110 | 1 | 2 |
+| 2 | - | 795 | -5 | 1 | 0 |
+| 3 | 10.5 | 968 | -125 | 2 | 2 |
+| 4 | 11.7 | 1099 | -43 | 1 | 3 |
+| 5 | 11.7 | 966 | -127 | 1 | 3 |
+| 6 | 14.7 | 983 | -95 | 3 | 0 |
+| 7 | 9.7 | 1098 | -44 | 1 | 2 |
+| 8 | - | 873 | -69 | 4 | 0 |
+| 9 | - | 817 | -158 | 2 | 2 |
+| 10 | 9.7 | 1133 | -44 | 1 | 2 |
+
+Seven won in 15 years where section 10 has ten. Whether the other three win by year 20, and what in the newer core slows them, is not known.
