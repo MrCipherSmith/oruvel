@@ -15,7 +15,7 @@
 | Today | Instead of |
 |---|---|
 | Trial goals 900 / 100 / 900 | 1,500 residents, 200 in garden residences or better, Year in Store, Memory 3 |
-| A caravan with 250 of barley twice a year | the river route to Upper Nabet with a quota of 900 and orders in advance |
+| A caravan with 125 of barley twice a year | the river route to Upper Nabet with a quota of 900 and orders in advance |
 | No scripted pair of thin years: the draw brings them, unannounced | the turn, `core-needs.md` 5. **The texts of the turn are in the catalogues but nothing plays them yet** |
 | Groves that bear at once, floors that dry all year, silt only for bricks | `core-needs.md` 1 to 3 |
 | `sesame_bed` | a plot with the crop sesame |
@@ -27,7 +27,7 @@
 - **Nobody has played it by hand.** All tables are the scripted settler's. The minutes in `design.md` are estimates from the calendar, not a clock.
 - The turn itself could not be played, only two Meagre floods set by hand with full trade. What the halved quota does is a sum on paper.
 - With one silt yard a back pocket gives 24 to 34 silt in a Meagre year, the sum of PRD 8.10 G7 counts on 48 (`reasons.md`, 4).
-- After the goals the settler's town ages badly: in a long run of seed 1 it lost a third of its people between years 17 and 20 while buying grain for full stores with its last rings. It is the settler's habit (`trade: "load"`), but the town should be watched there once a person plays it.
+- After the goals the settler's town ages badly: in a long run of seed 1 it lost a third of its people between years 17 and 20 while buying grain for full stores with its last rings (then 250 a visit, now 125). It is the settler's habit (`trade: "load"`), but the town should be watched there once a person plays it.
 - `main` has moved since this branch was cut; the draft was measured on the older state. It was not rebased, because a pushed branch would need a forced push.
 
 ## Questions for the owner, with a recommendation

@@ -35,7 +35,7 @@ const styleFile = values.style === undefined ? null : resolve(HERE, `${values.st
 if (styleFile !== null && !existsSync(styleFile)) throw new Error(`no style "${String(values.style)}"`);
 const style = styleFile === null ? {} : (JSON.parse(readFileSync(styleFile, "utf8")) as Json);
 // `lines` of a style replace single lines of the plan's chains, by building.
-const { lines = {}, _note: _, ...changes } = style as { lines?: Record<string, Json>; _note?: string };
+const { lines = {}, ...changes } = style as { lines?: Record<string, Json>; _note?: string };
 const basePlan = JSON.parse(readFileSync(resolve(draft.folder, "settler-plan.json"), "utf8")) as Json;
 const lined = { ...basePlan, chains: (basePlan["chains"] as Json[]).map((line) => ({ ...line, ...lines[String(line["building"])] })) };
 const plan = parsePlan(over(over(lined, changes), JSON.parse(values.plan)));
