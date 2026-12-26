@@ -76,13 +76,13 @@ Council's loan covers everything a first house of brick waits for.
 
 ## 5. A fast player and a careful one
 
-- **Fast:** baskets and pots in year 1, all of every order, bread bought; flax and beer as soon as the caravan
-  asks for them. Wins about two years earlier, runs one or two winters with a thin granary, and pays for the
-  request with bought grain.
-- **Careful:** half of every order, a field in reserve, the good street before the second workshop. Wins later,
-  is never hungry, and answers the request out of the store.
+- **Fast:** all of every order, few fields, houses before savings, bread bought from the first caravan on. Wins in
+  year 9 or 10, runs its first four years at the edge of an empty purse and an empty granary, and usually breaks the first
+  word it gives when it gives it lightly.
+- **Careful:** half of every order, a year's bread in the fields, rings held back. Wins in year 13 or later, fills its
+  granaries early (on two seeds of three by year 4), and is asked for more because it has more.
 
-Both end with the same town. The fast one has met the caravan more often; the careful one has met Orrin Marsh.
+(Both as measured with the scripted settler, `playtest.md`.) Both end with the same town. The fast one has met the caravan more often; the careful one has met Orrin Marsh.
 
 ## 6. The goals
 

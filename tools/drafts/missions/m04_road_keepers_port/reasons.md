@@ -37,7 +37,7 @@
 
 | Goal | Value | Why |
 |---|---|---|
-| residents | 800, not 1,200 | the settler's one quarter has about 80 lots, some 65 of them with water. With the last plan its towns peak at 875 to 1,023 people, with earlier ones at 655 to 987; at 850 three seeds of ten stopped a handful short for ever. A second quarter is beyond the tool, not beyond the land: `ground` finds 7,357 places for a house, and 24 separate ones for a carriers' station where three are needed. In the finished mission the goal stays 1,200 |
+| residents | 800, not 1,200 | the settler's one quarter has about 80 lots, some 65 of them with water. With the last plan its towns peak at 863 to 1,092 people, with earlier ones at 655 to 987; at 850 three seeds of ten stopped a handful short for ever. A second quarter is beyond the tool, not beyond the land: `ground` finds 7,357 places for a house, and 24 separate ones for a carriers' station where three are needed. In the finished mission the goal stays 1,200 |
 | rings | 6,000, the real goal | section 4 |
 | painted houses | 250 residents | a street of fourteen. The goal that makes ware wanted at home: baskets, pots, oil, a tutor and a second food, and the second food is what the caravan sells |
 | River | 2 knots | the third, Open Road, needs routes; two come with a tended town, so this goal is met early and is only a reminder |
@@ -80,9 +80,9 @@ The last column is the closure table's own reckoning (`draft check`, lines A7, A
 ## 4. Where the rings come from, and why the chest is a choice only by half today
 
 The goal is the real one, 6,000 rings. What makes it a choice on today's core is the caravan's bread: a settler that takes the whole load twice a year pays 2,100 rings for it, gets its painted street, and has the chest filled
-only in year 10 to 13 (one of twenty seeds: 14). The same settler without the lentils had 12,000 rings in year 9 to 11 and 40,000 to 60,000 in year 20, and 90 to 250 people in painted houses: the chest filled by waiting. Mechanics 1.4 says what a goal is worth that comes by itself.
+only in year 10 to 13. The same settler without the lentils had 12,000 rings in year 9 to 11 and 40,000 to 60,000 in year 20, and 90 to 250 people in painted houses: the chest filled by waiting. Mechanics 1.4 says what a goal is worth that comes by itself.
 
-It is half a choice, because the other prices of a thousand rings are still missing: there is no share for the valley, no route to open and no feast to pay. After the victory the chest grows without bound again, to between 12,000 and 33,000 in twenty years.
+It is half a choice, because the other prices of a thousand rings are still missing: there is no share for the valley, no route to open and no feast to pay. After the victory the chest grows without bound again, to between 15,000 and 36,000 in twenty years.
 On paper, with the rules of `core-needs.md`, the same finished town looks like this:
 
 | A year at 800 people | Rings |
@@ -106,50 +106,50 @@ As printed by `pnpm -s draft settle --mission m04_road_keepers_port --seeds <n> 
 ┌─────────┬──────┬─────────────┬─────────────┬──────────────────────────────┬─────────────────────┬───────────────────────────────┐
 │ (index) │ seed │ won in year │ most people │ lowest purse at a year's end │ years ended in debt │ years ended with empty stores │
 ├─────────┼──────┼─────────────┼─────────────┼──────────────────────────────┼─────────────────────┼───────────────────────────────┤
-│ 0       │ 1    │ '11.9'      │ 968         │ 0                            │ 0                   │ 1                             │
-│ 1       │ 2    │ '12.6'      │ 826         │ -41                          │ 1                   │ 0                             │
-│ 2       │ 3    │ '10.8'      │ 940         │ -104                         │ 1                   │ 0                             │
-│ 3       │ 4    │ '11.6'      │ 885         │ 2                            │ 0                   │ 0                             │
-│ 4       │ 5    │ '12.1'      │ 832         │ -16                          │ 2                   │ 1                             │
-│ 5       │ 6    │ '11.5'      │ 848         │ 0                            │ 0                   │ 0                             │
-│ 6       │ 7    │ '12.9'      │ 886         │ 6                            │ 0                   │ 0                             │
-│ 7       │ 8    │ '13.1'      │ 897         │ -11                          │ 2                   │ 1                             │
-│ 8       │ 9    │ '11.7'      │ 854         │ -17                          │ 1                   │ 0                             │
-│ 9       │ 10   │ '11.9'      │ 982         │ 2                            │ 0                   │ 0                             │
+│ 0       │ 1    │ '11.1'      │ 873         │ 0                            │ 0                   │ 1                             │
+│ 1       │ 2    │ '12.2'      │ 838         │ -41                          │ 1                   │ 0                             │
+│ 2       │ 3    │ '11.0'      │ 946         │ -104                         │ 1                   │ 0                             │
+│ 3       │ 4    │ '11.4'      │ 874         │ 2                            │ 0                   │ 0                             │
+│ 4       │ 5    │ '11.0'      │ 963         │ -70                          │ 2                   │ 1                             │
+│ 5       │ 6    │ '11.1'      │ 953         │ 0                            │ 0                   │ 0                             │
+│ 6       │ 7    │ '11.9'      │ 819         │ 6                            │ 0                   │ 0                             │
+│ 7       │ 8    │ '11.6'      │ 814         │ -5                           │ 1                   │ 1                             │
+│ 8       │ 9    │ '11.7'      │ 891         │ -17                          │ 1                   │ 0                             │
+│ 9       │ 10   │ '11.4'      │ 888         │ 2                            │ 0                   │ 0                             │
 └─────────┴──────┴─────────────┴─────────────┴──────────────────────────────┴─────────────────────┴───────────────────────────────┘
 ```
 
 | Ladder, mission 4 | Wanted | Measured |
 |---|---|---|
-| median year of the victory | 10 to 12 | 11.9 |
+| median year of the victory | 10 to 12 | 11.4 |
 | seeds won within twenty years | 9 of 10 | 10 of 10 |
 | towns lost | 0 | 0 |
 | years ended in debt, median | 2 at most | 0.5 |
 | years ended with empty stores, median | 1 at most | 0 |
 
-**How far to trust it.** The settler's plan and three of the four goals were tuned on these same ten seeds, over six full or nearly full tables (section 7), so this table alone would flatter the mission. Seeds 11 to 20
+**How far to trust it.** The settler's plan and three of the four goals were tuned on these same ten seeds, over seven full or nearly full tables (section 7), so this table alone would flatter the mission. Seeds 11 to 20
 were not used for tuning. They were run with the finished plan, and nothing was changed after them:
 
 ```
 ┌─────────┬──────┬─────────────┬─────────────┬──────────────────────────────┬─────────────────────┬───────────────────────────────┐
 │ (index) │ seed │ won in year │ most people │ lowest purse at a year's end │ years ended in debt │ years ended with empty stores │
 ├─────────┼──────┼─────────────┼─────────────┼──────────────────────────────┼─────────────────────┼───────────────────────────────┤
-│ 0       │ 11   │ '12.7'      │ 857         │ 2                            │ 0                   │ 0                             │
-│ 1       │ 12   │ '11.4'      │ 993         │ 3                            │ 0                   │ 1                             │
-│ 2       │ 13   │ '10.1'      │ 893         │ 5                            │ 0                   │ 0                             │
-│ 3       │ 14   │ '12.0'      │ 896         │ 2                            │ 0                   │ 1                             │
-│ 4       │ 15   │ '11.7'      │ 881         │ -43                          │ 1                   │ 0                             │
-│ 5       │ 16   │ '11.1'      │ 957         │ -55                          │ 3                   │ 1                             │
-│ 6       │ 17   │ '12.5'      │ 894         │ -163                         │ 1                   │ 0                             │
-│ 7       │ 18   │ '11.6'      │ 970         │ 1                            │ 0                   │ 1                             │
-│ 8       │ 19   │ '14.1'      │ 822         │ 2                            │ 0                   │ 0                             │
-│ 9       │ 20   │ '11.4'      │ 958         │ -34                          │ 1                   │ 0                             │
+│ 0       │ 11   │ '11.0'      │ 842         │ 2                            │ 0                   │ 0                             │
+│ 1       │ 12   │ '11.7'      │ 999         │ 3                            │ 0                   │ 1                             │
+│ 2       │ 13   │ '10.0'      │ 971         │ 5                            │ 0                   │ 0                             │
+│ 3       │ 14   │ '11.6'      │ 905         │ 2                            │ 0                   │ 1                             │
+│ 4       │ 15   │ '11.7'      │ 822         │ -43                          │ 1                   │ 0                             │
+│ 5       │ 16   │ '10.4'      │ 1028        │ -55                          │ 3                   │ 1                             │
+│ 6       │ 17   │ '12.7'      │ 888         │ -163                         │ 1                   │ 0                             │
+│ 7       │ 18   │ '11.1'      │ 817         │ 1                            │ 0                   │ 1                             │
+│ 8       │ 19   │ '13.5'      │ 882         │ 2                            │ 0                   │ 0                             │
+│ 9       │ 20   │ '11.7'      │ 873         │ -34                          │ 1                   │ 0                             │
 └─────────┴──────┴─────────────┴─────────────┴──────────────────────────────┴─────────────────────┴───────────────────────────────┘
 ```
 
-Ten of ten, median 11.7 (years 10.1 to 14.1). The rule for the last plan was found by its cause (what a yard is filled with, what a house waits for), not by its score alone.
+Ten of ten, median 11.65 (years 10.0 to 13.5). The rule for the last plan was found by its cause (what a yard is filled with, what a house waits for), not by its score alone.
 
-No town of the twenty falls apart: the smallest at the end of year 20 has 733 people. That was not so with the earlier plans.
+No town of the twenty falls apart: the smallest at the end of year 20 has 766 people. That was not so with the earlier plans.
 
 ## 6. The map
 

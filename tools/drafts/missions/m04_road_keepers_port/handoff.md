@@ -77,8 +77,9 @@ All keys begin with `mission.m04_road_keepers_port.`. None of these lines holds 
 - **Trade boat prop: not made.** The brief puts it after the first six and `house_tier6`, and a prop lives in `assets/recipes/props/`, which the README does not list among the files a draft may add.
 - **1,200 residents were never reached by the settler.** See question 3.
 - **Brewery and loom are not in the settler's plan.** They can be built by hand and their numbers pass the closure table, but no measured town brewed or wove, so the caravan bought nothing in the measured runs, and it sold lentils only to towns whose granary ran short.
-- The real turn (100 barley sent away) was not played, only its stand-in. Its price for a town is a paper sum.
+- The real turn (100 barley sent away) was not played, only its stand-in, which takes nothing out of the store. Its price for a town is a paper sum.
 - Route costs, quotas, rewards and the other requests are paper numbers.
 - The models of `caravan_rest`, `river_dock`, `footbridge` and `house_tier6` were seen on the contact sheet only, not in the game: no kind uses them yet.
-- The three stand-in plots show one tile of a field in the game, not a whole field: the draft's model table cannot repeat a tile.
+- **Pink boxes in the game.** The three stand-in plots stand as flat pink slabs: a field is drawn tile by tile (`perTile: true`), and the draft's plugin writes `perTile: false` for every model of `own.json`. A flag there would cure it; the plugin is outside my files. The oil press, the tutor's porch and the fishing jetty are boxes too: they are shared later kinds, no recipe of theirs is in the repository, and they are not among this brief's buildings.
+- Every finding about a player (what is seen, understood, enjoyed) is a guess. The styles in `playtest.md` were played by the script; nobody played the mission by hand.
 - Times in minutes in `design.md` are derived from years and speeds, not from a person at the screen.
