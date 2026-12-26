@@ -20,7 +20,7 @@ is complete this file repeats only the numbers the tests need.
 | 11 | Blocks and block yard | FR-MONU-03 | part of 2 | S |
 | 12 | A settled start | new | **can wait** | S |
 | 13 | Knot Heard and the goal "Memory with a named knot" | 7.9 | no goal | S |
-| 14 | "Keep at most" for each good | FR-STOR-02, 03; the rule is built, the control is not | full yards push the baskets out, whole streets fall | S |
+| 14 | "Keep at most" for each good | FR-STOR-02, 03; **built** on this branch (roadmap M3-44) | full yards push the baskets out, whole streets fall | S |
 
 Order to build: 7, 1, 8 with 9, 11 with 2, 6, 5, 3, 13, 14, and then 4, 10, 12. After 7, 1 and 5 the draft can
 already be played with its true question, the stair replaced by goods in store.
@@ -272,15 +272,14 @@ goal form: a strand with a count **and** a named knot. Heard: no Keeper who has 
 **Decided by the project owner: this mission is the first to use it, not mission 5.** The rule itself is **already in the core** (PRD
 FR-STOR-02, roadmap M2-09: command `setGoodPolicy`, tested in `tests/scenarios/chains.test.ts`). No rule, state or save field is missing.
 
-**What is missing is the interface:** nothing in the game sends the command, so no player can set a limit today. Needed is the control of PRD
-FR-STOR-03 in the panel of a goods yard (roadmap M3-44): a row for each good with its amount and its policy, and one button that copies it to all yards.
+**The interface is built on this branch** (roadmap M3-44, PRD FR-STOR-03): the panel of a goods yard has a row for each good with its amount
+and a list of limits, and one button that gives all yards the same limits (`apps/game/src/loop/storeLimits.ts`, tests in
+`tests/scenarios/store-limits.test.ts`). It works in mission 2 as well.
 - For this mission "take" and "keep at most" are enough; "refuse" and "empty out" can wait for mission 5.
 - What lies above a lowered limit is carried away to another yard, as the core does today.
-- The guide step `guide.m03.stores` speaks only of another yard. It names the limit once the control is there.
+- The guide step `guide.m03.stores` names the limit, and another yard beside it.
 
-**Tests.**
-- Given a goods yard, when the player sets 60 for bricks in its panel, then the command goes out and the row shows the 60.
-- Given the copy button, every goods yard of the town has the same limits.
+**Test still to be written when the mission joins the game.**
 - Given limits on silt, clay, reeds and bricks, baskets still find room after ten years with three yards for 750 people. (Not
   measured yet: the settler cannot set limits.)
 

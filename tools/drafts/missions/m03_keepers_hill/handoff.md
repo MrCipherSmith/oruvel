@@ -49,8 +49,9 @@ All seven open questions were answered as recommended.
 4. **Ground under lentils keeps 60 instead of 35 per cent of its fertility** (`core-needs.md` 7). The guide step `guide.m03.lentils` stays as it is.
 5. **The stair's first stage takes 30 bricks and no chalk** (`core-needs.md` 2).
 6. **"Keep at most" for each good comes forward to this mission** (`core-needs.md` 14). The question named mission 4 as its place; that was a
-   mistake, the plan had it in mission 5. The rule is in the core already, only its control in the yard's panel is missing. Carried into
-   `docs/planning/campaign-mechanics.md` (2.1, 2.2), `prd.md` (8.7) and `roadmap.md` (M3-44) at the owner's request, the only files of this branch outside the draft's limits.
+   mistake, the plan had it in mission 5. The rule is in the core already; its control in the yard's panel is built on
+   this branch at the owner's request (roadmap M3-44: game code, texts and tests, in commits of their own). Carried into
+   `docs/planning/campaign-mechanics.md` (2.1, 2.2), `prd.md` (8.7) and `roadmap.md` (M3-44) at the owner's request. These and the code of M3-44 are the only files of this branch outside the draft's limits.
 7. **The victory letter goes on naming Dalmuth.** It follows if the order of missions ever changes.
 
 ## Names
@@ -87,7 +88,7 @@ First: `reading.1`, `reading.2`, `day.1`, `met.1`, `notMet.1`. Then `announced.2
 
 ## Joining the mission
 
-1. Core work in the order at the top of `core-needs.md`; at least parts 1, 2, 3, 5, 7, 8 or 9, 11, 13 and 14.
+1. Core work in the order at the top of `core-needs.md`; at least parts 1, 2, 3, 5, 7, 8 or 9, 11 and 13 (14 is built).
 2. Take the building sheets used here from `tools/drafts/shared/later-kinds.json` into `packages/content/data/buildings/`, give the silt yard its season; drop
    `lentil_plot` and `sesame_plot` and put lentils and sesame among the crops of `flood_plot`.
 3. Copy `mission.json`, `settler-plan.json`, `map.json`, `layers.bin` to `packages/content/data/missions/m03_keepers_hill/`; set the real goals; name
