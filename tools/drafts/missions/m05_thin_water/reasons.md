@@ -9,7 +9,7 @@ Everything below was measured or reckoned with this project's own data, generato
 |---|---|---|---|
 | Residents | 1,500 | **900** | The settler builds one row of streets along the plain, and an empty lot fills only if a well reaches it. Wells need groundwater, which ends 8 tiles from the plain. So about 110 lots of its plan can ever be lived in, and with courtyard houses the town stands between 850 and 1,100, whatever else is changed (section 9). A person can go round the marsh pockets and further along the bank; the scripted one cannot. 900 is what it reaches while still having to solve the mission |
 | Fine houses | 200 in garden residences or better | **60 in painted houses or better** | Painted houses need two kinds of food, oil and a porch: the same claim on hands and stores, one step lower. Garden residences want beer, music and a desirability of 30 on top; in the best run 124 people lived in one for a season, in most none. (The draft frame leaves out the worship both tiers ask for, because the core has no Keepers yet) |
-| The store | the knot Year in Store | **900 units of all food** | One unit is a year's food of one person, so the two goals say one sentence: *for everybody who lives here, a year in the stores*. Two granaries hold 1,200, and the best harvest of the settler's town is about 540: it cannot be met by one good year |
+| The store | the knot Year in Store | **900 units of all food** | One unit is a year's food of one person, so the two goals say one sentence: *for everybody who lives here, a year in the stores*. Two granaries hold 1,200, and the fields bring about 330 in a Meagre and 500 in a Low year, up to 950 in a Generous one, always less than the grown town eats: it is met by several years of keeping, not by one good one |
 | Memory | three knots | none | Tales, standing stones as a feast place and Nehiru are not in today's core |
 
 The parallel drafts lowered their trial goals for the same reason; the real goals stay as the PRD gives them.
@@ -119,9 +119,18 @@ The 48 doses are the open point of this table: a back pocket of this map holds 2
 
 ## 7. Three stewards
 
-Played by the settler with the plans in `measure/`, the floods of years 5 and 6 set to Meagre and year 7 to Low, seeds 1 and 2; the runs are told in `playtest.md`.
+Played by the settler with the plans in `measure/`, the floods of years 5 and 6 set to Meagre and year 7 to Low, seeds 1 and 2, up to 20 years; the two figures are the two seeds. The runs are told in `playtest.md`.
 
-@@STYLES@@
+| Steward (`measure/<style>.json`) | Residents 900 | Painted houses 60 | Store 900 | All three | Where it is weak |
+|---|---|---|---|---|---|
+| **Stores**: a granary per 220 people, few empty lots (`careful`) | year 9.9 / 9.1 | 8.1 / 8.5 | 19.5 / 10.4 | **19.5 / 10.4** | one of two stood years at 300 to 600 in store: granaries hold a surplus and do not make one |
+| **Trades**: craft early, no grove, no floor (`trader`) | best 855 / 886 | none | 18.7 / 10.5 | - | every ring goes to the caravan, the streets stay plain |
+| **Plants**: groves from 200 people, floors, buys nothing (`planter`) | 9.4 / 8.8 | 9.3 / 8.5 | best 600 | - | most people and finest streets of all, one full granary, and never a second: all hands are in the groves |
+| All three in measure (the kept plan) | 9.7 / 9.5 | 9.0 / 10.3 | 12.5 / 10.5 | **12.5 / 10.5** | |
+
+No town was lost, none of the three makes the others pointless, and each fails at another goal: that is what the brief asks for. What it asks for and what the trial does **not** show is that
+the trader and the planter get through alone within 20 years. The planter lacks one granary, which a person would see on the Stores page and build. The trader is played at half strength:
+the scripted settler buys from a caravan of this kind and never sells to it, so the pots and baskets that are the trader's income earn nothing.
 
 ## 8. The settler's plan
 

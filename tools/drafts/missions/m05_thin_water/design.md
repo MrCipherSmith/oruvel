@@ -51,7 +51,7 @@ answers "for the store" reaches the goal late, but does reach it.
 **What it costs who did nothing.** The larders run empty in some streets in Sprout. First newcomers stay away, then houses
 lose what they need a second kind of food for, one tier, one house at a time, after three months of warning. A few families leave.
 The jetties go on bringing fish whatever the river does, so nobody is left with nothing. In the settler's runs a town that ignored the turn
-loses about a year (`playtest.md`).
+is never lost: it stands at about 800 people over bare stores and does not reach the goals until it changes its ways (`playtest.md`).
 
 **Why it is weather and not punishment.** It strikes the harvest and nothing else; it is told two seasons ahead; what helps is named in the same breath;
 and it does not come twice: once the pair has been lived through, two Meagre floods may follow each other again only by
@@ -65,7 +65,7 @@ the ordinary draw, never three.
 | **Trades** | pots to the boats, grain from them | about 5 rings a unit | exactly in the second year, when half the grain is not there |
 | **Plants** | groves on the green edge from year 2, floors at the jetties | 50 rings and 3 hands a grove, two years of nothing | must begin before there is a reason to |
 
-None is enough alone at fifteen hundred people; any two are. The full sums are in `reasons.md`.
+None is enough alone at fifteen hundred people; two of them and a store filled in good years are. The sums, and how far each came in the trial, are in `reasons.md`.
 
 **When must the first grove be planted?** Before the end of year 2, if it is to bear in the second thin year (year 5 at the earliest). The guide therefore
 proposes *one* grove in year 2, with the reason in one line: "It is slow. That is why now."
@@ -88,9 +88,10 @@ free to build because fewer are needed in the fields: *a thin year is the cheape
 
 ## Fast and careful
 
-A **fast** player runs jetties ahead of houses, sells baskets and pots, buys grain in every Dust and wins about year 11 with a store
-that is full once. A **careful** one builds the second granary before the second street, has two groves by year 3, barely notices the
-turn, and wins about year 13 or 14.
+A **fast** player runs jetties ahead of houses, sells baskets and pots, buys grain in every Dust, has the people by year 8 or 9 and then waits for
+the store. A **careful** one builds the second granary before the second street, has two groves by year 3 and barely notices the turn; the people come
+a year or two later, the store at the same time. The mission is meant to end between year 11 and 14 for both. In the settler's runs haste gained up
+to a year in people over the balanced plan and lost three or more at the store (`playtest.md`).
 
 ## Goals
 
@@ -98,8 +99,8 @@ turn, and wins about year 13 or 14.
 of the tax, not two fifths. Nehiru, the Rememberer, comes with this mission: a store is a memory that can be eaten.
 
 **Trial, on today's core:** 900 residents; 60 in painted houses or better; **900 units of all food in the stores**. The last stands for the knot and says the
-same sentence with the first: for everybody who lives here, a year in the stores. The player can watch the number grow, and no single harvest meets it (the best of the
-settler's towns was about 540). The trial goals are lower than the real ones because the scripted settler, which has to prove them, can water only about 110 lots with its
+same sentence with the first: for everybody who lives here, a year in the stores. The player can watch the number grow, and while the town is growing no single harvest meets it: a Meagre
+year brings about 330, a Low one about 500, and the town eats more than that. The trial goals are lower than the real ones because the scripted settler, which has to prove them, can water only about 110 lots with its
 one row of streets; `reasons.md`, section 1. The table above describes the real mission.
 
 ## The map in words
