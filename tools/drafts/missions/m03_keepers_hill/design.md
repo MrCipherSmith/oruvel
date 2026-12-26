@@ -22,9 +22,9 @@ painted houses and the third food all ask their question in hands.
 ## The map in words
 
 112 by 112, seen from the south. The river runs down the west side and swings gently. East of it lies
-the plain, only about eleven tiles wide, in five narrow steps. Half way up the map the river leans
-against the dry ground and the plain shrinks to four or five tiles: the **cut bank**, the one stretch
-where jetties, the carriers' station and the stair can stand near the water. Behind the plain the
+the plain in five narrow steps, twelve to fourteen tiles wide in the south. A little north of the middle
+the river leans against the dry ground and the plain shrinks to about seven tiles: the **cut bank**, the one
+stretch where jetties, the carriers' station and the stair can stand near the water. Behind the plain the
 ground climbs four or five steps in as many tiles, which is where every road down has to go. On
 top lies the terrace, broad and nearly level, for streets of any length. Palest and farthest east,
 chalkstone breaks through the ground. Clay lies in the foot of the slope, reeds stand in three back
@@ -32,7 +32,8 @@ waters at the edge of the plain. The families come in by the road from the south
 
 Two things follow from the ground alone. Wells reach only the lip of the terrace, so a second quarter
 needs the water carriers. And the good fields and the way to the river lie at the same spot, so a
-jetty, a plot and the stair are neighbours who compete.
+jetty, a plot and the stair are neighbours who compete. The widest fields lie in the south, a walk away from the
+level ground beside the cut bank: close to the bread or close to the water is the first choice of the map.
 
 ## The player's path (about 90 minutes at mixed speed, victory in year 8 to 10)
 
@@ -67,25 +68,25 @@ Where the squeeze sits (full table in `reasons.md`; hands wanted against hands t
 
 | Residents | Hands | Mudfoot to Sickle | Thresh to Ebb, without the stair | with one lodge |
 |---|---|---|---|---|
-| 300 | 93 | 97 | 81 | 99 |
-| 600 | 188 | 196 | 168 | 186 |
-| 900 | 290 | 293 | 249 | 267 |
+| 300 | 93 | 102 | 77 | 95 |
+| 600 | 190 | 225 to 229 | 180 | 198 |
+| 900 | 292 | 311 to 319 | 246 | 264 |
 
-In summer the town is always a few hands short, and the order of the sectors says who waits. In winter
-it has just enough for one lodge, at every size. That is the mission.
+In summer the town is always short of hands, and the order of the sectors says who waits. In winter one
+lodge can be filled, at 300 and 600 people only by closing something small. That is the mission.
 
 ## The turn: the low year
 
 **When.** In the year the first stage of the stair stands, the Reading says Low, and it is true
-**[core]**. A town that has not begun the stair by year 6 gets it in year 7 all the same, by an
-ordinary Reading: nobody escapes by waiting.
+**[core]**. If no stage stands by the end of year 6, that year's Reading is the scripted one all the same:
+nobody escapes by waiting.
 
 **How it is told.** (1) The letter for the first stage: from now on the town reads for itself. (2) First
 day of Sickle, a season before: the Herald sees dry stones that were wet last year. (3) First day of
 Dust: the Reading. (4) Brim: the water stops at the third step. (5) At the next harvest: met or not met.
 
 **What it costs.** The two upper steps of the plain stay dry. A plot that lies on them brings less than
-half, and only half the silt lies at the edge. A town of 700 lacks food for about three months.
+half, and a third less silt lies at the edge. A town of 700 lacks food for about three months.
 
 **What can be done between Sickle and Mudfoot:**
 
@@ -105,9 +106,9 @@ families, and has the next harvest at the usual time: set back by roughly a year
 A cord with each Keeper, from 0 to 5, starting at 2. Ummelu's Day of Answer is the last day of Ebb
 (baskets), Kesti's the last day of Ear (lentils). Three questions: is she tended, was it offered, was
 there a feast. No yes costs a cord, one holds, two or three win one. The most a town can lose is a few
-points of mood. The founding vow, one of three or none, is bound in year 1 and asked about once a
-year: *Open Granaries*, *Lit Lamps*, *Clean Bank*. A broken vow costs one cord with both and can be
-bound again. The small feast takes one evening, some rings and food, and free hands to come to it.
+points of mood. Nobody is asked before a shrine has stood for half a year. The founding vow, one of three or none, is bound in year 1 and asked about once a
+year: *Open Granaries*, *Lit Lamps*, *Clean Bank*. A broken vow rests, with its benefit, for that year; the
+scripted low year breaks none. The small feast costs 120 rings and 30 food.
 
 ## Three ways to go wrong, and the way back
 
@@ -131,7 +132,7 @@ Both see the whole mission.
 
 ## The start
 
-*Played in this draft:* empty ground, twelve families on the road, a purse of 1,000 rings. *Proposed for
+*Played in this draft:* empty ground, twelve families on the road, a purse of 1,200 rings. *Proposed for
 the game* **[core]**: a first street of six lots with a well, a granary and a road to the plain, 32 people
 and 700 rings. Players have opened two towns from nothing by now; the street saves about eight minutes
 in which nothing new is learnt. It is worth having, not worth waiting for.
@@ -139,9 +140,11 @@ in which nothing new is learnt. It is worth having, not worth waiting for.
 ## Goals
 
 **Real:** 900 residents; the Marker Stair complete; Memory 3 with the knot *Heard* tied. **Trial, on
-today's core:** 900 residents; 100 of them in painted houses; 60 bricks and 24 chalk blocks in store at
-the same time; one knot of the Hearth. The bricks and blocks stand for the stair, the painted houses for
-the finished chains. One Hearth knot and not two: the reasons are in `reasons.md`.
+today's core:** 750 residents; 100 of them in painted houses; 60 bricks and 24 chalk blocks in store;
+two knots of the Hearth. The bricks and blocks stand for the stair, the painted houses for the finished
+chains. 750 and not 900: the scripted settler fills up at 800 to 870 people on this ground, for reasons that lie in
+how it builds and not in the ground (`reasons.md`). The 900 stays the real goal; whether a person reaches it at
+ease is the first thing to try by hand.
 
 ## Pace and kindness
 
