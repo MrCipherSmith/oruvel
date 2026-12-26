@@ -8,7 +8,7 @@ Everything below was measured or reckoned with this project's own data, generato
 | | Real (R) | Trial (S) | Reason |
 |---|---|---|---|
 | Residents | 1,500 | **900** | The settler builds one row of streets along the plain, and an empty lot fills only if a well reaches it. Wells need groundwater, which ends 8 tiles from the plain. So about 110 lots of its plan can ever be lived in, and with courtyard houses the town stands between 850 and 1,100, whatever else is changed (section 9). A person can go round the marsh pockets and further along the bank; the scripted one cannot. 900 is what it reaches while still having to solve the mission |
-| Fine houses | 200 in garden residences or better | **100 in painted houses or better** | Painted houses need two kinds of food, oil and a porch: the same claim on hands and stores, one step lower. Garden residences want beer, music and a desirability of 30 on top; in the best run 124 people lived in one for a season, in most none. (The draft frame leaves out the worship both tiers ask for, because the core has no Keepers yet) |
+| Fine houses | 200 in garden residences or better | **60 in painted houses or better** | Painted houses need two kinds of food, oil and a porch: the same claim on hands and stores, one step lower. Garden residences want beer, music and a desirability of 30 on top; in the best run 124 people lived in one for a season, in most none. (The draft frame leaves out the worship both tiers ask for, because the core has no Keepers yet) |
 | The store | the knot Year in Store | **900 units of all food** | One unit is a year's food of one person, so the two goals say one sentence: *for everybody who lives here, a year in the stores*. Two granaries hold 1,200, and the best harvest of the settler's town is about 540: it cannot be met by one good year |
 | Memory | three knots | none | Tales, standing stones as a feast place and Nehiru are not in today's core |
 
@@ -45,7 +45,7 @@ Two Meagre floods in a row happen by the draw alone within ten years in 57 towns
 | Value | Reason |
 |---|---|
 | start 1,600 rings | the chain a newcomer builds first: 8 lots 80, a road of 40 tiles, 2 wells 40, stall 25, granary 80, 2 plots 64, watch post 30, reed camp 35, weaver 55, goods yard 80, court 70, healer 35, hall 300, reckoner 70, a first jetty 55: about 1,150. The rest, 28 %, is one mistake. With the 1,200 first planned the same list would leave 50 rings |
-| debt limit -800, for food, water, health and craft only | from every debt there is a jetty (55) and a well (20) to be had; not one lot, not one garden |
+| debt limit -300, for food, water, health, craft and the hall only | as in mission 2, and the second most important number of this mission. It began at -800, meant as kindness, and was a trap: a town whose reed camp had fallen in ran 800 rings into debt on wages, the settler raised the tax to climb out, no house rises under a raised tax, and the town stood at 320 to 400 people for the rest of the game (seeds 5 and 6). At -300 the wages stop earlier and the way out is two months of tax, not two years: of the nine games then played none stood still like this under the kept plan. A jetty (55), a well (20) and the raising of a hall (150) or a reed camp (17) fit under it; not one lot, not one garden does |
 | no allowance, no gift | the Council says so in the letter: this town wants to stop being sent things |
 | steps, 2,250 rings in all | each is paid for something the mission asks anyway: people 40 / 100 / 250 / 500 / 900 (150, 200, 250, 300, 400), 20 baskets (200) for the first chain, 50 in brick houses (200) and 150 in courtyards (300) for the first tax, 300 units of food (250) for the first store. They fall about one a year |
 | founding 12 families, at most 12 a month | as in Dalmuth's row of the PRD; the settler was never held up by it |
@@ -62,8 +62,8 @@ One resident eats 1 unit a year and uses a quarter unit of each household good. 
 | Plots | 4: 120 Meagre, 170 Low | 14: 330 / 495 | 14: 330 / 495 |
 | Jetties, 60 each | 3: 180 | 5: 300 | 8: 480 |
 | Groves, 34 each | 1: 34 | 4: 136 | 8: 272 |
-| Bought | 0 | 250 | 250 |
-| **Sum, Meagre / Low** | 334 / 384 | 1,016 / 1,181 | 1,332 / 1,497 |
+| Bought | 0 | 180 | 180 |
+| **Sum, Meagre / Low** | 334 / 384 | 946 / 1,111 | 1,262 / 1,427 |
 | Eaten | 375 | 750 | 1,500 |
 | Hands there are | 116 | 240 | 480 |
 | Hands on food (4 a plot, 5 a jetty, 3 a grove) | 34 | 93 | 120 |
@@ -72,9 +72,9 @@ One resident eats 1 unit a year and uses a quarter unit of each household good. 
 | Workshops for it (120 a year each) | 1 weaver | 2 weavers, 2 kilns | 4 weavers, 4 kilns, 1 press |
 | Tax | 1,500 | 3,750 | about 10,000 |
 | Wages (8 rings a worker) | 930 | 1,920 | 3,760 |
-| Left for building, wear and grain | 570 | 1,830, less up to 1,500 for grain | about 6,200, less up to 1,500 |
+| Left for building, wear and grain | 570 | 1,830, less up to 1,080 for grain | about 6,200, less up to 1,080 |
 
-At a quarter the town lives on a knife's edge in a Meagre year: that is the first lesson, small enough to be mended by one jetty. At a half it is comfortable, and what is bought goes into the store. At the whole the fields bring a third at best, and a Meagre year takes some 170 out of the store: with the stand-ins 1,500 people need more jetties or a bigger caravan, which is one more reason for the lower trial goal.
+At a quarter the town lives on a knife's edge in a Meagre year: that is the first lesson, small enough to be mended by one jetty. At a half it is comfortable, and what is bought goes into the store. At the whole the fields bring a third at best, and a Meagre year takes some 240 out of the store: with the stand-ins 1,500 people need more jetties or a bigger caravan, which is one more reason for the lower trial goal.
 
 ### With the real rules (R): the thin year of PRD 8.10, G7, on this map
 
@@ -102,7 +102,7 @@ The 48 doses are the open point of this table: a back pocket of this map holds 2
 |---|---|
 | Dust and Sprout | the two sides of the yearly decision: blind and early, or knowing and late |
 | 6 rings a unit | PRD's import price, about 5.6 with the route's cost spread over it |
-| load 125, twice a year | the settler always buys the whole load. With 250 its purse stood at 0 to 5 rings from year 4 or 5 on, nothing was built and seed 2 stopped at about 800 people without one painted house; with 300 to 450 the same earlier. 250 a year is a quarter of what the trial town eats; the real route offers 900 of 1,500, bought by choice |
+| load 90, twice a year | the settler always buys the whole load, needed or not. Tried on seeds 2, 5 and 6: with 250 or 125 its purse stood at 0 to 5 rings for years, and seeds 2 and 6 stopped at about 800 people with no painted house; with 60 the people came and the store was full only in year 14 to 16; without any caravan the store never held more than 700. 90 lies between, on purpose: grain is an answer that has to be weighed against the next street. 180 a year is a fifth of what the trial town eats; the real route offers 900 of 1,500, bought by choice |
 | from 600 residents, third year at the earliest | with 50 residents the settler spent the first rings on grain in place of jetties and stood still for two years: 498 people in year 6 against 711 without any caravan |
 | buys baskets at 6, pots at 7; 200, +100 a visit, at most 600 | the trading steward's income: some 90 pieces a visit at most, a workshop's work of nine months |
 | stay 36 days, wait 24 | as in mission 2 |
@@ -134,6 +134,8 @@ Played by the settler with the plans in `measure/`, the floods of years 5 and 6 
 | groves from 350, floors from 800 people | with the stand-ins neither has to be early; under the real rules the first grove belongs into year 2 |
 | porch from 500, one per 180; oil and sesame from 400; gardens one per 14, standing stones one per 26 residents | what painted houses need, begun one tier early |
 | wells one per 32 residents | so that end streets get a well at all |
+| reserve of 100 rings | with 60 a month's wages pushed the purse under zero in 1 to 4 years of a game; with 120 the settler would not raise a fallen reed camp for 17 rings, and no baskets were made |
+| mender's yard from 170 people, right after the carriers | wear brings down the first camps, yards and halls in years 4 to 6. From 220 people and behind the kilns it came too late; before healers and jetties it took their hands |
 | labourSlack 6 | how many more jobs than hands it dares. 20 and 40 ruined the town in its second year |
 | trade "load" | takes what the purse bears; "need" bought nothing at all, because full larders count as food until the harvest |
 
@@ -146,6 +148,9 @@ Played by the settler with the plans in `measure/`, the floods of years 5 and 6 
 - **A wood of rock at the pinch, a wider bend, a longer one:** section 2.
 - **The caravan from the second year and for 50 people:** section 5.
 - **Learning, pools and new streets a step earlier** (porch from 400 people, pool from 450, 180 empty places): one seed grew faster and never got its painted houses, two were empty by year 5 and 8. The same town in the hands of the kept plan won. Growth ahead of food and rings is how this mission is lost.
+- **A second goods yard and a second reed camp early**, against the loss of the only one: more hands without more food; three of six seeds stood at about 800 people.
+- **A mender's yard first of all** (from 120 people, before healers and jetties): it did save the halls, and it took the hands and the rings the first jetties needed; three seeds of six had empty stores for six years and more.
+- **Highest house in the trial "painted"** with fewer gardens: the settler lays its garden beds only beside houses one tier under the highest, and without the plan's own beds no courtyard house was ever built; the town stayed at 748 people.
 - **A stock of 1,500 for the trial:** met in year 13.7 in one run, with the town starving itself of gardens for it.
 
 ## 10. Ten seeds, as printed

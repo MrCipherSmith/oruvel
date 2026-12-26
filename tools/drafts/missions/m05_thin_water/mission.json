@@ -22,7 +22,7 @@
   "treasury": {
     "yearlyAllowance": 0,
     "lowFundsBelow": 150,
-    "debtLimit": -800,
+    "debtLimit": -300,
     "debtOnlyFor": [
       "well",
       "flood_plot",
@@ -170,7 +170,7 @@
     {
       "kind": "housing_tier",
       "tier": "painted_house",
-      "residents": 100
+      "residents": 60
     },
     {
       "kind": "stock",
@@ -181,7 +181,7 @@
   "yearLimit": null,
   "referencePlan": {
     "housing": {
-      "lots": 72,
+      "lots": 64,
       "tier": "courtyard_house",
       "better": {
         "lots": 8,
@@ -191,7 +191,7 @@
     "plots": [
       {
         "building": "flood_plot",
-        "count": 10,
+        "count": 9,
         "w": 4,
         "h": 4,
         "crop": "barley"
@@ -204,7 +204,7 @@
       },
       {
         "building": "fishing_jetty",
-        "count": 5
+        "count": 4
       },
       {
         "building": "date_grove",
@@ -216,7 +216,7 @@
       },
       {
         "building": "food_stall",
-        "count": 6
+        "count": 5
       },
       {
         "building": "trading_court",
@@ -224,15 +224,15 @@
       },
       {
         "building": "watch_post",
-        "count": 4
+        "count": 3
       },
       {
         "building": "well",
-        "count": 16
+        "count": 14
       },
       {
         "building": "carrier_station",
-        "count": 6
+        "count": 5
       },
       {
         "building": "healer_hut",
@@ -244,19 +244,19 @@
       },
       {
         "building": "reed_camp",
-        "count": 3
+        "count": 2
       },
       {
         "building": "basket_weaver",
-        "count": 3
+        "count": 2
       },
       {
         "building": "clay_pit",
-        "count": 3
+        "count": 2
       },
       {
         "building": "kiln",
-        "count": 3
+        "count": 2
       },
       {
         "building": "goods_yard",
