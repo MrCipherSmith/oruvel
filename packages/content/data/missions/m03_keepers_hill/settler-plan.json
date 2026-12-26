@@ -283,6 +283,14 @@
       "feeds": true
     }
   ],
+  "budgetRuns": {
+    "seeds": [
+      3,
+      5,
+      8
+    ],
+    "years": 13
+  },
   "limits": [
     {
       "building": "goods_yard",

@@ -1320,6 +1320,8 @@
   - **What it says.** The mission can be won, and it is **harder than the ladder wanted**: the draft asked for a victory in year 8 to 10 in every town. All parts are within reach; to have them together is what fails. Hands are the tightest thing. The road to
     the stair lies under water for about three months a year. The second stage took three years with the block yard far from the stair and 1.3 with it near, so the way of the blocks is the best thing a player can learn here. From year 9 on
     thousands of rings lie unused. The settler places streets by rule and moves nothing, so a person may do better; that is a guess.
+  - **Size of the town** (`pnpm budget`): 247 building instances of the 800 allowed, 240 drawn people of the 240 allowed: the view draws fewer townspeople so that crews and walkers fit. The budget test plays towns that win. For this mission its plan
+    names seeds 3, 5 and 8 and thirteen years (`budgetRuns`), because the settler does not win from seeds 1 to 3 in nine; the limits are the same.
   - **900 stays**, as the owner decided, until two people have played it. 800 was not measured.
   - **Not built, and nothing in the texts promises it:** the feast and the founding vow (Keepers, deliveries D and E), the turn-back post, a settled start, a page of works in the town's sheet (FR-MONU-07: the site's and the lodge's panels say it), a sign over a
     yard that rests out of season. The lines of the Herald have no voice.

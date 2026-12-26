@@ -162,6 +162,8 @@ export interface SettlerPlan {
    * that do not feed come on top of the plots the town eats from. Absent: every plot keeps its first crop.
    */
   readonly crops?: readonly { readonly good: string; readonly atResidents: number; readonly residentsEach: number; readonly most: number; readonly feeds: boolean }[];
+  /** The towns the budget test plays (`pnpm budget`) in place of its three seeds and nine years, for a mission the settler does not win from every seed: the test asks for the size of a town that has won. */
+  readonly budgetRuns?: { readonly seeds: readonly number[]; readonly years: number };
   /** The most a building of a kind may keep of a good: "keep at most", as a steward sets it so that one good does not fill the yards. */
   readonly limits?: readonly { readonly building: string; readonly good: string; readonly limit: number }[];
   /** Jobs a new building may create beyond the present workforce. */
@@ -411,6 +413,12 @@ export function parsePlan(doc: unknown): SettlerPlan {
         if (typeof value !== "number" || !Number.isInteger(value) || value < 1) throw new Error(`settler plan: chains[${String(k)}].${key} must be a whole number from 1`);
       }
     });
+  }
+  if (read(doc, "budgetRuns") !== undefined) {
+    const seeds = read(doc, "budgetRuns.seeds");
+    const years = read(doc, "budgetRuns.years");
+    if (!Array.isArray(seeds) || seeds.length < 3 || !seeds.every((seed) => typeof seed === "number" && Number.isInteger(seed) && seed >= 0)) throw new Error("settler plan: budgetRuns.seeds must be three seeds or more");
+    if (typeof years !== "number" || !Number.isInteger(years) || years < 1) throw new Error("settler plan: budgetRuns.years must be a whole number from 1");
   }
   for (const [list, words, numbers] of [["crops", ["good"], ["atResidents", "residentsEach", "most"]], ["limits", ["building", "good"], ["limit"]]] as const) {
     const rows = read(doc, list);
