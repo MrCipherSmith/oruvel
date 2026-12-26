@@ -9,7 +9,7 @@
   "stall": "food_stall",
   "post": "watch_post",
   "plot": "flood_plot",
-  "reserveFunds": 60,
+  "reserveFunds": 100,
   "commandsPerDay": 12,
   "site": {
     "rowMin": 66,
