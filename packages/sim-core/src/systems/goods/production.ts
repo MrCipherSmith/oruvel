@@ -16,9 +16,13 @@
 //
 // ONE REASON. A producer that stands still names one main reason, the first that holds in the
 // order of PRODUCER_IDLE: the steward switched it off, no road, too few hands to work at all,
-// an input is missing, the output room is full. Where that leads the player is answered by
+// the ground in its reach is empty, an input is missing, the output room is full. Where that leads the player is answered by
 // supply.ts: a missing input to the store or the maker it should come from, a full room to the
 // store that does not take it.
+//
+// THE GROUND (systems/hills/ground.ts). Where the data says that a resource runs out, a site takes the output of its cycle from the
+// tiles in its reach, and stands still when less than one cycle is left there. THE TOOLS (systems/hills/upkeep.ts) that some sites wear
+// down make a day worth less when they are missing; they never stop the work.
 //
 // What it made leaves with its carter (cartage.ts), who is one of its hands and no extra worker.
 import type { BuildingKindDef, ProducerDef, RecipeDef } from "@rc/content";
@@ -27,10 +31,13 @@ import type { SimContext } from "../../kernel/state";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { hasRoadAccess, isSwitchedOff, isWorking, kindOf, staffOf, workersNeededBy } from "../city/rules";
 import { moreWork } from "../keepers/boons";
+import { noteMade } from "../hills/crafts";
+import { leftFor, takeFromGround } from "../hills/ground";
+import { wearTool } from "../hills/upkeep";
 import { BOOK_MADE, BOOK_USED, enter } from "./book";
 
 /** Why a producer stands still, in the order in which the reasons are asked. */
-export const PRODUCER_IDLE = ["switchedOff", "noRoad", "noWorkers", "noInput", "outputFull"] as const;
+export const PRODUCER_IDLE = ["switchedOff", "noRoad", "noWorkers", "siteEmpty", "noInput", "outputFull"] as const;
 export type ProducerIdle = (typeof PRODUCER_IDLE)[number];
 
 /** The recipe a producer works by: the one chosen for it, else the first of its kind. */
@@ -58,6 +65,10 @@ export function producerIdle(ctx: SimContext, slot: number, producer: ProducerDe
   if (!hasRoadAccess(ctx, slot)) return "noRoad";
   if (!isWorking(ctx, slot)) return "noWorkers";
   const recipe = recipeOf(ctx, slot, producer);
+  if (ctx.content.deposits !== null) {
+    const left = leftFor(ctx, slot, kindOf(ctx.content, ctx.state.buildings, slot));
+    if (left >= 0 && left < recipe.output.units) return "siteEmpty";
+  }
   if (missingInput(ctx, slot, recipe) >= 0) return "noInput";
   if (unitsHeld(ctx, slot, recipe.output.good) + recipe.output.units > producer.outputRoom) return "outputFull";
   return null;
@@ -81,7 +92,7 @@ function produce(ctx: SimContext, phase: number, period: number): void {
     const recipe = recipeOf(ctx, i, producer);
     const needed = cycleWork(kind, recipe);
     const hands = workersNeededBy(ctx, i) === 0 ? 1 : staffOf(ctx, i);
-    const work = (b.work[i] as number) + hands + moreWork(ctx, recipe.output.good, hands);
+    const work = (b.work[i] as number) + wearTool(ctx, i, kind, hands, hands + moreWork(ctx, recipe.output.good, hands));
     if (work < needed) {
       b.work[i] = work;
       continue;
@@ -96,6 +107,8 @@ function produce(ctx: SimContext, phase: number, period: number): void {
     const out = recipe.output;
     stock.data[row + out.good] = (stock.data[row + out.good] as number) + out.units;
     enter(ctx, BOOK_MADE, out.good, out.units);
+    noteMade(ctx, out.good);
+    takeFromGround(ctx, i, kind, recipe);
   }
 }
 

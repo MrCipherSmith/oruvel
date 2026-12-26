@@ -12,7 +12,7 @@
 // Every other figure is the rules' own answer: how a knot stands and what holds it loose, what an
 // answer to Naveth takes on, what a sending brings, how many of the announced families find a place.
 
-import { loadTownSheet, type ContentDb, type KnotCondition, type MissionSpec, type TextKey } from "@rc/content";
+import { givesService, loadTownSheet, type ContentDb, type KnotCondition, type MissionSpec, type TextKey } from "@rc/content";
 import { RUIN_RUBBLE, type CareYear, type KnotAnswer, type SimView } from "@rc/sim-core";
 import type {
   CareSample, CrownSample, HandsSample, KnotSample, KnotState, OrderSample, OrderShare, ReasonLine, ShowMeTarget, StrandSample, TownSample, TreasurySample, WaveSample,
@@ -190,7 +190,7 @@ export function createTownReader({ view, content, mission, picture }: TownReader
         return {
           ask: { key: "council.ask.service", params: { percent: bound, service: { key: content.services[condition.service]?.nameKey ?? "" } } },
           now: { key: "council.now.percent", params: { value } }, figure: percentLine(value),
-          help: helpWith(() => bringer((kind) => kind.service === condition.service, first, "council.help.service")),
+          help: helpWith(() => bringer((kind) => givesService(kind, condition.service), first, "council.help.service")),
         };
       case "no_empty_larder":
         // The months count from the ledger of the months; a house that is empty now is where the next one is lost.
@@ -224,6 +224,11 @@ export function createTownReader({ view, content, mission, picture }: TownReader
           ask: { key: "council.ask.heard", params: { cords: condition.cords } }, now: { key: "council.now.heard", params: { value, target: bound } },
           figure: { key: "council.figure.heard", params: { value, target: bound } },
           help: helpWith(() => ({ key: hold === "notAsked" ? "council.help.heard.notAsked" : "council.help.heard.cords" })),
+        };
+      case "crafts_made":
+        return {
+          ask: { key: "council.ask.crafts", params: { kinds: bound, months: months(condition.months) } }, now: { key: "council.now.crafts", params: { value, target: bound } },
+          figure: { key: "council.figure.crafts", params: { value, target: bound } }, help: helpWith(() => ({ key: "council.help.crafts" })),
         };
     }
   };

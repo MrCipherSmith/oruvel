@@ -514,3 +514,6 @@ This repository starts from one commit, so the earlier steps are listed here onc
   says was never at the limit in careful play; a town that buys the hall in year 1 mostly comes back. Huts at 3 rings were measured and left out. One data row
   and views changed: save version 17 stays, the golden replay keeps its hashes.
 - The work paused with everything pushed; `docs/journal/handoff.md` says where each branch stands and in which order to go on.
+- Mission 6, first part, on `fix-/project-thread-icbzc0` (`D_hill_rules`): the rules of the copper hills that wait for no other mission. Copper beds run out and thickets grow back, a quarry wears down
+  tools and is slow without them, the School of cords uses a cord a round, the House of healing has beds, and the knot Many Crafts counts what was made in the town. Data, core, view, panel, Herald, crown, Almanac and
+  tests (`tests/scenarios/hills.test.ts`, `hills-panels.test.ts`). They are laid over a mission's set and no mission has them yet; missions 1 and 2 keep every hash. Save version 20 here, to be numbered anew when it is joined.

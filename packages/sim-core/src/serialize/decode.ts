@@ -12,6 +12,7 @@ import { createLists, createWide, listAt, listLength, unpackPaths } from "../ent
 import type { SlotLists } from "../entities/tables";
 import { WALKER_COLUMN_NAMES, createWalkerStore } from "../entities/walkers";
 import { GRID_LAYER_NAMES, MAX_MAP_SIDE, createGrid } from "../grid/grid";
+import { ticksPerMonth } from "../kernel/calendar";
 import { INITIAL_STORE_CAPACITY } from "../kernel/context";
 import { SimLoadError } from "../kernel/errors";
 import type { IntArray } from "../kernel/hash";
@@ -29,6 +30,7 @@ import {
 import { ORDER_NONE, ORDER_TAKEN, orderTermsFit } from "../systems/mission/order";
 import { decodeGuests } from "../systems/mission/guest-state";
 import { decodeFamilies } from "../systems/families/family-state";
+import { decodeHills } from "../systems/hills/hills-state";
 import { decodeKeepers } from "../systems/keepers/keeper-state";
 import { decodeVisitors } from "../systems/mission/visitor-state";
 import { WAVE_ANNOUNCED, WAVE_OVER, WAVE_WAITING } from "../systems/mission/wave";
@@ -738,6 +740,9 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   const keepers = decodeKeepers((systems as Record<string, unknown>)["keepers"], content);
   const families = decodeFamilies((systems as Record<string, unknown>)["families"], content, buildings, (section, columns, what) => readCells(section, Uint16Array, columns, buildings, what));
 
+  const hills = decodeHills((systems as Record<string, unknown>)["hills"], content, knotsOn, grid, resourceIds, savedGoods.length,
+    (tick / ticksPerMonth(content.calendar)) | 0, (index) => remapped(goodMap, savedGoods, index, "good"));
+
   // --- pending commands ---
   const pending = raw["pendingCommands"];
   if (!Array.isArray(pending)) bad("pendingCommands");
@@ -761,7 +766,7 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     townRules, taxStep, wageStep, maxFamilies, fullStoreYear,
     orderNext, orderStage, orderAsked, orderTaken, orderSent, orderValue, orderLastDay, waveFamilies, waveAtResidents, waveLeadMonths, waveStage, waveDay,
     floodWeights, ledgerThisYear, ledgerLastYear, allowedBuildings, allowedRoads, debtKinds, sectorOrder, sectorsOff, goals, councilSteps, councilQuestions, questionsAsked, annals, annalNow, bookNow, bookLast,
-    knotsOn, knotsTied, knotMonths, orderTerms, orderGoods, visitors, guests, keepers, families,
+    knotsOn, knotsTied, knotMonths, orderTerms, orderGoods, visitors, guests, keepers, families, hills,
     rng, grid, buildings, walkers, queue, pathQueue, undoPieces, freshRoads, stock, policy, serviceUntil, routes, traces,
     mapId: raw["mapId"] as string,
     missionId: raw["missionId"] as string,

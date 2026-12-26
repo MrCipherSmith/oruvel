@@ -11,7 +11,7 @@ import type { Command, GoalKind } from "@rc/sim-core";
 
 import type { LayerStep } from "./overview";
 import type { TextParams } from "./text/format";
-import type { CouncilPage, MakingSample, StoreSample, SwitchSample, TownSample } from "./town";
+import type { CouncilPage, GoodRoomSample, MakingSample, StoreSample, SwitchSample, TownSample } from "./town";
 
 /** The running speeds the time control offers; pause is separate (FR-TIME-01). */
 export type SpeedStep = 1 | 2 | 4;
@@ -446,6 +446,10 @@ export interface BuildingInspector extends InspectorCommon {
   readonly housesServed?: number;
   /** A building that makes goods: what goes in, what comes out, how far it is. */
   readonly making?: MakingSample;
+  /** What it uses up beside the inputs of a batch: a quarry its tools, a school its cords. */
+  readonly using?: GoodRoomSample;
+  /** What is left in the ground it works in, where that runs out. */
+  readonly ground?: ReasonLine;
   /** A store of a town that keeps many goods: each with its picture, against the room. It stands in place of `stock`. */
   readonly store?: StoreSample;
   /** Present where the steward may switch it off. */

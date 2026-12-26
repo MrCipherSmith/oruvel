@@ -8,12 +8,16 @@ import type { BuildingKindDef, ContentDb, MissionSpec, TextKey } from "@rc/conte
 import type { ProducerStock, SimView } from "@rc/sim-core";
 import type { GoodRoomSample, MakingSample, ReasonLine, StoreSample, SwitchSample } from "@rc/ui";
 
-import { craftWords } from "../refbook/craftFacts";
+import { craftWords, supplyWords } from "../refbook/craftFacts";
 import type { GoodPicture } from "./cityReadings";
 
 export interface TownBuildings {
   making(slot: number, kind: BuildingKindDef): MakingSample | undefined;
   store(slot: number, kind: BuildingKindDef): StoreSample | undefined;
+  /** What it uses up beside the inputs of a recipe: the tools of a quarry, the cords of a school. */
+  using(slot: number): GoodRoomSample | undefined;
+  /** What is left in the ground it works in, where that runs out. */
+  ground(slot: number): ReasonLine | undefined;
   switchOf(slot: number): SwitchSample | undefined;
   /** Why it stands idle, where this town knows more than the building's own report; null leaves the report as it is. */
   reason(slot: number, kind: BuildingKindDef, report: ReasonLine | null): ReasonLine | null;
@@ -33,6 +37,18 @@ export function createTownBuildings(view: SimView, content: ContentDb, mission: 
       if (now === null) return undefined;
       const recipe = kind.producer?.recipes[now.recipe];
       return { inputs: now.inputs.map(roomOf), output: roomOf(now.output), percent: now.progressPercent, batch: recipe?.output.units ?? 0, days: recipe?.cycleDays ?? 0 };
+    },
+    using(slot) {
+      const now = buildings.supplies(slot);
+      return now === null ? undefined : roomOf(now);
+    },
+    ground(slot) {
+      const now = buildings.producer(slot);
+      if (now === null || now.ground === null) return undefined;
+      const { left, yearly, low, growsBack } = now.ground;
+      const about = { good: { key: goodKey(now.output.good) }, units: left };
+      if (growsBack) return { key: "town.ground.grows", params: about };
+      return low ? { key: "town.ground.low", params: about } : { key: "town.ground.left", params: { ...about, years: { key: "town.ground.years", count: Math.floor(left / Math.max(1, yearly)) } } };
     },
     store(slot, kind) {
       const room = kind.storage?.capacity ?? kind.vendor?.stockRoom;
@@ -54,6 +70,13 @@ export function createTownBuildings(view: SimView, content: ContentDb, mission: 
       const craft = craftWords(view, content, slot, allowed);
       if (craft !== null) {
         return { key: `town.idle.${craft.why}`, params: { good: { key: craft.good }, help: craft.help }, ...(craft.building < 0 ? {} : { showMe: { select: { kind: "building", id: craft.building } } }) };
+      }
+      const supply = report?.key === "report.upkeep.missing" || report?.key === "report.service.withoutGoods" ? supplyWords(view, content, slot, allowed) : null;
+      if (supply !== null) {
+        return {
+          key: report?.key === "report.upkeep.missing" ? "town.hills.slowly" : "town.hills.plainly", params: { good: { key: supply.good }, percent: kind.producer?.upkeep?.withoutPercent ?? 0, help: supply.help },
+          ...(supply.building < 0 ? {} : { showMe: { select: { kind: "building", id: supply.building } } }),
+        };
       }
       if (report !== null) {
         // Hands are shared out on a page of their own: that is where a want of them is mended.

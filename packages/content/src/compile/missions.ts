@@ -5,6 +5,7 @@ import type {
   BuildingKindDef, CalendarDef, CouncilQuestionDef, CouncilQuestionsDef, CouncilStepDef, FloodDef, GoalDef, GoodDef, HousingDef, MissionSpec, PlanBuildingDef, PlanPlotDef,
   PlanRoadDef, ReferencePlanDef, RoadKindDef, WalkersDef,
 } from "../schema/types";
+import { givesService, isCraft } from "../schema/types";
 import type { FamiliesDef } from "../schema/families";
 import type { KeepersDef } from "../schema/keepers";
 import type { KnotCondition, StrandsDef, TownDef } from "../schema/town";
@@ -75,12 +76,12 @@ function compileGoal(raw: unknown, path: string, refs: MissionRefs): GoalDef {
 }
 
 /** What a knot asks must be something the mission's buildings can give (PRD FR-MISS-06, content test). */
-function knotFault(condition: KnotCondition, allowed: readonly BuildingKindDef[], paysItself: boolean, keepers: number): string | null {
+function knotFault(condition: KnotCondition, allowed: readonly BuildingKindDef[], paysItself: boolean, keepers: number, goods: readonly GoodDef[]): string | null {
   switch (condition.kind) {
     case "water_share":
       return allowed.some((b) => Math.max(b.water?.level ?? 0, b.carriedWaterLevel) >= condition.waterLevel) ? null : `no allowed building gives water level ${String(condition.waterLevel)}`;
     case "service_share":
-      return allowed.some((b) => b.service === condition.service) ? null : "no allowed building gives its service";
+      return allowed.some((b) => givesService(b, condition.service)) ? null : "no allowed building gives its service";
     case "no_empty_larder":
     case "food_in_store":
       return allowed.some((b) => b.storage !== null && b.storage.accepts.includes("food")) ? null : "no allowed building stores food";
@@ -88,6 +89,10 @@ function knotFault(condition: KnotCondition, allowed: readonly BuildingKindDef[]
       return paysItself ? null : "the Council pays this town's wages";
     case "keepers_heard":
       return keepers > 0 ? null : "no Keeper has arrived";
+    case "crafts_made": {
+      const made = new Set(allowed.flatMap((b) => b.producer?.recipes ?? []).map((recipe) => recipe.output.good).filter((good) => isCraft(goods[good] as GoodDef)));
+      return made.size >= condition.kinds ? null : `the allowed workshops make ${String(made.size)} crafts`;
+    }
     case "labour_in_balance":
       return null;
   }
@@ -343,7 +348,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   const allowedKinds = allowedBuildings.map((index) => refs.buildings[index] as BuildingKindDef);
   const keepers = compileArrived(doc["keepers"], `${path}.keepers`, refs.keepers, allowedKinds);
   knots.forEach((index, i) => {
-    const fault = knotFault((refs.strands as StrandsDef).knots[index]?.condition as KnotCondition, allowedKinds, !councilPaysWages, keepers.length);
+    const fault = knotFault((refs.strands as StrandsDef).knots[index]?.condition as KnotCondition, allowedKinds, !councilPaysWages, keepers.length, refs.goods);
     if (fault !== null) throw new ContentError(`${path}.knots[${String(i)}]`, `this knot can never be tied here: ${fault}`);
   });
   goals.forEach((goal, i) => {

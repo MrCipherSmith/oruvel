@@ -31,6 +31,10 @@
 // THE CAP. A house falls sick, by itself or from a neighbour, only while no more than
 // `maxSickPercent` of the lived-in houses would then be sick. Under ten homes that is none.
 //
+// BEDS (decision D_hill_rules). A working building with `beds` (the House of healing) takes in that many sick houses within the reach of its
+// round: those with the fewest days left first, then the lower slot, so that a bed is soon free again. Two such buildings
+// never count one house twice. A house with a bed counts two days down in one, and nobody leaves it when that is over.
+//
 // THE HEALER. The first visit to a sick house takes `visitSavesDays` off; what is left of the sickness
 // runs out with nobody leaving. Whether a healer came needs no mark: the care lasts longer than any
 // sickness (the content checks it), so a house still in care at the end has been visited. Where
@@ -41,9 +45,10 @@ import { mulDiv } from "../../kernel/fixed";
 import { chance, rngStreamIndex } from "../../kernel/rng";
 import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext } from "../../kernel/state";
-import { houseWater, kindOf } from "../city/rules";
+import { accessTileOf, houseWater, isWorking, kindOf } from "../city/rules";
 import { foodKindsHeld, sendAway } from "../housing/housing";
 import { boonNow } from "../keepers/boons";
+import { roadStepsFrom, stepsToFootprint } from "../walkers/round";
 import { ANNAL_FELL_SICK, ANNAL_LEFT_SICK, tally } from "../mission/annals";
 import { MISSION_LOST, MISSION_MOVED_ON, buildingAllowed, serviceAllowed } from "../mission/mission";
 
@@ -240,6 +245,44 @@ function recover(ctx: SimContext, slot: number, visited: boolean): void {
   sendAway(ctx, slot, left, ANNAL_LEFT_SICK);
 }
 
+/** Ids of the sick houses that have a bed today, and scratch for the roads around a House of healing. */
+let beds = new Int32Array(16);
+let steps = new Int16Array(0);
+let queue = new Int32Array(0);
+
+/** BEDS: shares the beds out among the first `count` of `sick`. Returns how many have one. */
+function fillBeds(ctx: SimContext, count: number): number {
+  const { buildings: b, grid } = ctx.state;
+  if (beds.length < count) beds = new Int32Array(count * 2);
+  let taken = 0;
+  for (let h = 0; h < b.highWater; h++) {
+    if (b.alive[h] !== 1) continue;
+    const { beds: places, patrol } = kindOf(ctx.content, b, h);
+    if (places === 0 || patrol === null || b.ruin[h] === RUIN_RUBBLE || !isWorking(ctx, h)) continue;
+    const tiles = grid.width * grid.height;
+    if (steps.length !== tiles) {
+      steps = new Int16Array(tiles);
+      queue = new Int32Array(tiles);
+    }
+    roadStepsFrom(ctx, accessTileOf(ctx, h), steps, queue);
+    for (let free = places; free > 0; free--) {
+      let best = -1;
+      for (let k = 0; k < count; k++) {
+        const house = resolveId(b, sick[k] as number);
+        if (house < 0 || (best >= 0 && (b.sickDays[house] as number) >= (b.sickDays[best] as number))) continue;
+        let given = false;
+        for (let i = 0; i < taken && !given; i++) given = beds[i] === sick[k];
+        if (given) continue;
+        const way = stepsToFootprint(steps, grid.width, grid.height, b.x[house] as number, b.y[house] as number, b.w[house] as number, b.h[house] as number, ctx.content.walkers.serviceRadius);
+        if (way >= 0 && way <= patrol.stepBudget) best = house;
+      }
+      if (best < 0) break;
+      beds[taken++] = idOfSlot(b, best);
+    }
+  }
+  return taken;
+}
+
 function sickDay(ctx: SimContext): void {
   const rules = ctx.content.townRisk?.health;
   if (rules === undefined) return;
@@ -254,6 +297,7 @@ function sickDay(ctx: SimContext): void {
     }
     sick[count++] = idOfSlot(b, i);
   }
+  const bedded = count === 0 ? 0 : fillBeds(ctx, count);
   for (let k = 0; k < count; k++) {
     const slot = resolveId(b, sick[k] as number);
     if (slot < 0 || b.sickDays[slot] === 0) continue;
@@ -267,9 +311,12 @@ function sickDay(ctx: SimContext): void {
     for (let i = 0; i < h; i++) seen = tryPassOn(ctx, slot, x + w, y + i, seen, rules.spreadPerThousand);
     for (let i = w - 1; i >= 0; i--) seen = tryPassOn(ctx, slot, x + i, y + h, seen, rules.spreadPerThousand);
     for (let i = h - 1; i >= 0; i--) seen = tryPassOn(ctx, slot, x - 1, y + i, seen, rules.spreadPerThousand);
-    const left = (b.sickDays[slot] as number) - 1;
+    let bed = false;
+    for (let i = 0; i < bedded && !bed; i++) bed = beds[i] === sick[k];
+    const days = b.sickDays[slot] as number;
+    const left = bed && days > 1 ? days - 2 : days - 1;
     b.sickDays[slot] = left;
-    if (left === 0) recover(ctx, slot, inCare(ctx, slot));
+    if (left === 0) recover(ctx, slot, bed || inCare(ctx, slot));
   }
 }
 

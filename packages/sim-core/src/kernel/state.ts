@@ -14,6 +14,7 @@ import type { GuestState } from "../systems/mission/guest-state";
 import type { FamilyState } from "../systems/families/family-state";
 import type { KeeperRow } from "../systems/keepers/keeper-state";
 import type { VisitorState } from "../systems/mission/visitor-state";
+import type { HillsState } from "../systems/hills/hills-state";
 import type { Derived } from "./derived";
 import type { RngState } from "./rng";
 
@@ -223,6 +224,8 @@ export interface SimState {
   keepers: KeeperRow[];
   /** Who of a house is a child, grown or old, and what the year counts (systems/families/family-state.ts); off in a town without the rule. */
   families: FamilyState;
+  /** What was taken from the ground, and when each craft was made last (systems/hills/hills-state.ts); empty in a town where neither counts. */
+  hills: HillsState;
   rng: RngState;
   grid: Grid;
   buildings: BuildingStore;

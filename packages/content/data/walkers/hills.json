@@ -1,0 +1,4 @@
+{
+  "_note": "The tutor (PRD 7.2 and 8.6), sent out by the School of cords. A set that has a tutor already keeps its own. Patrols like the healer and carries the cord of its round.",
+  "kinds": [{ "id": "tutor", "nameKey": "walker.tutor.name", "behaviour": "patrol" }]
+}

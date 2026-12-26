@@ -1,0 +1,8 @@
+{
+  "_note": "What runs out in the ground (PRD FR-PROD-05; decision D_hill_rules). All values are tunables. A resource that is not named here never runs out: clay, reeds and stone (PRD). perTile: units in an untouched tile of the map. copper_ore 60: a bed of 16 tiles holds 960, and one digging takes 120 a year with every hand, so a bed lasts one digging 8 years, about until the turn of mission 6. regrowMonths 0: ore does not grow. timber 12: a thicket of 30 tiles holds 360, six years for one camp at 60 a year even if nothing grew. regrowMonths 5: a tile that is not full gains one unit every five months, so 30 tiles give 60 a year back: one camp lives for ever, two do not. lowYears 1: a site is said to run low while less is left in its reach than it takes in a year of work, which is time enough to build the next one and its road.",
+  "lowYears": 1,
+  "kinds": [
+    { "resource": "copper_ore", "perTile": 60, "regrowMonths": 0 },
+    { "resource": "timber", "perTile": 12, "regrowMonths": 5 }
+  ]
+}

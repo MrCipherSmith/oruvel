@@ -22,7 +22,7 @@ export type {
   MissionView, PlacementAnswer, ReadonlyIntArray, RebuildAnswer, RoadStepAnswer, RouteAnswer, SimView, StartParameters, TroubleView, WalkersView,
 } from "./view";
 export type {
-  FamilyWaveAnswer, GoodFlowAnswer, GoodPolicyAnswer, KnotAnswer, LabourAnswer, MonthMoneyAnswer, ProducerAnswer, ProducerIdle, ProducerStock, RiseHold,
+  FamilyWaveAnswer, GoodFlowAnswer, GoodPolicyAnswer, GroundAnswer, KnotAnswer, LabourAnswer, MonthMoneyAnswer, ProducerAnswer, ProducerIdle, ProducerStock, RiseHold, SupplyAnswer,
   SectorAnswer, StampAnswer, StrandAnswer, TierTaxAnswer, TreasuryAnswer, WareOrderAnswer, WareOrderGood,
 } from "./town";
 export { CARE_KINDS } from "./care";

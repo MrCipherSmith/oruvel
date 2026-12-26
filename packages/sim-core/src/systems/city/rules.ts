@@ -42,6 +42,9 @@ export const BUILDING_REPORTS = [
   "report.producer.outputFull",
   "report.yard.nowhere",
   "report.wear.rubble",
+  "report.site.empty",
+  "report.upkeep.missing",
+  "report.service.withoutGoods",
 ] as const;
 export type BuildingReport = (typeof BUILDING_REPORTS)[number];
 export const REPORT_NONE = 0;
@@ -65,6 +68,11 @@ export const REPORT_OUTPUT_FULL = 13;
 export const REPORT_YARD_NOWHERE = 14;
 /** Said by rubble left by a collapse; `REPORT_RUBBLE` is what a fire leaves. */
 export const REPORT_RUBBLE_WORN = 15;
+
+/** Nothing is left in the ground in a site's reach / it works without tools / its rounds go out without what they use up. Answered from the state (systems/hills). */
+export const REPORT_SITE_EMPTY = 16;
+export const REPORT_NO_TOOLS = 17;
+export const REPORT_PLAIN_ROUNDS = 18;
 
 /** What a store does with a good (the side store `policy`); 0 = it takes it. */
 export const POLICY_TAKE = 0;

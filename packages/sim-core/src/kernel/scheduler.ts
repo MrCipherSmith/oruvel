@@ -33,6 +33,7 @@ import { councilQuestionSystem } from "../systems/mission/question";
 import { councilStepsSystem } from "../systems/mission/steps";
 import { troubleMonthSystem } from "../systems/mission/trouble";
 import { familiesDaySystem } from "../systems/families/days";
+import { groundMonthSystem } from "../systems/hills/ground";
 import { keepersMonthSystem } from "../systems/keepers/reckoning";
 import { visitorsDaySystem } from "../systems/mission/visitors";
 import { waveFamiliesSystem } from "../systems/mission/wave";
@@ -133,14 +134,15 @@ const roadsAgeSystem: SystemDef<SimContext> = { id: "roads.age", cadence: "daily
  *  25. wear.rise         monthly, staggered by building slot buildings wear; at the cap one may come down
  *  26. health.check      monthly, staggered by building slot houses without a healer may fall sick
  *  27. farm.grow         daily, staggered by building slot   plots are sown, grow and are cut
- *  28. goods.produce     daily, staggered by building slot   producers work a day; what they made is carted from the same day on (town rules only)
- *  29. paths.serve       every tick                          waiting path requests, within the tick's budget
- *  30. patrol.send       daily, staggered by building slot   buildings send their patrol walker
- *  31. cartage.send      daily, staggered by building slot   plots send carters, stalls their buyer, producers and goods yards their carters
- *  32. walkers.move      every tick                          walkers take their routes, advance, serve and hand over
- *  33. council.steps     every tick                          the steps of the mission the town has reached are paid, each once
- *  34. mission.check     every tick                          goals are counted; the tick they all hold is the victory
- *  35. flood.level       every tick, last                    the water takes the level of the NEXT tick
+ *  28. ground.month      first tick of a month               a thicket that was cut grows back by a unit in its months (content with data/deposits.json only)
+ *  29. goods.produce     daily, staggered by building slot   producers work a day; what they made is carted from the same day on (town rules only)
+ *  30. paths.serve       every tick                          waiting path requests, within the tick's budget
+ *  31. patrol.send       daily, staggered by building slot   buildings send their patrol walker
+ *  32. cartage.send      daily, staggered by building slot   plots send carters, stalls their buyer, producers and goods yards their carters
+ *  33. walkers.move      every tick                          walkers take their routes, advance, serve and hand over
+ *  34. council.steps     every tick                          the steps of the mission the town has reached are paid, each once
+ *  35. mission.check     every tick                          goals are counted; the tick they all hold is the victory
+ *  36. flood.level       every tick, last                    the water takes the level of the NEXT tick
  *
  * A patrol walker sent in a tick therefore chooses its first direction in that same tick,
  * and a path request made in a tick is answered from the next tick on. New systems are
@@ -194,6 +196,7 @@ export const SYSTEM_ORDER: readonly SystemDef<SimContext>[] = [
   wearRiseSystem,
   healthCheckSystem,
   farmGrowSystem,
+  groundMonthSystem,
   goodsProduceSystem,
   pathServeSystem,
   patrolSendSystem,

@@ -10,6 +10,7 @@
 //   - `roundOf`: a patrol building's round in numbers, the ground it can look after, and how
 //     much of that its last rounds passed.
 
+import { givesService } from "@rc/content";
 import type { BuildingKindDef, ContentDb, TextKey } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 import type { BookTopic, TextParams } from "@rc/ui";
@@ -39,7 +40,7 @@ export function watchPosts(view: SimView, content: ContentDb, service: number = 
   for (let slot = 0; slot < buildings.slots; slot++) {
     if (buildings.alive[slot] !== 1 || buildings.ruin[slot] === RUBBLE) continue;
     const kind = content.buildings[buildings.kind[slot] ?? -1];
-    if (kind?.patrol != null && kind.service === service) posts.push(slot);
+    if (kind?.patrol != null && givesService(kind, service)) posts.push(slot);
   }
   return posts;
 }
@@ -112,7 +113,7 @@ export function bookTopicOf(kind: BuildingKindDef, content: ContentDb): BookTopi
     if (kind.producer !== null && kind.producer !== undefined) return "crafts";
     if (kind.role === "storage" && !(kind.storage?.accepts.includes("food") ?? true)) return "crafts";
     if (content.townRisk !== null && kind.service >= 0 && kind.service === content.townRisk.wear.service) return "wear";
-    if (content.townRisk !== null && kind.service >= 0 && kind.service === content.town.healService) return "health";
+    if (content.townRisk !== null && givesService(kind, content.town.healService)) return "health";
     if (kind.role === "service_post" && kind.service !== content.risk.fireService) return "services";
   }
   if (kind.water !== null) return "water";

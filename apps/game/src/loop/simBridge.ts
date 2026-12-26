@@ -695,6 +695,8 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     const donkey = buildings.packAnimal[slot] === 1;
     const making = town?.making(slot, kind);
     const store = town?.store(slot, kind);
+    const using = town?.using(slot);
+    const ground = town?.ground(slot);
     const switched = town?.switchOf(slot);
     // Nobody sets out from a building that is switched off.
     const round = (switched?.off ?? null) === null ? roundOf(view, content, slot) : null;
@@ -702,7 +704,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       slot: "building", titleKey: kind.nameKey, reason,
       actions: [...(switched === undefined || switched.off === "sector" ? [] : [switched.off === null ? "switchOff" as const : "switchOn" as const]), ...turnAction(kind), "demolish"],
       ...(town === null || kind.water !== null ? {} : { purposeKey: purposeKeyOf(kind.nameKey) }),
-      ...(making === undefined ? {} : { making }), ...(store === undefined ? {} : { store }), ...(switched === undefined ? {} : { switch: switched }),
+      ...(making === undefined ? {} : { making }), ...(using === undefined ? {} : { using }), ...(ground === undefined ? {} : { ground }), ...(store === undefined ? {} : { store }), ...(switched === undefined ? {} : { switch: switched }),
       ...(content.town !== null && buildings.kind[slot] === content.town.taxHall ? { page: "treasury" as const } : caresFor(kind) ? { page: "care" as const } : content.town !== null && kind.storage !== null ? { page: "stores" as const } : {}), ...fireOf(slot), ...wearOf(slot), ...water,
       ...(round === null && cut === null && !inTheStreet && !donkey ? {} : {
         notes: [

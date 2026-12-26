@@ -1,0 +1,4 @@
+{
+  "_note": "The knot of a town that lives by its hands (PRD FR-MISS-06 and 7.9; decision D_hill_rules). src/hillsSet.ts hangs it on its strand behind the knots that are there; missions 1 and 2 do not have it. Many Crafts, on Hearth: at least 5 different crafted goods or luxuries were made in the town in the last 10 months, a whole year. 5 and 10 are the PRD's values and tunables. In the copper hills the likely five are baskets, pottery, tools, lamp oil and linen; a good that was bought does not count.",
+  "knots": [{ "strand": "hearth", "id": "many_crafts", "nameKey": "knot.many_crafts.name", "condition": { "kind": "crafts_made", "kinds": 5, "months": 10 } }]
+}

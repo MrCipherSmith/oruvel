@@ -6,6 +6,7 @@ import type { SavedCells, SavedPaths } from "../entities/tables";
 import type { IntArray } from "../kernel/hash";
 import type { SavedGuests } from "../systems/mission/guest-state";
 import type { SavedFamilies } from "../systems/families/family-state";
+import type { SavedHills } from "../systems/hills/hills-state";
 import type { SavedKeepers } from "../systems/keepers/keeper-state";
 import type { SavedVisitors } from "../systems/mission/visitor-state";
 
@@ -112,7 +113,11 @@ import type { SavedVisitors } from "../systems/mission/visitor-state";
 //     list of their names, the people of each house by year of life and who of them seeks a home, as non-zero cells, and the four words the
 //     rule draws from. A version 18 save gets the section of a town without the rule, and a pending
 //     "raiseFamilies" cannot be in it (packages/save/src/migrations/v18_to_v19.ts).
-export const SAVE_VERSION = 19;
+// 20  What runs out in the ground, and the crafts of a town (decision D_hill_rules): the section `systems.hills`, pairs of tile and
+//     units left for the tiles that are no longer full, and for each good the month it was made last. A version 19 save gets both
+//     empty: no mission had them (packages/save/src/migrations/v19_to_v20.ts). The tool in hand of a quarry is in the building column
+//     `timer`, and what a round took with it in the walker column `goodPlusOne`, which every version has.
+export const SAVE_VERSION = 20;
 
 /** Columns or layers by name. Every array of one table has the same length. */
 export type ArrayTable = Record<string, IntArray>;
@@ -304,6 +309,8 @@ export interface SaveDoc {
     keepers: SavedKeepers;
     /** Families and ages (systems/families/family-state.ts). */
     families: SavedFamilies;
+    /** The ground and the crafts (systems/hills/hills-state.ts). */
+    hills: SavedHills;
   };
   /** Commands that were queued and not yet applied when the save was taken. */
   pendingCommands: Command[];

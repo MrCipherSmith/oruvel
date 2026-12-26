@@ -18,6 +18,7 @@ import { QUESTION_FIELDS, readCouncilQuestions } from "../systems/mission/questi
 import { readCouncilSteps } from "../systems/mission/steps";
 import { readGuests } from "../systems/mission/guest-state";
 import { readFamilies } from "../systems/families/family-state";
+import { startHills } from "../systems/hills/hills-state";
 import { readKeepers } from "../systems/keepers/keeper-state";
 import { readVisitors } from "../systems/mission/visitor-state";
 import { readFamilyWave } from "../systems/mission/wave";
@@ -208,6 +209,7 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     guests: readGuests(content, mission, visitors),
     keepers: readKeepers(content, mission),
     families: readFamilies(content, mission, seed | 0, INITIAL_STORE_CAPACITY),
+    hills: startHills(content, knotsOn),
     rng: createRngState(seed | 0),
     grid,
     buildings: createBuildingStore(INITIAL_STORE_CAPACITY),

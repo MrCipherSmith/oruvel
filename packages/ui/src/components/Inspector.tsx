@@ -130,6 +130,8 @@ function BuildingSlot({ data }: { readonly data: BuildingInspector }) {
         </p>
       )}
       {data.making === undefined ? null : <Making making={data.making} />}
+      {data.using === undefined ? null : <div class={styles.making} data-testid="inspector-using"><Room room={data.using} /></div>}
+      {data.ground === undefined ? null : <p class={styles.row} data-value="ground">{t(data.ground.key, data.ground.params)}</p>}
       {data.store === undefined ? null : <Store store={data.store} />}
       {data.workers?.need === 0 ? null : (
         <p class={styles.row} data-value="workers">

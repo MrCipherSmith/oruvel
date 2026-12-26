@@ -64,7 +64,8 @@
 // which all of them hold it records the victory and reports it once. The player then
 // answers with "continueMission": stay and govern (the city plays on without goals) or
 // move on.
-import type { ContentDb, MissionDef } from "@rc/content";
+import { givesService } from "@rc/content";
+import type { BuildingKindDef, ContentDb, MissionDef } from "@rc/content";
 import type { ContinueMissionCommand } from "../../api/commands";
 import { tickAtDate, ticksPerYear } from "../../kernel/calendar";
 import { SimLoadError } from "../../kernel/errors";
@@ -376,7 +377,7 @@ export function buildingAllowed(state: SimState, kindIndex: number): boolean {
 /** True when the city may place a building that sends out a walker with a service: only then does the trouble it stands against exist. */
 export function serviceAllowed(ctx: SimContext, service: number): boolean {
   const kinds = ctx.content.buildings;
-  for (let k = 0; k < kinds.length; k++) if (kinds[k]?.service === service && buildingAllowed(ctx.state, k)) return true;
+  for (let k = 0; k < kinds.length; k++) if (givesService(kinds[k] as BuildingKindDef, service) && buildingAllowed(ctx.state, k)) return true;
   return false;
 }
 

@@ -21,6 +21,7 @@
 //                      year is whole when the town stood at its first day;
 //   keepers_heard      every Keeper who has arrived has asked at least once in this town and has so many cords.
 //                      The value is the number of them who have, the bound the number who have arrived.
+//   crafts_made        so many different crafts were made here within the last months (systems/hills/crafts.ts).
 // The third and the sixth are read from the annals, so nothing else is kept for them.
 //
 // The same function answers the view, so the page, the check and the goal say one thing: what
@@ -34,6 +35,7 @@ import { emptyCensus, larderHasFood, takeCensus } from "../city/census";
 import type { Census } from "../city/census";
 import { houseWater, kindOf } from "../city/rules";
 import type { KeeperRow } from "../keepers/keeper-state";
+import { craftsMade } from "../hills/crafts";
 import { monthsAllFed, yearsInGain } from "./annals";
 import { MISSION_LOST, MISSION_MOVED_ON, unitsInStores } from "./mission";
 
@@ -56,11 +58,13 @@ export type KnotHold =
   | "gain"
   /** A Keeper has not asked yet / has too few cords. */
   | "notAsked"
-  | "cords";
+  | "cords"
+  /** Too few different crafts were made here lately. */
+  | "crafts";
 
 export interface KnotStand {
   readonly holds: boolean;
-  /** The live value and its bound: percent, months, years or Keepers. At least the bound is asked for, at most it for "labour_in_balance". */
+  /** The live value and its bound: percent, months, years, Keepers or crafts. At least the bound is asked for, at most it for "labour_in_balance". */
   readonly value: number;
   readonly bound: number;
   /** Null while the condition holds. */
@@ -166,6 +170,8 @@ export function knotStand(ctx: SimContext, knot: number): KnotStand {
       return town.residents === 0 ? { ...NOBODY, bound: content.labour.unemploymentWarnPercent } : balance(ctx, town);
     case "years_in_gain":
       return atLeast(yearsInGain(ctx, condition.years), condition.years, "gain");
+    case "crafts_made":
+      return town.residents === 0 ? { ...NOBODY, bound: condition.kinds } : atLeast(craftsMade(ctx, condition.months).length, condition.kinds, "crafts");
     case "keepers_heard":
       return town.residents === 0 ? { ...NOBODY, bound: state.keepers.length } : heard(state.keepers, condition.cords);
   }

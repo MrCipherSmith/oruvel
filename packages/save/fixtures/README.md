@@ -37,6 +37,8 @@ saves players have.
 | `v19-scripted-city.rcsave` | 19 | `pnpm --filter @rc/save fixture` | the same city as at version 18. Mission 1 has no families and ages: the new section is off and empty |
 | `v19-mission-2.rcsave` | 19 | `pnpm --filter @rc/settler own-caravan-scenes`, then `pnpm --filter @rc/save fixture mission-2 --from <folder>/own-bought.rcsave` | the same kind of town of mission 2 as at version 18. It is in its third year, so the offer to raise its own does not stand yet |
 | `v19-families-mission-2.rcsave` | 19 | `pnpm --filter @rc/settler families-scenes`, then `pnpm --filter @rc/save fixture families-mission-2 --from <folder>/fam-raised.rcsave` | a won town of mission 2 that raises its own, at the turn of year 9: 760 residents, 137 of them children and 137 old, children born here, and 8 grown people who look for a home |
+| `v20-scripted-city.rcsave` | 20 | `pnpm --filter @rc/save fixture` | the same city as at version 19. Nothing in its ground runs out: the new section is empty |
+| `v20-mission-2.rcsave` | 20 | `pnpm --filter @rc/settler own-caravan-scenes`, then `pnpm --filter @rc/save fixture mission-2 --from <folder>/own-bought.rcsave` | the same kind of town of mission 2 as at version 19. No mission of the game has the rules of the hills yet, so no file can hold a used bed; `tests/scenarios/hills.test.ts` saves and loads towns that have them |
 
 All of it is this project's own: a map and a list of orders written for this purpose.
 

@@ -88,7 +88,7 @@ describe("scheduler", () => {
       "discontent.month", "knots.month", "wave.families", "families.day", "migration.send",
       "housing.evaluate", "fire.risk",
       "wear.rise",
-      "health.check", "farm.grow", "goods.produce", "paths.serve", "patrol.send", "cartage.send", "walkers.move", "council.steps",
+      "health.check", "farm.grow", "ground.month", "goods.produce", "paths.serve", "patrol.send", "cartage.send", "walkers.move", "council.steps",
       "mission.check", "flood.level",
     ]);
     expect(new Set(ids).size).toBe(ids.length);

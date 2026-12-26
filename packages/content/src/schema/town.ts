@@ -36,6 +36,47 @@ export interface RecipeDef {
   readonly output: GoodAmountDef;
 }
 
+/** Tools a site wears down while it works (PRD 8.3; decision D_hill_rules). No input of a cycle: without them it works on, slowly. */
+export interface UpkeepDef {
+  /** Index into `ContentDb.goods`. */
+  readonly good: number;
+  /** Units worn down in a year of work with every hand. */
+  readonly perYear: number;
+  /** Units it keeps in hand. */
+  readonly room: number;
+  /** Share of its pace that is left while it has none. */
+  readonly withoutPercent: number;
+}
+
+/** What a service post uses up with every round (PRD 8.3; decision D_hill_rules). */
+export interface ConsumesDef {
+  /** Index into `ContentDb.goods`. */
+  readonly good: number;
+  readonly units: number;
+  /** Units it keeps in hand. */
+  readonly room: number;
+  /** Index into `ContentDb.services`: what a round gives that set out without the good, in place of the post's own service. */
+  readonly without: number;
+}
+
+/** What lies in the ground of one tile of a resource, and how it grows back (PRD FR-PROD-05; decision D_hill_rules). */
+export interface DepositDef {
+  /** Resource id as maps name it; also the id of the good. A resource without an entry never runs out. */
+  readonly resource: string;
+  /** Index into `ContentDb.goods`. */
+  readonly good: number;
+  /** Units in an untouched tile. */
+  readonly perTile: number;
+  /** A tile that is not full gains one unit every so many months, unless a building covers it; 0 = never. */
+  readonly regrowMonths: number;
+}
+
+export interface DepositsDef {
+  /** A site is said to run low while less is left in its reach than it takes in so many years. */
+  readonly lowYears: number;
+  readonly kinds: readonly DepositDef[];
+}
+
 export interface ProducerDef {
   /** The first is the default (PRD FR-PROD-07). */
   readonly recipes: readonly RecipeDef[];
@@ -43,6 +84,8 @@ export interface ProducerDef {
   readonly inputRoom: number;
   /** Units it holds of what it made. */
   readonly outputRoom: number;
+  /** Null for a building that wears no tools. */
+  readonly upkeep: UpkeepDef | null;
   readonly carters: number;
   /** Index into `ContentDb.walkers.kinds`. */
   readonly carterWalker: number;
@@ -153,7 +196,9 @@ export type KnotCondition =
   /** The purse grew in each of the last `years` whole years. */
   | { readonly kind: "years_in_gain"; readonly years: number }
   /** Every Keeper who has arrived has asked at least once and has `cords` or more. */
-  | { readonly kind: "keepers_heard"; readonly cords: number };
+  | { readonly kind: "keepers_heard"; readonly cords: number }
+  /** At least `kinds` different crafted goods or luxuries were made in the town in the last `months` months. */
+  | { readonly kind: "crafts_made"; readonly kinds: number; readonly months: number };
 
 export interface StrandDef {
   readonly id: string;

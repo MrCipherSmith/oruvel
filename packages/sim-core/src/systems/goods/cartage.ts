@@ -50,7 +50,7 @@
 //
 // "cartage.send" looks at every plot that holds goods, every stall, producer and goods yard
 // once a day, staggered by building slot.
-import type { BuildingKindDef, RecipeDef } from "@rc/content";
+import type { BuildingKindDef } from "@rc/content";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { idOfSlot, resolveId } from "../../entities/stores";
 import { wideRowSum } from "../../entities/tables";
@@ -68,6 +68,7 @@ import {
 import { isUsedBy } from "../housing/housing";
 import { offeringAsked } from "../keepers/offering";
 import { keeperOf } from "../keepers/tended";
+import { needAt, needRoom } from "../hills/needs";
 import { recipeOf, unitsHeld } from "./production";
 import { WALKER_BUY, WALKER_CART, sendOnRoute } from "../walkers/tasks";
 
@@ -202,17 +203,12 @@ export function homeDoor(ctx: SimContext, slot: number, from: number): number {
   return routeOnRoads(roads, ctx.state.grid, from, home, route, false) === ROUTE_NONE ? nearestDoor(ctx, slot, from) : home;
 }
 
-/** Units of a good a workshop can still lay into its input room; 0 for a good its recipe does not use. */
+/** Units of a good a workshop, a quarry or a post can still lay by for its own use (systems/hills/needs.ts); 0 for a good it does not want. */
 export function workshopRoom(ctx: SimContext, slot: number, good: number): number {
-  const producer = kindOf(ctx.content, ctx.state.buildings, slot).producer;
-  if (producer === null) return 0;
-  const inputs = recipeOf(ctx, slot, producer).inputs;
-  for (let i = 0; i < inputs.length; i++) {
-    if ((inputs[i] as RecipeDef["output"]).good !== good) continue;
-    const room = producer.inputRoom - unitsHeld(ctx, slot, good);
-    return room > 0 ? room : 0;
-  }
-  return 0;
+  const all = needRoom(ctx, slot, good);
+  if (all === 0) return 0;
+  const room = all - unitsHeld(ctx, slot, good);
+  return room > 0 ? room : 0;
 }
 
 /** Units of a good that carters are bringing to a building. */
@@ -227,16 +223,16 @@ export function underWayTo(ctx: SimContext, slot: number, good: number): number 
   return units;
 }
 
-/** Units of a good a workshop asks for now (FR-PROD-04); 0 while enough lies there or is on the way. */
+/** Units of a good a workshop, a quarry or a post asks for now (FR-PROD-04); 0 while enough lies there or is on the way. */
 export function unitsAsked(ctx: SimContext, slot: number, good: number): number {
   const town = ctx.content.town;
-  const producer = kindOf(ctx.content, ctx.state.buildings, slot).producer;
-  if (town === null || producer === null) return 0;
+  if (town === null) return 0;
   const room = workshopRoom(ctx, slot, good);
   if (room === 0) return 0;
   const left = room - underWayTo(ctx, slot, good);
   // What is there and on the way, against the share of the room at which it asks.
-  return (producer.inputRoom - left) * 100 <= producer.inputRoom * town.askAtPercent && left > 0 ? left : 0;
+  const all = needRoom(ctx, slot, good);
+  return (all - left) * 100 <= all * town.askAtPercent && left > 0 ? left : 0;
 }
 
 /**
@@ -432,9 +428,9 @@ export function spareInStores(ctx: SimContext, good: number): number {
   let spare = 0;
   for (let i = 0; i < b.highWater; i++) {
     if (b.alive[i] !== 1) continue;
-    const { storage, producer, vendor } = kindOf(content, b, i);
-    if ((storage === null && producer === null && vendor === null) || !isWorking(ctx, i)) continue;
-    if (producer !== null) spare -= unitsAsked(ctx, i, good);
+    const { storage, producer, vendor, consumes } = kindOf(content, b, i);
+    if ((storage === null && producer === null && vendor === null && consumes === null) || !isWorking(ctx, i)) continue;
+    if (producer !== null || consumes !== null) spare -= unitsAsked(ctx, i, good);
     else if (vendor !== null) spare -= accepts(vendor.sells, category) && worthTheWay(ctx, i, good) ? loadOf(ctx, i, good) : 0;
     else for (let g = 0; g < stock.width; g++) if (category === "food" ? content.goods[g]?.category === "food" : g === good) spare += unitsHeld(ctx, i, g);
   }
@@ -489,11 +485,7 @@ function planDelivery(ctx: SimContext, owner: number, from: number, atHome: bool
   if (kindOf(ctx.content, ctx.state.buildings, owner).storage?.carters === 0) return planOffering(ctx, owner, from, start);
   /** The first good a workshop asks for that the yard holds, or -1. */
   const askedOf = (slot: number): number => {
-    const producer = kindOf(ctx.content, ctx.state.buildings, slot).producer;
-    if (producer === null) return -1;
-    const inputs = recipeOf(ctx, slot, producer).inputs;
-    for (let i = 0; i < inputs.length; i++) {
-      const good = (inputs[i] as RecipeDef["output"]).good;
+    for (let i = 0, good = needAt(ctx, slot, 0); good >= 0; good = needAt(ctx, slot, ++i)) {
       if (unitsHeld(ctx, owner, good) > 0 && unitsAsked(ctx, slot, good) > 0) return good;
     }
     return -1;

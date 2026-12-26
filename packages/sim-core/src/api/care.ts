@@ -3,6 +3,7 @@
 //
 // The counts of a year are read from the annals and the running month, so they are the same after a
 // load. A town from a save older than a count has 0 for the months before.
+import { givesService } from "@rc/content";
 import { RUIN_RUBBLE } from "../entities/buildings";
 import { NO_ENTITY, idOfSlot } from "../entities/stores";
 import { monthsPerYear, ticksPerMonth } from "../kernel/calendar";
@@ -115,7 +116,7 @@ function coverOf(ctx: SimContext, care: CareKind, service: number): CoverAnswer 
   for (let i = 0; i < b.highWater; i++) {
     if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE) continue;
     const kind = kindOf(content, b, i);
-    if (kind.service === service && isWorking(ctx, i)) posts++;
+    if (givesService(kind, service) && isWorking(ctx, i)) posts++;
     let need = 0;
     let isMarked = false;
     let isMissed = false;

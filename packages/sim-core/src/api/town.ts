@@ -5,6 +5,7 @@
 // `treasury` and `labour` were filled by the rules of line 1, the answers for producers and
 // goods by those of line 2, those for strands, the order and the wave by line 3. In a town without
 // town rules they say "nothing" (null or an empty list). A name stays; what is new comes at the end.
+import type { RecipeDef } from "@rc/content";
 import { RUIN_RUBBLE } from "../entities/buildings";
 import { idOfSlot } from "../entities/stores";
 import { dateAtTick } from "../kernel/calendar";
@@ -17,6 +18,11 @@ import {
   POLICY_EMPTY, POLICY_LIMIT, POLICY_REFUSE, acceptsCategory, dayOfTick, hasRoadAccess, isSwitchedOff, kindOf, policyOf, staffOf, workersAskedBy, workersNeededBy,
 } from "../systems/city/rules";
 import { BOOK_BROUGHT, BOOK_BURNT, BOOK_CLEARED, BOOK_MADE, BOOK_SOLD, BOOK_USED, booked, unitsInTown } from "../systems/goods/book";
+import { missingNeed } from "../systems/goods/supply";
+import { depositOf, leftFor, lowMark, yearlyTake } from "../systems/hills/ground";
+import { hasTool } from "../systems/hills/upkeep";
+import { craftsMade } from "../systems/hills/crafts";
+import type { CraftAnswer } from "../systems/hills/crafts";
 import { cycleWork, missingInput, producerIdle, recipeOf, unitsHeld } from "../systems/goods/production";
 import type { ProducerIdle } from "../systems/goods/production";
 import { stampAt, stampOf } from "../systems/desirability/desirability";
@@ -126,6 +132,25 @@ export interface ProducerStock {
   readonly room: number;
 }
 
+/** The ground a site works in, where it runs out (systems/hills/ground.ts). */
+export interface GroundAnswer {
+  /** Units left in its reach, and what it takes in a year with every hand. */
+  readonly left: number;
+  readonly yearly: number;
+  /** True while less is left than `deposits.lowYears` years take. */
+  readonly low: boolean;
+  /** True where it comes back by itself, as in a thicket. */
+  readonly growsBack: boolean;
+}
+
+/** What a building uses up beside the inputs of a recipe: the tools of a quarry, the cords of the School (systems/hills/needs.ts). */
+export interface SupplyAnswer extends ProducerStock {
+  /** False while it works without: slowly, or with the plainer service. */
+  readonly enough: boolean;
+  /** While none lies there: why no yard and no maker brings it; null when a load can come. */
+  readonly block: InputBlockAnswer | null;
+}
+
 /** A building that makes goods (line 2). */
 export interface ProducerAnswer {
   /** Index into the kind's `producer.recipes`. */
@@ -134,6 +159,8 @@ export interface ProducerAnswer {
   readonly progressPercent: number;
   readonly inputs: readonly ProducerStock[];
   readonly output: ProducerStock;
+  /** Null where the ground never runs out. */
+  readonly ground: GroundAnswer | null;
   /** Null while it works. */
   readonly idle: ProducerIdle | null;
   /** The good it lacks, as an index into ContentDb.goods; -1 unless it stands still for "noInput". */
@@ -202,6 +229,8 @@ export interface KnotAnswer {
   /** Tied, but coming loose; and the monthly checks left until it is (0 while it is not frayed). */
   readonly frayed: boolean;
   readonly monthsLeft: number;
+  /** For a knot that asks for crafts, those that count now; else empty. */
+  readonly crafts: readonly CraftAnswer[];
 }
 
 /** One strand of the crown (line 3). */
@@ -372,6 +401,26 @@ export function labourAnswer(ctx: SimContext): LabourAnswer {
 
 // ------------------------------------------------ line 2 fills these (systems/goods/)
 
+function groundAnswer(ctx: SimContext, slot: number, recipe: RecipeDef): GroundAnswer | null {
+  const kind = kindOf(ctx.content, ctx.state.buildings, slot);
+  const deposit = depositOf(ctx, kind);
+  if (deposit === null) return null;
+  const left = leftFor(ctx, slot, kind);
+  return { left, yearly: yearlyTake(ctx, recipe), low: left < lowMark(ctx, recipe), growsBack: deposit.regrowMonths > 0 };
+}
+
+/** What the quarry or the post in a slot uses up; null for a building that needs nothing like that, and for rubble. */
+export function supplyAnswer(ctx: SimContext, slot: number, blockOf: (slot: number) => InputBlockAnswer | null): SupplyAnswer | null {
+  const b = ctx.state.buildings;
+  const kind = kindOf(ctx.content, b, slot);
+  const upkeep = kind.producer?.upkeep ?? null;
+  const need = upkeep ?? kind.consumes;
+  if (need === null || b.ruin[slot] === RUIN_RUBBLE) return null;
+  const units = unitsHeld(ctx, slot, need.good);
+  const enough = upkeep !== null ? hasTool(ctx, slot, upkeep, staffOf(ctx, slot)) : units >= (kind.consumes?.units ?? 0);
+  return { good: need.good, units, room: need.room, enough, block: missingNeed(ctx, slot) === need.good ? blockOf(slot) : null };
+}
+
 /** The producer in a slot, or null when the building there makes nothing or is rubble. */
 export function producerAnswer(ctx: SimContext, slot: number, blockOf: (slot: number, idle: ProducerIdle | null) => ProducerAnswer["block"]): ProducerAnswer | null {
   const b = ctx.state.buildings;
@@ -385,6 +434,7 @@ export function producerAnswer(ctx: SimContext, slot: number, blockOf: (slot: nu
     progressPercent: (((b.work[slot] as number) * 100) / cycleWork(kind, recipe)) | 0,
     inputs: recipe.inputs.map((input) => ({ good: input.good, units: unitsHeld(ctx, slot, input.good), room: producer.inputRoom })),
     output: { good: recipe.output.good, units: unitsHeld(ctx, slot, recipe.output.good), room: producer.outputRoom },
+    ground: groundAnswer(ctx, slot, recipe),
     idle,
     waitsFor: idle === "noInput" ? missingInput(ctx, slot, recipe) : -1,
     block: blockOf(slot, idle),
@@ -421,6 +471,11 @@ export function goodsBookAnswer(ctx: SimContext): GoodFlowAnswer[] {
 
 // ------------------------------------------------ line 3 fills these (systems/mission/)
 
+function craftsOf(ctx: SimContext, knot: number): CraftAnswer[] {
+  const condition = ctx.content.strands?.knots[knot]?.condition;
+  return condition?.kind === "crafts_made" ? craftsMade(ctx, condition.months) : [];
+}
+
 /** The strands of the crown with the knots this mission has, in the order of the data; empty in a mission without knots. */
 export function strandAnswers(ctx: SimContext): StrandAnswer[] {
   const { state, content } = ctx;
@@ -438,6 +493,7 @@ export function strandAnswers(ctx: SimContext): StrandAnswer[] {
         value, bound, atMost: rules.knots[knot]?.condition.kind === "labour_in_balance", hold,
         house: house < 0 ? -1 : idOfSlot(state.buildings, house),
         frayed: tied && months > 0, monthsLeft: tied && months > 0 ? rules.looseMonths - months : 0,
+        crafts: craftsOf(ctx, knot),
       });
     }
     return { strand, tied: knotsTiedOn(ctx, strand), knots };

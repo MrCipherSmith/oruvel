@@ -159,6 +159,27 @@ export interface HouseSickEvent {
   readonly spreadFrom: number;
 }
 
+/** What is left in the reach of a site is less than it takes in the time the data names (`deposits.lowYears`). Told once for each site. */
+export interface SiteLowEvent {
+  readonly kind: "siteLow";
+  readonly id: number;
+  readonly x: number;
+  readonly y: number;
+  /** Index into ContentDb.goods. */
+  readonly good: number;
+  readonly left: number;
+}
+
+/** A site has taken its last whole cycle out of the ground. */
+export interface SiteEmptyEvent {
+  readonly kind: "siteEmpty";
+  readonly id: number;
+  readonly x: number;
+  readonly y: number;
+  /** Index into ContentDb.goods. */
+  readonly good: number;
+}
+
 /** The sickness of a house is over. `healed`: a healer came in its time; else `left` people leave. */
 export interface HouseWellEvent {
   readonly kind: "houseWell";
@@ -644,6 +665,8 @@ export type SimEvent =
   | BuildingCollapsedEvent
   | HouseSickEvent
   | HouseWellEvent
+  | SiteLowEvent
+  | SiteEmptyEvent
   | TownHealthEvent
   | TownDiscontentEvent
   | FireStartedEvent

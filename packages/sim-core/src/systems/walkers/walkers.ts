@@ -31,6 +31,10 @@
 // or whose next tier uses them; one unit lasts a small house longer than the larder's limit, so
 // the last unit is given whole (decision D_m2_chains).
 //
+// USING UP (decision D_hill_rules). A post with `consumes` (the School of cords) takes so many units out of its stock when a walker
+// leaves, and the round gives the post's own service. Without them the round goes out all the same and gives the plainer service
+// the data names. A post with `alsoServes` (the House of healing) gives those services on the same round.
+//
 // TRACES. The tiles of each patrol, out and home, are kept per building for its last
 // `traceCount` patrols (state.traces), so the inspector can show why a street is missed. Every
 // walker writes into the trace of its own patrol, so that two vendors who are out together leave
@@ -45,7 +49,7 @@
 // for a new way from where it stands. What happens at the goal, and when no
 // way exists, depends on the task (systems/walkers/tasks.ts) and is written in `arrive`
 // and `routeFailed` below; goods are handed over in every case (FR-STOR-06).
-import type { BuildingKindDef, VendorDef } from "@rc/content";
+import type { BuildingKindDef, ConsumesDef, VendorDef } from "@rc/content";
 import { buildingWalker, setBuildingWalker } from "../../entities/buildings";
 import { NO_ENTITY, idOfSlot, resolveId } from "../../entities/stores";
 import {
@@ -144,7 +148,9 @@ function serveHouses(ctx: SimContext, walker: number, owner: number, here: numbe
   const content = ctx.content;
   const b = state.buildings;
   const ownerKind = kindOf(content, b, owner);
-  const service = ownerKind.service;
+  // A round that set out without what the post uses up gives the plainer service (USING UP).
+  const service = ownerKind.consumes !== null && state.walkers.goodPlusOne[walker] === 0 ? ownerKind.consumes.without : ownerKind.service;
+  const beside = ownerKind.alsoServes;
   const sells = ownerKind.vendor !== null;
   if (service < 0 && !sells) return;
   const grid = state.grid;
@@ -154,7 +160,7 @@ function serveHouses(ctx: SimContext, walker: number, owner: number, here: numbe
   if (service >= 0 && service === content.risk.fireService) wardenPasses(ctx, walker, here, radius);
   // So does a mender.
   if (service >= 0 && service === content.townRisk?.wear.service) menderPasses(ctx, here, radius);
-  const heals = service >= 0 && content.townRisk !== null && service === content.town?.healService;
+  const heals = content.townRisk !== null && content.town !== null && (service === content.town.healService || beside.indexOf(content.town.healService) >= 0);
   const x = here % grid.width;
   const y = (here / grid.width) | 0;
   const x0 = x - radius < 0 ? 0 : x - radius;
@@ -171,6 +177,10 @@ function serveHouses(ctx: SimContext, walker: number, owner: number, here: numbe
       if (house < 0 || kindOf(content, b, house).role !== "house" || b.residents[house] === 0) continue;
       if (heals) healerPasses(ctx, house);
       if (service >= 0) state.serviceUntil.data[house * state.serviceUntil.width + service] = until;
+      for (let k = 0; k < beside.length; k++) {
+        const other = beside[k] as number;
+        state.serviceUntil.data[house * state.serviceUntil.width + other] = state.tick + (content.services[other]?.durationDays ?? 0) * content.calendar.ticksPerDay;
+      }
       // Vendors keep clear of a sick house: it lives on what its larder holds.
       if (sells && b.sickDays[house] === 0) topUp(ctx, walker, owner, ownerKind, house);
     }
@@ -277,6 +287,16 @@ function visit(ctx: SimContext, walker: number, here: number, cameFrom: number):
 
 // --------------------------------------------------------------------- patrol: sending
 
+/** USING UP: the round takes its goods with it when they are there. The walker keeps the good and no units: they are used, and nobody carries them back. */
+function takeForRound(ctx: SimContext, post: number, walker: number, { good, units }: ConsumesDef): void {
+  const { stock, walkers } = ctx.state;
+  const cell = post * stock.width + good;
+  if ((stock.data[cell] as number) < units) return;
+  stock.data[cell] = (stock.data[cell] as number) - units;
+  walkers.goodPlusOne[walker] = good + 1;
+  enter(ctx, BOOK_USED, good, units);
+}
+
 function sendPatrols(ctx: SimContext, phase: number, period: number): void {
   const state = ctx.state;
   const b = state.buildings;
@@ -303,6 +323,7 @@ function sendPatrols(ctx: SimContext, phase: number, period: number): void {
     if (slot < 0) continue;
     setBuildingWalker(b, i, idOfSlot(walkers, slot));
     walkers.state[slot] = WALKER_PATROL;
+    if (kind.consumes !== null) takeForRound(ctx, i, slot, kind.consumes);
     if (kind.vendor !== null) walkers.amount[slot] = ctx.content.walkers.kinds[patrol.walkerKind]?.carry ?? 0;
     // Patrol frequency follows staffing: with half the hands the next walker leaves after twice the days.
     const needed = workersNeededBy(ctx, i);

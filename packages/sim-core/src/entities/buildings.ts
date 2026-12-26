@@ -11,7 +11,7 @@ export interface BuildingStore extends SlotStore {
   y: Uint16Array;
   /** Kind-specific state code; 0 = normal. A plot's PLOT_*; a producer's recipe, an index into its kind's list. */
   state: Uint8Array;
-  /** Days until the building may send its next patrol walker. */
+  /** Days until the building may send its next patrol walker; for a site that wears tools, what the one in hand is still good for (systems/hills/upkeep.ts). */
   timer: Int32Array;
   /** Id of the walker this building has out, stored PLUS ONE so that a zeroed slot means none. */
   walkerPlusOne: Int32Array;

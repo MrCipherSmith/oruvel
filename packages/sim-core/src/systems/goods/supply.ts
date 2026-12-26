@@ -67,6 +67,16 @@ export const INPUT_BLOCKS = [
 ] as const;
 export type InputBlockReason = (typeof INPUT_BLOCKS)[number];
 
+/** The good a building lacks for its next cycle, its next day with a tool or its next round, or -1. */
+export function missingNeed(ctx: SimContext, slot: number): number {
+  const { producer, consumes } = kindOf(ctx.content, ctx.state.buildings, slot);
+  if (consumes !== null && unitsHeld(ctx, slot, consumes.good) < consumes.units) return consumes.good;
+  if (producer === null) return -1;
+  const good = missingInput(ctx, slot, recipeOf(ctx, slot, producer));
+  if (good >= 0 || producer.upkeep === null) return good;
+  return unitsHeld(ctx, slot, producer.upkeep.good) === 0 ? producer.upkeep.good : -1;
+}
+
 type Fault = "noStore" | "storeNoRoad" | "storeNoWorkers" | "storeFull" | "far" | "flooded" | "apart";
 
 export interface HaulBlock {
@@ -98,7 +108,7 @@ export interface Supply {
   buy(slot: number): HaulBlock | null;
   /** Why the output of the producer in a slot has no way out; null while it has one, or while too little lies there to send. */
   output(slot: number): HaulBlock | null;
-  /** Why the input the workshop in a slot lacks cannot come; null when nothing is missing, or when a yard or a maker in reach will bring it. */
+  /** Why what the workshop, quarry or post in a slot lacks (`missingNeed`) cannot come; null when nothing is missing, or when a yard or a maker in reach will bring it. */
   input(slot: number): HaulBlock | null;
   /** Why the goods yard in a slot cannot send away what it holds against the steward's rule; null when it can, or holds nothing like that. */
   send(slot: number): HaulBlock | null;
@@ -280,9 +290,7 @@ export function createSupply(ctx: SimContext): Supply {
       return outgoing(slot, recipeOf(ctx, slot, producer).output.good, true);
     },
     input(slot) {
-      const producer = kindOf(ctx.content, ctx.state.buildings, slot).producer;
-      if (producer === null) return null;
-      const good = missingInput(ctx, slot, recipeOf(ctx, slot, producer));
+      const good = missingNeed(ctx, slot);
       if (good < 0) return null;
       return block(slot, (other, kind) => {
         if (kind.producer !== null) return recipeOf(ctx, other, kind.producer).output.good === good;

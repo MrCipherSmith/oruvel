@@ -50,6 +50,7 @@ import type { Derived } from "../../kernel/derived";
 import { SimInvariantError } from "../../kernel/errors";
 import type { SimContext, SimState } from "../../kernel/state";
 import { despawnWalker, dropBuilding, newBuilding } from "../city/entities";
+import { leftInReach } from "../hills/ground";
 import { dayOfTick, hasGroundwater, kindOf, placementWarningAt, roadTileWithin, siteFits } from "../city/rules";
 import { setRoad, stampDesirability } from "../desirability/desirability";
 import { BOOK_CLEARED, enterAllHeld } from "../goods/book";
@@ -403,6 +404,11 @@ function checkRect(
   }
   // A pit stands beside its clay, a camp beside its reeds, the carriers near the river (FR-PROD-01).
   if (!siteFits(state, kind, x, y, w, h)) return fail(siteReason(content, kind), x, y);
+  // Its ground may be there and empty (systems/hills/ground.ts): the first cycle must find what it takes.
+  if (content.deposits !== null && kind.producer !== null) {
+    const left = leftInReach({ state, content }, kind, x, y, w, h);
+    if (left >= 0 && left < (kind.producer.recipes[0]?.output.units ?? 0)) return fail("reject.building.resourceEmpty", x, y);
+  }
   // A kind that is served from a distance must have a road in that distance (FR-ROAD-03).
   if (askRoad && kind.roadAccess === "within" && roadTileWithin(grid, x, y, w, h, kind.roadDistance, false) < 0) {
     return fail("reject.building.tooFarFromRoad", x, y);

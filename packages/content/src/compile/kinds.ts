@@ -17,6 +17,7 @@ import {
   ContentError, asArray, asEnum, asEnumList, asId, asInt, asObject, asTextKey, optBool, optInt, refIndex,
   refIndices, rejectUnknownKeys, requireNote, requireUniqueIds,
 } from "../schema/validate";
+import type { ConsumesDef } from "../schema/town";
 import type { RawObject } from "../schema/validate";
 import { carterIn, checkChains, compileProducer, compileSite, compileStamp } from "./town";
 
@@ -171,7 +172,7 @@ type Draft = { -readonly [K in keyof BuildingKindDef]: BuildingKindDef[K] };
 const SHEET_KEYS = [
   "id", "nameKey", "footprint", "patrol", "role", "cost", "workers", "sector", "roadAccess", "placeOn",
   "needsGroundwater", "fireRisePerMonth", "service", "patrolWalkers", "water", "storage", "vendor", "plot",
-  "producer", "site", "desirability", "carriedWaterLevel", "onePerTown",
+  "producer", "site", "desirability", "carriedWaterLevel", "onePerTown", "alsoServes", "beds", "consumes",
 ];
 
 function walkerOf(refs: BuildingRefs, value: unknown, path: string, behaviour: WalkerKindDef["behaviour"]): number {
@@ -219,6 +220,9 @@ function newDraft(kind: RawObject, path: string, refs: BuildingRefs): Draft {
     desirability: null,
     carriedWaterLevel: 0,
     onePerTown: false,
+    alsoServes: [],
+    beds: 0,
+    consumes: null,
   };
 }
 
@@ -285,6 +289,16 @@ function compilePlot(raw: unknown, path: string, draft: Draft, refs: BuildingRef
     harvestSpendPercent: asInt(doc["harvestSpendPercent"], `${path}.harvestSpendPercent`, 0, 100),
     crops,
   };
+}
+
+function compileConsumes(raw: unknown, path: string, draft: Draft, refs: BuildingRefs): ConsumesDef {
+  if (draft.role !== "service_post") throw new ContentError(path, "only a service_post uses goods up with its rounds");
+  const doc = asObject(raw, path);
+  rejectUnknownKeys(doc, path, ["good", "units", "room", "without"]);
+  const units = asInt(doc["units"], `${path}.units`, 1, MAX_TILES);
+  const without = refIndex(refs.services, doc["without"], `${path}.without`, "service");
+  if (without === draft.service) throw new ContentError(`${path}.without`, "a round without the good must give another service than one with it");
+  return { good: refIndex(refs.goods, doc["good"], `${path}.good`, "good"), units, room: asInt(doc["room"], `${path}.room`, units, MAX_TILES), without };
 }
 
 /** Which block each role needs; a block on any other role is an error. */
@@ -367,6 +381,14 @@ function applySheet(draft: Draft, sheet: RawObject, path: string, refs: Building
   if (draft.service >= 0 && draft.patrol === null) throw new ContentError(`${path}.service`, "a service needs a patrol to give it");
   draft.carriedWaterLevel = optInt(sheet["carriedWaterLevel"], `${path}.carriedWaterLevel`, 1, 9, 0);
   if (draft.carriedWaterLevel > 0 && role !== "service_post") throw new ContentError(`${path}.carriedWaterLevel`, "only a service_post's walkers carry water to houses");
+  if (sheet["alsoServes"] !== undefined) {
+    if (role !== "service_post") throw new ContentError(`${path}.alsoServes`, "only a service_post gives a second service");
+    draft.alsoServes = refIndices(refs.services, sheet["alsoServes"], `${path}.alsoServes`, "service", 1);
+    if (draft.alsoServes.includes(draft.service)) throw new ContentError(`${path}.alsoServes`, "names the service it gives anyway");
+  }
+  draft.beds = optInt(sheet["beds"], `${path}.beds`, 1, 255, 0);
+  if (draft.beds > 0 && role !== "service_post") throw new ContentError(`${path}.beds`, "only a service_post has beds");
+  if (sheet["consumes"] !== undefined) draft.consumes = compileConsumes(sheet["consumes"], `${path}.consumes`, draft, refs);
   if (sheet["patrolWalkers"] !== undefined) {
     if (draft.patrol === null) throw new ContentError(`${path}.patrolWalkers`, "this kind has no patrol");
     draft.patrolWalkers = asInt(sheet["patrolWalkers"], `${path}.patrolWalkers`, 1, 8);

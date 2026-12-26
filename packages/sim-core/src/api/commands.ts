@@ -367,6 +367,7 @@ export const REJECT_REASONS = [
   "reject.families.notYet",
   "reject.families.already",
   "reject.keepers.notHere",
+  "reject.building.resourceEmpty",
 ] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number] & TextKey;
 

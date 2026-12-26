@@ -7,13 +7,14 @@ export type {
   TextKey, VendorDef, WalkerBehaviour, WalkerKindDef, WalkersDef, WaterSourceDef,
 } from "./schema/types";
 export type {
-  ClosureTownDef, DiscontentDef, FamilyWaveDef, GoodAmountDef, HealthDef, KnotCondition, KnotDef, PavingDef, ProducerDef, RecipeDef, SiteDef, StampDef, StrandDef,
-  StrandsDef, TownDef, TownRiskDef, WareOrderDef, WearDef,
+  ClosureTownDef, ConsumesDef, DepositDef, DepositsDef, DiscontentDef, FamilyWaveDef, GoodAmountDef, HealthDef, KnotCondition, KnotDef, PavingDef, ProducerDef, RecipeDef, SiteDef, StampDef, StrandDef,
+  StrandsDef, TownDef, TownRiskDef, UpkeepDef, WareOrderDef, WearDef,
 } from "./schema/town";
 export type { FamiliesDef, MissionFamiliesDef } from "./schema/families";
 export { LIFE_YEARS } from "./schema/families";
 export type { BoonDef, BoonKind, KeeperDef, KeepersDef, OfferingDef } from "./schema/keepers";
 export { BOON_KINDS, MOST_CORDS } from "./schema/keepers";
+export { givesService, isCraft } from "./schema/types";
 export { BUILDING_ROLES, GOOD_CATEGORIES, ROAD_ACCESS_RULES, WALKER_BEHAVIOURS } from "./schema/types";
 export type { MapDoc, MissionDef } from "./schema/map";
 export { ContentError } from "./schema/validate";

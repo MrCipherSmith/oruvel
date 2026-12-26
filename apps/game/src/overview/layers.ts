@@ -29,6 +29,7 @@
 // pressed (`layerValue`).
 
 import { slotAt, slotIndex, type SlotName } from "@rc/asset-kit";
+import { givesService } from "@rc/content";
 import type { BuildingKindDef, ContentDb, OverviewDef, TextKey } from "@rc/content";
 import { RUIN_RUBBLE, type SimView } from "@rc/sim-core";
 import type { LayerPlate } from "@rc/render-babylon";
@@ -120,7 +121,7 @@ function serviceLayer(id: "carriers" | "watch" | "healing" | "tax", serviceOf: (
     group: "services", nameKey: `ui.layer.${id}`, aboutKey: word("about"),
     offered: (content, kinds) => {
       const service = serviceOf(content);
-      return service >= 0 && kinds.some((kind) => kind.patrol !== null && kind.service === service);
+      return service >= 0 && kinds.some((kind) => kind.patrol !== null && givesService(kind, service));
     },
     paint(brush) {
       const { view, content, tuning } = brush;
@@ -131,8 +132,8 @@ function serviceLayer(id: "carriers" | "watch" | "healing" | "tax", serviceOf: (
       const low = brush.plate("ui.layer.service.low", "accent_saffron", tuning.plateMid, 1);
       const none = brush.plate("ui.layer.service.none", "accent_madder", tuning.plateHigh, 2);
       const fades = ((content.services[service]?.durationDays ?? 0) * content.calendar.ticksPerDay * tuning.serviceLowPercent) / 100;
-      brush.washRounds(reach, (kind) => kind.service === service);
-      for (const { slot, kind } of brush.standing) if (kind.patrol !== null && kind.service === service) brush.hang(slot, source);
+      brush.washRounds(reach, (kind) => givesService(kind, service));
+      for (const { slot, kind } of brush.standing) if (kind.patrol !== null && givesService(kind, service)) brush.hang(slot, source);
       for (const slot of brush.homes) {
         const left = view.buildings.serviceTicksLeft(slot, service);
         brush.hang(slot, left <= 0 ? none : left < fades ? low : covered);
@@ -205,9 +206,9 @@ const LAYERS: Readonly<Record<LayerId, LayerDef>> = {
       const rising = brush.plate("ui.layer.fire.rising", "accent_saffron", tuning.plateMid, 1);
       const high = brush.plate("ui.layer.fire.high", "accent_madder", tuning.plateHigh, 2);
       const { buildings } = view;
-      brush.washRounds(reach, (kind) => kind.service === fireService);
+      brush.washRounds(reach, (kind) => givesService(kind, fireService));
       for (const { slot, kind } of brush.standing) {
-        if (kind.patrol !== null && kind.service === fireService) brush.hang(slot, source);
+        if (kind.patrol !== null && givesService(kind, fireService)) brush.hang(slot, source);
         else if (kind.fireRisePerMonth > 0) {
           const burns = (buildings.burnDays[slot] ?? 0) > 0;
           brush.hang(slot, burns || buildings.fireMarked(slot) ? high : (buildings.fireRisk[slot] ?? 0) >= tuning.riskRising ? rising : low);
@@ -232,9 +233,9 @@ const LAYERS: Readonly<Record<LayerId, LayerDef>> = {
       const rising = brush.plate("ui.layer.wear.rising", "accent_saffron", tuning.plateMid, 1);
       const high = brush.plate("ui.layer.wear.high", "accent_madder", tuning.plateHigh, 2);
       const { buildings } = view;
-      brush.washRounds(reach, (kind) => kind.service === care);
+      brush.washRounds(reach, (kind) => givesService(kind, care));
       for (const { slot, kind } of brush.standing) {
-        if (kind.patrol !== null && kind.service === care) brush.hang(slot, source);
+        if (kind.patrol !== null && givesService(kind, care)) brush.hang(slot, source);
         else if (buildings.canWear(slot)) brush.hang(slot, buildings.wearMarked(slot) ? high : (buildings.wear[slot] ?? 0) >= tuning.riskRising ? rising : low);
       }
     },

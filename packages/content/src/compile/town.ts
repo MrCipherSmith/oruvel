@@ -8,8 +8,8 @@ import type {
   WalkerKindDef,
 } from "../schema/types";
 import type {
-  ClosureTownDef, FamilyWaveDef, GoodAmountDef, KnotCondition, KnotDef, ProducerDef, RecipeDef, SiteDef, StampDef, StrandDef,
-  StrandsDef, TownDef, TownRiskDef, WareOrderDef,
+  ClosureTownDef, DepositDef, DepositsDef, FamilyWaveDef, GoodAmountDef, KnotCondition, KnotDef, ProducerDef, RecipeDef, SiteDef, StampDef, StrandDef,
+  StrandsDef, TownDef, TownRiskDef, UpkeepDef, WareOrderDef,
 } from "../schema/town";
 import {
   ContentError, asArray, asBool, asEnum, asId, asInt, asObject, asTextKey, refIndex, refIndices, rejectUnknownKeys, requireNote,
@@ -47,11 +47,47 @@ function compileAmount(raw: unknown, path: string, goods: readonly GoodDef[]): G
   return { good: refIndex(goods, doc["good"], `${path}.good`, "good"), units: asInt(doc["units"], `${path}.units`, 1, MAX_STORE) };
 }
 
+function compileUpkeep(raw: unknown, path: string, goods: readonly GoodDef[], daysPerYear: number): UpkeepDef {
+  const doc = asObject(raw, path);
+  rejectUnknownKeys(doc, path, ["good", "perYear", "room", "withoutPercent"]);
+  return {
+    good: refIndex(goods, doc["good"], `${path}.good`, "good"),
+    // At most one a day, so that a day never wears out more than the unit in hand.
+    perYear: asInt(doc["perYear"], `${path}.perYear`, 1, daysPerYear),
+    room: asInt(doc["room"], `${path}.room`, 1, MAX_STORE),
+    // Never 0: a site without tools is slow, not dead.
+    withoutPercent: asInt(doc["withoutPercent"], `${path}.withoutPercent`, 1, 99),
+  };
+}
+
+/** data/deposits.json: what of a map's resources runs out. */
+export function compileDeposits(raw: unknown, goods: readonly GoodDef[], buildings: readonly BuildingKindDef[]): DepositsDef {
+  const doc = asObject(raw, "deposits");
+  requireNote(doc, "deposits");
+  rejectUnknownKeys(doc, "deposits", ["_note", "lowYears", "kinds"]);
+  const kinds = asArray(doc["kinds"], "deposits.kinds", 1).map((entry, i): DepositDef => {
+    const path = `deposits.kinds[${String(i)}]`;
+    const kind = asObject(entry, path);
+    rejectUnknownKeys(kind, path, ["resource", "perTile", "regrowMonths"]);
+    const good = refIndex(goods, kind["resource"], `${path}.resource`, "good");
+    const { id } = goods[good] as GoodDef;
+    const perTile = asInt(kind["perTile"], `${path}.perTile`, 1, MAX_STORE);
+    for (const { id: building, site, producer } of buildings) {
+      if (producer === null || site === null || !site.resources.includes(id)) continue;
+      // Ground that never ends, or a second resource, would leave no answer to "what is left here".
+      if (site.terrain.length > 0 || site.resources.length > 1) throw new ContentError(path, `"${building}" may also stand on other ground: what is left for it cannot be said`);
+    }
+    return { resource: id, good, perTile, regrowMonths: asInt(kind["regrowMonths"], `${path}.regrowMonths`, 0, MAX_MONTHS) };
+  });
+  requireUniqueIds(kinds.map((kind) => kind.resource), "deposits.kinds");
+  return { lowYears: asInt(doc["lowYears"], "deposits.lowYears", 1, 100), kinds };
+}
+
 export function compileProducer(
   raw: unknown, path: string, goods: readonly GoodDef[], calendar: CalendarDef, carterOf: (value: unknown, path: string) => number,
 ): ProducerDef {
   const doc = asObject(raw, path);
-  rejectUnknownKeys(doc, path, ["recipes", "inputRoom", "outputRoom", "carter", "carters"]);
+  rejectUnknownKeys(doc, path, ["recipes", "inputRoom", "outputRoom", "upkeep", "carter", "carters"]);
   const daysPerYear = calendar.daysPerMonth * calendar.months.length;
   const recipes = asArray(doc["recipes"], `${path}.recipes`, 1).map((entry, i): RecipeDef => {
     const at = `${path}.recipes[${String(i)}]`;
@@ -72,7 +108,11 @@ export function compileProducer(
     if (recipe.inputs.some((input) => input.units > inputRoom)) throw new ContentError(`${at}.inputs`, "one cycle takes more than the input room holds");
     if (recipe.output.units > outputRoom) throw new ContentError(`${at}.output`, "one cycle makes more than the output room holds");
   });
-  return { recipes, inputRoom, outputRoom, carterWalker: carterOf(doc["carter"], `${path}.carter`), carters: asInt(doc["carters"], `${path}.carters`, 1, MAX_CARTERS) };
+  const upkeep = doc["upkeep"] === undefined ? null : compileUpkeep(doc["upkeep"], `${path}.upkeep`, goods, daysPerYear);
+  if (upkeep !== null && recipes.some((recipe) => recipe.output.good === upkeep.good || recipe.inputs.some((input) => input.good === upkeep.good))) {
+    throw new ContentError(`${path}.upkeep.good`, "what a recipe takes or makes cannot be its upkeep as well");
+  }
+  return { recipes, inputRoom, outputRoom, upkeep, carterWalker: carterOf(doc["carter"], `${path}.carter`), carters: asInt(doc["carters"], `${path}.carters`, 1, MAX_CARTERS) };
 }
 
 export function compileSite(raw: unknown, path: string, terrain: readonly TerrainKindDef[], goods: readonly GoodDef[]): SiteDef {
@@ -88,6 +128,10 @@ export function compileSite(raw: unknown, path: string, terrain: readonly Terrai
 /** Checks that only show when every kind is known: nothing is made or needed that no store of the set can hold. */
 export function checkChains(kinds: readonly BuildingKindDef[], goods: readonly GoodDef[]): void {
   for (const kind of kinds) {
+    for (const [block, good] of [["producer.upkeep", kind.producer?.upkeep?.good], ["consumes", kind.consumes?.good]] as const) {
+      if (good === undefined || kinds.some((k) => k.storage !== null && k.storage.accepts.includes((goods[good] as GoodDef).category))) continue;
+      throw new ContentError(`buildings.${kind.id}.${block}`, `no building of the set stores "${(goods[good] as GoodDef).id}"`);
+    }
     for (const recipe of kind.producer?.recipes ?? []) {
       for (const amount of [...recipe.inputs, recipe.output]) {
         const good = goods[amount.good] as GoodDef;
@@ -329,7 +373,7 @@ export function compileTownRisk(raw: unknown, refs: TownRefs, town: TownDef | nu
 // Strands and knots
 // ---------------------------------------------------------------------------------------
 
-const KNOT_CONDITIONS = ["water_share", "service_share", "no_empty_larder", "food_in_store", "labour_in_balance", "years_in_gain", "keepers_heard"] as const;
+const KNOT_CONDITIONS = ["water_share", "service_share", "no_empty_larder", "food_in_store", "labour_in_balance", "years_in_gain", "keepers_heard", "crafts_made"] as const;
 
 function compileCondition(raw: unknown, path: string, services: readonly ServiceDef[]): KnotCondition {
   const doc = asObject(raw, path);
@@ -359,6 +403,9 @@ function compileCondition(raw: unknown, path: string, services: readonly Service
     case "keepers_heard":
       only("cords");
       return { kind, cords: asInt(doc["cords"], `${path}.cords`, 1, MOST_CORDS) };
+    case "crafts_made":
+      only("kinds", "months");
+      return { kind, kinds: asInt(doc["kinds"], `${path}.kinds`, 1, 100), months: months() };
   }
 }
 

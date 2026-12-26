@@ -4,7 +4,7 @@
 // file, so that they name one cause and lead to one place. No rule lives here.
 
 import type { BuildingKindDef, ContentDb, TextKey } from "@rc/content";
-import type { SimView } from "@rc/sim-core";
+import type { ProducerAnswer, SimView } from "@rc/sim-core";
 import type { TextParams } from "@rc/ui";
 
 export type CraftStop = "noInput" | "outputFull";
@@ -25,14 +25,24 @@ export function craftWords(view: SimView, content: ContentDb, slot: number, allo
   const now = buildings.producer(slot);
   if (now === null || (now.idle !== "noInput" && now.idle !== "outputFull")) return null;
   const why = now.idle;
-  const good = why === "noInput" ? now.waitsFor : now.output.good;
+  return wordsFor(view, content, why, why === "noInput" ? now.waitsFor : now.output.good, now.block, allowed);
+}
+
+/** The same help for what a quarry or a school uses up and has none of, while it works on without; null while it has enough, and for any other building. */
+export function supplyWords(view: SimView, content: ContentDb, slot: number, allowed: (kind: number) => boolean = () => true): CraftWords | null {
+  const now = view.buildings.supplies(slot);
+  return now === null || now.enough ? null : wordsFor(view, content, "noInput", now.good, now.block, allowed);
+}
+
+function wordsFor(view: SimView, content: ContentDb, why: CraftStop, good: number, block: ProducerAnswer["block"], allowed: (kind: number) => boolean): CraftWords {
+  const { buildings } = view;
   const category = content.goods[good]?.category ?? "food";
   const words = (key: TextKey, building = -1, params?: TextParams): CraftWords => ({ why, good: content.goods[good]?.nameKey ?? "", help: { key, ...(params === undefined ? {} : { params }) }, building });
   /** The first kind that would help: who makes the good, or who keeps what was made. */
   const kindToBuild = (): BuildingKindDef | undefined =>
     content.buildings.find((kind, index) => allowed(index) && (why === "noInput" ? kind.producer?.recipes.some((recipe) => recipe.output.good === good) === true : kind.storage?.accepts.includes(category) === true));
-  if (now.block === null) return words(`town.craft.${why}.coming`);
-  const { reason, store, steps, limit } = now.block;
+  if (block === null) return words(`town.craft.${why}.coming`);
+  const { reason, store, steps, limit } = block;
   const at = store < 0 ? -1 : buildings.slotOf(store);
   const building = { key: content.buildings[buildings.kind[at] ?? -1]?.nameKey ?? "" };
   switch (reason.slice(reason.lastIndexOf(".") + 1) as CraftFault) {

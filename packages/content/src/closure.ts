@@ -12,6 +12,7 @@
 // time. Lines D to F (trade, monuments, instance budget) are added as their data arrives;
 // each new line is one more function below.
 import type { ProducerDef, RecipeDef } from "./schema/town";
+import { givesService } from "./schema/types";
 import type { BuildingKindDef, ContentDb, CropDef, MissionSpec, PlotDef } from "./schema/types";
 
 export interface ClosureLine {
@@ -430,7 +431,7 @@ function tierLine(content: ContentDb, mission: MissionSpec): ClosureLine {
       if (!obtainable.includes(good)) problems.push(`${tier.id} needs ${String(content.goods[good]?.id)}`);
     }
     for (const service of tier.services) {
-      if (!allowed.some((b) => b.service === service)) problems.push(`${tier.id} needs ${String(content.services[service]?.id)}`);
+      if (!allowed.some((b) => givesService(b, service))) problems.push(`${tier.id} needs ${String(content.services[service]?.id)}`);
     }
     if ((tier.minDesirability ?? 0) > 0 && !pleasant) problems.push(`${tier.id} needs a building that makes its surroundings better`);
     // A house never needs more Keepers than have arrived; compile/missions.ts has seen to it that each has a shrine.

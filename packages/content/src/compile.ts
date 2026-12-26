@@ -4,7 +4,7 @@ import { compileBuildings, compileRoads, compileWalkers } from "./compile/kinds"
 import { compileFamilies } from "./compile/families";
 import { compileKeepers } from "./compile/keepers";
 import { compileMissions } from "./compile/missions";
-import { compileClosureTown, compileStrands, compileTown, compileTownMood, compileTownRisk, paveRoads, townHousing } from "./compile/town";
+import { compileClosureTown, compileDeposits, compileStrands, compileTown, compileTownMood, compileTownRisk, paveRoads, townHousing } from "./compile/town";
 import {
   compileClosure, compileEconomy, compileFlood, compileGoods, compileHousing, compileRisk, compileServices, compileTrouble,
 } from "./compile/tables";
@@ -113,7 +113,7 @@ function ruleDocuments(raw: RawContent): unknown[] {
     raw.roadRules, raw.buildingRules, raw.walkerRules, raw.goods, raw.services, raw.housing, raw.flood,
     raw.economy, raw.risk, raw.trouble, raw.missions, raw.closure,
     // Only what is there: a set without these documents keeps the hash it had before they existed.
-    ...[raw.moreServices, raw.town, raw.strands, raw.closureTown, raw.townRisk, raw.keepers, raw.families].filter((doc) => doc !== undefined),
+    ...[raw.moreServices, raw.town, raw.strands, raw.closureTown, raw.townRisk, raw.keepers, raw.families, raw.deposits].filter((doc) => doc !== undefined),
   ];
 }
 
@@ -165,6 +165,7 @@ export function compileContent(raw: RawContent): ContentDb {
     strands,
     keepers,
     families,
+    deposits: raw.deposits === undefined ? null : compileDeposits(raw.deposits, goods, buildings),
   };
 }
 

@@ -115,6 +115,8 @@ function knotFigure(content: ContentDb, knot: KnotDef): BookFigure {
       return figure(labelKey, "book.val.knot.gain", { count: condition.years });
     case "keepers_heard":
       return figure(labelKey, "book.val.knot.heard", { cords: condition.cords });
+    case "crafts_made":
+      return figure(labelKey, "book.val.knot.crafts", { kinds: condition.kinds, months: months(condition.months) });
   }
 }
 

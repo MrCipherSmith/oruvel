@@ -4,7 +4,7 @@
 // Cross-references between tables are compiled to indices; -1 means "none".
 import type { MissionDef } from "./map";
 import type {
-  ClosureTownDef, FamilyWaveDef, PavingDef, ProducerDef, SiteDef, StampDef, StrandsDef, TownDef, TownRiskDef, WareOrderDef,
+  ClosureTownDef, ConsumesDef, DepositsDef, FamilyWaveDef, PavingDef, ProducerDef, SiteDef, StampDef, StrandsDef, TownDef, TownRiskDef, WareOrderDef,
 } from "./town";
 import type { FamiliesDef, MissionFamiliesDef } from "./families";
 import type { KeepersDef } from "./keepers";
@@ -78,6 +78,11 @@ export interface GoodDef {
   readonly category: GoodCategory;
   /** Rings per unit before any trade partner's factor. */
   readonly basePrice: number;
+}
+
+/** True for what counts as a craft (KnotCondition "crafts_made"): goods hands have finished, not food, raw material or blocks. */
+export function isCraft(good: GoodDef): boolean {
+  return good.category === "crafted" || good.category === "luxury";
 }
 
 /** A service a patrol walker gives to houses in reach; met while the house's timer runs. */
@@ -251,6 +256,17 @@ export interface BuildingKindDef {
   readonly carriedWaterLevel: number;
   /** Whether a town may have only one. */
   readonly onePerTown: boolean;
+  /** Indices into `ContentDb.services`: what its round gives beside `service`. */
+  readonly alsoServes: readonly number[];
+  /** Sick houses in reach of its round that get well at twice the pace; 0 for a building without beds. */
+  readonly beds: number;
+  /** What a round uses up; null for a post that needs nothing. */
+  readonly consumes: ConsumesDef | null;
+}
+
+/** True when the rounds of a kind give a service, as its own or beside it. */
+export function givesService(kind: BuildingKindDef, service: number): boolean {
+  return service >= 0 && (kind.service === service || kind.alsoServes.indexOf(service) >= 0);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -775,6 +791,8 @@ export interface ContentDb {
   readonly keepers: KeepersDef | null;
   /** Families and ages (data/families.json); null in a set without them (mission 1). */
   readonly families: FamiliesDef | null;
+  /** What runs out in the ground (data/deposits.json); null in a set where nothing does (missions 1 and 2). */
+  readonly deposits: DepositsDef | null;
 }
 
 /** The raw, unvalidated JSON documents that `compileContent` turns into a ContentDb. */
@@ -819,6 +837,8 @@ export interface RawContent {
   /** src/keepersSet.ts lays it on, with the services, shrines and walker it names. */
   readonly keepers?: unknown;
   readonly families?: unknown;
+  /** src/hillsSet.ts lays it on, with the buildings and the knot that come with it. */
+  readonly deposits?: unknown;
 }
 
 /** Message catalogue: text key -> text in one language. */

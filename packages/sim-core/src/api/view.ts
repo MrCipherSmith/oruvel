@@ -19,7 +19,7 @@ import {
 } from "../systems/build/build";
 import { emptyCensus, moodOf, takeCensus } from "../systems/city/census";
 import {
-  BUILDING_REPORTS, REPORT_BURNING, REPORT_CART_NOWHERE, REPORT_NO_INPUT, REPORT_OUTPUT_FULL, REPORT_YARD_NOWHERE, REPORT_IDLE, REPORT_NO_ROAD, REPORT_NO_WORKERS, REPORT_RUBBLE, REPORT_RUBBLE_WORN, REPORT_STORE_NOTHING, REPORT_SWITCHED_OFF, accessTileOf,
+  BUILDING_REPORTS, REPORT_BURNING, REPORT_CART_NOWHERE, REPORT_NO_INPUT, REPORT_OUTPUT_FULL, REPORT_YARD_NOWHERE, REPORT_SITE_EMPTY, REPORT_NO_TOOLS, REPORT_PLAIN_ROUNDS, REPORT_IDLE, REPORT_NO_ROAD, REPORT_NO_WORKERS, REPORT_RUBBLE, REPORT_RUBBLE_WORN, REPORT_STORE_NOTHING, REPORT_SWITCHED_OFF, accessTileOf,
   dayOfTick, efficiencyPercent, hasGroundwater, hasRoadAccess, houseWater, housesServedBy, isSwitchedOff, kindOf, placementWarningAt, staffOf, waterReachRect, workersNeededBy,
 } from "../systems/city/rules";
 import type { BuildingReport, PlacementWarning, ReachRect } from "../systems/city/rules";
@@ -63,7 +63,8 @@ import type { LoggedCommand, RejectReason } from "./commands";
 import { cordTicksLeft, houseTaxParts } from "../systems/economy/month";
 import { underWayTo } from "../systems/goods/cartage";
 import { producerIdle } from "../systems/goods/production";
-import { familyWaveAnswer, goodPolicyAnswer, goodsBookAnswer, handsOf, labourAnswer, producerAnswer, stampAnswer, strandAnswers, treasuryAnswer, wareOrderAnswer } from "./town";
+import { groundLeft } from "../systems/hills/ground";
+import { familyWaveAnswer, goodPolicyAnswer, goodsBookAnswer, handsOf, labourAnswer, producerAnswer, stampAnswer, strandAnswers, supplyAnswer, treasuryAnswer, wareOrderAnswer } from "./town";
 import { giftAnswer, guestsAnswer, peopleAnswers, saplingAnswers } from "./guests";
 import type { GiftAnswer, GuestsAnswer, PeopleAnswer, SaplingAnswer } from "./guests";
 import { familiesAnswer, houseFamilyAnswer } from "./families";
@@ -74,7 +75,7 @@ import { readingAccuracy } from "../systems/keepers/boons";
 import { checkSetOffering } from "../systems/keepers/offering";
 import { callerAnswers, callerKind, treatAnswer, visitorsAnswer } from "./visitors";
 import type { CallerAnswer, TreatAnswer, VisitorsAnswer } from "./visitors";
-import type { FamilyWaveAnswer, GoodFlowAnswer, GoodPolicyAnswer, LabourAnswer, ProducerAnswer, ProducerIdle, RiseHold, StampAnswer, StrandAnswer, TreasuryAnswer, WareOrderAnswer } from "./town";
+import type { FamilyWaveAnswer, GoodFlowAnswer, GoodPolicyAnswer, LabourAnswer, ProducerAnswer, ProducerIdle, RiseHold, StampAnswer, StrandAnswer, SupplyAnswer, TreasuryAnswer, WareOrderAnswer } from "./town";
 
 const untilLeaving = (counted: number, from: number): number => (counted === 0 || counted >= from ? 0 : from - counted);
 
@@ -555,6 +556,8 @@ export interface BuildingsView {
   switchedOff(slot: number): "building" | "sector" | null;
   /** The producer in a slot, or null for any other building, and until line 2 fills it. */
   producer(slot: number): ProducerAnswer | null;
+  /** What a quarry or a post uses up beside the inputs of a recipe; null for any other building. */
+  supplies(slot: number): SupplyAnswer | null;
   /** Workers the building in a slot needs now (none while switched off), and has now (all it needs in a sandbox city with road access). */
   workersNeeded(slot: number): number;
   workers(slot: number): number;
@@ -789,6 +792,8 @@ export interface SimView {
   readonly exitTile: number;
   /** The map's ids for the `resource` layer (value = index + 1). */
   readonly resourceIds: readonly string[];
+  /** Units left on a tile whose resource runs out, and what a full one holds; null for any other tile. */
+  groundLeft(tile: number): { readonly left: number; readonly full: number } | null;
   /** Number of commands queued and not yet applied. */
   readonly pendingCommands: number;
   /** Accepted commands since this Sim was created or loaded, in (tick, seq) order. */
@@ -880,6 +885,7 @@ export function createView(ctx: SimContext): SimView {
     fireMarked: (slot) => live(slot) && (state.buildings.fireRisk[slot] as number) >= content.risk.markerAt,
     switchedOff: (slot) => (!live(slot) || !isSwitchedOff(ctx, slot) ? null : state.buildings.off[slot] === 1 ? "building" : "sector"),
     producer: (slot) => (live(slot) ? producerAnswer(ctx, slot, producerBlock) : null),
+    supplies: (slot) => (live(slot) ? supplyAnswer(ctx, slot, (at) => blockAnswer("report.input.", supply.input(at))) : null),
     workersNeeded: (slot) => (live(slot) ? workersNeededBy(ctx, slot) : 0),
     workers: (slot) => (live(slot) ? staffOf(ctx, slot) : 0),
     efficiency: (slot) => (live(slot) ? efficiencyPercent(ctx, slot) : 0),
@@ -906,9 +912,14 @@ export function createView(ctx: SimContext): SimView {
       if (code === 0 && content.town !== null) {
         const kind = kindOf(content, state.buildings, slot);
         const idle = kind.producer === null ? null : producerIdle(ctx, slot, kind.producer);
-        if (idle === "noInput") code = REPORT_NO_INPUT;
+        if (idle === "siteEmpty") code = REPORT_SITE_EMPTY;
+        else if (idle === "noInput") code = REPORT_NO_INPUT;
         else if (idle === "outputFull") code = REPORT_OUTPUT_FULL;
         else if (kind.storage !== null && supply.send(slot) !== null) code = REPORT_YARD_NOWHERE;
+        else if (kind.consumes !== null || (kind.producer !== null && kind.producer.upkeep !== null)) {
+          const without = supplyAnswer(ctx, slot, () => null)?.enough === false;
+          if (without) code = kind.consumes !== null ? REPORT_PLAIN_ROUNDS : REPORT_NO_TOOLS;
+        }
       }
       return code === 0 ? null : (BUILDING_REPORTS[code - 1] ?? null);
     },
@@ -1284,6 +1295,7 @@ export function createView(ctx: SimContext): SimView {
     get entryTile() { return state.entryPlusOne - 1; },
     get exitTile() { return state.exitPlusOne - 1; },
     get resourceIds() { return state.resourceIds; },
+    groundLeft: (tile) => groundLeft(ctx, tile),
     get pendingCommands() { return state.queue.length; },
     get commandLog() { return state.log; },
   };
