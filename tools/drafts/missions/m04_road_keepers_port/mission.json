@@ -1,0 +1,247 @@
+{
+  "_note": "STARTING POINT, not a proposal: mission 2's file with this mission's size, kinds, crops, tiers and trial goals, so that the frame compiles on the first day. Every number is to be thought through and given a reason in reasons.md. The trial goals are those the core can check today; the mission's real goals stand in BRIEF.md and belong in design.md.",
+  "id": "m04_road_keepers_port",
+  "order": 4,
+  "townKey": "mission.m04_road_keepers_port.town",
+  "titleKey": "mission.m04_road_keepers_port.title",
+  "briefingKey": "mission.m04_road_keepers_port.briefing",
+  "map": {
+    "id": "dalmuth",
+    "hash": null,
+    "width": 128,
+    "height": 128
+  },
+  "start": {
+    "year": 1,
+    "month": "mudfoot",
+    "day": 1,
+    "funds": 800,
+    "councilPaysWages": false
+  },
+  "questions": null,
+  "treasury": {
+    "yearlyAllowance": 0,
+    "lowFundsBelow": 150,
+    "debtLimit": -300,
+    "debtOnlyFor": [
+      "well",
+      "flood_plot",
+      "granary",
+      "food_stall",
+      "carrier_station",
+      "healer_hut",
+      "mender_yard",
+      "reed_camp",
+      "basket_weaver",
+      "goods_yard",
+      "trading_court",
+      "steward_hall",
+      "reckoner_office"
+    ],
+    "rescueGift": 0,
+    "councilGrain": 0,
+    "steps": [
+      {
+        "kind": "population",
+        "atLeast": 40,
+        "rings": 150
+      },
+      {
+        "kind": "population",
+        "atLeast": 100,
+        "rings": 150
+      },
+      {
+        "kind": "stock",
+        "good": "baskets",
+        "atLeast": 20,
+        "rings": 200
+      },
+      {
+        "kind": "housing_tier",
+        "tier": "brick_cottage",
+        "atLeast": 50,
+        "rings": 200
+      },
+      {
+        "kind": "housing_tier",
+        "tier": "brick_cottage",
+        "atLeast": 150,
+        "rings": 200
+      }
+    ]
+  },
+  "allowedRoads": [
+    "road_dirt",
+    "road_paved"
+  ],
+  "allowedBuildings": [
+    "house_lot",
+    "well",
+    "flood_plot",
+    "granary",
+    "food_stall",
+    "watch_post",
+    "carrier_station",
+    "clay_pit",
+    "reed_camp",
+    "basket_weaver",
+    "kiln",
+    "goods_yard",
+    "trading_court",
+    "healer_hut",
+    "mender_yard",
+    "steward_hall",
+    "reckoner_office",
+    "garden_bed",
+    "palm_row",
+    "fishing_jetty",
+    "silt_yard",
+    "oil_press",
+    "brickyard",
+    "chalk_quarry",
+    "block_yard",
+    "tutor_porch",
+    "music_stage",
+    "statue_small",
+    "brewery",
+    "loom"
+  ],
+  "allowedCrops": [
+    "barley",
+    "lentils",
+    "sesame",
+    "flax"
+  ],
+  "maxHousingTier": "garden_residence",
+  "floodWeights": {
+    "meagre": 5,
+    "low": 25,
+    "fair": 45,
+    "generous": 25,
+    "wild": 0
+  },
+  "firstFloodStrength": null,
+  "foundingFamilies": 12,
+  "maxFamiliesPerMonth": 10,
+  "knots": [
+    "clean_cups",
+    "full_larders",
+    "tended",
+    "year_in_store",
+    "busy_hands",
+    "black_ink"
+  ],
+  "goals": [
+    {
+      "kind": "population",
+      "atLeast": 1200
+    },
+    {
+      "kind": "housing_tier",
+      "tier": "painted_house",
+      "residents": 250
+    },
+    {
+      "kind": "strand",
+      "strand": "hearth",
+      "atLeast": 2
+    }
+  ],
+  "yearLimit": null,
+  "referencePlan": {
+    "housing": {
+      "lots": 52,
+      "tier": "brick_cottage",
+      "better": {
+        "lots": 11,
+        "tier": "courtyard_house"
+      }
+    },
+    "plots": [
+      {
+        "building": "flood_plot",
+        "count": 10,
+        "w": 4,
+        "h": 4,
+        "crop": "barley"
+      }
+    ],
+    "buildings": [
+      {
+        "building": "granary",
+        "count": 2
+      },
+      {
+        "building": "food_stall",
+        "count": 3
+      },
+      {
+        "building": "trading_court",
+        "count": 2
+      },
+      {
+        "building": "watch_post",
+        "count": 4
+      },
+      {
+        "building": "well",
+        "count": 6
+      },
+      {
+        "building": "carrier_station",
+        "count": 2
+      },
+      {
+        "building": "healer_hut",
+        "count": 3
+      },
+      {
+        "building": "mender_yard",
+        "count": 2
+      },
+      {
+        "building": "reed_camp",
+        "count": 2
+      },
+      {
+        "building": "basket_weaver",
+        "count": 2
+      },
+      {
+        "building": "clay_pit",
+        "count": 1
+      },
+      {
+        "building": "kiln",
+        "count": 1
+      },
+      {
+        "building": "goods_yard",
+        "count": 1
+      },
+      {
+        "building": "steward_hall",
+        "count": 1
+      },
+      {
+        "building": "reckoner_office",
+        "count": 2
+      },
+      {
+        "building": "garden_bed",
+        "count": 6
+      }
+    ],
+    "roads": [
+      {
+        "road": "road_dirt",
+        "tiles": 200
+      },
+      {
+        "road": "road_paved",
+        "tiles": 20
+      }
+    ]
+  }
+}

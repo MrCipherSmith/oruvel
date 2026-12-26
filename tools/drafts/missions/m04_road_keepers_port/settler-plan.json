@@ -1,0 +1,193 @@
+{
+  "_note": "STARTING POINT: mission 2's build plan. The site rows, the streets and the chains have to be set anew for this map; the reasons go to reasons.md.",
+  "version": 1,
+  "mission": "m04_road_keepers_port",
+  "road": "road_dirt",
+  "house": "house_lot",
+  "well": "well",
+  "granary": "granary",
+  "stall": "food_stall",
+  "post": "watch_post",
+  "plot": "flood_plot",
+  "reserveFunds": 60,
+  "commandsPerDay": 12,
+  "site": {
+    "rowMin": 70,
+    "rowMax": 104,
+    "plainDepth": 24,
+    "plainHalfWidth": 5,
+    "pointsPerPlainTile": 2,
+    "pointsPerRoadTile": 3,
+    "pickFromBest": 6,
+    "homesWithin": 10,
+    "roadFromEntry": true
+  },
+  "streets": {
+    "length": 14,
+    "civicColumns": 2,
+    "offsets": [
+      0,
+      6,
+      -6,
+      12,
+      -12,
+      18,
+      -18,
+      -24,
+      24
+    ]
+  },
+  "lots": {
+    "perStep": 6,
+    "max": 62,
+    "vacancyBelow": 24,
+    "withRings": {
+      "funds": 400,
+      "vacancyBelow": 56
+    }
+  },
+  "plots": {
+    "side": 4,
+    "atStart": 2,
+    "max": 18,
+    "unitsPerPlot": 67,
+    "foodPercent": 180,
+    "pointsPerRoadTile": 6,
+    "shapes": [
+      [
+        4,
+        4
+      ],
+      [
+        3,
+        5
+      ],
+      [
+        3,
+        6
+      ],
+      [
+        5,
+        3
+      ],
+      [
+        6,
+        3
+      ]
+    ],
+    "leastWater": 800,
+    "moreRoads": [
+      9,
+      -9,
+      18,
+      -18,
+      27,
+      -27
+    ],
+    "moreDepth": 34
+  },
+  "services": {
+    "granaryResidentsEach": 600,
+    "stallResidentsEach": 125,
+    "postLotsEach": 20,
+    "firstPostAtResidents": 24,
+    "firstStallAtResidents": 0
+  },
+  "purse": {
+    "hall": "steward_hall",
+    "reckoner": "reckoner_office",
+    "hallAtResidents": 60,
+    "reckonerResidentsEach": 150,
+    "keepForWorks": 100
+  },
+  "sectors": {
+    "first": [
+      "water_food",
+      "safety_health",
+      "administration"
+    ],
+    "whenShort": [
+      "water_food",
+      "safety_health",
+      "raw_materials",
+      "workshops",
+      "administration"
+    ],
+    "whileHeld": {
+      "good": "baskets",
+      "atLeast": 10
+    }
+  },
+  "chains": [
+    {
+      "building": "reed_camp",
+      "atResidents": 30,
+      "residentsEach": 250,
+      "most": 2
+    },
+    {
+      "building": "basket_weaver",
+      "atResidents": 30,
+      "residentsEach": 250,
+      "most": 2
+    },
+    {
+      "building": "goods_yard",
+      "atResidents": 30,
+      "residentsEach": 1000,
+      "most": 1
+    },
+    {
+      "building": "healer_hut",
+      "atResidents": 60,
+      "residentsEach": 130,
+      "most": 5
+    },
+    {
+      "building": "trading_court",
+      "atResidents": 60,
+      "residentsEach": 180,
+      "most": 4
+    },
+    {
+      "building": "mender_yard",
+      "atResidents": 200,
+      "residentsEach": 400,
+      "most": 2
+    },
+    {
+      "building": "carrier_station",
+      "atResidents": 280,
+      "residentsEach": 150,
+      "most": 4
+    },
+    {
+      "building": "clay_pit",
+      "atResidents": 280,
+      "residentsEach": 1000,
+      "most": 1
+    },
+    {
+      "building": "kiln",
+      "atResidents": 280,
+      "residentsEach": 1000,
+      "most": 1
+    }
+  ],
+  "streetsOfTheBest": {
+    "garden": "garden_bed",
+    "paved": "road_paved",
+    "atResidents": 280,
+    "homes": 16,
+    "keepForPaving": 400,
+    "pavedTiles": 40
+  },
+  "wareOrder": {
+    "answer": "all",
+    "keep": 40,
+    "sends": [
+      "baskets"
+    ]
+  },
+  "labourSlack": 4
+}
