@@ -285,6 +285,8 @@ export interface GameView {
   sync(events: readonly GameViewEvent[]): void;
   /** Rebuilds every mirror from the view: after a load, or when events were lost. */
   resync(): void;
+  /** Draws ground, roads and buildings anew after models arrived late (`GameKit.fetchLacking`). */
+  modelsArrived(): void;
   /** Draws one frame; `alpha` is how far the frame lies between the last two ticks, 0 to 1. */
   render(alpha: number): void;
   setCamera(pose: GameCameraPose): void;
@@ -797,7 +799,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     materials: scene.materials.length,
     kitModels: kit.models.size,
     kitBytes: kit.bytes,
-    missingModels: [...kit.missing, ...kit.problems],
+    get missingModels() { return [...kit.missing, ...kit.problems]; },
     fallbackBuildings: buildings.fallbackKinds,
     fallbackRoads: roads.fallbackKinds,
     fallbackProps: props?.fallbackKinds ?? new Set<string>(),
@@ -851,6 +853,12 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       const before = stateHash === null ? 0 : stateHash();
       resyncAll();
       checkHash(before, "resync");
+    },
+    modelsArrived(): void {
+      buildings.fallbackKinds.clear();
+      roads.fallbackKinds.clear();
+      props?.fallbackKinds.clear();
+      resyncAll();
     },
     render(alpha: number): void {
       if (disposed || contextLost) {

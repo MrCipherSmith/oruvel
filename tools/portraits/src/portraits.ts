@@ -41,7 +41,7 @@ export function loadPeopleKit(builtDir: string): GameKit {
     bytes += data.length;
     models.set(file, parseKitGlb(data));
   }
-  return { models, missing: [], problems: [], bytes };
+  return { models, missing: [], problems: [], bytes, fetchLacking: () => Promise.resolve(false) };
 }
 
 /** A person turned to their right and set down in the scene. */

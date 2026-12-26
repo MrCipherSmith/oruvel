@@ -27,6 +27,7 @@ import {
 import { browserClock, browserFrames, createGameLoop, createSimBridge } from "./loop";
 import { loadMission } from "./mission";
 import type { MusicDebug } from "./music/music";
+import { askForModelsAgain } from "./modelsAgain";
 import { createTownMood, type TownMood } from "./music/townMood";
 import { showNotice, type NoticeAction } from "./notice";
 import { createTownEnding, type EndingState } from "./lost/ending"; // a lost town
@@ -257,6 +258,10 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     window.addEventListener(sign, touched, { capture: true, passive: true });
   }
   document.addEventListener("visibilitychange", touched);
+  // A model that got lost on the way is a plain box until it comes (D_models_try_again).
+  const modelsNow = askForModelsAgain(kit, () => { view.modelsArrived(); touched(); }, (call, seconds) => { window.setTimeout(call, seconds * 1000); });
+  window.addEventListener("online", modelsNow);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") modelsNow(); });
   settings.onChange(() => {
     const next = settings.quality;
     if (next.pixelRatio !== quality.pixelRatio || next.lightFires !== quality.lightFires || next.simplePeopleBelow !== quality.simplePeopleBelow) {

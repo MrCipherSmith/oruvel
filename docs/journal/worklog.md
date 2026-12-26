@@ -489,3 +489,4 @@ This repository starts from one commit, so the earlier steps are listed here onc
   keepers' rounds, "Tended" and the houses' need, save version 18. No mission on the site has Keepers yet; missions 1 and 2 keep
   their content versions and hashes. Measured on mission 2's town: one shrine for each Keeper serves 300 residents, two serve 600;
   hands in the field months decide, not the round. Neglect is stricter from mission 5 on, by the owner's choice; PRD 7.7 names it.
+- Models that got lost on the way are asked for again (`D_models_try_again`): the owner saw two buildings as pink boxes on a phone after an update.
