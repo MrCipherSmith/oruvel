@@ -3,7 +3,7 @@
 import { createSettler } from "@rc/settler";
 import type { Settler, SettlerPlan, World } from "@rc/settler";
 
-export function restful(start: World["start"], plan: SettlerPlan, seed: number, every = 3): Settler {
+export function restful(start: World["start"], plan: SettlerPlan, seed: number, every = Number(process.env["EVERY"] ?? 3)): Settler {
   const settler = createSettler(start.content, start.mission, plan, seed);
   const perDay = start.content.calendar.ticksPerDay;
   return {
