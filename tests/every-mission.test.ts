@@ -9,9 +9,10 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { orderWords } from "../apps/game/src/guide/townSteps.js";
 import { MISSIONS, closureLines, loadContentOfSave, loadTextsFor, missingTextKeys, textCatalogues, type ContentDb, type MissionSpec } from "../packages/content/src/index.js";
 import {
-  GENERATOR_VERSION, decodeMap, generateMap, joinMapForSim, parseGeneratorParams, parseMissionMapSpec, validateMap, type DecodedMap, type MissionMapSpec,
+  GENERATOR_VERSION, TERRAIN, decodeMap, generateMap, joinMapForSim, parseGeneratorParams, parseMissionMapSpec, validateMap, type DecodedMap, type MissionMapSpec,
 } from "../packages/map-tools/src/index.js";
 import { SAVE_FILE_EXTENSION, createMemoryStorage, createSaveService, detectCompression, openForTools, type SaveResult } from "../packages/save/src/index.js";
 import { loadSim } from "../packages/sim-core/src/index.js";
@@ -52,6 +53,17 @@ describe.each(MISSIONS)("mission $id", ({ id, content: contentOf }) => {
     }
   });
 
+  it("does not speak of another town's yearly order where nobody orders", async () => {
+    const own = await loadTextsFor(id);
+    if (mission.wareOrder !== null || !kinds().some((kind) => kind.id === "goods_yard")) return;
+    for (const language of ["ru", "en"] as const) {
+      const texts = { ...textCatalogues[language], ...own[language] };
+      const keys = ["guide.step.craft", "guide.step.craft.yard", "building.goods_yard.purpose"].map((key) => orderWords(mission, key));
+      expect(missingTextKeys(texts, keys), language).toEqual([]);
+      for (const key of keys) expect(texts[key], key).not.toMatch(/Naveth|Навеф/);
+    }
+  });
+
   it("closes its sums, but for the lines its own.json accepts with a reason", () => {
     const path = `${folder}/own.json`;
     const { accepted = {} } = existsSync(url(path)) ? (json(path) as { readonly accepted?: Readonly<Record<string, string>> }) : {};
@@ -82,6 +94,17 @@ describe.each(MISSIONS)("mission $id", ({ id, content: contentOf }) => {
       expect([map.id, map.width, map.height, map.nameKey]).toEqual([mission.mapId, mission.mapWidth, mission.mapHeight, `map.${mission.mapId}.name`]);
       expect(validateMap(map, spec().rules).problems).toEqual([]);
       expect(joinMapForSim(content, decoded, mission)).toMatchObject({ ok: true });
+    });
+
+    it("has water in the first view, when the mission names the tile that view opens on", () => {
+      const { startLook } = mission;
+      if (startLook === null) return;
+      const { map } = frozen();
+      const water: number[] = [];
+      map.layers.terrain.forEach((ground, tile) => {
+        if (ground === TERRAIN.river) water.push(Math.hypot((tile % map.width) - startLook.x, Math.floor(tile / map.width) - startLook.y));
+      });
+      expect(Math.min(...water)).toBeLessThanOrEqual(12);
     });
 
     it("is what its generator makes from the parameters it records, which are the parameter file's", () => {

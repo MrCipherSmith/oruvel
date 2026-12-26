@@ -317,6 +317,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   const pose = poseFrom(savedUi?.["camera"]);
   if (pose !== null) {
     viewPort.setCamera(pose);
+  } else if (mission.startLook !== null) {
+    viewPort.setCamera({ centreX: mission.startLook.x, centreY: mission.startLook.y, zoomStep: FIRST_ZOOM_STEP, heading: 3 });
   } else {
     // From where people walk in, some way towards the middle of the valley.
     const from = entry ?? { x: width / 2, y: height / 2 };

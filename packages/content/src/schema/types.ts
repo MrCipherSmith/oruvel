@@ -662,6 +662,8 @@ export interface MissionSpec extends MissionDef {
   readonly startYear: number;
   readonly startMonth: number;
   readonly startDay: number;
+  /** The tile a new town's view opens on, or null: from where people walk in, some way towards the middle. No rule reads it. */
+  readonly startLook: { readonly x: number; readonly y: number } | null;
   readonly startFunds: number;
   /** Whether the Council pays the town's wages (PRD FR-ECON-01). */
   readonly councilPaysWages: boolean;

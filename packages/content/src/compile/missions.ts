@@ -307,7 +307,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   }
 
   const start = asObject(doc["start"], `${path}.start`);
-  rejectUnknownKeys(start, `${path}.start`, ["year", "month", "day", "funds", "councilPaysWages"]);
+  rejectUnknownKeys(start, `${path}.start`, ["year", "month", "day", "funds", "councilPaysWages", "look"]);
 
   const treasury = asObject(doc["treasury"], `${path}.treasury`);
   rejectUnknownKeys(treasury, `${path}.treasury`, ["yearlyAllowance", "lowFundsBelow", "debtLimit", "debtOnlyFor", "rescueGift", "councilGrain", "steps"]);
@@ -404,6 +404,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     startYear: asInt(start["year"], `${path}.start.year`, 1, 100000),
     startMonth: refIndex(refs.calendar.months, start["month"], `${path}.start.month`, "month"),
     startDay: asInt(start["day"], `${path}.start.day`, 1, refs.calendar.daysPerMonth) - 1,
+    startLook: start["look"] === undefined ? null : startLookOf(start["look"], `${path}.start.look`, map, `${path}.map`),
     startFunds: asInt(start["funds"], `${path}.start.funds`, 0, MAX_AMOUNT),
     councilPaysWages,
     yearlyAllowance: asInt(treasury["yearlyAllowance"], `${path}.treasury.yearlyAllowance`, 0, MAX_AMOUNT),
@@ -436,6 +437,16 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     families: doc["families"] === undefined ? null : compileMissionFamilies(doc["families"], `${path}.families`, refs.families),
     lowYear: doc["lowYear"] === undefined ? null : lowYearOf(doc["lowYear"], `${path}.lowYear`, refs),
     familyWave: doc["familyWave"] === undefined ? null : compileFamilyWave(doc["familyWave"], `${path}.familyWave`),
+  };
+}
+
+/** The tile the first view opens on. It must lie on the mission's map. */
+function startLookOf(raw: unknown, path: string, map: Readonly<Record<string, unknown>>, mapPath: string): { readonly x: number; readonly y: number } {
+  const look = asObject(raw, path);
+  rejectUnknownKeys(look, path, ["x", "y"]);
+  return {
+    x: asInt(look["x"], `${path}.x`, 0, asInt(map["width"], `${mapPath}.width`, 1, MAX_MAP_SIDE) - 1),
+    y: asInt(look["y"], `${path}.y`, 0, asInt(map["height"], `${mapPath}.height`, 1, MAX_MAP_SIDE) - 1),
   };
 }
 
