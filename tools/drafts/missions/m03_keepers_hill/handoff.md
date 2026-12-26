@@ -86,6 +86,20 @@ First: `reading.1`, `reading.2`, `day.1`, `met.1`, `notMet.1`. Then `announced.2
 | 8 | Russian catalogue | Complete; no text needs a plural form, since none holds a number |
 | 9 | Structure of the rules from this game's pillars? | Yes: the hands' year and the cords come from PRD 7.4 and 7.7. New rules (resting soil, offering box, plots before lodges, the vow's rest in the low year) follow from the river's year. Resting soil under pulses is farming knowledge, not a game's rule. A row in Appendix A is suggested when it is accepted |
 
+## Report on M3-44: the limits in a goods yard's panel
+
+Built on this branch at the owner's request, commit `34cbc7d`. It is game code, not draft, and works in mission 2 as well.
+
+- **For the player:** a row for each good with its amount and a list "keep at most" (no limit, or 20 to 400 in steps of 20); a button that gives all
+  yards the same limits; a line on what becomes of goods over a limit; a line in the Almanac.
+- **Where:** `apps/game/src/loop/storeLimits.ts` (reading and commands), `apps/game/src/tools/simPorts.ts` (orders and refusals),
+  `packages/ui/src/components/Inspector.tsx` (panel), `limitStep` in `packages/content/data/town-sheet.json`. The core is unchanged.
+- **Checked:** type-check and lint are clean; 3373 of 3375 tests pass, the two failures are those of `origin-check` described in this file. The
+  panel walk of `pnpm shot --mission2 --panels` passes at 1280x800, 402x874 and 826x378. A trial merge with `main` of 26 December 2026 had no
+  conflicts; type-check and 1659 tests of interface, game and content passed on it.
+- **Not checked:** the copy button in a running town with several yards (its look was seen in the browser, its work is held by tests only);
+  whether limits leave room for baskets over ten years of mission 3, because the settler sets none; `pnpm shot --game` and `--play` were not run.
+
 ## Joining the mission
 
 1. Core work in the order at the top of `core-needs.md`; at least parts 1, 2, 3, 5, 7, 8 or 9, 11 and 13 (14 is built).
