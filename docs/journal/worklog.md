@@ -422,3 +422,12 @@ This repository starts from one commit, so the earlier steps are listed here onc
   missions and changes one sentence of the Herald's. The shop shows one side for a caravan that buys nothing. A carter with a straw hat
   and sacks on the donkeys. Save version 15: a town of mission 2 in progress gets the caravan as well; both golden
   replays made anew with the proof that only the new state and the new caller differ. New walk: `pnpm shot --own-caravan`.
+
+## 2026-12-26
+
+- The clean-up of the interface and the caravan from Naveth went live. The runs of the caravan were repeated together with
+  the first years of mission 2 (`D_naveth_caravan`). The walk through mission 2 found two older faults, both repaired: on a touch
+  screen a press on the map was played again as a click and followed a link of the panel it had just opened, and the
+  town strip left a narrow window when the days of Naveth's order were shown.
+- The owner chose the look "clay and knots" and approved its first stage; the other surfaces are being built on `feat/clay-and-knots`.
+- The build of delivery 2 of the caravans, from Soku Bend to Naveth, began on `feat/soku-bend-caravan`.
