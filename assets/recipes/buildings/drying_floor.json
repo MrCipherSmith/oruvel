@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "id": "drying_floor",
+  "category": "buildings",
+  "footprint": [
+    2,
+    2
+  ],
+  "note": "Drying floor (PRD 8.3, mission 5; dries fish from Stalk to Dust). A pale limed floor with two tall racks one behind the other, a mat and a small salt room under a saffron awning. Working: split fish hang from the racks and lie on the mat in rows; idle: bare racks, the mats rolled up, the salt jar on its side, which is also how it looks in the wet months. Cue: the two racks on the pale floor, the material at giant size.",
+  "variants": [
+    {
+      "id": "idle",
+      "note": "Bare racks, rolled mats: out of season or without fish"
+    },
+    {
+      "id": "working",
+      "note": "Fish on the racks and on the mat"
+    }
+  ],
+  "icon": {
+    "variant": "working"
+  },
+  "attach": {
+    "door": [
+      0.56,
+      0,
+      1
+    ]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 1.9, "d": 1.9, "h": 0.05}, "slots": {"side": "mud_brick_dark", "top": "lime_wash_shade"}, "note": "beaten floor, limed so that it stays dry"},
+    {"part": "frame", "at": [-0.38, 0.05, -0.62], "params": {"w": 1.0, "h": 0.94, "t": 0.06}, "only": ["idle"], "note": "bare rack"},
+    {"part": "frame", "at": [-0.38, 0.05, -0.22], "params": {"w": 1.0, "h": 0.8, "t": 0.06}, "only": ["idle"], "note": "bare rack"},
+    {"part": "cord_rack", "at": [-0.38, 0.05, -0.62], "seed": 4, "params": {"w": 1.0, "h": 0.94, "t": 0.06, "cords": 6, "cord": 0.09, "len": 0.5, "knots": 0}, "slots": {"cord": "chalkstone_shade", "alt": "granite_pink", "ring": "chalkstone_pale"}, "only": ["working"], "note": "split fish hung by the tail"},
+    {"part": "cord_rack", "at": [-0.38, 0.05, -0.22], "seed": 9, "params": {"w": 1.0, "h": 0.8, "t": 0.06, "cords": 6, "cord": 0.09, "len": 0.42, "knots": 0}, "slots": {"cord": "granite_pink", "alt": "chalkstone_shade", "ring": "chalkstone_pale"}, "only": ["working"], "note": "split fish hung by the tail"},
+    {"part": "block", "at": [-0.38, 0.05, 0.5], "params": {"w": 1.02, "d": 0.66, "h": 0.04}, "slots": {"side": "reed_dark", "top": "reed_dry"}, "only": ["working"], "note": "reed mat"},
+    {"part": "ridge_rows", "at": [-0.38, 0.09, 0.5], "params": {"w": 0.9, "d": 0.56, "rows": 4, "base": 0.1, "top": 0.05, "h": 0.05, "segs": 5, "gap": 0.05}, "slots": {"side": "chalkstone_shade", "top": "chalkstone_pale"}, "only": ["working"], "note": "fish laid out in rows"},
+    {"part": "reed_stack", "at": [-0.38, 0.05, 0.52], "params": {"len": 0.96, "r": 0.08, "base": 3, "layers": 1}, "only": ["idle"], "note": "the mats rolled up for the wet months"},
+    {"part": "block", "at": [0.56, 0.05, -0.52], "params": {"w": 0.6, "d": 0.7, "h": 0.5}, "slots": {"side": "mud_brick_mid", "top": "mud_brick_light"}, "note": "salt room"},
+    {"part": "flat_roof", "at": [0.56, 0.55, -0.52], "params": {"w": 0.62, "d": 0.72, "parapet": 0.08}},
+    {"part": "doorway", "at": [0.56, 0.05, -0.17], "params": {"w": 0.24, "h": 0.36, "depth": 0.06, "frame": 0.05}},
+    {"part": "awning", "at": [0.56, 0.05, -0.15], "params": {"w": 0.62, "d": 0.4, "h": 0.54, "drop": 0.1, "stripes": 4}, "slots": {"cloth": "accent_saffron", "stripe": "linen_undyed"}, "note": "saffron awning: food"},
+    {"part": "storage_jar", "at": [0.42, 0.05, 0.5], "params": {"r": 0.13, "h": 0.32, "segs": 6}, "slots": {"body": "lime_wash_shade"}, "only": ["working"], "note": "salt jar"},
+    {"part": "basket", "at": [0.72, 0.05, 0.42], "params": {"r": 0.13, "h": 0.14, "rim": 0.03}, "slots": {"load": "chalkstone_shade"}, "only": ["working"], "note": "dried fish for the granary"},
+    {"part": "basket", "at": [0.7, 0.05, 0.74], "params": {"r": 0.12, "h": 0.12, "rim": 0.03}, "slots": {"load": "opening_dark"}, "note": "empty basket"},
+    {"part": "toppled_jar", "at": [0.4, 0.05, 0.5], "params": {"r": 0.12, "len": 0.28, "segs": 6}, "slots": {"body": "lime_wash_shade"}, "only": ["idle"], "note": "empty salt jar"}
+  ]
+}

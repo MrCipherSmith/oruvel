@@ -7,7 +7,7 @@
   "briefingKey": "mission.m05_thin_water.briefing",
   "map": {
     "id": "orrin_marsh",
-    "hash": "ab103b49",
+    "hash": "d7b32c7c",
     "width": 128,
     "height": 128
   },
@@ -277,8 +277,8 @@
   "visitors": {
     "_note": "stand-in",
     "first": {
-      "year": 2,
-      "month": "sprout"
+      "year": 3,
+      "month": "dust"
     },
     "months": [
       "sprout",
@@ -286,7 +286,7 @@
     ],
     "waitDays": 24,
     "stayDays": 36,
-    "residents": 50,
+    "residents": 800,
     "walker": "naveth_carter",
     "purse": {
       "first": 200,
@@ -308,7 +308,7 @@
         "kind": "good",
         "good": "barley",
         "price": 6,
-        "load": 225,
+        "load": 300,
         "gift": 0
       }
     ]

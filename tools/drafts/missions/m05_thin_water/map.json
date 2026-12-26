@@ -5,7 +5,7 @@
   "nameKey": "map.orrin_marsh.name",
   "width": 128,
   "height": 128,
-  "seed": 8,
+  "seed": 47,
   "generator": {
     "version": 1,
     "params": {
@@ -40,8 +40,8 @@
         "controlSpacing": 32,
         "bend": {
           "atPercent": 50,
-          "reach": 16,
-          "halfLength": 56,
+          "reach": 14,
+          "halfLength": 60,
           "plainPercent": 30
         }
       },
@@ -168,11 +168,11 @@
     ]
   },
   "entry": {
-    "x": 88,
+    "x": 70,
     "y": 127
   },
   "exit": {
-    "x": 75,
+    "x": 84,
     "y": 0
   },
   "monument": null,
@@ -180,36 +180,36 @@
     "side": "west",
     "controlPoints": [
       {
-        "x": 11,
-        "y": -39
-      },
-      {
-        "x": 14,
-        "y": -7
-      },
-      {
-        "x": 11,
-        "y": 25
+        "x": 10,
+        "y": -34
       },
       {
         "x": 13,
-        "y": 57
+        "y": -2
       },
       {
         "x": 11,
-        "y": 89
+        "y": 30
       },
       {
         "x": 13,
-        "y": 121
-      },
-      {
-        "x": 14,
-        "y": 153
+        "y": 62
       },
       {
         "x": 10,
-        "y": 185
+        "y": 94
+      },
+      {
+        "x": 14,
+        "y": 126
+      },
+      {
+        "x": 11,
+        "y": 158
+      },
+      {
+        "x": 13,
+        "y": 190
       }
     ]
   },
@@ -219,32 +219,32 @@
       "name": "height",
       "type": "u8",
       "length": 16384,
-      "hash": "ea6c4dff"
+      "hash": "19d41781"
     },
     {
       "name": "terrain",
       "type": "u8",
       "length": 16384,
-      "hash": "0921760b"
+      "hash": "515e6900"
     },
     {
       "name": "fertility",
       "type": "u8",
       "length": 16384,
-      "hash": "4184fa25"
+      "hash": "fb9bfc0e"
     },
     {
       "name": "resource",
       "type": "u8",
       "length": 16384,
-      "hash": "d40f8f1f"
+      "hash": "0b394bc0"
     },
     {
       "name": "decor",
       "type": "u8",
       "length": 16384,
-      "hash": "01a3a6a1"
+      "hash": "92a6a83b"
     }
   ],
-  "hash": "ab103b49"
+  "hash": "d7b32c7c"
 }

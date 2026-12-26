@@ -35,8 +35,8 @@
       "controlSpacing": 32,
       "bend": {
         "atPercent": 50,
-        "reach": 16,
-        "halfLength": 56,
+        "reach": 14,
+        "halfLength": 60,
         "plainPercent": 30
       }
     },
