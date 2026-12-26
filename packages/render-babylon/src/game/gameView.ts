@@ -472,7 +472,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   const placeMark = new PlaceMark(scene, field, signsTuning);
   const roads = new RoadLayer(scene, paletteMaterial, kit, content, field, () => sim.grid.layers.road);
   const props = options.decor ? new PropLayer(scene, paletteMaterial, kit, field, sim, options.decor, look.propStandIn) : null;
-  const saplings = new SaplingLayer(scene, paletteMaterial, field, sim);
+  const saplings = new SaplingLayer(scene, paletteMaterial, field, sim, content);
   const people = new PeopleLayer(scene, walkerMaterial, kit, field, sim, content, options.streetLife ?? loadStreetLife(), options.figures);
   people.posts = workSigns.posts;
   people.streetShown = options.townspeople ?? true;

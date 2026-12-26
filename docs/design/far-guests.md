@@ -4,7 +4,7 @@ A sheet in words for the figures, animals, goods and portraits of the three peop
 (`docs/planning/caravans-of-own-towns.md`, section 8). There is no picture of a real costume, person or place beside it, and none is
 to be looked for. Everything follows from the land each people comes from.
 
-What stands in the game today are placeholders out of the existing figure kit. The last section lists each of them and where it is replaced.
+The figures are drawn (`D_far_guests_figures`). The last section says where each part lives and where the drawing departs from this sheet.
 
 ## For all three
 
@@ -76,19 +76,32 @@ Each people has two, as the other callers have: `<people>` whole, for the Almana
 for the head of the window at 40 to 60 pixels. In the small one a single thing must be enough: the lit lamp under the chin, the edge
 of the hat that touches both sides of the picture, the stiff shoulders of the cape. Two people may stand in the whole picture; one in the small one.
 
-## What stands there now, and where it is replaced
+## What was drawn, and where it lives
 
-| Placeholder | Where |
+`figure/` stands for `packages/render-babylon/src/game/figure/`.
+
+| What | Where |
 |---|---|
-| Clothes, colours, hats, company of `ilmeshta`, `dorruvan`, `berrolum` | `packages/content/data/figures.json`, `kinds`; the ankle-long cut `coat` in `cuts` and `FIGURE_CUTS` |
-| The lamp on the chest, three boxes | `hornLamp` in `packages/render-babylon/src/game/figure/carry.ts` |
-| The hat of the Dorruvan is the field hands' reed hat, their cart is the town's own with sacks, and the second person walks beside it | `figures.json` (`hat`, `carry`); a new hat goes to `figure/wear.ts`, a new cart to the kit's props |
-| The woolly animal and the goats are the donkey's body in other measures, with short ears | `packages/content/data/pack-animals.json`, `animals`; `packages/render-babylon/src/game/figure/donkeyBody.ts`, loads `lamps` and `skins` |
-| The sapling, three boxes | `packages/render-babylon/src/game/saplingLayer.ts` |
-| Portraits, drawn by the tool from the figures | `packages/content/data/portraits.json`; they follow the figures by themselves |
-| The sign over them, one for all three: somebody on foot with a bundle on a stick | `packages/content/data/sign-pictures.json`, `guests`; it may stay |
+| Clothes, colours, hats, height and company of the three | `packages/content/data/figures.json`, `kinds`; cuts `quilt`, `pockets`, `felt` |
+| Quilted coat, coat of pockets, cape; long sleeves and the two kinds of boots | `figure/guestGarments.ts`, `figure/body.ts` |
+| Lamp, bark hat, sprout in the hand, cup, the cloths on the ground | `figure/guestThings.ts`, placed by `figure/carry.ts` |
+| How they walk, stand and greet | `figure/gait.ts` (`lampPose`, `seedPose`, `tendPose`, `offerPose`, `tastePose`), `figure/clips.ts` |
+| Woolly animal, goats, cart | `figure/guestBeasts.ts`; their number, sizes, colours and distances in `packages/content/data/pack-animals.json`, `animals` |
+| The sapling, and the young trees on the cart | `figure/giftTree.ts`, `figure/guestTree.ts`; where it stands: `saplingLayer.ts` |
+| Portraits | `packages/content/data/portraits.json` |
+| The sign over them, one for all three | `packages/content/data/sign-pictures.json`, `guests`; it stays |
 
-The rules know one walker per people. Its walker kinds, texts, windows and saves do not change when the drawing does.
+Where the drawing departs from the sheet:
+
+- **Colours.** Two slots were added: `night_teal` for the coats of the Ilmeshta and `felt_grey` for the capes. `chalkstone_shade` is the colour of a road's
+  edge, of clothes in the town and of those who leave it.
+- **The lamp is carried in the hand** by its cord, not hung round the neck, so it can be lifted.
+- **The first Dorruvan stands** at the bar and does not sit on it: whoever sits is lost behind the people of the street.
+- **The middle row of pockets is set over the gaps** of the two others. In straight columns the coat read as a chequered cloth at 60 pixels.
+- **Three goats, not two**: the third is a kid without a load.
+- **What the sheet did not ask for**: the cloth on the ground, the greater height, and room made by those who pass.
+
+The rules know one walker per people. Its walker kinds, texts, windows and saves did not change with the drawing.
 The words `street.thing.lampBeast`, `seedCart` and `waterGoats` say what is seen with them and have to stay true.
-After drawing: `pnpm shot --far-guests` shows all three on the map and in their windows; new files need their records in
+After a change: `pnpm shot --far-guests` shows all three on the map and in their windows; new files need their records in
 `assets/origin-log/`, and `docs/originality-checklist.md` is applied to each people by itself.

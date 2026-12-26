@@ -12,7 +12,7 @@
 // The coat takes the first colour of the instance (the people's cloth), the blanket and the
 // headstall the second (their accent).
 
-import { bent, Builder, only, ring, type RingVertex, type SkinnedGeometry } from "./body.js";
+import { bent, Builder, only, ring, type Point, type RingVertex, type SkinnedGeometry, type Weight } from "./builder.js";
 import type { Rig } from "./rig.js";
 
 export const BODY = 0;
@@ -82,29 +82,18 @@ export interface DonkeyColors {
   /** The pots of the third load: fired clay, and the dark inside that their mouths show. */
   readonly pot: string;
   readonly mouth: string;
-  /** The lamp of horn: its pane and its frame. */
-  readonly horn: string;
-  readonly frame: string;
-  /** The skins of water. */
-  readonly skin: string;
 }
 
-type Weight = readonly [number, number, number];
-type Point = readonly [number, number, number];
-
 /** An upright hoop about (0, y, z): its corners run from the top over the right side. `pitch` leans the way it looks up from +z. */
-function hoop(sides: number, y: number, z: number, pitch: number, rx: number, ry: number, weight: Weight, square = 1.25): RingVertex[] {
+export function hoop(sides: number, y: number, z: number, pitch: number, rx: number, ry: number, weight: Weight, square = 1.25): RingVertex[] {
   const c = Math.cos(pitch);
   const s = Math.sin(pitch);
   // A level ring stood on end: its back is the top. The turn keeps the order of the corners.
   return bent(ring(sides, 0, 0, 0, rx, ry, weight, square), (x, _, back) => [x, y - back * c, z + back * s]);
 }
 
-/** What it carries: jars in two baskets, sacks, pots in slings, a lamp on each side, or skins of water. */
-export type DonkeyLoad = "jars" | "sacks" | "pots" | "lamps" | "skins";
-/** Whoever carries these is no donkey: placeholders for the animals of the guests from far lands (D_far_guests), told by short ears. */
-const SHORT_EARS: readonly (DonkeyLoad | null)[] = ["lamps", "skins"];
-const SHORT = 0.45;
+/** What it carries: jars in two baskets, sacks, or pots in slings. */
+export type DonkeyLoad = "jars" | "sacks" | "pots";
 
 /** The animal. `simple` is the form for the far zoom steps: about half of the triangles, the same outline. */
 export function donkeyBody(colors: DonkeyColors, carried: DonkeyLoad | null, simple: boolean): SkinnedGeometry {
@@ -161,13 +150,12 @@ export function donkeyBody(colors: DonkeyColors, carried: DonkeyLoad | null, sim
   }
 
   // ---- The ears: long leaves, pale within, dark at the tip. The left one can turn by itself.
-  const long = SHORT_EARS.includes(carried) ? SHORT : 1;
   for (const side of [-1, 1] as const) {
     const bone = only(side < 0 ? EAR : MUZZLE);
     // From the poll up, a little out and back.
     const leaf = (share: number, wide: number, deep: number): RingVertex[] => {
       const x = side * (0.04 + share * 0.05);
-      const y = 0.795 + share * 0.26 * long;
+      const y = 0.795 + share * 0.26;
       const z = 0.405 - share * 0.05;
       return [at(x, y, z - deep, bone), at(x + wide, y, z, bone), at(x, y, z + deep * 0.4, bone), at(x - wide, y, z, bone)];
     };
@@ -221,8 +209,6 @@ export function donkeyBody(colors: DonkeyColors, carried: DonkeyLoad | null, sim
   if (carried === "jars") jars(b, colors, simple);
   if (carried === "sacks") sacks(b, colors, simple);
   if (carried === "pots") pots(b, colors, simple);
-  if (carried === "lamps") lamps(b, colors, simple);
-  if (carried === "skins") skins(b, colors, simple);
   return b.build();
 }
 
@@ -287,41 +273,6 @@ function pots(b: Builder, colors: DonkeyColors, simple: boolean): void {
     b.sleeve(cord(0.452), cord(0.41), () => colors.rim, b.group());
   }
   pot(0, 0.6, -0.022, 1.15);
-}
-
-/** One lamp of horn on each flank: a pale pane between a dark lid and a dark foot. */
-function lamps(b: Builder, colors: DonkeyColors, simple: boolean): void {
-  const trunk = only(BODY);
-  const sides = simple ? 4 : 6;
-  for (const side of [-1, 1] as const) {
-    const level = (y: number, r: number): RingVertex[] => ring(sides, side * 0.215, y, -0.02, r, r, trunk);
-    const [top, lid, pane, foot, end] = [level(0.6, 0.02), level(0.55, 0.07), level(0.545, 0.058), level(0.4, 0.058), level(0.375, 0.066)];
-    b.sleeve(top, lid, () => colors.frame, 0);
-    b.sleeve(pane, foot, () => colors.horn, b.group());
-    b.sleeve(foot, end, () => colors.frame, 0);
-    b.lid(top, colors.frame, true, 0);
-    b.lid(end, colors.frame, false, 0);
-  }
-}
-
-/** A full skin of water on each flank, slack at its tied neck, which looks ahead. */
-function skins(b: Builder, colors: DonkeyColors, simple: boolean): void {
-  const trunk = only(BODY);
-  const sides = simple ? 5 : 7;
-  for (const side of [-1, 1] as const) {
-    const slice = (z: number, share: number, drop = 0): RingVertex[] =>
-      hoop(sides, 0.47 - drop, z, 0, 0.09 * share, 0.12 * share, trunk, 1.1).map((corner) => ({ ...corner, at: [corner.at[0] + side * 0.2, corner.at[1], corner.at[2]] }));
-    const neck = slice(0.23, 0.22, -0.05);
-    const shoulder = slice(0.13, 0.7);
-    const belly = slice(-0.06, 1, 0.02);
-    const end = slice(-0.23, 0.45);
-    const skin = b.group();
-    b.sleeve(neck, shoulder, () => colors.skin, skin);
-    b.sleeve(shoulder, belly, () => colors.skin, skin);
-    b.sleeve(belly, end, () => colors.skin, skin);
-    b.lid(neck, colors.tie, true, 0);
-    b.lid(end, colors.skin, false, 0);
-  }
 }
 
 /** A basket on each side, and what looks out of them: jars with stoppers. */

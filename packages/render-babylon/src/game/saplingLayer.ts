@@ -2,34 +2,41 @@
 // planted beside, towards the left of whoever looks out of it: seen from the road, and clear of the
 // donkey in a granary's yard. For the picture only: what it does to its place is the core's (systems/mission/trees.ts).
 //
-// The tree is a PLACEHOLDER made here of three simple bodies, until it is drawn after docs/design/far-guests.md.
+// The tree itself is `figure/giftTree.ts`. Its front, with the givers' disc of bark, looks out over that corner.
 // A frame without any costs nothing.
 
 import type { Material } from "@babylonjs/core/Materials/material.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import type { ContentDb } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 
-import { buildSoup } from "../spike/primitives.js";
 import { headingOf } from "./facing.js";
+import { giftTree } from "./figure/giftTree.js";
 import { footprintTop, type GroundField } from "./groundMath.js";
 import { InstanceSet, createSourceMesh } from "./instanceSet.js";
-import { slotHex } from "./look.js";
 import { yardPlace, type YardPlace } from "./packYard.js";
 
-/** From the corner of the footprint into it, in tiles: clear of the road before a building and of the plants of a bed. */
-const FROM_CORNER = 0.17;
+/**
+ * Where the foot of a sapling lies: `corner`, from both sides of the footprint's corner into it, and `lift`, how high the
+ * ground is there in the building's model; in tiles. The stones round it have to lie on that ground to be seen.
+ */
+interface Spot { readonly corner: number; readonly lift: number }
+const SPOTS: Readonly<Record<string, Spot>> = {
+  // On the platform of the bins, before the first of them and to its left.
+  granary: { corner: 0.2, lift: 0.16 },
+  // On the corner of the brick edge, beside the flowers.
+  garden_bed: { corner: 0.16, lift: 0.135 },
+};
+/** On the bare ground of the lot, as before a row of palms. */
+const OPEN_SPOT: Spot = { corner: 0.17, lift: 0 };
 
 export class SaplingLayer {
   private readonly set: InstanceSet;
   private readonly spot: YardPlace = { x: 0, y: 0, faceX: 0, faceY: 1 };
 
-  constructor(scene: Scene, material: Material, private readonly field: GroundField, private readonly view: SimView) {
-    const soup = buildSoup([
-      { shape: "box", center: [0, 0.2, 0], size: [0.045, 0.4, 0.045], color: slotHex("wood_warm") },
-      { shape: "box", center: [0, 0.47, 0], size: [0.26, 0.22, 0.26], topScale: 0.7, color: slotHex("palm_green") },
-      { shape: "box", center: [0.01, 0.64, -0.01], size: [0.18, 0.16, 0.18], topScale: 0.4, color: slotHex("reed_green") },
-    ], true);
-    this.set = new InstanceSet("sapling", createSourceMesh(scene, "sapling", soup, material), soup.triangles);
+  constructor(scene: Scene, material: Material, private readonly field: GroundField, private readonly view: SimView, private readonly content: ContentDb) {
+    const tree = giftTree();
+    this.set = new InstanceSet("sapling", createSourceMesh(scene, "sapling", tree, material), tree.triangles);
   }
 
   get count(): number {
@@ -46,8 +53,9 @@ export class SaplingLayer {
       const [x, y, w, h] = [buildings.x[slot] ?? 0, buildings.y[slot] ?? 0, buildings.w[slot] ?? 1, buildings.h[slot] ?? 1];
       const turns = headingOf(grid, buildings, slot);
       const [across, deep] = turns % 2 === 0 ? [w, h] : [h, w];
-      yardPlace({ right: (FROM_CORNER - across / 2) * (across > 1 ? 0.5 : 1), front: deep / 2 - FROM_CORNER, lift: 0, look: 0 }, x, y, w, h, turns, spot);
-      set.add(building, 0, spot.x, footprintTop(field, x, y, w, h), field.height - spot.y, 0);
+      const { corner, lift } = SPOTS[this.content.buildings[buildings.kind[slot] ?? -1]?.id ?? ""] ?? OPEN_SPOT;
+      yardPlace({ right: corner - across / 2, front: deep / 2 - corner, lift, look: 0 }, x, y, w, h, turns, spot);
+      set.add(building, 0, spot.x, footprintTop(field, x, y, w, h) + lift, field.height - spot.y, turns);
     }
     set.flush();
   }

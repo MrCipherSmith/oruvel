@@ -34,11 +34,12 @@ import { ACCENT_KIND, BONES_KIND, CLOTH_KIND, FigurePlugin, packColor, POSE_KIND
 import { buildFigures, colorOf, type Bearing, type FigureSet, type Member } from "./figure/figures.js";
 import { multiply } from "./figure/rig.js";
 import { drawWalker, newWay, resetWay, type Drawn, type WayState } from "./figure/wayfarer.js";
+import { newPlace } from "./followers.js";
 import type { GroundField } from "./groundMath.js";
 import { createSourceMesh, type SourceGeometry } from "./instanceSet.js";
 import type { GameKit } from "./kit.js";
 import { slotColor, type Rgb } from "./look.js";
-import { PackAnimals, type StagedCaravan } from "./packAnimals.js";
+import { PackAnimals, STAGED, type StagedCaravan } from "./packAnimals.js";
 import { figuresOfWalker } from "./posts.js";
 import { onRamp, surfaceHeight } from "./roadShape.js";
 import {
@@ -71,6 +72,9 @@ const PUT_THERE = 0.35;
 const LEFT_KEYS = 2 ** 41;
 /** A building farther than this from somebody who comes or goes, in tiles, is not the one whose door they use. */
 const DOOR_REACH = 1.6;
+
+/** How much of the room guests are given somebody who stands in the middle of it is moved. */
+const ROOM_PUSH = 0.75;
 
 /** Whom the pointer is on. */
 export type PersonHit =
@@ -127,6 +131,8 @@ interface Actor {
   bearing: Bearing;
   /** Their height as a share of an adult's. */
   share: number;
+  /** The same for all of a kind: guests from far lands stand over a crowd. */
+  tall: number;
   // The place asked for, in tiles, and the floor when it is not the ground's.
   x: number;
   y: number;
@@ -229,6 +235,7 @@ export class PeopleLayer {
   private readonly sought: StreetPerson = emptyPerson();
   /** Those who push a cart, apart from each other. */
   private readonly carts: CartQueue;
+  private readonly filed = newPlace();
   private readonly drawnAt: Drawn = { x: 0, y: 0, faceX: 0, faceY: 1, moving: false };
   /** Walkers on a ramp in the last frame, and the tile one of them came from and goes to. */
   readonly rampWalkers = { count: 0, from: -1, to: -1 };
@@ -518,18 +525,21 @@ export class PeopleLayer {
       let bearing: Bearing | null = null;
       const cart = load > 0 && pushes ? (this.cartLoads[walkers.goodOf(slot)] ?? null) : null;
       if (cart !== null) bearing = this.set.bearings[cart];
-      this.placeKind(members, load > 0, bearing, load, at, key, id, walkers.targetOf(slot), walkers.ownerOf(slot), Number.NaN);
-      if (led > 0) this.pack.follow(id, kind[slot] ?? 0, from, toX - fromX, toY - fromY, first.way, at, first.row, this.sizeOf(first));
+      if (led > 0) this.pack.lead(id, kind[slot] ?? 0, from, toX - fromX, toY - fromY, first.way, at);
+      this.placeKind(members, load > 0, bearing, load, at, key, id, walkers.targetOf(slot), walkers.ownerOf(slot), Number.NaN, led > 0 ? id : null);
+      if (led > 0) this.pack.follow(id, first.row, this.sizeOf(first), at);
     }
   }
 
-  /** The people of one walker. `people` is how many the walker stands for. */
-  private placeKind(members: readonly Member[], loaded: boolean, bearing: Bearing | null, people: number, at: Drawn, key: number, id: number, target: number, home: number, fixed: number): void {
+  /** The people of one walker. `people` is how many the walker stands for; `file` whose way those take who go behind something, or null where there is no way. */
+  private placeKind(members: readonly Member[], loaded: boolean, bearing: Bearing | null, people: number, at: Drawn, key: number, id: number, target: number, home: number, fixed: number, file: number | null = null): void {
     // The last of a family is its child: a pair is an adult and a child, a lone walker is alone.
     const company = figuresOfWalker(members.length, people) - 1;
     for (let i = 0; i <= company; i++) {
       const member = members[i === 0 ? 0 : members.length - 1 - company + i];
       if (member === undefined) continue;
+      const filed = member.inFile && file !== null;
+      if (filed && !this.pack.inFile(file, member.behind * this.adultHeight, at.moving, this.filed)) continue;
       const actor = this.actor(key + i);
       const right = member.right * this.adultHeight;
       const behind = member.behind * this.adultHeight;
@@ -548,6 +558,14 @@ export class PeopleLayer {
       actor.faceX = at.faceX;
       actor.faceY = at.faceY;
       actor.moving = at.moving;
+      if (filed) {
+        actor.x = this.filed.x;
+        actor.y = this.filed.y;
+        actor.faceX = this.filed.faceX;
+        actor.faceY = this.filed.faceY;
+        actor.moving = this.filed.going;
+      }
+      actor.tall = member.tall;
       actor.pace = this.ticksPerTile;
       actor.fixed = fixed;
       this.finish(actor);
@@ -592,6 +610,7 @@ export class PeopleLayer {
     actor.faceX = person.faceX;
     actor.faceY = person.faceY;
     actor.moving = person.walking;
+    if (this.pack.standing.length > 0) this.makeRoom(actor);
     this.dressFolk(actor, person.tier, person.look, person.child);
     if (!person.child) actor.bearing = this.folkBearing(person);
     else if (TALKING.has(person.doing)) actor.bearing = this.set.childTalk;
@@ -601,6 +620,43 @@ export class PeopleLayer {
     this.finish(actor);
     return true;
   };
+
+  /**
+   * Townspeople go round guests who stand, and do not walk through them: whoever comes near one of the file
+   * is drawn farther to the side they are on, the more the nearer they are, and never into a building.
+   */
+  private makeRoom(actor: Actor): void {
+    const { standing } = this.pack;
+    const { room } = this.pack.def;
+    const { width, height, layers } = this.view.grid;
+    let most = 0;
+    let sideX = 0;
+    let sideY = 0;
+    for (let i = 0; i < standing.length; i += 6) {
+      const [x, y, faceX, faceY, back, left] = [standing[i] ?? 0, standing[i + 1] ?? 0, standing[i + 2] ?? 0, standing[i + 3] ?? 0, standing[i + 4] ?? 0, standing[i + 5] ?? 0];
+      const dx = actor.x - x;
+      const dy = actor.y - y;
+      const ahead = dx * faceX + dy * faceY;
+      const side = dx * -faceY + dy * faceX + left;
+      const near = 1 - Math.abs(side) / room;
+      // Fades in over as much way before them and behind them.
+      const along = Math.min(1, 1 + Math.min(room * 0.5 - ahead, ahead + back) / room);
+      if (near <= 0 || along <= 0) continue;
+      const push = ROOM_PUSH * room * near * smooth(along);
+      if (push <= most) continue;
+      most = push;
+      sideX = side < 0 ? faceY : -faceY;
+      sideY = side < 0 ? -faceX : faceX;
+    }
+    for (const share of most > 0 ? [1, 0.6, 0.3] : []) {
+      const toX = actor.x + sideX * most * share;
+      const toY = actor.y + sideY * most * share;
+      if (toX < 0 || toY < 0 || toX >= width || toY >= height || (layers.occupant[Math.floor(toY) * width + Math.floor(toX)] ?? -1) >= 0) continue;
+      actor.x = toX;
+      actor.y = toY;
+      return;
+    }
+  }
 
   /** How a townsperson ties a headcloth: a woman wears hers as a veil, unless there is a load to be seen on the head or a pole behind it. */
   private clothOf(actor: Actor): Held {
@@ -697,7 +753,7 @@ export class PeopleLayer {
   }
 
   private placeCaravan(staged: StagedCaravan): void {
-    const members = this.set.kinds.get("drover");
+    const members = this.set.kinds.get(staged.kind ?? "drover");
     if (members === undefined) return;
     const file = this.pack.rehearse(staged, this.def.corner, this.drawnAt);
     const key = STAGE_KEYS - 8;
@@ -705,7 +761,7 @@ export class PeopleLayer {
     const waiting = this.actor(key);
     waiting.born = -Infinity;
     if (this.elapsed === 0) waiting.clip = null;
-    this.placeKind(members, true, null, 1, this.drawnAt, key, -1, -1, -1, Number.NaN);
+    this.placeKind(members, true, null, members.length, this.drawnAt, key, -1, -1, -1, Number.NaN, STAGED);
     const drover = this.actor(key);
     this.pack.followStaged(staged, file, this.drawnAt, drover.row, this.sizeOf(drover));
   }
@@ -748,7 +804,7 @@ export class PeopleLayer {
     if (actor === undefined) {
       actor = this.spare.pop() ?? {
         key, seen: 0, walker: -1, house: -1, index: 0, doing: 0, child: false, target: -1, home: -1, cut: 0, cloth: WHITE, accent: WHITE, hat: null, hatTint: WHITE, skin: 0,
-        bearing: this.set.bearings.none, share: 1, x: 0, y: 0, floor: Number.NaN, faceX: 0, faceY: 1, moving: false, pace: 10, tallest: Infinity, fixed: Number.NaN, way: newWay(),
+        bearing: this.set.bearings.none, share: 1, tall: 1, x: 0, y: 0, floor: Number.NaN, faceX: 0, faceY: 1, moving: false, pace: 10, tallest: Infinity, fixed: Number.NaN, way: newWay(),
         lastX: 0, lastY: 0, phase: 0, beat: 0, clip: null, row: 0, fromRow: 0, blendStart: -Infinity, born: 0, gone: -Infinity, doorX: 0, doorY: 0,
       };
       this.actors.set(key, actor);
@@ -761,6 +817,7 @@ export class PeopleLayer {
     actor.home = -1;
     actor.floor = Number.NaN;
     actor.tallest = Infinity;
+    actor.tall = 1;
     actor.fixed = Number.NaN;
     actor.clip = null;
     actor.beat = spread(key, 2);
@@ -886,7 +943,7 @@ export class PeopleLayer {
   }
 
   private sizeOf(actor: Actor): number {
-    return Math.min(actor.tallest, this.adultHeight * actor.share * (actor.bearing.build === "child" ? this.def.childShare : 1));
+    return Math.min(actor.tallest, this.adultHeight * actor.share * actor.tall * (actor.bearing.build === "child" ? this.def.childShare : 1));
   }
 
   /** Chooses the clip and turns it by the way covered since the last frame. */

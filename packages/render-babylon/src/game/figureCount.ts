@@ -16,7 +16,7 @@ import { emptyPerson, STREET_DOINGS } from "./streetLife.js";
 import { streetOf } from "./streetWorld.js";
 
 export interface FigureCount {
-  /** The people of the rules' walkers: a family of three is three. The donkeys behind a drover count as people: they are drawn as people are. */
+  /** The people of the rules' walkers: a family of three is three. The donkeys behind a drover count as people: they are drawn as people are; a cart is a thing. */
   readonly walkers: number;
   /** Those who stand at their work: wardens on watch posts, vendors at stalls. */
   readonly posts: number;
@@ -34,10 +34,10 @@ export interface FigureCount {
 /** A counter for one city. Make a new one when the city is loaded anew: it holds on to its view. */
 export function figureCounter(view: SimView, content: ContentDb): () => FigureCount {
   const { kinds } = loadFigures();
-  const { followers, yards: places } = loadPackAnimals();
+  const { followers, animals, yards: places } = loadPackAnimals();
   /** How many people a walker of each kind has at most, by the kind's index. */
   const most = content.walkers.kinds.map((kind) => 1 + (kinds[kind.id]?.company.length ?? 0));
-  const led = content.walkers.kinds.map((kind) => followers[kind.id] ?? 0);
+  const led = content.walkers.kinds.map((kind) => (animals[kind.id]?.body === "seedCart" ? 0 : (followers[kind.id] ?? 0)));
   const tuning = loadStreetLife();
   const street = streetOf(view, content, tuning);
   const person = emptyPerson();

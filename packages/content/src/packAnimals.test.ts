@@ -15,13 +15,16 @@ describe("the table of pack animals", () => {
     for (const id of Object.keys(yards)) expect(buildings, id).toContain(id);
   });
 
-  it("tells the callers and the guests apart by what their animals carry", () => {
-    expect(loadPackAnimals().loads).toEqual({ drover: "jars", naveth_carter: "sacks", soku_carter: "pots", ilmeshta: "lamps", berrolum: "skins" });
-    // The Dorruvan have a cart and no animal; whoever has animals of their own leads some.
-    expect(Object.keys(loadPackAnimals().animals)).toEqual(["ilmeshta", "berrolum"]);
-    expect(() => compilePackAnimals({ ...raw, animals: { dorruvan: { size: 100, breadth: 100, coats: ["wood_dark"], blankets: ["wood_dark"] } } })).toThrow("leads no animal");
+  it("tells the callers and the guests apart by what goes behind them", () => {
+    const { loads, animals } = loadPackAnimals();
+    expect(loads).toEqual({ drover: "jars", naveth_carter: "sacks", soku_carter: "pots" });
+    expect(Object.fromEntries(Object.entries(animals).map(([id, { body }]) => [id, body]))).toEqual({ ilmeshta: "woolly", dorruvan: "seedCart", berrolum: "goat" });
+    // Whoever has something of their own leads it, and says nothing of a donkey's load.
+    const goat = { body: "goat", sizes: [70], first: 90, next: 80, coats: ["wood_dark"], blankets: ["wood_dark"] };
+    expect(() => compilePackAnimals({ ...raw, animals: { warden: goat } })).toThrow("leads nothing");
+    expect(() => compilePackAnimals({ ...raw, animals: { berrolum: { ...goat, body: "camel" } } })).toThrow("body");
     expect(() => compilePackAnimals({ ...raw, loads: { drover: "jars" } })).toThrow("what they carry");
-    expect(() => compilePackAnimals({ ...raw, loads: { drover: "jars", naveth_carter: "stones", soku_carter: "pots", ilmeshta: "lamps", berrolum: "skins" } })).toThrow("naveth_carter");
+    expect(() => compilePackAnimals({ ...raw, loads: { drover: "jars", naveth_carter: "stones", soku_carter: "pots" } })).toThrow("naveth_carter");
   });
 
   it("refuses a missing note, unknown keys and a place without numbers", () => {

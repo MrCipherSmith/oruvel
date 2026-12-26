@@ -155,7 +155,7 @@ export function ringStaff(colors: { readonly wood: string; readonly ring: string
 }
 
 /** What was built, as a thing without bones. */
-function plain(b: Builder): SourceGeometry {
+export function plain(b: Builder): SourceGeometry {
   const { positions, normals, colors, indices, triangles } = b.build();
   for (let i = 3; i < colors.length; i += 4) colors[i] = 1;
   return { positions, normals, colors, indices, triangles };

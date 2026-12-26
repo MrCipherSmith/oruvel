@@ -6,21 +6,22 @@
 // tests check them.
 
 import raw from "../data/figures.json";
-import { asArray, asEnum, asId, asInt, asObject, ContentError, rejectUnknownKeys, requireNote } from "./schema/validate";
+import { asArray, asBool, asEnum, asId, asInt, asObject, ContentError, rejectUnknownKeys, requireNote } from "./schema/validate";
 
 export const FIGURE_BUILDS = ["adult", "child"] as const;
 export type FigureBuild = (typeof FIGURE_BUILDS)[number];
 /** One mesh each, in the order of the draw calls. */
-export const FIGURE_CUTS = ["tunic", "dress", "kilt", "sash", "shawl", "apron", "child", "cape", "coat"] as const;
+export const FIGURE_CUTS = ["tunic", "dress", "kilt", "sash", "shawl", "apron", "child", "cape", "quilt", "pockets", "felt"] as const;
 export type FigureCut = (typeof FIGURE_CUTS)[number];
+export const FIGURE_OVERS = ["none", "sash", "apron", "cape", "quilt", "pockets", "felt"] as const;
 export const FIGURE_SHAPES = ["man", "woman", "child"] as const;
 export type FigureShapeName = (typeof FIGURE_SHAPES)[number];
-export const FIGURE_HATS = ["none", "wrap", "veil", "band", "reedHat", "roundCap"] as const;
+export const FIGURE_HATS = ["none", "wrap", "veil", "band", "reedHat", "roundCap", "barkHat"] as const;
 export type FigureHat = (typeof FIGURE_HATS)[number];
 /** What a person can have with them. How each is held and moved is the renderer's `figure/carry.ts`. */
 export const FIGURE_CARRIES = [
   "none", "staff", "tray", "cartEmpty", "cartGrain", "cartJars", "cartClay", "cartReeds", "cartBaskets", "basketOnHead", "coveredBasketOnHead", "jarOnHead", "hoe", "hoeWork", "bundleArrive", "bundleLeave",
-  "jarInArms", "jarDip", "basketInArms", "foodInArms", "sheafInArms", "sheafWork", "sickle", "sickleWork", "yokeDry", "yokeFull", "ringStaff", "hornLamp",
+  "jarInArms", "jarDip", "basketInArms", "foodInArms", "sheafInArms", "sheafWork", "sickle", "sickleWork", "yokeDry", "yokeFull", "ringStaff", "hornLamp", "hornLampFirst", "pullCart", "steerCart", "barkCup", "barkCupTaste",
 ] as const;
 export type FigureCarry = (typeof FIGURE_CARRIES)[number];
 /** What a walker of the rules visibly has with it: the end of a text key, "street.thing.<name>". */
@@ -56,10 +57,18 @@ export interface FigureCutDef {
   readonly hem: number;
   readonly hemWide: number;
   readonly hemDeep: number;
-  /** The accent over the tunic: a cloth over the left shoulder and down the left of the skirt, the front of the skirt, or a cape round both shoulders. */
-  readonly over: "none" | "sash" | "apron" | "cape";
+  /**
+   * The accent over the tunic: a cloth over the left shoulder and down the left of the skirt, the front of the skirt, or a cape
+   * round both shoulders. The guests from far lands: a quilted coat with a high collar, a coat sewn over with pockets whose
+   * flaps are the accent, or a short stiff cape of felt in the accent.
+   */
+  readonly over: (typeof FIGURE_OVERS)[number];
   /** Whether the chest is of the same cloth as the skirt or of plain linen. */
   readonly chest: "cloth" | "linen";
+  /** Down to the wrist, or none: bare arms. */
+  readonly sleeves: "none" | "long";
+  /** Sandals and bare legs, boots of thick felt, or boots of birch bark up to the knee. */
+  readonly feet: "sandal" | "felt" | "birch";
 }
 
 export interface FigureDress {
@@ -73,8 +82,16 @@ export interface FigureDress {
 export interface FigureKind extends FigureDress {
   readonly carry: { readonly loaded: FigureCarry; readonly empty: FigureCarry };
   readonly thing: { readonly loaded: FigureThing; readonly empty: FigureThing };
+  /** Their height as a share of an adult's of the town. */
+  readonly tall: number;
   /** Who walks with the first person: to the right and behind, in heights of an adult. */
-  readonly company: readonly (FigureDress & { readonly carry: FigureCarry; readonly right: number; readonly behind: number })[];
+  readonly company: readonly (FigureDress & {
+    readonly carry: FigureCarry;
+    readonly right: number;
+    readonly behind: number;
+    /** Behind along the way the first one came, not across a corner of it: whoever goes behind a cart. */
+    readonly inFile: boolean;
+  })[];
 }
 
 export interface FiguresDef {
@@ -129,19 +146,21 @@ function dressOf(doc: Readonly<Record<string, unknown>>, path: string): FigureDr
 
 function kindOf(value: unknown, path: string): FigureKind {
   const doc = asObject(value, path);
-  rejectUnknownKeys(doc, path, [...DRESS_KEYS, "carry", "thing", "company"]);
+  rejectUnknownKeys(doc, path, [...DRESS_KEYS, "carry", "thing", "tall", "company"]);
   const company = doc["company"] === undefined ? [] : listOf(doc["company"], `${path}.company`, (entry, at) => {
     const other = asObject(entry, at);
-    rejectUnknownKeys(other, at, [...DRESS_KEYS, "carry", "right", "behind"]);
+    rejectUnknownKeys(other, at, [...DRESS_KEYS, "carry", "right", "behind", "inFile"]);
     return {
       ...dressOf(other, at), carry: asEnum(other["carry"], `${at}.carry`, FIGURE_CARRIES),
       right: asInt(other["right"], `${at}.right`, -200, 200) / 100, behind: asInt(other["behind"], `${at}.behind`, -200, 200) / 100,
+      inFile: other["inFile"] === undefined ? false : asBool(other["inFile"], `${at}.inFile`),
     };
   });
   return {
     ...dressOf(doc, path),
     carry: record(doc["carry"], `${path}.carry`, ["loaded", "empty"], (entry, at) => asEnum(entry, at, FIGURE_CARRIES)),
     thing: record(doc["thing"], `${path}.thing`, ["loaded", "empty"], (entry, at) => asEnum(entry, at, FIGURE_THINGS)),
+    tall: doc["tall"] === undefined ? 1 : asInt(doc["tall"], `${path}.tall`, 80, 130) / 100,
     company,
   };
 }
@@ -205,14 +224,17 @@ export function compileFigures(value: unknown): FiguresDef {
     }),
     cuts: record(doc["cuts"], `${PATH}.cuts`, FIGURE_CUTS, (entry, path) => {
       const cut = asObject(entry, path);
-      rejectUnknownKeys(cut, path, ["shape", "hem", "hemWide", "hemDeep", "over", "chest"]);
+      rejectUnknownKeys(cut, path, ["shape", "hem", "hemWide", "hemDeep", "over", "chest", "sleeves", "feet"]);
       return {
         shape: asEnum(cut["shape"], `${path}.shape`, FIGURE_SHAPES),
         hem: thousandth(60, 400)(cut["hem"], `${path}.hem`),
         hemWide: thousandth(100, 400)(cut["hemWide"], `${path}.hemWide`),
         hemDeep: thousandth(80, 400)(cut["hemDeep"], `${path}.hemDeep`),
-        over: asEnum(cut["over"], `${path}.over`, ["none", "sash", "apron", "cape"]),
+        over: asEnum(cut["over"], `${path}.over`, FIGURE_OVERS),
         chest: asEnum(cut["chest"], `${path}.chest`, ["cloth", "linen"]),
+        // Nobody of the valley has either.
+        sleeves: cut["sleeves"] === undefined ? "none" : asEnum(cut["sleeves"], `${path}.sleeves`, ["none", "long"]),
+        feet: cut["feet"] === undefined ? "sandal" : asEnum(cut["feet"], `${path}.feet`, ["sandal", "felt", "birch"]),
       };
     }),
     gaits: record(doc["gaits"], `${PATH}.gaits`, FIGURE_GAITS, gaitOf),

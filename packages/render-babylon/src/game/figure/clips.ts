@@ -6,7 +6,9 @@ import { FIGURE_GAITS, type FigureBuild, type FigureGait, type FigureGaitName, t
 
 import { FOREARM_R, rigOf } from "./body.js";
 import { handAt, SWING_COUNT, swingsOf, type Held, type StandClip } from "./carry.js";
-import { dipPose, HOE_TILT, hoePose, reapPose, servePose, setDownPose, standPose, stoopDepth, STYLES, talkPose, walkPose, watchPose, type Style, type Tool } from "./gait.js";
+import {
+  dipPose, HOE_TILT, hoePose, lampPose, offerPose, reapPose, seedPose, servePose, setDownPose, standPose, stoopDepth, STYLES, talkPose, tastePose, tendPose, walkPose, watchPose, type Style, type Tool,
+} from "./gait.js";
 import { emptyPose, movePoint, multiply, rowLength, skinMatrices, turnAndShift, type Pose, type Rig } from "./rig.js";
 
 export interface Clip {
@@ -34,8 +36,11 @@ export interface ClipTable {
 }
 
 /** The styles whose arms are busy with a load: they take the loaded gait. */
-const LOADED = new Set<Style>(["tray", "head", "shoulder", "arms", "yoke", "push"]);
+const LOADED = new Set<Style>(["tray", "head", "shoulder", "arms", "yoke", "push", "pull"]);
 const WALK_FRAMES = 32;
+const STAND_FRAMES = 48;
+/** The guests' own moments are slow: fewer rows, for the table has an end. */
+const GUEST_FRAMES = 36;
 /** For the swing of hung things: the pace of a walker in body heights a second at 1x. */
 const PACE = 1.3;
 const TICKS_PER_SECOND = 10;
@@ -77,8 +82,8 @@ function plansOf(figures: FiguresDef): Plan[] {
     }
   }
   const { adult, child } = figures.measures;
-  const stand = (name: string, build: FigureBuild, ticks: number, pose: Plan["pose"], still?: Plan["still"]): void => {
-    plans.push({ name, build, frames: 48, stride: 0, ticks, pose, ...(still === undefined ? {} : { still }) });
+  const stand = (name: string, build: FigureBuild, ticks: number, pose: Plan["pose"], still?: Plan["still"], frames = STAND_FRAMES): void => {
+    plans.push({ name, build, frames, stride: 0, ticks, pose, ...(still === undefined ? {} : { still }) });
   };
   for (const style of STYLES) stand(standName("adult", "stand", style), "adult", 44, (t, pose) => { standPose(adult, t, style, pose); });
   stand("adult-talk", "adult", 40, (t, pose) => { talkPose(adult, t, pose); });
@@ -88,6 +93,9 @@ function plansOf(figures: FiguresDef): Plan[] {
   stand("adult-dip", "adult", 56, (t, pose) => { dipPose(adult, t, pose); });
   stand("adult-hoe", "adult", 18, (t, pose, tool) => { hoePose(adult, t, pose, tool); });
   stand("adult-reap", "adult", 36, (t, pose, tool) => { reapPose(adult, t, pose, tool); });
+  for (const [name, ticks, pose] of [["greetLamp", 90, lampPose], ["greetSeed", 80, seedPose], ["tend", 70, tendPose], ["offer", 76, offerPose], ["taste", 84, tastePose]] as const) {
+    stand(standName("adult", name, "free"), "adult", ticks, (t, out) => { pose(adult, t, out); }, undefined, GUEST_FRAMES);
+  }
   stand(standName("child", "stand", "free"), "child", 30, (t, pose) => { standPose(child, t, "free", pose); });
   stand("child-talk", "child", 26, (t, pose) => { talkPose(child, t, pose); });
   return plans;

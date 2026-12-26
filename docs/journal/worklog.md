@@ -464,3 +464,8 @@ This repository starts from one commit, so the earlier steps are listed here onc
   Advice on the water in the fields took the place of the flood foretold, which belongs to mission 3. Over 40 towns no choice is better than
   the other and the victory stays where it was. Save version 17; mission 1 keeps its hashes. Several callers may wait outside a town.
   The figures are placeholders; `docs/design/far-guests.md` is the sheet for drawing them. New walk: `pnpm shot --far-guests`.
+- The three peoples from far lands are drawn on the same branch (`D_far_guests_figures`): the placeholders, listed in the last section of
+  `docs/design/far-guests.md`, are gone. Each has a shape of its own, clothes, something that goes with them (a woolly animal, a cart, goats), a
+  greeting and a portrait; the sapling is a young tree with a sign that it was given. Two palette slots were added. Pictures only: rules, saves,
+  texts and hashes are the same. Found by looking: the coat of pockets read as chequered cloth, the sapling's foot was inside the granary's platform,
+  and the disc on its stick faced the ground. All three are mended.

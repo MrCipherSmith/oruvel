@@ -217,9 +217,14 @@ that size on a dirt path, on floodplain grass and on dry ground.
 Skin is `skin_tan` or `skin_deep` and hair `hair_dark`. These three slots were added on 24 December 2026:
 skin used to be the colour of a mud wall, and a person in front of one was lost in it.
 
+`night_teal` and `felt_grey` were added on 26 December 2026 for the coats of the Ilmeshta and the capes of the
+Berrolum (D_far_guests_figures). Contrast against `packed_earth`, `dune_ochre` and `lime_wash`: 3.2, 4.3 and 6.6
+for the first, 2.2, 2.9 and 4.5 for the second. The nearest slot to either is more than twice as far away as the
+closest pairs that were there before. No townsperson, building or good uses them.
+
 ## 5. Palette (AST-M4)
 
-One palette of 32 to 48 named slots; v0 has 43. Recipes name slots, never raw colours; the recipe
+One palette of 32 to 48 named slots; it has 45. Recipes name slots, never raw colours; the recipe
 schema rejects anything that is not a slot name. The slot order is stable: new slots are appended.
 The interface uses the same slots for lens and icon colours.
 
@@ -274,6 +279,8 @@ service category.
 | 40 | `skin_tan` | `#B56C41` | people | skin, the lighter of two tones |
 | 41 | `skin_deep` | `#8C4C2E` | people | skin, the deeper of two tones |
 | 42 | `hair_dark` | `#2A1F1C` | people | hair and eyes |
+| 43 | `night_teal` | `#2A5A66` | people | quilted coats of the Ilmeshta, the cloth on their animal |
+| 44 | `felt_grey` | `#666E73` | people | felt capes of the Berrolum |
 <!-- palette-table:end -->
 
 The build also writes `assets/built/palette.png`: 32x32 pixels, one 4x4 block per slot, 8 blocks
@@ -558,9 +565,9 @@ A sheet guides the eye. Nothing is traced, measured or converted from one, and n
 | `drover` | round cap with a rolled pale brim | staff with a ring at its top and a gourd | `dune_ochre` tunic under a two-tiered `soil_wet` cape; no accent: he is no service of the town | stands, the staff upright |
 | `naveth_carter` | the field hands' wide reed hat | nothing: a hand holds the lead | plain linen tunic; no accent, no cape, no staff | stands |
 | `soku_carter` | a cloth wound round the head, `reed_green` | nothing: a hand holds the lead | grey `granite_dark` kilt under a linen chest, `reed_green` sash: clay and reeds, the two things of their town; no hat, no staff | stands |
-| `ilmeshta` **placeholder** | bare hair | a lamp of horn on a cord before the chest | a coat to the ankles, `river_mid`; two people | stands |
-| `dorruvan` **placeholder** | wide reed hat | a cart with sacks of grain | a long coat, `marsh_olive`; two people | stands by the cart |
-| `berrolum` **placeholder** | a band round the hair | nothing: a hand holds the lead | a two-tier cape, `chalkstone_shade`, over `lime_wash_shade`; two people | stands |
+| `ilmeshta` | bare hair above a collar up to the ears | a lit lamp of horn on a cord, one each | a coat quilted in cross bands, straight down to the ankles, `night_teal`; two people | the first lifts the lamp to the face once and lowers it, the second holds it before the chest |
+| `dorruvan` | a flat hat of woven bark, wider than the shoulders, `wood_warm` and `wood_dark` | the bar of a two-wheeled cart; a sprout in the opened hand | a coat to the knee with rows of pockets, `marsh_olive` with flaps in `palm_green_dark`; two people, one before the cart and one behind it | the first holds out a closed hand and opens it, the second bends over the seedlings |
+| `berrolum` | a band round the hair, `felt_grey` | a cup of bark, at the belt while they walk | a stiff cape down to the elbows that stands off the body, `felt_grey` with a pale cut edge, over `lime_wash_shade`; white boots of birch bark with dark strokes; two people | the first holds out the cup, the second squats and drinks |
 | townspeople | cloth (a woman's falls as a veil) by house tier, or bare hair; reed hat on the way to a plot, but the pale headcloth for the ripe month, because a straw hat is lost against ripe grain | jar, basket, basket of food, hoe, sickle, sheaf | by house tier | stand, hoe, reap, take up sheaves, dip a jar at the river |
 | townspeople with a shoulder pole | turquoise headcloth | two hung jars | by house tier | set the jars down |
 
@@ -588,9 +595,6 @@ bones, one mesh, the people's material and pose texture. Its numbers are in
   mane, a tuft at the end of the tail; a back no higher than its drover's waist. The baskets hang
   low, so that the legs and the line of the neck stay clear.
 - **Coats** `granite_dark` and `rock_umber`, blankets `terracotta`, baskets `reed_dry` with jars. No accent.
-- **Animals of the guests from far lands** (`animals`, D_far_guests): placeholders, the same body in other measures with short ears. Behind the Ilmeshta one
-  that is broad and `wood_dark`, with a lamp of horn on each side; behind the Berrolum two that are small and narrow, `lime_wash_shade` and
-  `rock_umber`, with skins of water. What they are to become stands in `docs/design/far-guests.md`.
 - **Three loads** (`loads`, by who leads them): baskets with jars behind the drover, and behind the carter from
   Naveth three tied sacks of grain, `linen_undyed`, one on each flank and one along the back; and behind the
   carter from Soku Bend `terracotta` pots in slings, over a blanket of `linen_undyed`, so that clay lies on cloth and not on clay.
@@ -598,6 +602,25 @@ bones, one mesh, the people's material and pose texture. Its numbers are in
   0.64 of the loop; it does not slide. **Standing**: weight on all four, now and then an ear, the
   tail, the head going down.
 - **Budget**: under 620 triangles loaded, about six tenths of that from afar, one draw call for all of a kind.
+
+### The guests from far lands
+
+Three peoples (D_far_guests, D_far_guests_figures; the sheet is `docs/design/far-guests.md`), told apart by one large shape
+each before any colour: a long straight coat, a hat wider than its bearer beside a cart, a short wide cape over long white
+legs with goats. Code: `figure/guestGarments.ts`, `guestThings.ts`, `guestBeasts.ts`, `giftTree.ts`.
+
+- **In a crowd** they are found by three things, none of them an outline: they are 4 to 8% taller than the town (`tall`); a cloth
+  of their colour lies under them while they stand; and townspeople who pass are drawn round them (`roomTiles`).
+- **The woolly animal**: a barrel twice as wide as a donkey on short legs, wool to the knees, a low heavy head, small ears, no horns;
+  `wood_dark` under a cloth in `night_teal` with a lamp on each side. It lies down while its people stand. It is invented.
+- **The goats**: about two thirds of a donkey's height, long legs, a narrow body, short straight horns pointing back, no long beard. Two carry a skin of
+  water on each flank, the third is a kid and carries nothing. They stray a hand's breadth out of the file as they walk.
+- **The cart**: two large plain wheels that turn by the way it goes, a flat bed with trays of seedlings, tied bags and two young trees.
+- **The sapling**: as tall as an adult, a slim trunk, five loose rounds of leaves in two greens. What tells that it was given: it is tied with a pale
+  ribbon to a stick on which a small disc of woven bark hangs, the givers' hat in small, and white stones lie round its foot. It stands on the corner at the
+  front left of its building, on the ground that the model has there.
+- **Budget**: every body, animal and cart under 620 triangles, about half to two thirds of that from afar. Animals count as drawn figures, the cart does not.
+- **One sign** serves all three (section on signs): it stands above people who are told apart by themselves, and three signs for guests who come once in years would be three more to learn.
 
 ### Portraits of people
 
@@ -611,8 +634,8 @@ of its own: the asset build may not depend on a package with an engine (AST-X4).
 |---|---|
 | What gets one | every walker kind of the content, townspeople, the warden at the watch, and the pack donkey |
 | Faces | `drover_face`, `naveth_carter_face`, `soku_carter_face` and those of the three guests: framed from the chest up (`bust`), for a place of some 60 pixels; its lower edge cuts the body |
-| View | a low eye, 10 to 18 degrees above the ground, turned so that no pole, arm or load hides the face; not the game's camera, which shows the top of a hat |
-| Whole | everybody and everything they carry, fitted into the square with 5% clear on every side; a family is all its people |
+| View | a low eye, 8 to 18 degrees above the ground (1 to 4 under the wide hat of the Dorruvan, which would hide the face), turned so that no pole, arm or load hides the face; not the game's camera, which shows the top of a hat |
+| Whole | everybody and everything they carry, fitted into the square with 5% clear on every side; a family is all its people, the Ilmeshta are both |
 | Size | 192 pixels square, shown at 96 CSS pixels (80 in a low window, 88 in a tall one) |
 | Light | the style guide's sun, sky and ground colours, the sun from the left as on the icons; smooth, with cast shadow and darker hollows. Three flat tones, as on the icons, turn a round face into patches |
 | Ground | clear, but for the people's own shadow, which ends before the edge |

@@ -16,7 +16,11 @@
 
 import type { FigureCutDef, FigureMeasures, FigureShape } from "@rc/content";
 
+import { bent, Builder, mix, only, ring, shared, type Paint, type RingVertex, type SkinnedGeometry, type Weight } from "./builder.js";
+import { feltCape, pocketFlaps, quiltCoat, type Garment } from "./guestGarments.js";
 import type { Rig } from "./rig.js";
+
+export { bent, Builder, MASK_ACCENT, MASK_CLOTH, MASK_OWN, MASK_SKIN, only, ring, type RingVertex, type SkinnedGeometry } from "./builder.js";
 
 export const HIPS = 0;
 export const CHEST = 1;
@@ -54,24 +58,6 @@ export function rigOf(m: FigureMeasures): Rig {
   };
 }
 
-/** What a vertex's alpha says: whose colour it takes. Under all of them its own colour is a shade that multiplies. */
-export const MASK_OWN = 0;
-export const MASK_SKIN = 0.25;
-export const MASK_ACCENT = 0.5;
-export const MASK_CLOTH = 1;
-
-export interface SkinnedGeometry {
-  readonly positions: Float32Array;
-  readonly normals: Float32Array;
-  /** RGB and, in alpha, the mask: whose colour the vertex takes (`MASK_*`). */
-  readonly colors: Float32Array;
-  readonly indices: Uint32Array;
-  /** Four bone numbers and four weights per vertex; two are used. */
-  readonly boneIndices: Float32Array;
-  readonly boneWeights: Float32Array;
-  readonly triangles: number;
-}
-
 /** The colours that are the same on everybody, as "#rrggbb" from the palette. */
 export interface BodyColors {
   readonly hair: string;
@@ -80,180 +66,13 @@ export interface BodyColors {
   readonly cord: string;
   /** The chest of a kilt, whose skirt alone takes the person's colour. */
   readonly linen: string;
+  /** Boots of thick felt; boots of birch bark, and the strokes on them. */
+  readonly felt: string;
+  readonly birch: string;
+  readonly stroke: string;
+  /** What looks out of a pocket. */
+  readonly sprout: string;
 }
-
-/** The parts that take a colour of the person, and the shaded inside of a garment. */
-type Paint = "skin" | "cloth" | "accent" | "cloth-shade" | "accent-shade";
-const PAINTS: Readonly<Record<string, readonly [shade: number, mask: number]>> = {
-  "skin": [1, MASK_SKIN], "cloth": [1, MASK_CLOTH], "accent": [1, MASK_ACCENT], "cloth-shade": [0.55, MASK_CLOTH], "accent-shade": [0.55, MASK_ACCENT],
-  "cloth-dim": [0.76, MASK_CLOTH],
-};
-
-type Weight = readonly [bone: number, other: number, shareOfOther: number];
-type Point = readonly [number, number, number];
-
-export interface RingVertex {
-  readonly at: Point;
-  readonly weight: Weight;
-}
-
-export class Builder {
-  readonly positions: number[] = [];
-  readonly colors: number[] = [];
-  readonly bones: number[] = [];
-  readonly weights: number[] = [];
-  readonly indices: number[] = [];
-  /** Vertices that share a place and a group share a normal: a limb is smooth, a cut is sharp. */
-  readonly groups: number[] = [];
-  private nextGroup = 1;
-
-  group(): number {
-    return this.nextGroup++;
-  }
-
-  private vertex(v: RingVertex, color: string, group: number): number {
-    const index = this.positions.length / 3;
-    this.positions.push(v.at[0], v.at[1], v.at[2]);
-    const paint = PAINTS[color];
-    if (paint !== undefined) this.colors.push(paint[0], paint[0], paint[0], paint[1]);
-    else {
-      const value = Number.parseInt(color.slice(1), 16);
-      this.colors.push(((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255, MASK_OWN);
-    }
-    this.bones.push(v.weight[0], v.weight[1], 0, 0);
-    this.weights.push(1 - v.weight[2], v.weight[2], 0, 0);
-    this.groups.push(group);
-    return index;
-  }
-
-  /** A flat or bent face of three or four corners, counter-clockwise seen from outside. */
-  face(corners: readonly RingVertex[], color: string, group: number): void {
-    const first = corners.map((corner) => this.vertex(corner, color, group));
-    for (let i = 1; i < first.length - 1; i++) this.indices.push(first[0] ?? 0, first[i] ?? 0, first[i + 1] ?? 0);
-  }
-
-  /** Joins two rings of the same number of corners, the upper one first; `colorOf` may differ by side. A group below 0 gives every side its own: flat faces. */
-  sleeve(first: readonly RingVertex[], second: readonly RingVertex[], colorOf: (side: number) => string, group: number): void {
-    const n = first.length;
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
-      const a = first[i];
-      const b = first[j];
-      const c = second[j];
-      const d = second[i];
-      if (a && b && c && d) this.face([a, b, c, d], colorOf(i), group < 0 ? this.group() : group);
-    }
-  }
-
-  /** Closes a ring with a fan about its middle. `up` says which way the lid looks. */
-  lid(ring: readonly RingVertex[], color: string, up: boolean, group: number): void {
-    // A ring in its own order looks down (see `ring`).
-    const corners = up ? [...ring].reverse() : ring;
-    this.face(corners, color, group);
-  }
-
-  /** A face whose corners may come in either order: it is turned to look along `out`. */
-  faceToward(corners: readonly RingVertex[], out: Point, color: string, group: number): void {
-    const [a, b, c] = corners;
-    if (!a || !b || !c) return;
-    const u = b.at.map((value, i) => value - (a.at[i] ?? 0)) as [number, number, number];
-    const v = c.at.map((value, i) => value - (a.at[i] ?? 0)) as [number, number, number];
-    const along = (u[1] * v[2] - u[2] * v[1]) * out[0] + (u[2] * v[0] - u[0] * v[2]) * out[1] + (u[0] * v[1] - u[1] * v[0]) * out[2];
-    this.face(along < 0 ? [...corners].reverse() : corners, color, group);
-  }
-
-  /** A block between two corners, without the faces named in `skip`. */
-  block(low: Point, high: Point, color: string, weight: Weight, skip: readonly ("-x" | "+x" | "-y" | "+y" | "-z" | "+z")[] = []): void {
-    const corner = (x: number, y: number, z: number): RingVertex => ({ at: [x > 0 ? high[0] : low[0], y > 0 ? high[1] : low[1], z > 0 ? high[2] : low[2]], weight });
-    if (!skip.includes("-x")) this.faceToward([corner(0, 0, 0), corner(0, 0, 1), corner(0, 1, 1), corner(0, 1, 0)], [-1, 0, 0], color, 0);
-    if (!skip.includes("+x")) this.faceToward([corner(1, 0, 0), corner(1, 0, 1), corner(1, 1, 1), corner(1, 1, 0)], [1, 0, 0], color, 0);
-    if (!skip.includes("-y")) this.faceToward([corner(0, 0, 0), corner(1, 0, 0), corner(1, 0, 1), corner(0, 0, 1)], [0, -1, 0], color, 0);
-    if (!skip.includes("+y")) this.faceToward([corner(0, 1, 0), corner(1, 1, 0), corner(1, 1, 1), corner(0, 1, 1)], [0, 1, 0], color, 0);
-    if (!skip.includes("-z")) this.faceToward([corner(0, 0, 0), corner(1, 0, 0), corner(1, 1, 0), corner(0, 1, 0)], [0, 0, -1], color, 0);
-    if (!skip.includes("+z")) this.faceToward([corner(0, 0, 1), corner(1, 0, 1), corner(1, 1, 1), corner(0, 1, 1)], [0, 0, 1], color, 0);
-  }
-
-  build(): SkinnedGeometry {
-    const count = this.positions.length / 3;
-    const positions = new Float32Array(this.positions);
-    const indices = new Uint32Array(this.indices);
-    // Face normals, weighted by area, gathered per place and group.
-    const sums = new Map<string, [number, number, number]>();
-    const keyOf = (v: number): string =>
-      `${String(this.groups[v])}:${String(Math.round((positions[v * 3] ?? 0) * 4096))}:${String(Math.round((positions[v * 3 + 1] ?? 0) * 4096))}:${String(Math.round((positions[v * 3 + 2] ?? 0) * 4096))}`;
-    for (let t = 0; t < indices.length; t += 3) {
-      const a = indices[t] ?? 0;
-      const b = indices[t + 1] ?? 0;
-      const c = indices[t + 2] ?? 0;
-      const ux = (positions[b * 3] ?? 0) - (positions[a * 3] ?? 0);
-      const uy = (positions[b * 3 + 1] ?? 0) - (positions[a * 3 + 1] ?? 0);
-      const uz = (positions[b * 3 + 2] ?? 0) - (positions[a * 3 + 2] ?? 0);
-      const vx = (positions[c * 3] ?? 0) - (positions[a * 3] ?? 0);
-      const vy = (positions[c * 3 + 1] ?? 0) - (positions[a * 3 + 1] ?? 0);
-      const vz = (positions[c * 3 + 2] ?? 0) - (positions[a * 3 + 2] ?? 0);
-      const nx = uy * vz - uz * vy;
-      const ny = uz * vx - ux * vz;
-      const nz = ux * vy - uy * vx;
-      for (const v of [a, b, c]) {
-        const key = keyOf(v);
-        const sum = sums.get(key) ?? [0, 0, 0];
-        sum[0] += nx;
-        sum[1] += ny;
-        sum[2] += nz;
-        sums.set(key, sum);
-      }
-    }
-    const normals = new Float32Array(count * 3);
-    for (let v = 0; v < count; v++) {
-      const sum = sums.get(keyOf(v)) ?? [0, 1, 0];
-      const length = Math.hypot(sum[0], sum[1], sum[2]) || 1;
-      normals[v * 3] = sum[0] / length;
-      normals[v * 3 + 1] = sum[1] / length;
-      normals[v * 3 + 2] = sum[2] / length;
-    }
-    // The engine's frame is left-handed: it draws the side of a triangle whose corners run the
-    // other way round than the cross product above looks, so the corners are handed over reversed.
-    for (let t = 0; t < indices.length; t += 3) {
-      const b = indices[t + 1] ?? 0;
-      indices[t + 1] = indices[t + 2] ?? 0;
-      indices[t + 2] = b;
-    }
-    return {
-      positions, normals, indices,
-      colors: new Float32Array(this.colors),
-      boneIndices: new Float32Array(this.bones),
-      boneWeights: new Float32Array(this.weights),
-      triangles: indices.length / 3,
-    };
-  }
-}
-
-/**
- * A level ring about (cx, y, cz), counter-clockwise seen from above, starting at the back.
- * `square` above 1 pushes it towards a rounded rectangle, for a body that reads as a block.
- */
-export function ring(sides: number, cx: number, y: number, cz: number, rx: number, rz: number, weight: Weight | ((x: number, z: number) => Weight), square = 1): RingVertex[] {
-  const out: RingVertex[] = [];
-  for (let i = 0; i < sides; i++) {
-    // Seen from above with x to the right and z up the page, counter-clockwise is the order
-    // `sleeve` and `lid` count on: back, right, front, left.
-    const angle = -Math.PI / 2 + ((i + 0.5) / sides) * 2 * Math.PI;
-    const c = Math.cos(angle);
-    const s = Math.sin(angle);
-    const x = cx + rx * Math.sign(c) * Math.abs(c) ** (1 / square);
-    const z = cz + rz * Math.sign(s) * Math.abs(s) ** (1 / square);
-    out.push({ at: [x, y, z], weight: typeof weight === "function" ? weight(x - cx, z - cz) : weight });
-  }
-  return out;
-}
-
-export const only = (bone: number): Weight => [bone, bone, 0];
-const shared = (bone: number, other: number, shareOfOther = 0.5): Weight => [bone, other, shareOfOther];
-
-/** A ring whose corners are moved one by one: for hair, veils and shawls, whose edges are not level. */
-export const bent = (points: readonly RingVertex[], move: (x: number, y: number, z: number) => Point): RingVertex[] => points.map(({ at, weight }) => ({ at: move(at[0], at[1], at[2]), weight }));
-
-const mix = (from: number, to: number, share: number): number => from + (to - from) * share;
 
 /** A body with its garment. `simple` is the one for the far zoom steps: under a half of the triangles, the same outline. */
 export function figureBody(m: FigureMeasures, shape: FigureShape, cut: FigureCutDef, colors: BodyColors, simple: boolean): SkinnedGeometry {
@@ -277,20 +96,35 @@ export function figureBody(m: FigureMeasures, shape: FigureShape, cut: FigureCut
     const top = legRing(m.hip - 0.03, 0, 0.046, 0.06, only(thigh));
     const knee = legRing(m.knee, 0.004, 0.066, 0.072, shared(thigh, shin));
     const ankle = legRing(m.ankle + 0.022, 0, 0.056, 0.06, only(shin));
-    loft([top, knee, ankle], all("skin"), b.group());
+    if (cut.feet === "birch") {
+      // Boots of bark up to the knee, straight and stiff, with a cuff that stands off the leg and dark strokes across.
+      const cuff = legRing(m.knee - 0.008, 0.004, 0.08, 0.086, only(shin));
+      const boot = legRing(m.ankle + 0.022, 0, 0.066, 0.07, only(shin));
+      b.sleeve(top, knee, all("skin"), b.group());
+      b.sleeve(cuff, boot, all(colors.birch), simple ? b.group() : -1);
+      b.lid(cuff, colors.birch, true, 0);
+      if (!simple) {
+        for (const [y, dx, half, look] of [[0.186, 0.014, 0.024, 1], [0.142, -0.018, 0.02, 1], [0.104, 0.012, 0.022, 1], [0.17, 0, 0.026, 0], [0.118, 0.01, 0.022, 0]] as const) {
+          const out = 0.079 * thick;
+          const stroke = (along: number, dy: number): RingVertex => ({ at: look === 1 ? [x + dx + along, y + dy, out] : [x + side * out * 0.93, y + dy, dx + along], weight: only(shin) });
+          b.faceToward([stroke(-half, -0.006), stroke(half, -0.006), stroke(half, 0.008), stroke(-half, 0.008)], look === 1 ? [0, 0, 1] : [side, 0, 0], colors.stroke, 0);
+        }
+      }
+    } else loft([top, knee, ankle], all(cut.feet === "felt" ? colors.felt : "skin"), b.group());
+    const shoe = cut.feet === "felt" ? colors.felt : cut.feet === "birch" ? colors.birch : colors.sandal;
     // The foot: heel, instep, toe. The sides of the sole and the strap over the instep are the sandal's.
     const w = 0.058 * thick;
     const corner = (dx: number, y: number, z: number): RingVertex => ({ at: [x + dx, y, z], weight: only(foot) });
     const heel = [corner(-w, 0, m.heel), corner(w, 0, m.heel), corner(w, 0.066, m.heel + 0.008), corner(-w, 0.066, m.heel + 0.008)];
     const instep = [corner(-w - 0.004, 0, 0.045), corner(w + 0.004, 0, 0.045), corner(w + 0.004, 0.07, 0.045), corner(-w - 0.004, 0.07, 0.045)];
     const toe = [corner(-w, 0, m.toe), corner(w, 0, m.toe), corner(w, 0.034, m.toe), corner(-w, 0.034, m.toe)];
-    if (simple) b.sleeve(heel, toe, all(colors.sandal), 0);
+    if (simple) b.sleeve(heel, toe, all(shoe), 0);
     else {
-      b.sleeve(heel, instep, all(colors.sandal), 0);
-      b.sleeve(instep, toe, (s) => (s === 2 ? "skin" : colors.sandal), 0);
+      b.sleeve(heel, instep, all(shoe), 0);
+      b.sleeve(instep, toe, (s) => (s === 2 && cut.feet === "sandal" ? "skin" : shoe), 0);
     }
-    b.lid(heel, colors.sandal, true, 0);
-    b.lid(toe, colors.sandal, false, 0);
+    b.lid(heel, shoe, true, 0);
+    b.lid(toe, shoe, false, 0);
   }
 
   // ---- Garment: a sleeveless tunic. The hem follows the legs; a cord parts the skirt from the chest.
@@ -311,13 +145,17 @@ export function figureBody(m: FigureMeasures, shape: FigureShape, cut: FigureCut
   const chest = trunkRing(mix(m.waist, m.shoulder, 0.66), shape.chest, shape.chest * deep, only(CHEST));
   const shoulders = trunkRing(m.shoulder + 0.012, shape.shoulders, shape.shoulders * deep * 0.94, only(CHEST), 1.6);
   const collar = trunkRing(m.neck + 0.004, 0.074, 0.07, only(CHEST), 1);
+  const garment: Garment = { b, m, shape, cut, simple, hips: HIPS, chest: CHEST, follow, ringAt: trunkRing };
+  const coat = cut.over === "quilt" || cut.over === "pockets";
   const skirtColor = (_: number, s: number): string =>
     (cut.over === "apron" && isFront(s)) || (cut.over === "sash" && isLeftFront(s)) ? "accent" : "cloth";
   const top: Paint | string = cut.chest === "linen" ? colors.linen : "cloth";
-  loft(simple ? [cordFoot, hem] : [cordFoot, middle, hem], skirtColor, b.group());
-  b.sleeve(cordTop, cordFoot, all(colors.cord), 0);
-  loft(simple ? [collar, shoulders, cordTop] : [collar, shoulders, chest, cordTop], all(top), b.group());
-  if (!simple) {
+  if (!coat) {
+    loft(simple ? [cordFoot, hem] : [cordFoot, middle, hem], skirtColor, b.group());
+    b.sleeve(cordTop, cordFoot, all(colors.cord), 0);
+    loft(simple ? [collar, shoulders, cordTop] : [collar, shoulders, chest, cordTop], all(top), b.group());
+  }
+  if (!simple && !coat) {
     // The shaded inside of the skirt.
     b.lid(hem, "cloth-shade", false, 0);
     // The two ends of the cord hang before the skirt.
@@ -330,6 +168,9 @@ export function figureBody(m: FigureMeasures, shape: FigureShape, cut: FigureCut
       b.faceToward([at(-0.011, m.waist + 0.005, front), at(0.011, m.waist + 0.005, front), at(lean + 0.013, low, lowFront), at(lean - 0.013, low, lowFront)], [0, 0, 1], colors.cord, 0);
     }
   }
+  if (cut.over === "quilt") quiltCoat(garment, colors.linen);
+  if (cut.over === "pockets") pocketFlaps(garment, colors.sprout);
+  if (cut.over === "felt") feltCape(garment, colors.birch);
   if (cut.over === "sash") {
     // A cloth over the left shoulder: its edge runs from the bare right shoulder across the chest to the left hip.
     // From above, where the game looks from, the covered shoulder is a block of the accent colour.
@@ -373,16 +214,26 @@ export function figureBody(m: FigureMeasures, shape: FigureShape, cut: FigureCut
     const fore = side < 0 ? FOREARM_L : FOREARM_R;
     const x = side * m.shoulderOut;
     const sides = simple ? 4 : 5;
-    const armRing = (y: number, z: number, rx: number, rz: number, weight: Weight): RingVertex[] => ring(sides, x, y, z, rx * thick, rz * thick, weight);
+    const sleeved = cut.sleeves === "long";
+    // A padded sleeve is thicker than an arm; a hand is a hand.
+    const full = sleeved && cut.over === "quilt" ? 1.28 : sleeved ? 1.12 : 1;
+    const armRing = (y: number, z: number, rx: number, rz: number, weight: Weight, wide = full): RingVertex[] => ring(sides, x, y, z, rx * thick * wide, rz * thick * wide, weight);
     const arm = b.group();
     const cap = armRing(m.shoulder + 0.022, 0, 0.034, 0.042, only(upper));
     const round = armRing(m.shoulder - 0.012, 0, 0.054, 0.062, only(upper));
     const elbow = armRing(m.elbow, -0.003, 0.051, 0.056, shared(upper, fore));
     const wrist = armRing(m.hand + 0.045, 0, 0.045, 0.049, only(fore));
-    const palm = armRing(m.hand + 0.008, 0.004, 0.056, 0.06, only(fore));
-    const tips = armRing(m.hand - 0.034, 0.006, 0.046, 0.05, only(fore));
-    b.lid(cap, "skin", true, arm);
-    loft(simple ? [cap, elbow, tips] : [cap, round, elbow, wrist, palm, tips], all("skin"), arm);
+    const palm = armRing(m.hand + 0.008, 0.004, 0.056, 0.06, only(fore), 1);
+    const tips = armRing(m.hand - 0.034, 0.006, 0.046, 0.05, only(fore), 1);
+    const covered = sleeved ? "cloth" : "skin";
+    b.lid(cap, covered, true, arm);
+    if (sleeved) {
+      // The sleeve ends over the hand, which looks out of it.
+      const cuff = armRing(m.hand + 0.03, 0, 0.05, 0.054, only(fore));
+      loft(simple ? [cap, elbow, cuff] : [cap, round, elbow, cuff], all("cloth"), arm);
+      if (!simple) b.lid(cuff, "cloth-shade", false, 0);
+      loft([palm, tips], all("skin"), b.group());
+    } else loft(simple ? [cap, elbow, tips] : [cap, round, elbow, wrist, palm, tips], all("skin"), arm);
     b.lid(tips, "skin", false, arm);
   }
 
