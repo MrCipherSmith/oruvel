@@ -20,6 +20,7 @@ import { launchBrowser, serveStatic } from "./browser.js";
 import { REPO_ROOT, SHOTS_OUT_DIR, WEB_BUILD_DIR } from "./paths.js";
 import { putScene, type Scene } from "./playScenes.js";
 import { decodePng, lumaVariance } from "./png.js";
+import { closeJournal, wordsOf } from "./heraldWords.js";
 
 interface Size { readonly width: number; readonly height: number }
 const SIZES: readonly Size[] = [{ width: 1280, height: 800 }, { width: 402, height: 874 }, { width: 826, height: 378 }];
@@ -135,15 +136,12 @@ export async function runLaterCaravanWalk(): Promise<string[]> {
       await waitFor("window.__game.paused", "the clock does not stand", 10_000);
     };
     const stands = (): Promise<boolean> => waitFor("window.__game.caravan.here?.stage === 'standing'", "the caravan did not arrive", 90_000);
-    /** A card of the Herald, opened again when it has folded. */
+    /** A message of the Herald: its card, or its line in the journal when the card has gone. */
     const card = async (topic: string): Promise<string> => {
-      // It may be a chip behind graver news, now or in a moment: pressed until the card lies open.
-      await waitFor(`(() => {
-        if (document.querySelector('${id("herald-card")}[data-topic="${topic}"]') !== null) return true;
-        document.querySelector('${id("herald-chip")}[data-topic="${topic}"]')?.click();
-        return false;
-      })()`, `no card "${topic}"`, 30_000);
-      return (await page.locator(`${id("herald-card")}[data-topic="${topic}"]`).innerText({ timeout: 10_000 })).replace(/\s+/g, " ").trim();
+      const said = await wordsOf(page, topic);
+      if (said === null) fail(`no message "${topic}"`);
+      await closeJournal(page);
+      return said ?? "";
     };
     const callers = async (): Promise<string> => (await facts()).callers.map(({ months }) => months.join("+")).join(" ");
     /** The pages of the Almanac on the caravans, by their entry ids. */

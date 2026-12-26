@@ -28,6 +28,7 @@ import { REPO_ROOT, SHOTS_OUT_DIR } from "./paths.js";
 import { openScene } from "./playScenes.js";
 import { decodePng, lumaVariance } from "./png.js";
 import { takeTool } from "./takeTool.js";
+import { cardOf, closeJournal, messageOf } from "./heraldWords.js";
 
 const WIDTH = 1280;
 const HEIGHT = 800;
@@ -117,31 +118,6 @@ export async function runRound1Shots(args: ReadonlyMap<string, string>): Promise
     if ((await facts()).paused !== on) await page.keyboard.press("Space");
     await waitFor(on ? "the pause" : "the town to run", async () => (await facts()).paused === on, 10_000);
   };
-  /**
-   * Waits for a moment that passes and pauses in it: the page itself looks, and presses Space at
-   * once. Between a look from outside and a key from outside lie some seconds on a busy machine,
-   * and the town ran on through them: the last fire was out, and its card rightly gone, before
-   * the pause came (D_families_and_waiting).
-   */
-  const pauseWhen = async (what: string, every: readonly string[], longestMs: number): Promise<void> => {
-    const met = (await page.evaluate(`new Promise((done) => {
-      const until = performance.now() + ${String(longestMs)};
-      let pressed = false;
-      const look = () => {
-        // The press reaches the game's facts with a later frame: an answer before that would make
-        // the caller press Space again, and the town would run on.
-        if (pressed && window.__game.paused) { clearInterval(timer); done(true); return; }
-        const there = !pressed && ${JSON.stringify(every)}.every((selector) => document.querySelector(selector) !== null);
-        // The pause comes with the release: held down, the space bar takes hold of the ground.
-        if (there && !window.__game.paused) for (const type of ["keydown", "keyup"]) window.dispatchEvent(new KeyboardEvent(type, { code: "Space", key: " ", bubbles: true, cancelable: true }));
-        if (there) pressed = true;
-        else if (performance.now() > until) { clearInterval(timer); done(false); }
-      };
-      const timer = setInterval(look, 50);
-    })`)) as boolean;
-    if (!met) problems.push(`timed out waiting for ${what}`);
-    await pause(true);
-  };
   const hover = async (tile: Point): Promise<void> => {
     const p = await at(tile);
     await page.mouse.move(p.x - 6, p.y - 6);
@@ -158,10 +134,6 @@ export async function runRound1Shots(args: ReadonlyMap<string, string>): Promise
   const choose = async (category: string, card: string): Promise<void> => {
     await takeTool({ count, press: (selector) => page.locator(selector).click({ timeout: 30_000 }) }, category, card);
   };
-  const cards = async (): Promise<string[]> =>
-    (await page.evaluate(`[...document.querySelectorAll('[data-testid="herald-card"]')].map((card) => card.dataset.topic + " x" + card.dataset.count)`)) as string[];
-  const card = (topic: string): string => `[data-testid="herald-card"][data-topic="${topic}"]`;
-  const chip = (topic: string): string => `[data-testid="herald-chip"][data-topic="${topic}"]`;
   const statusButton = (value: string): string => `button:has([data-value="${value}"])`;
 
   try {
@@ -186,15 +158,15 @@ export async function runRound1Shots(args: ReadonlyMap<string, string>): Promise
     await open("r1-fire");
     // The save is taken a tick before a fire starts; some game days later its building has burnt
     // down. Both are on the screen together for a third of a second only, for the last fire goes
-    // out then and its card with it: so each is waited for and read by itself. A card is open for
-    // a time of the real clock and may be a chip by then.
-    for (const [topic, what] of [["fire.burning", "the card of the fire"], ["fire.rubble", "the card of the rubble"]] as const) {
+    // out then: so each is waited for and read by itself. A message is a card for a time of the real
+    // clock and a line of the journal from then on.
+    for (const [topic, what] of [["fire.burning", "the message of the fire"], ["fire.rubble", "the message of the rubble"]] as const) {
       await pause(false);
-      await pauseWhen(what, [`${card(topic)}, ${chip(topic)}`], 180_000);
-      await settle();
-      if ((await count(chip(topic))) > 0) await page.locator(chip(topic)).click({ timeout: 30_000 });
-      console.log(`  cards: ${(await cards()).join(", ")}`);
-      await read(what, card(topic));
+      const place = await messageOf(page, topic, 180_000);
+      await pause(true);
+      if (place === null) problems.push(`${what} did not come`);
+      else await read(what, place);
+      await closeJournal(page);
     }
     await page.locator('[data-testid="herald-bell"]').click({ timeout: 30_000 });
     console.log(`  the log: ${((await page.evaluate(`[...document.querySelectorAll('[data-testid="herald-line"]')].map((line) => line.dataset.topic + " x" + line.dataset.count)`)) as string[]).join(", ")}`);
@@ -220,7 +192,8 @@ export async function runRound1Shots(args: ReadonlyMap<string, string>): Promise
     if ((await facts()).funds >= 0) problems.push(`the granary did not take the purse below zero: ${String((await facts()).lastRefusal)}`);
     await page.keyboard.press("Escape");
     await read("the treasury on debt", '[data-value="debt"]');
-    await read("the card of the debt, in a pause", card("fundsDebt"));
+    await read("the message of the debt, in a pause", (await messageOf(page, "fundsDebt")) ?? cardOf("fundsDebt"));
+    await closeJournal(page);
     await page.locator(statusButton("funds")).click({ timeout: 30_000 });
     await read("the note under the treasury", '[data-testid="status-note"][data-note="funds"]');
     await page.mouse.move(WIDTH / 2, HEIGHT / 2);
@@ -247,11 +220,9 @@ export async function runRound1Shots(args: ReadonlyMap<string, string>): Promise
 
     // ---- The flood has gone and left the plot dry (evening builder D-1) ----
     await open("r1-dryplot");
-    await waitFor("the card of the dry plot", async () => (await count(card("flood.dryPlot"))) > 0, 120_000);
+    await read("the message of the dry plot", (await messageOf(page, "flood.dryPlot", 120_000)) ?? cardOf("flood.dryPlot"));
     await pause(true);
     await settle();
-    console.log(`  cards: ${(await cards()).join(", ")}`);
-    await read("the card of the dry plot", card("flood.dryPlot"));
     await shoot("round1-dry-plot-card");
 
     if ((await facts()).hashFailures !== 0) problems.push("the view changed simulation state");

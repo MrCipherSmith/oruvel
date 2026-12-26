@@ -56,7 +56,8 @@ function shell(sim: Sim, content: ContentDb = CONTENT, more: { readonly saved?: 
       loop.frame();
     }
   };
-  const cards = () => [...sample().herald.cards, ...(sample().herald.chips ?? [])].filter((card) => card.topic.startsWith("caravan."));
+  /** What the Herald's log says of the caravan, newest first, without what is over. */
+  const cards = () => sample().herald.log.filter((line) => line.topic.startsWith("caravan.") && line.over !== true);
   const arrived = (): void => {
     for (let i = 0; i < 90 && sample().visitors?.stage !== "standing"; i++) run(1);
     expect(sample().visitors).toMatchObject({ stage: "standing", open: false });
@@ -112,8 +113,8 @@ describe("the caravan on its way to the player", () => {
     expect(sample().visitors?.treatedDays).toBeGreaterThan(40);
     run(STAY);
     expect(sample().visitors?.stage).not.toBe("standing");
-    expect(cards().flatMap((card) => [card, ...(card.others ?? [])]).filter((card) => card.topic === "caravan.here")).toEqual([]);
-    expect(cards().flatMap((card) => [card, ...(card.others ?? [])]).find((card) => card.topic === "caravan.left")).toMatchObject({ textKey: "herald.caravan.left", severity: "info", adviceParams: { rings: 150 } });
+    expect(cards().filter((card) => card.topic === "caravan.here")).toEqual([]);
+    expect(cards().find((card) => card.topic === "caravan.left")).toMatchObject({ textKey: "herald.caravan.left", severity: "info", adviceParams: { rings: 150 } });
   });
 });
 
@@ -146,7 +147,7 @@ describe("the caravan from Naveth (D_naveth_caravan)", async () => {
     const need = one.sample().visitors?.offer?.buys[0]?.need ?? 0;
     expect(here(one)?.adviceKey).toBe(`herald.caravan.here.naveth.advice.${need > 0 ? "need" : "enough"}`);
     for (let i = 0; i < STAY + 4 && one.sample().visitors?.stage === "standing"; i++) one.run(1);
-    const left = one.cards().flatMap((card) => [card, ...(card.others ?? [])]).find((card) => card.topic === "caravan.left");
+    const left = one.cards().find((card) => card.topic === "caravan.left");
     expect(left).toMatchObject({ textKey: "herald.caravan.left.naveth" });
     expect(left?.adviceKey ?? null).toBeNull();
   });
@@ -251,7 +252,7 @@ describe("the caravan from Naveth (D_naveth_caravan)", async () => {
     late.arrived();
     late.loop.enqueue({ kind: "letVisitorsBuy" });
     late.run(1);
-    const all = late.cards().flatMap((card) => [card, ...(card.others ?? [])]);
+    const all = late.cards();
     expect(all.find((card) => card.topic === "caravan.buys")).toMatchObject({ hasPlace: true, adviceKey: "herald.caravan.buys.advice.here" });
     expect(late.sample().visitors?.offer).toMatchObject({ theirs: 120, sells: [{ inStore: 24 }, { inStore: 0 }, { food: true }] });
   });
@@ -298,8 +299,7 @@ describe("the caravan from Naveth (D_naveth_caravan)", async () => {
     late.arrived();
     late.loop.enqueue({ kind: "letVisitorsBuy" });
     late.run(1);
-    const all = late.cards().flatMap((card) => [card, ...(card.others ?? [])]);
-    expect(all.find((card) => card.topic === "caravan.buys")).toMatchObject({ hasPlace: true, adviceKey: "herald.caravan.buys.again.advice.here" });
+    expect(late.cards().find((card) => card.topic === "caravan.buys")).toMatchObject({ hasPlace: true, adviceKey: "herald.caravan.buys.again.advice.here" });
     expect(late.sample().visitors?.offer).toMatchObject({ theirs: 120, sells: [{ price: 7 }, { price: 8 }, { price: 3 }] });
   });
 
@@ -359,7 +359,7 @@ describe("the caravan from Soku Bend (D_soku_bend_caravan)", () => {
     const bridge = createSimBridge({ sim: one.sim, content: FEW, mission: null, loop: one.loop, clock: fakeClock() });
     expect(bridge.inspect?.({ kind: "walker", id: one.sim.view.mission.visitors()?.walker ?? -1 })).toMatchObject({ titleKey: "walker.soku_carter.name", home: { nameKey: "mission.m02_clay_and_reed.town" } });
     for (let i = 0; i < STAY + 4 && one.sample().visitors?.stage === "standing"; i++) one.run(1);
-    const left = one.cards().flatMap((entry) => [entry, ...(entry.others ?? [])]).find((entry) => entry.topic === "caravan.left");
+    const left = one.cards().find((entry) => entry.topic === "caravan.left");
     expect(left).toMatchObject({ textKey: "herald.caravan.left.soku" });
   });
 });

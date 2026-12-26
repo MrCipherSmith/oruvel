@@ -20,6 +20,7 @@ import { createHerald, type GameDay, type HeraldMessage, type HeraldSnapshot } f
 import { ENTRY_REACH_TILES } from "../tools/tunables";
 import { HERALD_TUNABLES, type HeraldTunables, type WatchTunables } from "../herald/tunables";
 import { createHomeLines, type HomeMemory } from "../herald/homeLines";
+import { spokenTopics } from "../herald/spoken";
 import { createTownWatch, type WatchMemory } from "../herald/watch";
 import type { TownNote } from "../campaign";
 import { createFloodOutlook } from "./floodOutlook";
@@ -45,7 +46,7 @@ const FACTS_MS = 500;
  * for the flood plain: the top bar and the dock cover about that much.
  */
 const PLAIN_SCREEN_MARGIN = 0.12;
-/** Real milliseconds between two counts of the lasting states behind the Herald's cards. */
+/** Real milliseconds between two counts of the lasting states behind the Herald's lines. */
 const RECOUNT_MS = 500;
 
 /** voice: the lasting states (the start of their topics) that the watch tells as warnings. */
@@ -138,7 +139,7 @@ export interface Guidance extends GuidanceBridge {
   mapPressed(): void;
   /** The player moved the view (dragged it or held a key): the hint on how to do that has done its work. */
   viewMoved(): void;
-  /** voice: a line came on the strip; its words go into the Herald's log. */
+  /** voice: a line came on the strip; its words go into the Herald's log, and what it tells is no card beside them. */
   said(voiceLine: string, textKey: TextKey): void;
   /** voice: true while nothing in the town asks for help: no warning card, and no lasting trouble behind one that was put away. */
   calm(): boolean;
@@ -180,13 +181,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
   const kinds = loadMessages();
   const herald = createHerald(options.heraldTunables, {
     subjectOf: (topic) => kinds.subjectOf(topic).id,
-    danger: (id) => kinds.subjects.find((found) => found.id === id)?.danger === true,
-    // A danger is never silent: "only in the log" leaves its chip on the map.
-    shows(id) {
-      const subject = kinds.subjects.find((found) => found.id === id);
-      const shows = options.subjectShows?.(id) ?? subject?.shows ?? "card";
-      return shows === "log" && subject?.danger === true ? "chip" : shows;
-    },
+    shows: (id) => options.subjectShows?.(id) ?? kinds.subjects.find((found) => found.id === id)?.shows ?? "card",
   });
   // The line from home that comes with each visit of a caravan from the player's other town (D_naveth_caravan).
   const homeLines = createHomeLines(view.seed, (typeof options.saved === "object" && options.saved !== null ? (options.saved as Record<string, unknown>) : {})["home"], options.homeNote ?? null);
@@ -320,8 +315,8 @@ export function createGuidance(options: GuidanceOptions): Guidance {
   };
   herald.restore(saved["herald"], clock.now());
   watch.remember(saved["watch"]);
-  watch.prime();
-  // Cards that came back from a save say how things stand now, not how they stood then.
+  const stood = watch.prime();
+  // The lines of a saved log say how things stand now, not how they stood then.
   herald.recount(watch.standing(), clock.now());
 
   let listener: ((sample: GuidanceSample) => void) | null = null;
@@ -343,6 +338,8 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       day: (dayOfYear % calendar.daysPerMonth) + 1,
     };
   };
+  // What stands and has no line in the saved log (an older save, a town without a log) is open all the same, with this day's date.
+  for (const message of stood) herald.keep(message, day());
   const town = (nowMs: number): TownFacts => {
     if (facts === null || nowMs - factsAtMs >= FACTS_MS) {
       facts = townFacts(view, content, wellCouldReach);
@@ -408,7 +405,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       : null;
 
   const calm = (): boolean =>
-    !herald.sample().cards.some((card) => card.severity === "warning") && !watch.standing().some(({ topic }) => TROUBLES.some((trouble) => topic.startsWith(trouble)));
+    herald.sample().card?.severity !== "warning" && !watch.standing().some(({ topic }) => TROUBLES.some((trouble) => topic.startsWith(trouble)));
   /** The player can do nothing but wait (waiting.ts says what that means). */
   const onlyWaits = (nowMs: number): boolean => {
     if (letterOpen || questionOpen || shopOpen || guestsOpen || townStage !== null || view.mission.question()?.taken === false) return false;
@@ -493,8 +490,8 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       for (const topic of watch.over()) {
         if (herald.retract(topic, nowMs)) dirty = true;
       }
-      // A card about a lasting state counts what is in that state now, also while the clock
-      // stands and the player mends things; with nothing left in it, it goes.
+      // A line about a lasting state counts what is in that state now, also while the clock
+      // stands and the player mends things; with nothing left in it, it is over.
       if (told.length > 0 || nowMs - lastRecountMs >= RECOUNT_MS) {
         lastRecountMs = nowMs;
         if (herald.recount(watch.standing(), nowMs)) dirty = true;
@@ -544,6 +541,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     showLine(id) {
       const place = herald.placeOf(id);
       if (place === null) return;
+      herald.read(id);
       options.moveView(place.x, place.y);
       if (place.building >= 0 && view.buildings.slotOf(place.building) >= 0) options.select({ kind: "building", id: place.building });
     },
@@ -551,13 +549,15 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       herald.dismiss(id, clock.now());
       push();
     },
-    setCardFolded(id, folded) {
-      if (folded) herald.fold(id, clock.now());
-      else herald.open(id, clock.now());
+    takeUpCard(id) {
+      herald.takeUp(id, clock.now());
       push();
     },
-    markLogRead() {
-      herald.markRead();
+    holdCard(held) {
+      herald.hold(held, clock.now());
+    },
+    showLog(open) {
+      herald.showLog(open, clock.now());
       push();
     },
     setGuideDismissed(dismissed) {
@@ -622,6 +622,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     },
     said(voiceLine, textKey) {
       herald.note(voiceLine, textKey, day());
+      herald.spoken(spokenTopics(voiceLine), clock.now());
       dirty = true;
     },
     calm,

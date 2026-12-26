@@ -35,6 +35,7 @@ import { openPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
 import { decodePng, lumaVariance } from "./png.js";
 import { takeTool } from "./takeTool.js";
+import { closeJournal, lineOf, openJournal } from "./heraldWords.js";
 
 const WIDTH = 1280;
 const HEIGHT = 800;
@@ -192,17 +193,11 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>, r
   };
   const kinds = async (kind: string): Promise<number> => (await facts()).buildingsByKind[kind] ?? 0;
   const hint = '[data-testid="pointer-hint"]';
-  // A Herald line on the screen: open as a card, or folded into its chip (a card folds by itself after a while).
-  const card = (topic: string): string => `:is([data-testid="herald-card"], [data-testid="herald-chip"])[data-topic="${topic}"]`;
-  const openCard = (topic: string): string => `[data-testid="herald-card"][data-topic="${topic}"]`;
-  /** Opens the card of a line whose chip is on the screen; true when the card is open after it. */
-  const unfold = async (topic: string): Promise<boolean> => {
-    const chip = `[data-testid="herald-chip"][data-topic="${topic}"]`;
-    if ((await count(openCard(topic))) === 0 && (await count(chip)) === 1) {
-      await page.locator(chip).click({ timeout: 30_000 });
-      await sleep(300);
-    }
-    return (await count(openCard(topic))) === 1;
+  // What goes on stands in the journal under "Now": a card is only seconds on the screen. The walk has the journal open to read it.
+  const card = (topic: string): string => `${lineOf(topic)}[data-open="yes"]`;
+  const goesOn = async (topic: string): Promise<boolean> => {
+    await openJournal(page);
+    return (await count(card(topic))) > 0;
   };
   const inspector = (value: string): string => `[data-testid="inspector"] [data-value="${value}"]`;
 
@@ -384,26 +379,22 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>, r
     await page.locator('[data-time="4"]').click({ timeout: 30_000 });
     await pause(false);
     if (offRoad !== null) {
-      await waitFor("the card about the granary without a road", async () => (await count(card("noRoad"))) > 0, 60_000);
-      if ((await attribute(card("noRoad"), "severity")) !== "warning") fail("D-1: the card about a building without a road is no warning: it would go by itself");
+      await waitFor("the card about the granary without a road", () => goesOn("noRoad"), 60_000);
+      if ((await attribute(card("noRoad"), "severity")) !== "warning") fail("D-1: the card about a building without a road is no warning");
     }
     if (!(await waitFor("the first family", async () => (await facts()).population > 0))) throw new Error("no family came");
-    await waitFor("houses without water and food", async () => (await count(card("houseDry"))) > 0);
+    await waitFor("houses without water and food", () => goesOn("houseDry"));
     // A little longer, so that more than one house is in that state.
     for (let i = 0; i < 360 && Number(await attribute(card("houseDry"), "count")) < 2; i++) await sleep(250);
     await pause(true);
     const dryCount = Number(await attribute(card("houseDry"), "count"));
-    // The cards may have folded while the town was waited for: they are opened for the reading and the picture.
-    if (offRoad !== null) await unfold("noRoad");
-    if (!(await unfold("houseDry"))) fail("the line about houses without water is neither a card nor a chip that opens");
-    console.log(`  the card: "${await textOf(`${openCard("houseDry")} [data-value="text"]`)}" (${String(dryCount)} of ${String(LOTS.houses)} houses)`);
-    if (Number(await attribute(openCard("houseDry"), "count")) !== dryCount) fail("the card and its chip count the houses without water differently");
-    if (!(dryCount >= 1 && dryCount <= LOTS.houses)) fail(`D-3: the card counts ${String(dryCount)} houses without water in a town of ${String(LOTS.houses)}`);
+    console.log(`  the line: "${await textOf(`${card("houseDry")} [data-value="text"]`)}" (${String(dryCount)} of ${String(LOTS.houses)} houses)`);
+    if (!(dryCount >= 1 && dryCount <= LOTS.houses)) fail(`D-3: the line counts ${String(dryCount)} houses without water in a town of ${String(LOTS.houses)}`);
     await page.mouse.move(WIDTH / 2 + 300, HEIGHT / 2 + 150);
     await sleep(300);
     await shoot("first-cards");
-    if (offRoad !== null && (await unfold("noRoad")) && (await count(`${openCard("noRoad")} [data-testid="herald-show"]`)) === 1) {
-      await page.locator(`${openCard("noRoad")} [data-testid="herald-show"]`).click({ timeout: 30_000 });
+    if (offRoad !== null && (await count(`${card("noRoad")} [data-testid="herald-line-show"]`)) === 1) {
+      await page.locator(`${card("noRoad")} [data-testid="herald-line-show"]`).click({ timeout: 30_000 });
       await sleep(900);
       await settle();
       console.log(`  "show me" of the card: "${await textOf(inspector("title"))}", "${await textOf('[data-testid="inspector-reason"]')}"`);
@@ -422,7 +413,8 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>, r
     if ((await kinds("well")) !== 1) fail(`the well was not dug (${String((await facts()).lastRefusal)})`);
     await page.mouse.move(WIDTH / 2 + 300, HEIGHT / 2 + 150);
     // The clock stands. The card must go all the same: it counts the houses as they are now.
-    if (!(await waitFor("the card about dry houses to go", async () => (await count(card("houseDry"))) === 0, 8000))) fail("D-3: the card still counts houses without water after the well reached all of them");
+    if (!(await waitFor("the card about dry houses to go", async () => !(await goesOn("houseDry")), 8000))) fail("D-3: the journal still counts houses without water after the well reached all of them");
+    await closeJournal(page);
     await putDown();
     await shoot("first-card-gone");
     await click(WELL);
@@ -447,7 +439,7 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>, r
       await drag({ x: offRoad.x - 1, y: ROAD_ROW }, { x: offRoad.x - 1, y: offRoad.y });
       await sleep(500);
       await page.mouse.move(WIDTH / 2 + 300, HEIGHT / 2 + 150);
-      if (!(await waitFor("the card about the granary to go", async () => (await count(card("noRoad"))) === 0, 8000))) fail(`D-1: the card "no road" stays after a road was laid to the granary (${String((await facts()).lastRefusal)})`);
+      if (!(await waitFor("the card about the granary to go", async () => !(await goesOn("noRoad")), 8000))) fail(`D-1: the card "no road" stays after a road was laid to the granary (${String((await facts()).lastRefusal)})`);
       await putDown();
     }
 

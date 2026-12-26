@@ -90,7 +90,7 @@ describe("the words of a sign", () => {
     wait(tipMs - 1);
     expect(maybe(id("tip"))).toBeNull();
     wait(1);
-    expect(find(id("tip")).textContent).toBe("Журнал Вестника");
+    expect(find(id("tip")).textContent).toBe("Вести");
     expect(bell().hasAttribute("title")).toBe(false);
     wait(tipMoreMs);
     expect(find(id("tip")).textContent).toContain("Число на колоколе");

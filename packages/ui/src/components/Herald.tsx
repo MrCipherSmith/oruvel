@@ -1,45 +1,38 @@
-// The Herald (PRD 9.4; FR-UI-13, FR-UI-15): message cards at the lower left, the Bell at the
-// top right, and the log the Bell opens. A card says in one sentence what happened; under it,
-// smaller, why and what would help; "show me" moves the view to the place. Severity is told
-// by a glyph, a word for assistive technology and the frame's colour together, never by
-// colour alone.
+// The Herald's card (PRD 9.4; FR-UI-13, FR-UI-15; D_messages_into_the_bell): how a new message arrives.
+// The bell and the log behind it are in HeraldLog.tsx; that is where every message stays.
 //
-// The lines of one subject stand on one card (D_hints_and_topics): it shows the weightiest, names
-// the subject, and its "next" turns to the others. A chip that stands for several lines says the
-// subject and how many they are.
+// There is one card, at the lower left of the map. It says in one sentence what happened; under it,
+// smaller, why and what would help; "show me" moves the view to the place. After a few seconds it goes into the bell
+// by itself: a copy of it moves a short way there and fades (never in a calm picture), and the bell's number goes up.
+// While the pointer, the focus or a finger is on it its time stands still (newsNow.ts). The cross puts it into the
+// log at once. What came with it and has no card of its own is counted on it, and that count opens the log.
 //
-// No card hangs open (D_hands_free_and_folding_notices). A card arrives open and folds by
-// itself into a chip at the edge: its sign and a few words. A press on a chip opens its card
-// again; the card's own button folds it; the cross puts it away into the log. One control at
-// the corner folds every open card, or opens the folded ones. The Bell counts the warnings
-// that have not been before the player. News is announced once, when it comes: the list of
-// cards is no live region, so a card opened again is not read out a second time.
+// Severity is told by a glyph, a word for assistive technology and the frame's colour together, never by
+// colour alone. News is said to a screen reader once, when its card comes: politely, and at once what the town can be lost by.
 //
-// A tall window has neither column nor chips (D_upright_one_line): one place for news
-// (NewsPlace.tsx) draws a warning as one line or its card, everything else counts on the Bell,
-// and the log marks what was news when it was opened. There the log also holds what the voice
-// said, because its words are held back while the player builds.
+// A tall window has one place for news (D_upright_one_line, NewsPlace.tsx): there the card is a line first.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
-import { dismissHeraldCard, foldHeraldCard, herald, logNews, logOpen, newLines, noteHeraldLine, openHeraldCard, question, setGuestsOpen, setLogOpen, setQuestionOpen, setShopOpen, showHeraldLine, type HeraldLine, type HeraldSeverity } from "../guidance";
-import { CHIP_KEYS, chipWords, heraldLayout, linesOf, mostFewer } from "../heraldChips";
 import { openCouncil } from "../actions";
-import { overview } from "../overview";
-import { heraldBookTopic, heraldPage, heraldSign } from "../refbook";
+import { calmPicture } from "../calm";
+import { bellTold, dismissHeraldCard, herald, logOpen, question, setGuestsOpen, setLogOpen, setQuestionOpen, setShopOpen, showHeraldLine, type HeraldLine, type HeraldSeverity } from "../guidance";
 import { guests } from "../guests";
+import { cardStands, cardTouch, NO_TOUCH } from "../newsNow";
+import { heraldBookTopic, heraldPage, heraldSign } from "../refbook";
 import { visitors } from "../shop";
 import { t, tp } from "../text/runtime";
-import { inspector } from "../store";
-import { councilTabs, town } from "../town";
-import { windowClass } from "../windowClass";
-import { CloseGlyph, WarnGlyph } from "./glyphs";
-import { BellGlyph, FoldGlyph, NewsGlyph, NextGlyph, NoticeGlyph, UnfoldGlyph } from "./guidanceGlyphs";
-import { BookLink } from "./RefBook";
+import { councilTabs } from "../town";
 import { BuildingSign } from "./BuildingSign";
-import { SpeakerGlyph } from "./Voice";
+import { CloseGlyph, WarnGlyph } from "./glyphs";
+import { NewsGlyph, NoticeGlyph } from "./guidanceGlyphs";
+import { BookLink } from "./RefBook";
 import styles from "./Herald.module.css";
 import plate from "./plate.module.css";
+
+/** How far a card moves towards the bell while it fades, in parts of the root font size, and for how long. */
+const FLIGHT_REM = 5;
+const FLIGHT_MS = 320;
 
 const SEVERITY_KEYS: Readonly<Record<HeraldSeverity, string>> = {
   info: "herald.severity.info",
@@ -61,13 +54,19 @@ export function heraldText(line: HeraldLine): string {
   return line.count > 1 && line.manyKey !== null ? tp(line.manyKey, line.count) : t(line.textKey, line.textParams);
 }
 
+/** What a line says in full: its sentence, and its count where the sentence does not hold it. */
+export function spoken(line: HeraldLine): string {
+  const text = heraldText(line);
+  return line.count > 1 && line.manyKey === null ? `${text} ${t(line.standing === true ? "herald.card.standing" : "herald.card.times", { count: line.count })}` : text;
+}
+
 /** The Almanac's entry on what a line is about. */
-function LineBook({ line }: { readonly line: HeraldLine }) {
+export function LineBook({ line }: { readonly line: HeraldLine }) {
   const topic = heraldBookTopic(line.topic);
   return topic === null ? null : <BookLink topic={topic} testId="herald-book" />;
 }
 
-function Words({ line }: { readonly line: HeraldLine }) {
+export function Words({ line }: { readonly line: HeraldLine }) {
   const sign = heraldSign(line.topic);
   return (
     <span class={styles.words}>
@@ -77,7 +76,8 @@ function Words({ line }: { readonly line: HeraldLine }) {
         {heraldText(line)}
         {line.count > 1 && line.manyKey === null ? <span class={styles.times}> {t(line.standing === true ? "herald.card.standing" : "herald.card.times", { count: line.count })}</span> : null}
       </span>
-      {line.adviceKey === null ? null : (
+      {line.over === true ? <span class={styles.advice} data-value="over">{t("herald.line.over")}</span> : null}
+      {line.adviceKey === null || line.over === true ? null : (
         <span class={styles.advice} data-value="advice">
           {t(line.adviceKey, line.adviceParams)}
         </span>
@@ -91,7 +91,12 @@ function Words({ line }: { readonly line: HeraldLine }) {
   );
 }
 
-function ShowLine({ line, testId, then }: { readonly line: HeraldLine; readonly testId: string; readonly then?: () => void }) {
+/**
+ * Where a line leads: the letter, the shop or the page where it is dealt with, or its place on the map. `then`: what
+ * its card does when a window has opened (it goes), `shown`: when the view has moved to the place.
+ */
+export function ShowLine({ line, testId, then, shown }: { readonly line: HeraldLine; readonly testId: string; readonly then?: () => void; readonly shown?: () => void }) {
+  if (line.over === true) return null;
   // The Council's question leads to its letter, for as long as it waits for an answer.
   if (heraldBookTopic(line.topic) === "question" && line.topic.endsWith(".asked") && question.value?.taken === false) {
     return (
@@ -129,7 +134,10 @@ function ShowLine({ line, testId, then }: { readonly line: HeraldLine; readonly 
   const page = heraldPage(line.topic);
   if (page !== null && councilTabs.value.includes(page)) {
     return (
-      <button type="button" class={`${plate.button} ${styles.link}`} data-testid={`${testId}-page`} onClick={() => openCouncil(page)}>
+      <button type="button" class={`${plate.button} ${styles.link}`} data-testid={`${testId}-page`} onClick={() => {
+        openCouncil(page);
+        then?.();
+      }}>
         {t("council.toPage")}
       </button>
     );
@@ -137,325 +145,178 @@ function ShowLine({ line, testId, then }: { readonly line: HeraldLine; readonly 
   return line.hasPlace ? (
     <button type="button" class={`${plate.button} ${styles.link}`} data-testid={testId} onClick={() => {
       showHeraldLine(line.id);
-      then?.();
+      shown?.();
     }}>
       {t("herald.card.show")}
     </button>
   ) : null;
 }
 
+/** The card that was closed by hand last: it does not fly. */
+let closed = -1;
+
+/** Closes the card by hand. Whoever pressed it with the keyboard stands at the bell afterwards, not at the top of the page. */
+export function closeCard(id: number, card: Element | null): void {
+  const focused = card?.ownerDocument.activeElement ?? null;
+  const byKey = focused !== null && card?.contains(focused) === true;
+  closed = id;
+  dismissHeraldCard(id);
+  if (byKey) card.ownerDocument.querySelector<HTMLElement>('[data-testid="herald-bell"]')?.focus({ preventScroll: true });
+}
+
+/** A copy of the card that has just gone moves a short way towards the bell and fades. It is no part of the page: nothing can be pressed on it. */
+function flyToBell(card: HTMLElement): void {
+  const page = card.ownerDocument;
+  const bell = page.querySelector('[data-testid="herald-bell"]')?.getBoundingClientRect();
+  const box = card.getBoundingClientRect();
+  bellTold.value = bellTold.peek() + 1;
+  if (bell === undefined || calmPicture() || typeof card.animate !== "function") return;
+  const copy = card.cloneNode(true) as HTMLElement;
+  for (const part of [copy, ...copy.querySelectorAll("[data-testid]")]) part.removeAttribute("data-testid");
+  copy.dataset["testid"] = "herald-card-leaving";
+  copy.setAttribute("aria-hidden", "true");
+  copy.inert = true;
+  Object.assign(copy.style, { position: "fixed", insetInlineStart: `${String(box.left)}px`, insetBlockStart: `${String(box.top)}px`, inlineSize: `${String(box.width)}px`, blockSize: `${String(box.height)}px`, margin: "0", pointerEvents: "none" });
+  (card.closest("[data-herald-place]") ?? card.parentElement ?? page.body).append(copy);
+  const [dx, dy] = [bell.left + bell.width / 2 - (box.left + box.width / 2), bell.top + bell.height / 2 - (box.top + box.height / 2)];
+  const reach = Math.min(1, (FLIGHT_REM * parseFloat(getComputedStyle(page.documentElement).fontSize)) / Math.max(1, Math.hypot(dx, dy)));
+  const flight = copy.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${String(dx * reach)}px, ${String(dy * reach)}px) scale(0.9)`, opacity: 0 }], { duration: FLIGHT_MS, easing: "ease-in", fill: "forwards" });
+  const gone = (): void => copy.remove();
+  flight.finished.then(gone, gone);
+}
+
 /**
- * `alone`: the card of a tall window. There is nothing to fold it into there, and "show me"
- * takes it off the map it leads to.
+ * What a card on the screen does, in whatever form it is drawn: it knows what is on it, so that its time
+ * can stand still, and it leaves for the bell when its time is over. For an element with `key={line.id}`.
  */
-export function Card({ line: first, alone = false }: { readonly line: HeraldLine; readonly alone?: boolean }) {
-  const lines = linesOf(first);
-  // Which line of the card is before the player: the first again as soon as another one leads or it has news.
-  const lead = `${String(first.id)}.${String(first.news ?? 0)}`;
-  const [turned, setTurned] = useState({ lead, to: 0 });
-  const at = turned.lead === lead ? Math.min(turned.to, lines.length - 1) : 0;
-  const line = lines[at] ?? first;
+export function useCard(line: HeraldLine): { readonly current: HTMLElement | null } {
+  const box = useRef<HTMLElement>(null);
+  const drawn = useRef(line);
+  drawn.current = line;
+  useLayoutEffect(() => {
+    const card = box.current;
+    return () => {
+      // Its line is still the news, and no hand closed it: then it went by itself.
+      const left = herald.peek().card?.id !== line.id && !logOpen.peek();
+      const read = closed === line.id || drawn.current.over === true;
+      if (card !== null && left && !read) flyToBell(card);
+    };
+  }, []);
   useEffect(() => {
-    if (alone) noteHeraldLine(line);
-  }, [alone, line]);
-  const next = (): void => {
-    setTurned({ lead, to: (at + 1) % lines.length });
-    // The player reads: the card stays open for as long as one they opened themselves.
-    openHeraldCard(first.id);
-  };
+    const card = box.current;
+    if (card === null) return undefined;
+    const page = card.ownerDocument;
+    const touch = (now: Partial<typeof cardTouch.value>): void => {
+      const next = { ...cardTouch.value, ...now };
+      if (Object.entries(next).some(([key, on]) => cardTouch.value[key as keyof typeof next] !== on)) cardTouch.value = next;
+    };
+    const within = ({ clientX: x, clientY: y }: PointerEvent): boolean => {
+      const area = card.getBoundingClientRect();
+      return x >= area.left && x < area.right && y >= area.top && y < area.bottom;
+    };
+    // Asked of the place and not of the card, whose words let the pointer through to the town. A mouse that
+    // rested there before the card came has not moved, and does not hold it.
+    const move = (event: PointerEvent): void => {
+      if (event.pointerType !== "touch") touch({ pointer: within(event) });
+    };
+    const out = (): void => touch({ pointer: false });
+    const down = (event: PointerEvent): void => {
+      if (event.pointerType === "touch") touch({ finger: within(event) });
+    };
+    const up = (): void => touch({ finger: false });
+    // A press with the mouse leaves the focus on the button too: only the keyboard's holds the card.
+    const focus = (): void => touch({ focus: page.activeElement !== null && card.contains(page.activeElement) && page.activeElement.matches(":focus-visible") });
+    page.addEventListener("pointermove", move, true);
+    page.documentElement.addEventListener("pointerleave", out);
+    page.addEventListener("pointerdown", down, true);
+    page.addEventListener("pointerup", up, true);
+    page.addEventListener("pointercancel", up, true);
+    page.addEventListener("focusin", focus);
+    page.addEventListener("focusout", focus);
+    return () => {
+      page.removeEventListener("pointermove", move, true);
+      page.documentElement.removeEventListener("pointerleave", out);
+      page.removeEventListener("pointerdown", down, true);
+      page.removeEventListener("pointerup", up, true);
+      page.removeEventListener("pointercancel", up, true);
+      page.removeEventListener("focusin", focus);
+      page.removeEventListener("focusout", focus);
+      cardTouch.value = NO_TOUCH;
+    };
+  }, []);
+  return box;
+}
+
+/** The card. `alone`: the one of a tall window, which "show me" takes off the map it leads to. */
+export function Card({ line, alone = false }: { readonly line: HeraldLine; readonly alone?: boolean }) {
+  const box = useCard(line);
+  const close = (): void => closeCard(line.id, box.current);
+  const more = line.more ?? 0;
   return (
-    <li class={`${plate.plate} ${styles.card}`} data-testid="herald-card" data-topic={line.topic} data-subject={first.subject ?? line.topic} data-severity={line.severity} data-count={line.count} data-lines={lines.length}>
+    <section
+      ref={box} class={`${plate.plate} ${styles.card}`} data-testid="herald-card" data-line={line.id} data-topic={line.topic} data-subject={line.subject ?? line.topic} data-severity={line.severity}
+      data-count={line.count} data-pressing={line.pressing === true ? "yes" : "no"} data-over={line.over === true ? "yes" : "no"} data-more={more} aria-label={t(SEVERITY_KEYS[line.severity])}
+    >
       <SeverityGlyph severity={line.severity} />
       <div class={styles.body}>
-        {lines.length < 2 ? null : (
-          <span class={styles.head}>
-            <span class={styles.subject} data-value="subject">{subjectName(first)}</span>
-            <button type="button" class={`${plate.button} ${styles.next}`} data-testid="herald-next" data-at={at + 1} title={t("herald.card.next")} aria-label={`${t("herald.card.next")}. ${t("herald.card.place", { at: at + 1, all: lines.length })}`} onClick={next}>
-              <span aria-hidden="true">{t("herald.card.place", { at: at + 1, all: lines.length })}</span>
-              <NextGlyph />
+        <Words line={line} />
+        <span class={styles.foot}>
+          <ShowLine line={line} testId="herald-show" then={close} {...(alone ? { shown: close } : {})} />
+          <LineBook line={line} />
+          {more === 0 ? null : (
+            <button type="button" class={`${plate.button} ${styles.more}`} data-testid="herald-card-more" title={t("herald.card.more.note")} aria-label={`${t("herald.card.more", { count: more })}. ${t("herald.card.more.note")}`} onClick={() => setLogOpen(true)}>
+              {t("herald.card.more", { count: more })}
             </button>
-          </span>
-        )}
-        {/* Another line begins at its first word, wherever the one before was scrolled to. */}
-        <span key={line.id} class={styles.said}>
-          <Words line={line} />
-          <span class={styles.foot}>
-            <ShowLine line={line} testId="herald-show" {...(alone ? { then: () => foldHeraldCard(first.id) } : {})} />
-            <LineBook line={line} />
-          </span>
+          )}
         </span>
       </div>
-      <span class={styles.cardButtons}>
-        {alone ? null : (
-          <button type="button" class={`${plate.button} ${styles.close}`} data-testid="herald-fold" aria-label={t("herald.card.fold")} title={t("herald.card.fold")} onClick={() => foldHeraldCard(line.id)}>
-            <FoldGlyph />
-          </button>
-        )}
-        <button type="button" class={`${plate.button} ${styles.close}`} data-testid="herald-dismiss" aria-label={t("herald.card.dismiss")} title={t("herald.card.dismiss")} onClick={() => dismissHeraldCard(line.id)}>
-          <CloseGlyph />
-        </button>
-      </span>
-    </li>
-  );
-}
-
-/** The subject a card or a chip is about, by the names of the settings. */
-const subjectName = (line: HeraldLine): string => t(`herald.subject.${line.subject ?? "council"}`);
-
-/** What a line says in full: its sentence, and its count where the sentence does not hold it. */
-export function spoken(line: HeraldLine): string {
-  const text = heraldText(line);
-  return line.count > 1 && line.manyKey === null ? `${text} ${t(line.standing === true ? "herald.card.standing" : "herald.card.times", { count: line.count })}` : text;
-}
-
-/** A folded card: the sign, a few words, the count, and a mark when news joined it while it was folded. */
-function Chip({ line }: { readonly line: HeraldLine }) {
-  const lines = linesOf(line);
-  const several = lines.length > 1;
-  const full = lines.map(spoken).join(several ? "\n" : "");
-  const said = lines.map((one) => `${t(SEVERITY_KEYS[one.severity])}. ${spoken(one)}`).join(" ");
-  const count = several ? lines.length : line.manyKey === null ? line.count : 1;
-  return (
-    <li class={styles.chipItem}>
-      <button
-        type="button"
-        class={`${plate.plate} ${plate.button} ${styles.chip}`}
-        data-testid="herald-chip"
-        data-topic={line.topic}
-        data-severity={line.severity}
-        data-subject={line.subject ?? line.topic}
-        data-count={line.count}
-        data-lines={lines.length}
-        data-fresh={line.fresh === true ? "yes" : "no"}
-        aria-label={t("herald.chip.open", { text: several ? `${subjectName(line)}. ${said}` : said })}
-        title={several ? `${subjectName(line)}\n${full}` : full}
-        onClick={() => openHeraldCard(line.id)}
-      >
-        <span class={styles.chipMark}>{line.severity === "warning" ? <WarnGlyph /> : line.severity === "notice" ? <NoticeGlyph /> : <NewsGlyph />}</span>
-        <span class={styles.chipWords} data-chip-words="yes" data-value="words">
-          {several ? subjectName(line) : CHIP_KEYS[line.textKey] === undefined ? chipWords(heraldText(line)) : t(CHIP_KEYS[line.textKey] ?? "", { ...line.textParams, count: line.count })}
-        </span>
-        {count > 1 ? (
-          <span class={styles.chipCount} data-value="count">
-            {count}
-          </span>
-        ) : null}
-        {line.fresh === true ? (
-          <span class={styles.chipFresh} data-value="fresh">
-            {t("herald.chip.new")}
-          </span>
-        ) : null}
+      <button type="button" class={`${plate.button} ${styles.close}`} data-testid="herald-dismiss" aria-label={t("herald.card.dismiss")} title={t("herald.card.dismiss")} onClick={close}>
+        <CloseGlyph />
       </button>
-    </li>
+    </section>
   );
 }
 
-/**
- * Says news once. Each line carries a stamp that goes up when a message makes or joins it;
- * a stamp not heard yet is said here, politely, whether the line is open, folded or drawn
- * behind another. What is on the screen when this is drawn anew (the window changed its
- * arrangement) is not news; what the shell hands over when a town opens is, as it was when
- * the list of cards itself was the live region.
- */
-export function Announcer() {
-  const sample = herald.value;
-  const heard = useRef<Map<number, number> | null>(null);
-  const [words, setWords] = useState("");
-  useEffect(() => {
-    const lines = [...sample.cards, ...(sample.chips ?? [])].flatMap(linesOf);
-    const first = heard.current === null;
-    const known = heard.current ?? new Map<number, number>();
-    const fresh = lines.filter((line) => known.get(line.id) !== (line.news ?? 0));
-    heard.current = new Map(lines.map((line) => [line.id, line.news ?? 0]));
-    if (!first && fresh.length > 0) setWords(fresh.map((line) => `${t(SEVERITY_KEYS[line.severity])}. ${spoken(line)}`).join(" "));
-  }, [sample]);
+/** The card on the map's row of a full and a low window. */
+export function HeraldCard() {
+  const { card } = herald.value;
   return (
-    <p class={styles.announcer} data-testid="herald-announcer" role="status" aria-live="polite" aria-atomic="true">
-      {words}
-    </p>
-  );
-}
-
-/**
- * How many things fewer the column draws, because it is lower than its cards and chips are high:
- * the overview of the valley stands under it, taller with a layer's legend. Asked of the page
- * itself, once after every change of what is drawn and of the room; one step at a time until
- * all of it fits, before the picture is shown. In a low window the chips stand in one line, and
- * the words of each have to be whole.
- */
-function useFewer(column: { readonly current: HTMLElement | null }, changed: string, most: number): number {
-  const [fewer, setFewer] = useState(0);
-  const last = useRef(changed);
-  // The room itself changes too, also without the window: the words of the herald come and go under it.
-  // In a low window its width counts as well: a panel that opens beside it takes some of it.
-  const [room, setRoom] = useState("");
-  useEffect(() => {
-    const box = column.current;
-    const row = box?.parentElement ?? null;
-    if (box === null || row === null || typeof ResizeObserver === "undefined") return undefined;
-    const watch = new ResizeObserver(() => setRoom(windowClass.value === "low" ? `${String(row.clientHeight)}x${String(box.clientWidth)}` : String(row.clientHeight)));
-    watch.observe(row);
-    watch.observe(box);
-    return () => watch.disconnect();
-  }, []);
-  const now = `${changed}/${room}`;
-  useLayoutEffect(() => {
-    if (last.current !== now) {
-      last.current = now;
-      if (fewer !== 0) {
-        setFewer(0);
-        return;
-      }
-    }
-    const box = column.current;
-    if (box === null || fewer >= most) return;
-    const top = box.getBoundingClientRect().top;
-    const out = [...box.querySelectorAll("li")].some((item) => item.getBoundingClientRect().top < top - 1);
-    // The line of chips of a low window: a chip that shows two letters says nothing, the count says more.
-    const cut = windowClass.value === "low" && [...box.querySelectorAll("[data-chip-words]")].some((words) => words.scrollWidth > words.clientWidth + 1);
-    if (out || cut) setFewer(fewer + 1);
-  });
-  return fewer;
-}
-
-/**
- * The Herald on the map's row: the open cards, the most pressing at the top, and under them the
- * strip of chips with the control that folds every card or opens the folded ones.
- */
-export function HeraldCards() {
-  const sample = herald.value;
-  const shape = windowClass.value === "low" ? "low" : "full";
-  const column = useRef<HTMLDivElement>(null);
-  const beside = overview.value;
-  const changed = [
-    windowClass.value, beside?.open === true ? "open" : "folded", beside?.layer?.id ?? "",
-    ...sample.cards.map((line) => `${String(line.id)}.${String(line.news ?? 0)}.${String(line.others?.length ?? 0)}`), "|", ...(sample.chips ?? []).map((line) => `${String(line.id)}.${String(line.others?.length ?? 0)}`),
-  ].join(" ");
-  const fewer = useFewer(column, changed, mostFewer(shape));
-  // A low window with the town's strip and a building's panel leaves no room for words on the chips: the count stands for them.
-  const crowded = windowClass.value === "low" && town.value !== null && inspector.value !== null;
-  const layout = heraldLayout(sample, shape, undefined, crowded ? mostFewer("low") : fewer);
-  // Nothing is left to fold: from here on the overview under it gives way, by its legend.
-  const tight = fewer >= mostFewer(shape);
-  const anyOpen = sample.cards.length > 0;
-  const toggle = t(anyOpen ? "herald.chips.foldAll" : "herald.chips.openAll");
-  return (
-    <div ref={column} class={styles.herald} data-tight={tight ? "yes" : "no"} data-testid="herald" data-open={layout.open.length} data-folded={layout.chips.length + layout.more}>
+    <div class={styles.place} data-herald-place="yes">
       <Announcer />
-      <ul class={styles.cards} data-testid="herald-cards" aria-label={t("herald.cards")}>
-        {layout.open.map((line) => (
-          <Card key={line.subject ?? line.id} line={line} />
-        ))}
-      </ul>
-      {anyOpen || layout.chips.length + layout.more > 0 ? (
-        <ul class={styles.chips} data-testid="herald-chips" aria-label={t("herald.chips")}>
-          <li class={styles.chipItem}>
-            <button
-              type="button"
-              class={`${plate.plate} ${plate.button} ${styles.chip} ${styles.toggle}`}
-              data-testid="herald-fold-all"
-              data-does={anyOpen ? "fold" : "open"}
-              aria-label={toggle}
-              title={toggle}
-              onClick={() => (anyOpen ? foldHeraldCard("all") : openHeraldCard("all"))}
-            >
-              {anyOpen ? <FoldGlyph /> : <UnfoldGlyph />}
-            </button>
-          </li>
-          {layout.chips.map((line) => (
-            <Chip key={line.subject ?? line.id} line={line} />
-          ))}
-          {layout.more > 0 ? (
-            <li class={styles.chipItem}>
-              <button
-                type="button"
-                class={`${plate.plate} ${plate.button} ${styles.chip} ${styles.more}`}
-                data-testid="herald-chips-more"
-                data-count={layout.more}
-                aria-label={t("herald.chips.more.note", { count: layout.more })}
-                title={t("herald.chips.more.note", { count: layout.more })}
-                onClick={() => setLogOpen(true)}
-              >
-                {t("herald.chips.more", { count: layout.more })}
-              </button>
-            </li>
-          ) : null}
-        </ul>
-      ) : null}
+      {card === null || !cardStands.value ? null : <Card key={card.id} line={card} />}
     </div>
   );
 }
 
 /**
- * What the Bell counts. In a full and a low window the warnings that were not before the player;
- * in a tall one every line that is news, because there most news is told by the Bell alone.
- * Warnings among them are said by the filled badge and by the label.
+ * Says news once. A line carries a stamp that goes up when a message makes or joins it; a stamp not heard yet
+ * is said here when it stands on the card, and what the town can be lost by also while the log lies open. What is on the screen when
+ * this is drawn anew (the window changed its arrangement) is not news.
  */
-function bellNews(): { readonly count: number; readonly label: string; readonly warned: boolean } {
-  if (windowClass.value !== "tall") {
-    const unread = herald.value.unread;
-    return { count: unread, warned: unread > 0, label: unread > 0 ? tp("herald.bell.unread", unread) : t("herald.bell.open") };
-  }
-  const lines = newLines.value;
-  const warnings = lines.filter((line) => line.severity === "warning").length;
-  const said = [...(lines.length > 0 ? [tp("herald.bell.news", lines.length)] : []), ...(warnings > 0 ? [tp("herald.bell.warnings", warnings)] : [])];
-  return { count: lines.length, warned: warnings > 0, label: said.length === 0 ? t("herald.bell.open") : `${t("herald.bell.open")}. ${said.join(", ")}` };
-}
-
-export function HeraldBell() {
-  const { count: unread, label, warned } = bellNews();
-  const open = logOpen.value;
+export function Announcer() {
+  const { card, log } = herald.value;
+  const heard = useRef<Map<number, number> | null>(null);
+  const [words, setWords] = useState({ polite: "", now: "" });
+  const lines = card === null ? log.filter((line) => line.pressing === true && line.open === true) : [card];
+  const stamp = lines.map((line) => `${String(line.id)}.${String(line.news ?? 0)}`).join(" ");
+  useEffect(() => {
+    const known = heard.current ?? new Map<number, number>();
+    const first = heard.current === null;
+    const fresh = lines.filter((line) => known.get(line.id) !== (line.news ?? 0));
+    for (const line of fresh) known.set(line.id, line.news ?? 0);
+    heard.current = known;
+    if (first || fresh.length === 0) return;
+    const said = fresh.map((line) => `${t(SEVERITY_KEYS[line.severity])}. ${spoken(line)}`).join(" ");
+    setWords(fresh.some((line) => line.pressing === true) ? { polite: "", now: said } : { polite: said, now: "" });
+  }, [stamp]);
   return (
-    <button
-      type="button"
-      class={`${plate.plate} ${plate.button} ${styles.bell}`}
-      data-testid="herald-bell"
-      data-unread={unread}
-      data-weight={warned ? "warning" : "news"}
-      aria-label={label}
-      aria-expanded={open}
-      title={`${label}\n${t("herald.bell.more")}`}
-      onClick={() => setLogOpen(!open)}
-    >
-      <BellGlyph />
-      {unread > 0 ? <span class={styles.count}>{unread}</span> : null}
-    </button>
-  );
-}
-
-export function HeraldLog() {
-  if (!logOpen.value) return null;
-  const tall = windowClass.value === "tall";
-  // What the voice said stands only in the log of a tall window: elsewhere its words were on the screen.
-  const lines = herald.value.log.filter((line) => tall || line.said !== true);
-  return (
-    <section class={`${plate.plate} ${styles.log}`} data-testid="herald-log" aria-label={t("herald.log.title")}>
-      <header class={styles.logHeader}>
-        <h2 class={styles.logTitle}>{t("herald.log.title")}</h2>
-        <button type="button" class={`${plate.button} ${styles.close}`} data-testid="herald-log-close" aria-label={t("herald.log.close")} title={t("herald.log.close")} onClick={() => setLogOpen(false)}>
-          <CloseGlyph />
-        </button>
-      </header>
-      {lines.length === 0 ? (
-        <p class={styles.empty}>{t("herald.log.empty")}</p>
-      ) : (
-        <ol class={styles.lines} data-scrolls="yes">
-          {lines.map((line) => (
-            <li key={line.id} class={styles.line} data-testid="herald-line" data-topic={line.topic} data-severity={line.severity} data-count={line.count}>
-              {line.said === true ? <span class={styles.mark} role="img" aria-label={t("voice.speaker")} title={t("voice.speaker")}><SpeakerGlyph /></span> : <SeverityGlyph severity={line.severity} />}
-              <span class={styles.words}>
-                <span class={styles.date}>
-                  {t("ui.date.dayMonthYear", { day: line.day, month: { key: line.monthKey }, year: line.year })}
-                  {tall && logNews.value.has(line.id) ? <span class={`${styles.chipFresh} ${styles.lineFresh}`} data-value="fresh">{t("herald.chip.new")}</span> : null}
-                </span>
-                <Words line={line} />
-                <LineBook line={line} />
-              </span>
-              <ShowLine line={line} testId="herald-line-show" />
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
+    <>
+      <p class={styles.announcer} data-testid="herald-announcer" role="status" aria-live="polite" aria-atomic="true">
+        {words.polite}
+      </p>
+      <p class={styles.announcer} data-testid="herald-alarm" role="alert" aria-live="assertive" aria-atomic="true">
+        {words.now}
+      </p>
+    </>
   );
 }

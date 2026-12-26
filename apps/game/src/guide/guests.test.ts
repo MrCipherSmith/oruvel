@@ -48,7 +48,8 @@ function shell(sim: Sim) {
       loop.frame();
     }
   };
-  const cards = () => [...sample().herald.cards, ...(sample().herald.chips ?? [])].flatMap((card) => [card, ...(card.others ?? [])]).filter((card) => card.topic.startsWith("guests."));
+  /** What the Herald's log says of the guests, newest first, without what is over. */
+  const cards = () => sample().herald.log.filter((line) => line.topic.startsWith("guests.") && line.over !== true);
   const arrived = (): void => {
     for (let i = 0; i < 260 && sample().guests?.stage !== "standing"; i++) run(1);
     expect(sample().guests).toMatchObject({ stage: "standing", open: false });

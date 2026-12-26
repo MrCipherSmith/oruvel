@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { connectBridge, connectTapHint } from "../actions";
 import type { ToolChoice, UiBridge } from "../bridge";
 import { connectGuidance, type GuidanceBridge, type GuidanceSample, type HeraldLine, type QuestionSample } from "../guidance";
+import { hintMoments } from "../hints";
 import { createMockBridge, mockBuildList, type MockBridge } from "../mock/mockBridge";
 import { shippedCalendar } from "../mock/mockCalendar";
 import { mountUi, type UiHandle } from "../mount";
@@ -24,6 +25,7 @@ let root: HTMLElement;
 let bridge: MockBridge;
 let ui: UiHandle | null = null;
 let calls: string[];
+let holds: boolean[];
 let push: (sample: GuidanceSample) => void;
 let speak: (strip: VoiceSnapshot["strip"]) => void;
 
@@ -52,7 +54,7 @@ const press = (kind: "touch" | "mouse", target: Element = document.body): void =
   });
 };
 /** Every plate of news there is; never more than one stands. */
-const plates = (): number => count([id("news-line"), id("herald-card"), id("voice-strip"), id("herald-chip")].join(", "));
+const plates = (): number => count([id("news-line"), id("herald-card"), id("voice-strip")].join(", "));
 
 const line = (over: Partial<HeraldLine> = {}): HeraldLine => ({
   id: 1, topic: "left.noWaterNoFood", severity: "warning", textKey: "herald.left.noWaterNoFood", manyKey: "herald.left.noWaterNoFood.many", count: 1,
@@ -62,10 +64,10 @@ const line = (over: Partial<HeraldLine> = {}): HeraldLine => ({
 const ROUTINE = line({ id: 2, topic: "arrived", severity: "info", textKey: "herald.arrived", manyKey: "herald.arrived.many", adviceKey: null, news: 2 });
 const FIRE = line({ id: 3, topic: "fire.burning", textKey: "herald.fire.burning", textParams: { building: { key: "building.granary.name" } }, manyKey: null, adviceKey: null, pressing: true, news: 3 });
 const SAID = line({ id: 4, topic: "voice.m01.well.first", severity: "info", textKey: "voice.m01.well.first", manyKey: null, adviceKey: null, hasPlace: false, said: true, news: 4 });
-const EMPTY: GuidanceSample = { herald: { cards: [], log: [], unread: 0 }, guide: null, letter: null, placeLabel: null };
-/** The Herald with these cards; its log holds them and the other lines. */
-const told = (cards: readonly HeraldLine[], others: readonly HeraldLine[] = []): GuidanceSample =>
-  ({ ...EMPTY, herald: { cards, log: [...others, ...cards], unread: 0 } });
+const EMPTY: GuidanceSample = { herald: { card: null, log: [], unread: 0, gravest: null }, guide: null, letter: null, placeLabel: null };
+/** The Herald with this card; its log holds it and the other lines, which are not read. */
+const told = (card: HeraldLine | null, others: readonly HeraldLine[] = []): GuidanceSample =>
+  ({ ...EMPTY, herald: { card, log: [...others, ...(card === null ? [] : [card])], unread: others.filter((other) => other.said !== true).length, gravest: card?.pressing === true ? "danger" : null } });
 
 const mount = (mark: "tall" | "low" | null, first: GuidanceSample = EMPTY): void => {
   if (mark === null) document.documentElement.removeAttribute("data-rc-window");
@@ -85,8 +87,9 @@ const mount = (mark: "tall" | "low" | null, first: GuidanceSample = EMPTY): void
     houseNeeds: () => null,
     showLine: (line) => void calls.push(`show ${String(line)}`),
     dismissCard: (line) => void calls.push(`dismiss ${String(line)}`),
-    setCardFolded: (line, folded) => void calls.push(`${folded ? "fold" : "open"} ${String(line)}`),
-    markLogRead: () => void calls.push("read"),
+    takeUpCard: (line) => void calls.push(`open ${String(line)}`),
+    holdCard: (held) => void holds.push(held),
+    showLog: (open) => void calls.push(`log ${String(open)}`),
     setGuideDismissed: () => undefined,
     setLetterOpen: () => undefined, closeTownLetter: () => undefined, showTownLack: () => undefined,
   };
@@ -120,6 +123,7 @@ beforeEach(() => {
   root = document.getElementById("ui-root") as HTMLElement;
   bridge = createMockBridge(calendar, { build: mockBuildList() });
   calls = [];
+  holds = [];
   Object.assign(bridge, { confirmDraft: () => void calls.push("confirm"), dismissRefusal: () => void calls.push("dismiss refusal") } satisfies Pick<UiBridge, "confirmDraft" | "dismissRefusal">);
   setLanguage("ru");
   setCatalogueOverride(null);
@@ -136,65 +140,60 @@ afterEach(() => {
 });
 
 describe("the one place for news in a tall window", () => {
-  it("news that is no warning opens nothing, counts on the bell, and is marked in the log", () => {
+  it("news that is no warning opens nothing and counts on the bell from the start; it is marked in the log", () => {
     mount("tall");
-    push(told([ROUTINE]));
+    push(told(ROUTINE));
     expect(plates()).toBe(0);
     expect(bell()).toBe("1");
-    expect(find(id("herald-bell")).dataset["weight"]).toBe("news");
+    expect(find(id("herald-bell")).dataset["gravest"]).toBe("none");
     expect(find(id("herald-announcer")).textContent).not.toBe("");
+    push(told(null, [{ ...ROUTINE, fresh: true }]));
+    expect(bell()).toBe("1");
     click(id("herald-bell"));
+    expect(calls).toEqual(["log true"]);
     expect(count(`${id("herald-line")} [data-value="fresh"]`)).toBe(1);
-    expect(bell()).toBe("0");
     escape();
-    // The same news again is none; a repeat that joined the line is.
-    push(told([], [ROUTINE]));
-    expect(bell()).toBe("0");
-    push(told([], [{ ...ROUTINE, count: 2, news: 9 }]));
-    expect(bell()).toBe("1");
+    expect(calls).toEqual(["log true", "log false"]);
   });
 
-  it("what a town was loaded with is no news, apart from warnings that were not read", () => {
-    mount("tall", { ...EMPTY, herald: { cards: [], log: [ROUTINE, SAID, line({ unread: true })], unread: 1 } });
-    expect(bell()).toBe("1");
-    expect(find(id("herald-bell")).dataset["weight"]).toBe("warning");
-  });
-
-  it("a warning is one line with the number of further ones, whose press opens it and whose cross puts it away", () => {
+  it("a warning is one line with the number of what came with it, whose press opens it and whose cross puts it away", () => {
     mount("tall");
-    push(told([line(), ROUTINE, line({ id: 7, topic: "noRoad", textKey: "herald.noRoad", textParams: { building: { key: "building.granary.name" } }, manyKey: null, news: 7 })]));
+    push(told(line({ id: 7, topic: "noRoad", textKey: "herald.noRoad", textParams: { building: { key: "building.granary.name" } }, manyKey: null, news: 7, more: 2 }), [line(), ROUTINE]));
     expect(plates()).toBe(1);
-    expect(find(id("news-line")).dataset).toMatchObject({ topic: "noRoad", severity: "warning", pressing: "no", more: "1" });
-    expect(count(id("herald-fold-all"))).toBe(0);
-    click(id("news-open"));
-    expect(calls).toEqual(["open 7"]);
-    expect(bell()).toBe("3");
-    click(id("news-dismiss"));
-    expect(calls).toEqual(["open 7", "dismiss 7"]);
-    // Put away is taken note of: the bell counts the two others.
+    expect(find(id("news-line")).dataset).toMatchObject({ topic: "noRoad", severity: "warning", pressing: "no", more: "2" });
+    // The line stands before the player: the bell counts the others.
     expect(bell()).toBe("2");
-  });
-
-  it("the opened warning stands in full with its advice, \"show\" and the cross, and is counted no more", () => {
-    mount("tall");
-    push(told([line({ asked: true })]));
+    click(id("news-dismiss"));
+    click(id("news-open"));
+    expect(calls).toEqual(["dismiss 7", "open 7"]);
     expect(plates()).toBe(1);
-    expect(find(`${id("herald-card")} [data-value="advice"]`).textContent).not.toBe("");
-    expect(maybe(id("herald-show"))).not.toBeNull();
-    expect(maybe(id("herald-fold"))).toBeNull();
-    expect(bell()).toBe("0");
+    expect(maybe(id("herald-card"))).not.toBeNull();
   });
 
-  it("the voice has the place before a warning, a danger before the voice; its words are in the log", () => {
+  it("the opened warning stands in full with its advice, \"show\", which takes it off the map, and the cross", () => {
     mount("tall");
-    push(told([line()], [SAID]));
+    push(told(line()));
+    click(id("news-open"));
+    expect(find(`${id("herald-card")} [data-value="advice"]`).textContent).not.toBe("");
+    expect(maybe(id("herald-dismiss"))).not.toBeNull();
+    click(id("herald-show"));
+    expect(calls).toEqual(["open 1", "show 1", "dismiss 1"]);
+  });
+
+  it("the voice has the place before a warning, whose time stands still meanwhile, a danger before the voice; its words are in the log", () => {
+    mount("tall");
+    push(told(line(), [SAID]));
+    expect(holds).toEqual([]);
     speak(WORDS);
     expect(plates()).toBe(1);
     expect(find(id("voice-strip")).textContent).not.toBe("");
-    push(told([line(), FIRE], [SAID]));
+    expect(holds.at(-1)).toBe(true);
+    push(told(FIRE, [line(), SAID]));
     expect(maybe(id("voice-strip"))).toBeNull();
-    expect(find(id("news-line")).dataset).toMatchObject({ topic: "fire.burning", pressing: "yes", more: "1" });
-    push(told([line()], [SAID]));
+    expect(find(id("news-line")).dataset).toMatchObject({ topic: "fire.burning", pressing: "yes" });
+    expect(holds.at(-1)).toBe(false);
+    expect(find(id("herald-alarm")).textContent).not.toBe("");
+    push(told(line(), [SAID]));
     click(id("voice-whole"));
     expect(find(id("voice-strip")).dataset["whole"]).toBe("yes");
     click(id("voice-dismiss"));
@@ -205,14 +204,36 @@ describe("the one place for news in a tall window", () => {
     expect(count(`${id("herald-line")}[data-topic="voice.m01.well.first"]`)).toBe(1);
   });
 
-  it("other windows keep their cards and chips, and their log is without the voice's words", () => {
+  it("other windows have the card in full, and their log is without the voice's words", () => {
     mount(null);
-    push(told([line(), ROUTINE], [SAID]));
-    expect(count(id("herald-card"))).toBe(2);
+    push(told(ROUTINE, [line(), SAID]));
+    expect(count(id("herald-card"))).toBe(1);
     expect(maybe(id("news-line"))).toBeNull();
-    expect(bell()).toBe("0");
+    expect(bell()).toBe("1");
     click(id("herald-bell"));
     expect(count(id("herald-line"))).toBe(2);
+    expect(count(id("herald-card"))).toBe(0);
+  });
+
+  it("the open tray of a low window has no row for a card: only a danger stands over it", () => {
+    mount("low");
+    push(told(line()));
+    expect(count(id("herald-card"))).toBe(1);
+    click(id("dock-category-water_food"));
+    expect(count(id("herald-card"))).toBe(0);
+    expect(find(id("herald-announcer")).textContent).not.toBe("");
+    push(told(FIRE, [line()]));
+    expect(count(id("herald-card"))).toBe(1);
+  });
+
+  it("a hint waits until the card has gone", () => {
+    mount("low");
+    set({ tool: { choice: WELL, turn: { hotkey: "R" } } });
+    expect(hintMoments().due.has("turn")).toBe(true);
+    push(told(line()));
+    expect(hintMoments().due.size).toBe(0);
+    push(told(null, [line()]));
+    expect(hintMoments().due.has("turn")).toBe(true);
   });
 
   it("time and camera stand in one row of controls", () => {
@@ -248,37 +269,36 @@ describe("a tall window with a tool in hand", () => {
     expect(maybe(id("herald-bell"))).not.toBeNull();
   });
 
-  it("warnings, the voice and an open card wait and are on the bell afterwards; a danger comes at once", () => {
+  it("warnings and the voice are not shown and are on the bell afterwards; a danger comes at once", () => {
     mount("tall");
     set({ tool: { choice: WELL } });
-    push(told([line(), ROUTINE], [SAID]));
+    push(told(line(), [ROUTINE, SAID]));
     speak(WORDS);
     expect(plates()).toBe(0);
-    push(told([line(), ROUTINE, FIRE], [SAID]));
+    push(told(FIRE, [line(), ROUTINE, SAID]));
     expect(plates()).toBe(1);
-    expect(find(id("news-line")).dataset).toMatchObject({ topic: "fire.burning", more: "0" });
-    // The danger's card was read; the time of the warning's card ran out while the player built.
+    expect(find(id("news-line")).dataset).toMatchObject({ topic: "fire.burning" });
     click(id("news-dismiss"));
     speak(null);
-    push(told([], [line(), ROUTINE, FIRE, SAID]));
+    push(told(null, [line(), ROUTINE, SAID]));
     set({ tool: null });
     expect(plates()).toBe(0);
-    expect(bell()).toBe("3");
+    expect(bell()).toBe("2");
     click(id("herald-bell"));
-    expect(count(id("herald-line"))).toBe(4);
+    expect(count(id("herald-line"))).toBe(3);
   });
 
   it("the open tray and an open panel hold news back too, a danger stands over the panel", () => {
     mount("tall");
-    push(told([line()]));
+    push(told(line()));
     set({ selection: { kind: "building", id: 1 } });
     expect(plates()).toBe(0);
-    push(told([line(), FIRE]));
+    push(told(FIRE, [line()]));
     expect(plates()).toBe(1);
     expect(find(id("news-line")).dataset["topic"]).toBe("fire.burning");
     set({ selection: null });
     click(id("dock-category-water_food"));
-    push(told([line()]));
+    push(told(line()));
     expect(maybe(id("build-tray"))).not.toBeNull();
     expect(plates()).toBe(0);
   });

@@ -23,6 +23,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { launchBrowser, serveStatic, type BrowserPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
+import { holdCard } from "./heraldWords.js";
 import { REPO_ROOT, SHOTS_OUT_DIR, WEB_BUILD_DIR } from "./paths.js";
 import { openScene } from "./playScenes.js";
 
@@ -119,7 +120,7 @@ async function walk(page: BrowserPage, name: string, window: (typeof WINDOWS)[nu
   const pause = async (): Promise<void> => {
     if (!(await ask<boolean>("window.__game.paused"))) await tap('[data-time="pause"]');
   };
-  const PLATES = [id("news-line"), id("herald-card"), id("voice-strip"), id("herald-chip"), id("update-card"), id("slow-offer")];
+  const PLATES = [id("news-line"), id("herald-card"), id("voice-strip"), id("update-card"), id("slow-offer")];
   /** What stands over the map, whether the controls are whole, and how much of the window is free. */
   const look = async (picture = true): Promise<number> => {
     const plates = await count(PLATES.join(", "));
@@ -209,24 +210,45 @@ async function walk(page: BrowserPage, name: string, window: (typeof WINDOWS)[nu
   await sleep(300);
   if ((await count(id("game-menu"))) !== 0) fail("a second Escape opened the menu");
 
+  // The card is gone and the house still burns: the whole bell says so, until the fire is over.
+  stop = "danger-bell";
+  const gravest = (): Promise<string> => ask<string>(`${one(id("herald-bell"))}?.dataset.gravest ?? ""`);
+  const burns = `${id("herald-now")} ${id("herald-line")}[data-topic="fire.burning"]`;
+  if ((await gravest()) !== "danger") fail(`a house burns and the bell shows "${await gravest()}"`);
+  await look();
+  await tap(id("herald-bell"));
+  if ((await count(burns)) !== 1) fail("the fire is not under \"Now\" in the journal");
+  await look();
+  await tap('[data-time="pause"]').catch(() => page.keyboard.press("Space"));
+  for (let waited = 0; waited < 90_000 && (await count(burns)) > 0; waited += 500) await sleep(500);
+  if ((await count(burns)) > 0) fail("the fire does not leave \"Now\"");
+  if ((await gravest()) === "danger") fail("the fire is over and the bell still shows a danger");
+  if ((await count(`${id("herald-before")} ${id("herald-line")}[data-topic="fire.burning"][data-over="yes"]`)) < 1) fail("the fire that is over does not stand under \"Before\"");
+  await tap(id("herald-log-close"));
+
   // ---- Plots the flood missed: the voice first, then the warning; its card and "show me". ----
   stop = "voice";
   await open("r1-dryplot");
+  let said = "";
   if (!(await comes(id("voice-strip"), 20_000))) fail("the voice's words do not come");
   else {
     await lineIsLow(id("voice-strip"), id("voice-dismiss"));
     await look();
-    const words = (await textOf(`${id("voice-strip")} [data-value="words"]`)).slice(0, 24);
+    said = (await textOf(`${id("voice-strip")} [data-value="words"]`)).slice(0, 24);
     await tap(id("voice-dismiss"));
-    await tap(id("herald-bell"));
-    const logged = await ask<string>(`[...document.querySelectorAll('${id("herald-line")}[data-topic^="voice."]')].map((it) => it.innerText).join(" ").replace(/\\s+/g, " ")`);
-    if (words === "" || !logged.includes(words)) fail("the words the voice said are not in the log");
-    await tap(id("herald-log-close"));
   }
   stop = "warning";
   if (!(await comes(`${id("news-line")}[data-severity="warning"]`, 20_000))) fail("no line tells of the plots without silt");
   else {
+    // Held as a mouse holds it: a busy machine looks later than the line stands.
+    await holdCard(page);
     await pause();
+    // The voice speaks twice here, of the flood and of the plots; while it has the one place the warning waits behind it.
+    if (await comes(id("voice-strip"), 2000)) {
+      await tap(id("voice-dismiss"));
+      await holdCard(page);
+    }
+    if (!(await comes(id("news-line"), 5000))) fail("the warning does not come back after the voice");
     await lineIsLow(id("news-line"), id("news-dismiss"));
     await look();
     stop = "warning-card";
@@ -237,6 +259,12 @@ async function walk(page: BrowserPage, name: string, window: (typeof WINDOWS)[nu
     if ((await count(id("herald-card"))) !== 0) fail("the card stayed over the place it led to");
     await page.keyboard.press("Escape");
   }
+  // The warning waited for the voice; what the voice said is in the journal.
+  stop = "voice-log";
+  await tap(id("herald-bell"));
+  const logged = await ask<string>(`[...document.querySelectorAll('${id("herald-line")}[data-topic^="voice."]')].map((it) => it.innerText).join(" ").replace(/\\s+/g, " ")`);
+  if (said === "" || !logged.includes(said)) fail("the words the voice said are not in the log");
+  await tap(id("herald-log-close"));
 
   // ---- Some 75 people, the year turns, the Council asks: the bell counts, and nothing stands in the way. ----
   stop = "rest";

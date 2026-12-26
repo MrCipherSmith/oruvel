@@ -53,7 +53,7 @@ const MEASURE = `(() => {
     ...pick("bell", document.querySelector("[data-testid='herald-bell']")),
     ...pick("menu button", document.querySelector("[data-testid='menu-button']")),
     ...pick("dock", document.querySelector("[data-testid='build-dock']")),
-    ...pick("herald cards", document.querySelector("[data-testid='herald-cards']")),
+    ...pick("herald card", document.querySelector("[data-testid='herald-card']")),
     ...pick("update card", document.querySelector("[data-testid='update-card']")),
   ]));
 })()`;

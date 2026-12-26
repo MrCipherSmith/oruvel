@@ -1,6 +1,6 @@
 // Guidance: what the game tells a player without being asked (PRD 9.4, 7.9, 7.15).
 //
-//  - the Herald: message cards and their log (FR-UI-13, FR-UI-15);
+//  - the Herald: the card of a new message, the bell and the log behind it (FR-UI-13, FR-UI-15);
 //  - the guide: one line on what to do next in mission 1, with the steps the town has done;
 //  - the mission letter of the Council (FR-MISS-02);
 //  - the herald's letter to a town that is about to be lost (D_town_lost);
@@ -15,31 +15,27 @@
 // numbers and text keys a few times a second, the interface calls back with what the player
 // asked for. Nothing here knows the simulation. Every field is plain data.
 
-import { batch, computed, effect, signal } from "@preact/signals";
+import { batch, effect, signal } from "@preact/signals";
 import type { SignKind, TextKey } from "@rc/content";
 import type { QuestionKind } from "@rc/sim-core";
 
 import type { BuildCategoryId } from "./bridge";
-import { isNew, newestNews, type NotedNews } from "./oneLine";
 import { applyGuests, guests, type GuestsSample } from "./guests";
 import { applyVisitors, connectDealQuoter, visitors, type DealQuoter, type VisitorsSample } from "./shop";
 import { selection } from "./store";
 import type { TextParams } from "./text/format";
 import type { CouncilPage } from "./town";
-import { windowClass } from "./windowClass";
 
-/** PRD 9.4, as changed by D_hands_free_and_folding_notices: every card folds by itself; the weightier it is, the longer it stays open. */
+/** PRD 9.4: news that asks for nothing, news worth a look, and what goes wrong. */
 export type HeraldSeverity = "info" | "notice" | "warning";
 
-/** One message of the Herald: a card, a line of the log, or both. Repeats are merged into it. */
+/** One message of the Herald: a line of the log, and for a few seconds the card. Repeats are merged into it. */
 export interface HeraldLine {
   readonly id: number;
   /** Messages of one topic merge. */
   readonly topic: string;
-  /** What the topic belongs to (data/messages.json): the lines of one subject share a card. Absent: the topic itself. */
+  /** What the topic belongs to (data/messages.json). Absent: the topic itself. */
   readonly subject?: string;
-  /** For a card or a chip: the other lines on it, the weightiest first; this line is the first of all. Absent means none. */
-  readonly others?: readonly HeraldLine[];
   readonly severity: HeraldSeverity;
   /** What happened, said for one happening. */
   readonly textKey: TextKey;
@@ -61,33 +57,33 @@ export interface HeraldLine {
   readonly year: number;
   readonly monthKey: TextKey;
   readonly day: number;
-  /** Goes up whenever a message makes or joins the line: news is told once, a card opened again is not news. */
+  /** Goes up whenever a message makes or joins the line: news is told once. */
   readonly news?: number;
-  /** For a chip: a message joined the line since it was last open. */
-  readonly fresh?: boolean;
-  /** For an open card: it cannot wait (a building burns), or the player opened it. Where not every card has room, it keeps its place before newer ones. */
-  readonly holds?: boolean;
-  /** For an open card: it cannot wait (a building burns, the town is starving). */
+  /** What it is about still goes on: a state that lasts, or somebody who waits for an answer. */
+  readonly open?: boolean;
+  /** It went on once, and is over. */
+  readonly over?: boolean;
+  /** The town can be lost by it within months (a building burns, the town is starving). */
   readonly pressing?: boolean;
-  /** For an open card: the player opened it. */
-  readonly asked?: boolean;
-  /** For a line of the log: a warning whose news the player has not had open, also from before the town was loaded. */
-  readonly unread?: boolean;
-  /** For a line of the log: its subject is only logged, as the player set it. It is no news on the bell of a tall window unless it is a warning. */
+  /** For the card: how many messages came with it and went straight to the bell, or wait. */
+  readonly more?: number;
+  /** For a line of the log that lies open: it was news when the log was opened, or came since. */
+  readonly fresh?: boolean;
+  /** For a line of the log: its subject is only logged, as the player set it. */
   readonly quiet?: boolean;
   /** For a line of the log: words the voice said. It is no message of the town and is never a card. */
   readonly said?: boolean;
 }
 
 export interface HeraldSample {
-  /** Open cards, oldest first. */
-  readonly cards: readonly HeraldLine[];
-  /** Folded cards: chips at the edge, the one folded last at the end. Absent means none. */
-  readonly chips?: readonly HeraldLine[];
-  /** The log, newest first. */
+  /** The one new message before the player, or null. It goes into the bell by itself. */
+  readonly card: HeraldLine | null;
+  /** The log, newest first; every open line is in it. */
   readonly log: readonly HeraldLine[];
-  /** Warnings whose news the player has not had open: lines, not repeats. Opening the card or the log reads them. */
+  /** Lines that came and were not looked at; the one on the card is not counted yet. */
   readonly unread: number;
+  /** The gravest matter that still goes on, whether its card was seen or not. */
+  readonly gravest: "danger" | "warning" | "notice" | null;
 }
 
 export interface GuideStep {
@@ -271,11 +267,14 @@ export interface GuidanceBridge {
   openSign?(): void;
   /** "Show me" of a Herald line: moves the view to its place and selects what stands there. */
   showLine(id: number): void;
+  /** Closes the card; its line is read. */
   dismissCard(id: number): void;
-  /** Folds an open card into its chip, or opens a chip again; `"all"` for every card (as many as have a place, when opening). */
-  setCardFolded(id: number | "all", folded: boolean): void;
-  /** The log was opened: its warnings count as read. */
-  markLogRead(): void;
+  /** The player opened the card in full: it is read, and stays for the time of a read. */
+  takeUpCard(id: number): void;
+  /** The time of the card stands still while it is held (newsNow.ts says by what). */
+  holdCard(held: boolean): void;
+  /** The log was opened: its lines count as read, and no card comes while it lies open; or it was closed. */
+  showLog(open: boolean): void;
   setGuideDismissed(dismissed: boolean): void;
   setLetterOpen(open: boolean): void;
   /** Opens the letter with the Council's question, or puts it aside unanswered. */
@@ -292,7 +291,7 @@ export interface GuidanceBridge {
   showTownLack(id: string): void;
 }
 
-const EMPTY_HERALD: HeraldSample = { cards: [], log: [], unread: 0 };
+const EMPTY_HERALD: HeraldSample = { card: null, log: [], unread: 0, gravest: null };
 
 export const herald = signal<HeraldSample>(EMPTY_HERALD);
 export const guide = signal<GuideSample | null>(null);
@@ -310,40 +309,10 @@ export const signNotes = signal<readonly SignNote[]>([]);
 /** Pure interface state: whether the Herald log is open. */
 export const logOpen = signal(false);
 
-/**
- * What the player has taken note of, for the bell of a tall window, where most news is never a
- * card (D_upright_one_line). Interface state: a loaded town starts with its log taken note of,
- * apart from the warnings the shell says were not read.
- */
-const NOTHING_NOTED: NotedNews = { upTo: 0, lines: new Map() };
-const noted = signal<NotedNews>(NOTHING_NOTED);
-/** The lines of the log that are news to the player: the number on the bell of a tall window. */
-export const newLines = computed<readonly HeraldLine[]>(() => herald.value.log.filter((line) => isNew(line, noted.value)));
-/** The ids of the lines that were news when the log was opened, or came while it is open. */
-export const logNews = signal<ReadonlySet<number>>(new Set());
-
-/** The player has had this line before them in full, or put it away. */
-export function noteHeraldLine(line: HeraldLine): void {
-  const now = line.news ?? 0;
-  if (noted.value.lines.get(line.id) !== now) noted.value = { ...noted.value, lines: new Map(noted.value.lines).set(line.id, now) };
-}
-
-/** The whole log is before the player: what was news in it is marked there, and counted no more. */
-function noteLog(fresh: boolean): void {
-  const news = newLines.value.map((line) => line.id);
-  if (fresh || news.length > 0) logNews.value = new Set(fresh ? news : [...logNews.value, ...news]);
-  const log = herald.value.log;
-  if (fresh || news.length > 0) noted.value = { upTo: Math.max(noted.value.upTo, newestNews(log)), lines: new Map(log.map((line) => [line.id, line.news ?? 0])) };
-}
-
-/** Outside a tall window news stands as cards and chips: it has been before the player when the window is turned upright. */
-function keepNoted(): void {
-  if (windowClass.peek() !== "tall") {
-    const upTo = newestNews(herald.value.log);
-    if (upTo > noted.value.upTo) noted.value = { ...noted.value, upTo };
-  }
-  if (logOpen.value) noteLog(false);
-}
+/** Interface state: the id of the card the player opened in full in a tall window, or null. */
+export const openedCard = signal<number | null>(null);
+/** Goes up when a card has gone into the bell: the bell gives a small sign. */
+export const bellTold = signal(0);
 
 const same = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b);
 
@@ -362,10 +331,7 @@ export function refreshHouseNeeds(): void {
 export function applyGuidance(sample: GuidanceSample): void {
   batch(() => {
     refreshHouseNeeds();
-    if (!same(herald.value, sample.herald)) {
-      herald.value = sample.herald;
-      keepNoted();
-    }
+    if (!same(herald.value, sample.herald)) herald.value = sample.herald;
     if (!same(guide.value, sample.guide)) guide.value = sample.guide;
     if (!same(letter.value, sample.letter)) letter.value = sample.letter;
     const about = sample.townLetter ?? null;
@@ -402,18 +368,11 @@ export function connectGuidance(next: GuidanceBridge | null): void {
       signNotes.value = [];
       houseNeeds.value = null;
       logOpen.value = false;
-      noted.value = NOTHING_NOTED;
-      logNews.value = new Set();
+      openedCard.value = null;
     });
     return;
   }
-  // The first sample is what the town was loaded with, and no news.
-  let first = true;
-  const stopSamples = next.subscribe((sample) => {
-    if (first) noted.value = { upTo: newestNews(sample.herald.log), lines: new Map() };
-    first = false;
-    applyGuidance(sample);
-  });
+  const stopSamples = next.subscribe(applyGuidance);
   // A newly selected house is asked about at once, not at the next sample.
   const stopSelection = effect(() => {
     void selection.value;
@@ -463,20 +422,20 @@ export function dismissHeraldCard(id: number): void {
   port?.dismissCard(id);
 }
 
-export function foldHeraldCard(id: number | "all"): void {
-  port?.setCardFolded(id, true);
+/** A press on the line of a tall window: its card in full. */
+export function openHeraldCard(id: number): void {
+  openedCard.value = id;
+  port?.takeUpCard(id);
 }
 
-export function openHeraldCard(id: number | "all"): void {
-  port?.setCardFolded(id, false);
+export function holdHeraldCard(held: boolean): void {
+  port?.holdCard(held);
 }
 
 export function setLogOpen(open: boolean): void {
-  batch(() => {
-    if (open && !logOpen.value) noteLog(true);
-    logOpen.value = open;
-  });
-  if (open) port?.markLogRead();
+  if (open === logOpen.value) return;
+  logOpen.value = open;
+  port?.showLog(open);
 }
 
 export function setGuideDismissed(dismissed: boolean): void {
@@ -510,7 +469,7 @@ export function closeGuidanceLayer(): boolean {
     return true;
   }
   if (logOpen.value) {
-    logOpen.value = false;
+    setLogOpen(false);
     return true;
   }
   return false;

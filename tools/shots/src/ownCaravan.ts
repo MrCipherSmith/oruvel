@@ -24,6 +24,7 @@ import { launchBrowser, serveStatic } from "./browser.js";
 import { REPO_ROOT, SHOTS_OUT_DIR, WEB_BUILD_DIR } from "./paths.js";
 import { putScene, type Scene } from "./playScenes.js";
 import { decodePng, lumaVariance } from "./png.js";
+import { closeJournal, wordsOf } from "./heraldWords.js";
 
 interface Size { readonly width: number; readonly height: number }
 const SIZES: readonly Size[] = [{ width: 1280, height: 800 }, { width: 402, height: 874 }, { width: 360, height: 740 }, { width: 826, height: 378 }];
@@ -139,15 +140,12 @@ export async function runOwnCaravanWalk(): Promise<string[]> {
       await waitFor("window.__game.paused", "the clock does not stand", 10_000);
     };
     const stands = (): Promise<boolean> => waitFor("window.__game.caravan.here?.stage === 'standing'", "the caravan did not arrive", 90_000);
-    /** The caravan's card, opened again when it has folded. */
+    /** The caravan's message: its card, or its line in the journal when the card has gone. */
     const card = async (): Promise<string> => {
-      // It may be a chip behind graver news, now or in a moment: pressed until the card lies open.
-      await waitFor(`(() => {
-        if (document.querySelector('${id("herald-card")}[data-topic="caravan.here"]') !== null) return true;
-        document.querySelector('${id("herald-chip")}[data-topic="caravan.here"]')?.click();
-        return false;
-      })()`, "no card tells of the caravan", 30_000);
-      return (await page.locator(`${id("herald-card")}[data-topic="caravan.here"]`).innerText({ timeout: 10_000 })).replace(/\s+/g, " ").trim();
+      const said = await wordsOf(page, "caravan.here");
+      if (said === null) fail("no message tells of the caravan");
+      await closeJournal(page);
+      return said ?? "";
     };
 
     // The title makes the store of the saves, which `putScene` writes into.
@@ -212,9 +210,11 @@ export async function runOwnCaravanWalk(): Promise<string[]> {
     const then = await facts();
     await start();
     // The clock runs until it is stopped, and a carter may take ware from the yard to a home meanwhile: what lies ready and what the homes lack is not compared.
-    const steady = (all: Facts): string => JSON.stringify(all, (key, value: unknown) => (key === "inStore" || key === "at" || key === "homes" ? undefined : value));
+    // And the houses eat: what they need may differ by a few units.
+    const steady = (all: Facts): string => JSON.stringify(all, (key, value: unknown) => (["inStore", "at", "homes", "need"].includes(key) ? undefined : value));
+    const need = (all: Facts): number => all.here?.offer?.buys[0]?.need ?? Number.NaN;
     const now = await facts();
-    if (steady(now) !== steady(then)) fail(`after a reload the caravan is ${JSON.stringify(now)}, it was ${JSON.stringify(then)}`);
+    if (steady(now) !== steady(then) || !(Math.abs(need(now) - need(then)) <= 5)) fail(`after a reload the caravan is ${JSON.stringify(now)}, it was ${JSON.stringify(then)}`);
     await pause();
     await shown("caravan-plate", "the plate of the reopened town");
     // After a load the cards are lines of the Herald's log: this visit's says what its card said.

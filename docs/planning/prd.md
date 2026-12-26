@@ -1442,13 +1442,16 @@ Rules:
 
 | Severity | Examples | Behaviour |
 |---|---|---|
-| Info | house rose, caravan arrived, stage complete | card for 6 s (T); logged |
-| Notice | building idle, labour shortage, forecast, request received | card for 12 s (T); marker on the building; logged |
-| Warning | house about to fall, fire, sickness, debt, a Keeper about to fall silent, deadline near | card stays until dismissed; optional auto-pause; Bell count; logged |
+| Info | house rose, caravan arrived, stage complete | card for 5 s (T) if the place is free; Bell count; logged |
+| Notice | building idle, labour shortage, forecast, request received | card for 5 s (T) if the place is free; marker on the building; Bell count and, while it lasts, the Bell's sign; logged |
+| Warning | house about to fall, sickness, debt, a Keeper about to fall silent, deadline near | card for 5 s (T), waits for its turn; Bell count and, while it lasts, the Bell's sign; logged |
+| Pressing | a building burns, famine, thirst, hardly anybody left | card for 15 s (T), at once; the whole Bell marked while it lasts; logged |
 
-- FR-UI-13 Repeated messages of one kind within a short time are merged into one card with a count ("4 houses are short of water") and a "show all" lens link.
-- FR-UI-14 Each message topic can be set to card, log only or off in settings, except warnings, which can only be reduced to log only.
-- FR-UI-15 The Herald log keeps the last `ui.logSize` messages (T: 300). It is stored in the save's interface section beside the camera: saved with the city, but not simulation state and not hashed (FR-SAVE-14).
+Messages have one place, the Bell and its log (D_messages_into_the_bell). There is one card at a time at the lower left; it goes into the Bell by itself, and waits while it is pointed at, focused or held. The log has what still goes on at the top ("Now") and what has passed below ("Before").
+
+- FR-UI-13 Repeated messages of one kind within a short time are merged into one line with a count ("4 houses are short of water"); a state that lasts is one line for as long as it lasts, with the number it has now.
+- FR-UI-14 Each message topic can be set to card, log only or off in settings, except warnings, which can only be reduced to log only and mark the Bell in any case.
+- FR-UI-15 The Herald log keeps the last `ui.logSize` messages (T: 300), and every matter that is still open. It is stored in the save's interface section beside the camera: saved with the city, but not simulation state and not hashed (FR-SAVE-14).
 
 ### 9.5 Text and language
 

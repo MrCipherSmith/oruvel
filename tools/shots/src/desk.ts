@@ -19,6 +19,7 @@ import { resolve } from "node:path";
 import { openPage } from "./browser.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
 import { takeTool } from "./takeTool.js";
+import { holdCard } from "./heraldWords.js";
 
 const FULL = { width: 1280, height: 800 } as const;
 const WIDE = { width: 1728, height: 1085 } as const;
@@ -131,8 +132,8 @@ export async function runDeskShots(args: ReadonlyMap<string, string>): Promise<s
   const over = (a: Box, b: Box): boolean => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1;
   /** The overview, open or folded, may lie over nothing the player needs, and inside the window. */
   const clear = async (name: string, more: readonly string[] = []): Promise<void> => {
-    const others = ["build-dock", "build-tray", "herald-cards", "herald-chips", "news-line", "herald-log", "guide", "inspector", "hand-bar", "draft-bar", "menu-button", "update-card", ...more];
-    // Read in one go: a card that folds between two questions would seem to lie where it did not.
+    const others = ["build-dock", "build-tray", "herald-card", "news-line", "herald-log", "guide", "inspector", "hand-bar", "draft-bar", "menu-button", "update-card", ...more];
+    // Read in one go: a card that goes between two questions would seem to lie where it did not.
     const boxes = await call<Record<string, Box | null>>(`Object.fromEntries(${JSON.stringify(["overview", "overview-open", ...others])}.map((name) => { const r = document.querySelector('[data-testid="' + name + '"]')?.getBoundingClientRect(); return [name, r === undefined || r.width === 0 || r.height === 0 ? null : { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }]; }))`);
     const own = boxes["overview"] ?? boxes["overview-open"] ?? null;
     if (own === null) return fail(`${name}: no overview and no button for it`);
@@ -287,25 +288,25 @@ export async function runDeskShots(args: ReadonlyMap<string, string>): Promise<s
     await page.keyboard.press("Escape");
     await sleep(200);
     if ((await facts()).overview.layer !== null || (await count(id("game-menu"))) !== 0) fail(`Escape did not take the layer off, or opened the menu with it: ${String((await facts()).overview.layer)}, ${await call<string>("[...document.querySelectorAll('#ui-root [data-testid]')].map((e) => e.dataset.testid).join(' ')")}`);
-    // The tallest the overview gets: a Herald chip still opens its card, whole and beside nothing else.
+    // The tallest the overview gets: a card of the Herald stands whole over it and beside nothing else. A
+    // card stands for seconds only; the pointer on it holds it while it is looked at.
     await click(id("layer-water"));
-    // Few messages are on the screen at all (D_hints_and_topics): with none folded, an open one is.
-    if ((await count(id("herald-chip"))) === 0 && (await count(id("herald-fold"))) > 0) {
-      // It may fold by itself in the very moment: pressed in the page, once, if it is still there.
-      await call<null>(`document.querySelector('${id("herald-fold")}')?.click()`);
-      await sleep(400);
+    await pause(false);
+    let held = false;
+    for (let waited = 0; waited < 180_000 && !held; waited += 250) {
+      held = await holdCard(page);
+      if (!held) await sleep(250);
     }
-    if ((await count(id("herald-chip"))) > 0) {
-      const topic = await call<string>("document.querySelector('[data-testid=\"herald-chip\"]').dataset.topic");
-      await click(`${id("herald-chip")}[data-topic="${topic}"]`);
-      await sleep(500);
-      if ((await count(`${id("herald-card")}[data-topic="${topic}"]`)) !== 1) fail(`a press on the chip "${topic}" opened no card while a layer is shown`);
+    if (!held) fail("no card of the Herald came while a layer is shown");
+    else {
       const card = await box(id("herald-card"));
       const top = await box("#ui-root > div > div:first-child section");
       if (card !== null && top !== null && card.y0 < top.y1) fail("the Herald's card reaches under the status");
       await clear("a card and a legend");
       await shoot("full-card-and-legend");
-    } else fail("no chip of the Herald to press");
+      await click(id("herald-dismiss"));
+    }
+    await pause(true);
     await click(id("layer-water"));
     if ((await facts()).overview.layer !== null) fail("a second press on a layer's button did not take it off");
     if ((await facts()).layerDrawn.tiles !== 0) fail("the layer's wash stayed on the ground");

@@ -19,6 +19,7 @@ import { resolve } from "node:path";
 import { openPage } from "./browser.js";
 import { openScene, writeScenes, type Scene } from "./playScenes.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
+import { closeJournal, openJournal } from "./heraldWords.js";
 
 interface Sign { readonly building: number; readonly kind: string; readonly full: boolean; readonly x: number; readonly y: number; readonly top: number; readonly size: number }
 interface Box { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
@@ -73,11 +74,8 @@ async function walk(window: (typeof WINDOWS)[number], folder: string, args: Read
   };
   const open = async (name: string, zoomStep: number): Promise<Scene> => {
     const scene = await openScene(page, game, folder, name, { ...CENTRE, zoomStep });
-    // The town goes on until the watch has told what it sees, and then stands still. Beside the
-    // overview of the valley one card stands open and the others are chips.
-    // A tall window has neither: there the bell counts.
-    const told = window.name === "tall" ? `${id("herald-bell")}:not([data-unread="0"])` : `${id("herald-card")}, ${id("herald-chip")}`;
-    for (let i = 0; i < 60 && (await count(told)) < (window.name === "tall" ? 1 : 2); i++) await sleep(500);
+    // The town goes on until the watch has told what it sees, and then stands still: the bell counts it.
+    for (let i = 0; i < 60 && (await count(`${id("herald-bell")}:not([data-unread="0"])`)) < 1; i++) await sleep(500);
     if (!(await call<boolean>("window.__game.paused"))) await page.keyboard.press("Space");
     await sleep(900);
     return scene;
@@ -136,21 +134,11 @@ async function walk(window: (typeof WINDOWS)[number], folder: string, args: Read
         await shoot(`signs-${name}`);
       }
       await open("signs-idle", 3);
-      // Messages of one subject share a card, and a card folds by itself after its time: then its chip is pressed.
-      if ((await count(id("herald-card"))) === 0 && (await count(id("herald-chip"))) > 0) {
-        await page.locator(`${id("herald-chip")} >> nth=0`).click({ timeout: 15_000 });
-        await sleep(400);
-      }
-      const words = (): Promise<string[]> => call<string[]>(`[...document.querySelectorAll('[data-value="sign-note"], ${id("herald-card")}')].map((e) => e.textContent)`);
-      const cards = await words();
-      // The card of a subject turns to its next message with a press.
-      const next = `${id("herald-next")} >> nth=0`;
-      for (let i = 0; i < 4 && !cards.some((text) => /[Зз]нак/.test(text)) && (await count(id("herald-next"))) > 0; i++) {
-        await page.locator(next).click({ timeout: 15_000 });
-        await sleep(300);
-        cards.push(...(await words()));
-      }
-      if (!cards.some((text) => /[Зз]нак/.test(text))) fail(`no card of the Herald explains the sign: ${cards.join(" | ")}`);
+      // The message that a sign stands for says so, in the journal too.
+      await openJournal(page);
+      const lines = await call<string[]>(`[...document.querySelectorAll('${id("herald-line")}')].map((e) => e.textContent)`);
+      if (!lines.some((text) => /[Зз]нак/.test(text))) fail(`no line of the Herald explains the sign: ${lines.join(" | ")}`);
+      await closeJournal(page);
       const large = await pick((sign) => sign.kind === "noHands" && sign.full);
       const small = await pick((sign) => sign.kind === "noHands" && !sign.full);
       const road = await pick((sign) => sign.kind === "noRoad");
@@ -208,9 +196,9 @@ async function walk(window: (typeof WINDOWS)[number], folder: string, args: Read
       }
       await open("signs-danger", 3);
       let danger = await pick((one) => one.kind === "fireRisk");
-      // In a low window the open card may lie over the whole street: it is folded first, as a player would.
-      if (danger === null && (await count(`${id("herald-fold-all")}[data-does="fold"]`)) > 0) {
-        await page.locator(id("herald-fold-all")).tap({ timeout: 15_000 });
+      // In a low window a card may lie over the whole street: it is put away first, as a player would.
+      if (danger === null && (await count(id("herald-dismiss"))) > 0) {
+        await page.locator(id("herald-dismiss")).tap({ timeout: 15_000 });
         await sleep(400);
         danger = await pick((one) => one.kind === "fireRisk");
       }

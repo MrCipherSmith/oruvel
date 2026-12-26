@@ -81,7 +81,7 @@ describe("the word in a running town", () => {
       }
     };
     const lines = () => (last as GuidanceSample | null)?.herald.log.filter((line) => line.topic === "speed") ?? [];
-    const cards = () => (last as GuidanceSample | null)?.herald.cards.filter((line) => line.topic === "speed") ?? [];
+    const cards = () => (last as GuidanceSample | null)?.herald.card?.topic === "speed" ? [last?.herald.card] : [];
     return { sim, loop, guidance, run, lines, cards };
   }
 

@@ -1,36 +1,17 @@
 /*
- * The Herald stands at the lower left of the map's row (PRD 9.1): the open cards, the most
- * pressing at the top, and under them the chips of the folded ones. The column itself never takes
- * the pointer: the town between and beside its parts stays the map's.
+ * The Herald: the card of a new message at the lower left of the map's row (PRD 9.1), the bell at the top
+ * right and its log. The place of the card is empty when nothing is new, and never takes
+ * the pointer: the town beside the card stays the map's.
  */
-.herald {
+.place {
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
   justify-content: flex-end;
-  align-items: flex-start;
-  gap: 0.375rem;
-  align-self: flex-end;
-  flex: 0 1000 auto;
   inline-size: min(21rem, 34vw);
   min-block-size: 0;
   max-block-size: 100%;
   pointer-events: none;
-}
-
-/* Only the newest card and a count are left: now the overview's legend gives way and scrolls. */
-.herald[data-tight="yes"] {
-  flex-shrink: 0;
-}
-
-.cards {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 0.375rem;
-  inline-size: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 /* Nothing to see, something to hear: news is said here once. */
@@ -44,141 +25,46 @@
   white-space: nowrap;
 }
 
-/*
- * The chips: one low line each, from the corner upwards. The control that folds or opens
- * all is the first of them and so always in the corner; the chip folded last is the highest,
- * next to the cards it came from. A chip is as wide as its few words and no wider than
- * 15rem, so the strip covers a narrow band at the edge.
- */
-.chips {
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: flex-start;
-  gap: 0.25rem;
-  max-inline-size: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.chipItem {
-  display: flex;
-  min-inline-size: 0;
-  max-inline-size: 100%;
-}
-
-.chip {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  box-sizing: border-box;
-  min-inline-size: 0;
-  max-inline-size: 15rem;
-  block-size: 1.75rem;
-  padding: 0 0.5rem 0 0.375rem;
-  font-size: var(--rc-text-s);
-  font-weight: 600;
-  color: var(--rc-text);
-  pointer-events: auto;
-}
-
-.chip:hover {
-  background: var(--rc-plate-raised);
-}
-
-.chipMark {
-  display: flex;
-  flex: none;
-}
-
-.chip[data-severity="notice"] .chipMark {
-  color: var(--rc-notice);
-}
-
-/* A warning folded away: a light ring all round, its sign on a lump of madder clay. */
-.chip[data-severity="warning"] {
-  --rc-inlay: var(--rc-text);
-}
-
-.chip[data-severity="warning"] .chipMark {
-  padding: 0.125rem;
-  border-radius: var(--rc-corners-tray);
-  background: var(--rc-alarm);
-  color: var(--rc-on-alarm);
-}
-
-.chip[data-severity="info"] .chipMark {
-  color: var(--rc-text-muted);
-}
-
-.chipWords {
-  flex: 0 1 auto;
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* How many it stands for: a number on a sunk ground, as the Bell's count is a number on a filled one. */
-.chipCount {
-  flex: none;
-  min-inline-size: 1.125rem;
-  padding: 0 0.25rem;
-  box-sizing: border-box;
-  border-radius: 0.1875rem;
-  background: var(--rc-plate-sunk);
-  font-weight: 700;
-  line-height: 1.125rem;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-/* News joined it while it was folded: said by a word on a light ground. */
-.chipFresh {
-  flex: none;
-  padding: 0 0.3125rem;
-  border-radius: 0.1875rem;
-  background: var(--rc-text);
-  color: var(--rc-on-active);
-  font-size: var(--rc-text-xs);
-  font-weight: 700;
-  line-height: 1.125rem;
-}
-
-.toggle {
-  justify-content: center;
-  inline-size: 1.75rem;
-  padding: 0;
-  font-size: var(--rc-text-m);
-}
-
-.more {
-  padding-inline: 0.5rem;
-  color: var(--rc-text-muted);
-  white-space: nowrap;
-}
-
 /* A card never takes the map from the player: a press on its words goes through to the town
-   under it, and only its two buttons take the pointer. */
-.cards .card {
+   under it, and only what is pressed on it takes the pointer. */
+.card {
+  box-sizing: border-box;
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
+  min-block-size: 0;
+  max-block-size: 100%;
   padding: 0.5rem 0.375rem 0.5rem 0.625rem;
+  overflow: hidden;
   pointer-events: none;
 }
 
-.card .link,
-.card .next,
-.card .close {
+.card button {
   pointer-events: auto;
 }
 
-/* The card's two buttons side by side: fold, and away into the log. */
-.cardButtons {
-  display: flex;
-  flex: none;
-  gap: 0.125rem;
+/* It comes as quietly as it goes, out of the gap under it. */
+.card[data-testid="herald-card"] {
+  animation: comes 0.18s ease-out;
+}
+
+@keyframes comes {
+  from {
+    transform: translateY(0.375rem);
+    opacity: 0;
+  }
+}
+
+:global(html[data-rc-calm="yes"]) .card,
+:global(html[data-rc-calm="yes"]) .told {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html:not([data-rc-calm="no"])) .card,
+  :global(html:not([data-rc-calm="no"])) .told {
+    animation: none;
+  }
 }
 
 /* One width for the three signs, so that the words of cards and lines stand on one edge. */
@@ -259,8 +145,7 @@
   color: var(--rc-text-muted);
 }
 
-/* The words have the card's width up to its two buttons; what is pressed stands in a row under them.
-   Which subject, and to its next line: over the words, in the same place for every line. */
+/* The words, and what is pressed in a row under them. */
 .body {
   display: flex;
   flex: 1 1 auto;
@@ -268,26 +153,12 @@
   min-inline-size: 0;
 }
 
-.head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-block-end: 0.125rem;
-}
-
-.said {
-  display: flex;
-  flex: 0 1 auto;
-  flex-direction: column;
+/* Never higher than the map's row: the sign and the cross stay, and words that do not fit scroll. */
+.card .body {
+  align-self: stretch;
   min-block-size: 0;
-}
-
-.subject {
-  font-size: var(--rc-text-s);
-  font-weight: 600;
-  color: var(--rc-text-muted);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .foot {
@@ -314,13 +185,12 @@
   outline-offset: -0.125rem;
 }
 
-.next {
-  display: flex;
+/* What came with the card: a number of the log, on a lump that opens it. */
+.more {
   flex: none;
-  align-items: center;
-  gap: 0.25rem;
   min-block-size: 1.5rem;
-  padding: 0 0.375rem 0 0.5rem;
+  margin-inline-start: auto;
+  padding: 0 0.5rem;
   border-radius: var(--rc-corners-lump);
   background: var(--rc-plate-raised);
   box-shadow: var(--rc-lump);
@@ -331,7 +201,7 @@
   white-space: nowrap;
 }
 
-.next:hover {
+.more:hover {
   background: color-mix(in srgb, var(--rc-plate-raised) 86%, var(--rc-slot-mud-brick-light));
 }
 
@@ -372,10 +242,39 @@
   font-size: var(--rc-text-l);
 }
 
-.bell[data-unread]:not([data-unread="0"]) {
-  --rc-inlay: var(--rc-text);
+.bellSign {
+  display: flex;
 }
 
+/* A card has gone into it: one swing. */
+.told {
+  transform-origin: 50% 10%;
+  animation: told 0.45s ease-out 0.2s;
+}
+
+@keyframes told {
+  30% {
+    transform: rotate(14deg);
+  }
+
+  65% {
+    transform: rotate(-9deg);
+  }
+}
+
+/* The town can be lost: the whole bell is madder clay with a pale ring, and its triangle stands beside. */
+.bell[data-gravest="danger"] {
+  --rc-inlay: var(--rc-text);
+
+  background: var(--rc-alarm);
+  color: var(--rc-on-alarm);
+}
+
+.bell[data-gravest="danger"]:hover {
+  background: color-mix(in srgb, var(--rc-alarm) 88%, var(--rc-text));
+}
+
+/* What came and was not looked at: a plain number, for it says how much, not how grave. */
 .count {
   position: absolute;
   inset-block-start: -0.375rem;
@@ -384,14 +283,38 @@
   padding: 0 0.25rem;
   box-sizing: border-box;
   border-radius: var(--rc-corners-lump);
-  background: var(--rc-alarm);
+  background: var(--rc-text);
   box-shadow: var(--rc-lump);
-  color: var(--rc-on-alarm);
+  color: var(--rc-on-active);
   font-size: var(--rc-text-s);
   font-weight: 700;
   line-height: 1.125rem;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+/* The gravest matter that goes on: the sign its card and its line have, at the other corner. */
+.gravest {
+  position: absolute;
+  inset-block-end: -0.3125rem;
+  inset-inline-start: -0.3125rem;
+  display: flex;
+  padding: 0.125rem;
+  border-radius: var(--rc-corners-lump);
+  background: var(--rc-alarm);
+  box-shadow: var(--rc-lump);
+  color: var(--rc-on-alarm);
+  font-size: var(--rc-text-m);
+}
+
+.bell[data-gravest="notice"] .gravest {
+  background: var(--rc-notice);
+  color: var(--rc-on-active);
+}
+
+.bell[data-gravest="danger"] .gravest {
+  background: var(--rc-text);
+  color: var(--rc-on-active);
 }
 
 .log {
@@ -426,21 +349,41 @@
 }
 
 .lines {
-  display: flex;
   flex: 1 1 auto;
-  flex-direction: column;
   min-block-size: 0;
+  overflow-y: auto;
+}
+
+/* "Now" and "before". */
+.part {
+  margin: 0;
+  padding: 0.4375rem 0.75rem 0.1875rem;
+  color: var(--rc-text);
+  font-size: var(--rc-text-m);
+  font-weight: 700;
+}
+
+.list + .part,
+.empty + .part {
+  border-block-start: var(--rc-hairline) solid var(--rc-groove);
+  background: var(--rc-plate-sunk);
+}
+
+.part + .empty {
+  padding-block-start: 0;
+}
+
+.list {
   margin: 0;
   padding: 0;
   list-style: none;
-  overflow-y: auto;
 }
 
 .line {
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
-  padding: 0.375rem 0.5rem 0.375rem 0.75rem;
+  padding: 0.375rem 0.75rem;
 }
 
 .line + .line {
@@ -448,71 +391,55 @@
   box-shadow: inset 0 var(--rc-hairline) 0 var(--rc-lip-faint);
 }
 
+/* The way to the place of what has passed, at the end of the row with its date. */
+.way {
+  display: flex;
+  margin-inline-start: auto;
+}
+
+/* What is over is read, not acted upon: its sentence steps back behind what goes on. */
+.line[data-over="yes"] .text {
+  color: var(--rc-text-muted);
+  font-weight: 400;
+}
+
+/* It was news when the log was opened: said by a word on a light ground. */
+.fresh {
+  margin-inline-start: 0.375rem;
+  padding: 0 0.3125rem;
+  border-radius: 0.1875rem;
+  background: var(--rc-text);
+  color: var(--rc-on-active);
+  font-size: var(--rc-text-xs);
+  font-weight: 700;
+  line-height: 1.125rem;
+}
+
 .date {
+  display: flex;
+  align-items: center;
   font-size: var(--rc-text-s);
   color: var(--rc-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
 /*
- * A low window: the row of the map is about as high as one card. The newest open card alone
- * is drawn as a card, wider than usual; the others are chips (heraldChips.ts), in one line
- * under it. A card taller than what the row leaves scrolls inside, so it takes the pointer
- * there. The log is as high as the row.
+ * A low window: the row of the map is about as high as one card, so the card is wider than usual, and one
+ * taller than what the row leaves scrolls inside; it takes the pointer there. The log is as high as the row.
  */
-:global(html[data-rc-window="low"]) .herald {
-  flex: 0 1 auto;
+:global(html[data-rc-window="low"]) .place {
   inline-size: min(24rem, 46%);
   min-inline-size: 0;
-  gap: 0.25rem;
 }
 
-:global(html[data-rc-window="low"]) .cards {
+:global(html[data-rc-window="low"]) .card,
+:global(html[data-rc-window="tall"]) .card {
   flex: 0 1 auto;
-  min-block-size: 0;
-}
-
-:global(html[data-rc-window="low"]) .chips {
-  flex: none;
-  flex-direction: row;
-  align-items: center;
-  inline-size: 100%;
-}
-
-:global(html[data-rc-window="low"]) .chipItem {
-  flex: 0 1 auto;
-}
-
-:global(html[data-rc-window="low"]) .chipItem:first-child,
-:global(html[data-rc-window="low"]) .chipItem:last-child:not(:nth-child(2)) {
-  flex: none;
-}
-
-:global(html[data-rc-window="low"]) .chip {
-  block-size: 1.5rem;
-}
-
-:global(html[data-rc-window="low"]) .cards .card {
-  box-sizing: border-box;
-  flex: 0 1 auto;
-  min-block-size: 0;
-  max-block-size: 100%;
-  padding-block: 0.3125rem;
-  overflow: hidden;
   pointer-events: auto;
 }
 
-/* The words scroll, what the card is about and its buttons stay. */
-:global(html[data-rc-window="low"]) .body,
-:global(html[data-rc-window="tall"]) .body {
-  align-self: stretch;
-  min-block-size: 0;
-}
-
-:global(html[data-rc-window="low"]) .said,
-:global(html[data-rc-window="tall"]) .said {
-  overflow-y: auto;
-  overscroll-behavior: contain;
+:global(html[data-rc-window="low"]) .card {
+  padding-block: 0.3125rem;
 }
 
 :global(html[data-rc-window="low"]) .log {
@@ -536,25 +463,10 @@
 }
 
 /*
- * A tall window. The bell is 2.25rem square, and its number stands on a plain badge while no
- * warning is among the news: a filled one is a warning's. A card stands alone at the lower end
+ * A tall window. The bell is 2.25rem square. The card stands at the lower end
  * of the map's row, as wide as the window, when the player pressed its line (NewsPlace.tsx).
  * The log is a sheet from the lower edge, over the dock, at most half the window high.
  */
-:global(html[data-rc-window="tall"]) .bell[data-weight="news"] {
-  --rc-inlay: transparent;
-}
-
-:global(html[data-rc-window="tall"]) .bell[data-weight="news"] .count {
-  border: var(--rc-hairline) solid var(--rc-text-muted);
-  background: var(--rc-plate-raised);
-  color: var(--rc-text);
-}
-
-.lineFresh {
-  margin-inline-start: 0.375rem;
-}
-
 :global(html[data-rc-window="tall"]) .bell {
   inline-size: 2.25rem;
   block-size: 2.25rem;
@@ -569,18 +481,10 @@
   line-height: 1rem;
 }
 
-:global(html[data-rc-window="tall"]) .cards {
-  flex: 0 1 auto;
-  min-block-size: 0;
-}
-
-:global(html[data-rc-window="tall"]) .cards .card {
-  box-sizing: border-box;
-  flex: 0 1 auto;
-  min-block-size: 0;
-  max-block-size: 100%;
-  overflow: hidden;
-  pointer-events: auto;
+:global(html[data-rc-window="tall"]) .gravest {
+  inset-block-end: -0.25rem;
+  inset-inline-start: -0.25rem;
+  font-size: var(--rc-text-s);
 }
 
 :global(html[data-rc-window="tall"]) .close {
@@ -588,9 +492,8 @@
   block-size: 2.75rem;
 }
 
-:global(html[data-rc-window="tall"]) .next {
-  min-block-size: 2.75rem;
-  padding-inline: 0.875rem 0.625rem;
+:global(html[data-rc-window="tall"]) .more {
+  min-block-size: 2.25rem;
 }
 
 :global(html[data-rc-window="tall"]) .link {

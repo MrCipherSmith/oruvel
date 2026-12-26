@@ -78,7 +78,7 @@ const note = (row: string): string => maybe(`shop-${row}-note`)?.textContent ?? 
 const words = (name: string): string => (find(name).textContent ?? "").replace(/\s+/g, " ").trim();
 const shut = (name: string): boolean => (find(name) as HTMLButtonElement).disabled;
 const push = (visitors: VisitorsSample | null, cards: readonly HeraldLine[] = []): void => {
-  sample = { ...sample, visitors, herald: { cards, log: cards, unread: 0 } };
+  sample = { ...sample, visitors, herald: { card: cards[0] ?? null, log: cards, unread: 0, gravest: null } };
   doing(() => listener?.(sample));
 };
 const open = (offer: VisitorOffer = OFFER, more: Partial<VisitorsSample> = {}): void => push({ ...HERE, ...more, offer, open: true });
@@ -96,7 +96,9 @@ const mount = (mark: "tall" | null = "tall"): void => {
       };
     },
     houseNeeds: () => null,
-    setShopOpen: (wanted) => push(sample.visitors == null ? null : { ...sample.visitors, open: wanted }, sample.herald.cards),
+    holdCard: () => undefined,
+    dismissCard: () => undefined,
+    setShopOpen: (wanted) => push(sample.visitors == null ? null : { ...sample.visitors, open: wanted }, sample.herald.log),
     quoteDeal,
   };
   doing(() => connectGuidance(guidance as GuidanceBridge));
@@ -104,7 +106,7 @@ const mount = (mark: "tall" | null = "tall"): void => {
 
 beforeEach(() => {
   sent = [];
-  sample = { herald: { cards: [], log: [], unread: 0 }, guide: null, letter: null, placeLabel: null };
+  sample = { herald: { card: null, log: [], unread: 0, gravest: null }, guide: null, letter: null, placeLabel: null };
   bridge = createMockBridge(shippedCalendar());
   const enqueue = bridge.enqueueCommand.bind(bridge);
   bridge.enqueueCommand = (command) => {

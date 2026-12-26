@@ -84,7 +84,7 @@ function fakeVoice(first: VoiceSnapshot) {
 /** Guidance that only holds the Council's letter open. */
 const letterOnly = (open = true, calls: string[] = []): GuidanceBridge => {
   const snapshot: GuidanceSample = {
-    herald: { cards: [], log: [], unread: 0 }, guide: null, placeLabel: null,
+    herald: { card: null, log: [], unread: 0, gravest: null }, guide: null, placeLabel: null,
     letter: { open, titleKey: "mission.m01_first_furrow.title", townKey: "mission.m01_first_furrow.town", bodyKey: "mission.m01_first_furrow.letter", goals: [] },
   };
   return {
@@ -92,7 +92,7 @@ const letterOnly = (open = true, calls: string[] = []): GuidanceBridge => {
       listener(snapshot);
       return () => undefined;
     },
-    houseNeeds: () => null, showLine: () => undefined, dismissCard: () => undefined, setCardFolded: () => undefined, markLogRead: () => undefined, setGuideDismissed: () => undefined, setLetterOpen: (asked) => void calls.push(`letter ${String(asked)}`), closeTownLetter: () => undefined, showTownLack: () => undefined,
+    houseNeeds: () => null, showLine: () => undefined, dismissCard: () => undefined, takeUpCard: () => undefined, holdCard: () => undefined, showLog: () => undefined, setGuideDismissed: () => undefined, setLetterOpen: (asked) => void calls.push(`letter ${String(asked)}`), closeTownLetter: () => undefined, showTownLack: () => undefined,
   };
 };
 

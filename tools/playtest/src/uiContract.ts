@@ -60,7 +60,7 @@ export const CONTROLS = {
   letterBegin: '[data-testid="letter-begin"]',
   letterReopen: '[data-testid="letter-reopen"]',
   /** The Herald: the cards on the left, the bell and the log it opens. */
-  heraldCards: '[data-testid="herald-cards"]',
+  heraldCard: '[data-testid="herald-card"]',
   heraldBell: '[data-testid="herald-bell"]',
   heraldLog: '[data-testid="herald-log"]',
   /** The name of a landmark under the pointer, such as the valley's entry. */

@@ -45,7 +45,7 @@ const doing = (work: () => void): void => {
 const click = (name: string): void => doing(() => find(name).click());
 const words = (name: string): string => (find(name).textContent ?? "").replace(/\s+/g, " ").trim();
 const push = (guests: GuestsSample | null, cards: readonly HeraldLine[] = []): void => {
-  sample = { ...sample, guests, herald: { cards, log: cards, unread: 0 } };
+  sample = { ...sample, guests, herald: { card: cards[0] ?? null, log: cards, unread: 0, gravest: null } };
   doing(() => listener?.(sample));
 };
 const mount = (mark: "tall" | "low" | null): void => {
@@ -66,14 +66,16 @@ const mount = (mark: "tall" | "low" | null): void => {
       };
     },
     houseNeeds: () => null,
-    setGuestsOpen: (open) => push(sample.guests == null ? null : { ...sample.guests, open }, sample.herald.cards),
+    holdCard: () => undefined,
+    dismissCard: () => undefined,
+    setGuestsOpen: (open) => push(sample.guests == null ? null : { ...sample.guests, open }, sample.herald.log),
   };
   doing(() => connectGuidance(guidance as GuidanceBridge));
 };
 
 beforeEach(() => {
   sent = [];
-  sample = { herald: { cards: [], log: [], unread: 0 }, guide: null, letter: null, placeLabel: null };
+  sample = { herald: { card: null, log: [], unread: 0, gravest: null }, guide: null, letter: null, placeLabel: null };
   root = document.createElement("div");
   document.body.append(root);
   setLanguage("en");

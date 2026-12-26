@@ -983,6 +983,7 @@ Decision `D_clay_and_knots`. The roles are in `packages/ui/src/theme.css`, the s
 | cannot be taken back | a raised lump of madder |
 | cannot be pressed now | an empty shallow print, no lump |
 | notice, refusal, danger | a small lump with a sign: orange, rose, madder; a danger also has a pale ring round its card |
+| something goes on (the bell) | the sign of the gravest open matter at its corner: a diamond on orange, a triangle on madder; for a danger the whole bell is madder with a pale ring. The number at the other corner is plain linen |
 | all there / something lacks | a green cord with a tight knot / an orange cord with an open loop |
 
 **Rules.**
@@ -994,6 +995,7 @@ Decision `D_clay_and_knots`. The roles are in `packages/ui/src/theme.css`, the s
   the lost evening stands outside them.
 - Piazzolla is for letters and for the names of the book, the saves, the title and the lost evening; everything else is Onest.
 - Corners come from the three roles `--rc-corners-slab`, `-lump`, `-tray`; no two corners of a thing are the same. No pills.
+- A message is one card for seconds and then a line of the journal; nothing folded stays on the map. What moves towards the bell is quiet, a short way in under half a second, and does not move with reduced motion.
 - Shadows are small, fall downwards and never move. No blur behind a panel, no gradient on a button, no glow.
 - A drawing is a file loaded with `?no-inline`, in palette colours, without letters, filters or motion.
 - The face of the clay is nearly even: its strokes are so faint that small text over them reads as on a flat ground.

@@ -490,3 +490,9 @@ This repository starts from one commit, so the earlier steps are listed here onc
   their content versions and hashes. Measured on mission 2's town: one shrine for each Keeper serves 300 residents, two serve 600;
   hands in the field months decide, not the round. Neglect is stricter from mission 5 on, by the owner's choice; PRD 7.7 names it.
 - Models that got lost on the way are asked for again (`D_models_try_again`): the owner saw two buildings as pink boxes on a phone after an update.
+- Messages have one place on `feat/messages-into-the-bell` (`D_messages_into_the_bell`), after the owner found the folding cards at the lower left hard to
+  understand: one card for 5 seconds (15 for the four a town can be lost by), which then goes into the bell; no chips, no folding, no second card. The
+  journal has "Now" and "Before", and the bell shows the gravest open matter by colour and shape. Matters that last and had no end before
+  (empty granaries, the debt, a lost goal, a caravan, the Council's question) are open and over now. Where the row is too low for the card and
+  the overview, the card has its place and no longer reaches the plates at the top at 130 %. No rule, save version or replay changed. New parts of walks: `messages.ts` in
+  `pnpm shot --game` and `pnpm shot --keys --only longest`.

@@ -130,7 +130,7 @@ describe("the settings", () => {
     expect(find("settings-subject-purse").textContent).toContain("Только в журнале");
     click("settings-subject-fire");
     expect(find("settings-subject-fire").dataset["on"]).toBe("no");
-    expect(find("settings-subject-fire").textContent).toContain("Совсем опасность не молчит");
+    expect(find("settings-subject-fire").textContent).toContain("знак беды на колоколе остаётся");
     click("settings-hints");
     expect(find("settings-hints").dataset["on"]).toBe("no");
     click("settings-hints-again");

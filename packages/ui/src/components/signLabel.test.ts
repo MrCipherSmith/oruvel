@@ -17,7 +17,7 @@ let bridge: MockBridge;
 let ui: UiHandle | null = null;
 const one = (selector: string): HTMLElement | null => root.querySelector<HTMLElement>(selector);
 
-const EMPTY: GuidanceSample = { herald: { cards: [], log: [], unread: 0 }, guide: null, letter: null, placeLabel: null };
+const EMPTY: GuidanceSample = { herald: { card: null, log: [], unread: 0, gravest: null }, guide: null, letter: null, placeLabel: null };
 const HANDS: SignNote = {
   kind: "noHands", wrong: { key: "sign.noHands.wrong", params: { staff: 0, need: 4 } },
   help: [{ key: "herald.noWorkers.advice", params: { workforce: 38, jobs: 61 } }, { key: "sign.noHands.clear" }],
@@ -35,7 +35,7 @@ function connect(first: GuidanceSample, notes: readonly SignNote[] = []) {
       return nothing;
     },
     houseNeeds: () => null, signNotes: () => notes, openSign: () => void calls.push("open"),
-    showLine: nothing, dismissCard: nothing, setCardFolded: nothing, markLogRead: nothing, setGuideDismissed: nothing, closeTownLetter: () => undefined, showTownLack: () => undefined, setLetterOpen: nothing,
+    showLine: nothing, dismissCard: nothing, takeUpCard: nothing, holdCard: nothing, showLog: nothing, setGuideDismissed: nothing, closeTownLetter: () => undefined, showTownLack: () => undefined, setLetterOpen: nothing,
   };
   act(() => {
     ui = mountUi(root, bridge);
@@ -101,7 +101,7 @@ describe("the signs elsewhere", () => {
       id: 1, topic: "noRoad", severity: "warning", textKey: "herald.noRoad", textParams: { building: { key: "building.granary.name" } }, manyKey: null, count: 1,
       adviceKey: "herald.noRoad.advice", noteKey: "herald.sign.noRoad", hasPlace: false, year: 1, monthKey: "calendar.month.stalk", day: 9,
     };
-    connect({ ...EMPTY, herald: { cards: [line], log: [line], unread: 0 } });
+    connect({ ...EMPTY, herald: { card: line, log: [line], unread: 0, gravest: null } });
     expect(one('[data-testid="herald-card"] [data-building-sign="noRoad"]')).not.toBeNull();
     expect(one('[data-testid="herald-card"] [data-value="sign-note"]')?.textContent).toContain("Знак над постройкой");
   });
