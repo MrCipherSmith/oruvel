@@ -1,5 +1,5 @@
 {
- "_note": "Stand-in rule sheets for the kinds of missions 3 to 6 that the core can already run, so that a draft mission can be played before its own rules exist. Not shipped: no package of the game reads this file. Footprints, workers, costs and recipes are the starting values of docs/planning/prd.md 8.2 and 8.3; the cycle of 4 days, the rooms of 24 and the interval of a round follow buildings/set-2.json; fire and desirability are first guesses in its proportions. Blocks and tools: the paces of prd.md 7.8 (a chalkstone block in 8 days, a granite one in 10). Simplified until the core has the rule: quarries need no tools, the silt yard and the drying floor work the whole year at half pace instead of in their season; a grove bears from the first year; the jetty has no better season; quarries, groves and diggings never run out; the school does not use up cords; a block yard is an ordinary store. Do not change this file in a mission's branch: what a mission needs otherwise goes into its own folder (own.json, changes).",
+ "_note": "Stand-in rule sheets for the kinds of missions 3 to 6 that the core can already run, so that a draft mission can be played before its own rules exist. Not shipped: no package of the game reads this file. Footprints, workers, costs and recipes are the starting values of docs/planning/prd.md 8.2 and 8.3; the cycle of 4 days, the rooms of 24 and the interval of a round follow buildings/set-2.json; fire and desirability are first guesses in its proportions. Blocks and tools: the paces of prd.md 7.8 (a chalkstone block in 8 days, a granite one in 10). Simplified until the core has the rule: quarries need no tools, the silt yard and the drying floor work the whole year at half pace instead of in their season; a grove bears from the first year; the jetty stands on dry ground within 6 tiles of the river, as the carriers' station does, because the plain lies between the two almost everywhere, and has no better season; quarries, groves and diggings never run out; the school does not use up cords; a block yard is an ordinary store. Do not change this file in a mission's branch: what a mission needs otherwise goes into its own folder (own.json, changes).",
  "buildings": [
   {
    "id": "fishing_jetty",
@@ -24,7 +24,7 @@
     "terrain": [
      "river"
     ],
-    "distance": 1
+    "distance": 6
    },
    "desirability": {
     "amount": -4,
