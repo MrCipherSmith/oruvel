@@ -3,7 +3,7 @@ import { loadMission2Content } from "@rc/content/mission-2";
 import { describe, expect, it } from "vitest";
 
 import { PATH_PIECE_ORDER } from "./groundMath.js";
-import { allModelFiles, BUILDING_MODELS, buildingModelFile, buildingStage, FALLBACK_ROAD, modelFilesFor, PROP_MODELS, RAMP_MODELS, ROAD_MODELS, rubbleModelFile, secondBuild } from "./modelTable.js";
+import { allModelFiles, BUILDING_MODELS, buildingModelFile, buildingStage, FALLBACK_ROAD, groveStage, modelFilesFor, PROP_MODELS, RAMP_MODELS, ROAD_MODELS, rubbleModelFile, secondBuild } from "./modelTable.js";
 
 const missions = await Promise.all(MISSIONS.map(async (mission) => ({ id: mission.id, content: await mission.content() })));
 
@@ -49,6 +49,14 @@ describe("model table", () => {
     expect(buildingModelFile("house_lot", 99)?.file).toBe(BUILDING_MODELS["house_lot"]?.stages.at(-1));
     expect(buildingModelFile("house_lot", -3)?.file).toBe(BUILDING_MODELS["house_lot"]?.stages[0]);
     expect(buildingModelFile("flood_plot", 0)?.perTile).toBe(true);
+  });
+
+  it("shows a grove young, then grown, and with fruit in the months up to the picking once it bears", () => {
+    const picking = 7;
+    const looks = (age: number, bears: boolean): number[] => [3, 4, 5, 6, 7, 8].map((month) => groveStage({ age, bears, nextMonth: picking }, month));
+    expect(looks(0, false)).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(looks(1, false)).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(looks(2, true)).toEqual([1, 1, 2, 2, 2, 1]);
   });
 
   it("answers null for a kind without a model, which is then drawn as a fallback box", () => {

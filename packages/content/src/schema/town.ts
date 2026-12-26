@@ -37,6 +37,23 @@ export interface RecipeDef {
   readonly output: GoodAmountDef;
 }
 
+/**
+ * A producer that grows (PRD FR-FARM-05): it gives what its one recipe names once a year, and only
+ * once it is old enough. The recipe's cycle is the whole year.
+ */
+export interface GroveDef {
+  /** Index into `CalendarDef.months`: on its first day the grove grows a year older ... */
+  readonly growsInMonth: number;
+  /** ... if it has stood for at least so many months. */
+  readonly fullYearMonths: number;
+  /** It gives from this age on, in years. */
+  readonly bearsFromAge: number;
+  /** Index into `CalendarDef.months`: on its first day the year's fruit is picked. */
+  readonly picksInMonth: number;
+  /** Hands it needs until it bears. */
+  readonly youngWorkers: number;
+}
+
 export interface ProducerDef {
   /** The first is the default (PRD FR-PROD-07). */
   readonly recipes: readonly RecipeDef[];
@@ -51,6 +68,8 @@ export interface ProducerDef {
   readonly months: readonly number[];
   /** What it takes from the ground the flood left; null for every other producer. */
   readonly gathers: GathersDef | null;
+  /** Null for a producer that works cycle after cycle. */
+  readonly grove: GroveDef | null;
 }
 
 export interface PavingDef {

@@ -19,7 +19,7 @@ import { InstanceSet, createSourceMesh, type SourceGeometry } from "./instanceSe
 import type { GameKit } from "./kit.js";
 import { roofPoint, type RoofPoint } from "./signPlan.js";
 import { worksNow } from "./posts.js";
-import { BUILDING_MODELS, buildingModelFile, buildingStage, cropIsRipe, harvestLies, PLOT_STATE_CUT, rubbleModelFile, secondBuild, type PlotMonths, type StageFacts } from "./modelTable.js";
+import { BUILDING_MODELS, buildingModelFile, buildingStage, cropIsRipe, groveStage, harvestLies, PLOT_STATE_CUT, rubbleModelFile, secondBuild, type PlotMonths, type StageFacts } from "./modelTable.js";
 
 /** A plot at its harvest: `key` changes when a tile does. */
 interface PlotHarvest {
@@ -360,6 +360,8 @@ export class BuildingLayer {
     const kind = this.content.buildings[buildings.kind[slot] ?? 0];
     if (!kind) return 0;
     if (buildings.ruin[slot] === RUIN_RUBBLE) return STAGE_RUBBLE;
+    const grove = kind.producer?.grove && BUILDING_MODELS[kind.id]?.byAge === true ? buildings.producer(slot)?.grove : null;
+    if (grove) return groveStage(grove, this.view.date().monthIndex);
     const plot: PlotMonths | null =
       kind.plot === null ? null : { first: this.content.calendar.seasons[kind.plot.growSeason]?.firstMonth ?? 0, harvest: kind.plot.harvestMonth };
     const siteStage = kind.monument === null ? undefined : this.view.works.site(slot)?.stage;

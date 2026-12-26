@@ -385,6 +385,8 @@ export interface MakingSample {
   /** Units a batch gives, and working days it takes with a full crew. */
   readonly batch: number;
   readonly days: number;
+  /** For a grove, which gives once a year and only once it has grown: the month and the year of the next picking with fruit. */
+  readonly picking?: { readonly bears: boolean; readonly monthKey: TextKey; readonly year: number };
 }
 
 /** What a store or a stall holds against what it can hold, for the inspector. */

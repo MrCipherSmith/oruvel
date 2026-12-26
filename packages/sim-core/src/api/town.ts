@@ -19,6 +19,8 @@ import {
 import { BOOK_BROUGHT, BOOK_BURNT, BOOK_CLEARED, BOOK_MADE, BOOK_SOLD, BOOK_USED, booked, unitsInTown } from "../systems/goods/book";
 import { cycleWork, missingInput, producerIdle, recipeOf, unitsHeld } from "../systems/goods/production";
 import type { ProducerIdle } from "../systems/goods/production";
+import { groveAnswer } from "../systems/goods/grove";
+import type { GroveAnswer } from "../systems/goods/grove";
 import { stampAt, stampOf } from "../systems/desirability/desirability";
 import { knotStand } from "../systems/mission/knots";
 import type { KnotHold } from "../systems/mission/knots";
@@ -116,7 +118,7 @@ export interface LabourAnswer {
 }
 
 
-export type { ProducerIdle };
+export type { GroveAnswer, ProducerIdle };
 
 /** A good a producer holds. */
 export interface ProducerStock {
@@ -144,6 +146,8 @@ export interface ProducerAnswer {
    * what it made has no taker (from the moment it would send a carter; null = it has one).
    */
   readonly block: InputBlockAnswer | OutputBlockAnswer | null;
+  /** For a kind that grows before it gives; null for any other. */
+  readonly grove: GroveAnswer | null;
 }
 
 /** What a store does with one good (PRD FR-STOR-02). */
@@ -388,6 +392,7 @@ export function producerAnswer(ctx: SimContext, slot: number, blockOf: (slot: nu
     idle,
     waitsFor: idle === "noInput" ? missingInput(ctx, slot, recipe) : -1,
     block: blockOf(slot, idle),
+    grove: producer.grove === null ? null : groveAnswer(ctx.content, producer.grove, b.builtDay[slot] as number, ctx.state.tick),
   };
 }
 

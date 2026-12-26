@@ -361,6 +361,9 @@ function applySheet(draft: Draft, sheet: RawObject, path: string, refs: Building
   if (sheet["desirability"] !== undefined) draft.desirability = compileStamp(sheet["desirability"], `${path}.desirability`);
   draft.onePerTown = optBool(sheet["onePerTown"], `${path}.onePerTown`, false);
   if (role === "producer" && draft.workers === 0) throw new ContentError(`${path}.workers`, "a producer needs workers");
+  // The work of a young grove is counted in shares of the full crew (sim-core, systems/goods/grove.ts).
+  const grove = draft.producer?.grove ?? null;
+  if (grove !== null && draft.workers % grove.youngWorkers !== 0) throw new ContentError(`${path}.producer.grove.youngWorkers`, "the full crew must be a multiple of the young grove's");
   // A garden is there for its surroundings alone.
   if (role === "garden" && (draft.workers > 0 || draft.fireRisePerMonth > 0 || draft.desirability === null || draft.desirability.amount < 0)) {
     throw new ContentError(path, "a garden has no workers and no fire risk, and must make its surroundings better");

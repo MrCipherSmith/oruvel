@@ -485,7 +485,12 @@ function checkRect(
   if (askRoad && kind.roadAccess === "within" && roadTileWithin(grid, x, y, w, h, kind.roadDistance, false) < 0) {
     return fail("reject.building.tooFarFromRoad", x, y);
   }
-  if (kind.needsGroundwater && state.sandbox === 0 && !hasGroundwater(grid, content, x, y)) return fail("reject.building.groundwater", x, y);
+  // Under every tile: a grove is wider than a well, and all its roots must reach it.
+  if (kind.needsGroundwater && state.sandbox === 0) {
+    for (let ty = y; ty < y + h; ty++) {
+      for (let tx = x; tx < x + w; tx++) if (!hasGroundwater(grid, content, tx, ty)) return fail("reject.building.groundwater", tx, ty);
+    }
+  }
   if (state.buildings.count >= MAX_SLOTS) return fail("reject.building.limit", x, y);
   // One of its kind in a town (the hall). Its rubble still counts: it is rebuilt or cleared first.
   if (kind.onePerTown) {

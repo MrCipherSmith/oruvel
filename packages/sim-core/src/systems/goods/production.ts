@@ -23,6 +23,7 @@
 // A WORKING SEASON (FR-PROD-06). A producer with `months` rests outside them: it needs nobody, and it is no fault. So a road
 // that is missing is named before it and hands that are missing after it. One that `gathers` takes what the flood left
 // (systems/works/silt.ts), and when nothing is left it rests until the next year.
+// A GROVE has no cycles: it grows for years and is picked once a year (grove.ts).
 //
 // What it made leaves with its carter (cartage.ts), who is one of its hands and no extra worker.
 import type { BuildingKindDef, ProducerDef, RecipeDef } from "@rc/content";
@@ -33,6 +34,7 @@ import { hasRoadAccess, inSeason, isSwitchedOff, isWorking, kindOf, restsForSeas
 import { moreWork } from "../keepers/boons";
 import { gather } from "../works/silt";
 import { BOOK_MADE, BOOK_USED, enter } from "./book";
+import { tendGrove } from "./grove";
 
 /** Why a producer stands still. The first five in the order in which they are asked; the two of the season come between the road and the hands. */
 export const PRODUCER_IDLE = ["switchedOff", "noRoad", "noWorkers", "noInput", "outputFull", "outOfSeason", "nothingLeft"] as const;
@@ -63,6 +65,8 @@ export function producerIdle(ctx: SimContext, slot: number, producer: ProducerDe
   if (!hasRoadAccess(ctx, slot)) return "noRoad";
   if (restsForSeason(ctx, slot, producer)) return inSeason(ctx, producer) ? "nothingLeft" : "outOfSeason";
   if (!isWorking(ctx, slot)) return "noWorkers";
+  // A grove picks once a year, and its fruit always finds room (grove.ts).
+  if (producer.grove !== null) return null;
   const recipe = recipeOf(ctx, slot, producer);
   if (missingInput(ctx, slot, recipe) >= 0) return "noInput";
   if (unitsHeld(ctx, slot, recipe.output.good) + recipe.output.units > producer.outputRoom) return "outputFull";
@@ -83,7 +87,12 @@ function produce(ctx: SimContext, phase: number, period: number): void {
     if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE) continue;
     const kind = kindOf(ctx.content, b, i);
     const producer = kind.producer;
-    if (producer === null || producerIdle(ctx, i, producer) !== null) continue;
+    if (producer === null) continue;
+    if (producer.grove !== null) {
+      tendGrove(ctx, i, kind, producer.grove, recipeOf(ctx, i, producer));
+      continue;
+    }
+    if (producerIdle(ctx, i, producer) !== null) continue;
     const recipe = recipeOf(ctx, i, producer);
     const needed = cycleWork(kind, recipe);
     const hands = workersNeededBy(ctx, i) === 0 ? 1 : staffOf(ctx, i);

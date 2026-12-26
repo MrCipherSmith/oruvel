@@ -10,6 +10,8 @@ export interface BuildingModelDef {
   readonly perTile: boolean;
   /** True for a kind with two looks, nobody at work and hands at work, in that order. */
   readonly byHands?: boolean;
+  /** True for a kind that grows (a grove), with three looks: young, grown, bearing fruit, in that order. */
+  readonly byAge?: boolean;
 }
 
 /** By building id. */
@@ -20,14 +22,16 @@ const FILE = /^(buildings|ground)\/[a-z0-9_]+$/;
 
 function modelOf(value: unknown, path: string): BuildingModelDef {
   const doc = Array.isArray(value) ? { stages: value as unknown[] } : asObject(value, path);
-  rejectUnknownKeys(doc, path, ["stages", "perTile", "byHands"]);
+  rejectUnknownKeys(doc, path, ["stages", "perTile", "byHands", "byAge"]);
   const stages = asArray(doc["stages"], `${path}.stages`, 1).map((file, i) => {
     if (typeof file !== "string" || !FILE.test(file)) throw new ContentError(`${path}.stages[${String(i)}]`, "expected a built model such as \"buildings/well\"");
     return file;
   });
   const byHands = doc["byHands"] !== undefined && asBool(doc["byHands"], `${path}.byHands`);
   if (byHands && stages.length !== 2) throw new ContentError(`${path}.stages`, "a kind that looks different with hands has two looks");
-  return { stages, perTile: doc["perTile"] !== undefined && asBool(doc["perTile"], `${path}.perTile`), ...(byHands ? { byHands } : {}) };
+  const byAge = doc["byAge"] !== undefined && asBool(doc["byAge"], `${path}.byAge`);
+  if (byAge && (byHands || stages.length !== 3)) throw new ContentError(`${path}.stages`, "a kind that grows has three looks: young, grown, bearing");
+  return { stages, perTile: doc["perTile"] !== undefined && asBool(doc["perTile"], `${path}.perTile`), ...(byHands ? { byHands } : {}), ...(byAge ? { byAge } : {}) };
 }
 
 export function compileBuildingModels(value: unknown): BuildingModelsDef {

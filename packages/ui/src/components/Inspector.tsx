@@ -219,7 +219,16 @@ function Making({ making }: { readonly making: MakingSample }) {
       {making.inputs.length === 0 ? null : <span class={styles.inputs}>{making.inputs.map((room) => <Room key={room.goodKey} room={room} />)}</span>}
       {making.inputs.length === 0 ? null : <span class={styles.becomes}><BecomesGlyph /></span>}
       <Room room={making.output} />
-      <Bar id="batch" labelKey="ui.inspector.making.batch" labelParams={{ units: making.batch, days: { key: "guide.span.days", count: making.days } }} percent={making.percent} />
+      {making.picking === undefined
+        ? <Bar id="batch" labelKey="ui.inspector.making.batch" labelParams={{ units: making.batch, days: { key: "guide.span.days", count: making.days } }} percent={making.percent} />
+        : (
+          <>
+            {making.picking.bears ? <Bar id="batch" labelKey="ui.inspector.grove.work" labelParams={{ units: making.batch }} percent={making.percent} /> : null}
+            <p class={styles.row} data-value="picking">
+              {t(making.picking.bears ? "ui.inspector.grove.next" : "ui.inspector.grove.young", { month: { key: making.picking.monthKey }, year: making.picking.year })}
+            </p>
+          </>
+        )}
     </div>
   );
 }

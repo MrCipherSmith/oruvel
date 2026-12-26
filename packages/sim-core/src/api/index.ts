@@ -24,7 +24,7 @@ export type {
   MissionView, PlacementAnswer, ReadonlyIntArray, RebuildAnswer, RoadStepAnswer, RouteAnswer, SimView, StartParameters, TroubleView, WalkersView,
 } from "./view";
 export type {
-  FamilyWaveAnswer, GoodFlowAnswer, GoodPolicyAnswer, KnotAnswer, LabourAnswer, MonthMoneyAnswer, ProducerAnswer, ProducerIdle, ProducerStock, RiseHold,
+  FamilyWaveAnswer, GoodFlowAnswer, GoodPolicyAnswer, GroveAnswer, KnotAnswer, LabourAnswer, MonthMoneyAnswer, ProducerAnswer, ProducerIdle, ProducerStock, RiseHold,
   SectorAnswer, StampAnswer, StrandAnswer, TierTaxAnswer, TreasuryAnswer, WareOrderAnswer, WareOrderGood,
 } from "./town";
 export type { RequestAnswer, ShareAnswer, WordAnswer } from "./valley";

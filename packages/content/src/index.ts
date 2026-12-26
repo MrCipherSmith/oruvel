@@ -7,7 +7,7 @@ export type {
   TextKey, VendorDef, WalkerBehaviour, WalkerKindDef, WalkersDef, WaterSourceDef,
 } from "./schema/types";
 export type {
-  ClosureTownDef, DiscontentDef, FamilyWaveDef, GoodAmountDef, HealthDef, KnotCondition, KnotDef, PavingDef, ProducerDef, RecipeDef, SiteDef, StampDef, StrandDef,
+  ClosureTownDef, DiscontentDef, FamilyWaveDef, GoodAmountDef, GroveDef, HealthDef, KnotCondition, KnotDef, PavingDef, ProducerDef, RecipeDef, SiteDef, StampDef, StrandDef,
   StrandsDef, TownDef, TownRiskDef, WareOrderDef, WearDef,
 } from "./schema/town";
 export type { FamiliesDef, MissionFamiliesDef } from "./schema/families";

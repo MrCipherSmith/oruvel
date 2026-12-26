@@ -228,6 +228,14 @@ export function buildBook(inputs: BookInputs): BookSample {
     const great = worksLines(content, kind);
     if (great !== null) return great;
     const recipe = kind.producer?.recipes[0];
+    const grove = kind.producer?.grove ?? null;
+    if (recipe !== undefined && grove !== null) {
+      return [
+        line("book.building.grove.1", { good: goodName(recipe.output.good), units: measures(recipe.output.units), month: monthName(grove.picksInMonth) }),
+        line("book.building.grove.2", { age: grove.bearsFromAge, hands: workers(grove.youngWorkers) }),
+        ...(kind.needsGroundwater ? [line("book.building.grove.3", { ground: within(flood.groundwaterDistance) })] : []),
+      ];
+    }
     if (recipe !== undefined) {
       const batch = { good: goodName(recipe.output.good), units: measures(recipe.output.units), days: days(recipe.cycleDays) };
       const input = recipe.inputs[0];

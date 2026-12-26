@@ -523,6 +523,8 @@ export function readyToSend(ctx: SimContext, slot: number): boolean {
   const producer = kindOf(ctx.content, ctx.state.buildings, slot).producer;
   if (town === null || producer === null) return false;
   const held = unitsHeld(ctx, slot, recipeOf(ctx, slot, producer).output.good);
+  // A year's fruit is brought away to the last basket: the next comes only in a year.
+  if (producer.grove !== null) return held > 0;
   // What is left when its season is over goes as well.
   if (held > 0 && restsForSeason(ctx, slot, producer)) return true;
   return held > 0 && held * 100 >= producer.outputRoom * town.sendAtPercent;

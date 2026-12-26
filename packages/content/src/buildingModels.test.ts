@@ -10,6 +10,8 @@ describe("the models of the buildings", () => {
     expect(compileBuildingModels(one(["buildings/kiln"]))).toEqual({ kiln: { stages: ["buildings/kiln"], perTile: false } });
     const { kiln, flood_plot, well } = loadBuildingModels();
     expect(kiln).toEqual({ stages: ["buildings/kiln_idle", "buildings/kiln_working"], perTile: false, byHands: true });
+    const grove = { stages: ["buildings/young", "buildings/grown", "buildings/bearing"], byAge: true };
+    expect(compileBuildingModels(one(grove))).toEqual({ kiln: { ...grove, perTile: false } });
     expect([flood_plot?.perTile, well?.perTile]).toEqual([true, false]);
   });
 
@@ -19,5 +21,6 @@ describe("the models of the buildings", () => {
     expect(() => compileBuildingModels(one([]))).toThrow("stages");
     expect(() => compileBuildingModels(one(["kiln.glb"]))).toThrow("built model");
     expect(() => compileBuildingModels(one({ stages: ["buildings/kiln"], byHands: true }))).toThrow("two looks");
+    expect(() => compileBuildingModels(one({ stages: ["buildings/young", "buildings/grown"], byAge: true }))).toThrow("three looks");
   });
 });

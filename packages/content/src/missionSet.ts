@@ -19,8 +19,8 @@ export interface OwnKinds {
   readonly crops?: readonly Json[];
   /** Fields of a building kind that is there already, by its id: laid over it, top level only. */
   readonly changes?: Changes;
-  /** A draft's alone: built models by building id. A shipped mission's stand in `data/building-models.json`, which the first download has. */
-  readonly models?: Readonly<Record<string, readonly string[]>>;
+  /** A draft's alone: built models by building id. A shipped mission's stand in `data/building-models.json`, which the first download has. Written as there. */
+  readonly models?: Readonly<Record<string, readonly string[] | Json>>;
   /** Lines of the closure table that this mission is meant to miss, by their id, with the reason: `{"A7": "half the food is bought"}`. */
   readonly accepted?: Readonly<Record<string, string>>;
 }

@@ -243,6 +243,16 @@ export function buildingStage(role: string, facts: StageFacts, plot: PlotMonths 
   return facts.state;
 }
 
+/** Months before the picking in which a grove hangs full: from the month the grain stands high until the fruit is down. */
+const FRUIT_MONTHS = 2;
+
+/** The look of a kind that grows (`byAge`): young until its second year, then grown, with fruit in the months up to the picking once it bears. */
+export function groveStage(grove: { readonly age: number; readonly bears: boolean; readonly nextMonth: number }, month: number): number {
+  if (grove.age === 0) return 0;
+  const wait = grove.nextMonth - month;
+  return grove.bears && wait >= 0 && wait <= FRUIT_MONTHS ? 2 : 1;
+}
+
 /** The stage file for a building kind and stage, or null when the kind has no model. */
 export function buildingModelFile(kindId: string, stageIndex: number): { readonly file: string; readonly perTile: boolean } | null {
   const spec = BUILDING_MODELS[kindId];

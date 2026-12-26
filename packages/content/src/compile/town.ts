@@ -8,7 +8,7 @@ import type {
   WalkerKindDef,
 } from "../schema/types";
 import type {
-  ClosureTownDef, FamilyWaveDef, GoodAmountDef, KnotCondition, KnotDef, ProducerDef, RecipeDef, SiteDef, StampDef, StrandDef,
+  ClosureTownDef, FamilyWaveDef, GoodAmountDef, GroveDef, KnotCondition, KnotDef, ProducerDef, RecipeDef, SiteDef, StampDef, StrandDef,
   StrandsDef, TownDef, TownRiskDef, WareOrderDef,
 } from "../schema/town";
 import { compileGathers } from "./works";
@@ -23,6 +23,7 @@ const MAX_TILES = 1000;
 const MAX_MONTHS = 1000;
 const MAX_STORE = 65535; // an inventory counts each good in 16 bits
 const MAX_CARTERS = 8;
+const MAX_GROVE_AGE = 20;
 /** The desirability layer adds stamps up to this reach (sim-core systems/desirability). */
 const MAX_REACH = 32;
 /** The core keeps one bit per knot in a 32-bit number, with room for the sign. */
@@ -52,7 +53,7 @@ export function compileProducer(
   raw: unknown, path: string, goods: readonly GoodDef[], calendar: CalendarDef, terrain: readonly TerrainKindDef[], carterOf: (value: unknown, path: string) => number,
 ): ProducerDef {
   const doc = asObject(raw, path);
-  rejectUnknownKeys(doc, path, ["recipes", "inputRoom", "outputRoom", "carter", "carters", "months", "gathers"]);
+  rejectUnknownKeys(doc, path, ["recipes", "inputRoom", "outputRoom", "carter", "carters", "months", "gathers", "grove"]);
   const daysPerYear = calendar.daysPerMonth * calendar.months.length;
   const recipes = asArray(doc["recipes"], `${path}.recipes`, 1).map((entry, i): RecipeDef => {
     const at = `${path}.recipes[${String(i)}]`;
@@ -76,7 +77,29 @@ export function compileProducer(
   const months = doc["months"] === undefined ? [] : refIndices(calendar.months, doc["months"], `${path}.months`, "month", 1).sort((a, b) => a - b);
   const gathers = doc["gathers"] === undefined ? null : compileGathers(doc["gathers"], `${path}.gathers`, terrain);
   if (gathers !== null && (months.length === 0 || takes)) throw new ContentError(`${path}.gathers`, "who gathers what the flood left has a working season and takes nothing else");
-  return { recipes, inputRoom, outputRoom, carterWalker: carterOf(doc["carter"], `${path}.carter`), carters: asInt(doc["carters"], `${path}.carters`, 1, MAX_CARTERS), months, gathers };
+  const grove = doc["grove"] === undefined ? null : compileGrove(doc["grove"], `${path}.grove`, recipes, calendar);
+  if (grove !== null && (months.length > 0 || gathers !== null)) throw new ContentError(`${path}.grove`, "a grove is tended all year and gathers nothing from the flood");
+  return {
+    recipes, inputRoom, outputRoom, carterWalker: carterOf(doc["carter"], `${path}.carter`), carters: asInt(doc["carters"], `${path}.carters`, 1, MAX_CARTERS),
+    months, gathers, grove,
+  };
+}
+
+function compileGrove(raw: unknown, path: string, recipes: readonly RecipeDef[], calendar: CalendarDef): GroveDef {
+  const doc = asObject(raw, path);
+  rejectUnknownKeys(doc, path, ["growsInMonth", "fullYearMonths", "bearsFromAge", "picksInMonth", "youngWorkers"]);
+  const months = calendar.months.length;
+  const [recipe] = recipes;
+  if (recipe === undefined || recipes.length !== 1 || recipe.inputs.length > 0 || recipe.cycleDays !== calendar.daysPerMonth * months) {
+    throw new ContentError(path, "a grove has one recipe, without inputs, and its cycle is the whole year");
+  }
+  return {
+    growsInMonth: refIndex(calendar.months, doc["growsInMonth"], `${path}.growsInMonth`, "month"),
+    fullYearMonths: asInt(doc["fullYearMonths"], `${path}.fullYearMonths`, 1, months),
+    bearsFromAge: asInt(doc["bearsFromAge"], `${path}.bearsFromAge`, 1, MAX_GROVE_AGE),
+    picksInMonth: refIndex(calendar.months, doc["picksInMonth"], `${path}.picksInMonth`, "month"),
+    youngWorkers: asInt(doc["youngWorkers"], `${path}.youngWorkers`, 1, MAX_AMOUNT),
+  };
 }
 
 export function compileSite(raw: unknown, path: string, terrain: readonly TerrainKindDef[], goods: readonly GoodDef[]): SiteDef {
@@ -257,11 +280,12 @@ function isPassed(kind: BuildingKindDef, serviceRadius: number): boolean {
 }
 
 /**
- * Drawn plots and gardens never wear, nor does a kind that needs no road (a well): no mender could be sent to it. Nor does a
+ * Drawn plots, gardens and groves have no walls and never wear, nor does a kind that needs no road (a well): no mender could be sent to it. Nor does a
  * monument: it is built to outlast the town, and a site that fell in would take years of work with it.
  */
 function wearsAtAll(kind: BuildingKindDef, serviceRadius: number): boolean {
-  return kind.plot === null && kind.role !== "garden" && kind.role !== "monument" && isPassed(kind, serviceRadius);
+  return kind.plot === null && kind.role !== "garden" && kind.role !== "monument"
+    && (kind.producer?.grove ?? null) === null && isPassed(kind, serviceRadius);
 }
 
 export function compileTownRisk(raw: unknown, refs: TownRefs, town: TownDef | null, calendar: CalendarDef, serviceRadius: number): TownRiskDef {
@@ -284,7 +308,7 @@ export function compileTownRisk(raw: unknown, refs: TownRefs, town: TownDef | nu
     const row = asObject(entry, path);
     rejectUnknownKeys(row, path, ["building", "perMonth"]);
     const kind = refIndex(buildings, row["building"], `${path}.building`, "building");
-    if (risePerMonth[kind] === 0) throw new ContentError(`${path}.building`, "this kind never wears: a plot, a garden, or a building no mender is sure to pass");
+    if (risePerMonth[kind] === 0) throw new ContentError(`${path}.building`, "this kind never wears: a plot, a garden, a grove, or a building no mender is sure to pass");
     seen.push((buildings[kind] as BuildingKindDef).id);
     risePerMonth[kind] = asInt(row["perMonth"], `${path}.perMonth`, 1, 100);
   });

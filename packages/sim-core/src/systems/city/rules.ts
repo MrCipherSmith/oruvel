@@ -15,6 +15,7 @@ import { SimInvariantError } from "../../kernel/errors";
 import { dateAtTickInto } from "../../kernel/calendar";
 import type { CalendarDate } from "../../kernel/calendar";
 import type { SimContext, SimState } from "../../kernel/state";
+import { groveAge } from "../goods/groveage";
 import { COL_EXTRA, COL_PAUSED, COL_SPENT, COL_STAGE, rowOf } from "../works/works-state";
 
 /** Plot states (the building column `state` of a plot). */
@@ -434,6 +435,9 @@ export function workersAskedBy(ctx: SimContext, slot: number): number {
   const b = ctx.state.buildings;
   if (b.ruin[slot] === RUIN_RUBBLE) return 0;
   const kind = kindOf(ctx.content, b, slot);
+  // Young palms ask for fewer hands than palms that bear.
+  const grove = kind.producer?.grove ?? null;
+  if (grove !== null && groveAge(ctx.content, grove, b.builtDay[slot] as number, ctx.state.tick) < grove.bearsFromAge) return grove.youngWorkers;
   const needed = workersNeeded(kind, b.w[slot] as number, b.h[slot] as number, b.state[slot] as number);
   // A lodge has work while a site is open; the field hands it leads come on top (systems/works/seasonal.ts).
   if (kind.role === "lodge") return (openSite(ctx) < 0 ? 0 : needed) + rowOf(ctx.state.works, slot, COL_EXTRA) * (ctx.content.works?.crewSize ?? 0);

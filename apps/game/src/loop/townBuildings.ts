@@ -34,7 +34,11 @@ export function createTownBuildings(view: SimView, content: ContentDb, mission: 
       const now = kind.producer === null || kind.producer === undefined ? null : buildings.producer(slot);
       if (now === null) return undefined;
       const recipe = kind.producer?.recipes[now.recipe];
-      return { inputs: now.inputs.map(roomOf), output: roomOf(now.output), percent: now.progressPercent, batch: recipe?.output.units ?? 0, days: recipe?.cycleDays ?? 0 };
+      const { grove } = now;
+      return {
+        inputs: now.inputs.map(roomOf), output: roomOf(now.output), percent: now.progressPercent, batch: recipe?.output.units ?? 0, days: recipe?.cycleDays ?? 0,
+        ...(grove === null ? {} : { picking: { bears: grove.bears, monthKey: content.calendar.months[grove.nextMonth]?.nameKey ?? "", year: grove.nextYear + 1 } }),
+      };
     },
     store(slot, kind) {
       const room = kind.storage?.capacity ?? kind.vendor?.stockRoom;
