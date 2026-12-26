@@ -20,6 +20,8 @@
 - **Nobody has played it by hand.** Every figure comes from the scripted settler. The 135 minutes and the 20/45/80 minute marks are read off its years, not off a clock.
 - **The scripted town stops at about 700 people** because its streets end where the wells end. 1,500 people, tier 8 and Hearth 4 are therefore argued on paper and not measured.
 - **One acceptance target is missed: the median victory is year 10.1, not 12 to 16** (see `reasons.md`, section 4, for why that is meant to stand).
+- **On the newer `main` the town is weaker.** 9 of 10 seeds win, three touch the debt limit (`reasons.md`, section 8). The branch was not rebased, because a rebase of a pushed branch needs a force push. Tune the settler's plan after the join, first the number of trading courts and their streets.
+- **Two or three quarters were not played.** The map has the room for them and the brief asks for them; the script builds along one main street, so the long way of the carters is a claim of the design.
 - **The scripted town declines late.** After the victory some runs lose a third of their people (`playtest.md`, "Not solved"). The cause is a guess and has to be traced before the bands for M4-14 are set.
 - `turn.*`, `herald.*`, `full.*`, `guide.*` and `knot.many_crafts.name` have no place in the core or the interface yet; they wait in the text files.
 - `house_tier8` and `sun_needle` are recipes only: the first belongs into `house_lot.json` as a variant, the second to the monuments. Neither is wired into `own.json`.
@@ -47,7 +49,7 @@ frozen by the documented command will fail it. The repair is one more entry in t
 |---|---|
 | Does the closed season start by the Needle alone? | No: by the Needle, but in year 14 at the latest, else a player who never builds never meets it |
 | Is a quarry without tools stopped or slow? | Slow (40 %): nobody should lose a stone town to one bad year of copper |
-| Should tools be sold to a caravan while the purse is at the debt limit? | Yes, always: it is the way back that the player already holds in hand |
+| Should tools be sold to a caravan while the purse is at the debt limit? | Yes, as D_naveth_buys_wares now decides for baskets and pottery on `main`; the same must hold for tools |
 | 1,500 people as a goal, or none? | None in the real mission: the bread question grows with the town by itself |
 | Do name cords ever earn? | No; let them cost. They are the one thing the town makes for itself |
 | Does the empty bed get a building of its own? | Not now. Allow gardens and trees on it; the Herald's line does the rest |
@@ -96,4 +98,4 @@ Nothing is recorded and nothing is asked for. If a few are chosen, these carry t
 5. Move `house_tier8.json` into `house_lot.json` as variant `tier8` (the yard wall, the gate and the hearth's place already match) and `sun_needle.json` to the monuments with four slices.
 6. Merge the texts: `full.letter` and `full.victory` replace `letter` and `victory`; the `turn.*` keys go with the event, `herald.*` with their causes.
 7. Move the settler plan to `tools/settler`, and teach it two quarters before the bands for M4-14 are set.
-8. Run the acceptance of `core-needs.md`, then `pnpm check`, then ten seeds.
+8. Run the acceptance of `core-needs.md`, then `pnpm check`, then ten seeds, and compare with section 8 of `reasons.md`, not with section 3.

@@ -228,3 +228,38 @@ an exchange yard, which the line does not count) and **TIERS** (blue stone comes
 | garden_bed | 10 | 12,762 |
 
 All others have thousands. The reed camp is the scarce one, at exactly twice the need: a third camp fits, a fifth does not.
+
+## 8. The same draft on the newer `main`
+
+The table of section 3 was measured on this branch, which starts from `dd3adbb`. While it was made, `main` went on by eight commits (to `45b3e56`), some of them in the
+core's walkers, caravans and fields. The draft was merged with that `main` in a throw-away copy and the ten seeds were run again:
+
+```
+┌─────────┬──────┬─────────────┬─────────────┬──────────────────────────────┬─────────────────────┬───────────────────────────────┐
+│ (index) │ seed │ won in year │ most people │ lowest purse at a year's end │ years ended in debt │ years ended with empty stores │
+├─────────┼──────┼─────────────┼─────────────┼──────────────────────────────┼─────────────────────┼───────────────────────────────┤
+│ 0       │ 1    │ '17.1'      │ 690         │ -600                         │ 5                   │ 10                            │
+│ 1       │ 2    │ '11.1'      │ 677         │ -201                         │ 2                   │ 3                             │
+│ 2       │ 3    │ '-'         │ 604         │ -600                         │ 5                   │ 1                             │
+│ 3       │ 4    │ '11.5'      │ 702         │ -472                         │ 3                   │ 3                             │
+│ 4       │ 5    │ '8.3'       │ 700         │ -195                         │ 2                   │ 0                             │
+│ 5       │ 6    │ '8.4'       │ 677         │ -231                         │ 2                   │ 3                             │
+│ 6       │ 7    │ '8.7'       │ 725         │ -477                         │ 2                   │ 2                             │
+│ 7       │ 8    │ '9.6'       │ 672         │ -108                         │ 1                   │ 0                             │
+│ 8       │ 9    │ '9.8'       │ 662         │ -461                         │ 3                   │ 1                             │
+│ 9       │ 10   │ '11.3'      │ 662         │ -600                         │ 10                  │ 2                             │
+└─────────┴──────┴─────────────┴─────────────┴──────────────────────────────┴─────────────────────┴───────────────────────────────┘
+```
+
+| | Mission 6 of the ladder | This branch | Newer `main` |
+|---|---|---|---|
+| Median year of the victory | 12 to 16 | 10.1 | 10.5 (the seed without a victory counted as latest) |
+| Won within 20 years | at least 8 of 10 | 10 | 9 |
+| Towns lost | 0 | 0 | 0 |
+| Years ended in debt, median | at most 3 | 2 | 2.5 |
+| Years ended with empty stores, median | at most 2 | 1 | 2 |
+
+The ladder's other lines still hold, but with hardly a margin left, and three towns touch the debt limit where none did. Seed 3 stops at 604 people and never gets a street of tier 5; four towns stand at 424 people in year 20.
+**One cause was tested:** with the old `walkers.ts` put back alone, seed 3 has 653 people in year 6 instead of 604, and 72 of them in tier 5. So the new rounds of the trading courts (decision
+D_breaker_mission_2, D-2) carry a good part of it on this seed, and not all. The rest was not traced; the caravan's new reserve for the homes is the first place to look.
+`typecheck`, `draft check` and the tests of the drafts and the map tools are green in the merged copy. The settler's plan was not tuned again.
