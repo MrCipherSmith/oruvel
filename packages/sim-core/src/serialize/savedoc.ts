@@ -93,7 +93,11 @@ import type { SavedVisitors } from "../systems/mission/visitor-state";
 //     mission 2 gets the terms of that mission, its first caravan at the next month of a visit, and
 //     `naveth_carter` at the end of `idTables.walkers` (packages/save/src/migrations/v14_to_v15.ts). The
 //     book of goods gained the field `brought`, matched by name.
-export const SAVE_VERSION = 15;
+// 16  A second caller (decision D_soku_bend_caravan): what was one caravan in `systems.visitors` is the first
+//     row of the list `callers`, with its own `purseNext` and `giftGiven`; the numbers of the visit gained
+//     `turn` and `nextPlusOne`; a pending "admitVisitors". A version 15 save gets the list from what it has
+//     and zeros in the two numbers: nobody has been admitted (packages/save/src/migrations/v15_to_v16.ts).
+export const SAVE_VERSION = 16;
 
 /** Columns or layers by name. Every array of one table has the same length. */
 export type ArrayTable = Record<string, IntArray>;

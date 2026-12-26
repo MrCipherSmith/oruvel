@@ -431,3 +431,7 @@ This repository starts from one commit, so the earlier steps are listed here onc
   town strip left a narrow window when the days of Naveth's order were shown.
 - The owner chose the look "clay and knots" and approved its first stage; the other surfaces are being built on `feat/clay-and-knots`.
 - The build of delivery 2 of the caravans, from Soku Bend to Naveth, began on `feat/soku-bend-caravan`.
+- The caravan from Soku Bend is built on that branch (`D_soku_bend_caravan`, FR-TRAD-12). Once mission 2 is won it calls on a won
+  Naveth in Sprout, buys barley at 4 rings and sells pottery that lifts the mood for two months; Imrel keeps Thresh. A town can have
+  several callers now, one caravan at a time. Save version 16. Mission 1 plays to its victory with the same hashes, both golden
+  replays keep theirs, and in 20 won towns played on nothing moved beyond the noise. New walk: `pnpm shot --later-caravan`.

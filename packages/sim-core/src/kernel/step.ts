@@ -11,7 +11,7 @@ import { setSectorOrder, setTaxStep, setWageStep, switchBuilding, switchSector }
 import { setGoodPolicy } from "../systems/goods/policy";
 import { MISSION_LOST, continueMission } from "../systems/mission/mission";
 import { answerWareOrder, sendWareOrder } from "../systems/mission/order";
-import { tradeWithVisitors } from "../systems/mission/visitors";
+import { admitVisitors, tradeWithVisitors } from "../systems/mission/visitors";
 import { answerQuestion } from "../systems/mission/question";
 import { rebuild } from "../systems/risk/fire";
 import { SimInvariantError } from "./errors";
@@ -43,6 +43,7 @@ function applyCommand(ctx: SimContext, schedule: Schedule<SimContext>, command: 
     case "answerWareOrder": return answerWareOrder(ctx, command);
     case "sendWareOrder": return sendWareOrder(ctx, command);
     case "tradeWithVisitors": return tradeWithVisitors(ctx, command);
+    case "admitVisitors": return admitVisitors(ctx, command);
     case "devGrantFunds":
     case "devSetNextFlood":
     case "devFillStorage":

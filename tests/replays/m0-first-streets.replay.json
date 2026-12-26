@@ -2,7 +2,7 @@
   "_note": "Golden replay 'first streets' (M0-09). Recorded from tests/scenarios/first-streets.ts by tests/replays/golden.test.ts. Do not edit by hand: regenerate with UPDATE_GOLDEN=1 pnpm replay and give the reason in the commit message (TST-M2).",
   "format": "rcreplay",
   "version": 1,
-  "contentVersion": "5daddfc2",
+  "contentVersion": "a1590c1f",
   "mapId": "m0-first-streets",
   "missionId": "m0_sandbox",
   "seed": 20261223,

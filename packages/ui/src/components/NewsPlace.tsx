@@ -6,7 +6,7 @@
 //  - a card: that warning in full, with its advice, "show me" and "how it works".
 //  - the words of the voice, at most two lines; a press shows them whole.
 //
-// Other news is not here, the Bell counts it; only a caravan that waits in the town may have the line. While the player builds or reads a
+// Other news is not here, the Bell counts it; only a caravan that waits in the town, or is told of for the first time, may have the line. While the player builds or reads a
 // panel only a danger that cannot wait comes.
 
 import { useEffect, useState } from "preact/hooks";

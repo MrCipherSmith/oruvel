@@ -2,7 +2,7 @@
 // core's answer (`view.mission.visitors()`) with the words and the pictures that go with it. What
 // it buys, at what price and how much, is the core's; nothing is decided here.
 
-import type { ContentDb, TextKey } from "@rc/content";
+import type { ContentDb, MissionSpec, TextKey } from "@rc/content";
 import type { SimView, VisitorsAnswer } from "@rc/sim-core";
 import type { VisitorsSample } from "@rc/ui";
 
@@ -17,31 +17,38 @@ export const spanOfDays = (content: ContentDb, days: number): ReturnType<typeof 
 /** Looks a picture up in the kit (refbook/pictures.ts): null for one the kit does not have. */
 export type KitPicture = (category: "goods" | "people", id: string) => string | null;
 
-/** Who calls on a town, by the kind of their walker: their land, their portrait for the head of the shop, the shop's line, and the end of the keys of their own words ("" for the first caller's, which have none). */
+/** Who calls on a town, by the kind of their walker: their land, their portrait for the head of the shop, the shop's line, the end of the keys of their own words ("" for the first caller's, which have none), and the treat they sell. */
 export interface Caller {
+  readonly kind: string;
   readonly homeKey: TextKey;
   readonly face: string;
   readonly fromKey: TextKey;
-  readonly words: "" | ".naveth";
+  readonly words: "" | ".naveth" | ".soku";
+  /** Name and picture of the good their treat is; the core knows only what it does. */
+  readonly treat: { readonly nameKey: TextKey; readonly good: string };
 }
-const IMREL: Caller = { homeKey: "ui.inspector.walker.imrel", face: "drover_face", fromKey: "shop.from", words: "" };
-const NAVETH: Caller = { homeKey: "mission.m01_first_furrow.town", face: "naveth_carter_face", fromKey: "shop.from.naveth", words: ".naveth" };
-const CALLERS: Readonly<Record<string, Caller>> = { drover: IMREL, naveth_carter: NAVETH };
+const DATES: Caller["treat"] = { nameKey: "shop.ware.treat", good: "dates" };
+const IMREL: Caller = { kind: "drover", homeKey: "ui.inspector.walker.imrel", face: "drover_face", fromKey: "shop.from", words: "", treat: DATES };
+const NAVETH: Caller = { kind: "naveth_carter", homeKey: "mission.m01_first_furrow.town", face: "naveth_carter_face", fromKey: "shop.from.naveth", words: ".naveth", treat: DATES };
+const SOKU: Caller = {
+  kind: "soku_carter", homeKey: "mission.m02_clay_and_reed.town", face: "soku_carter_face", fromKey: "shop.from.soku", words: ".soku",
+  treat: { nameKey: "shop.ware.treat.soku", good: "pottery" },
+};
+const CALLERS: readonly Caller[] = [IMREL, NAVETH, SOKU];
 
-/** The caller of this town, by the terms the town was founded with (D_naveth_caravan). */
-export const callerOf = (content: ContentDb, view: SimView): Caller => CALLERS[content.walkers.kinds[view.mission.caller()]?.id ?? ""] ?? IMREL;
+const callerBy = (content: ContentDb, walkerKind: number): Caller => CALLERS.find(({ kind }) => kind === content.walkers.kinds[walkerKind]?.id) ?? IMREL;
 
-/** The picture of each kind of ware; a good has its own. While the kit has none, the interface draws a sign in its place. */
-const WARE_PICTURES = { treat: ["goods", "dates"], pack_animal: ["people", "pack_donkey"] } as const;
+/** Whose visit this is, or was last, by the town's own terms (D_naveth_caravan). */
+export const callerOf = (content: ContentDb, view: SimView): Caller => callerBy(content, view.mission.caller());
+
+/** The names of the later towns whose caravan can be admitted to this one now: their mission is won and the core takes them (D_soku_bend_caravan). */
+export const callersToAdmit = (mission: Pick<MissionSpec, "laterVisitors">, view: SimView, won: readonly string[]): readonly string[] =>
+  mission.laterVisitors.map(({ from }) => from).filter((from) => won.includes(from) && view.mission.canAdmit(from) === null);
 
 export function visitorsSample(content: ContentDb, here: VisitorsAnswer | null, open: boolean, view: SimView, picture: KitPicture = () => null): VisitorsSample | null {
   if (here === null) return null;
   const { offer } = here;
   const caller = callerOf(content, view);
-  const warePicture = (ware: keyof typeof WARE_PICTURES): string | null => {
-    const [category, id] = WARE_PICTURES[ware];
-    return picture(category, id);
-  };
   return {
     stage: here.stage, daysLeft: here.daysLeft, open: open && offer !== null, fromKey: caller.fromKey, face: picture("people", caller.face), offer,
     goods: (offer?.sells ?? []).map((sell) => {
@@ -49,7 +56,9 @@ export function visitorsSample(content: ContentDb, here: VisitorsAnswer | null, 
       return { id: good?.id ?? "", nameKey: good?.nameKey ?? "", picture: good === undefined ? null : picture("goods", good.id) };
     }),
     wares: (offer?.buys ?? []).map((buy) => {
-      if (buy.ware !== "good") return { nameKey: `shop.ware.${buy.ware}`, picture: warePicture(buy.ware) };
+      // Without a picture in the kit the interface draws a sign in its place.
+      if (buy.ware === "treat") return { nameKey: caller.treat.nameKey, picture: picture("goods", caller.treat.good) };
+      if (buy.ware === "pack_animal") return { nameKey: "shop.ware.pack_animal", picture: picture("people", "pack_donkey") };
       const good = content.goods[buy.good];
       return { nameKey: good?.nameKey ?? "", picture: good === undefined ? null : picture("goods", good.id) };
     }),

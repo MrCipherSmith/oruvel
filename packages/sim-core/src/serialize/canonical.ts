@@ -101,6 +101,8 @@ export function hashCommand(h: number, command: Command): number {
       h = hashInt(h, command.buy.length);
       for (let i = 0; i < command.buy.length; i++) h = hashInt(hashString(h, command.buy[i]?.ware ?? ""), command.buy[i]?.units ?? 0);
       return h;
+    case "admitVisitors":
+      return hashString(h, command.from);
     case "devGrantFunds":
       return hashInt(h, command.amount);
     case "devSetNextFlood":

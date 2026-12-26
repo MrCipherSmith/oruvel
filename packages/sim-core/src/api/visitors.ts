@@ -2,7 +2,7 @@
 import type { SimContext } from "../kernel/state";
 import { dayOfTick } from "../systems/city/rules";
 import type { VisitorOffer } from "../systems/mission/deal";
-import { TERM_WALKER, VISIT_COMING, VISIT_LEAVING, VISIT_STANDING, treatMoodOf } from "../systems/mission/visitor-state";
+import { TERM_WALKER, VISIT_COMING, VISIT_LEAVING, VISIT_STANDING, callerNow, treatMoodOf } from "../systems/mission/visitor-state";
 import { offerOf } from "../systems/mission/visitors";
 
 export interface VisitorsAnswer {
@@ -16,6 +16,12 @@ export interface VisitorsAnswer {
   readonly daysLeft: number;
   /** What it offers now. Copied: it stays as it is. Null while it cannot be traded with. */
   readonly offer: VisitorOffer | null;
+}
+
+/** One caravan that calls on the town: the walker kind that leads it, and the months of its visits. */
+export interface CallerAnswer {
+  readonly walkerKind: number;
+  readonly months: readonly number[];
 }
 
 export interface TreatAnswer {
@@ -37,10 +43,14 @@ export function visitorsAnswer(ctx: SimContext): VisitorsAnswer | null {
   };
 }
 
-/** Index of the walker kind of the caravan that calls on this town, by the town's own terms; -1 where none does. */
+/** Index of the walker kind of the caravan whose visit this is, or was last, by the town's own terms; -1 where none calls. */
 export function callerKind(ctx: SimContext): number {
-  const { terms } = ctx.state.visitors;
-  return terms.length === 0 ? -1 : (terms[TERM_WALKER] as number);
+  return callerNow(ctx.state.visitors)?.terms[TERM_WALKER] ?? -1;
+}
+
+/** Who calls on this town, by the town's own terms. */
+export function callerAnswers(ctx: SimContext): CallerAnswer[] {
+  return ctx.state.visitors.callers.map(({ terms, months }) => ({ walkerKind: terms[TERM_WALKER] as number, months: Array.from(months) }));
 }
 
 export function treatAnswer(ctx: SimContext): TreatAnswer | null {

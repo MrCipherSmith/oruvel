@@ -2,7 +2,7 @@
 //                [--plan shipped|no-post|bad-post|newcomer|guided|no-stall|stalls-off|newcomer-stalls-off|
 //                 spend-all-at-once|waste-all-at-once] [--no-rebuild]
 //                [--questions decline|ignore|take|weigh] [--question-year N]
-//                [--trade off|spare|treats|all|need|button|load] [--trade-keep <rings>]
+//                [--trade off|spare|treats|all|need|button|load] [--trade-keep <rings>] [--later <mission>]
 //                [--what-if-fire-chance N] [--what-if-fire-spread N] [--what-if-council-grain N]
 //                [--what-if-silt-kept N] [--what-if-harvest-spend N]
 //
@@ -19,7 +19,8 @@
 // (decision D_food_and_fields). --questions says how the Council's question of the year is
 // answered (decision D_council_question; plan.ts, `questions`); without it no letter is
 // answered, which declines it. --trade says how the settler deals with a caravan that visits
-// (decision D_visiting_caravan; trade.ts); without it nobody trades. --trade-keep: rings that stay after a purchase. The --what-if options try a value in place of the shipped
+// (decision D_visiting_caravan; trade.ts); without it nobody trades. --trade-keep: rings that stay after a purchase.
+// --later: that later mission is taken as won, so its caravan calls once this one is won and governed on (D_soku_bend_caravan; needs --trade). The --what-if options try a value in place of the shipped
 // one (the monthly chance of a fire at full risk, the daily chance of a fire leaping to a
 // neighbour, the units of grain the Council sends to the first granary, the percent of its
 // fertility a tile keeps when the year turns, the percent a harvest spends); no data file
@@ -46,7 +47,7 @@ const { values } = parseArgs({
     mission: { type: "string", default: DEFAULT_MISSION }, out: { type: "string", default: "balance-out" },
     plan: { type: "string", default: "shipped" }, "no-rebuild": { type: "boolean", default: false },
     "what-if-fire-chance": { type: "string" }, "what-if-fire-spread": { type: "string" }, "what-if-council-grain": { type: "string" },
-    trade: { type: "string" }, "trade-keep": { type: "string" }, questions: { type: "string" }, "question-year": { type: "string" },
+    trade: { type: "string" }, "trade-keep": { type: "string" }, later: { type: "string" }, questions: { type: "string" }, "question-year": { type: "string" },
     "what-if-silt-kept": { type: "string" }, "what-if-harvest-spend": { type: "string" },
   },
 });
@@ -79,7 +80,7 @@ const harvestSpend = tried("what-if-harvest-spend", 100);
 
 const shipped = await loadWorld(values.mission);
 const world: World = {
-  plan: { ...planVariant(shipped.plan, variant, !values["no-rebuild"]), ...(policy === undefined ? {} : { questions: policy }), ...(trade === undefined ? {} : { trade }), ...(tradeKeep === undefined ? {} : { tradeKeep }), ...(onlyYear === undefined ? {} : { questionYear: onlyYear }) },
+  plan: { ...planVariant(shipped.plan, variant, !values["no-rebuild"]), ...(policy === undefined ? {} : { questions: policy }), ...(trade === undefined ? {} : { trade }), ...(tradeKeep === undefined ? {} : { tradeKeep }), ...(values.later === undefined ? {} : { admit: values.later }), ...(onlyYear === undefined ? {} : { questionYear: onlyYear }) },
   start: {
     ...shipped.start,
     content: {
@@ -102,7 +103,7 @@ const whatIf = [
   grain === null ? "" : `Council's grain ${String(grain)}`,
   siltKept === null ? "" : `fertility kept at the turn of the year ${String(siltKept)}%`, harvestSpend === null ? "" : `fertility a harvest spends ${String(harvestSpend)}%`,
 ].filter((part) => part !== "");
-const setup = `plan ${variant}${trade === undefined ? "" : `, trade: ${trade}${tradeKeep === undefined ? "" : ` keeping ${String(tradeKeep)}`}`}${policy === undefined ? "" : `, questions: ${policy}${onlyYear === undefined ? "" : ` in year ${String(onlyYear)} only`}`}${values["no-rebuild"] ? ", rubble left" : ""}${whatIf.length === 0 ? "" : `; what if: ${whatIf.join(", ")}`}`;
+const setup = `plan ${variant}${trade === undefined ? "" : `, trade: ${trade}${tradeKeep === undefined ? "" : ` keeping ${String(tradeKeep)}`}${values.later === undefined ? "" : `, the caravan of ${values.later}`}`}${policy === undefined ? "" : `, questions: ${policy}${onlyYear === undefined ? "" : ` in year ${String(onlyYear)} only`}`}${values["no-rebuild"] ? ", rubble left" : ""}${whatIf.length === 0 ? "" : `; what if: ${whatIf.join(", ")}`}`;
 const calendar = world.start.content.calendar;
 const reports: RunReport[] = [];
 const timings: TimedSeed[] = [];

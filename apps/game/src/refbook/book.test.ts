@@ -13,7 +13,7 @@ import { BOOK_TOPICS, createFormatter, type BookEntry, type BookLine, type BookS
 import { describe, expect, it } from "vitest";
 
 import { keyList } from "../input/keyList";
-import { buildBook, entryIds, intervalWith, smallestCrew } from "./book";
+import { buildBook, entryIds, intervalWith, smallestCrew, termsOf, type PurseTerms } from "./book";
 import { picturesFrom } from "./pictures";
 
 const content = loadBaseContent();
@@ -21,6 +21,10 @@ const mission = content.missions.find((candidate) => candidate.id === "m01_first
 const keys = keyList(false);
 const noPicture = (): null => null;
 const bookOf = (data: ContentDb = content, task: MissionSpec = mission): BookSample => buildBook({ content: data, mission: task, picture: noPicture, keys });
+
+/** The terms of a town on which these caravans call. */
+const callersOf = (kinds: readonly string[]): PurseTerms =>
+  ({ ...termsOf(mission, content.economy), callers: kinds.map((id) => ({ walkerKind: content.walkers.kinds.findIndex((kind) => kind.id === id), months: [] })) });
 
 /** Sets every line of a book in words, in one language; `missing` collects keys the catalogue lacks. */
 function words(book: BookSample, language: "ru" | "en", missing: string[] = []): Map<string, string> {
@@ -118,9 +122,9 @@ describe("the Almanac's pages", () => {
   it("ask for a portrait that is drawn beside every entry about people, and leave no entry with the bare book", () => {
     const asked = new Set<string>();
     // Three pictures are for the shop of a visiting caravan alone; its leader is in the book where the content knows them.
-    const elsewhere = ["drover_face", "pack_donkey", "naveth_carter_face", ...["drover", "naveth_carter"].filter((id) => !content.walkers.kinds.some((one) => one.id === id))];
+    const elsewhere = ["drover_face", "pack_donkey", "naveth_carter_face", "soku_carter_face", ...["drover", "naveth_carter", "soku_carter"].filter((id) => !content.walkers.kinds.some((one) => one.id === id))];
     const drawn = Object.keys(loadPortraits().portraits).filter((id) => !elsewhere.includes(id));
-    const all = entries(buildBook({ content, mission, keys, picture: (category, id) => {
+    const all = entries(buildBook({ content, mission, keys, terms: callersOf(["drover", "soku_carter"]), picture: (category, id) => {
       if (category === "people") asked.add(id);
       return `${category}/${id}`;
     } }));
@@ -143,6 +147,34 @@ describe("the caravan from Naveth in the Almanac of mission 2", async () => {
     expect(ru).toContain("Караван из Навефа");
     expect(en).toContain("The caravan from Naveth");
     expect(page(bookOf(), "treasury.caravan")).not.toContain("Навефа");
+  });
+});
+
+describe("the caravan from Soku Bend in the Almanac of mission 1 (D_soku_bend_caravan)", () => {
+  const [own] = mission.laterVisitors;
+  const task: MissionSpec = { ...mission, laterVisitors: own === undefined ? [] : [{ ...own, stayDays: 72, residents: 4170, purseMost: 4174, buys: own.buys.map((buy) => ({ ...buy, price: 4171 })), wares: own.wares.map((ware) => ({ ...ware, price: 4172, residents: 4173 })) }] };
+  const bookWith = (kinds: readonly string[]): BookSample => buildBook({ content, mission: task, picture: noPicture, keys, terms: callersOf(kinds) });
+  const LATER = "treasury.caravan.soku_carter";
+
+  it("has a page once it calls here, in the numbers of the mission, and the drover's page says which month is left to them", () => {
+    const book = bookWith(["drover", "soku_carter"]);
+    const missing: string[] = [];
+    const [ru, en] = (["ru", "en"] as const).map((language) => plainDigits(words(book, language, missing).get(LATER) ?? ""));
+    expect(missing).toEqual([]);
+    for (const text of [ru, en]) {
+      for (const number of ["4170", "4171", "4172", "4173", "4174"]) expect(text).toContain(number);
+      expect(text).not.toMatch(/[{}[\]]/);
+    }
+    expect(ru).toContain("Росток");
+    expect(page(book, "treasury.caravan")).toContain("месяц Ток");
+    expect(page(book, "treasury.caravan")).not.toContain("Первый раз");
+  });
+
+  it("is nowhere in the book of a town on which it does not call", () => {
+    for (const book of [bookOf(), bookWith(["drover"])]) {
+      expect(entryIds(book)).not.toContain(LATER);
+      expect([...words(book, "ru").values()].join()).not.toContain("Соку");
+    }
   });
 });
 

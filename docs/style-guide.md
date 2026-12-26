@@ -556,6 +556,7 @@ A sheet guides the eye. Nothing is traced, measured or converted from one, and n
 | `field_hand` | wide reed hat | hoe over the shoulder | `palm_green` kilt, `crop_gold` sash | hoeing |
 | `drover` | round cap with a rolled pale brim | staff with a ring at its top and a gourd | `dune_ochre` tunic under a two-tiered `soil_wet` cape; no accent: he is no service of the town | stands, the staff upright |
 | `naveth_carter` | the field hands' wide reed hat | nothing: a hand holds the lead | plain linen tunic; no accent, no cape, no staff | stands |
+| `soku_carter` | a cloth wound round the head, `reed_green` | nothing: a hand holds the lead | grey `granite_dark` kilt under a linen chest, `reed_green` sash: clay and reeds, the two things of their town; no hat, no staff | stands |
 | townspeople | cloth (a woman's falls as a veil) by house tier, or bare hair; reed hat on the way to a plot, but the pale headcloth for the ripe month, because a straw hat is lost against ripe grain | jar, basket, basket of food, hoe, sickle, sheaf | by house tier | stand, hoe, reap, take up sheaves, dip a jar at the river |
 | townspeople with a shoulder pole | turquoise headcloth | two hung jars | by house tier | set the jars down |
 
@@ -583,8 +584,9 @@ bones, one mesh, the people's material and pose texture. Its numbers are in
   mane, a tuft at the end of the tail; a back no higher than its drover's waist. The baskets hang
   low, so that the legs and the line of the neck stay clear.
 - **Coats** `granite_dark` and `rock_umber`, blankets `terracotta`, baskets `reed_dry` with jars. No accent.
-- **Two loads** (`loads`, by who leads them): baskets with jars behind the drover, and behind the carter from
-  Naveth three tied sacks of grain, `linen_undyed`, one on each flank and one along the back.
+- **Three loads** (`loads`, by who leads them): baskets with jars behind the drover, and behind the carter from
+  Naveth three tied sacks of grain, `linen_undyed`, one on each flank and one along the back; and behind the
+  carter from Soku Bend `terracotta` pots in slings, over a blanket of `linen_undyed`, so that clay lies on cloth and not on clay.
 - **Walk** in four beats (left hind, left fore, right hind, right fore), a hoof on the ground for
   0.64 of the loop; it does not slide. **Standing**: weight on all four, now and then an ear, the
   tail, the head going down.
@@ -601,7 +603,7 @@ of its own: the asset build may not depend on a package with an engine (AST-X4).
 | Rule | Value |
 |---|---|
 | What gets one | every walker kind of the content, townspeople, the warden at the watch, and the pack donkey |
-| Faces | `drover_face` and `naveth_carter_face`: framed from the chest up (`bust`), for a place of some 60 pixels; its lower edge cuts the body |
+| Faces | `drover_face`, `naveth_carter_face` and `soku_carter_face`: framed from the chest up (`bust`), for a place of some 60 pixels; its lower edge cuts the body |
 | View | a low eye, 10 to 18 degrees above the ground, turned so that no pole, arm or load hides the face; not the game's camera, which shows the top of a hat |
 | Whole | everybody and everything they carry, fitted into the square with 5% clear on every side; a family is all its people |
 | Size | 192 pixels square, shown at 96 CSS pixels (80 in a low window, 88 in a tall one) |

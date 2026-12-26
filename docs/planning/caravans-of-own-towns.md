@@ -1,6 +1,6 @@
 # Caravans of the player's own towns, and guests from far
 
-Status, 25 December 2026: **approved by the owner; the choices are in section 11. Delivery 1 is built** (`D_naveth_caravan`; section 12 says where it differs from this page). The owner's wish (`D_caravans_of_own_towns`,
+Status, 25 December 2026: **approved by the owner; the choices are in section 11. Deliveries 1 and 2 are built** (`D_naveth_caravan`, `D_soku_bend_caravan`; sections 14 and 15 say where they differ from this page). The owner's wish (`D_caravans_of_own_towns`,
 roadmap M3-43): between the towns the player has finished, caravans go from time to time and trade; more rarely one comes
 from a far country with another culture. The visiting caravan of mission 1 is live (`D_visiting_caravan`,
 `visiting-caravan.md`), and its walker, state, shop and ledger line are reused. A page in Russian for the owner:
@@ -357,7 +357,7 @@ A self-check by the author, not an independent review. Only this repository was 
 | 8 | Not yet: no catalogue text was written. |
 | 9 | Caravans, trade between a player's towns and visitors with a choice are ideas of the genre at large. What is particular comes from here: the finished town returns as a sentence and not as a bonus, the load stops at the town's need until the harvest, and the order and the caravan are two halves of one circle. |
 
-## 12. As built: delivery 1
+## 14. As built: delivery 1
 
 Built on 25 December 2026 (`D_naveth_caravan`, FR-TRAD-11, save version 15). The sections above are the design as it was approved; what
 differs from them, each with its reason in the decision entry:
@@ -370,3 +370,21 @@ differs from them, each with its reason in the decision entry:
 - The two facts are copied once, but a town that was founded without a note takes the first one it is opened with.
 
 The runs of section 5 were made with a rough form of the rule; those of the built rule are in the decision entry.
+
+## 15. As built: delivery 2
+
+Built on 26 December 2026 (`D_soku_bend_caravan`, FR-TRAD-12, save version 16). Section 7 is the design as it was approved; what it left
+open, each with its reason in the decision entry:
+
+- **The first visit does not wait for Sprout.** It falls due the morning after the command; from then on it is Sprout.
+- **One caravan at a time.** Whoever falls due while another is there waits outside. The town remembers one that waits.
+- **A town whose steward had moved on is governed again** when the caller is admitted. Else nobody would come: the caravans, the
+  Council's questions and the rest of a town's life stand still there.
+- **Under an open letter of victory nobody is admitted.** The answer comes first.
+- **A card tells of the road** when the caller is admitted, with the months of both, and the Almanac gets a page.
+- **The card of a visit says whether there is barley to spare**, so that nobody opens the shop out of duty.
+- **The carter is a walker kind of its own**, `soku_carter`, with pots on the donkeys.
+
+What delivery 3 finds ready: a town has a list of callers with terms, purse and gift of each; the command `admitVisitors` adds one from
+`laterVisitors` in the mission's data; words, face and wares follow the walker kind. What it has to widen: the memory for one waiting
+caller, and a visit that does not come every year.

@@ -595,6 +595,12 @@ export interface VisitorsDef {
   readonly wares: readonly VisitorWareDef[];
 }
 
+/** The caravan of a town the player finishes later: it calls here once that is won (D_soku_bend_caravan). Its first visit has no month, so `fromYear` is 1 and `fromMonth` 0. */
+export interface LaterVisitorsDef extends VisitorsDef {
+  /** Id of the mission of that town. */
+  readonly from: string;
+}
+
 export interface MissionSpec extends MissionDef {
   /** Place in the campaign, 1 for the first mission. */
   readonly order: number;
@@ -658,6 +664,8 @@ export interface MissionSpec extends MissionDef {
   readonly wareOrder: WareOrderDef | null;
   /** The caravan that visits the town by itself, or null. */
   readonly visitors: VisitorsDef | null;
+  /** Caravans of later towns of the player's that call on this one after its victory. */
+  readonly laterVisitors: readonly LaterVisitorsDef[];
   /** The one announced coming of families, or null. */
   readonly familyWave: FamilyWaveDef | null;
 }

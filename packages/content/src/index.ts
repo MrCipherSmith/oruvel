@@ -1,4 +1,5 @@
 export type {
+  LaterVisitorsDef, VisitorsDef,
   BuildingKindDef, BuildingRole, CalendarDef, ClosureDef, ContentDb, CropDef, EconomyDef, FloodCurvePoint,
   FloodDef, FloodStrengthDef, GoalDef, GoodCategory, GoodDef, HousingDef, HousingTierDef, LabourDef, MissionSpec,
   MonthDef, MoodDef, PatrolDef, PlanBuildingDef, PlanPlotDef, PlanRoadDef, PlotDef, RawContent, ReferencePlanDef, RiskDef,

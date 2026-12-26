@@ -47,6 +47,7 @@ import {
 } from "../systems/mission/question";
 import type { QuestionKind } from "../systems/mission/question";
 import { checkSendOrder } from "../systems/mission/order";
+import { checkAdmit } from "../systems/mission/visitors";
 import { STEP_FIELDS, STEP_KINDS, stepCount, stepPaid, stepValue } from "../systems/mission/steps";
 import type { StepKind } from "../systems/mission/steps";
 import { townHasFood, townHasWater, townStage } from "../systems/mission/trouble";
@@ -63,8 +64,8 @@ import { cordTicksLeft, houseTaxParts } from "../systems/economy/month";
 import { underWayTo } from "../systems/goods/cartage";
 import { producerIdle } from "../systems/goods/production";
 import { familyWaveAnswer, goodPolicyAnswer, goodsBookAnswer, handsOf, labourAnswer, producerAnswer, stampAnswer, strandAnswers, treasuryAnswer, wareOrderAnswer } from "./town";
-import { callerKind, treatAnswer, visitorsAnswer } from "./visitors";
-import type { TreatAnswer, VisitorsAnswer } from "./visitors";
+import { callerAnswers, callerKind, treatAnswer, visitorsAnswer } from "./visitors";
+import type { CallerAnswer, TreatAnswer, VisitorsAnswer } from "./visitors";
 import type { FamilyWaveAnswer, GoodFlowAnswer, GoodPolicyAnswer, LabourAnswer, ProducerAnswer, ProducerIdle, RiseHold, StampAnswer, StrandAnswer, TreasuryAnswer, WareOrderAnswer } from "./town";
 
 const untilLeaving = (counted: number, from: number): number => (counted === 0 || counted >= from ? 0 : from - counted);
@@ -315,8 +316,12 @@ export interface MissionView {
   order(): WareOrderAnswer | null;
   /** The caravan that is in the valley, or null. */
   visitors(): VisitorsAnswer | null;
-  /** Index of the walker kind of the caravan that calls on this town, whether it is here or not; -1 where none does. */
+  /** Index of the walker kind of the caravan that is here, or was here last; before any visit the mission's own; -1 where none calls. */
   caller(): number;
+  /** Every caravan that calls on this town: the mission's own first, then those admitted later. */
+  callers(): CallerAnswer[];
+  /** Null while "admitVisitors" with the caravan of that mission's town would be accepted, else the reason code. */
+  canAdmit(from: string): RejectReason | null;
   /** The treat that lasts, or null. */
   treat(): TreatAnswer | null;
   /** The families who are announced to come together, or null. */
@@ -1018,6 +1023,8 @@ export function createView(ctx: SimContext): SimView {
     wave: () => familyWaveAnswer(ctx),
     visitors: () => visitorsAnswer(ctx),
     caller: () => callerKind(ctx),
+    callers: () => callerAnswers(ctx),
+    canAdmit: (from) => checkAdmit(ctx, from)?.reason ?? null,
     treat: () => treatAnswer(ctx),
     canSendOrder: (good) => checkSendOrder(ctx, good ?? "")?.reason ?? null,
   };

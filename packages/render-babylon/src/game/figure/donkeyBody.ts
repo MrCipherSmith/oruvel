@@ -79,6 +79,9 @@ export interface DonkeyColors {
   readonly rim: string;
   readonly jar: string;
   readonly stopper: string;
+  /** The pots of the third load: fired clay, and the dark inside that their mouths show. */
+  readonly pot: string;
+  readonly mouth: string;
 }
 
 type Weight = readonly [number, number, number];
@@ -92,8 +95,8 @@ function hoop(sides: number, y: number, z: number, pitch: number, rx: number, ry
   return bent(ring(sides, 0, 0, 0, rx, ry, weight, square), (x, _, back) => [x, y - back * c, z + back * s]);
 }
 
-/** What it carries: jars in two baskets, or sacks. */
-export type DonkeyLoad = "jars" | "sacks";
+/** What it carries: jars in two baskets, sacks, or pots in slings. */
+export type DonkeyLoad = "jars" | "sacks" | "pots";
 
 /** The animal. `simple` is the form for the far zoom steps: about half of the triangles, the same outline. */
 export function donkeyBody(colors: DonkeyColors, carried: DonkeyLoad | null, simple: boolean): SkinnedGeometry {
@@ -205,14 +208,15 @@ export function donkeyBody(colors: DonkeyColors, carried: DonkeyLoad | null, sim
     if (!simple) b.lid(hoof, colors.hoof, false, 0);
   });
 
-  if (carried !== null) blanket(b);
+  if (carried !== null) blanket(b, carried === "pots" ? colors.sack : "accent");
   if (carried === "jars") jars(b, colors, simple);
   if (carried === "sacks") sacks(b, colors, simple);
+  if (carried === "pots") pots(b, colors, simple);
   return b.build();
 }
 
-/** The blanket over the back, under any load. */
-function blanket(b: Builder): void {
+/** The blanket over the back, under any load: undyed under the pots, whose clay has the colour of the others' blanket. */
+function blanket(b: Builder, color: string): void {
   const trunk = only(BODY);
   // The blanket is a bent cloth from flank to flank: five corners across, drawn from above and outside.
   const across: readonly (readonly [number, number])[] = [[-0.158, 0.36], [-0.15, 0.53], [-0.06, 0.602], [0.06, 0.602], [0.15, 0.53], [0.158, 0.36]];
@@ -221,7 +225,7 @@ function blanket(b: Builder): void {
   const corner = (i: number, z: number): RingVertex => ({ at: [across[i]?.[0] ?? 0, across[i]?.[1] ?? 0, z], weight: trunk });
   for (let i = 0; i + 1 < across.length; i++) {
     const middle = ((across[i]?.[0] ?? 0) + (across[i + 1]?.[0] ?? 0)) / 2;
-    b.faceToward([corner(i, back), corner(i, front), corner(i + 1, front), corner(i + 1, back)], [middle * 6, 1, 0], "accent", cloth);
+    b.faceToward([corner(i, back), corner(i, front), corner(i + 1, front), corner(i + 1, back)], [middle * 6, 1, 0], color, cloth);
   }
 }
 
@@ -245,6 +249,33 @@ function sacks(b: Builder, colors: DonkeyColors, simple: boolean): void {
     b.lid(simple ? neck : frill, simple ? colors.tie : colors.sack, true, 0);
     b.lid(end, colors.sack, false, 0);
   }
+}
+
+/** Empty pots for sale: two hang on each flank in a sling of reed cord, and one stands on the back. Their open mouths, dark within, tell them from the jars. */
+function pots(b: Builder, colors: DonkeyColors, simple: boolean): void {
+  const trunk = only(BODY);
+  const sides = simple ? 5 : 6;
+  const pot = (x: number, y: number, z: number, size: number): void => {
+    const level = (up: number, r: number): RingVertex[] => ring(sides, x, y + up * size, z, r * size, r * size, trunk);
+    const lip = level(0.245, 0.064);
+    const neck = level(0.205, 0.046);
+    const belly = level(0.105, 0.088);
+    const foot = level(0, 0.046);
+    const clay = b.group();
+    if (!simple) b.sleeve(lip, neck, () => colors.pot, 0);
+    b.sleeve(simple ? lip : neck, belly, () => colors.pot, clay);
+    b.sleeve(belly, foot, () => colors.pot, clay);
+    b.lid(lip, colors.mouth, true, 0);
+  };
+  for (const side of [-1, 1] as const) {
+    const x = side * 0.185;
+    for (const z of [-0.115, 0.07]) pot(x, 0.36, z, 1);
+    if (simple) continue;
+    // The sling: a band of cord along the flank under their widest part.
+    const cord = (y: number): RingVertex[] => ring(6, x, y, -0.022, 0.082, 0.182, trunk, 1.6);
+    b.sleeve(cord(0.452), cord(0.41), () => colors.rim, b.group());
+  }
+  pot(0, 0.6, -0.022, 1.15);
 }
 
 /** A basket on each side, and what looks out of them: jars with stoppers. */

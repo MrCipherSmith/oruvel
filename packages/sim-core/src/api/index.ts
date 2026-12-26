@@ -9,13 +9,13 @@ export type {
   DevFillStorageCommand, DevGrantFundsCommand, DevSetNextFloodCommand, LoggedCommand,
   SendWareOrderCommand, SetGoodPolicyCommand, SetSectorOrderCommand, SetTaxStepCommand, SetWageStepCommand, SwitchBuildingCommand, SwitchSectorCommand,
   PlaceBuildingCommand, PlaceLotsCommand, PlacePlotCommand, PlaceRectCommand, PlaceRoadCommand, RebuildCommand, RejectReason, Rejection,
-  TradeWithVisitorsCommand, TurnBuildingCommand, UndoLastPlacementCommand,
+  AdmitVisitorsCommand, TradeWithVisitorsCommand, TurnBuildingCommand, UndoLastPlacementCommand,
 } from "./commands";
 export type {
   BuildingAddedEvent, BuildingBurntEvent, BuildingRebuiltEvent, BuildingRemovedEvent, BuildingTurnedEvent, CouncilGiftEvent, CouncilQuestionAnsweredEvent, CouncilQuestionAskedEvent, CouncilQuestionMetEvent, CouncilQuestionMissedEvent, DevCommandUsedEvent, FireOutEvent,
   FireRiskMarkedEvent, WearMarkedEvent, BuildingCollapsedEvent, HouseSickEvent, HouseWellEvent, TownHealthEvent, TownDiscontentEvent, FireStartedEvent, FloodChangedEvent, FamilyWaveAnnouncedEvent, FamilyWaveCameEvent, FloodForecastEvent, GoalChangedEvent, GoodsStoredEvent,
   HouseAbandonedEvent, HouseTierChangedEvent, KnotChangedEvent, MissionContinuedEvent, MissionWonEvent, MonthSettledEvent, PlotChangedEvent, PlotHarvestedEvent,
-  ResidentsChangedEvent, RoadsChangedEvent, SimEvent, SimEventKind, StoresFullEvent, TownFewEvent, TownLostEvent, TownWantEvent, VisitorsArrivedEvent, VisitorsLeftEvent, VisitorsTradedEvent, WareOrderAnsweredEvent, WareOrderAskedEvent, WareOrderClosedEvent, WareOrderSentEvent, WalkerDespawnedEvent, WalkerSpawnedEvent,
+  ResidentsChangedEvent, RoadsChangedEvent, SimEvent, SimEventKind, StoresFullEvent, TownFewEvent, TownLostEvent, TownWantEvent, VisitorsAdmittedEvent, VisitorsArrivedEvent, VisitorsLeftEvent, VisitorsTradedEvent, WareOrderAnsweredEvent, WareOrderAskedEvent, WareOrderClosedEvent, WareOrderSentEvent, WalkerDespawnedEvent, WalkerSpawnedEvent,
 } from "./events";
 export type {
   BuildingsView, CartBlockAnswer, InputBlockAnswer, OutputBlockAnswer, SupplyBlockAnswer, CitySummary, CouncilQuestionAnswer, CouncilStepAnswer, DemolishAnswer, FloodView, GoalAnswer, GridView, HouseAnswer, LedgerAnswer, LedgerLineAnswer,
@@ -28,7 +28,7 @@ export type {
 export { CARE_KINDS } from "./care";
 export type { CareAnswer, CareKind, CareYear, CoverAnswer, HealthAnswer } from "./care";
 export type { RubbleCause } from "../systems/risk/rubble";
-export type { TreatAnswer, VisitorsAnswer } from "./visitors";
+export type { CallerAnswer, TreatAnswer, VisitorsAnswer } from "./visitors";
 // What a deal with a visiting caravan comes to: the page asks the same function as the command.
 export { quoteDeal } from "../systems/mission/deal";
 export type { DealLimit, DealProblem, DealQuote, DealRow, DealSellRow, OfferBuy, OfferSell, VisitorOffer } from "../systems/mission/deal";

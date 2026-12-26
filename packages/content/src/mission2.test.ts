@@ -41,9 +41,10 @@ describe("data set 2", () => {
 
   it("begins with set 1, index for index, so a rule reads the same kinds in both", () => {
     const ids = (list: readonly { readonly id: string }[]) => list.map((x) => x.id);
-    // The drover of the visiting caravan, last in data set 1, is not in this one: another one calls here, last in this set.
-    const walkers = base.walkers.kinds.filter((kind) => kind.id !== "drover");
-    expect(ids(base.walkers.kinds)).toEqual([...ids(walkers), "drover"]);
+    // The leaders of the two caravans of mission 1, last in data set 1, are not in set 2: nobody of theirs calls there.
+    const leaders = ["drover", "soku_carter"];
+    const walkers = base.walkers.kinds.filter((kind) => !leaders.includes(kind.id));
+    expect(ids(base.walkers.kinds)).toEqual([...ids(walkers), ...leaders]);
     expect(ids(set2.walkers.kinds).at(-1)).toBe("naveth_carter");
     for (const [ours, first] of [[set2.buildings, base.buildings], [set2.walkers.kinds, walkers], [set2.services, base.services]] as const) {
       expect(ids(ours).slice(0, first.length)).toEqual(ids(first));
@@ -132,7 +133,7 @@ describe("data set 2", () => {
       walker: set2.walkers.kinds.length - 1, purseFirst: 0, purseStep: 0, purseMost: 0, buys: [],
       wares: [{ kind: "good", price: 4, good: barley, residents: 0, mood: 0, days: 0, load: 60, gift: 20 }],
     });
-    // Dearer than a caravan ever pays for it in this campaign: nobody turns grain round for rings.
+    // Dearer than the drover pays for it. Soku Bend pays as much in Naveth, but no town deals with both.
     expect(base.missions[0]?.visitors?.buys.find((row) => row.good === barley)?.price).toBeLessThan(4);
   });
 });

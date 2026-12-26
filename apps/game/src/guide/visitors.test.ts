@@ -12,7 +12,7 @@ import { createSimBridge } from "../loop/simBridge";
 import { content, fakeClock, manualFrames, mapFromRows, rowPath } from "../loop/testSupport";
 import { createDemolishCount } from "../tools/clearing";
 import { createGuidance } from "./guidance";
-import { spanOfDays } from "./visitors";
+import { callersToAdmit, spanOfDays } from "./visitors";
 
 const ROWS = Array.from({ length: 16 }, () => `${".".repeat(26)}ffff~~`);
 const TICKS_PER_DAY = content.calendar.ticksPerDay;
@@ -29,8 +29,8 @@ const IMREL = {
   wares: [{ kind: "treat", good: -1, price: 10, residents: 20, mood: 10, days: 48 }, { kind: "pack_animal", good: -1, price: 60, residents: 0, mood: 0, days: 0 }],
 };
 /** A town with houses, water and a granary, on which a caravan calls. */
-function town(data: ContentDb = content, visitors: object = IMREL): Sim {
-  const sim = createSim(data, mapFromRows("caravan-town", ROWS), { id: "caravan-town", startFunds: 3000, visitors } as unknown as MissionDef, 7);
+function town(data: ContentDb = content, visitors: object = IMREL, more: object = {}): Sim {
+  const sim = createSim(data, mapFromRows("caravan-town", ROWS), { id: "caravan-town", startFunds: 3000, visitors, ...more } as unknown as MissionDef, 7);
   const orders: Command[] = [
     { kind: "placeRoad", road: "road_dirt", path: rowPath(2, 24, 8) }, { kind: "placeLots", building: "house_lot", x0: 12, y0: 9, x1: 21, y1: 10 },
     { kind: "placeBuilding", building: "well", x: 20, y: 7 }, { kind: "placeBuilding", building: "granary", x: 10, y: 9 },
@@ -190,6 +190,59 @@ describe("the caravan from Naveth (D_naveth_caravan)", async () => {
   });
 });
 
+describe("the caravan from Soku Bend (D_soku_bend_caravan)", () => {
+  const SOKU = "m02_clay_and_reed";
+  const mission = content.missions[0] as MissionSpec;
+  const FEW: ContentDb = { ...content, missions: [{ ...mission, laterVisitors: mission.laterVisitors.map((terms) => ({ ...terms, residents: 1, stayDays: STAY })) }] };
+  /** A town of mission 1 that was won: its only goal is one resident. */
+  function won(answer: "stayAndGovern" | "moveOn"): Sim {
+    const sim = town(FEW, { ...IMREL, months: [content.calendar.months.length - 1] }, { id: mission.id, goals: [{ kind: "population", atLeast: 1 }] });
+    for (let i = 0; i < 90 * TICKS_PER_DAY && sim.view.mission.status !== "won"; i++) sim.step();
+    sim.enqueue({ kind: "continueMission", choice: answer });
+    sim.step();
+    return sim;
+  }
+  const admit = (sim: Sim): void => {
+    for (const from of callersToAdmit(mission, sim.view, [mission.id, SOKU])) sim.enqueue({ kind: "admitVisitors", from });
+  };
+
+  it("is admitted by the note that its town is won, once, to a town that is won itself", () => {
+    const sim = won("moveOn");
+    expect(callersToAdmit(mission, sim.view, [])).toEqual([]);
+    expect(callersToAdmit(mission, sim.view, [mission.id])).toEqual([]);
+    expect(callersToAdmit(mission, town(FEW).view, [mission.id, SOKU])).toEqual([]);
+    expect(callersToAdmit(mission, sim.view, [mission.id, SOKU])).toEqual([SOKU]);
+    admit(sim);
+    sim.step();
+    expect([callersToAdmit(mission, sim.view, [mission.id, SOKU]), sim.view.mission.status]).toEqual([[], "governing"]);
+  });
+
+  it("the road is told of, then the visit with its line from there, the pottery and their own words", () => {
+    const one = shell(won("stayAndGovern"), FEW, { homeNote: { year: 6, residents: 731 } });
+    admit(one.sim);
+    one.run(1);
+    expect(one.cards()[0]).toMatchObject({
+      topic: "caravan.road", severity: "notice", textKey: "herald.caravan.road.soku",
+      adviceParams: { month: { key: "calendar.month.sprout" }, other: { key: "calendar.month.dust" } },
+    });
+    one.arrived();
+    const card = one.cards().find((entry) => entry.topic === "caravan.here");
+    expect(card).toMatchObject({ textKey: "herald.caravan.here.soku", adviceKey: "herald.caravan.here.soku.advice.none" });
+    expect((card?.adviceParams?.["home"] as { key: string }).key).toMatch(/^herald\.caravan\.home\.soku\./);
+    expect(one.sample().visitors).toMatchObject({
+      fromKey: "shop.from.soku", face: "people/soku_carter_face", goods: [{ id: "barley" }], wares: [{ nameKey: "shop.ware.treat.soku", picture: "goods/pottery" }],
+    });
+    one.loop.enqueue(JAR);
+    one.run(1);
+    expect(one.cards().find((entry) => entry.topic === "caravan.traded")).toMatchObject({ adviceKey: "herald.caravan.got.treat.soku" });
+    const bridge = createSimBridge({ sim: one.sim, content: FEW, mission: null, loop: one.loop, clock: fakeClock() });
+    expect(bridge.inspect?.({ kind: "walker", id: one.sim.view.mission.visitors()?.walker ?? -1 })).toMatchObject({ titleKey: "walker.soku_carter.name", home: { nameKey: "mission.m02_clay_and_reed.town" } });
+    for (let i = 0; i < STAY + 4 && one.sample().visitors?.stage === "standing"; i++) one.run(1);
+    const left = one.cards().flatMap((entry) => [entry, ...(entry.others ?? [])]).find((entry) => entry.topic === "caravan.left");
+    expect(left).toMatchObject({ textKey: "herald.caravan.left.soku" });
+  });
+});
+
 describe("the drover's panel", () => {
   it("says where they come from and where they go, and offers no way to a place that is not on the map", () => {
     const { arrived, run, loop, sim, sample } = shell(town());
@@ -226,7 +279,7 @@ describe("its words", () => {
       const catalogue = textCatalogues[language];
       const { t } = createFormatter(language, catalogue, (key) => void missing.push(key));
       const days = { key: "guide.span.days", count: 21 };
-      const params = { days, units: 12, sold: 36, bought: 70, rings: 200, first: "x", year: 2, people: days, step: days, most: days, hands: { key: "shop.hands", count: 4 }, without: 6, good: "x", count: 4, of: 6, home: "x", gift: 20, second: "x" };
+      const params = { days, units: 12, sold: 36, bought: 70, rings: 200, first: "x", year: 2, people: days, step: days, most: days, hands: { key: "shop.hands", count: 4 }, without: 6, good: "x", count: 4, of: 6, home: "x", gift: 20, second: "x", month: "x", other: "x" };
       const keys = Object.keys(catalogue).filter((key) => /^(herald\.caravan|book\.treasury\.caravan|book\.fig\.caravan|ui\.people\.treat|ui\.inspector\.store\.donkey|ui\.confirm\.demolish\.donkey)/.test(key));
       expect(keys.length).toBeGreaterThan(45);
       for (const key of keys) expect(t(key, params), key).not.toMatch(/[{}[\]]/);

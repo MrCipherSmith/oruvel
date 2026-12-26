@@ -52,6 +52,9 @@
 //   pnpm shot --own-caravan         the caravan from Naveth in mission 2: the first visit with its gift, a hungry town, a
 //                                   purchase, a reload in the middle of a visit, leaving (see ownCaravan.ts); writes
 //                                   shots-out/own-caravan-*.png
+//   pnpm shot --later-caravan       the caravan from Soku Bend at a finished Naveth: a town whose steward had moved on, the
+//                                   letter of the victory, the shop with pottery, the Almanac (see laterCaravan.ts); writes
+//                                   shots-out/later-caravan-*.png
 //   pnpm shot --saves               the title, the saves screen and the menu of the game: a city is
 //                                   saved, changed, loaded, copied to a file and brought back, and
 //                                   its state hash compared each time (see saves.ts)
@@ -327,6 +330,14 @@ if (args.has("play")) {
   const problems = await runOwnCaravanWalk();
   for (const problem of problems) console.log(`PROBLEM ${problem}`);
   console.log(problems.length === 0 ? "own caravan checks: PASS" : "own caravan checks: FAIL");
+  if (problems.length > 0) process.exitCode = 1;
+} else if (args.has("later-caravan")) {
+  const { ensureWebBuild } = await import("./browser.js");
+  const { runLaterCaravanWalk } = await import("./laterCaravan.js");
+  ensureWebBuild(!args.has("no-build"));
+  const problems = await runLaterCaravanWalk();
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "later caravan checks: PASS" : "later caravan checks: FAIL");
   if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("keys")) {
   const { ensureWebBuild } = await import("./browser.js");

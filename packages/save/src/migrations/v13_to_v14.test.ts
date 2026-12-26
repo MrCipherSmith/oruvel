@@ -48,7 +48,7 @@ function without14(doc: Bag, droverNew: boolean): Bag {
   const walkers = part(doc, "idTables")["walkers"] as string[];
   return {
     ...doc, buildings: { ...part(doc, "buildings"), columns }, systems,
-    idTables: { ...part(doc, "idTables"), walkers: droverNew ? walkers.slice(0, -1) : walkers },
+    idTables: { ...part(doc, "idTables"), walkers: droverNew ? walkers.filter((name) => name !== "drover" && name !== "soku_carter") : walkers },
   };
 }
 
@@ -81,9 +81,11 @@ describe("migration from save version 13 to 14", () => {
   it("gives a town of mission 1 exactly what a new one is founded with", () => {
     const { old, fresh } = firstMission();
     const migrated = upgraded(old);
-    expect(migrated).toEqual(fresh);
+    // The carter of Soku Bend joined the data later; a save finds its walkers by name.
+    const names = part(fresh as unknown as Bag, "idTables")["walkers"] as string[];
+    expect(migrated).toEqual({ ...fresh, idTables: { ...fresh.idTables, walkers: names.filter((name) => name !== "soku_carter") } });
     expect(revive(migrated).hash()).toBe(revive(fresh).hash());
-    expect(Array.from(visitors(migrated as unknown as Bag)["terms"] as Int32Array).slice(0, 7)).toEqual([2, 8, 24, 48, 50, 50, 300]);
+    expect(Array.from(migrated.systems.visitors.callers[0]?.terms ?? []).slice(0, 7)).toEqual([2, 8, 24, 48, 50, 50, 300]);
   });
 
   it("gives none to a town of mission 1 that is not held to a purse, or whose goods have no barley", () => {

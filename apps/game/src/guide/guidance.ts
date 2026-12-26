@@ -187,12 +187,12 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       return shows === "log" && subject?.danger === true ? "chip" : shows;
     },
   });
-  // The line from home that comes with each visit of Naveth's caravan (D_naveth_caravan).
+  // The line from home that comes with each visit of a caravan from the player's other town (D_naveth_caravan).
   const homeLines = createHomeLines(view.seed, (typeof options.saved === "object" && options.saved !== null ? (options.saved as Record<string, unknown>) : {})["home"], options.homeNote ?? null);
   const basket = content.goods.findIndex((good) => good.id === BASKETS);
   /** The order names no good; the book does, and in mission 2 nobody else buys any. The month may have closed with the sending. */
   const basketsSold = (): boolean => view.goodsBook().some((row) => row.good === basket && row.sold + row.soldNow > 0);
-  const watch = createTownWatch({ view, content, homeLine: () => homeLines.next(), ...(options.watchTunables === undefined ? {} : { tunables: options.watchTunables }) });
+  const watch = createTownWatch({ view, content, homeLine: (from) => homeLines.next(from), ...(options.watchTunables === undefined ? {} : { tunables: options.watchTunables }) });
   const wellReach = waterReach(content);
   const wellCouldReach = createGroundwater(view, wellReach);
   const lotReach = content.buildings.find((kind) => kind.role === "house")?.roadDistance ?? 0;

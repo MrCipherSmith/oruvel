@@ -14,6 +14,8 @@
     "drover_face": { "turn": 24, "lift": 8, "bust": 58, "people": [{ "kind": "drover", "pose": "stand" }] },
     "naveth_carter": { "turn": 26, "lift": 12, "people": [{ "kind": "naveth_carter", "pose": "stand" }] },
     "naveth_carter_face": { "turn": 24, "lift": 8, "bust": 58, "people": [{ "kind": "naveth_carter", "pose": "stand" }] },
+    "soku_carter": { "turn": 26, "lift": 12, "people": [{ "kind": "soku_carter", "pose": "stand" }] },
+    "soku_carter_face": { "turn": 24, "lift": 8, "bust": 58, "people": [{ "kind": "soku_carter", "pose": "stand" }] },
     "pack_donkey": { "turn": 52, "lift": 14, "people": [{ "kind": "pack_donkey", "pose": "stand" }] },
     "migrant_family": { "turn": -18, "lift": 12, "people": [
         { "kind": "migrant_family", "member": 0, "pose": "walk", "phase": 600, "right": 25 },

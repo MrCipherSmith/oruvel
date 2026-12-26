@@ -1,5 +1,5 @@
 import { isSlotName } from "@rc/asset-kit";
-import { FIGURE_CARRIES, FIGURE_CUTS, loadBaseContent, loadFigures, loadStreetLife, rawFigures, compileFigures, textCatalogues, type FigureBuild } from "@rc/content";
+import { FIGURE_CARRIES, FIGURE_CUTS, loadBaseContent, loadFigures, loadPackAnimals, loadStreetLife, rawFigures, compileFigures, textCatalogues, type FigureBuild } from "@rc/content";
 import { describe, expect, it } from "vitest";
 
 import { EMPTY_KIT } from "../kit.js";
@@ -147,13 +147,16 @@ describe("the bodies", () => {
 
 describe("the kinds of people", () => {
   it("has a figure for every walker kind, and no two alike", () => {
+    const donkeys = loadPackAnimals();
     const looks = kindIds.map((id) => {
       const first = set.kinds.get(id)?.[0];
       expect(first, id).toBeDefined();
       const { walking, pushes } = first?.loaded.look ?? { walking: [], pushes: null };
-      expect(walking.length > 0 || pushes !== null, `${id} carries nothing`).toBe(true);
+      // Who leads a caravan with a free hand has their load on the donkeys behind them.
+      const load = pushes ?? walking[0]?.prop ?? donkeys.loads[id];
+      expect(load, `${id} carries nothing`).toBeDefined();
       // Told apart twice over: by the accent colour, and by the outline of what they have with them.
-      return { accent: def.kinds[id]?.accent, prop: pushes ?? walking[0]?.prop };
+      return { accent: def.kinds[id]?.accent, prop: load };
     });
     expect(new Set(looks.map((look) => look.accent)).size).toBe(kindIds.length);
     expect(new Set(looks.map((look) => look.prop)).size).toBe(kindIds.length);

@@ -469,6 +469,16 @@ export interface FamilyWaveCameEvent {
   readonly announced: number;
 }
 
+/** The caravan of a later town of the player's calls here from now on; the first one sets out at once. */
+export interface VisitorsAdmittedEvent {
+  readonly kind: "visitorsAdmitted";
+  /** The mission of that town. */
+  readonly from: string;
+  /** Index of the walker kind that leads it, and of the month in which it comes every year. */
+  readonly walkerKind: number;
+  readonly month: number;
+}
+
 /** A caravan stands by a store and can be traded with until the end of `lastDay` (systems/mission/visitors.ts). */
 export interface VisitorsArrivedEvent {
   readonly kind: "visitorsArrived";
@@ -549,6 +559,7 @@ export type SimEvent =
   | KnotChangedEvent
   | FamilyWaveAnnouncedEvent
   | FamilyWaveCameEvent
+  | VisitorsAdmittedEvent
   | VisitorsArrivedEvent
   | VisitorsTradedEvent
   | VisitorsLeftEvent

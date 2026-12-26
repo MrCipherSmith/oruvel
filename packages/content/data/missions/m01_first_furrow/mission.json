@@ -46,6 +46,20 @@
       { "kind": "pack_animal", "price": 60 }
     ]
   },
+  "laterVisitors": [
+    {
+      "_note": "The caravan of Soku Bend, the player's second town (decision D_soku_bend_caravan; docs/planning/caravans-of-own-towns.md, section 7). It calls here only once mission 2 is won and this town was won too and is governed on: the page gives the command admitVisitors, and the terms are copied into the town then. A town that is played to its victory never sees any of it. from: the mission of that town. months: Sprout, taken from the caravan above, which keeps Thresh; there is no first visit here, because it falls due the morning after the command. The reasons of the numbers are in docs/planning/data-reasons.md.",
+      "from": "m02_clay_and_reed",
+      "months": ["sprout"],
+      "waitDays": 24,
+      "stayDays": 48,
+      "residents": 50,
+      "walker": "soku_carter",
+      "purse": { "first": 150, "step": 0, "most": 150 },
+      "buys": [{ "good": "barley", "price": 4 }],
+      "wares": [{ "kind": "treat", "good": "pottery", "price": 10, "residents": 20, "mood": 10, "days": 48 }]
+    }
+  ],
   "allowedRoads": ["road_dirt"],
   "allowedBuildings": ["house_lot", "well", "flood_plot", "granary", "food_stall", "watch_post"],
   "allowedCrops": ["barley"],

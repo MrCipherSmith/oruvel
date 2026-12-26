@@ -378,6 +378,28 @@ without a cue in `cues.ts`. They are written for the eye: the lines with figures
 | `herald.caravan.traded.stored`, `herald.caravan.got.stored` | with figures | after a purchase of barley |
 | `herald.caravan.left.naveth` | Караван ушёл домой, в Навеф. Обещали вернуться. | it leaves on its last day |
 
+## Written, not recorded: the caravan from Soku Bend in a won Naveth
+
+Status: written and shown in the game (D_soku_bend_caravan), never spoken; none is asked for yet. Cards and log lines of the Herald,
+without a cue in `cues.ts`.
+
+| Text key | Russian | When |
+|---|---|---|
+| `herald.caravan.road.soku` | Дорога с Излучины Соку теперь ведёт и в Навеф. | the caller is admitted (`visitorsAdmitted`); once in a town's life |
+| `herald.caravan.road.soku.advice` | Их возчики скоро будут: посуды у них с запасом, а ячменя вечно не хватает. Потом ждите их в месяц {month}, а караван из Имрельской впадины в месяц {other}. Стоять у ворот не нужно. | the same card |
+| `herald.caravan.here.soku` | У житницы стоит караван с Излучины Соку. | the caravan has reached the granary (`visitorsArrived`); once a year |
+| `herald.caravan.here.soku.advice.spare` | {line from there} Лишний ячмень они купят, а посуду привезли с собой. Простоят {days}. | the same card, there is barley beyond the harvest |
+| `herald.caravan.here.soku.advice.none` | {line from there} Лишнего ячменя сейчас нет, можно просто поздороваться. Простоят {days}. | the same card, there is none |
+| `herald.caravan.home.soku.regards` | Излучина Соку кланяется. Посуда доехала целой, возчик почти. | a line from there; one a visit, none again before all were told |
+| `herald.caravan.home.soku.clay` | На Излучине Соку вас вспоминают всякий раз, когда кто-нибудь вязнет в глине. | the same |
+| `herald.caravan.home.soku.reeds` | Тростник там отрос на том же месте, где его резали. Говорят, он и не заметил. | the same |
+| `herald.caravan.home.soku.count` | Горшки по дороге считали трижды. Вышло три разных числа, взяли среднее. | the same |
+| `herald.caravan.home.soku.began` | Спрашивают, правда ли, что всё началось отсюда. Спорить мы не стали. | the same |
+| `herald.caravan.home.soku.residents` | with a figure | the same, when the note of the finished Soku Bend knows its residents |
+| `herald.caravan.home.soku.year` | with a figure | the same, when there is a note |
+| `herald.caravan.got.treat.soku` | with the figures of the deal before it | after a purchase of pottery |
+| `herald.caravan.left.soku` | Караван ушёл домой, на Излучину Соку. Обещали вернуться. | it leaves on its last day |
+
 ## Checked before hand-over
 
 - **Rules.** Each line was read against `cues.ts`, the town watch, `mission.json`, `flood.json`, `risk.json` and
@@ -397,3 +419,6 @@ without a cue in `cues.ts`. They are written for the eye: the lines with figures
 - **The caravan from Naveth** (2026-12-25), the same checklist, applied by who wrote the texts, so not an independent review: written here from
   this game's own two towns and its chronicler; no other work was consulted, no sound was made, no new name; the numbers are tunables
   of the mission, their reasons in `docs/planning/data-reasons.md`; both catalogues hold every text.
+- **The caravan from Soku Bend** (2026-12-26), the same checklist, applied by who wrote the texts, so not an independent review: written here
+  from this game's own two towns, their clay, reeds and chronicler; no other work was consulted, no sound was made, no new name; the
+  numbers are tunables of the mission, their reasons in `docs/planning/data-reasons.md`; both catalogues hold every text.

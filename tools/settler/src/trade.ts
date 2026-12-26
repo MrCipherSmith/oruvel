@@ -19,6 +19,8 @@ export type TradePolicy = (typeof TRADE_POLICIES)[number];
 export interface VisitResult {
   readonly year: number;
   readonly monthIndex: number;
+  /** Walker kind that led it, by its place in the content. */
+  readonly caller: number;
   readonly arrivedDay: number;
   readonly purse: number;
   readonly units: number;
@@ -78,7 +80,7 @@ export function visitBook(viewOf: () => SimView, dayOf: (tick: number) => number
       if (event.kind === "visitorsArrived") {
         const view = viewOf();
         const { yearIndex, monthIndex } = view.date();
-        rows.push({ year: yearIndex + 1, monthIndex, arrivedDay: dayOf(tick), purse: event.purse, units: 0, sold: 0, bought: 0, jars: 0, animals: 0, bread: 0, gift: event.gift, afterVictory: view.mission.wonTick >= 0 });
+        rows.push({ year: yearIndex + 1, monthIndex, caller: view.mission.caller(), arrivedDay: dayOf(tick), purse: event.purse, units: 0, sold: 0, bought: 0, jars: 0, animals: 0, bread: 0, gift: event.gift, afterVictory: view.mission.wonTick >= 0 });
       } else if (event.kind === "visitorsTraded") {
         const last = rows.at(-1);
         if (last === undefined) return;

@@ -107,6 +107,7 @@ function indexOf(table: readonly { readonly id: string }[], id: string): number 
  * rest here; tests/scenarios/risks.test.ts uses it.
  * Version 14 added the visiting caravan: one stands by the granary when the save is taken, five units
  * of grain were sold to it, and a jar of dates and a donkey bought, which lives in the granary's yard.
+ * Version 16 made a list of the callers. This town has the one its mission names; v16-naveth-visited.rcsave has two.
  */
 function fixtureMission(content: ContentDb, visited: boolean): MissionDef {
   return {

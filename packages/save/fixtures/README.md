@@ -26,6 +26,9 @@ saves players have.
 | `v14-mission-2.rcsave` | 14 | `pnpm --filter @rc/settler scenes2`, then `pnpm --filter @rc/save fixture mission-2 --from <folder>/families.rcsave`, run before version 15 | a town of mission 2 (the scripted settler, seed 1) at tick 30,760, 310 residents: the last on which no caravan called. Its save gets the caravan from Naveth (`migrations/v14_to_v15.ts`) |
 | `v15-scripted-city.rcsave` | 15 | `pnpm --filter @rc/save fixture` | the same city as at version 14. Its caravan brings nothing for the stores, so what version 15 added is at rest |
 | `v15-mission-2.rcsave` | 15 | `pnpm --filter @rc/settler own-caravan-scenes`, then `pnpm --filter @rc/save fixture mission-2 --from <folder>/own-bought.rcsave` | a town of mission 2 with the caravan from Naveth by its granary: the first sack, a gift, was handed over, and 15 units of barley were bought |
+| `v16-scripted-city.rcsave` | 16 | `pnpm --filter @rc/save fixture` | the same city as at version 15. Its one caravan is now the first of a list of callers |
+| `v16-mission-2.rcsave` | 16 | `pnpm --filter @rc/settler own-caravan-scenes`, then `pnpm --filter @rc/save fixture mission-2 --from <folder>/own-bought.rcsave` | the same kind of town of mission 2 as at version 15 |
+| `v16-naveth-visited.rcsave` | 16 | `pnpm --filter @rc/settler later-caravan-scenes`, then `pnpm --filter @rc/save fixture naveth-visited --from <folder>/later-traded.rcsave` | a won town of mission 1 that is governed on and has two callers: the caravan from Soku Bend stands by the granary, barley was sold to it and pottery bought, and the other caravan waits outside until it has gone |
 
 All of it is this project's own: a map and a list of orders written for this purpose.
 

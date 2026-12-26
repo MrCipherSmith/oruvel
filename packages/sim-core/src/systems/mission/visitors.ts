@@ -1,4 +1,4 @@
-// The caravan that visits a town by itself (PRD FR-TRAD-10; decisions D_visiting_caravan, D_naveth_caravan).
+// The caravan that visits a town by itself (PRD FR-TRAD-10; decisions D_visiting_caravan, D_naveth_caravan, D_soku_bend_caravan).
 //
 // THE VISIT. A mission may name `visitors`. On the first day of each of their months, from
 // their first year and month on, a visit falls due. For `waitDays` days the caravan looks every
@@ -37,8 +37,21 @@
 // else a town that sold and then bought from it would be told that it had hardly traded. A caravan that
 // buys nothing brings no purse, and what it is paid is not counted again.
 //
+// A SECOND CALLER. A mission may name caravans of the player's later towns (`laterVisitors`). One joins
+// the callers of a town through the command "admitVisitors", which the page gives when that later town
+// is won; the terms are those of this mission's data, and no other save is read. Only a town that has won and
+// is governed on takes one, so a mission is played to its victory as if there were none. THE FIRST
+// VISIT DOES NOT WAIT FOR ITS MONTH: it falls due the morning after, because whoever comes back to a
+// finished town would else wait for most of a year. The newcomer takes its months from those who had them.
+// A STEWARD WHO HAD MOVED ON and opens the town again is back with it: the town is governed on, or no
+// caravan, question or trouble would ever come to it.
+//
+// ONE CARAVAN IS HERE AT A TIME. One whose month comes while another is out waits outside (`nextPlusOne`), and
+// its days of waiting for the town begin when the other is home. With one caller nothing of this happens.
+//
 // Nothing here is drawn: the random streams stand where they stood.
-import type { TradeWithVisitorsCommand } from "../../api/commands";
+import type { VisitorsDef } from "@rc/content";
+import type { AdmitVisitorsCommand, TradeWithVisitorsCommand } from "../../api/commands";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { idOfSlot, resolveId } from "../../entities/stores";
 import { dateAtTick } from "../../kernel/calendar";
@@ -54,14 +67,14 @@ import { BOOK_BROUGHT, BOOK_SOLD, enter } from "../goods/book";
 import { WALKER_PART, WALKER_STAND, WALKER_VISIT, sendOnRoute } from "../walkers/tasks";
 import { quoteDeal } from "./deal";
 import type { OfferBuy, OfferSell, VisitorOffer } from "./deal";
-import { GOAL_FIELDS, GOAL_KINDS, LEDGER_TRADE, MISSION_LOST, MISSION_MOVED_ON, MISSION_PLAYING, book, bookIncome, unitsInStores } from "./mission";
+import { GOAL_FIELDS, GOAL_KINDS, LEDGER_TRADE, MISSION_GOVERNING, MISSION_LOST, MISSION_MOVED_ON, MISSION_PLAYING, book, bookIncome, governOn, unitsInStores } from "./mission";
 import { QUESTION_TAKEN, questionGood, questionKind } from "./question";
 import {
   BUY_FIELDS, TERM_FROM_MONTH, TERM_FROM_YEAR, TERM_PURSE_MOST, TERM_PURSE_STEP, TERM_RESIDENTS, TERM_STAY_DAYS, TERM_WAIT_DAYS, TERM_WALKER,
   VISIT_COMING, VISIT_DUE, VISIT_LEAVING, VISIT_NONE, VISIT_STANDING, WARE_FIELDS, WARE_GIFT, WARE_GOOD, WARE_GOOD_PLUS_ONE,
-  WARE_KINDS, WARE_LOAD, WARE_PACK_ANIMAL, WARE_TREAT, bringsFood, goodWareOf,
+  WARE_KINDS, WARE_LOAD, WARE_PACK_ANIMAL, WARE_TREAT, bringsFood, callerNow, goodWareOf, readCaller,
 } from "./visitor-state";
-import type { WareKind } from "./visitor-state";
+import type { CallerState, WareKind } from "./visitor-state";
 
 /** Why a caravan left; each has its own line in the log. */
 export type VisitorsLeftReason = "time" | "noStore" | "noWay";
@@ -71,6 +84,11 @@ const GOAL_STOCK = GOAL_KINDS.indexOf("stock");
 
 // ---------------------------------------------------------------------------- the town
 
+/** Whose visit it is. Asked only while there is a visit, or one falls due. */
+function caller(ctx: SimContext): CallerState {
+  return callerNow(ctx.state.visitors) as CallerState;
+}
+
 /** True when a slot holds a sound store on a road that takes some good they buy or bring. */
 function receives(ctx: SimContext, slot: number): boolean {
   const { state, content } = ctx;
@@ -78,11 +96,12 @@ function receives(ctx: SimContext, slot: number): boolean {
   if (b.alive[slot] !== 1 || b.ruin[slot] === RUIN_RUBBLE) return false;
   const storage = kindOf(content, b, slot).storage;
   if (storage === null) return false;
-  const { buys, wares } = state.visitors;
+  const c = caller(ctx);
+  const { buys, wares } = c;
   for (let k = 0; k < buys.length; k += BUY_FIELDS) {
     if (acceptsCategory(storage.accepts, content.goods[buys[k] as number]?.category)) return accessTileOf(ctx, slot) >= 0;
   }
-  const row = goodWareOf(state.visitors);
+  const row = goodWareOf(c);
   return row >= 0 && acceptsCategory(storage.accepts, content.goods[(wares[row + WARE_GOOD_PLUS_ONE] as number) - 1]?.category) && accessTileOf(ctx, slot) >= 0;
 }
 
@@ -99,10 +118,10 @@ function oldestStore(ctx: SimContext): number {
 /** True when the town is fit to be visited today; which store receives them is asked apart. */
 function townIsWell(ctx: SimContext): boolean {
   const { state } = ctx;
-  if (state.thirstMonths > 0 || (state.famineMonths > 0 && !bringsFood(ctx.content, state.visitors))) return false;
+  if (state.thirstMonths > 0 || (state.famineMonths > 0 && !bringsFood(ctx.content, caller(ctx)))) return false;
   const b = state.buildings;
   for (let i = 0; i < b.highWater; i++) if (b.alive[i] === 1 && b.burnDays[i] !== 0) return false;
-  return takeCensus(ctx, census).residents >= (state.visitors.terms[TERM_RESIDENTS] as number);
+  return takeCensus(ctx, census).residents >= (caller(ctx).terms[TERM_RESIDENTS] as number);
 }
 
 // --------------------------------------------------------------------------- the visit
@@ -131,15 +150,16 @@ function walkTo(ctx: SimContext, walker: number, store: number): void {
 function leave(ctx: SimContext, walker: number, reason: VisitorsLeftReason): void {
   const { state } = ctx;
   const v = state.visitors;
+  const c = caller(ctx);
   // A caravan that buys nothing brings no purse, and none grows.
-  let cheapest = v.buys.length === 0 ? 0 : (v.buys[1] as number);
-  for (let k = 0; k < v.buys.length; k += BUY_FIELDS) if ((v.buys[k + 1] as number) < cheapest) cheapest = v.buys[k + 1] as number;
-  if (v.purseNext - v.paid < cheapest) {
-    const more = v.purseNext + (v.terms[TERM_PURSE_STEP] as number);
-    const most = v.terms[TERM_PURSE_MOST] as number;
-    v.purseNext = more < most ? more : v.purseNext > most ? v.purseNext : most;
+  let cheapest = c.buys.length === 0 ? 0 : (c.buys[1] as number);
+  for (let k = 0; k < c.buys.length; k += BUY_FIELDS) if ((c.buys[k + 1] as number) < cheapest) cheapest = c.buys[k + 1] as number;
+  if (c.purseNext - v.paid < cheapest) {
+    const more = c.purseNext + (c.terms[TERM_PURSE_STEP] as number);
+    const most = c.terms[TERM_PURSE_MOST] as number;
+    c.purseNext = more < most ? more : c.purseNext > most ? c.purseNext : most;
   }
-  ctx.events.push({ kind: "visitorsLeft", reason, paid: v.paid, next: v.purseNext });
+  ctx.events.push({ kind: "visitorsLeft", reason, paid: v.paid, next: c.purseNext });
   v.stage = VISIT_LEAVING;
   state.walkers.state[walker] = WALKER_PART;
   sendOnRoute(ctx, walker, state.entryPlusOne - 1, MODE_LAND);
@@ -148,15 +168,16 @@ function leave(ctx: SimContext, walker: number, reason: VisitorsLeftReason): voi
 /** What they carry for the stores this time. The gift of the first load goes in at once, whole or not at all: a town without room for it gets it on a later visit. Returns its units. */
 function unload(ctx: SimContext): number {
   const v = ctx.state.visitors;
-  const row = goodWareOf(v);
+  const c = caller(ctx);
+  const row = goodWareOf(c);
   if (row < 0) return 0;
-  v.loadLeft = v.wares[row + WARE_LOAD] as number;
-  const good = (v.wares[row + WARE_GOOD_PLUS_ONE] as number) - 1;
-  const gift = v.wares[row + WARE_GIFT] as number;
-  if (v.giftGiven !== 0 || gift === 0 || roomInStores(ctx, good) < gift) return 0;
+  v.loadLeft = c.wares[row + WARE_LOAD] as number;
+  const good = (c.wares[row + WARE_GOOD_PLUS_ONE] as number) - 1;
+  const gift = c.wares[row + WARE_GIFT] as number;
+  if (c.giftGiven !== 0 || gift === 0 || roomInStores(ctx, good) < gift) return 0;
   putIntoStores(ctx, good, gift);
   v.loadLeft -= gift;
-  v.giftGiven = 1;
+  c.giftGiven = 1;
   return gift;
 }
 
@@ -184,23 +205,27 @@ function standing(ctx: SimContext, walker: number, today: number): void {
   }
   v.stage = VISIT_STANDING;
   if (v.lastDay > 0) return;
-  v.lastDay = today + (v.terms[TERM_STAY_DAYS] as number) - 1;
-  v.purse = v.purseNext;
+  const c = caller(ctx);
+  v.lastDay = today + (c.terms[TERM_STAY_DAYS] as number) - 1;
+  v.purse = c.purseNext;
   v.paid = 0;
   const gift = unload(ctx);
   ctx.events.push({ kind: "visitorsArrived", id: v.walkerPlusOne - 1, store: v.storePlusOne - 1, purse: v.purse, lastDay: v.lastDay, gift });
 }
 
-/** True on the first day of a month in which a visit falls due. */
-function visitFallsDue(ctx: SimContext): boolean {
-  const v = ctx.state.visitors;
+/** On the first day of a month in which a visit falls due: whose, as an index into the callers; else -1. No month belongs to two. */
+function whoFallsDue(ctx: SimContext): number {
+  const { callers } = ctx.state.visitors;
   const date = dateAtTick(ctx.content.calendar, ctx.state.tick);
-  if (date.dayIndex !== 0) return false;
+  if (date.dayIndex !== 0) return -1;
   const year = date.yearIndex + 1;
-  const firstYear = v.terms[TERM_FROM_YEAR] as number;
-  if (year < firstYear || (year === firstYear && date.monthIndex < (v.terms[TERM_FROM_MONTH] as number))) return false;
-  for (let i = 0; i < v.months.length; i++) if (v.months[i] === date.monthIndex) return true;
-  return false;
+  for (let n = 0; n < callers.length; n++) {
+    const { terms, months } = callers[n] as CallerState;
+    const firstYear = terms[TERM_FROM_YEAR] as number;
+    if (year < firstYear || (year === firstYear && date.monthIndex < (terms[TERM_FROM_MONTH] as number))) continue;
+    for (let i = 0; i < months.length; i++) if (months[i] === date.monthIndex) return n;
+  }
+  return -1;
 }
 
 /** "visitors.day": see the header. The only place where the stage of a visit changes. */
@@ -212,20 +237,27 @@ function visitorsDay(ctx: SimContext): void {
     v.treatMood = 0;
     v.treatUntil = 0;
   }
-  if (v.terms.length === 0) return;
+  if (v.callers.length === 0) return;
   const walker = v.walkerPlusOne === 0 ? -1 : resolveId(state.walkers, v.walkerPlusOne - 1);
   if (state.missionStatus === MISSION_LOST || state.missionStatus === MISSION_MOVED_ON) {
     if (walker >= 0) despawnWalker(ctx, walker);
     over(ctx);
+    v.nextPlusOne = 0;
     return;
   }
   const today = dayOfTick(content, state.tick);
-  if (v.stage === VISIT_NONE && visitFallsDue(ctx)) {
+  const due = whoFallsDue(ctx);
+  const next = v.nextPlusOne > 0 ? v.nextPlusOne - 1 : due;
+  if (v.stage === VISIT_NONE && next >= 0) {
     v.stage = VISIT_DUE;
     v.sinceDay = today;
+    v.turn = next;
+    v.nextPlusOne = 0;
   }
+  // Another is here, or before them: they wait outside.
+  if (due >= 0 && v.stage !== VISIT_NONE && due !== v.turn) v.nextPlusOne = due + 1;
   if (v.stage === VISIT_DUE) {
-    if (today - v.sinceDay >= (v.terms[TERM_WAIT_DAYS] as number)) {
+    if (today - v.sinceDay >= (caller(ctx).terms[TERM_WAIT_DAYS] as number)) {
       over(ctx);
       return;
     }
@@ -233,7 +265,7 @@ function visitorsDay(ctx: SimContext): void {
     if (entry < 0 || !townIsWell(ctx)) return;
     const store = oldestStore(ctx);
     if (store < 0) return;
-    const drover = spawnWalker(ctx, v.terms[TERM_WALKER] as number, -1, entry, 0);
+    const drover = spawnWalker(ctx, caller(ctx).terms[TERM_WALKER] as number, -1, entry, 0);
     if (drover < 0) return;
     v.walkerPlusOne = idOfSlot(state.walkers, drover) + 1;
     walkTo(ctx, drover, store);
@@ -242,11 +274,48 @@ function visitorsDay(ctx: SimContext): void {
   if (v.stage === VISIT_NONE) return;
   if (walker < 0) {
     // Off the map: home, or no way led to the store.
-    if (v.stage === VISIT_COMING) ctx.events.push({ kind: "visitorsLeft", reason: v.lastDay > 0 ? "noStore" : "noWay", paid: v.paid, next: v.purseNext });
+    if (v.stage === VISIT_COMING) ctx.events.push({ kind: "visitorsLeft", reason: v.lastDay > 0 ? "noStore" : "noWay", paid: v.paid, next: caller(ctx).purseNext });
     over(ctx);
     return;
   }
   if (v.stage !== VISIT_LEAVING && state.walkers.state[walker] === WALKER_STAND) standing(ctx, walker, today);
+}
+
+// ------------------------------------------------------------------------ a second caller
+
+/** What this mission says of the caravan from a later one, or null: it names none, or its caravan calls here already. */
+function newcomer(ctx: SimContext, from: string): VisitorsDef | null {
+  const { state, content } = ctx;
+  const mission = content.missions.find((entry) => entry.id === state.missionId);
+  const terms = mission?.laterVisitors.find((entry) => entry.from === from) ?? null;
+  if (terms === null || state.visitors.callers.some((c) => c.terms[TERM_WALKER] === terms.walker)) return null;
+  return terms;
+}
+
+/** Null when the caravan of that mission's town could be admitted now. Shared with the view. */
+export function checkAdmit(ctx: SimContext, from: string): Failure | null {
+  const { missionStatus } = ctx.state;
+  if (missionStatus !== MISSION_GOVERNING && missionStatus !== MISSION_MOVED_ON) return fail("reject.mission.notWon", -1, -1);
+  return newcomer(ctx, from) === null ? fail("reject.visitors.admitted", -1, -1) : null;
+}
+
+/** "admitVisitors": see "A second caller" in the header. */
+export function admitVisitors(ctx: SimContext, cmd: AdmitVisitorsCommand): Failure | null {
+  const refused = checkAdmit(ctx, cmd.from);
+  if (refused !== null) return refused;
+  const { state, content } = ctx;
+  const v = state.visitors;
+  const terms = newcomer(ctx, cmd.from) as VisitorsDef;
+  const newOne = readCaller(content, terms, dateAtTick(content.calendar, state.tick).yearIndex);
+  for (let n = 0; n < v.callers.length; n++) {
+    const old = v.callers[n] as CallerState;
+    old.months = old.months.filter((month) => !newOne.months.includes(month));
+  }
+  v.callers.push(newOne);
+  v.nextPlusOne = v.callers.length;
+  if (state.missionStatus === MISSION_MOVED_ON) governOn(state);
+  ctx.events.push({ kind: "visitorsAdmitted", from: cmd.from, walkerKind: terms.walker, month: newOne.months[0] as number });
+  return null;
 }
 
 export const visitorsDaySystem: SystemDef<SimContext> = { id: "visitors.day", cadence: "daily", staggered: false, run: visitorsDay };
@@ -351,27 +420,28 @@ export function offerOf(ctx: SimContext): VisitorOffer {
   const v = state.visitors;
   const residents = takeCensus(ctx, census).residents;
   const each = content.housing.foodResidentsPerUnitMonth;
+  const { buys: wanted, wares } = caller(ctx);
   const sells: OfferSell[] = [];
-  for (let k = 0; k < v.buys.length; k += BUY_FIELDS) {
-    const good = v.buys[k] as number;
+  for (let k = 0; k < wanted.length; k += BUY_FIELDS) {
+    const good = wanted[k] as number;
     const eats = content.goods[good]?.category === "food" ? residents * (monthsToHarvest(ctx) + 1) : 0;
     sells.push({
-      good, price: v.buys[k + 1] as number, inStore: unitsInStores(ctx, good),
+      good, price: wanted[k + 1] as number, inStore: unitsInStores(ctx, good),
       eaten: ((eats + each - 1) / each) | 0, goal: wantedByGoals(ctx, good), question: wantedByQuestion(ctx, good),
     });
   }
   const buys: OfferBuy[] = [];
   const hands = handsOfYard(ctx);
-  for (let k = 0; k < v.wares.length; k += WARE_FIELDS) {
-    const kind = v.wares[k] as number;
-    const treats = v.wares[k + 2] as number;
+  for (let k = 0; k < wares.length; k += WARE_FIELDS) {
+    const kind = wares[k] as number;
+    const treats = wares[k + 2] as number;
     const without = residents - (v.treated < residents ? v.treated : residents);
-    const good = (v.wares[k + WARE_GOOD_PLUS_ONE] as number) - 1;
+    const good = (wares[k + WARE_GOOD_PLUS_ONE] as number) - 1;
     const room = kind === WARE_GOOD ? roomInStores(ctx, good) : 0;
     buys.push({
-      ware: WARE_KINDS[kind] as WareKind, price: v.wares[k + 1] as number,
+      ware: WARE_KINDS[kind] as WareKind, price: wares[k + 1] as number,
       room: kind === WARE_TREAT ? ((without + treats - 1) / treats) | 0 : kind === WARE_GOOD ? (room < v.loadLeft ? room : v.loadLeft) : freeYards(ctx),
-      residents: treats, mood: v.wares[k + 3] as number, days: v.wares[k + 4] as number,
+      residents: treats, mood: wares[k + 3] as number, days: wares[k + 4] as number,
       handsWithout: kind === WARE_PACK_ANIMAL ? hands.without : 0, handsWith: kind === WARE_PACK_ANIMAL ? hands.without - hands.saved : 0,
       good, load: kind === WARE_GOOD ? v.loadLeft : 0, need: kind === WARE_GOOD ? foodLacked(ctx, residents) : 0,
     });

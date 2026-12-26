@@ -488,16 +488,20 @@ export function checkContinue(state: SimState, choice: "stayAndGovern" | "moveOn
   return fail("reject.mission.notWon", -1, -1);
 }
 
+/** The steward governs on: the city is kept, with no goals. */
+export function governOn(state: SimState): void {
+  state.missionStatus = MISSION_GOVERNING;
+  state.goals = new Int32Array(0);
+  state.goalsMet = 0;
+}
+
 /** The player's answer to the victory: stay and govern, or move on (FR-MISS-05). */
 export function continueMission(ctx: SimContext, cmd: ContinueMissionCommand): Failure | null {
   const state = ctx.state;
   const refused = checkContinue(state, cmd.choice);
   if (refused !== null) return refused;
   if (cmd.choice === "stayAndGovern") {
-    state.missionStatus = MISSION_GOVERNING;
-    // Staying keeps the city with no goals.
-    state.goals = new Int32Array(0);
-    state.goalsMet = 0;
+    governOn(state);
   } else {
     state.missionStatus = MISSION_MOVED_ON;
   }

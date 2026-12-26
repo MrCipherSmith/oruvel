@@ -53,7 +53,7 @@ describe("shipped content", () => {
     expect(content.roads.map((r) => r.id)).toEqual(["road_dirt", "road_paved"]);
     // Kernel kinds first, in their file's order; kinds of the rule documents after them.
     expect(content.buildings.map((b) => b.id)).toEqual(["well", "watch_post", "house_lot", "granary", "food_stall", "flood_plot"]);
-    expect(content.walkers.kinds.map((w) => w.id)).toEqual(["warden", "vendor", "carter", "buyer", "migrant_family", "leaving_family", "field_hand", "drover"]);
+    expect(content.walkers.kinds.map((w) => w.id)).toEqual(["warden", "vendor", "carter", "buyer", "migrant_family", "leaving_family", "field_hand", "drover", "soku_carter"]);
     expect(content.buildings.find((b) => b.id === "granary")).toMatchObject({ w: 2, h: 3, patrol: null });
     const post = content.buildings.find((b) => b.id === "watch_post");
     expect(content.walkers.kinds[post?.patrol?.walkerKind ?? -1]?.id).toBe("warden");

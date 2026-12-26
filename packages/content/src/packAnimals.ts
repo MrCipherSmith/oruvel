@@ -16,7 +16,7 @@ export interface PackYard {
   readonly look: number;
 }
 
-export const PACK_LOADS = ["jars", "sacks"] as const;
+export const PACK_LOADS = ["jars", "sacks", "pots"] as const;
 export type PackLoad = (typeof PACK_LOADS)[number];
 
 export interface PackAnimalsDef {

@@ -124,6 +124,7 @@ export class PackAnimals {
     this.loaded = {
       jars: [host.body("people:donkey", donkey.loaded.jars.full), host.body("people:donkey-far", donkey.loaded.jars.simple)],
       sacks: [host.body("people:donkey-sacks", donkey.loaded.sacks.full), host.body("people:donkey-sacks-far", donkey.loaded.sacks.simple)],
+      pots: [host.body("people:donkey-pots", donkey.loaded.pots.full), host.body("people:donkey-pots-far", donkey.loaded.pots.simple)],
     };
     this.bare = [host.body("people:donkey-bare", donkey.bare.full), host.body("people:donkey-bare-far", donkey.bare.simple)];
     this.leads = host.prop("people:donkey-lead", leadRope());

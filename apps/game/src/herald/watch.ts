@@ -82,7 +82,7 @@
 // a crop whose road is at fault (`harvestStuck.<cause>`): each card counts one cause only.
 
 import { loadViewSigns, SIGN_KINDS, type BuildingKindDef, type ContentDb, type SignKind, type TextKey } from "@rc/content";
-import { RUIN_RUBBLE } from "@rc/sim-core";
+import { RUIN_RUBBLE, quoteDeal } from "@rc/sim-core";
 import type { BuildingReport, HouseNeed, SimEvent, SimView, TownWant } from "@rc/sim-core";
 import type { SignLine, TextParam, TextParams } from "@rc/ui";
 
@@ -91,6 +91,7 @@ import { lacksNow, needWords } from "../guide/needWords";
 import { spoilerOf } from "../guide/spoils";
 import { signKinds } from "../guide/signWords";
 import { callerOf } from "../guide/visitors";
+import type { HomeTown } from "./homeLines";
 import { createGroundwater, freeRoom, harvestMonthKey, houseSupply, span, storesFood, townFacts, waterReach } from "../guide/townFacts";
 import { WANT_LACKS, whatIsMissing } from "../lost/missing";
 import { craftWords } from "../refbook/craftFacts";
@@ -134,8 +135,8 @@ export interface TownWatchOptions {
   readonly view: SimView;
   readonly content: ContentDb;
   readonly tunables?: Partial<WatchTunables>;
-  /** The line from home that the caravan of the player's own town brings, asked once for each visit (homeLines.ts). */
-  readonly homeLine?: () => TextParam;
+  /** The line from home that the caravan of a town of the player's own brings, asked once for each visit (homeLines.ts). */
+  readonly homeLine?: (from: HomeTown) => TextParam;
 }
 
 const FP_ONE = 1024;
@@ -596,11 +597,21 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           const visit = view.mission.visitors();
           // Whoever brings bread says first whether the town needs any: nobody has to open the shop out of duty.
           const bread = visit?.offer?.buys.find((ware) => ware.ware === "good");
-          const state = caller === "" ? "" : event.gift > 0 ? ".gift" : (bread?.need ?? 0) > 0 ? ".need" : ".enough";
+          // The other way round where they come for ours: is there any to spare?
+          const { offer } = visit ?? {};
+          const spare = offer != null && quoteDeal(offer, [], []).sells.some((sell) => sell.all > 0);
+          const state = caller === "" ? "" : caller === ".soku" ? (spare ? ".spare" : ".none") : event.gift > 0 ? ".gift" : (bread?.need ?? 0) > 0 ? ".need" : ".enough";
           out.push(withPlace({
             topic: "caravan.here", severity: "notice", textKey: `herald.caravan.here${caller}`, adviceKey: `herald.caravan.here${caller}.advice${state}`,
-            adviceParams: { days: span("days", visit?.daysLeft ?? 0), ...(caller === "" ? {} : { home: options.homeLine?.() ?? "", gift: event.gift }) },
+            adviceParams: { days: span("days", visit?.daysLeft ?? 0), ...(caller === "" ? {} : { home: options.homeLine?.(caller) ?? "", gift: event.gift }) },
           }, placeOfId(event.store)));
+          break;
+        }
+        case "visitorsAdmitted": {
+          const months = view.mission.callers();
+          const month = (index: number): TextParam => ({ key: content.calendar.months[index]?.nameKey ?? "book.val.none" });
+          const other = months.find((one) => one.walkerKind !== event.walkerKind)?.months[0] ?? -1;
+          out.push({ topic: "caravan.road", severity: "notice", textKey: "herald.caravan.road.soku", adviceKey: "herald.caravan.road.soku.advice", adviceParams: { month: month(event.month), other: month(other) } });
           break;
         }
         case "visitorsTraded": {
@@ -612,7 +623,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           out.push({
             // As weighty as "they are here", so that the newest of the two is on top of the caravan's card.
             topic: "caravan.traded", severity: "notice", textKey: `herald.caravan.traded.${event.sold === 0 ? "bought" : event.bought === 0 ? "sold" : "both"}`,
-            textParams: { units: event.units, sold: event.sold, bought: event.bought }, ...(got === null ? {} : { adviceKey: `herald.caravan.got.${got}` }),
+            textParams: { units: event.units, sold: event.sold, bought: event.bought }, ...(got === null ? {} : { adviceKey: got === "treat" && callerOf(content, view).words === ".soku" ? "herald.caravan.got.treat.soku" : `herald.caravan.got.${got}` }),
           });
           break;
         }

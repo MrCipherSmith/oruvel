@@ -17,6 +17,7 @@ import { AUTOSAVE_TUNABLES, createAutosaver } from "./autosave";
 import { CAMPAIGN, FIRST_MISSION, SECOND_MISSION, missionAfter, missionNames, noteTown, noteWin, offeredMissions, readTown, readWon, townNoteOf, victoryLetterOf } from "./campaign";
 import { createFloodOutlook } from "./guide/floodOutlook";
 import { createGuidance } from "./guide/guidance"; // guidance
+import { callersToAdmit } from "./guide/visitors";
 import { createSignPointer } from "./guide/signPointer"; // signs over buildings
 import { closesLetter } from "./guide/letterKeys";
 import {
@@ -127,7 +128,7 @@ export interface GameDebug {
   /** The Council's question of the year, and how the ones before it ended. */
   readonly question: { readonly open: CouncilQuestionAnswer | null; readonly met: number; readonly missed: number; readonly declined: number };
   /** The caravan in the town and what is left of a treat of theirs (D_visiting_caravan). */
-  readonly caravan: { readonly here: ReturnType<SimView["mission"]["visitors"]>; readonly treat: ReturnType<SimView["mission"]["treat"]> };
+  readonly caravan: { readonly here: ReturnType<SimView["mission"]["visitors"]>; readonly treat: ReturnType<SimView["mission"]["treat"]>; readonly callers: ReturnType<SimView["mission"]["callers"]> };
   readonly fewMonthsLeft: number;
   readonly ending: EndingState;
   /** Autosaves written since the page was opened. */
@@ -477,7 +478,9 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   const townMood = createTownMood(cityView, content, loadMusic().rule);
   // --- guidance (the Herald, the "what next" line, the Council's letter, house needs): begin ---
   const speedCaps = hotkeyCaps(isMac);
-  const homeNote = mission.id === SECOND_MISSION ? await readTown(start.storage, FIRST_MISSION).catch(() => null) : null;
+  /** The player's other town, whose caravan calls here and speaks of it. */
+  const homeTown = mission.id === SECOND_MISSION ? FIRST_MISSION : mission.id === FIRST_MISSION ? SECOND_MISSION : null;
+  const homeNote = homeTown === null ? null : await readTown(start.storage, homeTown).catch(() => null);
   const guidance = createGuidance({
     homeNote,
     view: cityView, content, mission, loop, clock: browserClock, continued, saved: savedUi?.["guidance"],
@@ -584,7 +587,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     // The town's own terms: a town from an older save keeps those it was founded on (D_council_pays_for_deeds).
     terms: () => ({
       startFunds: cityView.start.startFunds, debtLimit: cityView.city().debtLimit, debtSelective: cityView.mission.debtSelective,
-      rescueGift: cityView.mission.rescueGiftWaiting, steps: cityView.mission.councilSteps(), questions: cityView.mission.questions.any,
+      rescueGift: cityView.mission.rescueGiftWaiting, steps: cityView.mission.councilSteps(), questions: cityView.mission.questions.any, callers: cityView.mission.callers(),
     }) }));
   // The overview of the valley and the map's layers.
   const caps = hotkeyCaps(isMac);
@@ -831,7 +834,14 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     // The next town's files are on their way while the player reads the letter.
     if (next !== null) void loadMission(next.id).catch(() => undefined);
   });
+  // The caravans of the towns won later call on this one once it is won too (D_soku_bend_caravan). The notes are read, no other save is.
+  const admitCallers = async (): Promise<void> => {
+    if (mission.laterVisitors.length === 0) return;
+    for (const from of callersToAdmit(mission, cityView, await readWon(start.storage))) loop.enqueue({ kind: "admitVisitors", from });
+  };
+  void admitCallers().catch((error: unknown) => console.error(error));
   loop.onEvent("missionContinued", (event) => {
+    if (event.choice !== "moveOn") void admitCallers().catch((error: unknown) => console.error(error));
     if (event.choice !== "moveOn" || next === null) return;
     // Not inside the step that took the answer: the interface hears of it first.
     window.setTimeout(() => void session.leaveFor({ kind: "new", mission: next.id }).catch(halt), 0);
@@ -1157,7 +1167,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       get missionStatus() { return cityView.mission.status; },
       get townStage() { return cityView.trouble.stage; },
       get question() { return { open: cityView.mission.question(), ...cityView.mission.questions }; },
-      get caravan() { return { here: cityView.mission.visitors(), treat: cityView.mission.treat() }; },
+      get caravan() { return { here: cityView.mission.visitors(), treat: cityView.mission.treat(), callers: cityView.mission.callers() }; },
       get fewMonthsLeft() { return cityView.trouble.fewMonthsLeft; },
       get ending() { return ending.state; },
       get savesWritten() { return savesWritten; },

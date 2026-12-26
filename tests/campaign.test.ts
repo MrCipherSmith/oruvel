@@ -18,6 +18,15 @@ describe("the campaign's missions", () => {
     expect(missionNames("m09")).toBeNull();
   });
 
+  it("name only later missions as the ones whose towns send a caravan back (D_soku_bend_caravan)", async () => {
+    for (const [index, listed] of CAMPAIGN.entries()) {
+      const later = CAMPAIGN.slice(index + 1).map((mission) => mission.id);
+      const mission = (await loadContentFor(listed.id)).missions.find((found) => found.id === listed.id);
+      expect(mission?.laterVisitors.map((terms) => terms.from)).toEqual(listed.id === FIRST_MISSION ? [SECOND_MISSION] : []);
+      for (const { from } of mission?.laterVisitors ?? []) expect(later).toContain(from);
+    }
+  });
+
   it("follow one another, and the last has none after it", () => {
     expect(missionAfter(FIRST_MISSION)?.id).toBe(SECOND_MISSION);
     expect(missionAfter(SECOND_MISSION)).toBeNull();

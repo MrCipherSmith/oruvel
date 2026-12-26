@@ -325,6 +325,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
   function letter(view: SimView): Wish {
     if (plan.questions === undefined && plan.trade === undefined) return NOTHING;
     if (view.mission.canContinue("stayAndGovern") === null) return order({ kind: "continueMission", choice: "stayAndGovern" });
+    if (plan.admit !== undefined && view.mission.canAdmit(plan.admit) === null) return order({ kind: "admitVisitors", from: plan.admit });
     if (plan.questions === undefined) return NOTHING;
     const open = view.mission.question();
     if (open === null || open.taken) return NOTHING;

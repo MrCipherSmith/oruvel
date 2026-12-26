@@ -51,6 +51,7 @@ const trade = (barley: number, jars = 0, donkeys = 0): Command => ({
 });
 const line = (view: SimView): number => view.ledger().lines.find((entry) => entry.line === "ledger.trade")?.thisYear ?? Number.NaN;
 type Doc = ReturnType<Town["sim"]["serialize"]>;
+const caller = (doc: Doc): Doc["systems"]["visitors"]["callers"][number] => doc.systems.visitors.callers[0] as Doc["systems"]["visitors"]["callers"][number];
 /** The same town with some of its saved numbers changed. */
 const changed = (town: Town, change: (doc: Doc) => void): Town => {
   const doc = town.sim.serialize();
@@ -146,7 +147,7 @@ describe("when the caravan comes", () => {
     expect(visit(razed)?.stage).toBe("coming");
     const small = foundTown(mission({ residents: 5000 }));
     small.run(monthStart("stalk") + DAYS_PER_MONTH * TICKS_PER_DAY + 1);
-    expect(small.sim.serialize().systems.visitors.numbers).toMatchObject({ stage: 0, purseNext: 150 });
+    expect(small.sim.serialize().systems.visitors).toMatchObject({ callers: [{ purseNext: 150 }], numbers: { stage: 0 } });
     expect(small.eventsOf("visitorsLeft")).toEqual([]);
   });
 
@@ -207,7 +208,7 @@ describe("when the caravan comes", () => {
   it("does not come to a city that is not held to a purse, nor in a mission without visitors", () => {
     for (const def of [{ ...sandboxMission("fair"), visitors: (mission() as unknown as { visitors: object }).visitors } as unknown as MissionDef, strictMission(900)]) {
       const town = townOf(createSim(content, valley(20, 6, 14), def, 11));
-      expect(town.sim.serialize().systems.visitors.terms).toHaveLength(0);
+      expect(town.sim.serialize().systems.visitors.callers).toHaveLength(0);
       expect(town.order(trade(1))).toEqual(["reject.visitors.none"]);
     }
   });
@@ -313,7 +314,7 @@ describe("their purse", () => {
   });
 
   it("stops at its most", () => {
-    const town = changed(visited(600), (doc) => { doc.systems.visitors.numbers.purseNext = 280; doc.systems.visitors.numbers.purse = 280; });
+    const town = changed(visited(600), (doc) => { caller(doc).purseNext = 280; doc.systems.visitors.numbers.purse = 280; });
     expect(town.order(trade(93))).toEqual([]);
     until(town, () => visit(town)?.stage === "leaving");
     expect(town.eventsOf("visitorsLeft")).toMatchObject([{ paid: 279, next: 300 }]);
@@ -457,8 +458,8 @@ describe("the visit in a save", () => {
     const town = visited(10);
     const broken: ((doc: Doc) => void)[] = [
       (doc) => { doc.systems.visitors.numbers.stage = 9; },
-      (doc) => { doc.systems.visitors.terms = new Int32Array(3); },
-      (doc) => { doc.systems.visitors.buys[0] = 9999; },
+      (doc) => { caller(doc).terms = new Int32Array(3); },
+      (doc) => { caller(doc).buys[0] = 9999; },
       (doc) => { doc.systems.visitors.wareKinds = ["treat", "elephant"]; },
       (doc) => { (doc.buildings.columns["packAnimal"] as Uint8Array)[townSlot(town, TOWN.post)] = 1; },
     ];

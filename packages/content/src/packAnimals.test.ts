@@ -15,10 +15,10 @@ describe("the table of pack animals", () => {
     for (const id of Object.keys(yards)) expect(buildings, id).toContain(id);
   });
 
-  it("tells the two callers apart by what their donkeys carry", () => {
-    expect(loadPackAnimals().loads).toEqual({ drover: "jars", naveth_carter: "sacks" });
+  it("tells the three callers apart by what their donkeys carry", () => {
+    expect(loadPackAnimals().loads).toEqual({ drover: "jars", naveth_carter: "sacks", soku_carter: "pots" });
     expect(() => compilePackAnimals({ ...raw, loads: { drover: "jars" } })).toThrow("what they carry");
-    expect(() => compilePackAnimals({ ...raw, loads: { drover: "jars", naveth_carter: "stones" } })).toThrow("naveth_carter");
+    expect(() => compilePackAnimals({ ...raw, loads: { drover: "jars", naveth_carter: "stones", soku_carter: "pots" } })).toThrow("naveth_carter");
   });
 
   it("refuses a missing note, unknown keys and a place without numbers", () => {

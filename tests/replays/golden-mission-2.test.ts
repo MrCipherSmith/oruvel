@@ -67,7 +67,7 @@ describe("golden replay: the first order of mission 2", () => {
     expect(line("ledger.wages")).toBeLessThan(0);
     expect(view.goodsBook().some((row) => content.goods[row.good]?.id === "baskets" && row.stored + row.made > 0)).toBe(true);
     // The caravan from Naveth has called in Sprout and in Thresh, and its first sack was a gift (D_naveth_caravan).
-    expect(sim.serialize().systems.visitors.numbers).toMatchObject({ giftGiven: 1 });
+    expect(sim.serialize().systems.visitors.callers[0]).toMatchObject({ giftGiven: 1 });
     expect(sim.debugCheck()).toEqual([]);
   });
 

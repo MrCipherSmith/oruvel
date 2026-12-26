@@ -43,6 +43,8 @@ const bread = (town: Town): VisitorOffer["buys"][number] => offer(town).buys[0] 
 const buy = (units: number): Command => ({ kind: "tradeWithVisitors", sell: [], buy: [{ ware: "good", units }] }) as Command;
 const inGranary = (town: Town): number => town.view.buildings.stock(townSlot(town, TOWN.granary), BARLEY);
 type Doc = ReturnType<Town["sim"]["serialize"]>;
+/** The caravan of the mission itself, as a save holds it. */
+const first = (doc: Doc): Doc["systems"]["visitors"]["callers"][number] => doc.systems.visitors.callers[0] as Doc["systems"]["visitors"]["callers"][number];
 const changed = (town: Town, change: (doc: Doc) => void): Town => {
   const doc = town.sim.serialize();
   change(doc);
@@ -85,7 +87,7 @@ describe("the terms", () => {
     expect(shipped).toMatchObject({ fromYear: 2, fromMonth: month("sprout"), months: [month("sprout"), month("thresh")], waitDays: 24, stayDays: 48, residents: 50, buys: [], purseMost: 0 });
     expect(shipped?.wares).toEqual([{ ...BREAD, good: content2.goods.findIndex((good) => good.id === "barley") }]);
     const town = townOf(createSim(content2, valley(20, 6, 14), { ...mission2(), visitors: shipped } as unknown as MissionDef, 11), content2);
-    const { terms, months, buys, wares } = town.sim.serialize().systems.visitors;
+    const { terms, months, buys, wares } = first(town.sim.serialize());
     expect([terms.length, Array.from(months), buys.length, wares.length]).toEqual([8, [4, 8], 0, 8]);
     expect(content2.walkers.kinds[town.view.mission.caller()]?.id).toBe("naveth_carter");
     // Another town, and one without a purse, are called on by nobody.
@@ -199,7 +201,7 @@ describe("whom it calls on", () => {
     const cases: [string, Town][] = [
       ["thirst", changed(base, (doc) => { doc.city.townStood = 1; doc.city.thirstMonths = 1; })],
       ["fire", changed(base, (doc) => { (doc.buildings.columns["burnDays"] as Uint8Array)[townSlot(base, TOWN.post)] = 3; })],
-      ["small", changed(base, (doc) => { (doc.systems.visitors.terms)[4] = 5000; })],
+      ["small", changed(base, (doc) => { first(doc).terms[4] = 5000; })],
       ["no granary", razed],
     ];
     for (const [what, town] of cases) {
@@ -235,8 +237,8 @@ describe("a save", () => {
       return loadSim(content, one);
     };
     expect(broken((one) => { one.systems.visitors.numbers["loadLeft"] = 61; })).toThrow();
-    expect(broken((one) => { one.systems.visitors.numbers["giftGiven"] = 2; })).toThrow();
-    expect(broken((one) => { one.systems.visitors.wares[5] = 0; })).toThrow();
-    expect(broken((one) => { one.systems.visitors.wares[7] = 61; })).toThrow();
+    expect(broken((one) => { first(one).giftGiven = 2; })).toThrow();
+    expect(broken((one) => { first(one).wares[5] = 0; })).toThrow();
+    expect(broken((one) => { first(one).wares[7] = 61; })).toThrow();
   });
 });

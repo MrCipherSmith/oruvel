@@ -13,7 +13,7 @@ import { movePoint } from "./rig.js";
 const set = buildFigures();
 const { table, donkey } = set;
 const forms: readonly (readonly [string, SkinnedGeometry])[] = [
-  ["jars", donkey.loaded.jars.full], ["jars, simple", donkey.loaded.jars.simple], ["sacks", donkey.loaded.sacks.full], ["sacks, simple", donkey.loaded.sacks.simple], ["bare", donkey.bare.full], ["bare, simple", donkey.bare.simple],
+  ["jars", donkey.loaded.jars.full], ["jars, simple", donkey.loaded.jars.simple], ["sacks", donkey.loaded.sacks.full], ["sacks, simple", donkey.loaded.sacks.simple], ["pots", donkey.loaded.pots.full], ["pots, simple", donkey.loaded.pots.simple], ["bare", donkey.bare.full], ["bare, simple", donkey.bare.simple],
 ];
 const { walk, stand } = donkey;
 
@@ -46,7 +46,7 @@ describe("the pack donkey", () => {
   });
 
   it("keeps the budget of a figure, and is about half of it from afar", () => {
-    for (const { full, simple } of [donkey.loaded.jars, donkey.loaded.sacks, donkey.bare]) {
+    for (const { full, simple } of [donkey.loaded.jars, donkey.loaded.sacks, donkey.loaded.pots, donkey.bare]) {
       expect(full.triangles).toBeLessThan(620);
       expect(simple.triangles).toBeLessThan(full.triangles * 0.63);
     }

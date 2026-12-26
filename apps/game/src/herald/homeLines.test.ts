@@ -1,11 +1,11 @@
-// Which line from home the caravan from Naveth brings (D_naveth_caravan).
+// Which line from home the caravan of the player's other town brings (D_naveth_caravan, D_soku_bend_caravan).
 import { describe, expect, it } from "vitest";
 
-import { createHomeLines } from "./homeLines";
+import { createHomeLines, type HomeTown } from "./homeLines";
 
 const NOTE = { year: 4, residents: 512 };
-const hear = (lines: ReturnType<typeof createHomeLines>, times: number): string[] =>
-  Array.from({ length: times }, () => ((lines.next() as { key: string }).key).replace("herald.caravan.home.", ""));
+const hear = (lines: ReturnType<typeof createHomeLines>, times: number, from: HomeTown = ".naveth"): string[] =>
+  Array.from({ length: times }, () => ((lines.next(from) as { key: string }).key).replace("herald.caravan.home.", ""));
 const ALL = ["barley", "baskets", "granary", "mosquitoes", "regards", "residents", "year"];
 
 describe("the line from home", () => {
@@ -26,7 +26,17 @@ describe("the line from home", () => {
     expect(new Set(hear(createHomeLines(3, null, null), 12))).toEqual(new Set(["barley", "granary", "mosquitoes", "regards"]));
     expect(new Set(hear(createHomeLines(3, null, { year: 4, residents: null }), 12))).toEqual(new Set(["barley", "granary", "mosquitoes", "regards", "year"]));
     const lines = createHomeLines(3, { told: [1, 2, 3, 4, 7] }, NOTE);
-    expect(lines.next()).toEqual({ key: "herald.caravan.home.residents", params: { count: 512 } });
+    expect(lines.next(".naveth")).toEqual({ key: "herald.caravan.home.residents", params: { count: 512 } });
+  });
+
+  it("the people of each town tell their own, and one town's lines do not use up the other's", () => {
+    const lines = createHomeLines(5, null, NOTE);
+    const soku = ["began", "clay", "count", "reeds", "regards", "residents", "year"].map((name) => `soku.${name}`);
+    expect(hear(lines, 7, ".soku").sort()).toEqual(soku);
+    expect(hear(lines, 6).sort()).toEqual(ALL.filter((name) => name !== "baskets"));
+    const again = hear(lines, 14, ".soku");
+    for (const from of [0, 7]) expect(again.slice(from, from + 7).sort()).toEqual(soku);
+    expect(new Set(hear(createHomeLines(3, null, null), 12, ".soku"))).toEqual(new Set(soku.slice(0, 5)));
   });
 
   it("goes on from what was kept, with the note the town was given first, and starts anew from anything else", () => {

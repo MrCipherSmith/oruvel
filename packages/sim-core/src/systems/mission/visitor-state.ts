@@ -1,11 +1,18 @@
-// The state of the caravans that visit a town (systems/mission/visitors.ts; decision
-// D_visiting_caravan, D_naveth_caravan), with everything that keeps it: how it starts, how it is saved, read back
-// and hashed (docs/state-field-checklist.md). It is one section of the state and of the save
-// document (`systems.visitors`), so that a mission without visitors carries an empty one and the
-// shared lists of the city do not grow with it.
+// The state of the caravans that visit a town (systems/mission/visitors.ts; decisions
+// D_visiting_caravan, D_naveth_caravan, D_soku_bend_caravan), with everything that keeps it: how it starts,
+// how it is saved, read back and hashed (docs/state-field-checklist.md). It is one section of the state and
+// of the save document (`systems.visitors`), so that a mission without visitors carries an empty one and
+// the shared lists of the city do not grow with it.
 //
-// A new number is added to VISITOR_NUMBERS: it is then saved, checked and hashed. The four lists
-// (`terms`, `months`, `buys`, `wares`) are what the mission said and never change.
+// CALLERS AND THE VISIT. `callers` holds who calls on the town, each with the terms the mission gave and with
+// what is counted from visit to visit (`purseNext`, `giftGiven`). The other numbers are of the ONE visit
+// there can be at a time; `turn` says whose it is, or whose the last one was. A new number of the visit is
+// added to VISIT_NUMBERS: it is then saved, checked and hashed. The four lists of a caller (`terms`,
+// `months`, `buys`, `wares`) are what the mission said; only `months` can change, when a newcomer takes one.
+//
+// THE HASH of a town with one caller, or none, is the one it had before there could be a second: what a
+// second adds is hashed after everything else, and only where there is one. A town of mission 1 that
+// nobody has been admitted to therefore keeps every hash it ever had.
 import type { ContentDb, MissionDef } from "@rc/content";
 import { SimLoadError } from "../../kernel/errors";
 import { hashArray, hashInt } from "../../kernel/hash";
@@ -56,12 +63,26 @@ export const WARE_GOOD_PLUS_ONE = 5;
 export const WARE_LOAD = 6;
 export const WARE_GIFT = 7;
 
-export interface VisitorState {
+/** One caravan that calls on the town, with its terms. */
+export interface CallerState {
   terms: Int32Array;
   /** Indices of the months on whose first day a visit falls due. */
   months: Uint8Array;
   buys: Int32Array;
   wares: Int32Array;
+  /** Rings it brings when it sets out next. */
+  purseNext: number;
+  /** 1 once the gift of its first load was handed over: it is given once. */
+  giftGiven: number;
+}
+
+export interface VisitorState {
+  /** Who calls on this town: first the caravan of the mission, then those admitted later. */
+  callers: CallerState[];
+  /** Index into `callers`: whose visit this is, or was last. */
+  turn: number;
+  /** Index into `callers`, plus one, of the caravan that waits outside until the one before it is home; 0 = none. */
+  nextPlusOne: number;
   stage: number;
   /** The day the visit fell due (DUE). */
   sinceDay: number;
@@ -70,9 +91,8 @@ export interface VisitorState {
   storePlusOne: number;
   /** Their last day; 0 until they have arrived. */
   lastDay: number;
-  /** Rings they hold now, and rings they bring when they set out next. */
+  /** Rings they hold now. */
   purse: number;
-  purseNext: number;
   /** Rings they have paid out during this visit. */
   paid: number;
   /** Residents who were treated, the mood it gives when all were, and the tick on which it is over. */
@@ -81,39 +101,47 @@ export interface VisitorState {
   treatUntil: number;
   /** Units they still have to sell during this visit; 0 for a caravan that carries no good for the stores. */
   loadLeft: number;
-  /** 1 once the gift of the first load was handed over: it is given once. */
-  giftGiven: number;
 }
 
-/** The numbers of the section, in their canonical order. */
-export const VISITOR_NUMBERS = [
-  "stage", "sinceDay", "walkerPlusOne", "storePlusOne", "lastDay", "purse", "purseNext", "paid", "treated", "treatMood", "treatUntil", "loadLeft", "giftGiven",
+/** The numbers of the visit, in their canonical order. */
+export const VISIT_NUMBERS = [
+  "stage", "sinceDay", "walkerPlusOne", "storePlusOne", "lastDay", "purse", "paid", "treated", "treatMood", "treatUntil", "loadLeft", "turn", "nextPlusOne",
 ] as const;
-type VisitorNumber = (typeof VISITOR_NUMBERS)[number];
+type VisitNumber = (typeof VISIT_NUMBERS)[number];
 
-export interface SavedVisitors {
-  /** Names of the ware kinds in the order the codes of `wares` use. */
-  wareKinds: string[];
+export interface SavedCaller {
   terms: Int32Array;
   months: Uint8Array;
   buys: Int32Array;
   wares: Int32Array;
-  numbers: Record<VisitorNumber, number>;
+  purseNext: number;
+  giftGiven: number;
+}
+
+export interface SavedVisitors {
+  /** Names of the ware kinds in the order the codes of `wares` use. */
+  wareKinds: string[];
+  callers: SavedCaller[];
+  numbers: Record<VisitNumber, number>;
 }
 
 /** A town nobody visits. */
 export function noVisitors(): VisitorState {
   return {
-    terms: new Int32Array(0), months: new Uint8Array(0), buys: new Int32Array(0), wares: new Int32Array(0),
-    stage: VISIT_NONE, sinceDay: 0, walkerPlusOne: 0, storePlusOne: 0, lastDay: 0, purse: 0, purseNext: 0, paid: 0,
-    treated: 0, treatMood: 0, treatUntil: 0, loadLeft: 0, giftGiven: 0,
+    callers: [], turn: 0, nextPlusOne: 0,
+    stage: VISIT_NONE, sinceDay: 0, walkerPlusOne: 0, storePlusOne: 0, lastDay: 0, purse: 0, paid: 0,
+    treated: 0, treatMood: 0, treatUntil: 0, loadLeft: 0,
   };
 }
 
-/** True when the four lists are terms this content can hold, or none at all. */
-function termsFit(content: ContentDb, v: VisitorState): boolean {
-  const { terms, months, buys, wares } = v;
-  if (terms.length === 0) return months.length === 0 && buys.length === 0 && wares.length === 0;
+/** Whose visit this is, or was last; null in a town nobody calls on. */
+export function callerNow(v: VisitorState): CallerState | null {
+  return v.callers[v.turn] ?? null;
+}
+
+/** True when the four lists are terms this content can hold. */
+function termsFit(content: ContentDb, c: CallerState): boolean {
+  const { terms, months, buys, wares } = c;
   if (terms.length !== VISITOR_TERMS || months.length === 0 || buys.length + wares.length === 0 || buys.length % BUY_FIELDS !== 0 || wares.length % WARE_FIELDS !== 0) return false;
   for (const list of [terms, buys, wares]) for (let i = 0; i < list.length; i++) if ((list[i] as number) < 0 || (list[i] as number) > 1000000) return false;
   const monthCount = content.calendar.months.length;
@@ -132,49 +160,53 @@ function termsFit(content: ContentDb, v: VisitorState): boolean {
     && (terms[TERM_STAY_DAYS] as number) >= 1 && (buys.length === 0 || (terms[TERM_PURSE_MOST] as number) >= 1) && (terms[TERM_WALKER] as number) < content.walkers.kinds.length;
 }
 
-/** The visitors of a mission as the state keeps them. None when it names none or is not held to a purse. */
-export function readVisitors(content: ContentDb, mission: MissionDef): VisitorState {
-  const spec = mission as MissionDef & { readonly startFunds?: unknown; readonly startYear?: unknown; readonly visitors?: unknown };
-  const v = noVisitors();
-  const given = spec.visitors as Record<string, unknown> | null | undefined;
-  if (given === undefined || given === null) return v;
+/** One block of terms of a mission as the state keeps it. `yearBefore`: calendar years before the one its `fromYear` counts from. */
+export function readCaller(content: ContentDb, block: unknown, yearBefore: number): CallerState {
+  const given = block as Record<string, unknown>;
   const bad = (): never => { throw new SimLoadError("load.badShape", "mission visitors"); };
   const whole = (from: Record<string, unknown>, name: string): number => {
     const value = from[name];
     return typeof value === "number" && (value | 0) === value && value >= 0 ? value : bad();
   };
   const list = (name: string): Record<string, unknown>[] => (Array.isArray(given[name]) ? given[name] as Record<string, unknown>[] : bad());
-  const startYear = typeof spec.startYear === "number" ? spec.startYear : 1;
-  v.terms = Int32Array.of(
-    startYear - 1 + whole(given, "fromYear"), whole(given, "fromMonth"), whole(given, "waitDays"), whole(given, "stayDays"), whole(given, "residents"),
+  const terms = Int32Array.of(
+    yearBefore + whole(given, "fromYear"), whole(given, "fromMonth"), whole(given, "waitDays"), whole(given, "stayDays"), whole(given, "residents"),
     whole(given, "purseStep"), whole(given, "purseMost"), whole(given, "walker"),
   );
   const months = given["months"];
   if (!Array.isArray(months)) return bad();
   for (let i = 0; i < months.length; i++) if (typeof months[i] !== "number" || months[i] < 0 || months[i] > 255) return bad();
-  v.months = Uint8Array.from(months as number[]);
-  v.buys = Int32Array.from(list("buys").flatMap((row) => [whole(row, "good"), whole(row, "price")]));
-  v.wares = Int32Array.from(list("wares").flatMap((row) => {
+  const buys = Int32Array.from(list("buys").flatMap((row) => [whole(row, "good"), whole(row, "price")]));
+  const wares = Int32Array.from(list("wares").flatMap((row) => {
     const kind = WARE_KINDS.indexOf(row["kind"] as WareKind);
     if (kind < 0) return bad();
     const stored = kind === WARE_GOOD ? [whole(row, "good") + 1, whole(row, "load"), whole(row, "gift")] : [0, 0, 0];
     return [kind, whole(row, "price"), whole(row, "residents"), whole(row, "mood"), whole(row, "days"), ...stored];
   }));
-  v.purseNext = whole(given, "purseFirst");
-  if (!termsFit(content, v)) return bad();
-  return typeof spec.startFunds === "number" ? v : noVisitors();
+  const caller: CallerState = { terms, months: Uint8Array.from(months as number[]), buys, wares, purseNext: whole(given, "purseFirst"), giftGiven: 0 };
+  return termsFit(content, caller) ? caller : bad();
+}
+
+/** The visitors of a mission as the state keeps them. None when it names none or is not held to a purse. */
+export function readVisitors(content: ContentDb, mission: MissionDef): VisitorState {
+  const spec = mission as MissionDef & { readonly startFunds?: unknown; readonly startYear?: unknown; readonly visitors?: unknown };
+  const v = noVisitors();
+  if (spec.visitors === undefined || spec.visitors === null) return v;
+  const caller = readCaller(content, spec.visitors, (typeof spec.startYear === "number" ? spec.startYear : 1) - 1);
+  if (typeof spec.startFunds === "number") v.callers.push(caller);
+  return v;
 }
 
 /** The good a caravan carries for the stores as the place of its row in `wares`, or -1. */
-export function goodWareOf(v: VisitorState): number {
-  for (let k = 0; k < v.wares.length; k += WARE_FIELDS) if (v.wares[k] === WARE_GOOD) return k;
+export function goodWareOf(c: CallerState): number {
+  for (let k = 0; k < c.wares.length; k += WARE_FIELDS) if (c.wares[k] === WARE_GOOD) return k;
   return -1;
 }
 
 /** True for a caravan that sells something to eat: it calls on a hungry town too. */
-export function bringsFood(content: ContentDb, v: VisitorState): boolean {
-  const k = goodWareOf(v);
-  return k >= 0 && content.goods[(v.wares[k + WARE_GOOD_PLUS_ONE] as number) - 1]?.category === "food";
+export function bringsFood(content: ContentDb, c: CallerState): boolean {
+  const k = goodWareOf(c);
+  return k >= 0 && content.goods[(c.wares[k + WARE_GOOD_PLUS_ONE] as number) - 1]?.category === "food";
 }
 
 /** The part of the mood a treat gives now: in proportion to how many of the present residents had some. */
@@ -186,53 +218,82 @@ export function treatMoodOf(v: VisitorState, tick: number, residents: number): n
 // ------------------------------------------------------------------------ save and hash
 
 export function encodeVisitors(v: VisitorState): SavedVisitors {
-  const numbers = {} as Record<VisitorNumber, number>;
-  for (let i = 0; i < VISITOR_NUMBERS.length; i++) numbers[VISITOR_NUMBERS[i] as VisitorNumber] = v[VISITOR_NUMBERS[i] as VisitorNumber];
-  return { wareKinds: [...WARE_KINDS], terms: v.terms.slice(), months: v.months.slice(), buys: v.buys.slice(), wares: v.wares.slice(), numbers };
+  const numbers = {} as Record<VisitNumber, number>;
+  for (let i = 0; i < VISIT_NUMBERS.length; i++) numbers[VISIT_NUMBERS[i] as VisitNumber] = v[VISIT_NUMBERS[i] as VisitNumber];
+  return {
+    wareKinds: [...WARE_KINDS],
+    callers: v.callers.map((c) => ({ terms: c.terms.slice(), months: c.months.slice(), buys: c.buys.slice(), wares: c.wares.slice(), purseNext: c.purseNext, giftGiven: c.giftGiven })),
+    numbers,
+  };
 }
+
+const isCount = (value: unknown): value is number => typeof value === "number" && (value | 0) === value && value >= 0;
 
 /** Reads the section of a save. `goodOf` and `walkerOf` turn a saved index into the present one or throw. */
 export function decodeVisitors(given: unknown, content: ContentDb, goodOf: (index: number) => number, walkerOf: (index: number) => number): VisitorState {
   const bad = (what: string): never => { throw new SimLoadError("load.badShape", `systems.visitors${what}`); };
   if (typeof given !== "object" || given === null) return bad("");
-  const saved = given as { readonly [K in keyof SavedVisitors]?: unknown };
-  const { wareKinds, terms, months, buys, wares, numbers } = saved;
-  if (!(terms instanceof Int32Array) || !(months instanceof Uint8Array) || !(buys instanceof Int32Array) || !(wares instanceof Int32Array)
-    || !Array.isArray(wareKinds) || typeof numbers !== "object" || numbers === null) return bad("");
+  const { wareKinds, callers, numbers } = given as { readonly [K in keyof SavedVisitors]?: unknown };
+  if (!Array.isArray(callers) || !Array.isArray(wareKinds) || typeof numbers !== "object" || numbers === null) return bad("");
   const v = noVisitors();
-  v.terms = terms.slice();
-  v.months = months.slice();
-  v.buys = buys.slice();
-  v.wares = wares.slice();
-  if (v.terms.length === VISITOR_TERMS) v.terms[TERM_WALKER] = walkerOf(v.terms[TERM_WALKER] as number);
-  for (let i = 0; i < v.buys.length; i += BUY_FIELDS) v.buys[i] = goodOf(v.buys[i] as number);
-  for (let i = 0; i < v.wares.length; i += WARE_FIELDS) {
-    const kind = WARE_KINDS.indexOf(wareKinds[v.wares[i] as number] as WareKind);
-    if (kind < 0) throw new SimLoadError("load.unknownContentId", `ware kind "${String(wareKinds[v.wares[i] as number])}"`);
-    v.wares[i] = kind;
-    const good = v.wares[i + WARE_GOOD_PLUS_ONE] as number;
-    if (good > 0) v.wares[i + WARE_GOOD_PLUS_ONE] = goodOf(good - 1) + 1;
+  for (let n = 0; n < callers.length; n++) {
+    const at = `.callers[${String(n)}]`;
+    const saved: unknown = callers[n];
+    if (typeof saved !== "object" || saved === null) return bad(at);
+    const { terms, months, buys, wares, purseNext, giftGiven } = saved as { readonly [K in keyof SavedCaller]?: unknown };
+    if (!(terms instanceof Int32Array) || !(months instanceof Uint8Array) || !(buys instanceof Int32Array) || !(wares instanceof Int32Array) || !isCount(purseNext) || !isCount(giftGiven)) return bad(at);
+    const c: CallerState = { terms: terms.slice(), months: months.slice(), buys: buys.slice(), wares: wares.slice(), purseNext, giftGiven };
+    if (c.terms.length === VISITOR_TERMS) c.terms[TERM_WALKER] = walkerOf(c.terms[TERM_WALKER] as number);
+    for (let i = 0; i < c.buys.length; i += BUY_FIELDS) c.buys[i] = goodOf(c.buys[i] as number);
+    for (let i = 0; i < c.wares.length; i += WARE_FIELDS) {
+      const kind = WARE_KINDS.indexOf(wareKinds[c.wares[i] as number] as WareKind);
+      if (kind < 0) throw new SimLoadError("load.unknownContentId", `ware kind "${String(wareKinds[c.wares[i] as number])}"`);
+      c.wares[i] = kind;
+      const good = c.wares[i + WARE_GOOD_PLUS_ONE] as number;
+      if (good > 0) c.wares[i + WARE_GOOD_PLUS_ONE] = goodOf(good - 1) + 1;
+    }
+    if (!termsFit(content, c)) return bad(`${at} terms`);
+    v.callers.push(c);
   }
-  if (!termsFit(content, v)) return bad(" terms");
-  for (let i = 0; i < VISITOR_NUMBERS.length; i++) {
-    const name = VISITOR_NUMBERS[i] as VisitorNumber;
+  for (let i = 0; i < VISIT_NUMBERS.length; i++) {
+    const name = VISIT_NUMBERS[i] as VisitNumber;
     const value = (numbers as Record<string, unknown>)[name];
-    if (typeof value !== "number" || (value | 0) !== value || value < 0) return bad(`.${name}`);
+    if (!isCount(value)) return bad(`.${name}`);
     v[name] = value;
   }
+  const now = callerNow(v);
+  const row = now === null ? -1 : goodWareOf(now);
   const out = v.stage === VISIT_COMING || v.stage === VISIT_STANDING || v.stage === VISIT_LEAVING;
-  if (v.stage > VISIT_LEAVING || (v.terms.length === 0 && v.stage !== VISIT_NONE) || (!out && v.walkerPlusOne !== 0) || (v.stage === VISIT_STANDING && v.lastDay === 0)
-    || v.giftGiven > 1 || v.loadLeft > (goodWareOf(v) < 0 ? 0 : (v.wares[goodWareOf(v) + WARE_LOAD] as number))) {
+  if (v.stage > VISIT_LEAVING || (now === null && (v.stage !== VISIT_NONE || v.turn !== 0)) || (!out && v.walkerPlusOne !== 0) || (v.stage === VISIT_STANDING && v.lastDay === 0)
+    || v.callers.some((c) => c.giftGiven > 1) || v.nextPlusOne > v.callers.length || (v.callers.length < 2 && v.nextPlusOne !== 0)
+    || v.loadLeft > (now === null || row < 0 ? 0 : (now.wares[row + WARE_LOAD] as number))) {
     throw new SimLoadError("load.inconsistent", "the visiting caravan does not fit its terms");
   }
   return v;
 }
 
-export function hashVisitors(h: number, v: VisitorState): number {
-  for (let i = 0; i < VISITOR_NUMBERS.length; i++) h = hashInt(h, v[VISITOR_NUMBERS[i] as VisitorNumber]);
-  for (const list of [v.terms, v.months, v.buys, v.wares]) {
+const NO_LIST = new Int32Array(0);
+
+function hashLists(h: number, c: CallerState | null): number {
+  for (const list of c === null ? [NO_LIST, NO_LIST, NO_LIST, NO_LIST] : [c.terms, c.months, c.buys, c.wares]) {
     h = hashInt(h, list.length);
     h = hashArray(h, list, list.length);
+  }
+  return h;
+}
+
+/** See the header: the order is that of a town with one caller, and what a second adds comes behind it. */
+export function hashVisitors(h: number, v: VisitorState): number {
+  const first = v.callers[0] ?? null;
+  for (const value of [v.stage, v.sinceDay, v.walkerPlusOne, v.storePlusOne, v.lastDay, v.purse, first?.purseNext ?? 0, v.paid, v.treated, v.treatMood, v.treatUntil, v.loadLeft, first?.giftGiven ?? 0]) {
+    h = hashInt(h, value);
+  }
+  h = hashLists(h, first);
+  if (v.callers.length < 2) return h;
+  h = hashInt(hashInt(h, v.turn), v.nextPlusOne);
+  for (let i = 1; i < v.callers.length; i++) {
+    const c = v.callers[i] as CallerState;
+    h = hashLists(hashInt(hashInt(h, c.purseNext), c.giftGiven), c);
   }
   return h;
 }

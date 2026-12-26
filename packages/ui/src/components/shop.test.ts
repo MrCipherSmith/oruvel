@@ -370,7 +370,7 @@ describe("the caravan's shop", () => {
     open({ ...OFFER, ours: 39 });
     type("pack_animal", "1");
     expect(note("pack_animal")).toBe("В казне не хватает 21 кольца.");
-    expect(words("shop-row-treat")).toContain("Угощение на 20 жителей: 2 месяца настроение выше. На всех хватит 13.");
+    expect(words("shop-row-treat")).toContain("На 20 жителей: 2 месяца настроение выше. На всех хватит 13.");
     expect(words("shop-row-pack_animal")).toContain("В житнице с ослом хватает 4 работников вместо 6.");
   });
 });

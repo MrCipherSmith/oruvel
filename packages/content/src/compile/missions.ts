@@ -11,7 +11,7 @@ import {
   requireNote, requireUniqueIds,
 } from "../schema/validate";
 import { compileFamilyWave, compileWareOrder } from "./town";
-import { compileVisitors } from "./visitors";
+import { compileLaterVisitors, compileVisitors } from "./visitors";
 
 // Typing-slip guards, not gameplay rules.
 const MAX_AMOUNT = 1000000;
@@ -267,7 +267,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   rejectUnknownKeys(doc, path, [
     "_note", "id", "order", "townKey", "titleKey", "briefingKey", "map", "start", "allowedRoads", "allowedBuildings",
     "allowedCrops", "maxHousingTier", "floodWeights", "firstFloodStrength", "goals", "yearLimit", "referencePlan", "treasury", "questions",
-    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors",
+    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "laterVisitors",
   ]);
 
   const map = asObject(doc["map"], `${path}.map`);
@@ -354,6 +354,8 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     if (step.kind === "housing_tier" && step.tier > maxHousingTier) throw new ContentError(`${path}.treasury.steps[${String(i)}].tier`, "above the mission's highest housing tier");
   });
 
+  const visitors = doc["visitors"] === undefined || doc["visitors"] === null ? null : compileVisitors(doc["visitors"], `${path}.visitors`, refs, allowedKinds);
+
   return {
     id: asId(doc["id"], `${path}.id`),
     order: asInt(doc["order"], `${path}.order`, 1, 1000),
@@ -392,7 +394,8 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     maxFamiliesPerMonth: doc["maxFamiliesPerMonth"] === undefined ? null : asInt(doc["maxFamiliesPerMonth"], `${path}.maxFamiliesPerMonth`, 1, MAX_AMOUNT),
     knots,
     wareOrder,
-    visitors: doc["visitors"] === undefined || doc["visitors"] === null ? null : compileVisitors(doc["visitors"], `${path}.visitors`, refs, allowedKinds),
+    visitors,
+    laterVisitors: doc["laterVisitors"] === undefined ? [] : compileLaterVisitors(doc["laterVisitors"], `${path}.laterVisitors`, refs, allowedKinds, visitors),
     familyWave: doc["familyWave"] === undefined ? null : compileFamilyWave(doc["familyWave"], `${path}.familyWave`),
   };
 }

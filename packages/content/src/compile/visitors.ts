@@ -1,7 +1,10 @@
 // The block `visitors` of a mission file: the caravan that comes by itself (PRD FR-TRAD-10).
-// It may buy (then it brings a purse), sell, or both; one of the two it must.
-import type { BuildingKindDef, CalendarDef, GoodDef, VisitorWareDef, VisitorsDef, WalkersDef } from "../schema/types";
-import { ContentError, asArray, asEnum, asInt, asObject, refIndex, refIndices, rejectUnknownKeys, requireNote, requireUniqueIds } from "../schema/validate";
+// It may buy (then it brings a purse), sell, or both; one of the two it must. The list
+// `laterVisitors` holds the same terms for the caravans of towns the player finishes later
+// (D_soku_bend_caravan). Such a one names their mission (`from`) and no first visit: that comes as
+// soon as it is admitted. The months it names are taken from the mission's own caravan.
+import type { BuildingKindDef, CalendarDef, GoodDef, LaterVisitorsDef, VisitorWareDef, VisitorsDef, WalkersDef } from "../schema/types";
+import { ContentError, asArray, asEnum, asId, asInt, asObject, refIndex, refIndices, rejectUnknownKeys, requireNote, requireUniqueIds } from "../schema/validate";
 
 const MAX_AMOUNT = 1000000;
 const WARES = ["treat", "pack_animal", "good"] as const;
@@ -12,23 +15,59 @@ export interface VisitorRefs {
   readonly walkers: WalkersDef;
 }
 
+type Visits = Pick<VisitorsDef, "months" | "waitDays" | "stayDays">;
+
+/** One caravan at a time: the longest visit is over, the way home included, before the next can fall due. */
+function checkCalendar(callers: readonly Visits[], { calendar }: VisitorRefs, path: string): void {
+  const year = calendar.months.length;
+  const visits = callers.flatMap((caller) => caller.months.map((month) => ({ month, days: caller.waitDays + caller.stayDays })));
+  for (const a of visits) {
+    for (const b of visits) {
+      const between = ((b.month - a.month + year) % year || year) * calendar.daysPerMonth;
+      if (between < a.days + calendar.daysPerMonth) throw new ContentError(path, "a visit could fall due before the one before it is over");
+    }
+  }
+}
+
+/** The caravans of later towns, beside the mission's own. */
+export function compileLaterVisitors(raw: unknown, path: string, refs: VisitorRefs, allowed: readonly BuildingKindDef[], own: VisitorsDef | null): LaterVisitorsDef[] {
+  const later = asArray(raw, path, 0).map((entry, i): LaterVisitorsDef => {
+    const at = `${path}[${String(i)}]`;
+    const { from, ...terms } = asObject(entry, at);
+    return { ...compileTerms(terms, at, refs, allowed), fromYear: 1, fromMonth: 0, from: asId(from, `${at}.from`) };
+  });
+  requireUniqueIds(later.map((row) => row.from), path);
+  requireUniqueIds([...(own === null ? [] : [own]), ...later].map((row) => `walker ${String(row.walker)}`), path);
+  let callers: Visits[] = own === null ? [] : [own];
+  for (const row of later) {
+    callers = [...callers.map((caller) => ({ ...caller, months: caller.months.filter((month) => !row.months.includes(month)) })), row];
+    if (callers.some((caller) => caller.months.length === 0)) throw new ContentError(path, "a caravan would have no month left");
+    checkCalendar(callers, refs, path);
+  }
+  return later;
+}
+
+/** The caravan of the mission itself. */
 export function compileVisitors(raw: unknown, path: string, refs: VisitorRefs, allowed: readonly BuildingKindDef[]): VisitorsDef {
+  const { first: given, ...terms } = asObject(raw, path);
+  const first = asObject(given, `${path}.first`);
+  rejectUnknownKeys(first, `${path}.first`, ["year", "month"]);
+  return {
+    ...compileTerms(terms, path, refs, allowed),
+    fromYear: asInt(first["year"], `${path}.first.year`, 1, 1000), fromMonth: refIndex(refs.calendar.months, first["month"], `${path}.first.month`, "month"),
+  };
+}
+
+/** All a caravan is known by, but for its first visit. */
+function compileTerms(raw: unknown, path: string, refs: VisitorRefs, allowed: readonly BuildingKindDef[]): Omit<VisitorsDef, "fromYear" | "fromMonth"> {
   const doc = asObject(raw, path);
   requireNote(doc, path);
-  rejectUnknownKeys(doc, path, ["_note", "first", "months", "waitDays", "stayDays", "residents", "walker", "purse", "buys", "wares"]);
+  rejectUnknownKeys(doc, path, ["_note", "months", "waitDays", "stayDays", "residents", "walker", "purse", "buys", "wares"]);
   const { months } = refs.calendar;
-  const first = asObject(doc["first"], `${path}.first`);
-  rejectUnknownKeys(first, `${path}.first`, ["year", "month"]);
   const waitDays = asInt(doc["waitDays"], `${path}.waitDays`, 1, refs.calendar.daysPerMonth * months.length);
   const stayDays = asInt(doc["stayDays"], `${path}.stayDays`, 1, refs.calendar.daysPerMonth * months.length);
   const visits = refIndices(months, doc["months"], `${path}.months`, "month", 1);
-  // One caravan at a time: the longest visit is over, the way home included, before the next can fall due.
-  for (const a of visits) {
-    for (const b of visits) {
-      const between = ((b - a + months.length) % months.length || months.length) * refs.calendar.daysPerMonth;
-      if (between < waitDays + stayDays + refs.calendar.daysPerMonth) throw new ContentError(`${path}.months`, "a visit could fall due before the one before it is over");
-    }
-  }
+  checkCalendar([{ months: visits, waitDays, stayDays }], refs, `${path}.months`);
 
   const buys = asArray(doc["buys"], `${path}.buys`, 0).map((entry, i) => {
     const at = `${path}.buys[${String(i)}]`;
@@ -81,7 +120,6 @@ export function compileVisitors(raw: unknown, path: string, refs: VisitorRefs, a
   }
 
   return {
-    fromYear: asInt(first["year"], `${path}.first.year`, 1, 1000), fromMonth: refIndex(months, first["month"], `${path}.first.month`, "month"),
     months: visits, waitDays, stayDays, residents: asInt(doc["residents"], `${path}.residents`, 1, MAX_AMOUNT), walker,
     purseFirst, purseStep: purse === null ? 0 : asInt(purse["step"], `${path}.purse.step`, 0, MAX_AMOUNT),
     purseMost: purse === null ? 0 : asInt(purse["most"], `${path}.purse.most`, purseFirst, MAX_AMOUNT),

@@ -130,3 +130,17 @@ D_naveth_caravan, and in `caravans-of-own-towns.md`, section 5.
 | 20 units as a gift, once | about two months of bread for the hundred people who live there at the first visit |
 | the need: residents x (months to the next harvest + 1) / 10, less all food in stores, stalls, on the road and in larders | the reserve of the shop of mission 1, seen from the other side. All food counts, also what a house already holds, so that "what is needed" never sells what the town has |
 | a hungry town is visited, a thirsty or burning one is not | bread helps against hunger; against thirst and fire it would only stand in the way |
+
+## The caravan from Soku Bend in a won Naveth (D_soku_bend_caravan)
+
+The values stand in `missions/m01_first_furrow/mission.json` (`laterVisitors`). All are provisional. The runs are in `decisions.md`,
+D_soku_bend_caravan.
+
+| Value | Reason |
+|---|---|
+| Sprout; Thresh stays with Imrel | a visit with its waiting and its way home takes up to four of the ten months, so there is no room for a third. Sprout is the month in which a town knows whether its grain lasts to the harvest |
+| the first visit the morning after the command | nobody opens an old town to wait up to 16 minutes at speed 1 for the thing they came for. Once in a town's life, so it is nothing to come back for |
+| waits 24 days, stays 48; 50 residents | as the other caravan: one habit for both |
+| barley at 4, out of 150 rings that do not grow | the price Naveth asks of Soku Bend. With Imrel's 300 in Thresh a late town trades for 450 rings a year at most, where two visits of Imrel's came to 600 |
+| pottery at 10 rings a crate for 20 residents, +10 mood for 48 days | the rule and the numbers of the dates, to the letter: a second treat with other numbers would be a sum to work out and not a choice |
+| no gift | the gift of mission 2 helps a hamlet through its first year. A finished town needs none, and a gift would be a reason to come back that is not the town itself |

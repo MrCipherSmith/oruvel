@@ -27,6 +27,10 @@ describe("the one place for news", () => {
     expect(place([line(2), guest])).toBe("line 2 +0");
     expect(place([guest], true)).toBe("voice");
     expect(place([guest], false, true)).toBe("none");
+    // That a new caravan will come is told once in a town's life; the guest who is here comes before it.
+    const road = line(2, { severity: "notice", topic: "caravan.road" });
+    expect(place([road])).toBe("line 2 +0");
+    expect(place([road, line(3, { severity: "notice", topic: "caravan.here" })])).toBe("line 3 +0");
   });
 
   it("shows the newest warning and counts the others; news that is none is not in the count", () => {

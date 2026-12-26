@@ -88,6 +88,8 @@ export interface SettlerPlan {
   readonly trade?: TradePolicy;
   /** Rings that must stay in the purse after a deal that buys something; the plan's reserve if that is more. Absent: the reserve alone. */
   readonly tradeKeep?: number;
+  /** The later mission whose town's caravan is admitted as soon as this one is won and governed on, as the page does when that mission is won too (D_soku_bend_caravan). Absent: nobody. */
+  readonly admit?: string;
   /**
    * Labour sectors that get their hands first, in this order, while the stores and the shops hold
    * at least so many units of a good, and those that do while they hold fewer. The sectors not

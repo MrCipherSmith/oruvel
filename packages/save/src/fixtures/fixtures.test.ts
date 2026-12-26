@@ -220,10 +220,10 @@ describe("save fixtures", () => {
   it("the scripted city holds what version 15 added at rest: its caravan brings no goods, in the file as in the city", async () => {
     const report = must(await checkFixture(read("v15-scripted-city.rcsave"), content, compression));
     for (const sim of [city, report.sim]) {
-      const { wares, wareKinds, numbers } = sim.serialize().systems.visitors;
-      expect(Array.from(wares)).toEqual([0, 10, 20, 10, 48, 0, 0, 0, 1, 60, 0, 0, 0, 0, 0, 0]);
+      const { callers, wareKinds, numbers } = sim.serialize().systems.visitors;
+      expect(Array.from(callers[0]?.wares ?? [])).toEqual([0, 10, 20, 10, 48, 0, 0, 0, 1, 60, 0, 0, 0, 0, 0, 0]);
       expect(wareKinds).toEqual(["treat", "pack_animal", "good"]);
-      expect(numbers).toMatchObject({ loadLeft: 0, giftGiven: 0 });
+      expect([numbers.loadLeft, callers[0]?.giftGiven]).toEqual([0, 0]);
     }
   });
 
@@ -233,11 +233,21 @@ describe("save fixtures", () => {
     const { doc } = must(await openForTools(file, { compression }));
     const { view } = loadSim(own, doc);
     const barley = own.goods.findIndex((good) => good.id === "barley");
-    const { numbers } = doc.systems.visitors;
-    expect(numbers).toMatchObject({ stage: 3, giftGiven: 1 });
+    const { numbers, callers } = doc.systems.visitors;
+    expect([numbers.stage, callers[0]?.giftGiven]).toEqual([3, 1]);
     expect(numbers.loadLeft).toBeLessThanOrEqual(45);
     expect(view.goodsBook()[barley]?.broughtNow).toBeGreaterThanOrEqual(15);
     expect(view.mission.visitors()?.offer).toMatchObject({ sells: [], buys: [{ ware: "good", good: barley, load: numbers.loadLeft }] });
+  });
+
+  it("the finished Naveth uses what version 16 added: two callers, the second here with a deal behind them, the first waiting outside", async () => {
+    const report = must(await checkFixture(read("v16-naveth-visited.rcsave"), content, compression));
+    const { callers, numbers } = report.sim.serialize().systems.visitors;
+    expect(callers.map(({ months }) => Array.from(months))).toEqual([[8], [4]]);
+    expect(callers.map(({ purseNext }) => purseNext)[1]).toBe(150);
+    expect([numbers.turn, numbers.nextPlusOne]).toEqual([1, 1]);
+    expect(report.sim.view.mission.status).toBe("governing");
+    expect(report.sim.view.mission.treat()).not.toBeNull();
   });
 
   it("the check fails for a damaged file and for a city the core refuses", async () => {
