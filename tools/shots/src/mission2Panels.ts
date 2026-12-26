@@ -312,12 +312,14 @@ async function walk(args: ReadonlyMap<string, string>, folder: string, window: P
     expected("thinking again about the refusal has answered the order", (await count(id("order-none"))) === 1);
     await press(id("order-half"));
     await stop("order-taken");
-    expected("there is something to send before the first basket", (await count(id("order-send"))) === 0);
+    expected("there is something to send before the first basket", (await count(id("order-send"))) + (await count(id("order-send-all"))) === 0);
     await town("sending");
     await press(id("town-order"));
     await stop("order-ready");
     const before = await call<number>(FUNDS);
-    await press(id("order-send"));
+    // Twelve baskets, and the Council still pays for twenty in store: none is spare, and all can go by the quieter button.
+    expected("the baskets the Council pays for are offered as spare", (await count(id("order-send"))) === 0 && (await count(id("order-kept"))) === 1);
+    await press(id("order-send-all"));
     await stop("order-sent");
     expected("sending wares brought no rings", (await call<number>(FUNDS)) > before);
 

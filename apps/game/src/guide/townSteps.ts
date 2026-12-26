@@ -1,8 +1,13 @@
 // The steps the guide adds in a town that pays its own way (mission 2; decision D_m2_opens). The
 // first six are those of any hamlet (guide.ts); what is new here comes after them, in the order in
-// which one thing needs the other: baskets first, because the houses that pay want them; the hall
+// which one thing needs the other: baskets first, because they are the first money (the Council pays
+// for the first of them in the goods yard, Naveth for the next) and the houses that pay want them; the hall
 // and the reckoner together, because one without the other brings no ring; healer and court, which
-// carry baskets and care to the doors; then clean water and pottery for the courtyard houses.
+// carry baskets and care to the doors, and the menders, without whom the granary falls in the
+// fourth year; then clean water and pottery for the courtyard houses.
+//
+// The baskets are done when the Council has paid for them, or when `HALL_FROM_PEOPLE` live here: hall and reckoner cost
+// 370 rings, and bought by thirty people they put a town in debt for years (D_mission_2_way_out).
 //
 // A step is done when each of its buildings stands by a road. While none does, its line says what they are for
 // together; from the first on it names the next one that is missing, with that building's own purpose.
@@ -19,14 +24,20 @@ import type { TownFacts } from "./townFacts";
 
 export interface TownStep {
   readonly id: "craft" | "purse" | "care" | "yard";
-  /** The buildings it asks for, by content id, in the order they are named. */
-  readonly kinds: readonly { readonly id: string; readonly category: BuildCategoryId }[];
+  /** The buildings it asks for, by content id, in the order they are named. `lineKey`: its own sentence in place of its name and purpose. */
+  readonly kinds: readonly { readonly id: string; readonly category: BuildCategoryId; readonly lineKey?: TextKey }[];
 }
 
+/**
+ * Residents from which the guide asks for hall and reckoner though no basket was paid for yet, and the Herald tells that no
+ * hall stands. Their 14 hands take 11 rings a month and 100 people in huts pay 20; at 60 it was 12.
+ */
+export const HALL_FROM_PEOPLE = 100;
+
 export const TOWN_STEPS: readonly TownStep[] = [
-  { id: "craft", kinds: [{ id: "reed_camp", category: "materials_workshops" }, { id: "basket_weaver", category: "materials_workshops" }, { id: "goods_yard", category: "stores_trade" }] },
+  { id: "craft", kinds: [{ id: "reed_camp", category: "materials_workshops" }, { id: "basket_weaver", category: "materials_workshops" }, { id: "goods_yard", category: "stores_trade", lineKey: "guide.step.craft.yard" }] },
   { id: "purse", kinds: [{ id: "steward_hall", category: "care" }, { id: "reckoner_office", category: "care" }] },
-  { id: "care", kinds: [{ id: "trading_court", category: "stores_trade" }, { id: "healer_hut", category: "care" }] },
+  { id: "care", kinds: [{ id: "trading_court", category: "stores_trade" }, { id: "healer_hut", category: "care" }, { id: "mender_yard", category: "care", lineKey: "guide.step.care.mender" }] },
   { id: "yard", kinds: [{ id: "carrier_station", category: "water_food" }, { id: "clay_pit", category: "materials_workshops" }, { id: "kiln", category: "materials_workshops" }] },
 ];
 

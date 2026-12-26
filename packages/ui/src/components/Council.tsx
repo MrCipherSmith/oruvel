@@ -129,6 +129,12 @@ function TreasuryPage({ sample }: { readonly sample: TreasurySample }) {
       </ul>
       {sample.loan === null ? null : <p class={styles.note} data-testid="council-loan">{t(sample.loan.key, sample.loan.params)}</p>}
       {sample.faults.map((line) => <Fault key={line.key} line={line} />)}
+      {sample.way === null ? null : (
+        <p class={styles.gap} data-testid="council-way">
+          <span class={styles.grow}>{t("council.way", { way: { key: sample.way.key, ...(sample.way.params === undefined ? {} : { params: sample.way.params }) } })}</span>
+          <ShowMe line={sample.way} testId="council-way-show" />
+        </p>
+      )}
       <Lever
         id="tax" title={t("council.lever.tax")} current={sample.taxStep} onStep={setTaxStep} heads={sample.taxSteps.map((step) => t("ui.inspector.percent", { percent: step.percent }))}
         spoken={(step) => {
@@ -251,7 +257,8 @@ function HandsPage({ sample }: { readonly sample: HandsSample }) {
         <Fact id="idle" words={t("council.hands.idle")} tone={sample.manyIdle ? "warn" : undefined}>{num(sample.idle)}</Fact>
         {sample.seasonal === 0 ? null : <Fact id="seasonal" words={t("council.hands.seasonal")}>{num(sample.seasonal)}</Fact>}
       </ul>
-      {sample.manyVacant || sample.manyIdle ? <p class={styles.note} data-testid="council-hands-help">{t(sample.manyVacant ? "council.hands.help.vacant" : "council.hands.help.idle")}</p> : null}
+      {sample.helps.length > 0 ? <p class={styles.note} data-testid="council-hands-help">{sample.helps.map((line) => t(line.key, line.params)).join(" ")}</p>
+        : sample.manyVacant || sample.manyIdle ? <p class={styles.note} data-testid="council-hands-help">{t(sample.manyVacant ? "council.hands.help.vacant" : "council.hands.help.idle")}</p> : null}
       {shown.length === 0 ? <p class={styles.empty}>{t("council.hands.none")}</p> : (
         <>
           <h3 class={styles.heading}>{t("council.hands.order")}</h3>
@@ -491,9 +498,21 @@ function OrderPage({ sample }: { readonly sample: OrderSample }) {
         </>
       ) : null}
       {waits ? null : sample.blocked !== null ? <Fault line={sample.blocked} /> : (
-        <button type="button" class={`${plate.button} ${plate.lump} ${plate.deed} ${styles.send}`} data-testid="order-send" onClick={sendOrder}>
-          {t("council.order.send", { units: sample.sendUnits, rings: rings(sample.sendRings) })}
-        </button>
+        <>
+          {sample.sendUnits === 0 ? null : (
+            <button type="button" class={`${plate.button} ${plate.lump} ${plate.deed} ${styles.send}`} data-testid="order-send" onClick={() => sendOrder()}>
+              {t("council.order.send", { units: sample.sendUnits, rings: rings(sample.sendRings) })}
+            </button>
+          )}
+          {sample.kept === null ? null : (
+            <>
+              <p class={styles.note} data-testid="order-kept">{t(sample.kept.key, sample.kept.params)}</p>
+              <button type="button" class={`${plate.button} ${styles.send}`} data-testid="order-send-all" onClick={() => sendOrder(true)}>
+                {t("council.order.send.all", { units: sample.allUnits, rings: rings(sample.allRings) })}
+              </button>
+            </>
+          )}
+        </>
       )}
     </>
   );

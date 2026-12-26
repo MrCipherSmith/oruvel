@@ -263,6 +263,17 @@ export function harvestMonthKey(content: ContentDb): TextKey | null {
   return plot == null ? null : (content.calendar.months[plot.harvestMonth]?.nameKey ?? null);
 }
 
+/** Tenths of a month until the first day of the harvest month; 0 during it. */
+export function tenthsToHarvest(content: ContentDb, date: { readonly monthIndex: number; readonly dayIndex: number }): number | null {
+  const plot = content.buildings.find((kind) => kind.plot !== null)?.plot;
+  if (plot == null) return null;
+  const { months, daysPerMonth } = content.calendar;
+  if (date.monthIndex === plot.harvestMonth) return 0;
+  const whole = (plot.harvestMonth - date.monthIndex + months.length) % months.length;
+  // Rounded up: a harvest is never called nearer than it is.
+  return Math.ceil(((whole * daysPerMonth - date.dayIndex) * 10) / daysPerMonth);
+}
+
 /**
  * Where a well could reach. The ground does not change in a mission, so it is asked once.
  * The answer is true when a tile within `reach` tiles of the footprint lies over

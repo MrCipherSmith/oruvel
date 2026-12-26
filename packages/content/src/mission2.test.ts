@@ -103,7 +103,7 @@ describe("data set 2", () => {
       riseDelayByTaxStep: [1, 1, 2, -1, -1], wagesForFilledJobsOnly: true, unpaidWagesMood: -12, seasonalHandsAreIdle: false,
       sendAtPercent: 50, askAtPercent: 50, fullStoreMonths: 8, fullStoreFamilies: 1, saleReserveMonths: 15,
     });
-    expect(set2.town?.lentWhenNone.map((i) => set2.buildings[i]?.id).sort()).toEqual(["food_stall", "granary", "mender_yard", "reckoner_office", "steward_hall", "watch_post", "well"]);
+    expect(set2.town?.lentWhenNone.map((i) => set2.buildings[i]?.id).sort()).toEqual(["food_stall", "goods_yard", "granary", "mender_yard", "reckoner_office", "steward_hall", "watch_post", "well"]);
     // A fed, employed, cared-for town at the default steps leaves room to feel a tax step.
     expect(set2.mood.base + set2.mood.employedBonus + set2.mood.fedBonus + set2.mood.healedBonus).toBe(90);
     const strands = set2.strands as NonNullable<ContentDb["strands"]>;

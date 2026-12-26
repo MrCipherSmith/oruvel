@@ -114,13 +114,13 @@ describe("the guide of mission 2", () => {
     expect(told).toBeLessThan(late);
   });
 
-  it("opens the step of the purse again when the hall has no hands, and leads to their page, as the Herald and the purse's page do (evening builder D-8)", () => {
+  it("opens the step of the purse again when hall and reckoner stand without people, and asks for homes, as the Herald and the purse's page do (evening builder D-8, D_mission_2_way_out)", () => {
     const facts = townFacts(town.view, content2);
     const stood = { ...facts, standing: new Map([["reed_camp", 1], ["basket_weaver", 1], ["goods_yard", 1], ["steward_hall", 1], ["reckoner_office", 1]]), offRoad: new Map() };
     const own = { content: content2, fields: fieldFacts(stood, 0, 600) };
     const ask = (idleHall: IdleHall | null) => missionGuide({ town: stood, lotReach: 2, wellReach: 5, harvestMonth: null, own: { ...own, idleHall } }, false);
     expect(ask(null).current).toBe("care");
-    expect(ask({ slot: 0, building: "building.steward_hall.name", sector: "labour.sector.administration.name" })).toMatchObject({ current: "purse", category: null, page: "hands", lineKey: "guide.step.purse.noHands" });
+    expect(ask({ slot: 0, building: "building.steward_hall.name" })).toMatchObject({ current: "purse", category: "homes", lineKey: "guide.step.purse.noHands" });
 
     const poor = purseTown();
     let found: IdleHall | null = null;
@@ -128,7 +128,7 @@ describe("the guide of mission 2", () => {
       poor.run(poor.view.tick + 40);
       found = hallWithoutHands(poor.view, content2);
     }
-    expect(found).toMatchObject({ slot: slotOf2(poor, AT.hall), sector: "labour.sector.administration.name" });
+    expect(found).toMatchObject({ slot: slotOf2(poor, AT.hall) });
     const cards = createTownCards(poor.view, content2, WATCH_TUNABLES, () => ({ x: 0, y: 0, building: -1 }));
     const topics = cards?.standing().map(({ topic }) => topic) ?? [];
     expect(topics).toContain("own.idleHall");

@@ -89,7 +89,9 @@ import type { BuildingReport, HouseNeed, SimEvent, SimView, TownWant } from "@rc
 import type { SignLine, TextParam, TextParams } from "@rc/ui";
 
 import { nextStepWords, stepParams, stepWord } from "../guide/councilSteps";
+import { purseAdvice } from "../guide/earnings";
 import { lacksNow, needWords } from "../guide/needWords";
+import { fullStoreAdvice } from "../guide/plenty";
 import { spoilerOf } from "../guide/spoils";
 import { signKinds } from "../guide/signWords";
 import { afterKey, arrivedKey, leftKey } from "../guide/guests";
@@ -330,6 +332,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           textKey: earns ? "herald.fundsDebt.town" : "herald.fundsDebt",
           adviceKey: gift > 0 ? "herald.fundsDebt.advice.gift" : earns ? "herald.fundsDebt.advice.town" : steps ? "herald.fundsDebt.advice.steps" : allowance > 0 ? "herald.fundsDebt.advice.allowance" : "herald.fundsDebt.advice",
           adviceParams: gift > 0 ? { limit: -city.debtLimit, amount: gift } : steps || earns ? { limit: -city.debtLimit } : allowance > 0 ? { limit: -city.debtLimit, amount: allowance } : { limit: -city.debtLimit },
+          // A town with a purse of its own is told where its nearest rings lie (guide/earnings.ts).
+          ...(earns && gift === 0 ? purseAdvice(view, content) : {}),
         });
       }
       return;
@@ -994,7 +998,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         const fullNow = isFull(slot, kind);
         if (fullNow && !full.has(id)) {
           full.add(id);
-          out.push({ topic: "storeFull", severity: "notice", textKey: "herald.storeFull", textParams: { building: { key: kind.nameKey } }, adviceKey: storesFood(kind) ? "herald.storeFull.advice" : "herald.storeFull.advice.yard", place: placeOf(slot) });
+          const help = storesFood(kind) ? fullStoreAdvice(view, content, "herald.storeFull.advice") : { key: "herald.storeFull.advice.yard" };
+          out.push({ topic: "storeFull", severity: "notice", textKey: "herald.storeFull", textParams: { building: { key: kind.nameKey } }, adviceKey: help.key, ...(help.params === undefined ? {} : { adviceParams: help.params }), place: placeOf(slot) });
         } else if (!fullNow) {
           full.delete(id);
         }

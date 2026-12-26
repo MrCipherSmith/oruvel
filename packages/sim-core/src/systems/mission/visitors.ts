@@ -425,8 +425,11 @@ function keepsOne(ctx: SimContext, holds: (kind: BuildingKindDef) => boolean): b
 
 const hasStoreFor = (ctx: SimContext, good: number): boolean => keepsOne(ctx, (kind) => acceptsCategory(kind.storage?.accepts ?? [], ctx.content.goods[good]?.category));
 
+/** True when the town has a court or a stall that brings a good to the homes. */
+export const isCarried = (ctx: SimContext, good: number): boolean => keepsOne(ctx, (kind) => acceptsCategory(kind.vendor?.sells ?? [], ctx.content.goods[good]?.category));
+
 /** Units of a good that a goal still to be reached, or a request taken on, wants in store. */
-function wantedByGoals(ctx: SimContext, good: number): number {
+export function wantedByGoals(ctx: SimContext, good: number): number {
   const { state, content } = ctx;
   if (state.missionStatus !== MISSION_PLAYING) return 0;
   const food = content.goods[good]?.category === "food";
@@ -474,7 +477,7 @@ function unitsForSale(ctx: SimContext, good: number): [number, number, number] {
 }
 
 /** Units the homes that use a good, or need it to become the next better house, lack until their larders are full. */
-function homesLack(ctx: SimContext, good: number): number {
+export function homesLack(ctx: SimContext, good: number): number {
   const { state, content } = ctx;
   const { buildings: b, stock } = state;
   const each = larderPerUnit(content, good);
@@ -563,7 +566,7 @@ export function offerOf(ctx: SimContext): VisitorOffer {
     const food = content.goods[good]?.category === "food";
     const eats = food ? residents * (monthsToHarvest(ctx) + 1) : 0;
     const at = unitsForSale(ctx, good);
-    const carried = !food && keepsOne(ctx, (kind) => acceptsCategory(kind.vendor?.sells ?? [], content.goods[good]?.category));
+    const carried = !food && isCarried(ctx, good);
     sells.push({
       good, price: wanted[k + 1] as number, food, inStore: at[0] + at[1] + at[2], at, carried, forOrder: state.orderGoods[good] === 1 && hasStoreFor(ctx, good),
       eaten: ((eats + each - 1) / each) | 0, beyond: food ? ((residents * (content.town?.saleReserveMonths ?? 0) + each - 1) / each) | 0 : 0, homes: carried ? homesLack(ctx, good) : 0, goal: wantedByGoals(ctx, good), question: wantedByQuestion(ctx, good),

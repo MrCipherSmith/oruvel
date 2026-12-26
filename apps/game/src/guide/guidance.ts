@@ -13,7 +13,7 @@
 import { loadMessages, type ContentDb, type MessageShows, type MissionSpec, type TextKey } from "@rc/content";
 import type { JsonObject } from "@rc/save";
 import { quoteDeal, type SimEvent, type SimView } from "@rc/sim-core";
-import type { GuidanceBridge, GuidanceSample, GuideSample, HouseNeedsSample, LetterGoal, LetterSample, PlaceLabelSample, SelectionRef, SignLabelSample, SignNote, TextParams, TownLackLine, TownLetterSample } from "@rc/ui";
+import type { GuidanceBridge, GuidanceSample, GuideSample, HouseNeedsSample, LetterGoal, LetterSample, PlaceLabelSample, SelectionRef, ReasonLine, SignLabelSample, SignNote, TextParams, TownLackLine, TownLetterSample } from "@rc/ui";
 
 import { WANT_LACKS, whatIsMissing, type Missing, type MissingId } from "../lost/missing";
 import { createHerald, type GameDay, type HeraldMessage, type HeraldSnapshot } from "../herald/herald";
@@ -25,13 +25,17 @@ import { createTownWatch, type WatchMemory } from "../herald/watch";
 import type { TownNote } from "../campaign";
 import { createFloodOutlook } from "./floodOutlook";
 import { guestsSample } from "./guests";
-import { createDoneFold, missionGuide, postAsked } from "./guide";
+import { createDoneFold, missionGuide, postAsked, type GuideFacts } from "./guide";
 import { houseNeedsModel } from "./houseNeeds";
 import { questionSample } from "./question";
 import { signNotes } from "./signWords";
 import { createGroundwater, harvestMonthKey, span, townFacts, waterReach, type TownFacts } from "./townFacts";
+import { highestTier } from "../loop/goodChain";
+import { tierHold } from "../loop/tierHold";
+import { livedHomes } from "../loop/townStores";
+import { isFreeStep, nearestRings, wareToEarn, type Earning } from "./earnings";
 import { hallWithoutHands } from "./idleHall";
-import { fieldFacts, sownTooLate } from "./townSteps";
+import { HALL_FROM_PEOPLE, fieldFacts, sownTooLate } from "./townSteps";
 import { visitorsSample, type KitPicture } from "./visitors";
 import { createWaiting, stepWaitsForRings, type WaitingMemory } from "./waiting";
 
@@ -386,13 +390,39 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     const step = lack === undefined ? undefined : LACK_STEP[lack.id];
     return lack === undefined || step === undefined ? {} : { lack: { step, key: lack.textKey, ...(lack.params === undefined ? {} : { params: lack.params }) } };
   };
+  /** What the guide says of the first rings, and of the houses the goals ask for; counted with the town's facts, not more often. */
+  let rings: { readonly earning: Earning | null; readonly deedWaits: boolean; readonly funds: number; readonly homesHold: ReasonLine | null; readonly first: NonNullable<NonNullable<GuideFacts["own"]>["first"]> | null } | null = null;
+  let ringsAtMs = Number.NEGATIVE_INFINITY;
+  const ringsFacts = (nowMs: number): NonNullable<typeof rings> => {
+    if (rings === null || nowMs - ringsAtMs >= FACTS_MS) {
+      ringsAtMs = nowMs;
+      const goal = view.goals().find((one) => one.kind === "housing_tier" && !one.met);
+      const earning = nearestRings(view, content);
+      const { openJobs, workforce } = view.labour();
+      const { vacancy } = view.city();
+      const lot = content.buildings.find((kind) => kind.role === "house");
+      const lots = lot !== undefined && view.spendable(lot.id) >= lot.cost;
+      const lineOf = (way: Earning) => ({ lineKey: way.key, lineParams: way.params, category: way.category ?? ("homes" as const), ...(way.page === undefined ? {} : { page: way.page }) });
+      rings = {
+        earning, funds: view.funds,
+        first: earning !== null && isFreeStep(earning) ? { free: true, line: lineOf(earning) }
+          // Half as many empty places as there are hands: another workshop would stand still. More people help, where the purse can pay a lot.
+          : openJobs * 2 > workforce && vacancy > 0 ? { free: false, line: { lineKey: "guide.step.hands.coming", lineParams: { open: openJobs, hands: workforce }, category: "homes" } }
+            : openJobs * 2 > workforce && lots ? { free: false, line: { lineKey: "guide.step.hands", lineParams: { open: openJobs, hands: workforce }, category: "homes" } }
+              : view.funds < 0 && earning !== null ? { free: false, line: lineOf(earning) } : null,
+        deedWaits: view.city().population < HALL_FROM_PEOPLE && view.mission.councilSteps().some((step) => step.open && step.condition === "stock" && step.good === wareToEarn(view, content)),
+        homesHold: goal === undefined ? null : tierHold(view, content, goal.tier, livedHomes(view, content), highestTier(content, mission)),
+      };
+    }
+    return rings;
+  };
   // Once the mission is won the guide goes: it leads to goals, and there are none left.
   const guide = (nowMs: number): GuideSample | null =>
     hasGuide && view.mission.status === "playing"
       ? doneFold.fold(missionGuide({
           town: town(nowMs), lotReach, wellReach, harvestMonth, moveHint: !viewWasMoved, groundwaterNear: content.flood.groundwaterDistance,
           plotReach, roadByPlain: roadByPlain(nowMs), ...pressing(),
-          ...(ownWay ? { own: { content, fields: fieldFacts(town(nowMs), view.city().population, goalPeople), tooLate: sownTooLate(view, content), idleHall: hallWithoutHands(view, content), founders: foundersWaiting() } } : {}),
+          ...(ownWay ? { own: { content, fields: fieldFacts(town(nowMs), view.city().population, goalPeople), tooLate: sownTooLate(view, content), idleHall: hallWithoutHands(view, content), founders: foundersWaiting(), ...ringsFacts(nowMs) } } : {}),
           ...(view.flood.active ? { plotsOnSureGround: surePlots(nowMs) } : {}),
           ...(postAsked(town(nowMs), content.risk.markerAt) ? { fire: { risk: town(nowMs).fireRiskTop, cap: content.risk.eventAt } } : {}),
           ...(view.mission.councilGrainWaiting > 0 && content.goods[view.mission.councilGrainGood] !== undefined
@@ -412,7 +442,9 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     if (letterOpen || questionOpen || shopOpen || guestsOpen || townStage !== null || view.mission.question()?.taken === false) return false;
     if (view.mission.status !== "playing" && view.mission.status !== "governing") return false;
     const step = guide(nowMs)?.current ?? null;
-    if (step !== null && !stepWaitsForRings(step, view, content, town(nowMs))) return false;
+    // Baskets that pile up in the yard are waited for as rings are.
+    const piling = step === "craft" && ringsFacts(nowMs).earning?.id === "stock";
+    if (step !== null && !piling && !stepWaitsForRings(step, view, content, town(nowMs))) return false;
     return calm() && (view.city().population === 0 || (view.trouble.hasFood() && view.trouble.hasWater()));
   };
   /** The one word about the faster speeds, said by the Herald, and taken back once a faster speed is used. */

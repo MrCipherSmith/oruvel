@@ -31,6 +31,7 @@
 import type { BuildCategoryId, CouncilPage, GuideSample, GuideStep, TextParams } from "@rc/ui";
 import type { ContentDb, TextKey } from "@rc/content";
 
+import type { Earning } from "./earnings";
 import type { IdleHall } from "./idleHall";
 import { span, type TownFacts } from "./townFacts";
 import { TOWN_STEPS, cutOffOf, missingOf, wordsOf, type FieldFacts } from "./townSteps";
@@ -120,8 +121,17 @@ export interface GuideFacts {
     readonly content: ContentDb; readonly fields: FieldFacts;
     /** A plot made now is cut only next year (`sownTooLate`). */
     readonly tooLate?: boolean;
-    /** The tax hall stands idle for want of hands: the step of the purse is then open again and leads to the page of hands. */
+    /** The tax hall stands idle for want of people: the step of the purse is then open again and asks for more homes. */
     readonly idleHall?: IdleHall | null;
+    /** The nearest rings (earnings.ts). A hall without a reckoner makes the step of the purse the current one. */
+    readonly earning?: Earning | null;
+    /** True while the Council still pays for the first baskets and fewer than `HALL_FROM_PEOPLE` live here: the step of the baskets is not done before. */
+    readonly deedWaits?: boolean;
+    readonly funds?: number;
+    /** What comes before more workplaces (guidance.ts): rings that lie ready (`free`: before the court as well), too few hands for the places there are, or a purse in debt. */
+    readonly first?: { readonly free: boolean; readonly line: Pick<StepLine, "lineKey" | "lineParams" | "category" | "page"> } | null;
+    /** What holds back the houses a goal asks for, as a sentence: told when every step is done. */
+    readonly homesHold?: { readonly key: TextKey; readonly params?: TextParams } | null;
     /** Families who came with the founding and wait for a lot; 0 or absent when none does. */
     readonly founders?: number;
   };
@@ -214,27 +224,46 @@ function steps(facts: GuideFacts): StepLine[] {
       id: "post", nameKey: "guide.step.post.name", done: town.posts > 0, category: "care",
       ...(facts.fire === undefined ? { lineKey: facts.own === undefined ? "guide.step.post" : "guide.step.post.lent" } : { lineKey: "guide.step.post.risk", lineParams: { risk: facts.fire.risk, cap: facts.fire.cap } }),
     },
-    ...(facts.own === undefined ? [] : ownSteps(facts.own.content, town, facts.own.idleHall ?? null)),
+    ...(facts.own === undefined ? [] : ownSteps(facts.own, town)),
   ];
 }
 
 /** What a town that pays its own way needs beside a hamlet (townSteps.ts). */
-function ownSteps(content: ContentDb, town: TownFacts, idleHall: IdleHall | null): StepLine[] {
+function ownSteps({ content, idleHall = null, earning = null, deedWaits = false, funds = 0, first = null }: NonNullable<GuideFacts["own"]>, town: TownFacts): StepLine[] {
+  const cost = (id: string): number => content.buildings.find((kind) => kind.id === id)?.cost ?? 0;
   return TOWN_STEPS.map((step): StepLine => {
     if (step.id === "purse" && idleHall !== null) {
-      return { id: step.id, nameKey: "guide.step.purse.name", done: false, category: "care", page: "hands", lineKey: "guide.step.purse.noHands", lineParams: { building: { key: idleHall.building }, sector: { key: idleHall.sector } } };
+      return { id: step.id, nameKey: "guide.step.purse.name", done: false, category: "homes", lineKey: "guide.step.purse.noHands", lineParams: { building: { key: idleHall.building } } };
     }
     const cutOff = cutOffOf(step, town);
     if (cutOff !== null) return { id: step.id, nameKey: `guide.step.${step.id}.name`, done: false, category: "roads", lineKey: "guide.step.cutOff", lineParams: { building: { key: wordsOf(content, cutOff.id).name } } };
     const missing = missingOf(step, town);
     const begun = missing !== step.kinds[0];
     const words = missing === null ? null : wordsOf(content, missing.id);
+    // Everything stands, and no basket was paid for yet: the line says what holds them up, or how many there are.
+    // The yard comes last: it is asked for when there is ware for it (earnings.ts).
+    if (step.id === "craft" && deedWaits && (missing === null || (missing === step.kinds.at(-1) && earning !== null && earning.id !== "yard"))) {
+      const { key, params, category, page } = earning ?? { key: "guide.step.craft", params: {}, category: undefined, page: undefined };
+      return { id: step.id, nameKey: "guide.step.craft.name", done: false, category: category ?? "homes", ...(page === undefined ? {} : { page }), lineKey: key, lineParams: params };
+    }
+    if (step.id === "purse" && missing !== null && !begun) {
+      const price = step.kinds.reduce((sum, { id }) => sum + ((town.standing.get(id) ?? 0) > 0 ? 0 : cost(id)), 0);
+      return { id: step.id, nameKey: "guide.step.purse.name", done: false, category: missing.category, lineKey: funds < price ? "guide.step.purse.lent" : "guide.step.purse", lineParams: { price, owed: price - funds } };
+    }
+    // Court and hall earn; what comes after them only asks for more hands, and waits until the town has some.
+    if (first !== null && missing !== null && step.id !== "craft" && step.id !== "purse" && (first.free || missing.id !== TOWN_STEPS.find(({ id }) => id === "care")?.kinds[0]?.id)) {
+      return { id: step.id, nameKey: `guide.step.${step.id}.name`, done: false, ...first.line };
+    }
+    if (missing?.lineKey !== undefined) return { id: step.id, nameKey: `guide.step.${step.id}.name`, done: false, category: missing.category, lineKey: missing.lineKey };
     return {
       id: step.id, nameKey: `guide.step.${step.id}.name`, done: missing === null, category: missing?.category ?? "care",
       ...(words === null || !begun ? { lineKey: `guide.step.${step.id}` } : { lineKey: "guide.step.next", lineParams: { building: { key: words.name }, purpose: { key: words.purpose } } }),
     };
   });
 }
+
+/** Steps of the first six that ask for more of what the town has, and so for rings. */
+const COSTING_STEPS: ReadonlySet<string> = new Set(["lots", "well", "plot"]);
 
 /** The guide for a town: of the first mission, or with `own` of a town that pays its own way. */
 export function missionGuide(facts: GuideFacts, dismissed: boolean): GuideSample {
@@ -246,10 +275,32 @@ export function missionGuide(facts: GuideFacts, dismissed: boolean): GuideSample
       : { id: step.id, nameKey: step.nameKey, category: step.category, done: false, lineKey: lack.key, ...(lack.params === undefined ? {} : { lineParams: lack.params }) });
   const pressing = lack === undefined ? undefined : all.find((step) => step.id === lack.step);
   // Fire does not wait for the steps before it (see the header), but hunger and thirst go before fire.
-  const current = pressing ?? (facts.fire === undefined ? undefined : all.find((step) => step.id === "post" && !step.done)) ?? all.find((step) => !step.done);
+  // Nor does a hall that waits for its reckoner: every month without him costs the whole tax.
+  // Nor does a granary that was switched off and forgotten: the advice to let it rest is the guide's own (earnings.ts).
+  const store = all.find((step) => step.id === "store");
+  const { earning = null } = facts.own ?? {};
+  const asleep: StepLine | undefined = store === undefined || earning?.key !== "earn.off.store" ? undefined
+    : { id: "store", nameKey: store.nameKey, category: store.category, page: "stores", done: false, lineKey: earning.key, lineParams: earning.params };
+  // In debt a way to rings that costs none goes before one more lot, well or field: those wait for rings anyway. Not before the first of them.
+  const { first = null, funds = 0 } = facts.own ?? {};
+  const craft = all.find((step) => step.id === "craft");
+  const costs = all.find((step) => !step.done);
+  const freeFirst: StepLine | undefined = funds < 0 && first?.free === true && craft !== undefined && costs !== undefined && COSTING_STEPS.has(costs.id) && facts.town.wells > 0 && facts.town.plots > 0
+    ? { id: craft.id, nameKey: craft.nameKey, done: false, ...first.line } : undefined;
+  const current = asleep ?? pressing ?? (facts.fire === undefined ? undefined : all.find((step) => step.id === "post" && !step.done))
+    ?? (facts.own?.earning?.id === "reckoner" ? all.find((step) => step.id === "purse" && !step.done) : undefined) ?? freeFirst ?? costs;
   const list: GuideStep[] = all.map(({ id, nameKey, done }) => ({ id, nameKey, done }));
   const hint = facts.moveHint === true ? { hintKey: "guide.hint.moveView" } : {};
-  if (current === undefined) return { steps: list, current: null, lineKey: facts.own === undefined ? "guide.done" : "guide.done.own", ...hint, category: null, dismissed };
+  const hold = facts.own?.homesHold ?? null;
+  // With every step done a town in debt still hears where its nearest rings lie.
+  const owes = facts.own?.first != null && (facts.own.funds ?? 0) < 0 ? facts.own.first.line : null;
+  if (current === undefined && owes !== null) return { steps: list, current: null, lineKey: owes.lineKey, ...(owes.lineParams === undefined ? {} : { lineParams: owes.lineParams }), ...hint, category: null, dismissed };
+  if (current === undefined) {
+    return {
+      steps: list, current: null, ...(hold !== null ? { lineKey: "guide.done.homes", lineParams: { hold: { key: hold.key, ...(hold.params === undefined ? {} : { params: hold.params }) } } } : { lineKey: facts.own === undefined ? "guide.done" : "guide.done.own" }),
+      ...hint, category: null, dismissed,
+    };
+  }
   return {
     steps: list, current: current.id, lineKey: current.lineKey, ...(current.lineParams === undefined ? {} : { lineParams: current.lineParams }),
     ...hint, category: current.page === undefined ? current.category : null, ...(current.page === undefined ? {} : { page: current.page }), dismissed,

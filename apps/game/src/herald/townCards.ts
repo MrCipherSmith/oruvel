@@ -5,8 +5,11 @@
 // The topics begin with "own.". States that last (`standing`) are open in the log while they last
 // and over after that; the others are told once.
 //   own.loan          the purse stands under the Council's limit and pays a loan back: no fault, but wages wait;
-//   own.unpaid        the purse could not pay the last month (not told beside own.loan, which says it);
-//   own.idleHall      the hall stands by a road and has no hands: the card leads to the page of hands;
+//   own.unpaid        the purse could not pay the last month (not told beside own.loan, which says it), with where the nearest rings
+//                     lie (guide/earnings.ts); told again when such a town is loaded: whoever stands there needs the word;
+//   own.deficit       the purse has lost rings for two months and will be empty within a year, or in debt and at its limit within one;
+//   own.noReckoner    a hall stands and nobody counts the houses;
+//   own.idleHall      hall and reckoner stand by a road and there are too few people for them;
 //   own.noHall        the town pays wages and no hall gathers its tax, from a size on at which there is tax to gather;
 //   own.offCord       houses the reckoner does not reach, from a share of the town on;
 //   own.taxHolds      for some months the tax has been so high that no house rises;
@@ -25,7 +28,8 @@ import type { ContentDb, TextKey } from "@rc/content";
 import { RUIN_RUBBLE, type SimEvent, type SimView, type WareOrderAnswer } from "@rc/sim-core";
 
 import { span } from "../guide/townFacts";
-import { hallWithoutHands } from "../guide/idleHall";
+import { nearestRings, purseAdvice, purseOutlook } from "../guide/earnings";
+import { hallWithoutHands, reckonerMissing } from "../guide/idleHall";
 import { fieldFacts, fieldFeeds, sownTooLate } from "../guide/townSteps";
 import { craftWords, type CraftStop } from "../refbook/craftFacts";
 import type { HeraldMessage, HeraldPlace, StandingState } from "./herald";
@@ -54,6 +58,8 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
   let waveSeen = -1;
   const knots = new Map<number, "tied" | "slipping" | "loose">();
   let today = Math.floor(view.tick / calendar.ticksPerDay);
+  /** True once a look was asked for: the first is the silent one of a town that was just opened. */
+  let looked = false;
 
   /** The day since which no house has risen because of the tax, or -1. Not saved: a loaded town counts anew. */
   let noRiseSince = -1;
@@ -94,18 +100,36 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
     return feeds < people;
   };
 
+  /** The building the nearest rings hang on, when there is one. */
+  const wayPlace = (): HeraldPlace | undefined => {
+    const slot = nearestRings(view, content)?.slot ?? -1;
+    return slot < 0 ? undefined : placeOf(slot);
+  };
+  /** The reckoner walks with fewer hands than he needs: then a second office would only want more of them. */
+  const reckonerShort = (): boolean => {
+    let short = false;
+    each((slot) => {
+      if (content.buildings[buildings.kind[slot] ?? -1]?.service === town.taxService && buildings.workers(slot) < buildings.workersNeeded(slot)) short = true;
+    });
+    return short;
+  };
+
   const standing = (): StandingState[] => {
     const out: StandingState[] = [];
     const purse = view.treasury();
     if (purse !== null) {
       const lent = owedOver();
       if (lent > 0) out.push(state("own.loan", 1));
-      else if (purse.wagesUnpaid) out.push(state("own.unpaid", 1));
+      else if (purse.wagesUnpaid) out.push(state("own.unpaid", 1, wayPlace()));
+      const outlook = purseOutlook(view, content);
+      if (outlook !== null && !purse.wagesUnpaid && lent <= 0 && outlook.months <= tunables.deficitMonths) out.push(state("own.deficit", 1, wayPlace()));
+      const uncounted = reckonerMissing(view, content);
       const unmanned = hallWithoutHands(view, content);
-      if (unmanned !== null) out.push(state("own.idleHall", 1, placeOf(unmanned.slot)));
+      if (uncounted !== null) out.push(state("own.noReckoner", 1, placeOf(uncounted.slot)));
+      else if (unmanned !== null) out.push(state("own.idleHall", 1, placeOf(unmanned.slot)));
       else if (purse.hall !== "working" && purse.ifMonthEnded.wagesDue > 0 && (purse.hall === "idle" || view.city().population >= tunables.noHallFromResidents)) out.push(state("own.noHall", 1, purse.hall === "idle" ? first((slot) => buildings.kind[slot] === town.taxHall) : undefined));
       const { housesOn, housesOff } = purse.cord;
-      if (purse.hall === "working" && housesOff * 100 > (housesOn + housesOff) * tunables.offCordPercent) {
+      if (uncounted === null && purse.hall === "working" && housesOff * 100 > (housesOn + housesOff) * tunables.offCordPercent) {
         out.push(state("own.offCord", housesOff, first((slot) => isHome(slot) && buildings.serviceTicksLeft(slot, town.taxService) === 0)));
       }
       if (purse.riseDelay < 0 && noRiseSince >= 0 && today - noRiseSince >= tunables.taxHoldsDays && view.city().population > 0) {
@@ -133,18 +157,26 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
   /** The card of a state that has just begun. */
   const cardOf = (found: StandingState): HeraldMessage | null => {
     const place = found.place === undefined ? {} : { place: found.place };
-    const card = (severity: HeraldMessage["severity"], rest: Omit<HeraldMessage, "topic" | "severity" | "textKey"> = {}): HeraldMessage =>
+    const card = (severity: HeraldMessage["severity"], rest: Partial<Omit<HeraldMessage, "topic" | "severity">> = {}): HeraldMessage =>
       ({ topic: found.topic, severity, textKey: `herald.${found.topic}`, adviceKey: `herald.${found.topic}.advice`, standing: found.count, ...place, ...rest });
     switch (found.topic) {
       case "own.unpaid":
-        return card("warning", { textParams: { rings: rings(view.treasury()?.lastMonth?.wagesUnpaid ?? 0) }, adviceParams: { mood: town.unpaidWagesMood } });
+        return card("warning", { textParams: { rings: rings(view.treasury()?.lastMonth?.wagesUnpaid ?? 0) }, ...purseAdvice(view, content) });
+      case "own.deficit": {
+        const outlook = purseOutlook(view, content);
+        return outlook === null ? null : card("notice", {
+          textKey: view.funds < 0 ? "herald.own.deficit.debt" : outlook.months > 0 ? "herald.own.deficit" : "herald.own.deficit.now", textParams: { rings: rings(outlook.loss), months: span("months", outlook.months) }, ...purseAdvice(view, content),
+        });
+      }
+      case "own.noReckoner":
+        return card("notice", { adviceParams: { building: { key: reckonerMissing(view, content)?.building ?? "" } } });
       case "own.loan":
-        return card("notice", { textParams: { rings: rings(owedOver()) } });
+        return card("notice", { textParams: { rings: rings(owedOver()) }, ...(nearestRings(view, content) === null ? {} : purseAdvice(view, content)) });
       case "own.noHall":
         return card("notice", { adviceParams: { building: { key: content.buildings[town.taxHall]?.nameKey ?? "" } } });
       case "own.idleHall": {
         const unmanned = hallWithoutHands(view, content);
-        return card("notice", { textParams: { building: { key: unmanned?.building ?? "" } }, adviceParams: { sector: { key: unmanned?.sector ?? "" } } });
+        return card("notice", { textParams: { building: { key: unmanned?.building ?? "" } } });
       }
       case "own.fields": {
         const { have, need, feeds, people, goal } = fields();
@@ -153,6 +185,7 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
         return card("notice", { textParams: { feeds, people, have, need }, ...advice });
       }
       case "own.offCord":
+        return card("notice", reckonerShort() ? { adviceKey: "herald.own.offCord.advice.hands" } : {});
       case "own.taxHolds":
       case "own.idle":
         return card("notice");
@@ -245,6 +278,8 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
         if (card !== null) out.push(card);
       }
       stood = new Set(states.map((found) => found.topic));
+      if (!looked) for (const topic of ["own.unpaid", "own.loan"]) stood.delete(topic);
+      looked = true;
       const wave = view.mission.wave();
       if (wave !== null && waveSeen !== wave.day) {
         out.push({

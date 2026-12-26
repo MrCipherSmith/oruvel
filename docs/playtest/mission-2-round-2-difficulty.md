@@ -378,3 +378,116 @@ The five towns were played at 32, before the measurement was complete. No error 
 - More than one seed for whole towns; the seeds 1 to 6 are for the start of town a only.
 - The scripted settler with proposals 2 and 3; mission 1 does not read `town-rules.json`.
 - Phones, and how long a person pauses.
+
+## 9. After: the same towns with `D_mission_2_way_out`
+
+26 December 2026, on `feat/mission-2-way-out`, with proposals 1, 2, 4, 5 and 6 and without 3. A script plays: it
+reads what the game shows (the guide's line and page, the Herald's advice, the nearest rings, the plate of the hands) and does that, on
+any free ground, one thing a day. It starts from the first commands of towns a, b and c and then has no plan of its own. "Follows the screen"
+keeps rings back for repairs; "spends all it has" does not; "hall in year 1" buys the hall at 30 residents against the advice, as people did.
+60 months, year 2 to the start of year 7. The second number is residents.
+
+| Start and player | Seed | Lowest purse | Months below 0 of 60 | Months at the limit | Start of year 3 | Start of year 5 | Start of year 7 |
+|---|---|---|---|---|---|---|---|
+| a, follows the screen | 1 | -139 | 4 | 0 | 102 rings, 131 | 760 rings, 134 | 1747 rings, 146 |
+| a, follows the screen | 2 | -67 | 2 | 0 | 212 rings, 128 | 1249 rings, 149 | 2664 rings, 143 |
+| a, follows the screen | 3 | -84 | 3 | 0 | 27 rings, 143 | 1124 rings, 161 | 1176 rings, 128 |
+| a, follows the screen | 4 | -74 | 3 | 0 | 89 rings, 125 | 651 rings, 137 | 476 rings, 128 |
+| a, follows the screen | 5 | -91 | 4 | 0 | 41 rings, 131 | 1657 rings, 161 | 3882 rings, 146 |
+| a, follows the screen | 6 | -67 | 1 | 0 | 34 rings, 140 | 604 rings, 128 | 524 rings, 128 |
+| b, follows the screen | 1 | -130 | 9 | 0 | 0 rings, 125 | 483 rings, 237 | 1133 rings, 255 |
+| b, follows the screen | 2 | -99 | 5 | 0 | 41 rings, 145 | 373 rings, 310 | 578 rings, 502 |
+| b, follows the screen | 3 | -103 | 4 | 0 | 26 rings, 173 | 100 rings, 341 | 1662 rings, 438 |
+| b, follows the screen | 4 | -97 | 4 | 0 | 35 rings, 148 | 1345 rings, 269 | 3452 rings, 266 |
+| b, follows the screen | 5 | -105 | 1 | 0 | 16 rings, 165 | 633 rings, 379 | 2130 rings, 493 |
+| b, follows the screen | 6 | -130 | 6 | 0 | 90 rings, 142 | 87 rings, 161 | 258 rings, 238 |
+| b, spends all it has | 1 | -235 | 6 | 0 | 46 rings, 156 | 5 rings, 141 | 370 rings, 212 |
+| b, spends all it has | 2 | -204 | 7 | 0 | 84 rings, 135 | 51 rings, 155 | 18 rings, 169 |
+| b, spends all it has | 3 | -202 | 3 | 0 | 26 rings, 157 | 1159 rings, 150 | 883 rings, 208 |
+| b, spends all it has | 4 | -167 | 7 | 0 | 123 rings, 149 | 24 rings, 138 | 617 rings, 284 |
+| b, spends all it has | 5 | -175 | 8 | 0 | 15 rings, 159 | 123 rings, 316 | 120 rings, 447 |
+| b, spends all it has | 6 | -235 | 9 | 0 | 189 rings, 170 | 85 rings, 185 | 96 rings, 233 |
+| c, follows the screen | 1 | -7 | 0 | 0 | 627 rings, 155 | 1998 rings, 167 | 3512 rings, 161 |
+| c, follows the screen | 2 | -12 | 0 | 0 | 528 rings, 147 | 1790 rings, 165 | 3299 rings, 167 |
+| c, follows the screen | 3 | -5 | 0 | 0 | 485 rings, 148 | 1672 rings, 120 | 2884 rings, 193 |
+| c, follows the screen | 4 | -12 | 0 | 0 | 582 rings, 158 | 1796 rings, 165 | 3736 rings, 161 |
+| c, follows the screen | 5 | -7 | 0 | 0 | 507 rings, 163 | 2191 rings, 169 | 4107 rings, 139 |
+| c, follows the screen | 6 | -5 | 0 | 0 | 252 rings, 121 | 1652 rings, 182 | 3174 rings, 179 |
+| a, hall in year 1 at 30 residents | 1 | -194 | 17 | 0 | -99 rings, 95 | 387 rings, 142 | 227 rings, 136 |
+| a, hall in year 1 at 30 residents | 2 | -184 | 9 | 0 | 10 rings, 127 | 1498 rings, 163 | 3100 rings, 172 |
+| a, hall in year 1 at 30 residents | 3 | -179 | 13 | 0 | -154 rings, 137 | 706 rings, 158 | 562 rings, 128 |
+| a, hall in year 1 at 30 residents | 4 | -194 | 14 | 0 | 69 rings, 114 | 1094 rings, 161 | 2617 rings, 134 |
+| a, hall in year 1 at 30 residents | 5 | -172 | 12 | 0 | -13 rings, 107 | 1589 rings, 161 | 3195 rings, 137 |
+| a, hall in year 1 at 30 residents | 6 | -179 | 8 | 0 | 115 rings, 112 | 516 rings, 149 | 827 rings, 131 |
+| b, hall in year 1 at 30 residents | 1 | -296 | 55 | 1 | -227 rings, 77 | -218 rings, 71 | -265 rings, 71 |
+| b, hall in year 1 at 30 residents | 2 | -192 | 43 | 0 | -6 rings, 69 | -152 rings, 80 | 20 rings, 121 |
+| b, hall in year 1 at 30 residents | 3 | -199 | 18 | 0 | -93 rings, 80 | 23 rings, 155 | 138 rings, 162 |
+| b, hall in year 1 at 30 residents | 4 | -300 | 56 | 22 | -148 rings, 61 | -273 rings, 52 | -300 rings, 26 |
+| b, hall in year 1 at 30 residents | 5 | -234 | 23 | 0 | 75 rings, 61 | 27 rings, 91 | 401 rings, 160 |
+| b, hall in year 1 at 30 residents | 6 | -300 | 55 | 7 | -256 rings, 68 | -281 rings, 77 | -300 rings, 41 |
+
+Before (section 5): a had 33 of its 67 months below 0 and came to -300, b 14 of 67 and -303, c came to -340 and was lost in year 5.
+
+- **Whoever follows the screen is never at the limit**: 0 of 18 runs, and 0 of 6 that spend all they have. Before, all three towns were, each played once.
+- **A careless player can come back**: 12 of 12 towns live, 9 are out of debt by year 7. Three of start b are not (seeds 1, 4 and 6): they
+  spent 1, 22 and 7 months at the limit, and seed 4 has 26 people left. Why these three and not the other three was not looked into.
+- **It stays a task.** Money is no longer what stops a careful town; people are. No scripted run tied the knots or reached 600: town b, seed 5, played on
+  to year 13, had 6,340 rings, 510 residents and no victory; town c, seed 1, 6,361 rings and 122 residents. The scripted settler, who knows the plan, wins as before.
+
+**Seeds nobody had looked at.** The rules of the advice and the script were changed several times while the runs above were watched: an earlier
+script lost one careless town, another borrowed for stalls until towns stood at the limit. So the finished state was run once more, on seeds 7 to 12:
+
+| Start and player | Lowest purse | Months below 0, seeds 7 to 12 | Months at the limit | Purse at the start of year 7 |
+|---|---|---|---|---|
+| a, follows the screen | -149 to -73 | 2, 1, 5, 8, 4, 3 | 0, 0, 0, 0, 0, 0 | 2906, 848, 1094, 791, 1413, 2779 |
+| b, follows the screen | -249 to -99 | 3, 9, 15, 6, 2, 2 | 0, 0, 0, 0, 0, 0 | 1421, 1166, 1352, 37, 1699, 969 |
+| c, follows the screen | -19 to -5 | 0, 0, 0, 1, 0, 0 | 0, 0, 0, 0, 0, 0 | 3833, 3637, 3812, 3299, 3402, 3949 |
+| a, hall in year 1 | -194 to -172 | 8, 30, 8, 16, 16, 8 | 0, 0, 0, 0, 0, 0 | 321, -104, 1684, 931, 1314, 83 |
+| b, hall in year 1 | -269 to -171 | 25, 19, 25, 28, 20, 55 | 0, 0, 0, 0, 0, 0 | 383, 968, 278, 322, 190, -97 |
+
+The same picture: nobody who follows the screen comes to the limit (0 of 18), though one b goes down to -249 and stays below 0 for 15 months. All 12 careless
+towns live, and 10 are out of debt.
+
+### 9.1 Towns in progress
+
+The towns as they stood, without a new game; from there the script follows the screen.
+
+| Town | Stood at | After | Below 0 | At the limit |
+|---|---|---|---|---|
+| the town the owner sent | year 5 month 2, -300, 128 residents, no yard | year 6: 55 rings, 128 residents; year 8: 24 rings, 181 residents; year 10: 398 rings, 282 residents | 7 of 50 months | 1 |
+| a | year 3, -278, 128 residents, no yard | year 4: -60 rings, 138 residents; year 5: 205 rings, 155 residents; year 7: 385 rings, 164 residents | 13 of 50 | 1 |
+| c | year 3, 59 residents, hall without a reckoner | year 4: -288 rings, 69 residents; year 5: -7 rings, 72 residents; year 7: 1060 rings, 158 residents | 21 of 50 | 7 |
+| c | year 4, -290, 69 residents, no granary, hungry | lost in year 5 | 50 of 50 | 50 |
+
+The first month of each stands at the loan for the yard (up to -380). The last town is not saved by these changes: its grain lies on the fields, the
+granary is lent and built on the first day, and with 21 hands it fills too late. It starves; it is not the purse that ends it.
+
+### 9.2 Huts at 3 rings, and the other prices
+
+Laid over the same runs. "The parallel prices": baskets 7, pots 8, surplus barley 3 at Naveth's caravan, and the script sells what is spare.
+
+| Rules | Player of start b | Lowest purse | Months below 0, seeds 1 to 6 | Months at the limit | Purse at the start of year 7 |
+|---|---|---|---|---|---|
+| as built | follows the screen | -130 to -97 | 9, 5, 4, 4, 1, 6 | 0, 0, 0, 0, 0, 0 | 1133, 578, 1662, 3452, 2130, 258 |
+| huts pay 3 | follows the screen | -129 to -92 | 2, 1, 5, 1, 2, 6 | 0, 0, 0, 0, 0, 0 | 1307, 1674, 1482, 2245, 1113, 151 |
+| the parallel prices, surplus sold | follows the screen | -130 to -97 | 7, 2, 2, 6, 3, 5 | 0, 0, 0, 0, 0, 0 | 62, 1941, 2512, 504, 855, 434 |
+| as built | hall in year 1 | -300 to -192 | 55, 43, 18, 56, 23, 55 | 1, 0, 0, 22, 0, 7 | -265, 20, 138, -300, 401, -300 |
+| huts pay 3 | hall in year 1 | -300 to -183 | 31, 31, 13, 56, 34, 27 | 0, 0, 0, 7, 0, 0 | 326, 257, 149, -300, 755, 841 |
+| the parallel prices, surplus sold | hall in year 1 | -300 to -192 | 55, 54, 18, 18, 35, 55 | 0, 0, 0, 0, 0, 5 | -229, -16, 246, 31, 223, -300 |
+
+Huts at 3 rings do not make a careful town safer (it is safe already), so by the rule set for this work they are not taken. They do help the careless: 5 of
+6 instead of 3 of 6 are out of debt by year 7. The prices change little for either within the spread between seeds.
+
+### 9.3 Other measures
+
+- Recorded commands of a, b and c, with the lent yard and without it: no row differs, for they had bought their yard or never asked for one. The rest of the
+  work is advice, so a town whose player does not read it plays as before. Against section 5, town a differs from year 6 month 6 on and b from year 4 on; that
+  comes with the newer state of the game this branch stands on, not with this work.
+- Scripted settler, 20 seeds: 18 won, median day 1,372, latest 1,545, with the lent yard and without it the same to the day.
+- Budget: 153 buildings, 237 of at most 240 figures, as before.
+
+### 9.4 What was not checked
+
+- A person. The script never misses a line, never mistakes a word and builds on ground it knows to be free.
+- Seeds differ much: a town at 100 rings may be at 2,000 with another seed. Read the rows as a range.
+- Victory of a town that only follows the screen: none came by year 13.

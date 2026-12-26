@@ -103,9 +103,9 @@ describe("when they come", () => {
   it("the first visit falls due the next morning; then Sprout is theirs and Thresh stays with the drover", () => {
     const town = won();
     town.run((Math.floor(town.view.tick / TICKS_PER_YEAR) + 1) * TICKS_PER_YEAR + 1);
-    expect(town.view.mission.callers()).toEqual([{ walkerKind: DROVER, months: [THRESH, SPROUT] }]);
+    expect(town.view.mission.callers()).toEqual([{ walkerKind: DROVER, months: [THRESH, SPROUT], buys: [expect.any(Number)] }]);
     expect(town.order(ADMIT)).toEqual([]);
-    expect(town.view.mission.callers()).toEqual([{ walkerKind: DROVER, months: [THRESH] }, { walkerKind: CARTER, months: [SPROUT] }]);
+    expect(town.view.mission.callers()).toEqual([{ walkerKind: DROVER, months: [THRESH], buys: [expect.any(Number)] }, { walkerKind: CARTER, months: [SPROUT], buys: [expect.any(Number)] }]);
     nextDay(town);
     expect(visit(town)).toMatchObject({ stage: "coming" });
     expect(town.view.mission.caller()).toBe(CARTER);

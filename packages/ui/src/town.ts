@@ -58,6 +58,8 @@ export interface TreasurySample {
   readonly faults: readonly ReasonLine[];
   /** The purse stands under the Council's limit and pays a loan back: how much, and what waits until then. Null else. */
   readonly loan: ReasonLine | null;
+  /** Where the nearest rings lie, while the month loses some or the purse is in debt; null when nothing is near. */
+  readonly way: ReasonLine | null;
   /** This year's ledger so far: lines that are not zero, income above zero. */
   readonly year: readonly { readonly key: TextKey; readonly amount: number }[];
   readonly yearTotal: number;
@@ -94,6 +96,8 @@ export interface HandsSample {
   readonly vacant: number;
   readonly manyIdle: boolean;
   readonly manyVacant: boolean;
+  /** While many places stand empty: why there are too few hands, how many more people they need, what stands still and what helps. Else empty. */
+  readonly helps: readonly ReasonLine[];
   /** Every kind of work in the steward's order; those without buildings are not shown and keep their place. */
   readonly sectors: readonly SectorSample[];
 }
@@ -140,8 +144,9 @@ export interface OrderWareSample {
   readonly picture: string | null;
   /** Rings paid for one, fractions allowed. */
   readonly rings: number;
-  /** Units ready in the yards. */
+  /** Units ready in the yards, and those of them the first button sends. */
   readonly ready: number;
+  readonly spare: number;
 }
 
 export type OrderShare = "all" | "half" | "none";
@@ -157,9 +162,13 @@ export interface OrderSample {
   readonly wares: readonly OrderWareSample[];
   /** The answers with their size and the rings they bring at the least, with the cheapest ware. */
   readonly offers: readonly { readonly share: OrderShare; readonly units: number; readonly rings: number }[];
-  /** What "send now" would send, and bring. */
+  /** What "send" would send and bring: what the homes and a deed of the Council do not wait for. */
   readonly sendUnits: number;
   readonly sendRings: number;
+  /** Everything that lies ready, and what it would bring; and why the first button leaves some of it, or null. */
+  readonly allUnits: number;
+  readonly allRings: number;
+  readonly kept: ReasonLine | null;
   /** Why nothing can be sent now, or null. */
   readonly blocked: ReasonLine | null;
 }
