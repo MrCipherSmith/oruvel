@@ -126,6 +126,7 @@ As printed by `pnpm -s draft settle --mission m04_road_keepers_port --seeds <n> 
 | towns lost | 0 | 0 |
 | years ended in debt, median | 2 at most | 0.5 |
 | years ended with empty stores, median | 1 at most | 0 |
+| decisions at once | 2 to 3 | 3, not measured but counted: the order, the caravan and the request can all stand open on the first days of a year (seen on the picture of year 11) |
 
 **How far to trust it.** The settler's plan and three of the four goals were tuned on these same ten seeds, over seven full or nearly full tables (section 7), so this table alone would flatter the mission. Seeds 11 to 20
 were not used for tuning. They were run with the finished plan, and nothing was changed after them:
