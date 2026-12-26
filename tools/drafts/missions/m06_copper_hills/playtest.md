@@ -6,7 +6,7 @@ added by a small wrapper that gives ordinary commands of the game. Money is what
 ## 1. The styles
 
 **"Won" here is the game's own victory:** all goals hold in the same moment. Earlier versions of this page used the year in which the last goal was first met, which is years earlier and
-can stand where no victory came. All runs below were made on the final settings with `main` at `45b3e56`, and again with `main` at `955ca9e`: every printed line was the same.
+can stand where no victory came. All runs below were made on the final settings with `main` at `45b3e56`, and again with `main` at `ba4be04`: every printed line was the same.
 
 ### The plan (seeds 1 to 10)
 

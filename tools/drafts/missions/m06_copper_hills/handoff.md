@@ -22,9 +22,9 @@
 - **One acceptance target is missed: the median year of the victory.** Printed by `draft settle` it is 9.5, by the game's own rule 11.9, against 12 to 16 (`reasons.md`, section 4, for why no amount was raised to close the gap). The other lines of the ladder hold.
 - **`draft settle` prints a kinder year than the game gives.** "Won in year" is the year in which the last goal was first met; the game wants all goals in one moment. Before this was noticed the draft was reported as won on 9 or 10 seeds, while the game gave 5. It now wins 9 of 10 by both readings, and 14 of 16. The command should print the settler's `wonDay` beside it (`tools/drafts/src/cli/settle.ts`, line 29); **the other drafts should be measured again that way**. Not changed here, the file is outside this task.
 - **The goal of 15 tools was taken out** and the knot of a year in store put in, to reach that. If the owner wants the goal back, the victory needs a rule that a goal once met stays met.
-- **`main` at `955ca9e` is merged into this branch.** Every figure of `reasons.md` section 3 and of `playtest.md` was measured with `main` at `45b3e56` and measured again on this one: sixteen seeds, the styles and the closed river gave the same lines to the last digit.
-- **What the newer `main` offers is not used yet.** Families and ages, and the Keepers Ummelu and Kesti, are switched on by a mission and Kurem-Dovar does not name them. A real mission 6 will have both; each changes hands, bread and the need of tier 5 and better, so switching them on means tuning and measuring anew.
-- **The yearly order withers in the scripted town.** By year 11 of seed 2 it asks for the least, 30 tools, and none was sent of the 15 promised. A player who keeps the order gets its better price; the script does not try.
+- **`main` at `ba4be04` is merged into this branch.** Every figure of `reasons.md` section 3 and of `playtest.md` was measured with `main` at `45b3e56` and again with `955ca9e` and `ba4be04`: the tables of the ten seeds, the styles and the closed river were the same line for line, and so were the victories of seeds 11 to 16. The new rules of `main` do not reach this plan: they are switched on by a mission, or stand in cases that these runs do not meet.
+- **What the newer `main` offers is not used yet.** Families and ages, and the Keepers Ummelu and Kesti, are switched on by a mission and Kurem-Dovar does not name them. The real mission 6 probably wants both; each changes hands, bread and the need of tier 5 and better, so switching them on means tuning and measuring anew.
+- **The yearly order withers in the scripted town.** By year 11 of seed 2 it asks for the least, 30 tools, and none was sent of the 15 promised.
 - **Two or three quarters were not played.** The map has the room for them and the brief asks for them; the script builds along one main street, so the long way of the carters is a claim of the design.
 - **Some scripted towns decline late.** Two of ten stand at about 420 people in year 20, after their victory. The cause is traced: the basket weavers lose their hands at the first shortage while the stores are full of reeds (`reasons.md`, section 6). A notice "workshop has material and no hands" would show it to a player in time.
 - **The careful style does not win** on either of its two seeds: it stops building too early. **The hasty one does not win on one of three**, and stays at the debt limit there (`playtest.md`).
@@ -38,7 +38,7 @@
 
 ## One test fails, outside these files
 
-`pnpm test`: 3,496 pass, 2 fail, both in `tools/origin-check/src/check.test.ts` ("covers 100% of the built files" and its negative twin):
+`pnpm test`: 3,688 pass, 2 fail, both in `tools/origin-check/src/check.test.ts` ("covers 100% of the built files" and its negative twin):
 
 ```
 assets/origin-log/map-m06-kurem-dovar.jsonl:1: record "map.kurem_dovar" path "tools/drafts/missions/m06_copper_hills/map.json" matches no file
