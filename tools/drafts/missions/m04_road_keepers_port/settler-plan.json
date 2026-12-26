@@ -123,13 +123,13 @@
     {
       "building": "reed_camp",
       "atResidents": 30,
-      "residentsEach": 380,
-      "most": 4
+      "residentsEach": 430,
+      "most": 2
     },
     {
       "building": "basket_weaver",
       "atResidents": 30,
-      "residentsEach": 420,
+      "residentsEach": 400,
       "most": 4
     },
     {

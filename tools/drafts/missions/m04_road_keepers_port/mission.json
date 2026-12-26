@@ -31,7 +31,7 @@
         "rings": 120,
         "residents": 300,
         "target": {
-          "percent": 70,
+          "percent": 35,
           "plus": 100,
           "step": 10,
           "most": 900
