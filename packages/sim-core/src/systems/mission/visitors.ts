@@ -38,7 +38,7 @@
 //
 // A CARAVAN THAT BUYS ANEW. The terms are copied into a town at its founding, so a town founded before the
 // mission's caravan bought anything, or bought at other prices, would keep to that for ever. The command
-// "letVisitorsBuy" gives it what the mission's data say of buying today: the goods, the prices and the purse, and nothing
+// "letVisitorsBuy" gives it what the mission's data say of buying today: the goods, the prices, the purse and the days it stays, and nothing
 // else. The page gives it when it opens a town. It is accepted when the two differ, and after it they do not. Rings: a
 // purse that had grown stays grown, within the most of today, and a caravan that stands there at that moment gets
 // what its purse is larger by, never a second one.
@@ -48,6 +48,10 @@
 // next brings `purseStep` more, up to `purseMost`. RINGS PAID OUT count, not rings left:
 // else a town that sold and then bought from it would be told that it had hardly traded. A caravan that
 // buys nothing brings no purse, and what it is paid is not counted again.
+//
+// CARAVANS BESIDE THE MISSION'S OWN (decision D_imrel_in_mission_2). A mission may name more of them (`moreVisitors`): other people with
+// their own months, purse and wares, from the founding on. They stand behind the guests in the list of callers. A town
+// founded before they were named is given them by the same command "letVisitorsBuy".
 //
 // A SECOND CALLER. A mission may name caravans of the player's later towns (`laterVisitors`). One joins
 // the callers of a town through the command "admitVisitors", which the page gives when that later town
@@ -91,7 +95,7 @@ import { QUESTION_TAKEN, questionGood, questionKind } from "./question";
 import {
   BUY_FIELDS, TERM_FROM_MONTH, TERM_FROM_YEAR, TERM_PURSE_MOST, TERM_PURSE_STEP, TERM_RESIDENTS, TERM_STAY_DAYS, TERM_WAIT_DAYS, TERM_WALKER,
   VISIT_COMING, VISIT_DUE, VISIT_LEAVING, VISIT_NONE, VISIT_STANDING, WARE_FIELDS, WARE_GIFT, WARE_GOOD, WARE_GOOD_PLUS_ONE,
-  WARE_KINDS, WARE_LOAD, WARE_PACK_ANIMAL, WARE_TREAT, bringsFood, callerNow, goodWareOf, readCaller,
+  WARE_KINDS, WARE_LOAD, WARE_PACK_ANIMAL, WARE_TREAT, bringsFood, callerNow, goodWareOf, moreCallers, readCaller,
 } from "./visitor-state";
 import type { CallerState, WareKind } from "./visitor-state";
 
@@ -123,10 +127,15 @@ function receives(ctx: SimContext, slot: number): boolean {
   if (row >= 0) return acceptsCategory(storage.accepts, content.goods[(wares[row + WARE_GOOD_PLUS_ONE] as number) - 1]?.category) && accessTileOf(ctx, slot) >= 0;
   // A guest asks for a place where people come and go for their food.
   if (buys.length + wares.length === 0) return acceptsCategory(storage.accepts, "food") && accessTileOf(ctx, slot) >= 0;
+  // Who buys food, among other things, stands by a granary too: the words and the guide say so.
+  let food = false;
+  let any = false;
   for (let k = 0; k < buys.length; k += BUY_FIELDS) {
-    if (acceptsCategory(storage.accepts, content.goods[buys[k] as number]?.category)) return accessTileOf(ctx, slot) >= 0;
+    const category = content.goods[buys[k] as number]?.category;
+    if (category === "food") food = true;
+    if (acceptsCategory(storage.accepts, category)) any = true;
   }
-  return false;
+  return any && (!food || acceptsCategory(storage.accepts, "food")) && accessTileOf(ctx, slot) >= 0;
 }
 
 /** The oldest store that can receive them (among stores of one day the lower slot), or -1. */
@@ -365,16 +374,24 @@ function buyingTerms(ctx: SimContext): VisitorsDef | null {
   const terms = content.missions.find((entry) => entry.id === state.missionId)?.visitors ?? null;
   const own = state.visitors.callers[0];
   if (terms === null || own === undefined || terms.buys.length === 0 || own.terms[TERM_WALKER] !== terms.walker) return null;
-  if (own.terms[TERM_PURSE_STEP] !== terms.purseStep || own.terms[TERM_PURSE_MOST] !== terms.purseMost || own.buys.length !== terms.buys.length * BUY_FIELDS) return terms;
+  if (own.terms[TERM_STAY_DAYS] !== terms.stayDays || own.terms[TERM_PURSE_STEP] !== terms.purseStep || own.terms[TERM_PURSE_MOST] !== terms.purseMost || own.buys.length !== terms.buys.length * BUY_FIELDS) return terms;
   const same = terms.buys.every(({ good, price }, i) => own.buys[i * BUY_FIELDS] === good && own.buys[i * BUY_FIELDS + 1] === price);
   return same ? null : terms;
+}
+
+/** The caravans the mission names beside its own that do not call on this town yet. */
+function missingCallers(ctx: SimContext): CallerState[] {
+  const { state, content } = ctx;
+  const mission = content.missions.find((entry) => entry.id === state.missionId);
+  if (mission === undefined || state.visitors.callers.length === 0) return [];
+  return moreCallers(content, mission).filter((one) => !state.visitors.callers.some((c) => c.terms[TERM_WALKER] === one.terms[TERM_WALKER]));
 }
 
 /** Null when "letVisitorsBuy" would be accepted now. Shared with the view. */
 export function checkLetBuy(ctx: SimContext): Failure | null {
   const { missionStatus } = ctx.state;
   if (missionStatus === MISSION_LOST || missionStatus === MISSION_MOVED_ON) return fail("reject.visitors.buying", -1, -1);
-  return buyingTerms(ctx) === null ? fail("reject.visitors.buying", -1, -1) : null;
+  return buyingTerms(ctx) === null && missingCallers(ctx).length === 0 ? fail("reject.visitors.buying", -1, -1) : null;
 }
 
 /** "letVisitorsBuy": see "A caravan that buys anew" in the header. */
@@ -382,18 +399,27 @@ export function letVisitorsBuy(ctx: SimContext): Failure | null {
   const refused = checkLetBuy(ctx);
   if (refused !== null) return refused;
   const v = ctx.state.visitors;
+  for (const one of missingCallers(ctx)) {
+    v.callers.push(one);
+    ctx.events.push({ kind: "visitorsJoined", walkerKind: one.terms[TERM_WALKER] as number, months: Array.from(one.months), purse: one.purseNext });
+  }
+  const terms = buyingTerms(ctx);
+  if (terms === null) return null;
   const own = v.callers[0] as CallerState;
-  const given = readCaller(ctx.content, buyingTerms(ctx), 0);
+  const given = readCaller(ctx.content, terms, 0);
   const again = own.buys.length > 0;
+  const purseOnly = own.buys.length === given.buys.length && own.buys.every((value, i) => value === given.buys[i]);
   const before = own.purseNext;
   own.buys = given.buys;
+  // For the visits to come: the last day of one that stands here is named already.
+  own.terms[TERM_STAY_DAYS] = given.terms[TERM_STAY_DAYS] as number;
   own.terms[TERM_PURSE_STEP] = given.terms[TERM_PURSE_STEP] as number;
   own.terms[TERM_PURSE_MOST] = given.terms[TERM_PURSE_MOST] as number;
   const most = given.terms[TERM_PURSE_MOST] as number;
   own.purseNext = before <= given.purseNext ? given.purseNext : before < most ? before : most;
   // They have arrived already: what they would have brought more is with them.
   if (v.turn === 0 && v.lastDay > 0 && v.stage !== VISIT_LEAVING && own.purseNext > before) v.purse += own.purseNext - before;
-  ctx.events.push({ kind: "visitorsBuy", standing: v.turn === 0 && v.stage === VISIT_STANDING, store: v.storePlusOne - 1, purse: own.purseNext, again });
+  ctx.events.push({ kind: "visitorsBuy", standing: v.turn === 0 && v.stage === VISIT_STANDING, store: v.storePlusOne - 1, purse: own.purseNext, again, purseOnly });
   return null;
 }
 

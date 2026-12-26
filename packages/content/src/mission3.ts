@@ -7,13 +7,13 @@ import textEn from "../data/missions/m03_keepers_hill/text.en.json";
 import textRu from "../data/missions/m03_keepers_hill/text.ru.json";
 import { compileContent } from "./compile";
 import { keeperTexts, withKeepers } from "./keepersSet";
-import { rawMission2Content } from "./mission2";
+import { sharedMission2Content } from "./mission2";
 import { missionSet } from "./missionSet";
 import type { ContentDb, RawContent, TextCatalogues } from "./schema/types";
 import { withWorks, worksTexts } from "./worksSet";
 
 /** Raw documents of mission 3's set. Tests copy and alter these to try other values. */
-export const rawMission3Content: RawContent = missionSet(withWorks(withKeepers(rawMission2Content)), mission03, { own });
+export const rawMission3Content: RawContent = missionSet(withWorks(withKeepers(sharedMission2Content)), mission03, { own });
 
 /** Compiles the set of mission 3. Returns a new ContentDb on each call. */
 export function loadMission3Content(): ContentDb {

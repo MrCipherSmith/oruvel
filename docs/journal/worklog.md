@@ -528,3 +528,6 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - Mission 3, Tehal, is joined into the game (`D_works`, `D_mission_3`): field hands who help at the stair between harvest and sowing, a monument in stages, crews and their lodge, silt and two recipes for bricks, a crop for each plot, the low year. Eleven
   buildings, their goods and people, texts, panels, guide and Almanac. Save version 20; missions 1 and 2 keep every hash. The settler learnt to play it and wins 5 of 10 towns within 13 years; 900 residents are reached in 7. Found on the way:
   an unfinished stair fell in from wear. New: `pnpm --filter @rc/settler great`, `works-scenes`, a golden replay `m3-first-stage`, the walk `pnpm shot --works`. The draft's papers are in `docs/planning/mission-3/`.
+- More trade in mission 2 (`D_imrel_in_mission_2`, FR-TRAD-15), asked for by the owner: the caravan from the Hollow of Imrel calls there too, between the visits from Naveth, and
+  both bring 200 to 300 rings in place of 120. Towns in progress get it when they are opened. Naveth's caravan stays 36 days, because the second one had made its grain late. Measured by
+  the settler: a town played well wins as surely and a little sooner; under the highest tax fewer towns won, which 80 towns do not settle. Walk: `pnpm shot --own-caravan`.

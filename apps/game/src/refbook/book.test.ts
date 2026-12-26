@@ -202,7 +202,7 @@ describe("the caravan from Naveth in the Almanac of mission 2", async () => {
   it("the page of the order names it as the second customer, for less, and only where it buys", () => {
     const { visitors } = task;
     if (visitors === null) throw new Error("nobody calls on mission 2");
-    expect(page(bookOf(own, task), "treasury.order", "en")).toContain("beyond the order the caravan from Naveth buys");
+    expect(page(bookOf(own, task), "treasury.order", "en")).toContain("beyond the order the caravans buy");
     expect(page(bookOf(own, { ...task, visitors: { ...visitors, buys: [] } }), "treasury.order", "en")).not.toContain("beyond the order");
   });
 });

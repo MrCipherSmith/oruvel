@@ -247,14 +247,14 @@ describe("the caravan from Naveth (D_naveth_caravan)", async () => {
     const one = withBaskets(24, -200, terms);
     one.loop.enqueue({ kind: "letVisitorsBuy" });
     one.run(1);
-    expect(one.cards().find((card) => card.topic === "caravan.buys")).toMatchObject({ severity: "notice", hasPlace: false, adviceKey: "herald.caravan.buys.advice", adviceParams: { purse: 120 } });
+    expect(one.cards().find((card) => card.topic === "caravan.buys")).toMatchObject({ severity: "notice", hasPlace: false, adviceKey: "herald.caravan.buys.advice", adviceParams: { purse: 200 } });
     const late = withBaskets(24, -200, terms);
     late.arrived();
     late.loop.enqueue({ kind: "letVisitorsBuy" });
     late.run(1);
     const all = late.cards();
     expect(all.find((card) => card.topic === "caravan.buys")).toMatchObject({ hasPlace: true, adviceKey: "herald.caravan.buys.advice.here" });
-    expect(late.sample().visitors?.offer).toMatchObject({ theirs: 120, sells: [{ inStore: 24 }, { inStore: 0 }, { food: true }] });
+    expect(late.sample().visitors?.offer).toMatchObject({ theirs: 200, sells: [{ inStore: 24 }, { inStore: 0 }, { food: true }] });
   });
 
   // ---- and grain, at new prices (D_fair_caravan_prices)
@@ -293,14 +293,14 @@ describe("the caravan from Naveth (D_naveth_caravan)", async () => {
     const one = withBaskets(24, -200);
     one.loop.enqueue({ kind: "letVisitorsBuy" });
     one.run(1);
-    expect(one.cards().filter((card) => card.topic === "caravan.buys")).toMatchObject([{ severity: "notice", textKey: "herald.caravan.buys.again", adviceKey: "herald.caravan.buys.again.advice", adviceParams: { purse: 120 } }]);
+    expect(one.cards().filter((card) => card.topic === "caravan.buys")).toMatchObject([{ severity: "notice", textKey: "herald.caravan.buys.again", adviceKey: "herald.caravan.buys.again.advice", adviceParams: { purse: 200 } }]);
     expect(one.sim.view.mission.canLetBuy()).toBe("reject.visitors.buying");
     const late = withBaskets(24, -200);
     late.arrived();
     late.loop.enqueue({ kind: "letVisitorsBuy" });
     late.run(1);
     expect(late.cards().find((card) => card.topic === "caravan.buys")).toMatchObject({ hasPlace: true, adviceKey: "herald.caravan.buys.again.advice.here" });
-    expect(late.sample().visitors?.offer).toMatchObject({ theirs: 120, sells: [{ price: 7 }, { price: 8 }, { price: 3 }] });
+    expect(late.sample().visitors?.offer).toMatchObject({ theirs: 200, sells: [{ price: 7 }, { price: 8 }, { price: 3 }] });
   });
 
   it("the carter's panel names their town", () => {

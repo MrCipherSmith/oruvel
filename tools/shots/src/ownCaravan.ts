@@ -11,7 +11,8 @@
 //      caravan bought anything (D_naveth_buys_wares): it is told that they buy now, and sells what their purse pays for
 //   4. the same town with nothing but grain, founded on the caravan's first prices (D_fair_caravan_prices): it is told of the
 //      new ones, sells what it can spare, and cannot buy the same barley in one deal
-//   5. they leave
+//   5. the caravan from the Hollow of Imrel (D_imrel_in_mission_2): its card, its shop with ware, dates and donkeys, a sale
+//   6. they leave
 //
 // In a full window, two upright phones and a low one, the shop in both languages. Pictures in `shots-out/`:
 // own-caravan-*.png. It returns the list of problems.
@@ -86,8 +87,8 @@ export async function runOwnCaravanWalk(): Promise<string[]> {
       const odd = await ask<string>("(document.body.innerText.match(/\\[[a-z][A-Za-z0-9_.]+\\]|\\{[A-Za-z0-9]+\\}/g) ?? []).join(' ')");
       if (odd !== "") fail(`${name} shows text keys or unfilled places: ${odd}`);
     };
-    /** The shop inside the window, its foot in sight, nothing cut, two sides with four rows, and both purses. */
-    const whole = async (where: string): Promise<void> => {
+    /** The shop inside the window, its foot in sight, nothing cut, two sides with their rows, and both purses. */
+    const whole = async (where: string, rows = "2,4"): Promise<void> => {
       for (const name of ["shop", "shop-close", "shop-later", "shop-deal", "shop-purse-ours", "shop-purse-theirs"]) {
         const bad = await ask<string>(`(() => {
           const one = document.querySelector('${id(name)}');
@@ -100,7 +101,7 @@ export async function runOwnCaravanWalk(): Promise<string[]> {
       const cut = await ask<string>(`[...document.querySelectorAll('${id("shop")} button, ${id("shop")} li, ${id("shop")} li > span, ${id("shop")} h2, ${id("shop")} header span, ${id("shop")} footer div')].filter((one) => one.scrollWidth > one.clientWidth + 1 && one.clientWidth > 0).map((one) => one.dataset.testid ?? one.className).join(", ")`);
       if (cut !== "") fail(`${where}: cut off in the shop: ${cut}`);
       const sides = await ask<number[]>(`[document.querySelectorAll('${id("shop")} h3').length, document.querySelectorAll('${id("shop")} li').length]`);
-      if (sides.join() !== "2,4") fail(`${where}: sides and rows are ${sides.join(", ")}`);
+      if (sides.join() !== rows) fail(`${where}: sides and rows are ${sides.join(", ")}`);
     };
     const atSizes = async (name: string, look: (where: string) => Promise<void> = () => Promise.resolve()): Promise<void> => {
       for (const size of SIZES) {
@@ -241,11 +242,12 @@ export async function runOwnCaravanWalk(): Promise<string[]> {
     if (!(await stands())) return problems;
     const owing = await card();
     console.log(`  the town in debt: "${owing}"`);
-    if (!owing.includes("в долгу") || !owing.includes("120")) fail("the card does not say that they buy from a town in debt, and for how much");
+    if (!owing.includes("в долгу") || !owing.includes("200")) fail("the card does not say that they buy from a town in debt, and for how much");
     await pause();
     await click("herald-bell");
     await shown("herald-log", "the Herald's log in the town in debt");
     if (!(await textOf("herald-log")).includes("теперь покупает корзины, посуду и лишний ячмень")) fail(`a town in progress is not told that the caravan buys now: "${await textOf("herald-log")}"`);
+    if (!(await textOf("herald-log")).includes("Караван из Имрельской впадины теперь ходит и сюда")) fail("a town in progress is not told that Imrel's caravan calls now");
     await click("herald-bell");
     await gone("herald-log", "the Herald's log");
     await atSizes("debt");
@@ -290,13 +292,13 @@ export async function runOwnCaravanWalk(): Promise<string[]> {
     await atSizes("grain");
     const [due, stock] = [await funds(), (await facts()).here?.offer];
     console.log(`  the offer: ${JSON.stringify(stock)}`);
-    if (stock?.sells.map((row) => row.price).join() !== "7,8,3" || stock.theirs !== 120) fail(`the town was not given the prices of today: ${JSON.stringify(stock)}`);
+    if (stock?.sells.map((row) => row.price).join() !== "7,8,3" || stock.theirs !== 200) fail(`the town was not given the prices of today: ${JSON.stringify(stock)}`);
     await click("caravan-plate");
     await shown("shop", "the shop in the town with grain alone");
     await atSizes("grain-shop", whole);
     await click("shop-barley-all");
     const sacks = Number(await page.locator(id("shop-barley-amount")).inputValue());
-    if (sacks !== 40) fail(`"all" chooses ${String(sacks)} of barley, their purse pays for 40`);
+    if (sacks !== 66) fail(`"all" chooses ${String(sacks)} of barley, their purse pays for 66`);
     if (!(await page.locator(id("shop-good-more")).isDisabled()) || !(await note()).includes("сейчас продаём")) fail(`barley can be sold and bought at once: "${await note()}"`);
     for (const size of SIZES.slice(1, 3)) {
       await page.setViewportSize({ ...size });
@@ -322,6 +324,35 @@ export async function runOwnCaravanWalk(): Promise<string[]> {
     await shown("shop", "the shop in the town with grain alone, in English");
     await click("shop-barley-all");
     await atSizes("grain-en", whole);
+    await click("shop-close");
+
+    // ---- The caravan from the Hollow of Imrel ----
+    await open("own-imrel");
+    if (!(await stands())) return problems;
+    const imrel = await card();
+    console.log(`  the caravan from the Hollow of Imrel: "${imrel}"`);
+    if (!imrel.includes("Имрельской впадины") || !imrel.includes("финики")) fail("the card does not say who came and what they brought");
+    await pause();
+    await atSizes("imrel");
+    await click("caravan-plate");
+    await shown("shop", "the shop of Imrel's caravan");
+    /** Three goods of ours, dates and donkeys of theirs. */
+    const wide = (where: string): Promise<void> => whole(where, "2,5");
+    await atSizes("imrel-shop", wide);
+    const [purse, theirs] = [await funds(), (await facts()).here?.offer];
+    console.log(`  the offer: ${JSON.stringify(theirs)}`);
+    if (theirs?.sells.map((row) => row.price).join() !== "9,7,3" || theirs.theirs !== 200) fail(`Imrel's caravan has other terms: ${JSON.stringify(theirs)}`);
+    await page.locator(id("shop-baskets-amount")).fill("1");
+    await click("shop-deal");
+    await gone("shop", "the shop after the sale to Imrel's caravan");
+    await waitFor(`window.__game.funds === ${String(purse + 7)}`, "the basket was not paid for", 20_000);
+    await open("own-imrel", "EN");
+    if (!(await stands())) return problems;
+    console.log(`  in English: "${await card()}"`);
+    await pause();
+    await click("caravan-plate");
+    await shown("shop", "the shop of Imrel's caravan, in English");
+    await atSizes("imrel-en", wide);
     await click("shop-close");
 
     // ---- They leave ----

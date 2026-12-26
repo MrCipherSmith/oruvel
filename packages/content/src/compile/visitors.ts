@@ -29,6 +29,29 @@ function checkCalendar(callers: readonly Visits[], { calendar }: VisitorRefs, pa
   }
 }
 
+/**
+ * Caravans beside the mission's own, from its founding on (D_imrel_in_mission_2). They share the year, so no month belongs to two.
+ * What is asked of their days is less than of one caravan's own visits: whoever comes while another is still there waits
+ * outside, and that takes a town that kept the one before waiting. Without such a wait every visit, its way home
+ * included, is over before the next falls due.
+ */
+export function compileMoreVisitors(raw: unknown, path: string, refs: VisitorRefs, allowed: readonly BuildingKindDef[], own: VisitorsDef | null): VisitorsDef[] {
+  if (own === null) throw new ContentError(path, "a mission without a caravan of its own has none beside it");
+  const more = asArray(raw, path, 1).map((entry, i) => compileVisitors(entry, `${path}[${String(i)}]`, refs, allowed));
+  const callers = [own, ...more];
+  requireUniqueIds(callers.map((row) => `walker ${String(row.walker)}`), path);
+  requireUniqueIds(callers.flatMap((row) => row.months.map((month) => `month ${String(month)}`)), path);
+  const year = refs.calendar.months.length;
+  const visits = callers.flatMap((row) => row.months.map((month) => ({ month, stayDays: row.stayDays })));
+  for (const a of visits) {
+    for (const b of visits) {
+      const between = ((b.month - a.month + year) % year || year) * refs.calendar.daysPerMonth;
+      if (between < a.stayDays) throw new ContentError(path, "a visit could fall due before the one before it has stood its days");
+    }
+  }
+  return more;
+}
+
 /** The caravans of later towns, beside the mission's own. */
 export function compileLaterVisitors(raw: unknown, path: string, refs: VisitorRefs, allowed: readonly BuildingKindDef[], own: VisitorsDef | null): LaterVisitorsDef[] {
   const later = asArray(raw, path, 0).map((entry, i): LaterVisitorsDef => {

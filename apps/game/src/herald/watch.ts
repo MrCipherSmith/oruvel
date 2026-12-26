@@ -620,11 +620,13 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           // What they would buy: household ware when there is some to spare, and in a town in debt when there is any (D_naveth_buys_wares). Grain
           // when there is some to spare, in debt when there is more than the town eats until the harvest: nobody is told to sell the bread they will miss (D_fair_caravan_prices).
           const free = offer == null ? [] : quoteDeal(offer, [], []).sells.map((sell) => sell.all > 0);
-          const state = caller === "" ? "" : caller === ".soku" ? (free.some(Boolean) ? ".spare" : ".none") : event.gift > 0 ? ".gift" : (bread?.need ?? 0) > 0 ? ".need" : ".enough";
+          const state = caller === "" ? (offer?.sells.some((sell) => !sell.food) === true ? ".brings" : "") : caller === ".soku" ? (free.some(Boolean) ? ".spare" : ".none") : event.gift > 0 ? ".gift" : (bread?.need ?? 0) > 0 ? ".need" : ".enough";
           const debt = (offer?.ours ?? 0) < 0;
           const ready = offer?.sells.some((sell, i) => !sell.food && (free[i] === true || (debt && sell.inStore > 0))) === true;
           const grain = offer?.sells.some((sell, i) => sell.food && (free[i] === true || (debt && sell.inStore > sell.eaten))) === true;
-          const wares = caller !== ".naveth" || !(ready || grain) ? null : `herald.caravan.${ready ? (grain ? "both" : "wares") : "grain"}.${debt ? "debt" : "spare"}`;
+          // Imrel's caravan buys household ware in mission 2 and grain alone in mission 1, where its words are the old ones (D_imrel_in_mission_2).
+          const buysWare = offer?.sells.some((sell) => !sell.food) === true;
+          const wares = caller === ".soku" || (caller === "" && !buysWare) || !(ready || grain) ? null : `herald.caravan.${ready ? (grain ? "both" : "wares") : "grain"}.${debt ? "debt" : "spare"}`;
           out.push(withPlace({
             topic: "caravan.here", severity: "notice", standing: 1, textKey: `herald.caravan.here${caller}`, adviceKey: `herald.caravan.here${caller}.advice${state}${wares === null ? "" : ".wares"}`,
             adviceParams: {
@@ -641,10 +643,15 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           out.push({ topic: "caravan.road", severity: "notice", textKey: "herald.caravan.road.soku", adviceKey: "herald.caravan.road.soku.advice", adviceParams: { month: month(event.month), other: month(other) } });
           break;
         }
+        case "visitorsJoined": {
+          const [first, second] = event.months.map((index): TextParam => ({ key: content.calendar.months[index]?.nameKey ?? "book.val.none" }));
+          out.push({ topic: "caravan.road", severity: "notice", textKey: "herald.caravan.road.imrel", adviceKey: "herald.caravan.road.imrel.advice", adviceParams: { purse: event.purse, first: first ?? "", second: second ?? "" } });
+          break;
+        }
         case "visitorsBuy": {
           // These lines are about Naveth's caravan; no other has changed its terms yet.
           if (callerBy(content, view.mission.callers()[0]?.walkerKind ?? -1).words !== ".naveth") break;
-          const key = event.again ? "herald.caravan.buys.again" : "herald.caravan.buys";
+          const key = !event.again ? "herald.caravan.buys" : event.purseOnly ? "herald.caravan.buys.purse" : "herald.caravan.buys.again";
           const [first, second] = (view.mission.callers()[0]?.months ?? []).map((index): TextParam => ({ key: content.calendar.months[index]?.nameKey ?? "book.val.none" }));
           const card = {
             topic: "caravan.buys", severity: "notice" as const, textKey: key, adviceKey: event.standing ? `${key}.advice.here` : `${key}.advice`,
@@ -686,7 +693,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         case "visitorsLeft":
           ended.push("caravan.here", "caravan.buys");
           // Who buys nothing has no purse to speak of.
-          out.push(event.reason === "time" && callerOf(content, view).words !== "" ? { topic: "caravan.left", severity: "info", textKey: `herald.caravan.left${callerOf(content, view).words}` }
+          out.push(event.reason === "time" && callerOf(content, view).words !== "" ? { topic: "caravan.left", severity: "info", textKey: `herald.caravan.left${callerOf(content, view).words}`, ...(callerOf(content, view).words === ".naveth" && event.next > 0 ? { adviceKey: "herald.caravan.left.next", adviceParams: { rings: event.next } } : {}) }
             : event.reason === "time" ? { topic: "caravan.left", severity: "info", textKey: "herald.caravan.left", adviceKey: "herald.caravan.left.next", adviceParams: { rings: event.next } }
             : { topic: "caravan.left", severity: "notice", textKey: `herald.caravan.left.${event.reason}`, adviceKey: `herald.caravan.left.${event.reason}.advice` });
           break;

@@ -513,6 +513,17 @@ export interface VisitorsBuyEvent {
   readonly purse: number;
   /** It bought before: its goods, prices or purse are new. */
   readonly again: boolean;
+  /** Its goods and prices are the old ones: only the purse is new. */
+  readonly purseOnly: boolean;
+}
+
+/** A caravan the mission has beside its own calls on a town from now on that was founded before it did (D_imrel_in_mission_2). */
+export interface VisitorsJoinedEvent {
+  readonly kind: "visitorsJoined";
+  /** Index of the walker kind that leads it, the months in which it comes every year, and the rings it brings. */
+  readonly walkerKind: number;
+  readonly months: readonly number[];
+  readonly purse: number;
 }
 
 /** A caravan stands by a store and can be traded with until the end of `lastDay` (systems/mission/visitors.ts). */
@@ -729,6 +740,7 @@ export type SimEvent =
   | YoungGoneEvent
   | FamiliesYearEvent
   | VisitorsBuyEvent
+  | VisitorsJoinedEvent
   | VisitorsArrivedEvent
   | VisitorsTradedEvent
   | VisitorsLeftEvent

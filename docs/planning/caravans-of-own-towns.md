@@ -426,3 +426,8 @@ reason in the decision entry:
 - **"Let them rest" is no order to the game.** It closes the window, and until they leave the choice can still be made.
 - **Several callers may wait outside**, in the order in which they fell due.
 - **The figures are placeholders** out of the existing kit. `docs/design/far-guests.md` is the sheet for whoever draws them.
+
+## 18. As built: a second caravan in mission 2, and larger purses
+
+Built on 26 December 2026 (`D_imrel_in_mission_2`, FR-TRAD-15, no new save version). The caravan from the Hollow of Imrel calls on mission 2 in Ear and Ebb. Both
+caravans bring 200 rings, and up to 300 after visits that emptied the purse. Naveth's stays 36 days. This replaces the 120 rings and "the purse does not grow" of section 16.

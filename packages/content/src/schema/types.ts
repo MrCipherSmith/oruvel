@@ -712,6 +712,8 @@ export interface MissionSpec extends MissionDef {
   readonly wareOrder: WareOrderDef | null;
   /** The caravan that visits the town by itself, or null. */
   readonly visitors: VisitorsDef | null;
+  /** Caravans of others that visit the town by themselves beside that one, each in months of its own (D_imrel_in_mission_2). */
+  readonly moreVisitors: readonly VisitorsDef[];
   /** Caravans of later towns of the player's that call on this one after its victory. */
   readonly laterVisitors: readonly LaterVisitorsDef[];
   /** The peoples from far lands who come now and then, or null. */

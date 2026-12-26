@@ -11,13 +11,14 @@
 // Of one that buys household ware as well (D_naveth_buys_wares), and grain (D_fair_caravan_prices), beside what "need" does:
 //   wares   sells what the shop's "All" chooses: what neither the homes nor the order taken on want, and grain the town will not eat;
 //   grain   the same of household ware, and then every sack of grain their purse still pays for, needed or not;
-//   strip   sells everything their purse pays for, wanted or not.
+//   strip   sells everything their purse pays for, wanted or not;
+//   guest   as "wares", and buys a jar for everybody and one donkey a deal where the purse keeps enough (D_imrel_in_mission_2).
 // The last two buy no bread of a caravan they sell their grain to: they would sell the same sacks round and round.
 // The numbers are those of the shop window: the same pure function answers both.
 import { quoteDeal } from "@rc/sim-core";
 import type { Command, SimEvent, SimView, VisitorOffer } from "@rc/sim-core";
 
-export const TRADE_POLICIES = ["off", "spare", "treats", "all", "need", "button", "load", "wares", "grain", "strip"] as const;
+export const TRADE_POLICIES = ["off", "spare", "treats", "all", "need", "button", "load", "wares", "grain", "strip", "guest"] as const;
 export type TradePolicy = (typeof TRADE_POLICIES)[number];
 
 /** One caravan's visit as the run saw it. */
@@ -44,6 +45,7 @@ export function dealOfToday(content: { readonly goods: readonly { readonly id: s
   const offer: VisitorOffer | null = policy === "off" ? null : (view.mission.visitors()?.offer ?? null);
   if (offer === null) return null;
   if (policy === "need" || policy === "button" || policy === "load") return breadOfToday(offer, policy, keep);
+  if (policy === "guest") return waresOfToday(content, offer, "wares") ?? comfortsOfToday(offer, keep) ?? breadOfToday(offer, "need", keep);
   if (policy === "wares" || policy === "grain" || policy === "strip") {
     return waresOfToday(content, offer, policy) ?? (policy !== "wares" && offer.sells.some((row) => row.food) ? null : breadOfToday(offer, "need", keep));
   }
@@ -77,6 +79,16 @@ function breadOfToday(offer: VisitorOffer, policy: "need" | "button" | "load", k
   if (ware === undefined || quote === undefined) return null;
   const units = policy === "load" ? quote.most : policy === "button" ? quote.all : Math.min(quote.all, Math.trunc(Math.max(0, offer.ours - keep) / ware.price));
   return units <= 0 ? null : { kind: "tradeWithVisitors", sell: [], buy: [{ ware: "good", units }] };
+}
+
+/** Jars for everybody, else one donkey, where the purse keeps what it holds back; or null. */
+function comfortsOfToday(offer: VisitorOffer, keep: number): Command | null {
+  for (const ware of ["treat", "pack_animal"] as const) {
+    const row = offer.buys.find((entry) => entry.ware === ware);
+    const units = row === undefined ? 0 : ware === "treat" ? row.room : Math.min(1, row.room);
+    if (row !== undefined && units > 0 && offer.ours - units * row.price >= keep) return { kind: "tradeWithVisitors", sell: [], buy: [{ ware, units }] };
+  }
+  return null;
 }
 
 /** What one of the three policies for it sells, or null. The dearer one first, as a person would. */

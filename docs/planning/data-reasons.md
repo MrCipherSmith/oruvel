@@ -140,10 +140,23 @@ What it buys since D_naveth_buys_wares, at the prices of D_fair_caravan_prices (
 |---|---|
 | baskets at 7, pottery at 8 | at first 5 and 6, half the base price (10 and 12). A hand grows about 24 barley a year, and one hand of a reed camp and its weaver makes about 12 baskets, so against barley at 4 a basket at 5 paid less for a hand's year than the field did. Now a basket is worth more than two sacks sold here. The yearly order pays 8 and 9.6, 80 % of the base price, and stays the better customer by a seventh and a fifth |
 | barley at 3 | the price of the caravan in mission 1, and below the 4 at which this one sells: a sack that goes out and comes back costs a ring. The content refuses a caravan that pays as much as it asks |
-| 120 rings a visit, always | shared by all three goods: 17 baskets, 15 pots or 40 sacks. What a workshop that has come to a stand holds buys two fifths of the deepest debt back in one visit. Two visits bring 240 a year, a tenth of what a finished town takes in tax, and less than half of what one weaver could make: a second workshop finds no buyer here |
+| 200 rings a visit, 50 more after one that was paid out, 300 at the most (D_imrel_in_mission_2; 120 and no more before) | shared by all three goods: 28 baskets, 25 pots or 66 sacks at first. Two visits brought 240 a year before, less than one visit can bring in mission 1, and the owner had full stores and no buyer. 300 is the limit of the caravan of mission 1 |
 | bread that "All" keeps beyond the next harvest: 15 months (`town-rules.json`, `saleReserveMonths`) | a year and a half. Bread to the next harvest alone, the reckoning of mission 1, starved towns: at 90 residents they sold 40 sacks after the second harvest, and had 230 residents a year later. Ten months still let one town sell 80 sacks before a Low flood and die of it. Months of hunger in 20 towns with the highest tax: 54 with nothing kept beyond, 26 with 10 months, 10 with 15, 21 with 20; 18 before. Towns won: 17, 19, 20, 17; 13 before. Mission 1 has no such town rules and keeps its reckoning |
-| the purse does not grow | the drover's grows to draw a town into trade. Here growing would make the caravan a market beside the order |
+| stays 36 days (48 before) | with 48 the caravan from the Hollow of Imrel was still there when Naveth's fell due in Thresh, and its grain came 10 to 15 days late |
 | the homes' need: 4 months of what the residents use, less what their shelves hold | the shelves are full at four months (`larderMaxMonths`), so nothing beyond that would be taken into a home |
+
+## The caravan from the Hollow of Imrel in mission 2 (D_imrel_in_mission_2)
+
+The values stand in `missions/m02_clay_and_reed/mission.json` (`moreVisitors`). All are provisional. The runs are in `decisions.md`,
+D_imrel_in_mission_2.
+
+| Value | Reason |
+|---|---|
+| Ear and Ebb, from Ear of year 2 | the free months between the visits from Naveth (Sprout, Thresh), clear of the guests in Firstwater. In year 1 the town is a hamlet and has nothing to sell |
+| waits 12 days, stays 24 | as the guests. A visit from Naveth, both ways on the road and this one have to fit between Sprout and Thresh |
+| pottery at 9, baskets at 7, barley at 3 | pottery a ring above Naveth's caravan, so that it matters who gets the pots; still under the 9.6 and 8 of the yearly order. Barley as everywhere, under the 4 at which Naveth sells it |
+| 200 rings, 50 more, 300 at the most | as the caravan from Naveth: one rule to remember. Four visits bring 800 rings a year at first and 1,200 at the most, against about 2,700 of tax in a finished town |
+| dates at 10, a pack donkey at 60 | the terms of mission 1, unchanged: the player knows them |
 
 ## The caravan from Soku Bend in a won Naveth (D_soku_bend_caravan)
 

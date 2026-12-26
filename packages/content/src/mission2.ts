@@ -18,14 +18,18 @@ import strands from "../data/strands.json";
 import townRules from "../data/town-rules.json";
 import walkersSet1 from "../data/walkers/set-1.json";
 import walkersCallers from "../data/walkers/callers-2.json";
+import walkersDrover from "../data/walkers/drover-2.json";
 import walkersSet2 from "../data/walkers/set-2.json";
 import { rawBaseContent } from "./base";
 import { compileContent } from "./compile";
 import { missionSet } from "./missionSet";
 import type { ContentDb, RawContent, TextCatalogues } from "./schema/types";
 
-/** Raw documents of data set 2. Tests copy and alter these to try other values. */
-export const rawMission2Content: RawContent = missionSet(rawBaseContent, mission02, {
+/**
+ * What a later mission is built on: data set 2 without the drover, whom mission 2 alone needs. It does not compile by
+ * itself: a later mission puts its own mission in the place of mission 2, which names him.
+ */
+export const sharedMission2Content: RawContent = missionSet(rawBaseContent, mission02, {
   documents: {
     buildingRules: [...rawBaseContent.buildingRules, buildingsSet2],
     // The drover of mission 1's caravan stands behind the kinds of set 1 in data set 1 and is left out here, or the
@@ -39,6 +43,12 @@ export const rawMission2Content: RawContent = missionSet(rawBaseContent, mission
     families,
   },
 });
+
+/** Raw documents of data set 2, the drover last (D_imrel_in_mission_2). Tests copy and alter these to try other values. */
+export const rawMission2Content: RawContent = {
+  ...sharedMission2Content,
+  walkerRules: [...(sharedMission2Content.walkerRules ?? []), walkersDrover],
+};
 
 /** Compiles data set 2. Returns a new ContentDb on each call. */
 export function loadMission2Content(): ContentDb {

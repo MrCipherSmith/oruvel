@@ -18,7 +18,7 @@ import { compileGuests } from "./guests";
 import { compileMissionFamilies } from "./families";
 import { compileLowYear } from "./works";
 import { compileArrived } from "./keepers";
-import { compileLaterVisitors, compileVisitors } from "./visitors";
+import { compileLaterVisitors, compileMoreVisitors, compileVisitors } from "./visitors";
 
 // Typing-slip guards, not gameplay rules.
 const MAX_AMOUNT = 1000000;
@@ -296,7 +296,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   rejectUnknownKeys(doc, path, [
     "_note", "id", "order", "townKey", "titleKey", "briefingKey", "map", "start", "allowedRoads", "allowedBuildings",
     "allowedCrops", "maxHousingTier", "floodWeights", "firstFloodStrength", "goals", "yearLimit", "referencePlan", "treasury", "questions",
-    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "laterVisitors", "guests", "keepers", "families", "lowYear",
+    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "moreVisitors", "laterVisitors", "guests", "keepers", "families", "lowYear",
   ]);
 
   const map = asObject(doc["map"], `${path}.map`);
@@ -390,6 +390,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   });
 
   const visitors = doc["visitors"] === undefined || doc["visitors"] === null ? null : compileVisitors(doc["visitors"], `${path}.visitors`, refs, allowedKinds);
+  const moreVisitors = doc["moreVisitors"] === undefined ? [] : compileMoreVisitors(doc["moreVisitors"], `${path}.moreVisitors`, refs, allowedKinds, visitors);
 
   return {
     id: asId(doc["id"], `${path}.id`),
@@ -431,8 +432,9 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     knots,
     wareOrder,
     visitors,
+    moreVisitors,
     laterVisitors: doc["laterVisitors"] === undefined ? [] : compileLaterVisitors(doc["laterVisitors"], `${path}.laterVisitors`, refs, allowedKinds, visitors),
-    guests: doc["guests"] === undefined ? null : compileGuests(doc["guests"], `${path}.guests`, refs, allowedKinds, visitors),
+    guests: doc["guests"] === undefined ? null : compileGuests(doc["guests"], `${path}.guests`, refs, allowedKinds, visitors, moreVisitors),
     keepers,
     families: doc["families"] === undefined ? null : compileMissionFamilies(doc["families"], `${path}.families`, refs.families),
     lowYear: doc["lowYear"] === undefined ? null : lowYearOf(doc["lowYear"], `${path}.lowYear`, refs),

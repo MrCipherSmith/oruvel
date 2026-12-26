@@ -11,6 +11,7 @@
 //                      (D_naveth_buys_wares). Set by hand as well: the purse, the ware, and the terms of that time
 //   own-grain.json     the same town in debt with no ware at all, but a granary full of barley, founded on the caravan's
 //                      first prices (D_fair_caravan_prices). Set by hand in the same way
+//   own-imrel.json     the caravan from the Hollow of Imrel a few steps from the granary, with ware ready to be sold (D_imrel_in_mission_2)
 //   own-leaving.json   the last evening of a visit
 //   own-bought.rcsave  a visit after a purchase, for `pnpm --filter @rc/save fixture mission-2 --from`
 //
@@ -88,6 +89,8 @@ function owing(from: SaveDoc, has: "ware" | "grain"): SaveDoc {
   doc.city.funds = mission.debtLimit;
   const [own] = doc.systems.visitors.callers;
   if (own === undefined) throw new Error("nobody calls on the town");
+  // Nor did the caravan from the Hollow of Imrel call on a town of that time (D_imrel_in_mission_2): it stands last.
+  doc.systems.visitors.callers.pop();
   if (has === "grain") {
     own.buys = Int32Array.of(baskets, 5, pottery, 6);
     return doc;
@@ -102,13 +105,13 @@ function owing(from: SaveDoc, has: "ware" | "grain"): SaveDoc {
 const sim = createSim(content, map, mission, seed);
 const { view } = sim;
 const settler = createSettler(content, mission, { ...world.plan, trade: "off" }, seed);
-const found: { coming?: Kept | undefined; hungry?: Kept | undefined; debt?: Kept | undefined; grain?: Kept | undefined; leaving?: Kept | undefined; bought?: Kept | undefined } = {};
+const found: { coming?: Kept | undefined; hungry?: Kept | undefined; debt?: Kept | undefined; grain?: Kept | undefined; imrel?: Kept | undefined; leaving?: Kept | undefined; bought?: Kept | undefined } = {};
 const now = (): Kept => ({ doc: sim.serialize(), population: view.city().population, calendar: view.date() });
 let visits = 0;
 /** The town every few ticks, the last few of them. */
 let kept: Kept[] = [];
 const ticks = YEARS * content.calendar.months.length * content.calendar.daysPerMonth * content.calendar.ticksPerDay;
-for (let tick = 0; tick < ticks && (found.hungry === undefined || found.leaving === undefined); tick++) {
+for (let tick = 0; tick < ticks && (found.hungry === undefined || found.leaving === undefined || found.imrel === undefined); tick++) {
   if (view.tick % content.calendar.ticksPerDay === 0) {
     settler.decide({
       view,
@@ -122,7 +125,10 @@ for (let tick = 0; tick < ticks && (found.hungry === undefined || found.leaving 
   if (here === null) kept = [];
   else if (view.tick % (TICKS_BEFORE / 2) === 0) kept = [...kept.slice(-2), now()];
   for (const event of sim.step().events) {
-    if (event.kind === "visitorsArrived") {
+    if (event.kind === "visitorsArrived" && content.walkers.kinds[view.mission.caller()]?.id === "drover") {
+      const ready = view.mission.visitors()?.offer?.sells.some((sell) => !sell.food && sell.inStore > 0) === true;
+      if (ready) found.imrel ??= kept[0];
+    } else if (event.kind === "visitorsArrived") {
       visits++;
       if (visits === 1) found.coming = kept[0];
       const offer = view.mission.visitors()?.offer;
@@ -135,7 +141,7 @@ for (let tick = 0; tick < ticks && (found.hungry === undefined || found.leaving 
     if (event.kind === "visitorsLeft" && event.reason === "time") found.leaving ??= kept[0];
   }
 }
-for (const name of ["coming", "hungry", "debt", "grain", "leaving"] as const) {
+for (const name of ["coming", "hungry", "debt", "grain", "imrel", "leaving"] as const) {
   const town = found[name];
   if (town === undefined) throw new Error(`seed ${String(seed)}: no town "${name}" in ${String(YEARS)} years`);
   const seen = loadSim(content, town.doc).view;
