@@ -4,6 +4,7 @@
 //   works-crews.json          the second stage of the stair: crews out with blocks, a plot of lentils and one of sesame
 //   works-crews.rcsave        that town as a save, for `pnpm --filter @rc/save fixture mission-3 --from`
 //   works-won.json            the same town on the day the mission is won
+//   works-places.json         where its great works stand: the middle of each building, for the camera
 //   first-stage.replay.json   its orders up to the end of the first stage, the record behind tests/replays/m3-first-stage.replay.json
 //
 // Played by the scripted settler with ordinary commands in the real core, without developer commands.
@@ -67,6 +68,15 @@ const lift = (): SiteAnswer["stages"][number] | undefined => site()?.stages[1];
 play("in the second stage", () => (lift()?.labourDone ?? 0) > 0 && (lift()?.materials[0]?.underWay ?? 0) > 0 && view.tick % ticksPerDay === 1);
 const crews = keep();
 await write("works-crews", crews);
+const places: Record<string, { x: number; y: number }> = {};
+const sown = (slot: number): string => content.goods[view.works.crop(slot)?.now ?? -1]?.id ?? "";
+for (let slot = 0; slot < view.buildings.slots; slot++) {
+  const b = view.buildings;
+  if (b.alive[slot] !== 1) continue;
+  const id = content.buildings[b.kind[slot] ?? -1]?.id ?? "";
+  places[sown(slot) === "" ? id : sown(slot)] = { x: (b.x[slot] ?? 0) + (b.w[slot] ?? 1) / 2, y: (b.y[slot] ?? 0) + (b.h[slot] ?? 1) / 2 };
+}
+writeFileSync(resolve(out, "works-places.json"), JSON.stringify(places));
 const packed = await sealEnvelope(crews.doc, {
   gameVersion: "scene", createdAt: 0, slotKind: "auto", calendar: crews.calendar, population: crews.population, playtimeMs: 0, devCommandsUsed: false, start: view.start,
 }, { compression: detectCompression() });
