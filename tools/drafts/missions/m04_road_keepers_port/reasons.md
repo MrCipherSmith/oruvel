@@ -27,7 +27,8 @@
 | caravan: purse | 150, +50, up to 400 | m1's 150 to 300, one step further; a full purse buys 44 beer or 28 linen |
 | question: first year | 5 | "a year after the first route": order from 3, a year of trading, asked on the first day of 5 |
 | question: until Dust | ten months | the brief's ten months |
-| question: target | 35 % of a year's bread + 100, at most 900 | the 100 is Orrin Marsh's share; the rest is a third of a year's bread, what a careful town has in the last month of the year anyway. At 70 % even the careful style missed it in most years (`playtest.md`) |
+| question: the usual target | 35 % of a year's bread + 100, at most 900 | the 100 is Orrin Marsh's share; the rest is a third of a year's bread, what a careful town has in the last month of the year anyway. At 70 % even the careful style missed it in most years |
+| question: the target of a rich year | 115 % of a year's bread + 100, at most 1,200; from 96 tiles of fields | the core does not ask for what already lies in the store, so a town with full granaries was never asked at all and never met the turn. 100 % still missed three careful towns of six. With 115 % eleven towns of twelve are asked in year 5 and the last in year 6. It is a heavy request, and declining it costs nothing |
 | question: reward | 120 rings | a thank-you, not a trade: the grain is worth 400 |
 | plaza | 15 rings, 18 within 6 tiles | cost from the PRD; "desirability ++" is read as a little over twice a garden bed (8 within 4). One plaza lifts a lot at its side by 15, enough for a courtyard house, not for a painted one |
 | flax, lentil, sesame plots | 5, 5 and 4 a tile; 3x3 to 6x6 | the PRD's crops; the rest is the barley plot's. They exist because the core cannot be told what to sow |
@@ -194,3 +195,4 @@ goods yard 5,072 / 7,890 (3); steward's hall 4,830 / 7,758 (1); jetty 24 / 65; p
 | 850 residents | seven of ten seeds won, three stopped at 834 to 847 | 800 |
 | question for 70 % of a year's bread + 100 | the careful town missed it in 16 years of 19, whatever it did: a request nobody can keep is no choice | 35 % |
 | 12,000 rings and 150 in painted houses as goals | a town that buys no lentils meets the first by waiting and the second by luck (142 and 144 people on two seeds) | 6,000 and 250 |
+| one request with one target | careful towns had the grain already and were not asked: no turn for the player who prepared best | a second row for a rich year |

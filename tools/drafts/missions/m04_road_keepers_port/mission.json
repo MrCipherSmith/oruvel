@@ -38,6 +38,22 @@
         },
         "fedPercent": 60,
         "plotTiles": 32
+      },
+      {
+        "kind": "stock",
+        "good": "barley",
+        "until": "dust",
+        "when": "always",
+        "rings": 120,
+        "residents": 300,
+        "target": {
+          "percent": 115,
+          "plus": 100,
+          "step": 10,
+          "most": 1200
+        },
+        "fedPercent": 60,
+        "plotTiles": 96
       }
     ]
   },

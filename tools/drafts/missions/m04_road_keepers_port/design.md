@@ -68,6 +68,8 @@ sentence is the whole mission, and the turn is the year in which it is tested.
    the tax. Way back: answer the next order with half or none; the shelf fills in a season, the houses rise again.
 3. **Too many workshops for the hands there are.** Seen in: the page of hands, and wages above the tax. Way back:
    switch a workshop off, its wages stop that day; or put raw materials last in the order of the sectors.
+   Its quiet sister: more reeds and clay are dug than the workshops use, the goods yards fill, and baskets find no room.
+   Seen in: "yard full". Way back: close a camp or a pit, or build one more weaver or kiln.
 
 None of them needs a ring the town does not have. The floor of the purse is lower than in mission 3, and the
 Council's loan covers everything a first house of brick waits for.
@@ -122,6 +124,6 @@ In today's core there is no bridge, so the trial is played on the east bank alon
 |---|---|
 | river route with quota, dock | Naveth's yearly order for ware (baskets, pots, linen, lamp oil), with mission 2's three answers |
 | land route, caravan rest | one visiting caravan from Naveth, twice a year, that buys beer and linen and sells lentils |
-| the request for Orrin Marsh's grain | a question of the Council: the grain must lie in the store, above what the town eats, when Dust ends |
+| the request for Orrin Marsh's grain | a question of the Council: the grain must lie in the store, above what the town eats, when Dust ends; a town whose granaries are already full is asked for more |
 | the crop chosen in a field's panel | three more kinds of field: flax, sesame, lentils |
 | the valley's share, the Kept Word, Dovar, great feasts, footbridge, Valley Map | not played; specified in `core-needs.md` |
