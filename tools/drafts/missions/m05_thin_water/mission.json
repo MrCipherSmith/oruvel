@@ -1,5 +1,5 @@
 {
-  "_note": "STARTING POINT, not a proposal: mission 2's file with this mission's size, kinds, crops, tiers and trial goals, so that the frame compiles on the first day. Every number is to be thought through and given a reason in reasons.md. The trial goals are those the core can check today; the mission's real goals stand in BRIEF.md and belong in design.md.",
+  "_note": "DRAFT of mission 5 (tools/drafts). The reason of every number stands in reasons.md beside this file. The goals are trial goals that today's core can check and the scripted settler can reach; the real ones (1,500 residents, 200 in garden residences or better, the knot Year in Store, three knots of Memory) stand in design.md and core-needs.md.",
   "id": "m05_thin_water",
   "order": 5,
   "townKey": "mission.m05_thin_water.town",
@@ -165,7 +165,7 @@
   "goals": [
     {
       "kind": "population",
-      "atLeast": 1000
+      "atLeast": 900
     },
     {
       "kind": "housing_tier",
@@ -175,23 +175,23 @@
     {
       "kind": "stock",
       "good": "all_food",
-      "atLeast": 1000
+      "atLeast": 900
     }
   ],
   "yearLimit": null,
   "referencePlan": {
     "housing": {
-      "lots": 98,
+      "lots": 72,
       "tier": "courtyard_house",
       "better": {
-        "lots": 10,
-        "tier": "garden_residence"
+        "lots": 8,
+        "tier": "painted_house"
       }
     },
     "plots": [
       {
         "building": "flood_plot",
-        "count": 14,
+        "count": 10,
         "w": 4,
         "h": 4,
         "crop": "barley"
@@ -200,35 +200,31 @@
     "buildings": [
       {
         "building": "granary",
-        "count": 5
+        "count": 2
       },
       {
         "building": "fishing_jetty",
-        "count": 12
+        "count": 5
       },
       {
         "building": "date_grove",
-        "count": 6
+        "count": 5
       },
       {
         "building": "drying_floor",
-        "count": 3
-      },
-      {
-        "building": "silt_yard",
         "count": 1
       },
       {
         "building": "food_stall",
-        "count": 10
+        "count": 6
       },
       {
         "building": "trading_court",
-        "count": 7
+        "count": 4
       },
       {
         "building": "watch_post",
-        "count": 7
+        "count": 4
       },
       {
         "building": "well",
@@ -236,35 +232,35 @@
       },
       {
         "building": "carrier_station",
-        "count": 10
+        "count": 6
       },
       {
         "building": "healer_hut",
-        "count": 10
+        "count": 5
       },
       {
         "building": "mender_yard",
-        "count": 4
+        "count": 2
       },
       {
         "building": "reed_camp",
-        "count": 4
+        "count": 3
       },
       {
         "building": "basket_weaver",
-        "count": 4
+        "count": 3
       },
       {
         "building": "clay_pit",
-        "count": 2
+        "count": 3
       },
       {
         "building": "kiln",
-        "count": 4
+        "count": 3
       },
       {
         "building": "goods_yard",
-        "count": 2
+        "count": 1
       },
       {
         "building": "steward_hall",
@@ -272,27 +268,19 @@
       },
       {
         "building": "reckoner_office",
-        "count": 6
+        "count": 3
       },
       {
         "building": "sesame_bed",
-        "count": 3
+        "count": 1
       },
       {
         "building": "oil_press",
         "count": 1
       },
       {
-        "building": "brewery",
-        "count": 1
-      },
-      {
         "building": "tutor_porch",
-        "count": 6
-      },
-      {
-        "building": "music_stage",
-        "count": 5
+        "count": 4
       },
       {
         "building": "garden_bed",
@@ -319,7 +307,7 @@
     ]
   },
   "visitors": {
-    "_note": "stand-in",
+    "_note": "A stand-in for the river trade with Upper Nabet (core-needs.md, section 6), on the caravan of mission 2: twice a year grain can be bought, in Dust after the Reading and in Sprout when the flood is known. A load is 250 units, so 500 a year: half of what the trial town eats, as 900 is a good half of what the real one of 1,500 eats. 6 rings a unit against the 5.6 of PRD 8.10 H (the route's opening cost is inside). They come once 600 people live here, from the third year on; a smaller town feeds itself with jetties and would spend its first rings on grain it does not need yet. They buy a few baskets and pots, 200 rings' worth at first, 600 at most, dearer than nobody and cheaper than the grain they sell.",
     "first": {
       "year": 3,
       "month": "dust"

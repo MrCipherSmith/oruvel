@@ -1,0 +1,154 @@
+# Orrin Marsh: a reason for every number
+
+Everything below was measured or reckoned with this project's own data, generator and scripted settler. "PRD" is `docs/planning/prd.md`.
+**S** marks a stand-in of today's core, **R** the real rule asked for in `core-needs.md`. The two are never mixed in one sum.
+
+## 1. The goals, and why the trial goals are lower than the real ones
+
+| | Real (R) | Trial (S) | Reason |
+|---|---|---|---|
+| Residents | 1,500 | **900** | The settler builds one row of streets along the plain, and an empty lot fills only if a well reaches it. Wells need groundwater, which ends 8 tiles from the plain. So about 110 lots of its plan can ever be lived in, and with courtyard houses the town stands between 850 and 1,100, whatever else is changed (section 9). A person can go round the marsh pockets and further along the bank; the scripted one cannot. 900 is what it reaches while still having to solve the mission |
+| Fine houses | 200 in garden residences or better | **100 in painted houses or better** | Painted houses need two kinds of food, oil and a porch: the same claim on hands and stores, one step lower. Garden residences need two Keepers, and today no Keeper exists; in the runs up to 124 people lived in one for a season |
+| The store | the knot Year in Store | **900 units of all food** | One unit is a year's food of one person, so the two goals say one sentence: *for everybody who lives here, a year in the stores*. Two granaries hold 1,200, and the best harvest of the settler's town is about 540: it cannot be met by one good year |
+| Memory | three knots | none | Tales, standing stones as a feast place and Nehiru are not in today's core |
+
+The parallel drafts lowered their trial goals for the same reason; the real goals stay as the PRD gives them.
+
+## 2. The map
+
+Every value has its reason in `_note` of `packages/map-tools/data/missions/m05-orrin-marsh.json`. The measurements behind them:
+
+| Bend: reach / half length / share of plain left | Valid of 48 | Jetty places (mean) | Verdict |
+|---|---|---|---|
+| 8 / 56 / 30 | 35 | 0 | the river never comes within reach |
+| 12 / 70 / 20 | not all | 27 | the pinch is 3 tiles, a rim of rock closes the way to the fields |
+| 12 / 70 / 30 | - | 9 | too few |
+| 14 / 70 / 30 | 44 | - | good |
+| **14 / 60 / 30** | **48** | **22** | kept: the plain's edge wanders 3 to 4 columns over 65 rows |
+| 16 / 70 / 30 | 32 | - | edge wanders 16 columns, end streets without groundwater |
+| 16 / 64 / 34 | - | 17 | the same |
+
+**Why seed 47.** All 48 seeds were measured for level ground and sites; the twelve best were then played by the settler for two years, and the six below, which had a town by then, for eight years with up to three plans:
+
+| Seed | 47 | 28 | 3 | 37 | 38 | 8 |
+|---|---|---|---|---|---|---|
+| People after 8 years (best plan) | **867** | 256 | 212 | 515 | 77 | 762 |
+
+Seeds where the field road met rock or marsh at the row of the main street stayed at the founding families: with this settler a map is as good as the ground at one spot, so its verdict is about
+that spot and not about a person's chances there. Seed 47 has 40 level places for a jetty, 337 for a carrier station, 29 for a reed camp, 117 for a clay pit, 84 for a silt yard and 8,000 and more for everything that has no site rule; the reference plan needs 5, 6, 3, 3, 0.
+
+**Flood weights 35 / 35 / 22 / 8 / 0.** Out of 1,000 floods the two lowest bands are wet in all, the third in 650, the fourth in 300, the fifth in 80. A town meets its first Meagre year early and, on average, more than one year in three. Wild is 0: this is the mission of too little; too much belongs to a later one.
+Two Meagre floods in a row happen by the draw alone within ten years in 57 towns of 100.
+
+## 3. Money at the start
+
+| Value | Reason |
+|---|---|
+| start 1,600 rings | the chain a newcomer builds first: 8 lots 80, a road of 40 tiles, 2 wells 40, stall 25, granary 80, 2 plots 64, watch post 30, reed camp 35, weaver 55, goods yard 80, court 70, healer 35, hall 300, reckoner 70, a first jetty 55: about 1,150. The rest, 28 %, is one mistake. With the 1,200 first planned the same list would leave 50 rings |
+| debt limit -800, for food, water, health and craft only | from every debt there is a jetty (55) and a well (20) to be had; not one lot, not one garden |
+| no allowance, no gift | the Council says so in the letter: this town wants to stop being sent things |
+| steps, 2,250 rings in all | each is paid for something the mission asks anyway: people 40 / 100 / 250 / 500 / 900 (150, 200, 250, 300, 400), 20 baskets (200) for the first chain, 50 in brick houses (200) and 150 in courtyards (300) for the first tax, 300 units of food (250) for the first store. They fall about one a year |
+| founding 12 families, at most 12 a month | as in Dalmuth's row of the PRD; the settler was never held up by it |
+| tax: only the default step | today's core lets no house rise above the default tax; a run with the step one higher stayed at 200 people for good and was empty in year 9 |
+
+## 4. Food, hands, goods, rings a year
+
+One resident eats 1 unit a year and uses a quarter unit of each household good. Fourteen plots are what the plain near the town takes; their harvest is **measured**: 330 in a Meagre year, 495 in a Low one (24 and 35 a plot on average, 47 on the lowest band).
+
+### With today's stand-ins (S)
+
+| Residents | 375 | 750 | 1,500 |
+|---|---|---|---|
+| Plots | 4: 120 Meagre, 170 Low | 14: 330 / 495 | 14: 330 / 495 |
+| Jetties, 60 each | 3: 180 | 5: 300 | 8: 480 |
+| Groves, 34 each | 1: 34 | 4: 136 | 8: 272 |
+| Bought | 0 | 0 | 500 |
+| **Sum, Meagre / Low** | 334 / 384 | 766 / 931 | 1,582 / 1,747 |
+| Eaten | 375 | 750 | 1,500 |
+| Hands there are | 116 | 240 | 480 |
+| Hands on food (4 a plot, 5 a jetty, 3 a grove) | 34 | 93 | 120 |
+| All jobs, as the settler staffs a town | about 115 | about 245 | about 470 |
+| Baskets, pots, oil used | 94, 0, 0 | 188, 140, 0 | 375, 375, 50 to 100 |
+| Workshops for it (120 a year each) | 1 weaver | 2 weavers, 2 kilns | 4 weavers, 4 kilns, 1 press |
+| Tax | 1,500 | 3,750 | about 10,000 |
+| Wages (8 rings a worker) | 930 | 1,920 | 3,760 |
+| Left for building, wear and grain | 570 | 1,830 | about 6,200, less 3,000 for grain |
+
+At a quarter the town lives on a knife's edge in a Meagre year: that is the first lesson, small enough to be mended by one jetty. At a half it is comfortable. At the whole the fields bring a third at best.
+
+### With the real rules (R): the thin year of PRD 8.10, G7, on this map
+
+| Source, 1,500 residents | First Meagre year | Second Meagre year, half the grain | Second year, a town that did nothing before |
+|---|---|---|---|
+| 3 plots on the two lowest bands, 67 each | 201 | 201 | 201 |
+| 3 plots above the water, one yard's silt, 45 each | 135 | 135 | 69 (carry-over only, 23 each at most) |
+| 8 jetties, 57 each (4 floors dry 240 of it) | 456 | 456 | 456 |
+| Groves, 36 each | 8: 288 | 8: 288 | 0 |
+| Bought | 450 (Dust or Sprout) | 450 of the 450 that is left | 450 |
+| **Sum** | **1,530** | **1,530** | **1,176** |
+| Eaten | 1,500 | 1,500 | 1,500 |
+| What must come from the store | 0 | 0, but nothing is added either | 324, a bit more than two months |
+
+The first Meagre year can be ended with 1,980 by buying all 900: that is the 450 that lie in the store when the second begins. So the halved quota does not starve a town; it takes away the *easy* answer, and whoever used the first thin year sees nothing of the second.
+The 48 doses are the open point of this table: a back pocket of this map holds 24 to 34 marsh tiles, so one yard gathers that much in a Meagre year and up to 96 in a good one. The 48 need a second yard, or silt kept in the goods yard from a better year, which is the same lesson once more.
+
+**Labour (R):** 24 on the plots, 4 at the silt, 40 at the jetties, 8 at the floors, 24 in the groves: 100 of 465. Hands are not what a thin year lacks; time is.
+
+**The valley's share (R)** at 25 % takes about 3,400 of 13,500 at the goal and leaves some 2,300 a year after wages (3,960), grain (5,040) and exports (+1,150), by the PRD's paper sum. At the 40 % of Dalmuth the same town would be 250 short: this is why the share is lower here.
+
+## 5. The neighbour (S: the caravan)
+
+| Value | Reason |
+|---|---|
+| Dust and Sprout | the two sides of the yearly decision: blind and early, or knowing and late |
+| 6 rings a unit | PRD's import price, about 5.6 with the route's cost spread over it |
+| load 250, twice a year | 500 for a trial town of 900 is the same share as 900 for the real one of 1,500 |
+| from 600 residents, third year at the earliest | with 50 residents the settler spent the first rings on grain in place of jetties and stood still for two years: 498 people in year 6 against 711 without any caravan |
+| buys baskets at 6, pots at 7; 200, +100 a visit, at most 600 | the trading steward's income: some 90 pieces a visit at most, a workshop's work of nine months |
+| stay 36 days, wait 24 | as in mission 2 |
+
+## 6. Buildings of this mission
+
+| | S, today | R |
+|---|---|---|
+| Date grove, 50 rings, 3 hands | 34 a year from the first | nothing for two years, then 36 |
+| Drying floor, 35, 2 hands | all year, 60 fish to 60 dried fish | Stalk to Dust only |
+| Sesame bed, 32, 4 hands (own.json) | 48 sesame a year; a plot grows only barley today | gone: a plot with the crop sesame |
+| Carrier station within 10 tiles of the river, not 6 (own.json) | the plain is 17 wide; with 6 all stations stand at the bend and the end streets stay with bare wells | "river or marsh" would be better (core-needs 11) |
+| Silt yard | its silt goes to a brickyard only; the settler builds none | the heart of the second answer |
+
+## 7. Three stewards
+
+Played by the settler with the plans in `measure/`, the floods of years 5 and 6 set to Meagre and year 7 to Low, seeds 1 and 2; the runs are told in `playtest.md`.
+
+@@STYLES@@
+
+## 8. The settler's plan
+
+| Value | Reason |
+|---|---|
+| eleven streets of 14 tiles across the main street, 0, 6, 12, 18 up and down, then 24, -30, -36 | 14 is as far as wells reach from the groundwater's edge; longer streets end on dry ground. Thirteen and fifteen streets of 17 gave a few more people in one seed and fewer in the others |
+| 14 plots at most, two at the start, 55 % of the food from fields | a fifteenth finds no wet ground; a higher share makes it wait for bread that can never come |
+| granary per 330, stall per 125, court per 200, healer per 130, carriers per 150, post per 26 lots | from the walkers' ranges; healers closer than in mission 2 because one missed round costs a brick house |
+| jetties one per 60 to the third, then one per 80 | they feed the years 2 to 5 alone |
+| groves from 350, floors from 800 people | with the stand-ins neither has to be early; under the real rules the first grove belongs into year 2 |
+| porch from 500, one per 180; oil and sesame from 400; gardens one per 14, standing stones one per 26 residents | what painted houses need, begun one tier early |
+| wells one per 32 residents | so that end streets get a well at all |
+| labourSlack 6 | how many more jobs than hands it dares. 20 and 40 ruined the town in its second year |
+| trade "load" | takes what the purse bears; "need" bought nothing at all, because full larders count as food until the harvest |
+
+## 9. Tried and thrown away
+
+- **1,500 residents for the settler:** 34 random plans on this map with 5 to 15 streets, 4 to 18 plots and every service rate changed: best 1,126 in year 10, median 812. The cause is the watered ground, not food or money: one plan ended with 13,500 idle rings.
+- **More jobs than hands, early:** bankrupt by year 2 or 3 every time.
+- **Learning first among the sectors:** in two of three plans the town stopped at about 760 people.
+- **The other order, craft last:** in three plans of three the town was empty in year 5.
+- **A wood of rock at the pinch, a wider bend, a longer one:** section 2.
+- **The caravan from the second year and for 50 people:** section 5.
+- **A stock of 1,500 for the trial:** met in year 13.7 in one run, with the town starving itself of gardens for it.
+
+## 10. Ten seeds, as printed
+
+`pnpm draft settle --mission m05_thin_water --seeds … --years 15`, in three processes; the lines are joined.
+
+@@TABLE@@

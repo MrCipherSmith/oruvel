@@ -1,0 +1,25 @@
+{
+  "_note": "The one who stores: a granary for every 220 people, few empty lots, fields first, the first grove at 200 people, two floors early.",
+  "lines": {
+    "date_grove": {
+      "atResidents": 200
+    },
+    "drying_floor": {
+      "atResidents": 400,
+      "residentsEach": 350
+    }
+  },
+  "services": {
+    "granaryResidentsEach": 220
+  },
+  "lots": {
+    "vacancyBelow": 32,
+    "withRings": {
+      "funds": 500,
+      "vacancyBelow": 80
+    }
+  },
+  "plots": {
+    "foodPercent": 75
+  }
+}

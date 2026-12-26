@@ -1,0 +1,25 @@
+{
+  "_note": "The hasty one: invites families as fast as lots can be paid for, gardens before stores, one granary for 600 people, no grove before 700.",
+  "lines": {
+    "garden_bed": {
+      "atResidents": 200
+    },
+    "statue_small": {
+      "atResidents": 220
+    },
+    "date_grove": {
+      "atResidents": 700
+    }
+  },
+  "services": {
+    "granaryResidentsEach": 600
+  },
+  "lots": {
+    "vacancyBelow": 110,
+    "withRings": {
+      "funds": 200,
+      "vacancyBelow": 200
+    }
+  },
+  "labourSlack": 8
+}

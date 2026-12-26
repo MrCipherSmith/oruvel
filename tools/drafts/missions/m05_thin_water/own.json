@@ -1,5 +1,5 @@
 {
-  "_note": "x",
+  "_note": "Two things of this mission's own. sesame_bed: a stand-in producer, because a flood plot of today grows only its kind's first crop (barley) and the oil press needs sesame; 6 tiles, 4 hands, 32 rings, 48 sesame a year at full staff, less than half a press; it stands at the edge of the plain or a marsh. changes.carrier_station: the river may be 10 tiles away instead of 6, because the plain here is 17 tiles wide and the station would otherwise stand among the fields' edge only at the bend; see core-needs.md, section 11. The reasons stand in reasons.md.",
   "buildings": [
     {
       "id": "sesame_bed",
@@ -58,5 +58,8 @@
       }
     }
   },
-  "models": {}
+  "models": {},
+  "accepted": {
+    "A7": "meant: the fields of this mission never feed the town. The line counts plots only; jetties, groves and bought grain bring the rest, and the thousand in store are filled over several years, not in one (reasons.md, section 4)"
+  }
 }

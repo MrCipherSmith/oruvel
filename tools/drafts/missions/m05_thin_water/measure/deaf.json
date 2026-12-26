@@ -1,0 +1,18 @@
+{
+  "_note": "The one who ignores the turn: buys no grain, plants no grove, dries no fish, builds one granary for 600 people and goes on inviting families.",
+  "lines": {
+    "date_grove": {
+      "atResidents": 9999
+    },
+    "drying_floor": {
+      "atResidents": 9999
+    }
+  },
+  "trade": "off",
+  "services": {
+    "granaryResidentsEach": 600
+  },
+  "lots": {
+    "vacancyBelow": 80
+  }
+}
