@@ -519,3 +519,6 @@ This repository starts from one commit, so the earlier steps are listed here onc
   the same. Missions 3 to 6 are taken further side by side and have shared the rules out among them, so that none is built twice; trade routes are the next step of this line.
 - The core of trade routes on the same branch (`D_trade_routes`, roadmap M3-11): opening a route, one rule for each good, visits in named months, yearly quotas, closed months,
   and the turn of mission 4 that comes when a route has been open long enough. Same save version, 20. No mission has routes yet; caravans and boats that are seen, the Valley Map and the trade page come next.
+- The routes can be seen, on the same branch (`D_seen_routes`): the caravan rest and the river dock, which needs water that reaches the edge of the map; a caravan leader with
+  three donkeys who walks in and stands by the rest, and a boat that sails to the dock and out again. A draft mission with a block `trade` gets all of it. Looked at in the browser on the draft map
+  of mission 4. The pages for trade, requests and the share, and the Valley Map, come next.

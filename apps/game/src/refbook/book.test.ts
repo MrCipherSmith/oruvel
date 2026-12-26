@@ -126,7 +126,8 @@ describe("the Almanac's pages", () => {
     const asked = new Set<string>();
     // Pictures for the shop of a visiting caravan or the window of guests alone; its leader is in the book where the content knows them,
     // and so are the four who go round in a town of the second mission (below).
-    const elsewhere = ["drover_face", "pack_donkey", "naveth_carter_face", "soku_carter_face", "ilmeshta_face", "dorruvan_face", "berrolum_face", ...["drover", "naveth_carter", "soku_carter", "ilmeshta", "dorruvan", "berrolum", ...ROUNDS].filter((id) => !content.walkers.kinds.some((one) => one.id === id))];
+    // The leader of a trade route's caravan comes into the book with the pages of trade (D_seen_routes).
+    const elsewhere = ["drover_face", "pack_donkey", "naveth_carter_face", "soku_carter_face", "ilmeshta_face", "dorruvan_face", "berrolum_face", ...["drover", "naveth_carter", "soku_carter", "ilmeshta", "dorruvan", "berrolum", "route_leader", ...ROUNDS].filter((id) => !content.walkers.kinds.some((one) => one.id === id))];
     const drawn = Object.keys(loadPortraits().portraits).filter((id) => !elsewhere.includes(id));
     const all = entries(buildBook({ content, mission, keys, terms: callersOf(["drover", "soku_carter"]), picture: (category, id) => {
       if (category === "people") asked.add(id);

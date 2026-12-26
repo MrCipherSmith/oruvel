@@ -464,6 +464,7 @@ shape under the minimum feature size.
 | `woven_basket` | big-bellied basket in two-colour bands: lidded, open, or unfinished with bare stakes |
 | `cut_bank` | seeded horseshoe of raised ground: turf, cut face, ledge, clay; open towards +Z |
 | `ladder` | a ladder that leans back against a wall or a roof's edge |
+| `hull` | an open river boat, pointed and raised at both ends |
 | `cord_rack` | a timber rack hung with counting cords, rings tied into them; lengths and places are seeded |
 | `balance` | a pair of scales taller than a person |
 | `pennant` | a pole with a long hanging cloth in a shallow fold, or bare |
