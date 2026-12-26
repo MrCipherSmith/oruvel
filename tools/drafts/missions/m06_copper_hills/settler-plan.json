@@ -1,193 +1,324 @@
 {
-  "_note": "STARTING POINT: mission 2's build plan. The site rows, the streets and the chains have to be set anew for this map; the reasons go to reasons.md.",
-  "version": 1,
-  "mission": "m06_copper_hills",
-  "road": "road_dirt",
-  "house": "house_lot",
-  "well": "well",
-  "granary": "granary",
-  "stall": "food_stall",
-  "post": "watch_post",
-  "plot": "flood_plot",
-  "reserveFunds": 60,
-  "commandsPerDay": 12,
-  "site": {
-    "rowMin": 70,
-    "rowMax": 104,
-    "plainDepth": 24,
-    "plainHalfWidth": 5,
-    "pointsPerPlainTile": 2,
-    "pointsPerRoadTile": 3,
-    "pickFromBest": 6,
-    "homesWithin": 10,
-    "roadFromEntry": true
-  },
-  "streets": {
-    "length": 14,
-    "civicColumns": 2,
-    "offsets": [
-      0,
-      6,
-      -6,
-      12,
-      -12,
-      18,
-      -18,
-      -24,
-      24
-    ]
-  },
-  "lots": {
-    "perStep": 6,
-    "max": 62,
-    "vacancyBelow": 24,
-    "withRings": {
-      "funds": 400,
-      "vacancyBelow": 56
-    }
-  },
-  "plots": {
-    "side": 4,
-    "atStart": 2,
-    "max": 18,
-    "unitsPerPlot": 67,
-    "foodPercent": 180,
-    "pointsPerRoadTile": 6,
-    "shapes": [
-      [
-        4,
-        4
-      ],
-      [
-        3,
-        5
-      ],
-      [
-        3,
-        6
-      ],
-      [
-        5,
-        3
-      ],
-      [
-        6,
-        3
-      ]
-    ],
-    "leastWater": 800,
-    "moreRoads": [
-      9,
-      -9,
-      18,
-      -18,
-      27,
-      -27
-    ],
-    "moreDepth": 34
-  },
-  "services": {
-    "granaryResidentsEach": 600,
-    "stallResidentsEach": 125,
-    "postLotsEach": 20,
-    "firstPostAtResidents": 24,
-    "firstStallAtResidents": 0
-  },
-  "purse": {
-    "hall": "steward_hall",
-    "reckoner": "reckoner_office",
-    "hallAtResidents": 60,
-    "reckonerResidentsEach": 150,
-    "keepForWorks": 100
-  },
-  "sectors": {
-    "first": [
-      "water_food",
-      "safety_health",
-      "administration"
-    ],
-    "whenShort": [
-      "water_food",
-      "safety_health",
-      "raw_materials",
-      "workshops",
-      "administration"
-    ],
-    "whileHeld": {
-      "good": "baskets",
-      "atLeast": 10
-    }
-  },
-  "chains": [
-    {
-      "building": "reed_camp",
-      "atResidents": 30,
-      "residentsEach": 250,
-      "most": 2
-    },
-    {
-      "building": "basket_weaver",
-      "atResidents": 30,
-      "residentsEach": 250,
-      "most": 2
-    },
-    {
-      "building": "goods_yard",
-      "atResidents": 30,
-      "residentsEach": 1000,
-      "most": 1
-    },
-    {
-      "building": "healer_hut",
-      "atResidents": 60,
-      "residentsEach": 130,
-      "most": 5
-    },
-    {
-      "building": "trading_court",
-      "atResidents": 60,
-      "residentsEach": 180,
-      "most": 4
-    },
-    {
-      "building": "mender_yard",
-      "atResidents": 200,
-      "residentsEach": 400,
-      "most": 2
-    },
-    {
-      "building": "carrier_station",
-      "atResidents": 280,
-      "residentsEach": 150,
-      "most": 4
-    },
-    {
-      "building": "clay_pit",
-      "atResidents": 280,
-      "residentsEach": 1000,
-      "most": 1
-    },
-    {
-      "building": "kiln",
-      "atResidents": 280,
-      "residentsEach": 1000,
-      "most": 1
-    }
+ "_note": "STARTING POINT: mission 2's build plan. The site rows, the streets and the chains have to be set anew for this map; the reasons go to reasons.md.",
+ "version": 1,
+ "mission": "m06_copper_hills",
+ "road": "road_dirt",
+ "house": "house_lot",
+ "well": "well",
+ "granary": "granary",
+ "stall": "food_stall",
+ "post": "watch_post",
+ "plot": "flood_plot",
+ "reserveFunds": 60,
+ "commandsPerDay": 12,
+ "site": {
+  "rowMin": 97,
+  "rowMax": 97,
+  "plainDepth": 14,
+  "plainHalfWidth": 5,
+  "pointsPerPlainTile": 2,
+  "pointsPerRoadTile": 3,
+  "pickFromBest": 1,
+  "homesWithin": 0,
+  "roadFromEntry": true
+ },
+ "streets": {
+  "length": 14,
+  "civicColumns": 4,
+  "offsets": [
+   0,
+   -6,
+   6,
+   -12,
+   12,
+   -18,
+   18
+  ]
+ },
+ "lots": {
+  "perStep": 6,
+  "max": 56,
+  "vacancyBelow": 36,
+  "withRings": {
+   "funds": 400,
+   "vacancyBelow": 150
+  }
+ },
+ "plots": {
+  "side": 4,
+  "atStart": 2,
+  "max": 6,
+  "unitsPerPlot": 67,
+  "foodPercent": 60,
+  "pointsPerRoadTile": 6,
+  "shapes": [
+   [
+    4,
+    4
+   ],
+   [
+    3,
+    5
+   ],
+   [
+    3,
+    6
+   ],
+   [
+    5,
+    3
+   ],
+   [
+    6,
+    3
+   ]
   ],
-  "streetsOfTheBest": {
-    "garden": "garden_bed",
-    "paved": "road_paved",
-    "atResidents": 280,
-    "homes": 16,
-    "keepForPaving": 400,
-    "pavedTiles": 40
+  "leastWater": 800,
+  "moreRoads": [
+   9,
+   -9,
+   18,
+   -18,
+   27,
+   -27,
+   36
+  ],
+  "moreDepth": 22
+ },
+ "services": {
+  "granaryResidentsEach": 300,
+  "stallResidentsEach": 125,
+  "postLotsEach": 20,
+  "firstPostAtResidents": 24,
+  "firstStallAtResidents": 0
+ },
+ "purse": {
+  "hall": "steward_hall",
+  "reckoner": "reckoner_office",
+  "hallAtResidents": 240,
+  "reckonerResidentsEach": 170,
+  "keepForWorks": 100
+ },
+ "sectors": {
+  "first": [
+   "water_food",
+   "storage_trade",
+   "safety_health",
+   "workshops",
+   "raw_materials",
+   "administration"
+  ],
+  "whenShort": [
+   "water_food",
+   "workshops",
+   "raw_materials",
+   "storage_trade",
+   "safety_health",
+   "administration"
+  ],
+  "whileHeld": {
+   "good": "baskets",
+   "atLeast": 20
+  }
+ },
+ "chains": [
+  {
+   "building": "copper_diggings",
+   "atResidents": 90,
+   "residentsEach": 350,
+   "most": 5
   },
-  "wareOrder": {
-    "answer": "all",
-    "keep": 40,
-    "sends": [
-      "baskets"
-    ]
+  {
+   "building": "coppersmith",
+   "atResidents": 90,
+   "residentsEach": 350,
+   "most": 5
   },
-  "labourSlack": 4
+  {
+   "building": "goods_yard",
+   "atResidents": 90,
+   "residentsEach": 250,
+   "most": 6
+  },
+  {
+   "building": "reed_camp",
+   "atResidents": 130,
+   "residentsEach": 300,
+   "most": 4
+  },
+  {
+   "building": "basket_weaver",
+   "atResidents": 130,
+   "residentsEach": 300,
+   "most": 4
+  },
+  {
+   "building": "healer_hut",
+   "atResidents": 140,
+   "residentsEach": 150,
+   "most": 9
+  },
+  {
+   "building": "trading_court",
+   "atResidents": 140,
+   "residentsEach": 200,
+   "most": 8
+  },
+  {
+   "building": "mender_yard",
+   "atResidents": 200,
+   "residentsEach": 400,
+   "most": 4
+  },
+  {
+   "building": "carrier_station",
+   "atResidents": 240,
+   "residentsEach": 140,
+   "most": 10
+  },
+  {
+   "building": "fishing_jetty",
+   "atResidents": 280,
+   "residentsEach": 400,
+   "most": 4
+  },
+  {
+   "building": "clay_pit",
+   "atResidents": 220,
+   "residentsEach": 600,
+   "most": 2
+  },
+  {
+   "building": "kiln",
+   "atResidents": 220,
+   "residentsEach": 600,
+   "most": 2
+  },
+  {
+   "building": "statue_small",
+   "atResidents": 260,
+   "residentsEach": 25,
+   "most": 44
+  },
+  {
+   "building": "garden_bed",
+   "atResidents": 300,
+   "residentsEach": 40,
+   "most": 24
+  },
+  {
+   "building": "tutor_porch",
+   "atResidents": 350,
+   "residentsEach": 200,
+   "most": 6
+  },
+  {
+   "building": "sesame_landing",
+   "atResidents": 380,
+   "residentsEach": 500,
+   "most": 3
+  },
+  {
+   "building": "oil_press",
+   "atResidents": 380,
+   "residentsEach": 600,
+   "most": 2
+  },
+  {
+   "building": "music_stage",
+   "atResidents": 500,
+   "residentsEach": 250,
+   "most": 5
+  },
+  {
+   "building": "brewery",
+   "atResidents": 500,
+   "residentsEach": 600,
+   "most": 2
+  },
+  {
+   "building": "pool",
+   "atResidents": 550,
+   "residentsEach": 120,
+   "most": 12
+  },
+  {
+   "building": "granite_quarry",
+   "atResidents": 600,
+   "residentsEach": 2000,
+   "most": 1
+  },
+  {
+   "building": "lentil_landing",
+   "atResidents": 600,
+   "residentsEach": 700,
+   "most": 2
+  },
+  {
+   "building": "date_grove",
+   "atResidents": 600,
+   "residentsEach": 500,
+   "most": 3
+  },
+  {
+   "building": "flax_landing",
+   "atResidents": 700,
+   "residentsEach": 1000,
+   "most": 2
+  },
+  {
+   "building": "loom",
+   "atResidents": 700,
+   "residentsEach": 2000,
+   "most": 1
+  },
+  {
+   "building": "story_court",
+   "atResidents": 750,
+   "residentsEach": 700,
+   "most": 2
+  },
+  {
+   "building": "blue_stone_landing",
+   "atResidents": 850,
+   "residentsEach": 3000,
+   "most": 1
+  },
+  {
+   "building": "name_cord_workshop",
+   "atResidents": 850,
+   "residentsEach": 3000,
+   "most": 1
+  },
+  {
+   "building": "cord_school",
+   "atResidents": 900,
+   "residentsEach": 1000,
+   "most": 2
+  },
+  {
+   "building": "healing_house",
+   "atResidents": 900,
+   "residentsEach": 1000,
+   "most": 2
+  }
+ ],
+ "streetsOfTheBest": {
+  "garden": "pool",
+  "paved": "road_paved",
+  "atResidents": 600,
+  "homes": 6,
+  "keepForPaving": 600,
+  "pavedTiles": 40
+ },
+ "wareOrder": {
+  "answer": "all",
+  "keep": 15,
+  "sends": [
+   "tools",
+   "pottery"
+  ]
+ },
+ "labourSlack": 8,
+ "trade": "need"
 }

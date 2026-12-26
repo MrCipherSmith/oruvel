@@ -1,0 +1,313 @@
+{
+  "format": "rc-map",
+  "mapVersion": 1,
+  "id": "kurem_dovar",
+  "nameKey": "map.kurem_dovar.name",
+  "width": 144,
+  "height": 144,
+  "seed": 80,
+  "generator": {
+    "version": 1,
+    "params": {
+      "size": {
+        "width": 144,
+        "height": 144
+      },
+      "lowWaterLevel": 3,
+      "floodSteps": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "relief": {
+        "steps": 9,
+        "tilt": 9,
+        "cells": [
+          40,
+          20,
+          10
+        ]
+      },
+      "river": {
+        "side": "west",
+        "banks": "one",
+        "offset": 13,
+        "width": 9,
+        "widthVariation": 2,
+        "meander": 1,
+        "controlSpacing": 36,
+        "bend": {
+          "atPercent": 46,
+          "reach": 19,
+          "halfLength": 50,
+          "plainPercent": 10
+        }
+      },
+      "floodplain": {
+        "width": 23,
+        "widthVariation": 1,
+        "slopeTenths": 46,
+        "wobbleTenths": 4
+      },
+      "bank": {
+        "lowBankWidth": 1,
+        "riseTenths": 30,
+        "shelfWidth": 19
+      },
+      "terrain": {
+        "rockPercent": 24,
+        "duneWidth": 4,
+        "duneWobble": 3,
+        "marshPockets": 1,
+        "marshTiles": [
+          10,
+          16
+        ],
+        "backMarsh": {
+          "pockets": 7,
+          "tiles": [
+            14,
+            22
+          ]
+        }
+      },
+      "fertility": {
+        "byBand": [
+          255,
+          235,
+          210,
+          180,
+          150
+        ],
+        "marsh": 140,
+        "land": 48,
+        "landReach": 8,
+        "variation": 14
+      },
+      "resources": [
+        {
+          "id": "reeds",
+          "spots": 12,
+          "tiles": [
+            10,
+            18
+          ],
+          "terrain": [
+            "marsh"
+          ],
+          "wetDistance": [
+            0,
+            0
+          ],
+          "spacing": 4
+        },
+        {
+          "id": "clay",
+          "spots": 4,
+          "tiles": [
+            12,
+            18
+          ],
+          "terrain": [
+            "land"
+          ],
+          "wetDistance": [
+            17,
+            28
+          ],
+          "spacing": 14
+        },
+        {
+          "id": "copper_ore",
+          "spots": 6,
+          "tiles": [
+            14,
+            22
+          ],
+          "terrain": [
+            "land"
+          ],
+          "wetDistance": [
+            19,
+            46
+          ],
+          "spacing": 14
+        },
+        {
+          "id": "timber",
+          "spots": 4,
+          "tiles": [
+            26,
+            40
+          ],
+          "terrain": [
+            "land"
+          ],
+          "wetDistance": [
+            18,
+            60
+          ],
+          "spacing": 14
+        },
+        {
+          "id": "granite_block",
+          "spots": 4,
+          "tiles": [
+            14,
+            22
+          ],
+          "terrain": [
+            "land"
+          ],
+          "wetDistance": [
+            28,
+            70
+          ],
+          "spacing": 14
+        }
+      ],
+      "entry": {
+        "edge": "south",
+        "fromPercent": 46,
+        "toPercent": 58
+      },
+      "exit": {
+        "edge": "north",
+        "fromPercent": 40,
+        "toPercent": 60
+      },
+      "monument": {
+        "w": 8,
+        "h": 8,
+        "wetDistance": [
+          10,
+          40
+        ]
+      },
+      "decor": {
+        "palmPerMille": 260,
+        "shrubPerMille": 25,
+        "reedClumpPerMille": 420,
+        "boulderPerMille": 160
+      }
+    }
+  },
+  "terrainIds": [
+    "land",
+    "floodplain",
+    "river",
+    "rock",
+    "dune",
+    "marsh"
+  ],
+  "resourceIds": [
+    "reeds",
+    "clay",
+    "copper_ore",
+    "timber",
+    "granite_block"
+  ],
+  "decorIds": [
+    "palm",
+    "shrub",
+    "reed_clump",
+    "boulder"
+  ],
+  "water": {
+    "lowWaterLevel": 3,
+    "floodSteps": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  "entry": {
+    "x": 68,
+    "y": 143
+  },
+  "exit": {
+    "x": 68,
+    "y": 0
+  },
+  "monument": {
+    "x": 57,
+    "y": 10,
+    "w": 8,
+    "h": 8
+  },
+  "river": {
+    "side": "west",
+    "controlPoints": [
+      {
+        "x": 12,
+        "y": -52
+      },
+      {
+        "x": 14,
+        "y": -16
+      },
+      {
+        "x": 12,
+        "y": 20
+      },
+      {
+        "x": 14,
+        "y": 56
+      },
+      {
+        "x": 12,
+        "y": 92
+      },
+      {
+        "x": 14,
+        "y": 128
+      },
+      {
+        "x": 14,
+        "y": 164
+      },
+      {
+        "x": 12,
+        "y": 200
+      }
+    ]
+  },
+  "layersFile": "layers.bin",
+  "layers": [
+    {
+      "name": "height",
+      "type": "u8",
+      "length": 20736,
+      "hash": "903eec0e"
+    },
+    {
+      "name": "terrain",
+      "type": "u8",
+      "length": 20736,
+      "hash": "cdf8955e"
+    },
+    {
+      "name": "fertility",
+      "type": "u8",
+      "length": 20736,
+      "hash": "cd9294a4"
+    },
+    {
+      "name": "resource",
+      "type": "u8",
+      "length": 20736,
+      "hash": "1ba1bfe0"
+    },
+    {
+      "name": "decor",
+      "type": "u8",
+      "length": 20736,
+      "hash": "27d75a06"
+    }
+  ],
+  "hash": "eff72d88"
+}

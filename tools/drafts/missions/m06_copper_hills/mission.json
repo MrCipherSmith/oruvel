@@ -7,7 +7,7 @@
   "briefingKey": "mission.m06_copper_hills.briefing",
   "map": {
     "id": "kurem_dovar",
-    "hash": null,
+    "hash": "eff72d88",
     "width": 144,
     "height": 144
   },
@@ -15,14 +15,14 @@
     "year": 1,
     "month": "mudfoot",
     "day": 1,
-    "funds": 800,
+    "funds": 1500,
     "councilPaysWages": false
   },
   "questions": null,
   "treasury": {
     "yearlyAllowance": 0,
     "lowFundsBelow": 150,
-    "debtLimit": -300,
+    "debtLimit": -600,
     "debtOnlyFor": [
       "well",
       "flood_plot",
@@ -36,7 +36,10 @@
       "goods_yard",
       "trading_court",
       "steward_hall",
-      "reckoner_office"
+      "reckoner_office",
+      "copper_diggings",
+      "coppersmith",
+      "fishing_jetty"
     ],
     "rescueGift": 0,
     "councilGrain": 0,
@@ -47,27 +50,27 @@
         "rings": 150
       },
       {
-        "kind": "population",
-        "atLeast": 100,
-        "rings": 150
-      },
-      {
         "kind": "stock",
-        "good": "baskets",
-        "atLeast": 20,
-        "rings": 200
+        "good": "tools",
+        "atLeast": 10,
+        "rings": 250
       },
       {
-        "kind": "housing_tier",
-        "tier": "brick_cottage",
-        "atLeast": 50,
-        "rings": 200
-      },
-      {
-        "kind": "housing_tier",
-        "tier": "brick_cottage",
+        "kind": "population",
         "atLeast": 150,
         "rings": 200
+      },
+      {
+        "kind": "housing_tier",
+        "tier": "brick_cottage",
+        "atLeast": 100,
+        "rings": 250
+      },
+      {
+        "kind": "housing_tier",
+        "tier": "courtyard_house",
+        "atLeast": 150,
+        "rings": 300
       }
     ]
   },
@@ -118,7 +121,11 @@
     "name_cord_workshop",
     "cord_school",
     "healing_house",
-    "statue_large"
+    "statue_large",
+    "lentil_landing",
+    "flax_landing",
+    "sesame_landing",
+    "blue_stone_landing"
   ],
   "allowedCrops": [
     "barley",
@@ -148,7 +155,7 @@
   "goals": [
     {
       "kind": "population",
-      "atLeast": 1500
+      "atLeast": 1000
     },
     {
       "kind": "housing_tier",
@@ -156,9 +163,19 @@
       "residents": 100
     },
     {
+      "kind": "stock",
+      "good": "tools",
+      "atLeast": 15
+    },
+    {
+      "kind": "stock",
+      "good": "granite_block",
+      "atLeast": 20
+    },
+    {
       "kind": "strand",
       "strand": "hearth",
-      "atLeast": 2
+      "atLeast": 3
     }
   ],
   "yearLimit": null,
@@ -254,6 +271,69 @@
       {
         "road": "road_paved",
         "tiles": 20
+      }
+    ]
+  },
+  "wareOrder": {
+    "goods": [
+      "tools",
+      "pottery",
+      "baskets"
+    ],
+    "fromYear": 2,
+    "untilMonth": "dust",
+    "firstUnits": 90,
+    "stepUnits": 30,
+    "mostUnits": 240,
+    "leastUnits": 30,
+    "pricePercent": 80
+  },
+  "visitors": {
+    "_note": "The road caravan of Karsh Heights, a stand-in for the routes.",
+    "first": {
+      "year": 1,
+      "month": "stalk"
+    },
+    "months": [
+      "firstwater",
+      "sprout",
+      "ear",
+      "thresh"
+    ],
+    "waitDays": 8,
+    "stayDays": 16,
+    "residents": 30,
+    "walker": "naveth_carter",
+    "purse": {
+      "first": 300,
+      "step": 100,
+      "most": 900
+    },
+    "buys": [
+      {
+        "good": "tools",
+        "price": 22
+      },
+      {
+        "good": "pottery",
+        "price": 9
+      },
+      {
+        "good": "baskets",
+        "price": 8
+      },
+      {
+        "good": "linen",
+        "price": 14
+      }
+    ],
+    "wares": [
+      {
+        "kind": "good",
+        "good": "barley",
+        "price": 6,
+        "load": 220,
+        "gift": 20
       }
     ]
   }

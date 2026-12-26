@@ -1,0 +1,244 @@
+{
+  "_note": "Map parameters, validator rules and score weights for mission 6, the town of Kurem-Dovar (PRD 8.7 row 6: 144x144, hills with copper and granite, a small floodplain). TUNING: the reasons are written when the map is frozen.",
+  "id": "m06-kurem-dovar",
+  "mapId": "kurem_dovar",
+  "nameKey": "map.kurem_dovar.name",
+  "generator": {
+    "size": {
+      "width": 144,
+      "height": 144
+    },
+    "lowWaterLevel": 3,
+    "floodSteps": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "relief": {
+      "steps": 9,
+      "tilt": 9,
+      "cells": [
+        40,
+        20,
+        10
+      ]
+    },
+    "river": {
+      "side": "west",
+      "banks": "one",
+      "offset": 13,
+      "width": 9,
+      "widthVariation": 2,
+      "meander": 1,
+      "controlSpacing": 36,
+      "bend": {
+        "atPercent": 46,
+        "reach": 19,
+        "halfLength": 50,
+        "plainPercent": 10
+      }
+    },
+    "floodplain": {
+      "width": 23,
+      "widthVariation": 1,
+      "slopeTenths": 46,
+      "wobbleTenths": 4
+    },
+    "bank": {
+      "lowBankWidth": 1,
+      "riseTenths": 30,
+      "shelfWidth": 19
+    },
+    "terrain": {
+      "rockPercent": 24,
+      "duneWidth": 4,
+      "duneWobble": 3,
+      "marshPockets": 1,
+      "marshTiles": [
+        10,
+        16
+      ],
+      "backMarsh": {
+        "pockets": 7,
+        "tiles": [
+          14,
+          22
+        ]
+      }
+    },
+    "fertility": {
+      "byBand": [
+        255,
+        235,
+        210,
+        180,
+        150
+      ],
+      "marsh": 140,
+      "land": 48,
+      "landReach": 8,
+      "variation": 14
+    },
+    "resources": [
+      {
+        "id": "reeds",
+        "spots": 12,
+        "tiles": [
+          10,
+          18
+        ],
+        "terrain": [
+          "marsh"
+        ],
+        "wetDistance": [
+          0,
+          0
+        ],
+        "spacing": 4
+      },
+      {
+        "id": "clay",
+        "spots": 4,
+        "tiles": [
+          12,
+          18
+        ],
+        "terrain": [
+          "land"
+        ],
+        "wetDistance": [
+          17,
+          28
+        ],
+        "spacing": 14
+      },
+      {
+        "id": "copper_ore",
+        "spots": 6,
+        "tiles": [
+          14,
+          22
+        ],
+        "terrain": [
+          "land"
+        ],
+        "wetDistance": [
+          19,
+          46
+        ],
+        "spacing": 14
+      },
+      {
+        "id": "timber",
+        "spots": 4,
+        "tiles": [
+          26,
+          40
+        ],
+        "terrain": [
+          "land"
+        ],
+        "wetDistance": [
+          18,
+          60
+        ],
+        "spacing": 14
+      },
+      {
+        "id": "granite_block",
+        "spots": 4,
+        "tiles": [
+          14,
+          22
+        ],
+        "terrain": [
+          "land"
+        ],
+        "wetDistance": [
+          28,
+          70
+        ],
+        "spacing": 14
+      }
+    ],
+    "entry": {
+      "edge": "south",
+      "fromPercent": 46,
+      "toPercent": 58
+    },
+    "exit": {
+      "edge": "north",
+      "fromPercent": 40,
+      "toPercent": 60
+    },
+    "monument": {
+      "w": 8,
+      "h": 8,
+      "wetDistance": [
+        10,
+        40
+      ]
+    },
+    "decor": {
+      "palmPerMille": 260,
+      "shrubPerMille": 25,
+      "reedClumpPerMille": 420,
+      "boulderPerMille": 160
+    }
+  },
+  "rules": {
+    "size": [
+      96,
+      160
+    ],
+    "minBuildableRegion": 5000,
+    "floodplainTiles": [
+      1300,
+      2700
+    ],
+    "minBandTiles": 120,
+    "requiredResources": [
+      {
+        "id": "reeds",
+        "minTiles": 24
+      },
+      {
+        "id": "clay",
+        "minTiles": 30
+      },
+      {
+        "id": "copper_ore",
+        "minTiles": 60
+      },
+      {
+        "id": "timber",
+        "minTiles": 70
+      },
+      {
+        "id": "granite_block",
+        "minTiles": 36
+      }
+    ],
+    "monument": {
+      "w": 8,
+      "h": 8
+    },
+    "pocketSize": 3,
+    "maxPockets": 12
+  },
+  "score": {
+    "floodplainTarget": 2100,
+    "plain": 2,
+    "gentle": 2,
+    "open": 3,
+    "meander": 1,
+    "start": 1,
+    "meanderRange": [
+      10,
+      28
+    ],
+    "startDistance": 34
+  }
+}

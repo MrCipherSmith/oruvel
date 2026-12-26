@@ -1,7 +1,209 @@
 {
-  "buildings": [],
-  "walkers": [],
-  "crops": [],
-  "changes": {},
-  "models": {}
+ "buildings": [
+  {
+   "id": "lentil_landing",
+   "nameKey": "building.lentil_landing.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "role": "producer",
+   "cost": 70,
+   "workers": 3,
+   "sector": "storage_trade",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "desirability": {
+    "amount": -4,
+    "reach": 2
+   },
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 4,
+      "inputs": [
+       {
+        "good": "tools",
+        "units": 2
+       }
+      ],
+      "output": {
+       "good": "lentils",
+       "units": 6
+      }
+     }
+    ],
+    "inputRoom": 24,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "flax_landing",
+   "nameKey": "building.flax_landing.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "role": "producer",
+   "cost": 70,
+   "workers": 3,
+   "sector": "storage_trade",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "desirability": {
+    "amount": -4,
+    "reach": 2
+   },
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 4,
+      "inputs": [
+       {
+        "good": "tools",
+        "units": 1
+       }
+      ],
+      "output": {
+       "good": "flax",
+       "units": 3
+      }
+     }
+    ],
+    "inputRoom": 24,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "sesame_landing",
+   "nameKey": "building.sesame_landing.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "role": "producer",
+   "cost": 70,
+   "workers": 3,
+   "sector": "storage_trade",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "desirability": {
+    "amount": -4,
+    "reach": 2
+   },
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 4,
+      "inputs": [
+       {
+        "good": "tools",
+        "units": 2
+       }
+      ],
+      "output": {
+       "good": "sesame",
+       "units": 5
+      }
+     }
+    ],
+    "inputRoom": 24,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "blue_stone_landing",
+   "nameKey": "building.blue_stone_landing.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "role": "producer",
+   "cost": 90,
+   "workers": 3,
+   "sector": "storage_trade",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "desirability": {
+    "amount": -4,
+    "reach": 2
+   },
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 8,
+      "inputs": [
+       {
+        "good": "tools",
+        "units": 5
+       }
+      ],
+      "output": {
+       "good": "blue_stone",
+       "units": 2
+      }
+     }
+    ],
+    "inputRoom": 24,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  }
+ ],
+ "walkers": [],
+ "crops": [],
+ "changes": {
+  "granite_quarry": {
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 20,
+      "inputs": [
+       {
+        "good": "tools",
+        "units": 1
+       }
+      ],
+      "output": {
+       "good": "granite_block",
+       "units": 2
+      }
+     }
+    ],
+    "inputRoom": 4,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  }
+ },
+ "models": {},
+ "accepted": {}
 }
