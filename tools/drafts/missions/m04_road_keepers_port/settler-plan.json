@@ -12,46 +12,46 @@
   "reserveFunds": 60,
   "commandsPerDay": 12,
   "site": {
-    "rowMin": 70,
-    "rowMax": 104,
+    "rowMin": 71,
+    "rowMax": 72,
     "plainDepth": 24,
-    "plainHalfWidth": 5,
+    "plainHalfWidth": 24,
     "pointsPerPlainTile": 2,
     "pointsPerRoadTile": 3,
-    "pickFromBest": 6,
+    "pickFromBest": 4,
     "homesWithin": 10,
-    "roadFromEntry": true
+    "roadFromEntry": false
   },
   "streets": {
     "length": 14,
     "civicColumns": 2,
     "offsets": [
       0,
-      6,
-      -6,
-      12,
-      -12,
-      18,
-      -18,
-      -24,
-      24
+      5,
+      -5,
+      10,
+      -10,
+      15,
+      -15,
+      20,
+      -20
     ]
   },
   "lots": {
-    "perStep": 6,
-    "max": 62,
-    "vacancyBelow": 24,
+    "perStep": 8,
+    "max": 112,
+    "vacancyBelow": 32,
     "withRings": {
-      "funds": 400,
-      "vacancyBelow": 56
+      "funds": 450,
+      "vacancyBelow": 110
     }
   },
   "plots": {
     "side": 4,
-    "atStart": 2,
-    "max": 18,
+    "atStart": 3,
+    "max": 26,
     "unitsPerPlot": 67,
-    "foodPercent": 180,
+    "foodPercent": 100,
     "pointsPerRoadTile": 6,
     "shapes": [
       [
@@ -77,17 +77,18 @@
     ],
     "leastWater": 800,
     "moreRoads": [
-      9,
-      -9,
-      18,
-      -18,
-      27,
-      -27
+      -33,
+      33,
+      -20,
+      -46,
+      22,
+      46,
+      -59
     ],
-    "moreDepth": 34
+    "moreDepth": 28
   },
   "services": {
-    "granaryResidentsEach": 600,
+    "granaryResidentsEach": 350,
     "stallResidentsEach": 125,
     "postLotsEach": 20,
     "firstPostAtResidents": 24,
@@ -97,7 +98,7 @@
     "hall": "steward_hall",
     "reckoner": "reckoner_office",
     "hallAtResidents": 60,
-    "reckonerResidentsEach": 150,
+    "reckonerResidentsEach": 190,
     "keepForWorks": 100
   },
   "sectors": {
@@ -122,63 +123,99 @@
     {
       "building": "reed_camp",
       "atResidents": 30,
-      "residentsEach": 250,
-      "most": 2
+      "residentsEach": 380,
+      "most": 4
     },
     {
       "building": "basket_weaver",
       "atResidents": 30,
-      "residentsEach": 250,
-      "most": 2
+      "residentsEach": 420,
+      "most": 4
     },
     {
       "building": "goods_yard",
       "atResidents": 30,
-      "residentsEach": 1000,
-      "most": 1
+      "residentsEach": 240,
+      "most": 6
     },
     {
       "building": "healer_hut",
       "atResidents": 60,
-      "residentsEach": 130,
-      "most": 5
+      "residentsEach": 140,
+      "most": 9
     },
     {
       "building": "trading_court",
       "atResidents": 60,
-      "residentsEach": 180,
-      "most": 4
+      "residentsEach": 220,
+      "most": 7
     },
     {
       "building": "mender_yard",
-      "atResidents": 200,
-      "residentsEach": 400,
-      "most": 2
-    },
-    {
-      "building": "carrier_station",
-      "atResidents": 280,
-      "residentsEach": 150,
-      "most": 4
+      "atResidents": 150,
+      "residentsEach": 220,
+      "most": 6
     },
     {
       "building": "clay_pit",
-      "atResidents": 280,
-      "residentsEach": 1000,
-      "most": 1
+      "atResidents": 230,
+      "residentsEach": 440,
+      "most": 3
     },
     {
       "building": "kiln",
+      "atResidents": 230,
+      "residentsEach": 440,
+      "most": 3
+    },
+    {
+      "building": "carrier_station",
+      "atResidents": 260,
+      "residentsEach": 130,
+      "most": 12
+    },
+    {
+      "building": "plaza",
       "atResidents": 280,
-      "residentsEach": 1000,
-      "most": 1
+      "residentsEach": 50,
+      "most": 28
+    },
+    {
+      "building": "tutor_porch",
+      "atResidents": 400,
+      "residentsEach": 220,
+      "most": 6
+    },
+    {
+      "building": "lentil_plot",
+      "atResidents": 300,
+      "residentsEach": 75,
+      "most": 16
+    },
+    {
+      "building": "sesame_plot",
+      "atResidents": 420,
+      "residentsEach": 200,
+      "most": 6
+    },
+    {
+      "building": "oil_press",
+      "atResidents": 420,
+      "residentsEach": 700,
+      "most": 2
+    },
+    {
+      "building": "fishing_jetty",
+      "atResidents": 450,
+      "residentsEach": 400,
+      "most": 3
     }
   ],
   "streetsOfTheBest": {
     "garden": "garden_bed",
     "paved": "road_paved",
     "atResidents": 280,
-    "homes": 16,
+    "homes": 24,
     "keepForPaving": 400,
     "pavedTiles": 40
   },
@@ -186,8 +223,11 @@
     "answer": "all",
     "keep": 40,
     "sends": [
-      "baskets"
+      "pottery",
+      "linen"
     ]
   },
-  "labourSlack": 4
+  "labourSlack": 0,
+  "trade": "need",
+  "questions": "weigh"
 }

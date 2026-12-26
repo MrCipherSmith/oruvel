@@ -7,7 +7,7 @@
   "briefingKey": "mission.m04_road_keepers_port.briefing",
   "map": {
     "id": "dalmuth",
-    "hash": null,
+    "hash": "79c963de",
     "width": 128,
     "height": 128
   },
@@ -15,14 +15,36 @@
     "year": 1,
     "month": "mudfoot",
     "day": 1,
-    "funds": 800,
+    "funds": 1400,
     "councilPaysWages": false
   },
-  "questions": null,
+  "questions": {
+    "fromYear": 5,
+    "askDays": 24,
+    "answerDays": 24,
+    "rows": [
+      {
+        "kind": "stock",
+        "good": "barley",
+        "until": "dust",
+        "when": "always",
+        "rings": 120,
+        "residents": 300,
+        "target": {
+          "percent": 70,
+          "plus": 100,
+          "step": 10,
+          "most": 900
+        },
+        "fedPercent": 60,
+        "plotTiles": 32
+      }
+    ]
+  },
   "treasury": {
     "yearlyAllowance": 0,
-    "lowFundsBelow": 150,
-    "debtLimit": -300,
+    "lowFundsBelow": 200,
+    "debtLimit": -600,
     "debtOnlyFor": [
       "well",
       "flood_plot",
@@ -96,16 +118,16 @@
     "garden_bed",
     "palm_row",
     "fishing_jetty",
-    "silt_yard",
     "oil_press",
-    "brickyard",
-    "chalk_quarry",
-    "block_yard",
     "tutor_porch",
     "music_stage",
     "statue_small",
     "brewery",
-    "loom"
+    "loom",
+    "plaza",
+    "flax_plot",
+    "sesame_plot",
+    "lentil_plot"
   ],
   "allowedCrops": [
     "barley",
@@ -113,7 +135,7 @@
     "sesame",
     "flax"
   ],
-  "maxHousingTier": "garden_residence",
+  "maxHousingTier": "painted_house",
   "floodWeights": {
     "meagre": 5,
     "low": 25,
@@ -135,7 +157,11 @@
   "goals": [
     {
       "kind": "population",
-      "atLeast": 1200
+      "atLeast": 900
+    },
+    {
+      "kind": "funds",
+      "atLeast": 12000
     },
     {
       "kind": "housing_tier",
@@ -144,7 +170,7 @@
     },
     {
       "kind": "strand",
-      "strand": "hearth",
+      "strand": "river",
       "atLeast": 2
     }
   ],
@@ -241,6 +267,60 @@
       {
         "road": "road_paved",
         "tiles": 20
+      }
+    ]
+  },
+  "wareOrder": {
+    "goods": [
+      "baskets",
+      "pottery",
+      "linen",
+      "lamp_oil"
+    ],
+    "fromYear": 3,
+    "untilMonth": "dust",
+    "firstUnits": 60,
+    "stepUnits": 30,
+    "mostUnits": 240,
+    "leastUnits": 40,
+    "pricePercent": 80
+  },
+  "visitors": {
+    "_note": "The land caravan from Naveth, a stand-in for the land route of the finished game (core-needs.md, section 1). The reasons of the numbers are in reasons.md.",
+    "first": {
+      "year": 2,
+      "month": "sprout"
+    },
+    "months": [
+      "sprout",
+      "thresh"
+    ],
+    "waitDays": 24,
+    "stayDays": 48,
+    "residents": 50,
+    "walker": "naveth_carter",
+    "purse": {
+      "first": 150,
+      "step": 50,
+      "most": 400
+    },
+    "buys": [
+      {
+        "good": "beer",
+        "price": 9
+      },
+      {
+        "good": "linen",
+        "price": 14
+      }
+    ],
+    "wares": [
+      {
+        "kind": "good",
+        "good": "barley",
+        "price": 5,
+        "load": 100,
+        "gift": 0
       }
     ]
   }

@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "id": "footbridge",
+  "category": "buildings",
+  "footprint": [
+    1,
+    1
+  ],
+  "note": "Footbridge (PRD 8.3, mission 4, FR-ROAD-05; 1xN over at most four water tiles). Pieces to lay in a row along Z: 'end' stands on the first and the last water tile with its steps towards the bank (+Z), 'span' repeats between them, 'lone' is a bridge one tile long. Decks of 'span' and 'end' join edge to edge at one height, high enough for a boat to pass beneath. Dark piles, warm planks, pale hand rails; as narrow as a path, for no cart may use it. No accent colour: it is a road, not a service.",
+  "variants": [
+    {
+      "id": "span",
+      "note": "Middle tile, repeats"
+    },
+    {
+      "id": "end",
+      "note": "Steps to the bank at +Z, deck towards -Z"
+    },
+    {
+      "id": "lone",
+      "note": "A bridge of one tile"
+    }
+  ],
+  "icon": {
+    "variant": "end"
+  },
+  "parts": [
+    {"part": "block", "at": [0, 0.62, 0], "params": {"w": 0.62, "d": 1, "h": 0.06}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "only": ["span"], "note": "deck, open to both neighbours"},
+    {"part": "block", "at": [-0.24, 0, 0], "params": {"w": 0.09, "d": 0.09, "h": 0.62}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "only": ["span"], "note": "pile"},
+    {"part": "block", "at": [0.24, 0, 0], "params": {"w": 0.09, "d": 0.09, "h": 0.62}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "only": ["span"], "note": "pile"},
+    {"part": "block", "at": [0, 0.44, 0], "params": {"w": 0.6, "d": 0.07, "h": 0.07}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "only": ["span"], "note": "cross timber"},
+    {"part": "block", "at": [-0.27, 0.86, 0], "params": {"w": 0.05, "d": 1, "h": 0.05}, "slots": {"side": "reed_dry", "top": "reed_dry"}, "only": ["span"], "note": "hand rail"},
+    {"part": "block", "at": [0.27, 0.86, 0], "params": {"w": 0.05, "d": 1, "h": 0.05}, "slots": {"side": "reed_dry", "top": "reed_dry"}, "only": ["span"], "note": "hand rail"},
+    {"part": "rod", "at": [-0.27, 0.68, -0.25], "params": {"len": 0.22, "t": 0.05}, "slots": {"rod": "wood_dark"}, "only": ["span"], "note": "rail post"},
+    {"part": "rod", "at": [-0.27, 0.68, 0.25], "params": {"len": 0.22, "t": 0.05}, "slots": {"rod": "wood_dark"}, "only": ["span"], "note": "rail post"},
+    {"part": "rod", "at": [0.27, 0.68, -0.25], "params": {"len": 0.22, "t": 0.05}, "slots": {"rod": "wood_dark"}, "only": ["span"], "note": "rail post"},
+    {"part": "rod", "at": [0.27, 0.68, 0.25], "params": {"len": 0.22, "t": 0.05}, "slots": {"rod": "wood_dark"}, "only": ["span"], "note": "rail post"},
+    {"part": "block", "at": [0, 0.62, -0.32], "params": {"w": 0.62, "d": 0.36, "h": 0.06}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "only": ["end"], "note": "deck, joins the span at -Z"},
+    {"part": "stair", "at": [0, 0, 0.18], "rotY": 90, "params": {"w": 0.62, "rise": 0.6799999999999999, "run": 0.64, "steps": 4, "back": 1}, "slots": {"step": "wood_warm", "side": "wood_dark"}, "only": ["end"], "note": "steps down to the bank at +Z"},
+    {"part": "block", "at": [-0.27, 0.86, -0.32], "params": {"w": 0.05, "d": 0.36, "h": 0.05}, "slots": {"side": "reed_dry", "top": "reed_dry"}, "only": ["end"], "note": "hand rail"},
+    {"part": "block", "at": [0.27, 0.86, -0.32], "params": {"w": 0.05, "d": 0.36, "h": 0.05}, "slots": {"side": "reed_dry", "top": "reed_dry"}, "only": ["end"], "note": "hand rail"},
+    {"part": "rod", "at": [-0.27, 0.68, -0.17], "params": {"len": 0.34, "t": 0.07}, "slots": {"rod": "wood_dark"}, "only": ["end"], "note": "head post"},
+    {"part": "rod", "at": [0.27, 0.68, -0.17], "params": {"len": 0.34, "t": 0.07}, "slots": {"rod": "wood_dark"}, "only": ["end"], "note": "head post"},
+    {"part": "block", "at": [0, 0.44, 0], "params": {"w": 0.62, "d": 0.24, "h": 0.06}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "only": ["lone"], "note": "deck of a bridge one tile long"},
+    {"part": "stair", "at": [0, 0, 0.31], "rotY": 90, "params": {"w": 0.62, "rise": 0.5, "run": 0.38, "steps": 3, "back": 1}, "slots": {"step": "wood_warm", "side": "wood_dark"}, "only": ["lone"]},
+    {"part": "stair", "at": [0, 0, -0.31], "rotY": 270, "params": {"w": 0.62, "rise": 0.5, "run": 0.38, "steps": 3, "back": 1}, "slots": {"step": "wood_warm", "side": "wood_dark"}, "only": ["lone"]},
+    {"part": "rod", "at": [-0.27, 0.5, -0.09], "params": {"len": 0.28, "t": 0.06}, "slots": {"rod": "wood_dark"}, "only": ["lone"], "note": "rail post"},
+    {"part": "rod", "at": [-0.27, 0.5, 0.09], "params": {"len": 0.28, "t": 0.06}, "slots": {"rod": "wood_dark"}, "only": ["lone"], "note": "rail post"},
+    {"part": "rod", "at": [0.27, 0.5, -0.09], "params": {"len": 0.28, "t": 0.06}, "slots": {"rod": "wood_dark"}, "only": ["lone"], "note": "rail post"},
+    {"part": "rod", "at": [0.27, 0.5, 0.09], "params": {"len": 0.28, "t": 0.06}, "slots": {"rod": "wood_dark"}, "only": ["lone"], "note": "rail post"}
+  ]
+}

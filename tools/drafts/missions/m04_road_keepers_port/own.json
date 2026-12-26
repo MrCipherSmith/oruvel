@@ -1,5 +1,128 @@
 {
-  "buildings": [],
+  "buildings": [
+    {
+      "id": "flax_plot",
+      "nameKey": "building.flax_plot.name",
+      "footprint": {
+        "w": 3,
+        "h": 3
+      },
+      "role": "farm_plot",
+      "sector": "water_food",
+      "roadAccess": {
+        "rule": "within",
+        "distance": 2
+      },
+      "placeOn": [
+        "floodplain"
+      ],
+      "plot": {
+        "minSide": 3,
+        "maxSide": 6,
+        "costPerTile": 2,
+        "tilesPerWorker": 4,
+        "growSeason": "greening",
+        "harvestMonth": "sickle",
+        "carter": "carter",
+        "tilesPerCarter": 4,
+        "harvestSpendPercent": 50,
+        "crops": [
+          {
+            "good": "flax",
+            "yieldPerTile": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "sesame_plot",
+      "nameKey": "building.sesame_plot.name",
+      "footprint": {
+        "w": 3,
+        "h": 3
+      },
+      "role": "farm_plot",
+      "sector": "water_food",
+      "roadAccess": {
+        "rule": "within",
+        "distance": 2
+      },
+      "placeOn": [
+        "floodplain"
+      ],
+      "plot": {
+        "minSide": 3,
+        "maxSide": 6,
+        "costPerTile": 2,
+        "tilesPerWorker": 4,
+        "growSeason": "greening",
+        "harvestMonth": "sickle",
+        "carter": "carter",
+        "tilesPerCarter": 4,
+        "harvestSpendPercent": 50,
+        "crops": [
+          {
+            "good": "sesame",
+            "yieldPerTile": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "lentil_plot",
+      "nameKey": "building.lentil_plot.name",
+      "footprint": {
+        "w": 3,
+        "h": 3
+      },
+      "role": "farm_plot",
+      "sector": "water_food",
+      "roadAccess": {
+        "rule": "within",
+        "distance": 2
+      },
+      "placeOn": [
+        "floodplain"
+      ],
+      "plot": {
+        "minSide": 3,
+        "maxSide": 6,
+        "costPerTile": 2,
+        "tilesPerWorker": 4,
+        "growSeason": "greening",
+        "harvestMonth": "sickle",
+        "carter": "carter",
+        "tilesPerCarter": 4,
+        "harvestSpendPercent": 50,
+        "crops": [
+          {
+            "good": "lentils",
+            "yieldPerTile": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "plaza",
+      "nameKey": "building.plaza.name",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "role": "garden",
+      "cost": 15,
+      "roadAccess": {
+        "rule": "adjacent"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "desirability": {
+        "amount": 18,
+        "reach": 6
+      }
+    }
+  ],
   "walkers": [],
   "crops": [],
   "changes": {},

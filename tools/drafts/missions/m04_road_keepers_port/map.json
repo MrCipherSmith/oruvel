@@ -1,0 +1,250 @@
+{
+  "format": "rc-map",
+  "mapVersion": 1,
+  "id": "dalmuth",
+  "nameKey": "map.dalmuth.name",
+  "width": 128,
+  "height": 128,
+  "seed": 37,
+  "generator": {
+    "version": 1,
+    "params": {
+      "size": {
+        "width": 128,
+        "height": 128
+      },
+      "lowWaterLevel": 3,
+      "floodSteps": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "relief": {
+        "steps": 4,
+        "tilt": 3,
+        "cells": [
+          44,
+          22,
+          11
+        ]
+      },
+      "river": {
+        "side": "west",
+        "banks": "both",
+        "offset": 36,
+        "width": 6,
+        "widthVariation": 3,
+        "meander": 4,
+        "controlSpacing": 28,
+        "bend": {
+          "atPercent": 60,
+          "reach": 18,
+          "halfLength": 46,
+          "plainPercent": 28
+        }
+      },
+      "floodplain": {
+        "width": 18,
+        "widthVariation": 3,
+        "slopeTenths": 36,
+        "wobbleTenths": 10
+      },
+      "bank": {
+        "lowBankWidth": 3,
+        "riseTenths": 30,
+        "shelfWidth": 20
+      },
+      "terrain": {
+        "rockPercent": 5,
+        "duneWidth": 6,
+        "duneWobble": 3,
+        "marshPockets": 1,
+        "marshTiles": [
+          10,
+          16
+        ],
+        "backMarsh": {
+          "pockets": 7,
+          "tiles": [
+            18,
+            28
+          ]
+        }
+      },
+      "fertility": {
+        "byBand": [
+          235,
+          215,
+          190,
+          165,
+          140
+        ],
+        "marsh": 140,
+        "land": 48,
+        "landReach": 8,
+        "variation": 14
+      },
+      "resources": [
+        {
+          "id": "reeds",
+          "spots": 9,
+          "tiles": [
+            10,
+            18
+          ],
+          "terrain": [
+            "marsh"
+          ],
+          "wetDistance": [
+            0,
+            0
+          ],
+          "spacing": 8
+        },
+        {
+          "id": "clay",
+          "spots": 6,
+          "tiles": [
+            14,
+            20
+          ],
+          "terrain": [
+            "land"
+          ],
+          "wetDistance": [
+            2,
+            8
+          ],
+          "spacing": 16
+        }
+      ],
+      "entry": {
+        "edge": "south",
+        "fromPercent": 65,
+        "toPercent": 85
+      },
+      "exit": {
+        "edge": "north",
+        "fromPercent": 65,
+        "toPercent": 85
+      },
+      "monument": null,
+      "decor": {
+        "palmPerMille": 260,
+        "shrubPerMille": 25,
+        "reedClumpPerMille": 420,
+        "boulderPerMille": 160
+      }
+    }
+  },
+  "terrainIds": [
+    "land",
+    "floodplain",
+    "river",
+    "rock",
+    "dune",
+    "marsh"
+  ],
+  "resourceIds": [
+    "reeds",
+    "clay"
+  ],
+  "decorIds": [
+    "palm",
+    "shrub",
+    "reed_clump",
+    "boulder"
+  ],
+  "water": {
+    "lowWaterLevel": 3,
+    "floodSteps": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  "entry": {
+    "x": 93,
+    "y": 127
+  },
+  "exit": {
+    "x": 88,
+    "y": 0
+  },
+  "monument": null,
+  "river": {
+    "side": "west",
+    "controlPoints": [
+      {
+        "x": 39,
+        "y": -40
+      },
+      {
+        "x": 33,
+        "y": -12
+      },
+      {
+        "x": 39,
+        "y": 16
+      },
+      {
+        "x": 33,
+        "y": 44
+      },
+      {
+        "x": 39,
+        "y": 72
+      },
+      {
+        "x": 34,
+        "y": 100
+      },
+      {
+        "x": 40,
+        "y": 128
+      },
+      {
+        "x": 34,
+        "y": 156
+      }
+    ]
+  },
+  "layersFile": "layers.bin",
+  "layers": [
+    {
+      "name": "height",
+      "type": "u8",
+      "length": 16384,
+      "hash": "0aeaa299"
+    },
+    {
+      "name": "terrain",
+      "type": "u8",
+      "length": 16384,
+      "hash": "c5ef3b50"
+    },
+    {
+      "name": "fertility",
+      "type": "u8",
+      "length": 16384,
+      "hash": "a0e26f84"
+    },
+    {
+      "name": "resource",
+      "type": "u8",
+      "length": 16384,
+      "hash": "42fe7415"
+    },
+    {
+      "name": "decor",
+      "type": "u8",
+      "length": 16384,
+      "hash": "3a3bd14b"
+    }
+  ],
+  "hash": "79c963de"
+}
