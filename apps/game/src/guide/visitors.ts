@@ -3,7 +3,7 @@
 // it buys, at what price and how much, is the core's; nothing is decided here.
 
 import type { ContentDb, MissionSpec, TextKey } from "@rc/content";
-import type { SimView, VisitorsAnswer } from "@rc/sim-core";
+import { RUIN_RUBBLE, type SimView, type VisitorsAnswer } from "@rc/sim-core";
 import type { VisitorsSample } from "@rc/ui";
 
 import { span } from "./townFacts";
@@ -45,6 +45,14 @@ export const callerOf = (content: ContentDb, view: SimView): Caller => callerBy(
 export const callersToAdmit = (mission: Pick<MissionSpec, "laterVisitors">, view: SimView, won: readonly string[]): readonly string[] =>
   mission.laterVisitors.map(({ from }) => from).filter((from) => won.includes(from) && view.mission.canAdmit(from) === null);
 
+/** Whether a building that keeps food stands, by a road or not. */
+function granaryStands(content: ContentDb, { buildings }: SimView): boolean {
+  for (let slot = 0; slot < buildings.slots; slot++) {
+    if (buildings.alive[slot] === 1 && buildings.ruin[slot] !== RUIN_RUBBLE && content.buildings[buildings.kind[slot] ?? -1]?.storage?.accepts.includes("food") === true) return true;
+  }
+  return false;
+}
+
 export function visitorsSample(content: ContentDb, here: VisitorsAnswer | null, open: boolean, view: SimView, picture: KitPicture = () => null): VisitorsSample | null {
   if (here === null) return null;
   const { offer } = here;
@@ -63,6 +71,7 @@ export function visitorsSample(content: ContentDb, here: VisitorsAnswer | null, 
       return { nameKey: good?.nameKey ?? "", picture: good === undefined ? null : picture("goods", good.id) };
     }),
     treatLasts: spanOfDays(content, offer?.buys.find((buy) => buy.ware === "treat")?.days ?? 0),
+    ...(offer === null || granaryStands(content, view) ? {} : { noGranary: true }),
     treatedDays: view.mission.treat()?.daysLeft ?? 0,
     lowPurse: view.city().lowFundsBelow,
   };

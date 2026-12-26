@@ -445,3 +445,9 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - Missions 3 to 6 can be prepared side by side (`D_draft_missions`): `tools/drafts` lays a draft over mission 2 for the
   scripted settler and for the development server, so it is played in the real game while the game's packages stay as they
   are. Four branches hold a brief, limits, acceptance rules and a starting point each. No rule, save or text of the game changed.
+- The breaker's finds D-1 to D-11 in mission 2 are repaired on `fix/breaker-mission-2` (`D_breaker_mission_2`): a drag let
+  go over a plate says so, each vendor's round is drawn as a way of its own, the guide asks for the six lots the founders
+  fill, the tables of tax and wages count what the purse can pay, refusing the yearly order asks first, paving over a
+  path in use can be undone, and five smaller ones. That founders take a lot each was built, measured and dropped:
+  the evening builder's town waited longer with it. No new saved state; the golden replay of mission 2 made anew for the
+  vendors' ways alone. Open: D-12 and D-13, with the interface's new look.

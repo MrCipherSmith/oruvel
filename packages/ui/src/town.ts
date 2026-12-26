@@ -184,7 +184,7 @@ export interface HealthPartSample {
 export interface CoverSample {
   readonly id: string;
   readonly nameKey: TextKey;
-  /** Buildings (for the healers: homes) somebody has looked after lately, and all that need it. */
+  /** Buildings (for the healers: homes) that need the care, and those of them nothing threatens yet: seen to in the time one visit lasts, or too new to need it. The words of the row say both (breaker D-10 of mission 2). */
   readonly cared: number;
   readonly all: number;
   /** What is wrong with it, with a link to the place that needs it most; null when all are looked after. */

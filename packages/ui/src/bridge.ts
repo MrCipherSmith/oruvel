@@ -525,6 +525,8 @@ export interface UiBridge {
   undoLast?(): void;
   /** Answers the open confirmation. */
   answerConfirm?(accepted: boolean): void;
+  /** The steward wants to decline the yearly order: the bridge asks first, and declines when the answer is yes. */
+  declineOrder?(): void;
   /** Selects a thing for the inspector, or with null closes it. */
   select?(selection: SelectionRef | null): void;
   /**

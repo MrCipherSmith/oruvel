@@ -307,7 +307,7 @@ export function Shop() {
                 const ware = sample.wares[row];
                 return ware === undefined ? null : (
                   <Row
-                    key={buy.ware} side="buy" row={row} id={buy.ware} name={t(ware.nameKey)} price={buy.price} allKey={`shop.all.${buy.ware}`} note={buyNote(offer, deal, row, sample.treatedDays, sample.lowPurse)}
+                    key={buy.ware} side="buy" row={row} id={buy.ware} name={t(ware.nameKey)} price={buy.price} allKey={`shop.all.${buy.ware}`} note={buyNote(offer, deal, row, sample.treatedDays, sample.lowPurse, sample.noGranary === true)}
                     why={t(buy.ware === "good" && buy.need === 0 ? "shop.good.why.enough" : `shop.${buy.ware}.why`, {
                       need: buy.need, load: buy.load,
                       room: buy.room, lasts: sample.treatLasts, people: { key: "ui.status.residents", count: buy.residents },

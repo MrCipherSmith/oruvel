@@ -151,6 +151,17 @@ describe("the caravan from Naveth (D_naveth_caravan)", async () => {
     expect(left?.adviceKey ?? null).toBeNull();
   });
 
+  it("the shop is told when no granary stands (breaker D-9 of mission 2)", () => {
+    const one = shell(town(own, terms), own);
+    one.arrived();
+    expect(one.sample().visitors?.noGranary).toBeUndefined();
+    one.loop.enqueue({ kind: "demolishArea", x0: 10, y0: 9, x1: 10, y1: 9 });
+    // They stand there until the next day, and with them the shop.
+    one.loop.setPaused(true);
+    one.loop.frame();
+    expect(one.sample().visitors).toMatchObject({ noGranary: true, offer: { buys: [{ room: 0 }] } });
+  });
+
   it("the note of the finished town changes the line and nothing in the town", () => {
     const [plain, noted] = [shell(town(own, terms), own), shell(town(own, terms), own, { homeNote: { year: 4, residents: 512 } })];
     const heard = [new Set<string>(), new Set<string>()];

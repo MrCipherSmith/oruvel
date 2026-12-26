@@ -300,6 +300,16 @@ async function walk(args: ReadonlyMap<string, string>, folder: string, window: P
     await town("order");
     await press(id("town-order"));
     await stop("order-asked");
+    // To refuse is asked about first, over the sheet; the way back leaves the order as it was.
+    await press(id("order-none"));
+    await stop("order-refuse");
+    for (const answer of ["confirm-decline", "confirm-accept"]) {
+      const free = await call<boolean>(`(() => { const e = document.querySelector('${id(answer)}'); if (!e) return false; const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })()`);
+      if (!free) throw new Error(`the question before the refusal of the order: "${answer}" cannot be pressed`);
+    }
+    await press(id("confirm-decline"));
+    await settle();
+    expected("thinking again about the refusal has answered the order", (await count(id("order-none"))) === 1);
     await press(id("order-half"));
     await stop("order-taken");
     expected("there is something to send before the first basket", (await count(id("order-send"))) === 0);

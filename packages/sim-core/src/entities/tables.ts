@@ -128,6 +128,15 @@ export function listPush(lists: SlotLists, key: number, value: number): void {
   lists.length[key] = n + 1;
 }
 
+/** Puts a value in at `index`, which may be the end; what stood from there on moves up by one. */
+export function listInsert(lists: SlotLists, key: number, index: number, value: number): void {
+  const n = lists.length[key] as number;
+  const list = room(lists, key, n + 1);
+  list.copyWithin(index + 1, index, n);
+  list[index] = value;
+  lists.length[key] = n + 1;
+}
+
 /** Appends a value and, if the list is then longer than `max`, drops its oldest entry. */
 export function listPushBounded(lists: SlotLists, key: number, value: number, max: number): void {
   if (max <= 0) return;

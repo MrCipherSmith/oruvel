@@ -134,7 +134,7 @@ after "v4:".
 | `maxTierPlusOne` **v2+** | city scalar | `city.maxTierPlusOne` | yes | the mission's highest housing tier + 1; 0 no limit. older: 0 |
 | `entryPlusOne`, `exitPlusOne` **v2+** | city scalars | `city.entryPlusOne`, `city.exitPlusOne` | yes | tiles where families enter and leave, + 1: the map's own points, else the first walkable tile of the map's edge; 0 only when the edge has none. older: 0 (families are then simply there) |
 | `migrantsDue` **v2+** | city scalar | `city.migrantsDue` | yes | families still to come this month. older: 0 |
-| `undoKind`, `undoRefund`, `undoUsed` **v2+** | city scalars | `city.*` | yes | the last placement: 0 none, 1 road, 2 buildings; what undoing pays back; 1 once a walker has used a piece (FR-ROAD-08). older: 0 |
+| `undoKind`, `undoRefund`, `undoUsed` **v2+** | city scalars | `city.*` | yes | the last placement: 0 none, 1 road, 2 buildings; what undoing pays back; 1 once a walker has used a piece that was no road before (FR-ROAD-08). older: 0 |
 | `undoPieces` **v2+** | `Int32Array` | `city.undoPieces`, checked on load | yes | tiles (road) or building ids of the last placement. older: empty |
 | `freshRoads` **v2+** | `Int32Array` of pairs (tile, day laid), oldest first | `city.freshRoads`, checked on load | yes | road tiles still inside the refund window; pruned daily by "roads.age". A list, not a layer: a layer cost 200 KB in a full-size save. older: empty |
 | `floodPresetPlusOne` **v3** | city scalar | `city.floodPresetPlusOne`, remapped by `idTables.floodStrengths` | yes | a strength the next draw must take, + 1; 0 none. Set at creation when the city is founded after the year's flood (the mission's first flood is then next year's) and by the developer command "devSetNextFlood"; used once. v2: 0 |

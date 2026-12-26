@@ -30,6 +30,8 @@ export interface VisitorsSample {
   readonly wares: readonly { readonly nameKey: TextKey; readonly picture: string | null }[];
   /** How long one treat lasts, in words. */
   readonly treatLasts: TextParam;
+  /** True while no granary stands: bread and donkeys then have no place, and that is another matter than a full granary. */
+  readonly noGranary?: boolean;
   /** Days for which some residents still have an earlier treat; 0 for nobody. */
   readonly treatedDays: number;
   /** Rings under which the Council calls the purse low: buying below it is warned of. */
@@ -145,7 +147,8 @@ export function sellNote(offer: VisitorOffer, deal: DealQuote, row: number): Row
 const freeRings = (offer: VisitorOffer, deal: DealQuote): number => Math.max(0, offer.ours) + deal.balance;
 
 /** Bread: more of it than the town will eat is allowed and said, for the rings are missing elsewhere (D_naveth_caravan). */
-function goodNote({ load, room, need }: OfferBuy, units: number): RowNote | null {
+function goodNote({ load, room, need }: OfferBuy, units: number, noGranary: boolean): RowNote | null {
+  if (load > 0 && noGranary) return { tone: "plain", key: "shop.noGranary.good" };
   if (units > need) return { tone: "warn", key: "shop.beyond.good", params: { count: units - need } };
   if (load === 0) return { tone: "plain", key: "shop.load.none" };
   if (room === 0) return { tone: "plain", key: "shop.room.good.none" };
@@ -159,13 +162,15 @@ function goodNote({ load, room, need }: OfferBuy, units: number): RowNote | null
  * more than it brings and leaves less than this is warned of under the last ware chosen. Rings come
  * in slowly once the Council's deeds are paid, and a town that has none left cannot build up again
  * after a fire: the settler lost towns that way (docs/planning/visiting-caravan.md, section 9).
+ * `noGranary`: none stands, so nothing is "full" and no donkey is "in every granary" (breaker D-9 of mission 2).
  */
-export function buyNote(offer: VisitorOffer, deal: DealQuote, row: number, treatedDays = 0, lowPurse = 0): RowNote | null {
+export function buyNote(offer: VisitorOffer, deal: DealQuote, row: number, treatedDays = 0, lowPurse = 0, noGranary = false): RowNote | null {
   const ware = offer.buys[row];
   const now = deal.buys[row];
   if (ware === undefined || now === undefined) return null;
   const good = ware.ware === "good";
   if (good && now.units > ware.load) return { tone: "over", key: "shop.over.load", params: { count: ware.load } };
+  if (now.units > ware.room && noGranary && ware.ware !== "treat") return { tone: "over", key: `shop.noGranary.${ware.ware}` };
   if (now.units > ware.room) return { tone: "over", key: `shop.over.room.${ware.ware}`, params: { count: ware.room } };
   // With nothing to sell, a debt is no matter of a few rings.
   if (offer.ours < 0 && offer.sells.length === 0 && ware.room > 0) return { tone: now.units > 0 ? "over" : "plain", key: "shop.ours.debt" };
@@ -173,7 +178,8 @@ export function buyNote(offer: VisitorOffer, deal: DealQuote, row: number, treat
   const last = deal.buys.every((other, i) => i <= row || other.units === 0);
   if (now.units > 0 && last && deal.balance < 0 && deal.oursAfter < lowPurse) return { tone: "warn", key: "shop.short.ours", params: { left: deal.oursAfter } };
   if (now.units === now.most && now.most < ware.room) return { tone: "plain", key: now.units === 0 ? "shop.over.ourPurse" : "shop.next.ourPurse", params: { count: ware.price - freeRings(offer, deal) } };
-  if (good) return goodNote(ware, now.units);
+  if (good) return goodNote(ware, now.units, noGranary);
+  if (noGranary && ware.ware === "pack_animal") return { tone: "plain", key: "shop.noGranary.pack_animal" };
   if (ware.room === 0) return ware.ware === "treat" && treatedDays > 0 ? { tone: "plain", key: "shop.room.treat.all", params: { days: { key: "guide.span.days", count: treatedDays } } } : { tone: "plain", key: `shop.room.${ware.ware}.none` };
   if (ware.ware === "treat") return null;
   const free = ware.room - now.units;

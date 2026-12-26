@@ -353,6 +353,20 @@ describe("the caravan's shop", () => {
     expect(note("good")).toBe("All they brought is bought already.");
   });
 
+  it("where no granary stands it says so, and not that the granaries are full or each has its donkey (breaker D-9 of mission 2)", () => {
+    mount();
+    const ware = NAVETH.buys[0] as VisitorOffer["buys"][number];
+    open({ ...NAVETH, buys: [{ ...ware, room: 0 }] }, { ...FROM_HOME, noGranary: true });
+    expect(note("good")).toBe("There is no granary in the town: nowhere to put the bread.");
+    type("good", "3");
+    expect([note("good"), find("shop-good-note").dataset["tone"]]).toEqual(["There is no granary in the town: nowhere to put the bread.", "over"]);
+    type("good", "");
+    open({ ...NAVETH, buys: [{ ...ware, room: 0 }] }, FROM_HOME);
+    expect(note("good")).toBe("The granaries have no room.");
+    open({ ...OFFER, buys: OFFER.buys.map((entry) => ({ ...entry, room: 0 })) }, { noGranary: true });
+    expect([note("treat"), note("pack_animal")]).toEqual(["There is nobody to treat now.", "There is no granary in the town to keep a donkey at."]);
+  });
+
   it("a purse in debt buys no bread and is called what it is, not a few rings short", () => {
     mount();
     open({ ...NAVETH, ours: -120 }, FROM_HOME);

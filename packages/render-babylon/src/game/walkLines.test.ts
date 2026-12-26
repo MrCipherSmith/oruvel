@@ -16,4 +16,10 @@ describe("the pieces of a drawn walk", () => {
     expect(walkPieces([], 10, 0)).toEqual([]);
     expect(walkPieces([5], 10, 0)).toEqual([]);
   });
+
+  it("never join tiles that do not touch, also not across the edge of the map (breaker D-2 of mission 2)", () => {
+    // Two ways in one list, as an older save can hold them, and the last tile of a row before the first of the next.
+    expect(walkPieces([11, 57, 12, 58], 10, 0)).toEqual([]);
+    expect(walkPieces([19, 20, 21], 10, 0)).toEqual([{ x0: 0.5, y0: 2.5, x1: 1.5, y1: 2.5 }]);
+  });
 });

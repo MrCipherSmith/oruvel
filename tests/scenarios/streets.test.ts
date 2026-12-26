@@ -148,6 +148,49 @@ describe("paving (task 3.3)", () => {
     expect(Array.from(first.view.grid.layers.desirability).every((value) => value === 0)).toBe(true);
   });
 
+  it("can be taken back while people walk on it, for as long as clearing gives the whole price back (breaker D-6 of mission 2)", () => {
+    const town = withTier(((built) => { toMonth(built, 2); return built; })(street()), [[12, 5], [16, 5], [20, 5]], COURTYARD);
+    const { walkers, grid } = town.view;
+    const onStreet = (tile: number | undefined): boolean => tile !== undefined && Math.floor(tile / grid.width) === 7 && tile % grid.width >= 12 && tile % grid.width <= 22;
+    const walking = (): number => { let count = 0; for (let w = 0; w < walkers.slots; w++) if (walkers.alive[w] === 1 && (onStreet(walkers.fromTile[w]) || onStreet(walkers.toTile[w]))) count++; return count; };
+    while (walking() === 0) town.run(town.view.tick + 1);
+    const funds = town.view.funds;
+    const streetNow = (): (string | null)[] => Array.from({ length: 11 }, (_, i) => roadAt(town.view, content2, 12 + i, 7));
+    const before = streetNow();
+    // At once, as in the pause, with somebody on the street.
+    expect(town.order(placeRoad("road_paved", [12, 7], [22, 7]))).toEqual([]);
+    expect(town.view.funds).toBeLessThan(funds);
+    expect(town.view.canUndo()).toBeNull();
+    expect(town.order(undoLastPlacement())).toEqual([]);
+    expect([town.view.funds, streetNow()]).toEqual([funds, before]);
+    expect(town.sim.debugCheck()).toEqual([]);
+    // Some days later, with people having walked on the paving; they walk on where they are.
+    const kept = town.fork();
+    expect(kept.order(placeRoad("road_paved", [12, 7], [22, 7]))).toEqual([]);
+    const paid = funds - kept.view.funds;
+    const laid = kept.view.tick;
+    let used = false;
+    while (kept.view.tick < laid + 3 * TICKS_PER_DAY) {
+      kept.run(kept.view.tick + 1);
+      for (let w = 0; w < kept.view.walkers.slots; w++) used ||= kept.view.walkers.alive[w] === 1 && onStreet(kept.view.walkers.fromTile[w]);
+    }
+    expect(used).toBe(true);
+    const late = kept.fork();
+    const count = kept.view.walkers.count;
+    const purse = kept.view.funds;
+    // Undoing never pays more than clearing the same tiles would.
+    expect(kept.view.canDemolish(12, 7, 22, 7).refund).toBeGreaterThanOrEqual(paid);
+    expect(kept.order(undoLastPlacement())).toEqual([]);
+    expect([kept.view.funds, roadAt(kept.view, content2, 17, 7), kept.view.walkers.count]).toEqual([purse + paid, "road_dirt", count]);
+    expect(kept.sim.debugCheck()).toEqual([]);
+    kept.run(kept.view.tick + 30 * TICKS_PER_DAY);
+    expect(kept.sim.debugCheck()).toEqual([]);
+    // When clearing gives only a part back, the undo is over.
+    late.run(laid + content2.economy.fullRefundDays * TICKS_PER_DAY);
+    expect(late.view.canUndo()).toBe("reject.undo.used");
+    expect(late.order(undoLastPlacement())).toEqual(["reject.undo.used"]);
+  });
+
   it("a walker is a fifth faster on it", () => {
     const base = withTier(((town) => { toMonth(town, 2); return town; })(street()), [[12, 5], [16, 5], [20, 5], [12, 8], [16, 8], [20, 8]], COURTYARD);
     const paved = base.fork();

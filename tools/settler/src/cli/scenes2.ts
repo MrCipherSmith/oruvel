@@ -119,13 +119,20 @@ async function writeCare(from: SaveDoc): Promise<void> {
   const first = loadSim(content, from);
   evening(first);
   const lived = homes(first);
-  const fallen = lived[lived.length >> 1] ?? 0;
-  const worn = first.serialize();
-  column(worn, "wear")[fallen] = content.risk.eventAt;
-  const falls = loadSim(sure, worn);
-  const ruins = tileOf(falls, fallen);
-  for (let tick = 0; tick < 2 * ticksPerDay; tick++) falls.step();
-  if (falls.view.buildings.rubbleFrom(fallen) === null) throw new Error("care: the worn house still stands");
+  /** The town two days later, with this house worn out on the last evening. */
+  const wornOut = (slot: number): Sim => {
+    const worn = first.serialize();
+    column(worn, "wear")[slot] = content.risk.eventAt;
+    const next = loadSim(sure, worn);
+    for (let tick = 0; tick < 2 * ticksPerDay; tick++) next.step();
+    return next;
+  };
+  // The house in the middle of the list, or the next one that no mender passes on that evening.
+  const at = lived.length >> 1;
+  const fallen = [...lived.slice(at), ...lived.slice(0, at)].find((slot) => wornOut(slot).view.buildings.rubbleFrom(slot) !== null);
+  if (fallen === undefined) throw new Error("care: every worn house still stands");
+  const falls = wornOut(fallen);
+  const ruins = tileOf(first, fallen);
   evening(falls);
   const doc = falls.serialize();
   const now = homes(falls);

@@ -3,19 +3,24 @@
 // that step is set. Knots, order, announced families and standing workshops are read in towns
 // that the rules themselves brought there.
 import { describe, expect, it } from "vitest";
+import { createGameLoop } from "../../apps/game/src/loop/gameLoop";
+import { createSimBridge } from "../../apps/game/src/loop/simBridge";
+import { fakeClock, manualFrames } from "../../apps/game/src/loop/testSupport";
 import { createTownBuildings } from "../../apps/game/src/loop/townBuildings";
 import { createTownReader } from "../../apps/game/src/loop/townSample";
 import { createTownCards } from "../../apps/game/src/herald/townCards";
 import { WATCH_TUNABLES } from "../../apps/game/src/herald/tunables";
 import { signKinds, signNotes } from "../../apps/game/src/guide/signWords";
 import { buildBook } from "../../apps/game/src/refbook/book";
+import type { UiSample } from "../../packages/ui/src/index";
 import { TOWN_BOOK_TOPICS } from "../../packages/ui/src/refbook";
+import en from "../../packages/content/text/en.json";
 import ru from "../../packages/content/text/ru.json";
 import type { Command } from "../../packages/sim-core/src/index";
 import { SPOT, at, chainTown } from "./chain-town";
 import { demolishArea, placeBuilding } from "./dsl";
 import { AT, content2, playMonths, purseTown, shipped2, slotOf2, withFunds } from "./purse-town";
-import { DAYS_PER_MONTH, TICKS_PER_DAY, TICKS_PER_YEAR } from "./town";
+import { DAYS_PER_MONTH, TICKS_PER_DAY, TICKS_PER_MONTH, TICKS_PER_YEAR } from "./town";
 import type { Town } from "./town";
 
 const texts: Readonly<Record<string, string>> = ru;
@@ -53,6 +58,34 @@ describe("the levers of the purse", () => {
     });
   });
 
+  it("counts wages the purse cannot pay as unpaid: both tables say the mood the town has once the month is settled (breaker D-4 of mission 2)", () => {
+    // The eve of a pay day, with a purse near the limit that can pay the low wages and not the high ones.
+    const eve = town.fork();
+    eve.run((Math.floor(eve.view.tick / TICKS_PER_MONTH) + 1) * TICKS_PER_MONTH);
+    const limit = eve.view.city().debtLimit;
+    const costs = sample()?.treasury?.wageSteps.map((step) => step.cost) ?? [];
+    const purse = limit - (eve.view.treasury()?.ifMonthEnded.tax ?? 0) + (costs[1] ?? 0) + 1;
+    const settled = (from: Town, command: Command): number => {
+      const after = from.fork();
+      if (after.sim.view.treasury()?.[command.kind === "setTaxStep" ? "taxStep" : "wageStep"] !== (command as { step: number }).step) expect(after.order(command)).toEqual([]);
+      after.run(after.view.tick + 1);
+      return after.view.city().mood - after.view.city().moodFood;
+    };
+    for (const [funds, nonePaid] of [[purse, false], [limit - 500, true]] as const) {
+      const poor = withFunds(eve, funds);
+      const said = read(poor.view)()?.treasury;
+      if (said == null) throw new Error("the town has a purse");
+      expect(said.wageSteps[said.wageStep]?.mood).toBe(said.taxSteps[said.taxStep]?.mood);
+      expect(said.wageSteps.map((step) => step.short)).toEqual(said.wageSteps.map((_, step) => nonePaid || step > 1));
+      expect(said.wages + said.unpaid).toBe(said.wageSteps[said.wageStep]?.cost);
+      expect(said.unpaid).toBeGreaterThan(0);
+      // What the homes eat may change in the same tick, and is no matter of these tables.
+      const food = poor.view.city().moodFood;
+      for (const [step, { mood }] of said.wageSteps.entries()) expect([step, settled(poor, { kind: "setWageStep", step })]).toEqual([step, mood - food]);
+      for (const [step, { mood }] of said.taxSteps.entries()) expect([step, settled(poor, { kind: "setTaxStep", step })]).toEqual([step, mood - food]);
+    }
+  });
+
   it("has a text for all it says, and no hall means no tax at any step", () => {
     expect(unwritten(sample())).toEqual([]);
     const bare = purseTown({}, { hall: false });
@@ -60,6 +93,22 @@ describe("the levers of the purse", () => {
     const purse = read(bare.view)()?.treasury;
     expect(purse?.faults[0]?.key).toBe("council.fault.noHall");
     expect(purse?.taxSteps.every((step) => step.rings === 0)).toBe(true);
+  });
+});
+
+describe("the page of care", () => {
+  it("counts walls that are too new to need a mender, and its words say so where no mender has ever been (breaker D-10 of mission 2)", () => {
+    const town = purseTown();
+    playMonths(town, 8);
+    const wear = () => read(town.view)()?.care?.cover.find((row) => row.id === "wear");
+    const before = wear();
+    expect(town.view.care()?.cover.find((row) => row.care === "wear")?.posts).toBe(0);
+    expect(before?.gap?.key).toBe("ui.mender.cause.noPost");
+    expect(town.order(placeBuilding("basket_weaver", 4, 5))).toEqual([]);
+    const after = wear();
+    expect([after?.cared, after?.all]).toEqual([(before?.cared ?? 0) + 1, (before?.all ?? 0) + 1]);
+    expect(texts[after?.nameKey ?? ""]).toMatch(/нов/i);
+    expect((en as Readonly<Record<string, string>>)[after?.nameKey ?? ""]).toMatch(/new/i);
   });
 });
 
@@ -137,6 +186,40 @@ describe("Naveth's order", () => {
   town.order(placeBuilding("goods_yard", YARD[0], YARD[1]));
   while (town.view.tick < TICKS_PER_YEAR) playMonths(town, 1);
   const order = (of: Town = town) => read(of.view)()?.order;
+
+  it("is declined after a question alone, which says what comes of it; the Herald then has a line about it (breaker D-5 of mission 2)", () => {
+    const own = town.fork();
+    const clock = fakeClock();
+    const loop = createGameLoop({ sim: own.sim, clock, scheduler: manualFrames(), tickMs: content2.calendar.tickMs, paused: true });
+    const bridge = createSimBridge({ sim: own.sim, content: content2, mission: shipped2, loop, clock });
+    let sample: UiSample | null = null;
+    bridge.subscribe((next) => { sample = next; });
+    const question = () => (sample as UiSample | null)?.confirm ?? null;
+    const heard: string[] = [];
+    loop.onEvents((events) => { for (const event of events) for (const card of cardsOf(own).events(event)) { heard.push(card.topic); expect([card.textParams, unwritten(card)]).toEqual([{ units: 40 }, []]); } });
+    const shell: boolean[] = [];
+    bridge.connectShell({ answerConfirm: (accepted) => void shell.push(accepted) });
+    bridge.declineOrder?.();
+    expect(question()).toMatchObject({ lines: [{ params: { units: 40 } }] });
+    expect(unwritten(question())).toEqual([]);
+    const funds = own.view.funds;
+    bridge.answerConfirm?.(false);
+    expect([question(), own.view.mission.order()?.answered, heard]).toEqual([null, false, []]);
+    bridge.declineOrder?.();
+    bridge.answerConfirm?.(true);
+    loop.frame();
+    expect([question(), own.view.mission.order(), heard, own.view.funds]).toEqual([null, null, ["own.order.refused"], funds]);
+    // Nothing is open now, so there is nothing to ask; and a question of the shell's own is answered by the shell.
+    bridge.declineOrder?.();
+    expect(question()).toBeNull();
+    bridge.askConfirm({ titleKey: "ui.confirm.demolish.title", lines: [], acceptKey: "ui.confirm.demolish.accept", declineKey: "ui.confirm.demolish.decline" });
+    bridge.answerConfirm?.(true);
+    expect(shell).toEqual([true]);
+    bridge.dispose();
+    // The question's figure is what Naveth really asks for a year later.
+    own.run(2 * TICKS_PER_YEAR + 1);
+    expect(own.view.mission.order()?.asked).toBe(40);
+  });
 
   it("offers what the rule takes on, says why nothing can go, and what a sending brings", () => {
     expect(order()).toMatchObject({ asked: 40, taken: null, daysLeft: 240, blocked: null, offers: [{ units: 40, rings: 320 }, { units: 20, rings: 160 }, { units: 0, rings: 0 }] });

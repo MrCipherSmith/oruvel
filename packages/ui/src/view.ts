@@ -64,12 +64,14 @@ const fundsNamed = computed(() => t("ui.status.funds.tip", { amount: fundsText.v
 export const peopleLines = computed((): string[] => {
   const people = store.people.value;
   if (people === null) return [];
+  // Those who came with the founding set out day by day: beside that no other date is named (breaker D-11 of mission 2).
+  const founders = people.founders === true && people.familiesDue > 0;
   return [
     t("ui.people.month", { came: people.came, left: people.left }),
     ...(people.familiesOnTheWay > 0 ? [t("ui.people.way", { families: people.familiesOnTheWay })] : []),
-    ...(people.familiesDue > 0 ? [t(people.founders === true ? "ui.people.due.founders" : "ui.people.due", { families: people.familiesDue })] : []),
+    ...(people.familiesDue > 0 ? [t(founders ? "ui.people.due.founders" : "ui.people.due", { families: people.familiesDue })] : []),
     ...(people.familiesOnTheWay + people.familiesDue === 0 ? [t("ui.people.due.none")] : []),
-    t("ui.people.next", { days: { key: "guide.span.days", count: people.daysToMonth }, families: people.familiesIfMonthBegan }),
+    ...(founders ? [] : [t("ui.people.next", { days: { key: "guide.span.days", count: people.daysToMonth }, families: people.familiesIfMonthBegan })]),
     ...(people.holdKey === null ? [] : [t(people.holdKey, people.holdParams)]),
     t(people.raiseKey, people.raiseParams),
   ];

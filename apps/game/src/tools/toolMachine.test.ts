@@ -253,18 +253,25 @@ describe("road tool (FR-ROAD-01)", () => {
     expect(out.undoOffers).toEqual([]);
   });
 
-  it("says that a drag let go off the map did nothing, where it would have placed something (evening builder D-7)", () => {
-    const { tools, town, sent, out, dragOver } = setup();
+  it("says that a drag let go off the map did nothing, whatever lay under its last tile (evening builder D-7, breaker D-1 of mission 2)", () => {
+    const { tools, town, sent, out, preview, dragOver } = setup();
     tools.choose({ kind: "road", id: "road_dirt" });
     dragOver(at(0, 0), at(3, 0));
     tools.letGoOffMap?.();
     expect([sent, out.refusals]).toEqual([[], [{ reason: "ui.refuse.letGoOffMap", tile: null }]]);
-    // What was refused already has been told at the pointer.
+    // On the way to a plate at the edge the pointer passed over a tile that is refused.
     town.water.add("3,1");
-    dragOver(at(1, 1), at(4, 1));
+    for (const choice of [{ kind: "road", id: "road_dirt" }, { kind: "demolish", id: "" }] as const) {
+      tools.choose(choice);
+      dragOver(at(1, 1), at(4, 1));
+      expect(preview()?.valid).toBe(false);
+      tools.letGoOffMap?.();
+    }
+    expect([sent, out.refusals.map(({ reason }) => reason)]).toEqual([[], Array.from({ length: 3 }, () => "ui.refuse.letGoOffMap")]);
+    // Where no drag was begun nothing is said.
     tools.letGoOffMap?.();
-    expect(out.refusals).toHaveLength(1);
-    expect(tools.tool.kind).toBe("road");
+    expect(out.refusals).toHaveLength(3);
+    expect(tools.tool.kind).toBe("demolish");
   });
 
   it("paves the part of a long stretch that is near enough to a house and says how much that is; keeps the core's word where none of it is (evening builder D-6)", () => {
@@ -929,7 +936,7 @@ describe("undo (FR-ROAD-08)", () => {
     expect(out.undoOffers.map((offer) => offer?.id)).toEqual(["road_dirt", "well"]);
   });
 
-  it("shows the simulation's reason when the undo is refused, and keeps the offer", () => {
+  it("shows the simulation's reason when the undo is refused, takes the chip away and gives the same reason again (breaker D-7 of mission 2)", () => {
     const { tools, out, sent, dragAndDrop, answer } = setup({ withUndo: true });
     tools.choose({ kind: "building", id: "house_lot" });
     dragAndDrop(at(0, 0), at(1, 1));
@@ -937,7 +944,7 @@ describe("undo (FR-ROAD-08)", () => {
     tools.undo();
     answer({ 1: { reason: "reject.undo.used", x: -1, y: -1 } });
     expect(out.refusals).toEqual([{ reason: "reject.undo.used", tile: null }]);
-    expect(out.undoOffers).toHaveLength(1);
+    expect(out.undoOffers).toEqual([expect.objectContaining({ id: "house_lot" }), null]);
     tools.undo();
     expect(sent).toHaveLength(3);
   });

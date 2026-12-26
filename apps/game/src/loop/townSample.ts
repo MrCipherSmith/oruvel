@@ -60,13 +60,20 @@ export function createTownReader({ view, content, mission, picture }: TownReader
     const { ifMonthEnded: month, cord } = now;
     const full = now.byTier.reduce((sum, row) => sum + row.taxThousandths, 0);
     const works = now.hall === "working";
-    const uncut = city.mood - city.moodCut;
+    /** The mood without its parts for tax and wages, before the ends of the scale cut it. */
+    const others = city.mood - city.moodCut - city.moodTax - city.moodWage - city.moodUnpaid;
     const taxMood = (step: number): number => {
       const over = step - economy.defaultTaxStep;
       return over > 0 ? over * economy.moodPerTaxStepAbove : -over * economy.moodPerTaxStepBelow;
     };
     const hands = town.wagesForFilledJobsOnly ? city.employed : city.workforce;
-    const able = Math.max(0, city.funds + month.tax - city.debtLimit);
+    const wageCost = (step: number): number => Math.floor((hands * (labour.wageSteps[step] ?? 0)) / labour.wageWorkers);
+    /** What the purse can pay in wages when the month has brought so much tax. */
+    const able = (tax: number): number => Math.max(0, city.funds + tax - city.debtLimit);
+    // Both tables say what holds after the pay day, as the page's figures do ("as if the month ended today"): wages the
+    // purse cannot pay count as unpaid, whatever was promised (breaker D-4 of mission 2).
+    const wageMood = (step: number, tax: number): number =>
+      !now.paysWages ? 0 : wageCost(step) > able(tax) ? town.unpaidWagesMood : (step - labour.defaultWageStep) * labour.moodPerWageStep;
     const faults: ReasonLine[] = [];
     const houses = cord.housesOn + cord.housesOff;
     if (now.hall === "none") faults.push({ key: "council.fault.noHall", params: { building: { key: nameOf(town.taxHall) } } });
@@ -93,12 +100,12 @@ export function createTownReader({ view, content, mission, picture }: TownReader
         const delay = town.riseDelayByTaxStep[step] ?? 0;
         // The tax of the step in force is what the core says; the others are the same houses at another percentage.
         const rings = !works ? 0 : step === now.taxStep ? month.tax : now.taxPercent === 0 ? taxAt(percent) : Math.floor((full * percent) / (now.taxPercent * PARTS));
-        return { percent, rings, mood: clampMood(uncut - city.moodTax + taxMood(step)), riseMonths: delay < 0 ? null : delay };
+        return { percent, rings, mood: clampMood(others + taxMood(step) + wageMood(now.wageStep, rings)), riseMonths: delay < 0 ? null : delay };
       }),
       wageStep: now.wageStep,
       wageSteps: labour.wageSteps.map((rings, step) => {
-        const cost = Math.floor((hands * rings) / labour.wageWorkers);
-        return { rings, cost, mood: clampMood(uncut - city.moodWage - city.moodUnpaid + (step - labour.defaultWageStep) * labour.moodPerWageStep), short: cost > able };
+        const cost = wageCost(step);
+        return { rings, cost, mood: clampMood(others + city.moodTax + wageMood(step, month.tax)), short: cost > able(month.tax) };
       }),
       perHands: labour.wageWorkers,
       faults, loan,

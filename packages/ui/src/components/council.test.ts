@@ -4,7 +4,7 @@ import { textCatalogues } from "@rc/content";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { closeTopLayer, connectBridge } from "../actions";
+import { closeTopLayer, connectBridge, openCouncil } from "../actions";
 import { createMockBridge, type MockBridge } from "../mock/mockBridge";
 import { shippedCalendar } from "../mock/mockCalendar";
 import { mockOrder, mockOverview, mockStores, mockTown } from "../mock/mockTown";
@@ -341,11 +341,29 @@ describe("the crown", () => {
   });
 });
 
+describe("a purse that cannot pay the wages", () => {
+  it("shows what is paid of what is due (breaker D-4 of mission 2)", () => {
+    const base = mockTown();
+    if (base.treasury === null) throw new Error("the mock town has a purse");
+    show(mockTown({ treasury: { ...base.treasury, tax: 0, wages: 0, unpaid: 43 } }));
+    act(() => openCouncil("treasury"));
+    expect(text('[data-fact="wages"]')).toContain("0 из 43");
+    show(mockTown({ treasury: { ...base.treasury, wages: 43, unpaid: 0 } }));
+    expect(text('[data-fact="wages"]')).not.toContain("из");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+});
+
 describe("Naveth's order", () => {
   it("gives three answers while it is asked, and sends what is ready once it is taken on", () => {
     show(mockTown({ order: mockOrder() }));
     click("town-order");
     expect(all("[data-testid^='order-']").map((button) => button.dataset["testid"])).toEqual(["order-all", "order-half", "order-none"]);
+    // Declining is asked about first, where the bridge can ask (breaker D-5 of mission 2).
+    let asked = 0;
+    Object.assign(bridge, { declineOrder: () => void asked++ });
+    click("order-none");
+    expect([asked, bridge.commands]).toEqual([1, []]);
     click("order-half");
     show(mockTown({ order: mockOrder({ taken: 30, sent: 10, sendUnits: 14, sendRings: 89 }) }));
     expect(text('[data-fact="asked"]')).toContain("10/ 30");

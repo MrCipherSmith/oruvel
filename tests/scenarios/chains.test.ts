@@ -332,6 +332,49 @@ describe("the trading court and the larder (FR-STOR-04, FR-WALK-08)", () => {
     expect(holds("baskets")).toBeGreaterThanOrEqual(homes.length - 2);
   });
 
+  it("writes down the round of each of two vendors who are out together as a way of its own (breaker D-2 of mission 2)", () => {
+    const town = chainTown(["goods_yard", "trading_court"], [...street, placeRoad("road_dirt", [12, 8], [12, 13]), placeRoad("road_dirt", [18, 1], [18, 6]), fill([14, 8], "barley"), fill(SPOT.goods_yard, "baskets")]);
+    const { view } = town;
+    const court = at(town, SPOT.trading_court);
+    const id = view.buildings.idAt(court);
+    const width = chainMap().width;
+    const touch = (a: number, b: number): boolean => Math.abs((a % width) - (b % width)) + Math.abs(Math.floor(a / width) - Math.floor(b / width)) === 1;
+    /** What each vendor that is out was seen to walk, by its id, in the order they left. */
+    const out = new Map<number, number[]>();
+    let together = 0;
+    let finished = 0;
+    while (view.tick < 7 * TICKS_PER_MONTH) {
+      town.run(view.tick + 1);
+      const now = new Set<number>();
+      for (const w of walkerSlots(view)) {
+        if (view.walkers.ownerOf(w) !== id || ![WALKER_PATROL, WALKER_RETURN].includes(view.walkers.state[w] ?? -1)) continue;
+        const walker = view.walkers.idAt(w);
+        now.add(walker);
+        const way = out.get(walker) ?? [];
+        out.set(walker, way);
+        const tile = view.walkers.fromTile[w] ?? -1;
+        if (way[way.length - 1] !== tile) way.push(tile);
+      }
+      const traces = view.buildings.traces(court);
+      for (const trace of traces) for (let k = 1; k < trace.length; k++) if (!touch(trace[k - 1] ?? -1, trace[k] ?? -1)) throw new Error(`tick ${String(view.tick)}: a way jumps from ${String(trace[k - 1])} to ${String(trace[k])}`);
+      for (const [walker, way] of out) {
+        if (now.has(walker)) {
+          // A vendor that has only just been sent stands on its first tile and has not looked around yet.
+          if (way.length > 1) expect(traces).toContainEqual(way);
+          continue;
+        }
+        // Home: its last step was to the road tile it had set out from.
+        expect(traces).toContainEqual([...way, way[0]]);
+        out.delete(walker);
+        finished++;
+      }
+      if (now.size === 2) together++;
+      expect(traces.length).toBeLessThanOrEqual(content2.walkers.traceCount);
+    }
+    expect(together).toBeGreaterThan(200);
+    expect(finished).toBeGreaterThan(6);
+  });
+
   it("a court full of grain without a basket gets the yard's hands before the hall has its own, when the yard has baskets", () => {
     const yard: Point = [10, 8];
     const court: Point = [8, 5];

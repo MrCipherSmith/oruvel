@@ -22,6 +22,11 @@
 // buildings hold no resident, worker, goods or walker; and no later command touched them (a
 // later placement replaces the record, a clearing that meets a piece drops it). No
 // snapshot is kept and no clock is read.
+// A better surface laid over a road is another matter (decision D_breaker_mission_2): people walked
+// there before, and they go on walking on the old road when the surface is taken up. So their
+// steps on such a tile are no use of the placement; what ends its undo is time: it can be taken
+// back while the surface is as new as clearing asks for the whole refund, so that nobody walks on
+// it for a year and then has the rings back.
 //
 // HEADINGS (decision D_turn_buildings). A building may be placed with a heading of the player's
 // choice, or be turned where it stands ("turnBuilding"). No rule reads which way it looks. Only
@@ -134,13 +139,13 @@ function clearUndo(state: SimState): void {
   if (state.undoPieces.length !== 0) state.undoPieces = new Int32Array(0);
 }
 
-/** Tells the undo record that a walker stands on, or is routed over, a road tile. */
+/** Tells the undo record that a walker stands on, or is routed over, a road tile. A tile that was a road before is not used by it (see UNDO). */
 export function noteRoadUse(state: SimState, tile: number): void {
   if (state.undoKind !== UNDO_ROAD || state.undoUsed === 1) return;
   const pieces = state.undoPieces;
   for (let i = 0; i < pieces.length; i += 2) {
     if (pieces[i] === tile) {
-      state.undoUsed = 1;
+      if (pieces[i + 1] === 0) state.undoUsed = 1;
       return;
     }
   }
@@ -895,13 +900,25 @@ function buildingUnused(state: SimState, slot: number): boolean {
     && b.walkersOut[slot] === 0 && b.state[slot] === 0 && b.work[slot] === 0 && b.packAnimal[slot] === 0 && wideRowSum(state.stock, slot) === 0;
 }
 
+/** False when the last road drag laid a surface over a road and clearing it no longer gives the whole cost back (see UNDO). */
+function surfaceNew(state: SimState): boolean {
+  const pieces = state.undoPieces;
+  const fresh = state.freshRoads;
+  let i = 0;
+  while (i < pieces.length && pieces[i + 1] === 0) i += 2;
+  // The tiles of one drag were laid on one day: one of them answers for all.
+  if (i >= pieces.length) return true;
+  for (let k = 0; k < fresh.length; k += 2) if (fresh[k] === pieces[i]) return true;
+  return false;
+}
+
 /** Null when the last placement can be taken back now, else the reason. Shared with the view's `canUndo`. */
 export function checkUndo(state: SimState): Failure | null {
   if (state.undoKind === UNDO_NONE) return fail("reject.undo.nothing", -1, -1);
   const pieces = state.undoPieces;
   const width = state.grid.width;
   if (state.undoKind === UNDO_ROAD) {
-    if (state.undoUsed === 1) return fail("reject.undo.used", ((pieces[0] ?? 0) % width), (((pieces[0] ?? 0) / width) | 0));
+    if (state.undoUsed === 1 || !surfaceNew(state)) return fail("reject.undo.used", ((pieces[0] ?? 0) % width), (((pieces[0] ?? 0) / width) | 0));
     return null;
   }
   for (let i = 0; i < pieces.length; i++) {

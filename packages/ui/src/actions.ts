@@ -145,6 +145,11 @@ export function switchSector(sector: string, on: boolean): void {
 
 /** Answers Naveth's order: all of it, half, or none. The answer is given once. */
 export function answerOrder(answer: OrderShare): void {
+  // The order comes once a year, so a slip of the hand is asked about (breaker D-5 of mission 2).
+  if (answer === "none" && bridge?.declineOrder !== undefined) {
+    bridge.declineOrder();
+    return;
+  }
   enqueueCommand({ kind: "answerWareOrder", answer });
 }
 /** Sends whatever lies ready for the order, of every ware. */

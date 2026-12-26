@@ -825,8 +825,11 @@ describe("what browser round 1 asked of the top bar, the hint and the plot's pan
     expect(note.textContent).toContain("предел 6");
     // Those who came with the founding wait for a lot, not for a month.
     set({ population: 0, vacancy: 0, people: { came: 0, left: 0, familiesOnTheWay: 0, familiesDue: 12, founders: true, familiesIfMonthBegan: 0, daysToMonth: 21, mood: 65, minMood: 40, maxFamilies: 8, holdKey: null, raiseKey: "ui.people.raise.founders" } });
-    expect(note.textContent).toContain("ждут свободного участка семей: 12.");
+    expect(note.textContent).toContain("ещё не поселились, семей: 12.");
     expect(note.textContent).toContain("Разметьте участки у дороги");
+    // One time is named and not two (breaker D-11 of mission 2).
+    expect(note.textContent).toContain("по одной в день");
+    expect(note.textContent).not.toContain("месяца");
     expect(note.textContent).not.toContain("больше не будет");
     // The mood has a note of its own: its name, its step, and what it does.
     act(() => cluster("mood")?.closest("button")?.click());

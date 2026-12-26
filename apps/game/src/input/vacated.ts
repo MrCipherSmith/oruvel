@@ -2,6 +2,8 @@
 // up, the herald's strip goes: a click that was already on its way to its button would fall on
 // the map behind it, and build there or open the panel of the ground. For a moment such a
 // place takes no press for the map; the press is dropped, and the next one is the map's again.
+// The same holds for a button whose first press shuts the window it stands in: the second press of
+// a double click on "It's a deal" opened the house beneath the shop (D_breaker_mission_2).
 //
 // `createVacated` is the rule, on plain boxes and a clock from outside. `watchNotices` reads
 // the boxes from the page: once in the frame after something came or went, never per frame.
@@ -38,8 +40,11 @@ export function createVacated(graceMs: number): Vacated {
   };
 }
 
-/** What comes and goes by itself and has something to press on it. */
-const NOTICES = ["herald-card", "herald-chip", "herald-chips-more", "herald-fold-all", "news-line", "voice-dismiss", "undo-chip", "guide-open", "guide-dismiss"]
+/** What comes and goes by itself and has something to press on it, and the buttons that shut a window over the map. */
+const NOTICES = [
+  "herald-card", "herald-chip", "herald-chips-more", "herald-fold-all", "news-line", "voice-dismiss", "undo-chip", "guide-open", "guide-dismiss",
+  "shop-deal", "shop-later", "shop-close", "confirm-accept", "confirm-decline",
+]
   .map((id) => `[data-testid="${id}"]`).join(",");
 
 /** Follows the notices of the interface under `root`. The answer is for `InputBindingOptions.justLeft`. */
@@ -56,7 +61,14 @@ export function watchNotices(root: Element, graceMs: number, now: () => number):
   observer.observe(root, { childList: true, subtree: true });
   read();
   return {
-    justLeft: (x, y) => vacated.justLeft(x, y, now()),
+    justLeft(x, y) {
+      // A press before the frame that looks: look now.
+      if (asked !== 0) {
+        cancelAnimationFrame(asked);
+        read();
+      }
+      return vacated.justLeft(x, y, now());
+    },
     stop() {
       observer.disconnect();
       if (asked !== 0) cancelAnimationFrame(asked);

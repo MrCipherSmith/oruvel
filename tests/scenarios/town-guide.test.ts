@@ -13,8 +13,10 @@ import { stepWaitsForRings } from "../../apps/game/src/guide/waiting.js";
 import { createTownCards } from "../../apps/game/src/herald/townCards.js";
 import { WATCH_TUNABLES } from "../../apps/game/src/herald/tunables.js";
 import { textCatalogues } from "../../packages/content/src/index.js";
-import { slotAt } from "./dsl.js";
-import { AT, content2, playMonths, purseTown, shipped2, slotOf2 } from "./purse-town.js";
+import { createSim } from "../../packages/sim-core/src/index.js";
+import { placeLots, placeRoad, slotAt } from "./dsl.js";
+import { AT, content2, mission2, playMonths, purseTown, shipped2, slotOf2 } from "./purse-town.js";
+import { TICKS_PER_DAY, slotsOf, townOf, valley } from "./town.js";
 import type { Town } from "./town.js";
 
 const guideOf = (town: Town, residents = town.view.city().population) => {
@@ -49,6 +51,24 @@ describe("the guide of mission 2", () => {
     // The words are true of the data: hall and reckoner are on the Council's list.
     for (const id of ["steward_hall", "reckoner_office"]) expect(shipped2.debtOnlyFor, id).toContain(content2.buildings.findIndex((kind) => kind.id === id));
     for (const catalogue of Object.values(textCatalogues) as Readonly<Record<string, string>>[]) expect(catalogue["guide.step.lots.founders"]).toContain("{families}");
+  });
+
+  it("the lots it asks for the founders are as many as they fill, no more and no fewer (breaker D-3 of mission 2)", () => {
+    const facts = { ...townFacts(town.view, content2), houses: 0 };
+    const founders = shipped2.foundingFamilies;
+    const guide = missionGuide({ town: facts, lotReach: 2, wellReach: 5, harvestMonth: null, own: { content: content2, fields: fieldFacts(facts, 0, 600), founders } }, false);
+    const asked = Number(guide.lineParams?.["lots"]);
+    /** A new town with so many lots, on the day before its first month is over. */
+    const settle = (count: number) => {
+      const made = townOf(createSim(content2, valley(34, 6, 14), mission2({ foundingFamilies: founders }), 3), content2);
+      expect(made.order(placeRoad("road_dirt", [0, 7], [33, 7]), placeLots("house_lot", 2, 5, 2 * count + 1, 6))).toEqual([]);
+      made.run(made.view.tick + 22 * TICKS_PER_DAY);
+      return { waiting: made.view.arrivals().due, livedIn: slotsOf(made.view, "house_lot").filter((slot) => (made.view.buildings.residents[slot] ?? 0) > 0).length };
+    };
+    expect(settle(asked)).toEqual({ waiting: 0, livedIn: asked });
+    expect(settle(asked - 1).waiting).toBeGreaterThan(0);
+    expect(settle(founders)).toEqual({ waiting: 0, livedIn: asked });
+    for (const catalogue of Object.values(textCatalogues) as Readonly<Record<string, string>>[]) expect(catalogue["guide.step.lots.founders"]).toContain("{lots}");
   });
 
   it("a building without a road is not done: its line asks for the road", () => {

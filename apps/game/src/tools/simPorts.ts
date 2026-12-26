@@ -219,7 +219,7 @@ export interface ToolBridge {
   clearRefusal?(): void;
   setHint(hint: HintSample | null): void;
   /** `hintKey`: what the chip says it does, when that is not the taking back of a placement. */
-  offerUndo(nameKey: TextKey, hintKey?: TextKey): void;
+  offerUndo(nameKey: TextKey, hintKey?: TextKey, stands?: () => boolean): void;
   clearUndo(): void;
   askConfirm(confirm: {
     titleKey: TextKey; lines: readonly { key: TextKey; params?: TextParams }[]; acceptKey: TextKey; declineKey: TextKey;
@@ -555,9 +555,9 @@ export function createSimTools(options: SimToolsOptions): SimTools {
     offerUndo(placement) {
       // Something was placed: what was refused before it is no longer the news.
       if (placement !== null) dropRefusal();
-      // No chip for an undo the core would not take.
+      // No chip for an undo the core would not take, now or when a family has set out for the lot (breaker D-7 of mission 2).
       if (placement === null || !canUndo(placement)) bridge.clearUndo();
-      else bridge.offerUndo(placement.nameKey as TextKey);
+      else bridge.offerUndo(placement.nameKey as TextKey, undefined, () => canUndo(placement));
     },
     offerClearingUndo() {
       if (options.clearing?.available() !== true) return false;
