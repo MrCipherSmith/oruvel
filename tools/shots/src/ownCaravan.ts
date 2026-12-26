@@ -211,8 +211,8 @@ export async function runOwnCaravanWalk(): Promise<string[]> {
     await sleep(300);
     const then = await facts();
     await start();
-    // The clock runs until it is stopped, and a carter may take ware from the yard meanwhile: what lies ready is not compared.
-    const steady = (all: Facts): string => JSON.stringify(all, (key, value: unknown) => (key === "inStore" || key === "at" ? undefined : value));
+    // The clock runs until it is stopped, and a carter may take ware from the yard to a home meanwhile: what lies ready and what the homes lack is not compared.
+    const steady = (all: Facts): string => JSON.stringify(all, (key, value: unknown) => (key === "inStore" || key === "at" || key === "homes" ? undefined : value));
     const now = await facts();
     if (steady(now) !== steady(then)) fail(`after a reload the caravan is ${JSON.stringify(now)}, it was ${JSON.stringify(then)}`);
     await pause();
