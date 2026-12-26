@@ -1360,3 +1360,4 @@
   - **Not verified.** No person has played it; no real phone; no voice for the new lines. The pictures and the words of Imrel's caravan in mission 2 were checked in a browser (`pnpm shot --own-caravan`).
 - **D_mission_3_names** (2026-12-26): the owner chose the common words of mission 3, and the game has them already: «Дом артелей» (set aside: «Дом работ», «Артельный двор»), «Памятный камень» («Узловой камень», «Стоячий камень»)
   and «Скупой год» («Тощий год», «Маловодный год»). No text changes. This closes the line "Names" of `D_mission_3`; the search for collisions stays with naming round 2 (M3-31).
+- **D_families_words** (2026-12-26). The owner has read the names and two lines of `D_families_street`. The nine names stay and are approved. The line that says the first child has grown old is replaced by a plainer one, because "a place that nobody takes" was not clear in Russian. The farewell in the town's cord stays word for word.

@@ -533,3 +533,4 @@ This repository starts from one commit, so the earlier steps are listed here onc
   the settler: a town played well wins as surely and a little sooner; under the highest tax fewer towns won, which 80 towns do not settle. Walk: `pnpm shot --own-caravan`.
 - Merged after a green full check and with the owner's yes: mission 3 (pull request 70), now open on the live site, and the second caravan of mission 2 (pull request 71),
   whose drover got a file of his own so that mission 3 keeps its hashes. Next comes mission 4 with save version 21.
+- The owner approved the nine names of the first child and the farewell line, and chose plainer words for growing old (`D_families_words`). Texts only.
