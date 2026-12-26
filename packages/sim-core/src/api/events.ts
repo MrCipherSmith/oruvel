@@ -479,7 +479,7 @@ export interface VisitorsAdmittedEvent {
   readonly month: number;
 }
 
-/** The mission's own caravan buys from now on in a town that was founded before it did. */
+/** The mission's own caravan buys from now on in a town that was founded before it did, or buys on other terms than before. */
 export interface VisitorsBuyEvent {
   readonly kind: "visitorsBuy";
   /** It stands in the town at this moment, by the store with this id (-1: it is not here). */
@@ -487,6 +487,8 @@ export interface VisitorsBuyEvent {
   readonly store: number;
   /** Rings it brings. */
   readonly purse: number;
+  /** It bought before: its goods, prices or purse are new. */
+  readonly again: boolean;
 }
 
 /** A caravan stands by a store and can be traded with until the end of `lastDay` (systems/mission/visitors.ts). */

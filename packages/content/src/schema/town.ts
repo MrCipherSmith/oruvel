@@ -79,6 +79,8 @@ export interface TownDef {
   readonly fullStoreMonths: number;
   /** ... lets so many more families a month come through the next year. */
   readonly fullStoreFamilies: number;
+  /** Months of bread beyond the next harvest that "all" of a caravan's shop does not sell (sim-core, systems/mission/deal.ts). */
+  readonly saleReserveMonths: number;
 }
 
 /** Wear and collapse (PRD FR-RISK-01, 02, 04). The mark, the full value and the price of rebuilding are RiskDef's. */

@@ -1,6 +1,6 @@
 // `pnpm shot --own-caravan`: the caravan from the player's own first town, in the browser (decision
 // D_naveth_caravan), on the built page with real clicks and taps. It calls on mission 2 from its second
-// year on, so the walk opens four saves (tools/settler, `own-caravan-scenes`):
+// year on, so the walk opens five saves (tools/settler, `own-caravan-scenes`):
 //
 //   1. the first visit: the carter and two donkeys with sacks come in; a card with the line from home and the gift, whose
 //      barley lies in the granaries; the shop has both sides and both purses; a town in debt cannot buy with nothing sold.
@@ -8,10 +8,12 @@
 //   2. a hungry town: it is visited; "what is needed", more than they brought, a purchase; the same town opened
 //      again from its save in the middle of the visit
 //   3. a town in debt whose 24 baskets lie at the weaver's, with no goods yard and no trading court, founded before the
-//      caravan bought anything (D_naveth_buys_wares): it is told that they buy now, and sells all of them
-//   4. they leave
+//      caravan bought anything (D_naveth_buys_wares): it is told that they buy now, and sells what their purse pays for
+//   4. the same town with nothing but grain, founded on the caravan's first prices (D_fair_caravan_prices): it is told of the
+//      new ones, sells what it can spare, and cannot buy the same barley in one deal
+//   5. they leave
 //
-// In a full window, an upright phone and a low one, the shop in both languages. Pictures in `shots-out/`:
+// In a full window, two upright phones and a low one, the shop in both languages. Pictures in `shots-out/`:
 // own-caravan-*.png. It returns the list of problems.
 
 import { execFileSync } from "node:child_process";
@@ -24,7 +26,7 @@ import { putScene, type Scene } from "./playScenes.js";
 import { decodePng, lumaVariance } from "./png.js";
 
 interface Size { readonly width: number; readonly height: number }
-const SIZES: readonly Size[] = [{ width: 1280, height: 800 }, { width: 402, height: 874 }, { width: 826, height: 378 }];
+const SIZES: readonly Size[] = [{ width: 1280, height: 800 }, { width: 402, height: 874 }, { width: 360, height: 740 }, { width: 826, height: 378 }];
 const FULL = SIZES[0] as Size;
 const PHONE = SIZES[1] as Size;
 const MIN_LUMA_VARIANCE = 50;
@@ -83,7 +85,7 @@ export async function runOwnCaravanWalk(): Promise<string[]> {
       const odd = await ask<string>("(document.body.innerText.match(/\\[[a-z][A-Za-z0-9_.]+\\]|\\{[A-Za-z0-9]+\\}/g) ?? []).join(' ')");
       if (odd !== "") fail(`${name} shows text keys or unfilled places: ${odd}`);
     };
-    /** The shop inside the window, its foot in sight, nothing cut, two sides with three rows, and both purses. */
+    /** The shop inside the window, its foot in sight, nothing cut, two sides with four rows, and both purses. */
     const whole = async (where: string): Promise<void> => {
       for (const name of ["shop", "shop-close", "shop-later", "shop-deal", "shop-purse-ours", "shop-purse-theirs"]) {
         const bad = await ask<string>(`(() => {
@@ -97,7 +99,7 @@ export async function runOwnCaravanWalk(): Promise<string[]> {
       const cut = await ask<string>(`[...document.querySelectorAll('${id("shop")} button, ${id("shop")} li, ${id("shop")} li > span, ${id("shop")} h2, ${id("shop")} header span, ${id("shop")} footer div')].filter((one) => one.scrollWidth > one.clientWidth + 1 && one.clientWidth > 0).map((one) => one.dataset.testid ?? one.className).join(", ")`);
       if (cut !== "") fail(`${where}: cut off in the shop: ${cut}`);
       const sides = await ask<number[]>(`[document.querySelectorAll('${id("shop")} h3').length, document.querySelectorAll('${id("shop")} li').length]`);
-      if (sides.join() !== "2,3") fail(`${where}: sides and rows are ${sides.join(", ")}`);
+      if (sides.join() !== "2,4") fail(`${where}: sides and rows are ${sides.join(", ")}`);
     };
     const atSizes = async (name: string, look: (where: string) => Promise<void> = () => Promise.resolve()): Promise<void> => {
       for (const size of SIZES) {
@@ -243,7 +245,7 @@ export async function runOwnCaravanWalk(): Promise<string[]> {
     await pause();
     await click("herald-bell");
     await shown("herald-log", "the Herald's log in the town in debt");
-    if (!(await textOf("herald-log")).includes("теперь покупает корзины и посуду")) fail(`a town in progress is not told that the caravan buys now: "${await textOf("herald-log")}"`);
+    if (!(await textOf("herald-log")).includes("теперь покупает корзины, посуду и лишний ячмень")) fail(`a town in progress is not told that the caravan buys now: "${await textOf("herald-log")}"`);
     await click("herald-bell");
     await gone("herald-log", "the Herald's log");
     await atSizes("debt");
@@ -255,11 +257,13 @@ export async function runOwnCaravanWalk(): Promise<string[]> {
     await atSizes("debt-shop", whole);
     if (await page.locator(id("shop-baskets-all")).isDisabled()) fail("a town in debt cannot sell its baskets");
     await click("shop-baskets-all");
-    if ((await page.locator(id("shop-baskets-amount")).inputValue()) !== "24") fail(`"all" chooses ${await page.locator(id("shop-baskets-amount")).inputValue()} baskets of 24`);
+    const price = sale?.sells[0]?.price ?? 0;
+    const paid = Math.min(24, Math.floor((sale?.theirs ?? 0) / price));
+    if (Number(await page.locator(id("shop-baskets-amount")).inputValue()) !== paid) fail(`"all" chooses ${await page.locator(id("shop-baskets-amount")).inputValue()} baskets, their purse pays for ${String(paid)} of 24`);
     await atSizes("debt-sold", whole);
     await click("shop-deal");
     await gone("shop", "the shop after the sale");
-    await waitFor(`window.__game.funds === ${String(owed + 24 * (sale?.sells[0]?.price ?? 0))}`, "the debt did not shrink by what was sold", 20_000);
+    await waitFor(`window.__game.funds === ${String(owed + paid * price)}`, "the debt did not shrink by what was sold", 20_000);
     await shoot("debt-after-1280x800", 900);
     await open("own-debt", "EN", [2, 3, 4, 6, 7]);
     if (!(await stands())) return problems;
@@ -269,6 +273,55 @@ export async function runOwnCaravanWalk(): Promise<string[]> {
     await shown("shop", "the shop in the town in debt, in English");
     await click("shop-baskets-all");
     await atSizes("debt-en", whole);
+    await click("shop-close");
+
+    // ---- A town in debt that has grain and nothing else ----
+    await open("own-grain", "RU", [2, 3, 4, 6, 7]);
+    if (!(await stands())) return problems;
+    const grain = await card();
+    console.log(`  the town with grain alone: "${grain}"`);
+    if (!grain.includes("в долгу") || !grain.includes("ячмень они купят")) fail("the card does not say that they buy barley from a town in debt");
+    await pause();
+    await click("herald-bell");
+    await shown("herald-log", "the Herald's log in the town with grain alone");
+    if (((await textOf("herald-log")).match(/теперь платит больше/g) ?? []).length !== 1) fail(`the new prices are not told once: "${await textOf("herald-log")}"`);
+    await click("herald-bell");
+    await gone("herald-log", "the Herald's log");
+    await atSizes("grain");
+    const [due, stock] = [await funds(), (await facts()).here?.offer];
+    console.log(`  the offer: ${JSON.stringify(stock)}`);
+    if (stock?.sells.map((row) => row.price).join() !== "7,8,3" || stock.theirs !== 120) fail(`the town was not given the prices of today: ${JSON.stringify(stock)}`);
+    await click("caravan-plate");
+    await shown("shop", "the shop in the town with grain alone");
+    await atSizes("grain-shop", whole);
+    await click("shop-barley-all");
+    const sacks = Number(await page.locator(id("shop-barley-amount")).inputValue());
+    if (sacks !== 40) fail(`"all" chooses ${String(sacks)} of barley, their purse pays for 40`);
+    if (!(await page.locator(id("shop-good-more")).isDisabled()) || !(await note()).includes("сейчас продаём")) fail(`barley can be sold and bought at once: "${await note()}"`);
+    for (const size of SIZES.slice(1, 3)) {
+      await page.setViewportSize({ ...size });
+      await ask(`document.querySelector('${id("shop-row-barley")}').scrollIntoView({ block: "center" })`);
+      await shoot(`grain-row-${label(size)}`, 900);
+      await ask(`document.querySelector('${id("shop-row-good")}').scrollIntoView({ block: "center" })`);
+      await shoot(`grain-shut-${label(size)}`, 300);
+    }
+    await page.setViewportSize({ ...FULL });
+    await atSizes("grain-sold", whole);
+    await page.locator(id("shop-good-amount")).fill("2");
+    if (!(await page.locator(id("shop-deal")).isDisabled())) fail("a deal that sells and buys barley can be closed");
+    await page.locator(id("shop-good-amount")).fill("0");
+    await click("shop-deal");
+    await gone("shop", "the shop after the grain was sold");
+    await waitFor(`window.__game.funds === ${String(due + sacks * 3)}`, "the debt did not shrink by the grain that was sold", 20_000);
+    await shoot("grain-after-1280x800", 900);
+    await open("own-grain", "EN", [2, 3, 4, 6, 7]);
+    if (!(await stands())) return problems;
+    console.log(`  in English: "${await card()}"`);
+    await pause();
+    await click("caravan-plate");
+    await shown("shop", "the shop in the town with grain alone, in English");
+    await click("shop-barley-all");
+    await atSizes("grain-en", whole);
     await click("shop-close");
 
     // ---- They leave ----

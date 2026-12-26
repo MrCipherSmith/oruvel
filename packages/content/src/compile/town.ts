@@ -115,7 +115,7 @@ export interface TownRefs {
   readonly labour: LabourDef;
 }
 
-const TOWN_KEYS = ["_note", "roads", "tax", "wages", "seasonalHandsAreIdle", "healService", "lentWhenNone", "mood", "production", "fullStore"];
+const TOWN_KEYS = ["_note", "roads", "tax", "wages", "seasonalHandsAreIdle", "healService", "lentWhenNone", "mood", "production", "fullStore", "saleReserveMonths"];
 
 /** The road kinds with the paving rules of the town rules added. */
 export function paveRoads(roads: readonly RoadKindDef[], raw: unknown, housing: HousingDef): RoadKindDef[] {
@@ -238,6 +238,7 @@ export function compileTown(raw: unknown, refs: TownRefs): TownDef {
     askAtPercent: percent(production["askAtPercent"], "town.production.askAtPercent"),
     fullStoreMonths: asInt(fullStore["months"], "town.fullStore.months", 1, MAX_MONTHS),
     fullStoreFamilies: asInt(fullStore["families"], "town.fullStore.families", 0, MAX_AMOUNT),
+    saleReserveMonths: asInt(doc["saleReserveMonths"], "town.saleReserveMonths", 0, MAX_MONTHS),
   };
 }
 

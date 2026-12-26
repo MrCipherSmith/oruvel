@@ -378,8 +378,11 @@ without a cue in `cues.ts`. They are written for the eye: the lines with figures
 | `herald.caravan.traded.stored`, `herald.caravan.got.stored` | with figures | after a purchase of barley |
 | `herald.caravan.left.naveth` | Караван ушёл домой, в Навеф. Обещали вернуться. | it leaves on its last day |
 | `herald.caravan.here.naveth.advice.*.wares`, `herald.caravan.wares.spare`, `herald.caravan.wares.debt` | with figures | the same card when they would buy baskets or pottery (D_naveth_buys_wares) |
-| `herald.caravan.buys` | Караван из Навефа теперь покупает корзины и посуду. | once, in a town founded before it bought them (`visitorsBuy`) |
+| `herald.caravan.grain.*`, `herald.caravan.both.*` | with figures | the same card when they would buy barley, alone or beside the ware (D_fair_caravan_prices) |
+| `herald.caravan.buys` | Караван из Навефа теперь покупает корзины, посуду и лишний ячмень. | once, in a town founded before it bought anything (`visitorsBuy`) |
 | `herald.caravan.buys.advice`, `herald.caravan.buys.advice.here` | with figures | the same card |
+| `herald.caravan.buys.again` | Караван из Навефа теперь платит больше и берёт лишний ячмень. | once, in a town founded on other prices (D_fair_caravan_prices) |
+| `herald.caravan.buys.again.advice`, `herald.caravan.buys.again.advice.here` | with figures | the same card |
 | `herald.caravan.got.debt` | with a figure | after a sale, the purse still owes |
 | `herald.caravan.got.clear` | Казна вышла из долга. | after a sale that ended the debt |
 

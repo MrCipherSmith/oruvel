@@ -10,7 +10,9 @@
 //
 // THE RESERVE of a good we sell is what the town eats until the next harvest, and on top of it what
 // a goal still to be reached and a request of the Council taken on ask to have in store. "All" stops
-// there. One may go below it: the row then says for what it falls short, the bread first.
+// there. One may go below it: the row then says for what it falls short, the bread first. IN A TOWN THAT PAYS ITS OWN WAY
+// "all" also leaves bread for the months after that harvest (`beyond`, tunable saleReserveMonths; decision D_fair_caravan_prices): such a town can more than
+// double between two harvests, and towns that sold down to the next one starved in the year after.
 //
 // HOUSEHOLD WARE (decision D_naveth_buys_wares) has a reserve of its own: what the homes that use it lack
 // until their larders are full, what a deed the Council still pays for asks to have in store, and what is still
@@ -23,6 +25,10 @@
 // is in, less all the food it has. "All" stops there as well: rings put into bread nobody lacks are missing
 // for lots and workshops, and the towns that bought all they could were won far later or not at all
 // (decision D_naveth_caravan). One may buy more; the row then says so.
+//
+// THE SAME GOOD GOES ONE WAY IN A DEAL (decision D_fair_caravan_prices). Whoever sells barley and buys it too has two rows
+// for it. While one of them holds anything the other is shut, and a command with both is refused: such a deal would only
+// lose the town rings, and nobody means it.
 import type { WareKind } from "./visitor-state";
 
 /** A good they buy from us. */
@@ -38,6 +44,8 @@ export interface OfferSell {
   readonly at: readonly [number, number, number];
   /** The parts of the reserve, in units. */
   readonly eaten: number;
+  /** Food in a town that pays its own way: what the town eats in the months after that harvest, in case it is poor or the town grows. */
+  readonly beyond: number;
   /** Household ware: what the homes that use it lack until their larders are full; 0 for food, and where no court brings it to them. */
   readonly homes: number;
   /** Household ware: true when the town has a court that can bring it to the homes. */
@@ -76,10 +84,10 @@ export interface VisitorOffer {
   readonly buys: readonly OfferBuy[];
 }
 
-/** What holds a row at its `most`; "load": they carry no more. */
-export type DealLimit = "store" | "room" | "load" | "theirPurse" | "ourPurse";
+/** What holds a row at its `most`; "load": they carry no more; "otherWay": the same good goes the other way in this deal. */
+export type DealLimit = "otherWay" | "store" | "room" | "load" | "theirPurse" | "ourPurse";
 /** Why a deal cannot be closed, in the order in which it is asked. */
-export type DealProblem = "nothing" | "store" | "load" | "room" | "theirPurse" | "ourPurse";
+export type DealProblem = "nothing" | "otherWay" | "store" | "load" | "room" | "theirPurse" | "ourPurse";
 
 export interface DealRow {
   readonly units: number;
@@ -94,7 +102,7 @@ export interface DealRow {
 export interface DealSellRow extends DealRow {
   /** Units left in the stores, and what they fall short for, or null. */
   readonly left: number;
-  readonly short: { readonly of: "bread" | "homes" | "goal" | "question" | "order"; readonly units: number } | null;
+  readonly short: { readonly of: "bread" | "beyond" | "homes" | "goal" | "question" | "order"; readonly units: number } | null;
 }
 
 export interface DealQuote {
@@ -123,6 +131,7 @@ export function quoteDeal(offer: VisitorOffer, sell: readonly number[], buy: rea
   let overStore = false;
   let overLoad = false;
   let overRoom = false;
+  let bothWays = false;
   for (let i = 0; i < offer.sells.length; i++) {
     const row = offer.sells[i] as OfferSell;
     const units = sell[i] ?? 0;
@@ -134,6 +143,7 @@ export function quoteDeal(offer: VisitorOffer, sell: readonly number[], buy: rea
     const row = offer.buys[i] as OfferBuy;
     const units = buy[i] ?? 0;
     if (units > 0) any = true;
+    if (units > 0 && row.ware === "good" && offer.sells.some((other, k) => other.good === row.good && (sell[k] ?? 0) > 0)) bothWays = true;
     if (row.ware === "good" && units > row.load) overLoad = true;
     else if (units > row.room) overRoom = true;
     bought += units * row.price;
@@ -149,27 +159,29 @@ export function quoteDeal(offer: VisitorOffer, sell: readonly number[], buy: rea
     const units = sell[i] ?? 0;
     const sum = units * row.price;
     const byPurse = notBelowZero(((theirsAfter + sum) / row.price) | 0);
-    const most = least(row.inStore, byPurse);
+    const shut = offer.buys.some((other, k) => other.ware === "good" && other.good === row.good && (buy[k] ?? 0) > 0);
+    const most = shut ? 0 : least(row.inStore, byPurse);
     const order = row.forOrder ? notBelowZero(offer.owed - leftForOrder + (leaves[i] as number)) : 0;
-    const spare = notBelowZero(row.inStore - row.eaten - row.homes - row.goal - row.question - order);
+    const spare = notBelowZero(row.inStore - row.eaten - row.beyond - row.homes - row.goal - row.question - order);
     const left = row.inStore - units;
     // The reserve part by part, the first need first: what is left falls short for the first it does not reach.
     let reserve = 0;
     let short: DealSellRow["short"] = null;
-    for (const [of, part] of [["bread", row.eaten], ["homes", row.homes], ["goal", row.goal], ["question", row.question], ["order", order]] as const) {
+    for (const [of, part] of [["bread", row.eaten], ["beyond", row.beyond], ["homes", row.homes], ["goal", row.goal], ["question", row.question], ["order", order]] as const) {
       reserve += part;
       if (short === null && units > 0 && part > 0 && reserve > left) short = { of, units: reserve - left };
     }
-    return { units, sum, most, limit: byPurse < row.inStore ? "theirPurse" : "store", all: least(spare, most), left, short };
+    return { units, sum, most, limit: shut ? "otherWay" : byPurse < row.inStore ? "theirPurse" : "store", all: least(spare, most), left, short };
   });
   const buys = offer.buys.map((row, i): DealRow => {
     const units = buy[i] ?? 0;
     const sum = units * row.price;
     const byPurse = notBelowZero(((oursFree + sum) / row.price) | 0);
-    const most = least(row.room, byPurse);
-    return { units, sum, most, limit: byPurse < row.room ? "ourPurse" : row.ware === "good" && row.room === row.load ? "load" : "room", all: row.ware === "good" ? least(most, row.need) : most };
+    const shut = row.ware === "good" && offer.sells.some((other, k) => other.good === row.good && (sell[k] ?? 0) > 0);
+    const most = shut ? 0 : least(row.room, byPurse);
+    return { units, sum, most, limit: shut ? "otherWay" : byPurse < row.room ? "ourPurse" : row.ware === "good" && row.room === row.load ? "load" : "room", all: row.ware === "good" ? least(most, row.need) : most };
   });
-  const problem: DealProblem | null = !any ? "nothing" : overStore ? "store" : overLoad ? "load" : overRoom ? "room" : theirsAfter < 0 ? "theirPurse" : oursFree < 0 ? "ourPurse" : null;
+  const problem: DealProblem | null = !any ? "nothing" : bothWays ? "otherWay" : overStore ? "store" : overLoad ? "load" : overRoom ? "room" : theirsAfter < 0 ? "theirPurse" : oursFree < 0 ? "ourPurse" : null;
   return {
     sells, buys, sold, bought, balance: sold - bought, oursAfter, theirsAfter, problem,
     missing: problem === "theirPurse" ? -theirsAfter : problem === "ourPurse" ? -oursFree : 0,

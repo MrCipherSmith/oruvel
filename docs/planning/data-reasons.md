@@ -131,12 +131,14 @@ D_naveth_caravan, and in `caravans-of-own-towns.md`, section 5.
 | the need: residents x (months to the next harvest + 1) / 10, less all food in stores, stalls, on the road and in larders | the reserve of the shop of mission 1, seen from the other side. All food counts, also what a house already holds, so that "what is needed" never sells what the town has |
 | a hungry town is visited, a thirsty or burning one is not | bread helps against hunger; against thirst and fire it would only stand in the way |
 
-What it buys since D_naveth_buys_wares (`visitors.buys`, `visitors.purse`), provisional as well; the runs are in that entry:
+What it buys since D_naveth_buys_wares, at the prices of D_fair_caravan_prices (`visitors.buys`, `visitors.purse`), provisional as well; the runs are in those entries:
 
 | Value | Reason |
 |---|---|
-| baskets at 5, pottery at 6 | half the base price (10 and 12). The yearly order pays 80 % of it, 8 and 9.6, so whoever can wait for the order does better by three fifths, and the caravan stays the second customer. Still more than a basket costs in wages: a weaver's 5 hands and the reed camp cost some 80 rings a year for 120 baskets |
-| 120 rings a visit, always | 24 baskets, what one weaver holds when it is full: the ware of a workshop that has come to a stand buys two fifths of the deepest debt back in one visit. Two visits bring 240 a year, a tenth of what a finished town takes in tax, and less than half of what one weaver could make: a second workshop finds no buyer here |
+| baskets at 7, pottery at 8 | at first 5 and 6, half the base price (10 and 12). A hand grows about 24 barley a year, and one hand of a reed camp and its weaver makes about 12 baskets, so against barley at 4 a basket at 5 paid less for a hand's year than the field did. Now a basket is worth more than two sacks sold here. The yearly order pays 8 and 9.6, 80 % of the base price, and stays the better customer by a seventh and a fifth |
+| barley at 3 | the price of the caravan in mission 1, and below the 4 at which this one sells: a sack that goes out and comes back costs a ring. The content refuses a caravan that pays as much as it asks |
+| 120 rings a visit, always | shared by all three goods: 17 baskets, 15 pots or 40 sacks. What a workshop that has come to a stand holds buys two fifths of the deepest debt back in one visit. Two visits bring 240 a year, a tenth of what a finished town takes in tax, and less than half of what one weaver could make: a second workshop finds no buyer here |
+| bread that "All" keeps beyond the next harvest: 15 months (`town-rules.json`, `saleReserveMonths`) | a year and a half. Bread to the next harvest alone, the reckoning of mission 1, starved towns: at 90 residents they sold 40 sacks after the second harvest, and had 230 residents a year later. Ten months still let one town sell 80 sacks before a Low flood and die of it. Months of hunger in 20 towns with the highest tax: 54 with nothing kept beyond, 26 with 10 months, 10 with 15, 21 with 20; 18 before. Towns won: 17, 19, 20, 17; 13 before. Mission 1 has no such town rules and keeps its reckoning |
 | the purse does not grow | the drover's grows to draw a town into trade. Here growing would make the caravan a market beside the order |
 | the homes' need: 4 months of what the residents use, less what their shelves hold | the shelves are full at four months (`larderMaxMonths`), so nothing beyond that would be taken into a home |
 

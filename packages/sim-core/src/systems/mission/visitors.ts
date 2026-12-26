@@ -1,4 +1,4 @@
-// The caravan that visits a town by itself (PRD FR-TRAD-10; decisions D_visiting_caravan, D_naveth_caravan, D_soku_bend_caravan, D_naveth_buys_wares).
+// The caravan that visits a town by itself (PRD FR-TRAD-10; decisions D_visiting_caravan, D_naveth_caravan, D_soku_bend_caravan, D_naveth_buys_wares, D_fair_caravan_prices).
 //
 // THE VISIT. A mission may name `visitors`. On the first day of each of their months, from
 // their first year and month on, a visit falls due. For `waitDays` days the caravan looks every
@@ -36,10 +36,12 @@
 // to the homes. A steward who has baskets has baskets to sell, with a goods yard or without. What is on the road or
 // already in a home is not sold. Food is sold from the stores alone, as before.
 //
-// A CARAVAN THAT BEGINS TO BUY. The terms are copied into a town at its founding, so a town that stood before the
-// mission's caravan bought anything would never sell to it. The command "letVisitorsBuy" gives it what the
-// mission's data say of that today: the goods, the prices and the purse, and nothing else. The page gives it
-// when it opens such a town; it is accepted once. A caravan that stands there at that moment has its purse at once.
+// A CARAVAN THAT BUYS ANEW. The terms are copied into a town at its founding, so a town founded before the
+// mission's caravan bought anything, or bought at other prices, would keep to that for ever. The command
+// "letVisitorsBuy" gives it what the mission's data say of buying today: the goods, the prices and the purse, and nothing
+// else. The page gives it when it opens a town. It is accepted when the two differ, and after it they do not. Rings: a
+// purse that had grown stays grown, within the most of today, and a caravan that stands there at that moment gets
+// what its purse is larger by, never a second one.
 //
 // THE PURSE is the one limit of trade: `purseFirst` rings the first time. What the town buys goes into
 // it. When a caravan has paid out all it brought, but for less than its cheapest unit costs, the
@@ -355,15 +357,17 @@ export function admitVisitors(ctx: SimContext, cmd: AdmitVisitorsCommand): Failu
   return null;
 }
 
-// ------------------------------------------------------------- a caravan that begins to buy
+// ------------------------------------------------------------- a caravan that buys anew
 
-/** What the mission says today of its own caravan, when that buys and the one of this town does not; else null. */
+/** What the mission says today of its own caravan, when that buys and the one of this town does so on other terms, or not at all; else null. */
 function buyingTerms(ctx: SimContext): VisitorsDef | null {
   const { state, content } = ctx;
   const terms = content.missions.find((entry) => entry.id === state.missionId)?.visitors ?? null;
   const own = state.visitors.callers[0];
-  if (terms === null || own === undefined || terms.buys.length === 0 || own.buys.length > 0 || own.terms[TERM_WALKER] !== terms.walker) return null;
-  return terms;
+  if (terms === null || own === undefined || terms.buys.length === 0 || own.terms[TERM_WALKER] !== terms.walker) return null;
+  if (own.terms[TERM_PURSE_STEP] !== terms.purseStep || own.terms[TERM_PURSE_MOST] !== terms.purseMost || own.buys.length !== terms.buys.length * BUY_FIELDS) return terms;
+  const same = terms.buys.every(({ good, price }, i) => own.buys[i * BUY_FIELDS] === good && own.buys[i * BUY_FIELDS + 1] === price);
+  return same ? null : terms;
 }
 
 /** Null when "letVisitorsBuy" would be accepted now. Shared with the view. */
@@ -373,20 +377,23 @@ export function checkLetBuy(ctx: SimContext): Failure | null {
   return buyingTerms(ctx) === null ? fail("reject.visitors.buying", -1, -1) : null;
 }
 
-/** "letVisitorsBuy": see "A caravan that begins to buy" in the header. */
+/** "letVisitorsBuy": see "A caravan that buys anew" in the header. */
 export function letVisitorsBuy(ctx: SimContext): Failure | null {
   const refused = checkLetBuy(ctx);
   if (refused !== null) return refused;
   const v = ctx.state.visitors;
   const own = v.callers[0] as CallerState;
   const given = readCaller(ctx.content, buyingTerms(ctx), 0);
+  const again = own.buys.length > 0;
+  const before = own.purseNext;
   own.buys = given.buys;
   own.terms[TERM_PURSE_STEP] = given.terms[TERM_PURSE_STEP] as number;
   own.terms[TERM_PURSE_MOST] = given.terms[TERM_PURSE_MOST] as number;
-  own.purseNext = given.purseNext;
-  // They have arrived already: what they would have brought is with them.
-  if (v.turn === 0 && v.lastDay > 0 && v.stage !== VISIT_LEAVING) v.purse += own.purseNext;
-  ctx.events.push({ kind: "visitorsBuy", standing: v.turn === 0 && v.stage === VISIT_STANDING, store: v.storePlusOne - 1, purse: own.purseNext });
+  const most = given.terms[TERM_PURSE_MOST] as number;
+  own.purseNext = before <= given.purseNext ? given.purseNext : before < most ? before : most;
+  // They have arrived already: what they would have brought more is with them.
+  if (v.turn === 0 && v.lastDay > 0 && v.stage !== VISIT_LEAVING && own.purseNext > before) v.purse += own.purseNext - before;
+  ctx.events.push({ kind: "visitorsBuy", standing: v.turn === 0 && v.stage === VISIT_STANDING, store: v.storePlusOne - 1, purse: own.purseNext, again });
   return null;
 }
 
@@ -559,7 +566,7 @@ export function offerOf(ctx: SimContext): VisitorOffer {
     const carried = !food && keepsOne(ctx, (kind) => acceptsCategory(kind.vendor?.sells ?? [], content.goods[good]?.category));
     sells.push({
       good, price: wanted[k + 1] as number, food, inStore: at[0] + at[1] + at[2], at, carried, forOrder: state.orderGoods[good] === 1 && hasStoreFor(ctx, good),
-      eaten: ((eats + each - 1) / each) | 0, homes: carried ? homesLack(ctx, good) : 0, goal: wantedByGoals(ctx, good), question: wantedByQuestion(ctx, good),
+      eaten: ((eats + each - 1) / each) | 0, beyond: food ? ((residents * (content.town?.saleReserveMonths ?? 0) + each - 1) / each) | 0 : 0, homes: carried ? homesLack(ctx, good) : 0, goal: wantedByGoals(ctx, good), question: wantedByQuestion(ctx, good),
     });
   }
   const buys: OfferBuy[] = [];
@@ -584,7 +591,7 @@ export function offerOf(ctx: SimContext): VisitorOffer {
 // -------------------------------------------------------------------------- the command
 
 const PROBLEMS = {
-  nothing: "reject.visitors.nothing", store: "reject.visitors.stores", load: "reject.visitors.load", room: "reject.visitors.room", theirPurse: "reject.visitors.theirPurse", ourPurse: "reject.visitors.ourPurse",
+  nothing: "reject.visitors.nothing", otherWay: "reject.visitors.otherWay", store: "reject.visitors.stores", load: "reject.visitors.load", room: "reject.visitors.room", theirPurse: "reject.visitors.theirPurse", ourPurse: "reject.visitors.ourPurse",
 } as const;
 
 /** The units of a command by row of the offer, or null when it names what is not traded. */

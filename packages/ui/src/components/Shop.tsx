@@ -6,7 +6,7 @@
 // button that closes the deal. Every number on it comes from `shop.ts`, which asks the core's own
 // rule. Nothing of the town changes before that button; a press beside the shop does nothing.
 //
-// A ROW: arrows for one and, where much can be traded, for ten; held down they repeat, slowly and
+// A ROW of a good of which there is none only says so. Any other: arrows for one and, where much can be traded, for ten; held down they repeat, slowly and
 // then faster. The amount can be typed. What holds a row stands under it as one sentence. For the
 // keyboard a row is ONE stop, the amount: left and right 1, Page Up and Page Down 10, Home none,
 // End all; the arrows are for a pointer and are no stops of their own.
@@ -21,7 +21,7 @@ import type { OfferSell, VisitorOffer } from "@rc/sim-core";
 import { closeDeal } from "../actions";
 import { guide, letter, setShopOpen, townLetter } from "../guidance";
 import {
-  buyNote, clearRow, dealNow, hasTens, offerNow, purseKey, sellNote, shopOpen, stepRow, STEP_TEN, takeAll, typeAmount, visitors, type RowNote, type ShopSide,
+  buyNote, clearRow, dealNow, hasTens, isEmptyRow, offerNow, purseKey, sellNote, sellOrder, shopOpen, stepRow, STEP_TEN, takeAll, typeAmount, visitors, type RowNote, type ShopSide,
 } from "../shop";
 import * as store from "../store";
 import { num, t, tp } from "../text/runtime";
@@ -128,9 +128,11 @@ interface RowProps {
   readonly why: string;
   readonly allKey: string;
   readonly note: RowNote | null;
+  /** There is none to trade: no arrows, no sum. */
+  readonly empty?: boolean;
 }
 
-function Row({ side, row, id, picture, name, price, why, allKey, note }: RowProps) {
+function Row({ side, row, id, picture, name, price, why, allKey, note, empty = false }: RowProps) {
   const quote = side === "sell" ? dealNow.value.sells[row] : dealNow.value.buys[row];
   if (quote === undefined) return null;
   const { units, most, all } = quote;
@@ -154,12 +156,12 @@ function Row({ side, row, id, picture, name, price, why, allKey, note }: RowProp
           <RingsGlyph />
         </span>
       </span>
-      <span class={styles.sum} data-value="sum" aria-hidden="true">
+      {empty ? null : <span class={styles.sum} data-value="sum" aria-hidden="true">
         {num(sum, { signed: true })}
         <RingsGlyph />
-      </span>
+      </span>}
       <span class={styles.why}>{why}</span>
-      <span class={styles.step}>
+      {empty ? null : <span class={styles.step}>
         {tens ? arrow(-STEP_TEN, "shop.less", <><TurnGlyph step={-1} />{ten}</>) : null}
         {arrow(-1, "shop.less", <TurnGlyph step={-1} />)}
         <input
@@ -187,7 +189,7 @@ function Row({ side, row, id, picture, name, price, why, allKey, note }: RowProp
         <button type="button" tabIndex={-1} class={`${plate.button} ${styles.arrow} ${styles.all}`} data-testid={`shop-${id}-all`} disabled={units === all} onClick={() => takeAll(side, row)}>
           {t(allKey)}
         </button>
-      </span>
+      </span>}
       {note === null ? null : (
         <span class={styles.note} data-testid={`shop-${id}-note`} data-tone={note.tone}>
           {note.tone === "plain" ? null : <WarnGlyph />}
@@ -200,7 +202,7 @@ function Row({ side, row, id, picture, name, price, why, allKey, note }: RowProp
 
 /** How much of a good there is and what the town needs of it: of household ware also where it lies (D_naveth_buys_wares). */
 function sellWhy(offer: VisitorOffer, sell: OfferSell): string {
-  if (sell.food) return t("shop.sell.why", { store: sell.inStore, eaten: sell.eaten });
+  if (sell.food) return t(sell.beyond > 0 && sell.inStore > 0 ? "shop.sell.why.beyond" : "shop.sell.why", { store: sell.inStore, eaten: sell.eaten, beyond: sell.beyond });
   const [yard, workshops, court] = sell.at;
   const places = [yard > 0 ? "yard" : "", workshops > 0 ? "workshop" : "", court > 0 ? "court" : ""].filter((place) => place !== "");
   const where = places.length === 3 ? "mixed" : places.join(".");
@@ -301,11 +303,11 @@ export function Shop() {
           {pays ? <div class={styles.side}>
             <h3 class={styles.sideName}>{t("shop.sell")}</h3>
             <ul class={styles.rows}>
-              {offer.sells.map((sell, row) => {
-                const good = sample.goods[row];
-                return good === undefined ? null : (
+              {sellOrder(offer).map((row) => {
+                const [sell, good] = [offer.sells[row], sample.goods[row]];
+                return sell === undefined || good === undefined ? null : (
                   <Row
-                    key={good.id} side="sell" row={row} id={good.id} name={t(good.nameKey)} price={sell.price} allKey="shop.all.sell" note={sellNote(offer, deal, row, good)}
+                    key={good.id} side="sell" row={row} id={good.id} name={t(good.nameKey)} price={sell.price} allKey="shop.all.sell" note={sellNote(offer, deal, row, good)} empty={isEmptyRow(offer, deal, row)}
                     why={sellWhy(offer, sell)}
                     picture={<Picture src={good.picture} class={styles.picture}><RingsGlyph /></Picture>}
                   />

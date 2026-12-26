@@ -101,7 +101,7 @@ describe("data set 2", () => {
   it("holds the rules of a town that pays its way and the six knots", () => {
     expect(set2.town).toMatchObject({
       riseDelayByTaxStep: [1, 1, 2, -1, -1], wagesForFilledJobsOnly: true, unpaidWagesMood: -12, seasonalHandsAreIdle: false,
-      sendAtPercent: 50, askAtPercent: 50, fullStoreMonths: 8, fullStoreFamilies: 1,
+      sendAtPercent: 50, askAtPercent: 50, fullStoreMonths: 8, fullStoreFamilies: 1, saleReserveMonths: 15,
     });
     expect(set2.town?.lentWhenNone.map((i) => set2.buildings[i]?.id).sort()).toEqual(["food_stall", "granary", "mender_yard", "reckoner_office", "steward_hall", "watch_post", "well"]);
     // A fed, employed, cared-for town at the default steps leaves room to feel a tax step.
@@ -124,7 +124,7 @@ describe("data set 2", () => {
     expect(m2?.allowedBuildings.map((i) => set2.buildings[i]?.id)).toEqual(expect.arrayContaining(["healer_hut", "mender_yard"]));
   });
 
-  it("compiles the caravan from Naveth: barley, twice a year from the second Sprout, the first sack a gift, and one purse for baskets and pottery", () => {
+  it("compiles the caravan from Naveth: barley, twice a year from the second Sprout, the first sack a gift, and one purse for baskets, pottery and spare barley", () => {
     const { visitors } = set2.missions[0] ?? {};
     const month = (id: string): number => set2.calendar.months.findIndex((one) => one.id === id);
     const goodAt = (id: string): number => set2.goods.findIndex((good) => good.id === id);
@@ -132,11 +132,11 @@ describe("data set 2", () => {
     expect(visitors).toEqual({
       fromYear: 2, fromMonth: month("sprout"), months: [month("sprout"), month("thresh")], waitDays: 24, stayDays: 48, residents: 50,
       walker: set2.walkers.kinds.findIndex((kind) => kind.id === "naveth_carter"), purseFirst: 120, purseStep: 0, purseMost: 120,
-      buys: [{ good: goodAt("baskets"), price: 5 }, { good: goodAt("pottery"), price: 6 }],
+      buys: [{ good: goodAt("baskets"), price: 7 }, { good: goodAt("pottery"), price: 8 }, { good: barley, price: 3 }],
       wares: [{ kind: "good", price: 4, good: barley, residents: 0, mood: 0, days: 0, load: 60, gift: 20 }],
     });
-    // The yearly order stays the better customer (D_naveth_buys_wares).
-    for (const { good, price } of visitors?.buys ?? []) expect(price * 100).toBeLessThan((set2.goods[good]?.basePrice ?? 0) * (set2.missions[0]?.wareOrder?.pricePercent ?? 0));
+    // The yearly order stays the better customer (D_naveth_buys_wares), and barley costs more than it brings (D_fair_caravan_prices).
+    for (const { good, price } of visitors?.buys ?? []) if (good === barley) expect(price).toBeLessThan(visitors?.wares[0]?.price ?? 0); else expect(price * 100).toBeLessThan((set2.goods[good]?.basePrice ?? 0) * (set2.missions[0]?.wareOrder?.pricePercent ?? 0));
     // Dearer than the drover pays for it. Soku Bend pays as much in Naveth, but no town deals with both.
     expect(base.missions[0]?.visitors?.buys.find((row) => row.good === barley)?.price).toBeLessThan(4);
   });

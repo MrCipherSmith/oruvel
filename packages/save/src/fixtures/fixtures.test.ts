@@ -248,7 +248,7 @@ describe("save fixtures", () => {
     sim.enqueue({ kind: "letVisitorsBuy" });
     expect(sim.applyCommands().rejected).toEqual([]);
     // What the town paid for the 15 of barley is in it as well.
-    expect(sim.view.mission.visitors()?.offer).toMatchObject({ theirs: 120 + 15 * 4, sells: [{ price: 5 }, { price: 6 }] });
+    expect(sim.view.mission.visitors()?.offer).toMatchObject({ theirs: 120 + 15 * 4, sells: [{ price: 7 }, { price: 8 }, { price: 3 }] });
     const again = loadSim(own, sim.serialize());
     for (const one of [sim, again]) for (let i = 0; i < 2000; i++) one.step();
     expect(again.hash()).toBe(sim.hash());

@@ -480,3 +480,8 @@ This repository starts from one commit, so the earlier steps are listed here onc
   four walkers of mission 2 are still drawn in plain clothes and have no portrait. Tests that write temporary folders remove them, also after a failure. The settler sums the town once while nothing
   changes; his towns are the same, and the test of mission 2's crown takes half the processor time.
 - The guests from far lands are merged and live. On the live site each of the three peoples was opened in a phone's window and one choice of each was taken, without an error. In progress: prices and barley at Naveth's caravan, messages into the bell, the way out of debt in mission 2, a level as a folder.
+- Fairer prices and grain for Naveth's caravan on `feat/fair-caravan-prices` (`D_fair_caravan_prices`, FR-TRAD-13), after two questions of the owner: baskets
+  bring 7, pottery 8, and spare barley is bought at 3. "All" keeps the bread until the next harvest and for 15 months more: the reckoning of mission 1 starved
+  towns that grow fast. Barley goes one way in a deal. Towns in progress get the new terms by `letVisitorsBuy`, also those that had the first ones; the save
+  version stays 17, and the golden replay of mission 2 changed by its data alone. Over 20 towns a plan the victories are not fewer, and more where a town lives in
+  debt; a town the owner sent comes out of its debt in two years by the button alone. The walk `pnpm shot --own-caravan` has a town that sells grain.

@@ -199,9 +199,9 @@ export interface AdmitVisitorsCommand {
 }
 
 /**
- * Lets the mission's own caravan buy in a town that was founded before it did (systems/mission/visitors.ts, "A
- * caravan that begins to buy"). The page gives it when it opens such a town; the goods, the prices and the purse are
- * this mission's own data. Accepted once.
+ * Lets the mission's own caravan buy on the terms of today in a town founded on others, or before it bought at all
+ * (systems/mission/visitors.ts, "A caravan that buys anew"). The page gives it when it opens such a town; the goods, the prices
+ * and the purse are this mission's own data. Refused when there is nothing to change.
  */
 export interface LetVisitorsBuyCommand {
   readonly kind: "letVisitorsBuy";
@@ -337,6 +337,7 @@ export const REJECT_REASONS = [
   "reject.visitors.nothing",
   "reject.visitors.stores",
   "reject.visitors.load",
+  "reject.visitors.otherWay",
   "reject.visitors.room",
   "reject.visitors.theirPurse",
   "reject.visitors.ourPurse",

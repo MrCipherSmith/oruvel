@@ -849,7 +849,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     for (const from of callersToAdmit(mission, cityView, await readWon(start.storage))) loop.enqueue({ kind: "admitVisitors", from });
   };
   void admitCallers().catch((error: unknown) => console.error(error));
-  // The caravan of this town may have been let in before it bought anything (D_naveth_buys_wares): it buys from now on, once.
+  // The town may have been founded before its caravan bought anything, or on other prices (D_naveth_buys_wares, D_fair_caravan_prices).
   if (cityView.mission.canLetBuy() === null) loop.enqueue({ kind: "letVisitorsBuy" });
   loop.onEvent("missionContinued", (event) => {
     if (event.choice !== "moveOn") void admitCallers().catch((error: unknown) => console.error(error));

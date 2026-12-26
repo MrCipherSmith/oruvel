@@ -821,7 +821,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     ...(caravan === null ? [] : walkerId(caravan.walker) === "naveth_carter" ? [caravanPage("treasury.caravan", caravan, "book.treasury.caravan.naveth", [
       line("book.treasury.caravan.naveth.1", { first: monthName(caravan.months[0] ?? -1), second: monthName(caravan.months.at(-1) ?? -1), year: caravan.fromYear, people: residents(caravan.residents) }),
       line("book.treasury.caravan.naveth.2", { days: days(caravan.stayDays) }), line("book.treasury.caravan.naveth.3"), line("book.treasury.caravan.naveth.4"),
-      line("book.treasury.caravan.naveth.5", { most: rings(caravan.purseMost) }), line("book.treasury.caravan.naveth.6"),
+      line("book.treasury.caravan.naveth.5", { most: rings(caravan.purseMost) }), line("book.treasury.caravan.naveth.6"), line("book.treasury.caravan.naveth.7"),
     ])] : [caravanPage("treasury.caravan", caravan, "book.treasury.caravan", [
       taken.length === 0 ? line("book.treasury.caravan.1", { first: monthName(caravan.fromMonth), year: caravan.fromYear, people: residents(caravan.residents) })
         : line("book.treasury.caravan.1.shared", { month: monthName(caravan.months.find((month) => !taken.includes(month)) ?? -1), people: residents(caravan.residents) }),

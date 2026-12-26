@@ -1154,3 +1154,40 @@
   - **The first child born in the town** gets a name the player chooses; not asked in the dialog, taken as proposed.
   - **It comes with a yearly question of the Council** about homes for the young: the trial showed that without it the rule changes little that a player does.
   - Order of work: after the Keepers' first delivery (save version 18); this one takes the next version.
+- **D_fair_caravan_prices** (2026-12-26, branch `feat/fair-caravan-prices`), after the owner played `D_naveth_buys_wares` and asked two things: whether a basket should bring one ring more than barley costs, and why a town that grows barley cannot sell it. Changes the prices of that entry and widens FR-TRAD-13; no new save version. The reasons of the numbers are in `data-reasons.md`.
+  - **The terms.** Naveth's caravan pays 7 for baskets (5 before), 8 for pottery (6 before) and 3 for barley, which it sells at 4. The purse stays at 120 rings a visit for everything. The yearly order pays 8 and 9.6 and stays the better customer. A hand grows about 24 barley a year and makes about 12 baskets, so at 5 a basket was worth less than the grain not grown for it.
+  - **The story, one sentence.** Naveth has grain enough of its own; this barley goes on to places where nothing grows.
+  - **"All" keeps more bread than in mission 1**: what the town eats until the next harvest and 15 months beyond it (`saleReserveMonths` in `town-rules.json`; mission 1 has no such rules and keeps its reckoning). This departs from the task, which asked for mission 1's reckoning, because that one starved towns. A town of 90 residents sold 40 sacks after its second harvest and had 230 residents a year later. With the highest tax, 20 towns, months of hunger: nothing kept beyond the harvest 54, 10 months 26, **15 months 10**, 20 months 21; on the terms before 18. With 10 months one town sold 80 sacks by the button, met a Low flood and died; those sacks would have carried it. With 20 months 17 towns won, with 15 all 20. The number was chosen on seeds 1 to 20; on seeds 21 to 30 it held (8 won and 4 months of hunger, before 6 and 6). The row names both parts, and below them it says which one a sale touches.
+  - **Barley goes one way in a deal.** It has a row among our goods and a row among theirs. While one is used the other is shut and says why; a command with both is refused (`reject.visitors.otherWay`). Set aside: one row that goes both ways, because it has two prices, two limits and two reasons, and a minus sign would have to say which one holds.
+  - **On a phone** a good of which there is none is a row of words without arrows, and stands below the goods there are. So at 360x740 the row that can be used is the first one seen. The long word on the button of the row that buys takes two lines in the upright arrangement; it was cut off there before.
+  - **Towns in progress.** `letVisitorsBuy` is accepted whenever goods, prices or purse of the town's own caravan differ from the mission's data, and refused when they are equal, so it cannot repeat itself. It serves towns that never bought, towns that took the first terms by it, and towns founded with them. A purse that had grown stays grown, and a caravan standing there is given only what its purse grows by, never a second purse. The Herald tells a town that knew the old prices that the caravan pays more and takes spare barley: once, as news.
+  - **The golden replay of mission 2 changed by data alone**: founded on the old terms, all 19 checkpoints and the end give the old hashes (`tests/replays/README.md`).
+  - **A town the owner sent**, opened with the new rule and left as it is except for pressing "All" at each visit: 17 baskets at the first visit bring it from -300 to -181 (its 7 other baskets and 23 sacks follow at the next), and with 40 sacks a visit after that it is out of debt at the fourth visit, in Thresh of year 6, and holds 241 rings a year later. On the terms before it was back at -300 after about two years.
+  - **Runs of the scripted settler**, seeds 1 to 20, at most 10 years, ended by the victory. "Before" is 5 and 6 without barley; "ware" is 7 and 8 without barley; "All" is what is built, with the button pressed at each visit; "every sack" sells ware by the button and then all the barley the purse pays for, past every warning. "Before" was measured anew and differs from the table of `D_naveth_buys_wares`, whose towns had no guests from far lands yet.
+
+    | Plan | Caravan | Won | Lost | Median day (latest) | Months of hunger, all towns (towns) | Months in debt, all towns | From the order, mean | From the caravan, mean |
+    |---|---|---|---|---|---|---|---|---|
+    | shipped | before | 18 | 1 | 1,417 (1,815) | 17 (4) | 370 | 794 | 380 |
+    | shipped | ware | 18 | 2 | 1,429 (1,740) | 23 (3) | 341 | 875 | 381 |
+    | shipped | **"All"** | 18 | 2 | 1,429 (1,740) | 23 (3) | 340 | 875 | 382 |
+    | shipped | every sack | 20 | 0 | 1,322 (1,634) | 10 (5) | 261 | 791 | 890 |
+    | the highest tax | before | 13 | 1 | 1,872 (2,315) | 18 (4) | 711 | 829 | 456 |
+    | the highest tax | ware | 14 | 0 | 1,696 (2,064) | 13 (4) | 600 | 902 | 570 |
+    | the highest tax | **"All"** | 20 | 0 | 1,672 (2,304) | 10 (5) | 476 | 990 | 747 |
+    | the highest tax | every sack | 18 | 1 | 1,469 (1,958) | 43 (10) | 409 | 956 | 1,162 |
+    | every ring into lots | before | 4 | 2 | 2,124 (2,280) | 171 (20) | 1,707 | 147 | 222 |
+    | every ring into lots | ware | 4 | 2 | 2,040 (2,220) | 168 (20) | 1,691 | 125 | 271 |
+    | every ring into lots | **"All"** | 10 | 0 | 2,068 (2,280) | 134 (20) | 1,471 | 285 | 662 |
+    | every ring into lots | every sack | 17 | 0 | 2,002 (2,304) | 172 (19) | 1,115 | 599 | 1,362 |
+    | too few lots | before | 0 | 0 | - | 2 (1) | 325 | 490 | 825 |
+    | too few lots | ware | 0 | 0 | - | 0 (0) | 336 | 492 | 885 |
+    | too few lots | **"All"** | 0 | 0 | - | 0 (0) | 282 | 510 | 1,452 |
+    | too few lots | every sack | 0 | 1 | - | 14 (1) | 217 | 629 | 1,963 |
+    | the order is never answered | before | 19 | 1 | 1,394 (1,896) | 19 (3) | 321 | 0 | 966 |
+    | the order is never answered | **"All"** | 20 | 0 | 1,387 (1,953) | 6 (3) | 305 | 0 | 999 |
+
+  - **What they say.** The victories are not fewer on any plan and more on the two that live in debt: 20 for 13 with the highest tax, 10 for 4 with every ring in lots. The order brings no fewer rings on any plan played with it. Months in debt fall on every plan.
+  - **One bound is missed on the shipped plan**: 23 months of hunger to 17. No barley is part of it, for the runs without barley have the same 23. All six come to one town of twenty (seed 17), which lived in debt for 49 months before and is lost now, a little earlier; without it 14 months stand against 16. Over the four plans that answer the order the months of hunger fall from 208 to 167.
+  - **What is weak.** Whoever sells every sack by hand has more hunger on the four plans together (239 months to 167), and yet wins about 100 days sooner on the shipped plan and 17 towns for 10 with every ring in lots: the warning is right about the risk, and the gain is as real. Grain is now the steadiest thing to sell, so the caravan is less about the workshops than it was. A plan is 20 towns, and one lost town moves the hunger of a row by a dozen months.
+  - **Checked** in a browser: `pnpm shot --own-caravan`, now with a town in debt that has grain alone and was founded on the first terms, at 1280x800, 402x874, 360x740 and 826x378, in both languages.
+  - **Not verified.** No person has played it; no real phone. The new lines of the Herald have no voice.

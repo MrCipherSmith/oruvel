@@ -91,7 +91,7 @@ import { lacksNow, needWords } from "../guide/needWords";
 import { spoilerOf } from "../guide/spoils";
 import { signKinds } from "../guide/signWords";
 import { afterKey, arrivedKey, leftKey } from "../guide/guests";
-import { callerOf } from "../guide/visitors";
+import { callerBy, callerOf } from "../guide/visitors";
 import type { HomeTown } from "./homeLines";
 import { createGroundwater, freeRoom, harvestMonthKey, houseSupply, span, storesFood, townFacts, waterReach } from "../guide/townFacts";
 import { WANT_LACKS, whatIsMissing } from "../lost/missing";
@@ -600,13 +600,15 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           const visit = view.mission.visitors();
           // Whoever brings bread says first whether the town needs any: nobody has to open the shop out of duty.
           const bread = visit?.offer?.buys.find((ware) => ware.ware === "good");
-          // The other way round where they come for ours: is there any to spare?
           const { offer } = visit ?? {};
-          const spare = offer != null && quoteDeal(offer, [], []).sells.some((sell) => sell.all > 0);
-          const state = caller === "" ? "" : caller === ".soku" ? (spare ? ".spare" : ".none") : event.gift > 0 ? ".gift" : (bread?.need ?? 0) > 0 ? ".need" : ".enough";
-          // Household ware they would buy: said when there is some to spare, and in a town in debt when there is any (D_naveth_buys_wares).
-          const ready = offer != null && offer.sells.some((sell) => !sell.food && sell.inStore > 0);
-          const wares = caller !== ".naveth" ? null : ready && offer.ours < 0 ? "herald.caravan.wares.debt" : ready && spare ? "herald.caravan.wares.spare" : null;
+          // What they would buy: household ware when there is some to spare, and in a town in debt when there is any (D_naveth_buys_wares). Grain
+          // when there is some to spare, in debt when there is more than the town eats until the harvest: nobody is told to sell the bread they will miss (D_fair_caravan_prices).
+          const free = offer == null ? [] : quoteDeal(offer, [], []).sells.map((sell) => sell.all > 0);
+          const state = caller === "" ? "" : caller === ".soku" ? (free.some(Boolean) ? ".spare" : ".none") : event.gift > 0 ? ".gift" : (bread?.need ?? 0) > 0 ? ".need" : ".enough";
+          const debt = (offer?.ours ?? 0) < 0;
+          const ready = offer?.sells.some((sell, i) => !sell.food && (free[i] === true || (debt && sell.inStore > 0))) === true;
+          const grain = offer?.sells.some((sell, i) => sell.food && (free[i] === true || (debt && sell.inStore > sell.eaten))) === true;
+          const wares = caller !== ".naveth" || !(ready || grain) ? null : `herald.caravan.${ready ? (grain ? "both" : "wares") : "grain"}.${debt ? "debt" : "spare"}`;
           out.push(withPlace({
             topic: "caravan.here", severity: "notice", textKey: `herald.caravan.here${caller}`, adviceKey: `herald.caravan.here${caller}.advice${state}${wares === null ? "" : ".wares"}`,
             adviceParams: {
@@ -624,9 +626,12 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           break;
         }
         case "visitorsBuy": {
+          // These lines are about Naveth's caravan; no other has changed its terms yet.
+          if (callerBy(content, view.mission.callers()[0]?.walkerKind ?? -1).words !== ".naveth") break;
+          const key = event.again ? "herald.caravan.buys.again" : "herald.caravan.buys";
           const [first, second] = (view.mission.callers()[0]?.months ?? []).map((index): TextParam => ({ key: content.calendar.months[index]?.nameKey ?? "book.val.none" }));
           const card = {
-            topic: "caravan.buys", severity: "notice" as const, textKey: "herald.caravan.buys", adviceKey: event.standing ? "herald.caravan.buys.advice.here" : "herald.caravan.buys.advice",
+            topic: "caravan.buys", severity: "notice" as const, textKey: key, adviceKey: event.standing ? `${key}.advice.here` : `${key}.advice`,
             adviceParams: { purse: event.purse, first: first ?? "", second: second ?? "" },
           };
           out.push(event.standing ? withPlace(card, placeOfId(event.store)) : card);
