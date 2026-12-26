@@ -9,10 +9,12 @@
 //   own-debt.json      the same moment in a town with its purse at the limit of its debt, 24 baskets at the weaver's and
 //                      neither a goods yard nor a trading court, founded before the caravan bought anything
 //                      (D_naveth_buys_wares). Set by hand as well: the purse, the ware, and the terms of that time
+//   own-grain.json     the same town in debt with no ware at all, but a granary full of barley, founded on the caravan's
+//                      first prices (D_fair_caravan_prices). Set by hand in the same way
 //   own-leaving.json   the last evening of a visit
 //   own-bought.rcsave  a visit after a purchase, for `pnpm --filter @rc/save fixture mission-2 --from`
 //
-// All but these two towns are played by ordinary commands in the real core, without developer commands.
+// All but these three towns are played by ordinary commands in the real core, without developer commands.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -54,8 +56,8 @@ function starved(from: SaveDoc): SaveDoc {
   return doc;
 }
 
-/** The town in debt, whose only ware lies in a workshop. */
-function owing(from: SaveDoc): SaveDoc {
+/** The town in debt: its only ware lies in a workshop ("ware"), or it has grain and nothing else ("grain"). */
+function owing(from: SaveDoc, has: "ware" | "grain"): SaveDoc {
   const town = loadSim(content, from);
   const { buildings } = town.view;
   const kindAt = (i: number): string => content.buildings[buildings.kind[i] ?? -1]?.id ?? "";
@@ -70,10 +72,14 @@ function owing(from: SaveDoc): SaveDoc {
   const doc = town.serialize();
   const cells = doc.stores.stock;
   const [baskets, pottery] = ["baskets", "pottery"].map((id) => content.goods.findIndex((good) => good.id === id)) as [number, number];
+  const barley = content.goods.findIndex((good) => good.id === "barley");
+  const granary = slots.find((i) => kindAt(i) === "granary");
+  if (granary === undefined) throw new Error("the town has no granary");
   const inHouse = new Set(slots.filter((i) => (buildings.residents[i] ?? 0) > 0));
   const rows = Array.from(cells.slots, (slot, i) => [slot, cells.columns[i], cells.values[i]] as [number, number, number])
-    .filter(([slot, good]) => inHouse.has(slot) || (good !== baskets && good !== pottery));
-  rows.push([weaver, baskets, 24]);
+    .filter(([slot, good]) => (inHouse.has(slot) || (good !== baskets && good !== pottery)) && !(has === "grain" && slot === granary));
+  if (has === "ware") rows.push([weaver, baskets, 24]);
+  else rows.push([granary, barley, content.buildings.find((kind) => kind.id === "granary")?.storage?.capacity ?? 0]);
   rows.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   cells.slots = Int32Array.from(rows, (row) => row[0]);
   cells.columns = Uint8Array.from(rows, (row) => row[1]);
@@ -82,6 +88,10 @@ function owing(from: SaveDoc): SaveDoc {
   doc.city.funds = mission.debtLimit;
   const [own] = doc.systems.visitors.callers;
   if (own === undefined) throw new Error("nobody calls on the town");
+  if (has === "grain") {
+    own.buys = Int32Array.of(baskets, 5, pottery, 6);
+    return doc;
+  }
   own.buys = own.buys.slice(0, 0);
   own.purseNext = 0;
   own.terms[TERM_PURSE_MOST] = 0;
@@ -92,7 +102,7 @@ function owing(from: SaveDoc): SaveDoc {
 const sim = createSim(content, map, mission, seed);
 const { view } = sim;
 const settler = createSettler(content, mission, { ...world.plan, trade: "off" }, seed);
-const found: { coming?: Kept | undefined; hungry?: Kept | undefined; debt?: Kept | undefined; leaving?: Kept | undefined; bought?: Kept | undefined } = {};
+const found: { coming?: Kept | undefined; hungry?: Kept | undefined; debt?: Kept | undefined; grain?: Kept | undefined; leaving?: Kept | undefined; bought?: Kept | undefined } = {};
 const now = (): Kept => ({ doc: sim.serialize(), population: view.city().population, calendar: view.date() });
 let visits = 0;
 /** The town every few ticks, the last few of them. */
@@ -119,12 +129,13 @@ for (let tick = 0; tick < ticks && (found.hungry === undefined || found.leaving 
       if ((offer?.ours ?? 0) >= BOUGHT * (offer?.buys[0]?.price ?? 0) && (offer?.buys[0]?.room ?? 0) >= BOUGHT) found.bought ??= now();
       // The visit of Sprout in the third year: far from a harvest, and a town that is rebuilt from its rings.
       if (visits === 3) found.hungry = kept[0] === undefined ? undefined : { ...kept[0], doc: starved(kept[0].doc) };
-      if (visits === 3) found.debt = kept[0] === undefined ? undefined : { ...kept[0], doc: owing(kept[0].doc) };
+      if (visits === 3) found.debt = kept[0] === undefined ? undefined : { ...kept[0], doc: owing(kept[0].doc, "ware") };
+      if (visits === 3) found.grain = kept[0] === undefined ? undefined : { ...kept[0], doc: owing(kept[0].doc, "grain") };
     }
     if (event.kind === "visitorsLeft" && event.reason === "time") found.leaving ??= kept[0];
   }
 }
-for (const name of ["coming", "hungry", "debt", "leaving"] as const) {
+for (const name of ["coming", "hungry", "debt", "grain", "leaving"] as const) {
   const town = found[name];
   if (town === undefined) throw new Error(`seed ${String(seed)}: no town "${name}" in ${String(YEARS)} years`);
   const seen = loadSim(content, town.doc).view;

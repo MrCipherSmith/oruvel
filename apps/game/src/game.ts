@@ -27,6 +27,7 @@ import {
 import { browserClock, browserFrames, createGameLoop, createSimBridge } from "./loop";
 import { loadMission } from "./mission";
 import type { MusicDebug } from "./music/music";
+import { askForModelsAgain } from "./modelsAgain";
 import { createTownMood, type TownMood } from "./music/townMood";
 import { showNotice, type NoticeAction } from "./notice";
 import { createTownEnding, type EndingState } from "./lost/ending"; // a lost town
@@ -257,6 +258,10 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     window.addEventListener(sign, touched, { capture: true, passive: true });
   }
   document.addEventListener("visibilitychange", touched);
+  // A model that got lost on the way is a plain box until it comes (D_models_try_again).
+  const modelsNow = askForModelsAgain(kit, () => { view.modelsArrived(); touched(); }, (call, seconds) => { window.setTimeout(call, seconds * 1000); });
+  window.addEventListener("online", modelsNow);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") modelsNow(); });
   settings.onChange(() => {
     const next = settings.quality;
     if (next.pixelRatio !== quality.pixelRatio || next.lightFires !== quality.lightFires || next.simplePeopleBelow !== quality.simplePeopleBelow) {
@@ -849,7 +854,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     for (const from of callersToAdmit(mission, cityView, await readWon(start.storage))) loop.enqueue({ kind: "admitVisitors", from });
   };
   void admitCallers().catch((error: unknown) => console.error(error));
-  // The caravan of this town may have been let in before it bought anything (D_naveth_buys_wares): it buys from now on, once.
+  // The town may have been founded before its caravan bought anything, or on other prices (D_naveth_buys_wares, D_fair_caravan_prices).
   if (cityView.mission.canLetBuy() === null) loop.enqueue({ kind: "letVisitorsBuy" });
   loop.onEvent("missionContinued", (event) => {
     if (event.choice !== "moveOn") void admitCallers().catch((error: unknown) => console.error(error));

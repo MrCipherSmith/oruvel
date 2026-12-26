@@ -41,7 +41,8 @@ import { GameMenu, MenuButton, NewVersionCard, SaveNotice, SlowOffer } from "./G
 import { GoalPills } from "./GoalPills";
 import { SignLabel } from "./SignLabel";
 import { Guide, GuideChip, GuidePill, LetterChip, PlaceLabel } from "./Guide"; // guidance
-import { Announcer, HeraldBell, HeraldCards, HeraldLog } from "./Herald"; // guidance
+import { Announcer, HeraldCard } from "./Herald"; // guidance
+import { HeraldBell, HeraldLog } from "./HeraldLog"; // guidance
 import { HintCard } from "./HintCard";
 import { Inspector } from "./Inspector";
 import { MissionLetter } from "./MissionLetter"; // guidance
@@ -64,7 +65,7 @@ import { TownLetter } from "./TownLetter"; // guidance
 import { VictoryCard } from "./VictoryCard";
 import { VoiceControl, VoiceStrip } from "./Voice"; // voice
 import { logOpen } from "../guidance"; // guidance
-import { sheetOpen } from "../newsNow";
+import { cardStands, sheetOpen } from "../newsNow";
 import { overview } from "../overview";
 import * as store from "../store";
 import { councilShown, town } from "../town";
@@ -133,9 +134,11 @@ const chainOnMap = (): boolean => (overview.value?.chain ?? null) !== null;
 
 function WideShell() {
   const { corner, bottom } = useStillCorner();
+  // In a small window the plates around a card make room for it while it stands.
+  const card = cardStands.value ? { "data-card": "yes" } : {};
   return (
     <>
-      <div class={styles.top} {...(town.value === null ? {} : { "data-town": "yes" })}>
+      <div class={styles.top} {...card} {...(town.value === null ? {} : { "data-town": "yes" })}>
         <div class={styles.start}>
           <PanelBoundary panel="status">
             <StatusCluster />
@@ -171,10 +174,10 @@ function WideShell() {
       </div>
       <div class={styles.side} {...(town.value === null ? {} : { "data-town": "yes" })}>
         {/* The lower left: the overview of the valley, and above it (in a low window: beside it) the Herald's cards. */}
-        <div ref={corner} class={styles.sideStart}>
-          {/* guidance: Herald cards at the lower left, the log above the inspector */}
+        <div ref={corner} class={styles.sideStart} {...card} {...(store.openCategory.value === null ? {} : { "data-tray": "yes" })}>
+          {/* guidance: the Herald's card at the lower left, the log above the inspector */}
           <PanelBoundary panel="herald">
-            <HeraldCards />
+            <HeraldCard />
           </PanelBoundary>
           <PanelBoundary panel="overview">
             <Overview />

@@ -17,6 +17,8 @@ import { readWareOrder } from "../systems/mission/order";
 import { QUESTION_FIELDS, readCouncilQuestions } from "../systems/mission/question";
 import { readCouncilSteps } from "../systems/mission/steps";
 import { readGuests } from "../systems/mission/guest-state";
+import { readFamilies } from "../systems/families/family-state";
+import { readKeepers } from "../systems/keepers/keeper-state";
 import { readVisitors } from "../systems/mission/visitor-state";
 import { readFamilyWave } from "../systems/mission/wave";
 import { createDerived, rebuildDerivedLayers } from "./derived";
@@ -204,6 +206,8 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     orderGoods: order.goods,
     visitors,
     guests: readGuests(content, mission, visitors),
+    keepers: readKeepers(content, mission),
+    families: readFamilies(content, mission, seed | 0, INITIAL_STORE_CAPACITY),
     rng: createRngState(seed | 0),
     grid,
     buildings: createBuildingStore(INITIAL_STORE_CAPACITY),

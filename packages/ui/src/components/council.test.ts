@@ -148,6 +148,26 @@ describe("the overview of the town", () => {
     expect(text(id("council"))).toContain("Городу меньше года");
     expect(takeMissingKeys()).toEqual([]);
   });
+
+  it("offers that the town raises its own, says what it asks, and shows the ages after the yes (D_families_and_ages)", () => {
+    show(mockTown());
+    act(() => openCouncil("overview"));
+    expect(root.querySelector(id("families-offer"))).toBeNull();
+    show(mockTown({ overview: mockOverview({ families: { stage: "open", won: true } }) }));
+    expect(text(id("families-offer"))).toContain("Город стоит крепко");
+    expect(text(id("families-offer"))).toContain("не отменить");
+    click("families-raise");
+    expect(bridge.commands.at(-1)).toEqual({ kind: "raiseFamilies" });
+    // An old town that was not won is not told that it stands firm.
+    show(mockTown({ overview: mockOverview({ families: { stage: "open", won: false } }) }));
+    expect(text(id("families-offer"))).not.toContain("крепко");
+    show(mockTown({ overview: mockOverview({ families: { stage: "on", children: 136, grown: 473, old: 120, seekers: 0 } }) }));
+    expect(root.querySelector(id("families-offer"))).toBeNull();
+    expect(text(id("families-ages"))).toBe("Дети136Взрослые473Пожилые120");
+    show(mockTown({ overview: mockOverview({ families: { stage: "on", children: 136, grown: 473, old: 120, seekers: 23 } }) }));
+    expect(text('[data-fact="seekers"]')).toBe("Ищут свой дом23");
+    expect(takeMissingKeys()).toEqual([]);
+  });
 });
 
 describe("the stores", () => {

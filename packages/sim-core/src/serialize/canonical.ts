@@ -1,7 +1,7 @@
 // The canonical walk over the state for hashing. It visits exactly the fields that
 // `encode.ts` writes into a SaveDoc, in the same order and from the same lists
 // (CITY_SCALAR_NAMES, the undo pieces, the fresh road tiles, flood weights, the two ledger years, the
-// mission's allowed kinds, the order and the switches of the sectors, goals, paid steps and questions, the annals, the book of goods, the knots, the terms of the order, the visitors, the guests, RNG words, GRID_LAYER_NAMES,
+// mission's allowed kinds, the order and the switches of the sectors, goals, paid steps and questions, the annals, the book of goods, the knots, the terms of the order, the visitors, the guests, the Keepers, the families, RNG words, GRID_LAYER_NAMES,
 // *_COLUMN_NAMES, the pending commands, the path queue, the side stores: goods held, policies, service
 // timers, routes, traces), so
 // "the hash of the state" and "the hash of the canonical serialisation" are the same
@@ -20,6 +20,8 @@ import { CITY_SCALAR_NAMES } from "../kernel/state";
 import { PATH_QUEUE_COLUMN_NAMES } from "../routing/queue";
 import type { SimState } from "../kernel/state";
 import { hashGuests } from "../systems/mission/guest-state";
+import { hashFamilies } from "../systems/families/family-state";
+import { hashKeepers } from "../systems/keepers/keeper-state";
 import { hashVisitors } from "../systems/mission/visitor-state";
 
 function hashStore(h: number, store: SlotStore, columnNames: readonly string[]): number {
@@ -81,6 +83,9 @@ export function hashCommand(h: number, command: Command): number {
     case "switchSector":
       h = hashString(h, command.sector);
       return hashInt(h, command.on ? 1 : 0);
+    case "setOffering":
+      h = hashString(h, command.keeper);
+      return hashInt(h, command.on ? 1 : 0);
     case "switchBuilding":
       h = hashInt(h, command.x);
       h = hashInt(h, command.y);
@@ -105,6 +110,7 @@ export function hashCommand(h: number, command: Command): number {
     case "admitVisitors":
       return hashString(h, command.from);
     case "letVisitorsBuy":
+    case "raiseFamilies":
       return h;
     case "answerGuests":
       return hashInt(h, command.choice);
@@ -157,7 +163,8 @@ export function hashState(state: SimState): number {
   h = hashInt(h, state.orderTerms.length);
   h = hashArray(h, state.orderTerms, state.orderTerms.length);
   h = hashArray(h, state.orderGoods, state.orderGoods.length);
-  h = hashGuests(hashVisitors(h, state.visitors), state.guests);
+  h = hashKeepers(hashGuests(hashVisitors(h, state.visitors), state.guests), state.keepers);
+  h = hashFamilies(h, state.families, state.buildings.highWater);
   h = hashArray(h, state.rng, state.rng.length);
   h = hashInt(h, state.grid.width);
   h = hashInt(h, state.grid.height);

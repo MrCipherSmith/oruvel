@@ -18,8 +18,10 @@
 //   labour_in_balance  unemployed people and open jobs both stay within the lines at which the
 //                      Hands page warns (data/labour.json);
 //   years_in_gain      so many whole years ended with more in the purse than they began with. A
-//                      year is whole when the town stood at its first day.
-// The third and the last are read from the annals, so nothing else is kept for them.
+//                      year is whole when the town stood at its first day;
+//   keepers_heard      every Keeper who has arrived has asked at least once in this town and has so many cords.
+//                      The value is the number of them who have, the bound the number who have arrived.
+// The third and the sixth are read from the annals, so nothing else is kept for them.
 //
 // The same function answers the view, so the page, the check and the goal say one thing: what
 // holds a knot loose, the live value against its bound, and a house to go and see.
@@ -31,6 +33,7 @@ import type { SimContext } from "../../kernel/state";
 import { emptyCensus, larderHasFood, takeCensus } from "../city/census";
 import type { Census } from "../city/census";
 import { houseWater, kindOf } from "../city/rules";
+import type { KeeperRow } from "../keepers/keeper-state";
 import { monthsAllFed, yearsInGain } from "./annals";
 import { MISSION_LOST, MISSION_MOVED_ON, unitsInStores } from "./mission";
 
@@ -50,11 +53,14 @@ export type KnotHold =
   | "unemployed"
   | "openJobs"
   /** Too few whole years with a gain. */
-  | "gain";
+  | "gain"
+  /** A Keeper has not asked yet / has too few cords. */
+  | "notAsked"
+  | "cords";
 
 export interface KnotStand {
   readonly holds: boolean;
-  /** The live value and its bound: percent, months or years. At least the bound is asked for, at most it for "labour_in_balance". */
+  /** The live value and its bound: percent, months, years or Keepers. At least the bound is asked for, at most it for "labour_in_balance". */
   readonly value: number;
   readonly bound: number;
   /** Null while the condition holds. */
@@ -116,6 +122,19 @@ function balance(ctx: SimContext, town: Census): KnotStand {
   return { holds: true, value: idle, bound: unemploymentWarnPercent, hold: null, house: -1 };
 }
 
+/** The Keepers who have arrived: how many have asked and have `cords`; what holds the first of the others. */
+function heard(rows: readonly KeeperRow[], cords: number): KnotStand {
+  let count = 0;
+  let hold: KnotHold = "notAsked";
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const { asked, bond } = rows[i] as KeeperRow;
+    if (asked > 0 && bond >= cords) count++;
+    else hold = asked === 0 ? "notAsked" : "cords";
+  }
+  // Where nobody has arrived there is nobody to be heard by.
+  return atLeast(count, rows.length === 0 ? 1 : rows.length, hold);
+}
+
 /** How a knot of the content stands now, whether or not the mission has it. */
 export function knotStand(ctx: SimContext, knot: number): KnotStand {
   const { content, state } = ctx;
@@ -147,6 +166,8 @@ export function knotStand(ctx: SimContext, knot: number): KnotStand {
       return town.residents === 0 ? { ...NOBODY, bound: content.labour.unemploymentWarnPercent } : balance(ctx, town);
     case "years_in_gain":
       return atLeast(yearsInGain(ctx, condition.years), condition.years, "gain");
+    case "keepers_heard":
+      return town.residents === 0 ? { ...NOBODY, bound: state.keepers.length } : heard(state.keepers, condition.cords);
   }
 }
 

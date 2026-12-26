@@ -1,0 +1,19 @@
+{
+  "service.worship_ummelu.name": "Почитание Уммелу",
+  "service.worship_kesti.name": "Почитание Кести",
+  "building.shrine_ummelu.name": "Святилище Уммелу",
+  "building.shrine_kesti.name": "Святилище Кести",
+  "walker.shrine_keeper.name": "Служитель",
+  "keeper.ummelu.name": "Уммелу",
+  "keeper.kesti.name": "Кести",
+  "building.shrine_ummelu.purpose": "Служитель обходит дома и помнит о большой воде",
+  "building.shrine_kesti.purpose": "Служитель обходит дома и помнит о зелени и очаге",
+  "reject.keepers.notHere": "Этот Хранитель ещё не пришёл в город",
+  "knot.heard.name": "Услышаны",
+  "council.ask.heard": "Каждый Хранитель уже спрашивал город, и узелков у него не меньше {cords}.",
+  "council.now.heard": "Сейчас это так у {value} из {target}.",
+  "council.figure.heard": "{value} / {target}",
+  "council.help.heard.notAsked": "Постройте святилище каждому Хранителю и дождитесь его дня.",
+  "council.help.heard.cords": "Два «да» в день Хранителя завязывают узелок.",
+  "book.val.knot.heard": "каждый Хранитель уже спрашивал, узелков не меньше {cords}"
+}

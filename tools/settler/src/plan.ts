@@ -64,6 +64,13 @@ export interface SettlerPlan {
     readonly moreRoads?: readonly number[];
     /** How far those reach into the plain; absent: as far as the first. */
     readonly moreDepth?: number;
+    /**
+     * Each year, before the sowing, the plots a town can do without rest: those without which the stores and the plots that are sown
+     * still feed everybody until the harvest after next, and so many months more. Never more than half of them. Absent: all are sown.
+     */
+    readonly restAbove?: number;
+    /** A second kind of plot: once `from` plots stand, one of every `every` more is of it, `most` at the most. It counts as a plot everywhere else. */
+    readonly second?: { readonly building: string; readonly from: number; readonly every: number; readonly most: number };
   };
   readonly services: {
     readonly granaryResidentsEach: number;
@@ -92,6 +99,8 @@ export interface SettlerPlan {
   readonly tradeKeep?: number;
   /** The later mission whose town's caravan is admitted as soon as this one is won and governed on, as the page does when that mission is won too (D_soku_bend_caravan). Absent: nobody. */
   readonly admit?: string;
+  /** The town plays on after its victory, and with `true` it raises its own as soon as that is offered (D_families_and_ages). Absent: as before, and no offer is taken. */
+  readonly raise?: boolean;
   /**
    * Labour sectors that get their hands first, in this order, while the stores and the shops hold
    * at least so many units of a good, and those that do while they hold fewer. The sectors not
@@ -104,7 +113,10 @@ export interface SettlerPlan {
    * never more than `most`. Where each one goes follows from its kind: beside the ground its site
    * rule names, clear of the homes it would spoil, or on the civic strip.
    */
-  readonly chains?: readonly { readonly building: string; readonly atResidents: number; readonly residentsEach: number; readonly most: number }[];
+  readonly chains?: readonly { readonly building: string; readonly atResidents: number; readonly residentsEach: number; readonly most: number;
+    /** Bought only while so many rings are left in the purse afterwards, never on the Council's loan; nothing else waits for it. */
+    readonly keeps?: number;
+  }[];
   /**
    * The hall and the reckoners of a town that pays its own way (mission 2; decision D_m2_purse),
    * absent for a mission whose Council pays. The hall is built once so many live in the town,
@@ -133,6 +145,8 @@ export interface SettlerPlan {
     /** The goods the settler sends itself; absent: every good of the order. On the last day the stores send what is owed anyway. */
     readonly sends?: readonly string[];
   };
+  /** A sector whose buildings are built and then left: its switch goes off as soon as one of them stands, and nothing is gathered for a Keeper (D_keepers). */
+  readonly forsakes?: string;
   /** The tax step (index) set on the first day; absent: the default stays. */
   readonly taxStep?: number;
   /** Years of play after which it goes to the default step after all. Absent: it never does. */

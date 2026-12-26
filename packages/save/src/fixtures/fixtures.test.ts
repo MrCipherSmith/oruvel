@@ -248,7 +248,7 @@ describe("save fixtures", () => {
     sim.enqueue({ kind: "letVisitorsBuy" });
     expect(sim.applyCommands().rejected).toEqual([]);
     // What the town paid for the 15 of barley is in it as well.
-    expect(sim.view.mission.visitors()?.offer).toMatchObject({ theirs: 120 + 15 * 4, sells: [{ price: 5 }, { price: 6 }] });
+    expect(sim.view.mission.visitors()?.offer).toMatchObject({ theirs: 120 + 15 * 4, sells: [{ price: 7 }, { price: 8 }, { price: 3 }] });
     const again = loadSim(own, sim.serialize());
     for (const one of [sim, again]) for (let i = 0; i < 2000; i++) one.step();
     expect(again.hash()).toBe(sim.hash());
@@ -276,6 +276,18 @@ describe("save fixtures", () => {
     // A town without guests keeps an empty section.
     const { doc: plain } = must(await openForTools(read("v17-scripted-city.rcsave"), { compression }));
     expect([plain.systems.guests.peoples, plain.systems.guests.trees]).toEqual([[], []]);
+  });
+
+  it("the town of mission 2 uses what version 19 added: people of every age, children born here, and some who look for a home", async () => {
+    const file = read("v19-families-mission-2.rcsave");
+    const own = must(await contentOfFile(file, compression));
+    const { doc } = must(await openForTools(file, { compression }));
+    const { view } = loadSim(own, doc);
+    const families = view.families();
+    expect(families).toMatchObject({ stage: "on", sinceYear: 7, firstBorn: true });
+    expect((families?.children ?? 0) + (families?.grown ?? 0) + (families?.old ?? 0)).toBe(view.city().population);
+    expect(families?.seekers).toBeGreaterThan(0);
+    expect(view.mission.status).toBe("governing");
   });
 
   it("the check fails for a damaged file and for a city the core refuses", async () => {

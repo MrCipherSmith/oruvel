@@ -22,7 +22,7 @@ describe("the settler and the bread of a caravan", () => {
 });
 
 describe("the settler and the baskets a caravan buys (D_naveth_buys_wares)", () => {
-  const ware = { good: 1, price: 5, food: false, inStore: 40, at: [40, 0, 0], carried: true, homes: 30, forOrder: true, eaten: 0, goal: 0, question: 0 } as const;
+  const ware = { good: 1, price: 5, food: false, inStore: 40, at: [40, 0, 0], carried: true, homes: 30, forOrder: true, eaten: 0, beyond: 0, goal: 0, question: 0 } as const;
   const deal = (policy: TradePolicy, ours: number, inStore = 40) =>
     dealOfToday(GOODS, { mission: { visitors: () => ({ offer: { ...offer(ours, 25), theirs: 120, sells: [{ ...ware, inStore }] } }) } } as unknown as SimView, policy, 100);
 
@@ -32,5 +32,15 @@ describe("the settler and the baskets a caravan buys (D_naveth_buys_wares)", () 
     expect(deal("wares", 1000, 20)).toEqual({ kind: "tradeWithVisitors", sell: [], buy: [{ ware: "good", units: 25 }] });
     expect(deal("wares", -300, 20)).toBeNull();
     expect(deal("need", 1000)).toMatchObject({ sell: [] });
+  });
+
+  it("sells grain as \"all\" does or to the last sack, after the ware, and buys none back (D_fair_caravan_prices)", () => {
+    const grain = { ...ware, good: 0, price: 3, food: true, homes: 0, forOrder: false, eaten: 20, beyond: 5 } as const;
+    const both = (policy: TradePolicy, inStore: number) =>
+      dealOfToday(GOODS, { mission: { visitors: () => ({ offer: { ...offer(1000, 25), theirs: 120, sells: [{ ...grain, inStore }, ware] } }) } } as unknown as SimView, policy, 100);
+    const sold = (barley: number, baskets: number) => ({ kind: "tradeWithVisitors", sell: [{ good: "barley", units: barley }, { good: "baskets", units: baskets }], buy: [] });
+    expect((["wares", "grain", "strip"] as const).map((policy) => both(policy, 40))).toEqual([sold(15, 10), sold(23, 10), { ...sold(0, 24), sell: [{ good: "baskets", units: 24 }] }]);
+    const poor = (policy: TradePolicy) => dealOfToday(GOODS, { mission: { visitors: () => ({ offer: { ...offer(1000, 25), theirs: 0, sells: [{ ...grain, inStore: 40 }] } }) } } as unknown as SimView, policy, 100);
+    expect([poor("wares")?.kind, poor("grain")]).toEqual(["tradeWithVisitors", null]);
   });
 });

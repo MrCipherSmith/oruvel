@@ -1,0 +1,4 @@
+{
+  "_note": "The shrine-keeper (PRD 7.2 and 8.6; decision D_keepers): one walker for all Keepers, because what differs, the sign on the mast, follows from the shrine that sends them. They patrol like the healer and carry nothing that is counted.",
+  "kinds": [{ "id": "shrine_keeper", "nameKey": "walker.shrine_keeper.name", "behaviour": "patrol" }]
+}

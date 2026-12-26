@@ -8,7 +8,7 @@
 
 import type { AdviceFact, ContentDb, MissionSpec, TownSheetDef } from "@rc/content";
 import type { AnnalMonth, SimView } from "@rc/sim-core";
-import type { AdviceSample, GoalHoldSample, MoodReasonSample, ReasonLine, TextParams, TownOverviewSample, TownSample, TownYearRow } from "@rc/ui";
+import type { AdviceSample, FamiliesSample, GoalHoldSample, KnotSample, MoodReasonSample, ReasonLine, TextParams, TownOverviewSample, TownSample, TownYearRow } from "@rc/ui";
 
 import { hallWithoutHands } from "../guide/idleHall";
 import { stallGoods } from "../guide/townFacts";
@@ -110,6 +110,9 @@ export function createOverviewReader({ view, content, mission, tuning }: Overvie
     return most === null ? null : most.line(most.homes);
   };
 
+  const knotHold = (knot: KnotSample | undefined): ReasonLine | null =>
+    knot === undefined ? null : { key: knot.state === "tying" ? "council.hold.knot.tying" : "council.hold.knot", params: { knot: { key: knot.nameKey } }, showMe: { page: "crown" } };
+
   const holdsOf = (pages: OtherPages, homes: readonly Home[]): GoalHoldSample[] =>
     view.goals().flatMap((goal, index): GoalHoldSample[] => {
       if (goal.met) return [];
@@ -121,9 +124,10 @@ export function createOverviewReader({ view, content, mission, tuning }: Overvie
         case "strand": {
           const strand = pages.crown?.strands.find((one) => one.id === content.strands?.strands[goal.strand]?.id);
           const loose = strand?.knots.filter((knot) => knot.state !== "tied") ?? [];
-          const knot = loose.find((one) => one.id === pages.crown?.next) ?? loose[0];
-          return said(knot === undefined ? null : { key: knot.state === "tying" ? "council.hold.knot.tying" : "council.hold.knot", params: { knot: { key: knot.nameKey } }, showMe: { page: "crown" } });
+          return said(knotHold(loose.find((one) => one.id === pages.crown?.next) ?? loose[0]));
         }
+        case "knot":
+          return said(knotHold(pages.crown?.strands.flatMap((strand) => strand.knots).find((knot) => knot.id === content.strands?.knots[goal.knot]?.id)));
         case "stock":
           return said({ key: "council.hold.stock", showMe: { page: "stores" } });
         case "funds":
@@ -148,6 +152,14 @@ export function createOverviewReader({ view, content, mission, tuning }: Overvie
       ...lifts.filter((part) => part.id !== drag?.id).slice(0, drag === undefined ? 2 : 1).map((part) => reason(part.id, part.points)),
     ];
     return { value: mood, reasons: chosen };
+  };
+
+  const familiesOf = (): FamiliesSample | null => {
+    const families = view.families();
+    if (families === null || families.stage === "later") return null;
+    if (families.stage === "open") return { stage: "open", won: view.mission.wonTick >= 0 };
+    const { children, grown, old, seekers } = families;
+    return { stage: "on", children, grown, old, seekers };
   };
 
   const yearsOf = (annals: readonly AnnalMonth[]): readonly TownYearRow[] | null => {
@@ -182,6 +194,7 @@ export function createOverviewReader({ view, content, mission, tuning }: Overvie
       advice: adviceOf(pages), holds: holdsOf(pages, homes),
       residents: view.city().population, tiers: tiers.filter((tier) => tier.homes > 0),
       lastMonth: month === undefined ? null : { came: month.came, left },
+      families: familiesOf(),
       mood: moodOf(), years: yearsOf(annals),
     };
   };

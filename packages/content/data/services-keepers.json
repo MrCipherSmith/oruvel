@@ -1,0 +1,7 @@
+{
+  "_note": "One service for each Keeper (PRD 7.2, worship; FR-RELG-09; decision D_keepers): a house counts the Keepers whose walker passed it, so each needs a timer of its own. They stand behind the services of the set they are laid over, whose places stay as they are; the one entry `worship` of services.json, written before the Keepers came, is used by nobody. 72 days, the PRD's value and that of the other comforts: a shrine-keeper sets out every 15 days, so a house stays visited through three rounds that missed it. A tunable.",
+  "kinds": [
+    { "id": "worship_ummelu", "nameKey": "service.worship_ummelu.name", "durationDays": 72 },
+    { "id": "worship_kesti", "nameKey": "service.worship_kesti.name", "durationDays": 72 }
+  ]
+}

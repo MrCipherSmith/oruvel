@@ -200,6 +200,12 @@ export function createTownReader({ view, content, mission, picture }: TownReader
           help: { key: total > 0 ? "council.help.gain" : "council.help.loss", showMe: { page: "treasury" } },
         };
       }
+      case "keepers_heard":
+        return {
+          ask: { key: "council.ask.heard", params: { cords: condition.cords } }, now: { key: "council.now.heard", params: { value, target: bound } },
+          figure: { key: "council.figure.heard", params: { value, target: bound } },
+          help: helpWith(() => ({ key: hold === "notAsked" ? "council.help.heard.notAsked" : "council.help.heard.cords" })),
+        };
     }
   };
   /** A tied knot slips from the first monthly look that found its condition broken (`frayed`), not from every passing hour. */

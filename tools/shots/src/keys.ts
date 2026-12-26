@@ -26,13 +26,12 @@ import { launchBrowser, serveStatic, SCREENSHOT_TIMEOUT_MS, type BrowserPage } f
 import { REPO_ROOT, SHOTS_OUT_DIR, WEB_BUILD_DIR } from "./paths.js";
 import { openScene } from "./playScenes.js";
 
-const PARTS = ["walk", "panels", "cards", "tips", "hints", "sizes", "narrow"] as const;
+const PARTS = ["walk", "panels", "cards", "tips", "hints", "sizes", "narrow", "longest"] as const;
 const TOWN = "town";
 /** More controls than any page has: a walk that does not end by then goes in a ring. */
 const MOST_STOPS = 140;
 /** Towns with something to tell: houses worn, fallen and sick; an empty purse. */
 const TROUBLED = ["care", "debt"] as const;
-const MESSAGES = JSON.parse(readFileSync(resolve(REPO_ROOT, "packages/content/data/messages.json"), "utf8")) as { readonly mostCards: number; readonly mostChips: number };
 
 interface Size { readonly name: string; readonly width: number; readonly height: number; readonly touch?: true; readonly ratio?: number; readonly scale?: number }
 const DESK: Size = { name: "1280x800", width: 1280, height: 800 };
@@ -88,12 +87,25 @@ const FOCUSED = `(() => {
 })()`;
 interface Focused { readonly name: string; readonly faults: readonly string[]; readonly panel: string | null; readonly mark: number }
 
+/** The longest message of the Herald with its advice, each place in it filled with something long. */
+function longestWords(): { readonly text: string; readonly advice: string } {
+  const texts = JSON.parse(readFileSync(resolve(REPO_ROOT, "packages/content/text/ru.json"), "utf8")) as Readonly<Record<string, string>>;
+  const [building = ""] = Object.entries(texts).filter(([key]) => /^building\.\w+\.name$/.test(key)).map(([, name]) => name).sort((a, b) => b.length - a.length);
+  const fill = (words: string): string => words.replaceAll("{building}", building).replace(/\{\w+\}/g, "12 клеток");
+  const messages = Object.entries(texts).filter(([key]) => key.startsWith("herald.") && !key.includes(".advice")).map(([key, words]) => {
+    const advice = Object.entries(texts).filter(([other]) => other.startsWith(`${key.replace(/(\.many)+$/, "")}.advice`)).map(([, other]) => fill(other)).sort((a, b) => b.length - a.length)[0] ?? "";
+    return { text: fill(words), advice };
+  });
+  const [longest] = messages.sort((a, b) => b.text.length + b.advice.length - a.text.length - a.advice.length);
+  return longest ?? { text: "", advice: "" };
+}
+
 /** Runs in the page: panels that leave the window, lie over one another, or cut their words. */
 const LAYOUT = `(() => {
   const out = [];
   const seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== "hidden" ? r : null; };
   const name = (e) => e.dataset.testid ?? e.getAttribute("aria-label") ?? e.tagName;
-  const NAMES = ["status-cluster", "town-strip", "goal-pills", "time-control", "menu-button", "book-button", "herald-bell", "herald-card", "herald-chip", "news-line", "guide", "build-dock", "build-tray", "overview", "overview-open", "camera-cluster", "inspector", "council", "herald-log", "tool-strip", "draft-bar", "hint-card", "undo-chip"];
+  const NAMES = ["status-cluster", "town-strip", "goal-pills", "time-control", "menu-button", "book-button", "herald-bell", "herald-card", "news-line", "guide", "build-dock", "build-tray", "overview", "overview-open", "camera-cluster", "inspector", "council", "herald-log", "tool-strip", "draft-bar", "hint-card", "undo-chip"];
   const plates = NAMES.flatMap((n) => [...document.querySelectorAll('[data-testid="' + n + '"]')]).concat([...document.querySelectorAll("#ui-root section")]).filter((e, i, all) => all.indexOf(e) === i).map((e) => ({ e, r: seen(e) })).filter(({ r }) => r);
   for (const { e, r } of plates) if (r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) out.push(name(e) + " leaves the window: " + [r.left, r.top, r.right, r.bottom].map(Math.round).join(" "));
   const over = (e) => e.closest('[data-testid="council"], [data-testid="herald-log"], [data-testid="inspector"]') !== null;
@@ -317,38 +329,33 @@ export async function runKeysWalk(args: ReadonlyMap<string, string>): Promise<st
         const where = `${town} ${size.name}`;
         const press = (selector: string): Promise<void> => (size.touch === true ? v.page.locator(`${selector} >> nth=0`).tap({ timeout: 15_000 }) : v.page.locator(`${selector} >> nth=0`).click({ timeout: 15_000 }));
         const seen = new Set<string>();
-        let turned = false;
+        let more = false;
         await v.key("Space", 200);
         for (let i = 0; i < 60; i++) {
           await sleep(500);
-          const now = await v.ask<{ cards: { subject: string; topic: string; lines: number }[]; chips: number; line: string }>(`({ cards: [...document.querySelectorAll('${id("herald-card")}')].map((e) => ({ subject: e.dataset.subject, topic: e.dataset.topic, lines: Number(e.dataset.lines) })), chips: document.querySelectorAll('${id("herald-chip")}').length, line: ${one("news-line")}?.innerText ?? "" })`);
-          const subjects = now.cards.map((card) => card.subject);
-          if (new Set(subjects).size < subjects.length) fail(`${where}: two cards of one subject: ${subjects.join(", ")}`);
-          if (now.cards.length > MESSAGES.mostCards || now.chips > MESSAGES.mostChips) fail(`${where}: ${String(now.cards.length)} cards and ${String(now.chips)} chips`);
-          for (const card of now.cards) seen.add(`${card.subject}/${String(card.lines)}`);
-          if (now.line !== "") seen.add(`line: ${now.line.replace(/\s+/g, " ")}`);
-          if (now.line !== "" && !(await v.there("herald-card")) && !turned) {
-            await v.shoot(`cards-${town}-${size.name}-line`);
-            await v.key("Space", 300);
-            if (await v.there("news-open")) await press(id("news-open"));
-            await v.key("Space", 300);
-          }
-          if (now.cards.some((card) => card.lines > 1) && !turned && (await v.there("herald-next"))) {
-            // A card folds by itself after its time: it is turned at once, and the pictures come after.
-            const topic = `(${one("herald-next")}?.closest("[data-topic]")?.dataset.topic ?? null)`;
-            const before = await v.ask<string | null>(topic);
-            await press(id("herald-next"));
-            await sleep(200);
-            const after = await v.ask<string | null>(topic);
-            if (before === null || after === null) continue;
-            if (before === after) fail(`${where}: "next" turns nothing on the card of ${before}`);
-            turned = true;
+          const now = await v.ask<{ cards: number; topic: string; bell: string }>(`(() => { const all = [...document.querySelectorAll('${id("herald-card")}, ${id("news-line")}')]; return { cards: all.length, topic: all[0]?.dataset.topic ?? "", bell: ${one("herald-bell")}?.dataset.gravest ?? "" }; })()`);
+          if (now.cards > 1) fail(`${where}: ${String(now.cards)} cards at once`);
+          if (now.cards === 0) continue;
+          if (!seen.has(now.topic)) {
+            seen.add(now.topic);
             for (const fault of await v.ask<string[]>(LAYOUT)) fail(`${where}: ${fault}`);
-            await v.shoot(`cards-${town}-${size.name}`);
+            if (seen.size === 1) await v.shoot(`cards-${town}-${size.name}`);
           }
-          if (turned && i > 30) break;
+          if (more) continue;
+          // What came beside the card is one press away: the journal opens and the card is not said twice.
+          if (await v.there("news-open")) await press(id("news-open")).catch(() => undefined);
+          if (!(await v.there("herald-card-more"))) continue;
+          more = await press(id("herald-card-more")).then(() => true, () => false);
+          if (!more) continue;
+          await sleep(400);
+          if (!(await v.there("herald-log")) || (await v.there("herald-card"))) fail(`${where}: "more" on the card does not open the journal in the card's place`);
+          for (const fault of await v.ask<string[]>(LAYOUT)) fail(`${where}: the journal: ${fault}`);
+          await v.shoot(`cards-${town}-${size.name}-journal`);
+          await press(id("herald-log-close"));
         }
-        console.log(`  ${where}: ${[...seen].join("; ")}${turned ? "" : " (no card had two lines)"}`);
+        const bell = await v.ask<string>(`${one("herald-bell")}?.dataset.gravest ?? ""`);
+        if (town === "debt" && bell !== "warning" && bell !== "danger") fail(`${where}: a town in debt has a bell that shows "${bell}"`);
+        console.log(`  ${where}: ${[...seen].join("; ")}; the bell shows "${bell}"${more ? "" : " (nothing came beside a card)"}`);
         await v.context.close();
       }
     }
@@ -460,6 +467,71 @@ export async function runKeysWalk(args: ReadonlyMap<string, string>): Promise<st
           if (!(await press(name))) continue;
           await judge(stop);
           await v.key("Escape", 400);
+        }
+        await v.context.close();
+      }
+    }
+    if (only.includes("longest")) {
+      // The longest message there is, on a card that is held, with the tray, the guide's line and the
+      // overview open around it: it reaches over nothing in any window, nor with a larger interface.
+      part = "longest";
+      const WIDE = [[1280, 800], [1440, 900], [1024, 768], [800, 600], [820, 1180], [826, 378], [667, 375]] as const;
+      const UPRIGHT = [[402, 874], [360, 740]] as const;
+      if (!existsSync(resolve(folder, "r1-fire.json"))) execFileSync("pnpm", ["--filter", "@rc/settler", "round1-scenes", "--out", folder], { cwd: REPO_ROOT, stdio: ["ignore", 2, 2] });
+      // An upright phone has a card for a warning only, and in that town a house takes fire at once; the other has the plates of mission 2.
+      for (const [town, windows] of [["debt", WIDE], ["r1-fire", UPRIGHT]] as const) {
+        const v = await visit(DESK, "", town);
+        await v.key("Space", 200);
+        if (await v.until(`${one("herald-card")} !== null`, `the town "${town}" has no card`, 240_000)) {
+          // The page itself keeps a pointer on the card wherever the window's arrangement puts it. (That a real pointer and
+          // the focus hold it is walked in messages.ts.)
+          await v.ask(`void setInterval(() => {
+            const r = (${one("herald-card")} ?? ${one("news-line")})?.getBoundingClientRect();
+            if (r) document.documentElement.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerType: "mouse", clientX: r.left + 12, clientY: r.top + 12 }));
+          }, 50)`);
+          if (!(await v.ask<boolean>("window.__game.paused"))) await v.page.keyboard.press("Space");
+          await v.until("window.__game.paused", "the clock does not stand");
+          const words = longestWords();
+          console.log(`  the longest message has ${String(words.text.length + words.advice.length)} letters`);
+          /** The words are put on the card that stands: which message comes is chance, how long one can be is not. */
+          const speak = (): Promise<boolean> => v.ask<boolean>(`(() => {
+            const card = ${one("herald-card")};
+            const text = card?.querySelector('[data-value="text"]');
+            if (!text) return false;
+            text.textContent = ${JSON.stringify(words.text)};
+            let advice = card.querySelector('[data-value="advice"]');
+            if (!advice) { advice = text.cloneNode(false); advice.dataset.value = "advice"; text.after(advice); }
+            advice.textContent = ${JSON.stringify(words.advice)};
+            return true;
+          })()`);
+          const show = async (name: string, opener: string): Promise<void> => {
+            if (!(await v.there(name)) && (await v.there(opener))) await v.ask(`(${one(opener)}.click(), null)`);
+          };
+          for (const [width, height] of windows) for (const scale of [100, 115, 130]) {
+            const where = `${String(width)}x${String(height)} at ${String(scale)} %`;
+            await v.page.setViewportSize({ width, height });
+            await v.ask(`document.documentElement.style.fontSize = "${String(scale)}%"`);
+            await sleep(700);
+            const tall = await v.ask<boolean>("document.documentElement.dataset.rcWindow === 'tall'");
+            // In a tall window news is one line first; pressed, it is the card.
+            if (tall && (await v.there("news-open"))) await v.ask(`(${one("news-open")}.click(), null)`);
+            if (tall) await v.until(`${one("herald-card")} !== null`, `${where}: the line does not open its card`);
+            for (const tray of (await v.ask<string>("document.documentElement.dataset.rcWindow ?? 'full'")) === "full" ? [false, true] : [false]) {
+              await show("guide", "guide-restore");
+              await show("overview", "overview-open");
+              if (tray !== (await v.there("build-tray"))) await v.ask(`(${one("dock-category-stores_trade")}.click(), null)`);
+              await sleep(500);
+              if (!(await speak())) {
+                fail(`${where}: the card is gone`);
+                continue;
+              }
+              await sleep(300);
+              for (const fault of await v.ask<string[]>(LAYOUT)) if (fault.includes("herald-card") || fault.includes("overview")) fail(`${where}${tray ? ", tray" : ""}: ${fault}`);
+              const cut = await v.ask<number>(`(() => { const e = ${one("herald-card")}?.querySelector('[data-value="text"]')?.closest("section > div"); return e ? e.scrollHeight - e.clientHeight : 0; })()`);
+              if (cut > 1) console.log(`  ${where}${tray ? ", tray" : ""}: ${String(cut)} px of the words scroll`);
+              if (scale === 130) await v.shoot(`longest-${String(width)}x${String(height)}${tray ? "-tray" : ""}`);
+            }
+          }
         }
         await v.context.close();
       }

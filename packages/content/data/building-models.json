@@ -1,0 +1,24 @@
+{
+  "_note": "Which built models draw which building: picture only. No rule reads this file, it is not part of ContentDb and does not enter dataVersion, so changing it never changes a save or a replay. models: by building id, the built files in the order of the building's looks, below assets/built and without their ending. A list alone is enough for most kinds; an object adds byHands (two looks: nobody at work, hands at work) or perTile (flat one-tile pieces repeated over the footprint). Which look is shown is decided by the building's role (render-babylon/src/game/modelTable.ts): a house by who lives there and its tier (an empty lot, one a family is walking to, then the tiers; tiers 3 and 4 have two builds each); a store by its stock (nothing, some, much, full); a stall bare or with goods; a plot bare, sown, growing, ripe, then its tiles at the harvest (cut, and half cut along the rows or across them). A building that is missing here is drawn as a plain box of its footprint. The files are the recipes of this project under assets/recipes; nothing here is a number to be derived.",
+  "models": {
+    "well": ["buildings/well"],
+    "watch_post": ["buildings/watch_post"],
+    "house_lot": ["buildings/house_lot_empty", "buildings/house_lot_awaited", "buildings/house_lot_tier1", "buildings/house_lot_tier2", "buildings/house_lot_tier3", "buildings/house_lot_tier3b", "buildings/house_lot_tier4", "buildings/house_lot_tier4b"],
+    "granary": ["buildings/granary_empty", "buildings/granary_some", "buildings/granary_half", "buildings/granary_full"],
+    "food_stall": ["buildings/food_stall_bare", "buildings/food_stall_stocked"],
+    "flood_plot": { "stages": ["ground/flood_plot_bare", "ground/flood_plot_sown", "ground/flood_plot_growing", "ground/flood_plot_ripe", "ground/flood_plot_cut", "ground/flood_plot_half_along", "ground/flood_plot_half_across"], "perTile": true },
+    "carrier_station": ["buildings/carrier_station"],
+    "clay_pit": ["buildings/clay_pit"],
+    "reed_camp": ["buildings/reed_camp"],
+    "basket_weaver": ["buildings/basket_weaver"],
+    "garden_bed": ["buildings/garden_bed"],
+    "palm_row": ["buildings/palm_row"],
+    "kiln": { "stages": ["buildings/kiln_idle", "buildings/kiln_working"], "byHands": true },
+    "healer_hut": { "stages": ["buildings/healer_hut_idle", "buildings/healer_hut_working"], "byHands": true },
+    "steward_hall": { "stages": ["buildings/steward_hall_idle", "buildings/steward_hall_working"], "byHands": true },
+    "reckoner_office": { "stages": ["buildings/reckoner_office_idle", "buildings/reckoner_office_working"], "byHands": true },
+    "mender_yard": { "stages": ["buildings/mender_yard_idle", "buildings/mender_yard_working"], "byHands": true },
+    "goods_yard": ["buildings/goods_yard_empty", "buildings/goods_yard_some", "buildings/goods_yard_half", "buildings/goods_yard_full"],
+    "trading_court": ["buildings/trading_court_bare", "buildings/trading_court_stocked"]
+  }
+}

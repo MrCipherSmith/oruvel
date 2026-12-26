@@ -24,6 +24,7 @@ import { launchBrowser, serveStatic } from "./browser.js";
 import { REPO_ROOT, SHOTS_OUT_DIR, WEB_BUILD_DIR } from "./paths.js";
 import { openScene } from "./playScenes.js";
 import { decodePng, lumaVariance } from "./png.js";
+import { messageOf, wordsOf } from "./heraldWords.js";
 
 interface Size { readonly width: number; readonly height: number }
 /** The upright phone first: it is where the shop is used most. */
@@ -34,7 +35,7 @@ const MIN_LUMA_VARIANCE = 50;
 const READY_MS = 120_000;
 /** What the plate at the edge must leave free, by its mark in the page. */
 const OTHERS = [
-  "guide", "guide-restore", "overview", "herald-card", "herald-chip", "herald-chips", "news-line", "voice-strip", "hand-chip", "herald-bell", "build-dock", "build-tray", "inspector", "menu-button", "layer-buttons", "guide-switch", "goals", "time-control", "status", "question-tile",
+  "guide", "guide-restore", "overview", "herald-card", "news-line", "voice-strip", "hand-chip", "herald-bell", "build-dock", "build-tray", "inspector", "menu-button", "layer-buttons", "guide-switch", "goals", "time-control", "status", "question-tile",
 ] as const;
 /** The least a button of the shop may measure, in CSS pixels: 44 where a finger has the room, less only in the narrowest low window. */
 const FINGER = 44;
@@ -208,14 +209,9 @@ export async function runCaravanWalk(): Promise<string[]> {
     });
     await page.setViewportSize({ ...FULL });
     await sleep(400);
-    const trade = page.locator(`${id("herald-card")} [data-testid$="-shop"]`);
-    // An open card folds by itself after a while, perhaps between the look and the press: then it is opened again.
-    let pressed = false;
-    for (let attempt = 0; attempt < 3 && !pressed; attempt++) {
-      if ((await trade.count()) !== 1) await page.evaluate(`document.querySelector('${id("herald-chip")}[data-topic="caravan.here"]')?.click()`);
-      pressed = await trade.click({ timeout: 4_000 }).then(() => true, () => false);
-    }
-    if (!pressed) fail("no card of the Herald leads to the shop");
+    const told = await messageOf(page, "caravan.here");
+    if (told === null) fail("no message of the Herald tells of the caravan");
+    else await page.locator(`${told} [data-testid$="-shop"]`.replace(/ >> nth=0 /, " >> nth=0 >> ")).click({ timeout: 10_000 });
     await shown("shop", "the shop at the card");
     if (!(await paused())) fail("the clock runs under the shop");
     await page.keyboard.press("Escape");
@@ -367,10 +363,11 @@ export async function runCaravanWalk(): Promise<string[]> {
     await shoot("caravan-left-402x874", 1500);
     await page.setViewportSize({ ...FULL });
     await shoot("caravan-left-1280x800", 900);
-    if (await waitFor(`[...document.querySelectorAll('${id("herald-card")}')].some((one) => /Караван/.test(one.innerText))`, "no card tells that they left", 5_000)) {
-      console.log(`  left: ${(await ask<string>(`[...document.querySelectorAll('${id("herald-card")}')].map((one) => one.innerText.replace(/\\s+/g, " ")).join(" | ")`))}`);
-    }
-    if ((await page.locator('[data-testid$="-shop"]').count()) !== 0) fail("a card still leads to a shop that is gone");
+    // The card may have gone by now: it stands for its seconds, and the phone's window has no card for news.
+    const left = await wordsOf(page, "caravan.left");
+    if (left === null || !/Караван/.test(left)) fail("no message tells that they left");
+    else console.log(`  left: ${left}`);
+    if ((await page.locator('[data-testid$="-shop"]').count()) !== 0) fail("a message still leads to a shop that is gone");
   } finally {
     await browser.close();
     await server.close();

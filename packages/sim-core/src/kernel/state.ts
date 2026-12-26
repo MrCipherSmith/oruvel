@@ -11,6 +11,8 @@ import type { Grid } from "../grid/grid";
 import type { PathQueue } from "../routing/queue";
 import type { PathResult } from "../routing/serve";
 import type { GuestState } from "../systems/mission/guest-state";
+import type { FamilyState } from "../systems/families/family-state";
+import type { KeeperRow } from "../systems/keepers/keeper-state";
 import type { VisitorState } from "../systems/mission/visitor-state";
 import type { Derived } from "./derived";
 import type { RngState } from "./rng";
@@ -217,6 +219,10 @@ export interface SimState {
   visitors: VisitorState;
   /** The guests from far lands and what they left (systems/mission/guest-state.ts). */
   guests: GuestState;
+  /** The Keepers who have arrived (systems/keepers/keeper-state.ts); empty in a town without them. */
+  keepers: KeeperRow[];
+  /** Who of a house is a child, grown or old, and what the year counts (systems/families/family-state.ts); off in a town without the rule. */
+  families: FamilyState;
   rng: RngState;
   grid: Grid;
   buildings: BuildingStore;

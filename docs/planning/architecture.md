@@ -75,7 +75,7 @@ pnpm workspaces, TypeScript project references, `strict` on. Package scope `@rc/
 │  │  │  ├─ goods/*.json  buildings/*.json  walkers/*.json
 │  │  │  ├─ housing-tiers.json  deities/*.json  monuments/*.json
 │  │  │  ├─ trade/partners.json
-│  │  │  └─ missions/<missionId>/mission.json
+│  │  │  └─ missions/<missionId>/mission.json  own.json  text.ru.json  text.en.json   (what only this mission has and says)
 │  │  ├─ maps/<mapId>/map.json + layers.bin        (frozen, curated)
 │  │  ├─ text/ru.json  text/en.json                (message catalogues)
 │  │  ├─ src/schema/*.ts                           (types + validators)

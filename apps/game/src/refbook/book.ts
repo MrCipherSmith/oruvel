@@ -113,10 +113,17 @@ function knotFigure(content: ContentDb, knot: KnotDef): BookFigure {
       return figure(labelKey, "book.val.knot.hands", { idle: content.labour.unemploymentWarnPercent, vacant: content.labour.shortageWarnPercent });
     case "years_in_gain":
       return figure(labelKey, "book.val.knot.gain", { count: condition.years });
+    case "keepers_heard":
+      return figure(labelKey, "book.val.knot.heard", { cords: condition.cords });
   }
 }
 
 // ---------------------------------------------------------------- the book
+
+/** What those who go round for a town have with them, by walker kind: the first line of their entry. */
+const WITH_THEM: Readonly<Record<string, TextKey>> = {
+  water_carrier: "book.people.water_carrier.1", healer: "book.people.healer.1", mender: "book.people.mender.1", reckoner: "book.people.reckoner.1",
+};
 
 export function buildBook(inputs: BookInputs): BookSample {
   const { content, mission, picture, keys } = inputs;
@@ -403,6 +410,25 @@ export function buildBook(inputs: BookInputs): BookSample {
         see: ["food.chain", "river.plots"],
       });
     }
+  }
+  // Those who go round from the service posts of a town: what they do is said once, with their building.
+  for (const kind of content.town === null ? [] : kinds) {
+    if (kind.patrol === null || kind.role !== "service_post" || kind.service === risk.fireService) continue;
+    const walker = walkerKind(kind.patrol.walkerKind);
+    if (walker === undefined) continue;
+    const out = WITH_THEM[walker.id];
+    people.push({
+      id: `people.${walker.id}`, titleKey: walker.nameKey, ...person(walker.id),
+      lines: [...(out === undefined ? [] : [line(out, { home: name(kind.nameKey) })]), ...(townLines(kind) ?? [])],
+      figures: [
+        ...homeOf(kind),
+        figure("book.fig.round", "book.val.roadTiles", { tiles: tiles(kind.patrol.stepBudget) }),
+        figure("book.fig.every", "book.val.every", { days: days(kind.patrol.intervalDays) }),
+        plain("book.fig.lookAround", tiles(walkers.serviceRadius)),
+        speed,
+      ],
+      see: [buildingEntryId(kind), ...buildingSee(kind)],
+    });
   }
   const arriving = walkerKind(housing.migrationArriveWalker);
   if (arriving !== undefined) {
@@ -821,7 +847,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     ...(caravan === null ? [] : walkerId(caravan.walker) === "naveth_carter" ? [caravanPage("treasury.caravan", caravan, "book.treasury.caravan.naveth", [
       line("book.treasury.caravan.naveth.1", { first: monthName(caravan.months[0] ?? -1), second: monthName(caravan.months.at(-1) ?? -1), year: caravan.fromYear, people: residents(caravan.residents) }),
       line("book.treasury.caravan.naveth.2", { days: days(caravan.stayDays) }), line("book.treasury.caravan.naveth.3"), line("book.treasury.caravan.naveth.4"),
-      line("book.treasury.caravan.naveth.5", { most: rings(caravan.purseMost) }), line("book.treasury.caravan.naveth.6"),
+      line("book.treasury.caravan.naveth.5", { most: rings(caravan.purseMost) }), line("book.treasury.caravan.naveth.6"), line("book.treasury.caravan.naveth.7"),
     ])] : [caravanPage("treasury.caravan", caravan, "book.treasury.caravan", [
       taken.length === 0 ? line("book.treasury.caravan.1", { first: monthName(caravan.fromMonth), year: caravan.fromYear, people: residents(caravan.residents) })
         : line("book.treasury.caravan.1.shared", { month: monthName(caravan.months.find((month) => !taken.includes(month)) ?? -1), people: residents(caravan.residents) }),
@@ -947,15 +973,16 @@ export function buildBook(inputs: BookInputs): BookSample {
   };
 
   // ---- goals
+  const { strands } = content;
   const goalFigures = mission.goals.flatMap((goal): BookFigure[] => {
     if (goal.kind === "population") return [plain("goal.population.label", residents(goal.atLeast))];
     if (goal.kind === "stock") return [plain("goal.stock.label.food", measures(goal.atLeast), { good: name(content.goods[goal.good]?.nameKey ?? "book.val.none") })];
     if (goal.kind === "funds") return [plain("goal.funds.label", rings(goal.atLeast))];
     if (goal.kind === "strand") return [figure("goal.strand.label", "book.val.atLeast", { value: goal.atLeast }, { strand: name(content.strands?.strands[goal.strand]?.nameKey ?? "book.val.none") })];
     if (goal.kind === "housing_tier") return [plain("goal.housingTier.label", residents(goal.residents), { tier: name(tierAt(goal.tier)?.nameKey ?? "book.val.none") })];
+    if (goal.kind === "knot") return (strands === null ? [] : strands.knots.slice(goal.knot, goal.knot + 1)).map((knot) => knotFigure(content, knot));
     return [figure("goal.promisesKept.label", "book.val.atLeast", { value: goal.atLeast })];
   });
-  const { strands } = content;
   const crown: BookEntry[] = strands === null || mission.knots.length === 0 ? [] : [{
     id: "goals.crown", titleKey: "book.town.crown", picture: null, sign: "deeds",
     lines: [line("book.town.crown.1"), line("book.town.crown.2", { tie: months(strands.tieMonths), loose: months(strands.looseMonths) }), line("book.town.crown.3"), line("book.town.crown.4")],

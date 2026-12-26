@@ -5,13 +5,13 @@
 
 import type { ComponentChildren } from "preact";
 
-import { openCouncil, showFromCouncil } from "../actions";
+import { openCouncil, raiseFamilies, showFromCouncil } from "../actions";
 import type { GoalSample, ReasonLine } from "../bridge";
 import * as store from "../store";
 import { num, t } from "../text/runtime";
-import type { AdviceSample, MoodReasonSample, TownOverviewSample } from "../town";
+import type { AdviceSample, FamiliesSample, MoodReasonSample, TownOverviewSample } from "../town";
 import { Cord } from "./Cord";
-import { button, Fact, signed } from "./councilParts";
+import { button, Fact, lump, signed } from "./councilParts";
 import styles from "./Council.module.css";
 import own from "./CouncilTown.module.css";
 import { CheckGlyph, PersonGlyph, WarnGlyph } from "./glyphs";
@@ -93,6 +93,29 @@ function Goals({ sample }: { readonly sample: TownOverviewSample }) {
   );
 }
 
+/** The offer that the town raises its own, with what it brings and what it asks; after the yes, who lives here by age. */
+function Families({ families }: { readonly families: FamiliesSample }) {
+  if (families.stage === "open") {
+    return (
+      <div class={own.offer} data-testid="families-offer">
+        <p>{t(families.won ? "council.families.offer.won" : "council.families.offer.years")}</p>
+        <p class={styles.note}>{t("council.families.offer.note")}</p>
+        <button type="button" class={lump(styles.answer)} data-testid="families-raise" onClick={raiseFamilies}>{t("council.families.offer.yes")}</button>
+      </div>
+    );
+  }
+  return (
+    <dl class={`${styles.list} ${own.tiers}`} data-testid="families-ages">
+      {(["children", "grown", "old", "seekers"] as const).filter((who) => who !== "seekers" || families.seekers > 0).map((who) => (
+        <div key={who} class={styles.line} data-fact={who}>
+          <dt>{t(`council.families.${who}`)}</dt>
+          <dd>{num(families[who])}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function Residents({ sample }: { readonly sample: TownOverviewSample }) {
   const { lastMonth } = sample;
   return (
@@ -103,6 +126,7 @@ function Residents({ sample }: { readonly sample: TownOverviewSample }) {
         {lastMonth === null ? null : <Fact id="came" words={t("council.overview.came")}>{signed(lastMonth.came)}</Fact>}
         {lastMonth === null ? null : <Fact id="left" words={t("council.overview.left")} tone={lastMonth.left > lastMonth.came ? "less" : undefined}>{signed(-lastMonth.left)}</Fact>}
       </ul>
+      {sample.families === null ? null : <Families families={sample.families} />}
       {sample.tiers.length === 0 ? null : (
         <dl class={`${styles.list} ${own.tiers}`} data-testid="overview-tiers">
           {sample.tiers.map((tier) => (

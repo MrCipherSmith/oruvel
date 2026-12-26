@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CAMPAIGN, FIRST_MISSION, SECOND_MISSION, TOWNS_META, WON_META, missionAfter, missionNames, noteTown, noteWin, offeredMissions, readTown, readWon, townNoteOf } from "../apps/game/src/campaign.js";
-import { loadContentFor, textCatalogues } from "../packages/content/src/index.js";
+import { MISSIONS, loadContentFor, loadTextsFor, textCatalogues } from "../packages/content/src/index.js";
 import { createMemoryStorage } from "../packages/save/src/index.js";
 
 describe("the campaign's missions", () => {
@@ -12,7 +12,8 @@ describe("the campaign's missions", () => {
     for (const [index, listed] of CAMPAIGN.entries()) {
       const mission = (await loadContentFor(listed.id)).missions.find((found) => found.id === listed.id);
       expect(mission).toMatchObject({ id: listed.id, townKey: listed.townKey, titleKey: listed.titleKey, order: index + 1 });
-      for (const catalogue of Object.values(textCatalogues)) for (const key of [listed.townKey, listed.titleKey, ...(listed.victoryKey === undefined ? [] : [listed.victoryKey])]) expect(catalogue[key], key).toBeTruthy();
+      for (const catalogue of Object.values(textCatalogues)) for (const key of [listed.townKey, listed.titleKey]) expect(catalogue[key], key).toBeTruthy();
+      for (const catalogue of Object.values(await loadTextsFor(listed.id))) if (listed.victoryKey !== undefined) expect(catalogue[listed.victoryKey], listed.victoryKey).toBeTruthy();
     }
     expect(missionNames(SECOND_MISSION)).toEqual({ townKey: "mission.m02_clay_and_reed.town", missionKey: "mission.m02_clay_and_reed.title" });
     expect(missionNames("m09")).toBeNull();
@@ -28,8 +29,9 @@ describe("the campaign's missions", () => {
   });
 
   it("follow one another, and the last has none after it", () => {
-    expect(missionAfter(FIRST_MISSION)?.id).toBe(SECOND_MISSION);
-    expect(missionAfter(SECOND_MISSION)).toBeNull();
+    const ids = MISSIONS.map(({ id }) => id);
+    expect(ids.slice(0, 2)).toEqual([FIRST_MISSION, SECOND_MISSION]);
+    expect(ids.map((id) => missionAfter(id)?.id ?? null)).toEqual([...ids.slice(1), null]);
   });
 });
 
@@ -41,8 +43,8 @@ describe("a won mission", () => {
     await noteWin(storage, FIRST_MISSION);
     expect(await readWon(storage)).toEqual([FIRST_MISSION]);
     expect(offeredMissions(await readWon(storage)).map((mission) => mission.id)).toEqual([SECOND_MISSION]);
-    await noteWin(storage, SECOND_MISSION);
-    expect(offeredMissions(await readWon(storage)).map((mission) => mission.id)).toEqual([SECOND_MISSION]);
+    for (const { id } of MISSIONS) await noteWin(storage, id);
+    expect(offeredMissions(await readWon(storage)).map((mission) => mission.id)).toEqual(MISSIONS.slice(1).map(({ id }) => id));
   });
 
   it("is not made up from anything else the store holds", async () => {

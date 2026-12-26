@@ -1,9 +1,9 @@
 // `pnpm --filter @rc/settler crown [--case normal] [--seeds 20] [--first-seed 1] [--years 10] [--play-on] [--detail]
-//          [--trade off|need|button|load|wares|strip] [--no-caravan | --barley-only] [--short]`
+//          [--trade off|need|button|load|wares|grain|strip] [--no-caravan | --barley-only | --buys baskets=5,pottery=6] [--short]`
 // CHECK 2 of docs/planning/m2-build-plan.md: mission 2 can be won. A case is one of CROWN_VARIANTS
 // in plan.ts, or "low-floods": the good plan with a Low flood in its second and its third year.
 // --trade: what the settler buys of Naveth's caravan (trade.ts; decision D_naveth_caravan); without it nobody trades. --no-caravan: none comes. --barley-only: it buys
-// nothing, as before D_naveth_buys_wares. --short: the sums alone.
+// nothing, as before D_naveth_buys_wares. --buys: it buys these goods at these prices, with the purse of the mission. --short: the sums alone.
 import { parseArgs } from "node:util";
 import { measureCrown } from "../crown";
 import { CROWN_VARIANTS, crownVariant } from "../plan";
@@ -16,11 +16,18 @@ const { values } = parseArgs({
   options: {
     case: { type: "string", default: "normal" }, seeds: { type: "string", default: "20" }, "first-seed": { type: "string", default: "1" }, years: { type: "string", default: "10" },
     "play-on": { type: "boolean", default: false }, detail: { type: "boolean", default: false }, "what-if": { type: "string" },
-    trade: { type: "string" }, "no-caravan": { type: "boolean", default: false }, "barley-only": { type: "boolean", default: false }, short: { type: "boolean", default: false },
+    trade: { type: "string" }, "no-caravan": { type: "boolean", default: false }, "barley-only": { type: "boolean", default: false }, buys: { type: "string" }, short: { type: "boolean", default: false },
   },
 });
 const shipped = whatIf(await loadWorld("m02_clay_and_reed"), values["what-if"]);
-const caravan = values["no-caravan"] ? null : values["barley-only"] && shipped.start.mission.visitors !== null ? { ...shipped.start.mission.visitors, buys: [], purseFirst: 0, purseStep: 0, purseMost: 0 } : shipped.start.mission.visitors;
+const own = shipped.start.mission.visitors;
+const goodCalled = (id: string): number => {
+  const good = shipped.start.content.goods.findIndex((entry) => entry.id === id);
+  if (good < 0) throw new Error(`--buys: no good "${id}"`);
+  return good;
+};
+const priced = values.buys?.split(",").map((pair) => ({ good: goodCalled(pair.split("=")[0] ?? ""), price: Number(pair.split("=")[1]) }));
+const caravan = own === null || values["no-caravan"] ? null : values["barley-only"] ? { ...own, buys: [], purseFirst: 0, purseStep: 0, purseMost: 0 } : { ...own, buys: priced ?? own.buys };
 const world = { ...shipped, start: { ...shipped.start, mission: { ...shipped.start.mission, visitors: caravan } } };
 const trade = TRADE_POLICIES.find((name) => name === values.trade);
 if (values.trade !== undefined && trade === undefined) throw new Error(`--trade must be one of ${TRADE_POLICIES.join(", ")}`);
@@ -48,7 +55,7 @@ for (let seed = first; seed < first + Number(values.seeds); seed++) {
   monthsAfter += r.monthsAfter;
   if (r.shortMonths === 0) without++;
   if (values.short) {
-    console.log(`seed ${String(seed)}: ${r.status} ${String(r.report.wonDay)}, lowest ${String(r.report.lowestFunds)}, debts ${r.debts.join("+") || "0"}${r.endedInDebt ? " open" : ""}, unpaid ${String(r.longestAtFloor)}, order ${String(towns.at(-1)?.order)}, caravan ${String(towns.at(-1)?.sold)}, residents ${String(r.endResidents)}`);
+    console.log(`seed ${String(seed)}: ${r.status} ${String(r.report.wonDay)}, lowest ${String(r.report.lowestFunds)}, debts ${r.debts.join("+") || "0"}${r.endedInDebt ? " open" : ""}, unpaid ${String(r.longestAtFloor)}, order ${String(towns.at(-1)?.order)}, caravan ${String(towns.at(-1)?.sold)}, residents ${String(r.endResidents)}, hunger ${String(r.hungerMonths)}`);
     continue;
   }
   console.log(`seed ${String(seed)}: ${r.status}, won after ${tenths(r.wonYearsTenths)} years; lowest purse ${String(r.report.lowestFunds)}, ${String(r.longestAtFloor)} months unpaid, tax short ${String(r.shortMonths)}/${String(r.monthsAfter)}; residents ${String(r.endResidents)} (most ${String(r.peakResidents)}, least after 100 ${String(r.lowestAfterHundred)}), best tier ${String(r.endOfBest)} (most ${String(r.mostOfBest)}); idle ${String(r.longestIdle)}d from day ${String(r.longestIdleFromDay)}; purse ${String(r.report.finalFunds)}`);

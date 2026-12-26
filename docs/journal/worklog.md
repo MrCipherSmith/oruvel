@@ -469,3 +469,42 @@ This repository starts from one commit, so the earlier steps are listed here onc
   greeting and a portrait; the sapling is a young tree with a sign that it was given. Two palette slots were added. Pictures only: rules, saves,
   texts and hashes are the same. Found by looking: the coat of pockets read as chequered cloth, the sapling's foot was inside the granary's platform,
   and the disc on its stick faced the ground. All three are mended.
+- What it takes to add a level is written down (`docs/planning/adding-a-level.md`, `D_level_is_a_folder`): the core is common, the wiring is for two missions, about 27 files for a third. Its first five steps begin on `feat/level-is-a-folder`.
+- Steps 1 and 4 of it are built: one list of missions (`packages/content/src/missions.ts`) that the game, the data, the maps, the build and the shipped
+  models follow, and the models of buildings as data. An unknown mission is refused; a kept town of one is opened as before. A made-up third level in
+  `tests/missions.test.ts` proves that its files in the first download, or a building without a model, stop the check.
+- Steps 2 and 3 of it are built: what a mission has of its own is read from `own.json` in its folder, as the drafts write it (`packages/content/src/missionSet.ts`), and
+  its briefing and letters stand there too and arrive with its data. Ten texts moved word for word; content versions, replays and saves are the same. The build stops as well when
+  a later mission's document outside the folders slips into the first download, which has the same 232 files and is 2.5 KB smaller. Mission 2 was opened without a network in both languages.
+- Step 5 of it is built: `tests/every-mission.test.ts` and the tests of figures, portraits, models and the budget go through the list of missions; mission 2's exact tests stay. Found by it:
+  four walkers of mission 2 are still drawn in plain clothes and have no portrait. Tests that write temporary folders remove them, also after a failure. The settler sums the town once while nothing
+  changes; his towns are the same, and the test of mission 2's crown takes half the processor time.
+- The guests from far lands are merged and live. On the live site each of the three peoples was opened in a phone's window and one choice of each was taken, without an error. In progress: prices and barley at Naveth's caravan, messages into the bell, the way out of debt in mission 2, a level as a folder.
+- Fairer prices and grain for Naveth's caravan on `feat/fair-caravan-prices` (`D_fair_caravan_prices`, FR-TRAD-13), after two questions of the owner: baskets
+  bring 7, pottery 8, and spare barley is bought at 3. "All" keeps the bread until the next harvest and for 15 months more: the reckoning of mission 1 starved
+  towns that grow fast. Barley goes one way in a deal. Towns in progress get the new terms by `letVisitorsBuy`, also those that had the first ones; the save
+  version stays 17, and the golden replay of mission 2 changed by its data alone. Over 20 towns a plan the victories are not fewer, and more where a town lives in
+  debt; a town the owner sent comes out of its debt in two years by the button alone. The walk `pnpm shot --own-caravan` has a town that sells grain.
+- The Keepers' first delivery on `feat/keepers` (`D_keepers`, `docs/planning/keepers.md`, 2.10): data, state, shrines, their
+  keepers' rounds, "Tended" and the houses' need, save version 18. No mission on the site has Keepers yet; missions 1 and 2 keep
+  their content versions and hashes. Measured on mission 2's town: one shrine for each Keeper serves 300 residents, two serve 600;
+  hands in the field months decide, not the round. Neglect is stricter from mission 5 on, by the owner's choice; PRD 7.7 names it.
+- Models that got lost on the way are asked for again (`D_models_try_again`): the owner saw two buildings as pink boxes on a phone after an update.
+- Messages have one place on `feat/messages-into-the-bell` (`D_messages_into_the_bell`), after the owner found the folding cards at the lower left hard to
+  understand: one card for 5 seconds (15 for the four a town can be lost by), which then goes into the bell; no chips, no folding, no second card. The
+  journal has "Now" and "Before", and the bell shows the gravest open matter by colour and shape. Matters that last and had no end before
+  (empty granaries, the debt, a lost goal, a caravan, the Council's question) are open and over now. Where the row is too low for the card and
+  the overview, the card has its place and no longer reaches the plates at the top at 130 %. No rule, save version or replay changed. New parts of walks: `messages.ts` in
+  `pnpm shot --game` and `pnpm shot --keys --only longest`.
+- The water carrier, the healer, the mender and the reckoner of mission 2 are drawn on `feat/mission-2-people` (`D_mission_2_people`, `M2-26`): great white jars on a
+  long pole, a basket of herbs on the back, a ladder on the shoulder, a rack of counting cords higher than the head. Each has a portrait and an entry in the Almanac, which had
+  none. The exceptions in the tests are gone. No new pose, rule or saved state; content versions and replays are the same. Found on the way: the texts called the healer "he", and
+  the sentence that seemed to say "she" speaks of the hut; the healer's sentences now agree with her figure.
+- Families and ages, delivery A, on `feat/families-and-ages` (`D_families_and_ages`, FR-HOUS-11 to 13, `docs/planning/families-and-ages.md`, section 12): every
+  house counts children, grown and old; births, quiet farewells, a home for the young, hands within bounds; save version 19. Mission 2 offers it after the
+  victory or after 12 years, on the first page of the town's sheet; a town that has not said yes keeps every hash. Measured first on poor towns that were not won: none
+  is finished off. They went hungry longer, so a child eats half. In no measured town did a young person have to leave: the Council's question is needed. Walk: `pnpm shot --families`.
+- The Keepers' second delivery on `feat/keepers-day` (`D_keepers_day`, `docs/planning/keepers.md`, 2.11): the offering, the yearly day with three questions, the cords,
+  the boons of Ummelu and Kesti, silence, the knot *Heard* and the goal "a named knot tied", in rules, data and view; no page and no new save version. The settler
+  plays a town without Keepers, with them and with neglected shrines (`keeper-ways`). The boons went up by half and the offering is gathered all year, both after measuring. With
+  shrines a town is about level: 9% fewer rings, 4% more food, 8% fewer fields. Draft missions can have Keepers now. Missions 1 and 2 are unchanged.

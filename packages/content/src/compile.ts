@@ -1,6 +1,8 @@
 // data -> ContentDb: validation, id tables (array order is index order) and cross-reference
 // checks. No game logic lives here.
 import { compileBuildings, compileRoads, compileWalkers } from "./compile/kinds";
+import { compileFamilies } from "./compile/families";
+import { compileKeepers } from "./compile/keepers";
 import { compileMissions } from "./compile/missions";
 import { compileClosureTown, compileStrands, compileTown, compileTownMood, compileTownRisk, paveRoads, townHousing } from "./compile/town";
 import {
@@ -111,7 +113,7 @@ function ruleDocuments(raw: RawContent): unknown[] {
     raw.roadRules, raw.buildingRules, raw.walkerRules, raw.goods, raw.services, raw.housing, raw.flood,
     raw.economy, raw.risk, raw.trouble, raw.missions, raw.closure,
     // Only what is there: a set without these documents keeps the hash it had before they existed.
-    ...[raw.moreServices, raw.town, raw.strands, raw.closureTown, raw.townRisk].filter((doc) => doc !== undefined),
+    ...[raw.moreServices, raw.town, raw.strands, raw.closureTown, raw.townRisk, raw.keepers, raw.families].filter((doc) => doc !== undefined),
   ];
 }
 
@@ -136,6 +138,8 @@ export function compileContent(raw: RawContent): ContentDb {
   const roads = raw.town === undefined ? plainRoads : paveRoads(plainRoads, raw.town, housing);
   const mood = raw.town === undefined ? plainMood : compileTownMood(raw.town);
   const strands = raw.strands === undefined ? null : compileStrands(raw.strands, services);
+  const keepers = raw.keepers === undefined ? null : compileKeepers(raw.keepers, { calendar, services, goods, walkers: walkers.kinds });
+  const families = raw.families === undefined ? null : compileFamilies(raw.families, housing);
   const closure = compileClosure(raw.closure, housing);
   return {
     version: hashOf(kernelDocuments(raw)),
@@ -154,11 +158,13 @@ export function compileContent(raw: RawContent): ContentDb {
     mood,
     risk: compileRisk(raw.risk, calendar, services),
     trouble: compileTrouble(raw.trouble),
-    missions: compileMissions(raw.missions, { calendar, roads, buildings, goods, walkers, housing, flood, town, strands }),
+    missions: compileMissions(raw.missions, { calendar, roads, buildings, goods, walkers, housing, flood, town, strands, keepers, families }),
     closure: raw.closureTown === undefined ? closure : { ...closure, town: compileClosureTown(raw.closureTown, buildings) },
     town,
     townRisk,
     strands,
+    keepers,
+    families,
   };
 }
 
@@ -178,6 +184,7 @@ export function contentTextKeys(content: ContentDb): string[] {
   for (const s of content.labour.sectors) keys.push(s.nameKey);
   for (const s of content.strands?.strands ?? []) keys.push(s.nameKey);
   for (const k of content.strands?.knots ?? []) keys.push(k.nameKey);
+  for (const k of content.keepers?.keepers ?? []) keys.push(k.nameKey);
   for (const m of content.missions) keys.push(m.townKey, m.titleKey, m.briefingKey);
   return keys.filter((key, i) => keys.indexOf(key) === i);
 }

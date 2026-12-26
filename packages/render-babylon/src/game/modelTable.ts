@@ -6,64 +6,12 @@
 // File names are relative to the kit folder (`assets/built/`, served under `kit/`) and carry
 // no extension.
 
-import type { ContentDb } from "@rc/content";
+import { loadBuildingModels, type BuildingKindDef, type BuildingModelsDef, type ContentDb } from "@rc/content";
 
 import { CART_LOADS, PEOPLE_PROPS } from "./figure/carry.js";
 
-export interface BuildingModelSpec {
-  /** One file per stage, in order. Which stage is shown is decided by `buildingStage`. */
-  readonly stages: readonly string[];
-  /**
-   * True for flat one-tile pieces that are repeated over the footprint (field plots); false
-   * for one model that fills the footprint.
-   */
-  readonly perTile: boolean;
-  /** True for a kind with two looks, nobody at work and hands at work, in that order. */
-  readonly byHands?: boolean;
-}
-
-/** One look for every state. */
-const one = (file: string): BuildingModelSpec => ({ stages: [`buildings/${file}`], perTile: false });
-/** Idle and working. */
-const idleAndWorking = (file: string): BuildingModelSpec => ({ stages: [`buildings/${file}_idle`, `buildings/${file}_working`], perTile: false, byHands: true });
-
-export const BUILDING_MODELS: Readonly<Record<string, BuildingModelSpec>> = {
-  well: { stages: ["buildings/well"], perTile: false },
-  watch_post: { stages: ["buildings/watch_post"], perTile: false },
-  // An empty lot, one a family is walking to, then the tiers; tiers 3 and 4 have two builds each.
-  house_lot: {
-    stages: [
-      "buildings/house_lot_empty", "buildings/house_lot_awaited", "buildings/house_lot_tier1", "buildings/house_lot_tier2",
-      "buildings/house_lot_tier3", "buildings/house_lot_tier3b", "buildings/house_lot_tier4", "buildings/house_lot_tier4b",
-    ],
-    perTile: false,
-  },
-  // By stock: nothing, some, much, full.
-  granary: { stages: ["buildings/granary_empty", "buildings/granary_some", "buildings/granary_half", "buildings/granary_full"], perTile: false },
-  // A bare counter, and one with goods on it.
-  food_stall: { stages: ["buildings/food_stall_bare", "buildings/food_stall_stocked"], perTile: false },
-  flood_plot: {
-    // Bare, sown, growing, ripe; then the tiles of a field at the harvest (harvest.ts): cut, and half cut along the rows or across them.
-    stages: ["ground/flood_plot_bare", "ground/flood_plot_sown", "ground/flood_plot_growing", "ground/flood_plot_ripe", "ground/flood_plot_cut", "ground/flood_plot_half_along", "ground/flood_plot_half_across"],
-    perTile: true,
-  },
-  // Mission 2.
-  carrier_station: one("carrier_station"),
-  clay_pit: one("clay_pit"),
-  reed_camp: one("reed_camp"),
-  basket_weaver: one("basket_weaver"),
-  garden_bed: one("garden_bed"),
-  palm_row: one("palm_row"),
-  kiln: idleAndWorking("kiln"),
-  healer_hut: idleAndWorking("healer_hut"),
-  steward_hall: idleAndWorking("steward_hall"),
-  reckoner_office: idleAndWorking("reckoner_office"),
-  mender_yard: idleAndWorking("mender_yard"),
-  // By stock, as the granary.
-  goods_yard: { stages: ["buildings/goods_yard_empty", "buildings/goods_yard_some", "buildings/goods_yard_half", "buildings/goods_yard_full"], perTile: false },
-  // Bare and stocked, as the stall.
-  trading_court: { stages: ["buildings/trading_court_bare", "buildings/trading_court_stocked"], perTile: false },
-};
+/** Every building's models, by its id: data (packages/content/data/building-models.json). Which look is shown is decided by `buildingStage`. */
+export const BUILDING_MODELS: BuildingModelsDef = loadBuildingModels();
 
 /** Rubble by footprint "wxh": what a burnt building leaves behind, whatever kind it was. */
 export const RUBBLE_MODELS: Readonly<Record<string, string>> = {
@@ -153,24 +101,32 @@ export function allModelFiles(): string[] {
   return modelFiles(Object.keys(BUILDING_MODELS), Object.keys(ROAD_MODELS), Object.keys(RUBBLE_MODELS), Object.keys(CART_LOADS), true);
 }
 
+const allowedKinds = (content: ContentDb): readonly BuildingKindDef[] => content.missions.flatMap((mission) => mission.allowedBuildings.flatMap((index) => content.buildings[index] ?? []));
+
+/** Buildings and roads the content's missions allow and no table has a model for: they would stand as plain boxes, or as the plainest road. */
+export function withoutModel(content: ContentDb, models: BuildingModelsDef = BUILDING_MODELS): string[] {
+  const roads = content.missions.flatMap((mission) => mission.allowedRoads.flatMap((index) => content.roads[index]?.id ?? []));
+  return [...new Set([...allowedKinds(content).map(({ id }) => id).filter((id) => models[id] === undefined), ...roads.filter((id) => ROAD_MODELS[id] === undefined || RAMP_MODELS[id] === undefined)])];
+}
+
 /**
  * The files the game can show with a content: the buildings and roads its missions allow, the
  * rubble of their footprints, the loads of their producers, and what every town has. A mission
  * that is not in the content costs no download.
  */
-export function modelFilesFor(content: ContentDb): string[] {
-  const kinds = content.missions.flatMap((mission) => mission.allowedBuildings.flatMap((index) => content.buildings[index] ?? []));
+export function modelFilesFor(content: ContentDb, models: BuildingModelsDef = BUILDING_MODELS): string[] {
+  const kinds = allowedKinds(content);
   const roads = content.missions.flatMap((mission) => mission.allowedRoads.flatMap((index) => content.roads[index]?.id ?? []));
   const made = kinds.flatMap((kind) => kind.producer?.recipes.map((recipe) => content.goods[recipe.output.good]?.id ?? "") ?? []);
-  return modelFiles(kinds.map((kind) => kind.id), [FALLBACK_ROAD, ...roads], kinds.map((kind) => `${String(kind.w)}x${String(kind.h)}`), made, content.townRisk !== null);
+  return modelFiles(kinds.map((kind) => kind.id), [FALLBACK_ROAD, ...roads], kinds.map((kind) => `${String(kind.w)}x${String(kind.h)}`), made, content.townRisk !== null, models);
 }
 
-function modelFiles(kinds: readonly string[], roads: readonly string[], rubble: readonly string[], goods: readonly string[], falls: boolean): string[] {
+function modelFiles(kinds: readonly string[], roads: readonly string[], rubble: readonly string[], goods: readonly string[], falls: boolean, models: BuildingModelsDef = BUILDING_MODELS): string[] {
   const files = new Set<string>();
   const add = (names: readonly (string | undefined)[]): void => {
     for (const name of names) if (name !== undefined) files.add(name);
   };
-  for (const id of kinds) add(BUILDING_MODELS[id]?.stages ?? []);
+  for (const id of kinds) add(models[id]?.stages ?? []);
   for (const size of rubble) add([RUBBLE_MODELS[size]]);
   for (const id of roads) add([...(ROAD_MODELS[id] ?? []), RAMP_MODELS[id]?.whole, RAMP_MODELS[id]?.short]);
   for (const variants of Object.values(PROP_MODELS)) add(variants);

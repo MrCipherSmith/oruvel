@@ -109,6 +109,18 @@ const BEHIND_MONTHS = 3;
 /** Rings from which a town that could not pay its hands is played as before. */
 const RESCUED_FUNDS = 150;
 
+/**
+ * The view between two commands, when nothing changes: what it sums up over the whole town is
+ * asked for each place the settler looks at, and is summed once.
+ */
+function standing(view: SimView): SimView {
+  const once = <T>(ask: () => T): (() => T) => {
+    let kept: { readonly answer: T } | null = null;
+    return () => (kept ??= { answer: ask() }).answer;
+  };
+  return Object.create(view, { city: { value: once(() => view.city()) }, treasury: { value: once(() => view.treasury()) } }) as SimView;
+}
+
 export function createSettler(content: ContentDb, mission: MissionSpec, plan: SettlerPlan, seed: number): Settler {
   const kinds = {
     house: indexOf(content.buildings, plan.house), well: indexOf(content.buildings, plan.well),
@@ -138,6 +150,8 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
   let site: Site | null = null;
   let sites: Site[] | null = null;
   let ground: Ground | null = null;
+  /** Where a well may be dug: it follows from the map's ground, which no rule changes. */
+  let groundwater: Uint8Array | null = null;
   /** Rows (offsets) of the streets that exist, in the order they were opened. */
   const open: number[] = [];
   /** Rows given up because the ground takes no street there. */
@@ -225,7 +239,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
       }
     }
     const watered = new Uint8Array(width * height);
-    const wet = view.groundwater();
+    const wet = groundwater ??= view.groundwater();
     for (let t = 0; t < wet.length; t++) {
       if (wet[t] !== 1 || dry[t] !== 1) continue;
       const wx = t % width;
@@ -248,14 +262,18 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
       const kind = b.kind[i] as number;
       const list = slots.get(kind);
       if (list === undefined) slots.set(kind, [i]); else list.push(i);
-      const steady = kind === kinds.plot ? 0 : b.workersNeeded(i);
+      const isPlot = kindDef(kind).plot !== null;
+      const steady = isPlot ? 0 : b.workersNeeded(i);
       steadyJobs += steady;
       if (kindDef(kind).producer !== null) makerJobs += steady;
-      fullJobs += kind === kinds.plot ? handsOf(b.w[i] as number, b.h[i] as number) : steady;
+      fullJobs += isPlot ? handsOf(b.w[i] as number, b.h[i] as number) : steady;
     }
     return { slots, fullJobs, steadyJobs, makerJobs };
   }
   const have = (town: Town, kind: number): number => town.slots.get(kind)?.length ?? 0;
+  const { second } = plan.plots;
+  const secondKind = second === undefined ? -1 : indexOf(content.buildings, second.building);
+  const allPlots = (town: Town): number => have(town, kinds.plot) + have(town, secondKind);
 
   /** Strips of lots along the open streets. */
   const strips = (): Rect[] => (site === null ? [] : open.flatMap((offset) => lotStrips(site as Site, offset, plan.streets.civicColumns)));
@@ -325,7 +343,8 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
   function letter(view: SimView): Wish {
     const guests = view.mission.guests();
     if (plan.guests !== undefined && guests?.stage === "standing" && guests.answered < 0 && guests.choices[plan.guests]?.refused === null) return order({ kind: "answerGuests", choice: plan.guests });
-    if (plan.questions === undefined && plan.trade === undefined) return NOTHING;
+    if (plan.raise === true && view.families()?.stage === "open") return order({ kind: "raiseFamilies" });
+    if (plan.questions === undefined && plan.trade === undefined && plan.raise === undefined) return NOTHING;
     if (view.mission.canContinue("stayAndGovern") === null) return order({ kind: "continueMission", choice: "stayAndGovern" });
     if (plan.admit !== undefined && view.mission.canAdmit(plan.admit) === null) return order({ kind: "admitVisitors", from: plan.admit });
     if (plan.questions === undefined) return NOTHING;
@@ -462,7 +481,8 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
   /** Food: a plot beside the field road where the flood comes most often, near the granary. */
   function plots(view: SimView, town: Town): Wish {
     if (site === null || ground === null || fields.length === 0) return NOTHING;
-    const built = have(town, kinds.plot);
+    const built = allPlots(town);
+    const plot = second !== undefined && have(town, secondKind) < Math.min(second.most, Math.ceil((built + 1 - second.from) / second.every)) ? second.building : plan.plot;
     const more = pursuit(view).plots;
     if (built >= plan.plots.max + more) return NOTHING;
     const city = view.city();
@@ -496,13 +516,13 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     }
     const shapes = plan.plots.shapes;
     // The Council lends for fields: a town short of bread sows on debt.
-    const bears = (cost: number): boolean => affordable(view, cost) || (hungry && cost <= onDebt(view, plan.plot));
+    const bears = (cost: number): boolean => affordable(view, cost) || (hungry && cost <= onDebt(view, plot));
     for (const { row, end } of fields) for (const [w, h] of shapes ?? [[side, side]]) {
       for (let x = site.edge - w; x >= end; x--) {
         for (const y of [row - h, row + 1]) {
           const rect: Rect = { x0: x, y0: y, x1: x + w - 1, y1: y + h - 1 };
-          const answer = view.canPlacePlot(plan.plot, rect.x0, rect.y0, rect.x1, rect.y1);
-          if (noted(answer.reason, plan.plot, x, y) !== null) { reason = answer.reason as string; continue; }
+          const answer = view.canPlacePlot(plot, rect.x0, rect.y0, rect.x1, rect.y1);
+          if (noted(answer.reason, plot, x, y) !== null) { reason = answer.reason as string; continue; }
           if (!bears(answer.cost)) { reason = "settler.reserve"; continue; }
           let water = 0;
           let sure = true;
@@ -534,7 +554,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
         if (wish.want && (wish.command !== null || wish.blocked === "settler.reserve" || wish.blocked === "reject.funds.short")) return wish;
       }
     }
-    return best === null ? blocked(reason) : order({ kind: "placePlot", building: plan.plot, ...best });
+    return best === null ? blocked(reason) : order({ kind: "placePlot", building: plot, ...best });
   }
 
   /**
@@ -693,7 +713,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     if (purse === null || have(town, purse.hallKind) > 0 || view.city().population < purse.hallAtResidents) return NOTHING;
     const { hallAtResidents } = purse;
     const help = isBehind(view);
-    if (!help && chains.some((entry) => entry.atResidents <= hallAtResidents && have(town, entry.kind) === 0)) return NOTHING;
+    if (!help && chains.some((entry) => entry.keeps === undefined && entry.atResidents <= hallAtResidents && have(town, entry.kind) === 0)) return NOTHING;
     if (purse.savesUp === true && !help && view.funds < view.placementCost(purse.hall) + view.placementCost(purse.reckoner)) return blocked("settler.reserve");
     if (onDebt(view, purse.hall) < (help ? view.placementCost(purse.hall) : view.placementCost(purse.hall) + view.placementCost(purse.reckoner))) return blocked("settler.reserve");
     const wish = beside(view, purse.hallKind, purse.hall);
@@ -791,9 +811,10 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     if (people < entry.atResidents) return NOTHING;
     const built = have(town, entry.kind);
     if (built >= Math.min(entry.most, Math.ceil(people / entry.residentsEach))) return NOTHING;
-    if (chains.slice(0, chains.indexOf(entry)).some((before) => have(town, before.kind) === 0)) return NOTHING;
+    if (chains.slice(0, chains.indexOf(entry)).some((before) => before.keeps === undefined && have(town, before.kind) === 0)) return NOTHING;
     const def = kindDef(entry.kind);
-    if (view.placementCost(entry.building) > onDebt(view, entry.building)) return blocked("settler.reserve");
+    const price = view.placementCost(entry.building);
+    if (price > onDebt(view, entry.building) || (entry.keeps !== undefined && view.funds - price < entry.keeps)) return blocked("settler.reserve");
     if (town.steadyJobs + def.workers > view.city().workforce + plan.labourSlack) return blocked("settler.hands");
     if (def.site !== null || clearOf(entry.kind) > 0) return offTheStreets(view, entry.kind, entry.building);
     // The menders look after every building beside the paths, homes or not: their yard leaves the
@@ -922,7 +943,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     }
     if (dry.length === 0) return NOTHING;
     if (view.placementCost(plan.well) > firstNeed(view, town, kinds.well, plan.well)) return blocked("settler.reserve");
-    const wet = view.groundwater();
+    const wet = groundwater ??= view.groundwater();
     const { width, height, layers } = view.grid;
     const keep = reserved();
     let best: { x: number; y: number }[] = [];
@@ -957,7 +978,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     const most = chains.length > 0 && onSpree(view, "houses") ? SPREE_LOTS : plan.lots.max + work.lots;
     if (work.holdLots || built >= most || (view.city().vacancy >= Math.max(plan.lots.withRings !== undefined && view.funds >= plan.lots.withRings.funds ? plan.lots.withRings.vacancyBelow : plan.lots.vacancyBelow, work.vacancyBelow) && !onSpree(view, "houses"))) return NOTHING;
     // A town that makes things grows by its bread: nobody is invited whom neither the fields nor a year in store can feed.
-    if (chains.length > 0 && !onSpree(view, "houses") && have(town, kinds.plot) < Math.min(plan.plots.max, plotsFor(view)) && monthsOfFood(view) < content.calendar.months.length) return blocked("settler.bread");
+    if (chains.length > 0 && !onSpree(view, "houses") && allPlots(town) < Math.min(plan.plots.max, plotsFor(view)) && monthsOfFood(view) < content.calendar.months.length) return blocked("settler.bread");
     const house = kindDef(kinds.house);
     const { width, layers } = view.grid;
     let reason: string | null = null;
@@ -1025,6 +1046,42 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     return first;
   }
 
+  /** Plots at rest this year (`plots.restAbove`), of the plan's own kind, the last built first; decided once, in the month of the sowing. */
+  let resting = 0;
+  let restedYear = -1;
+  function rest(view: SimView, town: Town): Wish {
+    const { restAbove } = plan.plots;
+    if (restAbove === undefined || view.labour().sectors.length === 0) return NOTHING;
+    const { yearIndex: year, monthIndex: month } = view.date();
+    const { months, seasons } = content.calendar;
+    const harvest = plotDef?.harvestMonth ?? 0;
+    const sowing = seasons[plotDef?.growSeason ?? 0]?.firstMonth ?? 0;
+    const slots = town.slots.get(kinds.plot) ?? [];
+    if (month === sowing && restedYear !== year) {
+      restedYear = year;
+      const city = view.city();
+      // What one plot brings, in months of food for the whole town.
+      const each = (plan.plots.unitsPerPlot * content.housing.foodResidentsPerUnitMonth) / Math.max(1, city.population + city.vacancy);
+      const spare = monthsOfFood(view) + allPlots(town) * each - (harvest - sowing + months.length + restAbove);
+      resting = Math.max(0, Math.min(Math.trunc(slots.length / 2), Math.trunc(spare / each)));
+    }
+    for (let k = 0; k < slots.length; k++) {
+      const slot = slots[k] as number;
+      const off = view.buildings.switchedOff(slot) === "building";
+      if (off !== k >= slots.length - resting) return order({ kind: "switchBuilding", x: view.buildings.x[slot] as number, y: view.buildings.y[slot] as number, on: off });
+    }
+    return NOTHING;
+  }
+
+  /** What was built for the Keepers is left to itself (`forsakes`). */
+  function forsake(view: SimView): Wish {
+    if (plan.forsakes === undefined) return NOTHING;
+    const row = view.labour().sectors.find(({ sector }) => content.labour.sectors[sector]?.id === plan.forsakes);
+    if (row !== undefined && row.on && row.buildings > 0) return order({ kind: "switchSector", sector: plan.forsakes, on: false });
+    const gathering = view.mission.keepers().find(({ offering }) => offering.on);
+    return gathering === undefined ? NOTHING : order({ kind: "setOffering", keeper: content.keepers?.keepers[gathering.keeper]?.id ?? "", on: false });
+  }
+
   /** The fixed order of the rules. */
   const RULES = (view: SimView, town: Town): Rule[] => {
     const rules: Rule[] = [
@@ -1034,6 +1091,8 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
       { name: "wareOrder", wish: wareOrder },
       { name: "waste", wish: waste },
       { name: "sectors", wish: sectors },
+      { name: "forsake", wish: forsake },
+      { name: "rest", wish: (view) => rest(view, town) },
       { name: "spine", wish: spine },
       { name: "fieldRoad", wish: fieldRoad },
       { name: "rebuild", wish: rebuild },
@@ -1055,7 +1114,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     if (chains.length > 0) {
       // A town that makes things has little in the purse: what is needed for the first good houses
       // comes first, then bread and wardens, then new lots.
-      const first = ["letter", "tax", "wareOrder", "sectors", "waste", "spine", "fieldRoad", "rebuild", "granary", "well", ...chains.map((entry) => `chain ${entry.building}`), "hall", "reckoner", "plots", "stall", "post", "garden"];
+      const first = ["letter", "tax", "wareOrder", "sectors", "forsake", "rest", "waste", "spine", "fieldRoad", "rebuild", "granary", "well", ...chains.map((entry) => `chain ${entry.building}`), "hall", "reckoner", "plots", "stall", "post", "garden"];
       return [...named(first), ...rules.filter((rule) => !first.includes(rule.name))];
     }
     // A town of huts has nothing left after its hall, and the Council lends for no post: the wardens come first.
@@ -1085,8 +1144,8 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     log,
     refusals,
     decide(port) {
-      const view = port.view;
       for (let given = 0; given < plan.commandsPerDay; given++) {
+        let view = standing(port.view);
         const town = count(view);
         let acted = false;
         for (const rule of RULES(view, town)) {
@@ -1106,6 +1165,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
           const tick = view.tick;
           const funds = view.funds;
           const applied = port.give(wish.command);
+          view = standing(port.view);
           log.push({ tick, rule: rule.name, command: wish.command, verdict: null, applied, funds });
           lastBlocked.delete(rule.name);
           if (applied !== null) continue;

@@ -199,12 +199,20 @@ export interface AdmitVisitorsCommand {
 }
 
 /**
- * Lets the mission's own caravan buy in a town that was founded before it did (systems/mission/visitors.ts, "A
- * caravan that begins to buy"). The page gives it when it opens such a town; the goods, the prices and the purse are
- * this mission's own data. Accepted once.
+ * Lets the mission's own caravan buy on the terms of today in a town founded on others, or before it bought at all
+ * (systems/mission/visitors.ts, "A caravan that buys anew"). The page gives it when it opens such a town; the goods, the prices
+ * and the purse are this mission's own data. Refused when there is nothing to change.
  */
 export interface LetVisitorsBuyCommand {
   readonly kind: "letVisitorsBuy";
+}
+
+/**
+ * The town raises its own from now on: children are born, grow up and grow old in it (systems/families/offer.ts). Accepted
+ * once, in a town whose mission offers it: when it is won, or when the years the mission names are over.
+ */
+export interface RaiseFamiliesCommand {
+  readonly kind: "raiseFamilies";
 }
 
 /**
@@ -215,6 +223,14 @@ export interface AnswerGuestsCommand {
   readonly kind: "answerGuests";
   /** 0 or 1. */
   readonly choice: number;
+}
+
+/** Has the offering for a Keeper gathered, or not (systems/keepers/offering.ts). What lies in its shrines stays there. */
+export interface SetOfferingCommand {
+  readonly kind: "setOffering";
+  /** Keeper id, for example "ummelu". */
+  readonly keeper: string;
+  readonly on: boolean;
 }
 
 // Developer commands (FR-SAVE-16). They exist for tests and developer builds and are not
@@ -260,7 +276,7 @@ export type Command =
   | RebuildCommand | TurnBuildingCommand | ContinueMissionCommand | AnswerQuestionCommand
   | SetTaxStepCommand | SetWageStepCommand | SetSectorOrderCommand | SwitchSectorCommand | SwitchBuildingCommand
   | SetGoodPolicyCommand
-  | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand | LetVisitorsBuyCommand | AnswerGuestsCommand
+  | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand | LetVisitorsBuyCommand | AnswerGuestsCommand | RaiseFamiliesCommand | SetOfferingCommand
   | DevCommand;
 export type CommandKind = Command["kind"];
 
@@ -337,6 +353,7 @@ export const REJECT_REASONS = [
   "reject.visitors.nothing",
   "reject.visitors.stores",
   "reject.visitors.load",
+  "reject.visitors.otherWay",
   "reject.visitors.room",
   "reject.visitors.theirPurse",
   "reject.visitors.ourPurse",
@@ -346,6 +363,10 @@ export const REJECT_REASONS = [
   "reject.guests.answered",
   "reject.guests.stores",
   "reject.guests.noPlace",
+  "reject.families.none",
+  "reject.families.notYet",
+  "reject.families.already",
+  "reject.keepers.notHere",
 ] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number] & TextKey;
 
@@ -503,6 +524,12 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
       if (typeof sector !== "string" || typeof on !== "boolean") return "reject.command.malformed";
       return Object.freeze({ kind: "switchSector", sector, on });
     }
+    case "setOffering": {
+      const keeper = raw["keeper"];
+      const on = raw["on"];
+      if (typeof keeper !== "string" || typeof on !== "boolean") return "reject.command.malformed";
+      return Object.freeze({ kind: "setOffering", keeper, on });
+    }
     case "switchBuilding": {
       const x = raw["x"];
       const y = raw["y"];
@@ -551,6 +578,8 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
     }
     case "letVisitorsBuy":
       return Object.freeze({ kind: "letVisitorsBuy" });
+    case "raiseFamilies":
+      return Object.freeze({ kind: "raiseFamilies" });
     case "devGrantFunds": {
       const amount = raw["amount"];
       if (!isInt32(amount)) return "reject.command.malformed";

@@ -299,8 +299,12 @@ async function real(args: ReadonlyMap<string, string>): Promise<string[]> {
     console.log(`${resolve(SHOTS_OUT_DIR, "fire-real.png")}\n  ${JSON.stringify(facts)}`);
     if (facts.fire.burning === 0) problems.push("nothing burns in the fire scene");
     if (facts.hashFailures !== 0 || facts.error !== null) problems.push(`the game with a real fire: ${JSON.stringify(facts)}`);
+    // The town alone: a message goes to the bell by the real clock, in a pause too (D_messages_into_the_bell).
+    await page.evaluate(`(document.getElementById("ui-root").style.display = "none", null)`);
+    await new Promise((done) => setTimeout(done, 300));
+    const still = await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS });
     await new Promise((done) => setTimeout(done, 1000));
-    const share = differingPixelShare(decodePng(first), decodePng(await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS })));
+    const share = differingPixelShare(decodePng(still), decodePng(await page.screenshot({ timeout: SCREENSHOT_TIMEOUT_MS })));
     console.log(`  a second later in the pause: ${(share * 100).toFixed(3)}% of the pixels differ`);
     if (share > 0.0005) problems.push("a fire moved during a pause");
     if (session.consoleErrors.length > 0) problems.push(`page errors: ${session.consoleErrors.join(" | ")}`);

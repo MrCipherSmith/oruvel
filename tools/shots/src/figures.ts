@@ -75,6 +75,7 @@ const EVERYBODY: readonly Who[] = [
 const WALKS: readonly Who[] = [
   folk("free", "none", 1, 0.35), { label: "staff (warden)", kind: "warden" }, { label: "tray (vendor)", kind: "vendor" }, { label: "cart (carter)", kind: "carter" },
   folk("pole", "yokeFull", 2, 0.15), folk("on the head", "jarOnHead", 1, 0.9), { label: "shoulder (field hand)", kind: "field_hand" }, folk("in both arms", "foodInArms", 1, 0.2), { label: "child", kind: "child", look: 0.4 },
+  { label: "great jars (water carrier)", kind: "water_carrier" }, { label: "herbs (healer)", kind: "healer" }, { label: "ladder (mender)", kind: "mender" }, { label: "cords (reckoner)", kind: "reckoner" },
 ];
 /** The work of the strips: on the spot, seen from the front and from behind. */
 const WORKS: readonly Who[] = [folk("hoeing", "hoeWork", 0, 0.8), folk("reaping", "sickleWork", 0, 0.8), folk("gathering sheaves", "sheafWork", 1, 0.05)];
@@ -271,9 +272,10 @@ async function pictures(page: BrowserPage): Promise<void> {
   // ---- As small as 24 pixels.
   await camera(page, AT.x + 0.5, AT.y + 0.5, 1);
   const spacing = 1.75;
-  const place = (i: number): readonly [number, number] => [((i % 9) - 4) * spacing * 1.3, (Math.floor(i / 9) - 0.5) * 3.4];
+  const rows = Math.ceil(EVERYBODY.length / 9);
+  const place = (i: number): readonly [number, number] => [((i % 9) - 4) * spacing * 1.3, (Math.floor(i / 9) - (rows - 1) / 2) * 3.4];
   await stage(page, { people: EVERYBODY.map((who, i) => personAt(who, ...place(i), DOWN, true, (i * 0.31) % 1)) });
-  const small = { x: WIDTH / 2 - 260, y: HEIGHT / 2 - 85, width: 520, height: 160 };
+  const small = { x: WIDTH / 2 - 260, y: HEIGHT / 2 - 10 - rows * 38, width: 520, height: rows * 76 };
   const image = await shot(page, small);
   sheets.push({ name: "figures-24px", title: "Every kind at 24 pixels per tile", note: EVERYBODY.map((who) => who.label).join(", "), rows: [{ label: "as drawn", cells: [{ caption: "", image, width: 520 }] }, { label: "enlarged", cells: [{ caption: "", image, width: 1560 }] }] });
 

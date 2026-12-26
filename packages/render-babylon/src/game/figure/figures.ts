@@ -96,7 +96,7 @@ export function buildFigures(def: FiguresDef = loadFigures()): FigureSet {
   for (const [id, kind] of Object.entries(def.kinds)) {
     kinds.set(id, [member(kind, kind.carry.loaded, kind.carry.empty, 0, 0, false, kind.tall), ...kind.company.map((other) => member(other, other.carry, other.carry, other.right, other.behind, other.inFile, kind.tall))]);
   }
-  const colors = { hair: slotHex(slot(def.hair)), sandal: slotHex(slot(def.sandal)), cord: slotHex(slot(def.cord)), linen: slotHex(slot(def.linen)), felt: slotHex("soil_wet"), birch: slotHex("lime_wash"), stroke: slotHex("soil_wet"), sprout: slotHex("reed_green") };
+  const colors = { hair: slotHex(slot(def.hair)), grey: slotHex(slot(def.grey)), sandal: slotHex(slot(def.sandal)), cord: slotHex(slot(def.cord)), linen: slotHex(slot(def.linen)), felt: slotHex("soil_wet"), birch: slotHex("lime_wash"), stroke: slotHex("soil_wet"), sprout: slotHex("reed_green") };
   return {
     def, table, donkey, beasts, bearings, childFree, kinds,
     talk: bearing("adult", looks.none, clip("adult-talk")),

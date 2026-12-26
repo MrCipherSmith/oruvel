@@ -1,5 +1,4 @@
-// The map stays the player's with a tool in hand, and Herald cards fold
-// (D_hands_free_and_folding_notices), as a part of `pnpm shot --game`. Opens the game itself
+// The map stays the player's with a tool in hand (D_hands_free_and_folding_notices), as a part of `pnpm shot --game`. Opens the game itself
 // (a new city, the debug handle, no service worker) and plays it with real mouse, wheel and
 // keyboard events:
 //
@@ -11,8 +10,7 @@
 //   - a right click, and Escape, step back one level: a begun drag, then the tool, then an
 //     open tray, then an open panel
 //   - the menu's row says what scrolling does and goes round its three settings
-//   - a Herald card folds into a chip and opens again from it; folded chips cover neither
-//     the dock nor the status nor an open panel, in a full, a low and a tall window
+//   - the messages of a small town with troubles, which messages.ts walks
 //
 // What stands for a trackpad here. The check browser makes every wheel event with one
 // notch (120) in its legacy field, whatever its pixels are, so a made event that goes
@@ -26,16 +24,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { openPage, SCREENSHOT_TIMEOUT_MS } from "./browser.js";
+import { walkMessages } from "./messages.js";
 import { SHOTS_OUT_DIR } from "./paths.js";
 import { takeTool } from "./takeTool.js";
 
 const WIDTH = 1280;
 const HEIGHT = 800;
-/** The window of the owner's own play, for the second set of pictures. */
-const WIDE = { width: 1728, height: 1085 } as const;
-/** A phone held sideways and one held upright: the low and the tall arrangement. */
-const LOW = { width: 844, height: 390 } as const;
-const TALL = { width: 390, height: 780 } as const;
 /** The part of the full window that no panel covers. */
 const FREE = { x0: 380, y0: 150, x1: WIDTH - 60, y1: HEIGHT - 170 };
 /** Longest wait for the town's troubles to be told, in real time. */
@@ -396,188 +390,25 @@ export async function runHandsFreeShots(args: ReadonlyMap<string, string>): Prom
     await dragTiles(LOTS.from, LOTS.to);
     await waitFor("three house lots", async () => ((await facts()).buildingsByKind["house_lot"] ?? 0) === LOTS.houses, 10_000);
     await choose("stores_trade", "granary");
+    let granaryAt: Point | null = null;
     for (const place of OFF_ROAD) {
       const p = await at(place);
       await page.mouse.move(p.x, p.y, { steps: 2 });
       await page.mouse.down();
       await page.mouse.up();
       await sleep(300);
-      if (((await facts()).buildingsByKind["granary"] ?? 0) === 1) break;
+      if (((await facts()).buildingsByKind["granary"] ?? 0) === 1) {
+        granaryAt = place;
+        break;
+      }
     }
-    if (((await facts()).buildingsByKind["granary"] ?? 0) !== 1) fail(`no granary could be placed away from the road (${String((await facts()).lastRefusal)})`);
+    if (granaryAt === null) fail(`no granary could be placed away from the road (${String((await facts()).lastRefusal)})`);
     await page.keyboard.press("Escape");
     console.log(`  the town: ${String((await facts()).buildings)} buildings, ${String((await facts()).funds)} rings left`);
     await page.mouse.move(middle.x, 170);
     await click('[data-time="4"]');
     await pause(false);
-    const onScreen = async (): Promise<string[]> =>
-      call<string[]>(`[...document.querySelectorAll('[data-testid="herald-card"], [data-testid="herald-chip"]')].map((e) => e.dataset.topic + ":" + e.dataset.severity)`);
-    const troubles = async (): Promise<number> => (await onScreen()).filter((line) => line.endsWith(":warning") || line.endsWith(":notice")).length;
-    if (!(await waitFor("three troubles told by the Herald", async () => (await troubles()) >= 3))) throw new Error(`the Herald told ${JSON.stringify(await onScreen())}`);
-    await pause(true);
-    console.log(`  the Herald: ${(await onScreen()).join(", ")}`);
-
-    // ---- Cards fold, by hand and by themselves, and open again. ----
-    const cards = (): Promise<number> => count(id("herald-card"));
-    const chips = (): Promise<number> => count(id("herald-chip"));
-    const said = (): Promise<string> => textOf(id("herald-announcer"));
-    const unread = async (): Promise<number> => Number(await call<string>(`document.querySelector(${JSON.stringify(id("herald-bell"))})?.dataset.unread ?? "0"`));
-    if ((await cards()) > 3) fail(`${String(await cards())} cards are open at once`);
-    // Left alone, every open card folds by itself; the town stands, the Herald's time is the player's.
-    const folding = Date.now();
-    await page.mouse.move(middle.x, middle.y);
-    if (!(await waitFor("every open card to fold by itself", async () => (await cards()) === 0, 150_000))) fail("an open card did not fold by itself");
-    else console.log(`  left alone, every card had folded after ${((Date.now() - folding) / 1000).toFixed(0)} s; ${String(await chips())} chips`);
-    const folded = await chips();
-    if (folded < 3) fail(`only ${String(folded)} chips are left of the three troubles`);
-    const spoken = await said();
-    const bell = await unread();
-    console.log(`  the Bell counts ${String(bell)} not read`);
-    if (bell > folded) fail(`the Bell counts ${String(bell)} warnings as not read with ${String(folded)} lines on the screen`);
-
-    /** The chips cover neither the dock nor the status nor a panel that is open. */
-    const chipsApart = async (window: string, others: Readonly<Record<string, string>>): Promise<void> => {
-      const strip = await box(id("herald-chips"));
-      if (strip === null) {
-        fail(`${window}: the strip of chips is not drawn`);
-        return;
-      }
-      const size = await call<{ w: number; h: number }>("({ w: window.innerWidth, h: window.innerHeight })");
-      if (strip.x0 < -0.5 || strip.y0 < -0.5 || strip.x1 > size.w + 0.5 || strip.y1 > size.h + 0.5) fail(`${window}: the chips leave the window (${describe(strip)})`);
-      for (const [name, selector] of Object.entries(others)) {
-        const other = await box(selector);
-        if (other === null) fail(`${window}: no ${name} on the page`);
-        else if (strip.x0 < other.x1 - 0.5 && other.x0 < strip.x1 - 0.5 && strip.y0 < other.y1 - 0.5 && other.y0 < strip.y1 - 0.5) fail(`${window}: the chips (${describe(strip)}) lie over the ${name} (${describe(other)})`);
-      }
-      // Each chip can be pressed: nothing lies over its middle.
-      const covered = await call<string[]>(`[...document.querySelectorAll('[data-testid="herald-chip"], [data-testid="herald-fold-all"]')].filter((e) => { const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !(top && e.contains(top)); }).map((e) => e.dataset.topic ?? e.dataset.testid)`);
-      if (covered.length > 0) fail(`${window}: something lies over the chips ${covered.join(", ")}`);
-      console.log(`  ${window}: chips ${describe(strip)}, apart from ${Object.keys(others).join(", ")}`);
-    };
-    const TOP = { status: "#ui-root > div > div:first-child section", "time control": '[data-time="pause"]', bell: id("herald-bell"), "menu button": id("menu-button") };
-
-    await page.mouse.move(middle.x, middle.y);
-    await sleep(300);
-    await chipsApart("1280 x 800", { ...TOP, dock: id("build-dock") });
-    const strip = await box(id("herald-chips"));
-    if (strip !== null && (strip.x1 - strip.x0 > 260 || strip.y1 - strip.y0 > 200)) fail(`the folded strip is ${describe(strip)}: no smaller than a card`);
-    await shoot("hands-notices-folded-1280x800");
-
-    // A press on a chip opens its card again; it is the same card, and it is not announced a second time.
-    const topic = await call<string>(`document.querySelector('[data-testid="herald-chip"][data-severity="warning"]')?.dataset.topic ?? document.querySelector('[data-testid="herald-chip"]')?.dataset.topic ?? ""`);
-    const chip = `[data-testid="herald-chip"][data-topic="${topic}"]`;
-    const card = `[data-testid="herald-card"][data-topic="${topic}"]`;
-    const words = await textOf(`${chip} [data-value="words"]`);
-    await click(chip);
-    await sleep(300);
-    if ((await count(card)) !== 1 || (await count(chip)) !== 0) fail("a press on a chip did not open its card");
-    const sentence = await textOf(`${card} [data-value="text"]`);
-    console.log(`  the chip "${words}" opened the card "${sentence.replace(/\s+/g, " ")}"`);
-    if (!sentence.startsWith(words.replace(/…$/u, ""))) fail(`the chip's words "${words}" are not the start of its card's sentence`);
-    if ((await said()) !== spoken) fail("a card opened again from its chip was announced again");
-    if ((await unread()) > bell) fail("opening a card raised the Bell's count");
-    await page.mouse.move(middle.x, middle.y);
-    await sleep(300);
-    await shoot("hands-notice-reopened-1280x800");
-    // With a panel and a tray open as well.
-    const house = await at({ x: LOTS.from.x + 0.5, y: LOTS.from.y + 0.5 });
-    await page.mouse.move(house.x, house.y);
-    await page.mouse.down();
-    await page.mouse.up();
-    await sleep(500);
-    if ((await count(id("inspector"))) === 1) await chipsApart("1280 x 800, a panel open", { ...TOP, dock: id("build-dock"), panel: id("inspector") });
-    else fail("a click on a house lot did not open its panel");
-    await page.keyboard.press("Escape");
-    await click(id("dock-category-water_food"));
-    await chipsApart("1280 x 800, a tray open", { ...TOP, dock: id("build-dock"), tray: id("build-tray") });
-    // The card's own button folds it; the control at the corner folds and opens all.
-    await click(`${card} [data-testid="herald-fold"]`);
-    await sleep(300);
-    if ((await count(card)) !== 0 || (await count(chip)) !== 1) fail("the card's own button did not fold it");
-    await click(id("herald-fold-all"));
-    await sleep(300);
-    if ((await cards()) < 1) fail('the control at the corner did not open the folded news');
-    await click(id("herald-fold-all"));
-    await sleep(300);
-    if ((await cards()) !== 0) fail('the control at the corner did not fold every card');
-    if ((await said()) !== spoken) fail("folding and opening announced a card again");
-
-    // ---- A tool in hand with the tray folded, beside the folded notices. ----
-    await click(id("build-card-well"));
-    await sleep(300);
-    const wellAt = await at({ x: 52, y: 5 });
-    await page.mouse.move(wellAt.x, wellAt.y, { steps: 3 });
-    await sleep(500);
-    if ((await count(id("build-tray"))) !== 0 || (await facts()).tool !== "building") fail("the well's card did not fold the tray and stay in hand");
-    await chipsApart("1280 x 800, a tool in hand", { ...TOP, dock: id("build-dock"), "hand bar": id("hand-bar") });
-    await shoot("hands-tool-in-hand-1280x800");
-
-    // ---- The same three pictures in the window of the owner's play. ----
-    await page.setViewportSize(WIDE);
-    await sleep(1500);
-    const wideWell = await at({ x: 52, y: 5 });
-    await page.mouse.move(wideWell.x, wideWell.y, { steps: 3 });
-    await sleep(500);
-    await chipsApart("1728 x 1085, a tool in hand", { ...TOP, dock: id("build-dock"), "hand bar": id("hand-bar") });
-    await shoot("hands-tool-in-hand-1728x1085");
-    await page.keyboard.press("Escape");
-    await page.mouse.move(WIDE.width / 2, WIDE.height / 2);
-    await sleep(300);
-    await shoot("hands-notices-folded-1728x1085");
-    if ((await count(chip)) === 1) {
-      await click(chip);
-      await page.mouse.move(WIDE.width / 2, WIDE.height / 2);
-      await sleep(400);
-      await shoot("hands-notice-reopened-1728x1085");
-      await click(id("herald-fold-all"));
-    } else fail("the chip that was opened before is gone from the wide window");
-
-    // ---- A low window: one line of chips, apart from everything else. A tall one has neither card nor chip (oneLine.ts walks it). ----
-    for (const [name, size] of [["low", LOW], ["tall", TALL]] as const) {
-      await page.setViewportSize(size);
-      await sleep(1500);
-      const label = `${String(size.width)} x ${String(size.height)}`;
-      const mark = await call<string>('document.documentElement.getAttribute("data-rc-window") ?? "full"');
-      if (mark !== name) fail(`a window of ${label} is marked "${mark}", not "${name}"`);
-      await page.mouse.move(size.width / 2, size.height / 2);
-      if (name === "tall") {
-        if ((await cards()) + (await chips()) + (await count(id("herald-fold-all"))) !== 0) fail(`${label}: cards or chips are drawn; news has one place there`);
-        const plates = (await count(id("news-line"))) + (await count(id("voice-strip")));
-        if (plates > 1) fail(`${label}: ${String(plates)} plates of news stand over the map`);
-        await shoot(`hands-notices-${name}-${String(size.width)}x${String(size.height)}`);
-        continue;
-      }
-      await chipsApart(label, { ...TOP, dock: id("build-dock") });
-      const drawn = await chips();
-      const more = await count(id("herald-chips-more"));
-      if (drawn > 2) fail(`${label}: ${String(drawn)} chips are drawn; the window has room for two`);
-      if (folded > 2 && more !== 1) fail(`${label}: nothing says that ${String(folded - drawn)} more lines are folded`);
-      const line = await box(id("herald-chips"));
-      if (line !== null && line.y1 - line.y0 > 44) fail(`${label}: the chips take ${(line.y1 - line.y0).toFixed(0)} px of height: more than one line`);
-      // One card open over them: the card and the chips together stay clear of the dock.
-      const any = await call<string>(`document.querySelector('[data-testid="herald-chip"]')?.dataset.topic ?? ""`);
-      await click(`[data-testid="herald-chip"][data-topic="${any}"]`);
-      await sleep(400);
-      if ((await cards()) !== 1) fail(`${label}: ${String(await cards())} cards are drawn open, not one`);
-      const whole = await box(id("herald"));
-      const dockNow = await box(id("build-dock"));
-      if (whole !== null && dockNow !== null && whole.y1 > dockNow.y0 + 0.5 && whole.x0 < dockNow.x1 && dockNow.x0 < whole.x1) fail(`${label}: an open card with its chips lies over the dock`);
-      await page.mouse.move(size.width / 2, size.height / 2);
-      await shoot(`hands-notices-${name}-${String(size.width)}x${String(size.height)}`);
-      await click(id("herald-fold-all"));
-      await sleep(300);
-      if ((await cards()) !== 0) fail(`${label}: the control did not fold the open card`);
-    }
-    await page.setViewportSize({ width: WIDTH, height: HEIGHT });
-    await sleep(800);
-
-    // Nothing was lost: every line that folded is in the log, and opening it reads them.
-    await click(id("herald-bell"));
-    await sleep(400);
-    const lines = await count(id("herald-line"));
-    if (lines < folded) fail(`the log holds ${String(lines)} lines with ${String(folded)} chips on the screen`);
-    if ((await unread()) !== 0) fail("opening the log did not read the warnings");
-    await page.keyboard.press("Escape");
+    if (granaryAt !== null) await walkMessages({ page, at, fail, shoot, pause, waitFor, granary: granaryAt, house: LOTS.from, road: ROAD_ROW });
 
     const end = await facts();
     if (end.hashFailures !== 0) fail("the view changed simulation state (hash check)");
@@ -590,8 +421,4 @@ export async function runHandsFreeShots(args: ReadonlyMap<string, string>): Prom
     await session.close();
   }
   return problems;
-}
-
-function describe(box: Box): string {
-  return `${String(Math.round(box.x1 - box.x0))}x${String(Math.round(box.y1 - box.y0))} at ${String(Math.round(box.x0))},${String(Math.round(box.y0))}`;
 }

@@ -1,0 +1,30 @@
+{
+  "_note": "Families and ages (decision D_families_and_ages; docs/planning/families-and-ages.md, where every number is weighed and the measurements stand; the reasons once more in docs/planning/data-reasons.md). Every house knows how many of its people are in which year of life. Whether a town has the rule at all is said by its mission (mission.json, families). All values are tunables. Life: grownAt 6, so that the years after a wave of births are felt and still end in the same evening; oldAt 30, so that a working life is four childhoods long and a town is never mostly children; youngUntil 18: twelve years in which a grown person may have children; seekYears 6: a grown person looks for a home in the first six years. Births, in a thousand for each such person, once a month and at most one in a house: birthBase 8 needs water and food at home and nobody sick; healer, mood (birthMood from birthMoodFrom on) and a free place add to it; less than 8 lets a full town grow old all at once. A house holds crowdPercent more people than its places, childrenPercent children for a hundred places, and one child for every childPlaces places is at home without a place of its own. Farewells: farewell in a thousand a month for each year of old age, farewellCared where a healer calls. Hands: usualWork is the share of all people whose work makes the hands what they are without this rule; an old one in a house with children frees helper percent of a grown person's hands; a child eats childEats percent of a grown person's food: with full rations the towns that live from harvest to harvest had a sixth more months of hunger than without the rule; the hands never leave handsLow to handsHigh percent of what they would be. newcomers: the ages of families of four who come by the road, by turns, the grown first; if all were young the town would grow old in one year. standing: the people of a town that takes the rule on when it stands already, in a hundred, the rest grown, the old spread over oldYears years: with these the hands of the first day are those of the day before.",
+  "grownAt": 6,
+  "youngUntil": 18,
+  "oldAt": 30,
+  "seekYears": 6,
+  "birthBase": 8,
+  "birthHealer": 3,
+  "birthMood": 3,
+  "birthMoodFrom": 75,
+  "birthRoom": 2,
+  "crowdPercent": 25,
+  "childrenPercent": 40,
+  "childPlaces": 8,
+  "farewell": 4,
+  "farewellCared": 3,
+  "usualWork": 68,
+  "helper": 25,
+  "childEats": 50,
+  "handsLow": 85,
+  "handsHigh": 110,
+  "newcomers": [
+    [9, 8, 12, 1],
+    [17, 16, 31, 4],
+    [25, 24, 8, 5],
+    [22, 21, 7, 3],
+    [13, 12, 6, 2]
+  ],
+  "standing": { "children": 19, "old": 17, "oldYears": 9 }
+}

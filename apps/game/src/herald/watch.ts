@@ -61,7 +61,9 @@
 // (docs/playtest/browser-round-1: first-time player D-3, breaker D-5). The states are:
 // houseDry, houseFalling.<need>, noWay, noWorkers, noRoad, roadFlooded, noRoute,
 // harvestStuck, harvestUnderWater, stallEmpty, storeFull, fire.risk, fire.burning,
-// fire.rubble, town.famine, town.thirst, town.few; and those of townCards.ts ("own.") and careCards.ts ("care.").
+// fire.rubble, town.famine, town.thirst, town.few, fundsLow, fundsDebt, storesEmpty, housingFull, goal.lost.<n>,
+// caravan.here, guests.here, council.question.asked, families.offer; and those of townCards.ts ("own.") and careCards.ts ("care.").
+// They are what the Herald's log has under "now", so whatever goes on after its card has gone belongs here.
 //
 // The trouble of the whole town (decision D_town_lost). The core counts famine and thirst at
 // every month's turn, and the months with hardly anyone; each count is told in the month in
@@ -91,7 +93,7 @@ import { lacksNow, needWords } from "../guide/needWords";
 import { spoilerOf } from "../guide/spoils";
 import { signKinds } from "../guide/signWords";
 import { afterKey, arrivedKey, leftKey } from "../guide/guests";
-import { callerOf } from "../guide/visitors";
+import { callerBy, callerOf } from "../guide/visitors";
 import type { HomeTown } from "./homeLines";
 import { createGroundwater, freeRoom, harvestMonthKey, houseSupply, span, storesFood, townFacts, waterReach } from "../guide/townFacts";
 import { WANT_LACKS, whatIsMissing } from "../lost/missing";
@@ -100,6 +102,7 @@ import { haulWords } from "../refbook/haulFacts";
 import { watchAdviceKey, watchCauseLine, watchOver } from "../refbook/watchFacts";
 import { careCause, healthHelp, moodHelp } from "../refbook/careFacts";
 import { createCareCards } from "./careCards";
+import { familyEvents, familyOffer } from "./familyCards";
 import type { HeraldMessage, HeraldPlace, StandingState } from "./herald";
 import { createTownCards } from "./townCards";
 import { WATCH_TUNABLES, type WatchTunables } from "./tunables";
@@ -109,6 +112,8 @@ export interface WatchMemory {
   arrived: boolean;
   harvested: boolean;
   stored: boolean;
+  /** That the town may raise its own (familyCards.ts). */
+  offered: boolean;
   /** Which signs over buildings were explained. */
   signs: Record<SignKind, boolean>;
 }
@@ -118,8 +123,8 @@ export interface TownWatch {
   events(events: readonly SimEvent[]): HeraldMessage[];
   /** Looks at the town when a new game day has begun; else returns nothing. */
   look(): HeraldMessage[];
-  /** Looks at the town without telling: what stands wrong now counts as told. */
-  prime(): void;
+  /** Looks at a town that was just opened: what stands wrong now counts as told. Returns the states that last, for the log. */
+  prime(): HeraldMessage[];
   /** Topics whose trouble has ended since the last call: their cards may go. */
   over(): string[];
   /** Every state that lasts, counted now: how many buildings are in it, and one of them. Tells nothing. */
@@ -158,7 +163,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
   const wellReach = waterReach(content);
   const harvestMonth = harvestMonthKey(content);
 
-  const memory: WatchMemory = { arrived: view.city().population > 0, harvested: false, stored: false, signs: { noHands: false, noRoad: false, fireRisk: false, noGoods: false, worn: false, sick: false } };
+  const memory: WatchMemory = { arrived: view.city().population > 0, harvested: false, stored: false, offered: false, signs: { noHands: false, noRoad: false, fireRisk: false, noGoods: false, worn: false, sick: false } };
   const signGraceDays = loadViewSigns().handsGraceDays;
   /** What each building last reported, by building id. */
   const reported = new Map<number, string>();
@@ -321,7 +326,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         fundsDebtTold = true;
         ended.push("fundsLow");
         out.push({
-          topic: "fundsDebt", severity: "warning",
+          topic: "fundsDebt", severity: "warning", standing: 1,
           textKey: earns ? "herald.fundsDebt.town" : "herald.fundsDebt",
           adviceKey: gift > 0 ? "herald.fundsDebt.advice.gift" : earns ? "herald.fundsDebt.advice.town" : steps ? "herald.fundsDebt.advice.steps" : allowance > 0 ? "herald.fundsDebt.advice.allowance" : "herald.fundsDebt.advice",
           adviceParams: gift > 0 ? { limit: -city.debtLimit, amount: gift } : steps || earns ? { limit: -city.debtLimit } : allowance > 0 ? { limit: -city.debtLimit, amount: allowance } : { limit: -city.debtLimit },
@@ -334,7 +339,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     if (city.fundsState === "funds.low" && !fundsLowTold) {
       fundsLowTold = true;
       out.push({
-        topic: "fundsLow", severity: "warning", textKey: "herald.fundsLow",
+        topic: "fundsLow", severity: "warning", standing: 1, textKey: "herald.fundsLow",
         ...(earns ? { adviceKey: "herald.fundsLow.advice.town" } : steps ? { adviceKey: "herald.fundsLow.advice.steps" } : allowance > 0 ? { adviceKey: "herald.fundsLow.advice.allowance", adviceParams: { amount: allowance } } : { adviceKey: "herald.fundsLow.advice" }),
       });
     } else if (city.funds * 100 >= city.lowFundsBelow * tunables.fundsFinePercent) {
@@ -441,10 +446,10 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
             const good = goal.kind === "stock" ? content.goods[goal.good] : undefined;
             out.push(good !== undefined
               ? {
-                  topic, severity: "notice", textKey: "herald.goal.lost.stock", textParams: { good: { key: good.nameKey }, value: goal.current, target: goal.target },
+                  topic, severity: "notice", standing: 1, textKey: "herald.goal.lost.stock", textParams: { good: { key: good.nameKey }, value: goal.current, target: goal.target },
                   adviceKey: "herald.goal.lost.stock.advice", adviceParams: { good: { key: good.nameKey }, target: goal.target },
                 }
-              : { topic, severity: "notice", textKey: goal.kind === "population" ? "herald.goal.lost.population" : "herald.goal.lost", textParams: { value: goal.current, target: goal.target } });
+              : { topic, severity: "notice", standing: 1, textKey: goal.kind === "population" ? "herald.goal.lost.population" : "herald.goal.lost", textParams: { value: goal.current, target: goal.target } });
           }
           break;
         }
@@ -577,7 +582,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         }
         case "councilQuestionAsked":
           out.push({
-            topic: "council.question.asked", severity: "notice", textKey: "herald.question.asked",
+            topic: "council.question.asked", severity: "notice", standing: 1, textKey: "herald.question.asked",
             adviceKey: "herald.question.asked.advice", adviceParams: { days: span("days", view.mission.question()?.daysToAnswer ?? 0) },
           });
           break;
@@ -600,15 +605,17 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           const visit = view.mission.visitors();
           // Whoever brings bread says first whether the town needs any: nobody has to open the shop out of duty.
           const bread = visit?.offer?.buys.find((ware) => ware.ware === "good");
-          // The other way round where they come for ours: is there any to spare?
           const { offer } = visit ?? {};
-          const spare = offer != null && quoteDeal(offer, [], []).sells.some((sell) => sell.all > 0);
-          const state = caller === "" ? "" : caller === ".soku" ? (spare ? ".spare" : ".none") : event.gift > 0 ? ".gift" : (bread?.need ?? 0) > 0 ? ".need" : ".enough";
-          // Household ware they would buy: said when there is some to spare, and in a town in debt when there is any (D_naveth_buys_wares).
-          const ready = offer != null && offer.sells.some((sell) => !sell.food && sell.inStore > 0);
-          const wares = caller !== ".naveth" ? null : ready && offer.ours < 0 ? "herald.caravan.wares.debt" : ready && spare ? "herald.caravan.wares.spare" : null;
+          // What they would buy: household ware when there is some to spare, and in a town in debt when there is any (D_naveth_buys_wares). Grain
+          // when there is some to spare, in debt when there is more than the town eats until the harvest: nobody is told to sell the bread they will miss (D_fair_caravan_prices).
+          const free = offer == null ? [] : quoteDeal(offer, [], []).sells.map((sell) => sell.all > 0);
+          const state = caller === "" ? "" : caller === ".soku" ? (free.some(Boolean) ? ".spare" : ".none") : event.gift > 0 ? ".gift" : (bread?.need ?? 0) > 0 ? ".need" : ".enough";
+          const debt = (offer?.ours ?? 0) < 0;
+          const ready = offer?.sells.some((sell, i) => !sell.food && (free[i] === true || (debt && sell.inStore > 0))) === true;
+          const grain = offer?.sells.some((sell, i) => sell.food && (free[i] === true || (debt && sell.inStore > sell.eaten))) === true;
+          const wares = caller !== ".naveth" || !(ready || grain) ? null : `herald.caravan.${ready ? (grain ? "both" : "wares") : "grain"}.${debt ? "debt" : "spare"}`;
           out.push(withPlace({
-            topic: "caravan.here", severity: "notice", textKey: `herald.caravan.here${caller}`, adviceKey: `herald.caravan.here${caller}.advice${state}${wares === null ? "" : ".wares"}`,
+            topic: "caravan.here", severity: "notice", standing: 1, textKey: `herald.caravan.here${caller}`, adviceKey: `herald.caravan.here${caller}.advice${state}${wares === null ? "" : ".wares"}`,
             adviceParams: {
               days: span("days", visit?.daysLeft ?? 0), ...(caller === "" ? {} : { home: options.homeLine?.(caller) ?? "", gift: event.gift }),
               ...(wares === null ? {} : { wares: { key: wares, params: { purse: event.purse } } }),
@@ -624,9 +631,12 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           break;
         }
         case "visitorsBuy": {
+          // These lines are about Naveth's caravan; no other has changed its terms yet.
+          if (callerBy(content, view.mission.callers()[0]?.walkerKind ?? -1).words !== ".naveth") break;
+          const key = event.again ? "herald.caravan.buys.again" : "herald.caravan.buys";
           const [first, second] = (view.mission.callers()[0]?.months ?? []).map((index): TextParam => ({ key: content.calendar.months[index]?.nameKey ?? "book.val.none" }));
           const card = {
-            topic: "caravan.buys", severity: "notice" as const, textKey: "herald.caravan.buys", adviceKey: event.standing ? "herald.caravan.buys.advice.here" : "herald.caravan.buys.advice",
+            topic: "caravan.buys", severity: "notice" as const, textKey: key, adviceKey: event.standing ? `${key}.advice.here` : `${key}.advice`,
             adviceParams: { purse: event.purse, first: first ?? "", second: second ?? "" },
           };
           out.push(event.standing ? withPlace(card, placeOfId(event.store)) : card);
@@ -649,7 +659,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         }
         case "guestsArrived": {
           const stay = view.mission.guests()?.daysLeft ?? 0;
-          out.push(withPlace({ topic: "guests.here", severity: "notice", textKey: arrivedKey(content, event.walkerKind, event.visits), adviceKey: "herald.guests.advice", adviceParams: { days: span("days", stay) } }, placeOfId(event.store)));
+          out.push(withPlace({ topic: "guests.here", severity: "notice", standing: 1, textKey: arrivedKey(content, event.walkerKind, event.visits), adviceKey: "herald.guests.advice", adviceParams: { days: span("days", stay) } }, placeOfId(event.store)));
           break;
         }
         case "guestsAnswered":
@@ -678,7 +688,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           own?.removed(event.id);
           break;
         default:
-          out.push(...(own?.events(event) ?? []), ...signedCare(care?.events(event) ?? []));
+          out.push(...(own?.events(event) ?? []), ...signedCare(care?.events(event) ?? []), ...familyEvents(event, placeOfId));
+          if (event.kind === "familiesBegan") ended.push("families.offer");
           ended.push(...(care?.over() ?? []));
       }
     }
@@ -838,14 +849,23 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     return { dry: houseSupply(house, content).dry, failing: lack?.need ?? null, called: lack === null ? "" : needWords(content, lack).labelKey, checksUntilFall: house.checksUntilFall };
   };
 
+  /** Units of food in a building. */
+  const foodIn = (slot: number): number => {
+    let units = 0;
+    for (let good = 0; good < content.goods.length; good++) if (content.goods[good]?.category === "food") units += buildings.stock(slot, good);
+    return units;
+  };
+  const isHousingFull = (city: ReturnType<SimView["city"]>): boolean => city.capacity > 0 && city.vacancy === 0 && city.population >= city.capacity;
+
   /** Counts every lasting state as it stands now. The scan tells by the same answers. */
   const standing = (): StandingState[] => {
-    const found = new Map<string, { count: number; place: HeraldPlace | undefined }>();
+    const found = new Map<string, Omit<StandingState, "topic">>();
     const stand = (topic: string, slot: number): void => {
       const known = found.get(topic);
-      if (known === undefined) found.set(topic, { count: 1, place: placeOf(slot) });
-      else known.count += 1;
+      found.set(topic, known === undefined ? { count: 1, place: placeOf(slot) } : { ...known, count: known.count + 1 });
     };
+    let food = 0;
+    let stores = 0;
     const day = today();
     const city = view.city();
     for (let slot = 0; slot < buildings.slots; slot++) {
@@ -865,30 +885,58 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         if (home !== null && home.failing !== null) stand(`houseFalling.${home.failing}`, slot);
         continue;
       }
-      if (kind.role === "storage" && isFull(slot, kind)) stand("storeFull", slot);
+      if (kind.role === "storage") {
+        if (isFull(slot, kind)) stand("storeFull", slot);
+        if (storesFood(kind)) stores += 1;
+        food += foodIn(slot);
+      }
       const report = buildings.report(slot);
       if (report === null || tooEarly(slot, report, city, day)) continue;
       const message = reportMessage(slot, kind, report, city);
       // The place of a stuck harvest is the store at fault, which the message already names.
       if (message !== null) {
         const known = found.get(message.topic);
-        if (known === undefined) found.set(message.topic, { count: 1, place: message.place ?? placeOf(slot) });
-        else known.count += 1;
+        found.set(message.topic, known === undefined ? { count: 1, place: message.place ?? placeOf(slot) } : { ...known, count: known.count + 1 });
       }
     }
-    for (const state of [...(own?.standing() ?? []), ...(care?.standing() ?? [])]) found.set(state.topic, { count: state.count, place: state.place });
+    for (const { topic, ...state } of [...(own?.standing() ?? []), ...(care?.standing() ?? [])]) found.set(topic, state);
+    const one = (topic: string, state: Partial<StandingState> = {}): void => void found.set(topic, { count: 1, ...state });
+    if (food === 0 && stores > 0 && city.population > 0) one("storesEmpty");
+    if (isHousingFull(city)) one("housingFull");
+    if (!city.sandbox) {
+      const debt = city.fundsState === "funds.debt";
+      // Below the limit the card of the loan speaks (own.loan).
+      if (debt && !(view.treasury() !== null && city.funds < city.debtLimit)) one("fundsDebt");
+      if (!debt && fundsLowTold) one("fundsLow");
+    }
+    view.goals().forEach((goal, index) => {
+      if (!goal.met) one(`goal.lost.${String(index)}`, { textParams: { value: goal.current } });
+    });
+    // Who waits for the player, and for how long still.
+    const days = (left: number): Partial<StandingState> => ({ adviceParams: { days: span("days", left) } });
+    const visit = view.mission.visitors();
+    if (visit?.stage === "standing") one("caravan.here", days(visit.daysLeft));
+    const strangers = view.mission.guests();
+    if (strangers?.stage === "standing" && strangers.answered < 0) one("guests.here", days(strangers.daysLeft));
+    const question = view.mission.question();
+    // The offer waits until it is taken; before its card was shown it is no news of the journal's.
+    if (memory.offered && familyOffer(view, view.families()) !== null) one("families.offer");
+    if (question?.taken === false) one("council.question.asked", days(question.daysToAnswer));
     // The town as a whole: one state each, with the place its card named.
     const { famineMonths, thirstMonths, fewMonths } = view.trouble;
-    const whole = (topic: string, want: TownWant | null): void => void found.set(topic, { count: 1, place: lackAdvice(want).place });
+    const whole = (topic: string, want: TownWant | null): void => void found.set(topic, { count: 1, place: lackAdvice(want).place, pressing: true });
     if (fewMonths > 0) whole("town.few", null);
     else {
       if (famineMonths > 0) whole("town.famine", "famine");
       if (thirstMonths > 0) whole("town.thirst", "thirst");
     }
-    return [...found].map(([topic, state]) => ({ topic, count: state.count, ...(state.place === undefined ? {} : { place: state.place }) }));
+    const burning = found.get("fire.burning");
+    if (burning !== undefined) found.set("fire.burning", { ...burning, pressing: true });
+    return [...found].map(([topic, state]) => ({ topic, ...state }));
   };
 
-  const scan = (tell: boolean): HeraldMessage[] => {
+  /** `opened`: the first look at a town; the signs over its buildings are explained when they are news. */
+  const scan = (opened = false): HeraldMessage[] => {
     const out: HeraldMessage[] = [];
     const day = today();
     const city = view.city();
@@ -942,9 +990,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       }
       if (kind.role === "storage") {
         if (storesFood(kind)) stores += 1;
-        for (let good = 0; good < content.goods.length; good++) {
-          if (content.goods[good]?.category === "food") storedFood += buildings.stock(slot, good);
-        }
+        storedFood += foodIn(slot);
         const fullNow = isFull(slot, kind);
         if (fullNow && !full.has(id)) {
           full.add(id);
@@ -969,19 +1015,12 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     }
 
     out.push(...(own?.look(day) ?? []));
-    if (tell) explainSigns(out, day);
-
-    // Every message about a lasting state says how many buildings are in it now; and a state
-    // that had buildings at the last look and has none now is over: its card need not stay.
-    const states = standing();
-    const stands = new Set(states.map((state) => state.topic));
-    for (const topic of stoodAtLook) if (!stands.has(topic)) ended.push(topic);
-    stoodAtLook = stands;
-    for (let i = 0; i < out.length; i++) {
-      const message = out[i];
-      const state = message === undefined ? undefined : states.find((found) => found.topic === message.topic);
-      if (message !== undefined && state !== undefined) out[i] = { ...message, standing: state.count };
+    const offer = !opened && !memory.offered ? familyOffer(view, view.families()) : null;
+    if (offer !== null) {
+      memory.offered = true;
+      out.push(offer);
     }
+    if (!opened) explainSigns(out, day);
 
     // The stores as a whole: food there was, and is no more.
     if (storedFood > 0) {
@@ -1015,7 +1054,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
 
     purse(out);
 
-    if (city.capacity > 0 && city.vacancy === 0 && city.population >= city.capacity) {
+    if (isHousingFull(city)) {
       if (!housingFullTold) {
         housingFullTold = true;
         out.push({ topic: "housingFull", severity: "notice", textKey: "herald.housingFull", adviceKey: "herald.housingFull.advice" });
@@ -1037,7 +1076,18 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         }
       }
     }
-    return tell ? out : [];
+    // Every message about a lasting state says how many buildings are in it now; and a state
+    // that had buildings at the last look and has none now is over: its card need not stay.
+    const states = standing();
+    const stands = new Set(states.map((state) => state.topic));
+    for (const topic of stoodAtLook) if (!stands.has(topic)) ended.push(topic);
+    stoodAtLook = stands;
+    for (let i = 0; i < out.length; i++) {
+      const message = out[i];
+      const state = message === undefined ? undefined : states.find((found) => found.topic === message.topic);
+      if (message !== undefined && state !== undefined) out[i] = { ...message, standing: state.count };
+    }
+    return out;
   };
 
   return {
@@ -1046,13 +1096,14 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       const day = today();
       if (day < lastLookDay + tunables.scanEveryDays && day >= lastLookDay) return [];
       lastLookDay = day;
-      return scan(true);
+      return scan();
     },
     prime() {
       lastLookDay = today();
-      scan(false);
+      const found = scan(true).filter((message) => message.standing !== undefined);
       ended.length = 0;
       memory.arrived ||= view.city().population > 0;
+      return found;
     },
     over: () => ended.splice(0),
     standing,
@@ -1068,6 +1119,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       memory.arrived ||= raw["arrived"] === true;
       memory.harvested ||= raw["harvested"] === true;
       memory.stored ||= raw["stored"] === true;
+      memory.offered ||= raw["offered"] === true;
       const signs = raw["signs"];
       if (typeof signs === "object" && signs !== null) for (const kind of SIGN_KINDS) memory.signs[kind] ||= (signs as Record<string, unknown>)[kind] === true;
     },

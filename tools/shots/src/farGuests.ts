@@ -18,6 +18,7 @@ import { launchBrowser, serveStatic } from "./browser.js";
 import { REPO_ROOT, SHOTS_OUT_DIR, WEB_BUILD_DIR } from "./paths.js";
 import { putScene, type Scene } from "./playScenes.js";
 import { decodePng, lumaVariance } from "./png.js";
+import { closeJournal, wordsOf } from "./heraldWords.js";
 
 interface Size { readonly width: number; readonly height: number }
 const SIZES: readonly Size[] = [{ width: 1280, height: 800 }, { width: 402, height: 874 }, { width: 360, height: 740 }, { width: 826, height: 378 }];
@@ -127,14 +128,12 @@ export async function runFarGuestsWalk(): Promise<string[]> {
       if (!(await paused())) await page.keyboard.press("Space");
       await waitFor("window.__game.paused", "the clock does not stand", 10_000);
     };
-    /** A card of the Herald, opened again when it has folded. */
+    /** A message of the Herald: its card, or its line in the journal when the card has gone. */
     const card = async (topic: string): Promise<string> => {
-      await waitFor(`(() => {
-        if (document.querySelector('${id("herald-card")}[data-topic="${topic}"]') !== null) return true;
-        document.querySelector('${id("herald-chip")}[data-topic="${topic}"]')?.click();
-        return false;
-      })()`, `no card "${topic}"`, 30_000);
-      return words(await page.locator(`${id("herald-card")}[data-topic="${topic}"]`).innerText({ timeout: 10_000 }));
+      const said = await wordsOf(page, topic);
+      if (said === null) fail(`no message "${topic}"`);
+      await closeJournal(page);
+      return said ?? "";
     };
     const openWindow = async (what: string): Promise<void> => {
       await click("guests-plate");
@@ -175,8 +174,14 @@ export async function runFarGuestsWalk(): Promise<string[]> {
     await atSizes("ilmeshta-here");
     await page.setViewportSize({ ...PHONE });
     // On an upright phone the news line leads to them while the first steps still stand over the map.
-    await click("news-open");
-    await click("herald-show-guests");
+    if ((await page.locator(id("news-open")).count()) > 0) {
+      await click("news-open");
+      await click("herald-show-guests");
+    } else {
+      // Their card has had its time: the journal has the same link.
+      await click("herald-bell");
+      await click("herald-line-show-guests");
+    }
     await shown("guests", "their window from the card");
     if (!(await paused())) fail("the clock runs while their window is open");
     console.log(`  the window: "${await textOf("guests")}"`);

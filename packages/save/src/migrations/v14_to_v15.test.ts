@@ -69,9 +69,9 @@ describe("migration from save version 14 to 15", () => {
   it("gives a running town of mission 2 exactly what a new one was founded with when version 15 came, and nothing else; what the caravan buys since is a command", async () => {
     const before = await docOf(second);
     const after = upgraded(await docOf(second)) as unknown as Bag;
-    // The guests from far lands came to the document with version 17 (v16_to_v17.test.ts).
-    const { guests, ...systems } = part(after, "systems");
-    expect(guests).toBeDefined();
+    // The guests from far lands came to the document with version 17, the Keepers with version 18 and the families with version 19 (their own tests).
+    const { guests, keepers, families, ...systems } = part(after, "systems");
+    expect([guests, keepers, families]).not.toContain(undefined);
     expect(rest({ ...after, systems })).toEqual(rest(before));
     expect(walkers(after)).toEqual([...walkers(before), "naveth_carter", "ilmeshta", "dorruvan", "berrolum"]);
     const width = 40;

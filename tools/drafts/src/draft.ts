@@ -7,8 +7,10 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compileContent, contentTextKeys, textCatalogues } from "@rc/content";
-import type { ContentDb, RawContent, TextCatalogue } from "@rc/content";
-import { rawMission2Content } from "@rc/content/mission-2";
+import type { ContentDb, OwnKinds, RawContent, TextCatalogue } from "@rc/content";
+import { keeperTexts, withKeepers } from "@rc/content/keepers";
+import { joinKinds, withCrops } from "@rc/content/mission-set";
+import { mission2Texts, rawMission2Content } from "@rc/content/mission-2";
 
 export type Json = Record<string, unknown>;
 export type Language = "ru" | "en";
@@ -19,21 +21,6 @@ export const DRAFTS = resolve(HERE, "../missions");
 const SHARED = resolve(HERE, "../shared");
 /** The mission of the game whose place a draft takes. */
 export const STAND_IN = "m02_clay_and_reed";
-
-/** What a mission needs beside the shared stand-ins, or otherwise than they have it (`own.json`). Every part may be left out. */
-export interface OwnKinds {
-  /** Further building kinds, as `packages/content/data/buildings/set-2.json` writes them. */
-  readonly buildings?: readonly Json[];
-  readonly walkers?: readonly Json[];
-  /** Further crops of the flood plot. */
-  readonly crops?: readonly Json[];
-  /** Fields of a kind that is there already, by its id: laid over it, top level only. */
-  readonly changes?: Readonly<Record<string, Json>>;
-  /** Built models by building id, as `buildings/<recipe>` (`packages/render-babylon/src/game/modelTable.ts`). Without one a building is a plain box. */
-  readonly models?: Readonly<Record<string, readonly string[]>>;
-  /** Lines of the closure table that this mission is meant to miss, by their id, with the reason: `{"A7": "half the food is bought"}`. */
-  readonly accepted?: Readonly<Record<string, string>>;
-}
 
 export interface Draft {
   readonly id: string;
@@ -68,14 +55,18 @@ export function readDraft(id: string): Draft {
   return { id, folder, mission, own: readIfThere(resolve(folder, "own.json")) as OwnKinds, text: { ru: text("ru"), en: text("en") } };
 }
 
-const later = readJson(resolve(SHARED, "later-kinds.json")) as unknown as Required<Pick<OwnKinds, "buildings" | "walkers" | "crops">>;
+/** The stand-ins of the later buildings, walkers and crops that every draft has. */
+export const later = readJson(resolve(SHARED, "later-kinds.json")) as unknown as Required<Pick<OwnKinds, "buildings" | "walkers" | "crops">>;
 const DATA = resolve(REPO_ROOT, "packages/content/data");
 
-/** Kinds by id: `more` after `kinds`; one that is there already is replaced where it stands. */
-function joined(kinds: readonly Json[], more: readonly Json[], changes: Readonly<Record<string, Json>> = {}): Json[] {
-  const all = kinds.map((kind) => more.find((other) => other["id"] === kind["id"]) ?? kind);
-  all.push(...more.filter((kind) => !kinds.some((other) => other["id"] === kind["id"])));
-  return all.map((kind) => ({ ...kind, ...changes[String(kind["id"])] }));
+/** True for a draft whose mission.json names Keepers who have arrived (`keepers`, D_keepers): then their documents are laid on. */
+export const hasKeepers = (draft: Draft): boolean => draft.mission["keepers"] !== undefined;
+
+const PLAIN = "export const rawMission2Content: RawContent =";
+/** The source of the content package's `src/mission2.ts` for the page, with the Keepers laid on as `rawDraft` does it. */
+export function withKeepersInSource(source: string): string {
+  if (source.split(PLAIN).length !== 2) throw new Error("src/mission2.ts names its raw documents in another way than tools/drafts expects");
+  return `import { withKeepers } from "./keepersSet";\n${source.replace(PLAIN, "const plainContent: RawContent =")}\n${PLAIN} withKeepers(plainContent);\n`;
 }
 
 /** The mission's texts under the names mission 2's have, for what the page looks up by the mission's id. */
@@ -91,23 +82,23 @@ export function overlayOf(draft: Draft): Overlay {
   const set2 = readJson(resolve(DATA, "buildings/set-2.json"));
   const walkers = readJson(resolve(DATA, "walkers/set-2.json"));
   const housing = readJson(resolve(DATA, "housing-tiers.json"));
+  const models = readJson(resolve(DATA, "building-models.json"));
   const { own } = draft;
-  const plots = (set1["kinds"] as Json[]).map((kind): Json => {
-    const plot = kind["plot"] as Json | undefined;
-    if (plot === undefined) return kind;
-    const crops = [...(plot["crops"] as Json[]), ...later.crops, ...(own.crops ?? [])];
-    const last = new Map(crops.map((crop) => [crop["good"], crop]));
-    return { ...kind, plot: { ...plot, crops: [...last.values()] } };
-  });
+  const kept: Record<Language, TextCatalogue> = hasKeepers(draft) ? keeperTexts : { ru: {}, en: {} };
+  const plots = withCrops(set1["kinds"] as Json[], [...later.crops, ...(own.crops ?? [])]);
   return {
-    "data/buildings/set-1.json": { ...set1, kinds: joined(plots, [], own.changes) },
-    "data/buildings/set-2.json": { ...set2, kinds: joined(set2["kinds"] as Json[], joined(later.buildings, own.buildings ?? []), own.changes) },
-    "data/walkers/set-2.json": { ...walkers, kinds: joined(walkers["kinds"] as Json[], joined(later.walkers, own.walkers ?? [])) },
-    // The core has no Keepers yet and never meets this need, so no house would pass tier 4: a draft leaves it out.
-    "data/housing-tiers.json": { ...housing, tiers: (housing["tiers"] as Json[]).map((tier) => ({ ...tier, worship: 0 })) },
+    "data/buildings/set-1.json": { ...set1, kinds: joinKinds(plots, [], own.changes) },
+    "data/buildings/set-2.json": { ...set2, kinds: joinKinds(set2["kinds"] as Json[], joinKinds(later.buildings, own.buildings ?? []), own.changes) },
+    "data/walkers/set-2.json": { ...walkers, kinds: joinKinds(walkers["kinds"] as Json[], joinKinds(later.walkers, own.walkers ?? [])) },
+    // Without a Keeper in the town no house would pass tier 4: a draft that names none leaves the need out.
+    "data/housing-tiers.json": hasKeepers(draft) ? housing : { ...housing, tiers: (housing["tiers"] as Json[]).map((tier) => ({ ...tier, worship: 0 })) },
     [`data/missions/${STAND_IN}/mission.json`]: { ...draft.mission, id: STAND_IN, order: 2 },
-    "text/ru.json": { ...textCatalogues.ru, ...standInText(draft, "ru") },
-    "text/en.json": { ...textCatalogues.en, ...standInText(draft, "en") },
+    "data/building-models.json": { ...models, models: { ...(models["models"] as Json), ...own.models } },
+    "text/ru.json": { ...textCatalogues.ru, ...kept.ru, ...standInText(draft, "ru") },
+    "text/en.json": { ...textCatalogues.en, ...kept.en, ...standInText(draft, "en") },
+    // Mission 2's own words are laid over the shared ones when its town opens: here they are the draft's.
+    [`data/missions/${STAND_IN}/text.ru.json`]: { ...mission2Texts.ru, ...standInText(draft, "ru") },
+    [`data/missions/${STAND_IN}/text.en.json`]: { ...mission2Texts.en, ...standInText(draft, "en") },
   };
 }
 
@@ -117,13 +108,14 @@ export function rawDraft(draft: Draft): RawContent {
   const [first, ...rules] = rawMission2Content.buildingRules;
   if (first === undefined || rules.length !== 1) throw new Error("mission 2's content has other building files than tools/drafts expects");
   const [set1, , ...others] = rawMission2Content.walkerRules;
-  return {
+  const raw: RawContent = {
     ...rawMission2Content,
     buildingRules: [overlay["data/buildings/set-1.json"], overlay["data/buildings/set-2.json"]],
     walkerRules: [set1, overlay["data/walkers/set-2.json"], ...others],
     housing: overlay["data/housing-tiers.json"],
     missions: [overlay[`data/missions/${STAND_IN}/mission.json`]],
   };
+  return hasKeepers(draft) ? withKeepers(raw) : raw;
 }
 
 export const contentOf = (draft: Draft): ContentDb => compileContent(rawDraft(draft));
@@ -133,7 +125,7 @@ export function missingTexts(draft: Draft, content: ContentDb): string[] {
   const overlay = overlayOf(draft);
   const wanted = new Set([...contentTextKeys(content), ...["town", "title", "briefing", "letter", "victory"].map((part) => `mission.${draft.id}.${part}`), ...Object.keys(draft.text.ru), ...Object.keys(draft.text.en)]);
   return (["ru", "en"] as const).flatMap((language) => {
-    const catalogue = overlay[`text/${language}.json`] as TextCatalogue;
+    const catalogue = { ...(overlay[`text/${language}.json`] as TextCatalogue), ...(overlay[`data/missions/${STAND_IN}/text.${language}.json`] as TextCatalogue) };
     return [...wanted].filter((key) => (catalogue[key] ?? "") === "").map((key) => `${language}: ${key}`);
   });
 }

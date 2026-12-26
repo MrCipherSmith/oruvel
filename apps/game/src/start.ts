@@ -12,7 +12,7 @@ import { loadBaseContent, loadMusic, loadMusicFiles, loadVoice, loadVoiceFiles }
 import { browserVoiceOptions } from "@rc/audio";
 import { MissionFilesError, createIndexedDbStorage, createSaveService, detectCompression, explainFailure, isPersisted, type LoadedSave, type SaveFailure, type SaveService, type SaveStorage } from "@rc/save";
 import type { Sim } from "@rc/sim-core";
-import { connectControls, connectMapScroll, connectMusic, connectSettings, connectVoice, mountFront, mountTitlePicture, setLanguage, t, type FrontHandle, type FrontScreenName, type PictureScene, type TitlePicture } from "@rc/ui";
+import { addTexts, connectControls, connectMapScroll, connectMusic, connectSettings, connectVoice, mountFront, mountTitlePicture, setLanguage, t, type FrontHandle, type FrontScreenName, type PictureScene, type TitlePicture } from "@rc/ui";
 
 import { CAMPAIGN, FIRST_MISSION, missionNames, offeredMissions, readWon } from "./campaign";
 import { loadMission, type LoadedMission } from "./mission";
@@ -197,6 +197,7 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
     delete noticeCard.dataset["place"];
     showNotice(noticeCard, { text: t("ui.page.loading") });
     const [{ startGame }, mission] = await Promise.all([import("./game.js"), loadMission(city.missionId)]);
+    addTexts(mission.texts);
     const town = await startGame(update, { mission, saves, storage, gate, city, afterGesture, music, settings, soundContext, leave, renewal });
     // The town's first frame is drawn in the coming animation frame, before this is called in it.
     window.requestAnimationFrame(() => {

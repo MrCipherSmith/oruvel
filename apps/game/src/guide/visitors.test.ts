@@ -56,7 +56,8 @@ function shell(sim: Sim, content: ContentDb = CONTENT, more: { readonly saved?: 
       loop.frame();
     }
   };
-  const cards = () => [...sample().herald.cards, ...(sample().herald.chips ?? [])].filter((card) => card.topic.startsWith("caravan."));
+  /** What the Herald's log says of the caravan, newest first, without what is over. */
+  const cards = () => sample().herald.log.filter((line) => line.topic.startsWith("caravan.") && line.over !== true);
   const arrived = (): void => {
     for (let i = 0; i < 90 && sample().visitors?.stage !== "standing"; i++) run(1);
     expect(sample().visitors).toMatchObject({ stage: "standing", open: false });
@@ -112,8 +113,8 @@ describe("the caravan on its way to the player", () => {
     expect(sample().visitors?.treatedDays).toBeGreaterThan(40);
     run(STAY);
     expect(sample().visitors?.stage).not.toBe("standing");
-    expect(cards().flatMap((card) => [card, ...(card.others ?? [])]).filter((card) => card.topic === "caravan.here")).toEqual([]);
-    expect(cards().flatMap((card) => [card, ...(card.others ?? [])]).find((card) => card.topic === "caravan.left")).toMatchObject({ textKey: "herald.caravan.left", severity: "info", adviceParams: { rings: 150 } });
+    expect(cards().filter((card) => card.topic === "caravan.here")).toEqual([]);
+    expect(cards().find((card) => card.topic === "caravan.left")).toMatchObject({ textKey: "herald.caravan.left", severity: "info", adviceParams: { rings: 150 } });
   });
 });
 
@@ -146,7 +147,7 @@ describe("the caravan from Naveth (D_naveth_caravan)", async () => {
     const need = one.sample().visitors?.offer?.buys[0]?.need ?? 0;
     expect(here(one)?.adviceKey).toBe(`herald.caravan.here.naveth.advice.${need > 0 ? "need" : "enough"}`);
     for (let i = 0; i < STAY + 4 && one.sample().visitors?.stage === "standing"; i++) one.run(1);
-    const left = one.cards().flatMap((card) => [card, ...(card.others ?? [])]).find((card) => card.topic === "caravan.left");
+    const left = one.cards().find((card) => card.topic === "caravan.left");
     expect(left).toMatchObject({ textKey: "herald.caravan.left.naveth" });
     expect(left?.adviceKey ?? null).toBeNull();
   });
@@ -251,9 +252,55 @@ describe("the caravan from Naveth (D_naveth_caravan)", async () => {
     late.arrived();
     late.loop.enqueue({ kind: "letVisitorsBuy" });
     late.run(1);
-    const all = late.cards().flatMap((card) => [card, ...(card.others ?? [])]);
+    const all = late.cards();
     expect(all.find((card) => card.topic === "caravan.buys")).toMatchObject({ hasPlace: true, adviceKey: "herald.caravan.buys.advice.here" });
-    expect(late.sample().visitors?.offer).toMatchObject({ theirs: 120, sells: [{ inStore: 24 }, { inStore: 0 }] });
+    expect(late.sample().visitors?.offer).toMatchObject({ theirs: 120, sells: [{ inStore: 24 }, { inStore: 0 }, { food: true }] });
+  });
+
+  // ---- and grain, at new prices (D_fair_caravan_prices)
+  const fair = { ...buying, buys: [{ good: baskets, price: 7 }, { good: pots, price: 8 }, { good: barley, price: 3 }] };
+  /** The same town with this much barley in its granary, and with baskets or none. */
+  const withGrain = (units: number, funds: number, held = 0, visitors: object = fair): Shell => {
+    const { sim } = withBaskets(1, funds, visitors);
+    const { view } = sim;
+    const granary = Array.from(view.buildings.x).findIndex((x, i) => x === 10 && view.buildings.y[i] === 9);
+    const doc = sim.serialize();
+    const cells = doc.stores.stock;
+    const rows = Array.from(cells.slots, (slot, i) => [slot, cells.columns[i] ?? 0, cells.values[i] ?? 0]).filter(([, good]) => good !== baskets && good !== barley);
+    rows.push([granary, barley, units], ...(held > 0 ? [[Array.from(view.buildings.x).findIndex((x, i) => x === 5 && view.buildings.y[i] === 9), baskets, held]] : []));
+    rows.sort((a, b) => (a[0] ?? 0) - (b[0] ?? 0) || (a[1] ?? 0) - (b[1] ?? 0));
+    Object.assign(cells, { slots: Int32Array.from(rows, ([slot]) => slot ?? 0), columns: Uint8Array.from(rows, ([, good]) => good ?? 0), values: Uint16Array.from(rows, ([, , value]) => value ?? 0) });
+    return shell(loadSim(own, doc), own);
+  };
+
+  it("its card names grain the town can spare, alone or beside the ware, in debt too, and never the bread it will miss", () => {
+    const told = (one: Shell) => {
+      one.arrived();
+      return (here(one)?.adviceParams?.["wares"] as { key: string } | undefined)?.key ?? null;
+    };
+    expect([told(withGrain(500, 5000)), told(withGrain(500, -250)), told(withGrain(500, 5000, 24)), told(withGrain(500, -250, 24))])
+      .toEqual(["herald.caravan.grain.spare", "herald.caravan.grain.debt", "herald.caravan.both.spare", "herald.caravan.both.debt"]);
+    const poor = withGrain(1, -250, 0, { ...fair, wares: terms.wares.map((ware) => ({ ...ware, gift: 0 })) });
+    expect(told(poor)).toBeNull();
+    const grain = poor.sample().visitors?.offer?.sells[2];
+    expect(grain?.eaten).toBeGreaterThanOrEqual(grain?.inStore ?? 0);
+    // With bread to the harvest and nothing put by, only a town in debt is told: the shop then says what the sale would cost.
+    const some = (funds: number) => withGrain((grain?.eaten ?? 0) + 4, funds, 0, { ...fair, wares: terms.wares.map((ware) => ({ ...ware, gift: 0 })) });
+    expect([told(some(-250)), told(some(5000))]).toEqual(["herald.caravan.grain.debt", null]);
+  });
+
+  it("a town founded on the first prices is told once of the new ones", () => {
+    const one = withBaskets(24, -200);
+    one.loop.enqueue({ kind: "letVisitorsBuy" });
+    one.run(1);
+    expect(one.cards().filter((card) => card.topic === "caravan.buys")).toMatchObject([{ severity: "notice", textKey: "herald.caravan.buys.again", adviceKey: "herald.caravan.buys.again.advice", adviceParams: { purse: 120 } }]);
+    expect(one.sim.view.mission.canLetBuy()).toBe("reject.visitors.buying");
+    const late = withBaskets(24, -200);
+    late.arrived();
+    late.loop.enqueue({ kind: "letVisitorsBuy" });
+    late.run(1);
+    expect(late.cards().find((card) => card.topic === "caravan.buys")).toMatchObject({ hasPlace: true, adviceKey: "herald.caravan.buys.again.advice.here" });
+    expect(late.sample().visitors?.offer).toMatchObject({ theirs: 120, sells: [{ price: 7 }, { price: 8 }, { price: 3 }] });
   });
 
   it("the carter's panel names their town", () => {
@@ -312,7 +359,7 @@ describe("the caravan from Soku Bend (D_soku_bend_caravan)", () => {
     const bridge = createSimBridge({ sim: one.sim, content: FEW, mission: null, loop: one.loop, clock: fakeClock() });
     expect(bridge.inspect?.({ kind: "walker", id: one.sim.view.mission.visitors()?.walker ?? -1 })).toMatchObject({ titleKey: "walker.soku_carter.name", home: { nameKey: "mission.m02_clay_and_reed.town" } });
     for (let i = 0; i < STAY + 4 && one.sample().visitors?.stage === "standing"; i++) one.run(1);
-    const left = one.cards().flatMap((entry) => [entry, ...(entry.others ?? [])]).find((entry) => entry.topic === "caravan.left");
+    const left = one.cards().find((entry) => entry.topic === "caravan.left");
     expect(left).toMatchObject({ textKey: "herald.caravan.left.soku" });
   });
 });

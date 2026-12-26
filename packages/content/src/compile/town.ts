@@ -2,6 +2,7 @@
 // carry (producer, site rule, stamp), the town rules (data/town-rules.json), the strands and
 // knots of the reed crown (data/strands.json) and the bounds of closure lines B and C. A data
 // set without these documents skips the functions that read them.
+import { MOST_CORDS } from "../schema/keepers";
 import type {
   BuildingKindDef, CalendarDef, EconomyDef, GoodDef, HousingDef, LabourDef, MoodDef, RoadKindDef, ServiceDef, TerrainKindDef,
   WalkerKindDef,
@@ -115,7 +116,7 @@ export interface TownRefs {
   readonly labour: LabourDef;
 }
 
-const TOWN_KEYS = ["_note", "roads", "tax", "wages", "seasonalHandsAreIdle", "healService", "lentWhenNone", "mood", "production", "fullStore"];
+const TOWN_KEYS = ["_note", "roads", "tax", "wages", "seasonalHandsAreIdle", "healService", "lentWhenNone", "mood", "production", "fullStore", "saleReserveMonths"];
 
 /** The road kinds with the paving rules of the town rules added. */
 export function paveRoads(roads: readonly RoadKindDef[], raw: unknown, housing: HousingDef): RoadKindDef[] {
@@ -238,6 +239,7 @@ export function compileTown(raw: unknown, refs: TownRefs): TownDef {
     askAtPercent: percent(production["askAtPercent"], "town.production.askAtPercent"),
     fullStoreMonths: asInt(fullStore["months"], "town.fullStore.months", 1, MAX_MONTHS),
     fullStoreFamilies: asInt(fullStore["families"], "town.fullStore.families", 0, MAX_AMOUNT),
+    saleReserveMonths: asInt(doc["saleReserveMonths"], "town.saleReserveMonths", 0, MAX_MONTHS),
   };
 }
 
@@ -327,7 +329,7 @@ export function compileTownRisk(raw: unknown, refs: TownRefs, town: TownDef | nu
 // Strands and knots
 // ---------------------------------------------------------------------------------------
 
-const KNOT_CONDITIONS = ["water_share", "service_share", "no_empty_larder", "food_in_store", "labour_in_balance", "years_in_gain"] as const;
+const KNOT_CONDITIONS = ["water_share", "service_share", "no_empty_larder", "food_in_store", "labour_in_balance", "years_in_gain", "keepers_heard"] as const;
 
 function compileCondition(raw: unknown, path: string, services: readonly ServiceDef[]): KnotCondition {
   const doc = asObject(raw, path);
@@ -354,6 +356,9 @@ function compileCondition(raw: unknown, path: string, services: readonly Service
     case "years_in_gain":
       only("years");
       return { kind, years: asInt(doc["years"], `${path}.years`, 1, 100) };
+    case "keepers_heard":
+      only("cords");
+      return { kind, cords: asInt(doc["cords"], `${path}.cords`, 1, MOST_CORDS) };
   }
 }
 

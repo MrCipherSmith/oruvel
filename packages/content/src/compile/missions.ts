@@ -5,6 +5,8 @@ import type {
   BuildingKindDef, CalendarDef, CouncilQuestionDef, CouncilQuestionsDef, CouncilStepDef, FloodDef, GoalDef, GoodDef, HousingDef, MissionSpec, PlanBuildingDef, PlanPlotDef,
   PlanRoadDef, ReferencePlanDef, RoadKindDef, WalkersDef,
 } from "../schema/types";
+import type { FamiliesDef } from "../schema/families";
+import type { KeepersDef } from "../schema/keepers";
 import type { KnotCondition, StrandsDef, TownDef } from "../schema/town";
 import {
   ContentError, asArray, asBool, asEnum, asId, asInt, asObject, asTextKey, refIndex, refIndices, rejectUnknownKeys,
@@ -12,6 +14,8 @@ import {
 } from "../schema/validate";
 import { compileFamilyWave, compileWareOrder } from "./town";
 import { compileGuests } from "./guests";
+import { compileMissionFamilies } from "./families";
+import { compileArrived } from "./keepers";
 import { compileLaterVisitors, compileVisitors } from "./visitors";
 
 // Typing-slip guards, not gameplay rules.
@@ -34,9 +38,11 @@ export interface MissionRefs {
   readonly flood: FloodDef;
   readonly town: TownDef | null;
   readonly strands: StrandsDef | null;
+  readonly keepers: KeepersDef | null;
+  readonly families: FamiliesDef | null;
 }
 
-const GOAL_KINDS = ["population", "stock", "housing_tier", "funds", "promises_kept", "strand"] as const;
+const GOAL_KINDS = ["population", "stock", "housing_tier", "funds", "promises_kept", "strand", "knot"] as const;
 
 function compileGoal(raw: unknown, path: string, refs: MissionRefs): GoalDef {
   const doc = asObject(raw, path);
@@ -62,11 +68,14 @@ function compileGoal(raw: unknown, path: string, refs: MissionRefs): GoalDef {
     case "strand":
       rejectUnknownKeys(doc, path, ["kind", "strand", "atLeast"]);
       return { kind, strand: refIndex(refs.strands?.strands ?? [], doc["strand"], `${path}.strand`, "strand"), atLeast: atLeast() };
+    case "knot":
+      rejectUnknownKeys(doc, path, ["kind", "knot"]);
+      return { kind, knot: refIndex(refs.strands?.knots ?? [], doc["knot"], `${path}.knot`, "knot") };
   }
 }
 
 /** What a knot asks must be something the mission's buildings can give (PRD FR-MISS-06, content test). */
-function knotFault(condition: KnotCondition, allowed: readonly BuildingKindDef[], paysItself: boolean): string | null {
+function knotFault(condition: KnotCondition, allowed: readonly BuildingKindDef[], paysItself: boolean, keepers: number): string | null {
   switch (condition.kind) {
     case "water_share":
       return allowed.some((b) => Math.max(b.water?.level ?? 0, b.carriedWaterLevel) >= condition.waterLevel) ? null : `no allowed building gives water level ${String(condition.waterLevel)}`;
@@ -77,6 +86,8 @@ function knotFault(condition: KnotCondition, allowed: readonly BuildingKindDef[]
       return allowed.some((b) => b.storage !== null && b.storage.accepts.includes("food")) ? null : "no allowed building stores food";
     case "years_in_gain":
       return paysItself ? null : "the Council pays this town's wages";
+    case "keepers_heard":
+      return keepers > 0 ? null : "no Keeper has arrived";
     case "labour_in_balance":
       return null;
   }
@@ -268,7 +279,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   rejectUnknownKeys(doc, path, [
     "_note", "id", "order", "townKey", "titleKey", "briefingKey", "map", "start", "allowedRoads", "allowedBuildings",
     "allowedCrops", "maxHousingTier", "floodWeights", "firstFloodStrength", "goals", "yearLimit", "referencePlan", "treasury", "questions",
-    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "laterVisitors", "guests",
+    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "laterVisitors", "guests", "keepers", "families",
   ]);
 
   const map = asObject(doc["map"], `${path}.map`);
@@ -330,8 +341,9 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
 
   const knots = doc["knots"] === undefined ? [] : refIndices(refs.strands?.knots ?? [], doc["knots"], `${path}.knots`, "knot", 1);
   const allowedKinds = allowedBuildings.map((index) => refs.buildings[index] as BuildingKindDef);
+  const keepers = compileArrived(doc["keepers"], `${path}.keepers`, refs.keepers, allowedKinds);
   knots.forEach((index, i) => {
-    const fault = knotFault((refs.strands as StrandsDef).knots[index]?.condition as KnotCondition, allowedKinds, !councilPaysWages);
+    const fault = knotFault((refs.strands as StrandsDef).knots[index]?.condition as KnotCondition, allowedKinds, !councilPaysWages, keepers.length);
     if (fault !== null) throw new ContentError(`${path}.knots[${String(i)}]`, `this knot can never be tied here: ${fault}`);
   });
   goals.forEach((goal, i) => {
@@ -339,6 +351,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     if (goal.kind === "strand" && knots.filter((index) => refs.strands?.knots[index]?.strand === goal.strand).length < goal.atLeast) {
       throw new ContentError(at, "the mission has fewer knots on this strand than the goal asks for");
     }
+    if (goal.kind === "knot" && !knots.includes(goal.knot)) throw new ContentError(at, "the mission does not have this knot");
   });
 
   let wareOrder: MissionSpec["wareOrder"] = null;
@@ -398,6 +411,8 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     visitors,
     laterVisitors: doc["laterVisitors"] === undefined ? [] : compileLaterVisitors(doc["laterVisitors"], `${path}.laterVisitors`, refs, allowedKinds, visitors),
     guests: doc["guests"] === undefined ? null : compileGuests(doc["guests"], `${path}.guests`, refs, allowedKinds, visitors),
+    keepers,
+    families: doc["families"] === undefined ? null : compileMissionFamilies(doc["families"], `${path}.families`, refs.families),
     familyWave: doc["familyWave"] === undefined ? null : compileFamilyWave(doc["familyWave"], `${path}.familyWave`),
   };
 }

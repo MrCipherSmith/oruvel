@@ -1,10 +1,10 @@
 // The people of the title from end to end: the file the build writes from the people of the map,
 // read by the title's own reader and walked over the bank of its valley.
 
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { groundAt, planValley, walkPlace } from "../../packages/ui/src/components/title/valleyPlan.js";
 import { poseInto, readTitlePeople, type TitlePerson } from "../../packages/ui/src/components/title/titlePeople.js";
@@ -25,6 +25,7 @@ beforeAll(async () => {
   const bytes = titlePeople(kit);
   people = readTitlePeople(new Uint8Array(bytes).buffer);
 }, 60_000);
+afterAll(() => { rmSync(built, { recursive: true, force: true }); });
 
 const posed = (person: TitlePerson, loops: number): Float32Array => {
   const out = new Float32Array(person.vertices);

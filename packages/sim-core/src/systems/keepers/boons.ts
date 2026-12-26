@@ -1,0 +1,55 @@
+// What the bond with a Keeper does to the town (PRD 7.7; decision D_keepers; docs/planning/keepers.md, 2.4).
+//
+// A BOON is a line of data/keepers.json: what it does (a closed list, BOON_KINDS), how much, and from how many cords on.
+// The bond changes on the Keeper's day and on no other, so what a town has today follows from its cords alone and nothing is
+// stored for it. The rule that uses the number asks for it where it is used, as it does for a gift of the guests
+// (systems/mission/guest-state.ts): the cut of a plot (farm.ts), the work of a producer (production.ts), the
+// Reading (flood.ts), a house that falls sick (health.ts). Without Keepers every answer is 0.
+//
+// SILENCE. A Keeper with no cord left is silent, and the town's mood is lower by `silentMood`: once, however many are.
+//
+// No boon takes from a store, a purse or a house, and none draws a random number.
+import type { BoonKind } from "@rc/content";
+import { mulDiv } from "../../kernel/fixed";
+import type { SimContext } from "../../kernel/state";
+import { dayOfTick } from "../city/rules";
+import { keeperOf } from "./tended";
+
+/** The amount of the strongest boon of a kind the town has now, or 0. `good`: for "output", what is made. */
+export function boonNow(ctx: SimContext, what: BoonKind, good = -1): number {
+  const rows = ctx.state.keepers;
+  let best = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i] as (typeof rows)[number];
+    const { boons } = keeperOf(ctx, row);
+    for (let k = 0; k < boons.length; k++) {
+      const boon = boons[k] as (typeof boons)[number];
+      if (boon.what === what && boon.good === good && row.bond >= boon.cords && boon.amount > best) best = boon.amount;
+    }
+  }
+  return best;
+}
+
+/**
+ * Worker-days a producer of `good` gains today beside what its hands do: the share `boonNow` names, counted in whole days of
+ * work by the number of the day, so that over a hundred days it is exact and no remainder has to be kept.
+ */
+export function moreWork(ctx: SimContext, good: number, hands: number): number {
+  const percent = boonNow(ctx, "output", good);
+  if (percent === 0) return 0;
+  const day = dayOfTick(ctx.content, ctx.state.tick);
+  return mulDiv(hands * percent, day + 1, 100) - mulDiv(hands * percent, day, 100);
+}
+
+/** How often in a hundred the Reading is right in this town. */
+export function readingAccuracy(ctx: SimContext, usual: number): number {
+  const boon = boonNow(ctx, "reading");
+  return boon > usual ? boon : usual;
+}
+
+/** What the silence of a Keeper does to the mood: 0 while every one of them speaks. */
+export function silenceMood(ctx: SimContext): number {
+  const rows = ctx.state.keepers;
+  for (let i = 0; i < rows.length; i++) if (rows[i]?.bond === 0) return ctx.content.keepers?.silentMood ?? 0;
+  return 0;
+}

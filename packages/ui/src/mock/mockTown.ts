@@ -38,7 +38,7 @@ export const mockStores = (patch: Partial<StoresSample> = {}): StoresSample => (
 
 export const mockOverview = (patch: Partial<TownOverviewSample> = {}): TownOverviewSample => ({
   advice: [], holds: [], residents: 190, tiers: [{ tierKey: "housing.tier.mud_hut.name", homes: 20, residents: 150 }, { tierKey: "housing.tier.brick_cottage.name", homes: 4, residents: 40 }],
-  lastMonth: { came: 12, left: 3 },
+  lastMonth: { came: 12, left: 3 }, families: null,
   mood: { value: 63, reasons: [{ id: "tax", nameKey: "council.mood.tax", points: -10, page: "treasury" }, { id: "work", nameKey: "council.mood.work", points: 28, page: "hands" }] },
   years: [{ id: "residents", nameKey: "council.years.residents", now: 190, last: 120 }, { id: "harvest", nameKey: "council.years.harvest", now: 410, last: null }], ...patch,
 });

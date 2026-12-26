@@ -36,7 +36,8 @@ const SOKU: Caller = {
 };
 const CALLERS: readonly Caller[] = [IMREL, NAVETH, SOKU];
 
-const callerBy = (content: ContentDb, walkerKind: number): Caller => CALLERS.find(({ kind }) => kind === content.walkers.kinds[walkerKind]?.id) ?? IMREL;
+/** The caller whose walker is of this kind. */
+export const callerBy = (content: ContentDb, walkerKind: number): Caller => CALLERS.find(({ kind }) => kind === content.walkers.kinds[walkerKind]?.id) ?? IMREL;
 
 /** Whose visit this is, or was last, by the town's own terms (D_naveth_caravan). */
 export const callerOf = (content: ContentDb, view: SimView): Caller => callerBy(content, view.mission.caller());

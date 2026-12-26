@@ -18,6 +18,7 @@ import { slotHex } from "../look.js";
 import { CHEST, FOREARM_L, FOREARM_R, HEAD, HIPS } from "./body.js";
 import { IN_ARMS, ON_SHOULDER, TRAY, YOKE, type Style } from "./gait.js";
 import { barkCup, barkHat, groundCloth, handLamp, sproutInHand } from "./guestThings.js";
+import { clayPail, cordFrame, greatJar, healersBowl, herbBasket, longYoke, ON_BACK, shoulderLadder } from "./tradeThings.js";
 import { basketLid, headwear, ringStaff, roundCap } from "./wear.js";
 
 /** The kit models people use, for the loader. */
@@ -45,7 +46,7 @@ export const PEOPLE_PROPS = {
 } as const;
 
 /** Made here, by code or out of kit models. */
-const OWN_PROPS = ["yoke", "hungJarFull", "hungJarDry", "basketCovered", "handful", "armful", "wrap", "veil", "band", "roundCap", "ringStaff", "barkHat", "hornLamp", "sprout", "barkCup", "quiltMat", "barkMat", "feltMat"] as const;
+const OWN_PROPS = ["yoke", "hungJarFull", "hungJarDry", "basketCovered", "handful", "armful", "wrap", "veil", "band", "roundCap", "ringStaff", "barkHat", "hornLamp", "sprout", "barkCup", "quiltMat", "barkMat", "feltMat", "longYoke", "greatJar", "herbBasket", "healersBowl", "ladder", "clayPail", "cordFrame"] as const;
 export type PropName = keyof typeof PEOPLE_PROPS | (typeof OWN_PROPS)[number];
 export const PROP_NAMES: readonly PropName[] = [...(Object.keys(PEOPLE_PROPS) as (keyof typeof PEOPLE_PROPS)[]), ...OWN_PROPS];
 
@@ -75,6 +76,10 @@ const held = (prop: PropName, bone: number, at: readonly [number, number, number
 const YOKE_HALF = 0.4;
 const JAR_DROP = 0.5;
 const BUCKET_DROP = 0.2;
+/** The same of the water carrier, whose pole is longer and whose jars are greater; and the pail of the mender. */
+const LONG_YOKE_HALF = 0.47;
+const GREAT_JAR_DROP = 0.53;
+const PAIL_DROP = 0.21;
 /** A handful of cut stalks: its size as a share of a sheaf, and how high it is held. */
 const HANDFUL = 0.5;
 const HANDFUL_GRIP = 0.15;
@@ -136,6 +141,10 @@ const inArms = (prop: PropName, y: number = IN_ARMS.y): CarryLook => carry("arms
 const overShoulder = (prop: PropName): Held => held(prop, CHEST, [ON_SHOULDER.x, ON_SHOULDER.y, ON_SHOULDER.z], "rigid");
 const yoke = (jar: PropName): CarryLook => carry("yoke", [held("yoke", CHEST, [0, YOKE.y, YOKE.z], "rigid"), held(jar, CHEST, YOKE_L, "hang", JAR_DROP, 0), held(jar, CHEST, YOKE_R, "hang", JAR_DROP, 1)], "setDown");
 
+/** Fast on the back, by two straps. */
+const onBack = (prop: PropName): Held => held(prop, CHEST, [0, ON_BACK.y, ON_BACK.z], "rigid");
+const greatJars = [-1, 1].map((side) => held("greatJar", CHEST, [side * (LONG_YOKE_HALF - 0.02), YOKE.y, YOKE.z], "hang", GREAT_JAR_DROP, side < 0 ? 0 : 1));
+
 /** What lies on the ground under those who wait: the place's, not a person's. */
 export const GROUND_CLOTHS: readonly PropName[] = ["quiltMat", "barkMat", "feltMat"];
 const mat = (prop: PropName, at = MAT_AT): Held => held(prop, CHEST, at, "ground", 1);
@@ -185,6 +194,11 @@ export const carryLooks = (m: FigureMeasures): Readonly<Record<FigureCarry, Carr
   steerCart: carry("push", [], "tend"),
   barkCup: carry("free", [CUP_AT_BELT], "offer", [held("barkCup", FOREARM_R, handAt(m, 1), "upright", 0.02), mat("feltMat")]),
   barkCupTaste: carry("free", [CUP_AT_BELT], "taste", [held("barkCup", FOREARM_R, handAt(m, 1), "upright", 0.02)]),
+  // Four trades of the second town (`tradeThings.ts`). They walk and stand as others of the town do.
+  greatYoke: carry("yoke", [held("longYoke", CHEST, [0, YOKE.y, YOKE.z], "rigid"), ...greatJars], "setDown"),
+  herbBasket: carry("free", [onBack("herbBasket")], "offer", [onBack("herbBasket"), held("healersBowl", FOREARM_R, handAt(m, 1), "upright", -0.01)]),
+  ladder: carry("shoulder", [overShoulder("ladder"), held("clayPail", FOREARM_L, handAt(m, -1), "hang", PAIL_DROP, 2)]),
+  cordFrame: carry("free", [onBack("cordFrame")]),
   // The drover's: it walks with the right hand as the warden's pole does.
   ringStaff: carry("staff", [held("ringStaff", FOREARM_R, handAt(m, 1), "upright", STAFF_GRIP)]),
 });
@@ -266,6 +280,20 @@ export function propGeometry(kit: GameKit, name: PropName, m: FigureMeasures): S
       return groundCloth(slotHex("wood_warm"), slotHex("wood_dark"), slotHex("marsh_olive"));
     case "feltMat":
       return groundCloth(slotHex("lime_wash"), slotHex("felt_grey"), slotHex("chalkstone_shade"));
+    case "longYoke":
+      return longYoke(LONG_YOKE_HALF, slotHex("wood_dark"), slotHex("reed_dry"));
+    case "greatJar":
+      return greatJar({ clay: slotHex("lime_wash"), band: slotHex("accent_turquoise"), water: slotHex("river_clear"), cord: slotHex("reed_dark") }, GREAT_JAR_DROP);
+    case "herbBasket":
+      return herbBasket(m, { reed: slotHex("reed_dry"), rim: slotHex("reed_dark"), strap: slotHex("wood_dark"), leaf: slotHex("palm_green"), young: slotHex("floodplain_green"), bloom: slotHex("lime_wash") });
+    case "healersBowl":
+      return healersBowl(slotHex("lime_wash"), slotHex("reed_green"));
+    case "ladder":
+      return shoulderLadder(slotHex("wood_dark"), slotHex("reed_dry"));
+    case "clayPail":
+      return clayPail({ wood: slotHex("wood_warm"), rim: slotHex("wood_dark"), clay: slotHex("mud_brick_dark") }, PAIL_DROP);
+    case "cordFrame":
+      return cordFrame(m, { wood: slotHex("wood_dark"), cords: [slotHex("lime_wash")], ring: slotHex("copper_metal"), strap: slotHex("wood_dark") });
     case "basketCovered":
       return mergeGeometry([fromKit("basketEmpty", 1.15), basketLid(0.3, 0.25, slotHex("reed_dry"), slotHex("reed_dark"))]);
     case "handful":

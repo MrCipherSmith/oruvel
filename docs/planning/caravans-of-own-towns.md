@@ -406,6 +406,11 @@ stood before a shop in which nothing could be done. What was feared for the orde
 
 The runs are in the decision entry.
 
+**Fairer prices, and grain** (`D_fair_caravan_prices`, the same day). After playing on, the owner asked whether a basket should bring one ring more than barley costs,
+and why a town that grows barley cannot sell it. Since then baskets bring 7 and pottery 8, and the caravan takes barley at 3: Naveth has grain
+enough of its own and carries this on to places where nothing grows. "All" leaves the bread until the next harvest and for a year and a half more, barley is sold or
+bought in one deal but not both, and `letVisitorsBuy` gives a town the terms of today whenever its own differ from them.
+
 ## 17. As built: delivery 3
 
 Built on 26 December 2026 (`D_far_guests`, FR-TRAD-14, save version 17), all three peoples together. What differs from section 8, each with its

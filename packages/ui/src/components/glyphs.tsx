@@ -86,6 +86,15 @@ export function TiedCordGlyph() {
   );
 }
 
+/** A hanging cord with one large knot in it: one knot of the crown, asked for by name. */
+export function OneKnotGlyph() {
+  return (
+    <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true" data-glyph="knot">
+      <path d="M7 1h2v3.6a3.6 3.6 0 0 1 2.2 5.2L9 11.9V15H7v-3.1L4.8 9.8A3.6 3.6 0 0 1 7 4.6Z" />
+    </svg>
+  );
+}
+
 /** A mallet: the demolish tool. */
 export function DemolishGlyph() {
   return (

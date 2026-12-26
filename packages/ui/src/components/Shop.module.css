@@ -604,6 +604,14 @@
   flex: none;
 }
 
+/* "What is needed" takes two lines: beside four arrows its one line was wider than a phone of 360 px. */
+:global(html[data-rc-window="tall"]) .all {
+  max-inline-size: 5.5rem;
+  line-height: 1.1;
+  text-align: center;
+  white-space: normal;
+}
+
 :global(html[data-rc-window="tall"]) .foot {
   flex-direction: column;
   align-items: stretch;

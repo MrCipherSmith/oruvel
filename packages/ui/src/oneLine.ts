@@ -1,26 +1,26 @@
 // The one place for news in a tall window (D_upright_one_line). A phone held upright has no room
-// for a stack of cards, chips and subtitles: at most one plate of news stands over the map, and
+// for a card beside the words of the voice: at most one plate of news stands over the map, and
 // everything else is counted on the bell and read in the log. Pure functions: who has the
-// place, and what is news to the player.
+// place, and the few words of its line.
 
 import type { HeraldLine } from "./guidance";
-import { linesOf } from "./heraldChips";
 
 export type NewsPlace =
   | { readonly kind: "none" }
   /** The words of the voice. */
   | { readonly kind: "voice" }
-  /** One compact line; `more`: open warnings behind it, those on its own card included. */
-  | { readonly kind: "line"; readonly line: HeraldLine; readonly more: number }
+  /** The card as one compact line. */
+  | { readonly kind: "line"; readonly line: HeraldLine }
   /** The whole card, because the player pressed the line. */
   | { readonly kind: "card"; readonly line: HeraldLine };
 
 export interface NewsNow {
-  /** The Herald's open cards, oldest first; the one opened last is last. */
-  readonly cards: readonly HeraldLine[];
+  readonly card: HeraldLine | null;
+  /** The player opened the card in full. */
+  readonly opened: boolean;
   /** The voice has words on its strip. */
   readonly speaking: boolean;
-  /** The player is building or reading: a tool is in hand, a tray or a panel is open. Only what cannot wait is shown. */
+  /** The player is building or reading: a tool is in hand, a tray or a panel is open. Only a danger is shown. */
   readonly busy: boolean;
 }
 
@@ -32,32 +32,40 @@ const NOTHING: NewsPlace = { kind: "none" };
  */
 const WAITING: ReadonlySet<string> = new Set(["caravan.here", "caravan.road", "caravan.buys", "guests.here"]);
 
+/** A card that has the line of a tall window; the bell alone tells the others there. */
+export const worthALine = (card: HeraldLine): boolean => card.severity === "warning" || WAITING.has(card.topic);
+
 /**
- * Who has the place, in this order: a danger, or the card the player opened (of two, the one
- * that came or was opened last, so a press brings its card forward also past a fire); the
- * voice; the newest warning; a guest who waits (`WAITING`). Other news never has it. A line leaves the place when
- * its card's time is over, as in every other window, and is on the bell from then on.
+ * Who has the place, in this order: a danger; the card the player opened; the voice; a warning or a guest who waits.
+ * Other news never has it.
  */
-export function newsPlace({ cards, speaking, busy }: NewsNow): NewsPlace {
-  const newest = [...cards].reverse();
-  const first = newest.find((line) => line.pressing === true || (line.asked === true && !busy));
-  if (first?.asked === true) return { kind: "card", line: first };
-  if (first === undefined && busy) return NOTHING;
-  if (first === undefined && speaking) return { kind: "voice" };
-  const warnings = newest.filter((line) => (busy ? line.pressing === true : line.severity === "warning"));
-  const line = first ?? warnings[0] ?? (busy ? undefined : newest.find((guest) => WAITING.has(guest.topic)));
-  return line === undefined ? NOTHING : { kind: "line", line, more: warnings.flatMap(linesOf).filter((other) => other.severity === "warning" && other !== line).length };
+export function newsPlace({ card, opened, speaking, busy }: NewsNow): NewsPlace {
+  if (card !== null && (card.pressing === true || (opened && !busy))) return { kind: opened ? "card" : "line", line: card };
+  if (busy) return NOTHING;
+  if (speaking) return { kind: "voice" };
+  return card !== null && worthALine(card) ? { kind: "line", line: card } : NOTHING;
 }
 
-/** News the player has taken note of: every message up to a stamp, and single lines at the stamp they had then. */
-export interface NotedNews {
-  readonly upTo: number;
-  readonly lines: ReadonlyMap<number, number>;
-}
-
-/** Whether a line of the log is news: it came or grew since it was taken note of, or the shell says the warning was not read. What the player only wants logged is none, unless it warns. */
-export const isNew = (line: HeraldLine, noted: NotedNews): boolean =>
-  (line.quiet !== true || line.severity === "warning") &&
-  noted.lines.get(line.id) !== (line.news ?? 0) && ((line.news ?? 0) > noted.upTo || line.unread === true);
-
-export const newestNews = (log: readonly HeraldLine[]): number => log.reduce((most, line) => Math.max(most, line.news ?? 0), 0);
+/**
+ * Words of their own for the line of a trouble that lasts (D_round_3_first_player): two rows of a phone
+ * do not hold "There is food for 13% of the residents…" to the end, and the end is what counts. By the text key of the card's
+ * sentence; the words may use the sentence's own parameters and {count}.
+ */
+export const SHORT_KEYS: Readonly<Record<string, string>> = {
+  "herald.town.famine": "herald.short.famine",
+  "herald.town.famine.leaving": "herald.short.famine.leaving",
+  "herald.town.thirst": "herald.short.thirst",
+  "herald.town.thirst.leaving": "herald.short.thirst.leaving",
+  "herald.houseDry": "herald.short.houseDry",
+  "herald.houseFalling": "herald.short.houseFalling",
+  "herald.flood.dryPlot": "herald.short.dryPlot",
+  "herald.harvestStuck": "herald.short.harvestStuck",
+  "report.cart.apart": "herald.short.harvestStuck",
+  "report.cart.far": "herald.short.harvestStuck",
+  "report.cart.flooded": "herald.short.harvestStuck",
+  "herald.stallCut.apart": "herald.short.stallCut",
+  "herald.stallCut.far": "herald.short.stallCut",
+  "herald.stallCut.flooded": "herald.short.stallCut",
+  "herald.stallCut.storeNoRoad": "herald.short.stallCut",
+  "herald.stallCut.storeNoWorkers": "herald.short.stallCut",
+};

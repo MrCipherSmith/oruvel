@@ -30,6 +30,12 @@ describe("the subjects of the Herald's messages", () => {
     expect(() => compileMessages(withSubject({ id: "food" }))).toThrow("once");
     expect(() => compileMessages({ ...raw, rest: "weather" })).toThrow("subject");
   });
+  it("refuse a card without a time, and one of what a town can be lost by that goes sooner than another", () => {
+    const { cardSeconds, pressingSeconds } = loadMessages();
+    expect(pressingSeconds).toBeGreaterThan(cardSeconds);
+    expect(() => compileMessages({ ...raw, cardSeconds: 0 })).toThrow("cardSeconds");
+    expect(() => compileMessages({ ...raw, pressingSeconds: cardSeconds - 1 })).toThrow("pressingSeconds");
+  });
 });
 
 describe("the hints", () => {

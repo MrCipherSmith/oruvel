@@ -4,7 +4,7 @@
 //
 // Every trouble is said in time: worn walls eight months and more before they may fall in, a poor
 // health and a low mood two months before anything comes of them. States that last
-// (`standing`) keep their chip while they last; the others are told once.
+// (`standing`) stay open while they last; the others are told once.
 //   care.worn         buildings under the mark of wear, with the months that are left;
 //   care.rubble       what fell in and still lies there (rubble of a fire is the watch's own: fire.rubble);
 //   care.rebuilt      it stands again;

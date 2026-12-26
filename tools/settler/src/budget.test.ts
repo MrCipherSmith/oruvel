@@ -2,7 +2,7 @@
 // are held to it in settler.test.ts and settler-m02.test.ts, and over several seeds by `pnpm budget`.
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { loadDesignCap } from "@rc/content";
+import { MISSIONS, loadDesignCap } from "@rc/content";
 import { describe, expect, it } from "vitest";
 import { budgetOf, budgetText, worstOf } from "./budget";
 import type { BudgetReport } from "./budget";
@@ -30,7 +30,8 @@ describe("the budget test (TR-10, NFR-PERF-06)", () => {
     expect(worstOf([report(60, 100, 10), report(50, 90, 40), report(70, 20)])).toEqual(report(70, 90, 40));
   });
 
-  it("covers both missions that have a town to play, with the caps of the content", () => {
+  it("covers every mission of the campaign, with the caps of the content", () => {
+    expect(plannedMissions()).toEqual(MISSIONS.map(({ id }) => id));
     expect(plannedMissions()).toEqual(expect.arrayContaining(["m01_first_furrow", "m02_clay_and_reed"]));
     expect(budgetOf(report(0, 0), loadDesignCap()).map((line) => line.limit)).toEqual([800, 240]);
   });

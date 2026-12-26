@@ -455,6 +455,30 @@ export interface KnotChangedEvent {
   readonly monthsLeft: number;
 }
 
+/** In a month a Keeper will ask, on the first tick of `day` (counted from tick 0): the offering is fixed from now on (systems/keepers/reckoning.ts). */
+export interface ReckoningNoticeEvent {
+  readonly kind: "reckoningNotice";
+  /** Index into `ContentDb.keepers.keepers`. */
+  readonly keeper: number;
+  readonly day: number;
+  /** Units of its offering. */
+  readonly amount: number;
+}
+
+/** A Keeper has asked its three questions. */
+export interface ReckoningHeldEvent {
+  readonly kind: "reckoningHeld";
+  readonly keeper: number;
+  readonly tended: boolean;
+  readonly offered: boolean;
+  readonly feasted: boolean;
+  /** Units of the offering taken out of the shrines; 0 when it was short. */
+  readonly taken: number;
+  /** Cords before and after. */
+  readonly before: number;
+  readonly after: number;
+}
+
 /** Families will come together on `day`, counted from tick 0 (systems/mission/wave.ts). */
 export interface FamilyWaveAnnouncedEvent {
   readonly kind: "familyWaveAnnounced";
@@ -479,7 +503,7 @@ export interface VisitorsAdmittedEvent {
   readonly month: number;
 }
 
-/** The mission's own caravan buys from now on in a town that was founded before it did. */
+/** The mission's own caravan buys from now on in a town that was founded before it did, or buys on other terms than before. */
 export interface VisitorsBuyEvent {
   readonly kind: "visitorsBuy";
   /** It stands in the town at this moment, by the store with this id (-1: it is not here). */
@@ -487,6 +511,8 @@ export interface VisitorsBuyEvent {
   readonly store: number;
   /** Rings it brings. */
   readonly purse: number;
+  /** It bought before: its goods, prices or purse are new. */
+  readonly again: boolean;
 }
 
 /** A caravan stands by a store and can be traded with until the end of `lastDay` (systems/mission/visitors.ts). */
@@ -526,6 +552,47 @@ export interface VisitorsLeftEvent {
   /** Rings it paid out in all, and the rings the next one brings. */
   readonly paid: number;
   readonly next: number;
+}
+
+/** The town raises its own from now on (systems/families/offer.ts), in the year (from 1) `year`. */
+export interface FamiliesBeganEvent {
+  readonly kind: "familiesBegan";
+  readonly year: number;
+  readonly residents: number;
+}
+
+/** A child was born in a house. `first`: the first ever in this town. */
+export interface ChildBornEvent {
+  readonly kind: "childBorn";
+  readonly id: number;
+  readonly first: boolean;
+}
+
+/** Young people moved from one house of the town into another. */
+export interface YoungSettledEvent {
+  readonly kind: "youngSettled";
+  readonly from: number;
+  readonly to: number;
+  readonly people: number;
+}
+
+/** Young people of a house had no home of their own for a whole year and went to a town that needs hands. */
+export interface YoungGoneEvent {
+  readonly kind: "youngGone";
+  readonly id: number;
+  readonly people: number;
+}
+
+/** The year turned in a town that raises its own: the counts of the year that ended, and who looks for a home now. Farewells are told here and nowhere else. */
+export interface FamiliesYearEvent {
+  readonly kind: "familiesYear";
+  readonly born: number;
+  readonly settled: number;
+  readonly gone: number;
+  readonly farewells: number;
+  /** Who came of age at this turn. */
+  readonly grown: number;
+  readonly seekers: number;
 }
 
 /** Guests from a far land stand by a store until the end of `lastDay` (systems/mission/guests.ts). */
@@ -604,9 +671,16 @@ export type SimEvent =
   | WareOrderSentEvent
   | WareOrderClosedEvent
   | KnotChangedEvent
+  | ReckoningNoticeEvent
+  | ReckoningHeldEvent
   | FamilyWaveAnnouncedEvent
   | FamilyWaveCameEvent
   | VisitorsAdmittedEvent
+  | FamiliesBeganEvent
+  | ChildBornEvent
+  | YoungSettledEvent
+  | YoungGoneEvent
+  | FamiliesYearEvent
   | VisitorsBuyEvent
   | VisitorsArrivedEvent
   | VisitorsTradedEvent

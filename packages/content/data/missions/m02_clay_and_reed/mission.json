@@ -85,7 +85,7 @@
     "residents": 50,
     "walker": "naveth_carter",
     "purse": { "first": 120, "step": 0, "most": 120 },
-    "buys": [{ "good": "baskets", "price": 5 }, { "good": "pottery", "price": 6 }],
+    "buys": [{ "good": "baskets", "price": 7 }, { "good": "pottery", "price": 8 }, { "good": "barley", "price": 3 }],
     "wares": [{ "kind": "good", "good": "barley", "price": 4, "load": 60, "gift": 20 }]
   },
   "guests": {
@@ -102,6 +102,7 @@
       { "walker": "berrolum", "choices": [{ "kind": "harvest", "percent": 5, "days": 240 }, { "kind": "mood", "points": 5, "days": 96 }] }
     ]
   },
+  "families": { "from": "offer", "afterYears": 12 },
   "familyWave": { "families": 10, "atResidents": 300, "leadMonths": 3 },
   "goals": [
     { "kind": "population", "atLeast": 600 },

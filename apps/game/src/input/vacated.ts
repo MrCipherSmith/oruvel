@@ -1,5 +1,5 @@
-// The places that a notice has just left (D_round_3_first_player). A card folds, a chip moves
-// up, the herald's strip goes: a click that was already on its way to its button would fall on
+// The places that a notice has just left (D_round_3_first_player). A card goes into
+// the bell, the herald's strip goes: a click that was already on its way to its button would fall on
 // the map behind it, and build there or open the panel of the ground. For a moment such a
 // place takes no press for the map; the press is dropped, and the next one is the map's again.
 // The same holds for a button whose first press shuts the window it stands in: the second press of
@@ -42,7 +42,7 @@ export function createVacated(graceMs: number): Vacated {
 
 /** What comes and goes by itself and has something to press on it, and the buttons that shut a window over the map. */
 const NOTICES = [
-  "herald-card", "herald-chip", "herald-chips-more", "herald-fold-all", "news-line", "voice-dismiss", "undo-chip", "guide-open", "guide-dismiss",
+  "herald-card", "news-line", "voice-dismiss", "undo-chip", "guide-open", "guide-dismiss",
   "shop-deal", "shop-later", "shop-close", "confirm-accept", "confirm-decline",
 ]
   .map((id) => `[data-testid="${id}"]`).join(",");

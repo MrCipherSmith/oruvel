@@ -47,13 +47,18 @@ const GUIDE: GuideSample = {
   current: "well", lineKey: "guide.step.well", lineParams: { reach: { key: "guide.span.tiles", count: 5 } }, category: "water_food", dismissed: false,
 };
 
-const EMPTY: GuidanceSample = { herald: { cards: [], log: [], unread: 0 }, guide: null, letter: null, placeLabel: null };
+const EMPTY: GuidanceSample = { herald: { card: null, log: [], unread: 0, gravest: null }, guide: null, letter: null, placeLabel: null };
+
+const HERALD = EMPTY.herald;
+/** The Herald with this card, or none. */
+const carded = (card: HeraldLine | null, more: Partial<GuidanceSample["herald"]> = {}): GuidanceSample => ({ ...EMPTY, herald: { ...HERALD, card, ...more } });
 
 /** A shell's guidance that records what the interface asked for. */
 function fakeGuidance(first: GuidanceSample, needs: HouseNeedsSample | null = null) {
   let listener: ((sample: GuidanceSample) => void) | null = null;
   let current = first;
   const calls: string[] = [];
+  const holds: boolean[] = [];
   const push = (sample: GuidanceSample): void => {
     current = sample;
     act(() => listener?.(sample));
@@ -69,8 +74,9 @@ function fakeGuidance(first: GuidanceSample, needs: HouseNeedsSample | null = nu
     houseNeeds: () => needs,
     showLine: (id) => calls.push(`show ${String(id)}`),
     dismissCard: (id) => calls.push(`dismiss ${String(id)}`),
-    setCardFolded: (id, folded) => calls.push(`${folded ? "fold" : "open"} ${String(id)}`),
-    markLogRead: () => calls.push("read"),
+    takeUpCard: (id) => calls.push(`open ${String(id)}`),
+    holdCard: (held) => holds.push(held),
+    showLog: (open) => calls.push(`log ${String(open)}`),
     setGuideDismissed(dismissed) {
       calls.push(`guide ${String(dismissed)}`);
       if (current.guide !== null) push({ ...current, guide: { ...current.guide, dismissed } });
@@ -86,7 +92,7 @@ function fakeGuidance(first: GuidanceSample, needs: HouseNeedsSample | null = nu
       if (current.question != null) push({ ...current, question: { ...current.question, open } });
     },
   };
-  return { port, calls, push };
+  return { port, calls, holds, push };
 }
 
 const mount = (guidance: GuidanceBridge): void => {
@@ -129,199 +135,161 @@ describe("counted nouns as text parameters", () => {
   });
 });
 
-describe("Herald cards", () => {
-  it("shows what happened, why, and a way to the place; the warning can be dismissed", () => {
-    const guidance = fakeGuidance({ ...EMPTY, herald: { cards: [line()], log: [line()], unread: 1 } });
+describe("the Herald's card", () => {
+  const card = (): HTMLElement => find('[data-testid="herald-card"]');
+  const text = (): string | null | undefined => card().querySelector('[data-value="text"]')?.textContent;
+
+  it("shows what happened, why, and a way to the place; it can be closed", () => {
+    const guidance = fakeGuidance(carded(line()));
     mount(guidance.port);
-    const card = find('[data-testid="herald-card"]');
-    expect(card.dataset["severity"]).toBe("warning");
-    expect(card.querySelector('[data-value="text"]')?.textContent).toBe("Семья ушла из долины: в её доме не было ни воды, ни еды.");
-    expect(card.querySelector('[data-value="advice"]')?.textContent).toBe("Людям хватит одного из двух. Быстрее всего помочь водой: выройте колодец не дальше 5 клеток от домов.");
+    expect(card().dataset["severity"]).toBe("warning");
+    expect(text()).toBe("Семья ушла из долины: в её доме не было ни воды, ни еды.");
+    expect(card().querySelector('[data-value="advice"]')?.textContent).toBe("Людям хватит одного из двух. Быстрее всего помочь водой: выройте колодец не дальше 5 клеток от домов.");
     // Severity is said in words too, not by colour alone.
-    expect(card.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Предупреждение");
+    expect(card().querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Предупреждение");
     click('[data-testid="herald-show"]');
     click('[data-testid="herald-dismiss"]');
     expect(guidance.calls).toEqual(["show 1", "dismiss 1"]);
   });
 
-  it("writes merged repeats as one sentence with the count", () => {
-    const guidance = fakeGuidance({ ...EMPTY, herald: { cards: [line({ count: 3 }), line({ id: 2, topic: "noRoad", severity: "notice", textKey: "herald.noRoad", textParams: { building: { key: "building.granary.name" } }, manyKey: null, count: 2, adviceKey: null, hasPlace: false })], log: [], unread: 3 } });
+  it("writes merged repeats as one sentence with the count, or beside it; no \"show me\" without a place", () => {
+    const guidance = fakeGuidance(carded(line({ count: 3 })));
     mount(guidance.port);
-    const cards = all('[data-testid="herald-card"]');
-    expect(cards).toHaveLength(2);
-    expect(cards[0]?.querySelector('[data-value="text"]')?.textContent).toBe("3 семьи ушли из долины: в домах не было ни воды, ни еды.");
-    // A message without a countable form shows its count beside the sentence, and no "show me" without a place.
-    expect(cards[1]?.querySelector('[data-value="text"]')?.textContent).toBe("Житница: рядом нет дороги, постройка не работает. Случаев: 2");
-    expect(cards[1]?.querySelector('[data-testid="herald-show"]')).toBeNull();
+    expect(text()).toBe("3 семьи ушли из долины: в домах не было ни воды, ни еды.");
+    guidance.push(carded(line({ id: 2, topic: "noRoad", severity: "notice", textKey: "herald.noRoad", textParams: { building: { key: "building.granary.name" } }, manyKey: null, count: 2, adviceKey: null, hasPlace: false })));
+    expect(text()).toBe("Житница: рядом нет дороги, постройка не работает. Случаев: 2");
+    expect(root.querySelector('[data-testid="herald-show"]')).toBeNull();
   });
 
-  it("D-3: a card about a state says how many are in it now, not how many 'cases' there were", () => {
-    const state = (count: number): HeraldLine => line({ id: 3, topic: "noRoad", severity: "warning", textKey: "herald.noRoad", textParams: { building: { key: "building.granary.name" } }, manyKey: null, count, adviceKey: "herald.noRoad.advice", standing: true });
-    const guidance = fakeGuidance({ ...EMPTY, herald: { cards: [state(2), line({ id: 4, topic: "houseDry", textKey: "herald.houseDry", textParams: { months: { key: "guide.span.months", count: 3 } }, manyKey: "herald.houseDry.many", count: 2, standing: true })], log: [], unread: 2 } });
+  it("D-3: about a state it says how many are in it now, not how many 'cases' there were; over, it says that and leads nowhere", () => {
+    const state = (count: number, more: Partial<HeraldLine> = {}): HeraldLine => line({ id: 3, topic: "noRoad", textKey: "herald.noRoad", textParams: { building: { key: "building.granary.name" } }, manyKey: null, count, adviceKey: "herald.noRoad.advice", standing: true, ...more });
+    const guidance = fakeGuidance(carded(state(2)));
     mount(guidance.port);
-    const cards = all('[data-testid="herald-card"]');
-    expect(cards[0]?.querySelector('[data-value="text"]')?.textContent).toBe("Житница: рядом нет дороги, постройка не работает. Сейчас таких: 2");
-    expect(cards[1]?.querySelector('[data-value="text"]')?.textContent).toBe("2 дома без воды и еды. Люди скоро уйдут.");
-    // One left: the plain sentence, without a count.
-    guidance.push({ ...EMPTY, herald: { cards: [state(1)], log: [], unread: 1 } });
-    expect(find('[data-testid="herald-card"] [data-value="text"]').textContent).toBe("Житница: рядом нет дороги, постройка не работает.");
+    expect(text()).toBe("Житница: рядом нет дороги, постройка не работает. Сейчас таких: 2");
+    guidance.push(carded(state(1)));
+    expect(text()).toBe("Житница: рядом нет дороги, постройка не работает.");
+    guidance.push(carded(state(1, { over: true })));
+    expect(card().querySelector('[data-value="over"]')?.textContent).toBe("Уже закончилось.");
+    for (const gone of ['[data-value="advice"]', '[data-testid="herald-show"]']) expect(card().querySelector(gone)).toBeNull();
   });
 
-  it("counts unread warnings on the Bell and opens the log, which marks them read", () => {
-    const log = [line({ id: 3, count: 2 }), line({ id: 2, topic: "arrived", severity: "info", textKey: "herald.arrived", manyKey: "herald.arrived.many", adviceKey: null, day: 2 })];
-    const guidance = fakeGuidance({ ...EMPTY, herald: { cards: [], log, unread: 2 } });
+  it("counts what came with it, and that count opens the log; with the log open there is no card", () => {
+    const guidance = fakeGuidance(carded(line({ more: 3 }), { unread: 3 }));
     mount(guidance.port);
-    const bell = find('[data-testid="herald-bell"]');
-    expect(bell.textContent).toBe("2");
-    expect(bell.getAttribute("aria-label")).toBe("2 непрочитанных предупреждения");
-    expect(root.querySelector('[data-testid="herald-log"]')).toBeNull();
+    const more = find('[data-testid="herald-card-more"]');
+    expect(more.textContent).toBe("Ещё: 3");
+    click('[data-testid="herald-card-more"]');
+    expect(guidance.calls).toEqual(["log true"]);
+    expect(root.querySelector('[data-testid="herald-card"]')).toBeNull();
+    expect(root.querySelector('[data-testid="herald-log"]')).not.toBeNull();
+  });
 
+  it("is held by a pointer that moved onto it, by a finger, by a window over the game, and let go again; not by a hand that builds there", () => {
+    const guidance = fakeGuidance(carded(line()));
+    mount(guidance.port);
+    card().getBoundingClientRect = () => new DOMRect(10, 500, 300, 100);
+    const point = (type: string, x: number, pointerType = "mouse"): void => {
+      act(() => {
+        const event = new Event(type, { bubbles: true });
+        Object.assign(event, { clientX: x, clientY: 550, pointerType });
+        document.body.dispatchEvent(event);
+      });
+    };
+    point("pointermove", 100);
+    point("pointermove", 120);
+    point("pointermove", 400);
+    expect(guidance.holds).toEqual([true, false]);
+    point("pointerdown", 100, "touch");
+    point("pointerup", 100, "touch");
+    expect(guidance.holds.slice(2)).toEqual([true, false]);
+    act(() => bridge.set({ tool: { choice: { kind: "building", id: "well" } } }));
+    point("pointermove", 100);
+    expect(guidance.holds).toHaveLength(4);
+    act(() => bridge.set({ tool: null }));
+    expect(guidance.holds.at(-1)).toBe(true);
+    point("pointermove", 400);
+    guidance.push({ ...carded(line()), letter: { open: true, titleKey: "ui.menu.title", townKey: "ui.menu.title", bodyKey: "ui.menu.title", goals: [] } });
+    expect(guidance.holds.at(-1)).toBe(true);
+    // The next card is another: a pointer that lies where it appears does not hold it.
+    guidance.push(carded(line()));
+    point("pointermove", 100);
+    guidance.push(carded(line({ id: 2 })));
+    expect(guidance.holds.at(-1)).toBe(false);
+  });
+
+  it("says news once, politely, and what the town can be lost by at once", () => {
+    const guidance = fakeGuidance(EMPTY);
+    mount(guidance.port);
+    const said = (id = "herald-announcer"): string => find(`[data-testid="${id}"]`).textContent ?? "";
+    expect([find('[data-testid="herald-announcer"]').getAttribute("aria-live"), find('[data-testid="herald-alarm"]').getAttribute("aria-live")]).toEqual(["polite", "assertive"]);
+    expect(said()).toBe("");
+    const first = line({ news: 1 });
+    guidance.push(carded(first));
+    expect(said()).toBe("Предупреждение. Семья ушла из долины: в её доме не было ни воды, ни еды.");
+    // Its card goes: nothing is said. A repeat that joins the card is news.
+    guidance.push(carded(null, { log: [first], unread: 1 }));
+    expect(said()).toBe("Предупреждение. Семья ушла из долины: в её доме не было ни воды, ни еды.");
+    guidance.push(carded({ ...first, count: 2, news: 3 }));
+    expect(said()).toBe("Предупреждение. 2 семьи ушли из долины: в домах не было ни воды, ни еды.");
+    const famine = line({ id: 5, topic: "storesEmpty", textKey: "herald.storesEmpty", manyKey: null, adviceKey: null, news: 4, pressing: true, open: true });
+    guidance.push(carded(famine));
+    expect([said(), said("herald-alarm")]).toEqual(["", "Предупреждение. Еда в житницах кончилась."]);
+    // The window changes its arrangement and the Herald is drawn anew: what is on the screen then is not news.
+    act(() => {
+      windowClass.value = "tall";
+    });
+    expect([said(), said("herald-alarm")]).toEqual(["", ""]);
+    expect(all('[data-testid="news-line"]')).toHaveLength(1);
+    act(() => {
+      windowClass.value = "full";
+    });
+  });
+});
+
+describe("the bell and the log", () => {
+  const dry = line({ id: 3, topic: "houseDry", textKey: "herald.houseDry", textParams: { months: { key: "guide.span.months", count: 3 } }, manyKey: "herald.houseDry.many", count: 2, standing: true, open: true, news: 3 });
+  const full = line({ id: 4, topic: "storeFull", severity: "notice", textKey: "herald.storeFull", textParams: { building: { key: "building.granary.name" } }, manyKey: null, standing: true, open: true, news: 9 });
+  const came = line({ id: 2, topic: "arrived", severity: "info", textKey: "herald.arrived", manyKey: "herald.arrived.many", adviceKey: null, day: 2, news: 5 });
+
+  it("counts what was not looked at, and shows the gravest open matter by a shape, in words for a screen reader too", () => {
+    const guidance = fakeGuidance(carded(null, { unread: 2, gravest: "warning" }));
+    mount(guidance.port);
+    const bell = (): HTMLElement => find('[data-testid="herald-bell"]');
+    expect(bell().querySelector('[data-value="count"]')?.textContent).toBe("2");
+    expect(bell().getAttribute("aria-label")).toBe("Вести. 2 новые вести. В городе что-то не так");
+    const shape = (): string | undefined => bell().querySelector('[data-value="gravest"]')?.innerHTML;
+    const triangle = shape();
+    guidance.push(carded(null, { unread: 120, gravest: "notice" }));
+    expect([bell().dataset["gravest"], shape() === triangle, bell().querySelector('[data-value="count"]')?.textContent]).toEqual(["notice", false, "99+"]);
+    guidance.push(carded(null, { gravest: "danger" }));
+    expect([bell().dataset["gravest"], bell().getAttribute("aria-label")]).toEqual(["danger", "Вести. Городу грозит беда"]);
+    guidance.push(EMPTY);
+    expect([bell().dataset["gravest"], bell().querySelector('[data-value="gravest"]'), bell().getAttribute("aria-label")]).toEqual(["none", null, "Вести"]);
+  });
+
+  it("opens the log: what goes on first, the gravest at the top, and under it what has passed; an ended matter changes its place", () => {
+    const guidance = fakeGuidance(carded(null, { log: [full, came, dry], unread: 2 }));
+    mount(guidance.port);
     click('[data-testid="herald-bell"]');
-    expect(guidance.calls).toEqual(["read"]);
-    const lines = all('[data-testid="herald-line"]');
-    expect(lines.map((entry) => entry.dataset["topic"])).toEqual(["left.noWaterNoFood", "arrived"]);
-    expect(lines[0]?.textContent).toContain("День 9 · Стебель · год 1");
-    expect(lines[0]?.textContent).toContain("2 семьи ушли из долины");
+    expect(guidance.calls).toEqual(["log true"]);
+    const topics = (part: string): (string | undefined)[] => all(`[data-testid="${part}"] [data-testid="herald-line"]`).map((entry) => entry.dataset["topic"]);
+    expect([topics("herald-now"), topics("herald-before")]).toEqual([["houseDry", "storeFull"], ["arrived"]]);
+    expect(find('[data-testid="herald-now"]').textContent).toContain("День 9 · Стебель · год 1");
+    expect(find('[data-testid="herald-now"]').textContent).toContain("2 дома без воды и еды");
     click('[data-testid="herald-line-show"]');
-    expect(guidance.calls).toEqual(["read", "show 3"]);
+    expect(guidance.calls).toEqual(["log true", "show 3"]);
+
+    guidance.push(carded(null, { log: [{ ...full, open: false, over: true }, came, { ...dry, open: false, over: true }] }));
+    expect([topics("herald-now"), topics("herald-before")]).toEqual([[], ["storeFull", "arrived", "houseDry"]]);
+    expect(find('[data-testid="herald-log"]').textContent).toContain("Незакрытых дел нет");
+    expect(all('[data-testid="herald-log"] [data-value="over"]')).toHaveLength(2);
 
     // Escape closes the log before anything else.
     act(() => {
       expect(ui?.closeTopLayer()).toBe(true);
     });
     expect(root.querySelector('[data-testid="herald-log"]')).toBeNull();
-  });
-
-  it("draws a folded card as a chip: its sign, a few words and its count; a press opens it, the card's button folds it", () => {
-    const dry = line({ id: 4, topic: "houseDry", textKey: "herald.houseDry", textParams: { months: { key: "guide.span.months", count: 3 } }, manyKey: "herald.houseDry.many", count: 2, standing: true });
-    const noRoad = line({ id: 5, topic: "noRoad", severity: "notice", textKey: "herald.noRoad", textParams: { building: { key: "building.granary.name" } }, manyKey: null, count: 3, adviceKey: null, standing: true, fresh: true });
-    const guidance = fakeGuidance({ ...EMPTY, herald: { cards: [line()], chips: [dry, noRoad], log: [], unread: 1 } });
-    mount(guidance.port);
-    expect(all('[data-testid="herald-card"]')).toHaveLength(1);
-    const chips = all('[data-testid="herald-chip"]');
-    expect(chips.map((chip) => chip.dataset["topic"])).toEqual(["houseDry", "noRoad"]);
-    // A few words on the chip; the whole sentence, with the kind of message, is its name and its hover text.
-    expect(chips[0]?.querySelector('[data-value="words"]')?.textContent).toBe("Дома без воды и еды: 2");
-    expect(chips[0]?.title).toBe("2 дома без воды и еды. Люди скоро уйдут.");
-    expect(chips[0]?.getAttribute("aria-label")).toBe("Развернуть: Предупреждение. 2 дома без воды и еды. Люди скоро уйдут.");
-    expect(chips[0]?.querySelector('[data-value="count"]')).toBeNull();
-    expect(chips[0]?.dataset["fresh"]).toBe("no");
-    // A sentence that does not hold its count: the number stands beside the words; news that joined a folded card is marked by a word.
-    expect(chips[1]?.querySelector('[data-value="words"]')?.textContent).toBe("Житница: рядом нет дороги…");
-    expect(chips[1]?.querySelector('[data-value="count"]')?.textContent).toBe("3");
-    expect(chips[1]?.querySelector('[data-value="fresh"]')?.textContent).toBe("новое");
-    expect(chips[1]?.title).toBe("Житница: рядом нет дороги, постройка не работает. Сейчас таких: 3");
-    act(() => chips[1]?.click());
-    click('[data-testid="herald-fold"]');
-    expect(guidance.calls).toEqual(["open 5", "fold 1"]);
-    expect(find('[data-testid="herald-fold"]').getAttribute("aria-label")).toBe("Свернуть");
-    expect(find('[data-testid="herald-dismiss"]').getAttribute("aria-label")).toBe("Убрать в журнал");
-  });
-
-  it("one card for a subject: it names it, says which of how many, and a press turns to the next", () => {
-    const behind = line({ id: 2, topic: "left.fell.need.food", textKey: "herald.left.fell", manyKey: null, adviceKey: null, news: 2 });
-    const card = line({ news: 3, subject: "leaving", others: [behind] });
-    const guidance = fakeGuidance({ ...EMPTY, herald: { cards: [card], log: [card, behind], unread: 0 } });
-    mount(guidance.port);
-    const at = (): string | undefined => find('[data-testid="herald-next"]').dataset["at"];
-    expect(find('[data-testid="herald-card"] [data-value="subject"]').textContent).toBe("Люди уходят");
-    expect([find('[data-testid="herald-card"]').dataset["topic"], at()]).toEqual(["left.noWaterNoFood", "1"]);
-    click('[data-testid="herald-next"]');
-    expect([find('[data-testid="herald-card"]').dataset["topic"], at()]).toEqual(["left.fell.need.food", "2"]);
-    // Turning keeps the card open; its buttons speak of the line that is shown.
-    expect(guidance.calls).toEqual(["open 1"]);
-    click('[data-testid="herald-show"]');
-    click('[data-testid="herald-dismiss"]');
-    expect(guidance.calls.slice(1)).toEqual(["show 2", "dismiss 2"]);
-    // News on the first line brings the card back to it.
-    guidance.push({ ...EMPTY, herald: { cards: [{ ...card, news: 4 }], log: [], unread: 0 } });
-    expect(at()).toBe("1");
-    // Folded, it is one chip with the subject's name and the number of its lines.
-    guidance.push({ ...EMPTY, herald: { cards: [], chips: [card], log: [], unread: 0 } });
-    expect(find('[data-testid="herald-chip"] [data-value="words"]').textContent).toBe("Люди уходят");
-    expect(find('[data-testid="herald-chip"] [data-value="count"]').textContent).toBe("2");
-  });
-
-  it("one control folds every open card, or opens the folded ones; with nothing on the screen it is not there", () => {
-    const guidance = fakeGuidance({ ...EMPTY, herald: { cards: [line()], chips: [line({ id: 2, topic: "storesEmpty" })], log: [], unread: 0 } });
-    mount(guidance.port);
-    const control = (): HTMLElement => find('[data-testid="herald-fold-all"]');
-    expect(control().dataset["does"]).toBe("fold");
-    expect(control().getAttribute("aria-label")).toBe("Свернуть все вести");
-    click('[data-testid="herald-fold-all"]');
-    guidance.push({ ...EMPTY, herald: { cards: [], chips: [line({ id: 2, topic: "storesEmpty" }), line()], log: [], unread: 0 } });
-    expect(control().dataset["does"]).toBe("open");
-    expect(control().getAttribute("aria-label")).toBe("Развернуть свёрнутые вести");
-    click('[data-testid="herald-fold-all"]');
-    expect(guidance.calls).toEqual(["fold all", "open all"]);
-    guidance.push(EMPTY);
-    expect(root.querySelector('[data-testid="herald-chips"]')).toBeNull();
-    expect(root.querySelector('[data-testid="herald-fold-all"]')).toBeNull();
-  });
-
-  it("a low window draws one card, two chips, and a chip that counts the rest and opens the log", () => {
-    const many = [2, 3, 4, 5].map((id) => line({ id, topic: `t${String(id)}` }));
-    const guidance = fakeGuidance({ ...EMPTY, herald: { cards: [line(), line({ id: 9, topic: "newest" })], chips: many, log: [], unread: 0 } });
-    mount(guidance.port);
-    act(() => {
-      windowClass.value = "low";
-    });
-    expect(all('[data-testid="herald-card"]').map((card) => card.dataset["topic"])).toEqual(["newest"]);
-    expect(all('[data-testid="herald-chip"]').map((chip) => chip.dataset["topic"])).toEqual(["t4", "t5"]);
-    // The open card that has no room and two chips are behind the "more" chip.
-    const more = find('[data-testid="herald-chips-more"]');
-    expect(more.textContent).toBe("Ещё: 3");
-    expect(more.title).toBe("Ещё свёрнутых вестей: 3. Все они есть в журнале Вестника.");
-    act(() => more.click());
-    expect(root.querySelector('[data-testid="herald-log"]')).not.toBeNull();
-    expect(guidance.calls).toEqual(["read"]);
-  });
-
-  it("says news once: when a message comes or joins a line, not when a card is folded or opened again", () => {
-    const first = line({ news: 1 });
-    const guidance = fakeGuidance(EMPTY);
-    mount(guidance.port);
-    const said = (): string => find('[data-testid="herald-announcer"]').textContent ?? "";
-    // The list of cards is no live region; one hidden line is.
-    expect(find('[data-testid="herald-cards"]').getAttribute("aria-live")).toBeNull();
-    expect(find('[data-testid="herald-announcer"]').getAttribute("aria-live")).toBe("polite");
-    expect(said()).toBe("");
-    guidance.push({ ...EMPTY, herald: { cards: [first], log: [], unread: 0 } });
-    expect(said()).toBe("Предупреждение. Семья ушла из долины: в её доме не было ни воды, ни еды.");
-    const second = line({ id: 2, topic: "storesEmpty", textKey: "herald.storesEmpty", manyKey: null, adviceKey: null, news: 2 });
-    guidance.push({ ...EMPTY, herald: { cards: [first, second], log: [], unread: 0 } });
-    expect(said()).toBe("Предупреждение. Еда в житницах кончилась.");
-    // Folded, opened again, moved: the same stamp, nothing is said anew.
-    const before = find('[data-testid="herald-announcer"]').firstChild;
-    guidance.push({ ...EMPTY, herald: { cards: [first], chips: [second], log: [], unread: 0 } });
-    guidance.push({ ...EMPTY, herald: { cards: [first, second], log: [], unread: 0 } });
-    expect(said()).toBe("Предупреждение. Еда в житницах кончилась.");
-    expect(find('[data-testid="herald-announcer"]').firstChild).toBe(before);
-    // A repeat joins the folded line: that is news, and it is said although the card stays folded.
-    guidance.push({ ...EMPTY, herald: { cards: [second], chips: [{ ...first, count: 2, news: 3, fresh: true }], log: [], unread: 1 } });
-    expect(said()).toBe("Предупреждение. 2 семьи ушли из долины: в домах не было ни воды, ни еды.");
-    // The window changes its arrangement and the Herald is drawn anew: what is on the screen then is not news.
-    const announcer = find('[data-testid="herald-announcer"]');
-    act(() => {
-      windowClass.value = "tall";
-    });
-    expect(find('[data-testid="herald-announcer"]')).not.toBe(announcer);
-    expect(said()).toBe("");
-    // There the news is one line, and the hidden line still says it (upright one line: newsPlace.test.ts).
-    expect(all('[data-testid="news-line"]')).toHaveLength(1);
-    act(() => {
-      windowClass.value = "full";
-    });
-    expect(said()).toBe("");
-  });
-
-  it("says so when the log is empty", () => {
-    const guidance = fakeGuidance(EMPTY);
-    mount(guidance.port);
-    click('[data-testid="herald-bell"]');
-    expect(find('[data-testid="herald-log"]').textContent).toContain("Пока тихо.");
-    click('[data-testid="herald-log-close"]');
-    expect(root.querySelector('[data-testid="herald-log"]')).toBeNull();
+    expect(guidance.calls.at(-1)).toBe("log false");
   });
 });
 
@@ -451,7 +419,7 @@ describe("the Council's question of the year (D_council_question)", () => {
   const card = line({ topic: "council.question.asked", severity: "notice", textKey: "herald.question.asked", manyKey: null, adviceKey: "herald.question.asked.advice", adviceParams: { days: { key: "guide.span.days", count: 24 } }, hasPlace: false });
 
   it("never opens by itself: a small tile and a card wait, and either opens the letter", () => {
-    const guidance = fakeGuidance({ ...EMPTY, herald: { cards: [card], log: [card], unread: 0 }, question: asked });
+    const guidance = fakeGuidance({ ...EMPTY, herald: { ...HERALD, card, log: [card] }, question: asked });
     mount(guidance.port);
     expect(root.querySelector('[data-testid="question-letter"]')).toBeNull();
     const tile = find('[data-testid="question-tile"]');
@@ -462,7 +430,7 @@ describe("the Council's question of the year (D_council_question)", () => {
     click('[data-testid="question-later"]');
     expect(root.querySelector('[data-testid="question-letter"]')).toBeNull();
     click('[data-testid="question-tile"]');
-    expect(guidance.calls).toEqual(["question true", "question false", "question true"]);
+    expect(guidance.calls).toEqual(["question true", "dismiss 1", "question false", "question true"]);
   });
 
   it("says what is asked, by when, what it brings, how much there is now, and that a no costs nothing", () => {

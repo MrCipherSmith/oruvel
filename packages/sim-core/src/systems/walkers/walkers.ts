@@ -64,10 +64,12 @@ import {
   POLICY_REFUSE, accessTileOf, isWorking, kindOf, policyOf, roomFor, staffOf, workersNeededBy,
 } from "../city/rules";
 import { BOOK_CLEARED, BOOK_USED, enter } from "../goods/book";
+import { shrineRoom } from "../keepers/offering";
 import {
   findSource, findTaker, goodToBuy, homeDoor, lastSearchFlooded, lastSearchTile, loadCarter, shopRoom, workshopRoom,
 } from "../goods/cartage";
 import { isUsedBy, larderPerUnit } from "../housing/housing";
+import { moveIn } from "../families/ages";
 import { ANNAL_CAME, ANNAL_HARVEST_STORED, tally } from "../mission/annals";
 import { wardenPasses } from "../risk/fire";
 import { healerPasses } from "../risk/health";
@@ -457,9 +459,11 @@ function arrive(ctx: SimContext, i: number): void {
   switch (task) {
     case WALKER_CART: {
       const good = (walkers.goodPlusOne[i] as number) - 1;
-      if (target >= 0 && good >= 0 && isWorking(ctx, target)) {
+      // A shrine takes its offering without a hand (systems/keepers/offering.ts).
+      const box = target >= 0 && good >= 0 ? shrineRoom(ctx, target, good) : 0;
+      if (target >= 0 && good >= 0 && (box > 0 || isWorking(ctx, target))) {
         const store = kindOf(content, b, target).storage !== null;
-        const room = store ? roomFor(ctx, target, good) : workshopRoom(ctx, target, good);
+        const room = box > 0 ? box : store ? roomFor(ctx, target, good) : workshopRoom(ctx, target, good);
         if (room > 0) {
           const amount = walkers.amount[i] as number;
           const put = amount < room ? amount : room;
@@ -544,6 +548,7 @@ function arrive(ctx: SimContext, i: number): void {
         const settle = people < room ? people : room > 0 ? room : 0;
         if (settle > 0) {
           b.residents[target] = (b.residents[target] as number) + settle;
+          moveIn(ctx, target, settle);
           tally(state, ANNAL_CAME, settle);
           ctx.events.push({ kind: "residentsChanged", id: idOfSlot(b, target), residents: b.residents[target] as number, change: settle });
         }

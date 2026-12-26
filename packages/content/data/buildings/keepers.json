@@ -1,0 +1,17 @@
+{
+  "_note": "The shrines, one kind for each Keeper (PRD 7.7 and 8.3; decision D_keepers; docs/planning/keepers.md, 2.5 and 2.9). There is no larger building beside them. All values are tunables. From the PRD: 1x2, 2 hands, 50 rings; 2 hands cost 1.6 rings a month at the default wage. stepBudget 28 instead of the PRD's 26: the healer's round, which is measured in play. intervalDays 15: a day after a full round, budget / 4 tiles a day out and back, as for every post of set 2. fireRisePerMonth 2: as everything but a kiln. desirability 4 as far as 3 tiles: a street likes a shrine, but half as much as a garden bed (8 as far as 4) that costs 8 rings, so that nobody builds one for its looks.",
+  "kinds": [
+    {
+      "id": "shrine_ummelu", "nameKey": "building.shrine_ummelu.name", "footprint": { "w": 1, "h": 2 }, "role": "service_post",
+      "service": "worship_ummelu", "patrol": { "walker": "shrine_keeper", "intervalDays": 15, "stepBudget": 28 },
+      "cost": 50, "workers": 2, "sector": "worship", "roadAccess": { "rule": "adjacent" }, "placeOn": ["land"],
+      "fireRisePerMonth": 2, "desirability": { "amount": 4, "reach": 3 }
+    },
+    {
+      "id": "shrine_kesti", "nameKey": "building.shrine_kesti.name", "footprint": { "w": 1, "h": 2 }, "role": "service_post",
+      "service": "worship_kesti", "patrol": { "walker": "shrine_keeper", "intervalDays": 15, "stepBudget": 28 },
+      "cost": 50, "workers": 2, "sector": "worship", "roadAccess": { "rule": "adjacent" }, "placeOn": ["land"],
+      "fireRisePerMonth": 2, "desirability": { "amount": 4, "reach": 3 }
+    }
+  ]
+}

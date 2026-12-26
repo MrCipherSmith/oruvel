@@ -131,12 +131,14 @@ D_naveth_caravan, and in `caravans-of-own-towns.md`, section 5.
 | the need: residents x (months to the next harvest + 1) / 10, less all food in stores, stalls, on the road and in larders | the reserve of the shop of mission 1, seen from the other side. All food counts, also what a house already holds, so that "what is needed" never sells what the town has |
 | a hungry town is visited, a thirsty or burning one is not | bread helps against hunger; against thirst and fire it would only stand in the way |
 
-What it buys since D_naveth_buys_wares (`visitors.buys`, `visitors.purse`), provisional as well; the runs are in that entry:
+What it buys since D_naveth_buys_wares, at the prices of D_fair_caravan_prices (`visitors.buys`, `visitors.purse`), provisional as well; the runs are in those entries:
 
 | Value | Reason |
 |---|---|
-| baskets at 5, pottery at 6 | half the base price (10 and 12). The yearly order pays 80 % of it, 8 and 9.6, so whoever can wait for the order does better by three fifths, and the caravan stays the second customer. Still more than a basket costs in wages: a weaver's 5 hands and the reed camp cost some 80 rings a year for 120 baskets |
-| 120 rings a visit, always | 24 baskets, what one weaver holds when it is full: the ware of a workshop that has come to a stand buys two fifths of the deepest debt back in one visit. Two visits bring 240 a year, a tenth of what a finished town takes in tax, and less than half of what one weaver could make: a second workshop finds no buyer here |
+| baskets at 7, pottery at 8 | at first 5 and 6, half the base price (10 and 12). A hand grows about 24 barley a year, and one hand of a reed camp and its weaver makes about 12 baskets, so against barley at 4 a basket at 5 paid less for a hand's year than the field did. Now a basket is worth more than two sacks sold here. The yearly order pays 8 and 9.6, 80 % of the base price, and stays the better customer by a seventh and a fifth |
+| barley at 3 | the price of the caravan in mission 1, and below the 4 at which this one sells: a sack that goes out and comes back costs a ring. The content refuses a caravan that pays as much as it asks |
+| 120 rings a visit, always | shared by all three goods: 17 baskets, 15 pots or 40 sacks. What a workshop that has come to a stand holds buys two fifths of the deepest debt back in one visit. Two visits bring 240 a year, a tenth of what a finished town takes in tax, and less than half of what one weaver could make: a second workshop finds no buyer here |
+| bread that "All" keeps beyond the next harvest: 15 months (`town-rules.json`, `saleReserveMonths`) | a year and a half. Bread to the next harvest alone, the reckoning of mission 1, starved towns: at 90 residents they sold 40 sacks after the second harvest, and had 230 residents a year later. Ten months still let one town sell 80 sacks before a Low flood and die of it. Months of hunger in 20 towns with the highest tax: 54 with nothing kept beyond, 26 with 10 months, 10 with 15, 21 with 20; 18 before. Towns won: 17, 19, 20, 17; 13 before. Mission 1 has no such town rules and keeps its reckoning |
 | the purse does not grow | the drover's grows to draw a town into trade. Here growing would make the caravan a market beside the order |
 | the homes' need: 4 months of what the residents use, less what their shelves hold | the shelves are full at four months (`larderMaxMonths`), so nothing beyond that would be taken into a home |
 
@@ -171,3 +173,37 @@ The values stand in `missions/m02_clay_and_reed/mission.json` (`guests`). All ar
 | next harvest +5 %, 240 days | the window of a year holds exactly one harvest. 20 to 40 units in a town of mission 2, which is 80 to 160 rings at the price of barley, but it cannot be sold for more than the town has to spare |
 | 20 barley for a sapling or for 80 rings | 4 rings a unit, the price Naveth asks for it, so nobody turns grain round for a gain. A town of 300 eats 20 units in sixteen days |
 | sapling: 12, reach 5 | a garden bed gives 8 with a reach of 4 and may be built as often as one likes. The gift is to be seen as the better one, once in some nine years |
+
+## Families and ages (D_families_and_ages)
+
+The values stand in `families.json`; the offer of mission 2 in `missions/m02_clay_and_reed/mission.json` (`families`). All are provisional.
+How they were weighed is in `families-and-ages.md`, sections 3 and 6; the runs are in its section 12.
+
+| Value | Reason |
+|---|---|
+| offered after 12 years in a town not won | twice the time in which the settler wins. Before that the town has enough to learn. Measured on 20 poor towns: none is lost by it |
+| grown at 6, old at 30, 48 years of life in the table | a childhood whose end is seen the same evening; four childhoods of work, so that a town is never mostly children. Very few reach the last year |
+| children until 18; a home is looked for until 12 | twelve years in which a grown person may have children, six in which they move out. Later they stay where they are |
+| births 8 in a thousand for each such person a month; healer +3, mood of 75 +3, a free place +2 | with births into free places only, a full town had none for 15 years and then grew old at once. The three additions are what a player can do |
+| a quarter more people than places, 40 children for 100 places, one child for 8 places counts as at home | room for children in a full house; the grown ones who are then too many are those who look for a home |
+| farewell 4 in a thousand a month for each year of old age, 3 where a healer calls | six to eight old years; the healer gives about one more |
+| usual share of work 68, an old one with a child to mind frees 25 percent | the share in a standing town, so that the rule begins at today's hands |
+| **a child eats 50 percent** | full rations made hunger 17 percent longer in towns that live from harvest to harvest, half made it 3. Tax stays by heads |
+| hands between 85 and 110 percent | a wave of births is felt and takes one hand in seven at most |
+| newcomers: five families by turns | if all were young the town would grow old in one year |
+| a town that says yes: 19 children, 17 old in a hundred, the old over 9 years | dealt over houses and years by two strides; the hands of the day stay within 2 percent |
+## The Keepers' day, offering and boons (`keepers.json`, D_keepers_day)
+
+The note of the file names the reasons in short; the tables are in `keepers.md`, 2.9 to 2.11. Measured with `pnpm --filter @rc/settler keeper-ways`, twelve years, seeds 1 to 5.
+
+| Value | Reason |
+|---|---|
+| `offering.perHundred` 2, `least` 6 | the PRD's. At 700 residents 14 baskets and 14 lentils: about 180 rings a year at what the goods would bring, a tenth of a year's gain |
+| `offering.gatherPercent` 125 | with exactly today's amount a town that grew between the harvest and the notice missed Kesti's offering by one or two lentils it could no longer get. A quarter is a round number above what was missing; it was not tried against others |
+| `offering.box` 12 | the offering of 600 residents. Two shrines at 700 hold 24, enough for the quarter more |
+| `offering.fixedDaysBefore` 24 | one month, so that the notice falls on a month's turn like the day itself; the compiler refuses a part of a month |
+| fish +30% from 3 cords | at 20% a town with shrines and without stood about 2% apart to the shrines' loss, together with the next line. The jetties of a town of 700 bring 43 units a year more together |
+| harvest +15% from 3 cords | the same. At 15% a town of 700 needs one field in twelve less; that is where most of the gain lies, for its granaries are full |
+| Reading 80, at 5 cords 100 | the PRD's ten points; always right in the place of the PRD's milder flood (`keepers.md`, 9). Not seen in the settler's sums: he does not plan by the Reading |
+| sickness 50 | the PRD's half. Tested, but its worth to a town was not measured apart |
+| `silentMood` −4 | the PRD's, once. No seed of the way *neglect* had fewer residents after ten years than without Keepers; on average 1.4% more |

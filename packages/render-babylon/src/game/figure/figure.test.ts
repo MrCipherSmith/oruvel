@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_KIT } from "../kit.js";
 import { allModelFiles } from "../modelTable.js";
 import { FOOT_L, FOOT_R, HEAD } from "./body.js";
-import { PEOPLE_PROPS } from "./carry.js";
+import { PEOPLE_PROPS, propGeometry } from "./carry.js";
 import { gaitFor, heldMatrix } from "./clips.js";
 import { packColor } from "./figureMaterial.js";
 import { buildFigures, walkerThing } from "./figures.js";
@@ -17,6 +17,8 @@ const def = loadFigures();
 const set = buildFigures(def);
 const { table } = set;
 const kindIds = loadBaseContent().walkers.kinds.map((kind) => kind.id);
+/** Those who go round in a town of the second mission (D_mission_2_people). */
+const roundIds = ["water_carrier", "healer", "mender", "reckoner"];
 
 /** The outline of both soles: heel and toe, left and right of each foot. */
 function solesOf(build: FigureBuild): SolePoint[] {
@@ -162,6 +164,44 @@ describe("the kinds of people", () => {
     expect(new Set(looks.map((look) => look.prop)).size).toBe(kindIds.length);
   });
 
+  it("tells the four of the second town from everybody by the one large thing each has with them", () => {
+    const thingOf = (id: string): string | undefined => {
+      const { walking, pushes } = set.kinds.get(id)?.[0]?.loaded.look ?? { walking: [], pushes: null };
+      return pushes ?? walking[0]?.prop;
+    };
+    const others = Object.keys(def.kinds).filter((id) => !roundIds.includes(id)).map(thingOf);
+    const theirs = roundIds.map(thingOf);
+    expect(new Set(theirs).size).toBe(roundIds.length);
+    for (const thing of theirs) expect(others).not.toContain(thing);
+    // The jars of the water carrier are not those of a household: the townspeople who fetch water on a pole wear the same headcloth.
+    const household = set.bearings.yokeFull.look.walking.map((held) => held.prop);
+    for (const { prop } of set.bearings.greatYoke.look.walking) expect(household).not.toContain(prop);
+    // In the colours of their services: water, health and upkeep, administration.
+    expect(roundIds.map((id) => [def.kinds[id]?.cloth, def.kinds[id]?.accent].find((slot) => slot?.startsWith("accent_")))).toEqual(["accent_turquoise", "accent_madder", "accent_madder", "accent_copper_green"]);
+  });
+
+  it("makes the things of the four within what a person's load may cost, and large enough for the map", () => {
+    const m = def.measures.adult;
+    // The widest reach of the largest thing, in body heights: under 0.6 it would be a crumb at 24 pixels.
+    for (const [prop, most, reach] of [["greatJar", 100, 0.6], ["herbBasket", 250, 0.6], ["ladder", 70, 1.2], ["cordFrame", 220, 0.7]] as const) {
+      const { positions, triangles } = propGeometry(EMPTY_KIT, prop, m);
+      expect(triangles, prop).toBeLessThanOrEqual(most);
+      const spans = [0, 1, 2].map((axis) => {
+        const along = [...positions].filter((_, i) => i % 3 === axis);
+        return Math.max(...along) - Math.min(...along);
+      });
+      expect(Math.hypot(...spans), prop).toBeGreaterThan(reach);
+    }
+  });
+
+  it("needs no new pose for them", () => {
+    expect(table.rowCount).toBeLessThanOrEqual(2048);
+    const styles = new Set(["warden", "vendor", "field_hand", "buyer"].flatMap((id) => set.kinds.get(id)?.[0]?.loaded.calm.name ?? []));
+    expect(styles.has(set.kinds.get("mender")?.[0]?.loaded.calm.name ?? "")).toBe(true);
+    expect(set.bearings.greatYoke.calm).toBe(set.bearings.yokeFull.calm);
+    for (const id of ["healer", "reckoner"]) expect(set.kinds.get(id)?.[0]?.loaded.calm).toBe(set.bearings.none.calm);
+  });
+
   it("names only slots of the palette, and dresses no townsperson in a service's accent", () => {
     const slots = Object.values(def.kinds).flatMap((kind) => [kind, ...kind.company]).flatMap((dress) => [dress.cloth, dress.accent]);
     const folk = def.townsfolk.tunics.flat();
@@ -172,7 +212,7 @@ describe("the kinds of people", () => {
   });
 
   it("has words in both languages for what every kind visibly carries", () => {
-    for (const id of kindIds) {
+    for (const id of [...kindIds, ...roundIds]) {
       for (const loaded of [true, false]) {
         const thing = walkerThing(id, loaded);
         expect(textCatalogues.ru[`street.thing.${String(thing)}`], `${id} ${String(thing)}`).toBeDefined();

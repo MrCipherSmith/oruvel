@@ -6,6 +6,8 @@ import type { MissionDef } from "./map";
 import type {
   ClosureTownDef, FamilyWaveDef, PavingDef, ProducerDef, SiteDef, StampDef, StrandsDef, TownDef, TownRiskDef, WareOrderDef,
 } from "./town";
+import type { FamiliesDef, MissionFamiliesDef } from "./families";
+import type { KeepersDef } from "./keepers";
 
 /** A message-catalogue key, for example "calendar.month.sprout". Never display text. */
 export type TextKey = string;
@@ -469,7 +471,9 @@ export type GoalDef =
   | { readonly kind: "funds"; readonly atLeast: number }
   | { readonly kind: "promises_kept"; readonly atLeast: number }
   /** `strand` is an index into `StrandsDef.strands`: at least so many of its knots are tied. */
-  | { readonly kind: "strand"; readonly strand: number; readonly atLeast: number };
+  | { readonly kind: "strand"; readonly strand: number; readonly atLeast: number }
+  /** `knot` is an index into `StrandsDef.knots`: it is tied. */
+  | { readonly kind: "knot"; readonly knot: number };
 
 export interface PlanPlotDef {
   /** Index into `ContentDb.buildings` (a kind with a `plot` block). */
@@ -703,6 +707,10 @@ export interface MissionSpec extends MissionDef {
   readonly laterVisitors: readonly LaterVisitorsDef[];
   /** The peoples from far lands who come now and then, or null. */
   readonly guests: GuestsDef | null;
+  /** The Keepers who have arrived here, as indices into `KeepersDef.keepers`; empty in a mission without them. */
+  readonly keepers: readonly number[];
+  /** Families and ages: from the founding, offered, or null for a town that never has them. */
+  readonly families: MissionFamiliesDef | null;
   /** The one announced coming of families, or null. */
   readonly familyWave: FamilyWaveDef | null;
 }
@@ -763,6 +771,10 @@ export interface ContentDb {
   readonly townRisk: TownRiskDef | null;
   /** The strands of the reed crown and their knots; null in a set without them. */
   readonly strands: StrandsDef | null;
+  /** The Keepers (data/keepers.json); null in a set without them (missions 1 and 2). */
+  readonly keepers: KeepersDef | null;
+  /** Families and ages (data/families.json); null in a set without them (mission 1). */
+  readonly families: FamiliesDef | null;
 }
 
 /** The raw, unvalidated JSON documents that `compileContent` turns into a ContentDb. */
@@ -804,7 +816,13 @@ export interface RawContent {
   readonly townRisk?: unknown;
   readonly strands?: unknown;
   readonly closureTown?: unknown;
+  /** src/keepersSet.ts lays it on, with the services, shrines and walker it names. */
+  readonly keepers?: unknown;
+  readonly families?: unknown;
 }
 
 /** Message catalogue: text key -> text in one language. */
 export type TextCatalogue = Readonly<Record<string, string>>;
+
+/** The same keys in every language. */
+export type TextCatalogues = Readonly<Record<"en" | "ru", TextCatalogue>>;

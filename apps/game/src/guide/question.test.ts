@@ -48,7 +48,8 @@ function shell(sim: Sim, continued = true) {
     }
   };
   const sample = (): GuidanceSample => last as unknown as GuidanceSample;
-  const cards = () => [...sample().herald.cards, ...(sample().herald.chips ?? [])].filter((card) => card.topic.startsWith("council.question"));
+  /** What the Herald's log says of the question, newest first, without what is over. */
+  const cards = () => sample().herald.log.filter((line) => line.topic.startsWith("council.question") && line.over !== true);
   /** Runs until the question is there. */
   const asked = (): void => {
     for (let i = 0; i < 90 && sample().question == null; i++) run(1);
@@ -83,7 +84,7 @@ describe("the question on its way to the player", () => {
     expect(loop.paused).toBe(true);
   });
 
-  it("answered while the clock stands: the letter goes, its card goes, and time runs on", () => {
+  it("answered while the clock stands: the letter goes, its line is over, and time runs on", () => {
     const { asked, loop, guidance, sample, cards, run } = shell(town({ kind: "growth" }));
     asked();
     guidance.setQuestionOpen?.(true);

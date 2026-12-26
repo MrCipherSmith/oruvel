@@ -1,9 +1,11 @@
-import { loadBaseContent, loadViewSigns } from "@rc/content";
+import { loadBaseContent, loadViewSigns, MISSIONS } from "@rc/content";
 import { loadMission2Content } from "@rc/content/mission-2";
 import { describe, expect, it } from "vitest";
 
 import { PATH_PIECE_ORDER } from "./groundMath.js";
 import { allModelFiles, BUILDING_MODELS, buildingModelFile, buildingStage, FALLBACK_ROAD, modelFilesFor, PROP_MODELS, RAMP_MODELS, ROAD_MODELS, rubbleModelFile, secondBuild } from "./modelTable.js";
+
+const missions = await Promise.all(MISSIONS.map(async (mission) => ({ id: mission.id, content: await mission.content() })));
 
 describe("model table", () => {
   it("lists every file once", () => {
@@ -23,8 +25,7 @@ describe("model table", () => {
     expect(ROAD_MODELS[FALLBACK_ROAD]).toBeDefined();
   });
 
-  it("has a model for every building kind and road of data set 2", () => {
-    const content = loadMission2Content();
+  it.each(missions)("has a model for every building kind and road in the data of $id", ({ content }) => {
     for (const kind of content.buildings) expect(BUILDING_MODELS[kind.id], kind.id).toBeDefined();
     for (const road of content.roads) {
       expect(ROAD_MODELS[road.id], road.id).toBeDefined();
@@ -57,13 +58,18 @@ describe("model table", () => {
 });
 
 describe("rubble", () => {
-  it("has a model for every footprint a building that burns can have, and the loader fetches it", () => {
-    for (const kind of loadBaseContent().buildings) {
-      if (kind.fireRisePerMonth === 0) continue;
+  it.each(missions)("has a model for every footprint a building of $id that burns can have, and the loader fetches it", ({ content }) => {
+    const burning = content.buildings.filter((kind) => kind.fireRisePerMonth > 0);
+    expect(burning.length).toBeGreaterThan(0);
+    for (const kind of burning) {
       const file = rubbleModelFile(kind.w, kind.h);
       expect(file, kind.id).not.toBeNull();
       expect(allModelFiles()).toContain(file);
+      expect(modelFilesFor(content), kind.id).toContain(file);
     }
+  });
+
+  it("is not there for a footprint no building has", () => {
     expect(rubbleModelFile(5, 4)).toBeNull();
   });
 });

@@ -17,13 +17,13 @@ export { COUNCIL_PAGES } from "./town";
 export type {
   CouncilPage, CrownSample, GoodRoomSample, HandsSample, KnotSample, KnotState, MakingSample, OrderSample, OrderShare, OrderWareSample, SectorSample, StoreSample, StrandSample, SwitchSample,
   CareSample, CareYearRow, CoverSample, HealthPartSample, TaxStepSample, TownSample, TreasurySample, WageStepSample, WaveSample,
-  AdviceSample, FoodOutlookSample, GoalHoldSample, GoodRowSample, MoodReasonSample, StoresSample, TownOverviewSample, TownYearRow,
+  AdviceSample, FamiliesSample, FoodOutlookSample, GoalHoldSample, GoodRowSample, MoodReasonSample, StoresSample, TownOverviewSample, TownYearRow,
 } from "./town";
 // --- the town that pays its own way: end ---
 export { createFormatter, PLURAL_CATEGORIES } from "./text/format";
 export type { Formatter, NumberStyle, TextParam, TextParams } from "./text/format";
 export { pseudoLongCatalogue, pseudoLongText } from "./text/pseudoLong";
-export { LANGUAGES, language, num, setCatalogueOverride, setLanguage, t, takeMissingKeys, tp } from "./text/runtime";
+export { LANGUAGES, addTexts, language, num, setCatalogueOverride, setLanguage, t, takeMissingKeys, tp } from "./text/runtime";
 export type { Language } from "./text/runtime";
 export type {
   ContinueSave, FrontBridge, FrontScreenName, FrontState, OfferedMission, SaveCity, SaveCondition, SaveEntry, SaveKind,

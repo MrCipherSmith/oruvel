@@ -7,7 +7,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
 import type { GoalSample } from "../bridge";
-import { CategoryGlyph, PersonGlyph, RingsGlyph, TiedCordGlyph } from "./glyphs";
+import { CategoryGlyph, OneKnotGlyph, PersonGlyph, RingsGlyph, TiedCordGlyph } from "./glyphs";
 import { PennantGlyph } from "./guidanceGlyphs";
 import styles from "./GoalPills.module.css";
 import { CrownGlyph } from "./townGlyphs";
@@ -25,6 +25,8 @@ export const GOAL_SIGNS: Readonly<Record<GoalKind | "strand", () => ComponentChi
   promises_kept: TiedCordGlyph,
   // A goal about the crown (mission 2); the core names the kind once its rule stands.
   strand: CrownGlyph,
+  // One knot of it by name.
+  knot: OneKnotGlyph,
 };
 
 export function GoalIcon({ goal }: { readonly goal: Pick<GoalSample, "kind" | "picture"> }) {

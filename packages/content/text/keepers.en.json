@@ -1,0 +1,19 @@
+{
+  "service.worship_ummelu.name": "Ummelu's remembrance",
+  "service.worship_kesti.name": "Kesti's remembrance",
+  "building.shrine_ummelu.name": "Shrine of Ummelu",
+  "building.shrine_kesti.name": "Shrine of Kesti",
+  "walker.shrine_keeper.name": "Shrine-keeper",
+  "keeper.ummelu.name": "Ummelu",
+  "keeper.kesti.name": "Kesti",
+  "building.shrine_ummelu.purpose": "Its shrine-keeper goes round the houses and remembers the great water",
+  "building.shrine_kesti.purpose": "Its shrine-keeper goes round the houses and remembers the green fields and the hearth",
+  "reject.keepers.notHere": "This Keeper has not come to the town",
+  "knot.heard.name": "Heard",
+  "council.ask.heard": "Every Keeper has asked the town at least once and has {cords} cords or more.",
+  "council.now.heard": "Now this is so for {value} of {target}.",
+  "council.figure.heard": "{value} / {target}",
+  "council.help.heard.notAsked": "Build each Keeper a shrine and wait for its day.",
+  "council.help.heard.cords": "Two answers of yes on a Keeper's day tie a cord.",
+  "book.val.knot.heard": "every Keeper has asked and has {cords} cords or more"
+}

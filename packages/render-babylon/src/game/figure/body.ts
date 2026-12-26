@@ -61,6 +61,8 @@ export function rigOf(m: FigureMeasures): Rig {
 /** The colours that are the same on everybody, as "#rrggbb" from the palette. */
 export interface BodyColors {
   readonly hair: string;
+  /** The hair of somebody old. */
+  readonly grey: string;
   readonly sandal: string;
   /** The cord round the waist. */
   readonly cord: string;
@@ -94,7 +96,9 @@ export function figureBody(m: FigureMeasures, shape: FigureShape, cut: FigureCut
     const legRing = (y: number, z: number, rx: number, rz: number, weight: Weight): RingVertex[] => ring(sides, x, y, z, rx * thick, rz * thick, weight);
     // Narrow at the top, so that a swinging thigh stays inside the skirt.
     const top = legRing(m.hip - 0.03, 0, 0.046, 0.06, only(thigh));
-    const knee = legRing(m.knee, 0.004, 0.066, 0.072, shared(thigh, shin));
+    // Under a robe or an apron nobody sees a knee, and a full one would come through the cloth.
+    const slim = cut.over === "border" ? 0.45 : cut.over === "apron" ? 0.6 : 1;
+    const knee = legRing(m.knee, 0.004, 0.066 * slim, 0.072 * slim, shared(thigh, shin));
     const ankle = legRing(m.ankle + 0.022, 0, 0.056, 0.06, only(shin));
     if (cut.feet === "birch") {
       // Boots of bark up to the knee, straight and stiff, with a cuff that stands off the leg and dark strokes across.
@@ -147,12 +151,15 @@ export function figureBody(m: FigureMeasures, shape: FigureShape, cut: FigureCut
   const collar = trunkRing(m.neck + 0.004, 0.074, 0.07, only(CHEST), 1);
   const garment: Garment = { b, m, shape, cut, simple, hips: HIPS, chest: CHEST, follow, ringAt: trunkRing };
   const coat = cut.over === "quilt" || cut.over === "pockets";
-  const skirtColor = (_: number, s: number): string =>
-    (cut.over === "apron" && isFront(s)) || (cut.over === "sash" && isLeftFront(s)) ? "accent" : "cloth";
+  const skirtColor = (band: number, s: number): string =>
+    (cut.over === "border" && !simple && band === 2) || (cut.over === "apron" && isFront(s)) || (cut.over === "sash" && isLeftFront(s)) ? "accent" : "cloth";
   const top: Paint | string = cut.chest === "linen" ? colors.linen : "cloth";
   if (!coat) {
-    loft(simple ? [cordFoot, hem] : [cordFoot, middle, hem], skirtColor, b.group());
-    b.sleeve(cordTop, cordFoot, all(colors.cord), 0);
+    // A robe has a broad band along its hem, where a tunic only ends.
+    const share = 0.4;
+    const border = cut.over === "border" ? [middle.map((v, i): RingVertex => ({ at: [0, 1, 2].map((k) => mix(v.at[k] ?? 0, hem[i]?.at[k] ?? 0, 1 - share)) as unknown as RingVertex["at"], weight: hem[i]?.weight ?? v.weight }))] : [];
+    loft(simple ? [cordFoot, hem] : [cordFoot, middle, ...border, hem], skirtColor, b.group());
+    b.sleeve(cordTop, cordFoot, all(cut.over === "border" ? "accent" : colors.cord), 0);
     loft(simple ? [collar, shoulders, cordTop] : [collar, shoulders, chest, cordTop], all(top), b.group());
   }
   if (!simple && !coat) {
@@ -250,14 +257,15 @@ export function figureBody(m: FigureMeasures, shape: FigureShape, cut: FigureCut
   ], all("skin"), face);
   // The cap: from the crown down to a fringe, over the ears at the sides, to the nape at the back.
   const hair = b.group();
+  const hairColor = cut.hair === "grey" ? colors.grey : colors.hair;
   const crown = headRing(1, -0.01, 0.66, 0.68, only(HEAD));
   const parting = shape.hair === "knot" ? 0.8 : 0.72;
   const fringe = bent(headRing(0, -0.01, 1.05, 1.05, only(HEAD), 1.4), (x, _, z) => {
     const ahead = z / (r * 1.05);
     return [x, up(ahead > 0.7 ? parting : ahead > 0.1 ? 0.6 : ahead > -0.6 ? 0.28 : 0.1), z];
   });
-  loft([crown, headRing(0.86, -0.01, 1.03, 1.04, only(HEAD), 1.3), fringe], all(colors.hair), hair);
-  b.lid(crown, colors.hair, true, hair);
+  loft([crown, headRing(0.86, -0.01, 1.03, 1.04, only(HEAD), 1.3), fringe], all(hairColor), hair);
+  b.lid(crown, hairColor, true, hair);
   if (shape.hair === "knot") {
     // The woman's hair is gathered low at the back.
     const knot = b.group();
@@ -281,12 +289,12 @@ export function figureBody(m: FigureMeasures, shape: FigureShape, cut: FigureCut
     b.faceToward([bridge, wing(1), tip], [1, 0.2, 0.4], "skin", 0);
     b.faceToward([wing(-1), wing(1), tip], [0, -1, 0], "skin", 0);
     for (const side of [-1, 1]) {
-      const mark = (low: number, high: number, half: number): void => {
+      const mark = (low: number, high: number, half: number, color: string): void => {
         const x = side * r * 0.42;
-        b.faceToward([at(x - half, low, plane), at(x + half, low, plane), at(x + half, high, plane), at(x - half, high, plane)], [0, 0, 1], colors.hair, 0);
+        b.faceToward([at(x - half, low, plane), at(x + half, low, plane), at(x + half, high, plane), at(x - half, high, plane)], [0, 0, 1], color, 0);
       };
-      mark(0.36, 0.52, r * 0.1);
-      mark(0.57, 0.63, r * 0.22);
+      mark(0.36, 0.52, r * 0.1, colors.hair);
+      mark(0.57, 0.63, r * 0.22, hairColor);
     }
   }
   return b.build();

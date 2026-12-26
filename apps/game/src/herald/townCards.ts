@@ -2,8 +2,8 @@
 // its workshops, its crown, Naveth's order and the families that are announced. The watch
 // (watch.ts) asks for these beside its own; in a town without town rules there are none.
 //
-// The topics begin with "own.". States that last (`standing`) keep their chip while they last
-// and go when they are over; the others are told once.
+// The topics begin with "own.". States that last (`standing`) are open in the log while they last
+// and over after that; the others are told once.
 //   own.loan          the purse stands under the Council's limit and pays a loan back: no fault, but wages wait;
 //   own.unpaid        the purse could not pay the last month (not told beside own.loan, which says it);
 //   own.idleHall      the hall stands by a road and has no hands: the card leads to the page of hands;
@@ -124,8 +124,8 @@ export function createTownCards(view: SimView, content: ContentDb, tunables: Wat
       if (found[0] !== undefined) out.push(state(`own.craft.${why}`, found.length, placeOf(buildings.slotOf(found[0][0]))));
     }
     const now = order();
-    if (now?.answered === false) out.push(state("own.order.asked", 1));
-    if (now !== null && stillToSend(now) > 0 && now.daysLeft <= tunables.orderLastDays) out.push(state("own.order.last", 1));
+    if (now?.answered === false) out.push({ ...state("own.order.asked", 1), adviceParams: { days: span("days", now.daysLeft) } });
+    if (now !== null && stillToSend(now) > 0 && now.daysLeft <= tunables.orderLastDays) out.push({ ...state("own.order.last", 1), textParams: { days: span("days", now.daysLeft), units: stillToSend(now) } });
     if ([...knots.values()].includes("slipping")) out.push(state("own.knot.slipping", 1));
     return out;
   };

@@ -1,11 +1,11 @@
-// The Herald's messages by subject (data/messages.json; D_hints_and_topics): which card a kind of
-// message belongs to, how many cards stand at once, and how a subject is shown until the player
+// The Herald's messages by subject (data/messages.json; D_hints_and_topics): which subject a kind of
+// message belongs to, how long a card stands, and how a subject is shown until the player
 // says otherwise. For the interface only, so it is kept apart from ContentDb, like the overview's.
 
 import raw from "../data/messages.json";
 import { asArray, asBool, asEnum, asId, asInt, asObject, ContentError, rejectUnknownKeys, requireNote } from "./schema/validate";
 
-/** How the messages of a subject come: as cards, or in the log alone (a danger then keeps a chip and the bell). */
+/** How the messages of a subject come: as cards, or in the log alone (its warnings are still counted by the bell). */
 export type MessageShows = "card" | "log";
 
 export interface MessageSubject {
@@ -17,8 +17,9 @@ export interface MessageSubject {
 }
 
 export interface MessagesDef {
-  readonly mostCards: number;
-  readonly mostChips: number;
+  /** How long a card stands; and one about what a town can be lost by within months. */
+  readonly cardSeconds: number;
+  readonly pressingSeconds: number;
   readonly waitSeconds: number;
   readonly returnSeconds: number;
   readonly subjects: readonly MessageSubject[];
@@ -32,7 +33,7 @@ export function compileMessages(value: unknown): MessagesDef {
   const path = "messages";
   const doc = asObject(value, path);
   requireNote(doc, path);
-  rejectUnknownKeys(doc, path, ["_note", "mostCards", "mostChips", "waitSeconds", "returnSeconds", "rest", "subjects"]);
+  rejectUnknownKeys(doc, path, ["_note", "cardSeconds", "pressingSeconds", "waitSeconds", "returnSeconds", "rest", "subjects"]);
   const owner = new Map<string, string>();
   const subjects = asArray(doc["subjects"], `${path}.subjects`, 1).map((entry, i): MessageSubject => {
     const at = `${path}.subjects[${String(i)}]`;
@@ -68,9 +69,11 @@ export function compileMessages(value: unknown): MessagesDef {
     }
     return best;
   };
+  const cardSeconds = asInt(doc["cardSeconds"], `${path}.cardSeconds`, 1, 60);
   return {
-    mostCards: asInt(doc["mostCards"], `${path}.mostCards`, 1, 5),
-    mostChips: asInt(doc["mostChips"], `${path}.mostChips`, 1, 10),
+    cardSeconds,
+    // What can lose the town never stands shorter than any other news.
+    pressingSeconds: asInt(doc["pressingSeconds"], `${path}.pressingSeconds`, cardSeconds, 120),
     waitSeconds: asInt(doc["waitSeconds"], `${path}.waitSeconds`, 10, 3600),
     returnSeconds: asInt(doc["returnSeconds"], `${path}.returnSeconds`, 0, 3600),
     subjects,

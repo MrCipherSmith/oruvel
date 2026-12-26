@@ -1,15 +1,24 @@
-// Helpers shared by the asset-build tests. Tests write only into fresh temporary directories.
+// Helpers shared by the asset-build tests. Tests write only into fresh temporary directories,
+// which go when the test file that made them is through, passed or failed.
 
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Document } from "@gltf-transform/core";
 import { NodeIO } from "@gltf-transform/core";
 import { evaluateRecipe, listOutputs, parseRecipe } from "@rc/asset-kit";
+import { afterAll } from "vitest";
 import { writeGlb } from "./glb.js";
 
+const made: string[] = [];
+afterAll(() => {
+  for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
 export function tempDir(label: string): string {
-  return mkdtempSync(join(tmpdir(), `rc-${label}-`));
+  const dir = mkdtempSync(join(tmpdir(), `rc-${label}-`));
+  made.push(dir);
+  return dir;
 }
 
 export const HUT_RECIPE = {

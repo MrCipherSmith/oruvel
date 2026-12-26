@@ -6,6 +6,7 @@ import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 import { DEV_FILES, devEntriesApart } from "./build/devEntries.js";
+import { LATER_MISSION_FILE, LATER_MISSION_FILES, laterMissionNames, laterMissionsApart } from "./build/laterMissions.js";
 import { headersForPath, parseHeadersFile } from "./build/pagesHeaders.js";
 
 // The built kit models (`pnpm assets` writes them to `assets/built/`, which is git-ignored)
@@ -46,8 +47,6 @@ function listGlb(dir: string, prefix = ""): string[] {
  */
 const SHIPPED = JSON.parse(readFileSync(new URL("./build/shippedModels.json", import.meta.url), "utf8")) as { readonly first: readonly string[]; readonly later: readonly string[] };
 const SHIPPED_MODELS = [...SHIPPED.first, ...SHIPPED.later];
-/** The code, data and map of a later mission: files under `assets/` whose names begin so (`output` below). */
-const LATER_MISSION = "mission2";
 
 /**
  * The pictures of the Almanac (D_reference_book): the icon kit's index and its larger size
@@ -210,8 +209,6 @@ const MUSIC_FILE = /\/music\/[a-z0-9_]+\.[0-9a-f]{10}\.m4a$/;
 /** Pieces the service worker keeps at most, one to two megabytes each: the planned soundtrack twice over. */
 const MUSIC_CACHE_ENTRIES = 12;
 
-/** The data and the map of a later mission: a hash in the name, so a kept copy is never out of date. */
-const MISSION_FILE = new RegExp(`/assets/${LATER_MISSION}[A-Za-z0-9_-]*\\.(js|bin)$`);
 /** A model that is not in the precache. Its name has no hash: the network is asked first, the kept copy serves without one. */
 const LATER_MODEL = /\/kit\/[a-z0-9_/]+\.glb$/;
 const MISSION_CACHE_ENTRIES = 24;
@@ -246,6 +243,7 @@ export default defineConfig({
     fontFiles(),
     pagesHeaders(),
     devEntriesApart(),
+    laterMissionsApart(),
     VitePWA({
       registerType: "prompt",
       injectRegister: false,
@@ -272,7 +270,7 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,json,glb,png,bin,woff2,svg}"],
         // What only a later mission needs is no part of the first download (D_m2_opens), nor is
         // what only a dev entry needs (D_m1_leftovers_budget): that is fetched when one is opened.
-        globIgnores: [...DEV_FILES, `assets/${LATER_MISSION}*`, ...SHIPPED.later.map((name) => `${KIT_PREFIX}${name}.glb`)],
+        globIgnores: [...DEV_FILES, LATER_MISSION_FILES, ...SHIPPED.later.map((name) => `${KIT_PREFIX}${name}.glb`)],
         maximumFileSizeToCacheInBytes: MAX_PRECACHE_FILE_BYTES,
         cleanupOutdatedCaches: true,
         importScripts: ["sw-old-pages.js"],
@@ -284,7 +282,7 @@ export default defineConfig({
         // recording that was made again is fetched anew and the old one ages out.
         runtimeCaching: [
           {
-            urlPattern: MISSION_FILE,
+            urlPattern: LATER_MISSION_FILE,
             handler: "CacheFirst",
             options: { cacheName: "missions", expiration: { maxEntries: MISSION_CACHE_ENTRIES }, cacheableResponse: { statuses: [200] } },
           },
@@ -315,8 +313,8 @@ export default defineConfig({
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
       output: {
-        // The two missions' maps have one file name; the later one's says whose it is.
-        assetFileNames: (asset) => (asset.originalFileNames.some((name) => name.includes("m02_clay_and_reed")) ? `assets/${LATER_MISSION}-[name]-[hash][extname]` : "assets/[name]-[hash][extname]"),
+        // Every mission's map has the same file names; a later one's say whose they are.
+        ...laterMissionNames,
       },
     },
   },

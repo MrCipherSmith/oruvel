@@ -298,6 +298,16 @@ export interface TownYearRow {
 }
 
 /** The first page: the whole town at a glance. The goals themselves come with the bridge's own sample. */
+/** People who are born and grow old in the town (D_families_and_ages), or the offer that they may be. */
+export type FamiliesSample =
+  /** The player may say yes. `won`: the town was won; else it is only old enough. */
+  | { readonly stage: "open"; readonly won: boolean }
+  | {
+    readonly stage: "on"; readonly children: number; readonly grown: number; readonly old: number;
+    /** Grown people who look for a home of their own. */
+    readonly seekers: number;
+  };
+
 export interface TownOverviewSample {
   /** The most urgent first; empty when nothing presses. */
   readonly advice: readonly AdviceSample[];
@@ -306,6 +316,8 @@ export interface TownOverviewSample {
   readonly tiers: readonly { readonly tierKey: TextKey; readonly homes: number; readonly residents: number }[];
   /** People who came and who left in the last month that is over; null in the first one. */
   readonly lastMonth: { readonly came: number; readonly left: number } | null;
+  /** Null while the town does not raise its own and may not yet. */
+  readonly families: FamiliesSample | null;
   /** Its two strongest reasons; what pulls it down stands first. */
   readonly mood: { readonly value: number; readonly reasons: readonly MoodReasonSample[] };
   /** Null in a town younger than a year. */

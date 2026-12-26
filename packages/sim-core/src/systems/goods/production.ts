@@ -11,6 +11,9 @@
 // places: what is being worked on still lies in the input room. A cycle is worked on only while
 // its inputs lie there and its output has room.
 //
+// A BOON (systems/keepers/boons.ts) adds worker-days to those of the hands, for the makers of one good: it makes the cycles
+// shorter and asks for more input with every cycle done, like more hands would.
+//
 // ONE REASON. A producer that stands still names one main reason, the first that holds in the
 // order of PRODUCER_IDLE: the steward switched it off, no road, too few hands to work at all,
 // an input is missing, the output room is full. Where that leads the player is answered by
@@ -23,6 +26,7 @@ import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext } from "../../kernel/state";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { hasRoadAccess, isSwitchedOff, isWorking, kindOf, staffOf, workersNeededBy } from "../city/rules";
+import { moreWork } from "../keepers/boons";
 import { BOOK_MADE, BOOK_USED, enter } from "./book";
 
 /** Why a producer stands still, in the order in which the reasons are asked. */
@@ -76,7 +80,8 @@ function produce(ctx: SimContext, phase: number, period: number): void {
     if (producer === null || producerIdle(ctx, i, producer) !== null) continue;
     const recipe = recipeOf(ctx, i, producer);
     const needed = cycleWork(kind, recipe);
-    const work = (b.work[i] as number) + (workersNeededBy(ctx, i) === 0 ? 1 : staffOf(ctx, i));
+    const hands = workersNeededBy(ctx, i) === 0 ? 1 : staffOf(ctx, i);
+    const work = (b.work[i] as number) + hands + moreWork(ctx, recipe.output.good, hands);
     if (work < needed) {
       b.work[i] = work;
       continue;

@@ -116,7 +116,7 @@ describe("the town's watch", () => {
     days(DAYS_PER_MONTH);
     // A second watch, as after loading a save: the dry house stands, and is not told again.
     const later = createTownWatch({ view: sim.view, content });
-    later.prime();
+    expect(later.prime()).toContainEqual(expect.objectContaining({ topic: "houseDry", standing: 1 }));
     const told: HeraldMessage[] = [];
     for (let tick = 0; tick < 5 * TICKS_PER_DAY; tick++) {
       told.push(...later.events(sim.step().events), ...later.look());
@@ -128,10 +128,10 @@ describe("the town's watch", () => {
     const { watch, days } = town([road, lotFarFromWater]);
     days(DAYS_PER_MONTH);
     const none = { noHands: false, noRoad: false, fireRisk: false, noGoods: false, worn: false, sick: false };
-    expect(watch.memory()).toEqual({ arrived: true, harvested: false, stored: false, signs: none });
+    expect(watch.memory()).toEqual({ arrived: true, harvested: false, stored: false, offered: false, signs: none });
     const { watch: fresh } = town([road]);
     fresh.remember({ arrived: true, harvested: true, stored: "yes", signs: { noRoad: true, fireRisk: 1 } });
-    expect(fresh.memory()).toEqual({ arrived: true, harvested: true, stored: false, signs: { ...none, noRoad: true } });
+    expect(fresh.memory()).toEqual({ arrived: true, harvested: true, stored: false, offered: false, signs: { ...none, noRoad: true } });
   });
 
   it("explains each sign over buildings once: on the card about the same trouble, or on one of its own", () => {
@@ -383,7 +383,7 @@ describe("the town's watch on the purse (FR-ECON-06: debt with a safety net)", (
     expect([sim.view.funds, sim.view.city().fundsState]).toEqual([91, "funds.low"]);
     days(3);
     expect(about(told, "fundsLow")).toEqual([{
-      topic: "fundsLow", severity: "warning", textKey: "herald.fundsLow",
+      topic: "fundsLow", severity: "warning", standing: 1, textKey: "herald.fundsLow",
       adviceKey: "herald.fundsLow.advice.allowance", adviceParams: { amount: 130 },
     }]);
     // No sum on a card that stands while the purse goes on changing: the top bar has it (browser round 3, efficiency player D-6).
@@ -426,7 +426,7 @@ describe("the town's watch on the purse (FR-ECON-06: debt with a safety net)", (
     const { days, told, sim } = town([], loadSim(content, { ...doc, city: { ...doc.city, funds: -50, rescueGiftSent: 1 } }));
     days(3);
     expect(about(told, "fundsDebt", "fundsLow", "council.rescue")).toEqual([{
-      topic: "fundsDebt", severity: "warning", textKey: "herald.fundsDebt",
+      topic: "fundsDebt", severity: "warning", standing: 1, textKey: "herald.fundsDebt",
       adviceKey: "herald.fundsDebt.advice.allowance", adviceParams: { limit: -content.economy.debtLimit, amount: 130 },
     }]);
     // The allowance lifts the purse to 80: no longer in debt, and the low purse is no news to a town that was in debt.
@@ -587,7 +587,7 @@ describe("the purse is told at once, also while the clock stands (browser round 
     expect(sim.view.funds).toBe(-4);
     const told = watch.events(applied.events);
     expect(told.filter((message) => message.topic === "fundsDebt")).toEqual([{
-      topic: "fundsDebt", severity: "warning", textKey: "herald.fundsDebt",
+      topic: "fundsDebt", severity: "warning", standing: 1, textKey: "herald.fundsDebt",
       adviceKey: "herald.fundsDebt.advice.gift", adviceParams: { limit: -content.economy.debtLimit, amount: content.economy.rescueGift },
     }]);
     expect(catalogue["herald.fundsDebt.advice.gift"]).toBeDefined();

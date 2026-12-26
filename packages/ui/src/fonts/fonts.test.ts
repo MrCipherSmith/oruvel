@@ -2,9 +2,11 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 
-import { textCatalogues } from "@rc/content";
+import { loadAllTexts } from "@rc/content";
 import { describe, expect, it } from "vitest";
 
+/** The texts of every mission, not only those of the first download. */
+const textCatalogues = await loadAllTexts();
 const here = new URL(".", import.meta.url);
 const theme = readFileSync(new URL("../theme.css", here), "utf8");
 const fontFiles = readdirSync(here).filter((name) => name.endsWith(".woff2"));

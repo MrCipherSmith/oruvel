@@ -1,7 +1,7 @@
 // One playthrough: a city, a settler, and an observer that measures through the public API.
 // A clock may be handed in by a command-line tool; nothing measured with it reaches the
 // report, so a report depends on the options and the seed alone.
-import type { ContentDb, MissionSpec } from "@rc/content";
+import type { ContentDb, GoalDef, MissionSpec } from "@rc/content";
 import { figureCounter, type FigureCount } from "@rc/render-babylon/figure-count";
 import { BUILDING_REPORTS, PLOT_IDLE, PLOT_SOWN, createSim, loadSim } from "@rc/sim-core";
 import type { Sim, SimEvent, SimView } from "@rc/sim-core";
@@ -11,6 +11,9 @@ import type { Decision, Settler } from "./settler";
 import { visitBook } from "./trade";
 import type { VisitResult } from "./trade";
 import type { World } from "./world";
+
+/** What a goal asks for: units, people, rings, knots; 1 for a knot by name. */
+const targetOf = (goal: GoalDef): number => ("atLeast" in goal ? goal.atLeast : goal.kind === "knot" ? 1 : goal.residents);
 
 export interface GoalResult {
   readonly kind: string;
@@ -514,6 +517,7 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
         return people;
       }
       case "strand": return view.mission.strands().find((strand) => strand.strand === goal.strand)?.tied ?? 0;
+      case "knot": return view.mission.strands().some((strand) => strand.knots.some((one) => one.knot === goal.knot && one.tied)) ? 1 : 0;
       default: return 0;
     }
   };
@@ -669,7 +673,7 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
     mission.goals.forEach((goal, i) => {
       const value = goalValue(view, i, population);
       if (value > (goalBest[i] as number)) goalBest[i] = value;
-      const atLeast = "atLeast" in goal ? goal.atLeast : goal.residents;
+      const atLeast = targetOf(goal);
       if (value >= atLeast && goalDay[i] === null) goalDay[i] = day - firstDay;
       if (value + (goal.kind === "stock" ? inStalls(view, goal.good) : 0) < atLeast) allWithStalls = false;
     });
@@ -692,7 +696,7 @@ export function runSettler(world: World, seed: number, options: RunOptions): Run
     goals: mission.goals.map((goal, i) => ({
       kind: goal.kind,
       good: goal.kind === "stock" ? (content.goods[goal.good]?.id ?? "all_food") : null,
-      atLeast: "atLeast" in goal ? goal.atLeast : goal.residents,
+      atLeast: targetOf(goal),
       day: goalDay[i] ?? null,
       best: goalBest[i] as number,
     })),

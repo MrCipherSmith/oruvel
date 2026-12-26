@@ -11,6 +11,7 @@ import { askQuickLoad, connectGameMenu, menuPage, quickSaveKey, showMenuPage } f
 import { connectNewVersion } from "./newVersion";
 import { connectControls } from "./controls";
 import { connectGuidance, logOpen, setLogOpen } from "./guidance"; // guidance
+import { watchCardHold } from "./newsNow"; // guidance
 import { watchHints } from "./hints";
 import { watchKeyboard } from "./keyboard";
 import { connectOverview } from "./overview";
@@ -119,6 +120,7 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
   view.addEventListener("pointermove", onMove, true);
   const stopKeyboard = watchKeyboard(root);
   render(h(App, null), root);
+  const stopCardHold = watchCardHold(view); // guidance
   const stopHints = options.hintClock === undefined ? (): void => undefined : watchHints(root, options.hintClock);
 
   return {
@@ -144,6 +146,7 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
     },
     unmount() {
       stopHints();
+      stopCardHold();
       stopKeyboard();
       render(null, root);
       stopSamples();

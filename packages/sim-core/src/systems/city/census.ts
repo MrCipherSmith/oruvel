@@ -28,6 +28,8 @@
 // A TREAT bought from a visiting caravan adds `treat` in any town while it lasts, in proportion to the
 // residents who had some (systems/mission/visitors.ts).
 //
+// THE SILENCE of a Keeper takes `silentMood` off in a town with people, once, however many are silent (systems/keepers/boons.ts).
+//
 // SEASONAL HANDS (PRD FR-LABR-06, decision D_campaign_arc). A plot needs its field hands from
 // sowing until the harvest is carted. In between they wait for the water, and a town of
 // farmers would read as a town of idlers for half the year. So the hands that the idle plots
@@ -36,8 +38,11 @@
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import type { SimContext } from "../../kernel/state";
 import { ANNAL_WAGES_UNPAID, lastMonth } from "../mission/annals";
+import { silenceMood } from "../keepers/boons";
 import { GIFT_MOOD, giftNow } from "../mission/guest-state";
 import { treatMoodOf } from "../mission/visitor-state";
+import { handsOfAges, workIn } from "../families/ages";
+import { familyRules } from "../families/family-state";
 import { PLOT_IDLE, PLOT_SOWN, hasRoadAccess, houseWater, isSwitchedOff, kindOf, staffOf, workersNeeded, workersNeededBy } from "./rules";
 
 export interface Census {
@@ -47,8 +52,10 @@ export interface Census {
   capacity: number;
   /** Free places in lots that have road access, not counting families on their way. */
   vacancy: number;
-  /** Residents who work: the sum over houses of residents x the tier's share (FR-LABR-01). */
+  /** Residents who work: `handsByTier`, and in a town that raises its own also by their ages (systems/families/ages.ts). */
   workforce: number;
+  /** The sum over houses of residents x the tier's share (FR-LABR-01). */
+  handsByTier: number;
   /** Workers all buildings with road access need. */
   jobs: number;
   /** Workers at work. */
@@ -66,7 +73,7 @@ export interface Census {
 }
 
 export function emptyCensus(): Census {
-  return { residents: 0, capacity: 0, vacancy: 0, workforce: 0, jobs: 0, employed: 0, fedResidents: 0, dryResidents: 0, seasonal: 0, healedResidents: 0, sickResidents: 0 };
+  return { residents: 0, capacity: 0, vacancy: 0, workforce: 0, handsByTier: 0, jobs: 0, employed: 0, fedResidents: 0, dryResidents: 0, seasonal: 0, healedResidents: 0, sickResidents: 0 };
 }
 
 /** True when a house's larder holds any food. */
@@ -89,6 +96,7 @@ export function takeCensus(ctx: SimContext, out: Census): Census {
   let capacity = 0;
   let vacancy = 0;
   let workShare = 0;
+  let workOfAges = 0;
   let jobs = 0;
   let employed = 0;
   let fed = 0;
@@ -98,6 +106,7 @@ export function takeCensus(ctx: SimContext, out: Census): Census {
   let sick = 0;
   const town = ctx.content.town;
   const timers = state.serviceUntil;
+  const { families } = state;
   for (let i = 0; i < b.highWater; i++) {
     // Rubble houses nobody and employs nobody.
     if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE) continue;
@@ -109,8 +118,10 @@ export function takeCensus(ctx: SimContext, out: Census): Census {
       residents += here;
       capacity += tier.capacity;
       // The sick stay at home, and somebody stays with them.
-      if (b.sickDays[i] === 0) workShare += here * tier.workforcePercent;
-      else sick += here;
+      if (b.sickDays[i] === 0) {
+        workShare += here * tier.workforcePercent;
+        if (families.on === 1) workOfAges += workIn(families, familyRules(ctx.content), i);
+      } else sick += here;
       if (here > 0 && larderHasFood(ctx, i)) fed += here;
       if (here > 0 && houseWater(ctx, i) === 0) dry += here;
       if (town !== null && here > 0 && (timers.data[i * timers.width + town.healService] as number) > state.tick) healed += here;
@@ -128,11 +139,13 @@ export function takeCensus(ctx: SimContext, out: Census): Census {
     jobs += needed;
     employed += staffOf(ctx, i);
   }
-  const workforce = (workShare / 100) | 0;
+  const handsByTier = (workShare / 100) | 0;
+  const workforce = families.on === 1 ? handsOfAges(familyRules(ctx.content), handsByTier, workOfAges, residents - sick) : handsByTier;
   out.residents = residents;
   out.capacity = capacity;
   out.vacancy = vacancy;
   out.workforce = workforce;
+  out.handsByTier = handsByTier;
   out.jobs = jobs;
   // A sandbox city staffs every building whatever its people; the count never exceeds them here.
   out.employed = employed > workforce ? workforce : employed;
@@ -158,6 +171,8 @@ export interface Mood {
   treat: number;
   /** What guests from a far land showed or told (systems/mission/guests.ts). */
   guests: number;
+  /** A Keeper is silent: 0 or less. */
+  silence: number;
   cut: number;
 }
 
@@ -196,7 +211,8 @@ export function moodOf(ctx: SimContext, census: Census): Mood {
   }
   const treat = treatMoodOf(state.visitors, state.tick, census.residents);
   const guests = census.residents > 0 ? giftNow(state.guests, GIFT_MOOD, state.tick) : 0;
-  const sum = def.base + work + food + water + tax + wage + unpaid + healer + treat + guests;
+  const silence = census.residents > 0 ? silenceMood(ctx) : 0;
+  const sum = def.base + work + food + water + tax + wage + unpaid + healer + treat + guests + silence;
   const total = sum < 0 ? 0 : sum > 100 ? 100 : sum;
-  return { total, base: def.base, work, food, water, tax, wage, unpaid, healer, treat, guests, cut: total - sum };
+  return { total, base: def.base, work, food, water, tax, wage, unpaid, healer, treat, guests, silence, cut: total - sum };
 }

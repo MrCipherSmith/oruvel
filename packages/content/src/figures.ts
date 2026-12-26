@@ -11,9 +11,9 @@ import { asArray, asBool, asEnum, asId, asInt, asObject, ContentError, rejectUnk
 export const FIGURE_BUILDS = ["adult", "child"] as const;
 export type FigureBuild = (typeof FIGURE_BUILDS)[number];
 /** One mesh each, in the order of the draw calls. */
-export const FIGURE_CUTS = ["tunic", "dress", "kilt", "sash", "shawl", "apron", "child", "cape", "quilt", "pockets", "felt"] as const;
+export const FIGURE_CUTS = ["tunic", "dress", "kilt", "sash", "shawl", "apron", "child", "cape", "quilt", "pockets", "felt", "robe"] as const;
 export type FigureCut = (typeof FIGURE_CUTS)[number];
-export const FIGURE_OVERS = ["none", "sash", "apron", "cape", "quilt", "pockets", "felt"] as const;
+export const FIGURE_OVERS = ["none", "sash", "apron", "cape", "quilt", "pockets", "felt", "border"] as const;
 export const FIGURE_SHAPES = ["man", "woman", "child"] as const;
 export type FigureShapeName = (typeof FIGURE_SHAPES)[number];
 export const FIGURE_HATS = ["none", "wrap", "veil", "band", "reedHat", "roundCap", "barkHat"] as const;
@@ -22,10 +22,11 @@ export type FigureHat = (typeof FIGURE_HATS)[number];
 export const FIGURE_CARRIES = [
   "none", "staff", "tray", "cartEmpty", "cartGrain", "cartJars", "cartClay", "cartReeds", "cartBaskets", "basketOnHead", "coveredBasketOnHead", "jarOnHead", "hoe", "hoeWork", "bundleArrive", "bundleLeave",
   "jarInArms", "jarDip", "basketInArms", "foodInArms", "sheafInArms", "sheafWork", "sickle", "sickleWork", "yokeDry", "yokeFull", "ringStaff", "hornLamp", "hornLampFirst", "pullCart", "steerCart", "barkCup", "barkCupTaste",
+  "greatYoke", "herbBasket", "ladder", "cordFrame",
 ] as const;
 export type FigureCarry = (typeof FIGURE_CARRIES)[number];
 /** What a walker of the rules visibly has with it: the end of a text key, "street.thing.<name>". */
-export const FIGURE_THINGS = ["fireStaff", "tray", "cart", "emptyCart", "basket", "emptyBasket", "belongings", "hoe", "packDonkeys", "lampBeast", "seedCart", "waterGoats"] as const;
+export const FIGURE_THINGS = ["fireStaff", "tray", "cart", "emptyCart", "basket", "emptyBasket", "belongings", "hoe", "packDonkeys", "lampBeast", "seedCart", "waterGoats", "greatJars", "herbs", "ladder", "cords"] as const;
 export type FigureThing = (typeof FIGURE_THINGS)[number];
 export const FIGURE_GAITS = ["walk", "hurry", "loaded", "loadedHurry", "childWalk", "childRun"] as const;
 export type FigureGaitName = (typeof FIGURE_GAITS)[number];
@@ -60,7 +61,7 @@ export interface FigureCutDef {
   /**
    * The accent over the tunic: a cloth over the left shoulder and down the left of the skirt, the front of the skirt, or a cape
    * round both shoulders. The guests from far lands: a quilted coat with a high collar, a coat sewn over with pockets whose
-   * flaps are the accent, or a short stiff cape of felt in the accent.
+   * flaps are the accent, or a short stiff cape of felt in the accent. "border": a broad band along the hem and a belt.
    */
   readonly over: (typeof FIGURE_OVERS)[number];
   /** Whether the chest is of the same cloth as the skirt or of plain linen. */
@@ -69,6 +70,8 @@ export interface FigureCutDef {
   readonly sleeves: "none" | "long";
   /** Sandals and bare legs, boots of thick felt, or boots of birch bark up to the knee. */
   readonly feet: "sandal" | "felt" | "birch";
+  /** Dark as everybody's, or grey: somebody old. */
+  readonly hair: "dark" | "grey";
 }
 
 export interface FigureDress {
@@ -97,6 +100,8 @@ export interface FigureKind extends FigureDress {
 export interface FiguresDef {
   readonly skin: readonly string[];
   readonly hair: string;
+  /** Of somebody old. */
+  readonly grey: string;
   readonly sandal: string;
   readonly cord: string;
   readonly linen: string;
@@ -176,7 +181,7 @@ export function compileFigures(value: unknown): FiguresDef {
   const doc = asObject(value, PATH);
   requireNote(doc, PATH);
   rejectUnknownKeys(doc, PATH, [
-    "_note", "skin", "hair", "sandal", "cord", "linen", "childShare", "sizeSpread", "blendTicks", "fadeTicks", "doorStep", "cornerHundredths", "laneFrom", "laneTo", "yokePercent",
+    "_note", "skin", "hair", "grey", "sandal", "cord", "linen", "childShare", "sizeSpread", "blendTicks", "fadeTicks", "doorStep", "cornerHundredths", "laneFrom", "laneTo", "yokePercent",
     "farBelow", "watchHeight", "measures", "shapes", "cuts", "gaits", "kinds", "townsfolk",
   ]);
   const int = (key: string, low: number, high: number): number => asInt(doc[key], `${PATH}.${key}`, low, high);
@@ -196,6 +201,7 @@ export function compileFigures(value: unknown): FiguresDef {
   return {
     skin: listOf(doc["skin"], `${PATH}.skin`, asId),
     hair: asId(doc["hair"], `${PATH}.hair`),
+    grey: asId(doc["grey"], `${PATH}.grey`),
     sandal: asId(doc["sandal"], `${PATH}.sandal`),
     cord: asId(doc["cord"], `${PATH}.cord`),
     linen: asId(doc["linen"], `${PATH}.linen`),
@@ -224,7 +230,7 @@ export function compileFigures(value: unknown): FiguresDef {
     }),
     cuts: record(doc["cuts"], `${PATH}.cuts`, FIGURE_CUTS, (entry, path) => {
       const cut = asObject(entry, path);
-      rejectUnknownKeys(cut, path, ["shape", "hem", "hemWide", "hemDeep", "over", "chest", "sleeves", "feet"]);
+      rejectUnknownKeys(cut, path, ["shape", "hem", "hemWide", "hemDeep", "over", "chest", "sleeves", "feet", "hair"]);
       return {
         shape: asEnum(cut["shape"], `${path}.shape`, FIGURE_SHAPES),
         hem: thousandth(60, 400)(cut["hem"], `${path}.hem`),
@@ -235,6 +241,7 @@ export function compileFigures(value: unknown): FiguresDef {
         // Nobody of the valley has either.
         sleeves: cut["sleeves"] === undefined ? "none" : asEnum(cut["sleeves"], `${path}.sleeves`, ["none", "long"]),
         feet: cut["feet"] === undefined ? "sandal" : asEnum(cut["feet"], `${path}.feet`, ["sandal", "felt", "birch"]),
+        hair: cut["hair"] === undefined ? "dark" : asEnum(cut["hair"], `${path}.hair`, ["dark", "grey"]),
       };
     }),
     gaits: record(doc["gaits"], `${PATH}.gaits`, FIGURE_GAITS, gaitOf),

@@ -5,6 +5,8 @@ import type { Command } from "../api/commands";
 import type { SavedCells, SavedPaths } from "../entities/tables";
 import type { IntArray } from "../kernel/hash";
 import type { SavedGuests } from "../systems/mission/guest-state";
+import type { SavedFamilies } from "../systems/families/family-state";
+import type { SavedKeepers } from "../systems/keepers/keeper-state";
 import type { SavedVisitors } from "../systems/mission/visitor-state";
 
 /** Schema version of SaveDoc. +1 with every change of shape, together with a migration. */
@@ -103,7 +105,14 @@ import type { SavedVisitors } from "../systems/mission/visitor-state";
 //     pending "answerGuests". A version 16 save keeps who waits; a running town of mission 2 gets the
 //     terms of that mission, with no year drawn yet, its three peoples behind its caravan and at the end
 //     of `idTables.walkers`; any other town gets an empty section (packages/save/src/migrations/v16_to_v17.ts).
-export const SAVE_VERSION = 17;
+// 18  The Keepers (decision D_keepers): the section `systems.keepers`, a row for each who has arrived, by the
+//     Keeper's id, and with a list of the names of its numbers, so that later numbers need no new version. A version 17
+//     save gets an empty list: no mission had them (packages/save/src/migrations/v17_to_v18.ts).
+// 19  Families and ages (decision D_families_and_ages): the section `systems.families`, the numbers of the town with a
+//     list of their names, the people of each house by year of life and who of them seeks a home, as non-zero cells, and the four words the
+//     rule draws from. A version 18 save gets the section of a town without the rule, and a pending
+//     "raiseFamilies" cannot be in it (packages/save/src/migrations/v18_to_v19.ts).
+export const SAVE_VERSION = 19;
 
 /** Columns or layers by name. Every array of one table has the same length. */
 export type ArrayTable = Record<string, IntArray>;
@@ -291,6 +300,10 @@ export interface SaveDoc {
     visitors: SavedVisitors;
     /** The guests from far lands (systems/mission/guest-state.ts). */
     guests: SavedGuests;
+    /** The Keepers who have arrived (systems/keepers/keeper-state.ts). */
+    keepers: SavedKeepers;
+    /** Families and ages (systems/families/family-state.ts). */
+    families: SavedFamilies;
   };
   /** Commands that were queued and not yet applied when the save was taken. */
   pendingCommands: Command[];

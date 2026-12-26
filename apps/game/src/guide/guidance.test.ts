@@ -35,8 +35,17 @@ function setup(options: Partial<GuidanceOptions> = {}) {
       loop.frame();
     }
   };
+  /** Seconds in a paused game: the Herald's card has real time. */
+  const seconds = (count: number): void => {
+    loop.setPaused(true);
+    for (let i = 0; i < count * 10; i++) {
+      clock.advance(100);
+      loop.frame();
+    }
+    loop.setPaused(false);
+  };
   const last = (): GuidanceSample => samples[samples.length - 1] as GuidanceSample;
-  return { sim, clock, loop, guidance, samples, moved, selected, days, last };
+  return { sim, clock, loop, guidance, samples, moved, selected, days, seconds, last };
 }
 
 describe("the Council's letter", () => {
@@ -185,31 +194,27 @@ describe("the Herald in a running town", () => {
     for (let day = 0; day < content.calendar.daysPerMonth * (content.housing.abandonMonths + 2) && leftLine() === undefined; day++) context.days(1);
     const line = leftLine();
     expect(line).toMatchObject({ severity: "warning", textKey: "herald.left.noWaterNoFood", adviceKey: "herald.advice.noWaterNoFood.far", hasPlace: true });
-    // The warning "its people will leave" went from the screen when they had left; it is in the log.
-    expect(context.last().herald.cards.some((card) => card.topic === "houseDry")).toBe(false);
-    expect(context.last().herald.log.some((entry) => entry.topic === "houseDry")).toBe(true);
-    // A warning stays on the screen, open and then folded into its chip, until it is dismissed.
-    const onScreen = (): boolean => [...context.last().herald.cards, ...(context.last().herald.chips ?? [])].some((card) => card.id === line?.id);
-    expect(onScreen()).toBe(true);
-    // It was shown open, so the Bell does not count it; folded and joined by a repeat, it would.
-    expect(context.last().herald.unread).toBe(0);
+    // The warning "its people will leave" is over when they have left; it is in the log.
+    expect(context.last().herald.log.find((entry) => entry.topic === "houseDry")).toMatchObject({ over: true });
+    // The card that stood when they left has its time to the end; theirs comes after it.
+    for (let waited = 0; waited < 10 && context.last().herald.card?.id !== line?.id; waited++) context.seconds(1);
+    expect(context.last().herald.card?.id).toBe(line?.id);
+    // It is counted by the bell when it goes there, five seconds later.
+    const before = context.last().herald.unread;
+    context.seconds(5);
+    expect([context.last().herald.card, context.last().herald.unread]).toEqual([null, before + 1]);
 
     context.guidance.showLine(line?.id ?? -1);
     expect(context.moved).toEqual([{ x: 4, y: 6 }]);
     expect(context.selected).toEqual([{ kind: "building", id: context.sim.view.buildings.idAt(0) }]);
 
-    // Folded by the player and opened again: the same line, on the screen all the while.
-    context.guidance.setCardFolded("all", true);
-    expect(context.last().herald.cards).toEqual([]);
-    expect(context.last().herald.chips?.some((chip) => chip.id === line?.id)).toBe(true);
-    context.guidance.setCardFolded(line?.id ?? -1, false);
-    expect(context.last().herald.cards.map((card) => card.id)).toEqual([line?.id]);
+    // Who went to the place has read of it.
+    context.seconds(1);
+    expect(context.last().herald.unread).toBe(before);
 
-    context.guidance.dismissCard(line?.id ?? -1);
-    expect(onScreen()).toBe(false);
-    expect(context.last().herald.log.some((entry) => entry.id === line?.id)).toBe(true);
-    context.guidance.markLogRead();
+    context.guidance.showLog(true);
     expect(context.last().herald.unread).toBe(0);
+    expect(context.last().herald.log.filter((entry) => entry.fresh === true)).toHaveLength(before);
   });
 
   it("answers about a house: its people will leave, and for how long it has been so", () => {
@@ -243,6 +248,18 @@ describe("the Herald in a running town", () => {
       loop.frame();
     }
     expect(again.sample().herald.log.filter((line) => line.topic === "arrived.first")).toHaveLength(1);
+  });
+
+  it("a town opened without its log has what goes on in it under \"now\", and no card tells it again", () => {
+    const context = setup();
+    dryTown(context);
+    context.days(content.calendar.daysPerMonth);
+    const clock = fakeClock();
+    const loop = createGameLoop({ sim: context.sim, clock, scheduler: manualFrames(), tickMs: TICK_MS });
+    const again = createGuidance({ view: context.sim.view, content, mission, loop, clock, continued: true, moveView: () => undefined, select: () => undefined });
+    const { herald } = again.sample();
+    expect(herald.log.filter((line) => line.topic === "houseDry").map((line) => line.open)).toEqual([true]);
+    expect([herald.card, herald.unread, herald.gravest]).toEqual([null, 0, "warning"]);
   });
 });
 
@@ -334,8 +351,8 @@ describe("one count of houses without water on the whole screen (breaker D-5, fi
       loop.frame();
     };
     const guideCount = (): unknown => last().guide?.lineParams;
-    // The line on the screen, open or folded into its chip: both carry the count.
-    const card = () => [...last().herald.cards, ...(last().herald.chips ?? [])].find((line) => line.topic === "houseDry");
+    // The open line of the log, which the card shows too.
+    const card = () => last().herald.log.find((line) => line.topic === "houseDry" && line.open === true);
 
     frame();
     const before = panels();
@@ -355,8 +372,8 @@ describe("one count of houses without water on the whole screen (breaker D-5, fi
     expect(after.dry).toBeLessThan(before.dry);
     expect(guideCount()).toEqual({ houses: { key: "guide.span.houses", count: 4 }, homes: after.lived, beyond: 2, near: { key: "guide.span.tiles", count: content.flood.groundwaterDistance } });
     expect(card()?.count ?? 0).toBe(after.dry);
-    // The other far lots cleared and a well dug by the last two: no house is without water, and the card
-    // goes at once although no game day has passed. It stays in the log.
+    // The other far lots cleared and a well dug by the last two: no house is without water, and the line
+    // is over at once although no game day has passed.
     loop.enqueue({ kind: "demolishArea", x0: 8, y0: 6, x1: 11, y1: 7 });
     loop.enqueue({ kind: "placeBuilding", building: "well", x: 22, y: 5 });
     frame();

@@ -25,6 +25,7 @@ import { launchBrowser, serveStatic } from "./browser.js";
 import { REPO_ROOT, SHOTS_OUT_DIR, WEB_BUILD_DIR } from "./paths.js";
 import { openScene } from "./playScenes.js";
 import { decodePng, lumaVariance } from "./png.js";
+import { closeJournal, messageOf, openJournal, wordsOf } from "./heraldWords.js";
 
 const SIZES = [{ width: 1280, height: 800 }, { width: 402, height: 874 }, { width: 826, height: 378 }, { width: 820, height: 1180 }] as const;
 const FULL = SIZES[0];
@@ -32,7 +33,7 @@ const MIN_LUMA_VARIANCE = 50;
 const READY_MS = 120_000;
 /** Everything the question's tile and words must leave free, by its mark in the page. */
 const OTHERS = [
-  "guide", "guide-restore", "overview", "herald-card", "herald-chip", "herald-chips", "news-line", "voice-strip", "hand-chip", "herald-bell", "build-dock", "build-tray", "inspector", "menu-button", "layer-buttons", "guide-switch", "goals", "time-control", "status",
+  "guide", "guide-restore", "overview", "herald-card", "news-line", "voice-strip", "hand-chip", "herald-bell", "build-dock", "build-tray", "inspector", "menu-button", "layer-buttons", "guide-switch", "goals", "time-control", "status",
 ] as const;
 interface Open { readonly taken: boolean; readonly kind: string; readonly current: number; readonly target: number; readonly daysLeft: number; readonly daysToAnswer: number; readonly rings: number }
 interface Facts { readonly open: Open | null; readonly met: number; readonly missed: number; readonly declined: number }
@@ -154,15 +155,16 @@ export async function runQuestionWalk(): Promise<string[]> {
     if ((await page.locator(id("question-letter")).count()) !== 0) fail("the letter opened by itself");
     if (await paused()) fail("the question stopped the clock before anybody opened it");
     console.log(`  asked: ${JSON.stringify((await facts()).open)}`);
-    // Before the pictures: the card folds away by its own clock.
-    const read = page.locator('[data-testid="herald-card"] [data-testid$="-question"]');
-    if ((await read.count()) !== 1) fail("no card of the Herald leads to the letter");
+    // The message, as a card or already in the journal, leads to the letter.
+    const told = await messageOf(page, "council.question.asked");
+    if (told === null || (await page.locator(told.replace(/ >> nth=0$/, "") + ' [data-testid$="-question"]').count()) !== 1) fail("no message of the Herald leads to the letter");
+    await closeJournal(page);
     await atSizes("asked", async (where) => {
       await inside(["question-tile"], where);
       await apart("question-tile", where);
     });
-    await read.click({ timeout: 5_000 }).catch(() => undefined); // by now it may have folded away: the tile below leads to the same letter
-    if ((await page.locator(id("question-letter")).count()) === 0) await click("question-tile");
+    await openJournal(page);
+    await click("herald-line-show-question");
     await shown("question-letter", "the letter");
     if (!(await paused())) fail("the clock runs under the letter");
     console.log(`  the letter: "${await textOf("question-letter")}"`);
@@ -274,7 +276,9 @@ export async function runQuestionWalk(): Promise<string[]> {
     const no = await facts();
     if (no.declined !== 1 || no.open !== null) fail(`after a no the question is ${JSON.stringify(no)}`);
     if ((await ask<number>("window.__game.funds")) !== rich) fail("declining moved the purse");
-    if ((await page.locator('[data-testid="herald-card"] [data-testid$="-question"]').count()) !== 0) fail("the card about the letter stayed after the answer");
+    await openJournal(page);
+    if ((await page.locator(':is([data-testid="herald-card"], [data-testid="herald-line"][data-open="yes"]) [data-testid$="-question"]').count()) !== 0) fail("the message about the letter still leads to it after the answer");
+    await closeJournal(page);
     await shoot("question-declined");
 
     // ---- Met, and missed ----
@@ -285,8 +289,10 @@ export async function runQuestionWalk(): Promise<string[]> {
       const had = await ask<number>("window.__game.funds");
       await shoot(`${name}-eve`, 0);
       if (!(await waitFor(`window.__game.question.${field} === ${String(open_[field] + 1)}`, `${name}: the question did not end`, 90_000))) continue;
-      const topic = await waitFor(`[...document.querySelectorAll('${id("herald-card")}')].some((one) => /Совет/.test(one.innerText))`, `${name}: no card tells of it`, 20_000);
-      if (topic) console.log(`  ${name}: ${(await ask<string>(`[...document.querySelectorAll('${id("herald-card")}')].map((one) => one.innerText.replace(/\\s+/g, " ")).join(" | ")`))}`);
+      const words = await wordsOf(page, `council.question.${field}`, 20_000);
+      if (words === null) fail(`${name}: no message tells of it`);
+      else console.log(`  ${name}: ${words}`);
+      await closeJournal(page);
       if (!(await paused())) await page.keyboard.press("Space");
       // The year's allowance comes on the same morning; the question's rings are told apart in the ledger.
       console.log(`  ${name}: the purse went from ${String(had)} to ${String(await ask<number>("window.__game.funds"))}, the question's rings are ${String(open_.open?.rings)}`);

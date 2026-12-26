@@ -12,7 +12,7 @@ import { HINT_CARDS, loadHints, type HintCardId, type HintId, type HintsDef } fr
 import { bookOpen } from "./refbook";
 import { menuPage } from "./gameMenu";
 import { guide, letter, logOpen, question, townLetter } from "./guidance";
-import { newsNow } from "./newsNow";
+import { cardStands, newsNow } from "./newsNow";
 import { layerListOpen, overview } from "./overview";
 import { hintSeen, settings, type HintsSetting } from "./settings";
 import * as store from "./store";
@@ -103,7 +103,7 @@ export const heldSign = signal(false);
 const reading = (): boolean =>
   store.confirm.value !== null || store.victory.value !== null || menuPage.value !== "closed" || bookOpen() || store.statusNote.value !== null || logOpen.value ||
   letter.value?.open === true || question.value?.open === true || (townLetter.value ?? null) !== null || councilShown.value !== null || layerListOpen.value ||
-  (windowClass.value === "tall" && newsNow.value.kind !== "none");
+  cardStands.value || (windowClass.value === "tall" && newsNow.value.kind !== "none");
 
 export function hintMoments(): { readonly due: ReadonlySet<HintCardId>; readonly done: ReadonlySet<HintId> } {
   const due = new Set<HintCardId>();

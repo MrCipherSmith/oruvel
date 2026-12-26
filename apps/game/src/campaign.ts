@@ -11,7 +11,7 @@
 // The people of that town who call on the next one speak of it. It changes words and nothing else: no
 // town depends on another, and a note that is missing or cannot be read is none.
 
-import type { TextKey } from "@rc/content";
+import { MISSIONS, type TextKey } from "@rc/content";
 import type { SaveStorage } from "@rc/save";
 import type { SimView } from "@rc/sim-core";
 
@@ -28,10 +28,10 @@ export interface CampaignMission {
   readonly victoryKey?: TextKey;
 }
 
-const named = (id: string): CampaignMission => ({ id, townKey: `mission.${id}.town`, titleKey: `mission.${id}.title` });
-
-/** In the order they are played. */
-export const CAMPAIGN: readonly CampaignMission[] = [named(FIRST_MISSION), { ...named(SECOND_MISSION), victoryKey: `mission.${SECOND_MISSION}.victory` }];
+/** In the order they are played: the content package's list (packages/content/src/missions.ts). */
+export const CAMPAIGN: readonly CampaignMission[] = MISSIONS.map(({ id, readsVictory }) => ({
+  id, townKey: `mission.${id}.town`, titleKey: `mission.${id}.title`, ...(readsVictory ? { victoryKey: `mission.${id}.victory` } : {}),
+}));
 
 /** The id when the game has that mission, else null. */
 export const knownMission = (id: unknown): string | null => CAMPAIGN.find((mission) => mission.id === id)?.id ?? null;

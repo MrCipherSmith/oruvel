@@ -562,6 +562,10 @@ A sheet guides the eye. Nothing is traced, measured or converted from one, and n
 | `migrant_family` | `blossom_pink` headcloth and veil | bundle on a pole | man, woman in a shawl, child in pink | stand |
 | `leaving_family` | the same in `granite_dark` | bundle on a pole | `chalkstone_shade` | stand |
 | `field_hand` | wide reed hat | hoe over the shoulder | `palm_green` kilt, `crop_gold` sash | hoeing |
+| `water_carrier` | `accent_turquoise` headcloth | a long pole with two great whitewashed jars, a turquoise band round each | `accent_turquoise` kilt and sash, linen chest | sets the jars down |
+| `healer` | `lime_wash` veil | a basket of herbs in flower on the back, both hands free | a woman: `accent_madder` dress, `lime_wash` apron | holds out a bowl |
+| `mender` | `accent_madder` band on bare hair | a ladder longer than he is tall over the shoulder, a pail of clay | grey `granite_dark` kilt, linen chest, madder sash | stands |
+| `reckoner` | grey hair, no cloth | the rack of counting cords on the back, higher than the head, copper rings in the cords | an old man in a long `accent_copper_green` robe with a `lime_wash` hem and belt | stands |
 | `drover` | round cap with a rolled pale brim | staff with a ring at its top and a gourd | `dune_ochre` tunic under a two-tiered `soil_wet` cape; no accent: he is no service of the town | stands, the staff upright |
 | `naveth_carter` | the field hands' wide reed hat | nothing: a hand holds the lead | plain linen tunic; no accent, no cape, no staff | stands |
 | `soku_carter` | a cloth wound round the head, `reed_green` | nothing: a hand holds the lead | grey `granite_dark` kilt under a linen chest, `reed_green` sash: clay and reeds, the two things of their town; no hat, no staff | stands |
@@ -573,7 +577,8 @@ A sheet guides the eye. Nothing is traced, measured or converted from one, and n
 
 - **Standing by clothes.** The tunics of townspeople follow the tier of their house. They wear no
   accent colour, because an accent on a person means a service as it does on a building; the one
-  exception is the turquoise cloth of those who carry two jars (turquoise is water).
+  exception is the turquoise cloth of those who carry two jars (turquoise is water). The water carrier of the
+  station differs from them by jars half as large again, white where theirs are clay, and by turquoise clothes.
 - **No cloth near the colour of skin** (terracotta, `mud_brick_mid`): at 30 pixels it reads as bare.
 - **Size by zoom** (`figureHeights` in `packages/content/data/street-life.json`): 0.95 of a tile at 16
   pixels per tile, 0.80 at the default 36, and 0.77, 0.75, 0.73 at the three closest steps, so that
@@ -983,6 +988,7 @@ Decision `D_clay_and_knots`. The roles are in `packages/ui/src/theme.css`, the s
 | cannot be taken back | a raised lump of madder |
 | cannot be pressed now | an empty shallow print, no lump |
 | notice, refusal, danger | a small lump with a sign: orange, rose, madder; a danger also has a pale ring round its card |
+| something goes on (the bell) | the sign of the gravest open matter at its corner: a diamond on orange, a triangle on madder; for a danger the whole bell is madder with a pale ring. The number at the other corner is plain linen |
 | all there / something lacks | a green cord with a tight knot / an orange cord with an open loop |
 
 **Rules.**
@@ -994,6 +1000,7 @@ Decision `D_clay_and_knots`. The roles are in `packages/ui/src/theme.css`, the s
   the lost evening stands outside them.
 - Piazzolla is for letters and for the names of the book, the saves, the title and the lost evening; everything else is Onest.
 - Corners come from the three roles `--rc-corners-slab`, `-lump`, `-tray`; no two corners of a thing are the same. No pills.
+- A message is one card for seconds and then a line of the journal; nothing folded stays on the map. What moves towards the bell is quiet, a short way in under half a second, and does not move with reduced motion.
 - Shadows are small, fall downwards and never move. No blur behind a panel, no gradient on a button, no glow.
 - A drawing is a file loaded with `?no-inline`, in palette colours, without letters, filters or motion.
 - The face of the clay is nearly even: its strokes are so faint that small text over them reads as on a flat ground.

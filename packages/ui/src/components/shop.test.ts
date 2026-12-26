@@ -15,7 +15,7 @@ import { setLanguage, takeMissingKeys } from "../text/runtime";
 
 const OFFER: VisitorOffer = {
   theirs: 150, ours: 100, owed: 0,
-  sells: [{ good: 0, price: 3, food: true, inStore: 300, at: [300, 0, 0], carried: false, homes: 0, forOrder: false, eaten: 200, goal: 60, question: 0 }],
+  sells: [{ good: 0, price: 3, food: true, inStore: 300, at: [300, 0, 0], carried: false, homes: 0, forOrder: false, eaten: 200, beyond: 0, goal: 60, question: 0 }],
   buys: [
     { ware: "treat", price: 10, room: 13, residents: 20, mood: 10, days: 48, handsWithout: 0, handsWith: 0, good: -1, load: 0, need: 0 },
     { ware: "pack_animal", price: 60, room: 2, residents: 0, mood: 0, days: 0, handsWithout: 6, handsWith: 4, good: -1, load: 0, need: 0 },
@@ -32,11 +32,17 @@ const NAVETH: VisitorOffer = {
 };
 const FROM_HOME: Partial<VisitorsSample> = { fromKey: "shop.from.naveth", goods: [], wares: [{ nameKey: "good.barley.name", picture: null }] };
 /** The same caravan once it buys household ware (D_naveth_buys_wares), in a town in debt whose baskets lie at the weaver's. */
-const WARE: VisitorOffer["sells"][number] = { good: 17, price: 5, food: false, inStore: 24, at: [0, 24, 0], carried: false, homes: 0, forOrder: false, eaten: 0, goal: 0, question: 0 };
+const WARE: VisitorOffer["sells"][number] = { good: 17, price: 5, food: false, inStore: 24, at: [0, 24, 0], carried: false, homes: 0, forOrder: false, eaten: 0, beyond: 0, goal: 0, question: 0 };
 const WARES: VisitorOffer = { ...NAVETH, theirs: 120, ours: -300, sells: [WARE, { ...WARE, good: 18, price: 6, inStore: 0, at: [0, 0, 0] }] };
 const BUYING: Partial<VisitorsSample> = {
   ...FROM_HOME, goods: [{ id: "baskets", nameKey: "good.baskets.name", picture: null }, { id: "pottery", nameKey: "good.pottery.name", picture: null }],
 };
+/** And once it pays more and buys grain as well (D_fair_caravan_prices): barley has a row on either side. */
+const GRAIN: VisitorOffer["sells"][number] = { good: 0, price: 3, food: true, inStore: 90, at: [90, 0, 0], carried: false, homes: 0, forOrder: false, eaten: 40, beyond: 20, goal: 0, question: 0 };
+const BOTH: VisitorOffer = {
+  ...WARES, ours: 100, sells: [{ ...WARE, price: 7 }, { ...WARE, good: 18, price: 8, inStore: 0, at: [0, 0, 0] }, GRAIN], buys: NAVETH.buys.map((ware) => ({ ...ware, need: 0 })),
+};
+const TRADING: Partial<VisitorsSample> = { ...BUYING, goods: [...(BUYING.goods ?? []), { id: "barley", nameKey: "good.barley.name", picture: null }] };
 const CARD: HeraldLine = {
   id: 1, topic: "caravan.here", severity: "notice", textKey: "herald.caravan.here", manyKey: null, count: 1, adviceKey: "herald.caravan.here.advice",
   adviceParams: { days: { key: "guide.span.days", count: 48 } }, hasPlace: true, year: 2, monthKey: "calendar.month.thresh", day: 1, news: 1,
@@ -72,7 +78,7 @@ const note = (row: string): string => maybe(`shop-${row}-note`)?.textContent ?? 
 const words = (name: string): string => (find(name).textContent ?? "").replace(/\s+/g, " ").trim();
 const shut = (name: string): boolean => (find(name) as HTMLButtonElement).disabled;
 const push = (visitors: VisitorsSample | null, cards: readonly HeraldLine[] = []): void => {
-  sample = { ...sample, visitors, herald: { cards, log: cards, unread: 0 } };
+  sample = { ...sample, visitors, herald: { card: cards[0] ?? null, log: cards, unread: 0, gravest: null } };
   doing(() => listener?.(sample));
 };
 const open = (offer: VisitorOffer = OFFER, more: Partial<VisitorsSample> = {}): void => push({ ...HERE, ...more, offer, open: true });
@@ -90,7 +96,9 @@ const mount = (mark: "tall" | null = "tall"): void => {
       };
     },
     houseNeeds: () => null,
-    setShopOpen: (wanted) => push(sample.visitors == null ? null : { ...sample.visitors, open: wanted }, sample.herald.cards),
+    holdCard: () => undefined,
+    dismissCard: () => undefined,
+    setShopOpen: (wanted) => push(sample.visitors == null ? null : { ...sample.visitors, open: wanted }, sample.herald.log),
     quoteDeal,
   };
   doing(() => connectGuidance(guidance as GuidanceBridge));
@@ -98,7 +106,7 @@ const mount = (mark: "tall" | null = "tall"): void => {
 
 beforeEach(() => {
   sent = [];
-  sample = { herald: { cards: [], log: [], unread: 0 }, guide: null, letter: null, placeLabel: null };
+  sample = { herald: { card: null, log: [], unread: 0, gravest: null }, guide: null, letter: null, placeLabel: null };
   bridge = createMockBridge(shippedCalendar());
   const enqueue = bridge.enqueueCommand.bind(bridge);
   bridge.enqueueCommand = (command) => {
@@ -402,7 +410,59 @@ describe("the caravan's shop", () => {
     expect(words("shop-purse-ours")).toBe("Out of debt−10020");
     click("shop-later");
     open({ ...WARES, sells: WARES.sells.map((sell) => ({ ...sell, inStore: 0, at: [0, 0, 0] as const })) }, BUYING);
-    expect(note("good")).toBe("The purse is in debt, and nothing is ready to sell. Baskets or pottery would bring rings.");
+    expect(note("good")).toBe("The purse is in debt, and nothing is ready to sell. Baskets, pottery or spare barley would bring rings.");
+  });
+
+  it("barley goes one way in a deal: \"all\" leaves the bread, and the other row is shut and says why (D_fair_caravan_prices)", () => {
+    mount();
+    open(BOTH, TRADING);
+    expect(words("shop-row-barley")).toContain("90 in the granaries. The town eats 40 until the next harvest and should keep 20 more.");
+    click("shop-barley-all");
+    expect([box("barley").value, note("barley")]).toEqual(["30", "That is all the town can spare."]);
+    expect([note("good"), shut("shop-good-more"), shut("shop-good-all")]).toEqual(["We are selling this good now. It can be bought in another deal.", true, true]);
+    type("barley", "33");
+    expect([note("barley"), find("shop-barley-note").dataset["tone"], shut("shop-deal")]).toEqual(["57 left: enough until the next harvest, but 3 short if that one fails.", "warn", false]);
+    type("barley", "40");
+    expect(note("barley")).toBe("50 left: enough until the next harvest, but 10 short if that one fails.");
+    open({ ...BOTH, theirs: 999 }, TRADING);
+    type("barley", "52");
+    expect(note("barley")).toBe("38 left: 2 short until the next harvest.");
+    open(BOTH, TRADING);
+    // Typed into the shut row it stands there, is named, and no deal is closed.
+    type("good", "2");
+    expect([find("shop-good-note").dataset["tone"], find("shop-barley-note").dataset["tone"], shut("shop-deal")]).toEqual(["over", "over", true]);
+    type("barley", "0");
+    expect([note("barley"), shut("shop-barley-more"), shut("shop-deal")]).toEqual(["We are buying this good now. It can be sold in another deal.", true, false]);
+    type("good", "0");
+    click("shop-barley-all");
+    click("shop-deal");
+    expect(sent).toEqual([{ kind: "tradeWithVisitors", sell: [{ good: "barley", units: 30 }], buy: [] }]);
+  });
+
+  it("a good of which there is none has a row that says so, without arrows or a sum", () => {
+    mount();
+    open(BOTH, TRADING);
+    expect(words("shop-row-pottery")).toContain("None are ready now.");
+    expect([maybe("shop-pottery-amount"), maybe("shop-pottery-all"), note("pottery")]).toEqual([null, null, "What is on the road or in the homes is not for sale."]);
+    // What there is stands above what there is none of.
+    expect([...find("shop").querySelectorAll("li")].map((one) => one.dataset["testid"])).toEqual(["shop-row-baskets", "shop-row-barley", "shop-row-pottery", "shop-row-good"]);
+    // An empty granary stays empty in words also while bread is bought.
+    open({ ...BOTH, sells: [{ ...GRAIN, inStore: 0, at: [0, 0, 0] }], buys: NAVETH.buys }, { ...TRADING, goods: [{ id: "barley", nameKey: "good.barley.name", picture: null }] });
+    click("shop-good-all");
+    expect([note("barley"), maybe("shop-barley-amount")]).toEqual(["The granaries are empty: nothing to sell.", null]);
+  });
+
+  it("a town in debt with grain alone is shown the way out, and a caravan that buys only grain is spoken of as before", () => {
+    mount();
+    open({ ...BOTH, ours: -200, sells: BOTH.sells.map((sell) => (sell.food ? sell : { ...sell, inStore: 0, at: [0, 0, 0] as const })) }, TRADING);
+    expect(note("good")).toBe("The purse is in debt: you can buy with what you sell.");
+    click("shop-barley-all");
+    expect(words("shop-purse-ours")).toBe("Less debt−200−110");
+    click("shop-later");
+    open({ ...BOTH, sells: BOTH.sells.map((sell) => (sell.food ? { ...sell, inStore: 50, at: [50, 0, 0] as const } : sell)) }, TRADING);
+    expect([note("barley"), shut("shop-barley-more"), shut("shop-barley-all")]).toEqual(["Enough until the next harvest, but nothing put by for a bad year: better to keep it. You may still sell.", false, true]);
+    open({ ...NAVETH, theirs: 120, ours: -200, sells: [{ ...GRAIN, inStore: 0, at: [0, 0, 0] }] }, { ...FROM_HOME, goods: [{ id: "barley", nameKey: "good.barley.name", picture: null }] });
+    expect(note("good")).toBe("The purse is in debt: there is nothing to buy with.");
   });
 
   it("household ware: where it lies, what the homes and the order keep back, and who pays more", () => {

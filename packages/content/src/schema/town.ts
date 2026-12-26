@@ -79,6 +79,8 @@ export interface TownDef {
   readonly fullStoreMonths: number;
   /** ... lets so many more families a month come through the next year. */
   readonly fullStoreFamilies: number;
+  /** Months of bread beyond the next harvest that "all" of a caravan's shop does not sell (sim-core, systems/mission/deal.ts). */
+  readonly saleReserveMonths: number;
 }
 
 /** Wear and collapse (PRD FR-RISK-01, 02, 04). The mark, the full value and the price of rebuilding are RiskDef's. */
@@ -149,7 +151,9 @@ export type KnotCondition =
   /** Unemployment and shortage both under the warning levels of `LabourDef`. */
   | { readonly kind: "labour_in_balance" }
   /** The purse grew in each of the last `years` whole years. */
-  | { readonly kind: "years_in_gain"; readonly years: number };
+  | { readonly kind: "years_in_gain"; readonly years: number }
+  /** Every Keeper who has arrived has asked at least once and has `cords` or more. */
+  | { readonly kind: "keepers_heard"; readonly cords: number };
 
 export interface StrandDef {
   readonly id: string;
