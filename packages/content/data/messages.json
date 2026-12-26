@@ -13,8 +13,8 @@
     { "id": "buildings", "danger": false, "shows": "card", "topics": ["care", "noRoad", "roadFlooded", "noRoute", "noWay", "storeFull", "noWorkers", "own.idle", "own.idleHall", "own.craft", "sign"] },
     { "id": "fields", "danger": false, "shows": "card", "topics": ["flood", "harvest.first", "harvest.none", "harvestStuck", "harvestUnderWater", "stored"] },
     { "id": "purse", "danger": false, "shows": "card", "topics": ["fundsLow", "fundsDebt", "council.step", "council.allowance", "council.rescue", "own.loan", "own.unpaid", "own.deficit", "own.noHall", "own.noReckoner", "own.offCord", "own.taxHolds"] },
-    { "id": "council", "danger": false, "shows": "card", "topics": ["council", "goal", "own.order", "own.knot", "keeper"] },
-    { "id": "caravan", "danger": false, "shows": "card", "topics": ["caravan", "guests"] },
+    { "id": "council", "danger": false, "shows": "card", "topics": ["council", "goal", "own.order", "own.knot", "keeper", "request", "share"] },
+    { "id": "caravan", "danger": false, "shows": "card", "topics": ["caravan", "guests", "route"] },
     { "id": "growth", "danger": false, "shows": "card", "topics": ["arrived.first", "housingFull", "own.wave", "own.fullStore", "families", "speed"] },
     { "id": "daily", "danger": false, "shows": "log", "topics": ["arrived", "rose", "harvest"] }
   ]

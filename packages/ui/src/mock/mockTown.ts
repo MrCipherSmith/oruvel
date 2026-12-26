@@ -50,7 +50,7 @@ export function mockTown(patch: Partial<TownSample> = {}): TownSample {
       tax: 50, wages: 65, unpaid: 0, lastUnpaid: 0, paysWages: true, daysToMonthEnd: 9, taxStep: 2,
       taxSteps: [[0, 0, 70, 1], [50, 25, 66, 1], [100, 50, 60, 2], [150, 75, 40, null]].map(([percent = 0, rings = 0, mood = 0, riseMonths = null]) => ({ percent: percent ?? 0, rings: rings ?? 0, mood: mood ?? 0, riseMonths })),
       wageStep: 1, wageSteps: [{ rings: 6, cost: 49, mood: 52, short: false }, { rings: 8, cost: 65, mood: 60, short: false }, { rings: 10, cost: 82, mood: 68, short: true }],
-      perHands: 10, faults: [], loan: null, way: null, year: [{ key: "ledger.tax", amount: 210 }, { key: "ledger.wages", amount: -260 }], yearTotal: -50,
+      perHands: 10, faults: [], loan: null, share: null, way: null, year: [{ key: "ledger.tax", amount: 210 }, { key: "ledger.wages", amount: -260 }], yearTotal: -50,
       byTier: [{ tierKey: "housing.tier.mud_hut.name", houses: 33, rings: 50 }], housesOnCord: 35, houses: 43,
     },
     hands: {
@@ -75,6 +75,6 @@ export function mockTown(patch: Partial<TownSample> = {}): TownSample {
       ],
       next: "clean_cups",
     },
-    keepers: null, order: null, wave: null, ...patch,
+    keepers: null, trade: null, requests: null, order: null, wave: null, ...patch,
   };
 }

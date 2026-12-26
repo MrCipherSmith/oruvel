@@ -15,6 +15,7 @@ import { dealCommand, dealNow, shopOpen, visitors } from "./shop";
 import * as store from "./store";
 import { closeCouncilLayer, councilFirst, councilPage, councilShown, councilTabs, orderWithRaised, town, type CouncilPage, type OrderShare } from "./town";
 import { closeVoiceLayer } from "./voice"; // voice
+import type { TradeRule } from "./trade";
 import { tallWindow } from "./windowClass";
 
 let bridge: UiBridge | null = null;
@@ -147,6 +148,23 @@ export function switchSector(sector: string, on: boolean): void {
 /** Whether the shrines of a Keeper gather its offering. What lies in them stays there. */
 export function setOffering(keeper: string, on: boolean): void {
   enqueueCommand({ kind: "setOffering", keeper, on });
+}
+
+/** Opens the route to a partner town. The page offers it only while the rules would take it. */
+export function openRoute(partner: string): void {
+  enqueueCommand({ kind: "openRoute", partner });
+}
+/** The rule of a good in trade, for the whole town. */
+export function setTradeRule(good: string, policy: TradeRule, units: number): void {
+  enqueueCommand({ kind: "setTradePolicy", good, policy, units });
+}
+/** Takes on what a neighbour asks for, or not. No is asked about by nobody: it costs nothing. */
+export function answerRequest(take: boolean): void {
+  enqueueCommand({ kind: "answerRequest", take });
+}
+/** Sends as much of what was promised as the stores hold. */
+export function sendRequest(): void {
+  enqueueCommand({ kind: "sendRequest", units: 0 });
 }
 
 /** Answers Naveth's order: all of it, half, or none. The answer is given once. */

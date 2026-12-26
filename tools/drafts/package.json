@@ -9,7 +9,8 @@
     "ground": "tsx src/cli/ground.ts",
     "open": "tsx src/cli/open.ts",
     "shot": "tsx src/cli/shot.ts",
-    "keepers-scenes": "tsx src/cli/keepers-scenes.ts"
+    "keepers-scenes": "tsx src/cli/keepers-scenes.ts",
+    "valley-scenes": "tsx src/cli/valley-scenes.ts"
   },
   "dependencies": {
     "@rc/content": "workspace:*",

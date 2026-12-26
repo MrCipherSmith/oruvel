@@ -115,7 +115,9 @@ export const TOWN_BOOK_TOPICS = {
 } as const;
 /** And that of a town with Keepers (D_keepers_page). */
 export const KEEPER_BOOK_TOPICS = { keepers: "keepers.rule" } as const;
-const ALL_TOPICS = { ...BOOK_TOPICS, ...TOWN_BOOK_TOPICS, ...KEEPER_BOOK_TOPICS };
+/** Those of a town with partner towns, and of one that is asked for something (D_trade_pages). */
+export const VALLEY_BOOK_TOPICS = { trade: "trade.routes", requests: "trade.requests", share: "trade.share" } as const;
+const ALL_TOPICS = { ...BOOK_TOPICS, ...TOWN_BOOK_TOPICS, ...KEEPER_BOOK_TOPICS, ...VALLEY_BOOK_TOPICS };
 export type BookTopic = keyof typeof ALL_TOPICS;
 export const isBookTopic = (value: string): value is BookTopic => Object.hasOwn(ALL_TOPICS, value);
 /** The entry a topic opens. */
@@ -148,6 +150,13 @@ export function heraldBookTopic(topic: string): BookTopic | null {
       return tail === "grain" ? "food" : tail.startsWith("question") ? "question" : "treasury";
     case "keeper":
       return tail.startsWith("hands") ? "sectors" : "keepers";
+    // Trade with partner towns, and what the town gives to the valley (D_trade_pages).
+    case "route":
+      return "trade";
+    case "request":
+      return "requests";
+    case "share":
+      return "share";
     case "caravan":
       return "caravan";
     case "guests":
@@ -188,6 +197,9 @@ export function heraldPage(topic: string): CouncilPage | null {
   if (topic === "families.offer" || topic === "families.began" || topic === "families.grown") return "overview";
   // The fields take the hands of the shrines: the order of work is on the page of hands (D_keepers_page).
   if (topic.startsWith("keeper.")) return topic.split(".")[1] === "hands" ? "hands" : "keepers";
+  if (topic.startsWith("route.")) return "trade";
+  if (topic.startsWith("request.")) return "requests";
+  if (topic === "share.sent") return "treasury";
   if (!topic.startsWith("own.")) return null;
   if (topic.startsWith("own.order")) return "order";
   if (topic.startsWith("own.knot")) return "crown";

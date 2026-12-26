@@ -179,6 +179,8 @@ console.log(first, firstLayers, maps, layers);`;
     expect(laterMissionOf("/x/packages/content/src/mission2.ts")).toBe(2);
     // The Keepers are shared by all missions from the third on.
     expect(laterMissionOf("/x/packages/content/src/keepersSet.ts")).toBe(3);
+    // And partner towns from the fourth.
+    expect(laterMissionOf("/x/packages/content/src/routesSet.ts")).toBe(4);
     expect(laterMissionOf("/x/packages/content/data/goods/core.json")).toBeNull();
   });
 });

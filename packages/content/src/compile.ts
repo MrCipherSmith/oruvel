@@ -186,6 +186,8 @@ export function contentTextKeys(content: ContentDb): string[] {
   for (const k of content.strands?.knots ?? []) keys.push(k.nameKey);
   for (const k of content.keepers?.keepers ?? []) keys.push(k.nameKey);
   for (const m of content.missions) keys.push(m.townKey, m.titleKey, m.briefingKey);
+  // The towns a mission trades with, and those that ask it for something: their names stand by their plain ids.
+  for (const m of content.missions) for (const id of [...(m.trade?.routes ?? []).map((route) => route.partner), ...(m.requests?.rows ?? []).map((row) => row.from)]) keys.push(`place.${id}.name`);
   return keys.filter((key, i) => keys.indexOf(key) === i);
 }
 

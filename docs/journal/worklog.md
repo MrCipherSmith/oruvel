@@ -526,3 +526,6 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - The routes can be seen, on the same branch (`D_seen_routes`): the caravan rest and the river dock, which needs water that reaches the edge of the map; a caravan leader with
   three donkeys who walks in and stands by the rest, and a boat that sails to the dock and out again. A draft mission with a block `trade` gets all of it. Looked at in the browser on the draft map
   of mission 4. The pages for trade, requests and the share, and the Valley Map, come next.
+- The pages for trade, requests and the share, on the same branch (`D_trade_pages`), after main with the Keepers' page was merged in: partners with prices and quotas, a rule for each good with what it does
+  today, the answer to a neighbour and the sending in parts, the share as a line of the purse, the Herald and the Almanac. New walk: `pnpm shot --valley`, in a trial town of `tools/drafts`.
+  Found on the way: a rule to sell that starts at an empty store would have let the whole harvest go, so it starts at one load at least. The Valley Map comes next.

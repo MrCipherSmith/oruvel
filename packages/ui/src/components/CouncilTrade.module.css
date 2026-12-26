@@ -1,0 +1,228 @@
+/* The pages of trade and of requests of the town's sheet (CouncilTrade.tsx, CouncilRequests.tsx). The rest is Council.module.css. */
+
+/* ---- A partner's row: how they come, their name, and where the route stands ---- */
+.row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.125rem 0.625rem;
+  inline-size: 100%;
+  min-block-size: 3.25rem;
+  padding: 0.4375rem 0.375rem;
+  border-radius: var(--rc-corners-lump);
+  text-align: start;
+}
+
+.row:hover {
+  background: var(--rc-plate-raised);
+}
+
+.row:focus-visible,
+.choice:focus-visible {
+  outline-offset: -0.125rem;
+}
+
+.row[data-open="yes"] {
+  background: var(--rc-plate-sunk);
+  box-shadow: inset 0 0 0 0.125rem var(--rc-active), var(--rc-pressed);
+}
+
+.sign {
+  display: flex;
+  grid-row: 1 / span 2;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--rc-sign-xl);
+}
+
+/* A route that is not open yet is there, but quieter: the words beside it say why. */
+.row[data-route="closed"] .sign {
+  color: var(--rc-text-muted);
+}
+
+.name {
+  font-size: var(--rc-text-figure);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.state {
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.state[data-here="yes"] {
+  font-weight: 600;
+  color: var(--rc-met);
+}
+
+.wordsOf,
+.request {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.wordsOf {
+  padding: 0.5rem 0.375rem 0.75rem;
+}
+
+.words,
+.now {
+  font-size: var(--rc-text-s);
+  line-height: 1.35;
+}
+
+/* ---- What they buy and sell ---- */
+.side {
+  margin: 0;
+  font-size: var(--rc-text-s);
+  font-weight: 600;
+  color: var(--rc-text-muted);
+}
+
+.wares {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ware,
+.rule {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 0.0625rem 0.5rem;
+}
+
+.ware {
+  padding-block: 0.25rem;
+}
+
+.picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  font-size: var(--rc-sign-l);
+}
+
+.ware > .picture {
+  grid-row: 1 / span 2;
+}
+
+.wareName {
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.price {
+  font-size: var(--rc-text-m);
+  font-variant-numeric: tabular-nums;
+}
+
+.left {
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ware > .left {
+  grid-column: 2 / -1;
+}
+
+.open {
+  align-self: start;
+  min-block-size: 2.75rem;
+  padding: 0.25rem 1rem;
+  font-size: var(--rc-text-m);
+  font-weight: 700;
+}
+
+/* ---- The rule of a good ---- */
+.rule {
+  gap: 0.375rem 0.5rem;
+  padding-block: 0.5625rem;
+}
+
+.levers {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 0.5rem;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  border-radius: var(--rc-corners-tray);
+  background: var(--rc-plate-sunk);
+  box-shadow: var(--rc-tray);
+}
+
+.choice {
+  min-block-size: 2.25rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--rc-corners-lump);
+  font-size: var(--rc-text-s);
+  font-weight: 600;
+}
+
+.choice[data-current="yes"] {
+  background: var(--rc-plate-raised);
+  box-shadow: inset 0 0 0 0.125rem var(--rc-active);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.change {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 2.25rem;
+  min-block-size: 2.25rem;
+  font-size: var(--rc-text-m);
+}
+
+.units {
+  min-inline-size: 2.75rem;
+  font-size: var(--rc-text-figure);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.now {
+  grid-column: 1 / -1;
+}
+
+.answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+:global(html[data-rc-window="tall"]) .choice,
+:global(html[data-rc-window="tall"]) .change {
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+}
+
+@media (pointer: coarse) {
+  .choice,
+  .change {
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+  }
+}

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { textCatalogues } from "@rc/content";
 import { keeperTexts } from "@rc/content/keepers";
+import { routeTexts } from "@rc/content/routes";
 import { describe, expect, it } from "vitest";
 
 import demoTexts from "../mock/demoTexts.json";
@@ -21,7 +22,7 @@ const shipped = Object.entries(allSources).filter(
 );
 
 /** What the package may say: the shared texts, and those of the Keepers, which come with the first mission that has some. */
-const shippedTexts = { ...textCatalogues.ru, ...keeperTexts.ru };
+const shippedTexts = { ...textCatalogues.ru, ...keeperTexts.ru, ...routeTexts.ru };
 const show = (findings: readonly Finding[]): string[] => findings.map((f) => `${f.file}:${f.line} ${f.rule}: ${f.detail}`);
 const scan = (file: string, text: string): string[] => scanSource(file, text, textCatalogues.ru).map((f) => f.rule);
 

@@ -21,6 +21,8 @@
 //
 // THE KEEPERS (CouncilKeepers.tsx; D_keepers_page). Only where a mission has them.
 //
+// TRADE and REQUESTS (CouncilTrade.tsx, CouncilRequests.tsx; D_trade_pages). Only where a mission has partner towns, or neighbours who ask.
+//
 // THE ORDER. One card: how much, of what, until when, and the answer or the sending.
 //
 // "Show me" takes the sheet away and moves the view, for the place would lie under it.
@@ -46,9 +48,11 @@ import { Cord } from "./Cord";
 import { button, days, families, Fact, Fault, fault, lump, months, NO_WORDS, rings, ShowMe, signed, WarnSign } from "./councilParts";
 import { KeepersPage } from "./CouncilKeepers";
 import { OverviewPage } from "./CouncilOverview";
+import { RequestsPage } from "./CouncilRequests";
 import { StoresPage } from "./CouncilStores";
+import { TradePage } from "./CouncilTrade";
 import { BookLink } from "./RefBook";
-import { BasketGlyph, CareGlyph, CrownGlyph, HandsGlyph, KeepersGlyph, MoodGlyph, RaiseGlyph, RiseGlyph, StoresGlyph, SwitchGlyph, TownGlyph } from "./townGlyphs";
+import { BasketGlyph, CareGlyph, CrownGlyph, HandsGlyph, KeepersGlyph, MoodGlyph, RaiseGlyph, RiseGlyph, StoresGlyph, SwitchGlyph, TownGlyph, TradeGlyph, WordGlyph } from "./townGlyphs";
 
 const PAGES: Readonly<Record<CouncilPage, { readonly Sign: () => ComponentChildren; readonly topic: BookTopic }>> = {
   overview: { Sign: TownGlyph, topic: "goals" },
@@ -58,6 +62,8 @@ const PAGES: Readonly<Record<CouncilPage, { readonly Sign: () => ComponentChildr
   care: { Sign: CareGlyph, topic: "health" },
   crown: { Sign: CrownGlyph, topic: "crown" },
   keepers: { Sign: KeepersGlyph, topic: "keepers" },
+  trade: { Sign: TradeGlyph, topic: "trade" },
+  requests: { Sign: WordGlyph, topic: "requests" },
   order: { Sign: BasketGlyph, topic: "order" },
 };
 
@@ -132,6 +138,7 @@ function TreasuryPage({ sample }: { readonly sample: TreasurySample }) {
         </Fact>
       </ul>
       {sample.loan === null ? null : <p class={styles.note} data-testid="council-loan">{t(sample.loan.key, sample.loan.params)}</p>}
+      {sample.share === null ? null : <p class={styles.note} data-testid="council-share">{t(sample.share.key, sample.share.params)}</p>}
       {sample.faults.map((line) => <Fault key={line.key} line={line} />)}
       {sample.way === null ? null : (
         <p class={styles.gap} data-testid="council-way">
@@ -576,6 +583,8 @@ export function Council() {
           {page === "care" && sample.care !== null ? <CarePage sample={sample.care} /> : null}
           {page === "crown" && sample.crown !== null ? <CrownPage sample={sample.crown} /> : null}
           {page === "keepers" && sample.keepers !== null ? <KeepersPage sample={sample.keepers} /> : null}
+          {page === "trade" && sample.trade !== null ? <TradePage sample={sample.trade} /> : null}
+          {page === "requests" && sample.requests !== null ? <RequestsPage sample={sample.requests} /> : null}
           {page === "order" && sample.order !== null ? <OrderPage sample={sample.order} /> : null}
           <BookLink topic={PAGES[page].topic} testId="council-book" />
         </div>

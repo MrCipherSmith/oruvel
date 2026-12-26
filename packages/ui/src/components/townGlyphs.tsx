@@ -43,3 +43,16 @@ export const UmmeluGlyph = plateGlyph("M1 3.700C2.300 2.300 3.500 1.700 4.800 1.
 export const KestiGlyph = plateGlyph("M1.600 9.600h12.800L12.700 15H3.300ZM7.200 8.700V6h1.600v2.700ZM8 .800C9.300 2 9.800 3 9.800 3.900 9.800 4.900 9.100 5.500 8 5.900 6.900 5.500 6.200 4.900 6.200 3.900 6.200 3 6.700 2 8 .800ZM4.400 8.700 3.900 7.300l1.500-.5.600 1.900ZM1.900 2.500c1.700.5 2.600 1.200 3 2 .4.900 0 1.700-.8 2.500C3 6.900 2.200 6.500 1.800 5.600 1.500 4.800 1.500 3.900 1.900 2.500ZM11.600 8.700l.5-1.400-1.500-.5-.6 1.900ZM14.100 2.500c-1.700.5-2.600 1.200-3 2-.4.900 0 1.700.8 2.500 1.100-.1 1.900-.5 2.300-1.400.3-.8.3-1.700-.1-3.100Z", "kesti");
 /** A house with an open door: the shrine-keeper comes by. */
 export const VisitedGlyph = plateGlyph("M8 1 15.200 7.400H13.300V15H10V9.600H6V15H2.700V7.400H.800Z", "visited");
+
+/* The pages of trade and of requests (D_trade_pages). */
+/** Two sacks tied over a pole: what goes from town to town. */
+export const TradeGlyph = plateGlyph("M1 3h14v1.700h-2.600C13.700 5.900 14.700 7.700 14.700 9.700 14.700 11.900 13.500 13 11.600 13S8.500 11.900 8.500 9.700c0-2 1-3.800 2.300-5H5.200c1.300 1.200 2.300 3 2.300 5C7.500 11.900 6.300 13 4.400 13S1.300 11.900 1.300 9.700c0-2 1-3.800 2.300-5H1Z", "trade");
+/** A tied cord under a speech of two lines: a word that was given. */
+export const WordGlyph = plateGlyph("M1.500 1.500h13v7.300H9.200L6 11.600V8.800H1.500ZM3.500 3.500v1.200h9V3.500ZM3.500 5.900v1.200h6V5.900ZM1.500 13h4.200a2.400 2.400 0 0 1 4.600 0h4.200v1.400h-4.200a2.400 2.400 0 0 1-4.600 0H1.500Z", "word");
+/** A laden donkey: they come by road. */
+export const CaravanGlyph = plateGlyph("M12.500 1.500l.900 2 1.900 1.300-.600 1.500-1.900-.200L12 9v5.500h-1.600v-4H5v4H3.400V10L1.800 8.600 1.400 11H.300l.700-4L3.500 6V3.200h6V6h1l1.400-2.300ZM5 4.700v1.500h3V4.700Z", "caravan");
+/** A boat with its load on a wave: they come by the river. */
+export const BoatGlyph = plateGlyph("M5 3h2.700v3H5ZM8.300 4.200H11V6H8.300ZM1 6.500h1.800l1 .800h8.400l1-.800H15l-1.700 4H2.700ZM1 12c1.200-.900 2.300-.900 3.500 0s2.300.900 3.500 0 2.300-.900 3.500 0 2.300.900 3.500 0v1.600c-1.200.900-2.300.900-3.500 0s-2.300-.900-3.500 0-2.300.900-3.500 0-2.300-.900-3.500 0Z", "boat");
+/** One step less, one step more. */
+export const LessGlyph = plateGlyph("M2.500 6.900h11v2.200h-11Z", "less");
+export const MoreGlyph = plateGlyph("M6.900 2.500h2.200v4.400h4.400v2.200H9.100v4.400H6.900V9.100H2.500V6.900h4.400Z", "more");

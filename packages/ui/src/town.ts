@@ -10,9 +10,10 @@ import type { TextKey } from "@rc/content";
 
 import type { GoalSample, ReasonLine, ShowMeTarget } from "./bridge";
 import type { KeepersSample } from "./keepers";
+import type { RequestsSample, TradeSample } from "./trade";
 
 /** The pages of the sheet, in their order. A page without a sample has no tab. */
-export const COUNCIL_PAGES = ["overview", "stores", "treasury", "hands", "care", "crown", "keepers", "order"] as const;
+export const COUNCIL_PAGES = ["overview", "stores", "treasury", "hands", "care", "crown", "keepers", "trade", "requests", "order"] as const;
 export type CouncilPage = (typeof COUNCIL_PAGES)[number];
 
 /** One step of the tax, with what the town would have by it as it stands today. */
@@ -59,6 +60,8 @@ export interface TreasurySample {
   readonly faults: readonly ReasonLine[];
   /** The purse stands under the Council's limit and pays a loan back: how much, and what waits until then. Null else. */
   readonly loan: ReasonLine | null;
+  /** What of the tax goes to the rest of the valley at the end of the year; null in a town that gives none. */
+  readonly share: ReasonLine | null;
   /** Where the nearest rings lie, while the month loses some or the purse is in debt; null when nothing is near. */
   readonly way: ReasonLine | null;
   /** This year's ledger so far: lines that are not zero, income above zero. */
@@ -345,6 +348,10 @@ export interface TownSample {
   readonly crown: CrownSample | null;
   /** Null in a mission without Keepers. */
   readonly keepers: KeepersSample | null;
+  /** Null in a mission without partner towns. */
+  readonly trade: TradeSample | null;
+  /** Null in a town that is never asked for anything. */
+  readonly requests: RequestsSample | null;
   /** Null while none is open. */
   readonly order: OrderSample | null;
   readonly wave: WaveSample | null;

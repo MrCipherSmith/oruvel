@@ -56,10 +56,18 @@ async function withKeeperTexts(content: ContentDb, own: TextCatalogues): Promise
   return { ru: { ...keeperTexts.ru, ...own.ru }, en: { ...keeperTexts.en, ...own.en } };
 }
 
+/** The same for partner towns, for neighbours who ask and for the valley's share (D_trade_pages). */
+async function withRouteTexts(content: ContentDb, id: string, own: TextCatalogues): Promise<TextCatalogues> {
+  const mission = content.missions.find((one) => one.id === id);
+  if (mission === undefined || (mission.trade === null && mission.requests === null && mission.valleySharePercent === 0)) return own;
+  const { routeTexts } = await import("@rc/content/routes");
+  return { ru: { ...routeTexts.ru, ...own.ru }, en: { ...routeTexts.en, ...own.en } };
+}
+
 async function filesOf(id: string): Promise<MissionFiles> {
   try {
     const [base, own, map] = await Promise.all([loadContentFor(id), loadTextsFor(id), mapOf(id)]);
-    const texts = await withKeeperTexts(base, own);
+    const texts = await withKeeperTexts(base, await withRouteTexts(base, id, own));
     const response = await fetch(map.layersUrl);
     if (!response.ok) throw new Error(`map layers: HTTP ${String(response.status)}`);
     return { base, texts, mapText: map.mapText, layers: new Uint8Array(await response.arrayBuffer()) };

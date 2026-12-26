@@ -9,6 +9,7 @@ import { batch, computed, signal } from "@preact/signals";
 import type { CalendarDef } from "@rc/content";
 
 import { openKeeper } from "./keepers";
+import { openPartner } from "./trade";
 import { councilPage, councilTabs, openKnot, town } from "./town";
 import { windowClass } from "./windowClass";
 
@@ -192,6 +193,7 @@ export function resetPanels(): void {
     councilPage.value = null;
     openKnot.value = null;
     openKeeper.value = null;
+    openPartner.value = null;
     statusNote.value = null;
     inspector.value = null;
     openCategory.value = null;

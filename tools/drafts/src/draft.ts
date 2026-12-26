@@ -69,7 +69,38 @@ function keepersTrial(): Draft {
   };
 }
 
+/**
+ * The trial of trade, requests and the share (D_trade_pages): mission 2's own town with two partners by land and one by river, neighbours
+ * who ask from the third year on, and two fifths of the tax for the valley. No folder, as above. `pnpm shot --valley` plays it, and
+ * `pnpm draft open --mission m91_neighbours` opens it. Its numbers are made for the walk and are nobody's balance.
+ */
+export const VALLEY_TRIAL = "m91_neighbours";
+function valleyTrial(): Draft {
+  const folder = resolve(DATA, "missions", STAND_IN);
+  const mission = readJson(resolve(folder, "mission.json"));
+  const text = (language: Language): TextCatalogue => readJson(resolve(SHARED, `text.${language}.json`)) as TextCatalogue;
+  const good = (id: string, price: number, quota: number): Json => ({ good: id, price, quota });
+  const request = (from: string, id: string, units: number, months: number, rings: number): Json => ({ from, good: id, units, months, rings, residents: 60 });
+  return {
+    id: VALLEY_TRIAL, folder, text: { ru: text("ru"), en: text("en") }, own: {} as OwnKinds,
+    mission: {
+      ...mission, id: VALLEY_TRIAL, allowedBuildings: [...(mission["allowedBuildings"] as string[]), "caravan_rest", "river_dock"],
+      treasury: { ...(mission["treasury"] as Json), valleySharePercent: 40 },
+      trade: {
+        routes: [
+          { partner: "karsh_heights", kind: "land", cost: 300, months: ["sprout", "stalk", "sickle", "thresh", "dust"], load: 60, stayDays: 6, sells: [good("dates", 9, 120)], buys: [good("barley", 3, 300), good("baskets", 6, 120)] },
+          { partner: "hollow_of_imrel", kind: "land", cost: 450, months: ["sprout", "sickle", "dust"], load: 60, stayDays: 6, sells: [good("dates", 8, 60)], buys: [good("pottery", 9, 120)] },
+          { partner: "upper_nabet", kind: "river", cost: 700, months: ["sprout", "sickle"], load: 150, stayDays: 6, sells: [good("barley", 5, 300)], buys: [good("pottery", 8, 120)] },
+        ],
+      },
+      requests: { fromYear: 3, askDays: 24, answerDays: 24, noticeMonth: "dust", rows: [request("tehal", "barley", 100, 8, 200)] },
+      goals: [{ kind: "population", atLeast: 5000 }],
+    },
+  };
+}
+
 export function readDraft(id: string): Draft {
+  if (id === VALLEY_TRIAL) return valleyTrial();
   if (id === KEEPERS_TRIAL) return keepersTrial();
   const folder = resolve(DRAFTS, id);
   if (!/^m\d{2}_[a-z0-9_]+$/.test(id) || !existsSync(resolve(folder, "mission.json"))) {

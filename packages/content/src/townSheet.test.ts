@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { textCatalogues } from "./index";
 import { keeperTexts } from "./keepersSet";
+import { routeTexts } from "./routesSet";
 import { compileTownSheet, loadTownSheet, rawTownSheet } from "./townSheet";
 
 const raw = rawTownSheet as Record<string, unknown> & { readonly advice: readonly Record<string, unknown>[] };
@@ -10,7 +11,7 @@ const withFirst = (patch: object): unknown => ({ ...raw, advice: [{ ...raw.advic
 describe("the tunables of the town's sheet", () => {
   it("compile, and every advice has its words in both languages", () => {
     const { advice } = loadTownSheet();
-    for (const words of [{ ...textCatalogues.ru, ...keeperTexts.ru }, { ...textCatalogues.en, ...keeperTexts.en }] as readonly Readonly<Record<string, string>>[]) for (const { id } of advice) expect(words[`council.advice.${id}`], id).toBeTruthy();
+    for (const words of [{ ...textCatalogues.ru, ...keeperTexts.ru, ...routeTexts.ru }, { ...textCatalogues.en, ...keeperTexts.en, ...routeTexts.en }] as readonly Readonly<Record<string, string>>[]) for (const { id } of advice) expect(words[`council.advice.${id}`], id).toBeTruthy();
   });
 
   it("put what costs the town something before what may wait", () => {

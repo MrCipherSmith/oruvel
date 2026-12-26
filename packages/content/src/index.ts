@@ -45,7 +45,7 @@ export type { FireCurve, LookCurve, RisingDef, TroubleLookDef } from "./troubleL
 export { compileOverview, loadOverview, rawOverview } from "./overview";
 export type { OverviewDef } from "./overview";
 export { ADVICE_FACTS, ADVICE_PAGES, compileTownSheet, loadTownSheet, rawTownSheet } from "./townSheet";
-export type { AdviceDef, AdviceFact, AdvicePage, TownSheetDef } from "./townSheet";
+export type { AdviceDef, AdviceFact, AdvicePage, TownSheetDef, TradeSheetDef } from "./townSheet";
 export { compileMessages, loadMessages, rawMessages } from "./messages";
 export type { MessageShows, MessageSubject, MessagesDef } from "./messages";
 export { HINT_CARDS, HINT_IDS, compileHints, loadHints, rawHints } from "./hints";

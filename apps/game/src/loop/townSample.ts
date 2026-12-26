@@ -25,6 +25,7 @@ import type { GoodPicture } from "./cityReadings";
 import { createKeepersReader } from "./townKeepers";
 import { createOverviewReader } from "./townOverview";
 import { createStoresReader, livedHomes } from "./townStores";
+import { createValleyReader } from "./townValley";
 
 const MOOD_MAX = 100;
 const clampMood = (sum: number): number => Math.min(MOOD_MAX, Math.max(0, sum));
@@ -54,6 +55,10 @@ export function createTownReader({ view, content, mission, picture }: TownReader
   const place = (slot: number): { showMe: ShowMeTarget } | Record<string, never> => (slot < 0 ? {} : { showMe: select(buildings.idAt(slot)) });
   const lived = (slot: number): boolean => kindAt(slot)?.role === "house" && (buildings.residents[slot] ?? 0) > 0;
   const nameOf = (index: number): TextKey => content.buildings[index]?.nameKey ?? "";
+
+  const tuning = loadTownSheet();
+  /** Trade, requests and the share (D_trade_pages): a file of its own. */
+  const valley = createValleyReader({ view, content, mission, picture, tuning: tuning.trade });
 
   // ---- The purse ----
   const treasury = (city: ReturnType<SimView["city"]>): TreasurySample | null => {
@@ -116,7 +121,7 @@ export function createTownReader({ view, content, mission, picture }: TownReader
         return { rings, cost, mood: clampMood(others + city.moodTax + wageMood(step, month.tax)), short: cost > able(month.tax) };
       }),
       perHands: labour.wageWorkers,
-      faults, loan, way,
+      faults, loan, way, share: valley.share(),
       year: ledger.lines.filter((line) => line.thisYear !== 0).map((line) => ({ key: line.line, amount: line.thisYear })),
       yearTotal: ledger.thisYearTotal,
       byTier: now.byTier.map((row) => ({ tierKey: housing.tiers[row.tier]?.nameKey ?? "", houses: row.houses, rings: Math.floor(row.taxThousandths / PARTS) })),
@@ -341,7 +346,6 @@ export function createTownReader({ view, content, mission, picture }: TownReader
   };
 
   // ---- The stores, and the overview of the town (D_stores_and_overview): files of their own ----
-  const tuning = loadTownSheet();
   const stores = createStoresReader({ view, content, mission, picture, tuning });
   const keepers = createKeepersReader(view, content, mission, picture);
   const overview = createOverviewReader({ view, content, mission, tuning });
@@ -349,7 +353,7 @@ export function createTownReader({ view, content, mission, picture }: TownReader
   return () => {
     const city = view.city();
     const homes = livedHomes(view, content);
-    const pages = { stores: stores(homes), treasury: treasury(city), hands: hands(), care: care(), crown: crown(), keepers: keepers(), order: order(), wave: wave() };
+    const pages = { stores: stores(homes), treasury: treasury(city), hands: hands(), care: care(), crown: crown(), keepers: keepers(), trade: valley.trade(), requests: valley.requests(), order: order(), wave: wave() };
     return { ...pages, overview: overview(pages, homes) };
   };
 }

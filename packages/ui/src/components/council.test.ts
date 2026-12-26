@@ -2,6 +2,7 @@
 // The town that pays its own way (mission 2; D_m2_panels): the strip, the sheet and its pages.
 import { textCatalogues } from "@rc/content";
 import { keeperTexts } from "@rc/content/keepers";
+import { routeTexts } from "@rc/content/routes";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -336,7 +337,7 @@ describe("health and safety", () => {
   });
 
   it("every page has its words, and so has the link to it from a building's panel", () => {
-    const words: Readonly<Record<string, string>> = { ...textCatalogues.ru, ...keeperTexts.ru };
+    const words: Readonly<Record<string, string>> = { ...textCatalogues.ru, ...keeperTexts.ru, ...routeTexts.ru };
     for (const name of COUNCIL_PAGES) for (const key of [`council.page.${name}`, `council.page.${name}.title`, `council.link.${name}`]) expect(words[key], key).toBeTruthy();
   });
 

@@ -64,6 +64,10 @@
 //                                   and on, the notice, a day that ties a cord and one that loosens it, a silent Keeper, the shrine's
 //                                   panel, the preview before building; starts its own development server (see keepers.ts);
 //                                   writes shots-out/keepers-*.png
+//   pnpm shot --valley              a trial town with partner towns, a neighbour who asks and the valley's share (no mission has them yet):
+//                                   the page of trade with a route opened and a rule set, the page of requests with an answer and a
+//                                   sending, the purse, the Herald, the Almanac; starts its own development server (see valley.ts);
+//                                   writes shots-out/valley-*.png
 //   pnpm shot --saves               the title, the saves screen and the menu of the game: a city is
 //                                   saved, changed, loaded, copied to a file and brought back, and
 //                                   its state hash compared each time (see saves.ts)
@@ -361,6 +365,12 @@ if (args.has("play")) {
   const problems = await runKeepersWalk();
   for (const problem of problems) console.log(`PROBLEM ${problem}`);
   console.log(problems.length === 0 ? "keepers checks: PASS" : "keepers checks: FAIL");
+  if (problems.length > 0) process.exitCode = 1;
+} else if (args.has("valley")) {
+  const { runValleyWalk } = await import("./valley.js");
+  const problems = await runValleyWalk();
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "valley checks: PASS" : "valley checks: FAIL");
   if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("far-guests")) {
   const { ensureWebBuild } = await import("./browser.js");

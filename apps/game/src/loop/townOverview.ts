@@ -43,13 +43,14 @@ export function createOverviewReader({ view, content, mission, tuning }: Overvie
   const factsOf = (pages: OtherPages): Readonly<Record<AdviceFact, Fact>> => {
     const { trouble } = view;
     const { food, goods } = pages.stores;
-    const { treasury, hands, care, crown, keepers, order, wave } = pages;
+    const { treasury, hands, care, crown, keepers, requests, order, wave } = pages;
     const famine = trouble.famineMonths;
     const short = famine > 0 || food.harvestTenths === null || food.state !== "short" ? 0 : food.harvestTenths - food.allTenths;
     const missing = treasury === null || treasury.loan !== null ? 0 : Math.max(treasury.unpaid, treasury.lastUnpaid);
     const unsent = order === null || order.taken === null ? 0 : Math.max(0, order.taken - order.sent);
     const slipping = crown?.strands.flatMap((strand) => strand.knots).filter((knot) => knot.state === "slipping") ?? [];
     const loosening = keepers?.keepers.filter((keeper) => keeper.outcome?.kind === "loosen" && keeper.daysLeft !== null && keeper.daysLeft <= (content.keepers?.offering.fixedDaysBefore ?? 0)) ?? [];
+    const request = requests?.open ?? null;
     const waiting = Math.max(0, ...goods.map((row) => row.waiting));
     const waited = goods.find((row) => row.waiting === waiting);
     const lack = wave === null ? 0 : Math.max(0, wave.families - wave.places);
@@ -69,6 +70,8 @@ export function createOverviewReader({ view, content, mission, tuning }: Overvie
       cordsLoosening: { value: loosening.length, params: { keeper: { key: loosening[0]?.nameKey ?? "" }, days: { key: "guide.span.days", count: loosening[0]?.daysLeft ?? 0 } } },
       orderAsked: { value: order !== null && order.taken === null ? 1 : 0, params: { units: order?.asked ?? 0 } },
       orderUnsent: { value: order !== null && order.daysLeft <= tuning.orderPressingDays ? unsent : 0, params: { units: unsent, days: { key: "guide.span.days", count: order?.daysLeft ?? 0 } } },
+      requestAsked: { value: request?.taken === false ? 1 : 0, params: { place: { key: request?.fromKey ?? "" } } },
+      requestUnsent: { value: request?.taken === true && request.daysLeft <= tuning.orderPressingDays ? request.units - request.sent : 0, params: { place: { key: request?.fromKey ?? "" }, units: (request?.units ?? 0) - (request?.sent ?? 0), days: { key: "guide.span.days", count: request?.daysLeft ?? 0 } } },
       familiesWithoutPlace: { value: lack },
       homesWaiting: { value: waiting, params: { homes: waiting, good: { key: waited?.nameKey ?? "" } } },
       vacantPlaces: { value: hands.manyVacant ? hands.vacant : 0 },

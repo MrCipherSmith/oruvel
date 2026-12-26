@@ -15,6 +15,7 @@ import type { BookEntry, BookFigure, BookLine, BookSample, BookSection, TextPara
 
 import { stepParams, stepWord, type StepTerms } from "../guide/councilSteps";
 import { HEALTH_PARTS, partPoints } from "./careFacts";
+import { placeKey } from "../loop/townValley";
 import { boonLine, boonsHere } from "./keeperFacts";
 import type { KeyListRow } from "../input/keyList";
 
@@ -261,6 +262,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     }
     const own = townLines(kind);
     if (own !== null) return own;
+    if (kind.storage !== null && kind.storage.trades !== null) return [line(`book.building.tradePost.1.${kind.storage.trades}`), line("book.building.tradePost.2"), line("book.building.tradePost.3")];
     if (kind.storage !== null) {
       return [line("book.building.store.1"), line("book.building.store.2"), line("book.building.store.3", { crew: workers(crewOf(kind)) })];
     }
@@ -292,7 +294,7 @@ export function buildBook(inputs: BookInputs): BookSample {
             : content.townRisk !== null && kind.service === content.town.healService ? ["care.health", "buildings.services"]
           : kind.role === "service_post" ? ["buildings.services", "goals.crown"] : ["buildings.crafts", "houses.sectors"];
   const buildingSee = (kind: BuildingKindDef): string[] =>
-    townSee(kind) ?? (kind.role === "house" ? ["houses.steps", "houses.needs"]
+    kind.storage !== null && kind.storage.trades !== null ? (mission.trade === null ? [] : ["trade.routes"]) : townSee(kind) ?? (kind.role === "house" ? ["houses.steps", "houses.needs"]
       : kind.water !== null ? ["houses.needs"]
         : kind.plot !== null ? ["river.plots", "river.silt"]
           : kind.storage !== null || kind.vendor !== null ? ["food.chain", "houses.hands"]
@@ -434,6 +436,15 @@ export function buildBook(inputs: BookInputs): BookSample {
         speed,
       ],
       see: [buildingEntryId(kind), ...buildingSee(kind)],
+    });
+  }
+  // Who comes from a partner town by road (D_seen_routes). Nobody is seen on a boat, so there is no entry for one.
+  for (const kind of kinds) {
+    const caller = kind.storage?.trades === "land" ? walkerKind(kind.storage.callerWalker) : undefined;
+    if (caller === undefined) continue;
+    people.push({
+      id: `people.${caller.id}`, titleKey: caller.nameKey, ...person(caller.id),
+      lines: [line("book.people.routeLeader.1"), line("book.people.routeLeader.2", { home: name(kind.nameKey) })], figures: [speed], see: mission.trade === null ? [buildingEntryId(kind)] : ["trade.routes", buildingEntryId(kind)],
     });
   }
   const arriving = walkerKind(housing.migrationArriveWalker);
@@ -1014,6 +1025,39 @@ export function buildBook(inputs: BookInputs): BookSample {
     }, ...crown],
   };
 
+  // ---- partner towns, neighbours who ask, and the valley's share, in a mission that has them (D_trade_pages)
+  const { trade, requests, valleySharePercent } = mission;
+  const months12 = (indices: readonly number[]): TextParams => ({ first: monthName(indices[0] ?? -1), last: monthName(indices[indices.length - 1] ?? -1), visits: indices.length });
+  const valley: BookEntry[] = [
+    ...(trade === null ? [] : [{
+      id: "trade.routes", titleKey: "book.trade.routes", picture: null, sign: "guests" as const,
+      lines: [line("book.trade.routes.1"), line("book.trade.routes.2"), line("book.trade.routes.3"), line("book.trade.routes.4"), line("book.trade.routes.5")],
+      figures: trade.routes.map((route) => plain(placeKey(route.partner), rings(route.cost))),
+      see: trade.routes.map((route) => `trade.${route.partner}`),
+    }, ...trade.routes.map((route): BookEntry => ({
+      id: `trade.${route.partner}`, titleKey: placeKey(route.partner), picture: null, sign: "map",
+      lines: [line(`book.trade.partner.${route.kind}`), line("book.trade.partner.months", months12(route.months)), line("book.trade.partner.load", { load: route.load })],
+      figures: [
+        plain("book.fig.trade.cost", rings(route.cost)),
+        ...(["buys", "sells"] as const).flatMap((side) => route[side].map((row) => figure(`book.fig.trade.${side}`, "book.val.trade", { rings: rings(row.price), quota: row.quota }, { good: goodName(row.good) }))),
+      ],
+      see: ["trade.routes", ...kinds.filter((kind) => kind.storage?.trades === route.kind).map(buildingEntryId)],
+    }))]),
+    ...(requests === null ? [] : [{
+      id: "trade.requests", titleKey: "book.trade.requests", picture: null, sign: "question" as const,
+      lines: [line("book.trade.requests.1"), line("book.trade.requests.2", { days: days(requests.answerDays) }), line("book.trade.requests.3"), line("book.trade.requests.4"), line("book.trade.requests.5")],
+      figures: requests.rows.map((row) => figure(placeKey(row.from), "book.val.request", { good: goodName(row.good), units: row.units, months: months(row.months) })),
+      see: trade === null ? [] : ["trade.routes"],
+    }]),
+    ...(valleySharePercent === 0 ? [] : [{
+      id: "trade.share", titleKey: "book.trade.share", picture: null, sign: "rings" as const,
+      lines: [line("book.trade.share.1", { percent: valleySharePercent }), line("book.trade.share.2"), line("book.trade.share.3")],
+      figures: [figure("book.fig.trade.share", "book.val.percent", { percent: valleySharePercent })],
+      see: content.town === null ? [] : ["treasury.tax"],
+    }]),
+  ];
+  const valleySection: BookSection[] = valley.length === 0 ? [] : [{ id: "trade", titleKey: "book.section.trade", noteKey: "book.section.trade.note", entries: valley }];
+
   // ---- the Keepers, in a mission that has some (D_keepers_page)
   const { keepers: honoured } = content;
   const arrived = honoured === null ? [] : mission.keepers.flatMap((index) => honoured.keepers[index] ?? []);
@@ -1129,7 +1173,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     sections: [
       start, buildings,
       { id: "people", titleKey: "book.section.people", noteKey: "book.section.people.note", entries: people },
-      houses, river, food, fire, ...care, treasury, ...keepers, goals,
+      houses, river, food, fire, ...care, treasury, ...valleySection, ...keepers, goals,
     ],
   };
 }

@@ -63,7 +63,7 @@
 // harvestStuck, harvestUnderWater, stallEmpty, storeFull, fire.risk, fire.burning,
 // fire.rubble, town.famine, town.thirst, town.few, fundsLow, fundsDebt, storesEmpty, housingFull, goal.lost.<n>,
 // caravan.here, guests.here, council.question.asked, families.offer; and those of townCards.ts ("own."), careCards.ts ("care.") and
-// keeperCards.ts ("keeper.").
+// keeperCards.ts ("keeper."), and valleyCards.ts ("route.", "request.", "share.").
 // They are what the Herald's log has under "now", so whatever goes on after its card has gone belongs here.
 //
 // The trouble of the whole town (decision D_town_lost). The core counts famine and thirst at
@@ -108,6 +108,7 @@ import { createCareCards } from "./careCards";
 import { familyEvents, familyOffer } from "./familyCards";
 import type { HeraldMessage, HeraldPlace, StandingState } from "./herald";
 import { createKeeperCards } from "./keeperCards";
+import { createValleyCards } from "./valleyCards";
 import { createTownCards } from "./townCards";
 import { WATCH_TUNABLES, type WatchTunables } from "./tunables";
 
@@ -206,6 +207,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
   const care = createCareCards(view, content, placeOf);
   /** And of the Keepers (D_keepers_page). */
   const keepers = createKeeperCards(view, content);
+  /** And of trade, of what neighbours ask for and of the valley's share (D_trade_pages). */
+  const valley = createValleyCards(view, content, tunables.orderLastDays);
   const withPlace = (message: HeraldMessage, place: HeraldPlace | undefined): HeraldMessage => (place === undefined ? message : { ...message, place });
   const nameOf = (kindIndex: number): TextParams => ({ building: { key: content.buildings[kindIndex]?.nameKey ?? "" } });
   const isRubble = (slot: number): boolean => buildings.ruin[slot] === RUIN_RUBBLE;
@@ -696,7 +699,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           own?.removed(event.id);
           break;
         default:
-          out.push(...(own?.events(event) ?? []), ...signedCare(care?.events(event) ?? []), ...familyEvents(event, placeOfId), ...(keepers?.events(event) ?? []));
+          out.push(...(own?.events(event) ?? []), ...signedCare(care?.events(event) ?? []), ...familyEvents(event, placeOfId), ...(keepers?.events(event) ?? []), ...(valley?.events(event) ?? []));
           if (event.kind === "familiesBegan") ended.push("families.offer");
           ended.push(...(care?.over() ?? []));
       }
@@ -909,7 +912,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         found.set(message.topic, known === undefined ? { count: 1, place: message.place ?? placeOf(slot) } : { ...known, count: known.count + 1 });
       }
     }
-    for (const { topic, ...state } of [...(own?.standing() ?? []), ...(care?.standing() ?? []), ...(keepers?.standing() ?? [])]) found.set(topic, state);
+    for (const { topic, ...state } of [...(own?.standing() ?? []), ...(care?.standing() ?? []), ...(keepers?.standing() ?? []), ...(valley?.standing() ?? [])]) found.set(topic, state);
     const one = (topic: string, state: Partial<StandingState> = {}): void => void found.set(topic, { count: 1, ...state });
     if (food === 0 && stores > 0 && city.population > 0) one("storesEmpty");
     if (isHousingFull(city)) one("housingFull");
@@ -1025,7 +1028,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       if (message !== null) out.push(message);
     }
 
-    out.push(...(own?.look(day) ?? []), ...(keepers?.look() ?? []));
+    out.push(...(own?.look(day) ?? []), ...(keepers?.look() ?? []), ...(valley?.look() ?? []));
     const offer = !opened && !memory.offered ? familyOffer(view, view.families()) : null;
     if (offer !== null) {
       memory.offered = true;

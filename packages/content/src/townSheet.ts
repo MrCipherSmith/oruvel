@@ -7,13 +7,13 @@ import { asArray, asInt, asObject, ContentError, rejectUnknownKeys, requireNote 
 
 /** The numbers the shell reads from the town for the advice (apps/game/src/loop/townOverview.ts). 0 means "nothing of it". */
 export const ADVICE_FACTS = [
-  "famine", "thirst", "foodShortTenths", "wagesMissing", "hallIdle", "unhappyMonths", "sickHomes", "healthLowMonths", "knotsSlipping", "cordsLoosening", "orderAsked", "orderUnsent",
+  "famine", "thirst", "foodShortTenths", "wagesMissing", "hallIdle", "unhappyMonths", "sickHomes", "healthLowMonths", "knotsSlipping", "cordsLoosening", "orderAsked", "orderUnsent", "requestAsked", "requestUnsent",
   "familiesWithoutPlace", "homesWaiting", "vacantPlaces", "idleHands", "wornBuildings",
 ] as const;
 export type AdviceFact = (typeof ADVICE_FACTS)[number];
 
 /** The pages an advice may lead to. */
-export const ADVICE_PAGES = ["stores", "treasury", "hands", "care", "crown", "keepers", "order"] as const;
+export const ADVICE_PAGES = ["stores", "treasury", "hands", "care", "crown", "keepers", "requests", "order"] as const;
 export type AdvicePage = (typeof ADVICE_PAGES)[number];
 
 export interface AdviceDef {
@@ -37,6 +37,14 @@ export interface KeeperSheetDef {
   readonly stepWages: number;
 }
 
+/** How the rules of trade are set on their page (D_trade_pages). */
+export interface TradeSheetDef {
+  /** Units by which one press changes a rule. */
+  readonly step: number;
+  /** The number a rule to buy starts with, and the least a rule to sell starts with. */
+  readonly first: number;
+}
+
 export interface TownSheetDef {
   /** Lines of advice shown at once. */
   readonly adviceMost: number;
@@ -47,6 +55,7 @@ export interface TownSheetDef {
   /** Days before its end from which an order that is not sent is urgent. */
   readonly orderPressingDays: number;
   readonly keepers: KeeperSheetDef;
+  readonly trade: TradeSheetDef;
   /** The most urgent first. */
   readonly advice: readonly AdviceDef[];
 }
@@ -61,7 +70,7 @@ export function compileTownSheet(value: unknown): TownSheetDef {
   const path = "town-sheet";
   const doc = asObject(value, path);
   requireNote(doc, path);
-  rejectUnknownKeys(doc, path, ["_note", "adviceMost", "harvestSpareTenths", "trendUnits", "orderPressingDays", "keepers", "advice"]);
+  rejectUnknownKeys(doc, path, ["_note", "adviceMost", "harvestSpareTenths", "trendUnits", "orderPressingDays", "keepers", "trade", "advice"]);
   const advice = asArray(doc["advice"], `${path}.advice`, 1).map((entry, i): AdviceDef => {
     const at = `${path}.advice[${String(i)}]`;
     const row = asObject(entry, at);
@@ -77,7 +86,10 @@ export function compileTownSheet(value: unknown): TownSheetDef {
   const keepers = asObject(doc["keepers"], `${path}.keepers`);
   rejectUnknownKeys(keepers, `${path}.keepers`, ["handsWarnDays", "stepResidents", "stepPrices", "stepWages"]);
   const ofKeepers = (key: keyof KeeperSheetDef, most: number): number => asInt(keepers[key], `${path}.keepers.${key}`, 0, most);
+  const trade = asObject(doc["trade"], `${path}.trade`);
+  rejectUnknownKeys(trade, `${path}.trade`, ["step", "first"]);
   return {
+    trade: { step: asInt(trade["step"], `${path}.trade.step`, 1, 1000), first: asInt(trade["first"], `${path}.trade.first`, 1, 10000) },
     keepers: { handsWarnDays: ofKeepers("handsWarnDays", 240), stepResidents: ofKeepers("stepResidents", 10000), stepPrices: ofKeepers("stepPrices", 100), stepWages: ofKeepers("stepWages", 100) },
     adviceMost: asInt(doc["adviceMost"], `${path}.adviceMost`, 1, 5), harvestSpareTenths: asInt(doc["harvestSpareTenths"], `${path}.harvestSpareTenths`, 0, 100),
     trendUnits: asInt(doc["trendUnits"], `${path}.trendUnits`, 0, 100), orderPressingDays: asInt(doc["orderPressingDays"], `${path}.orderPressingDays`, 0, 240), advice,
