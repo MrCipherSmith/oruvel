@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "tutor_porch",
+  "category": "buildings",
+  "footprint": [2, 2],
+  "note": "Tutor's porch (PRD 8.3, mission 3). A raised, lime-washed porch, open to the front, under an indigo awning: a cord rack with knotted lines stands at the front and low mats lie beside it. Silhouette cues: the indigo awning (learning) and the pale columns; the rack of cords is where the valley keeps its records.",
+  "attach": {
+    "door": [-0.3, 0, 1]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 1.9, "d": 1.9, "h": 0.04}, "slots": {"side": "mud_brick_dark", "top": "packed_earth"}, "note": "yard"},
+    {"part": "block", "at": [0, 0.04, -0.3], "params": {"w": 1.7, "d": 1.16, "h": 0.12}, "slots": {"side": "chalkstone_shade", "top": "chalkstone_pale"}, "note": "raised floor"},
+    {"part": "battered_wall", "at": [0, 0.16, -0.74], "params": {"w": 1.62, "d": 0.26, "h": 0.86}, "slots": {"wall": "lime_wash"}, "note": "back wall"},
+    {"part": "battered_wall", "at": [-0.68, 0.16, -0.36], "params": {"w": 0.24, "d": 0.6, "h": 0.86}, "slots": {"wall": "lime_wash"}, "note": "side wall"},
+    {"part": "flat_roof", "at": [-0.02, 1.02, -0.52], "params": {"w": 1.56, "d": 0.62}, "slots": {"roof": "lime_wash_shade", "parapet": "lime_wash"}},
+    {"part": "column", "at": [-0.7, 0.16, 0.16], "params": {"r": 0.06, "h": 0.82, "segs": 6}},
+    {"part": "column", "at": [0.02, 0.16, 0.16], "params": {"r": 0.06, "h": 0.82, "segs": 6}},
+    {"part": "column", "at": [0.72, 0.16, 0.16], "params": {"r": 0.06, "h": 0.82, "segs": 6}},
+    {"part": "awning", "at": [0, 0.16, -0.1], "params": {"w": 1.62, "d": 0.5, "h": 0.96, "drop": 0.2, "stripes": 5, "poles": 0}, "slots": {"cloth": "accent_indigo", "stripe": "linen_undyed"}, "note": "awning over the porch"},
+    {"part": "cord_rack", "at": [0.42, 0.04, 0.5], "params": {"w": 0.8, "h": 0.62, "cords": 6, "len": 0.42, "knots": 2, "knot": 0.05, "cord": 0.04}, "slots": {"alt": "accent_indigo"}, "note": "learning cords"},
+    {"part": "block", "at": [-0.66, 0.04, 0.52], "params": {"w": 0.3, "d": 0.26, "h": 0.05}, "slots": {"side": "reed_dark", "top": "reed_dry"}, "note": "mat"},
+    {"part": "block", "at": [-0.28, 0.04, 0.62], "params": {"w": 0.3, "d": 0.26, "h": 0.05}, "slots": {"side": "reed_dark", "top": "reed_dry"}, "note": "mat"},
+    {"part": "block", "at": [-0.62, 0.04, 0.8], "params": {"w": 0.3, "d": 0.26, "h": 0.05}, "slots": {"side": "reed_dark", "top": "reed_dry"}, "note": "mat"},
+    {"part": "block", "at": [-0.3, 0.04, 0.36], "params": {"w": 0.44, "d": 0.16, "h": 0.07}, "slots": {"side": "chalkstone_shade", "top": "chalkstone_pale"}, "note": "step"},
+    {"part": "storage_jar", "at": [0.8, 0.04, 0.78], "params": {"r": 0.1, "h": 0.24, "segs": 6}}
+  ]
+}

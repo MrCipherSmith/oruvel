@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "id": "works_lodge",
+  "category": "buildings",
+  "footprint": [4, 3],
+  "note": "Works lodge (PRD 8.3, mission 3; home of the crews that build monuments). A long low hall with three doors, one for each crew, and three pennants of three trades before them: brown for earth, copper green for lifting, white for finishing. Sledge, rollers, ladders and baskets of tools lie in the yard. Silhouette cues: three doors and three flags in a row.",
+  "attach": {
+    "door": [0, 0, 1.5]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 3.9, "d": 2.9, "h": 0.04}, "slots": {"side": "mud_brick_dark", "top": "packed_earth"}, "note": "yard"},
+    {"part": "battered_wall", "at": [0, 0.04, -0.75], "params": {"w": 3.5, "d": 1.1, "h": 0.78}, "note": "long hall"},
+    {"part": "flat_roof", "at": [0, 0.82, -0.75], "params": {"w": 3.44, "d": 1.04}},
+    {"part": "battered_wall", "at": [0, 0.88, -0.85], "params": {"w": 0.96, "d": 0.8, "h": 0.5}, "note": "overseer's room"},
+    {"part": "flat_roof", "at": [0, 1.38, -0.85], "params": {"w": 0.92, "d": 0.76}, "slots": {"parapet": "lime_wash"}},
+    {"part": "doorway", "at": [-1.15, 0.04, -0.19], "params": {"w": 0.34, "h": 0.5, "depth": 0.08, "frame": 0.07}, "slots": {"frame": "lime_wash"}, "note": "a crew's door"},
+    {"part": "doorway", "at": [0, 0.04, -0.19], "params": {"w": 0.34, "h": 0.5, "depth": 0.08, "frame": 0.07}, "slots": {"frame": "lime_wash"}, "note": "a crew's door"},
+    {"part": "doorway", "at": [1.15, 0.04, -0.19], "params": {"w": 0.34, "h": 0.5, "depth": 0.08, "frame": 0.07}, "slots": {"frame": "lime_wash"}, "note": "a crew's door"},
+    {"part": "pennant", "at": [-0.73, 0.04, 0.02], "params": {"h": 1.5, "w": 0.24, "len": 0.62}, "slots": {"cloth": "rock_umber"}, "note": "crew of earth"},
+    {"part": "pennant", "at": [0.42, 0.04, 0.02], "params": {"h": 1.5, "w": 0.24, "len": 0.62}, "slots": {"cloth": "accent_copper_green"}, "note": "crew of lifting"},
+    {"part": "pennant", "at": [1.5699999999999998, 0.04, 0.02], "params": {"h": 1.5, "w": 0.24, "len": 0.62}, "slots": {"cloth": "accent_white"}, "note": "crew of finishing"},
+    {"part": "block", "at": [-1.1, 0.1, 0.85], "params": {"w": 1.1, "d": 0.56, "h": 0.08}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "note": "sledge"},
+    {"part": "block", "at": [-1.1, 0.04, 0.65], "params": {"w": 1.2, "d": 0.08, "h": 0.06}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "runner"},
+    {"part": "block", "at": [-1.1, 0.04, 1.05], "params": {"w": 1.2, "d": 0.08, "h": 0.06}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "runner"},
+    {"part": "block_stack", "at": [-1.1, 0.18, 0.85], "params": {"nx": 2, "nz": 1, "layers": 1, "bw": 0.36, "bd": 0.4, "bh": 0.24, "gap": 0.05, "missing": 0}, "note": "blocks on the sledge"},
+    {"part": "basket", "at": [0.3, 0.04, 0.8], "params": {"r": 0.15, "h": 0.18, "segs": 6}, "slots": {"load": "soil_wet"}, "note": "baskets of earth and tools"},
+    {"part": "basket", "at": [0.62, 0.04, 0.98], "params": {"r": 0.15, "h": 0.18, "segs": 6}, "slots": {"load": "soil_wet"}, "note": "baskets of earth and tools"},
+    {"part": "basket", "at": [0.3, 0.04, 1.14], "params": {"r": 0.15, "h": 0.18, "segs": 6}, "slots": {"load": "copper_metal"}, "note": "baskets of earth and tools"},
+    {"part": "ladder", "at": [1.5, 0.04, -0.05], "rotY": 90, "params": {"w": 0.26, "h": 0.9, "run": 0.25, "rungs": 5}, "note": "ladder to the roof"},
+    {"part": "reed_stack", "at": [1.35, 0.04, 0.95], "params": {"len": 1.0, "r": 0.09, "base": 3, "layers": 2}, "slots": {"reed": "wood_warm", "alt": "wood_dark", "band": "reed_dry", "end": "linen_undyed"}, "note": "scaffold poles"},
+    {"part": "storage_jar", "at": [-1.75, 0.04, 0.2], "params": {"r": 0.12, "h": 0.3, "segs": 6}},
+    {"part": "storage_jar", "at": [-1.75, 0.04, -0.02], "params": {"r": 0.12, "h": 0.3, "segs": 6}}
+  ]
+}
