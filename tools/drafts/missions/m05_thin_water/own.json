@@ -1,5 +1,5 @@
 {
-  "_note": "Two things of this mission's own. sesame_bed: a stand-in producer, because a flood plot of today grows only its kind's first crop (barley) and the oil press needs sesame; 6 tiles, 4 hands, 32 rings, 48 sesame a year at full staff, less than half a press; it stands at the edge of the plain or a marsh. changes.carrier_station: the river may be 10 tiles away instead of 6, because the plain here is 17 tiles wide and the station would otherwise stand among the fields' edge only at the bend; see core-needs.md, section 11. The reasons stand in reasons.md.",
+  "_note": "Three things of this mission's own. sesame_bed: a stand-in producer, because a flood plot of today grows only its kind's first crop (barley) and the oil press needs sesame; 6 tiles, 4 hands, 32 rings, 48 sesame a year at full staff, less than half a press; it stands at the edge of the plain or a marsh. changes.carrier_station: the river may be 10 tiles away instead of 6, because the plain here is 17 tiles wide and the station would otherwise stand among the fields' edge only at the bend; see core-needs.md, section 11. changes.date_grove: the grove by its real rule (FR-FARM-05) in place of the shared stand-in that bears at once: 36 dates a year from its third year on, one hand while it is young, and only where groundwater lies; months, age and hands are those of core-needs.md, section 1, the month of the picking is the PRD's. The reasons stand in reasons.md.",
   "buildings": [
     {
       "id": "sesame_bed",
@@ -56,9 +56,61 @@
         ],
         "distance": 10
       }
+    },
+    "date_grove": {
+      "needsGroundwater": true,
+      "producer": {
+        "recipes": [
+          {
+            "cycleDays": 240,
+            "inputs": [],
+            "output": {
+              "good": "dates",
+              "units": 36
+            }
+          }
+        ],
+        "inputRoom": 0,
+        "outputRoom": 72,
+        "carter": "carter",
+        "carters": 1,
+        "grove": {
+          "growsInMonth": "mudfoot",
+          "fullYearMonths": 8,
+          "bearsFromAge": 2,
+          "picksInMonth": "sickle",
+          "youngWorkers": 1
+        }
+      }
     }
   },
-  "models": {},
+  "models": {
+    "date_grove": {
+      "stages": [
+        "buildings/date_grove_young",
+        "buildings/date_grove_grown",
+        "buildings/date_grove_bearing"
+      ],
+      "byAge": true
+    },
+    "drying_floor": {
+      "stages": [
+        "buildings/drying_floor_idle",
+        "buildings/drying_floor_working"
+      ],
+      "byHands": true
+    },
+    "story_court": {
+      "stages": [
+        "buildings/story_court_idle",
+        "buildings/story_court_working"
+      ],
+      "byHands": true
+    },
+    "pool": [
+      "buildings/pool"
+    ]
+  },
   "accepted": {
     "A7": "meant: the fields of this mission never feed the town. The line counts plots only; jetties, groves and bought grain bring the rest, and the nine hundred in store are filled over several years, not in one (reasons.md, section 4)"
   }

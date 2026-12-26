@@ -1,45 +1,48 @@
 # What Orrin Marsh needs from the core
 
+**Who builds what (2026-12-26).** With mission 3: gathering silt, the working months of a kind (`producer.months`, for part 2 as well), the crop of a plot, the scripted flood on which part 5
+is laid. With mission 4: trade routes with fixed months, a quota for this year and next and a cap for a visit (part 6), requests, the valley's share (part 9). Here: part 1, spreading silt, `holdBack`, and part 5 on top of
+mission 3's script.
+
 For the builder of the rules. Each part gives the rule with its values, what is saved, what is refused or said, and acceptance tests.
 **Known** = the requirement is in `prd.md` and its numbers are taken from there; **new** = proposed here, to be added to the PRD first.
 All numbers are tunables. "Must" = without it the mission is not the mission of the brief. "Can wait" = the draft shows how to do without.
 
 | | Rule | Known or new | Need |
 |---|---|---|---|
-| 1 | Groves that mature | bearing after two years known (8.3); looks, count and pruning of rules new | must |
+| 1 | Groves that mature | FR-FARM-05 | **built** |
 | 2 | The dry season of the drying floor | known (FR-FARM-10, FR-PROD-06) | must |
 | 3 | Gathering and spreading silt | known (FR-FLOD-09, FR-FARM-08, FR-FARM-09) | must |
 | 4 | Store policies | known (FR-STOR-02, -03); interplay with buyers new | must |
 | 5 | The pair of thin years and the halved quota | the turn known (PRD 8.7), its schedule and guards new | must |
 | 6 | The neighbour who sells grain | known (FR-TRAD-01 to -08); two fixed months new | must |
-| 7 | Months of food, and early signs | page known (FR-STOR-05); signs new | must |
+| 7 | Months of food, and early signs | page **built** (FR-STOR-05); signs new | must |
 | 8 | Nehiru | known (FR-RELG-01 to -09, -12); emblem new | must for the real goals |
 | 9 | The lower valley share | known (FR-ECON-08); 25 % new | can wait |
 | 10 | Goals: tier *or better*, a knot, Memory | known (FR-MISS-03) | must for the real goals |
 | 11 | Small faults and gaps found on the way | new | can wait, one of them soon |
 
-## 1. Groves that mature (must)
+## 1. Groves that mature (**built**)
 
-**Rule.** A `date_grove` has an age in whole years. It is planted at age 0, and on the first day of Mudfoot its age rises by one if it stood through at least
-`grove.fullYearMonths` = 8 months of the year before. It gives dates only from age `grove.bearsFromAge` = 2, once a year, in Thresh:
-`grove.unitsPerYear` = 36, scaled by the mean of its staffing over the year. A young grove (age 0 and 1) needs `grove.youngWorkers` = 1 hand, a bearing one 3. Its yield never depends on the flood. A grove may stand only
-on ground with groundwater (`site`: groundwater under all six tiles), which is what the belts of this map are for.
+In the core since this branch: `producer.grove` in a kind's sheet (`packages/content/src/schema/town.ts`, `GroveDef`), the rule in
+`packages/sim-core/src/systems/goods/grove.ts`, its tests in `tests/scenarios/groves.test.ts`. This draft's values stand in `own.json`,
+`changes.date_grove`; the shared stand-in of the other drafts is as it was.
 
-**Look.** Three states of the model: `young` (age 0), `grown` (age 1), `bearing` (age 2 and later, with fruit from Stalk to Thresh; `grown` otherwise).
+**Rule.** A grove is a year older on the first day of Mudfoot if it has stood for 8 months by then. From age 2 it gives 36 dates once a year, times the share of the full crew it had
+over the year. It asks for 1 hand while it is young and for 3 once it bears, and the flood has no part in it. It stands only where groundwater lies under all six tiles.
 
-**State.** Per building one small integer `age` (0 to 2, it stops at 2) and the months stood this year (0 to 10); the running sum of staff-days. Old saves: every grove is read as age 2.
+**What differs from the first text of this section**
+- **Picked in Sickle, not in Thresh.** The PRD (FR-FARM-05) says Sickle, and it stands above this draft. The month is data (`picksInMonth`).
+- **No saved state.** The age follows from the day the grove was planted, and the year's work uses a number that every producer has. So there is no new save version. A grove that burnt
+  down and was rebuilt is young again.
+- **The hand of a young grove counts as a full crew**, so the first picking is a whole one.
+- **No wear.** A grove has no walls, like a plot or a garden. In the first picture the sign "the walls are cracked" hung over the palms. It can still burn.
+- **All of a year's fruit is carted**, also the last basket; without a store it waits in the grove and nothing is lost.
 
-**Says.** Inspector: "Bears in Thresh of year N". Refusal: `reject.site.noGroundwater`, "Roots will not find water here", with the groundwater lens as its "show me".
-Demolishing one of age 1 or 2 asks once: it says how many years go with it.
+**Shown.** The panel names the month and year of the first picking, later of the next one, and the share of the year's care that is done. The model is young, grown, or full of fruit from Ear to the picking.
+The Almanac has a page for it.
 
-**Tests**
-- Given a grove planted in Mudfoot of year 2, when Thresh of year 2 and of year 3 pass, then it has given nothing; when Thresh of year 4 passes with full staff, then 36 dates stand in it.
-- Given one planted in Ear of year 2 (two months stood), when Mudfoot of year 3 comes, then its age is still 0.
-- Given a bearing grove, when the flood is Meagre, then its yield is the same as in a Wild year.
-- Given half its hands all year, then it gives 18.
-- Given a save from before the rule, when it is loaded, then all groves bear and the state hash of a second load is the same.
-
-*Without it:* the draft's stand-in gives 34 a year from the first year. It hides the lesson "plant before there is a reason".
+**Not built.** The question before a young grove is pulled down.
 
 ## 2. The dry season (must)
 
@@ -158,24 +161,21 @@ as in FR-TRAD-04; a line under it says what the next boat would bring and cost.
 
 *Without it:* the draft uses the caravan block of mission 2 with a load of grain. It asks for a pack-animal yard at a granary, is limited by the rings in the purse, and knows no order in advance.
 
-## 7. Months of food, and early signs (must)
+## 7. Months of food, and early signs (the count is **built**, the signs are not)
 
-**Rule.** `foodMonths` = food in stores, stalls, larders and on the road, over what the town eats in a month; `monthsToHarvest` = months to the end of the next Sickle. The core already counts nearly this for the caravan's "until the harvest" button (`foodLacked`). It should become one public answer, with its parts.
+The Stores page of the town's sheet has answered this since `D_stores_and_overview`, which this draft did not know: food in the granaries, the same with stalls and
+larders, the time to the harvest, and one sentence that says whether it lasts. Nothing more is needed in the core.
+
+What is left belongs to the mission and comes when it joins the game:
 
 | Sign | When | Where |
 |---|---|---|
-| Stores page: a bar of months with the mark of the next harvest | always | page, and the food figure at the top |
-| talk in the yards, `herald.orrin.larder` | `foodMonths` below `monthsToHarvest`, once a year | Herald |
-| fewer sacks before the granary, in quarters | by fill | model |
-| paler plots | tiles the water missed, from Mudfoot | the field itself |
+| talk in the yards, `herald.orrin.larder` | food runs out before the harvest, once a year | Herald |
 | the count, `count.orrin.shortStore` | in Dust, if both fish and stores do not reach | Herald |
 
 **State.** One "said this year" flag per line.
 
-**Tests**
-- Given 1,000 residents and 400 units everywhere, then `foodMonths` is 4.
-- Given that in Dust with 8 months to the harvest, then the page shows 4 months short and the line comes once, not again in Firstwater.
-- Given a harvest standing on the plots as cut grain, then it is counted.
+**Test.** Given food for 4 months in Dust and 8 months to the harvest, then the line comes once, and not again in Firstwater.
 
 ## 8. Nehiru (must for the real goals)
 
