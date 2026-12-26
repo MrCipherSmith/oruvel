@@ -290,6 +290,20 @@ describe("save fixtures", () => {
     expect(view.mission.status).toBe("governing");
   });
 
+  it("the town of mission 3 uses what version 20 added: three crops, a lodge with crews on the road, and the second stage of a stair", async () => {
+    const file = read("v20-mission-3.rcsave");
+    const own = must(await contentOfFile(file, compression));
+    const { doc } = must(await openForTools(file, { compression }));
+    const { buildings, works } = loadSim(own, doc).view;
+    const slots = Array.from({ length: buildings.slots }, (_, slot) => slot).filter((slot) => buildings.alive[slot] === 1);
+    const crops = slots.map((slot) => works.crop(slot)?.now).filter((good) => good !== undefined);
+    expect(new Set(crops).size).toBe(3);
+    expect(slots.flatMap((slot) => works.lodge(slot)?.crews ?? []).some((crew) => crew.out)).toBe(true);
+    const [site] = slots.flatMap((slot) => works.site(slot) ?? []);
+    expect(site).toMatchObject({ stage: 1, complete: false });
+    expect(site?.stages[1]?.labourDone).toBeGreaterThan(0);
+  });
+
   it("the check fails for a damaged file and for a city the core refuses", async () => {
     const file = await cityFile(false);
     expect(reason(await checkFixture(file.subarray(0, file.length - 9), content, compression))).toBe("save.corrupt.truncated");

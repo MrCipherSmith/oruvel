@@ -36,6 +36,7 @@
     "families": "tsx src/cli/families.ts",
     "families-scenes": "tsx src/cli/families-scenes.ts",
     "great": "tsx src/cli/great.ts",
+    "works-scenes": "tsx src/cli/works-scenes.ts",
     "keeper-ways": "tsx src/cli/keeper-ways.ts"
   },
   "dependencies": {

@@ -124,6 +124,9 @@ describe.each(MISSIONS)("mission $id", ({ id, content: contentOf }) => {
       expect(roads.filter((road) => !allowedRoads.includes(road))).toEqual([]);
       const sectors = content.labour.sectors.map((sector) => sector.id);
       expect([...(plan.sectors?.first ?? []), ...(plan.sectors?.whenShort ?? [])].filter((sector) => !sectors.includes(sector))).toEqual([]);
+      const goods = content.goods.map((good) => good.id);
+      expect((plan.crops ?? []).map((crop) => goods.indexOf(crop.good)).filter((good) => !(mission.allowedCrops ?? []).includes(good))).toEqual([]);
+      expect((plan.limits ?? []).filter(({ building, good }) => !allowed.includes(building) || !goods.includes(good))).toEqual([]);
       if (plan.sectors !== undefined) expect(content.goods.map((good) => good.id)).toContain(plan.sectors.whileHeld.good);
     });
 
