@@ -521,4 +521,7 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - Families and ages, delivery B, on `fix-/project-thread-5ar6dn` (`D_families_street`, `docs/planning/families-and-ages.md`, section 13): old people with a stick and the
   real share of children in the street, a pair with a bundle on its way to its home, who lives in a house and why no child is born there, a name for the first child and
   a few words about that person later, the past year on the town's sheet, a cord at the Steward's Hall that grows with the years. One order more, three
-  numbers more in save version 19; every golden hash stays. Not built: the Council's question about homes (C). Waits for the owner's review.
+  numbers more in save version 19; every golden hash stays. Not built: the Council's question about homes (C). The owner agreed to the merge.
+- One line now merges for all the others. Merged by it after a green full check: the Keepers' page (pull request 67) and families and ages, delivery B
+  (pull request 68). Missions 1 and 2 replay as before, and the settler's runs are the same. Next come mission 3 (save version 20) and mission 4 (21);
+  missions 5 and 6 are set aside by the owner, their branches are kept.
