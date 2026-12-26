@@ -514,3 +514,6 @@ This repository starts from one commit, so the earlier steps are listed here onc
   says was never at the limit in careful play; a town that buys the hall in year 1 mostly comes back. Huts at 3 rings were measured and left out. One data row
   and views changed: save version 17 stays, the golden replay keeps its hashes.
 - The work paused with everything pushed; `docs/journal/handoff.md` says where each branch stands and in which order to go on.
+- The rules missions 4 to 8 share, on `fix-/project-thread-8n6xzb` (`D_valley_share_and_requests`): the valley's share of the year's tax, one request of a neighbour
+  a year, met in parts, and the Kept Word, in rules, data, view and saves (save version 20). No mission on the site uses them and there is no interface yet. Hashes and golden replays are
+  the same. Missions 3 to 6 are taken further side by side and have shared the rules out among them, so that none is built twice; trade routes are the next step of this line.
