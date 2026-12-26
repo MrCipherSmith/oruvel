@@ -177,6 +177,8 @@ console.log(first, firstLayers, maps, layers);`;
   it("are told by their folder alone, to the last mission there may be", () => {
     expect(["m01_a", "m02_a", "m12_long_name"].map((id) => laterMissionOf(`/x/packages/content/data/missions/${id}/layers.bin?url`))).toEqual([null, 2, 12]);
     expect(laterMissionOf("/x/packages/content/src/mission2.ts")).toBe(2);
+    // The Keepers are shared by all missions from the third on.
+    expect(laterMissionOf("/x/packages/content/src/keepersSet.ts")).toBe(3);
     expect(laterMissionOf("/x/packages/content/data/goods/core.json")).toBeNull();
   });
 });

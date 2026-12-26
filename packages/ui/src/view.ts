@@ -147,6 +147,7 @@ export const ringTip = computed(() => {
     tp("ui.ring.nextSeason", daysToNextSeason),
     forecast === null
       ? t("ui.ring.forecast.none")
+      : forecast.confidencePercent === null ? t("ui.ring.forecast.past", { strength: { key: forecast.nameKey } })
       : t("ui.ring.forecast.long", { strength: { key: forecast.nameKey }, confidence: forecast.confidencePercent }),
   ].join("\n");
 });

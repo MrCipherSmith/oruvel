@@ -10,6 +10,7 @@ import { compileContent, contentTextKeys, textCatalogues } from "@rc/content";
 import type { ContentDb, OwnKinds, RawContent, TextCatalogue } from "@rc/content";
 import { keeperTexts, withKeepers } from "@rc/content/keepers";
 import { joinKinds, withCrops } from "@rc/content/mission-set";
+import { OWN_KINDS, SHRINES } from "@rc/settler";
 import { mission2Texts, rawMission2Content } from "@rc/content/mission-2";
 
 export type Json = Record<string, unknown>;
@@ -19,6 +20,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(HERE, "../../..");
 export const DRAFTS = resolve(HERE, "../missions");
 const SHARED = resolve(HERE, "../shared");
+const DATA = resolve(REPO_ROOT, "packages/content/data");
 /** The mission of the game whose place a draft takes. */
 export const STAND_IN = "m02_clay_and_reed";
 
@@ -42,7 +44,32 @@ export function draftIds(): string[] {
   return readdirSync(DRAFTS).filter((id) => existsSync(resolve(DRAFTS, id, "mission.json"))).sort();
 }
 
+/**
+ * The trial of the Keepers (D_keepers_page): mission 2's own town with Ummelu and Kesti, their shrines and their knot, and with
+ * the lentils and the fish that the two are about. It has no folder, so that it never passes for a mission to come: its map, its
+ * plan and its texts are mission 2's. `pnpm shot --keepers` plays it, and `pnpm draft open --mission m90_keepers` opens it.
+ */
+export const KEEPERS_TRIAL = "m90_keepers";
+function keepersTrial(): Draft {
+  const folder = resolve(DATA, "missions", STAND_IN);
+  const mission = readJson(resolve(folder, "mission.json"));
+  const more = (name: string, ...ids: string[]): Json => ({ [name]: [...(mission[name] as string[]), ...ids] });
+  const text = (language: Language): TextCatalogue => ({ ...(readJson(resolve(SHARED, `text.${language}.json`)) as TextCatalogue), "building.lentil_plot.name": language === "ru" ? "Надел чечевицы" : "Lentil plot" });
+  const { models } = readJson(resolve(DATA, "building-models.json")) as { models: Json };
+  // The jetty is one of the shared kinds already.
+  const plots = OWN_KINDS.kinds.filter(({ role }) => role === "farm_plot");
+  return {
+    id: KEEPERS_TRIAL, folder, text: { ru: text("ru"), en: text("en") }, own: { _note: OWN_KINDS._note, buildings: plots, models: { lentil_plot: models["flood_plot"] } } as OwnKinds,
+    mission: {
+      ...mission, id: KEEPERS_TRIAL, ...more("allowedBuildings", ...SHRINES, "lentil_plot", "fishing_jetty"), ...more("allowedCrops", "lentils"), ...more("knots", "heard"), keepers: { arrived: ["ummelu", "kesti"] },
+      // Nobody wins the trial: no letter of victory comes between the player and the Keepers.
+      goals: [{ kind: "population", atLeast: 5000 }],
+    },
+  };
+}
+
 export function readDraft(id: string): Draft {
+  if (id === KEEPERS_TRIAL) return keepersTrial();
   const folder = resolve(DRAFTS, id);
   if (!/^m\d{2}_[a-z0-9_]+$/.test(id) || !existsSync(resolve(folder, "mission.json"))) {
     throw new Error(`no draft "${id}"; there are: ${draftIds().join(", ") || "none"}`);
@@ -57,7 +84,6 @@ export function readDraft(id: string): Draft {
 
 /** The stand-ins of the later buildings, walkers and crops that every draft has. */
 export const later = readJson(resolve(SHARED, "later-kinds.json")) as unknown as Required<Pick<OwnKinds, "buildings" | "walkers" | "crops">>;
-const DATA = resolve(REPO_ROOT, "packages/content/data");
 
 /** True for a draft whose mission.json names Keepers who have arrived (`keepers`, D_keepers): then their documents are laid on. */
 export const hasKeepers = (draft: Draft): boolean => draft.mission["keepers"] !== undefined;

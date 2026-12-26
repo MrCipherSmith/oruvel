@@ -19,7 +19,8 @@ import { calmPicture } from "../calm";
 import { bellTold, dismissHeraldCard, herald, logOpen, question, setGuestsOpen, setLogOpen, setQuestionOpen, setShopOpen, showHeraldLine, type HeraldLine, type HeraldSeverity } from "../guidance";
 import { guests } from "../guests";
 import { cardStands, cardTouch, NO_TOUCH } from "../newsNow";
-import { heraldBookTopic, heraldPage, heraldSign } from "../refbook";
+import { openKeeper } from "../keepers";
+import { heraldBookTopic, heraldKeeper, heraldPage, heraldSign } from "../refbook";
 import { visitors } from "../shop";
 import { t, tp } from "../text/runtime";
 import { councilTabs } from "../town";
@@ -135,6 +136,7 @@ export function ShowLine({ line, testId, then, shown }: { readonly line: HeraldL
   if (page !== null && councilTabs.value.includes(page)) {
     return (
       <button type="button" class={`${plate.button} ${styles.link}`} data-testid={`${testId}-page`} onClick={() => {
+        openKeeper.value = heraldKeeper(line.topic) ?? openKeeper.value;
         openCouncil(page);
         then?.();
       }}>

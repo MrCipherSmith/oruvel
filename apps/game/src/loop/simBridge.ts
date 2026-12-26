@@ -11,13 +11,13 @@
 // the dock category of a building (from its role) and the text key of a card's purpose line
 // (`<name key without ".name">.purpose`).
 
-import type { BuildingKindDef, BuildingRole, ContentDb, MissionSpec, TextKey } from "@rc/content";
+import { MOST_CORDS, type BuildingKindDef, type BuildingRole, type ContentDb, type MissionSpec, type TextKey } from "@rc/content";
 import { RUIN_RUBBLE, WALKER_TASKS, type Command, type NeedLine as SimNeedLine, type SimView } from "@rc/sim-core";
 import {
   BUILD_CATEGORIES,
   type BuildCategoryId, type BuildEntrySample, type BuildListSample, type ConfirmSample, type DraftSample, type FireRiskSample, type GoalSample, type HintSample,
   type InspectorActionId, type InspectorData, type MoodSample, type NeedLine, type PeopleSample, type PurseSample, type ReasonLine, type RefusalSample, type RiverSample,
-  type SelectionRef, type SpeedStep, type TextParams, type ToolChoice, type UiBridge, type UiSample, type UndoSample, type VictorySample,
+  type SelectionRef, type ShrineSample, type SpeedStep, type TextParams, type ToolChoice, type UiBridge, type UiSample, type UndoSample, type VictorySample,
 } from "@rc/ui";
 
 import { createFloodOutlook } from "../guide/floodOutlook";
@@ -31,6 +31,7 @@ import type { GameLoop, LoopClock } from "./gameLoop";
 import { createTownBuildings } from "./townBuildings";
 import { createTownReader } from "./townSample";
 import { careCause, careService } from "../refbook/careFacts";
+import { handsLine, keeperOfKind, keepersHere, outcomeOf, shrinePreview, tendedPercent } from "../refbook/keeperFacts";
 import { BRIDGE_TUNABLES, type BridgeTunables } from "./tunables";
 
 /** Replaces single values of the sample; without a reader the view is read. */
@@ -211,15 +212,17 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     came = 0;
     left = 0;
   };
-  /** The part of the mood furthest below its best, in the order water, food, work, healer when two are level; null when all are at their best. */
-  const weakestPart = (city: ReturnType<SimView["city"]>): "water" | "food" | "work" | "healer" | null => {
+  /** The part of the mood furthest below its best, in the order water, food, work, healer, Keepers when two are level; null when all are at their best. */
+  const weakestPart = (city: ReturnType<SimView["city"]>): "water" | "food" | "work" | "healer" | "keepers" | null => {
     const water = -city.moodWater;
     const food = content.mood.fedBonus - city.moodFood;
     const work = city.workforce > 0 ? content.mood.employedBonus - city.moodWork : 0;
     // Where a healer lifts the mood (mission 2); elsewhere the bonus is 0 and he is never named.
     const healer = content.mood.healedBonus - city.moodHealer;
-    const most = Math.max(water, food, work, healer);
-    return most <= 0 ? null : water === most ? "water" : food === most ? "food" : work === most ? "work" : "healer";
+    // A silent Keeper (D_keepers_page); 0 in a town without them.
+    const keepers = -city.moodSilence;
+    const most = Math.max(water, food, work, healer, keepers);
+    return most <= 0 ? null : water === most ? "water" : food === most ? "food" : work === most ? "work" : healer === most ? "healer" : "keepers";
   };
   type Said = Pick<PeopleSample, "holdKey" | "holdParams" | "raiseKey" | "raiseParams">;
   /** What would help, with the town's own numbers. */
@@ -228,6 +231,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     if (part === "food") return { raiseKey: "ui.people.raise.food", raiseParams: { fed: city.fedResidents, all: city.population } };
     if (part === "work") return { raiseKey: "ui.people.raise.work", raiseParams: { employed: city.employed, workforce: city.workforce } };
     if (part === "healer") return { raiseKey: "ui.people.raise.healer" };
+    if (part === "keepers") return { raiseKey: "ui.people.raise.keepers" };
     return { raiseKey: "ui.people.raise.none" };
   };
   /** The one thing that keeps more families from coming, as the core names it (`SimView.arrivals`), and what would help. */
@@ -334,9 +338,16 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   const sowingDay = plotKind?.plot == null ? null : (calendar.seasons[plotKind.plot.growSeason]?.firstMonth ?? 0) * calendar.daysPerMonth;
   const harvestDay = plotKind?.plot == null ? null : plotKind.plot.harvestMonth * calendar.daysPerMonth;
 
+  /** Whether the day of a Keeper who makes the Reading truer has been this year. */
+  const readingDay = (month: number): boolean => keepersHere(view, content).some(({ def, answer }) =>
+    answer.asked > 0 && def.boons.some((boon) => boon.what === "reading") && month > (def.months[def.months.length - 1] ?? month));
+
   const sampleRiver = (yearIndex: number): RiverSample => {
     const flood = view.flood;
-    const key = `${yearIndex}/${flood.active ? flood.strength : -1}/${flood.forecast}`;
+    // The chance the view gives is that of the next Reading. A Keeper's boon can change it on its day, when the water of
+    // this year has gone: the forecast for this year is then told without a chance (D_keepers_page).
+    const changed = !flood.forecastIsForNextYear && readingDay(view.date().monthIndex);
+    const key = `${yearIndex}/${flood.active ? flood.strength : -1}/${flood.forecast}/${changed ? "past" : flood.accuracyPercent}`;
     if (key === riverKey) return river;
     const levels: number[] = [];
     if (flood.active) {
@@ -353,7 +364,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       levelMax,
       forecast: said === undefined ? null : {
         nameKey: said.nameKey, step: flood.forecast + 1, steps: flood.strengths.length, seasonIndex: floodSeason,
-        confidencePercent: content.flood.forecastAccuracyPercent,
+        confidencePercent: changed ? null : flood.accuracyPercent,
       },
       sowingDay,
       harvestDay,
@@ -368,6 +379,12 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   /** The card of a store the Council's grain waits for says so, so that the player knows before building. */
   const grainStore = (kind: BuildingKindDef): boolean =>
     kind.storage !== null && kind.storage.accepts.includes(content.goods[view.mission.councilGrainGood]?.category ?? "food");
+  /** What a shrine costs later and asks for, said on its card before it is built (D_keepers_page). */
+  const noteOf = (kind: BuildingKindDef): Pick<BuildEntrySample, "note"> => {
+    const line = shrinePreview(view, content, kind);
+    return line === null ? {} : { note: { key: line.key, ...(line.params === undefined ? {} : { params: line.params }) } };
+  };
+  let buildNotes = "";
   const entryFor = (choice: ToolChoice, nameKey: TextKey, cost: number, costPer: "each" | "tile", funds: number | null): Omit<BuildEntrySample, "hotkey"> => ({
     choice, nameKey, purposeKey: purposeKeyOf(nameKey), cost, costPer,
     unmet: funds !== null && funds < cost ? [{ key: "ui.tray.unmet.funds", params: { missing: cost - funds } }] : [],
@@ -376,7 +393,8 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   const buildList = (funds: number | null, read: boolean): BuildListSample => {
     const spendable = (building: string | null): number | null => (funds === null || read ? funds : view.spendable(building));
     const grainWaits = view.mission.councilGrainWaiting > 0;
-    if (build !== null && funds === buildFunds && grainWaits === buildGrain) return build;
+    const notes = content.keepers === null ? "" : JSON.stringify(content.buildings.map((kind) => shrinePreview(view, content, kind)?.params ?? null));
+    if (build !== null && funds === buildFunds && grainWaits === buildGrain && notes === buildNotes) return build;
     const byCategory = new Map<BuildCategoryId, Omit<BuildEntrySample, "hotkey">[]>();
     const put = (category: BuildCategoryId, entry: Omit<BuildEntrySample, "hotkey">): void => {
       const list = byCategory.get(category) ?? [];
@@ -393,10 +411,11 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       const entry = kind.plot === null
         ? entryFor(choice, kind.nameKey, kind.cost, "each", spendable(kind.id))
         : { ...entryFor(choice, kind.nameKey, kind.plot.costPerTile, "tile", spendable(kind.id)), maxSide: kind.plot.maxSide };
-      put(categoryOf(kind, content), grainWaits && grainStore(kind) ? { ...entry, purposeKey: COUNCIL_GRAIN_PURPOSE } : entry);
+      put(categoryOf(kind, content), grainWaits && grainStore(kind) ? { ...entry, purposeKey: COUNCIL_GRAIN_PURPOSE } : { ...entry, ...noteOf(kind) });
     });
     buildFunds = funds;
     buildGrain = grainWaits;
+    buildNotes = notes;
     build = {
       categories: BUILD_CATEGORIES.map((id, index) => ({
         id,
@@ -621,6 +640,22 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
 
   const kindOfPlot = (slot: number): BuildingKindDef["plot"] => content.buildings[view.buildings.kind[slot] ?? -1]?.plot ?? null;
 
+  /** What a Keeper adds to what is made or cut here, by name (D_keepers_page): the figures of the panel hold it already. */
+  const boonNotes = (what: "harvest" | "output", good: number): { key: TextKey; params: TextParams }[] =>
+    keepersHere(view, content).flatMap(({ def, answer }) => answer.boons.filter((boon) => boon.active && boon.what === what && boon.good === good)
+      .map((boon) => ({ key: `ui.inspector.boon.${what}`, params: { keeper: { key: def.nameKey }, percent: boon.amount } })));
+
+  /** What the panel of a shrine says of its Keeper: the town's own standing, and what of the offering lies in this one. */
+  const shrineOf = (slot: number, here: ReturnType<typeof keeperOfKind>): ShrineSample | undefined => {
+    if (here === undefined) return undefined;
+    const { def, answer } = here;
+    return {
+      id: def.id, keeperKey: def.nameKey, bond: answer.bond, most: MOST_CORDS, outcome: outcomeOf(here)?.kind ?? null,
+      percent: tendedPercent(answer), need: content.keepers?.tendedPercent ?? 0, goodKey: content.goods[def.offering]?.nameKey ?? "",
+      here: view.buildings.stock(slot, def.offering), held: answer.offering.held, amount: answer.offering.amount, daysLeft: answer.next?.daysLeft ?? null,
+    };
+  };
+
   const inspectPlot = (slot: number, titleKey: TextKey): InspectorData | null => {
     const plot = view.plot(slot);
     if (plot === null) return null;
@@ -644,6 +679,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     // panel went 60 %, 30 %, 0 % and named no cause). The numbers are the rules' own.
     const silt = { spend: kindOfPlot(slot)?.harvestSpendPercent ?? 0, keep: content.flood.fertilityCarryOverPercent };
     const here = floodOutlook.chance({ x: b.x[slot] ?? 0, y: b.y[slot] ?? 0, w: b.w[slot] ?? 1, h: b.h[slot] ?? 1 });
+    notes.push(...boonNotes("harvest", -1));
     if (view.flood.active) notes.push(here.sure ? { key: "ui.inspector.plot.note.silt.sure", params: silt } : { key: "ui.inspector.plot.note.silt.unsure", params: silt, warn: true });
     return {
       slot: "plot", titleKey, actions: ["demolish"], bookTopic: "plots",
@@ -677,7 +713,13 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     const said = haulReason(slot, "supply");
     const cut = buildings.report(slot) === "report.store.nothing" && buildings.stockTotal(slot) > 0 && said !== null ? said : null;
     const own: ReasonLine | null = cut === null ? said : null;
-    const reason = town === null || burning(slot) ? own : town.reason(slot, kind, own);
+    const keeper = keeperOfKind(view, content, kind);
+    const told = town === null || burning(slot) ? own : town.reason(slot, kind, own);
+    // A shrine without hands says which work got them first, and leads to the order of work (D_keepers_page).
+    const reason = keeper !== undefined && (told?.key === "report.noWorkers" || told?.key === "report.idle")
+      ? handsLine(view, content, kind.sector, { have: buildings.workers(slot), need: buildings.workersNeeded(slot) }) : told;
+    const shrine = shrineOf(slot, keeper);
+    const gifts = kind.producer == null ? [] : kind.producer.recipes.slice(0, 1).flatMap((recipe) => boonNotes("output", recipe.output.good));
     // That it is the last it will get is worth a word, and why: an empty store, or a road.
     const lastStock = cut !== null;
     const need = buildings.workersNeeded(slot);
@@ -706,10 +748,11 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       slot: "building", titleKey: kind.nameKey, reason,
       actions: [...(switched === undefined || switched.off === "sector" ? [] : [switched.off === null ? "switchOff" as const : "switchOn" as const]), ...turnAction(kind), "demolish"],
       ...(town === null || kind.water !== null ? {} : { purposeKey: purposeKeyOf(kind.nameKey) }),
-      ...(making === undefined ? {} : { making }), ...(store === undefined ? {} : { store }), ...(switched === undefined ? {} : { switch: switched }),
-      ...(content.town !== null && buildings.kind[slot] === content.town.taxHall ? { page: "treasury" as const } : caresFor(kind) ? { page: "care" as const } : content.town !== null && kind.storage !== null ? { page: "stores" as const } : {}), ...fireOf(slot), ...wearOf(slot), ...water,
-      ...(round === null && cut === null && !inTheStreet && !donkey ? {} : {
+      ...(making === undefined ? {} : { making }), ...(store === undefined ? {} : { store }), ...(switched === undefined ? {} : { switch: switched }), ...(shrine === undefined ? {} : { shrine }),
+      ...(shrine !== undefined ? { page: "keepers" as const } : content.town !== null && buildings.kind[slot] === content.town.taxHall ? { page: "treasury" as const } : caresFor(kind) ? { page: "care" as const } : content.town !== null && kind.storage !== null ? { page: "stores" as const } : {}), ...fireOf(slot), ...wearOf(slot), ...water,
+      ...(round === null && cut === null && !inTheStreet && !donkey && gifts.length === 0 ? {} : {
         notes: [
+          ...gifts,
           ...(donkey ? [{ key: "ui.inspector.store.donkey", params: { hands: { key: "shop.hands", count: need }, without: need + (kind.storage?.packAnimalHands ?? 0) } }] : []),
           ...(inTheStreet ? [{ key: "herald.haul.advice.apart.building", params: { building: { key: kind.nameKey } }, warn: true }] : []),
           ...(cut === null || cut.key === "report.supply.noStore" ? [] : [{ key: cut.key, ...(cut.params === undefined ? {} : { params: cut.params }), warn: true }]),

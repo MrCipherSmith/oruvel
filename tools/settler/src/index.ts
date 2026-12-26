@@ -13,3 +13,5 @@ export { DEFAULT_MISSION, REPO_ROOT, loadWorld, plannedMissions } from "./world"
 export type { World } from "./world";
 export { sceneWriter } from "./sceneFile";
 export type { Kept } from "./sceneFile";
+export { OWN_KINDS, SHRINES, wayPlan } from "./keepers";
+export { setNumber, setStock } from "./keeperDoc";

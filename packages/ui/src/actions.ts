@@ -144,6 +144,11 @@ export function switchSector(sector: string, on: boolean): void {
   enqueueCommand({ kind: "switchSector", sector, on });
 }
 
+/** Whether the shrines of a Keeper gather its offering. What lies in them stays there. */
+export function setOffering(keeper: string, on: boolean): void {
+  enqueueCommand({ kind: "setOffering", keeper, on });
+}
+
 /** Answers Naveth's order: all of it, half, or none. The answer is given once. */
 export function answerOrder(answer: OrderShare): void {
   // The order comes once a year, so a slip of the hand is asked about (breaker D-5 of mission 2).

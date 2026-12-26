@@ -11,6 +11,7 @@ import type { Command, GoalKind } from "@rc/sim-core";
 
 import type { LayerStep } from "./overview";
 import type { TextParams } from "./text/format";
+import type { ShrineSample } from "./keepers";
 import type { CouncilPage, MakingSample, StoreSample, SwitchSample, TownSample } from "./town";
 
 /** The running speeds the time control offers; pause is separate (FR-TIME-01). */
@@ -51,8 +52,8 @@ export interface ForecastSample {
   readonly steps: number;
   /** Index into `CalendarDef.seasons` of the season the forecast is about. */
   readonly seasonIndex: number;
-  /** Stated confidence, 0 to 100. */
-  readonly confidencePercent: number;
+  /** Stated confidence, 0 to 100; null for a flood that is over and whose Reading had another chance than the next will have. */
+  readonly confidencePercent: number | null;
 }
 
 export interface RiverSample {
@@ -206,6 +207,8 @@ export interface BuildEntrySample {
   readonly nameKey: TextKey;
   /** One line on what the thing is for. */
   readonly purposeKey: TextKey;
+  /** What it costs and asks later on, before it is built (a shrine). */
+  readonly note?: { readonly key: TextKey; readonly params?: TextParams };
   /** Rings for one, or for one tile of a road or a drawn plot. */
   readonly cost: number;
   readonly costPer: "each" | "tile";
@@ -450,6 +453,8 @@ export interface BuildingInspector extends InspectorCommon {
   readonly store?: StoreSample;
   /** Present where the steward may switch it off. */
   readonly switch?: SwitchSample;
+  /** A shrine: how the town stands with its Keeper (D_keepers_page). */
+  readonly shrine?: ShrineSample;
   /** The page of the town's sheet this building is about (the hall: the treasury). */
   readonly page?: CouncilPage;
 }

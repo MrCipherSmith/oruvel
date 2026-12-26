@@ -113,6 +113,7 @@ export function bookTopicOf(kind: BuildingKindDef, content: ContentDb): BookTopi
     if (kind.role === "storage" && !(kind.storage?.accepts.includes("food") ?? true)) return "crafts";
     if (content.townRisk !== null && kind.service >= 0 && kind.service === content.townRisk.wear.service) return "wear";
     if (content.townRisk !== null && kind.service >= 0 && kind.service === content.town.healService) return "health";
+    if (content.keepers?.keepers.some((keeper) => keeper.service === kind.service) === true) return "keepers";
     if (kind.role === "service_post" && kind.service !== content.risk.fireService) return "services";
   }
   if (kind.water !== null) return "water";

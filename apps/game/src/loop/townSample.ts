@@ -22,6 +22,7 @@ import { careCause, HEALTH_PARTS, healthHelp, moodHelp, partPoints, type CareLin
 import { nearestRings } from "../guide/earnings";
 import { hallWithoutHands, reckonerMissing } from "../guide/idleHall";
 import type { GoodPicture } from "./cityReadings";
+import { createKeepersReader } from "./townKeepers";
 import { createOverviewReader } from "./townOverview";
 import { createStoresReader, livedHomes } from "./townStores";
 
@@ -223,7 +224,7 @@ export function createTownReader({ view, content, mission, picture }: TownReader
         return {
           ask: { key: "council.ask.heard", params: { cords: condition.cords } }, now: { key: "council.now.heard", params: { value, target: bound } },
           figure: { key: "council.figure.heard", params: { value, target: bound } },
-          help: helpWith(() => ({ key: hold === "notAsked" ? "council.help.heard.notAsked" : "council.help.heard.cords" })),
+          help: helpWith(() => ({ key: hold === "notAsked" ? "council.help.heard.notAsked" : "council.help.heard.cords", showMe: { page: "keepers" } })),
         };
       case "monument_stage":
       case "monument_complete": {
@@ -352,12 +353,13 @@ export function createTownReader({ view, content, mission, picture }: TownReader
   // ---- The stores, and the overview of the town (D_stores_and_overview): files of their own ----
   const tuning = loadTownSheet();
   const stores = createStoresReader({ view, content, mission, picture, tuning });
+  const keepers = createKeepersReader(view, content, mission, picture);
   const overview = createOverviewReader({ view, content, mission, tuning });
 
   return () => {
     const city = view.city();
     const homes = livedHomes(view, content);
-    const pages = { stores: stores(homes), treasury: treasury(city), hands: hands(), care: care(), crown: crown(), order: order(), wave: wave() };
+    const pages = { stores: stores(homes), treasury: treasury(city), hands: hands(), care: care(), crown: crown(), keepers: keepers(), order: order(), wave: wave() };
     return { ...pages, overview: overview(pages, homes) };
   };
 }

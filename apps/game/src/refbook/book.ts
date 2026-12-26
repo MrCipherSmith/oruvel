@@ -9,12 +9,13 @@
 // to add the residents' note under its rule (`now`, D_families_and_waiting).
 
 import { FEEDS_LEAST, FEEDS_MOST, FIELD_SIDE, fieldsFor } from "../guide/townSteps";
-import { SIGN_KINDS, type BuildingKindDef, type ContentDb, type GuestChoiceDef, type KnotDef, type MissionSpec, type TextKey, type VisitorsDef } from "@rc/content";
+import { MOST_CORDS, SIGN_KINDS, type BuildingKindDef, type ContentDb, type GuestChoiceDef, type KnotDef, type MissionSpec, type TextKey, type VisitorsDef } from "@rc/content";
 import type { CallerAnswer, PeopleAnswer } from "@rc/sim-core";
 import type { BookEntry, BookFigure, BookLine, BookSample, BookSection, TextParams } from "@rc/ui";
 
 import { stepParams, stepWord, type StepTerms } from "../guide/councilSteps";
 import { HEALTH_PARTS, partPoints } from "./careFacts";
+import { boonLine, boonsHere } from "./keeperFacts";
 import type { KeyListRow } from "../input/keyList";
 
 /** Finds the picture of a thing, or the portrait of people, in the game's kit: an address, or null when the kit has none. */
@@ -28,6 +29,8 @@ export interface BookInputs {
   readonly keys: readonly KeyListRow[];
   /** The purse's terms of the running town; absent: those of the mission's data. */
   readonly terms?: PurseTerms;
+  /** How often in a hundred the next Reading of the running town is right: a Keeper's gift can make it truer. Absent: as the data say. */
+  readonly readingPercent?: number;
 }
 
 /** What the Council gives a town and on what terms (decision D_council_pays_for_deeds). */
@@ -133,6 +136,7 @@ export function buildBook(inputs: BookInputs): BookSample {
   const { content, mission, picture, keys } = inputs;
   const { calendar, walkers, housing, flood, economy, labour, mood, risk, trouble } = content;
   const kinds = mission.allowedBuildings.flatMap((index) => (content.buildings[index] === undefined ? [] : [content.buildings[index]]));
+  const isShrine = (kind: BuildingKindDef): boolean => content.keepers?.keepers.some((keeper) => keeper.service === kind.service) === true;
   const byRole = (role: BuildingKindDef["role"]): BuildingKindDef | undefined => kinds.find((kind) => kind.role === role);
   const house = byRole("house");
   const well = kinds.find((kind) => kind.water !== null);
@@ -228,7 +232,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     if (kind.storage !== null && !kind.storage.accepts.includes("food")) return [line("book.building.yard.1"), line("book.building.yard.2"), line("book.building.yard.3"), line("book.building.yard.4")];
     if (kind.vendor?.sells.includes("crafted") === true) return [line("book.building.court.1"), line("book.building.court.2"), line("book.building.court.3")];
     if (kind.patrol !== null && kind.role === "service_post" && kind.service !== risk.fireService) {
-      const own: TextKey = kind.carriedWaterLevel > 0 ? "book.building.post.water" : kind.service === town.healService ? "book.building.post.heal" : kind.service === town.taxService ? "book.building.post.tax" : kind.service === content.townRisk?.wear.service ? "book.building.post.mend" : "book.building.post.service";
+      const own: TextKey = isShrine(kind) ? "book.building.post.shrine" : kind.carriedWaterLevel > 0 ? "book.building.post.water" : kind.service === town.healService ? "book.building.post.heal" : kind.service === town.taxService ? "book.building.post.tax" : kind.service === content.townRisk?.wear.service ? "book.building.post.mend" : "book.building.post.service";
       return [line(own), line(kind.service === content.townRisk?.wear.service ? "book.building.post.round.mend" : "book.building.post.round", { days: days(kind.patrol.intervalDays), steps: tiles(kind.patrol.stepBudget), radius: within(walkers.serviceRadius) }), line("book.building.post.lasts", { days: days(content.services[kind.service]?.durationDays ?? 0) })];
     }
     return null;
@@ -287,6 +291,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     content.town === null || townLines(kind) === null ? null
       : kind.role === "garden" ? ["houses.steps"]
         : kind.role === "hall" || kind.service === content.town.taxService ? ["treasury.tax"]
+          : isShrine(kind) ? ["keepers.rule", "houses.sectors"]
           : content.townRisk !== null && kind.service === content.townRisk.wear.service ? ["care.wear", "fire.watch"]
             : content.townRisk !== null && kind.service === content.town.healService ? ["care.health", "buildings.services"]
           : kind.role === "service_post" ? ["buildings.services", "goals.crown"] : ["buildings.crafts", "houses.sectors"];
@@ -419,7 +424,8 @@ export function buildBook(inputs: BookInputs): BookSample {
   for (const kind of content.town === null ? [] : kinds) {
     if (kind.patrol === null || kind.role !== "service_post" || kind.service === risk.fireService) continue;
     const walker = walkerKind(kind.patrol.walkerKind);
-    if (walker === undefined) continue;
+    // The shrines of all Keepers send the same shrine-keeper: one entry.
+    if (walker === undefined || people.some((entry) => entry.id === `people.${walker.id}`)) continue;
     const out = WITH_THEM[walker.id];
     people.push({
       id: `people.${walker.id}`, titleKey: walker.nameKey, ...person(walker.id),
@@ -598,6 +604,8 @@ export function buildBook(inputs: BookInputs): BookSample {
   const riseFrom = peakIndex > 0 ? flood.curve[peakIndex - 1] : undefined;
   const goneAt = flood.curve.find((point, index) => index > peakIndex && point.percentOfPeak <= 0);
   const fillDays = ceilDiv(flood.fertilityCap, flood.fertilityPerFloodedDay);
+  /** The next Reading of this town, which a Keeper's gift can make truer (D_keepers_page). */
+  const readingPercent = inputs.readingPercent ?? flood.forecastAccuracyPercent;
   const growSeason = plot?.plot == null ? undefined : calendar.seasons[plot.plot.growSeason];
   const growDays = (growSeason?.monthCount ?? 0) * calendar.daysPerMonth;
   const side = content.closure.referencePlotSide;
@@ -614,13 +622,13 @@ export function buildBook(inputs: BookInputs): BookSample {
             rise: monthName(monthOfDay(riseFrom.dayOfYear)), peak: monthName(monthOfDay(peakFrom.dayOfYear)), gone: monthName(monthOfDay(goneAt.dayOfYear)),
           })]),
           line("book.river.flood.2"),
-          line("book.river.flood.3", { month: monthName(flood.forecastMonth), percent: flood.forecastAccuracyPercent }),
+          line("book.river.flood.3", { month: monthName(flood.forecastMonth), percent: readingPercent }),
           line("book.river.flood.4"),
         ],
         figures: [
           ...strengths,
           ...(firstFlood === undefined ? [] : [plain("book.fig.firstFlood", name(firstFlood.nameKey))]),
-          figure("book.fig.forecast", "book.val.percent", { percent: flood.forecastAccuracyPercent }),
+          figure("book.fig.forecast", "book.val.percent", { percent: readingPercent }),
         ],
         see: ["river.silt", "river.plots"],
       },
@@ -1011,6 +1019,48 @@ export function buildBook(inputs: BookInputs): BookSample {
     }, ...crown],
   };
 
+  // ---- the Keepers, in a mission that has some (D_keepers_page)
+  const { keepers: honoured } = content;
+  const arrived = honoured === null ? [] : mission.keepers.flatMap((index) => honoured.keepers[index] ?? []);
+  const keepers: BookSection[] = honoured === null || arrived.length === 0 ? [] : [{
+    id: "keepers", titleKey: "book.section.keepers", noteKey: "book.section.keepers.note",
+    entries: [
+      {
+        id: "keepers.rule", titleKey: "book.keepers.rule", picture: null, sign: "shrine",
+        lines: [
+          line("book.keepers.rule.1"), line("book.keepers.rule.2", { most: MOST_CORDS }), line("book.keepers.rule.3", { percent: honoured.tendedPercent }), line("book.keepers.rule.4"),
+          line("book.keepers.rule.5", { mood: Math.abs(honoured.silentMood) }),
+        ],
+        figures: [
+          figure("book.fig.keeper.start", "book.val.keeper.ofCords", { value: honoured.bondStart, most: MOST_CORDS }),
+          figure("book.fig.keeper.tended", "book.val.percentOfResidents", { percent: honoured.tendedPercent }),
+          figure("book.fig.keeper.offering", "book.val.keeper.offering", { amount: honoured.offering.perHundred, least: honoured.offering.least }),
+          plain("book.fig.keeper.fixed", days(honoured.offering.fixedDaysBefore)),
+          plain("book.fig.keeper.first", days(honoured.firstAskAfterDays)),
+        ],
+        see: arrived.map((keeper) => `keepers.${keeper.id}`),
+      },
+      ...arrived.map((keeper): BookEntry => {
+        const shrine = kinds.find((kind) => kind.service === keeper.service);
+        return {
+          id: `keepers.${keeper.id}`, titleKey: keeper.nameKey, picture: shrine === undefined ? null : picture("buildings", shrine.id), sign: "shrine",
+          lines: [
+            line(`keeper.${keeper.id}.about`), line("book.keepers.when", { first: monthName(keeper.months[0] ?? -1), last: monthName(keeper.months[keeper.months.length - 1] ?? -1) }),
+            line("book.keepers.asks", { good: name(content.goods[keeper.offering]?.nameKey ?? "") }),
+          ],
+          figures: [
+            ...(shrine === undefined ? [] : [plain("book.fig.cost", rings(shrine.cost)), plain("book.fig.workers", workers(shrine.workers))]),
+            ...boonsHere(content, mission.allowedBuildings, keeper.boons).map((boon): BookFigure => {
+              const { key, params } = boonLine(content, boon);
+              return { labelKey: "book.fig.keeper.gift", labelParams: { cords: boon.cords }, value: { key, ...(params === undefined ? {} : { params }) } };
+            }),
+          ],
+          see: ["keepers.rule", ...(shrine === undefined ? [] : [buildingEntryId(shrine)]), "houses.sectors"],
+        };
+      }),
+    ],
+  }];
+
   // ---- the town in brief
   const minutesPerYear = Math.round((daysPerYear * calendar.ticksPerDay * calendar.tickMs) / 60_000);
   const start: BookSection = {
@@ -1084,7 +1134,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     sections: [
       start, buildings,
       { id: "people", titleKey: "book.section.people", noteKey: "book.section.people.note", entries: people },
-      houses, river, food, fire, ...care, treasury, goals,
+      houses, river, food, fire, ...care, treasury, ...keepers, goals,
     ],
   };
 }

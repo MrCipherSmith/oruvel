@@ -18,7 +18,9 @@ import type { GoodRoomSample, MakingSample, StoreLimitRow, StoreLimitsSample, St
 import { num, t, tp } from "../text/runtime";
 import { NO_VALUE } from "../view";
 import { Cord, type CordTone } from "./Cord";
+import { Bond } from "./CouncilKeepers";
 import { CouncilLink } from "./CouncilLink";
+import type { ShrineSample } from "../keepers";
 import { CategoryGlyph, CheckGlyph, CloseGlyph, WarnGlyph } from "./glyphs";
 // The shared plate styles come first, so that a panel's own rules win over the bare button's.
 import { LayerLine, LayerOffer, Rounds, RoundsWhy } from "./LayerMarks";
@@ -129,6 +131,7 @@ function BuildingSlot({ data }: { readonly data: BuildingInspector }) {
           {data.housesServed === 0 ? t("ui.inspector.building.servesNone") : t("ui.inspector.building.serves", { count: data.housesServed })}
         </p>
       )}
+      {data.shrine === undefined ? null : <Shrine shrine={data.shrine} />}
       {data.making === undefined ? null : <Making making={data.making} />}
       {data.store === undefined ? null : <Store store={data.store} />}
       {data.workers?.need === 0 ? null : (
@@ -166,6 +169,26 @@ function Bar({ labelKey, labelParams, percent, id, tone = "plain" }: { readonly 
       <span class={styles.track} role="img" aria-label={t("ui.inspector.percent", { percent: share })}>
         <Cord share={share} tone={tone} />
       </span>
+    </div>
+  );
+}
+
+/** How the town stands with the Keeper of this shrine: the numbers of the Keepers' page. */
+function Shrine({ shrine }: { readonly shrine: ShrineSample }) {
+  const met = shrine.percent >= shrine.need;
+  return (
+    <div class={styles.storeBox} data-testid="inspector-shrine">
+      <p class={styles.row} data-value="bond">
+        <span>{t("ui.inspector.shrine.bond", { keeper: { key: shrine.keeperKey } })}</span>
+        <Bond bond={shrine.bond} most={shrine.most} outcome={shrine.outcome} />
+      </p>
+      <Bar id="tended" labelKey="ui.inspector.shrine.tended" labelParams={{ need: shrine.need }} percent={shrine.percent} tone={met ? "met" : "lacks"} />
+      <p class={styles.row} data-value="offering">
+        {t(shrine.here === shrine.held ? "ui.inspector.shrine.offering" : "ui.inspector.shrine.offering.more", { good: { key: shrine.goodKey }, here: shrine.here, held: shrine.held, amount: shrine.amount })}
+      </p>
+      <p class={styles.row} data-value="days">
+        {shrine.daysLeft === null ? t("council.keepers.quiet") : t("ui.inspector.shrine.days", { days: { key: "guide.span.days", count: shrine.daysLeft } })}
+      </p>
     </div>
   );
 }
@@ -468,7 +491,7 @@ export function Inspector() {
         {/* Above the rest: a house with worn walls may have all else it wants, and the reason would stand below it all. */}
         {data.wear?.marked === true ? <Wear risk={data.wear} /> : null}
         <Slot data={data} />
-        {data.slot === "building" && data.page !== undefined ? <CouncilLink page={data.page} /> : null}
+        {data.slot === "building" && data.page !== undefined ? <CouncilLink page={data.page} {...(data.shrine === undefined ? {} : { keeper: data.shrine.id })} /> : null}
         {notes?.map((note) => (
           <p key={note.key} class={note.warn === true ? fault : styles.row} data-testid="inspector-note" data-value="note" data-note={note.key} data-warn={note.warn === true ? "true" : "false"}>
             {note.warn === true ? <WarnSign /> : null}

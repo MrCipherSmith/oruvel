@@ -7,13 +7,13 @@ import { asArray, asInt, asObject, ContentError, rejectUnknownKeys, requireNote 
 
 /** The numbers the shell reads from the town for the advice (apps/game/src/loop/townOverview.ts). 0 means "nothing of it". */
 export const ADVICE_FACTS = [
-  "famine", "thirst", "foodShortTenths", "wagesMissing", "hallIdle", "unhappyMonths", "sickHomes", "healthLowMonths", "knotsSlipping", "orderAsked", "orderUnsent",
+  "famine", "thirst", "foodShortTenths", "wagesMissing", "hallIdle", "unhappyMonths", "sickHomes", "healthLowMonths", "knotsSlipping", "cordsLoosening", "orderAsked", "orderUnsent",
   "familiesWithoutPlace", "homesWaiting", "vacantPlaces", "idleHands", "wornBuildings",
 ] as const;
 export type AdviceFact = (typeof ADVICE_FACTS)[number];
 
 /** The pages an advice may lead to. */
-export const ADVICE_PAGES = ["stores", "treasury", "hands", "care", "crown", "order"] as const;
+export const ADVICE_PAGES = ["stores", "treasury", "hands", "care", "crown", "keepers", "order"] as const;
 export type AdvicePage = (typeof ADVICE_PAGES)[number];
 
 export interface AdviceDef {
@@ -27,6 +27,16 @@ export interface AdviceDef {
   readonly opens: boolean;
 }
 
+/** What is said of the Keepers by itself, and when (D_keepers_page). */
+export interface KeeperSheetDef {
+  /** Days before the fields' season from which it is said that they will take the hands of the shrines. */
+  readonly handsWarnDays: number;
+  /** The guide asks for a first shrine in a town of so many residents whose purse holds so many times its price and whose last month ended with so many times its wages over. */
+  readonly stepResidents: number;
+  readonly stepPrices: number;
+  readonly stepWages: number;
+}
+
 export interface TownSheetDef {
   /** Lines of advice shown at once. */
   readonly adviceMost: number;
@@ -38,6 +48,7 @@ export interface TownSheetDef {
   readonly orderPressingDays: number;
   /** Units between two limits the panel of a goods yard offers. */
   readonly limitStep: number;
+  readonly keepers: KeeperSheetDef;
   /** The most urgent first. */
   readonly advice: readonly AdviceDef[];
 }
@@ -52,7 +63,7 @@ export function compileTownSheet(value: unknown): TownSheetDef {
   const path = "town-sheet";
   const doc = asObject(value, path);
   requireNote(doc, path);
-  rejectUnknownKeys(doc, path, ["_note", "adviceMost", "harvestSpareTenths", "trendUnits", "orderPressingDays", "limitStep", "advice"]);
+  rejectUnknownKeys(doc, path, ["_note", "adviceMost", "harvestSpareTenths", "trendUnits", "orderPressingDays", "limitStep", "keepers", "advice"]);
   const advice = asArray(doc["advice"], `${path}.advice`, 1).map((entry, i): AdviceDef => {
     const at = `${path}.advice[${String(i)}]`;
     const row = asObject(entry, at);
@@ -65,7 +76,11 @@ export function compileTownSheet(value: unknown): TownSheetDef {
   advice.forEach((row, i) => {
     if (advice.findIndex((other) => other.id === row.id) !== i) throw new ContentError(`${path}.advice[${String(i)}].id`, "each matter once");
   });
+  const keepers = asObject(doc["keepers"], `${path}.keepers`);
+  rejectUnknownKeys(keepers, `${path}.keepers`, ["handsWarnDays", "stepResidents", "stepPrices", "stepWages"]);
+  const ofKeepers = (key: keyof KeeperSheetDef, most: number): number => asInt(keepers[key], `${path}.keepers.${key}`, 0, most);
   return {
+    keepers: { handsWarnDays: ofKeepers("handsWarnDays", 240), stepResidents: ofKeepers("stepResidents", 10000), stepPrices: ofKeepers("stepPrices", 100), stepWages: ofKeepers("stepWages", 100) },
     adviceMost: asInt(doc["adviceMost"], `${path}.adviceMost`, 1, 5), harvestSpareTenths: asInt(doc["harvestSpareTenths"], `${path}.harvestSpareTenths`, 0, 100),
     trendUnits: asInt(doc["trendUnits"], `${path}.trendUnits`, 0, 100), orderPressingDays: asInt(doc["orderPressingDays"], `${path}.orderPressingDays`, 0, 240),
     limitStep: asInt(doc["limitStep"], `${path}.limitStep`, 1, 1000), advice,

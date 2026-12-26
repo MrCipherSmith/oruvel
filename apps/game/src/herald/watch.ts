@@ -62,7 +62,8 @@
 // houseDry, houseFalling.<need>, noWay, noWorkers, noRoad, roadFlooded, noRoute,
 // harvestStuck, harvestUnderWater, stallEmpty, storeFull, fire.risk, fire.burning,
 // fire.rubble, town.famine, town.thirst, town.few, fundsLow, fundsDebt, storesEmpty, housingFull, goal.lost.<n>,
-// caravan.here, guests.here, council.question.asked, families.offer; and those of townCards.ts ("own.") and careCards.ts ("care.").
+// caravan.here, guests.here, council.question.asked, families.offer; and those of townCards.ts ("own."), careCards.ts ("care.") and
+// keeperCards.ts ("keeper.").
 // They are what the Herald's log has under "now", so whatever goes on after its card has gone belongs here.
 //
 // The trouble of the whole town (decision D_town_lost). The core counts famine and thirst at
@@ -106,6 +107,7 @@ import { careCause, healthHelp, moodHelp } from "../refbook/careFacts";
 import { createCareCards } from "./careCards";
 import { familyEvents, familyOffer } from "./familyCards";
 import type { HeraldMessage, HeraldPlace, StandingState } from "./herald";
+import { createKeeperCards } from "./keeperCards";
 import { createTownCards } from "./townCards";
 import { WATCH_TUNABLES, type WatchTunables } from "./tunables";
 
@@ -202,6 +204,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
   const own = createTownCards(view, content, tunables, placeOf);
   /** And what it has to tell of worn walls, sickness and discontent (D_m2_risks). */
   const care = createCareCards(view, content, placeOf);
+  /** And of the Keepers (D_keepers_page). */
+  const keepers = createKeeperCards(view, content);
   const withPlace = (message: HeraldMessage, place: HeraldPlace | undefined): HeraldMessage => (place === undefined ? message : { ...message, place });
   const nameOf = (kindIndex: number): TextParams => ({ building: { key: content.buildings[kindIndex]?.nameKey ?? "" } });
   const isRubble = (slot: number): boolean => buildings.ruin[slot] === RUIN_RUBBLE;
@@ -692,7 +696,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           own?.removed(event.id);
           break;
         default:
-          out.push(...(own?.events(event) ?? []), ...signedCare(care?.events(event) ?? []), ...familyEvents(event, placeOfId));
+          out.push(...(own?.events(event) ?? []), ...signedCare(care?.events(event) ?? []), ...familyEvents(event, placeOfId), ...(keepers?.events(event) ?? []));
           if (event.kind === "familiesBegan") ended.push("families.offer");
           ended.push(...(care?.over() ?? []));
       }
@@ -797,6 +801,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         return { topic: "roadFlooded", severity: "info", textKey: "herald.roadFlooded", textParams: name, adviceKey: "herald.roadFlooded.advice", place };
       case "report.noWorkers":
       case "report.idle":
+        // The fields took the hands of a shrine: that has a line of its own, with the way to the order of work.
+        if (kind.service >= 0 && keepers?.speaksFor(kind.service) === true) return null;
         return {
           topic: "noWorkers", severity: "notice", textKey: "herald.noWorkers", textParams: name, manyKey: "herald.noWorkers.many",
           adviceKey: handsAdvice(city), adviceParams: { workforce: city.workforce, jobs: city.jobs }, place,
@@ -903,7 +909,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
         found.set(message.topic, known === undefined ? { count: 1, place: message.place ?? placeOf(slot) } : { ...known, count: known.count + 1 });
       }
     }
-    for (const { topic, ...state } of [...(own?.standing() ?? []), ...(care?.standing() ?? [])]) found.set(topic, state);
+    for (const { topic, ...state } of [...(own?.standing() ?? []), ...(care?.standing() ?? []), ...(keepers?.standing() ?? [])]) found.set(topic, state);
     const one = (topic: string, state: Partial<StandingState> = {}): void => void found.set(topic, { count: 1, ...state });
     if (food === 0 && stores > 0 && city.population > 0) one("storesEmpty");
     if (isHousingFull(city)) one("housingFull");
@@ -1019,7 +1025,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       if (message !== null) out.push(message);
     }
 
-    out.push(...(own?.look(day) ?? []));
+    out.push(...(own?.look(day) ?? []), ...(keepers?.look() ?? []));
     const offer = !opened && !memory.offered ? familyOffer(view, view.families()) : null;
     if (offer !== null) {
       memory.offered = true;

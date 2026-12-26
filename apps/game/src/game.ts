@@ -624,7 +624,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     terms: () => ({
       startFunds: cityView.start.startFunds, debtLimit: cityView.city().debtLimit, debtSelective: cityView.mission.debtSelective,
       rescueGift: cityView.mission.rescueGiftWaiting, steps: cityView.mission.councilSteps(), questions: cityView.mission.questions.any, callers: cityView.mission.callers(), peoples: cityView.mission.peoples(),
-    }) }));
+    }),
+    readingPercent: () => cityView.flood.accuracyPercent }));
   // The overview of the valley and the map's layers.
   const caps = hotkeyCaps(isMac);
   const tilePixels = (): number => ZOOM_STEPS_PIXELS_PER_UNIT[ZOOM_STEPS_PIXELS_PER_UNIT.length - 1 - viewPort.camera().zoomStep] ?? 1;
