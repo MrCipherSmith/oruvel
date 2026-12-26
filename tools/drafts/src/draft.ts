@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { compileContent, contentTextKeys, textCatalogues } from "@rc/content";
 import type { ContentDb, OwnKinds, RawContent, TextCatalogue } from "@rc/content";
 import { keeperTexts, withKeepers } from "@rc/content/keepers";
+import { routeTexts, withRoutes } from "@rc/content/routes";
 import { joinKinds, withCrops } from "@rc/content/mission-set";
 import { mission2Texts, rawMission2Content } from "@rc/content/mission-2";
 
@@ -62,11 +63,18 @@ const DATA = resolve(REPO_ROOT, "packages/content/data");
 /** True for a draft whose mission.json names Keepers who have arrived (`keepers`, D_keepers): then their documents are laid on. */
 export const hasKeepers = (draft: Draft): boolean => draft.mission["keepers"] !== undefined;
 
+/** True for a draft whose mission.json names partner towns (`trade`, D_trade_routes): then the caravan rest, the dock and who comes to them are laid on. */
+export const hasRoutes = (draft: Draft): boolean => draft.mission["trade"] !== undefined;
+
 const PLAIN = "export const rawMission2Content: RawContent =";
-/** The source of the content package's `src/mission2.ts` for the page, with the Keepers laid on as `rawDraft` does it. */
-export function withKeepersInSource(source: string): string {
+/** The source of the content package's `src/mission2.ts` for the page, with the Keepers and the routes laid on as `rawDraft` does it. */
+export function withMoreInSource(source: string, more: { readonly keepers: boolean; readonly routes: boolean }): string {
   if (source.split(PLAIN).length !== 2) throw new Error("src/mission2.ts names its raw documents in another way than tools/drafts expects");
-  return `import { withKeepers } from "./keepersSet";\n${source.replace(PLAIN, "const plainContent: RawContent =")}\n${PLAIN} withKeepers(plainContent);\n`;
+  const layers = [...(more.keepers ? [["withKeepers", "./keepersSet"]] : []), ...(more.routes ? [["withRoutes", "./routesSet"]] : [])] as [string, string][];
+  if (layers.length === 0) return source;
+  const imports = layers.map(([name, file]) => `import { ${name} } from "${file}";\n`).join("");
+  const laidOn = layers.reduce((inner, [name]) => `${name}(${inner})`, "plainContent");
+  return `${imports}${source.replace(PLAIN, "const plainContent: RawContent =")}\n${PLAIN} ${laidOn};\n`;
 }
 
 /** The mission's texts under the names mission 2's have, for what the page looks up by the mission's id. */
@@ -84,7 +92,7 @@ export function overlayOf(draft: Draft): Overlay {
   const housing = readJson(resolve(DATA, "housing-tiers.json"));
   const models = readJson(resolve(DATA, "building-models.json"));
   const { own } = draft;
-  const kept: Record<Language, TextCatalogue> = hasKeepers(draft) ? keeperTexts : { ru: {}, en: {} };
+  const kept = (language: Language): TextCatalogue => ({ ...(hasKeepers(draft) ? keeperTexts[language] : {}), ...(hasRoutes(draft) ? routeTexts[language] : {}) });
   const plots = withCrops(set1["kinds"] as Json[], [...later.crops, ...(own.crops ?? [])]);
   return {
     "data/buildings/set-1.json": { ...set1, kinds: joinKinds(plots, [], own.changes) },
@@ -94,8 +102,8 @@ export function overlayOf(draft: Draft): Overlay {
     "data/housing-tiers.json": hasKeepers(draft) ? housing : { ...housing, tiers: (housing["tiers"] as Json[]).map((tier) => ({ ...tier, worship: 0 })) },
     [`data/missions/${STAND_IN}/mission.json`]: { ...draft.mission, id: STAND_IN, order: 2 },
     "data/building-models.json": { ...models, models: { ...(models["models"] as Json), ...own.models } },
-    "text/ru.json": { ...textCatalogues.ru, ...kept.ru, ...standInText(draft, "ru") },
-    "text/en.json": { ...textCatalogues.en, ...kept.en, ...standInText(draft, "en") },
+    "text/ru.json": { ...textCatalogues.ru, ...kept("ru"), ...standInText(draft, "ru") },
+    "text/en.json": { ...textCatalogues.en, ...kept("en"), ...standInText(draft, "en") },
     // Mission 2's own words are laid over the shared ones when its town opens: here they are the draft's.
     [`data/missions/${STAND_IN}/text.ru.json`]: { ...mission2Texts.ru, ...standInText(draft, "ru") },
     [`data/missions/${STAND_IN}/text.en.json`]: { ...mission2Texts.en, ...standInText(draft, "en") },
@@ -115,7 +123,8 @@ export function rawDraft(draft: Draft): RawContent {
     housing: overlay["data/housing-tiers.json"],
     missions: [overlay[`data/missions/${STAND_IN}/mission.json`]],
   };
-  return hasKeepers(draft) ? withKeepers(raw) : raw;
+  const kept = hasKeepers(draft) ? withKeepers(raw) : raw;
+  return hasRoutes(draft) ? withRoutes(kept) : kept;
 }
 
 export const contentOf = (draft: Draft): ContentDb => compileContent(rawDraft(draft));

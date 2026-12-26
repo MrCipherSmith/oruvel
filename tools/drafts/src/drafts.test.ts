@@ -7,7 +7,7 @@ import { compileContent, type ContentDb } from "@rc/content";
 import { rawMission2Content } from "@rc/content/mission-2";
 import { joinKinds, missionSet } from "@rc/content/mission-set";
 import { createSim } from "@rc/sim-core";
-import { REPO_ROOT, STAND_IN, contentOf, draftIds, later, missingTexts, overlayOf, rawDraft, readDraft, withKeepersInSource } from "./draft";
+import { REPO_ROOT, STAND_IN, contentOf, draftIds, later, missingTexts, overlayOf, rawDraft, readDraft, withMoreInSource } from "./draft";
 import type { Draft, Json } from "./draft";
 import { hasMap, worldOf } from "./world";
 
@@ -65,9 +65,25 @@ describe("a draft with Keepers (D_keepers)", () => {
   });
 
   it("the page's mission 2 takes them on too", () => {
-    const source = withKeepersInSource(readFileSync(resolve(REPO_ROOT, "packages/content/src/mission2.ts"), "utf8"));
-    expect(source).toContain("export const rawMission2Content: RawContent = withKeepers(plainContent);");
-    expect(() => withKeepersInSource("something else")).toThrow("mission2.ts");
+    const plain = readFileSync(resolve(REPO_ROOT, "packages/content/src/mission2.ts"), "utf8");
+    const last = (keepers: boolean, routes: boolean): string | undefined => withMoreInSource(plain, { keepers, routes }).trim().split("\n").at(-1);
+    expect(last(true, false)).toBe("export const rawMission2Content: RawContent = withKeepers(plainContent);");
+    expect(last(true, true)).toBe("export const rawMission2Content: RawContent = withRoutes(withKeepers(plainContent));");
+    expect(withMoreInSource(plain, { keepers: false, routes: false })).toBe(plain);
+    expect(() => withMoreInSource("something else", { keepers: true, routes: false })).toThrow("mission2.ts");
+  });
+});
+
+describe("a draft with trade routes (D_trade_routes)", () => {
+  it("has the buildings, who comes to them and their words as soon as mission.json names partners", () => {
+    const { mission } = itself;
+    const route = { partner: "test_partner", kind: "river", cost: 100, months: ["stalk"], load: 100, stayDays: 4, sells: [], buys: [{ good: "barley", price: 3, quota: 100 }] };
+    const trading: Draft = { ...itself, mission: { ...mission, allowedBuildings: [...(mission["allowedBuildings"] as string[]), "caravan_rest", "river_dock"], trade: { routes: [route], closures: [] } } };
+    const content = contentOf(trading);
+    expect(content.missions[0]?.trade?.routes).toHaveLength(1);
+    expect(content.walkers.kinds.map(({ id }) => id)).toEqual(expect.arrayContaining(["route_leader", "river_boat"]));
+    expect(missingTexts(trading, content).filter((key) => /caravan_rest|river_dock|route_leader|river_boat/.test(key))).toEqual([]);
+    expect(contentOf(itself).buildings.some(({ id }) => id === "caravan_rest")).toBe(false);
   });
 });
 

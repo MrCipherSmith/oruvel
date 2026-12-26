@@ -34,10 +34,12 @@ offerings, the yearly day, cords and boons, as soon as `mission.json` holds `"ke
 both shrines in `allowedBuildings` and, if wanted, `heard` in `knots`; the Council's steps; a
 yearly order (`wareOrder`), a wave of families (`familyWave`), a visiting caravan that buys and
 sells (`visitors`): look at `packages/content/data/missions/m02_clay_and_reed/mission.json` for
-their form.
+their form. With a block `trade` (routes and closures, `D_trade_routes`; form in
+`packages/content/src/schema/trade.ts`) a draft gets the caravan rest and the river dock, which it allows by name, and
+its caravans and boats come. There is no page for it yet: routes are opened and rules set by commands.
 
 **Cannot, and must not be built here:** feasts and the founding vow, monuments and work crews,
-trade routes and the Valley Map, requests and the Kept Word, the valley's share, bridges, seasonal
+the Valley Map and its pages, requests and the Kept Word, the valley's share, bridges, seasonal
 workshops, spreading silt, running-out resources, scripted floods. These belong to the core and
 are built once for all missions. A draft **specifies** what it needs of them (`core-needs.md`) and
 plays today's nearest stand-in.
