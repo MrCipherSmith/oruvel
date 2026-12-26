@@ -1,5 +1,5 @@
 {
-  "_note": "STARTING POINT: mission 2's build plan. The site rows, the streets and the chains have to be set anew for this map; the reasons go to reasons.md.",
+  "_note": "Build plan of the scripted settler for Dalmuth. One quarter of nine streets around the bend (rows 71 and 72 are the two starting rows), fields north and south of it, lentils grown, and bought from the caravan when the granary runs short. Never more reed camps than weavers: the surplus fills the goods yards and stops the town for good. Reasons, measurements and what was thrown away: reasons.md.",
   "version": 1,
   "mission": "m04_road_keepers_port",
   "road": "road_dirt",
@@ -23,8 +23,8 @@
     "roadFromEntry": false
   },
   "streets": {
-    "length": 15,
-    "civicColumns": 3,
+    "length": 16,
+    "civicColumns": 4,
     "offsets": [
       0,
       5,
@@ -228,6 +228,6 @@
     ]
   },
   "labourSlack": 0,
-  "trade": "need",
+  "trade": "load",
   "questions": "weigh"
 }

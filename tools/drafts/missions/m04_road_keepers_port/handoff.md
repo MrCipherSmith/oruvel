@@ -76,7 +76,7 @@ All keys begin with `mission.m04_road_keepers_port.`. None of these lines holds 
 
 - **Trade boat prop: not made.** The brief puts it after the first six and `house_tier6`, and a prop lives in `assets/recipes/props/`, which the README does not list among the files a draft may add.
 - **1,200 residents were never reached by the settler.** See question 3.
-- **Brewery and loom are not in the settler's plan.** They can be built by hand and their numbers pass the closure table, but no measured town brewed or wove, so the caravan bought nothing in the measured runs.
+- **Brewery and loom are not in the settler's plan.** They can be built by hand and their numbers pass the closure table, but no measured town brewed or wove, so the caravan bought nothing in the measured runs, and it sold lentils only to towns whose granary ran short.
 - The real turn (100 barley sent away) was not played, only its stand-in. Its price for a town is a paper sum.
 - Route costs, quotas, rewards and the other requests are paper numbers.
 - The models of `caravan_rest`, `river_dock`, `footbridge` and `house_tier6` were seen on the contact sheet only, not in the game: no kind uses them yet.

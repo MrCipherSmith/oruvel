@@ -161,12 +161,12 @@
     },
     {
       "kind": "funds",
-      "atLeast": 12000
+      "atLeast": 6000
     },
     {
       "kind": "housing_tier",
       "tier": "painted_house",
-      "residents": 150
+      "residents": 250
     },
     {
       "kind": "strand",
@@ -180,7 +180,7 @@
       "lots": 55,
       "tier": "courtyard_house",
       "better": {
-        "lots": 12,
+        "lots": 15,
         "tier": "painted_house"
       }
     },
