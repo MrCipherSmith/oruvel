@@ -11,7 +11,7 @@ import { asArray, asEnum, asId, asInt, asObject, ContentError, rejectUnknownKeys
 export const FIGURE_BUILDS = ["adult", "child"] as const;
 export type FigureBuild = (typeof FIGURE_BUILDS)[number];
 /** One mesh each, in the order of the draw calls. */
-export const FIGURE_CUTS = ["tunic", "dress", "kilt", "sash", "shawl", "apron", "child", "cape"] as const;
+export const FIGURE_CUTS = ["tunic", "dress", "kilt", "sash", "shawl", "apron", "child", "cape", "coat"] as const;
 export type FigureCut = (typeof FIGURE_CUTS)[number];
 export const FIGURE_SHAPES = ["man", "woman", "child"] as const;
 export type FigureShapeName = (typeof FIGURE_SHAPES)[number];
@@ -20,11 +20,11 @@ export type FigureHat = (typeof FIGURE_HATS)[number];
 /** What a person can have with them. How each is held and moved is the renderer's `figure/carry.ts`. */
 export const FIGURE_CARRIES = [
   "none", "staff", "tray", "cartEmpty", "cartGrain", "cartJars", "cartClay", "cartReeds", "cartBaskets", "basketOnHead", "coveredBasketOnHead", "jarOnHead", "hoe", "hoeWork", "bundleArrive", "bundleLeave",
-  "jarInArms", "jarDip", "basketInArms", "foodInArms", "sheafInArms", "sheafWork", "sickle", "sickleWork", "yokeDry", "yokeFull", "ringStaff",
+  "jarInArms", "jarDip", "basketInArms", "foodInArms", "sheafInArms", "sheafWork", "sickle", "sickleWork", "yokeDry", "yokeFull", "ringStaff", "hornLamp",
 ] as const;
 export type FigureCarry = (typeof FIGURE_CARRIES)[number];
 /** What a walker of the rules visibly has with it: the end of a text key, "street.thing.<name>". */
-export const FIGURE_THINGS = ["fireStaff", "tray", "cart", "emptyCart", "basket", "emptyBasket", "belongings", "hoe", "packDonkeys"] as const;
+export const FIGURE_THINGS = ["fireStaff", "tray", "cart", "emptyCart", "basket", "emptyBasket", "belongings", "hoe", "packDonkeys", "lampBeast", "seedCart", "waterGoats"] as const;
 export type FigureThing = (typeof FIGURE_THINGS)[number];
 export const FIGURE_GAITS = ["walk", "hurry", "loaded", "loadedHurry", "childWalk", "childRun"] as const;
 export type FigureGaitName = (typeof FIGURE_GAITS)[number];

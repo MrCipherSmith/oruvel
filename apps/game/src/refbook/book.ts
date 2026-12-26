@@ -9,8 +9,8 @@
 // to add the residents' note under its rule (`now`, D_families_and_waiting).
 
 import { FEEDS_LEAST, FEEDS_MOST, FIELD_SIDE, fieldsFor } from "../guide/townSteps";
-import { SIGN_KINDS, type BuildingKindDef, type ContentDb, type KnotDef, type MissionSpec, type TextKey, type VisitorsDef } from "@rc/content";
-import type { CallerAnswer } from "@rc/sim-core";
+import { SIGN_KINDS, type BuildingKindDef, type ContentDb, type GuestChoiceDef, type KnotDef, type MissionSpec, type TextKey, type VisitorsDef } from "@rc/content";
+import type { CallerAnswer, PeopleAnswer } from "@rc/sim-core";
 import type { BookEntry, BookFigure, BookLine, BookSample, BookSection, TextParams } from "@rc/ui";
 
 import { stepParams, stepWord, type StepTerms } from "../guide/councilSteps";
@@ -44,6 +44,8 @@ export interface PurseTerms {
   readonly questions?: boolean;
   /** The caravans that call on this town; absent: as the mission's data say. */
   readonly callers?: readonly CallerAnswer[];
+  /** The peoples from far lands, and how often each has been here: a page for whoever has come (D_far_guests). */
+  readonly peoples?: readonly PeopleAnswer[];
 }
 
 /** The terms the mission's data gives a new town. */
@@ -831,6 +833,29 @@ export function buildBook(inputs: BookInputs): BookSample {
       line("book.treasury.caravan.soku.3", { most: rings(one.purseMost) }), line("book.treasury.caravan.soku.4"),
     ], ".soku")),
   ];
+  // Guests from far lands: one page about them all, and one for each people once it has been here.
+  const { guests } = mission;
+  const giftFigure = (people: string, row: number, { kind, amount, days: lasting }: GuestChoiceDef): BookEntry["figures"][number] =>
+    figure(`guest.${people}.${row === 0 ? "first" : "second"}`, `book.val.guests.${kind}`, { amount, value: amount, ...(lasting > 0 ? { lasts: days(lasting) } : {}) });
+  const guestPages: BookEntry[] = guests === null ? [] : [
+    {
+      id: "treasury.guests", titleKey: "book.guests", picture: null, sign: "guests",
+      lines: [
+        line("book.guests.1", { month: monthName(guests.month), year: guests.firstFrom, people: residents(guests.residents) }), line("book.guests.2", { days: days(guests.stayDays) }),
+        line("book.guests.3"), line("book.guests.4"),
+      ],
+      figures: [], see: [...(caravan === null ? [] : ["treasury.caravan"]), ...(store === undefined ? [] : [buildingEntryId(store)])],
+    },
+    ...guests.peoples.flatMap((one) => {
+      const visits = inputs.terms?.peoples?.find((people) => people.walkerKind === one.walker)?.visits ?? 0;
+      const people = walkerId(one.walker);
+      return visits === 0 ? [] : [{
+        id: `treasury.guests.${people}`, titleKey: `guest.${people}.name`, ...person(people), lines: [line(`book.guests.${people}.1`), line(`book.guests.${people}.2`)],
+        figures: [figure("book.fig.guests.came", "book.val.guests.came", { count: visits }), ...one.choices.map((choice, row) => giftFigure(people, row, choice))],
+        see: ["treasury.guests"],
+      } satisfies BookEntry];
+    }),
+  ];
   const townPurse: BookEntry[] = town === null ? [] : [
     {
       id: "treasury.tax", titleKey: "book.town.tax", picture: picture("buildings", content.buildings[town.taxHall]?.id ?? ""),
@@ -900,6 +925,7 @@ export function buildBook(inputs: BookInputs): BookSample {
         see: ["treasury.rings", "goals.mission"],
       }]),
       ...caravanPages,
+      ...guestPages,
       ...townPurse,
       {
         id: "treasury.debt", titleKey: "book.treasury.debt", picture: null, sign: "debt",

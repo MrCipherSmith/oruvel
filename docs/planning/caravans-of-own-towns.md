@@ -1,6 +1,6 @@
 # Caravans of the player's own towns, and guests from far
 
-Status, 25 December 2026: **approved by the owner; the choices are in section 11. Deliveries 1 and 2 are built, and Naveth's caravan buys household ware since** (`D_naveth_caravan`, `D_soku_bend_caravan`, `D_naveth_buys_wares`; sections 14 to 16 say where they differ from this page). The owner's wish (`D_caravans_of_own_towns`,
+Status, 25 December 2026: **approved by the owner; the choices are in section 11. All three deliveries are built, and Naveth's caravan buys household ware since** (`D_naveth_caravan`, `D_soku_bend_caravan`, `D_far_guests`, `D_naveth_buys_wares`; sections 14 to 17 say where they differ from this page). The owner's wish (`D_caravans_of_own_towns`,
 roadmap M3-43): between the towns the player has finished, caravans go from time to time and trade; more rarely one comes
 from a far country with another culture. The visiting caravan of mission 1 is live (`D_visiting_caravan`,
 `visiting-caravan.md`), and its walker, state, shop and ledger line are reused. A page in Russian for the owner:
@@ -217,6 +217,8 @@ one month (two caravans at one granary), and a caravan that comes to an unfinish
 
 ## 8. Guests from far lands (delivery 3)
 
+This is the design as it was approved. Section 16 says what was built otherwise, above all the month and the gift of the Berrolum.
+
 **When.** From year 3 of mission 2 on; the first in year 3 or 4, then 3 to 5 years after the last, drawn from a random stream
 of its own so that no other draw moves. They arrive in Sickle, the month between Naveth's two visits, stay 24 days, stand by the oldest granary, and wait outside if another
 caravan is still there. The conditions are those of the visiting caravan, hunger included. A town of mission 2 (won after about six
@@ -338,8 +340,7 @@ settler before it is released.
   number away.
 - The settler sees its need to the unit. A person with the row's help should come close, but nobody has tried.
 - Mission 2 has not been played to its end by a person, and its data may still change. The runs must be repeated on the data of the day.
-- All of section 8 beyond the calendar: no effect was run. "The flood is known for certain" is the one to watch, because it touches what
-  mission 3 teaches.
+- Section 8 was run when it was built (section 16). "The flood is known for certain" was dropped: it touches what mission 3 teaches.
 
 ## 13. Originality checklist
 
@@ -404,3 +405,19 @@ stood before a shop in which nothing could be done. What was feared for the orde
 - **A town in progress is given the purchase once** when it is opened, by the command `letVisitorsBuy`, as delivery 2 admitted its caller.
 
 The runs are in the decision entry.
+
+## 17. As built: delivery 3
+
+Built on 26 December 2026 (`D_far_guests`, FR-TRAD-14, save version 17), all three peoples together. What differs from section 8, each with its
+reason in the decision entry:
+
+- **They fall due in Firstwater and not in Sickle.** In Sickle they stood where Naveth's caravan has to stand, its grain came 17 days late in
+  Thresh, and a weak town starved for it. From Firstwater on both visits end before the next caravan falls due, with every day of waiting used.
+- **They wait 12 days for a town that cannot receive them** and not 24. A visit that did not take place is tried again the next year.
+- **The Berrolum do not tell the flood.** They give advice on the water in the fields: the next harvest is 5 % larger. The tale stays.
+- **The sapling is planted at once**, beside the newest garden bed without one, else beside the granary the guests stand by. The window names the
+  place before the press. Whoever wants it elsewhere builds a garden bed there first.
+- **A finished Naveth has no guests.** A won town of mission 2 that is played on has.
+- **"Let them rest" is no order to the game.** It closes the window, and until they leave the choice can still be made.
+- **Several callers may wait outside**, in the order in which they fell due.
+- **The figures are placeholders** out of the existing kit. `docs/design/far-guests.md` is the sheet for whoever draws them.

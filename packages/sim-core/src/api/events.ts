@@ -528,6 +528,40 @@ export interface VisitorsLeftEvent {
   readonly next: number;
 }
 
+/** Guests from a far land stand by a store until the end of `lastDay` (systems/mission/guests.ts). */
+export interface GuestsArrivedEvent {
+  readonly kind: "guestsArrived";
+  /** Id of their walker, and of the store they stand by. */
+  readonly id: number;
+  readonly store: number;
+  readonly walkerKind: number;
+  readonly lastDay: number;
+  /** How often this people has been here, with this visit. */
+  readonly visits: number;
+}
+
+/** The steward chose one of the two things the guests offer. */
+export interface GuestsAnsweredEvent {
+  readonly kind: "guestsAnswered";
+  readonly walkerKind: number;
+  readonly choice: number;
+  /** Id of the building the sapling was planted beside, or -1. */
+  readonly place: number;
+  /** Units they took and rings they paid. */
+  readonly units: number;
+  readonly rings: number;
+}
+
+/** The guests move on. */
+export interface GuestsLeftEvent {
+  readonly kind: "guestsLeft";
+  readonly walkerKind: number;
+  /** As for `visitorsLeft`. */
+  readonly reason: "time" | "noStore" | "noWay";
+  /** What was asked of them, or -1. */
+  readonly choice: number;
+}
+
 /** A developer command was accepted; the city is marked from now on (`SimView.devCommandsUsed`). */
 export interface DevCommandUsedEvent {
   readonly kind: "devCommandUsed";
@@ -535,6 +569,9 @@ export interface DevCommandUsedEvent {
 }
 
 export type SimEvent =
+  | GuestsArrivedEvent
+  | GuestsAnsweredEvent
+  | GuestsLeftEvent
   | FireRiskMarkedEvent
   | WearMarkedEvent
   | BuildingCollapsedEvent

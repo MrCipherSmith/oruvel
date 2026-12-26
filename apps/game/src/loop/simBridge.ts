@@ -260,12 +260,14 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     turnMonth();
     const arrivals = view.arrivals();
     const treat = view.mission.treat();
+    const gift = view.mission.guestGift();
     return {
       came, left, familiesOnTheWay: arrivals.onTheWay, familiesDue: arrivals.due, founders: arrivals.founders, familiesIfMonthBegan: arrivals.ifMonthBegan,
       daysToMonth: calendar.daysPerMonth - view.date().dayIndex,
       mood: city.mood, minMood: content.housing.migrationMinMood, maxFamilies: arrivals.most,
       ...holdOf(city, arrivals),
       ...(treat === null ? {} : { treatDays: treat.daysLeft }),
+      ...(gift?.gift === "mood" ? { guestDays: gift.daysLeft } : {}),
     };
   };
   /** The purse against the Council's limit; null in a city without a purse. */
@@ -742,13 +744,15 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     const good = content.goods[walkers.goodOf(slot)];
     const carriesKey = options.carriesKey?.(kind.id, (walkers.amount[slot] ?? 0) > 0) ?? null;
     // A caravan belongs to no building here: it comes from its own land, to the store it trades by (D_visiting_caravan).
-    const visit = view.mission.visitors();
+    // So do the guests from a far land (D_far_guests).
+    const guests = view.mission.guests();
+    const visit = view.mission.visitors() ?? guests;
     const visitor = visit?.walker === id;
     const store = visitor && visit.stage !== "leaving" ? view.buildings.slotOf(visit.store) : -1;
     return {
       // GAP: generated personal names (FR-WALK-05); the title is the walker kind for now.
       slot: "walker", titleKey: kind.nameKey, stateKey: null, reason: null, actions: ["follow"], ...(followed?.kind === "walker" && followed.id === id ? { following: true } : {}), roleKey: kind.nameKey,
-      home: visitor ? { nameKey: callerOf(content, view).homeKey, ref: null } : owner === undefined ? null : { nameKey: owner.nameKey, ref: { kind: "building", id: ownerId } },
+      home: visitor ? { nameKey: guests === null ? callerOf(content, view).homeKey : `guest.${kind.id}.home`, ref: null } : owner === undefined ? null : { nameKey: owner.nameKey, ref: { kind: "building", id: ownerId } },
       load: good === undefined ? { goodKey: null, amount: 0 } : { goodKey: good.nameKey, amount: walkers.amount[slot] ?? 0 },
       ...(carriesKey === null ? {} : { carriesKey }),
       targetKey: visitor ? (store < 0 ? "ui.inspector.walker.away" : (content.buildings[view.buildings.kind[store] ?? -1]?.nameKey ?? null)) : walkerTarget(slot),

@@ -121,8 +121,8 @@ describe("the Almanac's pages", () => {
 
   it("ask for a portrait that is drawn beside every entry about people, and leave no entry with the bare book", () => {
     const asked = new Set<string>();
-    // Three pictures are for the shop of a visiting caravan alone; its leader is in the book where the content knows them.
-    const elsewhere = ["drover_face", "pack_donkey", "naveth_carter_face", "soku_carter_face", ...["drover", "naveth_carter", "soku_carter"].filter((id) => !content.walkers.kinds.some((one) => one.id === id))];
+    // Pictures for the shop of a visiting caravan or the window of guests alone; its leader is in the book where the content knows them.
+    const elsewhere = ["drover_face", "pack_donkey", "naveth_carter_face", "soku_carter_face", "ilmeshta_face", "dorruvan_face", "berrolum_face", ...["drover", "naveth_carter", "soku_carter", "ilmeshta", "dorruvan", "berrolum"].filter((id) => !content.walkers.kinds.some((one) => one.id === id))];
     const drawn = Object.keys(loadPortraits().portraits).filter((id) => !elsewhere.includes(id));
     const all = entries(buildBook({ content, mission, keys, terms: callersOf(["drover", "soku_carter"]), picture: (category, id) => {
       if (category === "people") asked.add(id);
@@ -131,6 +131,31 @@ describe("the Almanac's pages", () => {
     expect([...asked].sort()).toEqual([...drawn].sort());
     for (const entry of all) expect(entry.picture !== null || entry.sign !== undefined || entry.buildingSigns !== undefined, entry.id).toBe(true);
     for (const entry of all.filter((one) => one.id.startsWith("people."))) expect(entry.portrait, entry.id).toBe(true);
+  });
+});
+
+describe("the guests from far lands in the Almanac (D_far_guests)", async () => {
+  const own = await loadContentFor("m02_clay_and_reed");
+  const task = own.missions[0] as MissionSpec;
+  const pages = (visits: readonly number[]) => {
+    const peoples = (task.guests?.peoples ?? []).map(({ walker }, i) => ({ walkerKind: walker, visits: visits[i] ?? 0 }));
+    return entries(buildBook({ content: own, mission: task, keys, terms: { ...termsOf(task, own.economy), peoples }, picture: (category, id) => `${category}/${id}` })).filter((entry) => entry.id.startsWith("treasury.guests"));
+  };
+
+  it("one page speaks of them all; a people has its own once it has been here, with what each choice does", () => {
+    expect(pages([0, 0, 0]).map((entry) => entry.id)).toEqual(["treasury.guests"]);
+    expect(pages([1, 0, 2]).map((entry) => entry.id)).toEqual(["treasury.guests", "treasury.guests.ilmeshta", "treasury.guests.berrolum"]);
+    const [general, ...three] = pages([1, 1, 1]);
+    expect(general).toMatchObject({ sign: "guests", lines: [{ params: { year: task.guests?.firstFrom } }, {}, {}, {}] });
+    for (const [i, page] of three.entries()) {
+      expect(page.picture).toMatch(/^people\//);
+      expect(page.figures).toHaveLength(3);
+      expect(page.figures.slice(1).map((figure) => figure.value.key)).toEqual(task.guests?.peoples[i]?.choices.map((choice) => `book.val.guests.${choice.kind}`));
+    }
+  });
+
+  it("nobody of them in the book of mission 1", () => {
+    expect(entries(buildBook({ content, mission, keys, picture: () => null })).some((entry) => entry.id.startsWith("treasury.guests"))).toBe(false);
   });
 });
 

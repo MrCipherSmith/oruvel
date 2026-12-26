@@ -1,7 +1,7 @@
 // The canonical walk over the state for hashing. It visits exactly the fields that
 // `encode.ts` writes into a SaveDoc, in the same order and from the same lists
 // (CITY_SCALAR_NAMES, the undo pieces, the fresh road tiles, flood weights, the two ledger years, the
-// mission's allowed kinds, the order and the switches of the sectors, goals, paid steps and questions, the annals, the book of goods, the knots, the terms of the order, the visitors, RNG words, GRID_LAYER_NAMES,
+// mission's allowed kinds, the order and the switches of the sectors, goals, paid steps and questions, the annals, the book of goods, the knots, the terms of the order, the visitors, the guests, RNG words, GRID_LAYER_NAMES,
 // *_COLUMN_NAMES, the pending commands, the path queue, the side stores: goods held, policies, service
 // timers, routes, traces), so
 // "the hash of the state" and "the hash of the canonical serialisation" are the same
@@ -19,6 +19,7 @@ import type { IntArray } from "../kernel/hash";
 import { CITY_SCALAR_NAMES } from "../kernel/state";
 import { PATH_QUEUE_COLUMN_NAMES } from "../routing/queue";
 import type { SimState } from "../kernel/state";
+import { hashGuests } from "../systems/mission/guest-state";
 import { hashVisitors } from "../systems/mission/visitor-state";
 
 function hashStore(h: number, store: SlotStore, columnNames: readonly string[]): number {
@@ -105,6 +106,8 @@ export function hashCommand(h: number, command: Command): number {
       return hashString(h, command.from);
     case "letVisitorsBuy":
       return h;
+    case "answerGuests":
+      return hashInt(h, command.choice);
     case "devGrantFunds":
       return hashInt(h, command.amount);
     case "devSetNextFlood":
@@ -154,7 +157,7 @@ export function hashState(state: SimState): number {
   h = hashInt(h, state.orderTerms.length);
   h = hashArray(h, state.orderTerms, state.orderTerms.length);
   h = hashArray(h, state.orderGoods, state.orderGoods.length);
-  h = hashVisitors(h, state.visitors);
+  h = hashGuests(hashVisitors(h, state.visitors), state.guests);
   h = hashArray(h, state.rng, state.rng.length);
   h = hashInt(h, state.grid.width);
   h = hashInt(h, state.grid.height);

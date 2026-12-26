@@ -1,6 +1,9 @@
 {
-  "_note": "Who leads the caravans that call on a town of data set 2 (decision D_naveth_caravan; PRD FR-TRAD-10). One kind for every caller: by its id the picture knows the clothes (data/figures.json) and the animals behind them (data/pack-animals.json), and the page the words. A file of its own, read last, so that the kinds of set 2 keep their numbers. carry stays 0 and offRoad is set for the reasons given in visitors.json.",
+  "_note": "Who leads the caravans that call on a town of data set 2 (decision D_naveth_caravan; PRD FR-TRAD-10). One kind for every caller: by its id the picture knows the clothes (data/figures.json) and the animals behind them (data/pack-animals.json), and the page the words. A file of its own, read last, so that the kinds of set 2 keep their numbers. The three behind the carter are the guests from far lands (D_far_guests): each people is one kind, and one walker of the rules leads them. carry stays 0 and offRoad is set for the reasons given in visitors.json.",
   "kinds": [
-    { "id": "naveth_carter", "nameKey": "walker.naveth_carter.name", "behaviour": "destination", "offRoad": true }
+    { "id": "naveth_carter", "nameKey": "walker.naveth_carter.name", "behaviour": "destination", "offRoad": true },
+    { "id": "ilmeshta", "nameKey": "walker.ilmeshta.name", "behaviour": "destination", "offRoad": true },
+    { "id": "dorruvan", "nameKey": "walker.dorruvan.name", "behaviour": "destination", "offRoad": true },
+    { "id": "berrolum", "nameKey": "walker.berrolum.name", "behaviour": "destination", "offRoad": true }
   ]
 }

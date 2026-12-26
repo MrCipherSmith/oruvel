@@ -129,6 +129,8 @@ export interface GameDebug {
   readonly question: { readonly open: CouncilQuestionAnswer | null; readonly met: number; readonly missed: number; readonly declined: number };
   /** The caravan in the town and what is left of a treat of theirs (D_visiting_caravan). */
   readonly caravan: { readonly here: ReturnType<SimView["mission"]["visitors"]>; readonly treat: ReturnType<SimView["mission"]["treat"]>; readonly callers: ReturnType<SimView["mission"]["callers"]> };
+  /** The guests from far lands: who is here, how often each people came, and what they left (D_far_guests). */
+  readonly guests: { readonly here: ReturnType<SimView["mission"]["guests"]>; readonly peoples: ReturnType<SimView["mission"]["peoples"]>; readonly gift: ReturnType<SimView["mission"]["guestGift"]>; readonly saplings: ReturnType<SimView["mission"]["saplings"]> };
   readonly fewMonthsLeft: number;
   readonly ending: EndingState;
   /** Autosaves written since the page was opened. */
@@ -381,6 +383,12 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
           guidance.setShopOpen?.(true);
           return;
         }
+        // So does a press on guests from a far land with their window (D_far_guests).
+        const guests = selection?.kind === "walker" ? cityView.mission.guests() : null;
+        if (guests?.stage === "standing" && selection?.kind === "walker" && selection.id === guests.walker) {
+          guidance.setGuestsOpen?.(true);
+          return;
+        }
         selectedNow = selection;
         // Before the bridge asks for the panel's words, so that they already speak of this thing.
         aim();
@@ -392,7 +400,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       // A sign over a building lies over whatever is behind it: a click on it is a click on its building.
       const signed = signPointer.under(router.pointer.x, router.pointer.y);
       if (signed >= 0) return { kind: "building", id: signed };
-      if (view.signs.visitorsAt(router.pointer.x, router.pointer.y, 0)) return { kind: "walker", id: cityView.mission.visitors()?.walker ?? -1 };
+      if (view.signs.visitorsAt(router.pointer.x, router.pointer.y, 0)) return { kind: "walker", id: (cityView.mission.visitors() ?? cityView.mission.guests())?.walker ?? -1 };
       const person = view.personAt(router.pointer.x, router.pointer.y);
       return person === null ? null : person.kind === "walker" ? { kind: "walker", id: person.id } : { kind: "building", id: person.house, resident: person.index };
     },
@@ -587,7 +595,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     // The town's own terms: a town from an older save keeps those it was founded on (D_council_pays_for_deeds).
     terms: () => ({
       startFunds: cityView.start.startFunds, debtLimit: cityView.city().debtLimit, debtSelective: cityView.mission.debtSelective,
-      rescueGift: cityView.mission.rescueGiftWaiting, steps: cityView.mission.councilSteps(), questions: cityView.mission.questions.any, callers: cityView.mission.callers(),
+      rescueGift: cityView.mission.rescueGiftWaiting, steps: cityView.mission.councilSteps(), questions: cityView.mission.questions.any, callers: cityView.mission.callers(), peoples: cityView.mission.peoples(),
     }) }));
   // The overview of the valley and the map's layers.
   const caps = hotkeyCaps(isMac);
@@ -667,9 +675,10 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     settings: () => settings.input, // the scroll, the edge and the pace are the page's settings
     onTap(x, y) {
       if (ui.pressClosedNote()) return true;
-      // The sign over the caravan has no label of its own: a tap opens the shop.
+      // The sign over the caravan has no label of its own: a tap opens the shop; over guests from a far land it opens their window.
       if (!tools.controller.inHand && view.signs.visitorsAt(x, y, loadViewSigns().tapReachPixels)) {
-        guidance.setShopOpen?.(true);
+        if (cityView.mission.guests() === null) guidance.setShopOpen?.(true);
+        else guidance.setGuestsOpen?.(true);
         return true;
       }
       return signPointer.tap(x, y);
@@ -1170,6 +1179,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       get townStage() { return cityView.trouble.stage; },
       get question() { return { open: cityView.mission.question(), ...cityView.mission.questions }; },
       get caravan() { return { here: cityView.mission.visitors(), treat: cityView.mission.treat(), callers: cityView.mission.callers() }; },
+      get guests() { return { here: cityView.mission.guests(), peoples: cityView.mission.peoples(), gift: cityView.mission.guestGift(), saplings: cityView.mission.saplings() }; },
       get fewMonthsLeft() { return cityView.trouble.fewMonthsLeft; },
       get ending() { return ending.state; },
       get savesWritten() { return savesWritten; },

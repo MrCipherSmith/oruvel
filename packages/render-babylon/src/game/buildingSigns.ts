@@ -169,9 +169,10 @@ export class BuildingSigns {
     this.stale = true;
   }
 
-  /** The sign over the caravan that stands at the granary (D_visiting_caravan). It stands still there, so its tile is all that is asked. */
+  /** The sign over the caravan, or the guests from a far land, at the granary (D_visiting_caravan, D_far_guests); never both are there. It stands still there, so its tile is all that is asked. */
   private overVisitors(): Standing[] {
-    const visit = this.view.mission.visitors();
+    const caravan = this.view.mission.visitors();
+    const visit = caravan ?? this.view.mission.guests();
     if (visit?.stage !== "standing") return [];
     const { walkers } = this.view;
     const tile = walkers.fromTile[walkers.slotOf(visit.walker)] ?? -1;
@@ -179,7 +180,7 @@ export class BuildingSigns {
     const { width, height } = this.field;
     const x = tile % width;
     const y = (tile - x) / width;
-    return [{ building: OVER_VISITORS, slot: -1, kind: "caravan", full: true, index: 0, of: 1, x: x + 0.5, y: footprintTop(this.field, x, y, 1, 1) + VISITORS_HEIGHT, z: height - y - 0.5 }];
+    return [{ building: OVER_VISITORS, slot: -1, kind: caravan === null ? "guests" : "caravan", full: true, index: 0, of: 1, x: x + 0.5, y: footprintTop(this.field, x, y, 1, 1) + VISITORS_HEIGHT, z: height - y - 0.5 }];
   }
 
   /** Shows the signs of one building in full and before all others, or of none (-1). */
@@ -263,7 +264,7 @@ export class BuildingSigns {
 
   /** The kinds of sign a building carries. */
   of(building: number): SignKind[] {
-    return this.signs.filter((sign) => sign.building === building).flatMap((sign) => (sign.kind === "caravan" ? [] : [sign.kind]));
+    return this.signs.filter((sign) => sign.building === building).flatMap((sign) => (sign.kind === "caravan" || sign.kind === "guests" ? [] : [sign.kind]));
   }
 
   /**

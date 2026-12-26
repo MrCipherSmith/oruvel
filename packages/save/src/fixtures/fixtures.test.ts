@@ -256,12 +256,26 @@ describe("save fixtures", () => {
 
   it("the finished Naveth uses what version 16 added: two callers, the second here with a deal behind them, the first waiting outside", async () => {
     const report = must(await checkFixture(read("v16-naveth-visited.rcsave"), content, compression));
-    const { callers, numbers } = report.sim.serialize().systems.visitors;
+    const { callers, waiting, numbers } = report.sim.serialize().systems.visitors;
     expect(callers.map(({ months }) => Array.from(months))).toEqual([[8], [4]]);
     expect(callers.map(({ purseNext }) => purseNext)[1]).toBe(150);
-    expect([numbers.turn, numbers.nextPlusOne]).toEqual([1, 1]);
+    expect([numbers.turn, Array.from(waiting)]).toEqual([1, [0]]);
     expect(report.sim.view.mission.status).toBe("governing");
     expect(report.sim.view.mission.treat()).not.toBeNull();
+  });
+
+  it("the town of mission 2 uses what version 17 added: guests stand by the granary, were answered, and their sapling is planted", async () => {
+    const file = read("v17-guests-mission-2.rcsave");
+    const own = must(await contentOfFile(file, compression));
+    const { doc } = must(await openForTools(file, { compression }));
+    const { guests } = doc.systems;
+    expect(guests.peoples.map(({ visits }) => visits)).toEqual([1, 1, 1]);
+    expect([guests.numbers.answered, guests.trees.length]).toEqual([1, 1]);
+    const { view } = loadSim(own, doc);
+    expect(view.mission.guests()).toMatchObject({ stage: "standing", answered: 0, visits: 1 });
+    // A town without guests keeps an empty section.
+    const { doc: plain } = must(await openForTools(read("v17-scripted-city.rcsave"), { compression }));
+    expect([plain.systems.guests.peoples, plain.systems.guests.trees]).toEqual([[], []]);
   });
 
   it("the check fails for a damaged file and for a city the core refuses", async () => {

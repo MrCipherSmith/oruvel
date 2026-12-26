@@ -84,6 +84,8 @@ export interface SettlerPlan {
   readonly questions?: QuestionPolicy;
   /** Only the question of this year (from 1) is taken on, the others are declined: to measure one by itself. Absent: every year. */
   readonly questionYear?: number;
+  /** What the settler asks of guests from a far land (0 or 1: the first or the second thing they offer). Absent: it lets them rest. */
+  readonly guests?: 0 | 1;
   /** How the settler deals with a caravan that visits (trade.ts). Absent: it does not. */
   readonly trade?: TradePolicy;
   /** Rings that must stay in the purse after a deal that buys something; the plan's reserve if that is more. Absent: the reserve alone. */

@@ -173,6 +173,8 @@ export interface PeopleSample {
   readonly raiseParams?: TextParams;
   /** Days for which a treat of the visiting caravan still lifts the mood (D_visiting_caravan); absent for none. */
   readonly treatDays?: number;
+  /** Days for which what guests from a far land left still lifts it (D_far_guests); absent for none. */
+  readonly guestDays?: number;
 }
 
 export type SampleGap = "funds" | "fundsMonthlyChange" | "population" | "vacancy" | "mood" | "goals";

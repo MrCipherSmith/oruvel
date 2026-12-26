@@ -15,7 +15,8 @@
 // rule counts it as stored.
 //
 // THE PACK ANIMAL of a store (decision D_visiting_caravan) is hurt by neither: it stays with the place and
-// works again when the store is rebuilt. Clearing the rubble gives it up, as demolition does.
+// works again when the store is rebuilt. Clearing the rubble gives it up, as demolition does. A SAPLING beside the
+// building (systems/mission/trees.ts) is spared in the same way.
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { idOfSlot } from "../../entities/stores";
 import { SimInvariantError } from "../../kernel/errors";
@@ -25,6 +26,7 @@ import { newBuilding } from "../city/entities";
 import { kindOf } from "../city/rules";
 import { stampDesirability } from "../desirability/desirability";
 import { BOOK_BURNT } from "../goods/book";
+import { fellTree, plantTree } from "../mission/trees";
 import { sendAway } from "../housing/housing";
 
 /** What brought a building down. */
@@ -51,6 +53,7 @@ export function turnToRubble(ctx: SimContext, slot: number, cause: RubbleCause, 
   const builtDay = b.builtDay[slot] as number;
   const turnPlusOne = b.turnPlusOne[slot] as number;
   const packAnimal = b.packAnimal[slot] as number;
+  const tree = fellTree(state, idOfSlot(b, slot));
   // The people walk away while the door still stands.
   sendAway(ctx, slot, b.residents[slot] as number, leftAs);
   const keeps = cause === "wear" && kind.role !== "house";
@@ -76,6 +79,7 @@ export function turnToRubble(ctx: SimContext, slot: number, cause: RubbleCause, 
   const id = idOfSlot(b, rubble);
   stampOccupant(state.grid, x, y, w, h, id);
   stampDesirability(state.grid, state.grid.layers.desirability, kind, x, y, w, h, 1);
+  if (tree !== null) plantTree(state, { ...tree, building: id });
   ctx.events.push({ kind: "buildingAdded", id, building: kindIndex, x, y });
   return rubble;
 }

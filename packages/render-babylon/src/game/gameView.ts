@@ -37,6 +37,7 @@ import { thinInstanceSetBufferCalls } from "../spike/thinInstancer.js";
 import { BuildingLayer } from "./buildingLayer.js";
 import { CAMERA_TILT_DEG, GameCamera, ZOOM_STEPS_PIXELS_PER_UNIT, type PointerRay } from "./camera.js";
 import { DemolishOverlay, type DemolishThing } from "./demolishOverlay.js";
+import { SaplingLayer } from "./saplingLayer.js";
 import { BuildingSigns, signPort, type SignPort } from "./buildingSigns.js";
 import { AreaPreview, Ghost, RampGhost, roadTilesOf, type AreaPiece, type AreaRect } from "./ghost.js";
 import { emptyPerson, STREET_DOINGS } from "./streetLife.js";
@@ -471,6 +472,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   const placeMark = new PlaceMark(scene, field, signsTuning);
   const roads = new RoadLayer(scene, paletteMaterial, kit, content, field, () => sim.grid.layers.road);
   const props = options.decor ? new PropLayer(scene, paletteMaterial, kit, field, sim, options.decor, look.propStandIn) : null;
+  const saplings = new SaplingLayer(scene, paletteMaterial, field, sim);
   const people = new PeopleLayer(scene, walkerMaterial, kit, field, sim, content, options.streetLife ?? loadStreetLife(), options.figures);
   people.posts = workSigns.posts;
   people.streetShown = options.townspeople ?? true;
@@ -665,6 +667,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     roads.resync();
     buildings.resync();
     props?.resync();
+    saplings.refresh();
     flushLayers();
     demolish.refresh();
     troubles.refresh(true);
@@ -829,6 +832,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
           redraw = true;
         }
       }
+      if (events.some((event) => event.kind === "guestsAnswered" || event.kind.startsWith("building"))) saplings.refresh();
       const lotsChanged = buildings.refreshLots();
       if (lotsChanged) redraw = true;
       if (redraw) {
@@ -837,7 +841,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
         if (ghostRequest !== null) showGhost();
       }
       if (marksChanged || lotsChanged || events.some((event) => event.kind.startsWith("house"))) troubles.refresh(false);
-      if (marksChanged || lotsChanged || events.some((event) => event.kind === "roadsChanged" || event.kind.startsWith("visitors"))) {
+      if (marksChanged || lotsChanged || events.some((event) => event.kind === "roadsChanged" || event.kind.startsWith("visitors") || event.kind.startsWith("guests"))) {
         workSigns.refresh();
         buildingSigns.refresh();
       }

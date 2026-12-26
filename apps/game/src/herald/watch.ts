@@ -90,6 +90,7 @@ import { nextStepWords, stepParams, stepWord } from "../guide/councilSteps";
 import { lacksNow, needWords } from "../guide/needWords";
 import { spoilerOf } from "../guide/spoils";
 import { signKinds } from "../guide/signWords";
+import { afterKey, arrivedKey, leftKey } from "../guide/guests";
 import { callerOf } from "../guide/visitors";
 import type { HomeTown } from "./homeLines";
 import { createGroundwater, freeRoom, harvestMonthKey, houseSupply, span, storesFood, townFacts, waterReach } from "../guide/townFacts";
@@ -188,6 +189,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     const slot = buildings.slotOf(id);
     return slot < 0 ? undefined : placeOf(slot);
   };
+  /** How often a people from a far land has come, the visit of now with it: which of their lines is told. */
+  const visitsOf = (walkerKind: number): number => view.mission.peoples().find((people) => people.walkerKind === walkerKind)?.visits ?? 1;
   /** What a town that pays its own way has to tell beside all this (mission 2); null in mission 1. */
   const own = createTownCards(view, content, tunables, placeOf);
   /** And what it has to tell of worn walls, sickness and discontent (D_m2_risks). */
@@ -644,6 +647,21 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           });
           break;
         }
+        case "guestsArrived": {
+          const stay = view.mission.guests()?.daysLeft ?? 0;
+          out.push(withPlace({ topic: "guests.here", severity: "notice", textKey: arrivedKey(content, event.walkerKind, event.visits), adviceKey: "herald.guests.advice", adviceParams: { days: span("days", stay) } }, placeOfId(event.store)));
+          break;
+        }
+        case "guestsAnswered":
+          ended.push("guests.here");
+          // Their window has said it to the player; the log keeps it.
+          out.push({ topic: "guests.answered", severity: "info", textKey: afterKey(content, event.walkerKind, event.choice, visitsOf(event.walkerKind)) });
+          break;
+        case "guestsLeft":
+          ended.push("guests.here");
+          out.push(event.reason === "time" ? { topic: "guests.left", severity: "info", textKey: leftKey(content, event.walkerKind, visitsOf(event.walkerKind)) }
+            : { topic: "guests.left", severity: "notice", textKey: `herald.guests.left.${event.reason}`, adviceKey: `herald.guests.left.${event.reason}.advice` });
+          break;
         case "visitorsLeft":
           ended.push("caravan.here", "caravan.buys");
           // Who buys nothing has no purse to speak of.

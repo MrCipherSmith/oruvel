@@ -141,6 +141,7 @@ numbers in `packages/content/data/view-signs.json`).
 | `fireRisk` | a flame inside a saffron triangle | the same, the flame larger in it | a fire may break out here; nothing burns yet |
 | `worn` | a white wall with a saffron crack through it | the wall and the crack, thicker | the walls are worn; the building still stands |
 | `sick` | a white bed, somebody in it under a saffron blanket | the same with fewer parts | people are ill in this house |
+| `guests` | somebody on foot, white, with a saffron bundle on a stick over the shoulder | the same without the stick | guests from a far land stand here (D_far_guests). One sign for every people, with nothing of anybody's dress |
 | `caravan` | a white donkey with a saffron load, walking to the right | the same, the load without its strap | a caravan stands here and trades. The one sign that stands over people and not over a building: it warns of nothing, stays large, and a press on it opens the shop. The plate at the edge of the view shows the same picture |
 
 The signs of worn walls and of sickness are large on three buildings at most: neither is urgent. A
@@ -557,6 +558,9 @@ A sheet guides the eye. Nothing is traced, measured or converted from one, and n
 | `drover` | round cap with a rolled pale brim | staff with a ring at its top and a gourd | `dune_ochre` tunic under a two-tiered `soil_wet` cape; no accent: he is no service of the town | stands, the staff upright |
 | `naveth_carter` | the field hands' wide reed hat | nothing: a hand holds the lead | plain linen tunic; no accent, no cape, no staff | stands |
 | `soku_carter` | a cloth wound round the head, `reed_green` | nothing: a hand holds the lead | grey `granite_dark` kilt under a linen chest, `reed_green` sash: clay and reeds, the two things of their town; no hat, no staff | stands |
+| `ilmeshta` **placeholder** | bare hair | a lamp of horn on a cord before the chest | a coat to the ankles, `river_mid`; two people | stands |
+| `dorruvan` **placeholder** | wide reed hat | a cart with sacks of grain | a long coat, `marsh_olive`; two people | stands by the cart |
+| `berrolum` **placeholder** | a band round the hair | nothing: a hand holds the lead | a two-tier cape, `chalkstone_shade`, over `lime_wash_shade`; two people | stands |
 | townspeople | cloth (a woman's falls as a veil) by house tier, or bare hair; reed hat on the way to a plot, but the pale headcloth for the ripe month, because a straw hat is lost against ripe grain | jar, basket, basket of food, hoe, sickle, sheaf | by house tier | stand, hoe, reap, take up sheaves, dip a jar at the river |
 | townspeople with a shoulder pole | turquoise headcloth | two hung jars | by house tier | set the jars down |
 
@@ -584,6 +588,9 @@ bones, one mesh, the people's material and pose texture. Its numbers are in
   mane, a tuft at the end of the tail; a back no higher than its drover's waist. The baskets hang
   low, so that the legs and the line of the neck stay clear.
 - **Coats** `granite_dark` and `rock_umber`, blankets `terracotta`, baskets `reed_dry` with jars. No accent.
+- **Animals of the guests from far lands** (`animals`, D_far_guests): placeholders, the same body in other measures with short ears. Behind the Ilmeshta one
+  that is broad and `wood_dark`, with a lamp of horn on each side; behind the Berrolum two that are small and narrow, `lime_wash_shade` and
+  `rock_umber`, with skins of water. What they are to become stands in `docs/design/far-guests.md`.
 - **Three loads** (`loads`, by who leads them): baskets with jars behind the drover, and behind the carter from
   Naveth three tied sacks of grain, `linen_undyed`, one on each flank and one along the back; and behind the
   carter from Soku Bend `terracotta` pots in slings, over a blanket of `linen_undyed`, so that clay lies on cloth and not on clay.
@@ -603,7 +610,7 @@ of its own: the asset build may not depend on a package with an engine (AST-X4).
 | Rule | Value |
 |---|---|
 | What gets one | every walker kind of the content, townspeople, the warden at the watch, and the pack donkey |
-| Faces | `drover_face`, `naveth_carter_face` and `soku_carter_face`: framed from the chest up (`bust`), for a place of some 60 pixels; its lower edge cuts the body |
+| Faces | `drover_face`, `naveth_carter_face`, `soku_carter_face` and those of the three guests: framed from the chest up (`bust`), for a place of some 60 pixels; its lower edge cuts the body |
 | View | a low eye, 10 to 18 degrees above the ground, turned so that no pole, arm or load hides the face; not the game's camera, which shows the top of a hat |
 | Whole | everybody and everything they carry, fitted into the square with 5% clear on every side; a family is all its people |
 | Size | 192 pixels square, shown at 96 CSS pixels (80 in a low window, 88 in a tall one) |

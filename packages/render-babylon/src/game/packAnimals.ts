@@ -73,10 +73,19 @@ interface Beast {
   blendStart: number;
 }
 
+/** One kind of animal: shares of a donkey, and its colours. */
+interface Look {
+  readonly size: number;
+  readonly breadth: number;
+  readonly coats: readonly Rgb[];
+  readonly blankets: readonly Rgb[];
+}
+
 interface Caravan {
   readonly trail: Trail;
   readonly beasts: Beast[];
   readonly load: DonkeyLoad;
+  readonly look: Look;
   /** The last frame that showed the drover. */
   seen: number;
 }
@@ -90,8 +99,9 @@ export class PackAnimals {
   private readonly loaded: Readonly<Record<DonkeyLoad, readonly [full: ThinInstancer, simple: ThinInstancer]>>;
   private readonly bare: readonly [full: ThinInstancer, simple: ThinInstancer];
   private readonly leads: ThinInstancer;
-  private readonly coats: readonly Rgb[];
-  private readonly blankets: readonly Rgb[];
+  /** By walker kind: the measures and colours of its animals; and those of a donkey. */
+  private readonly looks: readonly Look[];
+  private readonly donkeys: Look;
   private readonly yardCoat: Rgb;
   /** So many steps on a road weigh as much as one over open ground, in the rules of ways. */
   private readonly openGround: number;
@@ -125,13 +135,19 @@ export class PackAnimals {
       jars: [host.body("people:donkey", donkey.loaded.jars.full), host.body("people:donkey-far", donkey.loaded.jars.simple)],
       sacks: [host.body("people:donkey-sacks", donkey.loaded.sacks.full), host.body("people:donkey-sacks-far", donkey.loaded.sacks.simple)],
       pots: [host.body("people:donkey-pots", donkey.loaded.pots.full), host.body("people:donkey-pots-far", donkey.loaded.pots.simple)],
+      lamps: [host.body("people:beast-lamps", donkey.loaded.lamps.full), host.body("people:beast-lamps-far", donkey.loaded.lamps.simple)],
+      skins: [host.body("people:beast-skins", donkey.loaded.skins.full), host.body("people:beast-skins-far", donkey.loaded.skins.simple)],
     };
     this.bare = [host.body("people:donkey-bare", donkey.bare.full), host.body("people:donkey-bare-far", donkey.bare.simple)];
     this.leads = host.prop("people:donkey-lead", leadRope());
     this.followers = content.walkers.kinds.map((kind) => def.followers[kind.id] ?? 0);
     this.loads = content.walkers.kinds.map((kind) => def.loads[kind.id] ?? "jars");
-    this.coats = def.coats.map(colorOf);
-    this.blankets = def.blankets.map(colorOf);
+    const donkeys: Look = { size: 1, breadth: 1, coats: def.coats.map(colorOf), blankets: def.blankets.map(colorOf) };
+    this.looks = content.walkers.kinds.map(({ id }) => {
+      const own = def.animals[id];
+      return own === undefined ? donkeys : { size: own.size, breadth: own.breadth, coats: own.coats.map(colorOf), blankets: own.blankets.map(colorOf) };
+    });
+    this.donkeys = donkeys;
     this.yardCoat = colorOf(def.yardCoat);
     this.openGround = content.walkers.openGroundWeight;
     this.yards = content.buildings.map((building) => def.yards[building.id]);
@@ -198,7 +214,7 @@ export class PackAnimals {
     const many = this.leadsBy(kind);
     let caravan = this.caravans.get(id);
     if (caravan === undefined) {
-      caravan = { trail: newTrail(), beasts: Array.from({ length: many }, (_, k) => newBeast(((id * 5 + k * 3) % 8) / 8)), load: this.loads[kind] ?? "jars", seen: 0 };
+      caravan = { trail: newTrail(), beasts: Array.from({ length: many }, (_, k) => newBeast(((id * 5 + k * 3) % 8) / 8)), load: this.loads[kind] ?? "jars", look: this.looks[kind] ?? this.donkeys, seen: 0 };
       this.caravans.set(id, caravan);
     }
     caravan.seen = this.frame;
@@ -224,8 +240,9 @@ export class PackAnimals {
   }
 
   private place(id: number, caravan: Caravan, moving: boolean, row: number, size: number, leader: Drawn | null): void {
-    const { trail, beasts } = caravan;
+    const { trail, beasts, look } = caravan;
     const { height } = this;
+    const tall = height * look.size;
     let tied = false;
     if (leader !== null) {
       this.inWorld(row, FOREARM_L, this.hand, leader.x, leader.y, leader.faceX, leader.faceY, size, this.from);
@@ -239,11 +256,11 @@ export class PackAnimals {
         tied = false;
         return;
       }
-      const ground = this.draw(this.loaded[caravan.load], beast, height, Number.NaN, this.coats[k % this.coats.length], this.blankets[k % this.blankets.length]);
-      this.places.push(place.x, ground, this.field.height - place.y, height, id);
-      this.inWorld(beast.row, MUZZLE, DONKEY_CHIN, place.x, place.y, place.faceX, place.faceY, height, this.point);
+      const ground = this.draw(this.loaded[caravan.load], beast, tall, Number.NaN, look.coats[k % look.coats.length], look.blankets[k % look.blankets.length], look.breadth);
+      this.places.push(place.x, ground, this.field.height - place.y, tall, id);
+      this.inWorld(beast.row, MUZZLE, DONKEY_CHIN, place.x, place.y, place.faceX, place.faceY, tall, this.point);
       if (tied && place.shown === 1) this.tie(this.from, this.point);
-      this.inWorld(beast.row, BODY, LOAD_END, place.x, place.y, place.faceX, place.faceY, height, this.from);
+      this.inWorld(beast.row, BODY, LOAD_END, place.x, place.y, place.faceX, place.faceY, tall, this.from);
       tied = place.shown === 1;
     });
   }
@@ -279,11 +296,11 @@ export class PackAnimals {
     const h = buildings.h[slot] ?? 1;
     yardPlace(yard, x, y, w, h, headingOf(grid, buildings, slot), this.yardSpot);
     Object.assign(beast.place, this.yardSpot);
-    this.draw(this.bare, beast, Math.min(this.height, this.def.yardHeight), footprintTop(this.field, x, y, w, h) + yard.lift, this.yardCoat, this.blankets[0]);
+    this.draw(this.bare, beast, Math.min(this.height, this.def.yardHeight), footprintTop(this.field, x, y, w, h) + yard.lift, this.yardCoat, this.donkeys.blankets[0]);
   }
 
   /** Draws a donkey whose place is set and returns the height of the ground under it. */
-  private draw(forms: readonly [ThinInstancer, ThinInstancer], beast: Beast, height: number, floor: number, coat: Rgb | undefined, blanket: Rgb | undefined): number {
+  private draw(forms: readonly [ThinInstancer, ThinInstancer], beast: Beast, height: number, floor: number, coat: Rgb | undefined, blanket: Rgb | undefined, breadth = 1): number {
     const { place } = beast;
     const { x, y, faceX, faceY, shown } = place;
     const { walk, stand } = this.set.donkey;
@@ -330,22 +347,22 @@ export class PackAnimals {
     const n = instancer.count;
     instancer.ensureCapacity(n + 1);
     // It stands on all four: on a ramp the trunk leans with the ground and the legs with it.
-    this.write(instancer.matrices, n, x, ground, z, faceX, -faceY, height, slope);
+    this.write(instancer.matrices, n, x, ground, z, faceX, -faceY, height, slope, breadth);
     write4(instancer.extras[0], n, rowA, rowB, share, shown);
     write4(instancer.extras[1], n, coat?.[0] ?? 1, coat?.[1] ?? 1, coat?.[2] ?? 1, 0);
     write4(instancer.extras[2], n, blanket?.[0] ?? 1, blanket?.[1] ?? 1, blanket?.[2] ?? 1, 1);
     instancer.count = n + 1;
     this.count++;
-    this.host.shadow(x, ground, z, faceX, -faceY, SHADOW_ACROSS * height, SHADOW_ALONG * height, shown);
+    this.host.shadow(x, ground, z, faceX, -faceY, SHADOW_ACROSS * height * breadth, SHADOW_ALONG * height, shown);
     return ground;
   }
 
   /** Turns +z to (dirX, dirZ), leans it along the slope, scales and moves. */
-  private write(m: Float32Array, n: number, x: number, y: number, z: number, dirX: number, dirZ: number, size: number, slope: number): void {
+  private write(m: Float32Array, n: number, x: number, y: number, z: number, dirX: number, dirZ: number, size: number, slope: number, breadth = 1): void {
     const o = n * 16;
-    m[o] = dirZ * size;
+    m[o] = dirZ * size * breadth;
     m[o + 1] = 0;
-    m[o + 2] = -dirX * size;
+    m[o + 2] = -dirX * size * breadth;
     m[o + 3] = 0;
     m[o + 4] = -slope * dirX * size;
     m[o + 5] = size;
@@ -425,7 +442,7 @@ export class PackAnimals {
    * film would. `at` is where he is; the caller draws him and then asks for `followStaged`.
    */
   rehearse(staged: StagedCaravan, corner: number, at: Drawn): Caravan {
-    const caravan = this.caravans.get(STAGED) ?? { trail: newTrail(), beasts: Array.from({ length: Math.max(...Object.values(this.def.followers)) }, (_, k) => newBeast(k * 0.4)), load: "jars" as const, seen: 0 };
+    const caravan = this.caravans.get(STAGED) ?? { trail: newTrail(), beasts: Array.from({ length: Math.max(...Object.values(this.def.followers)) }, (_, k) => newBeast(k * 0.4)), load: "jars" as const, look: this.donkeys, seen: 0 };
     this.caravans.set(STAGED, caravan);
     caravan.seen = this.frame;
     clearTrail(caravan.trail);

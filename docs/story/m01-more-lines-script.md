@@ -405,6 +405,48 @@ without a cue in `cues.ts`.
 | `herald.caravan.got.treat.soku` | with the figures of the deal before it | after a purchase of pottery |
 | `herald.caravan.left.soku` | Караван ушёл домой, на Излучину Соку. Обещали вернуться. | it leaves on its last day |
 
+## Written, not recorded: the guests from far lands
+
+Status: written and shown in the game (D_far_guests), never spoken; none is asked for yet. Cards and log lines of the Herald, without a
+cue in `cues.ts`. Which of the numbered lines is told follows the count of visits of that people, so a second visit does not repeat the first.
+
+| Text key | Russian | When |
+|---|---|---|
+| `herald.guests.ilmeshta.1` | Ильмешта просят не гасить огонь: они только проснулись. У нас как раз собирались спать. | the Ilmeshta have arrived, visit 1 and every third one after it |
+| `herald.guests.ilmeshta.2` | Ильмешта пришли ночью и никого не разбудили. Утром все уверяли, что слышали. | the Ilmeshta have arrived, visit 2 and every third one after it |
+| `herald.guests.ilmeshta.3` | У житницы отдыхают ильмешта. Город ходит на цыпочках и роняет горшки. | the Ilmeshta have arrived, visit 3 and every third one after it |
+| `herald.guests.dorruvan.1` | Дорруваны осмотрели наш ячмень и попросили горсть. Говорят, у них такого ещё нет. У нас другого и не бывает. | the Dorruvan have arrived, visit 1 and every third one after it |
+| `herald.guests.dorruvan.2` | У житницы стоит тележка дорруванов. Колёса у неё чище наших улиц. | the Dorruvan have arrived, visit 2 and every third one after it |
+| `herald.guests.dorruvan.3` | Дорруваны спросили, что у нас растёт. Мы сказали, что ячмень. Они подождали, не скажем ли мы ещё что-нибудь. | the Dorruvan have arrived, visit 3 and every third one after it |
+| `herald.guests.berrolum.1` | Берролумы попробовали воду из колодца и помолчали. Потом попросили ещё. Кажется, это похвала. | the Berrolum have arrived, visit 1 and every third one after it |
+| `herald.guests.berrolum.2` | Берролумы попросили воды. Мы вынесли самый красивый кувшин. Воду в него налили со второго раза. | the Berrolum have arrived, visit 2 and every third one after it |
+| `herald.guests.berrolum.3` | У житницы стоят берролумы с козами. Козы нашли наш колодец сразу. Мы в своё время искали дольше. | the Berrolum have arrived, visit 3 and every third one after it |
+| `herald.guests.advice` | with a figure | under every card of an arrival |
+| `herald.guests.left.ilmeshta.1` | Ильмешта ушли, когда стемнело. У житницы стало чище, чем было до них. | the Ilmeshta leave on their last day, visit 1 and every second one after it |
+| `herald.guests.left.ilmeshta.2` | Ильмешта ушли ночью. Их огни было видно до самого перевала, и никто не признался, что смотрел. | the Ilmeshta leave on their last day, visit 2 and every second one after it |
+| `herald.guests.left.dorruvan.1` | Дорруваны ушли дальше. У житницы осталось одно семечко, и к нему уже приставили сторожа. | the Dorruvan leave on their last day, visit 1 and every second one after it |
+| `herald.guests.left.dorruvan.2` | Дорруваны ушли дальше. Тележку помогали выкатить семеро. Потом оказалось, что она лёгкая. | the Dorruvan leave on their last day, visit 2 and every second one after it |
+| `herald.guests.left.berrolum.1` | Берролумы ушли вверх по реке. Кувшин вернули полным. | the Berrolum leave on their last day, visit 1 and every second one after it |
+| `herald.guests.left.berrolum.2` | Берролумы ушли к своим родникам. Козы ещё раз зашли к колодцу попрощаться. | the Berrolum leave on their last day, visit 2 and every second one after it |
+| `herald.guests.left.noStore` | Гости ушли: в городе не осталось житницы, у которой можно постоять. | they came to the valley and the last granary was cleared while they were here |
+| `herald.guests.left.noStore.advice` | Гостям нужна житница у дороги. Кто-нибудь придёт ещё. | they came to the valley and the last granary was cleared while they were here |
+| `herald.guests.left.noWay` | Гости издалека дошли до долины, но не нашли дороги к житнице. | they came to the valley and found no road to a granary |
+| `herald.guests.left.noWay.advice` | Им нужна житница у дороги, до которой можно дойти от края долины. На будущий год они попробуют снова. | they came to the valley and found no road to a granary |
+| `guest.ilmeshta.first.after.1` | Фонарь висит над вышкой. Дозорный теперь замечает угли раньше, чем угли замечают его. | after the first choice of the Ilmeshta, visit 1 and every second one after it; also in their window |
+| `guest.ilmeshta.first.after.2` | Фонарь горит ровно, чего о дозорном сказать нельзя. Зато теперь хорошо видно обоих. | after the first choice of the Ilmeshta, visit 2 and every second one after it; also in their window |
+| `guest.ilmeshta.second.after.1` | У дверей горят фонари, и по вечерам всем вдруг понадобилось пройтись. Спать город теперь ложится поздно, но довольный. | after the second choice of the Ilmeshta, visit 1 and every second one after it; also in their window |
+| `guest.ilmeshta.second.after.2` | Теперь у каждой двери свой свет. Соседи ходят друг к другу в гости и больше не говорят, что было темно. | after the second choice of the Ilmeshta, visit 2 and every second one after it; also in their window |
+| `guest.dorruvan.first.after.1` | Саженец посадили и полили. Потом его полили ещё трое, не сговариваясь. Дорруваны посоветовали остановиться. | after the first choice of the Dorruvan, visit 1 and every second one after it; also in their window |
+| `guest.dorruvan.first.after.2` | Деревце стоит, и под ним уже назначили встречу. Тени пока хватает на одного. | after the first choice of the Dorruvan, visit 2 and every second one after it; also in their window |
+| `guest.dorruvan.second.after.1` | Ячмень разошёлся по кармашкам на их плащах, и всё поместилось. Мы посмотрели на свои карманы и промолчали. Кольца в казне. | after the second choice of the Dorruvan, visit 1 and every second one after it; also in their window |
+| `guest.dorruvan.second.after.2` | Кольца в казне, ячмень в тележке. Дорруваны обещали посеять его в хорошую землю. Нашу они тоже похвалили, но короче. | after the second choice of the Dorruvan, visit 2 and every second one after it; also in their window |
+| `guest.berrolum.first.after.1` | Совет оказался коротким: не давать воде стоять в бороздах. Мы и сами это знали. Теперь ещё и делаем. | after the first choice of the Berrolum, visit 1 and every second one after it; also in their window |
+| `guest.berrolum.first.after.2` | Берролумы прошли по полям и в трёх местах ткнули посохом. Там и правда стояла вода. В четвёртом стояли мы и записывали. | after the first choice of the Berrolum, visit 2 and every second one after it; also in their window |
+| `guest.berrolum.second.after.1` | Рассказ был о реке, которая начиналась с ручья. Теперь его пересказывают в каждом доме, и река в нём с каждым днём шире. | after the second choice of the Berrolum, visit 1 and every second one after it; also in their window |
+| `guest.berrolum.second.after.2` | Рассказ прервался на самом интересном месте: козы захотели пить. Город до сих пор спорит, чем там кончилось. | after the second choice of the Berrolum, visit 2 and every second one after it; also in their window |
+
+The sentences of their windows (`guest.<people>.body.1` to `.3`) are read on the page and are not meant to be spoken.
+
 ## Checked before hand-over
 
 - **Rules.** Each line was read against `cues.ts`, the town watch, `mission.json`, `flood.json`, `risk.json` and
@@ -427,3 +469,8 @@ without a cue in `cues.ts`.
 - **The caravan from Soku Bend** (2026-12-26), the same checklist, applied by who wrote the texts, so not an independent review: written here
   from this game's own two towns, their clay, reeds and chronicler; no other work was consulted, no sound was made, no new name; the
   numbers are tunables of the mission, their reasons in `docs/planning/data-reasons.md`; both catalogues hold every text.
+- **The guests from far lands** (2026-12-26), the same checklist, applied by who wrote the texts, so not an independent review: written here
+  from the lands made up in `docs/planning/caravans-of-own-towns.md`, this game's own rules and its chronicler; no other work was consulted, no
+  sound was made. Three names, in `docs/naming-list.json`, not yet checked by the owner. No real people, faith, ruler or costume; the joke of
+  every line is on the town. The numbers are tunables of the mission, their reasons in `docs/planning/data-reasons.md`; both
+  catalogues hold every text.

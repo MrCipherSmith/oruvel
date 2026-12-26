@@ -55,6 +55,8 @@ import { setRoad, stampDesirability } from "../desirability/desirability";
 import { BOOK_CLEARED, enterAllHeld } from "../goods/book";
 import { ANNAL_LEFT_CLEARED, tally } from "../mission/annals";
 import { LEDGER_CONSTRUCTION, book, buildingAllowed, roadAllowed } from "../mission/mission";
+import { treeAt } from "../mission/guest-state";
+import { fellTree } from "../mission/trees";
 import { onRound } from "../walkers/tasks";
 
 export const UNDO_NONE = 0;
@@ -730,6 +732,7 @@ export function demolishBuilding(ctx: SimContext, slot: number, lostAs: number =
   // A larder is not trade: what a house holds was used when it was handed in.
   if (kind.role !== "house") enterAllHeld(ctx, lostAs, slot);
   stampOccupant(state.grid, x, y, w, h, NO_ENTITY);
+  fellTree(state, id);
   stampDesirability(state.grid, state.grid.layers.desirability, kind, x, y, w, h, -1);
   // The people of a house that burnt down have left it by now: these are of a house the player cleared.
   tally(state, ANNAL_LEFT_CLEARED, buildings.residents[slot] as number);
@@ -897,7 +900,7 @@ export function forgetGoneBuildings(state: SimState): void {
 function buildingUnused(state: SimState, slot: number): boolean {
   const b = state.buildings;
   return b.residents[slot] === 0 && b.arriving[slot] === 0 && b.staff[slot] === 0 && b.walkerPlusOne[slot] === 0
-    && b.walkersOut[slot] === 0 && b.state[slot] === 0 && b.work[slot] === 0 && b.packAnimal[slot] === 0 && wideRowSum(state.stock, slot) === 0;
+    && b.walkersOut[slot] === 0 && b.state[slot] === 0 && b.work[slot] === 0 && b.packAnimal[slot] === 0 && wideRowSum(state.stock, slot) === 0 && treeAt(state.guests, idOfSlot(b, slot)) === null;
 }
 
 /** False when the last road drag laid a surface over a road and clearing it no longer gives the whole cost back (see UNDO). */

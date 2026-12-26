@@ -44,7 +44,7 @@ export const PEOPLE_PROPS = {
 } as const;
 
 /** Made here, by code or out of kit models. */
-const OWN_PROPS = ["yoke", "hungJarFull", "hungJarDry", "basketCovered", "handful", "armful", "wrap", "veil", "band", "roundCap", "ringStaff"] as const;
+const OWN_PROPS = ["yoke", "hungJarFull", "hungJarDry", "basketCovered", "handful", "armful", "wrap", "veil", "band", "roundCap", "ringStaff", "hornLamp"] as const;
 export type PropName = keyof typeof PEOPLE_PROPS | (typeof OWN_PROPS)[number];
 export const PROP_NAMES: readonly PropName[] = [...(Object.keys(PEOPLE_PROPS) as (keyof typeof PEOPLE_PROPS)[]), ...OWN_PROPS];
 
@@ -96,6 +96,8 @@ export const swingsOf = (m: FigureMeasures): readonly { readonly bone: number; r
 /** Swings per row of the clip table. */
 export const SWING_COUNT = 3;
 
+/** How far before the middle of the body a lamp on the chest hangs. */
+const LAMP_AHEAD = 0.15;
 /** How high over its foot a staff is held. */
 const STAFF_GRIP = 0.51;
 
@@ -164,6 +166,8 @@ export const carryLooks = (m: FigureMeasures): Readonly<Record<FigureCarry, Carr
   sickleWork: carry("free", [held("sickle", FOREARM_R, handAt(m, 1), "rigid")], "reap", [held("sickle", CHEST, [0, 0, 0], "tool"), held("handful", FOREARM_L, handAt(m, -1), "upright", HANDFUL_GRIP)]),
   yokeDry: yoke("hungJarDry"),
   yokeFull: yoke("hungJarFull"),
+  // The lamp of the Ilmeshta, on a cord before the chest (a placeholder; docs/design/far-guests.md).
+  hornLamp: carry("free", [held("hornLamp", CHEST, [0, m.waist + 0.08, LAMP_AHEAD], "upright")]),
   // The drover's: it walks with the right hand as the warden's pole does.
   ringStaff: carry("staff", [held("ringStaff", FOREARM_R, handAt(m, 1), "upright", STAFF_GRIP)]),
 });
@@ -212,7 +216,7 @@ export function mergeGeometry(parts: readonly SourceGeometry[]): SourceGeometry 
   return { positions, normals, colors, indices, triangles: indices.length / 3 };
 }
 
-const block = (center: [number, number, number], size: [number, number, number], slot: "wood_dark" | "reed_dark" | "blossom_pink"): SourceGeometry =>
+const block = (center: [number, number, number], size: [number, number, number], slot: "wood_dark" | "reed_dark" | "blossom_pink" | "crop_gold"): SourceGeometry =>
   buildSoup([{ shape: "box", center, size, color: slotHex(slot) }], true);
 
 /** The model of a thing for an adult one unit tall that faces +z, of the measures `m`. Headwear, the pole and the cords are made here; the rest is the kit's. */
@@ -230,6 +234,11 @@ export function propGeometry(kit: GameKit, name: PropName, m: FigureMeasures): S
       return roundCap(m, slotHex("reed_dry"), slotHex("terracotta"));
     case "ringStaff":
       return ringStaff({ wood: slotHex("wood_warm"), ring: slotHex("wood_dark"), cord: slotHex("linen_undyed"), gourd: slotHex("crop_gold") });
+    case "hornLamp":
+      return mergeGeometry([
+        block([0, 0.055, 0], [0.075, 0.085, 0.06], "crop_gold"), block([0, 0.105, 0], [0.09, 0.02, 0.072], "wood_dark"), block([0, 0.005, 0], [0.09, 0.02, 0.072], "wood_dark"),
+        block([-0.03, 0.135, -0.012], [0.01, 0.05, 0.01], "reed_dark"), block([0.03, 0.135, -0.012], [0.01, 0.05, 0.01], "reed_dark"),
+      ]);
     case "basketCovered":
       return mergeGeometry([fromKit("basketEmpty", 1.15), basketLid(0.3, 0.25, slotHex("reed_dry"), slotHex("reed_dark"))]);
     case "handful":

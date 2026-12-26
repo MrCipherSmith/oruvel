@@ -458,3 +458,9 @@ This repository starts from one commit, so the earlier steps are listed here onc
   mission 2 changed by its data alone. A town the owner sent sells its 24 baskets at the next visit and comes from -300 to -180 rings; without more
   hands and tax it falls back within two years. Over 20 towns a plan the victory comes when it came before, and workshops built for the caravan
   win no more towns. The walk `pnpm shot --own-caravan` has a town in debt now.
+- The guests from far lands are built on `feat/far-guests` (`D_far_guests`, FR-TRAD-14, delivery 3 of
+  `docs/planning/caravans-of-own-towns.md`): three peoples, one at a time, once in 3 to 5 years from year 3 of mission 2 on, each with a friendly
+  choice of two or none. The first runs showed that guests in Sickle made Naveth's grain late, so they come in Firstwater now.
+  Advice on the water in the fields took the place of the flood foretold, which belongs to mission 3. Over 40 towns no choice is better than
+  the other and the victory stays where it was. Save version 17; mission 1 keeps its hashes. Several callers may wait outside a town.
+  The figures are placeholders; `docs/design/far-guests.md` is the sheet for drawing them. New walk: `pnpm shot --far-guests`.

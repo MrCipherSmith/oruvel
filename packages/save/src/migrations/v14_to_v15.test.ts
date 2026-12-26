@@ -69,8 +69,11 @@ describe("migration from save version 14 to 15", () => {
   it("gives a running town of mission 2 exactly what a new one was founded with when version 15 came, and nothing else; what the caravan buys since is a command", async () => {
     const before = await docOf(second);
     const after = upgraded(await docOf(second)) as unknown as Bag;
-    expect(rest(after)).toEqual(rest(before));
-    expect(walkers(after)).toEqual([...walkers(before), "naveth_carter"]);
+    // The guests from far lands came to the document with version 17 (v16_to_v17.test.ts).
+    const { guests, ...systems } = part(after, "systems");
+    expect(guests).toBeDefined();
+    expect(rest({ ...after, systems })).toEqual(rest(before));
+    expect(walkers(after)).toEqual([...walkers(before), "naveth_carter", "ilmeshta", "dorruvan", "berrolum"]);
     const width = 40;
     const map: MapDoc = { id: "migrated", width, height: 20, terrainIds: ["land", "floodplain", "river"], layers: { terrain: new Uint8Array(width * 20), height: new Uint8Array(width * 20).fill(4) } };
     const mission = own.missions[0];

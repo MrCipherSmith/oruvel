@@ -88,6 +88,20 @@
     "buys": [{ "good": "baskets", "price": 5 }, { "good": "pottery", "price": 6 }],
     "wares": [{ "kind": "good", "good": "barley", "price": 4, "load": 60, "gift": 20 }]
   },
+  "guests": {
+    "_note": "The peoples from far lands (decision D_far_guests; docs/planning/caravans-of-own-towns.md, section 8). Copied into the town at its founding. The reasons of the numbers, and what the scripted settler measured, are in docs/planning/data-reasons.md.",
+    "month": "firstwater",
+    "first": { "from": 3, "to": 4 },
+    "gapYears": { "from": 3, "to": 5 },
+    "waitDays": 12,
+    "stayDays": 24,
+    "residents": 50,
+    "peoples": [
+      { "walker": "ilmeshta", "choices": [{ "kind": "slow_fire", "percent": 25, "days": 240 }, { "kind": "mood", "points": 5, "days": 96 }] },
+      { "walker": "dorruvan", "choices": [{ "kind": "tree", "good": "barley", "units": 20, "amount": 12, "reach": 5 }, { "kind": "sell", "good": "barley", "units": 20, "rings": 80 }] },
+      { "walker": "berrolum", "choices": [{ "kind": "harvest", "percent": 5, "days": 240 }, { "kind": "mood", "points": 5, "days": 96 }] }
+    ]
+  },
   "familyWave": { "families": 10, "atResidents": 300, "leadMonths": 3 },
   "goals": [
     { "kind": "population", "atLeast": 600 },

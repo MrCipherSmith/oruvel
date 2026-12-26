@@ -1,0 +1,39 @@
+/* What the guests' window (Guests.tsx) has beyond the frame of the caravan's shop: a choice that is one large button. */
+.choice {
+  display: grid;
+  gap: 0.125rem;
+  min-block-size: 3rem;
+  padding: 0.5rem 0.75rem;
+  border: var(--rc-hairline) solid var(--rc-line);
+  border-radius: var(--rc-radius);
+  background: var(--rc-plate-raised);
+  text-align: start;
+}
+
+.choice:not(:disabled):hover {
+  border-color: var(--rc-active);
+}
+
+.choice:disabled {
+  cursor: default;
+}
+
+.name {
+  font-weight: 700;
+}
+
+.brings,
+.free {
+  margin: 0;
+  font-size: var(--rc-text-s);
+  line-height: 1.4;
+}
+
+.refused {
+  font-size: var(--rc-text-s);
+  color: var(--rc-notice);
+}
+
+.last {
+  flex: 1 1 auto;
+}

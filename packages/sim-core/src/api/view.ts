@@ -64,6 +64,8 @@ import { cordTicksLeft, houseTaxParts } from "../systems/economy/month";
 import { underWayTo } from "../systems/goods/cartage";
 import { producerIdle } from "../systems/goods/production";
 import { familyWaveAnswer, goodPolicyAnswer, goodsBookAnswer, handsOf, labourAnswer, producerAnswer, stampAnswer, strandAnswers, treasuryAnswer, wareOrderAnswer } from "./town";
+import { giftAnswer, guestsAnswer, peopleAnswers, saplingAnswers } from "./guests";
+import type { GiftAnswer, GuestsAnswer, PeopleAnswer, SaplingAnswer } from "./guests";
 import { callerAnswers, callerKind, treatAnswer, visitorsAnswer } from "./visitors";
 import type { CallerAnswer, TreatAnswer, VisitorsAnswer } from "./visitors";
 import type { FamilyWaveAnswer, GoodFlowAnswer, GoodPolicyAnswer, LabourAnswer, ProducerAnswer, ProducerIdle, RiseHold, StampAnswer, StrandAnswer, TreasuryAnswer, WareOrderAnswer } from "./town";
@@ -324,6 +326,14 @@ export interface MissionView {
   canAdmit(from: string): RejectReason | null;
   /** Null while "letVisitorsBuy" would be accepted, else the reason code. */
   canLetBuy(): RejectReason | null;
+  /** The guests from a far land who are on their way, here or leaving; null otherwise. */
+  guests(): GuestsAnswer | null;
+  /** The peoples who may come to this town, and how often each has been here. Empty where none comes. */
+  peoples(): PeopleAnswer[];
+  /** What guests left that lasts for a time, or null. */
+  guestGift(): GiftAnswer | null;
+  /** The saplings that grow in the town. */
+  saplings(): SaplingAnswer[];
   /** The treat that lasts, or null. */
   treat(): TreatAnswer | null;
   /** The families who are announced to come together, or null. */
@@ -392,7 +402,7 @@ export interface CitySummary {
   readonly employed: number;
   /**
    * City mood, 0..100, and its parts as signed numbers: `mood` is the sum of `moodBase`, `moodWork`,
-   * `moodFood`, `moodWater`, `moodTax`, `moodWage`, `moodUnpaid`, `moodHealer`, `moodTreat` and `moodCut`. The last
+   * `moodFood`, `moodWater`, `moodTax`, `moodWage`, `moodUnpaid`, `moodHealer`, `moodTreat`, `moodGuests` and `moodCut`. The last
    * five are 0 in a town without town rules.
    */
   readonly mood: number;
@@ -409,6 +419,8 @@ export interface CitySummary {
   readonly moodHealer: number;
   /** What a treat bought from a visiting caravan adds while it lasts. */
   readonly moodTreat: number;
+  /** What guests from a far land showed or told, while it lasts. */
+  readonly moodGuests: number;
   /** What the ends of the scale take off (below 0) or add. */
   readonly moodCut: number;
   /** Residents of houses whose larder holds some food, and of houses no water source reaches. */
@@ -1028,6 +1040,10 @@ export function createView(ctx: SimContext): SimView {
     callers: () => callerAnswers(ctx),
     canAdmit: (from) => checkAdmit(ctx, from)?.reason ?? null,
     canLetBuy: () => checkLetBuy(ctx)?.reason ?? null,
+    guests: () => guestsAnswer(ctx),
+    peoples: () => peopleAnswers(ctx),
+    guestGift: () => giftAnswer(ctx),
+    saplings: () => saplingAnswers(ctx),
     treat: () => treatAnswer(ctx),
     canSendOrder: (good) => checkSendOrder(ctx, good ?? "")?.reason ?? null,
   };
@@ -1078,7 +1094,7 @@ export function createView(ctx: SimContext): SimView {
         population: census.residents, capacity: census.capacity, vacancy: census.vacancy,
         workforce: census.workforce, jobs: census.jobs, employed: census.employed,
         mood: mood.total, moodBase: mood.base, moodWork: mood.work, moodFood: mood.food, moodWater: mood.water,
-        moodTax: mood.tax, moodWage: mood.wage, moodUnpaid: mood.unpaid, moodHealer: mood.healer, moodTreat: mood.treat, moodCut: mood.cut,
+        moodTax: mood.tax, moodWage: mood.wage, moodUnpaid: mood.unpaid, moodHealer: mood.healer, moodTreat: mood.treat, moodGuests: mood.guests, moodCut: mood.cut,
         fedResidents: census.fedResidents, dryResidents: census.dryResidents, healedResidents: census.healedResidents,
         seasonalHands: census.seasonal, ...handsOf(census),
         familiesDue: state.migrantsDue,

@@ -1086,3 +1086,44 @@
   - **A weak point.** A town that never answers the order and sells to the caravan wins as soon as one that serves both (1,381 and 1,452 days, within the noise). The order still pays more for each piece and more in all, but the settler does not need it to win. If the order is to stay a matter of course, the purse of 120 is the number to lower.
   - **Checked** in a browser: `pnpm shot --own-caravan`, now with a town in debt whose baskets lie at the weaver's, at 1280x800, 402x874 and 826x378, in both languages.
   - **Not verified.** No person has played it; no real phone. "Sells everything" was run on two plans, and each row has 20 towns.
+- D_far_guests: 2026-12-26, delivery 3 of `docs/planning/caravans-of-own-towns.md` as approved in D_own_caravans; FR-TRAD-14, row A37; save version 17. Three peoples from far lands, the Ilmeshta, the Dorruvan and the Berrolum, come to a town of mission 2 once in some years, as a mission and played on after its victory. They stand by the oldest granary for 24 days and trade nothing. In their window the player may choose one of two things, each told with what it brings, or let them rest. The reasons of the numbers are in `data-reasons.md`. Their figures are placeholders; `docs/design/far-guests.md` is the sheet for whoever draws them.
+
+  | | One | The other |
+  |---|---|---|
+  | The Ilmeshta | a lamp for the watch post: for a year fire risk rises 25 % more slowly | lamps for the doors: +5 mood for 96 days |
+  | The Dorruvan | 20 barley for a sapling that makes the place around it finer than a garden bed does | 20 barley for 80 rings |
+  | The Berrolum | advice on the water in the fields: the next harvest is 5 % larger | a tale: +5 mood for 96 days |
+
+  - **The rule** is that of the caravans with three things more. A calendar: the first in year 3 or 4, then 3 to 5 years from one visit to the next; nobody a second time before all have come. Several callers may wait outside, in the order in which they fell due; a town remembered one. And the command `answerGuests` with one of two choices. "Let them rest" is no command: it closes the window, and until they leave the player may come back.
+  - **A random stream of its own that nobody keeps.** Each draw comes from a stream seeded from the town's seed and the number of visits so far. So no other draw of a town moves, no state of a stream is saved, and a town from an older save draws what a new one would have drawn.
+  - **They fall due in Firstwater, not in Sickle.** This is a correction to the design, found by the first round of runs: in Sickle the guests stood where Naveth's caravan has to stand, its grain came 17 days late in Thresh, and the settler's weakest town had 10 months of hunger with guests and 1 without. From Firstwater on, and with 12 days of waiting in place of 24, both visits end before the next caravan falls due even when each waits to its last day. A test of the content holds that.
+  - **"The flood is known" does not stay.** Mission 3 teaches how the river is read, and the forecast is its first tool. A guest who tells it for certain would give the answer before the question is asked, and in a town that does not have the tool yet. In its place the Berrolum, who judge a town by its water, give advice on the water in the fields. Set aside: a gift to the health of the town, because in the runs without guests nobody fell ill, so it would have done nothing.
+  - **The sapling is planted at once**, beside the newest garden bed without one, else beside the granary they stand by. Placing it freely would need one more tool with a ghost, a turn and a way out, for something done once in nine years, and on a phone that is the hardest thing the game asks. The window names the place before the press, and whoever wants it elsewhere places a garden bed there first, with the tool everybody knows. It stays through a fire and the rebuilding, and goes when that building is cleared.
+  - **Not in mission 1, and not in a finished Naveth either.** The sapling would do nothing there, because data set 1 has no beauty of places; the town already has Imrel and Soku Bend; and its hashes stay what they were. It is a block of data, so it can be added when somebody misses it. A won Soku Bend that is played on has guests, because all three have only come after nine years or more.
+  - **The window never opens by itself**, and the clock stands while it is open. A card, the plate at the edge, the sign over them and a press on them lead there. After the choice it says what came of it. Which words are told follows the number of visits of that people, so a second visit does not repeat the first.
+  - **The Almanac** has one page on guests from the start and one for each people once it has been there.
+  - **Runs of the scripted settler** (`pnpm --filter @rc/settler guests`), the shipped plan that trades as it needs, at most 10 years, ended by the victory. The bands were written down before the first run: wins at most 1 fewer than with "rest" and with nobody; the median day within 5 %; the two choices closer than 2 standard errors or 70 days; at most 120 rings a choice at face value and the two of one people within a factor of 2; hunger at most 1 month more in 20 towns. Seeds 1 to 40:
+
+    | | Towns | Won | Median day | Days against "rest", town by town (standard error) | Months of hunger | Purse at the end, median | Marks of fire, fires | Visits |
+    |---|---|---|---|---|---|---|---|---|
+    | nobody comes | 40 | 39 | 1,440 | 5 (7) | 14 | 1,209 | 59, 8 | 0 |
+    | they rest | 40 | 40 | 1,464 | 0 | 15 | 1,209 | 61, 8 | 56 |
+    | always the first choice | 40 | 40 | 1,453 | 16 (11) | 17 | 1,034 | 62, 9 | 58 |
+    | always the second | 40 | 39 | 1,428 | 2 (14) | 13 | 1,146 | 60, 9 | 58 |
+
+    One people at a time, seeds 1 to 20; "rest" is 20 won, median 1,417, 5 months of hunger:
+
+    | | Won | Median day | Days against "rest" (standard error) | Months of hunger |
+    |---|---|---|---|---|
+    | Ilmeshta, lamp for the post | 20 | 1,417 | 4 (4) | 5 |
+    | Ilmeshta, lamps for the doors | 20 | 1,452 | 16 (15) | 5 |
+    | Dorruvan, sapling | 20 | 1,447 | 17 (23) | 5 |
+    | Dorruvan, rings | 19 | 1,395 | -24 (30) | 5 |
+    | Berrolum, advice | 20 | 1,441 | 51 (27) | 5 |
+    | Berrolum, tale | 20 | 1,452 | 16 (15) | 5 |
+
+  - **What they say.** The first choice against the second, town by town: 11 days with a standard error of 17. No choice is better, nothing is needed to win, and the victory stays where it was. **One band was missed against the towns where nobody comes:** 17 months of hunger to 14 in 40 towns, where 2 more were allowed. The three come from two towns, one of which has two of them with "rest" as well; against "rest" the band holds. It was left as it is, because a number changed for one month in forty towns would answer noise. The face value holds for barley and rings (80 both ways). The advice is worth some 90 rings in a town of middling harvest, but up to 160 in a late year with 800 units, over the 120 of the band; it is grain on top of what the town eats and not rings. A mood has no price in rings, so the pairs with a mood were compared by the days alone.
+  - **What they do not say.** The lamp for the post does not show: two or three fires in 20 towns are too few to be made fewer. The 5 % of a harvest, some 20 units, disappears in the spread between towns; that it is given to the unit is shown by a test and not by the runs. The settler builds no garden beds for the guests and does not look at them.
+  - **Saves.** Version 17: the section `systems.guests`, and a list of those who wait in place of one number. A town of mission 2 in progress gets the peoples and their first draw; every other town gets an empty section and keeps its hash. The golden replay of mission 1 is the same file; that of mission 2 gives the old hashes once the mission is founded without the guests (`tests/replays/README.md`).
+  - **Checked** in a browser: `pnpm shot --far-guests`, at 1280x800, 402x874, 360x740 and 826x378, one window in English. Found by looking at it: only one of the two people of each company was drawn, and the sapling stood behind the granary. Both are mended.
+  - **Not verified.** No person has played it; no real phone. No line has a voice. The names wait for the owner.

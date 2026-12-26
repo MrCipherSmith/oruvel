@@ -3,7 +3,7 @@
 // interface. And the herald's letter to a town that is about to be lost (D_town_lost), which
 // stops the clock as the Council's letter does. And the Council's question of the year
 // (D_council_question), whose letter stops it too while it is read, and the shop of a visiting
-// caravan (D_visiting_caravan), under which it stands as well. It reads the simulation view and the events of the loop, and gives the
+// caravan (D_visiting_caravan), under which it stands as well, as it does while guests from a far land are asked (D_far_guests). It reads the simulation view and the events of the loop, and gives the
 // simulation no order: all it can do to the game is move the camera and select a building.
 //
 // What it keeps between sessions (`saved`, in the save's interface section, never hashed;
@@ -23,6 +23,7 @@ import { createHomeLines, type HomeMemory } from "../herald/homeLines";
 import { createTownWatch, type WatchMemory } from "../herald/watch";
 import type { TownNote } from "../campaign";
 import { createFloodOutlook } from "./floodOutlook";
+import { guestsSample } from "./guests";
 import { createDoneFold, missionGuide, postAsked } from "./guide";
 import { houseNeedsModel } from "./houseNeeds";
 import { questionSample } from "./question";
@@ -252,6 +253,8 @@ export function createGuidance(options: GuidanceOptions): Guidance {
   let questionOpen = false;
   /** The caravan's shop lies open: only while they stand in the town, and never by itself. */
   let shopOpen = false;
+  /** The window of the guests from a far land, by the same rule. */
+  let guestsOpen = false;
   /** True when a letter stopped a running clock: closing it starts the clock again. */
   let letterStoppedTime = false;
   const stopTime = (): void => {
@@ -260,7 +263,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
   };
   /** Called when a letter goes: the clock runs on once no other letter lies open. */
   const letTimeRun = (): void => {
-    if (letterOpen || questionOpen || shopOpen || townStage !== null) return;
+    if (letterOpen || questionOpen || shopOpen || guestsOpen || townStage !== null) return;
     if (letterStoppedTime) options.time?.setPaused(false);
     letterStoppedTime = false;
   };
@@ -284,6 +287,15 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     if (open) {
       stopTime();
       // One sheet at a time.
+      openLetter(false);
+      openQuestion(false);
+    } else letTimeRun();
+  };
+  const openGuests = (open: boolean): void => {
+    if (open === guestsOpen || (open && view.mission.guests()?.stage !== "standing")) return;
+    guestsOpen = open;
+    if (open) {
+      stopTime();
       openLetter(false);
       openQuestion(false);
     } else letTimeRun();
@@ -399,7 +411,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     !herald.sample().cards.some((card) => card.severity === "warning") && !watch.standing().some(({ topic }) => TROUBLES.some((trouble) => topic.startsWith(trouble)));
   /** The player can do nothing but wait (waiting.ts says what that means). */
   const onlyWaits = (nowMs: number): boolean => {
-    if (letterOpen || questionOpen || shopOpen || townStage !== null || view.mission.question()?.taken === false) return false;
+    if (letterOpen || questionOpen || shopOpen || guestsOpen || townStage !== null || view.mission.question()?.taken === false) return false;
     if (view.mission.status !== "playing" && view.mission.status !== "governing") return false;
     const step = guide(nowMs)?.current ?? null;
     if (step !== null && !stepWaitsForRings(step, view, content, town(nowMs))) return false;
@@ -437,6 +449,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     townLetter: townLetter(),
     question: questionSample(content, view.mission.question(), questionOpen, options.goodPicture),
     visitors: visitorsSample(content, view.mission.visitors(), shopOpen, view, options.caravanPicture),
+    guests: guestsSample(content, view, guestsOpen, options.caravanPicture),
     placeLabel: pointedSign === null ? label : null,
     signLabel: signLabel(),
   });
@@ -491,6 +504,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       // Answered: the letter goes, and the clock runs on.
       if (questionOpen && view.mission.question()?.taken !== false) openQuestion(false);
       if (shopOpen && view.mission.visitors()?.stage !== "standing") openShop(false);
+      if (guestsOpen && view.mission.guests()?.stage !== "standing") openGuests(false);
       if (dirty || nowMs - lastSampleMs >= 1000 / SAMPLE_HZ) push();
     }),
   ];
@@ -563,6 +577,10 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     quoteDeal,
     setShopOpen(open) {
       openShop(open);
+      push();
+    },
+    setGuestsOpen(open) {
+      openGuests(open);
       push();
     },
     closeTownLetter() {

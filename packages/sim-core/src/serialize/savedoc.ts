@@ -4,6 +4,7 @@
 import type { Command } from "../api/commands";
 import type { SavedCells, SavedPaths } from "../entities/tables";
 import type { IntArray } from "../kernel/hash";
+import type { SavedGuests } from "../systems/mission/guest-state";
 import type { SavedVisitors } from "../systems/mission/visitor-state";
 
 /** Schema version of SaveDoc. +1 with every change of shape, together with a migration. */
@@ -97,7 +98,12 @@ import type { SavedVisitors } from "../systems/mission/visitor-state";
 //     row of the list `callers`, with its own `purseNext` and `giftGiven`; the numbers of the visit gained
 //     `turn` and `nextPlusOne`; a pending "admitVisitors". A version 15 save gets the list from what it has
 //     and zeros in the two numbers: nobody has been admitted (packages/save/src/migrations/v15_to_v16.ts).
-export const SAVE_VERSION = 16;
+// 17  Guests from far lands (decision D_far_guests): the section `systems.guests`; in `systems.visitors` the
+//     number `nextPlusOne` became the list `waiting`, and a caller may have neither months nor wares; a
+//     pending "answerGuests". A version 16 save keeps who waits; a running town of mission 2 gets the
+//     terms of that mission, with no year drawn yet, its three peoples behind its caravan and at the end
+//     of `idTables.walkers`; any other town gets an empty section (packages/save/src/migrations/v16_to_v17.ts).
+export const SAVE_VERSION = 17;
 
 /** Columns or layers by name. Every array of one table has the same length. */
 export type ArrayTable = Record<string, IntArray>;
@@ -283,6 +289,8 @@ export interface SaveDoc {
   systems: {
     /** The visiting caravan (systems/mission/visitor-state.ts). */
     visitors: SavedVisitors;
+    /** The guests from far lands (systems/mission/guest-state.ts). */
+    guests: SavedGuests;
   };
   /** Commands that were queued and not yet applied when the save was taken. */
   pendingCommands: Command[];

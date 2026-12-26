@@ -22,11 +22,12 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
-import { dismissHeraldCard, foldHeraldCard, herald, logNews, logOpen, newLines, noteHeraldLine, openHeraldCard, question, setLogOpen, setQuestionOpen, setShopOpen, showHeraldLine, type HeraldLine, type HeraldSeverity } from "../guidance";
+import { dismissHeraldCard, foldHeraldCard, herald, logNews, logOpen, newLines, noteHeraldLine, openHeraldCard, question, setGuestsOpen, setLogOpen, setQuestionOpen, setShopOpen, showHeraldLine, type HeraldLine, type HeraldSeverity } from "../guidance";
 import { CHIP_KEYS, chipWords, heraldLayout, linesOf, mostFewer } from "../heraldChips";
 import { openCouncil } from "../actions";
 import { overview } from "../overview";
 import { heraldBookTopic, heraldPage, heraldSign } from "../refbook";
+import { guests } from "../guests";
 import { visitors } from "../shop";
 import { t, tp } from "../text/runtime";
 import { inspector } from "../store";
@@ -110,6 +111,17 @@ function ShowLine({ line, testId, then }: { readonly line: HeraldLine; readonly 
         then?.();
       }}>
         {t("shop.open")}
+      </button>
+    );
+  }
+  // Guests from a far land are greeted in their window, for as long as they stand here.
+  if (line.topic === "guests.here" && guests.value?.stage === "standing") {
+    return (
+      <button type="button" class={`${plate.button} ${styles.link}`} data-testid={`${testId}-guests`} onClick={() => {
+        setGuestsOpen(true);
+        then?.();
+      }}>
+        {t("guest.open")}
       </button>
     );
   }

@@ -16,14 +16,26 @@ export interface PackYard {
   readonly look: number;
 }
 
-export const PACK_LOADS = ["jars", "sacks", "pots"] as const;
+export const PACK_LOADS = ["jars", "sacks", "pots", "lamps", "skins"] as const;
 export type PackLoad = (typeof PACK_LOADS)[number];
+
+/** The animals of a kind of walker, where they are no donkeys: the donkey's body in other measures, coats and blankets. */
+export interface PackAnimalKind {
+  /** Shares of a donkey: its size, and its breadth beside that. */
+  readonly size: number;
+  readonly breadth: number;
+  /** Palette slots, as those of the donkeys. */
+  readonly coats: readonly string[];
+  readonly blankets: readonly string[];
+}
 
 export interface PackAnimalsDef {
   /** By walker kind: how many donkeys it leads. */
   readonly followers: Readonly<Record<string, number>>;
   /** By walker kind, for each of the followers: what the donkeys carry. */
   readonly loads: Readonly<Record<string, PackLoad>>;
+  /** By walker kind: animals of their own; the others lead donkeys. */
+  readonly animals: Readonly<Record<string, PackAnimalKind>>;
   /** Heights of an adult. */
   readonly first: number;
   readonly next: number;
@@ -45,9 +57,10 @@ const PATH = "pack-animals";
 export function compilePackAnimals(value: unknown): PackAnimalsDef {
   const doc = asObject(value, PATH);
   requireNote(doc, PATH);
-  rejectUnknownKeys(doc, PATH, ["_note", "followers", "loads", "first", "next", "laneTiles", "turnSpread", "appearTiles", "coats", "blankets", "yardCoat", "yardHeightTiles", "yards"]);
+  rejectUnknownKeys(doc, PATH, ["_note", "followers", "loads", "animals", "first", "next", "laneTiles", "turnSpread", "appearTiles", "coats", "blankets", "yardCoat", "yardHeightTiles", "yards"]);
   const share = (key: string, low: number, high: number): number => asInt(doc[key], `${PATH}.${key}`, low, high) / 100;
-  const slots = (key: string): readonly string[] => asArray(doc[key], `${PATH}.${key}`, 1).map((entry, i) => asId(entry, `${PATH}.${key}[${String(i)}]`));
+  const slotsOf = (list: unknown, path: string): readonly string[] => asArray(list, path, 1).map((entry, i) => asId(entry, `${path}[${String(i)}]`));
+  const slots = (key: string): readonly string[] => slotsOf(doc[key], `${PATH}.${key}`);
   const table = <T>(key: string, read: (entry: unknown, path: string) => T): Readonly<Record<string, T>> => {
     const entries = asObject(doc[key], `${PATH}.${key}`);
     return Object.fromEntries(Object.keys(entries).map((id) => [asId(id, `${PATH}.${key}`), read(entries[id], `${PATH}.${key}.${id}`)]));
@@ -55,8 +68,17 @@ export function compilePackAnimals(value: unknown): PackAnimalsDef {
   const followers = table("followers", (entry, path) => asInt(entry, path, 1, 6));
   const loads = table("loads", (entry, path) => asEnum(entry, path, PACK_LOADS));
   if (Object.keys(followers).sort().join() !== Object.keys(loads).sort().join()) throw new ContentError(`${PATH}.loads`, "every kind with donkeys, and no other, says what they carry");
+  const animals = table("animals", (entry, path) => {
+    const kind = asObject(entry, path);
+    rejectUnknownKeys(kind, path, ["size", "breadth", "coats", "blankets"]);
+    return {
+      size: asInt(kind["size"], `${path}.size`, 40, 160) / 100, breadth: asInt(kind["breadth"], `${path}.breadth`, 50, 200) / 100,
+      coats: slotsOf(kind["coats"], `${path}.coats`), blankets: slotsOf(kind["blankets"], `${path}.blankets`),
+    };
+  });
+  for (const id of Object.keys(animals)) if (followers[id] === undefined) throw new ContentError(`${PATH}.animals.${id}`, "a kind that leads no animal has none of its own");
   return {
-    followers, loads,
+    followers, loads, animals,
     first: share("first", 60, 400),
     next: share("next", 60, 400),
     turnSpread: share("turnSpread", 10, 200),

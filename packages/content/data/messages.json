@@ -14,7 +14,7 @@
     { "id": "fields", "danger": false, "shows": "card", "topics": ["flood", "harvest.first", "harvest.none", "harvestStuck", "harvestUnderWater", "stored"] },
     { "id": "purse", "danger": false, "shows": "card", "topics": ["fundsLow", "fundsDebt", "council.step", "council.allowance", "council.rescue", "own.loan", "own.unpaid", "own.noHall", "own.offCord", "own.taxHolds"] },
     { "id": "council", "danger": false, "shows": "card", "topics": ["council", "goal", "own.order", "own.knot"] },
-    { "id": "caravan", "danger": false, "shows": "card", "topics": ["caravan"] },
+    { "id": "caravan", "danger": false, "shows": "card", "topics": ["caravan", "guests"] },
     { "id": "growth", "danger": false, "shows": "card", "topics": ["arrived.first", "housingFull", "own.wave", "own.fullStore", "speed"] },
     { "id": "daily", "danger": false, "shows": "log", "topics": ["arrived", "rose", "harvest"] }
   ]

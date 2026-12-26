@@ -5,6 +5,7 @@
 //  - the mission letter of the Council (FR-MISS-02);
 //  - the herald's letter to a town that is about to be lost (D_town_lost);
 //  - the Council's question of the year: its letter and its small tile (D_council_question);
+//  - the guests from far lands, their window and their small plate (D_far_guests; guests.ts);
 //  - the caravan that visits the town, its shop and its small plate (D_visiting_caravan; shop.ts);
 //  - the name of the valley's entry under the pointer;
 //  - what a sign over a building says, at the sign and in the inspector;
@@ -20,6 +21,7 @@ import type { QuestionKind } from "@rc/sim-core";
 
 import type { BuildCategoryId } from "./bridge";
 import { isNew, newestNews, type NotedNews } from "./oneLine";
+import { applyGuests, guests, type GuestsSample } from "./guests";
 import { applyVisitors, connectDealQuoter, visitors, type DealQuoter, type VisitorsSample } from "./shop";
 import { selection } from "./store";
 import type { TextParams } from "./text/format";
@@ -223,6 +225,8 @@ export interface GuidanceSample {
   readonly question?: QuestionSample | null;
   /** The caravan that is in the town, or nothing. */
   readonly visitors?: VisitorsSample | null;
+  /** The guests from a far land who are in the town, or nothing (guests.ts). */
+  readonly guests?: GuestsSample | null;
   readonly placeLabel: PlaceLabelSample | null;
   /** The label at a sign over a building; absent or null for none. */
   readonly signLabel?: SignLabelSample | null;
@@ -278,6 +282,8 @@ export interface GuidanceBridge {
   setQuestionOpen?(open: boolean): void;
   /** Opens the caravan's shop, or puts it away with nothing traded. */
   setShopOpen?(open: boolean): void;
+  /** Opens the window of the guests from a far land, or closes it. */
+  setGuestsOpen?(open: boolean): void;
   /** What a deal with the caravan comes to: the core's own rule, a pure function. Without it the shop does not open. */
   readonly quoteDeal?: DealQuoter;
   /** The letter about the town was read: it goes, and the clock runs on if the letter had stopped it. */
@@ -368,6 +374,7 @@ export function applyGuidance(sample: GuidanceSample): void {
     if (!same(question.value, asked)) question.value = asked;
     if (asked?.taken !== true) questionWords.value = false;
     applyVisitors(sample.visitors ?? null);
+    applyGuests(sample.guests ?? null);
     if (!same(placeLabel.value, sample.placeLabel)) placeLabel.value = sample.placeLabel;
     const label = sample.signLabel ?? null;
     if (!same(signLabel.value, label)) signLabel.value = label;
@@ -389,6 +396,7 @@ export function connectGuidance(next: GuidanceBridge | null): void {
       question.value = null;
       questionWords.value = false;
       applyVisitors(null);
+      applyGuests(null);
       placeLabel.value = null;
       signLabel.value = null;
       signNotes.value = [];
@@ -427,6 +435,10 @@ export function setQuestionOpen(open: boolean): void {
 
 export function setShopOpen(open: boolean): void {
   port?.setShopOpen?.(open);
+}
+
+export function setGuestsOpen(open: boolean): void {
+  port?.setGuestsOpen?.(open);
 }
 
 /** A press on the question's tile: its letter while an answer is waited for, its words after that. */
@@ -475,7 +487,7 @@ export function setLetterOpen(open: boolean): void {
   port?.setLetterOpen(open);
 }
 
-/** Escape and the right click: closes the letter, then the caravan's shop, then the question's letter or its words, then the log. False when none was open. */
+/** Escape and the right click: closes the letter, then the caravan's shop or the guests' window, then the question's letter or its words, then the log. False when none was open. */
 export function closeGuidanceLayer(): boolean {
   if (letter.value?.open === true) {
     setLetterOpen(false);
@@ -483,6 +495,10 @@ export function closeGuidanceLayer(): boolean {
   }
   if (visitors.value?.open === true) {
     setShopOpen(false);
+    return true;
+  }
+  if (guests.value?.open === true) {
+    setGuestsOpen(false);
     return true;
   }
   if (question.value?.open === true) {

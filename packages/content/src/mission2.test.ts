@@ -45,7 +45,7 @@ describe("data set 2", () => {
     const leaders = ["drover", "soku_carter"];
     const walkers = base.walkers.kinds.filter((kind) => !leaders.includes(kind.id));
     expect(ids(base.walkers.kinds)).toEqual([...ids(walkers), ...leaders]);
-    expect(ids(set2.walkers.kinds).at(-1)).toBe("naveth_carter");
+    expect(ids(set2.walkers.kinds).slice(-4)).toEqual(["naveth_carter", "ilmeshta", "dorruvan", "berrolum"]);
     for (const [ours, first] of [[set2.buildings, base.buildings], [set2.walkers.kinds, walkers], [set2.services, base.services]] as const) {
       expect(ids(ours).slice(0, first.length)).toEqual(ids(first));
       expect(ours.length).toBeGreaterThan(first.length);
@@ -131,7 +131,7 @@ describe("data set 2", () => {
     const barley = goodAt("barley");
     expect(visitors).toEqual({
       fromYear: 2, fromMonth: month("sprout"), months: [month("sprout"), month("thresh")], waitDays: 24, stayDays: 48, residents: 50,
-      walker: set2.walkers.kinds.length - 1, purseFirst: 120, purseStep: 0, purseMost: 120,
+      walker: set2.walkers.kinds.findIndex((kind) => kind.id === "naveth_carter"), purseFirst: 120, purseStep: 0, purseMost: 120,
       buys: [{ good: goodAt("baskets"), price: 5 }, { good: goodAt("pottery"), price: 6 }],
       wares: [{ kind: "good", price: 4, good: barley, residents: 0, mood: 0, days: 0, load: 60, gift: 20 }],
     });

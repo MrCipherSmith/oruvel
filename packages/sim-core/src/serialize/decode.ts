@@ -27,6 +27,7 @@ import {
   MAX_QUESTIONS, QUESTION_FIELDS, QUESTION_KINDS, QUESTION_NONE, QUESTION_SUBJECT, QUESTION_TAKEN, questionRowsFit,
 } from "../systems/mission/question";
 import { ORDER_NONE, ORDER_TAKEN, orderTermsFit } from "../systems/mission/order";
+import { decodeGuests } from "../systems/mission/guest-state";
 import { decodeVisitors } from "../systems/mission/visitor-state";
 import { WAVE_ANNOUNCED, WAVE_OVER, WAVE_WAITING } from "../systems/mission/wave";
 import { MAX_STEPS, STEP_FIELDS, STEP_KINDS } from "../systems/mission/steps";
@@ -729,6 +730,7 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
   if (!isObject(systems)) bad("systems");
   const visitors = decodeVisitors((systems as Record<string, unknown>)["visitors"], content,
     (index) => remapped(goodMap, savedGoods, index, "good"), (index) => remapped(walkerMap, savedWalkers, index, "walker"));
+  const guests = decodeGuests((systems as Record<string, unknown>)["guests"], content, visitors, buildings, (index) => remapped(goodMap, savedGoods, index, "good"));
 
   // --- pending commands ---
   const pending = raw["pendingCommands"];
@@ -753,7 +755,7 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     townRules, taxStep, wageStep, maxFamilies, fullStoreYear,
     orderNext, orderStage, orderAsked, orderTaken, orderSent, orderValue, orderLastDay, waveFamilies, waveAtResidents, waveLeadMonths, waveStage, waveDay,
     floodWeights, ledgerThisYear, ledgerLastYear, allowedBuildings, allowedRoads, debtKinds, sectorOrder, sectorsOff, goals, councilSteps, councilQuestions, questionsAsked, annals, annalNow, bookNow, bookLast,
-    knotsOn, knotsTied, knotMonths, orderTerms, orderGoods, visitors,
+    knotsOn, knotsTied, knotMonths, orderTerms, orderGoods, visitors, guests,
     rng, grid, buildings, walkers, queue, pathQueue, undoPieces, freshRoads, stock, policy, serviceUntil, routes, traces,
     mapId: raw["mapId"] as string,
     missionId: raw["missionId"] as string,

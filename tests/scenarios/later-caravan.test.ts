@@ -198,7 +198,7 @@ describe("saves, replays and towns of before", () => {
     live.sim.enqueue(ADMIT); // waiting in the queue of the first save
     let waited = 0;
     for (let step = 0; step < 30; step++) {
-      waited += live.sim.serialize().systems.visitors.numbers.nextPlusOne > 0 ? 1 : 0;
+      waited += live.sim.serialize().systems.visitors.waiting.length > 0 ? 1 : 0;
       const copy = reopened(live);
       expect(copy.sim.hash()).toBe(live.sim.hash());
       for (const town of [live, copy]) town.run(town.view.tick + 5 * TICKS_PER_DAY + 7);
@@ -212,9 +212,8 @@ describe("saves, replays and towns of before", () => {
   it("refuses a section whose turn or whose queue names nobody", () => {
     const town = won();
     expect(town.order(ADMIT)).toEqual([]);
-    for (const [name, value] of [["turn", 2], ["nextPlusOne", 3]] as const) {
-      expect(() => reopened(town, (doc) => { doc.systems.visitors.numbers[name] = value; }), name).toThrow();
-    }
+    expect(() => reopened(town, (doc) => { doc.systems.visitors.numbers.turn = 2; })).toThrow();
+    expect(() => reopened(town, (doc) => { doc.systems.visitors.waiting = Int32Array.of(2); })).toThrow();
   });
 
   it("the command is in the record: a replay repeats the town without knowing why it was given", () => {

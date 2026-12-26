@@ -51,6 +51,7 @@ export type {
   GuidanceBridge, GuidanceSample, GuideSample, GuideStep, HeraldLine, HeraldSample, HeraldSeverity, HouseNeedLine, HouseNeedsSample,
   LetterGoal, LetterSample, PlaceLabelSample, QuestionSample, SignLabelSample, SignLine, SignNote, TownLackLine, TownLetterSample,
 } from "./guidance";
+export type { GuestChoiceSample, GuestsSample } from "./guests";
 export type { VisitorsSample } from "./shop";
 // --- guidance: end ---
 // --- voice (the strip of the herald's words, "listen" of a letter, the voice setting): begin ---
