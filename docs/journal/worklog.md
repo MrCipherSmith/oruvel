@@ -496,3 +496,7 @@ This repository starts from one commit, so the earlier steps are listed here onc
   (empty granaries, the debt, a lost goal, a caravan, the Council's question) are open and over now. Where the row is too low for the card and
   the overview, the card has its place and no longer reaches the plates at the top at 130 %. No rule, save version or replay changed. New parts of walks: `messages.ts` in
   `pnpm shot --game` and `pnpm shot --keys --only longest`.
+- The water carrier, the healer, the mender and the reckoner of mission 2 are drawn on `feat/mission-2-people` (`D_mission_2_people`, `M2-26`): great white jars on a
+  long pole, a basket of herbs on the back, a ladder on the shoulder, a rack of counting cords higher than the head. Each has a portrait and an entry in the Almanac, which had
+  none. The exceptions in the tests are gone. No new pose, rule or saved state; content versions and replays are the same. Found on the way: the texts called the healer "he", and
+  the sentence that seemed to say "she" speaks of the hut; the healer's sentences now agree with her figure.

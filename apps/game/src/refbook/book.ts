@@ -118,6 +118,11 @@ function knotFigure(content: ContentDb, knot: KnotDef): BookFigure {
 
 // ---------------------------------------------------------------- the book
 
+/** What those who go round for a town have with them, by walker kind: the first line of their entry. */
+const WITH_THEM: Readonly<Record<string, TextKey>> = {
+  water_carrier: "book.people.water_carrier.1", healer: "book.people.healer.1", mender: "book.people.mender.1", reckoner: "book.people.reckoner.1",
+};
+
 export function buildBook(inputs: BookInputs): BookSample {
   const { content, mission, picture, keys } = inputs;
   const { calendar, walkers, housing, flood, economy, labour, mood, risk, trouble } = content;
@@ -403,6 +408,25 @@ export function buildBook(inputs: BookInputs): BookSample {
         see: ["food.chain", "river.plots"],
       });
     }
+  }
+  // Those who go round from the service posts of a town: what they do is said once, with their building.
+  for (const kind of content.town === null ? [] : kinds) {
+    if (kind.patrol === null || kind.role !== "service_post" || kind.service === risk.fireService) continue;
+    const walker = walkerKind(kind.patrol.walkerKind);
+    if (walker === undefined) continue;
+    const out = WITH_THEM[walker.id];
+    people.push({
+      id: `people.${walker.id}`, titleKey: walker.nameKey, ...person(walker.id),
+      lines: [...(out === undefined ? [] : [line(out, { home: name(kind.nameKey) })]), ...(townLines(kind) ?? [])],
+      figures: [
+        ...homeOf(kind),
+        figure("book.fig.round", "book.val.roadTiles", { tiles: tiles(kind.patrol.stepBudget) }),
+        figure("book.fig.every", "book.val.every", { days: days(kind.patrol.intervalDays) }),
+        plain("book.fig.lookAround", tiles(walkers.serviceRadius)),
+        speed,
+      ],
+      see: [buildingEntryId(kind), ...buildingSee(kind)],
+    });
   }
   const arriving = walkerKind(housing.migrationArriveWalker);
   if (arriving !== undefined) {

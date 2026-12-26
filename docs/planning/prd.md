@@ -1144,16 +1144,16 @@ Consumption (T): **1 food unit per 10 residents per month**, which with ten mont
 
 | Kind | English | Russian | Behaviour | From | Visual cue |
 |---|---|---|---|---|---|
-| patrol | Water carrier | Водонос | service | carrier station | yoke with two jars, turquoise headcloth |
+| patrol | Water carrier | Водонос | service | carrier station | yoke with two great white jars, turquoise headcloth and clothes |
 | patrol | Vendor | Лавочник | service + larder | food stall, trading court | tray or hand-cart, saffron |
-| patrol | Healer | Лекарь | service | healer's hut, house of healing | satchel, red sash |
+| patrol | Healer | Лекарь | service | healer's hut, house of healing | basket of herbs on the back, red dress, white veil and apron |
 | patrol | Warden | Дозорный | fire risk reset, fights fire | watch post | bucket and pole, red headcloth |
-| patrol | Mender | Починщик | wear reset, waterlog repair | mender's yard | ladder |
+| patrol | Mender | Починщик | wear reset, waterlog repair | mender's yard | ladder over the shoulder, pail of clay, red headband |
 | patrol | Tutor | Наставник | service | tutor's porch, School of cords | knotted cord, indigo |
 | patrol | Musician | Музыкант | service | music stage | lyre-like instrument |
 | patrol | Storyteller | Сказитель | service | story court | tall staff with ribbons |
 | patrol | Shrine-keeper | Служитель | worship (per Keeper) | shrines, sanctuaries | white robe, emblem mast in the Keeper's colour |
-| patrol | Reckoner | Счётчик | tax visit | reckoner's office | cord of rings |
+| patrol | Reckoner | Счётчик | tax visit | reckoner's office | rack of counting cords with rings on the back, long copper-green robe |
 | destination | Carter | Возчик | carry goods | producers, storage | hand-cart with visible load |
 | destination | Buyer | Закупщик | fetch goods for vendors | stall, court | empty or full baskets |
 | destination | Migrant family | Переселенцы | settle a lot | map entry | bundle on a pole |

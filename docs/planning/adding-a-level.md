@@ -313,8 +313,8 @@ opened in a browser on both missions, and one of the drafts through its own fram
   same after a save on the road; the town kept and opened again with the data its save names; and a save among the fixtures.
 - **Beside their tables,** over the list as well: figures and portraits of all walkers, models of all buildings, roads and rubble, the budget test's missions.
 - **Mission 2's own tests stay,** with their exact numbers. Each point was broken once on purpose and seen to fail.
-- **What it found:** the water carrier, the healer, the mender and the reckoner of mission 2 have no figure of their own and no portrait (`M2-26`). They are named in
-  `figures.test.ts`; a new level cannot add to them.
+- **What it found:** the water carrier, the healer, the mender and the reckoner of mission 2 have no figure of their own and no portrait (`M2-26`). They were named in
+  `figures.test.ts` as the only ones allowed; since `D_mission_2_people` they have both, and the test allows none.
 - **The settler asks less often** for sums over the whole town while nothing changes, and once for the ground a well may be dug in. He decides the same: the budget and balance tables are
   equal. The test of mission 2's crown takes half the processor time.
 

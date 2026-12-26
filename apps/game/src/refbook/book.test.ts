@@ -46,6 +46,9 @@ const page = (book: BookSample, id: string, language: "ru" | "en" = "ru"): strin
 /** Numbers as the page writes them, without the sign that groups thousands (a narrow space, or a comma in English). */
 const plainDigits = (text: string): string => text.replace(/(?<=\d)[\u202F\u00A0,](?=\d{3})/g, "");
 
+/** Walkers a town of the second mission has and the first has not. */
+const ROUNDS = ["water_carrier", "healer", "mender", "reckoner"];
+
 describe("the Almanac's pages", () => {
   const book = bookOf();
 
@@ -121,8 +124,9 @@ describe("the Almanac's pages", () => {
 
   it("ask for a portrait that is drawn beside every entry about people, and leave no entry with the bare book", () => {
     const asked = new Set<string>();
-    // Pictures for the shop of a visiting caravan or the window of guests alone; its leader is in the book where the content knows them.
-    const elsewhere = ["drover_face", "pack_donkey", "naveth_carter_face", "soku_carter_face", "ilmeshta_face", "dorruvan_face", "berrolum_face", ...["drover", "naveth_carter", "soku_carter", "ilmeshta", "dorruvan", "berrolum"].filter((id) => !content.walkers.kinds.some((one) => one.id === id))];
+    // Pictures for the shop of a visiting caravan or the window of guests alone; its leader is in the book where the content knows them,
+    // and so are the four who go round in a town of the second mission (below).
+    const elsewhere = ["drover_face", "pack_donkey", "naveth_carter_face", "soku_carter_face", "ilmeshta_face", "dorruvan_face", "berrolum_face", ...["drover", "naveth_carter", "soku_carter", "ilmeshta", "dorruvan", "berrolum", ...ROUNDS].filter((id) => !content.walkers.kinds.some((one) => one.id === id))];
     const drawn = Object.keys(loadPortraits().portraits).filter((id) => !elsewhere.includes(id));
     const all = entries(buildBook({ content, mission, keys, terms: callersOf(["drover", "soku_carter"]), picture: (category, id) => {
       if (category === "people") asked.add(id);
@@ -131,6 +135,25 @@ describe("the Almanac's pages", () => {
     expect([...asked].sort()).toEqual([...drawn].sort());
     for (const entry of all) expect(entry.picture !== null || entry.sign !== undefined || entry.buildingSigns !== undefined, entry.id).toBe(true);
     for (const entry of all.filter((one) => one.id.startsWith("people."))) expect(entry.portrait, entry.id).toBe(true);
+  });
+});
+
+describe("those who go round in a town of the second mission (D_mission_2_people)", () => {
+  it("have an entry each, with a portrait that is drawn, what they carry, their round and a way to their building", async () => {
+    const own = await loadContentFor("m02_clay_and_reed");
+    const book = buildBook({ content: own, mission: own.missions[0] as MissionSpec, keys, picture: (category, id) => `${category}/${id}` });
+    const drawn = loadPortraits().portraits;
+    for (const id of ROUNDS) {
+      const entry = entries(book).find((one) => one.id === `people.${id}`);
+      expect(entry, id).toMatchObject({ portrait: true, picture: `people/${id}` });
+      expect(drawn[id], id).toBeDefined();
+      expect(entry?.lines.length, id).toBe(4);
+      expect(entry?.lines[0]?.key).toBe(`book.people.${id}.1`);
+      expect(entry?.figures.length, id).toBe(5);
+      expect(entry?.see[0], id).toMatch(/^buildings\./);
+    }
+    // The first town has no such posts.
+    expect(entries(buildBook({ content, mission, keys, picture: () => null })).some((one) => ROUNDS.some((id) => one.id === `people.${id}`))).toBe(false);
   });
 });
 
