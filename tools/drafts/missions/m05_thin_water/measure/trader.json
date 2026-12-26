@@ -1,0 +1,24 @@
+{
+  "_note": "The one who trades: craft for the caravan early, no grove and no floor; the grain comes from the neighbour.",
+  "lines": {
+    "date_grove": {
+      "atResidents": 9999
+    },
+    "drying_floor": {
+      "atResidents": 9999
+    },
+    "clay_pit": {
+      "atResidents": 120
+    },
+    "kiln": {
+      "atResidents": 120,
+      "residentsEach": 330
+    },
+    "basket_weaver": {
+      "residentsEach": 330
+    },
+    "reed_camp": {
+      "residentsEach": 330
+    }
+  }
+}
