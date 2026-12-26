@@ -21,15 +21,15 @@
 | the question `stock barley` with the letter of Orrin Marsh | the request and the Kept Word. Nothing is taken from the store today, the grain only has to lie there | requests exist |
 | `flax_plot`, `lentil_plot`, `sesame_plot` | choosing the crop of a plot | `setCrop` exists |
 | `plaza` in `own.json` | the plaza of the PRD (on a paved road) | the catalogue has it |
-| trial goals 850 residents, 12,000 rings, 200 in painted houses, River 2 | 1,200 residents, 6,000 rings, River 3, two promises | the three rules above exist |
+| trial goals 800 residents, 12,000 rings, 150 in painted houses, River 2 | 1,200 residents, 6,000 rings, River 3, two promises | the three rules above exist |
 | overwritten strings `question.*`, `council.order.*`, `herald.caravan.*`, `book.treasury.caravan.naveth.*` | words that say who asks and what is sold here | they must **not** go into the catalogue: they would change mission 2 |
 
 ## 3. Open questions for the owner
 
 1. **Is «Дальмут» approved?** (Marked "proposed" in the story bible.) I recommend yes: two open syllables, easy to decline (Дальмута, Дальмуту, в Дальмуте).
 2. **Does the opening letter name the goal «Двух хватит»?** It is in the arc's correction and I kept it. The bible allows goal figures in an opening letter; the README of drafts does not want them. I recommend keeping it: it is the only figure, and it is a word, not a sum.
-3. **Trial goal of 850 instead of 1,200.** The land carries more: `ground` finds dozens of times the lots needed. The scripted settler builds one quarter around one main street and stops near eighty lots. I recommend 1,200 for the finished mission, unchanged, to be measured again when the bridge and routes exist.
-4. **The treasury fills by itself after year 8** in the trial. With the valley's share it would not (`reasons.md`, section 4). I recommend building FR-ECON-08 together with routes, not after them.
+3. **Trial goal of 800 instead of 1,200.** The land carries more: `ground` finds dozens of times the lots needed. The scripted settler builds one quarter around one main street and stops near eighty lots. I recommend 1,200 for the finished mission, unchanged, to be measured again when the bridge and routes exist.
+4. **The treasury fills by itself after year 6** in the trial. With the valley's share it would not (`reasons.md`, section 4). I recommend building FR-ECON-08 together with routes, not after them.
 5. **Requests may be sent in parts** (`core-needs.md`, 2), unlike the PRD's "once enough stock is in storage". I recommend it.
 6. **The share is forgiven when the purse is empty** (`core-needs.md`, 3). I recommend it: a tax that pushes a town into debt on the last day of the year would read as a fine.
 

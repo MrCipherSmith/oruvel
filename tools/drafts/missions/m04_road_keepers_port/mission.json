@@ -157,7 +157,7 @@
   "goals": [
     {
       "kind": "population",
-      "atLeast": 850
+      "atLeast": 800
     },
     {
       "kind": "funds",
@@ -177,7 +177,7 @@
   "yearLimit": null,
   "referencePlan": {
     "housing": {
-      "lots": 58,
+      "lots": 55,
       "tier": "courtyard_house",
       "better": {
         "lots": 12,
@@ -187,7 +187,7 @@
     "plots": [
       {
         "building": "flood_plot",
-        "count": 12,
+        "count": 11,
         "w": 4,
         "h": 4,
         "crop": "barley"
@@ -222,7 +222,7 @@
       },
       {
         "building": "watch_post",
-        "count": 4
+        "count": 3
       },
       {
         "building": "well",
@@ -230,11 +230,11 @@
       },
       {
         "building": "carrier_station",
-        "count": 4
+        "count": 3
       },
       {
         "building": "healer_hut",
-        "count": 6
+        "count": 5
       },
       {
         "building": "mender_yard",

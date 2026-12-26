@@ -16,7 +16,7 @@ About 120 minutes at mixed speed (a year is 16 minutes at 1x; most players run t
 |---|---|---|---|---|
 | 1. The camp on the clay | 1 | 14 | street, wells, fields; reed camp, weaver, yard; the clay pit | where the short strip of black soil gets its road |
 | 2. The first shelf | 2 | 14 | baskets and pots reach the houses, the hall opens, brick houses pay | which hands rest while grain is cut |
-| 3. The boat ties up | 3 to 4 | 20 | the river buyer asks for ware for the first time, the land caravan comes twice a year | all of the order, half, or none |
+| 3. The first buyer | 3 to 4 | 20 | the first order for ware arrives, the land caravan comes twice a year | all of the order, half, or none |
 | 4. Three crops, one strip | 4 to 6 | 24 | flax, sesame and lentils want the ground barley stands on; oil press, brewery, loom | what is sown; what is bought instead |
 | 5. The letter from Orrin Marsh | 5 | 12 | a request for a hundred of grain within ten months | take it on, decline it, take it on late |
 | 6. The good street | 6 to 9 | 20 | tutor, oil, gardens; painted houses | the ware that brought rings now goes to the houses, or not |
@@ -27,7 +27,7 @@ About 120 minutes at mixed speed (a year is 16 minutes at 1x; most players run t
 On the first day of the year the buyer names an amount. The player looks at the yard, at the houses and at
 the open request, and answers all, half or nothing. The next order follows what was sent, so a good year of
 selling is an offer to sell more next year. In Sprout and in Thresh the land caravan stands in the town: it
-buys what has been brewed and woven and it sells bread. The same barley is bread, beer or a kept word; the
+buys what has been brewed and woven and it sells lentils, bread for those who sowed for the market. The same barley is bread, beer or a kept word; the
 same strip of field is barley, flax or sesame. Nothing about it is hidden and no answer is wrong for ever.
 
 How the choice looks in the figures, a unit of field at the starting prices:
@@ -48,7 +48,7 @@ sentence is the whole mission, and the turn is the year in which it is tested.
 - **When.** On the first day of the year after the first route has traded for a full year (year 5 for a
   steady player).
 - **How it is announced.** In the opening letter: "now we shall be the ones to ask". A season before, in Dust,
-  the Herald tells that boats from the marsh ride high in the water. Then the letter itself, with ten months to
+  the Herald tells of carters from the marsh who look at the barley longer than at the quay, and Tavela writes early. Then the letter itself, with ten months to
   answer it in full and a month to say yes or no.
 - **How to prepare.** Keep a full granary at the turn of the year; sow a field more than the town eats; or
   hold the price of the grain in the chest, about 560 rings at the import price.
@@ -86,11 +86,11 @@ Both end with the same town. The fast one has met the caravan more often; the ca
 
 | | Real goals (the finished game) | Trial goals (today's core) |
 |---|---|---|
-| People | 1,200 residents | 1,200 residents |
-| Rings | 6,000 in the treasury | see `reasons.md`: the sum the town's own reckoning bears without the valley's share and without routes |
+| People | 1,200 residents | 800 residents: one quarter on one bank (`reasons.md`, section 2) |
+| Rings | 6,000 in the treasury | 12,000: twice as much, because neither the valley's share nor routes nor feasts take anything yet |
 | Order | River 3 | River 2: the third knot, Open Road, needs routes |
 | Word | two promises kept (Council requests only) | not checkable; the request is played as a question of the Council |
-| Houses | - | 250 residents in painted houses: a stand-in that keeps "or for the houses" worth something |
+| Houses | - | 150 residents in painted houses: a stand-in that keeps "or for the houses" worth something |
 
 **The valley's share.** Two fifths of the year's tax leave on the last day of Dust. It must not read as a
 fine: the opening letter says where it goes, the treasury shows the sum due all year long, and at the turn of
@@ -101,18 +101,18 @@ seen from the other side, and it comes to an end in the ledger, never in the sto
 
 128 by 128 tiles, seen from above with north at the top. The river comes in at the north edge, a third of
 the way across from the west, runs almost straight, then leans east in one long bend and swings back before it
-leaves in the south. It is narrow for this valley, and in two or more places it draws in to four tiles or less.
+leaves in the south. The bend touches the town a little below the middle. It is narrow for this valley, and in two or more places it draws in to four tiles or less.
 
-- **The east bank is the town's.** A wide level shelf of dry ground, with clay along its edge and two reed
-  pockets behind the plain. The strip of black soil between shelf and water is short, and shortest in the bend,
-  where the dry ground almost touches the river: there the water carriers, the jetty and later the port stand.
-- **The road.** The land road enters in the south-east and leaves in the north-east; the shelf lies between.
-  A boat place lies at the bend.
+- **The east bank is the town's.** A wide level shelf of dry ground, four beds of clay along its edge and three pockets
+  of reeds. The black soil between shelf and water lies in two fields, one north and one south of the bend; in the
+  bend itself it is a strip of five tiles, and there, close to the river, stand the houses, the water carriers and later
+  the port. So the fields are a walk from the houses, and every field wants a road of its own.
+- **The road.** The land road enters in the south and leaves in the north, both on this bank; the shelf lies between.
 - **The west bank is what the bridge is for.** The bend that starves the east bank feeds the west: the widest and
   best black soil of the map lies there, with clay and reeds of its own and a narrow strip of dry ground behind.
   Nobody has to cross. Who does gets the flax and sesame fields that no longer push the bread aside, and the choice
-  of section 2 becomes easier by exactly one bridge. The narrows lie north and south of the bend, a walk from the port:
-  the bridge is a road to be planned, not a click.
+  of section 2 becomes easier by exactly one bridge. One narrow lies just below the town, a second at the southern
+  edge of the fields: the first bridge serves the town, the second the fields.
 
 In today's core there is no bridge, so the trial is played on the east bank alone, and that bank carries all the trial goals.
 
@@ -120,8 +120,8 @@ In today's core there is no bridge, so the trial is played on the east bank alon
 
 | In the finished game | In this draft |
 |---|---|
-| river route with quota, dock | the yearly order for ware (pots, baskets, beer, linen), with mission 2's three answers |
-| land route, caravan rest | one visiting caravan, twice a year, that buys beer, linen and oil and sells bread |
+| river route with quota, dock | Naveth's yearly order for ware (baskets, pots, linen, lamp oil), with mission 2's three answers |
+| land route, caravan rest | one visiting caravan from Naveth, twice a year, that buys beer and linen and sells lentils |
 | the request for Orrin Marsh's grain | a question of the Council: the grain must lie in the store, above what the town eats, when Dust ends |
 | the crop chosen in a field's panel | three more kinds of field: flax, sesame, lentils |
 | the valley's share, the Kept Word, Dovar, great feasts, footbridge, Valley Map | not played; specified in `core-needs.md` |
