@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "turnback_post",
+  "category": "buildings",
+  "footprint": [1, 1],
+  "note": "Turn-back post (PRD 6.6, mission 3). Two short posts beside the way with a madder board with white marks between them: walkers on a round turn here, carters go by. Silhouette cue: a low gate with a bright board, no hut and nobody in it.",
+  "parts": [
+    {"part": "path_tile", "params": {"pz": 1, "nz": 1, "px": 0, "nx": 0}, "note": "the way it stands on"},
+    {"part": "block", "at": [-0.38, 0.04, 0], "params": {"w": 0.1, "d": 0.1, "h": 0.8}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "note": "post"},
+    {"part": "block", "at": [0.38, 0.04, 0], "params": {"w": 0.1, "d": 0.1, "h": 0.8}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "note": "post"},
+    {"part": "block", "at": [0, 0.6, 0], "params": {"w": 0.86, "d": 0.07, "h": 0.24}, "slots": {"side": "accent_madder", "top": "accent_white"}, "note": "board"},
+    {"part": "block", "at": [-0.26, 0.67, 0.03], "params": {"w": 0.14, "d": 0.06, "h": 0.1}, "slots": {"side": "accent_white", "top": "accent_white"}, "note": "painted mark"},
+    {"part": "block", "at": [0, 0.67, 0.03], "params": {"w": 0.14, "d": 0.06, "h": 0.1}, "slots": {"side": "accent_white", "top": "accent_white"}, "note": "painted mark"},
+    {"part": "block", "at": [0.26, 0.67, 0.03], "params": {"w": 0.14, "d": 0.06, "h": 0.1}, "slots": {"side": "accent_white", "top": "accent_white"}, "note": "painted mark"},
+    {"part": "block", "at": [-0.38, 0.84, 0], "params": {"w": 0.16, "d": 0.16, "h": 0.05}, "slots": {"side": "wood_warm", "top": "wood_warm"}, "note": "cap"},
+    {"part": "block", "at": [0.38, 0.84, 0], "params": {"w": 0.16, "d": 0.16, "h": 0.05}, "slots": {"side": "wood_warm", "top": "wood_warm"}, "note": "cap"},
+    {"part": "rock", "at": [-0.38, 0.04, 0.14], "seed": 1, "params": {"r": 0.1, "h": 0.1, "sides": 5}, "note": "stone at the foot"},
+    {"part": "rock", "at": [0.38, 0.04, -0.14], "seed": 2, "params": {"r": 0.1, "h": 0.1, "sides": 5}, "note": "stone at the foot"}
+  ]
+}

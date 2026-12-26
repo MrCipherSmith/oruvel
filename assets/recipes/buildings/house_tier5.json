@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "house_tier5",
+  "category": "buildings",
+  "footprint": [2, 2],
+  "note": "House lot, tier 5, 'Painted house' (PRD 8.4, mission 3), as a recipe of its own because the recipe of the lower tiers may not be changed in a draft; the join is to move these parts into house_lot as the variant tier5. The same lot, gate and door as every tier: a lime-washed house of two storeys with painted bands in madder and turquoise, a roof terrace under a striped shade, and lamps by the door. Silhouette cue: the first house with colour on its walls.",
+  "attach": {
+    "door": [-0.45, 0, 1]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 1.9, "d": 1.9, "h": 0.04}, "slots": {"side": "mud_brick_dark", "top": "packed_earth"}, "note": "yard"},
+    {"part": "battered_wall", "at": [-0.25, 0.04, -0.4], "params": {"w": 1.36, "d": 1.04, "h": 0.86, "band": 0.12, "bandAt": 0.62}, "slots": {"wall": "lime_wash", "band": "accent_madder", "top": "lime_wash_shade"}, "note": "ground floor with a madder band"},
+    {"part": "flat_roof", "at": [-0.25, 0.9, -0.4], "params": {"w": 1.26, "d": 0.94}, "slots": {"roof": "lime_wash_shade", "parapet": "lime_wash"}},
+    {"part": "battered_wall", "at": [-0.46, 0.96, -0.46], "params": {"w": 0.82, "d": 0.8, "h": 0.6, "band": 0.1, "bandAt": 0.4}, "slots": {"wall": "lime_wash", "band": "accent_turquoise", "top": "lime_wash_shade"}, "note": "upper floor with a turquoise band"},
+    {"part": "flat_roof", "at": [-0.46, 1.56, -0.46], "params": {"w": 0.76, "d": 0.74}, "slots": {"roof": "lime_wash_shade", "parapet": "accent_madder"}},
+    {"part": "awning", "at": [0.18, 0.96, -0.78], "params": {"w": 0.42, "d": 0.72, "h": 0.46, "drop": 0.08, "stripes": 3, "poles": 2}, "slots": {"cloth": "accent_saffron", "stripe": "linen_undyed"}, "note": "shade on the roof terrace"},
+    {"part": "doorway", "at": [-0.45, 0.04, 0.12], "params": {"w": 0.28, "h": 0.46, "depth": 0.08, "frame": 0.07}, "slots": {"frame": "accent_turquoise"}},
+    {"part": "doorway", "at": [-0.46, 0.96, -0.07], "params": {"w": 0.2, "h": 0.32, "depth": 0.06, "frame": 0.05}, "slots": {"frame": "accent_madder"}},
+    {"part": "stair", "at": [0.6, 0.04, -0.42], "rotY": 90, "params": {"w": 0.26, "rise": 0.9, "run": 0.9, "steps": 6}, "slots": {"step": "lime_wash_shade", "side": "lime_wash"}, "note": "outside stair"},
+    {"part": "block", "at": [-0.7, 0.04, 0.2], "params": {"w": 0.09, "d": 0.09, "h": 0.3}, "slots": {"side": "copper_metal", "top": "ember_glow"}, "note": "oil lamp by the door"},
+    {"part": "block", "at": [-0.2, 0.04, 0.2], "params": {"w": 0.09, "d": 0.09, "h": 0.3}, "slots": {"side": "copper_metal", "top": "ember_glow"}, "note": "oil lamp by the door"},
+    {"part": "block", "at": [0.9, 0.04, 0.3], "params": {"w": 0.06, "d": 1.2, "h": 0.22}, "slots": {"side": "lime_wash", "top": "accent_madder"}, "note": "yard wall, right"},
+    {"part": "block", "at": [0.37, 0.04, 0.9], "params": {"w": 1.12, "d": 0.06, "h": 0.22}, "slots": {"side": "lime_wash", "top": "accent_madder"}, "note": "yard wall, front"},
+    {"part": "block", "at": [-0.82, 0.04, 0.9], "params": {"w": 0.22, "d": 0.06, "h": 0.22}, "slots": {"side": "lime_wash", "top": "accent_madder"}, "note": "yard wall, front left"},
+    {"part": "block", "at": [-0.9, 0.04, 0.52], "params": {"w": 0.06, "d": 0.82, "h": 0.22}, "slots": {"side": "lime_wash", "top": "accent_madder"}, "note": "yard wall, left"},
+    {"part": "palm", "at": [0.55, 0.04, 0.55], "params": {"h": 0.8, "spread": 0.34, "fronds": 5}, "note": "palm in the yard"},
+    {"part": "storage_jar", "at": [0.14, 0.04, 0.6], "params": {"r": 0.1, "h": 0.24, "segs": 6}}
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "id": "block_yard",
+  "category": "buildings",
+  "footprint": [4, 2],
+  "note": "Block yard (PRD 8.3, mission 3; storage of cut blocks). A long paved pad with two timber hoists and four marked places for chalkstone; what lies there says how full it is, in the granary's four steps. Silhouette cues: two wide hoist frames over low, pale stacks (storage of stone); no roof, because stone does not mind rain.",
+  "variants": [
+    {
+      "id": "empty",
+      "note": "Bare sleepers"
+    },
+    {
+      "id": "some",
+      "note": "One low stack"
+    },
+    {
+      "id": "half",
+      "note": "Three places in use"
+    },
+    {
+      "id": "full",
+      "note": "High stacks on every place"
+    }
+  ],
+  "icon": {
+    "variant": "half"
+  },
+  "attach": {
+    "door": [0, 0, 1]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 3.9, "d": 1.9, "h": 0.04}, "slots": {"side": "rock_umber", "top": "packed_earth"}, "note": "yard"},
+    {"part": "block", "at": [0, 0.04, -0.1], "params": {"w": 3.6, "d": 1.24, "h": 0.06}, "slots": {"side": "chalkstone_shade", "top": "lime_wash_shade"}, "note": "paved pad"},
+    {"part": "frame", "at": [-0.92, 0.1, -0.1], "params": {"w": 1.5, "h": 1.36, "t": 0.1, "hang": 0.4}, "note": "hoist"},
+    {"part": "frame", "at": [0.92, 0.1, -0.1], "params": {"w": 1.5, "h": 1.36, "t": 0.1, "hang": 0.4}, "note": "hoist"},
+    {"part": "block", "at": [-1.4, 0.1, -0.1], "params": {"w": 0.62, "d": 0.06, "h": 0.04}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "only": ["empty"], "note": "sleeper of an empty place"},
+    {"part": "block", "at": [-0.5, 0.1, -0.1], "params": {"w": 0.62, "d": 0.06, "h": 0.04}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "only": ["empty"], "note": "sleeper of an empty place"},
+    {"part": "block", "at": [0.5, 0.1, -0.1], "params": {"w": 0.62, "d": 0.06, "h": 0.04}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "only": ["empty"], "note": "sleeper of an empty place"},
+    {"part": "block", "at": [1.4, 0.1, -0.1], "params": {"w": 0.62, "d": 0.06, "h": 0.04}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "only": ["empty"], "note": "sleeper of an empty place"},
+    {"part": "block_stack", "at": [-1.4, 0.1, -0.1], "params": {"nx": 2, "nz": 2, "layers": 1, "bw": 0.32, "bd": 0.4, "bh": 0.2, "gap": 0.04, "missing": 0}, "only": ["some", "half"], "note": "first place"},
+    {"part": "block_stack", "at": [-0.45, 0.1, -0.1], "seed": 2, "params": {"nx": 2, "nz": 2, "layers": 1, "bw": 0.32, "bd": 0.4, "bh": 0.2, "gap": 0.04, "missing": 1}, "only": ["half"], "note": "second place"},
+    {"part": "block_stack", "at": [0.5, 0.1, -0.1], "seed": 5, "params": {"nx": 2, "nz": 2, "layers": 1, "bw": 0.32, "bd": 0.4, "bh": 0.2, "gap": 0.04, "missing": 2}, "only": ["half"], "note": "third place"},
+    {"part": "block_stack", "at": [-1.4, 0.1, -0.1], "seed": 2, "params": {"nx": 2, "nz": 2, "layers": 2, "bw": 0.32, "bd": 0.4, "bh": 0.2, "gap": 0.04, "missing": 1}, "only": ["full"], "note": "full place"},
+    {"part": "block_stack", "at": [-0.45, 0.1, -0.1], "seed": 3, "params": {"nx": 2, "nz": 2, "layers": 3, "bw": 0.32, "bd": 0.4, "bh": 0.2, "gap": 0.04, "missing": 1}, "only": ["full"], "note": "full place"},
+    {"part": "block_stack", "at": [0.5, 0.1, -0.1], "seed": 4, "params": {"nx": 2, "nz": 2, "layers": 2, "bw": 0.32, "bd": 0.4, "bh": 0.2, "gap": 0.04, "missing": 1}, "only": ["full"], "note": "full place"},
+    {"part": "block_stack", "at": [1.4, 0.1, -0.1], "seed": 5, "params": {"nx": 2, "nz": 2, "layers": 3, "bw": 0.32, "bd": 0.4, "bh": 0.2, "gap": 0.04, "missing": 1}, "only": ["full"], "note": "full place"},
+    {"part": "battered_wall", "at": [1.66, 0.04, -0.66], "params": {"w": 0.5, "d": 0.42, "h": 0.52}, "note": "tally hut"},
+    {"part": "flat_roof", "at": [1.66, 0.56, -0.66], "params": {"w": 0.46, "d": 0.38}},
+    {"part": "rod", "at": [-1.75, 0.1, 0.3], "params": {"len": 0.7, "t": 0.06, "tilt": 50}, "note": "lever"},
+    {"part": "block", "at": [-0.7, 0.1, 0.42], "params": {"w": 0.09, "d": 0.5, "h": 0.09}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "note": "roller"},
+    {"part": "block", "at": [-0.35, 0.1, 0.42], "params": {"w": 0.09, "d": 0.5, "h": 0.09}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "note": "roller"}
+  ]
+}

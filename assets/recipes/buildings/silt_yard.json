@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "silt_yard",
+  "category": "buildings",
+  "footprint": [2, 2],
+  "note": "Silt yard (PRD 8.3, mission 3). The mud the flood leaves behind is laid out in square drying pans with low rims, dark and wet at the back, pale and cracked at the front; a heap waits to be spread and a hand-cart stands ready. Silhouette cue: the material itself, four flat pans of three shades and one big heap. No walls and no roof but a reed shade.",
+  "attach": {
+    "door": [0.48, 0, 1]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 1.9, "d": 1.9, "h": 0.04}, "slots": {"side": "rock_umber", "top": "soil_dry"}, "note": "yard"},
+    {"part": "trough", "at": [-0.42, 0.04, -0.5], "params": {"w": 0.86, "d": 0.78, "h": 0.12, "t": 0.07, "fill": 0.08}, "slots": {"wall": "mud_brick_dark", "top": "mud_brick_mid", "fill": "soil_wet"}, "note": "drying pan"},
+    {"part": "trough", "at": [-0.42, 0.04, 0.42], "params": {"w": 0.86, "d": 0.78, "h": 0.12, "t": 0.07, "fill": 0.08}, "slots": {"wall": "mud_brick_dark", "top": "mud_brick_mid", "fill": "river_silt"}, "note": "drying pan"},
+    {"part": "dome", "at": [0.5, 0.04, -0.46], "params": {"r": 0.42, "h": 0.46, "segs": 8, "rings": 2}, "slots": {"dome": "soil_wet"}, "note": "wet silt, waiting to be spread"},
+    {"part": "dome", "at": [0.72, 0.04, 0.02], "params": {"r": 0.2, "h": 0.18, "segs": 6, "rings": 2}, "slots": {"dome": "river_silt"}},
+    {"part": "block", "at": [-0.62, 0.12, 0.28], "params": {"w": 0.24, "d": 0.2, "h": 0.05}, "slots": {"side": "mud_brick_mid", "top": "mud_brick_light"}, "note": "dry cake lifted from the pan"},
+    {"part": "block", "at": [-0.26, 0.12, 0.5], "params": {"w": 0.24, "d": 0.2, "h": 0.05}, "slots": {"side": "mud_brick_mid", "top": "mud_brick_light"}, "note": "dry cake lifted from the pan"},
+    {"part": "block", "at": [-0.62, 0.12, 0.62], "params": {"w": 0.24, "d": 0.2, "h": 0.05}, "slots": {"side": "mud_brick_mid", "top": "mud_brick_light"}, "note": "dry cake lifted from the pan"},
+    {"part": "hand_cart", "at": [0.48, 0.04, 0.56], "rotY": 20, "params": {"w": 0.4, "l": 0.5, "bed": 0.2, "wheel": 0.13, "handle": 0.2}, "note": "hand-cart"},
+    {"part": "block", "at": [0.48, 0.26, 0.56], "params": {"w": 0.3, "d": 0.34, "h": 0.1}, "slots": {"side": "soil_wet", "top": "soil_wet"}, "note": "its load"},
+    {"part": "rod", "at": [0.12, 0.04, -0.05], "params": {"len": 0.8, "t": 0.05, "tilt": 12}, "note": "rake left standing"},
+    {"part": "awning", "at": [0.5, 0.04, -0.9], "params": {"w": 0.86, "d": 0.42, "h": 0.74, "drop": 0.1, "poles": 4}, "slots": {"cloth": "reed_dry"}, "note": "reed shade"}
+  ]
+}
