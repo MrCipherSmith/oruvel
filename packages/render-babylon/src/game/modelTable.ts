@@ -16,9 +16,11 @@ export const BUILDING_MODELS: BuildingModelsDef = loadBuildingModels();
 /** Rubble by footprint "wxh": what a burnt building leaves behind, whatever kind it was. */
 export const RUBBLE_MODELS: Readonly<Record<string, string>> = {
   "1x1": "buildings/rubble_1x1",
+  "1x2": "buildings/rubble_1x2",
   "2x2": "buildings/rubble_2x2",
   "2x3": "buildings/rubble_2x3",
   "3x3": "buildings/rubble_3x3",
+  "4x2": "buildings/rubble_4x2",
   "4x3": "buildings/rubble_4x3",
   "4x4": "buildings/rubble_4x4",
 };
@@ -156,6 +158,8 @@ export interface StageFacts {
   readonly works: boolean;
   /** Enough hands to work at all. Read only for a kind with an idle and a working look. */
   readonly hands?: boolean;
+  /** Monument: the stage its crews are at, the number of stages when it is complete. */
+  readonly siteStage?: number;
   /** House: its tile takes the second of the two builds of a tier. */
   readonly secondBuild?: boolean;
 }
@@ -197,7 +201,7 @@ export function secondBuild(x: number, y: number): boolean {
  * The stage to draw. A lot of the lowest tier is marked out while it is empty, has its first
  * poles while a family is on the way, and is a home once somebody lives there; one that was given up
  * stands closed for some days before it is marked out again. A house shows its
- * tier, and from tier 3 one of two builds; tiers above 4 have no model yet and look like 4. A store shows
+ * tier, tiers 3 and 4 in one of two builds; tiers above 5 have no model yet and look like 5. A monument shows the stage of its work (`siteStage`). A store shows
  * how full it is (`storeLevels` in percent), a stall whether it has goods to hand out now. A plot is bare unless its crop stands; a standing crop is freshly
  * sown in the first month, ripe from the month before the harvest and growing in between; what the
  * harvest makes of its single tiles is in harvest.ts.
@@ -207,7 +211,8 @@ export function buildingStage(role: string, facts: StageFacts, plot: PlotMonths 
   if (role === "house") {
     if (facts.tier <= 0) return facts.residents > 0 ? FIRST_TIER_STAGE : facts.arriving > 0 ? 1 : facts.closed === true ? FIRST_TIER_STAGE : 0;
     if (facts.tier === 1) return FIRST_TIER_STAGE + 1;
-    // The pairs of tier 3 and tier 4 follow one another.
+    // The pairs of tier 3 and tier 4 follow one another, then tier 5.
+    if (facts.tier >= 4) return FIRST_TIER_STAGE + 6;
     return FIRST_TIER_STAGE + (facts.tier === 2 ? 2 : 4) + (facts.secondBuild === true ? 1 : 0);
   }
   if (role === "storage") return storeLevels.filter((level) => facts.stockPercent >= level).length;
@@ -218,6 +223,7 @@ export function buildingStage(role: string, facts: StageFacts, plot: PlotMonths 
     return cropIsRipe(facts.state, facts.month, plot.harvest) ? 3 : 2;
   }
   if (byHands) return facts.hands === true ? 1 : 0;
+  if (facts.siteStage !== undefined) return facts.siteStage;
   return facts.state;
 }
 

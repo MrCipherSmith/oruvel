@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "fish",
+  "category": "goods",
+  "footprint": [1, 1],
+  "note": "Fish (PRD 8.1; mission 3): a shallow basket with three fish lying across it, tails over the rim. The source of the fish icon.",
+  "parts": [
+    { "part": "basket", "at": [0, 0, 0], "params": { "r": 0.34, "h": 0.14, "taper": 0.8, "rim": 0.04, "segs": 6 }, "slots": { "body": "reed_dry", "rim": "reed_dark", "load": "reed_green" }, "note": "the basket" },
+    { "part": "block", "at": [-0.17, 0.13, 0.0], "rotY": 0, "params": { "w": 0.11, "d": 0.44, "h": 0.09 }, "slots": { "side": "river_clear", "top": "chalkstone_pale" } },
+    { "part": "block", "at": [-0.17, 0.15, -0.29], "rotY": 0, "params": { "w": 0.05, "d": 0.1, "h": 0.05 }, "slots": { "side": "river_clear", "top": "river_clear" } },
+    { "part": "block", "at": [-0.17, 0.15, -0.36], "rotY": 0, "params": { "w": 0.15, "d": 0.06, "h": 0.05 }, "slots": { "side": "accent_turquoise", "top": "accent_turquoise" } },
+    { "part": "block", "at": [0, 0.13, 0.0], "rotY": 0, "params": { "w": 0.11, "d": 0.44, "h": 0.09 }, "slots": { "side": "river_clear", "top": "chalkstone_pale" } },
+    { "part": "block", "at": [0, 0.15, -0.29], "rotY": 0, "params": { "w": 0.05, "d": 0.1, "h": 0.05 }, "slots": { "side": "river_clear", "top": "river_clear" } },
+    { "part": "block", "at": [0, 0.15, -0.36], "rotY": 0, "params": { "w": 0.15, "d": 0.06, "h": 0.05 }, "slots": { "side": "accent_turquoise", "top": "accent_turquoise" } },
+    { "part": "block", "at": [0.17, 0.13, 0.0], "rotY": 0, "params": { "w": 0.11, "d": 0.44, "h": 0.09 }, "slots": { "side": "river_clear", "top": "chalkstone_pale" } },
+    { "part": "block", "at": [0.17, 0.15, -0.29], "rotY": 0, "params": { "w": 0.05, "d": 0.1, "h": 0.05 }, "slots": { "side": "river_clear", "top": "river_clear" } },
+    { "part": "block", "at": [0.17, 0.15, -0.36], "rotY": 0, "params": { "w": 0.15, "d": 0.06, "h": 0.05 }, "slots": { "side": "accent_turquoise", "top": "accent_turquoise" } }
+  ]
+}

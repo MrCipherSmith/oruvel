@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "sesame",
+  "category": "goods",
+  "footprint": [1, 1],
+  "note": "Sesame (PRD 8.1; mission 3): a linen sack, open and full of pale seed, with a tied one behind it. The source of the sesame icon.",
+  "parts": [
+    { "part": "basket", "at": [0.08, 0, 0.1], "params": { "r": 0.22, "h": 0.28, "taper": 0.85, "rim": 0.05, "segs": 7 }, "slots": { "body": "linen_undyed", "rim": "wood_warm", "load": "crop_gold" }, "note": "the open sack" },
+    { "part": "dome", "at": [0.08, 0.26, 0.1], "params": { "r": 0.16, "h": 0.1, "segs": 6, "rings": 2 }, "slots": { "dome": "crop_gold" } },
+    { "part": "dome", "at": [-0.2, 0, -0.16], "params": { "r": 0.2, "h": 0.42, "segs": 6, "rings": 2 }, "slots": { "dome": "linen_undyed" } },
+    { "part": "block", "at": [-0.2, 0.34, -0.16], "rotY": 0, "params": { "w": 0.12, "d": 0.12, "h": 0.05 }, "slots": { "side": "accent_madder", "top": "accent_madder" } }
+  ]
+}

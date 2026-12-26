@@ -10,5 +10,10 @@
   "council.help.monument": "Bring a great work to its end.",
   "council.figure.done": "{value} / {target}",
   "book.val.knot.stage": "a stage of a great work finished within the last {years}",
-  "book.val.knot.monument": "a great work stands finished"
+  "book.val.knot.monument": "a great work stands finished",
+  "goal.monument.label": "{building}: finish it",
+  "council.hold.monument": "{building} is under way. Its window shows what the site needs.",
+  "council.span.years.one": "{count} year",
+  "council.span.years.other": "{count} years",
+  "book.val.monument": "{building}: the building is finished"
 }

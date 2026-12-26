@@ -10,5 +10,12 @@
   "council.help.monument": "Доведите большую стройку до конца.",
   "council.figure.done": "{value} / {target}",
   "book.val.knot.stage": "ярус большой стройки закончен за последние {years}",
-  "book.val.knot.monument": "большая стройка завершена"
+  "book.val.knot.monument": "большая стройка завершена",
+  "goal.monument.label": "{building}: достроить",
+  "council.hold.monument": "{building} строится. Что нужно стройке, видно в её окне.",
+  "council.span.years.one": "{count} год",
+  "council.span.years.few": "{count} года",
+  "council.span.years.many": "{count} лет",
+  "council.span.years.other": "{count} года",
+  "book.val.monument": "{building}: стройка завершена"
 }
