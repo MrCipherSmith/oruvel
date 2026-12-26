@@ -485,3 +485,7 @@ This repository starts from one commit, so the earlier steps are listed here onc
   towns that grow fast. Barley goes one way in a deal. Towns in progress get the new terms by `letVisitorsBuy`, also those that had the first ones; the save
   version stays 17, and the golden replay of mission 2 changed by its data alone. Over 20 towns a plan the victories are not fewer, and more where a town lives in
   debt; a town the owner sent comes out of its debt in two years by the button alone. The walk `pnpm shot --own-caravan` has a town that sells grain.
+- The Keepers' first delivery on `feat/keepers` (`D_keepers`, `docs/planning/keepers.md`, 2.10): data, state, shrines, their
+  keepers' rounds, "Tended" and the houses' need, save version 18. No mission on the site has Keepers yet; missions 1 and 2 keep
+  their content versions and hashes. Measured on mission 2's town: one shrine for each Keeper serves 300 residents, two serve 600;
+  hands in the field months decide, not the round. Neglect is stricter from mission 5 on, by the owner's choice; PRD 7.7 names it.
