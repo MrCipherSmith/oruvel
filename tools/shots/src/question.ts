@@ -154,13 +154,14 @@ export async function runQuestionWalk(): Promise<string[]> {
     if ((await page.locator(id("question-letter")).count()) !== 0) fail("the letter opened by itself");
     if (await paused()) fail("the question stopped the clock before anybody opened it");
     console.log(`  asked: ${JSON.stringify((await facts()).open)}`);
+    // Before the pictures: the card folds away by its own clock.
+    const read = page.locator('[data-testid="herald-card"] [data-testid$="-question"]');
+    if ((await read.count()) !== 1) fail("no card of the Herald leads to the letter");
     await atSizes("asked", async (where) => {
       await inside(["question-tile"], where);
       await apart("question-tile", where);
     });
-    const read = page.locator('[data-testid="herald-card"] [data-testid$="-question"]');
-    if ((await read.count()) !== 1) fail("no card of the Herald leads to the letter");
-    else await read.click({ timeout: 5_000 }).catch(() => undefined); // a card may fold away under the press: the tile below leads to the same letter
+    await read.click({ timeout: 5_000 }).catch(() => undefined); // by now it may have folded away: the tile below leads to the same letter
     if ((await page.locator(id("question-letter")).count()) === 0) await click("question-tile");
     await shown("question-letter", "the letter");
     if (!(await paused())) fail("the clock runs under the letter");

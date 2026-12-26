@@ -440,6 +440,8 @@ export async function runSettingsWalk(args: ReadonlyMap<string, string>): Promis
       const build = resolve(SHOTS_OUT_DIR, "settings-build");
       rmSync(build, { recursive: true, force: true });
       cpSync(WEB_BUILD_DIR, build, { recursive: true });
+      // Only a release writes it, and the game asks for it: without it the page reports a missing file.
+      writeFileSync(resolve(build, "version.txt"), "walk");
       const site = await serveStatic(build);
       const v = await visit(SIZES[0]);
       try {

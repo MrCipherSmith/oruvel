@@ -242,7 +242,10 @@ export async function runOwnCaravanWalk(): Promise<string[]> {
     await shoot("left-402x874", 1200);
     await page.setViewportSize({ ...FULL });
     await shoot("left-1280x800", 900);
-    if (!(await ask<boolean>("/Караван ушёл домой, в Навеф/.test(document.body.innerText)"))) fail("no card tells that they went home");
+    // Plain news has one line, which later news takes over: the Herald's log keeps it.
+    await click("herald-bell");
+    await shown("herald-log", "the Herald's log after they left");
+    if (!(await textOf("herald-log")).includes("Караван ушёл домой, в Навеф")) fail(`the log does not tell that they went home: "${await textOf("herald-log")}"`);
   } finally {
     await browser.close();
     await server.close();
