@@ -188,14 +188,14 @@ describe("demolish and the refund window (FR-ROAD-07, FR-ECON-05)", () => {
     // The last tick of the last refund day.
     for (let t = 0; t < REFUND_DAYS * TICKS_PER_DAY - 1; t++) sim.step();
     expect(sim.view.date().dayIndex).toBe(REFUND_DAYS - 1);
-    expect(sim.view.canDemolish(0, 3, 2, 6)).toEqual({ reason: null, buildings: 1, roadTiles: 3, refund: buildingKind("granary").cost + 3 * DIRT });
+    expect(sim.view.canDemolish(0, 3, 2, 6)).toEqual({ reason: null, buildings: 1, roadTiles: 3, refund: buildingKind("granary").cost + 3 * DIRT, monument: -1 });
     expect(sim.view.buildings.refund(slotAt(sim.view, 4, 2))).toBe(buildingKind("watch_post").cost);
     expect(apply(sim, demolishArea(0, 3, 2, 6))).toEqual([]);
     expect(sim.view.funds).toBe(500 - spent + buildingKind("granary").cost + 3 * DIRT);
     // One tick later the window is over for what was placed on day 0.
     sim.step();
     expect(sim.view.date().dayIndex).toBe(REFUND_DAYS);
-    expect(sim.view.canDemolish(3, 2, 9, 3)).toEqual({ reason: null, buildings: 1, roadTiles: 7, refund: 0 });
+    expect(sim.view.canDemolish(3, 2, 9, 3)).toEqual({ reason: null, buildings: 1, roadTiles: 7, refund: 0, monument: -1 });
     const before = sim.view.funds;
     // A road laid today is refunded; the old ones beside it are not.
     apply(sim, placeRoad("road_dirt", [10, 3], [12, 3]));
