@@ -517,10 +517,10 @@ Default sector order (T): Water and food; Safety and health; Storage and trade; 
 | Id | Requirement |
 |---|---|
 | FR-TRAD-01 | The **Valley Map** screen shows the mission's partner settlements as stops along a stylised river ribbon, each with route kind (land or river), opening cost, goods sold and bought, yearly quotas and prices. |
-| FR-TRAD-02 | Opening a route costs rings once. Land routes need a **caravan rest**; river routes need a **river dock** on a bank with open water to the map edge. The screen states what is missing. |
+| FR-TRAD-02 | Opening a route costs rings once. Land routes need a **caravan rest**; river routes need a **river dock** on a bank with open water to the map edge. The screen states what is missing. It is never opened on credit (D_trade_routes). |
 | FR-TRAD-03 | An open route sends a caravan or boat `trade.visitsPerYear` times a year in the months when the river allows (boats do not travel in Brim). They enter at the map's entry point, travel to the rest or dock, trade, and leave. They are visible and selectable. |
-| FR-TRAD-04 | Per good the player sets: do not trade, **import up to** N in stock, or **export above** N in stock. Trade happens only within the partner's remaining yearly quota. |
-| FR-TRAD-05 | Imports are paid on delivery and arrive in the trade building's own small store, from which carters distribute them; exports are fetched by its carters from storage beforehand. |
+| FR-TRAD-04 | Per good the player sets: do not trade, **import up to** N in stock, or **export above** N in stock. Trade happens only within the partner's remaining yearly quota. N is compared with what lies in the stores; units promised to a neighbour (FR-MISS-08) are never sold. |
+| FR-TRAD-05 | Imports are paid on delivery and arrive in the trade building's own small store, from which carters distribute them; exports leave the stores in the tick of the trade, as every other sale of the town does, so that stock never falls below N (D_trade_routes). |
 | FR-TRAD-06 | Prices are fixed per mission and change only through mission events, which are announced. Import price is higher than export price for the same good. |
 | FR-TRAD-07 | The Trade page shows income, spending and quota use per partner and good for this year and last, and warns when an import is set but funds are below `trade.lowFundsWarn`. |
 | FR-TRAD-08 | Trade pauses automatically when funds are below zero (imports only). |

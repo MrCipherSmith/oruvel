@@ -517,3 +517,5 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - The rules missions 4 to 8 share, on `fix-/project-thread-8n6xzb` (`D_valley_share_and_requests`): the valley's share of the year's tax, one request of a neighbour
   a year, met in parts, and the Kept Word, in rules, data, view and saves (save version 20). No mission on the site uses them and there is no interface yet. Hashes and golden replays are
   the same. Missions 3 to 6 are taken further side by side and have shared the rules out among them, so that none is built twice; trade routes are the next step of this line.
+- The core of trade routes on the same branch (`D_trade_routes`, roadmap M3-11): opening a route, one rule for each good, visits in named months, yearly quotas, closed months,
+  and the turn of mission 4 that comes when a route has been open long enough. Same save version, 20. No mission has routes yet; caravans and boats that are seen, the Valley Map and the trade page come next.
