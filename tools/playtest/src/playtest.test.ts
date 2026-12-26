@@ -6,7 +6,7 @@ import { loadBaseContent } from "@rc/content";
 import { describe, expect, it } from "vitest";
 
 import { buildAddress, isLocal } from "./address.js";
-import { clockExpression, factsExpression, factsLine, tilePointExpression, toFacts } from "./facts.js";
+import { clockExpression, factsExpression, factsLine, runUntilExpression, tilePointExpression, toFacts } from "./facts.js";
 import { chord, dragSteps } from "./player.js";
 import { ProblemCounter, Recorder, freeName, nextNumber, numbered, oneLine, shotLines, slug, stepLine } from "./record.js";
 import { TOOLS } from "./uiContract.js";
@@ -53,6 +53,14 @@ describe("facts", () => {
   it("asks the handle where a tile is", () => {
     expect(inPage(tilePointExpression(3, 4), { __game: { tileToClient: (x: number, y: number) => ({ x: x * 10, y: y * 10 }) } })).toEqual({ x: 30, y: 40 });
     expect(inPage(tilePointExpression(3, 4), {})).toBeNull();
+  });
+  it("asks a fast page to run until something comes, and says when there is none", () => {
+    const asked: unknown[] = [];
+    const fast = { runUntil: (...what: unknown[]) => (asked.push(what), "report") };
+    expect(inPage(runUntilExpression("payDay", 960), { __game: { fast } })).toBe("report");
+    expect(asked).toEqual([["payDay", 960]]);
+    expect(inPage(runUntilExpression("month", 960), { __game: { fast: null } })).toBeNull();
+    expect(inPage(runUntilExpression("month", 960), {})).toBeNull();
   });
   it("lists only what the build offers", () => {
     expect(factsLine(toFacts({ tick: 3, date: { day: 1 }, population: 0 }))).toBe('tick 3, date {"day":1}, population 0');

@@ -65,6 +65,27 @@ export function tilePointExpression(x: number, y: number): string {
   })()`;
 }
 
+/** What `runUntil` can wait for; the game's own list is in `apps/game/src/loop/runUntil.ts`. */
+export type RunGoal = "month" | "payDay" | "herald" | "decide" | "ticks";
+
+/** Why the town stands still now. */
+export interface RunReport {
+  readonly why: RunGoal | "atMost" | "ended" | "stopped";
+  /** What came: "line:<topic>", "guide:<step>", "letter", "question", "caravan", or null. */
+  readonly what: string | null;
+  readonly fromTick: number;
+  readonly tick: number;
+  readonly realMs: number;
+}
+
+/** Runs the town until something comes, or null when the page does not live fast. It moves the clock and gives the town no order. */
+export function runUntilExpression(goal: RunGoal, atMostTicks: number): string {
+  return `(() => {
+    const fast = window[${JSON.stringify(HANDLE)}]?.fast;
+    return fast ? fast.runUntil(${JSON.stringify(goal)}, ${String(atMostTicks)}) : null;
+  })()`;
+}
+
 export function toFacts(raw: unknown): Facts | null {
   if (typeof raw !== "object" || raw === null) return null;
   const source = raw as Record<string, unknown>;
