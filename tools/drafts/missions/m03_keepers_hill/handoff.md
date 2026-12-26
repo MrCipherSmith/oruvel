@@ -21,10 +21,10 @@ Branch `feat/m03-tehal`. Map frozen: seed 229, hash `d4079cae`.
 1. **900 residents is not shown to be reachable.** The settler stops at 784 to 858. The trial goals are 750 people and 60 in painted
    houses, not 900 and 100. Reasons and sums: `reasons.md`, sections 2 and 4.
 2. **Nobody played the mission by hand** from start to end. The 90 minutes are an estimate.
-3. The settler never grew lentils in the measured runs: it found no wet ground beside its roads that it would take. The third food is
+3. The settler never grew lentils in the runs looked at closely: it found no wet ground beside its roads that it would take. The third food is
    checked on paper only.
 4. The low year is milder than `design.md` hoped: growth stops, but few people leave.
-5. Median victory 10.1, at the slow edge of "year 8 to 10".
+5. Median victory 10.1 in the settler's table (9.95 by the simulation's own win), at the slow edge of "year 8 to 10".
 6. **`pnpm test` has 2 failures of 3,368**, both in `tools/origin-check/src/check.test.ts`, a file this branch may not change:
 
    ```
@@ -48,7 +48,7 @@ Branch `feat/m03-tehal`. Map frozen: seed 229, hash `d4079cae`.
    `guide.m03.lentils` already says so and has to change if the answer is no.
 5. First stage of the stair 30 bricks and no chalk? **Yes**, so that the turn comes in the middle of the mission.
 6. One goods yard for every 200 people is a lot. Bring "keep at most" forward from mission 4? **Yes**, or at least a notice.
-7. Two short texts name the Council's next town, Dalmuth. If the order of missions changes, `victory` has to follow.
+7. The victory letter names the next town, Dalmuth. If the order of missions changes, that letter has to follow.
 
 ## Names
 
