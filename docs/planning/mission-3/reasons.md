@@ -1,5 +1,8 @@
 # Tehal: the reason of every number
 
+> **Written before the rules were built**, while the mission was a draft on stand-ins (2026-12-26). What was built, what changed and the measurement on the
+> real rules are in `docs/planning/decisions.md`, `D_works` and `D_mission_3`.
+
 Files: `mission.json` (M), `own.json` (O), `settler-plan.json` (S),
 `packages/map-tools/data/missions/m03-tehal.json` (its `_note` has a reason for every map value).
 None of the numbers comes from another game. "Settler" is the scripted settler of this repository.

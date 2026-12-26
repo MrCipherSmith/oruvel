@@ -1,5 +1,8 @@
 # Mission 3, Tehal: what the core still needs
 
+> **Written before the rules were built**, while the mission was a draft on stand-ins (2026-12-26). What was built, what changed and the measurement on the
+> real rules are in `docs/planning/decisions.md`, `D_works` and `D_mission_3`.
+
 For the builder of the simulation. Each part gives the rule with its values, the state to save, the
 refusals and messages, and tests. Values are tunables in data files, never in code. "PRD" marks what
 `docs/planning/prd.md` already says; **new** marks what this mission adds or makes exact. Where the PRD

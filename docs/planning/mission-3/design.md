@@ -1,5 +1,8 @@
 # Tehal, "The Keepers' Hill": design
 
+> **Written before the rules were built**, while the mission was a draft on stand-ins (2026-12-26). What was built, what changed and the measurement on the
+> real rules are in `docs/planning/decisions.md`, `D_works` and `D_mission_3`.
+
 Mission 3. Real rules are marked **[core]** where today's simulation does not have them; their
 sheets are in `core-needs.md`. Every number has its reason in `reasons.md`.
 

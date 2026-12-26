@@ -210,3 +210,20 @@ The note of the file names the reasons in short; the tables are in `keepers.md`,
 | Reading 80, at 5 cords 100 | the PRD's ten points; always right in the place of the PRD's milder flood (`keepers.md`, 9). Not seen in the settler's sums: he does not plan by the Reading |
 | sickness 50 | the PRD's half. Tested, but its worth to a town was not measured apart |
 | `silentMood` −4 | the PRD's, once. No seed of the way *neglect* had fewer residents after ten years than without Keepers; on average 1.4% more |
+## Mission 3, Tehal, and great works (D_works, D_mission_3)
+
+The notes of `works.json`, `missions/m03_keepers_hill/own.json`, `mission.json` and `settler-plan.json` name the reasons in short. The sums on paper, the year of the hands and
+what was tried on the draft are in `mission-3/reasons.md`. Measured with `pnpm --filter @rc/settler great`, thirteen years, seeds 1 to 10.
+
+| Value | Reason |
+|---|---|
+| purse 1,200, debt to -500 | a kinder start than mission 2, which has 800 and -300. With 1,000 the draft was in debt in two of the first three years. Lowest purse measured on the real rules: -295 to -371 |
+| flood weights 0 / 25 / 45 / 25 / 0 | Low is common enough to be known before the turn; the two ends of the ladder belong to later missions |
+| goal 900 residents | the owner's; 800 if two people both need more than 100 minutes. The settler reached it in 7 of 10 towns, the other three peaked at 858 to 895 |
+| stair 30 bricks and 120 shifts, 24 blocks and 80, 30 bricks and 40 | the PRD's amounts; the bricks are parted so that the first stage is within reach before the quarry has cut a block (owner) |
+| low year at the latest in year 6, two calm years before, at least Fair after | the turn comes for every town, once, and nobody meets two hard years in a row by script |
+| 10 % of the people without food at a month's end | above it the year counts as not met. It takes nothing but the letter |
+| silt yard 160 units for 100 tiles | the 40 open tiles that a yard finds here give 64 in a Fair year, the PRD's amount for its own bank |
+| lentils 5 and sesame 4 a tile, barley 6; 60 % of the fertility kept after lentils | decided by the owner: with 35 a town grows one plot of lentils and no more |
+| the first view on tile 33, 70 | the lip of the terrace above the cut bank. From the entry road one sees bare sand |
+| the plan's limits: silt 30, bricks 30, reeds 60, clay 40 | one load of a stage and some to go on with. Without limits six materials fill the yards and baskets find no room |

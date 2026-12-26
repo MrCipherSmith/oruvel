@@ -1,5 +1,8 @@
 # Tehal: played towns
 
+> **Written before the rules were built**, while the mission was a draft on stand-ins (2026-12-26). What was built, what changed and the measurement on the
+> real rules are in `docs/planning/decisions.md`, `D_works` and `D_mission_3`.
+
 All towns here were played by the scripted settler of this repository with different plans, on the frozen map, on
 today's core with the later kinds as stand-ins. **Nobody has played the mission by hand from start to end**, and
 the stair, the Keepers and the vow could not be played at all. What follows is therefore about food, hands, rings and room.

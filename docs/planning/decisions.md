@@ -1281,3 +1281,40 @@
   - **Originality**, `docs/originality-checklist.md` applied: the page follows PRD section 9 and the project's own sheet; its signs (three waves, a basket with ears, a house on posts, a house with a visit, the shrine) are drawn for it as paths in `townGlyphs.tsx` and `BookSigns.tsx`; no new name; the words are written here.
   - **What is weak.** In a full window a card of the day can lose its place to another card of the same second and is then only in the bell. On an upright phone the news of the day is never a card (`D_upright_one_line`). In a low window with the guide's strip unfolded, the strip covers the upper part of any building's panel and of a card; that is older than this page and stays open.
   - **Not verified.** No person has played it. Whether a player can say after one day why the cord was tied is the test that counts (section 8). The shrines have no models and stand as boxes. The Herald's lines have no voice. Phones are emulated.
+- **D_works** (2026-12-26): the rules of great works, built for mission 3 and meant for every later mission that has them. Save version 20. Missions 1 and 2 do not have the document
+  `works.json`: the new section of their saves is off and empty, and their hashes and golden replays are the same.
+  - **Hands of the fields.** Between the last cart of the harvest and the sowing the hands of the plots are free. A works lodge takes them for whole crews of six, at most three beside its own three. On the
+    first day of the sowing they go back, whatever the order of the sectors, unless "fields first" is switched off in the lodge. Forgetting costs nothing, choosing does.
+  - **A monument** is a site on a river bank that costs no rings. Its stages come one after the other, each with its material, its trade and its shifts; work is never ahead of the material. Bricks come by carter, blocks
+    one at a time on the sledge of a crew. A site can be paused and loses nothing. **It never wears:** the settler's first stair fell in from wear, unfinished, and years of work with it.
+  - **Silt** is gathered in the two wet months from open ground the flood covered. The brickyard makes bricks from silt or from clay; the same clay takes twice the reeds and gives half the bricks.
+  - **The crop of a plot** is chosen in its panel and counts from the next sowing. Ground that bore lentils keeps 60 percent of its fertility instead of 35 (PRD, row A39).
+  - **The low year** is scripted without moving any other draw of the river. It is announced by a Reading that is true, comes once, and the year after is at least Fair.
+  - **The Reading** is right more often with the Marker Stair, by 15 points, and never above 95 percent but for a Keeper at five cords.
+  - **A mission can name the tile its first view opens on** (`start.look`). Without it the view opens as before, near the entry road.
+  - **Set aside:** a second kind of plot for each crop (the draft's stand-in); seasonal hands in a list of their own on the page of the hands; a cost in rings for the stair.
+- **D_mission_3** (2026-12-26): "The Keepers' Hill", Tehal, is in the game after mission 2. Goals: 900 residents, the Marker Stair complete, Memory 3, the knot *Heard*. The owner's seven answers are built as given: the goal of 900; empty
+  ground at the start; a shrine with a small box for the offering; lentils at 60 percent; 30 bricks for the first stage; "keep at most" from this mission on; the victory letter names Dalmuth.
+  - **Measured** with the scripted settler on the real rules, seeds 1 to 10, thirteen years (`pnpm --filter @rc/settler great`):
+
+    | Question | Result |
+    |---|---|
+    | won | 5 of 10, in years 10.2, 10.5, 10.6, 11.7 and 12.0 |
+    | 900 residents reached | 7 of 10; the others peaked at 858, 884 and 895 |
+    | the stair complete | 8 of 10 |
+    | Memory 3 / *Heard* | 8 of 10 / 10 of 10, *Heard* between year 3.1 and 8.5 |
+    | the low year met | 10 of 10, with 0 or 1 month of hunger |
+    | lowest purse | -295 to -371, limit -500 |
+
+  - **What it says.** The mission can be won, and it is **harder than the ladder wanted**: the draft asked for a victory in year 8 to 10 in every town. All parts are within reach; to have them together is what fails. Hands are the tightest thing. The road to
+    the stair lies under water for about three months a year. The second stage took three years with the block yard far from the stair and 1.3 with it near, so the way of the blocks is the best thing a player can learn here. From year 9 on
+    thousands of rings lie unused. The settler places streets by rule and moves nothing, so a person may do better; that is a guess.
+  - **900 stays**, as the owner decided, until two people have played it. 800 was not measured.
+  - **Not built, and nothing in the texts promises it:** the feast and the founding vow (Keepers, deliveries D and E), the turn-back post, a settled start, a page of works in the town's sheet (FR-MONU-07: the site's and the lodge's panels say it), a sign over a
+    yard that rests out of season. The lines of the Herald have no voice.
+  - **Guesses:** crews of field hands no more than the lodge's own; six days to learn another trade; the notice from 20 idle hands; the tile of the first view; desirability and fire of the new buildings.
+  - **Names.** No new proper name. Common words that wait for the naming round and the owner: «Дом артелей» / Works lodge, «Памятный камень» / Standing stone, «Скупой год» / the sparing year.
+  - **Mission 2 changes in words and in look only:** the Almanac says how many families may come in a month from the mission's own number (it said 6, the rule was 8), a goods yard has a limit for each good, and a workshop with two inputs shows them one under the other.
+    Its rules, content version, hashes and golden replay are the same, and so are mission 1's.
+  - **Checked** in a browser: `pnpm shot --works`, on 1280x800, 402x874 and 826x378, in towns of the settler. Found by it: the view opened on sand, the brickyard's panel cut a word off, and yard and guide spoke of Naveth's order, which this mission does not have.
+  - **Not verified.** No person has played it; no real phone; the length of 90 minutes is an estimate. The Keepers' boons were not measured apart in this town (`keepers.md`, 2.11 asks for it).

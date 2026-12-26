@@ -518,3 +518,6 @@ This repository starts from one commit, so the earlier steps are listed here onc
   day in the Herald's voice, a warning before the fields take the hands, the guide's step, the Almanac. One module gives all of them their sentences, from the core's own numbers. The page has two
   questions and does not speak of feasts. Rules, saves and replays are the same, and missions 1 and 2 do not download any of it. New walk: `pnpm shot --keepers`, in a trial town of `tools/drafts`.
   The walk first failed on its own doing: a new save had no signs explained, and their one-time card took the only place in the second the Keeper's card came.
+- Mission 3, Tehal, is joined into the game (`D_works`, `D_mission_3`): field hands who help at the stair between harvest and sowing, a monument in stages, crews and their lodge, silt and two recipes for bricks, a crop for each plot, the low year. Eleven
+  buildings, their goods and people, texts, panels, guide and Almanac. Save version 20; missions 1 and 2 keep every hash. The settler learnt to play it and wins 5 of 10 towns within 13 years; 900 residents are reached in 7. Found on the way:
+  an unfinished stair fell in from wear. New: `pnpm --filter @rc/settler great`, `works-scenes`, a golden replay `m3-first-stage`, the walk `pnpm shot --works`. The draft's papers are in `docs/planning/mission-3/`.

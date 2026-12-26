@@ -1926,6 +1926,7 @@ This appendix records what rev 2 replaced because its structure, number set or l
 | A36 | A way out of debt | nothing; a town at the limit of its debt could only wait, and the caravan's shop was dead to it | Naveth's caravan buys baskets and pottery wherever they lie ready, for less than the yearly order pays, and barley the town can spare, out of a small purse, and the rings go towards the debt (FR-TRAD-13) | What has been made can always be turned into rings, a little at a time. The order stays the better customer, and nobody lives on the caravan. |
 | A37 | Visitors who are no trade | nothing; whoever came to a town came to trade | peoples from far lands stop by once in some years with one friendly choice of two, or rest and move on (FR-TRAD-14) | A town is a place on somebody's way. Each people knows something the valley does not; the joke is on us. Nothing is lost by sending nobody a wish. |
 | A38 | People who are born here | ageing was out of scope; a full town stayed as it was for ever | children, grown and old people counted by house; the young look for homes, the old die in peace (FR-HOUS-11..13) | A long game has a pulse, and a home built in time is a decision that shows years later. No single lives, no family trees, no blame. |
+| A39 | Ground that rests under pulses | nothing; every crop took the same from the ground | a plot that bore lentils keeps 60 percent of its fertility to the next year instead of 35 (`D_works`) | The answer to a thin flood is prepared two years ahead. It is common knowledge of farming, tied here to what the river leaves |
 
 Rows A15 to A20 are the renames of naming check round 1 (D_names_round1; FR-ORG-06; `docs/naming-check.md`). They change names only: no rule, number or layout.
 
@@ -1944,6 +1945,8 @@ Row A34 (2026-12-25, D_naveth_caravan) describes a rule that is new and replaces
 Row A35 (2026-12-26, D_soku_bend_caravan) describes a rule that is new and replaces nothing.
 
 Row A37 (2026-12-26, D_far_guests) describes a rule that is new and replaces nothing.
+
+Row A39 (2026-12-26, D_works) describes a rule that is new and replaces nothing.
 
 **Kept on purpose, as genre convention in own words** (review note n-07): a road piece that turns patrols back; storage policies (accept, refuse, keep at most, empty out); debt with a single rescue gift; an administration building required for tax; buyer and vendor distribution; random-walk patrols with a step budget.
 

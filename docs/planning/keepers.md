@@ -7,6 +7,8 @@ their numbers measured (2.10, 2.11), and so is C, the page and the messages (2.1
 Dovar and Nehiru are not built. Every number is a provisional tunable, reckoned by hand from the data of missions 1
 and 2 where 2.10 and 2.11 do not name it. Text in quotation marks is a proposal.
 
+Mission 3 uses them since `D_mission_3`; the boons were not measured apart in its town yet.
+
 ## 1. In plain words
 
 **What you see.** A small house with a tall mast stands at a street corner. On the mast hangs a sign: three waves for
