@@ -26,6 +26,9 @@
 //                      the moving one even where the browser has no graphics card
 //   offer=1            with debug=1: the offer of the fast picture may come all the same (the
 //                      browser checks draw in software and would meet it everywhere)
+//   fast=<n>           with debug=1: the page lives n times as fast while the town runs, 1 to 64
+//                      (loop/fastPage.ts); for tests, 16 is the measured choice (D_fast_mode_for_tests).
+//                      draw=0 beside it draws the town only while it stands
 //   sw=0, dpr=<n>      as on the spike page
 
 export type PageMode = "game" | "devGame" | "savePanel" | "spike";
@@ -58,7 +61,12 @@ export interface GameParams {
   readonly showsHints: boolean;
   /** With `&missions=all` the title offers every mission, won or not: for whoever tries a later one out. Nothing is noted as won. */
   readonly allMissions: boolean;
+  /** For tests: how many times as fast the page lives while the town runs, and whether it is drawn meanwhile. Null for everybody else. */
+  readonly fast: { readonly factor: number; readonly draws: boolean } | null;
 }
+
+/** Above this no machine that was measured keeps up. */
+const MOST_FAST = 64;
 
 /** The seed of a city when the address names none: the same valley weather for everyone. */
 export const DEFAULT_SEED = 1;
@@ -68,6 +76,7 @@ export function readGameParams(search: string): GameParams {
   const picture = params.get("picture");
   const lang = params.get("lang")?.trim().toLowerCase();
   const seed = Number(params.get("seed") ?? DEFAULT_SEED);
+  const fast = Number(params.get("fast") ?? 0);
   return {
     // In any case: an address typed by hand says "EN" as often as "en".
     language: lang === "en" || lang === "ru" ? lang : null,
@@ -80,5 +89,6 @@ export function readGameParams(search: string): GameParams {
     offersFast: params.get("debug") !== "1" || params.get("offer") === "1",
     showsHints: params.get("debug") !== "1" || params.get("hints") === "1",
     allMissions: params.get("missions") === "all",
+    fast: params.get("debug") === "1" && Number.isInteger(fast) && fast >= 1 && fast <= MOST_FAST ? { factor: fast, draws: params.get("draw") !== "0" } : null,
   };
 }

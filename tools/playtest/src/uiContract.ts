@@ -149,6 +149,7 @@ export const TOOLS = {
   goods_yard: "stores_trade",
   trading_court: "stores_trade",
   healer_hut: "care",
+  mender_yard: "care",
   steward_hall: "care",
   reckoner_office: "care",
   demolish: null,
