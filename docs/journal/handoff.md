@@ -1,6 +1,6 @@
 # Handoff, 2026-12-26
 
-Work stopped here on purpose, with everything pushed. This page is enough to go on from a fresh
+The work goes on in several lines at once, and one line of its own joins them (section 3). This page is enough to go on from a fresh
 clone. It says what is where, what is finished, what is half done and in which order to go on.
 The lasting pages are `status.md` (lines of work), `worklog.md` (history) and
 `docs/planning/decisions.md` (reasons). Remove this page when its list is done.
@@ -22,20 +22,23 @@ The diary of the work for the owner is kept in a repository of its own. The game
 
 `main` holds, and the site shows: missions 1 and 2, save version 19, the messages that go into the bell
 (`D_messages_into_the_bell`), models that got lost asked for again (`D_models_try_again`), the people of
-mission 2, families and ages delivery A (`D_families_and_ages`), fairer caravan prices, a level as a folder.
+mission 2, families and ages deliveries A and B (`D_families_and_ages`, `D_families_street`), fairer caravan prices, a level as a folder.
 In the code without anything to see yet: the Keepers, deliveries A, B and C (`D_keepers`, `D_keepers_day`,
 `D_keepers_page`); they come with mission 3.
 
 ## 3. Branches that matter
 
+One line merges for all the others: they open a pull request and say when it is ready, it checks the branch on the current `main` and merges,
+one at a time. The order is mission 3, then mission 4; a small urgent repair may go first. Save versions are given in the order
+of merging: mission 3 has 20, mission 4 has 21.
+
 | Branch | State | Next step |
 |---|---|---|
-| `feat/mission-2-way-out` | finished; all four GitHub checks green, browser walks passed; pull request 64 | if it is not in `main` yet: merge it. Then open the live game once and tell the owner, who asked for that message |
-| `feat/keepers-page` | finished: the page and the messages (`D_keepers_page`) | if it is not in `main` yet: merge it. Then section 4 |
-| `feat/m03-tehal` | draft of mission 3, ready to be joined | section 5 |
-| `feat/m04-dalmuth` | draft of mission 4, ready to be joined | section 5 |
-| `feat/m05-orrin-marsh` | draft of mission 5, ready to be joined | section 5 |
-| `feat/m06-kurem-dovar` | draft of mission 6, ready to be joined | section 5 |
+| `fix-/project-thread-fxshrr` | mission 3 being joined to the game: core rules, data and scenarios stand; it holds the draft `feat/m03-tehal` and the yard's limits (M3-44) | finish texts, models, interface and measures, bring it up to date, then merge |
+| `fix-/project-thread-8n6xzb` | core rules of mission 4: the valley's share, requests, the Kept Word, trade routes; pull request 66, a draft | after mission 3: bring it up to date, renumber the save version to 21, then merge |
+| `feat/m04-dalmuth` | draft of mission 4 | section 5 |
+| `fix-/project-thread-cipn09`, `feat/m05-orrin-marsh` | mission 5, **set aside by the owner**; the first branch goes on from the draft and holds groves that mature | nothing for now |
+| `fix-/project-thread-icbzc0`, `feat/m06-kurem-dovar` | mission 6, **set aside by the owner**; the first branch goes on from the draft and holds rules of its own | nothing for now |
 
 Every other branch is a leftover: its content was reworked and is in `main`. Git still calls some of them
 unmerged because the commits were rewritten. They are not needed. Do not continue them and do not merge them;
@@ -90,8 +93,8 @@ to name the tile the view opens on.
 
 - `CLAUDE.md` holds the rules of originality, engineering and git. They come first.
 - Commits carry the owner's name (`MrCipherSmith <200531777+MrCipherSmith@users.noreply.github.com>`) and no attribution lines.
-- A pull request is merged by the one who works, once its checks are green, by fast-forward: rebase on `main`, wait for the checks,
-  mark it ready, `git push origin <branch>:main`.
+- A pull request is merged by the merging line (section 3) once its checks are green, by fast-forward: rebase on `main`, wait for the checks,
+  mark it ready, `git push origin <branch>:main`. When missions 1 or 2 change for the player, the owner is asked first.
 - The full check (label `full-check`, about 20 minutes) is for large changes of rules or interface. Small versions get the local checks, are merged,
   and the owner is told what changed, what to try, and that the full check was not run.
 - Go on by the plan without asking at every step. Open choices of mission 2 are taken by the one who works, recorded with the reason
