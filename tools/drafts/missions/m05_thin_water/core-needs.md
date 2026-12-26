@@ -143,7 +143,7 @@ The draw itself stays on its own random stream: one number a year is always cons
 
 ## 6. The neighbour who sells grain (must)
 
-FR-TRAD-01 to -08 with one river partner, **Upper Nabet**: sells barley 900 a year at 5 rings (the PRD's import price with the river route), lentils 200 at 6; buys baskets 120 at 6 and pots 120 at 7. Route: river dock, opening 200.
+FR-TRAD-01 to -08 with one river partner, **Upper Nabet**: sells barley 900 a year at 5 rings (the PRD's import price with the river route), lentils 200 at 6; buys pottery 120 at 7 (partners and goods from the PRD's table; quotas and prices are proposals). Route: river dock, opening 200.
 
 **New:** the visits have *fixed months*: Dust, right after the Reading, and Sprout, when the flood is known; at most half of the year's quota on each. That is the heart of the yearly decision: in Dust one buys blind, in Sprout late. An import order "up to N" is a standing order
 as in FR-TRAD-04; a line under it says what the next boat would bring and cost.
