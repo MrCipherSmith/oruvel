@@ -1,6 +1,6 @@
 // Guests from a far land (D_far_guests): their window, and the small plate that says they are here.
 //
-// THE WINDOW is the caravan's in its frame and the Council's question in its manner: their portrait, two or three sentences, and
+// THE WINDOW is the caravan's in its frame, a letter's in its material (linen, for it is read) and the Council's question in its manner: their portrait, two or three sentences, and
 // two things one may ask of them, each with what it brings, told before the press. A press on one is
 // the choice; the window then says what came of it. "Let them rest" closes it and does nothing: while they
 // stand here one may come back. It never opens by itself, and the clock stands while it is open.
@@ -77,16 +77,16 @@ export function GuestsWindow() {
   return (
     <div class={shop.scrim} data-testid="guests-scrim">
       <section
-        ref={sheet} tabIndex={-1} class={`${plate.plate} ${shop.shop}`} role="dialog" aria-modal="true" aria-label={t(sample.nameKey)}
+        ref={sheet} tabIndex={-1} class={`${plate.plate} ${plate.linen} ${shop.shop} ${styles.window}`} role="dialog" aria-modal="true" aria-label={t(sample.nameKey)}
         data-testid="guests" data-sides="one" data-people={sample.people} data-state={asked ? "asked" : "answered"}
       >
-        <header class={shop.head}>
+        <header class={`${shop.head} ${styles.head}`}>
           <Face src={sample.face} />
           <div class={shop.headWords}>
             <p class={shop.kicker}>{t("guest.kicker")}</p>
-            <h2 class={shop.title}>{t(sample.nameKey)}</h2>
+            <h2 class={`${shop.title} ${styles.title}`}>{t(sample.nameKey)}</h2>
           </div>
-          <button type="button" class={`${plate.button} ${shop.close}`} data-testid="guests-close" aria-label={t("guest.later")} title={t("guest.later")} onClick={close}>
+          <button type="button" class={`${plate.button} ${shop.close} ${styles.close}`} data-testid="guests-close" aria-label={t("guest.later")} title={t("guest.later")} onClick={close}>
             <CloseGlyph />
           </button>
         </header>
@@ -99,7 +99,7 @@ export function GuestsWindow() {
         </div>
         <footer class={shop.foot}>
           <div class={shop.answers}>
-            <button type="button" class={`${plate.button} ${asked ? shop.later : shop.deal} ${styles.last}`} data-testid={asked ? "guests-rest" : "guests-thanks"} onClick={close}>
+            <button type="button" class={`${plate.button} ${shop.later} ${styles.last}`} data-testid={asked ? "guests-rest" : "guests-thanks"} onClick={close}>
               {t(asked ? "guest.rest" : "guest.thanks")}
             </button>
           </div>

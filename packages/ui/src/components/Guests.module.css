@@ -1,24 +1,64 @@
-/* What the guests' window (Guests.tsx) has beyond the frame of the caravan's shop: a choice that is one large button. */
+/*
+ * What the guests' window (Guests.tsx) has beyond the frame of the caravan's shop. Guests trade nothing, so
+ * the drovers' cloth is not theirs: their words are read, on linen, and what one may ask of them are two seals of
+ * clay of one weight. Selectors that change the shop's own pieces are named twice, so that their order does not matter.
+ */
+.window.window {
+  inline-size: min(34rem, 100%);
+}
+
+.head.head {
+  --rc-text-muted: color-mix(in srgb, var(--rc-slot-wood-dark) 80%, var(--rc-slot-hair-dark));
+  padding-block-start: 0.875rem;
+  background: none;
+  box-shadow: none;
+}
+
+.head.head::after {
+  content: none;
+}
+
+.head .close:hover {
+  background: var(--rc-plate-sunk);
+}
+
+/* A letter's heading, in a letter's hand. */
+.head .title {
+  font-family: var(--rc-font-display);
+  font-weight: 600;
+}
+
 .choice {
   display: grid;
   gap: 0.125rem;
   min-block-size: 3rem;
-  padding: 0.5rem 0.75rem;
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: var(--rc-radius);
-  background: var(--rc-plate-raised);
+  margin-block-start: 0.5rem;
+  padding: 0.5rem 0.875rem 0.5625rem;
+  border-radius: var(--rc-corners-lump);
+  background: var(--rc-seal);
+  box-shadow: var(--rc-lump);
+  color: var(--rc-slot-lime-wash);
   text-align: start;
 }
 
 .choice:not(:disabled):hover {
-  border-color: var(--rc-active);
+  background: color-mix(in srgb, var(--rc-seal) 86%, var(--rc-slot-mud-brick-light));
 }
 
+.choice:not(:disabled):active {
+  box-shadow: var(--rc-pressed);
+}
+
+/* Not to be asked now: a shallow print in the linen, no seal; its words stay readable. */
 .choice:disabled {
+  background: none;
+  box-shadow: var(--rc-print);
+  color: var(--rc-text-muted);
   cursor: default;
 }
 
 .name {
+  font-size: var(--rc-text-m);
   font-weight: 700;
 }
 
@@ -29,11 +69,24 @@
   line-height: 1.4;
 }
 
+.free {
+  margin-block-start: 0.5rem;
+  color: var(--rc-text-muted);
+}
+
 .refused {
   font-size: var(--rc-text-s);
   color: var(--rc-notice);
 }
 
-.last {
+/* "Let them rest", or the thanks: no choice, so no seal beside the two. */
+.last.last {
   flex: 1 1 auto;
+  min-block-size: 2.75rem;
+  background: var(--rc-plate-raised);
+  color: var(--rc-text);
+}
+
+.last.last:hover {
+  background: var(--rc-plate-sunk);
 }

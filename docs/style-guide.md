@@ -970,7 +970,7 @@ Decision `D_clay_and_knots`. The roles are in `packages/ui/src/theme.css`, the s
 |---|---|---|
 | Clay | what is pressed, and the panels themselves | `plate` (a slab with an uneven dark edge), `lump` (a redder raised button), `deed`, `peril`, `cross`, `key`, `fault` |
 | Cord | what is counted | `Cord`, `range` (a slider), the knots of the crown, the saves and the guide |
-| Linen | what is read | `linen`: letters and pages of the book, dark ink |
+| Linen | what is read | `linen`: letters, pages of the book and the words of the guests from far lands, dark ink |
 | Cloth | the drovers | the head of the shop, green with a fringe |
 
 **States.** Never by colour alone.
