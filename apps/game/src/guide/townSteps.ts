@@ -16,7 +16,7 @@
 // that learns it at 500 starves (check 2). So it opens again when the fields feed fewer than live here
 // or are on their way, and says both numbers while a plot can still be made for the harvest (evening builder D-2).
 
-import type { ContentDb, TextKey } from "@rc/content";
+import type { ContentDb, MissionSpec, TextKey } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 import type { BuildCategoryId } from "@rc/ui";
 
@@ -118,8 +118,15 @@ export const missingOf = (step: TownStep, town: Pick<TownFacts, "standing">): To
 export const cutOffOf = (step: TownStep, town: Pick<TownFacts, "standing" | "offRoad">): TownStep["kinds"][number] | null =>
   step.kinds.find(({ id }) => (town.standing.get(id) ?? 0) > 0 && (town.offRoad.get(id) ?? 0) >= (town.standing.get(id) ?? 0)) ?? null;
 
+/** What is said with the yearly order of another town in it, and has words of its own (`.own`) for a mission that has no such order. */
+const TOLD_WITH_THE_ORDER: ReadonlySet<TextKey> = new Set(["guide.step.craft", "guide.step.craft.yard", "building.goods_yard.purpose"]);
+
+/** The key, or its words for a town that nobody orders ware from. */
+export const orderWords = (mission: Pick<MissionSpec, "wareOrder"> | undefined, key: TextKey): TextKey =>
+  mission?.wareOrder === null && TOLD_WITH_THE_ORDER.has(key) ? `${key}.own` : key;
+
 /** The names of a building and of what it is for. */
 export function wordsOf(content: ContentDb, id: string): { readonly name: TextKey; readonly purpose: TextKey } {
   const name = content.buildings.find((kind) => kind.id === id)?.nameKey ?? "";
-  return { name, purpose: name.replace(/\.name$/, ".purpose") };
+  return { name, purpose: orderWords(content.missions[0], name.replace(/\.name$/, ".purpose")) };
 }

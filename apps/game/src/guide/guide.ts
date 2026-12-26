@@ -36,7 +36,7 @@ import type { IdleHall } from "./idleHall";
 import type { ShrineStep } from "./shrineStep";
 import type { WorksStep } from "./worksSteps";
 import { span, type TownFacts } from "./townFacts";
-import { TOWN_STEPS, cutOffOf, missingOf, wordsOf, type FieldFacts } from "./townSteps";
+import { TOWN_STEPS, cutOffOf, missingOf, orderWords, wordsOf, type FieldFacts } from "./townSteps";
 
 export interface GuideTunables {
   /** Fire risk, in percent of the fire mark (`risk.markerAt`), at which the guide asks for a watch post ahead of every other step. */
@@ -254,7 +254,7 @@ function ownSteps({ content, idleHall = null, earning = null, deedWaits = false,
     // Everything stands, and no basket was paid for yet: the line says what holds them up, or how many there are.
     // The yard comes last: it is asked for when there is ware for it (earnings.ts).
     if (step.id === "craft" && deedWaits && (missing === null || (missing === step.kinds.at(-1) && earning !== null && earning.id !== "yard"))) {
-      const { key, params, category, page } = earning ?? { key: "guide.step.craft", params: {}, category: undefined, page: undefined };
+      const { key, params, category, page } = earning ?? { key: orderWords(content.missions[0], "guide.step.craft"), params: {}, category: undefined, page: undefined };
       return { id: step.id, nameKey: "guide.step.craft.name", done: false, category: category ?? "homes", ...(page === undefined ? {} : { page }), lineKey: key, lineParams: params };
     }
     if (step.id === "purse" && missing !== null && !begun) {
@@ -265,10 +265,10 @@ function ownSteps({ content, idleHall = null, earning = null, deedWaits = false,
     if (first !== null && missing !== null && step.id !== "craft" && step.id !== "purse" && (first.free || missing.id !== TOWN_STEPS.find(({ id }) => id === "care")?.kinds[0]?.id)) {
       return { id: step.id, nameKey: `guide.step.${step.id}.name`, done: false, ...first.line };
     }
-    if (missing?.lineKey !== undefined) return { id: step.id, nameKey: `guide.step.${step.id}.name`, done: false, category: missing.category, lineKey: missing.lineKey };
+    if (missing?.lineKey !== undefined) return { id: step.id, nameKey: `guide.step.${step.id}.name`, done: false, category: missing.category, lineKey: orderWords(content.missions[0], missing.lineKey) };
     return {
       id: step.id, nameKey: `guide.step.${step.id}.name`, done: missing === null, category: missing?.category ?? "care",
-      ...(words === null || !begun ? { lineKey: `guide.step.${step.id}` } : { lineKey: "guide.step.next", lineParams: { building: { key: words.name }, purpose: { key: words.purpose } } }),
+      ...(words === null || !begun ? { lineKey: orderWords(content.missions[0], `guide.step.${step.id}`) } : { lineKey: "guide.step.next", lineParams: { building: { key: words.name }, purpose: { key: words.purpose } } }),
     };
   });
 }

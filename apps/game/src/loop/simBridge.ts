@@ -24,6 +24,7 @@ import { createFloodOutlook } from "../guide/floodOutlook";
 import { needWords } from "../guide/needWords";
 import { callerOf } from "../guide/visitors";
 import { nextStep, stepParams, stepWord } from "../guide/councilSteps";
+import { orderWords } from "../guide/townSteps";
 import { cutsStreet, haulWords } from "../refbook/haulFacts";
 import { bookTopicOf as topicOfKind, roundNotes, roundOf, shortRoundNotes, watchCauseLine, watchOver } from "../refbook/watchFacts";
 import { createDoneReader, createGoalReader, createMonthlyChange, moodSample, type GoodPicture } from "./cityReadings";
@@ -388,7 +389,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   };
   let buildNotes = "";
   const entryFor = (choice: ToolChoice, nameKey: TextKey, cost: number, costPer: "each" | "tile", funds: number | null): Omit<BuildEntrySample, "hotkey"> => ({
-    choice, nameKey, purposeKey: purposeKeyOf(nameKey), cost, costPer,
+    choice, nameKey, purposeKey: orderWords(mission ?? undefined, purposeKeyOf(nameKey)), cost, costPer,
     unmet: funds !== null && funds < cost ? [{ key: "ui.tray.unmet.funds", params: { missing: cost - funds } }] : [],
   });
   /** `funds`: what the purse holds (null without a purse); what may be spent on a kind is then the core's answer, unless `read` says that the number was given from outside. */
@@ -751,7 +752,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     return {
       slot: "building", titleKey: kind.nameKey, reason,
       actions: [...(switched === undefined || switched.off === "sector" ? [] : [switched.off === null ? "switchOff" as const : "switchOn" as const]), ...turnAction(kind), "demolish"],
-      ...(town === null || kind.water !== null ? {} : { purposeKey: purposeKeyOf(kind.nameKey) }),
+      ...(town === null || kind.water !== null ? {} : { purposeKey: orderWords(mission ?? undefined, purposeKeyOf(kind.nameKey)) }),
       ...(making === undefined ? {} : { making }), ...(store === undefined ? {} : { store }), ...(switched === undefined ? {} : { switch: switched }), ...(shrine === undefined ? {} : { shrine }),
       ...(recipe === undefined ? {} : { recipe }), ...(silt === undefined ? {} : { silt }), ...(lodge === undefined ? {} : { lodge }), ...(site === undefined ? {} : { site }),
       ...(shrine !== undefined ? { page: "keepers" as const } : content.town !== null && buildings.kind[slot] === content.town.taxHall ? { page: "treasury" as const } : caresFor(kind) ? { page: "care" as const } : content.town !== null && kind.storage !== null ? { page: "stores" as const } : {}), ...fireOf(slot), ...wearOf(slot), ...water,

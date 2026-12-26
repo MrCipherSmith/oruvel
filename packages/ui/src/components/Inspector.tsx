@@ -202,7 +202,7 @@ function Shrine({ shrine }: { readonly shrine: ShrineSample }) {
 function Making({ making }: { readonly making: MakingSample }) {
   return (
     <div class={styles.making} data-testid="inspector-making">
-      {making.inputs.map((room) => <Room key={room.goodKey} room={room} />)}
+      {making.inputs.length === 0 ? null : <span class={styles.inputs}>{making.inputs.map((room) => <Room key={room.goodKey} room={room} />)}</span>}
       {making.inputs.length === 0 ? null : <span class={styles.becomes}><BecomesGlyph /></span>}
       <Room room={making.output} />
       <Bar id="batch" labelKey="ui.inspector.making.batch" labelParams={{ units: making.batch, days: { key: "guide.span.days", count: making.days } }} percent={making.percent} />
