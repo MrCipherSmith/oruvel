@@ -48,7 +48,7 @@
   "plots": {
     "side": 3,
     "atStart": 5,
-    "max": 24,
+    "max": 11,
     "unitsPerPlot": 95,
     "foodPercent": 180,
     "pointsPerRoadTile": 6,
@@ -157,8 +157,8 @@
     {
       "building": "fishing_jetty",
       "atResidents": 230,
-      "residentsEach": 250,
-      "most": 3
+      "residentsEach": 450,
+      "most": 2
     },
     {
       "building": "carrier_station",
@@ -191,10 +191,10 @@
       "most": 16
     },
     {
-      "building": "lentil_plot",
-      "atResidents": 340,
-      "residentsEach": 180,
-      "most": 5
+      "building": "sesame_plot",
+      "atResidents": 380,
+      "residentsEach": 450,
+      "most": 2
     },
     {
       "building": "block_yard",
@@ -222,21 +222,21 @@
     },
     {
       "building": "tutor_porch",
-      "atResidents": 560,
+      "atResidents": 520,
       "residentsEach": 400,
       "most": 2
     },
     {
-      "building": "sesame_plot",
-      "atResidents": 560,
-      "residentsEach": 180,
-      "most": 4
-    },
-    {
       "building": "oil_press",
-      "atResidents": 560,
+      "atResidents": 520,
       "residentsEach": 2000,
       "most": 1
+    },
+    {
+      "building": "lentil_plot",
+      "atResidents": 560,
+      "residentsEach": 300,
+      "most": 2
     }
   ],
   "streetsOfTheBest": {

@@ -21,7 +21,7 @@
         "terrain": [
           "river"
         ],
-        "distance": 5
+        "distance": 8
       },
       "plot": {
         "minSide": 3,
@@ -62,7 +62,7 @@
         "terrain": [
           "river"
         ],
-        "distance": 5
+        "distance": 8
       },
       "plot": {
         "minSide": 3,
