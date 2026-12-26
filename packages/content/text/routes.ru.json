@@ -1,0 +1,8 @@
+{
+  "building.caravan_rest.name": "Караванный привал",
+  "building.river_dock.name": "Речная пристань",
+  "building.caravan_rest.purpose": "Принимает караваны соседей. Купленное разносят его возчики",
+  "building.river_dock.purpose": "Принимает лодки соседей. Купленное разносят её возчики",
+  "reject.route.bank": "Пристань ставят у самой реки.",
+  "reject.route.closedWater": "Отсюда лодке не выйти: эта вода не доходит до края карты."
+}

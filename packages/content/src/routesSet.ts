@@ -1,0 +1,16 @@
+// The buildings that receive trade routes, as documents a mission's set takes on (D_trade_routes): behind
+// what the set has, so that no kind there changes its number. Missions 1 and 2 do not have them.
+//
+// An entry of its own (`@rc/content/routes`), like the Keepers' (keepersSet.ts) and for the same reason: it stays
+// out of the first download. A mission with routes lays its set over with this and allows the buildings in its mission.json.
+import buildings from "../data/buildings/routes.json";
+import textEn from "../text/routes.en.json";
+import textRu from "../text/routes.ru.json";
+import type { RawContent, TextCatalogues } from "./schema/types";
+
+/** What only a mission with routes says. It comes in one file with their data. */
+export const routeTexts: TextCatalogues = { en: textEn, ru: textRu };
+
+export function withRoutes(raw: RawContent): RawContent {
+  return { ...raw, buildingRules: [...raw.buildingRules, buildings] };
+}

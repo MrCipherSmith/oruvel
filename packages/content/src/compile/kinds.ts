@@ -336,6 +336,10 @@ function applySheet(draft: Draft, sheet: RawObject, path: string, refs: Building
     draft.producer = compileProducer(sheet["producer"], `${path}.producer`, refs.goods, refs.calendar, (value, at) => carterIn(refs.walkers.kinds, value, at));
   }
   if (sheet["site"] !== undefined) draft.site = compileSite(sheet["site"], `${path}.site`, refs.terrain, refs.goods);
+  // The rules look for open water of the terrains its site names (sim-core systems/trade/open-water.ts).
+  if (draft.storage?.trades === "river" && (draft.site === null || draft.site.terrain.length === 0 || draft.site.resources.length > 0)) {
+    throw new ContentError(`${path}.site`, "a building that receives boats must stand beside water: its site names the terrain, and no resource");
+  }
   if (sheet["desirability"] !== undefined) draft.desirability = compileStamp(sheet["desirability"], `${path}.desirability`);
   draft.onePerTown = optBool(sheet["onePerTown"], `${path}.onePerTown`, false);
   if (role === "producer" && draft.workers === 0) throw new ContentError(`${path}.workers`, "a producer needs workers");

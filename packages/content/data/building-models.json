@@ -19,6 +19,8 @@
     "reckoner_office": { "stages": ["buildings/reckoner_office_idle", "buildings/reckoner_office_working"], "byHands": true },
     "mender_yard": { "stages": ["buildings/mender_yard_idle", "buildings/mender_yard_working"], "byHands": true },
     "goods_yard": ["buildings/goods_yard_empty", "buildings/goods_yard_some", "buildings/goods_yard_half", "buildings/goods_yard_full"],
-    "trading_court": ["buildings/trading_court_bare", "buildings/trading_court_stocked"]
+    "trading_court": ["buildings/trading_court_bare", "buildings/trading_court_stocked"],
+    "caravan_rest": ["buildings/caravan_rest_empty", "buildings/caravan_rest_resting"],
+    "river_dock": ["buildings/river_dock_idle", "buildings/river_dock_working"]
   }
 }

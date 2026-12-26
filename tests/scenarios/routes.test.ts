@@ -289,6 +289,7 @@ describe("rules, saves and bad data", () => {
       const kinds = trades.map((kind) => ({
         id: `test_${kind}`, nameKey: "building.goods_yard.name", footprint: { w: 3, h: 3 }, role: "storage", cost: 100, workers: 4, sector: "storage_trade", roadAccess: { rule: "adjacent" }, placeOn: ["land"],
         storage: { capacity: 200, accepts: ["food"], carter: "carter", carters: 1, trades: kind },
+        ...(kind === "river" ? { site: { resources: [], terrain: ["river"], distance: 1 } } : {}),
       }));
       return compileContent({
         ...set, buildingRules: [...set.buildingRules, { _note: "Made up for this test: buildings that receive routes.", kinds }],

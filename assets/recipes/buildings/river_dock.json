@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "id": "river_dock",
+  "category": "buildings",
+  "footprint": [
+    3,
+    2
+  ],
+  "note": "River dock (PRD 8.3, mission 4; the end of river routes). The river side is the back (-Z): a timber quay on dark piles with a tall hoist and two mooring posts; the town side is a pale store under a copper-green striped shade. Loads wait on the quay while the dock works. Silhouette cues: the hoist's high frame over a dark plank floor, which no other trade house has.",
+  "variants": [
+    {
+      "id": "idle",
+      "note": "A bare quay, the line of the hoist hangs empty"
+    },
+    {
+      "id": "working",
+      "note": "A load on the hoist, jars and bales waiting"
+    }
+  ],
+  "icon": {
+    "variant": "working"
+  },
+  "attach": {
+    "door": [
+      -0.62,
+      0,
+      1
+    ]
+  },
+  "parts": [
+    {"part": "block", "at": [0, 0, 0.42], "params": {"w": 2.9, "d": 1.06, "h": 0.1}, "slots": {"side": "mud_brick_dark", "top": "packed_earth"}, "note": "bank side"},
+    {"part": "block", "at": [0, 0.12, -0.52], "params": {"w": 2.9, "d": 0.82, "h": 0.08}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "note": "quay"},
+    {"part": "block", "at": [-1.3, 0, -0.84], "params": {"w": 0.12, "d": 0.12, "h": 0.12}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "pile"},
+    {"part": "block", "at": [-0.45, 0, -0.84], "params": {"w": 0.12, "d": 0.12, "h": 0.12}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "pile"},
+    {"part": "block", "at": [0.45, 0, -0.84], "params": {"w": 0.12, "d": 0.12, "h": 0.12}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "pile"},
+    {"part": "block", "at": [1.3, 0, -0.84], "params": {"w": 0.12, "d": 0.12, "h": 0.12}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "pile"},
+    {"part": "block", "at": [-0.95, 0.175, -0.52], "params": {"w": 0.05, "d": 0.8, "h": 0.04}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "joint between planks"},
+    {"part": "block", "at": [-0.45, 0.175, -0.52], "params": {"w": 0.05, "d": 0.8, "h": 0.04}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "joint between planks"},
+    {"part": "block", "at": [0.05, 0.175, -0.52], "params": {"w": 0.05, "d": 0.8, "h": 0.04}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "joint between planks"},
+    {"part": "block", "at": [0.55, 0.175, -0.52], "params": {"w": 0.05, "d": 0.8, "h": 0.04}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "joint between planks"},
+    {"part": "block", "at": [1.05, 0.175, -0.52], "params": {"w": 0.05, "d": 0.8, "h": 0.04}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "joint between planks"},
+    {"part": "battered_wall", "at": [-0.62, 0.1, 0.38], "params": {"w": 1.4, "d": 0.76, "h": 0.68, "band": 0.09, "bandAt": 0.54}, "slots": {"wall": "lime_wash", "band": "accent_copper_green"}, "note": "store"},
+    {"part": "flat_roof", "at": [-0.62, 0.78, 0.38], "params": {"w": 1.32, "d": 0.68}, "slots": {"roof": "lime_wash_shade", "parapet": "lime_wash"}},
+    {"part": "doorway", "at": [-0.62, 0.1, 0.76]},
+    {"part": "awning", "at": [0.74, 0.1, 0.02], "params": {"w": 1.2, "d": 0.72, "h": 0.7, "drop": 0.16, "poles": 4, "stripes": 5}, "slots": {"cloth": "accent_copper_green", "stripe": "linen_undyed"}, "note": "shade over the weighing place"},
+    {"part": "frame", "at": [0.72, 0.2, -0.56], "params": {"w": 0.9, "h": 1.3, "t": 0.09, "hang": 0.72}, "slots": {"wood": "wood_dark"}, "note": "hoist"},
+    {"part": "sack", "at": [0.72, 0.32, -0.56], "params": {"r": 0.15, "h": 0.26, "segs": 6}, "only": ["working"], "note": "load on the hoist"},
+    {"part": "rod", "at": [-1.34, 0.2, -0.8], "params": {"len": 0.42, "t": 0.1}, "slots": {"rod": "wood_dark"}, "note": "mooring post"},
+    {"part": "rod", "at": [-0.1, 0.2, -0.8], "params": {"len": 0.42, "t": 0.1}, "slots": {"rod": "wood_dark"}, "note": "mooring post"},
+    {"part": "storage_jar", "at": [-1.1, 0.2, -0.42], "params": {"r": 0.12, "h": 0.3, "segs": 6}, "only": ["working"]},
+    {"part": "storage_jar", "at": [-0.82, 0.2, -0.36], "params": {"r": 0.12, "h": 0.3, "segs": 6}, "only": ["working"]},
+    {"part": "woven_basket", "at": [-0.42, 0.2, -0.4], "params": {"r": 0.16, "h": 0.22, "segs": 6, "courses": 2, "lid": 0.07}, "slots": {"alt": "reed_dark"}, "only": ["working"]},
+    {"part": "block", "at": [0.56, 0.1, 0.42], "params": {"w": 0.34, "d": 0.3, "h": 0.22}, "slots": {"side": "linen_undyed", "top": "accent_white"}, "only": ["working"], "note": "bale"},
+    {"part": "block", "at": [1.0, 0.1, 0.4], "params": {"w": 0.34, "d": 0.3, "h": 0.3}, "slots": {"side": "wood_warm", "top": "wood_dark"}, "only": ["working"], "note": "chest"}
+  ]
+}

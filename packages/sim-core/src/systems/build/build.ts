@@ -57,6 +57,7 @@ import { ANNAL_LEFT_CLEARED, tally } from "../mission/annals";
 import { LEDGER_CONSTRUCTION, book, buildingAllowed, roadAllowed } from "../mission/mission";
 import { treeAt } from "../mission/guest-state";
 import { fellTree } from "../mission/trees";
+import { besideOpenWater, takesBoats } from "../trade/open-water";
 import { onRound } from "../walkers/tasks";
 
 export const UNDO_NONE = 0;
@@ -402,7 +403,9 @@ function checkRect(
     }
   }
   // A pit stands beside its clay, a camp beside its reeds, the carriers near the river (FR-PROD-01).
-  if (!siteFits(state, kind, x, y, w, h)) return fail(siteReason(content, kind), x, y);
+  if (!siteFits(state, kind, x, y, w, h)) return fail(takesBoats(kind) ? "reject.route.bank" : siteReason(content, kind), x, y);
+  // A dock needs more than a river: water a boat can come in by (FR-TRAD-02).
+  if (takesBoats(kind) && !besideOpenWater(grid, derived.openWater, kind, x, y, w, h)) return fail("reject.route.closedWater", x, y);
   // A kind that is served from a distance must have a road in that distance (FR-ROAD-03).
   if (askRoad && kind.roadAccess === "within" && roadTileWithin(grid, x, y, w, h, kind.roadDistance, false) < 0) {
     return fail("reject.building.tooFarFromRoad", x, y);

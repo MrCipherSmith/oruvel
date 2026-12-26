@@ -33,6 +33,7 @@ import { buildFloodLayer, restingLevelSteps } from "../systems/flood/flood";
 import { floodRulesFor } from "../systems/flood/params";
 import type { FloodRules } from "../systems/flood/params";
 import { familyProblems } from "../systems/families/family-state";
+import { openWaterOf } from "../systems/trade/open-water";
 import { WALKER_MIGRATE, onRound } from "../systems/walkers/tasks";
 import type { IntArray } from "./hash";
 import type { SimState } from "./state";
@@ -60,6 +61,8 @@ export interface Derived {
   floodLevelSteps: number;
   /** 1 per terrain index that can be walked on. */
   readonly walkable: Uint8Array;
+  /** 1 per tile of water that reaches the edge of the map, or null when nothing here receives boats (systems/trade/open-water.ts). */
+  readonly openWater: Uint8Array | null;
   /** Number of regions in the `region` layer. */
   regionCount: number;
   /** Road graph, road version and route cache. */
@@ -105,6 +108,7 @@ export function createDerived(state: SimState, content: ContentDb, mission: Miss
     flood: floodRulesFor(content, mission, state.lowWaterLevel),
     floodLevelSteps: 0,
     walkable: walkableTerrain(content),
+    openWater: openWaterOf(state.grid, content),
     regionCount: 0,
     roads: createRoadRouter(tiles),
     land: createLandRouter(tiles),

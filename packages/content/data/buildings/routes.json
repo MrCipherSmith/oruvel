@@ -1,0 +1,17 @@
+{
+  "_note": "The two buildings that receive trade routes (PRD FR-TRAD-02, 7.4 and 8.3; decision D_trade_routes). All values are tunables. From the PRD: footprints, 6 and 8 hands, 150 and 200 rings. capacity 120 and 300: two loads of a caravan (60) and of a boat (150), so that two partners can come in one month. carters 2 and 3: a load is five walks of 12 for a caravan and thirteen for a boat, so each carter goes three to five times for a visit. accepts: every category, for a partner may sell anything. desirability of the rest -6 as far as 3 tiles: animals and strangers, less than a goods yard (-10 as far as 4), because it is smaller and stands empty for much of the year; the dock is as loud as the yard. fireRisePerMonth 2: as everything but a kiln. site of the dock: the river beside the quay, 1 tile; that this water reaches the edge of the map is asked by the rule itself, for every building that receives boats.",
+  "kinds": [
+    {
+      "id": "caravan_rest", "nameKey": "building.caravan_rest.name", "footprint": { "w": 3, "h": 3 }, "role": "storage",
+      "cost": 150, "workers": 6, "sector": "storage_trade", "roadAccess": { "rule": "adjacent" }, "placeOn": ["land"],
+      "fireRisePerMonth": 2, "desirability": { "amount": -6, "reach": 3 },
+      "storage": { "capacity": 120, "accepts": ["food", "material", "block", "crafted", "luxury"], "carter": "carter", "carters": 2, "trades": "land" }
+    },
+    {
+      "id": "river_dock", "nameKey": "building.river_dock.name", "footprint": { "w": 3, "h": 2 }, "role": "storage",
+      "cost": 200, "workers": 8, "sector": "storage_trade", "roadAccess": { "rule": "adjacent" }, "placeOn": ["land", "floodplain"],
+      "fireRisePerMonth": 2, "desirability": { "amount": -10, "reach": 4 }, "site": { "resources": [], "terrain": ["river"], "distance": 1 },
+      "storage": { "capacity": 300, "accepts": ["food", "material", "block", "crafted", "luxury"], "carter": "carter", "carters": 3, "trades": "river" }
+    }
+  ]
+}

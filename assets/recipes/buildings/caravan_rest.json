@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "id": "caravan_rest",
+  "category": "buildings",
+  "footprint": [
+    3,
+    3
+  ],
+  "note": "Caravan rest (PRD 8.3, mission 4; the end of land routes). A walled court with a wide gate towards the road, copper-green striped shades along two sides for the drovers, a long water trough in the middle for the beasts, a pale two-storey keeper's room at the back corner with a green pennant to be seen from the road. When a caravan rests, bales, jars and baskets fill the court. Silhouette cues: an empty square inside a wall, the pennant.",
+  "variants": [
+    {
+      "id": "empty",
+      "note": "A swept court"
+    },
+    {
+      "id": "resting",
+      "note": "A caravan's loads in the court and under the shades"
+    }
+  ],
+  "icon": {
+    "variant": "resting"
+  },
+  "attach": {
+    "door": [
+      0,
+      0,
+      1.5
+    ],
+    "flag": [
+      -1.16,
+      2,
+      -1.14
+    ]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 2.9, "d": 2.9, "h": 0.04}, "slots": {"side": "mud_brick_dark", "top": "packed_earth"}, "note": "court"},
+    {"part": "battered_wall", "at": [0, 0.04, -1.32], "params": {"w": 2.8, "d": 0.2, "h": 0.5}},
+    {"part": "battered_wall", "at": [-1.32, 0.04, 0], "params": {"w": 0.2, "d": 2.5, "h": 0.5}},
+    {"part": "battered_wall", "at": [1.32, 0.04, 0], "params": {"w": 0.2, "d": 2.5, "h": 0.5}},
+    {"part": "battered_wall", "at": [-0.95, 0.04, 1.32], "params": {"w": 0.9, "d": 0.2, "h": 0.5}},
+    {"part": "battered_wall", "at": [0.95, 0.04, 1.32], "params": {"w": 0.9, "d": 0.2, "h": 0.5}},
+    {"part": "battered_wall", "at": [-0.84, 0.04, -0.84], "params": {"w": 0.86, "d": 0.84, "h": 1.02, "band": 0.1, "bandAt": 0.82}, "slots": {"wall": "lime_wash", "band": "accent_copper_green"}, "note": "keeper's room"},
+    {"part": "flat_roof", "at": [-0.84, 1.06, -0.84], "params": {"w": 0.78, "d": 0.76}, "slots": {"roof": "lime_wash_shade", "parapet": "lime_wash"}},
+    {"part": "doorway", "at": [-0.84, 0.04, -0.42]},
+    {"part": "awning", "at": [0.42, 0.04, -1.2], "params": {"w": 1.5, "d": 0.6, "h": 0.62, "drop": 0.14, "stripes": 5}, "slots": {"cloth": "accent_copper_green", "stripe": "linen_undyed"}, "note": "shade for the drovers"},
+    {"part": "awning", "at": [1.2, 0.04, 0.42], "rotY": 270, "params": {"w": 1.3, "d": 0.55, "h": 0.6, "drop": 0.14, "stripes": 5}, "slots": {"cloth": "accent_copper_green", "stripe": "linen_undyed"}, "note": "shade for the loads"},
+    {"part": "trough", "at": [-0.1, 0.04, 0.12], "params": {"w": 1.1, "d": 0.34, "h": 0.2, "t": 0.07, "fill": 0.14}, "note": "trough for the beasts"},
+    {"part": "pennant", "at": [-1.16, 1.1, -1.14], "params": {"h": 0.9, "t": 0.055, "w": 0.26, "len": 0.6}, "note": "the road's pennant"},
+    {"part": "storage_jar", "at": [-1.05, 0.04, 0.7], "params": {"r": 0.11, "h": 0.28, "segs": 6}},
+    {"part": "storage_jar", "at": [-0.78, 0.04, 0.9], "params": {"r": 0.11, "h": 0.28, "segs": 6}, "only": ["resting"]},
+    {"part": "block", "at": [-0.62, 0.04, 0.42], "params": {"w": 0.36, "d": 0.3, "h": 0.24}, "slots": {"side": "linen_undyed", "top": "accent_white"}, "only": ["resting"], "note": "bales"},
+    {"part": "block", "at": [-0.6, 0.28, 0.4], "params": {"w": 0.28, "d": 0.26, "h": 0.2}, "slots": {"side": "linen_undyed", "top": "accent_white"}, "only": ["resting"]},
+    {"part": "sack", "at": [-0.42, 0.04, 0.8], "params": {"r": 0.14, "h": 0.26, "segs": 6}, "only": ["resting"]},
+    {"part": "woven_basket", "at": [-0.95, 0.04, 0.3], "params": {"r": 0.15, "h": 0.22, "segs": 6, "courses": 2, "lid": 0.07}, "slots": {"alt": "wood_warm"}, "only": ["resting"]},
+    {"part": "woven_basket", "at": [0.3, 0.04, -0.76], "params": {"r": 0.15, "h": 0.22, "segs": 6, "courses": 2, "lid": 0.07}, "slots": {"alt": "wood_warm"}, "only": ["resting"]},
+    {"part": "sack", "at": [0.66, 0.04, -0.78], "params": {"r": 0.14, "h": 0.26, "segs": 6}, "only": ["resting"]}
+  ]
+}

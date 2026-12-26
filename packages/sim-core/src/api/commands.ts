@@ -382,6 +382,8 @@ export const REJECT_REASONS = [
   "reject.route.open",
   "reject.route.noRest",
   "reject.route.noDock",
+  "reject.route.bank",
+  "reject.route.closedWater",
   "reject.trade.nobody",
   "reject.funds.lentByRoad",
   "reject.turn.nothingThere",
