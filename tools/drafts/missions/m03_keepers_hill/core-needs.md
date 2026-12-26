@@ -281,3 +281,7 @@ Not changed here (read only); each is a proposal.
 3. The closure table counts food from plots only. This mission feeds a part of its people from fish.
 4. Trouble: a street without carried water says "water" as its missing need, but not that a carrier must stand within 6
    tiles of the river. On a map with one cut bank that is the whole difficulty.
+5. **The first view.** The game opens at the map's entrance. Here that is bare sand, and the river is out of sight. Proposal: an optional tile `start.look` in the
+   mission file; for Tehal column 40, row 70, the lip of the terrace above the cut bank.
+6. **Fields of an own kind have no picture.** The draft tool writes `perTile: false` for every model, so a stand-in plot is drawn as a pink
+   box. One optional flag in `own.json` would do. Moot once the crop can be chosen (part 7).
