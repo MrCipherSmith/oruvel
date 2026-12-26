@@ -273,7 +273,7 @@ goal form: a strand with a count **and** a named knot. Heard: no Keeper who has 
 FR-STOR-02, roadmap M2-09: command `setGoodPolicy`, tested in `tests/scenarios/chains.test.ts`). No rule, state or save field is missing.
 
 **What is missing is the interface:** nothing in the game sends the command, so no player can set a limit today. Needed is the control of PRD
-FR-STOR-03 in the panel of a goods yard: a row for each good with its amount and its policy, and one button that copies it to all yards.
+FR-STOR-03 in the panel of a goods yard (roadmap M3-44): a row for each good with its amount and its policy, and one button that copies it to all yards.
 - For this mission "take" and "keep at most" are enough; "refuse" and "empty out" can wait for mission 5.
 - What lies above a lowered limit is carried away to another yard, as the core does today.
 - The guide step `guide.m03.stores` speaks only of another yard. It names the limit once the control is there.
