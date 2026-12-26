@@ -463,6 +463,24 @@ describe("inspector drawer", () => {
     expect(takeMissingKeys()).toEqual([]);
   });
 
+  it("house: who lives there by age, who looks for a home, and what would bring more children, without a warning", () => {
+    mount();
+    show("house");
+    expect(root.querySelector('[data-value="family"]')).toBeNull();
+    const family = { children: 1, grown: 4, old: 2, seekers: 0, places: 0, holdKey: null } as const;
+    const words = (key: string): string => root.querySelector(`[data-value="${key}"]`)?.textContent ?? "";
+    show("house", (data) => ({ ...data, family }));
+    expect(words("family")).toMatch(/1.*4.*2/);
+    expect([words("seekers"), words("births")]).toEqual(["", ""]);
+    show("house", (data) => ({ ...data, family: { ...family, children: 0, old: 0, seekers: 2, places: 5, holdKey: "ui.house.family.hold.dry" } }));
+    expect(words("family")).not.toMatch(/0/);
+    expect(words("seekers")).toMatch(/2.*5/);
+    expect(words("births")).not.toBe("");
+    show("house", (data) => ({ ...data, family: { ...family, seekers: 2 } }));
+    expect(words("seekers")).not.toMatch(/\{/);
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
   it("house: what the next step lacks stands above what the house has, and a need can say its own state (evening builder D-4, D-10)", () => {
     mount();
     const house = mockInspector("house") as HouseInspector;

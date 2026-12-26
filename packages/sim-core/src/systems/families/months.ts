@@ -17,6 +17,7 @@ import type { SimContext } from "../../kernel/state";
 import { emptyCensus, moodOf, takeCensus } from "../city/census";
 import { crowdOf, peopleAged } from "./ages";
 import { familyRules } from "./family-state";
+import { startsThread } from "./first-child";
 
 const census = emptyCensus();
 
@@ -99,5 +100,5 @@ export function monthOfHouse(ctx: SimContext, slot: number, dry: boolean, hungry
   buildings.residents[slot] = (buildings.residents[slot] as number) + 1;
   families.born += 1;
   families.bornEver += 1;
-  ctx.events.push({ kind: "childBorn", id: idOfSlot(buildings, slot), first: families.bornEver === 1 });
+  ctx.events.push({ kind: "childBorn", id: idOfSlot(buildings, slot), first: families.bornEver === 1, named: startsThread(ctx) });
 }

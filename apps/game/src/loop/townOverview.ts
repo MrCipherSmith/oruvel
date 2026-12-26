@@ -146,8 +146,8 @@ export function createOverviewReader({ view, content, mission, tuning }: Overvie
     const families = view.families();
     if (families === null || families.stage === "later") return null;
     if (families.stage === "open") return { stage: "open", won: view.mission.wonTick >= 0 };
-    const { children, grown, old, seekers } = families;
-    return { stage: "on", children, grown, old, seekers };
+    const { children, grown, old, seekers, first, lastYear, sinceYear } = families;
+    return { stage: "on", children, grown, old, seekers, first, lastYear: view.date().yearIndex + 1 > sinceYear ? lastYear : null };
   };
 
   const yearsOf = (annals: readonly AnnalMonth[]): readonly TownYearRow[] | null => {

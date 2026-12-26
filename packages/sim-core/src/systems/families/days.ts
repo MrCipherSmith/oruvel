@@ -7,7 +7,7 @@
 //   2. the counts of the year that ended are closed;
 //   3. everybody is a year older, and who came of age is counted for the year that begins;
 //   4. every house counts who has no place in it: these look for a home from now on (`withoutPlace` in ages.ts).
-// Then all of it is told, once ("familiesYear").
+// Then all of it is told, once ("familiesYear"), and after it what the year brought the one with the name (first-child.ts).
 // A town that took the rule on in the middle of a year has a short first year.
 //
 // EVERY DAY two people at most, a pair, move from the house with the most seekers (the lowest slot among equals) to the lot that
@@ -22,6 +22,7 @@ import { bestLot, roomFor } from "../housing/migration";
 import { walkAway } from "../housing/housing";
 import { withoutPlace, takeYoungest } from "./ages";
 import { FAMILY_COUNTS, familyRules } from "./family-state";
+import { movedOut, yearOfFirstChild } from "./first-child";
 
 /** People who move together. */
 const PAIR = 2;
@@ -84,6 +85,7 @@ function turnOfTheYear(ctx: SimContext): void {
     seekers += looking;
   }
   ctx.events.push({ kind: "familiesYear", born, settled, gone, farewells, grown: families.grown, seekers });
+  yearOfFirstChild(ctx);
 }
 
 function pairMoves(ctx: SimContext): void {
@@ -107,8 +109,10 @@ function pairMoves(ctx: SimContext): void {
   const pair = most < PAIR ? most : PAIR;
   const people = pair < room ? pair : room;
   for (let i = 0; i < people; i++) {
-    const cell = to * LIFE_YEARS + takeYoungest(families, familyRules(ctx.content), from);
+    const age = takeYoungest(families, familyRules(ctx.content), from);
+    const cell = to * LIFE_YEARS + age;
     families.ages.data[cell] = (families.ages.data[cell] as number) + 1;
+    movedOut(ctx, age);
   }
   families.seekers.data[from] = most - people;
   buildings.residents[from] = (buildings.residents[from] as number) - people;

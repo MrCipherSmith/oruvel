@@ -38,6 +38,7 @@ import { BuildingLayer } from "./buildingLayer.js";
 import { CAMERA_TILT_DEG, GameCamera, ZOOM_STEPS_PIXELS_PER_UNIT, type PointerRay } from "./camera.js";
 import { DemolishOverlay, type DemolishThing } from "./demolishOverlay.js";
 import { SaplingLayer } from "./saplingLayer.js";
+import { CordLayer } from "./cordLayer.js";
 import { BuildingSigns, signPort, type SignPort } from "./buildingSigns.js";
 import { AreaPreview, Ghost, RampGhost, roadTilesOf, type AreaPiece, type AreaRect } from "./ghost.js";
 import { emptyPerson, STREET_DOINGS } from "./streetLife.js";
@@ -213,6 +214,8 @@ export interface GameViewStats {
   layerTiles: number;
   layerPlates: number;
   /** Walks of a service building drawn on the roads. */
+  /** Lengths of the town's cord at the hall, 0 for none. */
+  cordShown: number;
   walkLines: number;
   thinInstanceSetBufferCalls: number;
   /** Sub-rectangle uploads of the ground-state texture, and texels sent, since creation. */
@@ -475,6 +478,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   const roads = new RoadLayer(scene, paletteMaterial, kit, content, field, () => sim.grid.layers.road);
   const props = options.decor ? new PropLayer(scene, paletteMaterial, kit, field, sim, options.decor, look.propStandIn) : null;
   const saplings = new SaplingLayer(scene, paletteMaterial, field, sim, content);
+  const cord = new CordLayer(scene, paletteMaterial, field, sim, content);
   const people = new PeopleLayer(scene, walkerMaterial, kit, field, sim, content, options.streetLife ?? loadStreetLife(), options.figures);
   people.posts = workSigns.posts;
   people.streetShown = options.townspeople ?? true;
@@ -538,6 +542,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     sickbeds: 0,
     layerTiles: 0,
     layerPlates: 0,
+    cordShown: 0,
     walkLines: 0,
     thinInstanceSetBufferCalls: 0,
     textureUploads: 0,
@@ -670,6 +675,8 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     buildings.resync();
     props?.resync();
     saplings.refresh();
+    cord.refresh();
+    stats.cordShown = cord.shown;
     flushLayers();
     demolish.refresh();
     troubles.refresh(true);
@@ -708,6 +715,9 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       case "plotChanged":
       case "plotHarvested":
         buildings.refresh(int("id"));
+        break;
+      case "youngSettled":
+        people.pairMoves(int("from"), int("to"));
         break;
       default:
         // An event the view does not know yet that names a building: re-read that one building.
@@ -835,6 +845,10 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
         }
       }
       if (events.some((event) => event.kind === "guestsAnswered" || event.kind.startsWith("building"))) saplings.refresh();
+      if (events.some((event) => event.kind === "familiesYear" || event.kind.startsWith("building"))) {
+        cord.refresh();
+        stats.cordShown = cord.shown;
+      }
       const lotsChanged = buildings.refreshLots();
       if (lotsChanged) redraw = true;
       if (redraw) {

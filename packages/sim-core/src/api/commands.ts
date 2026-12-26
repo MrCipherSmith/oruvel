@@ -218,6 +218,13 @@ export interface RaiseFamiliesCommand {
   readonly kind: "raiseFamilies";
 }
 
+/** The name of the first child born in the town (systems/families/first-child.ts). Accepted once, while the child has none. */
+export interface NameFirstChildCommand {
+  readonly kind: "nameFirstChild";
+  /** 0 to 2: one of the three names offered. 3: the family chooses. */
+  readonly choice: number;
+}
+
 /**
  * What the steward asks of the guests from a far land who stand by a granary (systems/mission/guests.ts):
  * the first or the second of the two things they offer. Accepted once in a visit; letting them rest needs no command.
@@ -315,7 +322,7 @@ export type Command =
   | RebuildCommand | TurnBuildingCommand | ContinueMissionCommand | AnswerQuestionCommand
   | SetTaxStepCommand | SetWageStepCommand | SetSectorOrderCommand | SwitchSectorCommand | SwitchBuildingCommand
   | SetGoodPolicyCommand
-  | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand | LetVisitorsBuyCommand | AnswerGuestsCommand | RaiseFamiliesCommand | SetOfferingCommand
+  | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand | LetVisitorsBuyCommand | AnswerGuestsCommand | RaiseFamiliesCommand | NameFirstChildCommand | SetOfferingCommand
   | SetPlotCropCommand | SetRecipeCommand | SetLodgeCommand | PauseSiteCommand
   | DevCommand;
 export type CommandKind = Command["kind"];
@@ -406,6 +413,7 @@ export const REJECT_REASONS = [
   "reject.families.none",
   "reject.families.notYet",
   "reject.families.already",
+  "reject.families.noName",
   "reject.keepers.notHere",
   "reject.site.bank",
   "reject.site.uneven",
@@ -669,6 +677,10 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
       return Object.freeze({ kind: "letVisitorsBuy" });
     case "raiseFamilies":
       return Object.freeze({ kind: "raiseFamilies" });
+    case "nameFirstChild": {
+      const choice = raw["choice"];
+      return isInt32(choice) && choice >= 0 && choice <= 3 ? Object.freeze({ kind: "nameFirstChild", choice }) : "reject.command.malformed";
+    }
     case "devGrantFunds": {
       const amount = raw["amount"];
       if (!isInt32(amount)) return "reject.command.malformed";

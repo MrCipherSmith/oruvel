@@ -319,6 +319,11 @@ export function raiseFamilies(): void {
   enqueueCommand({ kind: "raiseFamilies" });
 }
 
+/** The name of the first child born in the town (D_families_street): the first, second or third offered, or 3 for "let the family decide". */
+export function nameFirstChild(choice: number): void {
+  enqueueCommand({ kind: "nameFirstChild", choice });
+}
+
 /** One of the two things the guests from a far land offer. Their window stays and says what came of it. */
 export function answerGuests(choice: number): void {
   const row = guests.value?.choices[choice];

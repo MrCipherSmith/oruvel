@@ -699,7 +699,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           own?.removed(event.id);
           break;
         default:
-          out.push(...(own?.events(event) ?? []), ...signedCare(care?.events(event) ?? []), ...familyEvents(event, placeOfId), ...(keepers?.events(event) ?? []), ...(works?.events(event) ?? []));
+          out.push(...(own?.events(event) ?? []), ...signedCare(care?.events(event) ?? []), ...familyEvents(event, placeOfId, content.families?.firstNames ?? []), ...(keepers?.events(event) ?? []), ...(works?.events(event) ?? []));
           if (event.kind === "familiesBegan") ended.push("families.offer");
           ended.push(...(care?.over() ?? []));
       }

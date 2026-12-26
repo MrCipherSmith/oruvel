@@ -1,7 +1,7 @@
 # Families and ages: people born, grown and grown old in the town
 
-Status, 26 December 2026: **taken (`D_families_and_ages`); delivery A is built as far as section 12 says, B to E are not.** Sections 0 to
-11 are the proposal as it was taken; where the build departs from it, section 12 says so. The owner asked for it after 27 years of play in one town: families
+Status, 26 December 2026: **taken (`D_families_and_ages`); deliveries A and B are built as far as sections 12 and 13 say, C to E are not.** Sections 0 to
+11 are the proposal as it was taken; where the build departs from it, sections 12 and 13 say so. The owner asked for it after 27 years of play in one town: families
 made in the town itself, more children where life is good, children who grow up and found families, the old who die, and perhaps
 buildings such as a school.
 
@@ -411,3 +411,29 @@ for the trial, they lived as long or up to a year longer.
 the river. Farewells and houses that rise free the places, and houses hold a few people too many. So a settler that builds as always
 never feels the press of 3.3. Delivery C, the Council's question, has to make it felt; if that is not enough, `childPlaces` and
 `crowdPercent` are the two numbers to tighten.
+
+## 13. What is built of delivery B (`D_families_street`)
+### 13.1 Built
+- **The street.** In a town that raises its own, the children among the townspeople are as many as the houses really have, and so are the old: a grey-haired man
+  or woman, a cloth over the shoulder, with a stick. They walk slowly, go to a garden, a neighbour or a talk near home, and do no work. At a garden they sit.
+- **The moving pair.** When a pair finds a home, two people with a bundle walk from the old door to the new one.
+- **The card of a house** says how many children, grown and old people live there, who looks for a home and whether there is a place, and the one thing that keeps
+  children from being born.
+- **The first child's name.** Three names to choose from, or the family decides; after a year it decides by itself. The Herald speaks of that person a few
+  times more: grown, in a home of their own, old, and at the end in the town's cord or gone down the river.
+- **The past year** on the first page of the town's sheet: born, grown up, found a home, went down the river, said farewell.
+- **The cord at the Steward's Hall**: one length after the first year, one more every seven, four at most.
+
+### 13.2 Where it departs from the proposal, and what is a guess
+| Proposal | Built | Why |
+|---|---|---|
+| a card of the year | a row "In the past year" on the first page of the town's sheet, without a card | messages have one place now; a card more at the turn of the year would push out the ones that ask something |
+| the first child is one person | a year of birth and a name. Nobody is followed from house to house | the rule counts people by house and age. "Grown", "old" and the farewell are told by what happens to people of that year; when two of one year live, it is not known which one it was |
+| nothing said | a town whose first child was born before this delivery is asked for a name at its next birth | else the towns already played would never see it |
+| old people on a bench | a low seat of reed that is there while they sit | a bench as a building would be a new thing in the rules |
+| the cord hangs at the hall | on a frame on the roof of its porch | under the roof it cannot be seen from above; in the court it stood among the palms |
+| the pair | drawn as an arriving family is drawn, eight pairs at most at one time | figures that exist |
+| the hands of the next years | still only in the view, not shown | belongs with the porch, delivery D |
+
+The pace of the old, their errands and shares, the year of waiting for a name and the lengths of the cord are guesses. No person has played it, no real phone was at hand, and the new
+lines have no voice.

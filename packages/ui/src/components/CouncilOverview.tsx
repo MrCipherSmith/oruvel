@@ -5,10 +5,11 @@
 
 import type { ComponentChildren } from "preact";
 
-import { openCouncil, raiseFamilies, showFromCouncil } from "../actions";
+import { nameFirstChild, openCouncil, raiseFamilies, showFromCouncil } from "../actions";
 import type { GoalSample, ReasonLine } from "../bridge";
 import * as store from "../store";
 import { num, t } from "../text/runtime";
+import { FAMILY_COUNT_IDS } from "../town";
 import type { AdviceSample, FamiliesSample, MoodReasonSample, TownOverviewSample } from "../town";
 import { Cord } from "./Cord";
 import { button, Fact, lump, signed } from "./councilParts";
@@ -93,6 +94,20 @@ function Goals({ sample }: { readonly sample: TownOverviewSample }) {
   );
 }
 
+/** The first child born in the town: three names and a fourth answer, then the name. */
+function FirstChild({ first }: { readonly first: NonNullable<Extract<FamiliesSample, { stage: "on" }>["first"]> }) {
+  if (first.offered.length === 0) return first.nameKey === null ? null : <p class={styles.note} data-testid="families-first">{t("council.families.name.is", { name: { key: first.nameKey } })}</p>;
+  return (
+    <div class={own.offer} data-testid="families-name">
+      <p>{t("council.families.name.ask")}</p>
+      <div class={own.names}>
+        {first.offered.map((key, i) => <button key={key} type="button" class={lump(styles.answer)} data-testid={`families-name-${String(i)}`} onClick={() => nameFirstChild(i)}>{t(key)}</button>)}
+        <button type="button" class={lump(styles.answer)} data-testid="families-name-family" onClick={() => nameFirstChild(first.offered.length)}>{t("council.families.name.family")}</button>
+      </div>
+    </div>
+  );
+}
+
 /** The offer that the town raises its own, with what it brings and what it asks; after the yes, who lives here by age. */
 function Families({ families }: { readonly families: FamiliesSample }) {
   if (families.stage === "open") {
@@ -105,14 +120,17 @@ function Families({ families }: { readonly families: FamiliesSample }) {
     );
   }
   return (
-    <dl class={`${styles.list} ${own.tiers}`} data-testid="families-ages">
-      {(["children", "grown", "old", "seekers"] as const).filter((who) => who !== "seekers" || families.seekers > 0).map((who) => (
-        <div key={who} class={styles.line} data-fact={who}>
-          <dt>{t(`council.families.${who}`)}</dt>
-          <dd>{num(families[who])}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <dl class={`${styles.list} ${own.tiers}`} data-testid="families-ages">
+        {(["children", "grown", "old", "seekers"] as const).filter((who) => who !== "seekers" || families.seekers > 0).map((who) => (
+          <div key={who} class={styles.line} data-fact={who}>
+            <dt>{t(`council.families.${who}`)}</dt>
+            <dd>{num(families[who])}</dd>
+          </div>
+        ))}
+      </dl>
+      {families.first === null ? null : <FirstChild first={families.first} />}
+    </>
   );
 }
 
@@ -202,6 +220,20 @@ function Years({ sample }: { readonly sample: TownOverviewSample }) {
   );
 }
 
+/** The year that ended last, in people: one row of the year's card. */
+function PeopleOfYear({ families }: { readonly families: FamiliesSample | null }) {
+  if (families?.stage !== "on" || families.lastYear === null) return null;
+  const { lastYear } = families;
+  return (
+    <div data-testid="families-year">
+      <h4 class={styles.note}>{t("council.families.lastYear")}</h4>
+      <ul class={styles.facts}>
+        {FAMILY_COUNT_IDS.map((id) => <Fact key={id} id={`year-${id}`} words={t(`council.families.year.${id}`)}>{num(lastYear[id])}</Fact>)}
+      </ul>
+    </div>
+  );
+}
+
 export function OverviewPage({ sample }: { readonly sample: TownOverviewSample }) {
   return (
     <>
@@ -215,6 +247,7 @@ export function OverviewPage({ sample }: { readonly sample: TownOverviewSample }
         <Mood sample={sample} />
       </div>
       <Years sample={sample} />
+      <PeopleOfYear families={sample.families} />
     </>
   );
 }

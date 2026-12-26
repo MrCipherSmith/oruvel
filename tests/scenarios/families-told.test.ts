@@ -60,10 +60,17 @@ describe("the Herald and people who are born here", () => {
     expect(topics).toContain("families.grown");
   });
 
+  it("tells once that the family chose the name, when nobody answered", () => {
+    const first = town.view.families()?.first;
+    expect(told.filter(({ textKey }) => textKey === "herald.families.name.namedByFamily")).toHaveLength(1);
+    expect(first?.offered).toEqual([]);
+    expect(soon.families?.firstNames).toContain(first?.nameKey);
+  });
+
   it("has every line in both languages, and no number in any of them", () => {
     const keys = Object.keys(textCatalogues.ru).filter((key) => key.startsWith("herald.families"));
     expect(keys.length).toBeGreaterThanOrEqual(10);
     expect(missingTextKeys(textCatalogues.en, keys)).toEqual([]);
-    for (const catalogue of [textCatalogues.ru, textCatalogues.en]) for (const key of keys) expect((catalogue as Readonly<Record<string, string>>)[key]).not.toMatch(/[\d{]/);
+    for (const catalogue of [textCatalogues.ru, textCatalogues.en]) for (const key of keys) expect((catalogue as Readonly<Record<string, string>>)[key]?.replace("{name}", "")).not.toMatch(/[\d{]/);
   });
 });

@@ -115,6 +115,7 @@ export function hashCommand(h: number, command: Command): number {
     case "raiseFamilies":
       return h;
     case "answerGuests":
+    case "nameFirstChild":
       return hashInt(h, command.choice);
     case "setPlotCrop":
       return hashString(hashInt(hashInt(h, command.x), command.y), command.good);

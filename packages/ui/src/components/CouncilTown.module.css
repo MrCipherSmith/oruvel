@@ -194,6 +194,12 @@
   line-height: 1.35;
 }
 
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .goal {
   display: flex;
   flex-direction: column;

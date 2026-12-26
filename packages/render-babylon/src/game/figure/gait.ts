@@ -476,6 +476,25 @@ export function tastePose(m: FigureMeasures, t: number, pose: Pose): void {
   reachOut(m, pose, -1, -0.14, 0.3, 0.17, -1, -0.3, -0.4);
 }
 
+/** Sitting on a low seat, both hands on the stick before the knees; the head goes slowly from one side of the street to the other. */
+export function sitPose(m: FigureMeasures, t: number, pose: Pose): void {
+  pose.fill(0);
+  const hips = HIPS * POSE_STRIDE;
+  const breath = Math.sin(TAU * 2 * t);
+  pose[hips + TY] = SEAT.y - m.hip;
+  pose[hips + TZ] = SEAT.z;
+  plantFeet(m, pose, 0.02);
+  pose[CHEST * POSE_STRIDE + RX] = 0.16 + 0.012 * breath;
+  pose[HEAD * POSE_STRIDE + RX] = -0.1;
+  pose[HEAD * POSE_STRIDE + RY] = 0.42 * Math.sin(TAU * t);
+  reachOut(m, pose, 1, STICK_HAND.x, STICK_HAND.y, STICK_HAND.z, 1, -0.8, -0.2);
+  reachOut(m, pose, -1, STICK_HAND.x - 0.07, STICK_HAND.y - 0.02, STICK_HAND.z - 0.01, -1, -0.8, -0.2);
+}
+
+/** Where the hips of somebody who sits are, and the hands on their stick, in the frame of the feet. */
+export const SEAT = { y: 0.255, z: -0.15 } as const;
+const STICK_HAND = { x: 0.035, y: 0.4, z: 0.075 } as const;
+
 /** A tool at work. The hoe: the angle of its handle from the upright, and the place of the blade's foot. */
 export interface Tool {
   tilt: number;

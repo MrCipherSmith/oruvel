@@ -11,7 +11,7 @@ import { asArray, asBool, asEnum, asId, asInt, asObject, ContentError, rejectUnk
 export const FIGURE_BUILDS = ["adult", "child"] as const;
 export type FigureBuild = (typeof FIGURE_BUILDS)[number];
 /** One mesh each, in the order of the draw calls. */
-export const FIGURE_CUTS = ["tunic", "dress", "kilt", "sash", "shawl", "apron", "child", "cape", "quilt", "pockets", "felt", "robe"] as const;
+export const FIGURE_CUTS = ["tunic", "dress", "kilt", "sash", "shawl", "apron", "child", "cape", "quilt", "pockets", "felt", "robe", "oldTunic", "oldDress"] as const;
 export type FigureCut = (typeof FIGURE_CUTS)[number];
 export const FIGURE_OVERS = ["none", "sash", "apron", "cape", "quilt", "pockets", "felt", "border"] as const;
 export const FIGURE_SHAPES = ["man", "woman", "child"] as const;
@@ -22,7 +22,7 @@ export type FigureHat = (typeof FIGURE_HATS)[number];
 export const FIGURE_CARRIES = [
   "none", "staff", "tray", "cartEmpty", "cartGrain", "cartJars", "cartClay", "cartReeds", "cartBaskets", "basketOnHead", "coveredBasketOnHead", "jarOnHead", "hoe", "hoeWork", "bundleArrive", "bundleLeave",
   "jarInArms", "jarDip", "basketInArms", "foodInArms", "sheafInArms", "sheafWork", "sickle", "sickleWork", "yokeDry", "yokeFull", "ringStaff", "hornLamp", "hornLampFirst", "pullCart", "steerCart", "barkCup", "barkCupTaste",
-  "greatYoke", "herbBasket", "ladder", "cordFrame",
+  "greatYoke", "herbBasket", "ladder", "cordFrame", "stick", "stickSit",
   "drum", "knotBoard", "offering", "sledge", "levers",
 ] as const;
 export type FigureCarry = (typeof FIGURE_CARRIES)[number];
@@ -125,7 +125,10 @@ export interface FiguresDef {
   readonly cuts: Readonly<Record<FigureCut, FigureCutDef>>;
   readonly gaits: Readonly<Record<FigureGaitName, FigureGait>>;
   readonly kinds: Readonly<Record<string, FigureKind>>;
-  readonly townsfolk: { readonly cuts: readonly FigureCut[]; readonly tunics: readonly (readonly string[])[]; readonly cloths: readonly string[]; readonly waterCloth: string };
+  readonly townsfolk: { readonly cuts: readonly FigureCut[]; readonly tunics: readonly (readonly string[])[]; readonly cloths: readonly string[]; readonly waterCloth: string;
+    /** Somebody old: their garments, and their height as a share of an adult's. */
+    readonly old: { readonly cuts: readonly FigureCut[]; readonly tall: number };
+  };
 }
 
 const PATH = "figures";
@@ -196,7 +199,9 @@ export function compileFigures(value: unknown): FiguresDef {
   });
   const kinds = asObject(doc["kinds"], `${PATH}.kinds`);
   const folk = asObject(doc["townsfolk"], `${PATH}.townsfolk`);
-  rejectUnknownKeys(folk, `${PATH}.townsfolk`, ["cuts", "tunics", "cloths", "waterCloth"]);
+  rejectUnknownKeys(folk, `${PATH}.townsfolk`, ["cuts", "tunics", "cloths", "waterCloth", "old"]);
+  const old = asObject(folk["old"], `${PATH}.townsfolk.old`);
+  rejectUnknownKeys(old, `${PATH}.townsfolk.old`, ["cuts", "tall"]);
   const laneFrom = int("laneFrom", 0, 45);
   const laneTo = int("laneTo", laneFrom, 45);
   return {
@@ -252,6 +257,7 @@ export function compileFigures(value: unknown): FiguresDef {
       tunics: listOf(folk["tunics"], `${PATH}.townsfolk.tunics`, (entry, path) => listOf(entry, path, asId)),
       cloths: listOf(folk["cloths"], `${PATH}.townsfolk.cloths`, asId),
       waterCloth: asId(folk["waterCloth"], `${PATH}.townsfolk.waterCloth`),
+      old: { cuts: listOf(old["cuts"], `${PATH}.townsfolk.old.cuts`, (entry, path) => asEnum(entry, path, FIGURE_CUTS)), tall: asInt(old["tall"], `${PATH}.townsfolk.old.tall`, 60, 110) / 100 },
     },
   };
 }

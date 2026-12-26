@@ -15,7 +15,7 @@ import { MOST_CORDS, type BuildingKindDef, type BuildingRole, type ContentDb, ty
 import { RUIN_RUBBLE, WALKER_TASKS, type Command, type NeedLine as SimNeedLine, type SimView } from "@rc/sim-core";
 import {
   BUILD_CATEGORIES,
-  type BuildCategoryId, type BuildEntrySample, type BuildListSample, type ConfirmSample, type DraftSample, type FireRiskSample, type GoalSample, type HintSample,
+  type BuildCategoryId, type BuildEntrySample, type BuildListSample, type ConfirmSample, type DraftSample, type FireRiskSample, type GoalSample, type HouseFamilySample, type HintSample,
   type InspectorActionId, type InspectorData, type MoodSample, type NeedLine, type PeopleSample, type PurseSample, type ReasonLine, type RefusalSample, type RiverSample,
   type SelectionRef, type ShrineSample, type SpeedStep, type TextParams, type ToolChoice, type UiBridge, type UiSample, type UndoSample, type VictorySample,
 } from "@rc/ui";
@@ -609,6 +609,15 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     return { id: named === undefined ? line.need : `${line.need}.${named.id}`, met: line.met, ...needWords(content, line) };
   };
 
+  /** Who lives in a house by age, in a town that raises its own; the births line only while the steward can do something about it. */
+  const familyOf = (slot: number): { family?: HouseFamilySample } => {
+    const family = view.houseFamily(slot);
+    if (family === null) return {};
+    const { children, grown, old, seekers, hold, healer } = family;
+    const help = hold === null ? (healer ? null : "healer") : hold === "dry" || hold === "hungry" || hold === "sick" ? hold : null;
+    return { family: { children, grown, old, seekers, places: view.city().vacancy, holdKey: help === null ? null : `ui.house.family.hold.${help}` } };
+  };
+
   const inspectHouse = (slot: number, kind: BuildingKindDef): InspectorData | null => {
     const house = view.house(slot);
     if (house === null) return null;
@@ -621,6 +630,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       tierKey: content.housing.tiers[house.tier]?.nameKey ?? null,
       residents: house.residents,
       capacity: house.capacity,
+      ...familyOf(slot),
       needs: house.needs.map(needLine),
       // The best housing has no next step: an answer, not a gap.
       next: house.nextNeeds === null ? { tierKey: null, lines: [] } : { tierKey: content.housing.tiers[house.tier + 1]?.nameKey ?? null, lines: house.nextNeeds.map(needLine) },
