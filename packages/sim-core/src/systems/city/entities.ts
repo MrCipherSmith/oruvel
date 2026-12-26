@@ -21,6 +21,7 @@ export function newBuilding(state: SimState, kind: number, x: number, y: number,
     growWide(state.families.ages, state.buildings.capacity);
     growWide(state.families.seekers, state.buildings.capacity);
   }
+  if (state.works.on === 1) growWide(state.works.rows, state.buildings.capacity);
   growLists(state.traces, state.buildings.capacity);
   state.buildings.builtDay[slot] = day > 0xffff ? 0xffff : day;
   return slot;
@@ -32,6 +33,7 @@ export function dropBuilding(state: SimState, slot: number): void {
   clearWideRow(state.serviceUntil, slot);
   clearWideRow(state.families.ages, slot);
   clearWideRow(state.families.seekers, slot);
+  clearWideRow(state.works.rows, slot);
   listClear(state.traces, slot);
   removeBuilding(state.buildings, slot);
 }

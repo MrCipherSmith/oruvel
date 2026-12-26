@@ -6,6 +6,7 @@ import type { SavedCells, SavedPaths } from "../entities/tables";
 import type { IntArray } from "../kernel/hash";
 import type { SavedGuests } from "../systems/mission/guest-state";
 import type { SavedFamilies } from "../systems/families/family-state";
+import type { SavedWorks } from "../systems/works/works-state";
 import type { SavedKeepers } from "../systems/keepers/keeper-state";
 import type { SavedVisitors } from "../systems/mission/visitor-state";
 
@@ -112,7 +113,11 @@ import type { SavedVisitors } from "../systems/mission/visitor-state";
 //     list of their names, the people of each house by year of life and who of them seeks a home, as non-zero cells, and the four words the
 //     rule draws from. A version 18 save gets the section of a town without the rule, and a pending
 //     "raiseFamilies" cannot be in it (packages/save/src/migrations/v18_to_v19.ts).
-export const SAVE_VERSION = 19;
+// 20  Works (decision D_works): the section `systems.works`, the numbers of the town and, for each building, the
+//     crop to come, the hands a field can spare, the silt gathered, the crews of a lodge and the stages of a monument, as
+//     non-zero cells; both with a list of their names, so that later numbers need no new version. A version 19
+//     save gets the section of a town without the rules (packages/save/src/migrations/v19_to_v20.ts).
+export const SAVE_VERSION = 20;
 
 /** Columns or layers by name. Every array of one table has the same length. */
 export type ArrayTable = Record<string, IntArray>;
@@ -304,6 +309,8 @@ export interface SaveDoc {
     keepers: SavedKeepers;
     /** Families and ages (systems/families/family-state.ts). */
     families: SavedFamilies;
+    /** Crops, field hands, silt, crews and monuments (systems/works/works-state.ts). */
+    works: SavedWorks;
   };
   /** Commands that were queued and not yet applied when the save was taken. */
   pendingCommands: Command[];

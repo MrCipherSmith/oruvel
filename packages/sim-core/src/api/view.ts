@@ -19,7 +19,7 @@ import {
 } from "../systems/build/build";
 import { emptyCensus, moodOf, takeCensus } from "../systems/city/census";
 import {
-  BUILDING_REPORTS, REPORT_BURNING, REPORT_CART_NOWHERE, REPORT_NO_INPUT, REPORT_OUTPUT_FULL, REPORT_YARD_NOWHERE, REPORT_IDLE, REPORT_NO_ROAD, REPORT_NO_WORKERS, REPORT_RUBBLE, REPORT_RUBBLE_WORN, REPORT_STORE_NOTHING, REPORT_SWITCHED_OFF, accessTileOf,
+  BUILDING_REPORTS, REPORT_BURNING, REPORT_CART_NOWHERE, REPORT_HANDS_AT_SITE, REPORT_OUT_OF_SEASON, REPORT_SEASON_DONE, REPORT_NO_INPUT, REPORT_OUTPUT_FULL, REPORT_YARD_NOWHERE, REPORT_IDLE, REPORT_NO_ROAD, REPORT_NO_WORKERS, REPORT_RUBBLE, REPORT_RUBBLE_WORN, REPORT_STORE_NOTHING, REPORT_SWITCHED_OFF, accessTileOf,
   dayOfTick, efficiencyPercent, hasGroundwater, hasRoadAccess, houseWater, housesServedBy, isSwitchedOff, kindOf, placementWarningAt, staffOf, waterReachRect, workersNeededBy,
 } from "../systems/city/rules";
 import type { BuildingReport, PlacementWarning, ReachRect } from "../systems/city/rules";
@@ -70,6 +70,9 @@ import { familiesAnswer, houseFamilyAnswer } from "./families";
 import type { FamiliesAnswer, HouseFamilyAnswer } from "./families";
 import { keeperAnswers } from "./keepers";
 import type { KeeperAnswer } from "./keepers";
+import { worksView } from "./works";
+import type { WorksView } from "./works";
+import { handsKeptFromFields } from "../systems/works/seasonal";
 import { readingAccuracy } from "../systems/keepers/boons";
 import { checkSetOffering } from "../systems/keepers/offering";
 import { callerAnswers, callerKind, treatAnswer, visitorsAnswer } from "./visitors";
@@ -192,6 +195,8 @@ export interface DemolishAnswer {
   readonly roadTiles: number;
   /** Rings the clearing would pay back now. */
   readonly refund: number;
+  /** Slot of a complete monument among them, or -1: it goes only with a word of its own (`monument` in the command). */
+  readonly monument: number;
 }
 
 /**
@@ -241,6 +246,8 @@ export interface GoalAnswer {
   readonly strand: number;
   /** "knot": index into ContentDb.strands.knots; `current` is 1 while it is tied. -1 for other kinds. */
   readonly knot: number;
+  /** "monument": index into ContentDb.buildings; `current` is 1 while one stands complete. -1 for other kinds. */
+  readonly building: number;
   /** What the city has now, and what the goal asks for. */
   readonly current: number;
   readonly target: number;
@@ -760,6 +767,8 @@ export interface SimView {
   ledger(): LedgerAnswer;
   /** The mission's goals with live progress, in the mission's order. Empty for a city without goals. A new array per call. */
   goals(): GoalAnswer[];
+  /** Crops, silt yards, works lodges and the sites of monuments. */
+  readonly works: WorksView;
   readonly mission: MissionView;
   readonly trouble: TroubleView;
   /** Tax, wages and what they do; null in a town without town rules. A new object per call. */
@@ -901,12 +910,16 @@ export function createView(ctx: SimContext): SimView {
           const staff = staffOf(ctx, slot);
           if (staff === 0) code = REPORT_NO_WORKERS;
           else if (((staff * 100) / needed | 0) < content.labour.minEfficiencyPercent) code = REPORT_IDLE;
+          // The hands are there, and stay at the site because the steward said so.
+          if ((code === REPORT_NO_WORKERS || code === REPORT_IDLE) && kindOf(content, state.buildings, slot).plot !== null && handsKeptFromFields(ctx)) code = REPORT_HANDS_AT_SITE;
         }
       }
       if (code === 0 && content.town !== null) {
         const kind = kindOf(content, state.buildings, slot);
         const idle = kind.producer === null ? null : producerIdle(ctx, slot, kind.producer);
         if (idle === "noInput") code = REPORT_NO_INPUT;
+        else if (idle === "outOfSeason") code = REPORT_OUT_OF_SEASON;
+        else if (idle === "nothingLeft") code = REPORT_SEASON_DONE;
         else if (idle === "outputFull") code = REPORT_OUTPUT_FULL;
         else if (kind.storage !== null && supply.send(slot) !== null) code = REPORT_YARD_NOWHERE;
       }
@@ -1200,7 +1213,7 @@ export function createView(ctx: SimContext): SimView {
     },
     canDemolish: (x0, y0, x1, y1) => {
       const check = checkDemolish(state, content, { x0, y0, x1, y1 });
-      return { reason: check.failure === null ? null : check.failure.reason, buildings: check.buildings, roadTiles: check.roadTiles, refund: check.refund };
+      return { reason: check.failure === null ? null : check.failure.reason, buildings: check.buildings, roadTiles: check.roadTiles, refund: check.refund, monument: check.monument };
     },
     canUndo: () => {
       const refused = checkUndo(state);
@@ -1253,13 +1266,14 @@ export function createView(ctx: SimContext): SimView {
         const current = goalValue(ctx, i);
         const target = goalTarget(state, i);
         out.push({
-          kind, good: kind === "stock" ? subject - 1 : -1, tier: kind === "housing_tier" ? subject : -1, strand: kind === "strand" ? subject : -1, knot: kind === "knot" ? subject : -1,
+          kind, good: kind === "stock" ? subject - 1 : -1, tier: kind === "housing_tier" ? subject : -1, strand: kind === "strand" ? subject : -1, knot: kind === "knot" ? subject : -1, building: kind === "monument" ? subject : -1,
           current, target, met: current >= target,
         });
       }
       return out;
     },
     mission,
+    works: worksView(ctx),
     trouble,
     treasury: () => treasuryAnswer(ctx),
     labour: () => labourAnswer(ctx),

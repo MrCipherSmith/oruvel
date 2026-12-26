@@ -21,6 +21,8 @@
 //                      year is whole when the town stood at its first day;
 //   keepers_heard      every Keeper who has arrived has asked at least once in this town and has so many cords.
 //                      The value is the number of them who have, the bound the number who have arrived.
+//   monument_stage     a stage of a monument was done within so many years, or a monument stands complete;
+//   monument_complete  a monument stands complete. Both are 1 or 0 of 1.
 // The third and the sixth are read from the annals, so nothing else is kept for them.
 //
 // The same function answers the view, so the page, the check and the goal say one thing: what
@@ -32,8 +34,9 @@ import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext } from "../../kernel/state";
 import { emptyCensus, larderHasFood, takeCensus } from "../city/census";
 import type { Census } from "../city/census";
-import { houseWater, kindOf } from "../city/rules";
+import { dayOfTick, houseWater, kindOf } from "../city/rules";
 import type { KeeperRow } from "../keepers/keeper-state";
+import { anyComplete } from "../works/site";
 import { monthsAllFed, yearsInGain } from "./annals";
 import { MISSION_LOST, MISSION_MOVED_ON, unitsInStores } from "./mission";
 
@@ -56,7 +59,12 @@ export type KnotHold =
   | "gain"
   /** A Keeper has not asked yet / has too few cords. */
   | "notAsked"
-  | "cords";
+  | "cords"
+  /** No stage of a monument was ever done / the last one is too long ago. */
+  | "noStage"
+  | "oldStage"
+  /** No monument stands complete. */
+  | "noMonument";
 
 export interface KnotStand {
   readonly holds: boolean;
@@ -135,6 +143,15 @@ function heard(rows: readonly KeeperRow[], cords: number): KnotStand {
   return atLeast(count, rows.length === 0 ? 1 : rows.length, hold);
 }
 
+/** A stage of a monument within the last `years`; a finished monument keeps the knot for good. */
+function stageDone(ctx: SimContext, years: number): KnotStand {
+  const { state, content } = ctx;
+  const { lastStageDay } = state.works;
+  const { daysPerMonth, months } = content.calendar;
+  const recent = lastStageDay > 0 && dayOfTick(content, state.tick) + 1 - lastStageDay < years * daysPerMonth * months.length;
+  return atLeast(recent || anyComplete(ctx) ? 1 : 0, 1, lastStageDay === 0 ? "noStage" : "oldStage");
+}
+
 /** How a knot of the content stands now, whether or not the mission has it. */
 export function knotStand(ctx: SimContext, knot: number): KnotStand {
   const { content, state } = ctx;
@@ -168,6 +185,10 @@ export function knotStand(ctx: SimContext, knot: number): KnotStand {
       return atLeast(yearsInGain(ctx, condition.years), condition.years, "gain");
     case "keepers_heard":
       return town.residents === 0 ? { ...NOBODY, bound: state.keepers.length } : heard(state.keepers, condition.cords);
+    case "monument_stage":
+      return stageDone(ctx, condition.years);
+    case "monument_complete":
+      return atLeast(anyComplete(ctx) ? 1 : 0, 1, "noMonument");
   }
 }
 

@@ -32,4 +32,8 @@ export const MISSIONS: readonly MissionEntry[] = [
     id: "m02_clay_and_reed", readsVictory: true,
     content: async () => (await import("./mission2")).loadMission2Content(), texts: async () => (await import("./mission2")).mission2Texts,
   },
+  {
+    id: "m03_keepers_hill", readsVictory: true,
+    content: async () => (await import("./mission3")).loadMission3Content(), texts: async () => (await import("./mission3")).mission3Texts,
+  },
 ];

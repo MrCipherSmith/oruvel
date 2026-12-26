@@ -37,6 +37,8 @@ import type { RngState } from "../../kernel/rng";
 import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext, SimState } from "../../kernel/state";
 import { readingAccuracy } from "../keepers/boons";
+import { readLowYear, scripted } from "../works/low-year";
+import { forgetCrops, keepOfTile } from "../works/crops";
 import type { FloodCurvePoint, FloodRules, FloodStrengthDef } from "./params";
 
 const FLOOD_STREAM = rngStreamIndex("flood");
@@ -205,10 +207,13 @@ function turnYear(ctx: SimContext): void {
   state.floodNextPlusOne = 0;
   const { terrain, fertility } = state.grid.layers;
   const keep = rules.params.fertilityCarryOverPercent;
+  // A crop that rests the soil leaves more of it (systems/works/crops.ts).
+  const rested = state.works.on === 1;
   for (let t = 0; t < fertility.length; t++) {
     const value = fertility[t] as number;
-    if (value !== 0 && rules.floodable[terrain[t] as number] === 1) fertility[t] = ((value * keep) / 100) | 0;
+    if (value !== 0 && rules.floodable[terrain[t] as number] === 1) fertility[t] = ((value * (rested ? keepOfTile(ctx, t, keep) : keep)) / 100) | 0;
   }
+  if (rested) forgetCrops(ctx);
   // The curve need not stand at low water when the year turns.
   refreshFlood(ctx, state.tick);
 }
@@ -235,8 +240,10 @@ function readTheMarker(ctx: SimContext, _phase: number, period: number): void {
   const day = (state.tick / period) | 0;
   const daysPerYear = calendar.daysPerMonth * calendar.months.length;
   if (day % daysPerYear !== rules.forecastDayOfYear) return;
-  const next = nextStrength(state);
-  const forecast = drawForecast(state.rng, next, rules.strengthCount, rules.params.forecastAccuracyPercent, readingAccuracy(ctx, rules.params.forecastAccuracyPercent));
+  const next = readLowYear(ctx, nextStrength(state));
+  const drawn = drawForecast(state.rng, next, rules.strengthCount, rules.params.forecastAccuracyPercent, readingAccuracy(ctx, rules.params.forecastAccuracyPercent));
+  // The Reading of a scripted flood is true; the draw was made all the same.
+  const forecast = scripted.now ? next : drawn;
   state.floodNextPlusOne = next + 1;
   state.floodForecastPlusOne = forecast + 1;
   ctx.events.push({ kind: "floodForecast", strength: forecast, year: ((day / daysPerYear) | 0) + 1 });

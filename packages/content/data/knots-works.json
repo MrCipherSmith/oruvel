@@ -1,0 +1,7 @@
+{
+  "_note": "The knots that need a monument (PRD FR-MISS-06, 7.9; FR-MONU-09): laid over strands.json by the first mission that builds one (mission3.ts), so that the crown of missions 1 and 2 keeps its knots. First Stone holds once a stage of a monument was completed within the last 3 years, the PRD's own number: a stage takes a town of mission 3 most of a year, so three years leave room for a bad flood and a pause, and a site that is given up for good is forgotten; it also holds while a monument stands complete. Standing Work holds while a monument stands complete. Both are asked by whole kinds of building, not by name, so every later monument ties them too.",
+  "knots": [
+    { "id": "first_stone", "strand": "memory", "nameKey": "knot.first_stone.name", "condition": { "kind": "monument_stage", "years": 3 } },
+    { "id": "standing_work", "strand": "memory", "nameKey": "knot.standing_work.name", "condition": { "kind": "monument_complete" } }
+  ]
+}

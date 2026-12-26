@@ -34,7 +34,7 @@
 // sowing until the harvest is carted. In between they wait for the water, and a town of
 // farmers would read as a town of idlers for half the year. So the hands that the idle plots
 // with a road will ask for at sowing are counted by themselves, up to the number of people
-// without work: neither at work nor unemployed. They are not paid.
+// without work: neither at work nor unemployed. They are not paid. Those a works lodge leads (systems/works/seasonal.ts) are at work.
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import type { SimContext } from "../../kernel/state";
 import { ANNAL_WAGES_UNPAID, lastMonth } from "../mission/annals";
@@ -43,6 +43,7 @@ import { GIFT_MOOD, giftNow } from "../mission/guest-state";
 import { treatMoodOf } from "../mission/visitor-state";
 import { handsOfAges, workIn } from "../families/ages";
 import { familyRules } from "../families/family-state";
+import { COL_EXTRA, rowOf } from "../works/works-state";
 import { PLOT_IDLE, PLOT_SOWN, hasRoadAccess, houseWater, isSwitchedOff, kindOf, staffOf, workersNeeded, workersNeededBy } from "./rules";
 
 export interface Census {
@@ -102,6 +103,7 @@ export function takeCensus(ctx: SimContext, out: Census): Census {
   let fed = 0;
   let dry = 0;
   let fieldHands = 0;
+  let ledHands = 0;
   let healed = 0;
   let sick = 0;
   const town = ctx.content.town;
@@ -135,6 +137,7 @@ export function takeCensus(ctx: SimContext, out: Census): Census {
       const waiting = workersNeeded(kind, b.w[i] as number, b.h[i] as number, PLOT_SOWN) - needed;
       if (waiting > 0) fieldHands += waiting;
     }
+    if (kind.role === "lodge") ledHands += rowOf(state.works, i, COL_EXTRA) * (ctx.content.works?.crewSize ?? 0);
     if (needed === 0 || !hasRoadAccess(ctx, i)) continue;
     jobs += needed;
     employed += staffOf(ctx, i);
@@ -151,6 +154,7 @@ export function takeCensus(ctx: SimContext, out: Census): Census {
   out.employed = employed > workforce ? workforce : employed;
   out.fedResidents = fed;
   out.dryResidents = dry;
+  fieldHands = fieldHands > ledHands ? fieldHands - ledHands : 0;
   const free = workforce - out.employed;
   out.seasonal = fieldHands < free ? fieldHands : free;
   out.healedResidents = healed;

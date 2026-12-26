@@ -8,6 +8,7 @@ import type {
 } from "./town";
 import type { FamiliesDef, MissionFamiliesDef } from "./families";
 import type { KeepersDef } from "./keepers";
+import type { LowYearDef, MonumentDef, WorksDef } from "./works";
 
 /** A message-catalogue key, for example "calendar.month.sprout". Never display text. */
 export type TextKey = string;
@@ -145,7 +146,7 @@ export interface PatrolDef {
 }
 
 /** What a building does; decides which blocks its record must carry. "plain": no rule sheet. */
-export const BUILDING_ROLES = ["plain", "house", "water_source", "farm_plot", "storage", "vendor", "service_post", "producer", "hall", "garden"] as const;
+export const BUILDING_ROLES = ["plain", "house", "water_source", "farm_plot", "storage", "vendor", "service_post", "producer", "hall", "garden", "monument", "lodge"] as const;
 export type BuildingRole = (typeof BUILDING_ROLES)[number];
 
 /**
@@ -187,6 +188,8 @@ export interface CropDef {
   readonly good: number;
   /** Units per tile per harvest at full fertility and staffing. */
   readonly yieldPerTile: number;
+  /** A crop that rests the soil: percent of its fertility the ground keeps to the next year in place of `FloodDef`'s share. Absent for every other. */
+  readonly carryOverPercent?: number;
 }
 
 /** A drawn plot: the player drags a rectangle and the plot is that rectangle. */
@@ -243,6 +246,8 @@ export interface BuildingKindDef {
   readonly plot: PlotDef | null;
   /** What it makes, from what (town.ts); null for a building that makes nothing. */
   readonly producer: ProducerDef | null;
+  /** The stages of a monument (works.ts); null for every other building. */
+  readonly monument: MonumentDef | null;
   /** What must lie near the footprint, beyond terrain and groundwater; null for no such rule. */
   readonly site: SiteDef | null;
   /** What it gives its surroundings; null for a building that leaves them as they are. */
@@ -461,7 +466,7 @@ export interface TroubleDef {
 // Missions
 // ---------------------------------------------------------------------------------------
 
-/** Goal predicates (PRD FR-MISS-03). Goals for a named knot and for monuments arrive with the missions that ask for them. */
+/** Goal predicates (PRD FR-MISS-03). A named knot is tied; a named monument is complete. */
 export type GoalDef =
   | { readonly kind: "population"; readonly atLeast: number }
   /** `good` is an index into `ContentDb.goods`, or -1 for all food together. */
@@ -473,7 +478,9 @@ export type GoalDef =
   /** `strand` is an index into `StrandsDef.strands`: at least so many of its knots are tied. */
   | { readonly kind: "strand"; readonly strand: number; readonly atLeast: number }
   /** `knot` is an index into `StrandsDef.knots`: it is tied. */
-  | { readonly kind: "knot"; readonly knot: number };
+  | { readonly kind: "knot"; readonly knot: number }
+  /** `building` is an index into `ContentDb.buildings`, a monument: one stands complete. */
+  | { readonly kind: "monument"; readonly building: number };
 
 export interface PlanPlotDef {
   /** Index into `ContentDb.buildings` (a kind with a `plot` block). */
@@ -709,6 +716,8 @@ export interface MissionSpec extends MissionDef {
   readonly guests: GuestsDef | null;
   /** The Keepers who have arrived here, as indices into `KeepersDef.keepers`; empty in a mission without them. */
   readonly keepers: readonly number[];
+  /** The scripted low flood, or null. */
+  readonly lowYear: LowYearDef | null;
   /** Families and ages: from the founding, offered, or null for a town that never has them. */
   readonly families: MissionFamiliesDef | null;
   /** The one announced coming of families, or null. */
@@ -775,6 +784,8 @@ export interface ContentDb {
   readonly keepers: KeepersDef | null;
   /** Families and ages (data/families.json); null in a set without them (mission 1). */
   readonly families: FamiliesDef | null;
+  /** Monument work and the hands of the fields between harvest and sowing (data/works.json); null in a set without them (missions 1 and 2). */
+  readonly works: WorksDef | null;
 }
 
 /** The raw, unvalidated JSON documents that `compileContent` turns into a ContentDb. */
@@ -819,6 +830,8 @@ export interface RawContent {
   /** src/keepersSet.ts lays it on, with the services, shrines and walker it names. */
   readonly keepers?: unknown;
   readonly families?: unknown;
+  /** Needs `town`. */
+  readonly works?: unknown;
 }
 
 /** Message catalogue: text key -> text in one language. */

@@ -51,7 +51,8 @@ import { SimInvariantError } from "../../kernel/errors";
 import type { SimContext, SimState } from "../../kernel/state";
 import { despawnWalker, dropBuilding, newBuilding } from "../city/entities";
 import { dayOfTick, hasGroundwater, kindOf, placementWarningAt, roadTileWithin, siteFits } from "../city/rules";
-import { setRoad, stampDesirability } from "../desirability/desirability";
+import { setRoad, stampDesirability, stampsNow } from "../desirability/desirability";
+import { siteComplete } from "../works/site";
 import { BOOK_CLEARED, enterAllHeld } from "../goods/book";
 import { ANNAL_LEFT_CLEARED, tally } from "../mission/annals";
 import { LEDGER_CONSTRUCTION, book, buildingAllowed, roadAllowed } from "../mission/mission";
@@ -364,6 +365,7 @@ const SITE_REASONS: readonly { readonly id: string; readonly reason: RejectReaso
 ];
 
 function siteReason(content: ContentDb, kind: BuildingKindDef): RejectReason {
+  if (kind.monument !== null && kind.monument !== undefined) return "reject.site.bank";
   const site = kind.site;
   const id = site === null ? undefined : (site.resources[0] ?? content.terrain[site.terrain[0] ?? -1]?.id);
   for (let i = 0; i < SITE_REASONS.length; i++) if (SITE_REASONS[i]?.id === id) return SITE_REASONS[i]?.reason as RejectReason;
@@ -386,7 +388,8 @@ function checkRect(
 ): Failure | null {
   const kind = content.buildings[kindIndex];
   if (kind === undefined) return fail("reject.content.unknownBuilding", -1, -1);
-  if (!buildingAllowed(state, kindIndex)) return fail("reject.mission.buildingNotAllowed", x, y);
+  const site = kind.monument !== null && kind.monument !== undefined;
+  if (!buildingAllowed(state, kindIndex)) return fail(site ? "reject.site.notAllowed" : "reject.mission.buildingNotAllowed", x, y);
   const grid = state.grid;
   if (x < 0 || y < 0 || x + w > grid.width || y + h > grid.height) return fail("reject.place.outOfBounds", x, y);
   const { terrain, road, occupant, height } = grid.layers;
@@ -398,7 +401,7 @@ function checkRect(
       if (!tileAllows(content, derived, kindIndex, kind, terrain[t] as number)) return fail("reject.building.terrain", tx, ty);
       if (road[t] !== 0) return fail("reject.building.road", tx, ty);
       if (occupant[t] !== NO_ENTITY) return fail("reject.building.occupied", tx, ty);
-      if (height[t] !== level) return fail("reject.building.uneven", tx, ty);
+      if (height[t] !== level) return fail(site ? "reject.site.uneven" : "reject.building.uneven", tx, ty);
     }
   }
   // A pit stands beside its clay, a camp beside its reeds, the carriers near the river (FR-PROD-01).
@@ -412,7 +415,7 @@ function checkRect(
   // One of its kind in a town (the hall). Its rubble still counts: it is rebuilt or cleared first.
   if (kind.onePerTown) {
     const b = state.buildings;
-    for (let i = 0; i < b.highWater; i++) if (b.alive[i] === 1 && b.kind[i] === kindIndex) return fail("reject.building.onePerTown", x, y);
+    for (let i = 0; i < b.highWater; i++) if (b.alive[i] === 1 && b.kind[i] === kindIndex) return fail(site ? "reject.site.second" : "reject.building.onePerTown", x, y);
   }
   const price = spent + placementCost(kind, w, h);
   if (!canAfford(state, content, price, kindIndex)) return fail("reject.funds.short", x, y);
@@ -519,7 +522,7 @@ function raise(ctx: SimContext, kindIndex: number, x: number, y: number, w: numb
   }
   const id = idOfSlot(state.buildings, slot);
   stampOccupant(state.grid, x, y, w, h, id);
-  stampDesirability(state.grid, state.grid.layers.desirability, kind, x, y, w, h, 1);
+  if (stampsNow(kind, state.works, slot)) stampDesirability(state.grid, state.grid.layers.desirability, kind, x, y, w, h, 1);
   ctx.events.push({ kind: "buildingAdded", id, building: kindIndex, x, y });
   return id;
 }
@@ -733,7 +736,7 @@ export function demolishBuilding(ctx: SimContext, slot: number, lostAs: number =
   if (kind.role !== "house") enterAllHeld(ctx, lostAs, slot);
   stampOccupant(state.grid, x, y, w, h, NO_ENTITY);
   fellTree(state, id);
-  stampDesirability(state.grid, state.grid.layers.desirability, kind, x, y, w, h, -1);
+  if (stampsNow(kind, state.works, slot)) stampDesirability(state.grid, state.grid.layers.desirability, kind, x, y, w, h, -1);
   // The people of a house that burnt down have left it by now: these are of a house the player cleared.
   tally(state, ANNAL_LEFT_CLEARED, buildings.residents[slot] as number);
   dropBuilding(state, slot);
@@ -762,8 +765,10 @@ export interface DemolishCheck {
   buildings: number;
   roadTiles: number;
   refund: number;
+  /** Slot of a complete monument in the area, or -1: it goes only when the command says so by name (FR-MONU-09). */
+  monument: number;
 }
-const demolishCheck: DemolishCheck = { failure: null, buildings: 0, roadTiles: 0, refund: 0 };
+const demolishCheck: DemolishCheck = { failure: null, buildings: 0, roadTiles: 0, refund: 0, monument: -1 };
 const area = { x0: 0, y0: 0, x1: 0, y1: 0 };
 
 function clipArea(grid: Grid, cmd: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }): boolean {
@@ -785,6 +790,7 @@ export function checkDemolish(state: SimState, content: ContentDb, cmd: { readon
   demolishCheck.buildings = 0;
   demolishCheck.roadTiles = 0;
   demolishCheck.refund = 0;
+  demolishCheck.monument = -1;
   if (!clipArea(grid, cmd)) {
     demolishCheck.failure = fail("reject.place.outOfBounds", cmd.x0, cmd.y0);
     return demolishCheck;
@@ -817,6 +823,7 @@ export function checkDemolish(state: SimState, content: ContentDb, cmd: { readon
         if (x === firstX && y === firstY) {
           demolishCheck.buildings += 1;
           demolishCheck.refund += refundOf(state, content, slot);
+          if (demolishCheck.monument < 0 && siteComplete(state, content, slot)) demolishCheck.monument = slot;
         }
       }
       if (road[t] !== 0) demolishCheck.roadTiles += 1;
@@ -832,6 +839,7 @@ export function demolishArea(ctx: SimContext, cmd: DemolishAreaCommand): Failure
   const grid = state.grid;
   const check = checkDemolish(state, content, cmd);
   if (check.failure !== null) return check.failure;
+  if (check.monument >= 0 && cmd.monument !== true) return fail("reject.demolish.monument", state.buildings.x[check.monument] as number, state.buildings.y[check.monument] as number);
   const { x0, y0, x1, y1 } = area;
   const { road, occupant } = grid.layers;
 

@@ -91,7 +91,9 @@ describe("migration from save version 12 to 13", () => {
     const migrated = upgraded({ ...without13(fresh as unknown as Bag), saveVersion: 12 });
     // Numbers of the Keepers that came after save version 18 are not in it: a save names those it has, and the others read as 0.
     const keepers = { ...fresh.systems.keepers, names: migrated.systems.keepers.names };
-    expect(migrated).toEqual({ ...fresh, systems: { ...fresh.systems, keepers } });
+    // The section of the works is named the same way, and an old save gets it empty (version 20; its own test).
+    const { works } = migrated.systems;
+    expect(migrated).toEqual({ ...fresh, systems: { ...fresh.systems, keepers, works } });
     expect(revive(migrated).hash()).toBe(sim.hash());
   });
 

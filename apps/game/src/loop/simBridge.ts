@@ -146,6 +146,8 @@ const ROLE_CATEGORY: Readonly<Record<BuildingRole, BuildCategoryId>> = {
   producer: "materials_workshops",
   hall: "works",
   garden: "works",
+  monument: "works",
+  lodge: "works",
   plain: "works",
 };
 /**

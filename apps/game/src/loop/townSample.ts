@@ -225,6 +225,16 @@ export function createTownReader({ view, content, mission, picture }: TownReader
           figure: { key: "council.figure.heard", params: { value, target: bound } },
           help: helpWith(() => ({ key: hold === "notAsked" ? "council.help.heard.notAsked" : "council.help.heard.cords" })),
         };
+      case "monument_stage":
+      case "monument_complete": {
+        const standing = find((slot) => (kindAt(slot)?.monument ?? null) !== null);
+        const help = hold === "noStage" ? "council.help.stage.none" : hold === "oldStage" ? "council.help.stage.old" : "council.help.monument";
+        return {
+          ask: condition.kind === "monument_complete" ? { key: "council.ask.monument" } : { key: "council.ask.stage", params: { years: { key: "council.span.years", count: condition.years } } },
+          now: { key: value > 0 ? "council.now.done" : "council.now.notDone" }, figure: { key: "council.figure.done", params: { value, target: bound } },
+          help: helpWith(() => ({ key: help, ...(standing < 0 ? {} : place(standing)) })),
+        };
+      }
     }
   };
   /** A tied knot slips from the first monthly look that found its condition broken (`frayed`), not from every passing hour. */

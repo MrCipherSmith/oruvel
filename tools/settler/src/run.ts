@@ -12,8 +12,8 @@ import { visitBook } from "./trade";
 import type { VisitResult } from "./trade";
 import type { World } from "./world";
 
-/** What a goal asks for: units, people, rings, knots; 1 for a knot by name. */
-const targetOf = (goal: GoalDef): number => ("atLeast" in goal ? goal.atLeast : goal.kind === "knot" ? 1 : goal.residents);
+/** What a goal asks for: units, people, rings, knots; 1 for a knot by name and for a monument. */
+const targetOf = (goal: GoalDef): number => ("atLeast" in goal ? goal.atLeast : goal.kind === "knot" || goal.kind === "monument" ? 1 : goal.residents);
 
 export interface GoalResult {
   readonly kind: string;

@@ -1,0 +1,14 @@
+{
+  "knot.first_stone.name": "First Stone",
+  "knot.standing_work.name": "Standing Work",
+  "council.ask.stage": "A stage of a great work was finished here within the last {years}.",
+  "council.ask.monument": "A great work stands finished.",
+  "council.now.done": "This is so now.",
+  "council.now.notDone": "This is not so yet.",
+  "council.help.stage.none": "Begin a great work and finish its first stage.",
+  "council.help.stage.old": "The last stage was finished long ago. Go on with the work.",
+  "council.help.monument": "Bring a great work to its end.",
+  "council.figure.done": "{value} / {target}",
+  "book.val.knot.stage": "a stage of a great work finished within the last {years}",
+  "book.val.knot.monument": "a great work stands finished"
+}

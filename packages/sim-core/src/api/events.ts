@@ -635,6 +635,41 @@ export interface DevCommandUsedEvent {
   readonly command: string;
 }
 
+/** A stage of a monument is done (systems/works/crews.ts). */
+export interface MonumentStageDoneEvent {
+  readonly kind: "monumentStageDone";
+  readonly id: number;
+  /** Index into `content.buildings`. */
+  readonly building: number;
+  /** The stage that is done, from 0. */
+  readonly stage: number;
+  /** It was the last one: the monument stands. */
+  readonly complete: boolean;
+  /** It was the first stage of any monument of the town. */
+  readonly first: boolean;
+}
+
+/** The moments of the one scripted flood (systems/works/low-year.ts). */
+export interface LowYearEvent {
+  readonly kind: "lowYear";
+  /** season: the harvest month before its Reading; reading: the Reading names it; peak: the water stands highest; met, missed: how the town came through. */
+  readonly moment: "season" | "reading" | "peak" | "met" | "missed";
+  /** Index into the flood strengths. */
+  readonly strength: number;
+}
+
+/** Many field hands stand idle while a site could use them. Once a year at the most. */
+export interface HandsFreeEvent {
+  readonly kind: "handsFree";
+  readonly hands: number;
+}
+
+/** Fields lack hands in the growing season because a works lodge was told to keep them. Once a year at the most. */
+export interface FieldsWaitEvent {
+  readonly kind: "fieldsWait";
+  readonly fields: number;
+}
+
 export type SimEvent =
   | GuestsArrivedEvent
   | GuestsAnsweredEvent
@@ -685,6 +720,10 @@ export type SimEvent =
   | VisitorsArrivedEvent
   | VisitorsTradedEvent
   | VisitorsLeftEvent
+  | MonumentStageDoneEvent
+  | LowYearEvent
+  | HandsFreeEvent
+  | FieldsWaitEvent
   | DevCommandUsedEvent
   | ResidentsChangedEvent
   | HouseTierChangedEvent

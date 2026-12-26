@@ -102,6 +102,13 @@ export function createOverviewReader({ view, content, mission, tuning }: Overvie
         }
         case "knot":
           return said(knotHold(pages.crown?.strands.flatMap((strand) => strand.knots).find((knot) => knot.id === content.strands?.knots[goal.knot]?.id)));
+        case "monument": {
+          const { buildings } = view;
+          let standing = -1;
+          for (let slot = 0; slot < buildings.slots; slot++) if (buildings.alive[slot] === 1 && buildings.kind[slot] === goal.building) standing = slot;
+          const building = { key: content.buildings[goal.building]?.nameKey ?? "" };
+          return said(standing < 0 ? { key: "council.help.build", params: { building } } : { key: "council.hold.monument", params: { building }, showMe: { select: { kind: "building", id: buildings.idAt(standing) } } });
+        }
         case "stock":
           return said({ key: "council.hold.stock", showMe: { page: "stores" } });
         case "funds":

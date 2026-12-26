@@ -13,11 +13,15 @@
 // stamps on its own, so a street that is paved on both sides of a corner is worth more than one
 // tile. A road tile changes through `setRoad` only, which keeps the layer true.
 //
+// A MONUMENT stamps from the day it is complete: a building site makes nobody's street better.
+//
 // RUBBLE keeps the stamp of what stood there: a garden that burnt is still open ground, and a
 // workshop's yard is no better for being burnt. The way to a better place is to clear it.
 import type { BuildingKindDef, ContentDb } from "@rc/content";
 import type { BuildingStore } from "../../entities/buildings";
 import type { Grid } from "../../grid/grid";
+import { COL_STAGE, rowOf } from "../works/works-state";
+import type { WorksState } from "../works/works-state";
 import { SimInvariantError } from "../../kernel/errors";
 
 /** What the layer expects on a building kind as `desirability`. Integers. */
@@ -36,6 +40,11 @@ export function stampOf(kind: BuildingKindDef): DesirabilityStamp | null {
     throw new SimInvariantError(`building kind "${kind.id}" has a bad desirability stamp`);
   }
   return amount === 0 ? null : stamp;
+}
+
+/** True when the building in a slot changes the ground around it now: see A MONUMENT. */
+export function stampsNow(kind: BuildingKindDef, works: WorksState, slot: number): boolean {
+  return kind.monument === null || kind.monument === undefined || rowOf(works, slot, COL_STAGE) >= kind.monument.stages.length;
 }
 
 /** Adds (sign 1) or removes (sign -1) the stamp of one building standing at (x, y) with a footprint of w x h. */
@@ -82,12 +91,13 @@ function stampRoad(grid: Grid, layer: Int16Array, content: ContentDb, tile: numb
 }
 
 /** Rebuilds the whole layer from scratch into `out`. */
-export function buildDesirability(grid: Grid, buildings: BuildingStore, content: ContentDb, out: Int16Array): void {
+export function buildDesirability(grid: Grid, buildings: BuildingStore, content: ContentDb, works: WorksState, out: Int16Array): void {
   out.fill(0);
   for (let i = 0; i < buildings.highWater; i++) {
     if (buildings.alive[i] !== 1) continue;
     const kind = content.buildings[buildings.kind[i] as number];
     if (kind === undefined) throw new SimInvariantError(`building ${String(i)} has no kind`);
+    if (!stampsNow(kind, works, i)) continue;
     stampDesirability(grid, out, kind, buildings.x[i] as number, buildings.y[i] as number, buildings.w[i] as number, buildings.h[i] as number, 1);
   }
   const road = grid.layers.road;

@@ -53,6 +53,10 @@
 // so while one of them is missing, or the pool cannot cover both, neither is given anything.
 // The rest of their crews waits for its turn in the steward's order. It is no rule for the
 // first tax alone: that was tried, and the crews left again the day after the first few rings.
+//
+// FIELD HANDS AND LODGES (PRD FR-LABR-06; systems/works/seasonal.ts). Between harvest and sowing the hands of the fields are offered to the
+// works lodges in whole crews, ahead of everything else here. In the growing season the fields come before a lodge whatever the order of the
+// sectors, unless the steward told the lodge to keep its people.
 import type { VendorDef } from "@rc/content";
 import type { SystemDef } from "../../kernel/scheduler";
 import { dateAtTickInto } from "../../kernel/calendar";
@@ -61,6 +65,8 @@ import type { SimContext } from "../../kernel/state";
 import { emptyCensus, takeCensus } from "./census";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { wideRowSum } from "../../entities/tables";
+import { fieldsCall, shareFieldHands } from "../works/seasonal";
+import { COL_EXTRA, COL_FIELDS_LAST, rowOf } from "../works/works-state";
 import {
   PLOT_IDLE, PLOT_SOWN, footprintUnderWater, hasRoadAccess, isSwitchedOff, kindOf, roomFor, workersNeeded, workersNeededBy, workingCrew,
 } from "./rules";
@@ -238,8 +244,23 @@ function giveTaxHands(ctx: SimContext, pool: number, crews: Int32Array): number 
   return pool - forHall - forReckoner;
 }
 
+/** True for a works lodge that lets the fields go first in the growing season. */
+function comesAfterFields(ctx: SimContext, slot: number): boolean {
+  return kindOf(ctx.content, ctx.state.buildings, slot).role === "lodge" && rowOf(ctx.state.works, slot, COL_FIELDS_LAST) === 0;
+}
+
+/** Hands the fields behind position `from` of the order still ask for. */
+function fieldsLack(ctx: SimContext, list: Int32Array, from: number, count: number): number {
+  let hands = 0;
+  for (let k = from + 1; k < count; k++) {
+    if (kindOf(ctx.content, ctx.state.buildings, list[k] as number).plot !== null) hands += workersNeededBy(ctx, list[k] as number) - (ahead[k] as number);
+  }
+  return hands;
+}
+
 function assignLabour(ctx: SimContext): void {
   const state = ctx.state;
+  if (state.works.on === 1) shareFieldHands(ctx, state.sandbox === 1 ? 0x7fffffff : takeCensus(ctx, census).workforce);
   const b = state.buildings;
   let count = 0;
   for (let i = 0; i < b.highWater; i++) {
@@ -274,6 +295,15 @@ function assignLabour(ctx: SimContext): void {
   // Harvest hands: the smallest working crew for every store that can take a waiting crop.
   if (ahead.length < count) ahead = new Int32Array(order.length);
   ahead.fill(0, 0, count);
+  // Field hands, in whole crews, for the lodges that lead them.
+  if (state.works.on === 1) {
+    for (let k = 0; k < count && pool > 0; k++) {
+      const led = rowOf(state.works, list[k] as number, COL_EXTRA) * (content.works?.crewSize ?? 0);
+      ahead[k] = led < pool ? led : pool;
+      pool -= ahead[k] as number;
+    }
+  }
+  const calling = state.works.on === 1 && fieldsCall(ctx);
   if (waits.length !== content.goods.length) waits = new Uint8Array(content.goods.length);
   if (cropsWaiting(ctx, waits)) {
     for (let k = 0; k < count && pool > 0; k++) {
@@ -296,7 +326,9 @@ function assignLabour(ctx: SimContext): void {
     const slot = list[k] as number;
     const had = ahead[k] as number;
     const needed = workersNeededBy(ctx, slot) - had;
-    const given = needed < pool ? needed : pool;
+    // What the fields behind it in the order still lack is not for a lodge that lets them go first.
+    const open = calling && comesAfterFields(ctx, slot) ? pool - fieldsLack(ctx, list, k, count) : pool;
+    const given = needed < open ? needed : open > 0 ? open : 0;
     const staff = had + given;
     b.staff[slot] = staff > 255 ? 255 : staff;
     pool -= given;
@@ -330,6 +362,7 @@ export function handsForIdlePlot(ctx: SimContext, slot: number): number {
   for (let i = 0; i < b.highWater && pool > 0; i++) {
     if (i === slot || b.alive[i] !== 1 || !hasRoadAccess(ctx, i) || isSwitchedOff(ctx, i)) continue;
     const kind = kindOf(content, b, i);
+    if (comesAfterFields(ctx, i)) continue;
     // Served before this plot: an earlier sector, or the same sector and older (then the lower slot).
     const bySector = rankOf(kind.sector) - rankOf(own.sector);
     const byAge = (b.builtDay[i] as number) - (b.builtDay[slot] as number);

@@ -1,7 +1,8 @@
 // Commands: the only way to change simulation state (API-M1). A command is a plain,
 // JSON-serialisable object `{ kind, ...payload }`. Content is named by string id, so a
 // command log survives a reordering of content tables.
-import type { TextKey } from "@rc/content";
+import { TRADES } from "@rc/content";
+import type { TextKey, Trade } from "@rc/content";
 
 /** Lays a road of one kind along a path of tiles. */
 export interface PlaceRoadCommand {
@@ -52,6 +53,8 @@ export interface DemolishAreaCommand {
   readonly y0: number;
   readonly x1: number;
   readonly y1: number;
+  /** Said by a steward who named the monument that stands there: without it an area with a complete monument is refused (FR-MONU-09). */
+  readonly monument?: true;
 }
 
 /**
@@ -233,6 +236,42 @@ export interface SetOfferingCommand {
   readonly on: boolean;
 }
 
+/** Chooses what the plot that covers tile (x, y) is sown with, from the next sowing on (systems/works/orders.ts). */
+export interface SetPlotCropCommand {
+  readonly kind: "setPlotCrop";
+  readonly x: number;
+  readonly y: number;
+  /** Good id, for example "lentils". */
+  readonly good: string;
+}
+
+/** Chooses the recipe of the workshop that covers tile (x, y), by its place in the kind's list. */
+export interface SetRecipeCommand {
+  readonly kind: "setRecipe";
+  readonly x: number;
+  readonly y: number;
+  readonly recipe: number;
+}
+
+/** The orders for the works lodge that covers tile (x, y): both of them, every time. */
+export interface SetLodgeCommand {
+  readonly kind: "setLodge";
+  readonly x: number;
+  readonly y: number;
+  /** The trade of each of its own crews, or none: then they follow the site. */
+  readonly trades: readonly Trade[];
+  /** True: in the growing season the fields are given hands before this lodge. */
+  readonly fieldsFirst: boolean;
+}
+
+/** Stops the work on the site that covers tile (x, y), or lets it go on. Nothing that lies there or was done is lost. */
+export interface PauseSiteCommand {
+  readonly kind: "pauseSite";
+  readonly x: number;
+  readonly y: number;
+  readonly paused: boolean;
+}
+
 // Developer commands (FR-SAVE-16). They exist for tests and developer builds and are not
 // reachable from the release interface. The first one a city accepts marks its state for
 // good: `SimView.devCommandsUsed` is true from then on and nothing clears it.
@@ -277,6 +316,7 @@ export type Command =
   | SetTaxStepCommand | SetWageStepCommand | SetSectorOrderCommand | SwitchSectorCommand | SwitchBuildingCommand
   | SetGoodPolicyCommand
   | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand | LetVisitorsBuyCommand | AnswerGuestsCommand | RaiseFamiliesCommand | SetOfferingCommand
+  | SetPlotCropCommand | SetRecipeCommand | SetLodgeCommand | PauseSiteCommand
   | DevCommand;
 export type CommandKind = Command["kind"];
 
@@ -367,6 +407,17 @@ export const REJECT_REASONS = [
   "reject.families.notYet",
   "reject.families.already",
   "reject.keepers.notHere",
+  "reject.site.bank",
+  "reject.site.uneven",
+  "reject.site.second",
+  "reject.site.notAllowed",
+  "reject.site.none",
+  "reject.demolish.monument",
+  "reject.crop.noPlot",
+  "reject.crop.notHere",
+  "reject.recipe.none",
+  "reject.lodge.none",
+  "reject.lodge.badTrades",
 ] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number] & TextKey;
 
@@ -469,7 +520,10 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
       const x1 = raw["x1"];
       const y1 = raw["y1"];
       if (!isInt32(x0) || !isInt32(y0) || !isInt32(x1) || !isInt32(y1)) return "reject.command.malformed";
-      return Object.freeze({ kind: "demolishArea", x0, y0, x1, y1 });
+      // Left out it is what it was before there were monuments: old logs stay the same.
+      const monument = raw["monument"];
+      if (monument === undefined) return Object.freeze({ kind: "demolishArea", x0, y0, x1, y1 });
+      return monument === true ? Object.freeze({ kind: "demolishArea", x0, y0, x1, y1, monument }) : "reject.command.malformed";
     }
     case "placePlot":
     case "placeLots": {
@@ -482,6 +536,41 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
       return raw["kind"] === "placePlot"
         ? Object.freeze({ kind: "placePlot", building, x0, y0, x1, y1 })
         : Object.freeze({ kind: "placeLots", building, x0, y0, x1, y1 });
+    }
+    case "setPlotCrop": {
+      const x = raw["x"];
+      const y = raw["y"];
+      const good = raw["good"];
+      if (!isInt32(x) || !isInt32(y) || typeof good !== "string") return "reject.command.malformed";
+      return Object.freeze({ kind: "setPlotCrop", x, y, good });
+    }
+    case "setRecipe": {
+      const x = raw["x"];
+      const y = raw["y"];
+      const recipe = raw["recipe"];
+      if (!isInt32(x) || !isInt32(y) || !isInt32(recipe)) return "reject.command.malformed";
+      return Object.freeze({ kind: "setRecipe", x, y, recipe });
+    }
+    case "setLodge": {
+      const x = raw["x"];
+      const y = raw["y"];
+      const trades = raw["trades"];
+      const fieldsFirst = raw["fieldsFirst"];
+      if (!isInt32(x) || !isInt32(y) || !Array.isArray(trades) || typeof fieldsFirst !== "boolean") return "reject.command.malformed";
+      const copy: Trade[] = [];
+      for (let i = 0; i < trades.length; i++) {
+        const trade = TRADES.indexOf(trades[i] as Trade);
+        if (trade < 0) return "reject.command.malformed";
+        copy.push(TRADES[trade] as Trade);
+      }
+      return Object.freeze({ kind: "setLodge", x, y, trades: Object.freeze(copy), fieldsFirst });
+    }
+    case "pauseSite": {
+      const x = raw["x"];
+      const y = raw["y"];
+      const paused = raw["paused"];
+      if (!isInt32(x) || !isInt32(y) || typeof paused !== "boolean") return "reject.command.malformed";
+      return Object.freeze({ kind: "pauseSite", x, y, paused });
     }
     case "undoLastPlacement":
       return Object.freeze({ kind: "undoLastPlacement" });

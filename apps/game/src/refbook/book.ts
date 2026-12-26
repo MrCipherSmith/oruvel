@@ -115,6 +115,10 @@ function knotFigure(content: ContentDb, knot: KnotDef): BookFigure {
       return figure(labelKey, "book.val.knot.gain", { count: condition.years });
     case "keepers_heard":
       return figure(labelKey, "book.val.knot.heard", { cords: condition.cords });
+    case "monument_stage":
+      return figure(labelKey, "book.val.knot.stage", { years: { key: "council.span.years", count: condition.years } });
+    case "monument_complete":
+      return figure(labelKey, "book.val.knot.monument");
   }
 }
 
@@ -981,6 +985,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     if (goal.kind === "strand") return [figure("goal.strand.label", "book.val.atLeast", { value: goal.atLeast }, { strand: name(content.strands?.strands[goal.strand]?.nameKey ?? "book.val.none") })];
     if (goal.kind === "housing_tier") return [plain("goal.housingTier.label", residents(goal.residents), { tier: name(tierAt(goal.tier)?.nameKey ?? "book.val.none") })];
     if (goal.kind === "knot") return (strands === null ? [] : strands.knots.slice(goal.knot, goal.knot + 1)).map((knot) => knotFigure(content, knot));
+    if (goal.kind === "monument") return [figure("goal.monument.label", "book.val.monument", {}, { building: name(content.buildings[goal.building]?.nameKey ?? "book.val.none") })];
     return [figure("goal.promisesKept.label", "book.val.atLeast", { value: goal.atLeast })];
   });
   const crown: BookEntry[] = strands === null || mission.knots.length === 0 ? [] : [{

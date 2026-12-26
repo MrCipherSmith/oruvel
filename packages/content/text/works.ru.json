@@ -1,0 +1,14 @@
+{
+  "knot.first_stone.name": "Первый камень",
+  "knot.standing_work.name": "Вечный труд",
+  "council.ask.stage": "За последние {years} здесь закончен ярус большой стройки.",
+  "council.ask.monument": "Большая стройка завершена.",
+  "council.now.done": "Сейчас это так.",
+  "council.now.notDone": "Пока это не так.",
+  "council.help.stage.none": "Начните большую стройку и закончите её первый ярус.",
+  "council.help.stage.old": "Последний ярус закончен давно. Продолжите стройку.",
+  "council.help.monument": "Доведите большую стройку до конца.",
+  "council.figure.done": "{value} / {target}",
+  "book.val.knot.stage": "ярус большой стройки закончен за последние {years}",
+  "book.val.knot.monument": "большая стройка завершена"
+}

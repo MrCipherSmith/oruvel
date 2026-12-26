@@ -19,6 +19,15 @@
     "reckoner_office": { "stages": ["buildings/reckoner_office_idle", "buildings/reckoner_office_working"], "byHands": true },
     "mender_yard": { "stages": ["buildings/mender_yard_idle", "buildings/mender_yard_working"], "byHands": true },
     "goods_yard": ["buildings/goods_yard_empty", "buildings/goods_yard_some", "buildings/goods_yard_half", "buildings/goods_yard_full"],
-    "trading_court": ["buildings/trading_court_bare", "buildings/trading_court_stocked"]
+    "trading_court": ["buildings/trading_court_bare", "buildings/trading_court_stocked"],
+    "fishing_jetty": ["buildings/fishing_jetty"],
+    "silt_yard": ["buildings/silt_yard"],
+    "oil_press": ["buildings/oil_press"],
+    "brickyard": ["buildings/brickyard"],
+    "chalk_quarry": ["buildings/chalk_quarry"],
+    "block_yard": ["buildings/block_yard_empty", "buildings/block_yard_some", "buildings/block_yard_half", "buildings/block_yard_full"],
+    "tutor_porch": ["buildings/tutor_porch"],
+    "music_stage": ["buildings/music_stage"],
+    "statue_small": ["buildings/statue_small"]
   }
 }

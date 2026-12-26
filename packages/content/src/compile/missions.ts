@@ -6,6 +6,7 @@ import type {
   PlanRoadDef, ReferencePlanDef, RoadKindDef, WalkersDef,
 } from "../schema/types";
 import type { FamiliesDef } from "../schema/families";
+import type { LowYearDef, WorksDef } from "../schema/works";
 import type { KeepersDef } from "../schema/keepers";
 import type { KnotCondition, StrandsDef, TownDef } from "../schema/town";
 import {
@@ -15,6 +16,7 @@ import {
 import { compileFamilyWave, compileWareOrder } from "./town";
 import { compileGuests } from "./guests";
 import { compileMissionFamilies } from "./families";
+import { compileLowYear } from "./works";
 import { compileArrived } from "./keepers";
 import { compileLaterVisitors, compileVisitors } from "./visitors";
 
@@ -40,9 +42,10 @@ export interface MissionRefs {
   readonly strands: StrandsDef | null;
   readonly keepers: KeepersDef | null;
   readonly families: FamiliesDef | null;
+  readonly works: WorksDef | null;
 }
 
-const GOAL_KINDS = ["population", "stock", "housing_tier", "funds", "promises_kept", "strand", "knot"] as const;
+const GOAL_KINDS = ["population", "stock", "housing_tier", "funds", "promises_kept", "strand", "knot", "monument"] as const;
 
 function compileGoal(raw: unknown, path: string, refs: MissionRefs): GoalDef {
   const doc = asObject(raw, path);
@@ -71,6 +74,12 @@ function compileGoal(raw: unknown, path: string, refs: MissionRefs): GoalDef {
     case "knot":
       rejectUnknownKeys(doc, path, ["kind", "knot"]);
       return { kind, knot: refIndex(refs.strands?.knots ?? [], doc["knot"], `${path}.knot`, "knot") };
+    case "monument": {
+      rejectUnknownKeys(doc, path, ["kind", "building"]);
+      const building = refIndex(refs.buildings, doc["building"], `${path}.building`, "building");
+      if ((refs.buildings[building]?.monument ?? null) === null) throw new ContentError(`${path}.building`, "not a monument");
+      return { kind, building };
+    }
   }
 }
 
@@ -88,6 +97,9 @@ function knotFault(condition: KnotCondition, allowed: readonly BuildingKindDef[]
       return paysItself ? null : "the Council pays this town's wages";
     case "keepers_heard":
       return keepers > 0 ? null : "no Keeper has arrived";
+    case "monument_stage":
+    case "monument_complete":
+      return allowed.some((b) => (b.monument ?? null) !== null) ? null : "no allowed building is a monument";
     case "labour_in_balance":
       return null;
   }
@@ -273,13 +285,18 @@ function councilGrain(value: unknown, path: string, goals: readonly GoalDef[]): 
   return amount;
 }
 
+function lowYearOf(raw: unknown, path: string, refs: MissionRefs): LowYearDef {
+  if (refs.works === null) throw new ContentError(path, "the set has no data/works.json");
+  return compileLowYear(raw, path, refs);
+}
+
 function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionSpec {
   const doc = asObject(raw, path);
   requireNote(doc, path);
   rejectUnknownKeys(doc, path, [
     "_note", "id", "order", "townKey", "titleKey", "briefingKey", "map", "start", "allowedRoads", "allowedBuildings",
     "allowedCrops", "maxHousingTier", "floodWeights", "firstFloodStrength", "goals", "yearLimit", "referencePlan", "treasury", "questions",
-    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "laterVisitors", "guests", "keepers", "families",
+    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "laterVisitors", "guests", "keepers", "families", "lowYear",
   ]);
 
   const map = asObject(doc["map"], `${path}.map`);
@@ -327,6 +344,10 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
       throw new ContentError(`${path}.goals[${String(i)}].tier`, "above the mission's highest housing tier");
     }
   }
+
+  goals.forEach((goal, i) => {
+    if (goal.kind === "monument" && !allowedBuildings.includes(goal.building)) throw new ContentError(`${path}.goals[${String(i)}].building`, "the mission does not allow it");
+  });
 
   const grain = councilGrain(treasury["councilGrain"], `${path}.treasury.councilGrain`, goals);
   const debtOnlyFor = treasury["debtOnlyFor"] === null ? null : refIndices(refs.buildings, treasury["debtOnlyFor"], `${path}.treasury.debtOnlyFor`, "building", 1);
@@ -413,6 +434,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     guests: doc["guests"] === undefined ? null : compileGuests(doc["guests"], `${path}.guests`, refs, allowedKinds, visitors),
     keepers,
     families: doc["families"] === undefined ? null : compileMissionFamilies(doc["families"], `${path}.families`, refs.families),
+    lowYear: doc["lowYear"] === undefined ? null : lowYearOf(doc["lowYear"], `${path}.lowYear`, refs),
     familyWave: doc["familyWave"] === undefined ? null : compileFamilyWave(doc["familyWave"], `${path}.familyWave`),
   };
 }

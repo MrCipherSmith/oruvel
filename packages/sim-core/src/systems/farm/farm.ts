@@ -47,6 +47,7 @@ import { PLOT_CUT, PLOT_IDLE, PLOT_SOWN, footprintUnderWater, kindOf, staffOf, w
 import { BOOK_MADE, enter } from "../goods/book";
 import { ANNAL_HARVEST_CUT, tally } from "../mission/annals";
 import { boonNow } from "../keepers/boons";
+import { COL_GREW, COL_HANDS, COL_NEXT_CROP, rowOf, setRow } from "../works/works-state";
 import { GIFT_HARVEST, giftNow } from "../mission/guest-state";
 
 const date: CalendarDate = { yearIndex: 0, monthIndex: 0, seasonIndex: 0, dayIndex: 0, dayOfYear: 0, tickOfDay: 0 };
@@ -123,6 +124,7 @@ function growPlot(ctx: SimContext, slot: number, plot: PlotDef, today: CalendarD
   if (plotState === PLOT_CUT) {
     const carted = wideRowSum(state.stock, slot) === 0 && b.walkersOut[slot] === 0;
     if (carted || (b.walkersOut[slot] === 0 && today.seasonIndex !== seasonOfMonth(content, plot.harvestMonth))) {
+      setRow(state.works, slot, COL_HANDS, staffOf(ctx, slot));
       b.state[slot] = PLOT_IDLE;
       b.work[slot] = 0;
       plotState = PLOT_IDLE;
@@ -134,6 +136,11 @@ function growPlot(ctx: SimContext, slot: number, plot: PlotDef, today: CalendarD
   if (plotState === PLOT_IDLE) {
     if (today.seasonIndex !== plot.growSeason || today.monthIndex === plot.harvestMonth || footprintUnderWater(state, slot)) return;
     if ((b.cropPlusOne[slot] as number) === 0) return;
+    // The steward's choice counts from this sowing on (systems/works/orders.ts), and the hands are needed here again.
+    const chosen = rowOf(state.works, slot, COL_NEXT_CROP);
+    if (chosen !== 0) b.cropPlusOne[slot] = chosen;
+    setRow(state.works, slot, COL_NEXT_CROP, 0);
+    setRow(state.works, slot, COL_HANDS, 0);
     b.state[slot] = PLOT_SOWN;
     b.work[slot] = 0;
     plotState = PLOT_SOWN;
@@ -161,6 +168,8 @@ function growPlot(ctx: SimContext, slot: number, plot: PlotDef, today: CalendarD
       }
     }
     b.work[slot] = 0;
+    setRow(state.works, slot, COL_GREW, good + 1);
+    const hadHands = staffOf(ctx, slot);
     if (units > 0 && good >= 0) {
       const cell = slot * state.stock.width + good;
       const held = (state.stock.data[cell] as number) + units;
@@ -169,6 +178,7 @@ function growPlot(ctx: SimContext, slot: number, plot: PlotDef, today: CalendarD
       b.state[slot] = PLOT_CUT;
     } else {
       b.state[slot] = PLOT_IDLE;
+      setRow(state.works, slot, COL_HANDS, hadHands);
     }
     if (ctx.content.goods[good]?.category === "food") tally(ctx.state, ANNAL_HARVEST_CUT, units);
     ctx.events.push({ kind: "plotHarvested", id, good, amount: units });

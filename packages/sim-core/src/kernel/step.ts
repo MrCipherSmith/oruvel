@@ -17,6 +17,7 @@ import { raiseFamilies } from "../systems/families/offer";
 import { admitVisitors, letVisitorsBuy, tradeWithVisitors } from "../systems/mission/visitors";
 import { answerQuestion } from "../systems/mission/question";
 import { rebuild } from "../systems/risk/fire";
+import { pauseSite, setLodge, setPlotCrop, setRecipe } from "../systems/works/orders";
 import { SimInvariantError } from "./errors";
 import { INT32_MAX } from "./fixed";
 import { runSchedule } from "./scheduler";
@@ -51,6 +52,10 @@ function applyCommand(ctx: SimContext, schedule: Schedule<SimContext>, command: 
     case "letVisitorsBuy": return letVisitorsBuy(ctx);
     case "raiseFamilies": return raiseFamilies(ctx);
     case "setOffering": return setOffering(ctx, command);
+    case "setPlotCrop": return setPlotCrop(ctx, command);
+    case "setRecipe": return setRecipe(ctx, command);
+    case "setLodge": return setLodge(ctx, command);
+    case "pauseSite": return pauseSite(ctx, command);
     case "devGrantFunds":
     case "devSetNextFlood":
     case "devFillStorage":

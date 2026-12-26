@@ -189,6 +189,10 @@ function workshopLines(content: ContentDb): ClosureLine[] {
         let best = 0;
         for (const source of content.buildings) {
           for (const r of source.producer?.recipes ?? []) if (r.output.good === input.good) best = Math.max(best, madePerYear(content, r));
+          // A field of the largest size is a source as well: what a press takes grows.
+          const { plot } = source;
+          const crop = plot?.crops.find((c) => c.good === input.good);
+          if (plot !== null && crop !== undefined) best = Math.max(best, plotYield(content, crop, plot.maxSide * plot.maxSide));
         }
         const inputId = String(content.goods[input.good]?.id);
         lines.push(line("B5", `${kind.id}:${inputId}`, best >= taken, { taken, onePerSource: best },
@@ -250,7 +254,6 @@ function missionLines(content: ContentDb, mission: MissionSpec): ClosureLine[] {
     if (plot !== null) handMonths += entry.count * plotHands(plot, entry.w * entry.h) * plotJobMonths(content, plot);
   }
   const eatenByGoal = ceilDiv(population * eaten, 100);
-  const surplus = produced - eatenByGoal;
   let stockGoal = 0;
   for (const goal of mission.goals) {
     if (goal.kind === "stock" && (goal.good < 0 || isFood(content, goal.good))) stockGoal += goal.atLeast;
@@ -260,14 +263,18 @@ function missionLines(content: ContentDb, mission: MissionSpec): ClosureLine[] {
   let buildingCost = 0;
   for (const entry of plan.buildings) {
     const kind = content.buildings[entry.building] as BuildingKindDef;
+    // What is caught or gathered feeds the town beside the plots.
+    const recipe = kind.producer === null ? null : mainRecipe(kind.producer);
+    if (recipe !== null && isFood(content, recipe.output.good)) produced += entry.count * madePerYear(content, recipe);
     if (kind.storage !== null && kind.storage.accepts.includes("food")) foodRoom += entry.count * kind.storage.capacity;
     jobs += entry.count * kind.workers;
     buildingCost += entry.count * kind.cost;
   }
+  const surplus = produced - eatenByGoal;
   lines.push(line("A7", mission.id,
     places >= population && produced >= eatenByGoal && surplus >= stockGoal && foodRoom >= produced,
     { population, places, produced, eaten: eatenByGoal, surplus, stockGoal, foodRoom },
-    `the plan houses ${String(places)} for a goal of ${String(population)}; its plots give ${String(produced)} units a year against ${String(eatenByGoal)} eaten:`
+    `the plan houses ${String(places)} for a goal of ${String(population)}; its plots and boats give ${String(produced)} units a year against ${String(eatenByGoal)} eaten:`
     + ` surplus ${String(surplus)} a year for ${String(stockGoal)} in store; storage room for food ${String(foodRoom)}`));
 
   // A8: the plan's jobs fit the workforce of the goal population, counted at the lowest

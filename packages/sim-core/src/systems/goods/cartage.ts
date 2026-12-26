@@ -41,6 +41,9 @@
 // that grain never leaves baskets without a place, nor pots that no house uses yet (`quotaOf`),
 // and its buyer goes for the good the court has least of that any store in reach can give.
 //
+// A SITE (systems/works/site.ts) asks for the materials of its running stage as a workshop does, for all that is missing, while it is
+// not paused; it needs no hands to take them. Blocks are left out: a crew fetches them with its sledge.
+//
 // AN OFFERING (systems/keepers/offering.ts). All year round the working stores bring the shrines what they ask
 // for: behind the workshops, and only what would be left if every stall and court with a bare
 // shelf had fetched its next load (`spareInStores`), so that a house never waits for what went to a shrine. Not the whole
@@ -62,14 +65,16 @@ import { takerField } from "../../routing/takers";
 import { spawnWalker } from "../city/entities";
 import {
   POLICY_REFUSE, REPORT_CART_NOWHERE, REPORT_NONE, REPORT_PLOT_UNDER_WATER, REPORT_ROUTE_FLOODED, REPORT_STORE_NOTHING,
-  acceptsCategory, accessTileOf, doorTilesOf, firstGoodHeld, footprintUnderWater, hasRoadAccess, isWorking, kindOf, plotCarterLimit, policyOf, roomFor, staffOf, storageRoom,
+  acceptsCategory, accessTileOf, doorTilesOf, firstGoodHeld, footprintUnderWater, hasRoadAccess, isWorking, kindOf, plotCarterLimit, policyOf, restsForSeason, roomFor, staffOf, storageRoom,
   surplusOf,
 } from "../city/rules";
 import { isUsedBy } from "../housing/housing";
 import { offeringAsked } from "../keepers/offering";
 import { keeperOf } from "../keepers/tended";
 import { recipeOf, unitsHeld } from "./production";
-import { WALKER_BUY, WALKER_CART, sendOnRoute } from "../walkers/tasks";
+import { siteRoom, stageOf } from "../works/site";
+import { COL_PAUSED, rowOf } from "../works/works-state";
+import { WALKER_BUY, WALKER_CART, WALKER_HAUL, sendOnRoute } from "../walkers/tasks";
 
 export { storageRoom };
 
@@ -120,7 +125,7 @@ function listTakers(ctx: SimContext, wanted: (slot: number, kind: BuildingKindDe
  *
  * `open`: when a building will do at all; a shrine takes its offering without a hand.
  */
-function nearestBuilding(ctx: SimContext, from: number, owner: number, wanted: (slot: number, kind: BuildingKindDef) => boolean, open = isWorking): number {
+export function nearestBuilding(ctx: SimContext, from: number, owner: number, wanted: (slot: number, kind: BuildingKindDef) => boolean, open = isWorking): number {
   const state = ctx.state;
   const derived = ctx.derived;
   const b = state.buildings;
@@ -204,7 +209,8 @@ export function homeDoor(ctx: SimContext, slot: number, from: number): number {
 
 /** Units of a good a workshop can still lay into its input room; 0 for a good its recipe does not use. */
 export function workshopRoom(ctx: SimContext, slot: number, good: number): number {
-  const producer = kindOf(ctx.content, ctx.state.buildings, slot).producer;
+  const { producer, monument } = kindOf(ctx.content, ctx.state.buildings, slot);
+  if (monument !== null) return siteRoom(ctx, slot, good);
   if (producer === null) return 0;
   const inputs = recipeOf(ctx, slot, producer).inputs;
   for (let i = 0; i < inputs.length; i++) {
@@ -222,7 +228,7 @@ export function underWayTo(ctx: SimContext, slot: number, good: number): number 
   let units = 0;
   for (let w = 0; w < walkers.highWater; w++) {
     if (walkers.alive[w] !== 1 || walkers.targetPlusOne[w] !== target) continue;
-    if (walkers.state[w] === WALKER_CART && walkers.goodPlusOne[w] === good + 1) units += walkers.amount[w] as number;
+    if ((walkers.state[w] === WALKER_CART || walkers.state[w] === WALKER_HAUL) && walkers.goodPlusOne[w] === good + 1) units += walkers.amount[w] as number;
   }
   return units;
 }
@@ -230,11 +236,14 @@ export function underWayTo(ctx: SimContext, slot: number, good: number): number 
 /** Units of a good a workshop asks for now (FR-PROD-04); 0 while enough lies there or is on the way. */
 export function unitsAsked(ctx: SimContext, slot: number, good: number): number {
   const town = ctx.content.town;
-  const producer = kindOf(ctx.content, ctx.state.buildings, slot).producer;
-  if (town === null || producer === null) return 0;
+  const { producer, monument } = kindOf(ctx.content, ctx.state.buildings, slot);
+  if (town === null || (producer === null && monument === null)) return 0;
+  // Blocks come on the sledge of a crew and on no cart (FR-MONU-03).
+  if (monument !== null && (ctx.content.goods[good]?.category === "block" || rowOf(ctx.state.works, slot, COL_PAUSED) === 1)) return 0;
   const room = workshopRoom(ctx, slot, good);
   if (room === 0) return 0;
   const left = room - underWayTo(ctx, slot, good);
+  if (producer === null) return left > 0 ? left : 0;
   // What is there and on the way, against the share of the room at which it asks.
   return (producer.inputRoom - left) * 100 <= producer.inputRoom * town.askAtPercent && left > 0 ? left : 0;
 }
@@ -470,6 +479,8 @@ export function readyToSend(ctx: SimContext, slot: number): boolean {
   const producer = kindOf(ctx.content, ctx.state.buildings, slot).producer;
   if (town === null || producer === null) return false;
   const held = unitsHeld(ctx, slot, recipeOf(ctx, slot, producer).output.good);
+  // What is left when its season is over goes as well.
+  if (held > 0 && restsForSeason(ctx, slot, producer)) return true;
   return held > 0 && held * 100 >= producer.outputRoom * town.sendAtPercent;
 }
 
@@ -489,9 +500,8 @@ function planDelivery(ctx: SimContext, owner: number, from: number, atHome: bool
   if (kindOf(ctx.content, ctx.state.buildings, owner).storage?.carters === 0) return planOffering(ctx, owner, from, start);
   /** The first good a workshop asks for that the yard holds, or -1. */
   const askedOf = (slot: number): number => {
-    const producer = kindOf(ctx.content, ctx.state.buildings, slot).producer;
-    if (producer === null) return -1;
-    const inputs = recipeOf(ctx, slot, producer).inputs;
+    const { producer, monument } = kindOf(ctx.content, ctx.state.buildings, slot);
+    const inputs = producer !== null ? recipeOf(ctx, slot, producer).inputs : monument !== null ? (stageOf(ctx, slot)?.materials ?? []) : [];
     for (let i = 0; i < inputs.length; i++) {
       const good = (inputs[i] as RecipeDef["output"]).good;
       if (unitsHeld(ctx, owner, good) > 0 && unitsAsked(ctx, slot, good) > 0) return good;
