@@ -18,8 +18,8 @@ the only thing the town can build *before* a bad year that works *in* it. Everyt
 
 | | Years | Minutes | What happens | What the player is busy with |
 |---|---|---|---|---|
-| 1. The low strip | 1 | 14 | Twelve families, a purse of 1,200. Two plots on the lowest band, baskets for the first rings | where the few good fields go; the first jetty beside them |
-| 2. The river's table | 2 to 3 | 20 | The plain is full after about ten plots. Growth has to eat fish | jetties along the bank; the hall and the reckoner; the first grove "for later" |
+| 1. The low strip | 1 | 14 | Twelve families, a purse of 1,600. Two plots on the lowest band, baskets for the first rings | where the few good fields go; the first jetty beside them |
+| 2. The river's table | 2 to 3 | 20 | The plain near the town is full after ten to fourteen plots. Growth has to eat fish | jetties along the bank; the hall and the reckoner; the first grove "for later" |
 | 3. The first thin year | 4 or 5 | 16 | The first Meagre flood. Upper plots bring half or less. The store shrinks for the first time | reading the store in months; buying from the neighbour; silt to fields or bricks |
 | 4. **The second empty year** | the year after | 18 | The Reading promises another; the neighbour can sell only half | stretching one store over two years: silt, dried fish, limits, fewer newcomers |
 | 5. The water comes back | +1 to +2 | 14 | Houses that fell climb again. Groves planted in phase 2 bear | filling the store higher than before; more jetties and groves |
@@ -62,7 +62,7 @@ the ordinary draw, never three.
 | | Does | Pays | Weak where |
 |---|---|---|---|
 | **Stores** | a third granary early, holds newcomers back in Dust | hands and time: about a year | grows late; wages of idle stores |
-| **Trades** | baskets and pots to the boats, grain from them | about 5 rings a unit | exactly in the second year, when half the grain is not there |
+| **Trades** | pots to the boats, grain from them | about 5 rings a unit | exactly in the second year, when half the grain is not there |
 | **Plants** | groves on the green edge from year 2, floors at the jetties | 50 rings and 3 hands a grove, two years of nothing | must begin before there is a reason to |
 
 None is enough alone at fifteen hundred people; any two are. The full sums are in `reasons.md`.
@@ -97,16 +97,17 @@ turn, and wins about year 13 or 14.
 **Real:** 1,500 residents; 200 in garden residences or better; the knot Year in Store; three knots of Memory. The lower valley takes a quarter
 of the tax, not two fifths. Nehiru, the Rememberer, comes with this mission: a store is a memory that can be eaten.
 
-**Trial, on today's core:** 1,500 residents; 200 in garden residences; **1,500 units of all food in the stores**. The last stands for the knot: it is the same
-sentence (a year's food for this many people), shown as a number the player can watch grow, and it cannot be met by one good harvest,
-because two granaries hold 1,200. The strand of the River stays in play beside it.
+**Trial, on today's core:** 900 residents; 100 in painted houses or better; **900 units of all food in the stores**. The last stands for the knot and says the
+same sentence with the first: for everybody who lives here, a year in the stores. The player can watch the number grow, and no single harvest meets it (the best of the
+settler's towns was about 540). The trial goals are lower than the real ones because the scripted settler, which has to prove them, can water only about 110 lots with its
+one row of streets; `reasons.md`, section 1. The table above describes the real mission.
 
 ## The map in words
 
-128 by 128. The river keeps to the western edge, shallow and slightly winding, ten tiles wide. Beside it runs a strip of plain sixteen tiles
+128 by 128. The river keeps to the western edge, shallow and slightly winding, ten tiles wide. Beside it runs a strip of plain seventeen tiles
 wide in broad low steps: the two lowest, a third of it, are wet in every year; the rest is a promise. At the outer edge of the plain, where in other towns the
-fields end, stand six dark pools of marsh with reeds, each touching dry ground: here is room for a silt yard and a reed camp side by side, and
+fields end, stand four dark pools of marsh with reeds, each touching dry ground: here is room for a silt yard and a reed camp side by side, and
 around them the ground water is near. So the green is *not* where the river is: seen from above there are two green lines with dry straw-coloured ground
 between them, one along the bank and one, broken into islands, at the town's feet. That second line is where groves stand. In the middle the
-river leans towards the town, the plain pinches to a few tiles, and the bank comes within reach: jetties, water carriers and boats belong there. Behind the town the ground
-climbs gently to dunes and a little chalk. The road comes in from the south and leaves to the north.
+river leans towards the town, the plain pinches to about five tiles, and the bank comes within reach: jetties, water carriers and boats belong there. Behind the town the ground
+climbs gently to dunes, with the clay in three small red spots just behind the homes. The road comes in from the south and leaves to the north.
