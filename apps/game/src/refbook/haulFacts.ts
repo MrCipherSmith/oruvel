@@ -8,6 +8,8 @@ import type { ContentDb, TextKey } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 import type { TextParams } from "@rc/ui";
 
+import { fullStoreAdvice } from "../guide/plenty";
+
 /** The causes of both answers without their prefix: "report.supply.apart" and "report.cart.apart" are "apart". */
 export type HaulFault = "noStore" | "storeNoRoad" | "storeNoWorkers" | "storeFull" | "far" | "flooded" | "apart";
 
@@ -63,9 +65,11 @@ export function haulWords(view: SimView, content: ContentDb, slot: number, side:
       : { fault, cause, help: { key: HELP.apart ?? "", params: { tiles: { key: "guide.span.tiles", count: gap.tiles } } }, place: { x: gap.x, y: gap.y, building: -1 } };
   }
   const help = HELP[fault];
+  // A town with far more grain than it can eat needs no new granary.
+  const helps = help === null ? null : fault === "storeFull" && side === "cart" ? fullStoreAdvice(view, content, help) : { key: help };
   // A new store is to stand by the plot or the stall it serves; a store that is at fault is itself the place.
   const atStore = store >= 0 && fault !== "far" && fault !== "flooded";
-  return { fault, cause, help: help === null ? null : { key: help }, place: placeOf(atStore ? store : slot) };
+  return { fault, cause, help: helps, place: placeOf(atStore ? store : slot) };
 }
 
 /**

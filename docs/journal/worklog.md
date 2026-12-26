@@ -508,3 +508,9 @@ This repository starts from one commit, so the earlier steps are listed here onc
   the boons of Ummelu and Kesti, silence, the knot *Heard* and the goal "a named knot tied", in rules, data and view; no page and no new save version. The settler
   plays a town without Keepers, with them and with neglected shrines (`keeper-ways`). The boons went up by half and the offering is gathered all year, both after measuring. With
   shrines a town is about level: 9% fewer rings, 4% more food, 8% fewer fields. Draft missions can have Keepers now. Missions 1 and 2 are unchanged.
+- The way out of debt in mission 2 is built on `feat/mission-2-way-out` (`D_mission_2_way_out`), after five towns had shown why it is hard. The guide asks for
+  the hall later, the first goods yard is lent, and guide, Herald and purse name the same nearest rings. The Herald warns before the purse runs dry, "all" in the
+  yearly order leaves the homes their share, and the page of the hands says how many more people the open places need. A script that does what the screen
+  says was never at the limit in careful play; a town that buys the hall in year 1 mostly comes back. Huts at 3 rings were measured and left out. One data row
+  and views changed: save version 17 stays, the golden replay keeps its hashes.
+- The work paused with everything pushed; `docs/journal/handoff.md` says where each branch stands and in which order to go on.

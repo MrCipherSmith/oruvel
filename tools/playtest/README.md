@@ -72,6 +72,34 @@ export default async (player) => {
 The tiles are examples on the map of mission 1 (96 by 96 tiles). After each script `do` prints the facts and the
 last errors of the log. If a script fails, it leaves a last screenshot, and the game stays open.
 
+## Fast: many months in a sitting
+
+```sh
+pnpm playtest open --name town-1 --query "new=1&mission=m02_clay_and_reed&fast=16"
+```
+
+With `fast=<n>` (1 to 64, only beside the `debug=1` the runner adds) the page lives n times as fast while the
+town runs. The rules do not know it: the same commands at the same ticks give the same hash. `fast=16` is the choice while
+you look at the town; `fast=64&draw=0` only waits, and draws the town when it stands. The reasons and the numbers are in
+D_fast_mode_for_tests. A fast page opens paused.
+
+Do not start and stop the clock by hand; say what to wait for:
+
+```js
+const report = await player.runUntil("decide");   // { why: "decide", what: "line:own.unpaid", tick, ... }
+```
+
+| Goal | The town stands still at |
+|---|---|
+| `"month"` | the next month |
+| `"payDay"` | the next settling of tax and wages (mission 2) |
+| `"herald"` | any new line of the Herald |
+| `"decide"` | a notice or warning, another step of the guide, a letter, a question, a caravan, or the end |
+| `"ticks"` | nothing else than the second argument |
+
+The second argument is the most ticks it may run, three months (2,880) unless told. Without `fast` the helper fails
+and says so.
+
 ## One script from start to end
 
 ```ts
@@ -110,6 +138,7 @@ the wrapper; then you must call `finish()`.
 | `openTitle()` | Opens the title screen (`title=1`, its picture still); from there `clickControl("titleContinue")` or `"titleNew"`, then `waitForGame()` |
 | `restartingPage(step, then?)` | For a step that makes the game start its page again (a save loaded, the quick load, the way to the title): takes it and waits for the town, or with `"title"` for the title |
 | `waitTicks(n)` | Waits by reading the tick; fails at once in a pause. 40 ticks are a day, 960 a month |
+| `runUntil(goal, atMostTicks?)` | Runs a fast page until something comes, then stands still. See "Fast" above |
 | `waitForAutosave()` | Waits for the turn of the month and the save that comes with it |
 | `shot(name, caption)` | Writes `NNN-name.png` and its caption line; returns the path |
 | `readControl(name)`, `screenText()` | The text on the screen; `readControl` is null when it is not there. Useful names: `hint`, `refusal`, `inspector`, `confirm`, `undo`, `notice`, `goalPopulation`, `goalBarley` |

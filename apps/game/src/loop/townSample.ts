@@ -19,7 +19,8 @@ import type {
 } from "@rc/ui";
 
 import { careCause, HEALTH_PARTS, healthHelp, moodHelp, partPoints, type CareLine } from "../refbook/careFacts";
-import { hallWithoutHands } from "../guide/idleHall";
+import { nearestRings } from "../guide/earnings";
+import { hallWithoutHands, reckonerMissing } from "../guide/idleHall";
 import type { GoodPicture } from "./cityReadings";
 import { createOverviewReader } from "./townOverview";
 import { createStoresReader, livedHomes } from "./townStores";
@@ -77,21 +78,27 @@ export function createTownReader({ view, content, mission, picture }: TownReader
     const faults: ReasonLine[] = [];
     const houses = cord.housesOn + cord.housesOff;
     if (now.hall === "none") faults.push({ key: "council.fault.noHall", params: { building: { key: nameOf(town.taxHall) } } });
+    const uncounted = reckonerMissing(view, content);
     const unmanned = hallWithoutHands(view, content);
-    if (unmanned !== null) faults.push({ key: "council.fault.hallNoHands", params: { building: { key: unmanned.building }, sector: { key: unmanned.sector } }, showMe: { page: "hands" } });
+    if (uncounted !== null) faults.push({ key: "council.fault.noReckoner", params: { building: { key: uncounted.building } } });
+    else if (unmanned !== null) faults.push({ key: "council.fault.hallNoHands", params: { building: { key: unmanned.building } }, showMe: { page: "hands" } });
     else if (now.hall === "idle") faults.push({ key: "council.fault.idleHall", params: { building: { key: nameOf(town.taxHall) } }, ...place(find((slot) => buildings.kind[slot] === town.taxHall)) });
     // Under the limit stands a purse for which the Council lent once more (`lentWhenNone`): a loan that the tax pays back, no fault.
     const lent = city.debtLimit - city.funds;
     const loan: ReasonLine | null = lent > 0 ? { key: "council.loan", params: { rings: { key: "ui.status.rings", count: lent } } } : null;
     if (now.wagesUnpaid && loan === null) faults.push({ key: "council.fault.unpaid", params: { rings: { key: "ui.status.rings", count: now.lastMonth?.wagesUnpaid ?? 0 }, mood: town.unpaidWagesMood } });
     if (month.wagesUnpaid > 0 && loan === null) faults.push({ key: "council.fault.short", params: { rings: { key: "ui.status.rings", count: month.wagesUnpaid } } });
-    if (works && cord.housesOff > 0) {
+    if (works && uncounted === null && cord.housesOff > 0) {
       faults.push({
         key: "council.fault.offCord", params: { houses: { key: "guide.span.houses", count: cord.housesOff }, all: houses },
         ...place(find((slot) => lived(slot) && buildings.serviceTicksLeft(slot, town.taxService) === 0)),
       });
     }
     const ledger = view.ledger();
+    // Where the nearest rings lie: said while the month loses some, or the purse is in debt.
+    const near = month.tax < month.wagesDue || city.funds < 0 ? nearestRings(view, content) : null;
+    const way: ReasonLine | null = near === null || near.id === "reckoner" ? null
+      : { key: near.key, params: near.params, ...(near.page !== undefined && near.page !== "treasury" ? { showMe: { page: near.page } } : place(near.slot)) };
     return {
       tax: month.tax, wages: month.wagesPaid, unpaid: month.wagesUnpaid, lastUnpaid: now.wagesUnpaid ? (now.lastMonth?.wagesUnpaid ?? 0) : 0,
       paysWages: now.paysWages, daysToMonthEnd: calendar.daysPerMonth - view.date().dayIndex,
@@ -108,7 +115,7 @@ export function createTownReader({ view, content, mission, picture }: TownReader
         return { rings, cost, mood: clampMood(others + city.moodTax + wageMood(step, month.tax)), short: cost > able(month.tax) };
       }),
       perHands: labour.wageWorkers,
-      faults, loan,
+      faults, loan, way,
       year: ledger.lines.filter((line) => line.thisYear !== 0).map((line) => ({ key: line.line, amount: line.thisYear })),
       yearTotal: ledger.thisYearTotal,
       byTier: now.byTier.map((row) => ({ tierKey: housing.tiers[row.tier]?.nameKey ?? "", houses: row.houses, rings: Math.floor(row.taxThousandths / PARTS) })),
@@ -134,8 +141,20 @@ export function createTownReader({ view, content, mission, picture }: TownReader
       if (sector < 0 || lacks.has(sector) || !stands(slot)) continue;
       if (buildings.switchedOff(slot) === "building" || (buildings.hasRoadAccess(slot) && buildings.workers(slot) < buildings.workersNeeded(slot))) lacks.set(sector, slot);
     }
+    // The town's own share of workers, not a rule of thumb: how many more people the open places want.
+    const { population, vacancy } = view.city();
+    const helps: ReasonLine[] = [];
+    if (now.manyOpenJobs && now.workforce > 0) {
+      const short = now.sectors.filter((row) => row.on && row.employed < row.jobs).sort((a, b) => b.jobs - b.employed - (a.jobs - a.employed)).map((row) => ({ key: labour.sectors[row.sector]?.nameKey ?? "" }));
+      const { hold } = view.arrivals();
+      helps.push(
+        { key: "council.hands.why", params: { nth: Math.round(population / now.workforce), people: population, hands: now.workforce, jobs: now.workforce + now.openJobs, more: Math.ceil((now.openJobs * population) / now.workforce) } },
+        ...(short.length === 0 ? [] : [{ key: short.length === 1 ? "council.hands.short.only" : "council.hands.short", params: { first: short[0] ?? "", second: short[1] ?? "" } }]),
+        { key: hold === "lowMood" || hold === "food" || hold === "water" ? "council.hands.why.hard" : vacancy > 0 ? "council.hands.why.coming" : "council.hands.why.homes", params: { places: vacancy } },
+      );
+    }
     return {
-      open: now.open, workforce: now.workforce, employed: now.employed, seasonal: now.seasonal, idle: now.unemployed, vacant: now.openJobs,
+      open: now.open, helps, workforce: now.workforce, employed: now.employed, seasonal: now.seasonal, idle: now.unemployed, vacant: now.openJobs,
       manyIdle: now.manyUnemployed, manyVacant: now.manyOpenJobs,
       sectors: now.sectors.map((row) => ({
         id: labour.sectors[row.sector]?.id ?? "", nameKey: labour.sectors[row.sector]?.nameKey ?? "", on: row.on, have: row.employed, need: row.jobs, needOff: row.jobsOff, buildings: row.buildings,
@@ -249,8 +268,8 @@ export function createTownReader({ view, content, mission, picture }: TownReader
     const categoryOf = (good: number): ContentDb["goods"][number]["category"] => content.goods[good]?.category ?? "food";
     const goods = now.goods.map((row) => row.good);
     const takes = (kind: ContentDb["buildings"][number] | undefined): boolean => goods.some((good) => kind?.storage?.accepts.includes(categoryOf(good)) === true);
-    const wares = now.goods.map(({ good, stored, ringsPerHundred }) => ({
-      good: content.goods[good]?.id ?? "", nameKey: content.goods[good]?.nameKey ?? "", picture: picture(content.goods[good]?.id ?? ""), rings: ringsPerHundred / 100, ready: stored,
+    const wares = now.goods.map(({ good, stored, ringsPerHundred, spare }) => ({
+      good: content.goods[good]?.id ?? "", nameKey: content.goods[good]?.nameKey ?? "", picture: picture(content.goods[good]?.id ?? ""), rings: ringsPerHundred / 100, ready: stored, spare,
     }));
     const cheapest = Math.min(...now.goods.map((row) => row.ringsPerHundred));
     const lastMonth = Math.floor(now.lastDay / calendar.daysPerMonth) % calendar.months.length;
@@ -259,13 +278,18 @@ export function createTownReader({ view, content, mission, picture }: TownReader
     const blocked: ReasonLine | null = !now.answered || view.mission.canSendOrder() === null ? null
       : yard < 0 ? { key: "council.order.noYard", params: { building: { key: content.buildings.find(takes)?.nameKey ?? "" } } }
         : { key: "council.order.empty", params: names, ...place(yard) };
+    // Why less than everything goes with the first button: the homes and a deed are served first.
+    const homes = now.goods.reduce((sum, row) => sum + Math.min(row.homes, row.stored), 0);
+    const deed = now.goods.find((row) => row.deed > 0 && row.stored > 0);
+    const kept: ReasonLine | null = now.spare.units >= now.ready.units ? null
+      : deed !== undefined ? { key: "council.order.kept.deed", params: { target: deed.deed, good: { key: content.goods[deed.good]?.nameKey ?? "" } } } : { key: "council.order.kept", params: { units: homes } };
     return {
       asked: now.asked, taken: now.answered ? now.taken : null, sent: now.sent, monthKey: calendar.months[lastMonth]?.nameKey ?? "", daysLeft: now.daysLeft, wares,
       offers: SHARES.map((share) => {
         const units = share === "all" ? now.asked : share === "half" ? now.half : 0;
         return { share, units, rings: Math.floor((units * cheapest) / 100) };
       }),
-      sendUnits: now.ready.units, sendRings: now.ready.rings, blocked,
+      sendUnits: now.spare.units, sendRings: now.spare.rings, allUnits: now.ready.units, allRings: now.ready.rings, kept, blocked,
     };
   };
 

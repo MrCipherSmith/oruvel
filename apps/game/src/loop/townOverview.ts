@@ -10,12 +10,13 @@ import type { AdviceFact, ContentDb, MissionSpec, TownSheetDef } from "@rc/conte
 import type { AnnalMonth, SimView } from "@rc/sim-core";
 import type { AdviceSample, FamiliesSample, GoalHoldSample, KnotSample, MoodReasonSample, ReasonLine, TextParams, TownOverviewSample, TownSample, TownYearRow } from "@rc/ui";
 
-import { hallWithoutHands } from "../guide/idleHall";
-import { stallGoods } from "../guide/townFacts";
+import { hallWithoutHands, reckonerMissing } from "../guide/idleHall";
+import { stallGoods, tenthsToHarvest } from "../guide/townFacts";
 import { moodParts } from "../refbook/careFacts";
 import { storedUnits } from "./cityReadings";
 import { highestTier } from "./goodChain";
-import { lastHarvests, tenthsToHarvest, type Home } from "./townStores";
+import { tierHold } from "./tierHold";
+import { lastHarvests, type Home } from "./townStores";
 
 export interface OverviewReaderOptions {
   readonly view: SimView;
@@ -58,7 +59,7 @@ export function createOverviewReader({ view, content, mission, tuning }: Overvie
       // Said in whole months, and never as none: half a month short is "about one".
       foodShortTenths: { value: short, params: { months: months(Math.max(1, Math.round(short / 10))) } },
       wagesMissing: { value: missing, params: { rings: { key: "ui.status.rings", count: missing } } },
-      hallIdle: { value: hallWithoutHands(view, content) !== null || view.treasury()?.hall === "idle" ? 1 : 0 },
+      hallIdle: { value: reckonerMissing(view, content) !== null || hallWithoutHands(view, content) !== null || view.treasury()?.hall === "idle" ? 1 : 0 },
       unhappyMonths: { value: troubled?.discontentMonths ?? 0, params: { mood: view.city().mood } },
       sickHomes: { value: care?.sick ?? 0 },
       healthLowMonths: { value: troubled?.health.lowMonths ?? 0, params: { score: care?.score ?? 0 } },
@@ -83,33 +84,6 @@ export function createOverviewReader({ view, content, mission, tuning }: Overvie
     }).slice(0, tuning.adviceMost);
   };
 
-  /** What most homes under a step of housing lack for the next one. */
-  const tierHold = (tier: number, homes: readonly Home[]): ReasonLine | null => {
-    const counts = new Map<string, { homes: number; line: (homes: number) => ReasonLine }>();
-    const note = (id: string, line: (homes: number) => ReasonLine): void => {
-      const known = counts.get(id);
-      if (known === undefined) counts.set(id, { homes: 1, line });
-      else known.homes += 1;
-    };
-    for (const { slot, house } of homes) {
-      if (house.tier >= tier || house.tier >= highest) continue;
-      if (house.riseHold === "tax") note("tax", () => ({ key: "council.hold.tax", showMe: { page: "treasury" } }));
-      else if (house.riseHold === "months") note("months", (count) => ({ key: "council.hold.months", params: { homes: count } }));
-      // The first need that is not met, in the core's own order: one word for every home.
-      const need = [...house.needs, ...(house.nextNeeds ?? [])].find((line) => !line.met);
-      if (need === undefined || house.riseHold === "tax" || house.riseHold === "months") continue;
-      const what = need.need === "need.good" ? content.goods[need.good]?.nameKey : need.need === "need.service" ? content.services[need.service]?.nameKey : undefined;
-      const place = { select: { kind: "building" as const, id: view.buildings.idAt(slot) } };
-      note(`${need.need} ${what ?? ""}`, (count) => ({
-        key: "council.hold.need", params: { homes: count, what: { key: what ?? need.need } },
-        showMe: need.need === "need.good" || need.need === "need.food" ? { page: "stores" } : place,
-      }));
-    }
-    let most: { homes: number; line: (homes: number) => ReasonLine } | null = null;
-    for (const entry of counts.values()) if (most === null || entry.homes > most.homes) most = entry;
-    return most === null ? null : most.line(most.homes);
-  };
-
   const knotHold = (knot: KnotSample | undefined): ReasonLine | null =>
     knot === undefined ? null : { key: knot.state === "tying" ? "council.hold.knot.tying" : "council.hold.knot", params: { knot: { key: knot.nameKey } }, showMe: { page: "crown" } };
 
@@ -120,7 +94,7 @@ export function createOverviewReader({ view, content, mission, tuning }: Overvie
       const said = (line: ReasonLine | null): GoalHoldSample[] => (line === null ? [] : [{ goal: id, line }]);
       switch (goal.kind) {
         case "housing_tier":
-          return said(tierHold(goal.tier, homes));
+          return said(tierHold(view, content, goal.tier, homes, highest));
         case "strand": {
           const strand = pages.crown?.strands.find((one) => one.id === content.strands?.strands[goal.strand]?.id);
           const loose = strand?.knots.filter((knot) => knot.state !== "tied") ?? [];

@@ -145,7 +145,7 @@ describe("caravans and guests", () => {
     standing(town);
     expect(town.view.mission.visitors()).toBeNull();
     expect(town.view.mission.caller()).toBe(DROVER);
-    expect(town.view.mission.callers()).toEqual([{ walkerKind: DROVER, months: [MONTHS.indexOf("stalk")] }]);
+    expect(town.view.mission.callers()).toEqual([{ walkerKind: DROVER, months: [MONTHS.indexOf("stalk")], buys: [expect.any(Number)] }]);
     expect(town.order({ kind: "tradeWithVisitors", sell: [{ good: "barley", units: 1 }], buy: [] })).toEqual(["reject.visitors.none"]);
   });
 });

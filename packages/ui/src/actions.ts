@@ -153,9 +153,11 @@ export function answerOrder(answer: OrderShare): void {
   }
   enqueueCommand({ kind: "answerWareOrder", answer });
 }
-/** Sends whatever lies ready for the order, of every ware. */
-export function sendOrder(): void {
-  enqueueCommand({ kind: "sendWareOrder", good: "", units: 0 });
+/** Sends what the homes and a deed do not wait for, ware by ware; with `everything` whatever lies ready. */
+export function sendOrder(everything = false): void {
+  const order = town.value?.order ?? null;
+  if (everything || order === null || order.sendUnits >= order.allUnits) enqueueCommand({ kind: "sendWareOrder", good: "", units: 0 });
+  else for (const ware of order.wares) if (ware.spare > 0) enqueueCommand({ kind: "sendWareOrder", good: ware.good, units: ware.spare });
 }
 
 /** A good of the stores' page: the sheet goes, and the map shows who makes it, keeps it, uses it and waits for it (ChainBar.tsx). */

@@ -58,7 +58,10 @@ Herald. They decide when something is said, never what happens in the town.
 |---|---|
 | people one field of 4 by 4 feeds, for the guide and the Herald: 55 (`FIELD_FEEDS`, `apps/game/src/guide/townSteps.ts`) | a fair year gives about 67 units on 16 tiles and a person eats one a year; one flood in five is low and gives about half. With 55 a town of 600 is asked for eleven; the texts say ten to twelve, from 60 and 50 people a field |
 | the Herald speaks of too few fields from 40 residents (`fieldsFromResidents`) | the first two fields feed that many, and the next harvest is still ahead: the word comes a year before the bread is short |
-| the Herald speaks of a missing hall from 60 residents (`noHallFromResidents`) | the hall costs 300 rings and shelters pay nothing: earlier the advice could not be followed |
+| the Herald and the guide speak of a missing hall from 100 residents, or once the Council has paid for the first baskets (`HALL_FROM_PEOPLE`, `noHallFromResidents`; 60 before) | hall and reckoner cost 370 rings and their crews eat the tax of about 60 people in huts; told at 60, the advice put towns into debt for years (`docs/playtest/mission-2-round-2-difficulty.md`, section 9) |
+| the Herald speaks of a purse that runs dry from 10 months before (`deficitMonths`) | one year: hall and reckoner pay back in two years, so a later word comes too late, and an earlier one would stand from the first day of every town |
+| the only granary may rest from 3 months of bread in the stalls on, and is to be woken below 2; only in debt and below 100 residents (`STALL_FULL`, `STALL_LOW`, `REST_BELOW_PEOPLE`, `apps/game/src/guide/earnings.ts`) | bringing the ware to the yard takes about a month. A larger town has hands for all by the order alone; one of 155 people whose granary was forgotten emptied in three years |
+| grain is plenty when it feeds everybody until the next harvest and a year beyond (`plentyMonths`, `apps/game/src/guide/plenty.ts`) | such a town has its bread though a harvest fails. With half a year a town of sixty was told to rest its plots a month before the harvest and went hungry |
 | the Herald speaks of a tax that lets no house rise after 48 days (`taxHoldsDays`) | two months: a month of high tax to fill the purse is a choice, and the lever says its price |
 
 ## Wear, health and discontent (`risk-2.json`, D_m2_risks)

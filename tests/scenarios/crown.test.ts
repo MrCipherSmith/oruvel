@@ -141,8 +141,8 @@ describe("Naveth's order (task 3.6)", () => {
     expect(ordered.eventsOf("wareOrderAsked")).toEqual([{ kind: "wareOrderAsked", asked: 40, lastDay: LAST_DAY, tick: TICKS_PER_YEAR }]);
     expect(content2.calendar.months[9]?.id).toBe("dust");
     expect(open(ordered)).toEqual({
-      asked: 40, sent: 0, lastDay: LAST_DAY, answered: false, taken: 0, daysLeft: 240, rings: 0, next: 40, half: 20, ready: { units: 0, rings: 0 },
-      goods: [{ good: goodOf("baskets"), stored: 400, ringsPerHundred: 800 }, { good: goodOf("pottery"), stored: 0, ringsPerHundred: 960 }].sort((a, b) => a.good - b.good),
+      asked: 40, sent: 0, lastDay: LAST_DAY, answered: false, taken: 0, daysLeft: 240, rings: 0, next: 40, half: 20, ready: { units: 0, rings: 0 }, spare: { units: 0, rings: 0 },
+      goods: [{ good: goodOf("baskets"), stored: 400, ringsPerHundred: 800, homes: 0, deed: 0, spare: 0 }, { good: goodOf("pottery"), stored: 0, ringsPerHundred: 960, homes: 0, deed: 0, spare: 0 }].sort((a, b) => a.good - b.good),
     });
     const first = purseTown();
     first.run(TICKS_PER_YEAR - monthStart("mudfoot"));

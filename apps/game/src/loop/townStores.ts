@@ -15,7 +15,7 @@ import type { ContentDb, MissionSpec, TownSheetDef } from "@rc/content";
 import { RUIN_RUBBLE, type AnnalMonth, type GoodFlowAnswer, type HouseAnswer, type SimView } from "@rc/sim-core";
 import type { FoodOutlookSample, GoodRowSample, ReasonLine, StoresSample } from "@rc/ui";
 
-import { stallGoods } from "../guide/townFacts";
+import { stallGoods, tenthsToHarvest } from "../guide/townFacts";
 import { fieldFeeds } from "../guide/townSteps";
 import type { GoodPicture } from "./cityReadings";
 import { highestTier, homeRole, makesGood, sellsGood, storesGood, usesGood } from "./goodChain";
@@ -60,17 +60,6 @@ export function lastHarvests(annals: readonly AnnalMonth[], monthsPerYear: numbe
   };
   const newest = cut(yearIndex) === null ? yearIndex - 1 : yearIndex;
   return { last: cut(newest), before: cut(newest - 1) };
-}
-
-/** Tenths of a month until the first day of the harvest month; 0 during it. */
-export function tenthsToHarvest(content: ContentDb, date: { readonly monthIndex: number; readonly dayIndex: number }): number | null {
-  const plot = content.buildings.find((kind) => kind.plot !== null)?.plot;
-  if (plot == null) return null;
-  const { months, daysPerMonth } = content.calendar;
-  if (date.monthIndex === plot.harvestMonth) return 0;
-  const whole = (plot.harvestMonth - date.monthIndex + months.length) % months.length;
-  // Rounded up: a harvest is never called nearer than it is.
-  return Math.ceil(((whole * daysPerMonth - date.dayIndex) * 10) / daysPerMonth);
 }
 
 export function createStoresReader({ view, content, mission, picture, tuning }: StoresReaderOptions): (homes?: readonly Home[]) => StoresSample {

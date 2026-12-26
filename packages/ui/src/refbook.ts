@@ -185,7 +185,7 @@ export function heraldPage(topic: string): CouncilPage | null {
   if (!topic.startsWith("own.")) return null;
   if (topic.startsWith("own.order")) return "order";
   if (topic.startsWith("own.knot")) return "crown";
-  return topic === "own.unpaid" || topic === "own.taxHolds" ? "treasury" : topic === "own.idle" || topic === "own.idleHall" ? "hands" : topic === "own.fields" ? "stores" : null;
+  return topic === "own.unpaid" || topic === "own.deficit" || topic === "own.noReckoner" || topic === "own.taxHolds" ? "treasury" : topic === "own.idle" || topic === "own.idleHall" ? "hands" : topic === "own.fields" ? "stores" : null;
 }
 
 /** The sign over buildings that goes with a Herald line, by its topic; null for a line about something else. */

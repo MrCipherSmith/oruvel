@@ -6,7 +6,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import type { MouseButton, Page } from "./browser.js";
-import { clockExpression, factsExpression, factsLine, tilePointExpression, toFacts, type Clock, type Facts } from "./facts.js";
+import {
+  clockExpression, factsExpression, factsLine, runUntilExpression, tilePointExpression, toFacts, type Clock, type Facts, type RunGoal, type RunReport,
+} from "./facts.js";
 import { shotLines, stepLine, type Recorder } from "./record.js";
 import { CONTROLS, MAP_SURFACE, TOOLS, cardSelector, categorySelector, testIdSelector, type ControlName, type ToolName } from "./uiContract.js";
 
@@ -320,6 +322,20 @@ export class Player {
       }
       await sleep(100);
     }
+  }
+
+  /**
+   * Lets the town run fast until something comes, and has it stand still then (address: `fast=16`).
+   * "month", "payDay", "herald" (any new line), "decide" (a notice or warning, another step of the guide, a
+   * letter, a question, a caravan) or "ticks". Runs `atMostTicks` at most: three months unless told.
+   */
+  async runUntil(goal: RunGoal, atMostTicks = 2880): Promise<RunReport> {
+    await this.note(`runUntil ${goal}, ${String(atMostTicks)} ticks at most`);
+    const report = (await this.page.evaluate(runUntilExpression(goal, atMostTicks))) as RunReport | null;
+    if (report === null) throw new Error("runUntil needs the fast page: open the address with debug=1&fast=16.");
+    await this.settle();
+    await this.note(`stood still at ${String(report.tick)}: ${report.why}${report.what === null ? "" : ` (${report.what})`}, after ${String(report.realMs)} ms`);
+    return report;
   }
 
   /**

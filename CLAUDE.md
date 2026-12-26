@@ -46,6 +46,8 @@ An original real-time 3D river-valley city-building game. Planning documents liv
 
 - `docs/journal/status.md` says where the work stands: the lines in progress, their branches,
   what is left, what waits for the owner, and how to pick the work up. Read it first.
+- `docs/journal/handoff.md`, while it exists, says where the last person stopped and in which order
+  to go on. Read it right after `status.md`.
 - `docs/journal/worklog.md` is the dated history. Add an entry and bring `status.md` up to
   date whenever a line of work is merged, started, stopped or changes direction.
 - Push unfinished topic branches (a branch without a pull request starts no checks), so that

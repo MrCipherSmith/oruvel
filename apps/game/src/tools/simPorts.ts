@@ -382,6 +382,14 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       ? { key: "ui.hint.lot.noWell", params: { reach }, warn: true }
       : { key: "ui.hint.lot.noWell.some", params: { count: beyond, total: preview.pieces.length, reach }, warn: true }];
   };
+  /** In a town that pays wages: what the crew of the building in hand will cost every month. The price is paid once, this never ends. */
+  const crewLines = (id: string): FloodLine[] => {
+    const purse = view.treasury();
+    const workers = content.buildings.find((kind) => kind.id === id)?.workers ?? 0;
+    if (purse === null || !purse.paysWages || workers === 0) return [];
+    const pay = Math.ceil((workers * (content.labour.wageSteps[purse.wageStep] ?? 0)) / content.labour.wageWorkers);
+    return [{ key: "ui.hint.crew", params: { workers, rings: { key: "ui.status.rings", count: pay } }, warn: false }];
+  };
   let reachKey = "";
   const updateReach = (): void => {
     if (options.onReach === undefined) return;
@@ -511,13 +519,14 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       const rect = preview !== null && preview.tool === "plot" && preview.valid && plotKind(preview.id) ? preview.pieces[0] : undefined;
       const spoils = content !== undefined && preview !== null && preview.valid && preview.tool === "building" && preview.pieces[0] !== undefined ? neighbourLines(view, content, preview.id, preview.pieces[0]) : [];
       const lots = preview !== null && preview.valid && (preview.tool === "lots" || preview.tool === "building") && houseKind(preview.id) ? lotLines(preview) : [];
+      const crew = preview !== null && preview.valid && preview.tool === "building" ? crewLines(preview.id) : [];
       bridge.setHint(hintOf(preview, ghostAt, content, {
         // A loan beyond the limit (`lentWhenNone`) is told as one: what is left is counted to the town's own limit.
         purse: hasPurse ? { funds: view.funds, debtLimit: Math.max(view.funds - view.spendable(inHand.kind === "road" ? null : inHand.id), view.city().debtLimit) } : null,
         ...(preview === null || preview.valid || marks === null ? {} : { where: whereMarks(preview.pieces[0]) }),
         ...(preview?.tool !== "building" || preview.pieces[0] === undefined || options.tileToClient === undefined ? {} : { beside: outlineSides(preview.pieces[0], options.tileToClient) }),
         ...(rect === undefined
-          ? lots.length + spoils.length === 0 ? {} : { ground: [...lots, ...spoils] }
+          ? lots.length + spoils.length + crew.length === 0 ? {} : { ground: [...lots, ...spoils, ...crew] }
           : { ground: floodOutlook.ghostLines(rect, view.plotGround(preview?.id ?? "", rect.x, rect.y, rect.x + rect.w - 1, rect.y + rect.h - 1)) }),
       }));
       updateReach();

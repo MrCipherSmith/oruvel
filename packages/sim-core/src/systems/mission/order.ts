@@ -109,9 +109,14 @@ export function orderAfter(state: SimState): number {
   return sent < least ? least : sent;
 }
 
+/** Whole rings in the worth of what was sent. */
+export function ringsOf(value: number): number {
+  return (value / RING_PARTS) | 0;
+}
+
 /** Rings the open order has brought so far. */
 export function orderRings(state: SimState): number {
-  return (state.orderValue / RING_PARTS) | 0;
+  return ringsOf(state.orderValue);
 }
 
 /** Hundredths of a ring paid for one unit of a good. */

@@ -23,7 +23,7 @@ export type {
 } from "./view";
 export type {
   FamilyWaveAnswer, GoodFlowAnswer, GoodPolicyAnswer, KnotAnswer, LabourAnswer, MonthMoneyAnswer, ProducerAnswer, ProducerIdle, ProducerStock, RiseHold,
-  SectorAnswer, StampAnswer, StrandAnswer, TierTaxAnswer, TreasuryAnswer, WareOrderAnswer,
+  SectorAnswer, StampAnswer, StrandAnswer, TierTaxAnswer, TreasuryAnswer, WareOrderAnswer, WareOrderGood,
 } from "./town";
 export { CARE_KINDS } from "./care";
 export type { CareAnswer, CareKind, CareYear, CoverAnswer, HealthAnswer } from "./care";

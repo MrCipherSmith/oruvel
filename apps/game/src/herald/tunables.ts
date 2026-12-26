@@ -6,6 +6,8 @@
 
 import { loadMessages } from "@rc/content";
 
+import { HALL_FROM_PEOPLE } from "../guide/townSteps";
+
 const MESSAGES = loadMessages();
 
 export interface HeraldTunables {
@@ -87,6 +89,8 @@ export interface WatchTunables {
 
   /** Percent of the lived-in houses off the reckoner's cord above which the Herald says so. */
   readonly offCordPercent: number;
+  /** Months the purse still lasts, from which on a town that loses rings month by month is told so. */
+  readonly deficitMonths: number;
   /** Residents from which the missing hall is told; one that stands idle is told at once. */
   readonly noHallFromResidents: number;
   /** Residents from which too few fields are told. */
@@ -120,9 +124,12 @@ export const WATCH_TUNABLES: WatchTunables = {
   // A new street stands off the cord until the reckoner's next round (19 days): a quarter of
   // the town is more than one new street in a town of any size, and is worth a card.
   offCordPercent: 25,
-  // The hall costs 300 rings and shelters pay nothing: before sixty people live there, the first
-  // of them in huts, the advice could not be followed and would gather nothing.
-  noHallFromResidents: 60,
+  // As the guide counts (townSteps.ts): hall and reckoner cost 370 rings and bring a town of sixty 12 a month,
+  // which their own crews eat; told at sixty, the advice put towns into debt for years.
+  noHallFromResidents: HALL_FROM_PEOPLE,
+  // A year. A card that comes later than that names a purse nobody can fill in time (hall and reckoner
+  // pay back in two years), one that comes earlier would stand from the first day of every town.
+  deficitMonths: 10,
   // Ten families: the first two fields feed them, and the second harvest is still ahead, so the
   // word comes a year before the bread is short.
   fieldsFromResidents: 40,

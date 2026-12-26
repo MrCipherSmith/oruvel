@@ -374,6 +374,22 @@ describe("a purse that cannot pay the wages", () => {
   });
 });
 
+describe("the way out of an empty purse (D_mission_2_way_out)", () => {
+  it("stands on the purse's page, and the page of the hands says why they are missing", () => {
+    const base = mockTown({});
+    if (base.treasury === null || base.hands === null) throw new Error("the mock town has both pages");
+    show(mockTown({
+      treasury: { ...base.treasury, way: { key: "earn.off", params: { sector: { key: "labour.sector.workshops.name" } }, showMe: { page: "hands" } } },
+      hands: { ...base.hands, manyVacant: true, helps: [{ key: "council.hands.why", params: { nth: 3, people: 260, hands: 80, jobs: 112, more: 104 } }] },
+    }));
+    click("town-treasury");
+    expect(text(id("council-way"))).toContain("Руки");
+    click("council-tab-hands");
+    expect(text(id("council-hands-help"))).toContain("104");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+});
+
 describe("Naveth's order", () => {
   it("gives three answers while it is asked, and sends what is ready once it is taken on", () => {
     show(mockTown({ order: mockOrder() }));
@@ -389,6 +405,20 @@ describe("Naveth's order", () => {
     expect(text('[data-fact="asked"]')).toContain("10/ 30");
     click("order-send");
     expect(bridge.commands).toEqual([{ kind: "answerWareOrder", answer: "half" }, { kind: "sendWareOrder", good: "", units: 0 }]);
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("leaves the homes what they wait for, says so, and still sends all when asked to (D_mission_2_way_out)", () => {
+    const wares = [
+      { good: "baskets", nameKey: "good.baskets.name", picture: null, rings: 6.4, ready: 20, spare: 14 },
+      { good: "pottery", nameKey: "good.pottery.name", picture: null, rings: 8, ready: 4, spare: 0 },
+    ];
+    show(mockTown({ order: mockOrder({ taken: 60, wares, sendUnits: 14, sendRings: 89, allUnits: 24, allRings: 160, kept: { key: "council.order.kept", params: { units: 10 } } }) }));
+    click("town-order");
+    expect(text(id("order-kept"))).toContain("10");
+    click("order-send");
+    click("order-send-all");
+    expect(bridge.commands).toEqual([{ kind: "sendWareOrder", good: "baskets", units: 14 }, { kind: "sendWareOrder", good: "", units: 0 }]);
     expect(takeMissingKeys()).toEqual([]);
   });
 

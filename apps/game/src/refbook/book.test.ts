@@ -24,7 +24,7 @@ const bookOf = (data: ContentDb = content, task: MissionSpec = mission): BookSam
 
 /** The terms of a town on which these caravans call. */
 const callersOf = (kinds: readonly string[]): PurseTerms =>
-  ({ ...termsOf(mission, content.economy), callers: kinds.map((id) => ({ walkerKind: content.walkers.kinds.findIndex((kind) => kind.id === id), months: [] })) });
+  ({ ...termsOf(mission, content.economy), callers: kinds.map((id) => ({ walkerKind: content.walkers.kinds.findIndex((kind) => kind.id === id), months: [], buys: [] })) });
 
 /** Sets every line of a book in words, in one language; `missing` collects keys the catalogue lacks. */
 function words(book: BookSample, language: "ru" | "en", missing: string[] = []): Map<string, string> {

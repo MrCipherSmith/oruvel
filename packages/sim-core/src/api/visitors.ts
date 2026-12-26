@@ -3,7 +3,7 @@ import type { SimContext } from "../kernel/state";
 import { dayOfTick } from "../systems/city/rules";
 import type { VisitorOffer } from "../systems/mission/deal";
 import { peopleNow } from "../systems/mission/guest-state";
-import { TERM_WALKER, VISIT_COMING, VISIT_LEAVING, VISIT_STANDING, callerNow, treatMoodOf } from "../systems/mission/visitor-state";
+import { BUY_FIELDS, TERM_WALKER, VISIT_COMING, VISIT_LEAVING, VISIT_STANDING, callerNow, treatMoodOf } from "../systems/mission/visitor-state";
 import { offerOf } from "../systems/mission/visitors";
 
 export interface VisitorsAnswer {
@@ -23,6 +23,8 @@ export interface VisitorsAnswer {
 export interface CallerAnswer {
   readonly walkerKind: number;
   readonly months: readonly number[];
+  /** Goods they buy, as indices into ContentDb.goods. */
+  readonly buys: readonly number[];
 }
 
 export interface TreatAnswer {
@@ -58,7 +60,9 @@ export function callerKind(ctx: SimContext): number {
 
 /** The caravans that call on this town, by the town's own terms; guests from far lands are not among them. */
 export function callerAnswers(ctx: SimContext): CallerAnswer[] {
-  return ctx.state.visitors.callers.filter(({ months }) => months.length > 0).map(({ terms, months }) => ({ walkerKind: terms[TERM_WALKER] as number, months: Array.from(months) }));
+  return ctx.state.visitors.callers.filter(({ months }) => months.length > 0).map(({ terms, months, buys }) => ({
+    walkerKind: terms[TERM_WALKER] as number, months: Array.from(months), buys: Array.from(buys).filter((_, k) => k % BUY_FIELDS === 0),
+  }));
 }
 
 export function treatAnswer(ctx: SimContext): TreatAnswer | null {

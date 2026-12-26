@@ -23,8 +23,9 @@ import { stampAt, stampOf } from "../systems/desirability/desirability";
 import { knotStand } from "../systems/mission/knots";
 import type { KnotHold } from "../systems/mission/knots";
 import { MISSION_LOST, MISSION_MOVED_ON, knotsTiedOn, unitsInStores } from "../systems/mission/mission";
-import { ORDER_NONE, ORDER_TAKEN, halfOfOrder, orderAfter, orderPrice, orderRings, sendingNow } from "../systems/mission/order";
+import { ORDER_NONE, ORDER_TAKEN, halfOfOrder, orderAfter, orderPrice, orderRings, ringsOf, sendingNow } from "../systems/mission/order";
 import { newcomersStayAway } from "../systems/mission/trouble";
+import { homesLack, isCarried, wantedByGoals } from "../systems/mission/visitors";
 import { WAVE_ANNOUNCED } from "../systems/mission/wave";
 import { cordTicksLeft, hallState, houseTaxParts, monthSum, paysItsWay } from "../systems/economy/month";
 import type { HallState } from "../systems/economy/month";
@@ -224,7 +225,7 @@ export interface WareOrderAnswer {
   /** Days left, today counted. */
   readonly daysLeft: number;
   /** Units in the stores that could go out now, good by good, and what one hundred of each bring in rings. */
-  readonly goods: readonly { readonly good: number; readonly stored: number; readonly ringsPerHundred: number }[];
+  readonly goods: readonly WareOrderGood[];
   /** Rings it has brought so far. */
   readonly rings: number;
   /** What Naveth asks for next if it ended now. */
@@ -232,6 +233,26 @@ export interface WareOrderAnswer {
   /** Units the answer "half" takes on; and what sending everything that is ready would send and bring now. */
   readonly half: number;
   readonly ready: { readonly units: number; readonly rings: number };
+  /**
+   * What could go now without taking it from the homes or from a deed the Council still pays for
+   * (D_mission_2_way_out): the sum of the goods' `spare`, and what it would bring.
+   */
+  readonly spare: { readonly units: number; readonly rings: number };
+}
+
+/** One of the goods that fill an order. */
+export interface WareOrderGood {
+  /** Index into ContentDb.goods. */
+  readonly good: number;
+  /** Units in the stores that could go out now. */
+  readonly stored: number;
+  readonly ringsPerHundred: number;
+  /** Units the homes that use it lack until their larders are full; 0 where no court brings it to them, and while the purse is in debt: rings come first then. */
+  readonly homes: number;
+  /** Units a deed the Council still pays for, or a goal still to be reached, asks to have in store. */
+  readonly deed: number;
+  /** Units of it that could go now and leave both alone, no more than is owed with the goods before it. */
+  readonly spare: number;
 }
 
 /** Families who will come together (line 3). */
@@ -427,9 +448,21 @@ export function strandAnswers(ctx: SimContext): StrandAnswer[] {
 export function wareOrderAnswer(ctx: SimContext): WareOrderAnswer | null {
   const { state, content } = ctx;
   if (state.orderStage === ORDER_NONE || state.missionStatus === MISSION_LOST || state.missionStatus === MISSION_MOVED_ON) return null;
-  const goods: WareOrderAnswer["goods"][number][] = [];
+  const goods: WareOrderGood[] = [];
+  let owed = state.orderStage === ORDER_TAKEN ? state.orderTaken - state.orderSent : 0;
+  let units = 0;
+  let value = state.orderValue;
   for (let good = 0; good < content.goods.length; good++) {
-    if (state.orderGoods[good] === 1) goods.push({ good, stored: unitsInStores(ctx, good), ringsPerHundred: orderPrice(ctx, good) });
+    if (state.orderGoods[good] !== 1) continue;
+    const stored = unitsInStores(ctx, good);
+    const homes = state.funds >= 0 && isCarried(ctx, good) ? homesLack(ctx, good) : 0;
+    const deed = wantedByGoals(ctx, good);
+    const left = stored - homes - deed;
+    const spare = left <= 0 ? 0 : left < owed ? left : owed;
+    owed -= spare;
+    units += spare;
+    value += spare * orderPrice(ctx, good);
+    goods.push({ good, stored, ringsPerHundred: orderPrice(ctx, good), homes, deed, spare });
   }
   return {
     asked: state.orderAsked, sent: state.orderSent, lastDay: state.orderLastDay,
@@ -437,6 +470,7 @@ export function wareOrderAnswer(ctx: SimContext): WareOrderAnswer | null {
     daysLeft: state.orderLastDay - dayOfTick(content, state.tick) + 1,
     goods, rings: orderRings(state), next: orderAfter(state),
     half: halfOfOrder(state.orderAsked), ready: sendingNow(ctx),
+    spare: { units, rings: ringsOf(value) - orderRings(state) },
   };
 }
 
