@@ -1,4 +1,5 @@
 {
+ "_note": "Four exchange yards that turn tools into what the valley sells: a stand-in for the river route, taken out when routes exist. granite_quarry takes one tool for every two blocks: a stand-in for the yearly upkeep of a quarry (core-needs.md, 2). Reasons for each number in reasons.md.",
  "buildings": [
   {
    "id": "lentil_landing",
@@ -237,5 +238,9 @@
    "buildings/healing_house_working"
   ]
  },
- "accepted": {}
+ "accepted": {
+  "A7": "the idea of the mission: the fields feed half of the town, the rest comes from the caravan, the lentil yard and the jetty, which this line does not count",
+  "B6": "the oil press works sesame that comes from the exchange yard for tools; this line knows only what the ground gives. Baskets and pottery are covered by the plan",
+  "TIERS": "name cords need blue stone, which comes by trade alone: the exchange yard gives it in the draft, the routes in the real mission"
+ }
 }

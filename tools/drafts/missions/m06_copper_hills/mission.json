@@ -1,5 +1,5 @@
 {
-  "_note": "STARTING POINT, not a proposal: mission 2's file with this mission's size, kinds, crops, tiers and trial goals, so that the frame compiles on the first day. Every number is to be thought through and given a reason in reasons.md. The trial goals are those the core can check today; the mission's real goals stand in BRIEF.md and belong in design.md.",
+  "_note": "Mission 6, 'The Copper Hills', as it can be played on today's core. Every number has its line in reasons.md; the real goals (Sun Needle, Hearth 4, Many Crafts, 100 residents in tier 8) stand in design.md. The trial goals ask for the same things in what the core can check: 20 granite blocks and 15 tools are what the Needle takes; 300 lentils in store are the four months of the closed river for 650 people, with a month to spare; the two knots of the River strand are the proof that the town lives by its hands.",
   "id": "m06_copper_hills",
   "order": 6,
   "townKey": "mission.m06_copper_hills.town",
@@ -173,25 +173,35 @@
       "atLeast": 20
     },
     {
+      "kind": "stock",
+      "good": "lentils",
+      "atLeast": 300
+    },
+    {
       "kind": "strand",
       "strand": "hearth",
+      "atLeast": 2
+    },
+    {
+      "kind": "strand",
+      "strand": "river",
       "atLeast": 2
     }
   ],
   "yearLimit": null,
   "referencePlan": {
     "housing": {
-      "lots": 52,
-      "tier": "brick_cottage",
+      "lots": 54,
+      "tier": "courtyard_house",
       "better": {
-        "lots": 11,
-        "tier": "courtyard_house"
+        "lots": 6,
+        "tier": "painted_house"
       }
     },
     "plots": [
       {
         "building": "flood_plot",
-        "count": 10,
+        "count": 5,
         "w": 4,
         "h": 4,
         "crop": "barley"
@@ -208,27 +218,35 @@
       },
       {
         "building": "trading_court",
-        "count": 2
+        "count": 1
       },
       {
         "building": "watch_post",
-        "count": 4
+        "count": 2
       },
       {
         "building": "well",
-        "count": 6
+        "count": 7
       },
       {
         "building": "carrier_station",
-        "count": 2
-      },
-      {
-        "building": "healer_hut",
         "count": 3
       },
       {
-        "building": "mender_yard",
+        "building": "healer_hut",
         "count": 2
+      },
+      {
+        "building": "mender_yard",
+        "count": 1
+      },
+      {
+        "building": "copper_diggings",
+        "count": 1
+      },
+      {
+        "building": "coppersmith",
+        "count": 1
       },
       {
         "building": "reed_camp",
@@ -240,15 +258,15 @@
       },
       {
         "building": "clay_pit",
-        "count": 1
+        "count": 2
       },
       {
         "building": "kiln",
-        "count": 1
+        "count": 2
       },
       {
         "building": "goods_yard",
-        "count": 1
+        "count": 2
       },
       {
         "building": "steward_hall",
@@ -256,17 +274,49 @@
       },
       {
         "building": "reckoner_office",
-        "count": 2
+        "count": 1
+      },
+      {
+        "building": "lentil_landing",
+        "count": 1
+      },
+      {
+        "building": "fishing_jetty",
+        "count": 1
+      },
+      {
+        "building": "tutor_porch",
+        "count": 1
+      },
+      {
+        "building": "sesame_landing",
+        "count": 1
+      },
+      {
+        "building": "oil_press",
+        "count": 1
+      },
+      {
+        "building": "granite_quarry",
+        "count": 1
+      },
+      {
+        "building": "block_yard",
+        "count": 1
       },
       {
         "building": "garden_bed",
-        "count": 6
+        "count": 10
+      },
+      {
+        "building": "statue_small",
+        "count": 12
       }
     ],
     "roads": [
       {
         "road": "road_dirt",
-        "tiles": 200
+        "tiles": 240
       },
       {
         "road": "road_paved",
@@ -287,7 +337,7 @@
     "pricePercent": 80
   },
   "visitors": {
-    "_note": "The road caravan of Karsh Heights, a stand-in for the routes.",
+    "_note": "One caravan by road, a stand-in for the two routes of the real mission (Upper Nabet by river, the Hollow of Imrel by land). It sells the bread the fields do not give and buys crafts.",
     "first": {
       "year": 1,
       "month": "stalk"

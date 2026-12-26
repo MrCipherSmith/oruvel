@@ -1,5 +1,5 @@
 {
- "_note": "STARTING POINT: mission 2's build plan. The site rows, the streets and the chains have to be set anew for this map; the reasons go to reasons.md.",
+ "_note": "The scripted settler's town of mission 6: seven short streets on the shelf behind the river's bend; copper and smith before the second street; crafts in the order in which each pays for the next. Seven streets are as many as reach well water there, so the plan stops at 56 lots; a player who builds a second quarter by hand goes further. Reasons in reasons.md.",
  "version": 1,
  "mission": "m06_copper_hills",
  "road": "road_dirt",
