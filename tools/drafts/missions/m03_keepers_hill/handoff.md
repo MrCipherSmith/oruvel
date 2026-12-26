@@ -48,7 +48,9 @@ All seven open questions were answered as recommended.
 3. **A shrine holds a small offering of 12 units**, in this mission only (`core-needs.md` 3).
 4. **Ground under lentils keeps 60 instead of 35 per cent of its fertility** (`core-needs.md` 7). The guide step `guide.m03.lentils` stays as it is.
 5. **The stair's first stage takes 30 bricks and no chalk** (`core-needs.md` 2).
-6. **"Keep at most" for each good comes forward from mission 4 to this mission** (`core-needs.md` 14).
+6. **"Keep at most" for each good comes forward to this mission** (`core-needs.md` 14). The question named mission 4 as its place; that was a
+   mistake, the plan had it in mission 5. The rule is in the core already, only its control in the yard's panel is missing. Carried into
+   `docs/planning/campaign-mechanics.md` (2.1, 2.2) and `prd.md` (8.7) at the owner's request, the only files of this branch outside the draft's limits.
 7. **The victory letter goes on naming Dalmuth.** It follows if the order of missions ever changes.
 
 ## Names
