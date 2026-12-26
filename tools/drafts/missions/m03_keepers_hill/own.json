@@ -117,5 +117,8 @@
       "buildings/block_yard_half",
       "buildings/block_yard_full"
     ]
+  },
+  "accepted": {
+    "A8": "The idea of the mission: from Mudfoot to Sickle the fields and the workshops ask for more hands than the town has, and the order of the sectors decides who waits. In the other five months the 60 field hands are free and every job is filled. The table month by month stands in reasons.md."
   }
 }

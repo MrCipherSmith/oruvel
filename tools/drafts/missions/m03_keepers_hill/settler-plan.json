@@ -133,8 +133,8 @@
     {
       "building": "goods_yard",
       "atResidents": 30,
-      "residentsEach": 300,
-      "most": 4
+      "residentsEach": 200,
+      "most": 6
     },
     {
       "building": "healer_hut",
@@ -211,8 +211,8 @@
     {
       "building": "silt_yard",
       "atResidents": 460,
-      "residentsEach": 400,
-      "most": 2
+      "residentsEach": 2000,
+      "most": 1
     },
     {
       "building": "brickyard",
