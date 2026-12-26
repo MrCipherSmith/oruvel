@@ -175,6 +175,26 @@ Source: `mission-2-round-1/evening-builder.md` (2026-12-25). "Fixed" was looked 
 | D-18 | S4 | The Herald's stack: titles wrap round "Show", cut-off slips | fixed: D_hints_and_topics (one card for a subject, "Show" in the row under the text, a slip with the subject's name) | |
 | D-19 | S4 | Strips vanish in one blink at the turn of the month, carts stand inside one another | fixed: D_reapers_on_every_plot (a long line of carts can still overlap in part) | |
 
+## Mission 2, round 1: breaker
+
+Source: `mission-2-round-1/breaker.md` (2026-12-26). No S1, no S2.
+
+| Id | Sev | Finding | State | Proposal for open |
+|---|---|---|---|---|
+| D-1 | S3 | A drag let go over the treasury, the residents, the town strip or the valley map is swallowed in silence (the evening builder's D-7 again) | open | say it for every drag that was begun |
+| D-2 | S3 | A trading court's last rounds are drawn across roofs | open | one trace for each walker |
+| D-3 | S3 | A lot is asked for each of the twelve founding families, and they fill six | open | founders take empty lots first, measured again |
+| D-4 | S3 | The wage table promises a mood that unpaid wages never bring | open | count what the purse can pay |
+| D-5 | S3 | Refusing the yearly order takes one press, without a word and without a way back | open | a question before it, a line in the log |
+| D-6 | S3 | Paving a street in use cannot be undone | open | who stands on a path does not use its paving |
+| D-7 | S4 | The undo chip stays after undo is refused for good | open | take it away with the refusal |
+| D-8 | S4 | A double click on the deal also opens the house beneath | open | swallow the second click |
+| D-9 | S4 | "No room in the granaries" where there is no granary | open | own words |
+| D-10 | S4 | "Mender: 7 of 22" with no mender in town | open | say what is counted |
+| D-11 | S4 | Two different times for the founders' coming in one note | open | one of them while founders wait |
+| D-12 | S4 | The undo chip is a column of letters at 800x600 | open | later, with the interface's new look |
+| D-13 | S4 | The date plate's own note covers the refusal message | open | later, with the interface's new look |
+
 ## Open "fix now", by value to a player
 
 1. Say what brings families and how many (2E, 1E) (done, D_families_and_waiting).
