@@ -26,6 +26,31 @@ export const LOOP_TUNABLES: LoopTunables = {
   effectiveSpeedWindowMs: 1000,
 };
 
+/** The page that lives faster, for tests only (`fastPage.ts`). */
+export interface FastTunables {
+  /** Most page time one turn passes, in milliseconds. */
+  readonly turnMs: number;
+  /** Real time the turns between two frames of the browser may take, in milliseconds. */
+  readonly frameBudgetMs: number;
+  /** Real time between two pictures while the town runs, in milliseconds. */
+  readonly drawEveryMs: number;
+  /** Longest real time one frame of the browser counts for, in milliseconds. */
+  readonly longestFrameMs: number;
+}
+
+export const FAST_TUNABLES: FastTunables = {
+  // The longest frame the loop takes in full (`maxFrameDeltaMs`): at 4x ten ticks, a quarter of a day,
+  // so nothing that looks at the town once a day misses one.
+  turnMs: 250,
+  // A press is answered between two batches of turns: 40 ms is felt as at once.
+  frameBudgetMs: 40,
+  // Two pictures a second say that the town lives; each costs the software renderer of the
+  // checks as much as many days of the town.
+  drawEveryMs: 500,
+  // As in the loop: a tab that slept is not a town that ran.
+  longestFrameMs: 250,
+};
+
 export interface BridgeTunables {
   /** Samples of simulation values per second sent to the interface (UI-M5: 4 to 10). */
   readonly sampleHz: number;

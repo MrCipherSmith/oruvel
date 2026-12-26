@@ -10,7 +10,7 @@ import { CRASH_FREE, REPORT_FILE_EXTENSION, crashCodeOf, crashNext, crashReportF
 import { RUIN_RUBBLE, type CouncilQuestionAnswer, type SaveDoc, type SimView, type TownStage } from "@rc/sim-core";
 import {
   connectGameMenu, connectGuidance, connectNewVersion, connectOverview, connectRefBook, connectTapHint, connectVoice, mountUi, t,
-  type NewVersionState, type SelectionRef, type ToolChoice,
+  type GuidanceSample, type NewVersionState, type SelectionRef, type ToolChoice,
 } from "@rc/ui";
 
 import { AUTOSAVE_TUNABLES, createAutosaver } from "./autosave";
@@ -24,7 +24,7 @@ import {
   INPUT_TUNABLES, bindInput, createInputRouter, createShellPort, focusKind, hotkeyCaps, watchNotices,
   type CameraPose, type DraftState, type EventSource, type MapSurface, keepTapKnown, readTapKnown,
 } from "./input";
-import { browserClock, browserFrames, createGameLoop, createSimBridge } from "./loop";
+import { browserClock, browserFrames, createFastPage, createGameLoop, createRunUntil, createSimBridge, type RunGoal, type RunReport } from "./loop";
 import { loadMission } from "./mission";
 import type { MusicDebug } from "./music/music";
 import { createTownMood, type TownMood } from "./music/townMood";
@@ -179,6 +179,15 @@ export interface GameDebug {
   drawCoarsely(coarse: boolean): void;
   /** Shows the card of a new version without one, for the checks of the layout. */
   stageNewVersion(): void;
+  /** Only with `fast=<n>` in the address: the page's time for tests (D_fast_mode_for_tests). It runs and stops the clock, and gives the town no order. */
+  readonly fast: {
+    readonly factor: number;
+    readonly counts: () => { readonly turns: number; readonly frames: number; readonly realMs: number };
+    /** Runs at 4x until the goal, or for so many ticks at most, and stands still then. */
+    runUntil(goal: RunGoal, atMostTicks: number): Promise<RunReport>;
+    /** Every command this town was given, with its tick, as `pnpm replay` files hold them. */
+    commands(): readonly { readonly tick: number; readonly seq: number; readonly command: unknown }[];
+  } | null;
 }
 
 function element(id: string): HTMLElement {
@@ -314,6 +323,9 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   // ---- Time ----
   // The way back from a clearing: it sees every command and step on its way to the town.
   const clearing = createClearingUndo({ sim: city, maxTicks: TOOL_TUNABLES.undoClearingTicks });
+  // For tests (`debug=1&fast=<n>`): the page's own time. Everybody else has the browser's.
+  const fast = params.fast === null ? null : createFastPage({ clock: browserClock, scheduler: browserFrames, ...params.fast, running: () => !loop.paused });
+  const pageClock = fast?.clock ?? browserClock;
   const loop = createGameLoop({
     // The view hears of every step, also of one without events: the water moves between ticks.
     sim: {
@@ -330,15 +342,21 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
         return result;
       },
     },
-    clock: browserClock,
-    scheduler: browserFrames,
+    clock: pageClock,
+    scheduler: fast?.scheduler ?? browserFrames,
+    // Months would pass while a tester reads the letter: a page that lives faster opens standing still.
+    paused: fast !== null,
     tickMs: content.calendar.tickMs,
   });
+  // The fast page shows its numbers when it is looked at; the bridge reads them all with every sample.
+  const bridgeLoop: typeof loop = fast === null ? loop : Object.create(loop, {
+    onFrame: { value: (listener: Parameters<typeof loop.onFrame>[0]) => loop.onFrame((info) => { if (!fast.unseen()) listener(info); }) },
+  }) as typeof loop;
   const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
   /** The mission the player moves on to after the victory, or null. */
   const next = missionAfter(mission.id);
   const victoryLetter = victoryLetterOf(mission.id);
-  const bridge = createSimBridge({ sim: city, content, mission, loop, clock: browserClock, hotkeys: hotkeyCaps(isMac),
+  const bridge = createSimBridge({ sim: city, content, mission, loop: bridgeLoop, clock: pageClock, hotkeys: hotkeyCaps(isMac),
     ...(next === null ? {} : { nextMissionKey: next.titleKey }),
     ...(victoryLetter === null ? {} : { victoryLetterKey: victoryLetter }),
     goodPicture: (goodId) => bookPictures("goods", goodId),
@@ -491,7 +509,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   const homeNote = homeTown === null ? null : await readTown(start.storage, homeTown).catch(() => null);
   const guidance = createGuidance({
     homeNote,
-    view: cityView, content, mission, loop, clock: browserClock, continued, saved: savedUi?.["guidance"],
+    view: cityView, content, mission, loop, clock: pageClock, continued, saved: savedUi?.["guidance"],
     // In a low window and in a tall one the guide's line would take a row across the window: it starts as its button.
     guideStartsFolded: pageBox().windowClass !== "full",
     subjectShows: (subject) => settings.subjectShows(subject),
@@ -542,8 +560,13 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
     busy: () => tools.controller.inHand,
     reach: loadViewSigns().tapReachPixels,
   });
+  let newestGuidance: GuidanceSample | null = null;
   connectGuidance({
     ...guidance,
+    subscribe: (next) => guidance.subscribe((sample) => {
+      newestGuidance = sample;
+      next(sample);
+    }),
     openSign: () => signPointer.open(),
     // The save keeps whether the guide was put away: it is written for that alone.
     setGuideDismissed(dismissed) {
@@ -1046,13 +1069,14 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       }
       overview.frame();
       const hidden = document.visibilityState === "hidden";
-      if (drawRate.draws(info.nowMs, { paused: info.paused, hidden, moving: view.moving })) {
+      // A page that lives faster draws a running town now and then; a standing one is drawn as ever.
+      if (fast !== null && !info.paused ? fast.drawsNow() && !hidden : drawRate.draws(fast === null ? info.nowMs : browserClock.now(), { paused: info.paused, hidden, moving: view.moving })) {
         view.render(info.alpha);
         framesDrawn += 1;
       }
       if (info.paused || hidden || view.contextLost) slowWatch.broken();
       else if (slowWatch.frame(info.realDeltaMs) && params.offersFast) settings.pictureIsSlow();
-      if (mayReplaceSaves) autosaver.onFrame(info.nowMs, info.paused);
+      if (mayReplaceSaves) autosaver.onFrame(fast === null ? info.nowMs : browserClock.now(), info.paused);
       if (ending.state === "none") session.onFrame(); // the yearly checkpoint; a lost town gets none
     } catch (error) {
       halt(error);
@@ -1218,6 +1242,15 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
         coarse = on;
         applyQuality();
         touched();
+      },
+      fast: fast === null || params.fast === null ? null : {
+        factor: params.fast.factor,
+        counts: fast.counts,
+        runUntil: createRunUntil({
+          loop, guidance: () => newestGuidance, month: () => cityView.date().yearIndex * 100 + cityView.date().monthIndex, status: () => cityView.mission.status,
+          held: () => ui.modalOpen() || newestGuidance?.letter?.open === true, now: () => browserClock.now(),
+        }),
+        commands: () => cityView.commandLog.map(({ tick, seq, command }) => ({ tick, seq, command })),
       },
     };
     (window as { __game?: GameDebug }).__game = Object.freeze(debug);
