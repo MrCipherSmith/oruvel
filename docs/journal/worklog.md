@@ -469,3 +469,4 @@ This repository starts from one commit, so the earlier steps are listed here onc
   greeting and a portrait; the sapling is a young tree with a sign that it was given. Two palette slots were added. Pictures only: rules, saves,
   texts and hashes are the same. Found by looking: the coat of pockets read as chequered cloth, the sapling's foot was inside the granary's platform,
   and the disc on its stick faced the ground. All three are mended.
+- What it takes to add a level is written down (`docs/planning/adding-a-level.md`, `D_level_is_a_folder`): the core is common, the wiring is for two missions, about 27 files for a third. Its first five steps begin on `feat/level-is-a-folder`.
