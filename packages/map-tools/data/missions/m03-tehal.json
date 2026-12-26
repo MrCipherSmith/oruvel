@@ -1,0 +1,183 @@
+{
+ "_note": "Draft of the parameters for mission 3, Tehal; the reason of every value is written here when the map is frozen.",
+ "id": "m03-tehal",
+ "mapId": "tehal",
+ "nameKey": "map.tehal.name",
+ "generator": {
+  "size": {
+   "width": 112,
+   "height": 112
+  },
+  "lowWaterLevel": 3,
+  "floodSteps": [
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "relief": {
+   "steps": 1,
+   "tilt": 8,
+   "cells": [
+    34,
+    17
+   ]
+  },
+  "river": {
+   "side": "west",
+   "banks": "one",
+   "offset": 13,
+   "width": 9,
+   "widthVariation": 2,
+   "meander": 2,
+   "controlSpacing": 32,
+   "bend": {
+    "atPercent": 38,
+    "reach": 13,
+    "halfLength": 40,
+    "plainPercent": 24
+   }
+  },
+  "floodplain": {
+   "width": 15,
+   "widthVariation": 2,
+   "slopeTenths": 30,
+   "wobbleTenths": 4
+  },
+  "bank": {
+   "lowBankWidth": 3,
+   "riseTenths": 10,
+   "shelfWidth": 17
+  },
+  "terrain": {
+   "rockPercent": 11,
+   "duneWidth": 5,
+   "duneWobble": 3,
+   "marshPockets": 1,
+   "marshTiles": [
+    8,
+    12
+   ],
+   "backMarsh": {
+    "pockets": 4,
+    "tiles": [
+     14,
+     20
+    ]
+   }
+  },
+  "fertility": {
+   "byBand": [
+    255,
+    235,
+    210,
+    180,
+    150
+   ],
+   "marsh": 140,
+   "land": 40,
+   "landReach": 6,
+   "variation": 12
+  },
+  "resources": [
+   {
+    "id": "reeds",
+    "spots": 5,
+    "tiles": [
+     8,
+     16
+    ],
+    "terrain": [
+     "marsh"
+    ],
+    "wetDistance": [
+     0,
+     0
+    ],
+    "spacing": 8
+   },
+   {
+    "id": "clay",
+    "spots": 3,
+    "tiles": [
+     15,
+     19
+    ],
+    "terrain": [
+     "land"
+    ],
+    "wetDistance": [
+     2,
+     5
+    ],
+    "spacing": 14
+   }
+  ],
+  "entry": {
+   "edge": "south",
+   "fromPercent": 45,
+   "toPercent": 75
+  },
+  "exit": {
+   "edge": "north",
+   "fromPercent": 45,
+   "toPercent": 75
+  },
+  "monument": {
+   "w": 3,
+   "h": 5,
+   "wetDistance": [
+    1,
+    4
+   ]
+  },
+  "decor": {
+   "palmPerMille": 260,
+   "shrubPerMille": 25,
+   "reedClumpPerMille": 420,
+   "boulderPerMille": 160
+  }
+ },
+ "rules": {
+  "size": [
+   96,
+   160
+  ],
+  "minBuildableRegion": 4500,
+  "floodplainTiles": [
+   1100,
+   1700
+  ],
+  "minBandTiles": 150,
+  "requiredResources": [
+   {
+    "id": "reeds",
+    "minTiles": 24
+   },
+   {
+    "id": "clay",
+    "minTiles": 30
+   }
+  ],
+  "monument": {
+   "w": 3,
+   "h": 5
+  },
+  "pocketSize": 3,
+  "maxPockets": 6
+ },
+ "score": {
+  "floodplainTarget": 1400,
+  "plain": 2,
+  "gentle": 2,
+  "open": 3,
+  "meander": 1,
+  "start": 1,
+  "meanderRange": [
+   8,
+   20
+  ],
+  "startDistance": 34
+ }
+}
