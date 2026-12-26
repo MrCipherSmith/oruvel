@@ -11,3 +11,5 @@ export { budgetOf, budgetText, worstOf } from "./budget";
 export type { BudgetLine, BudgetReport } from "./budget";
 export { DEFAULT_MISSION, REPO_ROOT, loadWorld, plannedMissions } from "./world";
 export type { World } from "./world";
+export { sceneWriter } from "./sceneFile";
+export type { Kept } from "./sceneFile";

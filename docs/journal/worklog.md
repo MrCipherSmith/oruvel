@@ -440,3 +440,8 @@ This repository starts from one commit, so the earlier steps are listed here onc
   pictures; the second stage brought in every other surface, from the panel of a building to the title. Six sizes of type
   in place of about twenty; the goals of a small phone are no longer covered at the size 115 %. Rules:
   `docs/style-guide.md`, section 15; surfaces and what is left: `docs/design/interface-audit.md`. No rule, save or text changed.
+- "Clay and knots" is merged and on the live site; the full check on GitHub was green. Two checks that waited a fixed time
+  now wait for what they look at (the wheel in the book, the tooltip).
+- Missions 3 to 6 can be prepared side by side (`D_draft_missions`): `tools/drafts` lays a draft over mission 2 for the
+  scripted settler and for the development server, so it is played in the real game while the game's packages stay as they
+  are. Four branches hold a brief, limits, acceptance rules and a starting point each. No rule, save or text of the game changed.

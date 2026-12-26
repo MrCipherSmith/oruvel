@@ -15,6 +15,7 @@
     "assets/built/sheets/**",
     "assets/built/reports/**",
     "assets/built/maps/**",
+    "assets/built/drafts/**",
     "apps/game/public/_headers"
   ],
   "codeExtensions": [

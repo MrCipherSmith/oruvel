@@ -1,0 +1,961 @@
+{
+ "_note": "Stand-in rule sheets for the kinds of missions 3 to 6 that the core can already run, so that a draft mission can be played before its own rules exist. Not shipped: no package of the game reads this file. Footprints, workers, costs and recipes are the starting values of docs/planning/prd.md 8.2 and 8.3; the cycle of 4 days, the rooms of 24 and the interval of a round follow buildings/set-2.json; fire and desirability are first guesses in its proportions. Blocks and tools: the paces of prd.md 7.8 (a chalkstone block in 8 days, a granite one in 10). Simplified until the core has the rule: quarries need no tools, the silt yard and the drying floor work the whole year at half pace instead of in their season; a grove bears from the first year; the jetty has no better season; quarries, groves and diggings never run out; the school does not use up cords; a block yard is an ordinary store. Do not change this file in a mission's branch: what a mission needs otherwise goes into its own folder (own.json, changes).",
+ "buildings": [
+  {
+   "id": "fishing_jetty",
+   "nameKey": "building.fishing_jetty.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "role": "producer",
+   "cost": 55,
+   "workers": 5,
+   "sector": "water_food",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "site": {
+    "resources": [],
+    "terrain": [
+     "river"
+    ],
+    "distance": 1
+   },
+   "desirability": {
+    "amount": -4,
+    "reach": 2
+   },
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 4,
+      "inputs": [],
+      "output": {
+       "good": "fish",
+       "units": 1
+      }
+     }
+    ],
+    "inputRoom": 0,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "silt_yard",
+   "nameKey": "building.silt_yard.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "role": "producer",
+   "cost": 30,
+   "workers": 4,
+   "sector": "raw_materials",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "site": {
+    "resources": [],
+    "terrain": [
+     "floodplain",
+     "marsh"
+    ],
+    "distance": 1
+   },
+   "desirability": {
+    "amount": -6,
+    "reach": 3
+   },
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 4,
+      "inputs": [],
+      "output": {
+       "good": "silt",
+       "units": 1
+      }
+     }
+    ],
+    "inputRoom": 0,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "oil_press",
+   "nameKey": "building.oil_press.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "role": "producer",
+   "cost": 80,
+   "workers": 5,
+   "sector": "workshops",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "desirability": {
+    "amount": -8,
+    "reach": 3
+   },
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 4,
+      "inputs": [
+       {
+        "good": "sesame",
+        "units": 2
+       }
+      ],
+      "output": {
+       "good": "lamp_oil",
+       "units": 2
+      }
+     }
+    ],
+    "inputRoom": 24,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "brickyard",
+   "nameKey": "building.brickyard.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "role": "producer",
+   "cost": 60,
+   "workers": 6,
+   "sector": "workshops",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "desirability": {
+    "amount": -12,
+    "reach": 4
+   },
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 4,
+      "inputs": [
+       {
+        "good": "silt",
+        "units": 2
+       },
+       {
+        "good": "reeds",
+        "units": 1
+       }
+      ],
+      "output": {
+       "good": "bricks",
+       "units": 4
+      }
+     },
+     {
+      "cycleDays": 4,
+      "inputs": [
+       {
+        "good": "clay",
+        "units": 2
+       },
+       {
+        "good": "reeds",
+        "units": 2
+       }
+      ],
+      "output": {
+       "good": "bricks",
+       "units": 2
+      }
+     }
+    ],
+    "inputRoom": 24,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "chalk_quarry",
+   "nameKey": "building.chalk_quarry.name",
+   "footprint": {
+    "w": 3,
+    "h": 3
+   },
+   "role": "producer",
+   "cost": 120,
+   "workers": 12,
+   "sector": "raw_materials",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "site": {
+    "resources": [],
+    "terrain": [
+     "rock"
+    ],
+    "distance": 1
+   },
+   "desirability": {
+    "amount": -16,
+    "reach": 5
+   },
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 8,
+      "inputs": [],
+      "output": {
+       "good": "chalk_block",
+       "units": 1
+      }
+     }
+    ],
+    "inputRoom": 0,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "tutor_porch",
+   "nameKey": "building.tutor_porch.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "patrol": {
+    "walker": "tutor",
+    "intervalDays": 14,
+    "stepBudget": 26
+   },
+   "role": "service_post",
+   "cost": 60,
+   "workers": 3,
+   "sector": "learning_leisure",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "service": "learning",
+   "desirability": {
+    "amount": 4,
+    "reach": 3
+   }
+  },
+  {
+   "id": "music_stage",
+   "nameKey": "building.music_stage.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "patrol": {
+    "walker": "musician",
+    "intervalDays": 16,
+    "stepBudget": 30
+   },
+   "role": "service_post",
+   "cost": 70,
+   "workers": 4,
+   "sector": "learning_leisure",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "service": "music",
+   "desirability": {
+    "amount": 4,
+    "reach": 3
+   }
+  },
+  {
+   "id": "statue_small",
+   "nameKey": "building.statue_small.name",
+   "footprint": {
+    "w": 1,
+    "h": 1
+   },
+   "role": "garden",
+   "cost": 40,
+   "roadAccess": {
+    "rule": "none"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "desirability": {
+    "amount": 14,
+    "reach": 4
+   }
+  },
+  {
+   "id": "block_yard",
+   "nameKey": "building.block_yard.name",
+   "footprint": {
+    "w": 4,
+    "h": 2
+   },
+   "role": "storage",
+   "cost": 90,
+   "workers": 4,
+   "sector": "storage_trade",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "desirability": {
+    "amount": -8,
+    "reach": 3
+   },
+   "storage": {
+    "capacity": 24,
+    "accepts": [
+     "block"
+    ],
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "brewery",
+   "nameKey": "building.brewery.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "role": "producer",
+   "cost": 75,
+   "workers": 5,
+   "sector": "workshops",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "desirability": {
+    "amount": -8,
+    "reach": 3
+   },
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 4,
+      "inputs": [
+       {
+        "good": "barley",
+        "units": 2
+       }
+      ],
+      "output": {
+       "good": "beer",
+       "units": 2
+      }
+     }
+    ],
+    "inputRoom": 24,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "loom",
+   "nameKey": "building.loom.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "role": "producer",
+   "cost": 80,
+   "workers": 6,
+   "sector": "workshops",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "desirability": {
+    "amount": -4,
+    "reach": 2
+   },
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 4,
+      "inputs": [
+       {
+        "good": "flax",
+        "units": 2
+       }
+      ],
+      "output": {
+       "good": "linen",
+       "units": 2
+      }
+     }
+    ],
+    "inputRoom": 24,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "drying_floor",
+   "nameKey": "building.drying_floor.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "role": "producer",
+   "cost": 35,
+   "workers": 2,
+   "sector": "water_food",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "desirability": {
+    "amount": -6,
+    "reach": 3
+   },
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 8,
+      "inputs": [
+       {
+        "good": "fish",
+        "units": 2
+       }
+      ],
+      "output": {
+       "good": "dried_fish",
+       "units": 2
+      }
+     }
+    ],
+    "inputRoom": 24,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "date_grove",
+   "nameKey": "building.date_grove.name",
+   "footprint": {
+    "w": 3,
+    "h": 2
+   },
+   "role": "producer",
+   "cost": 50,
+   "workers": 3,
+   "sector": "water_food",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "desirability": {
+    "amount": 4,
+    "reach": 3
+   },
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 7,
+      "inputs": [],
+      "output": {
+       "good": "dates",
+       "units": 1
+      }
+     }
+    ],
+    "inputRoom": 0,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "story_court",
+   "nameKey": "building.story_court.name",
+   "footprint": {
+    "w": 3,
+    "h": 3
+   },
+   "patrol": {
+    "walker": "storyteller",
+    "intervalDays": 16,
+    "stepBudget": 30
+   },
+   "role": "service_post",
+   "cost": 140,
+   "workers": 6,
+   "sector": "learning_leisure",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "service": "tales",
+   "desirability": {
+    "amount": 6,
+    "reach": 4
+   }
+  },
+  {
+   "id": "pool",
+   "nameKey": "building.pool.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "role": "garden",
+   "cost": 60,
+   "roadAccess": {
+    "rule": "none"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "desirability": {
+    "amount": 16,
+    "reach": 5
+   }
+  },
+  {
+   "id": "wood_camp",
+   "nameKey": "building.wood_camp.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "role": "producer",
+   "cost": 50,
+   "workers": 6,
+   "sector": "raw_materials",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "site": {
+    "resources": [
+     "timber"
+    ],
+    "terrain": [],
+    "distance": 1
+   },
+   "desirability": {
+    "amount": -6,
+    "reach": 3
+   },
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 4,
+      "inputs": [],
+      "output": {
+       "good": "timber",
+       "units": 1
+      }
+     }
+    ],
+    "inputRoom": 0,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "granite_quarry",
+   "nameKey": "building.granite_quarry.name",
+   "footprint": {
+    "w": 3,
+    "h": 3
+   },
+   "role": "producer",
+   "cost": 180,
+   "workers": 14,
+   "sector": "raw_materials",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "site": {
+    "resources": [
+     "granite_block"
+    ],
+    "terrain": [],
+    "distance": 1
+   },
+   "desirability": {
+    "amount": -16,
+    "reach": 5
+   },
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 10,
+      "inputs": [],
+      "output": {
+       "good": "granite_block",
+       "units": 1
+      }
+     }
+    ],
+    "inputRoom": 0,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "copper_diggings",
+   "nameKey": "building.copper_diggings.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "role": "producer",
+   "cost": 150,
+   "workers": 10,
+   "sector": "raw_materials",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "site": {
+    "resources": [
+     "copper_ore"
+    ],
+    "terrain": [],
+    "distance": 1
+   },
+   "desirability": {
+    "amount": -16,
+    "reach": 5
+   },
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 4,
+      "inputs": [],
+      "output": {
+       "good": "copper_ore",
+       "units": 2
+      }
+     }
+    ],
+    "inputRoom": 0,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "coppersmith",
+   "nameKey": "building.coppersmith.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "role": "producer",
+   "cost": 110,
+   "workers": 7,
+   "sector": "workshops",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 6,
+   "desirability": {
+    "amount": -16,
+    "reach": 5
+   },
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 4,
+      "inputs": [
+       {
+        "good": "copper_ore",
+        "units": 2
+       }
+      ],
+      "output": {
+       "good": "tools",
+       "units": 2
+      }
+     }
+    ],
+    "inputRoom": 24,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "cord_maker",
+   "nameKey": "building.cord_maker.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "role": "producer",
+   "cost": 90,
+   "workers": 5,
+   "sector": "workshops",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "desirability": {
+    "amount": -4,
+    "reach": 2
+   },
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 4,
+      "inputs": [
+       {
+        "good": "flax",
+        "units": 2
+       }
+      ],
+      "output": {
+       "good": "tally_cords",
+       "units": 2
+      }
+     }
+    ],
+    "inputRoom": 24,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "name_cord_workshop",
+   "nameKey": "building.name_cord_workshop.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "role": "producer",
+   "cost": 120,
+   "workers": 5,
+   "sector": "workshops",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "producer": {
+    "recipes": [
+     {
+      "cycleDays": 4,
+      "inputs": [
+       {
+        "good": "linen",
+        "units": 2
+       },
+       {
+        "good": "blue_stone",
+        "units": 2
+       },
+       {
+        "good": "tools",
+        "units": 1
+       }
+      ],
+      "output": {
+       "good": "name_cords",
+       "units": 2
+      }
+     }
+    ],
+    "inputRoom": 24,
+    "outputRoom": 24,
+    "carter": "carter",
+    "carters": 1
+   }
+  },
+  {
+   "id": "cord_school",
+   "nameKey": "building.cord_school.name",
+   "footprint": {
+    "w": 3,
+    "h": 3
+   },
+   "patrol": {
+    "walker": "tutor",
+    "intervalDays": 16,
+    "stepBudget": 30
+   },
+   "role": "service_post",
+   "cost": 180,
+   "workers": 8,
+   "sector": "learning_leisure",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "service": "advanced_learning",
+   "desirability": {
+    "amount": 6,
+    "reach": 4
+   }
+  },
+  {
+   "id": "healing_house",
+   "nameKey": "building.healing_house.name",
+   "footprint": {
+    "w": 3,
+    "h": 3
+   },
+   "patrol": {
+    "walker": "healer",
+    "intervalDays": 18,
+    "stepBudget": 34
+   },
+   "role": "service_post",
+   "cost": 160,
+   "workers": 8,
+   "sector": "safety_health",
+   "roadAccess": {
+    "rule": "adjacent"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "fireRisePerMonth": 2,
+   "service": "advanced_healing"
+  },
+  {
+   "id": "statue_large",
+   "nameKey": "building.statue_large.name",
+   "footprint": {
+    "w": 2,
+    "h": 2
+   },
+   "role": "garden",
+   "cost": 150,
+   "roadAccess": {
+    "rule": "none"
+   },
+   "placeOn": [
+    "land"
+   ],
+   "desirability": {
+    "amount": 24,
+    "reach": 6
+   }
+  }
+ ],
+ "walkers": [
+  {
+   "id": "tutor",
+   "nameKey": "walker.tutor.name",
+   "behaviour": "patrol"
+  },
+  {
+   "id": "musician",
+   "nameKey": "walker.musician.name",
+   "behaviour": "patrol"
+  },
+  {
+   "id": "storyteller",
+   "nameKey": "walker.storyteller.name",
+   "behaviour": "patrol"
+  }
+ ],
+ "crops": [
+  {
+   "good": "lentils",
+   "yieldPerTile": 5
+  },
+  {
+   "good": "sesame",
+   "yieldPerTile": 4
+  },
+  {
+   "good": "flax",
+   "yieldPerTile": 5
+  }
+ ]
+}

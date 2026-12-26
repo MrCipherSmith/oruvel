@@ -1,0 +1,20 @@
+{
+  "name": "@rc/drafts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsx src/cli/check.ts",
+    "settle": "tsx src/cli/settle.ts",
+    "ground": "tsx src/cli/ground.ts",
+    "open": "tsx src/cli/open.ts",
+    "shot": "tsx src/cli/shot.ts"
+  },
+  "dependencies": {
+    "@rc/content": "workspace:*",
+    "@rc/map-tools": "workspace:*",
+    "@rc/save": "workspace:*",
+    "@rc/settler": "workspace:*",
+    "@rc/sim-core": "workspace:*"
+  }
+}
