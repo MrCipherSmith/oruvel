@@ -35,6 +35,9 @@ export interface TradeRouteAnswer {
   /** Months in which it comes, as indices, and the most units one visit brings and takes. */
   readonly months: readonly number[];
   readonly load: number;
+  /** The visit that has fallen due waits for a building to go to, or is on its way. Then its walker's id, or -1. */
+  readonly coming: boolean;
+  readonly caller: number;
   /** A visit stands in the town, and the days it stays, today counted. */
   readonly here: boolean;
   readonly daysLeft: number;
@@ -97,7 +100,8 @@ export function tradeAnswer(ctx: SimContext): TradeAnswer | null {
     routes: routes.map((route) => ({
       partner: route.partner, kind: route.kind, cost: route.cost, open: route.open === 1, refused: checkOpenRoute(ctx, route.partner)?.reason ?? null,
       post: postOf(ctx, route.kind, true) >= 0 ? "works" : postOf(ctx, route.kind, false) >= 0 ? "idle" : "none",
-      months: route.months.slice(), load: route.load, here: route.here === 1, daysLeft: route.here === 1 ? route.lastDay - today + 1 : 0,
+      months: route.months.slice(), load: route.load, coming: route.here === 1 && route.arrived === 0, caller: route.callerPlusOne - 1,
+      here: route.arrived === 1, daysLeft: route.arrived === 1 ? route.lastDay - today + 1 : 0,
       nextInDays: nextInDays(ctx, route), visits: route.visits, sells: route.sells.map(goodAnswer), buys: route.buys.map(goodAnswer),
     })),
     policies: content.goods.flatMap((_, good) => {

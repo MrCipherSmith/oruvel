@@ -3,6 +3,7 @@
 import { finalize, type Geometry, type Soup } from "../geometry.js";
 import { isSlotName, slotIndex, type SlotName } from "../palette.js";
 import { makeRng } from "../rng.js";
+import { hull } from "./boat.js";
 import type { PartDef } from "./common.js";
 import { cutBank, reedStack, reedStook, sweep, trough, wovenBasket, yoke } from "./crafts.js";
 import { basket, figure, handCart, rod, sack, sheaf } from "./figure.js";
@@ -21,6 +22,7 @@ const ALL: readonly PartDef[] = [
   figure, rod, basket, sack, sheaf, handCart,
   trough, sweep, yoke, reedStook, reedStack, wovenBasket, cutBank, toppledJar,
   ladder, cordRack, balance, pennant, pavedTile,
+  hull,
 ];
 
 export const PARTS: ReadonlyMap<string, PartDef> = new Map(ALL.map((def) => [def.name, def]));

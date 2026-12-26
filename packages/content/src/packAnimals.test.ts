@@ -17,7 +17,7 @@ describe("the table of pack animals", () => {
 
   it("tells the callers and the guests apart by what goes behind them", () => {
     const { loads, animals } = loadPackAnimals();
-    expect(loads).toEqual({ drover: "jars", naveth_carter: "sacks", soku_carter: "pots" });
+    expect(loads).toEqual({ drover: "jars", naveth_carter: "sacks", soku_carter: "pots", route_leader: "sacks" });
     expect(Object.fromEntries(Object.entries(animals).map(([id, { body }]) => [id, body]))).toEqual({ ilmeshta: "woolly", dorruvan: "seedCart", berrolum: "goat" });
     // Whoever has something of their own leads it, and says nothing of a donkey's load.
     const goat = { body: "goat", sizes: [70], first: 90, next: 80, coats: ["wood_dark"], blankets: ["wood_dark"] };

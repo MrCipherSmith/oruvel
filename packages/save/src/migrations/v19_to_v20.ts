@@ -17,7 +17,7 @@ const NAMES = [
   "stage", "rowPlusOne", "sent", "sinceDay", "answerBy", "lastDay", "kept", "broken", "declined", "toldYear",
 ];
 const ROW_NAMES = ["units", "months", "rings", "residents", "turnYear", "asked", "turnRouteDays"];
-const ROUTE_NAMES = ["cost", "load", "stayDays", "open", "openedDay", "here", "lastDay", "traded", "visits", "lastTradeDay"];
+const ROUTE_NAMES = ["cost", "load", "stayDays", "open", "openedDay", "here", "lastDay", "traded", "visits", "lastTradeDay", "dueDay", "callerPlusOne", "arrived", "waiting"];
 const TRADE_GOOD_NAMES = ["price", "quota", "used", "usedLast"];
 
 export const v19ToV20: SaveMigration = {

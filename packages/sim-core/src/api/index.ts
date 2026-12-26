@@ -17,7 +17,7 @@ export type {
   HouseAbandonedEvent, HouseTierChangedEvent, KnotChangedEvent, MissionContinuedEvent, MissionWonEvent, MonthSettledEvent, PlotChangedEvent, PlotHarvestedEvent, ReckoningHeldEvent, ReckoningNoticeEvent,
   ResidentsChangedEvent, RoadsChangedEvent, SimEvent, SimEventKind, StoresFullEvent, TownFewEvent, TownLostEvent, TownWantEvent, VisitorsAdmittedEvent, VisitorsArrivedEvent, VisitorsBuyEvent, VisitorsLeftEvent, VisitorsTradedEvent, FamiliesBeganEvent, ChildBornEvent, YoungSettledEvent, YoungGoneEvent, FamiliesYearEvent, WareOrderAnsweredEvent, WareOrderAskedEvent, WareOrderClosedEvent, WareOrderSentEvent, WalkerDespawnedEvent, WalkerSpawnedEvent,
   RequestAnsweredEvent, RequestAskedEvent, RequestBrokenEvent, RequestForetoldEvent, RequestKeptEvent, RequestSentEvent, ValleyShareEvent,
-  RouteMissedEvent, RouteOpenedEvent, RouteTradedEvent, RoutesClosingEvent, TradeLine, TradePolicySetEvent,
+  RouteArrivedEvent, RouteMissedEvent, RouteOpenedEvent, RouteTradedEvent, RoutesClosingEvent, TradeLine, TradePolicySetEvent,
 } from "./events";
 export type {
   BuildingsView, CartBlockAnswer, InputBlockAnswer, OutputBlockAnswer, SupplyBlockAnswer, CitySummary, CouncilQuestionAnswer, CouncilStepAnswer, DemolishAnswer, FloodView, GoalAnswer, GridView, HouseAnswer, LedgerAnswer, LedgerLineAnswer,
@@ -74,7 +74,7 @@ export type { PlotForecast, PlotGroundAnswer } from "../systems/farm/farm";
 export type { PatrolAnswer, PatrolBlock, RoundHouse } from "../systems/walkers/round";
 export {
   WALKER_BUY, WALKER_BUY_BACK, WALKER_CART, WALKER_CART_BACK, WALKER_LEAVE, WALKER_MIGRATE, WALKER_PATROL,
-  WALKER_PART, WALKER_RETURN, WALKER_STAND, WALKER_TASKS, WALKER_VISIT,
+  WALKER_PART, WALKER_RETURN, WALKER_SAIL, WALKER_SAIL_OUT, WALKER_STAND, WALKER_TASKS, WALKER_VISIT,
 } from "../systems/walkers/tasks";
 // The path of a road drag: the L from tile A to tile B, with the bend at either corner (FR-ROAD-01).
 export { roadDragPath } from "../systems/build/drag";

@@ -75,6 +75,7 @@
     "drover": { "cut": "cape", "cloth": "dune_ochre", "accent": "soil_wet", "hat": "roundCap", "carry": { "loaded": "ringStaff", "empty": "ringStaff" }, "thing": { "loaded": "packDonkeys", "empty": "packDonkeys" } },
     "naveth_carter": { "cut": "tunic", "cloth": "linen_undyed", "accent": "reed_dark", "hat": "reedHat", "carry": { "loaded": "none", "empty": "none" }, "thing": { "loaded": "packDonkeys", "empty": "packDonkeys" } },
     "soku_carter": { "cut": "kilt", "cloth": "granite_dark", "accent": "reed_green", "hat": "wrap", "carry": { "loaded": "none", "empty": "none" }, "thing": { "loaded": "packDonkeys", "empty": "packDonkeys" } },
+    "route_leader": { "cut": "cape", "cloth": "accent_copper_green", "accent": "linen_undyed", "hat": "wrap", "carry": { "loaded": "ringStaff", "empty": "ringStaff" }, "thing": { "loaded": "packDonkeys", "empty": "packDonkeys" } },
     "ilmeshta": {
       "cut": "quilt", "cloth": "night_teal", "accent": "reed_dry", "hat": "none", "tall": 108, "carry": { "loaded": "hornLampFirst", "empty": "hornLampFirst" }, "thing": { "loaded": "lampBeast", "empty": "lampBeast" },
       "company": [{ "cut": "quilt", "cloth": "night_teal", "accent": "reed_dry", "hat": "none", "carry": "hornLamp", "right": -52, "behind": 6 }]

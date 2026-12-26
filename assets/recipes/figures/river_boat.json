@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "river_boat",
+  "category": "figures",
+  "footprint": [1, 2],
+  "note": "The trading boat of the river routes (mission 4 and later): a broad open hull with raised ends, a striped shade over the middle, jars and bales before it and the one who steers behind. The bow is towards +Z. Its base is the bottom of the boat; the game view sinks it by its draught (game/boatLayer.ts). Nothing stands higher than 0.55 above the water, so that it passes under a footbridge, and so it has no mast.",
+  "variants": [
+    { "id": "laden" }
+  ],
+  "parts": [
+    { "part": "hull" },
+    { "part": "awning", "at": [0, 0.09, -0.06], "params": { "w": 0.36, "d": 0.44, "h": 0.4, "drop": 0.06, "poles": 4, "stripes": 4 }, "slots": { "cloth": "accent_copper_green", "stripe": "linen_undyed" }, "note": "shade amidships, the green of the dock" },
+    { "part": "storage_jar", "at": [-0.08, 0.09, 0.3], "params": { "r": 0.075, "h": 0.2, "segs": 6 } },
+    { "part": "storage_jar", "at": [0.09, 0.09, 0.34], "params": { "r": 0.07, "h": 0.18, "segs": 6 } },
+    { "part": "block", "at": [0, 0.09, 0.5], "params": { "w": 0.18, "d": 0.12, "h": 0.12 }, "slots": { "side": "linen_undyed", "top": "accent_white" }, "note": "bale" },
+    { "part": "sack", "at": [0.02, 0.09, -0.02], "params": { "r": 0.09, "h": 0.17, "segs": 6 }, "note": "under the shade" },
+    { "part": "figure", "at": [0, 0.09, -0.46], "note": "the one who steers" },
+    { "part": "rod", "at": [0.12, 0.05, -0.5], "params": { "len": 0.5, "t": 0.04 }, "slots": { "rod": "wood_dark" }, "note": "steering pole" }
+  ]
+}

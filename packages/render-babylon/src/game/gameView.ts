@@ -34,6 +34,7 @@ import { Scene } from "@babylonjs/core/scene.js";
 
 import { CameraInput, type ScrollMode } from "../spike/cameraRig.js";
 import { thinInstanceSetBufferCalls } from "../spike/thinInstancer.js";
+import { BoatLayer } from "./boatLayer.js";
 import { BuildingLayer } from "./buildingLayer.js";
 import { CAMERA_TILT_DEG, GameCamera, ZOOM_STEPS_PIXELS_PER_UNIT, type PointerRay } from "./camera.js";
 import { DemolishOverlay, type DemolishThing } from "./demolishOverlay.js";
@@ -475,6 +476,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   const roads = new RoadLayer(scene, paletteMaterial, kit, content, field, () => sim.grid.layers.road);
   const props = options.decor ? new PropLayer(scene, paletteMaterial, kit, field, sim, options.decor, look.propStandIn) : null;
   const saplings = new SaplingLayer(scene, paletteMaterial, field, sim, content);
+  const boats = new BoatLayer(scene, paletteMaterial, kit, field, sim, content);
   const people = new PeopleLayer(scene, walkerMaterial, kit, field, sim, content, options.streetLife ?? loadStreetLife(), options.figures);
   people.posts = workSigns.posts;
   people.streetShown = options.townspeople ?? true;
@@ -888,6 +890,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       const pixelsPerTile = canvas.clientHeight / (2 * camera.pose.zoom);
       const peopleStart = performance.now();
       people.update(share, pixelsPerTile);
+      boats.update(share, levelSteps);
       stats.peopleMs = performance.now() - peopleStart;
       stats.figurePixels = figurePixels(pixelsPerTile);
       troubles.update(share, pixelsPerTile);
@@ -942,7 +945,10 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     }),
     personAt: (clientX, clientY) => {
       startProjecting();
-      return people.personAt(clientX, clientY, project);
+      const person = people.personAt(clientX, clientY, project);
+      if (person !== null) return person;
+      const boat = boats.boatAt(clientX, clientY, project);
+      return boat < 0 ? null : { kind: "walker", id: boat };
     },
     residentPlace: (house, index, alpha, out) => people.residentPlace(house, index, alpha, out),
     peopleOnPlots() {

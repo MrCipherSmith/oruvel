@@ -3,6 +3,8 @@
   "building.river_dock.name": "River dock",
   "building.caravan_rest.purpose": "Receives the caravans of the neighbours. Its carters take what was bought to the stores",
   "building.river_dock.purpose": "Receives the boats of the neighbours. Its carters take what was bought to the stores",
+  "walker.route_leader.name": "Caravan leader",
+  "walker.river_boat.name": "Trading boat",
   "reject.route.bank": "A dock stands right beside the river.",
   "reject.route.closedWater": "No boat can leave from here: this water does not reach the edge of the map."
 }

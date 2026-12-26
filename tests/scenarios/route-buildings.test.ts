@@ -5,11 +5,11 @@ import { ContentError, compileContent, contentTextKeys, loadBuildingModels, load
 import type { ContentDb, MapDoc, MissionDef, RawContent, TradeRouteDef } from "../../packages/content/src/index";
 import { rawMission2Content } from "../../packages/content/src/mission2";
 import { routeTexts, withRoutes } from "../../packages/content/src/routesSet";
-import { createSim } from "../../packages/sim-core/src/index";
+import { createSim, loadSim } from "../../packages/sim-core/src/index";
 import type { Point } from "./dsl";
 import { mapFromRows, placeBuilding, placeRoad } from "./dsl";
 import { mission2, quiet2 } from "./purse-town";
-import { goodIndex, townOf } from "./town";
+import { TICKS_PER_DAY, TICKS_PER_MONTH, goodIndex, townOf } from "./town";
 import type { Town } from "./town";
 
 const KINDS = ["caravan_rest", "river_dock"];
@@ -109,5 +109,102 @@ describe("a route", () => {
     expect([open("karsh_heights"), open("upper_nabet")]).toEqual([["reject.route.noRest"], []]);
     expect(town.order(placeBuilding("caravan_rest", 8, 3))).toEqual([]);
     expect(open("karsh_heights")).toEqual([]);
+  });
+});
+
+describe("who comes", () => {
+  const partner = (id: string, kind: "land" | "river", months = [3]): TradeRouteDef => ({
+    partner: id, kind, cost: 100, months, load: 60, stayDays: 4, sells: [], buys: [{ good: goodIndex("barley"), price: 3, quota: 100 }],
+  });
+  /** A long river, so that there is a way to watch, and an entry in the west. */
+  const LONG: MapDoc = { ...mapFromRows("dock-long", Array<string>(24).fill(`${".".repeat(20)}${"~".repeat(5)}##`)), entry: { x: 0, y: 12 } } as MapDoc;
+  const DUE = 3 * TICKS_PER_MONTH;
+  function routeTown(routes: readonly TradeRouteDef[], more: object = {}): Town {
+    const town = townOn(LONG, [[0, 12], [19, 12]], { trade: { routes, closures: [] }, startFunds: 5000, ...more });
+    expect(town.order(placeBuilding("caravan_rest", 8, 9), placeBuilding("river_dock", 17, 10), ...routes.map(({ partner: id }) => ({ kind: "openRoute" as const, partner: id })))).toEqual([]);
+    return town;
+  }
+  const route = (town: Town, i = 0): NonNullable<ReturnType<Town["view"]["mission"]["trade"]>>["routes"][number] => {
+    const row = town.view.mission.trade()?.routes[i];
+    if (row === undefined) throw new Error("test: no route");
+    return row;
+  };
+  const slotOf = (id: number): number => id % 65536;
+  const tileOf = (town: Town, id: number): number => town.view.walkers.fromTile[slotOf(id)] as number;
+  const untilDay = (town: Town, done: () => boolean): void => {
+    for (let day = 0; day < 40 && !done(); day++) town.run(town.view.tick + TICKS_PER_DAY);
+    expect(done()).toBe(true);
+  };
+
+  it("a caravan walks in from the entry, stands by the rest for its days and walks out again", () => {
+    const town = routeTown([partner("karsh_heights", "land")]);
+    town.run(DUE + 1);
+    expect(route(town)).toMatchObject({ coming: true, here: false });
+    const { caller } = route(town);
+    expect(tileOf(town, caller)).toBe(12 * 27);
+    untilDay(town, () => route(town).here);
+    expect(town.eventsOf("routeArrived")).toMatchObject([{ partner: "karsh_heights", route: "land", id: caller }]);
+    expect(route(town)).toMatchObject({ daysLeft: 4, caller });
+    // By the road beside the rest.
+    expect(Math.floor(tileOf(town, caller) / 27)).toBe(12);
+    untilDay(town, () => !route(town).here);
+    expect(town.view.walkers.alive[slotOf(caller)]).toBe(1);
+    untilDay(town, () => town.view.walkers.alive[slotOf(caller)] === 0);
+    expect(town.eventsOf("routeMissed")).toMatchObject([{ reason: "noHands" }]);
+  });
+
+  it("a boat stays on open water all the way, keeps to midstream and goes back the way it came", () => {
+    const town = routeTown([partner("upper_nabet", "river")]);
+    town.run(DUE + 1);
+    const { caller } = route(town);
+    const water = LONG.terrainIds.indexOf("river");
+    const [way, back]: [number[], number[]] = [[], []];
+    for (let tick = 0; tick < 40 * TICKS_PER_DAY && town.view.walkers.alive[slotOf(caller)] === 1; tick++) {
+      const at = tileOf(town, caller);
+      const list = route(town).here || back.length > 0 ? back : way;
+      if (list.at(-1) !== at) list.push(at);
+      town.run(town.view.tick + 1);
+    }
+    expect([...way, ...back].every((tile) => LONG.layers.terrain[tile] === water)).toBe(true);
+    // It lies beside the quay, came over the edge of the map, and was off the banks (columns 20 and 24) in between.
+    expect(Math.floor((way[0] ?? -1) / 27)).toBe(0);
+    expect((way.at(-1) ?? 0) % 27).toBe(20);
+    expect(way.filter((tile) => tile % 27 > 20 && tile % 27 < 24).length).toBeGreaterThan(5);
+    // It is gone in the tick in which it reaches the last tile.
+    expect(back).toEqual([...way].reverse().slice(0, -1));
+  });
+
+  it("a caravan whose way is cut off for good is missed, and says why", () => {
+    const wall = mapFromRows("rest-behind-rock", Array<string>(8).fill("...##.........~~"));
+    const town = townOn({ ...wall, entry: { x: 0, y: 2 } } as MapDoc, [[5, 2], [12, 2]], { trade: { routes: [partner("karsh_heights", "land")], closures: [] } });
+    expect(town.order(placeBuilding("caravan_rest", 8, 3), { kind: "openRoute", partner: "karsh_heights" })).toEqual([]);
+    town.run(DUE + 3 * TICKS_PER_DAY);
+    expect(town.eventsOf("routeMissed")).toMatchObject([{ partner: "karsh_heights", reason: "noWay" }]);
+    expect(route(town)).toMatchObject({ coming: false, here: false, caller: -1 });
+  });
+
+  it("with the building gone they wait outside for their days and are dropped", () => {
+    const town = routeTown([partner("upper_nabet", "river")]);
+    expect(town.order({ kind: "demolishArea", x0: 17, y0: 10, x1: 19, y1: 11 })).toEqual([]);
+    town.run(DUE + 2 * TICKS_PER_DAY);
+    expect(route(town)).toMatchObject({ coming: true, caller: -1 });
+    town.run(DUE + 5 * TICKS_PER_DAY);
+    expect(route(town).coming).toBe(false);
+    expect(town.eventsOf("routeMissed")).toMatchObject([{ reason: "noPost" }]);
+  });
+
+  it("a closed month stops nobody who is on the way already", () => {
+    const town = routeTown([partner("upper_nabet", "river")], { trade: { routes: [partner("upper_nabet", "river")], closures: [{ kind: "river", year: 1, months: [4], noticeMonths: 1 }] } });
+    town.run(DUE + 1);
+    untilDay(town, () => route(town).here);
+  });
+
+  it("go on from a save on their way as if nothing had happened", () => {
+    const town = routeTown([partner("karsh_heights", "land"), partner("upper_nabet", "river")]);
+    town.run(DUE + 2 * TICKS_PER_DAY);
+    expect([route(town, 0).coming, route(town, 1).coming]).toEqual([true, true]);
+    const again = townOf(loadSim(db, town.sim.serialize()), db);
+    for (const each of [town, again]) each.run(DUE + 20 * TICKS_PER_DAY);
+    expect(again.sim.hash()).toBe(town.sim.hash());
   });
 });

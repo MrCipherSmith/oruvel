@@ -77,6 +77,9 @@ export const PROP_MODELS: Readonly<Record<string, readonly string[]>> = {
 export const LANDMARK_MODELS = { entry: "props/waymark" } as const;
 // --- entry marker: end ---
 
+/** Walker kinds that are drawn as a boat on the water and as no person (boatLayer.ts). */
+export const BOAT_MODELS: Readonly<Record<string, string>> = { river_boat: "figures/river_boat_laden" };
+
 /** Headwear and carried things of the people (roles.ts). */
 const PEOPLE_FILES: readonly string[] = Object.values(PEOPLE_PROPS);
 
@@ -98,7 +101,7 @@ export const HOME_MODELS = {
 
 /** Every file the tables name. */
 export function allModelFiles(): string[] {
-  return modelFiles(Object.keys(BUILDING_MODELS), Object.keys(ROAD_MODELS), Object.keys(RUBBLE_MODELS), Object.keys(CART_LOADS), true);
+  return modelFiles(Object.keys(BUILDING_MODELS), Object.keys(ROAD_MODELS), Object.keys(RUBBLE_MODELS), Object.keys(CART_LOADS), true, BUILDING_MODELS, Object.keys(BOAT_MODELS));
 }
 
 const allowedKinds = (content: ContentDb): readonly BuildingKindDef[] => content.missions.flatMap((mission) => mission.allowedBuildings.flatMap((index) => content.buildings[index] ?? []));
@@ -118,15 +121,16 @@ export function modelFilesFor(content: ContentDb, models: BuildingModelsDef = BU
   const kinds = allowedKinds(content);
   const roads = content.missions.flatMap((mission) => mission.allowedRoads.flatMap((index) => content.roads[index]?.id ?? []));
   const made = kinds.flatMap((kind) => kind.producer?.recipes.map((recipe) => content.goods[recipe.output.good]?.id ?? "") ?? []);
-  return modelFiles(kinds.map((kind) => kind.id), [FALLBACK_ROAD, ...roads], kinds.map((kind) => `${String(kind.w)}x${String(kind.h)}`), made, content.townRisk !== null, models);
+  return modelFiles(kinds.map((kind) => kind.id), [FALLBACK_ROAD, ...roads], kinds.map((kind) => `${String(kind.w)}x${String(kind.h)}`), made, content.townRisk !== null, models, content.walkers.kinds.map(({ id }) => id));
 }
 
-function modelFiles(kinds: readonly string[], roads: readonly string[], rubble: readonly string[], goods: readonly string[], falls: boolean, models: BuildingModelsDef = BUILDING_MODELS): string[] {
+function modelFiles(kinds: readonly string[], roads: readonly string[], rubble: readonly string[], goods: readonly string[], falls: boolean, models: BuildingModelsDef, walkers: readonly string[]): string[] {
   const files = new Set<string>();
   const add = (names: readonly (string | undefined)[]): void => {
     for (const name of names) if (name !== undefined) files.add(name);
   };
   for (const id of kinds) add(models[id]?.stages ?? []);
+  add(walkers.map((id) => BOAT_MODELS[id]));
   for (const size of rubble) add([RUBBLE_MODELS[size]]);
   for (const id of roads) add([...(ROAD_MODELS[id] ?? []), RAMP_MODELS[id]?.whole, RAMP_MODELS[id]?.short]);
   for (const variants of Object.values(PROP_MODELS)) add(variants);

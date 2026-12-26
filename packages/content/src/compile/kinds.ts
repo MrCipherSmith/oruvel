@@ -231,11 +231,13 @@ function compileWater(raw: unknown, path: string): WaterSourceDef {
 
 function compileStorage(raw: unknown, path: string, refs: BuildingRefs): StorageDef {
   const doc = asObject(raw, path);
-  rejectUnknownKeys(doc, path, ["capacity", "accepts", "carter", "carters", "packAnimalHands", "trades"]);
+  rejectUnknownKeys(doc, path, ["capacity", "accepts", "carter", "carters", "packAnimalHands", "trades", "caller"]);
   const carters = optInt(doc["carters"], `${path}.carters`, 1, 8, 0);
   if (carters === 0 && doc["carter"] !== undefined) throw new ContentError(`${path}.carters`, "a store with a carter must say how many");
   if (doc["trades"] !== undefined && carters === 0) throw new ContentError(`${path}.carters`, "a building that receives a route needs carters: what is bought must get out of it");
+  if (doc["caller"] !== undefined && doc["trades"] === undefined) throw new ContentError(`${path}.caller`, "only a building that receives a route has callers");
   return {
+    callerWalker: doc["caller"] === undefined ? -1 : walkerOf(refs, doc["caller"], `${path}.caller`, "destination"),
     trades: doc["trades"] === undefined ? null : asEnum(doc["trades"], `${path}.trades`, ROUTE_KINDS),
     capacity: asInt(doc["capacity"], `${path}.capacity`, 1, MAX_AMOUNT),
     accepts: asEnumList(doc["accepts"], `${path}.accepts`, GOOD_CATEGORIES, 1),

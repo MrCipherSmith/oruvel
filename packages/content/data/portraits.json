@@ -20,6 +20,7 @@
     "naveth_carter_face": { "turn": 24, "lift": 8, "bust": 58, "people": [{ "kind": "naveth_carter", "pose": "stand" }] },
     "soku_carter": { "turn": 26, "lift": 12, "people": [{ "kind": "soku_carter", "pose": "stand" }] },
     "soku_carter_face": { "turn": 24, "lift": 8, "bust": 58, "people": [{ "kind": "soku_carter", "pose": "stand" }] },
+    "route_leader": { "turn": 26, "lift": 12, "people": [{ "kind": "route_leader", "pose": "stand" }] },
     "ilmeshta": { "turn": 26, "lift": 12, "people": [{ "kind": "ilmeshta", "pose": "work", "phase": 560, "right": 27 }, { "kind": "ilmeshta", "member": 1, "pose": "stand", "right": -27, "ahead": -6 }] },
     "ilmeshta_face": { "turn": 24, "lift": 8, "bust": 50, "people": [{ "kind": "ilmeshta", "pose": "work", "phase": 560 }] },
     "dorruvan": { "turn": 26, "lift": 4, "people": [{ "kind": "dorruvan", "pose": "work", "phase": 500 }] },

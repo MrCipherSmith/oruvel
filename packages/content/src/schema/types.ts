@@ -179,6 +179,8 @@ export interface StorageDef {
    * a visit: nobody of the town brings anything here, and its carters take everything out to where there is room.
    */
   readonly trades: RouteKind | null;
+  /** Who comes with a visit, a walker of the valley or the one that steers a boat: index into `ContentDb.walkers.kinds`, or -1 where nobody is seen and a visit stands there on its day. */
+  readonly callerWalker: number;
 }
 
 export interface VendorDef {

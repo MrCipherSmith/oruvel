@@ -29,13 +29,19 @@ export const WALKER_STAND = 9;
 /** The drover on the way out of the map. */
 export const WALKER_PART = 10;
 
+/** A boat on the way to a dock, and on the way out of the map. Its way is given to it whole (systems/trade/sailing.ts): water never changes. */
+export const WALKER_SAIL = 11;
+export const WALKER_SAIL_OUT = 12;
+
+export const onWater = (task: number): boolean => task === WALKER_SAIL || task === WALKER_SAIL_OUT;
+
 /** True for a patrol walker, out or on the way home; every other walker of a building is counted in its `walkersOut`. */
 export function onRound(walkers: WalkerStore, slot: number): boolean {
   return walkers.state[slot] === WALKER_PATROL || walkers.state[slot] === WALKER_RETURN;
 }
 
 /** Names of the task codes, in code order, for the interface. */
-export const WALKER_TASKS = ["patrol", "return", "cart", "cartBack", "buy", "buyBack", "migrate", "leave", "visit", "stand", "part"] as const;
+export const WALKER_TASKS = ["patrol", "return", "cart", "cartBack", "buy", "buyBack", "migrate", "leave", "visit", "stand", "part", "sail", "sailOut"] as const;
 
 /** Makes a standing walker ask for the way to `goal`. It waits where it stands until "paths.serve" answers. */
 export function sendOnRoute(ctx: SimContext, slot: number, goal: number, mode: number): void {

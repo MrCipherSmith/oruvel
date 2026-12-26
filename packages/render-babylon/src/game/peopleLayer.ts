@@ -34,6 +34,7 @@ import { ACCENT_KIND, BONES_KIND, CLOTH_KIND, FigurePlugin, packColor, POSE_KIND
 import { buildFigures, colorOf, type Bearing, type FigureSet, type Member } from "./figure/figures.js";
 import { multiply } from "./figure/rig.js";
 import { drawWalker, newWay, resetWay, type Drawn, type WayState } from "./figure/wayfarer.js";
+import { BOAT_MODELS } from "./modelTable.js";
 import { newPlace } from "./followers.js";
 import type { GroundField } from "./groundMath.js";
 import { createSourceMesh, type SourceGeometry } from "./instanceSet.js";
@@ -219,7 +220,8 @@ export class PeopleLayer {
   private readonly tuning: StreetLifeDef;
   private readonly def: FiguresDef;
   private readonly ticksPerTile: number;
-  private readonly kinds: readonly (readonly Member[])[];
+  /** Undefined for a kind that is no person: a boat (boatLayer.ts). */
+  private readonly kinds: readonly (readonly Member[] | undefined)[];
   private readonly kindIds: readonly string[];
   private readonly cartLoads: readonly ReturnType<typeof cartLoadOf>[];
   private readonly skins: readonly number[];
@@ -312,7 +314,7 @@ export class PeopleLayer {
     }, set, field, view, content, this.ticksPerTile);
 
     this.kindIds = content.walkers.kinds.map((kind) => kind.id);
-    this.kinds = this.kindIds.map((id) => set.kinds.get(id) ?? set.plain);
+    this.kinds = this.kindIds.map((id) => (BOAT_MODELS[id] !== undefined ? undefined : (set.kinds.get(id) ?? set.plain)));
     this.cartLoads = content.goods.map((good) => cartLoadOf(good.id));
     this.skins = set.skins.map(packColor);
     const { townsfolk } = set.def;

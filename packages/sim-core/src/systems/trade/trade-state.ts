@@ -18,11 +18,12 @@ export const TRADE_IMPORT = 1;
 export const TRADE_EXPORT = 2;
 
 /**
- * `cost` to `stayDays`: the terms. `open`: 1 once opened, on day `openedDay`. `here`: 1 while a visit stands in the town, until its
- * `lastDay` is over; `traded`: 1 once it has done its trade. `visits`: visits that traded. `lastTradeDay`: the day of
+ * `cost` to `stayDays`: the terms. `open`: 1 once opened, on day `openedDay`. `here`: 1 from the day a visit falls due
+ * (`dueDay`) until it leaves; `arrived`: 1 once it stands in the town, until its `lastDay` is over; `callerPlusOne`: the walker that comes with it, as id + 1;
+ * `waiting`: 1 when the next fell due meanwhile; `traded`: 1 once it has done its trade. `visits`: visits that traded. `lastTradeDay`: the day of
  * the last one that moved any goods, plus one. Days count from tick 0.
  */
-export const ROUTE_NUMBERS = ["cost", "load", "stayDays", "open", "openedDay", "here", "lastDay", "traded", "visits", "lastTradeDay"] as const;
+export const ROUTE_NUMBERS = ["cost", "load", "stayDays", "open", "openedDay", "here", "lastDay", "traded", "visits", "lastTradeDay", "dueDay", "callerPlusOne", "arrived", "waiting"] as const;
 type RouteNumber = (typeof ROUTE_NUMBERS)[number];
 
 /** `quota`: units a year. `used`, `usedLast`: units this calendar year and the last. */
@@ -76,7 +77,7 @@ function fits(content: ContentDb, t: TradeState): boolean {
   for (const [i, route] of t.routes.entries()) {
     if (!monthsFit(route.months) || !ROUTE_KINDS.includes(route.kind) || t.routes.findIndex((other) => other.partner === route.partner) !== i) return false;
     if (!ROUTE_NUMBERS.every((name) => isCount(route[name])) || route.load < 1 || route.stayDays < 1) return false;
-    if (route.open > 1 || route.here > 1 || route.traded > 1 || route.here > route.open || route.traded > route.here) return false;
+    if (route.open > 1 || route.here > 1 || route.traded > 1 || route.here > route.open || route.arrived > route.here || route.traded > route.arrived || route.waiting > route.here) return false;
     for (const row of [...route.sells, ...route.buys]) {
       if (!TRADE_GOOD_NUMBERS.every((name) => isCount(row[name])) || !isCount(row.good) || row.good >= content.goods.length || row.price < 1 || row.used > row.quota) return false;
     }
@@ -93,7 +94,7 @@ export function readTrade(content: ContentDb, mission: MissionDef): TradeState {
   const t: TradeState = {
     routes: given.routes.map((route) => ({
       partner: route.partner, kind: route.kind, months: [...route.months], sells: goods(route.sells), buys: goods(route.buys),
-      cost: route.cost, load: route.load, stayDays: route.stayDays, open: 0, openedDay: 0, here: 0, lastDay: 0, traded: 0, visits: 0, lastTradeDay: 0,
+      cost: route.cost, load: route.load, stayDays: route.stayDays, open: 0, openedDay: 0, here: 0, lastDay: 0, traded: 0, visits: 0, lastTradeDay: 0, dueDay: 0, callerPlusOne: 0, arrived: 0, waiting: 0,
     })),
     closures: given.closures.map((row) => ({ kind: row.kind, year: row.year, months: [...row.months], noticeMonths: row.noticeMonths, told: 0 })),
     policy: new Uint8Array(content.goods.length), units: new Int32Array(content.goods.length),
@@ -140,7 +141,7 @@ export function decodeTrade(given: unknown, content: ContentDb): TradeState {
     if (typeof saved["partner"] !== "string") return bad(".partner");
     const route: RouteState = {
       partner: saved["partner"], kind: saved["kind"] as RouteKind, months: monthsOf(saved["months"]), sells: goodsOf(saved["sells"]), buys: goodsOf(saved["buys"]),
-      cost: 0, load: 0, stayDays: 0, open: 0, openedDay: 0, here: 0, lastDay: 0, traded: 0, visits: 0, lastTradeDay: 0,
+      cost: 0, load: 0, stayDays: 0, open: 0, openedDay: 0, here: 0, lastDay: 0, traded: 0, visits: 0, lastTradeDay: 0, dueDay: 0, callerPlusOne: 0, arrived: 0, waiting: 0,
     };
     readNumbers("systems.trade", route, ROUTE_NUMBERS, doc["names"], saved["numbers"]);
     t.routes.push(route);

@@ -727,7 +727,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   const walkerTarget = (slot: number): TextKey | null => {
     const task = WALKER_TASKS[view.walkers.state[slot] ?? -1];
     if (task === "patrol") return "ui.inspector.walker.round";
-    if (task === "leave") return "ui.inspector.walker.away";
+    if (task === "leave" || task === "part" || task === "sailOut") return "ui.inspector.walker.away";
     const target = view.walkers.targetOf(slot);
     const goal = view.buildings.slotOf(target >= 0 ? target : task === "return" ? view.walkers.ownerOf(slot) : -1);
     return goal < 0 ? null : (content.buildings[view.buildings.kind[goal] ?? -1]?.nameKey ?? null);

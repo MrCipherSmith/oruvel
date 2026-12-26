@@ -5,13 +5,13 @@
       "id": "caravan_rest", "nameKey": "building.caravan_rest.name", "footprint": { "w": 3, "h": 3 }, "role": "storage",
       "cost": 150, "workers": 6, "sector": "storage_trade", "roadAccess": { "rule": "adjacent" }, "placeOn": ["land"],
       "fireRisePerMonth": 2, "desirability": { "amount": -6, "reach": 3 },
-      "storage": { "capacity": 120, "accepts": ["food", "material", "block", "crafted", "luxury"], "carter": "carter", "carters": 2, "trades": "land" }
+      "storage": { "capacity": 120, "accepts": ["food", "material", "block", "crafted", "luxury"], "carter": "carter", "carters": 2, "trades": "land", "caller": "route_leader" }
     },
     {
       "id": "river_dock", "nameKey": "building.river_dock.name", "footprint": { "w": 3, "h": 2 }, "role": "storage",
       "cost": 200, "workers": 8, "sector": "storage_trade", "roadAccess": { "rule": "adjacent" }, "placeOn": ["land", "floodplain"],
       "fireRisePerMonth": 2, "desirability": { "amount": -10, "reach": 4 }, "site": { "resources": [], "terrain": ["river"], "distance": 1 },
-      "storage": { "capacity": 300, "accepts": ["food", "material", "block", "crafted", "luxury"], "carter": "carter", "carters": 3, "trades": "river" }
+      "storage": { "capacity": 300, "accepts": ["food", "material", "block", "crafted", "luxury"], "carter": "carter", "carters": 3, "trades": "river", "caller": "river_boat" }
     }
   ]
 }

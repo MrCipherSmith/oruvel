@@ -12,6 +12,8 @@ describe("the table of figures", () => {
     const contents = await Promise.all(MISSIONS.map((mission) => mission.content()));
     const walkers = new Set(contents.flatMap((content) => content.walkers.kinds.map((kind) => kind.id)));
     expect([...walkers]).toEqual(expect.arrayContaining(["drover", "naveth_carter", "soku_carter", "ilmeshta", "dorruvan", "berrolum"]));
+    // The caravans of the trade routes have their figure before a mission has them; a boat is no person (render-babylon, boatLayer.ts).
+    walkers.add("route_leader");
     expect(Object.keys(loadFigures().kinds).sort()).toEqual([...walkers].sort());
   });
 

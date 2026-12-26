@@ -1,0 +1,7 @@
+{
+  "_note": "Who comes to a town by a trade route (PRD FR-TRAD-03; decision D_trade_routes): the one who leads a caravan over land and road to the caravan rest, and the boat that comes up or down the open water to the dock. Each is one walker of the rules; pack animals, crew and load are drawn by the renderer and count for nothing. Both go at the pace of everybody (walkers/core.json): a boat with the stream would be faster and one against it slower, and nobody has asked for the difference. carry stays 0: goods change hands in the visit itself (packages/sim-core/src/systems/trade/routes.ts). offRoad because the way from the edge of the valley to the first street leads over open ground, and a boat uses no road at all.",
+  "kinds": [
+    { "id": "route_leader", "nameKey": "walker.route_leader.name", "behaviour": "destination", "offRoad": true },
+    { "id": "river_boat", "nameKey": "walker.river_boat.name", "behaviour": "destination", "offRoad": true }
+  ]
+}

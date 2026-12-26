@@ -513,6 +513,15 @@ export interface RouteOpenedEvent {
   readonly funds: number;
 }
 
+/** A visit has come to stand in the town, through the day `lastDay`. `id`: the walker that came with it, or -1. */
+export interface RouteArrivedEvent {
+  readonly kind: "routeArrived";
+  readonly partner: string;
+  readonly route: RouteKind;
+  readonly id: number;
+  readonly lastDay: number;
+}
+
 /** A visit has done its trade at the building `id`. Both lists are empty when the rules of the goods let nothing move. */
 export interface RouteTradedEvent {
   readonly kind: "routeTraded";
@@ -523,11 +532,11 @@ export interface RouteTradedEvent {
   readonly funds: number;
 }
 
-/** A visit left without trading: no building received it, or the building had no hands. */
+/** A visit left without trading: no building received it, the building had no hands, or no way led to it. */
 export interface RouteMissedEvent {
   readonly kind: "routeMissed";
   readonly partner: string;
-  readonly reason: "noPost" | "noHands";
+  readonly reason: "noPost" | "noHands" | "noWay";
 }
 
 /** It is foretold that one kind of route will rest in these months (indices) of a calendar year (from 1). */
@@ -788,6 +797,7 @@ export type SimEvent =
   | RequestBrokenEvent
   | ValleyShareEvent
   | RouteOpenedEvent
+  | RouteArrivedEvent
   | RouteTradedEvent
   | RouteMissedEvent
   | RoutesClosingEvent

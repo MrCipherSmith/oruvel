@@ -77,7 +77,7 @@ import { menderPasses } from "../risk/wear";
 import { patrolIntervalWith, roundsOut, sendingInterval } from "./round";
 import {
   WALKER_BUY, WALKER_BUY_BACK, WALKER_CART, WALKER_CART_BACK, WALKER_LEAVE, WALKER_MIGRATE, WALKER_PART, WALKER_PATROL,
-  WALKER_RETURN, WALKER_STAND, WALKER_VISIT, sendOnRoute,
+  WALKER_RETURN, WALKER_STAND, WALKER_SAIL, WALKER_VISIT, onWater, sendOnRoute,
 } from "./tasks";
 
 const WALKERS_STREAM = rngStreamIndex("walkers");
@@ -559,12 +559,13 @@ function arrive(ctx: SimContext, i: number): void {
       return;
     }
     case WALKER_VISIT:
-      // The rest is up to "visitors.day" (systems/mission/visitors.ts).
+    case WALKER_SAIL:
+      // The rest is up to "visitors.day" (systems/mission/visitors.ts) or "trade.routes".
       walkers.state[i] = WALKER_STAND;
       walkers.routePos[i] = 0;
       return;
     default:
-      // A patrol walker is home; a leaving family or caravan is off the map.
+      // A patrol walker is home; a leaving family, caravan or boat is off the map.
       despawnWalker(ctx, i);
   }
 }
@@ -706,11 +707,11 @@ function moveWalkers(ctx: SimContext): void {
       continue;
     }
     const next = listAt(state.routes, i, pos + 1);
-    const open = road
+    const open = onWater(task) || (road
       ? usableRoad(grid, next)
       // Flooded ground is entered only by a family that the flood has caught, one step for each
       // way it is told: every step on, the way out of the water is asked for anew.
-      : (region[next] !== 0 || (flood[here] !== 0 && pos === 0)) && (occupant[next] === NO_ENTITY || pos + 1 === length - 1);
+      : (region[next] !== 0 || (flood[here] !== 0 && pos === 0)) && (occupant[next] === NO_ENTITY || pos + 1 === length - 1));
     if (!open) {
       // The way is cut: a new one from here to the same goal.
       sendOnRoute(ctx, i, listAt(state.routes, i, length - 1), road ? MODE_ROAD : MODE_LAND);

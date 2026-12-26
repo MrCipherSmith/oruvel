@@ -10,8 +10,13 @@
 //                    out: a word must not be broken by a rule that was set two years ago.
 // N is compared with all that lies in the stores, never with what is on carts.
 //
-// A VISIT falls due on the first day of each of the route's months, stands for `stayDays` days, and trades once: on the first of
-// those days on which a building of its kind works, that is has a road and hands. With none it leaves as it came.
+// A VISIT falls due on the first day of each of the route's months. A caravan then sets out from the map's entry to the oldest building of
+// its kind that works, or else to the oldest on a road; a boat comes over the edge of the open water (sailing.ts). It stands there for
+// `stayDays` days and trades once: on the first of those days on which a building of its kind works, that is has a road and hands. With none it
+// leaves as it came. With no building to go to it waits outside for as many days, and is dropped then. When the next falls due
+// while one is still on its way, it follows as soon as that one has left. In a building whose data name no `caller`, and in a map without an entry for
+// caravans, nobody is seen, and the visit stands there on its day.
+//
 // It sells first and then buys, each within its load, the year's quota and the rule of the good; the first row of the
 // mission's file goes first. Several visits of one day are served in the order of the file.
 //
@@ -23,25 +28,29 @@
 // carried to the building first. So "above N" is exact, and what was meant for sale never waits where the homes cannot reach it.
 //
 // CLOSED MONTHS. A mission may say that one kind of route rests for some months of a year, and it is foretold. No visit falls due in them. One
-// that stands in the town already ends as any other. Quotas, rules and the other kind of route are not touched.
+// that is on its way or in the town already ends as any other. Quotas, rules and the other kind of route are not touched.
 //
 // Trade goes on after the victory for a steward who stays; a town that is lost or left has no visits.
 //
-// NOT HERE YET: the caravan and the boat that are seen on their way (roadmap M3-12). Nothing is drawn from the random streams.
+// Nothing is drawn from the random streams.
 import type { OpenRouteCommand, SetTradePolicyCommand } from "../../api/commands";
 import type { RejectReason } from "../../api/commands";
 import type { TradeLine } from "../../api/events";
 import { RUIN_RUBBLE } from "../../entities/buildings";
-import { idOfSlot } from "../../entities/stores";
+import { idOfSlot, resolveId } from "../../entities/stores";
 import { dateAtTick } from "../../kernel/calendar";
 import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext, SimState } from "../../kernel/state";
+import { MODE_LAND } from "../../routing/route";
 import type { Failure } from "../build/build";
 import { fail } from "../build/build";
-import { acceptsCategory, dayOfTick, hasRoadAccess, isWorking, kindOf, storageRoom } from "../city/rules";
+import { despawnWalker, spawnWalker } from "../city/entities";
+import { acceptsCategory, accessTileOf, dayOfTick, hasRoadAccess, isWorking, kindOf, storageRoom } from "../city/rules";
 import { BOOK_BROUGHT, enter } from "../goods/book";
 import { LEDGER_TRADE, MISSION_LOST, MISSION_MOVED_ON, book, bookIncome, takeFromStores, unitsInStores } from "../mission/mission";
 import { promisedUnits } from "../mission/requests";
+import { WALKER_PART, WALKER_STAND, WALKER_VISIT, sendOnRoute } from "../walkers/tasks";
+import { sail, wayOut, wayToDock } from "./sailing";
 import { TRADE_EXPORT, TRADE_IMPORT, TRADE_POLICIES } from "./trade-state";
 import type { Closure, RouteState, TradeGood } from "./trade-state";
 
@@ -122,12 +131,85 @@ function sellTo(ctx: SimContext, route: RouteState): TradeLine[] {
   return lines;
 }
 
-/** A visit stands in the town: it trades once, and leaves when its days are over. */
+type MissedReason = "noPost" | "noHands" | "noWay";
+
+/** The walker that came with a visit, or -1: there is none, or it is gone. */
+const callerOf = (ctx: SimContext, route: RouteState): number => (route.callerPlusOne === 0 ? -1 : resolveId(ctx.state.walkers, route.callerPlusOne - 1));
+
+/** Nobody of the partner's is in the town or on the way to it any more. */
+function over(route: RouteState): void {
+  route.here = 0;
+  route.arrived = 0;
+  route.traded = 0;
+  route.lastDay = 0;
+  route.dueDay = 0;
+  route.callerPlusOne = 0;
+}
+
+/** The visit has ended, or never came to be one; whoever stands there turns for home. */
+function leave(ctx: SimContext, route: RouteState, missed: MissedReason | null): void {
+  const { state } = ctx;
+  if (missed !== null) ctx.events.push({ kind: "routeMissed", partner: route.partner, reason: missed });
+  const caller = callerOf(ctx, route);
+  if (caller >= 0) {
+    if (route.kind === "river") {
+      // Out by the way it came: the berth is the last tile of it, whatever has become of the dock.
+      sail(ctx, caller, wayOut(ctx, state.walkers.fromTile[caller] as number), true);
+    } else {
+      state.walkers.state[caller] = WALKER_PART;
+      sendOnRoute(ctx, caller, state.entryPlusOne - 1, MODE_LAND);
+    }
+  }
+  over(route);
+}
+
+/** They stand in the town from today on. */
+function arrive(ctx: SimContext, route: RouteState, today: number): void {
+  route.arrived = 1;
+  route.lastDay = today + route.stayDays - 1;
+  ctx.events.push({ kind: "routeArrived", partner: route.partner, route: route.kind, id: route.callerPlusOne - 1, lastDay: route.lastDay });
+}
+
+/** A visit has fallen due and nobody has set out yet. */
+function setOut(ctx: SimContext, route: RouteState, today: number): void {
+  const { state, content } = ctx;
+  const working = postOf(ctx, route.kind, true);
+  const post = working >= 0 ? working : postOf(ctx, route.kind, false);
+  if (post < 0) {
+    if (today - route.dueDay >= route.stayDays) leave(ctx, route, "noPost");
+    return;
+  }
+  const kind = kindOf(content, state.buildings, post).storage?.callerWalker ?? -1;
+  const way = kind >= 0 && route.kind === "river" ? wayToDock(ctx, post) : [];
+  const from = route.kind === "river" ? (way[0] ?? -1) : state.entryPlusOne - 1;
+  const caller = kind < 0 || from < 0 ? -1 : spawnWalker(ctx, kind, -1, from, 0);
+  if (caller < 0) {
+    arrive(ctx, route, today);
+    return;
+  }
+  route.callerPlusOne = idOfSlot(state.walkers, caller) + 1;
+  if (route.kind === "river") {
+    sail(ctx, caller, way, false);
+    return;
+  }
+  state.walkers.state[caller] = WALKER_VISIT;
+  sendOnRoute(ctx, caller, accessTileOf(ctx, post), MODE_LAND);
+}
+
+/** One day of a visit: setting out, on the way, or standing in the town, where it trades once and leaves when its days are over. */
 function visit(ctx: SimContext, route: RouteState, today: number): void {
   const { state } = ctx;
+  if (route.arrived === 0) {
+    if (route.callerPlusOne === 0) setOut(ctx, route, today);
+    else {
+      const caller = callerOf(ctx, route);
+      if (caller < 0) leave(ctx, route, "noWay");
+      else if (state.walkers.state[caller] === WALKER_STAND) arrive(ctx, route, today);
+    }
+    if (route.arrived === 0) return;
+  }
   if (today > route.lastDay) {
-    if (route.traded === 0) ctx.events.push({ kind: "routeMissed", partner: route.partner, reason: postOf(ctx, route.kind, false) < 0 ? "noPost" : "noHands" });
-    leave(route);
+    leave(ctx, route, route.traded === 1 ? null : postOf(ctx, route.kind, false) < 0 ? "noPost" : "noHands");
     return;
   }
   if (route.traded === 1) return;
@@ -139,12 +221,6 @@ function visit(ctx: SimContext, route: RouteState, today: number): void {
   route.visits += 1;
   if (bought.length + sold.length > 0) route.lastTradeDay = today + 1;
   ctx.events.push({ kind: "routeTraded", partner: route.partner, id: idOfSlot(state.buildings, post), bought, sold, funds: state.funds });
-}
-
-function leave(route: RouteState): void {
-  route.here = 0;
-  route.traded = 0;
-  route.lastDay = 0;
 }
 
 /** A year is over: its quotas are free again. */
@@ -180,14 +256,20 @@ function routesDay(ctx: SimContext): void {
       turnQuotas(route.buys);
     }
     if (gone) {
-      leave(route);
+      const caller = callerOf(ctx, route);
+      if (caller >= 0) despawnWalker(ctx, caller);
+      over(route);
+      route.waiting = 0;
       continue;
     }
-    // The one before has had its days when the next falls due: a stay is no longer than a month.
     if (route.here === 1) visit(ctx, route, today);
-    if (route.here === 0 && route.open === 1 && dayIndex === 0 && route.months.includes(monthIndex) && !isClosed(state, route.kind, yearIndex + 1, monthIndex)) {
+    const due = route.open === 1 && dayIndex === 0 && route.months.includes(monthIndex) && !isClosed(state, route.kind, yearIndex + 1, monthIndex);
+    if (route.here === 1) {
+      if (due) route.waiting = 1;
+    } else if (due || route.waiting === 1) {
+      route.waiting = 0;
       route.here = 1;
-      route.lastDay = today + route.stayDays - 1;
+      route.dueDay = today;
       visit(ctx, route, today);
     }
   }
