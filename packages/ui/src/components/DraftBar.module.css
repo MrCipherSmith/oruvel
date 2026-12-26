@@ -22,19 +22,13 @@
 .words {
   display: flex;
   flex: 1 1 12rem;
-  align-items: flex-start;
-  gap: 0.375rem;
+  align-items: center;
+  gap: 0.5rem;
   min-inline-size: 0;
   margin: 0;
   font-size: var(--rc-text-m);
   font-weight: 600;
   overflow-wrap: anywhere;
-}
-
-.words svg {
-  flex: none;
-  margin-block-start: 0.125rem;
-  color: var(--rc-falling);
 }
 
 .lines {
@@ -113,9 +107,6 @@
   justify-content: center;
   inline-size: 2.25rem;
   block-size: 2.25rem;
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: calc(var(--rc-radius) - 0.125rem);
-  background: var(--rc-plate-raised);
 }
 
 /*
@@ -135,12 +126,6 @@
 .hand[data-form="compact"] .away {
   inline-size: 1.5rem;
   block-size: 1.5rem;
-  border: none;
-  background: none;
-}
-
-.hand[data-form="compact"] .away:hover {
-  background: var(--rc-plate-raised);
 }
 
 /* What the next tap would do: the quietest line. */
@@ -164,28 +149,20 @@
   gap: 0.375rem;
   min-block-size: 2.75rem;
   padding: 0 0.875rem;
-  border-radius: calc(var(--rc-radius) - 0.125rem);
   font-size: var(--rc-text-m);
   font-weight: 700;
   white-space: nowrap;
 }
 
-.discard {
-  border: var(--rc-hairline) solid var(--rc-line);
-  background: var(--rc-plate-raised);
-}
-
 .build {
   min-inline-size: 7rem;
-  background: var(--rc-active);
-  color: var(--rc-on-active);
 }
 
 /* Turns the draft: a square in every window; the sign alone, larger than a word's. */
 .turn {
   inline-size: 2.75rem;
   padding: 0;
-  font-size: 1.375rem;
+  font-size: var(--rc-sign-l);
 }
 
 /*
@@ -200,10 +177,10 @@
   align-self: flex-end;
 }
 
-/* Refused: outlined and not filled, as an empty category of the dock is. A press says the reason again. */
+/* Refused: a shallow print, as an empty category of the dock is. A press says the reason again. */
 .build[data-ready="no"] {
-  border: var(--rc-hairline) dashed var(--rc-line);
   background: none;
+  box-shadow: var(--rc-print);
   color: var(--rc-text-muted);
 }
 

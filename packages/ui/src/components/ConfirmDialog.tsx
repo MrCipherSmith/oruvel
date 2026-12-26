@@ -29,10 +29,10 @@ export function ConfirmDialog() {
           </p>
         ))}
         <div class={styles.answers}>
-          <button ref={decline} type="button" class={`${plate.button} ${styles.answer}`} data-testid="confirm-decline" onClick={() => answerConfirm(false)}>
+          <button ref={decline} type="button" class={`${plate.button} ${plate.lump} ${styles.answer}`} data-testid="confirm-decline" onClick={() => answerConfirm(false)}>
             {t(confirm.declineKey)}
           </button>
-          <button type="button" class={`${plate.button} ${styles.answer} ${styles.accept}`} data-testid="confirm-accept" onClick={() => answerConfirm(true)}>
+          <button type="button" class={`${plate.button} ${plate.lump} ${plate.peril} ${styles.answer}`} data-testid="confirm-accept" onClick={() => answerConfirm(true)}>
             {t(confirm.acceptKey)}
           </button>
         </div>

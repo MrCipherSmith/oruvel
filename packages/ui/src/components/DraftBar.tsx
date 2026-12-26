@@ -65,13 +65,13 @@ function InHand({ tool, compact }: { readonly tool: ToolSample; readonly compact
         {entry?.maxSide === undefined ? null : <span class={styles.handCost} data-value="size">{t("ui.tray.size.most", { max: entry.maxSide })}</span>}
         {compact ? null : <span class={styles.next}>{t("ui.hand.tap")}</span>}
       </span>
-      <LayerOfferButton class={`${plate.button} ${styles.away}`} />
+      <LayerOfferButton class={`${plate.button} ${plate.lump} ${styles.away}`} />
       {turn === undefined || !compact ? null : (
-        <button type="button" class={`${plate.button} ${styles.away}`} data-testid="hand-turn" aria-label={t("ui.draft.turn")} title={turnTitle(turn.hotkey)} onClick={turnTool}>
+        <button type="button" class={`${plate.button} ${plate.lump} ${styles.away}`} data-testid="hand-turn" aria-label={t("ui.draft.turn")} title={turnTitle(turn.hotkey)} onClick={turnTool}>
           <TurnBuildingGlyph />
         </button>
       )}
-      <button type="button" class={`${plate.button} ${styles.away}`} data-testid="hand-put-away" aria-label={t("ui.hand.putAway")} title={away} onClick={putToolAway}>
+      <button type="button" class={`${plate.button} ${plate.lump} ${styles.away}`} data-testid="hand-put-away" aria-label={t("ui.hand.putAway")} title={away} onClick={putToolAway}>
         <CloseGlyph />
       </button>
     </div>
@@ -107,7 +107,7 @@ function HandBar() {
     <section class={`${plate.plate} ${styles.bar} ${styles.handBar}`} data-testid="hand-bar" data-verdict={verdict} data-pass={passes ? "yes" : "no"} data-form={compact ? "compact" : "full"} aria-label={t("ui.hand.label")}>
       {refusal !== null ? (
         <p key={refusal.id} class={styles.words} role="status" data-testid="refusal-message" data-reason={refusal.reasonKey}>
-          <WarnGlyph />
+          <span class={plate.faultSign} data-tone="refused"><WarnGlyph /></span>
           <span class={styles.lines}>
             <span>{t(refusal.reasonKey, refusal.reasonParams)}</span>
             {tall ? <RefusalLink reasonKey={refusal.reasonKey} /> : <RefusalBookNote reasonKey={refusal.reasonKey} />}
@@ -115,7 +115,7 @@ function HandBar() {
         </p>
       ) : hint !== null ? (
         <p class={styles.words} role="status" data-testid="pointer-hint" data-verdict={verdict} data-reason={hint.reasonKey ?? ""} data-warning={verdict === "warned" ? hint.warningKey : ""}>
-          {verdict === "allowed" ? null : <WarnGlyph />}
+          {verdict === "allowed" ? null : <span class={plate.faultSign} data-tone={verdict}><WarnGlyph /></span>}
           <span class={styles.lines}>
             <HintWords hint={hint} />
           </span>
@@ -142,7 +142,7 @@ export function DraftBar() {
   return (
     <section class={`${plate.plate} ${styles.bar}`} data-testid="draft-bar" data-verdict={verdict} data-words={long ? "long" : "short"} data-points={draft.points} data-turns={turn === undefined ? "no" : "yes"} aria-label={t("ui.draft.label")}>
       <p class={styles.words} role="status" data-value="words">
-        {verdict === "allowed" ? null : <WarnGlyph />}
+        {verdict === "allowed" ? null : <span class={plate.faultSign} data-tone={verdict}><WarnGlyph /></span>}
         <span class={styles.lines}>
           {refusal !== null ? <span>{t(refusal.reasonKey, refusal.reasonParams)}</span> : hint === null ? null : <HintWords hint={hint} />}
           {/* A finger that has built before knows how a draft is moved; that a road wants its other end is said every time. */}
@@ -150,16 +150,16 @@ export function DraftBar() {
         </span>
       </p>
       <span class={styles.answers}>
-        <button type="button" class={`${plate.button} ${styles.discard}`} data-testid="draft-discard" aria-label={t("ui.draft.discard")} title={tall ? t("ui.draft.discard") : undefined} onClick={discardDraft}>
+        <button type="button" class={`${plate.button} ${plate.lump} ${styles.discard}`} data-testid="draft-discard" aria-label={t("ui.draft.discard")} title={tall ? t("ui.draft.discard") : undefined} onClick={discardDraft}>
           <CloseGlyph />
           {tall ? null : <span>{t("ui.draft.discard")}</span>}
         </button>
         {turn === undefined ? null : (
-          <button type="button" class={`${plate.button} ${styles.discard} ${styles.turn}`} data-testid="draft-turn" aria-label={t("ui.draft.turn")} title={store.pointerKind.value === "touch" ? t("ui.draft.turn") : turnTitle(turn.hotkey)} onClick={turnTool}>
+          <button type="button" class={`${plate.button} ${plate.lump} ${styles.discard} ${styles.turn}`} data-testid="draft-turn" aria-label={t("ui.draft.turn")} title={store.pointerKind.value === "touch" ? t("ui.draft.turn") : turnTitle(turn.hotkey)} onClick={turnTool}>
             <TurnBuildingGlyph />
           </button>
         )}
-        <button type="button" class={`${plate.button} ${styles.build}`} data-testid="draft-confirm" data-ready={verdict === "refused" ? "no" : "yes"} onClick={confirmDraft}>
+        <button type="button" class={`${plate.button} ${plate.lump} ${plate.deed} ${styles.build}`} data-testid="draft-confirm" data-ready={verdict === "refused" ? "no" : "yes"} onClick={confirmDraft}>
           <CheckGlyph />
           <span>{t(clearing ? "ui.draft.clear" : "ui.draft.build")}</span>
         </button>

@@ -26,11 +26,11 @@ export function MissionLetter() {
   const laterKey = sheet?.textKey ?? null;
   return (
     <div class={styles.place}>
-      <section class={`${plate.plate} ${styles.letter}`} data-testid="mission-letter" aria-label={t("guide.letter.title")}>
+      <section class={`${plate.plate} ${plate.linen} ${styles.letter}`} data-testid="mission-letter" aria-label={t("guide.letter.title")}>
         <header class={styles.header}>
           <p class={styles.kicker}>{t("guide.letter.title")}</p>
           <h2 class={styles.title}>{t(sample.titleKey)}</h2>
-          <button type="button" class={`${plate.button} ${styles.close}`} data-testid="letter-close" aria-label={t("ui.inspector.close")} title={t("ui.inspector.close")} onClick={close}>
+          <button type="button" class={`${plate.button} ${plate.cross} ${styles.close}`} data-testid="letter-close" aria-label={t("ui.inspector.close")} title={t("ui.inspector.close")} onClick={close}>
             <CloseGlyph />
           </button>
         </header>
@@ -58,11 +58,11 @@ export function MissionLetter() {
           <ListenButton panel="letter" />
           {sheet === null || sheet.count < 2 ? null : (
             <div class={styles.turn} data-testid="letter-turn" data-number={sheet.number}>
-              <button type="button" class={`${plate.button} ${styles.arrow}`} data-testid="letter-earlier" aria-label={t("guide.letter.earlier")} title={t("guide.letter.earlier")} disabled={sheet.number <= 1} onClick={() => turnLetter(-1)}>
+              <button type="button" class={`${plate.button} ${plate.lump} ${styles.arrow}`} data-testid="letter-earlier" aria-label={t("guide.letter.earlier")} title={t("guide.letter.earlier")} disabled={sheet.number <= 1} onClick={() => turnLetter(-1)}>
                 <TurnGlyph step={-1} />
               </button>
               <span class={styles.count} aria-live="polite">{t("guide.letter.count", { n: sheet.number, count: sheet.count })}</span>
-              <button type="button" class={`${plate.button} ${styles.arrow}`} data-testid="letter-later" aria-label={t("guide.letter.later")} title={t("guide.letter.later")} disabled={sheet.number >= sheet.count} onClick={() => turnLetter(1)}>
+              <button type="button" class={`${plate.button} ${plate.lump} ${styles.arrow}`} data-testid="letter-later" aria-label={t("guide.letter.later")} title={t("guide.letter.later")} disabled={sheet.number >= sheet.count} onClick={() => turnLetter(1)}>
                 <TurnGlyph step={1} />
               </button>
             </div>

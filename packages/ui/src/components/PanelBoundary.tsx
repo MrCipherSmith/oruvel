@@ -38,7 +38,7 @@ export class PanelBoundary extends Component<Props, State> {
     return (
       <div class={`${plate.plate} ${styles.fallback}`} role="alert" data-panel-failed={this.props.panel}>
         <span>{t("ui.panel.failed")}</span>
-        <button type="button" class={`${plate.button} ${styles.retry}`} onClick={this.retry}>
+        <button type="button" class={`${plate.button} ${plate.lump} ${styles.retry}`} onClick={this.retry}>
           {t("ui.panel.retry")}
         </button>
       </div>

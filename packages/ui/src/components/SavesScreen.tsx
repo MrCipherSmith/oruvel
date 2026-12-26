@@ -54,7 +54,7 @@ const KIND_TIP_KEYS: Readonly<Record<SaveKind, string>> = {
   checkpoint: "ui.saves.kind.checkpoint.tip",
 };
 
-const button = `${plate.button} ${styles.button}`;
+const button = `${plate.button} ${plate.lump} ${styles.button}`;
 const quiet = `${plate.button} ${styles.button} ${styles.quiet}`;
 
 /**
@@ -64,15 +64,19 @@ const quiet = `${plate.button} ${styles.button} ${styles.quiet}`;
 const LAYOUTS = ["wide", "tight", "compact"] as const;
 
 interface KnotProps {
-  readonly kind: SaveKind;
   /** A save that cannot be loaded is a loose knot. */
   readonly tied: boolean;
 }
 
-/** The kind of a save as a knot: a round mark that the cord of its city runs through. */
-function Knot({ kind, tied }: KnotProps) {
+/** A save as a knot: the cord of its city runs through it. */
+function Knot({ tied }: KnotProps) {
+  return <span class={styles.knot} data-knot={tied ? "tied" : "loose"} aria-hidden="true" />;
+}
+
+/** The kind of a save as a sign: written by hand, by the game itself, or at the turn of the year. */
+function KindSign({ kind }: { readonly kind: SaveKind }) {
   return (
-    <span class={styles.knot} data-knot={tied ? "tied" : "loose"} title={t(KIND_TIP_KEYS[kind])}>
+    <span class={styles.kindSign} title={t(KIND_TIP_KEYS[kind])}>
       <SaveKindGlyph kind={kind} />
     </span>
   );
@@ -131,9 +135,10 @@ function SaveRow({ save, calendar, currentVersion, timeZone, onLoad, onExport, o
       data-dev={dev ? "yes" : "no"}
     >
       <span class={styles.strand}>
-        <Knot kind={save.kind} tied={loadable} />
+        <Knot tied={loadable} />
       </span>
       <div class={styles.kindCell} id={kindId}>
+        <KindSign kind={save.kind} />
         <span class={styles.kindWord} data-value="kind">
           {t(KIND_KEYS[save.kind])}
         </span>
@@ -273,12 +278,13 @@ function ConfirmDelete({ pending, calendar, onKeep, onDelete }: ConfirmProps) {
         </h2>
         <div class={styles.confirmBody} id={bodyId}>
           <p class={styles.confirmSave}>
-            <Knot kind={save.kind} tied={save.condition === "good"} />
+            <Knot tied={save.condition === "good"} />
             <span class={styles.lines}>
               <span class={styles.strong}>
                 {city.number === undefined ? t(city.townKey) : t("ui.saves.city.numbered", { town: { key: city.townKey }, number: city.number })}
               </span>
               <span class={styles.sub}>
+                <KindSign kind={save.kind} />
                 {save.quick === true ? t("ui.saves.quick") : save.name === undefined ? t(KIND_KEYS[save.kind]) : t("ui.saves.name", { name: save.name })}
               </span>
               {save.year === null || save.dayOfYear === null ? null : (
@@ -292,7 +298,7 @@ function ConfirmDelete({ pending, calendar, onKeep, onDelete }: ConfirmProps) {
           <button ref={keep} type="button" class={button} data-testid="saves-confirm-keep" onClick={onKeep}>
             {t("ui.saves.confirm.keep")}
           </button>
-          <button ref={remove} type="button" class={`${button} ${styles.destroy}`} data-testid="saves-confirm-delete" onClick={onDelete}>
+          <button ref={remove} type="button" class={`${button} ${plate.peril}`} data-testid="saves-confirm-delete" onClick={onDelete}>
             {t("ui.saves.delete")}
           </button>
         </div>
@@ -408,7 +414,7 @@ export function SavesScreen(props: SavesScreenProps) {
             {saveCount === 0 ? null : importButton}
             <button
               type="button"
-              class={`${plate.button} ${styles.close}`}
+              class={`${plate.button} ${plate.cross}`}
               data-testid="saves-close"
               aria-label={t("ui.saves.close")}
               title={t("ui.saves.close")}
@@ -420,8 +426,8 @@ export function SavesScreen(props: SavesScreenProps) {
         </header>
 
         {storageNotice ? (
-          <aside class={styles.notice} data-testid="saves-notice">
-            <span class={styles.noticeGlyph}>
+          <aside class={`${plate.fault} ${styles.notice}`} data-testid="saves-notice">
+            <span class={`${plate.faultSign} ${styles.noticeGlyph}`}>
               <FrontGlyph name="notice" />
             </span>
             <div class={styles.noticeText}>
@@ -444,7 +450,7 @@ export function SavesScreen(props: SavesScreenProps) {
             <h2 class={styles.emptyTitle}>{t("ui.saves.empty.title")}</h2>
             <p class={styles.emptyBody}>{t("ui.saves.empty.body")}</p>
             <div class={styles.emptyActions}>
-              <button type="button" class={`${button} ${styles.primary}`} data-testid="saves-new" onClick={onNewGame}>
+              <button type="button" class={`${button} ${plate.deed}`} data-testid="saves-new" onClick={onNewGame}>
                 <FrontGlyph name="sprout" />
                 {t("ui.title.new")}
               </button>

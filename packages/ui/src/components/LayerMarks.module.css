@@ -94,15 +94,8 @@
   gap: 0.375rem;
   min-block-size: 1.75rem;
   padding: 0.125rem 0.625rem 0.125rem 0.5rem;
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: calc(var(--rc-radius) - 0.125rem);
-  background: var(--rc-plate-raised);
   font-size: var(--rc-text-s);
   font-weight: 600;
-}
-
-.offer:hover {
-  border-color: var(--rc-text-muted);
 }
 
 :global(html[data-rc-window="low"]) .offer,
@@ -115,9 +108,7 @@
 }
 
 /* The layer that is offered is shown: lit, as every pressed button of the layers, whatever form its neighbours give it. */
-.offer[aria-pressed="true"],
 button.offerSign.offerSign.offerSign[aria-pressed="true"] {
-  border-color: var(--rc-active);
   background: var(--rc-active);
   color: var(--rc-on-active);
 }

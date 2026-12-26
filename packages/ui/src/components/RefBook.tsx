@@ -208,7 +208,7 @@ function SectionPage({ sample, section, entry }: { readonly sample: BookSample; 
     if (entry === null && ref.current !== null) ref.current.scrollTop = 0;
   }, [section.id, entry]);
   return (
-    <div ref={ref} class={styles.page} data-testid="book-page" data-section={section.id} data-scrolls="yes">
+    <div ref={ref} class={`${plate.linen} ${styles.page}`} data-testid="book-page" data-section={section.id} data-scrolls="yes">
       <h3 class={styles.pageTitle}>{t(section.titleKey)}</h3>
       {section.entries.map((candidate) => (
         <Entry key={candidate.id} sample={sample} entry={candidate} lit={candidate.id === entry} />
@@ -221,7 +221,7 @@ function FoundPage({ sample, words }: { readonly sample: BookSample; readonly wo
   const wanted = words.trim().toLocaleLowerCase();
   const found = sample.sections.flatMap((section) => section.entries.filter((entry) => entryWords(entry).includes(wanted)));
   return (
-    <div class={styles.page} data-testid="book-page" data-section="found" data-found={found.length} data-scrolls="yes">
+    <div class={`${plate.linen} ${styles.page}`} data-testid="book-page" data-section="found" data-found={found.length} data-scrolls="yes">
       <h3 class={styles.pageTitle}>{t("book.found")}</h3>
       {found.length === 0 ? <p class={styles.words}>{t("book.found.none")}</p> : found.map((entry) => <Entry key={entry.id} sample={sample} entry={entry} lit={false} />)}
     </div>
@@ -231,12 +231,12 @@ function FoundPage({ sample, words }: { readonly sample: BookSample; readonly wo
 /** The first page in a wide window: every section with the names of its entries. */
 function Overview({ sample }: { readonly sample: BookSample }) {
   return (
-    <div class={styles.page} data-testid="book-page" data-section="contents" data-scrolls="yes">
+    <div class={`${plate.linen} ${styles.page}`} data-testid="book-page" data-section="contents" data-scrolls="yes">
       <h3 class={styles.pageTitle}>{t("book.contents")}</h3>
       <p class={styles.words}>{t("book.intro")}</p>
       <ul class={styles.overview}>
         {sample.sections.map((section) => (
-          <li key={section.id} class={styles.overviewSection}>
+          <li key={section.id}>
             <h4 class={styles.overviewTitle}>{t(section.titleKey)}</h4>
             <ul class={styles.overviewEntries}>
               {section.entries.map((entry) => (
@@ -320,7 +320,7 @@ export function RefBook() {
             }}
             onInput={(event) => setBookFilter((event.currentTarget as HTMLInputElement).value)}
           />
-          <button type="button" class={`${plate.button} ${styles.close}`} data-testid="book-close" aria-label={t("book.close")} title={t("book.close")} onClick={closeBook}>
+          <button type="button" class={`${plate.button} ${plate.cross}`} data-testid="book-close" aria-label={t("book.close")} title={t("book.close")} onClick={closeBook}>
             <CloseGlyph />
           </button>
         </header>

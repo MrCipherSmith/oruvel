@@ -20,19 +20,13 @@
 }
 
 .back {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
+  color: var(--rc-text-muted);
+  font-size: var(--rc-text-l);
   inline-size: 2.75rem;
   block-size: 2.75rem;
-  border-radius: calc(var(--rc-radius) - 0.125rem);
-  font-size: var(--rc-text-l);
-  color: var(--rc-text-muted);
 }
 
 .back:hover {
-  background: var(--rc-plate-raised);
   color: var(--rc-text);
 }
 
@@ -45,7 +39,8 @@
 }
 
 .pages > li + li {
-  border-block-start: var(--rc-hairline) solid color-mix(in srgb, var(--rc-line) 45%, transparent);
+  border-block-start: var(--rc-hairline) solid var(--rc-groove);
+  box-shadow: inset 0 var(--rc-hairline) 0 var(--rc-lip-faint);
 }
 
 .page {
@@ -56,12 +51,13 @@
   inline-size: 100%;
   min-block-size: 2.75rem;
   padding: 0.375rem 0.5rem;
-  border-radius: calc(var(--rc-radius) - 0.125rem);
+  border-radius: var(--rc-corners-lump);
 }
 
 .page:hover,
 .page:focus-visible {
   background: var(--rc-plate-raised);
+  box-shadow: var(--rc-lump);
 }
 
 .pageName {
@@ -98,14 +94,10 @@
   overflow-wrap: anywhere;
 }
 
-/* The answers of a choice, side by side in one frame; the one in force is raised and ringed in gold. */
+/* The answers of a choice are lumps side by side; the one in force is pressed in and gold. */
 .choices {
   display: flex;
-  gap: 0.125rem;
-  padding: 0.125rem;
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: calc(var(--rc-radius) - 0.125rem);
-  background: var(--rc-plate-sunk);
+  gap: 0.25rem;
 }
 
 .choice {
@@ -118,29 +110,31 @@
   min-block-size: 2.75rem;
   box-sizing: border-box;
   padding: 0.1875rem 0.375rem;
-  border: var(--rc-hairline) solid transparent;
-  border-radius: calc(var(--rc-radius) - 0.25rem);
+  border-radius: var(--rc-corners-lump);
+  background: var(--rc-plate-raised);
+  box-shadow: var(--rc-lump);
   text-align: center;
   line-height: 1.15;
-  color: var(--rc-text-muted);
   cursor: pointer;
 }
 
 .choice:hover {
-  color: var(--rc-text);
+  background: color-mix(in srgb, var(--rc-plate-raised) 86%, var(--rc-slot-mud-brick-light));
 }
 
 .choice[data-taken="yes"] {
-  border-color: var(--rc-active);
-  background: var(--rc-plate-raised);
-  color: var(--rc-text);
-  font-weight: 600;
+  background: var(--rc-active);
+  box-shadow: var(--rc-pressed);
+  color: var(--rc-on-active);
+  font-weight: 700;
+  cursor: default;
 }
 
-/* No room for it in this window: struck by a dashed edge, not by colour alone. */
+/* No room for it in this window: a shallow print where the lump would be. */
 .choice[data-off="yes"] {
-  border: var(--rc-hairline) dashed color-mix(in srgb, var(--rc-line) 60%, transparent);
-  color: color-mix(in srgb, var(--rc-text-muted) 62%, var(--rc-plate));
+  background: none;
+  box-shadow: var(--rc-print);
+  color: var(--rc-slot-river-silt);
   cursor: not-allowed;
 }
 
@@ -166,7 +160,6 @@
   pointer-events: none;
 }
 
-.slider:focus-visible,
 .choice:has(:focus-visible),
 .switchRow:has(:focus-visible) {
   outline: 0.125rem solid var(--rc-focus);
@@ -180,7 +173,6 @@
   justify-content: space-between;
   gap: 0.875rem;
   min-block-size: 2.75rem;
-  border-radius: calc(var(--rc-radius) - 0.125rem);
   cursor: pointer;
 }
 
@@ -191,37 +183,42 @@
   min-inline-size: 0;
 }
 
+/* A peg in a groove: off, a lump at its start; on, gold at its end, and the groove behind it filled with green cord. */
 .track {
   position: relative;
   flex: none;
   box-sizing: border-box;
-  inline-size: 2.75rem;
-  block-size: 1.5rem;
-  border: 0.125rem solid var(--rc-line);
-  border-radius: 0.75rem;
+  inline-size: 3rem;
+  block-size: 1.625rem;
+  border-radius: var(--rc-corners-tray);
   background: var(--rc-plate-sunk);
+  box-shadow: var(--rc-tray);
 }
 
 .track::after {
   position: absolute;
-  inset-block-start: 0.125rem;
+  inset-block: 0.125rem;
   inset-inline-start: 0.125rem;
-  inline-size: 1rem;
-  block-size: 1rem;
-  border-radius: 50%;
-  background: var(--rc-text-muted);
+  inline-size: 1.375rem;
+  border-radius: var(--rc-corners-lump);
+  background: var(--rc-plate-raised);
+  box-shadow: var(--rc-lump);
   content: "";
 }
 
-.switchRow[data-on="yes"] .track {
-  border-color: var(--rc-active);
-  background: var(--rc-active);
+.switchRow[data-on="yes"] .track::before {
+  position: absolute;
+  inset-block-start: calc(50% - 0.15625rem);
+  inset-inline: 0.25rem 1.375rem;
+  block-size: 0.3125rem;
+  background: url("../clay/cord-twist.svg?no-inline") 0 0 / auto 100% repeat-x var(--rc-cord-met);
+  content: "";
 }
 
 .switchRow[data-on="yes"] .track::after {
   inset-inline-start: auto;
   inset-inline-end: 0.125rem;
-  background: var(--rc-on-active);
+  background: var(--rc-active);
 }
 
 .sound {
@@ -233,9 +230,6 @@
 .slider {
   flex: 1 1 5rem;
   min-inline-size: 4rem;
-  block-size: 2.75rem;
-  margin: 0;
-  accent-color: var(--rc-active);
 }
 
 .state {
@@ -244,18 +238,12 @@
   min-inline-size: 6rem;
   min-block-size: 2.75rem;
   padding: 0.25rem 0.625rem;
-  border: var(--rc-hairline) solid var(--rc-active);
-  border-radius: calc(var(--rc-radius) - 0.125rem);
-  background: var(--rc-plate-raised);
   text-align: center;
 }
 
-.state:hover {
-  border-color: var(--rc-text-muted);
-}
-
 .row[data-muted="yes"] .state {
-  border-color: var(--rc-line);
+  background: var(--rc-plate-sunk);
+  box-shadow: var(--rc-pressed);
   color: var(--rc-text-muted);
 }
 
@@ -288,7 +276,6 @@
   color: var(--rc-text);
 }
 
-/* The offer of the fast picture: the line about a save, with two answers. */
 /* A low window: the list stands in two columns, so that nothing has to be scrolled for. */
 :global(html[data-rc-window="low"]) .sheet {
   inline-size: min(34rem, 100%);
@@ -310,7 +297,6 @@
   padding: calc(var(--rc-edge) + var(--rc-safe-top)) 0 0;
 }
 
-/* As high as the menu's own entries there. */
 :global(html[data-rc-window="tall"]) .page {
   min-block-size: 2.875rem;
 }

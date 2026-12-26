@@ -8,6 +8,7 @@ import * as store from "../store";
 import { t } from "../text/runtime";
 import { WarnGlyph } from "./glyphs";
 import { RefusalBookNote } from "./RefBook";
+import plate from "./plate.module.css";
 import styles from "./RefusalMessage.module.css";
 
 /**
@@ -30,14 +31,14 @@ export function RefusalMessage() {
   return (
     <div
       key={refusal.id}
-      class={styles.refusal}
+      class={`${plate.plate} ${styles.refusal}`}
       role="status"
       data-testid="refusal-message"
       data-reason={refusal.reasonKey}
       data-side={refusalBelow(refusal) ? "below" : "above"}
       style={{ "--rc-at-x": `${refusal.x}px`, "--rc-at-y": `${refusal.y}px` }}
     >
-      <WarnGlyph />
+      <span class={plate.faultSign} data-tone="refused"><WarnGlyph /></span>
       <span>
         {t(refusal.reasonKey, refusal.reasonParams)}
         <RefusalBookNote reasonKey={refusal.reasonKey} />

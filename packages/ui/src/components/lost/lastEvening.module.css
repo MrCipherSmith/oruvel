@@ -46,19 +46,20 @@
   inset-inline-end: calc(1.5rem + var(--rc-safe-right));
   min-block-size: 2.75rem;
   padding: 0.5rem 1.25rem;
-  border: 0.0625rem solid color-mix(in srgb, var(--rc-slot-lime-wash) 55%, transparent);
-  border-radius: 0.25rem;
-  background: color-mix(in srgb, var(--rc-slot-opening-dark) 60%, transparent);
+  border: 0;
+  border-radius: var(--rc-corners-lump);
+  background: var(--rc-plate-raised);
+  box-shadow: var(--rc-lump);
   color: var(--rc-slot-lime-wash);
   font-family: var(--rc-font);
-  font-size: 1rem;
+  font-size: var(--rc-text-figure);
   font-weight: 600;
   pointer-events: auto;
   cursor: pointer;
 }
 
 .skip:hover {
-  border-color: var(--rc-slot-lime-wash);
+  background: color-mix(in srgb, var(--rc-plate-raised) 86%, var(--rc-slot-mud-brick-light));
 }
 
 .skip:focus-visible {

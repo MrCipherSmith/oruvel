@@ -74,12 +74,21 @@
 .entries {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.entries > li {
+  padding-block: 0.125rem;
+}
+
+.entries > li + li {
+  border-block-start: var(--rc-hairline) solid var(--rc-groove);
+  box-shadow: inset 0 var(--rc-hairline) 0 var(--rc-lip-faint);
+}
+
+/* The entries are a scored list, not a pile of buttons; the one under the hand rises as a lump. */
 .entry {
   display: flex;
   align-items: center;
@@ -87,21 +96,19 @@
   inline-size: 100%;
   min-block-size: 2.75rem;
   padding: 0.375rem 0.625rem;
-  border: var(--rc-hairline) solid transparent;
-  border-radius: calc(var(--rc-radius) - 0.125rem);
+  border-radius: var(--rc-corners-lump);
 }
 
 .entry:hover:not(:disabled),
 .entry:focus-visible {
   background: var(--rc-plate-raised);
-  border-color: var(--rc-line);
+  box-shadow: var(--rc-lump);
 }
 
-/* Off: told by the dashed edge and the dimmed word, not by colour alone. */
+/* Off: a shallow print where the entry is, with its words dimmed; the line under them says why. */
 .entry:disabled {
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--rc-line) 60%, transparent);
-  color: color-mix(in srgb, var(--rc-text-muted) 62%, var(--rc-plate));
+  box-shadow: var(--rc-print);
+  color: var(--rc-slot-river-silt);
   cursor: not-allowed;
 }
 
@@ -129,19 +136,12 @@
   overflow-wrap: anywhere;
 }
 
-.entry:disabled .entryNote {
+.entry:disabled .entryGlyph {
   color: inherit;
 }
 
 .cap {
   flex: none;
-  padding: 0.0625rem 0.375rem;
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: 0.25rem;
-  background: var(--rc-plate-sunk);
-  font: inherit;
-  font-size: var(--rc-text-s);
-  color: var(--rc-text-muted);
 }
 
 .fieldLabel {
@@ -151,11 +151,12 @@
 .field {
   box-sizing: border-box;
   inline-size: 100%;
-  min-block-size: 2.5rem;
+  min-block-size: 2.75rem;
   padding: 0.375rem 0.625rem;
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: calc(var(--rc-radius) - 0.125rem);
+  border: 0;
+  border-radius: var(--rc-corners-tray);
   background: var(--rc-plate-sunk);
+  box-shadow: var(--rc-tray);
   color: var(--rc-text);
   font: inherit;
   font-size: var(--rc-text-l);
@@ -194,31 +195,14 @@
   justify-content: center;
   min-block-size: 2.75rem;
   padding: 0.25rem 0.875rem;
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: calc(var(--rc-radius) - 0.125rem);
-  background: var(--rc-plate-raised);
   font-weight: 600;
   text-align: center;
-}
-
-.button:hover {
-  border-color: var(--rc-text-muted);
 }
 
 /* The answer that Enter gives is always ringed, however the question was opened. */
 .sheet .button:focus {
   outline: 0.125rem solid var(--rc-focus);
   outline-offset: 0.125rem;
-}
-
-.primary {
-  background: var(--rc-active);
-  border-color: var(--rc-active);
-  color: var(--rc-on-active);
-}
-
-.accept {
-  border-color: var(--rc-falling);
 }
 
 /* The line about a save: under the top bar at the right, above the Herald log and the inspector. */
@@ -238,12 +222,17 @@
 .noticeGlyph {
   display: flex;
   flex: none;
-  padding-block-start: 0.125rem;
-  color: var(--rc-active);
+  padding: 0.1875rem;
+  border-radius: var(--rc-corners-lump);
+  background: var(--rc-plate-raised);
+  box-shadow: var(--rc-lump);
+  color: var(--rc-text);
+  font-size: var(--rc-text-m);
 }
 
 .notice[data-tone="failed"] .noticeGlyph {
-  color: var(--rc-trouble);
+  background: var(--rc-alarm);
+  color: var(--rc-on-alarm);
 }
 
 .noticeText {
@@ -269,21 +258,11 @@
   color: var(--rc-text-muted);
 }
 
-.noticeClose {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
+/* A finger's size in every window: the notice comes by itself, and the hand is wherever it was. */
+.noticeClose.noticeClose {
   inline-size: 2.75rem;
   block-size: 2.75rem;
   margin: -0.25rem -0.25rem 0 0;
-  border-radius: calc(var(--rc-radius) - 0.125rem);
-  color: var(--rc-text-muted);
-}
-
-.noticeClose:hover {
-  background: var(--rc-plate-raised);
-  color: var(--rc-text);
 }
 
 /*
@@ -319,7 +298,7 @@
 :global(html[data-rc-window="tall"]) .open {
   inline-size: 2.25rem;
   block-size: 2.25rem;
-  font-size: 1.0625rem;
+  font-size: var(--rc-sign-m);
 }
 
 :global(html[data-rc-window="tall"]) .scrim {
@@ -338,22 +317,9 @@
   overscroll-behavior: contain;
 }
 
-:global(html[data-rc-window="tall"]) .entries {
-  gap: 0;
-}
-
-:global(html[data-rc-window="tall"]) .entries > li {
-  border-block-start: var(--rc-hairline) solid color-mix(in srgb, var(--rc-line) 45%, transparent);
-}
-
 :global(html[data-rc-window="tall"]) .entry {
   min-block-size: 2.875rem;
-  padding-inline: 0.25rem;
-  border-radius: 0;
-}
-
-:global(html[data-rc-window="tall"]) .entry:disabled {
-  border-color: transparent;
+  padding-inline: 0.5rem;
 }
 
 :global(html[data-rc-window="tall"]) .cap {
@@ -395,11 +361,13 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding-block: 0.25rem;
-  border-block-end: var(--rc-hairline) solid color-mix(in srgb, var(--rc-line) 45%, transparent);
+  border-block-end: var(--rc-hairline) solid var(--rc-groove);
+  box-shadow: 0 var(--rc-hairline) 0 var(--rc-lip-faint);
 }
 
 .keyRow:last-child {
   border-block-end: 0;
+  box-shadow: none;
 }
 
 .keyCaps {

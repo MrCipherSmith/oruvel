@@ -26,7 +26,7 @@
   justify-content: center;
   inline-size: 2.25rem;
   block-size: 2.125rem;
-  font-size: 1.0625rem;
+  font-size: var(--rc-sign-m);
 }
 
 .button + .button {
@@ -48,7 +48,7 @@
 
 /* The turn glyphs are drawn a little larger than the signs of the zoom: their line is thinner. */
 .pair[data-pair="turn"] .button {
-  font-size: 1.25rem;
+  font-size: var(--rc-sign-l);
 }
 
 /* A low window: the buttons are as high as the voice button they stand beside. */

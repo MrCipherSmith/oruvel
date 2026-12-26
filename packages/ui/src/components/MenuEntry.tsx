@@ -34,7 +34,7 @@ export function Entry({ id, glyph, label, cap, note, disabled, first, onSelect }
           <span class={styles.entryLabel}>{label}</span>
           {note === undefined ? null : <span class={styles.entryNote}>{note}</span>}
         </span>
-        {cap === undefined || cap === null ? null : <kbd class={styles.cap}>{cap}</kbd>}
+        {cap === undefined || cap === null ? null : <kbd class={`${plate.key} ${styles.cap}`}>{cap}</kbd>}
       </button>
     </li>
   );

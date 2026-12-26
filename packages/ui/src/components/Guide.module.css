@@ -40,35 +40,28 @@
   display: flex;
   flex: none;
   flex-wrap: wrap;
-  max-inline-size: 6.25rem;
-  gap: 0.1875rem;
+  max-inline-size: 6rem;
+  row-gap: 0.1875rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* A step is a small round mark: empty while open, checked when done, ringed when it is the one the line speaks of. */
+/* The steps are knots on one cord: a bare stretch with a notch while it waits, a tight green knot when it is done, an open loop for the one the line speaks of. */
 .step {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  inline-size: 0.875rem;
-  block-size: 0.875rem;
-  border: var(--rc-hairline) solid var(--rc-text-muted);
-  border-radius: 50%;
-  font-size: 0.5625rem;
-}
-
-.step[data-done="yes"] {
-  border-color: var(--rc-met);
-  background: var(--rc-met);
-  color: var(--rc-on-active);
+  inline-size: 1rem;
+  block-size: 0.8125rem;
+  background:
+    linear-gradient(var(--rc-cord-bare), var(--rc-cord-bare)) center / 0.125rem 0.5rem no-repeat,
+    linear-gradient(var(--rc-cord-bare), var(--rc-cord-bare)) center / 100% 0.125rem no-repeat;
 }
 
 .step[data-current="yes"] {
-  border-color: var(--rc-active);
-  box-shadow: 0 0 0 0.125rem var(--rc-active);
+  background: url("../clay/knot-open.svg?no-inline") center / 100% 100% no-repeat;
+}
+
+.step[data-done="yes"] {
+  background: url("../clay/knot-met.svg?no-inline") center / 100% 100% no-repeat;
 }
 
 /* Never narrower than a few words: a line that is squeezed further breaks between letters
@@ -89,27 +82,16 @@
   font-size: var(--rc-text-s);
 }
 
-.open,
-.close {
+.open {
   display: flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
-  border-radius: 50%;
+  inline-size: 2rem;
+  block-size: 2rem;
+  font-size: var(--rc-sign-m);
 }
 
-.open {
-  background: var(--rc-active);
-  color: var(--rc-on-active);
-}
-
-.open:hover {
-  background: var(--rc-text);
-}
-
-.close:hover,
 .chip:hover {
   background: var(--rc-plate-raised);
 }
@@ -125,7 +107,7 @@
   font-size: var(--rc-text-l);
 }
 
-/* A letter that was not opened yet: a dot on the button's corner. It takes no room of its own. */
+/* A letter that was not opened yet: a small lump of gold on the button's corner. It takes no room of its own. */
 .sheet {
   position: relative;
 }
@@ -136,12 +118,13 @@
 
 .fresh {
   position: absolute;
-  inset-block-start: 0.1875rem;
-  inset-inline-end: 0.1875rem;
-  inline-size: 0.625rem;
+  inset-block-start: 0.125rem;
+  inset-inline-end: 0.125rem;
+  inline-size: 0.6875rem;
   block-size: 0.625rem;
-  border-radius: 50%;
+  border-radius: var(--rc-corners-lump);
   background: var(--rc-active);
+  box-shadow: var(--rc-lump);
 }
 
 .restore {
@@ -171,12 +154,7 @@
   box-sizing: border-box;
   inline-size: max-content;
   max-inline-size: 16rem;
-  padding: 0.3125rem 0.5rem;
-  border: var(--rc-hairline) solid var(--rc-active);
-  border-radius: var(--rc-radius);
-  background: var(--rc-plate);
-  color: var(--rc-text);
-  box-shadow: var(--rc-shadow);
+  padding: 0.3125rem 0.625rem 0.375rem;
   pointer-events: none;
 }
 
@@ -194,7 +172,7 @@
 }
 
 .placeName svg {
-  color: var(--rc-active);
+  color: var(--rc-text-muted);
 }
 
 .placeNote {
@@ -254,7 +232,7 @@
   box-sizing: border-box;
   inline-size: 2.25rem;
   block-size: 2.25rem;
-  font-size: 1.0625rem;
+  font-size: var(--rc-sign-m);
 }
 
 /* The line is on screen: told by the frame, as the tool in hand is. */
@@ -269,7 +247,7 @@
   min-inline-size: 2.25rem;
   min-block-size: 2.25rem;
   padding: 0;
-  font-size: 1.0625rem;
+  font-size: var(--rc-sign-m);
 }
 
 :global(html[data-rc-window="tall"]) .box[data-state="away"] {
@@ -320,9 +298,8 @@
   grid-area: 1 / 3 / 3 / 4;
 }
 
-/* The line's two buttons are pressed by a finger here: 2.25rem. */
-:global(html[data-rc-window="tall"]) .open,
-:global(html[data-rc-window="tall"]) .close {
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
+/* The line's button is pressed by a finger here, as its cross is. */
+:global(html[data-rc-window="tall"]) .open {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
 }

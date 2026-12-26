@@ -15,6 +15,10 @@ import styles from "./Council.module.css";
 /** A picture beside its name says nothing more to a screen reader. */
 export const NO_WORDS = "";
 export const button = (name: string | undefined): string => `${plate.button} ${name}`;
+/** A button that is a lump of clay. */
+export const lump = (name: string | undefined): string => `${plate.button} ${plate.lump} ${name}`;
+export const WarnSign = () => <span class={plate.faultSign}><WarnGlyph /></span>;
+export const fault = `${plate.fault} ${styles.fault}`;
 export const signed = (value: number): string => num(value, { signed: true });
 export const days = (count: number) => ({ key: "guide.span.days", count });
 export const months = (count: number) => ({ key: "guide.span.months", count });
@@ -47,8 +51,8 @@ export function ShowMe({ line, testId }: { readonly line: ReasonLine; readonly t
 /** What is wrong, with the way to it. */
 export function Fault({ line }: { readonly line: ReasonLine }) {
   return (
-    <p class={styles.fault} data-testid="council-fault" data-fault={line.key}>
-      <span class={styles.warnSign}><WarnGlyph /></span>
+    <p class={fault} data-testid="council-fault" data-fault={line.key}>
+      <WarnSign />
       <span class={styles.grow}>{t(line.key, line.params)}</span>
       <ShowMe line={line} testId="council-show-fault" />
     </p>

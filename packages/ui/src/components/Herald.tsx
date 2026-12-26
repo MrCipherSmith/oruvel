@@ -220,7 +220,7 @@ function Chip({ line }: { readonly line: HeraldLine }) {
         onClick={() => openHeraldCard(line.id)}
       >
         <span class={styles.chipMark}>{line.severity === "warning" ? <WarnGlyph /> : line.severity === "notice" ? <NoticeGlyph /> : <NewsGlyph />}</span>
-        <span class={styles.chipWords} data-value="words">
+        <span class={styles.chipWords} data-chip-words="yes" data-value="words">
           {several ? subjectName(line) : CHIP_KEYS[line.textKey] === undefined ? chipWords(heraldText(line)) : t(CHIP_KEYS[line.textKey] ?? "", { ...line.textParams, count: line.count })}
         </span>
         {count > 1 ? (
@@ -268,21 +268,25 @@ export function Announcer() {
  * How many things fewer the column draws, because it is lower than its cards and chips are high:
  * the overview of the valley stands under it, taller with a layer's legend. Asked of the page
  * itself, once after every change of what is drawn and of the room; one step at a time until
- * all of it fits, before the picture is shown.
+ * all of it fits, before the picture is shown. In a low window the chips stand in one line, and
+ * the words of each have to be whole.
  */
 function useFewer(column: { readonly current: HTMLElement | null }, changed: string, most: number): number {
   const [fewer, setFewer] = useState(0);
   const last = useRef(changed);
   // The room itself changes too, also without the window: the words of the herald come and go under it.
-  const [room, setRoom] = useState(0);
+  // In a low window its width counts as well: a panel that opens beside it takes some of it.
+  const [room, setRoom] = useState("");
   useEffect(() => {
-    const row = column.current?.parentElement ?? null;
-    if (row === null || typeof ResizeObserver === "undefined") return undefined;
-    const watch = new ResizeObserver(() => setRoom(row.clientHeight));
+    const box = column.current;
+    const row = box?.parentElement ?? null;
+    if (box === null || row === null || typeof ResizeObserver === "undefined") return undefined;
+    const watch = new ResizeObserver(() => setRoom(windowClass.value === "low" ? `${String(row.clientHeight)}x${String(box.clientWidth)}` : String(row.clientHeight)));
     watch.observe(row);
+    watch.observe(box);
     return () => watch.disconnect();
   }, []);
-  const now = `${changed}/${String(room)}`;
+  const now = `${changed}/${room}`;
   useLayoutEffect(() => {
     if (last.current !== now) {
       last.current = now;
@@ -295,7 +299,9 @@ function useFewer(column: { readonly current: HTMLElement | null }, changed: str
     if (box === null || fewer >= most) return;
     const top = box.getBoundingClientRect().top;
     const out = [...box.querySelectorAll("li")].some((item) => item.getBoundingClientRect().top < top - 1);
-    if (out) setFewer(fewer + 1);
+    // The line of chips of a low window: a chip that shows two letters says nothing, the count says more.
+    const cut = windowClass.value === "low" && [...box.querySelectorAll("[data-chip-words]")].some((words) => words.scrollWidth > words.clientWidth + 1);
+    if (out || cut) setFewer(fewer + 1);
   });
   return fewer;
 }

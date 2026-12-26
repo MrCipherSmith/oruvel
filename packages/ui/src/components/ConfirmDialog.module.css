@@ -47,18 +47,7 @@
 .answer {
   min-block-size: 2.25rem;
   padding: 0.25rem 0.875rem;
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: calc(var(--rc-radius) - 0.125rem);
-  background: var(--rc-plate-raised);
   font-weight: 600;
-}
-
-.answer:hover {
-  border-color: var(--rc-text-muted);
-}
-
-.accept {
-  border-color: var(--rc-falling);
 }
 
 /* A low window: a long question scrolls inside the dialog and its answers stay in the window. */

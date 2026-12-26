@@ -56,7 +56,7 @@ export function VoiceStrip() {
       <span class={styles.words} data-value="words">
         {t(line.textKey)}
       </span>
-      <button type="button" class={`${plate.button} ${styles.away}`} data-testid="voice-dismiss" aria-label={t("voice.strip.dismiss")} title={t("voice.strip.dismiss")} onClick={() => dismissVoiceLine(line.id)}>
+      <button type="button" class={`${plate.button} ${plate.cross} ${styles.away}`} data-testid="voice-dismiss" aria-label={t("voice.strip.dismiss")} title={t("voice.strip.dismiss")} onClick={() => dismissVoiceLine(line.id)}>
         <CloseGlyph />
       </button>
     </div>
@@ -72,7 +72,7 @@ export function ListenButton({ panel }: { readonly panel: VoicePanel }) {
   return (
     <button
       type="button"
-      class={`${plate.button} ${styles.listen}`}
+      class={`${plate.button} ${plate.lump} ${styles.listen}`}
       data-testid="voice-listen"
       data-reading={reading ? "yes" : "no"}
       aria-pressed={reading}
@@ -111,7 +111,8 @@ export function VoiceControl() {
         <div class={styles.settings}>
           <input
             type="range"
-            class={styles.slider}
+            class={`${plate.range} ${styles.slider}`}
+            style={{ "--rc-share": String(snapshot.volumePercent / 100) }}
             data-testid="voice-volume"
             min={0}
             max={100}
@@ -128,7 +129,7 @@ export function VoiceControl() {
           <output class={styles.value} data-value="volume" aria-hidden="true">
             {t("voice.control.percent", { percent: snapshot.volumePercent })}
           </output>
-          <button type="button" class={`${plate.button} ${styles.mute}`} data-testid="voice-mute" aria-pressed={snapshot.muted} onClick={() => setVoiceMuted(!snapshot.muted)}>
+          <button type="button" class={`${plate.button} ${plate.lump} ${styles.mute}`} data-testid="voice-mute" aria-pressed={snapshot.muted} onClick={() => setVoiceMuted(!snapshot.muted)}>
             {t(snapshot.muted ? "voice.control.unmute" : "voice.control.mute")}
           </button>
           {snapshot.muted || !snapshot.recorded ? (

@@ -546,15 +546,15 @@ describe("inspector drawer", () => {
     expect(takeMissingKeys()).toEqual([]);
   });
 
-  it("plot: crop, size, expected yield and the three factors as bars (FR-FARM-07)", () => {
+  it("plot: crop, size, expected yield and the three factors as cords (FR-FARM-07)", () => {
     mount();
     show("plot");
     expect(value("crop")).toBe("Посев: Ячмень");
     expect(value("tiles")).toBe("Клеток: 16");
     expect(value("yield")).toBe("Ожидаемый урожай: 58");
     expect(value("feeds")).toBe("Прокормит жителей на год: 14");
-    const bars = all("[data-bar]").map((bar) => [bar.dataset["bar"], bar.querySelector<HTMLElement>("span span")?.style.inlineSize]);
-    expect(bars).toEqual([["fertility", "72%"], ["staffing", "100%"], ["floodReach", "85%"]]);
+    const bars = all("[data-bar]").map((bar) => [bar.dataset["bar"], bar.querySelector<HTMLElement>("[data-tone]")?.style.getPropertyValue("--rc-share")]);
+    expect(bars).toEqual([["fertility", "0.72"], ["staffing", "1"], ["floodReach", "0.85"]]);
     expect(maybe("inspector-reason")).toBeNull();
     expect(takeMissingKeys()).toEqual([]);
   });

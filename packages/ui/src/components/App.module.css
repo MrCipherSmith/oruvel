@@ -431,7 +431,7 @@
 @container (max-width: 21rem) {
   .tallUnder,
   .tallCorner {
-    gap: 0.25rem;
+    gap: 0.1875rem;
   }
 }
 

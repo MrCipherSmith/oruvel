@@ -8,7 +8,7 @@
 .date,
 .item {
   display: flex;
-  border-radius: calc(var(--rc-radius) - 0.125rem);
+  border-radius: var(--rc-corners-lump);
   padding: 0.125rem 0.5625rem;
 }
 
@@ -87,7 +87,7 @@
 /* The arrow stands at the cell's end, not after the last digit: it keeps its place. */
 .value svg[data-trend] {
   margin-inline-start: auto;
-  font-size: 0.875rem;
+  font-size: var(--rc-sign-s);
 }
 
 .value {

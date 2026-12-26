@@ -16,7 +16,7 @@
 // the menders and the healers reach, and what the year brought beside the year before. Each gap
 // says why it is there and leads to the building that needs the care most.
 //
-// THE CROWN. Its strands with their knots. One knot is open at a time and says what it asks,
+// THE CROWN. Its strands: cords that hang side by side, with their knots on them. One knot is open at a time and says what it asks,
 // how the town stands and what helps; the first is the one worth looking at now.
 //
 // THE ORDER. One card: how much, of what, until when, and the answer or the sending.
@@ -41,11 +41,11 @@ import { PennantGlyph, TimeLeftGlyph } from "./guidanceGlyphs";
 import plate from "./plate.module.css";
 import styles from "./Council.module.css";
 import { Cord } from "./Cord";
-import { button, days, families, Fact, Fault, months, NO_WORDS, rings, ShowMe, signed } from "./councilParts";
+import { button, days, families, Fact, Fault, fault, lump, months, NO_WORDS, rings, ShowMe, signed, WarnSign } from "./councilParts";
 import { OverviewPage } from "./CouncilOverview";
 import { StoresPage } from "./CouncilStores";
 import { BookLink } from "./RefBook";
-import { BasketGlyph, CareGlyph, CrownGlyph, HandsGlyph, KnotLooseGlyph, KnotTiedGlyph, MoodGlyph, RaiseGlyph, RiseGlyph, StoresGlyph, SwitchGlyph, TownGlyph } from "./townGlyphs";
+import { BasketGlyph, CareGlyph, CrownGlyph, HandsGlyph, MoodGlyph, RaiseGlyph, RiseGlyph, StoresGlyph, SwitchGlyph, TownGlyph } from "./townGlyphs";
 
 const PAGES: Readonly<Record<CouncilPage, { readonly Sign: () => ComponentChildren; readonly topic: BookTopic }>> = {
   overview: { Sign: TownGlyph, topic: "goals" },
@@ -71,7 +71,7 @@ function Lever({ id, title, heads, rows, current, spoken, onStep }: {
   readonly id: string; readonly title: string; readonly heads: readonly string[]; readonly rows: readonly Row[]; readonly current: number; readonly spoken: (step: number) => string; readonly onStep: (step: number) => void;
 }) {
   return (
-    <div class={styles.lever} data-lever={id}>
+    <div data-lever={id}>
       <h3 class={styles.heading}>{title}</h3>
       <div class={styles.table} style={{ "--rc-steps": heads.length }}>
         <div class={styles.rowNames} aria-hidden="true">
@@ -216,13 +216,13 @@ function Sector({ sector, place, first, open }: { readonly sector: SectorSample;
       {open ? (
         <>
           <button
-            type="button" class={button(styles.square)} data-testid={`sector-raise-${sector.id}`} disabled={first} title={t("council.sector.raise", { sector: { key: sector.nameKey } })} aria-label={t("council.sector.raise", { sector: { key: sector.nameKey } })}
+            type="button" class={lump(styles.square)} data-testid={`sector-raise-${sector.id}`} disabled={first} title={t("council.sector.raise", { sector: { key: sector.nameKey } })} aria-label={t("council.sector.raise", { sector: { key: sector.nameKey } })}
             onClick={() => raiseSector(sector.id)}
           >
             <RaiseGlyph />
           </button>
           <button
-            type="button" role="switch" aria-checked={sector.on} class={button(styles.square)} data-testid={`sector-switch-${sector.id}`} title={t(sector.on ? "council.sector.turnOff" : "council.sector.turnOn", { sector: { key: sector.nameKey } })}
+            type="button" role="switch" aria-checked={sector.on} class={lump(styles.square)} data-testid={`sector-switch-${sector.id}`} title={t(sector.on ? "council.sector.turnOff" : "council.sector.turnOn", { sector: { key: sector.nameKey } })}
             aria-label={name} onClick={() => switchSector(sector.id, !sector.on)}
           >
             <SwitchGlyph />
@@ -290,8 +290,8 @@ const Cover = ({ row }: { readonly row: CoverSample }) => <Measure id={row.id} n
 /** How a thing stands, and under it what helps. */
 function Standing({ state, help, warn, testId }: { readonly state: ReasonLine; readonly help: ReasonLine | null; readonly warn: boolean; readonly testId: string }) {
   return (
-    <div class={warn ? styles.fault : styles.note} data-testid={testId}>
-      {warn ? <span class={styles.warnSign}><WarnGlyph /></span> : null}
+    <div class={warn ? fault : styles.note} data-testid={testId}>
+      {warn ? <WarnSign /> : null}
       <span class={styles.grow}>
         {t(state.key, state.params)}
         {help === null ? null : ` ${t(help.key, help.params)}`}
@@ -365,11 +365,11 @@ const stateWords = (knot: KnotSample): string => {
   }
 };
 
+/** The knot itself, as it sits on the cord: tight and green, tight and undyed while it is being tied, an open loop when it is not tied, an orange one when it slips. */
 function KnotSign({ knot }: { readonly knot: KnotSample }) {
   return (
-    <span class={styles.knotSign} data-state={knot.state}>
-      {knot.state === "tied" || knot.state === "slipping" ? <KnotTiedGlyph /> : <KnotLooseGlyph />}
-      {knot.state === "tied" ? <span class={styles.badge}><CheckGlyph /></span> : knot.state === "slipping" ? <span class={styles.badge} data-warn="yes"><WarnGlyph /></span> : null}
+    <span class={styles.knotSign} data-state={knot.state} aria-hidden="true">
+      {knot.state === "slipping" ? <span class={styles.badge}><WarnGlyph /></span> : null}
     </span>
   );
 }
@@ -387,7 +387,7 @@ function KnotWords({ knot }: { readonly knot: KnotSample }) {
         <KnotSign knot={knot} />
         <span class={styles.grow}>{t(knot.nameKey)}</span>
         {knot.state === "tied" || knot.state === "loose" ? null : (
-          <span class={styles.dots} aria-hidden="true">
+          <span class={styles.months} aria-hidden="true">
             {Array.from({ length: knot.monthsNeeded }, (_, index) => <span key={index} data-full={index < knot.months ? "yes" : "no"} />)}
           </span>
         )}
@@ -415,8 +415,9 @@ function CrownPage({ sample }: { readonly sample: CrownSample }) {
               <span class={styles.grow}>{t(strand.nameKey)}</span>
               {strand.goal === null ? null : (
                 <span class={styles.goal} title={t("council.strand.goal", { knots: strand.goal })} aria-label={t("council.strand.goal", { knots: strand.goal })}>
-                  {strand.tied >= strand.goal ? <CheckGlyph /> : <PennantGlyph />}
+                  <PennantGlyph />
                   {t("ui.goals.progress", { value: strand.tied, target: strand.goal })}
+                  {strand.tied >= strand.goal ? <CheckGlyph /> : null}
                 </span>
               )}
             </h3>
@@ -475,7 +476,7 @@ function OrderPage({ sample }: { readonly sample: OrderSample }) {
         <>
           <div class={styles.answers}>
             {sample.offers.map((offer) => (
-              <button key={offer.share} type="button" class={button(styles.answer)} data-testid={`order-${offer.share}`} onClick={() => answerOrder(offer.share)}>
+              <button key={offer.share} type="button" class={lump(styles.answer)} data-testid={`order-${offer.share}`} onClick={() => answerOrder(offer.share)}>
                 <span>{t(`council.order.take.${offer.share}`, { units: offer.units })}</span>
                 {offer.units === 0 ? null : <span class={styles.answerRings}>{t("council.order.from", { rings: rings(offer.rings) })}</span>}
               </button>
@@ -485,7 +486,7 @@ function OrderPage({ sample }: { readonly sample: OrderSample }) {
         </>
       ) : null}
       {waits ? null : sample.blocked !== null ? <Fault line={sample.blocked} /> : (
-        <button type="button" class={button(styles.send)} data-testid="order-send" onClick={sendOrder}>
+        <button type="button" class={`${plate.button} ${plate.lump} ${plate.deed} ${styles.send}`} data-testid="order-send" onClick={sendOrder}>
           {t("council.order.send", { units: sample.sendUnits, rings: rings(sample.sendRings) })}
         </button>
       )}
@@ -497,8 +498,8 @@ function OrderPage({ sample }: { readonly sample: OrderSample }) {
 function Wave({ sample }: { readonly sample: WaveSample }) {
   const short = sample.places < sample.families;
   return (
-    <p class={short ? styles.fault : styles.note} data-testid="council-wave" data-short={short ? "yes" : "no"}>
-      {short ? <span class={styles.warnSign}><WarnGlyph /></span> : null}
+    <p class={short ? fault : styles.note} data-testid="council-wave" data-short={short ? "yes" : "no"}>
+      {short ? <WarnSign /> : null}
       <span class={styles.grow}>{t(short ? "council.wave.short" : "council.wave", { families: families(sample.families), days: days(sample.days), places: sample.places })}</span>
     </p>
   );
@@ -534,7 +535,7 @@ export function Council() {
       <div class={styles.main}>
         <header class={styles.header}>
           <h2 class={styles.title}>{t(`council.page.${page}.title`)}</h2>
-          <button type="button" class={button(styles.close)} data-testid="council-close" aria-label={t("council.close")} title={t("council.close")} onClick={closeCouncil}>
+          <button type="button" class={button(plate.cross)} data-testid="council-close" aria-label={t("council.close")} title={t("council.close")} onClick={closeCouncil}>
             <CloseGlyph />
           </button>
         </header>

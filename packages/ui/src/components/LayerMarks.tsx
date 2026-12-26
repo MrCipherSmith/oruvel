@@ -42,7 +42,7 @@ export function LayerOffer() {
   const offer = offered();
   if (offer === null) return null;
   return (
-    <button type="button" class={`${plate.button} ${styles.offer}`} data-testid="layer-offer" aria-pressed={offer.on} title={offer.title} onClick={offer.press}>
+    <button type="button" class={`${plate.button} ${plate.lump} ${styles.offer}`} data-testid="layer-offer" aria-pressed={offer.on} title={offer.title} onClick={offer.press}>
       <LayersGlyph />
       <span>{offer.label}</span>
     </button>

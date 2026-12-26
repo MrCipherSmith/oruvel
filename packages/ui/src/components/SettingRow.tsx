@@ -64,7 +64,7 @@ interface SwitchProps {
   readonly onChange: (on: boolean) => void;
 }
 
-/** On and off are told by where the knob stands, not by colour alone. */
+/** On and off are told by where the peg stands, not by colour alone. */
 export function SwitchRow({ id, label, note, on, onChange }: SwitchProps) {
   return (
     <label class={`${styles.row} ${styles.switchRow}`} data-testid={id} data-on={on ? "yes" : "no"}>
@@ -101,7 +101,8 @@ export function SoundRow({ id, label, volumeLabel, valueText, percent, muted, st
       <div class={styles.sound}>
         <input
           type="range"
-          class={styles.slider}
+          class={`${plate.range} ${styles.slider}`}
+          style={{ "--rc-share": String(percent / 100) }}
           data-testid={`${id}-volume`}
           min={0}
           max={100}
@@ -113,7 +114,7 @@ export function SoundRow({ id, label, volumeLabel, valueText, percent, muted, st
           title={valueText}
           onInput={(event) => onVolume(Number(event.currentTarget.value))}
         />
-        <button type="button" class={`${plate.button} ${styles.state}`} data-testid={`${id}-mute`} aria-label={switchText} title={switchText} onClick={() => onMuted(!muted)}>
+        <button type="button" class={`${plate.button} ${plate.lump} ${styles.state}`} data-testid={`${id}-mute`} aria-label={switchText} title={switchText} onClick={() => onMuted(!muted)}>
           {stateText}
         </button>
       </div>

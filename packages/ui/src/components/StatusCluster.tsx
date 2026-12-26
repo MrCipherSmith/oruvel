@@ -82,7 +82,7 @@ function FundsItem() {
         <span class={styles.sign}>
           <RingsGlyph />
         </span>
-        <span class={styles.figure} data-value="funds">{fundsText}</span>
+        <span data-value="funds">{fundsText}</span>
         {known ? <TrendGlyph trend={trend} label={trendText} /> : null}
       </span>
       {owing ? <span class={styles.debt} data-value="debt">{debtText}</span> : <span class={styles.sub}>{fundsChangeText}</span>}

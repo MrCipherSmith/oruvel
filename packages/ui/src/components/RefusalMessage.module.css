@@ -8,17 +8,13 @@
   inset-block-start: max(var(--rc-at-y), 4.5rem);
   transform: translate(-50%, calc(-100% - 0.875rem));
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  --rc-inlay: var(--rc-falling);
   gap: 0.375rem;
   box-sizing: border-box;
   inline-size: max-content;
   max-inline-size: 16rem;
   padding: 0.375rem 0.625rem;
-  border: var(--rc-hairline) solid var(--rc-falling);
-  border-radius: var(--rc-radius);
-  background: var(--rc-plate);
-  color: var(--rc-text);
-  box-shadow: var(--rc-shadow);
   font-size: var(--rc-text-m);
   pointer-events: none;
 }
@@ -27,9 +23,4 @@
 .refusal[data-side="below"] {
   inset-block-start: var(--rc-at-y);
   transform: translate(-50%, 1.5rem);
-}
-
-.refusal svg {
-  margin-block-start: 0.125rem;
-  color: var(--rc-falling);
 }

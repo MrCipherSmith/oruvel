@@ -39,7 +39,7 @@
   position: relative;
   display: flex;
   flex: none;
-  font-size: 1.25rem;
+  font-size: var(--rc-sign-l);
 }
 
 /* An order that waits for an answer: its sign is lit. */
@@ -54,10 +54,10 @@
   inset-inline-end: -0.4375rem;
   display: flex;
   padding: 0.0625rem;
-  border-radius: 0.25rem;
+  border-radius: var(--rc-corners-lump);
   background: var(--rc-plate);
   color: var(--rc-notice);
-  font-size: 0.75rem;
+  font-size: var(--rc-text-s);
 }
 
 .amount {
@@ -129,4 +129,15 @@
 :global(html[data-rc-window="tall"]) .cell {
   min-block-size: 2.25rem;
   padding-inline: 0.5rem;
+}
+
+@container (max-width: 21rem) {
+  :global(html[data-rc-window="tall"]) .cell {
+    gap: 0.25rem;
+    padding-inline: 0.3125rem;
+  }
+
+  :global(html[data-rc-window="tall"]) .value {
+    font-size: var(--rc-text-m);
+  }
 }

@@ -14,6 +14,7 @@ import * as store from "../store";
 import { clearingLines, t, tp } from "../text/runtime";
 import { WarnGlyph } from "./glyphs";
 import { refusalBelow } from "./RefusalMessage";
+import plate from "./plate.module.css";
 import styles from "./PointerHint.module.css";
 
 /** The hint's words: the price, what a clearing takes and pays back, or the reason for a refusal, with the lines under it. */
@@ -69,7 +70,7 @@ export function PointerHint() {
   const { side, x } = hintPlace(hint);
   return (
     <div
-      class={styles.hint}
+      class={`${plate.plate} ${styles.hint}`}
       data-side={side}
       data-testid="pointer-hint"
       data-verdict={verdict}
@@ -77,7 +78,7 @@ export function PointerHint() {
       data-warning={verdict === "warned" ? hint.warningKey : ""}
       style={{ "--rc-at-x": `${x}px`, "--rc-at-y": `${hint.y}px` }}
     >
-      {verdict === "allowed" ? null : <WarnGlyph />}
+      {verdict === "allowed" ? null : <span class={plate.faultSign} data-tone={verdict}><WarnGlyph /></span>}
       <HintWords hint={hint} />
     </div>
   );

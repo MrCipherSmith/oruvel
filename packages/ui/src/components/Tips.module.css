@@ -86,27 +86,14 @@
 .kicker {
   font-size: var(--rc-text-s);
   font-weight: 600;
-  color: var(--rc-active);
+  color: var(--rc-text-muted);
 }
 
 .away {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
-  border-radius: calc(var(--rc-radius) - 0.125rem);
   pointer-events: auto;
-}
-
-.away:hover {
-  background: var(--rc-plate-raised);
 }
 
 :global(html[data-rc-window="tall"]) .away,
 :global(html[data-rc-window="low"]) .away {
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
   margin-block: -0.375rem;
 }

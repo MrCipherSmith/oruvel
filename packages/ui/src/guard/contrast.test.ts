@@ -56,8 +56,6 @@ const role = (name: string): Colour => {
   return colour;
 };
 
-/** Grounds that hold a sign and never words. */
-const ONLY_A_SIGN = new Set(["../components/RefBook.module.css .picture"]);
 const PLATES = ["plate", "plate-raised", "plate-sunk"] as const;
 
 describe("contrast of the interface", () => {
@@ -66,11 +64,13 @@ describe("contrast of the interface", () => {
     expect(contrast([118, 118, 118], [255, 255, 255])).toBeCloseTo(4.54, 2);
   });
 
-  it("a letter's ink is readable on its linen, and a shop's words on the drovers' cloth", () => {
-    within(/\.letter \{([^}]*)\}/, "../components/MissionLetter.module.css", () => {
-      for (const plate of PLATES) for (const text of ["text", "text-muted", "active", "notice", "met"]) expect(contrast(role(text), role(plate)), `${text} on ${plate} of a letter`).toBeGreaterThanOrEqual(4.5);
+  it("ink is readable on linen, a seal's word on its clay, and a shop's words on the drovers' cloth", () => {
+    within(/\.linen \{([^}]*)\}/, "../components/plate.module.css", () => {
+      for (const plate of PLATES) for (const text of ["text", "text-muted", "active", "notice", "met"]) expect(contrast(role(text), role(plate)), `${text} on ${plate} of linen`).toBeGreaterThanOrEqual(4.5);
       expect(contrast(role("on-active"), role("active"))).toBeGreaterThanOrEqual(4.5);
+      for (const cord of ["cord", "cord-bare"]) expect(contrast(role(cord), role("plate")), `${cord} on linen`).toBeGreaterThanOrEqual(cord === "cord" ? 3 : 2);
     });
+    expect(contrast(role("slot-lime-wash"), role("seal"))).toBeGreaterThanOrEqual(4.5);
     within(/\.head \{([^}]*)\}/, "../components/Shop.module.css", () => {
       for (const text of ["text", "text-muted"]) expect(contrast(role(text), role("cloth")), `${text} on the cloth`).toBeGreaterThanOrEqual(4.5);
     });
@@ -106,7 +106,7 @@ describe("contrast of the interface", () => {
         judged += 1;
         const ratio = contrast(text, ground);
         const name = `${file} ${(selector ?? "").trim().replace(/\s+/g, " ")}`;
-        if (ratio < (ONLY_A_SIGN.has(name) ? 3 : 4.5)) found.push(`${name}: ${ratio.toFixed(2)}`);
+        if (ratio < 4.5) found.push(`${name}: ${ratio.toFixed(2)}`);
       }
     }
     expect(judged).toBeGreaterThan(20);

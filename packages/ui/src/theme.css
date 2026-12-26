@@ -96,6 +96,8 @@
   --rc-plate: color-mix(in srgb, var(--rc-slot-skin-deep) 30%, var(--rc-slot-opening-dark));
   --rc-plate-raised: color-mix(in srgb, var(--rc-slot-skin-deep) 66%, var(--rc-slot-opening-dark));
   --rc-plate-sunk: color-mix(in srgb, var(--rc-slot-skin-deep) 20%, var(--rc-slot-hair-dark));
+  /* The same lump of clay laid on linen, where "raised" is a fold of the cloth. */
+  --rc-seal: color-mix(in srgb, var(--rc-slot-skin-deep) 66%, var(--rc-slot-opening-dark));
   --rc-line: var(--rc-slot-rock-umber);
   --rc-text: var(--rc-slot-lime-wash);
   --rc-text-muted: var(--rc-slot-lime-wash-shade);
@@ -123,8 +125,6 @@
   --rc-cord-bare: var(--rc-slot-rock-umber);
   /* The drovers' cloth, over the head of their shop: the green of trade. */
   --rc-cloth: color-mix(in srgb, var(--rc-slot-accent-copper-green) 42%, var(--rc-slot-opening-dark));
-  /* Dark ink on a pale tile (the reference book's sign for an entry without a picture). */
-  --rc-ink-muted: var(--rc-slot-soil-wet);
 
   /*
    * Safe-area insets (cut-outs, rounded corners, the home bar): how far a control keeps from
@@ -144,18 +144,23 @@
 
   --rc-font: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
   --rc-font-display: "Piazzolla", Georgia, "Times New Roman", serif;
+  /* Six sizes of type and no more: captions and key caps, notes, text, figures, headings, titles.
+     Only the lettering of the title and of the lost evening stands outside them. */
+  --rc-text-xs: 0.6875rem;
   --rc-text-s: 0.75rem;
   --rc-text-m: 0.875rem;
+  --rc-text-figure: 1rem;
   --rc-text-l: 1.125rem;
   --rc-text-xl: 1.5rem;
+  /* How large a drawn sign is: beside a small word, in a line, on a button, alone, as a picture. */
+  --rc-sign-xs: 0.5625rem;
+  --rc-sign-s: 1rem;
+  --rc-sign-m: 1.125rem;
+  --rc-sign-l: 1.25rem;
+  --rc-sign-xl: 1.5rem;
   --rc-gap: 0.5rem;
   --rc-edge: 0.625rem;
-  --rc-pad: 0.5rem;
-  --rc-radius: 0.5rem;
   --rc-hairline: 0.0625rem;
-  /* The type scale has two more steps: the phone's captions and key caps, and the figures of a bar. */
-  --rc-text-xs: 0.6875rem;
-  --rc-text-figure: 1rem;
 
   /*
    * How clay is lit: from above. No two corners of a slab or a lump are the same, as of a thing made

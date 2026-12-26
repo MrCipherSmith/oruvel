@@ -39,7 +39,7 @@ export function ChainBar() {
         </button>
         <GoodPicture row={row} />
         <h2 class={`${styles.title} ${own.chainName}`}>{name}</h2>
-        <button type="button" class={button(styles.close)} data-testid="chain-close" aria-label={t("ui.chain.close")} title={t("ui.chain.close")} onClick={closeChain}>
+        <button type="button" class={button(plate.cross)} data-testid="chain-close" aria-label={t("ui.chain.close")} title={t("ui.chain.close")} onClick={closeChain}>
           <CloseGlyph />
         </button>
       </header>

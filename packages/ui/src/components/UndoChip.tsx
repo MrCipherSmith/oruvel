@@ -29,7 +29,7 @@ export function UndoChip() {
       <UndoGlyph />
       <span class={styles.label}>{t("ui.undo.label", { what: { key: undo.nameKey } })}</span>
       {undo.hotkey === null ? null : (
-        <kbd class={styles.keycap} aria-hidden="true">
+        <kbd class={`${plate.key} ${styles.keycap}`} aria-hidden="true">
           {undo.hotkey}
         </kbd>
       )}

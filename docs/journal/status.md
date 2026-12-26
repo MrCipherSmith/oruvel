@@ -3,7 +3,7 @@
 This page is rewritten whenever the state changes. The history is in `worklog.md`, the reasons
 are in `docs/planning/decisions.md`, the full plan is in `docs/planning/roadmap.md`.
 
-Last updated: 2026-12-25. The live site follows `main`; `version.txt` on the site names the
+Last updated: 2026-12-26. The live site follows `main`; `version.txt` on the site names the
 commit it serves.
 
 ## How the work is organised
@@ -40,7 +40,7 @@ commit it serves.
 | The visiting caravan | none (merged) | On the live site; built as the owner approved it (`D_visiting_caravan`, `D_caravan_figures`, `docs/planning/visiting-caravan.md`): a caravan comes to mission 1 twice a year, buys barley and sells dates and pack donkeys in a shop of its own; the drover, his donkeys and the donkey in a granary's yard have their models. Save version 14. Measured by the settler, walked through in a browser (`pnpm shot --caravan`, `--caravan-figures`), not yet played by a person. | For the owner: buying dates down to an empty purse harms weak towns (section 9 there); the shop warns, a floor would forbid. The new lines of the Herald have no voice. A real phone. Then caravans of the player's own towns (the next row). |
 | Caravans of the player's own towns | `feat/soku-bend-caravan` | Approved (`D_own_caravans`, `docs/planning/caravans-of-own-towns.md`). Delivery 1 is on the live site (`D_naveth_caravan`), measured again together with the first years of mission 2. Delivery 2, Soku Bend's caravan to a won Naveth, is built on the branch (`D_soku_bend_caravan`, save version 16), measured by the settler and walked through in a browser (`pnpm shot --later-caravan`); not merged. | Its pull request; then delivery 3, the three peoples from far lands. A person's judgement of both deliveries, a real phone; the new lines have no voice. |
 | Hints and calmer messages | none (merged) | On the live site: M2-22 (`D_hints_and_topics`): messages by subject with settings, five hints, words for signs, the keyboard, window sizes, contrast. No save change. | A look on a real phone: whether the held finger is found, and whether it is calm enough. |
-| A look of its own | `feat/clay-and-knots` | The clean-up is on the live site (`D_interface_tells`). The owner chose "clay and knots"; its first stage is built and approved on pictures. | The other surfaces, then one release with the full check. |
+| A look of its own | `feat/clay-and-knots` | "Clay and knots", chosen by the owner, built on all surfaces (`D_clay_and_knots`; rules in `docs/style-guide.md`, section 15; audit `docs/design/interface-audit.md`). Checked in emulated windows, Russian and English. | The pull request. A look on a real phone in daylight. The small sentences under the entries of the menu are still to be judged as text. |
 | Left over from mission 1 | none (merged) | The time budget test (`pnpm budget`), development entries only with `debug=1`, a smaller first download. | The budget test has not run on GitHub yet: it runs with the label `full-check`. |
 | Accounts and cloud saves | none (proposal merged) | Step 1, the analysis and proposal, is written and merged: `docs/planning/accounts/accounts-proposal.md`. No code and no specification text changed. | The owner answers the questions of its section 10. Then step 2: the plan of work and the exact new texts for the specification and the terms, on a new branch. |
 

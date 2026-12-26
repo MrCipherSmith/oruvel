@@ -7,6 +7,7 @@ import { houseNeeds } from "../guidance";
 import { t } from "../text/runtime";
 import { CheckGlyph, WarnGlyph } from "./glyphs";
 import { BookLink } from "./RefBook";
+import plate from "./plate.module.css";
 import styles from "./GuideHouseNeeds.module.css";
 
 export function HouseNeeds() {
@@ -15,7 +16,7 @@ export function HouseNeeds() {
   return (
     <section class={styles.box} data-testid="house-needs" data-state={sample.state} aria-label={t("guide.house.title")}>
       <p class={styles.verdict} data-value="verdict">
-        {sample.state === "warning" ? <WarnGlyph /> : null}
+        {sample.state === "warning" ? <span class={plate.faultSign}><WarnGlyph /></span> : null}
         <span>
           {t(sample.verdictKey, sample.verdictParams)}
           {sample.sinceKey === null ? null : <span class={styles.since}> {t(sample.sinceKey, sample.sinceParams)}</span>}

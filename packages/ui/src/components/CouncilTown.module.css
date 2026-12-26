@@ -17,7 +17,7 @@
 .verdictSign {
   display: flex;
   flex: none;
-  font-size: 1.5rem;
+  font-size: var(--rc-sign-xl);
   color: var(--rc-text-muted);
 }
 
@@ -62,7 +62,7 @@
   justify-content: center;
   inline-size: 2rem;
   block-size: 2rem;
-  font-size: 1.25rem;
+  font-size: var(--rc-sign-l);
 }
 
 .good > .picture {

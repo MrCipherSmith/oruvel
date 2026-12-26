@@ -159,12 +159,20 @@ html {
   top: calc(var(--rc-view-top) + var(--rc-safe-top, 0px) + 108px);
 }
 /*
- * The game's own card: what happened, a quieter line under it and its buttons in a row of
+ * The game's own card: a slab of the interface's clay with a ring of gold (its roles come from the
+ * interface's theme; without them the card keeps the plain colours above): what happened, a quieter line under it and its buttons in a row of
  * their own, 44 px high for a finger. It lies over whatever else is open, since a stopped
  * game has nothing else to say, and scrolls inside a low window.
  */
 #notice {
   z-index: 60;
+  padding: 10px 14px 12px;
+  font-family: var(--rc-font, system-ui, sans-serif);
+  color: var(--rc-text, #f3ead8);
+  background: var(--rc-plate, #4c3428);
+  border: 0;
+  border-radius: var(--rc-corners-slab, 8px);
+  box-shadow: inset 0 0 0 2px var(--rc-active, #ecc873), 0 0 0 2px var(--rc-slot-hair-dark, #2b1f1a), 0 5px 8px rgba(43, 31, 26, 0.42);
   box-sizing: border-box;
   width: max-content;
   max-width: min(420px, calc(var(--rc-view-width) - 24px));
@@ -175,7 +183,7 @@ html {
   display: block;
   margin-top: 6px;
   font-size: 12px;
-  color: #d6c9b0;
+  color: var(--rc-text-muted, #d6c9b0);
 }
 #notice div {
   display: flex;
@@ -190,16 +198,18 @@ html {
   font: inherit;
   font-weight: 600;
   color: inherit;
-  background: #5d4838;
-  border: 1px solid #8a6a4a;
-  border-radius: 6px;
+  background: var(--rc-plate-raised, #6f422f);
+  border: 0;
+  border-radius: var(--rc-corners-lump, 6px);
+  box-shadow: var(--rc-lump, none);
   cursor: pointer;
 }
 #notice button:first-child {
-  border-color: #e4b63f;
+  background: var(--rc-active, #ecc873);
+  color: var(--rc-on-active, #3a2a22);
 }
 #notice button:hover {
-  background: #6d5644;
+  filter: brightness(1.08);
 }
 #notice button:focus-visible {
   outline: 2px solid #f3ead8;

@@ -20,7 +20,7 @@ import * as store from "../store";
 import { t } from "../text/runtime";
 import { voice } from "../voice"; // voice
 import { CouncilLink } from "./CouncilLink";
-import { CategoryGlyph, CheckGlyph, CloseGlyph } from "./glyphs";
+import { CategoryGlyph, CloseGlyph } from "./glyphs";
 import { lowWindow, tallWindow } from "../windowClass";
 import { PennantGlyph, SheetGlyph, StepsGlyph } from "./guidanceGlyphs";
 import styles from "./Guide.module.css";
@@ -76,9 +76,7 @@ function Steps({ sample }: { readonly sample: GuideSample }) {
       {sample.steps.map((step) => {
         const label = t(step.done ? "guide.step.state.done" : "guide.step.state.open", { name: { key: step.nameKey } });
         return (
-          <li key={step.id} class={styles.step} data-step={step.id} data-done={step.done ? "yes" : "no"} data-current={step.id === sample.current ? "yes" : "no"} title={label} aria-label={label}>
-            {step.done ? <CheckGlyph /> : null}
-          </li>
+          <li key={step.id} class={styles.step} data-step={step.id} data-done={step.done ? "yes" : "no"} data-current={step.id === sample.current ? "yes" : "no"} title={label} aria-label={label} />
         );
       })}
     </ol>
@@ -117,7 +115,7 @@ export function Guide() {
         {category === null || open ? null : (
           <button
             type="button"
-            class={`${plate.button} ${styles.open}`}
+            class={`${plate.button} ${plate.lump} ${styles.open}`}
             data-testid="guide-open"
             title={t("guide.open", { category: { key: `ui.dock.category.${category}` } })}
             aria-label={t("guide.open", { category: { key: `ui.dock.category.${category}` } })}
@@ -131,7 +129,7 @@ export function Guide() {
         )}
         {/* On a phone the sheet covers the line by itself. */}
         {sample.page === undefined ? null : <CouncilLink page={sample.page} />}
-        <button type="button" class={`${plate.button} ${styles.close}`} data-testid="guide-dismiss" aria-label={t("guide.dismiss")} title={t("guide.dismiss")} onClick={() => setGuideDismissed(true)}>
+        <button type="button" class={`${plate.button} ${plate.cross} ${styles.close}`} data-testid="guide-dismiss" aria-label={t("guide.dismiss")} title={t("guide.dismiss")} onClick={() => setGuideDismissed(true)}>
           <CloseGlyph />
         </button>
       </section>
@@ -143,7 +141,7 @@ export function PlaceLabel() {
   const label = placeLabel.value;
   if (label === null) return null;
   return (
-    <div class={styles.place} data-testid="place-label" data-beside-panel={store.inspector.value === null ? undefined : "yes"} style={{ "--rc-at-x": `${label.x}px`, "--rc-at-y": `${label.y}px` }}>
+    <div class={`${plate.plate} ${styles.place}`} data-testid="place-label" data-beside-panel={store.inspector.value === null ? undefined : "yes"} style={{ "--rc-at-x": `${label.x}px`, "--rc-at-y": `${label.y}px` }}>
       <span class={styles.placeName}>
         <PennantGlyph />
         {t(label.nameKey, label.nameParams)}

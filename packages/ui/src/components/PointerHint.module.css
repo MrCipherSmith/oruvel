@@ -10,12 +10,7 @@
   box-sizing: border-box;
   inline-size: max-content;
   max-inline-size: 16rem;
-  padding: 0.25rem 0.5rem;
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: var(--rc-radius);
-  background: var(--rc-plate);
-  color: var(--rc-text);
-  box-shadow: var(--rc-shadow);
+  padding: 0.3125rem 0.5rem;
   font-size: var(--rc-text-m);
   pointer-events: none;
 }
@@ -32,12 +27,7 @@
 }
 
 .hint[data-verdict="refused"] {
-  border-color: var(--rc-falling);
-}
-
-.hint svg {
-  margin-block-start: 0.125rem;
-  color: var(--rc-falling);
+  --rc-inlay: var(--rc-falling);
 }
 
 /* How much the drag lays, over its price. */

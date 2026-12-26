@@ -51,7 +51,7 @@
   gap: 0.375rem;
   min-block-size: 2.375rem;
   padding: 0.1875rem 0.625rem;
-  border-radius: calc(var(--rc-radius) - 0.125rem);
+  border-radius: var(--rc-corners-lump);
 }
 
 .goal:hover,
@@ -73,7 +73,7 @@
   justify-content: center;
   inline-size: 1.5rem;
   block-size: 1.5rem;
-  font-size: 1.125rem;
+  font-size: var(--rc-sign-m);
 }
 
 .picture {
@@ -87,16 +87,11 @@
   inset-block-end: -0.1875rem;
   inset-inline-end: -0.1875rem;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  inline-size: 0.875rem;
-  block-size: 0.875rem;
-  border: var(--rc-hairline) solid var(--rc-plate);
-  border-radius: 50%;
+  padding: 0.125rem;
+  border-radius: var(--rc-corners-lump);
   background: var(--rc-met);
   color: var(--rc-on-active);
-  font-size: 0.5625rem;
+  font-size: var(--rc-sign-xs);
 }
 
 .amount {
@@ -196,7 +191,7 @@
   .picture {
     inline-size: 1.25rem;
     block-size: 1.25rem;
-    font-size: 1rem;
+    font-size: var(--rc-sign-s);
   }
 
   .numbers {
@@ -211,7 +206,6 @@
     font-size: var(--rc-text-s);
   }
 }
-
 
 .summary {
   min-block-size: 2.375rem;
@@ -337,7 +331,7 @@
 :global(html[data-rc-window="tall"]) .picture {
   inline-size: 1.25rem;
   block-size: 1.25rem;
-  font-size: 0.9375rem;
+  font-size: var(--rc-sign-s);
 }
 
 :global(html[data-rc-window="tall"]) .amount {
@@ -349,7 +343,7 @@
 }
 
 :global(html[data-rc-window="tall"]) .value {
-  font-size: 0.8125rem;
+  font-size: var(--rc-text-s);
 }
 
 :global(html[data-rc-window="tall"]) .target {
@@ -359,13 +353,26 @@
 :global(html[data-rc-window="tall"]) .summary {
   box-sizing: border-box;
   min-block-size: 2.25rem;
-  font-size: 0.8125rem;
+  font-size: var(--rc-text-s);
 }
 
 /* The smallest phones: the bar under the number says how far it is, and the note says the goal's number. */
 @container (max-width: 23.5rem) {
   :global(html[data-rc-window="tall"]) .goal[data-goal] .target {
     display: none;
+  }
+}
+
+/* The same phone with a larger interface: the signs give their air away, and the goals' count keeps its second figure. */
+@container (max-width: 21rem) {
+  :global(html[data-rc-window="tall"]) .goal {
+    gap: 0.125rem;
+    padding-inline: 0.1875rem;
+  }
+
+  :global(html[data-rc-window="tall"]) .icon,
+  :global(html[data-rc-window="tall"]) .picture {
+    inline-size: 1rem;
   }
 }
 

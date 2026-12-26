@@ -94,15 +94,15 @@
   pointer-events: none;
 }
 
-/* A pale tile behind the portrait, as in the Almanac: the drover's wrap is dark enough for it. */
+/* The portrait on a patch of linen, as every picture of a person: the drover's wrap is dark enough for it. */
 .face {
   display: flex;
   align-items: flex-end;
   justify-content: center;
   inline-size: 3.75rem;
   block-size: 3.75rem;
-  border-radius: calc(var(--rc-radius) - 0.125rem);
-  background: color-mix(in srgb, var(--rc-slot-dune-ochre) 82%, var(--rc-plate));
+  border-radius: var(--rc-corners-tray);
+  background: var(--rc-slot-linen-undyed);
   overflow: hidden;
 }
 
@@ -228,7 +228,7 @@
   justify-content: center;
   inline-size: 2.5rem;
   block-size: 2.5rem;
-  font-size: 1.5rem;
+  font-size: var(--rc-sign-xl);
 }
 
 .picture > img,
@@ -474,7 +474,7 @@
 }
 
 .deal:not(:disabled):hover {
-  background: var(--rc-text);
+  background: color-mix(in srgb, var(--rc-active) 72%, var(--rc-slot-lime-wash));
 }
 
 .deal:disabled {

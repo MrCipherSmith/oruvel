@@ -164,18 +164,20 @@ describe("saves screen: knots on a cord", () => {
     return found;
   };
 
-  it("draws the kind of every save in a knot of its own, with the kind's tip", () => {
+  const kindSign = (where: HTMLElement, kind: string): HTMLElement | null => where.querySelector(`svg[data-glyph="${kind}"]`)?.closest<HTMLElement>("[title]") ?? null;
+
+  it("gives every save one knot, and beside it the sign of its kind with the kind's tip", () => {
     show();
     const rows = [...root.querySelectorAll<HTMLElement>("li[data-kind]")];
     expect(rows.length).toBe(8);
     for (const row of rows) {
       const knots = row.querySelectorAll<HTMLElement>("[data-knot]");
       expect(knots.length).toBe(1);
-      expect(knots[0]?.querySelector(`svg[data-glyph="${row.dataset.kind ?? ""}"]`)).not.toBeNull();
+      expect(kindSign(row, row.dataset.kind ?? "")).not.toBeNull();
     }
-    expect(knot("save-row-tehal-auto-2").title).toBe("Игра записала его сама, пока вы играли");
-    expect(knot("save-row-tehal-manual-1").title).toBe("Вы записали его сами");
-    expect(knot("save-row-tehal-year-6").title).toBe("Игра записывает её в начале каждого года");
+    expect(kindSign(find("save-row-tehal-auto-2"), find("save-row-tehal-auto-2").dataset.kind ?? "")?.title).toBe("Игра записала его сама, пока вы играли");
+    expect(kindSign(find("save-row-tehal-manual-1"), find("save-row-tehal-manual-1").dataset.kind ?? "")?.title).toBe("Вы записали его сами");
+    expect(kindSign(find("save-row-tehal-year-6"), find("save-row-tehal-year-6").dataset.kind ?? "")?.title).toBe("Игра записывает её в начале каждого года");
   });
 
   it("ties the knot of a save that loads and leaves loose the knot of one that does not", () => {
@@ -203,7 +205,7 @@ describe("saves screen: knots on a cord", () => {
     click("save-delete-soku-auto-3");
     const asked = find("saves-confirm").querySelector<HTMLElement>("[data-knot]");
     expect(asked?.dataset.knot).toBe("loose");
-    expect(asked?.querySelector('svg[data-glyph="auto"]')).not.toBeNull();
+    expect(kindSign(find("saves-confirm"), "auto")).not.toBeNull();
   });
 });
 

@@ -24,7 +24,7 @@ import plate from "./plate.module.css";
 import { ChoiceRow, SoundRow, SwitchRow, soundNow } from "./SettingRow";
 import styles from "./Settings.module.css";
 
-const button = `${plate.button} ${menu.button}`;
+const button = `${plate.button} ${plate.lump} ${menu.button}`;
 
 const SCROLL_NAMES: Readonly<Record<MapScrollChoice, string>> = {
   auto: "ui.settings.scroll.auto",
@@ -127,7 +127,7 @@ function Head({ titleId, title, backRef, onBack }: HeadProps) {
   const label = t("ui.menu.back");
   return (
     <div class={styles.head}>
-      <button ref={backRef ?? null} type="button" class={`${plate.button} ${styles.back}`} data-testid="settings-back" aria-label={label} title={label} onClick={onBack}>
+      <button ref={backRef ?? null} type="button" class={`${plate.button} ${plate.cross} ${styles.back}`} data-testid="settings-back" aria-label={label} title={label} onClick={onBack}>
         <FrontGlyph name="back" />
       </button>
       <h2 class={`${menu.title} ${styles.title}`} id={titleId}>
@@ -322,7 +322,7 @@ function ControlsPage({ now }: { readonly now: SettingsSnapshot }) {
                 <dt>{t(row.labelKey)}</dt>
                 <dd class={menu.keyCaps} data-range={row.range === true ? "yes" : "no"}>
                   {row.caps.map((cap) => (
-                    <kbd class={menu.cap} key={cap}>
+                    <kbd class={`${plate.key} ${menu.cap}`} key={cap}>
                       {cap}
                     </kbd>
                   ))}
@@ -364,7 +364,7 @@ function ClearQuestions({ now, inTown, onKeep }: { readonly now: SettingsSnapsho
           <p class={menu.note}>{t("ui.settings.data.clear.files")}</p>
           <div class={menu.answers}>
             {stay}
-            <button type="button" class={`${button} ${menu.accept}`} data-testid="settings-clear-next" onClick={() => setAsked(2)}>
+            <button type="button" class={`${button} ${plate.peril}`} data-testid="settings-clear-next" onClick={() => setAsked(2)}>
               {t("ui.settings.data.clear.next")}
             </button>
           </div>
@@ -373,7 +373,7 @@ function ClearQuestions({ now, inTown, onKeep }: { readonly now: SettingsSnapsho
         <>
           <p class={styles.words}>{t(working ? "ui.settings.data.clearing" : now.clearing === "failed" ? "ui.settings.data.failed" : "ui.settings.data.clear.second.body")}</p>
           <div class={menu.answers}>
-            <button type="button" class={`${button} ${menu.accept}`} data-testid="settings-clear-yes" disabled={working} onClick={clearData}>
+            <button type="button" class={`${button} ${plate.peril}`} data-testid="settings-clear-yes" disabled={working} onClick={clearData}>
               {t("ui.settings.data.clear.yes")}
             </button>
             {stay}
@@ -405,7 +405,7 @@ function DataPage({ now, inTown }: { readonly now: SettingsSnapshot; readonly in
           </p>
         </>
       )}
-      <button type="button" class={`${button} ${menu.accept} ${styles.clear}`} data-testid="settings-clear" disabled={kept === null} onClick={() => setAsking(true)}>
+      <button type="button" class={`${button} ${plate.peril} ${styles.clear}`} data-testid="settings-clear" disabled={kept === null} onClick={() => setAsking(true)}>
         {t("ui.settings.data.clear")}
       </button>
     </Page>

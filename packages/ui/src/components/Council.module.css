@@ -34,7 +34,6 @@
 }
 
 .tab:focus-visible,
-.step:focus-visible,
 .knot:focus-visible {
   outline-offset: -0.125rem;
 }
@@ -80,20 +79,6 @@
   font-size: var(--rc-text-l);
   font-weight: 600;
   line-height: 1.2;
-}
-
-.close {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
-  border-radius: calc(var(--rc-radius) - 0.125rem);
-}
-
-.close:hover {
-  background: var(--rc-plate-raised);
 }
 
 .body {
@@ -153,14 +138,7 @@
 }
 
 .fault {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.375rem 0.5rem;
-  border-radius: var(--rc-corners-tray);
-  box-shadow: inset 0 0 0 var(--rc-hairline) var(--rc-notice);
   font-size: var(--rc-text-s);
-  line-height: 1.35;
 }
 
 /* ---- Figures ---- */
@@ -239,11 +217,14 @@
   color: var(--rc-text-muted);
 }
 
-/* ---- A lever: names of the rows, then a column for each step ---- */
+/*
+ * ---- A lever: names of the rows, then a column for each step ---- Only the head of a column is a
+ * lump; what the town would have by it is written under it on the slab, scored row by row. The
+ * whole column takes the press.
+ */
 .table {
   display: grid;
   grid-template-columns: minmax(5.5rem, max-content) minmax(0, 1fr);
-  gap: 0.25rem;
 }
 
 .rowNames {
@@ -261,11 +242,19 @@
 }
 
 .stepHead {
-  block-size: 1.75rem;
+  block-size: 2rem;
+  margin-block-end: 0.125rem;
+}
+
+.rowName + .rowName,
+.cell + .cell {
+  border-block-start: var(--rc-hairline) solid var(--rc-groove);
+  box-shadow: inset 0 var(--rc-hairline) 0 var(--rc-lip-faint);
 }
 
 .rowName {
   gap: 0.375rem;
+  padding-inline-end: 0.5rem;
   font-size: var(--rc-text-s);
   color: var(--rc-text-muted);
   white-space: nowrap;
@@ -278,23 +267,20 @@
 .steps {
   display: grid;
   grid-template-columns: repeat(var(--rc-steps), minmax(0, 1fr));
-  gap: 0.25rem;
 }
 
 .step {
   display: flex;
   flex-direction: column;
-  padding-block-end: 0.25rem;
-  border: var(--rc-hairline) solid transparent;
-  border-radius: var(--rc-corners-lump);
-  background: var(--rc-plate-raised);
-  box-shadow: var(--rc-lump);
   font-variant-numeric: tabular-nums;
 }
 
 .step .stepHead {
   justify-content: center;
-  margin-block-end: 0;
+  margin-inline: 0.125rem;
+  border-radius: var(--rc-corners-lump);
+  background: var(--rc-plate-raised);
+  box-shadow: var(--rc-lump);
   font-size: var(--rc-text-m);
   font-weight: 700;
   white-space: nowrap;
@@ -304,27 +290,40 @@
   justify-content: center;
   gap: 0.125rem;
   font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
   white-space: nowrap;
 }
 
-.step:hover {
-  border-color: var(--rc-text-muted);
+.step:hover .stepHead {
+  background: color-mix(in srgb, var(--rc-plate-raised) 86%, var(--rc-slot-mud-brick-light));
 }
 
-/* The step in force: a lit head and a lit frame. */
+.step:hover .cell {
+  color: var(--rc-text);
+}
+
+.step:focus-visible {
+  border-radius: var(--rc-corners-lump);
+  outline-offset: 0;
+}
+
+/* The step in force: its head is pressed in and gold, and what it brings is written heavier. */
 .step[data-current="yes"] {
-  border-color: var(--rc-active);
-  background: var(--rc-plate-sunk);
-  box-shadow: var(--rc-pressed);
   cursor: default;
 }
 
 .step[data-current="yes"] .stepHead {
   background: var(--rc-active);
+  box-shadow: var(--rc-pressed);
   color: var(--rc-on-active);
 }
 
-.cell[data-warn="yes"] {
+.step[data-current="yes"] .cell {
+  font-weight: 700;
+  color: var(--rc-text);
+}
+
+.step .cell[data-warn="yes"] {
   color: var(--rc-notice);
 }
 
@@ -449,28 +448,18 @@
   justify-content: center;
   inline-size: 2.25rem;
   block-size: 2.25rem;
-  border-radius: var(--rc-corners-lump);
-  background: var(--rc-plate-raised);
-  box-shadow: var(--rc-lump);
 }
 
-.square:hover:enabled {
-  background: color-mix(in srgb, var(--rc-plate-raised) 86%, var(--rc-slot-mud-brick-light));
-}
-
-/* Nothing to press now: a shallow print, not a paler button. */
-.square:disabled {
-  background: none;
-  box-shadow: var(--rc-print);
-  color: var(--rc-slot-river-silt);
-  cursor: default;
-}
-
+/* The switch of a kind of work: pressed in and green while it works, an empty rose print when all were sent home. */
 .square[role="switch"][aria-checked="true"] {
+  background: var(--rc-plate-sunk);
+  box-shadow: var(--rc-pressed);
   color: var(--rc-met);
 }
 
 .square[role="switch"][aria-checked="false"] {
+  background: none;
+  box-shadow: var(--rc-print);
   color: var(--rc-falling);
 }
 
@@ -525,42 +514,50 @@
 }
 
 /* ---- The crown ---- */
+/* Its strands are cords that hang side by side, a groove between them; the knots sit on them. */
 .strands {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: 0.5rem 1.25rem;
 }
 
 .strand {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  padding: 0.375rem;
-  border-radius: var(--rc-corners-tray);
-  background: var(--rc-plate-sunk);
-  box-shadow: var(--rc-tray);
+  gap: 0.125rem;
 }
 
-.strand[data-goal="yes"] {
-  box-shadow: inset 0 0 0 var(--rc-hairline) var(--rc-text-muted);
+.strand + .strand::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -0.625rem;
+  border-inline-start: var(--rc-hairline) solid var(--rc-groove);
+  box-shadow: inset var(--rc-hairline) 0 0 var(--rc-lip-faint);
+  inline-size: var(--rc-hairline);
 }
 
 .strandName {
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  margin: 0 0.125rem;
+  margin: 0;
   font-size: var(--rc-text-m);
   font-weight: 600;
 }
 
+/* How many of its knots the mission asks for: a pennant, the figures, and a tick once they are tied. */
 .goal {
   display: flex;
   align-items: center;
-  gap: 0.1875rem;
+  gap: 0.25rem;
   font-size: var(--rc-text-s);
-  color: var(--rc-text);
   white-space: nowrap;
+}
+
+.goal > svg:last-child:not(:first-child) {
+  color: var(--rc-met);
 }
 
 /* A strand that has no knots here takes one line under the others. */
@@ -569,69 +566,92 @@
   flex-wrap: wrap;
   grid-column: 1 / -1;
   align-items: baseline;
+  gap: 0.125rem 0.5rem;
+  padding-block-start: 0.375rem;
+  border-block-start: var(--rc-hairline) solid var(--rc-groove);
+  box-shadow: inset 0 var(--rc-hairline) 0 var(--rc-lip-faint);
 }
 
-.later {
-  padding: 0.125rem;
+.strand[data-empty="yes"]::before {
+  content: none;
 }
 
+.strands .knots {
+  gap: 0;
+}
+
+/* The cord runs behind the knots, from the first row to the last. */
 .knot {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.5rem;
   inline-size: 100%;
   min-block-size: 2.25rem;
-  padding: 0.125rem 0.375rem;
-  border: var(--rc-hairline) solid transparent;
-  border-radius: calc(var(--rc-radius) - 0.1875rem);
-  font-size: var(--rc-text-s);
+  padding: 0.125rem 0.5rem 0.125rem 0.25rem;
+  border-radius: var(--rc-corners-lump);
+  font-size: var(--rc-text-m);
   line-height: 1.2;
 }
 
-.knot:hover {
-  background: var(--rc-plate);
+.knot::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0.71875rem;
+  inline-size: 0.3125rem;
+  background: url("../clay/cord-hanging.svg?no-inline") 0 0 / 100% auto repeat-y var(--rc-cord);
 }
 
-.knot[data-open="yes"] {
-  border-color: var(--rc-text-muted);
+.knot:hover {
   background: var(--rc-plate-raised);
 }
 
+/* The knot whose words stand below: its row is pressed in, with the ring of what is chosen. */
+.knot[data-open="yes"] {
+  background: var(--rc-plate-sunk);
+  box-shadow: inset 0 0 0 0.125rem var(--rc-active), var(--rc-pressed);
+}
+
+/* The same drawings as on a lying cord, turned upright. */
 .knotSign {
   position: relative;
-  display: flex;
   flex: none;
-  margin-inline-end: 0.1875rem;
-  font-size: 1.25rem;
-  color: var(--rc-text-muted);
+  inline-size: 1.25rem;
+  block-size: 1.5rem;
 }
 
-.knotSign[data-state="tied"] {
-  color: var(--rc-met);
+.knotSign::before {
+  content: "";
+  position: absolute;
+  inset: 0.125rem -0.125rem;
+  background: url("../clay/knot.svg?no-inline") center / 100% 100% no-repeat;
+  transform: rotate(90deg);
 }
 
-.knotSign[data-state="slipping"],
-.knotSign[data-state="tying"] {
-  color: var(--rc-active);
+.knotSign[data-state="tied"]::before {
+  background-image: url("../clay/knot-met.svg?no-inline");
 }
 
+.knotSign[data-state="slipping"]::before {
+  background-image: url("../clay/knot-loose.svg?no-inline");
+}
+
+.knotSign[data-state="loose"]::before {
+  background-image: url("../clay/knot-open.svg?no-inline");
+}
+
+/* A knot that slips has the sign of a warning on it as well. */
 .badge {
   position: absolute;
-  inset-block-end: -0.1875rem;
-  inset-inline-end: -0.3125rem;
+  inset-block-end: -0.125rem;
+  inset-inline-end: -0.25rem;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: 0.75rem;
-  block-size: 0.75rem;
-  border-radius: 50%;
-  background: var(--rc-met);
-  color: var(--rc-on-active);
-  font-size: 0.5rem;
-}
-
-.badge[data-warn="yes"] {
+  padding: 0.125rem;
+  border-radius: var(--rc-corners-lump);
   background: var(--rc-notice);
+  color: var(--rc-on-active);
+  font-size: var(--rc-sign-xs);
 }
 
 .figure {
@@ -645,9 +665,9 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  padding: 0.5rem 0.625rem;
-  border-radius: var(--rc-corners-tray);
-  box-shadow: var(--rc-print);
+  padding-block-start: 0.5rem;
+  border-block-start: var(--rc-hairline) solid var(--rc-groove);
+  box-shadow: inset 0 var(--rc-hairline) 0 var(--rc-lip-faint);
   font-size: var(--rc-text-m);
   line-height: 1.35;
 }
@@ -657,7 +677,7 @@
   align-items: center;
   gap: 0.5rem;
   margin: 0;
-  font-size: var(--rc-text-m);
+  font-size: var(--rc-text-figure);
   font-weight: 600;
 }
 
@@ -674,25 +694,27 @@
   color: var(--rc-notice);
 }
 
-.knotState[data-state="tying"] {
-  color: var(--rc-active);
-}
-
-/* The months that count: one dot each. */
-.dots {
+/* The months that count: a small knot on the cord for each one behind, a bare stretch for each to come. */
+.months {
   display: flex;
-  gap: 0.1875rem;
 }
 
-.dots > span {
-  inline-size: 0.5rem;
-  block-size: 0.5rem;
-  border: var(--rc-hairline) solid var(--rc-active);
-  border-radius: 50%;
+.months > span {
+  inline-size: 1.125rem;
+  block-size: 0.875rem;
+  background: linear-gradient(var(--rc-cord-bare), var(--rc-cord-bare)) center / 100% 0.125rem no-repeat;
 }
 
-.dots > span[data-full="yes"] {
-  background: var(--rc-active);
+.months > span + span {
+  border-inline-start: 0.125rem solid var(--rc-plate);
+}
+
+.months > span[data-full="yes"] {
+  background: url("../clay/knot.svg?no-inline") center / 100% 100% no-repeat;
+}
+
+.knotWords[data-state="slipping"] .months > span[data-full="yes"] {
+  background-image: url("../clay/knot-loose.svg?no-inline");
 }
 
 .help {
@@ -729,7 +751,7 @@
   justify-content: center;
   inline-size: 2.5rem;
   block-size: 2.5rem;
-  font-size: 1.5rem;
+  font-size: var(--rc-sign-xl);
 }
 
 .wareName {
@@ -757,9 +779,6 @@
   justify-content: center;
   min-block-size: 2.75rem;
   padding: 0.25rem 0.5rem;
-  border-radius: var(--rc-corners-lump);
-  background: var(--rc-plate-raised);
-  box-shadow: var(--rc-lump);
   font-size: var(--rc-text-m);
   font-weight: 700;
   text-align: center;
@@ -769,19 +788,6 @@
   font-size: var(--rc-text-s);
   font-weight: 400;
   color: var(--rc-text-muted);
-}
-
-.send {
-  background: var(--rc-active);
-  color: var(--rc-on-active);
-}
-
-.answer:hover {
-  background: color-mix(in srgb, var(--rc-plate-raised) 86%, var(--rc-slot-mud-brick-light));
-}
-
-.send:hover {
-  background: var(--rc-text);
 }
 
 /* A finger on a window of any size. */
@@ -795,11 +801,6 @@
   .knot,
   .sheet .body [data-testid="council-book"] {
     min-block-size: 2.75rem;
-  }
-
-  .close {
-    inline-size: 2.75rem;
-    block-size: 2.75rem;
   }
 
   /* 44 px to press without a taller line: the button reaches into the free space over and under it. */
@@ -855,7 +856,7 @@
 }
 
 :global(html[data-rc-window="low"]) .tabSign {
-  font-size: 1.25rem;
+  font-size: var(--rc-sign-l);
 }
 
 :global(html[data-rc-window="low"]) .main {
@@ -870,11 +871,6 @@
   border: 0;
   background: var(--rc-plate-sunk);
   box-shadow: inset 0 calc(0rem - var(--rc-hairline)) 0 var(--rc-groove);
-}
-
-:global(html[data-rc-window="low"]) .close {
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
 }
 
 :global(html[data-rc-window="low"]) .body {
@@ -923,22 +919,23 @@
   padding: 0.25rem 0.5rem 0.25rem 1rem;
 }
 
-:global(html[data-rc-window="tall"]) .close {
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-}
-
 :global(html[data-rc-window="tall"]) .body {
   padding-inline: 1rem;
 }
 
 :global(html[data-rc-window="tall"]) .strands {
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.375rem;
+  gap: 0.5rem;
 }
 
-:global(html[data-rc-window="tall"]) .knots {
-  gap: 0;
+:global(html[data-rc-window="tall"]) .strand + .strand::before {
+  content: none;
+}
+
+:global(html[data-rc-window="tall"]) .strand + .strand {
+  padding-block-start: 0.375rem;
+  border-block-start: var(--rc-hairline) solid var(--rc-groove);
+  box-shadow: inset 0 var(--rc-hairline) 0 var(--rc-lip-faint);
 }
 
 :global(html[data-rc-window="tall"]) .sector {
@@ -956,4 +953,12 @@
 
 :global(html[data-rc-window="tall"]) .step {
   min-block-size: 2.75rem;
+}
+
+/* A small phone with a larger interface: five heads of a lever side by side, each with its whole figure. */
+@container (max-width: 21rem) {
+  .step .stepHead {
+    margin-inline: 0.0625rem;
+    font-size: var(--rc-text-xs);
+  }
 }

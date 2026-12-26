@@ -39,7 +39,7 @@
   flex-wrap: wrap;
   column-gap: 0.75rem;
   margin-block-end: 0.625rem;
-  font-size: 1.0625rem;
+  font-size: var(--rc-text-figure);
   font-weight: 650;
 }
 
@@ -59,7 +59,7 @@
 .words {
   max-inline-size: 26rem;
   margin-block-start: 1.5rem;
-  font-size: 1.125rem;
+  font-size: var(--rc-text-l);
   line-height: 1.5;
 }
 
@@ -92,13 +92,6 @@
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.875rem 1.25rem 1rem;
-  border-radius: 0.25rem;
-  background: var(--rc-slot-crop-gold);
-  color: var(--rc-slot-opening-dark);
-}
-
-.primary:hover {
-  background: color-mix(in srgb, var(--rc-slot-crop-gold) 72%, var(--rc-slot-accent-white));
 }
 
 .primary:focus-visible,
@@ -110,7 +103,7 @@
 
 .primaryLabel {
   font-family: var(--rc-font-display);
-  font-size: 1.625rem;
+  font-size: var(--rc-text-xl);
   font-weight: 740;
   line-height: 1.05;
 }
@@ -127,16 +120,8 @@
   justify-content: space-between;
   min-block-size: 3rem;
   padding: 0.5rem 1.25rem;
-  border: 0.09375rem solid color-mix(in srgb, var(--rc-slot-lime-wash) 62%, transparent);
-  border-radius: 0.25rem;
-  background: color-mix(in srgb, var(--lost-night) 60%, transparent);
-  font-size: 1.125rem;
+  font-size: var(--rc-text-l);
   font-weight: 600;
-}
-
-.why:hover {
-  border-color: var(--rc-slot-lime-wash);
-  background: color-mix(in srgb, var(--lost-night) 82%, transparent);
 }
 
 /* The quiet way out: words alone, no plate. */
@@ -144,9 +129,7 @@
   align-self: flex-start;
   min-block-size: 2.75rem;
   padding: 0.25rem 1.25rem;
-  border-radius: 0.25rem;
-  background: none;
-  font-size: 1rem;
+  font-size: var(--rc-text-figure);
   font-weight: 500;
   color: var(--rc-slot-lime-wash-shade);
 }
@@ -165,7 +148,6 @@
   flex-direction: column;
   inline-size: min(34rem, 46vw);
   overflow: hidden;
-  border-color: color-mix(in srgb, var(--rc-line) 70%, transparent);
   animation: come 260ms ease-out;
 }
 
@@ -192,23 +174,13 @@
 .storyTitle {
   margin: 0;
   font-family: var(--rc-font-display);
-  font-size: 1.625rem;
+  font-size: var(--rc-text-xl);
   font-weight: 700;
   line-height: 1.15;
 }
 
 .close {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 2.75rem;
-  block-size: 2.75rem;
-  border-radius: 0.25rem;
-  font-size: 1.125rem;
-}
-
-.close:hover {
-  background: var(--rc-plate-raised);
+  font-size: var(--rc-sign-m);
 }
 
 .moments {
@@ -230,7 +202,8 @@
   display: grid;
   row-gap: 0.25rem;
   padding-block: 0.75rem;
-  border-block-start: var(--rc-hairline) solid color-mix(in srgb, var(--rc-line) 65%, transparent);
+  border-block-start: var(--rc-hairline) solid var(--rc-groove);
+  box-shadow: inset 0 var(--rc-hairline) 0 var(--rc-lip-faint);
 }
 
 .when {
@@ -248,23 +221,19 @@
 }
 
 .what {
-  font-size: 1rem;
+  font-size: var(--rc-text-figure);
   line-height: 1.4;
 }
 
 .help {
-  font-size: 0.9375rem;
+  font-size: var(--rc-text-m);
   line-height: 1.4;
-  color: var(--rc-slot-crop-gold);
+  color: var(--rc-met);
 }
 
 .help strong {
   margin-inline-end: 0.5rem;
-  font-weight: 650;
-  padding: 0.0625rem 0.4375rem 0.125rem;
-  border-radius: 0.1875rem;
-  background: var(--rc-active);
-  color: var(--rc-on-active);
+  font-weight: 700;
 }
 
 /* ---- A phone held upright: the words above the town, the choices under the thumb, the story over both. ---- */
@@ -279,7 +248,7 @@
 
 :global(html[data-rc-window="tall"]) .words {
   margin-block-start: 1rem;
-  font-size: 1.0625rem;
+  font-size: var(--rc-text-figure);
   line-height: 1.45;
 }
 
@@ -336,7 +305,7 @@
 
 :global(html[data-rc-window="low"]) .words {
   margin-block-start: 0.5rem;
-  font-size: 0.9375rem;
+  font-size: var(--rc-text-m);
   line-height: 1.4;
 }
 
@@ -351,7 +320,7 @@
 }
 
 :global(html[data-rc-window="low"]) .primaryLabel {
-  font-size: 1.25rem;
+  font-size: var(--rc-text-l);
 }
 
 :global(html[data-rc-window="low"]) .primaryNote {
@@ -362,7 +331,7 @@
   min-block-size: 2.75rem;
   padding-block: 0.25rem;
   padding-inline: 1rem;
-  font-size: 1rem;
+  font-size: var(--rc-text-figure);
 }
 
 :global(html[data-rc-window="low"]) .won {
@@ -372,7 +341,7 @@
 :global(html[data-rc-window="low"]) .leave {
   min-block-size: 2.5rem;
   padding-inline: 1rem;
-  font-size: 0.9375rem;
+  font-size: var(--rc-text-m);
 }
 
 :global(html[data-rc-window="low"]) .story {
@@ -386,7 +355,7 @@
 }
 
 :global(html[data-rc-window="low"]) .storyTitle {
-  font-size: 1.1875rem;
+  font-size: var(--rc-text-l);
 }
 
 :global(html[data-rc-window="low"]) .moments {

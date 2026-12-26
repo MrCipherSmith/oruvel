@@ -4,13 +4,11 @@
   align-items: flex-start;
   gap: var(--rc-gap);
   max-inline-size: 16rem;
-  padding: var(--rc-pad);
+  padding: 0.5rem;
   font-size: var(--rc-text-s);
 }
 
 .retry {
-  padding: 0.25rem 0.625rem;
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: calc(var(--rc-radius) / 2);
-  background: var(--rc-plate-raised);
+  min-block-size: 2.75rem;
+  padding: 0.25rem 0.75rem;
 }

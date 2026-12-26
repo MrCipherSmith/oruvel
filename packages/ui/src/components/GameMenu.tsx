@@ -28,7 +28,7 @@ import plate from "./plate.module.css";
 import { SavesScreen } from "./SavesScreen";
 import { SettingsSheet } from "./SettingsSheet";
 
-const button = `${plate.button} ${styles.button}`;
+const button = `${plate.button} ${plate.lump} ${styles.button}`;
 
 /** The button in the top bar. For a moment after a save it shows the quill in place of its own glyph. */
 export function MenuButton() {
@@ -151,7 +151,7 @@ function NamePage() {
           <button type="button" class={button} data-testid="save-name-cancel" onClick={() => showMenuPage("menu")}>
             {t("ui.menu.back")}
           </button>
-          <button type="submit" class={`${button} ${styles.primary}`} data-testid="save-name-accept">
+          <button type="submit" class={`${button} ${plate.deed}`} data-testid="save-name-accept">
             {t("ui.menu.name.save")}
           </button>
         </div>
@@ -190,7 +190,7 @@ function QuickLoadPage() {
           {t("ui.menu.quickLoad.stay")}
         </button>
         {quick === null ? null : (
-          <button type="button" class={`${button} ${styles.accept}`} data-testid="quick-load-accept" onClick={confirmQuickLoad}>
+          <button type="button" class={`${button} ${plate.peril}`} data-testid="quick-load-accept" onClick={confirmQuickLoad}>
             {t("ui.saves.load")}
           </button>
         )}
@@ -267,7 +267,7 @@ export function SaveNotice() {
       </div>
       <button
         type="button"
-        class={`${plate.button} ${styles.noticeClose}`}
+        class={`${plate.button} ${plate.cross} ${styles.noticeClose}`}
         data-testid="save-notice-close"
         aria-label={t("ui.saves.close")}
         title={t("ui.saves.close")}
@@ -303,7 +303,7 @@ export function NewVersionCard() {
           {t("ui.update.apply")}
         </button>
       </div>
-      <button type="button" class={`${plate.button} ${styles.noticeClose}`} data-testid="update-close" aria-label={t("ui.saves.close")} title={t("ui.saves.close")} onClick={putNewVersionAway}>
+      <button type="button" class={`${plate.button} ${plate.cross} ${styles.noticeClose}`} data-testid="update-close" aria-label={t("ui.saves.close")} title={t("ui.saves.close")} onClick={putNewVersionAway}>
         <FrontGlyph name="close" />
       </button>
     </div>

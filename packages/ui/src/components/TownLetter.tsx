@@ -23,11 +23,11 @@ export function TownLetter() {
   if (sample === null || !open) return null;
   return (
     <div class={frame.place}>
-      <section class={`${plate.plate} ${frame.letter} ${styles.sheet}`} data-testid="town-letter" data-stage={sample.stage} role="alertdialog" aria-label={t(sample.titleKey)}>
+      <section class={`${plate.plate} ${plate.linen} ${frame.letter}`} data-testid="town-letter" data-stage={sample.stage} role="alertdialog" aria-label={t(sample.titleKey)}>
         <header class={frame.header}>
           <p class={frame.kicker}>{t("town.letter.kicker")}</p>
           <h2 class={frame.title}>{t(sample.titleKey)}</h2>
-          <button type="button" class={`${plate.button} ${frame.close}`} data-testid="town-letter-x" aria-label={t("ui.inspector.close")} title={t("ui.inspector.close")} onClick={closeTownLetter}>
+          <button type="button" class={`${plate.button} ${plate.cross} ${frame.close}`} data-testid="town-letter-x" aria-label={t("ui.inspector.close")} title={t("ui.inspector.close")} onClick={closeTownLetter}>
             <CloseGlyph />
           </button>
         </header>
@@ -39,7 +39,7 @@ export function TownLetter() {
               <li key={lack.id} class={`${frame.goal} ${styles.lack}`} data-lack={lack.id}>
                 <span>{t(lack.textKey, lack.textParams)}</span>
                 {lack.hasPlace ? (
-                  <button type="button" class={`${plate.button} ${styles.show}`} data-testid={`town-lack-${lack.id}`} onClick={() => showTownLack(lack.id)}>
+                  <button type="button" class={`${plate.button} ${plate.lump} ${styles.show}`} data-testid={`town-lack-${lack.id}`} onClick={() => showTownLack(lack.id)}>
                     {t("herald.card.show")}
                   </button>
                 ) : null}

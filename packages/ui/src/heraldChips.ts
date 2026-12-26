@@ -118,7 +118,7 @@ export const mostFewer = (window: ColumnWindow, tunables: HeraldViewTunables = H
  *
  * `fewer`: how many things less than that are drawn, where the column is lower than usual (the
  * overview of the valley stands in it). Open cards fold first, down to one; then
- * the chips go behind the count. That one stays: a press on a chip opens a card, always.
+ * the chips go behind the count, the lightest first. That one stays: a press on a chip opens a card, always.
  */
 export function heraldLayout(sample: HeraldSample, window: ColumnWindow, tunables: HeraldViewTunables = HERALD_VIEW, fewer = 0): HeraldLayout {
   const most = tunables.shown[window];
@@ -129,5 +129,7 @@ export function heraldLayout(sample: HeraldSample, window: ColumnWindow, tunable
   const stays = new Set([...[...sample.cards].reverse().filter((line) => line.holds === true), ...newest.filter((line) => line.holds !== true)].slice(0, room.open).map((line) => line.id));
   const folded = [...sample.cards.filter((line) => !stays.has(line.id)), ...(sample.chips ?? [])];
   const hidden = Math.max(0, folded.length - room.chips);
-  return { open: sample.cards.filter((line) => stays.has(line.id)).sort((a, b) => weight(b) - weight(a) || a.id - b.id), chips: folded.slice(hidden), more: hidden };
+  // Where not all have room, a warning keeps its chip before a notice does; of one weight, the one folded last.
+  const drawn = new Set(folded.map((line, at) => ({ line, at })).sort((x, y) => weight(y.line) - weight(x.line) || y.at - x.at).slice(0, room.chips).map(({ at }) => at));
+  return { open: sample.cards.filter((line) => stays.has(line.id)).sort((a, b) => weight(b) - weight(a) || a.id - b.id), chips: folded.filter((_, at) => drawn.has(at)), more: hidden };
 }

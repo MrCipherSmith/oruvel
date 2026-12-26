@@ -17,6 +17,7 @@ import type { TextParam, TextParams } from "../text/format";
 import type { GoodRoomSample, MakingSample, StoreSample } from "../town";
 import { num, t, tp } from "../text/runtime";
 import { NO_VALUE } from "../view";
+import { Cord, type CordTone } from "./Cord";
 import { CouncilLink } from "./CouncilLink";
 import { CategoryGlyph, CheckGlyph, CloseGlyph, WarnGlyph } from "./glyphs";
 // The shared plate styles come first, so that a panel's own rules win over the bare button's.
@@ -45,6 +46,8 @@ const orMark = (value: number | null): TextParam => (value === null ? NO_VALUE :
 const nameOrMark = (key: string | null): TextParam => (key === null ? NO_VALUE : { key });
 
 const link = `${plate.button} ${styles.link}`;
+const fault = `${plate.fault} ${styles.reason}`;
+const WarnSign = () => <span class={plate.faultSign}><WarnGlyph /></span>;
 
 function ShowMe({ target, testId }: { readonly target: ShowMeTarget | undefined; readonly testId: string }) {
   return target === undefined ? null : (
@@ -153,14 +156,15 @@ function BuildingSlot({ data }: { readonly data: BuildingInspector }) {
   );
 }
 
-function Bar({ labelKey, labelParams, percent, id }: { readonly labelKey: string; readonly labelParams?: TextParams; readonly percent: number; readonly id: string }) {
+/** So much of so much, as a cord. A risk that shows its mark is loose; it never turns green. */
+function Bar({ labelKey, labelParams, percent, id, tone = "plain" }: { readonly tone?: CordTone; readonly labelKey: string; readonly labelParams?: TextParams; readonly percent: number; readonly id: string }) {
   const share = Math.min(100, Math.max(0, Math.round(percent)));
   return (
     <div class={styles.bar} data-bar={id}>
       <span class={styles.barLabel}>{t(labelKey, labelParams)}</span>
       <span class={styles.barValue}>{t("ui.inspector.percent", { percent: share })}</span>
       <span class={styles.track} role="img" aria-label={t("ui.inspector.percent", { percent: share })}>
-        <span class={styles.fill} style={{ inlineSize: `${share}%` }} />
+        <Cord share={share} tone={tone} />
       </span>
     </div>
   );
@@ -341,13 +345,13 @@ function Slot({ data }: { readonly data: InspectorData }) {
   }
 }
 
-/** The fire risk as a bar, and once the building shows its mark, what the mark means. */
+/** The fire risk as a cord, and once the building shows its mark, what the mark means. */
 function FireRisk({ risk }: { readonly risk: FireRiskSample }) {
   return (
     <>
-      <Bar id="fireRisk" labelKey="ui.inspector.fireRisk" percent={risk.percent} />
+      <Bar id="fireRisk" labelKey="ui.inspector.fireRisk" percent={risk.percent} tone={risk.marked ? "lacks" : "plain"} />
       {risk.marked ? (
-        <p class={styles.reason} data-testid="inspector-fire-mark">
+        <p class={fault} data-testid="inspector-fire-mark">
           <BuildingSign kind="fireRisk" class={styles.buildingSign} />
           <span class={styles.reasonText} data-cause={risk.causeKey ?? ""}>
             {risk.causeKey === undefined ? t("ui.inspector.fireRisk.marked") : t(risk.causeKey, risk.causeParams)}
@@ -363,9 +367,9 @@ function FireRisk({ risk }: { readonly risk: FireRiskSample }) {
 function Wear({ risk }: { readonly risk: FireRiskSample }) {
   return (
     <>
-      <Bar id="wear" labelKey="ui.inspector.wear" percent={risk.percent} />
+      <Bar id="wear" labelKey="ui.inspector.wear" percent={risk.percent} tone={risk.marked ? "lacks" : "plain"} />
       {risk.marked && risk.causeKey !== undefined ? (
-        <p class={styles.reason} data-testid="inspector-wear-mark">
+        <p class={fault} data-testid="inspector-wear-mark">
           <BuildingSign kind="worn" class={styles.buildingSign} />
           <span class={styles.reasonText} data-cause={risk.causeKey}>{t(risk.causeKey, risk.causeParams)}</span>
         </p>
@@ -398,14 +402,14 @@ export function Inspector() {
             {t(data.stateKey)}
           </span>
         )}
-        <button type="button" class={`${plate.button} ${styles.close}`} data-testid="inspector-close" aria-label={t("ui.inspector.close")} title={t("ui.inspector.close")} onClick={closeInspector}>
+        <button type="button" class={`${plate.button} ${plate.cross}`} data-testid="inspector-close" aria-label={t("ui.inspector.close")} title={t("ui.inspector.close")} onClick={closeInspector}>
           <CloseGlyph />
         </button>
       </header>
       <div class={styles.body} data-scrolls="yes">
         {reason === null ? null : (
-          <p class={styles.reason} data-testid="inspector-reason" data-reason={reason.key}>
-            {idle === undefined ? <WarnGlyph /> : <BuildingSign kind={idle.kind} class={styles.buildingSign} />}
+          <p class={fault} data-testid="inspector-reason" data-reason={reason.key}>
+            {idle === undefined ? <WarnSign /> : <BuildingSign kind={idle.kind} class={styles.buildingSign} />}
             <span class={styles.reasonText}>
               {t(reason.key, reason.params)}
               {/* A workshop's reason names the building at fault already, and leads there. */}
@@ -424,8 +428,8 @@ export function Inspector() {
         <Slot data={data} />
         {data.slot === "building" && data.page !== undefined ? <CouncilLink page={data.page} /> : null}
         {notes?.map((note) => (
-          <p key={note.key} class={note.warn === true ? styles.reason : styles.row} data-testid="inspector-note" data-value="note" data-note={note.key} data-warn={note.warn === true ? "true" : "false"}>
-            {note.warn === true ? <WarnGlyph /> : null}
+          <p key={note.key} class={note.warn === true ? fault : styles.row} data-testid="inspector-note" data-value="note" data-note={note.key} data-warn={note.warn === true ? "true" : "false"}>
+            {note.warn === true ? <WarnSign /> : null}
             <span class={note.warn === true ? styles.reasonText : undefined}>{t(note.key, note.params)}</span>
           </p>
         ))}
@@ -448,7 +452,7 @@ export function Inspector() {
       {data.actions.length === 0 && topic === null ? null : (
         <footer class={styles.footer} data-many={data.actions.length > 2 ? "yes" : "no"}>
           {data.actions.map((action) => (
-            <button key={action} type="button" class={`${plate.button} ${styles.action}`} data-testid={`inspector-action-${action}`} disabled={action === "rebuild" && (data.rebuild?.reasonKey ?? null) !== null} {...(action === "follow" ? { "aria-pressed": data.following === true } : {})} onClick={() => inspectorAction(action)}>
+            <button key={action} type="button" class={`${plate.button} ${plate.lump} ${styles.action}`} data-testid={`inspector-action-${action}`} disabled={action === "rebuild" && (data.rebuild?.reasonKey ?? null) !== null} {...(action === "follow" ? { "aria-pressed": data.following === true } : {})} onClick={() => inspectorAction(action)}>
               {t(action === "follow" && data.following === true ? "ui.inspector.action.unfollow" : ACTION_KEYS[action])}
             </button>
           ))}

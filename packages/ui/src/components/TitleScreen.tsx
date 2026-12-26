@@ -72,7 +72,7 @@ export function TitleScreen({ calendar, version, continueSave, nextMission, town
   }, []);
   const entry = (id: string, label: string, onSelect: () => void, note?: string) => (
     <li key={id} class={styles.entryCell}>
-      <button type="button" class={`${plate.button} ${styles.entry}`} data-testid={id} onClick={onSelect}>
+      <button type="button" class={`${plate.button} ${plate.lump} ${styles.entry}`} data-testid={id} onClick={onSelect}>
         {label}
         {note === undefined ? null : <span class={styles.entryNote}>{note}</span>}
       </button>
@@ -88,7 +88,7 @@ export function TitleScreen({ calendar, version, continueSave, nextMission, town
         </header>
         <nav class={styles.menu} aria-label={t("ui.title.menu")}>
           {continueSave === null && nextMission !== undefined ? (
-            <button ref={first} type="button" class={`${plate.button} ${styles.primary}`} data-testid="title-continue-story" onClick={() => onNewGame(nextMission.id)}>
+            <button ref={first} type="button" class={`${plate.button} ${plate.lump} ${plate.deed} ${styles.primary}`} data-testid="title-continue-story" onClick={() => onNewGame(nextMission.id)}>
               <span class={styles.primaryText}>
                 <span class={styles.primaryLabel}>{t("ui.title.continue")}</span>
                 <span class={styles.primaryNote}>{t("ui.title.mission", { mission: { key: nextMission.titleKey } })}</span>
@@ -98,7 +98,7 @@ export function TitleScreen({ calendar, version, continueSave, nextMission, town
               </span>
             </button>
           ) : continueSave === null ? (
-            <button ref={first} type="button" class={`${plate.button} ${styles.primary}`} data-testid="title-new" onClick={() => onNewGame()}>
+            <button ref={first} type="button" class={`${plate.button} ${plate.lump} ${plate.deed} ${styles.primary}`} data-testid="title-new" onClick={() => onNewGame()}>
               <span class={styles.primaryText}>
                 <span class={styles.primaryLabel}>{t("ui.title.new")}</span>
               </span>
@@ -107,7 +107,7 @@ export function TitleScreen({ calendar, version, continueSave, nextMission, town
               </span>
             </button>
           ) : (
-            <button ref={first} type="button" class={`${plate.button} ${styles.primary}`} data-testid="title-continue" title={t("ui.title.continue.tip")} onClick={() => onContinue(continueSave.saveId)}>
+            <button ref={first} type="button" class={`${plate.button} ${plate.lump} ${plate.deed} ${styles.primary}`} data-testid="title-continue" title={t("ui.title.continue.tip")} onClick={() => onContinue(continueSave.saveId)}>
               <DateDial calendar={calendar} dayOfYear={continueSave.dayOfYear} />
               <span class={styles.primaryText}>
                 <span class={styles.primaryLabel}>{t("ui.title.continue")}</span>

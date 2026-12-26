@@ -49,7 +49,7 @@ export function HintCard() {
         <span class={styles.kicker}>{t("hint.label")}</span>
         <span data-value="words">{words}</span>
       </span>
-      <button type="button" class={`${plate.button} ${styles.away}`} data-testid="hint-dismiss" aria-label={t("hint.dismiss")} onClick={dismissHint}>
+      <button type="button" class={`${plate.button} ${plate.cross} ${styles.away}`} data-testid="hint-dismiss" aria-label={t("hint.dismiss")} onClick={dismissHint}>
         <CloseGlyph />
       </button>
     </div>

@@ -14,8 +14,8 @@ import { t } from "../text/runtime";
 import { windowClass } from "../windowClass";
 import { BuildingSign } from "./BuildingSign";
 import { BookLink } from "./RefBook";
-import styles from "./SignLabel.module.css";
 import plate from "./plate.module.css";
+import styles from "./SignLabel.module.css";
 
 export function SignLabel() {
   const label = signLabel.value;
@@ -34,7 +34,7 @@ export function SignLabel() {
       data-beside-panel={store.inspector.value === null ? undefined : "yes"}
       style={{ "--rc-at-x": `${String(label.x)}px`, "--rc-at-top": `${String(label.top)}px`, "--rc-at-foot": `${String(label.y)}px`, "--rc-at-half": `${String(label.half)}px` }}
     >
-      <section class={styles.label} data-testid="sign-label" data-building={label.building} data-pinned={label.pinned ? "yes" : "no"} role={label.pinned ? "status" : undefined}>
+      <section class={`${plate.plate} ${styles.label}`} data-testid="sign-label" data-building={label.building} data-pinned={label.pinned ? "yes" : "no"} role={label.pinned ? "status" : undefined}>
         <h3 class={styles.name} data-value="name">{t(label.nameKey)}</h3>
         <div class={styles.notes}>
           {label.notes.map((note) => (
@@ -51,7 +51,7 @@ export function SignLabel() {
         </div>
         {label.pinned ? (
           <div class={styles.actions}>
-            <button type="button" class={`${plate.button} ${styles.open}`} data-testid="sign-label-open" onClick={openSign}>{t("sign.label.open")}</button>
+            <button type="button" class={`${plate.button} ${plate.lump} ${styles.open}`} data-testid="sign-label-open" onClick={openSign}>{t("sign.label.open")}</button>
             <BookLink topic="signs" testId="sign-label-book" />
           </div>
         ) : (

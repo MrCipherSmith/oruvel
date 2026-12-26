@@ -41,6 +41,17 @@
   font-weight: 600;
 }
 
+/* Done: a green lump with the tick, the pair of the lump that warns. */
+.done {
+  display: flex;
+  padding: 0.25rem;
+  border-radius: var(--rc-corners-lump);
+  background: var(--rc-met);
+  box-shadow: var(--rc-lump);
+  color: var(--rc-on-active);
+  font-size: var(--rc-text-figure);
+}
+
 .mission {
   margin: 0;
   color: var(--rc-text-muted);
@@ -53,14 +64,13 @@
   overflow-wrap: anywhere;
 }
 
-/* The Council's letter: set apart from the card's own line by a fine line and by the hand of the letters. */
+/* The Council's letter: a sheet of linen laid on the clay, in the hand of the letters. */
 .letter {
   margin: 0.25rem 0 0.375rem;
-  padding-block-start: 0.625rem;
-  border-block-start: var(--rc-hairline) solid var(--rc-line);
+  padding: 0.75rem 0.875rem;
   font-family: var(--rc-font-display);
-  font-size: var(--rc-text-m);
-  line-height: 1.45;
+  font-size: var(--rc-text-figure);
+  line-height: 1.4;
   overflow-wrap: anywhere;
   /* Some letters are written in paragraphs. */
   white-space: pre-line;
@@ -77,20 +87,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
-  padding: 0.5rem 0.875rem;
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: calc(var(--rc-radius) - 0.125rem);
-  background: var(--rc-plate-raised);
-}
-
-.choice:hover:enabled {
-  border-color: var(--rc-text-muted);
-}
-
-.choice:disabled {
-  background: transparent;
-  color: var(--rc-text-muted);
-  cursor: default;
+  padding: 0.5rem 0.875rem 0.625rem;
 }
 
 .name {

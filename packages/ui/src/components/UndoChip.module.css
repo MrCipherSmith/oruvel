@@ -20,13 +20,6 @@
 
 .keycap {
   flex: none;
-  padding: 0 0.25rem;
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: 0.1875rem;
-  background: var(--rc-plate-sunk);
-  color: var(--rc-text-muted);
-  font: inherit;
-  font-size: var(--rc-text-s);
   white-space: nowrap;
 }
 
@@ -58,7 +51,7 @@
   justify-content: center;
   inline-size: var(--rc-control, 2.75rem);
   block-size: var(--rc-control-height, 2.75rem);
-  font-size: 1.125rem;
+  font-size: var(--rc-sign-m);
 }
 
 .square:active {

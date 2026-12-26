@@ -930,3 +930,41 @@ Stated plainly:
 11. **Origin-log kinds.** The schema's `kind` list has no value for generated data files such as
     a mesh manifest. Two ship since batch A2 (`icons/index.json`, `icons/glyphs/glyphs.json`); they
     are covered by the `ui-image` records of the images they index until the list has a value.
+
+## 15. The interface: clay, cord, linen, cloth
+
+Decision `D_clay_and_knots`. The roles are in `packages/ui/src/theme.css`, the shared pieces in
+`packages/ui/src/components/plate.module.css` and `Cord.tsx`, the drawings in `packages/ui/src/clay/`.
+
+| Material | Job | Pieces |
+|---|---|---|
+| Clay | what is pressed, and the panels themselves | `plate` (a slab with an uneven dark edge), `lump` (a redder raised button), `deed`, `peril`, `cross`, `key`, `fault` |
+| Cord | what is counted | `Cord`, `range` (a slider), the knots of the crown, the saves and the guide |
+| Linen | what is read | `linen`: letters and pages of the book, dark ink |
+| Cloth | the drovers | the head of the shop, green with a fringe |
+
+**States.** Never by colour alone.
+
+| State | Look |
+|---|---|
+| can be pressed | a raised lump, or a word with a line under it |
+| chosen | straw gold and pressed in; a thing that must keep its colours has a ring of gold |
+| the one deed of a plate | a raised lump of straw gold, one on a plate at most |
+| cannot be taken back | a raised lump of madder |
+| cannot be pressed now | an empty shallow print, no lump |
+| notice, refusal, danger | a small lump with a sign: orange, rose, madder; a danger also has a pale ring round its card |
+| all there / something lacks | a green cord with a tight knot / an orange cord with an open loop |
+
+**Rules.**
+
+- Figures lie in one shallow tray; the one that decides is larger. No tile lies in a tile; rows are parted by a groove.
+- Straw gold is for what is chosen, for links and for the one deed. Nothing else is gold.
+- Six sizes of type: `--rc-text-xs` 0.6875, `-s` 0.75, `-m` 0.875, `-figure` 1, `-l` 1.125, `-xl` 1.5 rem. Five of
+  drawn signs: `--rc-sign-xs` 0.5625, `-s` 1, `-m` 1.125, `-l` 1.25, `-xl` 1.5 rem. Only the lettering of the title and of
+  the lost evening stands outside them.
+- Piazzolla is for letters and for the names of the book, the saves, the title and the lost evening; everything else is Onest.
+- Corners come from the three roles `--rc-corners-slab`, `-lump`, `-tray`; no two corners of a thing are the same. No pills.
+- Shadows are small, fall downwards and never move. No blur behind a panel, no gradient on a button, no glow.
+- A drawing is a file loaded with `?no-inline`, in palette colours, without letters, filters or motion.
+- The face of the clay is nearly even: its strokes are so faint that small text over them reads as on a flat ground.
+- Text has a contrast of 4.5 at least, signs and cords 3; `guard/contrast.test.ts` holds it, on clay, linen and cloth.

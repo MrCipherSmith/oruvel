@@ -30,25 +30,25 @@ export function VictoryCard() {
         {/* What is read. In a low window this part scrolls, and the choices stay in view. */}
         <div class={styles.read}>
           <h2 class={styles.title}>
-            <CheckGlyph />
+            <span class={styles.done}><CheckGlyph /></span>
             <span>{t("ui.victory.title")}</span>
           </h2>
           <p class={styles.mission}>{t(victory.missionKey)}</p>
           <p class={styles.line}>{t("event.mission.won")}</p>
           {/* voice: the Council's letter on the victory, its words and the way to hear them */}
           {letterKey === null ? null : (
-            <p class={styles.letter} data-value="letter">
+            <p class={`${plate.linen} ${styles.letter}`} data-value="letter">
               {t(letterKey)}
             </p>
           )}
           <ListenButton panel="victory" />
         </div>
         <div class={styles.choices}>
-          <button ref={stay} type="button" class={`${plate.button} ${styles.choice}`} data-testid="victory-stay" onClick={() => continueMission("stayAndGovern")}>
+          <button ref={stay} type="button" class={`${plate.button} ${plate.lump} ${styles.choice}`} data-testid="victory-stay" onClick={() => continueMission("stayAndGovern")}>
             <span class={styles.name}>{t("ui.victory.stay")}</span>
             <span class={styles.note}>{t(canMoveOn ? "ui.victory.stay.note.next" : "ui.victory.stay.note")}</span>
           </button>
-          <button type="button" class={`${plate.button} ${styles.choice}`} data-testid="victory-move-on" disabled={!canMoveOn} onClick={() => continueMission("moveOn")}>
+          <button type="button" class={`${plate.button} ${plate.lump} ${styles.choice}`} data-testid="victory-move-on" disabled={!canMoveOn} onClick={() => continueMission("moveOn")}>
             <span class={styles.name}>{t("ui.victory.moveOn")}</span>
             <span class={styles.note}>{!canMoveOn ? t("ui.victory.moveOn.notYet") : nextMissionKey === undefined ? t("ui.victory.moveOn.note") : t("ui.victory.moveOn.note.named", { mission: { key: nextMissionKey } })}</span>
           </button>

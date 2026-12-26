@@ -435,3 +435,8 @@ This repository starts from one commit, so the earlier steps are listed here onc
   Naveth in Sprout, buys barley at 4 rings and sells pottery that lifts the mood for two months; Imrel keeps Thresh. A town can have
   several callers now, one caravan at a time. Save version 16. Mission 1 plays to its victory with the same hashes, both golden
   replays keep theirs, and in 20 won towns played on nothing moved beyond the noise. New walk: `pnpm shot --later-caravan`.
+- The interface has a look of its own (`D_clay_and_knots`), on `feat/clay-and-knots`: clay is pressed, cord is counted,
+  linen is read, cloth belongs to the drovers. The owner chose it from three directions and approved the first stage on
+  pictures; the second stage brought in every other surface, from the panel of a building to the title. Six sizes of type
+  in place of about twenty; the goals of a small phone are no longer covered at the size 115 %. Rules:
+  `docs/style-guide.md`, section 15; surfaces and what is left: `docs/design/interface-audit.md`. No rule, save or text changed.

@@ -45,7 +45,7 @@ export function LostEvening({ town, onAgain, onTitle }: LostScreenProps) {
       }}
     >
       <div class={styles.layout}>
-        <header class={styles.head}>
+        <header>
           <p class={styles.town}>
             <span>{t(town.townKey)}</span>
             {last === undefined ? null : <span class={styles.date}>{t("ui.lost.when", { month: { key: last.monthKey }, year: last.year })}</span>}
@@ -59,11 +59,11 @@ export function LostEvening({ town, onAgain, onTitle }: LostScreenProps) {
           ) : null}
         </header>
         <div class={styles.choices}>
-          <button ref={again} type="button" class={`${plate.button} ${styles.primary}`} data-testid="lost-again" onClick={onAgain}>
+          <button ref={again} type="button" class={`${plate.button} ${plate.lump} ${plate.deed} ${styles.primary}`} data-testid="lost-again" onClick={onAgain}>
             <span class={styles.primaryLabel}>{t("ui.lost.again")}</span>
             <span class={styles.primaryNote}>{t("ui.lost.again.note")}</span>
           </button>
-          <button ref={why} type="button" class={`${plate.button} ${styles.why}`} data-testid="lost-why" aria-expanded={told} onClick={() => tell(!told)}>
+          <button ref={why} type="button" class={`${plate.button} ${plate.lump} ${styles.why}`} data-testid="lost-why" aria-expanded={told} onClick={() => tell(!told)}>
             <span>{t("ui.lost.why")}</span>
             <FrontGlyph name="forward" />
           </button>
@@ -76,7 +76,7 @@ export function LostEvening({ town, onAgain, onTitle }: LostScreenProps) {
         <section class={`${plate.plate} ${styles.story}`} aria-label={t("ui.lost.why")} data-testid="lost-story">
           <div class={styles.storyHead}>
             <h2 class={styles.storyTitle}>{t("ui.lost.why")}</h2>
-            <button ref={close} type="button" class={`${plate.button} ${styles.close}`} data-testid="lost-story-close" aria-label={t("ui.lost.why.close")} onClick={shut}>
+            <button ref={close} type="button" class={`${plate.button} ${plate.cross} ${styles.close}`} data-testid="lost-story-close" aria-label={t("ui.lost.why.close")} onClick={shut}>
               <FrontGlyph name="close" />
             </button>
           </div>

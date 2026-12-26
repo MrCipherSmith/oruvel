@@ -11,7 +11,7 @@
 //
 // It checks: few large signs and a small one on every other; the pointed end of each stands
 // on the window where its building is; the label names what is wrong and what helps, lies in
-// the window and leaves its sign free; the first card of the Herald explains the sign.
+// the window and leaves its sign free; a card of the Herald explains the sign.
 
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -136,7 +136,20 @@ async function walk(window: (typeof WINDOWS)[number], folder: string, args: Read
         await shoot(`signs-${name}`);
       }
       await open("signs-idle", 3);
-      const cards = await call<string[]>(`[...document.querySelectorAll('[data-value="sign-note"], ${id("herald-card")}')].map((e) => e.textContent)`);
+      // Messages of one subject share a card, and a card folds by itself after its time: then its chip is pressed.
+      if ((await count(id("herald-card"))) === 0 && (await count(id("herald-chip"))) > 0) {
+        await page.locator(`${id("herald-chip")} >> nth=0`).click({ timeout: 15_000 });
+        await sleep(400);
+      }
+      const words = (): Promise<string[]> => call<string[]>(`[...document.querySelectorAll('[data-value="sign-note"], ${id("herald-card")}')].map((e) => e.textContent)`);
+      const cards = await words();
+      // The card of a subject turns to its next message with a press.
+      const next = `${id("herald-next")} >> nth=0`;
+      for (let i = 0; i < 4 && !cards.some((text) => /[Зз]нак/.test(text)) && (await count(id("herald-next"))) > 0; i++) {
+        await page.locator(next).click({ timeout: 15_000 });
+        await sleep(300);
+        cards.push(...(await words()));
+      }
       if (!cards.some((text) => /[Зз]нак/.test(text))) fail(`no card of the Herald explains the sign: ${cards.join(" | ")}`);
       const large = await pick((sign) => sign.kind === "noHands" && sign.full);
       const small = await pick((sign) => sign.kind === "noHands" && !sign.full);
@@ -194,7 +207,13 @@ async function walk(window: (typeof WINDOWS)[number], folder: string, args: Read
         await shoot(`signs-${window.name}-panel`);
       }
       await open("signs-danger", 3);
-      const danger = await pick((one) => one.kind === "fireRisk");
+      let danger = await pick((one) => one.kind === "fireRisk");
+      // In a low window the open card may lie over the whole street: it is folded first, as a player would.
+      if (danger === null && (await count(`${id("herald-fold-all")}[data-does="fold"]`)) > 0) {
+        await page.locator(id("herald-fold-all")).tap({ timeout: 15_000 });
+        await sleep(400);
+        danger = await pick((one) => one.kind === "fireRisk");
+      }
       if (danger === null) fail("no danger sign can be tapped");
       else {
         await point(danger);

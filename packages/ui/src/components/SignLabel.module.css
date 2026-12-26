@@ -28,11 +28,7 @@
   max-block-size: 100%;
   margin: 0;
   padding: 0.5rem 0.625rem;
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: var(--rc-radius);
-  background: var(--rc-plate);
-  color: var(--rc-text);
-  box-shadow: var(--rc-shadow);
+  pointer-events: none;
 }
 
 /*
@@ -138,9 +134,6 @@
 .open {
   min-block-size: 2.75rem;
   padding: 0.25rem 0.75rem;
-  border: var(--rc-hairline) solid var(--rc-line);
-  border-radius: calc(var(--rc-radius) - 0.125rem);
-  background: var(--rc-plate-raised);
   font-size: var(--rc-text-m);
   font-weight: 600;
 }

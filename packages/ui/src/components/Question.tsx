@@ -3,7 +3,7 @@
 //
 // THE LETTER says what is asked, by when, what it brings, how much the town has now, and that
 // declining costs nothing: first in Tavela's words, then as three or four figures, each a sign
-// and a number. Two plain buttons answer it. It opens when the player asks for it (at the
+// and a number in one tray. Two seals of one weight answer it. It opens when the player asks for it (at the
 // tile, or at the Herald's card), never by itself; put aside, it waits at the tile.
 //
 // THE TILE is a sign, "so much of so much" and the days that are left. Before the answer it is a
@@ -22,6 +22,7 @@ import { num, t, tp } from "../text/runtime";
 import { tallWindow, windowClass } from "../windowClass";
 import { CategoryGlyph, CheckGlyph, CloseGlyph, PersonGlyph, RingsGlyph, WarnGlyph } from "./glyphs";
 import { AskedGlyph, BowlGlyph, TimeLeftGlyph } from "./guidanceGlyphs";
+import { Cord } from "./Cord";
 import frame from "./MissionLetter.module.css";
 import plate from "./plate.module.css";
 import styles from "./Question.module.css";
@@ -132,11 +133,14 @@ export function QuestionTile() {
 }
 
 /** One figure of the letter: a sign, a number, and a word or two under it. */
-function Fact({ id, sign, words, children }: { readonly id: string; readonly sign: ComponentChildren; readonly words: string; readonly children: ComponentChildren }) {
+function Fact({ id, sign, words, cord, children }: { readonly cord?: ComponentChildren; readonly id: string; readonly sign: ComponentChildren; readonly words: string; readonly children: ComponentChildren }) {
   return (
     <li class={styles.fact} data-fact={id}>
-      <span class={styles.factSign}>{sign}</span>
-      <span class={styles.factNumber}>{children}</span>
+      <span class={styles.factNumber}>
+        <span class={styles.factSign}>{sign}</span>
+        {children}
+      </span>
+      {cord ?? null}
       <span class={styles.caption}>{words}</span>
     </li>
   );
@@ -155,11 +159,11 @@ export function QuestionLetter() {
   const month = { month: { key: sample.monthKey } };
   return (
     <div class={frame.place}>
-      <section ref={sheet} tabIndex={-1} class={`${plate.plate} ${frame.letter} ${styles.letter}`} data-testid="question-letter" data-kind={sample.kind} role="dialog" aria-label={t("question.title")}>
+      <section ref={sheet} tabIndex={-1} class={`${plate.plate} ${plate.linen} ${frame.letter} ${styles.letter}`} data-testid="question-letter" data-kind={sample.kind} role="dialog" aria-label={t("question.title")}>
         <header class={frame.header}>
           <p class={frame.kicker}>{t("guide.letter.title")}</p>
           <h2 class={frame.title}>{t("question.title")}</h2>
-          <button type="button" class={`${plate.button} ${frame.close}`} data-testid="question-later" aria-label={t("question.later")} title={t("question.later")} onClick={() => setQuestionOpen(false)}>
+          <button type="button" class={`${plate.button} ${plate.cross} ${frame.close}`} data-testid="question-later" aria-label={t("question.later")} title={t("question.later")} onClick={() => setQuestionOpen(false)}>
             <CloseGlyph />
           </button>
         </header>
@@ -171,8 +175,8 @@ export function QuestionLetter() {
             <p class={styles.what} data-value="what">
               {t(sample.whatKey, sample.whatParams)}
             </p>
-            <ul class={styles.facts} data-count={sample.fed === null ? 3 : 4}>
-              <Fact id="now" sign={<KindSign sample={sample} />} words={t("question.cell.now")}>
+            <ul class={styles.facts}>
+              <Fact id="now" sign={<KindSign sample={sample} />} words={t("question.cell.now")} cord={<Cord share={sample.target === 0 ? 0 : Math.round((sample.current * 100) / sample.target)} tone={hungry(sample) ? "lacks" : sample.holds ? "met" : "plain"} />}>
                 <Amount sample={sample} />
               </Fact>
               {sample.fed === null ? null : (
@@ -196,10 +200,10 @@ export function QuestionLetter() {
           </div>
         </div>
         <div class={`${frame.foot} ${styles.answers}`}>
-          <button type="button" class={`${plate.button} ${styles.answer}`} data-testid="question-decline" onClick={() => answerQuestion(false)}>
+          <button type="button" class={`${plate.button} ${frame.begin} ${styles.answer}`} data-testid="question-decline" onClick={() => answerQuestion(false)}>
             {t("question.decline")}
           </button>
-          <button type="button" class={`${plate.button} ${styles.answer}`} data-testid="question-take" onClick={() => answerQuestion(true)}>
+          <button type="button" class={`${plate.button} ${frame.begin} ${styles.answer}`} data-testid="question-take" onClick={() => answerQuestion(true)}>
             {t("question.take")}
           </button>
         </div>

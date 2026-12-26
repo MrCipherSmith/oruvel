@@ -78,7 +78,7 @@
 
 .tagline {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--rc-text-l);
   font-weight: 500;
   line-height: 1.4;
   letter-spacing: 0.01em;
@@ -90,10 +90,11 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1rem;
+  gap: 0.625rem;
   inline-size: min(100%, 23rem);
 }
 
+/* The menu is of the same clay as the town's panels: one lump of straw gold, and red ones under it. */
 .primary {
   box-sizing: border-box;
   display: flex;
@@ -102,14 +103,7 @@
   inline-size: 100%;
   min-block-size: 5rem;
   padding: 0.875rem 1.375rem 0.875rem 1.125rem;
-  border-radius: 0.25rem;
-  background: var(--rc-slot-crop-gold);
-  color: var(--rc-slot-opening-dark);
-  box-shadow: 0 0.125rem 0.5rem color-mix(in srgb, black 35%, transparent);
-}
-
-.primary:hover {
-  background: color-mix(in srgb, var(--rc-slot-crop-gold) 72%, var(--rc-slot-accent-white));
+  box-shadow: var(--rc-lump), 0 0.125rem 0.5rem color-mix(in srgb, black 35%, transparent);
 }
 
 .primary:focus-visible {
@@ -132,7 +126,7 @@
 
 .primaryLabel {
   font-family: var(--rc-font-display);
-  font-size: 1.75rem;
+  font-size: var(--rc-text-xl);
   font-weight: 760;
   line-height: 1;
 }
@@ -154,12 +148,13 @@
 .arrow {
   display: flex;
   flex: none;
-  font-size: 1.25rem;
+  font-size: var(--rc-sign-l);
 }
 
 .entries {
   display: flex;
   flex-direction: column;
+  gap: 0.5rem;
   inline-size: 100%;
   margin: 0;
   padding: 0;
@@ -171,29 +166,16 @@
   position: relative;
   inline-size: 100%;
   min-block-size: 3rem;
-  padding: 0.5rem 1.125rem;
-  border-radius: 0.25rem;
-  font-size: 1.25rem;
+  padding: 0.375rem 1.125rem 0.5rem;
+  font-size: var(--rc-text-l);
   font-weight: 600;
-  color: var(--rc-slot-lime-wash);
-}
-
-.entryCell + .entryCell {
-  border-block-start: var(--rc-hairline) solid color-mix(in srgb, var(--rc-slot-lime-wash) 22%, transparent);
 }
 
 .entryNote {
   display: block;
   font-size: var(--rc-text-m);
   font-weight: 500;
-  opacity: 0.8;
-}
-
-.entry:hover {
-  color: var(--rc-slot-crop-gold);
-  text-decoration: underline;
-  text-decoration-thickness: 0.0625rem;
-  text-underline-offset: 0.3125rem;
+  color: var(--rc-text-muted);
 }
 
 .entry:focus-visible {
@@ -208,7 +190,7 @@
   font-size: var(--rc-text-s);
   color: var(--rc-slot-lime-wash);
   padding: 0.125rem 0.5rem;
-  border-radius: 1rem;
+  border-radius: var(--rc-corners-tray);
   background: color-mix(in srgb, var(--title-night) 74%, transparent);
   font-variant-numeric: tabular-nums;
 }
@@ -228,7 +210,7 @@
 }
 
 :global(html[data-rc-window="tall"]) .tagline {
-  font-size: 1rem;
+  font-size: var(--rc-text-figure);
 }
 
 :global(html[data-rc-window="tall"]) .menu {
@@ -294,13 +276,13 @@
 }
 
 :global(html[data-rc-window="low"]) .primaryLabel {
-  font-size: 1.375rem;
+  font-size: var(--rc-text-l);
 }
 
 :global(html[data-rc-window="low"]) .entry {
   min-block-size: 2.75rem;
   padding: 0.25rem 0.875rem;
-  font-size: 1.0625rem;
+  font-size: var(--rc-text-figure);
 }
 
 /* Side by side: the box may be as low as 256 px (a phone's browser with its bars). */
@@ -311,10 +293,6 @@
 
 :global(html[data-rc-window="low"]) .entryCell {
   flex: 1 1 auto;
-}
-
-:global(html[data-rc-window="low"]) .entryCell + .entryCell {
-  border-block-start: 0;
 }
 
 :global(html[data-rc-window="low"]) .version {

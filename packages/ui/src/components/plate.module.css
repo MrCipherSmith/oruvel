@@ -38,6 +38,217 @@
   border-radius: 0.3125rem 0.4375rem 0.34375rem 0.5rem;
 }
 
+/*
+ * What is read is on linen, with dark ink: letters, and the pages of the scroll of knowledge. It
+ * redefines the roles for all that stands on it, so the parts inside need no rules of their own;
+ * the pairs are held by guard/contrast.test.ts.
+ */
+.linen {
+  --rc-plate: var(--rc-slot-linen-undyed);
+  --rc-plate-raised: color-mix(in srgb, var(--rc-slot-linen-undyed) 78%, var(--rc-slot-mud-brick-light));
+  --rc-plate-sunk: color-mix(in srgb, var(--rc-slot-linen-undyed) 70%, var(--rc-slot-mud-brick-light));
+  --rc-line: var(--rc-slot-river-silt);
+  --rc-text: var(--rc-slot-hair-dark);
+  --rc-text-muted: color-mix(in srgb, var(--rc-slot-wood-dark) 80%, var(--rc-slot-hair-dark));
+  --rc-active: color-mix(in srgb, var(--rc-slot-accent-madder) 62%, var(--rc-slot-hair-dark));
+  --rc-on-active: var(--rc-slot-accent-white);
+  --rc-focus: var(--rc-active);
+  --rc-notice: var(--rc-active);
+  --rc-trouble: var(--rc-active);
+  --rc-falling: var(--rc-active);
+  --rc-met: color-mix(in srgb, var(--rc-slot-palm-green-dark) 80%, var(--rc-slot-hair-dark));
+  --rc-groove: color-mix(in srgb, var(--rc-slot-river-silt) 60%, transparent);
+  --rc-lip-faint: transparent;
+  /* A cord on linen is of darker flax, or it would be lost on it. */
+  --rc-cord: var(--rc-slot-mud-brick-dark);
+  --rc-cord-bare: var(--rc-slot-river-silt);
+  background: var(--rc-plate);
+  color: var(--rc-text);
+}
+
+/* Named twice: it wins over the slab, where a whole plate is a sheet. A hem, and no thickness. */
+.linen.linen {
+  border-image-source: none;
+  border-radius: 0.125rem;
+  box-shadow: inset 0 0 0 0.1875rem var(--rc-plate-raised), inset 0 0 0 0.25rem var(--rc-groove), 0 0 0 var(--rc-hairline) var(--rc-under), var(--rc-shadow);
+}
+
+/*
+ * What can be pressed: a lump of redder clay on the slab. Chosen, it is pressed in and pale gold;
+ * not to be pressed now, it is a shallow print and no lump. The states weigh nothing (`:where`), so
+ * that a panel's own rule wins.
+ */
+.lump {
+  border-radius: var(--rc-corners-lump);
+  background: var(--rc-plate-raised);
+  box-shadow: var(--rc-lump);
+  color: var(--rc-text);
+}
+
+.lump:where(:hover) {
+  background: color-mix(in srgb, var(--rc-plate-raised) 86%, var(--rc-slot-mud-brick-light));
+}
+
+.lump:where(:active) {
+  box-shadow: var(--rc-pressed);
+}
+
+.lump:where([aria-pressed="true"], [aria-checked="true"]) {
+  background: var(--rc-active);
+  box-shadow: var(--rc-pressed);
+  color: var(--rc-on-active);
+}
+
+.lump:where(:disabled, [aria-disabled="true"]) {
+  background: none;
+  box-shadow: var(--rc-print);
+  color: var(--rc-slot-river-silt);
+  cursor: default;
+}
+
+/* The one deed a plate was opened for (strike the bargain, build the row): a lump of straw gold. One on a plate, never two. */
+.deed {
+  background: var(--rc-active);
+  color: var(--rc-on-active);
+  font-weight: 700;
+}
+
+.deed:where(:hover) {
+  background: color-mix(in srgb, var(--rc-active) 72%, var(--rc-slot-lime-wash));
+}
+
+.deed:where(:disabled, [aria-disabled="true"]) {
+  background: none;
+  color: var(--rc-slot-river-silt);
+}
+
+/* What cannot be taken back (demolish, delete): a lump of madder. */
+.peril {
+  background: color-mix(in srgb, var(--rc-slot-accent-madder) 70%, var(--rc-slot-hair-dark));
+  color: var(--rc-on-alarm);
+}
+
+.peril:where(:hover) {
+  background: color-mix(in srgb, var(--rc-slot-accent-madder) 88%, var(--rc-slot-hair-dark));
+}
+
+.peril:where(:disabled, [aria-disabled="true"]) {
+  background: none;
+  color: var(--rc-slot-river-silt);
+}
+
+/* The cross that takes a plate away: a finger's size wherever fingers press. */
+.cross {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: var(--rc-corners-lump);
+}
+
+.cross:hover {
+  background: var(--rc-plate-raised);
+  box-shadow: var(--rc-lump);
+}
+
+:where(:global(html[data-rc-window="low"]), :global(html[data-rc-window="tall"])) .cross {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+}
+
+@media (pointer: coarse) {
+  .cross {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+}
+
+/* A key of the keyboard: a small cap of clay. */
+.key {
+  box-sizing: border-box;
+  min-inline-size: 1.25rem;
+  padding: 0 0.3125rem 0.125rem;
+  border-radius: 0.1875rem 0.25rem 0.1875rem 0.25rem;
+  background: var(--rc-plate-raised);
+  box-shadow: inset 0 var(--rc-hairline) 0 var(--rc-lip-faint), inset 0 -0.125rem 0 var(--rc-under);
+  color: var(--rc-text);
+  font: inherit;
+  font-size: var(--rc-text-xs);
+  font-weight: 600;
+  line-height: 1.375;
+  text-align: center;
+}
+
+/* How loud, how bright: a cord with a knot that is drawn along it. `--rc-share` is 0 to 1. */
+.range {
+  --rc-share: 0;
+  --rc-knot: 1.75rem;
+  appearance: none;
+  block-size: 2.75rem;
+  margin: 0;
+  background:
+    linear-gradient(var(--rc-cord), var(--rc-cord)) 0 50% / calc(var(--rc-knot) / 2 + (100% - var(--rc-knot)) * var(--rc-share)) 0.25rem no-repeat,
+    linear-gradient(var(--rc-cord-bare), var(--rc-cord-bare)) 0 50% / 100% 0.125rem no-repeat;
+  cursor: pointer;
+}
+
+.range::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: var(--rc-knot);
+  block-size: 1.375rem;
+  background: url("../clay/knot.svg?no-inline") center / 100% 100% no-repeat;
+}
+
+.range::-moz-range-thumb {
+  inline-size: var(--rc-knot);
+  block-size: 1.375rem;
+  border: 0;
+  background: url("../clay/knot.svg?no-inline") center / 100% 100% no-repeat;
+}
+
+.range:focus-visible {
+  outline: 0.125rem solid var(--rc-focus);
+  outline-offset: -0.375rem;
+}
+
+.range:disabled {
+  --rc-cord: var(--rc-cord-bare);
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* What is wrong: a shallow print in the slab, before its words an orange lump with the sign. */
+.fault {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.375rem 0.5rem 0.375rem 0.375rem;
+  border-radius: var(--rc-corners-tray);
+  background: var(--rc-plate-sunk);
+  box-shadow: var(--rc-tray);
+  line-height: 1.35;
+}
+
+.faultSign {
+  display: flex;
+  flex: none;
+  align-self: flex-start;
+  padding: 0.1875rem;
+  border-radius: var(--rc-corners-lump);
+  background: var(--rc-notice);
+  box-shadow: var(--rc-lump);
+  color: var(--rc-on-active);
+  font-size: var(--rc-text-m);
+}
+
+/* It cannot be done here: rose, as everything that falls or is refused. */
+.faultSign[data-tone="refused"] {
+  background: var(--rc-falling);
+}
+
 .button:focus-visible {
   outline: 0.125rem solid var(--rc-focus);
   outline-offset: 0.125rem;
