@@ -2,17 +2,17 @@
 import { LIFE_YEARS } from "../schema/families";
 import type { FamiliesDef, MissionFamiliesDef } from "../schema/families";
 import type { HousingDef } from "../schema/types";
-import { ContentError, asArray, asEnum, asInt, asObject, rejectUnknownKeys, requireNote } from "../schema/validate";
+import { ContentError, asArray, asEnum, asInt, asObject, asTextKey, rejectUnknownKeys, requireNote, requireUniqueIds } from "../schema/validate";
 
 const NUMBERS = [
   "grownAt", "youngUntil", "oldAt", "seekYears", "birthBase", "birthHealer", "birthMood", "birthMoodFrom", "birthRoom", "crowdPercent", "childrenPercent",
-  "childPlaces", "farewell", "farewellCared", "usualWork", "helper", "childEats", "handsLow", "handsHigh",
+  "childPlaces", "farewell", "farewellCared", "usualWork", "helper", "childEats", "handsLow", "handsHigh", "nameWaitYears", "cordYears", "cordLengths",
 ] as const;
 
 export function compileFamilies(raw: unknown, housing: HousingDef): FamiliesDef {
   const doc = asObject(raw, "families");
   requireNote(doc, "families");
-  rejectUnknownKeys(doc, "families", ["_note", ...NUMBERS, "newcomers", "standing"]);
+  rejectUnknownKeys(doc, "families", ["_note", ...NUMBERS, "firstNames", "newcomers", "standing"]);
   const int = (key: (typeof NUMBERS)[number], least: number, most: number): number => asInt(doc[key], `families.${key}`, least, most);
   const grownAt = int("grownAt", 1, LIFE_YEARS - 3);
   const youngUntil = int("youngUntil", grownAt + 1, LIFE_YEARS - 2);
@@ -24,6 +24,9 @@ export function compileFamilies(raw: unknown, housing: HousingDef): FamiliesDef 
     if ((ages[0] as number) < grownAt || (ages[0] as number) >= oldAt) throw new ContentError(path, "expected a grown person first");
     return ages;
   });
+  // Three are offered at a time.
+  const firstNames = asArray(doc["firstNames"], "families.firstNames", 3).map((key, i) => asTextKey(key, `families.firstNames[${String(i)}]`));
+  requireUniqueIds(firstNames, "families.firstNames");
   const standing = asObject(doc["standing"], "families.standing");
   rejectUnknownKeys(standing, "families.standing", ["children", "old", "oldYears"]);
   const children = asInt(standing["children"], "families.standing.children", 0, 100);
@@ -36,6 +39,7 @@ export function compileFamilies(raw: unknown, housing: HousingDef): FamiliesDef 
     crowdPercent: int("crowdPercent", 0, 100), childrenPercent: int("childrenPercent", 0, 100), childPlaces: int("childPlaces", 1, 100),
     farewell: int("farewell", 0, 1000), farewellCared: int("farewellCared", 0, 1000),
     usualWork: int("usualWork", 1, 100), helper: int("helper", 0, 100), childEats: int("childEats", 0, 100), handsLow, handsHigh: int("handsHigh", 100, 200),
+    firstNames, nameWaitYears: int("nameWaitYears", 0, grownAt - 1), cordYears: int("cordYears", 1, 100), cordLengths: int("cordLengths", 1, 4),
     newcomers,
     standing: {
       children, old: asInt(standing["old"], "families.standing.old", 0, 100 - children),

@@ -34,6 +34,10 @@
 //   free.
 //   So the choice never depends on anything earlier than that, and a city opened at any
 //   tick finds everybody in the same place.
+// - In a town that raises its own (D_families_street) a house shows its children, grown and old in the shares
+//   they have in it: first the grown, then the old, then the children. The old walk slowly and to near places
+//   only: to a garden to sit there, to a neighbour, to a talk. Who meets with one of them goes at their pace.
+//   In any other town the shares are those of the data, and nothing is different by a bit.
 
 import type { StreetErrand, StreetLifeDef, StreetWeights } from "@rc/content";
 
@@ -76,6 +80,8 @@ export interface StreetWorld {
     hasFood(slot: number): boolean;
     /** Whether a tile lies under water at low water too: the river as it always is, not a flooded field. */
     isWater(tile: number): boolean;
+    /** How many of a house's people are children and how many are old; null in a town that counts no ages. */
+    agesOf(slot: number): { readonly children: number; readonly old: number } | null;
   };
   readonly fields: {
     /** Whether a plot's crop stands. */
@@ -101,6 +107,8 @@ export const PLACE_HOUSE = 1;
 export const PLACE_WELL = 2;
 export const PLACE_STALL = 3;
 export const PLACE_FIELD = 4;
+/** Garden beds and palms: the old sit there. */
+export const PLACE_GARDEN = 5;
 
 export interface StreetCalendar {
   readonly ticksPerDay: number;
@@ -112,7 +120,7 @@ export interface StreetCalendar {
 }
 
 /** What a person is doing: the index into `STREET_DOINGS`, whose names end the text keys. */
-export const STREET_DOINGS = ["toWell", "fromWell", "toStall", "fromStall", "visit", "talk", "toField", "field", "fromField", "play", "waitWater", "fire", "homeward", "fromStallEmpty", "toBank", "bank", "fromBank", "reap", "gather"] as const;
+export const STREET_DOINGS = ["toWell", "fromWell", "toStall", "fromStall", "visit", "talk", "toField", "field", "fromField", "play", "waitWater", "fire", "homeward", "fromStallEmpty", "toBank", "bank", "fromBank", "reap", "gather", "toGarden", "garden"] as const;
 export type StreetDoing = (typeof STREET_DOINGS)[number];
 const DO = Object.fromEntries(STREET_DOINGS.map((name, i) => [name, i])) as Record<StreetDoing, number>;
 
@@ -130,6 +138,9 @@ export const CARRY_SICKLE = 8;
 export const CARRY_SICKLE_WORK = 9;
 /** The person takes sheaves up from the stubble and stands them right. */
 export const CARRY_SHEAF_WORK = 10;
+/** The stick of somebody old, and the same while they sit. */
+export const CARRY_STICK = 11;
+export const CARRY_STICK_SIT = 12;
 
 export const HAT_NONE = 0;
 export const HAT_CLOTH = 1;
@@ -148,6 +159,7 @@ export interface StreetPerson {
   faceY: number;
   walking: boolean;
   child: boolean;
+  old: boolean;
   doing: number;
   carry: number;
   hat: number;
@@ -159,7 +171,7 @@ export interface StreetPerson {
 }
 
 export function emptyPerson(): StreetPerson {
-  return { house: -1, index: 0, x: 0, y: 0, faceX: 0, faceY: 1, walking: false, child: false, doing: 0, carry: 0, hat: 0, tier: 0, time: 0, look: 0 };
+  return { house: -1, index: 0, x: 0, y: 0, faceX: 0, faceY: 1, walking: false, child: false, old: false, doing: 0, carry: 0, hat: 0, tier: 0, time: 0, look: 0 };
 }
 
 /** A way from a house's exit tile (first) to a tile beside its goal (last). */
@@ -193,6 +205,8 @@ interface Plan {
   readonly outY: number;
   /** No well serves the house. */
   readonly dry: boolean;
+  /** Somebody old lives there: only then are gardens looked for. */
+  readonly elders: boolean;
   /** The house burns or a fire is so near that its people have left it. */
   readonly flee: boolean;
   /** Where they stand then. */
@@ -205,9 +219,24 @@ interface Plan {
   readonly play: readonly Way[];
   /** To the river, for a house without water. */
   readonly bank: readonly Way[];
+  /** To a garden, for the old. */
+  readonly garden: readonly Way[];
 }
 
-type Errand = StreetErrand | "wait" | "bank";
+type Errand = StreetErrand | "wait" | "bank" | "garden";
+
+/** Who a house shows, by number: the grown come first, then the old, then the children. */
+interface Mix {
+  readonly grown: number;
+  readonly old: number;
+}
+
+/** A way through the town from one house to another, for those who move. */
+export interface Stroll {
+  readonly ticks: number;
+  /** Writes place and facing at so many ticks after they have left. */
+  at(gone: number, out: { x: number; y: number; faceX: number; faceY: number }): void;
+}
 
 /** What one adult does in one outing, and the place where the person stands. */
 interface Visit {
@@ -331,6 +360,8 @@ const TALK_ASIDE = 0.21;
 const TALK_SPOTS = [-0.2, 0.24] as const;
 /** A child at play runs around in a ring of this radius. */
 const PLAY_RADIUS = 0.24;
+/** Nobody goes to a garden or a neighbour at an old one's pace for a shorter stay than this, in ticks. */
+const OLD_STAY = 60;
 /** Reads beyond the search: a neighbour's footprint and the road before it. */
 const SEEN_BEYOND = 4;
 const TURN_REACH = 0.22;
@@ -344,7 +375,7 @@ const ROUNDS_KEPT = 8;
 /** A trip for water or food is made at most this often in one outing. */
 const ROUNDS_MAX = 3;
 
-const SALT = { count: 1, phase: 2, child: 3, errand: 4, way: 5, home: 6, lane: 7, stand: 8, look: 9, hat: 10, talk: 11, wait: 12, meet: 13, crew: 14 } as const;
+const SALT = { count: 1, phase: 2, child: 3, errand: 4, way: 5, home: 6, lane: 7, stand: 8, look: 9, hat: 10, talk: 11, wait: 12, meet: 13, crew: 14, ages: 15 } as const;
 
 export { streetHash };
 
@@ -373,6 +404,9 @@ export class StreetLife {
   private rosterIds = new Int32Array(64);
   private rosterSigns = new Int32Array(64);
   private rosterSize = -1;
+  /** By house id: who of its people are grown and old; empty in a town that counts no ages. */
+  private readonly mixes = new Map<number, Mix>();
+  private grownShown = 0;
   /** Per slot at the last look: whether it is rubble (a well in rubble is no goal), and the chosen heading (its door) times two. */
   private stood = new Uint8Array(64);
   /** The ground the wells serve: slot, then x, y, w, h. */
@@ -618,6 +652,8 @@ export class StreetLife {
     }
     const share = Math.min(sharePercent / 100, townspeopleMax / Math.max(1, residents));
     this.population = 0;
+    this.mixes.clear();
+    this.grownShown = 0;
     let changed = this.rosterSize !== this.houses;
     let fleeing = false;
     for (let i = 0; i < this.houses; i++) {
@@ -629,14 +665,28 @@ export class StreetLife {
       this.houseCounts[i] = count;
       this.houseFirst[i] = this.population;
       this.population += count;
-      const sign = count * 2 + (dry ? 1 : 0);
+      let sign = count * 2 + (dry ? 1 : 0);
+      let elders = false;
+      const ages = this.world.homes.agesOf(slot);
+      if (ages !== null) {
+        // One hash for both cuts, so that over the town the shares come out as they are, in houses that show one person too.
+        const part = count / Math.max(1, buildings.residents[slot] ?? 0);
+        const draw = streetHash(id, 0, 0, SALT.ages);
+        const children = Math.min(count, Math.floor(ages.children * part + draw));
+        const old = Math.min(count, Math.floor((ages.children + ages.old) * part + draw)) - children;
+        const grown = count - children - old;
+        this.mixes.set(id, { grown, old });
+        this.grownShown += grown;
+        elders = old > 0;
+        sign += 512 * (children + 256 * old);
+      }
       if (this.rosterIds[i] !== id || this.rosterSigns[i] !== sign) changed = true;
       this.rosterIds[i] = id;
       this.rosterSigns[i] = sign;
       if (count === 0) continue;
       let plan = this.plans.get(id);
-      if (plan === undefined || plan.dry !== dry) {
-        plan = this.makePlan(slot, id, dry);
+      if (plan === undefined || plan.dry !== dry || plan.elders !== elders) {
+        plan = this.makePlan(slot, id, dry, elders);
         this.plans.set(id, plan);
         changed = true;
       }
@@ -689,7 +739,7 @@ export class StreetLife {
     return ((this.ground[tile] ?? 0) & 1) === 1 && (this.occupants[tile] ?? -1) === -1;
   }
 
-  private makePlan(slot: number, id: number, dry: boolean): Plan {
+  private makePlan(slot: number, id: number, dry: boolean, elders: boolean): Plan {
     this.plansMade++;
     const { buildings } = this.world;
     const { width, height } = this;
@@ -709,6 +759,7 @@ export class StreetLife {
     const field: Way[] = [];
     const play: Way[] = [];
     const bank: Way[] = [];
+    const garden: Way[] = [];
     const { homes } = this.world;
     const { talkPlaces } = this.tuning;
     let x0 = x;
@@ -783,7 +834,7 @@ export class StreetLife {
                 field.push(this.way(tile, who, STEP_X[s] ?? 0, STEP_Y[s] ?? 0));
                 continue;
               }
-              const list = place === PLACE_WELL ? well : place === PLACE_STALL ? stall : place === PLACE_HOUSE ? visit : null;
+              const list = place === PLACE_WELL ? well : place === PLACE_STALL ? stall : place === PLACE_HOUSE ? visit : place === PLACE_GARDEN && elders ? garden : null;
               if (list === null || !wanted(list, far, WAYS_KEPT)) continue;
               if (place === PLACE_WELL && !this.hasWater(x, y, w, h, other)) continue; // serves other houses only
               if (place === PLACE_HOUSE) {
@@ -800,7 +851,7 @@ export class StreetLife {
             }
             if (far >= 1 && far <= PLAY_STEPS && play.length < PLAY_WAYS) play.push(this.way(tile, -1, 0, 0));
           }
-          const enough = flee ? refuge.length >= REFUGE_WAYS : done(well, far) && done(stall, far) && done(visit, far) && (talk.length >= talkPlaces || far > TALK_REACH) && (!dry || done(bank, far)) && (fieldsDone(field, far) || (plots.size >= FIELD_PLOTS && far > lastPlot + FIELD_COLUMNS_SPREAD)) && play.length >= PLAY_WAYS;
+          const enough = flee ? refuge.length >= REFUGE_WAYS : done(well, far) && done(stall, far) && done(visit, far) && (talk.length >= talkPlaces || far > TALK_REACH) && (!dry || done(bank, far)) && (!elders || done(garden, far)) && (fieldsDone(field, far) || (plots.size >= FIELD_PLOTS && far > lastPlot + FIELD_COLUMNS_SPREAD)) && play.length >= PLAY_WAYS;
           if (enough || far >= reachTiles) continue;
           for (let s = 0; s < 4; s++) {
             const nx = tx + (STEP_X[s] ?? 0);
@@ -829,7 +880,7 @@ export class StreetLife {
       x, y, w, h,
       x0: x0 - SEEN_BEYOND, y0: y0 - SEEN_BEYOND, x1: x1 + SEEN_BEYOND, y1: y1 + SEEN_BEYOND,
       ...this.doorOf(slot),
-      dry, flee, refuge, well, stall, visit, talk, field, play, bank,
+      dry, elders, flee, refuge, well, stall, visit, talk, field, play, bank, garden,
     };
   }
 
@@ -944,10 +995,11 @@ export class StreetLife {
 
   /** Whether an adult is one of those who are out with a crew in an outing, and so not in the streets. */
   private isWithCrew(house: number, k: number, outing: number, start: number): boolean {
-    if (!this.isCrewTime(start)) return false;
+    if (!this.isCrewTime(start) || this.isOld(house, k)) return false;
     this.crewsAt(start);
     const { atHomePercent, childPercent, reaping } = this.tuning;
-    const out = this.population * (1 - childPercent / 100) * (1 - atHomePercent / 100);
+    const grown = this.mixes.size > 0 ? this.grownShown : this.population * (1 - childPercent / 100);
+    const out = grown * (1 - atHomePercent / 100);
     return streetHash(house, k, outing, SALT.crew) < Math.min(reaping.giveWayPercent / 100, this.crewShare / Math.max(1, out));
   }
 
@@ -955,11 +1007,16 @@ export class StreetLife {
   private planTalk(plan: Plan, house: number, keeper: number, outing: number, visits: (Visit | null)[], at: number, taken: Map<number, Taken[]>, all: readonly Round[]): boolean {
     const { tuning } = this;
     const start = this.outingStart(house, keeper, outing);
+    const slow = this.isOld(house, keeper) || this.isOld(house, keeper + 1);
+    const pace = slow ? tuning.old.ticksPerTile : tuning.ticksPerTile;
     const weights = this.weightsAt(start);
-    const total = weights.well + weights.stall + weights.visit + weights.talk + weights.field;
-    if (plan.talk.length === 0 || streetHash(house, keeper, outing, SALT.talk) * total >= weights.talk) return false;
+    const [wish, total] = slow
+      ? [tuning.old.weights.talk, tuning.old.weights.garden + tuning.old.weights.visit + tuning.old.weights.talk]
+      : [weights.talk, weights.well + weights.stall + weights.visit + weights.talk + weights.field];
+    if (plan.talk.length === 0 || streetHash(house, keeper, outing, SALT.talk) * total >= wish) return false;
     if (this.isWithCrew(house, keeper, outing, start) || this.isWithCrew(house, keeper + 1, outing, start)) return false;
-    const talk = this.dryWays(plan.talk, this.waterUntil(start, start + tuning.outingTicks + tuning.ticksPerTile));
+    const dry = this.dryWays(plan.talk, this.waterUntil(start, start + tuning.outingTicks + tuning.ticksPerTile));
+    const talk = slow ? this.nearWays(dry, "talk", true) : dry;
     const first = Math.floor(streetHash(house, keeper, outing, SALT.way) * talk.length);
     for (let w = 0; w < talk.length; w++) {
       const way = talk[(first + w) % talk.length];
@@ -967,7 +1024,7 @@ export class StreetLife {
       const tile = way.tiles[way.tiles.length - 1] ?? 0;
       const x = (tile % this.width) + 0.5;
       const y = Math.floor(tile / this.width) + 0.5;
-      const times = this.timesOf("talk", way, true);
+      const times = this.timesOf("talk", way, true, pace);
       // The first of the two is there a little longer than the second: their place is kept for both.
       const from = start + times.delay + times.run;
       const until = start + times.delay + tuning.ticksPerTile + times.span - times.run + tuning.ticksPerTile;
@@ -989,7 +1046,9 @@ export class StreetLife {
   private planErrand(plan: Plan, house: number, k: number, paired: boolean, outing: number, taken: Map<number, Taken[]>, all: readonly Round[]): Visit | null {
     const { tuning } = this;
     const start = this.outingStart(house, k, outing);
-    if (plan.dry && k === 0 && streetHash(house, k, outing, SALT.wait) < 0.5) {
+    const old = this.isOld(house, k);
+    const pace = old ? tuning.old.ticksPerTile : tuning.ticksPerTile;
+    if (plan.dry && k === 0 && !old && streetHash(house, k, outing, SALT.wait) < 0.5) {
       // No water at home and none to be had from a well: someone stands at the gate with an empty jar.
       const until = start + tuning.outingTicks;
       if (!this.isFree(all, plan.gateX, plan.gateY, start, until, tuning.standersPerTile, 1)) return null;
@@ -999,14 +1058,17 @@ export class StreetLife {
     if (streetHash(house, k, outing, SALT.home) * 100 < tuning.atHomePercent || this.isWithCrew(house, k, outing, start)) return null;
     const weights = this.weightsAt(start);
     // Water comes first; a house without it looks for some at the river.
-    const errands: readonly Errand[] = [plan.dry ? "bank" : "well", "stall", "visit", "field"];
-    const weigh = [weights.well, weights.stall, weights.visit, weights.field];
+    const errands: readonly Errand[] = old ? ["garden", "visit"] : [plan.dry ? "bank" : "well", "stall", "visit", "field"];
+    const weigh = old ? [tuning.old.weights.garden, tuning.old.weights.visit] : [weights.well, weights.stall, weights.visit, weights.field];
     let total = 0;
     const water = this.waterUntil(start, start + tuning.outingTicks + tuning.ticksPerTile);
-    const open = errands.map((errand) => this.dryWays(this.waysFor(plan, errand), water));
+    const open = errands.map((errand) => {
+      const ways = this.dryWays(this.waysFor(plan, errand), water);
+      return old ? this.nearWays(ways, errand, paired) : ways;
+    });
     // To a plot only while no crew is at the harvest, and where the way leaves time to work there.
-    open[3] = this.isCrewTime(start) ? [] : (open[3] ?? []).filter((way) => {
-      const { span, run } = this.timesOf("field", way, paired);
+    if (!old) open[3] = this.isCrewTime(start) ? [] : (open[3] ?? []).filter((way) => {
+      const { span, run } = this.timesOf("field", way, paired, pace);
       return span - 2 * (run + (0.5 + FIELD_NEAR) * tuning.ticksPerTile) >= FIELD_STAY;
     });
     errands.forEach((_, i) => {
@@ -1027,7 +1089,7 @@ export class StreetLife {
       for (let w = 0; w < ways.length; w++) {
         const way = ways[(first + w) % ways.length];
         if (way === undefined || (errand === "visit" && !this.isHome(this.world.buildings.slotOf(way.goal)))) continue;
-        const times = this.timesOf(errand, way, paired);
+        const times = this.timesOf(errand, way, paired, pace);
         const delay = times.delay + (paired && (k & 1) === 1 ? tuning.ticksPerTile : 0);
         const visit = errand === "field" ? this.findFieldPlace(way, house, k, { ...times, delay }, start, taken, all, water) : this.findPlace(errand, way, house, k, { ...times, delay }, start, taken, all);
         if (visit !== null) return visit;
@@ -1040,10 +1102,18 @@ export class StreetLife {
     return errand === "wait" ? [] : plan[errand];
   }
 
-  /** How long the parts of an outing last. */
-  private timesOf(errand: Errand, way: Way, paired: boolean): { readonly delay: number; readonly span: number; readonly run: number; readonly rounds: number } {
+  /** The ways an old one can go and come back and stay a while between. */
+  private nearWays(ways: readonly Way[], errand: Errand, paired: boolean): readonly Way[] {
+    return ways.filter((way) => {
+      const { span, run } = this.timesOf(errand, way, paired, this.tuning.old.ticksPerTile);
+      return span - 2 * run >= OLD_STAY;
+    });
+  }
+
+  /** How long the parts of an outing last at a pace in ticks a tile. */
+  private timesOf(errand: Errand, way: Way, paired: boolean, pace: number): { readonly delay: number; readonly span: number; readonly run: number; readonly rounds: number } {
     const { outingTicks, homeTicks, ticksPerTile, waitTicks } = this.tuning;
-    const walk = (way.tiles.length + 0.9) * ticksPerTile;
+    const walk = (way.tiles.length + 0.9) * pace;
     let span = outingTicks - homeTicks - (paired ? ticksPerTile : 0);
     let rounds = 1;
     if (errand === "well" || errand === "stall") {
@@ -1168,7 +1238,14 @@ export class StreetLife {
 
   // ------------------------------------------------------------------ one person
 
+  private isOld(house: number, k: number): boolean {
+    const mix = this.mixes.get(house);
+    return mix !== undefined && k >= mix.grown && k < mix.grown + mix.old;
+  }
+
   private isChild(house: number, k: number): boolean {
+    const mix = this.mixes.get(house);
+    if (mix !== undefined) return k >= mix.grown + mix.old;
     return k > 0 && streetHash(house, k, 0, SALT.child) * 100 < this.tuning.childPercent;
   }
 
@@ -1177,9 +1254,10 @@ export class StreetLife {
     const { tuning } = this;
     const { house, index: k } = person;
     person.child = this.isChild(house, k);
+    person.old = this.isOld(house, k);
     person.look = streetHash(house, k, 0, SALT.look);
     person.hat = streetHash(house, k, 0, SALT.hat) * 100 < tuning.headclothPercent ? HAT_CLOTH : HAT_NONE;
-    person.carry = CARRY_NONE;
+    person.carry = person.old ? CARRY_STICK : CARRY_NONE;
     person.time = time + person.look * 97;
     const number = (this.houseFirst[at] ?? 0) + k;
     if (plan.flee) {
@@ -1271,6 +1349,14 @@ export class StreetLife {
         person.carry = got ? CARRY_BASKET_FOOD : CARRY_BASKET_EMPTY;
         break;
       }
+      case "garden":
+        person.doing = part < 0 ? DO.toGarden : part > 0 ? DO.homeward : DO.garden;
+        if (part === 0) {
+          // They sit with the green behind them and look at the street.
+          this.face(person, -way.towardX, -way.towardY);
+          person.carry = CARRY_STICK_SIT;
+        }
+        break;
       case "field":
         person.hat = HAT_REED;
         this.workField(way, part, time - into + span - visit.run, person);
@@ -1404,10 +1490,7 @@ export class StreetLife {
 
   /** Looks for the nearest houses from the tiles before a plot, along the ways everybody goes; widens `bounds` by what it has read. */
   private crewHomes(sources: readonly number[], towardX: number, towardY: number, plot: number, bounds: { x0: number; y0: number; x1: number; y1: number }): Omit<CrewHome, "column">[] {
-    const homes: Omit<CrewHome, "column">[] = [];
-    if (sources.length === 0) return homes;
-    const { width, height } = this;
-    const { buildings } = this.world;
+    if (sources.length === 0) return [];
     const gates = new Map<number, number[]>();
     for (let i = 0; i < this.houses; i++) {
       const slot = this.houseSlots[i] ?? 0;
@@ -1417,6 +1500,54 @@ export class StreetLife {
       if (at === undefined) gates.set(exit, [slot]);
       else at.push(slot);
     }
+    const { buildings } = this.world;
+    return this.waysTo(sources, gates, CREW_HOMES, this.tuning.reaping.reachTiles, { goal: plot, towardX, towardY }, bounds)
+      .map(({ slot, way }) => ({ house: buildings.idAt(slot), tier: buildings.tier[slot] ?? 0, door: this.doorOf(slot), way }));
+  }
+
+  /** The way two people take who move from one house to another; null where none leads there, or where it is under water before they are through. */
+  stroll(from: number, to: number, tick: number): Stroll | null {
+    this.refresh();
+    const { buildings } = this.world;
+    const { ticksPerTile } = this.tuning;
+    const [left, entered] = [buildings.slotOf(from), buildings.slotOf(to)];
+    if (left < 0 || entered < 0) return null;
+    const [exit, end] = [this.exitTile(left), this.exitTile(entered)];
+    if (exit < 0 || end < 0) return null;
+    const found = this.waysTo([end], new Map([[exit, [left]]]), 1, Infinity, { goal: to, towardX: 0, towardY: 0 }, { x0: 0, y0: 0, x1: 0, y1: 0 })[0];
+    if (found === undefined) return null;
+    const { way } = found;
+    const door = this.doorOf(left);
+    const { gateX, gateY } = this.doorOf(entered);
+    const length = this.wayLength(door, way);
+    const ticks = length * ticksPerTile;
+    const water = this.waterUntil(tick, Math.ceil(tick + ticks));
+    if (way.tiles.some((tile) => this.world.flood.stepOf(tile) <= water)) return null;
+    const lane = (this.tuning.laneFrom + this.tuning.laneTo) / 2;
+    const point = (at: number): readonly [number, number] => {
+      this.pointAt(door, way, Math.max(0, Math.min(length, at)), lane, gateX, gateY);
+      return [this.px, this.py];
+    };
+    return {
+      ticks,
+      at: (gone, out) => {
+        const at = gone / ticksPerTile;
+        const [aheadX, aheadY] = point(at + TURN_REACH);
+        const [backX, backY] = point(at - TURN_REACH);
+        const far = distance(backX, backY, aheadX, aheadY);
+        if (far > 1e-6) [out.faceX, out.faceY] = [(aheadX - backX) / far, (aheadY - backY) / far];
+        [out.x, out.y] = point(at);
+      },
+    };
+  }
+
+  /**
+   * Looks from some tiles for the nearest houses, given by the tile before their gate: at most `most` of them, along the
+   * ways everybody goes. Each way leads from the house to where the search began. Widens `bounds` by what it has read.
+   */
+  private waysTo(sources: readonly number[], gates: ReadonlyMap<number, readonly number[]>, most: number, reach: number, end: Pick<Way, "goal" | "towardX" | "towardY">, bounds: { x0: number; y0: number; x1: number; y1: number }): { readonly slot: number; readonly way: Way }[] {
+    const found: { readonly slot: number; readonly way: Way }[] = [];
+    const { width, height } = this;
     const { road, height: level } = this.world.grid.layers;
     const { cost, stamp, closed, parent, steps, buckets } = this;
     const search = ++this.search;
@@ -1437,7 +1568,7 @@ export class StreetLife {
         if (closed[tile] === search || cost[tile] !== now) continue;
         closed[tile] = search;
         const far = steps[tile] ?? 0;
-        if (homes.length >= CREW_HOMES || far > nearest + CREW_HOMES_SPREAD) continue;
+        if (found.length >= most || far > nearest + CREW_HOMES_SPREAD) continue;
         const tx = tile % width;
         const ty = (tile - tx) / width;
         bounds.x0 = Math.min(bounds.x0, tx);
@@ -1452,9 +1583,9 @@ export class StreetLife {
             tiles[i] = at;
             at = parent[at] ?? -1;
           }
-          homes.push({ house: buildings.idAt(slot), tier: buildings.tier[slot] ?? 0, door: this.doorOf(slot), way: { tiles, goal: plot, towardX, towardY, low: Infinity } });
+          found.push({ slot, way: { tiles, ...end, low: Infinity } });
         }
-        if (far >= this.tuning.reaping.reachTiles) continue;
+        if (far >= reach) continue;
         for (let s = 0; s < 4; s++) {
           const nx = tx + (STEP_X[s] ?? 0);
           const ny = ty + (STEP_Y[s] ?? 0);
@@ -1475,7 +1606,7 @@ export class StreetLife {
         }
       }
     }
-    return homes.slice(0, CREW_HOMES);
+    return found.slice(0, most);
   }
 
   /** Writes where one of a crew is; false before they leave their house and after they have come home. */
@@ -1489,6 +1620,7 @@ export class StreetLife {
     person.index = member.index;
     person.tier = member.tier;
     person.child = false;
+    person.old = false;
     person.look = streetHash(member.house, member.index, 0, SALT.look);
     // The pale headcloth: a straw hat is lost against ripe grain.
     person.hat = HAT_CLOTH;

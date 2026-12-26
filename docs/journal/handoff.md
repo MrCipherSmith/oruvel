@@ -80,8 +80,8 @@ to name the tile the view opens on.
 
 ## 6. Other work left, in order
 
-1. Families and ages, delivery B: old people, the pair with a bundle, the house's card, the first child's name, the year's card.
-   Delivery C: the Council's question about homes. In no measured town did a young person have to leave, so the rule alone presses nobody to build.
+1. Families and ages, delivery B is built on `fix-/project-thread-5ar6dn` and waits for the owner's review (`D_families_street`).
+   Next is delivery C: the Council's question about homes. In no measured town did a young person have to leave, so the rule alone presses nobody to build.
 2. A town that already starves without a granary in year 4 of mission 2 is still lost.
 3. Mission 2: roadmap M2-14, M2-23, M2-29, M2-32 to M2-37. Mission 1: M1-38 to M1-57, and it has no golden replay.
 4. The table of poses of the walking people is nearly full: 2,025 of 2,048 rows.

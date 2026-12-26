@@ -1,5 +1,5 @@
 import { isSlotName } from "@rc/asset-kit";
-import { FIGURE_CARRIES, FIGURE_CUTS, loadBaseContent, loadFigures, loadPackAnimals, loadStreetLife, rawFigures, compileFigures, textCatalogues, type FigureBuild } from "@rc/content";
+import { FIGURE_CARRIES, FIGURE_CUTS, loadBaseContent, loadContentFor, loadFigures, loadPackAnimals, loadStreetLife, rawFigures, compileFigures, textCatalogues, type FigureBuild } from "@rc/content";
 import { describe, expect, it } from "vitest";
 
 import { EMPTY_KIT } from "../kit.js";
@@ -12,6 +12,7 @@ import { buildFigures, walkerThing } from "./figures.js";
 import { movePoint } from "./rig.js";
 import { measureSlide, type SolePoint } from "./slide.js";
 import { FIGURE_STILL_KINDS, figureStill } from "./stills.js";
+import { CORD_FRAME, CORD_LENGTHS, townCord } from "./townCord.js";
 
 const def = loadFigures();
 const set = buildFigures(def);
@@ -224,6 +225,51 @@ describe("the kinds of people", () => {
 
   it("loads every prop", () => {
     for (const file of Object.values(PEOPLE_PROPS)) expect(allModelFiles()).toContain(file);
+  });
+});
+
+describe("somebody old and the town's cord (D_families_street)", () => {
+  it("has two garments with grey hair, a stick that reaches the ground, and a seat under the hips", () => {
+    const { old } = def.townsfolk;
+    expect(old.cuts.map((cut) => def.cuts[cut].shape).sort()).toEqual(["man", "woman"]);
+    expect(old.cuts.every((cut) => def.cuts[cut].hair === "grey")).toBe(true);
+    expect(old.tall).toBeLessThan(1);
+    const m = new Float32Array(16);
+    const { stick, stickSit } = set.bearings;
+    const top = (prop: "stick" | "seat"): number => Math.max(...propGeometry(EMPTY_KIT, prop, def.measures.adult).positions.filter((_, i) => i % 3 === 1));
+    for (let frame = 0; frame < stickSit.stand.frames; frame++) {
+      const row = stickSit.stand.firstRow + frame;
+      const hand: [number, number, number] = [0, 0, 0];
+      const held = stickSit.look.standing[0];
+      if (held === undefined) throw new Error("no stick");
+      movePoint(table.rows, row * table.rowLength + held.bone * 16, ...held.at, hand);
+      heldMatrix(table, held, row, m);
+      expect(m[13]).toBe(0);
+      // The hand is on the stick, not over its end.
+      expect(hand[1]).toBeLessThan(top("stick"));
+      expect(hand[1]).toBeGreaterThan(top("stick") * 0.6);
+      const hips: [number, number, number] = [0, 0, 0];
+      movePoint(table.rows, row * table.rowLength, 0, def.measures.adult.hip, 0, hips);
+      expect(hips[1] - top("seat")).toBeGreaterThan(0.02);
+      expect(hips[1] - top("seat")).toBeLessThan(0.09);
+    }
+    expect(stick.calm).toBe(set.bearings.ringStaff.calm);
+  });
+
+  it("the cord has four lengths, each larger than the one before, on one frame", () => {
+    const made = Array.from({ length: CORD_LENGTHS }, (_, i) => townCord(i + 1));
+    made.slice(1).forEach((cord, i) => { expect(cord.triangles).toBeGreaterThan(made[i]?.triangles ?? 0); });
+    expect(townCord(9).triangles).toBe(made[CORD_LENGTHS - 1]?.triangles);
+    expect(made[CORD_LENGTHS - 1]?.triangles).toBeLessThan(600);
+    for (const { positions } of made) {
+      const high = positions.filter((_, i) => i % 3 === 1);
+      expect(Math.max(...high)).toBeCloseTo(CORD_FRAME.tall, 2);
+      expect(Math.min(...high)).toBeGreaterThan(-0.05);
+    }
+  });
+
+  it("the content asks for as many lengths as there are", async () => {
+    expect((await loadContentFor("m02_clay_and_reed")).families?.cordLengths).toBe(CORD_LENGTHS);
   });
 });
 

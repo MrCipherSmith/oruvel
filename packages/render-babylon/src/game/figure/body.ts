@@ -273,7 +273,7 @@ export function figureBody(m: FigureMeasures, shape: FigureShape, cut: FigureCut
     const knotRing = (share: number, size: number): RingVertex[] => ring(sides, 0, up(share), -r * 1.02, r * size, r * size, only(HEAD));
     const lid = knotRing(0.42, 0.2);
     const foot = knotRing(0.02, 0.2);
-    loft(simple ? [lid, foot] : [lid, knotRing(0.22, 0.36), foot], all(colors.hair), knot);
+    loft(simple ? [lid, foot] : [lid, knotRing(0.22, 0.36), foot], all(hairColor), knot);
     b.lid(lid, colors.hair, true, knot);
     b.lid(foot, colors.hair, false, knot);
   }

@@ -16,10 +16,10 @@ import type { SourceGeometry } from "../instanceSet.js";
 import type { GameKit } from "../kit.js";
 import { slotHex } from "../look.js";
 import { CHEST, FOREARM_L, FOREARM_R, HEAD, HIPS } from "./body.js";
-import { IN_ARMS, ON_SHOULDER, TRAY, YOKE, type Style } from "./gait.js";
+import { IN_ARMS, ON_SHOULDER, SEAT, TRAY, YOKE, type Style } from "./gait.js";
 import { barkCup, barkHat, groundCloth, handLamp, sproutInHand } from "./guestThings.js";
 import { clayPail, cordFrame, greatJar, healersBowl, herbBasket, longYoke, ON_BACK, shoulderLadder } from "./tradeThings.js";
-import { basketLid, headwear, ringStaff, roundCap } from "./wear.js";
+import { basketLid, headwear, lowSeat, ringStaff, roundCap, walkingStick } from "./wear.js";
 
 /** The kit models people use, for the loader. */
 export const PEOPLE_PROPS = {
@@ -46,7 +46,7 @@ export const PEOPLE_PROPS = {
 } as const;
 
 /** Made here, by code or out of kit models. */
-const OWN_PROPS = ["yoke", "hungJarFull", "hungJarDry", "basketCovered", "handful", "armful", "wrap", "veil", "band", "roundCap", "ringStaff", "barkHat", "hornLamp", "sprout", "barkCup", "quiltMat", "barkMat", "feltMat", "longYoke", "greatJar", "herbBasket", "healersBowl", "ladder", "clayPail", "cordFrame"] as const;
+const OWN_PROPS = ["yoke", "hungJarFull", "hungJarDry", "basketCovered", "handful", "armful", "wrap", "veil", "band", "roundCap", "ringStaff", "barkHat", "hornLamp", "sprout", "barkCup", "quiltMat", "barkMat", "feltMat", "longYoke", "greatJar", "herbBasket", "healersBowl", "ladder", "clayPail", "cordFrame", "stick", "seat"] as const;
 export type PropName = keyof typeof PEOPLE_PROPS | (typeof OWN_PROPS)[number];
 export const PROP_NAMES: readonly PropName[] = [...(Object.keys(PEOPLE_PROPS) as (keyof typeof PEOPLE_PROPS)[]), ...OWN_PROPS];
 
@@ -109,6 +109,8 @@ const LAMP_DROP = 0.24;
 const MAT_AT: readonly [number, number, number] = [-0.24, 0, 0.02];
 /** How high over its foot a staff is held. */
 const STAFF_GRIP = 0.51;
+/** The same of the stick of somebody old. */
+const STICK_GRIP = 0.49;
 
 /** What is worn on the head; the cloths are modelled in place. */
 export const HATS: Readonly<Record<Exclude<FigureHat, "none">, Held>> = {
@@ -124,7 +126,7 @@ export const HATS: Readonly<Record<Exclude<FigureHat, "none">, Held>> = {
 export const hasOwnColour = (hat: Held | null): boolean => hat === HATS.reedHat || hat === HATS.roundCap || hat === HATS.barkHat;
 
 /** What a person does while they stand. */
-export type StandClip = "stand" | "watch" | "serve" | "setDown" | "hoe" | "dip" | "reap" | "greetLamp" | "greetSeed" | "tend" | "offer" | "taste";
+export type StandClip = "stand" | "watch" | "serve" | "setDown" | "hoe" | "dip" | "reap" | "greetLamp" | "greetSeed" | "tend" | "offer" | "taste" | "sit";
 
 export interface CarryLook {
   readonly style: Style;
@@ -201,7 +203,13 @@ export const carryLooks = (m: FigureMeasures): Readonly<Record<FigureCarry, Carr
   cordFrame: carry("free", [onBack("cordFrame")]),
   // The drover's: it walks with the right hand as the warden's pole does.
   ringStaff: carry("staff", [held("ringStaff", FOREARM_R, handAt(m, 1), "upright", STAFF_GRIP)]),
+  // Somebody old. Sitting, the stick stands on the ground and the seat is under them.
+  stick: carry("staff", [held("stick", FOREARM_R, handAt(m, 1), "upright", STICK_GRIP)]),
+  stickSit: carry("staff", [held("stick", FOREARM_R, handAt(m, 1), "upright", STICK_GRIP)], "sit", [held("stick", FOREARM_R, handAt(m, 1), "ground"), held("seat", HIPS, [0, 0, SEAT.z], "ground", 1)]),
 });
+
+/** The top of the seat: under the hips by the thickness of a thigh. */
+const SEAT_TOP = SEAT.y - 0.055;
 
 /** The goods a cart shows as themselves, by good id (grain as sacks); everything else travels in jars. */
 export const CART_LOADS = { barley: "cartGrain", clay: "cartClay", reeds: "cartReeds", baskets: "cartBaskets" } as const;
@@ -265,6 +273,10 @@ export function propGeometry(kit: GameKit, name: PropName, m: FigureMeasures): S
       return roundCap(m, slotHex("reed_dry"), slotHex("terracotta"));
     case "ringStaff":
       return ringStaff({ wood: slotHex("wood_warm"), ring: slotHex("wood_dark"), cord: slotHex("linen_undyed"), gourd: slotHex("crop_gold") });
+    case "stick":
+      return walkingStick(slotHex("wood_dark"));
+    case "seat":
+      return lowSeat(SEAT_TOP, slotHex("reed_dry"), slotHex("reed_dark"));
     case "barkHat":
       return barkHat(m, slotHex("wood_warm"), slotHex("wood_dark"), slotHex("soil_wet"));
     case "hornLamp":

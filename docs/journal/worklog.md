@@ -518,3 +518,7 @@ This repository starts from one commit, so the earlier steps are listed here onc
   day in the Herald's voice, a warning before the fields take the hands, the guide's step, the Almanac. One module gives all of them their sentences, from the core's own numbers. The page has two
   questions and does not speak of feasts. Rules, saves and replays are the same, and missions 1 and 2 do not download any of it. New walk: `pnpm shot --keepers`, in a trial town of `tools/drafts`.
   The walk first failed on its own doing: a new save had no signs explained, and their one-time card took the only place in the second the Keeper's card came.
+- Families and ages, delivery B, on `fix-/project-thread-5ar6dn` (`D_families_street`, `docs/planning/families-and-ages.md`, section 13): old people with a stick and the
+  real share of children in the street, a pair with a bundle on its way to its home, who lives in a house and why no child is born there, a name for the first child and
+  a few words about that person later, the past year on the town's sheet, a cord at the Steward's Hall that grows with the years. One order more, three
+  numbers more in save version 19; every golden hash stays. Not built: the Council's question about homes (C). Waits for the owner's review.

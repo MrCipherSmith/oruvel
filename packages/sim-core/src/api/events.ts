@@ -561,11 +561,22 @@ export interface FamiliesBeganEvent {
   readonly residents: number;
 }
 
-/** A child was born in a house. `first`: the first ever in this town. */
+/** A child was born in a house. `first`: the first ever in this town. `named`: the one who gets a name (systems/families/first-child.ts). */
 export interface ChildBornEvent {
   readonly kind: "childBorn";
   readonly id: number;
   readonly first: boolean;
+  readonly named: boolean;
+}
+
+/**
+ * The one with the name (systems/families/first-child.ts): the steward or the family has chosen it; they are grown; they have a home of their
+ * own; they are old; the year's farewells were theirs too; or they moved away. `name`: its place in the data's `firstNames`, or -1.
+ */
+export interface FirstChildEvent {
+  readonly kind: "firstChild";
+  readonly step: "named" | "namedByFamily" | "grown" | "home" | "old" | "cord" | "away";
+  readonly name: number;
 }
 
 /** Young people moved from one house of the town into another. */
@@ -678,6 +689,7 @@ export type SimEvent =
   | VisitorsAdmittedEvent
   | FamiliesBeganEvent
   | ChildBornEvent
+  | FirstChildEvent
   | YoungSettledEvent
   | YoungGoneEvent
   | FamiliesYearEvent

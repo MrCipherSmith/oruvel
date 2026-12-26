@@ -6,7 +6,7 @@ import type { SimView } from "@rc/sim-core";
 
 import { WATER_SURFACE_LIFT_STEPS } from "./groundMath.js";
 import { harvestLies, PLOT_STATE_SOWN } from "./modelTable.js";
-import { PLACE_FIELD, PLACE_HOUSE, PLACE_NONE, PLACE_STALL, PLACE_WELL, StreetLife, type StreetWorld } from "./streetLife.js";
+import { PLACE_FIELD, PLACE_GARDEN, PLACE_HOUSE, PLACE_NONE, PLACE_STALL, PLACE_WELL, StreetLife, type StreetWorld } from "./streetLife.js";
 
 /** The simulation gives the level in 1/1024 of a height step. */
 const LEVEL_FP_ONE = 1024;
@@ -14,7 +14,7 @@ const LEVEL_FP_ONE = 1024;
 /** What each building kind of the content is to a townsperson. */
 export function streetPlaces(content: ContentDb): number[] {
   return content.buildings.map((kind) =>
-    kind.plot !== null ? PLACE_FIELD : kind.role === "house" ? PLACE_HOUSE : kind.role === "water_source" ? PLACE_WELL : kind.role === "vendor" ? PLACE_STALL : PLACE_NONE,
+    kind.plot !== null ? PLACE_FIELD : kind.role === "house" ? PLACE_HOUSE : kind.role === "water_source" ? PLACE_WELL : kind.role === "vendor" ? PLACE_STALL : kind.role === "garden" ? PLACE_GARDEN : PLACE_NONE,
   );
 }
 
@@ -25,6 +25,9 @@ export function streetWorldOf(view: SimView, content: ContentDb): StreetWorld {
   const floodable = content.terrain.map((_, i) => content.flood.floodableTerrain.includes(i));
   const wildest = Math.max(0, content.flood.strengths.length - 1);
   const surface = (levelFp: number): number => levelFp / LEVEL_FP_ONE + WATER_SURFACE_LIFT_STEPS;
+  // Ages change with the day or with the number of people, and are asked for at every tick.
+  const ages = new Map<number, { readonly sign: number; readonly answer: { readonly children: number; readonly old: number } | null }>();
+  const { ticksPerDay } = content.calendar;
   return {
     get tick() { return view.tick; },
     get grid() { return view.grid; },
@@ -34,6 +37,14 @@ export function streetWorldOf(view: SimView, content: ContentDb): StreetWorld {
       hasFood: (slot) => {
         for (const good of foods) if (view.buildings.stock(slot, good) > 0) return true;
         return false;
+      },
+      agesOf: (slot) => {
+        const sign = Math.floor(view.tick / ticksPerDay) * 1024 + (view.buildings.residents[slot] ?? 0);
+        const known = ages.get(slot);
+        if (known?.sign === sign) return known.answer;
+        const answer = view.houseFamily(slot);
+        ages.set(slot, { sign, answer });
+        return answer;
       },
       isWater: (tile) => river[terrain[tile] ?? -1] === true || (floodable[terrain[tile] ?? -1] === true && (height[tile] ?? 0) <= view.flood.lowWaterLevel + WATER_SURFACE_LIFT_STEPS),
     },

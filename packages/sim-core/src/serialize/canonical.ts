@@ -113,6 +113,7 @@ export function hashCommand(h: number, command: Command): number {
     case "raiseFamilies":
       return h;
     case "answerGuests":
+    case "nameFirstChild":
       return hashInt(h, command.choice);
     case "devGrantFunds":
       return hashInt(h, command.amount);

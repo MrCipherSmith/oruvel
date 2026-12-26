@@ -1,12 +1,14 @@
 // What the view says of families and ages (systems/families).
 import { LIFE_YEARS } from "@rc/content";
 import { idOfSlot } from "../entities/stores";
+import { dateAtTick } from "../kernel/calendar";
 import type { SimContext } from "../kernel/state";
 import { emptyCensus, larderHasFood, takeCensus } from "../systems/city/census";
 import { houseWater } from "../systems/city/rules";
 import { handsOfAges, peopleAged, workIn } from "../systems/families/ages";
 import { seekersOf } from "../systems/families/days";
 import { familiesOfMission, familyRules } from "../systems/families/family-state";
+import { FIRST_NONE, FIRST_OVER, NAMES_OFFERED, mayName, nameOffered } from "../systems/families/first-child";
 import { birthHold, healerCalls } from "../systems/families/months";
 import type { BirthHold } from "../systems/families/months";
 import { checkRaise } from "../systems/families/offer";
@@ -27,6 +29,14 @@ export interface AgesAnswer {
   readonly old: number;
 }
 
+/** The one person of the town with a name, while they live here. */
+export interface FirstChildAnswer {
+  /** Its text key; null while nobody has chosen one. */
+  readonly nameKey: string | null;
+  /** The three names to choose from while the command "nameFirstChild" would be accepted, else empty. */
+  readonly offered: readonly string[];
+}
+
 export interface FamiliesAnswer extends AgesAnswer {
   /** "on": the town raises its own. "open": the command "raiseFamilies" would be accepted. "later": it will be offered. */
   readonly stage: "on" | "open" | "later";
@@ -43,6 +53,10 @@ export interface FamiliesAnswer extends AgesAnswer {
   readonly places: number;
   /** A child was born here, ever. */
   readonly firstBorn: boolean;
+  /** Null before the birth, and once they are gone. */
+  readonly first: FirstChildAnswer | null;
+  /** Lengths of the town's cord at the hall: it grows with the years in which the town raised its own. */
+  readonly cord: number;
   readonly thisYear: FamilyYear;
   readonly lastYear: FamilyYear;
 }
@@ -65,6 +79,23 @@ function agesOf(ctx: SimContext, slot: number): AgesAnswer {
   return { children: peopleAged(families, slot, 0, grownAt), grown: peopleAged(families, slot, grownAt, oldAt), old: peopleAged(families, slot, oldAt, LIFE_YEARS) };
 }
 
+function firstOf(ctx: SimContext): FirstChildAnswer | null {
+  const { firstStage, firstName } = ctx.state.families;
+  if (firstStage === FIRST_NONE || firstStage === FIRST_OVER) return null;
+  const { firstNames } = familyRules(ctx.content);
+  const offered: string[] = [];
+  if (mayName(ctx)) for (let i = 0; i < NAMES_OFFERED; i++) offered.push(firstNames[nameOffered(ctx, i)] as string);
+  return { nameKey: firstName === 0 ? null : (firstNames[firstName - 1] as string), offered };
+}
+
+/** The first length is tied when the first year is over, each further one `cordYears` later. */
+function cordOf(ctx: SimContext): number {
+  const { cordYears, cordLengths } = familyRules(ctx.content);
+  const years = dateAtTick(ctx.content.calendar, ctx.state.tick).yearIndex + 1 - ctx.state.families.sinceYear;
+  const lengths = years < 1 ? 0 : 1 + (((years - 1) / cordYears) | 0);
+  return lengths < cordLengths ? lengths : cordLengths;
+}
+
 /** Null in a town that never has the rule, and in a lost one that did not take it on. */
 export function familiesAnswer(ctx: SimContext): FamiliesAnswer | null {
   const { state, content } = ctx;
@@ -73,7 +104,7 @@ export function familiesAnswer(ctx: SimContext): FamiliesAnswer | null {
     if (familiesOfMission(content, state.missionId) === null || state.missionStatus === MISSION_LOST) return null;
     return {
       stage: checkRaise(ctx) === null ? "open" : "later", sinceYear: 0, children: 0, grown: 0, old: 0, hands: null, comingOfAge: [0, 0],
-      seekers: 0, seekersFrom: [], places: 0, firstBorn: false, thisYear: NO_YEAR, lastYear: NO_YEAR,
+      seekers: 0, seekersFrom: [], places: 0, firstBorn: false, first: null, cord: 0, thisYear: NO_YEAR, lastYear: NO_YEAR,
     };
   }
   const rules = familyRules(content);
@@ -106,7 +137,7 @@ export function familiesAnswer(ctx: SimContext): FamiliesAnswer | null {
   return {
     stage: "on", sinceYear: families.sinceYear, children, grown, old,
     hands: [handsIn(0), handsIn(1), handsIn(2)], comingOfAge: coming,
-    seekers, seekersFrom: seekersFrom.sort((p, q) => q.people - p.people), places: census.vacancy, firstBorn: families.bornEver > 0,
+    seekers, seekersFrom: seekersFrom.sort((p, q) => q.people - p.people), places: census.vacancy, firstBorn: families.bornEver > 0, first: firstOf(ctx), cord: cordOf(ctx),
     thisYear: { born: families.born, grown: families.grown, settled: families.settled, gone: families.gone, farewells: families.farewells },
     lastYear: { born: families.bornLast, grown: families.grownLast, settled: families.settledLast, gone: families.goneLast, farewells: families.farewellsLast },
   };

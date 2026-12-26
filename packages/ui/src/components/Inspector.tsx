@@ -9,7 +9,7 @@
 
 import { closeInspector, inspectorAction, select, showMe } from "../actions";
 import type {
-  BuildingInspector, FireRiskSample, HouseInspector, InspectorActionId, InspectorData, NeedLine, PlotInspector, ShowMeTarget,
+  BuildingInspector, FireRiskSample, HouseFamilySample, HouseInspector, InspectorActionId, InspectorData, NeedLine, PlotInspector, ShowMeTarget,
   TileInspector, WalkerInspector,
 } from "../bridge";
 import * as store from "../store";
@@ -89,6 +89,19 @@ function NoData() {
   );
 }
 
+/** Who lives in the house by age, who looks for a home, and what would bring more children. Crowded is no fault, so nothing here warns. */
+function HouseFamily({ family }: { readonly family: HouseFamilySample }) {
+  const { seekers, places, holdKey } = family;
+  const who = (["children", "grown", "old"] as const).filter((age) => family[age] > 0).map((age) => tp(`ui.house.family.${age}`, family[age]));
+  return (
+    <>
+      <p class={styles.row} data-value="family">{t("ui.house.family", { who: who.join(", ") })}</p>
+      {seekers === 0 ? null : <p class={styles.row} data-value="seekers">{t(places > 0 ? "ui.house.family.seekers" : "ui.house.family.seekers.none", { count: seekers, places })}</p>}
+      {holdKey === null ? null : <p class={styles.row} data-value="births">{t(holdKey)}</p>}
+    </>
+  );
+}
+
 function HouseSlot({ data }: { readonly data: HouseInspector }) {
   const next = (
     <>
@@ -110,6 +123,7 @@ function HouseSlot({ data }: { readonly data: HouseInspector }) {
       <p class={styles.row} data-value="residents">
         {t("ui.inspector.house.residents", { residents: orMark(data.residents), capacity: orMark(data.capacity) })}
       </p>
+      {data.family === undefined ? null : <HouseFamily family={data.family} />}
       {data.needs?.length === 0 ? null : <h3 class={styles.heading}>{t("ui.inspector.house.needs")}</h3>}
       {data.needs === null ? <NoData /> : <Needs lines={data.needs} group="now" />}
       {nextFirst ? null : next}

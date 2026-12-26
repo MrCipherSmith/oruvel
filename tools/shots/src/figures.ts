@@ -58,6 +58,7 @@ interface Who {
   readonly tier?: number;
   readonly look?: number;
   readonly bare?: boolean;
+  readonly old?: boolean;
 }
 
 const folk = (label: string, carry: string, tier: number, look: number): Who => ({ label, kind: "townsperson", carry, tier, look });
@@ -69,11 +70,12 @@ const EVERYBODY: readonly Who[] = [
   { ...folk("townsperson", "none", 1, 0.35), bare: true }, { ...folk("townswoman", "none", 1, 0.17), bare: true }, folk("townswoman, veil", "none", 2, 0.17), folk("fetching water, pole", "yokeFull", 2, 0.15), folk("fetching water, jar", "jarOnHead", 1, 0.9), folk("to the well", "jarInArms", 0, 0.5),
   folk("at the river", "jarDip", 0, 0.5), folk("to the stall", "basketInArms", 3, 0.6), folk("from the stall", "foodInArms", 1, 0.2), folk("hoeing", "hoeWork", 0, 0.8), folk("home from the harvest", "sheafInArms", 1, 0.05),
   folk("to the harvest", "sickle", 0, 0.8), folk("reaping", "sickleWork", 0, 0.8), folk("gathering sheaves", "sheafWork", 1, 0.05),
+  { ...folk("old man", "stick", 1, 0.17), old: true }, { ...folk("old woman", "stick", 2, 0.35), old: true }, { ...folk("old man, sitting", "stickSit", 2, 0.17), old: true }, { ...folk("old woman, sitting", "stickSit", 1, 0.35), old: true },
   { label: "child", kind: "child", tier: 1, look: 0.4 },
 ];
 /** The walks of the strips: one of every way of carrying. */
 const WALKS: readonly Who[] = [
-  folk("free", "none", 1, 0.35), { label: "staff (warden)", kind: "warden" }, { label: "tray (vendor)", kind: "vendor" }, { label: "cart (carter)", kind: "carter" },
+  folk("free", "none", 1, 0.35), { ...folk("stick (old)", "stick", 1, 0.17), old: true }, { label: "staff (warden)", kind: "warden" }, { label: "tray (vendor)", kind: "vendor" }, { label: "cart (carter)", kind: "carter" },
   folk("pole", "yokeFull", 2, 0.15), folk("on the head", "jarOnHead", 1, 0.9), { label: "shoulder (field hand)", kind: "field_hand" }, folk("in both arms", "foodInArms", 1, 0.2), { label: "child", kind: "child", look: 0.4 },
   { label: "great jars (water carrier)", kind: "water_carrier" }, { label: "herbs (healer)", kind: "healer" }, { label: "ladder (mender)", kind: "mender" }, { label: "cords (reckoner)", kind: "reckoner" },
 ];
@@ -168,7 +170,7 @@ async function sheet(page: BrowserPage, name: string, title: string, note: strin
 }
 
 const personAt = (who: Who, across: number, down: number, face: readonly [number, number], walking: boolean, phase: number): unknown => ({
-  kind: who.kind, loaded: who.loaded, carry: who.carry, tier: who.tier, look: who.look, bare: who.bare, walking, phase, faceX: face[0], faceY: face[1],
+  kind: who.kind, loaded: who.loaded, carry: who.carry, tier: who.tier, look: who.look, bare: who.bare, old: who.old, walking, phase, faceX: face[0], faceY: face[1],
   x: AT.x + 0.5 + RIGHT[0] * across + DOWN[0] * down, y: AT.y + 0.5 + RIGHT[1] * across + DOWN[1] * down,
 });
 

@@ -185,9 +185,9 @@ export function heraldBookTopic(topic: string): BookTopic | null {
 export function heraldPage(topic: string): CouncilPage | null {
   if (topic === "care.health" || topic === "care.sick" || topic === "care.worn" || topic === "care.unhappy" || topic === "left.sick" || topic === "left.unhappy") return "care";
   if (topic === "storesEmpty") return "stores";
-  if (topic === "families.offer" || topic === "families.began" || topic === "families.grown") return "overview";
   // The fields take the hands of the shrines: the order of work is on the page of hands (D_keepers_page).
   if (topic.startsWith("keeper.")) return topic.split(".")[1] === "hands" ? "hands" : "keepers";
+  if (topic.startsWith("families.")) return ["offer", "began", "first", "name", "grown"].includes(topic.slice("families.".length)) ? "overview" : null;
   if (!topic.startsWith("own.")) return null;
   if (topic.startsWith("own.order")) return "order";
   if (topic.startsWith("own.knot")) return "crown";

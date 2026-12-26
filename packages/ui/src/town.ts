@@ -316,7 +316,14 @@ export type FamiliesSample =
     readonly stage: "on"; readonly children: number; readonly grown: number; readonly old: number;
     /** Grown people who look for a home of their own. */
     readonly seekers: number;
+    /** The one with a name: the names to choose from, or the name; null while there is nobody to tell of. */
+    readonly first: { readonly nameKey: TextKey | null; readonly offered: readonly TextKey[] } | null;
+    /** What the year that ended last brought; null while the town has raised its own for less than one. */
+    readonly lastYear: Readonly<Record<FamilyCountId, number>> | null;
   };
+/** The counts of a year, in the order of the year's card. */
+export const FAMILY_COUNT_IDS = ["born", "grown", "settled", "gone", "farewells"] as const;
+export type FamilyCountId = (typeof FAMILY_COUNT_IDS)[number];
 
 export interface TownOverviewSample {
   /** The most urgent first; empty when nothing presses. */

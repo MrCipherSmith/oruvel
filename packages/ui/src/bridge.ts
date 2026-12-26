@@ -432,6 +432,19 @@ export interface HouseInspector extends InspectorCommon {
   readonly needs: readonly NeedLine[] | null;
   /** The core's "missing for the next tier" answer; `tierKey` null at the top tier. */
   readonly next: { readonly tierKey: TextKey | null; readonly lines: readonly NeedLine[] } | null;
+  /** Who lives here by age, in a town that raises its own (D_families_street). */
+  readonly family?: HouseFamilySample;
+}
+
+export interface HouseFamilySample {
+  readonly children: number;
+  readonly grown: number;
+  readonly old: number;
+  /** Who of them looks for a home of their own, and the free places of the whole town. */
+  readonly seekers: number;
+  readonly places: number;
+  /** The one thing the steward can do for more births here, as a sentence; null when there is nothing. */
+  readonly holdKey: TextKey | null;
 }
 
 export interface BuildingInspector extends InspectorCommon {

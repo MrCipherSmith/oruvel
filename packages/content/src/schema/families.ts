@@ -33,6 +33,13 @@ export interface FamiliesDef {
   /** Percent of the hands without the rule: never below, never above. */
   readonly handsLow: number;
   readonly handsHigh: number;
+  /** Text keys of the names for the first child born in a town. Saves keep a place in this list: names are only added at its end. */
+  readonly firstNames: readonly string[];
+  /** Turns of the year the steward has to choose one of them. */
+  readonly nameWaitYears: number;
+  /** The cord at the hall: a new length after so many years, and the most there are. */
+  readonly cordYears: number;
+  readonly cordLengths: number;
   /** Ages of the families who come by the road, taken by turns; each as long as a family is large. */
   readonly newcomers: readonly (readonly number[])[];
   /** The people of a standing town that takes the rule on, in a hundred, and the years the old are spread over. */

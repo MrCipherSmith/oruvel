@@ -48,6 +48,8 @@ export interface StreetLifeDef {
   readonly laneFrom: number;
   readonly laneTo: number;
   readonly weights: { readonly usual: StreetWeights; readonly field: StreetWeights };
+  /** The old, in a town that counts ages: their pace, and what they go out for. */
+  readonly old: { readonly ticksPerTile: number; readonly weights: { readonly garden: number; readonly visit: number; readonly talk: number } };
 }
 
 function weightsOf(value: unknown, path: string): StreetWeights {
@@ -64,7 +66,7 @@ export function compileStreetLife(value: unknown): StreetLifeDef {
   rejectUnknownKeys(doc, path, [
     "_note", "figureHeights", "figuresMax", "townspeopleMax", "townspeopleUntil", "sharePercent", "childPercent", "atHomePercent", "headclothPercent", "outingTicks",
     "childOutingTicks", "homeTicks", "ticksPerTile", "childTicksPerTile", "reachTiles", "fireDistance", "waitTicks",
-    "talkPlaces", "talkTilePercent", "reaping", "standersPerTile", "talkersPerTile", "standApart", "laneFrom", "laneTo", "weights",
+    "talkPlaces", "talkTilePercent", "reaping", "standersPerTile", "talkersPerTile", "standApart", "laneFrom", "laneTo", "weights", "old",
   ]);
   const int = (key: string, min: number, max: number): number => asInt(doc[key], `${path}.${key}`, min, max);
   const figureHeights = asArray(doc["figureHeights"], `${path}.figureHeights`, 1).map((entry, i) => {
@@ -83,6 +85,11 @@ export function compileStreetLife(value: unknown): StreetLifeDef {
   rejectUnknownKeys(reaping, `${path}.reaping`, ["standBefore", "reachTiles", "peopleMax", "giveWayPercent"]);
   const weights = asObject(doc["weights"], `${path}.weights`);
   rejectUnknownKeys(weights, `${path}.weights`, ["usual", "field"]);
+  const old = asObject(doc["old"], `${path}.old`);
+  rejectUnknownKeys(old, `${path}.old`, ["ticksPerTile", "weights"]);
+  const oldWeights = asObject(old["weights"], `${path}.old.weights`);
+  rejectUnknownKeys(oldWeights, `${path}.old.weights`, ["garden", "visit", "talk"]);
+  const oldWeight = (key: "garden" | "visit" | "talk"): number => asInt(oldWeights[key], `${path}.old.weights.${key}`, 0, 1000);
   return {
     figureHeights,
     figuresMax: int("figuresMax", 0, 1000),
@@ -112,6 +119,7 @@ export function compileStreetLife(value: unknown): StreetLifeDef {
     laneFrom: laneFrom / 100,
     laneTo: int("laneTo", laneFrom, 45) / 100,
     weights: { usual: weightsOf(weights["usual"], `${path}.weights.usual`), field: weightsOf(weights["field"], `${path}.weights.field`) },
+    old: { ticksPerTile: asInt(old["ticksPerTile"], `${path}.old.ticksPerTile`, 1, 100), weights: { garden: oldWeight("garden"), visit: oldWeight("visit"), talk: oldWeight("talk") } },
   };
 }
 
