@@ -1,5 +1,5 @@
 // The signs of the Almanac: what stands beside an entry the kit has no model for, as the year,
-// the river and money. Drawn by code on a grid of 64 units that fills the picture's square, flat, in
+// the river, money and the Keepers. Drawn by code on a grid of 64 units that fills the picture's square, flat, in
 // three tones of the palette and in the oblique view of the kit's pictures, so that they stand
 // among them. No letter and no digit; each is decoration beside its entry's title.
 
@@ -139,10 +139,27 @@ function Debt() {
   );
 }
 
+/** A small shrine on its step, with a cord under the roof: the Keepers (D_keepers_page). */
+function Shrine() {
+  return (
+    <svg class={styles.sign} viewBox="0 0 64 64" aria-hidden="true" data-sign="shrine">
+      <path class={styles.earth} d="M6 45 32 58V62L6 49Z" />
+      <path class={styles.earthDark} d="M58 45 32 58V62L58 49Z" />
+      <path class={styles.ground} d="M32 32 58 45 32 58 6 45Z" />
+      <path class={styles.earth} d="M18 20 32 27V50L18 43Z" />
+      <path class={styles.earthDark} d="M46 20 32 27V50L46 43Z" />
+      <path class={styles.siltDark} d="M22 31 28 34V48L22 45Z" />
+      <path class={styles.earth} d="M14 16 32 25V29L14 20Z" />
+      <path class={styles.earthDark} d="M50 16 32 25V29L50 20Z" />
+      <path class={styles.ground} d="M32 7 50 16 32 25 14 16Z" />
+    </svg>
+  );
+}
+
 /** The sign that stands over them on the map. */
 const Guests = () => <BuildingSign kind="guests" class={styles.sign} />;
 
-const SIGNS: Readonly<Record<BookSign, () => preact.JSX.Element>> = { year: Year, place: Place, map: Valley, flood: Flood, rings: Rings, deeds: Deeds, question: Question, debt: Debt, guests: Guests };
+const SIGNS: Readonly<Record<BookSign, () => preact.JSX.Element>> = { year: Year, place: Place, map: Valley, flood: Flood, rings: Rings, deeds: Deeds, question: Question, debt: Debt, guests: Guests, shrine: Shrine };
 
 export function Sign({ sign }: { readonly sign: BookSign }) {
   const Drawn = SIGNS[sign];

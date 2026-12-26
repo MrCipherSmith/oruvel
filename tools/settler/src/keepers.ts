@@ -26,7 +26,7 @@ export const SHRINES = ["shrine_ummelu", "shrine_kesti"] as const;
  */
 export const LENTILS = "lentil_plot";
 export const JETTY = "fishing_jetty";
-const OWN_KINDS = {
+export const OWN_KINDS = {
   _note: "Test data of the settler, no rule of the game: a plot of lentils and a fishing jetty for the town with Keepers.",
   kinds: [
     {

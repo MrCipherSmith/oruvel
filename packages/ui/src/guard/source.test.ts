@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { textCatalogues } from "@rc/content";
+import { keeperTexts } from "@rc/content/keepers";
 import { describe, expect, it } from "vitest";
 
 import demoTexts from "../mock/demoTexts.json";
@@ -19,6 +20,8 @@ const shipped = Object.entries(allSources).filter(
   ([file]) => !file.endsWith(".test.ts") && !file.endsWith(".d.ts") && !file.startsWith("./"),
 );
 
+/** What the package may say: the shared texts, and those of the Keepers, which come with the first mission that has some. */
+const shippedTexts = { ...textCatalogues.ru, ...keeperTexts.ru };
 const show = (findings: readonly Finding[]): string[] => findings.map((f) => `${f.file}:${f.line} ${f.rule}: ${f.detail}`);
 const scan = (file: string, text: string): string[] => scanSource(file, text, textCatalogues.ru).map((f) => f.rule);
 
@@ -32,7 +35,7 @@ describe("interface source guard", () => {
 
   it("finds no literal text, unknown key or forbidden import in the package (UI-M4, UI-M6)", () => {
     // The mock has its own stand-in texts, which are not in the shipped catalogues.
-    const catalogueOf = (file: string) => (file.startsWith("../mock/") ? { ...textCatalogues.ru, ...demoTexts.ru } : textCatalogues.ru);
+    const catalogueOf = (file: string) => (file.startsWith("../mock/") ? { ...shippedTexts, ...demoTexts.ru } : shippedTexts);
     const findings = shipped.flatMap(([file, text]) => scanSource(file, text, catalogueOf(file)));
     expect(show(findings)).toEqual([]);
   });

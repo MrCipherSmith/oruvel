@@ -35,6 +35,7 @@ import { tierHold } from "../loop/tierHold";
 import { livedHomes } from "../loop/townStores";
 import { isFreeStep, nearestRings, wareToEarn, type Earning } from "./earnings";
 import { hallWithoutHands } from "./idleHall";
+import { shrineStep } from "./shrineStep";
 import { HALL_FROM_PEOPLE, fieldFacts, sownTooLate } from "./townSteps";
 import { visitorsSample, type KitPicture } from "./visitors";
 import { createWaiting, stepWaitsForRings, type WaitingMemory } from "./waiting";
@@ -422,7 +423,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       ? doneFold.fold(missionGuide({
           town: town(nowMs), lotReach, wellReach, harvestMonth, moveHint: !viewWasMoved, groundwaterNear: content.flood.groundwaterDistance,
           plotReach, roadByPlain: roadByPlain(nowMs), ...pressing(),
-          ...(ownWay ? { own: { content, fields: fieldFacts(town(nowMs), view.city().population, goalPeople), tooLate: sownTooLate(view, content), idleHall: hallWithoutHands(view, content), founders: foundersWaiting(), ...ringsFacts(nowMs) } } : {}),
+          ...(ownWay ? { own: { content, fields: fieldFacts(town(nowMs), view.city().population, goalPeople), tooLate: sownTooLate(view, content), idleHall: hallWithoutHands(view, content), founders: foundersWaiting(), ...ringsFacts(nowMs), shrine: shrineStep(view, content, mission) } } : {}),
           ...(view.flood.active ? { plotsOnSureGround: surePlots(nowMs) } : {}),
           ...(postAsked(town(nowMs), content.risk.markerAt) ? { fire: { risk: town(nowMs).fireRiskTop, cap: content.risk.eventAt } } : {}),
           ...(view.mission.councilGrainWaiting > 0 && content.goods[view.mission.councilGrainGood] !== undefined

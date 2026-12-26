@@ -111,6 +111,7 @@ function Card({ entry }: { readonly entry: BuildEntrySample }) {
         </span>
         {entry.maxSide === undefined ? null : <span class={styles.purpose} data-value="size">{t("ui.tray.size.most", { max: entry.maxSide })}</span>}
         <span class={styles.purpose}>{t(entry.purposeKey)}</span>
+        {entry.note === undefined ? null : <span class={styles.purpose} data-value="note">{t(entry.note.key, entry.note.params)}</span>}
         {entry.unmet.map((requirement) => (
           <span key={requirement.key} class={styles.unmet} data-unmet-key={requirement.key}>
             <WarnGlyph label={t("ui.tray.unmet.label")} />

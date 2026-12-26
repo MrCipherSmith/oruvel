@@ -62,7 +62,7 @@ export function healthHelp(view: SimView, content: ContentDb): CareLine | null {
 
 /** One part of the mood: the points it brings now, and how far it stays under its best. */
 export interface MoodPart {
-  readonly id: "unpaid" | "water" | "food" | "work" | "tax" | "wage" | "healer";
+  readonly id: "unpaid" | "water" | "food" | "work" | "tax" | "wage" | "healer" | "keepers";
   readonly points: number;
   readonly short: number;
 }
@@ -75,6 +75,8 @@ export function moodParts(view: SimView, content: ContentDb): readonly MoodPart[
     { id: "unpaid", points: city.moodUnpaid, short: -city.moodUnpaid }, { id: "water", points: city.moodWater, short: -city.moodWater }, { id: "food", points: city.moodFood, short: mood.fedBonus - city.moodFood },
     { id: "work", points: city.moodWork, short: city.workforce > 0 ? mood.employedBonus - city.moodWork : 0 }, { id: "tax", points: city.moodTax, short: -city.moodTax }, { id: "wage", points: city.moodWage, short: -city.moodWage },
     { id: "healer", points: city.moodHealer, short: mood.healedBonus - city.moodHealer },
+    // A Keeper is silent (D_keepers_page); always 0 in a town without them.
+    { id: "keepers", points: city.moodSilence, short: -city.moodSilence },
   ];
 }
 

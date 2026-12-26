@@ -31,7 +31,7 @@ export interface BookFigure {
 }
 
 /** What the interface draws beside an entry the kit has no model for (components/BookSigns.tsx). */
-export const BOOK_SIGNS = ["year", "place", "map", "flood", "rings", "deeds", "question", "debt", "guests"] as const;
+export const BOOK_SIGNS = ["year", "place", "map", "flood", "rings", "deeds", "question", "debt", "guests", "shrine"] as const;
 export type BookSign = (typeof BOOK_SIGNS)[number];
 
 export interface BookEntry {
@@ -113,7 +113,9 @@ export const TOWN_BOOK_TOPICS = {
   mood: "care.unhappy",
   guests: "treasury.guests",
 } as const;
-const ALL_TOPICS = { ...BOOK_TOPICS, ...TOWN_BOOK_TOPICS };
+/** And that of a town with Keepers (D_keepers_page). */
+export const KEEPER_BOOK_TOPICS = { keepers: "keepers.rule" } as const;
+const ALL_TOPICS = { ...BOOK_TOPICS, ...TOWN_BOOK_TOPICS, ...KEEPER_BOOK_TOPICS };
 export type BookTopic = keyof typeof ALL_TOPICS;
 export const isBookTopic = (value: string): value is BookTopic => Object.hasOwn(ALL_TOPICS, value);
 /** The entry a topic opens. */
@@ -144,6 +146,8 @@ export function heraldBookTopic(topic: string): BookTopic | null {
         : tail === "wave" || tail === "fullStore" ? "houses" : "purse";
     case "council":
       return tail === "grain" ? "food" : tail.startsWith("question") ? "question" : "treasury";
+    case "keeper":
+      return tail.startsWith("hands") ? "sectors" : "keepers";
     case "caravan":
       return "caravan";
     case "guests":
@@ -182,11 +186,16 @@ export function heraldPage(topic: string): CouncilPage | null {
   if (topic === "care.health" || topic === "care.sick" || topic === "care.worn" || topic === "care.unhappy" || topic === "left.sick" || topic === "left.unhappy") return "care";
   if (topic === "storesEmpty") return "stores";
   if (topic === "families.offer" || topic === "families.began" || topic === "families.grown") return "overview";
+  // The fields take the hands of the shrines: the order of work is on the page of hands (D_keepers_page).
+  if (topic.startsWith("keeper.")) return topic.split(".")[1] === "hands" ? "hands" : "keepers";
   if (!topic.startsWith("own.")) return null;
   if (topic.startsWith("own.order")) return "order";
   if (topic.startsWith("own.knot")) return "crown";
   return topic === "own.unpaid" || topic === "own.deficit" || topic === "own.noReckoner" || topic === "own.taxHolds" ? "treasury" : topic === "own.idle" || topic === "own.idleHall" ? "hands" : topic === "own.fields" ? "stores" : null;
 }
+
+/** The Keeper a Herald line is about ("keeper.notice.ummelu"), or null. Its words are then open on the page the line leads to. */
+export const heraldKeeper = (topic: string): string | null => (topic.startsWith("keeper.") ? (topic.split(".")[2] ?? null) : null);
 
 /** The sign over buildings that goes with a Herald line, by its topic; null for a line about something else. */
 export function heraldSign(topic: string): SignKind | null {

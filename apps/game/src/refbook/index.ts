@@ -19,6 +19,8 @@ export interface RefBookOptions {
   readonly mission: MissionSpec;
   /** What the running town was promised; a town from an older save keeps the terms it was founded on. */
   readonly terms?: () => PurseTerms;
+  /** How often in a hundred the next Reading of the running town is right. */
+  readonly readingPercent?: () => number;
   readonly picture: PictureOf;
   readonly mac: boolean;
   /** The clock: it stands while the book is open, and goes on as it went when the book closes. */
@@ -32,7 +34,7 @@ export function createRefBook(options: RefBookOptions): RefBookBridge {
   return {
     hotkey: own === undefined ? null : hotkeyCap(own, options.mac),
     hotkeyCode: own?.code ?? null,
-    book: () => buildBook({ content: options.content, mission: options.mission, picture: options.picture, keys, ...(options.terms === undefined ? {} : { terms: options.terms() }) }),
+    book: () => buildBook({ content: options.content, mission: options.mission, picture: options.picture, keys, ...(options.terms === undefined ? {} : { terms: options.terms() }), ...(options.readingPercent === undefined ? {} : { readingPercent: options.readingPercent() }) }),
     setOpen(open) {
       const { time } = options;
       if (open) {

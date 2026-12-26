@@ -60,6 +60,10 @@
 //                                   Almanac, a reload, leaving (see farGuests.ts); writes shots-out/far-guests-*.png
 //   pnpm shot --families            a won town of mission 2 that may raise its own: the card, the offer on the town's sheet, the
 //                                   yes, the ages, a reload (see families.ts); writes shots-out/families-*.png
+//   pnpm shot --keepers             a trial town with two Keepers (no mission has them yet): their page, the offering switched off
+//                                   and on, the notice, a day that ties a cord and one that loosens it, a silent Keeper, the shrine's
+//                                   panel, the preview before building; starts its own development server (see keepers.ts);
+//                                   writes shots-out/keepers-*.png
 //   pnpm shot --saves               the title, the saves screen and the menu of the game: a city is
 //                                   saved, changed, loaded, copied to a file and brought back, and
 //                                   its state hash compared each time (see saves.ts)
@@ -351,6 +355,12 @@ if (args.has("play")) {
   const problems = await runFamiliesWalk();
   for (const problem of problems) console.log(`PROBLEM ${problem}`);
   console.log(problems.length === 0 ? "families checks: PASS" : "families checks: FAIL");
+  if (problems.length > 0) process.exitCode = 1;
+} else if (args.has("keepers")) {
+  const { runKeepersWalk } = await import("./keepers.js");
+  const problems = await runKeepersWalk();
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "keepers checks: PASS" : "keepers checks: FAIL");
   if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("far-guests")) {
   const { ensureWebBuild } = await import("./browser.js");

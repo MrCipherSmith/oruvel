@@ -3,7 +3,7 @@
 Design of the next common mechanic: shrines, the yearly Reckoning, feasts, the founding vow. It arrives with
 mission 3 and every later mission uses it. The rule is PRD 7.7; section 9 and the marks **[changed]** say where this
 document departs from it and why. The owner has taken the design (`D_keepers`; section 11). Deliveries A and B of section 8 are built, with
-their numbers measured (2.10, 2.11): in the rules, the data and the read-only view; there is no page yet. The feast, the vow, the toll and
+their numbers measured (2.10, 2.11), and so is C, the page and the messages (2.12). The feast, the vow, the toll and
 Dovar and Nehiru are not built. Every number is a provisional tunable, reckoned by hand from the data of missions 1
 and 2 where 2.10 and 2.11 do not name it. Text in quotation marks is a proposal.
 
@@ -235,6 +235,23 @@ does nothing else with them, so this gain is a reckoning, not something he playe
 - **From one cord there is no way up on visits alone.** One yes holds. A town that cannot bring its offering stays where it is until it can hold a feast (D).
 - **The settler's towns are not mission 3.** Of the ten seeds one (8) runs into debt early in the way *without*, which has nothing to do with Keepers. With it the ten seeds give steady
   8% more, without it about 3%, as the five above.
+
+### 2.12 Built in delivery C
+
+The page, the shrine's panel, the preview in the tray, the notices, the guide's step and the pages of the Almanac (`D_keepers_page`). Where the built thing differs from section 5:
+
+| Section 5 | Built | Why |
+|---|---|---|
+| Three questions, with a feast to order | two questions; the feast is not mentioned anywhere | it does not exist before D, and a page must not promise it. D adds the third line, the button and the words |
+| "71 of 100 residents" | a share, "87%", with a bar | the rule compares shares over several months, so a number of heads would be true for one day only |
+| The page all year | also says since when the count runs and which month is its last | the share of today is not yet the share of the day |
+| – | "Visits are enough now, but were few in the months before" | without it a full bar beside a "no" looks like a fault |
+| – | a warning 24 days before the fields take the hands of the shrines, with the way to the order of work | 2.10: hands decide, not the round |
+| Four more lines for "tied" without an offering | not written | two yes without an offering are not possible before D |
+| "+10%, Kesti" at a plot or jetty; "Feasts" in the treasury; the vow | the first is built, with the percent of the data; the other two are not | they come with D and E |
+
+Measured by tests and not by play: the page, the core and the day say the same in all combinations of the two answers (`tests/scenarios/keepers-told.test.ts`); at most two cards for each Keeper and year.
+`pnpm shot --keepers` goes through it with real presses at 1280x800, 402x874 and 826x378, in both languages. The bound "played by hand" of section 8 is still open.
 
 ## 3. What it costs and what it brings
 

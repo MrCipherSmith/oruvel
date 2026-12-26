@@ -33,6 +33,7 @@ import type { ContentDb, TextKey } from "@rc/content";
 
 import type { Earning } from "./earnings";
 import type { IdleHall } from "./idleHall";
+import type { ShrineStep } from "./shrineStep";
 import { span, type TownFacts } from "./townFacts";
 import { TOWN_STEPS, cutOffOf, missingOf, wordsOf, type FieldFacts } from "./townSteps";
 
@@ -134,6 +135,8 @@ export interface GuideFacts {
     readonly homesHold?: { readonly key: TextKey; readonly params?: TextParams } | null;
     /** Families who came with the founding and wait for a lot; 0 or absent when none does. */
     readonly founders?: number;
+    /** The first shrine, in a town with Keepers that has one or can carry one (`shrineStep`); null while nobody should think of it. */
+    readonly shrine?: ShrineStep | null;
   };
 }
 
@@ -225,6 +228,10 @@ function steps(facts: GuideFacts): StepLine[] {
       ...(facts.fire === undefined ? { lineKey: facts.own === undefined ? "guide.step.post" : "guide.step.post.lent" } : { lineKey: "guide.step.post.risk", lineParams: { risk: facts.fire.risk, cap: facts.fire.cap } }),
     },
     ...(facts.own === undefined ? [] : ownSteps(facts.own, town)),
+    ...(facts.own?.shrine == null ? [] : [{
+      id: "shrine", nameKey: "guide.step.shrine.name", done: facts.own.shrine.done, category: "worship" as const, lineKey: "guide.step.shrine",
+      lineParams: { building: { key: facts.own.shrine.building }, keeper: { key: facts.own.shrine.keeper }, good: { key: facts.own.shrine.good }, workers: facts.own.shrine.workers },
+    }]),
   ];
 }
 
