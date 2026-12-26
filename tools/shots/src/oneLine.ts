@@ -171,9 +171,18 @@ async function walk(page: BrowserPage, name: string, window: (typeof WINDOWS)[nu
 
   // ---- A house takes fire: a line at rest, the same line with a tool in hand and over an open panel. ----
   stop = "danger";
-  await open("r1-fire");
-  if (!(await comes(`${id("news-line")}[data-pressing="yes"]`, 20_000))) fail("no line tells of the fire");
-  await pause();
+  const burning = async (): Promise<void> => {
+    await open("r1-fire");
+    if (!(await comes(`${id("news-line")}[data-pressing="yes"]`, 20_000))) fail("no line tells of the fire");
+    await pause();
+  };
+  // The line stands for its seconds of the real clock, and a busy machine takes longer for these stops: then the fire is opened anew.
+  const stillThere = async (): Promise<boolean> => {
+    if ((await count(id("news-line"))) > 0) return true;
+    await burning();
+    return false;
+  };
+  await burning();
   await lineIsLow(id("news-line"), id("news-dismiss"));
   await look();
   // A panel over the lower part of the window: the line stands on its upper edge.
@@ -188,6 +197,7 @@ async function walk(page: BrowserPage, name: string, window: (typeof WINDOWS)[nu
   await look();
   await tap(id("inspector-close"));
   stop = "danger-tool";
+  await stillThere();
   await tap(id("dock-category-water_food"));
   if ((await count(id("news-line"))) !== 1) fail("the open tray hides the fire's line");
   // One thing to build: the category gives it at once.
@@ -197,6 +207,7 @@ async function walk(page: BrowserPage, name: string, window: (typeof WINDOWS)[nu
   if ((await count(id("herald-bell"))) !== 0) fail("the bell stands beside the tool's strip");
   if ((await look()) < FREE_BUILDING) fail("too little of the map is left with a tool in hand");
   stop = "danger-card";
+  if (!(await stillThere())) await tap(id("dock-category-care"));
   await tap(id("news-open"));
   if ((await count(id("herald-card"))) !== 1) fail("a press on the line did not open its card");
   await look();
