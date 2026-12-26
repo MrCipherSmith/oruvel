@@ -19,9 +19,9 @@
       "site": {
         "resources": [],
         "terrain": [
-          "floodplain"
+          "river"
         ],
-        "distance": 1
+        "distance": 5
       },
       "plot": {
         "minSide": 3,
@@ -60,9 +60,9 @@
       "site": {
         "resources": [],
         "terrain": [
-          "floodplain"
+          "river"
         ],
-        "distance": 1
+        "distance": 5
       },
       "plot": {
         "minSide": 3,
@@ -86,5 +86,36 @@
   "walkers": [],
   "crops": [],
   "changes": {},
-  "models": {}
+  "models": {
+    "fishing_jetty": [
+      "buildings/fishing_jetty"
+    ],
+    "silt_yard": [
+      "buildings/silt_yard"
+    ],
+    "brickyard": [
+      "buildings/brickyard"
+    ],
+    "oil_press": [
+      "buildings/oil_press"
+    ],
+    "chalk_quarry": [
+      "buildings/chalk_quarry"
+    ],
+    "tutor_porch": [
+      "buildings/tutor_porch"
+    ],
+    "music_stage": [
+      "buildings/music_stage"
+    ],
+    "statue_small": [
+      "buildings/statue_small"
+    ],
+    "block_yard": [
+      "buildings/block_yard_empty",
+      "buildings/block_yard_some",
+      "buildings/block_yard_half",
+      "buildings/block_yard_full"
+    ]
+  }
 }

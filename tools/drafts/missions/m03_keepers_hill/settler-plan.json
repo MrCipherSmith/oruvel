@@ -9,11 +9,11 @@
   "stall": "food_stall",
   "post": "watch_post",
   "plot": "flood_plot",
-  "reserveFunds": 60,
+  "reserveFunds": 150,
   "commandsPerDay": 12,
   "site": {
-    "rowMin": 74,
-    "rowMax": 84,
+    "rowMin": 75,
+    "rowMax": 75,
     "plainDepth": 16,
     "plainHalfWidth": 12,
     "pointsPerPlainTile": 2,
@@ -23,7 +23,7 @@
     "roadFromEntry": false
   },
   "streets": {
-    "length": 16,
+    "length": 14,
     "civicColumns": 2,
     "offsets": [
       0,
@@ -32,13 +32,14 @@
       -12,
       12,
       -18,
-      18
+      18,
+      -24
     ]
   },
   "lots": {
     "perStep": 6,
     "max": 100,
-    "vacancyBelow": 24,
+    "vacancyBelow": 18,
     "withRings": {
       "funds": 500,
       "vacancyBelow": 56
@@ -46,10 +47,10 @@
   },
   "plots": {
     "side": 3,
-    "atStart": 3,
-    "max": 16,
+    "atStart": 5,
+    "max": 24,
     "unitsPerPlot": 95,
-    "foodPercent": 115,
+    "foodPercent": 180,
     "pointsPerRoadTile": 6,
     "shapes": [
       [
@@ -71,12 +72,10 @@
     ],
     "leastWater": 700,
     "moreRoads": [
-      13,
-      -13,
-      26,
-      -26,
-      39,
-      -39
+      12,
+      24,
+      -12,
+      18
     ],
     "moreDepth": 16
   },
@@ -134,8 +133,8 @@
     {
       "building": "goods_yard",
       "atResidents": 30,
-      "residentsEach": 2000,
-      "most": 1
+      "residentsEach": 300,
+      "most": 4
     },
     {
       "building": "healer_hut",
@@ -158,14 +157,14 @@
     {
       "building": "fishing_jetty",
       "atResidents": 230,
-      "residentsEach": 200,
-      "most": 4
+      "residentsEach": 250,
+      "most": 3
     },
     {
       "building": "carrier_station",
       "atResidents": 290,
-      "residentsEach": 180,
-      "most": 5
+      "residentsEach": 120,
+      "most": 7
     },
     {
       "building": "clay_pit",
@@ -188,8 +187,8 @@
     {
       "building": "statue_small",
       "atResidents": 420,
-      "residentsEach": 80,
-      "most": 12
+      "residentsEach": 60,
+      "most": 16
     },
     {
       "building": "lentil_plot",
@@ -244,7 +243,7 @@
     "garden": "garden_bed",
     "paved": "road_paved",
     "atResidents": 300,
-    "homes": 20,
+    "homes": 40,
     "keepForPaving": 400,
     "pavedTiles": 40
   },
