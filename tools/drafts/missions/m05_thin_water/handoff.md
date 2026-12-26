@@ -25,7 +25,8 @@
 ## Not done, or only assumed
 
 - **Nobody has played it by hand.** All tables are the scripted settler's. The minutes in `design.md` are estimates from the calendar, not a clock.
-- The turn itself could not be played, only two Meagre floods set by hand with full trade. What the halved quota does is a sum on paper.
+- **The turn is too soft on today's rules.** Two Meagre floods set by hand cost no style more than a few people (`playtest.md`, 1); the announced pair with the halved quota could not be played at all. What the halved quota does is a sum on paper.
+- **The trader and the planter do not get through alone** within 20 years in the trial (`reasons.md`, 7): the planter lacks a second granary, the trader cannot sell, because the scripted settler does not.
 - With one silt yard a back pocket gives 24 to 34 silt in a Meagre year, the sum of PRD 8.10 G7 counts on 48 (`reasons.md`, 4).
 - After the goals the settler's towns age badly: between year 17 and 20 eight of ten shrink to clay huts, because more workplaces than hands leave the reed cutters' camps empty and the baskets stop (`reasons.md`, 10). It is the settler's order of sectors, but the town should be watched there once a person plays it.
 - **Buildings that fall in are the quiet danger of this mission.** Wear brings down a reed camp or the hall in years 4 to 6, exactly when the purse is thin; without baskets or tax the town slides into debt. The way back exists (the hall, the camp, the weaver and the yard may be built and raised on debt, and raising costs half), but the scripted settler did not always take it. The guide names the mender's yard before year 4 (step 5).

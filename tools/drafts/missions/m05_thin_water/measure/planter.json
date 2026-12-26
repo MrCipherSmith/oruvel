@@ -1,15 +1,18 @@
 {
-  "_note": "The one who plants: groves from 120 people on, one for every 90, and floors; buys no grain.",
+  "_note": "The one who plants: groves from 200 people on, one for every 110, and floors early; buys no grain.",
   "lines": {
     "date_grove": {
-      "atResidents": 120,
-      "residentsEach": 90,
-      "most": 12
+      "atResidents": 200,
+      "residentsEach": 110,
+      "most": 10
     },
     "drying_floor": {
-      "atResidents": 400,
-      "residentsEach": 350
+      "atResidents": 500,
+      "residentsEach": 450
     }
   },
-  "trade": "off"
+  "trade": "off",
+  "services": {
+    "granaryResidentsEach": 280
+  }
 }
