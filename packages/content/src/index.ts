@@ -17,7 +17,8 @@ export { compileContent, contentTextKeys, missingTextKeys } from "./compile";
 export { closureLines } from "./closure";
 export type { ClosureLine } from "./closure";
 export { loadBaseContent, rawBaseContent, textCatalogues } from "./base";
-export { loadContentFor } from "./forMission";
+export { loadContentFor, loadContentOfSave } from "./forMission";
+export { MISSIONS, type MissionEntry } from "./missions";
 export {
   FIGURE_CARRIES, FIGURE_CUTS, FIGURE_GAITS, FIGURE_HATS, FIGURE_THINGS, compileFigures, loadFigures, rawFigures,
   type FigureBuild, type FigureCarry, type FigureCut, type FigureCutDef, type FigureDress, type FigureGait, type FigureGaitName, type FigureHat, type FigureShape, type FigureKind, type FigureMeasures,
@@ -31,6 +32,7 @@ export {
   SIGN_FORMS, SIGN_KINDS, SIGN_PICTURES, compileSignPictures, loadSignPictures, rawSignPictures, triangulate,
   type SignForm, type SignKind, type SignPicture, type SignPictureKind, type SignPicturesDef, type SignShape,
 } from "./signPictures";
+export { compileBuildingModels, loadBuildingModels, rawBuildingModels, type BuildingModelDef, type BuildingModelsDef } from "./buildingModels";
 export { compileViewSigns, loadViewSigns, rawViewSigns } from "./viewSigns";
 export type { ViewSignsDef } from "./viewSigns";
 export { FIRE_CURVES, compileTroubleLook, loadTroubleLook, rawTroubleLook } from "./troubleLook";

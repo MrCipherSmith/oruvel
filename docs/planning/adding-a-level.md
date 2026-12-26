@@ -1,7 +1,7 @@
 # What it takes to add a level
 
-State of the code at `45b3e56` (26 December 2026), read from imports, code and history, not from the planning documents. Nothing was
-changed or run for it: no test, no build. What is only read and not tried is listed at the end. Paths of the game's source
+Sections 1 to 10 describe the code at `45b3e56` (26 December 2026), read from imports, code and history, not from the planning documents, before
+anything was changed. **What has been built since is in section 11.** What was only read and not tried is listed in section 10. Paths of the game's source
 are shortened: `game/` is `apps/game/src/`, `core/` is `packages/sim-core/src/`, `content/` is `packages/content/`.
 
 ## Summary
@@ -252,3 +252,27 @@ replay and a save fixture. About ten new files and one line of code.
 - File counts for (a) to (e) are counted from the code and from the places mission 2's kinds are named, not from doing it. Counts for (f) are exact.
 - Sizes of the steps are estimates.
 - Speed was not looked at: more kinds and larger maps (up to 160x160) may cost time in the core and the picture.
+
+## 11. What is built
+
+**Steps 1 and 4** (branch `feat/level-is-a-folder`). No rule, text, save or picture changed.
+
+- **One list:** `packages/content/src/missions.ts`, one line per mission. The game's list, the data set, the map and the shipped models follow it. The
+  map is found by the mission's folder; `mission2Files.ts` is gone.
+- **An unknown mission is refused.** `loadContentFor` rejects an id that is not in the list, and a mission without a map does not open. **A kept town is another
+  matter:** `loadContentOfSave` tries a town whose mission is in no list (a sandbox city, one of the first builds, one of a newer build) with data set 1, as before,
+  and the core opens or refuses it. The game does the same on its own path (`saves/revive.ts`), which was not touched.
+- **The first download** leaves out every file whose name begins with `mission` and a number. The build gives that name to whatever lies in a later mission's folder, and stops
+  if something of a later mission lies in a file with another name (`apps/game/build/laterMissions.ts`).
+- **The models** are a document, `packages/content/data/building-models.json`, in the short form a draft's `own.json` has. The drafts lay theirs over it.
+- **A made-up third level** goes through the list in `tests/missions.test.ts` (a few seconds): a small real build shows its files named and left out, and the build
+  stopping when its map or its data is imported too early; its new building is missed without a model and enters the shipped list with one. A folder that is not in the list,
+  or an entry without a folder, fails too.
+
+| First download, before and after | Before | After |
+|---|---|---|
+| Files | 232 | 232, the same names |
+| Bytes | 6,022,963 | 6,025,840 (+0.05 %, the note and reader of the models document) |
+
+Both golden replays, their content versions and all save fixtures are unchanged, and the settler's budget table is the same line by line. The build was
+opened in a browser on both missions, and one of the drafts through its own frame.

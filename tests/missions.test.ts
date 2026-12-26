@@ -1,0 +1,113 @@
+// The list of missions (packages/content/src/missions.ts) and what follows it. A made-up third
+// level is put through it: the two things that nobody would notice on the page, its files in the
+// first download and models that are not shipped, must stop a check or a build.
+import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+
+import { build } from "vite";
+import { afterAll, describe, expect, it } from "vitest";
+
+import { LATER_MISSION_FILE, laterMissionNames, laterMissionOf, laterMissionsApart } from "../apps/game/build/laterMissions.js";
+import { MISSIONS, compileContent, loadBaseContent, loadBuildingModels, loadContentFor, loadContentOfSave, type ContentDb } from "../packages/content/src/index.js";
+import { loadMission2Content, rawMission2Content } from "../packages/content/src/mission2.js";
+import { withoutModel } from "../packages/render-babylon/src/game/modelTable.js";
+import { shippedModels } from "./shippedModels.js";
+
+type Json = Record<string, unknown>;
+
+describe("the list of missions", () => {
+  it("has every mission folder of the content, and no other", () => {
+    const folders = readdirSync(new URL("../packages/content/data/missions", import.meta.url)).sort();
+    expect(MISSIONS.map(({ id }) => id)).toEqual(folders);
+    for (const [index, id] of folders.entries()) expect(id).toMatch(new RegExp(`^m${String(index + 1).padStart(2, "0")}_[a-z0-9_]+$`));
+  });
+
+  it("gives every mission a content that holds it, a new one each time", async () => {
+    for (const { id } of MISSIONS) {
+      const content = await loadContentFor(id);
+      expect(content.missions.map((mission) => mission.id)).toEqual([id]);
+      expect(await loadContentFor(id)).not.toBe(content);
+    }
+  });
+
+  it("refuses a mission it does not have, and opens a kept town without a mission on data set 1", async () => {
+    for (const id of ["m03_left_out", "m0_sandbox", ""]) {
+      await expect(loadContentFor(id)).rejects.toThrow("missions.ts");
+      expect((await loadContentOfSave(id)).dataVersion).toBe(loadBaseContent().dataVersion);
+    }
+    for (const { id } of MISSIONS) expect((await loadContentOfSave(id)).missions[0]?.id).toBe(id);
+  });
+});
+
+describe("the models of a new level", () => {
+  /** Mission 2's data with a further workshop, in a mission of its own. */
+  const third = (): ContentDb => {
+    const [set1, set2] = rawMission2Content.buildingRules as readonly Json[];
+    const kiln = (set2?.["kinds"] as Json[]).find((kind) => kind["id"] === "kiln");
+    const mission = rawMission2Content.missions[0] as Json;
+    return compileContent({
+      ...rawMission2Content,
+      buildingRules: [set1, { ...set2, kinds: [...(set2?.["kinds"] as Json[]), { ...kiln, id: "oil_press" }] }],
+      missions: [{ ...mission, id: "m03_made_up", order: 3, allowedBuildings: [...(mission["allowedBuildings"] as string[]), "oil_press"] }],
+    });
+  };
+
+  it("are missed when it has a building without one, and shipped apart from the first download when it has", () => {
+    const contents = [loadBaseContent(), loadMission2Content(), third()];
+    expect(withoutModel(third())).toEqual(["oil_press"]);
+    const models = { ...loadBuildingModels(), oil_press: { stages: ["buildings/oil_press"], perTile: false } };
+    expect(withoutModel(third(), models)).toEqual([]);
+    // tests/shipped-models.test.ts holds the build's lists to these: they are out of date until the model is in them.
+    const before = shippedModels(contents.slice(0, 2), models);
+    expect(shippedModels(contents, models)).toEqual({ first: before.first, later: [...before.later, "buildings/oil_press"].sort() });
+  });
+});
+
+describe("the files of a new level in a build", () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "rc-level-")));
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+  const write = (path: string, data: string | Uint8Array): void => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), data);
+  };
+  const MAPS = "../../../packages/content/data/missions";
+  for (const id of ["m01_first", "m02_second", "m03_made_up"]) {
+    write(`packages/content/data/missions/${id}/map.json`, JSON.stringify({ map: id }));
+    // Larger than what a build writes into the code itself, as every map's layers are.
+    write(`packages/content/data/missions/${id}/layers.bin`, new TextEncoder().encode(id.repeat(1000)));
+    write(`packages/content/data/missions/${id}/mission.json`, JSON.stringify({ id }));
+  }
+  write("packages/content/src/mission3.ts", 'import mission from "../data/missions/m03_made_up/mission.json"; export const data = mission;');
+  // As game/mission.ts and the list of missions fetch them.
+  const PAGE = `import first from "${MAPS}/m01_first/map.json?raw"; import firstLayers from "${MAPS}/m01_first/layers.bin?url";
+const maps = import.meta.glob(["${MAPS}/*/map.json", "!**/m01_first/**"], { query: "?raw", import: "default" });
+const layers = import.meta.glob(["${MAPS}/*/layers.bin", "!**/m01_first/**"], { query: "?url", import: "default", eager: true });
+console.log(first, firstLayers, maps, layers);`;
+  const built = async (page: string): Promise<string[]> => {
+    write("apps/game/src/main.ts", page);
+    const result = await build({
+      root, configFile: false, logLevel: "silent", publicDir: false, plugins: [laterMissionsApart()],
+      build: { write: false, rollupOptions: { input: join(root, "apps/game/src/main.ts"), output: laterMissionNames } },
+    });
+    if (!("output" in result)) throw new Error("expected one build");
+    return result.output.map(({ fileName }) => fileName.replace(/-[\w-]{8}(?=\.\w+$)/, "")).sort();
+  };
+
+  it("carry its number, so that the first download leaves them out", async () => {
+    const names = await built(`${PAGE} console.log(import("../../../packages/content/src/mission3"));`);
+    expect(names).toEqual(["assets/layers.bin", "assets/main.js", "assets/mission2-layers.bin", "assets/mission2-map.js", "assets/mission3-layers.bin", "assets/mission3-map.js", "assets/mission3.js"]);
+    for (const name of names.filter((one) => one.includes("mission"))) expect(`https://a.example/${name}`).toMatch(LATER_MISSION_FILE);
+  });
+
+  it("stop the build when its map or its data slips into the first download", async () => {
+    await expect(built(`${PAGE} import early from "${MAPS}/m03_made_up/map.json?raw"; console.log(early);`)).rejects.toThrow(/first download[^]*m03_made_up\/map\.json/);
+    await expect(built(`${PAGE} import { data } from "../../../packages/content/src/mission3"; console.log(data);`)).rejects.toThrow(/first download[^]*m03_made_up\/mission\.json/);
+  });
+
+  it("are told by their folder alone, to the last mission there may be", () => {
+    expect(["m01_a", "m02_a", "m12_long_name"].map((id) => laterMissionOf(`/x/packages/content/data/missions/${id}/layers.bin?url`))).toEqual([null, 2, 12]);
+    expect(laterMissionOf("/x/packages/content/src/mission2.ts")).toBe(2);
+    expect(laterMissionOf("/x/packages/content/data/goods/core.json")).toBeNull();
+  });
+});

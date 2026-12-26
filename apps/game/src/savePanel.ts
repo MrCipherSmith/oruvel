@@ -7,7 +7,7 @@
 // As in the game shell, the city is autosaved when the page is hidden or left
 // (`visibilitychange`, `pagehide`) if it changed since the last save.
 
-import { loadBaseContent, loadContentFor, type ContentDb } from "@rc/content";
+import { loadBaseContent, loadContentOfSave, type ContentDb } from "@rc/content";
 import {
   AUTOSAVE_RING_SIZE,
   SAVE_FILE_EXTENSION,
@@ -151,7 +151,7 @@ export function mountSavePanel(root: HTMLElement): SavePanel {
   // revived without waiting, so the data it needs is fetched before (`fetchContentOf`).
   const contents = new Map<string, ContentDb>();
   const fetchContentOf = async (missionId: string): Promise<void> => {
-    if (!contents.has(missionId)) contents.set(missionId, await loadContentFor(missionId));
+    if (!contents.has(missionId)) contents.set(missionId, await loadContentOfSave(missionId));
   };
   const fetchContentOfSlots = async (wanted: (slot: SlotInfo) => boolean): Promise<void> => {
     const index = await service.list();

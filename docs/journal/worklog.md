@@ -470,3 +470,6 @@ This repository starts from one commit, so the earlier steps are listed here onc
   texts and hashes are the same. Found by looking: the coat of pockets read as chequered cloth, the sapling's foot was inside the granary's platform,
   and the disc on its stick faced the ground. All three are mended.
 - What it takes to add a level is written down (`docs/planning/adding-a-level.md`, `D_level_is_a_folder`): the core is common, the wiring is for two missions, about 27 files for a third. Its first five steps begin on `feat/level-is-a-folder`.
+- Steps 1 and 4 of it are built: one list of missions (`packages/content/src/missions.ts`) that the game, the data, the maps, the build and the shipped
+  models follow, and the models of buildings as data. An unknown mission is refused; a kept town of one is opened as before. A made-up third level in
+  `tests/missions.test.ts` proves that its files in the first download, or a building without a model, stop the check.

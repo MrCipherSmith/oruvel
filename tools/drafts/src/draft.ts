@@ -29,7 +29,7 @@ export interface OwnKinds {
   readonly crops?: readonly Json[];
   /** Fields of a kind that is there already, by its id: laid over it, top level only. */
   readonly changes?: Readonly<Record<string, Json>>;
-  /** Built models by building id, as `buildings/<recipe>` (`packages/render-babylon/src/game/modelTable.ts`). Without one a building is a plain box. */
+  /** Built models by building id, as `buildings/<recipe>` (`packages/content/data/building-models.json`). Without one a building is a plain box. */
   readonly models?: Readonly<Record<string, readonly string[]>>;
   /** Lines of the closure table that this mission is meant to miss, by their id, with the reason: `{"A7": "half the food is bought"}`. */
   readonly accepted?: Readonly<Record<string, string>>;
@@ -91,6 +91,7 @@ export function overlayOf(draft: Draft): Overlay {
   const set2 = readJson(resolve(DATA, "buildings/set-2.json"));
   const walkers = readJson(resolve(DATA, "walkers/set-2.json"));
   const housing = readJson(resolve(DATA, "housing-tiers.json"));
+  const models = readJson(resolve(DATA, "building-models.json"));
   const { own } = draft;
   const plots = (set1["kinds"] as Json[]).map((kind): Json => {
     const plot = kind["plot"] as Json | undefined;
@@ -106,6 +107,7 @@ export function overlayOf(draft: Draft): Overlay {
     // The core has no Keepers yet and never meets this need, so no house would pass tier 4: a draft leaves it out.
     "data/housing-tiers.json": { ...housing, tiers: (housing["tiers"] as Json[]).map((tier) => ({ ...tier, worship: 0 })) },
     [`data/missions/${STAND_IN}/mission.json`]: { ...draft.mission, id: STAND_IN, order: 2 },
+    "data/building-models.json": { ...models, models: { ...(models["models"] as Json), ...own.models } },
     "text/ru.json": { ...textCatalogues.ru, ...standInText(draft, "ru") },
     "text/en.json": { ...textCatalogues.en, ...standInText(draft, "en") },
   };

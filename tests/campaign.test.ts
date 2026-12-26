@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CAMPAIGN, FIRST_MISSION, SECOND_MISSION, TOWNS_META, WON_META, missionAfter, missionNames, noteTown, noteWin, offeredMissions, readTown, readWon, townNoteOf } from "../apps/game/src/campaign.js";
-import { loadContentFor, textCatalogues } from "../packages/content/src/index.js";
+import { MISSIONS, loadContentFor, textCatalogues } from "../packages/content/src/index.js";
 import { createMemoryStorage } from "../packages/save/src/index.js";
 
 describe("the campaign's missions", () => {
@@ -28,8 +28,9 @@ describe("the campaign's missions", () => {
   });
 
   it("follow one another, and the last has none after it", () => {
-    expect(missionAfter(FIRST_MISSION)?.id).toBe(SECOND_MISSION);
-    expect(missionAfter(SECOND_MISSION)).toBeNull();
+    const ids = MISSIONS.map(({ id }) => id);
+    expect(ids.slice(0, 2)).toEqual([FIRST_MISSION, SECOND_MISSION]);
+    expect(ids.map((id) => missionAfter(id)?.id ?? null)).toEqual([...ids.slice(1), null]);
   });
 });
 
@@ -41,8 +42,8 @@ describe("a won mission", () => {
     await noteWin(storage, FIRST_MISSION);
     expect(await readWon(storage)).toEqual([FIRST_MISSION]);
     expect(offeredMissions(await readWon(storage)).map((mission) => mission.id)).toEqual([SECOND_MISSION]);
-    await noteWin(storage, SECOND_MISSION);
-    expect(offeredMissions(await readWon(storage)).map((mission) => mission.id)).toEqual([SECOND_MISSION]);
+    for (const { id } of MISSIONS) await noteWin(storage, id);
+    expect(offeredMissions(await readWon(storage)).map((mission) => mission.id)).toEqual(MISSIONS.slice(1).map(({ id }) => id));
   });
 
   it("is not made up from anything else the store holds", async () => {

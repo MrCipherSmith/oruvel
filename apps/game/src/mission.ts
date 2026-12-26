@@ -9,7 +9,25 @@ import { createSim, type Sim } from "@rc/sim-core";
 
 import layersUrl from "../../../packages/content/data/missions/m01_first_furrow/layers.bin?url";
 import mapText from "../../../packages/content/data/missions/m01_first_furrow/map.json?raw";
-import { SECOND_MISSION, knownMission } from "./campaign";
+import { FIRST_MISSION, knownMission } from "./campaign";
+
+/**
+ * The maps of the later missions, by folder. The text is a file of its own for each, fetched when
+ * the mission is opened; of the layers only the address is here. The build names both files after
+ * their mission and keeps them out of the first download (build/laterMissions.ts).
+ */
+const LATER_MAPS = import.meta.glob<string>(["../../../packages/content/data/missions/*/map.json", "!**/m01_first_furrow/**"], { query: "?raw", import: "default" });
+const LATER_LAYERS = import.meta.glob<string>(["../../../packages/content/data/missions/*/layers.bin", "!**/m01_first_furrow/**"], { query: "?url", import: "default", eager: true });
+
+/** The map's files of a mission. One without a map of its own is refused: it must not be played on another's. */
+async function mapOf(id: string): Promise<{ readonly layersUrl: string; readonly mapText: string }> {
+  if (id === FIRST_MISSION) return { layersUrl, mapText };
+  const folder = `../../../packages/content/data/missions/${id}`;
+  const text = LATER_MAPS[`${folder}/map.json`];
+  const layers = LATER_LAYERS[`${folder}/layers.bin`];
+  if (text === undefined || layers === undefined) throw new Error("the build has no map of this mission");
+  return { layersUrl: layers, mapText: await text() };
+}
 
 export interface LoadedMission {
   readonly content: ContentDb;
@@ -27,7 +45,7 @@ interface MissionFiles {
 
 async function filesOf(id: string): Promise<MissionFiles> {
   try {
-    const [base, map] = await Promise.all([loadContentFor(id), id === SECOND_MISSION ? import("./mission2Files") : { layersUrl, mapText }]);
+    const [base, map] = await Promise.all([loadContentFor(id), mapOf(id)]);
     const response = await fetch(map.layersUrl);
     if (!response.ok) throw new Error(`map layers: HTTP ${String(response.status)}`);
     return { base, mapText: map.mapText, layers: new Uint8Array(await response.arrayBuffer()) };
