@@ -124,7 +124,7 @@ These are recorded here until the pull request of each line adds its entry.
 
 ## Waiting for the owner
 
-- Mission 3: whether 900 residents stay the goal after two people have played it, and the common names «Дом артелей», «Памятный камень», «Скупой год».
+- Mission 3: whether 900 residents stay the goal after two people have played it.
 - Goods, taken one way for now: the Russian name of the silt yard, the price of name cords
   (75), and about three more sessions of work in the later milestones that the roadmap's sums
   do not count yet (risk R-21).

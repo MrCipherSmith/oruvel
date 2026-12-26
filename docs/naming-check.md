@@ -429,7 +429,7 @@ kept as written at the first pass. Items 7 to 11 are open.
 | building | Sanctuary | Обитель | generic, no check needed |  |  |
 | building | Steward's Hall | Палата управителя | weak collision | A descriptive name used for historic dining halls of US colleges: [Steward's Hall (Davidson College)](https://digitalprojects.davidson.edu/omeka/s/college-archives-davidson-encyclopedia/page/stewards-hall). | Acceptable. |
 | building | Reckoner's office | Счётная изба | generic, no check needed |  |  |
-| building | Works lodge | Дом артелей | clear (English) | No exact match in the results. Only an unrelated board game called "Lodge" came back. | Mission 3 says «Дом артелей» where the list had «Дом работ»: common words, the Russian form not searched again. Waits for round 2 (M3-31). |
+| building | Works lodge | Дом артелей | clear (English) | No exact match in the results. Only an unrelated board game called "Lodge" came back. | Mission 3 says «Дом артелей» where the list had «Дом работ»: common words, chosen by the owner (`D_mission_3_names`), the Russian form not searched again. Waits for round 2 (M3-31). |
 | building | Garden bed | Цветник | generic, no check needed |  |  |
 | building | Palm row | Пальмовый ряд | generic, no check needed |  |  |
 | building | Plaza | Площадь | generic, no check needed |  |  |

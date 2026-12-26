@@ -1358,3 +1358,5 @@
   - **What selling everything does.** A town that sells past every warning, seeds 1 to 20: 18 won where 20 had won, none lost, median day 1,466 against 1,418, 126 months in debt against 282, 6,220 rings from caravans against 1,216. An earlier try with purses up to 400 brought 8,720 rings and only 13 of 20 won. Therefore 300.
   - **Beside mission 4.** No second system: routes with quotas and buildings (`D_trade_routes`) stay with missions that have partners. This is a caravan that comes by itself, by the rule of mission 1.
   - **Not verified.** No person has played it; no real phone; no voice for the new lines. The pictures and the words of Imrel's caravan in mission 2 were checked in a browser (`pnpm shot --own-caravan`).
+- **D_mission_3_names** (2026-12-26): the owner chose the common words of mission 3, and the game has them already: «Дом артелей» (set aside: «Дом работ», «Артельный двор»), «Памятный камень» («Узловой камень», «Стоячий камень»)
+  and «Скупой год» («Тощий год», «Маловодный год»). No text changes. This closes the line "Names" of `D_mission_3`; the search for collisions stays with naming round 2 (M3-31).
