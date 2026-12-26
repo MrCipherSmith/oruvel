@@ -23,8 +23,8 @@
     "roadFromEntry": false
   },
   "streets": {
-    "length": 14,
-    "civicColumns": 2,
+    "length": 15,
+    "civicColumns": 3,
     "offsets": [
       0,
       5,
@@ -51,7 +51,7 @@
     "atStart": 3,
     "max": 26,
     "unitsPerPlot": 67,
-    "foodPercent": 78,
+    "foodPercent": 92,
     "pointsPerRoadTile": 6,
     "shapes": [
       [

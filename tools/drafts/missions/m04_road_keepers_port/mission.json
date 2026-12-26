@@ -166,7 +166,7 @@
     {
       "kind": "housing_tier",
       "tier": "painted_house",
-      "residents": 200
+      "residents": 150
     },
     {
       "kind": "strand",
@@ -177,24 +177,24 @@
   "yearLimit": null,
   "referencePlan": {
     "housing": {
-      "lots": 61,
+      "lots": 58,
       "tier": "courtyard_house",
       "better": {
-        "lots": 16,
+        "lots": 12,
         "tier": "painted_house"
       }
     },
     "plots": [
       {
         "building": "flood_plot",
-        "count": 13,
+        "count": 12,
         "w": 4,
         "h": 4,
         "crop": "barley"
       },
       {
         "building": "lentil_plot",
-        "count": 4,
+        "count": 3,
         "w": 4,
         "h": 4,
         "crop": "lentils"
@@ -218,7 +218,7 @@
       },
       {
         "building": "trading_court",
-        "count": 3
+        "count": 2
       },
       {
         "building": "watch_post",
@@ -262,7 +262,7 @@
       },
       {
         "building": "tutor_porch",
-        "count": 3
+        "count": 2
       },
       {
         "building": "goods_yard",
