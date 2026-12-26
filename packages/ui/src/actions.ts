@@ -329,6 +329,16 @@ export function inspectorAction(action: InspectorActionId): void {
   if (selection !== null) bridge?.inspectorAction?.(selection, action);
 }
 
+/** The panel of a goods yard: the most it keeps of a good, null for no limit. */
+export function setStoreLimit(good: string, limit: number | null): void {
+  const selection = store.selection.value;
+  if (selection !== null) bridge?.setStoreLimit?.(selection, good, limit);
+}
+export function copyStoreLimits(): void {
+  const selection = store.selection.value;
+  if (selection !== null) bridge?.copyStoreLimits?.(selection);
+}
+
 /** Follows a "show me" link: selects the thing, looks at the place, opens a page of the town's sheet, or asks for the lens. */
 export function showMe(target: ShowMeTarget): void {
   if ("select" in target) {

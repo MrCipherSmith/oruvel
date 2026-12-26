@@ -46,6 +46,7 @@ import { buildingFacing, headingOf } from "@rc/render-babylon/facing";
 
 import { createFloodOutlook, type FloodLine } from "../guide/floodOutlook";
 import { createGroundwater, waterReach } from "../guide/townFacts";
+import { copyPolicies, goodPolicyCommand } from "../loop/storeLimits";
 import { roundOf } from "../refbook/watchFacts";
 import type { Tile } from "../input/viewPort";
 import { createDemolishCount } from "./clearing";
@@ -197,7 +198,7 @@ export function createSimToolCommands(): ToolCommands {
 /** The part of the loop the tools use. */
 export interface ToolLoop {
   enqueue(command: Command): { readonly ticket: number };
-  onCommandResults(listener: (results: readonly ToolCommandResult[]) => void): () => void;
+  onCommandResults(listener: (results: readonly (ToolCommandResult & { readonly command: Command | null })[]) => void): () => void;
   /** Every batch of events; a loop that passes none is taken to say "something changed". */
   onEvents(listener: (events?: readonly { readonly kind: string }[]) => void): () => void;
 }
@@ -210,6 +211,8 @@ export interface ToolBridge {
     answerConfirm(accepted: boolean): void;
     select(selection: SelectionRef | null): void;
     inspectorAction(selection: SelectionRef, action: InspectorActionId): void;
+    setStoreLimit(selection: SelectionRef, good: string, limit: number | null): void;
+    copyStoreLimits(selection: SelectionRef): void;
     turnTool(): void;
   }): void;
   setTool(choice: ToolChoice | null): void;
@@ -640,9 +643,22 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       // One tile of the footprint is enough: the command removes every building it touches.
       controller.demolishArea({ x, y, w: 1, h: 1 });
     },
+    setStoreLimit(selection, good, limit) {
+      const slot = selection.kind === "building" ? view.buildings.slotOf(selection.id) : -1;
+      if (slot >= 0) loop.enqueue(goodPolicyCommand(view, slot, good, limit === null ? { policy: "take", limit: 0 } : { policy: "limit", limit }));
+    },
+    copyStoreLimits(selection) {
+      const slot = selection.kind === "building" ? view.buildings.slotOf(selection.id) : -1;
+      if (slot >= 0) for (const command of copyPolicies(view, content, slot)) loop.enqueue(command);
+    },
   });
   const stops = [
-    loop.onCommandResults((results) => controller.commandResults(results)),
+    loop.onCommandResults((results) => {
+      controller.commandResults(results);
+      // What a store was told and does not do is said like any other refusal (FR-UI-04).
+      const refused = results.find((result) => result.rejection !== null && result.command?.kind === "setGoodPolicy");
+      if (refused?.rejection) sink.refuse(refused.rejection.reason, { x: refused.rejection.x, y: refused.rejection.y });
+    }),
     // The town changed: what the ghost says may no longer be true.
     loop.onEvents((events) => {
       controller.refresh();

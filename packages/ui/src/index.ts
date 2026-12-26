@@ -15,7 +15,7 @@ export { connectTapHint } from "./actions";
 // --- the town that pays its own way (D_m2_panels): begin ---
 export { COUNCIL_PAGES } from "./town";
 export type {
-  CouncilPage, CrownSample, GoodRoomSample, HandsSample, KnotSample, KnotState, MakingSample, OrderSample, OrderShare, OrderWareSample, SectorSample, StoreSample, StrandSample, SwitchSample,
+  CouncilPage, CrownSample, GoodRoomSample, HandsSample, KnotSample, KnotState, MakingSample, OrderSample, OrderShare, OrderWareSample, SectorSample, StoreLimitRow, StoreLimitsSample, StoreSample, StrandSample, SwitchSample,
   CareSample, CareYearRow, CoverSample, HealthPartSample, TaxStepSample, TownSample, TreasurySample, WageStepSample, WaveSample,
   AdviceSample, FamiliesSample, FoodOutlookSample, GoalHoldSample, GoodRowSample, MoodReasonSample, StoresSample, TownOverviewSample, TownYearRow,
 } from "./town";

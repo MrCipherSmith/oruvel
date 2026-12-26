@@ -538,6 +538,10 @@ export interface UiBridge {
   inspect?(selection: SelectionRef): InspectorData | null;
   /** A footer action of the inspector. */
   inspectorAction?(selection: SelectionRef, action: InspectorActionId): void;
+  /** Tells a store to keep at most so many units of a good, or with null to take all it has room for (FR-STOR-02). */
+  setStoreLimit?(selection: SelectionRef, good: string, limit: number | null): void;
+  /** Gives every other store of its kind the rules of this one (FR-STOR-03). */
+  copyStoreLimits?(selection: SelectionRef): void;
   /** Follows a "show me" link that names a lens. */
   showLens?(lens: string): void;
   /** Moves the view to a tile and rings it for some seconds. */

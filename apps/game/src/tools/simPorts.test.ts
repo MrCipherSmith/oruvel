@@ -312,6 +312,30 @@ describe("tools joined to the loop and the bridge", () => {
     expect(sample().refusal?.reasonKey).toBe("reject.rebuild.nothingThere");
   });
 
+  it("a goods yard's panel sets a limit, copies it to the other yards, and says it when the core refuses", async () => {
+    const own = await loadContentFor("m02_clay_and_reed");
+    const { sim, bridge, loop, occupant, sample } = setup(createSim(own, MAP, { ...own.missions[0], id: "tools-limits", startFunds: undefined } as unknown as MissionDef, 7), () => null, own);
+    loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: [0, 4, 1, 4, 2, 4, 3, 4, 4, 4, 5, 4, 6, 4, 7, 4, 8, 4] });
+    loop.enqueue({ kind: "placeBuilding", building: "goods_yard", x: 1, y: 1 });
+    loop.enqueue({ kind: "placeBuilding", building: "goods_yard", x: 1, y: 5 });
+    const yard = { kind: "building", id: occupant(1, 1) } as const;
+    const other = { kind: "building", id: occupant(1, 5) } as const;
+    const clay = own.goods.findIndex((good) => good.id === "clay");
+    const rule = (of: typeof yard | typeof other) => sim.view.buildings.goodPolicy(sim.view.buildings.slotOf(of.id), clay);
+    bridge.setStoreLimit?.(yard, "clay", 60);
+    expect([rule(yard), rule(other)]).toEqual([{ policy: "limit", limit: 60 }, { policy: "take", limit: 0 }]);
+    expect(bridge.inspect?.(yard)).toMatchObject({ store: { limits: { others: 1, differing: 1 } } });
+    bridge.copyStoreLimits?.(yard);
+    expect(rule(other)).toEqual({ policy: "limit", limit: 60 });
+    bridge.setStoreLimit?.(yard, "clay", null);
+    expect(rule(yard)).toEqual({ policy: "take", limit: 0 });
+    bridge.sampleNow();
+    expect(sample().refusal).toBeNull();
+    bridge.setStoreLimit?.(yard, "clay", 100_000);
+    bridge.sampleNow();
+    expect(sample().refusal?.reasonKey).toBe("reject.policy.badLimit");
+  });
+
   it("turns a standing building from its panel: from the heading it is seen with, a quarter or, when it is long, a half", () => {
     const { sim, bridge, occupant, loop, sample } = setup();
     loop.enqueue({ kind: "placeRoad", road: "road_dirt", path: [1, 5, 2, 5, 3, 5, 4, 5, 5, 5, 6, 5, 7, 5, 8, 5] });

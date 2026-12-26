@@ -37,6 +37,9 @@ export interface BrowserPage {
     fill(value: string, options?: { timeout?: number }): Promise<void>;
     inputValue(options?: { timeout?: number }): Promise<string>;
     isDisabled(options?: { timeout?: number }): Promise<boolean>;
+    /** A list to choose from: takes the entry with this value. */
+    selectOption(value: string, options?: { timeout?: number }): Promise<readonly string[]>;
+    scrollIntoViewIfNeeded(options?: { timeout?: number }): Promise<void>;
     boundingBox(options?: { timeout?: number }): Promise<{ x: number; y: number; width: number; height: number } | null>;
   };
   screenshot(options?: { path?: string; clip?: { x: number; y: number; width: number; height: number }; fullPage?: boolean; timeout?: number }): Promise<Uint8Array>;

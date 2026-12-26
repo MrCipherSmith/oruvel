@@ -7,14 +7,14 @@
 // again at every sample. A value the simulation does not provide yet arrives as null and
 // is shown as a "no value" mark, never as a made-up number.
 
-import { closeInspector, inspectorAction, select, showMe } from "../actions";
+import { closeInspector, copyStoreLimits, inspectorAction, select, setStoreLimit, showMe } from "../actions";
 import type {
   BuildingInspector, FireRiskSample, HouseInspector, InspectorActionId, InspectorData, NeedLine, PlotInspector, ShowMeTarget,
   TileInspector, WalkerInspector,
 } from "../bridge";
 import * as store from "../store";
 import type { TextParam, TextParams } from "../text/format";
-import type { GoodRoomSample, MakingSample, StoreSample } from "../town";
+import type { GoodRoomSample, MakingSample, StoreLimitRow, StoreLimitsSample, StoreSample } from "../town";
 import { num, t, tp } from "../text/runtime";
 import { NO_VALUE } from "../view";
 import { Cord, type CordTone } from "./Cord";
@@ -209,7 +209,7 @@ function Store({ store: held }: { readonly store: StoreSample }) {
   return (
     <div class={styles.storeBox} data-testid="inspector-store">
       <Bar id="room" labelKey="ui.inspector.store.room" labelParams={{ units: held.units, room: held.room }} percent={held.room === 0 ? 0 : (held.units * 100) / held.room} />
-      {held.goods.length === 0 ? <p class={styles.row} data-value="stock">{t("ui.inspector.building.stockNone")}</p> : (
+      {held.limits !== undefined ? <Limits limits={held.limits} /> : held.goods.length === 0 ? <p class={styles.row} data-value="stock">{t("ui.inspector.building.stockNone")}</p> : (
         <ul class={styles.goods}>
           {held.goods.map((good) => (
             <li key={good.goodKey} class={styles.good}>
@@ -221,6 +221,48 @@ function Store({ store: held }: { readonly store: StoreSample }) {
         </ul>
       )}
     </div>
+  );
+}
+
+const NO_LIMIT = "none";
+
+/** One good of a goods yard: what lies there, and the most the yard keeps of it (FR-STOR-03). */
+function Limit({ row, choices }: { readonly row: StoreLimitRow; readonly choices: readonly number[] }) {
+  const value = row.other ?? (row.limit === null ? NO_LIMIT : String(row.limit));
+  // A limit set another way may lie between two choices: it is shown as it is.
+  const units = row.limit === null || choices.includes(row.limit) ? choices : [...choices, row.limit].sort((a, b) => a - b);
+  return (
+    <li class={styles.limit} data-good={row.good}>
+      <Picture picture={row.picture} />
+      <span class={styles.roomNumbers}>{num(row.units)}</span>
+      <span class={styles.roomName}>{t(row.goodKey)}</span>
+      <select class={`${plate.button} ${plate.lump} ${styles.limitChoice}`} data-testid={`inspector-limit-${row.good}`} aria-label={t("ui.inspector.limit.of", { good: { key: row.goodKey } })} value={value}
+        onChange={(event) => setStoreLimit(row.good, event.currentTarget.value === NO_LIMIT ? null : Number(event.currentTarget.value))}>
+        {row.other === null ? null : <option value={row.other} disabled>{t(`ui.inspector.limit.${row.other}`)}</option>}
+        <option value={NO_LIMIT}>{t("ui.inspector.limit.none")}</option>
+        {units.map((limit) => <option key={limit} value={String(limit)}>{num(limit)}</option>)}
+      </select>
+    </li>
+  );
+}
+
+/** The goods of a yard with their limits, what becomes of what lies over one, and the same rules for every other yard. */
+function Limits({ limits }: { readonly limits: StoreLimitsSample }) {
+  const over = limits.rows.some((row) => row.limit !== null && row.units > row.limit);
+  const same = limits.differing === 0;
+  return (
+    <>
+      <p class={`${styles.heading} ${styles.limitHeading}`}>{t("ui.inspector.limit.title")}</p>
+      <ul class={styles.limits}>
+        {limits.rows.map((row) => <Limit key={row.good} row={row} choices={limits.choices} />)}
+      </ul>
+      {over ? <p class={styles.noData} data-value="limit-over">{t(limits.others > 0 ? "ui.inspector.limit.over" : "ui.inspector.limit.overAlone")}</p> : null}
+      {limits.others === 0 ? null : (
+        <button type="button" class={`${plate.button} ${plate.lump} ${styles.action}`} data-testid="inspector-limits-copy" aria-disabled={same} onClick={() => { if (!same) copyStoreLimits(); }}>
+          {t(same ? "ui.inspector.limit.same" : "ui.inspector.limit.copy")}
+        </button>
+      )}
+    </>
   );
 }
 
