@@ -7,7 +7,7 @@
   "briefingKey": "mission.m05_thin_water.briefing",
   "map": {
     "id": "orrin_marsh",
-    "hash": null,
+    "hash": "ab103b49",
     "width": 128,
     "height": 128
   },
@@ -15,14 +15,14 @@
     "year": 1,
     "month": "mudfoot",
     "day": 1,
-    "funds": 800,
+    "funds": 1600,
     "councilPaysWages": false
   },
   "questions": null,
   "treasury": {
     "yearlyAllowance": 0,
     "lowFundsBelow": 150,
-    "debtLimit": -300,
+    "debtLimit": -800,
     "debtOnlyFor": [
       "well",
       "flood_plot",
@@ -36,7 +36,11 @@
       "goods_yard",
       "trading_court",
       "steward_hall",
-      "reckoner_office"
+      "reckoner_office",
+      "fishing_jetty",
+      "date_grove",
+      "drying_floor",
+      "silt_yard"
     ],
     "rescueGift": 0,
     "councilGrain": 0,
@@ -49,7 +53,7 @@
       {
         "kind": "population",
         "atLeast": 100,
-        "rings": 150
+        "rings": 200
       },
       {
         "kind": "stock",
@@ -64,10 +68,31 @@
         "rings": 200
       },
       {
+        "kind": "population",
+        "atLeast": 250,
+        "rings": 250
+      },
+      {
+        "kind": "stock",
+        "good": "all_food",
+        "atLeast": 300,
+        "rings": 250
+      },
+      {
+        "kind": "population",
+        "atLeast": 500,
+        "rings": 300
+      },
+      {
         "kind": "housing_tier",
-        "tier": "brick_cottage",
+        "tier": "courtyard_house",
         "atLeast": 150,
-        "rings": 200
+        "rings": 300
+      },
+      {
+        "kind": "population",
+        "atLeast": 900,
+        "rings": 400
       }
     ]
   },
@@ -97,6 +122,7 @@
     "palm_row",
     "fishing_jetty",
     "silt_yard",
+    "sesame_bed",
     "oil_press",
     "brickyard",
     "chalk_quarry",
@@ -147,9 +173,9 @@
       "residents": 200
     },
     {
-      "kind": "strand",
-      "strand": "hearth",
-      "atLeast": 2
+      "kind": "stock",
+      "good": "all_food",
+      "atLeast": 1500
     }
   ],
   "yearLimit": null,
@@ -245,6 +271,45 @@
       {
         "road": "road_paved",
         "tiles": 20
+      }
+    ]
+  },
+  "visitors": {
+    "_note": "stand-in",
+    "first": {
+      "year": 2,
+      "month": "sprout"
+    },
+    "months": [
+      "sprout",
+      "dust"
+    ],
+    "waitDays": 24,
+    "stayDays": 36,
+    "residents": 50,
+    "walker": "naveth_carter",
+    "purse": {
+      "first": 200,
+      "step": 100,
+      "most": 600
+    },
+    "buys": [
+      {
+        "good": "baskets",
+        "price": 6
+      },
+      {
+        "good": "pottery",
+        "price": 7
+      }
+    ],
+    "wares": [
+      {
+        "kind": "good",
+        "good": "barley",
+        "price": 6,
+        "load": 225,
+        "gift": 0
       }
     ]
   }

@@ -4,5 +4,7 @@
   "mission.m05_thin_water.briefing": "(черновик: текст пишет миссия)",
   "mission.m05_thin_water.letter": "(черновик: текст пишет миссия)",
   "mission.m05_thin_water.victory": "(черновик: текст пишет миссия)",
-  "map.orrin_marsh.name": "Орринская топь"
+  "map.orrin_marsh.name": "Орринская топь",
+  "building.sesame_bed.name": "Кунжутная грядка",
+  "building.sesame_bed.purpose": "Кунжутная грядка"
 }

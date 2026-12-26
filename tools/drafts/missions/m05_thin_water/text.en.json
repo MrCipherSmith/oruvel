@@ -4,5 +4,7 @@
   "mission.m05_thin_water.briefing": "(draft: to be written)",
   "mission.m05_thin_water.letter": "(draft: to be written)",
   "mission.m05_thin_water.victory": "(draft: to be written)",
-  "map.orrin_marsh.name": "Orrin Marsh"
+  "map.orrin_marsh.name": "Orrin Marsh",
+  "building.sesame_bed.name": "Sesame bed",
+  "building.sesame_bed.purpose": "Sesame bed"
 }

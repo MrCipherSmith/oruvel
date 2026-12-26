@@ -1,7 +1,62 @@
 {
-  "buildings": [],
+  "_note": "x",
+  "buildings": [
+    {
+      "id": "sesame_bed",
+      "nameKey": "building.sesame_bed.name",
+      "footprint": {
+        "w": 3,
+        "h": 2
+      },
+      "role": "producer",
+      "cost": 32,
+      "workers": 4,
+      "sector": "water_food",
+      "roadAccess": {
+        "rule": "adjacent"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "fireRisePerMonth": 2,
+      "site": {
+        "resources": [],
+        "terrain": [
+          "floodplain",
+          "marsh"
+        ],
+        "distance": 4
+      },
+      "producer": {
+        "recipes": [
+          {
+            "cycleDays": 5,
+            "inputs": [],
+            "output": {
+              "good": "sesame",
+              "units": 1
+            }
+          }
+        ],
+        "inputRoom": 0,
+        "outputRoom": 24,
+        "carter": "carter",
+        "carters": 1
+      }
+    }
+  ],
   "walkers": [],
   "crops": [],
-  "changes": {},
+  "changes": {
+    "carrier_station": {
+      "site": {
+        "resources": [],
+        "terrain": [
+          "river"
+        ],
+        "distance": 10
+      }
+    }
+  },
   "models": {}
 }
