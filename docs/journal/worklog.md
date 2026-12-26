@@ -513,3 +513,4 @@ This repository starts from one commit, so the earlier steps are listed here onc
   yearly order leaves the homes their share, and the page of the hands says how many more people the open places need. A script that does what the screen
   says was never at the limit in careful play; a town that buys the hall in year 1 mostly comes back. Huts at 3 rings were measured and left out. One data row
   and views changed: save version 17 stays, the golden replay keeps its hashes.
+- The work paused with everything pushed; `docs/journal/handoff.md` says where each branch stands and in which order to go on.
