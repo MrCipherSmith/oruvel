@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "id": "date_grove",
+  "category": "buildings",
+  "footprint": [
+    3,
+    2
+  ],
+  "note": "Date grove (PRD 8.3, mission 5; stands on groundwater away from the river, bears from its third year on). Six palms in two rows on either side of one narrow channel. The age is read from the height of the trunks alone: young, knee-high with greens between; grown, a closed crown; bearing, the same crown hung with saffron bunches, a ladder and full baskets. Six in step with a channel, so that it is never taken for a palm row (two on a strip) or for wild palms. Saffron: food.",
+  "variants": [
+    {
+      "id": "young",
+      "note": "First two years: low palms, greens between them"
+    },
+    {
+      "id": "grown",
+      "note": "Full crowns, no fruit: outside the months of the harvest"
+    },
+    {
+      "id": "bearing",
+      "note": "Bunches under the crowns, a ladder, full baskets"
+    }
+  ],
+  "icon": {
+    "variant": "bearing"
+  },
+  "attach": {
+    "door": [
+      0,
+      0,
+      1
+    ]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 2.9, "d": 1.9, "h": 0.04}, "slots": {"side": "mud_brick_dark", "top": "soil_dry"}, "note": "ground of the grove"},
+    {"part": "trough", "at": [0, 0.04, 0], "params": {"w": 2.7, "d": 0.3, "h": 0.09, "t": 0.06, "fill": 0.06}, "slots": {"wall": "mud_brick_mid", "top": "mud_brick_light", "fill": "river_mid"}, "note": "the channel that all the palms drink from"},
+    {"part": "ring_wall", "at": [-1.0, 0.04, -0.55], "params": {"r": 0.22, "t": 0.05, "h": 0.07, "segs": 6, "fill": 0.04}, "slots": {"wall": "mud_brick_mid", "top": "mud_brick_light", "fill": "soil_wet"}, "note": "basin"},
+    {"part": "palm", "at": [-1.0, 0.08, -0.55], "seed": 3, "params": {"h": 0.3, "spread": 0.24, "fronds": 5, "trunk": 0.05}, "only": ["young"], "note": "young palm, knee-high trunk"},
+    {"part": "palm", "at": [-1.0, 0.08, -0.55], "seed": 11, "params": {"h": 1.0, "spread": 0.44, "fronds": 7, "trunk": 0.07, "lean": 0.05}, "only": ["grown", "bearing"], "note": "grown palm"},
+    {"part": "ring_wall", "at": [0.0, 0.04, -0.58], "params": {"r": 0.22, "t": 0.05, "h": 0.07, "segs": 6, "fill": 0.04}, "slots": {"wall": "mud_brick_mid", "top": "mud_brick_light", "fill": "soil_wet"}, "note": "basin"},
+    {"part": "palm", "at": [0.0, 0.08, -0.58], "seed": 4, "params": {"h": 0.32999999999999996, "spread": 0.24, "fronds": 5, "trunk": 0.05}, "only": ["young"], "note": "young palm, knee-high trunk"},
+    {"part": "palm", "at": [0.0, 0.08, -0.58], "seed": 12, "params": {"h": 1.18, "spread": 0.44, "fronds": 7, "trunk": 0.07, "lean": 0.05}, "only": ["grown", "bearing"], "note": "grown palm"},
+    {"part": "ring_wall", "at": [1.0, 0.04, -0.52], "params": {"r": 0.22, "t": 0.05, "h": 0.07, "segs": 6, "fill": 0.04}, "slots": {"wall": "mud_brick_mid", "top": "mud_brick_light", "fill": "soil_wet"}, "note": "basin"},
+    {"part": "palm", "at": [1.0, 0.08, -0.52], "seed": 5, "params": {"h": 0.36, "spread": 0.24, "fronds": 5, "trunk": 0.05}, "only": ["young"], "note": "young palm, knee-high trunk"},
+    {"part": "palm", "at": [1.0, 0.08, -0.52], "seed": 13, "params": {"h": 1.09, "spread": 0.44, "fronds": 7, "trunk": 0.07, "lean": 0.05}, "only": ["grown", "bearing"], "note": "grown palm"},
+    {"part": "ring_wall", "at": [-1.02, 0.04, 0.52], "params": {"r": 0.22, "t": 0.05, "h": 0.07, "segs": 6, "fill": 0.04}, "slots": {"wall": "mud_brick_mid", "top": "mud_brick_light", "fill": "soil_wet"}, "note": "basin"},
+    {"part": "palm", "at": [-1.02, 0.08, 0.52], "seed": 6, "params": {"h": 0.3, "spread": 0.24, "fronds": 5, "trunk": 0.05}, "only": ["young"], "note": "young palm, knee-high trunk"},
+    {"part": "palm", "at": [-1.02, 0.08, 0.52], "seed": 14, "params": {"h": 1.0, "spread": 0.44, "fronds": 7, "trunk": 0.07, "lean": 0.05}, "only": ["grown", "bearing"], "note": "grown palm"},
+    {"part": "ring_wall", "at": [0.02, 0.04, 0.56], "params": {"r": 0.22, "t": 0.05, "h": 0.07, "segs": 6, "fill": 0.04}, "slots": {"wall": "mud_brick_mid", "top": "mud_brick_light", "fill": "soil_wet"}, "note": "basin"},
+    {"part": "palm", "at": [0.02, 0.08, 0.56], "seed": 7, "params": {"h": 0.32999999999999996, "spread": 0.24, "fronds": 5, "trunk": 0.05}, "only": ["young"], "note": "young palm, knee-high trunk"},
+    {"part": "palm", "at": [0.02, 0.08, 0.56], "seed": 15, "params": {"h": 1.18, "spread": 0.44, "fronds": 7, "trunk": 0.07, "lean": 0.05}, "only": ["grown", "bearing"], "note": "grown palm"},
+    {"part": "ring_wall", "at": [1.0, 0.04, 0.5], "params": {"r": 0.22, "t": 0.05, "h": 0.07, "segs": 6, "fill": 0.04}, "slots": {"wall": "mud_brick_mid", "top": "mud_brick_light", "fill": "soil_wet"}, "note": "basin"},
+    {"part": "palm", "at": [1.0, 0.08, 0.5], "seed": 8, "params": {"h": 0.36, "spread": 0.24, "fronds": 5, "trunk": 0.05}, "only": ["young"], "note": "young palm, knee-high trunk"},
+    {"part": "palm", "at": [1.0, 0.08, 0.5], "seed": 16, "params": {"h": 1.09, "spread": 0.44, "fronds": 7, "trunk": 0.07, "lean": 0.05}, "only": ["grown", "bearing"], "note": "grown palm"},
+    {"part": "dome", "at": [-0.89, 0.84, -0.42000000000000004], "params": {"r": 0.1, "h": 0.18, "segs": 6, "rings": 2}, "slots": {"dome": "accent_saffron"}, "only": ["bearing"], "note": "bunch of dates under the crown"},
+    {"part": "dome", "at": [0.11, 1.02, -0.44999999999999996], "params": {"r": 0.1, "h": 0.18, "segs": 6, "rings": 2}, "slots": {"dome": "accent_saffron"}, "only": ["bearing"], "note": "bunch of dates under the crown"},
+    {"part": "dome", "at": [1.11, 0.93, -0.39], "params": {"r": 0.1, "h": 0.18, "segs": 6, "rings": 2}, "slots": {"dome": "accent_saffron"}, "only": ["bearing"], "note": "bunch of dates under the crown"},
+    {"part": "dome", "at": [-0.91, 0.84, 0.65], "params": {"r": 0.1, "h": 0.18, "segs": 6, "rings": 2}, "slots": {"dome": "accent_saffron"}, "only": ["bearing"], "note": "bunch of dates under the crown"},
+    {"part": "dome", "at": [0.13, 1.02, 0.6900000000000001], "params": {"r": 0.1, "h": 0.18, "segs": 6, "rings": 2}, "slots": {"dome": "accent_saffron"}, "only": ["bearing"], "note": "bunch of dates under the crown"},
+    {"part": "dome", "at": [1.11, 0.93, 0.63], "params": {"r": 0.1, "h": 0.18, "segs": 6, "rings": 2}, "slots": {"dome": "accent_saffron"}, "only": ["bearing"], "note": "bunch of dates under the crown"},
+    {"part": "ridge_rows", "at": [-0.5, 0.04, -0.55], "params": {"w": 0.42, "d": 0.5, "rows": 3, "base": 0.1, "top": 0.05, "h": 0.07}, "slots": {"side": "soil_wet", "top": "reed_green"}, "only": ["young"], "note": "greens between the young palms: the only use of the ground for two years"},
+    {"part": "ridge_rows", "at": [0.5, 0.04, 0.55], "params": {"w": 0.42, "d": 0.5, "rows": 3, "base": 0.1, "top": 0.05, "h": 0.07}, "slots": {"side": "soil_wet", "top": "reed_green"}, "only": ["young"], "note": "greens between the young palms"},
+    {"part": "ladder", "at": [0.0, 0.04, -0.3], "rotY": 0, "params": {"w": 0.24, "h": 0.92, "run": 0.2, "rungs": 3}, "only": ["bearing"], "note": "picker's ladder"},
+    {"part": "basket", "at": [0.5, 0.04, 0.6], "params": {"r": 0.13, "h": 0.13, "rim": 0.03}, "slots": {"load": "accent_saffron"}, "only": ["bearing"], "note": "full basket"}
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "id": "house_tier7",
+  "category": "buildings",
+  "footprint": [
+    2,
+    2
+  ],
+  "note": "Terrace residence, house tier 7 (PRD 8.4, mission 5). The lot, the gate, the door and the clear place of the hearth are those of house_lot, to be joined to it as the variant tier7. White walls with a terracotta band below and a pale pink one above, two set-back floors, each with a green terrace, and a linen shade on the very top: from far away a white stair with green on its steps. The tier is read from the height, the second band and the shade on the roof. No service accent.",
+  "attach": {
+    "door": [
+      -0.45,
+      0,
+      1
+    ],
+    "smoke": [
+      0.6,
+      0.5,
+      0.5
+    ]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 1.94, "d": 1.94, "h": 0.05}, "slots": {"side": "chalkstone_shade", "top": "lime_wash_shade"}, "note": "paved lot"},
+    {"part": "battered_wall", "at": [-0.24, 0.05, -0.42], "params": {"w": 1.36, "d": 1.02, "h": 0.72, "band": 0.12, "bandAt": 0.52}, "slots": {"wall": "lime_wash", "band": "terracotta"}, "note": "ground floor with a painted band"},
+    {"part": "flat_roof", "at": [-0.24, 0.77, -0.42], "params": {"w": 1.28, "d": 0.96}, "slots": {"roof": "lime_wash_shade", "parapet": "lime_wash"}, "note": "first terrace"},
+    {"part": "battered_wall", "at": [-0.36, 0.83, -0.54], "params": {"w": 1.0, "d": 0.68, "h": 0.56, "band": 0.1, "bandAt": 0.4}, "slots": {"wall": "lime_wash", "band": "granite_pink"}, "note": "upper floor"},
+    {"part": "flat_roof", "at": [-0.36, 1.39, -0.54], "params": {"w": 0.96, "d": 0.64}, "slots": {"roof": "lime_wash_shade", "parapet": "lime_wash"}, "note": "roof terrace"},
+    {"part": "awning", "at": [-0.36, 1.45, -0.54], "params": {"w": 0.7, "d": 0.46, "h": 0.48, "drop": 0.05, "poles": 4, "stripes": 5}, "slots": {"cloth": "linen_undyed", "stripe": "terracotta"}, "note": "shade on the roof: the sign of the tier"},
+    {"part": "dome", "at": [-0.72, 1.45, -0.3], "params": {"r": 0.09, "h": 0.16, "segs": 6, "rings": 2}, "slots": {"dome": "palm_green"}, "note": "pot plant on the roof"},
+    {"part": "dome", "at": [0.0, 1.45, -0.3], "params": {"r": 0.09, "h": 0.16, "segs": 6, "rings": 2}, "slots": {"dome": "palm_green"}, "note": "pot plant on the roof"},
+    {"part": "dome", "at": [0.28, 0.83, -0.2], "params": {"r": 0.11, "h": 0.2, "segs": 6, "rings": 2}, "slots": {"dome": "palm_green"}, "note": "green on the first terrace"},
+    {"part": "dome", "at": [0.28, 0.83, -0.66], "params": {"r": 0.1, "h": 0.16, "segs": 6, "rings": 2}, "slots": {"dome": "blossom_pink"}, "note": "flowers on the first terrace"},
+    {"part": "doorway", "at": [-0.14, 0.83, -0.2], "params": {"w": 0.18, "h": 0.34, "depth": 0.05, "frame": 0.04}, "slots": {"frame": "terracotta"}, "note": "door to the terrace"},
+    {"part": "doorway", "at": [-0.46, 0.05, 0.09], "params": {"w": 0.28, "h": 0.46, "depth": 0.08, "frame": 0.06}, "slots": {"frame": "terracotta"}, "note": "door into the garden"},
+    {"part": "column", "at": [-0.76, 0.05, 0.24], "params": {"r": 0.05, "h": 0.58, "segs": 6}, "slots": {"shaft": "terracotta", "trim": "lime_wash"}, "note": "porch post"},
+    {"part": "column", "at": [-0.16, 0.05, 0.24], "params": {"r": 0.05, "h": 0.58, "segs": 6}, "slots": {"shaft": "terracotta", "trim": "lime_wash"}, "note": "porch post"},
+    {"part": "block", "at": [-0.46, 0.63, 0.2], "params": {"w": 0.78, "d": 0.26, "h": 0.06}, "slots": {"side": "wood_warm", "top": "lime_wash_shade"}, "note": "porch roof"},
+    {"part": "trough", "at": [0.67, 0.05, -0.5], "params": {"w": 0.36, "d": 0.8, "h": 0.1, "t": 0.06, "fill": 0.07}, "slots": {"wall": "lime_wash_shade", "top": "lime_wash", "fill": "soil_wet"}, "note": "garden bed"},
+    {"part": "palm", "at": [0.67, 0.12, -0.62], "seed": 6, "params": {"h": 0.92, "spread": 0.26, "fronds": 7, "trunk": 0.055}, "note": "garden palm"},
+    {"part": "dome", "at": [0.67, 0.12, -0.28], "params": {"r": 0.12, "h": 0.18, "segs": 6, "rings": 2}, "slots": {"dome": "blossom_pink"}, "note": "flowers"},
+    {"part": "trough", "at": [0.46, 0.05, 0.48], "params": {"w": 0.6, "d": 0.42, "h": 0.09, "t": 0.06, "fill": 0.06}, "slots": {"wall": "lime_wash_shade", "top": "lime_wash", "fill": "palm_green"}, "note": "clipped green"},
+    {"part": "block", "at": [0.9, 0.05, 0], "params": {"w": 0.08, "d": 1.88, "h": 0.32}, "slots": {"side": "lime_wash", "top": "terracotta"}, "note": "yard wall, right"},
+    {"part": "block", "at": [0.37, 0.05, 0.9], "params": {"w": 1.14, "d": 0.08, "h": 0.32}, "slots": {"side": "lime_wash", "top": "terracotta"}, "note": "yard wall, front right of the gate"},
+    {"part": "block", "at": [-0.82, 0.05, 0.9], "params": {"w": 0.24, "d": 0.08, "h": 0.32}, "slots": {"side": "lime_wash", "top": "terracotta"}, "note": "yard wall, front left of the gate"},
+    {"part": "block", "at": [-0.9, 0.05, 0.52], "params": {"w": 0.08, "d": 0.84, "h": 0.32}, "slots": {"side": "lime_wash", "top": "terracotta"}, "note": "yard wall, left"}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "pool",
+  "category": "buildings",
+  "footprint": [
+    2,
+    2
+  ],
+  "note": "Reflecting pool (PRD 8.3, mission 5; raises desirability a great deal, wants carried water near). A low square basin of pale stone with still blue water, one flat stone with flowers in the middle, reeds and floating leaves, a clipped bush at each corner of the paving. Read from above as one blue square in a pale frame: no other building shows that much water. No canopy and no accent colour, so that it is not taken for a water service.",
+  "parts": [
+    {"part": "block", "params": {"w": 1.94, "d": 1.94, "h": 0.05}, "slots": {"side": "granite_dark", "top": "lime_wash_shade"}, "note": "paving"},
+    {"part": "trough", "at": [0, 0.05, 0], "params": {"w": 1.44, "d": 1.44, "h": 0.16, "t": 0.13, "fill": 0.1}, "slots": {"wall": "chalkstone_shade", "top": "chalkstone_pale", "fill": "river_clear"}, "note": "basin with still water"},
+    {"part": "block", "at": [0, 0.1, 0], "params": {"w": 0.34, "d": 0.34, "h": 0.16}, "slots": {"side": "granite_dark", "top": "granite_pink"}, "note": "stone in the middle, just above the water"},
+    {"part": "dome", "at": [0, 0.26, 0], "params": {"r": 0.13, "h": 0.16, "segs": 6, "rings": 2}, "slots": {"dome": "blossom_pink"}, "note": "flowers on the stone"},
+    {"part": "reed_clump", "at": [-0.42, 0.12, -0.4], "seed": 4, "params": {"r": 0.12, "h": 0.42, "blades": 5, "blade": 0.045}, "slots": {"tip": "palm_green"}, "note": "water reeds"},
+    {"part": "reed_clump", "at": [0.42, 0.12, 0.4], "seed": 5, "params": {"r": 0.12, "h": 0.42, "blades": 5, "blade": 0.045}, "slots": {"tip": "palm_green"}, "note": "water reeds"},
+    {"part": "dome", "at": [-0.4, 0.14, 0.36], "params": {"r": 0.12, "h": 0.05, "segs": 6, "rings": 2}, "slots": {"dome": "palm_green"}, "note": "floating leaves"},
+    {"part": "dome", "at": [0.38, 0.14, -0.4], "params": {"r": 0.12, "h": 0.05, "segs": 6, "rings": 2}, "slots": {"dome": "palm_green"}, "note": "floating leaves"},
+    {"part": "dome", "at": [-0.84, 0.05, -0.84], "params": {"r": 0.11, "h": 0.26, "segs": 6, "rings": 2}, "slots": {"dome": "palm_green_dark"}, "note": "clipped bush at the corner"},
+    {"part": "dome", "at": [0.84, 0.05, -0.84], "params": {"r": 0.11, "h": 0.26, "segs": 6, "rings": 2}, "slots": {"dome": "palm_green_dark"}, "note": "clipped bush at the corner"},
+    {"part": "dome", "at": [-0.84, 0.05, 0.84], "params": {"r": 0.11, "h": 0.26, "segs": 6, "rings": 2}, "slots": {"dome": "palm_green_dark"}, "note": "clipped bush at the corner"},
+    {"part": "dome", "at": [0.84, 0.05, 0.84], "params": {"r": 0.11, "h": 0.26, "segs": 6, "rings": 2}, "slots": {"dome": "palm_green_dark"}, "note": "clipped bush at the corner"}
+  ]
+}

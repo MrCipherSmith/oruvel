@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "id": "story_court",
+  "category": "buildings",
+  "footprint": [
+    3,
+    3
+  ],
+  "note": "Story court (PRD 8.3, mission 5; tellers go from here to the houses). An open court with stepped benches on three sides around a ring of sand, a wide striped indigo shade high over the back benches, a palm and a rack of story cords at the gate. No walls and no door: anybody may sit down. Cues: the horseshoe of pale steps and the large indigo shade (learning and leisure). Working: the teller stands in the ring and people sit on the benches; idle: empty steps.",
+  "variants": [
+    {
+      "id": "idle",
+      "note": "Empty benches, the stool in the ring"
+    },
+    {
+      "id": "working",
+      "note": "The teller in the ring, listeners on the benches"
+    }
+  ],
+  "icon": {
+    "variant": "working"
+  },
+  "attach": {
+    "door": [
+      0,
+      0,
+      1.5
+    ]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 2.9, "d": 2.9, "h": 0.05}, "slots": {"side": "mud_brick_dark", "top": "packed_earth"}, "note": "court"},
+    {"part": "stepped_block", "at": [0, 0.05, -1.02], "params": {"w": 2.6, "d": 0.8, "h": 0.54, "steps": 3, "inset": 0.2, "backFlush": 1, "sideFlush": 1}, "slots": {"side": "mud_brick_mid", "top": "lime_wash_shade"}, "note": "benches along the back, in three steps"},
+    {"part": "stepped_block", "at": [-1.06, 0.05, 0.1], "rotY": 90, "params": {"w": 1.36, "d": 0.6, "h": 0.36, "steps": 2, "inset": 0.2, "backFlush": 1, "sideFlush": 1}, "slots": {"side": "mud_brick_mid", "top": "lime_wash_shade"}, "note": "benches on the left"},
+    {"part": "stepped_block", "at": [1.06, 0.05, 0.1], "rotY": -90, "params": {"w": 1.36, "d": 0.6, "h": 0.36, "steps": 2, "inset": 0.2, "backFlush": 1, "sideFlush": 1}, "slots": {"side": "mud_brick_mid", "top": "lime_wash_shade"}, "note": "benches on the right"},
+    {"part": "ring_wall", "at": [0, 0.05, 0.1], "params": {"r": 0.52, "t": 0.09, "h": 0.1, "segs": 10, "fill": 0.07}, "slots": {"wall": "chalkstone_shade", "top": "chalkstone_pale", "fill": "dune_ochre"}, "note": "ring of sand: the teller stands in it and draws"},
+    {"part": "block", "at": [0, 0.12, 0.06], "params": {"w": 0.24, "d": 0.2, "h": 0.16}, "slots": {"side": "chalkstone_shade", "top": "accent_indigo"}, "note": "teller's stool with an indigo cushion"},
+    {"part": "awning", "at": [0, 0.05, -0.98], "params": {"w": 2.3, "d": 0.9, "h": 1.42, "drop": 0.16, "poles": 4, "pole": 0.07, "stripes": 7}, "slots": {"cloth": "accent_indigo", "stripe": "linen_undyed"}, "note": "great indigo shade over the benches"},
+    {"part": "trough", "at": [-1.08, 0.05, 1.08], "params": {"w": 0.46, "d": 0.46, "h": 0.14, "t": 0.07, "fill": 0.1}, "slots": {"wall": "mud_brick_mid", "top": "mud_brick_light", "fill": "soil_wet"}, "note": "bed of the tree"},
+    {"part": "palm", "at": [-1.08, 0.14, 1.08], "seed": 7, "params": {"h": 1.0, "spread": 0.3, "fronds": 7, "trunk": 0.06}, "note": "palm at the gate"},
+    {"part": "cord_rack", "at": [0.98, 0.05, 1.1], "seed": 5, "params": {"w": 0.7, "h": 0.86, "t": 0.06, "cords": 4, "len": 0.52, "knots": 2}, "slots": {"alt": "accent_indigo"}, "note": "story cords: one knot, one chapter"},
+    {"part": "storage_jar", "at": [0.44, 0.05, 1.16], "params": {"r": 0.1, "h": 0.26, "segs": 6}, "slots": {"body": "terracotta"}, "note": "water for the listeners"},
+    {"part": "figure", "at": [0, 0.28, 0.06], "params": {"h": 0.42, "robe": 1, "armR": 1, "armL": 2, "sash": 1}, "slots": {"cloth": "linen_undyed", "sash": "accent_indigo", "headwear": "accent_indigo"}, "only": ["working"], "note": "the teller, arms wide"},
+    {"part": "figure", "at": [-0.5, 0.59, -1.22], "params": {"h": 0.34, "robe": 0}, "slots": {"cloth": "reed_dry"}, "only": ["working"], "note": "listener on the top bench"},
+    {"part": "figure", "at": [0.44, 0.41, -0.98], "params": {"h": 0.34, "robe": 1}, "slots": {"cloth": "blossom_pink", "headwear": "linen_undyed"}, "only": ["working"], "note": "listener"},
+    {"part": "figure", "at": [-1.2, 0.41, 0.1], "rotY": 90, "params": {"h": 0.34, "robe": 0}, "slots": {"cloth": "linen_undyed"}, "only": ["working"], "note": "listener on the left bench"}
+  ]
+}
