@@ -32,7 +32,9 @@
     "early": "tsx src/cli/early.ts",
     "scenes2": "tsx src/cli/scenes2.ts",
     "harvest": "tsx src/cli/harvest.ts",
-    "keepers": "tsx src/cli/keepers.ts"
+    "keepers": "tsx src/cli/keepers.ts",
+    "families": "tsx src/cli/families.ts",
+    "families-scenes": "tsx src/cli/families-scenes.ts"
   },
   "dependencies": {
     "@rc/content": "workspace:*",

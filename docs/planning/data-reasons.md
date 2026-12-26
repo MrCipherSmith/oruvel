@@ -173,3 +173,22 @@ The values stand in `missions/m02_clay_and_reed/mission.json` (`guests`). All ar
 | next harvest +5 %, 240 days | the window of a year holds exactly one harvest. 20 to 40 units in a town of mission 2, which is 80 to 160 rings at the price of barley, but it cannot be sold for more than the town has to spare |
 | 20 barley for a sapling or for 80 rings | 4 rings a unit, the price Naveth asks for it, so nobody turns grain round for a gain. A town of 300 eats 20 units in sixteen days |
 | sapling: 12, reach 5 | a garden bed gives 8 with a reach of 4 and may be built as often as one likes. The gift is to be seen as the better one, once in some nine years |
+
+## Families and ages (D_families_and_ages)
+
+The values stand in `families.json`; the offer of mission 2 in `missions/m02_clay_and_reed/mission.json` (`families`). All are provisional.
+How they were weighed is in `families-and-ages.md`, sections 3 and 6; the runs are in its section 12.
+
+| Value | Reason |
+|---|---|
+| offered after 12 years in a town not won | twice the time in which the settler wins. Before that the town has enough to learn. Measured on 20 poor towns: none is lost by it |
+| grown at 6, old at 30, 48 years of life in the table | a childhood whose end is seen the same evening; four childhoods of work, so that a town is never mostly children. Very few reach the last year |
+| children until 18; a home is looked for until 12 | twelve years in which a grown person may have children, six in which they move out. Later they stay where they are |
+| births 8 in a thousand for each such person a month; healer +3, mood of 75 +3, a free place +2 | with births into free places only, a full town had none for 15 years and then grew old at once. The three additions are what a player can do |
+| a quarter more people than places, 40 children for 100 places, one child for 8 places counts as at home | room for children in a full house; the grown ones who are then too many are those who look for a home |
+| farewell 4 in a thousand a month for each year of old age, 3 where a healer calls | six to eight old years; the healer gives about one more |
+| usual share of work 68, an old one with a child to mind frees 25 percent | the share in a standing town, so that the rule begins at today's hands |
+| **a child eats 50 percent** | full rations made hunger 17 percent longer in towns that live from harvest to harvest, half made it 3. Tax stays by heads |
+| hands between 85 and 110 percent | a wave of births is felt and takes one hand in seven at most |
+| newcomers: five families by turns | if all were young the town would grow old in one year |
+| a town that says yes: 19 children, 17 old in a hundred, the old over 9 years | dealt over houses and years by two strides; the hands of the day stay within 2 percent |

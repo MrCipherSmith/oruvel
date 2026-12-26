@@ -10,6 +10,8 @@ export type {
   ClosureTownDef, DiscontentDef, FamilyWaveDef, GoodAmountDef, HealthDef, KnotCondition, KnotDef, PavingDef, ProducerDef, RecipeDef, SiteDef, StampDef, StrandDef,
   StrandsDef, TownDef, TownRiskDef, WareOrderDef, WearDef,
 } from "./schema/town";
+export type { FamiliesDef, MissionFamiliesDef } from "./schema/families";
+export { LIFE_YEARS } from "./schema/families";
 export type { KeeperDef, KeepersDef } from "./schema/keepers";
 export { MOST_CORDS } from "./schema/keepers";
 export { BUILDING_ROLES, GOOD_CATEGORIES, ROAD_ACCESS_RULES, WALKER_BEHAVIOURS } from "./schema/types";

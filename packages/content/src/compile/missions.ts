@@ -5,6 +5,7 @@ import type {
   BuildingKindDef, CalendarDef, CouncilQuestionDef, CouncilQuestionsDef, CouncilStepDef, FloodDef, GoalDef, GoodDef, HousingDef, MissionSpec, PlanBuildingDef, PlanPlotDef,
   PlanRoadDef, ReferencePlanDef, RoadKindDef, WalkersDef,
 } from "../schema/types";
+import type { FamiliesDef } from "../schema/families";
 import type { KeepersDef } from "../schema/keepers";
 import type { KnotCondition, StrandsDef, TownDef } from "../schema/town";
 import {
@@ -13,6 +14,7 @@ import {
 } from "../schema/validate";
 import { compileFamilyWave, compileWareOrder } from "./town";
 import { compileGuests } from "./guests";
+import { compileMissionFamilies } from "./families";
 import { compileArrived } from "./keepers";
 import { compileLaterVisitors, compileVisitors } from "./visitors";
 
@@ -37,6 +39,7 @@ export interface MissionRefs {
   readonly town: TownDef | null;
   readonly strands: StrandsDef | null;
   readonly keepers: KeepersDef | null;
+  readonly families: FamiliesDef | null;
 }
 
 const GOAL_KINDS = ["population", "stock", "housing_tier", "funds", "promises_kept", "strand"] as const;
@@ -271,7 +274,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   rejectUnknownKeys(doc, path, [
     "_note", "id", "order", "townKey", "titleKey", "briefingKey", "map", "start", "allowedRoads", "allowedBuildings",
     "allowedCrops", "maxHousingTier", "floodWeights", "firstFloodStrength", "goals", "yearLimit", "referencePlan", "treasury", "questions",
-    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "laterVisitors", "guests", "keepers",
+    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "laterVisitors", "guests", "keepers", "families",
   ]);
 
   const map = asObject(doc["map"], `${path}.map`);
@@ -402,6 +405,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     laterVisitors: doc["laterVisitors"] === undefined ? [] : compileLaterVisitors(doc["laterVisitors"], `${path}.laterVisitors`, refs, allowedKinds, visitors),
     guests: doc["guests"] === undefined ? null : compileGuests(doc["guests"], `${path}.guests`, refs, allowedKinds, visitors),
     keepers: compileArrived(doc["keepers"], `${path}.keepers`, refs.keepers, allowedKinds),
+    families: doc["families"] === undefined ? null : compileMissionFamilies(doc["families"], `${path}.families`, refs.families),
     familyWave: doc["familyWave"] === undefined ? null : compileFamilyWave(doc["familyWave"], `${path}.familyWave`),
   };
 }

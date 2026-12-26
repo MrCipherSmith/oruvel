@@ -102,6 +102,7 @@
       { "walker": "berrolum", "choices": [{ "kind": "harvest", "percent": 5, "days": 240 }, { "kind": "mood", "points": 5, "days": 96 }] }
     ]
   },
+  "families": { "from": "offer", "afterYears": 12 },
   "familyWave": { "families": 10, "atResidents": 300, "leadMonths": 3 },
   "goals": [
     { "kind": "population", "atLeast": 600 },

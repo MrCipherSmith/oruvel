@@ -247,6 +247,9 @@ Each feature area is one user story with its requirements, tunables, interface t
 | FR-HOUS-08 | When a house falls and capacity drops, surplus residents leave as visible walkers. When a lot stays empty of needs (no water and no food) for `housing.abandonMonths`, residents leave and the lot stands vacant, never deleted. **Trouble of the whole town** (D_town_lost): a month in which fewer than `trouble.famineShare` of the residents have food (fewer than `trouble.thirstShare` have water) counts as a famine (a thirst). While one counts, no family comes; from the month `trouble.famineMonths` (`trouble.thirstMonths`) in a row on, each house without food (water) has a chance of `trouble.leaveChance` at its monthly check to lose one family. One month above the line clears the count. |
 | FR-HOUS-09 | **Desirability** is a per-tile value summed from stamps of nearby buildings: gardens, plazas, shrines, paved roads and monuments raise it; workshops, quarries, storage yards and the river dock lower it. The build preview shows the stamp of the building being placed. |
 | FR-HOUS-10 | **City mood** is one score from 0 to 100 built from employment, food supply, tax level, wage level, services and recent feasts. It drives migration in and out. The Council screen shows each contribution as a signed number. |
+| FR-HOUS-11 | **Families and ages** (D_families_and_ages; `families-and-ages.md`). A town that raises its own knows for every house how many of its people are children, grown and old; the sum is always the number of residents. Everybody is a year older when the year turns. Newcomers bring ages in fixed patterns by turns. In mission 2 the steward takes the rule on by an own yes, after the victory or after 12 years, and cannot take it back; the hands of that day stay within 2 percent of what they were. From mission 3 on a town has it from its founding. Mission 1 has no such rule, and a town without it plays exactly as before. |
+| FR-HOUS-12 | **Births, farewells and hands.** Once a month at most one child is born in a house, only with water, food and nobody sick, and more often with a healer, a good mood and a free place in town; a house never holds more than a quarter more people than its places. Only the old die, in peace; it is told once a year in one line without a number or a reason. Children never die, and hunger, sickness, fire and collapse make families leave and nobody die. A child eats less than a grown person. The hands follow the working share of the people, never below 85 or above 110 percent of what they would be without the rule. |
+| FR-HOUS-13 | **A home of one's own.** At the turn of the year grown people of the first years who have no place in their house look for one. Every day two of them at most move to a free place, before any newcomer. Who has found none when the year turns again leaves for another town, told as news and never as a fault. |
 
 **Tunables**
 
@@ -1764,7 +1767,7 @@ In addition to the non-goals in section 3:
 - Ferries, large bridges for carts over the main channel beyond the footbridge span, ships built by the player (candidate for 1.x).
 - Livestock, hunting on land, fowling (the fowler's hide of rev 2 left with D_goods_own_chains), mining of gems (blue stone is import-only).
 - A dynamic market with changing prices; loans; multiple currencies.
-- Individual resident lives beyond a generated name and role; family trees; ageing.
+- Individual resident lives beyond a generated name and role; family trees. Ageing is counted by house (FR-HOUS-11); there are no single lives.
 - Day and night cycle, weather other than the flood, seasons other than the three named.
 - Irrigation and dry-land grain farming in 1.0 (P2, section 16.4).
 - A patron Keeper, favour meters, random divine rewards or punishments (replaced by Reckonings and the founding vow, 7.7).
@@ -1845,7 +1848,7 @@ These are design choices within the approved architecture, not architectural dec
 
 | User story | Requirements | Goals | Problems | Constraints | Architecture section |
 |---|---|---|---|---|---|
-| US-001 Roads and housing | FR-ROAD-01..08, FR-HOUS-01..10 | G2, G3, G4 | P1, P2, P3 | SIM-M9, SIM-M10, SIM-M15, REN-X5, AST-M9, API-M6 | Housing evolution; Tile grid and layers |
+| US-001 Roads and housing | FR-ROAD-01..08, FR-HOUS-01..13 | G2, G3, G4 | P1, P2, P3 | SIM-M9, SIM-M10, SIM-M15, REN-X5, AST-M9, API-M6 | Housing evolution; Tile grid and layers |
 | US-002 Service walkers | FR-WALK-01..09 | G3, G4 | P2, P3 | SIM-M5, SIM-M12, SIM-M15, REN-M8 | Walkers; Overlays |
 | US-003 Water, flood, farming | FR-WATR-01..04 (03 removed), FR-FLOD-01..09, FR-FARM-01..10 (04 removed) | G2, G3, G4 | P2, P3 | MAP-M2, SIM-X1, SIM-M5, REN-M10 | Yearly flood cycle and floodplain farming |
 | US-004 Labour | FR-LABR-01..09 | G3, G4 | P3 | SIM-S3, API-M1, SIM-M9 | Labour pool and employment |
@@ -1922,6 +1925,7 @@ This appendix records what rev 2 replaced because its structure, number set or l
 | A35 | A reason to look in on a finished town | nothing; a won town that is governed on had the same two visits a year | once the second town is won its caravan takes over one of the two visits, with pots for barley and one line from there (FR-TRAD-12) | The road between the two towns is walked in both directions. It is a greeting and not a duty: no gift, no real-world clock, nothing lost by staying away. |
 | A36 | A way out of debt | nothing; a town at the limit of its debt could only wait, and the caravan's shop was dead to it | Naveth's caravan buys baskets and pottery wherever they lie ready, for less than the yearly order pays, and barley the town can spare, out of a small purse, and the rings go towards the debt (FR-TRAD-13) | What has been made can always be turned into rings, a little at a time. The order stays the better customer, and nobody lives on the caravan. |
 | A37 | Visitors who are no trade | nothing; whoever came to a town came to trade | peoples from far lands stop by once in some years with one friendly choice of two, or rest and move on (FR-TRAD-14) | A town is a place on somebody's way. Each people knows something the valley does not; the joke is on us. Nothing is lost by sending nobody a wish. |
+| A38 | People who are born here | ageing was out of scope; a full town stayed as it was for ever | children, grown and old people counted by house; the young look for homes, the old die in peace (FR-HOUS-11..13) | A long game has a pulse, and a home built in time is a decision that shows years later. No single lives, no family trees, no blame. |
 
 Rows A15 to A20 are the renames of naming check round 1 (D_names_round1; FR-ORG-06; `docs/naming-check.md`). They change names only: no rule, number or layout.
 

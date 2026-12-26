@@ -17,6 +17,8 @@
 //     in a row its residents leave and the lot stands vacant (it is never deleted).
 //  4. EATING. The house then eats: `residents` resident-months of food, taken evenly from
 //     the food kinds in its larder, and as much of every household good its tier uses.
+//  5. BIRTHS AND FAREWELLS, only in a town that raises its own (systems/families/months.ts). There a
+//     house that falls also keeps a few people more than its places, as its children did before.
 //
 // Needs are checked BEFORE the house eats, so food that came this month counts this month.
 // The larder is held in resident-months (kernel/state.ts, `stock`): a unit of food is
@@ -35,6 +37,8 @@ import { MODE_LAND } from "../../routing/route";
 import { larderHasFood } from "../city/census";
 import { spawnWalker } from "../city/entities";
 import { accessTileOf, houseWater, kindOf } from "../city/rules";
+import { mayStay, mouthsOf, moveOut } from "../families/ages";
+import { monthOfHouse } from "../families/months";
 import { ANNAL_FIELDS, ANNAL_LEFT_BOTH, ANNAL_LEFT_FALL, ANNAL_LEFT_HUNGER, ANNAL_LEFT_THIRST, tally } from "../mission/annals";
 import type { LeaveCause } from "../mission/annals";
 import { keepersAt } from "../keepers/tended";
@@ -203,9 +207,16 @@ export function sendAway(ctx: SimContext, slot: number, people: number, cause: n
   const state = ctx.state;
   tally(state, cause, people);
   const b = state.buildings;
+  moveOut(ctx, slot, people);
   b.residents[slot] = (b.residents[slot] as number) - people;
   if (b.residents[slot] === 0) emptyHouse(ctx, slot);
   ctx.events.push({ kind: "residentsChanged", id: idOfSlot(b, slot), residents: b.residents[slot] as number, change: -people, cause: ANNAL_FIELDS[cause] as LeaveCause });
+  walkAway(ctx, slot, people);
+}
+
+/** People who have left a house walk to the edge of the map as one family. Taking them off its count is the caller's. */
+export function walkAway(ctx: SimContext, slot: number, people: number): void {
+  const state = ctx.state;
   const exit = state.exitPlusOne - 1;
   if (exit < 0) return;
   // They set out from the road tile that gives the lot its access; without one they are simply gone.
@@ -225,7 +236,7 @@ function eat(ctx: SimContext, slot: number, tier: HousingTierDef): void {
   const row = slot * state.stock.width;
   const residents = state.buildings.residents[slot] as number;
   // Food: the month's eating is shared evenly among the kinds the larder holds.
-  let need = residents;
+  let need = mouthsOf(ctx, slot);
   while (need > 0) {
     let kinds = 0;
     for (let g = 0; g < goods.length; g++) if (goods[g]?.category === "food" && (data[row + g] as number) > 0) kinds++;
@@ -302,7 +313,7 @@ function evaluateHouse(ctx: SimContext, slot: number): void {
       b.failCode[slot] = 0;
       ctx.events.push({ kind: "houseTierChanged", id, tier: tierIndex, previous: tierIndex + 1 });
       const capacity = (housing.tiers[tierIndex] as HousingTierDef).capacity;
-      sendAway(ctx, slot, (b.residents[slot] as number) - capacity, ANNAL_LEFT_FALL);
+      sendAway(ctx, slot, (b.residents[slot] as number) - capacity - mayStay(ctx, slot, capacity), ANNAL_LEFT_FALL);
     } else {
       b.fallCount[slot] = count > 250 ? 250 : count;
     }
@@ -345,6 +356,8 @@ function evaluateHouse(ctx: SimContext, slot: number): void {
   }
   if (loseFamily(ctx, slot, dry, hungry) && (b.residents[slot] as number) === 0) return;
   eat(ctx, slot, housing.tiers[b.tier[slot] as number] as HousingTierDef);
+  monthOfHouse(ctx, slot, dry, hungry);
+  if ((b.residents[slot] as number) === 0) emptyHouse(ctx, slot);
 }
 
 function evaluateHouses(ctx: SimContext, phase: number, period: number): void {

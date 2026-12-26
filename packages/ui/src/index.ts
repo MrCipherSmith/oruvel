@@ -17,7 +17,7 @@ export { COUNCIL_PAGES } from "./town";
 export type {
   CouncilPage, CrownSample, GoodRoomSample, HandsSample, KnotSample, KnotState, MakingSample, OrderSample, OrderShare, OrderWareSample, SectorSample, StoreSample, StrandSample, SwitchSample,
   CareSample, CareYearRow, CoverSample, HealthPartSample, TaxStepSample, TownSample, TreasurySample, WageStepSample, WaveSample,
-  AdviceSample, FoodOutlookSample, GoalHoldSample, GoodRowSample, MoodReasonSample, StoresSample, TownOverviewSample, TownYearRow,
+  AdviceSample, FamiliesSample, FoodOutlookSample, GoalHoldSample, GoodRowSample, MoodReasonSample, StoresSample, TownOverviewSample, TownYearRow,
 } from "./town";
 // --- the town that pays its own way: end ---
 export { createFormatter, PLURAL_CATEGORIES } from "./text/format";

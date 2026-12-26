@@ -66,6 +66,8 @@ import { producerIdle } from "../systems/goods/production";
 import { familyWaveAnswer, goodPolicyAnswer, goodsBookAnswer, handsOf, labourAnswer, producerAnswer, stampAnswer, strandAnswers, treasuryAnswer, wareOrderAnswer } from "./town";
 import { giftAnswer, guestsAnswer, peopleAnswers, saplingAnswers } from "./guests";
 import type { GiftAnswer, GuestsAnswer, PeopleAnswer, SaplingAnswer } from "./guests";
+import { familiesAnswer, houseFamilyAnswer } from "./families";
+import type { FamiliesAnswer, HouseFamilyAnswer } from "./families";
 import { keeperAnswers } from "./keepers";
 import type { KeeperAnswer } from "./keepers";
 import { callerAnswers, callerKind, treatAnswer, visitorsAnswer } from "./visitors";
@@ -697,6 +699,10 @@ export interface SimView {
   city(): CitySummary;
   /** Families on their way and expected, and the one thing that keeps more from coming, counted now. */
   arrivals(): ArrivalsAnswer;
+  /** Families and ages (D_families_and_ages): children, grown and old, the hands of this year and the next two, who seeks a home; or that it is offered. Null where it never is. */
+  families(): FamiliesAnswer | null;
+  /** The people of one house by age; null for anything else, and in a town that does not raise its own. */
+  houseFamily(slot: number): HouseFamilyAnswer | null;
   /** The inspector's answer for the house in a slot, or null when the slot holds no house. */
   house(slot: number): HouseAnswer | null;
   /** The inspector's answer for the plot in a slot (expected yield and its three factors), or null. */
@@ -1107,6 +1113,8 @@ export function createView(ctx: SimContext): SimView {
       };
     },
     arrivals: () => arrivalsOf(ctx),
+    families: () => familiesAnswer(ctx),
+    houseFamily: (slot) => houseFamilyAnswer(ctx, slot),
     house: (slot) => {
       if (!live(slot) || kindOf(content, state.buildings, slot).role !== "house") return null;
       const b = state.buildings;

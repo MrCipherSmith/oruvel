@@ -1,6 +1,7 @@
 # Families and ages: people born, grown and grown old in the town
 
-Status, 26 December 2026: **a proposal; nothing of it is built.** The owner asked for it after 27 years of play in one town: families
+Status, 26 December 2026: **taken (`D_families_and_ages`); delivery A is built as far as section 12 says, B to E are not.** Sections 0 to
+11 are the proposal as it was taken; where the build departs from it, section 12 says so. The owner asked for it after 27 years of play in one town: families
 made in the town itself, more children where life is good, children who grow up and found families, the old who die, and perhaps
 buildings such as a school.
 
@@ -352,3 +353,61 @@ figures, 1 stick and 4 cord lengths in A and B (ten), 3 signs in D: thirteen in 
    as an honour and not as a loss.* In the trial it was rare; the Council's question makes it matter.
 5. **Shall the first child born in the town have a name, chosen by you?** The only named resident, met again a few times in its life.
    *Recommended: yes, and no names for the others.*
+
+## 12. What is built and what was measured (delivery A)
+### 12.1 Built
+- **Data**: `packages/content/data/families.json`, every number a tunable with its reason; the line `families` in a mission file says from
+  when a town has the rule (`founding`, or `offer` with `afterYears`). Mission 1 has none, mission 2 offers it, no mission has it from
+  its founding yet.
+- **Rules**: `packages/sim-core/src/systems/families/`: ages of each house, a month (farewells, then at most one birth), the turn of the
+  year, one pair a day into a free place, hands within their bounds. The order `raiseFamilies` is recorded and replayed like any other.
+- **State and saves**: save version 19. City numbers are stored with their names, so the next deliveries need no new version. A town without the rule
+  keeps the section out of its hash: the golden replays hold to the last tick.
+- **What the player sees**: a card of the Herald, the offer on the first page of the town's sheet with what it brings and what it asks, one
+  button; afterwards children, grown, old and who looks for a home, on the same page. In the Herald: the beginning, the first child,
+  and at the turn of the year one line each for who came of age, who left and whom the town said farewell to.
+- **For the next deliveries** the view has more than is shown: the hands of this year and the next two, who comes of age in one and two years, the
+  houses with seekers, free places, the counts of both years (`view.families()`), and for a house its ages, its seekers and what
+  holds births back (`view.houseFamily()`).
+- **Tools**: `pnpm --filter @rc/settler families` (with and without the rule), `families-scenes`, `pnpm shot --families`.
+
+### 12.2 Where it departs from the proposal
+| Proposal | Built | Why |
+|---|---|---|
+| food by heads, as today (3.5) | a child eats half (`childEats` 50) | measured on towns that live from harvest to harvest: with full rations 17 percent more months of hunger after the yes (159 to 186, ten towns with too many workshops), with half 3 percent (159 to 164) |
+| own random stream at the end of the list (3.7) | four words of its own in the section | the list of streams is in the hash of every town; a longer list would change them all |
+| the page People and the house card with three signs, in A | three lines on the first page of the sheet; the card of the house later, with the pictures of B | this delivery was to have no window or picture beyond what the yes needs |
+| the pair walks with a bundle | they are there at once | a picture, so delivery B |
+| not said | the last who could look after the children of a house does not take leave | else a house of children alone |
+| not said | a house that falls a step may keep the people it was allowed to be crowded with | else every fall sends the children's families away |
+| offer on the victory panel | on the town's sheet, with a card | the sheet is there for towns won long ago and for towns not won |
+
+### 12.3 Measured with the real rules
+The settler plays the same town twice, with and without the yes. "Hunger" and "debt" are month ends after the yes, summed over the towns.
+
+| Towns | Lost | Hunger | Debt | Residents at the end, median | Hands at the end, median | Lowest year of hands against the twin, least / median |
+|---|---|---|---|---|---|---|
+| **Won**, shipped plan, 10 towns, 30 years, yes in year 6 or 7 | 0 → 0 | 18 → 11 | 0 → 0 | 736 → 801 | 238 → 269 | 84 % / 98 % |
+| **Won**, highest tax, 5 towns, 24 years | 0 → 0 | 0 → 0 | 0 → 0 | 730 → 785 | 236 → 261 | 95 % / 100 % |
+| **Poor**: too few lots, 10 towns, none won, 24 years, yes in year 13 | 0 → 0 | 0 → 0 | 567 → 525 | 223 → 246 | 68 → 76 | 84 % / 91 % |
+| **Poor**: four times the workshops, 10 towns, 24 years; 2 won, 8 asked in year 13 | 0 → 0 | 159 → 164 | 469 → 449 | 304 → 337 | 93 → 113 | 87 % / 99 % |
+| **Dying**: every ring in lots, 3 towns, offered after 5 years for the trial | 3 → 3 | 15 → 21 | 269 → 270 | 0 → 0 | 0 → 0 | not judged |
+| **Dying**: huts only, 3 towns, offered after 4 years for the trial | 3 → 3 | 300 → 300 | 298 → 298 | 0 → 0 | 0 → 0 | not judged |
+
+**After 12 years, not won: it finishes off no poor town.** No town that lived was lost by it, debt is a little shorter, hunger 3 percent
+longer: five months over ten towns, six of them in one town that had a quarter more people for it. The worst towns (every ring in
+lots, huts, the highest tax kept) are gone by year 5 to 14 whether they are asked or not, so the offer never reaches them; asked early
+for the trial, they lived as long or up to a year longer.
+
+**Against the bounds of section 8.**
+- Kept: no more towns lost; no more debt; children 14 to 29 in a hundred in living towns from the fifth year on; hands at the yes within 2 percent.
+- Missed by a hair: "hands never under 85 percent of the twin". Two years stood at 84: once where houses fell a step in both towns,
+  but some years earlier in the one with the rule; once in a town of 220. The rule's own bound (85) held; the twin had more people or was in a better year.
+- Missed: residents within 85 to 115 percent of the places. The median is 105 to 108, but one year in fifty to a hundred stands
+  higher, up to 124, right after houses fell a step; poor towns with empty lots stand below 85, with or without the rule.
+- Hunger: five months more in poor towns, seven fewer in won ones.
+
+**The weak side, clearer than in the trial: nobody had to leave.** In 35 living towns with some 570 years of the rule not one young person went down
+the river. Farewells and houses that rise free the places, and houses hold a few people too many. So a settler that builds as always
+never feels the press of 3.3. Delivery C, the Council's question, has to make it felt; if that is not enough, `childPlaces` and
+`crowdPercent` are the two numbers to tighten.

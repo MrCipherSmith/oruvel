@@ -106,8 +106,9 @@ Buildings, goods, housing tiers and walker roles keep their catalogue names («�
 
 ## 3. The three voices (new)
 
-Ages are given for casting and manner only. Nobody ages on screen: the calendar belongs to the river,
-a mission may run for many floods, and no line ever says how many years have passed for a person.
+Ages are given for casting and manner only. The three speakers do not age: the calendar belongs to the river,
+a mission may run for many floods, and no line ever says how many years have passed for a person. The people of
+a town do age (D_families_and_ages), told as child, grown and old, never in numbers.
 
 ### 3.1 Tavela (Тавела), Knot-Tier of the Council
 
@@ -276,8 +277,9 @@ admitting it.
 ## 6. What the story never does
 
 - No war, raid, enemy, rival steward, traitor or villain. No conquest, no weapons, no soldiers.
-- No cruelty and no death shown or reported. People leave a town; they do not die in a line. A fire
-  line always says that people are safe, because in the rules they are.
+- No cruelty. No death by violence, hunger, fire, sickness or neglect; such families leave. The one exception
+  (D_families_and_ages): the old of a town die in peace. It is said once a year, by the Chronicler, as names tied
+  into the cord; never a body, a grave, a reason or a word on what comes after. A fire line always says that people are safe, because in the rules they are.
 - No punishment by a Keeper, no omen, no prophecy, no chosen one. The Keepers ask their three questions
   and nothing more (PRD FR-RELG-04).
 - No blame, mockery or sarcasm aimed at the player, and no surprise the player could not see coming.

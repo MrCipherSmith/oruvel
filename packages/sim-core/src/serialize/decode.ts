@@ -28,6 +28,7 @@ import {
 } from "../systems/mission/question";
 import { ORDER_NONE, ORDER_TAKEN, orderTermsFit } from "../systems/mission/order";
 import { decodeGuests } from "../systems/mission/guest-state";
+import { decodeFamilies } from "../systems/families/family-state";
 import { decodeKeepers } from "../systems/keepers/keeper-state";
 import { decodeVisitors } from "../systems/mission/visitor-state";
 import { WAVE_ANNOUNCED, WAVE_OVER, WAVE_WAITING } from "../systems/mission/wave";
@@ -733,6 +734,7 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     (index) => remapped(goodMap, savedGoods, index, "good"), (index) => remapped(walkerMap, savedWalkers, index, "walker"));
   const guests = decodeGuests((systems as Record<string, unknown>)["guests"], content, visitors, buildings, (index) => remapped(goodMap, savedGoods, index, "good"));
   const keepers = decodeKeepers((systems as Record<string, unknown>)["keepers"], content);
+  const families = decodeFamilies((systems as Record<string, unknown>)["families"], content, buildings, (section, columns, what) => readCells(section, Uint16Array, columns, buildings, what));
 
   // --- pending commands ---
   const pending = raw["pendingCommands"];
@@ -757,7 +759,7 @@ export function decodeState(doc: SaveDoc, content: ContentDb): SimState {
     townRules, taxStep, wageStep, maxFamilies, fullStoreYear,
     orderNext, orderStage, orderAsked, orderTaken, orderSent, orderValue, orderLastDay, waveFamilies, waveAtResidents, waveLeadMonths, waveStage, waveDay,
     floodWeights, ledgerThisYear, ledgerLastYear, allowedBuildings, allowedRoads, debtKinds, sectorOrder, sectorsOff, goals, councilSteps, councilQuestions, questionsAsked, annals, annalNow, bookNow, bookLast,
-    knotsOn, knotsTied, knotMonths, orderTerms, orderGoods, visitors, guests, keepers,
+    knotsOn, knotsTied, knotMonths, orderTerms, orderGoods, visitors, guests, keepers, families,
     rng, grid, buildings, walkers, queue, pathQueue, undoPieces, freshRoads, stock, policy, serviceUntil, routes, traces,
     mapId: raw["mapId"] as string,
     missionId: raw["missionId"] as string,

@@ -530,6 +530,47 @@ export interface VisitorsLeftEvent {
   readonly next: number;
 }
 
+/** The town raises its own from now on (systems/families/offer.ts), in the year (from 1) `year`. */
+export interface FamiliesBeganEvent {
+  readonly kind: "familiesBegan";
+  readonly year: number;
+  readonly residents: number;
+}
+
+/** A child was born in a house. `first`: the first ever in this town. */
+export interface ChildBornEvent {
+  readonly kind: "childBorn";
+  readonly id: number;
+  readonly first: boolean;
+}
+
+/** Young people moved from one house of the town into another. */
+export interface YoungSettledEvent {
+  readonly kind: "youngSettled";
+  readonly from: number;
+  readonly to: number;
+  readonly people: number;
+}
+
+/** Young people of a house had no home of their own for a whole year and went to a town that needs hands. */
+export interface YoungGoneEvent {
+  readonly kind: "youngGone";
+  readonly id: number;
+  readonly people: number;
+}
+
+/** The year turned in a town that raises its own: the counts of the year that ended, and who looks for a home now. Farewells are told here and nowhere else. */
+export interface FamiliesYearEvent {
+  readonly kind: "familiesYear";
+  readonly born: number;
+  readonly settled: number;
+  readonly gone: number;
+  readonly farewells: number;
+  /** Who came of age at this turn. */
+  readonly grown: number;
+  readonly seekers: number;
+}
+
 /** Guests from a far land stand by a store until the end of `lastDay` (systems/mission/guests.ts). */
 export interface GuestsArrivedEvent {
   readonly kind: "guestsArrived";
@@ -609,6 +650,11 @@ export type SimEvent =
   | FamilyWaveAnnouncedEvent
   | FamilyWaveCameEvent
   | VisitorsAdmittedEvent
+  | FamiliesBeganEvent
+  | ChildBornEvent
+  | YoungSettledEvent
+  | YoungGoneEvent
+  | FamiliesYearEvent
   | VisitorsBuyEvent
   | VisitorsArrivedEvent
   | VisitorsTradedEvent

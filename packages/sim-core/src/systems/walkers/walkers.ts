@@ -68,6 +68,7 @@ import {
   findSource, findTaker, goodToBuy, homeDoor, lastSearchFlooded, lastSearchTile, loadCarter, shopRoom, workshopRoom,
 } from "../goods/cartage";
 import { isUsedBy, larderPerUnit } from "../housing/housing";
+import { moveIn } from "../families/ages";
 import { ANNAL_CAME, ANNAL_HARVEST_STORED, tally } from "../mission/annals";
 import { wardenPasses } from "../risk/fire";
 import { healerPasses } from "../risk/health";
@@ -544,6 +545,7 @@ function arrive(ctx: SimContext, i: number): void {
         const settle = people < room ? people : room > 0 ? room : 0;
         if (settle > 0) {
           b.residents[target] = (b.residents[target] as number) + settle;
+          moveIn(ctx, target, settle);
           tally(state, ANNAL_CAME, settle);
           ctx.events.push({ kind: "residentsChanged", id: idOfSlot(b, target), residents: b.residents[target] as number, change: settle });
         }

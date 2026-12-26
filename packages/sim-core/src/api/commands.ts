@@ -208,6 +208,14 @@ export interface LetVisitorsBuyCommand {
 }
 
 /**
+ * The town raises its own from now on: children are born, grow up and grow old in it (systems/families/offer.ts). Accepted
+ * once, in a town whose mission offers it: when it is won, or when the years the mission names are over.
+ */
+export interface RaiseFamiliesCommand {
+  readonly kind: "raiseFamilies";
+}
+
+/**
  * What the steward asks of the guests from a far land who stand by a granary (systems/mission/guests.ts):
  * the first or the second of the two things they offer. Accepted once in a visit; letting them rest needs no command.
  */
@@ -260,7 +268,7 @@ export type Command =
   | RebuildCommand | TurnBuildingCommand | ContinueMissionCommand | AnswerQuestionCommand
   | SetTaxStepCommand | SetWageStepCommand | SetSectorOrderCommand | SwitchSectorCommand | SwitchBuildingCommand
   | SetGoodPolicyCommand
-  | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand | LetVisitorsBuyCommand | AnswerGuestsCommand
+  | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand | LetVisitorsBuyCommand | AnswerGuestsCommand | RaiseFamiliesCommand
   | DevCommand;
 export type CommandKind = Command["kind"];
 
@@ -347,6 +355,9 @@ export const REJECT_REASONS = [
   "reject.guests.answered",
   "reject.guests.stores",
   "reject.guests.noPlace",
+  "reject.families.none",
+  "reject.families.notYet",
+  "reject.families.already",
 ] as const;
 export type RejectReason = (typeof REJECT_REASONS)[number] & TextKey;
 
@@ -552,6 +563,8 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
     }
     case "letVisitorsBuy":
       return Object.freeze({ kind: "letVisitorsBuy" });
+    case "raiseFamilies":
+      return Object.freeze({ kind: "raiseFamilies" });
     case "devGrantFunds": {
       const amount = raw["amount"];
       if (!isInt32(amount)) return "reject.command.malformed";

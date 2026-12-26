@@ -85,7 +85,7 @@ describe("scheduler", () => {
       "economy.month", "flood.year", "ledger.year", "council.purse", "council.grain", "council.question", "order.wares", "visitors.day", "flood.silt", "flood.reading", "roads.age", "fire.burn",
       "health.day", "labour.assign", "trouble.month", "keepers.month",
       "health.month",
-      "discontent.month", "knots.month", "wave.families", "migration.send",
+      "discontent.month", "knots.month", "wave.families", "families.day", "migration.send",
       "housing.evaluate", "fire.risk",
       "wear.rise",
       "health.check", "farm.grow", "goods.produce", "paths.serve", "patrol.send", "cartage.send", "walkers.move", "council.steps",

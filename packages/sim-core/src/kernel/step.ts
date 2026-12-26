@@ -12,6 +12,7 @@ import { setGoodPolicy } from "../systems/goods/policy";
 import { MISSION_LOST, continueMission } from "../systems/mission/mission";
 import { answerWareOrder, sendWareOrder } from "../systems/mission/order";
 import { answerGuests } from "../systems/mission/guests";
+import { raiseFamilies } from "../systems/families/offer";
 import { admitVisitors, letVisitorsBuy, tradeWithVisitors } from "../systems/mission/visitors";
 import { answerQuestion } from "../systems/mission/question";
 import { rebuild } from "../systems/risk/fire";
@@ -47,6 +48,7 @@ function applyCommand(ctx: SimContext, schedule: Schedule<SimContext>, command: 
     case "answerGuests": return answerGuests(ctx, command);
     case "admitVisitors": return admitVisitors(ctx, command);
     case "letVisitorsBuy": return letVisitorsBuy(ctx);
+    case "raiseFamilies": return raiseFamilies(ctx);
     case "devGrantFunds":
     case "devSetNextFlood":
     case "devFillStorage":

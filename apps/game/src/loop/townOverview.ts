@@ -8,7 +8,7 @@
 
 import type { AdviceFact, ContentDb, MissionSpec, TownSheetDef } from "@rc/content";
 import type { AnnalMonth, SimView } from "@rc/sim-core";
-import type { AdviceSample, GoalHoldSample, MoodReasonSample, ReasonLine, TextParams, TownOverviewSample, TownSample, TownYearRow } from "@rc/ui";
+import type { AdviceSample, FamiliesSample, GoalHoldSample, MoodReasonSample, ReasonLine, TextParams, TownOverviewSample, TownSample, TownYearRow } from "@rc/ui";
 
 import { hallWithoutHands } from "../guide/idleHall";
 import { stallGoods } from "../guide/townFacts";
@@ -150,6 +150,14 @@ export function createOverviewReader({ view, content, mission, tuning }: Overvie
     return { value: mood, reasons: chosen };
   };
 
+  const familiesOf = (): FamiliesSample | null => {
+    const families = view.families();
+    if (families === null || families.stage === "later") return null;
+    if (families.stage === "open") return { stage: "open", won: view.mission.wonTick >= 0 };
+    const { children, grown, old, seekers } = families;
+    return { stage: "on", children, grown, old, seekers };
+  };
+
   const yearsOf = (annals: readonly AnnalMonth[]): readonly TownYearRow[] | null => {
     const { yearIndex, monthIndex } = view.date();
     // The end of the month before this one a year ago: the same day of the calendar, to a month.
@@ -182,6 +190,7 @@ export function createOverviewReader({ view, content, mission, tuning }: Overvie
       advice: adviceOf(pages), holds: holdsOf(pages, homes),
       residents: view.city().population, tiers: tiers.filter((tier) => tier.homes > 0),
       lastMonth: month === undefined ? null : { came: month.came, left },
+      families: familiesOf(),
       mood: moodOf(), years: yearsOf(annals),
     };
   };

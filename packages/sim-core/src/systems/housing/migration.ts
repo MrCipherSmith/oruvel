@@ -58,6 +58,7 @@ import { emptyCensus, larderHasFood, moodOf, takeCensus } from "../city/census";
 import type { Census } from "../city/census";
 import { spawnWalker } from "../city/entities";
 import { REPORT_NONE, accessTileOf, houseWater, kindOf } from "../city/rules";
+import { moveIn } from "../families/ages";
 import { ANNAL_CAME, everCame, tally } from "../mission/annals";
 import { MISSION_LOST, residentsOf, unitsInStores } from "../mission/mission";
 import { newcomersStayAway } from "../mission/trouble";
@@ -99,7 +100,7 @@ function lookAtStores(ctx: SimContext): void {
 }
 
 /** Places in a building for people who come now: 0 unless it is a lot that `bestLot` could choose. */
-function roomFor(ctx: SimContext, i: number): number {
+export function roomFor(ctx: SimContext, i: number): number {
   const { state, content } = ctx;
   const b = state.buildings;
   if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE || kindOf(content, b, i).role !== "house") return 0;
@@ -113,7 +114,7 @@ function roomFor(ctx: SimContext, i: number): number {
  * access has room. One pass over the buildings in slot order; a later lot replaces the
  * choice only when it is in a better group, so ties go to the lower slot.
  */
-function bestLot(ctx: SimContext): number {
+export function bestLot(ctx: SimContext): number {
   const b = ctx.state.buildings;
   let best = -1;
   let bestRank = -1;
@@ -203,6 +204,7 @@ function sendFamilies(ctx: SimContext): void {
     if (entry < 0) {
       // A map without an entry point: the family is simply there.
       b.residents[i] = (b.residents[i] as number) + people;
+      moveIn(ctx, i, people);
       tally(state, ANNAL_CAME, people);
       ctx.events.push({ kind: "residentsChanged", id: idOfSlot(b, i), residents: b.residents[i] as number, change: people });
       return;

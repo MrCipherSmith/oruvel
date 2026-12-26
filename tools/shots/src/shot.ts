@@ -58,6 +58,8 @@
 //   pnpm shot --far-guests          the guests from far lands in a town of mission 2: the card, the plate, the window of each of
 //                                   the three peoples at four sizes, the choice and what is said afterwards, the sapling, the
 //                                   Almanac, a reload, leaving (see farGuests.ts); writes shots-out/far-guests-*.png
+//   pnpm shot --families            a won town of mission 2 that may raise its own: the card, the offer on the town's sheet, the
+//                                   yes, the ages, a reload (see families.ts); writes shots-out/families-*.png
 //   pnpm shot --saves               the title, the saves screen and the menu of the game: a city is
 //                                   saved, changed, loaded, copied to a file and brought back, and
 //                                   its state hash compared each time (see saves.ts)
@@ -341,6 +343,14 @@ if (args.has("play")) {
   const problems = await runLaterCaravanWalk();
   for (const problem of problems) console.log(`PROBLEM ${problem}`);
   console.log(problems.length === 0 ? "later caravan checks: PASS" : "later caravan checks: FAIL");
+  if (problems.length > 0) process.exitCode = 1;
+} else if (args.has("families")) {
+  const { ensureWebBuild } = await import("./browser.js");
+  const { runFamiliesWalk } = await import("./families.js");
+  ensureWebBuild(!args.has("no-build"));
+  const problems = await runFamiliesWalk();
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "families checks: PASS" : "families checks: FAIL");
   if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("far-guests")) {
   const { ensureWebBuild } = await import("./browser.js");

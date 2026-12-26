@@ -500,3 +500,7 @@ This repository starts from one commit, so the earlier steps are listed here onc
   long pole, a basket of herbs on the back, a ladder on the shoulder, a rack of counting cords higher than the head. Each has a portrait and an entry in the Almanac, which had
   none. The exceptions in the tests are gone. No new pose, rule or saved state; content versions and replays are the same. Found on the way: the texts called the healer "he", and
   the sentence that seemed to say "she" speaks of the hut; the healer's sentences now agree with her figure.
+- Families and ages, delivery A, on `feat/families-and-ages` (`D_families_and_ages`, FR-HOUS-11 to 13, `docs/planning/families-and-ages.md`, section 12): every
+  house counts children, grown and old; births, quiet farewells, a home for the young, hands within bounds; save version 19. Mission 2 offers it after the
+  victory or after 12 years, on the first page of the town's sheet; a town that has not said yes keeps every hash. Measured first on poor towns that were not won: none
+  is finished off. They went hungry longer, so a child eats half. In no measured town did a young person have to leave: the Council's question is needed. Walk: `pnpm shot --families`.

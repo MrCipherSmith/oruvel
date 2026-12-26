@@ -92,6 +92,8 @@ export interface SettlerPlan {
   readonly tradeKeep?: number;
   /** The later mission whose town's caravan is admitted as soon as this one is won and governed on, as the page does when that mission is won too (D_soku_bend_caravan). Absent: nobody. */
   readonly admit?: string;
+  /** The town plays on after its victory, and with `true` it raises its own as soon as that is offered (D_families_and_ages). Absent: as before, and no offer is taken. */
+  readonly raise?: boolean;
   /**
    * Labour sectors that get their hands first, in this order, while the stores and the shops hold
    * at least so many units of a good, and those that do while they hold fewer. The sectors not

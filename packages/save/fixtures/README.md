@@ -34,6 +34,9 @@ saves players have.
 | `v17-guests-mission-2.rcsave` | 17 | `pnpm --filter @rc/settler far-guests-scenes`, then `pnpm --filter @rc/save fixture guests-mission-2 --from <folder>/guests-planted.rcsave` | a town of mission 2 in year 4 with the Dorruvan by its granary: 20 units of barley were given to them and the sapling stands. The tool wrote down that the other two peoples had been there, so that these are the ones who come |
 | `v18-scripted-city.rcsave` | 18 | `pnpm --filter @rc/save fixture` | the same city as at version 17. No Keeper has arrived in it: the new section is empty |
 | `v18-mission-2.rcsave` | 18 | `pnpm --filter @rc/settler own-caravan-scenes`, then `pnpm --filter @rc/save fixture mission-2 --from <folder>/own-bought.rcsave` | the same kind of town of mission 2 as at version 17, without Keepers as well. No mission of the game has them yet, so no file can hold one; the first mission that brings them adds it. Until then `tests/scenarios/keepers.test.ts` saves and loads towns that have them |
+| `v19-scripted-city.rcsave` | 19 | `pnpm --filter @rc/save fixture` | the same city as at version 18. Mission 1 has no families and ages: the new section is off and empty |
+| `v19-mission-2.rcsave` | 19 | `pnpm --filter @rc/settler own-caravan-scenes`, then `pnpm --filter @rc/save fixture mission-2 --from <folder>/own-bought.rcsave` | the same kind of town of mission 2 as at version 18. It is in its third year, so the offer to raise its own does not stand yet |
+| `v19-families-mission-2.rcsave` | 19 | `pnpm --filter @rc/settler families-scenes`, then `pnpm --filter @rc/save fixture families-mission-2 --from <folder>/fam-raised.rcsave` | a won town of mission 2 that raises its own, at the turn of year 9: 760 residents, 137 of them children and 137 old, children born here, and 8 grown people who look for a home |
 
 All of it is this project's own: a map and a list of orders written for this purpose.
 

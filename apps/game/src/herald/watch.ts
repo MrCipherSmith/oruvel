@@ -62,7 +62,7 @@
 // houseDry, houseFalling.<need>, noWay, noWorkers, noRoad, roadFlooded, noRoute,
 // harvestStuck, harvestUnderWater, stallEmpty, storeFull, fire.risk, fire.burning,
 // fire.rubble, town.famine, town.thirst, town.few, fundsLow, fundsDebt, storesEmpty, housingFull, goal.lost.<n>,
-// caravan.here, guests.here, council.question.asked; and those of townCards.ts ("own.") and careCards.ts ("care.").
+// caravan.here, guests.here, council.question.asked, families.offer; and those of townCards.ts ("own.") and careCards.ts ("care.").
 // They are what the Herald's log has under "now", so whatever goes on after its card has gone belongs here.
 //
 // The trouble of the whole town (decision D_town_lost). The core counts famine and thirst at
@@ -102,6 +102,7 @@ import { haulWords } from "../refbook/haulFacts";
 import { watchAdviceKey, watchCauseLine, watchOver } from "../refbook/watchFacts";
 import { careCause, healthHelp, moodHelp } from "../refbook/careFacts";
 import { createCareCards } from "./careCards";
+import { familyEvents, familyOffer } from "./familyCards";
 import type { HeraldMessage, HeraldPlace, StandingState } from "./herald";
 import { createTownCards } from "./townCards";
 import { WATCH_TUNABLES, type WatchTunables } from "./tunables";
@@ -111,6 +112,8 @@ export interface WatchMemory {
   arrived: boolean;
   harvested: boolean;
   stored: boolean;
+  /** That the town may raise its own (familyCards.ts). */
+  offered: boolean;
   /** Which signs over buildings were explained. */
   signs: Record<SignKind, boolean>;
 }
@@ -160,7 +163,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
   const wellReach = waterReach(content);
   const harvestMonth = harvestMonthKey(content);
 
-  const memory: WatchMemory = { arrived: view.city().population > 0, harvested: false, stored: false, signs: { noHands: false, noRoad: false, fireRisk: false, noGoods: false, worn: false, sick: false } };
+  const memory: WatchMemory = { arrived: view.city().population > 0, harvested: false, stored: false, offered: false, signs: { noHands: false, noRoad: false, fireRisk: false, noGoods: false, worn: false, sick: false } };
   const signGraceDays = loadViewSigns().handsGraceDays;
   /** What each building last reported, by building id. */
   const reported = new Map<number, string>();
@@ -685,7 +688,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           own?.removed(event.id);
           break;
         default:
-          out.push(...(own?.events(event) ?? []), ...signedCare(care?.events(event) ?? []));
+          out.push(...(own?.events(event) ?? []), ...signedCare(care?.events(event) ?? []), ...familyEvents(event, placeOfId));
+          if (event.kind === "familiesBegan") ended.push("families.offer");
           ended.push(...(care?.over() ?? []));
       }
     }
@@ -915,6 +919,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     const strangers = view.mission.guests();
     if (strangers?.stage === "standing" && strangers.answered < 0) one("guests.here", days(strangers.daysLeft));
     const question = view.mission.question();
+    // The offer waits until it is taken; before its card was shown it is no news of the journal's.
+    if (memory.offered && familyOffer(view, view.families()) !== null) one("families.offer");
     if (question?.taken === false) one("council.question.asked", days(question.daysToAnswer));
     // The town as a whole: one state each, with the place its card named.
     const { famineMonths, thirstMonths, fewMonths } = view.trouble;
@@ -1009,6 +1015,11 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     }
 
     out.push(...(own?.look(day) ?? []));
+    const offer = !opened && !memory.offered ? familyOffer(view, view.families()) : null;
+    if (offer !== null) {
+      memory.offered = true;
+      out.push(offer);
+    }
     if (!opened) explainSigns(out, day);
 
     // The stores as a whole: food there was, and is no more.
@@ -1108,6 +1119,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
       memory.arrived ||= raw["arrived"] === true;
       memory.harvested ||= raw["harvested"] === true;
       memory.stored ||= raw["stored"] === true;
+      memory.offered ||= raw["offered"] === true;
       const signs = raw["signs"];
       if (typeof signs === "object" && signs !== null) for (const kind of SIGN_KINDS) memory.signs[kind] ||= (signs as Record<string, unknown>)[kind] === true;
     },

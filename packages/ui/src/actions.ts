@@ -290,6 +290,11 @@ export function answerQuestion(take: boolean): void {
   setQuestionOpen(false);
 }
 
+/** The town raises its own from now on (D_families_and_ages). The offer goes when the next sample says so. */
+export function raiseFamilies(): void {
+  enqueueCommand({ kind: "raiseFamilies" });
+}
+
 /** One of the two things the guests from a far land offer. Their window stays and says what came of it. */
 export function answerGuests(choice: number): void {
   const row = guests.value?.choices[choice];

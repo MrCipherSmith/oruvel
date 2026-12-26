@@ -128,10 +128,10 @@ describe("the town's watch", () => {
     const { watch, days } = town([road, lotFarFromWater]);
     days(DAYS_PER_MONTH);
     const none = { noHands: false, noRoad: false, fireRisk: false, noGoods: false, worn: false, sick: false };
-    expect(watch.memory()).toEqual({ arrived: true, harvested: false, stored: false, signs: none });
+    expect(watch.memory()).toEqual({ arrived: true, harvested: false, stored: false, offered: false, signs: none });
     const { watch: fresh } = town([road]);
     fresh.remember({ arrived: true, harvested: true, stored: "yes", signs: { noRoad: true, fireRisk: 1 } });
-    expect(fresh.memory()).toEqual({ arrived: true, harvested: true, stored: false, signs: { ...none, noRoad: true } });
+    expect(fresh.memory()).toEqual({ arrived: true, harvested: true, stored: false, offered: false, signs: { ...none, noRoad: true } });
   });
 
   it("explains each sign over buildings once: on the card about the same trouble, or on one of its own", () => {

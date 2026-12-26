@@ -8,6 +8,7 @@
 // id asks forMission.ts, which imports this file only when mission 2 is asked for.
 import buildingsSet2 from "../data/buildings/set-2.json";
 import closure2 from "../data/closure-2.json";
+import families from "../data/families.json";
 import mission02 from "../data/missions/m02_clay_and_reed/mission.json";
 import textEn from "../data/missions/m02_clay_and_reed/text.en.json";
 import textRu from "../data/missions/m02_clay_and_reed/text.ru.json";
@@ -35,6 +36,7 @@ export const rawMission2Content: RawContent = missionSet(rawBaseContent, mission
     townRisk,
     strands,
     closureTown: closure2,
+    families,
   },
 });
 

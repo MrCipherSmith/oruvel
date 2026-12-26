@@ -278,6 +278,18 @@ describe("save fixtures", () => {
     expect([plain.systems.guests.peoples, plain.systems.guests.trees]).toEqual([[], []]);
   });
 
+  it("the town of mission 2 uses what version 19 added: people of every age, children born here, and some who look for a home", async () => {
+    const file = read("v19-families-mission-2.rcsave");
+    const own = must(await contentOfFile(file, compression));
+    const { doc } = must(await openForTools(file, { compression }));
+    const { view } = loadSim(own, doc);
+    const families = view.families();
+    expect(families).toMatchObject({ stage: "on", sinceYear: 7, firstBorn: true });
+    expect((families?.children ?? 0) + (families?.grown ?? 0) + (families?.old ?? 0)).toBe(view.city().population);
+    expect(families?.seekers).toBeGreaterThan(0);
+    expect(view.mission.status).toBe("governing");
+  });
+
   it("the check fails for a damaged file and for a city the core refuses", async () => {
     const file = await cityFile(false);
     expect(reason(await checkFixture(file.subarray(0, file.length - 9), content, compression))).toBe("save.corrupt.truncated");

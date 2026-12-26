@@ -32,6 +32,7 @@ import { buildDesirability } from "../systems/desirability/desirability";
 import { buildFloodLayer, restingLevelSteps } from "../systems/flood/flood";
 import { floodRulesFor } from "../systems/flood/params";
 import type { FloodRules } from "../systems/flood/params";
+import { familyProblems } from "../systems/families/family-state";
 import { WALKER_MIGRATE, onRound } from "../systems/walkers/tasks";
 import type { IntArray } from "./hash";
 import type { SimState } from "./state";
@@ -238,6 +239,7 @@ export function checkDerived(state: SimState, derived: Derived, content: Content
   checkStore(state.buildings, BUILDING_COLUMN_NAMES, "buildings", problems);
   checkStore(state.walkers, WALKER_COLUMN_NAMES, "walkers", problems);
   checkCounters(state, problems);
+  problems.push(...familyProblems(state.families, state.buildings));
   if (!pathQueueInOrder(state.pathQueue)) problems.push("pathQueue: not in (tick, walker id) order, or a walker asks twice");
   return problems;
 }
