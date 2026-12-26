@@ -109,7 +109,7 @@ loom with its flax yard (150) sells linen at 14; blue stone and names last, when
 
 ## 3. Ten seeds
 
-Measured on this branch with `main` at `45b3e56` merged in. `pnpm draft settle --mission m06_copper_hills --seeds 1,...,10 --years 20`, run seed by seed; the rows are as printed.
+Measured on this branch with `main` at `45b3e56` merged in, and once more with `955ca9e`: the same to the last digit. `pnpm draft settle --mission m06_copper_hills --seeds 1,...,10 --years 20`, run seed by seed; the rows are as printed.
 
 ```
 ┌─────────┬──────┬─────────────┬─────────────┬──────────────────────────────┬─────────────────────┬───────────────────────────────┐

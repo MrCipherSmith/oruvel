@@ -98,7 +98,7 @@ The **fast** one digs copper on the first day, takes the whole order each year, 
 starts the Needle early and meets the turn in year 8 with an empty granary: it costs a tier and half a year, and is
 won back by tools. The **careful** one fills the plots first, sells half, keeps a second granary, and hardly notices the turn; the Needle stands
 two years later. Neither wins by more than a few years, and both have to choose between stone and bread in the years between.
-That is the aim. In the runs of the draft the hasty one won in years 8.7 to 11.9, out of years of debt; the careful one did not win within 20 years on either of two seeds, because it built too little to reach the good street (`playtest.md`).
+That is the aim. In the runs of the draft the hasty one won on two seeds of three, in years 8.7 and 11.3, out of years of debt; the careful one did not win within 20 years on either of two seeds, because it built too little to reach the good street (`playtest.md`).
 
 ## When the first copper is gone
 

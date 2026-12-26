@@ -6,7 +6,7 @@ added by a small wrapper that gives ordinary commands of the game. Money is what
 ## 1. The styles
 
 **"Won" here is the game's own victory:** all goals hold in the same moment. Earlier versions of this page used the year in which the last goal was first met, which is years earlier and
-can stand where no victory came. All runs below were made again on the final settings with `main` at `45b3e56`.
+can stand where no victory came. All runs below were made on the final settings with `main` at `45b3e56`, and again with `main` at `955ca9e`: every printed line was the same.
 
 ### The plan (seeds 1 to 10)
 
@@ -38,13 +38,13 @@ Twelve lots at a time, one plot, the whole order and no tool kept, only bread bo
 
 | | Seed 1 | Seed 2 | Seed 6 |
 |---|---|---|---|
-| Won | year 11.9 | year 11.3 | year 8.7 |
+| Won | not in 20 years: every goal was met once by year 11.9, never all together | year 11.3 | year 8.7 |
 | Lowest purse | -600 | -600 | -529 |
 | Years ended in debt | 17 of 20 | 5 | 4 |
 | People in year 20 | 424 | 526 | 613 |
 
-It sits in debt from year 2 or 3 to year 6 and longer, its houses go up and down, and it comes out: tools are still made, and a town in debt may still build
-what earns. Set back, not beaten. On seed 1 it wins and then stands at the debt limit from year 14 on: that town is not a pleasant one.
+It sits in debt from year 2 or 3 to year 6 and longer, its houses go up and down, and on two seeds of three it comes out: tools are still made, and a town in debt may still build
+what earns. On seed 1 it does not come out: it stands at the debt limit with 424 people from year 14 on. The town is not lost, but the ladder's "set back, not beaten" does not hold there.
 
 ### The one who ignores the turn, and the one who has read the letter (`turn.ts`, the river closed in year 8)
 
@@ -87,6 +87,6 @@ Taken with `pnpm draft shot` at 1280x800 and 402x874, in Russian; no page error 
 
 - **New town, 1280x800.** Dry ochre steps climbing to the right, a flag of the entry road at the left edge. On the small map the river swings in from the top corner with a thin green seam, bare rock lies opposite. Over it the letter "Медные холмы" with six goals under it; the button "За дело" is cut by the lower edge and one scrolls a little to it.
 - **New town, 402x874.** The letter fills the lower three quarters and fits, the button "За дело" under it. Behind it the same steps; the panels do not overlap.
-- **Grown town (seed 2, end of year 11), 1280x800.** Streets of tier 3 and 4 with lit hearths, wardens, carters with reeds, sellers in yellow cloths; the smith with his dark chimney stands beside two basket weavers. 619 people, 3,456 rings, three goals of six held at that moment. Pink boxes are kinds whose models other missions draw (exchange yards, oil press, music stage, small statues).
-  The panel says that two houses went down a tier for want of baskets or pots, and that hands are short (200 of 233): the late trouble described above, in view.
-- **Grown town, 402x874.** One street and the row of pink boxes behind it; the signs "nobody works here" are readable. One thing to mend elsewhere: the notice of the order still says that Naveth asks for household ware, while this mission's order is for tools.
+- **Grown town (seed 2, end of year 11), 1280x800.** Streets of tier 3 and 4 with lit hearths, wardens, carters with reeds, sellers in yellow cloths; the smith with his dark chimney stands beside two basket weavers. 622 people, 3,456 rings, three goals of six held at that moment. Pink boxes are kinds whose models other missions draw (exchange yards, oil press, music stage, small statues).
+  Hands are short (201 of 233), the late trouble described above, in view. The one open card says that the order's time ran out with 0 tools of 15 sent and that next year 30 will be asked for: the plan sells its tools to the caravan and the yards, and lets the order fall to its floor.
+- **Grown town, 402x874.** One street and the row of pink boxes behind it; the signs "nobody works here" are readable.
