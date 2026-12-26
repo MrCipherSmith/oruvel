@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "granite_quarry",
+  "category": "buildings",
+  "footprint": [
+    3,
+    3
+  ],
+  "note": "Granite quarry (PRD 8.3, mission 6). A steep pink wall cut in two high benches, a long block half freed from the rock and lying on its rollers, square blocks ready for the carters, and a rail of copper tools beside the hut. Silhouette cues: a high dark wall with one long stone in front of it; the chalk quarry is pale, low and climbs in three even terraces.",
+  "attach": {
+    "door": [
+      1.02,
+      0,
+      1.5
+    ]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 2.9, "d": 2.9, "h": 0.04}, "slots": {"side": "granite_dark", "top": "soil_dry"}, "note": "yard"},
+    {"part": "stepped_block", "at": [-0.4, 0.04, -0.86], "params": {"w": 2.0, "d": 1.1, "h": 1.7, "steps": 2, "inset": 0.46, "backFlush": 1, "sideFlush": 1}, "slots": {"side": "granite_dark", "top": "granite_pink"}, "note": "the wall: two high benches"},
+    {"part": "battered_wall", "at": [1.0, 0.04, -0.9], "params": {"w": 0.8, "d": 1.0, "h": 1.2, "batter": 0.12, "top": 1}, "slots": {"wall": "rock_umber", "top": "dune_ochre"}, "note": "uncut rock"},
+    {"part": "rock", "at": [0.62, 0.04, -0.3], "seed": 6, "params": {"r": 0.24}, "slots": {"rock": "granite_dark", "top": "granite_pink"}, "note": "fallen rock"},
+    {"part": "ladder", "at": [-1.0, 0.04, -0.3], "params": {"w": 0.24, "h": 0.86, "run": 0.24, "rungs": 6}, "note": "ladder to the first bench"},
+    {"part": "block", "at": [-0.46, 0.17, 0.32], "params": {"w": 1.5, "d": 0.36, "h": 0.34}, "slots": {"side": "granite_dark", "top": "granite_pink"}, "note": "the long stone"},
+    {"part": "block", "at": [-0.96, 0.04, 0.32], "params": {"w": 0.12, "d": 0.56, "h": 0.13}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "note": "roller under the stone"},
+    {"part": "block", "at": [-0.45999999999999996, 0.04, 0.32], "params": {"w": 0.12, "d": 0.56, "h": 0.13}, "slots": {"side": "wood_dark", "top": "wood_warm"}},
+    {"part": "block", "at": [0.040000000000000036, 0.04, 0.32], "params": {"w": 0.12, "d": 0.56, "h": 0.13}, "slots": {"side": "wood_dark", "top": "wood_warm"}},
+    {"part": "block_stack", "at": [-0.62, 0.04, 1.02], "seed": 4, "params": {"nx": 3, "nz": 2, "layers": 2, "bw": 0.32, "bd": 0.26, "bh": 0.2, "gap": 0.05, "missing": 2}, "slots": {"side": "granite_dark", "top": "granite_pink"}, "note": "blocks waiting for the carters"},
+    {"part": "battered_wall", "at": [1.02, 0.04, 0.86], "params": {"w": 0.74, "d": 0.66, "h": 0.54}, "note": "tool hut"},
+    {"part": "flat_roof", "at": [1.02, 0.58, 0.86], "params": {"w": 0.7, "d": 0.62, "parapet": 0.07}},
+    {"part": "doorway", "at": [1.02, 0.04, 1.19], "params": {"w": 0.24, "h": 0.38, "depth": 0.08, "frame": 0.05}},
+    {"part": "frame", "at": [0.46, 0.04, 0.94], "rotY": 90, "params": {"w": 0.6, "h": 0.6, "t": 0.06}, "note": "rail for the chisels"},
+    {"part": "block", "at": [0.46, 0.28, 0.78], "params": {"w": 0.05, "d": 0.07, "h": 0.26}, "slots": {"side": "copper_metal", "top": "copper_metal"}, "note": "chisel"},
+    {"part": "block", "at": [0.46, 0.28, 0.9400000000000001], "params": {"w": 0.05, "d": 0.07, "h": 0.26}, "slots": {"side": "copper_metal", "top": "copper_metal"}},
+    {"part": "block", "at": [0.46, 0.28, 1.1], "params": {"w": 0.05, "d": 0.07, "h": 0.26}, "slots": {"side": "copper_metal", "top": "copper_metal"}}
+  ]
+}

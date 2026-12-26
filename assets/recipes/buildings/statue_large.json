@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "statue_large",
+  "category": "buildings",
+  "footprint": [
+    2,
+    2
+  ],
+  "note": "Keeper's statue (PRD 8.3, mission 6). A standing figure of grey-pink granite in a long robe, one hand held forward as if to give something, twice as tall as a house door, on a pale stepped base with a small flower bed at each side. The face is plain and stands for nobody. Silhouette cues: a tall human outline on steps; the standing stone of one tile is an uncut slab.",
+  "attach": {
+    "door": [
+      0,
+      0,
+      1
+    ]
+  },
+  "parts": [
+    {"part": "stepped_block", "params": {"w": 1.86, "d": 1.86, "h": 0.3, "steps": 2, "inset": 0.24}, "note": "steps"},
+    {"part": "block", "at": [0, 0.3, -0.1], "params": {"w": 0.86, "d": 0.7, "h": 0.36}, "slots": {"side": "granite_dark", "top": "granite_pink"}, "note": "pedestal"},
+    {"part": "figure", "at": [0, 0.66, -0.1], "params": {"h": 1.5, "robe": 2, "head": 1, "armR": 1, "sash": 1, "stride": 0}, "slots": {"skin": "granite_pink", "cloth": "granite_pink", "sash": "granite_dark", "headwear": "granite_dark", "hair": "granite_dark"}, "note": "the Keeper"},
+    {"part": "trough", "at": [-0.6, 0.15, 0.74], "params": {"w": 0.44, "d": 0.2, "h": 0.14, "t": 0.05, "fill": 0.12}, "slots": {"wall": "chalkstone_shade", "top": "chalkstone_pale", "fill": "palm_green"}, "note": "flower bed"},
+    {"part": "trough", "at": [0.6, 0.15, 0.74], "params": {"w": 0.44, "d": 0.2, "h": 0.14, "t": 0.05, "fill": 0.12}, "slots": {"wall": "chalkstone_shade", "top": "chalkstone_pale", "fill": "palm_green"}},
+    {"part": "dome", "at": [-0.68, 0.27, 0.74], "params": {"r": 0.09, "h": 0.08, "segs": 6, "rings": 2}, "slots": {"dome": "blossom_pink"}},
+    {"part": "dome", "at": [-0.52, 0.27, 0.74], "params": {"r": 0.09, "h": 0.08, "segs": 6, "rings": 2}, "slots": {"dome": "blossom_pink"}},
+    {"part": "dome", "at": [0.52, 0.27, 0.74], "params": {"r": 0.09, "h": 0.08, "segs": 6, "rings": 2}, "slots": {"dome": "blossom_pink"}},
+    {"part": "dome", "at": [0.68, 0.27, 0.74], "params": {"r": 0.09, "h": 0.08, "segs": 6, "rings": 2}, "slots": {"dome": "blossom_pink"}}
+  ]
+}

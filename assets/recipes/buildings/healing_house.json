@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "healing_house",
+  "category": "buildings",
+  "footprint": [
+    3,
+    3
+  ],
+  "note": "House of healing (PRD 8.3, mission 6). A white hall and two wings around a quiet garden with a basin; a madder-striped awning before each door, herbs drying on the roof and two beds in the shade. Working: herbs, linen on the beds, water in the basin; idle: bare. Silhouette cues: white U-shaped building with three madder awnings and a green middle (health); the healer's hut is one room on one tile.",
+  "variants": [
+    {
+      "id": "idle",
+      "note": "Bare roof, dry basin"
+    },
+    {
+      "id": "working",
+      "note": "Herbs on the roof, water in the basin"
+    }
+  ],
+  "icon": {
+    "variant": "working"
+  },
+  "attach": {
+    "door": [
+      0,
+      0,
+      1.5
+    ]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 2.9, "d": 2.9, "h": 0.04}, "slots": {"side": "mud_brick_dark", "top": "packed_earth"}, "note": "court"},
+    {"part": "battered_wall", "at": [0, 0.04, -0.96], "params": {"w": 2.7, "d": 0.82, "h": 1.02, "band": 0.1, "bandAt": 0.82}, "slots": {"wall": "lime_wash", "band": "accent_madder"}, "note": "hall"},
+    {"part": "flat_roof", "at": [0, 1.06, -0.96], "params": {"w": 2.62, "d": 0.76}, "slots": {"roof": "lime_wash_shade", "parapet": "lime_wash"}},
+    {"part": "ridge_rows", "at": [-0.5, 1.12, -0.96], "params": {"w": 1.3, "d": 0.46, "rows": 4, "base": 0.1, "top": 0.05, "h": 0.07, "segs": 2, "gap": 0.03}, "slots": {"side": "palm_green_dark", "top": "palm_green"}, "only": ["working"], "note": "herbs drying on the roof"},
+    {"part": "battered_wall", "at": [-1.0, 0.04, 0.12], "params": {"w": 0.74, "d": 1.3, "h": 0.7}, "slots": {"wall": "lime_wash"}, "note": "left wing"},
+    {"part": "battered_wall", "at": [1.0, 0.04, 0.12], "params": {"w": 0.74, "d": 1.3, "h": 0.7}, "slots": {"wall": "lime_wash"}, "note": "right wing"},
+    {"part": "flat_roof", "at": [-1.0, 0.74, 0.12], "params": {"w": 0.68, "d": 1.24}, "slots": {"roof": "lime_wash_shade", "parapet": "lime_wash"}},
+    {"part": "flat_roof", "at": [1.0, 0.74, 0.12], "params": {"w": 0.68, "d": 1.24}, "slots": {"roof": "lime_wash_shade", "parapet": "lime_wash"}},
+    {"part": "doorway", "at": [0, 0.04, -0.55], "params": {"w": 0.36, "h": 0.58, "depth": 0.09, "frame": 0.07}, "slots": {"frame": "lime_wash_shade"}},
+    {"part": "awning", "at": [0, 0.04, -0.55], "params": {"w": 1.0, "d": 0.42, "h": 0.84, "drop": 0.14, "stripes": 5}, "slots": {"cloth": "accent_madder", "stripe": "linen_undyed"}, "note": "awning of the hall"},
+    {"part": "doorway", "at": [-1.0, 0.04, 0.77], "params": {"w": 0.26, "h": 0.44, "depth": 0.08, "frame": 0.05}},
+    {"part": "doorway", "at": [1.0, 0.04, 0.77], "params": {"w": 0.26, "h": 0.44, "depth": 0.08, "frame": 0.05}},
+    {"part": "awning", "at": [-1.0, 0.04, 0.76], "params": {"w": 0.74, "d": 0.44, "h": 0.66, "drop": 0.13, "stripes": 5}, "slots": {"cloth": "accent_madder", "stripe": "linen_undyed"}, "note": "awning of a wing"},
+    {"part": "awning", "at": [1.0, 0.04, 0.76], "params": {"w": 0.74, "d": 0.44, "h": 0.66, "drop": 0.13, "stripes": 5}, "slots": {"cloth": "accent_madder", "stripe": "linen_undyed"}},
+    {"part": "trough", "at": [0, 0.04, 0.32], "params": {"w": 0.6, "d": 0.5, "h": 0.16, "t": 0.07, "fill": 0.12}, "slots": {"wall": "lime_wash_shade", "top": "lime_wash", "fill": "river_clear"}, "only": ["working"], "note": "basin, full"},
+    {"part": "trough", "at": [0, 0.04, 0.32], "params": {"w": 0.6, "d": 0.5, "h": 0.16, "t": 0.07, "fill": 0.05}, "slots": {"wall": "lime_wash_shade", "top": "lime_wash", "fill": "soil_dry"}, "only": ["idle"], "note": "basin, dry"},
+    {"part": "ridge_rows", "at": [-0.36, 0.04, 1.06], "params": {"w": 0.36, "d": 0.4, "rows": 3, "base": 0.12, "top": 0.05, "h": 0.09, "segs": 2}, "slots": {"side": "palm_green_dark", "top": "palm_green"}, "note": "herb bed"},
+    {"part": "ridge_rows", "at": [0.36, 0.04, 1.06], "params": {"w": 0.36, "d": 0.4, "rows": 3, "base": 0.12, "top": 0.05, "h": 0.09, "segs": 2}, "slots": {"side": "palm_green_dark", "top": "palm_green"}},
+    {"part": "storage_jar", "at": [0.44, 0.04, -0.28], "params": {"r": 0.1, "h": 0.24, "segs": 6}, "slots": {"body": "lime_wash_shade", "rim": "accent_madder"}, "only": ["working"], "note": "salve jar"}
+  ]
+}

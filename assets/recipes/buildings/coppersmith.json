@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "id": "coppersmith",
+  "category": "buildings",
+  "footprint": [
+    2,
+    2
+  ],
+  "note": "Coppersmith (PRD 8.3, mission 6). A low open-fronted smithy with a squat round furnace in the yard, a thick chimney over the back wall and finished chisels hung in a row on a rail. Working: fire in the furnace, a full rail; idle: ash and a bare rail. Silhouette cues: a chimney rising out of a roofed smithy and the open ring of fire (workshop); the potter's kiln is a closed dome with its chimney standing free.",
+  "variants": [
+    {
+      "id": "idle",
+      "note": "Cold furnace, bare rail"
+    },
+    {
+      "id": "working",
+      "note": "Fire in the furnace, chisels on the rail"
+    }
+  ],
+  "icon": {
+    "variant": "working"
+  },
+  "attach": {
+    "door": [
+      0.1,
+      0,
+      1
+    ],
+    "smoke": [
+      -0.62,
+      1.42,
+      -0.62
+    ]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 1.9, "d": 1.9, "h": 0.04}, "slots": {"side": "mud_brick_dark", "top": "packed_earth"}, "note": "yard"},
+    {"part": "battered_wall", "at": [-0.3, 0.04, -0.56], "params": {"w": 1.24, "d": 0.7, "h": 0.66}, "note": "smithy"},
+    {"part": "flat_roof", "at": [-0.3, 0.7, -0.56], "params": {"w": 1.18, "d": 0.64}},
+    {"part": "battered_wall", "at": [-0.62, 0.7, -0.62], "params": {"w": 0.4, "d": 0.36, "h": 0.72, "batter": 0.05, "top": 1}, "slots": {"wall": "mud_brick_dark", "top": "opening_dark"}, "note": "chimney through the roof"},
+    {"part": "doorway", "at": [-0.06, 0.04, -0.21], "params": {"w": 0.28, "h": 0.44, "depth": 0.08, "frame": 0.06}},
+    {"part": "awning", "at": [-0.3, 0.04, -0.21], "params": {"w": 1.2, "d": 0.44, "h": 0.66, "drop": 0.1}, "slots": {"cloth": "reed_dry"}, "note": "mat over the working place"},
+    {"part": "ring_wall", "at": [-0.46, 0.04, 0.56], "params": {"r": 0.32, "t": 0.1, "h": 0.34, "segs": 8, "fill": 0.26}, "slots": {"wall": "mud_brick_mid", "top": "mud_brick_dark", "fill": "ember_glow"}, "only": ["working"], "note": "furnace, burning"},
+    {"part": "ring_wall", "at": [-0.46, 0.04, 0.56], "params": {"r": 0.32, "t": 0.1, "h": 0.34, "segs": 8, "fill": 0.1}, "slots": {"wall": "mud_brick_mid", "top": "mud_brick_dark", "fill": "opening_dark"}, "only": ["idle"], "note": "furnace, cold"},
+    {"part": "block", "at": [0.16, 0.04, 0.44], "params": {"w": 0.26, "d": 0.2, "h": 0.2}, "slots": {"side": "granite_dark", "top": "granite_pink"}, "note": "anvil stone"},
+    {"part": "block", "at": [0.16, 0.24, 0.44], "params": {"w": 0.2, "d": 0.06, "h": 0.05}, "slots": {"side": "copper_metal", "top": "copper_metal"}, "only": ["working"], "note": "bar on the anvil"},
+    {"part": "frame", "at": [0.66, 0.04, -0.32], "rotY": 90, "params": {"w": 0.92, "h": 0.78, "t": 0.07}, "note": "rail for finished tools"},
+    {"part": "block", "at": [0.66, 0.42, -0.62], "params": {"w": 0.05, "d": 0.08, "h": 0.3}, "slots": {"side": "copper_metal", "top": "copper_metal"}, "only": ["working"], "note": "chisel"},
+    {"part": "block", "at": [0.66, 0.42, -0.42], "params": {"w": 0.05, "d": 0.08, "h": 0.3}, "slots": {"side": "copper_metal", "top": "copper_metal"}, "only": ["working"]},
+    {"part": "block", "at": [0.66, 0.42, -0.21999999999999997], "params": {"w": 0.05, "d": 0.08, "h": 0.3}, "slots": {"side": "copper_metal", "top": "copper_metal"}, "only": ["working"]},
+    {"part": "block", "at": [0.66, 0.42, -0.019999999999999907], "params": {"w": 0.05, "d": 0.08, "h": 0.3}, "slots": {"side": "copper_metal", "top": "copper_metal"}, "only": ["working"]},
+    {"part": "block_stack", "at": [0.64, 0.04, 0.58], "seed": 2, "params": {"nx": 2, "nz": 2, "layers": 2, "bw": 0.2, "bd": 0.12, "bh": 0.08, "gap": 0.03, "missing": 1}, "slots": {"side": "copper_metal", "top": "copper_metal"}, "only": ["working"], "note": "copper bars"},
+    {"part": "rock", "at": [0.62, 0.04, 0.14], "seed": 4, "params": {"r": 0.13}, "slots": {"rock": "rock_umber", "top": "copper_metal"}, "note": "ore waiting"}
+  ]
+}

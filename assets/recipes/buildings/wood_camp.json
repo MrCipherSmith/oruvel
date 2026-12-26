@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "wood_camp",
+  "category": "buildings",
+  "footprint": [
+    2,
+    2
+  ],
+  "note": "Woodcutters' camp (PRD 8.3, mission 6). A big pile of logs with pale cut ends, a trunk on the sawing trestle, two trees left standing at the back and a mat lean-to. Silhouette cues: round pale log ends stacked in a wedge (the material itself at giant size); the reed camp has upright yellow stooks and water.",
+  "attach": {
+    "door": [
+      0.1,
+      0,
+      1
+    ]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 1.9, "d": 1.9, "h": 0.04}, "slots": {"side": "soil_wet", "top": "soil_dry"}, "note": "yard"},
+    {"part": "palm", "at": [-0.6, 0.04, -0.56], "seed": 3, "params": {"h": 1.5, "spread": 0.36, "fronds": 7, "trunk": 0.08}, "slots": {"frond": "marsh_olive", "frondAlt": "palm_green_dark"}, "note": "a tree of the thicket"},
+    {"part": "palm", "at": [-0.12, 0.04, -0.64], "seed": 7, "params": {"h": 1.12, "spread": 0.28, "fronds": 6, "trunk": 0.07}, "slots": {"frond": "marsh_olive", "frondAlt": "palm_green_dark"}},
+    {"part": "reed_stack", "at": [0.46, 0.04, -0.42], "rotY": 90, "params": {"len": 0.96, "r": 0.17, "base": 3, "layers": 3}, "slots": {"reed": "wood_dark", "alt": "wood_warm", "band": "wood_dark", "end": "mud_brick_light"}, "note": "log pile"},
+    {"part": "frame", "at": [-0.62, 0.04, 0.36], "rotY": 90, "params": {"w": 0.6, "h": 0.4, "t": 0.07}, "note": "sawing trestle"},
+    {"part": "block", "at": [-0.5, 0.44, 0.36], "params": {"w": 0.96, "d": 0.17, "h": 0.16}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "note": "trunk on the trestle"},
+    {"part": "frame", "at": [-0.34, 0.04, 0.36], "rotY": 90, "params": {"w": 0.6, "h": 0.4, "t": 0.07}},
+    {"part": "block_stack", "at": [0.52, 0.04, 0.62], "seed": 3, "params": {"nx": 1, "nz": 3, "layers": 2, "bw": 0.8, "bd": 0.13, "bh": 0.11, "gap": 0.04, "missing": 1}, "slots": {"side": "wood_warm", "top": "mud_brick_light"}, "note": "squared beams"},
+    {"part": "ring_wall", "at": [-0.1, 0.04, 0.78], "params": {"r": 0.13, "t": 0.04, "h": 0.14, "segs": 7, "fill": 0.13}, "slots": {"wall": "wood_dark", "top": "wood_warm", "fill": "mud_brick_light"}, "note": "stump"},
+    {"part": "awning", "at": [-0.56, 0.04, -0.4], "params": {"w": 0.66, "d": 0.46, "h": 0.6, "drop": 0.14, "poles": 4}, "slots": {"cloth": "reed_dry"}, "note": "mat lean-to"}
+  ]
+}

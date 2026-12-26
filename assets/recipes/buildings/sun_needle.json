@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "id": "sun_needle",
+  "category": "buildings",
+  "footprint": [
+    4,
+    4
+  ],
+  "note": "Sun Needle (PRD 8.6, mission 6), one build for each of its four stages: earthwork (a levelled bank with pegs and baskets), first lifting (the chalk steps and the granite foot, with a ramp and a hoist), second lifting (the shaft up to two thirds in scaffolding), finishing (the whole needle with a copper tip and the ring of hour stones that its shadow walks over). Silhouette cues: one tall slim stone on pale steps; the shadow ring on the ground. Built at the height limit of a 4x4 building, since a draft may add recipes only among the buildings: as a monument it may be up to three times as tall.",
+  "variants": [
+    {
+      "id": "stage1",
+      "note": "Earthwork: a levelled bank and a measured square"
+    },
+    {
+      "id": "stage2",
+      "note": "First lifting: steps, granite foot, ramp and hoist"
+    },
+    {
+      "id": "stage3",
+      "note": "Second lifting: the shaft in scaffolding"
+    },
+    {
+      "id": "stage4",
+      "note": "Finishing: the copper tip and the hour stones"
+    }
+  ],
+  "icon": {
+    "variant": "stage4"
+  },
+  "attach": {
+    "door": [
+      0,
+      0,
+      2
+    ]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 3.9, "d": 3.9, "h": 0.04}, "slots": {"side": "rock_umber", "top": "packed_earth"}, "note": "levelled ground"},
+    {"part": "stepped_block", "at": [0, 0.04, -0.3], "params": {"w": 2.6, "d": 2.6, "h": 0.3, "steps": 2, "inset": 0.3}, "slots": {"side": "rock_umber", "top": "soil_dry"}, "only": ["stage1"], "note": "bank of earth"},
+    {"part": "rod", "at": [-1.5, 0.04, -1.75], "params": {"len": 0.6}, "slots": {"rod": "wood_warm", "end": "accent_white"}, "only": ["stage1"], "note": "peg of the measured square"},
+    {"part": "rod", "at": [-1.5, 0.04, 1.2], "params": {"len": 0.6}, "slots": {"rod": "wood_warm", "end": "accent_white"}, "only": ["stage1"]},
+    {"part": "rod", "at": [1.5, 0.04, -1.75], "params": {"len": 0.6}, "slots": {"rod": "wood_warm", "end": "accent_white"}, "only": ["stage1"]},
+    {"part": "rod", "at": [1.5, 0.04, 1.2], "params": {"len": 0.6}, "slots": {"rod": "wood_warm", "end": "accent_white"}, "only": ["stage1"]},
+    {"part": "basket", "at": [-0.8, 0.04, 1.5], "params": {"r": 0.14, "h": 0.14, "rim": 0.03, "segs": 6}, "slots": {"load": "soil_wet"}, "only": ["stage1"], "note": "basket of earth"},
+    {"part": "basket", "at": [-0.4, 0.04, 1.5], "params": {"r": 0.14, "h": 0.14, "rim": 0.03, "segs": 6}, "slots": {"load": "soil_wet"}, "only": ["stage1"], "note": "basket of earth"},
+    {"part": "basket", "at": [0.9, 0.04, 1.5], "params": {"r": 0.14, "h": 0.14, "rim": 0.03, "segs": 6}, "slots": {"load": "soil_wet"}, "only": ["stage1"]},
+    {"part": "stepped_block", "at": [0, 0.04, -0.3], "params": {"w": 2.6, "d": 2.6, "h": 0.54, "steps": 3, "inset": 0.28}, "slots": {"side": "chalkstone_shade", "top": "chalkstone_pale"}, "only": ["stage2", "stage3", "stage4"], "note": "chalk steps"},
+    {"part": "battered_wall", "at": [0, 0.58, -0.3], "params": {"w": 0.96, "d": 0.96, "h": 0.36, "batter": 0.04, "top": 1}, "slots": {"wall": "granite_pink", "top": "granite_dark"}, "only": ["stage2", "stage3", "stage4"], "note": "granite foot"},
+    {"part": "ramp", "at": [0, 0.04, 1.2], "rotY": 90, "params": {"w": 0.7, "run": 0.8, "h": 0.5}, "slots": {"top": "packed_earth", "side": "rock_umber"}, "only": ["stage2", "stage3"], "note": "ramp for the sledges"},
+    {"part": "frame", "at": [-1.0, 0.04, -0.3], "params": {"w": 1.0, "h": 1.7, "t": 0.09, "hang": 0.7}, "only": ["stage2"], "note": "hoist"},
+    {"part": "block_stack", "at": [1.35, 0.04, 1.2], "seed": 3, "params": {"nx": 2, "nz": 2, "layers": 2, "bw": 0.34, "bd": 0.3, "bh": 0.22, "gap": 0.05, "missing": 1}, "slots": {"side": "granite_dark", "top": "granite_pink"}, "only": ["stage2", "stage3"], "note": "granite on the site"},
+    {"part": "battered_wall", "at": [0, 0.94, -0.3], "params": {"w": 0.66, "d": 0.66, "h": 1.5, "batter": 0.06, "top": 1}, "slots": {"wall": "granite_pink", "top": "granite_dark"}, "only": ["stage3"], "note": "shaft, two thirds"},
+    {"part": "frame", "at": [0, 0.58, -0.82], "params": {"w": 1.3, "h": 1.95, "t": 0.08}, "only": ["stage3"], "note": "scaffold"},
+    {"part": "frame", "at": [0, 0.58, 0.22], "params": {"w": 1.3, "h": 1.95, "t": 0.08}, "only": ["stage3"]},
+    {"part": "block", "at": [-0.5, 2.0, -0.3], "params": {"w": 0.22, "d": 1.1, "h": 0.06}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "only": ["stage3"], "note": "scaffold floor"},
+    {"part": "block", "at": [0.5, 2.0, -0.3], "params": {"w": 0.22, "d": 1.1, "h": 0.06}, "slots": {"side": "wood_dark", "top": "wood_warm"}, "only": ["stage3"]},
+    {"part": "ladder", "at": [0.86, 0.58, 0.1], "params": {"w": 0.26, "h": 1.44, "run": 0.3, "rungs": 8}, "only": ["stage3"]},
+    {"part": "battered_wall", "at": [0, 0.94, -0.3], "params": {"w": 0.66, "d": 0.66, "h": 2.1, "batter": 0.06, "top": 1}, "slots": {"wall": "granite_pink", "top": "granite_dark"}, "only": ["stage4"], "note": "the shaft"},
+    {"part": "battered_wall", "at": [0, 3.04, -0.3], "params": {"w": 0.42, "d": 0.42, "h": 0.5, "batter": 0.3, "top": 1}, "slots": {"wall": "copper_metal", "top": "copper_metal"}, "only": ["stage4"], "note": "copper tip"},
+    {"part": "block", "at": [-1.7, 0.04, 0.3], "params": {"w": 0.2, "d": 0.2, "h": 0.16}, "slots": {"side": "chalkstone_shade", "top": "chalkstone_pale"}, "only": ["stage4"], "note": "hour stone"},
+    {"part": "block", "at": [-1.45, 0.04, 1.0], "params": {"w": 0.2, "d": 0.2, "h": 0.16}, "slots": {"side": "chalkstone_shade", "top": "chalkstone_pale"}, "only": ["stage4"]},
+    {"part": "block", "at": [-0.9, 0.04, 1.5], "params": {"w": 0.2, "d": 0.2, "h": 0.16}, "slots": {"side": "chalkstone_shade", "top": "chalkstone_pale"}, "only": ["stage4"]},
+    {"part": "block", "at": [0.9, 0.04, 1.5], "params": {"w": 0.2, "d": 0.2, "h": 0.16}, "slots": {"side": "chalkstone_shade", "top": "chalkstone_pale"}, "only": ["stage4"]},
+    {"part": "block", "at": [1.45, 0.04, 1.0], "params": {"w": 0.2, "d": 0.2, "h": 0.16}, "slots": {"side": "chalkstone_shade", "top": "chalkstone_pale"}, "only": ["stage4"]},
+    {"part": "block", "at": [1.7, 0.04, 0.3], "params": {"w": 0.2, "d": 0.2, "h": 0.16}, "slots": {"side": "chalkstone_shade", "top": "chalkstone_pale"}, "only": ["stage4"]},
+    {"part": "block", "at": [0, 0.04, 1.46], "params": {"w": 0.16, "d": 0.8, "h": 0.05}, "slots": {"side": "granite_dark", "top": "granite_pink"}, "only": ["stage4"], "note": "the line of noon"}
+  ]
+}

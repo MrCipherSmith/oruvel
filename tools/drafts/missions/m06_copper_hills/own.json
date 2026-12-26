@@ -25,7 +25,7 @@
    "producer": {
     "recipes": [
      {
-      "cycleDays": 4,
+      "cycleDays": 8,
       "inputs": [
        {
         "good": "tools",
@@ -34,7 +34,7 @@
       ],
       "output": {
        "good": "lentils",
-       "units": 5
+       "units": 8
       }
      }
     ],
@@ -69,7 +69,7 @@
    "producer": {
     "recipes": [
      {
-      "cycleDays": 4,
+      "cycleDays": 8,
       "inputs": [
        {
         "good": "tools",
@@ -78,7 +78,7 @@
       ],
       "output": {
        "good": "flax",
-       "units": 3
+       "units": 4
       }
      }
     ],
@@ -113,7 +113,7 @@
    "producer": {
     "recipes": [
      {
-      "cycleDays": 4,
+      "cycleDays": 8,
       "inputs": [
        {
         "good": "tools",
@@ -204,6 +204,38 @@
    }
   }
  },
- "models": {},
+ "models": {
+  "copper_diggings": [
+   "buildings/copper_diggings"
+  ],
+  "granite_quarry": [
+   "buildings/granite_quarry"
+  ],
+  "wood_camp": [
+   "buildings/wood_camp"
+  ],
+  "cord_maker": [
+   "buildings/cord_maker"
+  ],
+  "statue_large": [
+   "buildings/statue_large"
+  ],
+  "coppersmith": [
+   "buildings/coppersmith_idle",
+   "buildings/coppersmith_working"
+  ],
+  "name_cord_workshop": [
+   "buildings/name_cord_workshop_idle",
+   "buildings/name_cord_workshop_working"
+  ],
+  "cord_school": [
+   "buildings/cord_school_idle",
+   "buildings/cord_school_working"
+  ],
+  "healing_house": [
+   "buildings/healing_house_idle",
+   "buildings/healing_house_working"
+  ]
+ },
  "accepted": {}
 }
