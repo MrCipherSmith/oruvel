@@ -1,0 +1,98 @@
+# Tehal: handoff
+
+Branch `feat/m03-tehal`. Map frozen: seed 229, hash `d4079cae`.
+
+## Ready and stand-in
+
+| Part | State |
+|---|---|
+| Map | ready, frozen, valid; places for the stair (rectangle marked), jetties, quarry, clay and reeds |
+| Numbers (`mission.json`) | ready for today's core; the goals are **trial goals** |
+| Texts, both languages | ready; briefing, 6 letters, 18 herald lines, names, purposes, 10 guide steps. The keys of letters, herald lines, guide steps and of the kinds the core does not know are not read by anything yet |
+| Recipes | 13 new, all of the brief's list except `chalk_quarry`, whose recipe already stood in the repository and was left as it is |
+| Origin records | ready: `m03-tehal.jsonl`, `map-m03-tehal.jsonl` |
+| Keepers, stair, lodge, vow, low year, forecast, turn-back post | **described only**, in `core-needs.md`, with tests |
+| Silt yard | stand-in that works all year; in the game it works two months |
+| Lentil and sesame plots | own kinds, **shown as pink boxes** (the draft tool draws own kinds without a model per tile). Both go when a plot's crop can be chosen |
+| Stair in the goals | replaced by 60 bricks and 24 chalk blocks in store |
+
+## Honest gaps
+
+1. **900 residents is not shown to be reachable.** The settler stops at 784 to 858. The trial goals are 750 people and 60 in painted
+   houses, not 900 and 100. Reasons and sums: `reasons.md`, sections 2 and 4.
+2. **Nobody played the mission by hand** from start to end. The 90 minutes are an estimate.
+3. The settler never grew lentils in the measured runs: it found no wet ground beside its roads that it would take. The third food is
+   checked on paper only.
+4. The low year is milder than `design.md` hoped: growth stops, but few people leave.
+5. Median victory 10.1, at the slow edge of "year 8 to 10".
+6. **`pnpm test` has 2 failures of 3,368**, both in `tools/origin-check/src/check.test.ts`, a file this branch may not change:
+
+   ```
+   × covers 100% of the built files
+     map-m03-tehal.jsonl:1: record "map.tehal" path "tools/drafts/missions/m03_keepers_hill/map.json" matches no file
+     map-m03-tehal.jsonl:1: record "map.tehal" path "tools/drafts/missions/m03_keepers_hill/layers.bin" matches no file
+   × fails when one record is deleted (negative test)
+   ```
+
+   The freeze writes that record as the README orders, and `pnpm origin-check` itself is green. The test copies a list of folders into
+   a temporary root and `tools/drafts` is not among them. Adding `"tools/drafts/missions"` to the list in `realRoot()` makes all 24 tests of the
+   package pass (tried in a separate copy, not committed). Every draft with a frozen map will meet it. It also goes away when the map
+   moves to `packages/content` and the record's paths with it.
+
+## Questions, with a recommendation
+
+1. Real goal 900 or 800? **Keep 900** until two people have played it; if both need longer than 100 minutes, 800.
+2. Settled street at the start? **Not now** (`core-needs.md` 12).
+3. May a shrine hold a small offering in this mission? **Yes**, else 200 rings for a sanctuary fall due in year 3.
+4. Does lentil ground keep more fertility? **Yes, 60 instead of 35 per cent**; without it lentils are grown once and never again. The guide step
+   `guide.m03.lentils` already says so and has to change if the answer is no.
+5. First stage of the stair 30 bricks and no chalk? **Yes**, so that the turn comes in the middle of the mission.
+6. One goods yard for every 200 people is a lot. Bring "keep at most" forward from mission 4? **Yes**, or at least a notice.
+7. Two short texts name the Council's next town, Dalmuth. If the order of missions changes, `victory` has to follow.
+
+## Names
+
+No new proper name was invented. Tehal, Ummelu, Kesti, Tavela and Dalmuth stand in the project's lists already. New **common** names, to be
+looked at with the next naming round (`docs/naming-list.json` was not changed):
+
+| RU / EN | For | Sound and meaning |
+|---|---|---|
+| Дом артелей / Works lodge | the crews' house | "артель" is a plain old word for people who work together; EN is the PRD's |
+| Поворотный столб / Turn-back post | road piece | says what happens there |
+| Чечевичный надел, Кунжутный надел / Lentil plot, Sesame plot | own kinds of the draft | not needed once a crop can be chosen |
+| Памятный камень / Standing stone | `statue_small` | from the shared list; drawn as a stone with a cord, without notches, because the notched stone is Nehiru's sign |
+| Скупой год / the sparing year | the low year in letters and guide | the flood's name stays "Low" in the interface |
+
+## Lines worth a voice (nothing was recorded, none is asked for)
+
+First: `reading.1`, `reading.2`, `day.1`, `met.1`, `notMet.1`. Then `announced.2`, `season.1`, `hands.1`, `hands.2`. Last, if there is room:
+`ummelu.yes`, `kesti.yes`. All are 13 to 20 Russian words, without numbers or words of the interface.
+
+## Originality checklist, once for the whole batch
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Made here? | Yes: 13 recipes from the parts of `packages/asset-kit`, the map by the project's generator, own texts |
+| 2 | Origin records valid? | Yes: `pnpm origin-check` 575 files, 250 records, 100 %, 0 errors |
+| 3 | Prompts | No generating service was used for pictures, sound or models |
+| 4 | Names | No new proper names; the common names above wait for the naming check |
+| 5 | Numbers tunables with a reason? | Yes: data files and `reasons.md`; found by sums and by the settler; none from another game |
+| 6 | Interface | None made. Proposed messages follow PRD section 9 |
+| 7 | Style | `pnpm assets:lint` 0 errors; contact sheets looked at beside the existing buildings |
+| 8 | Russian catalogue | Complete; no text needs a plural form, since none holds a number |
+| 9 | Structure of the rules from this game's pillars? | Yes: the hands' year and the cords come from PRD 7.4 and 7.7. New rules (resting soil, offering box, plots before lodges, the vow's rest in the low year) follow from the river's year. Resting soil under pulses is farming knowledge, not a game's rule. A row in Appendix A is suggested when it is accepted |
+
+## Joining the mission
+
+1. Core work in the order at the top of `core-needs.md`; at least parts 1, 2, 3, 5, 7, 8 or 9, 11 and 13.
+2. Take the building sheets used here from `tools/drafts/shared/later-kinds.json` into `packages/content/data/buildings/`, give the silt yard its season; drop
+   `lentil_plot` and `sesame_plot` and put lentils and sesame among the crops of `flood_plot`.
+3. Copy `mission.json`, `settler-plan.json`, `map.json`, `layers.bin` to `packages/content/data/missions/m03_keepers_hill/`; set the real goals; name
+   the mission in the list of missions. **Do not freeze anew**: the hash stays `d4079cae`.
+4. Change the two paths in `assets/origin-log/map-m03-tehal.jsonl` to the new place.
+5. Put the texts of `text.ru.json` and `text.en.json` into the catalogues; connect letters, herald lines and guide steps.
+6. Add the models of `own.json` to the model table; add the 13 recipes to the shipped list. `house_tier5.json` is a recipe by itself only because
+   `house_lot.json` was closed to this branch: move it in as the variant `tier5`. `shrine` has the variants `ummelu` and `kesti`; `marker_stair` three
+   progress slices.
+7. Replace the stand-in goals and the reference plan, run `pnpm draft settle` again over ten seeds, then two people play it.
+8. Remove the draft folder and the draft rows of `own.json` `accepted` once `pnpm check` is green.
