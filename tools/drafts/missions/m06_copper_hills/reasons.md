@@ -176,7 +176,7 @@ A typical town, year by year (seed 3):
 
 The victory comes about two years before the column. It could be pushed there today only by raising amounts, and I decided against it:
 
-- **More of the same is no decision.** Three quarters of the towns wait for the store at the end. Read off the store column of the same runs, 400 or 500 lentils instead of 300 move the middle by about a year, and the two towns with thin floods (seeds 1 and 6) fall out: luck, not difficulty.
+- **More of the same is no decision.** Eight of the ten towns wait for the store at the end. Read off the store column of the same runs, 400 or 500 lentils instead of 300 move the middle by about a year, and towns with thin floods fall out (seed 6 at 400, seed 1 as well at 500): luck, not difficulty.
 - **Slower growth makes the town weaker, not the mission longer.** With 5 families a month one seed of three won in year 13, one in 8, and one sank.
 - **The missing years are the Needle's.** The real mission adds 900 shifts and 50 blocks, about two years with two lodges (PRD 8.10 E), whose 36 workers have to be taken from a town that has 12 hands to spare; then the closed season, and the street of tier 8. Two to four years on top of 10 give 12 to 14.
 
@@ -206,7 +206,7 @@ When the monuments are in the core, this table has to be measured again with the
 | Name cords in the scripted plan | see section 5; it also weakened the baskets from year 12 on |
 | River 2 with the knot of a year in store | met on day 144 by a village with one full granary |
 
-In the last years of a run the scripted town falls a little: its stores are full, so workshops stop, and it knows no answer. A player sells or switches off.
+In the last years of a run the scripted town falls: most seeds lose up to a sixth of their people, seed 3 went down to 433. What I believe happens is that full yards stop the workshops, and the script has no answer to that; I did not trace it.
 
 ## 7. Check
 

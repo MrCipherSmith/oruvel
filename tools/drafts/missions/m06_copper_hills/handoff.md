@@ -19,7 +19,8 @@
 - **Copper does not run out**, because the core has no such rule. The texts for it are written, nothing shows them.
 - **Nobody has played it by hand.** Every figure comes from the scripted settler. The 135 minutes and the 20/45/80 minute marks are read off its years, not off a clock.
 - **The scripted town stops at about 700 people** because its streets end where the wells end. 1,500 people, tier 8 and Hearth 4 are therefore argued on paper and not measured.
-- **The win comes earlier than the ladder's column says** (see `reasons.md`, section 4, for why that is meant to stand).
+- **One acceptance target is missed: the median victory is year 10.1, not 12 to 16** (see `reasons.md`, section 4, for why that is meant to stand).
+- **The scripted town declines late.** After the victory some runs lose a third of their people (`playtest.md`, "Not solved"). The cause is a guess and has to be traced before the bands for M4-14 are set.
 - `turn.*`, `herald.*`, `full.*`, `guide.*` and `knot.many_crafts.name` have no place in the core or the interface yet; they wait in the text files.
 - `house_tier8` and `sun_needle` are recipes only: the first belongs into `house_lot.json` as a variant, the second to the monuments. Neither is wired into `own.json`.
 - The first picture of a new town shows the entry flag at the edge of the map and no river. Missions with a far entry need a first view on the shelf; there is no value for it in a draft.
