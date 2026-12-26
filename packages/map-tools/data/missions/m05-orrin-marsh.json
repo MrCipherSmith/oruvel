@@ -1,0 +1,174 @@
+{
+  "_note": "Map parameters, validator rules and score weights for mission 5, Orrin Marsh. How the values were chosen: being tuned on candidates; reasons follow before the freeze.",
+  "id": "m05-orrin-marsh",
+  "mapId": "orrin_marsh",
+  "nameKey": "map.orrin_marsh.name",
+  "generator": {
+    "size": {
+      "width": 128,
+      "height": 128
+    },
+    "lowWaterLevel": 3,
+    "floodSteps": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "relief": {
+      "steps": 3,
+      "tilt": 3,
+      "cells": [
+        48,
+        24,
+        12
+      ]
+    },
+    "river": {
+      "side": "west",
+      "banks": "one",
+      "offset": 12,
+      "width": 10,
+      "widthVariation": 2,
+      "meander": 2,
+      "controlSpacing": 32,
+      "bend": {
+        "atPercent": 50,
+        "reach": 16,
+        "halfLength": 56,
+        "plainPercent": 30
+      }
+    },
+    "floodplain": {
+      "width": 17,
+      "widthVariation": 2,
+      "slopeTenths": 30,
+      "wobbleTenths": 6
+    },
+    "bank": {
+      "lowBankWidth": 3,
+      "riseTenths": 20,
+      "shelfWidth": 18
+    },
+    "terrain": {
+      "rockPercent": 5,
+      "duneWidth": 12,
+      "duneWobble": 5,
+      "marshPockets": 4,
+      "marshTiles": [
+        20,
+        30
+      ],
+      "backMarsh": {
+        "pockets": 4,
+        "tiles": [
+          24,
+          34
+        ]
+      }
+    },
+    "fertility": {
+      "byBand": [
+        250,
+        225,
+        165,
+        110,
+        60
+      ],
+      "marsh": 140,
+      "land": 48,
+      "landReach": 8,
+      "variation": 14
+    },
+    "resources": [
+      {
+        "id": "clay",
+        "spots": 3,
+        "tiles": [
+          12,
+          18
+        ],
+        "terrain": [
+          "land"
+        ],
+        "wetDistance": [
+          17,
+          26
+        ],
+        "spacing": 26
+      },
+      {
+        "id": "reeds",
+        "spots": 9,
+        "tiles": [
+          10,
+          18
+        ],
+        "terrain": [
+          "marsh"
+        ],
+        "wetDistance": [
+          0,
+          0
+        ],
+        "spacing": 8
+      }
+    ],
+    "entry": {
+      "edge": "south",
+      "fromPercent": 55,
+      "toPercent": 80
+    },
+    "exit": {
+      "edge": "north",
+      "fromPercent": 55,
+      "toPercent": 80
+    },
+    "monument": null,
+    "decor": {
+      "palmPerMille": 260,
+      "shrubPerMille": 25,
+      "reedClumpPerMille": 420,
+      "boulderPerMille": 160
+    }
+  },
+  "rules": {
+    "size": [
+      96,
+      160
+    ],
+    "minBuildableRegion": 6000,
+    "floodplainTiles": [
+      850,
+      1400
+    ],
+    "minBandTiles": 100,
+    "requiredResources": [
+      {
+        "id": "reeds",
+        "minTiles": 24
+      },
+      {
+        "id": "clay",
+        "minTiles": 30
+      }
+    ],
+    "monument": null,
+    "pocketSize": 3,
+    "maxPockets": 8
+  },
+  "score": {
+    "floodplainTarget": 1000,
+    "plain": 2,
+    "gentle": 2,
+    "open": 3,
+    "meander": 1,
+    "start": 1,
+    "meanderRange": [
+      14,
+      26
+    ],
+    "startDistance": 40
+  }
+}
