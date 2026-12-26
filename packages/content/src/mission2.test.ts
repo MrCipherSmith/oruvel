@@ -41,11 +41,11 @@ describe("data set 2", () => {
 
   it("begins with set 1, index for index, so a rule reads the same kinds in both", () => {
     const ids = (list: readonly { readonly id: string }[]) => list.map((x) => x.id);
-    // The leaders of the two caravans of mission 1, last in data set 1, are not in set 2: nobody of theirs calls there.
+    // The leaders of the two caravans of mission 1, last in data set 1, are not where they were: the drover calls on mission 2 too, and stands behind the kinds of set 2 (D_imrel_in_mission_2).
     const leaders = ["drover", "soku_carter"];
     const walkers = base.walkers.kinds.filter((kind) => !leaders.includes(kind.id));
     expect(ids(base.walkers.kinds)).toEqual([...ids(walkers), ...leaders]);
-    expect(ids(set2.walkers.kinds).slice(-4)).toEqual(["naveth_carter", "ilmeshta", "dorruvan", "berrolum"]);
+    expect(ids(set2.walkers.kinds).slice(-5)).toEqual(["naveth_carter", "ilmeshta", "dorruvan", "berrolum", "drover"]);
     for (const [ours, first] of [[set2.buildings, base.buildings], [set2.walkers.kinds, walkers], [set2.services, base.services]] as const) {
       expect(ids(ours).slice(0, first.length)).toEqual(ids(first));
       expect(ours.length).toBeGreaterThan(first.length);
@@ -130,8 +130,8 @@ describe("data set 2", () => {
     const goodAt = (id: string): number => set2.goods.findIndex((good) => good.id === id);
     const barley = goodAt("barley");
     expect(visitors).toEqual({
-      fromYear: 2, fromMonth: month("sprout"), months: [month("sprout"), month("thresh")], waitDays: 24, stayDays: 48, residents: 50,
-      walker: set2.walkers.kinds.findIndex((kind) => kind.id === "naveth_carter"), purseFirst: 120, purseStep: 0, purseMost: 120,
+      fromYear: 2, fromMonth: month("sprout"), months: [month("sprout"), month("thresh")], waitDays: 24, stayDays: 36, residents: 50,
+      walker: set2.walkers.kinds.findIndex((kind) => kind.id === "naveth_carter"), purseFirst: 200, purseStep: 50, purseMost: 300,
       buys: [{ good: goodAt("baskets"), price: 7 }, { good: goodAt("pottery"), price: 8 }, { good: barley, price: 3 }],
       wares: [{ kind: "good", price: 4, good: barley, residents: 0, mood: 0, days: 0, load: 60, gift: 20 }],
     });

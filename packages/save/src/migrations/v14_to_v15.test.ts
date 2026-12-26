@@ -78,15 +78,16 @@ describe("migration from save version 14 to 15", () => {
     const map: MapDoc = { id: "migrated", width, height: 20, terrainIds: ["land", "floodplain", "river"], layers: { terrain: new Uint8Array(width * 20), height: new Uint8Array(width * 20).fill(4) } };
     const mission = own.missions[0];
     if (mission?.visitors == null) throw new Error("nobody calls on mission 2");
-    const founded = (visitors: object): Bag => createSim(own, map, { ...mission, visitors } as unknown as MissionDef, 3).serialize() as unknown as Bag;
-    const then = founded({ ...mission.visitors, buys: [], purseFirst: 0, purseMost: 0 });
-    expect(walkers(after)).toEqual(walkers(then));
+    const founded = (visitors: object, moreVisitors: object = []): Bag => createSim(own, map, { ...mission, visitors, moreVisitors } as unknown as MissionDef, 3).serialize() as unknown as Bag;
+    const then = founded({ ...mission.visitors, buys: [], purseFirst: 0, purseStep: 0, purseMost: 0, stayDays: 48 });
+    // The drover came to data set 2 later and without a version of its own: a save that does not name him is read as it is (D_imrel_in_mission_2).
+    expect([...walkers(after), "drover"]).toEqual(walkers(then));
     expect(visitors(after)).toEqual(visitors(then));
     // D_naveth_buys_wares: no version of its own, so the page asks for it once.
     const town = loadSim(own, after as unknown as SaveDoc);
     town.enqueue({ kind: "letVisitorsBuy" });
     expect(town.applyCommands().rejected).toEqual([]);
-    expect(visitors(town.serialize() as unknown as Bag)["callers"]).toEqual(visitors(founded(mission.visitors))["callers"]);
+    expect(visitors(town.serialize() as unknown as Bag)["callers"]).toEqual(visitors(founded(mission.visitors, mission.moreVisitors))["callers"]);
   });
 
   it("gives none to a town of mission 2 that is not held to a purse, or whose goods have no barley", async () => {

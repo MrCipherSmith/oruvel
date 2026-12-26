@@ -33,14 +33,15 @@ function compileChoice(raw: unknown, path: string, refs: GuestRefs, allowed: rea
   return { kind, amount: asInt(row["amount"], `${path}.amount`, 1, 1000), days: 0, reach: asInt(row["reach"], `${path}.reach`, 1, 32), good, units };
 }
 
-export function compileGuests(raw: unknown, path: string, refs: GuestRefs, allowed: readonly BuildingKindDef[], caravan: VisitorsDef | null): GuestsDef {
+export function compileGuests(raw: unknown, path: string, refs: GuestRefs, allowed: readonly BuildingKindDef[], caravan: VisitorsDef | null, more: readonly VisitorsDef[] = []): GuestsDef {
   const doc = asObject(raw, path);
   requireNote(doc, path);
   rejectUnknownKeys(doc, path, ["_note", "month", "first", "gapYears", "waitDays", "stayDays", "residents", "peoples"]);
   const { calendar, walkers } = refs;
   const daysPerYear = calendar.daysPerMonth * calendar.months.length;
   const month = refIndex(calendar.months, doc["month"], `${path}.month`, "month");
-  if (caravan?.months.includes(month) === true) throw new ContentError(`${path}.month`, "the caravan falls due in this month");
+  const caravans = [...(caravan === null ? [] : [caravan]), ...more];
+  if (caravans.some((one) => one.months.includes(month))) throw new ContentError(`${path}.month`, "a caravan falls due in this month");
   const first = asObject(doc["first"], `${path}.first`);
   rejectUnknownKeys(first, `${path}.first`, ["from", "to"]);
   const gap = asObject(doc["gapYears"], `${path}.gapYears`);
@@ -60,7 +61,7 @@ export function compileGuests(raw: unknown, path: string, refs: GuestRefs, allow
     requireUniqueIds(choices.map((choice) => choice.kind), `${at}.choices`);
     return { walker, choices };
   });
-  requireUniqueIds([...(caravan === null ? [] : [caravan]), ...peoples].map((row) => `walker ${String(row.walker)}`), `${path}.peoples`);
+  requireUniqueIds([...caravans, ...peoples].map((row) => `walker ${String(row.walker)}`), `${path}.peoples`);
   return {
     month, firstFrom, firstTo: asInt(first["to"], `${path}.first.to`, firstFrom, 1000), gapFrom, gapTo: asInt(gap["to"], `${path}.gapYears.to`, gapFrom, 1000),
     waitDays, stayDays, residents: asInt(doc["residents"], `${path}.residents`, 1, MAX_AMOUNT), peoples,

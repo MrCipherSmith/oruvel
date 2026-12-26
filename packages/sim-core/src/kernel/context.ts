@@ -22,7 +22,7 @@ import { readWorks } from "../systems/works/works-state";
 import { readTrade } from "../systems/trade/trade-state";
 import { readValley } from "../systems/mission/valley-state";
 import { readKeepers } from "../systems/keepers/keeper-state";
-import { readVisitors } from "../systems/mission/visitor-state";
+import { moreCallers, readVisitors } from "../systems/mission/visitor-state";
 import { readFamilyWave } from "../systems/mission/wave";
 import { createDerived, rebuildDerivedLayers } from "./derived";
 import { SimLoadError } from "./errors";
@@ -114,6 +114,8 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
   const maxTier = typeof spec.maxHousingTier === "number" && (spec.maxHousingTier | 0) === spec.maxHousingTier
     && spec.maxHousingTier >= 0 && spec.maxHousingTier < content.housing.tiers.length ? spec.maxHousingTier + 1 : 0;
   const visitors = readVisitors(content, mission);
+  const guests = readGuests(content, mission, visitors);
+  visitors.callers.push(...moreCallers(content, mission));
   return {
     seed: seed | 0,
     tick: start.startTick,
@@ -208,7 +210,7 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     orderTerms: order.terms,
     orderGoods: order.goods,
     visitors,
-    guests: readGuests(content, mission, visitors),
+    guests,
     keepers: readKeepers(content, mission),
     families: readFamilies(content, mission, seed | 0, INITIAL_STORE_CAPACITY),
     works: readWorks(content, INITIAL_STORE_CAPACITY),

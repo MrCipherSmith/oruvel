@@ -81,13 +81,27 @@
     "first": { "year": 2, "month": "sprout" },
     "months": ["sprout", "thresh"],
     "waitDays": 24,
-    "stayDays": 48,
+    "stayDays": 36,
     "residents": 50,
     "walker": "naveth_carter",
-    "purse": { "first": 120, "step": 0, "most": 120 },
+    "purse": { "first": 200, "step": 50, "most": 300 },
     "buys": [{ "good": "baskets", "price": 7 }, { "good": "pottery", "price": 8 }, { "good": "barley", "price": 3 }],
     "wares": [{ "kind": "good", "good": "barley", "price": 4, "load": 60, "gift": 20 }]
   },
+  "moreVisitors": [
+    {
+      "_note": "The caravan from the Hollow of Imrel, known from mission 1 (decision D_imrel_in_mission_2). Beside the caravan above, in months of its own. Copied into the town at its founding; a town founded before is given it by the command letVisitorsBuy. The reasons of the numbers are in docs/planning/data-reasons.md.",
+      "first": { "year": 2, "month": "ear" },
+      "months": ["ear", "ebb"],
+      "waitDays": 12,
+      "stayDays": 24,
+      "residents": 50,
+      "walker": "drover",
+      "purse": { "first": 200, "step": 50, "most": 300 },
+      "buys": [{ "good": "pottery", "price": 9 }, { "good": "baskets", "price": 7 }, { "good": "barley", "price": 3 }],
+      "wares": [{ "kind": "treat", "good": "dates", "price": 10, "residents": 20, "mood": 10, "days": 48 }, { "kind": "pack_animal", "price": 60 }]
+    }
+  ],
   "guests": {
     "_note": "The peoples from far lands (decision D_far_guests; docs/planning/caravans-of-own-towns.md, section 8). Copied into the town at its founding. The reasons of the numbers, and what the scripted settler measured, are in docs/planning/data-reasons.md.",
     "month": "firstwater",

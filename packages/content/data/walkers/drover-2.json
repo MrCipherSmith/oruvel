@@ -1,0 +1,6 @@
+{
+  "_note": "Who leads the caravan from the Hollow of Imrel to a town of mission 2 (decision D_imrel_in_mission_2; PRD FR-TRAD-15): the drover known from mission 1. A file of its own, read last and by mission 2 alone. Later missions are built on data set 2 and add their own kinds behind it: with the drover among them, those kinds would change their numbers, and with them the hashes of mission 3. carry stays 0 and offRoad is set for the reasons given in visitors.json.",
+  "kinds": [
+    { "id": "drover", "nameKey": "walker.drover.name", "behaviour": "destination", "offRoad": true }
+  ]
+}

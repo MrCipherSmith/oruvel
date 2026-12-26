@@ -880,13 +880,18 @@ export function buildBook(inputs: BookInputs): BookSample {
     ...(caravan === null ? [] : walkerId(caravan.walker) === "naveth_carter" ? [caravanPage("treasury.caravan", caravan, "book.treasury.caravan.naveth", [
       line("book.treasury.caravan.naveth.1", { first: monthName(caravan.months[0] ?? -1), second: monthName(caravan.months.at(-1) ?? -1), year: caravan.fromYear, people: residents(caravan.residents) }),
       line("book.treasury.caravan.naveth.2", { days: days(caravan.stayDays) }), line("book.treasury.caravan.naveth.3"), line("book.treasury.caravan.naveth.4"),
-      line("book.treasury.caravan.naveth.5", { most: rings(caravan.purseMost) }), line("book.treasury.caravan.naveth.6"), line("book.treasury.caravan.naveth.7"),
+      line("book.treasury.caravan.naveth.5", { first: rings(caravan.purseFirst), step: rings(caravan.purseStep), most: rings(caravan.purseMost) }), line("book.treasury.caravan.naveth.6"), line("book.treasury.caravan.naveth.7"),
     ])] : [caravanPage("treasury.caravan", caravan, "book.treasury.caravan", [
       taken.length === 0 ? line("book.treasury.caravan.1", { first: monthName(caravan.fromMonth), year: caravan.fromYear, people: residents(caravan.residents) })
         : line("book.treasury.caravan.1.shared", { month: monthName(caravan.months.find((month) => !taken.includes(month)) ?? -1), people: residents(caravan.residents) }),
       line("book.treasury.caravan.2", { days: days(caravan.stayDays) }),
       line("book.treasury.caravan.3", { step: rings(caravan.purseStep), most: rings(caravan.purseMost) }), line("book.treasury.caravan.4"), line("book.treasury.caravan.5"),
     ])]),
+    ...mission.moreVisitors.map((one) => caravanPage(`treasury.caravan.${walkerId(one.walker)}`, one, "book.treasury.caravan.imrel", [
+      line("book.treasury.caravan.imrel.1", { first: monthName(one.months[0] ?? -1), second: monthName(one.months.at(-1) ?? -1), year: one.fromYear, people: residents(one.residents) }),
+      line("book.treasury.caravan.2", { days: days(one.stayDays) }), line("book.treasury.caravan.3", { step: rings(one.purseStep), most: rings(one.purseMost) }),
+      line("book.treasury.caravan.imrel.4"), line("book.treasury.caravan.5"),
+    ])),
     ...later.map((one) => caravanPage(`treasury.caravan.${walkerId(one.walker)}`, one, "book.treasury.caravan.soku", [
       line("book.treasury.caravan.soku.1", { month: monthName(one.months[0] ?? -1), people: residents(one.residents) }), line("book.treasury.caravan.soku.2", { days: days(one.stayDays) }),
       line("book.treasury.caravan.soku.3", { most: rings(one.purseMost) }), line("book.treasury.caravan.soku.4"),

@@ -203,6 +203,17 @@ export function readVisitors(content: ContentDb, mission: MissionDef): VisitorSt
   return v;
 }
 
+/**
+ * The caravans a mission names beside its own (D_imrel_in_mission_2), as callers behind all there are: a town in progress takes them there
+ * too (visitors.ts, "letVisitorsBuy"), and the guests know their callers by number.
+ */
+export function moreCallers(content: ContentDb, mission: MissionDef): CallerState[] {
+  const spec = mission as MissionDef & { readonly startFunds?: unknown; readonly startYear?: unknown; readonly moreVisitors?: unknown };
+  if (!Array.isArray(spec.moreVisitors) || typeof spec.startFunds !== "number") return [];
+  const before = (typeof spec.startYear === "number" ? spec.startYear : 1) - 1;
+  return spec.moreVisitors.map((block: unknown) => readCaller(content, block, before));
+}
+
 /** The good a caravan carries for the stores as the place of its row in `wares`, or -1. */
 export function goodWareOf(c: CallerState): number {
   for (let k = 0; k < c.wares.length; k += WARE_FIELDS) if (c.wares[k] === WARE_GOOD) return k;
