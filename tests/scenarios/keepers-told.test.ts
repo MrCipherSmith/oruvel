@@ -101,7 +101,7 @@ describe("the page", () => {
   const pageOf = (town: Town) => createKeepersReader(town.view, kept, null, () => null)();
   it.each([
     [{ bond: 2 }, "loosen", "loosen"], [{ bond: 1 }, "loosen", "silences"], [{ bond: 0 }, "hold", "silent.none"],
-    [{ tended: true, bond: 2 }, "hold", "hold"], [{ tended: true, bond: 0 }, "hold", "silent.one"],
+    [{ tended: true, bond: 2 }, "hold", "hold"], [{ tended: true, bond: 0 }, "hold", "silent.single"],
     [{ tended: true, offered: true, bond: 0 }, "tie", "speaks"], [{ tended: true, offered: true, bond: 2 }, "tie", "tie"], [{ tended: true, offered: true, bond: 5 }, "hold", "full"],
   ] as const)("says beforehand what the day will do: %o", (year, kind, said) => {
     const town = withYear(dayEve, year);

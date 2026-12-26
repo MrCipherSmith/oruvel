@@ -1,0 +1,131 @@
+/* The parts of the inspector for great works and for fields that take turns. */
+
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.row,
+.quiet {
+  margin: 0;
+  font-size: var(--rc-text-m);
+  overflow-wrap: anywhere;
+}
+
+.quiet {
+  font-size: var(--rc-text-s);
+  color: var(--rc-text-muted);
+}
+
+.heading {
+  margin: 0.25rem 0 0;
+  font-size: var(--rc-text-s);
+  font-weight: 600;
+  color: var(--rc-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+  font-size: var(--rc-text-m);
+}
+
+.name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.value {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.choice {
+  min-block-size: 2rem;
+  max-inline-size: 100%;
+  padding: 0.1875rem 0.375rem;
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+}
+
+/* The list itself is drawn by the browser: it gets the plate's own pair of colours. */
+.choice > option {
+  background-color: var(--rc-plate);
+  color: var(--rc-text);
+}
+
+.stages,
+.materials {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage {
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--rc-corners-tray);
+  background: var(--rc-plate-sunk);
+  box-shadow: var(--rc-tray);
+}
+
+.stageHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: var(--rc-text-m);
+  font-weight: 600;
+}
+
+.done {
+  font-size: var(--rc-sign-m);
+}
+
+.track {
+  display: block;
+  padding-block: 0.3125rem 0.25rem;
+}
+
+.material {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125rem 0.375rem;
+  font-size: var(--rc-text-m);
+}
+
+.picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+.crew {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.125rem 0.375rem;
+  font-size: var(--rc-text-m);
+}
+
+.crew > .quiet {
+  grid-column: 1 / -1;
+}
+
+/* Pressed with a finger: large enough in every window (style guide). */
+@media (pointer: coarse) {
+  .choice {
+    min-block-size: 2.75rem;
+  }
+}

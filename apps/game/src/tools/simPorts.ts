@@ -190,7 +190,7 @@ export function createSimToolCommands(): ToolCommands {
     // One command for the whole block: it costs one undo to take back.
     placeLots: (building, _lots, area) => [{ kind: "placeLots", building, ...corners(area) }],
     placePlot: (building, rect) => ({ kind: "placePlot", building, ...corners(rect) }),
-    demolish: (rect) => ({ kind: "demolishArea", ...corners(rect) }),
+    demolish: (rect, monument) => ({ kind: "demolishArea", ...corners(rect), ...(monument === true ? { monument } : {}) }),
     undo: () => [{ kind: "undoLastPlacement" }],
   };
 }
@@ -225,7 +225,7 @@ export interface ToolBridge {
   offerUndo(nameKey: TextKey, hintKey?: TextKey, stands?: () => boolean): void;
   clearUndo(): void;
   askConfirm(confirm: {
-    titleKey: TextKey; lines: readonly { key: TextKey; params?: TextParams }[]; acceptKey: TextKey; declineKey: TextKey;
+    titleKey: TextKey; lines: readonly { key: TextKey; params?: TextParams }[]; acceptKey: TextKey; declineKey: TextKey; typeKey?: TextKey;
   }): void;
   clearConfirm(): void;
 }
@@ -549,6 +549,7 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       const one = request.buildings === 1 && request.kinds.length === 1;
       // A stretch of road alone has no buildings to count; its tiles stand in the list of kinds.
       // One building is named by its kind alone: a count of one says nothing more.
+      const { monument } = request;
       const lines: { key: TextKey; params?: TextParams }[] = request.buildings > 0 && !one ? [{ key: "ui.confirm.demolish.buildings", params: { count: request.buildings } }] : [];
       if (request.occupiedHouses > 0 && !one) lines.push({ key: "ui.confirm.demolish.houses", params: { count: request.occupiedHouses } });
       for (const { nameKey, count } of request.kinds) lines.push({ key: "ui.confirm.demolish.kind", params: { name: { key: nameKey }, count } });
@@ -560,8 +561,9 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       }
       if (packAnimals > 0) lines.push({ key: packAnimals === 1 ? "ui.confirm.demolish.donkey" : "ui.confirm.demolish.donkeys", params: { count: packAnimals } });
       if (workers > 0) lines.push({ key: "ui.confirm.demolish.workers", params: { count: workers } });
+      if (monument !== undefined) lines.push({ key: "ui.confirm.demolish.monument", params: { building: { key: monument } } });
       if (request.refund !== null) lines.push(request.refund === 0 ? { key: "ui.hint.refundNone" } : { key: "ui.confirm.demolish.refund", params: { count: request.refund } });
-      bridge.askConfirm({ titleKey: one ? "ui.confirm.demolish.titleOne" : "ui.confirm.demolish.title", lines, acceptKey: "ui.confirm.demolish.accept", declineKey: "ui.confirm.demolish.decline" });
+      bridge.askConfirm({ titleKey: one ? "ui.confirm.demolish.titleOne" : "ui.confirm.demolish.title", lines, acceptKey: "ui.confirm.demolish.accept", declineKey: "ui.confirm.demolish.decline", ...(monument === undefined ? {} : { typeKey: monument }) });
     },
     closeConfirm: () => bridge.clearConfirm(),
     offerUndo(placement) {

@@ -201,7 +201,7 @@ export function outcomeOf({ def, answer: { bond, next } }: KeeperHere): { readon
   const yes = [next.tended, next.offered, next.feasted].filter(Boolean).length;
   const said = (kind: KeeperOutcome, tail: string): { kind: KeeperOutcome; line: ReasonLine } => ({ kind, line: { key: `council.keepers.outcome.${tail}`, params: { keeper: { key: def.nameKey } } } });
   if (yes >= 2) return next.after > bond ? said("tie", bond === 0 ? "speaks" : "tie") : said("hold", "full");
-  if (yes === 1) return said("hold", bond === 0 ? "silent.one" : "hold");
+  if (yes === 1) return said("hold", bond === 0 ? "silent.single" : "hold");
   return next.after < bond ? said("loosen", next.after === 0 ? "silences" : "loosen") : said("hold", "silent.none");
 }
 

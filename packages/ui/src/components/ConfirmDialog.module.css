@@ -38,6 +38,19 @@
   overflow-wrap: anywhere;
 }
 
+.word {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  margin-block-start: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border: var(--rc-hairline) solid var(--rc-groove);
+  border-radius: var(--rc-corners-tray);
+  background: var(--rc-plate-sunk);
+  color: var(--rc-text);
+  font: inherit;
+}
+
 .answers {
   display: flex;
   flex-wrap: wrap;

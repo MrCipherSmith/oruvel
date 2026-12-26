@@ -12,7 +12,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ASSET_CATEGORIES } from "@rc/asset-kit";
-import { loadMusic, loadMusicFiles, loadVoice, loadVoiceFiles, textCatalogues } from "@rc/content";
+import { loadAllTexts, loadMusic, loadMusicFiles, loadVoice, loadVoiceFiles } from "@rc/content";
 import { buildAssets, listFiles } from "./build.js";
 import { formatIconLintReport, lintIconsDirectory } from "./icon-lint.js";
 import { glyphSheetEntries, iconSheetEntries, renderIconSheet } from "./icon-sheet.js";
@@ -50,7 +50,7 @@ async function lint(): Promise<number> {
   const icons = lintIconsDirectory(ICONS_DIR);
   writeFileSync(join(REPORTS_DIR, "icon-lint-report.json"), `${JSON.stringify(icons, null, 2)}\n`);
   console.log(formatIconLintReport(icons));
-  const voice = voiceChecked();
+  const voice = await voiceChecked();
   console.log(formatVoiceCheck(voice));
   const music = musicCheck();
   if (report.files === 0 || icons.files === 0) {
@@ -74,17 +74,17 @@ function musicEncode(): number {
   return report.problems.length === 0 ? 0 : 1;
 }
 
-const voiceChecked = (): VoiceCheck => checkVoice({ root: REPO_ROOT, voice: loadVoice(), files: loadVoiceFiles(), catalogues: textCatalogues });
+const voiceChecked = async (): Promise<VoiceCheck> => checkVoice({ root: REPO_ROOT, voice: loadVoice(), files: loadVoiceFiles(), catalogues: await loadAllTexts() });
 
-function voiceCheck(): Promise<number> {
-  const check = voiceChecked();
+async function voiceCheck(): Promise<number> {
+  const check = await voiceChecked();
   console.log(formatVoiceCheck(check));
-  return Promise.resolve(check.errors.length === 0 ? 0 : 1);
+  return check.errors.length === 0 ? 0 : 1;
 }
 
 /** One row for each master: what the samples say, and the loudness where ffmpeg is installed. */
-function voiceMeasure(): Promise<number> {
-  const check = voiceChecked();
+async function voiceMeasure(): Promise<number> {
+  const check = await voiceChecked();
   const loud = ffmpegVersion() !== null;
   if (!loud) console.log("ffmpeg was not found: loudness and true peak are not measured");
   console.log("line                           rate bits   file s speech s (guide)  head ms tail ms  peak dB clipped pause ms   LUFS    LRA     TP");
@@ -102,7 +102,7 @@ function voiceMeasure(): Promise<number> {
   }
   console.log(`${String(check.masters.length)} masters, ${seconds.toFixed(1)} s`);
   console.log(formatVoiceCheck(check));
-  return Promise.resolve(0);
+  return 0;
 }
 
 function voiceEncode(): Promise<number> {

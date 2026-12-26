@@ -29,6 +29,7 @@ import { bookTopicOf as topicOfKind, roundNotes, roundOf, shortRoundNotes, watch
 import { createDoneReader, createGoalReader, createMonthlyChange, moodSample, type GoodPicture } from "./cityReadings";
 import type { GameLoop, LoopClock } from "./gameLoop";
 import { createTownBuildings } from "./townBuildings";
+import { createTownWorks } from "./townWorks";
 import { createTownReader } from "./townSample";
 import { careCause, careService } from "../refbook/careFacts";
 import { handsLine, keeperOfKind, keepersHere, outcomeOf, shrinePreview, tendedPercent } from "../refbook/keeperFacts";
@@ -196,6 +197,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   const picture: GoodPicture = options.goodPicture ?? (() => null);
   const readTown = createTownReader({ view, content, mission, picture });
   const town = content.town === null ? null : createTownBuildings(view, content, mission, picture);
+  const works = createTownWorks(view, content, picture);
 
   const floodOutlook = createFloodOutlook(view);
 
@@ -678,11 +680,12 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     // Why the fertility falls and what to do (browser round 2, first-time player D-1: the
     // panel went 60 %, 30 %, 0 % and named no cause). The numbers are the rules' own.
     const silt = { spend: kindOfPlot(slot)?.harvestSpendPercent ?? 0, keep: content.flood.fertilityCarryOverPercent };
+    const crop = works?.crop(slot);
     const here = floodOutlook.chance({ x: b.x[slot] ?? 0, y: b.y[slot] ?? 0, w: b.w[slot] ?? 1, h: b.h[slot] ?? 1 });
     notes.push(...boonNotes("harvest", -1));
     if (view.flood.active) notes.push(here.sure ? { key: "ui.inspector.plot.note.silt.sure", params: silt } : { key: "ui.inspector.plot.note.silt.unsure", params: silt, warn: true });
     return {
-      slot: "plot", titleKey, actions: ["demolish"], bookTopic: "plots",
+      slot: "plot", titleKey, actions: ["demolish"], bookTopic: "plots", ...(crop === undefined ? {} : { crop }),
       // The grain is cut in the month before the harvest is counted, and a crew is seen at it (evening builder D-16).
       stateKey: plot.state === 1 && plot.hands > 0 && view.date().monthIndex === (kindOfPlot(slot)?.harvestMonth ?? 0) - 1 ? "ui.inspector.plot.state.reaping" : (PLOT_STATE_KEYS[plot.state] ?? null),
       reason,
@@ -717,7 +720,8 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     const told = town === null || burning(slot) ? own : town.reason(slot, kind, own);
     // A shrine without hands says which work got them first, and leads to the order of work (D_keepers_page).
     const reason = keeper !== undefined && (told?.key === "report.noWorkers" || told?.key === "report.idle")
-      ? handsLine(view, content, kind.sector, { have: buildings.workers(slot), need: buildings.workersNeeded(slot) }) : told;
+      ? handsLine(view, content, kind.sector, { have: buildings.workers(slot), need: buildings.workersNeeded(slot) }) : (works?.hold(slot) ?? told);
+    const [recipe, silt, lodge, site] = [works?.recipe(slot), works?.silt(slot), works?.lodge(slot), works?.site(slot)];
     const shrine = shrineOf(slot, keeper);
     const gifts = kind.producer == null ? [] : kind.producer.recipes.slice(0, 1).flatMap((recipe) => boonNotes("output", recipe.output.good));
     // That it is the last it will get is worth a word, and why: an empty store, or a road.
@@ -749,6 +753,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       actions: [...(switched === undefined || switched.off === "sector" ? [] : [switched.off === null ? "switchOff" as const : "switchOn" as const]), ...turnAction(kind), "demolish"],
       ...(town === null || kind.water !== null ? {} : { purposeKey: purposeKeyOf(kind.nameKey) }),
       ...(making === undefined ? {} : { making }), ...(store === undefined ? {} : { store }), ...(switched === undefined ? {} : { switch: switched }), ...(shrine === undefined ? {} : { shrine }),
+      ...(recipe === undefined ? {} : { recipe }), ...(silt === undefined ? {} : { silt }), ...(lodge === undefined ? {} : { lodge }), ...(site === undefined ? {} : { site }),
       ...(shrine !== undefined ? { page: "keepers" as const } : content.town !== null && buildings.kind[slot] === content.town.taxHall ? { page: "treasury" as const } : caresFor(kind) ? { page: "care" as const } : content.town !== null && kind.storage !== null ? { page: "stores" as const } : {}), ...fireOf(slot), ...wearOf(slot), ...water,
       ...(round === null && cut === null && !inTheStreet && !donkey && gifts.length === 0 ? {} : {
         notes: [

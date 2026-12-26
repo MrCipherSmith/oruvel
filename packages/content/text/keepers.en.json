@@ -61,7 +61,7 @@
   "council.keepers.outcome.full": "As it stands: two yes, every cord stays tied.",
   "council.keepers.outcome.speaks": "As it stands: two yes, {keeper} will speak again.",
   "council.keepers.outcome.hold": "As it stands: one yes, all stays as it is.",
-  "council.keepers.outcome.silent.one": "As it stands: one yes, and two are needed for {keeper} to speak.",
+  "council.keepers.outcome.silent.single": "As it stands: one yes, and two are needed for {keeper} to speak.",
   "council.keepers.outcome.silent.none": "As it stands: no yes, {keeper} stays silent for another year.",
   "council.keepers.outcome.loosen": "As it stands: no yes, a cord will come loose.",
   "council.keepers.outcome.silences": "As it stands: no yes. The last cord will come loose and {keeper} will fall silent.",

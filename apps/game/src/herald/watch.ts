@@ -63,7 +63,7 @@
 // harvestStuck, harvestUnderWater, stallEmpty, storeFull, fire.risk, fire.burning,
 // fire.rubble, town.famine, town.thirst, town.few, fundsLow, fundsDebt, storesEmpty, housingFull, goal.lost.<n>,
 // caravan.here, guests.here, council.question.asked, families.offer; and those of townCards.ts ("own."), careCards.ts ("care.") and
-// keeperCards.ts ("keeper.").
+// keeperCards.ts ("keeper."). Great works are told by worksCards.ts ("works.").
 // They are what the Herald's log has under "now", so whatever goes on after its card has gone belongs here.
 //
 // The trouble of the whole town (decision D_town_lost). The core counts famine and thirst at
@@ -108,6 +108,7 @@ import { createCareCards } from "./careCards";
 import { familyEvents, familyOffer } from "./familyCards";
 import type { HeraldMessage, HeraldPlace, StandingState } from "./herald";
 import { createKeeperCards } from "./keeperCards";
+import { createWorksCards } from "./worksCards";
 import { createTownCards } from "./townCards";
 import { WATCH_TUNABLES, type WatchTunables } from "./tunables";
 
@@ -206,6 +207,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
   const care = createCareCards(view, content, placeOf);
   /** And of the Keepers (D_keepers_page). */
   const keepers = createKeeperCards(view, content);
+  /** And of great works (D_works). */
+  const works = createWorksCards(view, content, placeOf);
   const withPlace = (message: HeraldMessage, place: HeraldPlace | undefined): HeraldMessage => (place === undefined ? message : { ...message, place });
   const nameOf = (kindIndex: number): TextParams => ({ building: { key: content.buildings[kindIndex]?.nameKey ?? "" } });
   const isRubble = (slot: number): boolean => buildings.ruin[slot] === RUIN_RUBBLE;
@@ -696,7 +699,7 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           own?.removed(event.id);
           break;
         default:
-          out.push(...(own?.events(event) ?? []), ...signedCare(care?.events(event) ?? []), ...familyEvents(event, placeOfId), ...(keepers?.events(event) ?? []));
+          out.push(...(own?.events(event) ?? []), ...signedCare(care?.events(event) ?? []), ...familyEvents(event, placeOfId), ...(keepers?.events(event) ?? []), ...(works?.events(event) ?? []));
           if (event.kind === "familiesBegan") ended.push("families.offer");
           ended.push(...(care?.over() ?? []));
       }

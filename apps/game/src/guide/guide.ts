@@ -34,6 +34,7 @@ import type { ContentDb, TextKey } from "@rc/content";
 import type { Earning } from "./earnings";
 import type { IdleHall } from "./idleHall";
 import type { ShrineStep } from "./shrineStep";
+import type { WorksStep } from "./worksSteps";
 import { span, type TownFacts } from "./townFacts";
 import { TOWN_STEPS, cutOffOf, missingOf, wordsOf, type FieldFacts } from "./townSteps";
 
@@ -137,6 +138,8 @@ export interface GuideFacts {
     readonly founders?: number;
     /** The first shrine, in a town with Keepers that has one or can carry one (`shrineStep`); null while nobody should think of it. */
     readonly shrine?: ShrineStep | null;
+    /** Fish, a second crop, stone and the monument, in a mission of great works (`worksSteps`); empty elsewhere. */
+    readonly works?: readonly WorksStep[];
   };
 }
 
@@ -232,6 +235,7 @@ function steps(facts: GuideFacts): StepLine[] {
       id: "shrine", nameKey: "guide.step.shrine.name", done: facts.own.shrine.done, category: "worship" as const, lineKey: "guide.step.shrine",
       lineParams: { building: { key: facts.own.shrine.building }, keeper: { key: facts.own.shrine.keeper }, good: { key: facts.own.shrine.good }, workers: facts.own.shrine.workers },
     }]),
+    ...(facts.own?.works ?? []),
   ];
 }
 

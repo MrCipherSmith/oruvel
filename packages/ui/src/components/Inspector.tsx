@@ -31,6 +31,7 @@ import { HouseNeeds } from "./GuideHouseNeeds"; // guidance
 import { isBookTopic } from "../refbook";
 import { BookLink } from "./RefBook";
 import { BecomesGlyph } from "./townGlyphs";
+import { CropChoice, Gathering, Lodge, RecipeChoice, Site } from "./WorksPanels";
 import styles from "./Inspector.module.css";
 
 const ACTION_KEYS: Readonly<Record<InspectorActionId, string>> = {
@@ -132,7 +133,11 @@ function BuildingSlot({ data }: { readonly data: BuildingInspector }) {
         </p>
       )}
       {data.shrine === undefined ? null : <Shrine shrine={data.shrine} />}
+      {data.site === undefined ? null : <Site site={data.site} />}
+      {data.lodge === undefined ? null : <Lodge lodge={data.lodge} />}
       {data.making === undefined ? null : <Making making={data.making} />}
+      {data.recipe === undefined ? null : <RecipeChoice recipe={data.recipe} />}
+      {data.silt === undefined ? null : <Gathering silt={data.silt} />}
       {data.store === undefined ? null : <Store store={data.store} />}
       {data.workers?.need === 0 ? null : (
         <p class={styles.row} data-value="workers">
@@ -295,6 +300,7 @@ function PlotSlot({ data }: { readonly data: PlotInspector }) {
       <p class={styles.row} data-value="crop">
         {t("ui.inspector.plot.crop", { crop: nameOrMark(data.cropKey) })}
       </p>
+      {data.crop === undefined ? null : <CropChoice crop={data.crop} />}
       <p class={styles.row} data-value="tiles">
         {t("ui.inspector.plot.tiles", { tiles: orMark(data.tiles) })}
       </p>

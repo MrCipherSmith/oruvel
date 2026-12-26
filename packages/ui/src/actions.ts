@@ -2,6 +2,7 @@
 // Speed and pause are shell state, not commands (API-M4); they go to the bridge, and the
 // store changes only when the next sample reports the new state.
 
+import type { Trade } from "@rc/content";
 import type { Command } from "@rc/sim-core";
 
 import { BUILD_CATEGORIES } from "./bridge";
@@ -16,6 +17,7 @@ import * as store from "./store";
 import { closeCouncilLayer, councilFirst, councilPage, councilShown, councilTabs, orderWithRaised, town, type CouncilPage, type OrderShare } from "./town";
 import { closeVoiceLayer } from "./voice"; // voice
 import { tallWindow } from "./windowClass";
+import type { PlaceSample } from "./works";
 
 let bridge: UiBridge | null = null;
 
@@ -147,6 +149,21 @@ export function switchSector(sector: string, on: boolean): void {
 /** Whether the shrines of a Keeper gather its offering. What lies in them stays there. */
 export function setOffering(keeper: string, on: boolean): void {
   enqueueCommand({ kind: "setOffering", keeper, on });
+}
+
+/** What the plot at this place is sown with from the next sowing on. */
+export function setPlotCrop({ x, y }: PlaceSample, good: string): void {
+  enqueueCommand({ kind: "setPlotCrop", x, y, good });
+}
+export function setRecipe({ x, y }: PlaceSample, recipe: number): void {
+  enqueueCommand({ kind: "setRecipe", x, y, recipe });
+}
+/** Both orders of a lodge at once. No trades: its crews follow the site. */
+export function setLodge({ x, y }: PlaceSample, trades: readonly Trade[], fieldsFirst: boolean): void {
+  enqueueCommand({ kind: "setLodge", x, y, trades, fieldsFirst });
+}
+export function pauseSite({ x, y }: PlaceSample, paused: boolean): void {
+  enqueueCommand({ kind: "pauseSite", x, y, paused });
 }
 
 /** Answers Naveth's order: all of it, half, or none. The answer is given once. */

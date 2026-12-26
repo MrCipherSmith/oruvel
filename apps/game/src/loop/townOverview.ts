@@ -16,6 +16,7 @@ import { moodParts } from "../refbook/careFacts";
 import { storedUnits } from "./cityReadings";
 import { highestTier } from "./goodChain";
 import { tierHold } from "./tierHold";
+import { siteHoldLine } from "./townWorks";
 import { lastHarvests, type Home } from "./townStores";
 
 export interface OverviewReaderOptions {
@@ -110,6 +111,9 @@ export function createOverviewReader({ view, content, mission, tuning }: Overvie
           let standing = -1;
           for (let slot = 0; slot < buildings.slots; slot++) if (buildings.alive[slot] === 1 && buildings.kind[slot] === goal.building) standing = slot;
           const building = { key: content.buildings[goal.building]?.nameKey ?? "" };
+          const site = view.works.site(standing);
+          const hold = site === null ? null : siteHoldLine(view, content, site);
+          if (hold !== null) return said({ ...hold, showMe: { select: { kind: "building", id: buildings.idAt(standing) } } });
           return said(standing < 0 ? { key: "council.help.build", params: { building } } : { key: "council.hold.monument", params: { building }, showMe: { select: { kind: "building", id: buildings.idAt(standing) } } });
         }
         case "stock":

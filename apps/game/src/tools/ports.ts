@@ -6,6 +6,7 @@
 // Validity always comes from the simulation (FR-UI-03, REN-X5, SIM-M15): the tools decide
 // only which tiles a gesture covers. Reasons are text keys (SIM-M10, SIM-M11).
 
+import type { TextKey } from "@rc/content";
 import type { Command } from "@rc/sim-core";
 import type { SelectionRef, TextParams } from "@rc/ui";
 
@@ -95,6 +96,8 @@ export interface DemolishCount {
   readonly lost: ClearingLoss;
   /** Rings returned, or null while the core does not say. */
   readonly refund: number | null;
+  /** The name of a complete monument among them: it goes only with a word typed by the player (FR-MONU-09). */
+  readonly monument?: TextKey;
 }
 
 /** The read side: the town as the tools need to see it. */
@@ -159,7 +162,8 @@ export interface ToolCommands {
   placeLots(id: string, lots: readonly Tile[], area: TileRect): readonly Command[];
   /** Null when the core cannot place a drawn plot. */
   placePlot(id: string, rect: TileRect): Command | null;
-  demolish(rect: TileRect): Command;
+  /** `monument`: the player typed the name of the complete monument that goes with it. */
+  demolish(rect: TileRect, monument?: boolean): Command;
   /** Null when the core has no undo. */
   undo(placement: Placement): readonly Command[] | null;
 }
@@ -210,6 +214,7 @@ export interface ConfirmRequest {
   readonly lost: ClearingLoss;
   readonly kinds: readonly ClearedKind[];
   readonly refund: number | null;
+  readonly monument?: TextKey;
 }
 
 /** The write side: everything the tools ask of the rest of the shell. */

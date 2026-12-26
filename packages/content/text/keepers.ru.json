@@ -61,7 +61,7 @@
   "council.keepers.outcome.full": "Как сейчас: два «да», все узелки останутся завязаны.",
   "council.keepers.outcome.speaks": "Как сейчас: два «да», {keeper} заговорит снова.",
   "council.keepers.outcome.hold": "Как сейчас: одно «да», всё останется как есть.",
-  "council.keepers.outcome.silent.one": "Как сейчас: одно «да», а нужно два, чтобы {keeper} заговорила.",
+  "council.keepers.outcome.silent.single": "Как сейчас: одно «да», а нужно два, чтобы {keeper} заговорила.",
   "council.keepers.outcome.silent.none": "Как сейчас: ни одного «да», {keeper} промолчит ещё год.",
   "council.keepers.outcome.loosen": "Как сейчас: ни одного «да», узелок распустится.",
   "council.keepers.outcome.silences": "Как сейчас: ни одного «да». Распустится последний узелок, и {keeper} умолкнет.",

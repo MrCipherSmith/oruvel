@@ -70,7 +70,7 @@ import type { JsonObject } from "@rc/save";
 import type { SimEvent, SimView } from "@rc/sim-core";
 
 import {
-  AFTER_FIRST, COUNCIL_MOMENTS, FORECAST_MOMENTS, LETTER_MOMENTS, anyStands, foodIn, kindOfNews, newestBuildingDay, roundFallsShort, startYear,
+  AFTER_FIRST, COUNCIL_MOMENTS, FORECAST_MOMENTS, LETTER_MOMENTS, WORKS_MOMENTS, anyStands, foodIn, kindOfNews, newestBuildingDay, roundFallsShort, startYear,
   type LetterMoment, type MomentFacts, type ToldMessage,
 } from "./moments";
 
@@ -342,6 +342,10 @@ export function createVoiceCues(options: VoiceCuesOptions): VoiceCues {
     }
   };
 
+  const works = (what: keyof typeof WORKS_MOMENTS, out: string[]): void => {
+    if (playing()) for (const moment of WORKS_MOMENTS[what]) take(moment, out);
+  };
+
   /** The turn of the year, seen by whichever comes first: the first events of the new year or the look. */
   const turn = (out: string[]): void => {
     const year = yearNow();
@@ -464,7 +468,18 @@ export function createVoiceCues(options: VoiceCuesOptions): VoiceCues {
             kept.trouble = true;
             take("family.leaves", out);
             break;
+          case "monumentStageDone":
+            if (event.first) works("stair", out);
+            break;
+          case "lowYear":
+            works(event.moment, out);
+            break;
+          case "handsFree":
+          case "fieldsWait":
+            works(event.kind, out);
+            break;
           case "floodForecast":
+            if (events.some((other) => other.kind === "lowYear" && other.moment === "reading") && has("low.reading")) break;
             take(FORECAST_MOMENTS[view.flood.strengths[event.strength]?.id ?? ""] ?? "", out);
             break;
           case "fireRiskMarked":

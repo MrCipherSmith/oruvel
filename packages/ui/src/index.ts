@@ -19,6 +19,7 @@ export type {
   CareSample, CareYearRow, CoverSample, HealthPartSample, TaxStepSample, TownSample, TreasurySample, WageStepSample, WaveSample,
   AdviceSample, FamiliesSample, FoodOutlookSample, GoalHoldSample, GoodRowSample, MoodReasonSample, StoresSample, TownOverviewSample, TownYearRow,
 } from "./town";
+export type { CrewSample, CropSample, GatheringSample, LodgeSample, PlaceSample, RecipeSample, SiteMaterialSample, SiteSample, SiteStageSample } from "./works";
 export type { KeeperBoonSample, KeeperOfferedSample, KeeperOutcome, KeeperSample, KeepersSample, KeeperTendedSample, ShrineSample } from "./keepers";
 // --- the town that pays its own way: end ---
 export { createFormatter, PLURAL_CATEGORIES } from "./text/format";
