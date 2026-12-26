@@ -92,18 +92,11 @@ All keys begin with `mission.m04_road_keepers_port.`. None of these lines holds 
 | 2 Map | met: valid, frozen, hash in `mission.json`, level places far over twice the plan (`reasons.md`, section 6) |
 | 3 Settler's table | met: 10 of 10 won, median year 11.4. Ten runs of one seed each, put together. The plan and three trial goals were tuned on these seeds; seeds 11 to 20 were kept for checking and give 10 of 10, median 11.65 |
 | 4 Texts | met: 68 keys in both languages, no placeholder. One point is the owner's: «Двух хватит» in the opening letter (section 3, question 2) |
-| 5 Changed files | met |
-| 6 Checks | **not fully met**: `typecheck`, `lint`, `origin-check`, `assets` and `assets:lint` are green; `pnpm test` has 2 failures of 3,368, see below |
+| 5 Changed files | met, with one exception allowed by the owner: `tools/origin-check/src/check.test.ts`, see below |
+| 6 Checks | met: `typecheck`, `lint`, `test` (3,368 tests), `origin-check`, `assets` and `assets:lint` are green |
 | 7 Pictures | met, described in `playtest.md`; no page error. Pink boxes stand in for kinds without a model (section 8) |
 | 8 `design.md` | written for it; nobody else has read it yet |
 
-**The two failing tests** are in `tools/origin-check/src/check.test.ts`: "covers 100% of the built files" and "fails when one record is deleted". Output:
-
-```
-assets/origin-log/map-m04-dalmuth.jsonl:1: record "map.dalmuth" path "tools/drafts/missions/m04_road_keepers_port/map.json" matches no file
-assets/origin-log/map-m04-dalmuth.jsonl:1: record "map.dalmuth" path "tools/drafts/missions/m04_road_keepers_port/layers.bin" matches no file
-```
-
-The `freeze` command of the README writes a record with the draft's paths. The test copies the repository into a temporary folder without `tools/drafts`, so it does not find them; `pnpm origin-check` on the repository itself does.
-Any draft with a frozen map will meet this. Cure: add `"tools/drafts/missions"` to the list of folders in `realRoot()` of that test. Tried here and taken back, because the file is outside a draft's reach: with it all 24 tests of the tool pass.
-**Until that is done, the tests of this branch are red.** It also goes away by itself when the map is joined (section 7, step 2).
+**The one file outside the draft.** The `freeze` command of the README writes an origin record with the draft's paths. The test of `origin-check` copies the repository into a temporary folder and left `tools/drafts` out, so two of its tests failed on
+`map.dalmuth` ("matches no file") although `pnpm origin-check` was green. Any draft with a frozen map would have met this. With the owner's leave `tools/drafts/missions` was added to the folders that `realRoot()` copies; the check itself is unchanged.
+When the last draft has been joined and the folder is gone, take the entry out again: the copy fails on a folder that does not exist.
