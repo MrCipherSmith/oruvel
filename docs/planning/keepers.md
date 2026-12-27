@@ -4,7 +4,7 @@ Design of the next common mechanic: shrines, the yearly Reckoning, feasts, the f
 mission 3 and every later mission uses it. The rule is PRD 7.7; section 9 and the marks **[changed]** say where this
 document departs from it and why. The owner has taken the design (`D_keepers`; section 11). Deliveries A and B of section 8 are built, with
 their numbers measured (2.10, 2.11), and so are C, the page and the messages (2.12), and D, the feast (2.13). Dovar and the
-great feast came with mission 4 (`D_dovar`). The vow, the toll and Nehiru are not built. Every number is a provisional tunable, reckoned by hand from the data of missions 1
+great feast came with mission 4 (`D_dovar_and_great_feasts`). The vow, the toll and Nehiru are not built. Every number is a provisional tunable, reckoned by hand from the data of missions 1
 and 2 where 2.10, 2.11 and 2.13 do not name it. Text in quotation marks is a proposal.
 
 Mission 3 uses them since `D_mission_3`; the boons were not measured apart in its town yet.
@@ -495,7 +495,7 @@ Each delivery can be merged alone and leaves a game that works. Until mission 3 
 | **C** | Page, inspector, preview before building, notices, bell, guide step, Almanac, voiced lines | played by hand at 402x874 and in a full window; the page and the core say the same numbers |
 | **D** | Feast, procession, mood, knot *Feast Days* | a feast ordered on the day of the notice counts; each refusal comes before payment |
 | **E** | Founding vow | kept, rested, not judged; Kept Word untouched |
-| **F** | Dovar with great feast (mission 4, **built**: `D_dovar`), Nehiru (mission 5), strong boons | each with the mission that brings it |
+| **F** | Dovar with great feast (mission 4, **built**: `D_dovar_and_great_feasts`), Nehiru (mission 5), strong boons | each with the mission that brings it |
 
 **Side by side.** Pictures from the first day. After A: B and the page of C on made-up samples. After B: D and E, which share no file but the
 state section and the letter. Texts of C and D at any time. F waits for its missions. Mission 3 can open to players with A to D; E can follow.

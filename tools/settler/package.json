@@ -38,7 +38,8 @@
     "great": "tsx src/cli/great.ts",
     "works-scenes": "tsx src/cli/works-scenes.ts",
     "trade-scenes": "tsx src/cli/trade-scenes.ts",
-    "keeper-ways": "tsx src/cli/keeper-ways.ts"
+    "keeper-ways": "tsx src/cli/keeper-ways.ts",
+    "dalmuth-ways": "tsx src/cli/dalmuth-ways.ts"
   },
   "dependencies": {
     "@rc/content": "workspace:*",

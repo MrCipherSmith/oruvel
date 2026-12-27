@@ -161,7 +161,9 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
   /** Rows given up because the ground takes no street there. */
   const closed = new Set<number>();
   /** The field roads into the plain: the row of each and its last column. */
-  const fields: { readonly row: number; readonly end: number }[] = [];
+  const fields: { readonly row: number; readonly end: number; /** First column beyond its plots: the bank of a road on the other side. Absent: the edge of the plain. */ readonly from?: number }[] = [];
+  /** The orders for a bridge that are still to be given, the way to it first and the field road behind it last; null before a place is chosen. */
+  let crossing: { readonly orders: { readonly road: string; readonly path: readonly number[] }[]; readonly field: { readonly row: number; readonly end: number; readonly from: number } } | null = null;
 
   /** Places already counted, so that a place tried again every day counts once per reason. */
   const seen = new Set<string>();
@@ -538,8 +540,8 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     const shapes = plan.plots.shapes;
     // The Council lends for fields: a town short of bread sows on debt.
     const bears = (cost: number): boolean => affordable(view, cost) || (hungry && cost <= onDebt(view, plot));
-    for (const { row, end } of fields) for (const [w, h] of shapes ?? [[side, side]]) {
-      for (let x = site.edge - w; x >= end; x--) {
+    for (const { row, end, from = site.edge } of fields) for (const [w, h] of shapes ?? [[side, side]]) {
+      for (let x = from - w; x >= end; x--) {
         for (const y of [row - h, row + 1]) {
           const rect: Rect = { x0: x, y0: y, x1: x + w - 1, y1: y + h - 1 };
           const answer = view.canPlacePlot(plot, rect.x0, rect.y0, rect.x1, rect.y1);
@@ -576,6 +578,65 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
       }
     }
     return best === null ? blocked(reason) : order({ kind: "placePlot", building: plot, ...best });
+  }
+
+  /**
+   * The bridge of the plan: of all narrow places that lie across the rows, the one that the town's roads reach over the fewest new tiles, and of
+   * those the one with the most water on the ground behind it. The way to it, the bridge and the road behind it are paid for one after the other,
+   * but not begun before the purse can bear all three.
+   */
+  function bridge(view: SimView): Wish {
+    if (plan.bridge === undefined || ground === null || fields.length === 0 || view.city().population < plan.bridge.atResidents) return NOTHING;
+    const { road: kind, keeps, depth } = plan.bridge;
+    if (crossing === null) {
+      const { width, height, layers } = view.grid;
+      const maxSpan = content.roads.find(({ id }) => id === kind)?.bridge?.maxSpan ?? 0;
+      const maxStep = content.roads.find(({ id }) => id === plan.road)?.maxStep ?? 0;
+      const keep = reserved();
+      const from = new Int32Array(width * height).fill(-1);
+      const steps = new Int32Array(width * height).fill(-1);
+      const queue: number[] = [];
+      for (let t = 0; t < steps.length; t++) if (layers.road[t] !== 0) { steps[t] = 0; queue.push(t); }
+      for (let head = 0; head < queue.length; head++) {
+        const t = queue[head] as number;
+        const [x, y] = [t % width, Math.trunc(t / width)];
+        for (const [nx, ny] of [[x - 1, y], [x, y - 1], [x, y + 1], [x + 1, y]] as const) {
+          const to = ny * width + nx;
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height || steps[to] !== -1 || (ground.dry[to] !== 1 && ground.plain[to] !== 1) || layers.occupant[to] !== -1) continue;
+          if (Math.abs((layers.height[to] as number) - (layers.height[t] as number)) > maxStep || keep.some((strip) => distanceTo(nx, ny, strip) === 0)) continue;
+          steps[to] = (steps[t] as number) + 1;
+          from[to] = t;
+          queue.push(to);
+        }
+      }
+      let best: { readonly orders: { readonly road: string; readonly path: readonly number[] }[]; readonly field: { readonly row: number; readonly end: number; readonly from: number }; readonly cost: number } | null = null;
+      let bestScore = Infinity;
+      for (let y = 1; y < height - 1; y++) for (let x = depth; x + 2 < width; x++) for (let span = 1; span <= maxSpan && x + span + 1 < width; span++) {
+        const near = y * width + x + span + 1;
+        // One of this bank and one of the other, with a way from the town to the first.
+        if ((steps[near] as number) < 0 || steps[y * width + x] === 0) continue;
+        const over = view.canPlaceRoad(kind, roadDragPath(x + span + 1, y, x, y, false));
+        if (over.reason !== null && over.reason !== "reject.funds.short") continue;
+        const behind = view.canPlaceRoad(plan.road, roadDragPath(x, y, x - depth, y, false));
+        if (behind.reason !== null && behind.reason !== "reject.funds.short") continue;
+        let water = 0;
+        for (let tx = x - depth; tx < x; tx++) for (let ty = Math.max(0, y - plan.plots.side); ty <= Math.min(height - 1, y + plan.plots.side); ty++) water += ground.reached[ty * width + tx] ?? 0;
+        const score = (steps[near] as number) * 1000 - Math.trunc(water / (depth * (2 * plan.plots.side + 1)));
+        if (score >= bestScore) continue;
+        const way: number[] = [];
+        for (let t = near; t >= 0; t = from[t] as number) way.unshift(t % width, Math.trunc(t / width));
+        const orders = [{ road: plan.road, path: way }, { road: kind, path: roadDragPath(x + span + 1, y, x, y, false) }, { road: plan.road, path: roadDragPath(x, y, x - depth, y, false) }];
+        bestScore = score;
+        best = { orders: steps[near] === 0 ? orders.slice(1) : orders, field: { row: y, end: x - depth, from: x }, cost: over.cost + behind.cost + (steps[near] as number) * (content.roads.find(({ id }) => id === plan.road)?.cost ?? 0) };
+      }
+      if (best === null) return blocked("settler.noPlace");
+      if (view.funds - best.cost < keeps) return blocked("settler.reserve");
+      crossing = best;
+    }
+    const next = crossing.orders[0];
+    if (next === undefined) return NOTHING;
+    const answer = view.canPlaceRoad(next.road, next.path);
+    return answer.reason !== null ? blocked(answer.reason) : order({ kind: "placeRoad", road: next.road, path: next.path });
   }
 
   /**
@@ -1114,8 +1175,16 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
   function feast(view: SimView): Wish {
     const { keepers } = content;
     if (plan.feasts === undefined || keepers === null) return NOTHING;
-    const { keeps } = plan.feasts;
-    const near = view.mission.keepers().find(({ next, feast: one }) => next !== null && next.daysLeft <= keepers.offering.fixedDaysBefore && !one.held && one.refused === null && next.day - next.daysLeft <= one.lastDay && view.funds - one.rings >= keeps);
+    const { keeps, great, onlyNeeded } = plan.feasts;
+    if (great === true) {
+      const ready = view.mission.keepers().find(({ next, feast: one }) => {
+        const large = one.great;
+        if (large === null || next === null || one.held || large.refused !== null || large.breaksWord || view.funds - large.rings < keeps) return false;
+        return next.daysLeft <= keepers.offering.fixedDaysBefore + 2 * large.prepDays && next.day - next.daysLeft <= large.lastDay;
+      });
+      if (ready !== undefined) return order({ kind: "holdFeast", keeper: keepers.keepers[ready.keeper]?.id ?? "", great: true });
+    }
+    const near = view.mission.keepers().find(({ next, feast: one }) => next !== null && !(onlyNeeded === true && next.tended && next.offered) && next.daysLeft <= keepers.offering.fixedDaysBefore && !one.held && one.refused === null && next.day - next.daysLeft <= one.lastDay && view.funds - one.rings >= keeps);
     return near === undefined ? NOTHING : order({ kind: "holdFeast", keeper: keepers.keepers[near.keeper]?.id ?? "" });
   }
 
@@ -1139,6 +1208,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
       { name: "granary", wish: (view) => granary(view, town) },
       { name: "lots", wish: (view) => lots(view, town) },
       { name: "well", wish: (view) => well(view, town) },
+      { name: "bridge", wish: bridge },
       { name: "plots", wish: (view) => plots(view, town) },
       ...chains.map((entry) => ({ name: `chain ${entry.building}`, wish: (view: SimView) => chain(view, town, entry) })),
       { name: "hall", wish: (view) => hall(view, town) },
@@ -1154,7 +1224,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     if (chains.length > 0) {
       // A town that makes things has little in the purse: what is needed for the first good houses
       // comes first, then bread and wardens, then new lots.
-      const first = ["letter", "tax", "wareOrder", "sectors", "works", "market", "forsake", "feast", "rest", "waste", "spine", "fieldRoad", "rebuild", "granary", "well", ...chains.map((entry) => `chain ${entry.building}`), "hall", "reckoner", "plots", "stall", "post", "garden"];
+      const first = ["letter", "tax", "wareOrder", "sectors", "works", "market", "forsake", "feast", "rest", "waste", "spine", "fieldRoad", "rebuild", "granary", "well", ...chains.map((entry) => `chain ${entry.building}`), "hall", "reckoner", "bridge", "plots", "stall", "post", "garden"];
       return [...named(first), ...rules.filter((rule) => !first.includes(rule.name))];
     }
     // A town of huts has nothing left after its hall, and the Council lends for no post: the wardens come first.
@@ -1171,6 +1241,10 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     if ((rule === "fieldRoad" || rule === "plots") && command.kind === "placeRoad") {
       const { length } = command.path;
       fields.push({ row: rule === "plots" ? command.path[length - 1] as number : (site as Site).row, end: command.path[length - 2] as number });
+    }
+    if (rule === "bridge" && crossing !== null) {
+      crossing.orders.shift();
+      if (crossing.orders.length === 0) fields.push(crossing.field);
     }
     if (rule === "lots" && command.kind === "placeRoad") {
       const next = plan.streets.offsets.find((offset) => !open.includes(offset) && !closed.has(offset));

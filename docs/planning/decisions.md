@@ -1498,7 +1498,7 @@
   - **Held by the compiler:** at no time may one partner sell a good for less than another pays, the boon of a Keeper on prices included. A visit under way trades at the price of the day it trades.
   - **Little bread.** When the rules to sell would leave the town with less food than it eats until the next harvest is in, the trade page names the units that are missing and the Herald has a standing card. The sale is not stopped: it is the steward's bread. Counted is what open routes may still take this year, not the whole store.
   - **State.** `trade.changes` and the rings of a good, in save version 21, which no town on the site has. The kept towns of version 21 were made anew.
-- D_dovar: 2026-12-27. The Keepers' delivery F as far as mission 4 needs it (FR-RELG-02, 07, 08 and 12). Mission 3 keeps its set, its hash and its two Keepers.
+- D_dovar_and_great_feasts: 2026-12-27. The Keepers' delivery F as far as mission 4 needs it (FR-RELG-02, 07, 08 and 12). Mission 3 keeps its set, its hash and its two Keepers.
   - **Dovar comes later.** A mission may name Keepers who arrive on a day (`keepers.coming`): in Dalmuth on the first day of Sprout in year 2, when the first harvest is in and there is something to put into jars. Until then nobody asks anything of him, and his shrine stands in the build bar with the words that he is not here yet.
   - **Dovar** asks for pottery, his months are Sickle, Threshing and Dust, and his feast goes to the trading court. At three cords workshops do a tenth more, not pits, camps, quarries or nets; at five cords partners pay a tenth more for the whole load, rounded down once a load. He never makes a partner buy more: the quota stays the limit.
   - **The great feast** (400 rings, 60 food, 15 beer, 4 resin, 24 days of preparation, mood +7 for 120 days) is a second button of every Keeper's feast. It counts for the yearly day like a small one. Of two feasts at once the higher mood holds; nothing is added up. It is refused before anything is paid, and says so when it would use up goods that are promised to a neighbour.
@@ -1513,3 +1513,23 @@
   - **The west bank** is no larger rule: it is the better soil, for 160 rings and a path, and the seasons decide when it can be reached.
   - **Originality**, `docs/originality-checklist.md` applied: model from this project's recipes, rule from its own PRD, words written here. No other game was looked at.
 - D_mission_4_again: 2026-12-27. Dalmuth measured with the three decisions above it: the settler, seeds 1 to 20, fifteen years. 14 of 20 towns win, as before, in year 10.6 to 14.2, median 12.0 (before: 10.3 to 13.4, median 11.6). Seeds 1, 10, 12, 14, 18 and 20 do not; seed 14 won before and seed 8 did not. The settler builds no bridge, holds no feast and has no shrine of Dovar, so this measures the prices, the Hollow of Imrel's resin and nothing else.
+- D_dalmuth_new_ways: 2026-12-27. The footbridge, Dovar and the feasts measured, asked for by the owner. The settler can use them now (`tools/settler/src/newWays.ts`); the shipped plan stays as it was, so the golden replay and the budget test do too. **No rule and no number of the game is changed.**
+  - **How.** Nine ways to play Dalmuth, seeds 1 to 20, fifteen years each (`pnpm --filter @rc/settler dalmuth-ways`). The bridge comes at 450 residents with a field road of 20 tiles behind it. A small feast is held only for a day that would tie no cord without it, a great one whenever the stores bear it and no promise is broken.
+
+    | Way | Won of 20 | Median year of those | Against the same town as shipped, years | Rings for feasts |
+    |---|---|---|---|---|
+    | as shipped | 14 | 12.0 | | 0 |
+    | Dovar | 14 | 12.3 | +0.4 | 0 |
+    | Dovar and small feasts | 13 | 12.1 | +0.4 | 1,412 |
+    | Dovar and great feasts | 9 | 12.3 | +1.2 | 1,764 |
+    | bridge | 19 | 10.4 | -2.2 | 0 |
+    | bridge, Dovar | 20 | 11.1 | -2.0 | 0 |
+    | bridge, Dovar, small feasts | 18 | 11.2 | -1.3 | 2,626 |
+    | the same with a brewery | 15 | 11.3 | -0.6 | 2,568 |
+    | bridge, Dovar, great feasts | 12 | 11.8 | +0.4 | 3,923 |
+
+    The fourth column is the mean over all twenty seeds, a town that did not win counted as year 16. Two or three towns more or less, or half a year, are within the chance of the draw.
+  - **The bridge is the strongest thing a steward can build here.** Bread is what the town lacks: the settler finds some 14 plots on the east bank and 22 with the west, and buys grain and other goods for 1,900 rings in fifteen years instead of 9,300. It makes the mission easier, not trivial: the fastest town won in year 8.6 instead of 10.6.
+  - **Dovar costs about what he brings.** His boons come, workshops in all twenty towns and prices in eighteen, but late in the mission, and his shrines take hands and pottery until then.
+  - **The great feast does not help to win.** It answers a Keeper no better than the small one. The mood it adds has little to do in a town that stands at 88 of 100 already (90.6 with it). Three of the six towns it loses against the small feasts go to the brewery, its hands and its barley; the other three to its rings and resin.
+  - **Not measured:** a person, the bridge at another time or place, linen, the routes to Karsh Heights and Onshel, a great feast held in a town with a low mood.

@@ -155,8 +155,15 @@ export interface SettlerPlan {
   };
   /** A sector whose buildings are built and then left: its switch goes off as soon as one of them stands, and nothing is gathered for a Keeper (D_keepers). */
   readonly forsakes?: string;
-  /** A feast for every Keeper, once for each of its days, ordered as soon as the notice was given and with so many rings left over (D_keepers_feast). Absent: none is ever held. */
-  readonly feasts?: { readonly keeps: number };
+  /** A feast for every Keeper, once for each of its days, ordered as soon as the notice was given and with so many rings left over (D_keepers_feast). Absent: none is ever held.
+   * `great`: a great feast in its place wherever the stores hold what it asks for beside what is promised to a neighbour (D_dovar_and_great_feasts).
+   * `onlyNeeded`: a small one only where visits and offering together would not tie a cord, as a steward does who reads the Keepers' page. */
+  readonly feasts?: { readonly keeps: number; readonly great?: boolean; readonly onlyNeeded?: boolean };
+  /**
+   * A bridge to the other bank and a field road behind it (D_footbridge), once so many live in the town and the purse keeps so many rings after
+   * all of it: where the way from the town's roads to a narrow place is shortest. `depth`: how far that road goes. Absent: the town keeps to its bank.
+   */
+  readonly bridge?: { readonly road: string; readonly atResidents: number; readonly keeps: number; readonly depth: number };
   /** The tax step (index) set on the first day; absent: the default stays. */
   readonly taxStep?: number;
   /** Years of play after which it goes to the default step after all. Absent: it never does. */
