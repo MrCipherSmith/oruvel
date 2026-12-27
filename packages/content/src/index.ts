@@ -14,7 +14,7 @@ export type { FamiliesDef, MissionFamiliesDef } from "./schema/families";
 export { LIFE_YEARS } from "./schema/families";
 export type { GathersDef, LowYearDef, MonumentDef, StageDef, Trade, WorksDef } from "./schema/works";
 export { TRADES } from "./schema/works";
-export type { BoonDef, BoonKind, KeeperDef, KeepersDef, OfferingDef } from "./schema/keepers";
+export type { BoonDef, BoonKind, FeastDef, FeastPlaceDef, KeeperDef, KeepersDef, OfferingDef } from "./schema/keepers";
 export { BOON_KINDS, MOST_CORDS } from "./schema/keepers";
 export { BUILDING_ROLES, GOOD_CATEGORIES, ROAD_ACCESS_RULES, WALKER_BEHAVIOURS } from "./schema/types";
 export type { MapDoc, MissionDef } from "./schema/map";

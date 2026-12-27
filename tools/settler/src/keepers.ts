@@ -3,12 +3,12 @@
 // purse, and Ummelu and Kesti have arrived. Mission 2 grows no lentils and catches no fish, and Kesti is offered the one and
 // Ummelu gives of the other, so the set gets a plot of lentils and a jetty as well (OWN_KINDS). What is measured is how many
 // of the residents a number of shrines reaches, what the shrines take of the hands and do to the purse, and what the bond
-// gives back, in three ways of playing (WAYS).
+// gives back, in four ways of playing (WAYS).
 import { compileContent } from "@rc/content";
 import type { ContentDb, RawContent } from "@rc/content";
 import { withKeepers } from "@rc/content/keepers";
 import { rawMission2Content } from "@rc/content/mission-2";
-import type { KeeperAnswer, ReckoningHeldEvent, SimView } from "@rc/sim-core";
+import type { FeastHeldEvent, KeeperAnswer, ReckoningHeldEvent, SimView } from "@rc/sim-core";
 import type { SettlerPlan } from "./plan";
 import { runSettler } from "./run";
 import type { RunReport } from "./run";
@@ -102,10 +102,10 @@ export function mixedPlan(plan: SettlerPlan): SettlerPlan {
 
 /**
  * The ways of playing the bounds are about (docs/planning/keepers.md, 8). "without": no shrine is ever built. "steady": shrines, with hands
- * early, and their offerings. "neglect": the shrines are built and then left without a hand and without an offering. The
- * fourth, with feasts, waits for the feast.
+ * early, and their offerings. "neglect": the shrines are built and then left without a hand and without an offering. "festive":
+ * as "steady", and a feast for every day of a Keeper that the purse can pay for (D_keepers_feast).
  */
-export const WAYS = ["without", "steady", "neglect"] as const;
+export const WAYS = ["without", "steady", "festive", "neglect"] as const;
 export type Way = (typeof WAYS)[number];
 export function wayPlan(plan: SettlerPlan, way: Way): SettlerPlan {
   const mixed = mixedPlan(plan);
@@ -115,8 +115,11 @@ export function wayPlan(plan: SettlerPlan, way: Way): SettlerPlan {
   // While the houses lack baskets the weavers go before the shrines; else every shrine costs a house its tier.
   const whenShort = kept.sectors.whenShort.filter((id) => id !== "worship");
   whenShort.splice(whenShort.indexOf("workshops") + 1, 0, "worship");
-  return { ...kept, sectors: { ...kept.sectors, whenShort }, ...(way === "neglect" ? { forsakes: "worship" } : {}) };
+  return { ...kept, sectors: { ...kept.sectors, whenShort }, ...(way === "neglect" ? { forsakes: "worship" } : way === "festive" ? { feasts: { keeps: OWN_RINGS } } : {}) };
 }
+
+/** The same for a mission whose plan builds shrines itself (mission 3): with the plan as it is, or with feasts on top. */
+export const feastPlan = (plan: SettlerPlan, way: Way): SettlerPlan => (way === "festive" ? { ...plan, feasts: { keeps: OWN_RINGS } } : plan);
 
 export async function keepersWorld(raw: RawContent = rawKeepersContent()): Promise<World> {
   const world = await loadWorld(KEEPERS_ON);
@@ -160,7 +163,7 @@ export interface TendedYear {
   readonly bare: number;
 }
 
-export interface KeepersResult { readonly seed: number; readonly report: RunReport; readonly months: readonly ShrineMonth[]; readonly years: readonly TendedYear[]; readonly held: readonly HeldDay[] }
+export interface KeepersResult { readonly seed: number; readonly report: RunReport; readonly months: readonly ShrineMonth[]; readonly years: readonly TendedYear[]; readonly held: readonly HeldDay[]; readonly feasts: readonly FeastHeldEvent[]; /** Rings paid for them. */ readonly feastRings: number }
 
 function lookAt(view: SimView, content: ContentDb, month: number): ShrineMonth {
   const b = view.buildings;
@@ -194,10 +197,16 @@ export function measureKeepers(world: World, seed: number, years: number, plan: 
   const months: ShrineMonth[] = [];
   const tended: TendedYear[] = [];
   const held: HeldDay[] = [];
+  const feasts: FeastHeldEvent[] = [];
+  let feastRings = 0;
   let days = 0;
   const { report } = runSettler(world, seed, {
     years, plan,
-    onEvent: (event) => { if (event.kind === "reckoningHeld") held.push({ ...event, month: months.length + 1 }); },
+    onEvent: (event) => {
+      if (event.kind === "reckoningHeld") held.push({ ...event, month: months.length + 1 });
+      else if (event.kind === "feastHeld") feasts.push(event);
+      else if (event.kind === "feastSet") feastRings += event.rings;
+    },
     onDay: (view) => {
       days++;
       if (days % daysPerMonth === 0) months.push(lookAt(view, content, days / daysPerMonth));
@@ -216,5 +225,5 @@ export function measureKeepers(world: World, seed: number, years: number, plan: 
       }
     },
   });
-  return { seed, report, months, years: tended, held };
+  return { seed, report, months, years: tended, held, feasts, feastRings };
 }

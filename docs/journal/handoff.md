@@ -1,4 +1,4 @@
-# Handoff, 2026-12-26
+# Handoff, 2026-12-27
 
 The work goes on in several lines at once, and one line of its own joins them (section 3). This page is enough to go on from a fresh
 clone. It says what is where, what is finished, what is half done and in which order to go on.
@@ -44,10 +44,10 @@ deleting them is the owner's decision. The branch `voice/more-lines-ru` keeps th
 
 ## 4. The Keepers
 
-Deliveries A, B and C are built (`docs/planning/keepers.md`, 2.10 to 2.12; `D_keepers_page`). The page speaks of two questions and not of feasts:
-D adds the third line, the button and the words, and with them the "tied" lines for a year without an offering (5.2 there).
+Deliveries A to D are built (`docs/planning/keepers.md`, 2.10 to 2.13). D, the feast (`D_keepers_feast`), is on `fix-/project-thread-uy07jd` and waits for the owner's yes before it is merged.
+Not drawn yet: baskets afloat and a table with bowls at the place of the feast.
 
-Next: D (feast), E (vow), F (toll from mission 5 on, chosen by the owner). Known from the measurement of B: a town with
+Next: E (vow), F (toll from mission 5 on, chosen by the owner). Known from the measurement of B: a town with
 shrines is level with one without, where 3 to 10 percent better was wanted; measure again in the town of mission 3
 before changing numbers. Five cords hold too easily after year 8.
 

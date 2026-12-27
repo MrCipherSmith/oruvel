@@ -161,7 +161,7 @@ function kindOf(value: unknown, path: string): FigureKind {
     rejectUnknownKeys(other, at, [...DRESS_KEYS, "carry", "right", "behind", "inFile"]);
     return {
       ...dressOf(other, at), carry: asEnum(other["carry"], `${at}.carry`, FIGURE_CARRIES),
-      right: asInt(other["right"], `${at}.right`, -200, 200) / 100, behind: asInt(other["behind"], `${at}.behind`, -200, 200) / 100,
+      right: asInt(other["right"], `${at}.right`, -200, 200) / 100, behind: asInt(other["behind"], `${at}.behind`, -200, 400) / 100,
       inFile: other["inFile"] === undefined ? false : asBool(other["inFile"], `${at}.inFile`),
     };
   });

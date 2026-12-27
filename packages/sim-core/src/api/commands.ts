@@ -275,6 +275,13 @@ export interface SetOfferingCommand {
   readonly on: boolean;
 }
 
+/** Orders a feast for a Keeper and pays for it at once (systems/keepers/feast.ts). */
+export interface HoldFeastCommand {
+  readonly kind: "holdFeast";
+  /** Keeper id, for example "ummelu". */
+  readonly keeper: string;
+}
+
 /** Chooses what the plot that covers tile (x, y) is sown with, from the next sowing on (systems/works/orders.ts). */
 export interface SetPlotCropCommand {
   readonly kind: "setPlotCrop";
@@ -354,7 +361,7 @@ export type Command =
   | RebuildCommand | TurnBuildingCommand | ContinueMissionCommand | AnswerQuestionCommand
   | SetTaxStepCommand | SetWageStepCommand | SetSectorOrderCommand | SwitchSectorCommand | SwitchBuildingCommand
   | SetGoodPolicyCommand
-  | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand | LetVisitorsBuyCommand | AnswerGuestsCommand | RaiseFamiliesCommand | NameFirstChildCommand | SetOfferingCommand
+  | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand | LetVisitorsBuyCommand | AnswerGuestsCommand | RaiseFamiliesCommand | NameFirstChildCommand | SetOfferingCommand | HoldFeastCommand
   | AnswerRequestCommand | SendRequestCommand | OpenRouteCommand | SetTradePolicyCommand
   | SetPlotCropCommand | SetRecipeCommand | SetLodgeCommand | PauseSiteCommand
   | DevCommand;
@@ -458,6 +465,11 @@ export const REJECT_REASONS = [
   "reject.families.already",
   "reject.families.noName",
   "reject.keepers.notHere",
+  "reject.feast.running",
+  "reject.feast.noShrine",
+  "reject.feast.noPlace",
+  "reject.feast.noRoute",
+  "reject.feast.food",
   "reject.site.bank",
   "reject.site.uneven",
   "reject.site.second",
@@ -669,6 +681,11 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
       const on = raw["on"];
       if (typeof keeper !== "string" || typeof on !== "boolean") return "reject.command.malformed";
       return Object.freeze({ kind: "setOffering", keeper, on });
+    }
+    case "holdFeast": {
+      const keeper = raw["keeper"];
+      if (typeof keeper !== "string") return "reject.command.malformed";
+      return Object.freeze({ kind: "holdFeast", keeper });
     }
     case "switchBuilding": {
       const x = raw["x"];

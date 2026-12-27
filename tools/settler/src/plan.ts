@@ -155,6 +155,8 @@ export interface SettlerPlan {
   };
   /** A sector whose buildings are built and then left: its switch goes off as soon as one of them stands, and nothing is gathered for a Keeper (D_keepers). */
   readonly forsakes?: string;
+  /** A feast for every Keeper, once for each of its days, ordered as soon as the notice was given and with so many rings left over (D_keepers_feast). Absent: none is ever held. */
+  readonly feasts?: { readonly keeps: number };
   /** The tax step (index) set on the first day; absent: the default stays. */
   readonly taxStep?: number;
   /** Years of play after which it goes to the default step after all. Absent: it never does. */

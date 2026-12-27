@@ -43,7 +43,7 @@ export interface Member {
   readonly empty: Bearing;
   readonly right: number;
   readonly behind: number;
-  /** Behind along the way of the first one: whoever steers a cart. */
+  /** Behind along the way of the first one: whoever steers a cart, or goes in a procession. */
   readonly inFile: boolean;
   /** Height beside an adult of the town. */
   readonly tall: number;

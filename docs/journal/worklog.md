@@ -558,8 +558,12 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - The easier missions 2 and 3 are merged (pull request 75) after a green full check. Mission 4 stays out of `main` until the owner says otherwise.
 - A hint for mission 3, asked for by the owner (`D_hands_for_the_stair`): the stair's panel, the guide and the page of the goals say when the crews go without hands and which work to move above which. Words only. A beginner
   who follows it finishes the stair in 9 of 9 towns, where 3 had; the knot *Heard* is what such a town lacks next.
+- The Keepers' fourth delivery, asked for by the owner, on `fix-/project-thread-uy07jd` (`D_keepers_feast`, `docs/planning/keepers.md`, 2.13): a feast ordered on the Keepers' page, a procession of eight to the water or to the granary, mood for three months, the
+  knot *Feast Days* in mission 3, and lines for a year without an offering. No new save version; the golden replay of mission 3 has new hashes by the knot alone. Over ten years and five seeds feasts cost half the purse and tie cords sooner; the price stays.
+  Found on the way: "show me" at somebody on the road opened the panel and left the view where it was; now the view goes along.
 - Mission 4, Dalmuth, joined with its rules in the branch `fix-/project-thread-8n6xzb` (`D_mission_4`): content set, map, texts, voice moments without
   recordings, the knot Open Road, the guide's steps of trade, a settler that trades and keeps its word, `trade-scenes`, a kept town, a golden replay
   `m4-first-boat`, the walk `pnpm shot --dalmuth`. 14 of 20 towns win in fifteen years. The draft's papers are in `docs/planning/mission-4/`. The branch is not to be merged until the owner says so.
 - Vendors and wardens give way in a crowded town (`D_posts_give_way`), in the same branch: the budget test passes for all four missions again, at most 240 people drawn. Picture only.
 - Main with the easier missions 2 and 3 is merged into the branch of mission 4. Measured again under the new rule of cartage: 14 of 20 towns of Dalmuth win in fifteen years, median 11.6, as before; its golden replay keeps its hash.
+- Main with the Keepers' feasts is merged into the branch of mission 4 (`D_mission_4_feasts`): Dalmuth has the knot Feast Days, its golden replay is written anew, the task codes of a sailing boat moved behind those of the procession. Measured again: 14 of 20 towns win, as before.

@@ -79,6 +79,8 @@ import { worksView } from "./works";
 import type { WorksView } from "./works";
 import { handsKeptFromFields } from "../systems/works/seasonal";
 import { readingAccuracy } from "../systems/keepers/boons";
+import { checkHoldFeast } from "../systems/keepers/feast";
+import { feastRings } from "../systems/keepers/feasts-past";
 import { checkSetOffering } from "../systems/keepers/offering";
 import { callerAnswers, callerKind, treatAnswer, visitorsAnswer } from "./visitors";
 import type { CallerAnswer, TreatAnswer, VisitorsAnswer } from "./visitors";
@@ -228,7 +230,7 @@ export interface RebuildAnswer {
 /** One line of the yearly ledger (FR-ECON-01). Income is positive, spending negative. */
 export interface LedgerLineAnswer {
   /** The line's name as a text key. */
-  readonly line: LedgerLine;
+  readonly line: LedgerLine | "ledger.feasts";
   readonly thisYear: number;
   readonly lastYear: number;
 }
@@ -362,6 +364,8 @@ export interface MissionView {
   keepers(): KeeperAnswer[];
   /** Null while "setOffering" for the Keeper with this id would be accepted, else the reason code. */
   canSetOffering(keeper: string): RejectReason | null;
+  /** Null while "holdFeast" for the Keeper with this id would be accepted, else the reason code. */
+  canHoldFeast(keeper: string): RejectReason | null;
   /** The valley's share of the tax, or null in a mission without one. */
   share(): ShareAnswer | null;
   /** The request that is open, put or taken on, or null. */
@@ -440,7 +444,7 @@ export interface CitySummary {
   readonly employed: number;
   /**
    * City mood, 0..100, and its parts as signed numbers: `mood` is the sum of `moodBase`, `moodWork`,
-   * `moodFood`, `moodWater`, `moodTax`, `moodWage`, `moodUnpaid`, `moodHealer`, `moodTreat`, `moodGuests`, `moodSilence` and `moodCut`. Those
+   * `moodFood`, `moodWater`, `moodTax`, `moodWage`, `moodUnpaid`, `moodHealer`, `moodTreat`, `moodGuests`, `moodFeast`, `moodSilence` and `moodCut`. Those
    * from `moodTax` to `moodHealer` and `moodCut` are 0 in a town without town rules.
    */
   readonly mood: number;
@@ -459,6 +463,8 @@ export interface CitySummary {
   readonly moodTreat: number;
   /** What guests from a far land showed or told, while it lasts. */
   readonly moodGuests: number;
+  /** A feast of a Keeper, while it is remembered. */
+  readonly moodFeast: number;
   /** The silence of a Keeper: 0 or less, once, however many are silent. */
   readonly moodSilence: number;
   /** What the ends of the scale take off (below 0) or add. */
@@ -1098,6 +1104,7 @@ export function createView(ctx: SimContext): SimView {
     saplings: () => saplingAnswers(ctx),
     keepers: () => keeperAnswers(ctx),
     canSetOffering: (keeper) => checkSetOffering(ctx, keeper)?.reason ?? null,
+    canHoldFeast: (keeper) => checkHoldFeast(ctx, keeper)?.reason ?? null,
     share: () => shareAnswer(ctx),
     request: () => requestAnswer(ctx),
     word: () => wordAnswer(ctx),
@@ -1153,7 +1160,7 @@ export function createView(ctx: SimContext): SimView {
         population: census.residents, capacity: census.capacity, vacancy: census.vacancy,
         workforce: census.workforce, jobs: census.jobs, employed: census.employed,
         mood: mood.total, moodBase: mood.base, moodWork: mood.work, moodFood: mood.food, moodWater: mood.water,
-        moodTax: mood.tax, moodWage: mood.wage, moodUnpaid: mood.unpaid, moodHealer: mood.healer, moodTreat: mood.treat, moodGuests: mood.guests, moodSilence: mood.silence, moodCut: mood.cut,
+        moodTax: mood.tax, moodWage: mood.wage, moodUnpaid: mood.unpaid, moodHealer: mood.healer, moodTreat: mood.treat, moodGuests: mood.guests, moodFeast: mood.feast, moodSilence: mood.silence, moodCut: mood.cut,
         fedResidents: census.fedResidents, dryResidents: census.dryResidents, healedResidents: census.healedResidents,
         seasonalHands: census.seasonal, ...handsOf(census),
         familiesDue: state.migrantsDue,
@@ -1275,6 +1282,13 @@ export function createView(ctx: SimContext): SimView {
         const thisYear = state.ledgerThisYear[i] as number;
         const lastYear = state.ledgerLastYear[i] as number;
         lines.push({ line: LEDGER_LINES[i] as LedgerLine, thisYear, lastYear });
+        thisYearTotal += thisYear;
+        lastYearTotal += lastYear;
+      }
+      if (state.keepers.length > 0) {
+        // Kept beside the ledger, whose length is in the hash of every town (systems/keepers/feast.ts).
+        const { thisYear, lastYear } = feastRings(state.keepers);
+        lines.push({ line: "ledger.feasts", thisYear, lastYear });
         thisYearTotal += thisYear;
         lastYearTotal += lastYear;
       }

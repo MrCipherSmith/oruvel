@@ -821,13 +821,16 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     const visit = view.mission.visitors() ?? guests;
     const visitor = visit?.walker === id;
     const store = visitor && visit.stage !== "leaving" ? view.buildings.slotOf(visit.store) : -1;
+    // Nor does the procession of a Keeper's feast, which comes from the Keeper's shrine (D_keepers_feast).
+    const party = view.mission.keepers().find((keeper) => keeper.feast.walker === id);
+    const shrine = party === undefined ? undefined : content.buildings.find((one) => one.service === content.keepers?.keepers[party.keeper]?.service);
     return {
       // GAP: generated personal names (FR-WALK-05); the title is the walker kind for now.
       slot: "walker", titleKey: kind.nameKey, stateKey: null, reason: null, actions: ["follow"], ...(followed?.kind === "walker" && followed.id === id ? { following: true } : {}), roleKey: kind.nameKey,
-      home: visitor ? { nameKey: guests === null ? callerOf(content, view).homeKey : `guest.${kind.id}.home`, ref: null } : owner === undefined ? null : { nameKey: owner.nameKey, ref: { kind: "building", id: ownerId } },
+      home: visitor ? { nameKey: guests === null ? callerOf(content, view).homeKey : `guest.${kind.id}.home`, ref: null } : shrine !== undefined ? { nameKey: shrine.nameKey, ref: null } : owner === undefined ? null : { nameKey: owner.nameKey, ref: { kind: "building", id: ownerId } },
       load: good === undefined ? { goodKey: null, amount: 0 } : { goodKey: good.nameKey, amount: walkers.amount[slot] ?? 0 },
       ...(carriesKey === null ? {} : { carriesKey }),
-      targetKey: visitor ? (store < 0 ? "ui.inspector.walker.away" : (content.buildings[view.buildings.kind[store] ?? -1]?.nameKey ?? null)) : walkerTarget(slot),
+      targetKey: visitor ? (store < 0 ? "ui.inspector.walker.away" : (content.buildings[view.buildings.kind[store] ?? -1]?.nameKey ?? null)) : party !== undefined ? `ui.inspector.walker.feast.${party.feast.stage}` : walkerTarget(slot),
     };
   };
 

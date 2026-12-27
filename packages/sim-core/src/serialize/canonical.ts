@@ -90,6 +90,8 @@ export function hashCommand(h: number, command: Command): number {
     case "setOffering":
       h = hashString(h, command.keeper);
       return hashInt(h, command.on ? 1 : 0);
+    case "holdFeast":
+      return hashString(h, command.keeper);
     case "switchBuilding":
       h = hashInt(h, command.x);
       h = hashInt(h, command.y);

@@ -33,7 +33,7 @@ export type OtherPages = Omit<TownSample, "overview">;
 interface Fact { readonly value: number; readonly params?: TextParams }
 
 /** The page that goes further for each part of the mood. */
-const MOOD_PAGES = { unpaid: "treasury", water: "care", food: "stores", work: "hands", tax: "treasury", wage: "treasury", healer: "care", keepers: "keepers" } as const;
+const MOOD_PAGES = { unpaid: "treasury", water: "care", food: "stores", work: "hands", tax: "treasury", wage: "treasury", healer: "care", keepers: "keepers", feast: "keepers" } as const;
 
 export function createOverviewReader({ view, content, mission, tuning }: OverviewReaderOptions): (pages: OtherPages, homes: readonly Home[]) => TownOverviewSample {
   const { calendar, housing } = content;

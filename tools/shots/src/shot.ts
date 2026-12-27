@@ -64,9 +64,9 @@
 //                                   the yards, the Almanac, the victory, a new town (see works.ts); writes shots-out/works-*.png
 //   pnpm shot --dalmuth             a town of mission 4 that trades: the panels of the rest and the dock, the pages of trade, requests
 //                                   and the crown, the Valley Map, the victory, a new town (see dalmuth.ts); writes shots-out/dalmuth-*.png
-//   pnpm shot --keepers             a trial town with two Keepers (no mission has them yet): their page, the offering switched off
-//                                   and on, the notice, a day that ties a cord and one that loosens it, a silent Keeper, the shrine's
-//                                   panel, the preview before building; starts its own development server (see keepers.ts);
+//   pnpm shot --keepers             a trial town with two Keepers: their page, the offering switched off
+//                                   and on, the notice, a day that ties a cord and one that loosens it, a silent Keeper, a feast and
+//                                   its procession, the shrine's panel, the preview before building; starts its own development server (see keepers.ts);
 //                                   writes shots-out/keepers-*.png
 //   pnpm shot --valley              a trial town with partner towns, a neighbour who asks and the valley's share (no mission has them yet):
 //                                   the page of trade with a route opened and a rule set, the page of requests with an answer and a

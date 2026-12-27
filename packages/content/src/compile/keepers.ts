@@ -1,14 +1,14 @@
 // data/keepers.json, and the block `keepers` of a mission file: which of them have arrived there.
-import type { BoonDef, KeeperDef, KeepersDef, OfferingDef } from "../schema/keepers";
+import type { BoonDef, FeastDef, FeastPlaceDef, KeeperDef, KeepersDef, OfferingDef } from "../schema/keepers";
 import { BOON_KINDS, MOST_CORDS } from "../schema/keepers";
-import type { BuildingKindDef, CalendarDef, GoodDef, ServiceDef, WalkerKindDef } from "../schema/types";
+import type { BuildingKindDef, CalendarDef, GoodDef, ServiceDef, TerrainKindDef, WalkerKindDef } from "../schema/types";
 import { ContentError, asArray, asEnum, asId, asInt, asObject, asTextKey, refIndex, refIndices, rejectUnknownKeys, requireNote, requireUniqueIds } from "../schema/validate";
 import { carterIn } from "./town";
 
 const MOST_UNITS = 1000;
 
 /** The tables data/keepers.json refers to. */
-interface KeeperRefs { readonly calendar: CalendarDef; readonly services: readonly ServiceDef[]; readonly goods: readonly GoodDef[]; readonly walkers: readonly WalkerKindDef[] }
+interface KeeperRefs { readonly calendar: CalendarDef; readonly services: readonly ServiceDef[]; readonly goods: readonly GoodDef[]; readonly walkers: readonly WalkerKindDef[]; readonly terrain: readonly TerrainKindDef[]; readonly buildings: readonly BuildingKindDef[] }
 
 function compileOffering(raw: unknown, path: string, { calendar, walkers }: KeeperRefs): OfferingDef {
   const doc = asObject(raw, path);
@@ -34,15 +34,36 @@ function compileBoon(raw: unknown, path: string, goods: readonly GoodDef[]): Boo
   };
 }
 
+function compileFeast(raw: unknown, path: string, { walkers }: KeeperRefs): FeastDef {
+  const doc = asObject(raw, path);
+  rejectUnknownKeys(doc, path, ["walker", "ringsPerHundred", "foodPerHundred", "leastHundreds", "prepDays", "standDays", "mood", "moodDays"]);
+  const walker = refIndex(walkers, doc["walker"], `${path}.walker`, "walker");
+  if (walkers[walker]?.behaviour !== "destination") throw new ContentError(`${path}.walker`, "expected a destination walker");
+  const whole = (name: string, most: number): number => asInt(doc[name], `${path}.${name}`, 1, most);
+  return {
+    walker, ringsPerHundred: whole("ringsPerHundred", MOST_UNITS), foodPerHundred: whole("foodPerHundred", MOST_UNITS), leastHundreds: whole("leastHundreds", 100),
+    prepDays: whole("prepDays", 1000), standDays: whole("standDays", 100), mood: whole("mood", 100), moodDays: whole("moodDays", 1000),
+  };
+}
+
+function compilePlace(raw: unknown, path: string, { terrain, buildings }: KeeperRefs): FeastPlaceDef {
+  const doc = asObject(raw, path);
+  const at = asEnum(doc["at"], `${path}.at`, ["water", "building"] as const);
+  rejectUnknownKeys(doc, path, at === "water" ? ["at", "terrain", "reach"] : ["at", "building"]);
+  return at === "water"
+    ? { at, terrain: refIndex(terrain, doc["terrain"], `${path}.terrain`, "terrain"), reach: asInt(doc["reach"], `${path}.reach`, 1, 10) }
+    : { at, building: refIndex(buildings, doc["building"], `${path}.building`, "building") };
+}
+
 export function compileKeepers(raw: unknown, refs: KeeperRefs): KeepersDef {
   const { calendar, services, goods } = refs;
   const doc = asObject(raw, "keepers");
   requireNote(doc, "keepers");
-  rejectUnknownKeys(doc, "keepers", ["_note", "bondStart", "tendedPercent", "firstAskAfterDays", "silentMood", "offering", "keepers"]);
+  rejectUnknownKeys(doc, "keepers", ["_note", "bondStart", "tendedPercent", "firstAskAfterDays", "silentMood", "offering", "feast", "keepers"]);
   const keepers = asArray(doc["keepers"], "keepers.keepers", 1).map((entry, i): KeeperDef => {
     const path = `keepers.keepers[${String(i)}]`;
     const row = asObject(entry, path);
-    rejectUnknownKeys(row, path, ["id", "nameKey", "service", "months", "offering", "boons"]);
+    rejectUnknownKeys(row, path, ["id", "nameKey", "service", "months", "offering", "boons", "feastPlace"]);
     const months = refIndices(calendar.months, row["months"], `${path}.months`, "month", 1);
     months.forEach((month, k) => {
       if (k > 0 && month !== ((months[k - 1] as number) + 1) % calendar.months.length) throw new ContentError(`${path}.months`, "expected months that follow one another");
@@ -55,7 +76,7 @@ export function compileKeepers(raw: unknown, refs: KeeperRefs): KeepersDef {
     });
     return {
       id: asId(row["id"], `${path}.id`), nameKey: asTextKey(row["nameKey"], `${path}.nameKey`), service: refIndex(services, row["service"], `${path}.service`, "service"), months,
-      offering: refIndex(goods, row["offering"], `${path}.offering`, "good"), boons,
+      offering: refIndex(goods, row["offering"], `${path}.offering`, "good"), boons, feastPlace: compilePlace(row["feastPlace"], `${path}.feastPlace`, refs),
     };
   });
   requireUniqueIds(keepers.map((keeper) => keeper.id), "keepers.keepers");
@@ -63,7 +84,7 @@ export function compileKeepers(raw: unknown, refs: KeeperRefs): KeepersDef {
   return {
     bondStart: asInt(doc["bondStart"], "keepers.bondStart", 1, MOST_CORDS), tendedPercent: asInt(doc["tendedPercent"], "keepers.tendedPercent", 1, 100),
     firstAskAfterDays: asInt(doc["firstAskAfterDays"], "keepers.firstAskAfterDays", 0, 1000), silentMood: asInt(doc["silentMood"], "keepers.silentMood", -100, 0),
-    offering: compileOffering(doc["offering"], "keepers.offering", refs), keepers,
+    offering: compileOffering(doc["offering"], "keepers.offering", refs), feast: compileFeast(doc["feast"], "keepers.feast", refs), keepers,
   };
 }
 

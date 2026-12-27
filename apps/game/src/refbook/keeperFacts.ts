@@ -9,7 +9,7 @@
 // than are without work, and more than those who would be taken before the shrines' own.
 
 import { loadTownSheet, type BoonDef, type BuildingKindDef, type ContentDb, type KeeperDef, type TextKey } from "@rc/content";
-import { PLOT_IDLE, PLOT_SOWN, RUIN_RUBBLE, type KeeperAnswer, type SimView } from "@rc/sim-core";
+import { PLOT_IDLE, PLOT_SOWN, RUIN_RUBBLE, type KeeperAnswer, type SimView, type YesAnswer } from "@rc/sim-core";
 import type { KeeperOutcome, ReasonLine, ShowMeTarget } from "@rc/ui";
 
 /** A Keeper of this town: what the data says of it, and how it stands. */
@@ -195,12 +195,69 @@ export function offeringState(view: SimView, content: ContentDb, { def, answer: 
   }
 }
 
+/** Which of the first two questions had a yes, and whether there was a feast, as the tail of a text key ("tended.feast"). A feast is named only where there was one. */
+export const answersTail = ({ tended, offered, feasted }: YesAnswer): string => `${tended && offered ? "both" : tended ? "tended" : offered ? "offered" : "none"}${feasted ? ".feast" : ""}`;
+
+/**
+ * How the third question stands, in one line, and whether a feast can be ordered now. The reason against one is the core's own; it
+ * is told with the way to mend it. A town that cannot pay is not told by when it would have to: nobody is hurried into a feast.
+ */
+export function feastState(view: SimView, content: ContentDb, { def, answer: { feast, next, keeper } }: KeeperHere): { readonly line: ReasonLine; readonly warn: boolean; readonly can: boolean } | null {
+  const { keepers } = content;
+  if (next === null || keepers === null) return null;
+  const { prepDays } = keepers.feast;
+  const today = next.day - next.daysLeft;
+  const can = feast.refused === null;
+  const line = (tail: string, params?: ReasonLine["params"], showMe?: ShowMeTarget): ReasonLine =>
+    ({ key: `council.keepers.feast.${tail}`, ...(params === undefined ? {} : { params }), ...(showMe === undefined ? {} : { showMe }) });
+  const told = (said: ReasonLine, warn = false): { line: ReasonLine; warn: boolean; can: boolean } => ({ line: said, warn, can });
+  const place = def.feastPlace;
+  switch (feast.stage) {
+    case "preparing": {
+      const left = feast.day - today;
+      if (left <= 0) return told(line("preparing.soon"));
+      return told(line(!feast.held && feast.lastDay >= 0 && feast.day - prepDays > feast.lastDay ? "preparing.late" : "preparing", { days: DAYS(left) }));
+    }
+    case "walking":
+      return told(line("walking", undefined, { select: { kind: "walker", id: feast.walker } }));
+    case "standing":
+      return told(line("standing", undefined, { select: { kind: "walker", id: feast.walker } }));
+    default:
+  }
+  if (feast.held) return told(line("held"));
+  switch (feast.refused) {
+    case null: {
+      const left = feast.lastDay - today;
+      return told(left < 0 ? line("late") : left === 0 ? line("today") : line("left", { days: DAYS(left) }));
+    }
+    case "reject.feast.running": {
+      const other = view.mission.keepers().find((one) => one.keeper !== keeper && one.feast.stage !== "none");
+      return told(line("running", undefined, other === undefined || other.feast.walker < 0 ? undefined : { select: { kind: "walker", id: other.feast.walker } }));
+    }
+    case "reject.funds.short":
+      return told(line("funds"), true);
+    case "reject.feast.food":
+      return told(line("food", { food: feast.food, stored: feast.stored }, { page: "stores" }), true);
+    case "reject.feast.noShrine":
+      return told(line("noShrine"), true);
+    case "reject.feast.noPlace":
+    case "reject.feast.noRoute": {
+      const why = feast.refused === "reject.feast.noPlace" ? "noPlace" : "noRoute";
+      const [shrine] = shrinesOf(view, content, def);
+      return told(line(`${why}.${place.at}`, place.at === "building" ? { building: { key: content.buildings[place.building]?.nameKey ?? "" } } : undefined, why === "noPlace" || shrine === undefined ? undefined : select(view, shrine)), true);
+    }
+    default:
+      return null;
+  }
+}
+
 /** What the day would do as the town stands; null while the Keeper asks nothing. */
 export function outcomeOf({ def, answer: { bond, next } }: KeeperHere): { readonly kind: KeeperOutcome; readonly line: ReasonLine } | null {
   if (next === null) return null;
   const yes = [next.tended, next.offered, next.feasted].filter(Boolean).length;
   const said = (kind: KeeperOutcome, tail: string): { kind: KeeperOutcome; line: ReasonLine } => ({ kind, line: { key: `council.keepers.outcome.${tail}`, params: { keeper: { key: def.nameKey } } } });
-  if (yes >= 2) return next.after > bond ? said("tie", bond === 0 ? "speaks" : "tie") : said("hold", "full");
+  const all = yes === 3 ? ".all" : "";
+  if (yes >= 2) return next.after > bond ? said("tie", `${bond === 0 ? "speaks" : "tie"}${all}`) : said("hold", `full${all}`);
   if (yes === 1) return said("hold", bond === 0 ? "silent.single" : "hold");
   return next.after < bond ? said("loosen", next.after === 0 ? "silences" : "loosen") : said("hold", "silent.none");
 }

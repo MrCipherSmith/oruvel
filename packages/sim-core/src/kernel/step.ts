@@ -9,6 +9,7 @@ import { demolishArea, fail, placeBuilding, placeLots, placePlot, placeRoad, tur
 import { applyDevCommand } from "../systems/dev/dev";
 import { setSectorOrder, setTaxStep, setWageStep, switchBuilding, switchSector } from "../systems/economy/orders";
 import { setGoodPolicy } from "../systems/goods/policy";
+import { holdFeast } from "../systems/keepers/feast";
 import { setOffering } from "../systems/keepers/offering";
 import { MISSION_LOST, continueMission } from "../systems/mission/mission";
 import { answerWareOrder, sendWareOrder } from "../systems/mission/order";
@@ -60,6 +61,7 @@ function applyCommand(ctx: SimContext, schedule: Schedule<SimContext>, command: 
     case "raiseFamilies": return raiseFamilies(ctx);
     case "nameFirstChild": return nameFirstChild(ctx, command.choice);
     case "setOffering": return setOffering(ctx, command);
+    case "holdFeast": return holdFeast(ctx, command);
     case "setPlotCrop": return setPlotCrop(ctx, command);
     case "setRecipe": return setRecipe(ctx, command);
     case "setLodge": return setLodge(ctx, command);

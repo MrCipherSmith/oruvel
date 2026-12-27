@@ -3,9 +3,9 @@
 
 import { MOST_CORDS, loadTownSheet, type ContentDb, type MissionSpec, type TextKey } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
-import type { KeeperBoonSample, KeeperOfferedSample, KeeperSample, KeepersSample, KeeperTendedSample, ReasonLine } from "@rc/ui";
+import type { KeeperBoonSample, KeeperFeastedSample, KeeperOfferedSample, KeeperSample, KeepersSample, KeeperTendedSample, ReasonLine } from "@rc/ui";
 
-import { boonLine, boonsHere, handsWarning, keepersHere, lastMonthOf, offeringState, outcomeOf, tendedHold, tendedPercent, type KeeperHere } from "../refbook/keeperFacts";
+import { answersTail, boonLine, boonsHere, feastState, handsWarning, keepersHere, lastMonthOf, offeringState, outcomeOf, tendedHold, tendedPercent, type KeeperHere } from "../refbook/keeperFacts";
 import type { GoodPicture } from "./cityReadings";
 
 /**
@@ -47,6 +47,16 @@ export function createKeepersReader(view: SimView, content: ContentDb, mission: 
     const { line, warn } = offeringState(view, content, here);
     return { yes: next.offered, goodKey: good?.nameKey ?? "", picture: picture(good?.id ?? ""), held: offering.held, amount: offering.amount, on: offering.on, state: line, warn };
   };
+  const feastedOf = (here: KeeperHere): KeeperFeastedSample | null => {
+    const { next, feast } = here.answer;
+    const state = feastState(view, content, here);
+    if (next === null || state === null) return null;
+    const { line, warn, can } = state;
+    return {
+      yes: next.feasted, rings: feast.rings, food: feast.food, can, state: line, warn,
+      mood: feast.moodDays === 0 ? null : { key: "council.keepers.feast.mood", params: { mood: keepers.feast.mood, days: { key: "guide.span.days", count: feast.moodDays } } },
+    };
+  };
   const boonsOf = ({ answer }: KeeperHere): KeeperBoonSample[] => {
     const boons = boonsHere(content, allowed, answer.boons);
     return [...new Set(boons.map((boon) => boon.cords))].sort((a, b) => a - b).map((cords) => ({
@@ -59,7 +69,7 @@ export function createKeepersReader(view: SimView, content: ContentDb, mission: 
     return { key: answer.next.first ? "council.keepers.day.first" : "council.keepers.day", params: { keeper, month: { key: lastMonthOf(content, def) } } };
   };
   const lastOf = ({ answer: { answered } }: KeeperHere): ReasonLine | null =>
-    answered === null ? null : { key: `council.keepers.last.${answered.tended && answered.offered ? "both" : answered.tended ? "tended" : answered.offered ? "offered" : "none"}` };
+    answered === null ? null : { key: `council.keepers.last.${answersTail(answered)}` };
 
   return () => {
     const here = keepersHere(view, content);
@@ -69,7 +79,7 @@ export function createKeepersReader(view: SimView, content: ContentDb, mission: 
       return {
         id: def.id, nameKey: def.nameKey, aboutKey: `keeper.${def.id}.about`, bond: answer.bond, most: MOST_CORDS,
         daysLeft: answer.next?.daysLeft ?? null, day: dayOf(one),
-        tended: tendedOf(one, warning?.when === "now"), offered: offeredOf(one), outcome: outcomeOf(one), last: lastOf(one), boons: boonsOf(one),
+        tended: tendedOf(one, warning?.when === "now"), offered: offeredOf(one), feasted: feastedOf(one), outcome: outcomeOf(one), last: lastOf(one), boons: boonsOf(one),
         silent: answer.bond > 0 ? null : { key: "council.keepers.silent", params: { keeper: { key: def.nameKey }, mood: Math.abs(keepers.silentMood) } },
         warning: warning?.line ?? null,
       };

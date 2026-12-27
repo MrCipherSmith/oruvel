@@ -1,23 +1,22 @@
 // The Keepers' page of the town's sheet (D_keepers_page; docs/planning/keepers.md, 5.1): a row for
 // each Keeper that has arrived, with its cords, the days until it asks and how its questions stand
-// now. A press opens its words under the row: the two questions with what keeps each from yes and
+// now. A press opens its words under the row: the three questions with what keeps each from yes and
 // the way there, what the day will do as the town stands, and what the cords bring.
-//
-// The third question of the rules, the feast, is not on the page: nobody can hold one yet, so its
-// answer is always no and there is nothing to do about it. It joins with the feast.
+// The feast is the one of the three that is ordered (D_keepers_feast): it is paid at once and nothing takes it back, so its
+// price stands over the button and is part of the button's name.
 
 import { useEffect, useRef } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 
-import { setOffering } from "../actions";
+import { holdFeast, setOffering } from "../actions";
 import { openKeeper, type KeeperBoonSample, type KeeperOutcome, type KeeperSample, type KeepersSample } from "../keepers";
 import { num, t } from "../text/runtime";
 import { Cord } from "./Cord";
-import { button, days, fault, lump, NO_WORDS, ShowMe, WarnSign } from "./councilParts";
+import { button, days, fault, lump, NO_WORDS, rings, ShowMe, WarnSign } from "./councilParts";
 import styles from "./Council.module.css";
 import own from "./CouncilKeepers.module.css";
 import { CheckGlyph, CloseGlyph } from "./glyphs";
-import { BasketGlyph, KeepersGlyph, KestiGlyph, UmmeluGlyph, VisitedGlyph } from "./townGlyphs";
+import { BasketGlyph, FeastGlyph, KeepersGlyph, KestiGlyph, UmmeluGlyph, VisitedGlyph } from "./townGlyphs";
 
 /** The sign of each Keeper; one that has none yet gets the shrine. */
 const SIGNS: Readonly<Record<string, () => ComponentChildren>> = { ummelu: UmmeluGlyph, kesti: KestiGlyph };
@@ -41,7 +40,7 @@ export function Bond({ bond, most, outcome }: { readonly bond: number; readonly 
 
 function Row({ keeper, open }: { readonly keeper: KeeperSample; readonly open: boolean }) {
   const Sign = keeperSign(keeper.id);
-  const { tended, offered } = keeper;
+  const { tended, offered, feasted } = keeper;
   return (
     <button
       type="button" class={button(own.row)} data-testid={`keeper-${keeper.id}`} data-open={open ? "yes" : "no"} aria-expanded={open} aria-controls={`keeper-words-${keeper.id}`}
@@ -65,6 +64,12 @@ function Row({ keeper, open }: { readonly keeper: KeeperSample; readonly open: b
             {t("ui.goals.progress", { value: offered.held, target: offered.amount })}
             <Answer yes={offered.yes} />
           </span>
+          {feasted === null ? null : (
+            <span class={own.answered}>
+              <FeastGlyph />
+              <Answer yes={feasted.yes} />
+            </span>
+          )}
         </span>
       )}
     </button>
@@ -122,6 +127,34 @@ function Offered({ keeper, sample }: { readonly keeper: string; readonly sample:
   );
 }
 
+const food = (count: number) => ({ key: "book.n.measures", count });
+
+function Feasted({ keeper, sample }: { readonly keeper: KeeperSample; readonly sample: NonNullable<KeeperSample["feasted"]> }) {
+  const price = { rings: rings(sample.rings), food: food(sample.food) };
+  return (
+    <li class={own.question} data-question="feasted" data-yes={sample.yes ? "yes" : "no"}>
+      <span class={own.questionSign}><FeastGlyph /></span>
+      <span class={own.questionName}>{t("council.keepers.feast")}</span>
+      <span class={own.numbers}><Answer yes={sample.yes} /></span>
+      <p class={own.words} data-value="feast-price">{t("council.keepers.feast.price", price)} {sample.mood === null ? null : t(sample.mood.key, sample.mood.params)}</p>
+      <div class={own.gather}>
+        <p class={sample.warn ? own.hold : own.words} data-testid={`keeper-feast-state-${keeper.id}`} data-state={sample.state.key}>
+          <span class={styles.grow}>{t(sample.state.key, sample.state.params)}</span>
+          <ShowMe line={sample.state} testId={`keeper-feast-show-${keeper.id}`} />
+        </p>
+        {!sample.can ? null : (
+          <button
+            type="button" class={lump(own.gatherButton)} data-testid={`keeper-feast-${keeper.id}`}
+            aria-label={t("council.keepers.feast.order.of", { keeper: { key: keeper.nameKey }, ...price })} onClick={() => holdFeast(keeper.id)}
+          >
+            {t("council.keepers.feast.order")}
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
+
 function Boon({ boon }: { readonly boon: KeeperBoonSample }) {
   return (
     <li class={own.boon} data-cords={boon.cords} data-active={boon.active ? "yes" : "no"}>
@@ -161,6 +194,7 @@ function Words({ keeper }: { readonly keeper: KeeperSample }) {
         <ul class={own.questions}>
           <Tended keeper={keeper.id} sample={keeper.tended} />
           <Offered keeper={keeper.id} sample={keeper.offered} />
+          {keeper.feasted === null ? null : <Feasted keeper={keeper} sample={keeper.feasted} />}
         </ul>
       )}
       {keeper.outcome === null ? null : (

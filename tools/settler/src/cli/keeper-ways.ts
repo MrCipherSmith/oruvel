@@ -1,15 +1,17 @@
-// `pnpm --filter @rc/settler keeper-ways [--seeds 1,2,3] [--years 12] [--ways without,steady,neglect] [--boons on|off] [--harvest 10] [--fish 20] [--detail]`
+// `pnpm --filter @rc/settler keeper-ways [--seeds 1,2,3] [--years 12] [--ways without,steady,festive,neglect] [--boons on|off] [--harvest 10] [--fish 20] [--mission m03_keepers_hill] [--detail]`
 // What the Keepers cost and bring a played town (D_keepers; docs/planning/keepers.md, 2.11 and 8): the same town without a
-// shrine, with shrines and offerings, and with shrines left to themselves. `--boons off` plays the bond without what it brings,
-// which shows the price of the shrines alone; `--harvest` and `--fish` try other amounts.
+// shrine, with shrines and offerings, with a feast for every day of a Keeper on top, and with shrines left to themselves. `--boons off` plays the bond without what it brings,
+// which shows the price of the shrines alone; `--mission` plays that mission with its own plan, "steady" as it is and "festive" with feasts; `--harvest` and `--fish` try other amounts.
 import { parseArgs } from "node:util";
-import { WAYS, keepersWorld, measureKeepers, rawKeepersContent, wayPlan } from "../keepers";
+import { WAYS, feastPlan, keepersWorld, measureKeepers, rawKeepersContent, wayPlan } from "../keepers";
 import type { KeepersResult, Way } from "../keepers";
+import type { SettlerPlan } from "../plan";
+import { loadWorld } from "../world";
 
 const { values } = parseArgs({
   args: process.argv.slice(2).filter((arg) => arg !== "--"),
   options: {
-    seeds: { type: "string", default: "1,2,3,4,5" }, years: { type: "string", default: "12" }, ways: { type: "string", default: WAYS.join(",") }, boons: { type: "string", default: "on" }, harvest: { type: "string", default: "" }, fish: { type: "string", default: "" }, detail: { type: "boolean", default: false },
+    seeds: { type: "string", default: "1,2,3,4,5" }, years: { type: "string", default: "12" }, ways: { type: "string", default: WAYS.join(",") }, boons: { type: "string", default: "on" }, harvest: { type: "string", default: "" }, fish: { type: "string", default: "" }, mission: { type: "string", default: "" }, detail: { type: "boolean", default: false },
   },
 });
 const years = Number(values.years);
@@ -21,7 +23,8 @@ const boons = { keepers: (plain.keepers as { keepers: object[] }).keepers.map((k
     return other === "" ? boon : { ...boon, amount: Number(other) };
   }),
 })) };
-const world = await keepersWorld(rawKeepersContent({}, boons));
+const world = values.mission === "" ? await keepersWorld(rawKeepersContent({}, boons)) : await loadWorld(values.mission);
+const planOf = (way: Way): SettlerPlan => (values.mission === "" ? wayPlan(world.plan, way) : feastPlan(world.plan, way));
 const YEAR = world.start.content.calendar.months.length;
 
 /** Food made and rings gained in the whole years from `from` on (years of play, from 1), a year of play on average. */
@@ -43,8 +46,8 @@ function share(months: KeepersResult["months"], from: number, to: number): strin
 const name = (keeper: number): string => world.start.content.keepers?.keepers[keeper]?.id ?? "";
 const rows: Record<string, unknown>[] = [];
 for (const seed of values.seeds.split(",").map(Number)) for (const way of values.ways.split(",") as Way[]) {
-  const run = measureKeepers(world, seed, years, wayPlan(world.plan, way));
-  const { report, months, held } = run;
+  const run = measureKeepers(world, seed, years, planOf(way));
+  const { report, months, held, feasts, feastRings } = run;
   const judged = held.filter((day) => (months[day.month - 2]?.residents ?? 0) >= 300);
   const cords = [0, 1].map((keeper) => held.filter((day) => day.keeper === keeper).map((day) => day.after).join(""));
   const boon = [0, 1].map((keeper) => { const at = held.filter((day) => day.keeper === keeper).findIndex((day) => day.after >= 3); return at < 0 ? "-" : String(at + 1); });
@@ -56,6 +59,7 @@ for (const seed of values.seeds.split(",").map(Number)) for (const way of values
     "food/y": Math.round(from5.food), "fish/y": Math.round(from5.fish), "rings/y": Math.round(from5.rings), "food worth": Math.round(from5.foodRings), sown: from5.sown.toFixed(1), worth: Math.round(from5.worth),
     "hands % at 300": share(months, 270, 330), "at 600": share(months, 570, 630), "at 700": share(months, 670, 760),
     tended: `${String(judged.filter((day) => day.tended).length)}/${String(judged.length)}`, offered: `${String(judged.filter((day) => day.offered).length)}/${String(judged.length)}`,
+    feasts: `${String(feasts.filter(({ reached }) => reached).length)}/${String(feasts.length)}`, "feast rings": feastRings, mood: Math.round(months.slice(4 * YEAR).reduce((sum, row) => sum + row.mood, 0) / Math.max(1, months.length - 4 * YEAR)),
     cords: cords.join(" "), "boon at": boon.join(" "), "heard y": heard === undefined ? "-" : (heard / YEAR).toFixed(1),
   });
   if (report.invariantProblems.length > 0) console.log(`seed ${String(seed)} ${way}: ${report.invariantProblems.join("; ")}`);
@@ -68,5 +72,5 @@ console.table(rows);
 console.table((values.ways.split(",") as Way[]).map((way) => {
   const mine = rows.filter((row) => row["way"] === way);
   const mean = (key: string): number => Math.round(mine.reduce((sum, row) => sum + Number(row[key]), 0) / mine.length);
-  return { way, residents: mean("residents"), "at year 10": mean("at year 10"), lowest: mean("lowest"), purse: mean("purse"), won: mean("won"), "food/y": mean("food/y"), "fish/y": mean("fish/y"), "rings/y": mean("rings/y"), "food worth": mean("food worth"), sown: (mine.reduce((sum, row) => sum + Number(row["sown"]), 0) / mine.length).toFixed(1), worth: mean("worth") };
+  return { way, residents: mean("residents"), "at year 10": mean("at year 10"), mood: mean("mood"), "feast rings": mean("feast rings"), lowest: mean("lowest"), purse: mean("purse"), won: mean("won"), "food/y": mean("food/y"), "fish/y": mean("fish/y"), "rings/y": mean("rings/y"), "food worth": mean("food worth"), sown: (mine.reduce((sum, row) => sum + Number(row["sown"]), 0) / mine.length).toFixed(1), worth: mean("worth") };
 }));

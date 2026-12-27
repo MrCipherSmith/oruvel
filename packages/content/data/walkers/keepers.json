@@ -1,4 +1,7 @@
 {
-  "_note": "The shrine-keeper (PRD 7.2 and 8.6; decision D_keepers): one walker for all Keepers, because what differs, the sign on the mast, follows from the shrine that sends them. They patrol like the healer and carry nothing that is counted.",
-  "kinds": [{ "id": "shrine_keeper", "nameKey": "walker.shrine_keeper.name", "behaviour": "patrol" }]
+  "_note": "The shrine-keeper (PRD 7.2 and 8.6; decision D_keepers): one walker for all Keepers, because what differs, the sign on the mast, follows from the shrine that sends them. They patrol like the healer and carry nothing that is counted. feast_goers (D_keepers_feast): the procession of a feast, one walker of the rules for all who are drawn with it (data/figures.json); it goes by road from a shrine to the feast place and back.",
+  "kinds": [
+    { "id": "shrine_keeper", "nameKey": "walker.shrine_keeper.name", "behaviour": "patrol" },
+    { "id": "feast_goers", "nameKey": "walker.feast_goers.name", "behaviour": "destination" }
+  ]
 }

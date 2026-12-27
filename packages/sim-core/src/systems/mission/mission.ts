@@ -78,6 +78,7 @@ import { idOfSlot } from "../../entities/stores";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { dayOfTick, hasRoadAccess, kindOf, roomFor } from "../city/rules";
 import { BOOK_MADE, BOOK_SOLD, enter } from "../goods/book";
+import { turnFeastYear } from "../keepers/keeper-state";
 import { standsComplete } from "../works/site";
 
 // ------------------------------------------------------------------------------- ledger
@@ -112,6 +113,7 @@ function turnLedgerYear(ctx: SimContext): void {
   if (state.tick === state.startTick) return;
   state.ledgerLastYear.set(state.ledgerThisYear);
   state.ledgerThisYear.fill(0);
+  turnFeastYear(state.keepers);
 }
 
 export const ledgerYearSystem: SystemDef<SimContext> = { id: "ledger.year", cadence: "yearly", staggered: false, run: turnLedgerYear };

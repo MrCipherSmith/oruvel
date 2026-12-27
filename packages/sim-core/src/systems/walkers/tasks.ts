@@ -24,7 +24,7 @@ export const WALKER_MIGRATE = 6;
 export const WALKER_LEAVE = 7;
 /** A visiting drover on the way to a store (systems/mission/visitors.ts). */
 export const WALKER_VISIT = 8;
-/** The drover stands by the store. Only the visit's own system sends it on. */
+/** The drover stands by the store, or a procession at its place. Only their own system sends them on. */
 export const WALKER_STAND = 9;
 /** The drover on the way out of the map. */
 export const WALKER_PART = 10;
@@ -39,9 +39,14 @@ export const WALKER_FETCH = 14;
 /** The crew drags a block to the site, slowly. */
 export const WALKER_HAUL = 15;
 
+/** The procession of a feast on the way to its place (systems/keepers/feast.ts). It stands there as WALKER_STAND. */
+export const WALKER_FEAST = 16;
+/** The procession on the way home. */
+export const WALKER_FEAST_BACK = 17;
+
 /** A boat on the way to a dock, and on the way out of the map. Its way is given to it whole (systems/trade/sailing.ts): water never changes. */
-export const WALKER_SAIL = 16;
-export const WALKER_SAIL_OUT = 17;
+export const WALKER_SAIL = 18;
+export const WALKER_SAIL_OUT = 19;
 
 export const onWater = (task: number): boolean => task === WALKER_SAIL || task === WALKER_SAIL_OUT;
 
@@ -51,7 +56,7 @@ export function onRound(walkers: WalkerStore, slot: number): boolean {
 }
 
 /** Names of the task codes, in code order, for the interface. */
-export const WALKER_TASKS = ["patrol", "return", "cart", "cartBack", "buy", "buyBack", "migrate", "leave", "visit", "stand", "part", "crew", "work", "crewBack", "fetch", "haul", "sail", "sailOut"] as const;
+export const WALKER_TASKS = ["patrol", "return", "cart", "cartBack", "buy", "buyBack", "migrate", "leave", "visit", "stand", "part", "crew", "work", "crewBack", "fetch", "haul", "feast", "feastBack", "sail", "sailOut"] as const;
 
 /** Makes a standing walker ask for the way to `goal`. It waits where it stands until "paths.serve" answers. */
 export function sendOnRoute(ctx: SimContext, slot: number, goal: number, mode: number): void {

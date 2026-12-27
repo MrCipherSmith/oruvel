@@ -540,9 +540,11 @@ export class PeopleLayer {
       const key = id * 8;
       const first = this.actor(key);
       const led = this.pack.leadsBy(kind[slot] ?? 0);
-      if (led > 0 && from === to && this.sudden) this.pack.recall(first.way, from);
+      // A drover, or the first of a procession: whoever comes behind goes the way they went.
+      const filed = this.pack.hasFile(kind[slot] ?? 0);
+      if (filed && from === to && this.sudden) this.pack.recall(first.way, from);
       drawWalker(
-        first.way, from, fromX + 0.5, fromY + 0.5, toX - fromX, toY - fromY, share, time, this.ticksPerTile, corner, led > 0 ? this.pack.def.lane : laneFrom + (laneTo - laneFrom) * spread(id, 1),
+        first.way, from, fromX + 0.5, fromY + 0.5, toX - fromX, toY - fromY, share, time, this.ticksPerTile, corner, filed ? this.pack.def.lane : laneFrom + (laneTo - laneFrom) * spread(id, 1),
         this.sudden, at,
       );
       if (cartAt?.waits === true) at.moving = false;
@@ -550,8 +552,8 @@ export class PeopleLayer {
       let bearing: Bearing | null = null;
       const cart = load > 0 && pushes ? (this.cartLoads[walkers.goodOf(slot)] ?? null) : null;
       if (cart !== null) bearing = this.set.bearings[cart];
-      if (led > 0) this.pack.lead(id, kind[slot] ?? 0, from, toX - fromX, toY - fromY, first.way, at);
-      this.placeKind(members, load > 0, bearing, load, at, key, id, walkers.targetOf(slot), walkers.ownerOf(slot), Number.NaN, led > 0 ? id : null);
+      if (filed) this.pack.lead(id, kind[slot] ?? 0, from, toX - fromX, toY - fromY, first.way, at);
+      this.placeKind(members, load > 0, bearing, load, at, key, id, walkers.targetOf(slot), walkers.ownerOf(slot), Number.NaN, filed ? id : null);
       if (led > 0) this.pack.follow(id, first.row, this.sizeOf(first), at);
     }
   }
@@ -584,8 +586,8 @@ export class PeopleLayer {
       actor.faceY = at.faceY;
       actor.moving = at.moving;
       if (filed) {
-        actor.x = this.filed.x;
-        actor.y = this.filed.y;
+        actor.x = this.filed.x - this.filed.faceY * right;
+        actor.y = this.filed.y + this.filed.faceX * right;
         actor.faceX = this.filed.faceX;
         actor.faceY = this.filed.faceY;
         actor.moving = this.filed.going;

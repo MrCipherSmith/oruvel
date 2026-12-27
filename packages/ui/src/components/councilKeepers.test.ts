@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// The Keepers' page of the town's sheet (D_keepers_page): one Keeper's words open at a time, two questions and never a
-// third, the switch of the offering, and no page in a town without Keepers.
+// The Keepers' page of the town's sheet (D_keepers_page): one Keeper's words open at a time, three questions, the switch
+// of the offering, the order of a feast, and no page in a town without Keepers.
 import { textCatalogues } from "@rc/content";
 import { keeperTexts } from "@rc/content/keepers";
 import { act } from "preact/test-utils";
@@ -29,6 +29,7 @@ const keeper = (name: "ummelu" | "kesti", patch: Partial<KeeperSample> = {}): Ke
   id: name, nameKey: `keeper.${name}.name`, aboutKey: `keeper.${name}.about`, bond: 2, most: 5, daysLeft: 18, day: { key: "council.keepers.day", params: { month: { key: "calendar.month.ebb" } } },
   tended: { yes: true, percent: 71, need: 60, when: { key: "council.keepers.tended.counting", params: { last: { key: "calendar.month.ebb" } } }, hold: null },
   offered: { yes: false, goodKey: "good.baskets.name", picture: null, held: 4, amount: 6, on: true, state: { key: "council.keepers.offering.noGoods", params: { good: { key: "good.baskets.name" } } }, warn: true },
+  feasted: { yes: false, rings: 60, food: 15, can: true, state: { key: "council.keepers.feast.left", params: { days: { key: "guide.span.days", count: 6 } } }, warn: false, mood: null },
   outcome: { kind: "hold", line: { key: "council.keepers.outcome.hold" } }, last: null, boons: [], silent: null, warning: null, ...patch,
 });
 const show = (keepers: KeepersSample | null): void => {
@@ -67,13 +68,34 @@ describe("the Keepers' page", () => {
     expect(takeMissingKeys()).toEqual([]);
   });
 
-  it("has two questions and switches the offering", () => {
+  it("has three questions, switches the offering and orders a feast", () => {
     show({ keepers: [keeper("ummelu")], next: "ummelu" });
     click("town-crown");
     click("council-tab-keepers");
-    expect([...root.querySelectorAll<HTMLElement>("[data-question]")].map((row) => [row.dataset["question"], row.dataset["yes"]])).toEqual([["tended", "yes"], ["offered", "no"]]);
+    expect([...root.querySelectorAll<HTMLElement>("[data-question]")].map((row) => [row.dataset["question"], row.dataset["yes"]])).toEqual([["tended", "yes"], ["offered", "no"], ["feasted", "no"]]);
     click("keeper-gather-ummelu");
-    expect(bridge.commands).toEqual([{ kind: "setOffering", keeper: "ummelu", on: false }]);
+    // The price is part of the button's name: nothing takes a feast back.
+    expect(root.querySelector(id("keeper-feast-ummelu"))?.getAttribute("aria-label")).toMatch(/60.*15/);
+    click("keeper-feast-ummelu");
+    expect(bridge.commands).toEqual([{ kind: "setOffering", keeper: "ummelu", on: false }, { kind: "holdFeast", keeper: "ummelu" }]);
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
+  it("goes along with a procession on its way", () => {
+    const feasted = { yes: false, rings: 60, food: 15, can: false, state: { key: "council.keepers.feast.walking", showMe: { select: { kind: "walker", id: 9 } } } as const, warn: false, mood: null };
+    show({ keepers: [keeper("ummelu", { feasted })], next: "ummelu" });
+    click("town-crown");
+    click("council-tab-keepers");
+    click("keeper-feast-show-ummelu");
+    expect(bridge.inspectorActions).toEqual(["follow"]);
+  });
+
+  it("has no button for a feast that cannot be ordered, and says why", () => {
+    const feasted = { yes: false, rings: 60, food: 15, can: false, state: { key: "council.keepers.feast.funds" }, warn: true, mood: null };
+    show({ keepers: [keeper("ummelu", { feasted })], next: "ummelu" });
+    click("town-crown");
+    click("council-tab-keepers");
+    expect([has("keeper-feast-ummelu"), root.querySelector(id("keeper-feast-state-ummelu"))?.getAttribute("data-state")]).toEqual([false, "council.keepers.feast.funds"]);
   });
 
   it("is not there in a town without Keepers", () => {

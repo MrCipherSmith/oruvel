@@ -598,6 +598,35 @@ export interface ReckoningHeldEvent {
   readonly after: number;
 }
 
+/** A feast of a Keeper was ordered and paid for (systems/keepers/feast.ts). */
+export interface FeastSetEvent {
+  readonly kind: "feastSet";
+  /** Index into `ContentDb.keepers.keepers`. */
+  readonly keeper: number;
+  readonly rings: number;
+  readonly food: number;
+  /** The day, counted from tick 0, on whose first tick the procession sets out. */
+  readonly day: number;
+}
+
+/** The procession of a feast has set out. */
+export interface FeastSetOutEvent {
+  readonly kind: "feastSetOut";
+  readonly keeper: number;
+  /** Id of the walker. */
+  readonly id: number;
+}
+
+/** A feast was held: from this tick on it counts for the Keeper's next day of answer and lifts the mood. */
+export interface FeastHeldEvent {
+  readonly kind: "feastHeld";
+  readonly keeper: number;
+  /** False when no way led to the place any more: it was held where the way ended, and counts all the same. */
+  readonly reached: boolean;
+  /** Where it was held. */
+  readonly tile: number;
+}
+
 /** Families will come together on `day`, counted from tick 0 (systems/mission/wave.ts). */
 export interface FamilyWaveAnnouncedEvent {
   readonly kind: "familyWaveAnnounced";
@@ -862,6 +891,9 @@ export type SimEvent =
   | KnotChangedEvent
   | ReckoningNoticeEvent
   | ReckoningHeldEvent
+  | FeastSetEvent
+  | FeastSetOutEvent
+  | FeastHeldEvent
   | FamilyWaveAnnouncedEvent
   | FamilyWaveCameEvent
   | VisitorsAdmittedEvent

@@ -203,6 +203,12 @@ describe("the kinds of people", () => {
     for (const id of ["healer", "reckoner"]) expect(set.kinds.get(id)?.[0]?.loaded.calm).toBe(set.bearings.none.calm);
   });
 
+  it("has at most eight people for one walker, the numbers the layer keeps for each", () => {
+    for (const [id, { company }] of Object.entries(def.kinds)) expect(1 + company.length, id).toBeLessThanOrEqual(8);
+    // A procession bends with its road: everybody goes in the steps of the first.
+    expect(def.kinds["feast_goers"]?.company.every((one) => one.inFile)).toBe(true);
+  });
+
   it("names only slots of the palette, and dresses no townsperson in a service's accent", () => {
     const slots = Object.values(def.kinds).flatMap((kind) => [kind, ...kind.company]).flatMap((dress) => [dress.cloth, dress.accent]);
     const folk = def.townsfolk.tunics.flat();

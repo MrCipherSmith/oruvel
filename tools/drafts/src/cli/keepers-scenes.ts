@@ -9,6 +9,8 @@
 //   keep-loosened  the same day, with nothing done and three cords
 //   keep-silenced  the same with one cord
 //   keep-hands     half a month before Kesti's months, with worship last in the order of work
+//   keep-purse     the day of keep-page with rings enough for a feast
+//   keep-feast     the last tick before the procession of Ummelu sets out, on the day of keep-page and the days of preparation after it
 //   keep-first     the young town: a shrine may come, and none stands
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -101,6 +103,19 @@ playTo("ebb", 12);
 const orders = sim.serialize();
 playTo("stalk", 10);
 await keep("keep-page", sim.serialize());
+// The same town after its steward has ordered a feast (D_keepers_feast).
+{
+  const rich = sim.serialize();
+  rich.city.funds = 600;
+  await keep("keep-purse", rich);
+  const feasting = loadSim(content, rich);
+  const ask = feasting.enqueue({ kind: "holdFeast", keeper: "ummelu" });
+  const refused = ask.queued ? feasting.applyCommands().rejected[0]?.reason : ask.reason;
+  if (refused !== undefined) throw new Error(`the feast was refused: ${refused}`);
+  const day = feasting.view.mission.keepers()[UMMELU]?.feast.day ?? 0;
+  while (feasting.view.tick < day * ticksPerDay - 1) feasting.step();
+  await keep("keep-feast", feasting.serialize());
+}
 // Kesti's months again, with the shrines behind all other work.
 const late = loadSim(content, orders);
 const last = content.labour.sectors.map(({ id }) => id);

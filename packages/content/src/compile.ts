@@ -139,7 +139,7 @@ export function compileContent(raw: RawContent): ContentDb {
   const roads = raw.town === undefined ? plainRoads : paveRoads(plainRoads, raw.town, housing);
   const mood = raw.town === undefined ? plainMood : compileTownMood(raw.town);
   const strands = raw.strands === undefined ? null : compileStrands(raw.strands, services);
-  const keepers = raw.keepers === undefined ? null : compileKeepers(raw.keepers, { calendar, services, goods, walkers: walkers.kinds });
+  const keepers = raw.keepers === undefined ? null : compileKeepers(raw.keepers, { calendar, services, goods, walkers: walkers.kinds, terrain, buildings });
   const families = raw.families === undefined ? null : compileFamilies(raw.families, housing);
   if (raw.works !== undefined && town === null) throw new ContentError("works", "needs the rules of a town that pays its way");
   const works = raw.works === undefined ? null : compileWorks(raw.works, walkers.kinds, buildings);

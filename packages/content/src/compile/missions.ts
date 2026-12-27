@@ -98,6 +98,7 @@ function knotFault(condition: KnotCondition, allowed: readonly BuildingKindDef[]
     case "years_in_gain":
       return paysItself ? null : "the Council pays this town's wages";
     case "keepers_heard":
+    case "feasts_held":
       return keepers > 0 ? null : "no Keeper has arrived";
     case "monument_stage":
     case "monument_complete":

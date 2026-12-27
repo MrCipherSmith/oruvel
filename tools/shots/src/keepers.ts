@@ -5,7 +5,8 @@
 //   1. the page with two Keepers, beside the core's own numbers; the offering switched off and on; the shrine's panel; a reload
 //   2. the notice of a day that would loosen a cord; the day itself, with a cord tied, a cord loosened, and the last one gone
 //   3. the fields that will take the hands of the shrines, and the way to the order of work
-//   4. a town without a shrine: the guide's step, and what the tray says before one is built; the Almanac
+//   4. a feast: its order from the page, the procession that sets out and arrives, and what it leaves on the page and in the overview
+//   5. a town without a shrine: the guide's step, and what the tray says before one is built; the Almanac
 //
 // In a full window, an upright phone and a low one, the page in both languages. Pictures in `shots-out/`: keepers-*.png.
 // It returns the list of problems.
@@ -276,7 +277,51 @@ export async function runKeepersWalk(): Promise<string[]> {
     await waitFor(`${there(id("council"))} && ${there('[data-testid^="sector-"], [data-sector]')}`, "the warning does not lead to the order of work", 10_000);
     await shoot("hands-order-1280x800");
 
-    // ---- 4. Before there is a shrine ----
+    // ---- 4. A feast ----
+    await open("keep-purse");
+    await clock(true);
+    await sheet();
+    await unfold("ummelu");
+    const feastSays = (): Promise<string> => textOf(id("keeper-feast-state-ummelu"));
+    const feastState = (tail: string): string => `document.querySelector('${id("keeper-feast-state-ummelu")}')?.dataset.state === "council.keepers.feast.${tail}"`;
+    console.log(`  a feast: "${await textOf('[data-question="feasted"]')}"`);
+    const purse = await ask<number>("window.__game.funds");
+    await page.locator(id("keeper-feast-ummelu")).click({ timeout: 10_000 });
+    await waitFor(feastState("preparing"), "the feast was not ordered", 15_000);
+    if ((await ask<boolean>(there(id("keeper-feast-ummelu"))))) fail("a second feast can be ordered while one is prepared");
+    if ((await ask<number>("window.__game.funds")) >= purse) fail("the feast was not paid");
+    console.log(`  ordered: "${await feastSays()}"`);
+    await atSizes("feast-ordered", id("council"), id("keeper-ummelu"));
+    await open("keep-feast");
+    await clock(false);
+    await card("keeper.feast.ummelu", "feast-card-1280x800");
+    await page.locator(`:is(${id("herald-card")}, ${id("news-line")})[data-topic="keeper.feast.ummelu"] ${id("herald-show")}`).click({ timeout: 10_000 }).catch(() => fail("the card of the procession leads nowhere"));
+    await sleep(1_500);
+    await shoot("feast-out-1280x800");
+    await sheet();
+    await unfold("ummelu");
+    // "Show me" goes along with the procession.
+    await page.locator(id("keeper-feast-show-ummelu")).click({ timeout: 10_000 }).catch(() => fail("the page does not lead to the procession"));
+    await sleep(1_000);
+    if ((await ask<string>(`document.querySelector('${id("inspector-action-follow")}')?.getAttribute("aria-pressed") ?? ""`)) !== "true") fail("the view does not go with the procession");
+    await shoot("feast-way-1280x800");
+    // Told by its panel, which is open already: the feast lasts twelve seconds.
+    await waitFor(`document.querySelector('${id("inspector")}')?.textContent?.includes("праздник идёт") === true`, "the procession did not arrive", 240_000);
+    await clock(true);
+    console.log(`  its panel: "${await textOf(id("inspector"))}"`);
+    await shoot("feast-place-1280x800");
+    await sheet();
+    await unfold("ummelu");
+    await waitFor(feastState("standing"), "the page does not say that the feast is on", 10_000);
+    console.log(`  the feast: "${await feastSays()}"`);
+    await shoot("feast-held-1280x800");
+    await sheet();
+    await click("council-tab-overview");
+    await sleep(300);
+    if (!(await textOf(id("council"))).includes("праздник")) console.log("  the overview names stronger parts of the mood than the feast");
+    await shoot("feast-overview-1280x800");
+
+    // ---- 5. Before there is a shrine ----
     await open("keep-first");
     await sleep(1500);
     await shoot("first-1280x800");
@@ -307,6 +352,7 @@ export async function runKeepersWalk(): Promise<string[]> {
     await sleep(500);
     await shoot("book-1280x800");
     console.log(`  the Almanac: "${await textOf(`${id("book-entry")}[data-entry="keepers.ummelu"]`)}"`);
+    console.log(`  the Almanac: "${await textOf(`${id("book-entry")}[data-entry="keepers.feasts"]`)}"`);
     await page.setViewportSize({ ...PHONE });
     await sleep(700);
     await shoot("book-402x874");
