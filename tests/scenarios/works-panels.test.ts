@@ -57,7 +57,7 @@ describe("the panels", () => {
     const town = worksTown([stair, lodge]);
     const at = slotOf(town, AT.stair);
     expect(panels(town).site(at)).toMatchObject({ complete: false, paused: false, daysLeft: null, stages: [{ state: "now", trade: "earth", materials: [{ goodKey: "good.bricks.name", held: 0, needed: 30, picture: "goods/bricks" }] }, { state: "next" }, { state: "next" }] });
-    expect(panels(town).hold(at)).toEqual({ key: "works.hold.noMaterial", params: { good: { key: "good.bricks.name" } } });
+    expect(panels(town).hold(at)).toEqual({ key: "works.hold.noMaker", params: { good: { key: "good.bricks.name" }, building: { key: "building.brickyard.name" } } });
     const named = give(town, AT.stair, "bricks", 30);
     expect(named.order({ kind: "setLodge", x: AT.lodge[0], y: AT.lodge[1], trades: ["lift", "lift", "lift"], fieldsFirst: true })).toEqual([]);
     run(named, 3);

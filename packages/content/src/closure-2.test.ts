@@ -144,7 +144,7 @@ describe("TR-09 v2 negative tests: one deliberately broken value makes a line fa
   }
 
   it("money never fails the test: a purse of nothing is told", () => {
-    const poor = mission((doc) => { (doc["start"] as Json)["funds"] = 0; (doc["treasury"] as Json)["steps"] = []; });
+    const poor = mission((doc) => { (doc["start"] as Json)["funds"] = 0; (doc["treasury"] as Json)["steps"] = []; delete doc["hallFrom"]; });
     expect(failed(poor)).toEqual([]);
     expect(closureLines(compileContent(poor)).find((l) => l.id === "C3")).toMatchObject({ reported: true, values: { startFunds: 0, deeds: 0 } });
   });

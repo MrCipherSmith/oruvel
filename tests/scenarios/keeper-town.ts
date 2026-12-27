@@ -6,7 +6,7 @@ import { loadSim } from "../../packages/sim-core/src/index";
 import type { Command, KeeperAnswer, SimView } from "../../packages/sim-core/src/index";
 import { rawKeepersContent } from "../../tools/settler/src/keepers";
 import { placeBuilding } from "./dsl";
-import { fillGranary, purseTown } from "./purse-town";
+import { fillGranary, purseTown, hallOpenFromDayOne } from "./purse-town";
 import { TICKS_PER_MONTH, tierIndex, townOf } from "./town";
 import type { Town } from "./town";
 
@@ -18,6 +18,7 @@ export const PAINTED = tierIndex("painted_house");
  */
 export const kept: ContentDb = {
   ...compiled,
+  missions: compiled.missions.map(hallOpenFromDayOne),
   townRisk: compiled.townRisk === null ? null : {
     ...compiled.townRisk, wear: { ...compiled.townRisk.wear, collapseChancePercent: 0 }, health: { ...compiled.townRisk.health, sickChancePercent: 0 },
   },

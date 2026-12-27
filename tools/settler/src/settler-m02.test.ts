@@ -83,11 +83,12 @@ describe("check 1 on one seed: a town of tier 3 pays for itself (all seeds: pnpm
     for (const maker of seen.makers) expect(maker.noCarter * 10, maker.building).toBeLessThanOrEqual(maker.days);
   });
 
-  it("a town of huts without baskets stands still, but lives and never reaches the floor", () => {
+  it("a town of huts without baskets stands still, but lives and does not stay at the floor", () => {
     const seen = measureUpkeep(short, 1, 3, hutsPlan(short.plan));
     expect(seen.mostOfTier).toBe(0);
     expect(seen.endResidents).toBeGreaterThan(80);
-    expect(seen.longestAtFloor).toBe(0);
+    // Its hall waits for a hundred people, because no baskets are paid for (D_hall_after_baskets): 0 to 3 months over seeds 1 to 10.
+    expect(seen.longestAtFloor).toBeLessThanOrEqual(3);
   });
 });
 

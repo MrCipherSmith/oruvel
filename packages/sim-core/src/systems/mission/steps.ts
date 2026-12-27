@@ -91,6 +91,20 @@ export function readCouncilSteps(content: ContentDb, mission: MissionDef): Int32
   return isWhole(spec.startFunds, -INT32_MAX - 1) ? steps : new Int32Array(0);
 }
 
+/**
+ * Whether the tax hall may be placed now (`hallFrom` in the mission's file; decision D_hall_after_baskets): once the Council has paid for
+ * the deed with its good, or once enough people live here. Either answer is read afresh and nothing is stored: a deed stays paid for good.
+ */
+export function hallOpen(state: SimState, content: ContentDb): boolean {
+  const from = content.missions.find((mission) => mission.id === state.missionId)?.hallFrom;
+  if (from === undefined || state.sandbox === 1 || residentsOf(state) >= from.residents) return true;
+  const steps = state.councilSteps;
+  for (let i = 0; i < stepCount(state); i++) {
+    if (steps[i * STEP_FIELDS] === STEP_STOCK && steps[i * STEP_FIELDS + 1] === from.good + 1 && (state.councilStepsPaid & (1 << i)) !== 0) return true;
+  }
+  return false;
+}
+
 const census = emptyCensus();
 
 /** What the town has now of what step `index` asks for. */

@@ -1361,3 +1361,33 @@
 - **D_mission_3_names** (2026-12-26): the owner chose the common words of mission 3, and the game has them already: «Дом артелей» (set aside: «Дом работ», «Артельный двор»), «Памятный камень» («Узловой камень», «Стоячий камень»)
   and «Скупой год» («Тощий год», «Маловодный год»). No text changes. This closes the line "Names" of `D_mission_3`; the search for collisions stays with naming round 2 (M3-31).
 - **D_families_words** (2026-12-26). The owner has read the names and two lines of `D_families_street`. The nine names stay and are approved. The line that says the first child has grown old is replaced by a plainer one, because "a place that nobody takes" was not clear in Russian. The farewell in the town's cord stays word for word.
+- **D_hall_after_baskets** (2026-12-27), approved by the owner on a choice of three. In mission 2 the Steward's Hall may be placed once the Council has paid for its deed of 20 baskets, or once 100 people live in the town; before that the order is refused with its reason, and the hall's card in the tray says what it waits for. No new save version.
+  - **Why.** The owner had not won mission 2. The scripted settler was made weaker, one habit of a beginner after the other (`docs/journal/worklog.md`, 2026-12-27). Most mistakes alone cost little; no gardens, or every basket sent away, lost the town's victory by themselves. A town with several of them that also built the hall at 30 residents never won: the wages of its 14 hands eat what a town of huts pays.
+  - **The rule.** `hallFrom` in the mission's file: `residents` 100, the number from which the guide and the Herald ask for the hall already, and `deed`, the good of the Council's step. A mission without it, mission 3 among them, holds nothing back. Nothing is stored: a paid deed stays paid. A hall that stands stays, also one that falls into rubble and is rebuilt.
+  - **Measured**, 20 seeds each, 12 years, the same players before and after:
+
+    | Player | Won before | Won after | Lost before | Lost after |
+    |---|---|---|---|---|
+    | the shipped plan | 17 | 17 | 2 | 2 |
+    | the shipped plan that trades with the caravans | 20 | 20 | 0 | 0 |
+    | a beginner: slow, workshops late, no order of trades, wants the hall at 30 | 0 | 18 | 20 | 1 |
+    | the same, and marks out few lots at a time | 0 | 10 | 14 | 9 |
+
+  - **What it costs.** A town that never makes a basket gets its hall later and goes deeper into debt: over seeds 1 to 10 and three years its lowest purse was -286 to -340 where it had been -138 to -195, and six of ten stood at the limit for one to three months, none before. It has as many people in the end as before (119 to 163 against 113 to 150).
+  - **The recorded town of mission 2 keeps all 19 checkpoints and its end.** Only the content version went.
+- **D_stair_gets_its_bricks** (2026-12-27), approved by the owner with the entry above: mission 3 asks for 800 residents in place of 900, and the stair is helped. This supersedes "900 stays" of `D_mission_3`. No new save version.
+  - **Two faults found in towns that never finished the stair.** The brickyard stood for five years without reeds, because the weavers lay nearer to the reed beds, are never full, and took every load. And in another town 96 bricks lay ready while the stair was 100 road tiles from every yard: a carter goes no farther than 80, and the site's panel said only that bricks were missing.
+  - **Rules** (`systems/goods/cartage.ts`, `systems/works/crews.ts`): while an open site lacks a material, the workshops that make it are supplied before the others, and then the site itself; and neither carters nor crews with a sledge have a limit of the way to a site. A paused site changes nothing. Towns without great works play as before.
+  - **Words.** The site's panel and the guide name the cause: nobody makes the material, or its maker stands idle and for want of what. The Almanac tells both rules.
+  - **Measured**, 12 seeds, 14 years, the goal of 800 in every column:
+
+    | Player | Won, carts as before | Won, as built | Median year before | after |
+    |---|---|---|---|---|
+    | the shipped plan | 12 | 12 | 12.0 | 11.5 |
+    | attentive: starts later, thinks longer | 9 | 12 | 10.7 | 10.5 |
+    | a beginner | 0 | 1 | none | 12.9 |
+
+    With the goal of 900 the shipped plan had won 9 of 12 and the attentive player 7 of 12 in 15 years.
+  - **What stays hard.** The beginner now gets the bricks in every town looked at, but finishes the stair late: in 18 years 3 of 12 won, 3 were lost and 6 were still building. That player never gives the crews a place among the trades, so for half of each year one crew works of three. This is not changed.
+  - **The golden replay of mission 3** keeps its 328 commands. Its hashes changed by the goal alone: with 900 in the mission all 16 checkpoints and the end are the old ones (`tests/replays/README.md`).
+  - **Not verified.** No person has played either change; no real phone.

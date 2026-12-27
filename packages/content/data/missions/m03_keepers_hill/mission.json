@@ -164,7 +164,7 @@
   "goals": [
     {
       "kind": "population",
-      "atLeast": 900
+      "atLeast": 800
     },
     {
       "kind": "monument",

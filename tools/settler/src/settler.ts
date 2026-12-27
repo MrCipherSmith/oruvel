@@ -724,7 +724,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
    * the hall's own wages, and the first baskets bring rings from the Council.
    */
   function hall(view: SimView, town: Town): Wish {
-    if (purse === null || have(town, purse.hallKind) > 0 || view.city().population < purse.hallAtResidents) return NOTHING;
+    if (purse === null || have(town, purse.hallKind) > 0 || view.city().population < purse.hallAtResidents || !view.mission.hallOpen()) return NOTHING;
     const { hallAtResidents } = purse;
     const help = isBehind(view);
     if (!help && chains.some((entry) => entry.keeps === undefined && entry.atResidents <= hallAtResidents && have(town, entry.kind) === 0)) return NOTHING;

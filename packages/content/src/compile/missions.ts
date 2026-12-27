@@ -296,7 +296,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   rejectUnknownKeys(doc, path, [
     "_note", "id", "order", "townKey", "titleKey", "briefingKey", "map", "start", "allowedRoads", "allowedBuildings",
     "allowedCrops", "maxHousingTier", "floodWeights", "firstFloodStrength", "goals", "yearLimit", "referencePlan", "treasury", "questions",
-    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "moreVisitors", "laterVisitors", "guests", "keepers", "families", "lowYear",
+    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "moreVisitors", "laterVisitors", "guests", "keepers", "families", "lowYear", "hallFrom",
   ]);
 
   const map = asObject(doc["map"], `${path}.map`);
@@ -392,6 +392,16 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   const visitors = doc["visitors"] === undefined || doc["visitors"] === null ? null : compileVisitors(doc["visitors"], `${path}.visitors`, refs, allowedKinds);
   const moreVisitors = doc["moreVisitors"] === undefined ? [] : compileMoreVisitors(doc["moreVisitors"], `${path}.moreVisitors`, refs, allowedKinds, visitors);
 
+  let hallFrom: MissionSpec["hallFrom"];
+  if (doc["hallFrom"] !== undefined) {
+    const from = asObject(doc["hallFrom"], `${path}.hallFrom`);
+    rejectUnknownKeys(from, `${path}.hallFrom`, ["residents", "deed"]);
+    const good = refIndex(refs.goods, from["deed"], `${path}.hallFrom.deed`, "good");
+    if (!councilSteps.some((step) => step.kind === "stock" && step.good === good)) throw new ContentError(`${path}.hallFrom.deed`, "the Council pays for no deed with this good");
+    if (!allowedKinds.some((kind) => kind.role === "hall")) throw new ContentError(`${path}.hallFrom`, "the mission allows no hall");
+    hallFrom = { residents: asInt(from["residents"], `${path}.hallFrom.residents`, 1, MAX_AMOUNT), good };
+  }
+
   return {
     id: asId(doc["id"], `${path}.id`),
     order: asInt(doc["order"], `${path}.order`, 1, 1000),
@@ -438,6 +448,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     keepers,
     families: doc["families"] === undefined ? null : compileMissionFamilies(doc["families"], `${path}.families`, refs.families),
     lowYear: doc["lowYear"] === undefined ? null : lowYearOf(doc["lowYear"], `${path}.lowYear`, refs),
+    ...(hallFrom === undefined ? {} : { hallFrom }),
     familyWave: doc["familyWave"] === undefined ? null : compileFamilyWave(doc["familyWave"], `${path}.familyWave`),
   };
 }

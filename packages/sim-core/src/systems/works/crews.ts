@@ -25,7 +25,7 @@ import { despawnWalker, spawnWalker } from "../city/entities";
 import { accessTileOf, dayOfTick, hasRoadAccess, isSwitchedOff, isWorking, kindOf, openSite, staffOf } from "../city/rules";
 import { stampDesirability } from "../desirability/desirability";
 import { BOOK_USED, enter } from "../goods/book";
-import { homeDoor, lastSearchTile, nearestBuilding, nearestDoor, underWayTo } from "../goods/cartage";
+import { anyWay, homeDoor, lastSearchTile, nearestBuilding, nearestDoor, underWayTo } from "../goods/cartage";
 import { unitsHeld } from "../goods/production";
 import { WALKER_CREW, WALKER_CREW_BACK, WALKER_FETCH, WALKER_HAUL, WALKER_WORK, sendOnRoute } from "../walkers/tasks";
 import { fieldsCall, ownCrews } from "./seasonal";
@@ -79,9 +79,9 @@ function blockNeeded(ctx: SimContext, site: number, stage: StageDef, except: num
   return -1;
 }
 
-/** The nearest block yard with a block nobody is on the way for, or -1. */
+/** The nearest block yard with a block nobody is on the way for, however far it is, or -1. */
 function yardWith(ctx: SimContext, from: number, good: number): number {
-  return nearestBuilding(ctx, from, -1, (slot, kind) => kind.storage !== null && unitsHeld(ctx, slot, good) > sentTo(ctx, slot, WALKER_FETCH, WALKER_FETCH, -1));
+  return nearestBuilding(ctx, from, -1, (slot, kind) => kind.storage !== null && unitsHeld(ctx, slot, good) > sentTo(ctx, slot, WALKER_FETCH, WALKER_FETCH, -1), isWorking, anyWay(ctx));
 }
 
 /** What a crew that stands on a road tile should do for the site next: work (WALKER_WORK), fetch a block (WALKER_FETCH, with the yard in `yard` and its road tile in `door`), or nothing (0). */

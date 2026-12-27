@@ -724,6 +724,11 @@ export interface MissionSpec extends MissionDef {
   readonly lowYear: LowYearDef | null;
   /** Families and ages: from the founding, offered, or null for a town that never has them. */
   readonly families: MissionFamiliesDef | null;
+  /**
+   * When the tax hall may be placed (D_hall_after_baskets): once the Council has paid for the deed that asks for this good in the stores,
+   * or once so many live in the town. Absent: from the first day.
+   */
+  readonly hallFrom?: { readonly residents: number; readonly good: number };
   /** The one announced coming of families, or null. */
   readonly familyWave: FamilyWaveDef | null;
 }

@@ -534,3 +534,10 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - Merged after a green full check and with the owner's yes: mission 3 (pull request 70), now open on the live site, and the second caravan of mission 2 (pull request 71),
   whose drover got a file of his own so that mission 3 keeps its hashes. Next comes mission 4 with save version 21.
 - The owner approved the nine names of the first child and the farewell line, and chose plainer words for growing old (`D_families_words`). Texts only.
+
+## 2026-12-27
+
+- The owner had not won mission 2 and asked for the automatic player's verdict on missions 2 and 3. The settler was played with weaker plans, up to 20 towns each. Mission 2: played well it is won in 17 to 20 of 20 towns in
+  5 to 6 years; a beginner who builds the Steward's Hall early never won. Mission 3 with 900 residents: 9 of 12 played well, none by a beginner, whose stair was never finished.
+- Both were made easier, approved by the owner (`D_hall_after_baskets`, `D_stair_gets_its_bricks`): the hall waits for the first baskets or 100 residents; mission 3 asks for 800; the stair gets its bricks before
+  other work and from any yard, and its panel names what they wait for. The early builder of mission 2 now wins 10 to 18 of 20, the attentive player of mission 3 all 12. A beginner still finishes the stair late.
