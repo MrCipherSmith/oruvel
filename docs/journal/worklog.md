@@ -554,3 +554,4 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - Mission 4, Dalmuth, joined with its rules in the branch `fix-/project-thread-8n6xzb` (`D_mission_4`): content set, map, texts, voice moments without
   recordings, the knot Open Road, the guide's steps of trade, a settler that trades and keeps its word, `trade-scenes`, a kept town, a golden replay
   `m4-first-boat`, the walk `pnpm shot --dalmuth`. 14 of 20 towns win in fifteen years. The draft's papers are in `docs/planning/mission-4/`. The branch is not to be merged until the owner says so.
+- Vendors and wardens give way in a crowded town (`D_posts_give_way`), in the same branch: the budget test passes for all four missions again, at most 240 people drawn. Picture only.

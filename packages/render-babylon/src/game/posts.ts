@@ -28,6 +28,18 @@ export function postOf(view: SimView, content: ContentDb, slot: number): "warden
 }
 
 /**
+ * In which order those who stand at their work are drawn while there is room. Like the townspeople
+ * they are for the picture only and stop at `townspeopleUntil`; a stall without its vendor looks
+ * shut, so the wardens give way first.
+ */
+export const POSTS_IN_ORDER = ["vendor", "warden"] as const;
+
+/** How many of those who stand at their work are drawn, when `others` people are drawn already and nobody of the picture is added beyond `until`. */
+export function postsSeen(standing: number, others: number, until: number): number {
+  return Math.max(0, Math.min(standing, until - others));
+}
+
+/**
  * How many people are drawn for one walker. `most` is how many its kind has at most, `amount` what
  * the walker carries: for a family on the road that is how many they are. A company that carries nothing,
  * guests from a far land, is never fewer than it is.

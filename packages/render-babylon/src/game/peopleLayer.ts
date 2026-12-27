@@ -11,7 +11,7 @@
 //   So feet stand where they stand at every speed, size and zoom step, and rest in a pause.
 // - A figure's size depends on the scale of the view (`figureHeights` of street-life.json): far
 //   away people are drawn larger than life, or they would be a few pixels.
-// - Figures are counted against `figuresMax`, the walkers of the rules first; townspeople stop at `townspeopleUntil`. Props do not count.
+// - Figures are counted against `figuresMax`, the walkers of the rules first; those at their work, then the townspeople, stop at `townspeopleUntil`. Props do not count.
 // - What a figure remembers from frame to frame (`Actor`: how far its step is, what it did before,
 //   since when it is there) is for the picture only and measured in the simulation's time.
 //
@@ -41,7 +41,7 @@ import { createSourceMesh, type SourceGeometry } from "./instanceSet.js";
 import type { GameKit } from "./kit.js";
 import { slotColor, type Rgb } from "./look.js";
 import { PackAnimals, STAGED, type StagedCaravan } from "./packAnimals.js";
-import { figuresOfWalker } from "./posts.js";
+import { figuresOfWalker, POSTS_IN_ORDER, postsSeen } from "./posts.js";
 import { onRamp, surfaceHeight } from "./roadShape.js";
 import {
   CARRY_BASKET_EMPTY, CARRY_BASKET_FOOD, CARRY_HOE, CARRY_HOE_WORK, CARRY_JAR_DRY, CARRY_JAR_FULL, CARRY_SHEAF, CARRY_SHEAF_WORK, CARRY_SICKLE, CARRY_SICKLE_WORK, CARRY_STICK, CARRY_STICK_SIT, emptyPerson, HAT_CLOTH, HAT_REED, STREET_DOINGS,
@@ -427,12 +427,12 @@ export class PeopleLayer {
       this.placeWalkers(alpha, time);
       this.placePairs(time);
       this.walkerCount = this.view.walkers.count;
+      if (this.caravan !== null) this.placeCaravan(this.caravan);
+      // Before those who fill what is left of the room: the donkeys are drawn as people are.
+      this.pack.finish(this.view.buildings.packAnimal);
       let before = this.figures;
       this.placePosts();
       this.atPosts = this.figures - before;
-      if (this.caravan !== null) this.placeCaravan(this.caravan);
-      // Before the townspeople, who fill what is left of the room: the donkeys are drawn as people are.
-      this.pack.finish(this.view.buildings.packAnimal);
       before = this.figures;
       if (this.streetShown) this.street.each(time, this.person, this.putResident);
       this.townspeople = this.figures - before;
@@ -613,9 +613,17 @@ export class PeopleLayer {
     }
   }
 
-  /** Those who stand at their work: the warden on the watch post, the vendor at the stall. */
+  /** Those who stand at their work, as many as there is room for: the vendor at the stall, then the warden on the watch post. */
   private placePosts(): void {
+    let room = postsSeen(this.posts.length, this.figures + this.pack.count, this.tuning.townspeopleUntil);
+    for (const kind of POSTS_IN_ORDER) room = this.placePostsOf(kind, room);
+  }
+
+  /** Those of one kind, at most `room` of them; answers how much room is left. */
+  private placePostsOf(kind: Post["kind"], room: number): number {
     for (const post of this.posts) {
+      if (room <= 0) return 0;
+      if (post.kind !== kind) continue;
       const member = this.set.kinds.get(post.kind)?.[0];
       if (member === undefined) continue;
       // Keys of posts lie between those of walkers and of townspeople.
@@ -635,7 +643,9 @@ export class PeopleLayer {
       actor.faceY = post.faceY;
       actor.moving = false;
       this.finish(actor);
+      room--;
     }
+    return room;
   }
 
   private readonly putResident = (person: StreetPerson): boolean => {

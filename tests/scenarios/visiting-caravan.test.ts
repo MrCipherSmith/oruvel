@@ -534,5 +534,10 @@ describe("the caravan among the people of the picture (TR-10)", () => {
     const room = (free: number) => figureCounter(crowded(town.view, limit - others - free), content)();
     expect([room(2).townspeople, room(2).all]).toEqual([2, limit]);
     expect([room(0).townspeople, room(0).all]).toEqual([0, limit]);
+    // Those at their work give way next, and the walkers of the rules never.
+    expect(now.posts).toBeGreaterThan(0);
+    expect([room(-1).posts, room(-1).all]).toEqual([now.posts - 1, limit]);
+    const full = room(-now.posts - 1);
+    expect([full.posts, full.townspeople, full.all]).toEqual([0, 0, limit + 1]);
   });
 });

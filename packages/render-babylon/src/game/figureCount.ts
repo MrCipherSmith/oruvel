@@ -11,22 +11,22 @@
 import { loadFigures, loadPackAnimals, loadStreetLife, type ContentDb } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 
-import { figuresOfWalker, isAblazeOrRubble, postOf } from "./posts.js";
+import { figuresOfWalker, isAblazeOrRubble, postOf, postsSeen } from "./posts.js";
 import { emptyPerson, STREET_DOINGS } from "./streetLife.js";
 import { streetOf } from "./streetWorld.js";
 
 export interface FigureCount {
   /** The people of the rules' walkers: a family of three is three. The donkeys behind a drover count as people: they are drawn as people are; a cart is a thing. */
   readonly walkers: number;
-  /** Those who stand at their work: wardens on watch posts, vendors at stalls. */
+  /** Those who stand at their work and are drawn: wardens on watch posts, vendors at stalls. They too stop at `townspeopleUntil`. */
   readonly posts: number;
   /** The donkeys that stand in the yards of stores. */
   readonly yards: number;
   /** Townspeople out of doors, who are for the picture only. */
   readonly townspeople: number;
   /**
-   * All of them. Townspeople are added up to `townspeopleUntil`, as in the picture. The people of
-   * the rules are counted without a limit, so that a town beyond the cap is seen to be beyond it.
+   * All of them. Those at their work and then the townspeople are added up to `townspeopleUntil`,
+   * as in the picture. The walkers of the rules are counted without a limit, so that a town beyond the cap is seen to be beyond it.
    */
   readonly all: number;
 }
@@ -50,12 +50,13 @@ export function figureCounter(view: SimView, content: ContentDb): () => FigureCo
         ofWalkers += figuresOfWalker(most[kind] ?? 1, walkers.amount[slot] ?? 0) + (led[kind] ?? 0);
       }
     }
-    let posts = 0;
-    for (let slot = 0; slot < buildings.slots; slot++) if (postOf(view, content, slot) !== null) posts++;
+    let standing = 0;
+    for (let slot = 0; slot < buildings.slots; slot++) if (postOf(view, content, slot) !== null) standing++;
     let yards = 0;
     for (let slot = 0; slot < buildings.slots; slot++) {
       if (buildings.alive[slot] === 1 && buildings.packAnimal[slot] === 1 && !isAblazeOrRubble(buildings, slot) && places[content.buildings[buildings.kind[slot] ?? -1]?.id ?? ""] !== undefined) yards++;
     }
+    const posts = postsSeen(standing, ofWalkers + yards, tuning.townspeopleUntil);
     let townspeople = 0;
     street.each(view.tick, person, () => {
       if (ofWalkers + posts + yards + townspeople >= tuning.townspeopleUntil) return false;
