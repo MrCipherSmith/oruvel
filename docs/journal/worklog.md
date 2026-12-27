@@ -559,3 +559,4 @@ This repository starts from one commit, so the earlier steps are listed here onc
   recordings, the knot Open Road, the guide's steps of trade, a settler that trades and keeps its word, `trade-scenes`, a kept town, a golden replay
   `m4-first-boat`, the walk `pnpm shot --dalmuth`. 14 of 20 towns win in fifteen years. The draft's papers are in `docs/planning/mission-4/`. The branch is not to be merged until the owner says so.
 - Vendors and wardens give way in a crowded town (`D_posts_give_way`), in the same branch: the budget test passes for all four missions again, at most 240 people drawn. Picture only.
+- Main with the easier missions 2 and 3 is merged into the branch of mission 4. Measured again under the new rule of cartage: 14 of 20 towns of Dalmuth win in fifteen years, median 11.6, as before; its golden replay keeps its hash.
