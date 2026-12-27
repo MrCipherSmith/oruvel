@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { createTownWatch } from "../herald/watch";
 import { content, mapFromRows } from "../loop/testSupport";
 import { createVoiceCues, type VoiceCues } from "./cues";
-import { WORKS_MOMENTS } from "./moments";
+import { TRADE_MOMENTS, WORKS_MOMENTS } from "./moments";
 import { BARLEY, DAYS_PER_MONTH, MONTHS, TICKS_PER_DAY, fakeTown, kindOf, type FakeTown } from "./testSupport";
 
 const VOICE = loadVoice();
@@ -420,6 +420,8 @@ describe("voice cues: what is remembered", () => {
     said.add("goal.lost");
     // Those of great works (D_works), which mission 1 does not have: brought about in the tests of the third mission's words below.
     for (const moment of Object.values(WORKS_MOMENTS).flat()) said.add(moment);
+    // And those of routes and requests (D_mission_4), likewise.
+    for (const moment of Object.values(TRADE_MOMENTS).flat()) said.add(moment);
     expect([...said].sort()).toEqual(VOICE.moments.map((moment) => moment.id).sort());
   });
 });
@@ -522,7 +524,7 @@ describe("voice cues: the pool of a moment", () => {
   });
 
   it("keeps the drafts out: every line that can be said belongs to a mission that is in the game or to any town", () => {
-    expect(LINES.filter((line) => !/^(m01|m03|town)\./.test(line.id))).toEqual([]);
+    expect(LINES.filter((line) => !/^(m01|m03|m04|town)\./.test(line.id))).toEqual([]);
   });
 });
 
@@ -750,6 +752,38 @@ describe("voice cues: the words of the third mission (D_works)", () => {
     const news: SimEvent[] = [{ kind: "handsFree", hands: 24 }, { kind: "fieldsWait", fields: 3 }];
     expect(moments(setUp({ prefix: "m03" }).cues.events(news, []))).toEqual(["hands.free", "fields.wait"]);
     expect(setUp({ prefix: "m02" }).cues.events([...news, stage(true), low("peak")], [])).toEqual([]);
+  });
+});
+
+describe("voice cues: the words of trade and of a word given (D_mission_4)", () => {
+  const row = { from: "orrin_marsh", good: BARLEY, units: 100 };
+  const asked = (turn: boolean): SimEvent[] => [
+    { kind: "requestForetold", ...row, turn }, { kind: "requestAsked", ...row, turn, amount: 200, answerBy: 9, lastDay: 90 }, { kind: "requestKept", ...row, turn, amount: 200, kept: 1, funds: 300 },
+  ];
+
+  it("goes with the great request from the news of it to its end, with a letter for each part", () => {
+    const { cues } = setUp({ prefix: "m04" });
+    expect(asked(true).flatMap((event) => moments(cues.events([event], [])))).toEqual(["turn.early", "turn.asked", "turn.kept"]);
+    expect(moments(cues.letters())).toEqual(expect.arrayContaining(["letter.turn.early", "letter.turn.asked", "letter.turn.kept"]));
+    const end = (event: SimEvent): string[] => moments(setUp({ prefix: "m04" }).cues.events([event], []));
+    expect(end({ kind: "requestAnswered", ...row, turn: true, taken: false, late: false })).toEqual(["turn.declined"]);
+    expect(end({ kind: "requestAnswered", ...row, turn: true, taken: true, late: false })).toEqual([]);
+    expect(end({ kind: "requestBroken", ...row, turn: true, sent: 10, broken: 1 })).toEqual(["turn.broken"]);
+  });
+
+  it("leaves every other request to its card", () => {
+    expect(setUp({ prefix: "m04" }).cues.events(asked(false), [])).toEqual([]);
+  });
+
+  it("speaks of the first sale and of the first boat, once each, and not where the mission has no such words", () => {
+    const sale: SimEvent = { kind: "routeTraded", partner: "hollow_of_imrel", id: 4, bought: [], sold: [{ good: BARLEY, units: 5, rings: 20 }], funds: 100 };
+    const boat: SimEvent = { kind: "routeArrived", partner: "upper_nabet", route: "river", id: 7, lastDay: 50 };
+    const { cues } = setUp({ prefix: "m04" });
+    expect(cues.events([{ ...sale, sold: [] }, { ...boat, route: "land" }], [])).toEqual([]);
+    expect(moments(cues.events([sale], []))).toEqual(["route.first"]);
+    expect(moments(cues.events([boat], []))).toEqual(["boat.first"]);
+    expect(cues.events([sale, boat], [])).toEqual([]);
+    expect(setUp({ prefix: "m02" }).cues.events([sale, boat, ...asked(true)], [])).toEqual([]);
   });
 });
 

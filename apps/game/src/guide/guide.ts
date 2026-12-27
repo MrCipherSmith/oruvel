@@ -34,6 +34,7 @@ import type { ContentDb, TextKey } from "@rc/content";
 import type { Earning } from "./earnings";
 import type { IdleHall } from "./idleHall";
 import type { ShrineStep } from "./shrineStep";
+import type { TradeStep } from "./tradeSteps";
 import type { WorksStep } from "./worksSteps";
 import { span, type TownFacts } from "./townFacts";
 import { TOWN_STEPS, cutOffOf, missingOf, orderWords, wordsOf, type FieldFacts } from "./townSteps";
@@ -140,6 +141,9 @@ export interface GuideFacts {
     readonly shrine?: ShrineStep | null;
     /** Fish, a second crop, stone and the monument, in a mission of great works (`worksSteps`); empty elsewhere. */
     readonly works?: readonly WorksStep[];
+    /** Partner towns: the building that receives them, a route, a rule (`tradeSteps`), and the promises a goal asks for (`wordStep`). */
+    readonly trade?: readonly TradeStep[];
+    readonly word?: TradeStep | null;
   };
 }
 
@@ -235,7 +239,9 @@ function steps(facts: GuideFacts): StepLine[] {
       id: "shrine", nameKey: "guide.step.shrine.name", done: facts.own.shrine.done, category: "worship" as const, lineKey: "guide.step.shrine",
       lineParams: { building: { key: facts.own.shrine.building }, keeper: { key: facts.own.shrine.keeper }, good: { key: facts.own.shrine.good }, workers: facts.own.shrine.workers },
     }]),
+    ...(facts.own?.trade ?? []),
     ...(facts.own?.works ?? []),
+    ...(facts.own?.word == null ? [] : [facts.own.word]),
   ];
 }
 

@@ -1,6 +1,8 @@
 // The build plan of the scripted settler: which kinds to build, how large, how many, and
 // when. Numbers live in the plan file beside the mission; the heuristics live in rules.ts.
 
+import { REQUEST_POLICIES } from "./market";
+import type { MarketPlan } from "./market";
 import { TRADE_POLICIES } from "./trade";
 import type { TradePolicy } from "./trade";
 
@@ -166,6 +168,8 @@ export interface SettlerPlan {
   readonly budgetRuns?: { readonly seeds: readonly number[]; readonly years: number };
   /** The most a building of a kind may keep of a good: "keep at most", as a steward sets it so that one good does not fill the yards. */
   readonly limits?: readonly { readonly building: string; readonly good: string; readonly limit: number }[];
+  /** Trade with partner towns and the requests of neighbours (mission 4; market.ts). Absent: no route is opened and no request answered, which declines it. */
+  readonly market?: MarketPlan;
   /** Jobs a new building may create beyond the present workforce. */
   readonly labourSlack: number;
   /**
@@ -432,6 +436,21 @@ export function parsePlan(doc: unknown): SettlerPlan {
       }
       if (list === "crops" && typeof read(entry, "feeds") !== "boolean") throw new Error(`settler plan: crops[${String(k)}].feeds must be true or false`);
     });
+  }
+  if (read(doc, "market") !== undefined) {
+    if (!(REQUEST_POLICIES as readonly unknown[]).includes(read(doc, "market.requests"))) throw new Error(`settler plan: market.requests must be one of ${REQUEST_POLICIES.join(", ")}`);
+    for (const [list, words, numbers] of [["market.routes", ["partner"], ["atResidents", "keeps"]], ["market.goods", ["good"], ["units", "perHundred", "atResidents"]]] as const) {
+      const rows = read(doc, list);
+      if (!Array.isArray(rows)) throw new Error(`settler plan: ${list} must be a list`);
+      rows.forEach((entry: unknown, k) => {
+        for (const key of words) if (typeof read(entry, key) !== "string") throw new Error(`settler plan: ${list}[${String(k)}].${key} must be an id`);
+        for (const key of numbers) {
+          const value = read(entry, key);
+          if (typeof value !== "number" || !Number.isInteger(value) || value < 0) throw new Error(`settler plan: ${list}[${String(k)}].${key} must be a whole number from 0`);
+        }
+        if (list === "market.goods" && !["import", "export"].includes(read(entry, "policy") as string)) throw new Error(`settler plan: ${list}[${String(k)}].policy must be "import" or "export"`);
+      });
+    }
   }
   if (read(doc, "streetsOfTheBest") !== undefined) {
     for (const key of ["garden", "paved"]) if (typeof read(doc, `streetsOfTheBest.${key}`) !== "string") throw new Error(`settler plan: streetsOfTheBest.${key} must be an id`);

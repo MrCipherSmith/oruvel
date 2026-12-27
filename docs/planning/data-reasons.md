@@ -247,3 +247,21 @@ what was tried on the draft are in `mission-3/reasons.md`. Measured with `pnpm -
 | lentils 5 and sesame 4 a tile, barley 6; 60 % of the fertility kept after lentils | decided by the owner: with 35 a town grows one plot of lentils and no more |
 | the first view on tile 33, 70 | the lip of the terrace above the cut bank. From the entry road one sees bare sand |
 | the plan's limits: silt 30, bricks 30, reeds 60, clay 40 | one load of a stage and some to go on with. Without limits six materials fill the yards and baskets find no room |
+
+## Mission 4, Dalmuth, and its trade (D_mission_4)
+
+The notes of `buildings/routes.json`, `knots-routes.json`, `missions/m04_road_keepers_port/own.json` and `settler-plan.json` name the reasons in short. The sums on paper and
+what was tried on the draft are in `mission-4/reasons.md`. Measured with the scripted settler, fifteen years, seeds 1 to 20.
+
+| Value | Reason |
+|---|---|
+| goal 1,000 residents | the owner's, in place of 1,200. The settler reaches it in 19 of 20 towns, in year 8 to 13; the best town has about 1,250 |
+| goal 6,000 rings | the PRD's. Met in year 10 to 15, mostly among the last: the share takes 40 % of the tax, so the chest fills only once most of the building is over |
+| goal River 3 | the PRD's. Met by Busy Hands, Black Ink and Open Road; Year in Store is rare here, for the town lives by bought grain |
+| goal of two promises | the PRD's. Met in year 3 to 7 by a town that takes every request and breaks about half of its words |
+| Open Road: 2 routes in 10 months | the PRD's numbers. Ten months are a whole year, and every partner calls five or six times in it |
+| share 40 % | the PRD's. In a grown town 2,000 to 3,000 rings a year. What the purse cannot pay is forgiven (owner) |
+| routes 300, 450, 700, 900 rings | the draft's, inside the PRD's 300 to 1,200. By land they are cheaper and carry less (60 a visit against 150) |
+| pottery at 9, 120 a year to each of two partners | 80 % of its price. The settler sells 240 a year from the tenth year on: some 2,100 rings, about a third of its tax |
+| three pits, kilns, camps and weavers in the reference plan | 1,000 residents use 252 baskets and 252 pots a year, and two workshops of a kind make 240 |
+| `accepted` B5 | as in mission 3: a press at full work takes more sesame than one field gives |

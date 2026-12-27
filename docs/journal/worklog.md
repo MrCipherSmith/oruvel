@@ -547,3 +547,9 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - The Valley Map, on the same branch (`D_valley_map`): the river with the partner towns, who asks, the towns that were finished and their cord. Played by `pnpm shot --valley`, part 6.
   On a phone the first draft had towns that lay on each other; the map is now longer than the window there, and a test holds the distances.
 - Mission 3 is merged into the branch of mission 4's rules. Their save version is now 21 (`D_routes_save_version`), with fixtures of a city and of towns of missions 2 and 3.
+
+## 2026-12-27
+
+- Mission 4, Dalmuth, joined with its rules in the branch `fix-/project-thread-8n6xzb` (`D_mission_4`): content set, map, texts, voice moments without
+  recordings, the knot Open Road, the guide's steps of trade, a settler that trades and keeps its word, `trade-scenes`, a kept town, a golden replay
+  `m4-first-boat`, the walk `pnpm shot --dalmuth`. 14 of 20 towns win in fifteen years. The draft's papers are in `docs/planning/mission-4/`. The branch is not to be merged until the owner says so.

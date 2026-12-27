@@ -1,0 +1,122 @@
+{
+  "_note": "What mission 4 has beside the set of mission 2, the Keepers, the rules of great works, the routes and the kinds it takes over from mission 3 (decision D_mission_4; src/mission4.ts). All values are tunables. brewery and loom: footprints, hands, costs and recipes are the PRD's starting values (7.3, 8.3); a cycle of 4 days, rooms of 24 follow buildings/set-2.json; fire and desirability are first guesses in its proportions. plaza: 15 rings from the PRD; 18 as far as 6 tiles, a little over twice a garden bed, so that one lifts a lot at its side enough for a courtyard house and not for a painted one. flax: 5 units a tile, the PRD's number, as lentils. Mission 3's crops (lentils, sesame) come from its own file.",
+  "buildings": [
+    {
+      "id": "brewery",
+      "nameKey": "building.brewery.name",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "role": "producer",
+      "cost": 75,
+      "workers": 5,
+      "sector": "workshops",
+      "roadAccess": {
+        "rule": "adjacent"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "fireRisePerMonth": 2,
+      "desirability": {
+        "amount": -8,
+        "reach": 3
+      },
+      "producer": {
+        "recipes": [
+          {
+            "cycleDays": 4,
+            "inputs": [
+              {
+                "good": "barley",
+                "units": 2
+              }
+            ],
+            "output": {
+              "good": "beer",
+              "units": 2
+            }
+          }
+        ],
+        "inputRoom": 24,
+        "outputRoom": 24,
+        "carter": "carter",
+        "carters": 1
+      }
+    },
+    {
+      "id": "loom",
+      "nameKey": "building.loom.name",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "role": "producer",
+      "cost": 80,
+      "workers": 6,
+      "sector": "workshops",
+      "roadAccess": {
+        "rule": "adjacent"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "fireRisePerMonth": 2,
+      "desirability": {
+        "amount": -4,
+        "reach": 2
+      },
+      "producer": {
+        "recipes": [
+          {
+            "cycleDays": 4,
+            "inputs": [
+              {
+                "good": "flax",
+                "units": 2
+              }
+            ],
+            "output": {
+              "good": "linen",
+              "units": 2
+            }
+          }
+        ],
+        "inputRoom": 24,
+        "outputRoom": 24,
+        "carter": "carter",
+        "carters": 1
+      }
+    },
+    {
+      "id": "plaza",
+      "nameKey": "building.plaza.name",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "role": "garden",
+      "cost": 15,
+      "roadAccess": {
+        "rule": "adjacent"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "desirability": {
+        "amount": 18,
+        "reach": 6
+      }
+    }
+  ],
+  "crops": [
+    {
+      "good": "flax",
+      "yieldPerTile": 5
+    }
+  ],
+  "accepted": {
+    "B5": "As in mission 3: a press at full work takes the harvest of more than one field, only the painted houses burn oil, and three fields of sesame feed one press in this town's plan."
+  }
+}

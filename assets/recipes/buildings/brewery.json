@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "id": "brewery",
+  "category": "buildings",
+  "footprint": [
+    2,
+    2
+  ],
+  "note": "Brewery (PRD 8.3, mission 4; barley into beer). A brown malt house at the back, and in front of it the thing itself at giant size: a round mash vat as tall as a person, open, full of gold beer while the house is at work and dry and dark otherwise, with a ladder against it. Tall narrow jars stand in a row on a bench. No chimney like the kiln's and no dome: the wide round vat is the cue.",
+  "variants": [
+    {
+      "id": "idle",
+      "note": "A dry vat, one jar"
+    },
+    {
+      "id": "working",
+      "note": "A vat of beer under froth, jars in a row, malt on the roof"
+    }
+  ],
+  "icon": {
+    "variant": "working"
+  },
+  "attach": {
+    "door": [
+      -0.62,
+      0,
+      1
+    ]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 1.9, "d": 1.9, "h": 0.04}, "slots": {"side": "mud_brick_dark", "top": "packed_earth"}, "note": "yard"},
+    {"part": "battered_wall", "at": [-0.1, 0.04, -0.6], "params": {"w": 1.6, "d": 0.6, "h": 0.7}, "note": "malt house"},
+    {"part": "flat_roof", "at": [-0.1, 0.74, -0.6], "params": {"w": 1.5, "d": 0.52}},
+    {"part": "doorway", "at": [-0.62, 0.04, -0.3]},
+    {"part": "ring_wall", "at": [0.28, 0.04, 0.18], "params": {"r": 0.5, "t": 0.09, "h": 0.5, "segs": 10, "fill": 0.42}, "slots": {"wall": "terracotta", "top": "mud_brick_light", "fill": "crop_gold"}, "only": ["working"], "note": "mash vat, full"},
+    {"part": "ring_wall", "at": [0.28, 0.04, 0.18], "params": {"r": 0.5, "t": 0.09, "h": 0.5, "segs": 10, "fill": 0.1}, "slots": {"wall": "terracotta", "top": "mud_brick_light", "fill": "opening_dark"}, "only": ["idle"], "note": "mash vat, dry"},
+    {"part": "dome", "at": [0.12, 0.46, 0.1], "params": {"r": 0.12, "h": 0.05, "segs": 6, "rings": 2}, "slots": {"dome": "linen_undyed"}, "only": ["working"], "note": "froth"},
+    {"part": "dome", "at": [0.42, 0.46, 0.28], "params": {"r": 0.1, "h": 0.05, "segs": 6, "rings": 2}, "slots": {"dome": "linen_undyed"}, "only": ["working"], "note": "froth"},
+    {"part": "block", "at": [-0.62, 0.04, 0.58], "params": {"w": 0.5, "d": 0.24, "h": 0.12}, "slots": {"side": "wood_warm", "top": "wood_dark"}, "note": "bench"},
+    {"part": "storage_jar", "at": [-0.76, 0.16, 0.58], "params": {"r": 0.085, "h": 0.38, "segs": 6}},
+    {"part": "storage_jar", "at": [-0.5, 0.16, 0.58], "params": {"r": 0.085, "h": 0.38, "segs": 6}, "only": ["working"]},
+    {"part": "storage_jar", "at": [-0.62, 0.04, 0.82], "params": {"r": 0.085, "h": 0.32, "segs": 6}, "only": ["working"]},
+    {"part": "sack", "at": [0.0, 0.84, -0.6], "params": {"r": 0.13, "h": 0.24, "segs": 6}, "only": ["working"], "note": "malt drying on the roof"},
+    {"part": "sack", "at": [0.34, 0.84, -0.6], "params": {"r": 0.13, "h": 0.24, "segs": 6}, "only": ["working"]}
+  ]
+}

@@ -1,7 +1,7 @@
 // The list of missions (packages/content/src/missions.ts) and what follows it. A made-up third
 // level is put through it: the two things that nobody would notice on the page, its files in the
 // first download and models that are not shipped, must stop a check or a build.
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -48,9 +48,20 @@ describe("the texts of the missions", () => {
 
   it("stand once: the names in the shared texts, for the lists, and what only one mission says in its folder", async () => {
     for (const language of ["ru", "en"] as const) {
+      const said = new Map<string, Set<string>>(Object.entries(shared(language)).map(([key, text]) => [key, new Set([String(text)])]));
       const places = new Map<string, string[]>(Object.keys(shared(language)).map((key) => [key, ["shared"]]));
-      for (const { id } of MISSIONS) for (const key of Object.keys((await loadTextsFor(id))[language])) places.set(key, [...(places.get(key) ?? []), id]);
-      expect([...places].filter(([, at]) => at.length > 1)).toEqual([]);
+      for (const { id } of MISSIONS) {
+        for (const [key, text] of Object.entries((await loadTextsFor(id))[language])) {
+          places.set(key, [...(places.get(key) ?? []), id]);
+          said.set(key, (said.get(key) ?? new Set<string>()).add(text));
+        }
+      }
+      // Two missions may both have the words of the Keepers or of great works, out of one file: then the words are the same.
+      expect([...said].filter(([, texts]) => texts.size > 1).map(([key]) => key)).toEqual([]);
+      expect([...places].filter(([, at]) => at.length > 1 && at.includes("shared"))).toEqual([]);
+      const folders = MISSIONS.map(({ id }) => `../packages/content/data/missions/${id}/text.${language}.json`).filter((path) => existsSync(new URL(path, import.meta.url)));
+      const own = folders.flatMap((path) => Object.keys(JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")) as Json));
+      expect(own.filter((key, index) => own.indexOf(key) !== index)).toEqual([]);
       const ofMissions = [...places].filter(([key]) => key.startsWith("mission."));
       for (const [key, [at]] of ofMissions) expect(at, key).toBe(/\.(town|title)$/.test(key) ? "shared" : key.split(".")[1]);
       expect(ofMissions.filter(([, [at]]) => at === "shared")).toHaveLength(2 * MISSIONS.length);
@@ -160,6 +171,14 @@ console.log(first, firstLayers, maps, layers);`;
     const names = await built(`${PAGE} console.log(import("../../../packages/content/src/mission3"));`);
     expect(names).toEqual(["assets/layers.bin", "assets/main.js", "assets/mission2-layers.bin", "assets/mission2-map.js", "assets/mission3-layers.bin", "assets/mission3-map.js", "assets/mission3.js"]);
     for (const name of names.filter((one) => one.includes("mission"))) expect(`https://a.example/${name}`).toMatch(LATER_MISSION_FILE);
+  });
+
+  it("carry the number of the first mission that has what several share, which the bundler puts into a file of its own", async () => {
+    write("packages/content/data/cranes.json", JSON.stringify({ cranes: "of the third mission and the fourth".repeat(40) }));
+    write("packages/content/src/worksSet.ts", 'import cranes from "../data/cranes.json"; export const works = (name) => [name, cranes];');
+    for (const n of [5, 6]) write(`packages/content/src/mission${String(n)}.ts`, `import { works } from "./worksSet"; export const data = works("${String(n)}");`);
+    const names = await built(`${PAGE} console.log(import("../../../packages/content/src/mission5"), import("../../../packages/content/src/mission6"));`);
+    expect(names.filter((name) => /mission[356]\w*(-\w+)?\.js/.test(name))).toEqual(["assets/mission3-map.js", "assets/mission3-worksSet.js", "assets/mission5.js", "assets/mission6.js"]);
   });
 
   it("stop the build when its map or its data slips into the first download", async () => {

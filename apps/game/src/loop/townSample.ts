@@ -242,6 +242,12 @@ export function createTownReader({ view, content, mission, picture, valley: plac
           help: helpWith(() => ({ key: help, ...(standing < 0 ? {} : place(standing)) })),
         };
       }
+      case "routes_traded":
+        return {
+          ask: { key: "council.ask.roads", params: { count: bound, months: months(condition.months) } }, now: { key: "council.now.roads", params: { value } },
+          figure: { key: "council.figure.roads", params: { value, target: bound } },
+          help: helpWith(() => ({ key: hold === "fewRoutes" ? "council.help.roads.more" : "council.help.roads.quiet", showMe: { page: "trade" } })),
+        };
     }
   };
   /** A tied knot slips from the first monthly look that found its condition broken (`frayed`), not from every passing hour. */

@@ -162,7 +162,9 @@ export type KnotCondition =
   /** A stage of a monument was done within the last `years` years, or one stands complete. */
   | { readonly kind: "monument_stage"; readonly years: number }
   /** A monument stands complete. */
-  | { readonly kind: "monument_complete" };
+  | { readonly kind: "monument_complete" }
+  /** So many trade routes moved goods within the last `months` months (docs/planning/prd.md 7.9, "Open Road"). */
+  | { readonly kind: "routes_traded"; readonly routes: number; readonly months: number };
 
 export interface StrandDef {
   readonly id: string;

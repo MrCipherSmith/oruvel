@@ -70,7 +70,7 @@ import type { JsonObject } from "@rc/save";
 import type { SimEvent, SimView } from "@rc/sim-core";
 
 import {
-  AFTER_FIRST, COUNCIL_MOMENTS, FORECAST_MOMENTS, LETTER_MOMENTS, WORKS_MOMENTS, anyStands, foodIn, kindOfNews, newestBuildingDay, roundFallsShort, startYear,
+  AFTER_FIRST, COUNCIL_MOMENTS, FORECAST_MOMENTS, LETTER_MOMENTS, TRADE_MOMENTS, WORKS_MOMENTS, anyStands, foodIn, kindOfNews, newestBuildingDay, roundFallsShort, startYear, tradeMoment,
   type LetterMoment, type MomentFacts, type ToldMessage,
 } from "./moments";
 
@@ -516,8 +516,11 @@ export function createVoiceCues(options: VoiceCuesOptions): VoiceCues {
           case "missionContinued":
             if (event.choice === "stayAndGovern") take("stay", out);
             break;
-          default:
+          default: {
+            const what = tradeMoment(event);
+            if (what !== null && playing()) for (const moment of TRADE_MOMENTS[what]) take(moment, out);
             break;
+          }
         }
       }
       told(messages, out);

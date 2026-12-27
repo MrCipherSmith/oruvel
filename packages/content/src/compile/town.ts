@@ -336,7 +336,7 @@ export function compileTownRisk(raw: unknown, refs: TownRefs, town: TownDef | nu
 // Strands and knots
 // ---------------------------------------------------------------------------------------
 
-const KNOT_CONDITIONS = ["water_share", "service_share", "no_empty_larder", "food_in_store", "labour_in_balance", "years_in_gain", "keepers_heard", "monument_stage", "monument_complete"] as const;
+const KNOT_CONDITIONS = ["water_share", "service_share", "no_empty_larder", "food_in_store", "labour_in_balance", "years_in_gain", "keepers_heard", "monument_stage", "monument_complete", "routes_traded"] as const;
 
 function compileCondition(raw: unknown, path: string, services: readonly ServiceDef[]): KnotCondition {
   const doc = asObject(raw, path);
@@ -372,6 +372,9 @@ function compileCondition(raw: unknown, path: string, services: readonly Service
     case "monument_complete":
       only();
       return { kind };
+    case "routes_traded":
+      only("routes", "months");
+      return { kind, routes: asInt(doc["routes"], `${path}.routes`, 1, 20), months: months() };
   }
 }
 

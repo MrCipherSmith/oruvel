@@ -26,14 +26,24 @@ export function laterMissionOf(source: string): number | null {
   return number > 1 ? number : null;
 }
 
+const DOCUMENT = /\/packages\/content\/(?:data|text)\//;
+
 const named = (mission: number | null, name: string): string => (mission === null || name.startsWith(`mission${String(mission)}`) ? name : `mission${String(mission)}-${name}`);
 const firstOf = (sources: readonly string[]): number | null => sources.reduce<number | null>((found, source) => found ?? laterMissionOf(source), null);
+
+/** The first of the later missions that share a file, or null when it holds a module that is not theirs. A file's modules are wanted by the same pages, so one that is a later mission's speaks for the documents beside it. */
+const sharedBy = (modules: readonly string[]): number | null => {
+  const theirs = modules.map(laterMissionOf).filter((mission) => mission !== null);
+  return theirs.length > 0 && modules.every((source) => laterMissionOf(source) !== null || DOCUMENT.test(source)) ? Math.min(...theirs) : null;
+};
 
 /** Names of the build's files, for `build.rollupOptions.output`. */
 export const laterMissionNames = {
   assetFileNames: (asset: { readonly originalFileNames: readonly string[] }): string => `assets/${named(firstOf(asset.originalFileNames), "[name]")}-[hash][extname]`,
-  // Only a file that is loaded for one mission's module takes the mission's name; whatever else slips into a file is found by the check.
-  chunkFileNames: (chunk: { readonly name: string; readonly facadeModuleId?: string | null }): string => `assets/${named(laterMissionOf(chunk.facadeModuleId ?? ""), chunk.name)}-[hash].js`,
+  // Only a file that is loaded for one mission's module takes the mission's name, and one that the bundler makes of what later
+  // missions share, which stands for no module of its own; whatever else slips into a file is found by the check.
+  chunkFileNames: (chunk: { readonly name: string; readonly facadeModuleId?: string | null; readonly moduleIds?: readonly string[] }): string =>
+    `assets/${named(chunk.facadeModuleId == null ? sharedBy(chunk.moduleIds ?? []) : laterMissionOf(chunk.facadeModuleId), chunk.name)}-[hash].js`,
 };
 
 type BuiltFile =
@@ -41,7 +51,6 @@ type BuiltFile =
   | { readonly type: "asset"; readonly fileName: string; readonly originalFileNames: readonly string[] };
 
 const BASE_SET = /\/packages\/content\/src\/base\.ts$/;
-const DOCUMENT = /\/packages\/content\/(?:data|text)\//;
 
 /**
  * The documents outside the missions' folders that are a later mission's, with its number: what the

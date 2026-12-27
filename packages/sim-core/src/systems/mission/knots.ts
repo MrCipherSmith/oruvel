@@ -22,7 +22,8 @@
 //   keepers_heard      every Keeper who has arrived has asked at least once in this town and has so many cords.
 //                      The value is the number of them who have, the bound the number who have arrived.
 //   monument_stage     a stage of a monument was done within so many years, or a monument stands complete;
-//   monument_complete  a monument stands complete. Both are 1 or 0 of 1.
+//   monument_complete  a monument stands complete. Both are 1 or 0 of 1;
+//   routes_traded      so many trade routes moved goods within so many months. A visit without a sale or a purchase does not count.
 // The third and the sixth are read from the annals, so nothing else is kept for them.
 //
 // The same function answers the view, so the page, the check and the goal say one thing: what
@@ -36,6 +37,7 @@ import { emptyCensus, larderHasFood, takeCensus } from "../city/census";
 import type { Census } from "../city/census";
 import { dayOfTick, houseWater, kindOf } from "../city/rules";
 import type { KeeperRow } from "../keepers/keeper-state";
+import type { RouteState } from "../trade/trade-state";
 import { anyComplete } from "../works/site";
 import { monthsAllFed, yearsInGain } from "./annals";
 import { MISSION_LOST, MISSION_MOVED_ON, unitsInStores } from "./mission";
@@ -64,7 +66,10 @@ export type KnotHold =
   | "noStage"
   | "oldStage"
   /** No monument stands complete. */
-  | "noMonument";
+  | "noMonument"
+  /** Too few routes are open / open ones moved no goods for too long. */
+  | "fewRoutes"
+  | "quietRoutes";
 
 export interface KnotStand {
   readonly holds: boolean;
@@ -152,6 +157,21 @@ function stageDone(ctx: SimContext, years: number): KnotStand {
   return atLeast(recent || anyComplete(ctx) ? 1 : 0, 1, lastStageDay === 0 ? "noStage" : "oldStage");
 }
 
+/** The routes that moved goods within the last `months`. */
+function routesTraded(ctx: SimContext, routes: number, months: number): KnotStand {
+  const { state, content } = ctx;
+  const rows = state.trade.routes;
+  const tomorrow = dayOfTick(content, state.tick) + 1;
+  let open = 0;
+  let recent = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const { open: isOpen, lastTradeDay } = rows[i] as RouteState;
+    open += isOpen;
+    if (lastTradeDay > 0 && tomorrow - lastTradeDay < months * content.calendar.daysPerMonth) recent++;
+  }
+  return atLeast(recent, routes, open < routes ? "fewRoutes" : "quietRoutes");
+}
+
 /** How a knot of the content stands now, whether or not the mission has it. */
 export function knotStand(ctx: SimContext, knot: number): KnotStand {
   const { content, state } = ctx;
@@ -189,6 +209,8 @@ export function knotStand(ctx: SimContext, knot: number): KnotStand {
       return stageDone(ctx, condition.years);
     case "monument_complete":
       return atLeast(anyComplete(ctx) ? 1 : 0, 1, "noMonument");
+    case "routes_traded":
+      return routesTraded(ctx, condition.routes, condition.months);
   }
 }
 

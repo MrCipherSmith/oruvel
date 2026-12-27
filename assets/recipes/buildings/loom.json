@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "id": "loom",
+  "category": "buildings",
+  "footprint": [
+    2,
+    2
+  ],
+  "note": "Linen loom (PRD 8.3, mission 4; flax into linen). A low weaving room and in the yard an upright loom taller than the room, with a wide white cloth on it while weavers are at work and bare warp threads otherwise; sheaves of green flax lean by the door. Silhouette cues: the white rectangle standing in a timber frame, a long cloth drying on the roof edge.",
+  "variants": [
+    {
+      "id": "idle",
+      "note": "Bare warp threads"
+    },
+    {
+      "id": "working",
+      "note": "A white cloth on the loom, folded linen"
+    }
+  ],
+  "icon": {
+    "variant": "working"
+  },
+  "attach": {
+    "door": [
+      -0.6,
+      0,
+      1
+    ]
+  },
+  "parts": [
+    {"part": "block", "params": {"w": 1.9, "d": 1.9, "h": 0.04}, "slots": {"side": "mud_brick_dark", "top": "packed_earth"}, "note": "yard"},
+    {"part": "battered_wall", "at": [-0.36, 0.04, -0.5], "params": {"w": 1.1, "d": 0.8, "h": 0.62}, "note": "weaving room"},
+    {"part": "flat_roof", "at": [-0.36, 0.66, -0.5], "params": {"w": 1.02, "d": 0.72}},
+    {"part": "doorway", "at": [-0.6, 0.04, -0.1]},
+    {"part": "frame", "at": [0.3, 0.04, 0.3], "params": {"w": 1.1, "h": 1.12, "t": 0.08}, "note": "loom"},
+    {"part": "block", "at": [0.3, 0.2, 0.3], "params": {"w": 0.98, "d": 0.06, "h": 0.06}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "lower beam of the loom"},
+    {"part": "block", "at": [0.3, 0.3, 0.3], "params": {"w": 0.84, "d": 0.05, "h": 0.78}, "slots": {"side": "linen_undyed", "top": "linen_undyed"}, "only": ["working"], "note": "the cloth"},
+    {"part": "block", "at": [0.3, 0.44, 0.33], "params": {"w": 0.86, "d": 0.05, "h": 0.07}, "slots": {"side": "accent_white", "top": "accent_white"}, "only": ["working"], "note": "woven edge"},
+    {"part": "block", "at": [-0.02, 0.26, 0.3], "params": {"w": 0.05, "d": 0.045, "h": 0.82}, "slots": {"side": "reed_dry", "top": "reed_dry"}, "only": ["idle"], "note": "bare warp"},
+    {"part": "block", "at": [0.19, 0.26, 0.3], "params": {"w": 0.05, "d": 0.045, "h": 0.82}, "slots": {"side": "reed_dry", "top": "reed_dry"}, "only": ["idle"], "note": "bare warp"},
+    {"part": "block", "at": [0.41, 0.26, 0.3], "params": {"w": 0.05, "d": 0.045, "h": 0.82}, "slots": {"side": "reed_dry", "top": "reed_dry"}, "only": ["idle"], "note": "bare warp"},
+    {"part": "block", "at": [0.62, 0.26, 0.3], "params": {"w": 0.05, "d": 0.045, "h": 0.82}, "slots": {"side": "reed_dry", "top": "reed_dry"}, "only": ["idle"], "note": "bare warp"},
+    {"part": "sheaf", "at": [-0.74, 0.04, 0.36], "params": {"r": 0.13, "h": 0.46, "segs": 6}, "slots": {"stalk": "reed_green", "ear": "palm_green"}, "note": "flax"},
+    {"part": "sheaf", "at": [-0.46, 0.04, 0.52], "params": {"r": 0.13, "h": 0.42, "segs": 6}, "slots": {"stalk": "reed_green", "ear": "palm_green"}, "only": ["working"], "note": "flax"},
+    {"part": "block", "at": [0.62, 0.04, -0.55], "params": {"w": 0.5, "d": 0.36, "h": 0.12}, "slots": {"side": "linen_undyed", "top": "accent_white"}, "only": ["working"], "note": "folded linen"},
+    {"part": "block", "at": [0.62, 0.16, -0.55], "params": {"w": 0.42, "d": 0.3, "h": 0.1}, "slots": {"side": "linen_undyed", "top": "accent_white"}, "only": ["working"]},
+    {"part": "block", "at": [0.62, 0.04, -0.55], "params": {"w": 0.5, "d": 0.36, "h": 0.06}, "slots": {"side": "wood_warm", "top": "wood_dark"}, "only": ["idle"], "note": "empty bench"}
+  ]
+}

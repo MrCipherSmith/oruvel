@@ -1,0 +1,6 @@
+{
+  "_note": "The knot that asks for trade routes (PRD FR-MISS-06, 7.9): laid over strands.json with the rest of the routes (routesSet.ts), so that the crown of the missions without them keeps its knots. Open Road holds while two routes moved goods within the last 10 months, the PRD's own numbers: ten months are a whole year, and every partner of mission 4 calls five or six times in it, so a visit missed for want of hands or goods is forgiven, and so are the months of low water. A visit that sold and bought nothing does not count.",
+  "knots": [
+    { "id": "open_road", "strand": "river", "nameKey": "knot.open_road.name", "condition": { "kind": "routes_traded", "routes": 2, "months": 10 } }
+  ]
+}

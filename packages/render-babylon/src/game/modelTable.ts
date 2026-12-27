@@ -19,6 +19,7 @@ export const RUBBLE_MODELS: Readonly<Record<string, string>> = {
   "1x2": "buildings/rubble_1x2",
   "2x2": "buildings/rubble_2x2",
   "2x3": "buildings/rubble_2x3",
+  "3x2": "buildings/rubble_3x2",
   "3x3": "buildings/rubble_3x3",
   "4x2": "buildings/rubble_4x2",
   "4x3": "buildings/rubble_4x3",

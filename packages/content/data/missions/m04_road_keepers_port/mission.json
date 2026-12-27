@@ -1,0 +1,488 @@
+{
+  "_note": "Mission 4, Dalmuth: poor soil, much clay, and a place where the land road meets the river (PRD 8.7; decision D_mission_4). Where every number comes from stands in docs/planning/mission-4/reasons.md. All values are tunables.",
+  "id": "m04_road_keepers_port",
+  "order": 4,
+  "townKey": "mission.m04_road_keepers_port.town",
+  "titleKey": "mission.m04_road_keepers_port.title",
+  "briefingKey": "mission.m04_road_keepers_port.briefing",
+  "map": {
+    "id": "dalmuth",
+    "hash": "79c963de",
+    "width": 128,
+    "height": 128
+  },
+  "start": {
+    "year": 1,
+    "month": "mudfoot",
+    "day": 1,
+    "funds": 1400,
+    "councilPaysWages": false,
+    "look": {
+      "x": 66,
+      "y": 72
+    }
+  },
+  "questions": null,
+  "treasury": {
+    "yearlyAllowance": 0,
+    "lowFundsBelow": 200,
+    "debtLimit": -600,
+    "debtOnlyFor": [
+      "well",
+      "flood_plot",
+      "granary",
+      "food_stall",
+      "carrier_station",
+      "healer_hut",
+      "mender_yard",
+      "reed_camp",
+      "basket_weaver",
+      "goods_yard",
+      "trading_court",
+      "steward_hall",
+      "reckoner_office",
+      "fishing_jetty"
+    ],
+    "rescueGift": 0,
+    "councilGrain": 0,
+    "steps": [
+      {
+        "kind": "population",
+        "atLeast": 40,
+        "rings": 150
+      },
+      {
+        "kind": "population",
+        "atLeast": 100,
+        "rings": 150
+      },
+      {
+        "kind": "stock",
+        "good": "baskets",
+        "atLeast": 20,
+        "rings": 200
+      },
+      {
+        "kind": "housing_tier",
+        "tier": "brick_cottage",
+        "atLeast": 50,
+        "rings": 200
+      },
+      {
+        "kind": "housing_tier",
+        "tier": "brick_cottage",
+        "atLeast": 150,
+        "rings": 200
+      }
+    ],
+    "valleySharePercent": 40
+  },
+  "allowedRoads": [
+    "road_dirt",
+    "road_paved"
+  ],
+  "allowedBuildings": [
+    "house_lot",
+    "well",
+    "flood_plot",
+    "granary",
+    "food_stall",
+    "watch_post",
+    "carrier_station",
+    "clay_pit",
+    "reed_camp",
+    "basket_weaver",
+    "kiln",
+    "goods_yard",
+    "trading_court",
+    "healer_hut",
+    "mender_yard",
+    "steward_hall",
+    "reckoner_office",
+    "garden_bed",
+    "palm_row",
+    "fishing_jetty",
+    "oil_press",
+    "tutor_porch",
+    "music_stage",
+    "statue_small",
+    "brewery",
+    "loom",
+    "plaza",
+    "shrine_ummelu",
+    "shrine_kesti",
+    "caravan_rest",
+    "river_dock"
+  ],
+  "allowedCrops": [
+    "barley",
+    "lentils",
+    "sesame",
+    "flax"
+  ],
+  "maxHousingTier": "painted_house",
+  "floodWeights": {
+    "meagre": 5,
+    "low": 25,
+    "fair": 45,
+    "generous": 25,
+    "wild": 0
+  },
+  "firstFloodStrength": null,
+  "foundingFamilies": 12,
+  "maxFamiliesPerMonth": 10,
+  "knots": [
+    "clean_cups",
+    "full_larders",
+    "tended",
+    "year_in_store",
+    "busy_hands",
+    "black_ink",
+    "open_road",
+    "heard"
+  ],
+  "goals": [
+    {
+      "kind": "population",
+      "atLeast": 1000
+    },
+    {
+      "kind": "funds",
+      "atLeast": 6000
+    },
+    {
+      "kind": "strand",
+      "strand": "river",
+      "atLeast": 3
+    },
+    {
+      "kind": "promises_kept",
+      "atLeast": 2
+    }
+  ],
+  "yearLimit": null,
+  "referencePlan": {
+    "housing": {
+      "lots": 67,
+      "tier": "courtyard_house",
+      "better": {
+        "lots": 17,
+        "tier": "painted_house"
+      }
+    },
+    "plots": [
+      {
+        "building": "flood_plot",
+        "count": 13,
+        "w": 4,
+        "h": 4,
+        "crop": "barley"
+      },
+      {
+        "building": "flood_plot",
+        "count": 3,
+        "w": 4,
+        "h": 4,
+        "crop": "lentils"
+      },
+      {
+        "building": "flood_plot",
+        "count": 3,
+        "w": 4,
+        "h": 4,
+        "crop": "sesame"
+      }
+    ],
+    "buildings": [
+      {
+        "building": "granary",
+        "count": 3
+      },
+      {
+        "building": "food_stall",
+        "count": 4
+      },
+      {
+        "building": "trading_court",
+        "count": 2
+      },
+      {
+        "building": "watch_post",
+        "count": 3
+      },
+      {
+        "building": "well",
+        "count": 8
+      },
+      {
+        "building": "carrier_station",
+        "count": 3
+      },
+      {
+        "building": "healer_hut",
+        "count": 5
+      },
+      {
+        "building": "mender_yard",
+        "count": 2
+      },
+      {
+        "building": "reed_camp",
+        "count": 3
+      },
+      {
+        "building": "basket_weaver",
+        "count": 3
+      },
+      {
+        "building": "clay_pit",
+        "count": 3
+      },
+      {
+        "building": "kiln",
+        "count": 3
+      },
+      {
+        "building": "oil_press",
+        "count": 1
+      },
+      {
+        "building": "tutor_porch",
+        "count": 2
+      },
+      {
+        "building": "goods_yard",
+        "count": 3
+      },
+      {
+        "building": "steward_hall",
+        "count": 1
+      },
+      {
+        "building": "reckoner_office",
+        "count": 3
+      },
+      {
+        "building": "garden_bed",
+        "count": 8
+      },
+      {
+        "building": "plaza",
+        "count": 12
+      }
+    ],
+    "roads": [
+      {
+        "road": "road_dirt",
+        "tiles": 320
+      },
+      {
+        "road": "road_paved",
+        "tiles": 40
+      }
+    ]
+  },
+  "keepers": {
+    "arrived": [
+      "ummelu",
+      "kesti"
+    ]
+  },
+  "trade": {
+    "routes": [
+      {
+        "partner": "karsh_heights",
+        "kind": "land",
+        "cost": 300,
+        "months": [
+          "sprout",
+          "stalk",
+          "sickle",
+          "thresh",
+          "dust"
+        ],
+        "load": 60,
+        "stayDays": 4,
+        "sells": [],
+        "buys": [
+          {
+            "good": "beer",
+            "price": 8,
+            "quota": 150
+          },
+          {
+            "good": "linen",
+            "price": 14,
+            "quota": 120
+          },
+          {
+            "good": "barley",
+            "price": 3,
+            "quota": 300
+          }
+        ]
+      },
+      {
+        "partner": "hollow_of_imrel",
+        "kind": "land",
+        "cost": 450,
+        "months": [
+          "ebb",
+          "sprout",
+          "ear",
+          "thresh",
+          "dust"
+        ],
+        "load": 60,
+        "stayDays": 4,
+        "sells": [
+          {
+            "good": "dates",
+            "price": 9,
+            "quota": 300
+          }
+        ],
+        "buys": [
+          {
+            "good": "pottery",
+            "price": 9,
+            "quota": 120
+          },
+          {
+            "good": "baskets",
+            "price": 8,
+            "quota": 120
+          },
+          {
+            "good": "lentils",
+            "price": 4,
+            "quota": 300
+          }
+        ]
+      },
+      {
+        "partner": "upper_nabet",
+        "kind": "river",
+        "cost": 700,
+        "months": [
+          "mudfoot",
+          "sprout",
+          "stalk",
+          "ear",
+          "thresh",
+          "dust"
+        ],
+        "load": 150,
+        "stayDays": 4,
+        "sells": [
+          {
+            "good": "barley",
+            "price": 5,
+            "quota": 300
+          },
+          {
+            "good": "lentils",
+            "price": 7,
+            "quota": 300
+          },
+          {
+            "good": "flax",
+            "price": 7,
+            "quota": 120
+          }
+        ],
+        "buys": [
+          {
+            "good": "pottery",
+            "price": 9,
+            "quota": 120
+          }
+        ]
+      },
+      {
+        "partner": "onshel",
+        "kind": "river",
+        "cost": 900,
+        "months": [
+          "mudfoot",
+          "sprout",
+          "stalk",
+          "ear",
+          "thresh",
+          "dust"
+        ],
+        "load": 150,
+        "stayDays": 4,
+        "sells": [
+          {
+            "good": "fish",
+            "price": 7,
+            "quota": 300
+          }
+        ],
+        "buys": [
+          {
+            "good": "linen",
+            "price": 14,
+            "quota": 100
+          },
+          {
+            "good": "lamp_oil",
+            "price": 12,
+            "quota": 120
+          }
+        ]
+      }
+    ]
+  },
+  "requests": {
+    "fromYear": 3,
+    "askDays": 24,
+    "answerDays": 24,
+    "noticeMonth": "dust",
+    "rows": [
+      {
+        "from": "orrin_marsh",
+        "good": "barley",
+        "units": 100,
+        "months": 10,
+        "rings": 200,
+        "residents": 300,
+        "turnYear": 8,
+        "turnRouteDays": 240
+      },
+      {
+        "from": "naveth",
+        "good": "baskets",
+        "units": 40,
+        "months": 5,
+        "rings": 160,
+        "residents": 150
+      },
+      {
+        "from": "tehal",
+        "good": "pottery",
+        "units": 60,
+        "months": 6,
+        "rings": 290,
+        "residents": 250
+      },
+      {
+        "from": "soku_bend",
+        "good": "linen",
+        "units": 30,
+        "months": 8,
+        "rings": 220,
+        "residents": 400
+      },
+      {
+        "from": "upper_nabet",
+        "good": "beer",
+        "units": 40,
+        "months": 5,
+        "rings": 180,
+        "residents": 400
+      }
+    ]
+  }
+}

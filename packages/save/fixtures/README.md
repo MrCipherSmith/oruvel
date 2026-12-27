@@ -43,6 +43,7 @@ saves players have.
 | `v21-scripted-city.rcsave` | 21 | `pnpm --filter @rc/save fixture` | the same city, whose mission now names a share of 40 percent and one request: Naveth's forty units of barley, taken on in year 2 and four of them sent. Mission 1 has no tax, so no share was ever due. One trade route that nothing there can receive, and a rule to sell barley above 90 |
 | `v21-mission-2.rcsave` | 21 | `pnpm --filter @rc/settler own-caravan-scenes`, then `pnpm --filter @rc/save fixture mission-2 --from <folder>/own-bought.rcsave` | the same kind of town of mission 2 as at version 20. Mission 2 has no share, requests or routes: the two new sections hold no rows |
 | `v21-mission-3.rcsave` | 21 | `pnpm --filter @rc/settler works-scenes`, then `pnpm --filter @rc/save fixture mission-3 --from <folder>/works-crews.rcsave` | the same kind of town of mission 3 as at version 20, with its great works. Mission 3 has no share, requests or routes either: the two sections of version 21 hold no rows |
+| `v21-mission-4.rcsave` | 21 | `pnpm --filter @rc/settler trade-scenes`, then `pnpm --filter @rc/save fixture mission-4 --from <folder>/dalmuth-trade.rcsave` | a town of mission 4 in year 9: 946 residents, the routes to the Hollow of Imrel and to Upper Nabet open, a boat at the dock, rules for four goods, promises kept and broken, a request of Upper Nabet taken on, and eight years of the valley's share |
 
 All of it is this project's own: a map and a list of orders written for this purpose.
 

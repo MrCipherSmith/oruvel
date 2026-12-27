@@ -86,7 +86,7 @@ function compileGoal(raw: unknown, path: string, refs: MissionRefs): GoalDef {
 }
 
 /** What a knot asks must be something the mission's buildings can give (PRD FR-MISS-06, content test). */
-function knotFault(condition: KnotCondition, allowed: readonly BuildingKindDef[], paysItself: boolean, keepers: number): string | null {
+function knotFault(condition: KnotCondition, allowed: readonly BuildingKindDef[], paysItself: boolean, keepers: number, routes: number): string | null {
   switch (condition.kind) {
     case "water_share":
       return allowed.some((b) => Math.max(b.water?.level ?? 0, b.carriedWaterLevel) >= condition.waterLevel) ? null : `no allowed building gives water level ${String(condition.waterLevel)}`;
@@ -102,6 +102,8 @@ function knotFault(condition: KnotCondition, allowed: readonly BuildingKindDef[]
     case "monument_stage":
     case "monument_complete":
       return allowed.some((b) => (b.monument ?? null) !== null) ? null : "no allowed building is a monument";
+    case "routes_traded":
+      return routes >= condition.routes ? null : "the mission has too few trade routes";
     case "labour_in_balance":
       return null;
   }
@@ -365,12 +367,12 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   const knots = doc["knots"] === undefined ? [] : refIndices(refs.strands?.knots ?? [], doc["knots"], `${path}.knots`, "knot", 1);
   const allowedKinds = allowedBuildings.map((index) => refs.buildings[index] as BuildingKindDef);
   const keepers = compileArrived(doc["keepers"], `${path}.keepers`, refs.keepers, allowedKinds);
+  const trade = doc["trade"] === undefined ? null : compileTrade(doc["trade"], `${path}.trade`, refs, allowedKinds, asInt(start["year"], `${path}.start.year`, 1, 100000));
   knots.forEach((index, i) => {
-    const fault = knotFault((refs.strands as StrandsDef).knots[index]?.condition as KnotCondition, allowedKinds, !councilPaysWages, keepers.length);
+    const fault = knotFault((refs.strands as StrandsDef).knots[index]?.condition as KnotCondition, allowedKinds, !councilPaysWages, keepers.length, trade?.routes.length ?? 0);
     if (fault !== null) throw new ContentError(`${path}.knots[${String(i)}]`, `this knot can never be tied here: ${fault}`);
   });
   const requests = doc["requests"] === undefined ? null : compileRequests(doc["requests"], `${path}.requests`, refs.goods, refs.calendar, asInt(start["year"], `${path}.start.year`, 1, 100000));
-  const trade = doc["trade"] === undefined ? null : compileTrade(doc["trade"], `${path}.trade`, refs, allowedKinds, asInt(start["year"], `${path}.start.year`, 1, 100000));
   if (trade === null && requests !== null && requests.rows.some((row) => row.turnRouteDays > 0)) throw new ContentError(`${path}.requests.rows`, "a turn that waits for a route, in a mission without routes");
   goals.forEach((goal, i) => {
     const at = `${path}.goals[${String(i)}]`;

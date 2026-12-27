@@ -28,13 +28,13 @@ the Keepers, deliveries A, B and C (`D_keepers`, `D_keepers_day`, `D_keepers_pag
 ## 3. Branches that matter
 
 One line merges for all the others: they open a pull request and say when it is ready, it checks the branch on the current `main` and merges,
-one at a time. Next is mission 4; a small urgent repair may go first. Save versions are given in the order
-of merging: `main` is at 20, mission 4 has 21.
+one at a time. **Mission 4 waits: the owner has said not to merge it yet.** Save versions are given in the order
+of merging: `main` is at 20, mission 4 has 21 and takes the next free number if another branch comes first.
 
 | Branch | State | Next step |
 |---|---|---|
-| `fix-/project-thread-8n6xzb` | core rules of mission 4: the valley's share, requests, the Kept Word, trade routes; pull request 66, a draft | bring it up to date with `main`, renumber the save version to 21, then merge |
-| `feat/m04-dalmuth` | draft of mission 4 | section 5 |
+| `fix-/project-thread-8n6xzb` | mission 4: its rules and Dalmuth itself (`D_mission_4`); pull request 66, a draft | wait for the owner's word; until then keep it up to date with `main` |
+| `feat/m04-dalmuth` | draft of mission 4, joined into the branch above | nothing |
 | `fix-/project-thread-cipn09`, `feat/m05-orrin-marsh` | mission 5, **set aside by the owner**; the first branch goes on from the draft and holds groves that mature | nothing for now |
 | `fix-/project-thread-icbzc0`, `feat/m06-kurem-dovar` | mission 6, **set aside by the owner**; the first branch goes on from the draft and holds rules of its own | nothing for now |
 
@@ -59,7 +59,7 @@ Each draft is in `tools/drafts/missions/<id>/` **on its own branch** and nowhere
 | Mission | Frozen map | Measured on | What its real goals wait for | Open for the owner |
 |---|---|---|---|---|
 | 3, Tehal | seed 229 | the real rules, `D_mission_3` | **joined**; its papers are in `docs/planning/mission-3/` | whether 900 residents stay, after two people have played it |
-| 4, Dalmuth | seed 37 | `dd3adbb` | trade routes, requests and promises, crop of a plot, the valley's share | six questions, each with a recommendation |
+| 4, Dalmuth | seed 37 | the real rules, `D_mission_4` | **joined** in its branch; its papers are in `docs/planning/mission-4/` | when it may go to `main` |
 | 5, Orrin Marsh | seed 47 | `dd3adbb` | river route with a quota, the pair of thin years, `holdBack` | eight questions, each with a recommendation |
 | 6, Kurem-Dovar | seed 85 | `45b3e56`; a newer `main` was being merged when this was written, see its handoff | routes, monuments in stages, a source that runs out, upkeep | seven questions, each with a recommendation |
 

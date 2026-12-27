@@ -14,6 +14,7 @@ import type { Command, SimView } from "@rc/sim-core";
 import { plotsBesides, worksOrder } from "./greatWorks";
 import { civicSpan, distanceTo, lotStrips, overlaps, parentStreet, rankSites, streetPaths } from "./layout";
 import type { Ground, Rect, Site } from "./layout";
+import { marketOrder } from "./market";
 import { edgeRows } from "./plan";
 import type { SettlerPlan } from "./plan";
 import { dealOfToday } from "./trade";
@@ -412,6 +413,12 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
   /** Crops, limits and recipes of a town with great works. */
   function works(view: SimView): Wish {
     const command = worksOrder(content, view, plan);
+    return command === null ? NOTHING : order(command);
+  }
+
+  /** Routes, the rules of the goods, and what a neighbour asks for. */
+  function market(view: SimView): Wish {
+    const command = plan.market === undefined ? null : marketOrder(content, view, plan.market);
     return command === null ? NOTHING : order(command);
   }
 
@@ -1113,6 +1120,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
       { name: "waste", wish: waste },
       { name: "sectors", wish: sectors },
       { name: "works", wish: works },
+      { name: "market", wish: market },
       { name: "forsake", wish: forsake },
       { name: "rest", wish: (view) => rest(view, town) },
       { name: "spine", wish: spine },
@@ -1136,7 +1144,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     if (chains.length > 0) {
       // A town that makes things has little in the purse: what is needed for the first good houses
       // comes first, then bread and wardens, then new lots.
-      const first = ["letter", "tax", "wareOrder", "sectors", "works", "forsake", "rest", "waste", "spine", "fieldRoad", "rebuild", "granary", "well", ...chains.map((entry) => `chain ${entry.building}`), "hall", "reckoner", "plots", "stall", "post", "garden"];
+      const first = ["letter", "tax", "wareOrder", "sectors", "works", "market", "forsake", "rest", "waste", "spine", "fieldRoad", "rebuild", "granary", "well", ...chains.map((entry) => `chain ${entry.building}`), "hall", "reckoner", "plots", "stall", "post", "garden"];
       return [...named(first), ...rules.filter((rule) => !first.includes(rule.name))];
     }
     // A town of huts has nothing left after its hall, and the Council lends for no post: the wardens come first.

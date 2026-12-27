@@ -1,0 +1,70 @@
+{
+  "_note": "Build plan of the scripted settler for Dalmuth (test data, not a rule of the game). What is not named here is mission 3's plan, whose reasons hold on this ground too. Set by playing ten seeds for 15 years (docs/planning/mission-4/playtest.md). site: rows 71 and 72, because the shelf inside the bend that holds the most streets begins there. streets: thirteen, five rows apart, because 1,000 people need about 100 lots of courtyard and painted houses; lots 124. crops: lentils from 330 people for the painted houses' second food, sesame from 290 for their oil. chains: a kiln for every 250 and a pit for every 300 people, more than the town needs, because pottery is what every route buys. The rest comes at 280 people and the dock at 380: earlier they take hands that the fields need. The jetty stands last with rings kept, because on some seeds the plain leaves no place for it. sectors: storage_trade before learning and workshops while hands are enough, and near the end when they are not: a visit that nobody receives costs a sale, a workshop without hands costs the houses their level. market: the Hollow of Imrel first, the cheapest of the two that buy pottery, then Upper Nabet, which sells grain; bought grain waits for 450 people, before that the rings are needed for walls. requests: every one is taken, although the town makes neither linen nor beer, so that the runs show both a kept and a broken word. budgetRuns: three towns that win within twelve years, with a year after it (tools/settler, budget.ts).",
+  "version": 1,
+  "mission": "m04_road_keepers_port",
+  "road": "road_dirt",
+  "house": "house_lot",
+  "well": "well",
+  "granary": "granary",
+  "stall": "food_stall",
+  "post": "watch_post",
+  "plot": "flood_plot",
+  "reserveFunds": 60,
+  "commandsPerDay": 12,
+  "site": {"rowMin": 71, "rowMax": 72, "plainDepth": 24, "plainHalfWidth": 24, "pointsPerPlainTile": 2, "pointsPerRoadTile": 3, "pickFromBest": 4, "homesWithin": 10, "roadFromEntry": false},
+  "streets": {"length": 16, "civicColumns": 4, "offsets": [0, 5, -5, 10, -10, 15, -15, 20, -20, 25, -25, 30, -30], "wellRows": 36},
+  "lots": {"perStep": 8, "max": 124, "vacancyBelow": 32, "withRings": {"funds": 450, "vacancyBelow": 110}},
+  "plots": {
+    "side": 4,
+    "atStart": 3,
+    "max": 26,
+    "unitsPerPlot": 67,
+    "foodPercent": 110,
+    "pointsPerRoadTile": 6,
+    "shapes": [[4, 4], [3, 5], [3, 6], [5, 3], [6, 3]],
+    "leastWater": 800,
+    "moreRoads": [-33, 33, -20, -46, 22, 46, -59],
+    "moreDepth": 28
+  },
+  "services": {"granaryResidentsEach": 350, "stallResidentsEach": 125, "postLotsEach": 20, "firstPostAtResidents": 24, "firstStallAtResidents": 0},
+  "purse": {"hall": "steward_hall", "reckoner": "reckoner_office", "hallAtResidents": 60, "reckonerResidentsEach": 190, "keepForWorks": 100},
+  "sectors": {
+    "first": ["water_food", "safety_health", "worship", "administration", "storage_trade", "learning_leisure", "monument_works", "raw_materials", "workshops"],
+    "whenShort": ["water_food", "safety_health", "administration", "learning_leisure", "monument_works", "raw_materials", "workshops", "storage_trade", "worship"],
+    "whileHeld": {"good": "baskets", "atLeast": 50}
+  },
+  "chains": [
+    {"building": "reed_camp", "atResidents": 30, "residentsEach": 430, "most": 2},
+    {"building": "basket_weaver", "atResidents": 30, "residentsEach": 400, "most": 4},
+    {"building": "goods_yard", "atResidents": 30, "residentsEach": 240, "most": 6},
+    {"building": "healer_hut", "atResidents": 60, "residentsEach": 140, "most": 9},
+    {"building": "trading_court", "atResidents": 60, "residentsEach": 220, "most": 7},
+    {"building": "shrine_ummelu", "atResidents": 200, "residentsEach": 300, "most": 4, "keeps": 60},
+    {"building": "shrine_kesti", "atResidents": 200, "residentsEach": 325, "most": 4, "keeps": 60},
+    {"building": "mender_yard", "atResidents": 150, "residentsEach": 220, "most": 6},
+    {"building": "clay_pit", "atResidents": 230, "residentsEach": 300, "most": 5},
+    {"building": "kiln", "atResidents": 230, "residentsEach": 250, "most": 5},
+    {"building": "carrier_station", "atResidents": 260, "residentsEach": 130, "most": 12},
+    {"building": "caravan_rest", "atResidents": 280, "residentsEach": 5000, "most": 1, "keeps": 100},
+    {"building": "plaza", "atResidents": 280, "residentsEach": 50, "most": 28},
+    {"building": "river_dock", "atResidents": 380, "residentsEach": 5000, "most": 1, "keeps": 200},
+    {"building": "oil_press", "atResidents": 380, "residentsEach": 500, "most": 2},
+    {"building": "tutor_porch", "atResidents": 400, "residentsEach": 200, "most": 6},
+    {"building": "fishing_jetty", "atResidents": 450, "residentsEach": 350, "most": 3, "keeps": 100}
+  ],
+  "streetsOfTheBest": {"garden": "garden_bed", "paved": "road_paved", "atResidents": 280, "homes": 24, "keepForPaving": 400, "pavedTiles": 40},
+  "labourSlack": 0,
+  "crops": [{"atResidents": 290, "residentsEach": 400, "most": 3, "good": "sesame", "feeds": false}, {"atResidents": 330, "residentsEach": 200, "most": 5, "good": "lentils", "feeds": true}],
+  "limits": [{"building": "goods_yard", "good": "reeds", "limit": 60}, {"building": "goods_yard", "good": "clay", "limit": 60}],
+  "market": {
+    "requests": "take",
+    "routes": [{"partner": "hollow_of_imrel", "atResidents": 280, "keeps": 50}, {"partner": "upper_nabet", "atResidents": 380, "keeps": 150}],
+    "goods": [
+      {"good": "pottery", "policy": "export", "units": 20, "perHundred": 5, "atResidents": 300},
+      {"good": "baskets", "policy": "export", "units": 20, "perHundred": 5, "atResidents": 300},
+      {"good": "barley", "policy": "import", "units": 0, "perHundred": 20, "atResidents": 450},
+      {"good": "lentils", "policy": "import", "units": 20, "perHundred": 10, "atResidents": 450}
+    ]
+  },
+  "budgetRuns": {"seeds": [5, 7, 9], "years": 13}
+}

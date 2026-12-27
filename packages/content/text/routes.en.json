@@ -178,5 +178,20 @@
   "valley.map.state.won": "Your earlier town",
   "valley.map.cord": "The cord of finished towns",
   "valley.map.cord.town": "{town}: year {year}",
-  "book.trade.routes.6": "The Valley Map shows where the neighbours stand. It opens from the trade page, and time stands still meanwhile."
+  "book.trade.routes.6": "The Valley Map shows where the neighbours stand. It opens from the trade page, and time stands still meanwhile.",
+  "knot.open_road.name": "Open Road",
+  "council.ask.roads": "Within the last {months}, goods moved on this many routes: {count}.",
+  "council.now.roads": "Routes like that now: {value}.",
+  "council.figure.roads": "{value} / {target}",
+  "council.help.roads.more": "Open one more route to a neighbour.",
+  "council.help.roads.quiet": "Nothing was bought or sold on an open route. Look at the rest, the dock and the rules of trade.",
+  "book.val.knot.roads": "goods moved on at least {count} routes within the last {months}",
+  "guide.trade.receive.name": "A place for caravans",
+  "guide.trade.receive": "Put this by a road: {building}. It receives those who come with goods, and its carters take what you bought to the stores.",
+  "guide.trade.route.name": "The first route",
+  "guide.trade.route": "Open a route to a neighbour. The cheapest now is {place}: {rings}, paid once and for good.",
+  "guide.trade.goods.name": "What to sell",
+  "guide.trade.goods": "Say what may be sold: choose a good and how much the town keeps. Without that a caravan leaves as it came.",
+  "guide.trade.word.name": "A word to the neighbours",
+  "guide.trade.word": "Neighbours ask for help. Take on only what you will be able to give. Promises kept: {kept} of {target}."
 }

@@ -66,6 +66,34 @@ export const WORKS_MOMENTS: Readonly<Record<Extract<SimEvent, { readonly kind: "
   fieldsWait: ["fields.wait"],
 };
 
+/**
+ * The turn of a mission in which a neighbour asks for help, and the first time its routes bring anything (D_mission_4). The letter
+ * stands beside the herald's own words. Other requests have their cards and no words of their own.
+ */
+export const TRADE_MOMENTS = {
+  early: ["turn.early", "letter.turn.early"],
+  asked: ["turn.asked", "letter.turn.asked"],
+  declined: ["turn.declined", "letter.turn.declined"],
+  kept: ["turn.kept", "letter.turn.kept"],
+  broken: ["turn.broken", "letter.turn.broken"],
+  route: ["route.first"],
+  boat: ["boat.first"],
+} as const satisfies Readonly<Record<string, readonly string[]>>;
+
+/** What of the above an event is, or null. */
+export function tradeMoment(event: SimEvent): keyof typeof TRADE_MOMENTS | null {
+  switch (event.kind) {
+    case "requestForetold": return event.turn ? "early" : null;
+    case "requestAsked": return event.turn ? "asked" : null;
+    case "requestAnswered": return event.turn && !event.taken ? "declined" : null;
+    case "requestKept": return event.turn ? "kept" : null;
+    case "requestBroken": return event.turn ? "broken" : null;
+    case "routeTraded": return event.sold.length > 0 ? "route" : null;
+    case "routeArrived": return event.route === "river" ? "boat" : null;
+    default: return null;
+  }
+}
+
 export interface LetterMoment {
   readonly moment: string;
   /** "turn": asked in the moment the year turns. "day": asked once a game day. */

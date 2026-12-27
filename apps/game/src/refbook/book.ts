@@ -124,6 +124,8 @@ function knotFigure(content: ContentDb, knot: KnotDef): BookFigure {
       return figure(labelKey, "book.val.knot.stage", { years: { key: "council.span.years", count: condition.years } });
     case "monument_complete":
       return figure(labelKey, "book.val.knot.monument");
+    case "routes_traded":
+      return figure(labelKey, "book.val.knot.roads", { count: condition.routes, months: months(condition.months) });
   }
 }
 
