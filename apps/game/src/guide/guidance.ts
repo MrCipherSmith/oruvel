@@ -35,10 +35,11 @@ import { tierHold } from "../loop/tierHold";
 import { livedHomes } from "../loop/townStores";
 import { isFreeStep, nearestRings, wareToEarn, type Earning } from "./earnings";
 import { hallWithoutHands } from "./idleHall";
+import { OTHER_BANK_FROM_PEOPLE, otherBank, type OtherBank } from "./otherBank";
 import { shrineStep } from "./shrineStep";
 import { tradeSteps, wordStep } from "./tradeSteps";
 import { worksSteps } from "./worksSteps";
-import { HALL_FROM_PEOPLE, fieldFacts, sownTooLate } from "./townSteps";
+import { HALL_FROM_PEOPLE, fieldFacts, sownTooLate, type FieldFacts } from "./townSteps";
 import { visitorsSample, type KitPicture } from "./visitors";
 import { createWaiting, stepWaitsForRings, type WaitingMemory } from "./waiting";
 
@@ -385,6 +386,14 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     for (let t = 0; t < width * height && !byPlain; t++) byPlain = (layers.road[t] ?? 0) !== 0 && wellCouldReach(t % width, Math.floor(t / width), 1, 1);
     return byPlain;
   };
+  /** The word about the other bank, asked for while fields are missing: anew when something was built or cleared, or when another number is missing. */
+  let bank: { readonly more: number; readonly found: OtherBank | null } | null = null;
+  const bankFor = ({ have, need }: FieldFacts): OtherBank | null => {
+    const more = need - have;
+    if (more <= 0 || view.city().population < OTHER_BANK_FROM_PEOPLE) return null;
+    if (bank?.more !== more) bank = { more, found: otherBank(view, content, mission, floodOutlook, more) };
+    return bank.found;
+  };
   /** What presses while a month of famine or thirst is counted: hunger first. */
   const pressing = (): { lack?: { step: string; key: TextKey; params?: TextParams } } => {
     const { famineMonths, thirstMonths } = view.trouble;
@@ -420,13 +429,17 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     }
     return rings;
   };
+  const ownFields = (nowMs: number): Pick<NonNullable<GuideFacts["own"]>, "fields" | "otherBank"> => {
+    const fields = fieldFacts(town(nowMs), view.city().population, goalPeople);
+    return { fields, otherBank: bankFor(fields) };
+  };
   // Once the mission is won the guide goes: it leads to goals, and there are none left.
   const guide = (nowMs: number): GuideSample | null =>
     hasGuide && view.mission.status === "playing"
       ? doneFold.fold(missionGuide({
           town: town(nowMs), lotReach, wellReach, harvestMonth, moveHint: !viewWasMoved, groundwaterNear: content.flood.groundwaterDistance,
           plotReach, roadByPlain: roadByPlain(nowMs), ...pressing(),
-          ...(ownWay ? { own: { content, fields: fieldFacts(town(nowMs), view.city().population, goalPeople), tooLate: sownTooLate(view, content), idleHall: hallWithoutHands(view, content), founders: foundersWaiting(), ...ringsFacts(nowMs), shrine: shrineStep(view, content, mission), works: worksSteps(view, content, mission, town(nowMs)), trade: tradeSteps(view, content, mission, town(nowMs)), word: wordStep(view, mission) } } : {}),
+          ...(ownWay ? { own: { content, ...ownFields(nowMs), tooLate: sownTooLate(view, content), idleHall: hallWithoutHands(view, content), founders: foundersWaiting(), ...ringsFacts(nowMs), shrine: shrineStep(view, content, mission), works: worksSteps(view, content, mission, town(nowMs)), trade: tradeSteps(view, content, mission, town(nowMs)), word: wordStep(view, mission) } } : {}),
           ...(view.flood.active ? { plotsOnSureGround: surePlots(nowMs) } : {}),
           ...(postAsked(town(nowMs), content.risk.markerAt) ? { fire: { risk: town(nowMs).fireRiskTop, cap: content.risk.eventAt } } : {}),
           ...(view.mission.councilGrainWaiting > 0 && content.goods[view.mission.councilGrainGood] !== undefined
@@ -511,6 +524,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       // A placement or a clearing changes the guide's steps at once.
       if (events.some((event) => event.kind === "buildingAdded" || event.kind === "buildingRemoved" || event.kind === "roadsChanged")) {
         facts = null;
+        bank = null;
         waiting.acted();
         byPlainAtMs = Number.NEGATIVE_INFINITY;
       }

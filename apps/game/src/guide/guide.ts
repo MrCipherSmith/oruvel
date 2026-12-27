@@ -33,6 +33,7 @@ import type { ContentDb, TextKey } from "@rc/content";
 
 import type { Earning } from "./earnings";
 import type { IdleHall } from "./idleHall";
+import type { OtherBank } from "./otherBank";
 import type { ShrineStep } from "./shrineStep";
 import type { TradeStep } from "./tradeSteps";
 import type { WorksStep } from "./worksSteps";
@@ -124,6 +125,8 @@ export interface GuideFacts {
     readonly content: ContentDb; readonly fields: FieldFacts;
     /** A plot made now is cut only next year (`sownTooLate`). */
     readonly tooLate?: boolean;
+    /** The fields that are missing should lie across the river: the step of the plot then asks for a footbridge (`otherBank`). */
+    readonly otherBank?: OtherBank | null;
     /** The tax hall stands idle for want of people: the step of the purse is then open again and asks for more homes. */
     readonly idleHall?: IdleHall | null;
     /** The nearest rings (earnings.ts). A hall without a reckoner makes the step of the purse the current one. */
@@ -214,6 +217,11 @@ function steps(facts: GuideFacts): StepLine[] {
     // With plots, but none where the flood surely comes, the step is open again and says why.
     town.plots > 0 && facts.plotsOnSureGround === 0
       ? { id: "plot", nameKey: "guide.step.plot.name", done: false, lineKey: "guide.step.plot.high", lineParams: { count: town.plots, reach: span("tiles", facts.plotReach ?? 0) }, category: "water_food" }
+      : facts.own?.otherBank != null && town.plots > 0 && facts.own.fields.have < facts.own.fields.need
+        ? {
+            id: "plot", nameKey: "guide.step.plot.name", done: false, category: "roads", lineKey: "guide.step.plot.otherBank",
+            lineParams: { feeds: facts.own.fields.feeds, here: facts.own.fields.people, more: facts.own.fields.need - facts.own.fields.have, left: facts.own.otherBank.left },
+          }
       : facts.own !== undefined && town.plots > 0
         ? {
             id: "plot", nameKey: "guide.step.plot.name", done: facts.own.fields.have >= facts.own.fields.need, category: "water_food",

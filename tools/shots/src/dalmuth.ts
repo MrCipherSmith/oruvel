@@ -5,7 +5,8 @@
 //   2. a town that trades, a boat at its dock: the panels of the rest and the dock, and the ground around them
 //   3. the pages of trade, requests and the crown, with the knot of trade routes, in both languages; the Valley Map
 //   4. a town with a footbridge and the shrine of Dovar: both seen and pressed, the bridge's card in the build bar with the narrow places marked
-//   5. the day the mission is won
+//   5. the guide's word about the other bank (D_bridge_hint) in a town short of bread, and the bridge's card behind its button
+//   6. the day the mission is won
 //
 // The rules of these pages are walked by `--valley` in a trial town; here it is asked that the mission itself shows them. In a
 // full window, an upright phone and a low one. Pictures in `shots-out/`: dalmuth-*.png. It returns the list of problems.
@@ -207,7 +208,22 @@ export async function runDalmuthWalk(): Promise<string[]> {
       await atSizes(`keepers-${language.toLowerCase()}`, "keeper-great-dovar");
     }
 
-    // ---- 5. The victory ----
+    // ---- 5. The word about the other bank ----
+    for (const [language, word] of [["RU", "мосток"], ["EN", "footbridge"]] as const) {
+      await open("dalmuth-trade", language);
+      await stop();
+      if (await ask<boolean>(there("guide-restore"))) await page.locator(id("guide-restore")).click({ timeout: 10_000 });
+      await sleep(700);
+      const said = await textOf("guide");
+      console.log(`  the guide ${language}: "${said}"`);
+      if (!said.toLowerCase().includes(word)) { fail(`the guide does not speak of the other bank in ${language}`); continue; }
+      await atSizes(`guide-bank-${language.toLowerCase()}`, "guide");
+      await page.locator(id("guide-open")).click({ timeout: 10_000 });
+      await waitFor(`document.querySelector('[data-item="road_footbridge"], [data-testid*="road_footbridge"]') !== null`, "the guide's button does not lead to the bridge", 10_000);
+      await shoot(`guide-bank-open-${language.toLowerCase()}-1280x800`);
+    }
+
+    // ---- 6. The victory ----
     await open("dalmuth-won");
     if (await waitFor(there("victory-card"), "no victory card was shown", 60_000)) {
       console.log(`  the victory: "${await textOf("victory-card")}"`);

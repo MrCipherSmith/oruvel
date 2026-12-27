@@ -573,3 +573,5 @@ This repository starts from one commit, so the earlier steps are listed here onc
   again (`D_mission_4_again`): 14 of 20 towns win, as before. The walk `pnpm shot --dalmuth` shows the bridge and the page of the Keepers. Left for the mission: the bundle for the road, recordings, a person who plays it.
 - The settler learned the footbridge, Dovar's shrines and both feasts, asked for by the owner, and played Dalmuth nine ways in 180 runs (`D_dalmuth_new_ways`, `pnpm --filter @rc/settler dalmuth-ways`). The bridge lets 19 of 20 towns win instead
   of 14; Dovar changes little; great feasts cost victories. Nothing in the game was changed.
+- The guide tells a grown town of Dalmuth that lacks bread and good ground by its roads to lay a footbridge and sow on the other bank (`D_bridge_hint`), chosen by the owner after the measuring. Words only, no rule and no number changed.
+  `pnpm shot --dalmuth` shows it in both languages.

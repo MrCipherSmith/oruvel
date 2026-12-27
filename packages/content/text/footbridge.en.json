@@ -1,6 +1,7 @@
 {
   "road.road_footbridge.name": "Footbridge",
   "road.road_footbridge.purpose": "Carries a path over a narrow river",
+  "guide.step.plot.otherBank": "The harvest will feed {feeds}. Living here or on the way: {here}. You need {more} more plots of 4×4, and good ground by your paths has room for {left}. Lay a footbridge over a narrow part of the river: the other bank has plenty of good ground.",
   "reject.bridge.tooWide": "The river is too wide for a footbridge here. Look for a narrower place.",
   "reject.bridge.noBanks": "A footbridge runs from bank to bank: it needs firm ground without buildings at both ends.",
   "reject.bridge.notStraight": "A footbridge only runs straight. Draw it across the river.",
