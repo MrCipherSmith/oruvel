@@ -1106,7 +1106,7 @@ The four shrines share one recipe with an emblem mast variant, and so do the fou
 
 | Id | English | Russian | Size | Workers | Cost | M | Rule |
 |---|---|---|---|---|---|---|---|
-| `works_lodge` | Works lodge | Дом работ | 4x3 | 18 | 160 | 3 | 3 work crews; trades Earth, Lift, Finish; takes seasonal hands first (7.8) |
+| `works_lodge` | Works lodge | Дом артелей | 4x3 | 18 | 160 | 3 | 3 work crews; trades Earth, Lift, Finish; takes seasonal hands first (7.8) |
 
 **Beautification (6)**
 
