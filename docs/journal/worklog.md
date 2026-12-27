@@ -542,3 +542,5 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - Both were made easier, approved by the owner (`D_hall_after_baskets`, `D_stair_gets_its_bricks`): the hall waits for the first baskets or 100 residents; mission 3 asks for 800; the stair gets its bricks before
   other work and from any yard, and its panel names what they wait for. The early builder of mission 2 now wins 10 to 18 of 20, the attentive player of mission 3 all 12. A beginner still finishes the stair late.
 - The easier missions 2 and 3 are merged (pull request 75) after a green full check. Mission 4 stays out of `main` until the owner says otherwise.
+- A hint for mission 3, asked for by the owner (`D_hands_for_the_stair`): the stair's panel, the guide and the page of the goals say when the crews go without hands and which work to move above which. Words only. A beginner
+  who follows it finishes the stair in 9 of 9 towns, where 3 had; the knot *Heard* is what such a town lacks next.

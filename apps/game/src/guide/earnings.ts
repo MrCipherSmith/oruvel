@@ -133,7 +133,8 @@ export function nearestRings(view: SimView, content: ContentDb): Earning | null 
     const { sectors } = view.labour();
     const own = idle.kind.sector;
     const rank = sectors.findIndex((row) => row.sector === own);
-    const above = sectors.filter((row, at) => at < rank && row.employed > 0 && content.buildings.every((kind) => kind.plot === null || kind.sector !== row.sector));
+    // Nor are the crews of a great work: the guide itself asks to put them above the camps and the workshops (D_hands_for_the_stair).
+    const above = sectors.filter((row, at) => at < rank && row.employed > 0 && content.buildings.every((kind) => (kind.plot === null && kind.role !== "lodge") || kind.sector !== row.sector));
     // The order the player made is worth a word at once: something stands above it that every new town has below it.
     const raise = (over: number): Earning => ({ id: "hands", key: "earn.hands", params: { ...named(idle), over: { key: content.labour.sectors[over]?.nameKey ?? "" } }, page: "hands", slot: idle.slot });
     const { vacancy } = view.city();

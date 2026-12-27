@@ -1391,3 +1391,18 @@
   - **What stays hard.** The beginner now gets the bricks in every town looked at, but finishes the stair late: in 18 years 3 of 12 won, 3 were lost and 6 were still building. That player never gives the crews a place among the trades, so for half of each year one crew works of three. This is not changed.
   - **The golden replay of mission 3** keeps its 328 commands. Its hashes changed by the goal alone: with 900 in the mission all 16 checkpoints and the end are the old ones (`tests/replays/README.md`).
   - **Not verified.** No person has played either change; no real phone.
+- **D_hands_for_the_stair** (2026-12-27), asked for by the owner: mission 3 tells the player to move the great works up in the order of work. It follows `D_stair_gets_its_bricks`, after which a beginner had the bricks and still finished the stair late. Words only: no rule, no number, no save version changed.
+  - **Why.** "Monument works" stands last in the order of a new town. A lodge then has hands for one crew of three for half of each year. Nothing said so: the panel counted the crews and called nothing wrong.
+  - **What is said, and where.** "The crews are short of hands, and the work goes slowly. On the page Hands put Monument works above Raw materials." The stair's panel leads to the page; the guide's step, the page of the goals and the Almanac say the same.
+  - **When.** A stage waits for labour, a lodge lacks hands for a crew of its own, and raw materials or workshops stand above it and have hands. Food and safety are never stepped over. It goes when the order is changed, and it is not said of a paused site or while material is what is missing.
+  - **No two voices.** The way to rings (`earnings.ts`) could ask to put raw materials above the great works again, for the deeds of blocks and bricks. It leaves the crews where they are now.
+  - **Measured** with the beginner of `D_stair_gets_its_bricks`, 18 years, on the nine seeds of twelve on which that town lives long enough to build:
+
+    | | Stair complete | Median year of it | Won |
+    |---|---|---|---|
+    | as before | 3 of 9 | 14.3 | 3 of 9 |
+    | who does what the new line says | 9 of 9 | 12.5 | 4 of 9 |
+
+    In every town the line came once and was not needed again.
+  - **What stays.** The stair is no longer what stops this player. In the town looked at, the third knot of Memory was missing: *Heard*, which asks for the cords of both Keepers. It has hints of its own (`D_keepers_page`), which this player does not read.
+  - **Not verified.** No person has played it.

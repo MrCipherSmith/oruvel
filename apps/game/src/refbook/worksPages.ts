@@ -95,7 +95,7 @@ export function worksPages({ content, mission, kinds, pictureOf, pictureOfGood }
     river,
     buildings: [{
       id: "buildings.works", titleKey: "book.works", picture: pictureOf(lodge),
-      lines: [line("book.works.1"), line("book.works.2"), line("book.works.3"), line("book.works.4", { extra: works.seasonalCrews })],
+      lines: [line("book.works.1"), line("book.works.2"), line("book.works.3"), line("book.works.4", { extra: works.seasonalCrews }), line("book.works.5")],
       figures: [
         ...sites.flatMap((site) => (site.monument?.stages ?? []).map((stage, i): BookFigure => ({
           labelKey: "book.fig.stage", labelParams: { number: i + 1, trade: { key: `works.trade.${TRADES[TRADES.indexOf(stage.trade)] ?? "earth"}` } },

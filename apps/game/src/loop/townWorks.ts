@@ -13,7 +13,7 @@ export interface TownWorks {
   silt(slot: number): GatheringSample | undefined;
   lodge(slot: number): LodgeSample | undefined;
   site(slot: number): SiteSample | undefined;
-  /** Why a site stands still, with the way to what mends it; null while it goes on. */
+  /** Why a site stands still or is slow, with the way to what mends it; null while it goes on. */
   hold(slot: number): ReasonLine | null;
 }
 
@@ -41,10 +41,37 @@ function makerIdle(view: SimView, content: ContentDb, good: number): ReasonLine 
   return maker === undefined ? null : { key: "works.hold.noMaker", params: { good: nameOf(good), building: { key: maker.nameKey } } };
 }
 
-/** Why the site in a slot stands still, in words. The Herald, the page of knots and the panel say the same. */
+/** The kinds of work that may wait for a site, highest first: neither bread nor safety is ever stepped over. */
+const MAY_WAIT: readonly string[] = ["raw_materials", "workshops"];
+
+/**
+ * That the crews lack hands because their work stands below another that may wait, and what to move (D_hands_for_the_stair); null where the
+ * order of work would not help. It is said also while one crew works: a stair built by one crew of three takes three times as long.
+ */
+export function crewsShort(view: SimView, content: ContentDb, site: SiteAnswer): ReasonLine | null {
+  const { hold } = site;
+  if (site.complete || site.paused || (hold === null ? site.behind !== "labour" : hold !== "noHands" && hold !== "atFields")) return null;
+  const { buildings, works } = view;
+  const { open, sectors } = view.labour();
+  if (!open) return null;
+  for (let slot = 0; slot < buildings.slots; slot++) {
+    const lodge = buildings.alive[slot] === 1 ? works.lodge(slot) : null;
+    if (lodge === null || buildings.switchedOff(slot) !== null || lodge.crews.every((crew) => crew.seasonal || crew.ready)) continue;
+    const own = content.buildings[buildings.kind[slot] ?? -1]?.sector;
+    const rank = sectors.findIndex((row) => row.sector === own);
+    const over = sectors.find((row, at) => at < rank && row.employed > 0 && MAY_WAIT.includes(content.labour.sectors[row.sector]?.id ?? ""));
+    if (own === undefined || over === undefined) continue;
+    const nameOf = (sector: number): { key: TextKey } => ({ key: content.labour.sectors[sector]?.nameKey ?? "" });
+    return { key: "works.hold.crewsShort", params: { sector: nameOf(own), over: nameOf(over.sector) }, showMe: { page: "hands" } };
+  }
+  return null;
+}
+
+/** Why the site in a slot stands still or goes on with too few hands, in words. The Herald, the page of knots and the panel say the same. */
 export function siteHoldLine(view: SimView, content: ContentDb, site: SiteAnswer): ReasonLine | null {
   const { hold } = site;
-  if (hold === null) return null;
+  const short = crewsShort(view, content, site);
+  if (short !== null || hold === null) return short;
   const good = content.goods[site.waitsFor]?.nameKey;
   const line = { key: `works.hold.${hold}`, ...(good === undefined ? {} : { params: { good: { key: good } } }) };
   if (hold === "noMaterial") return makerIdle(view, content, site.waitsFor) ?? line;
