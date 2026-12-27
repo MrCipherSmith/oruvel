@@ -6,13 +6,13 @@ import { shrineStep } from "../../apps/game/src/guide/shrineStep";
 import { createKeeperCards } from "../../apps/game/src/herald/keeperCards";
 import type { HeraldMessage } from "../../apps/game/src/herald/herald";
 import { createKeepersReader } from "../../apps/game/src/loop/townKeepers";
-import { handsWarning, keepersHere } from "../../apps/game/src/refbook/keeperFacts";
+import { feastState, handsWarning, keepersHere } from "../../apps/game/src/refbook/keeperFacts";
 import { loadTownSheet, textCatalogues } from "../../packages/content/src/index";
 import { keeperTexts } from "../../packages/content/src/keepersSet";
 import type { SimView, TreasuryAnswer } from "../../packages/sim-core/src/index";
-import { placeBuilding, slotAt } from "./dsl";
+import { placeBuilding, placeRoad, slotAt } from "./dsl";
 import { KESTI, SHRINE, UMMELU, changed, keepers, kept, keptTown, months, setNumber, setStock } from "./keeper-town";
-import { content2 } from "./purse-town";
+import { content2, fillGranary } from "./purse-town";
 import { MONTHS, TICKS_PER_MONTH, goodIndex, monthStart } from "./town";
 import type { Town } from "./town";
 
@@ -20,13 +20,14 @@ const least = kept.keepers?.offering.least ?? 0;
 const words = (["ru", "en"] as const).map((language): Readonly<Record<string, string>> => ({ ...textCatalogues[language], ...keeperTexts[language] }));
 const hasWords = (key: string): void => { for (const catalogue of words) expect(catalogue[key], key).toBeTruthy(); };
 
-/** What Ummelu finds on her day: visits and offering, her cords, and how often she has asked before. */
-interface Year { readonly tended?: boolean; readonly offered?: boolean; readonly bond?: number; readonly asked?: number }
-const withYear = (town: Town, { tended = false, offered = false, bond = 2, asked = 0 }: Year): Town => changed(town, (doc) => {
+/** What Ummelu finds on her day: visits, offering and feast, her cords, and how often she has asked before. */
+interface Year { readonly tended?: boolean; readonly offered?: boolean; readonly feasted?: boolean; readonly bond?: number; readonly asked?: number }
+const withYear = (town: Town, { tended = false, offered = false, feasted = false, bond = 2, asked = 0 }: Year): Town => changed(town, (doc) => {
   const saved = doc.systems.keepers;
   setNumber(saved, "served", tended ? 100_000 : 0, UMMELU);
   setNumber(saved, "all", 100_000, UMMELU);
   setNumber(saved, "bond", bond, UMMELU);
+  setNumber(saved, "feasted", feasted ? 1 : 0, UMMELU);
   setNumber(saved, "asked", asked, UMMELU);
   setStock(doc, slotAt(town.view, ...SHRINE.ummelu), goodIndex("baskets"), offered ? least : 0);
 });
@@ -77,6 +78,12 @@ describe("the day of a Keeper", () => {
   it("is never said to have had an offering that was not there", () => {
     expect(told(dayEve, { tended: true, asked: 1 }, "reckoningHeld").adviceKey).toBe("herald.keeper.why.tended");
     expect(told(dayEve, { offered: true, asked: 1 }, "reckoningHeld").adviceKey).toBe("herald.keeper.why.offered");
+    // A feast and visits tie a cord as well, and the words of a tied cord name baskets and lentils: these are others.
+    for (const [bond, said] of [[2, "tied"], [0, "speaks"]] as const) {
+      expect(told(dayEve, { tended: true, feasted: true, bond, asked: 1 }, "reckoningHeld")).toMatchObject({ textKey: `herald.keeper.ummelu.${said}.feast`, adviceKey: "herald.keeper.why.tended.feast" });
+      expect(told(dayEve, { offered: true, feasted: true, bond, asked: 1 }, "reckoningHeld").textKey).toBe(`herald.keeper.ummelu.${said}`);
+      for (const { id } of kept.keepers?.keepers ?? []) hasWords(`herald.keeper.${id}.${said}.feast`);
+    }
   });
 });
 
@@ -97,12 +104,29 @@ describe("the notice a month before", () => {
   });
 });
 
+describe("the procession", () => {
+  it("is a card with its place when it sets out, a quiet line when it has come, and a card when its road was cut", () => {
+    const cards = cardsOf(dayEve);
+    const [setsOut] = cards.events({ kind: "feastSetOut", tick: 0, keeper: UMMELU, id: -1 });
+    const [reached] = cards.events({ kind: "feastHeld", tick: 0, keeper: KESTI, reached: true, tile: 5 });
+    const [cut] = cards.events({ kind: "feastHeld", tick: 0, keeper: KESTI, reached: false, tile: -1 });
+    expect(setsOut).toMatchObject({ topic: "keeper.feast.ummelu", textKey: "herald.keeper.ummelu.feast.out" });
+    expect(reached).toMatchObject({ quiet: true, textKey: "herald.keeper.feast.held", place: { x: 5, y: 0 } });
+    expect(cut).toMatchObject({ textKey: "herald.keeper.feast.cut", adviceKey: "herald.keeper.feast.counts" });
+    expect([setsOut?.quiet, cut?.quiet, cut?.place]).toEqual([undefined, undefined, undefined]);
+    for (const { id } of kept.keepers?.keepers ?? []) hasWords(`herald.keeper.${id}.feast.out`);
+    for (const message of [reached, cut]) for (const key of [message?.textKey, message?.adviceKey]) if (key !== undefined) hasWords(key);
+  });
+});
+
 describe("the page", () => {
   const pageOf = (town: Town) => createKeepersReader(town.view, kept, null, () => null)();
   it.each([
     [{ bond: 2 }, "loosen", "loosen"], [{ bond: 1 }, "loosen", "silences"], [{ bond: 0 }, "hold", "silent.none"],
     [{ tended: true, bond: 2 }, "hold", "hold"], [{ tended: true, bond: 0 }, "hold", "silent.single"],
     [{ tended: true, offered: true, bond: 0 }, "tie", "speaks"], [{ tended: true, offered: true, bond: 2 }, "tie", "tie"], [{ tended: true, offered: true, bond: 5 }, "hold", "full"],
+    [{ tended: true, feasted: true, bond: 2 }, "tie", "tie"], [{ feasted: true, bond: 1 }, "hold", "hold"], [{ tended: true, offered: true, feasted: true, bond: 2 }, "tie", "tie.all"],
+    [{ tended: true, offered: true, feasted: true, bond: 0 }, "tie", "speaks.all"], [{ tended: true, offered: true, feasted: true, bond: 5 }, "hold", "full.all"],
   ] as const)("says beforehand what the day will do: %o", (year, kind, said) => {
     const town = withYear(dayEve, year);
     const row = pageOf(town)?.keepers[UMMELU];
@@ -110,7 +134,7 @@ describe("the page", () => {
     expect(row?.outcome).toMatchObject({ kind, line: { key: `council.keepers.outcome.${said}` } });
     expect(row).toMatchObject({ bond: core?.bond, daysLeft: core?.next?.daysLeft, tended: { yes: core?.next?.tended }, offered: { yes: core?.next?.offered, held: core?.offering.held, amount: core?.offering.amount } });
     expect(row?.silent === null).toBe(year.bond > 0);
-    const lines = [row?.day, row?.outcome?.line, row?.last, row?.silent, row?.warning, row?.tended?.hold, row?.tended?.when, row?.offered?.state, ...(row?.boons.flatMap((boon) => boon.lines) ?? [])];
+    const lines = [row?.day, row?.outcome?.line, row?.last, row?.silent, row?.warning, row?.tended?.hold, row?.tended?.when, row?.offered?.state, row?.feasted?.state, ...(row?.boons.flatMap((boon) => boon.lines) ?? [])];
     for (const line of lines) if (line != null) hasWords(line.key);
     // What it foretells is what comes.
     town.run(town.view.tick + 1);
@@ -129,8 +153,38 @@ describe("the page", () => {
     for (const here of keepersHere(dayEve.view, kept)) expect(handsWarning(dayEve.view, kept, here)).toBeNull();
   });
 
-  it("promises no feast: nobody can hold one yet", () => {
-    for (const texts of Object.values(keeperTexts)) for (const [key, text] of Object.entries(texts)) expect(text, key).not.toMatch(/feast|праздн|пир(?:а|у|ом|е|ы)?(?![а-яё])/i);
+  it("offers a feast only when the core would take the order, and leads nobody without rings to one", () => {
+    const feastOf = (town: Town) => pageOf(town)?.keepers[UMMELU]?.feasted;
+    const price = keepers(dayEve)[UMMELU]?.feast;
+    const linked = changed(dayEve, (doc) => { doc.city.funds = 1000; });
+    fillGranary(linked);
+    expect(linked.order(placeRoad("road_dirt", [33, 7], [34, 7], [34, 9], [39, 9]))).toEqual([]);
+    for (const [funds, can] of [[price?.rings ?? 0, true], [(price?.rings ?? 0) - 1, false], [-20, false]] as const) {
+      const town = changed(linked, (doc) => { doc.city.funds = funds; });
+      expect(town.view.mission.canHoldFeast("ummelu") === null).toBe(can);
+      expect(feastOf(town)).toMatchObject({ can, rings: price?.rings, food: price?.food });
+      if (!can) expect(feastOf(town)).toMatchObject({ can: false, warn: true, state: { key: "council.keepers.feast.funds" } });
+    }
+  });
+
+  it("has words for a feast in each of its stages", () => {
+    const row = keepers(dayEve)[UMMELU];
+    const here = keepersHere(dayEve.view, kept)[UMMELU];
+    if (row === undefined || here === undefined) throw new Error("no Ummelu");
+    const { prepDays } = kept.keepers?.feast ?? { prepDays: 0 };
+    const today = (row.next?.day ?? 0) - (row.next?.daysLeft ?? 0);
+    const said = (feast: Partial<typeof row.feast>): string | undefined => {
+      const line = feastState(dayEve.view, kept, { ...here, answer: { ...row, feast: { ...row.feast, refused: null, ...feast } } })?.line;
+      if (line !== undefined) hasWords(line.key);
+      return line?.key.replace("council.keepers.feast.", "");
+    };
+    expect([5, 0, -1].map((left) => said({ lastDay: today + left }))).toEqual(["left", "today", "late"]);
+    expect([3, 0].map((left) => said({ stage: "preparing", day: today + left, lastDay: today + left - prepDays }))).toEqual(["preparing", "preparing.soon"]);
+    expect(said({ stage: "preparing", day: today + 3, lastDay: today + 2 - prepDays })).toBe("preparing.late");
+    expect((["walking", "standing"] as const).map((stage) => said({ stage, walker: 1 }))).toEqual(["walking", "standing"]);
+    expect(said({ stage: "homeward", held: true })).toBe("held");
+    for (const [refused, tail] of [["reject.feast.running", "running"], ["reject.funds.short", "funds"], ["reject.feast.food", "food"], ["reject.feast.noShrine", "noShrine"], ["reject.feast.noPlace", "noPlace.water"], ["reject.feast.noRoute", "noRoute.water"]] as const) expect(said({ refused })).toBe(tail);
+    for (const why of ["noPlace", "noRoute"]) hasWords(`council.keepers.feast.${why}.building`);
   });
 });
 

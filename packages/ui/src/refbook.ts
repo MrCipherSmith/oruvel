@@ -114,7 +114,7 @@ export const TOWN_BOOK_TOPICS = {
   guests: "treasury.guests",
 } as const;
 /** And that of a town with Keepers (D_keepers_page). */
-export const KEEPER_BOOK_TOPICS = { keepers: "keepers.rule" } as const;
+export const KEEPER_BOOK_TOPICS = { keepers: "keepers.rule", feasts: "keepers.feasts" } as const;
 const ALL_TOPICS = { ...BOOK_TOPICS, ...TOWN_BOOK_TOPICS, ...KEEPER_BOOK_TOPICS };
 export type BookTopic = keyof typeof ALL_TOPICS;
 export const isBookTopic = (value: string): value is BookTopic => Object.hasOwn(ALL_TOPICS, value);
@@ -147,7 +147,7 @@ export function heraldBookTopic(topic: string): BookTopic | null {
     case "council":
       return tail === "grain" ? "food" : tail.startsWith("question") ? "question" : "treasury";
     case "keeper":
-      return tail.startsWith("hands") ? "sectors" : "keepers";
+      return tail.startsWith("hands") ? "sectors" : tail.startsWith("feast") ? "feasts" : "keepers";
     case "caravan":
       return "caravan";
     case "guests":
@@ -186,6 +186,8 @@ export function heraldPage(topic: string): CouncilPage | null {
   if (topic === "care.health" || topic === "care.sick" || topic === "care.worn" || topic === "care.unhappy" || topic === "left.sick" || topic === "left.unhappy") return "care";
   if (topic === "storesEmpty") return "stores";
   // The fields take the hands of the shrines: the order of work is on the page of hands (D_keepers_page).
+  // A procession is something to look at: its line leads to where it goes and not to the page it was ordered on (D_keepers_feast).
+  if (topic.startsWith("keeper.feast.")) return null;
   if (topic.startsWith("keeper.")) return topic.split(".")[1] === "hands" ? "hands" : "keepers";
   if (topic.startsWith("families.")) return ["offer", "began", "first", "name", "grown"].includes(topic.slice("families.".length)) ? "overview" : null;
   if (!topic.startsWith("own.")) return null;

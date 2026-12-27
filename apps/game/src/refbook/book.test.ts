@@ -50,6 +50,8 @@ const plainDigits = (text: string): string => text.replace(/(?<=\d)[\u202F\u00A0
 const ROUNDS = ["water_carrier", "healer", "mender", "reckoner"];
 /** Those who come with the third. */
 const GREAT_WORKS = ["tutor", "musician", "shrine_keeper", "work_crew"];
+/** And who goes to a feast of the Keepers: in the book on the page of feasts (D_keepers_feast). */
+const FEAST = "feast_goers";
 
 describe("the Almanac's pages", () => {
   const book = bookOf();
@@ -128,7 +130,7 @@ describe("the Almanac's pages", () => {
     const asked = new Set<string>();
     // Pictures for the shop of a visiting caravan or the window of guests alone; its leader is in the book where the content knows them,
     // and so are those of the second and the third mission (below).
-    const elsewhere = ["drover_face", "pack_donkey", "naveth_carter_face", "soku_carter_face", "ilmeshta_face", "dorruvan_face", "berrolum_face", ...["drover", "naveth_carter", "soku_carter", "ilmeshta", "dorruvan", "berrolum", ...ROUNDS, ...GREAT_WORKS].filter((id) => !content.walkers.kinds.some((one) => one.id === id))];
+    const elsewhere = ["drover_face", "pack_donkey", "naveth_carter_face", "soku_carter_face", "ilmeshta_face", "dorruvan_face", "berrolum_face", ...["drover", "naveth_carter", "soku_carter", "ilmeshta", "dorruvan", "berrolum", ...ROUNDS, ...GREAT_WORKS, FEAST].filter((id) => !content.walkers.kinds.some((one) => one.id === id))];
     const drawn = Object.keys(loadPortraits().portraits).filter((id) => !elsewhere.includes(id));
     const all = entries(buildBook({ content, mission, keys, terms: callersOf(["drover", "soku_carter"]), picture: (category, id) => {
       if (category === "people") asked.add(id);

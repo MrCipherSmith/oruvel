@@ -36,6 +36,20 @@ export interface KeeperOfferedSample {
   readonly warn: boolean;
 }
 
+/** The third: was there a feast (D_keepers_feast)? Paid at once, so the price stands beside the button. */
+export interface KeeperFeastedSample {
+  readonly yes: boolean;
+  readonly rings: number;
+  readonly food: number;
+  /** True while one can be ordered. */
+  readonly can: boolean;
+  /** By when it has to be ordered, how far it is, or why there can be none now. `warn`: something stands in its way. */
+  readonly state: ReasonLine;
+  readonly warn: boolean;
+  /** What the last feast of the town still does to the mood; null when that is over. */
+  readonly mood: ReasonLine | null;
+}
+
 /** What so many cords bring. */
 export interface KeeperBoonSample {
   readonly cords: number;
@@ -58,6 +72,7 @@ export interface KeeperSample {
   /** Null, like `outcome`, while it asks nothing. */
   readonly tended: KeeperTendedSample | null;
   readonly offered: KeeperOfferedSample | null;
+  readonly feasted: KeeperFeastedSample | null;
   readonly outcome: { readonly kind: KeeperOutcome; readonly line: ReasonLine } | null;
   /** What was answered the last time; null before there was one. */
   readonly last: ReasonLine | null;

@@ -64,6 +64,7 @@ import {
   POLICY_REFUSE, accessTileOf, isWorking, kindOf, policyOf, roomFor, staffOf, workersNeededBy,
 } from "../city/rules";
 import { BOOK_CLEARED, BOOK_USED, enter } from "../goods/book";
+import { feastReached } from "../keepers/feast";
 import { shrineRoom } from "../keepers/offering";
 import {
   findSource, findTaker, goodToBuy, homeDoor, lastSearchFlooded, lastSearchTile, loadCarter, shopRoom, workshopRoom,
@@ -77,7 +78,7 @@ import { menderPasses } from "../risk/wear";
 import { crewArrives } from "../works/crews";
 import { patrolIntervalWith, roundsOut, sendingInterval } from "./round";
 import {
-  WALKER_BUY, WALKER_BUY_BACK, WALKER_CART, WALKER_CART_BACK, WALKER_CREW, WALKER_FETCH, WALKER_HAUL, WALKER_LEAVE, WALKER_MIGRATE, WALKER_PART, WALKER_PATROL,
+  WALKER_BUY, WALKER_BUY_BACK, WALKER_CART, WALKER_CART_BACK, WALKER_CREW, WALKER_FEAST, WALKER_FETCH, WALKER_HAUL, WALKER_LEAVE, WALKER_MIGRATE, WALKER_PART, WALKER_PATROL,
   WALKER_RETURN, WALKER_STAND, WALKER_VISIT, WALKER_WORK, sendOnRoute,
 } from "./tasks";
 
@@ -568,8 +569,11 @@ function arrive(ctx: SimContext, i: number): void {
       // Its block has no site to go to: it is taken like any other load.
       if (!crewArrives(ctx, i)) carryOn(ctx, i);
       return;
+    case WALKER_FEAST:
+      feastReached(ctx, i, true);
+      return;
     default:
-      // A crew or a patrol walker is home; a leaving family or caravan is off the map.
+      // A crew, a procession or a patrol walker is home; a leaving family or caravan is off the map.
       despawnWalker(ctx, i);
   }
 }
@@ -620,6 +624,10 @@ function routeFailed(ctx: SimContext, i: number, status: number, goal: number): 
       despawnWalker(ctx, i);
       return;
     }
+    case WALKER_FEAST:
+      // It was paid for: the feast is held where the way ends.
+      feastReached(ctx, i, false);
+      return;
     default:
       despawnWalker(ctx, i);
   }

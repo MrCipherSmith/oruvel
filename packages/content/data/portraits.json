@@ -17,6 +17,7 @@
     "tutor": { "turn": -20, "lift": 12, "people": [{ "kind": "tutor", "member": 0, "pose": "stand", "right": -14 }, { "kind": "tutor", "member": 1, "pose": "stand", "right": 34, "ahead": 10 }] },
     "musician": { "turn": 24, "lift": 14, "people": [{ "kind": "musician", "pose": "stand" }] },
     "shrine_keeper": { "turn": 24, "lift": 10, "people": [{ "kind": "shrine_keeper", "pose": "stand" }] },
+    "feast_goers": { "turn": 30, "lift": 14, "people": [{ "kind": "feast_goers", "member": 0, "pose": "stand" }, { "kind": "feast_goers", "member": 1, "pose": "stand", "right": -44, "ahead": -22 }, { "kind": "feast_goers", "member": 4, "pose": "stand", "right": 38, "ahead": 14 }] },
     "work_crew": { "turn": 58, "lift": 16, "people": [{ "kind": "work_crew", "pose": "walk", "phase": 100 }] },
     "drover": { "turn": 26, "lift": 12, "people": [{ "kind": "drover", "pose": "stand" }] },
     "drover_face": { "turn": 24, "lift": 8, "bust": 58, "people": [{ "kind": "drover", "pose": "stand" }] },

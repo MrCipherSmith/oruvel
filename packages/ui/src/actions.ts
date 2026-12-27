@@ -151,6 +151,11 @@ export function setOffering(keeper: string, on: boolean): void {
   enqueueCommand({ kind: "setOffering", keeper, on });
 }
 
+/** Orders a feast for a Keeper: it is paid at once. */
+export function holdFeast(keeper: string): void {
+  enqueueCommand({ kind: "holdFeast", keeper });
+}
+
 /** What the plot at this place is sown with from the next sowing on. */
 export function setPlotCrop({ x, y }: PlaceSample, good: string): void {
   enqueueCommand({ kind: "setPlotCrop", x, y, good });
@@ -370,6 +375,8 @@ export function copyStoreLimits(): void {
 export function showMe(target: ShowMeTarget): void {
   if ("select" in target) {
     select(target.select);
+    // Someone on the way is seldom in view: the view goes along, until the panel is closed or its button ends it.
+    if (target.select.kind === "walker" && bridge?.inspect?.(target.select)?.following !== true) bridge?.inspectorAction?.(target.select, "follow");
   } else if ("look" in target) {
     bridge?.lookAt?.(target.look.x, target.look.y);
   } else if ("page" in target) {

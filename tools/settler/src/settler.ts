@@ -1103,6 +1103,15 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     return gathering === undefined ? NOTHING : order({ kind: "setOffering", keeper: content.keepers?.keepers[gathering.keeper]?.id ?? "", on: false });
   }
 
+  /** A feast for a Keeper whose day is near, where it can still count and the purse has the rings to spare (`feasts`). */
+  function feast(view: SimView): Wish {
+    const { keepers } = content;
+    if (plan.feasts === undefined || keepers === null) return NOTHING;
+    const { keeps } = plan.feasts;
+    const near = view.mission.keepers().find(({ next, feast: one }) => next !== null && next.daysLeft <= keepers.offering.fixedDaysBefore && !one.held && one.refused === null && next.day - next.daysLeft <= one.lastDay && view.funds - one.rings >= keeps);
+    return near === undefined ? NOTHING : order({ kind: "holdFeast", keeper: keepers.keepers[near.keeper]?.id ?? "" });
+  }
+
   /** The fixed order of the rules. */
   const RULES = (view: SimView, town: Town): Rule[] => {
     const rules: Rule[] = [
@@ -1114,6 +1123,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
       { name: "sectors", wish: sectors },
       { name: "works", wish: works },
       { name: "forsake", wish: forsake },
+      { name: "feast", wish: feast },
       { name: "rest", wish: (view) => rest(view, town) },
       { name: "spine", wish: spine },
       { name: "fieldRoad", wish: fieldRoad },
@@ -1136,7 +1146,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     if (chains.length > 0) {
       // A town that makes things has little in the purse: what is needed for the first good houses
       // comes first, then bread and wardens, then new lots.
-      const first = ["letter", "tax", "wareOrder", "sectors", "works", "forsake", "rest", "waste", "spine", "fieldRoad", "rebuild", "granary", "well", ...chains.map((entry) => `chain ${entry.building}`), "hall", "reckoner", "plots", "stall", "post", "garden"];
+      const first = ["letter", "tax", "wareOrder", "sectors", "works", "forsake", "feast", "rest", "waste", "spine", "fieldRoad", "rebuild", "granary", "well", ...chains.map((entry) => `chain ${entry.building}`), "hall", "reckoner", "plots", "stall", "post", "garden"];
       return [...named(first), ...rules.filter((rule) => !first.includes(rule.name))];
     }
     // A town of huts has nothing left after its hall, and the Council lends for no post: the wardens come first.

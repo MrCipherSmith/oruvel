@@ -19,11 +19,18 @@ import { hashInt } from "../../kernel/hash";
  * `allLast`: the same of the Keeper's last whole time; both 0 before there was one.
  * `shrineDay`: the day the town's first shrine of the Keeper was built, plus one; 0 before a month turned with one.
  * `asked`: days of answer held in this town. `amount`: units of the offering, 0 until the notice fixes them.
- * `gatherOff`: 1 while the steward has switched the gathering off. `feasted`: 1 when a feast of the Keeper has
- * reached its place since the last day of answer (no rule sets it yet). `answers`: what was answered
- * with yes on the last day, ANSWER_TENDED and the others added up.
+ * `gatherOff`: 1 while the steward has switched the gathering off. `feasted`: 1 when a feast of the Keeper was held
+ * since the last day of answer. `answers`: what was answered with yes on the last day, ANSWER_TENDED and the others added up.
+ *
+ * Of the feast (feast.ts): `feastStage`: one of the FEAST_ codes. `feastDay`: the day on which that stage ends, plus one; 0 for a stage
+ * that ends with the way. `feastWalker`: id of the procession plus one. `feastPlace`: the tile it goes to or stands on, plus one.
+ * `heldDay` and `heldBefore`: the days of the Keeper's last feast and of the one before, plus one.
+ * `feastRings` and `feastRingsLast`: rings paid for its feasts this calendar year and in the one before.
  */
-export const KEEPER_NUMBERS = ["bond", "served", "all", "servedLast", "allLast", "shrineDay", "asked", "amount", "gatherOff", "feasted", "answers"] as const;
+export const KEEPER_NUMBERS = ["bond", "served", "all", "servedLast", "allLast", "shrineDay", "asked", "amount", "gatherOff", "feasted", "answers",
+  "feastStage", "feastDay", "feastWalker", "feastPlace", "heldDay", "heldBefore", "feastRings", "feastRingsLast"] as const;
+/** The numbers up to this one are hashed in every town with Keepers; the later ones only when they are not 0, so that a town that never held a feast keeps its hash. */
+const HASHED_ALWAYS = KEEPER_NUMBERS.indexOf("answers") + 1;
 type KeeperNumber = (typeof KEEPER_NUMBERS)[number];
 
 export type KeeperRow = Record<KeeperNumber, number> & {
@@ -31,13 +38,23 @@ export type KeeperRow = Record<KeeperNumber, number> & {
   keeper: number;
 };
 
+/** The stages of a feast. */
+export const FEAST_NONE = 0;
+export const FEAST_PREPARING = 1;
+export const FEAST_WALKING = 2;
+export const FEAST_STANDING = 3;
+export const FEAST_HOMEWARD = 4;
+
 export const ANSWER_TENDED = 1;
 export const ANSWER_OFFERED = 2;
 export const ANSWER_FEASTED = 4;
 const ALL_ANSWERS = ANSWER_TENDED + ANSWER_OFFERED + ANSWER_FEASTED;
 
 const emptyRow = (keeper: number): KeeperRow =>
-  ({ keeper, bond: 0, served: 0, all: 0, servedLast: 0, allLast: 0, shrineDay: 0, asked: 0, amount: 0, gatherOff: 0, feasted: 0, answers: 0 });
+  ({
+    keeper, bond: 0, served: 0, all: 0, servedLast: 0, allLast: 0, shrineDay: 0, asked: 0, amount: 0, gatherOff: 0, feasted: 0, answers: 0,
+    feastStage: 0, feastDay: 0, feastWalker: 0, feastPlace: 0, heldDay: 0, heldBefore: 0, feastRings: 0, feastRingsLast: 0,
+  });
 
 export interface SavedKeepers {
   /** What the numbers of every row stand for, in their order. */
@@ -85,9 +102,22 @@ export function decodeKeepers(given: unknown, content: ContentDb): KeeperRow[] {
     }
     const flags = row.gatherOff <= 1 && row.feasted <= 1 && row.answers <= ALL_ANSWERS && (row.answers === 0 || row.asked > 0);
     if (!flags || row.bond > MOST_CORDS || row.served > row.all || row.servedLast > row.allLast) throw new SimLoadError("load.inconsistent", "the numbers of a Keeper do not fit one another");
+    const under = row.feastStage === FEAST_WALKING || row.feastStage === FEAST_STANDING || row.feastStage === FEAST_HOMEWARD;
+    const timed = row.feastStage === FEAST_PREPARING || row.feastStage === FEAST_STANDING;
+    if (row.feastStage > FEAST_HOMEWARD || (row.feastWalker > 0) !== under || (row.feastDay > 0) !== timed || row.heldBefore > row.heldDay) throw new SimLoadError("load.inconsistent", "the feast of a Keeper does not fit itself");
     rows.push(row);
   }
+  if (rows.filter(({ feastStage }) => feastStage !== FEAST_NONE).length > 1) throw new SimLoadError("load.inconsistent", "two feasts at once");
   return rows;
+}
+
+/** First tick of a calendar year: what this year's feasts cost becomes last year's. */
+export function turnFeastYear(rows: readonly KeeperRow[]): void {
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i] as KeeperRow;
+    row.feastRingsLast = row.feastRings;
+    row.feastRings = 0;
+  }
 }
 
 /** See the header: a town without Keepers adds nothing. */
@@ -95,7 +125,11 @@ export function hashKeepers(h: number, rows: readonly KeeperRow[]): number {
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i] as KeeperRow;
     h = hashInt(h, row.keeper);
-    for (let k = 0; k < KEEPER_NUMBERS.length; k++) h = hashInt(h, row[KEEPER_NUMBERS[k] as KeeperNumber]);
+    for (let k = 0; k < KEEPER_NUMBERS.length; k++) {
+      const value = row[KEEPER_NUMBERS[k] as KeeperNumber];
+      if (k < HASHED_ALWAYS) h = hashInt(h, value);
+      else if (value !== 0) h = hashInt(hashInt(h, k), value);
+    }
   }
   return h;
 }

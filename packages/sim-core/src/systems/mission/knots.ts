@@ -21,6 +21,7 @@
 //                      year is whole when the town stood at its first day;
 //   keepers_heard      every Keeper who has arrived has asked at least once in this town and has so many cords.
 //                      The value is the number of them who have, the bound the number who have arrived.
+//   feasts_held        so many feasts were held within so many months, whoever of the Keepers they were for;
 //   monument_stage     a stage of a monument was done within so many years, or a monument stands complete;
 //   monument_complete  a monument stands complete. Both are 1 or 0 of 1.
 // The third and the sixth are read from the annals, so nothing else is kept for them.
@@ -35,6 +36,7 @@ import type { SimContext } from "../../kernel/state";
 import { emptyCensus, larderHasFood, takeCensus } from "../city/census";
 import type { Census } from "../city/census";
 import { dayOfTick, houseWater, kindOf } from "../city/rules";
+import { feastsSince } from "../keepers/feasts-past";
 import type { KeeperRow } from "../keepers/keeper-state";
 import { anyComplete } from "../works/site";
 import { monthsAllFed, yearsInGain } from "./annals";
@@ -60,6 +62,8 @@ export type KnotHold =
   /** A Keeper has not asked yet / has too few cords. */
   | "notAsked"
   | "cords"
+  /** Too few feasts within the months asked for. */
+  | "feasts"
   /** No stage of a monument was ever done / the last one is too long ago. */
   | "noStage"
   | "oldStage"
@@ -185,6 +189,8 @@ export function knotStand(ctx: SimContext, knot: number): KnotStand {
       return atLeast(yearsInGain(ctx, condition.years), condition.years, "gain");
     case "keepers_heard":
       return town.residents === 0 ? { ...NOBODY, bound: state.keepers.length } : heard(state.keepers, condition.cords);
+    case "feasts_held":
+      return town.residents === 0 ? { ...NOBODY, bound: condition.feasts } : atLeast(feastsSince(ctx, condition.months * content.calendar.daysPerMonth), condition.feasts, "feasts");
     case "monument_stage":
       return stageDone(ctx, condition.years);
     case "monument_complete":

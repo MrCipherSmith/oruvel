@@ -1,12 +1,15 @@
 // What the view says of the Keepers (systems/keepers): everything their page, the shrine's panel and the lines about boons need.
 // Nothing here is a rule. What the day will do as it stands is reckoned by the functions that do it on the day.
 import type { BoonKind } from "@rc/content";
+import type { RejectReason } from "./commands";
 import type { SimContext } from "../kernel/state";
 import { RUIN_RUBBLE } from "../entities/buildings";
 import { dayOfTick, hasRoadAccess, kindOf } from "../systems/city/rules";
 import { spareInStores } from "../systems/goods/cartage";
 import { ANSWER_FEASTED, ANSWER_OFFERED, ANSWER_TENDED } from "../systems/keepers/keeper-state";
 import type { KeeperRow } from "../systems/keepers/keeper-state";
+import { checkHoldFeast, feastPrice, feastWay, lastDayFor } from "../systems/keepers/feast";
+import { feastMoodDays } from "../systems/keepers/feasts-past";
 import { amountNow, gathered, nextDay, shrineRoom, underWay } from "../systems/keepers/offering";
 import { cordsAfter } from "../systems/keepers/reckoning";
 import { isEnough, keeperOf, tendedNow } from "../systems/keepers/tended";
@@ -63,6 +66,31 @@ export interface OfferingAnswer {
   readonly wait: OfferingWait;
 }
 
+/** What a Keeper's feast is doing: none, being prepared, on the way to its place, standing there, going home. */
+export const FEAST_STAGES = ["none", "preparing", "walking", "standing", "homeward"] as const;
+export type FeastStage = (typeof FEAST_STAGES)[number];
+
+export interface FeastAnswer {
+  /** What one costs the town as it stands. */
+  readonly rings: number;
+  readonly food: number;
+  /** Units of food in the stores, of which it is paid. */
+  readonly stored: number;
+  /** Why "holdFeast" would be refused now, or null. */
+  readonly refused: RejectReason | null;
+  /** True when a feast was held since the Keeper's last day of answer: it counts for the next one. */
+  readonly held: boolean;
+  readonly stage: FeastStage;
+  /** "preparing": the day on whose first tick it sets out. "standing": the day on whose first tick it goes home. Else -1. */
+  readonly day: number;
+  /** Id of the procession's walker while it is out, or -1. */
+  readonly walker: number;
+  /** The last day on which one can be ordered so that it counts for the next day of answer, by the way as it is now; -1 when the Keeper asks nothing or no way leads to its place. May lie in the past. */
+  readonly lastDay: number;
+  /** Days the mood of the town's last feast still lasts, whoever it was for. */
+  readonly moodDays: number;
+}
+
 /** A boon of the data, and whether the town has cords enough for it now. */
 export interface BoonAnswer {
   readonly what: BoonKind;
@@ -88,6 +116,7 @@ export interface KeeperAnswer {
   /** The Keeper's last whole time; null before there was one. */
   readonly last: TendedAnswer | null;
   readonly offering: OfferingAnswer;
+  readonly feast: FeastAnswer;
   /** Null while the Keeper asks nothing, because the town never had a shrine of it. */
   readonly next: DayAnswer | null;
   /** Days of answer held so far, and what was answered on the last of them; null before the first. */
@@ -128,6 +157,14 @@ function offeringAnswer(ctx: SimContext, row: KeeperRow, shrines: Shrines): Offe
   return { good, amount, fixed: row.amount > 0, held, underWay: coming, stored, on: row.gatherOff === 0, wait: wait() };
 }
 
+function feastAnswer(ctx: SimContext, row: KeeperRow, nextDayOfAnswer: number): FeastAnswer {
+  const way = nextDayOfAnswer < 0 ? null : feastWay(ctx, row);
+  return {
+    ...feastPrice(ctx), stored: unitsInStores(ctx, -1), refused: checkHoldFeast(ctx, keeperOf(ctx, row).id)?.reason ?? null, held: row.feasted === 1, stage: FEAST_STAGES[row.feastStage] as FeastStage,
+    day: row.feastDay - 1, walker: row.feastWalker - 1, lastDay: way === null ? -1 : lastDayFor(ctx, way, nextDayOfAnswer), moodDays: feastMoodDays(ctx),
+  };
+}
+
 export function keeperAnswers(ctx: SimContext): KeeperAnswer[] {
   const { state, content } = ctx;
   const answer = (served: number, all: number): TendedAnswer => ({ served, all, enough: isEnough(ctx, served, all) });
@@ -141,7 +178,7 @@ export function keeperAnswers(ctx: SimContext): KeeperAnswer[] {
     return {
       keeper: row.keeper, bond: row.bond, shrines: shrines.standing, manned: shrines.manned, now: answer(now.served, now.all),
       soFar: row.all === 0 ? null : answer(row.served, row.all), last: row.allLast === 0 ? null : answer(row.servedLast, row.allLast),
-      offering,
+      offering, feast: feastAnswer(ctx, row, day),
       next: day < 0 ? null : {
         day, daysLeft: day - dayOfTick(content, state.tick), first: row.asked === 0, tended, offered, feasted,
         after: cordsAfter(row.bond, (tended ? 1 : 0) + (offered ? 1 : 0) + (feasted ? 1 : 0)),

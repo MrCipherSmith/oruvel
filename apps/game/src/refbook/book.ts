@@ -119,6 +119,8 @@ function knotFigure(content: ContentDb, knot: KnotDef): BookFigure {
       return figure(labelKey, "book.val.knot.gain", { count: condition.years });
     case "keepers_heard":
       return figure(labelKey, "book.val.knot.heard", { cords: condition.cords });
+    case "feasts_held":
+      return figure(labelKey, "book.val.knot.feasts", { count: condition.feasts, months: months(condition.months) });
     case "monument_stage":
       return figure(labelKey, "book.val.knot.stage", { years: { key: "council.span.years", count: condition.years } });
     case "monument_complete":
@@ -1036,8 +1038,9 @@ export function buildBook(inputs: BookInputs): BookSample {
 
   // ---- the Keepers, in a mission that has some (D_keepers_page)
   const { keepers: honoured } = content;
+  const feast = honoured?.feast;
   const arrived = honoured === null ? [] : mission.keepers.flatMap((index) => honoured.keepers[index] ?? []);
-  const keepers: BookSection[] = honoured === null || arrived.length === 0 ? [] : [{
+  const keepers: BookSection[] = honoured === null || feast === undefined || arrived.length === 0 ? [] : [{
     id: "keepers", titleKey: "book.section.keepers", noteKey: "book.section.keepers.note",
     entries: [
       {
@@ -1053,7 +1056,23 @@ export function buildBook(inputs: BookInputs): BookSample {
           plain("book.fig.keeper.fixed", days(honoured.offering.fixedDaysBefore)),
           plain("book.fig.keeper.first", days(honoured.firstAskAfterDays)),
         ],
-        see: arrived.map((keeper) => `keepers.${keeper.id}`),
+        see: ["keepers.feasts", ...arrived.map((keeper) => `keepers.${keeper.id}`)],
+      },
+      {
+        id: "keepers.feasts", titleKey: "book.keepers.feast", ...person(walkerId(feast.walker)),
+        lines: [line("book.keepers.feast.1"), line("book.keepers.feast.2"), line("book.keepers.feast.3"), line("book.keepers.feast.4"), line("book.keepers.feast.5", { mood: feast.mood })],
+        figures: [
+          plain("book.fig.feast.rings", rings(feast.ringsPerHundred)),
+          plain("book.fig.feast.food", measures(feast.foodPerHundred)),
+          plain("book.fig.feast.least", residents(feast.leastHundreds * 100)),
+          plain("book.fig.feast.prep", days(feast.prepDays)),
+          plain("book.fig.feast.mood", days(feast.moodDays)),
+          ...arrived.map(({ nameKey, feastPlace: place }) => figure(
+            "book.fig.feast.place", place.at === "water" ? "book.val.feast.water" : "book.val.feast.building",
+            place.at === "water" ? undefined : { building: name(content.buildings[place.building]?.nameKey ?? "") }, { keeper: name(nameKey) },
+          )),
+        ],
+        see: ["keepers.rule", "care.unhappy"],
       },
       ...arrived.map((keeper): BookEntry => {
         const shrine = kinds.find((kind) => kind.service === keeper.service);

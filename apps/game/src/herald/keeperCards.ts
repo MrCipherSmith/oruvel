@@ -4,9 +4,11 @@
 //   keeper.loose.<id>   a cord would come loose as the town stands: a card when the notice finds it so, a quiet
 //                       line when it turns so later. Open under "now" until it is mended or the day has come;
 //   keeper.hands.<id>   the fields take the hands of its shrines in the months it looks at, or soon will. Quiet, open while it lasts;
+//   keeper.feast.<id>   the procession of a feast sets out: a card, because the player has ordered it and wants to see it. That it
+//                       has come to its place goes quietly; that its road was cut is a card, with the word that the feast counts;
 //   keeper.day.<id>     the day itself, in the Herald's voice, with what was answered beside it. A card only for news:
 //                       a gift that begins or ends, silence that begins or ends, and the first day of this Keeper.
-// So a Keeper has two cards in a year at the most, and a town in its stride none. The Herald's sentence of the day has no
+// So a Keeper has two cards in a year at the most, feasts apart, and a town in its stride none. The Herald's sentence of the day has no
 // number and is true in every case it is said in: it names no offering that was not brought, and no houses that were not visited.
 // In a mission without Keepers there are none of these.
 
@@ -14,7 +16,7 @@ import { MOST_CORDS, type ContentDb } from "@rc/content";
 import type { SimEvent, SimView } from "@rc/sim-core";
 
 import { span } from "../guide/townFacts";
-import { handsWarning, keepersHere, offeringState, outcomeOf, tendedHold, type KeeperHere } from "../refbook/keeperFacts";
+import { answersTail, handsWarning, keepersHere, offeringState, outcomeOf, tendedHold, type KeeperHere } from "../refbook/keeperFacts";
 import type { HeraldMessage, StandingState } from "./herald";
 
 export interface KeeperCards {
@@ -25,8 +27,6 @@ export interface KeeperCards {
   /** The warning about the hands speaks for the shrines of this service: that they have none is then no news of its own. */
   speaksFor(service: number): boolean;
 }
-
-const WHY = (tended: boolean, offered: boolean): string => (tended && offered ? "both" : tended ? "tended" : offered ? "offered" : "none");
 
 export function createKeeperCards(view: SimView, content: ContentDb): KeeperCards | null {
   const { keepers } = content;
@@ -65,12 +65,25 @@ export function createKeeperCards(view: SimView, content: ContentDb): KeeperCard
           told.add(loose.topic);
           return [{ ...loose, severity: "notice" }];
         }
-        const { tended, offered, daysLeft } = here.answer.next;
+        const { daysLeft } = here.answer.next;
         return [{
           topic: `keeper.notice.${here.def.id}`, severity: "info", quiet: true, textKey: "herald.keeper.notice",
           textParams: { keeper: { key: here.def.nameKey }, days: span("days", daysLeft), good: { key: content.goods[here.def.offering]?.nameKey ?? "" }, amount: event.amount },
-          adviceKey: `herald.keeper.notice.${WHY(tended, offered)}`,
+          adviceKey: `herald.keeper.notice.${answersTail(here.answer.next)}`,
         }];
+      }
+      if (event.kind === "feastSetOut" || event.kind === "feastHeld") {
+        const def = keepers.keepers[event.keeper];
+        if (def === undefined) return [];
+        const { width } = view.grid;
+        const slot = event.kind === "feastSetOut" ? view.walkers.slotOf(event.id) : -1;
+        const tile = event.kind === "feastHeld" ? event.tile : slot < 0 ? -1 : (view.walkers.fromTile[slot] ?? -1);
+        const place = tile < 0 ? {} : { place: { x: tile % width, y: Math.floor(tile / width), building: -1 } };
+        const topic = `keeper.feast.${def.id}`;
+        if (event.kind === "feastSetOut") return [{ topic, severity: "info", textKey: `herald.keeper.${def.id}.feast.out`, ...place }];
+        return [event.reached
+          ? { topic, severity: "info", quiet: true, textKey: "herald.keeper.feast.held", textParams: { mood: keepers.feast.mood }, ...place }
+          : { topic, severity: "info", textKey: "herald.keeper.feast.cut", adviceKey: "herald.keeper.feast.counts", ...place }];
       }
       if (event.kind !== "reckoningHeld") return [];
       const here = keepersHere(view, content).find(({ answer }) => answer.keeper === event.keeper);
@@ -84,8 +97,8 @@ export function createKeeperCards(view: SimView, content: ContentDb): KeeperCard
       const news = gift !== null || silence !== null || here.answer.asked === 1;
       return [{
         topic: `keeper.day.${here.def.id}`, severity: silence === "silenced" ? "notice" : "info", ...(news ? {} : { quiet: true }),
-        // Two yes without an offering cannot happen before there are feasts (docs/planning/keepers.md, 5.2).
-        textKey: `herald.keeper.${here.def.id}.${said}`, adviceKey: `herald.keeper.why.${WHY(event.tended, event.offered)}`,
+        // A cord that a feast has tied without an offering has words of its own: the others name the offering (docs/planning/keepers.md, 5.2).
+        textKey: `herald.keeper.${here.def.id}.${said}${(said === "tied" || said === "speaks") && !event.offered ? ".feast" : ""}`, adviceKey: `herald.keeper.why.${answersTail(event)}`,
         ...(gift === null ? {} : { noteKey: `herald.keeper.gift.${gift}` }),
       }];
     },

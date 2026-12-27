@@ -120,6 +120,8 @@ interface Caravan {
   readonly trail: Trail;
   readonly beasts: Beast[];
   readonly look: Look;
+  /** How far behind the last person in file goes, in heights of an adult. */
+  readonly people: number;
   /** The last frame that showed the drover. */
   seen: number;
 }
@@ -129,6 +131,8 @@ const newBeast = (beat: number): Beast => ({ place: newPlace(), beat, phase: bea
 export class PackAnimals {
   readonly def: PackAnimalsDef;
   private readonly followers: readonly number[];
+  /** By walker kind: how far behind the first the last person in file goes, in heights of an adult; 0 for a kind without any. */
+  private readonly files: readonly number[];
   private readonly kindIds: readonly string[];
   private readonly leads: ThinInstancer;
   /** By walker kind: what it leads; and the donkey in a yard. */
@@ -175,6 +179,7 @@ export class PackAnimals {
     })) as Readonly<Record<PackBody, { readonly loaded: Forms; readonly free: Forms }>>;
     this.leads = host.prop("people:donkey-lead", leadRope());
     this.followers = content.walkers.kinds.map((kind) => def.followers[kind.id] ?? 0);
+    this.files = content.walkers.kinds.map((kind) => (set.kinds.get(kind.id) ?? []).reduce((most, member) => (member.inFile ? Math.max(most, member.behind) : most), 0));
     const donkeys = (load: DonkeyLoad): Look => ({
       loaded: loaded[load], free: bare, bare: 0, walk: donkey.walk, stand: donkey.stand, settle: set.def.blendTicks, sizes: [1], first: def.first, next: def.next,
       coats: def.coats.map(colorOf), blankets: def.blankets.map(colorOf), chin: DONKEY_CHIN, stray: 0, shadow: [SHADOW_ACROSS, SHADOW_ALONG], alive: true, guest: false,
@@ -197,6 +202,11 @@ export class PackAnimals {
   /** How many donkeys a walker of a kind leads, by the kind's index. */
   leadsBy(kind: number): number {
     return this.followers[kind] ?? 0;
+  }
+
+  /** Whether the way of a walker of a kind has to be known: something, or somebody, comes behind on it. */
+  hasFile(kind: number): boolean {
+    return this.leadsBy(kind) > 0 || (this.files[kind] ?? 0) > 0;
   }
 
   /** Forgets every way: after a load. */
@@ -254,7 +264,7 @@ export class PackAnimals {
     const many = this.leadsBy(kind);
     let caravan = this.caravans.get(id);
     if (caravan === undefined) {
-      caravan = { trail: newTrail(), beasts: Array.from({ length: many }, (_, k) => newBeast(((id * 5 + k * 3) % 8) / 8)), look: this.looks[kind] ?? this.yardLook, seen: 0 };
+      caravan = { trail: newTrail(), beasts: Array.from({ length: many }, (_, k) => newBeast(((id * 5 + k * 3) % 8) / 8)), look: this.looks[kind] ?? this.yardLook, people: this.files[kind] ?? 0, seen: 0 };
       this.caravans.set(id, caravan);
     }
     caravan.seen = this.frame;
@@ -285,7 +295,7 @@ export class PackAnimals {
 
   /** How much of the way behind him is wanted: as far as the last of the file, and whoever steers behind it. */
   private reach(caravan: Caravan): number {
-    return this.behind(caravan.look, caravan.beasts.length);
+    return Math.max(this.behind(caravan.look, caravan.beasts.length), caravan.people * this.height);
   }
 
   private behind({ first, next }: Look, k: number): number {
@@ -519,7 +529,7 @@ export class PackAnimals {
     const kind = this.kindIds.indexOf(staged.kind ?? "drover");
     const look = this.looks[kind] ?? this.yardLook;
     const known = this.caravans.get(STAGED);
-    const caravan = known?.look === look ? known : { trail: newTrail(), beasts: Array.from({ length: this.leadsBy(kind) }, (_, k) => newBeast(k * 0.4)), look, seen: 0 };
+    const caravan = known?.look === look ? known : { trail: newTrail(), beasts: Array.from({ length: this.leadsBy(kind) }, (_, k) => newBeast(k * 0.4)), look, people: this.files[kind] ?? 0, seen: 0 };
     this.caravans.set(STAGED, caravan);
     caravan.seen = this.frame;
     clearTrail(caravan.trail);

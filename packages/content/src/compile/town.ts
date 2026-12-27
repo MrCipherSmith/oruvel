@@ -336,7 +336,7 @@ export function compileTownRisk(raw: unknown, refs: TownRefs, town: TownDef | nu
 // Strands and knots
 // ---------------------------------------------------------------------------------------
 
-const KNOT_CONDITIONS = ["water_share", "service_share", "no_empty_larder", "food_in_store", "labour_in_balance", "years_in_gain", "keepers_heard", "monument_stage", "monument_complete"] as const;
+const KNOT_CONDITIONS = ["water_share", "service_share", "no_empty_larder", "food_in_store", "labour_in_balance", "years_in_gain", "keepers_heard", "feasts_held", "monument_stage", "monument_complete"] as const;
 
 function compileCondition(raw: unknown, path: string, services: readonly ServiceDef[]): KnotCondition {
   const doc = asObject(raw, path);
@@ -366,6 +366,10 @@ function compileCondition(raw: unknown, path: string, services: readonly Service
     case "keepers_heard":
       only("cords");
       return { kind, cords: asInt(doc["cords"], `${path}.cords`, 1, MOST_CORDS) };
+    case "feasts_held":
+      only("feasts", "months");
+      // The state remembers the last two of every Keeper.
+      return { kind, feasts: asInt(doc["feasts"], `${path}.feasts`, 1, 2), months: months() };
     case "monument_stage":
       only("years");
       return { kind, years: asInt(doc["years"], `${path}.years`, 1, 100) };

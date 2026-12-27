@@ -159,6 +159,8 @@ export type KnotCondition =
   | { readonly kind: "years_in_gain"; readonly years: number }
   /** Every Keeper who has arrived has asked at least once and has `cords` or more. */
   | { readonly kind: "keepers_heard"; readonly cords: number }
+  /** At least `feasts` feasts were held within the last `months` months. */
+  | { readonly kind: "feasts_held"; readonly feasts: number; readonly months: number }
   /** A stage of a monument was done within the last `years` years, or one stands complete. */
   | { readonly kind: "monument_stage"; readonly years: number }
   /** A monument stands complete. */

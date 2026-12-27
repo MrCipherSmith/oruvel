@@ -155,7 +155,7 @@ export function takeOffering(ctx: SimContext, row: KeeperRow, amount: number): v
 }
 
 /** The row of a Keeper by its id, or null when it has not arrived here. */
-function arrivedAs(ctx: SimContext, id: string): KeeperRow | null {
+export function arrivedAs(ctx: SimContext, id: string): KeeperRow | null {
   const rows = ctx.state.keepers;
   for (let i = 0; i < rows.length; i++) if (keeperOf(ctx, rows[i] as KeeperRow).id === id) return rows[i] as KeeperRow;
   return null;

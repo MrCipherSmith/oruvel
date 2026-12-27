@@ -27,9 +27,9 @@ describe("the settler and the Keepers", () => {
   }, 120_000);
 
   // Seven years of one seed; the whole table is `pnpm --filter @rc/settler keeper-ways` (docs/planning/keepers.md, 2.11).
-  it("tied cords with shrines and offerings, silence with shrines left alone, and nothing at all without a shrine", () => {
-    const [without, steady, neglect] = (["without", "steady", "neglect"] as const).map((way) => measureKeepers(world, 1, 7, wayPlan(world.plan, way)));
-    for (const run of [without, steady, neglect]) expect([run?.report.invariantProblems, run?.report.refusedCommands]).toEqual([[], {}]);
+  it("tied cords with shrines and offerings, silence with shrines left alone, and nothing at all without a shrine; feasts are held out of the purse", () => {
+    const [without, steady, neglect, festive] = (["without", "steady", "neglect", "festive"] as const).map((way) => measureKeepers(world, 1, 7, wayPlan(world.plan, way)));
+    for (const run of [without, steady, neglect, festive]) expect([run?.report.invariantProblems, run?.report.refusedCommands]).toEqual([[], {}]);
     expect(without?.held).toEqual([]);
     for (const keeper of [0, 1]) {
       const cords = steady?.held.filter((day) => day.keeper === keeper).map(({ after }) => after) ?? [];
@@ -39,6 +39,10 @@ describe("the settler and the Keepers", () => {
     }
     expect(steady?.months.at(-1)?.heard).toBe(true);
     expect(neglect?.months.at(-1)?.heard).toBe(false);
+    expect(steady?.feasts).toEqual([]);
+    expect(festive?.feasts.length).toBeGreaterThanOrEqual(2);
+    expect(festive?.feasts.every(({ reached }) => reached)).toBe(true);
+    expect(festive?.report.lowestFunds).toBe(steady?.report.lowestFunds);
     // Never deeper in debt because of a shrine.
     expect(steady?.report.lowestFunds).toBeGreaterThanOrEqual((without?.report.lowestFunds ?? 0) - 100);
   }, 120_000);

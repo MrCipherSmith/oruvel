@@ -30,6 +30,29 @@ export interface KeeperDef {
   /** Index into ContentDb.goods: what the Keeper is offered. */
   readonly offering: number;
   readonly boons: readonly BoonDef[];
+  readonly feastPlace: FeastPlaceDef;
+}
+
+/** Where the procession of a Keeper's feast goes: the nearest such place by road. */
+export type FeastPlaceDef =
+  /** A road tile with that terrain, or ground under flood, within `reach` tiles. */
+  | { readonly at: "water"; /** Index into ContentDb.terrain. */ readonly terrain: number; readonly reach: number }
+  /** The door of a building of a kind. */
+  | { readonly at: "building"; /** Index into ContentDb.buildings. */ readonly building: number };
+
+export interface FeastDef {
+  /** Index into WalkersDef.kinds: the procession. */
+  readonly walker: number;
+  /** Rings and units of any food for every started hundred residents, and the fewest hundreds that are paid for. */
+  readonly ringsPerHundred: number;
+  readonly foodPerHundred: number;
+  readonly leastHundreds: number;
+  /** Days between the order and the day it sets out, and days it stands at its place. */
+  readonly prepDays: number;
+  readonly standDays: number;
+  /** Points of the town's mood, and for how many days. */
+  readonly mood: number;
+  readonly moodDays: number;
 }
 
 export interface OfferingDef {
@@ -56,6 +79,7 @@ export interface KeepersDef {
   /** What a silent Keeper does to the mood, 0 or less; once, however many are silent. */
   readonly silentMood: number;
   readonly offering: OfferingDef;
+  readonly feast: FeastDef;
   readonly keepers: readonly KeeperDef[];
 }
 

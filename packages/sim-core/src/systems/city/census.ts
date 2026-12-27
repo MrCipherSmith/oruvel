@@ -23,10 +23,12 @@
 // Tax and wage count for an empty town too, because those who might come have heard of them.
 // The wage parts are 0 where the Council pays the wages. Hands of the field between harvest and
 // sowing count as at work in the part for work (SEASONAL HANDS). Mission 1 has none of this.
-// The parts are returned beside the total and always sum to it. Feasts join with their content.
+// The parts are returned beside the total and always sum to it.
 //
 // A TREAT bought from a visiting caravan adds `treat` in any town while it lasts, in proportion to the
 // residents who had some (systems/mission/visitors.ts).
+//
+// A FEAST of a Keeper adds the points of data/keepers.json for as many days as they say; one after the other never adds up (systems/keepers/feast.ts).
 //
 // THE SILENCE of a Keeper takes `silentMood` off in a town with people, once, however many are silent (systems/keepers/boons.ts).
 //
@@ -39,6 +41,7 @@ import { RUIN_RUBBLE } from "../../entities/buildings";
 import type { SimContext } from "../../kernel/state";
 import { ANNAL_WAGES_UNPAID, lastMonth } from "../mission/annals";
 import { silenceMood } from "../keepers/boons";
+import { feastMood } from "../keepers/feasts-past";
 import { GIFT_MOOD, giftNow } from "../mission/guest-state";
 import { treatMoodOf } from "../mission/visitor-state";
 import { handsOfAges, workIn } from "../families/ages";
@@ -175,6 +178,8 @@ export interface Mood {
   treat: number;
   /** What guests from a far land showed or told (systems/mission/guests.ts). */
   guests: number;
+  /** A feast of a Keeper, while it is remembered. */
+  feast: number;
   /** A Keeper is silent: 0 or less. */
   silence: number;
   cut: number;
@@ -215,8 +220,9 @@ export function moodOf(ctx: SimContext, census: Census): Mood {
   }
   const treat = treatMoodOf(state.visitors, state.tick, census.residents);
   const guests = census.residents > 0 ? giftNow(state.guests, GIFT_MOOD, state.tick) : 0;
+  const feast = census.residents > 0 ? feastMood(ctx) : 0;
   const silence = census.residents > 0 ? silenceMood(ctx) : 0;
-  const sum = def.base + work + food + water + tax + wage + unpaid + healer + treat + guests + silence;
+  const sum = def.base + work + food + water + tax + wage + unpaid + healer + treat + guests + feast + silence;
   const total = sum < 0 ? 0 : sum > 100 ? 100 : sum;
-  return { total, base: def.base, work, food, water, tax, wage, unpaid, healer, treat, guests, silence, cut: total - sum };
+  return { total, base: def.base, work, food, water, tax, wage, unpaid, healer, treat, guests, feast, silence, cut: total - sum };
 }

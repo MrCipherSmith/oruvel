@@ -226,6 +226,12 @@ export function createTownReader({ view, content, mission, picture }: TownReader
           figure: { key: "council.figure.heard", params: { value, target: bound } },
           help: helpWith(() => ({ key: hold === "notAsked" ? "council.help.heard.notAsked" : "council.help.heard.cords", showMe: { page: "keepers" } })),
         };
+      case "feasts_held":
+        return {
+          ask: { key: "council.ask.feasts", params: { months: months(condition.months), count: bound } }, now: { key: "council.now.feasts", params: { value, target: bound } },
+          figure: { key: "council.figure.feasts", params: { value, target: bound } },
+          help: helpWith(() => ({ key: "council.help.feasts", showMe: { page: "keepers" } })),
+        };
       case "monument_stage":
       case "monument_complete": {
         const standing = find((slot) => (kindAt(slot)?.monument ?? null) !== null);

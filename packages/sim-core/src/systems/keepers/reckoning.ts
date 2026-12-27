@@ -1,8 +1,8 @@
 // "keepers.month" (PRD 7.7; decision D_keepers; docs/planning/keepers.md, 2.1 to 2.3): the day on which a Keeper asks.
 //
 // THE DAY of a Keeper is the first tick after the last of the months it looks at. Then it asks three things, always the
-// same: were the houses tended (tended.ts), was the offering ready (offering.ts), was there a feast (`feasted`; the
-// feast itself is not built yet, so this is a no). Two or three times yes tie a cord, one yes holds what
+// same: were the houses tended (tended.ts), was the offering ready (offering.ts), was there a feast (`feasted`,
+// feast.ts). Two or three times yes tie a cord, one yes holds what
 // there is, no yes loosens a cord, always within 0 and MOST_CORDS. What the cords bring is in boons.ts. An offering that was
 // whole is taken, exactly the amount; one that is short is left where it lies and is a no.
 //

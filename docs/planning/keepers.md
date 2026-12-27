@@ -3,9 +3,9 @@
 Design of the next common mechanic: shrines, the yearly Reckoning, feasts, the founding vow. It arrives with
 mission 3 and every later mission uses it. The rule is PRD 7.7; section 9 and the marks **[changed]** say where this
 document departs from it and why. The owner has taken the design (`D_keepers`; section 11). Deliveries A and B of section 8 are built, with
-their numbers measured (2.10, 2.11), and so is C, the page and the messages (2.12). The feast, the vow, the toll and
-Dovar and Nehiru are not built. Every number is a provisional tunable, reckoned by hand from the data of missions 1
-and 2 where 2.10 and 2.11 do not name it. Text in quotation marks is a proposal.
+their numbers measured (2.10, 2.11), and so are C, the page and the messages (2.12), and D, the feast (2.13). The vow, the
+toll, the great feast, Dovar and Nehiru are not built. Every number is a provisional tunable, reckoned by hand from the data of missions 1
+and 2 where 2.10, 2.11 and 2.13 do not name it. Text in quotation marks is a proposal.
 
 Mission 3 uses them since `D_mission_3`; the boons were not measured apart in its town yet.
 
@@ -119,11 +119,11 @@ A town grows by a further corner with a mast, and what gets grander is the bond,
 
 - Ordered on the Keepers page. Paid at once: **20 rings and 5 food for every started hundred residents**, at least two
   hundreds. The food is any food in the stores, most plentiful kind first. It asks for no extra hands.
-- 12 days of preparation, then the procession walks from the shrine to the feast place, stands there one day and goes home.
+- 12 days of preparation, then the procession walks from the shrine to the feast place, stands there three days **[changed]** and goes home.
   "Feasted" is a yes when it arrives. If the road is cut under way it turns back and **counts all the same**: it was paid.
 - +3 mood for 72 days. A second feast begins the 72 days anew and adds nothing on top **[changed]**.
 - One feast at a time. Refused before payment, with the reason and a way to the spot: no shrine, no road to a feast place, too few rings, too little food,
-  another feast running. The page names the last day on which a feast can still count for this Reckoning.
+  another feast running. The page says how many days are left to order one that still counts for this Reckoning.
 - A feast may never be paid from debt: the purse must hold the whole price.
 - Great feast, from mission 4, as in the PRD: 400 rings, 60 food, 15 beer, 4 resin; +7 mood for 120 days; 24 days of
   preparation, so it must be set before the notice. It is a second row of the same table, not a second rule.
@@ -168,6 +168,7 @@ A year that the mission itself makes lean by script is not judged for Open Grana
 | `silentToll` | 0 in missions 3 and 4; from 5 on 5%, to be measured in F | 2.4 |
 | `silentMood` | −4, once | PRD's number. Four times −4 would push a town of mood 50 under 40, where families stop coming |
 | `feast.ringsPer100`, `foodPer100` | 20, 5; at least 2 hundreds | PRD's 120 and 30 are exactly this at 600 residents. Flat, it would take nearly two months' surplus at 300 residents and mean nothing at 1,200 |
+| `feast.standDays` | 3 **[changed]** | one day is four seconds at the usual pace, gone before a player has found it. It decides nothing: the feast counts from its arrival |
 | `feast.mood`, `.moodDays` | +3, 72 | PRD. One tax step down gives +4 and costs a town of 600 about 135 rings a month; a feast gives +3 for three months at 120 rings and 30 food. Worth holding, and too small to pay for a step up (−7) |
 | `feast.prepDays` | 12 **[changed]** | PRD: a month. The notice comes 24 days before the day, so with 24 days of preparation it would always be too late to act on it. 12 leaves about 9 days to think |
 | boons: fish, harvest | +30%, +15% | measured (2.11). PRD 20 and 10, with which a town with shrines stayed 2% behind one without |
@@ -201,7 +202,7 @@ A line is a Keeper's months in one year taken together, as "Tended" is judged. C
 ### 2.11 Measured in delivery B
 
 `pnpm --filter @rc/settler keeper-ways`: mission 2's town with the two shrines over it, a lentil plot and a jetty as test data, twelve years, seeds 1 to 5, played in three ways.
-*Without*: no shrine. *Steady*: shrines with hands, offerings gathered. *Neglect*: the same shrines, nobody in them, gathering off. The fourth, *festive*, waits for the feast (D).
+*Without*: no shrine. *Steady*: shrines with hands, offerings gathered. *Neglect*: the same shrines, nobody in them, gathering off. The fourth, *festive*, came with the feast (2.13).
 A year is the average from year 5 on. **Food** is what was made, at base price. **Fields** are how many were sown.
 
 | Average of five seeds | Residents, year 10 | Lowest purse | Purse at the end | Rings a year | Food a year | Fish, units | Fields | Rings and food | The same, rested fields counted |
@@ -224,7 +225,7 @@ does nothing else with them, so this gain is a reckoning, not something he playe
 | Neglect: at most 5% fewer residents after ten years | 1.4% more | yes |
 | *Heard* by the end of year 5 | ten seeds: seven by then, one just after it (5.2), two in years 7 and 9 | in 7 of 10 |
 | Toll: towns lost, famine | not built (F) | – |
-| Festive; cards | not built (D, C) | – |
+| Festive | measured with D | 2.13 |
 
 - **What the shrines cost and what the boons give back.** Without the boons a town with shrines is 5.5% behind. With +20% fish and +10% harvest it stayed about 2% behind (nine seeds), with +30% and
   +15% it draws level. So a town lives as well with Keepers as without, it is paid in food and in free fields and pays in rings (−9%), and neither way is the only sensible one.
@@ -254,6 +255,44 @@ The page, the shrine's panel, the preview in the tray, the notices, the guide's 
 
 Measured by tests and not by play: the page, the core and the day say the same in all combinations of the two answers (`tests/scenarios/keepers-told.test.ts`); at most two cards for each Keeper and year.
 `pnpm shot --keepers` goes through it with real presses at 1280x800, 402x874 and 826x378, in both languages. The bound "played by hand" of section 8 is still open.
+
+### 2.13 Built in delivery D
+
+The feast as 2.6 describes it, its line and button on the page, the procession, the mood, the knot *Feast Days* and the words (`D_keepers_feast`). Where the built thing differs from
+sections 2, 5 and 7:
+
+| Design | Built | Why |
+|---|---|---|
+| "In time if set by 8 Ebb" | the days left to order it | a number of days is what every other line of the page says; the date would have to be reckoned against the clock |
+| – | a feast ordered too late says so, and counts for the next Reckoning | it is paid either way, and nothing paid for is lost |
+| – | a town that cannot pay is told the reason and never a time limit | section 4: nobody is hurried into a feast |
+| The feast place: "nearest road tile on a river bank" | a road tile within 2 tiles of the river or of ground under flood | Ummelu's day comes when the river is high and the lowest streets are under it |
+| Baskets afloat, a table with bowls | not drawn; the eight people of the procession are all there is to see | models of their own; the lines of the Herald speak of them |
+| – | the procession counts too when its shrine is gone or the road is cut before it sets out | the rule "it was paid" has no exceptions |
+| The page shows food promised elsewhere (section 9, mission 4) | not shown | mission 3 has no requests |
+| – | the notice and the reasons name a feast only where there was one | a steward who left it out on purpose is not reminded of it every year |
+| "Feasts" in the treasury | a line of its own beside the yearly ledger; the lines still sum to what the purse changed by | as section 6 planned it, so no other town's hash changes |
+| "Show me" at the procession | the view goes along with it until its panel is closed | it is out of sight a moment later |
+
+**Knot *Feast Days*.** Two feasts of the town, whichever Keeper's, in the last 10 months. It joins the knots of mission 3, whose goal of three knots of Memory it can serve; the goal itself is unchanged.
+
+**Measured** in mission 3's own town, `pnpm --filter @rc/settler keeper-ways --mission m03_keepers_hill --ways steady,festive --years 10`, seeds 1 to 5. *Festive* orders a feast in
+the 24 days before each Keeper's day, whenever it still counts and leaves the purse a reserve.
+
+| Average of five seeds | Residents | Purse at the end | Feasts held | Rings for feasts | Mood |
+|---|---|---|---|---|---|
+| steady | 878 (870, 868, 831, 891, 928) | 3,661 | – | – | 89 |
+| festive | 856 (852, 898, 900, 798, 834) | 1,864 | 49 in all (11, 8, 8, 9, 13) | 1,172 | 90 |
+
+- **The bound holds**: neither is ahead in both purse and people by more than 5%. Festive has 2.5% fewer residents and half the purse, and no lower lowest purse. So the price stays.
+- **What a feast buys is cords.** Kesti's rise sooner (seed 1, year by year: 2222234 steady, 3455555 festive); her lentils come late and her months fall into the field work. The mood gains a point, because this town is content already.
+- The purses differ by more than the feasts cost (1,797 against 1,172). The rest is spread over five towns that grow differently and was not taken apart.
+- Every one of the 49 processions reached its place, and none was refused for want of a place or a road. At the notice, 24 days before the day, 6 to 9 days are left to order.
+- **Feasts cost time.** The three towns of the budget test win mission 3 on day 2,352, 2,544 and 2,520 without feasts, and on day 2,472, 2,921 and 3,004 with every feast held: 120 to 480 days later.
+  Three towns do not settle how much, but a feast every time is not the quick way; it is for the year in which an answer is missing. The ceiling of 240 figures holds in these towns, since passers-by make room.
+- In the trial town of B (mission 2's map), 20 feasts in ten years: residents 704 against 693, purse 7,824 against 6,595. There food was often short, and the feast refused.
+
+**Not verified:** no person has played it; no voice for the new lines; no real phone.
 
 ## 3. What it costs and what it brings
 
@@ -364,7 +403,7 @@ Voiced by the herald, on the day:
 | Kesti, loosened | «Колос налился, а о Кести в этот год забыли. Горсть чечевицы у порога всё поправит.» | "The ears are full, and this year Kesti was forgotten. A handful of lentils at the door will mend it." |
 
 A line must be true in every case it is spoken in: the "tied" lines name an offering, but two yes can also be house visits and a
-feast. So each "tied" line has a second form for a year without offering (4 more lines for mission 3 with English).
+feast. So each "tied" line has a second form for a year without offering (built with D).
 
 ### 5.3 Messages: few
 
@@ -400,8 +439,8 @@ From mission 3 on only: one service for each Keeper (`worship_ummelu` and so on,
 **Boons need no effect engine now.** Built (`systems/keepers/boons.ts`): one reader `boonNow(ctx, what, good)` returns a percentage or points and 0 without Keepers; it is asked at the few places that
 use it, in the same line as `giftNow`. A general list of effects should come when a third source of such numbers appears, not before.
 
-**State.** A section `keepers` in a file of its own (start, encode, decode, hash together, as `guest-state.ts`). Built: the first row but for the vow and the feast (`KEEPER_NUMBERS`), with the day of the first shrine
-instead of "asks from tick". What a town has of boons is not stored, it follows from the cords:
+**State.** A section `keepers` in a file of its own (start, encode, decode, hash together, as `guest-state.ts`). Built: all but the vow (`KEEPER_NUMBERS`), with the day of the first shrine
+instead of "asks from tick"; the feast stands in the row of its Keeper, and *Feast Days* needs only the last two feasts of each. What a town has of boons is not stored, it follows from the cords:
 
 | Field | Holds |
 |---|---|
@@ -413,10 +452,10 @@ instead of "asks from tick". What a town has of boons is not stored, it follows 
 
 Offerings lie in the building's ordinary stock. Not stored: the preview of the day, the reasons, the page.
 
-**Commands.** `setOffering { keeper, on }` (built), `holdFeast { keeper, size }`, `tieVow { vow }` (first day only). Each has one check shared by command and view, so
-that a button and a refusal say the same. Refusals: `reject.keepers.notHere`, `reject.feast.noShrine`, `.noPlace`, `.noRoute`, `.running`, `reject.funds.short`, `reject.food.short`, `reject.vow.late`.
+**Commands.** `setOffering { keeper, on }` (built), `holdFeast { keeper }` (built; `size` comes with the great feast), `tieVow { vow }` (first day only). Each has one check shared by command and view, so
+that a button and a refusal say the same. Refusals: `reject.keepers.notHere`, `reject.feast.noShrine`, `.noPlace`, `.noRoute`, `.running`, `reject.funds.short`, `reject.feast.food`, `reject.vow.late`.
 
-**Events.** `keeperArrived`, `reckoningNotice { keeper, day, amount }` and `reckoningHeld { keeper, tended, offered, feasted, taken, before, after }` (both built), `feastSet`, `feastSetOut`, `feastHeld`, `vowJudged`.
+**Events.** `keeperArrived`, `reckoningNotice { keeper, day, amount }` and `reckoningHeld { keeper, tended, offered, feasted, taken, before, after }` (both built), `feastSet`, `feastSetOut`, `feastHeld` (built with D), `vowJudged`.
 
 **Order of work in a tick.** `keepers.month` right after `trouble.month` (the month is written) and before discontent, knots and houses: sums, notice, Reckoning, vow. It
 stands after `flood.reading`, so Nehiru looks at a river that has been read, and before `farm.grow`, so Kesti's boon meets the harvest. `keepers.day` after
@@ -466,7 +505,7 @@ the notice while 50 people arrive. No shrine for three years: no Reckoning, 2 co
 Toll 5 and Kesti silent: the cut is 5% thinner; one good year, and it is whole again; toll 0: no difference to the unit. Third cord at the end of Ear: this year's harvest +10%. Shrine gone after the first Reckoning: still asked. Route cut under way: counts. Purse one ring short: refused, nothing taken. Workshop
 and shrine want the last basket: the workshop gets it. No Keeper, boon, toll or vow in the data names anything that takes from a store, a purse or a house, and none draws a random number.
 
-Built with B, in `tests/scenarios/keepers-day.test.ts` and beside the rules, all but the toll (F) and the feast's route and purse (D). "This year's harvest +10%" reads +15% there. The workshop that wants the last basket gets it, and so does a stall.
+Built with B, in `tests/scenarios/keepers-day.test.ts` and beside the rules, all but the toll (F); the feast's route and purse are in `tests/scenarios/keepers-feast.test.ts` (D). "This year's harvest +10%" reads +15% there. The workshop that wants the last basket gets it, and so does a stall.
 
 **The settler's measurement.** The scripted town of mission 3 plays ten years on five seeds, in four ways: without Keepers, *steady* (shrines and offerings), *festive* (feasts as well), *neglect* (shrines built, then left without hands).
 
@@ -477,7 +516,7 @@ Built with B, in `tests/scenarios/keepers-day.test.ts` and beside the rules, all
 | Steady: first boon | in the second Reckoning of that Keeper at the latest | `firstAskAfterDays` |
 | Steady: years with "Tended" yes, from 300 residents on | at least 8 of 10 | longer round, then share 55% |
 | Steady against without, from year 5: food and rings a year | better by 3 to 10% | below: boons up; above: down |
-| Festive against steady | neither ahead in both purse and people by more than 5% | price of the feast |
+| Festive against steady | neither ahead in both purse and people by more than 5% (met, 2.13) | price of the feast |
 | Neglect against without: residents after ten years | at most 5% fewer | silent mood −3 |
 | Neglect of all four with the toll of mission 5: towns lost, months of famine more than without | none, none | `silentToll` down |
 | *Heard* tied, steady | by the end of year 5 | – |

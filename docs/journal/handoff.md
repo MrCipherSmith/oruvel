@@ -1,4 +1,4 @@
-# Handoff, 2026-12-26
+# Handoff, 2026-12-27
 
 The work goes on in several lines at once, and one line of its own joins them (section 3). This page is enough to go on from a fresh
 clone. It says what is where, what is finished, what is half done and in which order to go on.
@@ -34,6 +34,7 @@ of merging: `main` is at 20; mission 4 carries 21 and takes a new number if othe
 | Branch | State | Next step |
 |---|---|---|
 | `fix-/project-thread-8n6xzb` | core rules of mission 4: the valley's share, requests, the Kept Word, trade routes; pull request 66, a draft | **do not merge until the owner says so**; the branch may be kept up to date with `main` |
+| `fix-/project-thread-uy07jd` | the Keepers' feasts, `D_keepers_feast`; keeps save version 20 | the owner's yes, then the merge. Mission 4 has to take the new texts and the golden replay of mission 3 from it |
 | `feat/m04-dalmuth` | draft of mission 4 | section 5 |
 | `fix-/project-thread-cipn09`, `feat/m05-orrin-marsh` | mission 5, **set aside by the owner**; the first branch goes on from the draft and holds groves that mature | nothing for now |
 | `fix-/project-thread-icbzc0`, `feat/m06-kurem-dovar` | mission 6, **set aside by the owner**; the first branch goes on from the draft and holds rules of its own | nothing for now |
@@ -44,10 +45,10 @@ deleting them is the owner's decision. The branch `voice/more-lines-ru` keeps th
 
 ## 4. The Keepers
 
-Deliveries A, B and C are built (`docs/planning/keepers.md`, 2.10 to 2.12; `D_keepers_page`). The page speaks of two questions and not of feasts:
-D adds the third line, the button and the words, and with them the "tied" lines for a year without an offering (5.2 there).
+Deliveries A to D are built (`docs/planning/keepers.md`, 2.10 to 2.13). D, the feast (`D_keepers_feast`), is on `fix-/project-thread-uy07jd` and waits for the owner's yes before it is merged.
+Not drawn yet: baskets afloat and a table with bowls at the place of the feast.
 
-Next: D (feast), E (vow), F (toll from mission 5 on, chosen by the owner). Known from the measurement of B: a town with
+Next: E (vow), F (toll from mission 5 on, chosen by the owner). Known from the measurement of B: a town with
 shrines is level with one without, where 3 to 10 percent better was wanted; measure again in the town of mission 3
 before changing numbers. Five cords hold too easily after year 8.
 

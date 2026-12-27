@@ -652,8 +652,8 @@ export function checkTrade(ctx: SimContext, cmd: TradeWithVisitorsCommand): Fail
   return problem === null ? null : fail(PROBLEMS[problem], -1, -1);
 }
 
-/** Takes units of a good out of the stores, slot by slot. What lies under rubble is not stored: the census did not offer it either. */
-export function takeFromStores(ctx: SimContext, good: number, units: number): void {
+/** Takes units of a good out of the stores, slot by slot, and books them as sold or as `line` says. What lies under rubble is not stored: the census did not offer it either. */
+export function takeFromStores(ctx: SimContext, good: number, units: number, line = BOOK_SOLD): void {
   const { state, content } = ctx;
   const { buildings: b, stock } = state;
   let left = units;
@@ -665,7 +665,7 @@ export function takeFromStores(ctx: SimContext, good: number, units: number): vo
     stock.data[cell] = held - taken;
     left -= taken;
   }
-  enter(ctx, BOOK_SOLD, good, units);
+  enter(ctx, line, good, units);
 }
 
 /** Takes units of a good out of where it lies for sale, place by place and slot by slot. What lies under rubble was not offered either. */
